@@ -12,7 +12,15 @@ namespace PdfReader\Render;
 interface ReferenceLinker
 {
     /**
-     * PCRE source without delimiters; the flags `i` and `u` apply; no group named marker, web, doiReference, doi, email or reference.
+     * PCRE source without delimiters; the flags `i` and `u` apply.
+     *
+     * - One self-contained expression with balanced groups; no `)|(` that breaks out of the alternative, no unescaped `~`.
+     * - It must not match the empty string.
+     * - No group named marker, web, doiReference, doi, email or reference.
+     * - No numbered back references (named or relative ones only), because the number would shift inside the combined pattern.
+     * - It is the LAST alternative of the combined pattern, so web addresses, DOIs and e-mail addresses win where they overlap.
+     *
+     * A pattern that does not compile is refused when the renderer is built.
      */
     public function providePatternOfReferences(): string;
 
