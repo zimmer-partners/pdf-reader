@@ -25,6 +25,7 @@ There are no Composer dependencies besides PHP and the extension.
 ### Development
 
 - `phpunit/phpunit`, see `composer.json`
+- Fixtures are real public documents; where each one comes from is in `tests/fixtures/SOURCES.md`
 - Test PDFs are small and committed as normal files (no Git LFS). No file over about 1 MB is committed. The PDFs of a project's corpus are never part of this repository
 
 Commands (all through Composer):
@@ -32,6 +33,8 @@ Commands (all through Composer):
 | Command | What it does |
 | --- | --- |
 | `composer test` | the unit tests |
+| `composer test:integration` | the tests that run the real poppler programs (fails when they are skipped, e.g. without poppler) |
+| `composer check:poppler` | checks that the five poppler programs are installed and prints their versions |
 | `composer check:style` / `composer fix:style` | formatting with PHP-CS-Fixer (check / fix) |
 | `composer check:analyse` | PHPStan, level 8, with a baseline for the code moved from bs-docs |
 | `composer check:file-sizes` | fails for a committed file over about 1 MB |
