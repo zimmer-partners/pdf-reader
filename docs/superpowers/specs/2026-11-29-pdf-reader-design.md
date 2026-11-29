@@ -84,7 +84,7 @@ PdfReader\
 
 - Formatter: PHP-CS-Fixer with the PER Coding Style rule set; linter: PHPStan, level 8. Both rule sets are committed (A10), `.editorconfig` sets the basics.
 - The moved code is not tidied while moving. PHPStan findings in it go into a **baseline file**, so that the build is green and the findings are visible; the baseline shrinks with the `Refactor:` commits that follow. New code has no baseline entries.
-- Tests: PHPUnit in two suites: `unit` (no poppler, no network) and `integration` (needs poppler, marked and run separately, A11). Real fixtures are small and stored in Git LFS (PDFs) or as text (recorded poppler output); every fixture has its source recorded next to it.
+- Tests: PHPUnit in two suites: `unit` (no poppler, no network) and `integration` (needs poppler, marked and run separately, A11). Real fixtures are small and committed as normal files (PDFs and recorded poppler output); no Git LFS, so contributors need no extra tool. A check in the build fails for a committed file over about 1 MB. Every fixture has its source recorded next to it.
 - `composer check:poppler` moves into the library as a check of the installed tools and their versions.
 
 ## Plan of the work
@@ -114,7 +114,7 @@ Each step is a git flow branch, tests first (A11), commits with prefixes (C4).
 - **`HtmlRenderer`**: `PageRenderer` has 858 lines and mixes page markup with reading markup; the border is not as clean as with the stages. Mitigation: move it as it is, compare the output, tidy up later (see planned developments).
 - **Cache**: the key changes (profile name and version), every entry on the host is cold after the switch. Run `bin/warm-cache.php --force` with the list after the release.
 - **Maintenance**: every change of a heuristic now means changing the library, tagging it and updating bs-docs. A path repository shortens the loop during development.
-- **LFS**: the current GitHub documentation gives 10 GiB of storage and 10 GiB of bandwidth per month for GitHub Free and for free organizations ([Git LFS billing](https://docs.github.com/en/billing/concepts/product-billing/git-lfs)); a download counts the full file size against the owner. The test PDFs of bs-docs are 20 KB in total, so the limits are no concern; the corpus never goes into the repository. LFS stays on because the guidelines (C1) put binaries there and because adding LFS to a repository later means rewriting history, which C1 forbids. A clone without LFS contains pointer files and the PDF tests fail.
+- **Binary files**: the guidelines (C1) put binaries and files over 1 MB into Git LFS. This repository makes an exception (recorded in `CLAUDE.md`): the test PDFs of bs-docs are 20 KB in total, and LFS would force every contributor to install `git-lfs` (a clone without it contains pointer files and the PDF tests fail). Because LFS cannot be added later without rewriting history (forbidden by C1), the size check in the build is the guard: a file over about 1 MB never enters the history, and a larger fixture needs a new decision before it is committed. The corpus never goes into the repository.
 
 ## Planned developments (later, keep the design open)
 

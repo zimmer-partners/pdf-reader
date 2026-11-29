@@ -25,8 +25,7 @@ There are no Composer dependencies besides PHP and the extension.
 ### Development
 
 - `phpunit/phpunit`, see `composer.json`
-- [Git LFS](https://git-lfs.com): test PDFs are stored in LFS. A clone without LFS contains pointer files instead of PDFs, and the tests that read PDFs fail. Run `git lfs install` once, before cloning
-- Only small fixtures are committed. The PDFs of a project's corpus are never part of this repository
+- Test PDFs are small and committed as normal files (no Git LFS). No file over about 1 MB is committed. The PDFs of a project's corpus are never part of this repository
 
 ### Corpus tool (`bin/corpus`)
 

@@ -49,7 +49,7 @@ Design phase. Nothing is implemented yet. The design is being worked out in the 
 	- Claude commits in appropriate, human readable chunks and asks before a push
 	- Changes to CLAUDE.md, session notes and memory (docs only) may be committed directly on `develop`
 	- Configuration changes (for example `.gitattributes`, `composer.json`) go through a branch too; only docs commits (`Docs:`) go straight to `develop`
-	- Binary files and files over about 1 MB live in Git LFS (PDFs are set up); a clone without LFS contains pointer files and the PDF tests fail
+	- **Exception to C1 (decided 2026-11-29):** no Git LFS. The test PDFs are small (the fixtures of bs-docs are 20 KB in total) and stay in plain git, so that contributors need no extra tool. No file over about 1 MB is committed; a larger file needs a new decision first (a check in the build fails for it)
 	- Releases use an X.y.z number format: X major (breaking changes of the plugin interfaces or the raw data schema), y minor, z technical only
 - Development happens with the Superpowers plugin; Claude codes test first (TDD)
 - Implementation is delegated to Sonnet subagents, code reviews run in Opus subagents; the main session designs, briefs, integrates and commits
