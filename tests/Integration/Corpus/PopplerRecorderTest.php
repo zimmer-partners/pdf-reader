@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Integration\Corpus;
+
+use PdfReader\Corpus\CorpusStore;
+use PdfReader\Corpus\PopplerRecorder;
+use PdfReader\Poppler\ProcessRunner;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Runs the real poppler programs. Skipped where poppler is not installed.
+ */
+final class PopplerRecorderTest extends TestCase
+{
+    private const VECTOR_BOXES_PDF = __DIR__ . '/../../fixtures/pdf/vector-boxes.pdf';
+
+    private string $root;
+
+    protected function setUp(): void
+    {
+        foreach (['pdfinfo', 'pdftohtml', 'pdfimages', 'pdftocairo'] as $program) {
+            exec('command -v ' . $program . ' 2>/dev/null', $output, $status);
+            if ($status !== 0) {
+                self::markTestSkipped($program . ' is not installed');
+            }
+        }
+
+        $this->root = sys_get_temp_dir() . '/pdfreader-recorder-' . bin2hex(random_bytes(4));
+        mkdir($this->root . '/pdf', 0700, true);
+        copy(self::VECTOR_BOXES_PDF, $this->root . '/pdf/26.5151.02.pdf');
+    }
+
+    protected function tearDown(): void
+    {
+        exec('rm -rf ' . escapeshellarg($this->root));
+    }
+
+    public function testRecordsTheLayoutTheImagesAndTheDrawingsOfEveryPage(): void
+    {
+        $store = new CorpusStore($this->root);
+
+        $result = (new PopplerRecorder(new ProcessRunner(), $store))->record('26.5151.02');
+
+        self::assertSame(PopplerRecorder::RECORDED, $result);
+        self::assertStringContainsString('<pdf2xml', (string) file_get_contents($store->layoutPath('26.5151.02')));
+        self::assertFileExists($store->imagesPath('26.5151.02'));
+        self::assertSame([1, 2], array_keys($store->svgPages('26.5151.02')));
+        $meta = json_decode((string) file_get_contents($store->metaPath('26.5151.02')), true);
+        self::assertSame(2, $meta['pages']);
+        self::assertMatchesRegularExpression('/^\d+\.\d+/', $meta['poppler']);
+        self::assertSame(['26.5151.02'], $store->recordedIds());
+    }
+
+    public function testASkippedDocumentHasNoLayoutButAMetaFile(): void
+    {
+        $store = new CorpusStore($this->root);
+
+        $result = (new PopplerRecorder(new ProcessRunner(), $store, 1))->record('26.5151.02');
+
+        self::assertSame(PopplerRecorder::SKIPPED, $result);
+        self::assertSame([], $store->recordedIds());
+        $meta = json_decode((string) file_get_contents($store->metaPath('26.5151.02')), true);
+        self::assertSame('2 pages, more than 1', $meta['skipped']);
+        self::assertSame(1, $meta['maxPages']);
+        self::assertFalse($store->isRecorded('26.5151.02', 5), 'a higher limit records it');
+        self::assertTrue($store->isRecorded('26.5151.02', 1));
+    }
+
+    public function testNamesThePopplerVersion(): void
+    {
+        self::assertMatchesRegularExpression('/^\d+\.\d+/', PopplerRecorder::popplerVersion());
+    }
+}
