@@ -1,0 +1,160 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Profile;
+
+use InvalidArgumentException;
+use PdfReader\Structure\FigureFilter;
+use PdfReader\Structure\FigureHintInserter;
+use PdfReader\Structure\FootnoteExtractor;
+use PdfReader\Structure\HeadingDetector;
+use PdfReader\Structure\LineJoiner;
+use PdfReader\Structure\ListDetector;
+use PdfReader\Structure\ParagraphBuilder;
+use PdfReader\Structure\QuoteDetector;
+use PdfReader\Structure\RunningHeaderRemover;
+use PdfReader\Structure\StructureStage;
+use PdfReader\Structure\TableBuilder;
+use PdfReader\Structure\TableDetector;
+use PdfReader\Structure\TableOfContentsDetector;
+use PdfReader\Structure\TitleExtractor;
+use PdfReader\Structure\VectorFigureStage;
+
+/**
+ * The recipe for one type of PDF: the stages that turn its lines into blocks, in the order they run. The order is
+ * knowledge of the profile's author, because the stages depend on each other (see standard()).
+ *
+ * The name and the version are part of the key of cached results. Whoever changes the stages of a profile gives it
+ * another version (or, for a different recipe, another name), see withIdentity().
+ */
+final readonly class Profile
+{
+    public const STANDARD_NAME = 'standard';
+    public const STANDARD_VERSION = '1';
+
+    /**
+     * @param list<StructureStage> $stages in the order they run
+     *
+     * @throws InvalidArgumentException when the name or the version is empty
+     */
+    public function __construct(
+        public string $name,
+        public string $version,
+        public array $stages,
+    ) {
+        if ($name === '' || $version === '') {
+            throw new InvalidArgumentException('A profile needs a name and a version: they are part of the cache key.');
+        }
+    }
+
+    /**
+     * The chain that was made for the documents of the Grosser Rat Basel-Stadt. Stages that need the geometry of the
+     * lines (footnotes, tables and lists) run before ParagraphBuilder, which turns the remaining lines into paragraph
+     * blocks without positions. FootnoteExtractor runs before TableDetector and ListDetector, so that a numbered
+     * footnote is never taken for a list item and markers inside table cells are numbered; QuoteDetector marks the
+     * lines of quoted texts right after it (the notes of a quoted text are gone by then); TableDetector runs before
+     * ListDetector, so that the lines of a table never become list items or paragraphs. VectorFigureStage runs after
+     * TableDetector, whose tables carry their box (a table decides over the drawing around it), and before ListDetector
+     * and ParagraphBuilder, so that the labels of a graphic never become list items or paragraphs. FigureHintInserter
+     * needs the finished blocks and their pages (it also places the hints of graphics without text), and TitleExtractor
+     * the first paragraph.
+     */
+    public static function standard(): self
+    {
+        $lineJoiner = new LineJoiner();
+
+        return new self(self::STANDARD_NAME, self::STANDARD_VERSION, [
+            new RunningHeaderRemover(),
+            new HeadingDetector(),
+            new TableOfContentsDetector(),
+            new FootnoteExtractor($lineJoiner),
+            new QuoteDetector(),
+            new TableDetector(new TableBuilder($lineJoiner)),
+            new VectorFigureStage(),
+            new ListDetector($lineJoiner),
+            new ParagraphBuilder($lineJoiner),
+            new FigureHintInserter(new FigureFilter()),
+            new TitleExtractor(),
+        ]);
+    }
+
+    /**
+     * The same stages under another name and version: use it after changing the stages, so that results cached for the
+     * old recipe are not taken for results of the new one.
+     */
+    public function withIdentity(string $name, string $version): self
+    {
+        return new self($name, $version, $this->stages);
+    }
+
+    /**
+     * @param class-string<StructureStage> $stageClass the first stage of this class (or a subclass) marks the place
+     *
+     * @throws InvalidArgumentException when the profile has no stage of that class
+     */
+    public function withStageInsertedBefore(string $stageClass, StructureStage $newStage): self
+    {
+        $position = $this->findPositionOfStage($stageClass);
+
+        return $this->withStages([...array_slice($this->stages, 0, $position), $newStage, ...array_slice($this->stages, $position)]);
+    }
+
+    /**
+     * @param class-string<StructureStage> $stageClass the first stage of this class (or a subclass) marks the place
+     *
+     * @throws InvalidArgumentException when the profile has no stage of that class
+     */
+    public function withStageInsertedAfter(string $stageClass, StructureStage $newStage): self
+    {
+        $position = $this->findPositionOfStage($stageClass) + 1;
+
+        return $this->withStages([...array_slice($this->stages, 0, $position), $newStage, ...array_slice($this->stages, $position)]);
+    }
+
+    /**
+     * @param class-string<StructureStage> $stageClass the first stage of this class (or a subclass) is replaced
+     *
+     * @throws InvalidArgumentException when the profile has no stage of that class
+     */
+    public function withStageReplaced(string $stageClass, StructureStage $newStage): self
+    {
+        $position = $this->findPositionOfStage($stageClass);
+
+        return $this->withStages([...array_slice($this->stages, 0, $position), $newStage, ...array_slice($this->stages, $position + 1)]);
+    }
+
+    /**
+     * @param class-string<StructureStage> $stageClass the first stage of this class (or a subclass) is removed
+     *
+     * @throws InvalidArgumentException when the profile has no stage of that class
+     */
+    public function withoutStage(string $stageClass): self
+    {
+        $position = $this->findPositionOfStage($stageClass);
+
+        return $this->withStages([...array_slice($this->stages, 0, $position), ...array_slice($this->stages, $position + 1)]);
+    }
+
+    /**
+     * @param list<StructureStage> $stages
+     */
+    private function withStages(array $stages): self
+    {
+        return new self($this->name, $this->version, $stages);
+    }
+
+    /**
+     * @param class-string<StructureStage> $stageClass
+     */
+    private function findPositionOfStage(string $stageClass): int
+    {
+        foreach ($this->stages as $position => $stage) {
+            if ($stage instanceof $stageClass) {
+                return $position;
+            }
+        }
+
+        throw new InvalidArgumentException(sprintf('The profile "%s" has no stage of class %s.', $this->name, $stageClass));
+    }
+}
