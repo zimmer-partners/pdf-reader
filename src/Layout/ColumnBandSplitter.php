@@ -81,7 +81,7 @@ final class ColumnBandSplitter
                     break;
                 }
 
-                if (in_array(true, array_map(static fn (float $start): bool => abs($start - $columnStart) <= self::SAME_START_TOLERANCE, $this->columnStartsOf($row)), true)) {
+                if (in_array(true, array_map(static fn(float $start): bool => abs($start - $columnStart) <= self::SAME_START_TOLERANCE, $this->columnStartsOf($row)), true)) {
                     ++$splitRows;
                     $lastSplitRow = $index;
                     $nearGutter += $this->isRowOfTwoTextColumns($row, $columnStart) ? 1 : 0;
@@ -182,7 +182,7 @@ final class ColumnBandSplitter
      */
     private function topOf(array $row): float
     {
-        return min(array_map(static fn (TextFragment $fragment): float => $fragment->top, $row));
+        return min(array_map(static fn(TextFragment $fragment): float => $fragment->top, $row));
     }
 
     /**
@@ -204,9 +204,9 @@ final class ColumnBandSplitter
      */
     private function rightPieceWidth(array $row, float $columnStart): float
     {
-        $pieces = array_filter($row, static fn (TextFragment $fragment): bool => $fragment->left >= $columnStart - self::SAME_START_TOLERANCE);
+        $pieces = array_filter($row, static fn(TextFragment $fragment): bool => $fragment->left >= $columnStart - self::SAME_START_TOLERANCE);
 
-        return $pieces === [] ? 0.0 : max(array_map(static fn (TextFragment $fragment): float => $fragment->right, $pieces)) - $columnStart;
+        return $pieces === [] ? 0.0 : max(array_map(static fn(TextFragment $fragment): float => $fragment->right, $pieces)) - $columnStart;
     }
 
     /**
@@ -238,8 +238,8 @@ final class ColumnBandSplitter
         $right = [];
 
         foreach ($band as $row) {
-            $leftPiece = array_values(array_filter($row, static fn (TextFragment $fragment): bool => $fragment->left < $columnStart - self::SAME_START_TOLERANCE));
-            $rightPiece = array_values(array_filter($row, static fn (TextFragment $fragment): bool => $fragment->left >= $columnStart - self::SAME_START_TOLERANCE));
+            $leftPiece = array_values(array_filter($row, static fn(TextFragment $fragment): bool => $fragment->left < $columnStart - self::SAME_START_TOLERANCE));
+            $rightPiece = array_values(array_filter($row, static fn(TextFragment $fragment): bool => $fragment->left >= $columnStart - self::SAME_START_TOLERANCE));
 
             if ($leftPiece !== []) {
                 $left[] = $leftPiece;

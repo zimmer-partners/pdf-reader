@@ -22,8 +22,7 @@ final readonly class LayoutLine
         public float $right,
         public float $height,
         public array $runs = [],
-    ) {
-    }
+    ) {}
 
     /**
      * Lines with the same key look alike: used to find the body style and to rank heading styles.

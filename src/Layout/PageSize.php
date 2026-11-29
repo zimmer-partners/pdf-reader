@@ -12,8 +12,7 @@ final readonly class PageSize
     public function __construct(
         public float $widthInches,
         public float $heightInches,
-    ) {
-    }
+    ) {}
 
     /**
      * Whether both sizes are known (a page read without its width has none).

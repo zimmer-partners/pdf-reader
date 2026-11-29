@@ -19,8 +19,7 @@ final readonly class DrawingBox
         public int $pathCount = 1,
         public bool $isStrokedOnly = false,
         public bool $isImage = false,
-    ) {
-    }
+    ) {}
 
     /**
      * The same box as a connector: it links the shapes it touches but is no shape of its own.

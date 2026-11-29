@@ -25,8 +25,7 @@ final readonly class PdfLayout
         public array $outline = [],
         public array $images = [],
         public array $vectorRegions = [],
-    ) {
-    }
+    ) {}
 
     /**
      * @param list<PdfImage> $images

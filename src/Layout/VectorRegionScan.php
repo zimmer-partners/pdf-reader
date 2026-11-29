@@ -22,8 +22,7 @@ final readonly class VectorRegionScan
         public int $scannedPageCount,
         public array $failedPages = [],
         public ?string $firstFailure = null,
-    ) {
-    }
+    ) {}
 
     /**
      * @param list<VectorRegion> $regions

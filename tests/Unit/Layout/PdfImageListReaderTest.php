@@ -22,8 +22,8 @@ final class PdfImageListReaderTest extends TestCase
         self::assertEquals(new PdfImage(17, 600, 400, 172, 173, 65), $images[4], 'the first figure of page 17');
         self::assertEquals(new PdfImage(17, 300, 150, 91, 1599, 60, isSoftMask: true), $images[10]);
         self::assertSame([156, 156, 156, 156], array_values(array_map(
-            static fn (PdfImage $image): int => $image->objectId,
-            array_filter($images, static fn (PdfImage $image): bool => $image->widthPixels === 2171),
+            static fn(PdfImage $image): int => $image->objectId,
+            array_filter($images, static fn(PdfImage $image): bool => $image->widthPixels === 2171),
         )), 'the letterhead logo is one object on four pages');
     }
 

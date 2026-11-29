@@ -180,7 +180,7 @@ final class PopplerXmlLayoutReader
      */
     private function assembleLines(array $fragments): array
     {
-        usort($fragments, static fn (TextFragment $a, TextFragment $b): int => [$a->top, $a->left] <=> [$b->top, $b->left]);
+        usort($fragments, static fn(TextFragment $a, TextFragment $b): int => [$a->top, $a->left] <=> [$b->top, $b->left]);
 
         $rows = [];
 
@@ -195,7 +195,7 @@ final class PopplerXmlLayoutReader
         }
 
         $rowsFromLeftToRight = array_map(static function (array $row): array {
-            usort($row, static fn (TextFragment $a, TextFragment $b): int => $a->left <=> $b->left);
+            usort($row, static fn(TextFragment $a, TextFragment $b): int => $a->left <=> $b->left);
 
             return $row;
         }, $rows);
@@ -219,7 +219,7 @@ final class PopplerXmlLayoutReader
      */
     private function lineOfRow(array $row): LayoutLine
     {
-        usort($row, static fn (TextFragment $a, TextFragment $b): int => $a->left <=> $b->left);
+        usort($row, static fn(TextFragment $a, TextFragment $b): int => $a->left <=> $b->left);
 
         $mainFragment = $this->fragmentOfTheMainHeight($row);
         /** @var list<array{text: string, left: float, right: float, bold: bool, italic: bool}> $runs */
@@ -256,18 +256,18 @@ final class PopplerXmlLayoutReader
         $dominantStyle = (string) array_search(max($characterCountByStyle), $characterCountByStyle, true);
         [$fontSize, $bold] = explode('|', $dominantStyle);
         $layoutRuns = array_map(
-            static fn (array $run): LayoutRun => new LayoutRun($run['text'], $run['left'], $run['right'], $run['bold'], $run['italic']),
+            static fn(array $run): LayoutRun => new LayoutRun($run['text'], $run['left'], $run['right'], $run['bold'], $run['italic']),
             $runs,
         );
 
         return new LayoutLine(
-            implode(' ', array_map(static fn (LayoutRun $run): string => $run->text, $layoutRuns)),
+            implode(' ', array_map(static fn(LayoutRun $run): string => $run->text, $layoutRuns)),
             (float) $fontSize,
             $bold === '1',
-            min(array_map(static fn (TextFragment $fragment): float => $fragment->top, $row)),
+            min(array_map(static fn(TextFragment $fragment): float => $fragment->top, $row)),
             $row[0]->left,
-            max(array_map(static fn (TextFragment $fragment): float => $fragment->right, $row)),
-            max(array_map(static fn (TextFragment $fragment): float => $fragment->height, $row)),
+            max(array_map(static fn(TextFragment $fragment): float => $fragment->right, $row)),
+            max(array_map(static fn(TextFragment $fragment): float => $fragment->height, $row)),
             $layoutRuns,
         );
     }

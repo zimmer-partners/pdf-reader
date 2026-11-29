@@ -16,8 +16,7 @@ final readonly class LayoutRun
         public float $right,
         public bool $bold = false,
         public bool $italic = false,
-    ) {
-    }
+    ) {}
 
     public function withText(string $text): self
     {

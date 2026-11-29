@@ -53,7 +53,7 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         }
 
         $layout = $this->reader->read($this->xml('<fontspec id="0" size="14" family="Arial"/>' . $fragments));
-        $texts = array_map(static fn ($line): string => $line->text, $layout->pages[0]->lines);
+        $texts = array_map(static fn($line): string => $line->text, $layout->pages[0]->lines);
 
         self::assertSame(array_merge($leftTexts, $rightTexts), $texts);
     }
@@ -92,7 +92,7 @@ final class PopplerXmlLayoutReaderTest extends TestCase
             <text top="-3" left="94" width="200" height="15" font="0">Kopfzeile am oberen Rand</text>
             XML));
 
-        self::assertSame(['Kopfzeile am oberen Rand', 'Text auf der Seite'], array_map(static fn ($line): string => $line->text, $layout->pages[0]->lines));
+        self::assertSame(['Kopfzeile am oberen Rand', 'Text auf der Seite'], array_map(static fn($line): string => $line->text, $layout->pages[0]->lines));
     }
 
     public function testTwoCaptionsSideBySideAreReadOneAfterTheOther(): void
@@ -109,7 +109,7 @@ final class PopplerXmlLayoutReaderTest extends TestCase
 
         self::assertSame(
             ['Ausschnitt aus dem Freiraumversorgungsmodell der Stadt Basel', 'Freiräume) (Stand 2022): Die dunkelroten Bereiche zeigen eine', 'sorgung', 'Ausschnitt Fokusgebiete Hitzeentwicklung (Quelle: Stadtklimakonzept', 'Stadt, 2022)'],
-            array_map(static fn ($line): string => $line->text, $layout->pages[0]->lines),
+            array_map(static fn($line): string => $line->text, $layout->pages[0]->lines),
         );
     }
 
@@ -125,7 +125,7 @@ final class PopplerXmlLayoutReaderTest extends TestCase
             <text top="300" left="120" width="120" height="15" font="0">Text auf der Seite</text>
             XML));
 
-        self::assertSame(['I Text auf der Seite'], array_map(static fn ($line): string => $line->text, $layout->pages[0]->lines));
+        self::assertSame(['I Text auf der Seite'], array_map(static fn($line): string => $line->text, $layout->pages[0]->lines));
     }
 
     public function testDropsTextTooSmallToBeRead(): void
@@ -138,7 +138,7 @@ final class PopplerXmlLayoutReaderTest extends TestCase
             <text top="300" left="94" width="120" height="15" font="0">Text auf der Seite</text>
             XML));
 
-        self::assertSame(['Text auf der Seite'], array_map(static fn ($line): string => $line->text, $layout->pages[0]->lines));
+        self::assertSame(['Text auf der Seite'], array_map(static fn($line): string => $line->text, $layout->pages[0]->lines));
     }
 
     public function testKeepsTheColumnsOfATableInOneRow(): void
@@ -493,9 +493,9 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         self::assertCount(30, $layout->outline);
         self::assertSame('2.1 Ausgangslage', $layout->outline[2]->title);
         self::assertSame(2, $layout->outline[2]->depth);
-        $texts = array_map(static fn ($line): string => $line->text, $layout->pages[1]->lines);
+        $texts = array_map(static fn($line): string => $line->text, $layout->pages[1]->lines);
         self::assertContains('Inhalt', $texts);
-        $tableOfContentsLines = array_values(array_filter($texts, static fn (string $text): bool => str_starts_with($text, '2.2.1 Stellenwert und Ziel der Sensibilisierung')));
+        $tableOfContentsLines = array_values(array_filter($texts, static fn(string $text): bool => str_starts_with($text, '2.2.1 Stellenwert und Ziel der Sensibilisierung')));
         self::assertCount(1, $tableOfContentsLines);
         self::assertMatchesRegularExpression('/\.{4,}\s*4$/', $tableOfContentsLines[0]);
     }

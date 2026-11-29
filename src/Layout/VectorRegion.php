@@ -20,8 +20,7 @@ final readonly class VectorRegion
         public int $pathCount,
         public float $pageHeight,
         public bool $rasterOnly = false,
-    ) {
-    }
+    ) {}
 
     public function width(): float
     {

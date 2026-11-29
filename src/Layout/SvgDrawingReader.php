@@ -67,13 +67,13 @@ final class SvgDrawingReader
 
         $graphics = array_filter(
             $this->groups(...$this->shapesAndConnectors($boxes, $pageWidth, $pageHeight)),
-            static fn (DrawingBox $group): bool => $group->pathCount >= ($group->isImage ? 1 : self::MIN_GRAPHIC_PATHS)
+            static fn(DrawingBox $group): bool => $group->pathCount >= ($group->isImage ? 1 : self::MIN_GRAPHIC_PATHS)
                 && $group->width() >= self::MIN_GRAPHIC_SIDE_POINTS
                 && $group->height() >= self::MIN_GRAPHIC_SIDE_POINTS,
         );
-        usort($graphics, static fn (DrawingBox $a, DrawingBox $b): int => [$a->top, $a->left] <=> [$b->top, $b->left]);
+        usort($graphics, static fn(DrawingBox $a, DrawingBox $b): int => [$a->top, $a->left] <=> [$b->top, $b->left]);
 
-        return array_map(static fn (DrawingBox $group): VectorRegion => new VectorRegion(
+        return array_map(static fn(DrawingBox $group): VectorRegion => new VectorRegion(
             $pageIndex,
             $group->top * self::PIXELS_PER_POINT,
             $group->left * self::PIXELS_PER_POINT,
@@ -415,7 +415,7 @@ final class SvgDrawingReader
         }
 
         if (preg_match('/^#([0-9a-f]{6})$/', $paint, $match) === 1) {
-            return array_map(static fn (string $hex): float => hexdec($hex) / 255, str_split($match[1], 2));
+            return array_map(static fn(string $hex): float => hexdec($hex) / 255, str_split($match[1], 2));
         }
 
         if (preg_match('/^rgb\(\s*([\d.]+)(%?)\s*,\s*([\d.]+)(%?)\s*,\s*([\d.]+)(%?)\s*\)$/', $paint, $match) === 1) {
@@ -565,7 +565,7 @@ final class SvgDrawingReader
      */
     private function groups(array $shapes, array $connectors): array
     {
-        usort($shapes, static fn (DrawingBox $a, DrawingBox $b): int => $a->left <=> $b->left);
+        usort($shapes, static fn(DrawingBox $a, DrawingBox $b): int => $a->left <=> $b->left);
         $groupOf = array_keys($shapes);
         $find = static function (int $index) use (&$groupOf): int {
             while ($groupOf[$index] !== $index) {

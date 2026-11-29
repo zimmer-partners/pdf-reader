@@ -20,8 +20,7 @@ final readonly class TextFragment
         public float $fontSize,
         public bool $bold,
         public bool $italic = false,
-    ) {
-    }
+    ) {}
 
     public function centerHeight(): float
     {

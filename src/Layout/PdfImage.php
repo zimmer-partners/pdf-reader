@@ -19,8 +19,7 @@ final readonly class PdfImage
         public int $verticalPixelsPerInch,
         public int $objectId,
         public bool $isSoftMask = false,
-    ) {
-    }
+    ) {}
 
     /** The printed width in inches; 0 when the resolution is unknown. */
     public function printedWidthInches(): float

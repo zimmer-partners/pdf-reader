@@ -340,7 +340,7 @@ final class SvgDrawingReaderTest extends TestCase
      */
     public function testReadsThePaintFromTheStyleAttributeOfOlderCairo(): void
     {
-        $styled = static fn (string $boxes, string $style): string => (string) preg_replace('/fill-rule="evenodd" fill="[^"]+" fill-opacity="1"/', 'style="' . $style . '"', $boxes);
+        $styled = static fn(string $boxes, string $style): string => (string) preg_replace('/fill-rule="evenodd" fill="[^"]+" fill-opacity="1"/', 'style="' . $style . '"', $boxes);
         $glyphs = '<g><symbol overflow="visible" id="glyph0-1">' . $this->fourBoxes(300, 600) . '</symbol></g>';
         $organigram = $styled($this->box(100, 100, 50, 40) . $this->box(100, 144, 50, 40) . $this->box(250, 100, 50, 40) . $this->box(250, 144, 50, 40), 'fill-rule:evenodd;fill:rgb(100%,100%,100%);fill-opacity:1;stroke-width:0.48;stroke:rgb(0%,0%,0%);stroke-opacity:1;')
             . '<path style="fill:none;stroke-width:1.92;stroke-linecap:butt;stroke:rgb(8.6%,22%,38.4%);stroke-opacity:1;" d="M 150 120 L 250 120 "/>';

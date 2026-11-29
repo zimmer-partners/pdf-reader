@@ -16,8 +16,7 @@ final readonly class LayoutPage
         public float $height,
         public array $lines,
         public float $width = 0.0,
-    ) {
-    }
+    ) {}
 
     /**
      * The printed size of the page; a width of 0 (not read) gives a size that is not known.

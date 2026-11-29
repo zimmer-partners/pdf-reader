@@ -13,6 +13,5 @@ final readonly class OutlineEntry
         public string $title,
         public int $page,
         public int $depth,
-    ) {
-    }
+    ) {}
 }
