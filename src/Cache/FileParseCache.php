@@ -15,7 +15,8 @@ use PdfReader\Document\Document;
  * - Files are written atomically (temporary file, then rename), so a reader never sees half a file.
  * - An entry that is too old, damaged or of another schema version is deleted when it is looked up.
  * - A directory that cannot be used never breaks a parse: the cache is simply empty. The first problem is passed to the
- *   problem reporter (if there is one) without the directory's path, because logs can be readable from the web.
+ *   problem reporter (if there is one) without the directory's path, because logs can be readable from the web. A
+ *   problem is reported only once per instance.
  */
 final class FileParseCache implements ParseCache
 {
@@ -58,15 +59,19 @@ final class FileParseCache implements ParseCache
 
         // Another process may delete the file between the checks and the reads: that is a miss, not an error.
         $modifiedAt = @filemtime($file);
-        $content = @file_get_contents($file);
-        $data = $content === false ? null : json_decode($content, true);
-        $document = is_array($data) ? Document::fromArray($data) : null;
-        $isExpired = $modifiedAt === false || $this->now() - $modifiedAt > $this->lifetimeInSeconds;
 
-        if ($document === null || $isExpired) {
+        if ($modifiedAt === false || $this->now() - $modifiedAt > $this->lifetimeInSeconds) {
             @unlink($file);
 
             return null;
+        }
+
+        $content = @file_get_contents($file);
+        $data = $content === false ? null : json_decode($content, true);
+        $document = is_array($data) ? Document::fromArray($data) : null;
+
+        if ($document === null) {
+            @unlink($file);
         }
 
         return $document;
@@ -74,32 +79,19 @@ final class FileParseCache implements ParseCache
 
     public function storeDocument(CacheKey $key, Document $document): void
     {
-        $json = json_encode($document->toArray(), self::JSON_FLAGS);
+        $json = $this->encodeDocumentWithinTheSizeLimit($document);
 
-        if ($json === false) {
-            $this->reportProblemOnce('a document cannot be written as JSON');
-
+        if ($json === null) {
             return;
         }
 
-        if (strlen($json) > $this->maxTotalSizeInBytes) {
-            $this->reportProblemOnce('a document is bigger than the size limit of the cache');
-
+        if (!$this->createDirectoryUnlessItExists()) {
             return;
         }
 
-        if (!$this->canUseDirectory()) {
-            return;
-        }
+        $temporaryFile = $this->createTemporaryFileInsideTheDirectory();
 
-        $temporaryFile = @tempnam($this->directory, self::TEMPORARY_FILE_PREFIX);
-
-        // tempnam() falls back to the system's temporary directory when the cache directory is not writable.
-        if ($temporaryFile === false || realpath(dirname($temporaryFile)) !== realpath($this->directory)) {
-            if ($temporaryFile !== false) {
-                // Only a stray empty file in another directory; failing to delete it changes nothing for the cache.
-                @unlink($temporaryFile);
-            }
+        if ($temporaryFile === null) {
             $this->reportProblemOnce('cannot write into the cache directory');
 
             return;
@@ -107,7 +99,7 @@ final class FileParseCache implements ParseCache
 
         $file = $this->fileOf($key);
 
-        if (!$this->writeAndPublish($temporaryFile, $json, $file)) {
+        if (!$this->publishEntryThroughTemporaryFile($temporaryFile, $json, $file)) {
             // The temporary file is unused leftover; failing to delete it changes nothing for the cache.
             @unlink($temporaryFile);
             $this->reportProblemOnce('cannot write a cache entry');
@@ -120,10 +112,54 @@ final class FileParseCache implements ParseCache
     }
 
     /**
+     * @return string|null null (and a report) when the document cannot be encoded or is bigger than the whole cache
+     */
+    private function encodeDocumentWithinTheSizeLimit(Document $document): ?string
+    {
+        $json = json_encode($document->toArray(), self::JSON_FLAGS);
+
+        if ($json === false) {
+            $this->reportProblemOnce('a document cannot be written as JSON');
+
+            return null;
+        }
+
+        if (strlen($json) > $this->maxTotalSizeInBytes) {
+            $this->reportProblemOnce('a document is bigger than the size limit of the cache');
+
+            return null;
+        }
+
+        return $json;
+    }
+
+    /**
+     * @return string|null null when no temporary file can be made inside the cache directory
+     */
+    private function createTemporaryFileInsideTheDirectory(): ?string
+    {
+        $temporaryFile = @tempnam($this->directory, self::TEMPORARY_FILE_PREFIX);
+
+        if ($temporaryFile === false) {
+            return null;
+        }
+
+        // tempnam() falls back to the system's temporary directory when the cache directory is not writable.
+        if (realpath(dirname($temporaryFile)) !== realpath($this->directory)) {
+            // Only a stray empty file in another directory; failing to delete it changes nothing for the cache.
+            @unlink($temporaryFile);
+
+            return null;
+        }
+
+        return $temporaryFile;
+    }
+
+    /**
      * The mode and the age are set on the temporary file, because the rename keeps them and the entry is complete from
      * the moment a reader can see it.
      */
-    private function writeAndPublish(string $temporaryFile, string $json, string $file): bool
+    private function publishEntryThroughTemporaryFile(string $temporaryFile, string $json, string $file): bool
     {
         // A full disk must not raise a warning that a strict error handler turns into an exception.
         if (@file_put_contents($temporaryFile, $json) === false) {
@@ -216,7 +252,7 @@ final class FileParseCache implements ParseCache
         return $names === false ? [] : array_values(array_diff($names, ['.', '..']));
     }
 
-    private function canUseDirectory(): bool
+    private function createDirectoryUnlessItExists(): bool
     {
         if (is_dir($this->directory)) {
             return true;
