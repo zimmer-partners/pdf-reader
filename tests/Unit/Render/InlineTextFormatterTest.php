@@ -339,6 +339,11 @@ final class InlineTextFormatterTest extends TestCase
         yield 'reserved group name' => ['(?<web>x)'];
     }
 
+    public function testANumberInsideAnEmailAddressIsNotLinkedTwice(): void
+    {
+        self::assertSame('Mail <a href="mailto:23.5123@bs.ch">23.5123@bs.ch</a>', $this->format('Mail 23.5123@bs.ch'));
+    }
+
     private function format(string $text): string
     {
         return (new InlineTextFormatter('', new DocumentNumberReferenceLinker()))->format($text);
