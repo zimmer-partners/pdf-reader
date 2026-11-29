@@ -15,8 +15,7 @@ final readonly class LargeFileFinder
     public function __construct(
         private string $baseDirectory,
         private int $maximumFileSizeInBytes = self::DEFAULT_MAXIMUM_FILE_SIZE_IN_BYTES,
-    ) {
-    }
+    ) {}
 
     /**
      * @param list<string> $relativePaths paths below the base directory

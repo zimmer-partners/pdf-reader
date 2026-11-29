@@ -16,7 +16,7 @@ if (!is_string($listOfTrackedFiles)) {
 
 $trackedPaths = array_values(array_filter(
     explode("\0", $listOfTrackedFiles),
-    static fn (string $path): bool => $path !== '',
+    static fn(string $path): bool => $path !== '',
 ));
 
 $largeFiles = (new LargeFileFinder($baseDirectory))->findFilesOverTheLimit($trackedPaths);
