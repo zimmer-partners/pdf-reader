@@ -20,9 +20,9 @@ final class DocumentNumberReferenceLinker implements ReferenceLinker
     public function buildLinkTargetForReference(string $reference): string
     {
         if (substr_count($reference, '.') === 2) {
-            return '/read/' . $reference;
+            return '/read/' . rawurlencode($reference);
         }
 
-        return '/' . $reference;
+        return '/' . rawurlencode($reference);
     }
 }
