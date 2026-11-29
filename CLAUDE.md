@@ -38,6 +38,8 @@ Design phase. Nothing is implemented yet. The design is being worked out in the 
 ## Rules
 
 - All code follows `docs/coding-guidelines.md` (rules A1 to C4); commit messages have the form `Prefix: imperative` (`Feat:`, `Fix:`, `Refactor:`, `Test:`, `Docs:`, `Chore:`)
+	- **Exception to A11 and A13 (decided 2026-11-29):** test fixtures and the corpus use real documents, not artificial ones, because the heuristics can only be proved on real layouts. Only publicly available documents are used, and the source of each fixture is recorded next to it
+	- **A1 and large rebuilds (decided 2026-11-29):** code moved from bs-docs keeps its structure; the move changes namespaces and cuts the dependencies, nothing more. The new public interfaces (`PdfReader`, `Renderer`, `StructureStage`, `Profile`, `ParseCache`) get names after A1. Everything else is brought to the guidelines later, class by class, in separate `Refactor:` commits when it is touched anyway. Large architectural rebuilds are avoided
 - This repository uses `git flow`
 	- Only use `git flow` commands
 	- Any new feature or bugfix is developed in an isolated feature or bugfix branch with an appropriate name
