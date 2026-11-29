@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Render;
 
 use PdfReader\Document\BlockKind;
+use PdfReader\Document\CellAlignment;
 use PdfReader\Document\Document;
 use PdfReader\Document\FootnoteMarker;
+use PdfReader\Document\TableCell;
+use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
 use PdfReader\Document\TocEntry;
+use PdfReader\Render\Html;
 use PdfReader\Render\HtmlRenderer;
 use PdfReader\Render\Renderer;
 use PdfReader\Tests\Support\DocumentNumberReferenceLinker;
@@ -344,6 +348,286 @@ final class HtmlRendererTest extends TestCase
         self::assertStringContainsString('<p>Siehe <a href="https://www.bs.ch">www.bs.ch</a>.</p>', $html);
         self::assertStringContainsString('<span class="list-text">Mail an <a href="mailto:info@bs.ch">info@bs.ch</a></span>', $html);
         self::assertStringContainsString('<span class="fn-text">Vgl. <a href="/read/23.5123.01">23.5123.01</a></span>', $html);
+    }
+
+    public function testShowsATableWithItsHeaderAlignmentEmphasisAndIndentation(): void
+    {
+        $html = $this->renderBlocks([TextBlock::table([
+            new TableRow([new TableCell('Investitionskosten', bold: true), new TableCell('In Franken', CellAlignment::Right, bold: true)], header: true),
+            new TableRow([new TableCell('Hardware', indent: 1), new TableCell('1’533’000', CellAlignment::Right)]),
+            new TableRow([new TableCell('Zwischentotal I', italic: true), new TableCell('3’743’000', CellAlignment::Right, italic: true)]),
+        ])]);
+
+        self::assertStringContainsString(
+            '<div class="table-scroll" role="region" tabindex="0" aria-label="Tabelle 1"><table class="data-table">'
+            . '<thead><tr><th scope="col" class="cell-bold">Investitionskosten</th><th scope="col" class="cell-right cell-bold">In Franken</th></tr></thead>'
+            . '<tbody><tr><th scope="row" class="indent-1">Hardware</th><td class="cell-right">1’533’000</td></tr>'
+            . '<tr><th scope="row" class="cell-italic">Zwischentotal I</th><td class="cell-right cell-italic">3’743’000</td></tr></tbody>'
+            . '</table></div>',
+            $html,
+        );
+    }
+
+    public function testATableWithoutHeaderRowHasNoHead(): void
+    {
+        $html = $this->renderBlocks([TextBlock::table([
+            new TableRow([new TableCell('11. Juni 1979'), new TableCell('Versuchsweise Einführung')]),
+            new TableRow([new TableCell('Juli 1995'), new TableCell('')]),
+        ])]);
+
+        self::assertStringNotContainsString('<thead>', $html);
+        self::assertStringContainsString('<tbody><tr><th scope="row">11. Juni 1979</th><td>Versuchsweise Einführung</td></tr><tr><th scope="row">Juli 1995</th><td></td></tr></tbody>', $html);
+    }
+
+    public function testAnEmptyFirstCellIsNoRowHeader(): void
+    {
+        $html = $this->renderBlocks([TextBlock::table([
+            new TableRow([new TableCell('Total'), new TableCell('5’661’000', CellAlignment::Right)]),
+            new TableRow([new TableCell(''), new TableCell('120’000', CellAlignment::Right)]),
+        ])]);
+
+        self::assertStringContainsString('<tr><td></td><td class="cell-right">120’000</td></tr>', $html);
+    }
+
+    public function testNumbersTheTableRegionsOfADocument(): void
+    {
+        $table = TextBlock::table([new TableRow([new TableCell('Phase'), new TableCell('2026')])]);
+        $html = $this->renderBlocks([$table, TextBlock::paragraph('Text.'), $table]);
+
+        self::assertSame(1, substr_count($html, 'aria-label="Tabelle 1"'));
+        self::assertSame(1, substr_count($html, 'aria-label="Tabelle 2"'));
+    }
+
+    public function testEscapesTheCellsAndLinksAddressesInThem(): void
+    {
+        $html = $this->renderBlocks([TextBlock::table([
+            new TableRow([new TableCell('Anzug <b>neu</b>'), new TableCell('siehe 15.5030')]),
+        ])]);
+
+        self::assertStringContainsString('<th scope="row">Anzug &lt;b&gt;neu&lt;/b&gt;</th>', $html);
+        self::assertStringContainsString('<td>siehe <a href="/15.5030">15.5030</a></td>', $html);
+    }
+
+    public function testHintsAtAFigureWithALinkToItsPageOfThePdf(): void
+    {
+        $html = $this->renderBlocks([TextBlock::paragraph('Text.'), TextBlock::figureHint(17, 1)]);
+
+        self::assertStringContainsString('<a class="figure-placeholder" href="https://grosserrat.bs.ch/dokumente/100404/000000404291.pdf#page=17">', $html);
+        self::assertStringContainsString('<span class="figure-placeholder-text">Abbildung im PDF, Seite 17</span></a>', $html);
+        self::assertStringNotContainsString('figure-note', $html, 'no longer a line of text with a link');
+    }
+
+    public function testTheLinkOfAFigureHintIsEscapedLikeTheLinkToThePdf(): void
+    {
+        foreach (['https://grosserrat.bs.ch/x.pdf"><script>alert(1)</script>', 'javascript:alert("x")'] as $pdfUrl) {
+            $html = $this->renderBlocksWithPdfUrl([TextBlock::figureHint(17, 1)], $pdfUrl);
+
+            self::assertStringNotContainsString('<script>alert', $html);
+            self::assertStringContainsString('<a class="figure-placeholder" href="' . Html::escape($pdfUrl . '#page=17') . '">', $html);
+        }
+    }
+
+    public function testHintsAtSeveralFiguresOfAPage(): void
+    {
+        $html = $this->renderBlocks([TextBlock::figureHint(19, 3)]);
+
+        self::assertStringContainsString('>3 Abbildungen im PDF, Seite 19</span></a>', $html);
+    }
+
+    public function testHintsAtManyFiguresOfAPageWithoutTheirNumber(): void
+    {
+        self::assertStringContainsString('>12 Abbildungen im PDF, Seite 4</span></a>', $this->renderBlocks([TextBlock::figureHint(4, 12)]));
+        self::assertStringContainsString('">Abbildungen im PDF, Seite 4</span></a>', $this->renderBlocks([TextBlock::figureHint(4, 13)]));
+    }
+
+    public function testAGraphicHintDoesNotBreakThePageAroundIt(): void
+    {
+        $html = $this->renderBlocks([TextBlock::paragraph('Davor.'), TextBlock::graphicHint(11, 1), TextBlock::paragraph('Danach.')]);
+
+        self::assertStringContainsString('<p>Davor.</p>', $html);
+        self::assertStringContainsString('<p>Danach.</p>', $html);
+    }
+
+    public function testAFigureHintEndsAListBeforeIt(): void
+    {
+        $html = $this->renderBlocks([TextBlock::listItem('•', 1, 'Punkt'), TextBlock::figureHint(2, 1)]);
+
+        self::assertMatchesRegularExpression('~</ul><a class="figure-placeholder" ~', $html);
+    }
+
+    public function testThePlaceholderOfAFigureShowsAnIconThatScreenReadersSkip(): void
+    {
+        $html = $this->renderBlocks([TextBlock::figureHint(17, 2)]);
+
+        self::assertMatchesRegularExpression('~<a class="figure-placeholder" href="[^"]+"><svg class="figure-placeholder-icon" viewBox="0 0 23.018 17.9906" aria-hidden="true" focusable="false">.+</svg><span class="figure-placeholder-text">~', $html);
+        self::assertStringNotContainsString('fill=', $html, 'the colour comes from the stylesheet');
+    }
+
+    public function testHintsAtAGraphicWithALinkToItsPageOfThePdf(): void
+    {
+        $html = $this->renderBlocks([TextBlock::paragraph('Text.'), TextBlock::graphicHint(11, 1)]);
+
+        self::assertStringContainsString('<a class="figure-placeholder" href="https://grosserrat.bs.ch/dokumente/100404/000000404291.pdf#page=11">', $html);
+        self::assertStringContainsString('<span class="figure-placeholder-text">Grafik im PDF, Seite 11</span></a>', $html);
+    }
+
+    public function testHintsAtSeveralGraphicsOfAPageAndAtManyWithoutTheirNumber(): void
+    {
+        self::assertStringContainsString('>2 Grafiken im PDF, Seite 31</span></a>', $this->renderBlocks([TextBlock::graphicHint(31, 2)]));
+        self::assertStringContainsString('>12 Grafiken im PDF, Seite 4</span></a>', $this->renderBlocks([TextBlock::graphicHint(4, 12)]));
+        self::assertStringContainsString('">Grafiken im PDF, Seite 4</span></a>', $this->renderBlocks([TextBlock::graphicHint(4, 13)]));
+    }
+
+    public function testThePlaceholderOfAGraphicShowsTheDiagramSymbolThatScreenReadersSkip(): void
+    {
+        $html = $this->renderBlocks([TextBlock::graphicHint(11, 1)]);
+
+        self::assertMatchesRegularExpression('~<a class="figure-placeholder" href="[^"]+"><svg class="figure-placeholder-icon" viewBox="0 0 20.9875 23.1202" aria-hidden="true" focusable="false"><path d="M2.33292 8.20175L18.6546 8.20175[^"]+Z"/></svg><span class="figure-placeholder-text">Grafik im PDF~', $html);
+        self::assertStringNotContainsString('viewBox="0 0 23.018 17.9906"', $html, 'not the picture symbol of the figures');
+        self::assertStringNotContainsString('fill=', $html, 'the colour comes from the stylesheet');
+    }
+
+    public function testTheLinkOfAGraphicHintIsEscapedLikeTheLinkToThePdf(): void
+    {
+        $pdfUrl = 'https://grosserrat.bs.ch/x.pdf"><script>alert(1)</script>';
+
+        $html = $this->renderBlocksWithPdfUrl([TextBlock::graphicHint(11, 1)], $pdfUrl);
+
+        self::assertStringNotContainsString('<script>alert', $html);
+        self::assertStringContainsString('<a class="figure-placeholder" href="' . Html::escape($pdfUrl . '#page=11') . '">', $html);
+    }
+
+    public function testAHintWithoutPdfAddressIsASpanWithTheSameContent(): void
+    {
+        $renderer = new HtmlRenderer(null, null, '');
+        $withLink = $this->renderBlocks([TextBlock::figureHint(17, 2)]);
+        $html = $renderer->renderDocument(new Document('Titel', [TextBlock::figureHint(17, 2)]));
+
+        self::assertStringStartsWith('<span class="figure-placeholder">', $html);
+        self::assertStringEndsWith('</span>', $html);
+        self::assertStringNotContainsString('href', $html);
+        self::assertStringNotContainsString('<a ', $html);
+        self::assertSame(
+            substr($withLink, strpos($withLink, '><') + 1, -strlen('</a>')),
+            substr($html, strlen('<span class="figure-placeholder">'), -strlen('</span>')),
+            'the inner markup is the one of the link',
+        );
+        self::assertStringContainsString('2 Abbildungen im PDF, Seite 17', $html);
+    }
+
+    public function testAGraphicHintWithoutPdfAddressIsASpanToo(): void
+    {
+        $html = (new HtmlRenderer(null, null, ''))->renderDocument(new Document('Titel', [TextBlock::graphicHint(3, 1)]));
+
+        self::assertStringStartsWith('<span class="figure-placeholder">', $html);
+        self::assertStringNotContainsString('href', $html);
+    }
+
+    public function testAQuotedParagraphAsLastBlockClosesTheBlockQuote(): void
+    {
+        $html = $this->renderBlocks([TextBlock::paragraph('Davor.'), TextBlock::paragraph('«Zitat»')->asQuote()]);
+
+        self::assertSame('<p>Davor.</p><blockquote><p>«Zitat»</p></blockquote>', $html);
+    }
+
+    public function testAQuotedListItemAsLastBlockClosesTheBlockQuote(): void
+    {
+        $html = $this->renderBlocks([TextBlock::listItem('•', 1, 'Zitiert')->asQuote()]);
+
+        self::assertStringStartsWith('<blockquote><ul class="list" role="list">', $html);
+        self::assertStringEndsWith('</ul></blockquote>', $html);
+    }
+
+    public function testEveryClassHasThePrefixAndIdsHaveNone(): void
+    {
+        $html = $this->renderWithPrefix($this->buildDocumentWithEveryKindOfBlock());
+
+        preg_match_all('~\bclass="([^"]*)"~', $html, $matches);
+        $classes = [];
+        foreach ($matches[1] as $value) {
+            array_push($classes, ...explode(' ', $value));
+        }
+
+        self::assertNotSame([], $classes);
+        foreach ($classes as $class) {
+            self::assertStringStartsWith('pdf-', $class, 'class "' . $class . '"');
+        }
+
+        foreach (['list', 'list-marker', 'list-text', 'footnotes', 'footnote-list', 'fn-number', 'fn-text', 'fn-back', 'fn-ref', 'toc', 'toc-title', 'toc-entry', 'toc-number', 'toc-text', 'table-scroll', 'data-table', 'indent-1', 'cell-right', 'cell-bold', 'cell-italic', 'figure-placeholder', 'figure-placeholder-text', 'figure-placeholder-icon'] as $expected) {
+            self::assertContains('pdf-' . $expected, $classes);
+        }
+
+        self::assertStringContainsString('id="fnref-1"', $html);
+        self::assertStringContainsString('id="fn-1"', $html);
+        self::assertStringContainsString('id="footnotes-title"', $html);
+        self::assertStringContainsString('id="section-1"', $html);
+        self::assertStringContainsString('href="#fn-1"', $html);
+    }
+
+    public function testTheDefaultPrefixIsPdfDash(): void
+    {
+        $html = (new HtmlRenderer())->renderDocument(new Document(null, [TextBlock::listItem('•', 1, 'Punkt')]));
+
+        self::assertStringContainsString('class="pdf-list"', $html);
+    }
+
+    public function testRenderingTwiceGivesTheSameHtml(): void
+    {
+        $renderer = $this->buildRenderer();
+        $document = new Document('Titel', [
+            TextBlock::paragraph('Text' . FootnoteMarker::encode(1)),
+            TextBlock::paragraph('Noch einmal' . FootnoteMarker::encode(1)),
+            TextBlock::footnote(1, '1', 'Quelle.'),
+        ]);
+
+        $first = $renderer->renderDocument($document);
+
+        self::assertSame($first, $renderer->renderDocument($document));
+        self::assertSame(1, substr_count($first, 'id="fnref-1"'));
+    }
+
+    public function testTheFirstMarkerOfAFootnoteCarriesTheAnchorInEveryRender(): void
+    {
+        $renderer = $this->buildRenderer();
+        $other = new Document('Anderes', [TextBlock::paragraph('Hier' . FootnoteMarker::encode(2)), TextBlock::footnote(2, '2', 'Zwei.')]);
+        $document = new Document('Titel', [TextBlock::paragraph('Text' . FootnoteMarker::encode(1)), TextBlock::footnote(1, '1', 'Eins.')]);
+
+        $renderer->renderDocument($other);
+
+        self::assertStringContainsString('id="fnref-1"', $renderer->renderDocument($document));
+    }
+
+    private function buildDocumentWithEveryKindOfBlock(): Document
+    {
+        return new Document('Titel', [
+            TextBlock::tableOfContents('Inhalt', [new TocEntry('1. Begehren', 1, 'section-1'), new TocEntry('Anhang', 1, null)]),
+            TextBlock::heading('1. Begehren', 1, 'section-1'),
+            TextBlock::paragraph('Ein Absatz' . FootnoteMarker::encode(1) . ' mit www.bs.ch.'),
+            TextBlock::paragraph('«Zitat»')->asQuote(),
+            TextBlock::listItem('•', 1, 'Punkt'),
+            TextBlock::listItem('1.', 2, 'Unterpunkt'),
+            TextBlock::table([
+                new TableRow([new TableCell('Kopf', bold: true), new TableCell('Franken', CellAlignment::Right, bold: true)], header: true),
+                new TableRow([new TableCell('Hardware', indent: 1), new TableCell('1’533’000', CellAlignment::Right)]),
+                new TableRow([new TableCell('Total', italic: true), new TableCell('3’743’000', CellAlignment::Right, italic: true)]),
+            ]),
+            TextBlock::figureHint(2, 1),
+            TextBlock::graphicHint(3, 2),
+            TextBlock::footnote(1, '1', 'Eine Quelle.'),
+        ]);
+    }
+
+    private function renderWithPrefix(Document $document): string
+    {
+        return (new HtmlRenderer(new DocumentNumberReferenceLinker(), self::PDF_URL, 'pdf-'))->renderDocument($document);
+    }
+
+    /**
+     * @param list<TextBlock> $blocks
+     */
+    private function renderBlocksWithPdfUrl(array $blocks, string $pdfUrl): string
+    {
+        return (new HtmlRenderer(new DocumentNumberReferenceLinker(), $pdfUrl, ''))->renderDocument(new Document('Titel', $blocks));
     }
 
     private function render(Document $document): string
