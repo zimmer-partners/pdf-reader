@@ -20,15 +20,14 @@ final class TimeBudget
         private readonly int $totalSeconds,
         private readonly float $startedAt,
         private readonly \Closure $clock,
-    ) {
-    }
+    ) {}
 
     /**
      * @param (\Closure(): float)|null $clock seconds since the epoch, replaceable in tests
      */
     public static function startingNow(int $totalSeconds, ?\Closure $clock = null): self
     {
-        $clock ??= static fn (): float => microtime(true);
+        $clock ??= static fn(): float => microtime(true);
 
         return new self($totalSeconds, $clock(), $clock);
     }

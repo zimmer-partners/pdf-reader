@@ -78,6 +78,6 @@ final class TimeBudgetTest extends TestCase
 
     private function budget(int $seconds): TimeBudget
     {
-        return TimeBudget::startingNow($seconds, fn (): float => $this->now);
+        return TimeBudget::startingNow($seconds, fn(): float => $this->now);
     }
 }

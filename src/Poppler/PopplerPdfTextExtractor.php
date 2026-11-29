@@ -51,12 +51,11 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
         private readonly int $maxPageSvgBytes = 8_000_000,
         private readonly SvgDrawingReader $drawingReader = new SvgDrawingReader(),
         private readonly string $temporaryDirectory = '',
-    ) {
-    }
+    ) {}
 
     public function pageCount(string $pdf, ?TimeBudget $budget = null): int
     {
-        $report = $this->runOnTemporaryFile($pdf, fn (string $file): string => $this->processRunner->run(
+        $report = $this->runOnTemporaryFile($pdf, fn(string $file): string => $this->processRunner->run(
             [$this->pdfinfoProgram, $file],
             '',
             $this->limitWithin($budget, min($this->timeoutSeconds, self::PDFINFO_TIMEOUT_SECONDS)),
@@ -72,7 +71,7 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
 
     public function extractLayout(string $pdf, ?TimeBudget $budget = null): PdfLayout
     {
-        $xml = $this->runOnTemporaryFile($pdf, fn (string $file): string => $this->processRunner->run(
+        $xml = $this->runOnTemporaryFile($pdf, fn(string $file): string => $this->processRunner->run(
             [$this->pdftohtmlProgram, '-xml', '-i', '-stdout', $file],
             '',
             $this->limitWithin($budget, $this->layoutTimeoutSeconds),
@@ -84,7 +83,7 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
 
     public function extractImages(string $pdf, ?TimeBudget $budget = null): array
     {
-        $list = $this->runOnTemporaryFile($pdf, fn (string $file): string => $this->processRunner->run(
+        $list = $this->runOnTemporaryFile($pdf, fn(string $file): string => $this->processRunner->run(
             [$this->pdfimagesProgram, '-list', $file],
             '',
             $this->limitWithin($budget, self::PDFIMAGES_TIMEOUT_SECONDS),
