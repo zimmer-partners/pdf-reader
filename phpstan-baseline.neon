@@ -23,3 +23,129 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: src/Layout/SvgDrawingReader.php
+
+		-
+			message: '#^Method PdfReader\\Structure\\FootnoteExtractor\:\:takeFootnotesAtTheFoot\(\) should return array\{array\<int, PdfReader\\Structure\\FlowItem\>, list\<array\{page\: int, printed\: int, text\: string, position\: int, atTheFoot\: bool\}\>\} but returns array\{array\<int\<0, max\>, PdfReader\\Structure\\FlowItem\>, list\<array\{page\: int, printed\: int, text\: string, position\: int\<0, max\>, atTheFoot\: true\}\|array\{text\: string\}\>\}\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Structure/FootnoteExtractor.php
+
+		-
+			message: '#^Method PdfReader\\Structure\\FootnoteExtractor\:\:takeFootnotesAwayFromTheFoot\(\) should return array\{array\<int, PdfReader\\Structure\\FlowItem\>, list\<array\{page\: int, printed\: int, text\: string, position\: int, atTheFoot\: bool\}\>, array\<int, array\<int, int\>\>\} but returns array\{array\<int, PdfReader\\Structure\\FlowItem\>, list\<array\<''atTheFoot''\|''page''\|''position''\|''printed''\|''text'', bool\|int\|string\>\>, array\<int, non\-empty\-array\<int, int\>\>\}\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Structure/FootnoteExtractor.php
+
+		-
+			message: '#^Offset ''page'' might not exist on array\{page\: int, printed\: int, text\: string, position\: int\<0, max\>, atTheFoot\: true\}\|array\{text\: string\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: src/Structure/FootnoteExtractor.php
+
+		-
+			message: '#^Parameter \#1 \$current of method PdfReader\\Structure\\LineJoiner\:\:join\(\) expects string, bool\|int\|string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Structure/FootnoteExtractor.php
+
+		-
+			message: '#^Parameter \#1 \$footnotePage of method PdfReader\\Structure\\FootnoteExtractor\:\:continuesFootnote\(\) expects int, bool\|int\|string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Structure/FootnoteExtractor.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>text" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Structure/GraphicRegionFilter.php
+
+		-
+			message: '#^Parameter \#2 \$indexes of method PdfReader\\Structure\\HeadingDetector\:\:joinedText\(\) expects non\-empty\-list\<int\>, list\<int\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Structure/HeadingDetector.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>text" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: src/Structure/HeadingDetector.php
+
+		-
+			message: '#^Method PdfReader\\Structure\\LinePitches\:\:isABlankLineApart\(\) invoked with 3 parameters, 2 required\.$#'
+			identifier: arguments.count
+			count: 3
+			path: src/Structure/ListDetector.php
+
+		-
+			message: '#^Method PdfReader\\Structure\\ParagraphBuilder\:\:closeParagraph\(\) never assigns string to &\$paragraph so it can be removed from the by\-ref type\.$#'
+			identifier: parameterByRef.unusedType
+			count: 1
+			path: src/Structure/ParagraphBuilder.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<PdfReader\\Structure\\FlowItem\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Structure/StructureDraft.php
+
+		-
+			message: '#^Method PdfReader\\Structure\\TableBuilder\:\:rows\(\) should return non\-empty\-list\<PdfReader\\Document\\TableRow\> but returns list\<PdfReader\\Document\\TableRow\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Structure/TableBuilder.php
+
+		-
+			message: '#^Parameter \#1 \$cells of class PdfReader\\Document\\TableRow constructor expects non\-empty\-list\<PdfReader\\Document\\TableCell\>, list\<PdfReader\\Document\\TableCell\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Structure/TableBuilder.php
+
+		-
+			message: '#^Parameter \#1 \$lines of static method PdfReader\\Structure\\FlowBounds\:\:around\(\) expects non\-empty\-list\<PdfReader\\Layout\\LayoutLine\>, list\<PdfReader\\Layout\\LayoutLine\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Structure/TableDetector.php
+
+		-
+			message: '#^Method PdfReader\\Structure\\TableOfContentsDetector\:\:indentationLevels\(\) should return array\<string, int\> but returns array\<int\|string, int\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Structure/TableOfContentsDetector.php
+
+		-
+			message: '#^Parameter \#1 \$run of method PdfReader\\Structure\\TableOfContentsDetector\:\:blockOf\(\) expects non\-empty\-list\<PdfReader\\Structure\\FlowItem\>, list\<PdfReader\\Structure\\FlowItem\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Structure/TableOfContentsDetector.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>left" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: src/Structure/TableOfContentsDetector.php
+
+		-
+			message: '#^Method PdfReader\\Structure\\TextReflower\:\:removeRunningHeadersAndFooters\(\) should return list\<list\<string\>\> but returns non\-empty\-list\<array\<int\<0, max\>, string\>\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Structure/TextReflower.php
+
+		-
+			message: '#^Method PdfReader\\Structure\\TextReflower\:\:takeTitleFromTheFirstPage\(\) should return array\{string\|null, list\<list\<string\>\>\} but returns array\{non\-falsy\-string, non\-empty\-list\<array\<int\<0, max\>, string\>\>\}\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Structure/TextReflower.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and null will always evaluate to false\.$#'
+			identifier: notIdentical.alwaysFalse
+			count: 1
+			path: src/Structure/TextReflower.php
+
+		-
+			message: '#^Parameter \#1 \$items of method PdfReader\\Structure\\StructureDraft\:\:withItems\(\) expects list\<PdfReader\\Structure\\FlowItem\>, array\<int\<0, max\>, PdfReader\\Structure\\FlowItem\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Structure/TitleExtractor.php
