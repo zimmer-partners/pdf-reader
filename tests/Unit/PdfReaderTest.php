@@ -150,6 +150,33 @@ final class PdfReaderTest extends TestCase
         self::assertSame(1, count(array_keys($extractor->calls, 'extractLayout', true)));
     }
 
+    public function testGivesTheBudgetStartedInOpenPdfToEveryStepOfTheConversion(): void
+    {
+        $extractor = $this->extractor();
+        $reader = new PdfReader(Profile::standard(), new ReaderSettings(), null, $extractor);
+
+        $reader->parsePdf(self::PDF);
+
+        $budget = $extractor->budgetOfCall('pageCount');
+        self::assertNotNull($budget);
+        self::assertSame($budget, $extractor->budgetOfCall('extractLayout'));
+        self::assertSame($budget, $extractor->budgetOfCall('extractImages'));
+    }
+
+    public function testStartsTheConversionBudgetWithTheSecondsAndTheClockOfTheSettings(): void
+    {
+        $now = 500.0;
+        $extractor = $this->extractor();
+        $settings = new ReaderSettings(conversionBudgetSeconds: 9, clock: function () use (&$now): float {
+            return $now;
+        });
+
+        (new PdfReader(Profile::standard(), $settings, null, $extractor))->openPdf(self::PDF);
+        $now = 502.0;
+
+        self::assertSame(7, $extractor->budgetOfCall('pageCount')?->remainingSeconds());
+    }
+
     public function testStaysNotCachedAfterTheConversion(): void
     {
         $opened = (new PdfReader(Profile::standard(), new ReaderSettings(), null, $this->extractor()))->openPdf(self::PDF);

@@ -227,6 +227,44 @@ final class PdfConverterTest extends TestCase
         self::assertStringContainsString('Images could not be listed', $this->problems[0]);
     }
 
+    public function testGivesTheConversionBudgetToEveryPopplerStepOfTheLayoutPath(): void
+    {
+        $extractor = new FakePdfTextExtractor(layout: $this->motionLayout());
+        $budget = TimeBudget::startingNow(45, fn(): float => $this->now);
+
+        (new PdfConverter(Profile::standard(), $extractor, $this->settings()))->convert('pdf', 2, $budget);
+
+        self::assertSame($budget, $extractor->budgetOfCall('extractLayout'));
+        self::assertSame($budget, $extractor->budgetOfCall('extractImages'));
+    }
+
+    public function testGivesTheConversionBudgetToThePlainTextStep(): void
+    {
+        $extractor = new FakePdfTextExtractor(rawText: self::PLAIN_TEXT, failures: ['extractLayout' => new TextExtractionFailedException('no layout')]);
+        $budget = TimeBudget::startingNow(45, fn(): float => $this->now);
+
+        (new PdfConverter(Profile::standard(), $extractor, $this->settings()))->convert('pdf', 2, $budget);
+
+        self::assertSame($budget, $extractor->budgetOfCall('extractLayout'));
+        self::assertSame($budget, $extractor->budgetOfCall('extractText'));
+    }
+
+    public function testSearchesVectorGraphicsWithABudgetOfItsOwnOnTheClockOfTheSettings(): void
+    {
+        $extractor = new FakePdfTextExtractor(layout: $this->motionLayout());
+        $this->now = 1000.0;
+        $budget = TimeBudget::startingNow(45, fn(): float => $this->now);
+        $settings = new ReaderSettings(vectorBudgetSeconds: 7, clock: fn(): float => $this->now);
+
+        (new PdfConverter(Profile::standard(), $extractor, $settings))->convert('pdf', 2, $budget);
+        $vectorBudget = $extractor->budgetOfCall('extractVectorRegions');
+        $this->now = 1003.0;
+
+        self::assertNotNull($vectorBudget);
+        self::assertNotSame($budget, $vectorBudget);
+        self::assertSame(4, $vectorBudget->remainingSeconds());
+    }
+
     private function convert(FakePdfTextExtractor $extractor, ?Profile $profile = null): Document
     {
         $budget = TimeBudget::startingNow(45, fn(): float => $this->now);
