@@ -25,6 +25,9 @@ use PdfReader\Structure\VectorFigureStage;
  * The recipe for one type of PDF: the stages that turn its lines into blocks, in the order they run. The order is
  * knowledge of the profile's author, because the stages depend on each other (see standard()).
  *
+ * The stages are shared between the profiles derived from this one and between parse calls, so a stage keeps no state
+ * between calls.
+ *
  * The name and the version are part of the key of cached results. Whoever changes the stages of a profile gives it
  * another version (or, for a different recipe, another name), see withIdentity().
  */

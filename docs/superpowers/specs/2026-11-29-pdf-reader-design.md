@@ -33,8 +33,8 @@ Search and the grosserrat.bs.ch client, streaming and the loading page, backgrou
 PdfReader\
   PdfReader                 facade: parse a PDF file with a profile, render a document with a renderer
   Layout\                   poppler XML, lines, runs, pages, images, vector drawings (from TextView/Layout)
-  Poppler\                  PopplerPdfTextExtractor, ProcessRunner, TimeBudget, fallback pdftotext + TextReflower
-  Structure\                StructureStage, StructureDraft, the 30 stages and their helpers
+  Poppler\                  PopplerPdfTextExtractor, ProcessRunner, TimeBudget
+  Structure\                StructureStage, StructureDraft, the 30 stages and their helpers, fallback pdftotext + TextReflower
   Profile\                  Profile (name, version, ordered stages), Profile::standard()
   Document\                 Document, TextBlock, BlockKind, TableRow, TableCell, TocEntry, FootnoteMarker, schema version
   Cache\                    ParseCache, FileParseCache, FORMAT_VERSION
@@ -53,10 +53,10 @@ PdfReader\
 ### Heuristic plugins
 
 - `StructureStage` has one method that takes a `StructureDraft` and returns a new one (immutable). A stage knows one thing and leaves the rest alone.
-- **Public API** (semantic versioning applies): `StructureStage`, `StructureDraft`, `FlowItem`, `LayoutLine`, `LayoutRun`, `LayoutPage`, `TextBlock`, `Profile`. Helpers (`LinePitches`, `ColumnAnchor`, `ListMarker`, and others) are marked `@internal`.
-- `Profile` has a name, a version and the ordered stages. `Profile::standard()` is the chain of bs-docs today, in its order, with its reasoning kept in the docblock. A project starts from it with `withStageInsertedAfter(StageClass, stage)`, `withStageReplaced(StageClass, stage)`, `withoutStage(StageClass)` or builds its own list. The order is the profile author's knowledge.
+- **Public API** (semantic versioning applies): `StructureStage`, `StructureDraft`, `FlowItem`, `LayoutLine`, `LayoutRun`, `LayoutPage`, `TextBlock`, `Profile`. Helpers (`LinePitches`, `ColumnAnchor`, `ListMarker`, and others) are to be marked `@internal`; this is moved to the alignment with the guidelines, because it touches moved code.
+- `Profile` has a name, a version and the ordered stages. `Profile::standard()` is the chain of bs-docs today, in its order, with its reasoning kept in the docblock. A project starts from it with `withStageInsertedAfter(StageClass, stage)`, `withStageReplaced(StageClass, stage)`, `withoutStage(StageClass)` or builds its own list. The order is the profile author's knowledge. `withIdentity(name, version)` gives the same stages another identity; the `with...` methods keep name and version, so every change of the stages needs a new identity, because name and version are part of the cache key. The stages of a profile are shared between derived profiles and between parse calls, so a stage must keep no state between calls (all stages of the standard profile are stateless).
 - The library never chooses a profile; the project does.
-- Thresholds that are constants in stages today (for example the 1.4 blank line limit) become constructor parameters; the defaults are today's values, so the standard profile behaves as before.
+- Thresholds that are constants in stages today (for example the 1.4 blank line limit) become constructor parameters; the defaults are today's values, so the standard profile behaves as before. This is moved to the alignment with the guidelines, because it changes moved code.
 
 ### Output plugins
 
@@ -70,7 +70,7 @@ PdfReader\
 ### Cache
 
 - `ParseCache` is an interface; `FileParseCache` keeps JSON files. The directory, the lifetime and the size cap come from the project (A8), nothing is hard-coded.
-- Key: hash of the PDF file, profile name, profile version, `FORMAT_VERSION` of the library. A project that changes a stage raises the profile version. Two profiles for the same PDF never overwrite each other.
+- Key: hash of the PDF file, profile name, profile version, `FORMAT_VERSION` of the library, and the ordered class names of the profile's stages as a safety net (it catches added, removed and reordered stages, but not changed constructor arguments of a stage: those still need a version raise). A project that changes a stage raises the profile version. Two profiles for the same PDF never overwrite each other.
 - `FORMAT_VERSION` belongs to the library because it depends on the heuristics.
 
 ### Corpus tool
@@ -94,7 +94,7 @@ Each step is a git flow branch, tests first (A11), commits with prefixes (C4).
 1. Skeleton: `composer.json`, `composer.lock` (remove it from `.gitignore`), `phpunit.xml.dist`, `.editorconfig`, formatter, linter with baseline.
 2. Document model and raw data with schema version, `JsonRenderer`.
 3. `Layout\` and `Poppler\` with their tests and fixtures.
-4. `Structure\` and `Profile`, `Profile::standard()`.
+4. `Structure\` (with the pdftotext fallback `TextReflower`, which needs `LineJoiner`) and `Profile`, `Profile::standard()`.
 5. `Cache\`.
 6. `HtmlRenderer`, then `MarkdownRenderer`, `LinkDetector`, `ReferenceLinker`.
 7. Corpus tool, manifest and loaders.
