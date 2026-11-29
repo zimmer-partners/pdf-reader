@@ -1,0 +1,215 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Structure;
+
+use PdfReader\Tests\Support\Fixtures;
+use PdfReader\Document\BlockKind;
+use PdfReader\Document\TextBlock;
+use PdfReader\Structure\TextReflower;
+use PHPUnit\Framework\TestCase;
+
+final class TextReflowerTest extends TestCase
+{
+    private const PAGE_BREAK = "\f";
+
+    public function testRecognisesTheTitleBeforeTheDocumentNumberOfTheMotion(): void
+    {
+        $text = (new TextReflower())->reflow(Fixtures::text('motion-23.5123.01.txt'));
+
+        self::assertSame(
+            'Motion betreffend Schaffung einer Fachstelle «Schule und Kultur» nach dem Vorbild des Kanton Zürichs - aus bestehenden Ressourcen',
+            $text->title,
+        );
+    }
+
+    public function testFormsTheParagraphsOfTheMotion(): void
+    {
+        $blocks = (new TextReflower())->reflow(Fixtures::text('motion-23.5123.01.txt'))->blocks;
+        $texts = array_map(static fn (TextBlock $block): string => $block->text, $blocks);
+
+        self::assertCount(8, $blocks);
+        self::assertStringStartsWith('Der Kanton Basel-Stadt verfügt über eine Vielfalt', $texts[0]);
+        self::assertStringEndsWith('um nur einige zu nennen.', $texts[0]);
+        self::assertStringStartsWith('Der Kanton Zürich unterhält eine Fachstelle', $texts[1]);
+        self::assertStringEndsWith('selbst künstlerisch tätig zu werden.', $texts[1]);
+        self::assertStringStartsWith('Die Fachstelle stellt den Bezug zum Schulstoff', $texts[2]);
+        self::assertStringEndsWith('eigene kulturelle Identität zu entwickeln.', $texts[2]);
+        foreach ($texts as $text) {
+            self::assertStringNotContainsString("\n", $text);
+            self::assertStringNotContainsString('  ', $text);
+        }
+        self::assertStringNotContainsString('23.5123.01', implode(' ', $texts), 'the number line belongs to the title and is dropped');
+    }
+
+    public function testJoinsTheSignatureListOverThePageBreak(): void
+    {
+        $blocks = (new TextReflower())->reflow(Fixtures::text('motion-23.5123.01.txt'))->blocks;
+        $last = $blocks[array_key_last($blocks)]->text;
+
+        // The last line of the final paragraph fills the whole width, so the signature list cannot be told apart from it
+        // and stays attached. What matters: the names that the PDF splits over two pages are whole again.
+        self::assertStringContainsString('Michela Seggiani, Jean-Luc Perret', $last);
+        self::assertStringEndsWith('Johannes Sieber', $last);
+    }
+
+    public function testHasNoTitleWhenTheNumberIsSeparatedFromTheLinesAboveByABlankLine(): void
+    {
+        $text = (new TextReflower())->reflow(Fixtures::text('schr-26.5413.02.txt'));
+
+        self::assertNull($text->title);
+        self::assertStringContainsString('26.5413.02', implode(' ', array_map(static fn (TextBlock $b): string => $b->text, $text->blocks)));
+    }
+
+    public function testJoinsNumberedListItemsWithTheirText(): void
+    {
+        $blocks = (new TextReflower())->reflow(Fixtures::text('schr-26.5413.02.txt'))->blocks;
+        $texts = array_map(static fn (TextBlock $block): string => $block->text, $blocks);
+
+        $firstItem = array_values(array_filter($texts, static fn (string $text): bool => str_starts_with($text, '1. ')));
+        self::assertNotEmpty($firstItem);
+        self::assertStringContainsString('Quartier-flohmarkt WETTSTEIN_AUTOFREI', $firstItem[0]);
+        self::assertNotContains('1.', $texts, 'a list number never stands alone');
+    }
+
+    public function testKeepsTheShortDecisionAsItIs(): void
+    {
+        $text = (new TextReflower())->reflow(Fixtures::text('beschluss-1999.txt'));
+
+        self::assertNotEmpty($text->blocks);
+        self::assertLessThan(400, mb_strlen(implode(' ', array_map(static fn (TextBlock $b): string => $b->text, $text->blocks))));
+    }
+
+    public function testJoinsTheLinesOfAParagraphWithSingleSpaces(): void
+    {
+        $blocks = $this->reflowToTexts("Der Kanton verfügt über\neine Vielfalt an Angeboten für\nSchulen jeglicher Schulstufe.\n");
+
+        self::assertSame(['Der Kanton verfügt über eine Vielfalt an Angeboten für Schulen jeglicher Schulstufe.'], $blocks);
+    }
+
+    public function testStartsAParagraphAtABlankLine(): void
+    {
+        self::assertSame(
+            ['Erster Absatz mit mehreren Zeilen und', 'Zweiter Absatz.'],
+            $this->reflowToTexts("Erster Absatz mit\nmehreren Zeilen und\n\nZweiter Absatz.\n"),
+        );
+    }
+
+    public function testEndsAParagraphAtASentenceEndOnAShortLine(): void
+    {
+        $long = 'Dies ist eine lange Zeile, die ungefähr so breit ist wie eine typische Zeile im Dokument';
+        $text = "$long\n$long\nHier endet der Absatz.\nNeuer Absatz beginnt hier und läuft\n$long\n";
+
+        $blocks = $this->reflowToTexts($text);
+
+        self::assertCount(2, $blocks);
+        self::assertStringEndsWith('Hier endet der Absatz.', $blocks[0]);
+        self::assertStringStartsWith('Neuer Absatz beginnt hier', $blocks[1]);
+    }
+
+    public function testJoinsAWordThatWasHyphenatedAtTheLineEnd(): void
+    {
+        self::assertSame(
+            ['Die Verwaltung des Kantons arbeitet.'],
+            $this->reflowToTexts("Die Verwal-\ntung des Kantons arbeitet.\n"),
+        );
+    }
+
+    public function testKeepsTheHyphenOfAnEnumerationBeforeAConjunction(): void
+    {
+        self::assertSame(
+            ['Änderung von Bau- und Strassenlinien sowie Zu- oder Wegfahrten.'],
+            $this->reflowToTexts("Änderung von Bau-\nund Strassenlinien sowie Zu-\noder Wegfahrten.\n"),
+        );
+    }
+
+    public function testRemovesPageNumbersAtTheStartAndEndOfAPage(): void
+    {
+        $text = "Seite 1\nErste Seite Text.\n1" . self::PAGE_BREAK . "2\nZweite Seite Text.\nSeite 2 von 2";
+
+        self::assertSame(['Erste Seite Text.', 'Zweite Seite Text.'], $this->reflowToTexts($text));
+    }
+
+    public function testRemovesRunningHeadersAndFootersOfLongerDocuments(): void
+    {
+        $pages = [];
+        foreach ([1, 2, 3, 4] as $number) {
+            $pages[] = "Grosser Rat Basel-Stadt\nInhalt der Seite $number ist ein Satz.\nVertraulich, Entwurf";
+        }
+
+        $texts = $this->reflowToTexts(implode(self::PAGE_BREAK, $pages));
+
+        self::assertSame(['Inhalt der Seite 1 ist ein Satz.', 'Inhalt der Seite 2 ist ein Satz.', 'Inhalt der Seite 3 ist ein Satz.', 'Inhalt der Seite 4 ist ein Satz.'], $texts);
+    }
+
+    public function testKeepsRepeatedLinesInShortDocuments(): void
+    {
+        $text = "Vertraulich\nSeite eins.\nEnde" . self::PAGE_BREAK . "Vertraulich\nSeite zwei.\nEnde";
+
+        $joined = implode(' ', $this->reflowToTexts($text));
+
+        self::assertStringContainsString('Vertraulich', $joined);
+    }
+
+    public function testJoinsAParagraphThatContinuesOverAPageBreak(): void
+    {
+        $text = "Der Satz beginnt am Ende der ersten Seite und geht" . self::PAGE_BREAK . "auf der nächsten Seite weiter.";
+
+        self::assertSame(['Der Satz beginnt am Ende der ersten Seite und geht auf der nächsten Seite weiter.'], $this->reflowToTexts($text));
+    }
+
+    public function testDoesNotJoinAfterASentenceEndOverAPageBreak(): void
+    {
+        $text = "Der Satz endet hier." . self::PAGE_BREAK . "Ein neuer Satz beginnt.";
+
+        self::assertSame(['Der Satz endet hier.', 'Ein neuer Satz beginnt.'], $this->reflowToTexts($text));
+    }
+
+    public function testMarksAShortLineWithoutSentenceEndAsAHeading(): void
+    {
+        $blocks = (new TextReflower())->reflow("Begründung\n\nDer Regierungsrat hat den Anzug geprüft und beantragt dem Grossen Rat die Abschreibung.\n")->blocks;
+
+        self::assertEquals(new TextBlock(BlockKind::Heading, 'Begründung'), $blocks[0]);
+        self::assertSame(BlockKind::Paragraph, $blocks[1]->kind);
+    }
+
+    public function testRecognisesATitleThatIsSeparatedFromItsNumberByABlankLine(): void
+    {
+        $text = (new TextReflower())->reflow("Anzug betreffend\nVeloparkplätze am Bahnhof\n\n12.3456.01\n\nDer Regierungsrat wird gebeten, Veloparkplätze zu prüfen und zu berichten.\n");
+
+        self::assertSame('Anzug betreffend Veloparkplätze am Bahnhof', $text->title);
+        self::assertCount(1, $text->blocks);
+    }
+
+    public function testDoesNotTakeABlockForTheTitleThatIsNotTheFirstOne(): void
+    {
+        $text = (new TextReflower())->reflow("Regierungsrat des Kantons Basel-Stadt\n\nAn den Grossen Rat\n\n26.5413.02\n\nDer Regierungsrat nimmt Stellung zur Interpellation und beantwortet die Fragen.\n");
+
+        self::assertNull($text->title);
+    }
+
+    public function testRecognisesATitleThatDirectlyPrecedesItsNumber(): void
+    {
+        $text = (new TextReflower())->reflow("Anzug betreffend\nVeloparkplätze am Bahnhof\n12.3456.01\nDer Regierungsrat wird gebeten, Veloparkplätze zu prüfen und zu berichten.\n");
+
+        self::assertSame('Anzug betreffend Veloparkplätze am Bahnhof', $text->title);
+        self::assertCount(1, $text->blocks);
+    }
+
+    public function testGivesNothingForEmptyInput(): void
+    {
+        $text = (new TextReflower())->reflow("  \n\n" . self::PAGE_BREAK . " \n");
+
+        self::assertNull($text->title);
+        self::assertSame([], $text->blocks);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function reflowToTexts(string $raw): array
+    {
+        return array_map(static fn (TextBlock $block): string => $block->text, (new TextReflower())->reflow($raw)->blocks);
+    }
+}

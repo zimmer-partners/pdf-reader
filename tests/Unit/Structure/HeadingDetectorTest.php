@@ -1,0 +1,598 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Structure;
+
+use PdfReader\Tests\Support\LayoutBuilder;
+use PdfReader\Document\BlockKind;
+use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\LayoutPage;
+use PdfReader\Layout\OutlineEntry;
+use PdfReader\Layout\VectorRegion;
+use PdfReader\Structure\HeadingDetector;
+use PdfReader\Structure\StructureDraft;
+use PHPUnit\Framework\TestCase;
+
+final class HeadingDetectorTest extends TestCase
+{
+    private const BODY = ['Der Regierungsrat beantragt dem Grossen Rat, den Ratschlag zu genehmigen und die Ausgaben zu bewilligen.', 'Die Kommission hat den Ratschlag an ihrer Sitzung beraten und stimmt dem Antrag einstimmig zu.'];
+
+    public function testTakesTheLevelOfNumberedHeadingsFromTheNumber(): void
+    {
+        $result = $this->detect([
+            LayoutBuilder::line('1. Begehren', 100.0, size: 21.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+            LayoutBuilder::line('2.1 Ausgangslage', 300.0, size: 18.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 340.0),
+            LayoutBuilder::line('2.2.1 Stellenwert und Ziel', 500.0, size: 16.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 540.0),
+        ]);
+
+        self::assertSame([['1. Begehren', 1, 'section-1'], ['2.1 Ausgangslage', 2, 'section-2-1'], ['2.2.1 Stellenwert und Ziel', 3, 'section-2-2-1']], $this->headings($result));
+    }
+
+    public function testABookmarkOutranksTheNumberForTheLevel(): void
+    {
+        $result = $this->detect(
+            [LayoutBuilder::line('2.1 Ausgangslage', 100.0, size: 18.0, bold: true), ...LayoutBuilder::bodyLines(self::BODY, 140.0)],
+            [new OutlineEntry('2.1 Ausgangslage', 1, 1)],
+        );
+
+        self::assertSame([['2.1 Ausgangslage', 1, 'section-2-1']], $this->headings($result));
+    }
+
+    public function testABookmarkOnAnotherPageDoesNotMatch(): void
+    {
+        $result = $this->detect(
+            [LayoutBuilder::line('Antrag', 100.0, size: 11.0), ...LayoutBuilder::bodyLines(self::BODY, 140.0)],
+            [new OutlineEntry('Antrag', 5, 1)],
+        );
+
+        self::assertSame([], $this->headings($result));
+    }
+
+    public function testAMatchingBookmarkMakesAPlainLineAHeading(): void
+    {
+        $result = $this->detect(
+            [LayoutBuilder::line('Antrag', 100.0), ...LayoutBuilder::bodyLines(self::BODY, 140.0)],
+            [new OutlineEntry('Antrag', 1, 1)],
+        );
+
+        self::assertSame([['Antrag', 1, 'section-antrag']], $this->headings($result));
+    }
+
+    public function testRanksTheStylesWhenThereAreNoNumbersAndNoBookmarks(): void
+    {
+        $result = $this->detect([
+            LayoutBuilder::line('Erstes Kapitel', 100.0, size: 20.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+            LayoutBuilder::line('Ein Abschnitt', 300.0, size: 16.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 340.0),
+            LayoutBuilder::line('Zweites Kapitel', 500.0, size: 20.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 540.0),
+            LayoutBuilder::line('Noch ein Abschnitt', 700.0, size: 16.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 740.0),
+        ]);
+
+        self::assertSame([['Erstes Kapitel', 1], ['Ein Abschnitt', 2], ['Zweites Kapitel', 1], ['Noch ein Abschnitt', 2]], array_map(static fn (array $heading): array => [$heading[0], $heading[1]], $this->headings($result)));
+    }
+
+    public function testBoldLinesInTheBodySizeAreHeadings(): void
+    {
+        $result = $this->detect([
+            LayoutBuilder::line('Begründung', 100.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+            LayoutBuilder::line('Antrag', 300.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 340.0),
+        ]);
+
+        self::assertSame(['Begründung', 'Antrag'], array_column($this->headings($result), 0));
+    }
+
+    public function testAStyleThatOccursOnlyOnceIsNotAHeading(): void
+    {
+        $result = $this->detect([
+            LayoutBuilder::line('Ratschlag', 100.0, size: 23.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+        ]);
+
+        self::assertSame([], $this->headings($result));
+    }
+
+    public function testATitleLineWithTheDocumentNumberIsNotAHeading(): void
+    {
+        // 23.5123.01: the title is bold in the body size, wraps over two lines and carries the document number.
+        $result = $this->detect([
+            LayoutBuilder::line('Motion betreffend Schaffung einer Fachstelle nach 23.5123.01', 100.0, bold: true),
+            LayoutBuilder::line('dem Vorbild des Kantons Zürich', 119.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 160.0),
+        ]);
+
+        self::assertSame([], $this->headings($result));
+    }
+
+    public function testTheLinesBelowATitleLineWithTheDocumentNumberBelongToTheTitle(): void
+    {
+        // 26.5406.01: the title wraps over three bold lines, the number stands in a box right of the first one. Other
+        // bold lines of the document are headings, so the style recurs. The reader takes the style of a line from most
+        // of its characters: the first line counts as bold.
+        $result = $this->detect([
+            LayoutBuilder::line('Anzug betreffend Überweisung eines Antrags zur Änderung der 26.5406.01', 138.0, bold: true, left: 106.0),
+            LayoutBuilder::line('Ausführungsbestimmungen zur Geschäftsordnung des Grossen Rates (Schaffung', 153.0, bold: true, left: 106.0),
+            LayoutBuilder::line('einer ständigen Sachkommission «Informatik und Digitalisierung»)', 169.0, bold: true, left: 106.0),
+            ...LayoutBuilder::bodyLines(self::BODY, 194.0),
+            LayoutBuilder::line('§ 43 Abs. 1 lit. h (neu) Ständige Sachkommissionen', 300.0, bold: true, left: 106.0),
+            ...LayoutBuilder::bodyLines(self::BODY, 340.0),
+            LayoutBuilder::line('§ 43b (neu) Informatikkommission (IK)', 500.0, bold: true, left: 106.0),
+            ...LayoutBuilder::bodyLines(self::BODY, 540.0),
+        ]);
+
+        self::assertSame(['§ 43 Abs. 1 lit. h (neu) Ständige Sachkommissionen', '§ 43b (neu) Informatikkommission (IK)'], array_column($this->headings($result), 0));
+    }
+
+    public function testAHeadingMayEndWithAClosingQuote(): void
+    {
+        // 26.5151.02: the title of a letter of the Regierungsrat quotes the title of the question and wraps twice.
+        $result = $this->detect([
+            LayoutBuilder::line('Schriftliche Anfrage Christoph Hochuli betreffend «der Kantonspo-', 439.0, size: 23.0, bold: true, height: 21.0),
+            LayoutBuilder::line('lizei und der Staatsanwaltschaft die Bildfahndung mit KI-Tools er-', 465.0, size: 23.0, bold: true, height: 21.0),
+            LayoutBuilder::line('möglichen»', 491.0, size: 23.0, bold: true, height: 21.0),
+            ...LayoutBuilder::bodyLines(self::BODY, 534.0),
+        ]);
+
+        self::assertSame(
+            ['Schriftliche Anfrage Christoph Hochuli betreffend «der Kantonspolizei und der Staatsanwaltschaft die Bildfahndung mit KI-Tools ermöglichen»'],
+            array_column($this->headings($result), 0),
+        );
+    }
+
+    public function testALargeTitleThatWrapsAfterAColonStaysOneHeading(): void
+    {
+        // 24.xxxx: "... betreffend «Lohngleichheit:" / "Lohngleichheitsanalysen für Unternehmen ab 50 Mitarbeitenden»"
+        $result = $this->detect([
+            LayoutBuilder::line('Motion Nicole Amacher und Konsorten betreffend «Lohngleichheit:', 439.0, size: 23.0, bold: true, height: 21.0),
+            LayoutBuilder::line('Lohngleichheitsanalysen für Unternehmen ab 50 Mitarbeitenden»', 465.0, size: 23.0, bold: true, height: 21.0),
+            ...LayoutBuilder::bodyLines(self::BODY, 534.0),
+        ]);
+
+        self::assertSame(
+            ['Motion Nicole Amacher und Konsorten betreffend «Lohngleichheit: Lohngleichheitsanalysen für Unternehmen ab 50 Mitarbeitenden»'],
+            array_column($this->headings($result), 0),
+        );
+    }
+
+    public function testABoldLeadInWithAColonAboveABoldLineStaysText(): void
+    {
+        $result = $this->detect([
+            LayoutBuilder::line('Begründung', 100.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+            LayoutBuilder::line('Der Grosse Rat beschliesst:', 300.0, bold: true),
+            LayoutBuilder::line('Antrag', 319.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 360.0),
+        ]);
+
+        self::assertSame(['Begründung', 'Antrag'], array_column($this->headings($result), 0));
+    }
+
+    public function testAQuotedSentenceInTheStyleOfAHeadingStaysText(): void
+    {
+        $result = $this->detect([
+            LayoutBuilder::line('Begründung', 100.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+            LayoutBuilder::line('«Das Volk hat immer recht.»', 300.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 340.0),
+            LayoutBuilder::line('Antrag', 500.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 540.0),
+        ]);
+
+        self::assertSame(['Begründung', 'Antrag'], array_column($this->headings($result), 0));
+    }
+
+    public function testLinesCountedWithCapitalLettersThatStandAloneAreHeadings(): void
+    {
+        // 26.5406.01: "A. Antrag ..." and "B. Begründung" are set like the text (in italics), each alone above its text.
+        $result = $this->detect([
+            LayoutBuilder::line('1. Ausgangslage', 100.0, size: 21.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+            LayoutBuilder::line('A. Antrag auf Änderung der Ausführungsbestimmungen', 200.0),
+            ...LayoutBuilder::bodyLines(self::BODY, 240.0),
+            LayoutBuilder::line('B. Begründung', 300.0),
+            ...LayoutBuilder::bodyLines(self::BODY, 340.0),
+        ]);
+
+        self::assertSame([
+            ['1. Ausgangslage', 1, 'section-1'],
+            ['A. Antrag auf Änderung der Ausführungsbestimmungen', 2, 'section-a-antrag-auf-aenderung-der-ausfuehrungsbestimmungen'],
+            ['B. Begründung', 2, 'section-b-begruendung'],
+        ], $this->headings($result));
+    }
+
+    public function testLetteredHeadingsWithoutAHeadingAboveAreChapters(): void
+    {
+        $result = $this->detect([
+            ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+            LayoutBuilder::line('A. Antrag', 200.0),
+            ...LayoutBuilder::bodyLines(self::BODY, 240.0),
+            LayoutBuilder::line('B. Begründung', 300.0),
+            ...LayoutBuilder::bodyLines(self::BODY, 340.0),
+        ]);
+
+        self::assertSame([['A. Antrag', 1], ['B. Begründung', 1]], array_map(static fn (array $heading): array => [$heading[0], $heading[1]], $this->headings($result)));
+    }
+
+    public function testSmallLettersCountAgainBelowEveryQuestion(): void
+    {
+        // 26.5151.02: the answer to a question is divided by "a. ...", "b. ..."; a later answer starts again at a.
+        $result = $this->detect([
+            LayoutBuilder::line('2. Zu den einzelnen Fragen', 100.0, size: 21.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+            LayoutBuilder::line('a. Gegenstand der Datenbearbeitung', 200.0, left: 148.0),
+            ...LayoutBuilder::bodyLines(self::BODY, 240.0),
+            LayoutBuilder::line('b. Art und Weise der Datenbearbeitung', 300.0, left: 148.0),
+            ...LayoutBuilder::bodyLines(self::BODY, 340.0),
+            LayoutBuilder::line('a. Rechtliche Grundlage', 400.0, left: 148.0),
+            ...LayoutBuilder::bodyLines(self::BODY, 440.0),
+            LayoutBuilder::line('b. Würdigung', 500.0, left: 148.0),
+            ...LayoutBuilder::bodyLines(self::BODY, 540.0),
+        ]);
+
+        self::assertSame(
+            [['2. Zu den einzelnen Fragen', 1], ['a. Gegenstand der Datenbearbeitung', 2], ['b. Art und Weise der Datenbearbeitung', 2], ['a. Rechtliche Grundlage', 2], ['b. Würdigung', 2]],
+            array_map(static fn (array $heading): array => [$heading[0], $heading[1]], $this->headings($result)),
+        );
+    }
+
+    public function testLetteredLinesThatFollowEachOtherAreAListAndNoHeadings(): void
+    {
+        // 26.5114.01: the items of a list stand a little apart, but nothing stands between them.
+        $result = $this->detect([
+            ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+            LayoutBuilder::line('a) barrierefreie Kurzinformationen', 200.0),
+            LayoutBuilder::line('b) eine Hotline oder einen Chat', 224.0),
+            LayoutBuilder::line('c) temporäre Assistenzpunkte', 248.0),
+            ...LayoutBuilder::bodyLines(self::BODY, 290.0),
+        ]);
+
+        self::assertSame([], $this->headings($result));
+    }
+
+    public function testLetteredQuestionsWithTheirAnswersAreNoHeadings(): void
+    {
+        $result = $this->detect([
+            ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+            LayoutBuilder::line('a. Wie viele Stellen sind betroffen?', 200.0),
+            ...LayoutBuilder::bodyLines(self::BODY, 240.0),
+            LayoutBuilder::line('b. Was kostet die Massnahme?', 300.0),
+            ...LayoutBuilder::bodyLines(self::BODY, 340.0),
+        ]);
+
+        self::assertSame([], $this->headings($result));
+    }
+
+    public function testASingleLetteredLineIsNoHeading(): void
+    {
+        $result = $this->detect([
+            ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+            LayoutBuilder::line('A. Muster und Konsorten', 200.0),
+            ...LayoutBuilder::bodyLines(self::BODY, 240.0),
+            LayoutBuilder::line('C. Anderes', 300.0),
+            ...LayoutBuilder::bodyLines(self::BODY, 340.0),
+        ]);
+
+        self::assertSame([], $this->headings($result));
+    }
+
+    public function testALetteredLineInsideAParagraphIsNoHeading(): void
+    {
+        $result = $this->detect([
+            LayoutBuilder::line('Der Regierungsrat hat die Vorlage geprüft, namentlich die Varianten', 140.0),
+            LayoutBuilder::line('A. Sanierung des bestehenden Gebäudes und', 159.0),
+            LayoutBuilder::line('die damit verbundenen Kosten, sowie die Variante', 178.0),
+            LayoutBuilder::line('B. Neubau an einem anderen Standort mit', 197.0),
+            LayoutBuilder::line('den entsprechenden Folgekosten für den Kanton.', 216.0),
+        ]);
+
+        self::assertSame([], $this->headings($result));
+    }
+
+    public function testALineWithAnAmountAtATabStopIsNoHeading(): void
+    {
+        // 25.0711.01, page 12: the last row of the cost table is bold and set larger than the body text.
+        $result = $this->detect([
+            LayoutBuilder::line('6. Finanzielle Auswirkungen', 100.0, size: 21.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+            LayoutBuilder::lineWithRuns([['Gesamtkosten', 99.0, 222.0, true], ['5’661’000', 737.0, 815.0, true]], 300.0, size: 13.0),
+            LayoutBuilder::line('7. Anzug Jo Vergeat', 400.0, size: 13.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 440.0),
+        ]);
+
+        self::assertSame(['6. Finanzielle Auswirkungen', '7. Anzug Jo Vergeat'], array_column($this->headings($result), 0));
+    }
+
+    public function testTheWrappedLabelOfASumRowIsNoHeadingEither(): void
+    {
+        // A Ratschlag of 2025 on public toilets, page 15: "Zwischentotal definitive / Standorte   3'470'000", the label
+        // wraps; pdftohtml puts the amount on the first line, the second line is bold and alone.
+        $result = $this->detect([
+            LayoutBuilder::line('7. Kosten', 100.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+            LayoutBuilder::lineWithRuns([['Zwischentotal definitive', 97.0, 294.0, true], ["3'470'000", 680.0, 746.0, true]], 300.0, height: 16.0),
+            LayoutBuilder::line('Standorte', 322.0, bold: true, left: 97.0, right: 175.0, height: 16.0),
+            LayoutBuilder::line('Spielplatz Spülweiher', 346.0, left: 97.0, right: 277.0, height: 16.0),
+            LayoutBuilder::line('8. Weiteres', 400.0, bold: true),
+            LayoutBuilder::line('Fazit', 440.0, bold: true, left: 97.0),
+            ...LayoutBuilder::bodyLines(self::BODY, 480.0),
+        ]);
+
+        self::assertSame(['7. Kosten', '8. Weiteres', 'Fazit'], array_column($this->headings($result), 0));
+    }
+
+    public function testACoverLineWithTheDocumentNumberDoesNotLearnTheStyleOfTheHeadings(): void
+    {
+        // 25.0711.01, cover page: "An den Grossen Rat" and the number share the style of the numbered headings.
+        $result = $this->detect([
+            LayoutBuilder::line('An den Grossen Rat 25.0711.01', 100.0, bold: true),
+            LayoutBuilder::line('1. Begehren', 200.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 240.0),
+        ]);
+
+        self::assertSame(['1. Begehren'], array_column($this->headings($result), 0));
+    }
+
+    public function testALineEndingInAHyphenatedWordIsNotAHeading(): void
+    {
+        $result = $this->detect([
+            LayoutBuilder::line('Begründung', 100.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+            LayoutBuilder::line('Wiederholung um das Bewusstsein aufrechtzu-', 300.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 340.0),
+            LayoutBuilder::line('Antrag', 500.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 540.0),
+        ]);
+
+        self::assertSame(['Begründung', 'Antrag'], array_column($this->headings($result), 0));
+    }
+
+    public function testAHeadingWrappedAtAHyphenatedWordStaysOneHeading(): void
+    {
+        // 25.0711.01, cover page: the title wraps inside "Naturhistori-schen".
+        $result = $this->detect([
+            LayoutBuilder::line('Ratschlag', 100.0, size: 23.0, bold: true),
+            LayoutBuilder::line('Realisierung eines Erdbebensimulators im neuen Naturhistori-', 180.0, size: 23.0, bold: true, height: 21.0),
+            LayoutBuilder::line('schen Museum Basel', 206.0, size: 23.0, bold: true, height: 21.0),
+            ...LayoutBuilder::bodyLines(self::BODY, 260.0),
+        ]);
+
+        self::assertSame(['Ratschlag', 'Realisierung eines Erdbebensimulators im neuen Naturhistorischen Museum Basel'], array_column($this->headings($result), 0));
+    }
+
+    public function testALineStartingWithAListMarkerIsNotAHeading(): void
+    {
+        $result = $this->detect([
+            LayoutBuilder::line('Begründung', 100.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+            LayoutBuilder::line('– Langfristiges Angebot', 300.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 340.0),
+            LayoutBuilder::line('• Ressourcen', 500.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 540.0),
+            LayoutBuilder::line('- Dialog', 700.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 740.0),
+            LayoutBuilder::line('Antrag', 900.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 940.0),
+        ]);
+
+        self::assertSame(['Begründung', 'Antrag'], array_column($this->headings($result), 0));
+    }
+
+    public function testAStyleOfNumberedHeadingsIsLearnedForUnnumberedOnes(): void
+    {
+        $result = $this->detect([
+            LayoutBuilder::line('Inhalt', 100.0, size: 21.0, bold: true),
+            LayoutBuilder::line('1. Begehren', 200.0, size: 21.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 240.0),
+            LayoutBuilder::line('Grosse Zahl am Rand', 400.0, size: 17.0, bold: true),
+        ]);
+
+        self::assertSame([['Inhalt', 1, 'section-inhalt'], ['1. Begehren', 1, 'section-1']], $this->headings($result));
+    }
+
+    public function testRanksRecurringUnnumberedStylesNextToTheNumberedHeadings(): void
+    {
+        $result = $this->detect([
+            LayoutBuilder::line('Erster Teil', 100.0, size: 23.0, bold: true),
+            LayoutBuilder::line('1. Begehren', 160.0, size: 20.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 200.0),
+            LayoutBuilder::line('2. Hintergrund', 300.0, size: 20.0, bold: true),
+            LayoutBuilder::line('2.1 Ausgangslage', 340.0, size: 18.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 380.0),
+            LayoutBuilder::line('Zwischentitel', 480.0, size: 17.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 520.0),
+            LayoutBuilder::line('Zweiter Teil', 620.0, size: 23.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 660.0),
+            LayoutBuilder::line('Noch ein Zwischentitel', 760.0, size: 17.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 800.0),
+            LayoutBuilder::line('Einmaliger Stil', 900.0, size: 19.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 940.0),
+        ]);
+
+        self::assertSame(
+            [['Erster Teil', 1], ['1. Begehren', 1], ['2. Hintergrund', 1], ['2.1 Ausgangslage', 2], ['Zwischentitel', 2], ['Zweiter Teil', 1], ['Noch ein Zwischentitel', 2]],
+            array_map(static fn (array $heading): array => [$heading[0], $heading[1]], $this->headings($result)),
+        );
+    }
+
+    public function testSlidesOnPagesOfAnotherSizeGetNoHeadingsFromTheirStyle(): void
+    {
+        // 25.0711.01: a landscape slide presentation is attached to the portrait Ratschlag.
+        $portrait = LayoutBuilder::page([
+            LayoutBuilder::line('1. Begehren', 100.0, size: 20.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+            LayoutBuilder::line('2. Hintergrund', 300.0, size: 20.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 340.0),
+        ]);
+        $slide = static fn (string $title): LayoutPage => LayoutBuilder::page([
+            LayoutBuilder::line($title, 60.0, size: 30.0, bold: true),
+            LayoutBuilder::line('Die Besuchenden spüren die Heftigkeit der Erdstösse und erfahren, wie sie', 200.0, size: 24.0, bold: true),
+            LayoutBuilder::line('BS', 700.0, size: 26.0, bold: true),
+        ], 810.0);
+        $numberedSlide = LayoutBuilder::page([LayoutBuilder::line('3. Projektidee', 60.0, size: 30.0, bold: true)], 810.0);
+
+        $draft = StructureDraft::fromLayout(LayoutBuilder::layout([$portrait, $portrait, $slide('Erdbebensimulator'), $slide('Erdbebensimulator'), $numberedSlide]));
+        $result = (new HeadingDetector())->apply($draft);
+
+        self::assertSame(
+            ['1. Begehren', '2. Hintergrund', '1. Begehren', '2. Hintergrund', '3. Projektidee'],
+            array_column($this->headings($result), 0),
+            'numbered headings count on every page, the style only on pages of the usual size',
+        );
+    }
+
+    public function testAttachedSheetsWithoutRunningTextGetNoHeadingsFromTheirStyle(): void
+    {
+        // 25.0711.01, pages 17 to 20: attached scenario sheets of the same size, set in their own fonts.
+        $text = LayoutBuilder::page([
+            LayoutBuilder::line('1. Begehren', 100.0, size: 20.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+            LayoutBuilder::line('2. Hintergrund', 300.0, size: 20.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 340.0),
+        ]);
+        $sheet = LayoutBuilder::page([
+            LayoutBuilder::line('BS', 24.0, size: 26.0, bold: true),
+            LayoutBuilder::line('Erdbeben bei Basel (BS)', 113.0, size: 23.0),
+            LayoutBuilder::line('Überblick', 273.0, size: 18.0),
+            LayoutBuilder::line('Die Magnitude gibt Auskunft über die freigesetzte Energie', 300.0, size: 8.0),
+        ]);
+
+        $draft = StructureDraft::fromLayout(LayoutBuilder::layout([$text, $text, $sheet, $sheet]));
+        $result = (new HeadingDetector())->apply($draft);
+
+        self::assertSame(['1. Begehren', '2. Hintergrund', '1. Begehren', '2. Hintergrund'], array_column($this->headings($result), 0));
+    }
+
+    public function testSentencesAndLongLinesAreNotHeadings(): void
+    {
+        $result = $this->detect([
+            LayoutBuilder::line('Dies ist ein fetter Satz.', 100.0, size: 20.0, bold: true),
+            LayoutBuilder::line(str_repeat('Sehr lang ', 15), 140.0, size: 20.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 200.0),
+        ]);
+
+        self::assertSame([], $this->headings($result));
+    }
+
+    public function testLinesWithDotLeadersAreNeverHeadings(): void
+    {
+        $result = $this->detect([
+            LayoutBuilder::line('1. Begehren ........................ 3', 100.0, size: 20.0, bold: true),
+            LayoutBuilder::line('2. Hintergrund ...................... 3', 130.0, size: 20.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 200.0),
+        ]);
+
+        self::assertSame([], $this->headings($result));
+    }
+
+    public function testJoinsAHeadingThatWrapsOverTwoLines(): void
+    {
+        $result = $this->detect([
+            LayoutBuilder::line('6. Anzug Jo Vergeat und Konsorten betreffend', 100.0, size: 18.0, bold: true),
+            LayoutBuilder::line('Erdbebenübungen Basel-Stadt', 120.0, size: 18.0, bold: true),
+            LayoutBuilder::line('7. Prüfungen', 300.0, size: 18.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 340.0),
+        ]);
+
+        self::assertSame(
+            ['6. Anzug Jo Vergeat und Konsorten betreffend Erdbebenübungen Basel-Stadt', '7. Prüfungen'],
+            array_column($this->headings($result), 0),
+        );
+    }
+
+    public function testDoesNotJoinTwoNumberedHeadings(): void
+    {
+        $result = $this->detect([
+            LayoutBuilder::line('2. Hintergrund', 100.0, size: 18.0, bold: true),
+            LayoutBuilder::line('2.1 Ausgangslage', 120.0, size: 16.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 160.0),
+        ]);
+
+        self::assertCount(2, $this->headings($result));
+    }
+
+    public function testGivesRepeatedHeadingsDifferentAnchors(): void
+    {
+        $result = $this->detect([
+            LayoutBuilder::line('Antrag', 100.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+            LayoutBuilder::line('Antrag', 300.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 340.0),
+        ]);
+
+        self::assertSame(['section-antrag', 'section-antrag-2'], array_column($this->headings($result), 2));
+    }
+
+    public function testLeavesTheOtherLinesAsTheyAre(): void
+    {
+        $result = $this->detect([
+            LayoutBuilder::line('Begründung', 100.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+            LayoutBuilder::line('Antrag', 300.0, bold: true),
+        ]);
+
+        self::assertCount(2, array_filter($result->items, static fn ($item): bool => $item->line !== null));
+    }
+
+    public function testALineInsideAGraphicIsNoHeading(): void
+    {
+        $result = $this->detect(
+            [
+                LayoutBuilder::line('4. Projektorganisation', 100.0, size: 21.0, bold: true),
+                ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+                LayoutBuilder::line('Lenkungsausschuss', 457.0, size: 21.0, bold: true, left: 452.0, right: 600.0),
+                LayoutBuilder::line('Geschäftsstelle Kantonale', 601.0, size: 21.0, bold: true, left: 568.0, right: 664.0),
+            ],
+            vectorRegions: [new VectorRegion(0, 445.0, 165.0, 804.0, 682.0, 20, LayoutBuilder::PAGE_HEIGHT)],
+        );
+
+        self::assertSame([['4. Projektorganisation', 1, 'section-4']], $this->headings($result), 'the labels of the organigram are no headings');
+        self::assertSame('Lenkungsausschuss', $result->items[3]->line?->text, 'they stay lines for VectorFigureStage');
+    }
+
+    public function testAHeadingInsideARegionOfRunningTextIsStillAHeading(): void
+    {
+        $lines = [LayoutBuilder::line('1. Einleitung', 150.0, size: 16.0, bold: true, left: 94.0, right: 300.0)];
+        foreach (range(0, 24) as $index) {
+            $lines[] = LayoutBuilder::line('Fliesstext Zeile ' . $index . ' mit genug Wörtern damit es Text ist', 200.0 + 19.0 * $index, left: 94.0, right: 700.0);
+        }
+
+        $result = $this->detect($lines, vectorRegions: [new VectorRegion(0, 130.0, 80.0, 690.0, 720.0, 1, LayoutBuilder::PAGE_HEIGHT)]);
+
+        self::assertSame([['1. Einleitung', 1, 'section-1']], $this->headings($result), 'VectorFigureStage refuses this region, so its lines are no labels');
+    }
+
+    /**
+     * @param list<LayoutLine>   $lines
+     * @param list<OutlineEntry> $outline
+     * @param list<VectorRegion> $vectorRegions
+     */
+    private function detect(array $lines, array $outline = [], array $vectorRegions = []): StructureDraft
+    {
+        $draft = StructureDraft::fromLayout(LayoutBuilder::layout([LayoutBuilder::page($lines)], $outline)->withVectorRegions($vectorRegions));
+
+        return (new HeadingDetector())->apply($draft);
+    }
+
+    /**
+     * @return list<array{string, int, ?string}>
+     */
+    private function headings(StructureDraft $draft): array
+    {
+        $headings = [];
+        foreach ($draft->items as $item) {
+            if ($item->block !== null && $item->block->kind === BlockKind::Heading) {
+                $headings[] = [$item->block->text, $item->block->level, $item->block->anchor];
+            }
+        }
+
+        return $headings;
+    }
+}

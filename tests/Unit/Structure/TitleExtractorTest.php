@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Structure;
+
+use PdfReader\Document\FootnoteMarker;
+use PdfReader\Structure\FlowItem;
+use PdfReader\Structure\StructureDraft;
+use PdfReader\Structure\TitleExtractor;
+use PdfReader\Document\TextBlock;
+use PHPUnit\Framework\TestCase;
+
+final class TitleExtractorTest extends TestCase
+{
+    public function testTakesTheTitleOutOfTheFirstParagraphAndDropsTheNumberInTheMiddle(): void
+    {
+        $result = $this->extract(['Motion betreffend Schaffung einer Fachstelle «Schule und Kultur» nach 23.5123.01 dem Vorbild des Kanton Zürichs - aus bestehenden Ressourcen', 'Der Kanton verfügt über Angebote.']);
+
+        self::assertSame('Motion betreffend Schaffung einer Fachstelle «Schule und Kultur» nach dem Vorbild des Kanton Zürichs - aus bestehenden Ressourcen', $result->title);
+        self::assertCount(1, $result->items);
+        self::assertSame('Der Kanton verfügt über Angebote.', $result->items[0]->block?->text);
+    }
+
+    public function testTakesTheTitleWhenTheNumberIsAtTheEnd(): void
+    {
+        $result = $this->extract(['Interpellation Nr. 142 betreffend privates Feuerwerk 23.5001.01', 'Text.']);
+
+        self::assertSame('Interpellation Nr. 142 betreffend privates Feuerwerk', $result->title);
+    }
+
+    public function testTheTitleKeepsNoFootnoteMarker(): void
+    {
+        $result = $this->extract(['Interpellation Nr. 142 betreffend privates Feuerwerk' . FootnoteMarker::encode(1) . ' 23.5001.01', 'Text.']);
+
+        self::assertSame('Interpellation Nr. 142 betreffend privates Feuerwerk', $result->title);
+    }
+
+    public function testLeavesTheDocumentAloneWithoutANumber(): void
+    {
+        $result = $this->extract(['Ein erster Absatz ohne jede Nummer, der lang genug ist.', 'Text.']);
+
+        self::assertNull($result->title);
+        self::assertCount(2, $result->items);
+    }
+
+    public function testLeavesTheDocumentAloneForACoverWithSeveralNumbers(): void
+    {
+        $result = $this->extract(['An den Grossen Rat 25.0711.01 23.5233.02 JSD/P250711', 'Text.']);
+
+        self::assertNull($result->title);
+        self::assertCount(2, $result->items);
+    }
+
+    public function testLeavesTheDocumentAloneWhenTheTitleWouldBeTooShort(): void
+    {
+        $result = $this->extract(['Kurz 23.5001.01', 'Text.']);
+
+        self::assertNull($result->title);
+    }
+
+    public function testLooksAtTheFirstParagraphEvenWhenAHeadingStandsBeforeIt(): void
+    {
+        $result = (new TitleExtractor())->apply(new StructureDraft([
+            FlowItem::ofBlock(TextBlock::heading('Ratschlag', 1, 'section-ratschlag'), 0),
+            FlowItem::ofBlock(TextBlock::paragraph('Interpellation Nr. 142 betreffend privates Feuerwerk 23.5001.01'), 0),
+            FlowItem::ofBlock(TextBlock::paragraph('Text.'), 0),
+        ], []));
+
+        self::assertSame('Interpellation Nr. 142 betreffend privates Feuerwerk', $result->title);
+        self::assertSame(['Ratschlag', 'Text.'], array_map(static fn (FlowItem $item): string => $item->block?->text ?? '', $result->items));
+    }
+
+    public function testOnlyLooksAtTheFirstParagraph(): void
+    {
+        $result = $this->extract(['Ein erster Absatz ohne jede Nummer, der lang genug ist.', 'Ein langer Satz mit der Nummer 23.5001.01 mitten drin.']);
+
+        self::assertNull($result->title);
+        self::assertCount(2, $result->items);
+    }
+
+    /**
+     * @param list<string> $paragraphs
+     */
+    private function extract(array $paragraphs): StructureDraft
+    {
+        $items = array_map(static fn (string $text): FlowItem => FlowItem::ofBlock(TextBlock::paragraph($text), 0), $paragraphs);
+
+        return (new TitleExtractor())->apply(new StructureDraft($items, []));
+    }
+}

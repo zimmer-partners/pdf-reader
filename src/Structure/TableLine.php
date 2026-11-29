@@ -1,0 +1,140 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Structure;
+
+use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\LayoutRun;
+
+/**
+ * A line inside a table candidate, split into segments: runs closer than the column gap are one segment (one cell
+ * text), a larger gap separates two cells. A row line starts a row of the table, a continuation line carries the
+ * second line of a wrapped cell.
+ */
+final readonly class TableLine
+{
+    /** A gap counts as a column gap from this size on, or from 1.2 line heights when that is more. */
+    public const MIN_COLUMN_GAP_PIXELS = 12.0;
+    private const COLUMN_GAP_IN_LINE_HEIGHTS = 1.2;
+
+    /**
+     * @param int                       $position the position of the line in the items of the draft
+     * @param non-empty-list<LayoutRun> $segments
+     */
+    private function __construct(
+        public int $position,
+        public FlowItem $item,
+        public array $segments,
+        public bool $isContinuation,
+    ) {
+    }
+
+    public static function row(int $position, FlowItem $item): self
+    {
+        return new self($position, $item, self::segmentsOf(self::lineOf($item)), false);
+    }
+
+    public static function continuation(int $position, FlowItem $item): self
+    {
+        return new self($position, $item, self::segmentsOf(self::lineOf($item)), true);
+    }
+
+    /**
+     * A line with a column gap whose first segment is not only a list marker: "1." at the left edge and the question at
+     * a tab stop is a numbered list item, not a table row. A small "o" only counts as a marker when the text of the
+     * item is the one other segment; with several more cells it is a mark in a table ("o | label | amount").
+     */
+    public static function isTabular(LayoutLine $line): bool
+    {
+        $segments = self::segmentsOf($line);
+
+        if (count($segments) < 2) {
+            return false;
+        }
+
+        $firstText = $segments[0]->text;
+        $isBulletOfAnItem = ListMarker::isOnlyAMarker($firstText) && !(ListMarker::isSmallOBullet($firstText) && count($segments) > 2);
+
+        return !$isBulletOfAnItem;
+    }
+
+    /**
+     * The segments of a line from left to right. A line without runs (built in tests of other stages) is one segment.
+     *
+     * @return non-empty-list<LayoutRun>
+     */
+    public static function segmentsOf(LayoutLine $line): array
+    {
+        if ($line->runs === []) {
+            return [new LayoutRun($line->text, $line->left, $line->right, $line->bold)];
+        }
+
+        $minimumGap = max(self::MIN_COLUMN_GAP_PIXELS, self::COLUMN_GAP_IN_LINE_HEIGHTS * $line->height);
+        $segments = [];
+
+        foreach ($line->runs as $run) {
+            $last = array_key_last($segments);
+
+            if ($last === null || $run->left - $segments[$last]->right >= $minimumGap) {
+                $segments[] = $run;
+                continue;
+            }
+
+            $segments[$last] = new LayoutRun(
+                $segments[$last]->text . ' ' . $run->text,
+                $segments[$last]->left,
+                max($segments[$last]->right, $run->right),
+                $segments[$last]->bold && $run->bold,
+                $segments[$last]->italic && $run->italic,
+            );
+        }
+
+        return $segments;
+    }
+
+    /**
+     * A label that goes on in the line below: it ends in a hyphenated word, a comma, "und" or "oder", or the line below
+     * starts in lower case. Such a label stands above the row that carries its amount.
+     */
+    public static function wrapsOnto(string $text, string $nextText): bool
+    {
+        return preg_match('/(?:\p{L}-|,|(?<!\p{L})(?:und|oder))$/u', trim($text)) === 1 || preg_match('/^\p{Ll}/u', $nextText) === 1;
+    }
+
+    /**
+     * The rest of a word that a segment above breaks with a hyphen: it starts in lower case, inside the width of that
+     * segment. It may start right of the segment's left edge, which can be a bullet or spaces ("  Jährliche ... Frei-"
+     * at 137, "raum (ZBE)" at 164).
+     */
+    public static function goesOnWithTheHyphenatedWordOf(LayoutRun $above, LayoutRun $segment): bool
+    {
+        return preg_match('/\p{L}-$/u', trim($above->text)) === 1
+            && preg_match('/^\p{Ll}/u', $segment->text) === 1
+            && $segment->left >= $above->left - TableBuilder::ANCHOR_TOLERANCE
+            && $segment->left < $above->right;
+    }
+
+    /**
+     * The same line with another first segment (a wrapped label joined to it).
+     */
+    public function withFirstSegment(LayoutRun $segment): self
+    {
+        $segments = $this->segments;
+        $segments[0] = $segment;
+
+        return new self($this->position, $this->item, $segments, $this->isContinuation);
+    }
+
+    public function isTabularRow(): bool
+    {
+        return !$this->isContinuation && count($this->segments) >= 2;
+    }
+
+    private static function lineOf(FlowItem $item): LayoutLine
+    {
+        \assert($item->line !== null);
+
+        return $item->line;
+    }
+}

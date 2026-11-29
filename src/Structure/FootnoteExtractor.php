@@ -1,0 +1,386 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Structure;
+
+use PdfReader\Document\BlockKind;
+use PdfReader\Document\FootnoteMarker;
+use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\LayoutRun;
+use PdfReader\Document\TextBlock;
+use PdfReader\Document\TocEntry;
+
+/**
+ * Takes the footnotes out of the running text and appends them at the end of the document.
+ *
+ * A footnote at the foot of a page starts with a line in the lower 30 % of the page, set smaller than the body text,
+ * whose first word is a number that occurs as a marker in the text of the same page. The following small lines close
+ * below belong to it, up to the next footnote.
+ *
+ * A footnote can also stand away from the foot, below the text it belongs to: the notes of a quoted question below its
+ * last line (26.5151.02, on the page after the markers) or the note of a table directly below it. Such a footnote
+ * starts with a raised number in a line smaller than the body text of its page, and a marker with that number stands
+ * before it in a line set larger than the footnote, at most two pages back, on a page without a footnote of that number
+ * at its foot. The size matters: the paragraphs of a law start with raised numbers, too, in the size of their text.
+ *
+ * Numbers may start again on every page, so the footnotes are numbered through the whole document in the order they
+ * stand in the PDF and the markers are rewritten to that number. A marker without a footnote becomes its plain number
+ * again (as before part B), a footnote without a marker stays text. A footnote that continues on the next page is not
+ * joined (known limit).
+ *
+ * Must run before ListDetector: markers are only rewritten inside lines, headings and tables of contents, not inside
+ * list items.
+ *
+ * @phpstan-type Footnote array{page: int, printed: int, text: string, position: int, atTheFoot: bool}
+ */
+final class FootnoteExtractor implements StructureStage
+{
+    private const FOOT_ZONE_SHARE = 0.3;
+    private const SIZE_TOLERANCE = 0.5;
+    private const MAX_LINE_DISTANCE_IN_LINE_HEIGHTS = 2.0;
+    /** A footnote away from the foot stands at most this many pages after its marker. */
+    private const MAX_PAGES_AFTER_THE_MARKER = 2;
+
+    public function __construct(private readonly LineJoiner $lineJoiner)
+    {
+    }
+
+    public function apply(StructureDraft $draft): StructureDraft
+    {
+        $bodySize = $this->bodyFontSize($draft);
+
+        if ($bodySize === null) {
+            return $draft;
+        }
+
+        $bodySizeByPage = $this->bodyFontSizeByPage($draft);
+
+        [$kept, $footnotes] = $this->takeFootnotesAtTheFoot($draft, $bodySize, $bodySizeByPage);
+        [$kept, $footnotes, $claimedMarkers] = $this->takeFootnotesAwayFromTheFoot($kept, $footnotes, $bodySize, $bodySizeByPage);
+
+        return $draft->withItems($this->withFootnotesAtTheEnd($kept, $footnotes, $claimedMarkers));
+    }
+
+    /**
+     * @param array<int, float> $bodySizeByPage
+     *
+     * @return array{array<int, FlowItem>, list<Footnote>} the items that stay, by their position in the draft, and the footnotes
+     */
+    private function takeFootnotesAtTheFoot(StructureDraft $draft, float $bodySize, array $bodySizeByPage): array
+    {
+        $markersByPage = $this->markerNumbersByPage($draft);
+
+        $footnotes = [];
+        $kept = [];
+        $openFootnote = null;
+        $previousFootnoteLine = null;
+        $startFootnoteLine = null;
+
+        foreach ($draft->items as $position => $item) {
+            $line = $item->line;
+
+            if ($line !== null && $this->isInFootnoteStyle($item, $line, $bodySize)) {
+                $start = FootnoteMarker::leadingNumber($line->text);
+
+                if ($start !== null && isset($markersByPage[$item->pageIndex][$start[0]]) && $this->isSmallOnItsPage($item, $line, $bodySize, $bodySizeByPage)) {
+                    $footnotes[] = ['page' => $item->pageIndex, 'printed' => $start[0], 'text' => trim($start[1]), 'position' => $position, 'atTheFoot' => true];
+                    $openFootnote = array_key_last($footnotes);
+                    $previousFootnoteLine = $line;
+                    $startFootnoteLine = $line;
+                    continue;
+                }
+
+                // A line that looks like the start of a footnote but has no marker is text, never a continuation.
+                if ($start === null && $openFootnote !== null && $previousFootnoteLine !== null && $startFootnoteLine !== null
+                    && $this->continuesFootnote($footnotes[$openFootnote]['page'], $startFootnoteLine, $previousFootnoteLine, $item, $line)) {
+                    $footnotes[$openFootnote]['text'] = $this->lineJoiner->join($footnotes[$openFootnote]['text'], $line->text);
+                    $previousFootnoteLine = $line;
+                    continue;
+                }
+            }
+
+            $openFootnote = null;
+            $previousFootnoteLine = null;
+            $startFootnoteLine = null;
+            $kept[$position] = $item;
+        }
+
+        return [$kept, $footnotes];
+    }
+
+    /**
+     * @param array<int, FlowItem> $items          by their position in the draft
+     * @param list<Footnote>       $footnotes      the footnotes at the foot of the pages
+     * @param array<int, float>    $bodySizeByPage
+     *
+     * @return array{array<int, FlowItem>, list<Footnote>, array<int, array<int, int>>} the items that stay, all footnotes,
+     *                                                                                    and for the markers that belong to a footnote away from the foot: position of the item => printed number => position of the footnote
+     */
+    private function takeFootnotesAwayFromTheFoot(array $items, array $footnotes, float $bodySize, array $bodySizeByPage): array
+    {
+        $numbersAtTheFootByPage = [];
+        foreach ($footnotes as $footnote) {
+            $numbersAtTheFootByPage[$footnote['page']][$footnote['printed']] = true;
+        }
+
+        $kept = [];
+        $claimedMarkers = [];
+        // Printed number => the markers with that number seen since the last footnote of that number, as [position, page index, font size].
+        $openMarkers = [];
+        $openFootnote = null;
+        $previousFootnoteLine = null;
+        $startFootnoteLine = null;
+
+        foreach ($items as $position => $item) {
+            $line = $item->line;
+
+            if ($line !== null && $this->isSmallOnItsPage($item, $line, $bodySize, $bodySizeByPage)) {
+                $start = FootnoteMarker::startsWithMarker($line->text) ? FootnoteMarker::leadingNumber($line->text) : null;
+                $markers = $start === null ? [] : array_values(array_filter(
+                    $openMarkers[$start[0]] ?? [],
+                    static fn (array $marker): bool => $marker[1] >= $item->pageIndex - self::MAX_PAGES_AFTER_THE_MARKER
+                        && $marker[2] > $line->fontSize + self::SIZE_TOLERANCE,
+                ));
+
+                if ($start !== null && $markers !== []) {
+                    $footnotes[] = ['page' => $item->pageIndex, 'printed' => $start[0], 'text' => trim($start[1]), 'position' => $position, 'atTheFoot' => false];
+                    foreach ($markers as [$markerPosition]) {
+                        $claimedMarkers[$markerPosition][$start[0]] = $position;
+                    }
+                    unset($openMarkers[$start[0]]);
+                    $openFootnote = array_key_last($footnotes);
+                    $previousFootnoteLine = $line;
+                    $startFootnoteLine = $line;
+                    continue;
+                }
+
+                if (FootnoteMarker::leadingNumber($line->text) === null && $openFootnote !== null && $previousFootnoteLine !== null && $startFootnoteLine !== null
+                    && $this->continuesFootnote($footnotes[$openFootnote]['page'], $startFootnoteLine, $previousFootnoteLine, $item, $line)) {
+                    $footnotes[$openFootnote]['text'] = $this->lineJoiner->join($footnotes[$openFootnote]['text'], $line->text);
+                    $previousFootnoteLine = $line;
+                    continue;
+                }
+            }
+
+            $openFootnote = null;
+            $previousFootnoteLine = null;
+            $startFootnoteLine = null;
+            $kept[$position] = $item;
+
+            if ($line === null) {
+                continue;
+            }
+
+            foreach (FootnoteMarker::numbersAfterTheStart($line->text) as $number) {
+                if (!isset($numbersAtTheFootByPage[$item->pageIndex][$number])) {
+                    $openMarkers[$number][] = [$position, $item->pageIndex, $line->fontSize];
+                }
+            }
+        }
+
+        return [$kept, $footnotes, $claimedMarkers];
+    }
+
+    /**
+     * Smaller than the body text of the document and of its page: on a page set in a small size throughout (an appendix)
+     * a small line is body text.
+     *
+     * @param array<int, float> $bodySizeByPage
+     */
+    private function isSmallOnItsPage(FlowItem $item, LayoutLine $line, float $bodySize, array $bodySizeByPage): bool
+    {
+        return $line->fontSize < ($bodySizeByPage[$item->pageIndex] ?? $bodySize) - self::SIZE_TOLERANCE;
+    }
+
+    private function isInFootnoteStyle(FlowItem $item, LayoutLine $line, float $bodySize): bool
+    {
+        return $item->pageHeight > 0.0
+            && $line->top >= (1 - self::FOOT_ZONE_SHARE) * $item->pageHeight
+            && $line->fontSize < $bodySize - self::SIZE_TOLERANCE;
+    }
+
+    /**
+     * The line must be set in the size of the footnote's first line and lie below the previous line of the footnote.
+     */
+    private function continuesFootnote(int $footnotePage, LayoutLine $start, LayoutLine $previous, FlowItem $item, LayoutLine $line): bool
+    {
+        $distance = $line->top - $previous->top;
+
+        return $item->pageIndex === $footnotePage
+            && abs($line->fontSize - $start->fontSize) <= self::SIZE_TOLERANCE
+            && $distance > 0.0
+            && $distance <= self::MAX_LINE_DISTANCE_IN_LINE_HEIGHTS * $previous->height;
+    }
+
+    /**
+     * @param array<int, FlowItem>        $kept           by their position in the draft
+     * @param list<Footnote>              $footnotes
+     * @param array<int, array<int, int>> $claimedMarkers position of the item => printed number => position of the footnote
+     *
+     * @return list<FlowItem>
+     */
+    private function withFootnotesAtTheEnd(array $kept, array $footnotes, array $claimedMarkers): array
+    {
+        usort($footnotes, static fn (array $first, array $second): int => $first['position'] <=> $second['position']);
+
+        $numberByPosition = [];
+        $numbersAtTheFootByPage = [];
+        foreach ($footnotes as $index => $footnote) {
+            $numberByPosition[$footnote['position']] = $index + 1;
+        }
+        foreach ($footnotes as $index => $footnote) {
+            if ($footnote['atTheFoot']) {
+                $numbersAtTheFootByPage[$footnote['page']][$footnote['printed']] ??= $index + 1;
+            }
+        }
+
+        $items = [];
+        foreach ($kept as $position => $item) {
+            $numbers = $numbersAtTheFootByPage[$item->pageIndex] ?? [];
+            foreach ($claimedMarkers[$position] ?? [] as $printed => $footnotePosition) {
+                $numbers[$printed] = $numberByPosition[$footnotePosition];
+            }
+
+            $items[] = $this->withRewrittenMarkers($item, $numbers);
+        }
+
+        foreach ($footnotes as $index => $footnote) {
+            $items[] = FlowItem::ofBlock(TextBlock::footnote($index + 1, (string) $footnote['printed'], $footnote['text']), $footnote['page']);
+        }
+
+        return $items;
+    }
+
+    /**
+     * Markers in lines point to the document-wide number of their footnote, or become plain numbers when the page has no
+     * such footnote. Headings and tables of contents show no markers.
+     *
+     * @param array<int, int> $numbersOfPage printed number => number in the document
+     */
+    private function withRewrittenMarkers(FlowItem $item, array $numbersOfPage): FlowItem
+    {
+        $line = $item->line;
+
+        if ($line !== null) {
+            $rewrite = static fn (string $text): string => FootnoteMarker::replace(
+                $text,
+                static fn (int $printed): string => isset($numbersOfPage[$printed]) ? FootnoteMarker::encode($numbersOfPage[$printed]) : (string) $printed,
+            );
+            $text = $rewrite($line->text);
+
+            if ($text === $line->text) {
+                return $item;
+            }
+
+            // The runs carry the same markers: TableDetector builds the cells of a table from them.
+            $runs = array_map(static fn (LayoutRun $run): LayoutRun => $run->withText($rewrite($run->text)), $line->runs);
+
+            return FlowItem::ofLine(
+                new LayoutLine($text, $line->fontSize, $line->bold, $line->top, $line->left, $line->right, $line->height, $runs),
+                $item->pageIndex,
+                $item->pageHeight,
+            );
+        }
+
+        $block = $item->block;
+
+        if ($block?->kind === BlockKind::Heading) {
+            return FlowItem::ofBlock(TextBlock::heading(FootnoteMarker::strip($block->text), $block->level, $block->anchor), $item->pageIndex, $item->pageHeight);
+        }
+
+        if ($block?->kind === BlockKind::TableOfContents) {
+            $entries = array_map(static fn (TocEntry $entry): TocEntry => new TocEntry(FootnoteMarker::strip($entry->title), $entry->level, $entry->anchor), $block->entries);
+
+            return FlowItem::ofBlock(TextBlock::tableOfContents($block->text, $entries), $item->pageIndex, $item->pageHeight);
+        }
+
+        return $item;
+    }
+
+    /**
+     * @return array<int, array<int, true>> page index => printed numbers of the markers inside the lines of that page
+     */
+    private function markerNumbersByPage(StructureDraft $draft): array
+    {
+        $numbers = [];
+
+        foreach ($draft->items as $item) {
+            foreach ($this->textsWithMarkers($item) as $text) {
+                foreach (FootnoteMarker::numbersAfterTheStart($text) as $number) {
+                    $numbers[$item->pageIndex][$number] = true;
+                }
+            }
+        }
+
+        return $numbers;
+    }
+
+    /**
+     * @return list<string> the texts of a line, a heading or the entries of a table of contents
+     */
+    private function textsWithMarkers(FlowItem $item): array
+    {
+        if ($item->line !== null) {
+            return [$item->line->text];
+        }
+
+        return match ($item->block?->kind) {
+            BlockKind::Heading => [$item->block->text],
+            BlockKind::TableOfContents => array_map(static fn (TocEntry $entry): string => $entry->title, $item->block->entries),
+            default => [],
+        };
+    }
+
+    /**
+     * The font size that carries the most characters of the remaining lines.
+     */
+    private function bodyFontSize(StructureDraft $draft): ?float
+    {
+        return $this->mostCommonFontSize($draft->items);
+    }
+
+    /**
+     * @return array<int, float> page index => the font size that carries the most characters on that page
+     */
+    private function bodyFontSizeByPage(StructureDraft $draft): array
+    {
+        $itemsByPage = [];
+        foreach ($draft->items as $item) {
+            $itemsByPage[$item->pageIndex][] = $item;
+        }
+
+        $sizes = [];
+        foreach ($itemsByPage as $pageIndex => $items) {
+            $size = $this->mostCommonFontSize($items);
+            if ($size !== null) {
+                $sizes[$pageIndex] = $size;
+            }
+        }
+
+        return $sizes;
+    }
+
+    /**
+     * @param list<FlowItem> $items
+     */
+    private function mostCommonFontSize(array $items): ?float
+    {
+        $charactersBySize = [];
+
+        foreach ($items as $item) {
+            if ($item->line !== null) {
+                $sizeKey = sprintf('%.1f', $item->line->fontSize);
+                $charactersBySize[$sizeKey] = ($charactersBySize[$sizeKey] ?? 0) + mb_strlen($item->line->text);
+            }
+        }
+
+        if ($charactersBySize === []) {
+            return null;
+        }
+
+        arsort($charactersBySize);
+
+        return (float) array_key_first($charactersBySize);
+    }
+}

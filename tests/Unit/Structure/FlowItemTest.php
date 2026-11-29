@@ -1,0 +1,61 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Structure;
+
+use PdfReader\Tests\Support\LayoutBuilder;
+use PdfReader\Structure\FlowBounds;
+use PdfReader\Structure\FlowItem;
+use PdfReader\Document\TextBlock;
+use PHPUnit\Framework\TestCase;
+
+final class FlowItemTest extends TestCase
+{
+    public function testALineHasTheBoxOfTheLine(): void
+    {
+        $item = FlowItem::ofLine(LayoutBuilder::line('Lenkungsausschuss', 457.0, left: 452.0, right: 527.0, height: 7.0), 10, 1262.0);
+
+        self::assertEquals(new FlowBounds(457.0, 452.0, 464.0, 527.0), $item->bounds());
+    }
+
+    public function testALineCanBeMarkedAsPartOfAQuote(): void
+    {
+        $item = FlowItem::ofLine(LayoutBuilder::line('«Ein Zitat»', 457.0), 3, 1262.0);
+        $quoted = $item->asQuoted();
+
+        self::assertFalse($item->quoted);
+        self::assertTrue($quoted->quoted);
+        self::assertSame($item->line, $quoted->line);
+        self::assertSame(3, $quoted->pageIndex);
+        self::assertSame(1262.0, $quoted->pageHeight);
+    }
+
+    public function testABlockHasTheBoxItWasGiven(): void
+    {
+        $bounds = new FlowBounds(991.0, 102.0, 1134.0, 769.0);
+
+        self::assertSame($bounds, FlowItem::ofBlock(TextBlock::paragraph('Tabelle'), 10, 1262.0, $bounds)->bounds());
+    }
+
+    public function testABlockWithoutABoxHasNone(): void
+    {
+        self::assertNull(FlowItem::ofBlock(TextBlock::paragraph('Absatz'), 0)->bounds());
+    }
+
+    public function testTheBoxAroundLinesReachesFromTheFirstTopToTheLastBottom(): void
+    {
+        $bounds = FlowBounds::around([
+            LayoutBuilder::line('Phasen von bis', 991.0, left: 102.0, right: 688.0, height: 13.0),
+            LayoutBuilder::line('Betrieb Simulator Oktober 2029', 1121.0, left: 102.0, right: 570.0, height: 13.0),
+            LayoutBuilder::line('Ausführung Oktober 2027 September 2029', 1095.0, left: 100.0, right: 769.0, height: 13.0),
+        ]);
+
+        self::assertEquals(new FlowBounds(991.0, 100.0, 1134.0, 769.0), $bounds);
+    }
+
+    public function testKnowsItsArea(): void
+    {
+        self::assertEqualsWithDelta(200.0, (new FlowBounds(10.0, 20.0, 20.0, 40.0))->area(), 0.001);
+    }
+}

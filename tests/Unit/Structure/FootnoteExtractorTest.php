@@ -1,0 +1,397 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Structure;
+
+use PdfReader\Tests\Support\LayoutBuilder;
+use PdfReader\Document\FootnoteMarker;
+use PdfReader\Layout\LayoutLine;
+use PdfReader\Structure\FlowItem;
+use PdfReader\Structure\FootnoteExtractor;
+use PdfReader\Structure\LineJoiner;
+use PdfReader\Structure\StructureDraft;
+use PdfReader\Document\TextBlock;
+use PdfReader\Document\TocEntry;
+use PHPUnit\Framework\TestCase;
+
+final class FootnoteExtractorTest extends TestCase
+{
+    private const FOOTNOTE_SIZE = 8.0;
+
+    /** Starts every page, so that the body style is clear; describe() leaves it out. */
+    private const RUNNING_TEXT = 'Der Regierungsrat legt dem Grossen Rat einen ausführlichen Bericht über die Massnahmen vor, '
+        . 'die in den letzten Jahren zur Vorsorge getroffen wurden, und beantragt die nötigen Mittel für die kommenden Jahre.';
+
+    public function testMovesAFootnoteToTheEndAndKeepsItsMarker(): void
+    {
+        $result = $this->extract([[
+            $this->body('Gemäss wissenschaftlichen Studien' . FootnoteMarker::encode(1) . ' liegen die', 200.0),
+            $this->body('Herausforderungen in mehreren Bereichen.', 219.0),
+            $this->small(FootnoteMarker::encode(1) . ' Marti, M. (2020): Understanding', 1137.0),
+            $this->small('earthquake communication.', 1149.0),
+        ]]);
+
+        self::assertSame([
+            'Gemäss wissenschaftlichen Studien' . FootnoteMarker::encode(1) . ' liegen die',
+            'Herausforderungen in mehreren Bereichen.',
+            'footnote 1 (1): Marti, M. (2020): Understanding earthquake communication.',
+        ], $this->describe($result));
+    }
+
+    public function testKeepsTheHyphenOfADoiInsideAFootnote(): void
+    {
+        $result = $this->extract([[
+            $this->body('Studien' . FootnoteMarker::encode(1) . ' zeigen das.', 200.0),
+            $this->small(FootnoteMarker::encode(1) . ' Marti, M. (2020): PhD Thesis, ETH Zürich, doi: 10.3929/ethz-', 1137.0),
+            $this->small('b-000417933 – und darin zitierte Quellen.', 1147.0),
+        ]]);
+
+        self::assertSame('footnote 1 (1): Marti, M. (2020): PhD Thesis, ETH Zürich, doi: 10.3929/ethz-b-000417933 – und darin zitierte Quellen.', $this->describe($result)[1]);
+    }
+
+    public function testAFootnoteStartingWithAPlainNumberIsFoundAsWell(): void
+    {
+        $result = $this->extract([[
+            $this->body('Ein Bericht' . FootnoteMarker::encode(2) . ' liegt vor.', 200.0),
+            $this->small('2 Bericht des Regierungsrates vom 1. März 2024.', 1137.0),
+        ]]);
+
+        self::assertSame('footnote 1 (2): Bericht des Regierungsrates vom 1. März 2024.', $this->describe($result)[1]);
+    }
+
+    public function testNumbersTheFootnotesThroughTheDocumentWhenAPageStartsAgainAtOne(): void
+    {
+        $result = $this->extract([
+            [
+                $this->body('Erste Seite' . FootnoteMarker::encode(1) . ' mit Verweis.', 200.0),
+                $this->small(FootnoteMarker::encode(1) . ' Erste Quelle.', 1137.0),
+            ],
+            [
+                $this->body('Zweite Seite' . FootnoteMarker::encode(1) . ' mit Verweis.', 200.0),
+                $this->small(FootnoteMarker::encode(1) . ' Zweite Quelle.', 1137.0),
+            ],
+        ]);
+
+        self::assertSame([
+            'Erste Seite' . FootnoteMarker::encode(1) . ' mit Verweis.',
+            'Zweite Seite' . FootnoteMarker::encode(2) . ' mit Verweis.',
+            'footnote 1 (1): Erste Quelle.',
+            'footnote 2 (1): Zweite Quelle.',
+        ], $this->describe($result));
+    }
+
+    public function testAMarkerWithoutFootnoteOnItsPageBecomesItsNumberAgain(): void
+    {
+        $result = $this->extract([[
+            $this->body('Eine Fläche von 20 m' . FootnoteMarker::encode(2) . ' genügt.', 200.0),
+        ]]);
+
+        self::assertSame(['Eine Fläche von 20 m2 genügt.'], $this->describe($result));
+    }
+
+    public function testRewritesTheMarkersInsideTheRunsOfALineAsWell(): void
+    {
+        $result = $this->extract([[
+            LayoutBuilder::lineWithRuns([['Kosten' . FootnoteMarker::encode(2), 94.0, 200.0], ['302’000', 700.0, 760.0]], 200.0),
+            $this->body('Ein Satz mit Verweis' . FootnoteMarker::encode(1) . ' im Text.', 219.0),
+            $this->small(FootnoteMarker::encode(1) . ' Eine Quelle.', 1137.0),
+        ]]);
+
+        $line = $result->items[1]->line;
+        self::assertNotNull($line);
+        self::assertSame('Kosten2 302’000', $line->text);
+        self::assertSame(['Kosten2', '302’000'], array_map(static fn ($run): string => $run->text, $line->runs));
+        self::assertSame(700.0, $line->runs[1]->left, 'the positions stay');
+    }
+
+    public function testAFootnoteWithoutMarkerStaysText(): void
+    {
+        $result = $this->extract([[
+            $this->body('Ein Text ohne Verweis.', 200.0),
+            $this->small(FootnoteMarker::encode(1) . ' Eine Quelle ohne Verweis.', 1137.0),
+            $this->small('3 Noch eine Quelle.', 1149.0),
+        ]]);
+
+        self::assertSame(['Ein Text ohne Verweis.', '1 Eine Quelle ohne Verweis.', '3 Noch eine Quelle.'], $this->describe($result));
+    }
+
+    public function testFootnotesBelowAQuotedTextOnTheNextPageBelongToItsMarkers(): void
+    {
+        // 26.5151.02: the quoted question has three footnotes. They stand below its last line in the middle of the
+        // second page, the markers on the first page.
+        $result = $this->extract([
+            [
+                $this->body('Straftaten begangen zu haben' . FootnoteMarker::encode(1) . '. Gemäss einem Artikel', 200.0),
+                $this->body('der Basler Zeitung' . FootnoteMarker::encode(2) . ' gelang es einer Privatperson.', 219.0),
+            ],
+            [
+                $this->body('5. Bei welchen Delikten sollen KI-Tools erlaubt werden?', 474.0),
+                $this->small(FootnoteMarker::encode(1) . ' https://www.police.be.ch/de/start.html', 516.0),
+                $this->small(FootnoteMarker::encode(2) . ' https://www.bazonline.ch/bern-kantonspolizei-', 539.0),
+                $this->small('fahndet-nach-31-teilnehmern', 551.0),
+                $this->body('Christoph Hochuli»', 586.0),
+            ],
+        ]);
+
+        self::assertSame([
+            'Straftaten begangen zu haben' . FootnoteMarker::encode(1) . '. Gemäss einem Artikel',
+            'der Basler Zeitung' . FootnoteMarker::encode(2) . ' gelang es einer Privatperson.',
+            '5. Bei welchen Delikten sollen KI-Tools erlaubt werden?',
+            'Christoph Hochuli»',
+            'footnote 1 (1): https://www.police.be.ch/de/start.html',
+            'footnote 2 (2): https://www.bazonline.ch/bern-kantonspolizei-fahndet-nach-31-teilnehmern',
+        ], $this->describe($result));
+    }
+
+    public function testFootnotesAwayFromTheFootAndFootnotesAtTheFootAreNumberedInTheirOrder(): void
+    {
+        $result = $this->extract([
+            [
+                $this->body('Ein Zitat' . FootnoteMarker::encode(1) . ' mit Verweis.', 200.0),
+            ],
+            [
+                $this->small(FootnoteMarker::encode(1) . ' Quelle des Zitats.', 300.0),
+                $this->body('Die Antwort' . FootnoteMarker::encode(1) . ' mit eigenem Verweis.', 500.0),
+                $this->small(FootnoteMarker::encode(1) . ' Quelle der Antwort.', 1137.0),
+            ],
+        ]);
+
+        self::assertSame([
+            'Ein Zitat' . FootnoteMarker::encode(1) . ' mit Verweis.',
+            'Die Antwort' . FootnoteMarker::encode(2) . ' mit eigenem Verweis.',
+            'footnote 1 (1): Quelle des Zitats.',
+            'footnote 2 (1): Quelle der Antwort.',
+        ], $this->describe($result));
+    }
+
+    public function testANoteBelowATableBelongsToTheMarkerAboveItOnTheSamePage(): void
+    {
+        $result = $this->extract([[
+            $this->body('Kosten' . FootnoteMarker::encode(1) . ' 302’000', 200.0),
+            $this->small(FootnoteMarker::encode(1) . ' Inklusive Mehrwertsteuer.', 240.0),
+            $this->body('Der Text geht weiter.', 300.0),
+        ]]);
+
+        self::assertSame([
+            'Kosten' . FootnoteMarker::encode(1) . ' 302’000',
+            'Der Text geht weiter.',
+            'footnote 1 (1): Inklusive Mehrwertsteuer.',
+        ], $this->describe($result));
+    }
+
+    public function testTheRaisedParagraphNumbersOfALawAreNoFootnotes(): void
+    {
+        // A draft of a law: every paragraph starts with a raised number and a reference to another law carries a
+        // marker. The lines are as large as the line with the marker.
+        $result = $this->extract([[
+            $this->small('Die Beiträge nach dem Gesetz' . FootnoteMarker::encode(1) . ' werden gewährt.', 300.0),
+            $this->small(FootnoteMarker::encode(1) . ' Der Regierungsrat kann den Kreis einschränken.', 340.0),
+            $this->small(FootnoteMarker::encode(2) . ' Höhere Beiträge können gewährt werden.', 360.0),
+        ]]);
+
+        self::assertSame([
+            'Die Beiträge nach dem Gesetz1 werden gewährt.',
+            '1 Der Regierungsrat kann den Kreis einschränken.',
+            '2 Höhere Beiträge können gewährt werden.',
+        ], $this->describe($result));
+    }
+
+    public function testASmallRaisedNumberAwayFromTheFootNeedsAMarkerBeforeIt(): void
+    {
+        $result = $this->extract([[
+            $this->small(FootnoteMarker::encode(1) . ' Klein und oben, der Verweis folgt erst.', 200.0),
+            $this->body('Ein Text' . FootnoteMarker::encode(1) . ' mit Verweis.', 300.0),
+        ]]);
+
+        self::assertSame(['1 Klein und oben, der Verweis folgt erst.', 'Ein Text1 mit Verweis.'], $this->describe($result));
+    }
+
+    public function testAMarkerThreePagesBeforeIsTooFarAway(): void
+    {
+        $result = $this->extract([
+            [$this->body('Ein Text' . FootnoteMarker::encode(1) . ' mit Verweis.', 200.0)],
+            [$this->body('Zweite Seite.', 200.0)],
+            [$this->body('Dritte Seite.', 200.0)],
+            [$this->small(FootnoteMarker::encode(1) . ' Eine Anmerkung.', 300.0)],
+        ]);
+
+        self::assertSame(['Ein Text1 mit Verweis.', 'Zweite Seite.', 'Dritte Seite.', '1 Eine Anmerkung.'], $this->describe($result));
+    }
+
+    public function testOnlySmallLinesInTheLowerPartOfThePageAreFootnotes(): void
+    {
+        $result = $this->extract([[
+            $this->body('Ein Text' . FootnoteMarker::encode(1) . ' mit Verweis.', 200.0),
+            $this->small('1 Klein, aber oben auf der Seite.', 300.0),
+            LayoutBuilder::line('1 Unten, aber in der Grösse des Textes.', 1137.0),
+        ]]);
+
+        self::assertSame([
+            'Ein Text1 mit Verweis.',
+            '1 Klein, aber oben auf der Seite.',
+            '1 Unten, aber in der Grösse des Textes.',
+        ], $this->describe($result));
+    }
+
+    public function testAFooterFarBelowTheFootnoteDoesNotJoinIt(): void
+    {
+        $result = $this->extract([[
+            $this->body('Ein Text' . FootnoteMarker::encode(1) . ' mit Verweis.', 200.0),
+            $this->small(FootnoteMarker::encode(1) . ' Eine Quelle.', 1137.0),
+            $this->small('Den Mitgliedern des Grossen Rates zugestellt am 31. Mai 2024.', 1201.0),
+        ]]);
+
+        self::assertSame([
+            'Ein Text' . FootnoteMarker::encode(1) . ' mit Verweis.',
+            'Den Mitgliedern des Grossen Rates zugestellt am 31. Mai 2024.',
+            'footnote 1 (1): Eine Quelle.',
+        ], $this->describe($result));
+    }
+
+    public function testAFootnoteDoesNotContinueOnTheNextPage(): void
+    {
+        $result = $this->extract([
+            [
+                $this->body('Ein Text' . FootnoteMarker::encode(1) . ' mit Verweis.', 200.0),
+                $this->small(FootnoteMarker::encode(1) . ' Eine Quelle, die auf der', 1240.0),
+            ],
+            [
+                $this->small('nächsten Seite weitergeht.', 900.0),
+            ],
+        ]);
+
+        self::assertSame([
+            'Ein Text' . FootnoteMarker::encode(1) . ' mit Verweis.',
+            'nächsten Seite weitergeht.',
+            'footnote 1 (1): Eine Quelle, die auf der',
+        ], $this->describe($result));
+    }
+
+    public function testALineOfTheBodySizeOfItsPageDoesNotJoinASmallerFootnote(): void
+    {
+        // Ratschlag 25.0711.01, page 13: the page quotes a motion in size 15 (its body size), the footnote is set in 14.
+        $quote = str_repeat('Der Regierungsrat wird gebeten, die Massnahmen zu prüfen und zu berichten. ', 5);
+        $layout = LayoutBuilder::layout([
+            LayoutBuilder::page(array_map(
+                static fn (float $top) => LayoutBuilder::line(self::RUNNING_TEXT, $top, size: 17.0, right: 813.0),
+                [120.0, 140.0, 160.0, 180.0],
+            )),
+            LayoutBuilder::page([
+                LayoutBuilder::line($quote . 'Studien' . FootnoteMarker::encode(1) . ' zeigen es.', 200.0, size: 15.0, right: 813.0),
+                LayoutBuilder::line(FootnoteMarker::encode(1) . ' Eine Quelle, 9, 23 (2022).', 1137.0, size: 14.0, right: 813.0, height: 12.0),
+                LayoutBuilder::line('Jo Vergeat, Oliver Thommen', 1150.0, size: 15.0, right: 813.0, height: 12.0),
+            ]),
+        ]);
+
+        $result = (new FootnoteExtractor(new LineJoiner()))->apply(StructureDraft::fromLayout($layout));
+
+        self::assertSame([
+            $quote . 'Studien' . FootnoteMarker::encode(1) . ' zeigen es.',
+            'Jo Vergeat, Oliver Thommen',
+            'footnote 1 (1): Eine Quelle, 9, 23 (2022).',
+        ], $this->describe($result));
+    }
+
+    public function testASmallLineWithAnotherNumberIsNotJoinedIntoTheFootnoteBefore(): void
+    {
+        $result = $this->extract([[
+            $this->body('Ein Text' . FootnoteMarker::encode(1) . ' mit Verweis.', 200.0),
+            $this->small(FootnoteMarker::encode(1) . ' Eine Quelle.', 1137.0),
+            $this->small('3 Noch eine Quelle ohne Verweis.', 1149.0),
+        ]]);
+
+        self::assertSame([
+            'Ein Text' . FootnoteMarker::encode(1) . ' mit Verweis.',
+            '3 Noch eine Quelle ohne Verweis.',
+            'footnote 1 (1): Eine Quelle.',
+        ], $this->describe($result));
+    }
+
+    public function testAMarkerInAHeadingCountsForTheFootnoteOfThePage(): void
+    {
+        $draft = new StructureDraft([
+            FlowItem::ofBlock(TextBlock::heading('Studien' . FootnoteMarker::encode(1), 2, 'section-studien'), 0),
+            FlowItem::ofLine($this->body(self::RUNNING_TEXT, 120.0), 0, LayoutBuilder::PAGE_HEIGHT),
+            FlowItem::ofLine($this->small(FootnoteMarker::encode(1) . ' Eine Quelle.', 1137.0), 0, LayoutBuilder::PAGE_HEIGHT),
+        ], []);
+
+        $result = (new FootnoteExtractor(new LineJoiner()))->apply($draft);
+
+        self::assertSame(['footnote 1 (1): Eine Quelle.'], array_slice($this->describe($result), -1));
+        self::assertEquals(TextBlock::heading('Studien', 2, 'section-studien'), $result->items[0]->block);
+    }
+
+    public function testALineAboveTheFootnoteNeverContinuesIt(): void
+    {
+        $result = $this->extract([[
+            $this->body('Ein Text' . FootnoteMarker::encode(1) . ' mit Verweis.', 200.0),
+            $this->small(FootnoteMarker::encode(1) . ' Eine Quelle.', 1149.0),
+            $this->small('Eine Zeile der zweiten Spalte.', 1137.0),
+        ]]);
+
+        self::assertSame([
+            'Ein Text' . FootnoteMarker::encode(1) . ' mit Verweis.',
+            'Eine Zeile der zweiten Spalte.',
+            'footnote 1 (1): Eine Quelle.',
+        ], $this->describe($result));
+    }
+
+    public function testHeadingsAndTablesOfContentsShowNoMarkers(): void
+    {
+        $draft = new StructureDraft([
+            FlowItem::ofBlock(TextBlock::heading('Studien' . FootnoteMarker::encode(1), 2, 'section-studien'), 0),
+            FlowItem::ofBlock(TextBlock::tableOfContents('Inhalt', [new TocEntry('Studien' . FootnoteMarker::encode(1), 1, null)]), 0),
+            FlowItem::ofLine($this->body('Ein Text.', 200.0), 0, LayoutBuilder::PAGE_HEIGHT),
+        ], []);
+
+        $result = (new FootnoteExtractor(new LineJoiner()))->apply($draft);
+
+        self::assertEquals(TextBlock::heading('Studien', 2, 'section-studien'), $result->items[0]->block);
+        self::assertSame('Studien', $result->items[1]->block?->entries[0]->title);
+    }
+
+    public function testADraftWithoutLinesStaysAsItIs(): void
+    {
+        $draft = new StructureDraft([FlowItem::ofBlock(TextBlock::paragraph('Fertig.'), 0)], []);
+
+        self::assertSame($draft, (new FootnoteExtractor(new LineJoiner()))->apply($draft));
+    }
+
+    /**
+     * @param list<list<LayoutLine>> $pages
+     */
+    private function extract(array $pages): StructureDraft
+    {
+        $layout = LayoutBuilder::layout(array_map(
+            static fn (array $lines) => LayoutBuilder::page([LayoutBuilder::line(self::RUNNING_TEXT, 120.0, right: 813.0), ...$lines]),
+            $pages,
+        ));
+
+        return (new FootnoteExtractor(new LineJoiner()))->apply(StructureDraft::fromLayout($layout));
+    }
+
+    private function body(string $text, float $top): LayoutLine
+    {
+        return LayoutBuilder::line($text, $top, right: 813.0);
+    }
+
+    private function small(string $text, float $top): LayoutLine
+    {
+        return LayoutBuilder::line($text, $top, size: self::FOOTNOTE_SIZE, right: 813.0, height: 10.0);
+    }
+
+    /**
+     * @return list<string> the text of each line, and "footnote <number> (<printed number>): <text>" for each footnote
+     */
+    private function describe(StructureDraft $draft): array
+    {
+        $descriptions = array_map(
+            static fn (FlowItem $item): string => $item->line?->text
+                ?? sprintf('footnote %d (%s): %s', $item->block?->number ?? 0, $item->block?->marker ?? '', $item->block?->text ?? ''),
+            $draft->items,
+        );
+
+        return array_values(array_filter($descriptions, static fn (string $description): bool => $description !== self::RUNNING_TEXT));
+    }
+}

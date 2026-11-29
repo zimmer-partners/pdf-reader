@@ -1,0 +1,116 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Structure;
+
+/**
+ * The distance between two lines of running text on each page, per font size: the median of the smallest distances, so
+ * that blank lines (double distance) do not count. Per font size, because footnotes in a smaller size are set tighter
+ * than the body text and would otherwise make every body line look like a new paragraph.
+ *
+ * Two distances matter to the stages: a blank line (about two pitches, each stage has its own limit) and a distance
+ * that is clearly more than one pitch but less than a blank line (isMoreThanALineApart): documents written in Word
+ * often set their paragraphs only a few points apart.
+ */
+final class LinePitches
+{
+    private const UNKNOWN_PITCH_IN_LINE_HEIGHTS = 1.27;
+    private const MIN_PITCH_IN_LINE_HEIGHTS = 0.6;
+    private const SAME_PITCH_TOLERANCE = 1.5;
+    /** More than this many pitches between the tops of two lines is a blank line (the paragraph, item or quote ends). */
+    private const BLANK_LINE_IN_LINE_PITCHES = 1.4;
+    /**
+     * Measured on 165 documents: up to 1.1 pitches the lines of a sentence run on (rounded positions, a raised number),
+     * from 1.15 on nearly every pair of lines is the end of a paragraph and the start of the next one.
+     */
+    private const CLEARLY_MORE_IN_LINE_PITCHES = 1.15;
+
+    /**
+     * @param array<int, array<string, float>> $pitches page index => font size key => line pitch
+     */
+    private function __construct(private readonly array $pitches)
+    {
+    }
+
+    public static function of(StructureDraft $draft): self
+    {
+        $distances = [];
+        $previous = null;
+
+        foreach ($draft->items as $item) {
+            if ($item->line === null) {
+                $previous = null;
+                continue;
+            }
+
+            if ($previous !== null && $previous->pageIndex === $item->pageIndex && $previous->line !== null
+                && self::sizeKey($previous->line->fontSize) === self::sizeKey($item->line->fontSize)) {
+                $distance = $item->line->top - $previous->line->top;
+
+                if ($distance >= self::MIN_PITCH_IN_LINE_HEIGHTS * $item->line->height) {
+                    $distances[$item->pageIndex][self::sizeKey($item->line->fontSize)][] = $distance;
+                }
+            }
+
+            $previous = $item;
+        }
+
+        $pitches = [];
+        foreach ($distances as $pageIndex => $distancesBySize) {
+            foreach ($distancesBySize as $sizeKey => $sizeDistances) {
+                sort($sizeDistances);
+                $smallest = array_values(array_filter($sizeDistances, static fn (float $distance): bool => $distance <= self::SAME_PITCH_TOLERANCE * $sizeDistances[0]));
+                $pitches[$pageIndex][$sizeKey] = $smallest[intdiv(count($smallest), 2)];
+            }
+        }
+
+        return new self($pitches);
+    }
+
+    /**
+     * The pitch of the page and size of a line; without a measured pitch a multiple of the line height.
+     */
+    public function pitchFor(FlowItem $item): float
+    {
+        $line = $item->line;
+        \assert($line !== null);
+
+        return $this->pitches[$item->pageIndex][self::sizeKey($line->fontSize)] ?? $line->height * self::UNKNOWN_PITCH_IN_LINE_HEIGHTS;
+    }
+
+    /**
+     * A blank line stands between the two lines of one page: their tops are more than 1.4 pitches apart. Less than that
+     * but clearly more than a pitch is isMoreThanALineApart(). The stages that end a paragraph, a list item or a quote at
+     * a blank line all ask this one question.
+     */
+    public function isABlankLineApart(FlowItem $previous, FlowItem $current): bool
+    {
+        \assert($previous->line !== null && $current->line !== null);
+
+        return $current->line->top - $previous->line->top > self::BLANK_LINE_IN_LINE_PITCHES * $this->pitchFor($current);
+    }
+
+    /**
+     * The two lines of one page are clearly further apart than the lines of a paragraph. The smaller of the distances
+     * between their tops and between their bottoms counts: a line with a higher character (a dash from another font) has
+     * its top earlier, which must not look like a gap below it.
+     */
+    public function isMoreThanALineApart(FlowItem $previous, FlowItem $current): bool
+    {
+        $before = $previous->line;
+        $line = $current->line;
+        \assert($before !== null && $line !== null);
+
+        $distanceOfTops = $line->top - $before->top;
+        $distanceOfBottoms = ($line->top + $line->height) - ($before->top + $before->height);
+
+        return min($distanceOfTops, $distanceOfBottoms) > self::CLEARLY_MORE_IN_LINE_PITCHES * $this->pitchFor($current);
+    }
+
+    /** Font sizes as array keys; the same rounding as LayoutLine::styleKey(). */
+    private static function sizeKey(float $fontSize): string
+    {
+        return sprintf('%.0f', $fontSize);
+    }
+}

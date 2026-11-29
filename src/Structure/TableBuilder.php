@@ -1,0 +1,621 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Structure;
+
+use PdfReader\Document\CellAlignment;
+use PdfReader\Layout\LayoutRun;
+use PdfReader\Document\TableCell;
+use PdfReader\Document\TableRow;
+
+/**
+ * Turns the lines of a table candidate into rows and cells, or refuses them when the columns are not clear.
+ *
+ * Column anchors: the left edges of the segments of the tabular rows, and for amounts their right edges, each clustered
+ * within 3 pt (4.5 px); an anchor must carry segments of at least two rows. When the first segments of the rows start at
+ * different left edges while the last segments share one right edge (labels with amounts), the first column takes all
+ * first segments and their left edges are indentation levels (0 to 3), not further columns. Every other segment belongs
+ * to the anchor it lies at. A continuation line is joined to the cell above it with the rules of a paragraph, and a
+ * label that wraps above the row with its amount is joined to the label of that row.
+ *
+ * Accepted are at least three rows and two columns, with at least 60 % tabular rows, when every segment below the header
+ * lies at an anchor, no row has two segments at one anchor, no column reads as running text and at least one column
+ * holds short cells (a mean of at most 25 characters). The first row is a header row when all its segments are bold
+ * and each stands over the cells of one column (centred or aligned to either side); otherwise it must line up like any
+ * row. A column is right-aligned when all its cells below the header are amounts.
+ */
+final class TableBuilder
+{
+    /** 3 pt: pdftohtml writes positions in pixels at a zoom of 1.5. */
+    public const ANCHOR_TOLERANCE = 4.5;
+    private const MIN_ROWS = 3;
+    private const MIN_COLUMNS = 2;
+    private const MIN_TABULAR_SHARE = 0.6;
+    private const MIN_ROWS_PER_ANCHOR = 2;
+    private const MIN_SENTENCE_CONTINUATIONS = 2;
+    private const RUNNING_TEXT_SHARE = 0.4;
+    /** Characters; the key column of a key-value table ("Umschreibung der Produktegruppe:") stays below. */
+    private const MAX_MEAN_LENGTH_OF_SHORT_CELLS = 25;
+    /** A header label covers a column when it overlaps at least half of the narrower of label and column. */
+    private const HEADER_COVER_SHARE = 0.5;
+
+    public function __construct(private readonly LineJoiner $lineJoiner)
+    {
+    }
+
+    /**
+     * @param non-empty-list<TableLine> $lines row lines and continuation lines in reading order
+     *
+     * @return ?non-empty-list<TableRow> null when the lines are no clear table
+     */
+    public function build(array $lines): ?array
+    {
+        $lines = $this->withWrappedLabelsJoined($lines);
+        $rowLines = array_values(array_filter($lines, static fn (TableLine $line): bool => !$line->isContinuation));
+        $tabularRows = array_values(array_filter($rowLines, static fn (TableLine $line): bool => $line->isTabularRow()));
+
+        if (count($rowLines) < self::MIN_ROWS || count($tabularRows) < self::MIN_TABULAR_SHARE * count($rowLines)) {
+            return null;
+        }
+
+        $hasHeader = $this->isHeader($rowLines[0]);
+        $labelIndents = $this->labelIndents($rowLines, $tabularRows, $hasHeader);
+        $anchors = $this->anchors($tabularRows, $labelIndents !== null);
+
+        /** @var list<array<int, LayoutRun>> $cellsByRow row index => anchor index => segment (anchor -1 is the label column) */
+        $cellsByRow = [];
+        /** @var list<LayoutRun> $headerContinuations the further lines of a header, placed with the header */
+        $headerContinuations = [];
+
+        foreach ($lines as $lineIndex => $line) {
+            if ($hasHeader && $lineIndex === 0) {
+                $cellsByRow[] = [];
+                continue;
+            }
+
+            if ($line->isContinuation) {
+                $last = array_key_last($cellsByRow);
+                $segment = $line->segments[0];
+
+                if ($hasHeader && $last === 0) {
+                    $headerContinuations[] = $segment;
+                    continue;
+                }
+
+                if ($last === null) {
+                    return null;
+                }
+
+                $anchorIndex = $this->anchorAt($anchors, $segment)
+                    ?? $this->cellWithAHyphenatedWord($cellsByRow[$last], $segment)
+                    ?? ($labelIndents !== null ? -1 : null);
+
+                if ($anchorIndex === null) {
+                    return null;
+                }
+
+                $cellsByRow[$last][$anchorIndex] = isset($cellsByRow[$last][$anchorIndex])
+                    ? $this->joinedLines($cellsByRow[$last][$anchorIndex], $segment)
+                    : $segment;
+                continue;
+            }
+
+            $cells = $this->cellsAtAnchors($line, $anchors, $labelIndents !== null);
+
+            if ($cells === null) {
+                return null;
+            }
+
+            $cellsByRow[] = $cells;
+        }
+
+        if ($hasHeader) {
+            $headerCells = $this->headerCells($rowLines[0], $headerContinuations, array_slice($cellsByRow, 1));
+
+            // A header whose labels do not stand over one column each is no header: never put labels over the wrong
+            // numbers. As an ordinary row it must line up like the others.
+            if ($headerCells === null) {
+                $hasHeader = false;
+                $headerCells = $headerContinuations === [] ? $this->cellsAtAnchors($rowLines[0], $anchors, $labelIndents !== null) : null;
+            }
+
+            if ($headerCells === null) {
+                return null;
+            }
+
+            $cellsByRow[0] = $headerCells;
+        }
+
+        $columns = $this->columnsInReadingOrder($cellsByRow);
+
+        $bodyRows = $hasHeader ? array_slice($cellsByRow, 1) : $cellsByRow;
+
+        if (count($columns) < self::MIN_COLUMNS || $this->hasAColumnOfRunningText($bodyRows, $columns) || !$this->hasAColumnOfShortCells($bodyRows, $columns)) {
+            return null;
+        }
+
+        return $this->rows($cellsByRow, $columns, $labelIndents ?? [], $hasHeader);
+    }
+
+    /**
+     * @param array<int, LayoutRun> $cellsAbove anchor index => cell of the row above
+     *
+     * @return ?int the anchor of the cell above whose hyphenated last word the segment goes on with
+     */
+    private function cellWithAHyphenatedWord(array $cellsAbove, LayoutRun $segment): ?int
+    {
+        foreach ($cellsAbove as $anchorIndex => $cell) {
+            if (TableLine::goesOnWithTheHyphenatedWordOf($cell, $segment)) {
+                return $anchorIndex;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * A label that wraps above the row with its amount (the amount stands on its last line) is joined to the label of
+     * that row: a single segment at the left edge of the next row's label, which goes on there (TableLine::wrapsOnto).
+     *
+     * @param non-empty-list<TableLine> $lines
+     *
+     * @return non-empty-list<TableLine>
+     */
+    private function withWrappedLabelsJoined(array $lines): array
+    {
+        $joined = [];
+
+        foreach ($lines as $line) {
+            $last = array_key_last($joined);
+            $above = $last !== null ? $joined[$last] : null;
+
+            if ($above !== null && !$above->isContinuation && count($above->segments) === 1 && $line->isTabularRow()
+                && abs($above->segments[0]->left - $line->segments[0]->left) <= self::ANCHOR_TOLERANCE
+                && TableLine::wrapsOnto($above->segments[0]->text, $line->segments[0]->text)) {
+                $joined[$last] = $line->withFirstSegment($this->joinedLines($above->segments[0], $line->segments[0]));
+                continue;
+            }
+
+            $joined[] = $line;
+        }
+
+        return $joined;
+    }
+
+    /**
+     * The segments of a row at the anchors they line up with; the first segment of a row of labels with amounts goes
+     * to the label column (-1), unless it starts at the left edge of a later column.
+     *
+     * @param list<ColumnAnchor> $anchors
+     *
+     * @return ?array<int, LayoutRun> anchor index => segment, null when the row does not line up
+     */
+    private function cellsAtAnchors(TableLine $line, array $anchors, bool $firstSegmentIsLabel): ?array
+    {
+        $cells = [];
+
+        foreach ($line->segments as $index => $segment) {
+            $anchorIndex = $firstSegmentIsLabel && $index === 0
+                ? $this->leftAnchorAt($anchors, $segment) ?? -1
+                : $this->anchorAt($anchors, $segment);
+
+            // A segment between the columns, two segments in one column or the cells of several columns in one
+            // segment: the columns are not clear.
+            if ($anchorIndex === null || isset($cells[$anchorIndex]) || AmountText::isSeveralAmounts($segment->text)) {
+                return null;
+            }
+
+            $cells[$anchorIndex] = $segment;
+        }
+
+        return $cells;
+    }
+
+    /**
+     * A header may be centred over its column or aligned to either side, so its labels go to the column whose cells
+     * they overlap: by at least half of the narrower of label and column. A label that covers no column or two, or a
+     * second label over one column, makes the row no header.
+     *
+     * @param list<LayoutRun>             $continuations further lines of the header
+     * @param list<array<int, LayoutRun>> $bodyRows
+     *
+     * @return ?array<int, LayoutRun> anchor index => label
+     */
+    private function headerCells(TableLine $header, array $continuations, array $bodyRows): ?array
+    {
+        $extents = $this->columnExtents($bodyRows);
+        $cells = [];
+
+        foreach ($header->segments as $segment) {
+            $anchorIndex = $this->coveredColumn($segment, $extents);
+
+            if ($anchorIndex === null || isset($cells[$anchorIndex])) {
+                return null;
+            }
+
+            $cells[$anchorIndex] = $segment;
+        }
+
+        foreach ($continuations as $segment) {
+            $anchorIndex = $this->coveredColumn($segment, $extents);
+
+            if ($anchorIndex === null) {
+                return null;
+            }
+
+            $cells[$anchorIndex] = isset($cells[$anchorIndex]) ? $this->joinedLines($cells[$anchorIndex], $segment) : $segment;
+        }
+
+        return $cells;
+    }
+
+    /**
+     * @param array<int, array{float, float}> $extents anchor index => left and right edge of its cells
+     *
+     * @return ?int the one column the segment covers, null for none or several
+     */
+    private function coveredColumn(LayoutRun $segment, array $extents): ?int
+    {
+        $covered = [];
+
+        foreach ($extents as $anchorIndex => [$left, $right]) {
+            $overlap = min($segment->right, $right) - max($segment->left, $left);
+            $narrower = min($segment->right - $segment->left, $right - $left);
+
+            if ($overlap > 0.0 && $overlap >= self::HEADER_COVER_SHARE * $narrower) {
+                $covered[] = $anchorIndex;
+            }
+        }
+
+        return count($covered) === 1 ? $covered[0] : null;
+    }
+
+    /**
+     * @param list<array<int, LayoutRun>> $bodyRows
+     *
+     * @return array<int, array{float, float}> anchor index => left and right edge of its cells
+     */
+    private function columnExtents(array $bodyRows): array
+    {
+        $extents = [];
+
+        foreach ($bodyRows as $cells) {
+            foreach ($cells as $anchorIndex => $segment) {
+                $extents[$anchorIndex] = isset($extents[$anchorIndex])
+                    ? [min($extents[$anchorIndex][0], $segment->left), max($extents[$anchorIndex][1], $segment->right)]
+                    : [$segment->left, $segment->right];
+            }
+        }
+
+        return $extents;
+    }
+
+    /**
+     * A table has at least one column of short cells (dates, amounts, names, keys); text set in columns has only long
+     * ones. The mean length of the non-empty cells below the header decides.
+     *
+     * @param list<array<int, LayoutRun>> $bodyRows
+     * @param list<int>                   $columns
+     */
+    private function hasAColumnOfShortCells(array $bodyRows, array $columns): bool
+    {
+        foreach ($columns as $anchorIndex) {
+            $lengths = [];
+            foreach ($bodyRows as $cells) {
+                if (isset($cells[$anchorIndex])) {
+                    $lengths[] = mb_strlen($cells[$anchorIndex]->text);
+                }
+            }
+
+            if ($lengths !== [] && array_sum($lengths) / count($lengths) <= self::MAX_MEAN_LENGTH_OF_SHORT_CELLS) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Text set in two columns lines up like a table, but its cells go on from row to row: a cell that ends without a
+     * sentence end above a cell that starts in lower case. When at least 40 % of the neighbouring cells of a column (and
+     * at least two) do that, the lines are running text, not a table. Nouns start in upper case in German, so a column
+     * of running text reaches about half, a column of a table almost never more than one.
+     *
+     * @param list<array<int, LayoutRun>> $bodyRows
+     * @param list<int>                   $columns
+     */
+    private function hasAColumnOfRunningText(array $bodyRows, array $columns): bool
+    {
+        foreach ($columns as $anchorIndex) {
+            $neighbours = 0;
+            $continuations = 0;
+
+            for ($row = 1, $count = count($bodyRows); $row < $count; ++$row) {
+                $above = $bodyRows[$row - 1][$anchorIndex] ?? null;
+                $below = $bodyRows[$row][$anchorIndex] ?? null;
+
+                if ($above === null || $below === null) {
+                    continue;
+                }
+
+                ++$neighbours;
+
+                if (!SentenceEnd::isAt($above->text) && preg_match('/^\p{Ll}/u', $below->text) === 1) {
+                    ++$continuations;
+                }
+            }
+
+            if ($continuations >= self::MIN_SENTENCE_CONTINUATIONS && $continuations >= self::RUNNING_TEXT_SHARE * $neighbours) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The indentation level of the first segment of every row, or null when the first segments are a column like the
+     * others (they all start at one left edge, or the last segments do not share a right edge). A first segment at the
+     * left edge of a later column belongs to that column and is no indentation level; the right edges of a header row
+     * do not count (a left-aligned "Betrag" over right-aligned amounts).
+     *
+     * @param list<TableLine> $rowLines
+     * @param list<TableLine> $tabularRows
+     *
+     * @return ?list<int> row index => indentation level
+     */
+    private function labelIndents(array $rowLines, array $tabularRows, bool $hasHeader): ?array
+    {
+        $firstLefts = array_map(static fn (TableLine $line): float => $line->segments[0]->left, $rowLines);
+        $bodyTabularRows = array_filter($tabularRows, static fn (TableLine $line): bool => !$hasHeader || $line !== $rowLines[0]);
+        $lastRights = array_map(static fn (TableLine $line): float => $line->segments[array_key_last($line->segments)]->right, $bodyTabularRows);
+
+        if (count($this->clusterStarts($firstLefts)) < 2 || $lastRights === [] || max($lastRights) - min($lastRights) > self::ANCHOR_TOLERANCE) {
+            return null;
+        }
+
+        $laterColumns = array_values(array_filter($this->anchors($tabularRows, true), static fn (ColumnAnchor $anchor): bool => !$anchor->isRightEdge));
+        $labelLefts = [];
+        foreach ($rowLines as $line) {
+            if ($this->leftAnchorAt($laterColumns, $line->segments[0]) === null) {
+                $labelLefts[] = $line->segments[0]->left;
+            }
+        }
+        $levels = $this->clusterStarts($labelLefts);
+
+        return array_map(static function (TableLine $line) use ($levels): int {
+            $level = 0;
+            foreach ($levels as $index => $start) {
+                if ($line->segments[0]->left >= $start - self::ANCHOR_TOLERANCE) {
+                    $level = $index;
+                }
+            }
+
+            return min(TableCell::MAX_INDENT, $level);
+        }, $rowLines);
+    }
+
+    /**
+     * @param list<ColumnAnchor> $anchors
+     *
+     * @return ?int the index of the left edge anchor the segment starts at, otherwise null
+     */
+    private function leftAnchorAt(array $anchors, LayoutRun $segment): ?int
+    {
+        $anchorIndex = $this->anchorAt($anchors, $segment);
+
+        return $anchorIndex !== null && !$anchors[$anchorIndex]->isRightEdge ? $anchorIndex : null;
+    }
+
+    /**
+     * @param list<TableLine> $tabularRows
+     *
+     * @return list<ColumnAnchor>
+     */
+    private function anchors(array $tabularRows, bool $firstSegmentIsLabel): array
+    {
+        $lefts = [];
+        $rights = [];
+
+        foreach ($tabularRows as $rowIndex => $line) {
+            foreach ($line->segments as $index => $segment) {
+                if ($firstSegmentIsLabel && $index === 0) {
+                    continue;
+                }
+
+                // An amount lines up at its right edge; its left edge depends on the number of digits.
+                if (AmountText::isAmount($segment->text)) {
+                    $rights[] = [$segment->right, $rowIndex];
+                } else {
+                    $lefts[] = [$segment->left, $rowIndex];
+                }
+            }
+        }
+
+        return [...$this->anchorsOf($lefts, false), ...$this->anchorsOf($rights, true)];
+    }
+
+    /**
+     * @param list<array{float, int}> $edges position and row index
+     *
+     * @return list<ColumnAnchor>
+     */
+    private function anchorsOf(array $edges, bool $isRightEdge): array
+    {
+        usort($edges, static fn (array $a, array $b): int => $a[0] <=> $b[0]);
+
+        $clusters = [];
+        foreach ($edges as [$position, $rowIndex]) {
+            $last = array_key_last($clusters);
+
+            if ($last !== null && $position - $clusters[$last]['start'] <= self::ANCHOR_TOLERANCE) {
+                $clusters[$last]['positions'][] = $position;
+                $clusters[$last]['rows'][$rowIndex] = true;
+            } else {
+                $clusters[] = ['start' => $position, 'positions' => [$position], 'rows' => [$rowIndex => true]];
+            }
+        }
+
+        $anchors = [];
+        foreach ($clusters as $cluster) {
+            if (count($cluster['rows']) >= self::MIN_ROWS_PER_ANCHOR) {
+                $anchors[] = new ColumnAnchor(array_sum($cluster['positions']) / count($cluster['positions']), $isRightEdge);
+            }
+        }
+
+        return $anchors;
+    }
+
+    /**
+     * The first value of each group of values closer than the tolerance, from left to right.
+     *
+     * @param list<float> $values
+     *
+     * @return list<float>
+     */
+    private function clusterStarts(array $values): array
+    {
+        sort($values);
+        $starts = [];
+
+        foreach ($values as $value) {
+            if ($starts === [] || $value - $starts[array_key_last($starts)] > self::ANCHOR_TOLERANCE) {
+                $starts[] = $value;
+            }
+        }
+
+        return $starts;
+    }
+
+    private function isHeader(TableLine $firstRow): bool
+    {
+        return array_filter($firstRow->segments, static fn (LayoutRun $segment): bool => !$segment->bold) === [];
+    }
+
+    /**
+     * @param list<ColumnAnchor> $anchors
+     *
+     * @return ?int the index of the nearest anchor, null when there is none
+     */
+    private function nearestAnchor(array $anchors, LayoutRun $segment): ?int
+    {
+        $nearest = null;
+        $smallestDistance = INF;
+
+        foreach ($anchors as $index => $anchor) {
+            $distance = $anchor->distanceTo($segment);
+
+            if ($distance < $smallestDistance) {
+                $nearest = $index;
+                $smallestDistance = $distance;
+            }
+        }
+
+        return $nearest;
+    }
+
+    /**
+     * @param list<ColumnAnchor> $anchors
+     *
+     * @return ?int the index of the nearest anchor when the segment lines up with it, otherwise null
+     */
+    private function anchorAt(array $anchors, LayoutRun $segment): ?int
+    {
+        $nearest = $this->nearestAnchor($anchors, $segment);
+
+        return $nearest !== null && $anchors[$nearest]->distanceTo($segment) <= self::ANCHOR_TOLERANCE ? $nearest : null;
+    }
+
+    /**
+     * The second line of a wrapped cell joined to the first, with the rules of a paragraph (hyphens, spaces).
+     */
+    private function joinedLines(LayoutRun $first, LayoutRun $second): LayoutRun
+    {
+        return new LayoutRun(
+            $this->lineJoiner->join($first->text, $second->text),
+            min($first->left, $second->left),
+            max($first->right, $second->right),
+            $first->bold && $second->bold,
+            $first->italic && $second->italic,
+        );
+    }
+
+    /**
+     * The anchors that received cells, ordered by the mean left edge of their cells (the label column first).
+     *
+     * @param list<array<int, LayoutRun>> $cellsByRow
+     *
+     * @return list<int> anchor indexes
+     */
+    private function columnsInReadingOrder(array $cellsByRow): array
+    {
+        $leftsByAnchor = [];
+        foreach ($cellsByRow as $cells) {
+            foreach ($cells as $anchorIndex => $segment) {
+                $leftsByAnchor[$anchorIndex][] = $segment->left;
+            }
+        }
+
+        $meanLefts = array_map(static fn (array $lefts): float => array_sum($lefts) / count($lefts), $leftsByAnchor);
+        asort($meanLefts);
+
+        return array_keys($meanLefts);
+    }
+
+    /**
+     * @param list<array<int, LayoutRun>> $cellsByRow
+     * @param list<int>                   $columns
+     * @param list<int>                   $labelIndents
+     *
+     * @return non-empty-list<TableRow>
+     */
+    private function rows(array $cellsByRow, array $columns, array $labelIndents, bool $hasHeader): array
+    {
+        $alignments = $this->alignments($cellsByRow, $columns, $hasHeader);
+
+        $rows = [];
+        foreach ($cellsByRow as $rowIndex => $cells) {
+            $tableCells = [];
+
+            foreach ($columns as $columnIndex => $anchorIndex) {
+                $segment = $cells[$anchorIndex] ?? null;
+                $tableCells[] = new TableCell(
+                    $segment->text ?? '',
+                    $alignments[$columnIndex],
+                    $segment->bold ?? false,
+                    $segment->italic ?? false,
+                    $anchorIndex === -1 ? ($labelIndents[$rowIndex] ?? 0) : 0,
+                );
+            }
+
+            $rows[] = new TableRow($tableCells, $hasHeader && $rowIndex === 0);
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param list<array<int, LayoutRun>> $cellsByRow
+     * @param list<int>                   $columns
+     *
+     * @return list<CellAlignment>
+     */
+    private function alignments(array $cellsByRow, array $columns, bool $hasHeader): array
+    {
+        $bodyRows = $hasHeader ? array_slice($cellsByRow, 1) : $cellsByRow;
+
+        return array_map(static function (int $anchorIndex) use ($bodyRows): CellAlignment {
+            $texts = [];
+            foreach ($bodyRows as $cells) {
+                if (isset($cells[$anchorIndex])) {
+                    $texts[] = $cells[$anchorIndex]->text;
+                }
+            }
+
+            $allAmounts = $texts !== [] && array_filter($texts, static fn (string $text): bool => !AmountText::isAmount($text)) === [];
+
+            return $allAmounts ? CellAlignment::Right : CellAlignment::Left;
+        }, $columns);
+    }
+}

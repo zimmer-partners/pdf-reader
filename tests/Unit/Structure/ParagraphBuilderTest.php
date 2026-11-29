@@ -1,0 +1,258 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Structure;
+
+use PdfReader\Tests\Support\LayoutBuilder;
+use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\LayoutPage;
+use PdfReader\Structure\FlowItem;
+use PdfReader\Structure\LineJoiner;
+use PdfReader\Structure\ParagraphBuilder;
+use PdfReader\Structure\StructureDraft;
+use PdfReader\Document\TextBlock;
+use PHPUnit\Framework\TestCase;
+
+final class ParagraphBuilderTest extends TestCase
+{
+    private const FULL = 'Ein langer Satz füllt die Zeile bis zum rechten Rand und geht dann weiter';
+
+    public function testABlankLineBetweenTwoLinesStartsANewParagraph(): void
+    {
+        $result = $this->build([
+            $this->full('Erster Absatz erste Zeile', 200.0),
+            $this->full('und zweite Zeile.', 219.0),
+            $this->full('Zweiter Absatz.', 257.0), // 38 = two line pitches: a blank line
+        ]);
+
+        self::assertSame(['Erster Absatz erste Zeile und zweite Zeile.', 'Zweiter Absatz.'], $this->paragraphs($result));
+    }
+
+    public function testASmallGapAfterASentenceEndStartsANewParagraph(): void
+    {
+        // 26.5406.01: lines 15 to 16 apart, paragraphs 20. The last line of the first paragraph nearly fills the column.
+        $result = $this->build([
+            $this->full(self::FULL, 194.0),
+            $this->full(self::FULL, 209.0),
+            $this->full('und endet erst kurz vor dem rechten Rand mit einem Punkt.', 225.0),
+            $this->full('Der zweite Absatz ' . self::FULL, 245.0),
+            $this->full('und ist dann zu Ende.', 260.0),
+        ]);
+
+        self::assertCount(2, $this->paragraphs($result));
+        self::assertStringStartsWith('Der zweite Absatz', $this->paragraphs($result)[1]);
+    }
+
+    public function testASmallGapAfterAShortLineStartsANewParagraph(): void
+    {
+        // "B. Begründung" stands alone above its text, with the distance of a paragraph and without a full stop.
+        $result = $this->build([
+            $this->short('B. Begründung', 247.0),
+            $this->full(self::FULL, 267.0),
+            $this->full(self::FULL, 282.0),
+            $this->full('und endet hier.', 298.0),
+        ]);
+
+        self::assertSame('B. Begründung', $this->paragraphs($result)[0]);
+        self::assertCount(2, $this->paragraphs($result));
+    }
+
+    public function testASmallGapInsideASentenceOfFullLinesStartsNothing(): void
+    {
+        // 26.5190.01: a note in the margin shifts a line by a few pixels; the sentence goes on.
+        $result = $this->build([
+            $this->full(self::FULL, 200.0),
+            $this->full(self::FULL, 219.0),
+            $this->full('und geht nach einer verschobenen Zeile ' . self::FULL, 242.0),
+            $this->full('bis zum Punkt.', 261.0),
+        ]);
+
+        self::assertCount(1, $this->paragraphs($result));
+    }
+
+    public function testQuotedLinesBecomeAQuotedParagraphOfTheirOwn(): void
+    {
+        $draft = StructureDraft::fromLayout(LayoutBuilder::layout([LayoutBuilder::page([
+            $this->full('Der Regierungsrat hat die Anfrage zur Beantwortung erhalten', 200.0),
+            $this->full('«Die Stadt kämpft mit einem hohen Verkehrsaufkommen, das', 219.0),
+            $this->full('die Lebensqualität beeinträchtigt', 238.0),
+            $this->full('und wir beantworten sie wie folgt', 257.0),
+        ])]));
+        $items = $draft->items;
+        $items[1] = $items[1]->asQuoted();
+        $items[2] = $items[2]->asQuoted();
+
+        $result = (new ParagraphBuilder(new LineJoiner()))->apply($draft->withItems($items));
+
+        self::assertSame(
+            [
+                ['Der Regierungsrat hat die Anfrage zur Beantwortung erhalten', false],
+                ['«Die Stadt kämpft mit einem hohen Verkehrsaufkommen, das die Lebensqualität beeinträchtigt', true],
+                ['und wir beantworten sie wie folgt', false],
+            ],
+            array_map(static fn (FlowItem $item): array => [$item->block?->text, $item->block?->quoted], $result->items),
+        );
+    }
+
+    public function testClosesUpHyphenatedWordsAndKeepsEnumerations(): void
+    {
+        $result = $this->build([
+            $this->full('Die Verwal-', 200.0),
+            $this->full('tung arbeitet mit Bau-', 219.0),
+            $this->full('und Strassenlinien.', 238.0),
+        ]);
+
+        self::assertSame(['Die Verwaltung arbeitet mit Bau- und Strassenlinien.'], $this->paragraphs($result));
+    }
+
+    public function testAListMarkerStartsANewParagraph(): void
+    {
+        $result = $this->build([
+            $this->full('Folgende Empfehlungen gelten:', 200.0),
+            $this->full('– Kommunikation in beide Richtungen', 219.0),
+            $this->full('– Personalisierte Botschaften', 238.0),
+        ]);
+
+        self::assertSame(['Folgende Empfehlungen gelten:', '– Kommunikation in beide Richtungen', '– Personalisierte Botschaften'], $this->paragraphs($result));
+    }
+
+    public function testADateAtTheStartOfALineDoesNotStartANewParagraph(): void
+    {
+        $result = $this->build([
+            $this->full('Der Regierungsrat hat die Vorlage beschlossen am', 200.0),
+            $this->full('12. März 2025 und sie dem Grossen Rat überwiesen.', 219.0),
+        ]);
+
+        self::assertSame(['Der Regierungsrat hat die Vorlage beschlossen am 12. März 2025 und sie dem Grossen Rat überwiesen.'], $this->paragraphs($result));
+    }
+
+    public function testANumberedItemAfterAColonStartsANewParagraph(): void
+    {
+        $result = $this->build([
+            $this->full('Der Grosse Rat beschliesst:', 200.0),
+            $this->full('1. Der Ratschlag wird genehmigt.', 219.0),
+            $this->full('2. Die Ausgaben werden bewilligt.', 238.0),
+        ]);
+
+        self::assertSame(['Der Grosse Rat beschliesst:', '1. Der Ratschlag wird genehmigt.', '2. Die Ausgaben werden bewilligt.'], $this->paragraphs($result));
+    }
+
+    public function testAnIndentedNumberedItemStartsANewParagraph(): void
+    {
+        $result = $this->build([
+            $this->full('Es gelten folgende Punkte', 200.0),
+            LayoutBuilder::line('1) erstens die Kosten', 219.0, left: 115.0, right: 813.0),
+        ]);
+
+        self::assertSame(['Es gelten folgende Punkte', '1) erstens die Kosten'], $this->paragraphs($result));
+    }
+
+    public function testAShortLineThatEndsASentenceEndsTheParagraph(): void
+    {
+        $result = $this->build([
+            $this->full('Eine volle Zeile des Absatzes', 200.0),
+            $this->short('Ende des Absatzes.', 219.0),
+            $this->full('Der nächste Absatz beginnt hier', 238.0),
+        ]);
+
+        self::assertSame(['Eine volle Zeile des Absatzes Ende des Absatzes.', 'Der nächste Absatz beginnt hier'], $this->paragraphs($result));
+    }
+
+    public function testAShortLineWithoutASentenceEndDoesNotEndTheParagraph(): void
+    {
+        $result = $this->build([
+            $this->full('Eine volle Zeile des Absatzes', 200.0),
+            $this->short('mit kurzem Rest', 219.0),
+            $this->full('der trotzdem weitergeht.', 238.0),
+        ]);
+
+        self::assertCount(1, $this->paragraphs($result));
+    }
+
+    public function testTheTighterPitchOfSmallFootnotesDoesNotSplitTheBodyText(): void
+    {
+        // 25.0711.01, page 4: footnotes in a smaller size have a tighter pitch than the body text.
+        $result = $this->build([
+            $this->full('Erste Zeile des Absatzes', 200.0),
+            $this->full('zweite Zeile des Absatzes', 219.0),
+            $this->full('dritte Zeile des Absatzes', 238.0),
+            LayoutBuilder::line('1 Fussnote erste Zeile', 1100.0, size: 8.0, left: 94.0, right: 813.0, height: 10.0),
+            LayoutBuilder::line('und zweite Zeile der Fussnote', 1112.0, size: 8.0, left: 94.0, right: 813.0, height: 10.0),
+        ]);
+
+        self::assertSame(['Erste Zeile des Absatzes zweite Zeile des Absatzes dritte Zeile des Absatzes', '1 Fussnote erste Zeile und zweite Zeile der Fussnote'], $this->paragraphs($result));
+    }
+
+    public function testAParagraphContinuesOverAPageBreakWithoutASentenceEnd(): void
+    {
+        $result = $this->buildPages([
+            [$this->full('Der Absatz beginnt unten auf der Seite und', 1100.0)],
+            [$this->full('geht oben auf der nächsten Seite weiter.', 120.0)],
+        ]);
+
+        self::assertSame(['Der Absatz beginnt unten auf der Seite und geht oben auf der nächsten Seite weiter.'], $this->paragraphs($result));
+    }
+
+    public function testAPageBreakAfterASentenceEndsTheParagraph(): void
+    {
+        $result = $this->buildPages([
+            [$this->full('Der Absatz endet unten auf der Seite.', 1100.0)],
+            [$this->full('Ein neuer Absatz beginnt oben.', 120.0)],
+        ]);
+
+        self::assertCount(2, $this->paragraphs($result));
+    }
+
+    public function testBlocksSplitParagraphsAndPassThrough(): void
+    {
+        $heading = FlowItem::ofBlock(TextBlock::heading('Begründung', 1, 'section-begruendung'), 0);
+        $lines = [
+            FlowItem::ofLine($this->full('Text davor', 200.0), 0, 1262.0),
+            $heading,
+            FlowItem::ofLine($this->full('Text danach', 260.0), 0, 1262.0),
+        ];
+
+        $result = (new ParagraphBuilder(new LineJoiner()))->apply(new StructureDraft($lines, []));
+
+        self::assertSame(['Text davor', 'Begründung', 'Text danach'], array_map(static fn (FlowItem $item): string => $item->block?->text ?? '', $result->items));
+    }
+
+    /**
+     * @param list<LayoutLine> $lines
+     */
+    private function build(array $lines): StructureDraft
+    {
+        return $this->buildPages([$lines]);
+    }
+
+    /**
+     * @param list<list<LayoutLine>> $pages
+     */
+    private function buildPages(array $pages): StructureDraft
+    {
+        $layoutPages = array_map(static fn (array $lines): LayoutPage => LayoutBuilder::page($lines), $pages);
+
+        return (new ParagraphBuilder(new LineJoiner()))->apply(StructureDraft::fromLayout(LayoutBuilder::layout($layoutPages)));
+    }
+
+    /** A line that fills the column. */
+    private function full(string $text, float $top): LayoutLine
+    {
+        return LayoutBuilder::line($text, $top, left: 94.0, right: 813.0);
+    }
+
+    /** A clearly shorter line, like the last line of a paragraph. */
+    private function short(string $text, float $top): LayoutLine
+    {
+        return LayoutBuilder::line($text, $top, left: 94.0, right: 400.0);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function paragraphs(StructureDraft $draft): array
+    {
+        return array_map(static fn (FlowItem $item): string => $item->block?->text ?? throw new \LogicException('line left over'), $draft->items);
+    }
+}

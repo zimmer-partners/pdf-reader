@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Structure;
+
+use PdfReader\Document\BlockKind;
+use PdfReader\Document\FootnoteMarker;
+
+/**
+ * The first paragraph of many documents (headings before it do not matter) is the title with the document number on
+ * its first line ("Motion betreffend ... nach 23.5123.01 dem Vorbild ..."): it becomes the title, without the number.
+ * Anything else leaves the document alone and the page uses the title of the Geschäft.
+ */
+final class TitleExtractor implements StructureStage
+{
+    private const TITLE_PATTERN = '/^(.+?)\s+\d{2}\.\d{3,5}\.\d{1,3}(?:\s+(.+))?$/us';
+    private const ANOTHER_NUMBER_PATTERN = '/^\d{2}\.\d{3,5}/u';
+    private const MIN_TITLE_LENGTH = 25;
+    private const MAX_PARAGRAPH_LENGTH = 300;
+
+    public function apply(StructureDraft $draft): StructureDraft
+    {
+        $position = $this->positionOfFirstParagraph($draft);
+        $first = $position === null ? null : $draft->items[$position]->block;
+
+        if ($first === null || mb_strlen($first->text) > self::MAX_PARAGRAPH_LENGTH) {
+            return $draft;
+        }
+
+        if (preg_match(self::TITLE_PATTERN, $first->text, $match) !== 1) {
+            return $draft;
+        }
+
+        $rest = $match[2] ?? '';
+
+        if (preg_match(self::ANOTHER_NUMBER_PATTERN, $rest) === 1) {
+            return $draft;
+        }
+
+        // The title is plain text in the page head: a footnote marker would show as a stray character there.
+        $title = FootnoteMarker::strip(trim($match[1] . ' ' . $rest));
+
+        if (mb_strlen($title) < self::MIN_TITLE_LENGTH) {
+            return $draft;
+        }
+
+        $items = $draft->items;
+        unset($items[$position]);
+
+        return $draft->withItems($items)->withTitle($title);
+    }
+
+    private function positionOfFirstParagraph(StructureDraft $draft): ?int
+    {
+        foreach ($draft->items as $position => $item) {
+            if ($item->block?->kind === BlockKind::Paragraph) {
+                return $position;
+            }
+        }
+
+        return null;
+    }
+}

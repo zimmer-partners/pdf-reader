@@ -1,0 +1,332 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Structure;
+
+use PdfReader\Tests\Support\LayoutBuilder;
+use PdfReader\Document\BlockKind;
+use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\VectorRegion;
+use PdfReader\Structure\FlowBounds;
+use PdfReader\Structure\FlowItem;
+use PdfReader\Structure\StructureDraft;
+use PdfReader\Structure\VectorFigureStage;
+use PdfReader\Document\TableCell;
+use PdfReader\Document\TableRow;
+use PdfReader\Document\TextBlock;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Positions in pdftohtml pixels; a graphic in the middle of page 1 unless a test needs another one.
+ */
+final class VectorFigureStageTest extends TestCase
+{
+    public function testTheLabelsOfAGraphicLeaveTheTextAndAHintTakesTheirPlace(): void
+    {
+        $result = $this->apply([
+            $this->lineItem(LayoutBuilder::line('Das Projekt wird so organisiert:', 400.0)),
+            $this->lineItem($this->label('Lenkungsausschuss', 457.0, 452.0)),
+            $this->lineItem($this->label('Co-Projektleitung', 543.0, 456.0)),
+            $this->lineItem($this->label('Szenografie', 707.0, 188.0)),
+            $this->lineItem(LayoutBuilder::line('5. Termine', 854.0, bold: true)),
+        ], [$this->region(445.0, 165.0, 804.0, 682.0)]);
+
+        self::assertSame(['Das Projekt wird so organisiert:', 'graphic 1 ×1', '5. Termine'], $this->describe($result));
+    }
+
+    public function testTheLabelsOnARasterImageLeaveTheTextWithoutAHint(): void
+    {
+        // 25.1827.01, page 28: the labels of a plan that is a raster image. The image has its own hint of the figure filter.
+        $result = $this->apply([
+            $this->lineItem(LayoutBuilder::line('Im Zuge der Entwicklung des Quartiers von', 400.0)),
+            $this->lineItem($this->label('Neue Wohnwelt', 457.0, 452.0)),
+            $this->lineItem($this->label('kleinteilige, verschach-', 500.0, 300.0)),
+            $this->lineItem($this->label('Schulen', 560.0, 600.0)),
+            $this->lineItem(LayoutBuilder::line('Analyse der markanten Quartierstrukturen', 820.0)),
+        ], [$this->region(445.0, 165.0, 804.0, 682.0, rasterOnly: true)]);
+
+        self::assertSame(['Im Zuge der Entwicklung des Quartiers von', 'Analyse der markanten Quartierstrukturen'], $this->describe($result));
+        self::assertSame([], $result->graphicsWithoutText);
+    }
+
+    public function testARasterImageWithoutTextGetsNoHintOfItsOwn(): void
+    {
+        $result = $this->apply([$this->lineItem(LayoutBuilder::line('Text neben dem Bild', 300.0))], [$this->region(445.0, 165.0, 804.0, 682.0, rasterOnly: true)]);
+
+        self::assertSame(['Text neben dem Bild'], $this->describe($result));
+        self::assertSame([], $result->graphicsWithoutText);
+    }
+
+    public function testASentenceOnARasterImageStays(): void
+    {
+        $result = $this->apply([
+            $this->lineItem($this->label('Neue Wohnwelt', 457.0, 452.0)),
+            $this->lineItem(LayoutBuilder::line('Der Plan zeigt, wie sich das Quartier entwickelt hat.', 500.0, left: 300.0, right: 620.0, height: 7.0)),
+            $this->lineItem(LayoutBuilder::line('Ein Titel auf dem Foto', 540.0, bold: true, left: 300.0, right: 420.0, height: 7.0)),
+        ], [$this->region(445.0, 165.0, 804.0, 682.0, rasterOnly: true)]);
+
+        self::assertSame(['Der Plan zeigt, wie sich das Quartier entwickelt hat.', 'Ein Titel auf dem Foto'], $this->describe($result));
+    }
+
+    public function testBodyTextBesideOrOnAnImageStaysEvenWhenItsLinesAreShort(): void
+    {
+        // 25.0711.01: a bullet of three short lines in the area of a picture box.
+        $lines = [];
+        foreach (['Der Erdbebensimulator soll Platz für', 'mindestens 12 Personen bieten und', 'barrierefrei zugänglich sein'] as $index => $text) {
+            $lines[] = $this->lineItem(LayoutBuilder::line($text, 500.0 + 19.0 * $index, left: 300.0, right: 460.0));
+        }
+        $lines[] = $this->lineItem(LayoutBuilder::line('Fliesstext der Seite, der weitergeht, ohne Ende in dieser Zeile', 900.0));
+        $lines[] = $this->lineItem(LayoutBuilder::line('Noch ein langer Satz des Fliesstextes, der auch weitergeht', 920.0));
+
+        $result = $this->apply($lines, [$this->region(445.0, 165.0, 804.0, 682.0, rasterOnly: true)]);
+
+        self::assertCount(5, $result->items);
+    }
+
+    public function testATableInsideARasterImageStays(): void
+    {
+        $result = $this->apply([$this->tableItem(new FlowBounds(500.0, 200.0, 600.0, 600.0))], [$this->region(445.0, 165.0, 804.0, 682.0, rasterOnly: true)]);
+
+        self::assertSame(['table'], $this->describe($result));
+    }
+
+    public function testALineMostlyOutsideTheGraphicStays(): void
+    {
+        $result = $this->apply([
+            $this->lineItem($this->label('Lenkungsausschuss', 457.0, 452.0)),
+            $this->lineItem(LayoutBuilder::line('Ein Satz, der quer über die ganze Seite und über die Grafik hinaus läuft.', 500.0, left: 94.0, right: 808.0)),
+        ], [$this->region(445.0, 450.0, 804.0, 682.0)]);
+
+        self::assertSame(['graphic 1 ×1', 'Ein Satz, der quer über die ganze Seite und über die Grafik hinaus läuft.'], $this->describe($result));
+    }
+
+    public function testATableThatFillsTheRegionIsATableAndNoGraphic(): void
+    {
+        $table = $this->tableItem(new FlowBounds(991.0, 102.0, 1134.0, 769.0));
+
+        $result = $this->apply([$table], [$this->region(985.0, 95.0, 1140.0, 775.0)]);
+
+        self::assertSame(['table'], $this->describe($result), 'the rules and shadings around a table are its decoration');
+    }
+
+    public function testAFalseTableInsideTheGraphicLeavesWithItsLabels(): void
+    {
+        $result = $this->apply([
+            $this->lineItem($this->label('Lenkungsausschuss', 457.0, 452.0)),
+            $this->tableItem(new FlowBounds(668.0, 309.0, 700.0, 663.0)),
+            $this->lineItem(LayoutBuilder::line('5. Termine', 854.0, bold: true)),
+        ], [$this->region(445.0, 165.0, 804.0, 682.0)]);
+
+        self::assertSame(['graphic 1 ×1', '5. Termine'], $this->describe($result));
+    }
+
+    public function testATableOnlyPartlyInsideTheGraphicStays(): void
+    {
+        $result = $this->apply([
+            $this->lineItem($this->label('Lenkungsausschuss', 457.0, 452.0)),
+            $this->tableItem(new FlowBounds(780.0, 102.0, 900.0, 769.0)),
+        ], [$this->region(445.0, 165.0, 804.0, 682.0)]);
+
+        self::assertSame(['graphic 1 ×1', 'table'], $this->describe($result));
+    }
+
+    public function testAGraphicWithoutTextLeavesTheFlowAloneAndWaitsForItsHint(): void
+    {
+        $items = [
+            $this->lineItem(LayoutBuilder::line('Über der Grafik.', 300.0)),
+            $this->lineItem(LayoutBuilder::line('Unter der Grafik.', 900.0)),
+        ];
+        $region = $this->region(400.0, 165.0, 800.0, 682.0);
+
+        $result = $this->apply($items, [$region]);
+
+        self::assertSame(['Über der Grafik.', 'Unter der Grafik.'], $this->describe($result), 'FigureHintInserter places the hint after the paragraphs exist');
+        self::assertSame([$region], $result->graphicsWithoutText);
+    }
+
+    public function testTwoGraphicsSideBySideGiveOneHintWithTheirCount(): void
+    {
+        $result = $this->apply([
+            $this->lineItem(LayoutBuilder::line('Zwei Karten:', 300.0)),
+            $this->lineItem($this->label('Karte links', 700.0, 100.0)),
+            $this->lineItem($this->label('Karte rechts', 700.0, 500.0)),
+            $this->lineItem(LayoutBuilder::line('Nach den Karten.', 900.0)),
+        ], [$this->region(612.0, 54.0, 861.0, 435.0), $this->region(612.0, 457.0, 861.0, 838.0)]);
+
+        self::assertSame(['Zwei Karten:', 'graphic 1 ×2', 'Nach den Karten.'], $this->describe($result));
+    }
+
+    public function testTwoGraphicsWithTextBetweenThemGiveTwoHints(): void
+    {
+        $result = $this->apply([
+            $this->lineItem($this->label('Oben', 200.0, 300.0)),
+            $this->lineItem(LayoutBuilder::line('Text zwischen den Grafiken.', 500.0)),
+            $this->lineItem($this->label('Unten', 800.0, 300.0)),
+        ], [$this->region(150.0, 165.0, 400.0, 682.0), $this->region(700.0, 165.0, 950.0, 682.0)]);
+
+        self::assertSame(['graphic 1 ×1', 'Text zwischen den Grafiken.', 'graphic 1 ×1'], $this->describe($result));
+    }
+
+    public function testRunningTextAroundAFewShapesIsNoGraphic(): void
+    {
+        $lines = [];
+        for ($index = 0; $index < 30; ++$index) {
+            $lines[] = $this->lineItem(LayoutBuilder::line('Fliesstext Zeile ' . $index, 100.0 + 19.0 * $index, left: 100.0, right: 700.0));
+        }
+
+        $result = $this->apply($lines, [$this->region(95.0, 90.0, 680.0, 710.0, shapeCount: 4)]);
+
+        self::assertCount(30, $result->items);
+        self::assertSame('Fliesstext Zeile 0', $this->describe($result)[0], 'no hint, no line lost');
+    }
+
+    public function testMoreThanTwelveLinesPerShapeAreNoGraphic(): void
+    {
+        $lines = [];
+        for ($index = 0; $index < 13; ++$index) {
+            $lines[] = $this->lineItem($this->label('Kurz ' . $index, 500.0 + 8.0 * $index, 300.0));
+        }
+
+        $result = $this->apply($lines, [$this->region(450.0, 100.0, 900.0, 800.0, shapeCount: 1)]);
+
+        self::assertCount(13, $result->items);
+        self::assertSame('Kurz 0', $this->describe($result)[0]);
+    }
+
+    public function testAFewLabelsPerBoxStillMakeAGraphic(): void
+    {
+        $lines = [];
+        for ($index = 0; $index < 12; ++$index) {
+            $lines[] = $this->lineItem($this->label('Rolle ' . $index, 460.0 + 25.0 * $index, 200.0 + 30.0 * ($index % 3)));
+        }
+
+        $result = $this->apply($lines, [$this->region(445.0, 165.0, 804.0, 682.0, shapeCount: 4)]);
+
+        self::assertSame(['graphic 1 ×1'], $this->describe($result));
+    }
+
+    public function testLabelRowsWithBigGapsBetweenTheirLabelsDoNotCountAsSentences(): void
+    {
+        // 25.1827.01, page 30: the street names of a map at the same height form wide rows with gaps of hundreds of pixels.
+        $items = [];
+        for ($index = 0; $index < 14; ++$index) {
+            $items[] = $this->lineItem(LayoutBuilder::lineWithRuns([['Erlenstrasse', 100.0, 180.0], ['Amerbachstrasse', 420.0, 520.0], ['Feldbergstrasse', 780.0, 880.0]], 300.0 + 30.0 * $index, 8.0, 7.0));
+        }
+
+        $result = $this->apply($items, [$this->region(250.0, 60.0, 900.0, 900.0, shapeCount: 2000)]);
+
+        self::assertSame(['graphic 1 ×1'], $this->describe($result));
+    }
+
+    public function testSparseRunningTextInALargeRegionIsNoGraphic(): void
+    {
+        $lines = [];
+        for ($index = 0; $index < 36; ++$index) {
+            $lines[] = $this->lineItem(LayoutBuilder::line('Ein Satz des Fliesstextes Nummer ' . $index, 120.0 + 25.0 * $index, left: 150.0, right: 900.0));
+        }
+
+        $result = $this->apply($lines, [$this->region(100.0, 100.0, 1200.0, 1050.0, shapeCount: 5)]);
+
+        self::assertCount(36, $result->items, 'no hint, no sentence lost');
+        self::assertSame('Ein Satz des Fliesstextes Nummer 0', $this->describe($result)[0]);
+    }
+
+    public function testALineWithoutHeightInsideTheRegionIsALabel(): void
+    {
+        $result = $this->apply([
+            $this->lineItem($this->label('Lenkungsausschuss', 457.0, 452.0)),
+            $this->lineItem(LayoutBuilder::line('Nullzeile', 500.0, 8.0, left: 460.0, right: 500.0, height: 0.0)),
+        ], [$this->region(445.0, 165.0, 804.0, 682.0)]);
+
+        self::assertSame(['graphic 1 ×1'], $this->describe($result));
+    }
+
+    public function testARegionInsideAnotherRegionGivesNoSecondHint(): void
+    {
+        $items = [
+            $this->lineItem($this->label('Box eins', 500.0, 200.0)),
+            $this->lineItem($this->label('Box zwei', 520.0, 300.0)),
+        ];
+
+        $outerFirst = $this->apply($items, [$this->region(450.0, 150.0, 600.0, 500.0), $this->region(480.0, 180.0, 560.0, 400.0)]);
+        $innerFirst = $this->apply($items, [$this->region(480.0, 180.0, 560.0, 400.0), $this->region(450.0, 150.0, 600.0, 500.0)]);
+
+        self::assertSame(['graphic 1 ×1'], $this->describe($outerFirst));
+        self::assertSame(['graphic 1 ×1'], $this->describe($innerFirst));
+    }
+
+    public function testAnEmptyRegionThatOverlapsAGraphicIsPartOfIt(): void
+    {
+        $result = $this->apply(
+            [$this->lineItem($this->label('Box', 500.0, 200.0))],
+            [$this->region(450.0, 150.0, 600.0, 500.0), $this->region(550.0, 300.0, 700.0, 600.0)],
+        );
+
+        self::assertSame(['graphic 1 ×1'], $this->describe($result));
+    }
+
+    public function testJoinedHintsCoverTheBoxesOfAllTheirGraphics(): void
+    {
+        $result = $this->apply([
+            $this->lineItem($this->label('Karte links', 700.0, 100.0)),
+            $this->lineItem($this->label('Karte rechts', 700.0, 500.0)),
+        ], [$this->region(612.0, 54.0, 861.0, 435.0), $this->region(600.0, 457.0, 870.0, 838.0)]);
+
+        $bounds = $result->items[0]->bounds();
+        self::assertSame([600.0, 54.0, 870.0, 838.0], [$bounds?->top, $bounds?->left, $bounds?->bottom, $bounds?->right]);
+    }
+
+    public function testADraftWithoutRegionsStaysAsItIs(): void
+    {
+        $draft = new StructureDraft([$this->lineItem(LayoutBuilder::line('Text.', 300.0))], []);
+
+        self::assertSame($draft, (new VectorFigureStage())->apply($draft));
+    }
+
+    /**
+     * @param list<FlowItem>     $items
+     * @param list<VectorRegion> $regions
+     */
+    private function apply(array $items, array $regions): StructureDraft
+    {
+        return (new VectorFigureStage())->apply(new StructureDraft($items, [], vectorRegions: $regions));
+    }
+
+    private function lineItem(LayoutLine $line, int $pageIndex = 0): FlowItem
+    {
+        return FlowItem::ofLine($line, $pageIndex, LayoutBuilder::PAGE_HEIGHT);
+    }
+
+    /**
+     * A label of the organigram: small, short and 7 high.
+     */
+    private function label(string $text, float $top, float $left): LayoutLine
+    {
+        return LayoutBuilder::line($text, $top, 8.0, left: $left, right: $left + 6.0 * mb_strlen($text), height: 7.0);
+    }
+
+    private function tableItem(FlowBounds $bounds): FlowItem
+    {
+        $rows = [new TableRow([new TableCell('Phasen'), new TableCell('von')]), new TableRow([new TableCell('Entwurfsplanung'), new TableCell('Januar 2026')])];
+
+        return FlowItem::ofBlock(TextBlock::table($rows), 0, LayoutBuilder::PAGE_HEIGHT, $bounds);
+    }
+
+    private function region(float $top, float $left, float $bottom, float $right, int $pageIndex = 0, int $shapeCount = 20, bool $rasterOnly = false): VectorRegion
+    {
+        return new VectorRegion($pageIndex, $top, $left, $bottom, $right, $shapeCount, LayoutBuilder::PAGE_HEIGHT, $rasterOnly);
+    }
+
+    /**
+     * @return list<string> the text of each line, "graphic <page> ×<count>" for each hint and the kind of other blocks
+     */
+    private function describe(StructureDraft $draft): array
+    {
+        return array_map(static fn (FlowItem $item): string => match (true) {
+            $item->line !== null => $item->line->text,
+            $item->block?->kind === BlockKind::GraphicHint => sprintf('graphic %d ×%d', $item->block->number, $item->block->count),
+            default => $item->block?->kind->value ?? '',
+        }, $draft->items);
+    }
+}

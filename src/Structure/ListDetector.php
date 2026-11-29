@@ -1,0 +1,407 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Structure;
+
+use PdfReader\Layout\LayoutLine;
+use PdfReader\Document\TextBlock;
+
+/**
+ * Turns lines that start with a list marker into list items.
+ *
+ * Where a list starts: a marker line starts a list after a block, after a sentence end or colon, after a gap, or when
+ * the line below it hangs (is indented further), so that a dash inside a wrapped sentence starts nothing. Inside a list
+ * every marker line starts the next item.
+ *
+ * What belongs to an item: the marker line and the lines below it until a blank line (LinePitches::isABlankLineApart), the next
+ * marker, a block or a line with less indentation than the marker. A line indented further than the marker (a hanging
+ * indent) always continues the item. A line at the indentation of the marker continues it only while the item has no
+ * hanging indent and the line before does not end a sentence. An item continues over a page break by the same rules,
+ * but only when its last line on the page does not end a sentence.
+ *
+ * Where a list ends: below the last item a line that follows a sentence end is no continuation when it stands clearly
+ * more than a line pitch below (a gap smaller than a blank line) or when the line before it is clearly short (the names
+ * of the signers below the last question). Both only count when no further marker line follows before the next blank
+ * line: inside a list such a line stays in its item, so that the list is not torn apart. A colon or a semicolon is no
+ * such sentence end: it announces what follows (the title of an item above its text).
+ *
+ * Which items stay: bullets always; numbers and letters only in runs of at least two items of the same style and
+ * indentation that count up by one from 1 (or a), so that dates ("11. Juni 1979") and single numbered lines stay
+ * text. Items that do not stay remain lines for ParagraphBuilder.
+ *
+ * An item whose marker line is part of a quote (QuoteDetector) is a quoted item; it ends where the quote ends.
+ *
+ * The level comes from the indentation of the markers of one list: indentations closer than 2 pt share a level, the
+ * leftmost is level 1, deeper ones count one level each, from the fourth on everything is level 4.
+ */
+final class ListDetector implements StructureStage
+{
+    private const INDENT_TOLERANCE = 2.0;
+    /** Pixels; the signature below 26.5439.01 stands 10 right of the text, spaces in front of a text are less. */
+    private const CLEARLY_FURTHER_RIGHT = 8.0;
+    private const MIN_ORDERED_RUN = 2;
+    private const SHORT_LINE_SHARE_OF_TEXT_WIDTH = 0.85;
+    private const USUAL_RIGHT_EDGE_PERCENTILE = 0.9;
+    /** How many lines below a line are searched for the next marker of the list. */
+    private const MAX_LINES_TO_THE_NEXT_MARKER = 12;
+
+    public function __construct(private readonly LineJoiner $lineJoiner)
+    {
+    }
+
+    public function apply(StructureDraft $draft): StructureDraft
+    {
+        $pitches = LinePitches::of($draft);
+        $rightEdges = $this->usualRightEdgePerPage($draft->items);
+
+        /** @var array<int, array{ListItemCandidate, int}> $itemsByFirstPosition */
+        $itemsByFirstPosition = [];
+        foreach ($this->lists($this->candidates($draft->items, $pitches, $rightEdges)) as $list) {
+            $kept = $this->withoutStrayOrderedItems($list);
+
+            foreach ($this->indentationRanks($kept) as $index => $rank) {
+                $itemsByFirstPosition[$kept[$index]->firstPosition] = [$kept[$index], $rank + 1];
+            }
+        }
+
+        if ($itemsByFirstPosition === []) {
+            return $draft;
+        }
+
+        $items = [];
+        $skipUntil = -1;
+
+        foreach ($draft->items as $position => $item) {
+            if ($position <= $skipUntil) {
+                continue;
+            }
+
+            if (isset($itemsByFirstPosition[$position])) {
+                [$candidate, $level] = $itemsByFirstPosition[$position];
+                $block = TextBlock::listItem($candidate->marker->label, $level, $candidate->text);
+                $items[] = FlowItem::ofBlock($item->quoted ? $block->asQuote() : $block, $candidate->pageIndex);
+                $skipUntil = $candidate->lastPosition;
+                continue;
+            }
+
+            $items[] = $item;
+        }
+
+        return $draft->withItems($items);
+    }
+
+    /**
+     * @param list<FlowItem> $items
+     *
+     * @return array<int, float> page index => where a typical full line ends
+     */
+    private function usualRightEdgePerPage(array $items): array
+    {
+        $rights = [];
+        foreach ($items as $item) {
+            if ($item->line !== null) {
+                $rights[$item->pageIndex][] = $item->line->right;
+            }
+        }
+
+        $usual = [];
+        foreach ($rights as $pageIndex => $pageRights) {
+            sort($pageRights);
+            $usual[$pageIndex] = $pageRights[(int) floor(self::USUAL_RIGHT_EDGE_PERCENTILE * (count($pageRights) - 1))];
+        }
+
+        return $usual;
+    }
+
+    /**
+     * @param list<FlowItem>    $items
+     * @param array<int, float> $rightEdges
+     *
+     * @return list<ListItemCandidate>
+     */
+    private function candidates(array $items, LinePitches $pitches, array $rightEdges): array
+    {
+        $candidates = [];
+        $isInList = false;
+        $position = 0;
+        $count = count($items);
+
+        while ($position < $count) {
+            $line = $items[$position]->line;
+            $marker = $line === null ? null : ListMarker::ofLine($line);
+
+            if ($marker === null || !($isInList || $this->mayStartAList($items, $position, $pitches))) {
+                $isInList = false;
+                ++$position;
+                continue;
+            }
+
+            $candidate = $this->candidateAt($items, $position, $marker, $pitches, $rightEdges);
+            $candidates[] = $candidate;
+            $isInList = true;
+            $position = $candidate->lastPosition + 1;
+        }
+
+        return $candidates;
+    }
+
+    /**
+     * @param list<FlowItem> $items
+     */
+    private function mayStartAList(array $items, int $position, LinePitches $pitches): bool
+    {
+        $current = $items[$position];
+        $line = $current->line;
+        $previous = $items[$position - 1] ?? null;
+        \assert($line !== null);
+
+        if ($previous?->line === null || $this->endsASentence($previous->line->text)) {
+            return true;
+        }
+
+        if ($previous->pageIndex === $current->pageIndex && $pitches->isABlankLineApart($previous, $current, $pitches)) {
+            return true;
+        }
+
+        $next = $items[$position + 1] ?? null;
+
+        return $next?->line !== null && $next->pageIndex === $current->pageIndex && $next->line->left > $line->left + self::INDENT_TOLERANCE;
+    }
+
+    /**
+     * @param list<FlowItem>    $items
+     * @param array<int, float> $rightEdges
+     */
+    private function candidateAt(array $items, int $position, ListMarker $marker, LinePitches $pitches, array $rightEdges): ListItemCandidate
+    {
+        $markerItem = $items[$position];
+        $markerLine = $markerItem->line;
+        \assert($markerLine !== null);
+
+        $text = $marker->text;
+        $lastPosition = $position;
+        $hasHangingIndent = false;
+        $textLeft = $marker->isOrdered() ? $this->textLeftOf($markerLine) : null;
+
+        for ($next = $position + 1, $count = count($items); $next < $count; ++$next) {
+            $line = $items[$next]->line;
+
+            if ($line === null || ListMarker::ofLine($line) !== null || $items[$next]->quoted !== $markerItem->quoted
+                || !$this->continuesItem($items[$lastPosition], $items[$next], $markerLine->left, $textLeft, $hasHangingIndent, $pitches)
+                || $this->standsBelowTheEndOfTheList($items, $next, $pitches, $rightEdges)) {
+                break;
+            }
+
+            $hasHangingIndent = $hasHangingIndent || $line->left > $markerLine->left + self::INDENT_TOLERANCE;
+            $text = $this->lineJoiner->join($text, $line->text);
+            $lastPosition = $next;
+        }
+
+        return new ListItemCandidate($marker, $text, $markerLine->left, $position, $lastPosition, $markerItem->pageIndex);
+    }
+
+    /**
+     * Where the text of an item starts when the marker stands apart from it: "a." at 149 and the text at 181 are two
+     * runs. Null when the marker and the text are one run, so that the start of the text is not known.
+     */
+    private function textLeftOf(LayoutLine $markerLine): ?float
+    {
+        $firstRun = $markerLine->runs[0] ?? null;
+        $secondRun = $markerLine->runs[1] ?? null;
+
+        return $firstRun !== null && $secondRun !== null && ListMarker::isOnlyAMarker(trim($firstRun->text)) ? $secondRun->left : null;
+    }
+
+    private function continuesItem(FlowItem $previous, FlowItem $current, float $markerLeft, ?float $textLeft, bool $hasHangingIndent, LinePitches $pitches): bool
+    {
+        $before = $previous->line;
+        $line = $current->line;
+        \assert($before !== null && $line !== null);
+
+        if ($previous->pageIndex === $current->pageIndex && $pitches->isABlankLineApart($previous, $current, $pitches)) {
+            return false;
+        }
+
+        // Like a paragraph, an item that ends a sentence at the foot of a page ends there (a slide title may follow).
+        if ($previous->pageIndex !== $current->pageIndex && $this->endsASentence($before->text)) {
+            return false;
+        }
+
+        if ($textLeft !== null && $line->left > $textLeft + self::CLEARLY_FURTHER_RIGHT && $this->endsASentence($before->text)) {
+            return false;
+        }
+
+        if ($line->left > $markerLeft + self::INDENT_TOLERANCE) {
+            return true;
+        }
+
+        if ($line->left < $markerLeft - self::INDENT_TOLERANCE || $hasHangingIndent) {
+            return false;
+        }
+
+        return !$this->endsASentence($before->text);
+    }
+
+    /**
+     * The line at the position follows a sentence end with a small gap or below a clearly short line, and no marker
+     * line follows it before the next blank line: the list is over, the line is text of its own (a signature).
+     *
+     * @param list<FlowItem>    $items
+     * @param array<int, float> $rightEdges
+     */
+    private function standsBelowTheEndOfTheList(array $items, int $position, LinePitches $pitches, array $rightEdges): bool
+    {
+        $previous = $items[$position - 1];
+        $current = $items[$position];
+        $before = $previous->line;
+        $line = $current->line;
+        \assert($before !== null && $line !== null);
+
+        if ($previous->pageIndex !== $current->pageIndex || !$this->endsASentence($before->text)
+            || SentenceEnd::announcesWhatFollows($before->text)) {
+            return false;
+        }
+
+        $rightEdge = $rightEdges[$previous->pageIndex] ?? 0.0;
+        $isShort = $rightEdge > $line->left
+            && $before->right - $line->left < self::SHORT_LINE_SHARE_OF_TEXT_WIDTH * ($rightEdge - $line->left);
+
+        return ($isShort || $pitches->isMoreThanALineApart($previous, $current)) && !$this->aMarkerLineFollows($items, $position, $pitches);
+    }
+
+    /**
+     * @param list<FlowItem> $items
+     */
+    private function aMarkerLineFollows(array $items, int $position, LinePitches $pitches): bool
+    {
+        $last = min(count($items) - 1, $position + self::MAX_LINES_TO_THE_NEXT_MARKER);
+
+        for ($next = $position + 1; $next <= $last; ++$next) {
+            $line = $items[$next]->line;
+
+            if ($line === null || $items[$next]->pageIndex !== $items[$next - 1]->pageIndex || $pitches->isABlankLineApart($items[$next - 1], $items[$next], $pitches)) {
+                return false;
+            }
+
+            if (ListMarker::ofLine($line) !== null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function endsASentence(string $text): bool
+    {
+        return SentenceEnd::isAt($text);
+    }
+
+    /**
+     * Candidates that follow each other directly form one list.
+     *
+     * @param list<ListItemCandidate> $candidates
+     *
+     * @return list<non-empty-list<ListItemCandidate>>
+     */
+    private function lists(array $candidates): array
+    {
+        $lists = [];
+        $previous = null;
+
+        foreach ($candidates as $candidate) {
+            if ($previous !== null && $previous->isFollowedDirectlyBy($candidate)) {
+                $lists[array_key_last($lists)][] = $candidate;
+            } else {
+                $lists[] = [$candidate];
+            }
+
+            $previous = $candidate;
+        }
+
+        return $lists;
+    }
+
+    /**
+     * @param non-empty-list<ListItemCandidate> $list
+     *
+     * @return list<ListItemCandidate> the bullets and the numbered or lettered items that count up from 1 (or a)
+     */
+    private function withoutStrayOrderedItems(array $list): array
+    {
+        $ranks = $this->indentationRanks($list);
+        $keep = [];
+        $sequences = [];
+
+        foreach ($list as $index => $candidate) {
+            if ($candidate->marker->isOrdered()) {
+                $sequences[$candidate->marker->style . '|' . $ranks[$index]][] = $index;
+            } else {
+                $keep[$index] = true;
+            }
+        }
+
+        foreach ($sequences as $indexes) {
+            $run = [];
+
+            foreach ($indexes as $index) {
+                $ordinal = $list[$index]->marker->ordinal;
+
+                if ($run !== [] && $ordinal === $list[$run[array_key_last($run)]]->marker->ordinal + 1) {
+                    $run[] = $index;
+                    continue;
+                }
+
+                $this->keepRun($keep, $run);
+                $run = $ordinal === 1 ? [$index] : [];
+            }
+
+            $this->keepRun($keep, $run);
+        }
+
+        ksort($keep);
+
+        return array_values(array_intersect_key($list, $keep));
+    }
+
+    /**
+     * @param array<int, true> $keep
+     * @param list<int>        $run
+     */
+    private function keepRun(array &$keep, array $run): void
+    {
+        if (count($run) >= self::MIN_ORDERED_RUN) {
+            foreach ($run as $index) {
+                $keep[$index] = true;
+            }
+        }
+    }
+
+    /**
+     * The indentation rank of each marker, 0 for the leftmost: indentations closer than the tolerance share a rank.
+     *
+     * @param list<ListItemCandidate> $list
+     *
+     * @return list<int>
+     */
+    private function indentationRanks(array $list): array
+    {
+        $lefts = array_map(static fn (ListItemCandidate $candidate): float => $candidate->markerLeft, $list);
+        $distinctLefts = array_unique($lefts);
+        sort($distinctLefts);
+
+        $rankByLeft = [];
+        $rank = 0;
+        $previousLeft = null;
+        foreach ($distinctLefts as $left) {
+            if ($previousLeft !== null && $left - $previousLeft > self::INDENT_TOLERANCE) {
+                ++$rank;
+            }
+
+            $rankByLeft[(string) $left] = $rank;
+            $previousLeft = $left;
+        }
+
+        return array_map(static fn (float $left): int => $rankByLeft[(string) $left], $lefts);
+    }
+}

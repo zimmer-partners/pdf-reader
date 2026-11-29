@@ -1,0 +1,225 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Structure;
+
+use PdfReader\Tests\Support\LayoutBuilder;
+use PdfReader\Document\BlockKind;
+use PdfReader\Layout\LayoutLine;
+use PdfReader\Structure\FlowItem;
+use PdfReader\Structure\StructureDraft;
+use PdfReader\Structure\TableOfContentsDetector;
+use PdfReader\Document\TextBlock;
+use PHPUnit\Framework\TestCase;
+
+final class TableOfContentsDetectorTest extends TestCase
+{
+    private const DOTS = ' ......................................... ';
+
+    public function testTurnsAnEntryRunIntoOneBlockAndTakesTheHeadingAsItsTitle(): void
+    {
+        $draft = new StructureDraft([
+            FlowItem::ofBlock(TextBlock::heading('Inhalt', 1, 'section-inhalt'), 1),
+            $this->entry('1. Begehren', 3, 164.0, 94.0),
+            $this->entry('2. Hintergrund', 3, 193.0, 94.0),
+            $this->entry('2.1 Ausgangslage', 3, 218.0, 128.0),
+            $this->entry('2.2.1 Stellenwert und Ziel', 4, 257.0, 170.0),
+            FlowItem::ofBlock(TextBlock::heading('1. Begehren', 1, 'section-1'), 2),
+        ], []);
+
+        $result = (new TableOfContentsDetector())->apply($draft);
+
+        $blocks = array_map(static fn (FlowItem $item): TextBlock => $item->block ?? throw new \LogicException('line left over'), $result->items);
+        self::assertCount(2, $blocks);
+        self::assertSame(BlockKind::TableOfContents, $blocks[0]->kind);
+        self::assertSame('Inhalt', $blocks[0]->text);
+        self::assertSame(
+            [['1. Begehren', 1, 'section-1'], ['2. Hintergrund', 1, null], ['2.1 Ausgangslage', 2, null], ['2.2.1 Stellenwert und Ziel', 3, null]],
+            array_map(static fn ($entry): array => [$entry->title, $entry->level, $entry->anchor], $blocks[0]->entries),
+        );
+        self::assertSame('section-1', $blocks[1]->anchor, 'the heading in the text stays');
+    }
+
+    public function testLinksAnEntryByItsNumberWhenTheTitlesDiffer(): void
+    {
+        $draft = new StructureDraft([
+            $this->entry('2.1 Ausgangslage', 3, 100.0, 94.0),
+            $this->entry('2.2 Anderes', 3, 120.0, 94.0),
+            $this->entry('2.3 Weiteres', 3, 140.0, 94.0),
+            FlowItem::ofBlock(TextBlock::heading('2.1 Ausgangslage und Hintergrund', 2, 'section-2-1'), 3),
+        ], []);
+
+        $entries = $this->tableOfContentsOf((new TableOfContentsDetector())->apply($draft))->entries;
+
+        self::assertSame('section-2-1', $entries[0]->anchor);
+        self::assertNull($entries[1]->anchor);
+    }
+
+    public function testDoesNotLinkByNumberWhenSeveralHeadingsShareIt(): void
+    {
+        // A document merged from several PDFs can number its parts twice.
+        $draft = new StructureDraft([
+            $this->entry('2.1 Ausgangslage', 3, 100.0, 94.0),
+            $this->entry('2.2 Anderes', 3, 120.0, 94.0),
+            $this->entry('2.3 Weiteres', 3, 140.0, 94.0),
+            FlowItem::ofBlock(TextBlock::heading('2.1 Ausgangslage und Hintergrund', 2, 'section-2-1'), 3),
+            FlowItem::ofBlock(TextBlock::heading('2.1 Bericht zum Anzug', 2, 'section-2-1-2'), 9),
+            FlowItem::ofBlock(TextBlock::heading('2.2 Anderes', 2, 'section-2-2'), 9),
+            FlowItem::ofBlock(TextBlock::heading('2.2 Noch einmal', 2, 'section-2-2-2'), 10),
+        ], []);
+
+        $entries = $this->tableOfContentsOf((new TableOfContentsDetector())->apply($draft))->entries;
+
+        self::assertNull($entries[0]->anchor, 'two headings carry 2.1, so the number does not tell which one');
+        self::assertSame('section-2-2', $entries[1]->anchor, 'the same title still links');
+    }
+
+    public function testLevelsWithoutNumbersComeFromTheIndentation(): void
+    {
+        $draft = new StructureDraft([
+            $this->entry('Einleitung', 1, 100.0, 94.0),
+            $this->entry('Hintergrund', 2, 120.0, 128.0),
+            $this->entry('Schluss', 3, 140.0, 94.0),
+        ], []);
+
+        $entries = $this->tableOfContentsOf((new TableOfContentsDetector())->apply($draft))->entries;
+
+        self::assertSame([1, 2, 1], array_map(static fn ($entry): int => $entry->level, $entries));
+    }
+
+    public function testUsesTheDefaultTitleWhenNoHeadingStandsBeforeIt(): void
+    {
+        $draft = new StructureDraft([
+            $this->entry('Einleitung', 1, 100.0, 94.0),
+            $this->entry('Hintergrund', 2, 120.0, 94.0),
+            $this->entry('Schluss', 3, 140.0, 94.0),
+        ], []);
+
+        self::assertSame('Inhalt', $this->tableOfContentsOf((new TableOfContentsDetector())->apply($draft))->text);
+    }
+
+    public function testTakesAPlainLineWithTheWordInhaltAsTheTitle(): void
+    {
+        $draft = new StructureDraft([
+            FlowItem::ofLine(LayoutBuilder::line('Inhalt', 110.0, size: 23.0, bold: true), 1, 1262.0),
+            $this->entry('Einleitung', 1, 164.0, 94.0),
+            $this->entry('Hintergrund', 2, 193.0, 94.0),
+            $this->entry('Schluss', 3, 218.0, 94.0),
+        ], []);
+
+        $result = (new TableOfContentsDetector())->apply($draft);
+
+        self::assertCount(1, $result->items, 'the word Inhalt is the title, not a leftover line');
+        self::assertSame('Inhalt', $this->tableOfContentsOf($result)->text);
+    }
+
+    public function testKeepsAHeadingThatIsNotATitleOfTheTableOfContents(): void
+    {
+        $draft = new StructureDraft([
+            FlowItem::ofBlock(TextBlock::heading('Vorwort', 1, 'section-vorwort'), 0),
+            $this->entry('Einleitung', 1, 100.0, 94.0),
+            $this->entry('Hintergrund', 2, 120.0, 94.0),
+            $this->entry('Schluss', 3, 140.0, 94.0),
+        ], []);
+
+        $result = (new TableOfContentsDetector())->apply($draft);
+
+        self::assertSame('Vorwort', $result->items[0]->block?->text);
+        self::assertSame(BlockKind::TableOfContents, $result->items[1]->block?->kind);
+    }
+
+    public function testAPageBreakDoesNotInterruptTheRun(): void
+    {
+        $draft = new StructureDraft([
+            $this->entry('Einleitung', 1, 1000.0, 94.0, 1),
+            $this->entry('Hintergrund', 2, 1030.0, 94.0, 1),
+            $this->entry('Schluss', 3, 100.0, 94.0, 2),
+            $this->entry('Anhang', 4, 130.0, 94.0, 2),
+        ], []);
+
+        $result = (new TableOfContentsDetector())->apply($draft);
+
+        self::assertCount(1, $result->items);
+        self::assertCount(4, $this->tableOfContentsOf($result)->entries);
+    }
+
+    public function testJoinsAnEntryThatWrapsOverTwoLines(): void
+    {
+        $draft = new StructureDraft([
+            $this->entry('1. Begehren', 3, 164.0, 94.0),
+            FlowItem::ofLine(new LayoutLine('2. Anzug Jo Vergeat und Konsorten betreffend', 11.0, false, 184.0, 94.0, 807.0, 15.0), 1, 1262.0),
+            $this->entry('Erdbebenübungen Basel-Stadt', 13, 203.0, 128.0),
+            $this->entry('3. Prüfungen', 15, 223.0, 94.0),
+        ], []);
+
+        $result = (new TableOfContentsDetector())->apply($draft);
+
+        self::assertCount(1, $result->items);
+        self::assertSame(
+            [['1. Begehren', 1], ['2. Anzug Jo Vergeat und Konsorten betreffend Erdbebenübungen Basel-Stadt', 1], ['3. Prüfungen', 1]],
+            array_map(static fn ($entry): array => [$entry->title, $entry->level], $this->tableOfContentsOf($result)->entries),
+        );
+    }
+
+    public function testAWrappedLineDoesNotCountAsAnEntry(): void
+    {
+        $draft = new StructureDraft([
+            $this->entry('1. Begehren', 3, 164.0, 94.0),
+            FlowItem::ofLine(new LayoutLine('2. Anzug Jo Vergeat und Konsorten betreffend', 11.0, false, 184.0, 94.0, 807.0, 15.0), 1, 1262.0),
+            $this->entry('Erdbebenübungen Basel-Stadt', 13, 203.0, 128.0),
+        ], []);
+
+        $result = (new TableOfContentsDetector())->apply($draft);
+
+        self::assertCount(3, $result->items, 'two entries are no table of contents');
+    }
+
+    public function testALineWithoutLeaderAfterTheRunIsNoWrappedEntry(): void
+    {
+        $draft = new StructureDraft([
+            $this->entry('1. Begehren', 3, 164.0, 94.0),
+            $this->entry('2. Hintergrund', 3, 184.0, 94.0),
+            $this->entry('3. Prüfungen', 15, 204.0, 94.0),
+            FlowItem::ofLine(new LayoutLine('Ein normaler Satz folgt hier', 11.0, false, 300.0, 94.0, 807.0, 15.0), 1, 1262.0),
+            FlowItem::ofLine(new LayoutLine('und geht weiter', 11.0, false, 320.0, 94.0, 807.0, 15.0), 1, 1262.0),
+        ], []);
+
+        $result = (new TableOfContentsDetector())->apply($draft);
+
+        self::assertCount(3, $result->items);
+        self::assertCount(3, $this->tableOfContentsOf($result)->entries);
+    }
+
+    public function testTwoLinesWithDotsAreNoTableOfContents(): void
+    {
+        $draft = new StructureDraft([
+            $this->entry('Einleitung', 1, 100.0, 94.0),
+            $this->entry('Hintergrund', 2, 120.0, 94.0),
+            FlowItem::ofLine(LayoutBuilder::line('Ein normaler Satz folgt hier.', 160.0), 0, 1262.0),
+        ], []);
+
+        $result = (new TableOfContentsDetector())->apply($draft);
+
+        self::assertCount(3, $result->items);
+        self::assertNull($result->items[0]->block);
+    }
+
+    private function entry(string $title, int $page, float $top, float $left, int $pageIndex = 1): FlowItem
+    {
+        $line = new LayoutLine($title . self::DOTS . $page, 11.0, false, $top, $left, 807.0, 15.0);
+
+        return FlowItem::ofLine($line, $pageIndex, 1262.0);
+    }
+
+    private function tableOfContentsOf(StructureDraft $draft): TextBlock
+    {
+        foreach ($draft->items as $item) {
+            if ($item->block?->kind === BlockKind::TableOfContents) {
+                return $item->block;
+            }
+        }
+
+        throw new \LogicException('no table of contents found');
+    }
+}

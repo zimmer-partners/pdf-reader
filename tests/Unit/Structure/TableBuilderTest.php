@@ -1,0 +1,400 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Structure;
+
+use PdfReader\Tests\Support\LayoutBuilder;
+use PdfReader\Document\CellAlignment;
+use PdfReader\Layout\LayoutLine;
+use PdfReader\Structure\FlowItem;
+use PdfReader\Structure\LineJoiner;
+use PdfReader\Structure\TableBuilder;
+use PdfReader\Structure\TableLine;
+use PdfReader\Document\TableCell;
+use PdfReader\Document\TableRow;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Positions follow the recorded documents (pdftohtml pixels): labels at 99 and 207, amounts ending at 815.
+ */
+final class TableBuilderTest extends TestCase
+{
+    public function testBuildsATableOfTwoColumns(): void
+    {
+        $rows = $this->build([
+            $this->row([['11. Juni 1979', 106.0, 210.0], ['Versuchsweise Einführung von Gelbblinken', 243.0, 560.0]]),
+            $this->row([['01. Dez. 1983', 106.0, 213.0], ['Erweiterung des Blinkbetriebs', 243.0, 480.0]]),
+            $this->row([['Juli 1995', 106.0, 177.0], ['Ausdehnung des Blinkbetriebs am Abend', 243.0, 650.0]]),
+        ]);
+
+        self::assertSame([
+            ['11. Juni 1979', 'Versuchsweise Einführung von Gelbblinken'],
+            ['01. Dez. 1983', 'Erweiterung des Blinkbetriebs'],
+            ['Juli 1995', 'Ausdehnung des Blinkbetriebs am Abend'],
+        ], $this->texts($rows));
+        self::assertFalse($rows[0]->header);
+        self::assertSame(CellAlignment::Left, $rows[0]->cells[0]->alignment);
+    }
+
+    public function testBuildsATableOfThreeColumnsWithAHeaderAndAnEmptyCell(): void
+    {
+        $rows = $this->build([
+            $this->row([['Phasen', 102.0, 154.0, true], ['von', 484.0, 512.0, true], ['bis', 665.0, 688.0, true]]),
+            $this->row([['Entwurfsplanung', 102.0, 206.0], ['Januar 2026', 484.0, 563.0], ['Mai 2026', 665.0, 724.0]]),
+            $this->row([['Ausführung', 102.0, 175.0], ['Oktober 2027', 484.0, 570.0], ['September 2029', 665.0, 769.0]]),
+            $this->row([['Betrieb Simulator', 102.0, 210.0], ['Oktober 2029', 484.0, 570.0]]),
+        ]);
+
+        self::assertTrue($rows[0]->header);
+        self::assertFalse($rows[1]->header);
+        self::assertSame(['Phasen', 'von', 'bis'], $this->texts($rows)[0]);
+        self::assertSame(['Betrieb Simulator', 'Oktober 2029', ''], $this->texts($rows)[3]);
+        self::assertTrue($rows[3]->cells[2]->isEmpty());
+    }
+
+    public function testTheFirstRowIsNoHeaderWhenOneOfItsSegmentsIsNotBold(): void
+    {
+        $rows = $this->build([
+            $this->row([['Phasen', 102.0, 154.0, true], ['von', 484.0, 512.0]]),
+            $this->row([['Entwurfsplanung', 102.0, 206.0], ['Januar 2026', 484.0, 563.0]]),
+            $this->row([['Ausführung', 102.0, 175.0], ['Oktober 2027', 484.0, 570.0]]),
+        ]);
+
+        self::assertFalse($rows[0]->header);
+    }
+
+    public function testIndentedLabelsWithRightAlignedAmountsAreTwoColumnsWithIndentation(): void
+    {
+        $rows = $this->build([
+            $this->row([['Investitionskosten', 99.0, 348.0, true], ['In Franken (gerundet)', 673.0, 815.0, true]]),
+            $this->row([['Übergeordnete Leistungen', 207.0, 371.0], ['302’000', 763.0, 815.0]]),
+            $this->row([['Medienproduktionen', 207.0, 333.0], ['1’087’000', 752.0, 815.0]]),
+            $this->row([['Nebenkosten', 207.0, 300.0], ['56’000', 770.0, 815.0]]),
+            $this->row([['Zwischentotal I', 99.0, 193.0, false, true], ['3’743’000', 752.0, 815.0, false, true]]),
+            $this->row([['Total Investitionskosten', 99.0, 257.0, true], ['5’571’000', 751.0, 815.0, true]]),
+        ]);
+
+        self::assertSame([0, 1, 1, 1, 0, 0], array_map(static fn (TableRow $row): int => $row->cells[0]->indent, $rows));
+        self::assertSame(['Medienproduktionen', '1’087’000'], $this->texts($rows)[2]);
+        foreach ($rows as $row) {
+            self::assertCount(2, $row->cells, 'the amounts of different widths are one column');
+            self::assertSame(CellAlignment::Right, $row->cells[1]->alignment);
+            self::assertSame(CellAlignment::Left, $row->cells[0]->alignment);
+        }
+        self::assertTrue($rows[4]->cells[0]->italic);
+        self::assertTrue($rows[4]->cells[1]->italic);
+        self::assertTrue($rows[5]->cells[0]->bold);
+        self::assertTrue($rows[5]->cells[1]->bold);
+        self::assertFalse($rows[1]->cells[1]->bold);
+    }
+
+    public function testDeeperIndentationsCountUpToThree(): void
+    {
+        $rows = $this->build([
+            $this->row([['Ebene 0', 99.0, 160.0], ['1’000', 763.0, 815.0]]),
+            $this->row([['Ebene 1', 130.0, 190.0], ['2’000', 763.0, 815.0]]),
+            $this->row([['Ebene 2', 160.0, 220.0], ['3’000', 763.0, 815.0]]),
+            $this->row([['Ebene 3', 190.0, 250.0], ['4’000', 763.0, 815.0]]),
+            $this->row([['Ebene 4', 220.0, 280.0], ['5’000', 763.0, 815.0]]),
+        ]);
+
+        self::assertSame([0, 1, 2, 3, 3], array_map(static fn (TableRow $row): int => $row->cells[0]->indent, $rows));
+    }
+
+    public function testALabelAtTheLeftEdgeOfALaterColumnBelongsToThatColumn(): void
+    {
+        // A Ratschlag of 2025, page 10: the sums below the numbered positions start in the column of the positions.
+        $rows = $this->build([
+            $this->row([['BKP', 102.0, 134.0, true], ['Kostenposition (gerundet)', 163.0, 327.0], ['Fr.', 780.0, 801.0, true]]),
+            $this->row([['1', 102.0, 113.0], ['Vorbereitungsarbeiten', 163.0, 300.0], ['425’480', 750.0, 802.0]]),
+            $this->row([['2', 102.0, 113.0], ['Werkleitungen', 163.0, 253.0], ['80’000', 757.0, 801.0]]),
+            $this->row([['3', 102.0, 113.0], ['Umgebung / Ausstattungen', 163.0, 330.0], ['717’665', 750.0, 802.0]]),
+            $this->row([['Zwischentotal exkl. MwSt.', 163.0, 322.0], ['1\'804’647', 740.0, 802.0]]),
+            $this->row([['Mehrwertsteuer 8.1%', 163.0, 295.0], ['146’176', 750.0, 802.0]]),
+        ]);
+
+        self::assertSame(['', 'Zwischentotal exkl. MwSt.', '1\'804’647'], $this->texts($rows)[4]);
+        self::assertSame(['3', 'Umgebung / Ausstattungen', '717’665'], $this->texts($rows)[3]);
+        foreach ($rows as $row) {
+            self::assertSame(0, $row->cells[0]->indent);
+            self::assertSame(0, $row->cells[1]->indent);
+        }
+    }
+
+    public function testALeftAlignedHeaderOverTheAmountsKeepsTheIndentedLabelsInOneColumn(): void
+    {
+        $rows = $this->build([
+            $this->row([['Kosten', 99.0, 150.0, true], ['Betrag', 740.0, 790.0, true]]),
+            $this->row([['Hardware', 120.0, 190.0], ['1’533’000', 752.0, 815.0]]),
+            $this->row([['Software', 120.0, 190.0], ['220’000', 763.0, 815.0]]),
+            $this->row([['Total', 99.0, 140.0], ['5’571’000', 751.0, 815.0]]),
+        ]);
+
+        self::assertSame([['Kosten', 'Betrag'], ['Hardware', '1’533’000'], ['Software', '220’000'], ['Total', '5’571’000']], $this->texts($rows));
+        self::assertSame([0, 1, 1, 0], array_map(static fn (TableRow $row): int => $row->cells[0]->indent, $rows));
+        self::assertTrue($rows[0]->header);
+    }
+
+    public function testALabelRowWithoutAmountKeepsAnEmptyCell(): void
+    {
+        $rows = $this->build([
+            $this->row([['Total Investitionskosten', 99.0, 257.0, true], ['5’571’000', 751.0, 815.0, true]]),
+            $this->row([['Wiederkehrende Kosten ab 2029', 99.0, 466.0, true]]),
+            $this->row([['Personal', 207.0, 300.0], ['150’000', 763.0, 815.0]]),
+            $this->row([['Unterhalt', 207.0, 290.0], ['90’000', 770.0, 815.0]]),
+        ]);
+
+        self::assertSame(['Wiederkehrende Kosten ab 2029', ''], $this->texts($rows)[1]);
+        self::assertSame(CellAlignment::Right, $rows[1]->cells[1]->alignment);
+    }
+
+    public function testJoinsAContinuationLineToTheCellAbove(): void
+    {
+        $rows = $this->build([
+            $this->row([['11. Juni 1979', 106.0, 210.0], ['Versuchsweise Einführung von Gelbblinken in der Nacht für ein Jahr bei', 243.0, 778.0]]),
+            $this->continuation([['59 von damals 111 LSA', 243.0, 423.0]]),
+            $this->row([['01. Dez. 1983', 106.0, 213.0], ['Erweiterung des Blinkbetriebs', 243.0, 480.0]]),
+            $this->row([['21. März 1985', 106.0, 216.0], ['Anzug Dr. Th. Mall umweltschonendere Verkehrs-', 243.0, 759.0]]),
+            $this->continuation([['regelung', 243.0, 300.0]]),
+        ]);
+
+        self::assertCount(3, $rows);
+        self::assertSame('Versuchsweise Einführung von Gelbblinken in der Nacht für ein Jahr bei 59 von damals 111 LSA', $rows[0]->cells[1]->text);
+        self::assertSame('Anzug Dr. Th. Mall umweltschonendere Verkehrsregelung', $rows[2]->cells[1]->text, 'hyphens are closed up like in a paragraph');
+    }
+
+    public function testJoinsTheRestOfAHyphenatedCellThatStartsInsideIt(): void
+    {
+        $rows = $this->build([
+            $this->row([['11. Juni 1979', 106.0, 210.0], ['Versuchsweise Einführung von Gelbblinken', 243.0, 560.0]]),
+            $this->row([['01. Dez. 1983', 106.0, 213.0], ['• Anzug Dr. Th. Mall umweltschonendere Verkehrs-', 243.0, 759.0]]),
+            $this->continuation([['regelung', 262.0, 320.0]]),
+            $this->row([['Juli 1995', 106.0, 177.0], ['Ausdehnung des Blinkbetriebs am Abend', 243.0, 650.0]]),
+        ]);
+
+        self::assertSame('• Anzug Dr. Th. Mall umweltschonendere Verkehrsregelung', $rows[1]->cells[1]->text);
+    }
+
+    public function testJoinsAContinuationOfAnIndentedLabel(): void
+    {
+        $rows = $this->build([
+            $this->row([['Zwischentotal', 99.0, 193.0], ['3’743’000', 752.0, 815.0]]),
+            $this->row([['Projektierung eines ersten Teils (ohne bau-', 207.0, 600.0], ['300’000', 763.0, 815.0]]),
+            $this->continuation([['liche Massnahmen)', 207.0, 350.0]]),
+            $this->row([['Total', 99.0, 140.0], ['750’000', 763.0, 815.0]]),
+        ]);
+
+        self::assertSame('Projektierung eines ersten Teils (ohne bauliche Massnahmen)', $rows[1]->cells[0]->text);
+    }
+
+    public function testJoinsALabelThatWrapsAboveItsAmount(): void
+    {
+        // An Ausgabenbericht of 2025, page 7: the amount stands on the last line of its label.
+        $rows = $this->build([
+            $this->row([['Investitionskosten (u. a. Projektmanagement, Betriebsaufbau,', 94.0, 554.0]]),
+            $this->row([['Hardware, Software)', 94.0, 269.0], ['4\'805’810', 732.0, 808.0]]),
+            $this->row([['Einmalige Kosten zu Lasten der Erfolgsrechnung (Pilotbetrieb)', 94.0, 703.0], ['687’000', 746.0, 809.0]]),
+            $this->row([['Wiederkehrende Folgekosten für den Betrieb (Personal- und', 94.0, 540.0]]),
+            $this->row([['Sachkosten; Lizenzen)', 94.0, 396.0], ['966’000', 746.0, 809.0]]),
+        ]);
+
+        self::assertSame([
+            ['Investitionskosten (u. a. Projektmanagement, Betriebsaufbau, Hardware, Software)', '4\'805’810'],
+            ['Einmalige Kosten zu Lasten der Erfolgsrechnung (Pilotbetrieb)', '687’000'],
+            ['Wiederkehrende Folgekosten für den Betrieb (Personal- und Sachkosten; Lizenzen)', '966’000'],
+        ], $this->texts($rows));
+    }
+
+    public function testAGroupTitleAboveARowStaysARowOfItsOwn(): void
+    {
+        $rows = $this->build([
+            $this->row([['Total Investitionskosten', 99.0, 257.0, true], ['5’571’000', 751.0, 815.0, true]]),
+            $this->row([['Wiederkehrende Kosten', 99.0, 300.0, true]]),
+            $this->row([['Personal', 99.0, 160.0], ['150’000', 763.0, 815.0]]),
+            $this->row([['Unterhalt', 99.0, 170.0], ['90’000', 770.0, 815.0]]),
+        ]);
+
+        self::assertSame(['Wiederkehrende Kosten', ''], $this->texts($rows)[1]);
+    }
+
+    public function testRefusesTwoRows(): void
+    {
+        self::assertNull($this->builder()->build([
+            $this->row([['An den Grossen Rat', 94.0, 257.0], ['24.5111.02', 686.0, 773.0]]),
+            $this->row([['Basel', 94.0, 140.0], ['29. Mai 2024', 686.0, 780.0]]),
+        ]));
+    }
+
+    public function testRefusesASegmentBetweenTheColumns(): void
+    {
+        self::assertNull($this->builder()->build([
+            $this->row([['Phasen', 102.0, 154.0], ['von', 484.0, 512.0]]),
+            $this->row([['Entwurfsplanung', 102.0, 206.0], ['Januar 2026', 484.0, 563.0]]),
+            $this->row([['Ausführung', 102.0, 175.0], ['Oktober 2027', 484.0, 570.0]]),
+            $this->row([['Präsidialdepartement', 102.0, 260.0], ['Gesundheitsdepartement', 330.0, 470.0]]),
+        ]));
+    }
+
+    public function testRefusesAHeaderWithTwoSegmentsOverOneColumn(): void
+    {
+        self::assertNull($this->builder()->build([
+            $this->row([['Phase', 102.0, 150.0, true], ['der Planung', 200.0, 280.0, true], ['von', 484.0, 512.0, true]]),
+            $this->row([['Entwurfsplanung', 102.0, 206.0], ['Januar 2026', 484.0, 563.0]]),
+            $this->row([['Ausführung', 102.0, 175.0], ['Oktober 2027', 484.0, 570.0]]),
+        ]));
+    }
+
+    public function testRefusesTheCellsOfSeveralColumnsInOneSegment(): void
+    {
+        self::assertNull($this->builder()->build([
+            $this->row([['Personalkosten', 98.0, 205.0], ['70 270', 230.0, 286.0]]),
+            $this->row([['Dienstleistungen', 98.0, 213.0], ['0', 274.0, 286.0]]),
+            $this->row([['Hardware', 98.0, 167.0], ['18', 274.0, 286.0]]),
+        ]));
+    }
+
+    public function testRefusesTextSetInTwoColumns(): void
+    {
+        self::assertNull($this->builder()->build([
+            $this->row([['Eine audiovisuelle Auftaktinszenierung erinnert', 94.0, 420.0], ['In Weiteren können sich die Besuchenden', 470.0, 800.0]]),
+            $this->row([['an das zerstörerische Beben von 1356 und', 94.0, 400.0], ['darüber informieren, wie Städte', 470.0, 760.0]]),
+            $this->row([['schafft einen emotionalen Bezug zum Thema.', 94.0, 410.0], ['Gebäude und Infrastruktur schützen.', 470.0, 790.0]]),
+            $this->row([['Anhand von Sammlungsobjekten, Modellen,', 94.0, 400.0], ['vergangene Beben hautnah und lernen', 470.0, 770.0]]),
+        ]));
+    }
+
+    public function testRefusesAFewLinesOfTextSetInTwoColumns(): void
+    {
+        // Too few lines to see the sentences go on from row to row, but no column holds short cells like a table.
+        self::assertNull($this->builder()->build([
+            $this->row([['Das vorgeschlagene Konzept für die', 94.0, 400.0], ['Das Quartier ist stark geprägt', 460.0, 800.0]]),
+            $this->row([['Anlage basiert auf drei Prinzipien.', 94.0, 400.0], ['von Transformationen und Wandel.', 460.0, 800.0]]),
+            $this->row([['Diese werden im Folgenden erklärt', 94.0, 400.0], ['Die Dynamik soll sich spiegeln', 460.0, 800.0]]),
+        ]));
+    }
+
+    public function testRefusesLinesOfWhichFewerThanSixtyPercentAreTabular(): void
+    {
+        self::assertNull($this->builder()->build([
+            $this->row([['Phasen', 102.0, 154.0], ['von', 484.0, 512.0]]),
+            $this->row([['Entwurfsplanung', 102.0, 206.0]]),
+            $this->row([['Ausführung', 102.0, 175.0]]),
+            $this->row([['Betrieb', 102.0, 160.0], ['Oktober 2029', 484.0, 570.0]]),
+            $this->row([['Abschluss', 102.0, 170.0]]),
+        ]));
+    }
+
+    public function testACentredHeaderGoesToTheNearestColumn(): void
+    {
+        $rows = $this->build([
+            $this->row([['Datum', 120.0, 170.0, true], ['Ereignis', 400.0, 470.0, true]]),
+            $this->row([['11. Juni 1979', 106.0, 210.0], ['Versuchsweise Einführung', 243.0, 560.0]]),
+            $this->row([['01. Dez. 1983', 106.0, 213.0], ['Erweiterung des Blinkbetriebs', 243.0, 480.0]]),
+        ]);
+
+        self::assertSame(['Datum', 'Ereignis'], $this->texts($rows)[0]);
+    }
+
+    public function testHeaderLabelsGoOverTheColumnsTheyStandOver(): void
+    {
+        // Left-aligned labels over right-aligned amounts: measured from their right edges, "VV" and "Uni" would be
+        // nearer to the column on their left.
+        $rows = $this->build([
+            $this->row([['Aufwendungen', 98.0, 300.0, true], ['FV', 400.0, 423.0, true], ['VV', 520.0, 544.0, true], ['Uni', 640.0, 668.0, true]]),
+            $this->row([['Mieten', 98.0, 200.0], ['1,46 Mio.', 390.0, 456.0], ['3,37 Mio.', 507.0, 573.0], ['1,00 Mio.', 624.0, 690.0]]),
+            $this->row([['Kosten', 98.0, 200.0], ['2,46 Mio.', 390.0, 456.0], ['4,37 Mio.', 507.0, 573.0], ['2,00 Mio.', 624.0, 690.0]]),
+            $this->row([['Saldo', 98.0, 200.0], ['12,46 Mio.', 382.0, 456.0], ['14,37 Mio.', 499.0, 573.0], ['12,00 Mio.', 616.0, 690.0]]),
+        ]);
+
+        self::assertTrue($rows[0]->header);
+        self::assertSame(['Aufwendungen', 'FV', 'VV', 'Uni'], $this->texts($rows)[0]);
+    }
+
+    public function testRefusesHeaderLabelsThatStandBetweenTheColumns(): void
+    {
+        // Ratschlag 2025, page 9: "FV" touches the first label, "VV" and "Uni" stand left of their amounts. Placed by
+        // their right edges they went over the wrong numbers.
+        self::assertNull($this->builder()->build([
+            $this->row([['Aufwendungen / Erträge wieder- FV', 98.0, 365.0, true], ['VV', 460.0, 484.0, true], ['Uni', 600.0, 628.0, true]]),
+            $this->row([['Erträge / Mietzins Netto Dritte', 98.0, 299.0], ['1,46 Mio.', 390.0, 456.0]]),
+            $this->row([['Erträge / Mietzins Netto Uni', 98.0, 286.0], ['3,37 Mio.', 507.0, 573.0], ['-3,37 Mio.', 619.0, 690.0]]),
+            $this->row([['Erträge / Mietzins Netto VV->FV', 98.0, 316.0], ['3,37 Mio.', 389.0, 455.0], ['-3,37 Mio.', 502.0, 573.0]]),
+            $this->row([['Jährliche Kosten IH/IS Netto', 98.0, 291.0], ['-0,89 Mio.', 384.0, 455.0], ['-1,92 Mio.', 619.0, 690.0]]),
+        ]));
+    }
+
+    public function testRefusesAHeaderLabelOverTwoColumns(): void
+    {
+        // Centred over both amount columns: it belongs to neither.
+        self::assertNull($this->builder()->build([
+            $this->row([['Posten', 98.0, 150.0, true], ['Kosten in Franken', 416.0, 546.0, true]]),
+            $this->row([['Mieten', 98.0, 200.0], ['146’000', 400.0, 456.0], ['337’000', 517.0, 573.0]]),
+            $this->row([['Kosten', 98.0, 200.0], ['246’000', 400.0, 456.0], ['437’000', 517.0, 573.0]]),
+            $this->row([['Saldo', 98.0, 200.0], ['1’246’000', 389.0, 456.0], ['1’437’000', 506.0, 573.0]]),
+        ]));
+    }
+
+    public function testEveryRowHasACellForEveryColumn(): void
+    {
+        $rows = $this->build([
+            $this->row([['Phasen', 102.0, 154.0], ['von', 484.0, 512.0], ['bis', 665.0, 688.0]]),
+            $this->row([['Entwurfsplanung', 102.0, 206.0], ['Januar 2026', 484.0, 563.0]]),
+            $this->row([['Ausführung', 102.0, 175.0], ['bis', 665.0, 688.0]]),
+        ]);
+
+        foreach ($rows as $row) {
+            self::assertCount(3, $row->cells);
+        }
+        self::assertEquals(new TableCell(''), $rows[2]->cells[1]);
+    }
+
+    private function builder(): TableBuilder
+    {
+        return new TableBuilder(new LineJoiner());
+    }
+
+    /**
+     * @param non-empty-list<TableLine> $lines
+     *
+     * @return non-empty-list<TableRow>
+     */
+    private function build(array $lines): array
+    {
+        $rows = $this->builder()->build($lines);
+        self::assertNotNull($rows, 'the lines are a table');
+
+        return $rows;
+    }
+
+    /**
+     * @param non-empty-list<array{0: string, 1: float, 2: float, 3?: bool, 4?: bool}> $runs
+     */
+    private function row(array $runs): TableLine
+    {
+        return TableLine::row(0, $this->item(LayoutBuilder::lineWithRuns($runs, 200.0)));
+    }
+
+    /**
+     * @param non-empty-list<array{0: string, 1: float, 2: float, 3?: bool, 4?: bool}> $runs
+     */
+    private function continuation(array $runs): TableLine
+    {
+        return TableLine::continuation(0, $this->item(LayoutBuilder::lineWithRuns($runs, 200.0)));
+    }
+
+    private function item(LayoutLine $line): FlowItem
+    {
+        return FlowItem::ofLine($line, 0, LayoutBuilder::PAGE_HEIGHT);
+    }
+
+    /**
+     * @param list<TableRow> $rows
+     *
+     * @return list<list<string>>
+     */
+    private function texts(array $rows): array
+    {
+        return array_map(static fn (TableRow $row): array => array_map(static fn (TableCell $cell): string => $cell->text, $row->cells), $rows);
+    }
+}
