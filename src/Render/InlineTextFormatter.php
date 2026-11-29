@@ -131,6 +131,11 @@ final class InlineTextFormatter
             return $this->link('mailto:' . $match['email'][0], $match['email'][0]);
         }
 
+        // Only reachable with a linker: without one the pattern has no reference alternative.
+        if ($this->referenceLinker === null) {
+            return $this->plainText((string) $match[0][0]);
+        }
+
         $reference = (string) $match['reference'][0];
 
         return $this->link($this->referenceLinker->buildLinkTargetForReference($reference), $reference);
