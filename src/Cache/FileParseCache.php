@@ -62,7 +62,7 @@ final class FileParseCache implements ParseCache
         // Another process may delete the file between the checks and the reads: that is a miss, not an error.
         $modifiedAt = @filemtime($file);
 
-        if ($modifiedAt === false || $this->now() - $modifiedAt > $this->lifetimeInSeconds) {
+        if ($modifiedAt === false || $this->isOlderThanTheLifetime($modifiedAt, $this->now())) {
             @unlink($file);
 
             return null;
@@ -184,15 +184,17 @@ final class FileParseCache implements ParseCache
     }
 
     /**
-     * Runs before the size is counted, so expired entries are no reason to delete younger ones. The entry just written
-     * is fresh by the cache's own clock and never goes.
+     * Runs before the size sweep, which then counts only live entries. The entry just written has the cache's own
+     * current time and never goes.
      */
     private function deleteExpiredEntries(): void
     {
+        $now = $this->now();
+
         foreach ($this->entryFilesInTheDirectory() as $file) {
             $modifiedAt = @filemtime($file);
 
-            if ($modifiedAt !== false && $this->now() - $modifiedAt > $this->lifetimeInSeconds) {
+            if ($modifiedAt !== false && $this->isOlderThanTheLifetime($modifiedAt, $now)) {
                 // The entry may be gone already; a failure leaves it for the next sweep.
                 @unlink($file);
             }
@@ -309,6 +311,11 @@ final class FileParseCache implements ParseCache
 
         $this->hasReportedAProblem = true;
         ($this->problemReporter)($message);
+    }
+
+    private function isOlderThanTheLifetime(int $modifiedAt, int $now): bool
+    {
+        return $now - $modifiedAt > $this->lifetimeInSeconds;
     }
 
     private function now(): int

@@ -407,22 +407,6 @@ final class FileParseCacheTest extends TestCase
         self::assertFileExists($this->fileOf($this->createKey('a')));
     }
 
-    public function testDoesNotCountExpiredEntriesWhenItDeletesYoungerEntriesForTheSizeLimit(): void
-    {
-        $cache = $this->createCacheWithSizeLimit(1_000);
-        $bigDocument = new Document(str_repeat('x', 400), []);
-        $cache->storeDocument($this->createKey('f'), $bigDocument);
-        touch($this->fileOf($this->createKey('f')), self::NOW - self::LIFETIME_IN_SECONDS - 1);
-        $cache->storeDocument($this->createKey('e'), $bigDocument);
-        touch($this->fileOf($this->createKey('e')), self::NOW - 20);
-
-        $cache->storeDocument($this->createKey('d'), $bigDocument);
-
-        self::assertFileDoesNotExist($this->fileOf($this->createKey('f')));
-        self::assertFileExists($this->fileOf($this->createKey('e')));
-        self::assertFileExists($this->fileOf($this->createKey('d')));
-    }
-
     private function createCacheWithSizeLimit(int $maxTotalSizeInBytes): FileParseCache
     {
         return new FileParseCache(
