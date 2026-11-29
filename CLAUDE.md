@@ -1,0 +1,53 @@
+# pdf-reader
+
+A PHP library that reads a PDF with poppler and turns it into structured blocks (headings, paragraphs, lists, tables, footnotes, quotes, hints at figures and graphics). The blocks can be written out in different formats. Heuristics (the "stages") and output formats (the "renderers") are plugins.
+
+The library is extracted from the web view of the app bs-docs (https://github.com/zimmer-partners/bs-docs, directory `src/TextView/`, which parses the PDFs of https://grosserrat.bs.ch). bs-docs becomes the first user of this library.
+
+## Status (2026-11-29)
+
+Design phase. Nothing is implemented yet. The design is being worked out in the brainstorming of the bs-docs branch `feature/extract-pdf-parser-library`; the spec will be written to `docs/superpowers/specs/` in this repository.
+
+## Package
+
+- Composer package: `zimmer.partners/pdf-reader`, namespace `PdfReader\`
+- PHP ^8.4, `ext-curl` is not needed, `ext-mbstring` is; poppler tools (`pdftotext`, `pdfinfo`, `pdftohtml`, `pdfimages`, `pdftocairo`) must be installed on the machine
+- Results depend on the poppler version (the bs-docs host runs 20.11, the developer machine 26.10); the library must say so in its documentation
+
+## Decisions of the design so far
+
+- Purpose: more PDF sources with the same goal (public documents turned into readable text); heuristics are reused where they fit, other PDF types get their own heuristics
+- Plugins for the **heuristics**: the existing `StructureStage` chain is the seam. A project builds a **profile**: an ordered list of stages, one profile per PDF type. The order of the stages is knowledge of the profile's author (stage order matters: footnotes before lists, tables before lists, ...)
+- Plugins for the **output**: the first version ships the raw data of the parser (JSON with a schema version), an HTML renderer and a GitHub Flavored Markdown renderer (with footnotes)
+- Block model: **closed**, the eight `BlockKind`s of bs-docs (heading, paragraph, table of contents, list item, footnote, table, figure hint, graphic hint); the raw data format carries a schema version from the first day
+- Inline text: blocks hold plain text with footnote markers (`FootnoteMarker`). Links (web and e-mail addresses, DOIs) are recognised by a shared helper that the renderers use; project-specific links (a business number to a URL) are passed to the renderer as a function
+- Entry point: `parse(PDF file, profile)` returns the document, `render(document, renderer)` returns the text. The library includes poppler calls, the time budget and a `ParseCache` interface with a file implementation and the `FORMAT_VERSION` of the cache (it depends on the heuristics, so the library owns it)
+- Not part of the library: streaming and the loading hint, background jobs, visitor limits, cache warming, the grosserrat.bs.ch search client (all stay in bs-docs)
+- Corpus comparison tool (`bin/corpus.php` in bs-docs, `src/Corpus/`): its code moves into the library and works on a list of PDF sources; the manifest, the downloaded PDFs and the snapshots stay with each project (PDFs are not published in the repository)
+- bs-docs integrates the library with a Composer path repository during development and a VCS repository (fixed version) for the host
+
+## Planned developments (not in the first version, keep the design open for them)
+
+1. **Stage dependencies**: every stage declares what it must run before or after (`runsBefore`, `runsAfter`); the library sorts the chain and reports cycles and conflicts. Replaces the hand-ordered list of a profile
+2. **Fixed phases**: named slots (for example `clean`, `blocks`, `post`) that a stage is assigned to; a middle way between a fixed list and dependencies
+3. **Open block kinds**: a plugin registers its own kinds with a name and data (for example `protocol-header`); renderers show unknown kinds as a paragraph or leave them out
+4. **Meta field on blocks** (possible intermediate step before 3): a free `meta` field (for example `role: "motion"`) that renderers may use or ignore
+5. **Inline spans**: blocks carry a list of spans (`start`, `end`, kind `url|doi|reference|footnote`, target) instead of plain text with markers, so the raw data and all renderers see the same links; the text type and all stages would have to change
+6. Further renderers (plain text, for example) once a project needs them
+
+## Rules
+
+- All code follows these rules
+	- Code is object oriented where plausible
+	- Code is easy to read for humans and favours easy to follow structures
+	- All variables, constants, functions and methods have names that reflect their function in the code
+- This repository uses `git flow`
+	- Only use `git flow` commands
+	- Any new feature or bugfix is developed in an isolated feature or bugfix branch with an appropriate name
+	- High priority patches are developed in hotfix branches
+	- Claude commits in appropriate, human readable chunks and asks before a push
+	- Changes to CLAUDE.md, session notes and memory (docs only) may be committed directly on `develop`
+	- Releases use an X.y.z number format: X major (breaking changes of the plugin interfaces or the raw data schema), y minor, z technical only
+- Development happens with the Superpowers plugin; Claude codes test first (TDD)
+- Implementation is delegated to Sonnet subagents, code reviews run in Opus subagents; the main session designs, briefs, integrates and commits
+- A change of a heuristic is proved on real PDFs with the corpus comparison (before and after), as in bs-docs
