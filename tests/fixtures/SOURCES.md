@@ -16,6 +16,7 @@ All real fixtures are recorded from public documents of the Grosser Rat Basel-St
 | `svg/ratschlag-25.0711.01-page-11.svg`, `svg/ratschlag-25.0711.01-page-12.svg` | drawings of pages 11 and 12 of the Ratschlag 25.0711.01 |
 | `svg/planning-report-page-52-column-rule.svg` | drawing of page 52 of a planning report; its document number was not recorded when the fixture was made (bs-docs commit 6435e7b) |
 | `images/anfrage-24.5111.02-list.txt`, `images/ratschlag-25.0711.01-list.txt` | image lists of those two documents |
+| `corpus/worker-motion-23.5123.01.txt` | expected output of `bin/corpus-structure` for the layout `layout/motion-23.5123.01.xml` (one line per block); recorded with the worker itself and checked by reading it against the motion |
 | `pdf/motion-23.5123.01.pdf` | the motion 23.5123.01 itself (2 pages) |
 | `pdf/vector-boxes.pdf` | **artificial**: a hand-written minimal PDF with two pages of drawn boxes, made for the vector graphics tests (bs-docs commit 882ec00); not a real document |
 

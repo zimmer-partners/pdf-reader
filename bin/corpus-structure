@@ -1,0 +1,67 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * The worker of the corpus comparison (started by CorpusRun): structures the recorded poppler output of the corpus with
+ * the classes of ONE git state and writes one text file per document.
+ *
+ *   php bin/corpus-structure <source root> <corpus directory> <output directory>
+ *
+ * The source root holds `src/` of the git state (SourceTree::unpack). The classes of that state do the work; only the
+ * store and the formatter come from this checkout, because they do not depend on the state that is structured.
+ */
+
+use PdfReader\Corpus\BlockLineFormatter;
+use PdfReader\Corpus\CorpusStore;
+use PdfReader\Layout\PdfImageListReader;
+use PdfReader\Layout\PopplerXmlLayoutReader;
+use PdfReader\Layout\SvgDrawingReader;
+use PdfReader\Profile\Profile;
+use PdfReader\Structure\DocumentStructurer;
+
+if ($argc !== 4) {
+    fwrite(STDERR, "Usage: php bin/corpus-structure <source root> <corpus directory> <output directory>\n");
+    exit(2);
+}
+
+[, $sourceRoot, $corpusRoot, $outputDirectory] = $argv;
+
+spl_autoload_register(static function (string $class) use ($sourceRoot): void {
+    if (str_starts_with($class, 'PdfReader\\')) {
+        $file = $sourceRoot . '/src/' . str_replace('\\', '/', substr($class, strlen('PdfReader\\'))) . '.php';
+
+        if (is_file($file)) {
+            require $file;
+        }
+    }
+});
+
+require __DIR__ . '/../src/Corpus/CorpusStore.php';
+require __DIR__ . '/../src/Corpus/BlockLineFormatter.php';
+
+$store = new CorpusStore($corpusRoot);
+
+if (!is_dir($outputDirectory)) {
+    mkdir($outputDirectory, 0700, true);
+}
+
+foreach ($store->recordedIds() as $id) {
+    try {
+        $layout = (new PopplerXmlLayoutReader())->read((string) file_get_contents($store->layoutPath($id)));
+        $images = is_file($store->imagesPath($id)) ? (new PdfImageListReader())->read((string) file_get_contents($store->imagesPath($id))) : [];
+        $regions = [];
+
+        foreach ($store->svgPages($id) as $page => $file) {
+            array_push($regions, ...(new SvgDrawingReader())->read((string) file_get_contents($file), $page - 1));
+        }
+
+        $document = DocumentStructurer::forProfile(Profile::standard())->structure($layout->withImages($images)->withVectorRegions($regions));
+        $lines = [BlockLineFormatter::titleLine($document->title), ...array_map(BlockLineFormatter::line(...), $document->blocks)];
+    } catch (\Throwable $error) {
+        $lines = ['FAILED: ' . $error::class . ': ' . str_replace(["\r", "\n"], ' ', $error->getMessage())];
+    }
+
+    file_put_contents($outputDirectory . '/' . $id . '.txt', implode("\n", $lines) . "\n");
+}
