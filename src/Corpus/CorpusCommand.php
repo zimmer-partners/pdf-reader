@@ -154,7 +154,7 @@ final class CorpusCommand
         [$id, $location] = $arguments->words;
 
         if (!CorpusStore::isDocumentId($id)) {
-            throw new \InvalidArgumentException(sprintf('"%s" is no document id (letters, digits, dot, dash and underscore, at most 80 characters)', $id));
+            throw new \InvalidArgumentException(CorpusStore::describeInvalidId($id));
         }
 
         $manifestPath = $this->manifestPath($arguments);
@@ -198,7 +198,7 @@ final class CorpusCommand
         $id = $arguments->words[0] ?? throw new \InvalidArgumentException('Name a document: "show ID".');
 
         if (!CorpusStore::isDocumentId($id)) {
-            throw new \InvalidArgumentException(sprintf('"%s" is no document id', $id));
+            throw new \InvalidArgumentException(CorpusStore::describeInvalidId($id));
         }
 
         if (count($arguments->words) >= 3) {
@@ -249,7 +249,7 @@ final class CorpusCommand
         $accepted = [];
 
         foreach ($arguments->optionValues('accept') as $value) {
-            $isValid = preg_match('/^(tables|hints|text|broken):(.+)$/', $value, $match) === 1 && CorpusStore::isDocumentId($match[2]);
+            $isValid = preg_match('/^(tables|hints|text|broken):(.+)$/D', $value, $match) === 1 && CorpusStore::isDocumentId($match[2]);
 
             if (!$isValid) {
                 throw new \InvalidArgumentException(sprintf('--accept needs KIND:ID with a kind of tables, hints, text or broken, not "%s"', $value));

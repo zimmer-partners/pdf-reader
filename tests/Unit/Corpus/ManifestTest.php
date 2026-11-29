@@ -25,14 +25,14 @@ final class ManifestTest extends TestCase
         self::assertTrue($manifest->has('22.5123.03'));
     }
 
-    public function testSortsTheNumbersNaturally(): void
+    public function testSortsTheIdsNaturally(): void
     {
         $manifest = Manifest::parse("26.5406.01\t" . self::URL_A . "\n26.5151.10\t" . self::URL_B . "\n26.5151.02\t" . self::URL_A . "\n26.5151.03\t" . self::URL_B . "\n");
 
         self::assertSame(['26.5151.02', '26.5151.03', '26.5151.10', '26.5406.01'], array_keys($manifest->entries()));
     }
 
-    public function testRefusesTheSameNumberTwice(): void
+    public function testRefusesTheSameIdTwice(): void
     {
         $this->expectException(\InvalidArgumentException::class);
 
@@ -53,6 +53,54 @@ final class ManifestTest extends TestCase
         }
     }
 
+    public function testALocationWithNonAsciiLettersSurvivesTheRoundTrip(): void
+    {
+        // The letters Å, х and ą contain the byte 0x85, which a unicode-unaware line splitter takes for a line break.
+        $file = sys_get_temp_dir() . '/pdfreader-manifest-' . bin2hex(random_bytes(4)) . '.tsv';
+        $manifest = Manifest::empty()->with(new ManifestEntry('a', 'docs/Århus.pdf'))->with(new ManifestEntry('b', 'docs/хата.pdf'))->with(new ManifestEntry('c', 'docs/ząb.pdf'));
+
+        try {
+            $manifest->writeTo($file);
+
+            self::assertEquals($manifest, Manifest::fromFile($file));
+            self::assertSame('docs/Århus.pdf', Manifest::fromFile($file)->find('a')?->location);
+        } finally {
+            @unlink($file);
+        }
+    }
+
+    public function testReadsWindowsLineEndings(): void
+    {
+        $manifest = Manifest::parse("a\tdocs/a.pdf\r\nb\tdocs/b.pdf\t" . str_repeat('a', 64) . "\r\n");
+
+        self::assertSame('docs/a.pdf', $manifest->find('a')?->location);
+        self::assertSame(str_repeat('a', 64), $manifest->find('b')?->sha256);
+    }
+
+    public function testRefusesALocationWithWhiteSpaceAtItsEndsOrNothingElse(): void
+    {
+        foreach (['   ', ' docs/a.pdf', 'docs/a.pdf '] as $location) {
+            try {
+                Manifest::empty()->with(new ManifestEntry('a', $location));
+                self::fail('Accepted "' . $location . '"');
+            } catch (\InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        Manifest::parse("a\t   \n");
+    }
+
+    public function testRefusesAnUppercaseIdWithAClearMessage(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('lowercase');
+
+        Manifest::parse("Contract\t" . self::URL_A . "\n");
+    }
+
     public function testRefusesAnIdThatIsNoFileName(): void
     {
         $this->expectException(\InvalidArgumentException::class);
@@ -60,7 +108,7 @@ final class ManifestTest extends TestCase
         Manifest::parse("a/b\t" . self::URL_A . "\n");
     }
 
-    public function testRefusesABadNumberAHashOfTheWrongShapeAndTheWrongColumnCount(): void
+    public function testRefusesABadIdAHashOfTheWrongShapeAndTheWrongColumnCount(): void
     {
         foreach (["bad id\t" . self::URL_A, "26.5151.02\t" . self::URL_A . "\tzz", '26.5151.02', "26.5151.02\ta\tb\tc"] as $line) {
             try {
@@ -72,7 +120,7 @@ final class ManifestTest extends TestCase
         }
     }
 
-    public function testAddsADocumentOnceAndReplacesItByItsNumber(): void
+    public function testAddsADocumentOnceAndReplacesItById(): void
     {
         $manifest = Manifest::empty()->with(new ManifestEntry('26.5151.02', self::URL_A))->with(new ManifestEntry('26.5151.02', self::URL_A, str_repeat('b', 64)));
 

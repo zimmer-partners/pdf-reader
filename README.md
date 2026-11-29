@@ -61,7 +61,7 @@ composer corpus -- show ID [A B]
 
 Options of every command: `--manifest FILE` (default `tests/Corpus/manifest.tsv`), `--store DIR` (default `var/corpus`), `--sources FILE`, `--worker FILE`, `--project DIR` (the git repository whose states `run` compares, default the current directory).
 
-**Manifest.** One document per line, separated by tabs: id, location of the PDF, SHA-256 (may be empty until the first load). Lines starting with `#` are comments; the tool rewrites the file without them. An id is a file name: letters, digits, `.`, `_`, `-`, at most 80 characters, no `..`. A location is an address, a file path (relative paths are resolved against the directory of the manifest) or anything one of your own sources understands.
+**Manifest.** One document per line, separated by tabs: id, location of the PDF, SHA-256 (may be empty until the first load). Lines starting with `#` are comments; the tool rewrites the file without them. An id is a file name: lowercase letters, digits, `.`, `_`, `-`, at most 80 characters, starting with a letter or digit, no `..` (lowercase only, because two ids that differ in case would be one file on macOS). A location has no white space at its ends. A location is an address, a file path (relative paths are resolved against the directory of the manifest) or anything one of your own sources understands.
 
 **Store.** `<store>/pdf/<id>.pdf`, `<store>/poppler/<id>/{layout.xml,images.txt,page-N.svg,meta.json}` (the raw poppler output, recorded once with the poppler of the machine) and `<store>/snapshots/<name>/{<id>.txt,summary.tsv,meta.json}`. Keep the store out of version control. Snapshots of two poppler versions are not comparable; the report says so.
 

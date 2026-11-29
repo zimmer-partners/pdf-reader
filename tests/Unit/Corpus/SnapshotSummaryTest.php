@@ -65,7 +65,7 @@ final class SnapshotSummaryTest extends TestCase
 
     public function testReadsASnapshotDirectoryAndSavesAndLoadsItsSummary(): void
     {
-        $directory = sys_get_temp_dir() . '/bsdocs-snapshot-' . bin2hex(random_bytes(4));
+        $directory = sys_get_temp_dir() . '/pdfreader-snapshot-' . bin2hex(random_bytes(4));
         mkdir($directory);
 
         try {

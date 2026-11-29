@@ -33,10 +33,11 @@ final readonly class Manifest
     {
         $entries = [];
 
-        foreach (preg_split('/\R/', $text) ?: [] as $index => $line) {
-            $line = trim($line);
+        // Only \n and \r\n end a line: a splitter that is unaware of UTF-8 would cut inside letters like Å (0xC3 0x85).
+        foreach (preg_split('/\r?\n/', $text) ?: [] as $index => $line) {
+            $line = rtrim($line, "\r");
 
-            if ($line === '' || $line[0] === '#') {
+            if (trim($line) === '' || ltrim($line)[0] === '#') {
                 continue;
             }
 
@@ -110,11 +111,11 @@ final readonly class Manifest
     private static function validate(ManifestEntry $entry): void
     {
         if (!CorpusStore::isDocumentId($entry->id)) {
-            throw new \InvalidArgumentException(sprintf('"%s" is no document id', $entry->id));
+            throw new \InvalidArgumentException(CorpusStore::describeInvalidId($entry->id));
         }
 
-        if ($entry->location === '' || strlen($entry->location) > self::MAX_LOCATION_LENGTH || preg_match('/[\x00-\x1f\x7f]/', $entry->location) === 1) {
-            throw new \InvalidArgumentException('The location of a document must have 1 to 2000 characters and no control character');
+        if ($entry->location === '' || $entry->location !== trim($entry->location) || strlen($entry->location) > self::MAX_LOCATION_LENGTH || preg_match('/[\x00-\x1f\x7f]/', $entry->location) === 1) {
+            throw new \InvalidArgumentException('The location of a document must have 1 to 2000 characters, no control character and no white space at its ends');
         }
 
         if ($entry->sha256 !== '' && preg_match(self::SHA256_PATTERN, $entry->sha256) !== 1) {

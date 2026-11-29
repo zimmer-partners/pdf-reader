@@ -96,7 +96,7 @@ final class CorpusStoreTest extends TestCase
             self::assertTrue(CorpusStore::isDocumentId($id), $id);
         }
 
-        foreach (['a/b', '..', 'a..b', '.hidden', '', str_repeat('a', 81), '../../x', 'a b', "a\n"] as $id) {
+        foreach (['a/b', '..', 'a..b', '.hidden', '', str_repeat('a', 81), '../../x', 'a b', "a\n", 'Contract', 'A1', 'contract_Å'] as $id) {
             self::assertFalse(CorpusStore::isDocumentId($id), $id);
         }
     }

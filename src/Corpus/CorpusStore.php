@@ -12,8 +12,8 @@ namespace PdfReader\Corpus;
  */
 final readonly class CorpusStore
 {
-    private const ID_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/D';
-    private const NAME_PATTERN = '/^[A-Za-z0-9._-]+$/';
+    private const ID_PATTERN = '/^[a-z0-9][a-z0-9._-]{0,79}$/D';
+    private const NAME_PATTERN = '/^[A-Za-z0-9._-]+$/D';
 
     public function __construct(public string $root) {}
 
@@ -111,6 +111,17 @@ final readonly class CorpusStore
     }
 
     /**
+     * The message for a text that is no document id. Ids are lowercase only: two ids that differ in case would be one
+     * file on a case-insensitive file system.
+     */
+    public static function describeInvalidId(string $text): string
+    {
+        $hint = strtolower($text) !== $text && self::isDocumentId(strtolower($text)) ? ' (ids are lowercase)' : '';
+
+        return sprintf('"%s" is no document id%s: use lowercase letters, digits, dot, dash and underscore, at most 80 characters, starting with a letter or digit, no ".."', $text, $hint);
+    }
+
+    /**
      * A document is recorded when its layout is there (it is written last), or when it was skipped for having more pages
      * than the limit asked for now. Meta without a layout is an interrupted recording and counts as not recorded.
      */
@@ -146,7 +157,7 @@ final readonly class CorpusStore
     private static function checkedId(string $id): string
     {
         if (!self::isDocumentId($id)) {
-            throw new \InvalidArgumentException(sprintf('"%s" is no document id', $id));
+            throw new \InvalidArgumentException(self::describeInvalidId($id));
         }
 
         return $id;
