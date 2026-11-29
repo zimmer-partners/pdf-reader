@@ -28,6 +28,8 @@ final class SourceTree
      */
     public function resolve(string $ref): string
     {
+        $this->assertRepository();
+
         try {
             return trim($this->git(['rev-parse', '--short=7', '--verify', $ref . '^{commit}']));
         } catch (TextExtractionFailedException) {
@@ -40,6 +42,8 @@ final class SourceTree
      */
     public function latestTag(): string
     {
+        $this->assertRepository();
+
         try {
             return trim($this->git(['describe', '--tags', '--abbrev=0']));
         } catch (TextExtractionFailedException) {
@@ -94,6 +98,18 @@ final class SourceTree
     private static function temporaryDirectory(): string
     {
         return realpath(sys_get_temp_dir()) ?: sys_get_temp_dir();
+    }
+
+    /**
+     * @throws \InvalidArgumentException when the directory is no git repository
+     */
+    private function assertRepository(): void
+    {
+        try {
+            $this->git(['rev-parse', '--git-dir']);
+        } catch (TextExtractionFailedException) {
+            throw new \InvalidArgumentException(sprintf('"%s" is no git repository', $this->repositoryRoot));
+        }
     }
 
     /**

@@ -88,6 +88,38 @@ final class SourceTreeTest extends TestCase
         $this->sources->remove($this->repository);
     }
 
+    public function testWillNotRemoveADirectoryWithTheRightNameOutsideTheTemporaryDirectory(): void
+    {
+        $lookAlike = $this->repository . '/pdfreader-corpus-x';
+        mkdir($lookAlike, 0700);
+
+        try {
+            $this->sources->remove($lookAlike);
+            self::fail('Removed a directory outside the temporary directory');
+        } catch (\LogicException) {
+            self::assertDirectoryExists($lookAlike);
+        }
+    }
+
+    public function testNamesADirectoryThatIsNoGitRepository(): void
+    {
+        $directory = sys_get_temp_dir() . '/pdfreader-no-git-' . bin2hex(random_bytes(4));
+        mkdir($directory, 0700);
+
+        try {
+            foreach ([fn() => (new SourceTree($this->runner, $directory))->latestTag(), fn() => (new SourceTree($this->runner, $directory))->resolve('HEAD')] as $call) {
+                try {
+                    $call();
+                    self::fail('A directory without a repository was accepted');
+                } catch (\InvalidArgumentException $error) {
+                    self::assertStringContainsString('is no git repository', $error->getMessage());
+                }
+            }
+        } finally {
+            rmdir($directory);
+        }
+    }
+
     /**
      * @param list<string> $arguments
      */

@@ -92,4 +92,23 @@ final class CorpusRunTest extends TestCase
         self::assertSame(PopplerRecorder::popplerVersion(), $summary->meta['poppler']);
         self::assertSame([$name], $store->snapshotNames());
     }
+
+    public function testAWorkerWhoseNameLooksLikeAnOptionIsStillRunAsAScript(): void
+    {
+        $store = new CorpusStore($this->root);
+        $store->writeFile($store->layoutPath('doc'), '<pdf2xml/>');
+        file_put_contents($this->root . '/-v.php', "<?php\nfile_put_contents(\$argv[3] . '/doc.txt', \"TITLE: (none)\\n[PARAGRAPH] x\\n\");\n");
+        $runner = new ProcessRunner();
+        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $runner, '-v.php');
+        $previous = getcwd();
+        chdir($this->root);
+
+        try {
+            $name = $run->snapshot('HEAD');
+        } finally {
+            chdir((string) $previous);
+        }
+
+        self::assertFileExists($store->snapshotDirectory($name) . '/doc.txt');
+    }
 }
