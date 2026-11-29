@@ -6,7 +6,9 @@ The library is extracted from the web view of the app bs-docs (https://github.co
 
 ## Status (2026-11-29)
 
-Design phase. Nothing is implemented yet. The design is being worked out in the brainstorming of the bs-docs branch `feature/extract-pdf-parser-library`; the spec will be written to `docs/superpowers/specs/` in this repository.
+The package skeleton, the document model (moved from bs-docs, namespace `PdfReader\Document`), `Document` with a schema versioned raw data format and the `JsonRenderer` are done (plan `docs/superpowers/plans/2026-11-29-skeleton-and-document-model.md`). Next plans, one per step of the work in the design: layout and poppler, structure and profile, cache, renderers, corpus tool, facade, bs-docs switch. Nothing is released yet.
+
+The design is in `docs/superpowers/specs/2026-11-29-pdf-reader-design.md`. `composer check` runs style, analysis, tests and the file size check. The PHPStan baseline holds one entry for the moved `TextBlock` (`hasPageAndCount`, a false positive caused by the sealed array shape in its `@phpstan-assert-if-true`); the later alignment with the guidelines removes it.
 
 ## Package
 

@@ -27,6 +27,16 @@ There are no Composer dependencies besides PHP and the extension.
 - `phpunit/phpunit`, see `composer.json`
 - Test PDFs are small and committed as normal files (no Git LFS). No file over about 1 MB is committed. The PDFs of a project's corpus are never part of this repository
 
+Commands (all through Composer):
+
+| Command | What it does |
+| --- | --- |
+| `composer test` | the unit tests |
+| `composer check:style` / `composer fix:style` | formatting with PHP-CS-Fixer (check / fix) |
+| `composer check:analyse` | PHPStan, level 8, with a baseline for the code moved from bs-docs |
+| `composer check:file-sizes` | fails for a committed file over about 1 MB |
+| `composer check` | all of the above |
+
 ### Corpus tool (`bin/corpus`)
 
 Compares the structure of a set of real PDFs between two git states. It needs `git` and the poppler tools above. The URL loader for the corpus needs a way to download files; the exact requirement is fixed in the design.
