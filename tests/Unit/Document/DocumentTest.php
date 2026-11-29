@@ -71,6 +71,14 @@ final class DocumentTest extends TestCase
         self::assertNull(Document::fromArray($data));
     }
 
+    public function testRefusesRawDataWithABlockThatIsNotAnArray(): void
+    {
+        $data = (new Document('Titel', []))->toArray();
+        $data['blocks'] = ['just text'];
+
+        self::assertNull(Document::fromArray($data));
+    }
+
     public function testRefusesRawDataWithATitleThatIsNotText(): void
     {
         $data = (new Document('Titel', []))->toArray();
