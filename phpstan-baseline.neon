@@ -5,3 +5,21 @@ parameters:
 			identifier: staticMethod.impossibleType
 			count: 2
 			path: src/Document/TextBlock.php
+
+		-
+			message: '#^Offset ''''\|''\-INF''\|''INF''\|''NAN''\|numeric\-string might not exist on non\-empty\-array\<''\-INF''\|''INF''\|''NAN''\|int\|numeric\-string, PdfReader\\Layout\\TextFragment\>\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: src/Layout/PopplerXmlLayoutReader.php
+
+		-
+			message: '#^Parameter \#1 \.\.\.\$arg1 of function max expects non\-empty\-array, array\<string, int\<0, max\>\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Layout/PopplerXmlLayoutReader.php
+
+		-
+			message: '#^Parameter \#1 \.\.\.\$arg1 of function min expects non\-empty\-array, list\<float\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Layout/SvgDrawingReader.php
