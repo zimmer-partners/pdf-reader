@@ -20,9 +20,6 @@ use PdfReader\Structure\ListMarker;
  */
 final readonly class HtmlRenderer implements Renderer
 {
-    /** Above this many figures or graphics on one page the hint does not count them (a page of icons or thumbnails). */
-    private const MAX_COUNTED_FIGURES = 12;
-
     /** A prefix goes into the class attributes unescaped, so only the characters of a plain class name are allowed. */
     private const SAFE_CLASS_PREFIX_PATTERN = '/^[A-Za-z_][A-Za-z0-9_-]*$/D';
 
@@ -113,8 +110,8 @@ final readonly class HtmlRenderer implements Renderer
             BlockKind::TableOfContents => $this->renderTableOfContents($block),
             BlockKind::Paragraph => '<p>' . $formatter->format($block->text) . '</p>',
             BlockKind::Table => $this->renderTable($block, $tableNumber, $formatter),
-            BlockKind::FigureHint => $this->renderPdfPlaceholder($block, $this->figureIcon(), 'Abbildung', 'Abbildungen'),
-            BlockKind::GraphicHint => $this->renderPdfPlaceholder($block, $this->graphicIcon(), 'Grafik', 'Grafiken'),
+            BlockKind::FigureHint => $this->renderPdfPlaceholder($block, $this->figureIcon()),
+            BlockKind::GraphicHint => $this->renderPdfPlaceholder($block, $this->graphicIcon()),
             BlockKind::ListItem, BlockKind::Footnote => throw new \LogicException('list items and footnotes are rendered as groups'),
         };
     }
@@ -171,19 +168,12 @@ final readonly class HtmlRenderer implements Renderer
      * that page of the PDF (the #page fragment opens it there in the PDF viewers of the browsers); without a PDF address
      * it is a plain span with the same content. Many on one page are not counted.
      *
-     * @param string $icon     the inline symbol, hidden from screen readers
-     * @param string $singular the name of one ("Abbildung", "Grafik")
-     * @param string $plural   the name of several ("Abbildungen", "Grafiken")
+     * @param string $icon the inline symbol, hidden from screen readers
      */
-    private function renderPdfPlaceholder(TextBlock $block, string $icon, string $singular, string $plural): string
+    private function renderPdfPlaceholder(TextBlock $block, string $icon): string
     {
         $page = (int) $block->number;
-        $count = (int) $block->count;
-        $text = match (true) {
-            $count === 1 => $singular . ' im PDF, Seite ' . $page,
-            $count > self::MAX_COUNTED_FIGURES => $plural . ' im PDF, Seite ' . $page,
-            default => $count . ' ' . $plural . ' im PDF, Seite ' . $page,
-        };
+        $text = HintText::describe($block);
 
         $content = $icon . '<span class="' . $this->classPrefix . 'figure-placeholder-text">' . $text . '</span>';
 
