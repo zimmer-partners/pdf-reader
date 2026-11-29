@@ -71,7 +71,9 @@ PdfReader\
 
 - `ParseCache` is an interface; `FileParseCache` keeps JSON files. The directory, the lifetime and the size cap come from the project (A8), nothing is hard-coded.
 - Key: hash of the PDF file, profile name, profile version, `FORMAT_VERSION` of the library, and the ordered class names of the profile's stages as a safety net (it catches added, removed and reordered stages, but not changed constructor arguments of a stage: those still need a version raise). A project that changes a stage raises the profile version. Two profiles for the same PDF never overwrite each other.
-- `FORMAT_VERSION` belongs to the library because it depends on the heuristics.
+- `FORMAT_VERSION` belongs to the library because it depends on the heuristics; it is a constant of `CacheKey`.
+- Methods of `ParseCache`: `findDocument(CacheKey)`, `storeDocument(CacheKey, Document)`, `forgetDocument(CacheKey)`. `CacheKey::forPdfFileAndProfile()` makes the key (64 hex characters, safe as a file name).
+- `FileParseCache(directory, lifetimeInSeconds, maxTotalSizeInBytes, clock = null, problemReporter = null)`: all values from the project, no defaults. One file `<key>.json` per entry, written atomically; an entry that is old, damaged or of another schema version is deleted when looked up; the oldest entries go when the directory gets too big (the entry just written stays; a document bigger than the whole limit is not stored); leftover temporary files of killed processes go after at most an hour. The cache is best effort: an unusable directory never breaks a parse, the first problem goes to the problem reporter as a message without a path.
 
 ### Corpus tool
 
