@@ -23,7 +23,9 @@ final class UrlPdfSourceServerTest extends TestCase
         fclose($socket);
 
         $command = [PHP_BINARY, '-S', '127.0.0.1:' . $port, __DIR__ . '/../../Support/pdf-server-router.php'];
-        $server = proc_open($command, [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes, null, ['PHP_CLI_SERVER_WORKERS' => '4']);
+        // One process answers one request at a time, which is all these sequential tests need (worker processes would be
+        // left behind when the server is stopped).
+        $server = proc_open($command, [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
         self::assertIsResource($server);
         $this->server = $server;
         $this->baseUrl = 'http://127.0.0.1:' . $port;
@@ -47,7 +49,17 @@ final class UrlPdfSourceServerTest extends TestCase
     {
         if ($this->server !== null) {
             proc_terminate($this->server);
+
+            for ($attempt = 0; $attempt < 50 && proc_get_status($this->server)['running']; ++$attempt) {
+                usleep(100_000);
+            }
+
+            if (proc_get_status($this->server)['running']) {
+                proc_terminate($this->server, 9);
+            }
+
             proc_close($this->server);
+            $this->server = null;
         }
     }
 
@@ -75,6 +87,38 @@ final class UrlPdfSourceServerTest extends TestCase
         $this->expectException(PdfTooLargeException::class);
 
         $this->source(maxBytes: 1000)->loadPdf($this->baseUrl . '/big.pdf');
+    }
+
+    public function testAnAnswerWithoutAnAnnouncedLengthIsCutOffAtTheLimit(): void
+    {
+        // Fails when the write function no longer counts the bytes: nothing else knows the size of this answer.
+        $this->expectException(PdfTooLargeException::class);
+
+        $this->source(maxBytes: 100_000)->loadPdf($this->baseUrl . '/chunked.pdf');
+    }
+
+    public function testAnAnnouncedSizeOverTheLimitIsRefusedBeforeTheBodyArrives(): void
+    {
+        // Fails when the announced size is no longer checked: the body never comes, so the request would end in the timeout.
+        $this->expectException(PdfTooLargeException::class);
+
+        $this->source(timeoutSeconds: 2, maxBytes: 1000)->loadPdf($this->baseUrl . '/announced.pdf');
+    }
+
+    public function testMessagesShowNeitherUserInfoNorQueryNorFragment(): void
+    {
+        $address = str_replace('http://', 'http://someuser:somesecret@', $this->baseUrl) . '/missing.pdf?token=querysecret#fragmentsecret';
+
+        try {
+            $this->source()->loadPdf($address);
+            self::fail('Loaded a missing PDF');
+        } catch (PdfSourceException $error) {
+            foreach (['someuser', 'somesecret', 'querysecret', 'fragmentsecret'] as $secret) {
+                self::assertStringNotContainsString($secret, $error->getMessage());
+            }
+
+            self::assertStringContainsString('/missing.pdf', $error->getMessage());
+        }
     }
 
     public function testASlowAnswerRunsIntoTheTimeout(): void

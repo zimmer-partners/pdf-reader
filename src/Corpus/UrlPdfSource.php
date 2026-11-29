@@ -39,25 +39,73 @@ final readonly class UrlPdfSource implements PdfSource
 
     public function loadPdf(string $location): string
     {
-        $shownAddress = strtok($location, '?#') ?: $location;
+        $shownAddress = self::addressWithoutSecrets($location);
         $handle = curl_init($location);
 
         if ($handle === false) {
             throw new PdfSourceException(sprintf('Request to %s could not be started', $shownAddress));
         }
 
-        $body = '';
-        $isTooLarge = false;
+        $download = new \stdClass();
+        $download->body = '';
+        $download->isTooLarge = false;
+        $this->configureRequest($handle, $download);
+
+        try {
+            $hasFinished = curl_exec($handle) !== false;
+
+            if ($download->isTooLarge || (!$hasFinished && curl_errno($handle) === CURLE_FILESIZE_EXCEEDED)) {
+                throw new PdfTooLargeException(sprintf('The answer of %s is larger than %d bytes', $shownAddress, $this->maxBytes));
+            }
+
+            if (!$hasFinished) {
+                throw new PdfSourceException(sprintf('Request to %s failed: %s', $shownAddress, curl_error($handle)));
+            }
+
+            $statusCode = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
+
+            if ($statusCode < 200 || $statusCode > 299) {
+                throw new PdfSourceException(sprintf('Request to %s answered HTTP %d', $shownAddress, $statusCode));
+            }
+
+            return $download->body;
+        } finally {
+            if ($this->secondsBetweenRequests > 0) {
+                sleep($this->secondsBetweenRequests);
+            }
+        }
+    }
+
+    /**
+     * Scheme, host, port and path: no user info, no query, no fragment, so that a message can be shown and logged.
+     */
+    private static function addressWithoutSecrets(string $location): string
+    {
+        $parts = parse_url($location);
+
+        if ($parts === false || !isset($parts['scheme'], $parts['host'])) {
+            return 'the address';
+        }
+
+        return $parts['scheme'] . '://' . $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '') . ($parts['path'] ?? '');
+    }
+
+    /**
+     * @param \CurlHandle $handle
+     * @param \stdClass   $download collects the body and notes that the limit was passed
+     */
+    private function configureRequest(\CurlHandle $handle, \stdClass $download): void
+    {
         $maxBytes = $this->maxBytes;
 
         curl_setopt_array($handle, [
             // The body is collected here, so that an answer without an announced length is cut off as soon as it
             // exceeds the limit instead of filling the memory first.
-            CURLOPT_WRITEFUNCTION => static function ($handle, string $chunk) use (&$body, &$isTooLarge, $maxBytes): int {
-                $body .= $chunk;
+            CURLOPT_WRITEFUNCTION => static function ($handle, string $chunk) use ($download, $maxBytes): int {
+                $download->body .= $chunk;
 
-                if (strlen($body) > $maxBytes) {
-                    $isTooLarge = true;
+                if (strlen($download->body) > $maxBytes) {
+                    $download->isTooLarge = true;
 
                     return 0;
                 }
@@ -69,31 +117,8 @@ final readonly class UrlPdfSource implements PdfSource
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_USERAGENT => self::USER_AGENT,
             CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
-            CURLOPT_MAXFILESIZE_LARGE => $this->maxBytes,
+            // Refuses at once when the server announces a size above the limit.
+            CURLOPT_MAXFILESIZE_LARGE => $maxBytes,
         ]);
-
-        try {
-            $succeeded = curl_exec($handle);
-
-            if ($isTooLarge || ($succeeded === false && curl_errno($handle) === CURLE_FILESIZE_EXCEEDED)) {
-                throw new PdfTooLargeException(sprintf('The answer of %s is larger than %d bytes', $shownAddress, $this->maxBytes));
-            }
-
-            if ($succeeded === false) {
-                throw new PdfSourceException(sprintf('Request to %s failed: %s', $shownAddress, curl_error($handle)));
-            }
-
-            $statusCode = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
-
-            if ($statusCode < 200 || $statusCode > 299) {
-                throw new PdfSourceException(sprintf('Request to %s answered HTTP %d', $shownAddress, $statusCode));
-            }
-
-            return $body;
-        } finally {
-            if ($this->secondsBetweenRequests > 0) {
-                sleep($this->secondsBetweenRequests);
-            }
-        }
     }
 }
