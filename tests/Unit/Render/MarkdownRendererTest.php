@@ -1,0 +1,169 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Render;
+
+use InvalidArgumentException;
+use PdfReader\Document\Document;
+use PdfReader\Document\FootnoteMarker;
+use PdfReader\Document\TextBlock;
+use PdfReader\Render\MarkdownRenderer;
+use PdfReader\Render\Renderer;
+use PdfReader\Tests\Support\DocumentNumberReferenceLinker;
+use PdfReader\Tests\Support\InvalidPatternReferenceLinker;
+use PHPUnit\Framework\TestCase;
+
+final class MarkdownRendererTest extends TestCase
+{
+    private const PDF_URL = 'https://grosserrat.bs.ch/dokumente/100404/000000404291.pdf';
+
+    public function testIsAnOutputPlugin(): void
+    {
+        self::assertInstanceOf(Renderer::class, new MarkdownRenderer());
+    }
+
+    public function testAnEmptyDocumentRendersNothing(): void
+    {
+        self::assertSame('', $this->render(new Document(null, [])));
+    }
+
+    public function testWritesHeadingsAndParagraphsWithoutTheTitle(): void
+    {
+        $document = new Document('Titel', [TextBlock::heading('Begründung', 1, 'a'), TextBlock::paragraph('Ein Absatz.')]);
+
+        self::assertSame("# Begründung\n\nEin Absatz.\n", $this->render($document));
+    }
+
+    public function testHeadingLevelsDoNotSkipALevel(): void
+    {
+        $document = new Document(null, [
+            TextBlock::heading('1. Begehren', 1, null),
+            TextBlock::heading('2.1.1 Zahlen', 3, null),
+            TextBlock::heading('Tief', 4, null),
+        ]);
+
+        self::assertSame("# 1. Begehren\n\n## 2.1.1 Zahlen\n\n### Tief\n", $this->render($document));
+    }
+
+    public function testAHeadingStaysOneEscapedLine(): void
+    {
+        $document = new Document(null, [TextBlock::heading("Zahlen *und*\n  Fakten", 1, null)]);
+
+        self::assertSame("# Zahlen \\*und\\* Fakten\n", $this->render($document));
+    }
+
+    public function testEscapesParagraphsAndWritesLinks(): void
+    {
+        $document = new Document(null, [TextBlock::paragraph('Siehe https://www.bs.ch und a*b')]);
+
+        self::assertSame("Siehe [https://www.bs.ch](<https://www.bs.ch>) und a\\*b\n", $this->render($document));
+    }
+
+    public function testWritesProjectReferencesThroughTheReferenceLinker(): void
+    {
+        $renderer = new MarkdownRenderer(new DocumentNumberReferenceLinker());
+        $document = new Document(null, [TextBlock::paragraph('Siehe 23.5123.01.')]);
+
+        self::assertSame("Siehe [23.5123.01](</read/23.5123.01>).\n", $renderer->renderDocument($document));
+    }
+
+    public function testARenderedParagraphNeverStartsAList(): void
+    {
+        $document = new Document(null, [TextBlock::paragraph('1. Ob die Frage')]);
+
+        self::assertSame("1\\. Ob die Frage\n", $this->render($document));
+    }
+
+    public function testConsecutiveQuotedBlocksAreOneBlockQuote(): void
+    {
+        $document = new Document(null, [
+            TextBlock::paragraph('Frage')->asQuote(),
+            TextBlock::paragraph('Zweite')->asQuote(),
+            TextBlock::paragraph('Antwort'),
+        ]);
+
+        self::assertSame("> Frage\n>\n> Zweite\n\nAntwort\n", $this->render($document));
+    }
+
+    public function testAQuoteAtTheEndOfTheDocumentIsClosedToo(): void
+    {
+        $document = new Document(null, [TextBlock::paragraph('Text'), TextBlock::paragraph('Zitat')->asQuote()]);
+
+        self::assertSame("Text\n\n> Zitat\n", $this->render($document));
+    }
+
+    public function testFootnotesBecomeReferencesAndDefinitionsAtTheEnd(): void
+    {
+        $document = new Document(null, [
+            TextBlock::paragraph('Text' . FootnoteMarker::encode(1) . ' und mehr' . FootnoteMarker::encode(2) . '.'),
+            TextBlock::footnote(1, '1', 'Quelle: Marti.'),
+            TextBlock::paragraph('Noch ein Absatz.'),
+            TextBlock::footnote(2, '1', 'Siehe https://www.bs.ch.'),
+        ]);
+
+        self::assertSame(
+            "Text[^1] und mehr[^2].\n\nNoch ein Absatz.\n\n[^1]: Quelle: Marti.\n[^2]: Siehe [https://www.bs.ch](<https://www.bs.ch>).\n",
+            $this->render($document),
+        );
+    }
+
+    public function testAFootnoteDoesNotInterruptAQuote(): void
+    {
+        $document = new Document(null, [
+            TextBlock::paragraph('Eins')->asQuote(),
+            TextBlock::footnote(1, '1', 'Note'),
+            TextBlock::paragraph('Zwei')->asQuote(),
+        ]);
+
+        self::assertSame("> Eins\n>\n> Zwei\n\n[^1]: Note\n", $this->render($document));
+    }
+
+    public function testAMarkerWithoutFootnoteStaysItsNumberAndAFootnoteWithoutMarkerIsStillWritten(): void
+    {
+        $document = new Document(null, [TextBlock::paragraph('Text' . FootnoteMarker::encode(5)), TextBlock::footnote(1, '1', 'Lose Note')]);
+
+        self::assertSame("Text5\n\n[^1]: Lose Note\n", $this->render($document));
+    }
+
+    public function testOfTwoFootnotesWithTheSameNumberTheFirstWins(): void
+    {
+        $document = new Document(null, [TextBlock::footnote(1, '1', 'Erste'), TextBlock::footnote(1, '1', 'Zweite')]);
+
+        self::assertSame("[^1]: Erste\n", $this->render($document));
+    }
+
+    public function testWritesHintsAsItalicLines(): void
+    {
+        $document = new Document(null, [TextBlock::figureHint(17, 1), TextBlock::graphicHint(31, 3), TextBlock::graphicHint(32, 40)]);
+
+        self::assertSame("*Abbildung im PDF, Seite 17*\n\n*3 Grafiken im PDF, Seite 31*\n\n*Grafiken im PDF, Seite 32*\n", $this->render($document));
+    }
+
+    public function testHintsLinkToThePageOfThePdfWhenThereIsAnAddress(): void
+    {
+        $renderer = new MarkdownRenderer(pdfUrl: self::PDF_URL);
+        $document = new Document(null, [TextBlock::figureHint(17, 1)]);
+
+        self::assertSame('[*Abbildung im PDF, Seite 17*](<' . self::PDF_URL . "#page=17>)\n", $renderer->renderDocument($document));
+    }
+
+    public function testAnEmptyPdfAddressCountsAsNone(): void
+    {
+        $renderer = new MarkdownRenderer(pdfUrl: '');
+
+        self::assertSame("*Abbildung im PDF, Seite 2*\n", $renderer->renderDocument(new Document(null, [TextBlock::figureHint(2, 1)])));
+    }
+
+    public function testARealReferencePatternThatDoesNotCompileIsRefusedAtConstruction(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new MarkdownRenderer(new InvalidPatternReferenceLinker('(abc'));
+    }
+
+    private function render(Document $document): string
+    {
+        return (new MarkdownRenderer())->renderDocument($document);
+    }
+}
