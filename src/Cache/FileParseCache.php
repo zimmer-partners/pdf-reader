@@ -14,6 +14,8 @@ use PdfReader\Document\Document;
  *
  * - Files are written atomically (temporary file, then rename), so a reader never sees half a file.
  * - An entry that is too old, damaged or of another schema version is deleted when it is looked up.
+ * - Every store also deletes all entries older than the lifetime, before the size is counted: entries of an old
+ *   format or profile have other keys, are never looked up and would stay until the size limit pushes them out.
  * - A directory that cannot be used never breaks a parse: the cache is simply empty. The first problem is passed to the
  *   problem reporter (if there is one) without the directory's path, because logs can be readable from the web. A
  *   problem is reported only once per instance.
@@ -107,6 +109,7 @@ final class FileParseCache implements ParseCache
             return;
         }
 
+        $this->deleteExpiredEntries();
         $this->deleteOldestEntriesOverTheSizeLimit($file);
         $this->deleteLeftoverTemporaryFiles();
     }
@@ -181,6 +184,22 @@ final class FileParseCache implements ParseCache
     }
 
     /**
+     * Runs before the size is counted, so expired entries are no reason to delete younger ones. The entry just written
+     * is fresh by the cache's own clock and never goes.
+     */
+    private function deleteExpiredEntries(): void
+    {
+        foreach ($this->entryFilesInTheDirectory() as $file) {
+            $modifiedAt = @filemtime($file);
+
+            if ($modifiedAt !== false && $this->now() - $modifiedAt > $this->lifetimeInSeconds) {
+                // The entry may be gone already; a failure leaves it for the next sweep.
+                @unlink($file);
+            }
+        }
+    }
+
+    /**
      * Only files that are named like cache entries count and can be deleted: the directory may hold other files.
      * The entry that was just written stays, whatever its age: a document that alone is bigger than the limit is never
      * stored.
@@ -190,13 +209,7 @@ final class FileParseCache implements ParseCache
         $sizesInBytes = [];
         $modifiedTimes = [];
 
-        foreach ($this->namesOfFilesInTheDirectory() as $name) {
-            if (preg_match(self::ENTRY_FILE_NAME_PATTERN, $name) !== 1) {
-                continue;
-            }
-
-            $file = $this->directory . '/' . $name;
-
+        foreach ($this->entryFilesInTheDirectory() as $file) {
             // A file that another process deleted meanwhile counts nothing: 0 is right.
             $sizesInBytes[$file] = (int) @filesize($file);
             if ($file !== $fileJustWritten) {
@@ -239,6 +252,22 @@ final class FileParseCache implements ParseCache
                 @unlink($file);
             }
         }
+    }
+
+    /**
+     * @return list<string> the paths of the files that are named like cache entries
+     */
+    private function entryFilesInTheDirectory(): array
+    {
+        $files = [];
+
+        foreach ($this->namesOfFilesInTheDirectory() as $name) {
+            if (preg_match(self::ENTRY_FILE_NAME_PATTERN, $name) === 1) {
+                $files[] = $this->directory . '/' . $name;
+            }
+        }
+
+        return $files;
     }
 
     /**
