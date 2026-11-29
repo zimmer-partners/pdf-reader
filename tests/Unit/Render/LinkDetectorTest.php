@@ -123,6 +123,22 @@ final class LinkDetectorTest extends TestCase
         new LinkDetector(new InvalidPatternReferenceLinker('(abc'));
     }
 
+    public function testTheTokenPatternWithTheLinkerOfBsDocsEqualsTheOldPattern(): void
+    {
+        $oldPattern = '~'
+            . '\x{E000}(?<marker>\d+)\x{E001}'
+            . '|(?<web>(?:https?://|www\.)[^\s<>"«»„“”‘’‹›\x{E000}\x{E001}]+)'
+            . '|(?<doiReference>\bdoi:\s?(?<doi>10\.\d{4,9}/[^\s\x{E000}\x{E001}]+))'
+            . '|(?<email>(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.\p{L}{2,})'
+            . '|(?<number>(?<![\w./-])\d{2}\.\d{4}(?:\.\d{2})?(?![\w/-]|\.\d))'
+            . '~iu';
+
+        self::assertSame(
+            str_replace('(?<number>', '(?<reference>', $oldPattern),
+            LinkDetector::buildTokenPattern(new DocumentNumberReferenceLinker()),
+        );
+    }
+
     public function testTheCombinedPatternHasTheReferenceAsItsLastAlternative(): void
     {
         $pattern = LinkDetector::buildTokenPattern(new DocumentNumberReferenceLinker());

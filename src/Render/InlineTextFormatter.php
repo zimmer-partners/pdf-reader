@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace PdfReader\Render;
 
 /**
- * Turns the plain text of a block into HTML: footnote markers become raised links to their footnote, and web addresses,
- * e-mail addresses, DOI references and document numbers become links. The text is split into plain pieces, markers and
- * links first and every piece is escaped, so nothing of the text reaches the page unescaped and links never nest.
+ * Turns the plain text of a block into HTML: LinkDetector finds the pieces (footnote markers, web addresses, e-mail
+ * addresses, DOI references and, with a reference linker, document numbers) and this class writes them as HTML:
+ * footnote markers become raised links to their footnote, addresses become links. Every piece is escaped, so nothing of
+ * the text reaches the page unescaped and links never nest.
  *
  * One formatter serves one page: the first marker of a footnote gets the anchor that the footnote links back to.
  */

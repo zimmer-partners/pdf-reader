@@ -6,7 +6,6 @@ namespace PdfReader\Tests\Unit\Render;
 
 use PdfReader\Document\FootnoteMarker;
 use PdfReader\Render\InlineTextFormatter;
-use PdfReader\Render\LinkDetector;
 use PdfReader\Tests\Support\DocumentNumberReferenceLinker;
 use PdfReader\Tests\Support\InvalidPatternReferenceLinker;
 use InvalidArgumentException;
@@ -299,27 +298,6 @@ final class InlineTextFormatterTest extends TestCase
             'Studien<sup><a class="pdf-fn-ref" id="fnref-1" href="#fn-1" aria-label="Fussnote 1">1</a></sup>',
             $formatter->format('Studien' . FootnoteMarker::encode(1)),
         );
-    }
-
-    public function testTheTokenPatternWithTheLinkerOfBsDocsEqualsTheOldPattern(): void
-    {
-        $oldPattern = '~'
-            . '\x{E000}(?<marker>\d+)\x{E001}'
-            . '|(?<web>(?:https?://|www\.)[^\s<>"«»„“”‘’‹›\x{E000}\x{E001}]+)'
-            . '|(?<doiReference>\bdoi:\s?(?<doi>10\.\d{4,9}/[^\s\x{E000}\x{E001}]+))'
-            . '|(?<email>(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.\p{L}{2,})'
-            . '|(?<number>(?<![\w./-])\d{2}\.\d{4}(?:\.\d{2})?(?![\w/-]|\.\d))'
-            . '~iu';
-
-        self::assertSame(
-            str_replace('(?<number>', '(?<reference>', $oldPattern),
-            LinkDetector::buildTokenPattern(new DocumentNumberReferenceLinker()),
-        );
-    }
-
-    public function testTheTokenPatternWithoutALinkerHasNoReferenceAlternative(): void
-    {
-        self::assertStringNotContainsString('reference>', str_replace('doiReference', '', LinkDetector::buildTokenPattern(null)));
     }
 
     #[DataProvider('patternsThatDoNotCompile')]

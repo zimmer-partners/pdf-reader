@@ -18,14 +18,13 @@ final readonly class LinkDetector
 {
     /**
      * Alternatives are tried left to right at every position, so a web address, DOI or e-mail address is taken as a whole
-     * before a document number inside it could match.
+     * before a project reference inside it could match.
      *
      * Web addresses and DOIs end before a footnote marker (an address directly followed by a marker) and a web address
      * also before a typographic quote.
      *
-     * A document number is two digits, a dot, four digits and, for a document, a dot and two digits ("23.5123.01"); it
-     * must not touch a letter, digit, dot, slash or hyphen, so "2025.10", "12.03.2024", "123.4567" and "10.3929/abc"
-     * stay text.
+     * A project reference such as a document number is no fixed alternative: it comes only from a ReferenceLinker and is
+     * added as the last alternative, so that the addresses above win where they overlap.
      *
      * An e-mail address starts only where no character of its local part precedes it. Otherwise the pattern would scan
      * the rest of every word again from each of its characters, which costs seconds on long texts without the PCRE JIT.
