@@ -68,6 +68,41 @@ final class MarkdownInlineFormatterTest extends TestCase
         self::assertSame('ab', $this->format('a' . FootnoteMarker::START . 'b'));
     }
 
+    public function testAnExclamationMarkBeforeALinkDoesNotMakeAnImage(): void
+    {
+        self::assertSame('Hier\![www.bs.ch](<https://www.bs.ch>)', $this->format('Hier!www.bs.ch'));
+    }
+
+    public function testAnExclamationMarkBeforeAFootnoteReferenceDoesNotMakeAnImage(): void
+    {
+        self::assertSame('Achtung\![^1]', $this->format('Achtung!' . FootnoteMarker::encode(1), [1 => true]));
+    }
+
+    public function testAnExclamationMarkAtTheEndStaysPlain(): void
+    {
+        self::assertSame('Achtung! Ende!', $this->format('Achtung! Ende!'));
+    }
+
+    public function testAColonAfterAFootnoteReferenceDoesNotMakeADefinition(): void
+    {
+        self::assertSame('[^1]\: Quelle', $this->format(FootnoteMarker::encode(1) . ': Quelle', [1 => true]));
+    }
+
+    public function testAColonAfterAnUnknownFootnoteMarkerStaysPlain(): void
+    {
+        self::assertSame('1: Quelle', $this->format(FootnoteMarker::encode(1) . ': Quelle'));
+    }
+
+    public function testCarriageReturnsBecomeLineFeeds(): void
+    {
+        self::assertSame("a\nb\nc", $this->format("a\r\nb\rc"));
+    }
+
+    public function testALineThatIsJustAMarkerIsProtected(): void
+    {
+        self::assertSame("Text\n1\\.", $this->format("Text\n1."));
+    }
+
     public function testAnEmptyTextStaysEmpty(): void
     {
         self::assertSame('', $this->format(''));
