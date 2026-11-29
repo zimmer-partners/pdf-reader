@@ -5,8 +5,13 @@ declare(strict_types=1);
 namespace PdfReader\Render;
 
 /**
- * Writes plain text so that it shows as plain text in GitHub Flavored Markdown: no emphasis, code, link, table cell, tag
- * or entity appears by accident, and no line becomes a list item, heading or code block.
+ * Writes plain text for GitHub Flavored Markdown. What it guarantees for text that went through escape() and, per line,
+ * protectLineStarts(): no emphasis, code, link, image, table cell, tag, entity or backslash escape comes from the text,
+ * and no line starts as a heading, ordered or bullet list item, setext underline, block quote or indented code block.
+ * What it does not do: GitHub still turns bare web and e-mail addresses in plain text into links by itself (the
+ * formatter writes those as links anyway); an exclamation mark before a link or a colon after a footnote reference
+ * depend on the neighbouring pieces, so MarkdownInlineFormatter handles them; a line break inside a table cell must be
+ * written as `<br>` by the caller.
  */
 final class MarkdownText
 {
@@ -25,7 +30,7 @@ final class MarkdownText
     private const BULLET_OR_UNDERLINE_PATTERN = '/^[-+=]/';
 
     /** Characters that cannot stand inside a link target in angle brackets. */
-    private const TARGET_ENCODING = ['<' => '%3C', '>' => '%3E', '\\' => '%5C', ' ' => '%20', "\n" => '%0A', "\r" => '%0D', "\t" => '%09'];
+    private const TARGET_ENCODING = ['<' => '%3C', '>' => '%3E', '\\' => '%5C', '|' => '%7C', ' ' => '%20', "\n" => '%0A', "\r" => '%0D', "\t" => '%09'];
 
     /**
      * For the pieces of a line (a text between two links, a table cell). Does not know where a line starts: see

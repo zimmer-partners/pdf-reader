@@ -420,6 +420,13 @@ final class MarkdownRendererTest extends TestCase
         self::assertSame("Vor\n\n|   |\n| --- |\n| a |\n\nNach\n", $this->render($document));
     }
 
+    public function testAPipeInTheAddressOfALinkInACellDoesNotEndTheCell(): void
+    {
+        $document = new Document(null, [TextBlock::table([new TableRow([new TableCell('https://x.ch/a|b')])])]);
+
+        self::assertStringContainsString('| [https://x.ch/a\\|b](<https://x.ch/a%7Cb>) |', $this->render($document));
+    }
+
     private function render(Document $document): string
     {
         return (new MarkdownRenderer())->renderDocument($document);

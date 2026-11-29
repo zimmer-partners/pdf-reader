@@ -48,6 +48,7 @@ final class MarkdownTextTest extends TestCase
         yield 'a heading number is no marker' => ['2.2.1 Titel', '2.2.1 Titel'];
         yield 'a decimal number is no marker' => ['1.5 Mio. Franken', '1.5 Mio. Franken'];
         yield 'a number in the middle' => ['Ab 1. Mai', 'Ab 1. Mai'];
+        yield 'a line that is just a marker' => ['1.', '1\\.'];
         yield 'a bullet marker' => ['- eins', '\- eins'];
         yield 'a plus' => ['+ eins', '\+ eins'];
         yield 'a setext underline' => ['===', '\==='];
@@ -69,6 +70,7 @@ final class MarkdownTextTest extends TestCase
         yield 'a normal address stays' => ['https://www.bs.ch/a_(b)?x=1#y', 'https://www.bs.ch/a_(b)?x=1#y'];
         yield 'a relative path stays' => ['/read/23.5123.01', '/read/23.5123.01'];
         yield 'a space and angle brackets' => ['https://x.ch/a b<c>', 'https://x.ch/a%20b%3Cc%3E'];
+        yield 'a pipe would end a table cell' => ['https://x.ch/a|b', 'https://x.ch/a%7Cb'];
         yield 'a backslash and line breaks' => ["a\\b\r\nc\td", 'a%5Cb%0D%0Ac%09d'];
     }
 }
