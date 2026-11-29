@@ -16,8 +16,7 @@ final readonly class TableRow
     public function __construct(
         public array $cells,
         public bool $header = false,
-    ) {
-    }
+    ) {}
 
     /**
      * @return array{header: bool, cells: list<array<string, mixed>>}
@@ -26,7 +25,7 @@ final readonly class TableRow
     {
         return [
             'header' => $this->header,
-            'cells' => array_map(static fn (TableCell $cell): array => $cell->toArray(), $this->cells),
+            'cells' => array_map(static fn(TableCell $cell): array => $cell->toArray(), $this->cells),
         ];
     }
 

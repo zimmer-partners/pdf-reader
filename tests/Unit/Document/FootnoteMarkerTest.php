@@ -18,7 +18,7 @@ final class FootnoteMarkerTest extends TestCase
     {
         $text = 'Studien' . FootnoteMarker::encode(1) . ' und Quellen' . FootnoteMarker::encode(2) . '.';
 
-        self::assertSame('Studien[1] und Quellen[2].', FootnoteMarker::replace($text, static fn (int $number): string => '[' . $number . ']'));
+        self::assertSame('Studien[1] und Quellen[2].', FootnoteMarker::replace($text, static fn(int $number): string => '[' . $number . ']'));
         self::assertSame('Studien und Quellen.', FootnoteMarker::strip($text));
     }
 

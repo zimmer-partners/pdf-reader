@@ -13,8 +13,7 @@ final readonly class TocEntry
         public string $title,
         public int $level,
         public ?string $anchor,
-    ) {
-    }
+    ) {}
 
     /**
      * @return array{title: string, level: int, anchor: ?string}

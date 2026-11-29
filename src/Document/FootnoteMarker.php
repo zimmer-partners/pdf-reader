@@ -35,7 +35,7 @@ final class FootnoteMarker
      */
     public static function replace(string $text, \Closure $replacement): string
     {
-        return (string) preg_replace_callback(self::PATTERN, static fn (array $match): string => $replacement((int) $match[1]), $text);
+        return (string) preg_replace_callback(self::PATTERN, static fn(array $match): string => $replacement((int) $match[1]), $text);
     }
 
     public static function strip(string $text): string

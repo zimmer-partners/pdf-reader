@@ -38,8 +38,7 @@ final readonly class TextBlock
         public array $rows = [],
         public ?int $count = null,
         public bool $quoted = false,
-    ) {
-    }
+    ) {}
 
     /**
      * The same block as part of a quote. Only paragraphs and list items can be quoted; every other block stays as it is.
@@ -143,7 +142,7 @@ final readonly class TextBlock
         }
 
         if ($this->kind === BlockKind::TableOfContents) {
-            $data['entries'] = array_map(static fn (TocEntry $entry): array => $entry->toArray(), $this->entries);
+            $data['entries'] = array_map(static fn(TocEntry $entry): array => $entry->toArray(), $this->entries);
         }
 
         if ($this->kind === BlockKind::ListItem) {
@@ -157,7 +156,7 @@ final readonly class TextBlock
         }
 
         if ($this->kind === BlockKind::Table) {
-            $data['rows'] = array_map(static fn (TableRow $row): array => $row->toArray(), $this->rows);
+            $data['rows'] = array_map(static fn(TableRow $row): array => $row->toArray(), $this->rows);
         }
 
         if ($this->kind === BlockKind::FigureHint || $this->kind === BlockKind::GraphicHint) {
