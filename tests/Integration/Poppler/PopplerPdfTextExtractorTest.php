@@ -46,11 +46,11 @@ final class PopplerPdfTextExtractorTest extends TestCase
 
     public function testLeavesNoTemporaryFileBehind(): void
     {
-        $before = glob(sys_get_temp_dir() . '/bsdocs-pdf*') ?: [];
+        $before = glob(sys_get_temp_dir() . '/pdfreader-pdf*') ?: [];
 
         (new PopplerPdfTextExtractor())->pageCount($this->motionPdf());
 
-        self::assertSame($before, glob(sys_get_temp_dir() . '/bsdocs-pdf*') ?: []);
+        self::assertSame($before, glob(sys_get_temp_dir() . '/pdfreader-pdf*') ?: []);
     }
 
     public function testRefusesAFileThatIsNoPdf(): void
@@ -92,7 +92,7 @@ final class PopplerPdfTextExtractorTest extends TestCase
 
     public function testLeavesNoTemporaryFileBehindWhenReadingTheLayoutFails(): void
     {
-        $before = glob(sys_get_temp_dir() . '/bsdocs-pdf*') ?: [];
+        $before = glob(sys_get_temp_dir() . '/pdfreader-pdf*') ?: [];
 
         try {
             (new PopplerPdfTextExtractor())->extractLayout('this is not a pdf');
@@ -101,7 +101,7 @@ final class PopplerPdfTextExtractorTest extends TestCase
             // expected
         }
 
-        self::assertSame($before, glob(sys_get_temp_dir() . '/bsdocs-pdf*') ?: []);
+        self::assertSame($before, glob(sys_get_temp_dir() . '/pdfreader-pdf*') ?: []);
     }
 
     public function testReadsTheLayoutWithItsOwnTimeLimit(): void
@@ -128,7 +128,7 @@ final class PopplerPdfTextExtractorTest extends TestCase
 
     public function testRefusesAFileThatIsNotAPdfWhenListingTheImages(): void
     {
-        $before = glob(sys_get_temp_dir() . '/bsdocs-pdf*') ?: [];
+        $before = glob(sys_get_temp_dir() . '/pdfreader-pdf*') ?: [];
 
         try {
             (new PopplerPdfTextExtractor())->extractImages('this is not a pdf');
@@ -137,7 +137,7 @@ final class PopplerPdfTextExtractorTest extends TestCase
             // expected
         }
 
-        self::assertSame($before, glob(sys_get_temp_dir() . '/bsdocs-pdf*') ?: [], 'the temporary file is gone');
+        self::assertSame($before, glob(sys_get_temp_dir() . '/pdfreader-pdf*') ?: [], 'the temporary file is gone');
     }
 
     public function testKeepsTheLayoutWithinThirtySecondsAndTenMegabytesByDefault(): void
@@ -232,11 +232,11 @@ final class PopplerPdfTextExtractorTest extends TestCase
 
     public function testLeavesNoTemporaryFileBehindWhenScanningForGraphics(): void
     {
-        $before = glob(sys_get_temp_dir() . '/bsdocs-pdf*') ?: [];
+        $before = glob(sys_get_temp_dir() . '/pdfreader-pdf*') ?: [];
 
         (new PopplerPdfTextExtractor())->extractVectorRegions('this is not a pdf', 1, TimeBudget::startingNow(30));
 
-        self::assertSame($before, glob(sys_get_temp_dir() . '/bsdocs-pdf*') ?: []);
+        self::assertSame($before, glob(sys_get_temp_dir() . '/pdfreader-pdf*') ?: []);
     }
 
     /**

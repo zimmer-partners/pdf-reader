@@ -26,10 +26,10 @@ $markdown = $reader->renderDocument($document, new MarkdownRenderer());
 
 The cache is optional and keyed by the bytes of the PDF and the profile; only a `Document` is stored. A parse call throws:
 
-- `TooManyPagesException` when the PDF has more pages than `ReaderSettings::$maxPages` (it carries `pageCount` and `maxPages`)
-- `NoTextException` when the PDF holds too little text, as a scan does
-- `TextExtractionFailedException` when a poppler program fails or the time budget is used up
-- `PdfFileNotReadableException` (`parsePdfFile` only) when the file is missing, unreadable or larger than `ReaderSettings::$maxPdfBytes`
+- `PdfReader\Exception\TooManyPagesException` when the PDF has more pages than `ReaderSettings::$maxPages` (it carries `pageCount` and `maxPages`)
+- `PdfReader\Exception\NoTextException` when the PDF holds too little text, as a scan does
+- `PdfReader\Exception\TextExtractionFailedException` when a poppler program fails or the time budget is used up
+- `PdfReader\Exception\PdfFileNotReadableException` (`parsePdfFile` only) when the file is missing, unreadable or larger than `ReaderSettings::$maxPdfBytes`
 
 Problems that only cost a detail (an unreadable layout, a failing image list or vector scan) do not stop the parse; they go to `ReaderSettings::$problemReporter`, one message each, never with a path.
 

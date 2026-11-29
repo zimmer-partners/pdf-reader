@@ -146,7 +146,7 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
     {
         $directory = $this->temporaryDirectory !== '' ? $this->temporaryDirectory : sys_get_temp_dir();
         // tempnam would silently fall back to the system's directory when this one is unusable.
-        $temporaryFile = is_dir($directory) && is_writable($directory) ? tempnam($directory, 'bsdocs-pdf') : false;
+        $temporaryFile = is_dir($directory) && is_writable($directory) ? tempnam($directory, 'pdfreader-pdf') : false;
 
         if ($temporaryFile === false) {
             throw new TextExtractionFailedException('Cannot create a temporary file for poppler');

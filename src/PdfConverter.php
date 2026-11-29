@@ -69,13 +69,13 @@ final class PdfConverter
             $reflowed = $this->reflower->reflow($rawText);
         }
 
-        return new Document($reflowed->title, $reflowed->blocks);
+        return $reflowed;
     }
 
     /**
-     * The blocks that follow the structure of the PDF, or null when the plain text path has to be used: the layout
+     * The document that follows the structure of the PDF, or null when the plain text path has to be used: the layout
      * could not be read or structured (both reported), or it holds too little text to trust (a scan, which the plain
-     * path then reports).
+     * path then refuses with NoTextException).
      */
     private function structureWithLayout(string $pdf, int $pageCount, TimeBudget $budget): ?Document
     {

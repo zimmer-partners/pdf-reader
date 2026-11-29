@@ -40,7 +40,7 @@ final class ProfileTest extends TestCase
         ], $this->classNamesOf(Profile::standard()));
     }
 
-    public function testRefusesANameOrVersionThatIsNotValidUtf8(): void
+    public function testRefusesANameThatIsNotValidUtf8(): void
     {
         $this->expectException(InvalidArgumentException::class);
 
