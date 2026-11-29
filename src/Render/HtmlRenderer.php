@@ -39,6 +39,9 @@ final class HtmlRenderer implements Renderer
         if ($classPrefix !== '' && preg_match(self::SAFE_CLASS_PREFIX_PATTERN, $classPrefix) !== 1) {
             throw new InvalidArgumentException('The class prefix must be empty or start with a letter or underscore and contain only letters, digits, hyphens and underscores.');
         }
+
+        // Builds the formatter once, so that a reference pattern that does not compile is refused here.
+        new InlineTextFormatter('', $referenceLinker);
     }
 
     public function renderDocument(Document $document): string

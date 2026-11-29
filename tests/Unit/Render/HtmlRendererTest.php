@@ -17,6 +17,7 @@ use PdfReader\Render\Html;
 use PdfReader\Render\HtmlRenderer;
 use PdfReader\Render\Renderer;
 use PdfReader\Tests\Support\DocumentNumberReferenceLinker;
+use PdfReader\Tests\Support\InvalidPatternReferenceLinker;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -611,6 +612,24 @@ final class HtmlRendererTest extends TestCase
         yield 'empty' => [''];
         yield 'default' => ['pdf-'];
         yield 'underscore and digits' => ['_doc2-'];
+    }
+
+    #[DataProvider('patternsThatDoNotCompile')]
+    public function testRefusesAReferencePatternThatDoesNotCompileWhenTheRendererIsBuilt(string $pattern): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new HtmlRenderer(new InvalidPatternReferenceLinker($pattern));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function patternsThatDoNotCompile(): iterable
+    {
+        yield 'unescaped delimiter' => ['a~b'];
+        yield 'unbalanced parenthesis' => ['(abc'];
+        yield 'reserved group name' => ['(?<web>x)'];
     }
 
     public function testTheDefaultPrefixIsPdfDash(): void
