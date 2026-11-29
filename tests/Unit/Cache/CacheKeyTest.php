@@ -10,6 +10,7 @@ use PdfReader\Exception\PdfFileNotReadableException;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\HeadingDetector;
 use PdfReader\Structure\RunningHeaderRemover;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class CacheKeyTest extends TestCase
@@ -109,6 +110,45 @@ final class CacheKeyTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         new CacheKey('../outside');
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function provideValuesThatAreNoHash(): array
+    {
+        $hash = str_repeat('a', 64);
+
+        return [
+            'newline at the end' => [$hash . "\n"],
+            'path after the hash' => [$hash . '/../x'],
+            'path before the hash' => ['../' . $hash],
+            'uppercase' => [strtoupper($hash)],
+            'too short' => [str_repeat('a', 63)],
+            'too long' => [str_repeat('a', 65)],
+        ];
+    }
+
+    #[DataProvider('provideValuesThatAreNoHash')]
+    public function testRefusesEveryValueThatIsNoHash(string $value): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new CacheKey($value);
+    }
+
+    public function testKeepsAValidHashUnchanged(): void
+    {
+        $hash = str_repeat('0123456789abcdef', 4);
+
+        self::assertSame($hash, (new CacheKey($hash))->value);
+    }
+
+    public function testRefusesADirectoryAsPdfFile(): void
+    {
+        $this->expectException(PdfFileNotReadableException::class);
+
+        CacheKey::forPdfFileAndProfile(sys_get_temp_dir(), Profile::standard());
     }
 
     private function createFileWithContent(string $content): string

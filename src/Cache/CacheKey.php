@@ -42,9 +42,11 @@ final readonly class CacheKey
 
     /**
      * @throws PdfFileNotReadableException when the PDF file does not exist or cannot be read
+     * @throws \JsonException when the profile's name or version is not valid UTF-8
      */
     public static function forPdfFileAndProfile(string $pdfFilePath, Profile $profile): self
     {
+        // The warning is suppressed on purpose: a false result is turned into PdfFileNotReadableException right below.
         $pdfHash = is_file($pdfFilePath) ? @hash_file(self::HASH_ALGORITHM, $pdfFilePath) : false;
 
         if ($pdfHash === false) {
