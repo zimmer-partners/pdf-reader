@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Render;
 
 use InvalidArgumentException;
+use PdfReader\Document\BlockKind;
 use PdfReader\Document\CellAlignment;
 use PdfReader\Document\Document;
 use PdfReader\Document\FootnoteMarker;
@@ -425,6 +426,117 @@ final class MarkdownRendererTest extends TestCase
         $document = new Document(null, [TextBlock::table([new TableRow([new TableCell('https://x.ch/a|b')])])]);
 
         self::assertStringContainsString('| [https://x.ch/a\\|b](<https://x.ch/a%7Cb>) |', $this->render($document));
+    }
+
+    public function testASublistThatStartsWithANumberOtherThanOneIsSeparatedByABlankLine(): void
+    {
+        $document = new Document(null, [
+            TextBlock::listItem('•', 1, 'a'),
+            TextBlock::listItem('2.', 2, 'x'),
+            TextBlock::listItem('3.', 2, 'y'),
+        ]);
+
+        self::assertSame("- a\n\n  2. x\n  3. y\n", $this->render($document));
+    }
+
+    public function testASublistThatStartsWithOneNeedsNoBlankLine(): void
+    {
+        $document = new Document(null, [TextBlock::listItem('•', 1, 'a'), TextBlock::listItem('1)', 2, 'x')]);
+
+        self::assertSame("- a\n  1) x\n", $this->render($document));
+    }
+
+    public function testTheBlankLineBeforeASublistStaysInsideABlockQuote(): void
+    {
+        $document = new Document(null, [TextBlock::listItem('•', 1, 'a')->asQuote(), TextBlock::listItem('2.', 2, 'x')->asQuote()]);
+
+        self::assertSame("> - a\n>\n>   2. x\n", $this->render($document));
+    }
+
+    public function testAMarkerThatCouldStartAListIsEscapedAndTheSublistIndentFollowsTheRealMarker(): void
+    {
+        $document = new Document(null, [
+            TextBlock::listItem('-', 1, 'a'),
+            TextBlock::listItem('100.', 1, 'b'),
+            TextBlock::listItem('•', 2, 'c'),
+        ]);
+
+        self::assertSame("- \\- a\n- 100\\. b\n  - c\n", $this->render($document));
+    }
+
+    public function testAWideMarkerDoesNotShiftTheSublist(): void
+    {
+        $document = new Document(null, [TextBlock::listItem('–', 1, 'a'), TextBlock::listItem('•', 2, 'b')]);
+
+        self::assertSame("- – a\n  - b\n", $this->render($document));
+    }
+
+    public function testAFootnoteWithABlankLineKeepsItsParagraphsInsideTheDefinition(): void
+    {
+        $document = new Document(null, [TextBlock::footnote(1, '1', "Erster Absatz.\n\nZweiter Absatz."), TextBlock::footnote(2, '2', 'Next')]);
+
+        self::assertSame("[^1]: Erster Absatz.\n\n    Zweiter Absatz.\n[^2]: Next\n", $this->render($document));
+    }
+
+    public function testAHeadingThatIsEmptyAfterCleaningIsNotWritten(): void
+    {
+        $document = new Document(null, [
+            TextBlock::heading(FootnoteMarker::encode(1), 1, null),
+            TextBlock::heading('Zwei', 2, null),
+            TextBlock::footnote(1, '1', 'Note'),
+        ]);
+
+        self::assertSame("## Zwei\n\n[^1]: Note\n", $this->render($document));
+    }
+
+    public function testAHeadingLevelBelowOneStillGetsAHash(): void
+    {
+        $heading = new TextBlock(BlockKind::Heading, 'Tief', level: 0);
+
+        self::assertSame("# Tief\n", $this->render(new Document(null, [$heading])));
+    }
+
+    public function testTheFirstHeadingWithAnAnchorWinsForTheTableOfContents(): void
+    {
+        $document = new Document(null, [
+            TextBlock::tableOfContents('', [new TocEntry('Eins', 1, 'a')]),
+            TextBlock::heading('Erste', 1, 'a'),
+            TextBlock::heading('Zweite', 1, 'a'),
+        ]);
+
+        self::assertStringStartsWith("- [Eins](#erste)\n", $this->render($document));
+    }
+
+    public function testACellWithOnlyWhiteSpaceIsEmptyEvenWhenBold(): void
+    {
+        $document = new Document(null, [TextBlock::table([new TableRow([new TableCell(" \u{00A0}", bold: true), new TableCell('b')])])]);
+
+        self::assertSame("|   |   |\n| --- | --- |\n|  | b |\n", $this->render($document));
+    }
+
+    public function testEmphasisWrapsTheTrimmedTextOfEveryLineOfACell(): void
+    {
+        $document = new Document(null, [TextBlock::table([new TableRow([new TableCell(" x\u{00A0}\r\n y ", bold: true)])])]);
+
+        self::assertSame("|   |\n| --- |\n| **x<br>y** |\n", $this->render($document));
+    }
+
+    public function testALoneCarriageReturnInACellIsALineBreak(): void
+    {
+        $document = new Document(null, [TextBlock::table([new TableRow([new TableCell("a\rb")])])]);
+
+        self::assertSame("|   |\n| --- |\n| a<br>b |\n", $this->render($document));
+    }
+
+    public function testACellWithOnlyWhiteSpaceDoesNotDecideTheAlignmentOfItsColumn(): void
+    {
+        $document = new Document(null, [TextBlock::table([
+            new TableRow([new TableCell('A')], header: true),
+            new TableRow([new TableCell(' ', CellAlignment::Left)]),
+            new TableRow([new TableCell('5', CellAlignment::Right)]),
+        ])]);
+
+        self::assertStringContainsString("| ---: |\n", $this->render($document));
     }
 
     private function render(Document $document): string

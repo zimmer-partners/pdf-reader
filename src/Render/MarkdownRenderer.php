@@ -25,6 +25,21 @@ final readonly class MarkdownRenderer implements Renderer
     /** A number from 1 to 99 with a full stop or a parenthesis: written as it is printed. */
     private const NUMBERED_MARKER_PATTERN = '/^[1-9]\d?[.)]$/';
 
+    /** Markdown needs this much indentation for a paragraph to stay inside a footnote definition. */
+    private const FOOTNOTE_CONTINUATION_INDENTATION = '    ';
+
+    private const NO_BREAK_SPACE = "\u{00A0}";
+
+    /** Markdown has no indentation inside a table cell, so a label is indented by no-break spaces. */
+    private const NO_BREAK_SPACES_PER_INDENT_LEVEL = 2;
+
+    private const LEFT_ALIGNED_DELIMITER = ' --- ';
+    private const RIGHT_ALIGNED_DELIMITER = ' ---: ';
+    private const EMPTY_HEADER_CELL = '   ';
+
+    /** White space of every kind, also the no-break space, at the start or the end of a text. */
+    private const OUTER_WHITE_SPACE_PATTERN = '/^[\s\p{Z}]+|[\s\p{Z}]+$/u';
+
     private LinkDetector $linkDetector;
 
     /**
@@ -90,7 +105,7 @@ final readonly class MarkdownRenderer implements Renderer
             }
 
             if ($blockOrList->kind === BlockKind::Heading) {
-                $headingLevel = min($blockOrList->level, $headingLevel + 1);
+                $headingLevel = max(1, min($blockOrList->level, $headingLevel + 1));
             }
 
             $chunks[] = [$this->renderTextBlock($blockOrList, $headingLevel, $formatter, $slugsByAnchor), $blockOrList->quoted];
@@ -142,7 +157,7 @@ final readonly class MarkdownRenderer implements Renderer
     private function renderTextBlock(TextBlock $block, int $headingLevel, MarkdownInlineFormatter $formatter, array $slugsByAnchor): string
     {
         return match ($block->kind) {
-            BlockKind::Heading => str_repeat('#', $headingLevel) . ' ' . MarkdownText::escape($this->buildPlainHeadingText($block->text)),
+            BlockKind::Heading => $this->renderHeading($block->text, $headingLevel),
             BlockKind::Paragraph => $formatter->format($block->text),
             BlockKind::FigureHint, BlockKind::GraphicHint => $this->renderHint($block),
             BlockKind::TableOfContents => $this->renderTableOfContents($block, $slugsByAnchor),
@@ -150,6 +165,16 @@ final readonly class MarkdownRenderer implements Renderer
             BlockKind::ListItem => throw new LogicException('list items are rendered as groups'),
             BlockKind::Footnote => throw new LogicException('footnotes are written as definitions at the end'),
         };
+    }
+
+    /**
+     * One line; nothing for a heading without text, which still counts for the levels and the anchors.
+     */
+    private function renderHeading(string $text, int $headingLevel): string
+    {
+        $plainText = $this->buildPlainHeadingText($text);
+
+        return $plainText === '' ? '' : str_repeat('#', $headingLevel) . ' ' . MarkdownText::escape($plainText);
     }
 
     /**
@@ -209,9 +234,14 @@ final readonly class MarkdownRenderer implements Renderer
     private function renderTableOfContentsEntry(TocEntry $entry, array $slugsByAnchor): string
     {
         $escapedTitle = MarkdownText::escape($this->buildPlainHeadingText($entry->title));
-        $slug = $entry->anchor === null ? null : ($slugsByAnchor[$entry->anchor] ?? null);
 
-        return $slug === null ? MarkdownText::protectLineStarts($escapedTitle) : '[' . $escapedTitle . '](#' . $slug . ')';
+        if ($entry->anchor === null) {
+            return MarkdownText::protectLineStarts($escapedTitle);
+        }
+
+        $slugOfFoundHeading = $slugsByAnchor[$entry->anchor] ?? null;
+
+        return $slugOfFoundHeading === null ? MarkdownText::protectLineStarts($escapedTitle) : '[' . $escapedTitle . '](#' . $slugOfFoundHeading . ')';
     }
 
     /**
@@ -246,7 +276,7 @@ final readonly class MarkdownRenderer implements Renderer
         $definitions = [];
 
         foreach ($footnotes as $number => $footnote) {
-            $definitions[] = '[^' . $number . ']: ' . $formatter->format($footnote->text);
+            $definitions[] = '[^' . $number . ']: ' . $this->indentContinuationLines($formatter->format($footnote->text));
         }
 
         return implode("\n", $definitions);
@@ -267,17 +297,30 @@ final readonly class MarkdownRenderer implements Renderer
         $lines = [];
 
         foreach ($items as $item) {
+            $openLevelCount = count($openLevels);
             $openLevels = $this->trackOpenLevels($openLevels, $item->level);
             $markerWidths = array_pad(array_slice($markerWidths, 0, count($openLevels)), count($openLevels), 0);
 
             $marker = $this->buildListMarker($item);
-            $markerWidths[array_key_last($markerWidths)] = strlen($marker);
+            $markerWidths[array_key_last($markerWidths)] = mb_strlen($marker);
 
             $indentation = str_repeat(' ', array_sum(array_slice($markerWidths, 0, -1)));
-            array_push($lines, ...$this->buildItemLines($indentation, $marker, $formatter->format($item->text)));
+            $opensSublist = count($openLevels) > $openLevelCount && $openLevelCount > 0;
+
+            // Only a list that starts with 1 may interrupt the text of the item above it.
+            if ($opensSublist && $this->isNumberedMarkerOtherThanOne($marker)) {
+                $lines[] = '';
+            }
+
+            array_push($lines, ...$this->buildItemLines($indentation, $marker, $this->buildItemText($item, $formatter)));
         }
 
         return implode("\n", $lines);
+    }
+
+    private function isNumberedMarkerOtherThanOne(string $marker): bool
+    {
+        return preg_match(self::NUMBERED_MARKER_PATTERN, rtrim($marker)) === 1 && (int) $marker !== 1;
     }
 
     /**
@@ -324,18 +367,30 @@ final readonly class MarkdownRenderer implements Renderer
     }
 
     /**
-     * A bullet is "- ", a number with a full stop or parenthesis keeps its number ("2. ", "2) "), any other marker (a
-     * letter) is written as text after a bullet, so that no printed marker is lost.
+     * A number with a full stop or parenthesis keeps its number ("2. ", "2) "), every other marker is a bullet ("- "). The
+     * sublists are indented by the width of this real marker.
      */
     private function buildListMarker(TextBlock $item): string
     {
         $printedMarker = (string) $item->marker;
 
-        if (preg_match(self::NUMBERED_MARKER_PATTERN, $printedMarker) === 1) {
-            return $printedMarker . ' ';
+        return preg_match(self::NUMBERED_MARKER_PATTERN, $printedMarker) === 1 ? $printedMarker . ' ' : '- ';
+    }
+
+    /**
+     * A marker that is neither a bullet nor a number (a letter) is written as text in front of the item text, so that no
+     * printed marker is lost; it is protected, so that it cannot start a nested list ("-", "100.").
+     */
+    private function buildItemText(TextBlock $item, MarkdownInlineFormatter $formatter): string
+    {
+        $text = $formatter->format($item->text);
+        $printedMarker = (string) $item->marker;
+
+        if ($printedMarker === ListMarker::BULLET || preg_match(self::NUMBERED_MARKER_PATTERN, $printedMarker) === 1) {
+            return $text;
         }
 
-        return $printedMarker === ListMarker::BULLET ? '- ' : '- ' . MarkdownText::escape($printedMarker) . ' ';
+        return MarkdownText::protectLineStarts(MarkdownText::escape($printedMarker)) . ' ' . $text;
     }
 
     /**
@@ -349,7 +404,7 @@ final readonly class MarkdownRenderer implements Renderer
         $bodyRows = $headerRow === null ? $block->rows : array_slice($block->rows, 1);
 
         $lines = [
-            $headerRow === null ? '|' . str_repeat('   |', count($firstRow->cells)) : $this->renderTableRow($headerRow, $formatter),
+            $headerRow === null ? '|' . str_repeat(self::EMPTY_HEADER_CELL . '|', count($firstRow->cells)) : $this->renderTableRow($headerRow, $formatter),
             $this->renderDelimiterRow($headerRow, $bodyRows),
         ];
 
@@ -372,7 +427,7 @@ final readonly class MarkdownRenderer implements Renderer
 
         foreach (range(0, $columnCount - 1) as $position) {
             $isRightAligned = $this->decideColumnAlignment($position, $headerRow, $bodyRows) === CellAlignment::Right;
-            $delimiters[] = $isRightAligned ? ' ---: ' : ' --- ';
+            $delimiters[] = $isRightAligned ? self::RIGHT_ALIGNED_DELIMITER : self::LEFT_ALIGNED_DELIMITER;
         }
 
         return '|' . implode('|', $delimiters) . '|';
@@ -386,7 +441,7 @@ final readonly class MarkdownRenderer implements Renderer
     private function decideColumnAlignment(int $position, ?TableRow $headerRow, array $bodyRows): CellAlignment
     {
         foreach ($bodyRows as $row) {
-            if (!$row->cells[$position]->isEmpty()) {
+            if ($this->trimOuterWhiteSpace($row->cells[$position]->text) !== '') {
                 return $row->cells[$position]->alignment;
             }
         }
@@ -402,19 +457,24 @@ final readonly class MarkdownRenderer implements Renderer
     }
 
     /**
-     * Line breaks become <br>, bold and italic become emphasis (not for an empty cell), the indent of a label becomes
-     * no-break spaces in front of it (two per level), because Markdown has no indentation inside a cell.
+     * Line breaks become <br>, bold and italic become emphasis around the trimmed text (nothing for a cell without
+     * visible text), the indent of a label becomes no-break spaces in front of it.
      */
     private function renderTableCell(TableCell $cell, MarkdownInlineFormatter $formatter): string
     {
-        if ($cell->isEmpty()) {
+        $text = $this->trimOuterWhiteSpace(str_replace(["\r\n", "\r"], "\n", $cell->text));
+
+        if ($text === '') {
             return '';
         }
 
-        $content = implode('<br>', array_map(
-            static fn(string $line): string => $formatter->format(trim($line)),
-            explode("\n", $cell->text),
-        ));
+        $lines = array_map(fn(string $line): string => $formatter->format($this->trimOuterWhiteSpace($line)), explode("\n", $text));
+        $content = implode('<br>', $lines);
+
+        // A text of nothing but placeholder characters has no visible content either.
+        if (str_replace('<br>', '', $content) === '') {
+            return '';
+        }
 
         $emphasis = match (true) {
             $cell->bold && $cell->italic => '***',
@@ -423,7 +483,26 @@ final readonly class MarkdownRenderer implements Renderer
             default => '',
         };
 
-        return str_repeat("\u{00A0}", 2 * $cell->indent) . $emphasis . $content . $emphasis;
+        return str_repeat(self::NO_BREAK_SPACE, self::NO_BREAK_SPACES_PER_INDENT_LEVEL * $cell->indent) . $emphasis . $content . $emphasis;
+    }
+
+    private function trimOuterWhiteSpace(string $text): string
+    {
+        return (string) preg_replace(self::OUTER_WHITE_SPACE_PATTERN, '', $text);
+    }
+
+    /**
+     * Every line after the first is indented, so that a paragraph after a blank line stays in the definition; empty lines stay empty.
+     */
+    private function indentContinuationLines(string $text): string
+    {
+        $lines = explode("\n", $text);
+
+        foreach (array_slice(array_keys($lines), 1) as $position) {
+            $lines[$position] = $lines[$position] === '' ? '' : self::FOOTNOTE_CONTINUATION_INDENTATION . $lines[$position];
+        }
+
+        return implode("\n", $lines);
     }
 
     /**
