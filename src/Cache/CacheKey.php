@@ -42,7 +42,6 @@ final readonly class CacheKey
 
     /**
      * @throws PdfFileNotReadableException when the PDF file does not exist or cannot be read
-     * @throws \JsonException when the profile's name or version is not valid UTF-8
      */
     public static function forPdfFileAndProfile(string $pdfFilePath, Profile $profile): self
     {
@@ -53,7 +52,19 @@ final readonly class CacheKey
             throw new PdfFileNotReadableException('The PDF file cannot be read, so no cache key can be made for it.');
         }
 
+        return self::fromPdfHash($pdfHash, $profile);
+    }
+
+    public static function forPdfAndProfile(string $pdf, Profile $profile): self
+    {
+        return self::fromPdfHash(hash(self::HASH_ALGORITHM, $pdf), $profile);
+    }
+
+    private static function fromPdfHash(string $pdfHash, Profile $profile): self
+    {
         $stageClassNames = array_map(static fn(StructureStage $stage): string => $stage::class, $profile->stages);
+
+        // Cannot throw: a Profile refuses a name or a version that is not valid UTF-8, and everything else is ASCII.
         $parts = json_encode(
             [self::FORMAT_VERSION, $pdfHash, $profile->name, $profile->version, $stageClassNames],
             JSON_THROW_ON_ERROR,

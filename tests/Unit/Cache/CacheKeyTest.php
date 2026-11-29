@@ -36,6 +36,34 @@ final class CacheKeyTest extends TestCase
         self::assertSame($firstKey->value, $secondKey->value);
     }
 
+    public function testMakesTheSameKeyFromThePdfBytesAsFromAFileWithTheSameBytes(): void
+    {
+        $file = $this->createFileWithContent('pdf content');
+
+        $keyFromFile = CacheKey::forPdfFileAndProfile($file, Profile::standard());
+        $keyFromBytes = CacheKey::forPdfAndProfile('pdf content', Profile::standard());
+
+        self::assertSame($keyFromFile->value, $keyFromBytes->value);
+    }
+
+    public function testMakesAnotherKeyFromOtherPdfBytes(): void
+    {
+        $firstKey = CacheKey::forPdfAndProfile('first content', Profile::standard());
+        $secondKey = CacheKey::forPdfAndProfile('second content', Profile::standard());
+
+        self::assertNotSame($firstKey->value, $secondKey->value);
+    }
+
+    public function testMakesAnotherKeyFromPdfBytesWhenTheProfileVersionChanges(): void
+    {
+        $profile = Profile::standard();
+
+        $firstKey = CacheKey::forPdfAndProfile('pdf content', $profile);
+        $secondKey = CacheKey::forPdfAndProfile('pdf content', $profile->withIdentity($profile->name, '2'));
+
+        self::assertNotSame($firstKey->value, $secondKey->value);
+    }
+
     public function testMakesAKeyThatIsSafeAsAFileName(): void
     {
         $key = CacheKey::forPdfFileAndProfile($this->createFileWithContent('pdf content'), Profile::standard());

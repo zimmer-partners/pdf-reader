@@ -39,7 +39,7 @@ final readonly class Profile
     /**
      * @param list<StructureStage> $stages in the order they run
      *
-     * @throws InvalidArgumentException when the name or the version is empty
+     * @throws InvalidArgumentException when the name or the version is empty or not valid UTF-8
      */
     public function __construct(
         public string $name,
@@ -48,6 +48,10 @@ final readonly class Profile
     ) {
         if ($name === '' || $version === '') {
             throw new InvalidArgumentException('A profile needs a name and a version: they are part of the cache key.');
+        }
+
+        if (!mb_check_encoding($name, 'UTF-8') || !mb_check_encoding($version, 'UTF-8')) {
+            throw new InvalidArgumentException('The name and the version of a profile must be valid UTF-8.');
         }
     }
 
