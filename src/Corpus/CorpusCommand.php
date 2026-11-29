@@ -1,0 +1,294 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Corpus;
+
+use PdfReader\Poppler\ProcessRunner;
+
+/**
+ * Proves a change of the parser on many real PDFs: the documents of a manifest are fetched and recorded with poppler once,
+ * then structured with two git states and compared.
+ *
+ *   fetch [ID...] [--limit N] [--max-pages N]    fetch the PDFs and record them (once per document; --limit counts
+ *                                                downloads and recordings; --max-pages is at most 100)
+ *   add ID LOCATION                              put a document into the manifest and fetch it
+ *   run [BASE [HEAD]] [--accept KIND:ID ...]     compare two git states (default: latest tag against HEAD)
+ *   diff A B [--accept ...]                      compare two snapshots (names or directories)
+ *   show ID [A B]                                the block differences of one document
+ *
+ * Options of every command: --manifest FILE, --store DIR, --sources FILE, --worker FILE, --project DIR.
+ *
+ * Guardrails (exit code 1): the number of tables or of figure or graphic hints of a document changed, a document lost
+ * text, a document cannot be structured any more. A wanted change is accepted for one call: --accept tables:ID (kinds:
+ * tables, hints, text, broken). Uncommitted changes are not part of a git state: commit first. Exit code 2: a bad call.
+ */
+final class CorpusCommand
+{
+    private const DEFAULT_MANIFEST = 'tests/Corpus/manifest.tsv';
+    private const DEFAULT_STORE = 'var/corpus';
+    private const DEFAULT_MAX_PAGES = 60;
+    private const LIMIT_OF_MAX_PAGES = 100;
+    private const MAX_CHANGE_LINES_SHOWN = 200;
+
+    /**
+     * @param resource                          $output          standard output of the tool
+     * @param resource                          $errors          error output of the tool
+     * @param (\Closure(int, CorpusStore): PdfRecorder)|null $recorderFactory builds the recorder for a page limit; default: poppler
+     */
+    public function __construct(
+        private $output,
+        private $errors,
+        private readonly ?\Closure $recorderFactory = null,
+    ) {}
+
+    /**
+     * @param list<string> $arguments the arguments without the name of the script
+     *
+     * @return int the exit code: 0 clean, 1 guardrail or problems, 2 a bad call
+     */
+    public function run(array $arguments): int
+    {
+        try {
+            $parsed = ArgumentList::parse($arguments);
+            $store = new CorpusStore($parsed->stringOption('store', self::DEFAULT_STORE) ?? self::DEFAULT_STORE);
+
+            return match ($parsed->command) {
+                'fetch' => $this->fetch($parsed, $store, $this->manifestPath($parsed), $parsed->words),
+                'add' => $this->add($parsed, $store),
+                'run' => $this->compareStates($parsed, $store),
+                'diff' => $this->diff($parsed, $store),
+                'show' => $this->show($parsed, $store),
+                default => $this->usage(),
+            };
+        } catch (\InvalidArgumentException|\RuntimeException $error) {
+            $this->error($error->getMessage());
+
+            return 2;
+        }
+    }
+
+    private function usage(): int
+    {
+        $this->error('Commands: fetch [ID...], add ID LOCATION, run [BASE [HEAD]], diff A B, show ID [A B]. Options: --manifest, --store, --sources, --worker, --project.');
+
+        return 2;
+    }
+
+    /**
+     * @param list<string> $onlyIds the documents to work on; empty for the whole manifest
+     */
+    private function fetch(ArgumentList $arguments, CorpusStore $store, string $manifestPath, array $onlyIds = []): int
+    {
+        $manifest = Manifest::fromFile($manifestPath);
+        $limit = $arguments->intOption('limit', PHP_INT_MAX);
+        $maxPages = min($arguments->intOption('max-pages', self::DEFAULT_MAX_PAGES), self::LIMIT_OF_MAX_PAGES);
+        $fetcher = new PdfFetcher($this->sources($arguments, $manifestPath), $store);
+        $recorder = ($this->recorderFactory ?? static fn(int $pages, CorpusStore $corpusStore): PdfRecorder => new PopplerRecorder(new ProcessRunner(), $corpusStore, $pages))($maxPages, $store);
+
+        $worked = 0;
+        $recorded = 0;
+        $skipped = 0;
+        $problems = 0;
+        $manifestChanged = false;
+
+        foreach ($manifest->entries() as $entry) {
+            if ($worked >= $limit) {
+                break;
+            }
+
+            if ($onlyIds !== [] && !in_array($entry->id, $onlyIds, true)) {
+                continue;
+            }
+
+            $needsRecording = !$store->isRecorded($entry->id, $maxPages);
+            $result = $fetcher->fetch($entry);
+
+            if ($result->status === FetchResult::DOWNLOADED) {
+                ++$worked;
+            }
+
+            if ($result->status !== FetchResult::PRESENT) {
+                $this->say(sprintf("%-10s %s %s\n", $result->status, $entry->id, $result->detail));
+            }
+
+            if ($entry->sha256 === '' && $result->sha256 !== '' && $result->isUsable()) {
+                $manifest = $manifest->with($entry->withSha256($result->sha256));
+                $manifestChanged = true;
+            }
+
+            if (!$result->isUsable()) {
+                ++$problems;
+                continue;
+            }
+
+            if ($needsRecording) {
+                try {
+                    $outcome = $recorder->record($entry->id);
+                } catch (\RuntimeException $error) {
+                    $this->say(sprintf("%-10s %s %s\n", 'failed', $entry->id, $error->getMessage()));
+                    ++$problems;
+                    continue;
+                }
+
+                $outcome === PopplerRecorder::RECORDED ? ++$recorded : ++$skipped;
+                ++$worked;
+            }
+        }
+
+        if ($manifestChanged) {
+            $manifest->writeTo($manifestPath);
+        }
+
+        $this->say(sprintf("fetch: %d recorded, %d skipped (too many pages), %d problems; %d documents in the manifest\n", $recorded, $skipped, $problems, count($manifest->entries())));
+
+        return $problems === 0 ? 0 : 1;
+    }
+
+    private function add(ArgumentList $arguments, CorpusStore $store): int
+    {
+        if (count($arguments->words) !== 2) {
+            throw new \InvalidArgumentException('Name the document and where its PDF is, e.g. "add contract-1 docs/contract-1.pdf".');
+        }
+
+        [$id, $location] = $arguments->words;
+
+        if (!CorpusStore::isDocumentId($id)) {
+            throw new \InvalidArgumentException(sprintf('"%s" is no document id (letters, digits, dot, dash and underscore, at most 80 characters)', $id));
+        }
+
+        $manifestPath = $this->manifestPath($arguments);
+        $manifest = Manifest::fromFile($manifestPath);
+        $knownSha256 = $manifest->has($id) ? ($manifest->find($id)->sha256 ?? '') : '';
+        $manifest = $manifest->with(new ManifestEntry($id, $location, $knownSha256));
+        $manifest->writeTo($manifestPath);
+        $this->say(sprintf("added %s %s\n", $id, $location));
+
+        return $this->fetch($arguments, $store, $manifestPath, [$id]);
+    }
+
+    private function compareStates(ArgumentList $arguments, CorpusStore $store): int
+    {
+        $runner = new ProcessRunner();
+        $sources = new SourceTree($runner, $arguments->stringOption('project', '.') ?? '.');
+        $worker = $arguments->stringOption('worker', __DIR__ . '/../../bin/corpus-structure') ?? '';
+        $run = new CorpusRun($store, $sources, $runner, $worker);
+        $base = $arguments->words[0] ?? $sources->latestTag();
+        $head = $arguments->words[1] ?? 'HEAD';
+
+        $this->say(sprintf("structuring the corpus with %s and %s ...\n", $base, $head));
+        $baseName = $run->snapshot($base);
+        $headName = $run->snapshot($head);
+        file_put_contents($store->root . '/last-run.txt', $baseName . "\n" . $headName . "\n");
+
+        return $this->compareAndPrint($store->snapshotDirectory($baseName), $store->snapshotDirectory($headName), $arguments);
+    }
+
+    private function diff(ArgumentList $arguments, CorpusStore $store): int
+    {
+        if (count($arguments->words) !== 2) {
+            throw new \InvalidArgumentException('Name two snapshots: "diff A B".');
+        }
+
+        return $this->compareAndPrint($this->snapshotDirectory($store, $arguments->words[0]), $this->snapshotDirectory($store, $arguments->words[1]), $arguments);
+    }
+
+    private function show(ArgumentList $arguments, CorpusStore $store): int
+    {
+        $id = $arguments->words[0] ?? throw new \InvalidArgumentException('Name a document: "show ID".');
+
+        if (!CorpusStore::isDocumentId($id)) {
+            throw new \InvalidArgumentException(sprintf('"%s" is no document id', $id));
+        }
+
+        if (count($arguments->words) >= 3) {
+            [$base, $head] = [$arguments->words[1], $arguments->words[2]];
+        } else {
+            $last = @file($store->root . '/last-run.txt', FILE_IGNORE_NEW_LINES);
+
+            if ($last === false || count($last) < 2) {
+                throw new \InvalidArgumentException('There is no run yet; name two snapshots: "show ID A B".');
+            }
+
+            [$base, $head] = $last;
+        }
+
+        $read = function (string $name) use ($store, $id): array {
+            $file = $this->snapshotDirectory($store, $name) . '/' . $id . '.txt';
+
+            if (!is_file($file)) {
+                throw new \InvalidArgumentException(sprintf('Snapshot %s has no document %s', $name, $id));
+            }
+
+            return file($file, FILE_IGNORE_NEW_LINES) ?: [];
+        };
+        $changes = LineDiff::changes($read($base), $read($head));
+
+        $this->say(sprintf("%s: %d changed lines between %s and %s\n", $id, count($changes), $base, $head));
+
+        foreach (array_slice($changes, 0, self::MAX_CHANGE_LINES_SHOWN) as $line) {
+            $this->say(mb_strimwidth($line, 0, 200, ' ...') . "\n");
+        }
+
+        return 0;
+    }
+
+    private function snapshotDirectory(CorpusStore $store, string $nameOrDirectory): string
+    {
+        $directory = is_dir($nameOrDirectory) ? $nameOrDirectory : $store->snapshotDirectory($nameOrDirectory);
+
+        if (!is_file($directory . '/summary.tsv')) {
+            throw new \InvalidArgumentException(sprintf('No snapshot at %s', $directory));
+        }
+
+        return $directory;
+    }
+
+    private function compareAndPrint(string $baseDirectory, string $headDirectory, ArgumentList $arguments): int
+    {
+        $accepted = [];
+
+        foreach ($arguments->optionValues('accept') as $value) {
+            $isValid = preg_match('/^(tables|hints|text|broken):(.+)$/', $value, $match) === 1 && CorpusStore::isDocumentId($match[2]);
+
+            if (!$isValid) {
+                throw new \InvalidArgumentException(sprintf('--accept needs KIND:ID with a kind of tables, hints, text or broken, not "%s"', $value));
+            }
+
+            $accepted[$match[1]][] = $match[2];
+        }
+
+        $base = SnapshotSummary::load($baseDirectory);
+        $head = SnapshotSummary::load($headDirectory);
+        $result = (new SnapshotComparison())->compare($base, $head, $accepted);
+
+        $this->say((new SnapshotReport())->render($base, $head, $result));
+
+        return $result->isClean() ? 0 : 1;
+    }
+
+    private function manifestPath(ArgumentList $arguments): string
+    {
+        return $arguments->stringOption('manifest', self::DEFAULT_MANIFEST) ?? self::DEFAULT_MANIFEST;
+    }
+
+    /**
+     * @return list<PdfSource>
+     */
+    private function sources(ArgumentList $arguments, string $manifestPath): array
+    {
+        $file = $arguments->stringOption('sources');
+
+        return $file === null ? PdfSourceList::defaults(dirname($manifestPath)) : PdfSourceList::fromFile($file);
+    }
+
+    private function say(string $text): void
+    {
+        fwrite($this->output, $text);
+    }
+
+    private function error(string $text): void
+    {
+        fwrite($this->errors, $text . "\n");
+    }
+}

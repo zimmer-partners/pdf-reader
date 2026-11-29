@@ -12,6 +12,9 @@
         "phpstan/phpstan": "^2.3",
         "phpunit/phpunit": "^13.4"
     },
+    "bin": [
+        "bin/corpus"
+    ],
     "suggest": {
         "ext-curl": "Needed by the URL loader of the corpus tool"
     },
@@ -45,6 +48,7 @@
             "@test",
             "@check:file-sizes"
         ],
+        "corpus": "@php bin/corpus",
         "fix:style": "php-cs-fixer fix"
     }
 }

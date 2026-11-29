@@ -1,0 +1,27 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Compares the structure of a set of real PDFs between two git states. Commands and options: see CorpusCommand.
+ *
+ *   php bin/corpus fetch | add ID LOCATION | run [BASE [HEAD]] | diff A B | show ID [A B]
+ */
+
+use PdfReader\Corpus\CorpusCommand;
+
+foreach ([__DIR__ . '/../vendor/autoload.php', __DIR__ . '/../../../autoload.php'] as $autoloader) {
+    if (is_file($autoloader)) {
+        require $autoloader;
+
+        break;
+    }
+}
+
+if (!class_exists(CorpusCommand::class)) {
+    fwrite(STDERR, "The autoloader was not found; run composer install.\n");
+    exit(2);
+}
+
+exit((new CorpusCommand(STDOUT, STDERR))->run(array_slice($argv, 1)));

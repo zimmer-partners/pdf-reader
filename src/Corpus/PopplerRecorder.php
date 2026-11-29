@@ -13,7 +13,7 @@ use PdfReader\Poppler\ProcessRunner;
  * the library uses. The layout is written last: a document counts as recorded when it is there. Every git state reads these
  * files with its own readers, so a change of a reader is part of what the comparison shows.
  */
-final class PopplerRecorder
+final class PopplerRecorder implements PdfRecorder
 {
     public const RECORDED = 'recorded';
     public const SKIPPED = 'skipped';

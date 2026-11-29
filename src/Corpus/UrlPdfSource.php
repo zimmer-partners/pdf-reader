@@ -29,6 +29,11 @@ final readonly class UrlPdfSource implements PdfSource
 
     public function supports(string $location): bool
     {
+        return self::isAddress($location);
+    }
+
+    public static function isAddress(string $location): bool
+    {
         return preg_match('#^https?://#i', $location) === 1;
     }
 
