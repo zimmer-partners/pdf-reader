@@ -27,7 +27,7 @@ final class TextReflowerTest extends TestCase
     public function testFormsTheParagraphsOfTheMotion(): void
     {
         $blocks = (new TextReflower())->reflow(Fixtures::text('motion-23.5123.01.txt'))->blocks;
-        $texts = array_map(static fn (TextBlock $block): string => $block->text, $blocks);
+        $texts = array_map(static fn(TextBlock $block): string => $block->text, $blocks);
 
         self::assertCount(8, $blocks);
         self::assertStringStartsWith('Der Kanton Basel-Stadt verfügt über eine Vielfalt', $texts[0]);
@@ -59,15 +59,15 @@ final class TextReflowerTest extends TestCase
         $text = (new TextReflower())->reflow(Fixtures::text('schr-26.5413.02.txt'));
 
         self::assertNull($text->title);
-        self::assertStringContainsString('26.5413.02', implode(' ', array_map(static fn (TextBlock $b): string => $b->text, $text->blocks)));
+        self::assertStringContainsString('26.5413.02', implode(' ', array_map(static fn(TextBlock $b): string => $b->text, $text->blocks)));
     }
 
     public function testJoinsNumberedListItemsWithTheirText(): void
     {
         $blocks = (new TextReflower())->reflow(Fixtures::text('schr-26.5413.02.txt'))->blocks;
-        $texts = array_map(static fn (TextBlock $block): string => $block->text, $blocks);
+        $texts = array_map(static fn(TextBlock $block): string => $block->text, $blocks);
 
-        $firstItem = array_values(array_filter($texts, static fn (string $text): bool => str_starts_with($text, '1. ')));
+        $firstItem = array_values(array_filter($texts, static fn(string $text): bool => str_starts_with($text, '1. ')));
         self::assertNotEmpty($firstItem);
         self::assertStringContainsString('Quartier-flohmarkt WETTSTEIN_AUTOFREI', $firstItem[0]);
         self::assertNotContains('1.', $texts, 'a list number never stands alone');
@@ -78,7 +78,7 @@ final class TextReflowerTest extends TestCase
         $text = (new TextReflower())->reflow(Fixtures::text('beschluss-1999.txt'));
 
         self::assertNotEmpty($text->blocks);
-        self::assertLessThan(400, mb_strlen(implode(' ', array_map(static fn (TextBlock $b): string => $b->text, $text->blocks))));
+        self::assertLessThan(400, mb_strlen(implode(' ', array_map(static fn(TextBlock $b): string => $b->text, $text->blocks))));
     }
 
     public function testJoinsTheLinesOfAParagraphWithSingleSpaces(): void
@@ -210,6 +210,6 @@ final class TextReflowerTest extends TestCase
      */
     private function reflowToTexts(string $raw): array
     {
-        return array_map(static fn (TextBlock $block): string => $block->text, (new TextReflower())->reflow($raw)->blocks);
+        return array_map(static fn(TextBlock $block): string => $block->text, (new TextReflower())->reflow($raw)->blocks);
     }
 }

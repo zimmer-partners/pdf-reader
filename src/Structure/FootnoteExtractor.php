@@ -42,9 +42,7 @@ final class FootnoteExtractor implements StructureStage
     /** A footnote away from the foot stands at most this many pages after its marker. */
     private const MAX_PAGES_AFTER_THE_MARKER = 2;
 
-    public function __construct(private readonly LineJoiner $lineJoiner)
-    {
-    }
+    public function __construct(private readonly LineJoiner $lineJoiner) {}
 
     public function apply(StructureDraft $draft): StructureDraft
     {
@@ -139,7 +137,7 @@ final class FootnoteExtractor implements StructureStage
                 $start = FootnoteMarker::startsWithMarker($line->text) ? FootnoteMarker::leadingNumber($line->text) : null;
                 $markers = $start === null ? [] : array_values(array_filter(
                     $openMarkers[$start[0]] ?? [],
-                    static fn (array $marker): bool => $marker[1] >= $item->pageIndex - self::MAX_PAGES_AFTER_THE_MARKER
+                    static fn(array $marker): bool => $marker[1] >= $item->pageIndex - self::MAX_PAGES_AFTER_THE_MARKER
                         && $marker[2] > $line->fontSize + self::SIZE_TOLERANCE,
                 ));
 
@@ -222,7 +220,7 @@ final class FootnoteExtractor implements StructureStage
      */
     private function withFootnotesAtTheEnd(array $kept, array $footnotes, array $claimedMarkers): array
     {
-        usort($footnotes, static fn (array $first, array $second): int => $first['position'] <=> $second['position']);
+        usort($footnotes, static fn(array $first, array $second): int => $first['position'] <=> $second['position']);
 
         $numberByPosition = [];
         $numbersAtTheFootByPage = [];
@@ -263,9 +261,9 @@ final class FootnoteExtractor implements StructureStage
         $line = $item->line;
 
         if ($line !== null) {
-            $rewrite = static fn (string $text): string => FootnoteMarker::replace(
+            $rewrite = static fn(string $text): string => FootnoteMarker::replace(
                 $text,
-                static fn (int $printed): string => isset($numbersOfPage[$printed]) ? FootnoteMarker::encode($numbersOfPage[$printed]) : (string) $printed,
+                static fn(int $printed): string => isset($numbersOfPage[$printed]) ? FootnoteMarker::encode($numbersOfPage[$printed]) : (string) $printed,
             );
             $text = $rewrite($line->text);
 
@@ -274,7 +272,7 @@ final class FootnoteExtractor implements StructureStage
             }
 
             // The runs carry the same markers: TableDetector builds the cells of a table from them.
-            $runs = array_map(static fn (LayoutRun $run): LayoutRun => $run->withText($rewrite($run->text)), $line->runs);
+            $runs = array_map(static fn(LayoutRun $run): LayoutRun => $run->withText($rewrite($run->text)), $line->runs);
 
             return FlowItem::ofLine(
                 new LayoutLine($text, $line->fontSize, $line->bold, $line->top, $line->left, $line->right, $line->height, $runs),
@@ -290,7 +288,7 @@ final class FootnoteExtractor implements StructureStage
         }
 
         if ($block?->kind === BlockKind::TableOfContents) {
-            $entries = array_map(static fn (TocEntry $entry): TocEntry => new TocEntry(FootnoteMarker::strip($entry->title), $entry->level, $entry->anchor), $block->entries);
+            $entries = array_map(static fn(TocEntry $entry): TocEntry => new TocEntry(FootnoteMarker::strip($entry->title), $entry->level, $entry->anchor), $block->entries);
 
             return FlowItem::ofBlock(TextBlock::tableOfContents($block->text, $entries), $item->pageIndex, $item->pageHeight);
         }
@@ -327,7 +325,7 @@ final class FootnoteExtractor implements StructureStage
 
         return match ($item->block?->kind) {
             BlockKind::Heading => [$item->block->text],
-            BlockKind::TableOfContents => array_map(static fn (TocEntry $entry): string => $entry->title, $item->block->entries),
+            BlockKind::TableOfContents => array_map(static fn(TocEntry $entry): string => $entry->title, $item->block->entries),
             default => [],
         };
     }

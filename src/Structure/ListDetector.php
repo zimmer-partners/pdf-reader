@@ -46,9 +46,7 @@ final class ListDetector implements StructureStage
     /** How many lines below a line are searched for the next marker of the list. */
     private const MAX_LINES_TO_THE_NEXT_MARKER = 12;
 
-    public function __construct(private readonly LineJoiner $lineJoiner)
-    {
-    }
+    public function __construct(private readonly LineJoiner $lineJoiner) {}
 
     public function apply(StructureDraft $draft): StructureDraft
     {
@@ -386,7 +384,7 @@ final class ListDetector implements StructureStage
      */
     private function indentationRanks(array $list): array
     {
-        $lefts = array_map(static fn (ListItemCandidate $candidate): float => $candidate->markerLeft, $list);
+        $lefts = array_map(static fn(ListItemCandidate $candidate): float => $candidate->markerLeft, $list);
         $distinctLefts = array_unique($lefts);
         sort($distinctLefts);
 
@@ -402,6 +400,6 @@ final class ListDetector implements StructureStage
             $previousLeft = $left;
         }
 
-        return array_map(static fn (float $left): int => $rankByLeft[(string) $left], $lefts);
+        return array_map(static fn(float $left): int => $rankByLeft[(string) $left], $lefts);
     }
 }

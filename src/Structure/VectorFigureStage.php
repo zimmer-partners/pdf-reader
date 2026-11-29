@@ -65,7 +65,7 @@ final class VectorFigureStage implements StructureStage
 
             $inside = array_values(array_filter(
                 $positionsOnPage,
-                fn (int $position): bool => !isset($removed[$position]) && $this->liesInside($items[$position], $region, $bodyFontSize),
+                fn(int $position): bool => !isset($removed[$position]) && $this->liesInside($items[$position], $region, $bodyFontSize),
             ));
 
             if ($region->rasterOnly) {
@@ -124,7 +124,7 @@ final class VectorFigureStage implements StructureStage
      */
     private function largestFirst(array $regions): array
     {
-        usort($regions, static fn (VectorRegion $first, VectorRegion $second): int => $second->area() <=> $first->area());
+        usort($regions, static fn(VectorRegion $first, VectorRegion $second): int => $second->area() <=> $first->area());
 
         return $regions;
     }

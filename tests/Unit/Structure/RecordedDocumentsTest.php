@@ -42,7 +42,7 @@ final class RecordedDocumentsTest extends TestCase
         $result = $this->structure('interpellation-26.5439.01.xml');
 
         self::assertSame([], $this->ofKind($result, BlockKind::Table));
-        $items = array_map(static fn (TextBlock $block): string => $block->level . ' ' . $block->marker, $this->ofKind($result, BlockKind::ListItem));
+        $items = array_map(static fn(TextBlock $block): string => $block->level . ' ' . $block->marker, $this->ofKind($result, BlockKind::ListItem));
         self::assertSame(['1 1.', '2 a.', '2 b.', '2 c.', '1 2.', '1 3.', '1 4.', '1 5.', '2 a.', '2 b.', '2 c.'], $items);
         $first = $this->ofKind($result, BlockKind::ListItem)[0];
         self::assertStringEndsWith('(Bitte aufschlüsseln nach Quartier)', $first->text);
@@ -92,12 +92,12 @@ final class RecordedDocumentsTest extends TestCase
             }
         }
 
-        $headingTexts = array_map(static fn (TextBlock $block): string => $block->text, $this->ofKind($result, BlockKind::Heading));
+        $headingTexts = array_map(static fn(TextBlock $block): string => $block->text, $this->ofKind($result, BlockKind::Heading));
         self::assertNotContains('Regierungsrat des Kantons Basel-Stadt', $headingTexts);
         self::assertNotContains('schen Museum Basel', $headingTexts, 'the continuation of a wrapped title is no heading of its own');
         self::assertNotContains('– Langfristiges Angebot und regelmässige Wiederholung: Um das Bewusstsein aufrechtzu-', $headingTexts, 'a list item is no heading');
 
-        $paragraphTexts = array_map(static fn (TextBlock $block): string => $block->text, $this->ofKind($result, BlockKind::Paragraph));
+        $paragraphTexts = array_map(static fn(TextBlock $block): string => $block->text, $this->ofKind($result, BlockKind::Paragraph));
         self::assertNotContains('Inhalt', $paragraphTexts, 'the word Inhalt is the title of the table of contents only');
     }
 
@@ -105,8 +105,8 @@ final class RecordedDocumentsTest extends TestCase
     {
         $result = $this->structure('ratschlag-25.0711.01-pages-1-6.xml');
 
-        $texts = array_map(static fn (TextBlock $block): string => $block->text, $this->ofKind($result, BlockKind::Paragraph));
-        $matching = array_values(array_filter($texts, static fn (string $text): bool => str_starts_with($text, 'Mit diesem Ratschlag werden einmalige neue Ausgaben')));
+        $texts = array_map(static fn(TextBlock $block): string => $block->text, $this->ofKind($result, BlockKind::Paragraph));
+        $matching = array_values(array_filter($texts, static fn(string $text): bool => str_starts_with($text, 'Mit diesem Ratschlag werden einmalige neue Ausgaben')));
 
         self::assertCount(1, $matching);
         self::assertStringEndsWith('ab dem Jahr 2029 beantragt.', $matching[0]);
@@ -124,8 +124,8 @@ final class RecordedDocumentsTest extends TestCase
         self::assertStringStartsWith('Marti, M. (2020): Understanding earthquake communication', $footnotes[0]->text);
         self::assertStringEndsWith('doi: 10.3929/ethz-b-000417933 – und darin zitierte Quellen.', $footnotes[0]->text);
 
-        $paragraphTexts = array_map(static fn (TextBlock $block): string => $block->text, $this->ofKind($result, BlockKind::Paragraph));
-        $withMarker = array_values(array_filter($paragraphTexts, static fn (string $text): bool => str_contains($text, 'Gemäss wissenschaftlichen Studien')));
+        $paragraphTexts = array_map(static fn(TextBlock $block): string => $block->text, $this->ofKind($result, BlockKind::Paragraph));
+        $withMarker = array_values(array_filter($paragraphTexts, static fn(string $text): bool => str_contains($text, 'Gemäss wissenschaftlichen Studien')));
         self::assertCount(1, $withMarker);
         self::assertStringContainsString('Studien' . FootnoteMarker::encode(1) . ' liegen die Herausforderungen', $withMarker[0]);
         foreach ($paragraphTexts as $text) {
@@ -146,7 +146,7 @@ final class RecordedDocumentsTest extends TestCase
         self::assertSame('Kommunikation in beide Richtungen: Interaktive, explorative und inklusive Formate und Dialoge sind gegenüber rein passiver, unidirektionaler Informationsvermittlung zu bevorzugen.', $items[0]->text);
         self::assertSame('Ressourcen: Um die Langfristigkeit der Massnahmen und damit deren Effektivität zu gewährleisten, ist die Verfügbarkeit von qualifiziertem Personal und ausreichend finanzieller Mittel sicherzustellen.', $items[7]->text);
 
-        $paragraphTexts = array_map(static fn (TextBlock $block): string => $block->text, $this->ofKind($result, BlockKind::Paragraph));
+        $paragraphTexts = array_map(static fn(TextBlock $block): string => $block->text, $this->ofKind($result, BlockKind::Paragraph));
         self::assertContains('Auf Basis der identifizierten Herausforderungen können folgende Empfehlungen abgeleitet werden, die bei der Wahl und bei der Ausgestaltung einer Sensibilisierungsmassnahme berücksichtigt werden sollten:', $paragraphTexts);
     }
 
@@ -155,14 +155,14 @@ final class RecordedDocumentsTest extends TestCase
         $result = $this->structure('anfrage-24.5111.02-pages-1-2.xml');
 
         $items = $this->ofKind($result, BlockKind::ListItem);
-        self::assertSame(['1.', '2.', '3.', '4.'], array_map(static fn (TextBlock $item): ?string => $item->marker, $items));
-        self::assertSame([1, 1, 1, 1], array_map(static fn (TextBlock $item): int => $item->level, $items));
+        self::assertSame(['1.', '2.', '3.', '4.'], array_map(static fn(TextBlock $item): ?string => $item->marker, $items));
+        self::assertSame([1, 1, 1, 1], array_map(static fn(TextBlock $item): int => $item->level, $items));
         self::assertSame('Auf welcher Grundlage basiert die temporäre Ausserbetriebnahme (bspw., wenn sich kein Tram ankündigt) am Tag?', $items[1]->text);
         self::assertSame('Ist der Regierungsrat angesichts der Unfälle bereit, die Ausserbetriebnahme zu prüfen, um die Sicherheit aller Verkehrsteilnehmer zu erhöhen?', $items[3]->text);
 
-        $paragraphTexts = array_map(static fn (TextBlock $block): string => $block->text, $this->ofKind($result, BlockKind::Paragraph));
+        $paragraphTexts = array_map(static fn(TextBlock $block): string => $block->text, $this->ofKind($result, BlockKind::Paragraph));
         self::assertContains('Roger Stalder»', $paragraphTexts, 'the signature after the last question is no part of it');
-        self::assertSame([], array_filter($paragraphTexts, static fn (string $text): bool => str_starts_with($text, '11. Juni 1979')), 'the chronology is a table');
+        self::assertSame([], array_filter($paragraphTexts, static fn(string $text): bool => str_starts_with($text, '11. Juni 1979')), 'the chronology is a table');
         self::assertContains('1. Auf welcher Grundlage basiert die Ausserbetriebnahme von Ampeln in der Nacht?', $paragraphTexts, 'a repeated question between answers stays a paragraph');
     }
 
@@ -239,7 +239,7 @@ final class RecordedDocumentsTest extends TestCase
             self::assertStringNotContainsString('Lenkungsausschuss', $table->readableText());
             self::assertStringNotContainsString('Präsidialdepartement', $table->readableText());
         }
-        $paragraphTexts = implode(' ', array_map(static fn (TextBlock $block): string => $block->text, $this->ofKind($result, BlockKind::Paragraph)));
+        $paragraphTexts = implode(' ', array_map(static fn(TextBlock $block): string => $block->text, $this->ofKind($result, BlockKind::Paragraph)));
         self::assertStringContainsString('Lenkungsausschuss', $paragraphTexts);
         self::assertStringContainsString('Präsidialdepartement', $paragraphTexts);
     }
@@ -279,12 +279,12 @@ final class RecordedDocumentsTest extends TestCase
         self::assertSame(1, $hints[0]->number, 'the first page of the fixture, page 11 of the PDF');
         self::assertSame(1, $hints[0]->count);
 
-        $kinds = array_map(static fn (TextBlock $block): BlockKind => $block->kind, $result->blocks);
+        $kinds = array_map(static fn(TextBlock $block): BlockKind => $block->kind, $result->blocks);
         $hintPosition = array_search(BlockKind::GraphicHint, $kinds, true);
         self::assertStringEndsWith('leitung begleitet.', $result->blocks[$hintPosition - 1]->text, 'after the text that introduces it');
         self::assertSame('5. Termine', $result->blocks[$hintPosition + 1]->text, 'before the next chapter');
 
-        $allText = implode(' ', array_map(static fn (TextBlock $block): string => $block->readableText(), $result->blocks));
+        $allText = implode(' ', array_map(static fn(TextBlock $block): string => $block->readableText(), $result->blocks));
         foreach (['Kommandant Kapo (JSD)', 'Co- Projektleitung', 'Präsidialdepartement', 'Szenografie', 'Fa.Tweaklab AG', 'FA. Mati AG'] as $label) {
             self::assertStringNotContainsString($label, $allText);
         }
@@ -298,14 +298,14 @@ final class RecordedDocumentsTest extends TestCase
         $tables = $this->ofKind($withDrawings, BlockKind::Table);
         self::assertCount(2, $tables, 'Termine and the cost table');
         self::assertSame(
-            array_map(fn (TextBlock $table): array => $this->cellTexts($table->rows), $this->ofKind($withoutDrawings, BlockKind::Table)),
-            array_map(fn (TextBlock $table): array => $this->cellTexts($table->rows), $tables),
+            array_map(fn(TextBlock $table): array => $this->cellTexts($table->rows), $this->ofKind($withoutDrawings, BlockKind::Table)),
+            array_map(fn(TextBlock $table): array => $this->cellTexts($table->rows), $tables),
         );
     }
 
     public function testTheHeadingsOfTheRatschlagStayTheSameWithTheDrawings(): void
     {
-        $headingTexts = fn (Document $result): array => array_map(static fn (TextBlock $block): string => $block->text, $this->ofKind($result, BlockKind::Heading));
+        $headingTexts = fn(Document $result): array => array_map(static fn(TextBlock $block): string => $block->text, $this->ofKind($result, BlockKind::Heading));
 
         self::assertSame(
             ['4. Projektorganisation für den Bau', '5. Termine', '6. Finanzielle Auswirkungen'],
@@ -329,16 +329,16 @@ final class RecordedDocumentsTest extends TestCase
         // again in italics, a heading counted with a letter.
         $result = $this->structure('anfrage-26.5151.02-pages-1-3.xml');
 
-        $headings = array_map(static fn (TextBlock $block): string => $block->level . ' ' . $block->text, $this->ofKind($result, BlockKind::Heading));
+        $headings = array_map(static fn(TextBlock $block): string => $block->level . ' ' . $block->text, $this->ofKind($result, BlockKind::Heading));
         self::assertSame([
             '1 Schriftliche Anfrage Christoph Hochuli betreffend «der Kantonspolizei und der Staatsanwaltschaft die Bildfahndung mit KI-Tools ermöglichen»',
             '1 1. Vorbemerkungen',
             '1 2. Zu den einzelnen Fragen',
         ], array_slice($headings, 0, 3));
 
-        $quoted = array_values(array_filter($result->blocks, static fn (TextBlock $block): bool => $block->quoted));
+        $quoted = array_values(array_filter($result->blocks, static fn(TextBlock $block): bool => $block->quoted));
         self::assertStringStartsWith('«Im Rahmen der unbewilligten Demonstration', $quoted[0]->text);
-        self::assertSame(['1.', '2.', '3.', '4.', '5.'], array_values(array_filter(array_map(static fn (TextBlock $block): ?string => $block->marker, $quoted))));
+        self::assertSame(['1.', '2.', '3.', '4.', '5.'], array_values(array_filter(array_map(static fn(TextBlock $block): ?string => $block->marker, $quoted))));
         self::assertSame('Christoph Hochuli»', $quoted[count($quoted) - 2]->text);
         self::assertStringStartsWith('1. Wie sieht der Regierungsrat die rechtliche Zulässigkeit', $quoted[count($quoted) - 1]->text);
 
@@ -349,10 +349,10 @@ final class RecordedDocumentsTest extends TestCase
                 'https://www.bazonline.ch/bern-kantonspolizei-fahndet-nach-31-palaestina-demo-teilnehmern-347191096177',
                 'https://www.edoeb.admin.ch/de/11022020-ungefragte-beschaffung-von-gesichtsdaten-ist-persoenlichkeitsverletzend',
             ],
-            array_map(static fn (TextBlock $block): string => $block->text, array_slice($footnotes, 0, 3)),
+            array_map(static fn(TextBlock $block): string => $block->text, array_slice($footnotes, 0, 3)),
         );
 
-        $texts = implode("\n", array_map(static fn (TextBlock $block): string => $block->text, $result->blocks));
+        $texts = implode("\n", array_map(static fn(TextBlock $block): string => $block->text, $result->blocks));
         self::assertStringContainsString('begangen zu haben' . FootnoteMarker::encode(1), $texts);
         self::assertStringContainsString('Basler Zeitung' . FootnoteMarker::encode(2), $texts);
         self::assertStringNotContainsString('Publiziert am', $texts);
@@ -369,17 +369,17 @@ final class RecordedDocumentsTest extends TestCase
             $result->title,
         );
 
-        $headings = array_map(static fn (TextBlock $block): string => $block->text, $this->ofKind($result, BlockKind::Heading));
+        $headings = array_map(static fn(TextBlock $block): string => $block->text, $this->ofKind($result, BlockKind::Heading));
         self::assertContains('A. Antrag auf Änderung der Ausführungsbestimmungen zur Geschäftsordnung des Grossen Rates', $headings);
         self::assertContains('B. Begründung', $headings);
 
-        $paragraphs = array_map(static fn (TextBlock $block): string => $block->text, $this->ofKind($result, BlockKind::Paragraph));
+        $paragraphs = array_map(static fn(TextBlock $block): string => $block->text, $this->ofKind($result, BlockKind::Paragraph));
         self::assertContains('Systemgerechte Einordnung und klare Kompetenzordnung:', $paragraphs);
         self::assertStringStartsWith('Olivier Battaglia, Adrian Iselin', $paragraphs[count($paragraphs) - 1]);
 
         $items = $this->ofKind($result, BlockKind::ListItem);
         self::assertStringContainsString('Mit 13 Mitgliedern entspricht die Informatikkommission', $items[count($items) - 1]->text);
-        self::assertContains('h) die Informatikkommission (IK).', array_map(static fn (TextBlock $block): string => $block->text, $items));
+        self::assertContains('h) die Informatikkommission (IK).', array_map(static fn(TextBlock $block): string => $block->text, $items));
     }
 
     public function testTheNamesOfTheSignersStandBelowTheLastListItem(): void
@@ -427,7 +427,7 @@ final class RecordedDocumentsTest extends TestCase
      */
     private function cellTexts(array $rows): array
     {
-        return array_map(static fn (TableRow $row): array => array_map(static fn (TableCell $cell): string => $cell->text, $row->cells), $rows);
+        return array_map(static fn(TableRow $row): array => array_map(static fn(TableCell $cell): string => $cell->text, $row->cells), $rows);
     }
 
     /**
@@ -435,6 +435,6 @@ final class RecordedDocumentsTest extends TestCase
      */
     private function ofKind(Document $result, BlockKind $kind): array
     {
-        return array_values(array_filter($result->blocks, static fn (TextBlock $block): bool => $block->kind === $kind));
+        return array_values(array_filter($result->blocks, static fn(TextBlock $block): bool => $block->kind === $kind));
     }
 }

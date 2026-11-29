@@ -21,8 +21,7 @@ final readonly class ListItemCandidate
         public int $firstPosition,
         public int $lastPosition,
         public int $pageIndex,
-    ) {
-    }
+    ) {}
 
     /**
      * Two candidates belong to one list when the second starts right after the first.

@@ -30,13 +30,13 @@ final class TableOfContentsDetectorTest extends TestCase
 
         $result = (new TableOfContentsDetector())->apply($draft);
 
-        $blocks = array_map(static fn (FlowItem $item): TextBlock => $item->block ?? throw new \LogicException('line left over'), $result->items);
+        $blocks = array_map(static fn(FlowItem $item): TextBlock => $item->block ?? throw new \LogicException('line left over'), $result->items);
         self::assertCount(2, $blocks);
         self::assertSame(BlockKind::TableOfContents, $blocks[0]->kind);
         self::assertSame('Inhalt', $blocks[0]->text);
         self::assertSame(
             [['1. Begehren', 1, 'section-1'], ['2. Hintergrund', 1, null], ['2.1 Ausgangslage', 2, null], ['2.2.1 Stellenwert und Ziel', 3, null]],
-            array_map(static fn ($entry): array => [$entry->title, $entry->level, $entry->anchor], $blocks[0]->entries),
+            array_map(static fn($entry): array => [$entry->title, $entry->level, $entry->anchor], $blocks[0]->entries),
         );
         self::assertSame('section-1', $blocks[1]->anchor, 'the heading in the text stays');
     }
@@ -85,7 +85,7 @@ final class TableOfContentsDetectorTest extends TestCase
 
         $entries = $this->tableOfContentsOf((new TableOfContentsDetector())->apply($draft))->entries;
 
-        self::assertSame([1, 2, 1], array_map(static fn ($entry): int => $entry->level, $entries));
+        self::assertSame([1, 2, 1], array_map(static fn($entry): int => $entry->level, $entries));
     }
 
     public function testUsesTheDefaultTitleWhenNoHeadingStandsBeforeIt(): void
@@ -158,7 +158,7 @@ final class TableOfContentsDetectorTest extends TestCase
         self::assertCount(1, $result->items);
         self::assertSame(
             [['1. Begehren', 1], ['2. Anzug Jo Vergeat und Konsorten betreffend Erdbebenübungen Basel-Stadt', 1], ['3. Prüfungen', 1]],
-            array_map(static fn ($entry): array => [$entry->title, $entry->level], $this->tableOfContentsOf($result)->entries),
+            array_map(static fn($entry): array => [$entry->title, $entry->level], $this->tableOfContentsOf($result)->entries),
         );
     }
 

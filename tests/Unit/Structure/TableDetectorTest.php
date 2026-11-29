@@ -262,8 +262,8 @@ final class TableDetectorTest extends TestCase
             ],
         ]);
 
-        self::assertSame([BlockKind::Table, BlockKind::Table], array_map(static fn (FlowItem $item): ?BlockKind => $item->block?->kind, $result->items));
-        self::assertSame([0, 1], array_map(static fn (FlowItem $item): int => $item->pageIndex, $result->items));
+        self::assertSame([BlockKind::Table, BlockKind::Table], array_map(static fn(FlowItem $item): ?BlockKind => $item->block?->kind, $result->items));
+        self::assertSame([0, 1], array_map(static fn(FlowItem $item): int => $item->pageIndex, $result->items));
     }
 
     public function testALoneOAtItsOwnTabStopNextToOneTextIsNoTableRow(): void
@@ -373,7 +373,7 @@ final class TableDetectorTest extends TestCase
      */
     private function detect(array $pages): StructureDraft
     {
-        $layout = LayoutBuilder::layout(array_map(static fn (array $lines) => LayoutBuilder::page($lines), $pages));
+        $layout = LayoutBuilder::layout(array_map(static fn(array $lines) => LayoutBuilder::page($lines), $pages));
 
         return $this->detector()->apply(StructureDraft::fromLayout($layout));
     }
@@ -415,7 +415,7 @@ final class TableDetectorTest extends TestCase
             $rows = $item->block?->rows ?? [];
 
             return 'table: ' . implode(' / ', array_map(
-                static fn (TableRow $row): string => implode(' | ', array_map(static fn (TableCell $cell): string => $cell->text, $row->cells)),
+                static fn(TableRow $row): string => implode(' | ', array_map(static fn(TableCell $cell): string => $cell->text, $row->cells)),
                 $rows,
             ));
         }, $draft->items);

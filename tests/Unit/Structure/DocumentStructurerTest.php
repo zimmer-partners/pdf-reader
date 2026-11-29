@@ -21,8 +21,8 @@ final class DocumentStructurerTest extends TestCase
     {
         $log = new \ArrayObject();
         $structurer = new DocumentStructurer([
-            $this->stage($log, 'first', static fn (StructureDraft $draft): StructureDraft => $draft),
-            $this->stage($log, 'second', static fn (StructureDraft $draft): StructureDraft => $draft
+            $this->stage($log, 'first', static fn(StructureDraft $draft): StructureDraft => $draft),
+            $this->stage($log, 'second', static fn(StructureDraft $draft): StructureDraft => $draft
                 ->withItems([FlowItem::ofBlock(TextBlock::paragraph('Ein Absatz.'), 0)])
                 ->withTitle('Ein Titel')),
         ]);
@@ -76,7 +76,7 @@ final class DocumentStructurerTest extends TestCase
 
         $blocks = DocumentStructurer::standard()->structure($layout)->blocks;
 
-        self::assertSame([BlockKind::Paragraph, BlockKind::GraphicHint], array_map(static fn (TextBlock $block): BlockKind => $block->kind, $blocks));
+        self::assertSame([BlockKind::Paragraph, BlockKind::GraphicHint], array_map(static fn(TextBlock $block): BlockKind => $block->kind, $blocks));
         self::assertSame('Der Satz geht auf der nächsten Seite weiter und endet hier mit einem Punkt.', $blocks[0]->text);
     }
 
@@ -98,7 +98,7 @@ final class DocumentStructurerTest extends TestCase
 
         $blocks = DocumentStructurer::standard()->structure($layout)->blocks;
 
-        self::assertSame([BlockKind::Paragraph, BlockKind::FigureHint, BlockKind::Paragraph], array_map(static fn (TextBlock $block): BlockKind => $block->kind, $blocks));
+        self::assertSame([BlockKind::Paragraph, BlockKind::FigureHint, BlockKind::Paragraph], array_map(static fn(TextBlock $block): BlockKind => $block->kind, $blocks));
         self::assertSame(1, $blocks[1]->number);
         self::assertSame(2, $blocks[1]->count);
     }
@@ -115,10 +115,8 @@ final class DocumentStructurerTest extends TestCase
      */
     private function stage(\ArrayObject $log, string $name, \Closure $change): StructureStage
     {
-        return new class($log, $name, $change) implements StructureStage {
-            public function __construct(private readonly \ArrayObject $log, private readonly string $name, private readonly \Closure $change)
-            {
-            }
+        return new class ($log, $name, $change) implements StructureStage {
+            public function __construct(private readonly \ArrayObject $log, private readonly string $name, private readonly \Closure $change) {}
 
             public function apply(StructureDraft $draft): StructureDraft
             {

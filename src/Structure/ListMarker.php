@@ -38,8 +38,7 @@ final readonly class ListMarker
         public string $style,
         public ?int $ordinal,
         public string $text,
-    ) {
-    }
+    ) {}
 
     public static function parse(string $line): ?self
     {
@@ -70,7 +69,7 @@ final readonly class ListMarker
             return $marker;
         }
 
-        $text = implode(' ', array_map(static fn (LayoutRun $run): string => $run->text, array_slice($line->runs, 1)));
+        $text = implode(' ', array_map(static fn(LayoutRun $run): string => $run->text, array_slice($line->runs, 1)));
 
         return trim($text) === '' ? null : new self(self::BULLET, 'bullet', null, trim($text));
     }

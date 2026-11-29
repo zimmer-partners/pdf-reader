@@ -68,7 +68,7 @@ final class TitleExtractorTest extends TestCase
         ], []));
 
         self::assertSame('Interpellation Nr. 142 betreffend privates Feuerwerk', $result->title);
-        self::assertSame(['Ratschlag', 'Text.'], array_map(static fn (FlowItem $item): string => $item->block?->text ?? '', $result->items));
+        self::assertSame(['Ratschlag', 'Text.'], array_map(static fn(FlowItem $item): string => $item->block?->text ?? '', $result->items));
     }
 
     public function testOnlyLooksAtTheFirstParagraph(): void
@@ -84,7 +84,7 @@ final class TitleExtractorTest extends TestCase
      */
     private function extract(array $paragraphs): StructureDraft
     {
-        $items = array_map(static fn (string $text): FlowItem => FlowItem::ofBlock(TextBlock::paragraph($text), 0), $paragraphs);
+        $items = array_map(static fn(string $text): FlowItem => FlowItem::ofBlock(TextBlock::paragraph($text), 0), $paragraphs);
 
         return (new TitleExtractor())->apply(new StructureDraft($items, []));
     }

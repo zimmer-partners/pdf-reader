@@ -37,7 +37,7 @@ final class FigureFilter
      */
     public function figureCountsByPage(array $images, array $pageSizes = []): array
     {
-        $images = array_values(array_filter($images, static fn (PdfImage $image): bool => !$image->isSoftMask));
+        $images = array_values(array_filter($images, static fn(PdfImage $image): bool => !$image->isSoftMask));
 
         $pagesByObject = [];
         foreach ($images as $image) {
@@ -79,7 +79,7 @@ final class FigureFilter
      */
     private function isScan(array $images, array $pagesByObject, array $pageSizes): bool
     {
-        $pageCount = $pageSizes !== [] ? count($pageSizes) : max([0, ...array_map(static fn (PdfImage $image): int => $image->page, $images)]);
+        $pageCount = $pageSizes !== [] ? count($pageSizes) : max([0, ...array_map(static fn(PdfImage $image): int => $image->page, $images)]);
 
         if ($pageCount < self::MIN_SCAN_PAGES) {
             return false;

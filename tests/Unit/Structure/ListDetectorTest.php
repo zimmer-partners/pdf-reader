@@ -476,7 +476,7 @@ final class ListDetectorTest extends TestCase
      */
     private function detectPages(array $pages): StructureDraft
     {
-        $layout = LayoutBuilder::layout(array_map(static fn (array $lines) => LayoutBuilder::page($lines), $pages));
+        $layout = LayoutBuilder::layout(array_map(static fn(array $lines) => LayoutBuilder::page($lines), $pages));
 
         return (new ListDetector(new LineJoiner()))->apply(StructureDraft::fromLayout($layout));
     }

@@ -323,7 +323,7 @@ final class VectorFigureStageTest extends TestCase
      */
     private function describe(StructureDraft $draft): array
     {
-        return array_map(static fn (FlowItem $item): string => match (true) {
+        return array_map(static fn(FlowItem $item): string => match (true) {
             $item->line !== null => $item->line->text,
             $item->block?->kind === BlockKind::GraphicHint => sprintf('graphic %d ×%d', $item->block->number, $item->block->count),
             default => $item->block?->kind->value ?? '',

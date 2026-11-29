@@ -14,8 +14,7 @@ final readonly class ColumnAnchor
     public function __construct(
         public float $position,
         public bool $isRightEdge,
-    ) {
-    }
+    ) {}
 
     public function distanceTo(LayoutRun $segment): float
     {

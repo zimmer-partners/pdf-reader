@@ -75,7 +75,7 @@ final class TableBuilderTest extends TestCase
             $this->row([['Total Investitionskosten', 99.0, 257.0, true], ['5’571’000', 751.0, 815.0, true]]),
         ]);
 
-        self::assertSame([0, 1, 1, 1, 0, 0], array_map(static fn (TableRow $row): int => $row->cells[0]->indent, $rows));
+        self::assertSame([0, 1, 1, 1, 0, 0], array_map(static fn(TableRow $row): int => $row->cells[0]->indent, $rows));
         self::assertSame(['Medienproduktionen', '1’087’000'], $this->texts($rows)[2]);
         foreach ($rows as $row) {
             self::assertCount(2, $row->cells, 'the amounts of different widths are one column');
@@ -99,7 +99,7 @@ final class TableBuilderTest extends TestCase
             $this->row([['Ebene 4', 220.0, 280.0], ['5’000', 763.0, 815.0]]),
         ]);
 
-        self::assertSame([0, 1, 2, 3, 3], array_map(static fn (TableRow $row): int => $row->cells[0]->indent, $rows));
+        self::assertSame([0, 1, 2, 3, 3], array_map(static fn(TableRow $row): int => $row->cells[0]->indent, $rows));
     }
 
     public function testALabelAtTheLeftEdgeOfALaterColumnBelongsToThatColumn(): void
@@ -132,7 +132,7 @@ final class TableBuilderTest extends TestCase
         ]);
 
         self::assertSame([['Kosten', 'Betrag'], ['Hardware', '1’533’000'], ['Software', '220’000'], ['Total', '5’571’000']], $this->texts($rows));
-        self::assertSame([0, 1, 1, 0], array_map(static fn (TableRow $row): int => $row->cells[0]->indent, $rows));
+        self::assertSame([0, 1, 1, 0], array_map(static fn(TableRow $row): int => $row->cells[0]->indent, $rows));
         self::assertTrue($rows[0]->header);
     }
 
@@ -395,6 +395,6 @@ final class TableBuilderTest extends TestCase
      */
     private function texts(array $rows): array
     {
-        return array_map(static fn (TableRow $row): array => array_map(static fn (TableCell $cell): string => $cell->text, $row->cells), $rows);
+        return array_map(static fn(TableRow $row): array => array_map(static fn(TableCell $cell): string => $cell->text, $row->cells), $rows);
     }
 }

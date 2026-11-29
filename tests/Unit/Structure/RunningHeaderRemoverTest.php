@@ -24,7 +24,7 @@ final class RunningHeaderRemoverTest extends TestCase
         $result = $this->remove($pages);
 
         self::assertNotContains('Regierungsrat des Kantons Basel-Stadt', $this->texts($result));
-        self::assertCount(6, array_filter($this->texts($result), static fn (string $text): bool => $text === 'Fliesstext hier'));
+        self::assertCount(6, array_filter($this->texts($result), static fn(string $text): bool => $text === 'Fliesstext hier'));
     }
 
     public function testRemovesFootersThatDifferOnlyInTheirDigits(): void
@@ -127,6 +127,6 @@ final class RunningHeaderRemoverTest extends TestCase
      */
     private function texts(StructureDraft $draft): array
     {
-        return array_map(static fn ($item): string => $item->line?->text ?? '', $draft->items);
+        return array_map(static fn($item): string => $item->line?->text ?? '', $draft->items);
     }
 }

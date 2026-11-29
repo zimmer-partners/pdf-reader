@@ -102,7 +102,7 @@ final class GraphicRegionFilter
     {
         $bodyFontSize = self::bodyFontSize($items);
 
-        return array_values(array_filter($regions, static fn (VectorRegion $region): bool => !self::holdsRunningText($region, $items, $bodyFontSize)));
+        return array_values(array_filter($regions, static fn(VectorRegion $region): bool => !self::holdsRunningText($region, $items, $bodyFontSize)));
     }
 
     /**

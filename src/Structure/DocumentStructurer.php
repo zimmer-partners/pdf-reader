@@ -15,9 +15,7 @@ final class DocumentStructurer
     /**
      * @param list<StructureStage> $stages in the order they run
      */
-    public function __construct(private readonly array $stages)
-    {
-    }
+    public function __construct(private readonly array $stages) {}
 
     /**
      * The chain of the web view. Features that add structure add their stage here. Stages that need the geometry of the

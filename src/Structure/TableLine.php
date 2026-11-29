@@ -27,8 +27,7 @@ final readonly class TableLine
         public FlowItem $item,
         public array $segments,
         public bool $isContinuation,
-    ) {
-    }
+    ) {}
 
     public static function row(int $position, FlowItem $item): self
     {

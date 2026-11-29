@@ -36,8 +36,7 @@ final readonly class StructureDraft
         public array $pageSizes = [],
         public array $vectorRegions = [],
         public array $graphicsWithoutText = [],
-    ) {
-    }
+    ) {}
 
     public static function fromLayout(PdfLayout $layout): self
     {
@@ -49,7 +48,7 @@ final readonly class StructureDraft
             }
         }
 
-        $pageSizes = array_map(static fn (LayoutPage $page): PageSize => $page->size(), $layout->pages);
+        $pageSizes = array_map(static fn(LayoutPage $page): PageSize => $page->size(), $layout->pages);
 
         return new self($items, $layout->outline, null, count($layout->pages), $layout->images, $pageSizes, $layout->vectorRegions);
     }

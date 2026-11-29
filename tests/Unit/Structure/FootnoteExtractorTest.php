@@ -101,7 +101,7 @@ final class FootnoteExtractorTest extends TestCase
         $line = $result->items[1]->line;
         self::assertNotNull($line);
         self::assertSame('Kosten2 302’000', $line->text);
-        self::assertSame(['Kosten2', '302’000'], array_map(static fn ($run): string => $run->text, $line->runs));
+        self::assertSame(['Kosten2', '302’000'], array_map(static fn($run): string => $run->text, $line->runs));
         self::assertSame(700.0, $line->runs[1]->left, 'the positions stay');
     }
 
@@ -274,7 +274,7 @@ final class FootnoteExtractorTest extends TestCase
         $quote = str_repeat('Der Regierungsrat wird gebeten, die Massnahmen zu prüfen und zu berichten. ', 5);
         $layout = LayoutBuilder::layout([
             LayoutBuilder::page(array_map(
-                static fn (float $top) => LayoutBuilder::line(self::RUNNING_TEXT, $top, size: 17.0, right: 813.0),
+                static fn(float $top) => LayoutBuilder::line(self::RUNNING_TEXT, $top, size: 17.0, right: 813.0),
                 [120.0, 140.0, 160.0, 180.0],
             )),
             LayoutBuilder::page([
@@ -364,7 +364,7 @@ final class FootnoteExtractorTest extends TestCase
     private function extract(array $pages): StructureDraft
     {
         $layout = LayoutBuilder::layout(array_map(
-            static fn (array $lines) => LayoutBuilder::page([LayoutBuilder::line(self::RUNNING_TEXT, 120.0, right: 813.0), ...$lines]),
+            static fn(array $lines) => LayoutBuilder::page([LayoutBuilder::line(self::RUNNING_TEXT, 120.0, right: 813.0), ...$lines]),
             $pages,
         ));
 
@@ -387,11 +387,11 @@ final class FootnoteExtractorTest extends TestCase
     private function describe(StructureDraft $draft): array
     {
         $descriptions = array_map(
-            static fn (FlowItem $item): string => $item->line?->text
+            static fn(FlowItem $item): string => $item->line?->text
                 ?? sprintf('footnote %d (%s): %s', $item->block?->number ?? 0, $item->block?->marker ?? '', $item->block?->text ?? ''),
             $draft->items,
         );
 
-        return array_values(array_filter($descriptions, static fn (string $description): bool => $description !== self::RUNNING_TEXT));
+        return array_values(array_filter($descriptions, static fn(string $description): bool => $description !== self::RUNNING_TEXT));
     }
 }

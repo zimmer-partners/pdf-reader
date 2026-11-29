@@ -46,7 +46,7 @@ final class QuoteDetectorTest extends TestCase
     {
         // The name of a law (26.5406.01), the formulas and the paragraphs of a draft law are set in italics, too. Their
         // paragraphs start with a raised number without a dot.
-        $italic = static fn (string $text, float $top): LayoutLine => LayoutBuilder::lineWithRuns([[$text, 94.0, 665.0, false, true]], $top);
+        $italic = static fn(string $text, float $top): LayoutLine => LayoutBuilder::lineWithRuns([[$text, 94.0, 665.0, false, true]], $top);
         $result = $this->detect([[
             $italic('Ausführungsbestimmungen zur Geschäftsordnung des Grossen Rates (AB GO; SG 152.110)', 100.0),
             ...LayoutBuilder::bodyLines(self::BODY, 140.0),
@@ -76,7 +76,7 @@ final class QuoteDetectorTest extends TestCase
     public function testItalicsThatStartWithAQuotationMarkAreAQuote(): void
     {
         // 26.5190.01: a report quotes statements in italics between guillemets, as wide as the body text.
-        $italic = static fn (string $text, float $top): LayoutLine => LayoutBuilder::lineWithRuns([[$text, 94.0, 808.0, false, true]], $top);
+        $italic = static fn(string $text, float $top): LayoutLine => LayoutBuilder::lineWithRuns([[$text, 94.0, 808.0, false, true]], $top);
         $result = $this->detect([[
             ...LayoutBuilder::bodyLines(self::BODY, 140.0),
             $italic('«Die für einen effizienten Planungs- und Bewilligungsprozess notwendige Verbindlichkeit', 220.0),
@@ -115,7 +115,7 @@ final class QuoteDetectorTest extends TestCase
 
     public function testADocumentSetInItalicsThroughoutHasNoQuotes(): void
     {
-        $italic = static fn (string $text, float $top): LayoutLine => LayoutBuilder::lineWithRuns([[$text, 94.0, 808.0, false, true]], $top);
+        $italic = static fn(string $text, float $top): LayoutLine => LayoutBuilder::lineWithRuns([[$text, 94.0, 808.0, false, true]], $top);
         $result = $this->detect([[
             $italic('1. ' . self::BODY[0], 100.0),
             $italic(self::BODY[1], 119.0),
@@ -130,7 +130,7 @@ final class QuoteDetectorTest extends TestCase
     {
         // 26.5151.02: the letter repeats the question, indented and smaller, from « to the name of the questioner ».
         // The quote has paragraphs and a list and goes on over the page break.
-        $small = static fn (string $text, float $top, float $left = 136.0): LayoutLine => LayoutBuilder::line($text, $top, size: 9.0, left: $left, right: 808.0, height: 14.0);
+        $small = static fn(string $text, float $top, float $left = 136.0): LayoutLine => LayoutBuilder::line($text, $top, size: 9.0, left: $left, right: 808.0, height: 14.0);
         $result = $this->detect([
             [
                 ...LayoutBuilder::bodyLines(self::BODY, 534.0),
@@ -202,7 +202,7 @@ final class QuoteDetectorTest extends TestCase
     public function testATextOnAPageWithAnotherMarginStartsNoQuote(): void
     {
         // Mirrored margins: every line of the second page stands right of the body text of the first one.
-        $shifted = static fn (string $text, float $top): LayoutLine => LayoutBuilder::line($text, $top, left: 114.0);
+        $shifted = static fn(string $text, float $top): LayoutLine => LayoutBuilder::line($text, $top, left: 114.0);
         $result = $this->detect([
             [...LayoutBuilder::bodyLines(self::BODY, 100.0), ...LayoutBuilder::bodyLines(self::BODY, 180.0)],
             [
@@ -217,7 +217,7 @@ final class QuoteDetectorTest extends TestCase
 
     public function testATextBelowAHeadingOnAPageInASmallSizeStartsNoQuote(): void
     {
-        $small = static fn (string $text, float $top): LayoutLine => LayoutBuilder::line($text, $top, size: 9.0, height: 12.0);
+        $small = static fn(string $text, float $top): LayoutLine => LayoutBuilder::line($text, $top, size: 9.0, height: 12.0);
         $heading = FlowItem::ofBlock(TextBlock::heading('Anhang', 1, 'section-anhang'), 1);
         $draft = StructureDraft::fromLayout(LayoutBuilder::layout([
             LayoutBuilder::page([...LayoutBuilder::bodyLines(self::BODY, 100.0), ...LayoutBuilder::bodyLines(self::BODY, 180.0)]),
@@ -231,7 +231,7 @@ final class QuoteDetectorTest extends TestCase
 
     public function testAnItalicEnumerationOfALawBelowItsItalicLeadInIsNoQuote(): void
     {
-        $italic = static fn (string $text, float $top): LayoutLine => LayoutBuilder::lineWithRuns([[$text, 94.0, 665.0, false, true]], $top);
+        $italic = static fn(string $text, float $top): LayoutLine => LayoutBuilder::lineWithRuns([[$text, 94.0, 665.0, false, true]], $top);
         $result = $this->detect([[
             ...LayoutBuilder::bodyLines(self::BODY, 100.0),
             $italic('Der Regierungsrat regelt durch Verordnung:', 180.0),
@@ -245,7 +245,7 @@ final class QuoteDetectorTest extends TestCase
     public function testAnItalicSubQuestionWithALetterIsAQuote(): void
     {
         // 26.5225.02: the sub-questions "a.", "b." stand in italics above their answers.
-        $italic = static fn (string $text, float $top): LayoutLine => LayoutBuilder::lineWithRuns([[$text, 94.0, 665.0, false, true]], $top);
+        $italic = static fn(string $text, float $top): LayoutLine => LayoutBuilder::lineWithRuns([[$text, 94.0, 665.0, false, true]], $top);
         $result = $this->detect([[
             ...LayoutBuilder::bodyLines(self::BODY, 100.0),
             $italic('a. Wer bestimmt in den jeweiligen Modellen die Preise und die Gebühren?', 180.0),
@@ -277,7 +277,7 @@ final class QuoteDetectorTest extends TestCase
      */
     private function detect(array $pages): StructureDraft
     {
-        $layout = LayoutBuilder::layout(array_map(static fn (array $lines) => LayoutBuilder::page($lines), $pages));
+        $layout = LayoutBuilder::layout(array_map(static fn(array $lines) => LayoutBuilder::page($lines), $pages));
 
         return (new QuoteDetector())->apply(StructureDraft::fromLayout($layout));
     }
@@ -287,6 +287,6 @@ final class QuoteDetectorTest extends TestCase
      */
     private function quoted(StructureDraft $draft): array
     {
-        return array_map(static fn (FlowItem $item): bool => $item->quoted, $draft->items);
+        return array_map(static fn(FlowItem $item): bool => $item->quoted, $draft->items);
     }
 }

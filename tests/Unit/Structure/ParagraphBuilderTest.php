@@ -91,7 +91,7 @@ final class ParagraphBuilderTest extends TestCase
                 ['«Die Stadt kämpft mit einem hohen Verkehrsaufkommen, das die Lebensqualität beeinträchtigt', true],
                 ['und wir beantworten sie wie folgt', false],
             ],
-            array_map(static fn (FlowItem $item): array => [$item->block?->text, $item->block?->quoted], $result->items),
+            array_map(static fn(FlowItem $item): array => [$item->block?->text, $item->block?->quoted], $result->items),
         );
     }
 
@@ -215,7 +215,7 @@ final class ParagraphBuilderTest extends TestCase
 
         $result = (new ParagraphBuilder(new LineJoiner()))->apply(new StructureDraft($lines, []));
 
-        self::assertSame(['Text davor', 'Begründung', 'Text danach'], array_map(static fn (FlowItem $item): string => $item->block?->text ?? '', $result->items));
+        self::assertSame(['Text davor', 'Begründung', 'Text danach'], array_map(static fn(FlowItem $item): string => $item->block?->text ?? '', $result->items));
     }
 
     /**
@@ -231,7 +231,7 @@ final class ParagraphBuilderTest extends TestCase
      */
     private function buildPages(array $pages): StructureDraft
     {
-        $layoutPages = array_map(static fn (array $lines): LayoutPage => LayoutBuilder::page($lines), $pages);
+        $layoutPages = array_map(static fn(array $lines): LayoutPage => LayoutBuilder::page($lines), $pages);
 
         return (new ParagraphBuilder(new LineJoiner()))->apply(StructureDraft::fromLayout(LayoutBuilder::layout($layoutPages)));
     }
@@ -253,6 +253,6 @@ final class ParagraphBuilderTest extends TestCase
      */
     private function paragraphs(StructureDraft $draft): array
     {
-        return array_map(static fn (FlowItem $item): string => $item->block?->text ?? throw new \LogicException('line left over'), $draft->items);
+        return array_map(static fn(FlowItem $item): string => $item->block?->text ?? throw new \LogicException('line left over'), $draft->items);
     }
 }

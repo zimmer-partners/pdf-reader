@@ -20,9 +20,7 @@ use PdfReader\Document\TextBlock;
  */
 final class FigureHintInserter implements StructureStage
 {
-    public function __construct(private readonly FigureFilter $figureFilter)
-    {
-    }
+    public function __construct(private readonly FigureFilter $figureFilter) {}
 
     public function apply(StructureDraft $draft): StructureDraft
     {

@@ -75,7 +75,7 @@ final class HeadingDetector implements StructureStage
 
         [$bodySize, $bodyBold] = $this->bodyStyle($draft, $textLineIndexes);
         $pagesWithRunningText = $this->pagesWithRunningText($draft, $textLineIndexes, $bodySize, $bodyBold);
-        $onPageWithRunningText = static fn (int $index): bool => isset($pagesWithRunningText[$draft->items[$index]->pageIndex]);
+        $onPageWithRunningText = static fn(int $index): bool => isset($pagesWithRunningText[$draft->items[$index]->pageIndex]);
         $bookmarksByPage = $this->bookmarksByPage($draft->outline);
 
         $styled = [];
@@ -344,7 +344,7 @@ final class HeadingDetector implements StructureStage
 
         $recurringStyles = array_values(array_filter(
             array_keys($counts),
-            static fn (string $style): bool => !isset($learned[$style]) && $counts[$style] >= self::MIN_STYLE_OCCURRENCES,
+            static fn(string $style): bool => !isset($learned[$style]) && $counts[$style] >= self::MIN_STYLE_OCCURRENCES,
         ));
 
         $levelByStyle = $learned === [] ? $this->levelsFromRank($recurringStyles) : $this->levelsNextToLearnedStyles($recurringStyles, $learned);
@@ -371,7 +371,7 @@ final class HeadingDetector implements StructureStage
      */
     private function levelsFromRank(array $styles): array
     {
-        usort($styles, fn (string $a, string $b): int => $this->rankOf($b) <=> $this->rankOf($a));
+        usort($styles, fn(string $a, string $b): int => $this->rankOf($b) <=> $this->rankOf($a));
 
         $levels = [];
         foreach ($styles as $rank => $style) {

@@ -40,9 +40,7 @@ final class TableBuilder
     /** A header label covers a column when it overlaps at least half of the narrower of label and column. */
     private const HEADER_COVER_SHARE = 0.5;
 
-    public function __construct(private readonly LineJoiner $lineJoiner)
-    {
-    }
+    public function __construct(private readonly LineJoiner $lineJoiner) {}
 
     /**
      * @param non-empty-list<TableLine> $lines row lines and continuation lines in reading order
@@ -52,8 +50,8 @@ final class TableBuilder
     public function build(array $lines): ?array
     {
         $lines = $this->withWrappedLabelsJoined($lines);
-        $rowLines = array_values(array_filter($lines, static fn (TableLine $line): bool => !$line->isContinuation));
-        $tabularRows = array_values(array_filter($rowLines, static fn (TableLine $line): bool => $line->isTabularRow()));
+        $rowLines = array_values(array_filter($lines, static fn(TableLine $line): bool => !$line->isContinuation));
+        $tabularRows = array_values(array_filter($rowLines, static fn(TableLine $line): bool => $line->isTabularRow()));
 
         if (count($rowLines) < self::MIN_ROWS || count($tabularRows) < self::MIN_TABULAR_SHARE * count($rowLines)) {
             return null;
@@ -367,15 +365,15 @@ final class TableBuilder
      */
     private function labelIndents(array $rowLines, array $tabularRows, bool $hasHeader): ?array
     {
-        $firstLefts = array_map(static fn (TableLine $line): float => $line->segments[0]->left, $rowLines);
-        $bodyTabularRows = array_filter($tabularRows, static fn (TableLine $line): bool => !$hasHeader || $line !== $rowLines[0]);
-        $lastRights = array_map(static fn (TableLine $line): float => $line->segments[array_key_last($line->segments)]->right, $bodyTabularRows);
+        $firstLefts = array_map(static fn(TableLine $line): float => $line->segments[0]->left, $rowLines);
+        $bodyTabularRows = array_filter($tabularRows, static fn(TableLine $line): bool => !$hasHeader || $line !== $rowLines[0]);
+        $lastRights = array_map(static fn(TableLine $line): float => $line->segments[array_key_last($line->segments)]->right, $bodyTabularRows);
 
         if (count($this->clusterStarts($firstLefts)) < 2 || $lastRights === [] || max($lastRights) - min($lastRights) > self::ANCHOR_TOLERANCE) {
             return null;
         }
 
-        $laterColumns = array_values(array_filter($this->anchors($tabularRows, true), static fn (ColumnAnchor $anchor): bool => !$anchor->isRightEdge));
+        $laterColumns = array_values(array_filter($this->anchors($tabularRows, true), static fn(ColumnAnchor $anchor): bool => !$anchor->isRightEdge));
         $labelLefts = [];
         foreach ($rowLines as $line) {
             if ($this->leftAnchorAt($laterColumns, $line->segments[0]) === null) {
@@ -443,7 +441,7 @@ final class TableBuilder
      */
     private function anchorsOf(array $edges, bool $isRightEdge): array
     {
-        usort($edges, static fn (array $a, array $b): int => $a[0] <=> $b[0]);
+        usort($edges, static fn(array $a, array $b): int => $a[0] <=> $b[0]);
 
         $clusters = [];
         foreach ($edges as [$position, $rowIndex]) {
@@ -490,7 +488,7 @@ final class TableBuilder
 
     private function isHeader(TableLine $firstRow): bool
     {
-        return array_filter($firstRow->segments, static fn (LayoutRun $segment): bool => !$segment->bold) === [];
+        return array_filter($firstRow->segments, static fn(LayoutRun $segment): bool => !$segment->bold) === [];
     }
 
     /**
@@ -557,7 +555,7 @@ final class TableBuilder
             }
         }
 
-        $meanLefts = array_map(static fn (array $lefts): float => array_sum($lefts) / count($lefts), $leftsByAnchor);
+        $meanLefts = array_map(static fn(array $lefts): float => array_sum($lefts) / count($lefts), $leftsByAnchor);
         asort($meanLefts);
 
         return array_keys($meanLefts);
@@ -613,7 +611,7 @@ final class TableBuilder
                 }
             }
 
-            $allAmounts = $texts !== [] && array_filter($texts, static fn (string $text): bool => !AmountText::isAmount($text)) === [];
+            $allAmounts = $texts !== [] && array_filter($texts, static fn(string $text): bool => !AmountText::isAmount($text)) === [];
 
             return $allAmounts ? CellAlignment::Right : CellAlignment::Left;
         }, $columns);

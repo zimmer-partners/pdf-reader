@@ -40,9 +40,7 @@ final class TextReflower
     private const MIN_TITLE_LENGTH = 25;
     private const MAX_TITLE_LENGTH = 300;
 
-    public function __construct(private readonly LineJoiner $lineJoiner = new LineJoiner())
-    {
-    }
+    public function __construct(private readonly LineJoiner $lineJoiner = new LineJoiner()) {}
 
     public function reflow(string $rawText): Document
     {
@@ -83,7 +81,7 @@ final class TextReflower
         $pages = [];
 
         foreach (explode("\f", str_replace(["\r\n", "\r"], "\n", $rawText)) as $pageText) {
-            $lines = array_map(static fn (string $line): string => trim($line), explode("\n", $pageText));
+            $lines = array_map(static fn(string $line): string => trim($line), explode("\n", $pageText));
 
             while ($lines !== [] && $lines[0] === '') {
                 array_shift($lines);
@@ -159,7 +157,7 @@ final class TextReflower
     private function removePageNumbers(array $pages): array
     {
         foreach ($pages as $pageIndex => $lines) {
-            $filled = array_keys(array_filter($lines, static fn (string $line): bool => $line !== ''));
+            $filled = array_keys(array_filter($lines, static fn(string $line): bool => $line !== ''));
 
             if (count($filled) < 2) {
                 continue;
@@ -198,7 +196,7 @@ final class TextReflower
         $closers = [];
 
         foreach ($pages as $lines) {
-            $filled = array_keys(array_filter($lines, static fn (string $line): bool => $line !== ''));
+            $filled = array_keys(array_filter($lines, static fn(string $line): bool => $line !== ''));
             if (count($filled) < 2) {
                 continue;
             }
@@ -209,7 +207,7 @@ final class TextReflower
         }
 
         foreach ($pages as $pageIndex => $lines) {
-            $filled = array_keys(array_filter($lines, static fn (string $line): bool => $line !== ''));
+            $filled = array_keys(array_filter($lines, static fn(string $line): bool => $line !== ''));
             if (count($filled) < 2) {
                 continue;
             }
@@ -325,7 +323,7 @@ final class TextReflower
      */
     private function usualLineWidth(array $lines): float
     {
-        $lengths = array_map('mb_strlen', array_values(array_filter($lines, static fn (string $line): bool => $line !== '')));
+        $lengths = array_map('mb_strlen', array_values(array_filter($lines, static fn(string $line): bool => $line !== '')));
         sort($lengths);
 
         if ($lengths === []) {

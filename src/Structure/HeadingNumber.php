@@ -15,8 +15,7 @@ final readonly class HeadingNumber
         public string $number,
         public int $depth,
         public string $title,
-    ) {
-    }
+    ) {}
 
     public static function parse(string $text): ?self
     {

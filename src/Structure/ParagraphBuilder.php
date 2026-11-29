@@ -22,9 +22,7 @@ final class ParagraphBuilder implements StructureStage
     private const SHORT_LINE_SHARE_OF_USUAL_WIDTH = 0.85;
     private const USUAL_WIDTH_PERCENTILE = 0.9;
 
-    public function __construct(private readonly LineJoiner $lineJoiner)
-    {
-    }
+    public function __construct(private readonly LineJoiner $lineJoiner) {}
 
     public function apply(StructureDraft $draft): StructureDraft
     {

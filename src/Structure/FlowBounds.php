@@ -16,8 +16,7 @@ final readonly class FlowBounds
         public float $left,
         public float $bottom,
         public float $right,
-    ) {
-    }
+    ) {}
 
     public static function ofLine(LayoutLine $line): self
     {
@@ -34,10 +33,10 @@ final readonly class FlowBounds
         $boxes = array_map(self::ofLine(...), $lines);
 
         return new self(
-            min(array_map(static fn (self $box): float => $box->top, $boxes)),
-            min(array_map(static fn (self $box): float => $box->left, $boxes)),
-            max(array_map(static fn (self $box): float => $box->bottom, $boxes)),
-            max(array_map(static fn (self $box): float => $box->right, $boxes)),
+            min(array_map(static fn(self $box): float => $box->top, $boxes)),
+            min(array_map(static fn(self $box): float => $box->left, $boxes)),
+            max(array_map(static fn(self $box): float => $box->bottom, $boxes)),
+            max(array_map(static fn(self $box): float => $box->right, $boxes)),
         );
     }
 

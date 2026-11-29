@@ -41,13 +41,13 @@ final class LayoutBuilder
     public static function lineWithRuns(array $runs, float $top, float $size = self::BODY_SIZE, float $height = 15.0): LayoutLine
     {
         $layoutRuns = array_map(
-            static fn (array $run): LayoutRun => new LayoutRun($run[0], $run[1], $run[2], $run[3] ?? false, $run[4] ?? false),
+            static fn(array $run): LayoutRun => new LayoutRun($run[0], $run[1], $run[2], $run[3] ?? false, $run[4] ?? false),
             $runs,
         );
-        $allBold = array_filter($layoutRuns, static fn (LayoutRun $run): bool => !$run->bold) === [];
+        $allBold = array_filter($layoutRuns, static fn(LayoutRun $run): bool => !$run->bold) === [];
 
         return new LayoutLine(
-            implode(' ', array_map(static fn (LayoutRun $run): string => $run->text, $layoutRuns)),
+            implode(' ', array_map(static fn(LayoutRun $run): string => $run->text, $layoutRuns)),
             $size,
             $allBold,
             $top,

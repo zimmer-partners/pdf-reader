@@ -22,8 +22,7 @@ final readonly class FlowItem
         public float $pageHeight,
         private ?FlowBounds $blockBounds = null,
         public bool $quoted = false,
-    ) {
-    }
+    ) {}
 
     public function asQuoted(): self
     {

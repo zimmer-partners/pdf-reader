@@ -41,6 +41,6 @@ final class AmountText
     {
         $words = preg_split('/\s+/u', trim($text)) ?: [];
 
-        return count($words) >= 2 && array_filter($words, static fn (string $word): bool => !self::isAmount($word)) === [];
+        return count($words) >= 2 && array_filter($words, static fn(string $word): bool => !self::isAmount($word)) === [];
     }
 }

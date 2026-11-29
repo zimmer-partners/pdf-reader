@@ -75,7 +75,7 @@ final class HeadingDetectorTest extends TestCase
             ...LayoutBuilder::bodyLines(self::BODY, 740.0),
         ]);
 
-        self::assertSame([['Erstes Kapitel', 1], ['Ein Abschnitt', 2], ['Zweites Kapitel', 1], ['Noch ein Abschnitt', 2]], array_map(static fn (array $heading): array => [$heading[0], $heading[1]], $this->headings($result)));
+        self::assertSame([['Erstes Kapitel', 1], ['Ein Abschnitt', 2], ['Zweites Kapitel', 1], ['Noch ein Abschnitt', 2]], array_map(static fn(array $heading): array => [$heading[0], $heading[1]], $this->headings($result)));
     }
 
     public function testBoldLinesInTheBodySizeAreHeadings(): void
@@ -218,7 +218,7 @@ final class HeadingDetectorTest extends TestCase
             ...LayoutBuilder::bodyLines(self::BODY, 340.0),
         ]);
 
-        self::assertSame([['A. Antrag', 1], ['B. Begründung', 1]], array_map(static fn (array $heading): array => [$heading[0], $heading[1]], $this->headings($result)));
+        self::assertSame([['A. Antrag', 1], ['B. Begründung', 1]], array_map(static fn(array $heading): array => [$heading[0], $heading[1]], $this->headings($result)));
     }
 
     public function testSmallLettersCountAgainBelowEveryQuestion(): void
@@ -239,7 +239,7 @@ final class HeadingDetectorTest extends TestCase
 
         self::assertSame(
             [['2. Zu den einzelnen Fragen', 1], ['a. Gegenstand der Datenbearbeitung', 2], ['b. Art und Weise der Datenbearbeitung', 2], ['a. Rechtliche Grundlage', 2], ['b. Würdigung', 2]],
-            array_map(static fn (array $heading): array => [$heading[0], $heading[1]], $this->headings($result)),
+            array_map(static fn(array $heading): array => [$heading[0], $heading[1]], $this->headings($result)),
         );
     }
 
@@ -418,7 +418,7 @@ final class HeadingDetectorTest extends TestCase
 
         self::assertSame(
             [['Erster Teil', 1], ['1. Begehren', 1], ['2. Hintergrund', 1], ['2.1 Ausgangslage', 2], ['Zwischentitel', 2], ['Zweiter Teil', 1], ['Noch ein Zwischentitel', 2]],
-            array_map(static fn (array $heading): array => [$heading[0], $heading[1]], $this->headings($result)),
+            array_map(static fn(array $heading): array => [$heading[0], $heading[1]], $this->headings($result)),
         );
     }
 
@@ -431,7 +431,7 @@ final class HeadingDetectorTest extends TestCase
             LayoutBuilder::line('2. Hintergrund', 300.0, size: 20.0, bold: true),
             ...LayoutBuilder::bodyLines(self::BODY, 340.0),
         ]);
-        $slide = static fn (string $title): LayoutPage => LayoutBuilder::page([
+        $slide = static fn(string $title): LayoutPage => LayoutBuilder::page([
             LayoutBuilder::line($title, 60.0, size: 30.0, bold: true),
             LayoutBuilder::line('Die Besuchenden spüren die Heftigkeit der Erdstösse und erfahren, wie sie', 200.0, size: 24.0, bold: true),
             LayoutBuilder::line('BS', 700.0, size: 26.0, bold: true),
@@ -538,7 +538,7 @@ final class HeadingDetectorTest extends TestCase
             LayoutBuilder::line('Antrag', 300.0, bold: true),
         ]);
 
-        self::assertCount(2, array_filter($result->items, static fn ($item): bool => $item->line !== null));
+        self::assertCount(2, array_filter($result->items, static fn($item): bool => $item->line !== null));
     }
 
     public function testALineInsideAGraphicIsNoHeading(): void

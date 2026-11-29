@@ -39,9 +39,7 @@ final class TableDetector implements StructureStage
     /** Characters; the longest group title of the measured cost tables has 59. */
     private const MAX_GROUP_TITLE_LENGTH = 70;
 
-    public function __construct(private readonly TableBuilder $builder)
-    {
-    }
+    public function __construct(private readonly TableBuilder $builder) {}
 
     public function apply(StructureDraft $draft): StructureDraft
     {
@@ -141,7 +139,7 @@ final class TableDetector implements StructureStage
      */
     private function boundsOf(array $lines): FlowBounds
     {
-        return FlowBounds::around(array_values(array_filter(array_map(static fn (TableLine $line) => $line->item->line, $lines))));
+        return FlowBounds::around(array_values(array_filter(array_map(static fn(TableLine $line) => $line->item->line, $lines))));
     }
 
     /**

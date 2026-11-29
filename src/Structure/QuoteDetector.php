@@ -62,7 +62,7 @@ final class QuoteDetector implements StructureStage
     {
         $bodySize = GraphicRegionFilter::bodyFontSize($draft->items);
         $bodyLeft = $this->leftEdgeOfTheBody($draft, $bodySize);
-        $standsApart = static fn (LayoutLine $line): bool => $line->fontSize < $bodySize - self::SIZE_TOLERANCE
+        $standsApart = static fn(LayoutLine $line): bool => $line->fontSize < $bodySize - self::SIZE_TOLERANCE
             || $line->left > $bodyLeft + self::CLEARLY_INDENTED;
 
         $positions = [];

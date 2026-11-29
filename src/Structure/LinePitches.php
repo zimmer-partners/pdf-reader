@@ -29,9 +29,7 @@ final class LinePitches
     /**
      * @param array<int, array<string, float>> $pitches page index => font size key => line pitch
      */
-    private function __construct(private readonly array $pitches)
-    {
-    }
+    private function __construct(private readonly array $pitches) {}
 
     public static function of(StructureDraft $draft): self
     {
@@ -60,7 +58,7 @@ final class LinePitches
         foreach ($distances as $pageIndex => $distancesBySize) {
             foreach ($distancesBySize as $sizeKey => $sizeDistances) {
                 sort($sizeDistances);
-                $smallest = array_values(array_filter($sizeDistances, static fn (float $distance): bool => $distance <= self::SAME_PITCH_TOLERANCE * $sizeDistances[0]));
+                $smallest = array_values(array_filter($sizeDistances, static fn(float $distance): bool => $distance <= self::SAME_PITCH_TOLERANCE * $sizeDistances[0]));
                 $pitches[$pageIndex][$sizeKey] = $smallest[intdiv(count($smallest), 2)];
             }
         }

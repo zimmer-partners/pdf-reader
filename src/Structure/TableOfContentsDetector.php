@@ -41,8 +41,8 @@ final class TableOfContentsDetector implements StructureStage
 
         // The number alone links only when exactly one heading carries it (merged documents can number twice).
         $anchorsByNumber = array_map(
-            static fn (array $anchors): string => $anchors[0],
-            array_filter($anchorListsByNumber, static fn (array $anchors): bool => count($anchors) === 1),
+            static fn(array $anchors): string => $anchors[0],
+            array_filter($anchorListsByNumber, static fn(array $anchors): bool => count($anchors) === 1),
         );
 
         $items = [];
