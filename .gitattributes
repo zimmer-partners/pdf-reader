@@ -3,6 +3,7 @@
 
 # Keep development files out of the package (GitHub archives and Composer dist downloads)
 /tests/ export-ignore
+/tools/ export-ignore
 /docs/ export-ignore
 /CLAUDE.md export-ignore
 /.gitattributes export-ignore

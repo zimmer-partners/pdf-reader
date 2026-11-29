@@ -1,0 +1,48 @@
+{
+    "name": "zimmer.partners/pdf-reader",
+    "description": "Reads a PDF with poppler and turns it into structured blocks that plugins write out as JSON, HTML or Markdown",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.4",
+        "ext-mbstring": "*"
+    },
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.95",
+        "phpstan/phpstan": "^2.3",
+        "phpunit/phpunit": "^13.4"
+    },
+    "suggest": {
+        "ext-curl": "Needed by the URL loader of the corpus tool"
+    },
+    "autoload": {
+        "psr-4": {
+            "PdfReader\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "PdfReader\\Tests\\": "tests/",
+            "PdfReader\\Tools\\": "tools/"
+        }
+    },
+    "config": {
+        "platform": {
+            "php": "8.4.27"
+        },
+        "sort-packages": true
+    },
+    "scripts": {
+        "test": "phpunit --testsuite unit",
+        "check:style": "php-cs-fixer fix --dry-run --diff",
+        "check:analyse": "phpstan analyse --memory-limit=512M",
+        "check:file-sizes": "@php tools/check-file-sizes.php",
+        "check": [
+            "@check:style",
+            "@check:analyse",
+            "@test",
+            "@check:file-sizes"
+        ],
+        "fix:style": "php-cs-fixer fix"
+    }
+}
