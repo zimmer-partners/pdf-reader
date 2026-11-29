@@ -18,7 +18,7 @@ use PdfReader\Structure\ListMarker;
  * Writes the blocks of a document as an HTML fragment (no page frame, no title): headings, paragraphs, quotes, lists,
  * tables, hints at figures and graphics, the table of contents and the footnote list. Moved from the web view of bs-docs.
  */
-final class HtmlRenderer implements Renderer
+final readonly class HtmlRenderer implements Renderer
 {
     /** Above this many figures or graphics on one page the hint does not count them (a page of icons or thumbnails). */
     private const MAX_COUNTED_FIGURES = 12;
@@ -28,13 +28,13 @@ final class HtmlRenderer implements Renderer
 
     /**
      * @param ?ReferenceLinker $referenceLinker project links in the text, for example a business number to its page
-     * @param ?string          $pdfUrl          the address of the original PDF; hints at figures and graphics link to its pages
+     * @param ?string          $pdfUrl          the address of the original PDF (empty counts as none); hints at figures and graphics link to its pages
      * @param string           $classPrefix     put before every CSS class; ids are never prefixed
      */
     public function __construct(
-        private readonly ?ReferenceLinker $referenceLinker = null,
-        private readonly ?string $pdfUrl = null,
-        private readonly string $classPrefix = 'pdf-',
+        private ?ReferenceLinker $referenceLinker = null,
+        private ?string $pdfUrl = null,
+        private string $classPrefix = 'pdf-',
     ) {
         if ($classPrefix !== '' && preg_match(self::SAFE_CLASS_PREFIX_PATTERN, $classPrefix) !== 1) {
             throw new InvalidArgumentException('The class prefix must be empty or start with a letter or underscore and contain only letters, digits, hyphens and underscores.');
@@ -187,7 +187,7 @@ final class HtmlRenderer implements Renderer
 
         $content = $icon . '<span class="' . $this->classPrefix . 'figure-placeholder-text">' . $text . '</span>';
 
-        if ($this->pdfUrl === null) {
+        if ($this->pdfUrl === null || $this->pdfUrl === '') {
             return '<span class="' . $this->classPrefix . 'figure-placeholder">' . $content . '</span>';
         }
 

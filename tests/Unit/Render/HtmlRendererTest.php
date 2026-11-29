@@ -632,6 +632,14 @@ final class HtmlRendererTest extends TestCase
         yield 'reserved group name' => ['(?<web>x)'];
     }
 
+    public function testAnEmptyPdfAddressCountsAsNone(): void
+    {
+        $html = (new HtmlRenderer(null, '', ''))->renderDocument(new Document('Titel', [TextBlock::figureHint(17, 1)]));
+
+        self::assertStringStartsWith('<span class="figure-placeholder">', $html);
+        self::assertStringNotContainsString('href', $html);
+    }
+
     public function testTheDefaultPrefixIsPdfDash(): void
     {
         $html = (new HtmlRenderer())->renderDocument(new Document(null, [TextBlock::listItem('•', 1, 'Punkt')]));
