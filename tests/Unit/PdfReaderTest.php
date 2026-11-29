@@ -177,6 +177,15 @@ final class PdfReaderTest extends TestCase
         self::assertSame(7, $extractor->budgetOfCall('pageCount')?->remainingSeconds());
     }
 
+    public function testReleasesTheBytesOfThePdfAfterTheConversion(): void
+    {
+        $opened = (new PdfReader(Profile::standard(), new ReaderSettings(), null, $this->extractor()))->openPdf(self::PDF);
+
+        $opened->parseDocument();
+
+        self::assertNull((new \ReflectionProperty($opened, 'conversion'))->getValue($opened));
+    }
+
     public function testStaysNotCachedAfterTheConversion(): void
     {
         $opened = (new PdfReader(Profile::standard(), new ReaderSettings(), null, $this->extractor()))->openPdf(self::PDF);
