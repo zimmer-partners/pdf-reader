@@ -1,0 +1,33 @@
+# pdf-reader
+
+Reads a PDF with poppler and turns it into structured blocks (headings, paragraphs, lists, tables, footnotes, quotes, hints at figures and graphics). The blocks can be written out as raw data (JSON), HTML or GitHub Flavored Markdown. The heuristics that recognise the structure and the output formats are plugins.
+
+Status: design phase, nothing is released yet. The design decisions and the planned developments are in [CLAUDE.md](CLAUDE.md).
+
+## Requirements
+
+### Runtime
+
+| Dependency | Why |
+| --- | --- |
+| PHP `^8.4` | language level of the code |
+| PHP extension `mbstring` | text handling of the layout and the heuristics |
+| poppler `pdftotext` | plain text, fallback when the layout cannot be read |
+| poppler `pdfinfo` | page count and size of a document |
+| poppler `pdftohtml` | the layout (lines, positions, font sizes) as XML, the basis of all heuristics |
+| poppler `pdfimages` | position and number of raster images (hints at figures) |
+| poppler `pdftocairo` | vector graphics page by page (hints at graphics) |
+
+The poppler tools have to be installed on the machine and found in the `PATH`; the library does not ship them. Results differ between poppler versions (sizes and line breaks of long documents): pin the version per environment and compare with the corpus tool after an update.
+
+There are no Composer dependencies besides PHP and the extension.
+
+### Development
+
+- `phpunit/phpunit`, see `composer.json`
+- [Git LFS](https://git-lfs.com): test PDFs are stored in LFS. A clone without LFS contains pointer files instead of PDFs, and the tests that read PDFs fail. Run `git lfs install` once, before cloning
+- Only small fixtures are committed. The PDFs of a project's corpus are never part of this repository
+
+### Corpus tool (`bin/corpus`)
+
+Compares the structure of a set of real PDFs between two git states. It needs `git` and the poppler tools above. The URL loader for the corpus needs a way to download files; the exact requirement is fixed in the design.
