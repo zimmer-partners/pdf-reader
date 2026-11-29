@@ -1,0 +1,124 @@
+# pdf-reader: design of the extracted PDF parser
+
+Date: 2026-11-29. Status: design agreed in the brainstorming of the bs-docs branch `feature/extract-pdf-parser-library`, waiting for review.
+
+## Goal
+
+Move the PDF-to-structure parser of bs-docs (`src/TextView/`, about 8,800 lines, 71 files) into this library, so that other projects can use it. The first user is bs-docs itself: after the move its pages must be **identical** to today.
+
+Other projects read PDFs of the same kind (public documents turned into readable text). Heuristics that fit are reused, other PDF types get their own heuristics. Output is not tied to HTML. Both are plugins.
+
+### Not in the library
+
+Search and the grosserrat.bs.ch client, streaming and the loading page, background jobs, visitor limits, cache warming, the page frame, `style.css` and `footnotes.js`, the READ/PDF/ZIP menu. All of this stays in bs-docs.
+
+## Decisions
+
+| Topic | Decision |
+| --- | --- |
+| Package | `zimmer.partners/pdf-reader`, namespace `PdfReader\`, PHP `^8.4`, `ext-mbstring`, poppler on the machine |
+| Heuristics | plugins; a project builds a `Profile`, an ordered list of `StructureStage`s (variant A) |
+| Output | plugins; first version: raw data (JSON), HTML, GitHub Flavored Markdown with footnotes |
+| Block model | closed: the eight `BlockKind`s of bs-docs; raw data carries a schema version |
+| Inline text | plain text with footnote markers; shared `LinkDetector`; project links through a `ReferenceLinker` |
+| Scope | core + `ParseCache` (interface, file implementation, `FORMAT_VERSION`); corpus tool with loaders |
+| Repository | own repository `zimmer-partners/pdf-reader`, built first; bs-docs switches afterwards |
+| Integration | Composer path repository during development, VCS repository with a fixed version on the host |
+| Code style | moved code keeps its structure (A1 only for the new public interfaces); large rebuilds are avoided |
+| Test data | real public documents (exception to A11 and A13), source recorded next to each fixture |
+
+## Architecture
+
+```
+PdfReader\
+  PdfReader                 facade: parse a PDF file with a profile, render a document with a renderer
+  Layout\                   poppler XML, lines, runs, pages, images, vector drawings (from TextView/Layout)
+  Poppler\                  PopplerPdfTextExtractor, ProcessRunner, TimeBudget, fallback pdftotext + TextReflower
+  Structure\                StructureStage, StructureDraft, the 30 stages and their helpers
+  Profile\                  Profile (name, version, ordered stages), Profile::standard()
+  Document\                 Document, TextBlock, BlockKind, TableRow, TableCell, TocEntry, FootnoteMarker, schema version
+  Cache\                    ParseCache, FileParseCache, FORMAT_VERSION
+  Render\                   Renderer, JsonRenderer, HtmlRenderer, MarkdownRenderer, LinkDetector, ReferenceLinker
+  Corpus\                   comparison tool (bin/corpus), manifest reader, PdfSource loaders
+  Exception\                TextExtractionFailedException and the other library errors
+```
+
+### Entry point
+
+- `parse(pdfFilePath, profile): Document`; with a `ParseCache` given to the constructor, `parse` reads the cache first.
+- `render(document, renderer): string`.
+- The method names are fixed in the plan after A1 (verb, object, condition), for example `parsePdfFile` and `renderDocument`.
+- `parse` lets the library errors through (`TextExtractionFailedException` and others, never swallowed, A4).
+
+### Heuristic plugins
+
+- `StructureStage` has one method that takes a `StructureDraft` and returns a new one (immutable). A stage knows one thing and leaves the rest alone.
+- **Public API** (semantic versioning applies): `StructureStage`, `StructureDraft`, `FlowItem`, `LayoutLine`, `LayoutRun`, `LayoutPage`, `TextBlock`, `Profile`. Helpers (`LinePitches`, `ColumnAnchor`, `ListMarker`, and others) are marked `@internal`.
+- `Profile` has a name, a version and the ordered stages. `Profile::standard()` is the chain of bs-docs today, in its order, with its reasoning kept in the docblock. A project starts from it with `withStageInsertedAfter(StageClass, stage)`, `withStageReplaced(StageClass, stage)`, `withoutStage(StageClass)` or builds its own list. The order is the profile author's knowledge.
+- The library never chooses a profile; the project does.
+- Thresholds that are constants in stages today (for example the 1.4 blank line limit) become constructor parameters; the defaults are today's values, so the standard profile behaves as before.
+
+### Output plugins
+
+`Renderer` has one method that turns a `Document` into a string; options come through the constructor.
+
+- **`JsonRenderer`**: `schemaVersion`, title and the blocks (`TextBlock::toArray()`); an option for readable indentation.
+- **`HtmlRenderer`**: a fragment, no `<html>`, `<head>` or CSS. Headings `h1` to `h4` with `id`, the table of contents as navigation with links to those ids, nested `ul`/`ol`, tables with `<th scope="row">`, consecutive quoted blocks as `<blockquote>`, footnote markers as links to a footnote list at the end, hints at figures and graphics as placeholders (with the option `pdfUrl` they link to `<PDF>#page=N`), CSS classes with the prefix `pdf-`. It is moved out of bs-docs (`InlineTextFormatter` and the reading part of `PageRenderer`) **with its structure and its exact output**.
+- **`MarkdownRenderer`** (GFM): `#` headings, indented lists, GFM tables (an empty header row when the table has none, line breaks in cells as `<br>`, `|` escaped), quotes with `>`, footnotes as `[^n]` with the definitions at the end, hints as an italic line, table of contents as a nested list with GitHub anchors (slugs made by the renderer, repeated headings counted as GitHub does).
+- **Links**: `LinkDetector` finds web and e-mail addresses and DOIs (start, length, target); both renderers write them in their syntax. Project links (a business number to a URL) come from a `ReferenceLinker` passed to the renderer.
+
+### Cache
+
+- `ParseCache` is an interface; `FileParseCache` keeps JSON files. The directory, the lifetime and the size cap come from the project (A8), nothing is hard-coded.
+- Key: hash of the PDF file, profile name, profile version, `FORMAT_VERSION` of the library. A project that changes a stage raises the profile version. Two profiles for the same PDF never overwrite each other.
+- `FORMAT_VERSION` belongs to the library because it depends on the heuristics.
+
+### Corpus tool
+
+- The code of `src/Corpus/` and `bin/corpus.php` moves into the library as `bin/corpus` (installed to `vendor/bin`): `fetch`, `add`, `run`, `diff`, `show` and the guardrails of today.
+- A project owns its **manifest** (TSV file, format as in bs-docs today, documented when moved), its downloaded PDFs and its snapshots (`var/corpus/`, git-ignored). PDFs of a corpus are never committed.
+- `PdfSource` is the interface that fetches the PDF for a manifest line. The library ships a loader for URLs and one for local files. bs-docs ships a loader that turns a Geschäftsnummer into the download URL.
+- The URL loader uses `ext-curl`. It is listed under `suggest` in `composer.json`; the tool checks for it at start and stops with a clear message (A8).
+
+### Tooling
+
+- Formatter: PHP-CS-Fixer with the PER Coding Style rule set; linter: PHPStan, level 8. Both rule sets are committed (A10), `.editorconfig` sets the basics.
+- The moved code is not tidied while moving. PHPStan findings in it go into a **baseline file**, so that the build is green and the findings are visible; the baseline shrinks with the `Refactor:` commits that follow. New code has no baseline entries.
+- Tests: PHPUnit in two suites: `unit` (no poppler, no network) and `integration` (needs poppler, marked and run separately, A11). Real fixtures are small and stored in Git LFS (PDFs) or as text (recorded poppler output); every fixture has its source recorded next to it.
+- `composer check:poppler` moves into the library as a check of the installed tools and their versions.
+
+## Plan of the work
+
+Each step is a git flow branch, tests first (A11), commits with prefixes (C4).
+
+1. Skeleton: `composer.json`, `composer.lock` (remove it from `.gitignore`), `phpunit.xml.dist`, `.editorconfig`, formatter, linter with baseline.
+2. Document model and raw data with schema version, `JsonRenderer`.
+3. `Layout\` and `Poppler\` with their tests and fixtures.
+4. `Structure\` and `Profile`, `Profile::standard()`.
+5. `Cache\`.
+6. `HtmlRenderer`, then `MarkdownRenderer`, `LinkDetector`, `ReferenceLinker`.
+7. Corpus tool, manifest and loaders.
+8. The facade `PdfReader`; release candidates `0.x`; `1.0.0` when bs-docs runs on it (the version number is asked for before every release, C1).
+9. bs-docs (own branch): path repository, delete `src/TextView/` and the reading part of `src/Web/`, `AppServices` on the library, the Grosser-Rat loader and the `ReferenceLinker`, update the docs.
+
+## Proof that nothing changes
+
+- The 42 tests of the web view move with the code and stay green.
+- Corpus run with two states (last bs-docs tag against the switched state): the 166 documents are unchanged.
+- The HTML of the reading page is compared with today's output, character by character.
+- `composer check:pages` and `composer check:browser` stay green, locally and on the host after the release.
+- Both poppler versions are covered: the host runs 20.11, the developer machine 26.10.
+
+## Risks
+
+- **`HtmlRenderer`**: `PageRenderer` has 858 lines and mixes page markup with reading markup; the border is not as clean as with the stages. Mitigation: move it as it is, compare the output, tidy up later (see planned developments).
+- **Cache**: the key changes (profile name and version), every entry on the host is cold after the switch. Run `bin/warm-cache.php --force` with the list after the release.
+- **Maintenance**: every change of a heuristic now means changing the library, tagging it and updating bs-docs. A path repository shortens the loop during development.
+- **LFS**: GitHub Free gives 1 GB of storage and 1 GB of bandwidth per month. Enough for small fixtures; the corpus never goes into the repository. A clone without LFS contains pointer files and the PDF tests fail.
+
+## Planned developments (later, keep the design open)
+
+The list lives in `CLAUDE.md` of this repository: stage dependencies (`runsBefore`, `runsAfter`), fixed phases, open block kinds, a `meta` field on blocks, inline spans, further renderers, the tidy-up of `HtmlRenderer`. Two things keep them open:
+
+- `Profile` hides how its order comes about; a later sorting by dependencies or phases only changes `Profile`, not the stages.
+- The raw data carries a schema version, so that new block fields do not break old data.
