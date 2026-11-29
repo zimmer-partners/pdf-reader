@@ -4,7 +4,36 @@ Reads a PDF with poppler and turns it into structured blocks (headings, paragrap
 
 Licence: [MIT](LICENSE).
 
-Status: design phase, nothing is released yet. The design decisions and the planned developments are in [CLAUDE.md](CLAUDE.md).
+Status: design phase, nothing is released yet; the facade `PdfReader` (usage below) is built. The design decisions and the planned developments are in [CLAUDE.md](CLAUDE.md).
+
+## Usage
+
+```php
+use PdfReader\Cache\FileParseCache;
+use PdfReader\PdfReader;
+use PdfReader\Profile\Profile;
+use PdfReader\ReaderSettings;
+use PdfReader\Render\{HtmlRenderer, JsonRenderer, MarkdownRenderer};
+
+$cache = new FileParseCache('/var/cache/pdf-reader', lifetimeInSeconds: 86_400 * 365, maxTotalSizeInBytes: 200_000_000);
+$reader = new PdfReader(Profile::standard(), new ReaderSettings(maxPages: 100), $cache);
+
+$document = $reader->parsePdfFile('/path/to/file.pdf');   // or parsePdf($bytes)
+$json = $reader->renderDocument($document, new JsonRenderer());
+$html = $reader->renderDocument($document, new HtmlRenderer());
+$markdown = $reader->renderDocument($document, new MarkdownRenderer());
+```
+
+The cache is optional and keyed by the bytes of the PDF and the profile; only a `Document` is stored. A parse call throws:
+
+- `TooManyPagesException` when the PDF has more pages than `ReaderSettings::$maxPages` (it carries `pageCount` and `maxPages`)
+- `NoTextException` when the PDF holds too little text, as a scan does
+- `TextExtractionFailedException` when a poppler program fails or the time budget is used up
+- `PdfFileNotReadableException` (`parsePdfFile` only) when the file is missing, unreadable or larger than `ReaderSettings::$maxPdfBytes`
+
+Problems that only cost a detail (an unreadable layout, a failing image list or vector scan) do not stop the parse; they go to `ReaderSettings::$problemReporter`, one message each, never with a path.
+
+**Two steps.** `openPdf($bytes)` looks the PDF up in the cache and otherwise counts its pages (and refuses a PDF that is too long); it returns an `OpenedPdf` with `isCached()` and `pageCount`. `parseDocument()` on it converts. Use this when a page has to be sent between the two, for example a frame with a loading hint while a large document is converted. The time budget of the conversion starts in `openPdf`.
 
 ## Requirements
 
