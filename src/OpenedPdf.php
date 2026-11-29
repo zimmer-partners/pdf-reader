@@ -17,7 +17,7 @@ use PdfReader\Exception\TextExtractionFailedException;
  */
 final class OpenedPdf
 {
-    private readonly bool $wasFoundInCache;
+    private readonly bool $isFoundInCache;
 
     /**
      * @param int|null                $pageCount  the pages of the PDF; null when the document came from the cache
@@ -31,7 +31,7 @@ final class OpenedPdf
         private ?Document $document,
         private ?\Closure $conversion,
     ) {
-        $this->wasFoundInCache = $document !== null;
+        $this->isFoundInCache = $document !== null;
     }
 
     /**
@@ -39,10 +39,13 @@ final class OpenedPdf
      */
     public function isCached(): bool
     {
-        return $this->wasFoundInCache;
+        return $this->isFoundInCache;
     }
 
     /**
+     * When the conversion throws, a second call converts again with the same budget, which may be used up by then, and
+     * the bytes of the PDF stay held.
+     *
      * @throws TextExtractionFailedException when a poppler step fails or the time budget is used up
      * @throws NoTextException               when the PDF holds too little text
      */

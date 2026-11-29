@@ -235,6 +235,20 @@ final class PdfReaderTest extends TestCase
         }
     }
 
+    public function testRefusesAFileLargerThanTheLimitWithoutNamingItsPath(): void
+    {
+        $file = $this->createFileWithContent(self::PDF);
+        $reader = new PdfReader(Profile::standard(), new ReaderSettings(maxPdfBytes: 3), null, $this->extractor());
+
+        try {
+            $reader->parsePdfFile($file);
+            self::fail('A file over the limit must be refused.');
+        } catch (PdfFileNotReadableException $exception) {
+            self::assertStringNotContainsString($file, $exception->getMessage());
+            self::assertStringContainsString('3 bytes', $exception->getMessage());
+        }
+    }
+
     public function testRefusesADirectoryAsFile(): void
     {
         $reader = new PdfReader(Profile::standard(), new ReaderSettings(), null, $this->extractor());

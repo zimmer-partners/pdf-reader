@@ -42,13 +42,16 @@ final readonly class PdfReader
      * OpenedPdf::parseDocument(), so that a page can be started between the two steps. The time budget of the
      * conversion starts here.
      *
+     * A document found in the cache is answered before the page limit is checked: readers with different limits that
+     * share a cache directory see each other's documents.
+     *
      * @throws TooManyPagesException         when the PDF has more pages than the settings allow
      * @throws TextExtractionFailedException when the pages cannot be counted
      */
     public function openPdf(string $pdf): OpenedPdf
     {
-        $key = CacheKey::forPdfAndProfile($pdf, $this->profile);
-        $cachedDocument = $this->cache?->findDocument($key);
+        $key = $this->cache === null ? null : CacheKey::forPdfAndProfile($pdf, $this->profile);
+        $cachedDocument = $key === null ? null : $this->cache->findDocument($key);
 
         if ($cachedDocument !== null) {
             return new OpenedPdf(null, $cachedDocument, null);
@@ -61,11 +64,7 @@ final readonly class PdfReader
             throw new TooManyPagesException($pageCount, $this->settings->maxPages);
         }
 
-        return new OpenedPdf(
-            $pageCount,
-            null,
-            fn(): Document => $this->convertAndStore($pdf, $pageCount, $budget, $key),
-        );
+        return new OpenedPdf($pageCount, null, $this->buildConversion($pdf, $pageCount, $budget, $key));
     }
 
     /**
@@ -93,14 +92,19 @@ final readonly class PdfReader
         }
 
         if ($sizeInBytes > $this->settings->maxPdfBytes) {
-            throw new PdfFileNotReadableException(sprintf('The PDF file is larger than the limit of %d bytes.', $this->settings->maxPdfBytes));
+            throw $this->createFileTooLargeException();
         }
 
+        // One byte more than allowed: a file that grew after the size check is still refused, and never read in full.
         // The warning is suppressed on purpose: a false result is turned into PdfFileNotReadableException right below.
-        $pdf = @file_get_contents($pdfFilePath);
+        $pdf = @file_get_contents($pdfFilePath, false, null, 0, $this->settings->maxPdfBytes + 1);
 
         if ($pdf === false) {
             throw new PdfFileNotReadableException('The PDF file cannot be read.');
+        }
+
+        if (strlen($pdf) > $this->settings->maxPdfBytes) {
+            throw $this->createFileTooLargeException();
         }
 
         return $this->parsePdf($pdf);
@@ -111,11 +115,24 @@ final readonly class PdfReader
         return $renderer->renderDocument($document);
     }
 
-    private function convertAndStore(string $pdf, int $pageCount, TimeBudget $budget, CacheKey $key): Document
+    private function createFileTooLargeException(): PdfFileNotReadableException
     {
-        $document = $this->converter->convert($pdf, $pageCount, $budget);
-        $this->cache?->storeDocument($key, $document);
+        return new PdfFileNotReadableException(sprintf('The PDF file is larger than the limit of %d bytes.', $this->settings->maxPdfBytes));
+    }
 
-        return $document;
+    /**
+     * @return \Closure(): Document converts the PDF and, when there is a cache, stores the document under the key
+     */
+    private function buildConversion(string $pdf, int $pageCount, TimeBudget $budget, ?CacheKey $key): \Closure
+    {
+        return function () use ($pdf, $pageCount, $budget, $key): Document {
+            $document = $this->converter->convert($pdf, $pageCount, $budget);
+
+            if ($key !== null) {
+                $this->cache?->storeDocument($key, $document);
+            }
+
+            return $document;
+        };
     }
 }
