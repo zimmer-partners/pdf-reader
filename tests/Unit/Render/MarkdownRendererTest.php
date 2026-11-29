@@ -539,6 +539,27 @@ final class MarkdownRendererTest extends TestCase
         self::assertStringContainsString("| ---: |\n", $this->render($document));
     }
 
+    public function testAMarkerInsideAFootnoteDefinitionIsAPlainNumber(): void
+    {
+        $document = new Document(null, [
+            TextBlock::paragraph('Text' . FootnoteMarker::encode(2)),
+            TextBlock::footnote(2, '2', 'Vgl. Zürich' . FootnoteMarker::encode(2) . '2023, Rz 155.'),
+        ]);
+
+        self::assertSame("Text[^2]\n\n[^2]: Vgl. Zürich22023, Rz 155.\n", $this->render($document));
+    }
+
+    public function testFootnotesThatReferToEachOtherWriteNoReferencesInTheirDefinitions(): void
+    {
+        $document = new Document(null, [
+            TextBlock::paragraph('A' . FootnoteMarker::encode(1) . ' B' . FootnoteMarker::encode(2)),
+            TextBlock::footnote(1, '1', 'siehe' . FootnoteMarker::encode(2)),
+            TextBlock::footnote(2, '2', 'siehe' . FootnoteMarker::encode(1)),
+        ]);
+
+        self::assertSame("A[^1] B[^2]\n\n[^1]: siehe2\n[^2]: siehe1\n", $this->render($document));
+    }
+
     private function render(Document $document): string
     {
         return (new MarkdownRenderer())->renderDocument($document);

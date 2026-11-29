@@ -58,9 +58,10 @@ final readonly class MarkdownRenderer implements Renderer
     {
         $footnotes = $this->collectFootnotesByNumber($document);
         $formatter = new MarkdownInlineFormatter($this->linkDetector, array_fill_keys(array_keys($footnotes), true));
+        $definitionFormatter = new MarkdownInlineFormatter($this->linkDetector, []);
 
         $chunks = $this->renderBlocksAsChunks($document->blocks, $formatter);
-        $chunks[] = [$this->renderFootnoteDefinitions($footnotes, $formatter), false];
+        $chunks[] = [$this->renderFootnoteDefinitions($footnotes, $definitionFormatter), false];
 
         return $this->joinChunks($chunks);
     }
@@ -269,6 +270,9 @@ final readonly class MarkdownRenderer implements Renderer
     }
 
     /**
+     * The formatter must know no footnotes: a marker inside a definition is written as its plain number, because a
+     * reference there would make a footnote refer to itself or to another one in a cycle that renderers loop on.
+     *
      * @param array<int, TextBlock> $footnotes
      */
     private function renderFootnoteDefinitions(array $footnotes, MarkdownInlineFormatter $formatter): string
