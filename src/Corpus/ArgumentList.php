@@ -34,6 +34,19 @@ final readonly class ArgumentList
         for ($index = 0; $index < count($arguments); ++$index) {
             $argument = $arguments[$index];
 
+            if ($argument === '--') {
+                // Everything after a bare "--" is a word, even when it starts with "--".
+                foreach (array_slice($arguments, $index + 1) as $word) {
+                    if ($command === '') {
+                        $command = $word;
+                    } else {
+                        $words[] = $word;
+                    }
+                }
+
+                break;
+            }
+
             if (!str_starts_with($argument, '--')) {
                 if ($command === '') {
                     $command = $argument;
@@ -48,7 +61,7 @@ final readonly class ArgumentList
 
             if (str_contains($name, '=')) {
                 [$name, $value] = explode('=', $name, 2);
-            } elseif (isset($arguments[$index + 1])) {
+            } elseif (isset($arguments[$index + 1]) && !str_starts_with($arguments[$index + 1], '--')) {
                 $value = $arguments[++$index];
             } else {
                 throw new \InvalidArgumentException(sprintf('Option --%s needs a value', $name));
@@ -58,6 +71,28 @@ final readonly class ArgumentList
         }
 
         return new self($command, $words, $options);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function optionNames(): array
+    {
+        return array_map('strval', array_keys($this->options));
+    }
+
+    /**
+     * @param list<string> $allowed the names of the options (without the dashes) that the command understands
+     *
+     * @throws \InvalidArgumentException for the first option that is not on the list
+     */
+    public function assertOnlyOptions(array $allowed): void
+    {
+        foreach ($this->optionNames() as $name) {
+            if (!in_array($name, $allowed, true)) {
+                throw new \InvalidArgumentException(sprintf('Unknown option --%s', $name));
+            }
+        }
     }
 
     public function option(string $name): ?string

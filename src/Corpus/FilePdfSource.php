@@ -28,19 +28,23 @@ final readonly class FilePdfSource implements PdfSource
         $path = $this->pathOf($location);
 
         if (!is_file($path)) {
-            throw new PdfSourceException(sprintf('"%s" is no file', $location));
+            throw new PdfSourceException(sprintf('"%s" is no file', $path));
         }
 
         $size = filesize($path);
 
-        if ($size === false || $size > $this->maxBytes) {
-            throw new PdfTooLargeException(sprintf('"%s" is larger than %d bytes', $location, $this->maxBytes));
+        if ($size === false) {
+            throw new PdfSourceException(sprintf('The size of "%s" cannot be read', $path));
+        }
+
+        if ($size > $this->maxBytes) {
+            throw new PdfTooLargeException(sprintf('"%s" is larger than %d bytes', $path, $this->maxBytes));
         }
 
         $bytes = file_get_contents($path);
 
         if ($bytes === false) {
-            throw new PdfSourceException(sprintf('"%s" cannot be read', $location));
+            throw new PdfSourceException(sprintf('"%s" cannot be read', $path));
         }
 
         return $bytes;

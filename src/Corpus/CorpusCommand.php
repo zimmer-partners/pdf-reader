@@ -30,6 +30,14 @@ final class CorpusCommand
     private const DEFAULT_MAX_PAGES = 60;
     private const LIMIT_OF_MAX_PAGES = 100;
     private const MAX_CHANGE_LINES_SHOWN = 200;
+    private const GLOBAL_OPTIONS = ['manifest', 'store', 'sources', 'worker', 'project'];
+    private const OWN_OPTIONS = [
+        'fetch' => ['limit', 'max-pages'],
+        'add' => ['max-pages'],
+        'run' => ['accept'],
+        'diff' => ['accept'],
+        'show' => [],
+    ];
 
     /**
      * @param resource                          $output          standard output of the tool
@@ -51,6 +59,12 @@ final class CorpusCommand
     {
         try {
             $parsed = ArgumentList::parse($arguments);
+            $ownOptions = self::OWN_OPTIONS[$parsed->command] ?? null;
+
+            if ($ownOptions !== null) {
+                $parsed->assertOnlyOptions([...self::GLOBAL_OPTIONS, ...$ownOptions]);
+            }
+
             $store = new CorpusStore($parsed->stringOption('store', self::DEFAULT_STORE) ?? self::DEFAULT_STORE);
 
             return match ($parsed->command) {
@@ -92,52 +106,55 @@ final class CorpusCommand
         $problems = 0;
         $manifestChanged = false;
 
-        foreach ($manifest->entries() as $entry) {
-            if ($worked >= $limit) {
-                break;
-            }
+        try {
+            foreach ($manifest->entries() as $entry) {
+                if ($worked >= $limit) {
+                    break;
+                }
 
-            if ($onlyIds !== [] && !in_array($entry->id, $onlyIds, true)) {
-                continue;
-            }
+                if ($onlyIds !== [] && !in_array($entry->id, $onlyIds, true)) {
+                    continue;
+                }
 
-            $needsRecording = !$store->isRecorded($entry->id, $maxPages);
-            $result = $fetcher->fetch($entry);
+                $needsRecording = !$store->isRecorded($entry->id, $maxPages);
+                $result = $fetcher->fetch($entry);
 
-            if ($result->status === FetchResult::DOWNLOADED) {
-                ++$worked;
-            }
+                if ($result->status === FetchResult::DOWNLOADED) {
+                    ++$worked;
+                }
 
-            if ($result->status !== FetchResult::PRESENT) {
-                $this->say(sprintf("%-10s %s %s\n", $result->status, $entry->id, $result->detail));
-            }
+                if ($result->status !== FetchResult::PRESENT) {
+                    $this->say(sprintf("%-10s %s %s\n", $result->status, $entry->id, $result->detail));
+                }
 
-            if ($entry->sha256 === '' && $result->sha256 !== '' && $result->isUsable()) {
-                $manifest = $manifest->with($entry->withSha256($result->sha256));
-                $manifestChanged = true;
-            }
+                if ($entry->sha256 === '' && $result->sha256 !== '' && $result->isUsable()) {
+                    $manifest = $manifest->with($entry->withSha256($result->sha256));
+                    $manifestChanged = true;
+                }
 
-            if (!$result->isUsable()) {
-                ++$problems;
-                continue;
-            }
-
-            if ($needsRecording) {
-                try {
-                    $outcome = $recorder->record($entry->id);
-                } catch (\RuntimeException $error) {
-                    $this->say(sprintf("%-10s %s %s\n", 'failed', $entry->id, $error->getMessage()));
+                if (!$result->isUsable()) {
                     ++$problems;
                     continue;
                 }
 
-                $outcome === PopplerRecorder::RECORDED ? ++$recorded : ++$skipped;
-                ++$worked;
-            }
-        }
+                if ($needsRecording) {
+                    try {
+                        $outcome = $recorder->record($entry->id);
+                    } catch (\RuntimeException $error) {
+                        $this->say(sprintf("%-10s %s %s\n", 'failed', $entry->id, $error->getMessage()));
+                        ++$problems;
+                        continue;
+                    }
 
-        if ($manifestChanged) {
-            $manifest->writeTo($manifestPath);
+                    $outcome === PopplerRecorder::RECORDED ? ++$recorded : ++$skipped;
+                    ++$worked;
+                }
+            }
+        } finally {
+            // Also when the loop stops with an exception: the hashes of the documents loaded so far are not lost.
+            if ($manifestChanged) {
+                $manifest->writeTo($manifestPath);
+            }
         }
 
         $this->say(sprintf("fetch: %d recorded, %d skipped (too many pages), %d problems; %d documents in the manifest\n", $recorded, $skipped, $problems, count($manifest->entries())));
@@ -148,7 +165,7 @@ final class CorpusCommand
     private function add(ArgumentList $arguments, CorpusStore $store): int
     {
         if (count($arguments->words) !== 2) {
-            throw new \InvalidArgumentException('Name the document and where its PDF is, e.g. "add contract-1 docs/contract-1.pdf".');
+            throw new \InvalidArgumentException('Name the document and where its PDF is, e.g. "add contract-1 docs/contract-1.pdf" (a relative path is resolved against the directory of the manifest).');
         }
 
         [$id, $location] = $arguments->words;
@@ -159,9 +176,24 @@ final class CorpusCommand
 
         $manifestPath = $this->manifestPath($arguments);
         $manifest = Manifest::fromFile($manifestPath);
-        $knownSha256 = $manifest->has($id) ? ($manifest->find($id)->sha256 ?? '') : '';
-        $manifest = $manifest->with(new ManifestEntry($id, $location, $knownSha256));
-        $manifest->writeTo($manifestPath);
+        $known = $manifest->find($id);
+
+        if ($known !== null && $known->location !== $location) {
+            throw new \InvalidArgumentException(sprintf('"%s" is already in the manifest with the location "%s"; remove its line from the manifest first', $id, $known->location));
+        }
+
+        $entry = new ManifestEntry($id, $location, $known === null ? '' : $known->sha256);
+        $manifest->with($entry);
+        $result = (new PdfFetcher($this->sources($arguments, $manifestPath), $store))->fetch($entry);
+
+        if (!$result->isUsable()) {
+            // The manifest stays as it was: a line for a document that cannot be loaded would break every later fetch.
+            $this->say(sprintf("%-10s %s %s\n", $result->status, $id, $result->detail));
+
+            return 1;
+        }
+
+        $manifest->with($entry->withSha256($result->sha256))->writeTo($manifestPath);
         $this->say(sprintf("added %s %s\n", $id, $location));
 
         return $this->fetch($arguments, $store, $manifestPath, [$id]);
@@ -172,6 +204,11 @@ final class CorpusCommand
         $runner = new ProcessRunner();
         $sources = new SourceTree($runner, $arguments->stringOption('project', '.') ?? '.');
         $worker = $arguments->stringOption('worker', __DIR__ . '/../../bin/corpus-structure') ?? '';
+
+        if (!is_file($worker)) {
+            throw new \InvalidArgumentException(sprintf('--worker "%s" is no file', $worker));
+        }
+
         $run = new CorpusRun($store, $sources, $runner, $worker);
         $base = $arguments->words[0] ?? $sources->latestTag();
         $head = $arguments->words[1] ?? 'HEAD';

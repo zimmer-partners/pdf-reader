@@ -60,6 +60,16 @@ final class FilePdfSourceTest extends TestCase
         }
     }
 
+    public function testTheMessageForAMissingRelativeFileShowsTheResolvedPath(): void
+    {
+        try {
+            (new FilePdfSource($this->directory))->loadPdf('docs/missing.pdf');
+            self::fail('Loaded a missing file');
+        } catch (PdfSourceException $error) {
+            self::assertStringContainsString($this->directory . '/docs/missing.pdf', $error->getMessage());
+        }
+    }
+
     public function testAFileOverTheSizeLimitIsRefused(): void
     {
         $this->expectException(PdfTooLargeException::class);

@@ -36,6 +36,39 @@ final class ArgumentListTest extends TestCase
         self::assertNull($arguments->stringOption('store'));
     }
 
+    public function testAnOptionValueThatLooksLikeAnOptionIsRefused(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('--manifest needs a value');
+
+        ArgumentList::parse(['fetch', '--manifest', '--store', 'var']);
+    }
+
+    public function testABareDoubleDashEndsTheOptions(): void
+    {
+        $arguments = ArgumentList::parse(['show', '--store', 'x', '--', '--odd-id', '--limit']);
+
+        self::assertSame(['--odd-id', '--limit'], $arguments->words);
+        self::assertSame(['store'], $arguments->optionNames());
+    }
+
+    public function testRefusesAnOptionThatIsNotOnTheList(): void
+    {
+        $arguments = ArgumentList::parse(['fetch', '--limit', '3', '--limt', '5']);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Unknown option --limt');
+
+        $arguments->assertOnlyOptions(['limit', 'max-pages']);
+    }
+
+    public function testAcceptsOptionsThatAreOnTheList(): void
+    {
+        ArgumentList::parse(['fetch', '--limit', '3'])->assertOnlyOptions(['limit', 'store']);
+
+        self::addToAssertionCount(1);
+    }
+
     public function testNoArgumentsMeanNoCommand(): void
     {
         self::assertSame('', ArgumentList::parse([])->command);

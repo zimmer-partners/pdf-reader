@@ -19,6 +19,7 @@ final class CorpusCommandTest extends TestCase
 
     private string $directory;
     private StubPdfRecorder $recorder;
+    private ?PdfRecorder $replacementRecorder = null;
     /** @var list<int> */
     private array $maxPagesAsked = [];
 
@@ -126,6 +127,91 @@ final class CorpusCommandTest extends TestCase
         self::assertSame('loc-b', Manifest::fromFile($this->directory . '/manifest.tsv')->find('two')?->location);
         self::assertSame(['two'], $this->recorder->recordedIds);
         self::assertFileDoesNotExist($this->directory . '/store/pdf/one.pdf');
+    }
+
+    public function testAddLeavesTheManifestAloneWhenThePdfCannotBeLoaded(): void
+    {
+        $this->writeManifest("one\tloc-a\n");
+
+        [$status, $output] = $this->runCommand(['add', 'broken', 'loc-bad']);
+
+        self::assertSame(1, $status);
+        self::assertStringContainsString('failed     broken', $output);
+        self::assertSame("one\tloc-a\n", file_get_contents($this->directory . '/manifest.tsv'));
+        self::assertSame([], $this->recorder->recordedIds);
+    }
+
+    public function testAddRefusesAnIdThatIsListedWithAnotherLocationButAcceptsTheSameOne(): void
+    {
+        $this->writeManifest("one\tloc-a\n");
+
+        [$status, , $errors] = $this->runCommand(['add', 'one', 'loc-b']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('remove', $errors);
+        self::assertSame('loc-a', Manifest::fromFile($this->directory . '/manifest.tsv')->find('one')?->location);
+
+        [$again] = $this->runCommand(['add', 'one', 'loc-a']);
+
+        self::assertSame(0, $again);
+    }
+
+    public function testFetchKeepsTheHashesGatheredSoFarWhenItStopsWithAnException(): void
+    {
+        $this->writeManifest("one\tloc-a\ntwo\tloc-b\n");
+        $this->replacementRecorder = new class implements PdfRecorder {
+            public function record(string $id): string
+            {
+                throw new \LogicException('recorder broke');
+            }
+        };
+
+        try {
+            $this->runCommand(['fetch']);
+            self::fail('The exception was swallowed');
+        } catch (\LogicException) {
+            self::addToAssertionCount(1);
+        }
+
+        self::assertSame(hash('sha256', self::PDF_A), Manifest::fromFile($this->directory . '/manifest.tsv')->find('one')?->sha256);
+    }
+
+    public function testAnOptionThatTheCommandDoesNotKnowIsRefusedByName(): void
+    {
+        $this->writeManifest("one\tloc-a\n");
+        $this->makeSnapshot('a', ['doc' => ['[PARAGRAPH] x']]);
+
+        $calls = [
+            'limt' => ['fetch', '--limt', '5'],
+            'limit' => ['diff', 'a', 'a', '--limit', '1'],
+            'accept' => ['show', 'doc', 'a', 'a', '--accept', 'tables:doc'],
+            'max-pages' => ['run', '--max-pages', '3'],
+        ];
+
+        foreach ($calls as $option => $arguments) {
+            [$status, , $errors] = $this->runCommand($arguments);
+
+            self::assertSame(2, $status, $option);
+            self::assertStringContainsString('Unknown option --' . $option, $errors);
+        }
+
+        self::assertSame([], $this->recorder->recordedIds, 'nothing ran');
+    }
+
+    public function testAnOptionValueThatLooksLikeAnOptionIsRefused(): void
+    {
+        [$status, , $errors] = $this->runCommand(['fetch', '--manifest', '--store']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('--manifest needs a value', $errors);
+    }
+
+    public function testTheWorkerMustBeAFile(): void
+    {
+        [$status, , $errors] = $this->runCommand(['run', 'HEAD', 'HEAD', '--worker', $this->directory . '/nothing.php']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('--worker', $errors);
     }
 
     public function testAddRefusesABadIdAndAMissingLocation(): void
@@ -287,7 +373,7 @@ final class CorpusCommandTest extends TestCase
         $recorderFactory = function (int $maxPages): PdfRecorder {
             $this->maxPagesAsked[] = $maxPages;
 
-            return $this->recorder;
+            return $this->replacementRecorder ?? $this->recorder;
         };
         $status = (new CorpusCommand($output, $errors, $recorderFactory))->run([...$arguments, ...$options]);
         rewind($output);
