@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Cache;
+
+use InvalidArgumentException;
+use PdfReader\Exception\PdfFileNotReadableException;
+use PdfReader\Profile\Profile;
+use PdfReader\Structure\StructureStage;
+
+/**
+ * Names one cached result: the document that a profile made from a PDF file.
+ *
+ * The key is a hash of the PDF file's content, the name and the version of the profile, FORMAT_VERSION and the ordered
+ * class names of the profile's stages. Two profiles for the same PDF never share an entry. The class names are a safety
+ * net: they catch added, removed and reordered stages, but not changed constructor arguments of a stage, so whoever
+ * changes those raises the profile's version.
+ *
+ * The value is 64 hex characters, so it is safe as a file name.
+ */
+final readonly class CacheKey
+{
+    /**
+     * Belongs to the library because it depends on the heuristics. Raise it when a change of the library changes what
+     * a profile makes of a PDF (a stage, the layout reader, the raw data), so that every older entry becomes unused.
+     */
+    public const FORMAT_VERSION = 1;
+
+    private const VALUE_PATTERN = '/^[0-9a-f]{64}$/D';
+    private const HASH_ALGORITHM = 'sha256';
+
+    /**
+     * @throws InvalidArgumentException when the value is not a 64 character hex string
+     */
+    public function __construct(public string $value)
+    {
+        if (preg_match(self::VALUE_PATTERN, $value) !== 1) {
+            throw new InvalidArgumentException('A cache key is a 64 character hex string.');
+        }
+    }
+
+    /**
+     * @throws PdfFileNotReadableException when the PDF file does not exist or cannot be read
+     */
+    public static function forPdfFileAndProfile(string $pdfFilePath, Profile $profile): self
+    {
+        $pdfHash = is_file($pdfFilePath) ? @hash_file(self::HASH_ALGORITHM, $pdfFilePath) : false;
+
+        if ($pdfHash === false) {
+            throw new PdfFileNotReadableException('The PDF file cannot be read, so no cache key can be made for it.');
+        }
+
+        $stageClassNames = array_map(static fn(StructureStage $stage): string => $stage::class, $profile->stages);
+        $parts = json_encode(
+            [self::FORMAT_VERSION, $pdfHash, $profile->name, $profile->version, $stageClassNames],
+            JSON_THROW_ON_ERROR,
+        );
+
+        return new self(hash(self::HASH_ALGORITHM, $parts));
+    }
+}
