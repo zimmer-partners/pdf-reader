@@ -10,9 +10,6 @@ namespace PdfReader\Corpus;
  */
 final readonly class SnapshotSummary
 {
-    /** Moves to CorpusStore::isDocumentId() in the next step. */
-    private const ID_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/';
-
     /**
      * @param array<string, DocumentCounts> $documents by id
      * @param array<string, string>         $meta
@@ -29,7 +26,7 @@ final readonly class SnapshotSummary
         foreach (glob($directory . '/*.txt') ?: [] as $file) {
             $id = basename($file, '.txt');
 
-            if (preg_match(self::ID_PATTERN, $id) === 1) {
+            if (CorpusStore::isDocumentId($id)) {
                 $documents[$id] = DocumentCounts::fromLines(file($file, FILE_IGNORE_NEW_LINES) ?: []);
             }
         }

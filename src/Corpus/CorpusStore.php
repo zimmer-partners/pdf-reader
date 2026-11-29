@@ -1,0 +1,154 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Corpus;
+
+/**
+ * Where the corpus keeps its files: the paths below its root (default `var/corpus/`), and nothing else. Document ids and snapshot
+ * names are checked, so no path can leave the directory.
+ *
+ * pdf/<id>.pdf, poppler/<id>/{layout.xml,images.txt,page-<n>.svg,meta.json}, snapshots/<name>/
+ */
+final readonly class CorpusStore
+{
+    private const ID_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/D';
+    private const NAME_PATTERN = '/^[A-Za-z0-9._-]+$/';
+
+    public function __construct(public string $root) {}
+
+    public function pdfPath(string $id): string
+    {
+        return $this->root . '/pdf/' . self::checkedId($id) . '.pdf';
+    }
+
+    public function recordingDirectory(string $id): string
+    {
+        return $this->root . '/poppler/' . self::checkedId($id);
+    }
+
+    public function layoutPath(string $id): string
+    {
+        return $this->recordingDirectory($id) . '/layout.xml';
+    }
+
+    public function imagesPath(string $id): string
+    {
+        return $this->recordingDirectory($id) . '/images.txt';
+    }
+
+    public function metaPath(string $id): string
+    {
+        return $this->recordingDirectory($id) . '/meta.json';
+    }
+
+    public function svgPath(string $id, int $page): string
+    {
+        return $this->recordingDirectory($id) . '/page-' . $page . '.svg';
+    }
+
+    public function snapshotDirectory(string $name): string
+    {
+        if (preg_match(self::NAME_PATTERN, $name) !== 1 || $name === '.' || $name === '..') {
+            throw new \InvalidArgumentException(sprintf('"%s" is no snapshot name', $name));
+        }
+
+        return $this->root . '/snapshots/' . $name;
+    }
+
+    /**
+     * @return list<string> the documents whose poppler output is complete (the layout is written last), in natural order
+     */
+    public function recordedIds(): array
+    {
+        $ids = [];
+
+        foreach (glob($this->root . '/poppler/*/layout.xml') ?: [] as $file) {
+            $id = basename(dirname($file));
+
+            if (self::isDocumentId($id)) {
+                $ids[] = $id;
+            }
+        }
+
+        usort($ids, strnatcmp(...));
+
+        return $ids;
+    }
+
+    /**
+     * @return array<int, string> page number (from 1) => path of the drawing, in page order
+     */
+    public function svgPages(string $id): array
+    {
+        $pages = [];
+
+        foreach (glob($this->recordingDirectory($id) . '/page-*.svg') ?: [] as $file) {
+            if (preg_match('/page-(\d+)\.svg$/', $file, $match) === 1) {
+                $pages[(int) $match[1]] = $file;
+            }
+        }
+
+        ksort($pages);
+
+        return $pages;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function snapshotNames(): array
+    {
+        $names = array_map('basename', glob($this->root . '/snapshots/*', GLOB_ONLYDIR) ?: []);
+        sort($names);
+
+        return $names;
+    }
+
+    public static function isDocumentId(string $text): bool
+    {
+        return preg_match(self::ID_PATTERN, $text) === 1 && !str_contains($text, '..');
+    }
+
+    /**
+     * A document is recorded when its layout is there (it is written last), or when it was skipped for having more pages
+     * than the limit asked for now. Meta without a layout is an interrupted recording and counts as not recorded.
+     */
+    public function isRecorded(string $id, int $maxPages): bool
+    {
+        if (is_file($this->layoutPath($id))) {
+            return true;
+        }
+
+        $meta = json_decode((string) @file_get_contents($this->metaPath($id)), true);
+
+        return is_array($meta) && isset($meta['skipped']) && is_int($meta['maxPages'] ?? null) && $meta['maxPages'] >= $maxPages;
+    }
+
+    /**
+     * Writes through a temporary file and renames it: a process that is killed leaves no half file under the final name.
+     */
+    public function writeFile(string $path, string $content): void
+    {
+        $this->makeDirectory(dirname($path));
+        $temporary = $path . '.part';
+        file_put_contents($temporary, $content);
+        rename($temporary, $path);
+    }
+
+    public function makeDirectory(string $path): void
+    {
+        if (!is_dir($path)) {
+            mkdir($path, 0700, true);
+        }
+    }
+
+    private static function checkedId(string $id): string
+    {
+        if (!self::isDocumentId($id)) {
+            throw new \InvalidArgumentException(sprintf('"%s" is no document id', $id));
+        }
+
+        return $id;
+    }
+}
