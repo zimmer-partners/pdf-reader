@@ -92,8 +92,8 @@ final class HtmlRenderer implements Renderer
     /**
      * Headings stay plain text: they are anchors and entries of the table of contents, a link inside would compete.
      *
-     * @param int    $headingLevel for a heading: its level without skipped levels
-     * @param int    $tableNumber  for a table: its number in the document, from 1
+     * @param int $headingLevel for a heading: its level without skipped levels
+     * @param int $tableNumber  for a table: its number in the document, from 1
      */
     private function renderTextBlock(TextBlock $block, int $headingLevel, int $tableNumber, InlineTextFormatter $formatter): string
     {
@@ -157,8 +157,8 @@ final class HtmlRenderer implements Renderer
     /**
      * Where the PDF shows figures (images) or graphics (vector drawings), a grey placeholder with a symbol and a short
      * text stands in the text: "Abbildung im PDF, Seite 17", "3 Grafiken im PDF, Seite 31". The whole area is one link to
-     * that page of the PDF (the #page fragment opens it there in the PDF viewers of the browsers). Many on one page are
-     * not counted.
+     * that page of the PDF (the #page fragment opens it there in the PDF viewers of the browsers); without a PDF address
+     * it is a plain span with the same content. Many on one page are not counted.
      *
      * @param string $icon     the inline symbol, hidden from screen readers
      * @param string $singular the name of one ("Abbildung", "Grafik")
