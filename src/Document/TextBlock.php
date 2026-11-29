@@ -1,0 +1,265 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Document;
+
+/**
+ * One block of the reflowed text: a heading, a paragraph, a table of contents, a list item, a footnote, a table, or the
+ * hint at figures (images) or graphics (vector drawings) of a PDF page. Plain text, escaped when it is rendered; footnote
+ * markers inside the text are FootnoteMarker placeholders. The factories remove symbol font characters
+ * (SymbolFontCharacters), so the text of no block shows them. Tables and hints have no text of their own. A paragraph
+ * or a list item can be part of a quote (asQuote): the page shows consecutive quoted blocks as one block quote.
+ */
+final readonly class TextBlock
+{
+    public const MAX_HEADING_LEVEL = 4;
+    public const MAX_LIST_LEVEL = 4;
+
+    /**
+     * @param int            $level   for headings: 1 (chapter) to 4; for list items: the nesting depth 1 to 4
+     * @param ?string        $anchor  only for headings: the id that the table of contents links to
+     * @param list<TocEntry> $entries only for a table of contents
+     * @param ?string        $marker  for list items: the marker as shown ("•", "1.", "a)"); for footnotes: the number as printed
+     * @param ?int           $number  for footnotes: the number of the footnote in the whole document (unique);
+     *                                for figure and graphic hints: the PDF page (from 1)
+     * @param list<TableRow> $rows    only for tables
+     * @param ?int           $count   only for figure and graphic hints: the number of figures or graphics
+     * @param bool           $quoted  only for paragraphs and list items: the block is part of a quoted text
+     */
+    public function __construct(
+        public BlockKind $kind,
+        public string $text,
+        public int $level = 1,
+        public ?string $anchor = null,
+        public array $entries = [],
+        public ?string $marker = null,
+        public ?int $number = null,
+        public array $rows = [],
+        public ?int $count = null,
+        public bool $quoted = false,
+    ) {
+    }
+
+    /**
+     * The same block as part of a quote. Only paragraphs and list items can be quoted; every other block stays as it is.
+     */
+    public function asQuote(): self
+    {
+        if ($this->kind !== BlockKind::Paragraph && $this->kind !== BlockKind::ListItem) {
+            return $this;
+        }
+
+        return new self($this->kind, $this->text, $this->level, $this->anchor, $this->entries, $this->marker, $this->number, $this->rows, $this->count, true);
+    }
+
+    public static function paragraph(string $text): self
+    {
+        return new self(BlockKind::Paragraph, SymbolFontCharacters::remove($text));
+    }
+
+    public static function heading(string $text, int $level, ?string $anchor): self
+    {
+        return new self(BlockKind::Heading, SymbolFontCharacters::remove($text), max(1, min(self::MAX_HEADING_LEVEL, $level)), $anchor);
+    }
+
+    /**
+     * @param list<TocEntry> $entries
+     */
+    public static function tableOfContents(string $title, array $entries): self
+    {
+        return new self(BlockKind::TableOfContents, SymbolFontCharacters::remove($title), entries: $entries);
+    }
+
+    public static function listItem(string $marker, int $level, string $text): self
+    {
+        return new self(BlockKind::ListItem, SymbolFontCharacters::remove($text), max(1, min(self::MAX_LIST_LEVEL, $level)), marker: $marker);
+    }
+
+    /**
+     * @param int    $number         the number of the footnote in the whole document, used for the anchors
+     * @param string $printedNumber  the number as the PDF prints it (numbers may start again on every page)
+     */
+    public static function footnote(int $number, string $printedNumber, string $text): self
+    {
+        return new self(BlockKind::Footnote, SymbolFontCharacters::remove($text), marker: $printedNumber, number: $number);
+    }
+
+    /**
+     * @param non-empty-list<TableRow> $rows
+     */
+    public static function table(array $rows): self
+    {
+        return new self(BlockKind::Table, '', rows: $rows);
+    }
+
+    /**
+     * @param int $page  the PDF page with the figures, from 1
+     * @param int $count how many figures the page shows
+     */
+    public static function figureHint(int $page, int $count): self
+    {
+        return new self(BlockKind::FigureHint, '', number: max(1, $page), count: max(1, $count));
+    }
+
+    /**
+     * @param int $page  the PDF page with the graphics, from 1
+     * @param int $count how many graphics the hint stands for
+     */
+    public static function graphicHint(int $page, int $count): self
+    {
+        return new self(BlockKind::GraphicHint, '', number: max(1, $page), count: max(1, $count));
+    }
+
+    /**
+     * The text a reader sees in the block: for a table the texts of its cells, for the other blocks their text.
+     */
+    public function readableText(): string
+    {
+        if ($this->kind !== BlockKind::Table) {
+            return $this->text;
+        }
+
+        $texts = [];
+        foreach ($this->rows as $row) {
+            foreach ($row->cells as $cell) {
+                $texts[] = $cell->text;
+            }
+        }
+
+        return implode(' ', $texts);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
+    {
+        $data = ['kind' => $this->kind->value, 'text' => $this->text];
+
+        if ($this->kind === BlockKind::Heading) {
+            $data['level'] = $this->level;
+            $data['anchor'] = $this->anchor;
+        }
+
+        if ($this->kind === BlockKind::TableOfContents) {
+            $data['entries'] = array_map(static fn (TocEntry $entry): array => $entry->toArray(), $this->entries);
+        }
+
+        if ($this->kind === BlockKind::ListItem) {
+            $data['marker'] = $this->marker;
+            $data['level'] = $this->level;
+        }
+
+        if ($this->kind === BlockKind::Footnote) {
+            $data['number'] = $this->number;
+            $data['marker'] = $this->marker;
+        }
+
+        if ($this->kind === BlockKind::Table) {
+            $data['rows'] = array_map(static fn (TableRow $row): array => $row->toArray(), $this->rows);
+        }
+
+        if ($this->kind === BlockKind::FigureHint || $this->kind === BlockKind::GraphicHint) {
+            $data['number'] = $this->number;
+            $data['count'] = $this->count;
+        }
+
+        if ($this->quoted) {
+            $data['quoted'] = true;
+        }
+
+        return $data;
+    }
+
+    /**
+     * @param array<mixed> $data
+     */
+    public static function fromArray(array $data): ?self
+    {
+        $kind = is_string($data['kind'] ?? null) ? BlockKind::tryFrom($data['kind']) : null;
+
+        if ($kind === null || !is_string($data['text'] ?? null)) {
+            return null;
+        }
+
+        $block = match ($kind) {
+            BlockKind::TableOfContents => self::tableOfContentsFromArray($data['text'], $data),
+            BlockKind::Heading => self::heading(
+                $data['text'],
+                is_int($data['level'] ?? null) ? $data['level'] : 1,
+                is_string($data['anchor'] ?? null) ? $data['anchor'] : null,
+            ),
+            BlockKind::ListItem => is_string($data['marker'] ?? null) && is_int($data['level'] ?? null)
+                ? self::listItem($data['marker'], $data['level'], $data['text'])
+                : null,
+            BlockKind::Footnote => is_int($data['number'] ?? null) && $data['number'] >= 1 && is_string($data['marker'] ?? null)
+                ? self::footnote($data['number'], $data['marker'], $data['text'])
+                : null,
+            BlockKind::Paragraph => self::paragraph($data['text']),
+            BlockKind::Table => self::tableFromArray($data),
+            BlockKind::FigureHint => self::hasPageAndCount($data) ? self::figureHint($data['number'], $data['count']) : null,
+            BlockKind::GraphicHint => self::hasPageAndCount($data) ? self::graphicHint($data['number'], $data['count']) : null,
+        };
+
+        return $block !== null && ($data['quoted'] ?? false) === true ? $block->asQuote() : $block;
+    }
+
+    /**
+     * A hint needs its page and its count, both whole numbers from 1.
+     *
+     * @param array<mixed> $data
+     *
+     * @phpstan-assert-if-true array{number: int, count: int} $data
+     */
+    private static function hasPageAndCount(array $data): bool
+    {
+        return is_int($data['number'] ?? null) && $data['number'] >= 1 && is_int($data['count'] ?? null) && $data['count'] >= 1;
+    }
+
+    /**
+     * A table needs a list of at least one row, every row the same number of cells and only the first row may be a
+     * header row, so the page never shows a ragged table or a header in the middle.
+     *
+     * @param array<mixed> $data
+     */
+    private static function tableFromArray(array $data): ?self
+    {
+        if (!is_array($data['rows'] ?? null) || $data['rows'] === [] || !array_is_list($data['rows'])) {
+            return null;
+        }
+
+        $rows = [];
+        foreach ($data['rows'] as $rowData) {
+            $row = is_array($rowData) ? TableRow::fromArray($rowData) : null;
+
+            if ($row === null || ($rows !== [] && ($row->header || count($row->cells) !== count($rows[0]->cells)))) {
+                return null;
+            }
+
+            $rows[] = $row;
+        }
+
+        return self::table($rows);
+    }
+
+    /**
+     * @param array<mixed> $data
+     */
+    private static function tableOfContentsFromArray(string $title, array $data): ?self
+    {
+        $entries = [];
+
+        foreach (is_array($data['entries'] ?? null) ? $data['entries'] : [] as $entryData) {
+            $entry = is_array($entryData) ? TocEntry::fromArray($entryData) : null;
+
+            if ($entry === null) {
+                return null;
+            }
+
+            $entries[] = $entry;
+        }
+
+        return self::tableOfContents($title, $entries);
+    }
+}
