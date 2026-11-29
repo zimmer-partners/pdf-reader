@@ -486,7 +486,7 @@ final class MarkdownRendererTest extends TestCase
             TextBlock::footnote(1, '1', 'Note'),
         ]);
 
-        self::assertSame("## Zwei\n\n[^1]: Note\n", $this->render($document));
+        self::assertSame("# Zwei\n\n[^1]: Note\n", $this->render($document));
     }
 
     public function testAHeadingLevelBelowOneStillGetsAHash(): void
@@ -558,6 +558,35 @@ final class MarkdownRendererTest extends TestCase
         ]);
 
         self::assertSame("A[^1] B[^2]\n\n[^1]: siehe2\n[^2]: siehe1\n", $this->render($document));
+    }
+
+    public function testASublistThatStartsWithANumberOtherThanOneNeedsNoBlankLineBelowAnEmptyItem(): void
+    {
+        $document = new Document(null, [
+            TextBlock::listItem('•', 1, ''),
+            TextBlock::listItem('2.', 2, 'x'),
+            TextBlock::listItem('•', 1, 'z'),
+        ]);
+
+        self::assertSame("- \n  2. x\n- z\n", $this->render($document));
+    }
+
+    public function testAHeadingWithoutTextDoesNotCountForTheHeadingLevel(): void
+    {
+        $document = new Document(null, [
+            TextBlock::heading('Eins', 1, null),
+            TextBlock::heading(FootnoteMarker::encode(1), 2, null),
+            TextBlock::heading('Drei', 3, null),
+        ]);
+
+        self::assertSame("# Eins\n\n## Drei\n", $this->render($document));
+    }
+
+    public function testACellWithOnlyAPlaceholderCharacterIsEmptyEvenWhenBold(): void
+    {
+        $document = new Document(null, [TextBlock::table([new TableRow([new TableCell("\u{E000}", bold: true)])])]);
+
+        self::assertSame("|   |\n| --- |\n|  |\n", $this->render($document));
     }
 
     private function render(Document $document): string

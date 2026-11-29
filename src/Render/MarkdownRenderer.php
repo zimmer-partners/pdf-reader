@@ -96,12 +96,18 @@ final readonly class MarkdownRenderer implements Renderer
     {
         $chunks = [];
         $slugsByAnchor = $this->buildSlugsByAnchor($blocks);
-        // The rendered level of the latest heading (1 = #), 0 before the first one.
+        // The rendered level of the latest written heading (1 = #), 0 before the first one; a heading without text is not
+        // written and does not count.
         $headingLevel = 0;
 
         foreach ($this->groupConsecutiveListItems($blocks) as $blockOrList) {
             if (is_array($blockOrList)) {
                 $chunks[] = [$this->renderList($blockOrList, $formatter), $blockOrList[0]->quoted];
+                continue;
+            }
+
+            if ($blockOrList->kind === BlockKind::Heading && $this->buildPlainHeadingText($blockOrList->text) === '') {
+                $chunks[] = ['', false];
                 continue;
             }
 
@@ -169,13 +175,12 @@ final readonly class MarkdownRenderer implements Renderer
     }
 
     /**
-     * One line; nothing for a heading without text, which still counts for the levels and the anchors.
+     * One line for a heading that has text; a heading without text is not written and does not count for the levels
+     * (the caller skips it), and it gets no anchor from the slugger, which never counts an empty one.
      */
     private function renderHeading(string $text, int $headingLevel): string
     {
-        $plainText = $this->buildPlainHeadingText($text);
-
-        return $plainText === '' ? '' : str_repeat('#', $headingLevel) . ' ' . MarkdownText::escape($plainText);
+        return str_repeat('#', $headingLevel) . ' ' . MarkdownText::escape($this->buildPlainHeadingText($text));
     }
 
     /**
@@ -290,6 +295,8 @@ final readonly class MarkdownRenderer implements Renderer
      * Consecutive list items as nested lists, nested by the same rule as the HTML renderer: a deeper item opens a list
      * inside the item before it (a jump of several levels counts as one), a shallower item closes the lists below its
      * level. A nested list is indented by the width of the marker of its parent item, so that it belongs to the item.
+     * A nested ordered list that does not start with 1 gets a blank line before it, because only "1." may interrupt the
+     * text of the parent item; GFM has no other way, and the blank line makes the parent list loose.
      *
      * @param non-empty-list<TextBlock> $items
      */
@@ -299,24 +306,28 @@ final readonly class MarkdownRenderer implements Renderer
         $openLevels = [];
         $markerWidths = [];
         $lines = [];
+        $previousItemText = '';
 
         foreach ($items as $item) {
             $openLevelCount = count($openLevels);
             $openLevels = $this->trackOpenLevels($openLevels, $item->level);
             $markerWidths = array_pad(array_slice($markerWidths, 0, count($openLevels)), count($openLevels), 0);
 
+            // The real marker is ASCII ("- ", "2. "), so its length in bytes is its width.
             $marker = $this->buildListMarker($item);
-            $markerWidths[array_key_last($markerWidths)] = mb_strlen($marker);
+            $markerWidths[array_key_last($markerWidths)] = strlen($marker);
+            $itemText = $this->buildItemText($item, $formatter);
 
             $indentation = str_repeat(' ', array_sum(array_slice($markerWidths, 0, -1)));
             $opensSublist = count($openLevels) > $openLevelCount && $openLevelCount > 0;
 
-            // Only a list that starts with 1 may interrupt the text of the item above it.
-            if ($opensSublist && $this->isNumberedMarkerOtherThanOne($marker)) {
+            // Only a list that starts with 1 may interrupt the text of the item above it; an item without text has none.
+            if ($opensSublist && $previousItemText !== '' && $this->isNumberedMarkerOtherThanOne($marker)) {
                 $lines[] = '';
             }
 
-            array_push($lines, ...$this->buildItemLines($indentation, $marker, $this->buildItemText($item, $formatter)));
+            array_push($lines, ...$this->buildItemLines($indentation, $marker, $itemText));
+            $previousItemText = $itemText;
         }
 
         return implode("\n", $lines);
