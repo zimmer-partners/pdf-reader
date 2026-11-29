@@ -159,7 +159,7 @@ final class LinkDetectorTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        new LinkDetector(new InvalidPatternReferenceLinker());
+        new LinkDetector(new InvalidPatternReferenceLinker('(abc'));
     }
 
     public function testTheCombinedPatternHasTheReferenceAsItsLastAlternative(): void
@@ -1139,7 +1139,7 @@ final class MarkdownRendererTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        new MarkdownRenderer(new InvalidPatternReferenceLinker());
+        new MarkdownRenderer(new InvalidPatternReferenceLinker('(abc'));
     }
 
     private function render(Document $document): string
