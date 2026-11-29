@@ -44,4 +44,48 @@ Commands (all through Composer):
 
 ### Corpus tool (`bin/corpus`)
 
-Compares the structure of a set of real PDFs between two git states. It needs `git` and the poppler tools above. The URL loader for the corpus needs a way to download files; the exact requirement is fixed in the design.
+Compares the structure of a set of real PDFs between two git states, so that a change of a heuristic is proven on many documents before it is released. It needs `git` and the poppler tools above. Loading PDFs from addresses needs the PHP extension `curl` (a corpus of local files works without it).
+
+```
+composer corpus -- fetch [ID...] [--limit N] [--max-pages N]
+composer corpus -- add ID LOCATION
+composer corpus -- run [BASE [HEAD]] [--accept KIND:ID ...]
+composer corpus -- diff A B [--accept KIND:ID ...]
+composer corpus -- show ID [A B]
+```
+
+- `fetch` loads the PDFs of the manifest that are not in the store and records the poppler output of each once (`--limit` counts loads and recordings; `--max-pages` skips longer documents, default 60, at most 100). It writes the SHA-256 of a loaded PDF into the manifest. A stored PDF that no longer matches the SHA-256 is reported and kept.
+- `add ID LOCATION` puts one document into the manifest and fetches only that one.
+- `run` structures the recorded documents with two git states of the project (default: the latest tag against `HEAD`; commit first, uncommitted changes are not part of a state), writes a snapshot for each and prints the comparison.
+- `diff A B` compares two snapshots (names in the store or directories); `show ID [A B]` prints the changed blocks of one document (default: the last `run`).
+
+Options of every command: `--manifest FILE` (default `tests/Corpus/manifest.tsv`), `--store DIR` (default `var/corpus`), `--sources FILE`, `--worker FILE`, `--project DIR` (the git repository whose states `run` compares, default the current directory).
+
+**Manifest.** One document per line, separated by tabs: id, location of the PDF, SHA-256 (may be empty until the first load). Lines starting with `#` are comments; the tool rewrites the file without them. An id is a file name: letters, digits, `.`, `_`, `-`, at most 80 characters, no `..`. A location is an address, a file path (relative paths are resolved against the directory of the manifest) or anything one of your own sources understands.
+
+**Store.** `<store>/pdf/<id>.pdf`, `<store>/poppler/<id>/{layout.xml,images.txt,page-N.svg,meta.json}` (the raw poppler output, recorded once with the poppler of the machine) and `<store>/snapshots/<name>/{<id>.txt,summary.tsv,meta.json}`. Keep the store out of version control. Snapshots of two poppler versions are not comparable; the report says so.
+
+**Guardrails.** `run` and `diff` exit with 1 when the number of tables or of figure or graphic hints of a document changed, a document lost text, or a document cannot be structured any more. A wanted change is accepted for one call with `--accept KIND:ID`, the kinds being `tables`, `hints`, `text` and `broken`. Exit code 2 means a bad call.
+
+**Own sources.** `fetch` asks the sources in order and the first that supports a location loads it. The default is files, then http and https addresses. Pass `--sources FILE` with a PHP file that returns a list of objects that implement `PdfReader\Corpus\PdfSource`, for example for business numbers of a project that a search service turns into PDF addresses:
+
+```php
+<?php
+
+use PdfReader\Corpus\FilePdfSource;
+use PdfReader\Corpus\PdfSource;
+
+return [new class implements PdfSource {
+    public function supports(string $location): bool
+    {
+        return str_starts_with($location, 'case:');
+    }
+
+    public function loadPdf(string $location): string
+    {
+        // return the bytes of the PDF, or throw PdfReader\Exception\PdfSourceException
+    }
+}, new FilePdfSource()];
+```
+
+**Limit.** Comparing states runs the worker `bin/corpus-structure` of this library on the `src/` of each git state, with the standard profile. A project with its own profile or classes passes its own worker with `--worker FILE` (same protocol: `<source root> <store root> <output directory>`, one text file per recorded id).
