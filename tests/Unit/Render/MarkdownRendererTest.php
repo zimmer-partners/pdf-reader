@@ -162,6 +162,101 @@ final class MarkdownRendererTest extends TestCase
         new MarkdownRenderer(new InvalidPatternReferenceLinker('(abc'));
     }
 
+    public function testWritesBulletsAndNestedBullets(): void
+    {
+        $document = new Document(null, [
+            TextBlock::listItem('•', 1, 'eins'),
+            TextBlock::listItem('•', 1, 'zwei'),
+            TextBlock::listItem('•', 2, 'zwei a'),
+            TextBlock::listItem('•', 1, 'drei'),
+        ]);
+
+        self::assertSame("- eins\n- zwei\n  - zwei a\n- drei\n", $this->render($document));
+    }
+
+    public function testWritesNumberedItemsWithTheirNumberAndIndentsASublistByTheMarkerWidth(): void
+    {
+        $document = new Document(null, [
+            TextBlock::listItem('1.', 1, 'erste'),
+            TextBlock::listItem('2)', 1, 'zweite'),
+            TextBlock::listItem('•', 2, 'unter'),
+        ]);
+
+        self::assertSame("1. erste\n2) zweite\n   - unter\n", $this->render($document));
+    }
+
+    public function testALetterMarkerStaysInTheTextOfABullet(): void
+    {
+        $document = new Document(null, [TextBlock::listItem('a)', 1, 'x'), TextBlock::listItem('b.', 1, 'y')]);
+
+        self::assertSame("- a) x\n- b. y\n", $this->render($document));
+    }
+
+    public function testAJumpOfSeveralLevelsOpensOneSublist(): void
+    {
+        $document = new Document(null, [TextBlock::listItem('•', 1, 'a'), TextBlock::listItem('•', 4, 'b'), TextBlock::listItem('•', 2, 'c')]);
+
+        self::assertSame("- a\n  - b\n  - c\n", $this->render($document));
+    }
+
+    public function testAShallowerItemClosesTheListsBelowItsLevel(): void
+    {
+        $document = new Document(null, [
+            TextBlock::listItem('•', 1, 'a'),
+            TextBlock::listItem('•', 2, 'b'),
+            TextBlock::listItem('•', 3, 'c'),
+            TextBlock::listItem('•', 1, 'd'),
+        ]);
+
+        self::assertSame("- a\n  - b\n    - c\n- d\n", $this->render($document));
+    }
+
+    public function testAListIsSeparatedFromTheParagraphsAroundItByBlankLines(): void
+    {
+        $document = new Document(null, [TextBlock::paragraph('Intro:'), TextBlock::listItem('•', 1, 'eins'), TextBlock::paragraph('Schluss.')]);
+
+        self::assertSame("Intro:\n\n- eins\n\nSchluss.\n", $this->render($document));
+    }
+
+    public function testAQuotedListIsPartOfTheBlockQuote(): void
+    {
+        $document = new Document(null, [
+            TextBlock::paragraph('Frage:')->asQuote(),
+            TextBlock::listItem('•', 1, 'eins')->asQuote(),
+            TextBlock::listItem('•', 1, 'zwei')->asQuote(),
+        ]);
+
+        self::assertSame("> Frage:\n>\n> - eins\n> - zwei\n", $this->render($document));
+    }
+
+    public function testAQuotedAndAnUnquotedListAreTwoLists(): void
+    {
+        $document = new Document(null, [TextBlock::listItem('•', 1, 'a')->asQuote(), TextBlock::listItem('•', 1, 'b')]);
+
+        self::assertSame("> - a\n\n- b\n", $this->render($document));
+    }
+
+    public function testAFootnoteBetweenListItemsDoesNotSplitTheList(): void
+    {
+        $document = new Document(null, [TextBlock::listItem('•', 1, 'a'), TextBlock::footnote(1, '1', 'Note'), TextBlock::listItem('•', 1, 'b')]);
+
+        self::assertSame("- a\n- b\n\n[^1]: Note\n", $this->render($document));
+    }
+
+    public function testTheTextOfAnItemIsEscapedAndLinked(): void
+    {
+        $document = new Document(null, [TextBlock::listItem('•', 1, 'Mehr unter www.bs.ch und 1. Frage*')]);
+
+        self::assertSame("- Mehr unter [www.bs.ch](<https://www.bs.ch>) und 1. Frage\\*\n", $this->render($document));
+    }
+
+    public function testAnItemOfSeveralLinesKeepsItsContinuationInsideTheItem(): void
+    {
+        $document = new Document(null, [TextBlock::listItem('1.', 1, "erste\nzweite Zeile")]);
+
+        self::assertSame("1. erste\n   zweite Zeile\n", $this->render($document));
+    }
+
     private function render(Document $document): string
     {
         return (new MarkdownRenderer())->renderDocument($document);

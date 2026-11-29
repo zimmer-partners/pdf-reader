@@ -9,6 +9,7 @@ use PdfReader\Document\BlockKind;
 use PdfReader\Document\Document;
 use PdfReader\Document\FootnoteMarker;
 use PdfReader\Document\TextBlock;
+use PdfReader\Structure\ListMarker;
 
 /**
  * Writes the blocks of a document as GitHub Flavored Markdown: headings, paragraphs, block quotes, lists, tables, hints at
@@ -17,6 +18,9 @@ use PdfReader\Document\TextBlock;
  */
 final readonly class MarkdownRenderer implements Renderer
 {
+    /** A number from 1 to 99 with a full stop or a parenthesis: written as it is printed. */
+    private const NUMBERED_MARKER_PATTERN = '/^[1-9]\d?[.)]$/';
+
     private LinkDetector $linkDetector;
 
     /**
@@ -62,7 +66,7 @@ final readonly class MarkdownRenderer implements Renderer
 
     /**
      * Every chunk is one block of Markdown and says whether it belongs to a quote. Footnotes are left out: they are
-     * written at the end and do not interrupt a quote.
+     * written at the end and do not interrupt a quote or a list.
      *
      * @param list<TextBlock> $blocks
      *
@@ -74,19 +78,56 @@ final readonly class MarkdownRenderer implements Renderer
         // The rendered level of the latest heading (1 = #), 0 before the first one.
         $headingLevel = 0;
 
+        foreach ($this->groupConsecutiveListItems($blocks) as $blockOrList) {
+            if (is_array($blockOrList)) {
+                $chunks[] = [$this->renderList($blockOrList, $formatter), $blockOrList[0]->quoted];
+                continue;
+            }
+
+            if ($blockOrList->kind === BlockKind::Heading) {
+                $headingLevel = min($blockOrList->level, $headingLevel + 1);
+            }
+
+            $chunks[] = [$this->renderTextBlock($blockOrList, $headingLevel, $formatter), $blockOrList->quoted];
+        }
+
+        return $chunks;
+    }
+
+    /**
+     * The blocks without footnotes, where consecutive list items with the same quote state are one list.
+     *
+     * @param list<TextBlock> $blocks
+     *
+     * @return list<TextBlock|non-empty-list<TextBlock>>
+     */
+    private function groupConsecutiveListItems(array $blocks): array
+    {
+        $groups = [];
+        $listItems = [];
+
         foreach ($blocks as $block) {
             if ($block->kind === BlockKind::Footnote) {
                 continue;
             }
 
-            if ($block->kind === BlockKind::Heading) {
-                $headingLevel = min($block->level, $headingLevel + 1);
+            if ($listItems !== [] && ($block->kind !== BlockKind::ListItem || $listItems[0]->quoted !== $block->quoted)) {
+                $groups[] = $listItems;
+                $listItems = [];
             }
 
-            $chunks[] = [$this->renderTextBlock($block, $headingLevel, $formatter), $block->quoted];
+            if ($block->kind === BlockKind::ListItem) {
+                $listItems[] = $block;
+            } else {
+                $groups[] = $block;
+            }
         }
 
-        return $chunks;
+        if ($listItems !== []) {
+            $groups[] = $listItems;
+        }
+
+        return $groups;
     }
 
     /**
@@ -98,8 +139,9 @@ final readonly class MarkdownRenderer implements Renderer
             BlockKind::Heading => str_repeat('#', $headingLevel) . ' ' . MarkdownText::escape($this->buildPlainHeadingText($block->text)),
             BlockKind::Paragraph => $formatter->format($block->text),
             BlockKind::FigureHint, BlockKind::GraphicHint => $this->renderHint($block),
-            // Lists, tables and the table of contents follow in the next steps of the plan.
-            BlockKind::TableOfContents, BlockKind::Table, BlockKind::ListItem => '',
+            // The table of contents and tables follow in the next steps of the plan.
+            BlockKind::TableOfContents, BlockKind::Table => '',
+            BlockKind::ListItem => throw new LogicException('list items are rendered as groups'),
             BlockKind::Footnote => throw new LogicException('footnotes are written as definitions at the end'),
         };
     }
@@ -140,6 +182,92 @@ final readonly class MarkdownRenderer implements Renderer
         }
 
         return implode("\n", $definitions);
+    }
+
+    /**
+     * Consecutive list items as nested lists, nested by the same rule as the HTML renderer: a deeper item opens a list
+     * inside the item before it (a jump of several levels counts as one), a shallower item closes the lists below its
+     * level. A nested list is indented by the width of the marker of its parent item, so that it belongs to the item.
+     *
+     * @param non-empty-list<TextBlock> $items
+     */
+    private function renderList(array $items, MarkdownInlineFormatter $formatter): string
+    {
+        // The level of the latest item of each open list, and the width of the marker of its latest item, outermost first.
+        $openLevels = [];
+        $markerWidths = [];
+        $lines = [];
+
+        foreach ($items as $item) {
+            $openLevels = $this->trackOpenLevels($openLevels, $item->level);
+            $markerWidths = array_pad(array_slice($markerWidths, 0, count($openLevels)), count($openLevels), 0);
+
+            $marker = $this->buildListMarker($item);
+            $markerWidths[array_key_last($markerWidths)] = strlen($marker);
+
+            $indentation = str_repeat(' ', array_sum(array_slice($markerWidths, 0, -1)));
+            array_push($lines, ...$this->buildItemLines($indentation, $marker, $formatter->format($item->text)));
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * The open lists after an entry of the given level: a deeper level opens one more list (however many levels it
+     * jumps), the same or a shallower level closes the lists that are deeper than the entry and continues the list at
+     * its level.
+     *
+     * @param list<int> $openLevels the level of the latest entry of each open list, outermost first
+     *
+     * @return list<int>
+     */
+    private function trackOpenLevels(array $openLevels, int $level): array
+    {
+        if ($openLevels === [] || $level > $openLevels[array_key_last($openLevels)]) {
+            $openLevels[] = $level;
+
+            return $openLevels;
+        }
+
+        while (count($openLevels) > 1 && $level <= $openLevels[count($openLevels) - 2]) {
+            array_pop($openLevels);
+        }
+
+        $openLevels[array_key_last($openLevels)] = $level;
+
+        return $openLevels;
+    }
+
+    /**
+     * The first line carries the marker, the others stay inside the item, below the start of its text.
+     *
+     * @return non-empty-list<string>
+     */
+    private function buildItemLines(string $indentation, string $marker, string $itemText): array
+    {
+        $textLines = explode("\n", $itemText);
+        $lines = [$indentation . $marker . array_shift($textLines)];
+
+        foreach ($textLines as $textLine) {
+            $lines[] = $indentation . str_repeat(' ', strlen($marker)) . $textLine;
+        }
+
+        return $lines;
+    }
+
+    /**
+     * A bullet is "- ", a number with a full stop or parenthesis keeps its number ("2. ", "2) "), any other marker (a
+     * letter) is written as text after a bullet, so that no printed marker is lost.
+     */
+    private function buildListMarker(TextBlock $item): string
+    {
+        $printedMarker = (string) $item->marker;
+
+        if (preg_match(self::NUMBERED_MARKER_PATTERN, $printedMarker) === 1) {
+            return $printedMarker . ' ';
+        }
+
+        return $printedMarker === ListMarker::BULLET ? '- ' : '- ' . MarkdownText::escape($printedMarker) . ' ';
     }
 
     /**
