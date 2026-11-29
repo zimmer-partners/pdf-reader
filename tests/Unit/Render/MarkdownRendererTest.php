@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use PdfReader\Document\Document;
 use PdfReader\Document\FootnoteMarker;
 use PdfReader\Document\TextBlock;
+use PdfReader\Document\TocEntry;
 use PdfReader\Render\MarkdownRenderer;
 use PdfReader\Render\Renderer;
 use PdfReader\Tests\Support\DocumentNumberReferenceLinker;
@@ -255,6 +256,72 @@ final class MarkdownRendererTest extends TestCase
         $document = new Document(null, [TextBlock::listItem('1.', 1, "erste\nzweite Zeile")]);
 
         self::assertSame("1. erste\n   zweite Zeile\n", $this->render($document));
+    }
+
+    public function testWritesTheTableOfContentsAsALinkedNestedList(): void
+    {
+        $document = new Document(null, [
+            TextBlock::tableOfContents('Inhaltsverzeichnis', [
+                new TocEntry('1. Begehren', 1, 'section-1'),
+                new TocEntry('1.1 Grund', 2, 'section-1-1'),
+                new TocEntry('2. Ohne Anker', 1, null),
+            ]),
+            TextBlock::heading('1. Begehren', 1, 'section-1'),
+            TextBlock::heading('1.1 Grund', 2, 'section-1-1'),
+        ]);
+
+        self::assertSame(
+            "**Inhaltsverzeichnis**\n\n- [1. Begehren](#1-begehren)\n  - [1.1 Grund](#11-grund)\n- 2\\. Ohne Anker\n\n# 1. Begehren\n\n## 1.1 Grund\n",
+            $this->render($document),
+        );
+    }
+
+    public function testRepeatedHeadingsGetTheAnchorsGitHubGivesThem(): void
+    {
+        $document = new Document(null, [
+            TextBlock::tableOfContents('Inhalt', [new TocEntry('Ziele', 1, 'a'), new TocEntry('Ziele', 1, 'b')]),
+            TextBlock::heading('Ziele', 1, 'a'),
+            TextBlock::heading('Ziele', 1, 'b'),
+        ]);
+
+        self::assertStringContainsString("- [Ziele](#ziele)\n- [Ziele](#ziele-1)\n", $this->render($document));
+    }
+
+    public function testAnEntryWhoseAnchorHasNoHeadingStaysPlain(): void
+    {
+        $document = new Document(null, [TextBlock::tableOfContents('Inhalt', [new TocEntry('Verloren', 1, 'missing')])]);
+
+        self::assertSame("**Inhalt**\n\n- Verloren\n", $this->render($document));
+    }
+
+    public function testAHeadingWithoutAnAnchorStillCountsForTheRepeatedAnchors(): void
+    {
+        $document = new Document(null, [
+            TextBlock::tableOfContents('Inhalt', [new TocEntry('Ziele', 1, 'b')]),
+            TextBlock::heading('Ziele', 1, null),
+            TextBlock::heading('Ziele', 1, 'b'),
+        ]);
+
+        self::assertStringContainsString("- [Ziele](#ziele-1)\n", $this->render($document));
+    }
+
+    public function testATableOfContentsWithoutTitleWritesOnlyTheList(): void
+    {
+        $document = new Document(null, [TextBlock::tableOfContents('', [new TocEntry('Eins', 1, null)])]);
+
+        self::assertSame("- Eins\n", $this->render($document));
+    }
+
+    public function testASkippedLevelOfTheTableOfContentsOpensOneSublist(): void
+    {
+        $document = new Document(null, [TextBlock::tableOfContents('', [
+            new TocEntry('A', 1, null),
+            new TocEntry('B', 3, null),
+            new TocEntry('C', 2, null),
+            new TocEntry('D', 1, null),
+        ])]);
+
+        self::assertSame("- A\n  - B\n  - C\n- D\n", $this->render($document));
     }
 
     private function render(Document $document): string

@@ -9,6 +9,7 @@ use PdfReader\Document\BlockKind;
 use PdfReader\Document\Document;
 use PdfReader\Document\FootnoteMarker;
 use PdfReader\Document\TextBlock;
+use PdfReader\Document\TocEntry;
 use PdfReader\Structure\ListMarker;
 
 /**
@@ -75,6 +76,7 @@ final readonly class MarkdownRenderer implements Renderer
     private function renderBlocksAsChunks(array $blocks, MarkdownInlineFormatter $formatter): array
     {
         $chunks = [];
+        $slugsByAnchor = $this->buildSlugsByAnchor($blocks);
         // The rendered level of the latest heading (1 = #), 0 before the first one.
         $headingLevel = 0;
 
@@ -88,7 +90,7 @@ final readonly class MarkdownRenderer implements Renderer
                 $headingLevel = min($blockOrList->level, $headingLevel + 1);
             }
 
-            $chunks[] = [$this->renderTextBlock($blockOrList, $headingLevel, $formatter), $blockOrList->quoted];
+            $chunks[] = [$this->renderTextBlock($blockOrList, $headingLevel, $formatter, $slugsByAnchor), $blockOrList->quoted];
         }
 
         return $chunks;
@@ -131,19 +133,83 @@ final readonly class MarkdownRenderer implements Renderer
     }
 
     /**
-     * @param int $headingLevel for a heading: its level without skipped levels
+     * @param int                   $headingLevel  for a heading: its level without skipped levels
+     * @param array<string, string> $slugsByAnchor the GitHub anchors of the headings, for the table of contents
      */
-    private function renderTextBlock(TextBlock $block, int $headingLevel, MarkdownInlineFormatter $formatter): string
+    private function renderTextBlock(TextBlock $block, int $headingLevel, MarkdownInlineFormatter $formatter, array $slugsByAnchor): string
     {
         return match ($block->kind) {
             BlockKind::Heading => str_repeat('#', $headingLevel) . ' ' . MarkdownText::escape($this->buildPlainHeadingText($block->text)),
             BlockKind::Paragraph => $formatter->format($block->text),
             BlockKind::FigureHint, BlockKind::GraphicHint => $this->renderHint($block),
-            // The table of contents and tables follow in the next steps of the plan.
-            BlockKind::TableOfContents, BlockKind::Table => '',
+            BlockKind::TableOfContents => $this->renderTableOfContents($block, $slugsByAnchor),
+            // Tables follow in the next step of the plan.
+            BlockKind::Table => '',
             BlockKind::ListItem => throw new LogicException('list items are rendered as groups'),
             BlockKind::Footnote => throw new LogicException('footnotes are written as definitions at the end'),
         };
+    }
+
+    /**
+     * The GitHub anchor of every heading that has an anchor of its own (the id the table of contents points to). All
+     * headings are counted, also the ones without an anchor, because GitHub numbers repeated headings by their order.
+     * A heading whose anchor is empty (no letters or digits) cannot be linked.
+     *
+     * @param list<TextBlock> $blocks
+     *
+     * @return array<string, string> anchor of the block => anchor of GitHub
+     */
+    private function buildSlugsByAnchor(array $blocks): array
+    {
+        $slugger = new GitHubAnchorSlugger();
+        $slugsByAnchor = [];
+
+        foreach ($blocks as $block) {
+            if ($block->kind !== BlockKind::Heading) {
+                continue;
+            }
+
+            $slug = $slugger->buildSlug($this->buildPlainHeadingText($block->text));
+
+            if ($block->anchor !== null && $slug !== '') {
+                $slugsByAnchor += [$block->anchor => $slug];
+            }
+        }
+
+        return $slugsByAnchor;
+    }
+
+    /**
+     * The title in bold, then the entries as a nested list built like the lists of the text. An entry whose heading was
+     * found links to it, the others stay plain text.
+     *
+     * @param array<string, string> $slugsByAnchor
+     */
+    private function renderTableOfContents(TextBlock $block, array $slugsByAnchor): string
+    {
+        $title = $this->buildPlainHeadingText($block->text);
+        $lines = $title === '' ? [] : ['**' . MarkdownText::escape($title) . '**', ''];
+
+        // The PDF level of the latest entry in each open list, outermost list first.
+        $openLevels = [];
+
+        foreach ($block->entries as $entry) {
+            $openLevels = $this->trackOpenLevels($openLevels, $entry->level);
+            $lines[] = str_repeat('  ', count($openLevels) - 1) . '- ' . $this->renderTableOfContentsEntry($entry, $slugsByAnchor);
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * @param array<string, string> $slugsByAnchor
+     */
+    private function renderTableOfContentsEntry(TocEntry $entry, array $slugsByAnchor): string
+    {
+        $escapedTitle = MarkdownText::escape($this->buildPlainHeadingText($entry->title));
+        $slug = $entry->anchor === null ? null : ($slugsByAnchor[$entry->anchor] ?? null);
+
+        return $slug === null ? MarkdownText::protectLineStarts($escapedTitle) : '[' . $escapedTitle . '](#' . $slug . ')';
     }
 
     /**
