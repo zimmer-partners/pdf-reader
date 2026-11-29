@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Corpus;
 
 use PdfReader\Corpus\FilePdfSource;
+use PdfReader\Corpus\LazyUrlPdfSource;
 use PdfReader\Corpus\PdfSourceList;
 use PdfReader\Corpus\UrlPdfSource;
 use PdfReader\Tests\Support\FakePdfSource;
@@ -43,7 +44,7 @@ final class PdfSourceListTest extends TestCase
     {
         // Asking what it supports must not build it: a corpus of files works without curl.
         $built = 0;
-        $lazy = PdfSourceList::lazyUrlSource(static function () use (&$built): UrlPdfSource {
+        $lazy = new LazyUrlPdfSource(static function () use (&$built): UrlPdfSource {
             ++$built;
 
             return new UrlPdfSource(1, 1000, 0);

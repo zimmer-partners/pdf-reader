@@ -11,8 +11,11 @@ use PdfReader\Exception\TextExtractionFailedException;
  */
 interface PdfRecorder
 {
+    public const RECORDED = 'recorded';
+    public const SKIPPED = 'skipped';
+
     /**
-     * @return PopplerRecorder::RECORDED|PopplerRecorder::SKIPPED
+     * @return self::RECORDED|self::SKIPPED
      *
      * @throws TextExtractionFailedException when a poppler program fails
      */

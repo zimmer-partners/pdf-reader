@@ -27,15 +27,6 @@ final class ArgumentListTest extends TestCase
         self::assertSame('b', ArgumentList::parse(['fetch', '--name', 'a', '--name=b'])->option('name'));
     }
 
-    public function testAStringOptionFallsBackToItsDefault(): void
-    {
-        $arguments = ArgumentList::parse(['run', '--manifest', 'corpus.tsv']);
-
-        self::assertSame('corpus.tsv', $arguments->stringOption('manifest', 'other.tsv'));
-        self::assertSame('var/corpus', $arguments->stringOption('store', 'var/corpus'));
-        self::assertNull($arguments->stringOption('store'));
-    }
-
     public function testAnOptionValueThatLooksLikeAnOptionIsRefused(): void
     {
         $this->expectException(\InvalidArgumentException::class);

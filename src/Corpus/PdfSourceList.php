@@ -14,15 +14,7 @@ final class PdfSourceList
      */
     public static function defaults(string $baseDirectory): array
     {
-        return [new FilePdfSource($baseDirectory), self::lazyUrlSource(static fn(): UrlPdfSource => new UrlPdfSource())];
-    }
-
-    /**
-     * @param \Closure(): UrlPdfSource $create
-     */
-    public static function lazyUrlSource(\Closure $create): PdfSource
-    {
-        return new LazyUrlPdfSource($create);
+        return [new FilePdfSource($baseDirectory), new LazyUrlPdfSource(static fn(): UrlPdfSource => new UrlPdfSource())];
     }
 
     /**

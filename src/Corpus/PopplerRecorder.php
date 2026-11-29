@@ -15,9 +15,6 @@ use PdfReader\Poppler\ProcessRunner;
  */
 final class PopplerRecorder implements PdfRecorder
 {
-    public const RECORDED = 'recorded';
-    public const SKIPPED = 'skipped';
-
     private const PDFINFO_TIMEOUT_SECONDS = 20;
     private const LAYOUT_TIMEOUT_SECONDS = 60;
     private const LAYOUT_MAX_BYTES = 10_000_000;

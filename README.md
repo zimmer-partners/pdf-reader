@@ -65,7 +65,7 @@ Options of every command: `--manifest FILE` (default `tests/Corpus/manifest.tsv`
 
 **Store.** `<store>/pdf/<id>.pdf`, `<store>/poppler/<id>/{layout.xml,images.txt,page-N.svg,meta.json}` (the raw poppler output, recorded once with the poppler of the machine) and `<store>/snapshots/<name>/{<id>.txt,summary.tsv,meta.json}`. Keep the store out of version control. Snapshots of two poppler versions are not comparable; the report says so.
 
-**Guardrails.** `run` and `diff` exit with 1 when the number of tables or of figure or graphic hints of a document changed, a document lost text, or a document cannot be structured any more. A wanted change is accepted for one call with `--accept KIND:ID`, the kinds being `tables`, `hints`, `text` and `broken`. Exit code 2 means a bad call.
+**Guardrails.** `run` and `diff` exit with 1 when the number of tables or of figure or graphic hints of a document changed, a document lost text, or a document cannot be structured any more. A wanted change is accepted for one call with `--accept KIND:ID`, the kinds being `tables`, `hints`, `text` and `broken`. Exit code 2 means a bad call or a run that could not finish (for example a worker that crashed, a recorded document that was not structured, or a missing curl extension).
 
 **Own sources.** `fetch` asks the sources in order and the first that supports a location loads it. The default is files, then http and https addresses. Pass `--sources FILE` with a PHP file that returns a list of objects that implement `PdfReader\Corpus\PdfSource`, for example for business numbers of a project that a search service turns into PDF addresses:
 
@@ -85,7 +85,9 @@ return [new class implements PdfSource {
     {
         // return the bytes of the PDF, or throw PdfReader\Exception\PdfSourceException
     }
-}, new FilePdfSource()];
+}, new FilePdfSource('/path/of/the/corpus')];
 ```
+
+A `FilePdfSource` you build yourself resolves relative paths against the base directory you give it (without one, against the current directory); the default sources use the directory of the manifest.
 
 **Limit.** Comparing states runs the worker `bin/corpus-structure` of this library on the `src/` of each git state, with the standard profile. A project with its own profile or classes passes its own worker with `--worker FILE` (same protocol: `<source root> <store root> <output directory>`, one text file per recorded id).

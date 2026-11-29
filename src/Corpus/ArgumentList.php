@@ -102,11 +102,6 @@ final readonly class ArgumentList
         return $values === [] ? null : $values[array_key_last($values)];
     }
 
-    public function stringOption(string $name, ?string $default = null): ?string
-    {
-        return $this->option($name) ?? $default;
-    }
-
     /**
      * @return list<string>
      */

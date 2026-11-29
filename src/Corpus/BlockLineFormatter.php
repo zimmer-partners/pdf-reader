@@ -7,7 +7,7 @@ namespace PdfReader\Corpus;
 use PdfReader\Document\TextBlock;
 
 /**
- * One line of text per block of the web view: `[H2] 2.1 Titel`, `[Q LI1 1.] Frage?`, `[TABLE 4x3] cell text ...`,
+ * One line of text per block of a document: `[H2] 2.1 Titel`, `[Q LI1 1.] Frage?`, `[TABLE 4x3] cell text ...`,
  * `[FIGURE-HINT p5 n2]`. A footnote marker is written as `{^3}`. Used by the worker of the corpus comparison, which
  * loads this file by its path and structures with the classes of another git state: it only relies on what TextBlock
  * offered since release 2.4.0 and matches the kind by its string value, because states differ in the kinds they know.

@@ -65,7 +65,7 @@ final class CorpusCommand
                 $parsed->assertOnlyOptions([...self::GLOBAL_OPTIONS, ...$ownOptions]);
             }
 
-            $store = new CorpusStore($parsed->stringOption('store', self::DEFAULT_STORE) ?? self::DEFAULT_STORE);
+            $store = new CorpusStore($parsed->option('store') ?? self::DEFAULT_STORE);
 
             return match ($parsed->command) {
                 'fetch' => $this->fetch($parsed, $store, $this->manifestPath($parsed), $parsed->words),
@@ -146,7 +146,7 @@ final class CorpusCommand
                         continue;
                     }
 
-                    $outcome === PopplerRecorder::RECORDED ? ++$recorded : ++$skipped;
+                    $outcome === PdfRecorder::RECORDED ? ++$recorded : ++$skipped;
                     ++$worked;
                 }
             }
@@ -202,8 +202,8 @@ final class CorpusCommand
     private function compareStates(ArgumentList $arguments, CorpusStore $store): int
     {
         $runner = new ProcessRunner();
-        $sources = new SourceTree($runner, $arguments->stringOption('project', '.') ?? '.');
-        $worker = $arguments->stringOption('worker', __DIR__ . '/../../bin/corpus-structure') ?? '';
+        $sources = new SourceTree($runner, $arguments->option('project') ?? '.');
+        $worker = $arguments->option('worker') ?? __DIR__ . '/../../bin/corpus-structure';
 
         if (!is_file($worker)) {
             throw new \InvalidArgumentException(sprintf('--worker "%s" is no file', $worker));
@@ -306,7 +306,7 @@ final class CorpusCommand
 
     private function manifestPath(ArgumentList $arguments): string
     {
-        return $arguments->stringOption('manifest', self::DEFAULT_MANIFEST) ?? self::DEFAULT_MANIFEST;
+        return $arguments->option('manifest') ?? self::DEFAULT_MANIFEST;
     }
 
     /**
@@ -314,7 +314,7 @@ final class CorpusCommand
      */
     private function sources(ArgumentList $arguments, string $manifestPath): array
     {
-        $file = $arguments->stringOption('sources');
+        $file = $arguments->option('sources');
 
         return $file === null ? PdfSourceList::defaults(dirname($manifestPath)) : PdfSourceList::fromFile($file);
     }

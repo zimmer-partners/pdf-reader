@@ -44,6 +44,8 @@ final readonly class SnapshotSummary
         return new self($this->documents, $meta);
     }
 
+    // The first column of summary.tsv is called `number`, as in the corpus tool of bs-docs where these snapshots come from:
+    // snapshots of both tools stay readable by both and comparable.
     public function toTsv(): string
     {
         $lines = [implode("\t", ['number', 'failed', ...DocumentCounts::KINDS])];
