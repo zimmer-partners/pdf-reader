@@ -34,6 +34,7 @@ Design phase. Nothing is implemented yet. The design is being worked out in the 
 4. **Meta field on blocks** (possible intermediate step before 3): a free `meta` field (for example `role: "motion"`) that renderers may use or ignore
 5. **Inline spans**: blocks carry a list of spans (`start`, `end`, kind `url|doi|reference|footnote`, target) instead of plain text with markers, so the raw data and all renderers see the same links; the text type and all stages would have to change
 6. Further renderers (plain text, for example) once a project needs them
+7. **Tidy up `HtmlRenderer`**: in the first version it is moved out of bs-docs (`InlineTextFormatter` and the reading part of `PageRenderer`) with its structure and its exact output; afterwards it is split into smaller parts (one per block kind) and brought to the guidelines in `Refactor:` commits, proved by an unchanged HTML output
 
 ## Rules
 
