@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader\Render;
 
+use InvalidArgumentException;
 use PdfReader\Document\FootnoteMarker;
 
 /**
@@ -53,6 +54,12 @@ final class InlineTextFormatter
         private readonly array $footnoteLabels = [],
     ) {
         $this->tokenPattern = self::buildTokenPattern($referenceLinker);
+
+        // The pattern of a plugin is checked once here, so that a broken one fails at construction and not as a silent
+        // plain text on every page; the warning of preg_match is suppressed because the exception reports the problem.
+        if (@preg_match($this->tokenPattern, '') === false) {
+            throw new InvalidArgumentException('The pattern of the reference linker is not a valid regular expression.');
+        }
     }
 
     /**

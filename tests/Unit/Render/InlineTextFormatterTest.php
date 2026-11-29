@@ -7,6 +7,8 @@ namespace PdfReader\Tests\Unit\Render;
 use PdfReader\Document\FootnoteMarker;
 use PdfReader\Render\InlineTextFormatter;
 use PdfReader\Tests\Support\DocumentNumberReferenceLinker;
+use PdfReader\Tests\Support\InvalidPatternReferenceLinker;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -317,6 +319,24 @@ final class InlineTextFormatterTest extends TestCase
     public function testTheTokenPatternWithoutALinkerHasNoReferenceAlternative(): void
     {
         self::assertStringNotContainsString('reference>', str_replace('doiReference', '', InlineTextFormatter::buildTokenPattern(null)));
+    }
+
+    #[DataProvider('patternsThatDoNotCompile')]
+    public function testRefusesAReferencePatternThatDoesNotCompile(string $pattern): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new InlineTextFormatter('', new InvalidPatternReferenceLinker($pattern));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function patternsThatDoNotCompile(): iterable
+    {
+        yield 'unescaped delimiter' => ['a~b'];
+        yield 'unbalanced parenthesis' => ['(abc'];
+        yield 'reserved group name' => ['(?<web>x)'];
     }
 
     private function format(string $text): string
