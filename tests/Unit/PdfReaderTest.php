@@ -1,0 +1,255 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit;
+
+use PdfReader\Cache\CacheKey;
+use PdfReader\Document\Document;
+use PdfReader\Exception\NoTextException;
+use PdfReader\Exception\PdfFileNotReadableException;
+use PdfReader\Exception\TextExtractionFailedException;
+use PdfReader\Exception\TooManyPagesException;
+use PdfReader\Layout\PdfLayout;
+use PdfReader\Layout\PopplerXmlLayoutReader;
+use PdfReader\PdfReader;
+use PdfReader\Profile\Profile;
+use PdfReader\ReaderSettings;
+use PdfReader\Render\HtmlRenderer;
+use PdfReader\Render\JsonRenderer;
+use PdfReader\Tests\Support\ArrayParseCache;
+use PdfReader\Tests\Support\FakePdfTextExtractor;
+use PHPUnit\Framework\TestCase;
+
+final class PdfReaderTest extends TestCase
+{
+    private const PDF = 'pdf bytes';
+
+    /** @var list<string> */
+    private array $temporaryFiles = [];
+
+    protected function tearDown(): void
+    {
+        foreach ($this->temporaryFiles as $file) {
+            @unlink($file);
+        }
+    }
+
+    public function testParsesAPdfAndStoresTheDocumentUnderTheKeyOfItsBytes(): void
+    {
+        $cache = new ArrayParseCache();
+        $reader = new PdfReader(Profile::standard(), new ReaderSettings(), $cache, $this->extractor());
+
+        $document = $reader->parsePdf(self::PDF);
+
+        $key = CacheKey::forPdfAndProfile(self::PDF, Profile::standard());
+        self::assertSame([$key->value], array_keys($cache->documents));
+        self::assertSame($document->toArray(), $cache->documents[$key->value]->toArray());
+    }
+
+    public function testAnswersTheSecondCallWithTheSameBytesFromTheCacheWithoutAnyExtractorCall(): void
+    {
+        $cache = new ArrayParseCache();
+        $first = (new PdfReader(Profile::standard(), new ReaderSettings(), $cache, $this->extractor()))->parsePdf(self::PDF);
+        $secondExtractor = $this->extractor();
+        $reader = new PdfReader(Profile::standard(), new ReaderSettings(), $cache, $secondExtractor);
+
+        $opened = $reader->openPdf(self::PDF);
+
+        self::assertTrue($opened->isCached());
+        self::assertNull($opened->pageCount);
+        self::assertSame($first->toArray(), $opened->parseDocument()->toArray());
+        self::assertSame([], $secondExtractor->calls);
+    }
+
+    public function testAnotherProfileVersionDoesNotSeeTheEntry(): void
+    {
+        $cache = new ArrayParseCache();
+        (new PdfReader(Profile::standard(), new ReaderSettings(), $cache, $this->extractor()))->parsePdf(self::PDF);
+        $otherProfile = Profile::standard()->withIdentity('standard', '2');
+        $extractor = $this->extractor();
+
+        $opened = (new PdfReader($otherProfile, new ReaderSettings(), $cache, $extractor))->openPdf(self::PDF);
+
+        self::assertFalse($opened->isCached());
+        self::assertSame(2, $opened->pageCount);
+    }
+
+    public function testRefusesMoreThanTheMaximumOfPagesAndCachesNothing(): void
+    {
+        $cache = new ArrayParseCache();
+        $reader = new PdfReader(Profile::standard(), new ReaderSettings(maxPages: 1), $cache, $this->extractor(pageCount: 2));
+
+        try {
+            $reader->openPdf(self::PDF);
+            self::fail('Too many pages must be refused.');
+        } catch (TooManyPagesException $exception) {
+            self::assertSame(2, $exception->pageCount);
+            self::assertSame(1, $exception->maxPages);
+            self::assertSame([], $cache->documents);
+        }
+    }
+
+    public function testAcceptsExactlyTheMaximumOfPages(): void
+    {
+        $reader = new PdfReader(Profile::standard(), new ReaderSettings(maxPages: 2), null, $this->extractor(pageCount: 2));
+
+        self::assertSame(2, $reader->openPdf(self::PDF)->pageCount);
+    }
+
+    public function testLetsAPdfWithoutTextPropagateAndCachesNothing(): void
+    {
+        $cache = new ArrayParseCache();
+        $extractor = new FakePdfTextExtractor(rawText: '1', failures: ['extractLayout' => new TextExtractionFailedException('no layout')]);
+        $reader = new PdfReader(Profile::standard(), new ReaderSettings(), $cache, $extractor);
+
+        try {
+            $reader->parsePdf(self::PDF);
+            self::fail('A PDF without text must be refused.');
+        } catch (NoTextException) {
+            self::assertSame([], $cache->documents);
+        }
+    }
+
+    public function testLetsAFailingPopplerStepPropagateAndCachesNothing(): void
+    {
+        $cache = new ArrayParseCache();
+        $extractor = new FakePdfTextExtractor(failures: [
+            'extractLayout' => new TextExtractionFailedException('no layout'),
+            'extractText' => new TextExtractionFailedException('no text'),
+        ]);
+        $reader = new PdfReader(Profile::standard(), new ReaderSettings(), $cache, $extractor);
+
+        try {
+            $reader->parsePdf(self::PDF);
+            self::fail('A failing poppler step must propagate.');
+        } catch (TextExtractionFailedException) {
+            self::assertSame([], $cache->documents);
+        }
+    }
+
+    public function testLetsAFailingPageCountPropagate(): void
+    {
+        $extractor = new FakePdfTextExtractor(failures: ['pageCount' => new TextExtractionFailedException('no pdfinfo')]);
+        $reader = new PdfReader(Profile::standard(), new ReaderSettings(), null, $extractor);
+
+        $this->expectException(TextExtractionFailedException::class);
+
+        $reader->openPdf(self::PDF);
+    }
+
+    public function testConvertsOnlyOnceWhenTheOpenedPdfIsParsedTwice(): void
+    {
+        $extractor = $this->extractor();
+        $opened = (new PdfReader(Profile::standard(), new ReaderSettings(), null, $extractor))->openPdf(self::PDF);
+
+        $first = $opened->parseDocument();
+        $second = $opened->parseDocument();
+
+        self::assertSame($first, $second);
+        self::assertSame(1, count(array_keys($extractor->calls, 'extractLayout', true)));
+    }
+
+    public function testStaysNotCachedAfterTheConversion(): void
+    {
+        $opened = (new PdfReader(Profile::standard(), new ReaderSettings(), null, $this->extractor()))->openPdf(self::PDF);
+
+        $opened->parseDocument();
+
+        self::assertFalse($opened->isCached());
+    }
+
+    public function testStartsNoConversionBeforeTheOpenedPdfIsParsed(): void
+    {
+        $extractor = $this->extractor();
+
+        (new PdfReader(Profile::standard(), new ReaderSettings(), null, $extractor))->openPdf(self::PDF);
+
+        self::assertSame(['pageCount'], $extractor->calls);
+    }
+
+    public function testWorksWithoutACache(): void
+    {
+        $reader = new PdfReader(Profile::standard(), new ReaderSettings(), null, $this->extractor());
+
+        $opened = $reader->openPdf(self::PDF);
+
+        self::assertFalse($opened->isCached());
+        self::assertNotSame([], $opened->parseDocument()->blocks);
+    }
+
+    public function testParsesAFileLikeItsBytes(): void
+    {
+        $file = $this->createFileWithContent(self::PDF);
+        $reader = new PdfReader(Profile::standard(), new ReaderSettings(), null, $this->extractor());
+
+        self::assertSame($reader->parsePdf(self::PDF)->toArray(), $reader->parsePdfFile($file)->toArray());
+    }
+
+    public function testRefusesAMissingFileWithoutNamingItsPath(): void
+    {
+        $reader = new PdfReader(Profile::standard(), new ReaderSettings(), null, $this->extractor());
+        $path = sys_get_temp_dir() . '/pdf-reader-missing-' . uniqid();
+
+        try {
+            $reader->parsePdfFile($path);
+            self::fail('A missing file must be refused.');
+        } catch (PdfFileNotReadableException $exception) {
+            self::assertStringNotContainsString($path, $exception->getMessage());
+        }
+    }
+
+    public function testRefusesADirectoryAsFile(): void
+    {
+        $reader = new PdfReader(Profile::standard(), new ReaderSettings(), null, $this->extractor());
+
+        $this->expectException(PdfFileNotReadableException::class);
+
+        $reader->parsePdfFile(sys_get_temp_dir());
+    }
+
+    public function testRefusesAFileLargerThanTheLimitAndAcceptsOneOfExactlyTheLimit(): void
+    {
+        $file = $this->createFileWithContent(self::PDF);
+        $extractor = $this->extractor();
+
+        $accepting = new PdfReader(Profile::standard(), new ReaderSettings(maxPdfBytes: strlen(self::PDF)), null, $extractor);
+        self::assertNotSame([], $accepting->parsePdfFile($file)->blocks);
+
+        $refusing = new PdfReader(Profile::standard(), new ReaderSettings(maxPdfBytes: strlen(self::PDF) - 1), null, $extractor);
+        $this->expectException(PdfFileNotReadableException::class);
+        $refusing->parsePdfFile($file);
+    }
+
+    public function testRendersADocumentWithTheGivenRenderer(): void
+    {
+        $reader = new PdfReader(Profile::standard(), new ReaderSettings(), null, $this->extractor());
+        $document = new Document('Titel', []);
+
+        self::assertSame((new JsonRenderer())->renderDocument($document), $reader->renderDocument($document, new JsonRenderer()));
+        self::assertSame((new HtmlRenderer())->renderDocument($document), $reader->renderDocument($document, new HtmlRenderer()));
+    }
+
+    private function extractor(int $pageCount = 2): FakePdfTextExtractor
+    {
+        return new FakePdfTextExtractor(pageCount: $pageCount, layout: $this->motionLayout());
+    }
+
+    private function motionLayout(): PdfLayout
+    {
+        $xml = file_get_contents(__DIR__ . '/../fixtures/layout/motion-23.5123.01.xml');
+        self::assertNotFalse($xml);
+
+        return (new PopplerXmlLayoutReader())->read($xml);
+    }
+
+    private function createFileWithContent(string $content): string
+    {
+        $file = tempnam(sys_get_temp_dir(), 'pdf-reader-facade-');
+        self::assertNotFalse($file);
+        file_put_contents($file, $content);
+        $this->temporaryFiles[] = $file;
+
+        return $file;
+    }
+}
