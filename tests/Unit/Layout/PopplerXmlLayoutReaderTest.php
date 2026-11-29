@@ -1,0 +1,512 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Layout;
+
+use PdfReader\Exception\TextExtractionFailedException;
+use PdfReader\Document\FootnoteMarker;
+use PdfReader\Layout\LayoutRun;
+use PdfReader\Layout\PopplerXmlLayoutReader;
+use PHPUnit\Framework\TestCase;
+
+final class PopplerXmlLayoutReaderTest extends TestCase
+{
+    private PopplerXmlLayoutReader $reader;
+
+    protected function setUp(): void
+    {
+        $this->reader = new PopplerXmlLayoutReader();
+    }
+
+    public function testJoinsFragmentsOfOneRowEvenWhenTheirTopsDifferByAFewPixels(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="0" size="14" family="Arial"/>
+            <fontspec id="1" size="17" family="Arial"/>
+            <text top="240" left="128" width="21" height="14" font="0">2.2</text>
+            <text top="237" left="453" width="354" height="17" font="1">– eine Herausforderung .... 4</text>
+            <text top="240" left="170" width="282" height="14" font="0">Sensibilisierung für Katastrophenvorsorge </text>
+            <text top="300" left="94" width="100" height="14" font="0">Nächste Zeile</text>
+            XML));
+
+        $lines = $layout->pages[0]->lines;
+
+        self::assertCount(2, $lines);
+        self::assertSame('2.2 Sensibilisierung für Katastrophenvorsorge – eine Herausforderung .... 4', $lines[0]->text);
+        self::assertSame(128.0, $lines[0]->left);
+        self::assertSame(807.0, $lines[0]->right);
+        self::assertSame('Nächste Zeile', $lines[1]->text);
+    }
+
+    public function testReadsTwoTextColumnsOneAfterTheOther(): void
+    {
+        // 25.1827.01, page 5 (2.1 Die Rosentalanlage): two columns of running text, set at the same heights.
+        $fragments = '';
+        $leftTexts = ['Die Rosentalanlage liegt im Rosentalquartier, an der', 'Schnittstelle zum Wettsteinquartier. Sie ist eingebettet', 'zwischen Messegebäuden, Blockrandbauten und einer', 'Hauptverkehrsachse. Das Rosentalquartier ist ein', 'fehlen. Im Zuge der Entwicklung des Quartiers von'];
+        $rightTexts = ['landwirtschaftlicher Nutzung vor den Toren der Stadt,', 'über die aufkommenden Industrieareale bis hin zur', 'heutigen Messe-, Wohn- und Life-Science-Nutzung blieb', 'die Rosentalanlage ein räumlicher Fixpunkt.', 'Auch die Rosentalanlage selbst hat sich in ihrer Nutzung'];
+
+        foreach ($leftTexts as $index => $text) {
+            $top = 450 + 27 * $index;
+            $fragments .= '<text top="' . $top . '" left="81" width="520" height="17" font="0">' . $text . '</text>';
+            $fragments .= '<text top="' . $top . '" left="687" width="530" height="17" font="0">' . $rightTexts[$index] . '</text>';
+        }
+
+        $layout = $this->reader->read($this->xml('<fontspec id="0" size="14" family="Arial"/>' . $fragments));
+        $texts = array_map(static fn ($line): string => $line->text, $layout->pages[0]->lines);
+
+        self::assertSame(array_merge($leftTexts, $rightTexts), $texts);
+    }
+
+    public function testTheColumnsEndWhereALargeGapFollowsTheText(): void
+    {
+        // The captions of two pictures below the columns are not part of the columns (25.1827.01, page 5).
+        $fragments = '';
+
+        for ($index = 0; $index < 5; ++$index) {
+            $top = 450 + 27 * $index;
+            $fragments .= '<text top="' . $top . '" left="81" width="520" height="17" font="0">Linke Spalte Zeile ' . $index . ' mit Text</text>';
+            $fragments .= '<text top="' . $top . '" left="687" width="530" height="17" font="0">Rechte Spalte Zeile ' . $index . ' mit Text</text>';
+        }
+
+        $fragments .= '<text top="1100" left="81" width="300" height="12" font="0">Bildunterschrift links des Plans</text>';
+        $fragments .= '<text top="1100" left="687" width="300" height="12" font="0">Bildunterschrift rechts des Plans</text>';
+
+        $lines = $this->reader->read($this->xml('<fontspec id="0" size="14" family="Arial"/>' . $fragments))->pages[0]->lines;
+
+        self::assertCount(11, $lines);
+        self::assertSame('Rechte Spalte Zeile 4 mit Text', $lines[9]->text);
+        self::assertSame('Bildunterschrift links des Plans Bildunterschrift rechts des Plans', $lines[10]->text);
+    }
+
+    public function testDropsTextThatLiesOutsideThePage(): void
+    {
+        // 25.1827.01, page 30: pdftohtml places the rotated street names of a map far outside the page (left 2007, top -26).
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="0" size="14" family="Arial"/>
+            <text top="-26" left="2007" width="12" height="5" font="0">ne</text>
+            <text top="300" left="2005" width="12" height="5" font="0">att</text>
+            <text top="-40" left="100" width="30" height="5" font="0">mn</text>
+            <text top="1400" left="100" width="30" height="5" font="0">ore</text>
+            <text top="100" left="94" width="200" height="15" font="0">Text auf der Seite</text>
+            <text top="-3" left="94" width="200" height="15" font="0">Kopfzeile am oberen Rand</text>
+            XML));
+
+        self::assertSame(['Kopfzeile am oberen Rand', 'Text auf der Seite'], array_map(static fn ($line): string => $line->text, $layout->pages[0]->lines));
+    }
+
+    public function testTwoCaptionsSideBySideAreReadOneAfterTheOther(): void
+    {
+        // 25.1827.01, page 29: captions of two pictures; the right one ends with a short line.
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="0" size="10" family="Arial"/>
+            <text top="1131" left="54" width="371" height="13" font="0">Ausschnitt aus dem Freiraumversorgungsmodell der Stadt Basel</text>
+            <text top="1131" left="457" width="372" height="13" font="0">Ausschnitt Fokusgebiete Hitzeentwicklung (Quelle: Stadtklimakonzept</text>
+            <text top="1144" left="54" width="387" height="13" font="0">Freiräume) (Stand 2022): Die dunkelroten Bereiche zeigen eine</text>
+            <text top="1144" left="457" width="61" height="13" font="0">Stadt, 2022)</text>
+            <text top="1157" left="54" width="38" height="13" font="0">sorgung</text>
+            XML));
+
+        self::assertSame(
+            ['Ausschnitt aus dem Freiraumversorgungsmodell der Stadt Basel', 'Freiräume) (Stand 2022): Die dunkelroten Bereiche zeigen eine', 'sorgung', 'Ausschnitt Fokusgebiete Hitzeentwicklung (Quelle: Stadtklimakonzept', 'Stadt, 2022)'],
+            array_map(static fn ($line): string => $line->text, $layout->pages[0]->lines),
+        );
+    }
+
+    public function testDropsRotatedTextThatPdftohtmlSqueezesIntoANarrowColumn(): void
+    {
+        // 25.1827.01, page 30: the street names at the edge of a map arrive as letters one pixel wide and four high.
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="0" size="14" family="Arial"/>
+            <text top="212" left="856" width="1" height="4" font="0">ne</text>
+            <text top="216" left="855" width="1" height="4" font="0">tt</text>
+            <text top="235" left="851" width="0" height="4" font="0">c</text>
+            <text top="300" left="94" width="9" height="15" font="0">I</text>
+            <text top="300" left="120" width="120" height="15" font="0">Text auf der Seite</text>
+            XML));
+
+        self::assertSame(['I Text auf der Seite'], array_map(static fn ($line): string => $line->text, $layout->pages[0]->lines));
+    }
+
+    public function testDropsTextTooSmallToBeRead(): void
+    {
+        // 25.1827.01, page 30: the labels of a map are 4 pixels high (a footnote marker is 6 or more).
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="0" size="14" family="Arial"/>
+            <text top="500" left="200" width="60" height="4" font="0">Markgräflerstr</text>
+            <text top="500" left="300" width="40" height="5" font="0">Erlenstr</text>
+            <text top="300" left="94" width="120" height="15" font="0">Text auf der Seite</text>
+            XML));
+
+        self::assertSame(['Text auf der Seite'], array_map(static fn ($line): string => $line->text, $layout->pages[0]->lines));
+    }
+
+    public function testKeepsTheColumnsOfATableInOneRow(): void
+    {
+        // A number column is not a text column: the rows stay whole so that the table detection can read them.
+        $fragments = '';
+
+        foreach (['Personalkosten', 'Sachkosten', 'Investitionen', 'Beiträge', 'Übrige Kosten'] as $index => $label) {
+            $top = 450 + 27 * $index;
+            $fragments .= '<text top="' . $top . '" left="81" width="200" height="17" font="0">' . $label . '</text>';
+            $fragments .= '<text top="' . $top . '" left="687" width="60" height="17" font="0">1’000.-</text>';
+        }
+
+        $layout = $this->reader->read($this->xml('<fontspec id="0" size="14" family="Arial"/>' . $fragments));
+
+        self::assertCount(5, $layout->pages[0]->lines);
+        self::assertSame('Personalkosten 1’000.-', $layout->pages[0]->lines[0]->text);
+    }
+
+    public function testASingleRowWithTwoGroupsOfTextIsNotSplit(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="0" size="14" family="Arial"/>
+            <text top="450" left="81" width="520" height="17" font="0">Linker Text mit genug Breite für eine Spalte</text>
+            <text top="450" left="687" width="530" height="17" font="0">Rechter Text mit genug Breite für eine Spalte</text>
+            XML));
+
+        self::assertCount(1, $layout->pages[0]->lines);
+    }
+
+    public function testGluesFragmentsThatTouchAndHaveNoSpace(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="0" size="12" family="Arial"/>
+            <text top="100" left="94" width="50" height="15" font="0">Studien</text>
+            <text top="100" left="144" width="40" height="15" font="0">gang</text>
+            <text top="100" left="186" width="60" height="15" font="0">liegen</text>
+            XML));
+
+        self::assertSame('Studiengang liegen', $layout->pages[0]->lines[0]->text);
+    }
+
+    public function testWritesARaisedSmallNumberAsAFootnoteMarker(): void
+    {
+        // 25.0711.01, page 4: the marker is lower than the text and its middle lies above the middle of the row.
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="6" size="17" family="Arial"/>
+            <fontspec id="14" size="10" family="Arial"/>
+            <text top="923" left="94" width="263" height="15" font="6">Gemäss wissenschaftlichen Studien</text>
+            <text top="921" left="357" width="6" height="10" font="14">1</text>
+            <text top="923" left="363" width="445" height="15" font="6"> liegen die Herausforderungen</text>
+            XML));
+
+        $line = $layout->pages[0]->lines[0];
+        self::assertSame('Gemäss wissenschaftlichen Studien' . FootnoteMarker::encode(1) . ' liegen die Herausforderungen', $line->text);
+        self::assertSame(17.0, $line->fontSize, 'the marker does not count for the style of the line');
+    }
+
+    public function testWritesTheNumberInFrontOfAFootnoteAsAMarker(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="14" size="10" family="Arial"/>
+            <fontspec id="15" size="7" family="Arial"/>
+            <text top="1137" left="94" width="4" height="6" font="15">1</text>
+            <text top="1137" left="98" width="710" height="10" font="14"> Marti, M. (2020): Understanding earthquake communication</text>
+            XML));
+
+        self::assertSame(FootnoteMarker::encode(1) . ' Marti, M. (2020): Understanding earthquake communication', $layout->pages[0]->lines[0]->text);
+    }
+
+    public function testGluesAMarkerToTheWordEvenAcrossAGap(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="0" size="17" family="Arial"/>
+            <fontspec id="1" size="10" family="Arial"/>
+            <text top="100" left="94" width="60" height="15" font="0">Studien </text>
+            <text top="98" left="160" width="6" height="9" font="1">12</text>
+            <text top="100" left="170" width="60" height="15" font="0">zeigen</text>
+            XML));
+
+        self::assertSame('Studien' . FootnoteMarker::encode(12) . ' zeigen', $layout->pages[0]->lines[0]->text);
+    }
+
+    public function testASmallNumberOnTheBaselineStaysText(): void
+    {
+        // Clearly smaller than its row (10 < 0.8 x 15) but not raised: its middle is below the middle of the row.
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="0" size="17" family="Arial"/>
+            <fontspec id="1" size="10" family="Arial"/>
+            <text top="100" left="94" width="60" height="15" font="0">Studien </text>
+            <text top="105" left="160" width="6" height="10" font="1">12</text>
+            <text top="100" left="170" width="60" height="15" font="0">zeigen</text>
+            XML));
+
+        self::assertSame('Studien 12 zeigen', $layout->pages[0]->lines[0]->text);
+    }
+
+    public function testANumberOfTheSameSizeStaysText(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="0" size="17" family="Arial"/>
+            <text top="100" left="94" width="200" height="15" font="0">Die Massnahme startet im Jahr</text>
+            <text top="100" left="298" width="40" height="15" font="0">2025</text>
+            XML));
+
+        self::assertSame('Die Massnahme startet im Jahr 2025', $layout->pages[0]->lines[0]->text);
+    }
+
+    public function testALoweredSmallNumberStaysText(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="0" size="17" family="Arial"/>
+            <fontspec id="1" size="10" family="Arial"/>
+            <text top="100" left="94" width="30" height="15" font="0">CO</text>
+            <text top="108" left="124" width="6" height="9" font="1">2</text>
+            <text top="100" left="132" width="80" height="15" font="0"> Ausstoss</text>
+            XML));
+
+        self::assertSame('CO2 Ausstoss', $layout->pages[0]->lines[0]->text);
+    }
+
+    public function testTheNumberOfAHeadingInASlightlySmallerFontStaysText(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="0" size="14" family="Arial"/>
+            <fontspec id="1" size="17" family="Arial"/>
+            <text top="240" left="94" width="10" height="14" font="0">3 </text>
+            <text top="237" left="128" width="300" height="17" font="1">Finanzielle Auswirkungen</text>
+            XML));
+
+        self::assertSame('3 Finanzielle Auswirkungen', $layout->pages[0]->lines[0]->text);
+    }
+    public function testKeepsThePiecesOfARowAsRunsWithTheirPositions(): void
+    {
+        // 25.0711.01, page 12: a label of the cost table and its right-aligned amount, the amount a few pixels higher.
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="2" size="14" family="Arial"/>
+            <text top="417" left="99" width="4" height="13" font="2"> </text>
+            <text top="417" left="207" width="164" height="13" font="2">Übergeordnete Leistungen </text>
+            <text top="414" left="763" width="52" height="15" font="2">302’000 </text>
+            XML));
+
+        $line = $layout->pages[0]->lines[0];
+
+        self::assertSame('Übergeordnete Leistungen 302’000', $line->text);
+        self::assertEquals([
+            new LayoutRun('Übergeordnete Leistungen', 207.0, 371.0),
+            new LayoutRun('302’000', 763.0, 815.0),
+        ], $line->runs);
+    }
+
+    public function testFragmentsThatTouchFormOneRun(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="2" size="14" family="Arial"/>
+            <text top="455" left="207" width="119" height="13" font="2">Systementwicklung </text>
+            <text top="455" left="763" width="15" height="13" font="2">11</text>
+            <text top="453" left="778" width="37" height="15" font="2">3’000 </text>
+            XML));
+
+        $line = $layout->pages[0]->lines[0];
+
+        self::assertSame('Systementwicklung 113’000', $line->text);
+        self::assertEquals(new LayoutRun('113’000', 763.0, 815.0), $line->runs[1]);
+    }
+
+    public function testAFootnoteMarkerStaysInTheRunBeforeIt(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="6" size="17" family="Arial"/>
+            <fontspec id="14" size="10" family="Arial"/>
+            <text top="923" left="94" width="263" height="15" font="6">Gemäss wissenschaftlichen Studien</text>
+            <text top="921" left="357" width="6" height="10" font="14">1</text>
+            <text top="923" left="363" width="445" height="15" font="6"> liegen die Herausforderungen</text>
+            XML));
+
+        $runs = $layout->pages[0]->lines[0]->runs;
+
+        self::assertCount(2, $runs);
+        self::assertSame('Gemäss wissenschaftlichen Studien' . FootnoteMarker::encode(1), $runs[0]->text);
+        self::assertSame(363.0, $runs[0]->right);
+        self::assertSame('liegen die Herausforderungen', $runs[1]->text);
+    }
+
+    public function testReadsBoldAndItalicPerRun(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="9" size="14" family="Arial,Bold"/>
+            <fontspec id="13" size="14" family="Arial,Italic"/>
+            <fontspec id="2" size="14" family="Arial"/>
+            <text top="571" left="99" width="94" height="13" font="13"><i>Zwischentotal I </i></text>
+            <text top="568" left="752" width="63" height="15" font="13"><i>3’743’000 </i></text>
+            <text top="827" left="99" width="120" height="13" font="9"><b>Ausgaben gesamt </b></text>
+            <text top="825" left="753" width="62" height="15" font="2">5'811’000 </text>
+            XML));
+
+        [$subtotal, $expenses] = $layout->pages[0]->lines;
+
+        self::assertTrue($subtotal->runs[0]->italic);
+        self::assertTrue($subtotal->runs[1]->italic);
+        self::assertFalse($subtotal->runs[0]->bold);
+        self::assertTrue($expenses->runs[0]->bold);
+        self::assertFalse($expenses->runs[1]->bold);
+        self::assertFalse($expenses->runs[1]->italic);
+    }
+
+    public function testDropsFragmentsWithoutVisibleText(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="0" size="12" family="Arial"/>
+            <text top="61" left="94" width="3" height="11" font="0"> </text>
+            <text top="100" left="94" width="50" height="15" font="0">Text</text>
+            <text top="120" left="94" width="0" height="1" font="0"><b> </b></text>
+            XML));
+
+        self::assertCount(1, $layout->pages[0]->lines);
+    }
+
+    public function testTakesSizeFromTheFontspecAndBoldFromTheMarkup(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="0" size="11" family="Arial"/>
+            <fontspec id="1" size="20" family="Arial,Bold"/>
+            <text top="100" left="94" width="100" height="19" font="1"><b>Begehren </b></text>
+            <text top="150" left="94" width="100" height="15" font="0">Fliesstext</text>
+            XML));
+
+        [$heading, $body] = $layout->pages[0]->lines;
+
+        self::assertSame(20.0, $heading->fontSize);
+        self::assertTrue($heading->bold);
+        self::assertSame(11.0, $body->fontSize);
+        self::assertFalse($body->bold);
+    }
+
+    public function testTakesTheStyleOfTheLongestFragmentOfARow(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="0" size="11" family="Arial"/>
+            <fontspec id="1" size="8" family="Arial"/>
+            <text top="100" left="94" width="400" height="15" font="0">Ein langer Satz im Fliesstext</text>
+            <text top="100" left="500" width="30" height="10" font="1">Seite</text>
+            XML));
+
+        self::assertSame(11.0, $layout->pages[0]->lines[0]->fontSize);
+    }
+
+    public function testCollapsesWhitespaceAndReadsEntities(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="0" size="12" family="Arial"/>
+            <text top="100" left="94" width="400" height="15" font="0">Das  kantonale   Bau- &amp; Planungsgesetz</text>
+            XML));
+
+        self::assertSame('Das kantonale Bau- & Planungsgesetz', $layout->pages[0]->lines[0]->text);
+    }
+
+    public function testReadsThePageHeightAndTheNestedOutline(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="0" size="12" family="Arial"/>
+            <text top="100" left="94" width="50" height="15" font="0">Text</text>
+            XML, <<<'XML'
+            <outline>
+            <item page="3">1.  Begehren</item>
+            <item page="3">2. Hintergrund</item>
+            <outline>
+            <item page="3">2.1 Ausgangslage</item>
+            <outline>
+            <item page="4">2.1.1 Tiefe</item>
+            </outline>
+            </outline>
+            </outline>
+            XML));
+
+        self::assertSame(1262.0, $layout->pages[0]->height);
+        self::assertSame(892.0, $layout->pages[0]->width);
+        // pdftohtml writes pixels at a zoom of 1.5: 892 px are 595 pt, an A4 page of 8.26 by 11.69 inches.
+        self::assertEqualsWithDelta(8.26, $layout->pages[0]->size()->widthInches, 0.01);
+        self::assertEqualsWithDelta(11.69, $layout->pages[0]->size()->heightInches, 0.01);
+        self::assertCount(4, $layout->outline);
+        self::assertSame('1. Begehren', $layout->outline[0]->title);
+        self::assertSame(1, $layout->outline[0]->depth);
+        self::assertSame(2, $layout->outline[2]->depth);
+        self::assertSame(3, $layout->outline[3]->depth);
+        self::assertSame(4, $layout->outline[3]->page);
+    }
+
+    public function testRefusesUnreadableXml(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+
+        $this->reader->read('<pdf2xml><page');
+    }
+
+    public function testRefusesXmlOfAnotherKind(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+
+        $this->reader->read('<html><body>hello</body></html>');
+    }
+
+    public function testRefusesEmptyInput(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+
+        $this->reader->read('');
+    }
+
+    public function testRefusesInputThatIsEmptyAfterCleaning(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+
+        $this->reader->read("\x01\x02");
+    }
+
+    public function testRefusesADoctypeWithAnInternalSubset(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+
+        $this->reader->read('<?xml version="1.0"?><!DOCTYPE pdf2xml [<!ENTITY a "aaaa"><!ENTITY b "&a;&a;&a;&a;">]><pdf2xml><page number="1" height="100" width="100"><text top="1" left="1" width="5" height="5" font="0">&b;</text></page></pdf2xml>');
+    }
+
+    public function testSkipsOutlineItemsWithoutAPage(): void
+    {
+        $layout = $this->reader->read($this->xml(
+            '<fontspec id="0" size="12" family="Arial"/><text top="100" left="94" width="50" height="15" font="0">Text</text>',
+            '<outline><item>No target</item><item page="2">With target</item></outline>',
+        ));
+
+        self::assertCount(1, $layout->outline);
+        self::assertSame('With target', $layout->outline[0]->title);
+    }
+
+    public function testReadsTheRecordedMotion(): void
+    {
+        $layout = $this->reader->read((string) file_get_contents(__DIR__ . '/../../fixtures/layout/motion-23.5123.01.xml'));
+
+        self::assertCount(2, $layout->pages);
+        self::assertSame([], $layout->outline);
+        $firstLine = $layout->pages[0]->lines[0];
+        self::assertStringStartsWith('Motion betreffend Schaffung einer Fachstelle «Schule und Kultur» nach', $firstLine->text);
+        self::assertStringEndsWith('23.5123.01', $firstLine->text, 'the document number sits on the first title line');
+        self::assertSame('dem Vorbild des Kanton Zürichs - aus bestehenden Ressourcen', $layout->pages[0]->lines[1]->text);
+    }
+
+    public function testReadsTheRecordedRatschlagWithItsBookmarks(): void
+    {
+        $layout = $this->reader->read((string) file_get_contents(__DIR__ . '/../../fixtures/layout/ratschlag-25.0711.01-pages-1-6.xml'));
+
+        self::assertCount(6, $layout->pages);
+        self::assertCount(30, $layout->outline);
+        self::assertSame('2.1 Ausgangslage', $layout->outline[2]->title);
+        self::assertSame(2, $layout->outline[2]->depth);
+        $texts = array_map(static fn ($line): string => $line->text, $layout->pages[1]->lines);
+        self::assertContains('Inhalt', $texts);
+        $tableOfContentsLines = array_values(array_filter($texts, static fn (string $text): bool => str_starts_with($text, '2.2.1 Stellenwert und Ziel der Sensibilisierung')));
+        self::assertCount(1, $tableOfContentsLines);
+        self::assertMatchesRegularExpression('/\.{4,}\s*4$/', $tableOfContentsLines[0]);
+    }
+
+    /**
+     * @param string $pageContent the fontspec and text elements of page 1
+     */
+    private function xml(string $pageContent, string $outline = ''): string
+    {
+        return '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE pdf2xml SYSTEM "pdf2xml.dtd"><pdf2xml producer="poppler" version="26.10.0">'
+            . '<page number="1" position="absolute" top="0" left="0" height="1262" width="892">' . $pageContent . '</page>'
+            . $outline . '</pdf2xml>';
+    }
+}

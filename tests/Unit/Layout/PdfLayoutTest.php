@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Layout;
+
+use PdfReader\Layout\LayoutPage;
+use PdfReader\Layout\PdfImage;
+use PdfReader\Layout\PdfLayout;
+use PdfReader\Layout\VectorRegion;
+use PHPUnit\Framework\TestCase;
+
+final class PdfLayoutTest extends TestCase
+{
+    public function testHasNoVectorRegionsUnlessTheyAreAdded(): void
+    {
+        self::assertSame([], (new PdfLayout([new LayoutPage(1262.0, [])]))->vectorRegions);
+    }
+
+    public function testKeepsTheRegionsOfItsPagesThatShareTheScaleOfTheText(): void
+    {
+        $layout = new PdfLayout([new LayoutPage(1262.0, []), new LayoutPage(1262.0, [])]);
+        $region = new VectorRegion(1, 445.0, 165.0, 804.0, 682.0, 20, 1262.88);
+
+        self::assertSame([$region], $layout->withVectorRegions([$region])->vectorRegions);
+    }
+
+    public function testLeavesOutRegionsOfPagesItDoesNotHave(): void
+    {
+        $layout = new PdfLayout([new LayoutPage(1262.0, [])]);
+
+        self::assertSame([], $layout->withVectorRegions([new VectorRegion(1, 445.0, 165.0, 804.0, 682.0, 20, 1262.0)])->vectorRegions);
+    }
+
+    public function testLeavesOutRegionsDrawnAtAnotherScale(): void
+    {
+        $layout = new PdfLayout([new LayoutPage(1262.0, [])]);
+
+        self::assertSame([], $layout->withVectorRegions([new VectorRegion(0, 445.0, 165.0, 804.0, 682.0, 20, 841.92)])->vectorRegions, 'points instead of pixels');
+        self::assertSame([], $layout->withVectorRegions([new VectorRegion(0, 445.0, 165.0, 804.0, 682.0, 20, 892.8)])->vectorRegions, 'a page turned sideways');
+    }
+
+    public function testAddingTheImagesKeepsTheRegionsAndTheOtherWayRound(): void
+    {
+        $region = new VectorRegion(0, 445.0, 165.0, 804.0, 682.0, 20, 1262.0);
+        $image = new PdfImage(1, 600, 400, 150, 150, 65);
+        $layout = new PdfLayout([new LayoutPage(1262.0, [])]);
+
+        $both = $layout->withVectorRegions([$region])->withImages([$image]);
+
+        self::assertSame([$region], $both->vectorRegions);
+        self::assertSame([$image], $both->images);
+        self::assertSame([$image], $layout->withImages([$image])->withVectorRegions([$region])->images);
+    }
+}

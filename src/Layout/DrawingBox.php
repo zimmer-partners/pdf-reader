@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Layout;
+
+/**
+ * The bounding box of one or more drawn paths of a page SVG, in points (y grows downwards like in the SVG). The path
+ * count counts the shapes of a graphic; a connector (a thin stroked line) links shapes but counts as none. The box of a
+ * raster image is an image box; a joined box is an image box when all of its parts are.
+ */
+final readonly class DrawingBox
+{
+    public function __construct(
+        public float $left,
+        public float $top,
+        public float $right,
+        public float $bottom,
+        public int $pathCount = 1,
+        public bool $isStrokedOnly = false,
+        public bool $isImage = false,
+    ) {
+    }
+
+    /**
+     * The same box as a connector: it links the shapes it touches but is no shape of its own.
+     */
+    public function asConnector(): self
+    {
+        return new self($this->left, $this->top, $this->right, $this->bottom, 0, $this->isStrokedOnly, $this->isImage);
+    }
+
+    public function width(): float
+    {
+        return $this->right - $this->left;
+    }
+
+    public function height(): float
+    {
+        return $this->bottom - $this->top;
+    }
+
+    public function widenedBy(float $margin): self
+    {
+        return new self($this->left - $margin, $this->top - $margin, $this->right + $margin, $this->bottom + $margin, $this->pathCount, $this->isStrokedOnly, $this->isImage);
+    }
+
+    /**
+     * The part of the box that lies on the page; null when nothing of it does.
+     */
+    public function clippedTo(float $pageWidth, float $pageHeight): ?self
+    {
+        return $this->intersectedWith(new self(0.0, 0.0, $pageWidth, $pageHeight));
+    }
+
+    /**
+     * The part of the box that lies inside the other box (a clip region); null when they do not overlap.
+     */
+    public function intersectedWith(self $other): ?self
+    {
+        $left = max($this->left, $other->left);
+        $top = max($this->top, $other->top);
+        $right = min($this->right, $other->right);
+        $bottom = min($this->bottom, $other->bottom);
+
+        return $right > $left && $bottom > $top ? new self($left, $top, $right, $bottom, $this->pathCount, $this->isStrokedOnly, $this->isImage) : null;
+    }
+
+    /**
+     * Whether the boxes overlap or lie at most the given distance apart, horizontally and vertically.
+     */
+    public function isNear(self $other, float $distance): bool
+    {
+        return $this->left - $distance <= $other->right && $other->left - $distance <= $this->right
+            && $this->top - $distance <= $other->bottom && $other->top - $distance <= $this->bottom;
+    }
+
+    public function joinedWith(self $other): self
+    {
+        return new self(
+            min($this->left, $other->left),
+            min($this->top, $other->top),
+            max($this->right, $other->right),
+            max($this->bottom, $other->bottom),
+            $this->pathCount + $other->pathCount,
+            false,
+            $this->isImage && $other->isImage,
+        );
+    }
+}

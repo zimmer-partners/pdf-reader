@@ -1,0 +1,459 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Layout;
+
+use PdfReader\Exception\TextExtractionFailedException;
+use PdfReader\Layout\SvgDrawingReader;
+use PdfReader\Layout\VectorRegion;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Recorded pages (pdftocairo 26.10, glyphs stripped by bin/record-svg-fixture.php) and small synthetic SVGs in the shape
+ * pdftocairo writes. SVG units are points, the regions are pdftohtml pixels (× 1.5).
+ */
+final class SvgDrawingReaderTest extends TestCase
+{
+    private const PAGE_HEIGHT_PIXELS = 841.92 * 1.5;
+
+    public function testFindsTheOrganigramOfTheRatschlagAsOneGraphic(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->fixture('ratschlag-25.0711.01-page-11.svg'), 10);
+
+        self::assertCount(1, $regions);
+        self::assertSame(10, $regions[0]->pageIndex);
+        self::assertEqualsWithDelta(445.0, $regions[0]->top, 2.0, 'from the box of the Lenkungsausschuss');
+        self::assertEqualsWithDelta(804.0, $regions[0]->bottom, 2.0, 'to the boxes of the Szenografie');
+        self::assertEqualsWithDelta(165.0, $regions[0]->left, 2.0);
+        self::assertEqualsWithDelta(682.0, $regions[0]->right, 2.0);
+        self::assertSame(20, $regions[0]->pathCount, 'the boxes without the white backgrounds, rules and connectors');
+        self::assertEqualsWithDelta(self::PAGE_HEIGHT_PIXELS, $regions[0]->pageHeight, 0.01);
+    }
+
+    public function testTheRulesOfTheCostTableAreNoGraphic(): void
+    {
+        self::assertSame([], (new SvgDrawingReader())->read($this->fixture('ratschlag-25.0711.01-page-12.svg'), 11));
+    }
+
+    public function testTheBordersOfTheChronologyAreNoGraphic(): void
+    {
+        self::assertSame([], (new SvgDrawingReader())->read($this->fixture('anfrage-24.5111.02-page-2.svg'), 1));
+    }
+
+    public function testTheColumnRuleAndHairlinesOfAPlanningReportJoinNoIcons(): void
+    {
+        // Page 52 of a planning report: a hairline column rule (1 x 582 pt) and 250 pt hairlines between six icons of
+        // 43 pt used to chain everything into one region over the whole right column.
+        self::assertSame([], (new SvgDrawingReader())->read($this->fixture('planning-report-page-52-column-rule.svg'), 51));
+    }
+
+    public function testAnImageIsARasterRegionOfItsOwn(): void
+    {
+        // 25.1827.01, page 28: the plan with its labels is a raster image of 505 x 294 pixels drawn at half size.
+        $regions = (new SvgDrawingReader())->read($this->svg(
+            $this->imageUse('source-7', 304.0, 462.0, 0.5),
+            $this->imageDefinition('source-7', 505, 294),
+        ), 27);
+
+        self::assertCount(1, $regions);
+        self::assertTrue($regions[0]->rasterOnly);
+        self::assertSame(1, $regions[0]->pathCount);
+        self::assertEqualsWithDelta(462.0 * 1.5, $regions[0]->top, 0.01);
+        self::assertEqualsWithDelta(304.0 * 1.5, $regions[0]->left, 0.01);
+        self::assertEqualsWithDelta((462.0 + 147.0) * 1.5, $regions[0]->bottom, 0.01);
+        self::assertEqualsWithDelta((304.0 + 252.5) * 1.5, $regions[0]->right, 0.01);
+    }
+
+    public function testAClippedGroupThePagePlacesWithUseIsARasterRegionToo(): void
+    {
+        // 25.1827.01, page 28: the plan on the left is a transparency group of 257 x 292 pt cut to its frame.
+        $defs = '<clipPath id="clip-2"><rect x="0" y="0" width="257" height="292"/></clipPath>'
+            . '<g id="source-25" clip-path="url(#clip-2)">' . $this->box(0, 0, 100, 100) . '</g>';
+
+        $regions = (new SvgDrawingReader())->read($this->svg('<g mask="url(#mask-1)"><use xlink:href="#source-25" transform="matrix(1, 0, 0, 1, 35, 462)"/></g>', $defs), 27);
+
+        self::assertCount(1, $regions);
+        self::assertTrue($regions[0]->rasterOnly);
+        self::assertEqualsWithDelta(462.0 * 1.5, $regions[0]->top, 0.01);
+        self::assertEqualsWithDelta(35.0 * 1.5, $regions[0]->left, 0.01);
+        self::assertEqualsWithDelta((462.0 + 292.0) * 1.5, $regions[0]->bottom, 0.01);
+        self::assertEqualsWithDelta((35.0 + 257.0) * 1.5, $regions[0]->right, 0.01);
+    }
+
+    public function testAnImageInsideAMaskedGroupIsFoundToo(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->svg(
+            '<g mask="url(#mask-0)">' . $this->imageUse('source-7', 100.0, 100.0, 0.5) . '</g>',
+            $this->imageDefinition('source-7', 400, 300),
+        ), 0);
+
+        self::assertCount(1, $regions);
+    }
+
+    public function testASmallImageIsNoRegion(): void
+    {
+        // An icon of 40 x 40 pt.
+        self::assertSame([], (new SvgDrawingReader())->read($this->svg(
+            $this->imageUse('source-7', 100.0, 100.0, 0.2),
+            $this->imageDefinition('source-7', 200, 200),
+        ), 0));
+    }
+
+    public function testAnImageThatCoversThePageIsABackgroundAndNoRegion(): void
+    {
+        self::assertSame([], (new SvgDrawingReader())->read($this->svg(
+            $this->imageUse('source-7', 0.0, 0.0, 1.0),
+            $this->imageDefinition('source-7', 596, 842),
+        ), 0));
+    }
+
+    public function testAReferenceThatIsNoImageIsIgnored(): void
+    {
+        // The glyphs of the text are referenced with <use> too.
+        self::assertSame([], (new SvgDrawingReader())->read($this->svg(
+            '<use xlink:href="#glyph-0-0" x="35.9" y="803.8"/>',
+            '<g id="glyph-0-0"><path d="M 0 0 L 100 0 L 100 100 Z"/></g>',
+        ), 0));
+    }
+
+    public function testImagesAndDrawnShapesTogetherAreNoRasterRegion(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->svg(
+            $this->imageUse('source-7', 100.0, 100.0, 0.5)
+            . $this->box(100, 252, 30, 30) . $this->box(135, 252, 30, 30) . $this->box(170, 252, 30, 30) . $this->box(205, 252, 30, 30),
+            $this->imageDefinition('source-7', 400, 300),
+        ), 0);
+
+        self::assertCount(1, $regions);
+        self::assertFalse($regions[0]->rasterOnly);
+        self::assertSame(5, $regions[0]->pathCount);
+    }
+
+    public function testFourBoxesCloseTogetherAreAGraphic(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->svg(
+            $this->box(100, 100, 40, 40) . $this->box(144, 100, 40, 40) . $this->box(100, 144, 40, 40) . $this->box(144, 144, 40, 40),
+        ), 2);
+
+        self::assertEquals([new VectorRegion(2, 150.0, 150.0, 276.0, 276.0, 4, self::PAGE_HEIGHT_PIXELS)], $regions);
+    }
+
+    public function testThreeBoxesAreNoGraphic(): void
+    {
+        self::assertSame([], (new SvgDrawingReader())->read($this->svg(
+            $this->box(100, 100, 60, 80) . $this->box(164, 100, 60, 80) . $this->box(228, 100, 60, 80),
+        ), 0));
+    }
+
+    public function testAGroupSmallerThanAnInchIsNoGraphic(): void
+    {
+        self::assertSame([], (new SvgDrawingReader())->read($this->svg(
+            $this->box(100, 100, 30, 30) . $this->box(134, 100, 30, 30) . $this->box(100, 134, 30, 30) . $this->box(134, 134, 30, 30),
+        ), 0), '64 pt wide and high');
+    }
+
+    public function testBoxesFurtherApartThanSixPointsFormGroupsOfTheirOwn(): void
+    {
+        $upper = $this->box(100, 100, 40, 40) . $this->box(144, 100, 40, 40) . $this->box(100, 144, 40, 40) . $this->box(144, 144, 40, 40);
+        $lower = $this->box(100, 400, 40, 40) . $this->box(144, 400, 40, 40) . $this->box(100, 444, 40, 40) . $this->box(144, 444, 40, 40);
+
+        $regions = (new SvgDrawingReader())->read($this->svg($lower . $upper), 0);
+
+        self::assertCount(2, $regions);
+        self::assertEqualsWithDelta(150.0, $regions[0]->top, 0.001, 'from top to bottom');
+        self::assertEqualsWithDelta(600.0, $regions[1]->top, 0.001);
+    }
+
+    public function testThinFilledRulesAreIgnored(): void
+    {
+        $grid = '';
+        for ($row = 0; $row < 8; ++$row) {
+            $grid .= $this->box(60, 100 + $row * 18, 470, 1.44);
+        }
+        $grid .= $this->box(60, 100, 1.44, 126) . $this->box(300, 100, 1.44, 126) . $this->box(530, 100, 1.44, 126);
+
+        self::assertSame([], (new SvgDrawingReader())->read($this->svg($grid), 0));
+    }
+
+    public function testThinStrokedLinesConnectTheBoxesOfAGraphicWithoutCountingAsShapes(): void
+    {
+        $leftPair = $this->box(100, 100, 50, 40) . $this->box(100, 144, 50, 40);
+        $rightPair = $this->box(250, 100, 50, 40) . $this->box(250, 144, 50, 40);
+        $connector = '<path fill="none" stroke-width="1.92" stroke="rgb(8.6%, 22%, 38.4%)" d="M 150 115 L 250 115 "/>';
+
+        $regions = (new SvgDrawingReader())->read($this->svg($leftPair . $connector . $rightPair), 0);
+
+        self::assertCount(1, $regions);
+        self::assertSame(4, $regions[0]->pathCount);
+        self::assertEqualsWithDelta(150.0, $regions[0]->left, 0.001);
+        self::assertEqualsWithDelta(450.0, $regions[0]->right, 0.001);
+    }
+
+    public function testAColumnRuleNextToIconsIsNoConnectorAndDoesNotStretchTheRegion(): void
+    {
+        $columnRule = $this->strokedLine(94, 50, 94, 700);
+
+        $regions = (new SvgDrawingReader())->read($this->svg($columnRule . $this->fourBoxes(100, 100)), 0);
+
+        self::assertEquals([new VectorRegion(0, 150.0, 150.0, 276.0, 276.0, 4, self::PAGE_HEIGHT_PIXELS)], $regions);
+    }
+
+    public function testALongHairlineDoesNotJoinTheShapesItTouches(): void
+    {
+        $leftPair = $this->box(100, 100, 50, 40) . $this->box(100, 144, 50, 40);
+        $rightPair = $this->box(400, 100, 50, 40) . $this->box(400, 144, 50, 40);
+
+        self::assertSame([], (new SvgDrawingReader())->read($this->svg($leftPair . $this->strokedLine(150, 115, 400, 115) . $rightPair), 0), '250 pt are no connector');
+    }
+
+    public function testAConnectorThatTouchesOnlyOneShapeIsIgnored(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->svg($this->fourBoxes(100, 100) . $this->strokedLine(184, 120, 230, 120)), 0);
+
+        self::assertCount(1, $regions);
+        self::assertEqualsWithDelta(184 * 1.5, $regions[0]->right, 0.001, 'the stub does not widen the region');
+        self::assertSame(4, $regions[0]->pathCount);
+    }
+
+    public function testFramesBackgroundsAndFaintShadesAreIgnored(): void
+    {
+        $frame = $this->box(10, 10, 575, 820);
+        $whiteBoxes = str_replace('rgb(20%, 40%, 60%)', 'rgb(100%, 100%, 100%)', $this->fourBoxes(100, 100));
+        $cellShadings = str_replace('rgb(20%, 40%, 60%)', 'rgb(94.898987%, 94.898987%, 94.898987%)', $this->fourBoxes(100, 300));
+        $faintBoxes = str_replace('fill-opacity="1"', 'fill-opacity="0.100006"', $this->fourBoxes(100, 500));
+
+        self::assertSame([], (new SvgDrawingReader())->read($this->svg($frame . $whiteBoxes . $cellShadings . $faintBoxes), 0));
+    }
+
+    public function testWhiteBoxesWithABlackOutlineAreDrawn(): void
+    {
+        $outlined = str_replace(
+            'fill="rgb(20%, 40%, 60%)"',
+            'fill="rgb(100%, 100%, 100%)" stroke-width="0.48" stroke="rgb(0%, 0%, 0%)"',
+            $this->fourBoxes(100, 100),
+        );
+
+        self::assertCount(1, (new SvgDrawingReader())->read($this->svg($outlined), 0));
+    }
+
+    public function testTheStrokeWidensTheBox(): void
+    {
+        $thick = str_replace('fill="rgb(20%, 40%, 60%)"', 'fill="none" stroke-width="4" stroke="rgb(0%, 0%, 0%)"', $this->fourBoxes(100, 100));
+
+        $regions = (new SvgDrawingReader())->read($this->svg($thick), 0);
+
+        self::assertEqualsWithDelta((100 - 2) * 1.5, $regions[0]->left, 0.001);
+        self::assertEqualsWithDelta((100 + 84 + 2) * 1.5, $regions[0]->right, 0.001);
+    }
+
+    public function testTheControlPointsOfACurveCount(): void
+    {
+        $curve = '<path fill="rgb(0%, 0%, 0%)" d="M 100 300 C 100 200 200 200 200 300 Z "/>';
+
+        $regions = (new SvgDrawingReader())->read($this->svg($curve . $this->box(100, 304, 100, 40) . $this->box(204, 200, 40, 40) . $this->box(204, 260, 40, 40)), 0);
+
+        self::assertEqualsWithDelta(200.0 * 1.5, $regions[0]->top, 0.001);
+    }
+
+    public function testFollowsTheMatrixOfAPathLikeTheFlippedCoordinatesOfPdftocairo(): void
+    {
+        // y' = -y + 841.92: the boxes from y 600 to 684 in PDF coordinates lie from 157.92 to 241.92 on the page.
+        $flipped = '';
+        foreach ([[100, 600], [144, 600], [100, 644], [144, 644]] as [$x, $y]) {
+            $flipped .= '<path fill="rgb(0%, 0%, 0%)" d="M ' . $x . ' ' . $y . ' L ' . ($x + 40) . ' ' . $y . ' L ' . ($x + 40) . ' ' . ($y + 40) . ' L ' . $x . ' ' . ($y + 40) . ' Z " transform="matrix(1, 0, 0, -1, 0, 841.92)"/>';
+        }
+
+        $regions = (new SvgDrawingReader())->read($this->svg($flipped), 0);
+
+        self::assertEqualsWithDelta((841.92 - 684) * 1.5, $regions[0]->top, 0.001);
+        self::assertEqualsWithDelta((841.92 - 600) * 1.5, $regions[0]->bottom, 0.001);
+    }
+
+    public function testSkipsPathsItCannotPlace(): void
+    {
+        $inTransformedGroup = '<g transform="translate(10, 10)">' . $this->box(100, 100, 40, 40) . '</g>';
+        $relativeCommands = '<path fill="rgb(0%, 0%, 0%)" d="m 144 100 l 40 0 l 0 40 l -40 0 z "/>';
+        $otherTransform = '<path fill="rgb(0%, 0%, 0%)" d="M 100 144 L 140 144 L 140 184 L 100 184 Z " transform="rotate(45)"/>';
+
+        self::assertSame([], (new SvgDrawingReader())->read($this->svg($inTransformedGroup . $relativeCommands . $otherTransform . $this->box(144, 144, 40, 40)), 0), 'only one box is left');
+    }
+
+    public function testAClipPathCutsTheBoxDown(): void
+    {
+        $defs = '<clipPath id="clip-0"><path clip-rule="nonzero" d="M 100 100 L 200 100 L 200 200 L 100 200 Z M 100 100 "/></clipPath>';
+        $mapTiles = '<g clip-path="url(#clip-0)">'
+            . $this->box(-700, -700, 2000, 2000) . $this->box(0, 0, 400, 400) . $this->box(50, 50, 300, 300) . $this->box(120, 120, 20, 20)
+            . '</g>';
+
+        $regions = (new SvgDrawingReader())->read($this->svg($mapTiles, $defs), 0);
+
+        self::assertEquals([new VectorRegion(0, 150.0, 150.0, 300.0, 300.0, 4, self::PAGE_HEIGHT_PIXELS)], $regions);
+    }
+
+    public function testAClipPathInANestedGroupOfTheDefinitionsIsFound(): void
+    {
+        $defs = '<g><g id="clips"><clipPath id="clip-0"><path clip-rule="nonzero" d="M 100 100 L 200 100 L 200 200 L 100 200 Z M 100 100 "/></clipPath></g></g>';
+        $mapTiles = '<g clip-path="url(#clip-0)">'
+            . $this->box(-700, -700, 2000, 2000) . $this->box(0, 0, 400, 400) . $this->box(50, 50, 300, 300) . $this->box(120, 120, 20, 20)
+            . '</g>';
+
+        $regions = (new SvgDrawingReader())->read($this->svg($mapTiles, $defs), 0);
+
+        self::assertEquals([new VectorRegion(0, 150.0, 150.0, 300.0, 300.0, 4, self::PAGE_HEIGHT_PIXELS)], $regions);
+    }
+
+    public function testTheRegionIsThePointsTimesOnePointFiveOnALandscapePage(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->svg($this->fourBoxes(123.25, 77.5), '', '0 0 842 595'), 3);
+
+        self::assertEquals([new VectorRegion(3, 116.25, 184.875, 242.25, 310.875, 4, 892.5)], $regions);
+    }
+
+    public function testTheRegionIsThePointsTimesOnePointFiveOnAPageOfOddSize(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->svg($this->fourBoxes(123.25, 77.5), '', '0 0 500.5 700.25'), 0);
+
+        self::assertEquals([new VectorRegion(0, 116.25, 184.875, 242.25, 310.875, 4, 1050.375)], $regions);
+    }
+
+    public function testANestedSvgDoesNotChangeThePageSize(): void
+    {
+        $nested = '<svg viewBox="0 0 10 10">' . $this->box(1, 1, 2, 2) . '</svg>';
+
+        $regions = (new SvgDrawingReader())->read($this->svg($nested . $this->fourBoxes(100, 100)), 0);
+
+        self::assertEqualsWithDelta(self::PAGE_HEIGHT_PIXELS, $regions[0]->pageHeight, 0.01);
+        self::assertSame(150.0, $regions[0]->top);
+    }
+
+    public function testTheGlyphsInTheDefinitionsAreNoDrawing(): void
+    {
+        $glyphs = '<g><g id="glyph-0-0">' . $this->fourBoxes(100, 100) . '</g></g>';
+
+        self::assertSame([], (new SvgDrawingReader())->read($this->svg('<use xlink:href="#glyph-0-0" x="10" y="10"/>', $glyphs), 0));
+    }
+
+    /**
+     * Older cairo versions (poppler 20.11 on the host) write the paint into the style attribute and the glyphs as
+     * <symbol> elements.
+     */
+    public function testReadsThePaintFromTheStyleAttributeOfOlderCairo(): void
+    {
+        $styled = static fn (string $boxes, string $style): string => (string) preg_replace('/fill-rule="evenodd" fill="[^"]+" fill-opacity="1"/', 'style="' . $style . '"', $boxes);
+        $glyphs = '<g><symbol overflow="visible" id="glyph0-1">' . $this->fourBoxes(300, 600) . '</symbol></g>';
+        $organigram = $styled($this->box(100, 100, 50, 40) . $this->box(100, 144, 50, 40) . $this->box(250, 100, 50, 40) . $this->box(250, 144, 50, 40), 'fill-rule:evenodd;fill:rgb(100%,100%,100%);fill-opacity:1;stroke-width:0.48;stroke:rgb(0%,0%,0%);stroke-opacity:1;')
+            . '<path style="fill:none;stroke-width:1.92;stroke-linecap:butt;stroke:rgb(8.6%,22%,38.4%);stroke-opacity:1;" d="M 150 120 L 250 120 "/>';
+        $whiteBackground = $styled($this->fourBoxes(100, 400), 'fill-rule:nonzero;fill:rgb(100%,100%,100%);fill-opacity:1;');
+
+        $regions = (new SvgDrawingReader())->read($this->svg($organigram . $whiteBackground, $glyphs), 0);
+
+        self::assertCount(1, $regions, 'the outlined boxes with their connector; the white boxes and the glyphs are no drawing');
+        self::assertSame(4, $regions[0]->pathCount);
+        self::assertEqualsWithDelta((100 - 0.24) * 1.5, $regions[0]->left, 0.001, 'the stroke width comes from the style, too');
+    }
+
+    public function testRefusesADamagedSvg(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+
+        (new SvgDrawingReader())->read(substr($this->svg($this->fourBoxes(100, 100)), 0, 300), 0);
+    }
+
+    public function testRefusesAnSvgWithoutPageSize(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+
+        (new SvgDrawingReader())->read('<svg xmlns="http://www.w3.org/2000/svg">' . $this->fourBoxes(100, 100) . '</svg>', 0);
+    }
+
+    public function testRefusesAnEmptyAnswer(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+
+        (new SvgDrawingReader())->read('', 0);
+    }
+
+    public function testRefusesAnSvgWithItsOwnEntityDefinitions(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+
+        $svg = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
+            . '<!DOCTYPE svg [<!ENTITY box "' . htmlspecialchars($this->box(100, 100, 40, 40)) . '">]>'
+            . '<svg xmlns="http://www.w3.org/2000/svg" width="595.2pt" height="841.92pt" viewBox="0 0 595.2 841.92">'
+            . '&box;&box;&box;&box;</svg>';
+
+        (new SvgDrawingReader())->read($svg, 0);
+    }
+
+    public function testRefusesAnSvgThatNestsGroupsWithoutEnd(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+
+        $depth = 5000;
+        (new SvgDrawingReader())->read($this->svg(str_repeat('<g>', $depth) . $this->fourBoxes(100, 100) . str_repeat('</g>', $depth)), 0);
+    }
+
+    public function testRefusesAPageWithMorePathsThanItCanGroupInReasonableTime(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+
+        // Wide boxes overlap horizontally, the worst case for the grouping sweep.
+        (new SvgDrawingReader())->read($this->svg(str_repeat($this->box(10, 10, 500, 5), 5001)), 0);
+    }
+
+    public function testRefusesAPathWithMoreDataThanItReadsWithinItsMemory(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+
+        $endlessPath = '<path fill="rgb(0%, 0%, 0%)" d="M ' . str_repeat('100 100 L ', 400000) . '100 100 Z "/>';
+        (new SvgDrawingReader())->read($this->svg($endlessPath . $this->fourBoxes(100, 100)), 0);
+    }
+
+    private function fourBoxes(float $left, float $top): string
+    {
+        return $this->box($left, $top, 40, 40) . $this->box($left + 44, $top, 40, 40)
+            . $this->box($left, $top + 44, 40, 40) . $this->box($left + 44, $top + 44, 40, 40);
+    }
+
+    /**
+     * A filled rectangle as pdftocairo writes it, in page points.
+     */
+    private function box(float $left, float $top, float $width, float $height): string
+    {
+        $right = $left + $width;
+        $bottom = $top + $height;
+
+        return sprintf('<path fill-rule="evenodd" fill="rgb(20%%, 40%%, 60%%)" fill-opacity="1" d="M %1$s %2$s L %3$s %2$s L %3$s %4$s L %1$s %4$s Z M %1$s %2$s "/>', $left, $top, $right, $bottom);
+    }
+
+    /**
+     * A stroked line without fill as pdftocairo writes it (a connector or a rule).
+     */
+    private function strokedLine(float $fromX, float $fromY, float $toX, float $toY): string
+    {
+        return sprintf('<path fill="none" stroke-width="1" stroke="rgb(0%%, 0%%, 0%%)" d="M %s %s L %s %s "/>', $fromX, $fromY, $toX, $toY);
+    }
+
+    private function imageDefinition(string $id, int $width, int $height): string
+    {
+        return sprintf('<image id="%s" x="0" y="0" width="%d" height="%d" xlink:href="data:image/png;base64,AAAA"/>', $id, $width, $height);
+    }
+
+    private function imageUse(string $id, float $left, float $top, float $scale): string
+    {
+        return sprintf('<use xlink:href="#%s" transform="matrix(%s, 0, 0, %s, %s, %s)"/>', $id, $scale, $scale, $left, $top);
+    }
+
+    private function svg(string $body, string $defs = '', string $viewBox = '0 0 595.2 841.92'): string
+    {
+        return '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
+            . '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="595.2pt" height="841.92pt" viewBox="' . $viewBox . '">'
+            . '<defs>' . $defs . '</defs>' . $body . '</svg>';
+    }
+
+    private function fixture(string $name): string
+    {
+        return (string) file_get_contents(__DIR__ . '/../../fixtures/svg/' . $name);
+    }
+}

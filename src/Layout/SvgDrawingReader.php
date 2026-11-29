@@ -1,0 +1,614 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Layout;
+
+use PdfReader\Exception\TextExtractionFailedException;
+
+/**
+ * Finds the vector graphics of one PDF page in the SVG that `pdftocairo -svg` writes for it.
+ *
+ * The glyphs of the text are paths inside <defs> that the page only references with <use>; the reader skips <defs>
+ * (keeping only the boxes of its clip paths) and reads the <path> elements of the page itself. The box of a path comes
+ * from the coordinates of its `d` data (pdftocairo writes absolute M, L, C and Z commands; control points count, so a
+ * curve's box may be a little too large), widened by half the stroke width when the path is stroked, mapped through the
+ * path's own `transform="matrix(…)"`, cut down to the clip paths of its groups (a map cut to a frame) and to the page.
+ * Clip paths are collected at any depth inside <defs>. A clip-path attribute on the path itself and a clip path that is
+ * clipped itself are ignored; the box of a path can then only come out too large, never too small.
+ * A path with another command or another kind of transform, or inside a group with a transform (pdftocairo writes
+ * neither), is skipped. The paint comes from the attributes or from the style attribute (older cairo versions); a path
+ * without a fill counts as filled black (the SVG default; pdftocairo always writes one).
+ *
+ * Not drawn: paints that are white or a very light tint (cell shadings, backgrounds of text boxes) or nearly transparent
+ * (under 25 % opacity). Ignored as no part of a graphic: paths that cover at least 90 % of the page in both directions
+ * (frames, backgrounds) and thin filled rules (the smaller side of the box under 2.5 pt: table borders, separators,
+ * underlines). A thin line drawn with a stroke (a connector of an organigram, an axis) links the shapes it touches but
+ * counts as none and does not widen the box of the group; it is a connector only when it is at most 150 pt (or a
+ * quarter of the page side) long and touches at least two shapes, so a column rule or a hairline over half the page
+ * joins nothing. The rest is joined into groups of paths whose boxes overlap or lie at most 6 pt apart; a group of at
+ * least four shapes that is at least one inch wide and high is a graphic.
+ *
+ * The work stays bounded on pathological input: no network and no external DTD (LIBXML_NONET, no LIBXML_DTDLOAD); an
+ * SVG with a DOCTYPE or entity references is refused, because pdftocairo writes none and own entity definitions would
+ * allow expansion attacks; libxml refuses nesting deeper than 256 elements; path data over 1 MB is refused; and a page
+ * with more than 5000 painted paths is refused instead of grouped (the grouping compares overlapping boxes pairwise;
+ * the busiest page of the corpus had 2348 shapes).
+ *
+ * SVG units are points; the regions are given in pdftohtml pixels (zoom 1.5) like the lines of the layout, with the
+ * height of the page, so that PdfLayout can check that both share one scale.
+ */
+final class SvgDrawingReader
+{
+    public const PIXELS_PER_POINT = 1.5;
+    private const MIN_SIDE_POINTS = 2.5;
+    private const MAX_PAGE_COVER = 0.9;
+    private const MIN_OPACITY = 0.25;
+    private const MIN_BACKGROUND_CHANNEL = 0.9;
+    private const JOIN_DISTANCE_POINTS = 6.0;
+    private const MAX_CONNECTOR_LENGTH_POINTS = 150.0;
+    private const MAX_CONNECTOR_PAGE_SHARE = 0.25;
+    private const MIN_GRAPHIC_SIDE_POINTS = 72.0;
+    private const MIN_GRAPHIC_PATHS = 4;
+    private const MAX_DRAWN_PATHS = 5000;
+    private const MAX_PATH_DATA_BYTES = 1_000_000;
+    private const COMMAND_OR_NUMBER_PATTERN = '/[A-Za-z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/';
+    private const PAINT_PROPERTIES = ['fill', 'stroke', 'fill-opacity', 'stroke-opacity', 'stroke-width'];
+    private const MATRIX_PATTERN = '/^\s*matrix\(\s*([^,\s]+)[,\s]+([^,\s]+)[,\s]+([^,\s]+)[,\s]+([^,\s]+)[,\s]+([^,\s]+)[,\s]+([^,\s)]+)\s*\)\s*$/';
+
+    /**
+     * @return list<VectorRegion> the graphics of the page, from top to bottom
+     *
+     * @throws TextExtractionFailedException when the SVG cannot be read
+     */
+    public function read(string $svg, int $pageIndex): array
+    {
+        [$pageWidth, $pageHeight, $boxes] = $this->drawnBoxes($svg);
+
+        $graphics = array_filter(
+            $this->groups(...$this->shapesAndConnectors($boxes, $pageWidth, $pageHeight)),
+            static fn (DrawingBox $group): bool => $group->pathCount >= ($group->isImage ? 1 : self::MIN_GRAPHIC_PATHS)
+                && $group->width() >= self::MIN_GRAPHIC_SIDE_POINTS
+                && $group->height() >= self::MIN_GRAPHIC_SIDE_POINTS,
+        );
+        usort($graphics, static fn (DrawingBox $a, DrawingBox $b): int => [$a->top, $a->left] <=> [$b->top, $b->left]);
+
+        return array_map(static fn (DrawingBox $group): VectorRegion => new VectorRegion(
+            $pageIndex,
+            $group->top * self::PIXELS_PER_POINT,
+            $group->left * self::PIXELS_PER_POINT,
+            $group->bottom * self::PIXELS_PER_POINT,
+            $group->right * self::PIXELS_PER_POINT,
+            $group->pathCount,
+            $pageHeight * self::PIXELS_PER_POINT,
+            $group->isImage,
+        ), $graphics);
+    }
+
+    /**
+     * @return array{float, float, list<DrawingBox>} page width and height in points and the boxes of the painted paths
+     */
+    private function drawnBoxes(string $svg): array
+    {
+        if (trim($svg) === '') {
+            throw new TextExtractionFailedException('The SVG of the page is empty');
+        }
+
+        $previousErrorMode = libxml_use_internal_errors(true);
+        $reader = \XMLReader::XML($svg, null, LIBXML_NONET);
+
+        try {
+            if (!$reader instanceof \XMLReader) {
+                throw new TextExtractionFailedException('The SVG of the page is empty');
+            }
+
+            $pageWidth = 0.0;
+            $pageHeight = 0.0;
+            $boxes = [];
+            /** @var array<string, DrawingBox> $clipBoxes the box of every clip path, by its id */
+            $clipBoxes = [];
+            /** @var array<string, DrawingBox> $paintedAreas the box of every image and of every clipped group of the <defs>, by its id */
+            $paintedAreas = [];
+            /** @var list<array{transformed: bool, clip: ?DrawingBox}> $openGroups for every open <g> of the page */
+            $openGroups = [];
+            $insideDefs = false;
+            $moved = $reader->read();
+
+            while ($moved) {
+                $name = $reader->localName;
+
+                if ($reader->nodeType === \XMLReader::DOC_TYPE || $reader->nodeType === \XMLReader::ENTITY_REF) {
+                    // Own entity definitions would allow expansion attacks; pdftocairo writes none.
+                    throw new TextExtractionFailedException('The SVG of the page has a DOCTYPE or entities of its own');
+                }
+
+                if ($reader->nodeType === \XMLReader::END_ELEMENT) {
+                    if ($name === 'defs') {
+                        $insideDefs = false;
+                    } elseif ($name === 'g' && !$insideDefs) {
+                        array_pop($openGroups);
+                    }
+                } elseif ($reader->nodeType === \XMLReader::ELEMENT && $insideDefs) {
+                    if ($name === 'clipPath') {
+                        $clipBox = $this->clipBoxOf($reader);
+                        if ($clipBox !== null) {
+                            $clipBoxes[(string) $reader->getAttribute('id')] = $clipBox;
+                        }
+                    }
+                    if ($name === 'image' && $reader->getAttribute('id') !== null) {
+                        $paintedAreas[(string) $reader->getAttribute('id')] = new DrawingBox(0.0, 0.0, (float) $reader->getAttribute('width'), (float) $reader->getAttribute('height'), isImage: true);
+                    }
+                    if ($name === 'g' && $reader->getAttribute('id') !== null && isset($clipBoxes[$this->clipIdOf($reader->getAttribute('clip-path'))])) {
+                        // A transparency group (a plan cut to its frame, drawn with 40 % opacity) that the page places with <use>.
+                        $clipBox = $clipBoxes[$this->clipIdOf($reader->getAttribute('clip-path'))];
+                        $paintedAreas[(string) $reader->getAttribute('id')] = new DrawingBox($clipBox->left, $clipBox->top, $clipBox->right, $clipBox->bottom, isImage: true);
+                    }
+                    if ($name === 'g' && !$reader->isEmptyElement) {
+                        // Clip paths may sit in groups of the definitions, so these are entered.
+                        $moved = $reader->read();
+                        continue;
+                    }
+                    // Glyphs, images, patterns and masks are only painted where the page references them.
+                    $moved = $reader->next();
+                    continue;
+                } elseif ($reader->nodeType === \XMLReader::ELEMENT) {
+                    switch ($name) {
+                        case 'svg':
+                            if ($pageWidth === 0.0) {
+                                // Only the outermost <svg> is the page; a nested one must not change its size.
+                                [$pageWidth, $pageHeight] = $this->pageSize($reader);
+                            }
+                            break;
+                        case 'defs':
+                            $insideDefs = !$reader->isEmptyElement;
+                            break;
+                        case 'g':
+                            if (!$reader->isEmptyElement) {
+                                $openGroups[] = [
+                                    'transformed' => $reader->getAttribute('transform') !== null,
+                                    'clip' => $clipBoxes[$this->clipIdOf($reader->getAttribute('clip-path'))] ?? null,
+                                ];
+                            }
+                            break;
+                        case 'use':
+                            $box = $this->visibleBoxOfPlacedArea($reader, $paintedAreas, $openGroups)?->clippedTo($pageWidth, $pageHeight);
+                            if ($box !== null) {
+                                $boxes[] = $box;
+                            }
+                            break;
+                        case 'path':
+                            $box = $this->visibleBoxOfPath($reader, $openGroups)?->clippedTo($pageWidth, $pageHeight);
+                            if ($box !== null) {
+                                $boxes[] = $box;
+                            }
+                            if (count($boxes) > self::MAX_DRAWN_PATHS) {
+                                throw new TextExtractionFailedException('The SVG of the page has more than ' . self::MAX_DRAWN_PATHS . ' painted paths');
+                            }
+                            break;
+                    }
+                }
+
+                $moved = $reader->read();
+            }
+
+            if (libxml_get_errors() !== []) {
+                throw new TextExtractionFailedException('The SVG of the page is damaged');
+            }
+
+            if ($pageWidth <= 0.0 || $pageHeight <= 0.0) {
+                throw new TextExtractionFailedException('The SVG of the page has no size');
+            }
+
+            return [$pageWidth, $pageHeight, $boxes];
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previousErrorMode);
+            if ($reader instanceof \XMLReader) {
+                $reader->close();
+            }
+        }
+    }
+
+    /**
+     * The box of the path as far as it can be seen: inside the clip paths of its groups. Null for a path that is not
+     * painted, cannot be read or lies in a group with a transform.
+     *
+     * @param list<array{transformed: bool, clip: ?DrawingBox}> $openGroups
+     */
+    private function visibleBoxOfPath(\XMLReader $reader, array $openGroups): ?DrawingBox
+    {
+        return $this->visibleThrough($this->boxOfPath($reader), $openGroups);
+    }
+
+    /**
+     * The box of an image or of a clipped group that the page places with <use xlink:href="#source-7" transform="matrix(…)">:
+     * the box from the <defs>, mapped through the matrix. Null for a <use> that places something else (the glyphs of the
+     * text are referenced the same way), for a transform that is no matrix and for a use in a group with a transform.
+     * The content is not read: a clipped group may hold the vector shapes of a plan, drawn with transparency, and is as
+     * little a part of the text as an image.
+     *
+     * @param array<string, DrawingBox>                         $paintedAreas
+     * @param list<array{transformed: bool, clip: ?DrawingBox}> $openGroups
+     */
+    private function visibleBoxOfPlacedArea(\XMLReader $reader, array $paintedAreas, array $openGroups): ?DrawingBox
+    {
+        $reference = (string) ($reader->getAttribute('xlink:href') ?? $reader->getAttribute('href'));
+        $area = $paintedAreas[ltrim($reference, '#')] ?? null;
+        $matrix = $this->matrixOf($reader->getAttribute('transform'));
+
+        if ($area === null || $matrix === null || $area->width() <= 0.0 || $area->height() <= 0.0) {
+            return null;
+        }
+
+        $box = $this->transformed($area, $matrix);
+
+        return $this->visibleThrough(new DrawingBox($box->left, $box->top, $box->right, $box->bottom, isImage: true), $openGroups);
+    }
+
+    /**
+     * The part of the box that lies inside the clip paths of the open groups; null in a group with a transform.
+     *
+     * @param list<array{transformed: bool, clip: ?DrawingBox}> $openGroups
+     */
+    private function visibleThrough(?DrawingBox $box, array $openGroups): ?DrawingBox
+    {
+        foreach ($openGroups as $group) {
+            if ($group['transformed']) {
+                return null;
+            }
+
+            if ($box !== null && $group['clip'] !== null) {
+                $box = $box->intersectedWith($group['clip']);
+            }
+        }
+
+        return $box;
+    }
+
+    /**
+     * The box of a <clipPath> of the <defs>: pdftocairo writes the clip region as rectangle paths or <rect> elements.
+     * Leaves the reader on the end of the clip path.
+     */
+    private function clipBoxOf(\XMLReader $reader): ?DrawingBox
+    {
+        if ($reader->isEmptyElement) {
+            return null;
+        }
+
+        $clipBox = null;
+        $depth = $reader->depth;
+
+        while ($reader->read() && $reader->depth > $depth) {
+            if ($reader->nodeType !== \XMLReader::ELEMENT || !in_array($reader->localName, ['path', 'rect'], true)) {
+                continue;
+            }
+
+            $box = $reader->localName === 'rect' ? $this->boxOfRectangle($reader) : $this->boxOfPathData((string) $reader->getAttribute('d'));
+            $matrix = $this->matrixOf($reader->getAttribute('transform'));
+
+            if ($box !== null && $matrix !== null) {
+                $box = $this->transformed($box, $matrix);
+                $clipBox = $clipBox === null ? $box : $clipBox->joinedWith($box);
+            }
+        }
+
+        return $clipBox;
+    }
+
+    private function boxOfRectangle(\XMLReader $reader): ?DrawingBox
+    {
+        $left = (float) $reader->getAttribute('x');
+        $top = (float) $reader->getAttribute('y');
+        $width = (float) $reader->getAttribute('width');
+        $height = (float) $reader->getAttribute('height');
+
+        return $width > 0.0 && $height > 0.0 ? new DrawingBox($left, $top, $left + $width, $top + $height) : null;
+    }
+
+    /**
+     * The id in `url(#clip-3)`; an empty string without a clip path.
+     */
+    private function clipIdOf(?string $clipPath): string
+    {
+        return preg_match('/^\s*url\(\s*#([^)\s]+)\s*\)\s*$/', (string) $clipPath, $match) === 1 ? $match[1] : '';
+    }
+
+    /**
+     * @return array{float, float} width and height in points, from the viewBox
+     */
+    private function pageSize(\XMLReader $reader): array
+    {
+        $viewBox = preg_split('/[\s,]+/', trim((string) $reader->getAttribute('viewBox'))) ?: [];
+
+        return count($viewBox) === 4 ? [(float) $viewBox[2], (float) $viewBox[3]] : [0.0, 0.0];
+    }
+
+    /**
+     * The box of a painted path; a path painted only with a stroke is marked as such (a connector when it is thin).
+     */
+    private function boxOfPath(\XMLReader $reader): ?DrawingBox
+    {
+        $paint = $this->paintOf($reader);
+        $fill = $paint['fill'] ?? 'black';
+        $stroke = $paint['stroke'] ?? 'none';
+        $paintsFill = $fill !== 'none' && $this->isVisible($paint['fill-opacity'] ?? null);
+        $paintsStroke = $stroke !== 'none' && $this->isVisible($paint['stroke-opacity'] ?? null);
+
+        if ((!$paintsFill || $this->isBackgroundTint($fill)) && (!$paintsStroke || $this->isBackgroundTint($stroke))) {
+            return null;
+        }
+
+        $box = $this->boxOfPathData((string) $reader->getAttribute('d'));
+        $matrix = $this->matrixOf($reader->getAttribute('transform'));
+
+        if ($box === null || $matrix === null) {
+            return null;
+        }
+
+        $scale = sqrt(abs($matrix[0] * $matrix[3] - $matrix[1] * $matrix[2]));
+        $halfStroke = $paintsStroke ? max(0.0, (float) ($paint['stroke-width'] ?? '1')) / 2 : 0.0;
+
+        $box = $this->transformed($box, $matrix)->widenedBy($halfStroke * $scale);
+        $isStrokedOnly = !$paintsFill || $this->isBackgroundTint($fill);
+
+        return new DrawingBox($box->left, $box->top, $box->right, $box->bottom, isStrokedOnly: $isStrokedOnly);
+    }
+
+    /**
+     * The paint of a path: pdftocairo with cairo 1.18 writes presentation attributes (`fill="rgb(…)"`), older cairo
+     * versions (the host's poppler 20.11) write the same properties into the style attribute (`style="fill:rgb(…);…"`),
+     * which wins over an attribute.
+     *
+     * @return array<string, string> property name => value, for the properties the reader uses
+     */
+    private function paintOf(\XMLReader $reader): array
+    {
+        $paint = [];
+
+        foreach (self::PAINT_PROPERTIES as $name) {
+            $value = $reader->getAttribute($name);
+            if ($value !== null) {
+                $paint[$name] = trim($value);
+            }
+        }
+
+        foreach (explode(';', (string) $reader->getAttribute('style')) as $declaration) {
+            $parts = explode(':', $declaration, 2);
+            $name = trim($parts[0]);
+
+            if (count($parts) === 2 && in_array($name, self::PAINT_PROPERTIES, true)) {
+                $paint[$name] = trim($parts[1]);
+            }
+        }
+
+        return $paint;
+    }
+
+    /**
+     * A paint with an opacity under 25 % is a faint shade (a watermark, a hatching behind photos), no drawing.
+     */
+    private function isVisible(?string $opacity): bool
+    {
+        return $opacity === null || (float) $opacity >= self::MIN_OPACITY;
+    }
+
+    /**
+     * White or a very light tint (every colour channel at least 90 %): the shading of table cells and the background of
+     * text boxes, no drawing. A colour that cannot be read counts as drawn.
+     */
+    private function isBackgroundTint(string $paint): bool
+    {
+        $channels = $this->colourChannels($paint);
+
+        return $channels !== null && min($channels) >= self::MIN_BACKGROUND_CHANNEL;
+    }
+
+    /**
+     * @return ?list<float> red, green and blue from 0 to 1; null for a paint that is no plain colour
+     */
+    private function colourChannels(string $paint): ?array
+    {
+        $paint = strtolower(trim($paint));
+
+        if ($paint === 'white') {
+            return [1.0, 1.0, 1.0];
+        }
+
+        if (preg_match('/^#([0-9a-f]{6})$/', $paint, $match) === 1) {
+            return array_map(static fn (string $hex): float => hexdec($hex) / 255, str_split($match[1], 2));
+        }
+
+        if (preg_match('/^rgb\(\s*([\d.]+)(%?)\s*,\s*([\d.]+)(%?)\s*,\s*([\d.]+)(%?)\s*\)$/', $paint, $match) === 1) {
+            return [
+                (float) $match[1] / ($match[2] === '%' ? 100 : 255),
+                (float) $match[3] / ($match[4] === '%' ? 100 : 255),
+                (float) $match[5] / ($match[6] === '%' ? 100 : 255),
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * The box of all coordinates of the path data; null for an empty path or another command than M, L, C, Q or Z,
+     * because only these commands carry nothing but absolute coordinate pairs. The box is kept while reading, so the
+     * memory stays small; path data longer than 1 MB is refused, because the tokens alone would need many times that.
+     *
+     * @throws TextExtractionFailedException for path data that is too long
+     */
+    private function boxOfPathData(string $pathData): ?DrawingBox
+    {
+        if (strlen($pathData) > self::MAX_PATH_DATA_BYTES) {
+            throw new TextExtractionFailedException('The SVG of the page has a path with more than ' . self::MAX_PATH_DATA_BYTES . ' bytes of data');
+        }
+
+        preg_match_all(self::COMMAND_OR_NUMBER_PATTERN, $pathData, $matches);
+
+        $left = $top = INF;
+        $right = $bottom = -INF;
+        $numberCount = 0;
+
+        foreach ($matches[0] as $token) {
+            if (ctype_alpha($token)) {
+                if (!in_array($token, ['M', 'L', 'C', 'Q', 'Z'], true)) {
+                    return null;
+                }
+                continue;
+            }
+
+            $coordinate = (float) $token;
+            if ($numberCount % 2 === 0) {
+                $left = min($left, $coordinate);
+                $right = max($right, $coordinate);
+            } else {
+                $top = min($top, $coordinate);
+                $bottom = max($bottom, $coordinate);
+            }
+            ++$numberCount;
+        }
+
+        if ($numberCount === 0 || $numberCount % 2 !== 0) {
+            return null;
+        }
+
+        return new DrawingBox($left, $top, $right, $bottom);
+    }
+
+    /**
+     * @return ?array{float, float, float, float, float, float} the matrix a, b, c, d, e, f; the identity without a
+     *                                                         transform, null for a transform that is no matrix
+     */
+    private function matrixOf(?string $transform): ?array
+    {
+        if ($transform === null || trim($transform) === '') {
+            return [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+        }
+
+        if (preg_match(self::MATRIX_PATTERN, $transform, $match) !== 1) {
+            return null;
+        }
+
+        return [(float) $match[1], (float) $match[2], (float) $match[3], (float) $match[4], (float) $match[5], (float) $match[6]];
+    }
+
+    /**
+     * The box around the four corners of the box mapped through the matrix (x' = a·x + c·y + e, y' = b·x + d·y + f).
+     *
+     * @param array{float, float, float, float, float, float} $matrix
+     */
+    private function transformed(DrawingBox $box, array $matrix): DrawingBox
+    {
+        [$a, $b, $c, $d, $e, $f] = $matrix;
+        $xs = [];
+        $ys = [];
+
+        foreach ([[$box->left, $box->top], [$box->right, $box->top], [$box->left, $box->bottom], [$box->right, $box->bottom]] as [$x, $y]) {
+            $xs[] = $a * $x + $c * $y + $e;
+            $ys[] = $b * $x + $d * $y + $f;
+        }
+
+        return new DrawingBox(min($xs), min($ys), max($xs), max($ys));
+    }
+
+    /**
+     * Leaves out frames and backgrounds of the page and thin filled rules (table borders, separators, underlines); a
+     * thin line drawn with a stroke is kept as a connector, because it links the boxes of an organigram or the parts of
+     * a chart, but it counts as no shape. A stroked line longer than a connector can be (a column rule, a hairline over
+     * half the page) is no connector and no shape.
+     *
+     * @param list<DrawingBox> $boxes
+     *
+     * @return array{list<DrawingBox>, list<DrawingBox>} the shapes and the connectors
+     */
+    private function shapesAndConnectors(array $boxes, float $pageWidth, float $pageHeight): array
+    {
+        $shapes = [];
+        $connectors = [];
+
+        foreach ($boxes as $box) {
+            if ($box->width() >= self::MAX_PAGE_COVER * $pageWidth && $box->height() >= self::MAX_PAGE_COVER * $pageHeight) {
+                continue;
+            }
+
+            if (min($box->width(), $box->height()) >= self::MIN_SIDE_POINTS) {
+                $shapes[] = $box;
+            } elseif ($box->isStrokedOnly && $this->isShortEnoughForAConnector($box, $pageWidth, $pageHeight)) {
+                $connectors[] = $box->asConnector();
+            }
+        }
+
+        return [$shapes, $connectors];
+    }
+
+    /**
+     * A connector is at most 150 pt or a quarter of the page side along its direction long.
+     */
+    private function isShortEnoughForAConnector(DrawingBox $line, float $pageWidth, float $pageHeight): bool
+    {
+        $isHorizontal = $line->width() >= $line->height();
+        $length = $isHorizontal ? $line->width() : $line->height();
+        $pageSide = $isHorizontal ? $pageWidth : $pageHeight;
+
+        return $length <= max(self::MAX_CONNECTOR_LENGTH_POINTS, self::MAX_CONNECTOR_PAGE_SHARE * $pageSide);
+    }
+
+    /**
+     * Joins shapes that overlap or lie close together, also through others (a chain of shapes is one group), and the
+     * shapes a connector touches. A connector that touches fewer than two shapes is ignored; no connector widens the
+     * box of a group. The shapes are sorted by their left edge, so each is only compared with the shapes that start
+     * before its right edge.
+     *
+     * @param list<DrawingBox> $shapes
+     * @param list<DrawingBox> $connectors
+     *
+     * @return list<DrawingBox>
+     */
+    private function groups(array $shapes, array $connectors): array
+    {
+        usort($shapes, static fn (DrawingBox $a, DrawingBox $b): int => $a->left <=> $b->left);
+        $groupOf = array_keys($shapes);
+        $find = static function (int $index) use (&$groupOf): int {
+            while ($groupOf[$index] !== $index) {
+                $groupOf[$index] = $groupOf[$groupOf[$index]];
+                $index = $groupOf[$index];
+            }
+
+            return $index;
+        };
+
+        $count = count($shapes);
+        foreach ($shapes as $first => $shape) {
+            for ($second = $first + 1; $second < $count && $shapes[$second]->left - self::JOIN_DISTANCE_POINTS <= $shape->right; ++$second) {
+                if ($shape->isNear($shapes[$second], self::JOIN_DISTANCE_POINTS)) {
+                    $groupOf[$find($second)] = $find($first);
+                }
+            }
+        }
+
+        foreach ($connectors as $connector) {
+            $touched = [];
+            foreach ($shapes as $index => $shape) {
+                if ($shape->left - self::JOIN_DISTANCE_POINTS > $connector->right) {
+                    break;
+                }
+                if ($connector->isNear($shape, self::JOIN_DISTANCE_POINTS)) {
+                    $touched[] = $index;
+                }
+            }
+
+            if (count($touched) >= 2) {
+                foreach ($touched as $index) {
+                    $groupOf[$find($index)] = $find($touched[0]);
+                }
+            }
+        }
+
+        $groups = [];
+        foreach ($shapes as $index => $shape) {
+            $root = $find($index);
+            $groups[$root] = isset($groups[$root]) ? $groups[$root]->joinedWith($shape) : $shape;
+        }
+
+        return array_values($groups);
+    }
+}
