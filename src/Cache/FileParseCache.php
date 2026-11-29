@@ -22,7 +22,8 @@ final class FileParseCache implements ParseCache
     private const DIRECTORY_PERMISSIONS = 0750;
     private const FILE_PERMISSIONS = 0640;
     private const ENTRY_FILE_NAME_PATTERN = '/^[0-9a-f]{64}\.json$/D';
-    private const LEFTOVER_FILE_PATTERN = '/tmp*';
+    private const TEMPORARY_FILE_PREFIX = 'tmp';
+    private const LEFTOVER_TEMPORARY_FILE_LIFETIME_IN_SECONDS = 3600;
     private const JSON_FLAGS = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
 
     private bool $hasReportedAProblem = false;
@@ -91,7 +92,7 @@ final class FileParseCache implements ParseCache
             return;
         }
 
-        $temporaryFile = @tempnam($this->directory, 'tmp');
+        $temporaryFile = @tempnam($this->directory, self::TEMPORARY_FILE_PREFIX);
 
         // tempnam() falls back to the system's temporary directory when the cache directory is not writable.
         if ($temporaryFile === false || realpath(dirname($temporaryFile)) !== realpath($this->directory)) {
@@ -153,10 +154,12 @@ final class FileParseCache implements ParseCache
         $sizesInBytes = [];
         $modifiedTimes = [];
 
-        foreach (glob($this->directory . '/*.json') ?: [] as $file) {
-            if (preg_match(self::ENTRY_FILE_NAME_PATTERN, basename($file)) !== 1) {
+        foreach ($this->namesOfFilesInTheDirectory() as $name) {
+            if (preg_match(self::ENTRY_FILE_NAME_PATTERN, $name) !== 1) {
                 continue;
             }
+
+            $file = $this->directory . '/' . $name;
 
             // A file that another process deleted meanwhile counts nothing: 0 is right.
             $sizesInBytes[$file] = (int) @filesize($file);
@@ -180,18 +183,37 @@ final class FileParseCache implements ParseCache
     }
 
     /**
-     * A process that was killed while writing leaves its temporary file behind.
+     * A process that was killed while writing leaves its temporary file behind. A temporary file lives only for the
+     * moment of a write, so it is deleted after an hour at the latest, even when entries live longer.
      */
     private function deleteLeftoverTemporaryFiles(): void
     {
-        foreach (glob($this->directory . self::LEFTOVER_FILE_PATTERN) ?: [] as $file) {
+        $maxAgeInSeconds = min($this->lifetimeInSeconds, self::LEFTOVER_TEMPORARY_FILE_LIFETIME_IN_SECONDS);
+
+        foreach ($this->namesOfFilesInTheDirectory() as $name) {
+            if (!str_starts_with($name, self::TEMPORARY_FILE_PREFIX)) {
+                continue;
+            }
+
+            $file = $this->directory . '/' . $name;
             $modifiedAt = @filemtime($file);
 
-            if ($modifiedAt !== false && $this->now() - $modifiedAt > $this->lifetimeInSeconds) {
+            if ($modifiedAt !== false && $this->now() - $modifiedAt > $maxAgeInSeconds) {
                 // The file may be gone already; a failure leaves a small file for the next sweep.
                 @unlink($file);
             }
         }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function namesOfFilesInTheDirectory(): array
+    {
+        // scandir() instead of glob(): a directory name may contain the characters [ * ? that glob() reads as patterns.
+        $names = @scandir($this->directory);
+
+        return $names === false ? [] : array_values(array_diff($names, ['.', '..']));
     }
 
     private function canUseDirectory(): bool

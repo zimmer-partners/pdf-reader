@@ -26,8 +26,8 @@ final class FileParseCacheTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach (glob($this->directory . '/*') ?: [] as $file) {
-            @unlink($file);
+        foreach (array_diff(is_dir($this->directory) ? scandir($this->directory) : [], ['.', '..']) as $name) {
+            @unlink($this->directory . '/' . $name);
         }
         @rmdir($this->directory);
     }
@@ -355,6 +355,35 @@ final class FileParseCacheTest extends TestCase
         self::assertFileExists($youngFile);
     }
 
+    public function testDeletesTheOldestEntriesInADirectoryWhoseNameHasWildcardCharacters(): void
+    {
+        $this->directory .= '-[1]*?';
+        $cache = $this->createCacheWithSizeLimit(1_000);
+        $bigDocument = new Document(str_repeat('x', 400), []);
+
+        $cache->storeDocument($this->createKey('f'), $bigDocument);
+        touch($this->fileOf($this->createKey('f')), self::NOW - 30);
+        $cache->storeDocument($this->createKey('e'), $bigDocument);
+        touch($this->fileOf($this->createKey('e')), self::NOW - 20);
+        $cache->storeDocument($this->createKey('d'), $bigDocument);
+
+        self::assertNull($cache->findDocument($this->createKey('f')));
+    }
+
+    public function testDeletesLeftoverTemporaryFilesAfterAnHourEvenWhenTheLifetimeIsLonger(): void
+    {
+        $lifetimeInSeconds = 100_000;
+        $cache = new FileParseCache($this->directory, $lifetimeInSeconds, self::MAX_TOTAL_SIZE_IN_BYTES, static fn(): int => self::NOW);
+        mkdir($this->directory, 0750, true);
+        $oldFile = $this->directory . '/tmpabc';
+        file_put_contents($oldFile, 'x');
+        touch($oldFile, self::NOW - 3_601);
+
+        $cache->storeDocument($this->createKey('a'), new Document('Title', []));
+
+        self::assertFileDoesNotExist($oldFile);
+    }
+
     private function createCacheWithSizeLimit(int $maxTotalSizeInBytes): FileParseCache
     {
         return new FileParseCache(
@@ -390,6 +419,6 @@ final class FileParseCacheTest extends TestCase
      */
     private function namesOfFilesInTheDirectory(): array
     {
-        return array_values(array_map('basename', glob($this->directory . '/*') ?: []));
+        return array_values(array_diff(scandir($this->directory) ?: [], ['.', '..']));
     }
 }
