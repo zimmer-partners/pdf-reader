@@ -21,6 +21,8 @@ final class FileParseCache implements ParseCache
 {
     private const DIRECTORY_PERMISSIONS = 0750;
     private const FILE_PERMISSIONS = 0640;
+    private const ENTRY_FILE_NAME_PATTERN = '/^[0-9a-f]{64}\.json$/D';
+    private const LEFTOVER_FILE_PATTERN = '/tmp*';
     private const JSON_FLAGS = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
 
     private bool $hasReportedAProblem = false;
@@ -100,7 +102,12 @@ final class FileParseCache implements ParseCache
             // The temporary file is unused leftover; failing to delete it changes nothing for the cache.
             @unlink($temporaryFile);
             $this->reportProblemOnce('cannot write a cache entry');
+
+            return;
         }
+
+        $this->deleteOldestEntriesOverTheSizeLimit();
+        $this->deleteLeftoverTemporaryFiles();
     }
 
     /**
@@ -126,6 +133,54 @@ final class FileParseCache implements ParseCache
     {
         // Nothing to forget is not an error: the interface promises that nothing happens.
         @unlink($this->fileOf($key));
+    }
+
+    /**
+     * Only files that are named like cache entries count and can be deleted: the directory may hold other files.
+     * An entry that alone is bigger than the limit is deleted too.
+     */
+    private function deleteOldestEntriesOverTheSizeLimit(): void
+    {
+        $sizesInBytes = [];
+        $modifiedTimes = [];
+
+        foreach (glob($this->directory . '/*.json') ?: [] as $file) {
+            if (preg_match(self::ENTRY_FILE_NAME_PATTERN, basename($file)) !== 1) {
+                continue;
+            }
+
+            // A file that another process deleted meanwhile counts nothing: 0 is right.
+            $sizesInBytes[$file] = (int) @filesize($file);
+            $modifiedTimes[$file] = (int) @filemtime($file);
+        }
+
+        asort($modifiedTimes);
+        $totalSizeInBytes = array_sum($sizesInBytes);
+
+        foreach (array_keys($modifiedTimes) as $file) {
+            if ($totalSizeInBytes <= $this->maxTotalSizeInBytes) {
+                return;
+            }
+
+            $totalSizeInBytes -= $sizesInBytes[$file];
+            // The entry may be gone already; the cache only gets smaller, so a failure changes nothing.
+            @unlink($file);
+        }
+    }
+
+    /**
+     * A process that was killed while writing leaves its temporary file behind.
+     */
+    private function deleteLeftoverTemporaryFiles(): void
+    {
+        foreach (glob($this->directory . self::LEFTOVER_FILE_PATTERN) ?: [] as $file) {
+            $modifiedAt = @filemtime($file);
+
+            if ($modifiedAt !== false && $this->now() - $modifiedAt > $this->lifetimeInSeconds) {
+                // The file may be gone already; a failure leaves a small file for the next sweep.
+                @unlink($file);
+            }
+        }
     }
 
     private function canUseDirectory(): bool

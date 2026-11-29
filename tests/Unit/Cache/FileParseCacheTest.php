@@ -250,6 +250,65 @@ final class FileParseCacheTest extends TestCase
         new FileParseCache($this->directory, self::LIFETIME_IN_SECONDS, 0);
     }
 
+    public function testDeletesTheOldestEntriesWhenTheDirectoryGetsTooBig(): void
+    {
+        $cache = new FileParseCache(
+            $this->directory,
+            self::LIFETIME_IN_SECONDS,
+            1_000,
+            static fn(): int => self::NOW,
+        );
+        $bigDocument = new Document(str_repeat('x', 400), []);
+
+        $cache->storeDocument($this->createKey('a'), $bigDocument);
+        touch($this->fileOf($this->createKey('a')), self::NOW - 30);
+        $cache->storeDocument($this->createKey('b'), $bigDocument);
+        touch($this->fileOf($this->createKey('b')), self::NOW - 20);
+        $cache->storeDocument($this->createKey('c'), $bigDocument);
+
+        self::assertNull($cache->findDocument($this->createKey('a')));
+        self::assertNotNull($cache->findDocument($this->createKey('b')));
+        self::assertNotNull($cache->findDocument($this->createKey('c')));
+    }
+
+    public function testKeepsAllEntriesWhileTheDirectoryStaysWithinTheLimit(): void
+    {
+        $cache = $this->createCache();
+
+        $cache->storeDocument($this->createKey('a'), new Document('First', []));
+        $cache->storeDocument($this->createKey('b'), new Document('Second', []));
+
+        self::assertNotNull($cache->findDocument($this->createKey('a')));
+        self::assertNotNull($cache->findDocument($this->createKey('b')));
+    }
+
+    public function testLeavesFilesThatAreNoCacheEntriesAlone(): void
+    {
+        $cache = new FileParseCache($this->directory, self::LIFETIME_IN_SECONDS, 100, static fn(): int => self::NOW);
+        mkdir($this->directory, 0750, true);
+        file_put_contents($this->directory . '/notes.json', str_repeat('x', 500));
+
+        $cache->storeDocument($this->createKey('a'), new Document('Title', []));
+
+        self::assertFileExists($this->directory . '/notes.json');
+    }
+
+    public function testDeletesLeftoverTemporaryFilesOlderThanTheLifetimeOnly(): void
+    {
+        mkdir($this->directory, 0750, true);
+        $oldFile = $this->directory . '/tmpabc';
+        $youngFile = $this->directory . '/tmpdef';
+        file_put_contents($oldFile, 'x');
+        file_put_contents($youngFile, 'x');
+        touch($oldFile, self::NOW - self::LIFETIME_IN_SECONDS - 1);
+        touch($youngFile, self::NOW - self::LIFETIME_IN_SECONDS);
+
+        $this->createCache()->storeDocument($this->createKey('a'), new Document('Title', []));
+
+        self::assertFileDoesNotExist($oldFile);
+        self::assertFileExists($youngFile);
+    }
+
     private function createCache(): FileParseCache
     {
         return new FileParseCache(
