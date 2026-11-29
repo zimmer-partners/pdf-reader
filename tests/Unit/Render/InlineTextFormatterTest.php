@@ -6,6 +6,7 @@ namespace PdfReader\Tests\Unit\Render;
 
 use PdfReader\Document\FootnoteMarker;
 use PdfReader\Render\InlineTextFormatter;
+use PdfReader\Render\LinkDetector;
 use PdfReader\Tests\Support\DocumentNumberReferenceLinker;
 use PdfReader\Tests\Support\InvalidPatternReferenceLinker;
 use InvalidArgumentException;
@@ -312,13 +313,13 @@ final class InlineTextFormatterTest extends TestCase
 
         self::assertSame(
             str_replace('(?<number>', '(?<reference>', $oldPattern),
-            InlineTextFormatter::buildTokenPattern(new DocumentNumberReferenceLinker()),
+            LinkDetector::buildTokenPattern(new DocumentNumberReferenceLinker()),
         );
     }
 
     public function testTheTokenPatternWithoutALinkerHasNoReferenceAlternative(): void
     {
-        self::assertStringNotContainsString('reference>', str_replace('doiReference', '', InlineTextFormatter::buildTokenPattern(null)));
+        self::assertStringNotContainsString('reference>', str_replace('doiReference', '', LinkDetector::buildTokenPattern(null)));
     }
 
     #[DataProvider('patternsThatDoNotCompile')]
