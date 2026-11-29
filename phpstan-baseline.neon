@@ -1,6 +1,12 @@
 parameters:
 	ignoreErrors:
 		-
+			message: '#^Call to function property_exists\(\) with PdfReader\\Document\\TextBlock and ''quoted'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Corpus/BlockLineFormatter.php
+
+		-
 			message: '#^Call to static method PdfReader\\Document\\TextBlock\:\:hasPageAndCount\(\) with non\-empty\-array\<mixed\> will always evaluate to false\.$#'
 			identifier: staticMethod.impossibleType
 			count: 2
