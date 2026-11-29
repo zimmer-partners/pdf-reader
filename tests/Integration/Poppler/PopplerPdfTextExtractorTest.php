@@ -1,0 +1,287 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Integration\Poppler;
+
+use PdfReader\Exception\TextExtractionFailedException;
+use PdfReader\Layout\VectorRegion;
+use PdfReader\Poppler\PopplerPdfTextExtractor;
+use PdfReader\Poppler\TimeBudget;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Runs the real pdftotext, pdfinfo, pdftohtml, pdfimages and pdftocairo. Skipped where poppler is not installed (brew
+ * install poppler).
+ */
+final class PopplerPdfTextExtractorTest extends TestCase
+{
+    private const MOTION_PDF = __DIR__ . '/../../fixtures/pdf/motion-23.5123.01.pdf';
+    /** Two pages without text: four boxes joined by lines on page 1, three thin rules on page 2. */
+    private const VECTOR_BOXES_PDF = __DIR__ . '/../../fixtures/pdf/vector-boxes.pdf';
+
+    protected function setUp(): void
+    {
+        foreach (['pdftotext', 'pdfinfo', 'pdftohtml', 'pdfimages', 'pdftocairo'] as $program) {
+            exec('command -v ' . $program . ' 2>/dev/null', $output, $status);
+            if ($status !== 0) {
+                self::markTestSkipped($program . ' is not installed');
+            }
+        }
+    }
+
+    public function testCountsThePagesOfADocument(): void
+    {
+        self::assertSame(2, (new PopplerPdfTextExtractor())->pageCount($this->motionPdf()));
+    }
+
+    public function testExtractsTheTextInUtf8(): void
+    {
+        $text = (new PopplerPdfTextExtractor())->extractText($this->motionPdf());
+
+        self::assertStringContainsString('Motion betreffend Schaffung einer Fachstelle «Schule und Kultur»', $text);
+        self::assertStringContainsString('Zürich', $text);
+        self::assertSame(2, substr_count($text, "\f"), 'one form feed per page');
+    }
+
+    public function testLeavesNoTemporaryFileBehind(): void
+    {
+        $before = glob(sys_get_temp_dir() . '/bsdocs-pdf*') ?: [];
+
+        (new PopplerPdfTextExtractor())->pageCount($this->motionPdf());
+
+        self::assertSame($before, glob(sys_get_temp_dir() . '/bsdocs-pdf*') ?: []);
+    }
+
+    public function testRefusesAFileThatIsNoPdf(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+
+        (new PopplerPdfTextExtractor())->pageCount('this is not a pdf');
+    }
+
+    public function testRefusesTextOfAFileThatIsNoPdf(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+
+        (new PopplerPdfTextExtractor())->extractText('this is not a pdf');
+    }
+
+    public function testStopsWhenTheTimeLimitIsReached(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+
+        (new PopplerPdfTextExtractor(timeoutSeconds: 0))->extractText($this->motionPdf());
+    }
+
+    public function testReadsTheLayoutOfADocument(): void
+    {
+        $layout = (new PopplerPdfTextExtractor())->extractLayout($this->motionPdf());
+
+        self::assertCount(2, $layout->pages);
+        self::assertStringStartsWith('Motion betreffend Schaffung einer Fachstelle «Schule und Kultur»', $layout->pages[0]->lines[0]->text);
+        self::assertGreaterThan(5, $layout->pages[0]->lines[0]->fontSize);
+    }
+
+    public function testRefusesAFileThatIsNotAPdfWhenReadingTheLayout(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+
+        (new PopplerPdfTextExtractor())->extractLayout('this is not a pdf');
+    }
+
+    public function testLeavesNoTemporaryFileBehindWhenReadingTheLayoutFails(): void
+    {
+        $before = glob(sys_get_temp_dir() . '/bsdocs-pdf*') ?: [];
+
+        try {
+            (new PopplerPdfTextExtractor())->extractLayout('this is not a pdf');
+            self::fail('Expected an exception');
+        } catch (TextExtractionFailedException) {
+            // expected
+        }
+
+        self::assertSame($before, glob(sys_get_temp_dir() . '/bsdocs-pdf*') ?: []);
+    }
+
+    public function testReadsTheLayoutWithItsOwnTimeLimit(): void
+    {
+        $extractor = new PopplerPdfTextExtractor(layoutTimeoutSeconds: 0);
+
+        self::assertStringContainsString('Zürich', $extractor->extractText($this->motionPdf()), 'the plain text keeps its own limit');
+        $this->expectException(TextExtractionFailedException::class);
+
+        $extractor->extractLayout($this->motionPdf());
+    }
+
+    public function testRefusesALayoutLargerThanItsSizeLimit(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+
+        (new PopplerPdfTextExtractor(maxLayoutBytes: 1_000))->extractLayout($this->motionPdf());
+    }
+
+    public function testListsNoImagesForADocumentWithoutImages(): void
+    {
+        self::assertSame([], (new PopplerPdfTextExtractor())->extractImages($this->motionPdf()));
+    }
+
+    public function testRefusesAFileThatIsNotAPdfWhenListingTheImages(): void
+    {
+        $before = glob(sys_get_temp_dir() . '/bsdocs-pdf*') ?: [];
+
+        try {
+            (new PopplerPdfTextExtractor())->extractImages('this is not a pdf');
+            self::fail('Expected an exception');
+        } catch (TextExtractionFailedException) {
+            // expected
+        }
+
+        self::assertSame($before, glob(sys_get_temp_dir() . '/bsdocs-pdf*') ?: [], 'the temporary file is gone');
+    }
+
+    public function testKeepsTheLayoutWithinThirtySecondsAndTenMegabytesByDefault(): void
+    {
+        $defaults = [];
+        foreach ((new \ReflectionMethod(PopplerPdfTextExtractor::class, '__construct'))->getParameters() as $parameter) {
+            if ($parameter->isDefaultValueAvailable()) {
+                $defaults[$parameter->getName()] = $parameter->getDefaultValue();
+            }
+        }
+
+        self::assertSame(30, $defaults['layoutTimeoutSeconds'] ?? null);
+        self::assertSame(10_000_000, $defaults['maxLayoutBytes'] ?? null);
+    }
+
+    public function testWorksAsBeforeWhileTheTimeBudgetLasts(): void
+    {
+        $budget = TimeBudget::startingNow(45);
+        $extractor = new PopplerPdfTextExtractor();
+
+        self::assertSame(2, $extractor->pageCount($this->motionPdf(), $budget));
+        self::assertCount(2, $extractor->extractLayout($this->motionPdf(), $budget)->pages);
+        self::assertStringContainsString('Zürich', $extractor->extractText($this->motionPdf(), $budget));
+        self::assertSame([], $extractor->extractImages($this->motionPdf(), $budget));
+    }
+
+    public function testFindsTheGraphicOfADrawnPage(): void
+    {
+        $scan = (new PopplerPdfTextExtractor())->extractVectorRegions($this->vectorBoxesPdf(), 2, TimeBudget::startingNow(30));
+
+        self::assertTrue($scan->isComplete());
+        self::assertSame(2, $scan->scannedPageCount);
+        self::assertCount(1, $scan->regions, 'the rules of page 2 are no graphic');
+        self::assertEqualsWithDelta(new VectorRegion(0, 273.2, 149.8, 513.0, 569.3, 4, 1262.8), $scan->regions[0], 1.0);
+    }
+
+    public function testFindsNoGraphicInTheMotion(): void
+    {
+        $scan = (new PopplerPdfTextExtractor())->extractVectorRegions($this->motionPdf(), 2, TimeBudget::startingNow(30));
+
+        self::assertTrue($scan->isComplete());
+        self::assertSame([], $scan->regions);
+    }
+
+    public function testScansNoPageWhenTheBudgetIsUsedUp(): void
+    {
+        $scan = (new PopplerPdfTextExtractor())->extractVectorRegions($this->vectorBoxesPdf(), 2, TimeBudget::startingNow(30, $this->clockThatJumps(30.0)));
+
+        self::assertSame(0, $scan->scannedPageCount);
+        self::assertSame([], $scan->regions);
+        self::assertSame('2 of 2 pages not scanned within the time budget', $scan->shortfall());
+    }
+
+    public function testSkipsAPageWhoseDrawingIsLargerThanTheLimit(): void
+    {
+        $scan = (new PopplerPdfTextExtractor(maxPageSvgBytes: 1_500))->extractVectorRegions($this->vectorBoxesPdf(), 2, TimeBudget::startingNow(30));
+
+        self::assertSame([1], $scan->failedPages, 'the drawing of page 1 has about 2 KB, the one of page 2 less than 1.5 KB');
+        self::assertSame(2, $scan->scannedPageCount);
+        self::assertSame([], $scan->regions);
+        self::assertSame('pdftocairo wrote more than 1500 bytes', $scan->firstFailure);
+    }
+
+    public function testSkipsEveryPageWhenPdftocairoFails(): void
+    {
+        $scan = (new PopplerPdfTextExtractor(pdftocairoProgram: 'false'))->extractVectorRegions($this->vectorBoxesPdf(), 2, TimeBudget::startingNow(30));
+
+        self::assertSame([1, 2], $scan->failedPages);
+        self::assertSame([], $scan->regions);
+    }
+
+    public function testReturnsAnEmptyScanInsteadOfThrowingWhenNoTemporaryFileCanBeCreated(): void
+    {
+        $extractor = new PopplerPdfTextExtractor(temporaryDirectory: sys_get_temp_dir() . '/bsdocs-missing-directory');
+
+        $scan = $extractor->extractVectorRegions($this->vectorBoxesPdf(), 2, TimeBudget::startingNow(30));
+
+        self::assertSame([], $scan->regions);
+        self::assertSame(2, $scan->pageCount);
+        self::assertSame(0, $scan->scannedPageCount);
+        self::assertSame([1, 2], $scan->failedPages);
+        self::assertSame('Cannot create a temporary file for poppler', $scan->firstFailure);
+        self::assertFalse($scan->isComplete());
+    }
+
+    public function testStillThrowsFromTheOtherStepsWhenNoTemporaryFileCanBeCreated(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+
+        (new PopplerPdfTextExtractor(temporaryDirectory: sys_get_temp_dir() . '/bsdocs-missing-directory'))->pageCount($this->vectorBoxesPdf());
+    }
+
+    public function testLeavesNoTemporaryFileBehindWhenScanningForGraphics(): void
+    {
+        $before = glob(sys_get_temp_dir() . '/bsdocs-pdf*') ?: [];
+
+        (new PopplerPdfTextExtractor())->extractVectorRegions('this is not a pdf', 1, TimeBudget::startingNow(30));
+
+        self::assertSame($before, glob(sys_get_temp_dir() . '/bsdocs-pdf*') ?: []);
+    }
+
+    /**
+     * @return iterable<string, array{0: string}>
+     */
+    public static function steps(): iterable
+    {
+        yield 'pdfinfo' => ['pageCount'];
+        yield 'pdftohtml' => ['extractLayout'];
+        yield 'pdftotext' => ['extractText'];
+        yield 'pdfimages' => ['extractImages'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('steps')]
+    public function testGivesAStepNoMoreTimeThanTheBudgetHasLeft(string $step): void
+    {
+        $usedUpBudget = TimeBudget::startingNow(45, $this->clockThatJumps(45.0));
+
+        $this->expectException(TextExtractionFailedException::class);
+        $this->expectExceptionMessage('timed out after 0 seconds');
+
+        (new PopplerPdfTextExtractor())->{$step}($this->motionPdf(), $usedUpBudget);
+    }
+
+    /**
+     * A clock that stands at 0 when the budget starts and has moved on by $seconds afterwards.
+     *
+     * @return \Closure(): float
+     */
+    private function clockThatJumps(float $seconds): \Closure
+    {
+        $calls = 0;
+
+        return static function () use (&$calls, $seconds): float {
+            return $calls++ === 0 ? 0.0 : $seconds;
+        };
+    }
+
+    private function motionPdf(): string
+    {
+        return (string) file_get_contents(self::MOTION_PDF);
+    }
+
+    private function vectorBoxesPdf(): string
+    {
+        return (string) file_get_contents(self::VECTOR_BOXES_PDF);
+    }
+}

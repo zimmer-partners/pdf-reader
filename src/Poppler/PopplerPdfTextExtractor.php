@@ -1,0 +1,181 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Poppler;
+
+use PdfReader\Exception\TextExtractionFailedException;
+use PdfReader\Layout\PdfImageListReader;
+use PdfReader\Layout\PdfLayout;
+use PdfReader\Layout\PopplerXmlLayoutReader;
+use PdfReader\Layout\SvgDrawingReader;
+use PdfReader\Layout\VectorRegionScan;
+
+/**
+ * Reads PDFs with the poppler programs pdfinfo (page count), pdftotext (text), pdftohtml (layout), pdfimages (list of
+ * the images) and pdftocairo (drawings of the pages, for the vector graphics), all installed on the host.
+ *
+ * The PDF reaches pdftotext through a pipe, so no file is written for the text. The other programs need a file, which
+ * is created with mode 0600 in the system's temporary directory and removed again in every case. `pdfimages -list`
+ * only lists the images and `pdftocairo -svg … -` writes the drawing to its standard output: no image file is written.
+ */
+final class PopplerPdfTextExtractor implements PdfTextExtractor
+{
+    private const PDFINFO_TIMEOUT_SECONDS = 20;
+    private const PDFINFO_MAX_OUTPUT_BYTES = 100_000;
+    private const PDFIMAGES_TIMEOUT_SECONDS = 10;
+    private const PDFIMAGES_MAX_OUTPUT_BYTES = 1_000_000;
+    private const PDFTOCAIRO_PAGE_TIMEOUT_SECONDS = 5;
+
+    /**
+     * @param int $timeoutSeconds limit for pdftotext (pdfinfo gets at most 20 seconds)
+     * @param int $maxLayoutBytes limit for the XML of pdftohtml, kept low because the whole XML is parsed in memory
+     * @param int $layoutTimeoutSeconds limit for pdftohtml, shorter than for pdftotext: when the layout fails, the
+     *                                  plain text is extracted after it, and both together must stay near the old total
+     * @param int $maxPageSvgBytes      limit for the drawing of one page; a page with a larger drawing (a detailed map, a
+     *                                  photo drawn as paths) is skipped
+     */
+    public function __construct(
+        private readonly string $pdftotextProgram = 'pdftotext',
+        private readonly string $pdfinfoProgram = 'pdfinfo',
+        private readonly int $timeoutSeconds = 60,
+        private readonly int $maxTextBytes = 8_000_000,
+        private readonly ProcessRunner $processRunner = new ProcessRunner(),
+        private readonly string $pdftohtmlProgram = 'pdftohtml',
+        private readonly int $maxLayoutBytes = 10_000_000,
+        private readonly PopplerXmlLayoutReader $layoutReader = new PopplerXmlLayoutReader(),
+        private readonly int $layoutTimeoutSeconds = 30,
+        private readonly string $pdfimagesProgram = 'pdfimages',
+        private readonly PdfImageListReader $imageListReader = new PdfImageListReader(),
+        private readonly string $pdftocairoProgram = 'pdftocairo',
+        private readonly int $maxPageSvgBytes = 8_000_000,
+        private readonly SvgDrawingReader $drawingReader = new SvgDrawingReader(),
+        private readonly string $temporaryDirectory = '',
+    ) {
+    }
+
+    public function pageCount(string $pdf, ?TimeBudget $budget = null): int
+    {
+        $report = $this->runOnTemporaryFile($pdf, fn (string $file): string => $this->processRunner->run(
+            [$this->pdfinfoProgram, $file],
+            '',
+            $this->limitWithin($budget, min($this->timeoutSeconds, self::PDFINFO_TIMEOUT_SECONDS)),
+            self::PDFINFO_MAX_OUTPUT_BYTES,
+        ));
+
+        if (preg_match('/^Pages:\s+(\d+)/m', $report, $match) !== 1) {
+            throw new TextExtractionFailedException('pdfinfo did not report a page count');
+        }
+
+        return (int) $match[1];
+    }
+
+    public function extractLayout(string $pdf, ?TimeBudget $budget = null): PdfLayout
+    {
+        $xml = $this->runOnTemporaryFile($pdf, fn (string $file): string => $this->processRunner->run(
+            [$this->pdftohtmlProgram, '-xml', '-i', '-stdout', $file],
+            '',
+            $this->limitWithin($budget, $this->layoutTimeoutSeconds),
+            $this->maxLayoutBytes,
+        ));
+
+        return $this->layoutReader->read($xml);
+    }
+
+    public function extractImages(string $pdf, ?TimeBudget $budget = null): array
+    {
+        $list = $this->runOnTemporaryFile($pdf, fn (string $file): string => $this->processRunner->run(
+            [$this->pdfimagesProgram, '-list', $file],
+            '',
+            $this->limitWithin($budget, self::PDFIMAGES_TIMEOUT_SECONDS),
+            self::PDFIMAGES_MAX_OUTPUT_BYTES,
+        ));
+
+        return $this->imageListReader->read($list);
+    }
+
+    /**
+     * One pdftocairo call per page (a range would only give the first page): each gets at most 5 seconds and 8 MB, and
+     * no call starts when less than a second of the budget is left. A page whose call fails or whose drawing cannot be
+     * read is skipped. Never throws: when the PDF cannot be written to a temporary file, the scan finds nothing and lists
+     * every page as failed.
+     */
+    public function extractVectorRegions(string $pdf, int $pageCount, TimeBudget $budget): VectorRegionScan
+    {
+        try {
+            return $this->runOnTemporaryFile($pdf, function (string $file) use ($pageCount, $budget): VectorRegionScan {
+                $regions = [];
+                $failedPages = [];
+                $firstFailure = null;
+                $scannedPageCount = 0;
+
+                for ($page = 1; $page <= $pageCount && $budget->remainingSeconds() >= 1; ++$page) {
+                    ++$scannedPageCount;
+
+                    try {
+                        $svg = $this->processRunner->run(
+                            [$this->pdftocairoProgram, '-svg', '-f', (string) $page, '-l', (string) $page, $file, '-'],
+                            '',
+                            $budget->limitFor(self::PDFTOCAIRO_PAGE_TIMEOUT_SECONDS),
+                            $this->maxPageSvgBytes,
+                        );
+                        array_push($regions, ...$this->drawingReader->read($svg, $page - 1));
+                    } catch (TextExtractionFailedException $error) {
+                        $failedPages[] = $page;
+                        $firstFailure ??= $error->getMessage();
+                    }
+                }
+
+                return new VectorRegionScan($regions, $pageCount, $scannedPageCount, $failedPages, $firstFailure);
+            });
+        } catch (TextExtractionFailedException $error) {
+            return new VectorRegionScan([], $pageCount, 0, $pageCount >= 1 ? range(1, $pageCount) : [], $error->getMessage());
+        }
+    }
+
+    /**
+     * pdfinfo, pdftohtml, pdfimages and pdftocairo cannot read a PDF from a pipe: the PDF goes to a file that only the
+     * web server's user can read, and the file is removed in every case.
+     *
+     * @template T
+     *
+     * @param \Closure(string): T $run receives the path of the file
+     *
+     * @return T
+     */
+    private function runOnTemporaryFile(string $pdf, \Closure $run): mixed
+    {
+        $directory = $this->temporaryDirectory !== '' ? $this->temporaryDirectory : sys_get_temp_dir();
+        // tempnam would silently fall back to the system's directory when this one is unusable.
+        $temporaryFile = is_dir($directory) && is_writable($directory) ? tempnam($directory, 'bsdocs-pdf') : false;
+
+        if ($temporaryFile === false) {
+            throw new TextExtractionFailedException('Cannot create a temporary file for poppler');
+        }
+
+        try {
+            if (file_put_contents($temporaryFile, $pdf) === false) {
+                throw new TextExtractionFailedException('Cannot write the temporary file for poppler');
+            }
+
+            return $run($temporaryFile);
+        } finally {
+            @unlink($temporaryFile);
+        }
+    }
+
+    public function extractText(string $pdf, ?TimeBudget $budget = null): string
+    {
+        return $this->processRunner->run(
+            [$this->pdftotextProgram, '-enc', 'UTF-8', '-', '-'],
+            $pdf,
+            $this->limitWithin($budget, $this->timeoutSeconds),
+            $this->maxTextBytes,
+        );
+    }
+
+    private function limitWithin(?TimeBudget $budget, int $stepLimitSeconds): int
+    {
+        return $budget === null ? $stepLimitSeconds : $budget->limitFor($stepLimitSeconds);
+    }
+}

@@ -34,6 +34,7 @@
     },
     "scripts": {
         "test": "phpunit --testsuite unit",
+        "test:integration": "phpunit --testsuite integration",
         "check:style": "php-cs-fixer fix --dry-run --diff",
         "check:analyse": "phpstan analyse --memory-limit=512M",
         "check:file-sizes": "@php tools/check-file-sizes.php",
