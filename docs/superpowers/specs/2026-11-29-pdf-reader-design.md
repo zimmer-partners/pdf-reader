@@ -24,7 +24,7 @@ Search and the grosserrat.bs.ch client, streaming and the loading page, backgrou
 | Scope | core + `ParseCache` (interface, file implementation, `FORMAT_VERSION`); corpus tool with loaders |
 | Repository | own repository `zimmer-partners/pdf-reader`, built first; bs-docs switches afterwards |
 | Integration | Composer path repository during development, VCS repository with a fixed version on the host |
-| Code style | moved code keeps its structure (A1 only for the new public interfaces); large rebuilds are avoided |
+| Code style | moved code keeps its structure (A1 only for the new public interfaces); large rebuilds are avoided; aligning the moved code with the guidelines is the **first planned development** after the move |
 | Test data | real public documents (exception to A11 and A13), source recorded next to each fixture |
 
 ## Architecture
@@ -63,7 +63,7 @@ PdfReader\
 `Renderer` has one method that turns a `Document` into a string; options come through the constructor.
 
 - **`JsonRenderer`**: `schemaVersion`, title and the blocks (`TextBlock::toArray()`); an option for readable indentation.
-- **`HtmlRenderer`**: a fragment, no `<html>`, `<head>` or CSS. Headings `h1` to `h4` with `id`, the table of contents as navigation with links to those ids, nested `ul`/`ol`, tables with `<th scope="row">`, consecutive quoted blocks as `<blockquote>`, footnote markers as links to a footnote list at the end, hints at figures and graphics as placeholders (with the option `pdfUrl` they link to `<PDF>#page=N`), CSS classes with the prefix `pdf-`. It is moved out of bs-docs (`InlineTextFormatter` and the reading part of `PageRenderer`) **with its structure and its exact output**.
+- **`HtmlRenderer`**: a fragment, no `<html>`, `<head>` or CSS. Headings `h1` to `h4` with `id`, the table of contents as navigation with links to those ids, nested `ul`/`ol`, tables with `<th scope="row">`, consecutive quoted blocks as `<blockquote>`, footnote markers as links to a footnote list at the end, hints at figures and graphics as placeholders (with the option `pdfUrl` they link to `<PDF>#page=N`). The renderer ships **no CSS**: the look stays with the project (bs-docs keeps `style.css` and `footnotes.js`; another project styles the same markup its own way). The CSS classes get a prefix from a constructor option, default `pdf-`; bs-docs passes an empty prefix, so its markup keeps the class names its stylesheet knows today and the HTML stays identical. It is moved out of bs-docs (`InlineTextFormatter` and the reading part of `PageRenderer`) **with its structure and its exact output**.
 - **`MarkdownRenderer`** (GFM): `#` headings, indented lists, GFM tables (an empty header row when the table has none, line breaks in cells as `<br>`, `|` escaped), quotes with `>`, footnotes as `[^n]` with the definitions at the end, hints as an italic line, table of contents as a nested list with GitHub anchors (slugs made by the renderer, repeated headings counted as GitHub does).
 - **Links**: `LinkDetector` finds web and e-mail addresses and DOIs (start, length, target); both renderers write them in their syntax. Project links (a business number to a URL) come from a `ReferenceLinker` passed to the renderer.
 
@@ -114,11 +114,11 @@ Each step is a git flow branch, tests first (A11), commits with prefixes (C4).
 - **`HtmlRenderer`**: `PageRenderer` has 858 lines and mixes page markup with reading markup; the border is not as clean as with the stages. Mitigation: move it as it is, compare the output, tidy up later (see planned developments).
 - **Cache**: the key changes (profile name and version), every entry on the host is cold after the switch. Run `bin/warm-cache.php --force` with the list after the release.
 - **Maintenance**: every change of a heuristic now means changing the library, tagging it and updating bs-docs. A path repository shortens the loop during development.
-- **LFS**: GitHub Free gives 1 GB of storage and 1 GB of bandwidth per month. Enough for small fixtures; the corpus never goes into the repository. A clone without LFS contains pointer files and the PDF tests fail.
+- **LFS**: the current GitHub documentation gives 10 GiB of storage and 10 GiB of bandwidth per month for GitHub Free and for free organizations ([Git LFS billing](https://docs.github.com/en/billing/concepts/product-billing/git-lfs)); a download counts the full file size against the owner. The test PDFs of bs-docs are 20 KB in total, so the limits are no concern; the corpus never goes into the repository. LFS stays on because the guidelines (C1) put binaries there and because adding LFS to a repository later means rewriting history, which C1 forbids. A clone without LFS contains pointer files and the PDF tests fail.
 
 ## Planned developments (later, keep the design open)
 
-The list lives in `CLAUDE.md` of this repository: stage dependencies (`runsBefore`, `runsAfter`), fixed phases, open block kinds, a `meta` field on blocks, inline spans, further renderers, the tidy-up of `HtmlRenderer`. Two things keep them open:
+The list lives in `CLAUDE.md` of this repository, in this order: aligning the moved code with the coding guidelines (first step, shrinks the PHPStan baseline), stage dependencies (`runsBefore`, `runsAfter`), fixed phases, open block kinds, a `meta` field on blocks, inline spans, further renderers, the tidy-up of `HtmlRenderer`. Two things keep them open:
 
 - `Profile` hides how its order comes about; a later sorting by dependencies or phases only changes `Profile`, not the stages.
 - The raw data carries a schema version, so that new block fields do not break old data.

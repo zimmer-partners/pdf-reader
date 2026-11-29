@@ -28,13 +28,14 @@ Design phase. Nothing is implemented yet. The design is being worked out in the 
 
 ## Planned developments (not in the first version, keep the design open for them)
 
-1. **Stage dependencies**: every stage declares what it must run before or after (`runsBefore`, `runsAfter`); the library sorts the chain and reports cycles and conflicts. Replaces the hand-ordered list of a profile
-2. **Fixed phases**: named slots (for example `clean`, `blocks`, `post`) that a stage is assigned to; a middle way between a fixed list and dependencies
-3. **Open block kinds**: a plugin registers its own kinds with a name and data (for example `protocol-header`); renderers show unknown kinds as a paragraph or leave them out
-4. **Meta field on blocks** (possible intermediate step before 3): a free `meta` field (for example `role: "motion"`) that renderers may use or ignore
-5. **Inline spans**: blocks carry a list of spans (`start`, `end`, kind `url|doi|reference|footnote`, target) instead of plain text with markers, so the raw data and all renderers see the same links; the text type and all stages would have to change
-6. Further renderers (plain text, for example) once a project needs them
-7. **Tidy up `HtmlRenderer`**: in the first version it is moved out of bs-docs (`InlineTextFormatter` and the reading part of `PageRenderer`) with its structure and its exact output; afterwards it is split into smaller parts (one per block kind) and brought to the guidelines in `Refactor:` commits, proved by an unchanged HTML output
+1. **Align the moved code with the coding guidelines** (first step after the move): bring the classes to the names and structure of `docs/coding-guidelines.md` class by class in `Refactor:` commits, each proved by an unchanged corpus run; the PHPStan baseline shrinks with it
+2. **Stage dependencies**: every stage declares what it must run before or after (`runsBefore`, `runsAfter`); the library sorts the chain and reports cycles and conflicts. Replaces the hand-ordered list of a profile
+3. **Fixed phases**: named slots (for example `clean`, `blocks`, `post`) that a stage is assigned to; a middle way between a fixed list and dependencies
+4. **Open block kinds**: a plugin registers its own kinds with a name and data (for example `protocol-header`); renderers show unknown kinds as a paragraph or leave them out
+5. **Meta field on blocks** (possible intermediate step before 4): a free `meta` field (for example `role: "motion"`) that renderers may use or ignore
+6. **Inline spans**: blocks carry a list of spans (`start`, `end`, kind `url|doi|reference|footnote`, target) instead of plain text with markers, so the raw data and all renderers see the same links; the text type and all stages would have to change
+7. Further renderers (plain text, for example) once a project needs them
+8. **Tidy up `HtmlRenderer`**: in the first version it is moved out of bs-docs (`InlineTextFormatter` and the reading part of `PageRenderer`) with its structure and its exact output; afterwards it is split into smaller parts (one per block kind) and brought to the guidelines in `Refactor:` commits, proved by an unchanged HTML output
 
 ## Rules
 
