@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Render;
 
+use InvalidArgumentException;
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\CellAlignment;
 use PdfReader\Document\Document;
@@ -573,6 +574,43 @@ final class HtmlRendererTest extends TestCase
         self::assertStringContainsString('id="footnotes-title"', $html);
         self::assertStringContainsString('id="section-1"', $html);
         self::assertStringContainsString('href="#fn-1"', $html);
+    }
+
+    #[DataProvider('unsafeClassPrefixes')]
+    public function testRefusesAClassPrefixThatIsNoSafeClassNamePart(string $prefix): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new HtmlRenderer(null, null, $prefix);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function unsafeClassPrefixes(): iterable
+    {
+        yield 'attribute injection' => ['x" onmouseover="alert(1)'];
+        yield 'space' => ['a b'];
+        yield 'starts with a digit' => ['1x-'];
+        yield 'angle bracket' => ['x<'];
+        yield 'quote' => ["x'"];
+        yield 'newline at the end' => ["x\n"];
+    }
+
+    #[DataProvider('safeClassPrefixes')]
+    public function testAcceptsASafeClassPrefix(string $prefix): void
+    {
+        self::assertInstanceOf(Renderer::class, new HtmlRenderer(null, null, $prefix));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function safeClassPrefixes(): iterable
+    {
+        yield 'empty' => [''];
+        yield 'default' => ['pdf-'];
+        yield 'underscore and digits' => ['_doc2-'];
     }
 
     public function testTheDefaultPrefixIsPdfDash(): void

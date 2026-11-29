@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader\Render;
 
+use InvalidArgumentException;
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\CellAlignment;
 use PdfReader\Document\Document;
@@ -22,6 +23,9 @@ final class HtmlRenderer implements Renderer
     /** Above this many figures or graphics on one page the hint does not count them (a page of icons or thumbnails). */
     private const MAX_COUNTED_FIGURES = 12;
 
+    /** A prefix goes into the class attributes unescaped, so only the characters of a plain class name are allowed. */
+    private const SAFE_CLASS_PREFIX_PATTERN = '/^[A-Za-z_][A-Za-z0-9_-]*$/D';
+
     /**
      * @param ?ReferenceLinker $referenceLinker project links in the text, for example a business number to its page
      * @param ?string          $pdfUrl          the address of the original PDF; hints at figures and graphics link to its pages
@@ -31,7 +35,11 @@ final class HtmlRenderer implements Renderer
         private readonly ?ReferenceLinker $referenceLinker = null,
         private readonly ?string $pdfUrl = null,
         private readonly string $classPrefix = 'pdf-',
-    ) {}
+    ) {
+        if ($classPrefix !== '' && preg_match(self::SAFE_CLASS_PREFIX_PATTERN, $classPrefix) !== 1) {
+            throw new InvalidArgumentException('The class prefix must be empty or start with a letter or underscore and contain only letters, digits, hyphens and underscores.');
+        }
+    }
 
     public function renderDocument(Document $document): string
     {
