@@ -37,16 +37,15 @@ Design phase. Nothing is implemented yet. The design is being worked out in the 
 
 ## Rules
 
-- All code follows these rules
-	- Code is object oriented where plausible
-	- Code is easy to read for humans and favours easy to follow structures
-	- All variables, constants, functions and methods have names that reflect their function in the code
+- All code follows `docs/coding-guidelines.md` (rules A1 to C4); commit messages have the form `Prefix: imperative` (`Feat:`, `Fix:`, `Refactor:`, `Test:`, `Docs:`, `Chore:`)
 - This repository uses `git flow`
 	- Only use `git flow` commands
 	- Any new feature or bugfix is developed in an isolated feature or bugfix branch with an appropriate name
 	- High priority patches are developed in hotfix branches
 	- Claude commits in appropriate, human readable chunks and asks before a push
 	- Changes to CLAUDE.md, session notes and memory (docs only) may be committed directly on `develop`
+	- Configuration changes (for example `.gitattributes`, `composer.json`) go through a branch too; only docs commits (`Docs:`) go straight to `develop`
+	- Binary files and files over about 1 MB live in Git LFS (PDFs are set up); a clone without LFS contains pointer files and the PDF tests fail
 	- Releases use an X.y.z number format: X major (breaking changes of the plugin interfaces or the raw data schema), y minor, z technical only
 - Development happens with the Superpowers plugin; Claude codes test first (TDD)
 - Implementation is delegated to Sonnet subagents, code reviews run in Opus subagents; the main session designs, briefs, integrates and commits
