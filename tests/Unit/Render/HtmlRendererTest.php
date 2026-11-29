@@ -16,6 +16,7 @@ use PdfReader\Render\Html;
 use PdfReader\Render\HtmlRenderer;
 use PdfReader\Render\Renderer;
 use PdfReader\Tests\Support\DocumentNumberReferenceLinker;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class HtmlRendererTest extends TestCase
@@ -538,9 +539,19 @@ final class HtmlRendererTest extends TestCase
         self::assertStringEndsWith('</ul></blockquote>', $html);
     }
 
-    public function testEveryClassHasThePrefixAndIdsHaveNone(): void
+    /**
+     * @return iterable<string, array{?string}>
+     */
+    public static function pdfAddresses(): iterable
     {
-        $html = $this->renderWithPrefix($this->buildDocumentWithEveryKindOfBlock());
+        yield 'with a PDF address' => [self::PDF_URL];
+        yield 'without a PDF address' => [null];
+    }
+
+    #[DataProvider('pdfAddresses')]
+    public function testEveryClassHasThePrefixAndIdsHaveNone(?string $pdfUrl): void
+    {
+        $html = (new HtmlRenderer(new DocumentNumberReferenceLinker(), $pdfUrl, 'x-'))->renderDocument($this->buildDocumentWithEveryKindOfBlock());
 
         preg_match_all('~\bclass="([^"]*)"~', $html, $matches);
         $classes = [];
@@ -550,11 +561,11 @@ final class HtmlRendererTest extends TestCase
 
         self::assertNotSame([], $classes);
         foreach ($classes as $class) {
-            self::assertStringStartsWith('pdf-', $class, 'class "' . $class . '"');
+            self::assertStringStartsWith('x-', $class, 'class "' . $class . '"');
         }
 
         foreach (['list', 'list-marker', 'list-text', 'footnotes', 'footnote-list', 'fn-number', 'fn-text', 'fn-back', 'fn-ref', 'toc', 'toc-title', 'toc-entry', 'toc-number', 'toc-text', 'table-scroll', 'data-table', 'indent-1', 'cell-right', 'cell-bold', 'cell-italic', 'figure-placeholder', 'figure-placeholder-text', 'figure-placeholder-icon'] as $expected) {
-            self::assertContains('pdf-' . $expected, $classes);
+            self::assertContains('x-' . $expected, $classes);
         }
 
         self::assertStringContainsString('id="fnref-1"', $html);
@@ -615,11 +626,6 @@ final class HtmlRendererTest extends TestCase
             TextBlock::graphicHint(3, 2),
             TextBlock::footnote(1, '1', 'Eine Quelle.'),
         ]);
-    }
-
-    private function renderWithPrefix(Document $document): string
-    {
-        return (new HtmlRenderer(new DocumentNumberReferenceLinker(), self::PDF_URL, 'pdf-'))->renderDocument($document);
     }
 
     /**
