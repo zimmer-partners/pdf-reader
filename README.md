@@ -2,6 +2,8 @@
 
 Reads a PDF with poppler and turns it into structured blocks (headings, paragraphs, lists, tables, footnotes, quotes, hints at figures and graphics). The blocks can be written out as raw data (JSON), HTML or GitHub Flavored Markdown. The heuristics that recognise the structure and the output formats are plugins.
 
+Licence: [MIT](LICENSE).
+
 Status: design phase, nothing is released yet. The design decisions and the planned developments are in [CLAUDE.md](CLAUDE.md).
 
 ## Requirements
