@@ -6,8 +6,11 @@ namespace PdfReader\Render;
 
 use LogicException;
 use PdfReader\Document\BlockKind;
+use PdfReader\Document\CellAlignment;
 use PdfReader\Document\Document;
 use PdfReader\Document\FootnoteMarker;
+use PdfReader\Document\TableCell;
+use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
 use PdfReader\Document\TocEntry;
 use PdfReader\Structure\ListMarker;
@@ -143,8 +146,7 @@ final readonly class MarkdownRenderer implements Renderer
             BlockKind::Paragraph => $formatter->format($block->text),
             BlockKind::FigureHint, BlockKind::GraphicHint => $this->renderHint($block),
             BlockKind::TableOfContents => $this->renderTableOfContents($block, $slugsByAnchor),
-            // Tables follow in the next step of the plan.
-            BlockKind::Table => '',
+            BlockKind::Table => $this->renderTable($block, $formatter),
             BlockKind::ListItem => throw new LogicException('list items are rendered as groups'),
             BlockKind::Footnote => throw new LogicException('footnotes are written as definitions at the end'),
         };
@@ -334,6 +336,94 @@ final readonly class MarkdownRenderer implements Renderer
         }
 
         return $printedMarker === ListMarker::BULLET ? '- ' : '- ' . MarkdownText::escape($printedMarker) . ' ';
+    }
+
+    /**
+     * A GFM table. Its header row is the first row when that is a header row, otherwise an empty one (GFM needs one);
+     * further header rows are written as body rows, because GFM has only one.
+     */
+    private function renderTable(TextBlock $block, MarkdownInlineFormatter $formatter): string
+    {
+        $firstRow = $block->rows[0];
+        $headerRow = $firstRow->header ? $firstRow : null;
+        $bodyRows = $headerRow === null ? $block->rows : array_slice($block->rows, 1);
+
+        $lines = [
+            $headerRow === null ? '|' . str_repeat('   |', count($firstRow->cells)) : $this->renderTableRow($headerRow, $formatter),
+            $this->renderDelimiterRow($headerRow, $bodyRows),
+        ];
+
+        foreach ($bodyRows as $row) {
+            $lines[] = $this->renderTableRow($row, $formatter);
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * The row below the header: a column is right-aligned when its cells are.
+     *
+     * @param list<TableRow> $bodyRows
+     */
+    private function renderDelimiterRow(?TableRow $headerRow, array $bodyRows): string
+    {
+        $columnCount = count(($headerRow ?? $bodyRows[0])->cells);
+        $delimiters = [];
+
+        foreach (range(0, $columnCount - 1) as $position) {
+            $isRightAligned = $this->decideColumnAlignment($position, $headerRow, $bodyRows) === CellAlignment::Right;
+            $delimiters[] = $isRightAligned ? ' ---: ' : ' --- ';
+        }
+
+        return '|' . implode('|', $delimiters) . '|';
+    }
+
+    /**
+     * The alignment of the first non-empty body cell of the column; without body cells the one of the header cell.
+     *
+     * @param list<TableRow> $bodyRows
+     */
+    private function decideColumnAlignment(int $position, ?TableRow $headerRow, array $bodyRows): CellAlignment
+    {
+        foreach ($bodyRows as $row) {
+            if (!$row->cells[$position]->isEmpty()) {
+                return $row->cells[$position]->alignment;
+            }
+        }
+
+        return $headerRow === null ? CellAlignment::Left : $headerRow->cells[$position]->alignment;
+    }
+
+    private function renderTableRow(TableRow $row, MarkdownInlineFormatter $formatter): string
+    {
+        $cells = array_map(fn(TableCell $cell): string => $this->renderTableCell($cell, $formatter), $row->cells);
+
+        return '| ' . implode(' | ', $cells) . ' |';
+    }
+
+    /**
+     * Line breaks become <br>, bold and italic become emphasis (not for an empty cell), the indent of a label becomes
+     * no-break spaces in front of it (two per level), because Markdown has no indentation inside a cell.
+     */
+    private function renderTableCell(TableCell $cell, MarkdownInlineFormatter $formatter): string
+    {
+        if ($cell->isEmpty()) {
+            return '';
+        }
+
+        $content = implode('<br>', array_map(
+            static fn(string $line): string => $formatter->format(trim($line)),
+            explode("\n", $cell->text),
+        ));
+
+        $emphasis = match (true) {
+            $cell->bold && $cell->italic => '***',
+            $cell->bold => '**',
+            $cell->italic => '*',
+            default => '',
+        };
+
+        return str_repeat("\u{00A0}", 2 * $cell->indent) . $emphasis . $content . $emphasis;
     }
 
     /**

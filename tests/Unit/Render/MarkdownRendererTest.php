@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Render;
 
 use InvalidArgumentException;
+use PdfReader\Document\CellAlignment;
 use PdfReader\Document\Document;
 use PdfReader\Document\FootnoteMarker;
+use PdfReader\Document\TableCell;
+use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
 use PdfReader\Document\TocEntry;
 use PdfReader\Render\MarkdownRenderer;
@@ -322,6 +325,99 @@ final class MarkdownRendererTest extends TestCase
         ])]);
 
         self::assertSame("- A\n  - B\n  - C\n- D\n", $this->render($document));
+    }
+
+    public function testWritesATableWithItsHeaderRow(): void
+    {
+        $document = new Document(null, [TextBlock::table([
+            new TableRow([new TableCell('Kennzahl'), new TableCell('Wert')], header: true),
+            new TableRow([new TableCell('Umsatz'), new TableCell('12', CellAlignment::Right)]),
+            new TableRow([new TableCell('Gewinn'), new TableCell('3', CellAlignment::Right)]),
+        ])]);
+
+        self::assertSame("| Kennzahl | Wert |\n| --- | ---: |\n| Umsatz | 12 |\n| Gewinn | 3 |\n", $this->render($document));
+    }
+
+    public function testATableWithoutHeaderRowGetsAnEmptyOne(): void
+    {
+        $document = new Document(null, [TextBlock::table([new TableRow([new TableCell('a'), new TableCell('b')])])]);
+
+        self::assertSame("|   |   |\n| --- | --- |\n| a | b |\n", $this->render($document));
+    }
+
+    public function testATableWithOnlyAHeaderRowTakesTheAlignmentFromIt(): void
+    {
+        $document = new Document(null, [TextBlock::table([new TableRow([new TableCell('Name'), new TableCell('Betrag', CellAlignment::Right)], header: true)])]);
+
+        self::assertSame("| Name | Betrag |\n| --- | ---: |\n", $this->render($document));
+    }
+
+    public function testTheAlignmentOfAColumnIsThatOfItsFirstFilledBodyCell(): void
+    {
+        $document = new Document(null, [TextBlock::table([
+            new TableRow([new TableCell('A'), new TableCell('B')], header: true),
+            new TableRow([new TableCell('x'), new TableCell('')]),
+            new TableRow([new TableCell('y'), new TableCell('5', CellAlignment::Right)]),
+        ])]);
+
+        self::assertSame("| A | B |\n| --- | ---: |\n| x |  |\n| y | 5 |\n", $this->render($document));
+    }
+
+    public function testFurtherHeaderRowsAreBodyRows(): void
+    {
+        $document = new Document(null, [TextBlock::table([
+            new TableRow([new TableCell('A'), new TableCell('B')], header: true),
+            new TableRow([new TableCell('Untertitel'), new TableCell('Einheit')], header: true),
+            new TableRow([new TableCell('x'), new TableCell('1')]),
+        ])]);
+
+        self::assertSame("| A | B |\n| --- | --- |\n| Untertitel | Einheit |\n| x | 1 |\n", $this->render($document));
+    }
+
+    public function testEscapesThePipeAndWritesLineBreaksOfACellAsBreaks(): void
+    {
+        $document = new Document(null, [TextBlock::table([new TableRow([new TableCell('a|b'), new TableCell("zwei\nZeilen")])])]);
+
+        self::assertSame("|   |   |\n| --- | --- |\n| a\\|b | zwei<br>Zeilen |\n", $this->render($document));
+    }
+
+    public function testWritesLinksAndFootnoteReferencesInACell(): void
+    {
+        $document = new Document(null, [
+            TextBlock::table([new TableRow([new TableCell('www.bs.ch'), new TableCell('Wert' . FootnoteMarker::encode(1))])]),
+            TextBlock::footnote(1, '1', 'Note'),
+        ]);
+
+        self::assertSame("|   |   |\n| --- | --- |\n| [www.bs.ch](<https://www.bs.ch>) | Wert[^1] |\n\n[^1]: Note\n", $this->render($document));
+    }
+
+    public function testBoldAndItalicCellsAreEmphasisAndIndentIsNoBreakSpaces(): void
+    {
+        $document = new Document(null, [TextBlock::table([new TableRow([
+            new TableCell('Summe', bold: true),
+            new TableCell('wichtig', italic: true),
+            new TableCell('beides', bold: true, italic: true),
+            new TableCell('Unterposten', indent: 2),
+            new TableCell('', bold: true, indent: 1),
+        ])])]);
+
+        $indent = "\u{00A0}\u{00A0}";
+
+        self::assertSame(
+            "|   |   |   |   |   |\n| --- | --- | --- | --- | --- |\n| **Summe** | *wichtig* | ***beides*** | {$indent}{$indent}Unterposten |  |\n",
+            $this->render($document),
+        );
+    }
+
+    public function testATableIsSeparatedFromTheBlocksAroundItByBlankLines(): void
+    {
+        $document = new Document(null, [
+            TextBlock::paragraph('Vor'),
+            TextBlock::table([new TableRow([new TableCell('a')])]),
+            TextBlock::paragraph('Nach'),
+        ]);
+
+        self::assertSame("Vor\n\n|   |\n| --- |\n| a |\n\nNach\n", $this->render($document));
     }
 
     private function render(Document $document): string
