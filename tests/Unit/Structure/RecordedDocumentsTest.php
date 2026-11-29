@@ -9,6 +9,7 @@ use PdfReader\Document\CellAlignment;
 use PdfReader\Document\FootnoteMarker;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\SvgDrawingReader;
+use PdfReader\Profile\Profile;
 use PdfReader\Document\Document;
 use PdfReader\Structure\DocumentStructurer;
 use PdfReader\Document\TableCell;
@@ -410,14 +411,14 @@ final class RecordedDocumentsTest extends TestCase
             array_push($regions, ...(new SvgDrawingReader())->read((string) file_get_contents(__DIR__ . '/../../fixtures/svg/' . $drawing), $pageIndex));
         }
 
-        return DocumentStructurer::standard()->structure($layout->withVectorRegions($regions));
+        return DocumentStructurer::forProfile(Profile::standard())->structure($layout->withVectorRegions($regions));
     }
 
     private function structure(string $fixture): Document
     {
         $xml = (string) file_get_contents(__DIR__ . '/../../fixtures/layout/' . $fixture);
 
-        return DocumentStructurer::standard()->structure((new PopplerXmlLayoutReader())->read($xml));
+        return DocumentStructurer::forProfile(Profile::standard())->structure((new PopplerXmlLayoutReader())->read($xml));
     }
 
     /**

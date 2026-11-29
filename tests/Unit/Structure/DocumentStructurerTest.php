@@ -8,6 +8,7 @@ use PdfReader\Tests\Support\LayoutBuilder;
 use PdfReader\Document\BlockKind;
 use PdfReader\Layout\PdfImage;
 use PdfReader\Layout\VectorRegion;
+use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
 use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\StructureDraft;
@@ -74,7 +75,7 @@ final class DocumentStructurerTest extends TestCase
             LayoutBuilder::page([...LayoutBuilder::bodyLines(['endet hier mit einem Punkt.'], 140.0)]),
         ])->withVectorRegions([new VectorRegion(0, 1000.0, 100.0, 1200.0, 800.0, 20, LayoutBuilder::PAGE_HEIGHT)]);
 
-        $blocks = DocumentStructurer::standard()->structure($layout)->blocks;
+        $blocks = DocumentStructurer::forProfile(Profile::standard())->structure($layout)->blocks;
 
         self::assertSame([BlockKind::Paragraph, BlockKind::GraphicHint], array_map(static fn(TextBlock $block): BlockKind => $block->kind, $blocks));
         self::assertSame('Der Satz geht auf der nächsten Seite weiter und endet hier mit einem Punkt.', $blocks[0]->text);
@@ -96,7 +97,7 @@ final class DocumentStructurerTest extends TestCase
             LayoutBuilder::page(LayoutBuilder::bodyLines(['Die Ausstellung zeigt drei Bereiche.'])),
         ])->withImages([new PdfImage(1, 600, 400, 150, 150, 65), new PdfImage(1, 600, 300, 150, 150, 57)]);
 
-        $blocks = DocumentStructurer::standard()->structure($layout)->blocks;
+        $blocks = DocumentStructurer::forProfile(Profile::standard())->structure($layout)->blocks;
 
         self::assertSame([BlockKind::Paragraph, BlockKind::FigureHint, BlockKind::Paragraph], array_map(static fn(TextBlock $block): BlockKind => $block->kind, $blocks));
         self::assertSame(1, $blocks[1]->number);
