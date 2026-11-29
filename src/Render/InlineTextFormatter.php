@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Render;
 
 use InvalidArgumentException;
+use LogicException;
 use PdfReader\Document\FootnoteMarker;
 
 /**
@@ -138,9 +139,9 @@ final class InlineTextFormatter
             return $this->link('mailto:' . $match['email'][0], $match['email'][0]);
         }
 
-        // Only reachable with a linker: without one the pattern has no reference alternative.
+        // Cannot be reached without a linker: without one the pattern has no reference alternative.
         if ($this->referenceLinker === null) {
-            return $this->plainText((string) $match[0][0]);
+            throw new LogicException('A reference was matched although there is no reference linker.');
         }
 
         $reference = (string) $match['reference'][0];
