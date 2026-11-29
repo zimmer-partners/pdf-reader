@@ -171,6 +171,71 @@ final class FileParseCacheTest extends TestCase
         self::assertNull($cache->findDocument($this->createKey('a')));
     }
 
+    public function testCountsTheAgeOfAnEntryWithTheClockOfTheCache(): void
+    {
+        $pastTime = 1_700_000_000;
+        $cache = new FileParseCache($this->directory, self::LIFETIME_IN_SECONDS, self::MAX_TOTAL_SIZE_IN_BYTES, static fn(): int => $pastTime);
+        $key = $this->createKey('a');
+
+        $cache->storeDocument($key, new Document('Title', []));
+
+        clearstatcache();
+        self::assertSame($pastTime, filemtime($this->fileOf($key)));
+    }
+
+    public function testStoresAnEntryReadableOnlyForOwnerAndGroup(): void
+    {
+        $key = $this->createKey('a');
+
+        $this->createCache()->storeDocument($key, new Document('Title', []));
+
+        clearstatcache();
+        self::assertSame(0640, fileperms($this->fileOf($key)) & 0777);
+    }
+
+    public function testCreatesTheDirectoryForOwnerAndGroupOnly(): void
+    {
+        $previousUmask = umask(0);
+
+        try {
+            $this->createCache()->storeDocument($this->createKey('a'), new Document('Title', []));
+        } finally {
+            umask($previousUmask);
+        }
+
+        clearstatcache();
+        self::assertSame(0750, fileperms($this->directory) & 0777);
+    }
+
+    public function testReportsADirectoryThatCannotBeWrittenInstead(): void
+    {
+        if (posix_geteuid() === 0) {
+            self::markTestSkipped('The root user can write into any directory.');
+        }
+
+        mkdir($this->directory, 0700);
+        chmod($this->directory, 0500);
+        $reports = [];
+        $cache = new FileParseCache(
+            $this->directory,
+            self::LIFETIME_IN_SECONDS,
+            self::MAX_TOTAL_SIZE_IN_BYTES,
+            static fn(): int => self::NOW,
+            static function (string $message) use (&$reports): void {
+                $reports[] = $message;
+            },
+        );
+
+        try {
+            $cache->storeDocument($this->createKey('a'), new Document('Title', []));
+        } finally {
+            chmod($this->directory, 0700);
+        }
+
+        self::assertSame(['cannot write into the cache directory'], $reports);
+        self::assertNull($cache->findDocument($this->createKey('a')));
+    }
+
     public function testRefusesALifetimeThatIsNotPositive(): void
     {
         $this->expectException(InvalidArgumentException::class);

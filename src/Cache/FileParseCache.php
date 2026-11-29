@@ -85,24 +85,41 @@ final class FileParseCache implements ParseCache
 
         $temporaryFile = @tempnam($this->directory, 'tmp');
 
-        if ($temporaryFile === false) {
+        // tempnam() falls back to the system's temporary directory when the cache directory is not writable.
+        if ($temporaryFile === false || realpath(dirname($temporaryFile)) !== realpath($this->directory)) {
+            if ($temporaryFile !== false) {
+                // Only a stray empty file in another directory; failing to delete it changes nothing for the cache.
+                @unlink($temporaryFile);
+            }
             $this->reportProblemOnce('cannot write into the cache directory');
 
             return;
         }
 
-        $file = $this->fileOf($key);
-
-        if (file_put_contents($temporaryFile, $json) === false || !@rename($temporaryFile, $file)) {
+        if (!$this->writeAndPublish($temporaryFile, $json, $this->fileOf($key))) {
+            // The temporary file is unused leftover; failing to delete it changes nothing for the cache.
             @unlink($temporaryFile);
             $this->reportProblemOnce('cannot write a cache entry');
+        }
+    }
 
-            return;
+    /**
+     * The mode and the age are set on the temporary file, because the rename keeps them and the entry is complete from
+     * the moment a reader can see it.
+     */
+    private function writeAndPublish(string $temporaryFile, string $json, string $file): bool
+    {
+        // A full disk must not raise a warning that a strict error handler turns into an exception.
+        if (@file_put_contents($temporaryFile, $json) === false) {
+            return false;
         }
 
-        @chmod($file, self::FILE_PERMISSIONS);
-        // The age of an entry is counted with the cache's own clock, so the modification time is set from it.
-        @touch($file, $this->now());
+        // Without the mode the entry only keeps the default permissions of the temporary file.
+        @chmod($temporaryFile, self::FILE_PERMISSIONS);
+        // Without the age from the cache's own clock the entry is aged by the real clock instead.
+        @touch($temporaryFile, $this->now());
+
+        return @rename($temporaryFile, $file);
     }
 
     public function forgetDocument(CacheKey $key): void
