@@ -252,23 +252,68 @@ final class FileParseCacheTest extends TestCase
 
     public function testDeletesTheOldestEntriesWhenTheDirectoryGetsTooBig(): void
     {
+        $cache = $this->createCacheWithSizeLimit(1_000);
+        $bigDocument = new Document(str_repeat('x', 400), []);
+
+        $cache->storeDocument($this->createKey('f'), $bigDocument);
+        touch($this->fileOf($this->createKey('f')), self::NOW - 30);
+        $cache->storeDocument($this->createKey('e'), $bigDocument);
+        touch($this->fileOf($this->createKey('e')), self::NOW - 20);
+        $cache->storeDocument($this->createKey('d'), $bigDocument);
+
+        self::assertNull($cache->findDocument($this->createKey('f')));
+        self::assertNotNull($cache->findDocument($this->createKey('e')));
+        self::assertNotNull($cache->findDocument($this->createKey('d')));
+    }
+
+    public function testNeverDeletesTheEntryJustWrittenWhenAllEntriesAreEquallyOld(): void
+    {
+        $cache = $this->createCacheWithSizeLimit(1_000);
+        $bigDocument = new Document(str_repeat('x', 400), []);
+
+        $cache->storeDocument($this->createKey('f'), $bigDocument);
+        $cache->storeDocument($this->createKey('e'), $bigDocument);
+        $cache->storeDocument($this->createKey('0'), $bigDocument);
+
+        self::assertNotNull($cache->findDocument($this->createKey('0')));
+    }
+
+    public function testSkipsADocumentThatAloneIsBiggerThanTheLimitAndKeepsTheOtherEntries(): void
+    {
+        $reports = [];
         $cache = new FileParseCache(
             $this->directory,
             self::LIFETIME_IN_SECONDS,
             1_000,
             static fn(): int => self::NOW,
+            static function (string $message) use (&$reports): void {
+                $reports[] = $message;
+            },
         );
-        $bigDocument = new Document(str_repeat('x', 400), []);
+        $cache->storeDocument($this->createKey('a'), new Document('First', []));
+        $cache->storeDocument($this->createKey('b'), new Document('Second', []));
 
-        $cache->storeDocument($this->createKey('a'), $bigDocument);
-        touch($this->fileOf($this->createKey('a')), self::NOW - 30);
-        $cache->storeDocument($this->createKey('b'), $bigDocument);
-        touch($this->fileOf($this->createKey('b')), self::NOW - 20);
-        $cache->storeDocument($this->createKey('c'), $bigDocument);
+        $cache->storeDocument($this->createKey('c'), new Document(str_repeat('x', 2_000), []));
 
-        self::assertNull($cache->findDocument($this->createKey('a')));
+        self::assertNotNull($cache->findDocument($this->createKey('a')));
         self::assertNotNull($cache->findDocument($this->createKey('b')));
-        self::assertNotNull($cache->findDocument($this->createKey('c')));
+        self::assertNull($cache->findDocument($this->createKey('c')));
+        self::assertSame(['a document is bigger than the size limit of the cache'], $reports);
+    }
+
+    public function testKeepsAllEntriesWhenTheirSizeIsExactlyTheLimit(): void
+    {
+        $entrySizeInBytes = strlen((string) json_encode(
+            (new Document('A', []))->toArray(),
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+        ));
+        $cache = $this->createCacheWithSizeLimit(2 * $entrySizeInBytes);
+
+        $cache->storeDocument($this->createKey('a'), new Document('A', []));
+        $cache->storeDocument($this->createKey('b'), new Document('B', []));
+
+        self::assertNotNull($cache->findDocument($this->createKey('a')));
+        self::assertNotNull($cache->findDocument($this->createKey('b')));
     }
 
     public function testKeepsAllEntriesWhileTheDirectoryStaysWithinTheLimit(): void
@@ -291,6 +336,7 @@ final class FileParseCacheTest extends TestCase
         $cache->storeDocument($this->createKey('a'), new Document('Title', []));
 
         self::assertFileExists($this->directory . '/notes.json');
+        self::assertNotNull($cache->findDocument($this->createKey('a')));
     }
 
     public function testDeletesLeftoverTemporaryFilesOlderThanTheLifetimeOnly(): void
@@ -307,6 +353,16 @@ final class FileParseCacheTest extends TestCase
 
         self::assertFileDoesNotExist($oldFile);
         self::assertFileExists($youngFile);
+    }
+
+    private function createCacheWithSizeLimit(int $maxTotalSizeInBytes): FileParseCache
+    {
+        return new FileParseCache(
+            $this->directory,
+            self::LIFETIME_IN_SECONDS,
+            $maxTotalSizeInBytes,
+            static fn(): int => self::NOW,
+        );
     }
 
     private function createCache(): FileParseCache

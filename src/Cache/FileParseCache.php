@@ -81,6 +81,12 @@ final class FileParseCache implements ParseCache
             return;
         }
 
+        if (strlen($json) > $this->maxTotalSizeInBytes) {
+            $this->reportProblemOnce('a document is bigger than the size limit of the cache');
+
+            return;
+        }
+
         if (!$this->canUseDirectory()) {
             return;
         }
@@ -98,7 +104,9 @@ final class FileParseCache implements ParseCache
             return;
         }
 
-        if (!$this->writeAndPublish($temporaryFile, $json, $this->fileOf($key))) {
+        $file = $this->fileOf($key);
+
+        if (!$this->writeAndPublish($temporaryFile, $json, $file)) {
             // The temporary file is unused leftover; failing to delete it changes nothing for the cache.
             @unlink($temporaryFile);
             $this->reportProblemOnce('cannot write a cache entry');
@@ -106,7 +114,7 @@ final class FileParseCache implements ParseCache
             return;
         }
 
-        $this->deleteOldestEntriesOverTheSizeLimit();
+        $this->deleteOldestEntriesOverTheSizeLimit($file);
         $this->deleteLeftoverTemporaryFiles();
     }
 
@@ -137,9 +145,10 @@ final class FileParseCache implements ParseCache
 
     /**
      * Only files that are named like cache entries count and can be deleted: the directory may hold other files.
-     * An entry that alone is bigger than the limit is deleted too.
+     * The entry that was just written stays, whatever its age: a document that alone is bigger than the limit is never
+     * stored.
      */
-    private function deleteOldestEntriesOverTheSizeLimit(): void
+    private function deleteOldestEntriesOverTheSizeLimit(string $fileJustWritten): void
     {
         $sizesInBytes = [];
         $modifiedTimes = [];
@@ -151,7 +160,9 @@ final class FileParseCache implements ParseCache
 
             // A file that another process deleted meanwhile counts nothing: 0 is right.
             $sizesInBytes[$file] = (int) @filesize($file);
-            $modifiedTimes[$file] = (int) @filemtime($file);
+            if ($file !== $fileJustWritten) {
+                $modifiedTimes[$file] = (int) @filemtime($file);
+            }
         }
 
         asort($modifiedTimes);
