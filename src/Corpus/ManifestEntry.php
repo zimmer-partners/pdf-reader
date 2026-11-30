@@ -7,6 +7,8 @@ namespace PdfReader\Corpus;
 /**
  * One document of the corpus: its id, the location of its PDF (an address or a file path) and the SHA-256 of that PDF (empty until the first
  * download).
+ *
+ * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 final readonly class ManifestEntry
 {

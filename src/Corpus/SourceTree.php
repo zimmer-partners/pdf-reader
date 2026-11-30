@@ -10,6 +10,8 @@ use PdfReader\Poppler\ProcessRunner;
 /**
  * The source of a git state (a tag, a branch, a commit) in a temporary directory, made with `git archive`: only `src/`,
  * which is all the structuring needs. The working tree is not touched, and uncommitted changes are not part of a state.
+ *
+ * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 final class SourceTree
 {

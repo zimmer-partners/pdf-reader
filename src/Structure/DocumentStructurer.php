@@ -10,6 +10,8 @@ use PdfReader\Profile\Profile;
 
 /**
  * Runs the stages over the layout of a PDF and returns the blocks that are left.
+ *
+ * @internal Used by PdfReader to run the stages of a profile, not part of the public API.
  */
 final class DocumentStructurer
 {

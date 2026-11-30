@@ -8,6 +8,8 @@ use PdfReader\Exception\TextExtractionFailedException;
 
 /**
  * Records the raw poppler output of one stored PDF of the corpus, so that every git state can structure it later.
+ *
+ * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 interface PdfRecorder
 {

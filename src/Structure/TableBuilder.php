@@ -24,6 +24,8 @@ use PdfReader\Document\TableRow;
  * holds short cells (a mean of at most 25 characters). The first row is a header row when all its segments are bold
  * and each stands over the cells of one column (centred or aligned to either side); otherwise it must line up like any
  * row. A column is right-aligned when all its cells below the header are amounts.
+ *
+ * @internal Helper of the structure stages, not part of the public API.
  */
 final class TableBuilder
 {

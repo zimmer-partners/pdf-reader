@@ -6,6 +6,8 @@ namespace PdfReader\Corpus;
 
 /**
  * What became of one document of the manifest when its PDF was fetched.
+ *
+ * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 final readonly class FetchResult
 {

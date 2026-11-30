@@ -20,6 +20,8 @@ namespace PdfReader\Layout;
  *
  * The rows of such a band are split at the start of the right column; the pieces of the left column come first, then
  * the pieces of the right column. All numbers are pixels at the zoom pdftohtml is run with.
+ *
+ * @internal Helper of the layout reader, not part of the public API.
  */
 final class ColumnBandSplitter
 {

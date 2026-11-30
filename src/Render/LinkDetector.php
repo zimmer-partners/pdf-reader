@@ -13,6 +13,8 @@ use PdfReader\Document\FootnoteMarker;
  * references in the plain text of a block and splits the text into tokens. The text is split in one pass with one
  * combined pattern, so the order of the matches is the same for every output format; the renderers escape the tokens in
  * their own syntax, so nothing of the text reaches a page unescaped and links never nest.
+ *
+ * @internal Helper of the renderers, not part of the public API.
  */
 final readonly class LinkDetector
 {

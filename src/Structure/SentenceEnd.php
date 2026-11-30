@@ -10,6 +10,8 @@ use PdfReader\Document\FootnoteMarker;
  * Tells whether a line of text ends a sentence: it ends with a full stop, a question or exclamation mark, a colon,
  * a semicolon or a closing quote, or a full stop, question or exclamation mark followed by a closing bracket ("…
  * bewältigen?)"). A footnote marker behind the punctuation does not count.
+ *
+ * @internal Helper of the structure stages, not part of the public API.
  */
 final class SentenceEnd
 {

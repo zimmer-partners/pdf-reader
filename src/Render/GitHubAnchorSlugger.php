@@ -8,6 +8,8 @@ namespace PdfReader\Render;
  * Makes the anchors that GitHub gives to headings, in the order of the headings of one document: lower case, letters,
  * digits, hyphens, underscores and spaces stay, everything else goes, spaces become hyphens, and a repeated anchor gets
  * -1, -2, ... One instance serves one document.
+ *
+ * @internal Helper of the renderers, not part of the public API.
  */
 final class GitHubAnchorSlugger
 {

@@ -11,6 +11,8 @@ use PdfReader\Document\TextBlock;
  * `[FIGURE-HINT p5 n2]`. A footnote marker is written as `{^3}`. Used by the worker of the corpus comparison, which
  * loads this file by its path and structures with the classes of another git state: it only relies on what TextBlock
  * offered since release 2.4.0 and matches the kind by its string value, because states differ in the kinds they know.
+ *
+ * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 final class BlockLineFormatter
 {

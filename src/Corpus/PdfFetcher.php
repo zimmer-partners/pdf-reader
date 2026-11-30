@@ -12,6 +12,8 @@ use PdfReader\Exception\PdfTooLargeException;
  * checked against the manifest: a load that differs is reported and not stored, so the corpus never changes quietly.
  * The first source that supports the location of the entry loads it; the size limit and the pace of requests belong to
  * the sources.
+ *
+ * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 final class PdfFetcher
 {

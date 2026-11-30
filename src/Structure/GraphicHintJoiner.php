@@ -10,6 +10,8 @@ use PdfReader\Document\TextBlock;
 /**
  * Makes one hint with their count of graphic hints that stand next to each other on the same page; the hint covers the
  * union of their boxes.
+ *
+ * @internal Helper of the structure stages, not part of the public API.
  */
 final class GraphicHintJoiner
 {

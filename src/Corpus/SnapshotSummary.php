@@ -7,6 +7,8 @@ namespace PdfReader\Corpus;
 /**
  * The counts of every document of one snapshot, and what is known about the snapshot (label, poppler version, date).
  * A snapshot directory holds `<id>.txt` per document, `summary.tsv` and `meta.json`.
+ *
+ * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 final readonly class SnapshotSummary
 {

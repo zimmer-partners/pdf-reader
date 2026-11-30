@@ -6,6 +6,8 @@ namespace PdfReader\Corpus;
 
 /**
  * A guardrail that a change breaks: its kind (tables, hints, text, broken), the document and what changed.
+ *
+ * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 final readonly class Violation
 {

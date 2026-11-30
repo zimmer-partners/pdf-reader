@@ -22,6 +22,8 @@ use PdfReader\Document\TextBlock;
  * does not start or ends there.
  *
  * Such a heading is one level below the heading before the first of its run, or level 1 when there is none.
+ *
+ * @internal Helper of the structure stages, not part of the public API.
  */
 final class LetteredHeadingFinder
 {

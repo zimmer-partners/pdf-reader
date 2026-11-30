@@ -7,6 +7,8 @@ namespace PdfReader\Render;
 /**
  * One piece of a block text, as found by LinkDetector: plain text (without placeholder characters, not yet escaped for
  * any format), a footnote marker with the number of its footnote, or a link with its target and the text that is shown.
+ *
+ * @internal Helper of the renderers, not part of the public API.
  */
 final readonly class InlineToken
 {

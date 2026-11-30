@@ -6,6 +6,8 @@ namespace PdfReader\Corpus;
 
 /**
  * The sources a corpus run asks, in order: the default pair (files, then addresses) or the list that a PHP file returns.
+ *
+ * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 final class PdfSourceList
 {

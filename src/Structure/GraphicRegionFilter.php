@@ -22,6 +22,8 @@ use PdfReader\Layout\VectorRegion;
  *
  * Not decided here: the decoration of a table (the tables that TableDetector finds later cover the region); that check
  * stays in VectorFigureStage.
+ *
+ * @internal Helper of the structure stages, not part of the public API.
  */
 final class GraphicRegionFilter
 {

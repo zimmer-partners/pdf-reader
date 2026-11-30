@@ -6,6 +6,8 @@ namespace PdfReader\Structure;
 
 /**
  * Creates the anchors of the headings of one document: unique, readable, safe in an id attribute.
+ *
+ * @internal Helper of the structure stages, not part of the public API.
  */
 final class AnchorGenerator
 {

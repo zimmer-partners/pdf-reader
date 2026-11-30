@@ -12,6 +12,8 @@ use PdfReader\Poppler\ProcessRunner;
  * list of images (`pdfimages -list`) and the drawing of every page (`pdftocairo -svg`), with the limits per call that
  * the library uses. The layout is written last: a document counts as recorded when it is there. Every git state reads these
  * files with its own readers, so a change of a reader is part of what the comparison shows.
+ *
+ * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 final class PopplerRecorder implements PdfRecorder
 {

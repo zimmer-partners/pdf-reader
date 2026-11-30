@@ -7,6 +7,8 @@ namespace PdfReader\Structure;
 /**
  * A run of lines that looks like one list item: the line with the marker and its continuation lines. ListDetector
  * decides afterwards whether it really is one.
+ *
+ * @internal Helper of the structure stages, not part of the public API.
  */
 final readonly class ListItemCandidate
 {

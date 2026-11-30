@@ -7,6 +7,8 @@ namespace PdfReader\Corpus;
 /**
  * The command line of bin/corpus: the command, the words after it and the options (`--name value` or
  * `--name=value`, repeatable). Every option takes a value.
+ *
+ * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 final readonly class ArgumentList
 {

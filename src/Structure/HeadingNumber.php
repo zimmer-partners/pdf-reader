@@ -6,6 +6,8 @@ namespace PdfReader\Structure;
 
 /**
  * The number in front of a heading: "2.2.1 Stellenwert" has the number 2.2.1, depth 3 and the title "Stellenwert".
+ *
+ * @internal Helper of the structure stages, not part of the public API.
  */
 final readonly class HeadingNumber
 {

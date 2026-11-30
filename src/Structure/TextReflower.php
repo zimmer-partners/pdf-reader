@@ -13,6 +13,8 @@ use PdfReader\Document\TextBlock;
  *
  * The rules are heuristics and meant for the plain prose of parliamentary documents. Tables, columns, images
  * and footnotes are not reconstructed.
+ *
+ * @internal Fallback of the conversion (plain text without layout), used by PdfReader, not part of the public API.
  */
 final class TextReflower
 {

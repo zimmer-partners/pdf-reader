@@ -8,6 +8,8 @@ namespace PdfReader\Layout;
  * The bounding box of one or more drawn paths of a page SVG, in points (y grows downwards like in the SVG). The path
  * count counts the shapes of a graphic; a connector (a thin stroked line) links shapes but counts as none. The box of a
  * raster image is an image box; a joined box is an image box when all of its parts are.
+ *
+ * @internal Helper of the vector graphics reader, not part of the public API.
  */
 final readonly class DrawingBox
 {

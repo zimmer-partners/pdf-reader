@@ -12,6 +12,8 @@ use PdfReader\Document\TextBlock;
  * The text of a hint at figures (images) or graphics (vector drawings) of a PDF page: "Abbildung im PDF, Seite 17",
  * "3 Grafiken im PDF, Seite 31". Shared by the renderers, so that every format says the same. Many on one page are not
  * counted (a page of icons or thumbnails).
+ *
+ * @internal Helper of the renderers, not part of the public API.
  */
 final class HintText
 {

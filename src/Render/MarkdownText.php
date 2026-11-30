@@ -12,6 +12,8 @@ namespace PdfReader\Render;
  * formatter writes those as links anyway); an exclamation mark before a link or a colon after a footnote reference
  * depend on the neighbouring pieces, so MarkdownInlineFormatter handles them; a line break inside a table cell must be
  * written as `<br>` by the caller.
+ *
+ * @internal Helper of the renderers, not part of the public API.
  */
 final class MarkdownText
 {

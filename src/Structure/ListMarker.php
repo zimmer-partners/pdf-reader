@@ -15,6 +15,8 @@ use PdfReader\Document\SymbolFontCharacters;
  * start of a line is a list item is decided by ListDetector (letters only count in runs that start at a).
  * A symbol font character (see SymbolFontCharacters) is a bullet, too, with or without a space after it.
  * The second bullet of Word, a small "o", is only a bullet when it stands apart from the text of its line (ofLine).
+ *
+ * @internal Helper of the structure stages, not part of the public API.
  */
 final readonly class ListMarker
 {

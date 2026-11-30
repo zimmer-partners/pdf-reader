@@ -9,6 +9,8 @@ namespace PdfReader\Corpus;
  * names are checked, so no path can leave the directory.
  *
  * pdf/<id>.pdf, poppler/<id>/{layout.xml,images.txt,page-<n>.svg,meta.json}, snapshots/<name>/
+ *
+ * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 final readonly class CorpusStore
 {

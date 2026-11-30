@@ -16,6 +16,8 @@ use PdfReader\Document\FootnoteMarker;
  * A raised small number is a footnote marker ("Studien¹", or the number in front of the footnote itself): it is written
  * as a FootnoteMarker placeholder, glued to the text before it. Only sizes relative to the row count, because poppler
  * versions report different absolute sizes.
+ *
+ * @internal Used by PopplerPdfTextExtractor, not part of the public API.
  */
 final class PopplerXmlLayoutReader
 {

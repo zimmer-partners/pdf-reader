@@ -10,6 +10,8 @@ namespace PdfReader\Document;
  * on the page they would show as empty boxes. At the start of a line ListMarker reads them as bullets; TextBlock
  * removes all others, so no block keeps one. The footnote placeholders (U+E000, U+E001) lie outside this range and
  * stay.
+ *
+ * @internal Helper of the document model and the stages, not part of the public API.
  */
 final class SymbolFontCharacters
 {

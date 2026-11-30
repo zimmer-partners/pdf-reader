@@ -12,6 +12,8 @@ use PdfReader\Document\FootnoteMarker;
  * "5'811’000", "8.1%", "CHF 1’200", "-15", "0.5 Mio.", "5 Mio. Fr."), the Swiss dash for no centimes ("150’000.-") and
  * parentheses around it ("(1’418’780)", a former value). A plain year ("2023") is a number, too. A date ("07.06.2023",
  * "11. Juni 1979") is no amount. Amounts are right-aligned in their column, and their right edges are column anchors.
+ *
+ * @internal Helper of the structure stages, not part of the public API.
  */
 final class AmountText
 {

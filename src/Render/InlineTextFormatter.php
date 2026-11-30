@@ -11,6 +11,8 @@ namespace PdfReader\Render;
  * the text reaches the page unescaped and links never nest.
  *
  * One formatter serves one page: the first marker of a footnote gets the anchor that the footnote links back to.
+ *
+ * @internal Helper of the renderers, not part of the public API.
  */
 final class InlineTextFormatter
 {

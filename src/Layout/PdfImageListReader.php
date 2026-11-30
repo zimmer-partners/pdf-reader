@@ -11,6 +11,8 @@ namespace PdfReader\Layout;
  * image (drawn in the content of the page, without an object of its own) shows "[inline]" in place of the columns object
  * and ID, so its line has 15 columns and is skipped, too: without an object it could not be told from a repeated logo,
  * and inline images are small by the PDF rules of thumb anyway.
+ *
+ * @internal Used by PopplerPdfTextExtractor, not part of the public API.
  */
 final class PdfImageListReader
 {

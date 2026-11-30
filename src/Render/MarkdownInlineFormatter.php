@@ -7,6 +7,8 @@ namespace PdfReader\Render;
 /**
  * Turns the plain text of a block into a line of Markdown: footnote markers of known footnotes become `[^n]`, addresses
  * and references become inline links, everything else is escaped (MarkdownText).
+ *
+ * @internal Helper of the renderers, not part of the public API.
  */
 final readonly class MarkdownInlineFormatter
 {

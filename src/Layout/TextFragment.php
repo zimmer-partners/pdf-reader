@@ -6,6 +6,8 @@ namespace PdfReader\Layout;
 
 /**
  * A run of text as pdftohtml delivers it. Several fragments make up one visible line.
+ *
+ * @internal Helper of the layout reader, not part of the public API.
  */
 final readonly class TextFragment
 {

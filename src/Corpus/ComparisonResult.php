@@ -7,6 +7,8 @@ namespace PdfReader\Corpus;
 /**
  * The comparison of two snapshots: how many documents are unchanged, the changed ones, the violations that were not
  * accepted, how many were accepted, and the documents that only the head has.
+ *
+ * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 final readonly class ComparisonResult
 {

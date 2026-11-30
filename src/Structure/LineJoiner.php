@@ -8,6 +8,8 @@ namespace PdfReader\Structure;
  * Joins two lines of a paragraph. A word hyphenated at the line end is closed up ("Verwal-" + "tung"); the hyphen of an
  * enumeration ("Bau-" + "und Strassenlinien") or of a compound ("Basel-" + "Stadt") stays. A hyphen inside a web
  * address or a DOI ("10.3929/ethz-" + "b-000417933") is part of the address: it stays and no space is added.
+ *
+ * @internal Helper of the structure stages, not part of the public API.
  */
 final class LineJoiner
 {

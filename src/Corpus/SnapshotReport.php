@@ -6,6 +6,8 @@ namespace PdfReader\Corpus;
 
 /**
  * The text output of a comparison: a few lines, one per changed document. The details of a document are `corpus show`.
+ *
+ * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 final class SnapshotReport
 {

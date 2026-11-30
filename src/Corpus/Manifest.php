@@ -8,6 +8,8 @@ namespace PdfReader\Corpus;
  * The manifest of the corpus (`tests/Corpus/manifest.tsv`): the documents, one per line, tab separated: id, location of
  * the PDF (an address or a file path, loaded by a PdfSource), SHA-256 (the last may be empty). Lines that start with #
  * are comments and are not kept when the file is written again.
+ *
+ * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 final readonly class Manifest
 {

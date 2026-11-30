@@ -8,6 +8,8 @@ namespace PdfReader\Corpus;
  * Compares two snapshots document by document and applies the guardrails: a change of the number of tables, of figure
  * or graphic hints, a loss of text above both limits, and a document that cannot be structured any more or has no
  * blocks left. A violation is accepted for one kind and one document at a time.
+ *
+ * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 final class SnapshotComparison
 {

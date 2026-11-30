@@ -18,6 +18,8 @@ use PdfReader\Layout\PdfImage;
  * figure that fills a page with a margin covers less in one direction at least). And when almost every page of a
  * document of three or more pages carries exactly one image of its own that fills at least half of the page, the whole
  * document is a scan (scanned with a margin) and shows no figures at all.
+ *
+ * @internal Helper of the structure stages, not part of the public API.
  */
 final class FigureFilter
 {

@@ -28,6 +28,9 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
     private const PDFTOCAIRO_PAGE_TIMEOUT_SECONDS = 5;
 
     /**
+     * The parameters of an @internal type (the process runner and the readers) are test seams and not covered by
+     * semantic versioning.
+     *
      * @param int $timeoutSeconds limit for pdftotext (pdfinfo gets at most 20 seconds)
      * @param int $maxLayoutBytes limit for the XML of pdftohtml, kept low because the whole XML is parsed in memory
      * @param int $layoutTimeoutSeconds limit for pdftohtml, shorter than for pdftotext: when the layout fails, the

@@ -7,6 +7,8 @@ namespace PdfReader\Corpus;
 /**
  * What a structured document consists of: the number of blocks of every kind and the characters of text. Read from the
  * block lines of BlockLineFormatter.
+ *
+ * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 final readonly class DocumentCounts
 {

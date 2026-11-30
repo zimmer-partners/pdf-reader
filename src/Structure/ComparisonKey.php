@@ -6,6 +6,8 @@ namespace PdfReader\Structure;
 
 /**
  * Makes two spellings of a title comparable: lower case, only letters and digits.
+ *
+ * @internal Helper of the structure stages, not part of the public API.
  */
 final class ComparisonKey
 {

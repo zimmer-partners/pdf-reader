@@ -11,6 +11,8 @@ use PdfReader\Layout\LayoutRun;
  * A line inside a table candidate, split into segments: runs closer than the column gap are one segment (one cell
  * text), a larger gap separates two cells. A row line starts a row of the table, a continuation line carries the
  * second line of a wrapped cell.
+ *
+ * @internal Helper of the structure stages, not part of the public API.
  */
 final readonly class TableLine
 {

@@ -40,6 +40,8 @@ final class CorpusCommand
     ];
 
     /**
+     * The recorder factory is a test seam (PdfRecorder is @internal) and not covered by semantic versioning.
+     *
      * @param resource                          $output          standard output of the tool
      * @param resource                          $errors          error output of the tool
      * @param (\Closure(int, CorpusStore): PdfRecorder)|null $recorderFactory builds the recorder for a page limit; default: poppler

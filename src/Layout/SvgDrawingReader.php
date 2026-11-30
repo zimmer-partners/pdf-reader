@@ -37,6 +37,8 @@ use PdfReader\Exception\TextExtractionFailedException;
  *
  * SVG units are points; the regions are given in pdftohtml pixels (zoom 1.5) like the lines of the layout, with the
  * height of the page, so that PdfLayout can check that both share one scale.
+ *
+ * @internal Used by PopplerPdfTextExtractor, not part of the public API.
  */
 final class SvgDrawingReader
 {

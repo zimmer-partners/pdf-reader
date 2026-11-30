@@ -8,6 +8,8 @@ namespace PdfReader\Corpus;
  * The lines that differ between two lists of lines, as `- old` and `+ new`, in order. Equal lines at the start and at
  * the end are skipped before the longest common subsequence of the rest is searched, so a document with a few changes
  * needs a small table.
+ *
+ * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 final class LineDiff
 {

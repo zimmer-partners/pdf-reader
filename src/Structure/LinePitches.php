@@ -12,6 +12,8 @@ namespace PdfReader\Structure;
  * Two distances matter to the stages: a blank line (about two pitches, each stage has its own limit) and a distance
  * that is clearly more than one pitch but less than a blank line (isMoreThanALineApart): documents written in Word
  * often set their paragraphs only a few points apart.
+ *
+ * @internal Helper of the structure stages, not part of the public API.
  */
 final class LinePitches
 {

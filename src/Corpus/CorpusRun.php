@@ -9,6 +9,8 @@ use PdfReader\Poppler\ProcessRunner;
 /**
  * Structures the recorded corpus with one git state: unpacks its source, runs the worker in a subprocess with the classes
  * of that source, then counts the result and writes `summary.tsv` and `meta.json` next to the text files.
+ *
+ * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 final class CorpusRun
 {

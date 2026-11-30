@@ -7,6 +7,8 @@ namespace PdfReader\Structure;
 /**
  * A line of a table of contents in the PDF: the title, a row of dots and the page number. A long title can leave room
  * for two dots only (25.0711.01, chapter 6), so two dots are enough.
+ *
+ * @internal Helper of the structure stages, not part of the public API.
  */
 final class DotLeaderLine
 {
