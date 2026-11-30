@@ -108,6 +108,44 @@ final class PdfConverterTest extends TestCase
         self::assertSame([], $this->problems);
     }
 
+    public function testATableCountsAsTextOfTheLayout(): void
+    {
+        $rows = [];
+        foreach ([['Auftragsvergabe', 'Oktober 2025'], ['Entwurfsplanung', 'Januar 2026'], ['Ausführungsplanung', 'Juni 2026']] as $index => [$phase, $start]) {
+            $rows[] = LayoutBuilder::lineWithRuns([[$phase, 102.0, 250.0], [$start, 484.0, 570.0]], 200.0 + $index * LayoutBuilder::LINE_PITCH);
+        }
+        $extractor = new FakePdfTextExtractor(rawText: self::PLAIN_TEXT, layout: LayoutBuilder::layout([LayoutBuilder::page($rows)]));
+
+        $document = $this->convert($extractor);
+
+        self::assertSame(BlockKind::Table, $document->blocks[0]->kind);
+        self::assertNotContains('extractText', $extractor->calls, 'the document is built from the layout, not the plain text');
+        self::assertSame([], $this->problems);
+    }
+
+    public function testFallsBackQuietlyWhenTheLayoutHoldsTooLittleTextApartFromSpaces(): void
+    {
+        $layout = LayoutBuilder::layout([LayoutBuilder::page(LayoutBuilder::bodyLines(['a b c d e f g h i j k l m'], 140.0))]);
+        $extractor = new FakePdfTextExtractor(rawText: self::PLAIN_TEXT, layout: $layout);
+
+        $document = $this->convert($extractor);
+
+        self::assertContains('extractText', $extractor->calls, 'spaces do not count as text, so the plain text is used');
+        self::assertSame('Ein Titel', $document->blocks[0]->text);
+        self::assertSame([], $this->problems);
+    }
+
+    public function testFallsBackQuietlyWhenTheLayoutHasNoText(): void
+    {
+        $extractor = new FakePdfTextExtractor(rawText: self::PLAIN_TEXT, layout: new PdfLayout([]));
+
+        $document = $this->convert($extractor);
+
+        self::assertNotSame([], $document->blocks);
+        self::assertSame(['extractLayout', 'extractImages', 'extractText'], $extractor->calls);
+        self::assertSame([], $this->problems);
+    }
+
     public function testRefusesAPlainTextWithTooLittleText(): void
     {
         $extractor = new FakePdfTextExtractor(rawText: "1\n\f2\n", failures: ['extractLayout' => new TextExtractionFailedException('no layout')]);
