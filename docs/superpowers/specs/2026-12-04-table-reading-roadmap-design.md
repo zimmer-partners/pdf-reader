@@ -27,6 +27,14 @@ Remaining after the fixes: headers of several rows that are not bold become body
 
 Other findings: running headers that carry the page number with a title that changes per chapter ("3.12 Nichtzweckgebundene Positionen 303") stay in the text; blocks do not know their page; the image list of the report (2.4 MB) is over the fixed limit of 1 MB, so all figure hints are lost; pages 1 and 368 are over the drawing limit of 8 MB.
 
+Page numbers seen so far (test script of the first session, the most frequent offset between PDF page and a number at the page edge):
+- budget report: offset 2 on 360 of 368 pages, found without a given value; the other 8 pages carry no number (PDF 8 to 10 checked by eye)
+- report of the Finanzkommission: `Seite n/72` on PDF pages 1 to 72, then a **new count** `Seite n/10` in the co-report of the Bildungs- und Kulturkommission
+- EFD: `n/5` on all five pages
+- a draft election platform (not public, not in the corpus): the simple method chose a wrong offset, partly because the digits from page 10 on are letter-spaced (`1 0`)
+
+Open question for part 4 and schema 2.0: paragraphs and tables that run over a page break (which page does the block carry).
+
 Other documents of the corpus show more conventions: the appendix of the budget report writes `1,567,806-` (comma, minus at the end) and `Seite 040`, Zürich writes `–45 587` (space, en dash), and the standard profile finds no table at all in the Zürich document.
 
 ## Decisions
