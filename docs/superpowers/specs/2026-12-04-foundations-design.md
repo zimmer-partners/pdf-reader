@@ -65,7 +65,6 @@ The cache key changes with the stage list, so cached documents of the standard p
 
 - **Manifest:** `tests/Corpus/manifest.tsv` (the default of `bin/corpus`, created now). Each document is listed with its public address and its SHA-256. That address is the recorded source of the document.
 - **Storage:** PDFs and poppler recordings go to `var/corpus/`, which is ignored.
-- **Local folder:** `docs/import/` is added to `.gitignore`. It holds local material such as unpublished documents and notes.
 
 | Id | Document | Address |
 | --- | --- | --- |
