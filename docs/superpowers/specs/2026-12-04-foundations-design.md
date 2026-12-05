@@ -25,7 +25,7 @@ A new value object `PdfReader\Poppler\PopplerLimits` (readonly, public API) hold
 | `pdftohtml` time / output | 30 s / 10,000,000 bytes | constructor parameters |
 | `pdfimages` time / output | 10 s / 1,000,000 bytes | constants |
 | `pdftocairo` time / output per page | 5 s / 8,000,000 bytes | constant / constructor parameter |
-| paths per drawing / path data per drawing | 5,000 / 1,000,000 bytes | constants of `SvgDrawingReader` |
+| paths per drawing / bytes of data of one path | 5,000 / 1,000,000 bytes | constants of `SvgDrawingReader` |
 
 - `ReaderSettings` gets a field `PopplerLimits $popplerLimits = new PopplerLimits()`.
 - `PdfReader` builds its `PopplerPdfTextExtractor` from these limits when no extractor is passed. The constructor parameter becomes `?PdfTextExtractor $extractor = null`, which keeps every existing call valid.

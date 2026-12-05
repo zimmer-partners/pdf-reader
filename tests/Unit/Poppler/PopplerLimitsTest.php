@@ -43,10 +43,14 @@ final class PopplerLimitsTest extends TestCase
     #[DataProvider('provideLimitNames')]
     public function testRefusesALimitThatIsNotPositiveAndNamesIt(string $name): void
     {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage($name);
-
-        new PopplerLimits(...[$name => 0]);
+        foreach ([0, -1] as $value) {
+            try {
+                new PopplerLimits(...[$name => $value]);
+                self::fail(sprintf('%s = %d should be refused', $name, $value));
+            } catch (InvalidArgumentException $error) {
+                self::assertStringContainsString($name, $error->getMessage());
+            }
+        }
     }
 
     public function testChangesOnlyTheNamedLimits(): void
