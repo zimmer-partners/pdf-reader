@@ -39,6 +39,23 @@ final class TableJsonFormatterTest extends TestCase
         );
     }
 
+    public function testCollapsesTheWhitespaceOfACell(): void
+    {
+        $blocks = [TextBlock::table([new TableRow([new TableCell("Nicht zweckgebundenes\n Betriebsergebnis")])])];
+
+        self::assertSame(
+            [['rows' => [['header' => false, 'cells' => ['Nicht zweckgebundenes Betriebsergebnis']]]]],
+            json_decode(TableJsonFormatter::json($blocks), true),
+        );
+    }
+
+    public function testABadByteInACellDoesNotFailTheDocument(): void
+    {
+        $blocks = [TextBlock::table([new TableRow([new TableCell("Abschreibungen \xB1")])])];
+
+        self::assertSame('Abschreibungen ?', json_decode(TableJsonFormatter::json($blocks), true)[0]['rows'][0]['cells'][0]);
+    }
+
     public function testWritesAnEmptyListForADocumentWithoutTables(): void
     {
         self::assertSame("[]\n", TableJsonFormatter::json([TextBlock::paragraph('Text')]));

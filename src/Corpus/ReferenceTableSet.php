@@ -16,6 +16,7 @@ final class ReferenceTableSet
     private const string INDEX_FILE = 'index.tsv';
     private const int INDEX_COLUMNS = 5;
     private const string WHOLE_NUMBER_PATTERN = '/^\d+$/D';
+    private const string BYTE_ORDER_MARK = "\xEF\xBB\xBF";
     private const string LINE_BREAK_PATTERN = '/\r?\n/';
     private const string WHITESPACE_PATTERN = '/\s+/u';
 
@@ -29,7 +30,13 @@ final class ReferenceTableSet
         $tables = [];
 
         foreach ($entries as [$id, $documentId, $page, $headerRows, $description]) {
-            $tables[] = new ReferenceTable($id, $documentId, $page, $headerRows, $description, self::readRows($directory, $id));
+            $rows = self::readRows($directory, $id);
+
+            if ($headerRows > count($rows)) {
+                throw new \InvalidArgumentException(sprintf('%s: table "%s" has %d header rows but only %d rows', self::INDEX_FILE, $id, $headerRows, count($rows)));
+            }
+
+            $tables[] = new ReferenceTable($id, $documentId, $page, $headerRows, $description, $rows);
         }
 
         return $tables;
@@ -48,10 +55,18 @@ final class ReferenceTableSet
         }
 
         $entries = [];
+        $seen = [];
 
-        foreach (preg_split(self::LINE_BREAK_PATTERN, $content) ?: [] as $index => $line) {
+        foreach (preg_split(self::LINE_BREAK_PATTERN, self::withoutByteOrderMark($content)) ?: [] as $index => $line) {
             if ($line !== '' && !str_starts_with($line, '#')) {
-                $entries[] = self::parseLine($line, $index + 1);
+                $entry = self::parseLine($line, $index + 1);
+
+                if (isset($seen[$entry[0]])) {
+                    throw new \InvalidArgumentException(sprintf('%s line %d: the table id "%s" is listed twice', self::INDEX_FILE, $index + 1, $entry[0]));
+                }
+
+                $seen[$entry[0]] = true;
+                $entries[] = $entry;
             }
         }
 
@@ -97,11 +112,15 @@ final class ReferenceTableSet
     private static function readRows(string $directory, string $id): array
     {
         $path = $directory . '/' . $id . '.csv';
-        $handle = is_file($path) ? fopen($path, 'rb') : false;
+        $content = is_file($path) ? file_get_contents($path) : false;
+        $handle = $content === false ? false : fopen('php://temp', 'r+b');
 
-        if ($handle === false) {
+        if ($content === false || $handle === false) {
             throw new \InvalidArgumentException(sprintf('%s.csv cannot be read in "%s"', $id, $directory));
         }
+
+        fwrite($handle, self::withoutByteOrderMark($content));
+        rewind($handle);
 
         $rows = [];
 
@@ -114,6 +133,11 @@ final class ReferenceTableSet
         fclose($handle);
 
         return $rows;
+    }
+
+    private static function withoutByteOrderMark(string $content): string
+    {
+        return str_starts_with($content, self::BYTE_ORDER_MARK) ? substr($content, strlen(self::BYTE_ORDER_MARK)) : $content;
     }
 
     private static function cleanCell(?string $cell): string

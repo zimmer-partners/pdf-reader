@@ -31,7 +31,7 @@ final class TableJsonFormatter
             }
         }
 
-        return json_encode($tables, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
+        return json_encode($tables, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) . "\n";
     }
 
     /**
@@ -44,7 +44,7 @@ final class TableJsonFormatter
 
     private static function cellText(string $text): string
     {
-        $withMarkers = (string) preg_replace('/\x{E000}(\d+)\x{E001}/u', '{^$1}', $text);
+        $withMarkers = (string) preg_replace('/\x{E000}(\d+)\x{E001}/u', '{^$1}', mb_scrub($text));
 
         return trim((string) preg_replace('/\s+/u', ' ', $withMarkers));
     }

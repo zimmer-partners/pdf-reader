@@ -424,8 +424,9 @@ final class CorpusCommandTest extends TestCase
 
     public function testTablesComparesTwoSnapshots(): void
     {
-        $this->makeSnapshot('base', ['doc' => ['x']]);
-        $this->makeSnapshot('head', ['doc' => ['x']]);
+        $this->makeSnapshot('base', ['doc' => ['x'], 'other' => ['y']]);
+        $this->makeSnapshot('head', ['doc' => ['x'], 'other' => ['y']]);
+        $this->writeSnapshotTables('base', 'other', [[['Q']]]);
         $this->writeSnapshotTables('head', 'doc', [[['A', '1']]]);
         $this->writeReference('t1', 'doc', "A,1\n");
 
@@ -433,11 +434,14 @@ final class CorpusCommandTest extends TestCase
 
         self::assertSame(0, $status);
         self::assertStringContainsString('exact rows 0/1 -> 1/1', $output);
+        self::assertStringContainsString('summary base: 0/1 found', $output);
+        self::assertStringContainsString('summary head: 1/1 found', $output);
     }
 
     public function testTablesCountsADocumentWithoutTableFileAsWithoutTables(): void
     {
-        $this->makeSnapshot('one', ['doc' => ['A 1']]);
+        $this->makeSnapshot('one', ['doc' => ['A 1'], 'other' => ['y']]);
+        $this->writeSnapshotTables('one', 'other', [[['Q']]]);
         $this->writeReference('t1', 'doc', "A,1\n");
 
         [$status, $output] = $this->runCommand(['tables', 'one', '--tables', $this->directory . '/tables']);
@@ -475,6 +479,55 @@ final class CorpusCommandTest extends TestCase
 
         self::assertSame(2, $status);
         self::assertStringContainsString('doc.tables.json is no table list', $errors);
+    }
+
+    public function testTablesRefusesASnapshotWithoutAnyTableFile(): void
+    {
+        $this->makeSnapshot('one', ['doc' => ['A 1']]);
+        $this->writeReference('t1', 'doc', "A,1\n");
+
+        [$status, , $errors] = $this->runCommand(['tables', 'one', '--tables', $this->directory . '/tables']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('snapshot one has no table files; make it with a worker that writes them', $errors);
+    }
+
+    public function testTablesRefusesADocumentThatIsNotInTheSnapshot(): void
+    {
+        $this->makeSnapshot('one', ['other' => ['y']]);
+        $this->writeSnapshotTables('one', 'other', [[['Q']]]);
+        $this->writeReference('t1', 'doc', "A,1\n");
+
+        [$status, , $errors] = $this->runCommand(['tables', 'one', '--tables', $this->directory . '/tables']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('document doc of table t1 is not in snapshot one', $errors);
+    }
+
+    public function testTablesRefusesATableFileWithACellThatIsNoString(): void
+    {
+        $this->makeSnapshot('one', ['doc' => ['x']]);
+        file_put_contents($this->directory . '/store/snapshots/one/doc.tables.json', '[{"rows":[{"header":false,"cells":["A",1]}]}]');
+        $this->writeReference('t1', 'doc', "A,1\n");
+
+        [$status, , $errors] = $this->runCommand(['tables', 'one', '--tables', $this->directory . '/tables']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('doc.tables.json is no table list', $errors);
+    }
+
+    public function testAddWithBadLimitsChangesNothing(): void
+    {
+        $this->writeManifest("one\tloc-a\n");
+        file_put_contents($this->directory . '/bad.json', '[1, 2]');
+
+        [$status, , $errors] = $this->runCommand(['add', 'two', 'loc-b', '--limits', $this->directory . '/bad.json']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('--limits', $errors);
+        self::assertSame("one\tloc-a\n", file_get_contents($this->directory . '/manifest.tsv'));
+        self::assertFileDoesNotExist($this->directory . '/store/pdf/two.pdf');
+        self::assertSame([], $this->recorder->recordedIds);
     }
 
     private function writeManifest(string $content): void

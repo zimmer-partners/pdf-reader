@@ -78,6 +78,39 @@ final class ReferenceTableSetTest extends TestCase
         ReferenceTableSet::fromDirectory($this->directory);
     }
 
+    public function testIgnoresAByteOrderMarkInTheIndexAndInTheCsvFiles(): void
+    {
+        $this->write('index.tsv', "\xEF\xBB\xBFt1\tdoc\t1\t0\tx\n");
+        $this->write('t1.csv', "\xEF\xBB\xBF\"Abschreibungen\",-251.2\n");
+
+        $tables = ReferenceTableSet::fromDirectory($this->directory);
+
+        self::assertSame('t1', $tables[0]->id);
+        self::assertSame(['Abschreibungen', '-251.2'], $tables[0]->rows[0]);
+    }
+
+    public function testRefusesTheSameTableIdTwice(): void
+    {
+        $this->write('index.tsv', "t1\tdoc\t1\t0\tx\nt1\tdoc\t2\t0\ty\n");
+        $this->write('t1.csv', "a,b\n");
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('index.tsv line 2: the table id "t1" is listed twice');
+
+        ReferenceTableSet::fromDirectory($this->directory);
+    }
+
+    public function testRefusesMoreHeaderRowsThanRows(): void
+    {
+        $this->write('index.tsv', "t1\tdoc\t1\t3\tx\n");
+        $this->write('t1.csv', "a,b\nc,d\n");
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('table "t1" has 3 header rows but only 2 rows');
+
+        ReferenceTableSet::fromDirectory($this->directory);
+    }
+
     public function testADirectoryWithoutAnIndexIsABadCall(): void
     {
         $this->expectException(\InvalidArgumentException::class);

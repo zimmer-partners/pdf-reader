@@ -42,7 +42,7 @@
 | `src/Corpus/ReferenceTable.php`, `src/Corpus/ReferenceTableSet.php` (new, internal) | one reference table; loading `index.tsv` and the CSV files |
 | `src/Corpus/TableScore.php`, `src/Corpus/TableMeasure.php` (new, internal) | found, shape, exact rows, missing numbers of one reference table |
 | `src/Corpus/TableMeasureReport.php` (new, internal) | the printed report of one snapshot or of two |
-| `src/Corpus/TableMeasureCommand.php` (new, internal) | `bin/corpus tables [A [B]] [--tables DIR]`: reads snapshots, runs the measure, prints |
+| `src/Corpus/SnapshotTableScorer.php` (new, internal) | `bin/corpus tables [A [B]] [--tables DIR]`: reads snapshots, runs the measure, prints |
 | `tests/Corpus/manifest.tsv`, `tests/Corpus/limits.json` (new) | the eight documents of the library corpus; the raised limits |
 | `tests/Corpus/tables/index.tsv`, `tests/Corpus/tables/<table id>.csv` (new) | the 20 reference tables, confirmed by the user |
 | `README.md`, `CLAUDE.md` | settings, corpus options, `tables`, status |
@@ -905,7 +905,7 @@ Check `testAShiftedRowBreaksTheShapeButNotTheOtherRows` by hand before implement
 ### Task 9: the report and `bin/corpus tables`
 
 **Files:**
-- Create: `src/Corpus/TableMeasureReport.php`, `src/Corpus/TableMeasureCommand.php`
+- Create: `src/Corpus/TableMeasureReport.php`, `src/Corpus/SnapshotTableScorer.php`
 - Modify: `src/Corpus/CorpusCommand.php` (command `tables`, own option `tables`, usage line, docblock)
 - Test: `tests/Unit/Corpus/TableMeasureReportTest.php`, `tests/Unit/Corpus/CorpusCommandTest.php`
 
@@ -994,7 +994,8 @@ Also add `'tables'` to the data provider of the test that checks unknown options
 
 - [ ] **Step 3: Implement**
   - `TableMeasureReport` (`final class`, `@internal`): `render(list<TableScore> $scores): string` and `renderComparison(string $baseName, string $headName, list<TableScore> $base, list<TableScore> $head): string` (the two lists hold the same tables in the same order: they come from one reference set).
-  - `TableMeasureCommand` (`final readonly class`, `@internal`), constructed with the `CorpusStore`; `scores(string $snapshotDirectory, list<ReferenceTable> $tables): list<TableScore>` reads, per document id, `<id>.tables.json` (missing → no tables; content that is no list → `InvalidArgumentException('… .tables.json is no table list')`) and `<id>.txt` (missing → empty text), builds the document text from both and calls `TableMeasure::score`. A document's files are read once for all its tables.
+  - Implemented as `SnapshotTableScorer`, a plain class without constructor (renamed from `TableMeasureCommand`; it is no command).
+  - `SnapshotTableScorer` (`final readonly class`, `@internal`), constructed with the `CorpusStore`; `scores(string $snapshotDirectory, list<ReferenceTable> $tables): list<TableScore>` reads, per document id, `<id>.tables.json` (missing → no tables; content that is no list → `InvalidArgumentException('… .tables.json is no table list')`) and `<id>.txt` (missing → empty text), builds the document text from both and calls `TableMeasure::score`. A document's files are read once for all its tables.
   - `CorpusCommand`: `'tables' => ['tables']` in `OWN_OPTIONS`; `private const DEFAULT_TABLES = 'tests/Corpus/tables';`; method `measureTables(ArgumentList, CorpusStore)`: names from the words (0 → the second line of `last-run.txt`, with the message of `show` when there is none: `There is no run yet; name a snapshot: "tables A"`; 1 → `render`; 2 → `renderComparison`; more → `InvalidArgumentException('Name at most two snapshots: "tables [A [B]]".')`), snapshot directories through the existing `snapshotDirectory()`. Exit code 0. Add `tables [A [B]]` to the usage line and the class docblock (`tables [A [B]] [--tables DIR]   measure the tables of a snapshot against the reference tables (default: head of the last run; two names compare)`).
 
 - [ ] **Step 4: Run the tests** — PASS; `composer check`; `composer test:integration`.

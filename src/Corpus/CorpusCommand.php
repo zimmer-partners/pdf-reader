@@ -204,6 +204,9 @@ final class CorpusCommand
 
     private function add(ArgumentList $arguments, CorpusStore $store): int
     {
+        // A bad --limits stops the call before anything is downloaded or written (fetch reads the limits again).
+        $this->recorderLimits($arguments);
+
         if (count($arguments->words) !== 2) {
             throw new \InvalidArgumentException('Name the document and where its PDF is, e.g. "add contract-1 docs/contract-1.pdf" (a relative path is resolved against the directory of the manifest).');
         }
@@ -314,7 +317,7 @@ final class CorpusCommand
     {
         $names = $this->tableSnapshotNames($arguments, $store);
         $references = ReferenceTableSet::fromDirectory($arguments->option('tables') ?? self::DEFAULT_TABLES);
-        $measure = new TableMeasureCommand();
+        $measure = new SnapshotTableScorer();
         $report = new TableMeasureReport();
         $scores = array_map(fn(string $name): array => $measure->scores($this->snapshotDirectory($store, $name), $references), $names);
 
