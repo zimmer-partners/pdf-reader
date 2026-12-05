@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Structure;
 
 use PdfReader\Document\FootnoteMarker;
+use PdfReader\Profile\Conventions;
 use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Structure\TitleExtractor;
@@ -20,6 +21,16 @@ final class TitleExtractorTest extends TestCase
         self::assertSame('Motion betreffend Schaffung einer Fachstelle «Schule und Kultur» nach dem Vorbild des Kanton Zürichs - aus bestehenden Ressourcen', $result->title);
         self::assertCount(1, $result->items);
         self::assertSame('Der Kanton verfügt über Angebote.', $result->items[0]->block?->text);
+    }
+
+    public function testReadsTheBusinessNumberFromTheConventions(): void
+    {
+        $paragraphs = ['Motion about bikes 2026/123 and more words in the title', 'Text.'];
+
+        $result = $this->extract($paragraphs, new Conventions(businessNumberPattern: '\d{4}\/\d{3}'));
+
+        self::assertSame('Motion about bikes and more words in the title', $result->title);
+        self::assertNull($this->extract($paragraphs)->title);
     }
 
     public function testTakesTheTitleWhenTheNumberIsAtTheEnd(): void
@@ -82,10 +93,10 @@ final class TitleExtractorTest extends TestCase
     /**
      * @param list<string> $paragraphs
      */
-    private function extract(array $paragraphs): StructureDraft
+    private function extract(array $paragraphs, Conventions $conventions = new Conventions()): StructureDraft
     {
         $items = array_map(static fn(string $text): FlowItem => FlowItem::ofBlock(TextBlock::paragraph($text), 0), $paragraphs);
 
-        return (new TitleExtractor())->apply(new StructureDraft($items, []));
+        return (new TitleExtractor($conventions))->apply(new StructureDraft($items, []));
     }
 }

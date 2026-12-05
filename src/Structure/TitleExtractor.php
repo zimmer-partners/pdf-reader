@@ -6,6 +6,7 @@ namespace PdfReader\Structure;
 
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\FootnoteMarker;
+use PdfReader\Profile\Conventions;
 
 /**
  * The first paragraph of many documents (headings before it do not matter) is the title with the document number on
@@ -14,10 +15,18 @@ use PdfReader\Document\FootnoteMarker;
  */
 final class TitleExtractor implements StructureStage
 {
-    private const TITLE_PATTERN = '/^(.+?)\s+\d{2}\.\d{3,5}\.\d{1,3}(?:\s+(.+))?$/us';
-    private const ANOTHER_NUMBER_PATTERN = '/^\d{2}\.\d{3,5}/u';
     private const MIN_TITLE_LENGTH = 25;
     private const MAX_PARAGRAPH_LENGTH = 300;
+
+    private readonly string $titlePattern;
+    private readonly string $anotherNumberPattern;
+
+    public function __construct(Conventions $conventions = new Conventions())
+    {
+        $number = $conventions->businessNumberPattern;
+        $this->titlePattern = '/^(.+?)\s+' . $number . '(?:\s+(.+))?$/us';
+        $this->anotherNumberPattern = '/^' . $number . '/u';
+    }
 
     public function apply(StructureDraft $draft): StructureDraft
     {
@@ -28,13 +37,13 @@ final class TitleExtractor implements StructureStage
             return $draft;
         }
 
-        if (preg_match(self::TITLE_PATTERN, $first->text, $match) !== 1) {
+        if (preg_match($this->titlePattern, $first->text, $match) !== 1) {
             return $draft;
         }
 
         $rest = $match[2] ?? '';
 
-        if (preg_match(self::ANOTHER_NUMBER_PATTERN, $rest) === 1) {
+        if (preg_match($this->anotherNumberPattern, $rest) === 1) {
             return $draft;
         }
 

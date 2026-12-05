@@ -13,7 +13,7 @@ use InvalidArgumentException;
  *
  * A profile carries its conventions; the stages that need them get them from there. Words are quoted, so they may
  * contain characters of regular expressions. The business number pattern is the one regular expression a project
- * writes itself (without delimiters).
+ * writes itself (without delimiters, so a slash is written `\/`).
  */
 final readonly class Conventions
 {

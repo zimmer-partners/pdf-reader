@@ -7,6 +7,7 @@ namespace PdfReader\Tests\Unit\Structure;
 use PdfReader\Tests\Support\LayoutBuilder;
 use PdfReader\Document\BlockKind;
 use PdfReader\Layout\LayoutLine;
+use PdfReader\Profile\Conventions;
 use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Structure\TableOfContentsDetector;
@@ -97,6 +98,29 @@ final class TableOfContentsDetectorTest extends TestCase
         ], []);
 
         self::assertSame('Inhalt', $this->tableOfContentsOf((new TableOfContentsDetector())->apply($draft))->text);
+    }
+
+    public function testReadsTheTitlesOfTheTableOfContentsFromTheConventions(): void
+    {
+        $english = new Conventions(contentsTitles: ['contents'], defaultContentsTitle: 'Contents');
+        $withTitle = new StructureDraft([
+            FlowItem::ofBlock(TextBlock::heading('Contents', 1, 'section-contents'), 1),
+            $this->entry('Introduction', 1, 164.0, 94.0),
+            $this->entry('Background', 2, 193.0, 94.0),
+            $this->entry('Conclusion', 3, 218.0, 94.0),
+        ], []);
+        $withoutTitle = new StructureDraft([
+            $this->entry('Introduction', 1, 164.0, 94.0),
+            $this->entry('Background', 2, 193.0, 94.0),
+            $this->entry('Conclusion', 3, 218.0, 94.0),
+        ], []);
+
+        $found = (new TableOfContentsDetector($english))->apply($withTitle);
+
+        self::assertCount(1, $found->items, 'the heading is taken as the title');
+        self::assertSame('Contents', $this->tableOfContentsOf($found)->text);
+        self::assertSame('Contents', $this->tableOfContentsOf((new TableOfContentsDetector($english))->apply($withoutTitle))->text);
+        self::assertCount(2, (new TableOfContentsDetector())->apply($withTitle)->items, 'the default conventions do not know the word');
     }
 
     public function testTakesAPlainLineWithTheWordInhaltAsTheTitle(): void

@@ -7,6 +7,7 @@ namespace PdfReader\Structure;
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\TextBlock;
 use PdfReader\Document\TocEntry;
+use PdfReader\Profile\Conventions;
 
 /**
  * Turns the table of contents of the PDF (lines of a title, dot leaders and a page number) into one block with
@@ -15,14 +16,16 @@ use PdfReader\Document\TocEntry;
 final class TableOfContentsDetector implements StructureStage
 {
     private const MIN_ENTRIES = 3;
-    private const DEFAULT_TITLE = 'Inhalt';
-    private const TITLE_PATTERN = '/^(?:inhalt|inhaltsverzeichnis|verzeichnis)$/iu';
 
     private readonly LineJoiner $lineJoiner;
+    private readonly string $titlePattern;
+    private readonly string $defaultTitle;
 
-    public function __construct()
+    public function __construct(Conventions $conventions = new Conventions())
     {
         $this->lineJoiner = new LineJoiner();
+        $this->titlePattern = $conventions->contentsTitlePattern();
+        $this->defaultTitle = $conventions->defaultContentsTitle;
     }
 
     public function apply(StructureDraft $draft): StructureDraft
@@ -114,13 +117,13 @@ final class TableOfContentsDetector implements StructureStage
             default => null,
         };
 
-        if ($text !== null && preg_match(self::TITLE_PATTERN, $text) === 1) {
+        if ($text !== null && preg_match($this->titlePattern, $text) === 1) {
             array_pop($items);
 
             return $text;
         }
 
-        return self::DEFAULT_TITLE;
+        return $this->defaultTitle;
     }
 
     /**
