@@ -99,9 +99,11 @@ final class RunningHeaderRemover implements StructureStage
      */
     private function endsInAPageNumberOfItsOwn(LayoutLine $line): bool
     {
-        $lastRun = $line->runs[array_key_last($line->runs)] ?? null;
+        if ($line->runs === [] || count($line->runs) < 2) {
+            return false;
+        }
 
-        return count($line->runs) >= 2 && $lastRun !== null && preg_match($this->labelledPageNumberPattern, trim($lastRun->text)) === 1;
+        return preg_match($this->labelledPageNumberPattern, trim($line->runs[array_key_last($line->runs)]->text)) === 1;
     }
 
     /**
