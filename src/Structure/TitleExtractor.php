@@ -24,7 +24,7 @@ final class TitleExtractor implements StructureStage
     public function __construct(Conventions $conventions = new Conventions())
     {
         $number = $conventions->businessNumberPattern;
-        $this->titlePattern = '/^(.+?)\s+' . $number . '(?:\s+(.+))?$/us';
+        $this->titlePattern = '/^(?<title>.+?)\s+' . $number . '(?:\s+(?<rest>.+))?$/us';
         $this->anotherNumberPattern = '/^' . $number . '/u';
     }
 
@@ -41,14 +41,14 @@ final class TitleExtractor implements StructureStage
             return $draft;
         }
 
-        $rest = $match[2] ?? '';
+        $rest = $match['rest'] ?? '';
 
         if (preg_match($this->anotherNumberPattern, $rest) === 1) {
             return $draft;
         }
 
         // The title is plain text in the page head: a footnote marker would show as a stray character there.
-        $title = FootnoteMarker::strip(trim($match[1] . ' ' . $rest));
+        $title = FootnoteMarker::strip(trim($match['title'] . ' ' . $rest));
 
         if (mb_strlen($title) < self::MIN_TITLE_LENGTH) {
             return $draft;

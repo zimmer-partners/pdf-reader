@@ -33,6 +33,13 @@ final class TitleExtractorTest extends TestCase
         self::assertNull($this->extract($paragraphs)->title);
     }
 
+    public function testABusinessNumberPatternWithCapturingGroupsDoesNotShiftTheTitle(): void
+    {
+        $result = $this->extract(['Motion about bikes 2026/123 and more words in the title', 'Text.'], new Conventions(businessNumberPattern: '(\d{4})\/(\d{3})'));
+
+        self::assertSame('Motion about bikes and more words in the title', $result->title);
+    }
+
     public function testTakesTheTitleWhenTheNumberIsAtTheEnd(): void
     {
         $result = $this->extract(['Interpellation Nr. 142 betreffend privates Feuerwerk 23.5001.01', 'Text.']);
