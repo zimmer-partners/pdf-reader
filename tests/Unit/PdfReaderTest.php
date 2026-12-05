@@ -25,6 +25,11 @@ final class PdfReaderTest extends TestCase
 {
     private const PDF = 'pdf bytes';
 
+    public function testBuildsItsOwnExtractorWhenNoneIsGiven(): void
+    {
+        self::assertInstanceOf(PdfReader::class, new PdfReader(Profile::standard(), extractor: null));
+    }
+
     /** @var list<string> */
     private array $temporaryFiles = [];
 

@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Integration;
 
 use PdfReader\Cache\FileParseCache;
+use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Exception\TooManyPagesException;
 use PdfReader\PdfReader;
+use PdfReader\Poppler\PopplerLimits;
 use PdfReader\Profile\Profile;
 use PdfReader\ReaderSettings;
 use PdfReader\Render\HtmlRenderer;
@@ -79,5 +81,14 @@ final class PdfReaderIntegrationTest extends TestCase
         $this->expectException(TooManyPagesException::class);
 
         $reader->parsePdfFile(self::MOTION_PDF);
+    }
+
+    public function testReadsWithTheLimitsOfItsSettingsWhenNoExtractorIsGiven(): void
+    {
+        $reader = new PdfReader(Profile::standard(), new ReaderSettings(popplerLimits: new PopplerLimits(pdfinfoMaxOutputBytes: 10)));
+
+        $this->expectException(TextExtractionFailedException::class);
+
+        $reader->openPdf((string) file_get_contents(self::MOTION_PDF));
     }
 }

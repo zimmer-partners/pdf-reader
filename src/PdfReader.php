@@ -28,13 +28,20 @@ final readonly class PdfReader
 {
     private PdfConverter $converter;
 
+    private PdfTextExtractor $extractor;
+
+    /**
+     * Without an extractor, the poppler extractor is built from `$settings->popplerLimits`; a passed extractor keeps
+     * its own limits.
+     */
     public function __construct(
         private Profile $profile,
         private ReaderSettings $settings = new ReaderSettings(),
         private ?ParseCache $cache = null,
-        private PdfTextExtractor $extractor = new PopplerPdfTextExtractor(),
+        ?PdfTextExtractor $extractor = null,
     ) {
-        $this->converter = new PdfConverter($profile, $extractor, $settings);
+        $this->extractor = $extractor ?? PopplerPdfTextExtractor::forLimits($settings->popplerLimits);
+        $this->converter = new PdfConverter($profile, $this->extractor, $settings);
     }
 
     /**

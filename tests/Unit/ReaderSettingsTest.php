@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit;
 
 use InvalidArgumentException;
+use PdfReader\Poppler\PopplerLimits;
 use PdfReader\ReaderSettings;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -21,6 +22,7 @@ final class ReaderSettingsTest extends TestCase
         self::assertSame(25 * 1024 * 1024, $settings->maxPdfBytes);
         self::assertNull($settings->problemReporter);
         self::assertNull($settings->clock);
+        self::assertEquals(new PopplerLimits(), $settings->popplerLimits);
     }
 
     /**

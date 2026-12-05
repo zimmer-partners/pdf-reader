@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader;
 
 use InvalidArgumentException;
+use PdfReader\Poppler\PopplerLimits;
 
 /**
  * The limits and hooks of a PdfReader.
@@ -21,6 +22,8 @@ final readonly class ReaderSettings
      * @param int                           $maxPdfBytes             parsePdfFile refuses a larger file
      * @param (\Closure(string): void)|null $problemReporter         gets one message per problem that cost a detail, never a path
      * @param (\Closure(): float)|null      $clock                   seconds since the epoch, replaceable in tests
+     * @param PopplerLimits                 $popplerLimits           the resource limits of the poppler programs; PdfReader builds its
+     *                                                               extractor from them when it gets none
      *
      * @throws InvalidArgumentException when a limit is not positive
      */
@@ -31,6 +34,7 @@ final readonly class ReaderSettings
         public int $maxPdfBytes = 25 * 1024 * 1024,
         public ?\Closure $problemReporter = null,
         public ?\Closure $clock = null,
+        public PopplerLimits $popplerLimits = new PopplerLimits(),
     ) {
         $limits = [
             'maxPages' => $maxPages,
