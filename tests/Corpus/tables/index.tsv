@@ -1,0 +1,21 @@
+# table id	document id	PDF page	header rows	description
+bs-p24-investitionsrechnung	bs-budget-2027	24	2	Short table, a header that spans two columns, percent
+bs-p17-erfolgsrechnung	bs-budget-2027	17	2	Header of two lines, minus signs, >100.0%
+bs-p103-erfolgsrechnung	bs-budget-2027	103	2	Many rows, indented sub-totals, margin references right of the table, eight columns
+bs-p103-investitionsrechnung	bs-budget-2027	103	2	Second table of the page, n.a. and <-100.0%
+bs-p120-kennzahlen	bs-budget-2027	120	2	Header of two lines, unit column, footnote markers in labels and in a dash cell, a label that runs over two lines
+bs-p266-investitionsrechnung	bs-budget-2027	266	2	Header with Abweichung and Ausblick over several columns
+bs-p314-transferaufwand	bs-budget-2027	314	2	Long table with indented sub-rows of two levels
+bs-p318-entgelte	bs-budget-2027	318	2	Account numbers in the labels, total row, margin references
+fkom-p7-eckwerte	bs-fkom-budget-2027	7	2	Section rows without values, a label hyphenated over two lines, percent points (PP), empty cells, dashes
+fkom-p8-erfolgsrechnung	bs-fkom-budget-2027	8	2	Two-line header, two labels that run over two lines
+fkom-p43-jsd-betrieb	bs-fkom-budget-2027	43	1	Small table of three rows; the table below it (Headcount) is not part of it
+fkom-p50-stellen-stawa	bs-fkom-budget-2027	50	2	Thirteen value columns, headers of two lines in the first two value columns, a dash for a missing value
+bl-p8-gestufter-erfolgsausweis	bl-afp-2027-2030	8	2	Decimal comma, apostrophe as thousands separator, Abweichung over two columns
+bl-p8-selbstfinanzierung	bl-afp-2027-2030	8	2	Same header, plus signs in labels, a row with empty cells in the middle
+bl-p154-indikatoren	bl-afp-2027-2030	154	1	Id column, labels over two lines, the apostrophe numbers 132'600; the footnote column at the right is left out
+bl-p164-erfolgsrechnung	bl-afp-2027-2030	164	2	Account number in its own column, a header of two lines, a row with an empty last cell, percent without decimals
+zh-p1-uebersicht	zh-budgetentwurf-2027	1	2	Numbers with a space as thousands separator and an en dash as minus, Abw. over two columns, section rows, empty cells
+zh-p3-budgetkredite	zh-budgetentwurf-2027	3	1	One value column, headings of groups without values, a label that runs over two lines
+zh-p6-budgetkredite	zh-budgetentwurf-2027	6	1	Same layout, rows for funds, zero values
+zh-p9-budgetkredite	zh-budgetentwurf-2027	9	1	Same layout with notes on performance indicators between the rows
