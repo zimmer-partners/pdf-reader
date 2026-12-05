@@ -17,7 +17,7 @@ A new `final readonly` class `PdfReader\Profile\Conventions` (public API). Its c
 | Page number | `pageWord` (`Seite`), `pageOfWords` (`/`, `von`), `maxPageNumberDigits` (3) | `RunningHeaderRemover`, `TextReflower` |
 | Table of contents | `contentsTitles` (`inhalt`, `inhaltsverzeichnis`, `verzeichnis`, matched case-insensitively), `defaultContentsTitle` (`Inhalt`) | `TableOfContentsDetector` |
 | Business number | `businessNumberPattern` (`\d{2}\.\d{3,5}\.\d{1,3}`, a regular expression without delimiters) | `TitleExtractor` |
-| Numbers | `thousandsSeparators` (`’ ‘ ' ´ .`), `currencyWords` (`CHF`, `Fr.`, `Franken`, `EUR`), `millionWord` (`Mio.`) | `AmountText` |
+| Numbers | `thousandsSeparators` (`’ ‘ ' ´ .`), `currencyWords` (`CHF`, `Fr.`, `Franken`, `EUR`, after an amount), `currencyPrefixWords` (`CHF`, `Fr.`, `EUR`, before an amount), `millionWord` (`Mio.`) | `AmountText` |
 
 Notes:
 - Words are quoted with `preg_quote` when the patterns are built; the business number pattern is the one regular expression a project writes itself, and it is checked at construction (an invalid pattern throws `InvalidArgumentException`).
