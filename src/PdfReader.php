@@ -40,7 +40,7 @@ final readonly class PdfReader
         private ?ParseCache $cache = null,
         ?PdfTextExtractor $extractor = null,
     ) {
-        $this->extractor = $extractor ?? PopplerPdfTextExtractor::forLimits($settings->popplerLimits);
+        $this->extractor = $extractor ?? PopplerPdfTextExtractor::forLimits($settings->popplerLimits, $profile->columnReading);
         $this->converter = new PdfConverter($profile, $this->extractor, $settings);
     }
 

@@ -7,7 +7,13 @@ namespace PdfReader\Tests\Unit\Layout;
 use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Document\FootnoteMarker;
 use PdfReader\Layout\LayoutRun;
+use PdfReader\Layout\ColumnAnalysis;
+use PdfReader\Layout\FragmentRows;
+use PdfReader\Layout\MeasuredRows;
+use PdfReader\Layout\PageFragments;
 use PdfReader\Layout\PopplerXmlLayoutReader;
+use PdfReader\Profile\ColumnReading;
+use PdfReader\Tests\Support\LayoutFixture;
 use PHPUnit\Framework\TestCase;
 
 final class PopplerXmlLayoutReaderTest extends TestCase
@@ -487,6 +493,63 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         self::assertSame(1262.0, $fragmentPages[0]->height);
         self::assertSame(['Zweite Zeile', '2.2', 'Sensibilisierung'], array_map(static fn($fragment): string => $fragment->text, $fragmentPages[0]->fragments));
         self::assertSame(14.0, $fragmentPages[0]->fragments[0]->fontSize);
+    }
+
+    public function testWithMeasuredColumnsTheLeftColumnOfARecordedPageComesBeforeTheRightColumn(): void
+    {
+        $xml = $this->columnFixture('zp-lebenslauf-p2');
+
+        $measured = array_map(static fn($line): string => $line->text, new PopplerXmlLayoutReader(ColumnReading::Measured)->read($xml)->pages[0]->lines);
+        $splitter = array_map(static fn($line): string => $line->text, $this->reader->read($xml)->pages[0]->lines);
+
+        self::assertSame($splitter, $measured);
+        self::assertLessThan(array_search('2003-2006', $measured, true), array_search('2003-2006 Entwickler und Student', $measured, true));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function tablePagesTakenForColumnsBySplitter(): iterable
+    {
+        yield 'budget Basel-Stadt p. 103' => ['bs-budget-2027-p103'];
+        yield 'Aufgaben- und Finanzplan Basel-Landschaft p. 154' => ['bl-afp-2027-2030-p154'];
+        yield 'Finanzkommission p. 7' => ['bs-fkom-budget-2027-p7'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('tablePagesTakenForColumnsBySplitter')]
+    public function testWithMeasuredColumnsTheRowsOfATablePageStayWhole(string $name): void
+    {
+        $xml = $this->columnFixture($name);
+        $rows = FragmentRows::of($this->reader->readFragments($xml)[0]->fragments);
+
+        $measured = new PopplerXmlLayoutReader(ColumnReading::Measured)->read($xml)->pages[0]->lines;
+
+        self::assertCount(count($rows), $measured);
+        self::assertGreaterThan(count($rows), count($this->reader->read($xml)->pages[0]->lines), 'the splitter cuts the table');
+    }
+
+    public function testWithMeasuredColumnsTheLeftPageOfASpreadIsReadBeforeTheRightPage(): void
+    {
+        $page = LayoutFixture::page('gr-26.0720.01-bvb-gb-p10');
+        $regions = new ColumnAnalysis()->analyse([new PageFragments(892.0, 1262.0, []), $page])[1];
+
+        $rows = MeasuredRows::of($page, $regions);
+
+        $centers = array_map(static fn(array $row): float => ($row[0]->left + $row[0]->right) / 2, $rows);
+        $firstRightRow = array_search(true, array_map(static fn(float $center): bool => $center > $page->width / 2, $centers), true);
+
+        self::assertIsInt($firstRightRow);
+        self::assertGreaterThan(0, $firstRightRow);
+        self::assertSame(count($page->fragments), count(array_merge(...$rows)));
+
+        foreach ($centers as $index => $center) {
+            self::assertSame($index >= $firstRightRow, $center > $page->width / 2, 'row ' . $index);
+        }
+    }
+
+    private function columnFixture(string $name): string
+    {
+        return (string) file_get_contents(__DIR__ . '/../../fixtures/layout/columns/' . $name . '.xml');
     }
 
     public function testHandsOutAsManyPagesAsTheRecordedRatschlagHas(): void

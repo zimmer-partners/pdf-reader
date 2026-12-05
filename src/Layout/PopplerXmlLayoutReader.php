@@ -6,6 +6,7 @@ namespace PdfReader\Layout;
 
 use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Document\FootnoteMarker;
+use PdfReader\Profile\ColumnReading;
 
 /**
  * Reads the XML of `pdftohtml -xml` into a PdfLayout.
@@ -41,15 +42,27 @@ final class PopplerXmlLayoutReader
     private const MARKER_TEXT_PATTERN = '/^\d{1,3}$/';
 
     /**
+     * @param ColumnReading $columnReading Splitter cuts a row at a gutter that looks like the gutter of running text
+     *                                     (as in release 1.0.0), Measured cuts only where ColumnAnalysis measured text
+     *                                     columns and reads the halves of double-page spreads one after the other
+     */
+    public function __construct(private readonly ColumnReading $columnReading = ColumnReading::Splitter) {}
+
+    /**
      * @throws TextExtractionFailedException when the XML cannot be read
      */
     public function read(string $xml): PdfLayout
     {
         [$fragmentPages, $outline] = $this->readDocument($xml);
-        $pages = array_map(
-            fn(PageFragments $page): LayoutPage => new LayoutPage($page->height, $this->assembleLines($page->fragments), $page->width),
-            $fragmentPages,
-        );
+        $regionsOfPages = $this->columnReading === ColumnReading::Measured ? new ColumnAnalysis()->analyse($fragmentPages) : [];
+        $pages = [];
+
+        foreach ($fragmentPages as $index => $page) {
+            $rows = isset($regionsOfPages[$index])
+                ? MeasuredRows::of($page, $regionsOfPages[$index])
+                : (new ColumnBandSplitter())->split(FragmentRows::of($page->fragments));
+            $pages[] = new LayoutPage($page->height, array_map($this->lineOfRow(...), $rows), $page->width);
+        }
 
         return new PdfLayout($pages, $outline);
     }
@@ -198,18 +211,6 @@ final class PopplerXmlLayoutReader
             $element->getElementsByTagName('b')->length > 0,
             $element->getElementsByTagName('i')->length > 0,
         );
-    }
-
-    /**
-     * @param list<TextFragment> $fragments
-     *
-     * @return list<LayoutLine>
-     */
-    private function assembleLines(array $fragments): array
-    {
-        $rowsFromLeftToRight = FragmentRows::of($fragments);
-
-        return array_map($this->lineOfRow(...), (new ColumnBandSplitter())->split($rowsFromLeftToRight));
     }
 
     /**

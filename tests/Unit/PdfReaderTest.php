@@ -13,6 +13,9 @@ use PdfReader\Exception\TooManyPagesException;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\PdfReader;
+use PdfReader\Poppler\PopplerLimits;
+use PdfReader\Poppler\PopplerPdfTextExtractor;
+use PdfReader\Profile\ColumnReading;
 use PdfReader\Profile\Profile;
 use PdfReader\ReaderSettings;
 use PdfReader\Render\HtmlRenderer;
@@ -42,6 +45,18 @@ final class PdfReaderTest extends TestCase
     public function testBuildsItsOwnExtractorWhenNoneIsGiven(): void
     {
         self::assertInstanceOf(PdfReader::class, new PdfReader(Profile::standard(), extractor: null));
+    }
+
+    public function testBuildsItsOwnExtractorWithTheColumnReadingOfTheProfile(): void
+    {
+        $extractorOf = static fn(PdfReader $reader): mixed => new \ReflectionProperty($reader, 'extractor')->getValue($reader);
+
+        $measured = new PdfReader(Profile::standard(columnReading: ColumnReading::Measured));
+        $standard = new PdfReader(Profile::standard());
+
+        self::assertEquals(PopplerPdfTextExtractor::forLimits(new PopplerLimits(), ColumnReading::Measured), $extractorOf($measured));
+        self::assertEquals(PopplerPdfTextExtractor::forLimits(new PopplerLimits()), $extractorOf($standard));
+        self::assertNotEquals($extractorOf($standard), $extractorOf($measured));
     }
 
     public function testParsesAPdfAndStoresTheDocumentUnderTheKeyOfItsBytes(): void
