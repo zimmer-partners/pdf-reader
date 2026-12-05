@@ -14,7 +14,9 @@ use PdfReader\Poppler\ProcessRunner;
  *   fetch [ID...] [--limit N] [--max-pages N] [--limits FILE]
  *                                                fetch the PDFs and record them (once per document; --limit counts
  *                                                downloads and recordings; --max-pages is at most 1000; --limits FILE
- *                                                is a JSON object of PopplerLimits values that replace the recorder's defaults)
+ *                                                is a JSON object of PopplerLimits values that replace the recorder's defaults;
+ *                                                only the limits of pdfinfo, pdftohtml, pdfimages and pdftocairo, the recorder
+ *                                                uses no others and names any other field as an error)
  *   add ID LOCATION [--max-pages N] [--limits FILE]
  *                                                put a document into the manifest and fetch it
  *   run [BASE [HEAD]] [--accept KIND:ID ...]     compare two git states (default: latest tag against HEAD)
@@ -199,7 +201,15 @@ final class CorpusCommand
             throw new \InvalidArgumentException(sprintf('--limits "%s" is no JSON object', $file));
         }
 
-        return PopplerRecorder::defaultLimits()->withChangedLimits($changes);
+        $limits = PopplerRecorder::defaultLimits()->withChangedLimits($changes);
+
+        foreach (array_keys($changes) as $name) {
+            if (!str_starts_with((string) $name, 'pdfinfo') && !str_starts_with((string) $name, 'pdftohtml') && !str_starts_with((string) $name, 'pdfimages') && !str_starts_with((string) $name, 'pdftocairo')) {
+                throw new \InvalidArgumentException(sprintf('The corpus cannot use the limit %s (the recorder runs pdfinfo, pdftohtml, pdfimages and pdftocairo only, and the worker reads no drawings with limits).', $name));
+            }
+        }
+
+        return $limits;
     }
 
     private function add(ArgumentList $arguments, CorpusStore $store): int

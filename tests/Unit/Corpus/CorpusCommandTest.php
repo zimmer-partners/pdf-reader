@@ -155,6 +155,9 @@ final class CorpusCommandTest extends TestCase
             'unknown limit' => ['{"imagesBytes": 5}', 'There is no limit imagesBytes'],
             'text value' => ['{"pdfinfoTimeoutSeconds": "5"}', 'pdfinfoTimeoutSeconds must be a whole number'],
             'zero' => ['{"pdfinfoTimeoutSeconds": 0}', 'pdfinfoTimeoutSeconds must be positive'],
+            'pdftotext limit' => ['{"pdftotextTimeoutSeconds": 90}', 'The corpus cannot use the limit pdftotextTimeoutSeconds'],
+            'drawing limit' => ['{"maxDrawnPathsPerPage": 9000}', 'The corpus cannot use the limit maxDrawnPathsPerPage'],
+            'path data limit' => ['{"maxPathDataBytes": 9000}', 'The corpus cannot use the limit maxPathDataBytes'],
         ];
     }
 
