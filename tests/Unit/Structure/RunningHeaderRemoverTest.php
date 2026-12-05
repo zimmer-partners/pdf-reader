@@ -55,6 +55,19 @@ final class RunningHeaderRemoverTest extends TestCase
         self::assertSame(['Fliesstext', 'Page 3 of 7'], $this->texts($this->remove($pages)));
     }
 
+    public function testRemovesANoteThatSharesTheFootLineWithALabelledPageNumberOfOtherConventions(): void
+    {
+        $footer = LayoutBuilder::lineWithRuns(
+            [['Published on grosserrat.bs.ch', 94.0, 376.0], ['Page 1/8', 755.0, 808.0]],
+            1201.0,
+            height: 12.0,
+        );
+        $pages = [LayoutBuilder::page([...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), $footer])];
+
+        self::assertSame(['Fliesstext'], $this->texts($this->remove($pages, new Conventions(pageWord: 'Page'))));
+        self::assertSame(['Fliesstext', 'Published on grosserrat.bs.ch Page 1/8'], $this->texts($this->remove($pages)));
+    }
+
     public function testKeepsARepeatedKindOfLabelOfOtherConventions(): void
     {
         $pages = [LayoutBuilder::page([...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), LayoutBuilder::line('Publiziert am 3. Juli', 1201.0, left: 94.0, height: 13.0), LayoutBuilder::line('Seite 3', 1201.0, left: 747.0, height: 13.0)])];

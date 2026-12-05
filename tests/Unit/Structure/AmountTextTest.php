@@ -84,4 +84,24 @@ final class AmountTextTest extends TestCase
         self::assertFalse($amount->isAmount('302’000'));
         self::assertFalse($amount->isAmount('CHF 1'));
     }
+
+    public function testTheDefaultCurrencyWordsFollowAndTheDefaultMillionWordNeedsNoFinalDot(): void
+    {
+        $amount = new AmountText();
+
+        self::assertFalse($amount->isAmount('Franken 1200'), 'Franken may follow an amount, not stand before it');
+        self::assertTrue($amount->isAmount('100 Franken'));
+        self::assertTrue($amount->isAmount('5 Mio'));
+    }
+
+    public function testThePrefixWordsDoNotComeFromTheCurrencyWords(): void
+    {
+        $amount = new AmountText(new Conventions(currencyWords: ['kr'], currencyPrefixWords: ['USD']));
+
+        self::assertTrue($amount->isAmount('USD 12'));
+        self::assertTrue($amount->isAmount('12 kr'));
+        self::assertFalse($amount->isAmount('kr 12'));
+        self::assertFalse($amount->isAmount('12 USD'));
+        self::assertFalse($amount->isAmount('CHF 12'));
+    }
 }

@@ -57,6 +57,17 @@ final class TitleExtractorTest extends TestCase
         self::assertSame('Motion betreffend Schaffung einer Fachstelle 23.1234 weitere Angaben', $result->title);
     }
 
+    public function testAnotherNumberBlocksTheExtractionOnlyInTheShapeOfTheConventions(): void
+    {
+        $conventions = new Conventions(businessNumberPattern: '\d{4}\/\d{3}');
+
+        self::assertNull($this->extract(['An den Grossen Rat betreffend Velowege 2026/123 2027/456 Basel', 'Text.'], $conventions)->title);
+        self::assertSame(
+            'An den Grossen Rat betreffend Velowege 25.0711.01 Basel',
+            $this->extract(['An den Grossen Rat betreffend Velowege 2026/123 25.0711.01 Basel', 'Text.'], $conventions)->title,
+        );
+    }
+
     public function testTakesTheTitleWhenTheNumberIsAtTheEnd(): void
     {
         $result = $this->extract(['Interpellation Nr. 142 betreffend privates Feuerwerk 23.5001.01', 'Text.']);
