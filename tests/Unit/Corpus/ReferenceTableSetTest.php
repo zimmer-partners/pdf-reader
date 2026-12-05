@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Corpus;
 
+use PdfReader\Corpus\Manifest;
 use PdfReader\Corpus\ReferenceTableSet;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -25,6 +26,21 @@ final class ReferenceTableSetTest extends TestCase
         }
 
         rmdir($this->directory);
+    }
+
+    public function testTheCommittedReferenceTablesAreCompleteAndBelongToTheManifest(): void
+    {
+        $corpus = __DIR__ . '/../../Corpus';
+        $tables = ReferenceTableSet::fromDirectory($corpus . '/tables');
+        $manifest = Manifest::fromFile($corpus . '/manifest.tsv');
+
+        self::assertCount(20, $tables);
+
+        foreach ($tables as $table) {
+            self::assertNotSame([], $table->rows, $table->id);
+            self::assertCount(1, array_unique(array_map(count(...), $table->rows)), $table->id . ' has rows of different widths');
+            self::assertTrue($manifest->has($table->documentId), $table->id . ': ' . $table->documentId . ' is not in the manifest');
+        }
     }
 
     public function testLoadsTheTablesOfTheIndexInItsOrder(): void
