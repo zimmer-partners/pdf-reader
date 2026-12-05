@@ -1,0 +1,172 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Corpus;
+
+/**
+ * Scores a reference table against the tables of one document: found, shape, exact rows, missing numbers.
+ *
+ * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
+ */
+final class TableMeasure
+{
+    private const NUMBER_PATTERN = '/\d+(?:[’\'.,\x{00A0}\x{202F} ]\d+)*/u';
+
+    /**
+     * @param list<list<list<string>>> $documentTables the tables of the document, each a grid of cell texts
+     * @param string                   $documentText   the text of the snapshot; the cells of the tables are searched too
+     */
+    public function score(ReferenceTable $reference, array $documentTables, string $documentText): TableScore
+    {
+        $expected = $this->trimmed($reference->rows);
+        $candidates = array_map($this->trimmed(...), $documentTables);
+        $best = $this->bestCandidate($expected, $candidates);
+        $found = $best !== null;
+
+        return new TableScore(
+            $reference->id,
+            $found,
+            $found && $this->sameShape($expected, $best),
+            $found ? $this->commonRowCount($expected, $best) : 0,
+            count($expected),
+            $this->missingNumbers($reference->rows, $this->searchableText($documentTables, $documentText)),
+        );
+    }
+
+    /**
+     * @param list<list<string>> $grid
+     *
+     * @return list<list<string>>
+     */
+    private function trimmed(array $grid): array
+    {
+        $width = $grid === [] ? 0 : max(array_map(count(...), $grid));
+        $padded = array_map(static fn(array $row): array => array_pad($row, $width, ''), $grid);
+        $padded = array_values(array_filter($padded, static fn(array $row): bool => array_filter($row, static fn(string $cell): bool => $cell !== '') !== []));
+        $keep = [];
+        for ($column = 0; $column < $width; ++$column) {
+            if (array_filter(array_column($padded, $column), static fn(string $cell): bool => $cell !== '') !== []) {
+                $keep[] = $column;
+            }
+        }
+
+        return array_map(static fn(array $row): array => array_map(static fn(int $column): string => $row[$column], $keep), $padded);
+    }
+
+    /**
+     * @param list<list<string>>       $expected
+     * @param list<list<list<string>>> $candidates
+     *
+     * @return list<list<string>>|null the candidate that shares the most cells, null when it shares less than half
+     */
+    private function bestCandidate(array $expected, array $candidates): ?array
+    {
+        $needed = count($this->nonEmptyCells($expected));
+        $best = null;
+        $bestShared = 0;
+        foreach ($candidates as $candidate) {
+            $shared = $this->sharedCellCount($expected, $candidate);
+            if ($shared > $bestShared) {
+                $best = $candidate;
+                $bestShared = $shared;
+            }
+        }
+
+        return $needed > 0 && 2 * $bestShared >= $needed ? $best : null;
+    }
+
+    /**
+     * @param list<list<string>> $grid
+     *
+     * @return list<string>
+     */
+    private function nonEmptyCells(array $grid): array
+    {
+        return array_values(array_filter(array_merge(...$grid ?: [[]]), static fn(string $cell): bool => $cell !== ''));
+    }
+
+    /**
+     * @param list<list<string>> $reference
+     * @param list<list<string>> $candidate
+     */
+    private function sharedCellCount(array $reference, array $candidate): int
+    {
+        $available = array_count_values($this->nonEmptyCells($candidate));
+        $shared = 0;
+        foreach (array_count_values($this->nonEmptyCells($reference)) as $cell => $count) {
+            $shared += min($count, $available[$cell] ?? 0);
+        }
+
+        return $shared;
+    }
+
+    /**
+     * @param list<list<string>> $expected
+     * @param list<list<string>> $actual
+     */
+    private function sameShape(array $expected, array $actual): bool
+    {
+        return count($expected) === count($actual)
+            && count($expected[0] ?? []) === count($actual[0] ?? []);
+    }
+
+    /**
+     * Length of the longest common subsequence of the rows.
+     *
+     * @param list<list<string>> $expected
+     * @param list<list<string>> $actual
+     */
+    private function commonRowCount(array $expected, array $actual): int
+    {
+        $previous = array_fill(0, count($actual) + 1, 0);
+        foreach ($expected as $expectedRow) {
+            $current = [0];
+            foreach ($actual as $index => $actualRow) {
+                $current[$index + 1] = $expectedRow === $actualRow
+                    ? $previous[$index] + 1
+                    : max($previous[$index + 1], $current[$index]);
+            }
+            $previous = $current;
+        }
+
+        return $previous[count($actual)];
+    }
+
+    /**
+     * The text of the snapshot and every cell text of its tables, joined with spaces.
+     *
+     * @param list<list<list<string>>> $documentTables
+     */
+    private function searchableText(array $documentTables, string $documentText): string
+    {
+        $parts = [$documentText];
+        foreach ($documentTables as $table) {
+            foreach ($table as $row) {
+                array_push($parts, ...$row);
+            }
+        }
+
+        return implode(' ', $parts);
+    }
+
+    /**
+     * @param list<list<string>> $rows
+     *
+     * @return list<string>
+     */
+    private function missingNumbers(array $rows, string $documentText): array
+    {
+        $missing = [];
+        foreach ($this->nonEmptyCells($rows) as $cell) {
+            preg_match_all(self::NUMBER_PATTERN, $cell, $matches);
+            foreach ($matches[0] as $number) {
+                if (!str_contains($documentText, $number)) {
+                    $missing[] = $number;
+                }
+            }
+        }
+
+        return $missing;
+    }
+}
