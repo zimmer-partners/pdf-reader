@@ -74,5 +74,27 @@ final class ConventionsTest extends TestCase
         yield 'separator of two characters' => [['thousandsSeparators' => ['ab']]];
         yield 'empty currency word' => [['currencyWords' => ['']]];
         yield 'empty million word' => [['millionWord' => '']];
+        yield 'million word of dots only' => [['millionWord' => '..']];
+        yield 'invalid UTF-8 page word' => [['pageWord' => "Sei\xB1te"]];
+        yield 'invalid UTF-8 of word' => [['pageOfWords' => ['/', "v\xB1on"]]];
+        yield 'invalid UTF-8 contents title' => [['contentsTitles' => ["in\xB1halt"]]];
+        yield 'invalid UTF-8 default title' => [['defaultContentsTitle' => "In\xB1halt"]];
+        yield 'invalid UTF-8 separator' => [['thousandsSeparators' => ["\xB1"]]];
+        yield 'invalid UTF-8 currency word' => [['currencyWords' => ["CH\xB1F"]]];
+        yield 'invalid UTF-8 prefix word' => [['currencyPrefixWords' => ["CH\xB1F"]]];
+        yield 'invalid UTF-8 million word' => [['millionWord' => "Mi\xB1o."]];
+        yield 'invalid UTF-8 business number' => [['businessNumberPattern' => "\\d\xB1"]];
+        yield 'named group title' => [['businessNumberPattern' => '(?<title>\d+)']];
+        yield 'named group rest' => [['businessNumberPattern' => "(?P<rest>\\d+)"]];
+        yield 'quoted named group rest' => [['businessNumberPattern' => "(?'rest'\\d+)"]];
+        yield 'numbered backreference' => [['businessNumberPattern' => '(\\d)\\1']];
+        yield 'named backreference' => [['businessNumberPattern' => '(?<n>\\d)\\k<n>']];
+        yield 'empty word in contents titles' => [['contentsTitles' => ['inhalt', '']]];
+        yield 'empty word in currency prefix words' => [['currencyPrefixWords' => ['CHF', '']]];
+    }
+
+    public function testAnEscapedBackslashBeforeADigitIsNoBackreference(): void
+    {
+        self::assertSame('\\\\1', (new Conventions(businessNumberPattern: '\\\\1'))->businessNumberPattern);
     }
 }

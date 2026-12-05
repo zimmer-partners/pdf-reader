@@ -40,17 +40,18 @@ final readonly class Conventions
         public array $currencyPrefixWords = ['CHF', 'Fr.', 'EUR'],
         public string $millionWord = 'Mio.',
     ) {
+        $this->check(self::isUtf8([$pageWord, $defaultContentsTitle, $businessNumberPattern, $millionWord, ...$pageOfWords, ...$contentsTitles, ...$thousandsSeparators, ...$currencyWords, ...$currencyPrefixWords]), 'all words (valid UTF-8)');
         $this->check($pageWord !== '', 'pageWord');
         $this->checkWords($pageOfWords, 'pageOfWords');
         $this->check($maxPageNumberDigits >= 1, 'maxPageNumberDigits');
         $this->checkWords($contentsTitles, 'contentsTitles');
         $this->check($defaultContentsTitle !== '', 'defaultContentsTitle');
-        $this->check($businessNumberPattern !== '' && self::isBalanced($businessNumberPattern) && @preg_match('/(?:' . $businessNumberPattern . ')/u', '') !== false, 'businessNumberPattern');
+        $this->check($businessNumberPattern !== '' && self::isBalanced($businessNumberPattern) && !self::reachesOutside($businessNumberPattern) && @preg_match('/(?:' . $businessNumberPattern . ')/u', '') !== false, 'businessNumberPattern');
         $this->checkWords($thousandsSeparators, 'thousandsSeparators');
         $this->check(array_filter($thousandsSeparators, static fn(string $separator): bool => mb_strlen($separator) !== 1) === [], 'thousandsSeparators');
         $this->checkWords($currencyWords, 'currencyWords');
         $this->checkWords($currencyPrefixWords, 'currencyPrefixWords');
-        $this->check($millionWord !== '', 'millionWord');
+        $this->check(rtrim($millionWord, '.') !== '', 'millionWord');
     }
 
     /** A page number, with or without the word and the page count: "12", "Seite 12", "12 / 40", "Seite 12 von 40". */
@@ -96,6 +97,21 @@ final readonly class Conventions
     public function businessNumber(): string
     {
         return '(?:' . $this->businessNumberPattern . ')';
+    }
+
+    /**
+     * @param list<string> $words
+     */
+    private static function isUtf8(array $words): bool
+    {
+        return array_filter($words, static fn(string $word): bool => !mb_check_encoding($word, 'UTF-8')) === [];
+    }
+
+    /** The groups `title` and `rest` and the numbers of the groups belong to TitleExtractor, so the pattern may not use them. */
+    private static function reachesOutside(string $pattern): bool
+    {
+        return preg_match('/\(\?(?:P?<|\')(?:title|rest)[>\']/', $pattern) === 1
+            || preg_match('/(?<!\\\\)(?:\\\\\\\\)*\\\\(?:[1-9]|[kg][<{\'\d-])/', $pattern) === 1;
     }
 
     /** Every `)` closes a `(` of the pattern itself, so that the wrapping group cannot be left early. */
