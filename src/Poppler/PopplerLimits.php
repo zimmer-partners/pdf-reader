@@ -10,7 +10,9 @@ use InvalidArgumentException;
  * The resource limits of the poppler programs: time in seconds and size of the output in bytes per call. Two limits
  * belong to the reading of the drawings: the number of painted paths of a page and the bytes of path data of one path.
  * The defaults are the limits of release 1.0.0. Every time limit stays bounded by the time budget of a conversion
- * (TimeBudget::limitFor), so a longer limit only helps when the budget allows it.
+ * (TimeBudget::limitFor), so a longer limit only helps when the budget allows it. The pdfinfo call gets the shorter of
+ * pdfinfoTimeoutSeconds and the time limit of the extractor (PopplerPdfTextExtractor::$timeoutSeconds, which the
+ * time budget bounds), so raising pdfinfoTimeoutSeconds above that limit changes nothing.
  *
  * Raise them for large documents (a budget report of 400 pages lists more images than 1 MB holds), lower them on a
  * shared host.
