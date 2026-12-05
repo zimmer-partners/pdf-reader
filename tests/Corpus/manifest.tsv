@@ -1,0 +1,10 @@
+# Documents of the corpus: id, location of the PDF (an address or a file path), SHA-256 of the PDF (empty: taken from the first download).
+# Written by bin/corpus; comments are not kept.
+bl-afp-2027-2030	https://bl-api.webcloud7.ch/politik-und-behorden/direktionen/finanz-und-kirchendirektion/finanzverwaltung/aufgaben-und-finanzplan-1/pdf-afp/afp-2027-2030.pdf/@@download/file/AFP%202027%E2%80%932030.pdf	fa58d357c1b65e45aa4dd5611b13e696090607fe04317ec815944456ce42b376
+bs-budget-2027	https://media.bs.ch/original_file/8e87be7e2b85ff0c0642d099e76549265c945e3b/budget-2027.pdf	5eab169aa6ef714592c4a0baab70b7957f72320e7321555d113e38539f35099f
+bs-fkom-budget-2027	https://grosserrat.bs.ch/dokumente/100413/000000413995.pdf	3358b8a56a72bc6e5c2a48e221faf1d35898aa40f3095b2540248235809f212b
+efd-oecd-qa-2023-04	https://www.newsd.admin.ch/newsd/message/attachments/77411.pdf	45aeaffd292663bdbdd19975d2c11689fb6d643b942054a2c0caf3fb5791dd51
+gr-23.5237.03-synopse	https://grosserrat.bs.ch/dokumente/100409/000000409075.pdf	5b9ed7503c45cbfa26c15c33d5bb10e9a27938b14b6d1d5edd72e9688e6f7417
+gr-26.0720.01-bvb-gb	https://grosserrat.bs.ch/dokumente/100412/000000412721.pdf	64d406408791fa3605f67013d099f2fbcf8c0181fa056da9f1d9a39573123411
+zh-budgetentwurf-2027	https://www.zh.ch/content/dam/zhweb/bilder-dokumente/themen/steuern-finanzen/kantonsfinanzen/konsolidierter-entwicklungs--und-finanzplan/kef/kef-2027/pdf/Budgetentwurf.pdf	7cd78c7c802589e0fb1dc5c31bbd043887b159aab837381279a5dc74a506083e
+zp-lebenslauf	https://zimmer.partners/media/pages/home/abe1a1cf52-1796476455/moritz-zimmer-lebenslauf.pdf	0b270e1ca1635ba1299ad4d111dfb5f3956488480baf6c5c8edbae2c7567d6a5

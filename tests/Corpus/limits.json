@@ -1,0 +1,5 @@
+{
+    "pdftohtmlMaxOutputBytes": 20000000,
+    "pdfimagesMaxOutputBytes": 4000000,
+    "pdftocairoPageMaxOutputBytes": 16000000
+}
