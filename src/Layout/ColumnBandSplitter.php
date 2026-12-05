@@ -44,23 +44,46 @@ final class ColumnBandSplitter
     public function split(array $rows): array
     {
         $result = [];
+        $next = 0;
+
+        foreach ($this->bands($rows) as $band) {
+            array_push($result, ...array_slice($rows, $next, $band['firstRow'] - $next));
+            array_push($result, ...$this->splitBand(array_slice($rows, $band['firstRow'], $band['rowCount']), $band['columnStart']));
+            $next = $band['firstRow'] + $band['rowCount'];
+        }
+
+        array_push($result, ...array_slice($rows, $next));
+
+        return $result;
+    }
+
+    /**
+     * The bands of text columns the criteria find: the index of the first row, the number of rows and the left edge of
+     * the right column.
+     *
+     * @param list<non-empty-list<TextFragment>> $rows from top to bottom, each row from left to right
+     *
+     * @return list<array{firstRow: int, rowCount: int, columnStart: float}>
+     */
+    public function bands(array $rows): array
+    {
+        $bands = [];
         $index = 0;
 
         while ($index < count($rows)) {
             $band = $this->bandStartingAt($rows, $index);
 
             if ($band === null) {
-                $result[] = $rows[$index];
                 ++$index;
                 continue;
             }
 
             [$rowCount, $columnStart] = $band;
-            array_push($result, ...$this->splitBand(array_slice($rows, $index, $rowCount), $columnStart));
+            $bands[] = ['firstRow' => $index, 'rowCount' => $rowCount, 'columnStart' => $columnStart];
             $index += $rowCount;
         }
 
-        return $result;
+        return $bands;
     }
 
     /**

@@ -1,0 +1,361 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Layout;
+
+use PdfReader\Profile\Conventions;
+use PdfReader\Structure\AmountText;
+
+/**
+ * Measures the columns of every page before the lines are built.
+ *
+ * The criteria of ColumnBandSplitter find candidates (bands of rows with a gutter), also bands of more than two
+ * columns. Evidence of the whole document then decides what a candidate is: a table when most pieces right of the
+ * first column are amounts, text columns when the text is body text of the document and the band is long or its edges
+ * come back on other pages, and unclear otherwise. Nothing is split where the kind is not text columns. All numbers
+ * are pixels at the zoom pdftohtml is run with; they are the starting point of version 1 and are tuned only against the
+ * reference of columns.
+ *
+ * @internal Helper of the layout reader, not part of the public API.
+ */
+final class ColumnAnalysis
+{
+    /** A font size counts as the size of the body text when it differs from it by at most this. */
+    private const BODY_FONT_SIZE_TOLERANCE = 0.5;
+
+    private const SAME_EDGE_TOLERANCE_IN_PIXELS = 6.0;
+
+    /** How many times the pieces of a band are searched again for further column starts. */
+    private const FURTHER_COLUMN_SEARCH_LEVELS = 2;
+
+    private const MIN_NUMERIC_SHARE_OF_TABLE = 0.4;
+    private const MAX_NUMERIC_SHARE_OF_TEXT = 0.2;
+    private const MIN_BODY_SHARE_OF_TEXT = 0.6;
+    private const MIN_PAGES_WITH_SAME_EDGE = 1;
+    private const MIN_ROWS_OF_TEXT_WITHOUT_EDGE_SUPPORT = 5;
+
+    private readonly ColumnBandSplitter $splitter;
+    private readonly AmountText $amounts;
+
+    public function __construct(Conventions $conventions = new Conventions())
+    {
+        $this->splitter = new ColumnBandSplitter();
+        $this->amounts = new AmountText($conventions);
+    }
+
+    /**
+     * @param list<PageFragments> $pages the pages of one document
+     *
+     * @return list<list<Region>> the regions of each page from top to bottom
+     */
+    public function analyse(array $pages): array
+    {
+        $bodyFontSize = $this->findBodyFontSize($pages);
+        $rowsOfPages = array_map(static fn(PageFragments $page): array => FragmentRows::of($page->fragments), $pages);
+        $candidatesOfPages = array_map($this->findCandidates(...), $rowsOfPages);
+
+        $regionsOfPages = [];
+
+        foreach ($rowsOfPages as $pageIndex => $rows) {
+            $regionsOfPages[] = $this->buildRegions($rows, $candidatesOfPages[$pageIndex], $candidatesOfPages, $pageIndex, $bodyFontSize);
+        }
+
+        return $regionsOfPages;
+    }
+
+    /**
+     * The font size that carries the most characters of the document (the smaller one when two carry the same).
+     *
+     * @param list<PageFragments> $pages
+     */
+    private function findBodyFontSize(array $pages): float
+    {
+        $charactersOfSize = [];
+
+        foreach ($pages as $page) {
+            foreach ($page->fragments as $fragment) {
+                $key = (string) $fragment->fontSize;
+                $charactersOfSize[$key] = ($charactersOfSize[$key] ?? 0) + mb_strlen(trim($fragment->text));
+            }
+        }
+
+        $bodyFontSize = 0.0;
+        $mostCharacters = -1;
+
+        foreach ($charactersOfSize as $key => $characters) {
+            $size = (float) $key;
+
+            if ($characters > $mostCharacters || ($characters === $mostCharacters && $size < $bodyFontSize)) {
+                $bodyFontSize = $size;
+                $mostCharacters = $characters;
+            }
+        }
+
+        return $bodyFontSize;
+    }
+
+    /**
+     * @param list<non-empty-list<TextFragment>> $rows
+     *
+     * @return list<ColumnCandidate>
+     */
+    private function findCandidates(array $rows): array
+    {
+        $candidates = [];
+
+        foreach ($this->splitter->bands($rows) as $band) {
+            $bandRows = array_slice($rows, $band['firstRow'], $band['rowCount']);
+
+            if ($bandRows !== []) {
+                $candidates[] = new ColumnCandidate($band['firstRow'], $this->findColumnStarts($bandRows, $band['columnStart'], self::FURTHER_COLUMN_SEARCH_LEVELS), $bandRows);
+            }
+        }
+
+        return $candidates;
+    }
+
+    /**
+     * The column start of a band and, searching the rows left and right of it again, the starts of its further columns.
+     *
+     * @param list<non-empty-list<TextFragment>> $bandRows
+     *
+     * @return list<float> sorted
+     */
+    private function findColumnStarts(array $bandRows, float $columnStart, int $levelsLeft): array
+    {
+        $columnStarts = [$columnStart];
+
+        if ($levelsLeft > 0) {
+            foreach ($this->cutRowsAt($bandRows, $columnStart) as $pieceRows) {
+                foreach ($this->splitter->bands($pieceRows) as $band) {
+                    if ($band['rowCount'] * 2 >= count($bandRows)) {
+                        array_push($columnStarts, ...$this->findColumnStarts(array_slice($pieceRows, $band['firstRow'], $band['rowCount']), $band['columnStart'], $levelsLeft - 1));
+                    }
+                }
+            }
+        }
+
+        sort($columnStarts);
+
+        return $columnStarts;
+    }
+
+    /**
+     * @param list<non-empty-list<TextFragment>> $rows
+     *
+     * @return array{list<non-empty-list<TextFragment>>, list<non-empty-list<TextFragment>>} the pieces of the rows left of the start and from it
+     */
+    private function cutRowsAt(array $rows, float $columnStart): array
+    {
+        $left = [];
+        $right = [];
+
+        foreach ($rows as $row) {
+            $leftPiece = array_values(array_filter($row, static fn(TextFragment $fragment): bool => $fragment->left < $columnStart - self::SAME_EDGE_TOLERANCE_IN_PIXELS));
+            $rightPiece = array_values(array_filter($row, static fn(TextFragment $fragment): bool => $fragment->left >= $columnStart - self::SAME_EDGE_TOLERANCE_IN_PIXELS));
+
+            if ($leftPiece !== []) {
+                $left[] = $leftPiece;
+            }
+
+            if ($rightPiece !== []) {
+                $right[] = $rightPiece;
+            }
+        }
+
+        return [$left, $right];
+    }
+
+    /**
+     * @param list<non-empty-list<TextFragment>> $rows
+     * @param list<ColumnCandidate> $candidates the candidates of this page
+     * @param list<list<ColumnCandidate>> $candidatesOfPages
+     *
+     * @return list<Region>
+     */
+    private function buildRegions(array $rows, array $candidates, array $candidatesOfPages, int $pageIndex, float $bodyFontSize): array
+    {
+        $regions = [];
+        $next = 0;
+
+        foreach ($candidates as $candidate) {
+            $rowsBefore = array_slice($rows, $next, $candidate->firstRow - $next);
+
+            if ($rowsBefore !== []) {
+                $regions[] = $this->buildSingleRegion($rowsBefore);
+            }
+
+            $kind = $this->decideKind($candidate, $this->countPagesWithSameEdge($candidate, $candidatesOfPages, $pageIndex), $bodyFontSize);
+            $regions[] = $this->buildBandRegion($candidate, $kind);
+            $next = $candidate->firstRow + $candidate->rowCount();
+        }
+
+        $rowsAfter = array_slice($rows, $next);
+
+        if ($rowsAfter !== []) {
+            $regions[] = $this->buildSingleRegion($rowsAfter);
+        }
+
+        return $regions;
+    }
+
+    /**
+     * @param non-empty-list<non-empty-list<TextFragment>> $rows
+     */
+    private function buildSingleRegion(array $rows): Region
+    {
+        $fragments = array_merge(...$rows);
+
+        return new Region(
+            $this->findTopOf($rows[0]),
+            $this->findBottomOf($rows[array_key_last($rows)]),
+            [$this->measureHorizontalEdges($fragments)],
+            RegionKind::Single,
+        );
+    }
+
+    private function buildBandRegion(ColumnCandidate $candidate, RegionKind $kind): Region
+    {
+        $fragmentsOfColumns = [];
+
+        foreach ($candidate->rows as $row) {
+            foreach ($row as $fragment) {
+                $fragmentsOfColumns[$candidate->columnIndexOf($fragment, self::SAME_EDGE_TOLERANCE_IN_PIXELS)][] = $fragment;
+            }
+        }
+
+        ksort($fragmentsOfColumns);
+
+        return new Region(
+            $this->findTopOf($candidate->rows[0]),
+            $this->findBottomOf($candidate->rows[array_key_last($candidate->rows)]),
+            array_values(array_map($this->measureHorizontalEdges(...), $fragmentsOfColumns)),
+            $kind,
+        );
+    }
+
+    /**
+     * @param non-empty-list<TextFragment> $fragments
+     *
+     * @return array{left: float, right: float}
+     */
+    private function measureHorizontalEdges(array $fragments): array
+    {
+        return [
+            'left' => min(array_map(static fn(TextFragment $fragment): float => $fragment->left, $fragments)),
+            'right' => max(array_map(static fn(TextFragment $fragment): float => $fragment->right, $fragments)),
+        ];
+    }
+
+    /**
+     * @param non-empty-list<TextFragment> $row
+     */
+    private function findTopOf(array $row): float
+    {
+        return min(array_map(static fn(TextFragment $fragment): float => $fragment->top, $row));
+    }
+
+    /**
+     * @param non-empty-list<TextFragment> $row
+     */
+    private function findBottomOf(array $row): float
+    {
+        return max(array_map(static fn(TextFragment $fragment): float => $fragment->top + $fragment->height, $row));
+    }
+
+    /**
+     * The number of other pages that have a candidate with a column start at the same place as one of this candidate.
+     *
+     * @param list<list<ColumnCandidate>> $candidatesOfPages
+     */
+    private function countPagesWithSameEdge(ColumnCandidate $candidate, array $candidatesOfPages, int $pageIndex): int
+    {
+        $pages = 0;
+
+        foreach ($candidatesOfPages as $otherIndex => $candidatesOfOtherPage) {
+            if ($otherIndex !== $pageIndex && $this->hasCandidateWithSameEdge($candidate, $candidatesOfOtherPage)) {
+                ++$pages;
+            }
+        }
+
+        return $pages;
+    }
+
+    /**
+     * @param list<ColumnCandidate> $others
+     */
+    private function hasCandidateWithSameEdge(ColumnCandidate $candidate, array $others): bool
+    {
+        foreach ($others as $other) {
+            foreach ($candidate->columnStarts as $columnStart) {
+                foreach ($other->columnStarts as $otherStart) {
+                    if (abs($columnStart - $otherStart) <= self::SAME_EDGE_TOLERANCE_IN_PIXELS) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private function decideKind(ColumnCandidate $candidate, int $pagesWithSameEdge, float $bodyFontSize): RegionKind
+    {
+        $numericShare = $this->measureNumericShare($candidate);
+
+        if ($numericShare >= self::MIN_NUMERIC_SHARE_OF_TABLE) {
+            return RegionKind::Table;
+        }
+
+        $isEvident = $pagesWithSameEdge >= self::MIN_PAGES_WITH_SAME_EDGE || $candidate->rowCount() >= self::MIN_ROWS_OF_TEXT_WITHOUT_EDGE_SUPPORT;
+
+        if ($numericShare < self::MAX_NUMERIC_SHARE_OF_TEXT && $isEvident && $this->measureBodyShare($candidate, $bodyFontSize) >= self::MIN_BODY_SHARE_OF_TEXT) {
+            return RegionKind::TextColumns;
+        }
+
+        return RegionKind::Unclear;
+    }
+
+    /**
+     * The share of the characters of the band that are set in the body font size of the document.
+     */
+    private function measureBodyShare(ColumnCandidate $candidate, float $bodyFontSize): float
+    {
+        $bodyCharacters = 0;
+        $characters = 0;
+
+        foreach ($candidate->rows as $row) {
+            foreach ($row as $fragment) {
+                $length = mb_strlen(trim($fragment->text));
+                $characters += $length;
+                $bodyCharacters += abs($fragment->fontSize - $bodyFontSize) <= self::BODY_FONT_SIZE_TOLERANCE ? $length : 0;
+            }
+        }
+
+        return $characters === 0 ? 0.0 : $bodyCharacters / $characters;
+    }
+
+    /**
+     * The share of the fragments right of the first column start that are amounts or whole numbers (pdftohtml delivers
+     * each cell of a table as a fragment, sometimes several cells as one).
+     */
+    private function measureNumericShare(ColumnCandidate $candidate): float
+    {
+        $pieces = 0;
+        $numericPieces = 0;
+
+        foreach ($candidate->rows as $row) {
+            foreach ($row as $fragment) {
+                if ($candidate->columnIndexOf($fragment, self::SAME_EDGE_TOLERANCE_IN_PIXELS) === 0) {
+                    continue;
+                }
+
+                ++$pieces;
+                $numericPieces += $this->amounts->isAmount($fragment->text) || $this->amounts->isSeveralAmounts($fragment->text) ? 1 : 0;
+            }
+        }
+
+        return $pieces === 0 ? 0.0 : $numericPieces / $pieces;
+    }
+}
