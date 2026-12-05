@@ -6,6 +6,8 @@ namespace PdfReader\Tests\Integration\Corpus;
 
 use PdfReader\Corpus\CorpusStore;
 use PdfReader\Corpus\PopplerRecorder;
+use PdfReader\Exception\TextExtractionFailedException;
+use PdfReader\Poppler\PopplerLimits;
 use PdfReader\Poppler\ProcessRunner;
 use PHPUnit\Framework\TestCase;
 
@@ -51,6 +53,21 @@ final class PopplerRecorderTest extends TestCase
         self::assertSame(2, $meta['pages']);
         self::assertMatchesRegularExpression('/^\d+\.\d+/', $meta['poppler']);
         self::assertSame(['26.5151.02'], $store->recordedIds());
+    }
+
+    public function testRecordsWithItsLimits(): void
+    {
+        $store = new CorpusStore($this->root);
+
+        $this->expectException(TextExtractionFailedException::class);
+
+        (new PopplerRecorder(new ProcessRunner(), $store, 60, new PopplerLimits(pdfimagesMaxOutputBytes: 10)))->record('26.5151.02');
+    }
+
+    public function testRecordsTheLayoutWithSixtySecondsByDefault(): void
+    {
+        self::assertSame(60, PopplerRecorder::defaultLimits()->pdftohtmlTimeoutSeconds);
+        self::assertSame(1_000_000, PopplerRecorder::defaultLimits()->pdfimagesMaxOutputBytes);
     }
 
     public function testASkippedDocumentHasNoLayoutButAMetaFile(): void

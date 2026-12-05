@@ -8,8 +8,11 @@ use PdfReader\Corpus\CorpusCommand;
 use PdfReader\Corpus\CorpusStore;
 use PdfReader\Corpus\Manifest;
 use PdfReader\Corpus\PdfRecorder;
+use PdfReader\Corpus\PopplerRecorder;
 use PdfReader\Corpus\SnapshotSummary;
+use PdfReader\Poppler\PopplerLimits;
 use PdfReader\Tests\Support\StubPdfRecorder;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class CorpusCommandTest extends TestCase
@@ -22,6 +25,8 @@ final class CorpusCommandTest extends TestCase
     private ?PdfRecorder $replacementRecorder = null;
     /** @var list<int> */
     private array $maxPagesAsked = [];
+    /** @var list<PopplerLimits> */
+    private array $limitsAsked = [];
 
     protected function setUp(): void
     {
@@ -29,6 +34,7 @@ final class CorpusCommandTest extends TestCase
         mkdir($this->directory, 0700, true);
         $this->recorder = new StubPdfRecorder();
         $this->maxPagesAsked = [];
+        $this->limitsAsked = [];
         file_put_contents($this->directory . '/sources.php', "<?php\nreturn [new \\PdfReader\\Tests\\Support\\FakePdfSource(['loc-a' => \"%PDF-1.4\\ndocument a\", 'loc-b' => \"%PDF-1.4\\ndocument b\", 'loc-bad' => 'no pdf'])];\n");
     }
 
@@ -105,15 +111,71 @@ final class CorpusCommandTest extends TestCase
         self::assertSame(['one'], $this->recorder->recordedIds);
     }
 
-    public function testMaxPagesIsPassedToTheRecorderAndCappedAt100(): void
+    public function testMaxPagesIsPassedToTheRecorderAndCappedAt1000(): void
     {
         $this->writeManifest("one\tloc-a\n");
 
         $this->runCommand(['fetch']);
         $this->runCommand(['fetch', '--max-pages', '500']);
+        $this->runCommand(['fetch', '--max-pages', '5000']);
         $this->runCommand(['fetch', '--max-pages', '30']);
 
-        self::assertSame([60, 100, 30], $this->maxPagesAsked);
+        self::assertSame([60, 500, 1000, 30], $this->maxPagesAsked);
+    }
+
+    public function testFetchRecordsWithTheLimitsOfAFile(): void
+    {
+        $this->writeManifest("one\tloc-a\n");
+        file_put_contents($this->directory . '/limits.json', '{"pdfimagesMaxOutputBytes": 4000000}');
+
+        [$status] = $this->runCommand(['fetch', '--limits', $this->directory . '/limits.json']);
+
+        self::assertSame(0, $status);
+        self::assertSame(4_000_000, $this->limitsAsked[0]->pdfimagesMaxOutputBytes);
+        self::assertSame(60, $this->limitsAsked[0]->pdftohtmlTimeoutSeconds, 'the other limits stay those of the recorder');
+    }
+
+    public function testFetchRecordsWithTheDefaultLimitsOfTheRecorderWithoutAFile(): void
+    {
+        $this->writeManifest("one\tloc-a\n");
+
+        $this->runCommand(['fetch']);
+
+        self::assertEquals(PopplerRecorder::defaultLimits(), $this->limitsAsked[0]);
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function provideBadLimitFiles(): array
+    {
+        return [
+            'no JSON' => ['{', 'is no JSON object'],
+            'a list' => ['[1, 2]', 'is no JSON object'],
+            'unknown limit' => ['{"imagesBytes": 5}', 'There is no limit imagesBytes'],
+            'text value' => ['{"pdfinfoTimeoutSeconds": "5"}', 'pdfinfoTimeoutSeconds must be a whole number'],
+            'zero' => ['{"pdfinfoTimeoutSeconds": 0}', 'pdfinfoTimeoutSeconds must be positive'],
+        ];
+    }
+
+    #[DataProvider('provideBadLimitFiles')]
+    public function testABadLimitFileIsABadCall(string $content, string $message): void
+    {
+        $this->writeManifest("one\tloc-a\n");
+        file_put_contents($this->directory . '/limits.json', $content);
+
+        [$status, , $errors] = $this->runCommand(['fetch', '--limits', $this->directory . '/limits.json']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString($message, $errors);
+    }
+
+    public function testAMissingLimitFileIsABadCall(): void
+    {
+        [$status, , $errors] = $this->runCommand(['fetch', '--limits', $this->directory . '/missing.json']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('cannot be read', $errors);
     }
 
     public function testAddWritesTheManifestLineAndFetchesOnlyThatDocument(): void
@@ -370,8 +432,9 @@ final class CorpusCommandTest extends TestCase
             $options = [...$options, '--sources', $this->directory . '/sources.php'];
         }
 
-        $recorderFactory = function (int $maxPages): PdfRecorder {
+        $recorderFactory = function (int $maxPages, CorpusStore $store, PopplerLimits $limits): PdfRecorder {
             $this->maxPagesAsked[] = $maxPages;
+            $this->limitsAsked[] = $limits;
 
             return $this->replacementRecorder ?? $this->recorder;
         };

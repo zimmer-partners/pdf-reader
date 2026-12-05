@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Corpus;
 
 use PdfReader\Exception\TextExtractionFailedException;
+use PdfReader\Poppler\PopplerLimits;
 use PdfReader\Poppler\ProcessRunner;
 
 /**
@@ -17,19 +18,26 @@ use PdfReader\Poppler\ProcessRunner;
  */
 final class PopplerRecorder implements PdfRecorder
 {
-    private const PDFINFO_TIMEOUT_SECONDS = 20;
     private const LAYOUT_TIMEOUT_SECONDS = 60;
-    private const LAYOUT_MAX_BYTES = 10_000_000;
-    private const IMAGES_TIMEOUT_SECONDS = 10;
-    private const IMAGES_MAX_BYTES = 1_000_000;
-    private const DRAWING_TIMEOUT_SECONDS = 5;
-    private const DRAWING_MAX_BYTES = 8_000_000;
+
+    private readonly PopplerLimits $limits;
 
     public function __construct(
         private readonly ProcessRunner $runner,
         private readonly CorpusStore $store,
         private readonly int $maxPages = 60,
-    ) {}
+        ?PopplerLimits $limits = null,
+    ) {
+        $this->limits = $limits ?? self::defaultLimits();
+    }
+
+    /**
+     * The limits of the library, but 60 seconds for the layout: recording runs once per document and has no visitor waiting.
+     */
+    public static function defaultLimits(): PopplerLimits
+    {
+        return new PopplerLimits(pdftohtmlTimeoutSeconds: self::LAYOUT_TIMEOUT_SECONDS);
+    }
 
     /**
      * @return self::RECORDED|self::SKIPPED
@@ -53,8 +61,8 @@ final class PopplerRecorder implements PdfRecorder
             return self::SKIPPED;
         }
 
-        $layout = $this->runner->run(['pdftohtml', '-xml', '-i', '-stdout', $pdf], '', self::LAYOUT_TIMEOUT_SECONDS, self::LAYOUT_MAX_BYTES);
-        $images = $this->runner->run(['pdfimages', '-list', $pdf], '', self::IMAGES_TIMEOUT_SECONDS, self::IMAGES_MAX_BYTES);
+        $layout = $this->runner->run(['pdftohtml', '-xml', '-i', '-stdout', $pdf], '', $this->limits->pdftohtmlTimeoutSeconds, $this->limits->pdftohtmlMaxOutputBytes);
+        $images = $this->runner->run(['pdfimages', '-list', $pdf], '', $this->limits->pdfimagesTimeoutSeconds, $this->limits->pdfimagesMaxOutputBytes);
         $failedPages = [];
 
         foreach ($this->store->svgPages($id) as $file) {
@@ -63,7 +71,7 @@ final class PopplerRecorder implements PdfRecorder
 
         for ($page = 1; $page <= $pages; ++$page) {
             try {
-                $svg = $this->runner->run(['pdftocairo', '-svg', '-f', (string) $page, '-l', (string) $page, $pdf, '-'], '', self::DRAWING_TIMEOUT_SECONDS, self::DRAWING_MAX_BYTES);
+                $svg = $this->runner->run(['pdftocairo', '-svg', '-f', (string) $page, '-l', (string) $page, $pdf, '-'], '', $this->limits->pdftocairoPageTimeoutSeconds, $this->limits->pdftocairoPageMaxOutputBytes);
                 $this->store->writeFile($this->store->svgPath($id, $page), $svg);
             } catch (TextExtractionFailedException) {
                 $failedPages[] = $page;
@@ -71,7 +79,7 @@ final class PopplerRecorder implements PdfRecorder
         }
 
         $this->store->writeFile($this->store->imagesPath($id), $images);
-        $this->writeMeta($id, ['pages' => $pages, 'failedDrawings' => $failedPages]);
+        $this->writeMeta($id, ['pages' => $pages, 'failedDrawings' => $failedPages, 'limits' => $this->limits->toArray()]);
         $this->store->writeFile($this->store->layoutPath($id), $layout);
 
         return self::RECORDED;
@@ -107,7 +115,7 @@ final class PopplerRecorder implements PdfRecorder
 
     private function pageCount(string $pdf): int
     {
-        $report = $this->runner->run(['pdfinfo', $pdf], '', self::PDFINFO_TIMEOUT_SECONDS, 100_000);
+        $report = $this->runner->run(['pdfinfo', $pdf], '', $this->limits->pdfinfoTimeoutSeconds, $this->limits->pdfinfoMaxOutputBytes);
 
         if (preg_match('/^Pages:\s+(\d+)/m', $report, $match) !== 1) {
             throw new TextExtractionFailedException('pdfinfo did not report a page count');

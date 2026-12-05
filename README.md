@@ -84,14 +84,14 @@ Commands (all through Composer):
 Compares the structure of a set of real PDFs between two git states, so that a change of a heuristic is proven on many documents before it is released. It needs `git` and the poppler tools above. Loading PDFs from addresses needs the PHP extension `curl` (a corpus of local files works without it).
 
 ```
-composer corpus -- fetch [ID...] [--limit N] [--max-pages N]
+composer corpus -- fetch [ID...] [--limit N] [--max-pages N] [--limits FILE]
 composer corpus -- add ID LOCATION
 composer corpus -- run [BASE [HEAD]] [--accept KIND:ID ...]
 composer corpus -- diff A B [--accept KIND:ID ...]
 composer corpus -- show ID [A B]
 ```
 
-- `fetch` loads the PDFs of the manifest that are not in the store and records the poppler output of each once (`--limit` counts loads and recordings; `--max-pages` skips longer documents, default 60, at most 100). It writes the SHA-256 of a loaded PDF into the manifest. A stored PDF that no longer matches the SHA-256 is reported and kept.
+- `fetch` loads the PDFs of the manifest that are not in the store and records the poppler output of each once (`--limit` counts loads and recordings; `--max-pages` skips longer documents, default 60, at most 1000; `--limits FILE` is a JSON object of `PopplerLimits` values that replace the recorder's defaults). It writes the SHA-256 of a loaded PDF into the manifest. A stored PDF that no longer matches the SHA-256 is reported and kept.
 - `add ID LOCATION` puts one document into the manifest and fetches only that one.
 - `run` structures the recorded documents with two git states of the project (default: the latest tag against `HEAD`; commit first, uncommitted changes are not part of a state), writes a snapshot for each and prints the comparison.
 - `diff A B` compares two snapshots (names in the store or directories); `show ID [A B]` prints the changed blocks of one document (default: the last `run`).

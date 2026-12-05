@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace PdfReader\Corpus;
 
+use PdfReader\Poppler\PopplerLimits;
 use PdfReader\Poppler\ProcessRunner;
 
 /**
  * Proves a change of the parser on many real PDFs: the documents of a manifest are fetched and recorded with poppler once,
  * then structured with two git states and compared.
  *
- *   fetch [ID...] [--limit N] [--max-pages N]    fetch the PDFs and record them (once per document; --limit counts
- *                                                downloads and recordings; --max-pages is at most 100)
- *   add ID LOCATION                              put a document into the manifest and fetch it
+ *   fetch [ID...] [--limit N] [--max-pages N] [--limits FILE]
+ *                                                fetch the PDFs and record them (once per document; --limit counts
+ *                                                downloads and recordings; --max-pages is at most 1000; --limits FILE
+ *                                                is a JSON object of PopplerLimits values that replace the recorder's defaults)
+ *   add ID LOCATION [--max-pages N] [--limits FILE]
+ *                                                put a document into the manifest and fetch it
  *   run [BASE [HEAD]] [--accept KIND:ID ...]     compare two git states (default: latest tag against HEAD)
  *   diff A B [--accept ...]                      compare two snapshots (names or directories)
  *   show ID [A B]                                the block differences of one document
@@ -28,12 +32,12 @@ final class CorpusCommand
     private const DEFAULT_MANIFEST = 'tests/Corpus/manifest.tsv';
     private const DEFAULT_STORE = 'var/corpus';
     private const DEFAULT_MAX_PAGES = 60;
-    private const LIMIT_OF_MAX_PAGES = 100;
+    private const LIMIT_OF_MAX_PAGES = 1000;
     private const MAX_CHANGE_LINES_SHOWN = 200;
     private const GLOBAL_OPTIONS = ['manifest', 'store', 'sources', 'worker', 'project'];
     private const OWN_OPTIONS = [
-        'fetch' => ['limit', 'max-pages'],
-        'add' => ['max-pages'],
+        'fetch' => ['limit', 'max-pages', 'limits'],
+        'add' => ['max-pages', 'limits'],
         'run' => ['accept'],
         'diff' => ['accept'],
         'show' => [],
@@ -44,7 +48,7 @@ final class CorpusCommand
      *
      * @param resource                          $output          standard output of the tool
      * @param resource                          $errors          error output of the tool
-     * @param (\Closure(int, CorpusStore): PdfRecorder)|null $recorderFactory builds the recorder for a page limit; default: poppler
+     * @param (\Closure(int, CorpusStore, PopplerLimits): PdfRecorder)|null $recorderFactory builds the recorder for a page limit and limits; default: poppler
      */
     public function __construct(
         private $output,
@@ -86,7 +90,7 @@ final class CorpusCommand
 
     private function usage(): int
     {
-        $this->error('Commands: fetch [ID...], add ID LOCATION, run [BASE [HEAD]], diff A B, show ID [A B]. Options: --manifest, --store, --sources, --worker, --project.');
+        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]], diff A B, show ID [A B]. Options: --manifest, --store, --sources, --worker, --project.');
 
         return 2;
     }
@@ -100,7 +104,8 @@ final class CorpusCommand
         $limit = $arguments->intOption('limit', PHP_INT_MAX);
         $maxPages = min($arguments->intOption('max-pages', self::DEFAULT_MAX_PAGES), self::LIMIT_OF_MAX_PAGES);
         $fetcher = new PdfFetcher($this->sources($arguments, $manifestPath), $store);
-        $recorder = ($this->recorderFactory ?? static fn(int $pages, CorpusStore $corpusStore): PdfRecorder => new PopplerRecorder(new ProcessRunner(), $corpusStore, $pages))($maxPages, $store);
+        $limits = $this->recorderLimits($arguments);
+        $recorder = ($this->recorderFactory ?? static fn(int $pages, CorpusStore $corpusStore, PopplerLimits $poppler): PdfRecorder => new PopplerRecorder(new ProcessRunner(), $corpusStore, $pages, $poppler))($maxPages, $store, $limits);
 
         $worked = 0;
         $recorded = 0;
@@ -162,6 +167,34 @@ final class CorpusCommand
         $this->say(sprintf("fetch: %d recorded, %d skipped (too many pages), %d problems; %d documents in the manifest\n", $recorded, $skipped, $problems, count($manifest->entries())));
 
         return $problems === 0 ? 0 : 1;
+    }
+
+    /**
+     * The limits of the recorder, changed by the JSON object of --limits (only the limits it names).
+     *
+     * @throws \InvalidArgumentException when the file cannot be read, is no JSON object or names a bad limit
+     */
+    private function recorderLimits(ArgumentList $arguments): PopplerLimits
+    {
+        $file = $arguments->option('limits');
+
+        if ($file === null) {
+            return PopplerRecorder::defaultLimits();
+        }
+
+        $content = is_file($file) ? @file_get_contents($file) : false;
+
+        if ($content === false) {
+            throw new \InvalidArgumentException(sprintf('--limits "%s" cannot be read', $file));
+        }
+
+        $changes = json_decode($content, true);
+
+        if (!is_array($changes) || array_is_list($changes) && $changes !== []) {
+            throw new \InvalidArgumentException(sprintf('--limits "%s" is no JSON object', $file));
+        }
+
+        return PopplerRecorder::defaultLimits()->withChangedLimits($changes);
     }
 
     private function add(ArgumentList $arguments, CorpusStore $store): int
