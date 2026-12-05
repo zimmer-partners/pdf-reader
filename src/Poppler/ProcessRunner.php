@@ -13,9 +13,10 @@ use PdfReader\Exception\TextExtractionFailedException;
  * Input and output go through non-blocking pipes at the same time. Writing all input first and reading afterwards
  * would deadlock as soon as the program starts writing while its input pipe is still full (a few dozen KB).
  *
- * @internal Runs the poppler programs for PopplerPdfTextExtractor, not part of the public API.
+ * @internal Runs the poppler programs for PopplerPdfTextExtractor, not part of the public API. Not final, so that tests
+ * can replace it with a runner that records its calls.
  */
-final class ProcessRunner
+class ProcessRunner
 {
     private const CHUNK_BYTES = 65536;
     private const WAIT_MICROSECONDS = 200_000;

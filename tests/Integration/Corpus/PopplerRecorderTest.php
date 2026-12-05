@@ -64,6 +64,41 @@ final class PopplerRecorderTest extends TestCase
         (new PopplerRecorder(new ProcessRunner(), $store, 60, new PopplerLimits(pdfimagesMaxOutputBytes: 10)))->record('26.5151.02');
     }
 
+    public function testEveryProgramGetsItsOwnLimitsAndTheMetaFileNamesThem(): void
+    {
+        $store = new CorpusStore($this->root);
+        $runner = new class extends ProcessRunner {
+            /** @var list<array{string, int, int}> */
+            public array $calls = [];
+
+            public function run(array $command, string $input, int $timeoutSeconds, int $maxOutputBytes): string
+            {
+                $this->calls[] = [$command[0], $timeoutSeconds, $maxOutputBytes];
+
+                return $command[0] === 'pdfinfo' ? "Pages:          1\n" : '<pdf2xml/>';
+            }
+        };
+        $limits = new PopplerLimits(
+            pdfinfoTimeoutSeconds: 11,
+            pdfinfoMaxOutputBytes: 1_101,
+            pdftohtmlTimeoutSeconds: 22,
+            pdftohtmlMaxOutputBytes: 2_202,
+            pdfimagesTimeoutSeconds: 33,
+            pdfimagesMaxOutputBytes: 3_303,
+            pdftocairoPageTimeoutSeconds: 44,
+            pdftocairoPageMaxOutputBytes: 4_404,
+        );
+
+        (new PopplerRecorder($runner, $store, 60, $limits))->record('26.5151.02');
+
+        self::assertSame(
+            [['pdfinfo', 11, 1_101], ['pdftohtml', 22, 2_202], ['pdfimages', 33, 3_303], ['pdftocairo', 44, 4_404]],
+            $runner->calls,
+        );
+        $meta = json_decode((string) file_get_contents($store->metaPath('26.5151.02')), true);
+        self::assertSame($limits->toArray(), $meta['limits']);
+    }
+
     public function testRecordsTheLayoutWithSixtySecondsByDefault(): void
     {
         self::assertSame(60, PopplerRecorder::defaultLimits()->pdftohtmlTimeoutSeconds);
