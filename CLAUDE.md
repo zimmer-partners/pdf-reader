@@ -10,6 +10,8 @@ Done: the package skeleton, the document model (`PdfReader\Document`), `Document
 
 Next (decided 2026-12-04): the table roadmap in `docs/superpowers/specs/2026-12-04-table-reading-roadmap-design.md`, seven parts (foundations, conventions, layout analysis, page numbers, new table detection, schema 2.0, profile for financial reports). Part 1 is specified in `docs/superpowers/specs/2026-12-04-foundations-design.md`.
 
+Status of the roadmap (2026-12-05): part 1 (foundations) is implemented on `feature/table-foundations` (`PopplerLimits`, the library corpus of 8 documents, 20 reference tables, `bin/corpus tables`); release 1.1.0 follows the merge. Baseline of the standard profile: 3/20 tables found, 0/20 shapes, exact rows 0/391 (0.0 %), 85 missing numbers (the missing ones come from three pages that the parser reads only as graphic hints). Wishes of the reference check for later: bold text in cells is lost today, `colspan` for spanning headers only if no cell moves, margin footnote numbers right of tables should be kept if the result does not suffer. Next: part 2 (conventions), then 3 (layout analysis incl. columns).
+
 The design is in `docs/superpowers/specs/2026-11-29-pdf-reader-design.md`. `composer check` runs style, analysis, tests and the file size check. The PHPStan baseline holds the findings of the moved code (30 entries after the structure step). Reviews proved them false positives or harmless leftovers, none is a bug; the later alignment with the guidelines removes them.
 
 ## Package
