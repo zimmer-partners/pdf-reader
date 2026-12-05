@@ -94,10 +94,68 @@ final class TableMeasureTest extends TestCase
 
     public function testADocumentWithoutTablesFindsNothing(): void
     {
-        $score = (new TableMeasure())->score(self::reference([self::ABSCHREIBUNGEN]), [], '');
+        $score = (new TableMeasure())->score(self::reference([self::ABSCHREIBUNGEN, ['', '']]), [], '');
 
         self::assertFalse($score->found);
-        self::assertSame(1, $score->referenceRowCount);
+        self::assertSame(1, $score->referenceRowCount, 'the empty row does not count');
+    }
+
+    public function testATableSharingExactlyHalfOfTheCellsIsFound(): void
+    {
+        $reference = [self::HEADER, self::ABSCHREIBUNGEN, self::FINANZAUFWAND, self::FINANZERTRAG];
+
+        $score = (new TableMeasure())->score(self::reference($reference), [[self::HEADER, self::ABSCHREIBUNGEN]], '');
+
+        self::assertTrue($score->found, '6 of 12 cells');
+    }
+
+    public function testATableSharingJustUnderHalfOfTheCellsIsNotFound(): void
+    {
+        $reference = [self::HEADER, self::ABSCHREIBUNGEN, self::FINANZAUFWAND, self::FINANZERTRAG];
+
+        $score = (new TableMeasure())->score(self::reference($reference), [[self::HEADER, ['Abschreibungen', '-251.2']]], '');
+
+        self::assertFalse($score->found, '5 of 12 cells');
+    }
+
+    public function testACellValueIsSharedAsOftenAsTheCandidateHoldsIt(): void
+    {
+        $reference = [['Abschreibungen', '0.0'], ['Finanzaufwand', '0.0'], ['Finanzertrag', '0.0'], ['Personalaufwand', '0.0']];
+
+        $score = (new TableMeasure())->score(self::reference($reference), [[['0.0', 'Kennzahl']]], '');
+
+        self::assertFalse($score->found, 'one "0.0" in the candidate shares 1 of 8 cells, not 4');
+    }
+
+    public function testOfTwoCandidatesWithTheSameSharedCellsTheFirstIsChosen(): void
+    {
+        $reference = [self::HEADER, self::ABSCHREIBUNGEN];
+        $sameShape = [self::HEADER, ['x', 'y', 'z']];
+        $otherShape = [self::ABSCHREIBUNGEN];
+
+        $first = (new TableMeasure())->score(self::reference($reference), [$sameShape, $otherShape], '');
+        $swapped = (new TableMeasure())->score(self::reference($reference), [$otherShape, $sameShape], '');
+
+        self::assertTrue($first->shapeMatches);
+        self::assertFalse($swapped->shapeMatches);
+    }
+
+    public function testANumberIsFoundBeforeASentencePeriodAndAtTheStartOfTheText(): void
+    {
+        $reference = [['Abschreibungen', '238.5', '2027']];
+
+        $score = (new TableMeasure())->score(self::reference($reference), [], "2027 steigt. Wert 238.5.\nEnde 2025,2027");
+
+        self::assertSame([], $score->missingNumbers);
+    }
+
+    public function testANumberWithOtherDigitsAroundItIsMissing(): void
+    {
+        $reference = [['Wachstum', '–45 587', '2027', '4.5']];
+
+        $score = (new TableMeasure())->score(self::reference($reference), [], 'Wachstum 45587 im Jahr 12027, 20271 und 14.5 sowie 4.55');
+
+        self::assertSame(['45 587', '2027', '4.5'], $score->missingNumbers);
     }
 
     /**

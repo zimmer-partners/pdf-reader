@@ -11,7 +11,7 @@ namespace PdfReader\Corpus;
  */
 final class TableMeasure
 {
-    private const NUMBER_PATTERN = '/\d+(?:[’\'.,\x{00A0}\x{202F} ]\d+)*/u';
+    private const string NUMBER_PATTERN = '/\d+(?:[’\'‘´.,\x{00A0}\x{202F} ]\d+)*/u';
 
     /**
      * @param list<list<list<string>>> $documentTables the tables of the document, each a grid of cell texts
@@ -43,15 +43,23 @@ final class TableMeasure
     {
         $width = $grid === [] ? 0 : max(array_map(count(...), $grid));
         $padded = array_map(static fn(array $row): array => array_pad($row, $width, ''), $grid);
-        $padded = array_values(array_filter($padded, static fn(array $row): bool => array_filter($row, static fn(string $cell): bool => $cell !== '') !== []));
+        $padded = array_values(array_filter($padded, fn(array $row): bool => !$this->isRowEmpty($row)));
         $keep = [];
         for ($column = 0; $column < $width; ++$column) {
-            if (array_filter(array_column($padded, $column), static fn(string $cell): bool => $cell !== '') !== []) {
+            if (!$this->isRowEmpty(array_column($padded, $column))) {
                 $keep[] = $column;
             }
         }
 
         return array_map(static fn(array $row): array => array_map(static fn(int $column): string => $row[$column], $keep), $padded);
+    }
+
+    /**
+     * @param array<int, string> $cells the cells of a row, or of a column
+     */
+    private function isRowEmpty(array $cells): bool
+    {
+        return array_filter($cells, static fn(string $cell): bool => $cell !== '') === [];
     }
 
     /**
@@ -161,12 +169,21 @@ final class TableMeasure
         foreach ($this->nonEmptyCells($rows) as $cell) {
             preg_match_all(self::NUMBER_PATTERN, $cell, $matches);
             foreach ($matches[0] as $number) {
-                if (!str_contains($documentText, $number)) {
+                if (!$this->containsNumber($documentText, $number)) {
                     $missing[] = $number;
                 }
             }
         }
 
         return $missing;
+    }
+
+    /**
+     * Whether the number stands in the text with no digit directly before or after it and no digit group continuing it
+     * (`2027` is not in `12027` or `2027.5`, but in `2027.` and `2025,2027`).
+     */
+    private function containsNumber(string $text, string $number): bool
+    {
+        return preg_match('/(?<!\d)(?<!\d[’\'‘´.,])' . preg_quote($number, '/') . '(?!\d|[’\'‘´.,]\d)/u', $text) === 1;
     }
 }
