@@ -41,6 +41,8 @@ final readonly class Profile
      * @param Conventions          $conventions the words and patterns the stages were built with; the stages get them
      *                                          at their construction, so a profile with other stages must be built
      *                                          with the same object
+     * @param ColumnReading        $columnReading how the layout reader finds text columns; the version of a profile
+     *                                          that reads measured columns must say so (see standard())
      *
      * @throws InvalidArgumentException when the name or the version is empty or not valid UTF-8
      */
@@ -49,6 +51,7 @@ final readonly class Profile
         public string $version,
         public array $stages,
         public Conventions $conventions = new Conventions(),
+        public ColumnReading $columnReading = ColumnReading::Splitter,
     ) {
         if ($name === '' || $version === '') {
             throw new InvalidArgumentException('A profile needs a name and a version: they are part of the cache key.');
@@ -72,12 +75,16 @@ final readonly class Profile
      * the first paragraph.
      *
      * With other conventions the version is the standard version plus a fingerprint of the conventions, so that cached
-     * results of other conventions never mix.
+     * results of other conventions never mix; measured columns add "+columns-measured" for the same reason.
      */
-    public static function standard(Conventions $conventions = new Conventions()): self
+    public static function standard(Conventions $conventions = new Conventions(), ColumnReading $columnReading = ColumnReading::Splitter): self
     {
         $lineJoiner = new LineJoiner();
         $version = $conventions == new Conventions() ? self::STANDARD_VERSION : self::STANDARD_VERSION . '+' . $conventions->fingerprint();
+
+        if ($columnReading === ColumnReading::Measured) {
+            $version .= '+columns-measured';
+        }
 
         return new self(self::STANDARD_NAME, $version, [
             new RunningHeaderRemover($conventions),
@@ -91,7 +98,7 @@ final readonly class Profile
             new ParagraphBuilder($lineJoiner),
             new FigureHintInserter(new FigureFilter()),
             new TitleExtractor($conventions),
-        ], $conventions);
+        ], $conventions, $columnReading);
     }
 
     /**
@@ -100,7 +107,7 @@ final readonly class Profile
      */
     public function withIdentity(string $name, string $version): self
     {
-        return new self($name, $version, $this->stages, $this->conventions);
+        return new self($name, $version, $this->stages, $this->conventions, $this->columnReading);
     }
 
     /**
@@ -156,7 +163,7 @@ final readonly class Profile
      */
     private function withStages(array $stages): self
     {
-        return new self($this->name, $this->version, $stages, $this->conventions);
+        return new self($this->name, $this->version, $stages, $this->conventions, $this->columnReading);
     }
 
     /**

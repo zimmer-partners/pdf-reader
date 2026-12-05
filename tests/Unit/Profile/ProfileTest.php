@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Profile;
 
 use InvalidArgumentException;
+use PdfReader\Profile\ColumnReading;
 use PdfReader\Profile\Conventions;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\FigureHintInserter;
@@ -103,6 +104,46 @@ final class ProfileTest extends TestCase
             $profile->withoutStage(TitleExtractor::class),
         ] as $changed) {
             self::assertSame($conventions, $changed->conventions);
+        }
+    }
+
+    public function testTheStandardProfileReadsColumnsWithTheSplitterAndKeepsItsVersion(): void
+    {
+        $profile = Profile::standard();
+
+        self::assertSame(ColumnReading::Splitter, $profile->columnReading);
+        self::assertSame('1', $profile->version);
+        self::assertSame(ColumnReading::Splitter, (new Profile('test', '1', []))->columnReading);
+    }
+
+    public function testMeasuredColumnsGiveTheStandardProfileAVersionOfItsOwn(): void
+    {
+        self::assertSame('1+columns-measured', Profile::standard(columnReading: ColumnReading::Measured)->version);
+    }
+
+    public function testMeasuredColumnsAndOtherConventionsJoinTheirVersionParts(): void
+    {
+        $conventions = new Conventions(pageWord: 'Page');
+
+        self::assertSame(
+            '1+' . $conventions->fingerprint() . '+columns-measured',
+            Profile::standard($conventions, ColumnReading::Measured)->version,
+        );
+    }
+
+    public function testEveryChangeOfAProfileKeepsItsColumnReading(): void
+    {
+        $profile = Profile::standard(columnReading: ColumnReading::Measured);
+        $stage = new TitleExtractor();
+
+        foreach ([
+            $profile->withIdentity('custom', '2'),
+            $profile->withStageReplaced(TitleExtractor::class, $stage),
+            $profile->withStageInsertedBefore(TitleExtractor::class, $stage),
+            $profile->withStageInsertedAfter(TitleExtractor::class, $stage),
+            $profile->withoutStage(TitleExtractor::class),
+        ] as $changed) {
+            self::assertSame(ColumnReading::Measured, $changed->columnReading);
         }
     }
 
