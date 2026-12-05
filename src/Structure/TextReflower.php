@@ -7,6 +7,7 @@ namespace PdfReader\Structure;
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\Document;
 use PdfReader\Document\TextBlock;
+use PdfReader\Profile\Conventions;
 
 /**
  * Turns the raw output of pdftotext (hard line breaks, pages separated by form feeds) into readable blocks.
@@ -20,7 +21,6 @@ final class TextReflower
 {
     /** A closing bracket is not a sentence end: "(siehe Antwort 2)" continues the sentence. */
     private const SENTENCE_END_PATTERN = '/[.!?:;»"]$/u';
-    private const PAGE_NUMBER_PATTERN = '/^(?:Seite\s+)?\d{1,3}(?:\s*(?:\/|von)\s*\d{1,3})?$/u';
     private const NUMBER_ONLY_PATTERN = '/^\d{2}\.\d{3,5}(?:\.\d{1,3})?$/u';
     private const LIST_MARKER_ONLY_PATTERN = '/^(?:\d{1,2}[.)]|[a-z]\)|[•–-])$/u';
     private const LIST_ITEM_START_PATTERN = '/^(?:\d{1,2}[.)]|[a-z]\)|[•–])\s+\S/u';
@@ -42,7 +42,12 @@ final class TextReflower
     private const MIN_TITLE_LENGTH = 25;
     private const MAX_TITLE_LENGTH = 300;
 
-    public function __construct(private readonly LineJoiner $lineJoiner = new LineJoiner()) {}
+    private readonly string $pageNumberPattern;
+
+    public function __construct(private readonly LineJoiner $lineJoiner = new LineJoiner(), Conventions $conventions = new Conventions())
+    {
+        $this->pageNumberPattern = $conventions->pageNumberPattern();
+    }
 
     public function reflow(string $rawText): Document
     {
@@ -165,13 +170,13 @@ final class TextReflower
                 continue;
             }
 
-            foreach ([$filled[0], $filled[array_key_last($filled)]] as $index) {
-                if (preg_match(self::PAGE_NUMBER_PATTERN, $lines[$index]) === 1) {
-                    $lines[$index] = '';
-                }
-            }
+            $edges = [$filled[0], $filled[array_key_last($filled)]];
 
-            $pages[$pageIndex] = $lines;
+            $pages[$pageIndex] = array_map(
+                fn(string $line, int $index): string => in_array($index, $edges, true) && preg_match($this->pageNumberPattern, $line) === 1 ? '' : $line,
+                $lines,
+                array_keys($lines),
+            );
         }
 
         return $pages;

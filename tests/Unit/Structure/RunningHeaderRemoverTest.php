@@ -6,6 +6,7 @@ namespace PdfReader\Tests\Unit\Structure;
 
 use PdfReader\Tests\Support\LayoutBuilder;
 use PdfReader\Layout\LayoutPage;
+use PdfReader\Profile\Conventions;
 use PdfReader\Structure\RunningHeaderRemover;
 use PdfReader\Structure\StructureDraft;
 use PHPUnit\Framework\TestCase;
@@ -43,6 +44,22 @@ final class RunningHeaderRemoverTest extends TestCase
         $pages = [LayoutBuilder::page([...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), LayoutBuilder::line('2', 1200.0, height: 13.0)])];
 
         self::assertSame(['Fliesstext'], $this->texts($this->remove($pages)));
+    }
+
+    public function testReadsThePageNumberWordsFromTheConventions(): void
+    {
+        $pages = [LayoutBuilder::page([...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), LayoutBuilder::line('Page 3 of 7', 1200.0, height: 13.0)])];
+        $english = new Conventions(pageWord: 'Page', pageOfWords: ['of']);
+
+        self::assertSame(['Fliesstext'], $this->texts($this->remove($pages, $english)));
+        self::assertSame(['Fliesstext', 'Page 3 of 7'], $this->texts($this->remove($pages)));
+    }
+
+    public function testKeepsARepeatedKindOfLabelOfOtherConventions(): void
+    {
+        $pages = [LayoutBuilder::page([...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), LayoutBuilder::line('Publiziert am 3. Juli', 1201.0, left: 94.0, height: 13.0), LayoutBuilder::line('Seite 3', 1201.0, left: 747.0, height: 13.0)])];
+
+        self::assertSame(['Fliesstext', 'Publiziert am 3. Juli', 'Seite 3'], $this->texts($this->remove($pages, new Conventions(pageWord: 'Page'))));
     }
 
     public function testKeepsRepeatedTextOutsideTheHeaderAndFooterZones(): void
@@ -117,9 +134,9 @@ final class RunningHeaderRemoverTest extends TestCase
     /**
      * @param list<LayoutPage> $pages
      */
-    private function remove(array $pages): StructureDraft
+    private function remove(array $pages, Conventions $conventions = new Conventions()): StructureDraft
     {
-        return (new RunningHeaderRemover())->apply(StructureDraft::fromLayout(LayoutBuilder::layout($pages)));
+        return (new RunningHeaderRemover($conventions))->apply(StructureDraft::fromLayout(LayoutBuilder::layout($pages)));
     }
 
     /**

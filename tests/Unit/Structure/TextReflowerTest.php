@@ -7,6 +7,7 @@ namespace PdfReader\Tests\Unit\Structure;
 use PdfReader\Tests\Support\Fixtures;
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\TextBlock;
+use PdfReader\Profile\Conventions;
 use PdfReader\Structure\TextReflower;
 use PHPUnit\Framework\TestCase;
 
@@ -122,6 +123,15 @@ final class TextReflowerTest extends TestCase
             ['Änderung von Bau- und Strassenlinien sowie Zu- oder Wegfahrten.'],
             $this->reflowToTexts("Änderung von Bau-\nund Strassenlinien sowie Zu-\noder Wegfahrten.\n"),
         );
+    }
+
+    public function testReadsThePageNumberWordsFromTheConventions(): void
+    {
+        $text = "Page 1\nErste Seite Text.\n1" . self::PAGE_BREAK . "2\nZweite Seite Text.\nPage 2 of 2";
+        $english = new Conventions(pageWord: 'Page', pageOfWords: ['of']);
+
+        self::assertSame(['Erste Seite Text.', 'Zweite Seite Text.'], array_map(static fn(TextBlock $block): string => $block->text, (new TextReflower(conventions: $english))->reflow($text)->blocks));
+        self::assertNotSame(['Erste Seite Text.', 'Zweite Seite Text.'], $this->reflowToTexts($text));
     }
 
     public function testRemovesPageNumbersAtTheStartAndEndOfAPage(): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Structure;
 
 use PdfReader\Layout\LayoutLine;
+use PdfReader\Profile\Conventions;
 
 /**
  * Removes what is printed on every page and does not belong to the text: page numbers and running headers or footers.
@@ -22,9 +23,16 @@ final class RunningHeaderRemover implements StructureStage
     private const ZONE_SHARE = 0.12;
     private const MIN_REPEATING_PAGES = 3;
     private const MIN_REPEATING_SHARE = 0.25;
-    private const PAGE_NUMBER_PATTERN = '/^(?:Seite\s+)?\d{1,3}(?:\s*(?:\/|von)\s*\d{1,3})?$/u';
-    /** A page number that cannot be anything else: with the word "Seite". "14 / 21" can be two tram lines in a table. */
-    private const LABELLED_PAGE_NUMBER_PATTERN = '/^Seite\s+\d{1,3}(?:\s*(?:\/|von)\s*\d{1,3})?$/u';
+
+    private readonly string $pageNumberPattern;
+    /** A page number that cannot be anything else: with the page word. "14 / 21" can be two tram lines in a table. */
+    private readonly string $labelledPageNumberPattern;
+
+    public function __construct(Conventions $conventions = new Conventions())
+    {
+        $this->pageNumberPattern = $conventions->pageNumberPattern();
+        $this->labelledPageNumberPattern = $conventions->labelledPageNumberPattern();
+    }
 
     public function apply(StructureDraft $draft): StructureDraft
     {
@@ -37,7 +45,7 @@ final class RunningHeaderRemover implements StructureStage
             if ($item->line !== null && $this->isInHeaderOrFooterZone($item)) {
                 $text = $item->line->text;
 
-                if (preg_match(self::PAGE_NUMBER_PATTERN, $text) === 1 || count($pagesByKey[$this->repetitionKey($text)] ?? []) >= $minimumPages) {
+                if (preg_match($this->pageNumberPattern, $text) === 1 || count($pagesByKey[$this->repetitionKey($text)] ?? []) >= $minimumPages) {
                     continue;
                 }
 
@@ -93,7 +101,7 @@ final class RunningHeaderRemover implements StructureStage
     {
         $lastRun = $line->runs[array_key_last($line->runs)] ?? null;
 
-        return count($line->runs) >= 2 && $lastRun !== null && preg_match(self::LABELLED_PAGE_NUMBER_PATTERN, trim($lastRun->text)) === 1;
+        return count($line->runs) >= 2 && $lastRun !== null && preg_match($this->labelledPageNumberPattern, trim($lastRun->text)) === 1;
     }
 
     /**
