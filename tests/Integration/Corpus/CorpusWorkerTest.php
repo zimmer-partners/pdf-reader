@@ -36,6 +36,7 @@ final class CorpusWorkerTest extends TestCase
         $this->runWorker($this->root . '/store', $this->root . '/out');
 
         self::assertFileEquals(self::FIXTURES . '/corpus/worker-motion-23.5123.01.txt', $this->root . '/out/23.5123.01.txt');
+        self::assertJson((string) file_get_contents($this->root . '/out/23.5123.01.tables.json'));
     }
 
     public function testWritesAFailedLineForADocumentThatCannotBeStructured(): void
@@ -46,6 +47,7 @@ final class CorpusWorkerTest extends TestCase
         $this->runWorker($this->root . '/store', $this->root . '/out');
 
         self::assertStringStartsWith('FAILED: ', (string) file_get_contents($this->root . '/out/broken.txt'));
+        self::assertFileDoesNotExist($this->root . '/out/broken.tables.json');
     }
 
     public function testRefusesAWrongNumberOfArguments(): void
