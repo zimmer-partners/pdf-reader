@@ -35,14 +35,8 @@ final class ColumnAnalysis
     private const MIN_PAGES_WITH_SAME_EDGE = 1;
     private const MIN_ROWS_OF_TEXT_WITHOUT_EDGE_SUPPORT = 5;
 
-    /** A page is as wide as another when their widths differ by at most this. */
-    private const SAME_PAGE_WIDTH_TOLERANCE_IN_PIXELS = 1.0;
-
-    private const MIN_SPREAD_WIDTH_FACTOR = 1.3;
-    private const MIN_SPREAD_ASPECT_RATIO = 1.25;
-
-    /** "Most pages are as wide as this one" means more than half of them. */
-    private const MIN_SHARE_OF_PAGES_WITH_SPREAD_WIDTH = 0.5;
+    /** A page is a candidate for a spread when its width differs from twice the portrait width by at most this share. */
+    private const SPREAD_WIDTH_TOLERANCE = 0.05;
 
     private readonly ColumnBandSplitter $splitter;
     private readonly SpreadGutterFinder $gutterFinder;
@@ -63,8 +57,8 @@ final class ColumnAnalysis
     public function analyse(array $pages): array
     {
         $bodyFontSize = $this->findBodyFontSize($pages);
-        $commonPageWidth = $this->findCommonPageWidth($pages);
-        $sectionsOfPages = array_map(fn(PageFragments $page): array => $this->cutPageIntoSections($page, $commonPageWidth, $this->shareOfPagesWithWidthOf($page, $pages)), $pages);
+        $portraitWidth = $this->findCommonPortraitWidth($pages);
+        $sectionsOfPages = array_map(fn(PageFragments $page): array => $this->cutPageIntoSections($page, $portraitWidth), $pages);
         $candidatesOfSections = array_map(fn(array $sections): array => array_map(fn(array $section): array => $this->findCandidates($section['rows']), $sections), $sectionsOfPages);
         $candidatesOfPages = array_map(static fn(array $candidatesOfPage): array => array_merge(...$candidatesOfPage), $candidatesOfSections);
 
@@ -84,20 +78,22 @@ final class ColumnAnalysis
     }
 
     /**
-     * The width that most pages of the document have.
+     * The width that most portrait pages (narrower than high) of the document have, null when it has no portrait page.
      *
      * @param list<PageFragments> $pages
      */
-    private function findCommonPageWidth(array $pages): float
+    private function findCommonPortraitWidth(array $pages): ?float
     {
         $pagesOfWidth = [];
 
         foreach ($pages as $page) {
-            $key = (string) round($page->width);
-            $pagesOfWidth[$key] = ($pagesOfWidth[$key] ?? 0) + 1;
+            if ($page->width < $page->height) {
+                $key = (string) round($page->width);
+                $pagesOfWidth[$key] = ($pagesOfWidth[$key] ?? 0) + 1;
+            }
         }
 
-        $commonWidth = 0.0;
+        $commonWidth = null;
         $mostPages = 0;
 
         foreach ($pagesOfWidth as $key => $count) {
@@ -111,23 +107,13 @@ final class ColumnAnalysis
     }
 
     /**
-     * @param list<PageFragments> $pages
-     */
-    private function shareOfPagesWithWidthOf(PageFragments $page, array $pages): float
-    {
-        $pagesOfSameWidth = array_filter($pages, static fn(PageFragments $other): bool => abs($other->width - $page->width) <= self::SAME_PAGE_WIDTH_TOLERANCE_IN_PIXELS);
-
-        return count($pagesOfSameWidth) / count($pages);
-    }
-
-    /**
      * The page as one section, or as the sections of its two halves when it is a double-page spread.
      *
      * @return list<array{rows: list<non-empty-list<TextFragment>>, half: 'left'|'right'|null}>
      */
-    private function cutPageIntoSections(PageFragments $page, float $commonPageWidth, float $shareOfPagesWithThisWidth): array
+    private function cutPageIntoSections(PageFragments $page, ?float $portraitWidth): array
     {
-        $gutterX = $this->findGutterOfSpread($page, $commonPageWidth, $shareOfPagesWithThisWidth);
+        $gutterX = $this->findGutterOfSpread($page, $portraitWidth);
 
         if ($gutterX === null) {
             return [['rows' => FragmentRows::of($page->fragments), 'half' => null]];
@@ -142,22 +128,19 @@ final class ColumnAnalysis
     }
 
     /**
-     * A page is a spread when it is much wider than the common page width, or, when most pages are as wide as it, when
-     * it is much wider than high and has a gutter through the whole text height.
+     * A page is a spread when its width is within 5 % of twice the width of the portrait pages of the document and it
+     * has a gutter through the whole text height. A landscape page of a portrait document is no spread; a document made
+     * only of spreads has no portrait page and so none is recognised (a known limit).
      *
      * @return float|null the x of the gutter, null for a page that is no spread
      */
-    private function findGutterOfSpread(PageFragments $page, float $commonPageWidth, float $shareOfPagesWithThisWidth): ?float
+    private function findGutterOfSpread(PageFragments $page, ?float $portraitWidth): ?float
     {
-        $gutterX = $this->gutterFinder->findCenterOfWidestGutter($page);
-
-        if ($page->width >= self::MIN_SPREAD_WIDTH_FACTOR * $commonPageWidth) {
-            return $gutterX ?? $page->width / 2;
+        if ($portraitWidth === null || abs($page->width - 2 * $portraitWidth) > self::SPREAD_WIDTH_TOLERANCE * 2 * $portraitWidth) {
+            return null;
         }
 
-        $isWide = $page->height > 0.0 && $page->width / $page->height >= self::MIN_SPREAD_ASPECT_RATIO;
-
-        return $isWide && $shareOfPagesWithThisWidth > self::MIN_SHARE_OF_PAGES_WITH_SPREAD_WIDTH ? $gutterX : null;
+        return $this->gutterFinder->findCenterOfWidestGutter($page);
     }
 
     /**

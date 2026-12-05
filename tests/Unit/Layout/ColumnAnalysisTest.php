@@ -101,7 +101,7 @@ final class ColumnAnalysisTest extends TestCase
 
     public function testTheLeftPageOfASpreadComesBeforeTheRightPageAndEveryRegionNamesItsHalf(): void
     {
-        $regions = $this->analyse('gr-26.0720.01-bvb-gb-p5', 'gr-26.0720.01-bvb-gb-p6', 'gr-26.0720.01-bvb-gb-p10');
+        $regions = $this->analyseWithPortraitPages(892.0, 1262.0, 'gr-26.0720.01-bvb-gb-p5', 'gr-26.0720.01-bvb-gb-p6', 'gr-26.0720.01-bvb-gb-p10');
         $halves = array_map(static fn(Region $region): ?string => $region->half, $regions);
 
         self::assertNotContains(null, $halves);
@@ -111,7 +111,7 @@ final class ColumnAnalysisTest extends TestCase
 
     public function testASpreadOfTwoPagesOfTwoTextColumnsHasTwoColumnsInEachHalf(): void
     {
-        $regions = $this->analyse('gr-26.0720.01-bvb-gb-p6', 'gr-26.0720.01-bvb-gb-p5', 'gr-26.0720.01-bvb-gb-p10');
+        $regions = $this->analyseWithPortraitPages(892.0, 1262.0, 'gr-26.0720.01-bvb-gb-p6', 'gr-26.0720.01-bvb-gb-p5', 'gr-26.0720.01-bvb-gb-p10');
 
         foreach (['left', 'right'] as $half) {
             $textColumns = $this->findTextColumnsOf($regions, $half);
@@ -124,7 +124,7 @@ final class ColumnAnalysisTest extends TestCase
 
     public function testASpreadOfOneColumnAndTwoColumnsMeasuresTheEditorialInTheRightHalfOnly(): void
     {
-        $regions = $this->analyse('gr-26.0720.01-bvb-gb-p5', 'gr-26.0720.01-bvb-gb-p6', 'gr-26.0720.01-bvb-gb-p10');
+        $regions = $this->analyseWithPortraitPages(892.0, 1262.0, 'gr-26.0720.01-bvb-gb-p5', 'gr-26.0720.01-bvb-gb-p6', 'gr-26.0720.01-bvb-gb-p10');
 
         self::assertSame([], $this->findTextColumnsOf($regions, 'left'));
 
@@ -142,7 +142,7 @@ final class ColumnAnalysisTest extends TestCase
 
     public function testASpreadOfTwoTablesHasNoTextColumns(): void
     {
-        $regions = $this->analyse('gr-26.0720.01-bvb-gb-p10', 'gr-26.0720.01-bvb-gb-p5', 'gr-26.0720.01-bvb-gb-p6');
+        $regions = $this->analyseWithPortraitPages(892.0, 1262.0, 'gr-26.0720.01-bvb-gb-p10', 'gr-26.0720.01-bvb-gb-p5', 'gr-26.0720.01-bvb-gb-p6');
 
         self::assertNotSame([], $regions);
         self::assertNotContains(null, array_map(static fn(Region $region): ?string => $region->half, $regions));
@@ -170,6 +170,56 @@ final class ColumnAnalysisTest extends TestCase
         return new PageFragments($page->width, $page->height, array_merge(...$rows));
     }
 
+    public function testALandscapePageOfAPortraitDocumentIsNoSpread(): void
+    {
+        // The synopsis has pages of 892 x 1262 px and landscape pages of 1262 x 892 px; 1262 is not twice 892.
+        foreach ($this->analyseWithPortraitPages(892.0, 1262.0, 'gr-23.5237.03-synopse-p25') as $region) {
+            self::assertNull($region->half);
+        }
+    }
+
+    public function testALandscapeTablePageOfAPortraitDocumentIsNoSpreadAndItsRowsAreNotCut(): void
+    {
+        $regions = $this->analyseWithPortraitPages(892.0, 1262.0, 'bl-afp-2027-2030-p405');
+
+        self::assertNotSame([], $regions);
+
+        foreach ($regions as $region) {
+            self::assertNull($region->half);
+            self::assertNotSame(RegionKind::TextColumns, $region->kind);
+        }
+    }
+
+    public function testADocumentWithoutPortraitPagesHasNoSpreads(): void
+    {
+        // The documented limit: a document made only of spreads is not recognised.
+        foreach ($this->analyse('gr-26.0720.01-bvb-gb-p5', 'gr-26.0720.01-bvb-gb-p6') as $region) {
+            self::assertNull($region->half);
+        }
+    }
+
+    public function testAPageTwiceAsWideAsThePortraitPagesWithoutAGutterIsNoSpread(): void
+    {
+        $page = LayoutFixture::page('zp-lebenslauf-p2');
+        $wide = new PageFragments(2 * $page->width, $page->height, $page->fragments);
+
+        foreach (new ColumnAnalysis()->analyse([$page, $wide])[1] as $region) {
+            self::assertNull($region->half);
+        }
+    }
+
+    /**
+     * A page whose width is not twice the width of the portrait pages is no candidate, even when it has a gutter.
+     */
+    public function testAGutterAloneDoesNotMakeASpread(): void
+    {
+        $regions = $this->analyseWithPortraitPages(500.0, 1262.0, 'gr-26.0720.01-bvb-gb-p5');
+
+        foreach ($regions as $region) {
+            self::assertNull($region->half);
+        }
+    }
+
     /**
      * @param list<Region> $regions
      *
@@ -188,5 +238,19 @@ final class ColumnAnalysisTest extends TestCase
         $pages = array_map(LayoutFixture::page(...), $names);
 
         return new ColumnAnalysis()->analyse($pages)[0];
+    }
+
+    /**
+     * Like analyse(), with portrait pages of the document before the fixtures (the pages are the sizes recorded in the
+     * corpus; the analysis only needs their size to know what a spread of this document looks like).
+     *
+     * @return list<Region> the regions of the first fixture
+     */
+    private function analyseWithPortraitPages(float $width, float $height, string ...$names): array
+    {
+        $portraitPages = [new PageFragments($width, $height, []), new PageFragments($width, $height, [])];
+        $pages = [...$portraitPages, ...array_map(LayoutFixture::page(...), $names)];
+
+        return new ColumnAnalysis()->analyse($pages)[count($portraitPages)];
     }
 }
