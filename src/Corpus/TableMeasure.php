@@ -180,10 +180,15 @@ final class TableMeasure
 
     /**
      * Whether the number stands in the text with no digit directly before or after it and no digit group continuing it
-     * (`2027` is not in `12027` or `2027.5`, but in `2027.` and `2025,2027`).
+     * (`2027` is not in `12027` or `2027.5`, but in `2027.` and `2025,2027`). A space, a no-break space or a narrow
+     * no-break space followed by exactly three digits (not a decimal part) continues a number, so `234` is not in
+     * `1 234 567`; a space before a number that no digit precedes does not.
      */
     private function containsNumber(string $text, string $number): bool
     {
-        return preg_match('/(?<!\d)(?<!\d[’\'‘´.,])' . preg_quote($number, '/') . '(?!\d|[’\'‘´.,]\d)/u', $text) === 1;
+        $space = '\x{0020}\x{00A0}\x{202F}';
+        $afterDigit = preg_match('/^\d{3}$/', $number) === 1 ? '(?<!\d[' . $space . '])' : '';
+
+        return preg_match('/(?<!\d)(?<!\d[’\'‘´.,])' . $afterDigit . preg_quote($number, '/') . '(?!\d|[’\'‘´.,]\d|[' . $space . ']\d{3}(?!\d|[’\'‘´.,]\d))/u', $text) === 1;
     }
 }

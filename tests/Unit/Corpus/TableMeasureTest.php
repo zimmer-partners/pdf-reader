@@ -158,6 +158,24 @@ final class TableMeasureTest extends TestCase
         self::assertSame(['45 587', '2027', '4.5'], $score->missingNumbers);
     }
 
+    public function testAGroupOfADigitGroupedNumberIsNotFoundInsideIt(): void
+    {
+        $reference = [['Total', '234', '567', '1 234', '991']];
+
+        $score = (new TableMeasure())->score(self::reference($reference), [], "Total 1 234 567\u{00A0}und 1 234 Franken, 8\u{00A0}991");
+
+        self::assertSame(['234', '567', '991'], $score->missingNumbers);
+    }
+
+    public function testAStandaloneNumberAfterAWordIsFoundNextToSpacedText(): void
+    {
+        $reference = [['Total', '234', '1 234']];
+
+        $score = (new TableMeasure())->score(self::reference($reference), [], 'Betrag x 234 y und 1 234 Franken');
+
+        self::assertSame([], $score->missingNumbers);
+    }
+
     /**
      * @param list<list<string>> $rows
      */
