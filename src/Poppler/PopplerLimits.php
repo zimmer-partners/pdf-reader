@@ -44,6 +44,8 @@ final readonly class PopplerLimits
     }
 
     /**
+     * @internal Used by the corpus tool, which records the limits next to a recording.
+     *
      * @return array<string, int> by the names of the constructor parameters
      */
     public function toArray(): array
@@ -52,6 +54,8 @@ final readonly class PopplerLimits
     }
 
     /**
+     * @internal Used by the corpus tool to apply a --limits file.
+     *
      * @param array<array-key, mixed> $changes limits by name, for example read from a JSON file
      *
      * @throws InvalidArgumentException for an unknown name, a value that is no whole number or not positive
