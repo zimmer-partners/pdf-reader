@@ -56,7 +56,7 @@ Other documents of the corpus show more conventions: the appendix of the budget 
 | New table detection | a new stage in a new profile, not a change of `TableDetector`/`TableBuilder`; the standard profile takes it over only when it is better on both corpora |
 | Schema | all breaking changes in **one** major version 2.0: table semantics, number values per cell, PDF page and printed page per block |
 | Measure | a corpus of public documents with tables and a reference of 20 hand-checked tables; more only if the new table reading fails on them |
-| Corpus documents | budget report Basel-Stadt 2027, report of the Finanzkommission on it (26.5533.01), Q&A of the EFD on the OECD minimum tax (April 2023), budget draft 2027 of Zürich, AFP 2027–2030 of Basel-Landschaft; more examples from the user later. The appendix of the budget report is not public yet and stays out until it is published |
+| Corpus documents | budget report Basel-Stadt 2027, report of the Finanzkommission on it (26.5533.01), Q&A of the EFD on the OECD minimum tax (April 2023), budget draft 2027 of Zürich, AFP 2027–2030 of Basel-Landschaft, the CV of zimmer.partners (two columns, charts in a loose layout); more examples from the user later. The appendix of the budget report is not public yet and stays out until it is published |
 
 ## Parts
 
