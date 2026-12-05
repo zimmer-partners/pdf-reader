@@ -24,6 +24,9 @@ final readonly class ReaderSettings
      * @param (\Closure(): float)|null      $clock                   seconds since the epoch, replaceable in tests
      * @param PopplerLimits                 $popplerLimits           the resource limits of the poppler programs; PdfReader builds its
      *                                                               extractor from them when it gets none
+     *                                                               The cache key ignores them: a reader with lower limits can cache a
+     *                                                               poorer document that a reader with raised limits then gets, so readers
+     *                                                               that share a cache directory should share their limits
      *
      * @throws InvalidArgumentException when a limit is not positive
      */
