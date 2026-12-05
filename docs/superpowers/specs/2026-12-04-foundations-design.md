@@ -51,11 +51,14 @@ A new value object `PdfReader\Poppler\PopplerLimits` (readonly, public API) hold
 | `zh-budgetentwurf-2027` | Zürich, budget draft 2027, appendix 2 (11 pages, InDesign) | https://www.zh.ch/content/dam/zhweb/bilder-dokumente/themen/steuern-finanzen/kantonsfinanzen/konsolidierter-entwicklungs--und-finanzplan/kef/kef-2027/pdf/Budgetentwurf.pdf |
 | `bl-afp-2027-2030` | Basel-Landschaft, Aufgaben- und Finanzplan 2027–2030 (446 pages, InDesign) | https://bl-api.webcloud7.ch/politik-und-behorden/direktionen/finanz-und-kirchendirektion/finanzverwaltung/aufgaben-und-finanzplan-1/pdf-afp/afp-2027-2030.pdf/@@download/file/AFP%202027%E2%80%932030.pdf |
 | `zp-lebenslauf` | CV of zimmer.partners (4 pages, Pages on iOS, 20.8 MB): pages 1, 2 and 4 in two columns, page 3 bar charts in a loose layout; for the column measure of part 3, no reference table | https://zimmer.partners/media/pages/home/abe1a1cf52-1796476455/moritz-zimmer-lebenslauf.pdf |
+| `gr-26.0720.01-bvb-gb` | Annual report 2025 of the BVB to the Grosser Rat, 26.0720.01 (38 pages, double-page spreads; an editorial in two text columns with a side column; tables) | https://grosserrat.bs.ch/dokumente/100412/000000412721.pdf |
+| `gr-23.5237.03-synopse` | Synopsis of the Grosser Rat, 23.5237.03 (44 pages, Word; "Geltendes Recht" next to the proposal in two text columns read row by row) | https://grosserrat.bs.ch/dokumente/100409/000000409075.pdf |
 
 Notes on the documents:
 - The appendix of the budget report is not public yet and stays out of the corpus.
 - The EFD document comes from its address, not from the local copy, which is another PDF build of the same text.
 - The drawing of page 1 of the CV is 20 MB (the photo is embedded in the SVG), over every drawing limit; its graphic hints are lost, which does not matter for the columns.
+- The two documents of the Grosser Rat also belong to the bs-docs corpus (same SHA-256 as there); here they stand for the column measure of part 3: real text columns, spreads and synopses. The BVB report is 11.5 MB, under the limit of 25 MB.
 - The user adds more examples later, preferably with clear layouts of two or three columns.
 
 ## 3. Reference tables and the table measure

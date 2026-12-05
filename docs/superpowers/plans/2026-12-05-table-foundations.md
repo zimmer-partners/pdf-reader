@@ -43,7 +43,7 @@
 | `src/Corpus/TableScore.php`, `src/Corpus/TableMeasure.php` (new, internal) | found, shape, exact rows, missing numbers of one reference table |
 | `src/Corpus/TableMeasureReport.php` (new, internal) | the printed report of one snapshot or of two |
 | `src/Corpus/TableMeasureCommand.php` (new, internal) | `bin/corpus tables [A [B]] [--tables DIR]`: reads snapshots, runs the measure, prints |
-| `tests/Corpus/manifest.tsv`, `tests/Corpus/limits.json` (new) | the six documents of the library corpus; the raised limits |
+| `tests/Corpus/manifest.tsv`, `tests/Corpus/limits.json` (new) | the eight documents of the library corpus; the raised limits |
 | `tests/Corpus/tables/index.tsv`, `tests/Corpus/tables/<table id>.csv` (new) | the 20 reference tables, confirmed by the user |
 | `README.md`, `CLAUDE.md` | settings, corpus options, `tables`, status |
 
@@ -1020,8 +1020,8 @@ Done by the main session (it downloads and needs the network).
 }
 ```
 
-- [ ] **Step 2:** Add the six documents of the spec (section 2) with `php bin/corpus add ID URL --limits tests/Corpus/limits.json --max-pages 500`, in this order: `bs-budget-2027`, `bs-fkom-budget-2027`, `efd-oecd-qa-2023-04`, `zh-budgetentwurf-2027`, `bl-afp-2027-2030`, `zp-lebenslauf` (addresses in the spec). Each `add` writes the SHA-256 into the manifest and records the document.
-  Expected: six lines `added …`, each followed by `fetch: 1 recorded, 0 skipped (too many pages), 0 problems`. If a document fails (a limit), raise only that limit in `limits.json`, delete `var/corpus/poppler/<id>/` and run `php bin/corpus fetch <id> --limits tests/Corpus/limits.json --max-pages 500` again.
+- [ ] **Step 2:** Add the eight documents of the spec (section 2) with `php bin/corpus add ID URL --limits tests/Corpus/limits.json --max-pages 500`, in this order: `bs-budget-2027`, `bs-fkom-budget-2027`, `efd-oecd-qa-2023-04`, `zh-budgetentwurf-2027`, `bl-afp-2027-2030`, `zp-lebenslauf`, `gr-26.0720.01-bvb-gb`, `gr-23.5237.03-synopse` (addresses in the spec). Each `add` writes the SHA-256 into the manifest and records the document.
+  Expected: eight lines `added …`, each followed by `fetch: 1 recorded, 0 skipped (too many pages), 0 problems`. If a document fails (a limit), raise only that limit in `limits.json`, delete `var/corpus/poppler/<id>/` and run `php bin/corpus fetch <id> --limits tests/Corpus/limits.json --max-pages 500` again.
 - [ ] **Step 3:** Check `var/corpus/poppler/*/meta.json`: no `failedDrawings` except pages whose drawing is over the raised limit (budget report: pages 1 and 368 were over 8 MB; CV page 1 is 20 MB; note what remains).
 - [ ] **Step 4: Commit** (configuration, on the feature branch) `Chore: add the corpus of financial reports`.
 
@@ -1047,7 +1047,7 @@ Done by the main session with the user; a table enters the reference only after 
 Done by the main session.
 
 - [ ] **Step 1: bs-docs unchanged.** `php bin/corpus run 1.0.0 HEAD --store ../bs-docs/var/corpus`. Expected: no document changed (the limits keep today's values; the worker only adds the JSON files). Keep the output for the report.
-- [ ] **Step 2: Baseline.** `php bin/corpus run 1.0.0 HEAD`, then `php bin/corpus tables`. Expected: both snapshots structure all six documents; `tables` prints 20 lines and the summary. Save the summary for the plan of part 5 (it goes into that plan when it is written; note it in the session notes now).
+- [ ] **Step 2: Baseline.** `php bin/corpus run 1.0.0 HEAD`, then `php bin/corpus tables`. Expected: both snapshots structure all eight documents; `tables` prints 20 lines and the summary. Save the summary for the plan of part 5 (it goes into that plan when it is written; note it in the session notes now).
 - [ ] **Step 3: Review.** Code review of the branch by an Opus subagent (superpowers:requesting-code-review) against the spec and this plan; fix what it finds in separate commits.
 
 ---
