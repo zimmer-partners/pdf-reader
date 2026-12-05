@@ -322,7 +322,7 @@ public function testOtherConventionsChangeWhatAnAmountIs(): void
 
 - [ ] Add `'PdfReader\Profile\Conventions'` to the public list of `PublicApiTest` (next to `Profile`); run it.
 - [ ] **Proof, bs-docs:** commit everything; `bin/corpus run 1.1.0 HEAD --store ../bs-docs/var/corpus` (same invocation as the proof of part 1; look at the notes of Task 12 of `2026-12-05-table-foundations.md` and `bin/corpus` help for the exact options). Expected: 166 documents, 0 changed, guardrails ok. Any change is a failure: find the cause (see the note about `TitleExtractor` above) and report.
-- [ ] **Proof, library corpus:** `bin/corpus run 1.1.0 HEAD` (store `var/corpus`): 8 documents unchanged. `bin/corpus tables` on the head snapshot: `3/20 found, 0/20 shapes, exact rows 0/391 (0.0 %), 85 missing numbers`.
+- [ ] **Proof, library corpus:** `bin/corpus run 1.1.0 HEAD` (store `var/corpus`): 8 documents unchanged. `bin/corpus tables` on the head snapshot: `3/20 found, 0/20 shapes, exact rows 0/391 (0.0 %), 108 missing numbers`.
 - [ ] README: a short section "Conventions" after the settings text: what `Conventions` holds (the table of the spec), `Profile::standard(new Conventions(...))`, the cache version rule, and that the lettered headings and the renderer texts are not part of it. CLAUDE.md: status line "part 2 done", next part 3. Add the proof figures.
 - [ ] `composer check`. **Commit** `Docs: describe the conventions of a profile`
 

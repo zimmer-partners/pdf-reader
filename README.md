@@ -37,11 +37,34 @@ Problems that only cost a detail (an unreadable layout, a failing image list or 
 
 **Two steps.** `openPdf($bytes)` looks the PDF up in the cache and otherwise counts its pages (and refuses a PDF that is too long); it returns an `OpenedPdf` with `isCached()` and `pageCount`. `parseDocument()` on it converts. Use this when a page has to be sent between the two, for example a frame with a loading hint while a large document is converted. The time budget of the conversion starts in `openPdf`.
 
+## Conventions
+
+`PdfReader\Profile\Conventions` holds the words and patterns of one language and one kind of document that the stages need. The defaults are those of the documents of the Grosser Rat Basel-Stadt (German, Swiss number format). A project that reads other documents passes its own values:
+
+```php
+use PdfReader\Profile\Conventions;
+
+$profile = Profile::standard(new Conventions(businessNumberPattern: '\d{4}\/\d{3}'));
+```
+
+| Parameter | Meaning |
+| --- | --- |
+| `pageWord`, `pageOfWords`, `maxPageNumberDigits` | how a page number is written ("Seite 3 von 7", "3 / 7") |
+| `contentsTitles`, `defaultContentsTitle` | what a table of contents is called |
+| `businessNumberPattern` | what a business number looks like (a regular expression without delimiters; a slash is written `\/`) |
+| `thousandsSeparators`, `currencyWords`, `currencyPrefixWords`, `millionWord` | how an amount is written |
+
+Words are quoted, so they may contain characters of regular expressions. An invalid value throws an `InvalidArgumentException`.
+
+**Cache version.** With the default conventions the profile version is `1`; with other conventions it is `1+<fingerprint>`, so cached results of different conventions never mix. A project that builds a profile by hand gives it its own version (see `Profile::withIdentity()`).
+
+**Not part of the conventions:** the lettered headings ("A.", "B."), the texts of the renderers (they are German and fixed for now) and the number values themselves. A space as a thousands separator is not supported by the table stages yet, because `isSeveralAmounts` splits a cell on whitespace.
+
 ## Public API
 
 Semantic versioning (from release 1.0.0) covers every class, interface and enum that is **not** marked `@internal` in its class docblock; a marked type may change or go in any release. This is checked by `tests/Unit/PublicApiTest.php`: a new class in `src/` fails the test until it is either marked `@internal` or added to the public list there.
 
-- **Public**: the facade (`PdfReader`, `ReaderSettings`, `OpenedPdf`), the exceptions, the document model (`Document`, `TextBlock`, `BlockKind`, `TableRow`, `TableCell`, `CellAlignment`, `TocEntry`, `FootnoteMarker`), `Profile`, the stage contract (`StructureStage`, `StructureDraft`, `FlowItem`, `FlowBounds` and the layout data `PdfLayout`, `LayoutPage`, `LayoutLine`, `LayoutRun`, `OutlineEntry`, `PageSize`, `PdfImage`, `VectorRegion`, `VectorRegionScan`), the stages themselves (a project names them in `Profile::withStageReplaced()` and the like), the poppler extractor (`PdfTextExtractor`, `PopplerPdfTextExtractor`, `PopplerLimits`, `TimeBudget`), the renderers (`Renderer`, `JsonRenderer`, `HtmlRenderer`, `MarkdownRenderer`, `ReferenceLinker`), the cache (`ParseCache`, `FileParseCache`, `CacheKey`) and the corpus extension points (`CorpusCommand`, `PdfSource`, `FilePdfSource`, `UrlPdfSource`).
+- **Public**: the facade (`PdfReader`, `ReaderSettings`, `OpenedPdf`), the exceptions, the document model (`Document`, `TextBlock`, `BlockKind`, `TableRow`, `TableCell`, `CellAlignment`, `TocEntry`, `FootnoteMarker`), `Profile`, `Conventions`, the stage contract (`StructureStage`, `StructureDraft`, `FlowItem`, `FlowBounds` and the layout data `PdfLayout`, `LayoutPage`, `LayoutLine`, `LayoutRun`, `OutlineEntry`, `PageSize`, `PdfImage`, `VectorRegion`, `VectorRegionScan`), the stages themselves (a project names them in `Profile::withStageReplaced()` and the like), the poppler extractor (`PdfTextExtractor`, `PopplerPdfTextExtractor`, `PopplerLimits`, `TimeBudget`), the renderers (`Renderer`, `JsonRenderer`, `HtmlRenderer`, `MarkdownRenderer`, `ReferenceLinker`), the cache (`ParseCache`, `FileParseCache`, `CacheKey`) and the corpus extension points (`CorpusCommand`, `PdfSource`, `FilePdfSource`, `UrlPdfSource`).
 - **Internal**: the helpers of the stages (for example `LinePitches`, `ListMarker`, `TableBuilder`), the layout readers, the render helpers (`Html`, `LinkDetector`, the inline formatters), `ProcessRunner`, `PdfConverter`, `DocumentStructurer` and the rest of the corpus tool. The stages are public, their helpers are not: write a stage against `StructureStage`, `StructureDraft` and `FlowItem`, not against the helpers. Constructor parameters of an internal type (such as the readers of `PopplerPdfTextExtractor`) are test seams.
 - **Two version numbers that are not the release number**: `Document::SCHEMA_VERSION` is the version of the raw data (`toArray()` / the JSON of `JsonRenderer`); `CacheKey::FORMAT_VERSION` is the version of the cache format and of the heuristics behind it. Each changes on its own, a raised cache format version only empties the cache and breaks no code, and neither is the version of the library.
 
