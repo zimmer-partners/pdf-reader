@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Profile;
+
+use InvalidArgumentException;
+
+/**
+ * The words and patterns of one language and one kind of document that the stages need: how a page number is written,
+ * what the table of contents is called, what a business number looks like and how an amount is written. The defaults
+ * are those of the documents of the Grosser Rat Basel-Stadt (German, Swiss number format).
+ *
+ * A profile carries its conventions; the stages that need them get them from there. Words are quoted, so they may
+ * contain characters of regular expressions. The business number pattern is the one regular expression a project
+ * writes itself (without delimiters).
+ */
+final readonly class Conventions
+{
+    /**
+     * @param list<string> $pageOfWords          between the page and the page count ("3 / 7", "3 von 7")
+     * @param list<string> $contentsTitles       the titles of a table of contents, compared case-insensitively
+     * @param list<string> $thousandsSeparators  single characters between groups of three digits
+     * @param list<string> $currencyWords        words that may follow an amount
+     * @param list<string> $currencyPrefixWords  words that may stand before an amount
+     * @param string       $millionWord          follows an amount ("0.5 Mio."); its final dot is optional in the text
+     *
+     * @throws InvalidArgumentException when a value is empty, a separator is not one character or the business number
+     *                                  pattern is not a valid regular expression
+     */
+    public function __construct(
+        public string $pageWord = 'Seite',
+        public array $pageOfWords = ['/', 'von'],
+        public int $maxPageNumberDigits = 3,
+        public array $contentsTitles = ['inhalt', 'inhaltsverzeichnis', 'verzeichnis'],
+        public string $defaultContentsTitle = 'Inhalt',
+        public string $businessNumberPattern = '\d{2}\.\d{3,5}\.\d{1,3}',
+        public array $thousandsSeparators = ['’', '‘', '\'', '´', '.'],
+        public array $currencyWords = ['CHF', 'Fr.', 'Franken', 'EUR'],
+        public array $currencyPrefixWords = ['CHF', 'Fr.', 'EUR'],
+        public string $millionWord = 'Mio.',
+    ) {
+        $this->check($pageWord !== '', 'pageWord');
+        $this->checkWords($pageOfWords, 'pageOfWords');
+        $this->check($maxPageNumberDigits >= 1, 'maxPageNumberDigits');
+        $this->checkWords($contentsTitles, 'contentsTitles');
+        $this->check($defaultContentsTitle !== '', 'defaultContentsTitle');
+        $this->check($businessNumberPattern !== '' && @preg_match('/' . $businessNumberPattern . '/u', '') !== false, 'businessNumberPattern');
+        $this->checkWords($thousandsSeparators, 'thousandsSeparators');
+        $this->check(array_filter($thousandsSeparators, static fn(string $separator): bool => mb_strlen($separator) !== 1) === [], 'thousandsSeparators');
+        $this->checkWords($currencyWords, 'currencyWords');
+        $this->checkWords($currencyPrefixWords, 'currencyPrefixWords');
+        $this->check($millionWord !== '', 'millionWord');
+    }
+
+    /** A page number, with or without the word and the page count: "12", "Seite 12", "12 / 40", "Seite 12 von 40". */
+    public function pageNumberPattern(): string
+    {
+        return '/^(?:' . self::quote($this->pageWord) . '\s+)?' . $this->pageNumberCore() . '$/u';
+    }
+
+    /** A page number that cannot be anything else: with the page word. */
+    public function labelledPageNumberPattern(): string
+    {
+        return '/^' . self::quote($this->pageWord) . '\s+' . $this->pageNumberCore() . '$/u';
+    }
+
+    public function contentsTitlePattern(): string
+    {
+        return '/^(?:' . implode('|', array_map(self::quote(...), $this->contentsTitles)) . ')$/iu';
+    }
+
+    /**
+     * A short fingerprint of all values, for the version of a profile that is built with other conventions.
+     *
+     * @internal
+     */
+    public function fingerprint(): string
+    {
+        return substr(hash('sha256', json_encode(get_object_vars($this), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)), 0, 12);
+    }
+
+    /**
+     * @internal for the stages: a word as it stands in a regular expression with the delimiter `/`
+     */
+    public static function quote(string $word): string
+    {
+        return preg_quote($word, '/');
+    }
+
+    private function pageNumberCore(): string
+    {
+        $digits = '\d{1,' . $this->maxPageNumberDigits . '}';
+        $of = implode('|', array_map(self::quote(...), $this->pageOfWords));
+
+        return $digits . '(?:\s*(?:' . $of . ')\s*' . $digits . ')?';
+    }
+
+    /**
+     * @param list<string> $words
+     */
+    private function checkWords(array $words, string $parameter): void
+    {
+        $this->check($words !== [] && array_filter($words, static fn(string $word): bool => $word === '') === [], $parameter);
+    }
+
+    private function check(bool $valid, string $parameter): void
+    {
+        if (!$valid) {
+            throw new InvalidArgumentException(sprintf('The convention "%s" is empty or invalid.', $parameter));
+        }
+    }
+}

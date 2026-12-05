@@ -35,6 +35,7 @@ final class PublicApiTest extends TestCase
         'PdfReader\Document\TocEntry',
         // Profile and the stages
         'PdfReader\Profile\Profile',
+        'PdfReader\Profile\Conventions',
         'PdfReader\Structure\StructureStage',
         'PdfReader\Structure\StructureDraft',
         'PdfReader\Structure\FlowItem',
