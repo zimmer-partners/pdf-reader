@@ -1,0 +1,489 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="154" position="absolute" top="0" left="0" height="1262" width="892">
+	<fontspec id="60" size="11" family="KMIQVY+OCRFOffcPro" color="#ed1b24"/>
+	<fontspec id="61" size="14" family="KMIQVY+OCRFOffcPro" color="#ed1b24"/>
+	<fontspec id="62" size="11" family="KMIQVY+UniversLTPro45Light,Bold" color="#231f20"/>
+	<fontspec id="63" size="11" family="KMIQVY+UniversLTPro45Light" color="#231f20"/>
+	<fontspec id="68" size="8" family="KMIQVY+UniversLTPro45Light" color="#231f20"/>
+	<fontspec id="69" size="9" family="KMIQVY+UniversLTPro45Light,Bold" color="#231f20"/>
+	<fontspec id="70" size="12" family="KMIQVY+Wingdings2" color="#231f20"/>
+	<fontspec id="71" size="9" family="KMIQVY+UniversLTPro45Light" color="#231f20"/>
+	<fontspec id="72" size="9" family="KMIQVY+UniversLTPro45Light" color="#ffffff"/>
+	<fontspec id="73" size="2" family="KMIQVY+UniversLTPro45Light" color="#ffffff"/>
+	<fontspec id="74" size="9" family="KMIQVY+Wingdings2" color="#231f20"/>
+	<fontspec id="65" size="30" family="KMIQVY+OCRFOffcPro" color="#ed1b24"/>
+	<fontspec id="7" size="12" family="KMIQVY+OCRFOT" color="#ed1b24"/>
+<text top="17" left="85" width="43" height="13" font="60"><a href="bl-afp-2027-2030.html#2">SEITE 6</a></text>
+<text top="64" left="86" width="91" height="17" font="61">INDIKATOREN</text>
+<text top="101" left="792" width="8" height="15" font="62"><b>B</b></text>
+<text top="101" left="366" width="38" height="15" font="62"><b>Einheit</b></text>
+<text top="101" left="432" width="36" height="15" font="62"><b>R 2025</b></text>
+<text top="101" left="497" width="36" height="15" font="62"><b>B 2026</b></text>
+<text top="101" left="562" width="36" height="15" font="62"><b>B 2027</b></text>
+<text top="101" left="625" width="38" height="15" font="62"><b>F 2028 </b></text>
+<text top="101" left="689" width="38" height="15" font="62"><b>F 2029 </b></text>
+<text top="101" left="753" width="38" height="15" font="62"><b>F 2030 </b></text>
+<text top="120" left="448" width="19" height="14" font="63">628</text>
+<text top="120" left="512" width="19" height="14" font="63">602</text>
+<text top="120" left="577" width="19" height="14" font="63">639</text>
+<text top="120" left="640" width="19" height="14" font="63">639</text>
+<text top="120" left="767" width="19" height="14" font="63">639</text>
+<text top="120" left="703" width="19" height="14" font="63">639</text>
+<text top="120" left="791" width="6" height="14" font="63">1</text>
+<text top="120" left="371" width="33" height="14" font="63">Anzahl</text>
+<text top="120" left="85" width="140" height="14" font="63">A1 Betreute Mitarbeitende</text>
+<text top="136" left="454" width="13" height="14" font="63">45</text>
+<text top="136" left="518" width="13" height="14" font="63">50</text>
+<text top="136" left="583" width="13" height="14" font="63">50</text>
+<text top="136" left="646" width="13" height="14" font="63">50</text>
+<text top="136" left="773" width="13" height="14" font="63">50</text>
+<text top="136" left="709" width="13" height="14" font="63">50</text>
+<text top="136" left="371" width="33" height="14" font="63">Anzahl</text>
+<text top="136" left="85" width="119" height="14" font="63">B1 Erledigte Vorstösse</text>
+<text top="152" left="448" width="18" height="14" font="63">318</text>
+<text top="152" left="512" width="19" height="14" font="63">300</text>
+<text top="152" left="577" width="19" height="14" font="63">300</text>
+<text top="152" left="639" width="19" height="14" font="63">300</text>
+<text top="152" left="766" width="19" height="14" font="63">300</text>
+<text top="152" left="703" width="19" height="14" font="63">300</text>
+<text top="152" left="371" width="33" height="14" font="63">Anzahl</text>
+<text top="152" left="85" width="46" height="14" font="63">B2 RRB</text>
+<text top="168" left="454" width="13" height="14" font="63">58</text>
+<text top="168" left="518" width="13" height="14" font="63">40</text>
+<text top="168" left="583" width="13" height="14" font="63">45</text>
+<text top="168" left="646" width="13" height="14" font="63">45</text>
+<text top="168" left="773" width="13" height="14" font="63">45</text>
+<text top="168" left="709" width="13" height="14" font="63">45</text>
+<text top="168" left="371" width="33" height="14" font="63">Anzahl</text>
+<text top="168" left="85" width="44" height="14" font="63">B3 LRV</text>
+<text top="184" left="454" width="12" height="14" font="63">16</text>
+<text top="184" left="519" width="12" height="14" font="63">18</text>
+<text top="184" left="584" width="12" height="14" font="63">18</text>
+<text top="184" left="646" width="12" height="14" font="63">18</text>
+<text top="184" left="773" width="12" height="14" font="63">18</text>
+<text top="184" left="710" width="12" height="14" font="63">18</text>
+<text top="184" left="371" width="33" height="14" font="63">Anzahl</text>
+<text top="184" left="85" width="163" height="14" font="63">B4 Vernehmlassungen an Bund</text>
+<text top="200" left="454" width="13" height="14" font="63">33</text>
+<text top="200" left="518" width="13" height="14" font="63">50</text>
+<text top="200" left="583" width="13" height="14" font="63">45</text>
+<text top="200" left="646" width="13" height="14" font="63">45</text>
+<text top="200" left="773" width="13" height="14" font="63">45</text>
+<text top="200" left="709" width="13" height="14" font="63">45</text>
+<text top="200" left="371" width="33" height="14" font="63">Anzahl</text>
+<text top="200" left="85" width="166" height="14" font="63">C1 Beschwerdeentscheide und </text>
+<text top="214" left="108" width="111" height="14" font="63">Rechtsmittelverfahren</text>
+<text top="229" left="450" width="17" height="14" font="63">117</text>
+<text top="229" left="513" width="18" height="14" font="63">120</text>
+<text top="229" left="578" width="18" height="14" font="63">120</text>
+<text top="229" left="640" width="18" height="14" font="63">120</text>
+<text top="229" left="767" width="18" height="14" font="63">120</text>
+<text top="229" left="703" width="18" height="14" font="63">120</text>
+<text top="229" left="371" width="33" height="14" font="63">Anzahl</text>
+<text top="229" left="85" width="237" height="14" font="63">C2 Vorprüfungen und Genehmigungsakte von </text>
+<text top="244" left="108" width="67" height="14" font="63">Reglementen</text>
+<text top="259" left="448" width="19" height="14" font="63">343</text>
+<text top="259" left="512" width="19" height="14" font="63">650</text>
+<text top="259" left="577" width="19" height="14" font="63">400</text>
+<text top="259" left="639" width="19" height="14" font="63">400</text>
+<text top="259" left="766" width="19" height="14" font="63">400</text>
+<text top="259" left="703" width="19" height="14" font="63">400</text>
+<text top="259" left="791" width="6" height="14" font="63">2</text>
+<text top="259" left="371" width="33" height="14" font="63">Anzahl</text>
+<text top="259" left="85" width="177" height="14" font="63">C3 Anfragen zu Gemeindethemen</text>
+<text top="275" left="454" width="13" height="14" font="63">83</text>
+<text top="275" left="518" width="13" height="14" font="63">84</text>
+<text top="275" left="583" width="13" height="14" font="63">84</text>
+<text top="275" left="646" width="13" height="14" font="63">84</text>
+<text top="275" left="773" width="13" height="14" font="63">84</text>
+<text top="275" left="709" width="13" height="14" font="63">84</text>
+<text top="275" left="371" width="33" height="14" font="63">Anzahl</text>
+<text top="275" left="85" width="192" height="14" font="63">C4 Gemeinden ohne Bilanzfehlbetrag</text>
+<text top="291" left="454" width="13" height="14" font="63">86</text>
+<text top="291" left="518" width="13" height="14" font="63">86</text>
+<text top="291" left="583" width="13" height="14" font="63">86</text>
+<text top="291" left="646" width="13" height="14" font="63">86</text>
+<text top="291" left="773" width="13" height="14" font="63">86</text>
+<text top="291" left="709" width="13" height="14" font="63">86</text>
+<text top="291" left="371" width="33" height="14" font="63">Anzahl</text>
+<text top="291" left="85" width="225" height="14" font="63">C5 Gemeindeabschlüsse ohne wesentliche </text>
+<text top="306" left="108" width="84" height="14" font="63">Beanstandungen</text>
+<text top="321" left="426" width="40" height="14" font="63">132'600</text>
+<text top="321" left="491" width="40" height="14" font="63">132'708</text>
+<text top="321" left="556" width="40" height="14" font="63">128'371</text>
+<text top="321" left="619" width="39" height="14" font="63">124'178</text>
+<text top="321" left="747" width="39" height="14" font="63">116'090</text>
+<text top="321" left="682" width="40" height="14" font="63">120'218</text>
+<text top="321" left="791" width="6" height="14" font="63">3</text>
+<text top="321" left="371" width="33" height="14" font="63">Anzahl</text>
+<text top="321" left="85" width="206" height="14" font="63">D1 Kirchenmitglieder der Landeskirchen</text>
+<text top="353" left="111" width="685" height="14" font="63">Gründe für die Erhöhung sind insbesondere Teilzeitanstellungen, befristete Ersatzanstellungen aufgrund von Mutterschaft oder Krankheit, </text>
+<text top="368" left="111" width="668" height="14" font="63">die Besetzung von Vakanzen, neue Stellen in der Steuerverwaltung und der Aufbau der kantonalen Cyberorganisation. Dieser Indikator </text>
+<text top="383" left="111" width="478" height="14" font="63">bezieht sich auf die Anzahl der Mitarbeitenden, nicht auf die Anzahl der Vollzeitäquivalente (FTE).</text>
+<text top="352" left="85" width="9" height="14" font="63"> 1</text>
+<text top="398" left="111" width="676" height="14" font="63">Der mit dem AFP 2025-2028 eingeführte Indikator «Anfragen zu Gemeindethemen» wurde anhand des Gemeinderats-Wahljahres 2023 </text>
+<text top="413" left="111" width="620" height="14" font="63">budgetiert, welches aussergewöhnlich viele Anfragen aufwies. In der Folge wurde der Fokus vermehrt auf die Schulung von </text>
+<text top="428" left="111" width="671" height="14" font="63">Gemeindebehörden gelegt, was sich auszuzahlen scheint. Zudem besteht ein Trend zu weniger Anfragen, welche dafür umfangreicher </text>
+<text top="443" left="111" width="124" height="14" font="63">und komplexer ausfallen.</text>
+<text top="397" left="85" width="9" height="14" font="63"> 2</text>
+<text top="458" left="111" width="676" height="14" font="63">In den vergangenen Jahren führte der konsequente Rückgang der Mitgliederzahlen zu abnehmenden Kantonsbeiträgen. Voraussichtlich </text>
+<text top="473" left="111" width="679" height="14" font="63">wird sich dies auch in den kommenden Jahren fortsetzen. Die Entwicklung der Mitgliederzahlen berechnet sich anhand des Mittelwerts </text>
+<text top="488" left="111" width="681" height="14" font="63">der letzten 3 Jahre, um aktuellere Tendenzen besser abzubilden. Es handelt sich jeweils um den Wert per Ende September des Vorjahres.</text>
+<text top="457" left="85" width="9" height="14" font="63"> 3</text>
+<text top="545" left="86" width="67" height="17" font="61">PROJEKTE</text>
+<text top="585" left="628" width="10" height="9" font="68">Q4</text>
+<text top="585" left="615" width="10" height="9" font="68">Q3</text>
+<text top="585" left="602" width="10" height="9" font="68">Q2</text>
+<text top="585" left="589" width="10" height="9" font="68">Q1</text>
+<text top="585" left="577" width="10" height="9" font="68">Q4</text>
+<text top="585" left="564" width="10" height="9" font="68">Q3</text>
+<text top="585" left="551" width="10" height="9" font="68">Q2</text>
+<text top="585" left="538" width="10" height="9" font="68">Q1</text>
+<text top="585" left="525" width="10" height="9" font="68">Q4</text>
+<text top="585" left="513" width="10" height="9" font="68">Q3</text>
+<text top="585" left="500" width="10" height="9" font="68">Q2</text>
+<text top="585" left="487" width="10" height="9" font="68">Q1</text>
+<text top="585" left="474" width="10" height="9" font="68">Q4</text>
+<text top="585" left="461" width="10" height="9" font="68">Q3</text>
+<text top="585" left="449" width="10" height="9" font="68">Q2</text>
+<text top="585" left="436" width="10" height="9" font="68">Q1</text>
+<text top="585" left="423" width="10" height="9" font="68">Q4</text>
+<text top="585" left="410" width="10" height="9" font="68">Q3</text>
+<text top="585" left="398" width="10" height="9" font="68">Q2</text>
+<text top="585" left="385" width="10" height="9" font="68">Q1</text>
+<text top="575" left="351" width="27" height="15" font="62"><b>Start</b></text>
+<text top="573" left="786" width="8" height="15" font="62"><b>B</b></text>
+<text top="565" left="600" width="28" height="15" font="62"><b> 2030</b></text>
+<text top="565" left="395" width="28" height="15" font="62"><b> 2026</b></text>
+<text top="565" left="447" width="28" height="15" font="62"><b> 2027</b></text>
+<text top="565" left="498" width="28" height="15" font="62"><b> 2028</b></text>
+<text top="565" left="549" width="28" height="15" font="62"><b> 2029</b></text>
+<text top="589" left="667" width="0" height="12" font="69"><b>Ter</b></text>
+<text top="577" left="667" width="0" height="12" font="69"><b>mine</b></text>
+<text top="589" left="714" width="0" height="12" font="69"><b>K</b></text>
+<text top="584" left="714" width="0" height="12" font="69"><b>ost</b></text>
+<text top="570" left="714" width="0" height="12" font="69"><b>en</b></text>
+<text top="589" left="766" width="0" height="12" font="69"><b>Qualität</b></text>
+<text top="575" left="86" width="68" height="15" font="62"><b>Bezeichnung</b></text>
+<text top="606" left="86" width="226" height="14" font="63">VAGS-Projekt «Trägerschaft und Finanzierung </text>
+<text top="620" left="86" width="71" height="14" font="63">Primarschule»</text>
+<text top="603" left="352" width="25" height="14" font="63">2024</text>
+<text top="603" left="787" width="6" height="14" font="63">1</text>
+<text top="603" left="658" width="9" height="13" font="70">P</text>
+<text top="603" left="705" width="9" height="13" font="70">P</text>
+<text top="603" left="758" width="9" height="13" font="70">P</text>
+<text top="638" left="86" width="194" height="14" font="63">VAGS-Projekt «Zukunft Feuerwehr BL»</text>
+<text top="635" left="352" width="25" height="14" font="63">2024</text>
+<text top="635" left="787" width="6" height="14" font="63">2</text>
+<text top="635" left="658" width="9" height="13" font="70">P</text>
+<text top="635" left="705" width="9" height="13" font="70">P</text>
+<text top="635" left="758" width="9" height="13" font="70">P</text>
+<text top="688" left="102" width="80" height="11" font="71">Projektverlängerung</text>
+<text top="676" left="102" width="87" height="11" font="71">geplante Projektdauer</text>
+<text top="701" left="102" width="99" height="11" font="71">Projekt vorzeitig beendet</text>
+<text top="664" left="251" width="3" height="11" font="72">t</text>
+<text top="676" left="251" width="33" height="11" font="71">auf Kurs</text>
+<text top="687" left="251" width="0" height="2" font="73">t</text>
+<text top="689" left="251" width="83" height="11" font="71">Zusatzaufwand nötig</text>
+<text top="700" left="251" width="0" height="2" font="73">t</text>
+<text top="702" left="251" width="46" height="11" font="71">Ziel verfehlt</text>
+<text top="677" left="229" width="9" height="13" font="70">P</text>
+<text top="678" left="239" width="3" height="11" font="71"> </text>
+<text top="690" left="230" width="8" height="9" font="74">å</text>
+<text top="689" left="238" width="3" height="11" font="71"> </text>
+<text top="701" left="231" width="6" height="9" font="74">O</text>
+<text top="756" left="111" width="687" height="14" font="63">Das VAGS-Projekt «Trägerschaft und Finanzierung Primarschule» wird beendet. Stattdessen wird das Projekt «Gemeindeschulen+» an die </text>
+<text top="771" left="111" width="90" height="14" font="63">Hand genommen.</text>
+<text top="757" left="85" width="9" height="14" font="63"> 1</text>
+<text top="786" left="111" width="670" height="14" font="63">Der «Runde Tisch» wurde wieder eingesetzt. Er hat die Arbeit aufgenommen und berichtet dem Regierungsrat jährlich, erstmals im 3. </text>
+<text top="801" left="111" width="125" height="14" font="63">Quartal des Jahres 2026.</text>
+<text top="787" left="85" width="9" height="14" font="63"> 2</text>
+<text top="858" left="85" width="228" height="17" font="61">ERFOLGSRECHNUNG (IN MIO. CHF)</text>
+<text top="897" left="331" width="36" height="15" font="62"><b>R 2025</b></text>
+<text top="897" left="395" width="36" height="15" font="62"><b>B 2026</b></text>
+<text top="897" left="459" width="36" height="15" font="62"><b>B 2027</b></text>
+<text top="897" left="624" width="38" height="15" font="62"><b>F 2028 </b></text>
+<text top="897" left="688" width="38" height="15" font="62"><b>F 2029 </b></text>
+<text top="897" left="752" width="49" height="15" font="62"><b>F 2030  B</b></text>
+<text top="897" left="568" width="28" height="15" font="62"><b>Abw.</b></text>
+<text top="912" left="569" width="28" height="15" font="62"><b>VJ %</b></text>
+<text top="897" left="522" width="28" height="15" font="62"><b>Abw.</b></text>
+<text top="912" left="511" width="39" height="15" font="62"><b>VJ abs.</b></text>
+<text top="897" left="85" width="87" height="15" font="62"><b>Kt. Bezeichnung</b></text>
+<text top="935" left="791" width="6" height="14" font="63">1</text>
+<text top="935" left="336" width="31" height="14" font="63"> 1.945</text>
+<text top="935" left="400" width="31" height="14" font="63"> 2.139</text>
+<text top="935" left="463" width="31" height="14" font="63"> 2.931</text>
+<text top="935" left="519" width="31" height="14" font="63"> 0.792</text>
+<text top="935" left="627" width="31" height="14" font="63"> 2.937</text>
+<text top="935" left="691" width="31" height="14" font="63"> 2.937</text>
+<text top="935" left="756" width="31" height="14" font="63"> 2.812</text>
+<text top="935" left="572" width="24" height="14" font="63">37%</text>
+<text top="936" left="85" width="101" height="14" font="63">30 Personalaufwand</text>
+<text top="954" left="791" width="6" height="14" font="63">2</text>
+<text top="954" left="336" width="31" height="14" font="63"> 0.100</text>
+<text top="954" left="400" width="31" height="14" font="63"> 0.168</text>
+<text top="954" left="463" width="31" height="14" font="63"> 0.467</text>
+<text top="954" left="519" width="32" height="14" font="63"> 0.300</text>
+<text top="954" left="627" width="31" height="14" font="63"> 0.377</text>
+<text top="954" left="691" width="31" height="14" font="63"> 0.377</text>
+<text top="954" left="755" width="31" height="14" font="63"> 0.377</text>
+<text top="954" left="559" width="37" height="14" font="63">&gt;100%</text>
+<text top="955" left="85" width="191" height="14" font="63">31 Sach- und übriger Betriebsaufwand</text>
+<text top="974" left="791" width="6" height="14" font="63">3</text>
+<text top="974" left="329" width="38" height="14" font="63"> 84.304</text>
+<text top="974" left="393" width="38" height="14" font="63"> 82.250</text>
+<text top="974" left="457" width="38" height="14" font="63"> 90.921</text>
+<text top="974" left="519" width="31" height="14" font="63"> 8.671</text>
+<text top="974" left="621" width="38" height="14" font="63"> 90.622</text>
+<text top="974" left="685" width="38" height="14" font="63"> 90.447</text>
+<text top="974" left="749" width="37" height="14" font="63"> 90.274</text>
+<text top="974" left="574" width="22" height="14" font="63">11%</text>
+<text top="975" left="85" width="98" height="14" font="63">36 Transferaufwand</text>
+<text top="993" left="329" width="38" height="15" font="62"><b> 86.348</b></text>
+<text top="993" left="393" width="38" height="15" font="62"><b> 84.557</b></text>
+<text top="993" left="457" width="37" height="15" font="62"><b> 94.319</b></text>
+<text top="993" left="519" width="31" height="15" font="62"><b> 9.763</b></text>
+<text top="993" left="621" width="38" height="15" font="62"><b> 93.936</b></text>
+<text top="993" left="685" width="37" height="15" font="62"><b> 93.761</b></text>
+<text top="993" left="749" width="38" height="15" font="62"><b> 93.463</b></text>
+<text top="993" left="574" width="23" height="15" font="62"><b>12%</b></text>
+<text top="993" left="85" width="76" height="15" font="62"><b>Budgetkredite</b></text>
+<text top="1014" left="335" width="32" height="14" font="63"> 0.000</text>
+<text top="1015" left="85" width="90" height="14" font="63">34 Finanzaufwand</text>
+<text top="1033" left="329" width="38" height="15" font="62"><b> 86.348</b></text>
+<text top="1033" left="393" width="38" height="15" font="62"><b> 84.557</b></text>
+<text top="1033" left="457" width="37" height="15" font="62"><b> 94.319</b></text>
+<text top="1033" left="519" width="31" height="15" font="62"><b> 9.763</b></text>
+<text top="1033" left="621" width="38" height="15" font="62"><b> 93.936</b></text>
+<text top="1033" left="685" width="37" height="15" font="62"><b> 93.761</b></text>
+<text top="1033" left="749" width="38" height="15" font="62"><b> 93.463</b></text>
+<text top="1033" left="574" width="23" height="15" font="62"><b>12%</b></text>
+<text top="1033" left="85" width="76" height="15" font="62"><b>Total Aufwand</b></text>
+<text top="1054" left="791" width="6" height="14" font="63">4</text>
+<text top="1054" left="336" width="31" height="14" font="63">-0.191</text>
+<text top="1054" left="399" width="31" height="14" font="63">-3.070</text>
+<text top="1054" left="463" width="31" height="14" font="63">-0.045</text>
+<text top="1054" left="519" width="31" height="14" font="63"> 3.025</text>
+<text top="1054" left="627" width="31" height="14" font="63">-0.045</text>
+<text top="1054" left="691" width="31" height="14" font="63">-0.045</text>
+<text top="1054" left="755" width="31" height="14" font="63">-0.045</text>
+<text top="1054" left="572" width="24" height="14" font="63">99%</text>
+<text top="1055" left="85" width="152" height="14" font="63">41 Regalien und Konzessionen</text>
+<text top="1073" left="335" width="32" height="14" font="63"> 0.000</text>
+<text top="1074" left="85" width="58" height="14" font="63">42 Entgelte</text>
+<text top="1093" left="335" width="32" height="14" font="63">-4.000</text>
+<text top="1093" left="85" width="77" height="14" font="63">44 Finanzertrag</text>
+<text top="1112" left="791" width="6" height="14" font="63">5</text>
+<text top="1112" left="336" width="31" height="14" font="63">-2.850</text>
+<text top="1112" left="399" width="31" height="14" font="63">-0.950</text>
+<text top="1112" left="519" width="31" height="14" font="63"> 0.950</text>
+<text top="1112" left="567" width="29" height="14" font="63">100%</text>
+<text top="1113" left="85" width="85" height="14" font="63">46 Transferertrag</text>
+<text top="1132" left="335" width="32" height="15" font="62"><b>-7.042</b></text>
+<text top="1132" left="399" width="32" height="15" font="62"><b>-4.020</b></text>
+<text top="1132" left="463" width="32" height="15" font="62"><b>-0.045</b></text>
+<text top="1132" left="519" width="31" height="15" font="62"><b> 3.975</b></text>
+<text top="1132" left="627" width="32" height="15" font="62"><b>-0.045</b></text>
+<text top="1132" left="690" width="32" height="15" font="62"><b>-0.045</b></text>
+<text top="1132" left="755" width="32" height="15" font="62"><b>-0.045</b></text>
+<text top="1132" left="574" width="23" height="15" font="62"><b>99%</b></text>
+<text top="1132" left="85" width="62" height="15" font="62"><b>Total Ertrag</b></text>
+<text top="1152" left="329" width="38" height="15" font="62"><b> 79.307</b></text>
+<text top="1152" left="393" width="38" height="15" font="62"><b> 80.537</b></text>
+<text top="1152" left="458" width="37" height="15" font="62"><b> 94.274</b></text>
+<text top="1152" left="513" width="38" height="15" font="62"><b> 13.738</b></text>
+<text top="1152" left="621" width="38" height="15" font="62"><b> 93.891</b></text>
+<text top="1152" left="685" width="38" height="15" font="62"><b> 93.716</b></text>
+<text top="1152" left="749" width="37" height="15" font="62"><b> 93.418</b></text>
+<text top="1152" left="574" width="22" height="15" font="62"><b>17%</b></text>
+<text top="1152" left="85" width="137" height="15" font="62"><b>Ergebnis Erfolgsrechnung</b></text>
+<text top="373" left="1762" width="0" height="38" font="65">FKD</text>
+<text top="17" left="978" width="43" height="13" font="60">SEITE 7</text>
+<text top="65" left="1004" width="597" height="14" font="63">Die unter dem Titel «Personal» beschriebenen Entwicklungen führen zu einem entsprechend höheren Personalaufwand.</text>
+<text top="64" left="978" width="9" height="14" font="63"> 1</text>
+<text top="81" left="1004" width="682" height="14" font="63">Der Anstieg ist auf den beschlossenen ersten Aufbau der kantonalen Cyberorganisation zurückzuführen und beinhaltet überwiegend von </text>
+<text top="96" left="1004" width="219" height="14" font="63">der Zentralen Informatik transferierte Mittel.</text>
+<text top="80" left="978" width="9" height="14" font="63"> 2</text>
+<text top="111" left="1004" width="688" height="14" font="63">Die Annahme des Gegenvorschlags zur Gesetzesinitiative «Teilrevision des Finanzausgleichsgesetzes» führt zu jährlichen Mehrkosten von </text>
+<text top="126" left="1004" width="669" height="14" font="63">9.8 Millionen Franken. Die im Finanzausgleichsgesetz vorgegebenen Leistungen des Kantons an die Einwohnergemeinden infolge der </text>
+<text top="141" left="1004" width="674" height="14" font="63">Vermögenssteuerreform I werden letztmals im Jahr 2026 in Abhängigkeit der Vermögenssteuern der Gemeinden ausgerichtet. Ab dem </text>
+<text top="156" left="1004" width="670" height="14" font="63">Jahr 2027 wird die Kompensation von 9.5 Millionen Franken infolge der Vermögenssteuerreform I mit den von den Gemeinden an den </text>
+<text top="171" left="1004" width="618" height="14" font="63">Kanton bezahlten Kompensationsleistungen vollständig verrechnet. Somit bezahlt der Kanton den Einwohnergemeinden zur </text>
+<text top="186" left="1004" width="639" height="14" font="63">Kompensation vergangener Aufgabenverschiebungen noch einen jährlichen Betrag von 0.95 Millionen Franken. Zudem fallen die </text>
+<text top="201" left="1004" width="242" height="14" font="63">Kantonsbeiträge an die Landeskirchen tiefer aus.</text>
+<text top="110" left="978" width="9" height="14" font="63"> 3</text>
+<text top="216" left="1004" width="607" height="14" font="63">Die Schweizer Salinen AG entrichtet dem Kanton eine Konzessionsgebühr von 1 Franken pro Tonne Salz, welches aus den </text>
+<text top="231" left="1004" width="658" height="14" font="63">basellandschaftlichen Salzlagern gefördert wird. Aufgrund einer Drosselung der Produktion rechnet die Schweizer Salinen AG in den </text>
+<text top="246" left="1004" width="683" height="14" font="63">kommenden Jahren nur noch mit 25'000 statt 50'000 Tonnen pro Jahr. Entsprechend reduziert sich auch die Konzessionsgebühr. Für die </text>
+<text top="261" left="1004" width="668" height="14" font="63">erfolgte Konzessionsverlängerung entrichtet die Schweizer Salinen AG zudem eine Entschädigung von 17 Millionen Franken. Die erste </text>
+<text top="276" left="1004" width="358" height="14" font="63">Rate in der Höhe von 3 Millionen Franken wurde im Jahr 2026 geleistet.</text>
+<text top="215" left="978" width="9" height="14" font="63"> 4</text>
+<text top="291" left="1004" width="655" height="14" font="63">Die im Finanzausgleichsgesetz vorgegebenen Leistungen der Einwohnergemeinden an den Kanton zur Kompensation vergangener </text>
+<text top="306" left="1004" width="351" height="14" font="63">Aufgabenverschiebungen werden letztmals im Jahr 2026 ausgerichtet.</text>
+<text top="290" left="978" width="9" height="14" font="63"> 5</text>
+<text top="363" left="978" width="378" height="17" font="61">DETAILS TRANSFERAUFWAND UND -ERTRAG (IN MIO. CHF)</text>
+<text top="400" left="1176" width="15" height="15" font="62"><b>Kt.</b></text>
+<text top="400" left="1224" width="36" height="15" font="62"><b>R 2025</b></text>
+<text top="400" left="1288" width="36" height="15" font="62"><b>B 2026</b></text>
+<text top="400" left="1352" width="36" height="15" font="62"><b>B 2027</b></text>
+<text top="400" left="1517" width="38" height="15" font="62"><b>F 2028 </b></text>
+<text top="400" left="1581" width="38" height="15" font="62"><b>F 2029 </b></text>
+<text top="400" left="1645" width="48" height="15" font="62"><b>F 2030  B</b></text>
+<text top="400" left="1415" width="28" height="15" font="62"><b>Abw.</b></text>
+<text top="415" left="1404" width="39" height="15" font="62"><b>VJ abs.</b></text>
+<text top="400" left="1460" width="28" height="15" font="62"><b>Abw.</b></text>
+<text top="415" left="1461" width="28" height="15" font="62"><b>VJ %</b></text>
+<text top="437" left="1176" width="13" height="14" font="63">36</text>
+<text top="436" left="978" width="87" height="14" font="63">Verbandsbeiträge</text>
+<text top="435" left="1230" width="30" height="14" font="63"> 0.019</text>
+<text top="435" left="1292" width="31" height="14" font="63"> 0.030</text>
+<text top="435" left="1356" width="31" height="14" font="63"> 0.030</text>
+<text top="435" left="1411" width="32" height="14" font="63"> 0.000</text>
+<text top="435" left="1520" width="31" height="14" font="63"> 0.030</text>
+<text top="435" left="1584" width="31" height="14" font="63"> 0.030</text>
+<text top="435" left="1648" width="31" height="14" font="63"> 0.030</text>
+<text top="435" left="1471" width="18" height="14" font="63">0%</text>
+<text top="457" left="1176" width="13" height="14" font="63">36</text>
+<text top="455" left="1684" width="6" height="14" font="63">1</text>
+<text top="455" left="978" width="132" height="14" font="63">Beiträge an Landeskirchen</text>
+<text top="455" left="1229" width="31" height="14" font="63"> 8.615</text>
+<text top="455" left="1292" width="31" height="14" font="63"> 8.450</text>
+<text top="455" left="1357" width="31" height="14" font="63"> 8.181</text>
+<text top="455" left="1412" width="31" height="14" font="63">-0.269</text>
+<text top="455" left="1520" width="31" height="14" font="63"> 7.972</text>
+<text top="455" left="1584" width="31" height="14" font="63"> 7.797</text>
+<text top="455" left="1648" width="31" height="14" font="63"> 7.624</text>
+<text top="455" left="1468" width="21" height="14" font="63">-3%</text>
+<text top="476" left="1176" width="13" height="14" font="63">36</text>
+<text top="474" left="1684" width="6" height="14" font="63">2</text>
+<text top="475" left="978" width="168" height="14" font="63">Komp. Aufgabenverschiebung an </text>
+<text top="490" left="978" width="58" height="14" font="63">Gemeinden</text>
+<text top="474" left="1222" width="38" height="14" font="63"> 52.990</text>
+<text top="474" left="1286" width="38" height="14" font="63"> 51.090</text>
+<text top="474" left="1350" width="38" height="14" font="63"> 56.880</text>
+<text top="474" left="1412" width="31" height="14" font="63"> 5.790</text>
+<text top="474" left="1514" width="38" height="14" font="63"> 56.880</text>
+<text top="474" left="1578" width="38" height="14" font="63"> 56.880</text>
+<text top="474" left="1642" width="38" height="14" font="63"> 56.880</text>
+<text top="474" left="1466" width="22" height="14" font="63">11%</text>
+<text top="509" left="1176" width="13" height="14" font="63">36</text>
+<text top="507" left="1684" width="6" height="14" font="63">3</text>
+<text top="508" left="978" width="177" height="14" font="63">Lastenabgeltungen Finanzausgleich</text>
+<text top="507" left="1222" width="38" height="14" font="63"> 22.680</text>
+<text top="507" left="1286" width="38" height="14" font="63"> 22.680</text>
+<text top="507" left="1350" width="37" height="14" font="63"> 25.740</text>
+<text top="507" left="1412" width="31" height="14" font="63"> 3.060</text>
+<text top="507" left="1515" width="37" height="14" font="63"> 25.740</text>
+<text top="507" left="1578" width="37" height="14" font="63"> 25.740</text>
+<text top="507" left="1642" width="37" height="14" font="63"> 25.740</text>
+<text top="507" left="1465" width="23" height="14" font="63">13%</text>
+<text top="529" left="1176" width="13" height="14" font="63">46</text>
+<text top="527" left="1684" width="6" height="14" font="63">4</text>
+<text top="527" left="978" width="174" height="14" font="63">Komp. Aufgabenverschiebung von </text>
+<text top="542" left="978" width="58" height="14" font="63">Gemeinden</text>
+<text top="527" left="1228" width="31" height="14" font="63">-2.850</text>
+<text top="527" left="1292" width="31" height="14" font="63">-0.950</text>
+<text top="527" left="1412" width="31" height="14" font="63"> 0.950</text>
+<text top="527" left="1459" width="29" height="14" font="63">100%</text>
+<text top="562" left="1176" width="13" height="14" font="63">36</text>
+<text top="560" left="978" width="182" height="14" font="63">Zusammenschlüsse von Gemeinden</text>
+<text top="560" left="1356" width="31" height="14" font="63"> 0.090</text>
+<text top="560" left="1412" width="31" height="14" font="63"> 0.090</text>
+<text top="560" left="1482" width="7" height="14" font="63">X</text>
+<text top="579" left="1222" width="38" height="15" font="62"><b> 84.304</b></text>
+<text top="602" left="1228" width="32" height="15" font="62"><b>-2.850</b></text>
+<text top="579" left="1286" width="38" height="15" font="62"><b> 82.250</b></text>
+<text top="602" left="1292" width="32" height="15" font="62"><b>-0.950</b></text>
+<text top="579" left="1350" width="38" height="15" font="62"><b> 90.921</b></text>
+<text top="579" left="1412" width="31" height="15" font="62"><b> 8.671</b></text>
+<text top="602" left="1412" width="31" height="15" font="62"><b> 0.950</b></text>
+<text top="623" left="1350" width="38" height="15" font="62"><b> 90.921</b></text>
+<text top="623" left="1286" width="38" height="15" font="62"><b> 81.300</b></text>
+<text top="623" left="1222" width="38" height="15" font="62"><b> 81.454</b></text>
+<text top="623" left="1412" width="31" height="15" font="62"><b> 9.621</b></text>
+<text top="579" left="978" width="116" height="15" font="62"><b>Total Transferaufwand</b></text>
+<text top="602" left="978" width="101" height="15" font="62"><b>Total Transferertrag</b></text>
+<text top="623" left="978" width="86" height="15" font="62"><b>Transfers (netto)</b></text>
+<text top="579" left="1514" width="38" height="15" font="62"><b> 90.622</b></text>
+<text top="623" left="1514" width="38" height="15" font="62"><b> 90.622</b></text>
+<text top="623" left="1578" width="38" height="15" font="62"><b> 90.447</b></text>
+<text top="579" left="1578" width="38" height="15" font="62"><b> 90.447</b></text>
+<text top="579" left="1642" width="37" height="15" font="62"><b> 90.274</b></text>
+<text top="623" left="1642" width="37" height="15" font="62"><b> 90.274</b></text>
+<text top="579" left="1467" width="21" height="15" font="62"><b>11%</b></text>
+<text top="602" left="1460" width="28" height="15" font="62"><b>100%</b></text>
+<text top="623" left="1466" width="23" height="15" font="62"><b>12%</b></text>
+<text top="663" left="1004" width="676" height="14" font="63">In den vergangenen Jahren führte der konsequente Rückgang der Mitgliederzahlen zu abnehmenden Kantonsbeiträgen. Voraussichtlich </text>
+<text top="677" left="1004" width="679" height="14" font="63">wird sich dies auch in den kommenden Jahren fortsetzen. Die Entwicklung der Mitgliederzahlen berechnet sich anhand des Mittelwerts </text>
+<text top="692" left="1004" width="678" height="14" font="63">der letzten 3 Jahre (bislang: 5 Jahre), um aktuellere Tendenzen besser abzubilden. Die Teuerung fällt tiefer aus als prognostiziert. Es wird </text>
+<text top="707" left="1004" width="679" height="14" font="63">nun auf die volkswirtschaftlichen Eckwerte der Eidgenössischen Finanzverwaltung EFV abgestellt (bislang: BAK Economics AG), welche </text>
+<text top="722" left="1004" width="304" height="14" font="63">auch die Grundlage für die Finanzplanung des Bundes bilden.</text>
+<text top="662" left="978" width="9" height="14" font="63"> 1</text>
+<text top="737" left="1004" width="665" height="14" font="63">Die Annahme des Gegenvorschlags zur Gesetzesinitiative «Teilrevision des Finanzausgleichsgesetzes» führt zu einer entsprechenden </text>
+<text top="752" left="1004" width="619" height="14" font="63">Erhöhung der Kompensationsleistungen betrefend Primarschule und Ergänzungsleistungen. Die im Finanzausgleichsgesetz </text>
+<text top="767" left="1004" width="686" height="14" font="63">vorgegebenen Leistungen des Kantons an die Einwohnergemeinden infolge der Vermögenssteuerreform I werden letztmals im Jahr 2026 </text>
+<text top="782" left="1004" width="341" height="14" font="63">in Abhängigkeit der Vermögenssteuern der Gemeinden ausgerichtet.</text>
+<text top="737" left="978" width="9" height="14" font="63"> 2</text>
+<text top="797" left="1004" width="665" height="14" font="63">Die Annahme des Gegenvorschlags zur Gesetzesinitiative «Teilrevision des Finanzausgleichsgesetzes» führt zu einer entsprechenden </text>
+<text top="812" left="1004" width="156" height="14" font="63">Erhöhung der Lastenabgeltung.</text>
+<text top="797" left="978" width="9" height="14" font="63"> 3</text>
+<text top="827" left="1004" width="655" height="14" font="63">Die im Finanzausgleichsgesetz vorgegebenen Leistungen der Einwohnergemeinden an den Kanton zur Kompensation vergangener </text>
+<text top="842" left="1004" width="351" height="14" font="63">Aufgabenverschiebungen werden letztmals im Jahr 2026 ausgerichtet.</text>
+<text top="827" left="978" width="9" height="14" font="63"> 4</text>
+<text top="904" left="978" width="68" height="17" font="61">PERSONAL</text>
+<text top="941" left="1223" width="40" height="15" font="62"><b>Stellen </b></text>
+<text top="954" left="1364" width="25" height="15" font="62"><b>2027</b></text>
+<text top="941" left="1329" width="60" height="15" font="62"><b>Stellenplan</b></text>
+<text top="954" left="1297" width="28" height="15" font="62"><b> 2026</b></text>
+<text top="941" left="1264" width="60" height="15" font="62"><b>Stellenplan</b></text>
+<text top="954" left="1235" width="25" height="15" font="62"><b>2025</b></text>
+<text top="941" left="1491" width="60" height="15" font="62"><b>Stellenplan</b></text>
+<text top="954" left="1527" width="28" height="15" font="62"><b>2028 </b></text>
+<text top="941" left="1555" width="60" height="15" font="62"><b>Stellenplan</b></text>
+<text top="954" left="1591" width="28" height="15" font="62"><b>2029 </b></text>
+<text top="941" left="1619" width="60" height="15" font="62"><b>Stellenplan</b></text>
+<text top="954" left="1655" width="28" height="15" font="62"><b>2030 </b></text>
+<text top="941" left="1685" width="8" height="15" font="62"><b>B</b></text>
+<text top="939" left="1461" width="28" height="15" font="62"><b>Abw.</b></text>
+<text top="954" left="1462" width="28" height="15" font="62"><b>VJ %</b></text>
+<text top="939" left="1415" width="28" height="15" font="62"><b>Abw.</b></text>
+<text top="954" left="1404" width="39" height="15" font="62"><b>VJ abs.</b></text>
+<text top="977" left="1235" width="24" height="14" font="63"> 10.6</text>
+<text top="977" left="1301" width="24" height="14" font="63"> 12.4</text>
+<text top="977" left="1365" width="24" height="14" font="63"> 15.6</text>
+<text top="977" left="1425" width="19" height="14" font="63"> 3.2</text>
+<text top="977" left="1528" width="24" height="14" font="63"> 15.6</text>
+<text top="977" left="1591" width="24" height="14" font="63"> 15.6</text>
+<text top="977" left="1655" width="37" height="14" font="63"> 15.6 1</text>
+<text top="979" left="979" width="100" height="14" font="63">Unbefristete Stellen</text>
+<text top="977" left="1466" width="24" height="14" font="63">26%</text>
+<text top="998" left="1241" width="19" height="14" font="63"> 0.4</text>
+<text top="998" left="1370" width="19" height="14" font="63"> 1.0</text>
+<text top="998" left="1425" width="19" height="14" font="63"> 1.0</text>
+<text top="998" left="1534" width="19" height="14" font="63"> 1.0</text>
+<text top="998" left="1597" width="19" height="14" font="63"> 1.0</text>
+<text top="998" left="1686" width="6" height="14" font="63">2</text>
+<text top="1001" left="979" width="86" height="14" font="63">Befristete Stellen</text>
+<text top="998" left="1482" width="7" height="14" font="63">X</text>
+<text top="1020" left="1235" width="24" height="15" font="62"><b> 11.0</b></text>
+<text top="1020" left="1300" width="25" height="15" font="62"><b> 12.4</b></text>
+<text top="1020" left="1364" width="25" height="15" font="62"><b> 16.6</b></text>
+<text top="1020" left="1425" width="19" height="15" font="62"><b> 4.2</b></text>
+<text top="1020" left="1528" width="25" height="15" font="62"><b> 16.6</b></text>
+<text top="1020" left="1591" width="25" height="15" font="62"><b> 16.6</b></text>
+<text top="1020" left="1654" width="25" height="15" font="62"><b> 15.6</b></text>
+<text top="1021" left="979" width="26" height="15" font="62"><b>Total</b></text>
+<text top="1020" left="1466" width="24" height="14" font="63">34%</text>
+<text top="1059" left="1004" width="677" height="14" font="63">Für den ersten Aufbau der kantonalen Cyberorganisation werden 2.0 FTE im Generalsekretariat geschafen und weitere 2.0 FTE von der </text>
+<text top="1074" left="1004" width="663" height="14" font="63">Zentralen Informatik transferiert. Zudem überträgt die Steuerverwaltung dem Generalsekretariat aufgrund eines erhöhten Bedarfs im </text>
+<text top="1089" left="1004" width="640" height="14" font="63">Bereich der HR-Beratung 0.2 FTE. Der bisherige Transfer der Zentralen Informatik im Umfang von 1.0 FTE war auf das Jahr 2026 </text>
+<text top="1104" left="1004" width="58" height="14" font="63">beschränkt.</text>
+<text top="1058" left="978" width="9" height="14" font="63"> 1</text>
+<text top="1121" left="1004" width="667" height="14" font="63">Die Zentrale Informatik stellt dem Generalsekretariat bis 2029 1.0 FTE zur Verfügung, unter anderem für die HR-Beratung und für eine </text>
+<text top="1136" left="1004" width="78" height="14" font="63">Assistenzstelle.</text>
+<text top="1121" left="978" width="9" height="14" font="63"> 2</text>
+<text top="1217" left="85" width="23" height="14" font="7">152</text>
+</page>
+</pdf2xml>

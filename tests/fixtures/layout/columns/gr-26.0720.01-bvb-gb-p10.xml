@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="10" position="absolute" top="0" left="0" height="1262" width="1785">
+	<fontspec id="15" size="36" family="VUGLLH+AkzidenzGroteskPro-Md" color="#000000"/>
+	<fontspec id="27" size="20" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+	<fontspec id="26" size="11" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+	<fontspec id="12" size="53" family="VUGLLH+AkzidenzGroteskPro" color="#01843d"/>
+	<fontspec id="13" size="9" family="VUGLLH+AkzidenzGroteskPro" color="#01843d"/>
+	<fontspec id="14" size="9" family="VUGLLH+AkzidenzGroteskPro" color="#01843d"/>
+	<fontspec id="28" size="12" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+	<fontspec id="29" size="12" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+<text top="109" left="1051" width="199" height="45" font="15">Rollmaterial</text>
+<text top="174" left="984" width="116" height="25" font="27">Tram und Bus</text>
+<text top="199" left="987" width="88" height="14" font="26">Stand: 31.12.2025</text>
+<text top="109" left="107" width="296" height="45" font="15">Mitarbeiter*innen </text>
+<text top="16" left="38" width="57" height="67" font="12"><b>10</b></text>
+<text top="16" left="1694" width="54" height="67" font="12"><b>11</b></text>
+<text top="38" left="1502" width="55" height="11" font="13"><b>Rollmaterial</b></text>
+<text top="49" left="1502" width="97" height="12" font="14">Basler Verkehrs-Betriebe</text>
+<text top="59" left="1502" width="90" height="12" font="14">Geschäftsbericht 2025</text>
+<text top="38" left="171" width="79" height="11" font="13"><b>Mitarbeiter*innen</b></text>
+<text top="49" left="171" width="97" height="12" font="14">Basler Verkehrs-Betriebe</text>
+<text top="59" left="171" width="90" height="12" font="14">Geschäftsbericht 2025</text>
+<text top="174" left="43" width="142" height="25" font="27">Personalbestand</text>
+<text top="199" left="43" width="88" height="14" font="26">Stand: 31.12.2025</text>
+<text top="242" left="51" width="58" height="15" font="28"><b>Personen</b></text>
+<text top="242" left="537" width="30" height="15" font="28"><b>1 445</b></text>
+<text top="265" left="51" width="114" height="15" font="28"><b>Vollzeitstellen FTE</b></text>
+<text top="265" left="528" width="39" height="15" font="28"><b>1 320,7</b></text>
+<text top="288" left="51" width="46" height="15" font="28"><b>Männer</b></text>
+<text top="288" left="538" width="29" height="15" font="28"><b>1 228</b></text>
+<text top="312" left="51" width="75" height="15" font="28"><b>Männer in %</b></text>
+<text top="312" left="543" width="24" height="15" font="28"><b>85,0</b></text>
+<text top="335" left="51" width="42" height="15" font="28"><b>Frauen</b></text>
+<text top="335" left="543" width="23" height="15" font="28"><b> 217</b></text>
+<text top="359" left="51" width="71" height="15" font="28"><b>Frauen in %</b></text>
+<text top="359" left="540" width="27" height="15" font="28"><b> 15,0</b></text>
+<text top="382" left="81" width="190" height="15" font="28"><b>Frauenanteil im Verwaltungsrat</b></text>
+<text top="382" left="543" width="24" height="15" font="28"><b>28,6</b></text>
+<text top="405" left="81" width="221" height="15" font="28"><b>Frauenanteil in der Geschäftsleitung</b></text>
+<text top="405" left="543" width="23" height="15" font="28"><b>14,3</b></text>
+<text top="429" left="81" width="234" height="15" font="28"><b>Frauenanteil Führungs- und Fachkader</b></text>
+<text top="429" left="542" width="24" height="15" font="28"><b>22,2</b></text>
+<text top="452" left="51" width="166" height="15" font="28"><b>Lernende, Praktikant*innen</b></text>
+<text top="452" left="553" width="14" height="15" font="28"><b>28</b></text>
+<text top="475" left="51" width="165" height="15" font="28"><b>Fluktuation insgesamt in %</b></text>
+<text top="475" left="550" width="17" height="15" font="28"><b>5,7</b></text>
+<text top="499" left="81" width="53" height="15" font="28"><b>Austritte</b></text>
+<text top="499" left="550" width="17" height="15" font="28"><b>3,7</b></text>
+<text top="522" left="81" width="103" height="15" font="28"><b>Pensionierungen</b></text>
+<text top="522" left="549" width="17" height="15" font="28"><b>2,0</b></text>
+<text top="546" left="51" width="112" height="15" font="28"><b>Durchschnittsalter</b></text>
+<text top="546" left="544" width="23" height="15" font="28"><b>47,9</b></text>
+<text top="569" left="51" width="211" height="15" font="28"><b>Berufsunfälle (Anzahl pro 100 FTE)</b></text>
+<text top="569" left="549" width="17" height="15" font="28"><b>5,5</b></text>
+<text top="592" left="51" width="366" height="15" font="28"><b>Krankheits- und unfallbedingte Absenzen (in Tagen pro FTE)</b></text>
+<text top="592" left="543" width="24" height="15" font="28"><b>20,6</b></text>
+<text top="235" left="991" width="76" height="15" font="28"><b>Flexitys lang</b></text>
+<text top="235" left="1441" width="14" height="15" font="28"><b>44</b></text>
+<text top="259" left="991" width="77" height="15" font="28"><b>Flexitys kurz</b></text>
+<text top="259" left="1442" width="13" height="15" font="28"><b>17</b></text>
+<text top="282" left="991" width="61" height="15" font="28"><b>Combinos</b></text>
+<text top="282" left="1441" width="14" height="15" font="28"><b>28</b></text>
+<text top="305" left="991" width="69" height="15" font="28"><b>Cornichons</b></text>
+<text top="305" left="1441" width="14" height="15" font="28"><b>26</b></text>
+<text top="329" left="991" width="98" height="15" font="28"><b>Anhängerwagen</b></text>
+<text top="329" left="1441" width="14" height="15" font="28"><b>20</b></text>
+<text top="352" left="991" width="67" height="15" font="28"><b>Kleinbusse</b></text>
+<text top="352" left="1252" width="34" height="15" font="29">Diesel</text>
+<text top="352" left="1448" width="7" height="15" font="29">5</text>
+<text top="369" left="1252" width="30" height="15" font="28"><b>Total</b></text>
+<text top="369" left="1448" width="7" height="15" font="28"><b>5</b></text>
+<text top="393" left="991" width="80" height="15" font="28"><b>Normalbusse</b></text>
+<text top="393" left="1252" width="38" height="15" font="29">Elektro</text>
+<text top="393" left="1442" width="13" height="15" font="29">19</text>
+<text top="410" left="1252" width="30" height="15" font="28"><b>Total</b></text>
+<text top="410" left="1442" width="13" height="15" font="28"><b>19</b></text>
+<text top="433" left="991" width="79" height="15" font="28"><b>Gelenkbusse</b></text>
+<text top="433" left="1252" width="34" height="15" font="29">Diesel</text>
+<text top="433" left="1441" width="14" height="15" font="29">54</text>
+<text top="450" left="1252" width="38" height="15" font="29">Elektro</text>
+<text top="450" left="1441" width="14" height="15" font="29">39</text>
+<text top="467" left="1252" width="30" height="15" font="28"><b>Total</b></text>
+<text top="467" left="1441" width="14" height="15" font="28"><b>93</b></text>
+<text top="490" left="991" width="120" height="15" font="28"><b>Doppelgelenkbusse</b></text>
+<text top="490" left="1252" width="38" height="15" font="29">Elektro</text>
+<text top="490" left="1448" width="7" height="15" font="29">8</text>
+<text top="507" left="1252" width="30" height="15" font="28"><b>Total</b></text>
+<text top="507" left="1448" width="7" height="15" font="28"><b>8</b></text>
+<text top="531" left="991" width="87" height="15" font="28"><b>Oldtimertrams</b></text>
+<text top="531" left="1441" width="14" height="15" font="28"><b>28</b></text>
+<text top="554" left="991" width="89" height="15" font="28"><b>Oldtimerbusse</b></text>
+<text top="554" left="1448" width="7" height="15" font="28"><b>1</b></text>
+<text top="578" left="991" width="64" height="15" font="28"><b>Fahrzeuge</b></text>
+<text top="577" left="1252" width="30" height="15" font="28"><b>Total</b></text>
+<text top="577" left="1434" width="21" height="15" font="28"><b>289</b></text>
+</page>
+</pdf2xml>

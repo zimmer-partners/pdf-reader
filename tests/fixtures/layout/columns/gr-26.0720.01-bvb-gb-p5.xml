@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="5" position="absolute" top="0" left="0" height="1262" width="1785">
+	<fontspec id="12" size="53" family="VUGLLH+AkzidenzGroteskPro" color="#01843d"/>
+	<fontspec id="13" size="9" family="VUGLLH+AkzidenzGroteskPro" color="#01843d"/>
+	<fontspec id="14" size="9" family="VUGLLH+AkzidenzGroteskPro" color="#01843d"/>
+	<fontspec id="15" size="36" family="VUGLLH+AkzidenzGroteskPro-Md" color="#000000"/>
+	<fontspec id="16" size="9" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+	<fontspec id="17" size="9" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+	<fontspec id="18" size="36" family="VUGLLH+AkzidenzGroteskPro-Md" color="#ffffff"/>
+	<fontspec id="19" size="14" family="VUGLLH+AkzidenzGroteskPro" color="#ffffff"/>
+	<fontspec id="20" size="11" family="VUGLLH+AkzidenzGroteskPro" color="#ffffff"/>
+	<fontspec id="21" size="27" family="VUGLLH+AkzidenzGroteskPro-Md" color="#ffffff"/>
+	<fontspec id="22" size="24" family="VUGLLH+AkzidenzGroteskPro" color="#ffffff"/>
+	<fontspec id="23" size="14" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+	<fontspec id="24" size="14" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+<text top="16" left="1718" width="30" height="67" font="12"><b>1</b></text>
+<text top="38" left="1502" width="38" height="11" font="13"><b>Editorial</b></text>
+<text top="49" left="1502" width="97" height="12" font="14">Basler Verkehrs-Betriebe</text>
+<text top="59" left="1502" width="90" height="12" font="14">Geschäftsbericht 2025</text>
+<text top="109" left="1051" width="138" height="45" font="15">Editorial</text>
+<text top="931" left="1502" width="64" height="11" font="16"><b>Herausgeberin</b></text>
+<text top="943" left="1502" width="97" height="12" font="17">Basler Verkehrs-Betriebe</text>
+<text top="955" left="1502" width="114" height="12" font="17">Unternehmenskommunikation</text>
+<text top="967" left="1502" width="61" height="12" font="17">Claragraben 55</text>
+<text top="979" left="1502" width="63" height="12" font="17">CH-4005 Basel</text>
+<text top="991" left="1502" width="85" height="12" font="17">T: +41 61 685 12 12</text>
+<text top="1003" left="1502" width="48" height="12" font="17">info@bvb.ch</text>
+<text top="1015" left="1502" width="2" height="12" font="17"> </text>
+<text top="1027" left="1502" width="106" height="11" font="16"><b>Konzept und Gestaltung</b></text>
+<text top="1039" left="1502" width="98" height="12" font="17">eyeloveyou GmbH, Basel</text>
+<text top="1063" left="1502" width="18" height="11" font="16"><b>Text</b></text>
+<text top="1075" left="1502" width="114" height="12" font="17">Unternehmenskommunikation</text>
+<text top="1087" left="1502" width="44" height="12" font="17">BVB, Basel</text>
+<text top="1099" left="1502" width="3" height="11" font="16"><b> </b></text>
+<text top="1111" left="1502" width="45" height="11" font="16"><b>Fotografie</b></text>
+<text top="1123" left="1502" width="128" height="12" font="17">Bettina Matthiessen, matthiessen</text>
+<text top="1135" left="1502" width="100" height="12" font="17">fotografie, Weil am Rhein;</text>
+<text top="1147" left="1502" width="116" height="12" font="17">Unternehmenskommunikation,</text>
+<text top="1159" left="1502" width="128" height="12" font="17">BVB, Basel; Matthias Willi, Basel</text>
+<text top="109" left="107" width="139" height="45" font="18">In Kürze</text>
+<text top="641" left="90" width="149" height="18" font="19"><b>Beförderungsleistung</b></text>
+<text top="661" left="90" width="131" height="14" font="20">( in  Mio.  Personenkilometern )</text>
+<text top="678" left="90" width="82" height="34" font="21">276,23</text>
+<text top="715" left="90" width="25" height="14" font="20">2025</text>
+<text top="727" left="90" width="81" height="34" font="21">268,10</text>
+<text top="765" left="90" width="24" height="14" font="20">2024</text>
+<text top="971" left="90" width="129" height="18" font="19"><b>Mitarbeiter*innen  </b></text>
+<text top="991" left="90" width="92" height="14" font="20">(Stand: 31.12.2025)</text>
+<text top="1024" left="90" width="64" height="34" font="21">1 445</text>
+<text top="1062" left="90" width="46" height="14" font="20">Personen </text>
+<text top="1074" left="90" width="84" height="34" font="21">1320,7</text>
+<text top="1111" left="90" width="90" height="14" font="20">Vollzeitstellen (FTE)</text>
+<text top="641" left="283" width="144" height="18" font="19"><b>Beförderte Personen</b></text>
+<text top="661" left="283" width="115" height="14" font="20">( in  Mio.  Einsteiger*innen )</text>
+<text top="678" left="283" width="80" height="34" font="21">118,69</text>
+<text top="715" left="283" width="25" height="14" font="20">2025</text>
+<text top="727" left="283" width="80" height="34" font="21">116,00</text>
+<text top="765" left="283" width="24" height="14" font="20">2024</text>
+<text top="971" left="283" width="141" height="18" font="19"><b>Unternehmenserfolg</b></text>
+<text top="990" left="283" width="41" height="14" font="20">( in  CHF )</text>
+<text top="1024" left="283" width="129" height="34" font="21">–1 353 318</text>
+<text top="1062" left="283" width="25" height="14" font="20">2025</text>
+<text top="1074" left="283" width="128" height="34" font="21">–1 295 312</text>
+<text top="1111" left="283" width="24" height="14" font="20">2024</text>
+<text top="641" left="477" width="97" height="18" font="19"><b>Kurskilometer</b></text>
+<text top="661" left="477" width="53" height="14" font="20">( in  Mio.  km )</text>
+<text top="678" left="477" width="67" height="34" font="21">13,29</text>
+<text top="715" left="477" width="25" height="14" font="20">2025</text>
+<text top="727" left="477" width="66" height="34" font="21">13,37</text>
+<text top="765" left="477" width="24" height="14" font="20">2024</text>
+<text top="971" left="477" width="125" height="18" font="19"><b>Energieverbrauch </b></text>
+<text top="988" left="477" width="83" height="18" font="19"><b>Rollmaterial</b></text>
+<text top="1006" left="477" width="70" height="14" font="20">( in  kWh,  2025 ) </text>
+<text top="1024" left="477" width="132" height="34" font="21">50 855 000</text>
+<text top="1062" left="477" width="116" height="14" font="20">Gesamtenergieverbrauch</text>
+<text top="1074" left="477" width="131" height="34" font="21">36 777 000</text>
+<text top="1107" left="477" width="98" height="34" font="21">(72,3 %)</text>
+<text top="1144" left="477" width="100" height="14" font="20">Erneuerbare Energien</text>
+<text top="641" left="670" width="91" height="18" font="19"><b>Pünktlichkeit</b></text>
+<text top="661" left="670" width="118" height="14" font="20">( in Prozent der Abfahrten )</text>
+<text top="678" left="670" width="50" height="34" font="21">79,1</text>
+<text top="715" left="670" width="25" height="14" font="20">2025</text>
+<text top="727" left="670" width="52" height="34" font="21">79,4</text>
+<text top="765" left="670" width="24" height="14" font="20">2024</text>
+<text top="971" left="670" width="121" height="18" font="19"><b>CO2-Fussabdruck</b></text>
+<text top="990" left="670" width="115" height="14" font="20">( CO2-Äquivalente, 2025)</text>
+<text top="1024" left="670" width="74" height="34" font="21">9 200 </text>
+<text top="1062" left="670" width="83" height="14" font="20">Gesamt in Tonnen</text>
+<text top="1074" left="670" width="31" height="34" font="21">33</text>
+<text top="1111" left="670" width="68" height="14" font="20">in Gramm pro  </text>
+<text top="1123" left="670" width="85" height="14" font="20">Personenkilometer</text>
+<text top="323" left="43" width="699" height="31" font="22">Für eine Wirtschafts- und Kulturstadt wie Basel sind leistungsfähige  </text>
+<text top="351" left="43" width="773" height="31" font="22">öffentliche Verkehrsmittel unentbehrlich. Mit ihrem dichten Streckennetz und </text>
+<text top="378" left="43" width="753" height="31" font="22">kurzen Taktfolgen fördert die BVB die Mobilität der Menschen in der Stadt </text>
+<text top="406" left="43" width="732" height="31" font="22">sowie der näheren Agglomeration und verbindet Basel mit dem benach- </text>
+<text top="433" left="43" width="745" height="31" font="22">barten Ausland. Die BVB hilft, den Strassenverkehr zu entlasten und trägt </text>
+<text top="461" left="43" width="719" height="31" font="22">damit zu einer hohen Lebensqualität und zur Schonung der Umwelt bei.</text>
+<text top="330" left="986" width="195" height="18" font="23">Sehr geehrte Damen und Herren</text>
+<text top="363" left="986" width="451" height="18" font="23">Das Geschäftsjahr 2025 war betrieblich stark geprägt von Grossanlässen:  </text>
+<text top="379" left="986" width="475" height="18" font="23">Mit dem Eurovision Song Contest (ESC) und der UEFA Women’s EURO stand </text>
+<text top="396" left="986" width="494" height="18" font="23">Basel gleich zweimal in der Weltöffentlichkeit – und wir als BVB waren mittendrin.  </text>
+<text top="412" left="986" width="464" height="18" font="23">Dank einem ausgebauten Angebot hielten wir die zahlreichen Besucher*innen </text>
+<text top="429" left="986" width="471" height="18" font="23">und die Region rund um die Uhr mobil. Erstmals in der BVB-Geschichte haben </text>
+<text top="445" left="986" width="478" height="18" font="23">wir eine Woche lang einen 24-Stunden-öV angeboten. Es waren unter anderem </text>
+<text top="462" left="986" width="453" height="18" font="23">auch diese beiden Grossevents, die für einen erfreulichen Zuwachs an Fahr-</text>
+<text top="478" left="986" width="468" height="18" font="23">gästen gesorgt haben: Über 118 Millionen Einsteiger*innen durften wir im ver- </text>
+<text top="495" left="986" width="456" height="18" font="23">gangenen Jahr in unseren Bussen und Trams willkommen heissen. Das sind  </text>
+<text top="511" left="986" width="476" height="18" font="23">über zwei Millionen mehr als im Jahr 2024. Ihnen allen gilt mein herzlicher Dank. </text>
+<text top="544" left="986" width="480" height="18" font="23">Solche Grossanlässe sind planerisch und operativ eine grosse Herausforderung </text>
+<text top="561" left="986" width="474" height="18" font="23">und haben alle Bereiche der BVB stark gefordert. Die erfolgreiche Bewältigung </text>
+<text top="577" left="986" width="468" height="18" font="23">war nur möglich dank dem grossen Engagement aller Mitarbeiter*innen. Ihnen  </text>
+<text top="594" left="986" width="160" height="18" font="23">gilt mein besonderer Dank.</text>
+<text top="627" left="986" width="444" height="18" font="23">Für unseren täglichen Betrieb und auch für Grossanlässe sind wir auf eine </text>
+<text top="643" left="986" width="477" height="18" font="23">tadellos funktionierende Infrastruktur angewiesen. Diese wird regelmässig unter-</text>
+<text top="660" left="986" width="462" height="18" font="23">halten und erneuert, was im Geschäftsjahr 2025 zu grösseren Baustellen ge- </text>
+<text top="676" left="986" width="486" height="18" font="23">führt hat, beispielsweise mit der Erneuerung der Traminfrastruktur am Bankverein. </text>
+<text top="693" left="986" width="478" height="18" font="23">Unsere Erneuerungsvorhaben konnten wir leider nicht vollumfänglich realisieren. </text>
+<text top="709" left="986" width="459" height="18" font="23">Der Grund dafür waren vorwiegend Einsprachen. Diese führten zu Einschrän-</text>
+<text top="726" left="986" width="462" height="18" font="23">kungen im Betrieb, längeren Umfahrungszeiten und teilweise zu kostspieligen </text>
+<text top="742" left="986" width="176" height="18" font="23">Überbrückungsmassnahmen. </text>
+<text top="775" left="986" width="479" height="18" font="23">Unsere Erneuerungs- und Unterhaltsarbeiten sind für den öV zentral und für das </text>
+<text top="791" left="986" width="466" height="18" font="23">Angebot eines guten Service public entscheidend, denn als BVB sind wir und </text>
+<text top="808" left="986" width="384" height="18" font="23">wollen wir auch in Zukunft sicher, zuverlässig und pünktlich sein. </text>
+<text top="841" left="986" width="447" height="18" font="23">Ab 2022 haben wir unsere E-Busse in Betrieb genommen. Nun bauen wir  </text>
+<text top="857" left="986" width="482" height="18" font="23">die langfristige Infrastruktur dafür: Unser Neubau Garage Rank wird unsere neue </text>
+<text top="874" left="986" width="465" height="18" font="23">adäquate und kosteneffiziente Lade- und Unterhaltsinfrastruktur, die ab 2027  </text>
+<text top="890" left="986" width="476" height="18" font="23">zur Verfügung stehen wird. Es ist die europaweit grösste und modernste Indoor-</text>
+<text top="907" left="986" width="454" height="18" font="23">Ladeanlage für E-Busse. Im Neubau werden bis zu 144 E-Busse abgestellt, </text>
+<text top="923" left="986" width="479" height="18" font="23">täglich geladen und unterhalten. Ab 2027 wird die Ära der Dieselbusse zu Ende </text>
+<text top="940" left="986" width="477" height="18" font="23">gehen und wir erfüllen damit unseren politischen Auftrag, bis 2027 die gesamte </text>
+<text top="956" left="986" width="361" height="18" font="23">Busflotte mit 100 Prozent erneuerbarer Energie zu betreiben.</text>
+<text top="989" left="986" width="467" height="18" font="23">Ich bin überzeugt, dass wir mit den Investitionen in die Infrastrukturerneuerung </text>
+<text top="1006" left="986" width="490" height="18" font="23">den öV in der trinationalen Region noch attraktiver machen und somit gut gerüstet </text>
+<text top="1022" left="986" width="391" height="18" font="23">sind für die Zukunft – auch und gerade für künftige Grossanlässe.</text>
+<text top="1138" left="986" width="111" height="18" font="23">Thomas Schneider</text>
+<text top="1154" left="986" width="182" height="18" font="23">Verwaltungsratspräsident BVB</text>
+<text top="324" left="1502" width="56" height="18" font="23">Editorial  </text>
+<text top="324" left="1733" width="8" height="18" font="24"><b>1</b></text>
+<text top="352" left="1502" width="193" height="18" font="23">Interview mit Thomas Schneider </text>
+<text top="368" left="1502" width="156" height="18" font="23">und Bruno Stehrenberger </text>
+<text top="368" left="1733" width="8" height="18" font="24"><b>2</b></text>
+<text top="396" left="1502" width="94" height="18" font="23">Jahresrückblick </text>
+<text top="396" left="1733" width="8" height="18" font="24"><b>6</b></text>
+<text top="423" left="1502" width="92" height="18" font="23">Verwaltungsrat </text>
+<text top="423" left="1733" width="12" height="18" font="24"><b>8 </b></text>
+<text top="451" left="1502" width="105" height="18" font="23">Geschäftsleitung </text>
+<text top="451" left="1733" width="8" height="18" font="24"><b>9</b></text>
+<text top="478" left="1502" width="109" height="18" font="23">Mitarbeiter*innen  </text>
+<text top="478" left="1725" width="15" height="18" font="24"><b>10</b></text>
+<text top="506" left="1502" width="122" height="18" font="23">Rollmaterialbestand </text>
+<text top="506" left="1726" width="14" height="18" font="24"><b>11</b></text>
+<text top="533" left="1502" width="88" height="18" font="23">Linienstatistik  </text>
+<text top="533" left="1725" width="15" height="18" font="24"><b>12</b></text>
+<text top="561" left="1502" width="56" height="18" font="23">Finanzen </text>
+<text top="561" left="1726" width="15" height="18" font="24"><b>16</b></text>
+<text top="588" left="1502" width="142" height="18" font="23">Corporate Governance </text>
+<text top="588" left="1725" width="16" height="18" font="24"><b>20</b></text>
+<text top="616" left="1502" width="97" height="18" font="23">Jahresrechnung </text>
+<text top="616" left="1725" width="16" height="18" font="24"><b>22</b></text>
+<text top="643" left="1502" width="238" height="18" font="23">Kennzahlen im Fünfjahresvergleich   <b>48</b></text>
+</page>
+</pdf2xml>

@@ -21,3 +21,17 @@ All real fixtures are recorded from public documents of the Grosser Rat Basel-St
 | `pdf/vector-boxes.pdf` | **artificial**: a hand-written minimal PDF with two pages of drawn boxes, made for the vector graphics tests (bs-docs commit 882ec00); not a real document |
 
 The text files are the raw output of pdftotext and belong to the tests of the pdftotext fallback (TextReflower).
+
+## Layout pages of the column analysis (`layout/columns/`)
+
+Single pages cut out of the recorded `pdftohtml -xml` layouts of the corpus (`tests/Corpus/manifest.tsv`; document id and PDF page in the file name `<document id>-p<page>.xml`, the `fontspec` elements of the pages before it are kept). Poppler 26.10. The documents are public.
+
+| File | Source and what it shows |
+| --- | --- |
+| `layout/columns/zp-lebenslauf-p2.xml`, `-p3.xml` | CV of the author (zimmer.partners), pages 2 (career in two columns) and 3 (loose layout with bar charts) |
+| `layout/columns/gr-26.0720.01-bvb-gb-p5.xml`, `-p6.xml`, `-p10.xml` | annual report of the Basler Verkehrs-Betriebe to the Grosser Rat (grosserrat.bs.ch, 26.0720.01), double-page spreads: page 5 (key figures and editorial), 6 (interview in two columns on both pages), 10 (two tables) |
+| `layout/columns/gr-23.5237.03-synopse-p25.xml` | synopsis 23.5237.03 of the Grosser Rat, page 25 (two columns read row by row, a table) |
+| `layout/columns/bs-budget-2027-p103.xml` | budget 2027 of the canton Basel-Stadt (media.bs.ch), page 103 (tables of the income statement) |
+| `layout/columns/bl-afp-2027-2030-p154.xml` | Aufgaben- und Finanzplan 2027-2030 of the canton Basel-Landschaft, page 154 (table of indicators) |
+| `layout/columns/bs-fkom-budget-2027-p7.xml` | report of the Finanzkommission on the budget 2027 (grosserrat.bs.ch), page 7 (one large table) |
+| `layout/columns/efd-oecd-qa-2023-04-p1.xml` | questions and answers of the Swiss Federal Finance Department on the OECD tax project (admin.ch), page 1 (one column) |

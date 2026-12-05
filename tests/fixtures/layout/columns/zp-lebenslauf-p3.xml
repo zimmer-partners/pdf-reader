@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="3" position="absolute" top="0" left="0" height="1263" width="892">
+	<fontspec id="0" size="17" family="AAAAAB+TiemposText" color="#7f7f7f"/>
+	<fontspec id="1" size="17" family="AAAAAC+TiemposText-Semibold" color="#000000"/>
+	<fontspec id="18" size="15" family="AAAAAN+HelveticaNeue" color="#ffffff"/>
+	<fontspec id="19" size="15" family="AAAAAN+HelveticaNeue" color="#000000"/>
+	<fontspec id="20" size="7" family="AAAAAH+HiraginoSans-W3" color="#000000"/>
+	<fontspec id="21" size="11" family="AAAAAO+TiemposText" color="#000000"/>
+	<fontspec id="22" size="11" family="AAAAAH+HiraginoSans-W3" color="#000000"/>
+	<fontspec id="10" size="17" family="AAAAAB+TiemposText" color="#000000"/>
+	<fontspec id="23" size="15" family="AAAAAP+HelveticaNeue" color="#000000"/>
+<text top="54" left="99" width="453" height="17" font="0"><b>Moritz Zimmer: Projektleiter und Softwareentwickler</b></text>
+<text top="108" left="99" width="142" height="17" font="1"><b>IT-FACHWISSEN </b></text>
+<text top="371" left="143" width="8" height="17" font="18">0</text>
+<text top="332" left="143" width="8" height="17" font="18">1</text>
+<text top="294" left="143" width="8" height="17" font="18">2</text>
+<text top="256" left="143" width="8" height="17" font="18">3</text>
+<text top="217" left="143" width="8" height="17" font="18">4</text>
+<text top="179" left="143" width="8" height="17" font="18">5</text>
+<text top="372" left="176" width="0" height="17" font="19">PHP</text>
+<text top="372" left="202" width="0" height="17" font="19">JavaScript</text>
+<text top="372" left="229" width="0" height="17" font="19">HTML/CSS</text>
+<text top="372" left="255" width="0" height="17" font="19">SQL</text>
+<text top="372" left="282" width="0" height="17" font="19">AppleScript</text>
+<text top="372" left="308" width="0" height="17" font="19">Assembler</text>
+<text top="372" left="335" width="0" height="17" font="19">Shell Script</text>
+<text top="372" left="362" width="0" height="17" font="19">Pr</text>
+<text top="387" left="362" width="0" height="17" font="19">olog</text>
+<text top="372" left="388" width="0" height="17" font="19">Forth</text>
+<text top="372" left="415" width="0" height="17" font="19">Java</text>
+<text top="372" left="441" width="0" height="17" font="19">Objective-C</text>
+<text top="337" left="155" width="7" height="7" font="20">★</text>
+<text top="299" left="148" width="14" height="7" font="20">★★</text>
+<text top="261" left="141" width="21" height="7" font="20">★★★</text>
+<text top="222" left="134" width="28" height="7" font="20">★★★★</text>
+<text top="185" left="127" width="35" height="7" font="20">★★★★★</text>
+<text top="375" left="155" width="7" height="7" font="20">☆</text>
+<text top="490" left="106" width="2" height="11" font="21"> </text>
+<text top="488" left="108" width="53" height="11" font="22">★★★★★</text>
+<text top="490" left="160" width="157" height="11" font="21">  Software-Architektur/-Design </text>
+<text top="507" left="106" width="2" height="11" font="21"> </text>
+<text top="506" left="118" width="42" height="11" font="22">★★★★</text>
+<text top="507" left="160" width="61" height="11" font="21">  Schreiben </text>
+<text top="525" left="106" width="2" height="11" font="21"> </text>
+<text top="524" left="129" width="32" height="11" font="22">★★★</text>
+<text top="525" left="160" width="60" height="11" font="21">  Erweitern </text>
+<text top="543" left="106" width="2" height="11" font="21"> </text>
+<text top="542" left="139" width="21" height="11" font="22">★★</text>
+<text top="543" left="160" width="48" height="11" font="21">  Ändern </text>
+<text top="148" left="99" width="194" height="17" font="10"><b>Programmiersprachen</b></text>
+<text top="839" left="631" width="8" height="17" font="18">0</text>
+<text top="801" left="631" width="8" height="17" font="18">1</text>
+<text top="763" left="631" width="8" height="17" font="18">2</text>
+<text top="724" left="631" width="8" height="17" font="18">3</text>
+<text top="686" left="631" width="8" height="17" font="18">4</text>
+<text top="648" left="631" width="8" height="17" font="18">5</text>
+<text top="841" left="665" width="0" height="17" font="19">Unix</text>
+<text top="841" left="692" width="0" height="17" font="19">macOS</text>
+<text top="841" left="719" width="0" height="17" font="19">iPadOS</text>
+<text top="841" left="746" width="0" height="17" font="19">iOS</text>
+<text top="841" left="774" width="0" height="17" font="19">Windows</text>
+<text top="805" left="644" width="7" height="7" font="20">★</text>
+<text top="767" left="637" width="14" height="7" font="20">★★</text>
+<text top="729" left="630" width="21" height="7" font="20">★★★</text>
+<text top="691" left="623" width="28" height="7" font="20">★★★★</text>
+<text top="653" left="616" width="35" height="7" font="20">★★★★★</text>
+<text top="843" left="644" width="7" height="7" font="20">☆</text>
+<text top="959" left="595" width="2" height="11" font="21"> </text>
+<text top="957" left="596" width="53" height="11" font="22">★★★★★</text>
+<text top="959" left="649" width="87" height="11" font="21">  Administrieren </text>
+<text top="976" left="595" width="2" height="11" font="21"> </text>
+<text top="975" left="607" width="42" height="11" font="22">★★★★</text>
+<text top="976" left="649" width="88" height="11" font="21">  Automatisieren </text>
+<text top="994" left="595" width="2" height="11" font="21"> </text>
+<text top="993" left="617" width="32" height="11" font="22">★★★</text>
+<text top="994" left="649" width="61" height="11" font="21">  Verwalten </text>
+<text top="1012" left="595" width="2" height="11" font="21"> </text>
+<text top="1011" left="628" width="21" height="11" font="22">★★</text>
+<text top="1012" left="649" width="54" height="11" font="21">  Arbeiten </text>
+<text top="617" left="588" width="71" height="17" font="10"><b>Systeme</b></text>
+<text top="371" left="631" width="8" height="17" font="18">0</text>
+<text top="332" left="631" width="8" height="17" font="18">1</text>
+<text top="294" left="631" width="8" height="17" font="18">2</text>
+<text top="256" left="631" width="8" height="17" font="18">3</text>
+<text top="218" left="631" width="8" height="17" font="18">4</text>
+<text top="179" left="631" width="8" height="17" font="18">5</text>
+<text top="372" left="665" width="0" height="17" font="19">Drupal</text>
+<text top="372" left="692" width="0" height="17" font="19">Kirby</text>
+<text top="372" left="719" width="0" height="17" font="19">SASS</text>
+<text top="372" left="746" width="0" height="17" font="19">BEM</text>
+<text top="372" left="774" width="0" height="17" font="19">W</text>
+<text top="385" left="774" width="0" height="17" font="19">or</text>
+<text top="399" left="774" width="0" height="17" font="19">dPr</text>
+<text top="422" left="774" width="0" height="17" font="19">ess</text>
+<text top="337" left="644" width="7" height="7" font="20">★</text>
+<text top="299" left="637" width="14" height="7" font="20">★★</text>
+<text top="261" left="630" width="21" height="7" font="20">★★★</text>
+<text top="222" left="623" width="28" height="7" font="20">★★★★</text>
+<text top="185" left="616" width="35" height="7" font="20">★★★★★</text>
+<text top="375" left="644" width="7" height="7" font="20">☆</text>
+<text top="490" left="595" width="2" height="11" font="21"> </text>
+<text top="488" left="596" width="53" height="11" font="22">★★★★★</text>
+<text top="490" left="649" width="157" height="11" font="21">  Software-Architektur/-Design </text>
+<text top="507" left="595" width="2" height="11" font="21"> </text>
+<text top="506" left="607" width="42" height="11" font="22">★★★★</text>
+<text top="507" left="649" width="61" height="11" font="21">  Schreiben </text>
+<text top="525" left="595" width="2" height="11" font="21"> </text>
+<text top="524" left="617" width="32" height="11" font="22">★★★</text>
+<text top="525" left="649" width="60" height="11" font="21">  Erweitern </text>
+<text top="543" left="595" width="2" height="11" font="21"> </text>
+<text top="542" left="628" width="21" height="11" font="22">★★</text>
+<text top="543" left="649" width="48" height="11" font="21">  Ändern </text>
+<text top="148" left="588" width="106" height="17" font="10"><b>Frameworks</b></text>
+<text top="840" left="143" width="8" height="17" font="18">0</text>
+<text top="802" left="143" width="8" height="17" font="18">1</text>
+<text top="763" left="143" width="8" height="17" font="18">2</text>
+<text top="725" left="143" width="8" height="17" font="18">3</text>
+<text top="687" left="143" width="8" height="17" font="18">4</text>
+<text top="648" left="143" width="8" height="17" font="18">5</text>
+<text top="842" left="176" width="0" height="17" font="19">MS O</text>
+<text top="880" left="176" width="0" height="17" font="23">ﬃ</text>
+<text top="892" left="176" width="0" height="17" font="19">ce</text>
+<text top="842" left="202" width="0" height="17" font="19">Pages</text>
+<text top="842" left="229" width="0" height="17" font="19">Numbers</text>
+<text top="842" left="255" width="0" height="17" font="19">Keynote</text>
+<text top="842" left="282" width="0" height="17" font="19">A</text>
+<text top="851" left="282" width="0" height="17" font="23">ﬃ</text>
+<text top="863" left="282" width="0" height="17" font="19">nity Designer</text>
+<text top="842" left="308" width="0" height="17" font="19">A</text>
+<text top="851" left="308" width="0" height="17" font="23">ﬃ</text>
+<text top="863" left="308" width="0" height="17" font="19">nity Photo</text>
+<text top="842" left="335" width="0" height="17" font="19">Adobe XD</text>
+<text top="842" left="362" width="0" height="17" font="19">Illustrator</text>
+<text top="842" left="388" width="0" height="17" font="19">InDesign</text>
+<text top="842" left="415" width="0" height="17" font="19">Photoshop</text>
+<text top="842" left="441" width="0" height="17" font="19">Final Cut</text>
+<text top="806" left="155" width="7" height="7" font="20">★</text>
+<text top="768" left="148" width="14" height="7" font="20">★★</text>
+<text top="730" left="141" width="21" height="7" font="20">★★★</text>
+<text top="692" left="134" width="28" height="7" font="20">★★★★</text>
+<text top="654" left="127" width="35" height="7" font="20">★★★★★</text>
+<text top="844" left="155" width="7" height="7" font="20">☆</text>
+<text top="617" left="99" width="43" height="17" font="10"><b>Apps</b></text>
+<text top="959" left="106" width="2" height="11" font="21"> </text>
+<text top="957" left="107" width="53" height="11" font="22">★★★★★</text>
+<text top="959" left="160" width="88" height="11" font="21">  Automatisieren </text>
+<text top="976" left="106" width="2" height="11" font="21"> </text>
+<text top="975" left="118" width="42" height="11" font="22">★★★★</text>
+<text top="976" left="160" width="58" height="11" font="21">  Gestalten </text>
+<text top="994" left="106" width="2" height="11" font="21"> </text>
+<text top="993" left="128" width="32" height="11" font="22">★★★</text>
+<text top="994" left="160" width="55" height="11" font="21">  Erstellen </text>
+<text top="1012" left="106" width="2" height="11" font="21"> </text>
+<text top="1011" left="139" width="21" height="11" font="22">★★</text>
+<text top="1012" left="160" width="65" height="11" font="21">  Bearbeiten </text>
+</page>
+</pdf2xml>
