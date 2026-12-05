@@ -21,12 +21,6 @@ use PdfReader\Layout\VectorRegionScan;
  */
 final class PopplerPdfTextExtractor implements PdfTextExtractor
 {
-    private const PDFINFO_TIMEOUT_SECONDS = 20;
-    private const PDFINFO_MAX_OUTPUT_BYTES = 100_000;
-    private const PDFIMAGES_TIMEOUT_SECONDS = 10;
-    private const PDFIMAGES_MAX_OUTPUT_BYTES = 1_000_000;
-    private const PDFTOCAIRO_PAGE_TIMEOUT_SECONDS = 5;
-
     /**
      * The parameters of an @internal type (the process runner and the readers) are test seams and not covered by
      * semantic versioning.
@@ -37,6 +31,9 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
      *                                  plain text is extracted after it, and both together must stay near the old total
      * @param int $maxPageSvgBytes      limit for the drawing of one page; a page with a larger drawing (a detailed map, a
      *                                  photo drawn as paths) is skipped
+     * @param int $pdfinfoTimeoutSeconds, $pdfinfoMaxOutputBytes, $pdfimagesTimeoutSeconds, $pdfimagesMaxOutputBytes,
+     *                                  $pdftocairoPageTimeoutSeconds limits of pdfinfo, pdfimages and of pdftocairo per
+     *                                  page; `forLimits()` sets all limits at once
      */
     public function __construct(
         private readonly string $pdftotextProgram = 'pdftotext',
@@ -54,15 +51,40 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
         private readonly int $maxPageSvgBytes = 8_000_000,
         private readonly SvgDrawingReader $drawingReader = new SvgDrawingReader(),
         private readonly string $temporaryDirectory = '',
+        private readonly int $pdfinfoTimeoutSeconds = 20,
+        private readonly int $pdfinfoMaxOutputBytes = 100_000,
+        private readonly int $pdfimagesTimeoutSeconds = 10,
+        private readonly int $pdfimagesMaxOutputBytes = 1_000_000,
+        private readonly int $pdftocairoPageTimeoutSeconds = 5,
     ) {}
+
+    /**
+     * The extractor with the given limits for every poppler program and for the drawings, and the default programs.
+     */
+    public static function forLimits(PopplerLimits $limits): self
+    {
+        return new self(
+            timeoutSeconds: $limits->pdftotextTimeoutSeconds,
+            maxTextBytes: $limits->pdftotextMaxOutputBytes,
+            maxLayoutBytes: $limits->pdftohtmlMaxOutputBytes,
+            layoutTimeoutSeconds: $limits->pdftohtmlTimeoutSeconds,
+            maxPageSvgBytes: $limits->pdftocairoPageMaxOutputBytes,
+            drawingReader: new SvgDrawingReader($limits->maxDrawnPathsPerPage, $limits->maxPathDataBytes),
+            pdfinfoTimeoutSeconds: $limits->pdfinfoTimeoutSeconds,
+            pdfinfoMaxOutputBytes: $limits->pdfinfoMaxOutputBytes,
+            pdfimagesTimeoutSeconds: $limits->pdfimagesTimeoutSeconds,
+            pdfimagesMaxOutputBytes: $limits->pdfimagesMaxOutputBytes,
+            pdftocairoPageTimeoutSeconds: $limits->pdftocairoPageTimeoutSeconds,
+        );
+    }
 
     public function pageCount(string $pdf, ?TimeBudget $budget = null): int
     {
         $report = $this->runOnTemporaryFile($pdf, fn(string $file): string => $this->processRunner->run(
             [$this->pdfinfoProgram, $file],
             '',
-            $this->limitWithin($budget, min($this->timeoutSeconds, self::PDFINFO_TIMEOUT_SECONDS)),
-            self::PDFINFO_MAX_OUTPUT_BYTES,
+            $this->limitWithin($budget, min($this->timeoutSeconds, $this->pdfinfoTimeoutSeconds)),
+            $this->pdfinfoMaxOutputBytes,
         ));
 
         if (preg_match('/^Pages:\s+(\d+)/m', $report, $match) !== 1) {
@@ -89,15 +111,15 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
         $list = $this->runOnTemporaryFile($pdf, fn(string $file): string => $this->processRunner->run(
             [$this->pdfimagesProgram, '-list', $file],
             '',
-            $this->limitWithin($budget, self::PDFIMAGES_TIMEOUT_SECONDS),
-            self::PDFIMAGES_MAX_OUTPUT_BYTES,
+            $this->limitWithin($budget, $this->pdfimagesTimeoutSeconds),
+            $this->pdfimagesMaxOutputBytes,
         ));
 
         return $this->imageListReader->read($list);
     }
 
     /**
-     * One pdftocairo call per page (a range would only give the first page): each gets at most 5 seconds and 8 MB, and
+     * One pdftocairo call per page (a range would only give the first page): each gets at most the page limit (5 seconds and 8 MB by default), and
      * no call starts when less than a second of the budget is left. A page whose call fails or whose drawing cannot be
      * read is skipped. Never throws: when the PDF cannot be written to a temporary file, the scan finds nothing and lists
      * every page as failed.
@@ -118,7 +140,7 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
                         $svg = $this->processRunner->run(
                             [$this->pdftocairoProgram, '-svg', '-f', (string) $page, '-l', (string) $page, $file, '-'],
                             '',
-                            $budget->limitFor(self::PDFTOCAIRO_PAGE_TIMEOUT_SECONDS),
+                            $budget->limitFor($this->pdftocairoPageTimeoutSeconds),
                             $this->maxPageSvgBytes,
                         );
                         array_push($regions, ...$this->drawingReader->read($svg, $page - 1));
@@ -137,7 +159,7 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
 
     /**
      * pdfinfo, pdftohtml, pdfimages and pdftocairo cannot read a PDF from a pipe: the PDF goes to a file that only the
-     * web server's user can read, and the file is removed in every case.
+     * current process user can read, and the file is removed in every case.
      *
      * @template T
      *

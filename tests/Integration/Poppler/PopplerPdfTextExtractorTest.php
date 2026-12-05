@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Integration\Poppler;
 
 use PdfReader\Exception\TextExtractionFailedException;
+use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Layout\VectorRegion;
+use PdfReader\Poppler\PopplerLimits;
 use PdfReader\Poppler\PopplerPdfTextExtractor;
 use PdfReader\Poppler\TimeBudget;
 use PHPUnit\Framework\TestCase;
@@ -28,6 +30,45 @@ final class PopplerPdfTextExtractorTest extends TestCase
                 self::markTestSkipped($program . ' is not installed');
             }
         }
+    }
+
+    public function testBuiltFromTheDefaultLimitsItEqualsTheDefaultExtractor(): void
+    {
+        self::assertEquals(new PopplerPdfTextExtractor(), PopplerPdfTextExtractor::forLimits(new PopplerLimits()));
+    }
+
+    public function testTakesEveryLimitFromPopplerLimits(): void
+    {
+        $limits = new PopplerLimits(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12);
+        $expected = new PopplerPdfTextExtractor(
+            timeoutSeconds: 3,
+            maxTextBytes: 4,
+            maxLayoutBytes: 6,
+            layoutTimeoutSeconds: 5,
+            maxPageSvgBytes: 10,
+            drawingReader: new SvgDrawingReader(11, 12),
+            pdfinfoTimeoutSeconds: 1,
+            pdfinfoMaxOutputBytes: 2,
+            pdfimagesTimeoutSeconds: 7,
+            pdfimagesMaxOutputBytes: 8,
+            pdftocairoPageTimeoutSeconds: 9,
+        );
+
+        self::assertEquals($expected, PopplerPdfTextExtractor::forLimits($limits));
+    }
+
+    public function testRefusesAnImageListLargerThanItsLimit(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+
+        (new PopplerPdfTextExtractor(pdfimagesMaxOutputBytes: 10))->extractImages($this->motionPdf());
+    }
+
+    public function testRefusesAPageCountReportLargerThanItsLimit(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+
+        (new PopplerPdfTextExtractor(pdfinfoMaxOutputBytes: 10))->pageCount($this->motionPdf());
     }
 
     public function testCountsThePagesOfADocument(): void
