@@ -1020,7 +1020,7 @@ Done by the main session (it downloads and needs the network).
 }
 ```
 
-- [ ] **Step 2:** Add the five documents of the spec (section 2) with `php bin/corpus add ID URL --limits tests/Corpus/limits.json --max-pages 500`, in this order: `bs-budget-2027`, `bs-fkom-budget-2027`, `efd-oecd-qa-2023-04`, `zh-budgetentwurf-2027`, `bl-afp-2027-2030`, `zp-lebenslauf` (addresses in the spec). Each `add` writes the SHA-256 into the manifest and records the document.
+- [ ] **Step 2:** Add the six documents of the spec (section 2) with `php bin/corpus add ID URL --limits tests/Corpus/limits.json --max-pages 500`, in this order: `bs-budget-2027`, `bs-fkom-budget-2027`, `efd-oecd-qa-2023-04`, `zh-budgetentwurf-2027`, `bl-afp-2027-2030`, `zp-lebenslauf` (addresses in the spec). Each `add` writes the SHA-256 into the manifest and records the document.
   Expected: six lines `added …`, each followed by `fetch: 1 recorded, 0 skipped (too many pages), 0 problems`. If a document fails (a limit), raise only that limit in `limits.json`, delete `var/corpus/poppler/<id>/` and run `php bin/corpus fetch <id> --limits tests/Corpus/limits.json --max-pages 500` again.
 - [ ] **Step 3:** Check `var/corpus/poppler/*/meta.json`: no `failedDrawings` except pages whose drawing is over the raised limit (budget report: pages 1 and 368 were over 8 MB; CV page 1 is 20 MB; note what remains).
 - [ ] **Step 4: Commit** (configuration, on the feature branch) `Chore: add the corpus of financial reports`.
