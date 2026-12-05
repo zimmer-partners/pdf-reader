@@ -111,7 +111,7 @@ Compares the structure of a set of real PDFs between two git states, so that a c
 ```
 composer corpus -- fetch [ID...] [--limit N] [--max-pages N] [--limits FILE]
 composer corpus -- add ID LOCATION [--max-pages N] [--limits FILE]
-composer corpus -- run [BASE [HEAD]] [--accept KIND:ID ...]
+composer corpus -- run [BASE [HEAD]] [--accept KIND:ID ...] [--columns splitter|measured]
 composer corpus -- diff A B [--accept KIND:ID ...]
 composer corpus -- show ID [A B]
 composer corpus -- tables [A [B]] [--tables DIR]
@@ -121,6 +121,7 @@ composer corpus -- tables [A [B]] [--tables DIR]
 - `add ID LOCATION` puts one document into the manifest and fetches only that one. A document is recorded once; to record it again with other limits, delete `<store>/poppler/<id>/`.
 - `run` structures the recorded documents with two git states of the project (default: the latest tag against `HEAD`; commit first, uncommitted changes are not part of a state), writes a snapshot for each and prints the comparison.
 - `diff A B` compares two snapshots (names in the store or directories); `show ID [A B]` prints the changed blocks of one document (default: the last `run`).
+- `run --columns measured` structures HEAD (not BASE) with `ColumnReading::Measured`; the snapshot is named `HEAD-<commit>-measured` and its `meta.json` says `"columns": "measured"`, so the standard reading of BASE can be compared with the measured reading of HEAD. The worker also writes `<id>.columns.json` per document (the regions of the column analysis and the columns the old splitter sees, per page) for git states that have the column analysis; older states are run with their own reading.
 - `tables [A [B]] [--tables DIR]` measures the tables of a snapshot against hand-checked reference tables (`index.tsv` and one CSV per table in `DIR`, default `tests/Corpus/tables`): per table found or not, shape, exact rows and missing numbers; with two snapshots it shows both side by side. The snapshot needs `<id>.tables.json` files, which the worker of the library writes (default: head of the last `run`).
 
 Options of every command: `--manifest FILE` (default `tests/Corpus/manifest.tsv`), `--store DIR` (default `var/corpus`), `--sources FILE`, `--worker FILE`, `--project DIR` (the git repository whose states `run` compares, default the current directory).
@@ -156,4 +157,4 @@ return [new class implements PdfSource {
 
 A `FilePdfSource` you build yourself resolves relative paths against the base directory you give it (without one, against the current directory); the default sources use the directory of the manifest.
 
-**Limit.** Comparing states runs the worker `bin/corpus-structure` of this library on the `src/` of each git state, with the standard profile. A project with its own profile or classes passes its own worker with `--worker FILE` (same protocol: `<source root> <store root> <output directory>`, one text file per recorded id).
+**Limit.** Comparing states runs the worker `bin/corpus-structure` of this library on the `src/` of each git state, with the standard profile. A project with its own profile or classes passes its own worker with `--worker FILE` (same protocol: `<source root> <store root> <output directory> [splitter|measured]`, one text file per recorded id).

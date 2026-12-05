@@ -19,7 +19,10 @@ use PdfReader\Poppler\ProcessRunner;
  *                                                uses no others and names any other field as an error)
  *   add ID LOCATION [--max-pages N] [--limits FILE]
  *                                                put a document into the manifest and fetch it
- *   run [BASE [HEAD]] [--accept KIND:ID ...]     compare two git states (default: latest tag against HEAD)
+ *   run [BASE [HEAD]] [--accept KIND:ID ...] [--columns splitter|measured]
+ *                                                compare two git states (default: latest tag against HEAD); --columns
+ *                                                structures HEAD (not BASE) with that column reading, the snapshot of
+ *                                                "measured" is named "HEAD-<commit>-measured" (default splitter)
  *   diff A B [--accept ...]                      compare two snapshots (names or directories)
  *   show ID [A B]                                the block differences of one document
  *   tables [A [B]] [--tables DIR]                measure the tables of a snapshot against the reference tables (default:
@@ -39,11 +42,12 @@ final class CorpusCommand
     private const LIMIT_OF_MAX_PAGES = 1000;
     private const DEFAULT_TABLES = 'tests/Corpus/tables';
     private const MAX_CHANGE_LINES_SHOWN = 200;
+    private const COLUMN_READINGS = ['splitter', 'measured'];
     private const GLOBAL_OPTIONS = ['manifest', 'store', 'sources', 'worker', 'project'];
     private const OWN_OPTIONS = [
         'fetch' => ['limit', 'max-pages', 'limits'],
         'add' => ['max-pages', 'limits'],
-        'run' => ['accept'],
+        'run' => ['accept', 'columns'],
         'diff' => ['accept'],
         'show' => [],
         'tables' => ['tables'],
@@ -97,7 +101,7 @@ final class CorpusCommand
 
     private function usage(): int
     {
-        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]], diff A B, show ID [A B], tables [A [B]] [--tables DIR]. Options: --manifest, --store, --sources, --worker, --project.');
+        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--columns splitter|measured], diff A B, show ID [A B], tables [A [B]] [--tables DIR]. Options: --manifest, --store, --sources, --worker, --project.');
 
         return 2;
     }
@@ -266,9 +270,15 @@ final class CorpusCommand
         $base = $arguments->words[0] ?? $sources->latestTag();
         $head = $arguments->words[1] ?? 'HEAD';
 
-        $this->say(sprintf("structuring the corpus with %s and %s ...\n", $base, $head));
+        $columns = $arguments->option('columns') ?? 'splitter';
+
+        if (!in_array($columns, self::COLUMN_READINGS, true)) {
+            throw new \InvalidArgumentException(sprintf('--columns needs splitter or measured, not "%s"', $columns));
+        }
+
+        $this->say(sprintf("structuring the corpus with %s and %s%s ...\n", $base, $head, $columns === 'measured' ? ' (columns measured)' : ''));
         $baseName = $run->snapshot($base);
-        $headName = $run->snapshot($head);
+        $headName = $run->snapshot($head, $columns);
         file_put_contents($store->root . '/last-run.txt', $baseName . "\n" . $headName . "\n");
 
         return $this->compareAndPrint($store->snapshotDirectory($baseName), $store->snapshotDirectory($headName), $arguments);

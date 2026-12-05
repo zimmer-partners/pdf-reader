@@ -25,10 +25,17 @@ final class CorpusRun
     ) {}
 
     /**
+     * @param string $columns the column reading the worker structures with, "splitter" or "measured"; the name of the
+     *                        snapshot of "measured" ends with "-measured"
+     *
      * @return string the name of the snapshot, "<state>-<short commit>" ("HEAD-80bd9b4")
      */
-    public function snapshot(string $ref): string
+    public function snapshot(string $ref, string $columns = 'splitter'): string
     {
+        if (!in_array($columns, ['splitter', 'measured'], true)) {
+            throw new \InvalidArgumentException(sprintf('The column reading is splitter or measured, not "%s"', $columns));
+        }
+
         $ids = $this->store->recordedIds();
 
         if ($ids === []) {
@@ -36,11 +43,11 @@ final class CorpusRun
         }
 
         $commit = $this->sources->resolve($ref);
-        $name = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '-', $ref), '-') . '-' . $commit;
+        $name = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '-', $ref), '-') . '-' . $commit . ($columns === 'measured' ? '-measured' : '');
         $directory = $this->store->snapshotDirectory($name);
         $this->store->makeDirectory($directory);
 
-        foreach ([...(glob($directory . '/*.txt') ?: []), ...(glob($directory . '/*.tables.json') ?: []), $directory . '/summary.tsv', $directory . '/meta.json'] as $old) {
+        foreach ([...(glob($directory . '/*.txt') ?: []), ...(glob($directory . '/*.tables.json') ?: []), ...(glob($directory . '/*.columns.json') ?: []), $directory . '/summary.tsv', $directory . '/meta.json'] as $old) {
             @unlink($old);
         }
 
@@ -48,7 +55,7 @@ final class CorpusRun
 
         try {
             $this->runner->run(
-                [PHP_BINARY, '-d', 'memory_limit=' . self::WORKER_MEMORY_LIMIT, '-d', 'display_errors=stderr', '-f', $this->workerScript, '--', $source, $this->store->root, $directory],
+                [PHP_BINARY, '-d', 'memory_limit=' . self::WORKER_MEMORY_LIMIT, '-d', 'display_errors=stderr', '-f', $this->workerScript, '--', $source, $this->store->root, $directory, $columns],
                 '',
                 self::WORKER_TIMEOUT_SECONDS,
                 1_000_000,
@@ -65,7 +72,7 @@ final class CorpusRun
         }
 
         SnapshotSummary::fromSnapshotDirectory($directory)
-            ->withMeta(['label' => $ref . '@' . $commit, 'commit' => $commit, 'poppler' => $this->popplerVersion(), 'date' => date('c')])
+            ->withMeta(['label' => $ref . '@' . $commit, 'commit' => $commit, 'poppler' => $this->popplerVersion(), 'columns' => $columns, 'date' => date('c')])
             ->save($directory);
 
         return $name;

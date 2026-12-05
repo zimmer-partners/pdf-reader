@@ -37,6 +37,36 @@ final class CorpusWorkerTest extends TestCase
 
         self::assertFileEquals(self::FIXTURES . '/corpus/worker-motion-23.5123.01.txt', $this->root . '/out/23.5123.01.txt');
         self::assertJson((string) file_get_contents($this->root . '/out/23.5123.01.tables.json'));
+        $columns = json_decode((string) file_get_contents($this->root . '/out/23.5123.01.columns.json'), true);
+        self::assertSame([1, 2], array_column($columns['pages'], 'page'));
+        self::assertSame(1, $columns['pages'][0]['splitterColumns']);
+    }
+
+    public function testStructuresWithMeasuredColumnsWhenTheFourthArgumentSaysSo(): void
+    {
+        $store = new CorpusStore($this->root . '/store');
+        $store->writeFile($store->layoutPath('budget'), $this->wrapped('bs-budget-2027-p103'));
+
+        $this->runWorker($this->root . '/store', $this->root . '/splitter');
+        $this->runWorker($this->root . '/store', $this->root . '/measured', 'measured');
+
+        $splitter = file($this->root . '/splitter/budget.txt', FILE_IGNORE_NEW_LINES) ?: [];
+        $measured = file($this->root . '/measured/budget.txt', FILE_IGNORE_NEW_LINES) ?: [];
+        self::assertNotSame($splitter, $measured, 'the table is read differently when the columns are measured');
+        self::assertFileEquals($this->root . '/splitter/budget.columns.json', $this->root . '/measured/budget.columns.json');
+    }
+
+    public function testRefusesAnUnknownColumnReading(): void
+    {
+        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(self::REPOSITORY . '/bin/corpus-structure') . ' a b c both 2>&1', $output, $status);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('splitter|measured', implode("\n", $output));
+    }
+
+    private function wrapped(string $name): string
+    {
+        return (string) file_get_contents(self::FIXTURES . '/layout/columns/' . $name . '.xml');
     }
 
     public function testWritesAFailedLineForADocumentThatCannotBeStructured(): void
@@ -48,6 +78,7 @@ final class CorpusWorkerTest extends TestCase
 
         self::assertStringStartsWith('FAILED: ', (string) file_get_contents($this->root . '/out/broken.txt'));
         self::assertFileDoesNotExist($this->root . '/out/broken.tables.json');
+        self::assertFileDoesNotExist($this->root . '/out/broken.columns.json');
     }
 
     public function testRefusesAWrongNumberOfArguments(): void
@@ -58,8 +89,8 @@ final class CorpusWorkerTest extends TestCase
         self::assertStringContainsString('Usage', implode("\n", $output));
     }
 
-    private function runWorker(string $storeRoot, string $outputDirectory): void
+    private function runWorker(string $storeRoot, string $outputDirectory, ?string $columns = null): void
     {
-        (new ProcessRunner())->run([PHP_BINARY, self::REPOSITORY . '/bin/corpus-structure', self::REPOSITORY, $storeRoot, $outputDirectory], '', 60, 100_000);
+        (new ProcessRunner())->run([PHP_BINARY, self::REPOSITORY . '/bin/corpus-structure', self::REPOSITORY, $storeRoot, $outputDirectory, ...($columns === null ? [] : [$columns])], '', 60, 100_000);
     }
 }

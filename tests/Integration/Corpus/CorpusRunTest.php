@@ -111,4 +111,38 @@ final class CorpusRunTest extends TestCase
 
         self::assertFileExists($store->snapshotDirectory($name) . '/doc.txt');
     }
+
+    public function testPassesTheColumnReadingToTheWorkerAndNamesTheSnapshotAfterIt(): void
+    {
+        $store = new CorpusStore($this->root);
+        $store->writeFile($store->layoutPath('doc'), '<pdf2xml/>');
+        file_put_contents($this->root . '/worker.php', "<?php\nfile_put_contents(\$argv[3] . '/doc.txt', \"TITLE: (none)\\n[PARAGRAPH] \" . (\$argv[4] ?? 'none') . \"\\n\");\nfile_put_contents(\$argv[3] . '/doc.columns.json', '{}');\n");
+        $runner = new ProcessRunner();
+        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $runner, $this->root . '/worker.php');
+
+        $plain = $run->snapshot('HEAD');
+        $measured = $run->snapshot('HEAD', 'measured');
+
+        self::assertStringEndsNotWith('-measured', $plain);
+        self::assertStringEndsWith('-measured', $measured);
+        self::assertStringContainsString('[PARAGRAPH] splitter', (string) file_get_contents($store->snapshotDirectory($plain) . '/doc.txt'));
+        self::assertStringContainsString('[PARAGRAPH] measured', (string) file_get_contents($store->snapshotDirectory($measured) . '/doc.txt'));
+        self::assertSame('measured', SnapshotSummary::load($store->snapshotDirectory($measured))->meta['columns']);
+        self::assertSame('splitter', SnapshotSummary::load($store->snapshotDirectory($plain))->meta['columns']);
+    }
+
+    public function testRemovesTheColumnFilesOfAnOlderRunOfTheSameSnapshot(): void
+    {
+        $store = new CorpusStore($this->root);
+        $store->writeFile($store->layoutPath('doc'), '<pdf2xml/>');
+        file_put_contents($this->root . '/worker.php', "<?php\nfile_put_contents(\$argv[3] . '/doc.txt', \"TITLE: (none)\\n\");\n");
+        $runner = new ProcessRunner();
+        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $runner, $this->root . '/worker.php');
+        $name = $run->snapshot('HEAD');
+        file_put_contents($store->snapshotDirectory($name) . '/doc.columns.json', '{}');
+
+        $run->snapshot('HEAD');
+
+        self::assertFileDoesNotExist($store->snapshotDirectory($name) . '/doc.columns.json');
+    }
 }

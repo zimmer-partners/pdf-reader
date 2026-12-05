@@ -272,6 +272,24 @@ final class CorpusCommandTest extends TestCase
         self::assertStringContainsString('--manifest needs a value', $errors);
     }
 
+    public function testTheColumnReadingOfARunMustBeSplitterOrMeasured(): void
+    {
+        [$status, , $errors] = $this->runCommand(['run', 'HEAD', 'HEAD', '--columns', 'both']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('--columns needs splitter or measured, not "both"', $errors);
+    }
+
+    public function testOnlyRunKnowsTheColumnsOption(): void
+    {
+        $this->makeSnapshot('a', ['doc' => ['[PARAGRAPH] x']]);
+
+        [$status, , $errors] = $this->runCommand(['diff', 'a', 'a', '--columns', 'measured']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('Unknown option --columns', $errors);
+    }
+
     public function testTheWorkerMustBeAFile(): void
     {
         [$status, , $errors] = $this->runCommand(['run', 'HEAD', 'HEAD', '--worker', $this->directory . '/nothing.php']);

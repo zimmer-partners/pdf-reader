@@ -49,6 +49,23 @@ final class CorpusCommandRunTest extends TestCase
         self::assertStringContainsString('motion: 0 changed lines', $showOutput);
     }
 
+    public function testComparesTheStandardReadingWithMeasuredColumnsOfTheSameGitState(): void
+    {
+        $store = new CorpusStore($this->root);
+        $store->writeFile($store->layoutPath('motion'), (string) file_get_contents(__DIR__ . '/../../fixtures/layout/motion-23.5123.01.xml'));
+
+        [$status, $output] = $this->command(['run', 'HEAD', 'HEAD', '--columns', 'measured', '--store', $this->root, '--project', __DIR__ . '/../../..']);
+
+        self::assertSame(0, $status, $output);
+        self::assertStringContainsString('(columns measured)', $output);
+        $names = $store->snapshotNames();
+        self::assertCount(2, $names);
+        self::assertCount(1, array_filter($names, static fn(string $name): bool => str_ends_with($name, '-measured')));
+        $last = file($this->root . '/last-run.txt', FILE_IGNORE_NEW_LINES) ?: [];
+        self::assertStringEndsNotWith('-measured', $last[0]);
+        self::assertStringEndsWith('-measured', $last[1]);
+    }
+
     /**
      * @param list<string> $arguments
      *
