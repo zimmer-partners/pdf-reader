@@ -85,7 +85,7 @@ Compares the structure of a set of real PDFs between two git states, so that a c
 
 ```
 composer corpus -- fetch [ID...] [--limit N] [--max-pages N] [--limits FILE]
-composer corpus -- add ID LOCATION
+composer corpus -- add ID LOCATION [--max-pages N] [--limits FILE]
 composer corpus -- run [BASE [HEAD]] [--accept KIND:ID ...]
 composer corpus -- diff A B [--accept KIND:ID ...]
 composer corpus -- show ID [A B]
@@ -93,15 +93,16 @@ composer corpus -- tables [A [B]] [--tables DIR]
 ```
 
 - `fetch` loads the PDFs of the manifest that are not in the store and records the poppler output of each once (`--limit` counts loads and recordings; `--max-pages` skips longer documents, default 60, at most 1000; `--limits FILE` is a JSON object of `PopplerLimits` values that replace the recorder's defaults). It writes the SHA-256 of a loaded PDF into the manifest. A stored PDF that no longer matches the SHA-256 is reported and kept.
-- `add ID LOCATION` puts one document into the manifest and fetches only that one.
+- `add ID LOCATION` puts one document into the manifest and fetches only that one. A document is recorded once; to record it again with other limits, delete `<store>/poppler/<id>/`.
 - `run` structures the recorded documents with two git states of the project (default: the latest tag against `HEAD`; commit first, uncommitted changes are not part of a state), writes a snapshot for each and prints the comparison.
 - `diff A B` compares two snapshots (names in the store or directories); `show ID [A B]` prints the changed blocks of one document (default: the last `run`).
+- `tables [A [B]] [--tables DIR]` measures the tables of a snapshot against hand-checked reference tables (`index.tsv` and one CSV per table in `DIR`, default `tests/Corpus/tables`): per table found or not, shape, exact rows and missing numbers; with two snapshots it shows both side by side. The snapshot needs `<id>.tables.json` files, which the worker of the library writes (default: head of the last `run`).
 
 Options of every command: `--manifest FILE` (default `tests/Corpus/manifest.tsv`), `--store DIR` (default `var/corpus`), `--sources FILE`, `--worker FILE`, `--project DIR` (the git repository whose states `run` compares, default the current directory).
 
 **Manifest.** One document per line, separated by tabs: id, location of the PDF, SHA-256 (may be empty until the first load). Lines starting with `#` are comments; the tool rewrites the file without them. An id is a file name: lowercase letters, digits, `.`, `_`, `-`, at most 80 characters, starting with a letter or digit, no `..` (lowercase only, because two ids that differ in case would be one file on macOS). A location has no white space at its ends. A location is an address, a file path (relative paths are resolved against the directory of the manifest) or anything one of your own sources understands.
 
-**Store.** `<store>/pdf/<id>.pdf`, `<store>/poppler/<id>/{layout.xml,images.txt,page-N.svg,meta.json}` (the raw poppler output, recorded once with the poppler of the machine) and `<store>/snapshots/<name>/{<id>.txt,summary.tsv,meta.json}`. Keep the store out of version control. Snapshots of two poppler versions are not comparable; the report says so.
+**Store.** `<store>/pdf/<id>.pdf`, `<store>/poppler/<id>/{layout.xml,images.txt,page-N.svg,meta.json}` (the raw poppler output, recorded once with the poppler of the machine) and `<store>/snapshots/<name>/{<id>.txt,<id>.tables.json,summary.tsv,meta.json}`. Keep the store out of version control. Snapshots of two poppler versions are not comparable; the report says so.
 
 **Guardrails.** `run` and `diff` exit with 1 when the number of tables or of figure or graphic hints of a document changed, a document lost text, or a document cannot be structured any more. A wanted change is accepted for one call with `--accept KIND:ID`, the kinds being `tables`, `hints`, `text` and `broken`. Exit code 2 means a bad call or a run that could not finish (for example a worker that crashed, a recorded document that was not structured, or a missing curl extension).
 
