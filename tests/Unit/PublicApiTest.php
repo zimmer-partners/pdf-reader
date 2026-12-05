@@ -62,6 +62,7 @@ final class PublicApiTest extends TestCase
         'PdfReader\Layout\VectorRegionScan',
         // Poppler
         'PdfReader\Poppler\PdfTextExtractor',
+        'PdfReader\Poppler\PopplerLimits',
         'PdfReader\Poppler\PopplerPdfTextExtractor',
         'PdfReader\Poppler\TimeBudget',
         // Renderers
