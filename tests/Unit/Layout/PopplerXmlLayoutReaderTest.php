@@ -473,6 +473,33 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         self::assertSame('With target', $layout->outline[0]->title);
     }
 
+    public function testHandsOutTheFragmentsOfEachPageBeforeAnyLineIsBuilt(): void
+    {
+        $fragmentPages = $this->reader->readFragments($this->xml(<<<'XML'
+            <fontspec id="0" size="14" family="Arial"/>
+            <text top="300" left="94" width="100" height="14" font="0">Zweite Zeile</text>
+            <text top="240" left="128" width="21" height="14" font="0">2.2</text>
+            <text top="240" left="170" width="282" height="14" font="0">Sensibilisierung</text>
+            XML));
+
+        self::assertCount(1, $fragmentPages);
+        self::assertSame(892.0, $fragmentPages[0]->width);
+        self::assertSame(1262.0, $fragmentPages[0]->height);
+        self::assertSame(['Zweite Zeile', '2.2', 'Sensibilisierung'], array_map(static fn($fragment): string => $fragment->text, $fragmentPages[0]->fragments));
+        self::assertSame(14.0, $fragmentPages[0]->fragments[0]->fontSize);
+    }
+
+    public function testHandsOutAsManyPagesAsTheRecordedRatschlagHas(): void
+    {
+        $xml = (string) file_get_contents(__DIR__ . '/../../fixtures/layout/ratschlag-25.0711.01-pages-1-6.xml');
+
+        self::assertCount(6, $this->reader->readFragments($xml));
+        self::assertSame(
+            array_map(static fn($page): float => $page->height, $this->reader->read($xml)->pages),
+            array_map(static fn($page): float => $page->height, $this->reader->readFragments($xml)),
+        );
+    }
+
     public function testReadsTheRecordedMotion(): void
     {
         $layout = $this->reader->read((string) file_get_contents(__DIR__ . '/../../fixtures/layout/motion-23.5123.01.xml'));

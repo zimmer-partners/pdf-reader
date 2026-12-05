@@ -26,9 +26,6 @@ final class PopplerXmlLayoutReader
 
     private const WHITESPACE_RUN = '/' . self::WHITESPACE_CHARACTER . '+/u';
 
-    /** Fragments belong to one row when their centers are closer than this share of the smaller height. */
-    private const SAME_ROW_TOLERANCE = 0.7;
-
     /** Fragments closer than this and without a space between them are written together ("Studien" + "gang"). */
     private const GLUE_GAP_PIXELS = 2.0;
 
@@ -47,6 +44,34 @@ final class PopplerXmlLayoutReader
      * @throws TextExtractionFailedException when the XML cannot be read
      */
     public function read(string $xml): PdfLayout
+    {
+        [$fragmentPages, $outline] = $this->readDocument($xml);
+        $pages = array_map(
+            fn(PageFragments $page): LayoutPage => new LayoutPage($page->height, $this->assembleLines($page->fragments), $page->width),
+            $fragmentPages,
+        );
+
+        return new PdfLayout($pages, $outline);
+    }
+
+    /**
+     * The fragments of each page in the order of the document, before the lines are built.
+     *
+     * @return list<PageFragments>
+     *
+     * @throws TextExtractionFailedException when the XML cannot be read
+     */
+    public function readFragments(string $xml): array
+    {
+        return $this->readDocument($xml)[0];
+    }
+
+    /**
+     * @return array{list<PageFragments>, list<OutlineEntry>}
+     *
+     * @throws TextExtractionFailedException when the XML cannot be read
+     */
+    private function readDocument(string $xml): array
     {
         $cleaned = $this->withoutInvalidCharacters($xml);
 
@@ -81,13 +106,13 @@ final class PopplerXmlLayoutReader
             }
 
             if ($node->nodeName === 'page') {
-                $pages[] = $this->readPage($node, $fontSizes);
+                $pages[] = $this->readPageFragments($node, $fontSizes);
             } elseif ($node->nodeName === 'outline') {
                 array_push($outline, ...$this->readOutline($node, 1));
             }
         }
 
-        return new PdfLayout($pages, $outline);
+        return [$pages, $outline];
     }
 
     private function withoutInvalidCharacters(string $xml): string
@@ -98,7 +123,7 @@ final class PopplerXmlLayoutReader
     /**
      * @param array<string, float> $fontSizes the sizes of the fonts seen so far, by font id (ids are global in the document)
      */
-    private function readPage(\DOMElement $page, array &$fontSizes): LayoutPage
+    private function readPageFragments(\DOMElement $page, array &$fontSizes): PageFragments
     {
         $fragments = [];
 
@@ -118,7 +143,7 @@ final class PopplerXmlLayoutReader
             }
         }
 
-        return new LayoutPage((float) $page->getAttribute('height'), $this->assembleLines($fragments), (float) $page->getAttribute('width'));
+        return new PageFragments((float) $page->getAttribute('width'), (float) $page->getAttribute('height'), $fragments);
     }
 
     /**
@@ -182,34 +207,9 @@ final class PopplerXmlLayoutReader
      */
     private function assembleLines(array $fragments): array
     {
-        usort($fragments, static fn(TextFragment $a, TextFragment $b): int => [$a->top, $a->left] <=> [$b->top, $b->left]);
-
-        $rows = [];
-
-        foreach ($fragments as $fragment) {
-            $lastRow = array_key_last($rows);
-
-            if ($lastRow !== null && $this->belongToOneRow($rows[$lastRow][0], $fragment)) {
-                $rows[$lastRow][] = $fragment;
-            } else {
-                $rows[] = [$fragment];
-            }
-        }
-
-        $rowsFromLeftToRight = array_map(static function (array $row): array {
-            usort($row, static fn(TextFragment $a, TextFragment $b): int => $a->left <=> $b->left);
-
-            return $row;
-        }, $rows);
+        $rowsFromLeftToRight = FragmentRows::of($fragments);
 
         return array_map($this->lineOfRow(...), (new ColumnBandSplitter())->split($rowsFromLeftToRight));
-    }
-
-    private function belongToOneRow(TextFragment $first, TextFragment $other): bool
-    {
-        $smallerHeight = max(1.0, min($first->height, $other->height));
-
-        return abs($first->centerHeight() - $other->centerHeight()) <= self::SAME_ROW_TOLERANCE * $smallerHeight;
     }
 
     /**
