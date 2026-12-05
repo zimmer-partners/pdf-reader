@@ -35,33 +35,129 @@ final class ColumnAnalysis
     private const MIN_PAGES_WITH_SAME_EDGE = 1;
     private const MIN_ROWS_OF_TEXT_WITHOUT_EDGE_SUPPORT = 5;
 
+    /** A page is as wide as another when their widths differ by at most this. */
+    private const SAME_PAGE_WIDTH_TOLERANCE_IN_PIXELS = 1.0;
+
+    private const MIN_SPREAD_WIDTH_FACTOR = 1.3;
+    private const MIN_SPREAD_ASPECT_RATIO = 1.25;
+
+    /** "Most pages are as wide as this one" means more than half of them. */
+    private const MIN_SHARE_OF_PAGES_WITH_SPREAD_WIDTH = 0.5;
+
     private readonly ColumnBandSplitter $splitter;
+    private readonly SpreadGutterFinder $gutterFinder;
     private readonly AmountText $amounts;
 
     public function __construct(Conventions $conventions = new Conventions())
     {
         $this->splitter = new ColumnBandSplitter();
+        $this->gutterFinder = new SpreadGutterFinder();
         $this->amounts = new AmountText($conventions);
     }
 
     /**
      * @param list<PageFragments> $pages the pages of one document
      *
-     * @return list<list<Region>> the regions of each page from top to bottom
+     * @return list<list<Region>> the regions of each page from top to bottom; of a double-page spread the left half comes first
      */
     public function analyse(array $pages): array
     {
         $bodyFontSize = $this->findBodyFontSize($pages);
-        $rowsOfPages = array_map(static fn(PageFragments $page): array => FragmentRows::of($page->fragments), $pages);
-        $candidatesOfPages = array_map($this->findCandidates(...), $rowsOfPages);
+        $commonPageWidth = $this->findCommonPageWidth($pages);
+        $sectionsOfPages = array_map(fn(PageFragments $page): array => $this->cutPageIntoSections($page, $commonPageWidth, $this->shareOfPagesWithWidthOf($page, $pages)), $pages);
+        $candidatesOfSections = array_map(fn(array $sections): array => array_map(fn(array $section): array => $this->findCandidates($section['rows']), $sections), $sectionsOfPages);
+        $candidatesOfPages = array_map(static fn(array $candidatesOfPage): array => array_merge(...$candidatesOfPage), $candidatesOfSections);
 
         $regionsOfPages = [];
 
-        foreach ($rowsOfPages as $pageIndex => $rows) {
-            $regionsOfPages[] = $this->buildRegions($rows, $candidatesOfPages[$pageIndex], $candidatesOfPages, $pageIndex, $bodyFontSize);
+        foreach ($sectionsOfPages as $pageIndex => $sections) {
+            $regions = [];
+
+            foreach ($sections as $sectionIndex => $section) {
+                array_push($regions, ...$this->buildRegions($section['rows'], $candidatesOfSections[$pageIndex][$sectionIndex], $candidatesOfPages, $pageIndex, $bodyFontSize, $section['half']));
+            }
+
+            $regionsOfPages[] = $regions;
         }
 
         return $regionsOfPages;
+    }
+
+    /**
+     * The width that most pages of the document have.
+     *
+     * @param list<PageFragments> $pages
+     */
+    private function findCommonPageWidth(array $pages): float
+    {
+        $pagesOfWidth = [];
+
+        foreach ($pages as $page) {
+            $key = (string) round($page->width);
+            $pagesOfWidth[$key] = ($pagesOfWidth[$key] ?? 0) + 1;
+        }
+
+        $commonWidth = 0.0;
+        $mostPages = 0;
+
+        foreach ($pagesOfWidth as $key => $count) {
+            if ($count > $mostPages) {
+                $commonWidth = (float) $key;
+                $mostPages = $count;
+            }
+        }
+
+        return $commonWidth;
+    }
+
+    /**
+     * @param list<PageFragments> $pages
+     */
+    private function shareOfPagesWithWidthOf(PageFragments $page, array $pages): float
+    {
+        $pagesOfSameWidth = array_filter($pages, static fn(PageFragments $other): bool => abs($other->width - $page->width) <= self::SAME_PAGE_WIDTH_TOLERANCE_IN_PIXELS);
+
+        return count($pagesOfSameWidth) / count($pages);
+    }
+
+    /**
+     * The page as one section, or as the sections of its two halves when it is a double-page spread.
+     *
+     * @return list<array{rows: list<non-empty-list<TextFragment>>, half: 'left'|'right'|null}>
+     */
+    private function cutPageIntoSections(PageFragments $page, float $commonPageWidth, float $shareOfPagesWithThisWidth): array
+    {
+        $gutterX = $this->findGutterOfSpread($page, $commonPageWidth, $shareOfPagesWithThisWidth);
+
+        if ($gutterX === null) {
+            return [['rows' => FragmentRows::of($page->fragments), 'half' => null]];
+        }
+
+        $isInLeftHalf = static fn(TextFragment $fragment): bool => ($fragment->left + $fragment->right) / 2 < $gutterX;
+
+        return [
+            ['rows' => FragmentRows::of(array_values(array_filter($page->fragments, $isInLeftHalf))), 'half' => 'left'],
+            ['rows' => FragmentRows::of(array_values(array_filter($page->fragments, static fn(TextFragment $fragment): bool => !$isInLeftHalf($fragment)))), 'half' => 'right'],
+        ];
+    }
+
+    /**
+     * A page is a spread when it is much wider than the common page width, or, when most pages are as wide as it, when
+     * it is much wider than high and has a gutter through the whole text height.
+     *
+     * @return float|null the x of the gutter, null for a page that is no spread
+     */
+    private function findGutterOfSpread(PageFragments $page, float $commonPageWidth, float $shareOfPagesWithThisWidth): ?float
+    {
+        $gutterX = $this->gutterFinder->findCenterOfWidestGutter($page);
+
+        if ($page->width >= self::MIN_SPREAD_WIDTH_FACTOR * $commonPageWidth) {
+            return $gutterX ?? $page->width / 2;
+        }
+
+        $isWide = $page->height > 0.0 && $page->width / $page->height >= self::MIN_SPREAD_ASPECT_RATIO;
+
+        return $isWide && $shareOfPagesWithThisWidth > self::MIN_SHARE_OF_PAGES_WITH_SPREAD_WIDTH ? $gutterX : null;
     }
 
     /**
@@ -169,12 +265,13 @@ final class ColumnAnalysis
 
     /**
      * @param list<non-empty-list<TextFragment>> $rows
-     * @param list<ColumnCandidate> $candidates the candidates of this page
-     * @param list<list<ColumnCandidate>> $candidatesOfPages
+     * @param list<ColumnCandidate> $candidates the candidates of this section
+     * @param list<list<ColumnCandidate>> $candidatesOfPages the candidates of every page, halves together
+     * @param 'left'|'right'|null $half
      *
      * @return list<Region>
      */
-    private function buildRegions(array $rows, array $candidates, array $candidatesOfPages, int $pageIndex, float $bodyFontSize): array
+    private function buildRegions(array $rows, array $candidates, array $candidatesOfPages, int $pageIndex, float $bodyFontSize, ?string $half): array
     {
         $regions = [];
         $next = 0;
@@ -183,18 +280,18 @@ final class ColumnAnalysis
             $rowsBefore = array_slice($rows, $next, $candidate->firstRow - $next);
 
             if ($rowsBefore !== []) {
-                $regions[] = $this->buildSingleRegion($rowsBefore);
+                $regions[] = $this->buildSingleRegion($rowsBefore, $half);
             }
 
             $kind = $this->decideKind($candidate, $this->countPagesWithSameEdge($candidate, $candidatesOfPages, $pageIndex), $bodyFontSize);
-            $regions[] = $this->buildBandRegion($candidate, $kind);
+            $regions[] = $this->buildBandRegion($candidate, $kind, $half);
             $next = $candidate->firstRow + $candidate->rowCount();
         }
 
         $rowsAfter = array_slice($rows, $next);
 
         if ($rowsAfter !== []) {
-            $regions[] = $this->buildSingleRegion($rowsAfter);
+            $regions[] = $this->buildSingleRegion($rowsAfter, $half);
         }
 
         return $regions;
@@ -202,8 +299,9 @@ final class ColumnAnalysis
 
     /**
      * @param non-empty-list<non-empty-list<TextFragment>> $rows
+     * @param 'left'|'right'|null $half
      */
-    private function buildSingleRegion(array $rows): Region
+    private function buildSingleRegion(array $rows, ?string $half): Region
     {
         $fragments = array_merge(...$rows);
 
@@ -212,10 +310,14 @@ final class ColumnAnalysis
             $this->findBottomOf($rows[array_key_last($rows)]),
             [$this->measureHorizontalEdges($fragments)],
             RegionKind::Single,
+            $half,
         );
     }
 
-    private function buildBandRegion(ColumnCandidate $candidate, RegionKind $kind): Region
+    /**
+     * @param 'left'|'right'|null $half
+     */
+    private function buildBandRegion(ColumnCandidate $candidate, RegionKind $kind, ?string $half): Region
     {
         $fragmentsOfColumns = [];
 
@@ -232,6 +334,7 @@ final class ColumnAnalysis
             $this->findBottomOf($candidate->rows[array_key_last($candidate->rows)]),
             array_values(array_map($this->measureHorizontalEdges(...), $fragmentsOfColumns)),
             $kind,
+            $half,
         );
     }
 

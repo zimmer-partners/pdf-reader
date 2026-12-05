@@ -7,6 +7,7 @@ namespace PdfReader\Tests\Unit\Layout;
 use PdfReader\Layout\ColumnAnalysis;
 use PdfReader\Layout\ColumnBandSplitter;
 use PdfReader\Layout\FragmentRows;
+use PdfReader\Layout\PageFragments;
 use PdfReader\Layout\Region;
 use PdfReader\Layout\RegionKind;
 use PdfReader\Tests\Support\LayoutFixture;
@@ -67,19 +68,21 @@ final class ColumnAnalysisTest extends TestCase
 
     public function testAShortBandWithoutTheSameEdgesOnOtherPagesIsUnclear(): void
     {
-        $regions = $this->analyse('gr-26.0720.01-bvb-gb-p6');
-        $unclear = array_values(array_filter($regions, static fn(Region $region): bool => $region->kind === RegionKind::Unclear));
+        $regions = new ColumnAnalysis()->analyse([$this->takeAShortStretchOfTheTwoColumnsOfTheCurriculum()])[0];
 
-        self::assertCount(1, $unclear);
-        self::assertEqualsWithDelta(1105.0, $unclear[0]->top, 3.0);
+        $kinds = array_map(static fn(Region $region): RegionKind => $region->kind, $regions);
+
+        self::assertContains(RegionKind::Unclear, $kinds);
+        self::assertNotContains(RegionKind::TextColumns, $kinds);
     }
 
     public function testTheSameEdgesOnAnotherPageMakeAShortBandTextColumns(): void
     {
-        $regions = $this->analyse('gr-26.0720.01-bvb-gb-p6', 'gr-26.0720.01-bvb-gb-p6');
-        $unclear = array_filter($regions, static fn(Region $region): bool => $region->kind === RegionKind::Unclear);
+        $page = $this->takeAShortStretchOfTheTwoColumnsOfTheCurriculum();
 
-        self::assertSame([], $unclear);
+        $regions = new ColumnAnalysis()->analyse([$page, $page])[0];
+
+        self::assertContains(RegionKind::TextColumns, array_map(static fn(Region $region): RegionKind => $region->kind, $regions));
     }
 
     public function testRegionsFollowEachOtherFromTopToBottom(): void
@@ -93,7 +96,88 @@ final class ColumnAnalysisTest extends TestCase
 
     public function testAPageWithoutFragmentsHasNoRegions(): void
     {
-        self::assertSame([[]], new ColumnAnalysis()->analyse([new \PdfReader\Layout\PageFragments(892.0, 1262.0, [])]));
+        self::assertSame([[]], new ColumnAnalysis()->analyse([new PageFragments(892.0, 1262.0, [])]));
+    }
+
+    public function testTheLeftPageOfASpreadComesBeforeTheRightPageAndEveryRegionNamesItsHalf(): void
+    {
+        $regions = $this->analyse('gr-26.0720.01-bvb-gb-p5', 'gr-26.0720.01-bvb-gb-p6', 'gr-26.0720.01-bvb-gb-p10');
+        $halves = array_map(static fn(Region $region): ?string => $region->half, $regions);
+
+        self::assertNotContains(null, $halves);
+        self::assertSame(array_values(array_unique($halves)), ['left', 'right']);
+        self::assertSame($halves, [...array_filter($halves, static fn(?string $half): bool => $half === 'left'), ...array_filter($halves, static fn(?string $half): bool => $half === 'right')]);
+    }
+
+    public function testASpreadOfTwoPagesOfTwoTextColumnsHasTwoColumnsInEachHalf(): void
+    {
+        $regions = $this->analyse('gr-26.0720.01-bvb-gb-p6', 'gr-26.0720.01-bvb-gb-p5', 'gr-26.0720.01-bvb-gb-p10');
+
+        foreach (['left', 'right'] as $half) {
+            $textColumns = $this->findTextColumnsOf($regions, $half);
+
+            self::assertNotSame([], $textColumns, $half);
+            self::assertCount(2, $textColumns[0]->columns, $half);
+            self::assertGreaterThan(300.0, $textColumns[0]->columns[0]['right'] - $textColumns[0]->columns[0]['left'], $half);
+        }
+    }
+
+    public function testASpreadOfOneColumnAndTwoColumnsMeasuresTheEditorialInTheRightHalfOnly(): void
+    {
+        $regions = $this->analyse('gr-26.0720.01-bvb-gb-p5', 'gr-26.0720.01-bvb-gb-p6', 'gr-26.0720.01-bvb-gb-p10');
+
+        self::assertSame([], $this->findTextColumnsOf($regions, 'left'));
+
+        $bands = array_values(array_filter($regions, static fn(Region $region): bool => $region->half === 'right' && count($region->columns) === 2));
+
+        self::assertCount(1, $bands);
+        self::assertEqualsWithDelta(986.0, $bands[0]->columns[0]['left'], 3.0);
+        self::assertEqualsWithDelta(1480.0, $bands[0]->columns[0]['right'], 3.0);
+        self::assertEqualsWithDelta(1502.0, $bands[0]->columns[1]['left'], 3.0);
+        self::assertEqualsWithDelta(1745.0, $bands[0]->columns[1]['right'], 3.0);
+        // Version 1 of the evidence: 11 of the 41 pieces right of the first column start are whole numbers (the digits
+        // of a side column), 27 % are above the 20 % a text column may have, so the editorial stays unclear.
+        self::assertSame(RegionKind::Unclear, $bands[0]->kind);
+    }
+
+    public function testASpreadOfTwoTablesHasNoTextColumns(): void
+    {
+        $regions = $this->analyse('gr-26.0720.01-bvb-gb-p10', 'gr-26.0720.01-bvb-gb-p5', 'gr-26.0720.01-bvb-gb-p6');
+
+        self::assertNotSame([], $regions);
+        self::assertNotContains(null, array_map(static fn(Region $region): ?string => $region->half, $regions));
+        self::assertSame([], array_filter($regions, static fn(Region $region): bool => $region->kind === RegionKind::TextColumns));
+    }
+
+    public function testPagesOfTheSizeOfMostPagesAreNoSpreads(): void
+    {
+        foreach (['zp-lebenslauf-p2', 'efd-oecd-qa-2023-04-p1', 'bs-budget-2027-p103'] as $name) {
+            foreach ($this->analyse($name) as $region) {
+                self::assertNull($region->half, $name);
+            }
+        }
+    }
+
+    /**
+     * A page that has only four rows of the two columns of page 2 of the curriculum (the rows 14 to 17 of the page, three
+     * of them are two text columns): a band too short to be text columns by itself.
+     */
+    private function takeAShortStretchOfTheTwoColumnsOfTheCurriculum(): PageFragments
+    {
+        $page = LayoutFixture::page('zp-lebenslauf-p2');
+        $rows = array_slice(FragmentRows::of($page->fragments), 14, 4);
+
+        return new PageFragments($page->width, $page->height, array_merge(...$rows));
+    }
+
+    /**
+     * @param list<Region> $regions
+     *
+     * @return list<Region>
+     */
+    private function findTextColumnsOf(array $regions, string $half): array
+    {
+        return array_values(array_filter($regions, static fn(Region $region): bool => $region->half === $half && $region->kind === RegionKind::TextColumns));
     }
 
     /**
