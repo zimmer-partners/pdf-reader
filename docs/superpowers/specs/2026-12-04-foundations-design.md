@@ -7,9 +7,8 @@ Date: 2026-12-04. Status: design agreed in the brainstorming, waiting for review
 Prepare the work on tables without changing what the library reads today:
 
 1. large documents can be read and recorded (limits become settings),
-2. a profile can do without the two-column splitter,
-3. a corpus of public documents with tables exists, and
-4. a measure says how well tables are read, against a reference of 20 hand-checked tables.
+2. a corpus of public documents with tables exists, and
+3. a measure says how well tables are read, against a reference of 20 hand-checked tables.
 
 Release: minor version 1.1.0. bs-docs needs no change; its output stays byte for byte the same.
 
@@ -39,29 +38,7 @@ A new value object `PdfReader\Poppler\PopplerLimits` (readonly, public API) hold
 - It takes `PopplerLimits` and a page limit.
 - `bin/corpus` gets two options for them: `--max-pages N` (default 60, as today) and `--limits FILE`, a JSON object with the fields of `PopplerLimits`.
 
-## 2. The two-column splitter becomes a stage
-
-**Today:** `PopplerXmlLayoutReader` calls `ColumnBandSplitter` on the rows of fragments of every page, before the lines exist. No profile can avoid it.
-
-**Change:**
-- The splitter moves to `PdfReader\Structure` as a `StructureStage`. It works on the lines of the draft and their runs, which carry the same positions.
-- `Profile::standard()` runs it as its **first** stage, and the layout reader no longer calls it.
-- A profile without it uses `withoutStage(...)`. The class name follows A1 and is fixed in the plan; the stage is public API and enters `PublicApiTest`.
-
-**What changes for the stages:**
-- The stage must split a line into one line per column piece and keep the reading order: the pieces of the left column first, then the right ones.
-- Everything the reader derives per line after the split must give the same result: text, style, footnote markers, the joined runs.
-- The plan checks this for each derived value.
-
-**Proof:**
-- The corpus of bs-docs (166 documents) gives the same snapshot, text file for text file, before and after.
-- The library's unit tests of the reader and the stages stay green.
-
-**Fallback, decided once during the implementation:** If a single document of that corpus changes, the stage is dropped. The splitter then stays in the layout reader with a switch that the profile sets, on by default. A profile can turn it off either way.
-
-The cache key changes with the stage list, so cached documents of the standard profile are rebuilt once. `CacheKey::FORMAT_VERSION` stays.
-
-## 3. Corpus
+## 2. Corpus
 
 - **Manifest:** `tests/Corpus/manifest.tsv` (the default of `bin/corpus`, created now). Each document is listed with its public address and its SHA-256. That address is the recorded source of the document.
 - **Storage:** PDFs and poppler recordings go to `var/corpus/`, which is ignored.
@@ -79,7 +56,7 @@ Notes on the documents:
 - The EFD document comes from its address, not from the local copy, which is another PDF build of the same text.
 - The user adds more examples later.
 
-## 4. Reference tables and the table measure
+## 3. Reference tables and the table measure
 
 ### Reference
 
@@ -121,14 +98,13 @@ The first measurement on the standard profile is the baseline. It is recorded in
 - Development is test first. Unit tests cover:
   - `PopplerLimits`: defaults and invalid values
   - that the extractor, the drawing reader and the recorder use the limits (with the existing fakes of the process runner)
-  - the splitter stage, moving the cases that cover the splitter through the reader today
   - the table measure: matching, shape, exact rows, missing numbers, and a document without tables
   - the new options of `bin/corpus`
 - The fixtures of the measure are excerpts of the reference tables, from real public documents, with their source in the index.
-- `composer check` passes, and `PublicApiTest` lists `PopplerLimits` and the splitter stage.
-- The bs-docs corpus is identical before and after the splitter move (section 2).
+- `composer check` passes, and `PublicApiTest` lists `PopplerLimits`.
+- The bs-docs corpus is identical before and after (the limits keep today's values).
 - The library corpus is fetched and recorded with raised limits, and `bin/corpus tables` gives the baseline.
 
 ## Not in this part
 
-Not part of this step: the conventions, the layout analysis, page numbers, any change of a table heuristic or of `VectorFigureStage`, the schema, and running the corpus with another profile than the standard one. That last one is needed in part 5, see planned development 11 in CLAUDE.md.
+Not part of this step: the two-column splitter (decided 2026-12-05: it is replaced in part 3 by line building that uses the measured columns, see the roadmap), the conventions, the layout analysis, page numbers, any change of a table heuristic or of `VectorFigureStage`, the schema, and running the corpus with another profile than the standard one. That last one is needed in part 5, see planned development 11 in CLAUDE.md.

@@ -33,6 +33,13 @@ Page numbers seen so far (test script of the first session, the most frequent of
 - EFD: `n/5` on all five pages
 - a draft election platform (not public, not in the corpus): the simple method chose a wrong offset, partly because the digits from page 10 on are letter-spaced (`1 0`)
 
+Columns as the current splitter sees them (probe of 2026-12-05: `ColumnBandSplitter` repeated until it splits nothing more, per page; nine pages checked by eye):
+- bs-docs corpus: 144 of 166 documents without columns, the rest with 1 to 11 pages of two columns; two documents with apparently three or four
+- budget report 199 pages of two and 3 of three, Basel-Landschaft 218 of two, 43 of three and 1 of four, Finanzkommission 5, Zürich 2, EFD none
+- most of these in the financial reports are **tables taken for text columns** (budget p. 103, Basel-Landschaft p. 97 and 154, Finanzkommission p. 7, Zürich p. 1)
+- real text columns: the annual report of the BVB (26.0720.01), whose PDF pages are **double-page spreads** (two printed pages, two page numbers on one PDF page; an editorial in two text columns with a narrow side column, so three columns); a synopsis of the Grosser Rat (23.5237.03, "Geltendes Recht" next to the proposal), two text columns that are read row by row, like a table; tables of the bs-docs corpus are taken for columns too (26.0720.01 p. 11, 26.0939.01 p. 19)
+- so no document of the corpus has more than two columns of running text, but three columns with a side column, spreads and synopses exist, and the analysis must tell them from tables
+
 Open question for part 4 and schema 2.0: paragraphs and tables that run over a page break (which page does the block carry).
 
 Other documents of the corpus show more conventions: the appendix of the budget report writes `1,567,806-` (comma, minus at the end) and `Seite 040`, Zürich writes `–45 587` (space, en dash), and the standard profile finds no table at all in the Zürich document.
@@ -41,10 +48,11 @@ Other documents of the corpus show more conventions: the appendix of the budget 
 
 | Topic | Decision |
 | --- | --- |
+| Columns | the layout analysis finds the columns **per region of a page** before the lines are built: their number, their edges and their kind (text column, table, margin column), or "unclear", in which case nothing is split. It uses the whole page and the whole document (text columns keep their edges over many pages, table columns change from table to table) and the body style (a text column is filled with body text, a table column is narrow, numeric, often right-aligned). Order: read the fragments of pdftohtml, measure, build the lines with the measured columns, run the stages (decided 2026-12-05) |
 | Pre-analysis | **yes for measuring, no for choosing.** A layout analysis measures the geometry of the document once (text frame, margin columns, column bands per region, body style, gaps, header and footer zones, page number scheme) and the stages read it. It does **not** choose stages, their parameters or their order: differences are local (one document is one-column, has margin columns and tables at the same time), a wrong global choice would fail silently for a whole document, and every combination would need its own corpus proof. The recipe stays the explicit, versioned `Profile`; a project that wants to pick profiles automatically does it outside the library |
 | Page numbers | the layout analysis finds the page number scheme per section (zone, alternating sides, format such as `n`, `Seite n/N`, `Seite 040`, letter-spaced digits, offset to the PDF page, sections that restart the count) or reports that there is none; without a scheme the detection does not run. A section whose scheme is not clear counts as without one: a page number is never invented |
 | Limits | resource limits of the poppler programs and the drawing reader become settings (`PopplerLimits` in `ReaderSettings`); geometric thresholds in pixels are **not** settings, they are derived from the layout analysis; language and document conventions go into a `Conventions` object of the profile; ratios of the heuristics become constructor parameters of the stages only when a profile needs them |
-| Components moved out | `ColumnBandSplitter` from the layout reader into a stage; `SvgDrawingReader` split into a reader of primitives (lines, rectangles, fills) and the grouping into regions; the Grosser Rat specifics of the standard stages (business number pattern) into `Conventions`. Candidate for later: the footnote marker detection of the layout reader (only when the tables suffer from it) |
+| Components moved out | `ColumnBandSplitter`: not moved into a stage (a stage on finished lines cannot rebuild the style, height and footnote markers the reader derives from the fragments of each column piece); part 3 replaces it by line building that uses the measured columns, the standard profile keeps today's splitter until the new one is proved; `SvgDrawingReader` split into a reader of primitives (lines, rectangles, fills) and the grouping into regions; the Grosser Rat specifics of the standard stages (business number pattern) into `Conventions`. Candidate for later: the footnote marker detection of the layout reader (only when the tables suffer from it) |
 | New table detection | a new stage in a new profile, not a change of `TableDetector`/`TableBuilder`; the standard profile takes it over only when it is better on both corpora |
 | Schema | all breaking changes in **one** major version 2.0: table semantics, number values per cell, PDF page and printed page per block |
 | Measure | a corpus of public documents with tables and a reference of 20 hand-checked tables; more only if the new table reading fails on them |
@@ -54,9 +62,9 @@ Other documents of the corpus show more conventions: the appendix of the budget 
 
 | # | Part | Version | Content |
 | --- | --- | --- | --- |
-| 1 | Foundations | 1.x | `PopplerLimits` in `ReaderSettings` and in the corpus recorder; `ColumnBandSplitter` as a stage; corpus manifest; reference tables and the table measure in `bin/corpus` |
+| 1 | Foundations | 1.x | `PopplerLimits` in `ReaderSettings` and in the corpus recorder; corpus manifest; reference tables and the table measure in `bin/corpus` |
 | 2 | Conventions | 1.x | `Conventions` of a profile: number format, page words, titles of a table of contents, business number pattern; the standard profile keeps today's values |
-| 3 | Layout analysis | 1.x | text frame, margin columns, column bands, body style, gaps, header and footer zones, page number scheme; the drawing reader delivers primitives |
+| 3 | Layout analysis | 1.x | the layout reader keeps the fragments and builds the lines after the analysis; columns per region (number, edges, kind), double-page spreads, text frame, margin columns, body style, gaps, header and footer zones, page number scheme; the drawing reader delivers primitives |
 | 4 | Page numbers and running headers | 1.x | uses the scheme; the page of a block is kept internally, not yet written out |
 | 5 | New table detection | 1.x | own stage in a new profile; uses the analysis, lines, fills and conventions; delivers today's grid model |
 | 6 | Schema 2.0 | 2.0 | table semantics, number values, PDF page and printed page per block; JSON, HTML and Markdown; bs-docs follows |
