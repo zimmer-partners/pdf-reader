@@ -68,6 +68,7 @@ final class ConventionsTest extends TestCase
         yield 'no contents titles' => [['contentsTitles' => []]];
         yield 'empty default title' => [['defaultContentsTitle' => '']];
         yield 'broken business number pattern' => [['businessNumberPattern' => '(\d']];
+        yield 'business number pattern that closes the wrapping group' => [['businessNumberPattern' => 'a)|(b']];
         yield 'empty business number pattern' => [['businessNumberPattern' => '']];
         yield 'no separators' => [['thousandsSeparators' => []]];
         yield 'separator of two characters' => [['thousandsSeparators' => ['ab']]];

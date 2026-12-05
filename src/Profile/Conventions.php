@@ -45,7 +45,7 @@ final readonly class Conventions
         $this->check($maxPageNumberDigits >= 1, 'maxPageNumberDigits');
         $this->checkWords($contentsTitles, 'contentsTitles');
         $this->check($defaultContentsTitle !== '', 'defaultContentsTitle');
-        $this->check($businessNumberPattern !== '' && @preg_match('/' . $businessNumberPattern . '/u', '') !== false, 'businessNumberPattern');
+        $this->check($businessNumberPattern !== '' && self::isBalanced($businessNumberPattern) && @preg_match('/(?:' . $businessNumberPattern . ')/u', '') !== false, 'businessNumberPattern');
         $this->checkWords($thousandsSeparators, 'thousandsSeparators');
         $this->check(array_filter($thousandsSeparators, static fn(string $separator): bool => mb_strlen($separator) !== 1) === [], 'thousandsSeparators');
         $this->checkWords($currencyWords, 'currencyWords');
@@ -86,6 +86,41 @@ final readonly class Conventions
     public static function quote(string $word): string
     {
         return preg_quote($word, '/');
+    }
+
+    /**
+     * The business number as one unit of a larger regular expression: a top-level `|` of the pattern stays inside.
+     *
+     * @internal for the stages
+     */
+    public function businessNumber(): string
+    {
+        return '(?:' . $this->businessNumberPattern . ')';
+    }
+
+    /** Every `)` closes a `(` of the pattern itself, so that the wrapping group cannot be left early. */
+    private static function isBalanced(string $pattern): bool
+    {
+        $depth = 0;
+        $inClass = false;
+
+        for ($index = 0, $length = strlen($pattern); $index < $length; $index++) {
+            $character = $pattern[$index];
+
+            if ($character === '\\') {
+                $index++;
+            } elseif ($inClass) {
+                $inClass = $character !== ']';
+            } elseif ($character === '[') {
+                $inClass = true;
+            } elseif ($character === '(') {
+                $depth++;
+            } elseif ($character === ')' && --$depth < 0) {
+                return false;
+            }
+        }
+
+        return $depth === 0;
     }
 
     private function pageNumberCore(): string

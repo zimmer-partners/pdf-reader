@@ -40,6 +40,16 @@ final class TitleExtractorTest extends TestCase
         self::assertSame('Motion about bikes and more words in the title', $result->title);
     }
 
+    public function testABusinessNumberPatternWithATopLevelAlternationIsKeptTogether(): void
+    {
+        $conventions = new Conventions(businessNumberPattern: '\d{4}\/\d{3}|\d{2}\.\d{4}');
+
+        $result = $this->extract(['Motion betreffend Velowege in Basel 2024/123 Anzug von Jo Beispiel und Konsorten', 'Text.'], $conventions);
+
+        self::assertSame('Motion betreffend Velowege in Basel Anzug von Jo Beispiel und Konsorten', $result->title);
+        self::assertCount(1, $result->items);
+    }
+
     public function testTakesTheTitleWhenTheNumberIsAtTheEnd(): void
     {
         $result = $this->extract(['Interpellation Nr. 142 betreffend privates Feuerwerk 23.5001.01', 'Text.']);

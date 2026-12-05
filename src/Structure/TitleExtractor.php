@@ -23,7 +23,7 @@ final class TitleExtractor implements StructureStage
 
     public function __construct(Conventions $conventions = new Conventions())
     {
-        $number = $conventions->businessNumberPattern;
+        $number = $conventions->businessNumber();
         $this->titlePattern = '/^(?<title>.+?)\s+' . $number . '(?:\s+(?<rest>.+))?$/us';
         $this->anotherNumberPattern = '/^' . $number . '/u';
     }
