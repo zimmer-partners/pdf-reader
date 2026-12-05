@@ -155,6 +155,20 @@ final class PopplerPdfTextExtractorTest extends TestCase
         $extractor->extractLayout($this->motionPdf());
     }
 
+    public function testCountsPagesWithItsOwnTimeLimitForPdfinfo(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+
+        (new PopplerPdfTextExtractor(pdfinfoTimeoutSeconds: 0))->pageCount($this->motionPdf());
+    }
+
+    public function testListsImagesWithItsOwnTimeLimitForPdfimages(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+
+        (new PopplerPdfTextExtractor(pdfimagesTimeoutSeconds: 0))->extractImages($this->motionPdf());
+    }
+
     public function testRefusesALayoutLargerThanItsSizeLimit(): void
     {
         $this->expectException(TextExtractionFailedException::class);
@@ -245,6 +259,16 @@ final class PopplerPdfTextExtractorTest extends TestCase
     public function testSkipsEveryPageWhenPdftocairoFails(): void
     {
         $scan = (new PopplerPdfTextExtractor(pdftocairoProgram: 'false'))->extractVectorRegions($this->vectorBoxesPdf(), 2, TimeBudget::startingNow(30));
+
+        self::assertSame([1, 2], $scan->failedPages);
+        self::assertSame([], $scan->regions);
+    }
+
+    public function testSkipsEveryPageWhenPdftocairoExceedsItsPageTimeLimit(): void
+    {
+        $extractor = new PopplerPdfTextExtractor(pdftocairoPageTimeoutSeconds: 0);
+
+        $scan = $extractor->extractVectorRegions($this->vectorBoxesPdf(), 2, TimeBudget::startingNow(30));
 
         self::assertSame([1, 2], $scan->failedPages);
         self::assertSame([], $scan->regions);

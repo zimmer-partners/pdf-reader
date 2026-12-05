@@ -25,11 +25,6 @@ final class PdfReaderTest extends TestCase
 {
     private const PDF = 'pdf bytes';
 
-    public function testBuildsItsOwnExtractorWhenNoneIsGiven(): void
-    {
-        self::assertInstanceOf(PdfReader::class, new PdfReader(Profile::standard(), extractor: null));
-    }
-
     /** @var list<string> */
     private array $temporaryFiles = [];
 
@@ -38,6 +33,15 @@ final class PdfReaderTest extends TestCase
         foreach ($this->temporaryFiles as $file) {
             @unlink($file);
         }
+    }
+
+    /**
+     * Only proves that the constructor accepts no extractor; that the built extractor uses the limits of the settings
+     * is checked by PdfReaderIntegrationTest::testReadsWithTheLimitsOfItsSettingsWhenNoExtractorIsGiven.
+     */
+    public function testBuildsItsOwnExtractorWhenNoneIsGiven(): void
+    {
+        self::assertInstanceOf(PdfReader::class, new PdfReader(Profile::standard(), extractor: null));
     }
 
     public function testParsesAPdfAndStoresTheDocumentUnderTheKeyOfItsBytes(): void

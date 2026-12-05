@@ -31,9 +31,9 @@ use PdfReader\Exception\TextExtractionFailedException;
  *
  * The work stays bounded on pathological input: no network and no external DTD (LIBXML_NONET, no LIBXML_DTDLOAD); an
  * SVG with a DOCTYPE or entity references is refused, because pdftocairo writes none and own entity definitions would
- * allow expansion attacks; libxml refuses nesting deeper than 256 elements; path data over 1 MB (by default) is refused; and a page
- * with more than 5000 painted paths (by default) is refused instead of grouped (the grouping compares overlapping boxes pairwise;
- * the busiest page of the corpus had 2348 shapes).
+ * allow expansion attacks; libxml refuses nesting deeper than 256 elements; path data over 1 MB (by default) is
+ * refused; and a page with more than 5000 painted paths (by default) is refused instead of grouped (the grouping
+ * compares overlapping boxes pairwise; the busiest page of the corpus had 2348 shapes).
  *
  * SVG units are points; the regions are given in pdftohtml pixels (zoom 1.5) like the lines of the layout, with the
  * height of the page, so that PdfLayout can check that both share one scale.

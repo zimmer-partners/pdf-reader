@@ -25,15 +25,18 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
      * The parameters of an @internal type (the process runner and the readers) are test seams and not covered by
      * semantic versioning.
      *
-     * @param int $timeoutSeconds limit for pdftotext (pdfinfo gets at most 20 seconds)
+     * @param int $timeoutSeconds limit for pdftotext (pdfinfo gets at most the shorter of this and
+     *                                `$pdfinfoTimeoutSeconds`)
      * @param int $maxLayoutBytes limit for the XML of pdftohtml, kept low because the whole XML is parsed in memory
      * @param int $layoutTimeoutSeconds limit for pdftohtml, shorter than for pdftotext: when the layout fails, the
      *                                  plain text is extracted after it, and both together must stay near the old total
      * @param int $maxPageSvgBytes      limit for the drawing of one page; a page with a larger drawing (a detailed map, a
      *                                  photo drawn as paths) is skipped
-     * @param int $pdfinfoTimeoutSeconds, $pdfinfoMaxOutputBytes, $pdfimagesTimeoutSeconds, $pdfimagesMaxOutputBytes,
-     *                                  $pdftocairoPageTimeoutSeconds limits of pdfinfo, pdfimages and of pdftocairo per
-     *                                  page; `forLimits()` sets all limits at once
+     * @param int $pdfinfoTimeoutSeconds limit for pdfinfo
+     * @param int $pdfinfoMaxOutputBytes limit for the output of pdfinfo
+     * @param int $pdfimagesTimeoutSeconds limit for pdfimages
+     * @param int $pdfimagesMaxOutputBytes limit for the output of pdfimages
+     * @param int $pdftocairoPageTimeoutSeconds limit for pdftocairo per page; `forLimits()` sets all limits at once
      */
     public function __construct(
         private readonly string $pdftotextProgram = 'pdftotext',
@@ -119,10 +122,10 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
     }
 
     /**
-     * One pdftocairo call per page (a range would only give the first page): each gets at most the page limit (5 seconds and 8 MB by default), and
-     * no call starts when less than a second of the budget is left. A page whose call fails or whose drawing cannot be
-     * read is skipped. Never throws: when the PDF cannot be written to a temporary file, the scan finds nothing and lists
-     * every page as failed.
+     * One pdftocairo call per page (a range would only give the first page): each gets at most the page limit (5
+     * seconds and 8 MB by default), and no call starts when less than a second of the budget is left. A page whose call
+     * fails or whose drawing cannot be read is skipped. Never throws: when the PDF cannot be written to a temporary
+     * file, the scan finds nothing and lists every page as failed.
      */
     public function extractVectorRegions(string $pdf, int $pageCount, TimeBudget $budget): VectorRegionScan
     {
