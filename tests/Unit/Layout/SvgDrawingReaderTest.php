@@ -410,6 +410,22 @@ final class SvgDrawingReaderTest extends TestCase
         (new SvgDrawingReader())->read($this->svg($endlessPath . $this->fourBoxes(100, 100)), 0);
     }
 
+    public function testRefusesAPageWithMorePathsThanItsOwnLimit(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+        $this->expectExceptionMessage('more than 3 painted paths');
+
+        (new SvgDrawingReader(maxDrawnPathsPerPage: 3))->read($this->svg($this->fourBoxes(100, 100)), 0);
+    }
+
+    public function testRefusesAPathWithMoreDataThanItsOwnLimit(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+        $this->expectExceptionMessage('more than 10 bytes of data');
+
+        (new SvgDrawingReader(maxPathDataBytes: 10))->read($this->svg($this->fourBoxes(100, 100)), 0);
+    }
+
     private function fourBoxes(float $left, float $top): string
     {
         return $this->box($left, $top, 40, 40) . $this->box($left + 44, $top, 40, 40)

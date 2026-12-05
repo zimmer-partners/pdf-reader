@@ -31,8 +31,8 @@ use PdfReader\Exception\TextExtractionFailedException;
  *
  * The work stays bounded on pathological input: no network and no external DTD (LIBXML_NONET, no LIBXML_DTDLOAD); an
  * SVG with a DOCTYPE or entity references is refused, because pdftocairo writes none and own entity definitions would
- * allow expansion attacks; libxml refuses nesting deeper than 256 elements; path data over 1 MB is refused; and a page
- * with more than 5000 painted paths is refused instead of grouped (the grouping compares overlapping boxes pairwise;
+ * allow expansion attacks; libxml refuses nesting deeper than 256 elements; path data over 1 MB (by default) is refused; and a page
+ * with more than 5000 painted paths (by default) is refused instead of grouped (the grouping compares overlapping boxes pairwise;
  * the busiest page of the corpus had 2348 shapes).
  *
  * SVG units are points; the regions are given in pdftohtml pixels (zoom 1.5) like the lines of the layout, with the
@@ -52,11 +52,16 @@ final class SvgDrawingReader
     private const MAX_CONNECTOR_PAGE_SHARE = 0.25;
     private const MIN_GRAPHIC_SIDE_POINTS = 72.0;
     private const MIN_GRAPHIC_PATHS = 4;
-    private const MAX_DRAWN_PATHS = 5000;
-    private const MAX_PATH_DATA_BYTES = 1_000_000;
+    private const DEFAULT_MAX_DRAWN_PATHS_PER_PAGE = 5000;
+    private const DEFAULT_MAX_PATH_DATA_BYTES = 1_000_000;
     private const COMMAND_OR_NUMBER_PATTERN = '/[A-Za-z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/';
     private const PAINT_PROPERTIES = ['fill', 'stroke', 'fill-opacity', 'stroke-opacity', 'stroke-width'];
     private const MATRIX_PATTERN = '/^\s*matrix\(\s*([^,\s]+)[,\s]+([^,\s]+)[,\s]+([^,\s]+)[,\s]+([^,\s]+)[,\s]+([^,\s]+)[,\s]+([^,\s)]+)\s*\)\s*$/';
+
+    public function __construct(
+        private readonly int $maxDrawnPathsPerPage = self::DEFAULT_MAX_DRAWN_PATHS_PER_PAGE,
+        private readonly int $maxPathDataBytes = self::DEFAULT_MAX_PATH_DATA_BYTES,
+    ) {}
 
     /**
      * @return list<VectorRegion> the graphics of the page, from top to bottom
@@ -183,8 +188,8 @@ final class SvgDrawingReader
                             if ($box !== null) {
                                 $boxes[] = $box;
                             }
-                            if (count($boxes) > self::MAX_DRAWN_PATHS) {
-                                throw new TextExtractionFailedException('The SVG of the page has more than ' . self::MAX_DRAWN_PATHS . ' painted paths');
+                            if (count($boxes) > $this->maxDrawnPathsPerPage) {
+                                throw new TextExtractionFailedException('The SVG of the page has more than ' . $this->maxDrawnPathsPerPage . ' painted paths');
                             }
                             break;
                     }
@@ -440,8 +445,8 @@ final class SvgDrawingReader
      */
     private function boxOfPathData(string $pathData): ?DrawingBox
     {
-        if (strlen($pathData) > self::MAX_PATH_DATA_BYTES) {
-            throw new TextExtractionFailedException('The SVG of the page has a path with more than ' . self::MAX_PATH_DATA_BYTES . ' bytes of data');
+        if (strlen($pathData) > $this->maxPathDataBytes) {
+            throw new TextExtractionFailedException('The SVG of the page has a path with more than ' . $this->maxPathDataBytes . ' bytes of data');
         }
 
         preg_match_all(self::COMMAND_OR_NUMBER_PATTERN, $pathData, $matches);
