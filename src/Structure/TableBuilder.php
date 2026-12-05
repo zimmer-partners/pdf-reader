@@ -7,6 +7,7 @@ namespace PdfReader\Structure;
 use PdfReader\Document\CellAlignment;
 use PdfReader\Layout\LayoutRun;
 use PdfReader\Document\TableCell;
+use PdfReader\Profile\Conventions;
 use PdfReader\Document\TableRow;
 
 /**
@@ -42,7 +43,12 @@ final class TableBuilder
     /** A header label covers a column when it overlaps at least half of the narrower of label and column. */
     private const HEADER_COVER_SHARE = 0.5;
 
-    public function __construct(private readonly LineJoiner $lineJoiner) {}
+    private readonly AmountText $amountText;
+
+    public function __construct(private readonly LineJoiner $lineJoiner, Conventions $conventions = new Conventions())
+    {
+        $this->amountText = new AmountText($conventions);
+    }
 
     /**
      * @param non-empty-list<TableLine> $lines row lines and continuation lines in reading order
@@ -202,7 +208,7 @@ final class TableBuilder
 
             // A segment between the columns, two segments in one column or the cells of several columns in one
             // segment: the columns are not clear.
-            if ($anchorIndex === null || isset($cells[$anchorIndex]) || AmountText::isSeveralAmounts($segment->text)) {
+            if ($anchorIndex === null || isset($cells[$anchorIndex]) || $this->amountText->isSeveralAmounts($segment->text)) {
                 return null;
             }
 
@@ -425,7 +431,7 @@ final class TableBuilder
                 }
 
                 // An amount lines up at its right edge; its left edge depends on the number of digits.
-                if (AmountText::isAmount($segment->text)) {
+                if ($this->amountText->isAmount($segment->text)) {
                     $rights[] = [$segment->right, $rowIndex];
                 } else {
                     $lefts[] = [$segment->left, $rowIndex];
@@ -605,7 +611,7 @@ final class TableBuilder
     {
         $bodyRows = $hasHeader ? array_slice($cellsByRow, 1) : $cellsByRow;
 
-        return array_map(static function (int $anchorIndex) use ($bodyRows): CellAlignment {
+        return array_map(function (int $anchorIndex) use ($bodyRows): CellAlignment {
             $texts = [];
             foreach ($bodyRows as $cells) {
                 if (isset($cells[$anchorIndex])) {
@@ -613,7 +619,7 @@ final class TableBuilder
                 }
             }
 
-            $allAmounts = $texts !== [] && array_filter($texts, static fn(string $text): bool => !AmountText::isAmount($text)) === [];
+            $allAmounts = $texts !== [] && array_filter($texts, fn(string $text): bool => !$this->amountText->isAmount($text)) === [];
 
             return $allAmounts ? CellAlignment::Right : CellAlignment::Left;
         }, $columns);

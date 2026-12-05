@@ -7,6 +7,7 @@ namespace PdfReader\Tests\Unit\Structure;
 use PdfReader\Tests\Support\LayoutBuilder;
 use PdfReader\Document\CellAlignment;
 use PdfReader\Layout\LayoutLine;
+use PdfReader\Profile\Conventions;
 use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\LineJoiner;
 use PdfReader\Structure\TableBuilder;
@@ -347,6 +348,22 @@ final class TableBuilderTest extends TestCase
             self::assertCount(3, $row->cells);
         }
         self::assertEquals(new TableCell(''), $rows[2]->cells[1]);
+    }
+
+    public function testOtherThousandsSeparatorsMakeAColumnOfAmounts(): void
+    {
+        $lines = [
+            $this->row([['Hardware', 120.0, 190.0], ['1,533,000', 752.0, 815.0]]),
+            $this->row([['Software', 120.0, 190.0], ['220,000', 763.0, 815.0]]),
+            $this->row([['Total', 99.0, 140.0], ['5,571,000', 751.0, 815.0]]),
+        ];
+
+        $rows = (new TableBuilder(new LineJoiner(), new Conventions(thousandsSeparators: [','])))->build($lines);
+
+        self::assertNotNull($rows);
+        self::assertSame(CellAlignment::Right, $rows[0]->cells[1]->alignment);
+        $default = $this->builder()->build($lines);
+        self::assertTrue($default === null || $default[0]->cells[1]->alignment === CellAlignment::Left, 'the default conventions do not know the comma');
     }
 
     private function builder(): TableBuilder

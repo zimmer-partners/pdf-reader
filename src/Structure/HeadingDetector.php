@@ -9,6 +9,7 @@ use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\OutlineEntry;
 use PdfReader\Layout\VectorRegion;
 use PdfReader\Document\TextBlock;
+use PdfReader\Profile\Conventions;
 
 /**
  * Finds the headings and their levels. Only the ranking of the styles counts, never absolute font sizes.
@@ -48,8 +49,11 @@ final class HeadingDetector implements StructureStage
     private readonly LineJoiner $lineJoiner;
     private readonly LetteredHeadingFinder $letteredHeadingFinder;
 
-    public function __construct()
+    private readonly AmountText $amountText;
+
+    public function __construct(Conventions $conventions = new Conventions())
     {
+        $this->amountText = new AmountText($conventions);
         $this->lineJoiner = new LineJoiner();
         $this->letteredHeadingFinder = new LetteredHeadingFinder();
     }
@@ -295,7 +299,7 @@ final class HeadingDetector implements StructureStage
     {
         $segments = TableLine::segmentsOf($line);
 
-        return count($segments) >= 2 && AmountText::isAmount($segments[array_key_last($segments)]->text);
+        return count($segments) >= 2 && $this->amountText->isAmount($segments[array_key_last($segments)]->text);
     }
 
     /**

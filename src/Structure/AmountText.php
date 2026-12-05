@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Structure;
 
 use PdfReader\Document\FootnoteMarker;
+use PdfReader\Profile\Conventions;
 
 /**
  * Tells whether the text of a table cell is a number or an amount: digits, in groups of three after a thousands
@@ -17,32 +18,36 @@ use PdfReader\Document\FootnoteMarker;
  */
 final class AmountText
 {
-    private const SEPARATORS = '’‘\'´.';
+    private readonly string $pattern;
 
-    private const CURRENCY_WORD = '(?:CHF|Fr\.|Franken|EUR)';
+    public function __construct(Conventions $conventions = new Conventions())
+    {
+        $quoted = static fn(array $words): string => implode('|', array_map(Conventions::quote(...), $words));
+        $separators = implode('', array_map(Conventions::quote(...), $conventions->thousandsSeparators));
+        $currencyWord = '(?:' . $quoted($conventions->currencyWords) . ')';
+        $amount = '(?:(?:' . $quoted($conventions->currencyPrefixWords) . ')\s?)?[+\-−–]?(?:\d{1,3}(?:[' . $separators . ']\d{3})+|\d+)(?:[.,]\d+)?'
+            . '(?:\.[\-–])?\s?%?(?:\s?(?:' . $currencyWord . '|' . Conventions::quote(rtrim($conventions->millionWord, '.')) . '\.?(?:\s?' . $currencyWord . ')?))?';
 
-    private const AMOUNT = '(?:(?:CHF|Fr\.|EUR)\s?)?[+\-−–]?(?:\d{1,3}(?:[' . self::SEPARATORS . ']\d{3})+|\d+)(?:[.,]\d+)?'
-        . '(?:\.[\-–])?\s?%?(?:\s?(?:' . self::CURRENCY_WORD . '|Mio\.?(?:\s?' . self::CURRENCY_WORD . ')?))?';
-
-    /** An amount, or an amount in parentheses. */
-    private const PATTERN = '/^(?:' . self::AMOUNT . '|\(' . self::AMOUNT . '\))$/u';
+        // An amount, or an amount in parentheses.
+        $this->pattern = '/^(?:' . $amount . '|\(' . $amount . '\))$/u';
+    }
 
     /**
      * A footnote marker behind the amount ("300'000⁷") does not count.
      */
-    public static function isAmount(string $text): bool
+    public function isAmount(string $text): bool
     {
-        return preg_match(self::PATTERN, trim(FootnoteMarker::strip($text))) === 1;
+        return preg_match($this->pattern, trim(FootnoteMarker::strip($text))) === 1;
     }
 
     /**
      * Several amounts separated by spaces ("70 270 400"): pdftohtml delivered the cells of several columns as one piece,
      * so the columns cannot be told apart.
      */
-    public static function isSeveralAmounts(string $text): bool
+    public function isSeveralAmounts(string $text): bool
     {
         $words = preg_split('/\s+/u', trim($text)) ?: [];
 
-        return count($words) >= 2 && array_filter($words, static fn(string $word): bool => !self::isAmount($word)) === [];
+        return count($words) >= 2 && array_filter($words, fn(string $word): bool => !$this->isAmount($word)) === [];
     }
 }

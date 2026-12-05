@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Structure;
 
 use PdfReader\Document\FootnoteMarker;
+use PdfReader\Profile\Conventions;
 use PdfReader\Structure\AmountText;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -14,7 +15,7 @@ final class AmountTextTest extends TestCase
     #[DataProvider('amounts')]
     public function testRecognisesNumbersAndAmounts(string $text): void
     {
-        self::assertTrue(AmountText::isAmount($text));
+        self::assertTrue((new AmountText())->isAmount($text));
     }
 
     /** @return array<string, array{string}> */
@@ -44,7 +45,7 @@ final class AmountTextTest extends TestCase
     #[DataProvider('noAmounts')]
     public function testDatesAndWordsAreNoAmounts(string $text): void
     {
-        self::assertFalse(AmountText::isAmount($text));
+        self::assertFalse((new AmountText())->isAmount($text));
     }
 
     /** @return array<string, array{string}> */
@@ -65,10 +66,22 @@ final class AmountTextTest extends TestCase
 
     public function testRecognisesTheCellsOfSeveralColumnsInOnePiece(): void
     {
-        self::assertTrue(AmountText::isSeveralAmounts('70 270 400 400'));
-        self::assertTrue(AmountText::isSeveralAmounts('400  400'));
-        self::assertFalse(AmountText::isSeveralAmounts('400'));
-        self::assertFalse(AmountText::isSeveralAmounts('0.5 Mio.'));
-        self::assertFalse(AmountText::isSeveralAmounts('Juni 2026'));
+        self::assertTrue((new AmountText())->isSeveralAmounts('70 270 400 400'));
+        self::assertTrue((new AmountText())->isSeveralAmounts('400  400'));
+        self::assertFalse((new AmountText())->isSeveralAmounts('400'));
+        self::assertFalse((new AmountText())->isSeveralAmounts('0.5 Mio.'));
+        self::assertFalse((new AmountText())->isSeveralAmounts('Juni 2026'));
+    }
+
+    public function testOtherConventionsChangeWhatAnAmountIs(): void
+    {
+        $amount = new AmountText(new Conventions(thousandsSeparators: [' '], currencyWords: ['kr'], currencyPrefixWords: ['kr'], millionWord: 'mn'));
+
+        self::assertTrue($amount->isAmount('1 234 567'));
+        self::assertTrue($amount->isAmount('12 kr'));
+        self::assertTrue($amount->isAmount('kr 1 200'));
+        self::assertTrue($amount->isAmount('0.5 mn'));
+        self::assertFalse($amount->isAmount('302’000'));
+        self::assertFalse($amount->isAmount('CHF 1'));
     }
 }

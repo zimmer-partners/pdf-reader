@@ -10,6 +10,7 @@ use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutPage;
 use PdfReader\Layout\OutlineEntry;
 use PdfReader\Layout\VectorRegion;
+use PdfReader\Profile\Conventions;
 use PdfReader\Structure\HeadingDetector;
 use PdfReader\Structure\StructureDraft;
 use PHPUnit\Framework\TestCase;
@@ -308,6 +309,23 @@ final class HeadingDetectorTest extends TestCase
         ]);
 
         self::assertSame(['6. Finanzielle Auswirkungen', '7. Anzug Jo Vergeat'], array_column($this->headings($result), 0));
+    }
+
+    public function testTheThousandsSeparatorsOfTheConventionsDecideWhatAnAmountIs(): void
+    {
+        $lines = [
+            LayoutBuilder::line('6. Finanzielle Auswirkungen', 100.0, size: 21.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+            LayoutBuilder::lineWithRuns([['Gesamtkosten', 99.0, 222.0, true], ['5,661,000', 737.0, 815.0, true]], 300.0, size: 13.0),
+            LayoutBuilder::line('7. Anzug Jo Vergeat', 400.0, size: 13.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 440.0),
+        ];
+        $draft = StructureDraft::fromLayout(LayoutBuilder::layout([LayoutBuilder::page($lines)], []));
+
+        $withComma = (new HeadingDetector(new Conventions(thousandsSeparators: [','])))->apply($draft);
+
+        self::assertSame(['6. Finanzielle Auswirkungen', '7. Anzug Jo Vergeat'], array_column($this->headings($withComma), 0));
+        self::assertContains('Gesamtkosten 5,661,000', array_column($this->headings($this->detect($lines)), 0));
     }
 
     public function testTheWrappedLabelOfASumRowIsNoHeadingEither(): void
