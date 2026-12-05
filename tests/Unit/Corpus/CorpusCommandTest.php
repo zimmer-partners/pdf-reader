@@ -248,13 +248,14 @@ final class CorpusCommandTest extends TestCase
             'limit' => ['diff', 'a', 'a', '--limit', '1'],
             'accept' => ['show', 'doc', 'a', 'a', '--accept', 'tables:doc'],
             'max-pages' => ['run', '--max-pages', '3'],
+            'tables-max-pages' => ['tables', 'a', '--max-pages', '3'],
         ];
 
         foreach ($calls as $option => $arguments) {
             [$status, , $errors] = $this->runCommand($arguments);
 
             self::assertSame(2, $status, $option);
-            self::assertStringContainsString('Unknown option --' . $option, $errors);
+            self::assertStringContainsString('Unknown option --' . str_replace('tables-', '', $option), $errors);
         }
 
         self::assertSame([], $this->recorder->recordedIds, 'nothing ran');
@@ -396,6 +397,86 @@ final class CorpusCommandTest extends TestCase
         }
     }
 
+    public function testTablesMeasuresANamedSnapshot(): void
+    {
+        $this->makeSnapshot('one', ['doc' => ['[TABLE 2x3] x']]);
+        $this->writeSnapshotTables('one', 'doc', [[['A', '1’000.5', '2'], ['B', '3', '4']]]);
+        $this->writeReference('t1', 'doc', "A,1’000.5,2\nB,3,4\n");
+
+        [$status, $output] = $this->runCommand(['tables', 'one', '--tables', $this->directory . '/tables']);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('summary: 1/1 found, 1/1 shapes, exact rows 2/2 (100.0 %), 0 missing numbers', $output);
+    }
+
+    public function testTablesTakesTheHeadOfTheLastRunWithoutAName(): void
+    {
+        $this->makeSnapshot('base', ['doc' => ['x']]);
+        $this->makeSnapshot('head', ['doc' => ['x']]);
+        $this->writeSnapshotTables('head', 'doc', [[['A', '1']]]);
+        file_put_contents($this->directory . '/store/last-run.txt', "base\nhead\n");
+        $this->writeReference('t1', 'doc', "A,1\n");
+
+        [, $output] = $this->runCommand(['tables', '--tables', $this->directory . '/tables']);
+
+        self::assertStringContainsString('1/1 found', $output);
+    }
+
+    public function testTablesComparesTwoSnapshots(): void
+    {
+        $this->makeSnapshot('base', ['doc' => ['x']]);
+        $this->makeSnapshot('head', ['doc' => ['x']]);
+        $this->writeSnapshotTables('head', 'doc', [[['A', '1']]]);
+        $this->writeReference('t1', 'doc', "A,1\n");
+
+        [$status, $output] = $this->runCommand(['tables', 'base', 'head', '--tables', $this->directory . '/tables']);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('exact rows 0/1 -> 1/1', $output);
+    }
+
+    public function testTablesCountsADocumentWithoutTableFileAsWithoutTables(): void
+    {
+        $this->makeSnapshot('one', ['doc' => ['A 1']]);
+        $this->writeReference('t1', 'doc', "A,1\n");
+
+        [$status, $output] = $this->runCommand(['tables', 'one', '--tables', $this->directory . '/tables']);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('0/1 found', $output);
+        self::assertStringContainsString('0 missing numbers', $output);
+    }
+
+    public function testTablesWithoutARunIsABadCall(): void
+    {
+        $this->writeReference('t1', 'doc', "A,1\n");
+
+        [$status, , $errors] = $this->runCommand(['tables', '--tables', $this->directory . '/tables']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('There is no run yet', $errors);
+    }
+
+    public function testTablesRefusesMoreThanTwoSnapshots(): void
+    {
+        [$status, , $errors] = $this->runCommand(['tables', 'a', 'b', 'c']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('Name at most two snapshots', $errors);
+    }
+
+    public function testTablesRefusesATableFileThatIsNoTableList(): void
+    {
+        $this->makeSnapshot('one', ['doc' => ['x']]);
+        file_put_contents($this->directory . '/store/snapshots/one/doc.tables.json', '{"a": 1}');
+        $this->writeReference('t1', 'doc', "A,1\n");
+
+        [$status, , $errors] = $this->runCommand(['tables', 'one', '--tables', $this->directory . '/tables']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('doc.tables.json is no table list', $errors);
+    }
+
     private function writeManifest(string $content): void
     {
         file_put_contents($this->directory . '/manifest.tsv', $content);
@@ -415,6 +496,35 @@ final class CorpusCommandTest extends TestCase
         }
 
         SnapshotSummary::fromSnapshotDirectory($directory)->withMeta(['label' => $name, 'poppler' => '1'])->save($directory);
+    }
+
+    /**
+     * @param list<list<list<string>>> $tables the tables of the document, each a grid of cell texts
+     */
+    private function writeSnapshotTables(string $name, string $id, array $tables): void
+    {
+        $store = new CorpusStore($this->directory . '/store');
+        $json = array_map(
+            static fn(array $grid): array => ['rows' => array_map(static fn(array $cells): array => ['header' => false, 'cells' => $cells], $grid)],
+            $tables,
+        );
+
+        file_put_contents($store->snapshotDirectory($name) . '/' . $id . '.tables.json', json_encode($json, JSON_UNESCAPED_UNICODE) . "\n");
+    }
+
+    /**
+     * Adds one reference table to the directory `tables` of the test: a line of its index and its CSV file.
+     */
+    private function writeReference(string $tableId, string $documentId, string $csv): void
+    {
+        $directory = $this->directory . '/tables';
+
+        if (!is_dir($directory)) {
+            mkdir($directory, 0700, true);
+        }
+
+        file_put_contents($directory . '/index.tsv', implode("\t", [$tableId, $documentId, '1', '0', 'a test table']) . "\n", FILE_APPEND);
+        file_put_contents($directory . '/' . $tableId . '.csv', $csv);
     }
 
     /**

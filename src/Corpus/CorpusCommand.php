@@ -20,6 +20,8 @@ use PdfReader\Poppler\ProcessRunner;
  *   run [BASE [HEAD]] [--accept KIND:ID ...]     compare two git states (default: latest tag against HEAD)
  *   diff A B [--accept ...]                      compare two snapshots (names or directories)
  *   show ID [A B]                                the block differences of one document
+ *   tables [A [B]] [--tables DIR]                measure the tables of a snapshot against the reference tables (default:
+ *                                                head of the last run; two names compare)
  *
  * Options of every command: --manifest FILE, --store DIR, --sources FILE, --worker FILE, --project DIR.
  *
@@ -33,6 +35,7 @@ final class CorpusCommand
     private const DEFAULT_STORE = 'var/corpus';
     private const DEFAULT_MAX_PAGES = 60;
     private const LIMIT_OF_MAX_PAGES = 1000;
+    private const DEFAULT_TABLES = 'tests/Corpus/tables';
     private const MAX_CHANGE_LINES_SHOWN = 200;
     private const GLOBAL_OPTIONS = ['manifest', 'store', 'sources', 'worker', 'project'];
     private const OWN_OPTIONS = [
@@ -41,6 +44,7 @@ final class CorpusCommand
         'run' => ['accept'],
         'diff' => ['accept'],
         'show' => [],
+        'tables' => ['tables'],
     ];
 
     /**
@@ -79,6 +83,7 @@ final class CorpusCommand
                 'run' => $this->compareStates($parsed, $store),
                 'diff' => $this->diff($parsed, $store),
                 'show' => $this->show($parsed, $store),
+                'tables' => $this->measureTables($parsed, $store),
                 default => $this->usage(),
             };
         } catch (\InvalidArgumentException|\RuntimeException $error) {
@@ -90,7 +95,7 @@ final class CorpusCommand
 
     private function usage(): int
     {
-        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]], diff A B, show ID [A B]. Options: --manifest, --store, --sources, --worker, --project.');
+        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]], diff A B, show ID [A B], tables [A [B]] [--tables DIR]. Options: --manifest, --store, --sources, --worker, --project.');
 
         return 2;
     }
@@ -303,6 +308,43 @@ final class CorpusCommand
         }
 
         return 0;
+    }
+
+    private function measureTables(ArgumentList $arguments, CorpusStore $store): int
+    {
+        $names = $this->tableSnapshotNames($arguments, $store);
+        $references = ReferenceTableSet::fromDirectory($arguments->option('tables') ?? self::DEFAULT_TABLES);
+        $measure = new TableMeasureCommand();
+        $report = new TableMeasureReport();
+        $scores = array_map(fn(string $name): array => $measure->scores($this->snapshotDirectory($store, $name), $references), $names);
+
+        $this->say(count($scores) === 1
+            ? $report->render($scores[0])
+            : $report->renderComparison($names[0], $names[1], $scores[0], $scores[1]));
+
+        return 0;
+    }
+
+    /**
+     * @return list<string> one or two snapshot names
+     */
+    private function tableSnapshotNames(ArgumentList $arguments, CorpusStore $store): array
+    {
+        if (count($arguments->words) > 2) {
+            throw new \InvalidArgumentException('Name at most two snapshots: "tables [A [B]]".');
+        }
+
+        if ($arguments->words !== []) {
+            return $arguments->words;
+        }
+
+        $last = @file($store->root . '/last-run.txt', FILE_IGNORE_NEW_LINES);
+
+        if ($last === false || count($last) < 2) {
+            throw new \InvalidArgumentException('There is no run yet; name a snapshot: "tables A"');
+        }
+
+        return [$last[1]];
     }
 
     private function snapshotDirectory(CorpusStore $store, string $nameOrDirectory): string

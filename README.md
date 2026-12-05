@@ -89,6 +89,7 @@ composer corpus -- add ID LOCATION
 composer corpus -- run [BASE [HEAD]] [--accept KIND:ID ...]
 composer corpus -- diff A B [--accept KIND:ID ...]
 composer corpus -- show ID [A B]
+composer corpus -- tables [A [B]] [--tables DIR]
 ```
 
 - `fetch` loads the PDFs of the manifest that are not in the store and records the poppler output of each once (`--limit` counts loads and recordings; `--max-pages` skips longer documents, default 60, at most 1000; `--limits FILE` is a JSON object of `PopplerLimits` values that replace the recorder's defaults). It writes the SHA-256 of a loaded PDF into the manifest. A stored PDF that no longer matches the SHA-256 is reported and kept.
