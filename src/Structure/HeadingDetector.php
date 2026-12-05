@@ -38,7 +38,6 @@ final class HeadingDetector implements StructureStage
     private const MAX_HEADING_LENGTH = 120;
     private const HYPHENATED_END_PATTERN = '/\p{L}-$/u';
     private const LIST_MARKER_START_PATTERN = '/^[•–-]\s/u';
-    private const DOCUMENT_NUMBER_PATTERN = '/\b\d{2}\.\d{3,5}\.\d{1,3}\b/u';
     private const SIZE_TOLERANCE = 0.5;
     private const MIN_STYLE_OCCURRENCES = 2;
     private const MIN_LENGTH_FOR_PARTIAL_BOOKMARK_MATCH = 6;
@@ -50,10 +49,12 @@ final class HeadingDetector implements StructureStage
     private readonly LetteredHeadingFinder $letteredHeadingFinder;
 
     private readonly AmountText $amountText;
+    private readonly string $documentNumberPattern;
 
     public function __construct(Conventions $conventions = new Conventions())
     {
         $this->amountText = new AmountText($conventions);
+        $this->documentNumberPattern = '/\b' . $conventions->businessNumber() . '\b/u';
         $this->lineJoiner = new LineJoiner();
         $this->letteredHeadingFinder = new LetteredHeadingFinder();
     }
@@ -288,7 +289,7 @@ final class HeadingDetector implements StructureStage
      */
     private function holdsADocumentNumber(LayoutLine $line): bool
     {
-        return preg_match(self::DOCUMENT_NUMBER_PATTERN, $line->text) === 1;
+        return preg_match($this->documentNumberPattern, $line->text) === 1;
     }
 
     /**

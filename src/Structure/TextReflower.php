@@ -21,7 +21,6 @@ final class TextReflower
 {
     /** A closing bracket is not a sentence end: "(siehe Antwort 2)" continues the sentence. */
     private const SENTENCE_END_PATTERN = '/[.!?:;»"]$/u';
-    private const NUMBER_ONLY_PATTERN = '/^\d{2}\.\d{3,5}(?:\.\d{1,3})?$/u';
     private const LIST_MARKER_ONLY_PATTERN = '/^(?:\d{1,2}[.)]|[a-z]\)|[•–-])$/u';
     private const LIST_ITEM_START_PATTERN = '/^(?:\d{1,2}[.)]|[a-z]\)|[•–])\s+\S/u';
 
@@ -43,10 +42,14 @@ final class TextReflower
     private const MAX_TITLE_LENGTH = 300;
 
     private readonly string $pageNumberPattern;
+    private readonly string $numberOnlyPattern;
 
     public function __construct(private readonly LineJoiner $lineJoiner = new LineJoiner(), Conventions $conventions = new Conventions())
     {
         $this->pageNumberPattern = $conventions->pageNumberPattern();
+        // The plain text of the standard conventions also carries the number without its last part ("23.5123").
+        $short = $conventions->businessNumberPattern === (new Conventions())->businessNumberPattern ? '|\d{2}\.\d{3,5}' : '';
+        $this->numberOnlyPattern = '/^(?:' . $conventions->businessNumber() . $short . ')$/u';
     }
 
     public function reflow(string $rawText): Document
@@ -124,13 +127,13 @@ final class TextReflower
         foreach ($lines as $index => $line) {
             if ($line === '') {
                 // The number may follow after one blank line.
-                if ($titleLines !== [] && preg_match(self::NUMBER_ONLY_PATTERN, $lines[$index + 1] ?? '') === 1) {
+                if ($titleLines !== [] && preg_match($this->numberOnlyPattern, $lines[$index + 1] ?? '') === 1) {
                     $numberLine = $index + 1;
                 }
                 break;
             }
 
-            if (preg_match(self::NUMBER_ONLY_PATTERN, $line) === 1) {
+            if (preg_match($this->numberOnlyPattern, $line) === 1) {
                 $numberLine = $index;
                 break;
             }
@@ -371,7 +374,7 @@ final class TextReflower
             $isHeading = $paragraph['lines'] === 1
                 && mb_strlen($paragraph['text']) <= self::MAX_HEADING_LENGTH
                 && preg_match(self::SENTENCE_END_PATTERN, $paragraph['text']) !== 1
-                && preg_match(self::NUMBER_ONLY_PATTERN, $paragraph['text']) !== 1
+                && preg_match($this->numberOnlyPattern, $paragraph['text']) !== 1
                 && preg_match(self::LIST_ITEM_START_PATTERN, $paragraph['text']) !== 1
                 && preg_match('/^[\p{Lu}\d]/u', $paragraph['text']) === 1
                 && $following !== null

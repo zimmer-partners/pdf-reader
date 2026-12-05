@@ -134,6 +134,29 @@ final class TextReflowerTest extends TestCase
         self::assertNotSame(['Erste Seite Text.', 'Zweite Seite Text.'], $this->reflowToTexts($text));
     }
 
+    public function testTheNumberLineOfTheTitleHasTheShapeOfTheDefaultBusinessNumber(): void
+    {
+        $title = 'Motion betreffend Schaffung einer Fachstelle für die Kultur';
+
+        foreach (['23.5123.01', '23.5123', '23.51234.123'] as $number) {
+            self::assertSame($title, (new TextReflower())->reflow($title . "\n" . $number . "\nText.")->title, $number);
+        }
+        foreach (['2024/123', '23.5123.1234', '23.5', 'x23.5123.01'] as $number) {
+            self::assertNull((new TextReflower())->reflow($title . "\n" . $number . "\nText.")->title, $number);
+        }
+    }
+
+    public function testTheNumberLineOfTheTitleIsReadFromTheConventions(): void
+    {
+        $title = 'Motion betreffend Schaffung einer Fachstelle für die Kultur';
+        $reflower = new TextReflower(conventions: new Conventions(businessNumberPattern: '\d{4}\/\d{3}|[A-Z]{2}-\d+'));
+
+        self::assertSame($title, $reflower->reflow($title . "\n2024/123\nText.")->title);
+        self::assertSame($title, $reflower->reflow($title . "\nAB-17\nText.")->title);
+        self::assertNull($reflower->reflow($title . "\n23.5123.01\nText.")->title);
+        self::assertNull($reflower->reflow($title . "\n2024/123 und mehr\nText.")->title);
+    }
+
     public function testRemovesPageNumbersAtTheStartAndEndOfAPage(): void
     {
         $text = "Seite 1\nErste Seite Text.\n1" . self::PAGE_BREAK . "2\nZweite Seite Text.\nSeite 2 von 2";

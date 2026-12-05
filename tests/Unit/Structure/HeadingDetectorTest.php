@@ -311,6 +311,22 @@ final class HeadingDetectorTest extends TestCase
         self::assertSame(['6. Finanzielle Auswirkungen', '7. Anzug Jo Vergeat'], array_column($this->headings($result), 0));
     }
 
+    public function testTheBusinessNumberOfTheConventionsMarksATitleLine(): void
+    {
+        $custom = new Conventions(businessNumberPattern: '\d{4}\/\d{3}|[A-Z]{2}-\d+');
+
+        foreach ([[null, '23.5123.01', true], [$custom, 'AB-17', true], [$custom, '2024/123', true], [$custom, '23.5123.01', false], [null, 'AB-17', false]] as [$conventions, $number, $isTitle]) {
+            $draft = StructureDraft::fromLayout(LayoutBuilder::layout([LayoutBuilder::page([
+                LayoutBuilder::line('Motion betreffend Schaffung einer Fachstelle nach ' . $number, 100.0, bold: true),
+                LayoutBuilder::line('dem Vorbild des Kantons Zürich', 119.0, bold: true),
+                ...LayoutBuilder::bodyLines(self::BODY, 160.0),
+            ])], []));
+            $result = ($conventions === null ? new HeadingDetector() : new HeadingDetector($conventions))->apply($draft);
+
+            self::assertSame($isTitle, $this->headings($result) === [], $number);
+        }
+    }
+
     public function testTheThousandsSeparatorsOfTheConventionsDecideWhatAnAmountIs(): void
     {
         $lines = [
