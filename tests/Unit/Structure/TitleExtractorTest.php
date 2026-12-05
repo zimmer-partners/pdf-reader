@@ -50,6 +50,13 @@ final class TitleExtractorTest extends TestCase
         self::assertCount(1, $result->items);
     }
 
+    public function testAnotherNumberWithoutItsLastPartDoesNotBlockTheExtraction(): void
+    {
+        $result = $this->extract(['Motion betreffend Schaffung einer Fachstelle 23.5123.01 23.1234 weitere Angaben', 'Text.']);
+
+        self::assertSame('Motion betreffend Schaffung einer Fachstelle 23.1234 weitere Angaben', $result->title);
+    }
+
     public function testTakesTheTitleWhenTheNumberIsAtTheEnd(): void
     {
         $result = $this->extract(['Interpellation Nr. 142 betreffend privates Feuerwerk 23.5001.01', 'Text.']);

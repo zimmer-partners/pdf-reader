@@ -21,6 +21,7 @@ A new `final readonly` class `PdfReader\Profile\Conventions` (public API). Its c
 
 Notes:
 - Words are quoted with `preg_quote` when the patterns are built; the business number pattern is the one regular expression a project writes itself, and it is checked at construction (an invalid pattern throws `InvalidArgumentException`).
+- The business number is wrapped as `(?:...)` wherever the stages paste it, so a top-level `|` stays inside; the pattern may not hold the named groups `title` or `rest` or backreferences. `TitleExtractor` refuses a cover with several numbers only when the text after the first number starts with a whole business number: a rest that starts with a partial number (`23.1234 ...`, no third group) no longer blocks the extraction, which is stricter than the old check and documented by a test.
 - A small value object per group (`PageNumberWords`, ...) is not made now (YAGNI); one flat object is enough for eight parameters.
 - Not part of `Conventions`: the detection of lettered headings (`A.`, `a)`) is the same in every language and stays as it is; the texts of the renderers belong to `Labels` (planned development 9); the page number scheme per section (parts 3 and 4); number values (part 6).
 
