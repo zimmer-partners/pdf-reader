@@ -14,6 +14,7 @@ use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\VectorRegionScan;
 use PdfReader\PdfConverter;
 use PdfReader\Poppler\TimeBudget;
+use PdfReader\Profile\Conventions;
 use PdfReader\Profile\Profile;
 use PdfReader\ReaderSettings;
 use PdfReader\Structure\DocumentStructurer;
@@ -78,6 +79,19 @@ final class PdfConverterTest extends TestCase
         self::assertNotSame([], $document->blocks);
         self::assertSame(['extractLayout', 'extractText'], $extractor->calls);
         self::assertSame(['The layout could not be read, using the plain text: pdftohtml failed'], $this->problems);
+    }
+
+    public function testTheConventionsOfTheProfileReachThePlainTextPath(): void
+    {
+        $text = self::PLAIN_TEXT . "Page 1 of 2\n";
+        $failure = ['extractLayout' => new TextExtractionFailedException('pdftohtml failed')];
+        $english = Profile::standard(new Conventions(pageWord: 'Page', pageOfWords: ['of']));
+
+        $cleaned = $this->convert(new FakePdfTextExtractor(rawText: $text, failures: $failure), $english);
+        $kept = $this->convert(new FakePdfTextExtractor(rawText: $text, failures: $failure));
+
+        self::assertStringNotContainsString('Page 1 of 2', implode(' ', array_map(static fn($block): string => $block->text, $cleaned->blocks)));
+        self::assertStringContainsString('Page 1 of 2', implode(' ', array_map(static fn($block): string => $block->text, $kept->blocks)));
     }
 
     public function testFallsBackToThePlainTextAndReportsAStructurerThatThrows(): void

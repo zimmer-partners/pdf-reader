@@ -37,7 +37,10 @@ final readonly class Profile
     public const STANDARD_VERSION = '1';
 
     /**
-     * @param list<StructureStage> $stages in the order they run
+     * @param list<StructureStage> $stages      in the order they run
+     * @param Conventions          $conventions the words and patterns the stages were built with; the stages get them
+     *                                          at their construction, so a profile with other stages must be built
+     *                                          with the same object
      *
      * @throws InvalidArgumentException when the name or the version is empty or not valid UTF-8
      */
@@ -45,6 +48,7 @@ final readonly class Profile
         public string $name,
         public string $version,
         public array $stages,
+        public Conventions $conventions = new Conventions(),
     ) {
         if ($name === '' || $version === '') {
             throw new InvalidArgumentException('A profile needs a name and a version: they are part of the cache key.');
@@ -66,24 +70,28 @@ final readonly class Profile
      * and ParagraphBuilder, so that the labels of a graphic never become list items or paragraphs. FigureHintInserter
      * needs the finished blocks and their pages (it also places the hints of graphics without text), and TitleExtractor
      * the first paragraph.
+     *
+     * With other conventions the version is the standard version plus a fingerprint of the conventions, so that cached
+     * results of other conventions never mix.
      */
-    public static function standard(): self
+    public static function standard(Conventions $conventions = new Conventions()): self
     {
         $lineJoiner = new LineJoiner();
+        $version = $conventions == new Conventions() ? self::STANDARD_VERSION : self::STANDARD_VERSION . '+' . $conventions->fingerprint();
 
-        return new self(self::STANDARD_NAME, self::STANDARD_VERSION, [
-            new RunningHeaderRemover(),
-            new HeadingDetector(),
-            new TableOfContentsDetector(),
+        return new self(self::STANDARD_NAME, $version, [
+            new RunningHeaderRemover($conventions),
+            new HeadingDetector($conventions),
+            new TableOfContentsDetector($conventions),
             new FootnoteExtractor($lineJoiner),
             new QuoteDetector(),
-            new TableDetector(new TableBuilder($lineJoiner)),
+            new TableDetector(new TableBuilder($lineJoiner, $conventions)),
             new VectorFigureStage(),
             new ListDetector($lineJoiner),
             new ParagraphBuilder($lineJoiner),
             new FigureHintInserter(new FigureFilter()),
-            new TitleExtractor(),
-        ]);
+            new TitleExtractor($conventions),
+        ], $conventions);
     }
 
     /**
@@ -92,7 +100,7 @@ final readonly class Profile
      */
     public function withIdentity(string $name, string $version): self
     {
-        return new self($name, $version, $this->stages);
+        return new self($name, $version, $this->stages, $this->conventions);
     }
 
     /**
@@ -148,7 +156,7 @@ final readonly class Profile
      */
     private function withStages(array $stages): self
     {
-        return new self($this->name, $this->version, $stages);
+        return new self($this->name, $this->version, $stages, $this->conventions);
     }
 
     /**

@@ -44,7 +44,7 @@ final class PdfConverter
         private readonly ReaderSettings $settings,
     ) {
         $this->structurer = DocumentStructurer::forProfile($profile);
-        $this->reflower = new TextReflower();
+        $this->reflower = new TextReflower(conventions: $profile->conventions);
     }
 
     /**

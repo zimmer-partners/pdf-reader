@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Profile;
 
 use InvalidArgumentException;
+use PdfReader\Profile\Conventions;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\FigureHintInserter;
 use PdfReader\Structure\FootnoteExtractor;
@@ -67,6 +68,42 @@ final class ProfileTest extends TestCase
 
         self::assertSame('standard', $profile->name);
         self::assertSame('1', $profile->version);
+    }
+
+    public function testTheStandardProfileCarriesTheDefaultConventionsAndKeepsItsVersion(): void
+    {
+        $profile = Profile::standard();
+
+        self::assertSame('1', $profile->version);
+        self::assertEquals(new Conventions(), $profile->conventions);
+        self::assertSame('1', Profile::standard(new Conventions())->version);
+    }
+
+    public function testOtherConventionsGiveTheStandardProfileAVersionOfTheirOwn(): void
+    {
+        $english = Profile::standard(new Conventions(pageWord: 'Page'));
+        $swedish = Profile::standard(new Conventions(pageWord: 'Sida'));
+
+        self::assertStringStartsWith('1+', $english->version);
+        self::assertNotSame($english->version, $swedish->version);
+        self::assertNotSame(Profile::standard()->version, $english->version);
+    }
+
+    public function testEveryChangeOfAProfileKeepsItsConventions(): void
+    {
+        $conventions = new Conventions(pageWord: 'Page');
+        $profile = Profile::standard($conventions);
+        $stage = new TitleExtractor();
+
+        foreach ([
+            $profile->withIdentity('custom', '2'),
+            $profile->withStageReplaced(TitleExtractor::class, $stage),
+            $profile->withStageInsertedBefore(TitleExtractor::class, $stage),
+            $profile->withStageInsertedAfter(TitleExtractor::class, $stage),
+            $profile->withoutStage(TitleExtractor::class),
+        ] as $changed) {
+            self::assertSame($conventions, $changed->conventions);
+        }
     }
 
     public function testInsertsAStageBeforeAnotherOne(): void
