@@ -490,6 +490,47 @@ final class CorpusCommandTest extends TestCase
         self::assertStringContainsString('Name at most two snapshots', $errors);
     }
 
+    public function testColumnsMeasuresANamedSnapshotAgainstTheReference(): void
+    {
+        $this->makeSnapshot('one', ['doc' => ['x']]);
+        $this->writeSnapshotColumns('one', 'doc', [['splitterColumns' => 2, 'regions' => [['kind' => 'text-columns', 'half' => null, 'columns' => [[0, 5], [6, 10]]]]]]);
+        file_put_contents($this->directory . '/columns.tsv', "# header\ndoc\t1\t2\tnote\ndoc\t2\t1\tmissing page\n");
+
+        [$status, $output] = $this->runCommand(['columns', 'one', '--columns', $this->directory . '/columns.tsv']);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('summary: pages right: analysis 1/2, splitter 1/2', $output);
+    }
+
+    public function testColumnsWithoutColumnFilesIsABadCall(): void
+    {
+        $this->makeSnapshot('one', ['doc' => ['x']]);
+        file_put_contents($this->directory . '/columns.tsv', "doc\t1\t2\tnote\n");
+
+        [$status, , $errors] = $this->runCommand(['columns', 'one', '--columns', $this->directory . '/columns.tsv']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('has no column files', $errors);
+    }
+
+    public function testColumnsWithAMissingReferenceFileIsABadCall(): void
+    {
+        $this->makeSnapshot('one', ['doc' => ['x']]);
+
+        [$status, , $errors] = $this->runCommand(['columns', 'one', '--columns', $this->directory . '/nope.tsv']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('cannot be read', $errors);
+    }
+
+    public function testColumnsRefusesMoreThanOneSnapshot(): void
+    {
+        [$status, , $errors] = $this->runCommand(['columns', 'a', 'b']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('Name at most one snapshot', $errors);
+    }
+
     public function testTablesRefusesATableFileThatIsNoTableList(): void
     {
         $this->makeSnapshot('one', ['doc' => ['x']]);
@@ -584,6 +625,21 @@ final class CorpusCommandTest extends TestCase
         );
 
         file_put_contents($store->snapshotDirectory($name) . '/' . $id . '.tables.json', json_encode($json, JSON_UNESCAPED_UNICODE) . "\n");
+    }
+
+    /**
+     * @param list<array<string, mixed>> $pages entries without the page number; numbered from 1
+     */
+    private function writeSnapshotColumns(string $name, string $id, array $pages): void
+    {
+        $store = new CorpusStore($this->directory . '/store');
+        $numbered = [];
+
+        foreach ($pages as $index => $page) {
+            $numbered[] = ['page' => $index + 1, ...$page];
+        }
+
+        file_put_contents($store->snapshotDirectory($name) . '/' . $id . '.columns.json', json_encode(['pages' => $numbered]) . "\n");
     }
 
     /**

@@ -27,6 +27,8 @@ use PdfReader\Poppler\ProcessRunner;
  *   show ID [A B]                                the block differences of one document
  *   tables [A [B]] [--tables DIR]                measure the tables of a snapshot against the reference tables (default:
  *                                                head of the last run; two names compare)
+ *   columns [A] [--columns FILE]                 measure the columns of a snapshot against the reference of columns (default:
+ *                                                tests/Corpus/columns.tsv; head of the last run)
  *
  * Options of every command: --manifest FILE, --store DIR, --sources FILE, --worker FILE, --project DIR.
  *
@@ -41,6 +43,7 @@ final class CorpusCommand
     private const DEFAULT_MAX_PAGES = 60;
     private const LIMIT_OF_MAX_PAGES = 1000;
     private const DEFAULT_TABLES = 'tests/Corpus/tables';
+    private const DEFAULT_COLUMNS = 'tests/Corpus/columns.tsv';
     private const MAX_CHANGE_LINES_SHOWN = 200;
     private const COLUMN_READINGS = ['splitter', 'measured'];
     private const GLOBAL_OPTIONS = ['manifest', 'store', 'sources', 'worker', 'project'];
@@ -48,6 +51,7 @@ final class CorpusCommand
         'fetch' => ['limit', 'max-pages', 'limits'],
         'add' => ['max-pages', 'limits'],
         'run' => ['accept', 'columns'],
+        'columns' => ['columns'],
         'diff' => ['accept'],
         'show' => [],
         'tables' => ['tables'],
@@ -90,6 +94,7 @@ final class CorpusCommand
                 'diff' => $this->diff($parsed, $store),
                 'show' => $this->show($parsed, $store),
                 'tables' => $this->measureTables($parsed, $store),
+                'columns' => $this->measureColumns($parsed, $store),
                 default => $this->usage(),
             };
         } catch (\InvalidArgumentException|\RuntimeException $error) {
@@ -101,7 +106,7 @@ final class CorpusCommand
 
     private function usage(): int
     {
-        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--columns splitter|measured], diff A B, show ID [A B], tables [A [B]] [--tables DIR]. Options: --manifest, --store, --sources, --worker, --project.');
+        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--columns splitter|measured], diff A B, show ID [A B], tables [A [B]] [--tables DIR], columns [A] [--columns FILE]. Options: --manifest, --store, --sources, --worker, --project.');
 
         return 2;
     }
@@ -344,6 +349,21 @@ final class CorpusCommand
         $this->say(count($scores) === 1
             ? $report->render($scores[0])
             : $report->renderComparison($names[0], $names[1], $scores[0], $scores[1]));
+
+        return 0;
+    }
+
+    private function measureColumns(ArgumentList $arguments, CorpusStore $store): int
+    {
+        if (count($arguments->words) > 1) {
+            throw new \InvalidArgumentException('Name at most one snapshot: "columns [A]".');
+        }
+
+        $names = $arguments->words === [] ? $this->tableSnapshotNames($arguments, $store) : $arguments->words;
+        $references = ColumnReferenceSet::fromFile($arguments->option('columns') ?? self::DEFAULT_COLUMNS);
+        $scores = (new SnapshotColumnScorer())->scores($this->snapshotDirectory($store, $names[0]), $references);
+
+        $this->say((new ColumnMeasureReport())->render($scores));
 
         return 0;
     }
