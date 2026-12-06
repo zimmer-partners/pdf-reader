@@ -74,7 +74,7 @@ final class ColumnAnalysis
             $regions = [];
 
             foreach ($sections as $sectionIndex => $section) {
-                array_push($regions, ...$this->readTablesNextToTextAsSingle($this->buildRegions($section['rows'], $candidatesOfSections[$pageIndex][$sectionIndex], $candidatesOfPages, $pageIndex, $bodyFontSize, $section['half'])));
+                array_push($regions, ...$this->buildRegions($section['rows'], $candidatesOfSections[$pageIndex][$sectionIndex], $candidatesOfPages, $pageIndex, $bodyFontSize, $section['half']));
             }
 
             $regionsOfPages[] = $regions;
@@ -284,28 +284,6 @@ final class ColumnAnalysis
         }
 
         return $regions;
-    }
-
-    /**
-     * Text above, below or beside a table is a single column, so a section with such text reads as one column, not as
-     * a table. Only a section made of tables alone keeps the kind Table.
-     *
-     * @param list<Region> $regions the regions of one section
-     *
-     * @return list<Region>
-     */
-    private function readTablesNextToTextAsSingle(array $regions): array
-    {
-        $hasText = array_filter($regions, static fn(Region $region): bool => $region->kind !== RegionKind::Table) !== [];
-
-        if (!$hasText) {
-            return $regions;
-        }
-
-        return array_map(
-            static fn(Region $region): Region => $region->kind === RegionKind::Table ? new Region($region->top, $region->bottom, $region->columns, RegionKind::Single, $region->half) : $region,
-            $regions,
-        );
     }
 
     /**

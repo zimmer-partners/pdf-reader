@@ -39,6 +39,32 @@ final class SnapshotColumnScorer
     }
 
     /**
+     * The number of unclear regions of every document of the snapshot (all pages, not only the reference pages), so a
+     * shift from table to unclear shows in the report.
+     *
+     * @return array<string, int> document id => number of unclear regions, sorted by id, documents without one included
+     * @throws \InvalidArgumentException when a column file is malformed
+     */
+    public function countUnclearRegions(string $snapshotDirectory): array
+    {
+        $counts = [];
+
+        foreach (glob($snapshotDirectory . '/*' . self::COLUMNS_SUFFIX) ?: [] as $path) {
+            $unclear = 0;
+
+            foreach ($this->readPages($path) as $page) {
+                $unclear += count(array_filter($page['regions'], static fn(array $region): bool => $region['kind'] === 'unclear'));
+            }
+
+            $counts[basename($path, self::COLUMNS_SUFFIX)] = $unclear;
+        }
+
+        ksort($counts);
+
+        return $counts;
+    }
+
+    /**
      * @return array<int, array{splitterColumns: int, regions: list<array{kind: string, half: string|null, columns: list<mixed>}>}> the pages by number
      */
     private function readPages(string $path): array

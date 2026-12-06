@@ -58,12 +58,12 @@ final class ColumnAnalysisTest extends TestCase
         self::assertLessThan($textColumns[0]->bottom, $textColumns[0]->top);
     }
 
-    public function testATableWithTextAboveAndBelowIsNoTableAndNeverTextColumns(): void
+    public function testATableTakenForColumnsIsATableAndNeverTextColumns(): void
     {
         $regions = $this->analyse('bs-budget-2027-p103');
         $kinds = array_map(static fn(Region $region): RegionKind => $region->kind, $regions);
 
-        self::assertNotContains(RegionKind::Table, $kinds);
+        self::assertContains(RegionKind::Table, $kinds);
         self::assertNotContains(RegionKind::TextColumns, $kinds);
     }
 
@@ -199,9 +199,11 @@ final class ColumnAnalysisTest extends TestCase
     {
         // Every row is: number, name, status, date, four amounts. The amounts right of the status are no page numbers
         // behind a title, so the band is a table although the first cells of its rows are text.
-        $regions = $this->analyse('bs-budget-2027-p337');
+        $kinds = array_map(static fn(Region $region): RegionKind => $region->kind, $this->analyse('bs-budget-2027-p337'));
 
-        self::assertSame([], array_filter($regions, static fn(Region $region): bool => $region->kind === RegionKind::TextColumns));
+        self::assertContains(RegionKind::Table, $kinds);
+        self::assertNotContains(RegionKind::TextColumns, $kinds);
+        self::assertNotContains(RegionKind::Unclear, $kinds);
     }
 
     public function testALandscapePageOfAPortraitDocumentIsNoSpread(): void

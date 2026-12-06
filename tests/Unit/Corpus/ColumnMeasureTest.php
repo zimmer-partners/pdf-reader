@@ -28,17 +28,36 @@ final class ColumnMeasureTest extends TestCase
         self::assertSame('3', $this->score('3', $page)->measured);
     }
 
-    public function testAPageWithoutTextColumnsReadsAsTableOrOne(): void
+    public function testAPageWithoutTextColumnsReadsAsTableOrOneAndBothPassEitherExpectation(): void
     {
-        $tablePage = $this->page(3, [$this->region('table', 1), $this->region('unclear', 1)]);
-        $plainPage = $this->page(1, [$this->region('single', 1), $this->region('unclear', 2)]);
+        $tablePage = $this->page(3, [$this->region('table', 1), $this->region('single', 2)]);
+        $plainPage = $this->page(1, [$this->region('single', 1), $this->region('single', 2)]);
 
         self::assertSame('table', $this->score('table', $tablePage)->measured);
         self::assertTrue($this->score('table', $tablePage)->analysisRight);
         self::assertTrue($this->score('table', $plainPage)->analysisRight, 'a table expects no text columns, so 1 passes');
         self::assertSame('1', $this->score('1', $plainPage)->measured);
-        self::assertFalse($this->score('1', $tablePage)->analysisRight, 'a table is not a single column');
+        self::assertTrue($this->score('1', $tablePage)->analysisRight, 'a table next to text reads as one column too');
         self::assertTrue($this->score('1', $plainPage)->analysisRight);
+        self::assertFalse($this->score('2', $plainPage)->analysisRight);
+    }
+
+    public function testAnUnclearRegionDoesNotChangeTheReadingOfAPageWithoutTextColumns(): void
+    {
+        $page = $this->page(1, [$this->region('table', 1), $this->region('unclear', 2)]);
+
+        self::assertSame('table', $this->score('table', $page)->measured);
+        self::assertTrue($this->score('table', $page)->analysisRight);
+        self::assertTrue($this->score('1', $page)->analysisRight);
+        self::assertFalse($this->score('2', $page)->analysisRight);
+    }
+
+    public function testTextColumnsWinOverAnUnclearRegion(): void
+    {
+        $page = $this->page(2, [$this->region('text-columns', 2), $this->region('unclear', 1)]);
+
+        self::assertSame('2', $this->score('2', $page)->measured);
+        self::assertTrue($this->score('2', $page)->analysisRight);
     }
 
     public function testATableExpectationFailsWhenTextColumnsAreFound(): void

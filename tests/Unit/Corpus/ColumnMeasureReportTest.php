@@ -29,4 +29,12 @@ final class ColumnMeasureReportTest extends TestCase
             $text,
         );
     }
+
+    public function testListsTheUnclearRegionsOfTheSnapshotPerDocument(): void
+    {
+        $report = new ColumnMeasureReport();
+
+        self::assertSame("unclear regions: 5 (doc-a 3, doc-c 2)\n", $report->renderUnclearRegions(['doc-a' => 3, 'doc-b' => 0, 'doc-c' => 2]));
+        self::assertSame("unclear regions: 0\n", $report->renderUnclearRegions(['doc-a' => 0]));
+    }
 }

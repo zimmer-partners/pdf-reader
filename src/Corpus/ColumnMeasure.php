@@ -9,8 +9,9 @@ namespace PdfReader\Corpus;
  * against the expectation, and the column count of the old splitter against the expected count.
  *
  * A measured page reads as the number of its text columns (the most columns of a `text-columns` region; per half on a
- * spread), as `table` when it has table regions and no text columns, else as `1`. A table expectation holds for `table`
- * and `1` (no text columns); an expectation of a number holds only for that number (`table` is not `1`).
+ * spread), else as `table` when it has table regions, else as `1`. An expectation of `1` or `table` holds for `1` and
+ * `table` (no text columns, whether the page is plain text or tables; an unclear region does not matter here, the report
+ * counts them apart); an expectation of a number holds only for that number.
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
@@ -67,7 +68,7 @@ final class ColumnMeasure
      */
     private function holds(int|string $expected, string $measured): bool
     {
-        return $expected === ColumnReference::TABLE
+        return $expected === ColumnReference::TABLE || $expected === 1
             ? $measured === self::ONE || $measured === self::TABLE_KIND
             : (string) $expected === $measured;
     }
@@ -119,12 +120,6 @@ final class ColumnMeasure
             return (string) max($textColumns);
         }
 
-        foreach ($regions as $region) {
-            if ($region['kind'] === self::TABLE_KIND) {
-                return self::TABLE_KIND;
-            }
-        }
-
-        return self::ONE;
+        return in_array(self::TABLE_KIND, array_column($regions, 'kind'), true) ? self::TABLE_KIND : self::ONE;
     }
 }

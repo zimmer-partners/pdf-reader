@@ -36,6 +36,22 @@ final class ColumnMeasureReport
     }
 
     /**
+     * @param array<string, int> $unclearByDocument document id => number of unclear regions of the snapshot
+     */
+    public function renderUnclearRegions(array $unclearByDocument): string
+    {
+        $parts = [];
+
+        foreach ($unclearByDocument as $document => $count) {
+            if ($count > 0) {
+                $parts[] = $document . ' ' . $count;
+            }
+        }
+
+        return sprintf("unclear regions: %d%s\n", array_sum($unclearByDocument), $parts === [] ? '' : ' (' . implode(', ', $parts) . ')');
+    }
+
+    /**
      * @param list<ColumnScore> $scores
      */
     private function summary(array $scores): string

@@ -361,9 +361,11 @@ final class CorpusCommand
 
         $names = $arguments->words === [] ? $this->tableSnapshotNames($arguments, $store) : $arguments->words;
         $references = ColumnReferenceSet::fromFile($arguments->option('columns') ?? self::DEFAULT_COLUMNS);
-        $scores = (new SnapshotColumnScorer())->scores($this->snapshotDirectory($store, $names[0]), $references);
+        $scorer = new SnapshotColumnScorer();
+        $directory = $this->snapshotDirectory($store, $names[0]);
+        $report = new ColumnMeasureReport();
 
-        $this->say((new ColumnMeasureReport())->render($scores));
+        $this->say($report->render($scorer->scores($directory, $references)) . $report->renderUnclearRegions($scorer->countUnclearRegions($directory)));
 
         return 0;
     }
