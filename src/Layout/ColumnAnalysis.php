@@ -454,9 +454,9 @@ final class ColumnAnalysis
 
     /**
      * The share of the fragments right of the first column start that are amounts or whole numbers (pdftohtml delivers
-     * each cell of a table as a fragment, sometimes several cells as one). A number behind a text of the same column
-     * (the page number behind a title in a table of contents) is the narrow side column of a text, not a cell of a
-     * table: it counts as no piece.
+     * each cell of a table as a fragment, sometimes several cells as one). A single number at the end of a row, behind a
+     * text of the same column (the page number behind a title in a table of contents), is the narrow side column of a
+     * text, not a cell of a table: it counts as no piece. A row with two or more numbers is a row of a table.
      */
     private function measureNumericShare(ColumnCandidate $candidate): float
     {
@@ -464,26 +464,53 @@ final class ColumnAnalysis
         $numericPieces = 0;
 
         foreach ($candidate->rows as $row) {
-            $hasTextBefore = [];
+            $rowPieces = $this->collectPieces($candidate, $row);
 
-            foreach ($row as $fragment) {
-                $columnIndex = $candidate->columnIndexOf($fragment, self::SAME_EDGE_TOLERANCE_IN_PIXELS);
-                $isNumeric = $this->amounts->isAmount($fragment->text) || $this->amounts->isSeveralAmounts($fragment->text);
-
-                if ($columnIndex === 0) {
-                    continue;
-                }
-
-                if ($isNumeric && ($hasTextBefore[$columnIndex] ?? false)) {
-                    continue;
-                }
-
-                $hasTextBefore[$columnIndex] = !$isNumeric;
-                ++$pieces;
-                $numericPieces += $isNumeric ? 1 : 0;
+            if ($this->endsWithPageNumberBehindText($rowPieces)) {
+                array_pop($rowPieces);
             }
+
+            $pieces += count($rowPieces);
+            $numericPieces += count(array_filter($rowPieces, static fn(array $piece): bool => $piece['isNumeric']));
         }
 
         return $pieces === 0 ? 0.0 : $numericPieces / $pieces;
+    }
+
+    /**
+     * @param list<TextFragment> $row
+     *
+     * @return list<array{columnIndex: int, isNumeric: bool}> the fragments right of the first column start
+     */
+    private function collectPieces(ColumnCandidate $candidate, array $row): array
+    {
+        $pieces = [];
+
+        foreach ($row as $fragment) {
+            $columnIndex = $candidate->columnIndexOf($fragment, self::SAME_EDGE_TOLERANCE_IN_PIXELS);
+
+            if ($columnIndex !== 0) {
+                $pieces[] = [
+                    'columnIndex' => $columnIndex,
+                    'isNumeric' => $this->amounts->isAmount($fragment->text) || $this->amounts->isSeveralAmounts($fragment->text),
+                ];
+            }
+        }
+
+        return $pieces;
+    }
+
+    /**
+     * @param list<array{columnIndex: int, isNumeric: bool}> $pieces
+     */
+    private function endsWithPageNumberBehindText(array $pieces): bool
+    {
+        $numbers = array_filter($pieces, static fn(array $piece): bool => $piece['isNumeric']);
+        $last = $pieces[count($pieces) - 1] ?? null;
+        $beforeLast = $pieces[count($pieces) - 2] ?? null;
+
+        return count($numbers) === 1
+            && $last !== null && $last['isNumeric']
+            && $beforeLast !== null && !$beforeLast['isNumeric'] && $beforeLast['columnIndex'] === $last['columnIndex'];
     }
 }

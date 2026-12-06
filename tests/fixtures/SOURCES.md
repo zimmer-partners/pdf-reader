@@ -35,5 +35,6 @@ Single pages cut out of the recorded `pdftohtml -xml` layouts of the corpus (`te
 | `layout/columns/bs-budget-2027-p103.xml` | budget 2027 of the canton Basel-Stadt (media.bs.ch), page 103 (tables of the income statement) |
 | `layout/columns/bl-afp-2027-2030-p154.xml` | Aufgaben- und Finanzplan 2027-2030 of the canton Basel-Landschaft, page 154 (table of indicators) |
 | `layout/columns/bl-afp-2027-2030-p405.xml` | same document, page 405 (landscape A4, 1262 x 892 px, a table of expenditure approvals with amounts; the document has 409 portrait pages) |
+| `layout/columns/bs-budget-2027-p337.xml` | budget 2027 of the canton Basel-Stadt (media.bs.ch), page 337 (investment table: id, name, status, date and four amounts per row) |
 | `layout/columns/bs-fkom-budget-2027-p7.xml` | report of the Finanzkommission on the budget 2027 (grosserrat.bs.ch), page 7 (one large table) |
 | `layout/columns/efd-oecd-qa-2023-04-p1.xml` | questions and answers of the Swiss Federal Finance Department on the OECD tax project (admin.ch), page 1 (one column) |

@@ -195,6 +195,15 @@ final class ColumnAnalysisTest extends TestCase
         return new PageFragments($page->width, $page->height, array_merge(...$rows));
     }
 
+    public function testAnInvestmentTableWithSeveralAmountsAfterTheTextOfEachRowIsATable(): void
+    {
+        // Every row is: number, name, status, date, four amounts. The amounts right of the status are no page numbers
+        // behind a title, so the band is a table although the first cells of its rows are text.
+        $regions = $this->analyse('bs-budget-2027-p337');
+
+        self::assertSame([], array_filter($regions, static fn(Region $region): bool => $region->kind === RegionKind::TextColumns));
+    }
+
     public function testALandscapePageOfAPortraitDocumentIsNoSpread(): void
     {
         // The synopsis has pages of 892 x 1262 px and landscape pages of 1262 x 892 px; 1262 is not twice 892.
