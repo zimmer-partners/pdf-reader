@@ -206,6 +206,38 @@ final class ColumnAnalysisTest extends TestCase
         self::assertNotContains(RegionKind::Unclear, $kinds);
     }
 
+    public function testTwoColumnsWithFourOfFiveParagraphStartsOnTheSameRowsAreATable(): void
+    {
+        $regions = $this->analyseColumnsOfParagraphs([3, 3, 3, 3, 3], [3, 3, 3, 2, 3]);
+
+        self::assertSame([RegionKind::Table], array_map(static fn(Region $region): RegionKind => $region->kind, $regions));
+    }
+
+    public function testTwoColumnsWithThreeOfFiveParagraphStartsOnTheSameRowsAreTextColumns(): void
+    {
+        $regions = $this->analyseColumnsOfParagraphs([3, 3, 3, 3, 3], [3, 3, 2, 3, 3]);
+
+        self::assertSame([RegionKind::TextColumns], array_map(static fn(Region $region): RegionKind => $region->kind, $regions));
+    }
+
+    public function testFragmentsOfWhiteSpaceRightOfTheFirstColumnAreNoPiecesOfTheNumericShare(): void
+    {
+        // Twelve rows of a text and an amount; two fragments of white space per row stand in the columns further right.
+        $fragments = [];
+
+        for ($row = 0; $row < 12; ++$row) {
+            $top = 100.0 + 14.0 * $row;
+            $fragments[] = new TextFragment('Lorem ipsum dolor sit amet consectetur adipiscing elit', false, false, $top, 100.0, 430.0, 10.0, 10.0, false);
+            $fragments[] = new TextFragment($row % 2 === 0 ? '567' : '1’234', false, false, $top, 478.0, 520.0, 10.0, 10.0, false);
+            $fragments[] = new TextFragment(' ', false, false, $top, 600.0, 604.0, 10.0, 10.0, false);
+            $fragments[] = new TextFragment('  ', false, false, $top, 700.0, 704.0, 10.0, 10.0, false);
+        }
+
+        $regions = new ColumnAnalysis()->analyse([new PageFragments(892.0, 1262.0, $fragments)])[0];
+
+        self::assertSame([RegionKind::Table], array_map(static fn(Region $region): RegionKind => $region->kind, $regions));
+    }
+
     public function testALandscapePageOfAPortraitDocumentIsNoSpread(): void
     {
         // The synopsis has pages of 892 x 1262 px and landscape pages of 1262 x 892 px; 1262 is not twice 892.
@@ -264,6 +296,34 @@ final class ColumnAnalysisTest extends TestCase
     private function findTextColumnsOf(array $regions, string $half): array
     {
         return array_values(array_filter($regions, static fn(Region $region): bool => $region->half === $half && $region->kind === RegionKind::TextColumns));
+    }
+
+    /**
+     * Two columns of text lines (14 px apart, one blank line between the paragraphs) on one page.
+     *
+     * @param list<int> $linesOfLeft the lines of each paragraph of the left column
+     * @param list<int> $linesOfRight the lines of each paragraph of the right column
+     *
+     * @return list<Region>
+     */
+    private function analyseColumnsOfParagraphs(array $linesOfLeft, array $linesOfRight): array
+    {
+        $fragments = [];
+
+        foreach ([[100.0, $linesOfLeft], [478.0, $linesOfRight]] as [$left, $paragraphs]) {
+            $top = 100.0;
+
+            foreach ($paragraphs as $lines) {
+                for ($line = 0; $line < $lines; ++$line) {
+                    $fragments[] = new TextFragment('Lorem ipsum dolor sit amet consectetur adipiscing elit sed do', false, false, $top, $left, $left + 330.0, 10.0, 10.0, false);
+                    $top += 14.0;
+                }
+
+                $top += 14.0;
+            }
+        }
+
+        return new ColumnAnalysis()->analyse([new PageFragments(892.0, 1262.0, $fragments)])[0];
     }
 
     /**

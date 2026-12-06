@@ -432,9 +432,10 @@ final class ColumnAnalysis
 
     /**
      * The share of the fragments right of the first column start that are amounts or whole numbers (pdftohtml delivers
-     * each cell of a table as a fragment, sometimes several cells as one). A single number at the end of a row, behind a
-     * text of the same column (the page number behind a title in a table of contents), is the narrow side column of a
-     * text, not a cell of a table: it counts as no piece. A row with two or more numbers is a row of a table.
+     * each cell of a table as a fragment, sometimes several cells as one; a fragment of white space is no cell). A
+     * single number at the end of a row, behind a text of the same column (the page number behind a title in a table
+     * of contents), is the narrow side column of a text, not a cell of a table: it counts as no piece. A row with two or
+     * more numbers is a row of a table.
      */
     private function measureNumericShare(ColumnCandidate $candidate): float
     {
@@ -467,7 +468,7 @@ final class ColumnAnalysis
         foreach ($row as $fragment) {
             $columnIndex = $candidate->columnIndexOf($fragment, self::SAME_EDGE_TOLERANCE_IN_PIXELS);
 
-            if ($columnIndex !== 0) {
+            if ($columnIndex !== 0 && trim($fragment->text) !== '') {
                 $pieces[] = [
                     'columnIndex' => $columnIndex,
                     'isNumeric' => $this->amounts->isAmount($fragment->text) || $this->amounts->isSeveralAmounts($fragment->text),

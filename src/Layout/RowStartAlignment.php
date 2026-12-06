@@ -27,26 +27,27 @@ final class RowStartAlignment
     /**
      * @param float $columnToleranceInPixels the tolerance of the column edges the candidate assigns fragments with
      *
-     * @return float|null the lowest share, over the columns right of the first, of the paragraph starts of the column
+     * @return float|null the lowest share, over all pairs of columns, of the paragraph starts of the column of the pair
      *                    with fewer starts that have a start in the other column on the same row; null when a column
      *                    has too few starts to tell
      */
     public function measure(ColumnCandidate $candidate, float $columnToleranceInPixels): ?float
     {
-        $startsOfColumns = array_map(
+        $startsOfColumns = array_values(array_map(
             fn(array $tops): array => $this->findParagraphStarts($tops),
             $this->collectRowTopsOfColumns($candidate, $columnToleranceInPixels),
-        );
-        $firstStarts = $startsOfColumns[0] ?? [];
+        ));
         $lowestShare = null;
 
-        foreach (array_slice($startsOfColumns, 1) as $starts) {
-            if (count($starts) < self::MIN_STARTS_PER_COLUMN || count($firstStarts) < self::MIN_STARTS_PER_COLUMN) {
+        foreach ($startsOfColumns as $index => $starts) {
+            if ($index > 0 && count($starts) < self::MIN_STARTS_PER_COLUMN || count($startsOfColumns[0]) < self::MIN_STARTS_PER_COLUMN) {
                 return null;
             }
 
-            $share = $this->shareOfAlignedStarts($firstStarts, $starts);
-            $lowestShare = $lowestShare === null ? $share : min($lowestShare, $share);
+            for ($earlier = 0; $earlier < $index; ++$earlier) {
+                $share = $this->shareOfAlignedStarts($startsOfColumns[$earlier], $starts);
+                $lowestShare = $lowestShare === null ? $share : min($lowestShare, $share);
+            }
         }
 
         return $lowestShare;
