@@ -10,6 +10,7 @@ use PdfReader\Layout\FragmentRows;
 use PdfReader\Layout\PageFragments;
 use PdfReader\Layout\Region;
 use PdfReader\Layout\RegionKind;
+use PdfReader\Layout\TextFragment;
 use PdfReader\Tests\Support\LayoutFixture;
 use PHPUnit\Framework\TestCase;
 
@@ -57,13 +58,23 @@ final class ColumnAnalysisTest extends TestCase
         self::assertLessThan($textColumns[0]->bottom, $textColumns[0]->top);
     }
 
-    public function testATableTakenForColumnsIsATableAndNeverTextColumns(): void
+    public function testATableWithTextAboveAndBelowIsNoTableAndNeverTextColumns(): void
     {
         $regions = $this->analyse('bs-budget-2027-p103');
         $kinds = array_map(static fn(Region $region): RegionKind => $region->kind, $regions);
 
-        self::assertContains(RegionKind::Table, $kinds);
+        self::assertNotContains(RegionKind::Table, $kinds);
         self::assertNotContains(RegionKind::TextColumns, $kinds);
+    }
+
+    public function testAPageOfTableRowsOnlyIsATable(): void
+    {
+        $page = LayoutFixture::page('bs-budget-2027-p103');
+        $fragments = array_values(array_filter($page->fragments, static fn(TextFragment $fragment): bool => $fragment->top >= 255.0 && $fragment->top + $fragment->height <= 535.0));
+        $regions = new ColumnAnalysis()->analyse([new PageFragments($page->width, $page->height, $fragments)])[0];
+
+        self::assertNotSame([], $regions);
+        self::assertSame([RegionKind::Table], array_values(array_unique(array_map(static fn(Region $region): RegionKind => $region->kind, $regions), SORT_REGULAR)));
     }
 
     public function testAShortBandWithoutTheSameEdgesOnOtherPagesIsUnclear(): void
