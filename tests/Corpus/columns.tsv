@@ -1,0 +1,36 @@
+# document id	PDF page	expected	note
+zp-lebenslauf	1	2	sidebar with profile next to the career column
+zp-lebenslauf	2	2	two columns of the career
+zp-lebenslauf	3	1	loose layout: four bar charts, no running text columns
+zp-lebenslauf	4	2	two columns of projects
+gr-26.0720.01-bvb-gb	5	spread 1+2	left page: key figures and one text; right page: editorial with a narrow side column
+gr-26.0720.01-bvb-gb	6	spread 2+2	interview in two text columns on both pages
+gr-26.0720.01-bvb-gb	10	spread table+table	staff table with a photo, rolling stock table with a photo
+gr-26.0720.01-bvb-gb	11	spread table+table	line statistics; the bar charts count as drawings (graphic hints), not as columns
+gr-26.0720.01-bvb-gb	16	spread table+table	income statement and balance sheet
+gr-26.0720.01-bvb-gb	30	1	back cover, no text columns
+gr-26.0720.01-bvb-gb	38	1	one column with lists
+gr-23.5237.03-synopse	2	1	table of contents
+gr-23.5237.03-synopse	11	table	text above, then a table of two columns (rows aligned)
+gr-23.5237.03-synopse	25	table	synopsis: two columns; every text section is its own table row (seven rows), read across
+gr-23.5237.03-synopse	36	table	synopsis: three columns; every text section is its own table row; a thin rule between rows 3 and 4 does not matter
+efd-oecd-qa-2023-04	1	1	one column
+efd-oecd-qa-2023-04	3	1	one column
+bs-fkom-budget-2027	7	table	one large table
+bs-fkom-budget-2027	8	1	text and a table, margin notes right
+bs-fkom-budget-2027	43	1	text and a table, margin notes right
+bs-fkom-budget-2027	50	1	text, a table and margin notes
+bl-afp-2027-2030	97	1	text and a project table; the chapter label "Aufgaben- und Finanzplan" is turned by 90 degrees and is not a margin note and not a column
+bl-afp-2027-2030	154	table	table of indicators
+bl-afp-2027-2030	8	table	tables of the staged result
+bl-afp-2027-2030	164	table	income statement
+bs-budget-2027	17	1	text and a table
+bs-budget-2027	24	table	table
+bs-budget-2027	103	table	table; the text blocks outside the table are footnotes of the table
+bs-budget-2027	266	table	table; the text blocks outside the table are footnotes of the table
+bs-budget-2027	314	table	table; the text blocks outside the table are footnotes of the table
+bs-budget-2027	318	table	table; the text blocks outside the table are footnotes of the table
+zh-budgetentwurf-2027	1	table	overview table; the text blocks outside the table are footnotes of the table
+zh-budgetentwurf-2027	3	table	list of credits with one value column
+zh-budgetentwurf-2027	6	table	list of credits
+zh-budgetentwurf-2027	9	table	list of credits
