@@ -146,9 +146,9 @@ final class ColumnAnalysisTest extends TestCase
         self::assertEqualsWithDelta(1480.0, $bands[0]->columns[0]['right'], 3.0);
         self::assertEqualsWithDelta(1502.0, $bands[0]->columns[1]['left'], 3.0);
         self::assertEqualsWithDelta(1745.0, $bands[0]->columns[1]['right'], 3.0);
-        // Version 1 of the evidence: 11 of the 41 pieces right of the first column start are whole numbers (the digits
-        // of a side column), 27 % are above the 20 % a text column may have, so the editorial stays unclear.
-        self::assertSame(RegionKind::Unclear, $bands[0]->kind);
+        // 11 of the 41 pieces right of the first column start are page numbers behind a title (the digits of a narrow
+        // side column); they are no sign of a table, so the editorial is text columns.
+        self::assertSame(RegionKind::TextColumns, $bands[0]->kind);
     }
 
     public function testASpreadOfTwoTablesHasNoTextColumns(): void

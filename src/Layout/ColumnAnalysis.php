@@ -446,7 +446,9 @@ final class ColumnAnalysis
 
     /**
      * The share of the fragments right of the first column start that are amounts or whole numbers (pdftohtml delivers
-     * each cell of a table as a fragment, sometimes several cells as one).
+     * each cell of a table as a fragment, sometimes several cells as one). A number behind a text of the same column
+     * (the page number behind a title in a table of contents) is the narrow side column of a text, not a cell of a
+     * table: it counts as no piece.
      */
     private function measureNumericShare(ColumnCandidate $candidate): float
     {
@@ -454,13 +456,23 @@ final class ColumnAnalysis
         $numericPieces = 0;
 
         foreach ($candidate->rows as $row) {
+            $hasTextBefore = [];
+
             foreach ($row as $fragment) {
-                if ($candidate->columnIndexOf($fragment, self::SAME_EDGE_TOLERANCE_IN_PIXELS) === 0) {
+                $columnIndex = $candidate->columnIndexOf($fragment, self::SAME_EDGE_TOLERANCE_IN_PIXELS);
+                $isNumeric = $this->amounts->isAmount($fragment->text) || $this->amounts->isSeveralAmounts($fragment->text);
+
+                if ($columnIndex === 0) {
                     continue;
                 }
 
+                if ($isNumeric && ($hasTextBefore[$columnIndex] ?? false)) {
+                    continue;
+                }
+
+                $hasTextBefore[$columnIndex] = !$isNumeric;
                 ++$pieces;
-                $numericPieces += $this->amounts->isAmount($fragment->text) || $this->amounts->isSeveralAmounts($fragment->text) ? 1 : 0;
+                $numericPieces += $isNumeric ? 1 : 0;
             }
         }
 
