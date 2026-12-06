@@ -31,6 +31,7 @@ Single pages cut out of the recorded `pdftohtml -xml` layouts of the corpus (`te
 | `layout/columns/zp-lebenslauf-p2.xml`, `-p3.xml` | CV of the author (zimmer.partners), pages 2 (career in two columns) and 3 (loose layout with bar charts) |
 | `layout/columns/gr-26.0720.01-bvb-gb-p5.xml`, `-p6.xml`, `-p10.xml` | annual report of the Basler Verkehrs-Betriebe to the Grosser Rat (grosserrat.bs.ch, 26.0720.01), double-page spreads: page 5 (key figures and editorial), 6 (interview in two columns on both pages), 10 (two tables) |
 | `layout/columns/gr-23.5237.03-synopse-p25.xml` | synopsis 23.5237.03 of the Grosser Rat, page 25 (two columns read row by row, a table) |
+| `layout/columns/gr-23.5237.03-synopse-p11.xml` | same document, page 11 (text above, then a table of two columns whose rows are aligned; only the fonts the page uses are kept) |
 | `layout/columns/bs-budget-2027-p103.xml` | budget 2027 of the canton Basel-Stadt (media.bs.ch), page 103 (tables of the income statement) |
 | `layout/columns/bl-afp-2027-2030-p154.xml` | Aufgaben- und Finanzplan 2027-2030 of the canton Basel-Landschaft, page 154 (table of indicators) |
 | `layout/columns/bl-afp-2027-2030-p405.xml` | same document, page 405 (landscape A4, 1262 x 892 px, a table of expenditure approvals with amounts; the document has 409 portrait pages) |

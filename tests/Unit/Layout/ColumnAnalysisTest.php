@@ -77,6 +77,20 @@ final class ColumnAnalysisTest extends TestCase
         self::assertSame([RegionKind::Table], array_values(array_unique(array_map(static fn(Region $region): RegionKind => $region->kind, $regions), SORT_REGULAR)));
     }
 
+    public function testTwoColumnsWhoseParagraphsStartOnTheSameRowsAreATableNotTextColumns(): void
+    {
+        $page = LayoutFixture::page('gr-23.5237.03-synopse-p11');
+
+        $kinds = array_map(static fn(Region $region): RegionKind => $region->kind, new ColumnAnalysis()->analyse([$page])[0]);
+
+        self::assertNotContains(RegionKind::TextColumns, $kinds);
+
+        $tableRows = array_values(array_filter($page->fragments, static fn(TextFragment $fragment): bool => $fragment->top >= 250.0 && $fragment->top < 900.0));
+        $regions = new ColumnAnalysis()->analyse([new PageFragments($page->width, $page->height, $tableRows)])[0];
+
+        self::assertSame([RegionKind::Table], array_values(array_unique(array_map(static fn(Region $region): RegionKind => $region->kind, $regions), SORT_REGULAR)));
+    }
+
     public function testAShortBandWithoutTheSameEdgesOnOtherPagesIsUnclear(): void
     {
         $regions = new ColumnAnalysis()->analyse([$this->takeAShortStretchOfTheTwoColumnsOfTheCurriculum()])[0];

@@ -13,7 +13,8 @@ use PdfReader\Structure\AmountText;
  * The criteria of ColumnBandSplitter find candidates (bands of rows with a gutter), also bands of more than two
  * columns. Evidence of the whole document then decides what a candidate is: a table when most pieces right of the
  * first column are amounts, text columns when the text is body text of the document and the band is long or its edges
- * come back on other pages, and unclear otherwise. Nothing is split where the kind is not text columns. All numbers
+ * come back on other pages (a table again when the paragraphs of its columns start on the same rows), and unclear
+ * otherwise. Nothing is split where the kind is not text columns. All numbers
  * are pixels at the zoom pdftohtml is run with; they are the starting point of version 1 and are tuned only against the
  * reference of columns.
  *
@@ -35,18 +36,23 @@ final class ColumnAnalysis
     private const MIN_PAGES_WITH_SAME_EDGE = 1;
     private const MIN_ROWS_OF_TEXT_WITHOUT_EDGE_SUPPORT = 5;
 
+    /** Columns whose paragraphs start on the same rows to this share are the cells of a table, not text that flows. */
+    private const MIN_ROW_ALIGNMENT_OF_TABLE = 0.8;
+
     /** A page is a candidate for a spread when its width differs from twice the portrait width by at most this share. */
     private const SPREAD_WIDTH_TOLERANCE = 0.05;
 
     private readonly ColumnBandSplitter $splitter;
     private readonly SpreadGutterFinder $gutterFinder;
     private readonly AmountText $amounts;
+    private readonly RowStartAlignment $rowAlignment;
 
     public function __construct(Conventions $conventions = new Conventions())
     {
         $this->splitter = new ColumnBandSplitter();
         $this->gutterFinder = new SpreadGutterFinder();
         $this->amounts = new AmountText($conventions);
+        $this->rowAlignment = new RowStartAlignment();
     }
 
     /**
@@ -419,7 +425,9 @@ final class ColumnAnalysis
         $isEvident = $pagesWithSameEdge >= self::MIN_PAGES_WITH_SAME_EDGE || $candidate->rowCount() >= self::MIN_ROWS_OF_TEXT_WITHOUT_EDGE_SUPPORT;
 
         if ($numericShare < self::MAX_NUMERIC_SHARE_OF_TEXT && $isEvident && $this->measureBodyShare($candidate, $bodyFontSize) >= self::MIN_BODY_SHARE_OF_TEXT) {
-            return RegionKind::TextColumns;
+            $alignment = $this->rowAlignment->measure($candidate, self::SAME_EDGE_TOLERANCE_IN_PIXELS);
+
+            return $alignment !== null && $alignment >= self::MIN_ROW_ALIGNMENT_OF_TABLE ? RegionKind::Table : RegionKind::TextColumns;
         }
 
         return RegionKind::Unclear;
