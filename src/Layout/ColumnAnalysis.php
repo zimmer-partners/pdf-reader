@@ -142,11 +142,34 @@ final class ColumnAnalysis
      */
     private function findGutterOfSpread(PageFragments $page, ?float $portraitWidth): ?float
     {
-        if ($portraitWidth === null || abs($page->width - 2 * $portraitWidth) > self::SPREAD_WIDTH_TOLERANCE * 2 * $portraitWidth) {
+        if (!$this->hasWidthOfSpread($page, $portraitWidth)) {
             return null;
         }
 
         return $this->gutterFinder->findCenterOfWidestGutter($page);
+    }
+
+    private function hasWidthOfSpread(PageFragments $page, ?float $portraitWidth): bool
+    {
+        return $portraitWidth !== null && abs($page->width - 2 * $portraitWidth) <= self::SPREAD_WIDTH_TOLERANCE * 2 * $portraitWidth;
+    }
+
+    /**
+     * The gutters of the double-page spreads of a document, for the readers of page numbers: a page of the width of a
+     * spread whose text has no clear gutter (a page that is mostly a picture) gets the middle of the page.
+     *
+     * @param list<PageFragments> $pages the pages of one document
+     *
+     * @return list<float|null> per page the x of the gutter, null for a page that is no spread
+     */
+    public function findSpreadGutters(array $pages): array
+    {
+        $portraitWidth = $this->findCommonPortraitWidth($pages);
+
+        return array_map(
+            fn(PageFragments $page): ?float => $this->hasWidthOfSpread($page, $portraitWidth) ? ($this->gutterFinder->findCenterOfWidestGutter($page) ?? $page->width / 2) : null,
+            $pages,
+        );
     }
 
     /**

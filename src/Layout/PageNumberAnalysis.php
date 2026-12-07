@@ -1,0 +1,474 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Layout;
+
+use PdfReader\Profile\Conventions;
+
+/**
+ * Finds the page number scheme of a document from the fragments in the header and footer zone of its pages.
+ *
+ * A page number is never invented. Every fragment in a zone whose text has the form of a page number (with the
+ * conventions of the profile: "12", "Seite 12", "12/40", "Seite1/10", or digits with gaps such as "1 0") is a
+ * candidate. A candidate says: "the number of my page is n". With the slot of its page (the pages of the document
+ * counted from 0, a double-page spread as two) it gives an offset, printed number minus slot minus one. Candidates of
+ * a document that share an offset are a section: pages that count on in the same way; a restart of the count is a new
+ * offset and so a new section. Everything that does not fit its section (the 0 in a table cell in the footer) is
+ * dropped and never forces an offset. A section needs several pages that agree and covers its pages without a
+ * number too (a page that is only a picture); two sections that claim the same pages with nearly the same support are
+ * not clear, and those pages have no scheme. All numbers are pixels at the zoom pdftohtml is run with or shares; they
+ * are the starting point of version 1 and are tuned only against the reference of pages.
+ *
+ * @internal Helper of the layout reader, not part of the public API.
+ */
+final class PageNumberAnalysis
+{
+    /** The share of the page height that counts as header or footer (the same as in RunningHeaderRemover until part 5 replaces it by the text frame). */
+    private const ZONE_SHARE = 0.12;
+
+    /** Pages of a section that carry a number, at least: three agree by chance only rarely. */
+    private const MIN_NUMBERED_PAGES = 3;
+
+    /** Two pages are enough when the text carries the page word: "Seite 1/2" cannot be anything else. */
+    private const MIN_NUMBERED_PAGES_WITH_PAGE_WORD = 2;
+
+    /** Pages without a number between two pages with one before the section ends (the budget report has runs of 3 and 8). */
+    private const MAX_PAGES_WITHOUT_NUMBER_IN_SECTION = 12;
+
+    /** Of the pages from the first to the last numbered one, at least this share carries a number. */
+    private const MIN_SHARE_OF_NUMBERED_PAGES = 0.5;
+
+    /** The middle fifth of the width of a page is the centre, left and right of it are the sides. */
+    private const CENTER_BAND_START = 0.4;
+    private const CENTER_BAND_END = 0.6;
+
+    /** Another section that claims pages of a section with at least this share of its support makes both unclear. */
+    private const MIN_SHARE_OF_RIVAL_TO_BE_UNCLEAR = 0.8;
+
+    private readonly string $formPattern;
+    private readonly ?string $gappedDigitsPattern;
+    private readonly ColumnAnalysis $columnAnalysis;
+
+    public function __construct(Conventions $conventions = new Conventions())
+    {
+        $digits = '\d{1,' . $conventions->maxPageNumberDigits . '}';
+        $of = implode('|', array_map(Conventions::quote(...), $conventions->pageOfWords));
+        $this->formPattern = '/^(?:(?<word>' . Conventions::quote($conventions->pageWord) . ')\s*)?(?<number>' . $digits . ')(?:\s*(?:' . $of . ')\s*(?<count>' . $digits . '))?$/u';
+        $this->gappedDigitsPattern = $conventions->maxPageNumberDigits >= 2 ? '/^\d(?:\s\d){1,' . ($conventions->maxPageNumberDigits - 1) . '}$/u' : null;
+        $this->columnAnalysis = new ColumnAnalysis($conventions);
+    }
+
+    /**
+     * @param list<PageFragments> $pages the pages of one document
+     */
+    public function analyse(array $pages): PageNumberScheme
+    {
+        $gutters = $this->columnAnalysis->findSpreadGutters($pages);
+        $slotsOfPages = $this->countSlotsOfPages($gutters);
+        $candidates = [];
+
+        foreach ($pages as $pageIndex => $page) {
+            foreach ($this->findCandidatesOfPage($page, $slotsOfPages[$pageIndex], $gutters[$pageIndex]) as $mark) {
+                $candidates[] = [$mark, $pageIndex];
+            }
+        }
+
+        $sections = $this->decideConflicts($this->buildSections($candidates));
+
+        return $this->buildScheme($sections, count($pages), $slotsOfPages, $gutters);
+    }
+
+    /**
+     * @param list<float|null> $gutters
+     *
+     * @return list<int> the first slot of every page
+     */
+    private function countSlotsOfPages(array $gutters): array
+    {
+        $firstSlots = [];
+        $slotCount = 0;
+
+        foreach ($gutters as $gutter) {
+            $firstSlots[] = $slotCount;
+            $slotCount += $gutter === null ? 1 : 2;
+        }
+
+        return $firstSlots;
+    }
+
+    /**
+     * @return list<PageNumberMark>
+     */
+    private function findCandidatesOfPage(PageFragments $page, int $firstSlot, ?float $gutterX): array
+    {
+        $candidates = [];
+
+        foreach ($page->fragments as $fragmentIndex => $fragment) {
+            $zone = $this->findZoneOf($fragment, $page->height);
+            $form = $zone === null ? null : $this->readForm($fragment->text);
+
+            if ($zone === null || $form === null) {
+                continue;
+            }
+
+            $center = ($fragment->left + $fragment->right) / 2;
+            $isInRightHalf = $gutterX !== null && $center >= $gutterX;
+            $halfLeft = $isInRightHalf ? (float) $gutterX : 0.0;
+            $halfRight = $gutterX !== null && !$isInRightHalf ? $gutterX : $page->width;
+
+            $candidates[] = new PageNumberMark(
+                $form['number'],
+                $form['count'],
+                $form['isLabelled'],
+                $zone,
+                $this->findSideIn($center, $halfLeft, $halfRight),
+                $firstSlot + ($isInRightHalf ? 1 : 0),
+                $fragmentIndex,
+                $fragment->top,
+                $fragment->left,
+                $fragment->right,
+                $fragment->height,
+            );
+        }
+
+        return $candidates;
+    }
+
+    private function findZoneOf(TextFragment $fragment, float $pageHeight): ?PageNumberZone
+    {
+        if ($pageHeight <= 0.0) {
+            return null;
+        }
+
+        if ($fragment->top < self::ZONE_SHARE * $pageHeight) {
+            return PageNumberZone::Header;
+        }
+
+        return $fragment->top + $fragment->height > (1 - self::ZONE_SHARE) * $pageHeight ? PageNumberZone::Footer : null;
+    }
+
+    private function findSideIn(float $center, float $left, float $right): PageNumberSide
+    {
+        $share = ($center - $left) / max($right - $left, 1.0);
+
+        return match (true) {
+            $share < self::CENTER_BAND_START => PageNumberSide::Left,
+            $share > self::CENTER_BAND_END => PageNumberSide::Right,
+            default => PageNumberSide::Center,
+        };
+    }
+
+    /**
+     * @return array{number: int, count: int|null, isLabelled: bool}|null null when the text is no page number
+     */
+    private function readForm(string $text): ?array
+    {
+        $normalised = (string) preg_replace('/^\s+|\s+$/u', '', (string) preg_replace('/[\s\x{00A0}]+/u', ' ', $text));
+
+        if (preg_match($this->formPattern, $normalised, $matches) === 1) {
+            $number = (int) $matches['number'];
+            $count = isset($matches['count']) && $matches['count'] !== '' ? (int) $matches['count'] : null;
+
+            // "14 / 7" is no page of a count: a table cell or two tram lines.
+            return $number < 1 || ($count !== null && $count < $number) ? null : ['number' => $number, 'count' => $count, 'isLabelled' => ($matches['word'] ?? '') !== ''];
+        }
+
+        if ($this->gappedDigitsPattern !== null && preg_match($this->gappedDigitsPattern, $normalised) === 1) {
+            return ['number' => (int) str_replace(' ', '', $normalised), 'count' => null, 'isLabelled' => false];
+        }
+
+        return null;
+    }
+
+    /**
+     * @param list<array{PageNumberMark, int}> $candidates
+     *
+     * @return list<array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>}>
+     */
+    private function buildSections(array $candidates): array
+    {
+        $candidatesOfOffset = [];
+
+        foreach ($candidates as $candidate) {
+            $candidatesOfOffset[$candidate[0]->offset()][] = $candidate;
+        }
+
+        $sections = [];
+
+        foreach ($candidatesOfOffset as $candidatesOfSection) {
+            foreach ($this->splitIntoRuns($candidatesOfSection) as $run) {
+                $section = $this->buildSectionOfRun($run);
+
+                if ($section !== null) {
+                    $sections[] = $section;
+                }
+            }
+        }
+
+        return $sections;
+    }
+
+    /**
+     * Cuts the candidates of one offset where more than MAX_PAGES_WITHOUT_NUMBER_IN_SECTION pages follow without one.
+     *
+     * @param list<array{PageNumberMark, int}> $candidates
+     *
+     * @return list<list<array{PageNumberMark, int}>>
+     */
+    private function splitIntoRuns(array $candidates): array
+    {
+        usort($candidates, static fn(array $first, array $second): int => [$first[1], $first[0]->slot] <=> [$second[1], $second[0]->slot]);
+
+        $runs = [];
+        $run = [];
+        $lastPageIndex = null;
+
+        foreach ($candidates as $candidate) {
+            if ($lastPageIndex !== null && $candidate[1] - $lastPageIndex > self::MAX_PAGES_WITHOUT_NUMBER_IN_SECTION + 1) {
+                $runs[] = $run;
+                $run = [];
+            }
+
+            $run[] = $candidate;
+            $lastPageIndex = $candidate[1];
+        }
+
+        if ($run !== []) {
+            $runs[] = $run;
+        }
+
+        return $runs;
+    }
+
+    /**
+     * Keeps of the candidates of a run those that agree on the zone, the count and the sides of the numbers, one per
+     * slot, and makes a section of them when enough pages remain.
+     *
+     * @param list<array{PageNumberMark, int}> $run
+     *
+     * @return array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>}|null
+     */
+    private function buildSectionOfRun(array $run): ?array
+    {
+        $zone = $this->findMostFrequent(array_map(static fn(array $candidate): string => $candidate[0]->zone->value, $run));
+        $run = array_values(array_filter($run, static fn(array $candidate): bool => $candidate[0]->zone->value === $zone));
+
+        $count = $this->findMostFrequent(array_values(array_map(static fn(array $candidate): string => (string) $candidate[0]->pageCount, array_filter($run, static fn(array $candidate): bool => $candidate[0]->pageCount !== null))));
+        $run = array_values(array_filter($run, static fn(array $candidate): bool => $candidate[0]->pageCount === null || (string) $candidate[0]->pageCount === $count));
+
+        $sideOfEvenSlots = $this->findMostFrequentSide($run, 0);
+        $sideOfOddSlots = $this->findMostFrequentSide($run, 1);
+        $run = array_values(array_filter($run, static fn(array $candidate): bool => $candidate[0]->side === ($candidate[0]->slot % 2 === 0 ? $sideOfEvenSlots : $sideOfOddSlots)));
+        $run = $this->keepOneCandidatePerSlot($run);
+
+        // The run is ordered by slot, so its pages are ordered too.
+        $first = $run[0][1] ?? null;
+        $last = $run[count($run) - 1][1] ?? null;
+        $pageIndexes = array_values(array_unique(array_map(static fn(array $candidate): int => $candidate[1], $run)));
+
+        if ($first === null || $last === null || !$this->hasEnoughNumberedPages($run, $pageIndexes, $last - $first + 1)) {
+            return null;
+        }
+
+        return [
+            'section' => new PageNumberSection($first, $last, $run[0][0]->offset(), $count === null ? null : (int) $count, PageNumberZone::from((string) $zone), $sideOfEvenSlots, $sideOfOddSlots, count($pageIndexes)),
+            'marks' => $run,
+        ];
+    }
+
+    /**
+     * @param list<array{PageNumberMark, int}> $run
+     * @param list<int>                        $pageIndexes the pages with a number
+     * @param int                              $spanInPages the pages from the first to the last numbered one
+     */
+    private function hasEnoughNumberedPages(array $run, array $pageIndexes, int $spanInPages): bool
+    {
+        $isLabelled = array_filter($run, static fn(array $candidate): bool => !$candidate[0]->isLabelled) === [];
+        $minimum = $isLabelled ? self::MIN_NUMBERED_PAGES_WITH_PAGE_WORD : self::MIN_NUMBERED_PAGES;
+
+        return count($pageIndexes) >= $minimum && count($pageIndexes) / $spanInPages >= self::MIN_SHARE_OF_NUMBERED_PAGES;
+    }
+
+    /**
+     * The side most numbers of the slots of one parity stand on; when two sides tie, the side most numbers of the whole
+     * run stand on wins (a section of numbers on one side is the common case).
+     *
+     * @param list<array{PageNumberMark, int}> $run
+     */
+    private function findMostFrequentSide(array $run, int $slotParity): ?PageNumberSide
+    {
+        $countsOfParity = [];
+        $countsOfRun = [];
+
+        foreach ($run as $candidate) {
+            $side = $candidate[0]->side->value;
+            $countsOfRun[$side] = ($countsOfRun[$side] ?? 0) + 1;
+
+            if ($candidate[0]->slot % 2 === $slotParity) {
+                $countsOfParity[$side] = ($countsOfParity[$side] ?? 0) + 1;
+            }
+        }
+
+        $best = null;
+
+        foreach ($countsOfParity as $side => $count) {
+            $score = [$count, $countsOfRun[$side] ?? 0];
+
+            if ($best === null || $score > $best[1]) {
+                $best = [$side, $score];
+            }
+        }
+
+        return $best === null ? null : PageNumberSide::from((string) $best[0]);
+    }
+
+    /**
+     * @param list<string> $values
+     *
+     * @return string|null the value that occurs most often, the first one of them in alphabetical order when several do; null for no values
+     */
+    private function findMostFrequent(array $values): ?string
+    {
+        if ($values === []) {
+            return null;
+        }
+
+        $counts = array_count_values($values);
+        ksort($counts);
+        arsort($counts);
+
+        return (string) array_key_first($counts);
+    }
+
+    /**
+     * Of several candidates for one slot (a number drawn twice, a table cell next to the number) the one that lies
+     * closest to the middle of the vertical positions of all candidates wins.
+     *
+     * @param list<array{PageNumberMark, int}> $candidates
+     *
+     * @return list<array{PageNumberMark, int}>
+     */
+    private function keepOneCandidatePerSlot(array $candidates): array
+    {
+        if ($candidates === []) {
+            return [];
+        }
+
+        $tops = array_map(static fn(array $candidate): float => $candidate[0]->top, $candidates);
+        sort($tops);
+        $medianTop = $tops[intdiv(count($tops), 2)];
+        $bestOfSlot = [];
+
+        foreach ($candidates as $candidate) {
+            $slot = $candidate[0]->slot;
+
+            if (!isset($bestOfSlot[$slot]) || abs($candidate[0]->top - $medianTop) < abs($bestOfSlot[$slot][0]->top - $medianTop)) {
+                $bestOfSlot[$slot] = $candidate;
+            }
+        }
+
+        ksort($bestOfSlot);
+
+        return array_values($bestOfSlot);
+    }
+
+    /**
+     * The section with the most numbered pages wins the pages it claims. A section that claims pages of a section
+     * that has nearly as much support is not clear: both go, and so does everything that claims their pages later.
+     *
+     * @param list<array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>}> $sections
+     *
+     * @return list<array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>}> in the order of the pages
+     */
+    private function decideConflicts(array $sections): array
+    {
+        usort($sections, static fn(array $first, array $second): int => [$second['section']->numberedPageCount, $first['section']->firstPageIndex] <=> [$first['section']->numberedPageCount, $second['section']->firstPageIndex]);
+
+        $accepted = [];
+        $blockedRanges = [];
+
+        foreach ($sections as $candidate) {
+            $section = $candidate['section'];
+
+            if ($this->overlapsAny($section, $blockedRanges)) {
+                continue;
+            }
+
+            $rivalIndex = $this->findOverlappingIndex($section, $accepted);
+
+            if ($rivalIndex === null) {
+                $accepted[] = $candidate;
+            } elseif ($section->numberedPageCount >= self::MIN_SHARE_OF_RIVAL_TO_BE_UNCLEAR * $accepted[$rivalIndex]['section']->numberedPageCount) {
+                $blockedRanges[] = $accepted[$rivalIndex]['section'];
+                $blockedRanges[] = $section;
+                unset($accepted[$rivalIndex]);
+                $accepted = array_values($accepted);
+            }
+        }
+
+        usort($accepted, static fn(array $first, array $second): int => $first['section']->firstPageIndex <=> $second['section']->firstPageIndex);
+
+        return $accepted;
+    }
+
+    /**
+     * @param list<array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>}> $accepted
+     */
+    private function findOverlappingIndex(PageNumberSection $section, array $accepted): ?int
+    {
+        foreach ($accepted as $index => $other) {
+            if ($this->overlapsAny($section, [$other['section']])) {
+                return $index;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param list<PageNumberSection> $others
+     */
+    private function overlapsAny(PageNumberSection $section, array $others): bool
+    {
+        foreach ($others as $other) {
+            if ($section->firstPageIndex <= $other->lastPageIndex && $other->firstPageIndex <= $section->lastPageIndex) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param list<array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>}> $sections
+     * @param list<int>                                                                       $firstSlotsOfPages
+     * @param list<float|null>                                                                $gutters
+     */
+    private function buildScheme(array $sections, int $pageCount, array $firstSlotsOfPages, array $gutters): PageNumberScheme
+    {
+        $numbers = [];
+
+        for ($pageIndex = 0; $pageIndex < $pageCount; $pageIndex++) {
+            $numbers[$pageIndex] = new PageNumbers();
+        }
+
+        foreach ($sections as $sectionIndex => $entry) {
+            $section = $entry['section'];
+            $marksOfPages = [];
+
+            foreach ($entry['marks'] as [$mark, $pageIndex]) {
+                $marksOfPages[$pageIndex][] = $mark;
+            }
+
+            for ($pageIndex = $section->firstPageIndex; $pageIndex <= $section->lastPageIndex; $pageIndex++) {
+                $slots = $gutters[$pageIndex] === null ? [$firstSlotsOfPages[$pageIndex]] : [$firstSlotsOfPages[$pageIndex], $firstSlotsOfPages[$pageIndex] + 1];
+                $expected = array_values(array_filter(array_map(static fn(int $slot): int => $slot + 1 + $section->offset, $slots), static fn(int $number): bool => $number >= 1));
+
+                $numbers[$pageIndex] = new PageNumbers($marksOfPages[$pageIndex] ?? [], $expected, $sectionIndex);
+            }
+        }
+
+        return new PageNumberScheme(array_map(static fn(array $entry): PageNumberSection => $entry['section'], $sections), array_values($numbers));
+    }
+}
