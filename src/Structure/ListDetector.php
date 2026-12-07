@@ -36,9 +36,10 @@ use PdfReader\Document\TextBlock;
  * leftmost is level 1, deeper ones count one level each, from the fourth on everything is level 4.
  *
  * With $ranksIndentationPerPage the ranking is done per page of the list: pages with alternating margins (bullets at
- * 313 on odd and at 305 on even pages) keep one level. The first item of a page takes the level of the last item of
- * the page before when it stands at the same indentation (within the tolerance), so that a nested list that goes over
- * a page break stays nested; otherwise its rank on its own page counts. The default ranks the whole list at once.
+ * 313 on odd and at 305 on even pages) keep one level. A page whose items stand at an indentation that an earlier page
+ * of the list had too keeps the margin of that page: such an item takes the level of the earlier item, so that a nested
+ * list that goes over a page break stays nested, and the other items of the page are placed relative to it. A page
+ * with no such indentation ranks its items among themselves.
  */
 final class ListDetector implements StructureStage
 {
@@ -417,21 +418,22 @@ final class ListDetector implements StructureStage
         }
 
         $ranks = [];
-        $previousIndexes = [];
+        $seenIndexes = [];
         foreach ($indexesByPage as $indexes) {
             $pageRanks = $this->indentationRanksOf(array_map(static fn(int $index): ListItemCandidate => $list[$index], $indexes));
-            $previousIndex = $previousIndexes === [] ? null : $previousIndexes[array_key_last($previousIndexes)];
-            $continues = $previousIndex !== null
-                && abs($list[$indexes[0]]->markerLeft - $list[$previousIndex]->markerLeft) <= self::INDENT_TOLERANCE;
-            $offset = $continues ? max(0, $ranks[$previousIndex] - $pageRanks[0]) : 0;
-
+            $seenAtTheMargin = [];
+            $offset = null;
             foreach ($indexes as $position => $index) {
-                $ranks[$index] = $continues
-                    ? $this->rankOnTheMarginOfThePageBefore($list[$index]->markerLeft, $list, $previousIndexes, $ranks) ?? $pageRanks[$position] + $offset
-                    : $pageRanks[$position];
+                $seenAtTheMargin[$position] = $this->indexSeenAtTheMarginOf($list[$index]->markerLeft, $list, $seenIndexes);
+                $offset ??= $seenAtTheMargin[$position] === null ? null : max(0, $ranks[$seenAtTheMargin[$position]] - $pageRanks[$position]);
             }
 
-            $previousIndexes = $indexes;
+            foreach ($indexes as $position => $index) {
+                $seen = $seenAtTheMargin[$position];
+                $ranks[$index] = $offset === null ? $pageRanks[$position] : ($seen === null ? $pageRanks[$position] + $offset : $ranks[$seen]);
+            }
+
+            array_push($seenIndexes, ...$indexes);
         }
 
         ksort($ranks);
@@ -440,17 +442,16 @@ final class ListDetector implements StructureStage
     }
 
     /**
-     * The rank that an item of the page before has at the same indentation, null when no item of that page stands there.
+     * The latest earlier item at the same indentation (within the tolerance), null when there is none.
      *
      * @param list<ListItemCandidate> $list
-     * @param list<int>               $indexesOfThePageBefore
-     * @param array<int, int>         $ranks
+     * @param list<int>               $seenIndexes
      */
-    private function rankOnTheMarginOfThePageBefore(float $left, array $list, array $indexesOfThePageBefore, array $ranks): ?int
+    private function indexSeenAtTheMarginOf(float $left, array $list, array $seenIndexes): ?int
     {
-        foreach ($indexesOfThePageBefore as $index) {
-            if (abs($list[$index]->markerLeft - $left) <= self::INDENT_TOLERANCE) {
-                return $ranks[$index];
+        for ($position = count($seenIndexes) - 1; $position >= 0; --$position) {
+            if (abs($list[$seenIndexes[$position]]->markerLeft - $left) <= self::INDENT_TOLERANCE) {
+                return $seenIndexes[$position];
             }
         }
 
