@@ -577,6 +577,73 @@ final class PageNumberAnalysisTest extends TestCase
         self::assertSame([366], $this->numbersOf($scheme, 5));
     }
 
+    public function testOneSectionRunsOverTenPagesWithoutANumber(): void
+    {
+        // five numbered pages, ten without a number (a long picture part), five numbered pages: a half of the span is numbered
+        $texts = [...['1', '2', '3', '4', '5'], ...array_fill(0, 10, null), ...['16', '17', '18', '19', '20']];
+        $scheme = $this->analyse($this->footerNumbers($texts));
+
+        self::assertCount(1, $scheme->sections);
+        self::assertSame(20, $scheme->sections[0]->lastPageIndex + 1);
+    }
+
+    public function testMoreThanTwelvePagesWithoutANumberStartANewSection(): void
+    {
+        $texts = [...['1', '2', '3', '4', '5'], ...array_fill(0, 13, null), ...['19', '20', '21', '22', '23']];
+
+        self::assertCount(2, $this->analyse($this->footerNumbers($texts))->sections);
+    }
+
+    public function testNumbersOnLessThanAHalfOfTheSpanAreNoSection(): void
+    {
+        // 3 numbered pages of 7: 43 %
+        $texts = ['1', null, null, '4', null, null, '7'];
+
+        self::assertSame([], $this->analyse($this->footerNumbers($texts))->sections);
+    }
+
+    public function testNumbersOnExactlyAHalfOfTheSpanAreASection(): void
+    {
+        // 3 numbered pages of 6
+        $texts = ['1', null, '3', null, null, '6'];
+
+        self::assertCount(1, $this->analyse($this->footerNumbers($texts))->sections);
+    }
+
+    public function testANumberAtAThirdOfTheWidthStandsOnTheLeftAndOneBelowTheMiddleIsInTheCentre(): void
+    {
+        $left = array_map(fn(string $number): PageFragments => $this->page([$this->fragment($number, 740.0, 200.0)]), ['1', '2', '3']);
+        $centre = array_map(fn(string $number): PageFragments => $this->page([$this->fragment($number, 740.0, 255.0)]), ['1', '2', '3']);
+        $right = array_map(fn(string $number): PageFragments => $this->page([$this->fragment($number, 740.0, 330.0)]), ['1', '2', '3']);
+
+        // the centre of a fragment of two characters is 10 pixels right of its left edge: 35 %, 44 % and 57 % of the width
+        self::assertSame(PageNumberSide::Left, $this->analyse($left)->numbersOfPage(0)->marks[0]->side);
+        self::assertSame(PageNumberSide::Center, $this->analyse($centre)->numbersOfPage(0)->marks[0]->side);
+        self::assertSame(PageNumberSide::Center, $this->analyse($right)->numbersOfPage(0)->marks[0]->side);
+    }
+
+    public function testTheNumberCloserToTheMiddleOfTheVerticalPositionsWinsAmongTwoForOneSlot(): void
+    {
+        $pages = $this->footerNumbers(['1', '2', '3', '4']);
+        // a table cell with the same number lower on the page, found before the real number
+        $pages[1] = $this->page([$this->fragment('2', 780.0, 500.0), ...$pages[1]->fragments]);
+
+        self::assertSame([740.0], array_map(static fn($mark): float => $mark->top, $this->analyse($pages)->numbersOfPage(1)->marks));
+    }
+
+    public function testASectionThatClaimsTheNumbersOfAnotherWithLessThanFourFifthsOfItsSupportIsIgnored(): void
+    {
+        $scheme = $this->analyse($this->rivalCounts(20, 14));
+
+        self::assertCount(1, $scheme->sections);
+        self::assertSame(PageNumberZone::Footer, $scheme->sections[0]->zone);
+    }
+
+    public function testTwoCountsOfNearlyTheSameSupportOnTheSamePagesAreNotClearAndGiveNoSection(): void
+    {
+        self::assertSame([], $this->analyse($this->rivalCounts(20, 17))->sections);
+    }
+
     public function testADocumentWithoutPageNumbersHasNoSection(): void
     {
         self::assertSame([], $this->analyse(LayoutFixture::pages('zp-lebenslauf-p1-p4'))->sections);
@@ -636,6 +703,28 @@ final class PageNumberAnalysisTest extends TestCase
             }
 
             $pages[] = new PageFragments(2 * self::WIDTH, self::HEIGHT, $fragments);
+        }
+
+        return $pages;
+    }
+
+    /**
+     * A count in the footer on every page, and another in the header (a different offset) on the first pages: they claim the same pages.
+     *
+     * @return list<PageFragments>
+     */
+    private function rivalCounts(int $footerPages, int $headerPages): array
+    {
+        $pages = [];
+
+        for ($index = 0; $index < $footerPages; $index++) {
+            $fragments = [$this->fragment((string) ($index + 1), 740.0, 500.0)];
+
+            if ($index < $headerPages) {
+                $fragments[] = $this->fragment((string) ($index + 101), 40.0, 500.0);
+            }
+
+            $pages[] = $this->page($fragments);
         }
 
         return $pages;
