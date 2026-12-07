@@ -60,6 +60,27 @@ Words are quoted, so they may contain characters of regular expressions. An inva
 
 **Not part of the conventions:** the lettered headings ("A.", "B."), the texts of the renderers (they are German and fixed for now) and the number values themselves. A space as a thousands separator is not supported by the table stages yet, because `isSeveralAmounts` splits a cell on whitespace.
 
+## Column reading
+
+`PdfReader\Profile\ColumnReading` says how the layout reader finds text columns. `Splitter` (the default, as in release 1.0.0) cuts a row at a gutter that looks like the gutter of running text. `Measured` first measures the columns of every page and of the whole document (`ColumnAnalysis`): text columns are read one column after the other, a table stays in whole rows (the numbers of all its columns end up on one line), and the halves of a double-page spread are read one after the other. It is opt-in and not the standard yet:
+
+```php
+use PdfReader\Profile\ColumnReading;
+
+$profile = Profile::standard(columnReading: ColumnReading::Measured);
+```
+
+The profile version gets the suffix `+columns-measured`, so cached results of the two readings never mix. The standard reading is unchanged byte for byte (proved on the 166 documents of bs-docs and the 8 of the library corpus).
+
+On the library corpus `Measured` finds more of the reference tables (12/20 instead of 3/20, exact rows 15.3 % instead of 0.0 %, 43 instead of 108 missing numbers), reads the text columns of reports in several columns in the right order and joins the fragments of one table into one table. Known limits:
+
+- **Text-cell tables.** A table whose cells hold running text (a synopsis in two columns, a table of goals and measures) is read row by row: the lines of its cells are glued together. The splitter reads such a page column by column. Reading these tables is left to the new table detection (part 5 of the table roadmap).
+- **Tables that TableBuilder refuses.** A wide table whose last cell holds a footnote number in the same text fragment, a table with a rotated tab letter in its header, amounts with a space as thousands separator, or cells such as `2025 - 2026` stays a paragraph per row: no text is lost, but there is no table. A drawing around such a table can then make `VectorFigureStage` take the page for a graphic and drop its text (a few pages of the budget of Basel-Stadt). Footnote numbers and tabs that stand as their own fragment right of a table are cut out of its rows.
+- A text-columns region can end one row too early when the last row of the right column is indented (a hanging indent), so that two columns are glued in that row.
+- The results depend on the poppler version, as everything else.
+
+Compare the readings on your own documents with the corpus tool: `bin/corpus run BASE HEAD --columns measured`, `bin/corpus columns` (the analysis against the reference of `tests/Corpus/columns.tsv`) and `bin/corpus tables A B`.
+
 ## Public API
 
 Semantic versioning (from release 1.0.0) covers every class, interface and enum that is **not** marked `@internal` in its class docblock; a marked type may change or go in any release. This is checked by `tests/Unit/PublicApiTest.php`: a new class in `src/` fails the test until it is either marked `@internal` or added to the public list there.
@@ -115,6 +136,7 @@ composer corpus -- run [BASE [HEAD]] [--accept KIND:ID ...] [--columns splitter|
 composer corpus -- diff A B [--accept KIND:ID ...]
 composer corpus -- show ID [A B]
 composer corpus -- tables [A [B]] [--tables DIR]
+composer corpus -- columns [A] [--columns FILE]
 ```
 
 - `fetch` loads the PDFs of the manifest that are not in the store and records the poppler output of each once (`--limit` counts loads and recordings; `--max-pages` skips longer documents, default 60, at most 1000; `--limits FILE` is a JSON object of `PopplerLimits` values that replace the recorder's defaults). It writes the SHA-256 of a loaded PDF into the manifest. A stored PDF that no longer matches the SHA-256 is reported and kept.
@@ -123,6 +145,8 @@ composer corpus -- tables [A [B]] [--tables DIR]
 - `diff A B` compares two snapshots (names in the store or directories); `show ID [A B]` prints the changed blocks of one document (default: the last `run`).
 - `run --columns measured` structures HEAD (not BASE) with `ColumnReading::Measured`; the snapshot is named `HEAD-<commit>-measured` and its `meta.json` says `"columns": "measured"`, so the standard reading of BASE can be compared with the measured reading of HEAD. The worker also writes `<id>.columns.json` per document (the regions of the column analysis and the columns the old splitter sees, per page) for git states that have the column analysis; older states are run with their own reading.
 - `tables [A [B]] [--tables DIR]` measures the tables of a snapshot against hand-checked reference tables (`index.tsv` and one CSV per table in `DIR`, default `tests/Corpus/tables`): per table found or not, shape, exact rows and missing numbers; with two snapshots it shows both side by side. The snapshot needs `<id>.tables.json` files, which the worker of the library writes (default: head of the last `run`).
+
+- `columns [A] [--columns FILE]` scores the column analysis of a snapshot against the hand-checked reference of columns (`tests/Corpus/columns.tsv`, one line per page with the expected number of columns, `table` or `spread`): per page expected, measured and the count of the old splitter, and the summary `pages right: analysis n/N, splitter m/N` with the count of unclear regions. The snapshot needs `<id>.columns.json` (made by `run`).
 
 Options of every command: `--manifest FILE` (default `tests/Corpus/manifest.tsv`), `--store DIR` (default `var/corpus`), `--sources FILE`, `--worker FILE`, `--project DIR` (the git repository whose states `run` compares, default the current directory).
 
