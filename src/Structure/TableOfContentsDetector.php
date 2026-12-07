@@ -161,7 +161,7 @@ final class TableOfContentsDetector implements StructureStage
             );
         }
 
-        return FlowItem::ofBlock(TextBlock::tableOfContents($title, $entries), $run[0]->pageIndex);
+        return FlowItem::ofBlock(TextBlock::tableOfContents($title, $entries), $run[0]->pageIndex, printedPage: $run[0]->printedPage);
     }
 
     /**

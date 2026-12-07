@@ -78,7 +78,7 @@ final class ListDetector implements StructureStage
             if (isset($itemsByFirstPosition[$position])) {
                 [$candidate, $level] = $itemsByFirstPosition[$position];
                 $block = TextBlock::listItem($candidate->marker->label, $level, $candidate->text);
-                $items[] = FlowItem::ofBlock($item->quoted ? $block->asQuote() : $block, $candidate->pageIndex);
+                $items[] = FlowItem::ofBlock($item->quoted ? $block->asQuote() : $block, $candidate->pageIndex, printedPage: $item->printedPage);
                 $skipUntil = $candidate->lastPosition;
                 continue;
             }

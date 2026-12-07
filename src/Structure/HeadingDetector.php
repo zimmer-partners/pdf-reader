@@ -469,7 +469,7 @@ final class HeadingDetector implements StructureStage
         foreach ($groups as $group) {
             $text = $this->joinedText($draft, $group['indexes']);
             $first = $group['indexes'][0];
-            $headingAt[$first] = FlowItem::ofBlock(TextBlock::heading($text, $group['level'], $anchors->anchorFor($text)), $draft->items[$first]->pageIndex, $draft->items[$first]->pageHeight);
+            $headingAt[$first] = FlowItem::ofBlock(TextBlock::heading($text, $group['level'], $anchors->anchorFor($text)), $draft->items[$first]->pageIndex, $draft->items[$first]->pageHeight, printedPage: $draft->items[$first]->printedPage);
 
             foreach (array_slice($group['indexes'], 1) as $index) {
                 $swallowed[$index] = true;

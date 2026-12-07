@@ -58,4 +58,19 @@ final class FlowItemTest extends TestCase
     {
         self::assertEqualsWithDelta(200.0, (new FlowBounds(10.0, 20.0, 20.0, 40.0))->area(), 0.001);
     }
+
+    public function testAnItemHasNoPrintedPageUnlessItIsGiven(): void
+    {
+        self::assertNull(FlowItem::ofLine(LayoutBuilder::line('Text', 100.0), 3, 1262.0)->printedPage);
+        self::assertNull(FlowItem::ofBlock(TextBlock::paragraph('Text'), 3)->printedPage);
+    }
+
+    public function testALineAndABlockKeepTheirPrintedPage(): void
+    {
+        $line = FlowItem::ofLine(LayoutBuilder::line('«Zitat»', 100.0), 3, 1262.0, 5);
+
+        self::assertSame(5, $line->printedPage);
+        self::assertSame(5, $line->asQuoted()->printedPage);
+        self::assertSame(7, FlowItem::ofBlock(TextBlock::paragraph('Text'), 3, 0.0, null, 7)->printedPage);
+    }
 }

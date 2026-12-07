@@ -32,13 +32,14 @@ final class ParagraphBuilder implements StructureStage
         $items = [];
         $paragraph = null;
         $paragraphPage = 0;
+        $paragraphPrintedPage = null;
         $paragraphLeft = 0.0;
         $paragraphIsQuoted = false;
         $previous = null;
 
         foreach ($draft->items as $item) {
             if ($item->line === null) {
-                $this->closeParagraph($items, $paragraph, $paragraphPage, $paragraphIsQuoted);
+                $this->closeParagraph($items, $paragraph, $paragraphPage, $paragraphPrintedPage, $paragraphIsQuoted);
                 $items[] = $item;
                 $previous = null;
                 continue;
@@ -46,12 +47,13 @@ final class ParagraphBuilder implements StructureStage
 
             if ($paragraph !== null && $previous !== null
                 && ($previous->quoted !== $item->quoted || $this->startsNewParagraph($previous, $item, $paragraphLeft, $pitches, $usualWidths))) {
-                $this->closeParagraph($items, $paragraph, $paragraphPage, $paragraphIsQuoted);
+                $this->closeParagraph($items, $paragraph, $paragraphPage, $paragraphPrintedPage, $paragraphIsQuoted);
             }
 
             if ($paragraph === null) {
                 $paragraph = $item->line->text;
                 $paragraphPage = $item->pageIndex;
+                $paragraphPrintedPage = $item->printedPage;
                 $paragraphLeft = $item->line->left;
                 $paragraphIsQuoted = $item->quoted;
             } else {
@@ -61,7 +63,7 @@ final class ParagraphBuilder implements StructureStage
             $previous = $item;
         }
 
-        $this->closeParagraph($items, $paragraph, $paragraphPage, $paragraphIsQuoted);
+        $this->closeParagraph($items, $paragraph, $paragraphPage, $paragraphPrintedPage, $paragraphIsQuoted);
 
         return $draft->withItems($items);
     }
@@ -69,11 +71,11 @@ final class ParagraphBuilder implements StructureStage
     /**
      * @param list<FlowItem> $items
      */
-    private function closeParagraph(array &$items, ?string &$paragraph, int $pageIndex, bool $isQuoted): void
+    private function closeParagraph(array &$items, ?string &$paragraph, int $pageIndex, ?int $printedPage, bool $isQuoted): void
     {
         if ($paragraph !== null) {
             $block = TextBlock::paragraph($paragraph);
-            $items[] = FlowItem::ofBlock($isQuoted ? $block->asQuote() : $block, $pageIndex);
+            $items[] = FlowItem::ofBlock($isQuoted ? $block->asQuote() : $block, $pageIndex, printedPage: $printedPage);
         }
 
         $paragraph = null;

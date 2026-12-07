@@ -79,7 +79,7 @@ final class TableDetector implements StructureStage
             }
 
             $first = $items[$position];
-            $tablesByFirstPosition[$position] = [$lastPosition, FlowItem::ofBlock(TextBlock::table($rows), $first->pageIndex, $first->pageHeight, $this->boundsOf($lines))];
+            $tablesByFirstPosition[$position] = [$lastPosition, FlowItem::ofBlock(TextBlock::table($rows), $first->pageIndex, $first->pageHeight, $this->boundsOf($lines), $first->printedPage)];
             $position = $lastPosition + 1;
         }
 

@@ -12,6 +12,10 @@ use PdfReader\Document\TextBlock;
  * One element of the document while the stages work: either a line that is not yet understood, or a finished block.
  * A block made of lines can keep their box (a table, for VectorFigureStage). A line can be marked as part of a quote
  * (QuoteDetector); the blocks built from such lines are quoted blocks.
+ *
+ * The item knows the page of the PDF it came from (pageIndex) and, when the profile reads the page number scheme, the
+ * page number that page prints (printedPage; null when the scheme has none for it). Both are kept for the stages
+ * only: neither is written to the blocks or to the raw data before schema 2.0.
  */
 final readonly class FlowItem
 {
@@ -22,21 +26,22 @@ final readonly class FlowItem
         public float $pageHeight,
         private ?FlowBounds $blockBounds = null,
         public bool $quoted = false,
+        public ?int $printedPage = null,
     ) {}
 
     public function asQuoted(): self
     {
-        return new self($this->line, $this->block, $this->pageIndex, $this->pageHeight, $this->blockBounds, true);
+        return new self($this->line, $this->block, $this->pageIndex, $this->pageHeight, $this->blockBounds, true, $this->printedPage);
     }
 
-    public static function ofLine(LayoutLine $line, int $pageIndex, float $pageHeight): self
+    public static function ofLine(LayoutLine $line, int $pageIndex, float $pageHeight, ?int $printedPage = null): self
     {
-        return new self($line, null, $pageIndex, $pageHeight);
+        return new self($line, null, $pageIndex, $pageHeight, null, false, $printedPage);
     }
 
-    public static function ofBlock(TextBlock $block, int $pageIndex, float $pageHeight = 0.0, ?FlowBounds $bounds = null): self
+    public static function ofBlock(TextBlock $block, int $pageIndex, float $pageHeight = 0.0, ?FlowBounds $bounds = null, ?int $printedPage = null): self
     {
-        return new self(null, $block, $pageIndex, $pageHeight, $bounds);
+        return new self(null, $block, $pageIndex, $pageHeight, $bounds, false, $printedPage);
     }
 
     public function isHeading(): bool

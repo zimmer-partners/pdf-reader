@@ -21,4 +21,24 @@ final readonly class PageNumbers
         public array $expectedNumbers = [],
         public ?int $sectionIndex = null,
     ) {}
+
+    /**
+     * The number the page prints at a horizontal position: the only expected number, or on a double-page spread the one
+     * of the half the position lies in. The halves are told apart by the two marks (the middle between them); without
+     * two marks a spread has no answer, and neither has a page outside of every section.
+     *
+     * @param float $x pixels at the zoom of pdftohtml, as the positions of the marks
+     */
+    public function printedPageAt(float $x): ?int
+    {
+        if (count($this->expectedNumbers) === 1) {
+            return $this->expectedNumbers[0];
+        }
+
+        if (count($this->expectedNumbers) !== 2 || count($this->marks) !== 2) {
+            return null;
+        }
+
+        return $x < ($this->marks[0]->right + $this->marks[1]->left) / 2 ? $this->expectedNumbers[0] : $this->expectedNumbers[1];
+    }
 }
