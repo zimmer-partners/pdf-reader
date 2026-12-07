@@ -19,7 +19,9 @@ Scope (decided 2026-12-05): columns only. The page number scheme belongs to part
 | `top`, `bottom` | vertical extent in pixels (the zoom of pdftohtml) |
 | `columns` | list of `left`/`right` edges of the columns, from left to right (one entry for `Single`) |
 | `kind` | `Single` (no columns), `TextColumns` (running text in n columns), `Table`, `Unclear` |
+| `firstRow`, `rowCount` | the rows of the region among the rows of its section (the page, or the half of a spread), built with `FragmentRows::of`; `MeasuredRows` assigns rows to regions by this range, not by coordinates |
 | `half` | `null`, or `left`/`right` for the half of a double-page spread the region lies in |
+| `spreadGutterX` | the x of the gutter that cut a spread into halves (the same x for the analysis and for `MeasuredRows`); `null` for a page that is no spread |
 
 How it measures:
 - **Candidates** come from the criteria of today's `ColumnBandSplitter` (a gutter at least 12 px wide with wide text on both sides, right pieces that start at the same place, no fragment across the gutter, no large vertical gap), but over bands of any number of columns.
@@ -31,7 +33,7 @@ All numbers of the heuristics are constants of `ColumnAnalysis` (parameters only
 
 ## 2. Lines with measured columns
 
-`PopplerXmlLayoutReader` keeps the fragments of a page and builds the lines after the analysis (today `assembleLines` builds them first and `ColumnBandSplitter` cuts the rows). In a region of kind `TextColumns` each row is cut at the measured edges (pieces of the left column first, then the next column), in a spread the left half comes before the right half; in all other regions rows are built as without columns. Style, height and footnote markers still come from the fragments of the piece, as today.
+`PopplerXmlLayoutReader` keeps the fragments of a page and builds the lines after the analysis (today `assembleLines` builds them first and `ColumnBandSplitter` cuts the rows). In a region of kind `TextColumns` each row is cut at the measured edges (pieces of the left column first, then the next column), in a spread the left half comes before the right half; in all other regions rows are built as without columns. The rows of a `Table` region stay whole except for narrow notes in its right margin (a footnote number, a tab letter: at most 25 pixels wide and right of the edge where most rows of the table end); they are moved after the table, so that they do not spoil its columns. A wider fragment is a cell and stays. Style, height and footnote markers still come from the fragments of the piece, as today.
 
 `ColumnBandSplitter` stays as it is; the old reading uses it.
 
