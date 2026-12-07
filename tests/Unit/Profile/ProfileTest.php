@@ -7,6 +7,7 @@ namespace PdfReader\Tests\Unit\Profile;
 use InvalidArgumentException;
 use PdfReader\Profile\ColumnReading;
 use PdfReader\Profile\Conventions;
+use PdfReader\Profile\PageNumberReading;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\FigureHintInserter;
 use PdfReader\Structure\FootnoteExtractor;
@@ -144,6 +145,50 @@ final class ProfileTest extends TestCase
             $profile->withoutStage(TitleExtractor::class),
         ] as $changed) {
             self::assertSame(ColumnReading::Measured, $changed->columnReading);
+        }
+    }
+
+    public function testTheStandardProfileReadsPageNumbersByPatternAndKeepsItsVersion(): void
+    {
+        $profile = Profile::standard();
+
+        self::assertSame(PageNumberReading::Pattern, $profile->pageNumberReading);
+        self::assertSame('1', $profile->version);
+        self::assertSame(PageNumberReading::Pattern, (new Profile('test', '1', []))->pageNumberReading);
+    }
+
+    public function testTheSchemeReadingGivesTheStandardProfileAVersionOfItsOwn(): void
+    {
+        self::assertSame('1+page-numbers-scheme', Profile::standard(pageNumberReading: PageNumberReading::Scheme)->version);
+    }
+
+    public function testTheVersionPartsOfColumnsConventionsAndPageNumbersAreJoinedInOneOrder(): void
+    {
+        $conventions = new Conventions(pageWord: 'Page');
+
+        self::assertSame(
+            '1+columns-measured+page-numbers-scheme',
+            Profile::standard(columnReading: ColumnReading::Measured, pageNumberReading: PageNumberReading::Scheme)->version,
+        );
+        self::assertSame(
+            '1+' . $conventions->fingerprint() . '+columns-measured+page-numbers-scheme',
+            Profile::standard($conventions, ColumnReading::Measured, PageNumberReading::Scheme)->version,
+        );
+    }
+
+    public function testEveryChangeOfAProfileKeepsItsPageNumberReading(): void
+    {
+        $profile = Profile::standard(pageNumberReading: PageNumberReading::Scheme);
+        $stage = new TitleExtractor();
+
+        foreach ([
+            $profile->withIdentity('custom', '2'),
+            $profile->withStageReplaced(TitleExtractor::class, $stage),
+            $profile->withStageInsertedBefore(TitleExtractor::class, $stage),
+            $profile->withStageInsertedAfter(TitleExtractor::class, $stage),
+            $profile->withoutStage(TitleExtractor::class),
+        ] as $changed) {
+            self::assertSame(PageNumberReading::Scheme, $changed->pageNumberReading);
         }
     }
 

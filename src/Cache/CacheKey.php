@@ -7,6 +7,7 @@ namespace PdfReader\Cache;
 use InvalidArgumentException;
 use PdfReader\Exception\PdfFileNotReadableException;
 use PdfReader\Profile\ColumnReading;
+use PdfReader\Profile\PageNumberReading;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\StructureStage;
 
@@ -14,7 +15,7 @@ use PdfReader\Structure\StructureStage;
  * Names one cached result: the document that a profile made from a PDF file.
  *
  * The key is a hash of the PDF file's content, the name and the version of the profile, FORMAT_VERSION, the ordered
- * class names of the profile's stages and, for the measured column reading only, that reading. Two profiles for the same PDF never share an entry. The class names are a safety
+ * class names of the profile's stages and, for the measured column reading and for the scheme reading of page numbers only, those readings. Two profiles for the same PDF never share an entry. The class names are a safety
  * net: they catch added, removed and reordered stages, but not changed constructor arguments of a stage, so whoever
  * changes those raises the profile's version.
  *
@@ -66,9 +67,13 @@ final readonly class CacheKey
         $stageClassNames = array_map(static fn(StructureStage $stage): string => $stage::class, $profile->stages);
 
         // Cannot throw: a Profile refuses a name or a version that is not valid UTF-8, and everything else is ASCII.
-        // The column reading is part of the key for Measured only, so that every key of the standard reading stays as it was.
+        // The readings are part of the key for Measured and Scheme only, so that every key of the standard readings stays as it was.
+        $readings = [
+            ...($profile->columnReading === ColumnReading::Measured ? [ColumnReading::Measured->value] : []),
+            ...($profile->pageNumberReading === PageNumberReading::Scheme ? [PageNumberReading::Scheme->value] : []),
+        ];
         $parts = json_encode(
-            [self::FORMAT_VERSION, $pdfHash, $profile->name, $profile->version, $stageClassNames, ...($profile->columnReading === ColumnReading::Measured ? [ColumnReading::Measured->value] : [])],
+            [self::FORMAT_VERSION, $pdfHash, $profile->name, $profile->version, $stageClassNames, ...$readings],
             JSON_THROW_ON_ERROR,
         );
 

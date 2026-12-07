@@ -37,6 +37,7 @@ final class PublicApiTest extends TestCase
         'PdfReader\Profile\Profile',
         'PdfReader\Profile\Conventions',
         'PdfReader\Profile\ColumnReading',
+        'PdfReader\Profile\PageNumberReading',
         'PdfReader\Structure\StructureStage',
         'PdfReader\Structure\StructureDraft',
         'PdfReader\Structure\FlowItem',

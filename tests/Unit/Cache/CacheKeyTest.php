@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use PdfReader\Cache\CacheKey;
 use PdfReader\Exception\PdfFileNotReadableException;
 use PdfReader\Profile\ColumnReading;
+use PdfReader\Profile\PageNumberReading;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\HeadingDetector;
 use PdfReader\Structure\RunningHeaderRemover;
@@ -73,6 +74,27 @@ final class CacheKeyTest extends TestCase
         $parts = json_encode([CacheKey::FORMAT_VERSION, hash('sha256', 'pdf'), 'test', '1', [HeadingDetector::class]], JSON_THROW_ON_ERROR);
 
         self::assertSame(hash('sha256', $parts), CacheKey::forPdfAndProfile('pdf', $profile)->value);
+    }
+
+    public function testMakesAnotherKeyWhenOnlyThePageNumberReadingOfTheProfileDiffers(): void
+    {
+        $pattern = new Profile('test', '1', [new HeadingDetector()]);
+        $scheme = new Profile('test', '1', [new HeadingDetector()], pageNumberReading: PageNumberReading::Scheme);
+        $schemeAndMeasured = new Profile('test', '1', [new HeadingDetector()], columnReading: ColumnReading::Measured, pageNumberReading: PageNumberReading::Scheme);
+        $measured = new Profile('test', '1', [new HeadingDetector()], columnReading: ColumnReading::Measured);
+
+        $keys = array_map(static fn(Profile $profile): string => CacheKey::forPdfAndProfile('pdf', $profile)->value, [$pattern, $scheme, $measured, $schemeAndMeasured]);
+
+        self::assertCount(4, array_unique($keys));
+    }
+
+    public function testTheKeyOfThePatternReadingStaysTheSameAsBeforeThePageNumberReadingExisted(): void
+    {
+        $parts = json_encode([CacheKey::FORMAT_VERSION, hash('sha256', 'pdf'), 'test', '1', [HeadingDetector::class]], JSON_THROW_ON_ERROR);
+        $measuredParts = json_encode([CacheKey::FORMAT_VERSION, hash('sha256', 'pdf'), 'test', '1', [HeadingDetector::class], 'measured'], JSON_THROW_ON_ERROR);
+
+        self::assertSame(hash('sha256', $parts), CacheKey::forPdfAndProfile('pdf', new Profile('test', '1', [new HeadingDetector()], pageNumberReading: PageNumberReading::Pattern))->value);
+        self::assertSame(hash('sha256', $measuredParts), CacheKey::forPdfAndProfile('pdf', new Profile('test', '1', [new HeadingDetector()], columnReading: ColumnReading::Measured))->value);
     }
 
     public function testMakesAnotherKeyFromPdfBytesWhenTheProfileVersionChanges(): void

@@ -43,6 +43,9 @@ final readonly class Profile
      *                                          with the same object
      * @param ColumnReading        $columnReading how the layout reader finds text columns; the version of a profile
      *                                          that reads measured columns must say so (see standard())
+     * @param PageNumberReading    $pageNumberReading how page numbers and running headers are found: by pattern (the
+     *                                          reading of release 1.0.0) or by the scheme of the document; the version
+     *                                          of a profile that reads the scheme must say so (see standard())
      *
      * @throws InvalidArgumentException when the name or the version is empty or not valid UTF-8
      */
@@ -52,6 +55,7 @@ final readonly class Profile
         public array $stages,
         public Conventions $conventions = new Conventions(),
         public ColumnReading $columnReading = ColumnReading::Splitter,
+        public PageNumberReading $pageNumberReading = PageNumberReading::Pattern,
     ) {
         if ($name === '' || $version === '') {
             throw new InvalidArgumentException('A profile needs a name and a version: they are part of the cache key.');
@@ -75,15 +79,23 @@ final readonly class Profile
      * the first paragraph.
      *
      * With other conventions the version is the standard version plus a fingerprint of the conventions, so that cached
-     * results of other conventions never mix; measured columns add "+columns-measured" for the same reason.
+     * results of other conventions never mix; measured columns add "+columns-measured" and the scheme reading of page numbers adds
+     * "+page-numbers-scheme" (in this order) for the same reason.
      */
-    public static function standard(Conventions $conventions = new Conventions(), ColumnReading $columnReading = ColumnReading::Splitter): self
-    {
+    public static function standard(
+        Conventions $conventions = new Conventions(),
+        ColumnReading $columnReading = ColumnReading::Splitter,
+        PageNumberReading $pageNumberReading = PageNumberReading::Pattern,
+    ): self {
         $lineJoiner = new LineJoiner();
         $version = $conventions == new Conventions() ? self::STANDARD_VERSION : self::STANDARD_VERSION . '+' . $conventions->fingerprint();
 
         if ($columnReading === ColumnReading::Measured) {
             $version .= '+columns-measured';
+        }
+
+        if ($pageNumberReading === PageNumberReading::Scheme) {
+            $version .= '+page-numbers-scheme';
         }
 
         return new self(self::STANDARD_NAME, $version, [
@@ -98,7 +110,7 @@ final readonly class Profile
             new ParagraphBuilder($lineJoiner),
             new FigureHintInserter(new FigureFilter()),
             new TitleExtractor($conventions),
-        ], $conventions, $columnReading);
+        ], $conventions, $columnReading, $pageNumberReading);
     }
 
     /**
@@ -107,7 +119,7 @@ final readonly class Profile
      */
     public function withIdentity(string $name, string $version): self
     {
-        return new self($name, $version, $this->stages, $this->conventions, $this->columnReading);
+        return new self($name, $version, $this->stages, $this->conventions, $this->columnReading, $this->pageNumberReading);
     }
 
     /**
@@ -163,7 +175,7 @@ final readonly class Profile
      */
     private function withStages(array $stages): self
     {
-        return new self($this->name, $this->version, $stages, $this->conventions, $this->columnReading);
+        return new self($this->name, $this->version, $stages, $this->conventions, $this->columnReading, $this->pageNumberReading);
     }
 
     /**
