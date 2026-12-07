@@ -20,6 +20,8 @@ final readonly class PdfLayout
      * @param list<OutlineEntry> $outline
      * @param list<PdfImage>     $images
      * @param list<VectorRegion> $vectorRegions
+     *
+     * @internal the parameter and the property $pageNumberScheme expose an @internal type: they are not covered by semantic versioning
      */
     public function __construct(
         public array $pages,

@@ -19,6 +19,9 @@ use PdfReader\Document\TextBlock;
  */
 final readonly class FlowItem
 {
+    /**
+     * @internal the property $printedPage comes from an @internal type (PageNumberScheme): not covered by semantic versioning
+     */
     private function __construct(
         public ?LayoutLine $line,
         public ?TextBlock $block,
@@ -34,11 +37,17 @@ final readonly class FlowItem
         return new self($this->line, $this->block, $this->pageIndex, $this->pageHeight, $this->blockBounds, true, $this->printedPage);
     }
 
+    /**
+     * @internal the parameter $printedPage is not covered by semantic versioning
+     */
     public static function ofLine(LayoutLine $line, int $pageIndex, float $pageHeight, ?int $printedPage = null): self
     {
         return new self($line, null, $pageIndex, $pageHeight, null, false, $printedPage);
     }
 
+    /**
+     * @internal the parameter $printedPage is not covered by semantic versioning
+     */
     public static function ofBlock(TextBlock $block, int $pageIndex, float $pageHeight = 0.0, ?FlowBounds $bounds = null, ?int $printedPage = null): self
     {
         return new self(null, $block, $pageIndex, $pageHeight, $bounds, false, $printedPage);

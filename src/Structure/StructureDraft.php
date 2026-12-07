@@ -28,6 +28,8 @@ final readonly class StructureDraft
      * @param list<PageSize>     $pageSizes by page index; empty when the draft was not built from a layout
      * @param list<VectorRegion> $vectorRegions
      * @param list<VectorRegion> $graphicsWithoutText
+     *
+     * @internal the parameter and the property $pageNumberScheme expose an @internal type: they are not covered by semantic versioning
      */
     public function __construct(
         public array $items,
