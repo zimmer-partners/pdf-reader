@@ -125,6 +125,17 @@ final class PageNumberRemoverTest extends TestCase
         self::assertSame(['Fliesstext', 'Fliesstext', 'Fliesstext', 'Fliesstext'], $this->texts($this->remove($pages)));
     }
 
+    public function testRemovesLinesOfNumbersOnlyThatRepeatOnEnoughPagesWhenTheSchemeFoundNone(): void
+    {
+        // The scheme is not clear here; "359 361" with other numbers on every page is a page number line all the same.
+        $pages = [];
+        foreach ([[359, 361], [361, 363], [363, 365], [365, 367]] as [$left, $right]) {
+            $pages[] = [[LayoutBuilder::line($left . ' ' . $right, self::FOOT, height: 13.0), ...LayoutBuilder::bodyLines(['Fliesstext'], 300.0)], new PageNumbers()];
+        }
+
+        self::assertSame(['Fliesstext', 'Fliesstext', 'Fliesstext', 'Fliesstext'], $this->texts($this->remove($pages)));
+    }
+
     public function testKeepsLinesOutsideOfTheZones(): void
     {
         $pages = [[[...LayoutBuilder::bodyLines(['5'], 300.0)], $this->numbers(5, [$this->mark(5, self::FOOT, 94.0, 110.0)])]];

@@ -249,8 +249,9 @@ final class PageNumberRemover implements StructureStage
     }
 
     /**
-     * The line ends in a bare number ("... 303") or starts with one, and is no labelled page number: a number that the
-     * scheme did not name, so the repetition rule leaves the line alone.
+     * The line has words and ends in a bare number ("... 303") or starts with one, and is no labelled page number: a
+     * number that the scheme did not name, so the repetition rule leaves the line alone. A line of numbers only is not
+     * one of them: it has nothing but the page numbers to be repeated.
      */
     private function carriesBareNumber(LayoutLine $line): bool
     {
@@ -260,6 +261,6 @@ final class PageNumberRemover implements StructureStage
             return false;
         }
 
-        return preg_match($this->bareNumberAtAnEndPattern, trim($line->text)) === 1;
+        return preg_match('/\p{L}/u', $line->text) === 1 && preg_match($this->bareNumberAtAnEndPattern, trim($line->text)) === 1;
     }
 }
