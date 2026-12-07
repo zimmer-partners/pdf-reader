@@ -524,8 +524,21 @@ final class PopplerXmlLayoutReaderTest extends TestCase
 
         $measured = new PopplerXmlLayoutReader(ColumnReading::Measured)->read($xml)->pages[0]->lines;
 
-        self::assertCount(count($rows), $measured);
-        self::assertGreaterThan(count($rows), count($this->reader->read($xml)->pages[0]->lines), 'the splitter cuts the table');
+        self::assertGreaterThanOrEqual(count($rows), count($measured), 'only notes in the margin leave their rows');
+        self::assertLessThanOrEqual(count($rows) + 4, count($measured));
+        self::assertGreaterThan(count($measured), count($this->reader->read($xml)->pages[0]->lines), 'the splitter cuts the table');
+    }
+
+    public function testWithMeasuredColumnsTheNotesInTheMarginOfATableLeaveTheRowsOfTheTable(): void
+    {
+        $lines = array_map(static fn($line): string => $line->text, new PopplerXmlLayoutReader(ColumnReading::Measured)->read($this->columnFixture('bs-budget-2027-p103'))->pages[0]->lines);
+
+        self::assertContains('333 Abschreibung Kleininvestitionen -389.9 -371.7 -506.2 -134.6 -36.2% -116.3 -29.8%', $lines);
+        self::assertContains('Betriebsaufwand -26’774.1 -30’199.6 -30’374.7 -175.1 -0.6% -3’600.7 -13.4%', $lines);
+        self::assertContains('BVDBVD', $lines);
+        self::assertContains('1', $lines);
+        self::assertGreaterThan(array_search('5 Investitionsausgaben -71’525.8 -90’460.0 -62’600.0 27’860.0 30.8% 8’925.8 12.5%', $lines, true), array_search('BVDBVD', $lines, true), 'the notes follow the rows of the tables');
+        self::assertContains('40 Fiskalertrag 15’769.2 16’000.0 16’000.0 0.0 0.0% 230.8 1.5%', $lines);
     }
 
     public function testWithMeasuredColumnsTheLeftPageOfASpreadIsReadBeforeTheRightPage(): void

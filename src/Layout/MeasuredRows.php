@@ -14,6 +14,9 @@ namespace PdfReader\Layout;
  */
 final class MeasuredRows
 {
+    /** A fragment that starts more than this right of the edge where most rows of a table end is a note in the margin. */
+    private const float MARGIN_GAP = 6.0;
+
     /**
      * @param list<Region> $regions the regions of the page as ColumnAnalysis returns them
      *
@@ -87,15 +90,63 @@ final class MeasuredRows
         }
 
         $rows = [];
+        $marginRows = [];
 
         foreach ($regions as $index => $region) {
+            if ($region->kind === RegionKind::Table) {
+                [$bodyRows, $margins] = self::cutOffMargins($rowsOfRegions[$index]);
+                array_push($rows, ...$bodyRows);
+                array_push($marginRows, ...$margins);
+                continue;
+            }
+
             array_push($rows, ...($region->kind === RegionKind::TextColumns ? self::cutAtColumns($rowsOfRegions[$index], $region) : $rowsOfRegions[$index]));
         }
+
+        // The notes in the margins of the tables come after all rows of the page half, so that they never cut a table.
+        array_push($rows, ...$marginRows);
 
         // Rows that lie in no region cannot happen for regions measured from the same fragments; they are kept whole.
         array_push($rows, ...$rowsOutsideRegions);
 
         return $rows;
+    }
+
+    /**
+     * The notes in the right margin of a table (a footnote number behind a row, a tab of the department) leave their
+     * rows: they lie right of the edge where most rows of the table end, and no tab or number there may spoil the
+     * columns of the rows of the table.
+     *
+     * @param list<non-empty-list<TextFragment>> $rows
+     *
+     * @return array{list<non-empty-list<TextFragment>>, list<non-empty-list<TextFragment>>} the rows of the table and the pieces of the margin
+     */
+    private static function cutOffMargins(array $rows): array
+    {
+        if ($rows === []) {
+            return [[], []];
+        }
+
+        $rightEdges = array_map(static fn(array $row): float => max(array_map(static fn(TextFragment $fragment): float => $fragment->right, $row)), $rows);
+        sort($rightEdges);
+        $bodyRight = $rightEdges[intdiv(count($rightEdges), 2)];
+        $bodyRows = [];
+        $marginRows = [];
+
+        foreach ($rows as $row) {
+            $body = array_values(array_filter($row, static fn(TextFragment $fragment): bool => $fragment->left <= $bodyRight + self::MARGIN_GAP));
+            $margin = array_values(array_filter($row, static fn(TextFragment $fragment): bool => $fragment->left > $bodyRight + self::MARGIN_GAP));
+
+            if ($body === [] || $margin === []) {
+                $bodyRows[] = $row;
+                continue;
+            }
+
+            $bodyRows[] = $body;
+            $marginRows[] = $margin;
+        }
+
+        return [$bodyRows, $marginRows];
     }
 
     /**
