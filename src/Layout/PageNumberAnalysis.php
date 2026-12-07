@@ -608,9 +608,9 @@ final class PageNumberAnalysis
 
             for ($pageIndex = $section->firstPageIndex; $pageIndex <= $section->lastPageIndex; $pageIndex++) {
                 $slots = $gutters[$pageIndex] === null ? [$firstSlotsOfPages[$pageIndex]] : [$firstSlotsOfPages[$pageIndex], $firstSlotsOfPages[$pageIndex] + 1];
-                $expected = array_values(array_filter(array_map(static fn(int $slot): int => $slot + 1 + $section->offset, $slots), static fn(int $number): bool => $number >= 1));
+                $expected = array_map(static fn(int $slot): ?int => $slot + 1 + $section->offset >= 1 ? $slot + 1 + $section->offset : null, $slots);
 
-                $numbers[$pageIndex] = new PageNumbers($marksOfPages[$pageIndex] ?? [], $expected, $sectionIndex, $coveredOfPages[$pageIndex] ?? []);
+                $numbers[$pageIndex] = new PageNumbers($marksOfPages[$pageIndex] ?? [], $expected, $sectionIndex, $coveredOfPages[$pageIndex] ?? [], $gutters[$pageIndex]);
             }
         }
 

@@ -19,6 +19,7 @@ final class PageNumberAnalysisTest extends TestCase
 {
     private const WIDTH = 600.0;
     private const HEIGHT = 800.0;
+    private const SPREAD_WIDTH = 1785.0;
 
     public function testNumbersInTheFooterOfThreePagesAreOneSectionWithTheirOffset(): void
     {
@@ -507,12 +508,24 @@ final class PageNumberAnalysisTest extends TestCase
         self::assertNull($scheme->numbersOfPage(3)->sectionIndex);
         // page 5 is a spread of which only the right half is numbered: the left half is the inside of the cover
         self::assertSame([1], $this->numbersOf($scheme, 4));
-        self::assertSame([1], $scheme->numbersOfPage(4)->expectedNumbers);
+        self::assertSame([null, 1], $scheme->numbersOfPage(4)->expectedNumbers);
+        self::assertNull($scheme->numbersOfPage(4)->printedPageAt(10.0));
+        self::assertSame(1, $scheme->numbersOfPage(4)->printedPageAt(self::SPREAD_WIDTH - 10.0));
         self::assertSame([2, 3], $this->numbersOf($scheme, 5));
         // page 12 is a picture over both halves
         self::assertSame([], $this->numbersOf($scheme, 11));
         self::assertSame([14, 15], $scheme->numbersOfPage(11)->expectedNumbers);
         self::assertSame([16, 17], $this->numbersOf($scheme, 12));
+    }
+
+    public function testEachHalfOfASpreadOfTheAnnualReportPrintsItsOwnNumberWhereverTheMarksStand(): void
+    {
+        $scheme = $this->analyse(LayoutFixture::pages('gr-26.0720.01-bvb-gb-p1-p14'));
+
+        // page 10 prints 10 top left and 11 top right
+        self::assertSame([10, 11], $scheme->numbersOfPage(9)->expectedNumbers);
+        self::assertSame(10, $scheme->numbersOfPage(9)->printedPageAt(10.0));
+        self::assertSame(11, $scheme->numbersOfPage(9)->printedPageAt(self::SPREAD_WIDTH - 10.0));
     }
 
     public function testTheEndOfTheAnnualReportHasSpreadsWithOneNumberAndANewLetterPart(): void
