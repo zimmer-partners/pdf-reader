@@ -35,11 +35,17 @@ use PdfReader\Document\TextBlock;
  * The level comes from the indentation of the markers of one list: indentations closer than 2 pt share a level, the
  * leftmost is level 1, deeper ones count one level each, from the fourth on everything is level 4.
  *
- * With $ranksIndentationPerPage the ranking is done per page of the list: pages with alternating margins (bullets at
- * 313 on odd and at 305 on even pages) keep one level. A page whose items stand at an indentation that an earlier page
- * of the list had too keeps the margin of that page: such an item takes the level of the earlier item, so that a nested
- * list that goes over a page break stays nested, and the other items of the page are placed relative to it. A page
- * with no such indentation ranks its items among themselves.
+ * With ListIndentationRanking::PerPage the ranking is done per page of the list: pages with alternating margins (bullets
+ * at 313 on odd and at 305 on even pages) keep one level. Each item of a page that stands at an indentation that an
+ * earlier page of the list had (within the tolerance, the latest such item) takes the rank of that item. The other
+ * items of the page are placed relative to the first matched item of the page: their rank within the page moved by the
+ * difference between its earlier rank and its rank within the page. A page with no such indentation ranks its items
+ * among themselves. If the matches would change the order of the page (a negative rank, or an item further right that
+ * would get the same or a lower rank), the matches are ignored for that page and its items keep their ranks within the
+ * page.
+ *
+ * Known limit: a sub-list that continues onto a page with the other margin and has no top item there is ranked as a top
+ * list on that page when none of its indentations was seen before.
  */
 final class ListDetector implements StructureStage
 {
@@ -53,13 +59,14 @@ final class ListDetector implements StructureStage
     private const MAX_LINES_TO_THE_NEXT_MARKER = 12;
 
     /**
-     * @param bool $ranksIndentationPerPage rank the indentation of the markers per page of a list instead of per list
-     *                                      (for documents whose margins alternate; the standard profile sets it with
-     *                                      the scheme reading of page numbers)
+     * @param ListIndentationRanking $indentationRanking PerPage ranks the indentation of the markers per page of a list
+     *                                                   instead of per list (for documents whose margins alternate;
+     *                                                   the standard profile sets it with the scheme reading of page
+     *                                                   numbers)
      */
     public function __construct(
         private readonly LineJoiner $lineJoiner,
-        private readonly bool $ranksIndentationPerPage = false,
+        private readonly ListIndentationRanking $indentationRanking = ListIndentationRanking::PerList,
     ) {}
 
     public function apply(StructureDraft $draft): StructureDraft
@@ -398,7 +405,7 @@ final class ListDetector implements StructureStage
      */
     private function indentationRanks(array $list): array
     {
-        if ($this->ranksIndentationPerPage) {
+        if ($this->indentationRanking === ListIndentationRanking::PerPage) {
             return $this->indentationRanksPerPage($list);
         }
 
@@ -420,17 +427,16 @@ final class ListDetector implements StructureStage
         $ranks = [];
         $seenIndexes = [];
         foreach ($indexesByPage as $indexes) {
-            $pageRanks = $this->indentationRanksOf(array_map(static fn(int $index): ListItemCandidate => $list[$index], $indexes));
-            $seenAtTheMargin = [];
-            $offset = null;
+            $pageCandidates = array_map(static fn(int $index): ListItemCandidate => $list[$index], $indexes);
+            $pageRanks = $this->indentationRanksOf($pageCandidates);
+            $anchoredRanks = [];
             foreach ($indexes as $position => $index) {
-                $seenAtTheMargin[$position] = $this->indexSeenAtTheMarginOf($list[$index]->markerLeft, $list, $seenIndexes);
-                $offset ??= $seenAtTheMargin[$position] === null ? null : max(0, $ranks[$seenAtTheMargin[$position]] - $pageRanks[$position]);
+                $seenIndex = $this->indexSeenAtTheMarginOf($list[$index]->markerLeft, $list, $seenIndexes);
+                $anchoredRanks[$position] = $seenIndex === null ? null : $ranks[$seenIndex];
             }
 
-            foreach ($indexes as $position => $index) {
-                $seen = $seenAtTheMargin[$position];
-                $ranks[$index] = $offset === null ? $pageRanks[$position] : ($seen === null ? $pageRanks[$position] + $offset : $ranks[$seen]);
+            foreach ($this->ranksOfAPage($pageRanks, $anchoredRanks) as $position => $rank) {
+                $ranks[$indexes[$position]] = $rank;
             }
 
             array_push($seenIndexes, ...$indexes);
@@ -439,6 +445,68 @@ final class ListDetector implements StructureStage
         ksort($ranks);
 
         return array_values($ranks);
+    }
+
+    /**
+     * The ranks of the items of one page: the rank of the earlier item at the same margin where there is one, the page
+     * rank moved by the offset of the first such item for the others. When that would change the order of the page (an
+     * item further right with the same or a lower rank, or a negative rank), the anchors are ignored and the items keep
+     * their ranks within the page.
+     *
+     * @param array<int, int>      $pageRanks     the rank of each item among the items of its page, by position
+     * @param array<int, int|null> $anchoredRanks the rank of the earlier item at the same margin, null where there is none
+     *
+     * @return array<int, int>
+     */
+    private function ranksOfAPage(array $pageRanks, array $anchoredRanks): array
+    {
+        $firstAnchored = null;
+        foreach ($anchoredRanks as $position => $anchoredRank) {
+            if ($anchoredRank !== null) {
+                $firstAnchored = $position;
+                break;
+            }
+        }
+
+        if ($firstAnchored === null) {
+            return $pageRanks;
+        }
+
+        $offset = $anchoredRanks[$firstAnchored] - $pageRanks[$firstAnchored];
+        $moved = [];
+        foreach ($pageRanks as $position => $pageRank) {
+            $rankWithoutAnchor = $pageRank + $offset;
+            $moved[$position] = $anchoredRanks[$position] ?? $rankWithoutAnchor;
+        }
+
+        return $this->keepsTheOrderOf($pageRanks, $moved) ? $moved : $pageRanks;
+    }
+
+    /**
+     * Whether the moved ranks are not negative and rise strictly exactly where the page ranks rise.
+     *
+     * @param array<int, int> $pageRanks
+     * @param array<int, int> $moved
+     */
+    private function keepsTheOrderOf(array $pageRanks, array $moved): bool
+    {
+        foreach ($pageRanks as $first => $firstRank) {
+            foreach ($pageRanks as $second => $secondRank) {
+                if ($moved[$first] < 0 || $moved[$second] < 0) {
+                    return false;
+                }
+
+                if ($firstRank < $secondRank && $moved[$first] >= $moved[$second]) {
+                    return false;
+                }
+
+                if ($firstRank === $secondRank && $moved[$first] !== $moved[$second]) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     /**

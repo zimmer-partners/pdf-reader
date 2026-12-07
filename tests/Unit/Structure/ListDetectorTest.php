@@ -10,6 +10,7 @@ use PdfReader\Layout\LayoutLine;
 use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\LineJoiner;
 use PdfReader\Structure\ListDetector;
+use PdfReader\Structure\ListIndentationRanking;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Document\TextBlock;
 use PHPUnit\Framework\TestCase;
@@ -480,7 +481,7 @@ final class ListDetectorTest extends TestCase
             [$this->at('– Fünfter Punkt', 120.0, 313.0)],
         ];
 
-        self::assertSame(['1 • Erster Punkt', '1 • Zweiter Punkt', '1 • Dritter Punkt', '1 • Vierter Punkt', '1 • Fünfter Punkt'], array_slice($this->describe($this->detectPages($pages, true)), 1));
+        self::assertSame(['1 • Erster Punkt', '1 • Zweiter Punkt', '1 • Dritter Punkt', '1 • Vierter Punkt', '1 • Fünfter Punkt'], array_slice($this->describe($this->detectPages($pages, ListIndentationRanking::PerPage)), 1));
         self::assertSame(['2 • Erster Punkt', '2 • Zweiter Punkt', '1 • Dritter Punkt', '1 • Vierter Punkt', '2 • Fünfter Punkt'], array_slice($this->describe($this->detectPages($pages)), 1));
     }
 
@@ -491,7 +492,7 @@ final class ListDetectorTest extends TestCase
             [$this->at('– noch ein Unterpunkt', 120.0, 115.0), $this->at('– Oben wieder', 150.0, 94.0), $this->at('– Unter', 180.0, 115.0)],
         ];
 
-        self::assertSame(['1 • Oben', '2 • Unterpunkt', '2 • noch ein Unterpunkt', '1 • Oben wieder', '2 • Unter'], array_slice($this->describe($this->detectPages($pages, true)), 1));
+        self::assertSame(['1 • Oben', '2 • Unterpunkt', '2 • noch ein Unterpunkt', '1 • Oben wieder', '2 • Unter'], array_slice($this->describe($this->detectPages($pages, ListIndentationRanking::PerPage)), 1));
     }
 
     public function testPerPageRankingTakesTheLevelsOfTheMarginOfThePageBeforeWhenTheItemsContinue(): void
@@ -505,7 +506,7 @@ final class ListDetectorTest extends TestCase
             [$this->at('2. Zweite Zahl', 120.0, 142.0), $this->at('– Oben wieder', 150.0, 88.0)],
         ];
 
-        self::assertSame(['1 • Oben', '2 • Mitte', '3 1. Erste Zahl', '3 2. Zweite Zahl', '1 • Oben wieder'], array_slice($this->describe($this->detectPages($pages, true)), 1));
+        self::assertSame(['1 • Oben', '2 • Mitte', '3 1. Erste Zahl', '3 2. Zweite Zahl', '1 • Oben wieder'], array_slice($this->describe($this->detectPages($pages, ListIndentationRanking::PerPage)), 1));
     }
 
     public function testPerPageRankingKeepsNumberedRunsOverPagesWithAlternatingMargins(): void
@@ -515,17 +516,110 @@ final class ListDetectorTest extends TestCase
             [$this->at('2. Zweite Frage?', 120.0, 305.0)],
         ];
 
-        self::assertSame(['1 1. Erste Frage?', '1 2. Zweite Frage?'], array_slice($this->describe($this->detectPages($pages, true)), 1));
+        self::assertSame(['1 1. Erste Frage?', '1 2. Zweite Frage?'], array_slice($this->describe($this->detectPages($pages, ListIndentationRanking::PerPage)), 1));
+    }
+
+    public function testPerPageRankingMatchesAMarginWithinTheToleranceOnly(): void
+    {
+        $first = [$this->at('Liste:', 1000.0, 100.0), $this->at('– Oben', 1030.0, 100.0), $this->at('– Unten', 1060.0, 120.0)];
+
+        $near = $this->detectPages([$first, [$this->at('– Nah', 120.0, 121.5)]], ListIndentationRanking::PerPage);
+        $far = $this->detectPages([$first, [$this->at('– Fern', 120.0, 122.5)]], ListIndentationRanking::PerPage);
+
+        self::assertSame(['1 • Oben', '2 • Unten', '2 • Nah'], array_slice($this->describe($near), 1));
+        self::assertSame(['1 • Oben', '2 • Unten', '1 • Fern'], array_slice($this->describe($far), 1));
+    }
+
+    public function testPerPageRankingTakesTheMarginOfAnyEarlierPageNotOnlyTheOneBefore(): void
+    {
+        $pages = [
+            [$this->at('Liste:', 1000.0, 100.0), $this->at('– Oben', 1030.0, 100.0), $this->at('– Unten', 1060.0, 120.0)],
+            [$this->at('– Wieder oben', 120.0, 100.0)],
+            [$this->at('– Wieder unten', 120.0, 120.0)],
+        ];
+
+        self::assertSame(['1 • Oben', '2 • Unten', '1 • Wieder oben', '2 • Wieder unten'], array_slice($this->describe($this->detectPages($pages, ListIndentationRanking::PerPage)), 1));
+    }
+
+    public function testPerPageRankingTakesTheLatestEarlierItemAtTheMargin(): void
+    {
+        // 99 and 101 are two levels on their pages; 100 on the page after is closer to the later one.
+        $pages = [
+            [$this->at('Liste:', 1000.0, 99.0), $this->at('– Eins', 1030.0, 99.0), $this->at('– Zwei', 1060.0, 120.0)],
+            [$this->at('– Drei', 120.0, 80.0), $this->at('– Vier', 150.0, 101.0)],
+            [$this->at('– Fuenf', 120.0, 100.0)],
+        ];
+
+        self::assertSame(['1 • Eins', '2 • Zwei', '1 • Drei', '2 • Vier', '2 • Fuenf'], array_slice($this->describe($this->detectPages($pages, ListIndentationRanking::PerPage)), 1));
+    }
+
+    public function testPerPageRankingKeepsItemsOfOneIndentationOnOnePageOnOneLevel(): void
+    {
+        // On the third page 98.5 matches the item at 99 (level 1) and 100 matches the one at 101 (level 2).
+        $pages = [
+            [$this->at('Liste:', 1000.0, 99.0), $this->at('– Eins', 1030.0, 99.0), $this->at('– Zwei', 1060.0, 120.0)],
+            [$this->at('– Drei', 120.0, 80.0), $this->at('– Vier', 150.0, 101.0)],
+            [$this->at('– Fuenf', 120.0, 98.5), $this->at('– Sechs', 150.0, 100.0)],
+        ];
+
+        self::assertSame(['1 • Eins', '2 • Zwei', '1 • Drei', '2 • Vier', '1 • Fuenf', '1 • Sechs'], array_slice($this->describe($this->detectPages($pages, ListIndentationRanking::PerPage)), 1));
+    }
+
+    public function testPerPageRankingPlacesItemsWithoutAMatchRelativeToTheMatchedOne(): void
+    {
+        $pages = [
+            [$this->at('Liste:', 1000.0, 88.0), $this->at('– Eins', 1030.0, 88.0), $this->at('– Zwei', 1060.0, 115.0), $this->at('– Drei', 1090.0, 142.0)],
+            [$this->at('– Vier', 120.0, 142.0), $this->at('– Fuenf', 150.0, 170.0)],
+        ];
+
+        self::assertSame(['1 • Eins', '2 • Zwei', '3 • Drei', '3 • Vier', '4 • Fuenf'], array_slice($this->describe($this->detectPages($pages, ListIndentationRanking::PerPage)), 1));
+    }
+
+    public function testPerPageRankingKeepsTheOffsetOfTheFirstMatchForItemsWithoutOne(): void
+    {
+        $pages = [
+            [
+                $this->at('Liste:', 1000.0, 100.0), $this->at('– A', 1030.0, 100.0), $this->at('– B', 1060.0, 120.0),
+                $this->at('– C', 1090.0, 140.0), $this->at('– D', 1120.0, 160.0), $this->at('– E', 1150.0, 180.0),
+            ],
+            [$this->at('– F', 120.0, 120.0), $this->at('– G', 150.0, 150.0), $this->at('– H', 180.0, 180.0)],
+        ];
+
+        self::assertSame(
+            ['1 • A', '2 • B', '3 • C', '4 • D', '4 • E', '2 • F', '3 • G', '4 • H'],
+            array_slice($this->describe($this->detectPages($pages, ListIndentationRanking::PerPage)), 1),
+        );
+    }
+
+    public function testPerPageRankingKeepsTheOrderOfAPageWhenItsMarginIsLeftOfTheOneSeen(): void
+    {
+        // The match would put the item at 120 on level 1 and the one at 100 on level 0 minus one: the page ranks stay.
+        $pages = [
+            [$this->at('Liste:', 1000.0, 120.0), $this->at('– Eins', 1030.0, 120.0)],
+            [$this->at('– Zwei', 120.0, 100.0), $this->at('– Drei', 150.0, 120.0)],
+        ];
+
+        self::assertSame(['1 • Eins', '1 • Zwei', '2 • Drei'], array_slice($this->describe($this->detectPages($pages, ListIndentationRanking::PerPage)), 1));
+    }
+
+    public function testPerPageRankingKeepsADeeperItemDeeperWhenOnlySomeItemsOfAPageMatch(): void
+    {
+        $pages = [
+            [$this->at('Liste:', 1000.0, 100.0), $this->at('– Eins', 1030.0, 100.0), $this->at('– Zwei', 1060.0, 130.0)],
+            [$this->at('– Drei', 120.0, 100.0), $this->at('– Vier', 150.0, 115.0), $this->at('– Fuenf', 180.0, 130.0)],
+        ];
+
+        self::assertSame(['1 • Eins', '2 • Zwei', '1 • Drei', '2 • Vier', '3 • Fuenf'], array_slice($this->describe($this->detectPages($pages, ListIndentationRanking::PerPage)), 1));
     }
 
     /**
      * @param list<list<LayoutLine>> $pages
      */
-    private function detectPages(array $pages, bool $perPage = false): StructureDraft
+    private function detectPages(array $pages, ListIndentationRanking $ranking = ListIndentationRanking::PerList): StructureDraft
     {
         $layout = LayoutBuilder::layout(array_map(static fn(array $lines) => LayoutBuilder::page($lines), $pages));
 
-        return (new ListDetector(new LineJoiner(), $perPage))->apply(StructureDraft::fromLayout($layout));
+        return (new ListDetector(new LineJoiner(), $ranking))->apply(StructureDraft::fromLayout($layout));
     }
 
     /**

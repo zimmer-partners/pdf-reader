@@ -11,6 +11,7 @@ use PdfReader\Structure\FootnoteExtractor;
 use PdfReader\Structure\HeadingDetector;
 use PdfReader\Structure\LineJoiner;
 use PdfReader\Structure\ListDetector;
+use PdfReader\Structure\ListIndentationRanking;
 use PdfReader\Structure\PageNumberRemover;
 use PdfReader\Structure\ParagraphBuilder;
 use PdfReader\Structure\QuoteDetector;
@@ -109,7 +110,10 @@ final readonly class Profile
             new QuoteDetector(),
             new TableDetector(new TableBuilder($lineJoiner, $conventions)),
             new VectorFigureStage(),
-            new ListDetector($lineJoiner, $pageNumberReading === PageNumberReading::Scheme),
+            new ListDetector(
+                $lineJoiner,
+                indentationRanking: $pageNumberReading === PageNumberReading::Scheme ? ListIndentationRanking::PerPage : ListIndentationRanking::PerList,
+            ),
             new ParagraphBuilder($lineJoiner),
             new FigureHintInserter(new FigureFilter()),
             new TitleExtractor($conventions),

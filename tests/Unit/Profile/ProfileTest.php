@@ -14,6 +14,7 @@ use PdfReader\Structure\FootnoteExtractor;
 use PdfReader\Structure\HeadingDetector;
 use PdfReader\Structure\LineJoiner;
 use PdfReader\Structure\ListDetector;
+use PdfReader\Structure\ListIndentationRanking;
 use PdfReader\Structure\PageNumberRemover;
 use PdfReader\Structure\ParagraphBuilder;
 use PdfReader\Structure\QuoteDetector;
@@ -58,7 +59,7 @@ final class ProfileTest extends TestCase
     {
         self::assertEquals(new ListDetector(new LineJoiner()), $this->stageOf(Profile::standard(), ListDetector::class));
         self::assertEquals(
-            new ListDetector(new LineJoiner(), true),
+            new ListDetector(new LineJoiner(), ListIndentationRanking::PerPage),
             $this->stageOf(Profile::standard(pageNumberReading: PageNumberReading::Scheme), ListDetector::class),
         );
     }

@@ -46,6 +46,7 @@ final class PublicApiTest extends TestCase
         'PdfReader\Structure\FootnoteExtractor',
         'PdfReader\Structure\HeadingDetector',
         'PdfReader\Structure\ListDetector',
+        'PdfReader\Structure\ListIndentationRanking',
         'PdfReader\Structure\ParagraphBuilder',
         'PdfReader\Structure\QuoteDetector',
         'PdfReader\Structure\RunningHeaderRemover',
