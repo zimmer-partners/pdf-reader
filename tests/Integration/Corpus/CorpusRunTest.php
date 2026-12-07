@@ -145,4 +145,53 @@ final class CorpusRunTest extends TestCase
 
         self::assertFileDoesNotExist($store->snapshotDirectory($name) . '/doc.columns.json');
     }
+
+    public function testPassesThePageNumberReadingToTheWorkerOnlyWhenItIsSchemeAndNamesTheSnapshotAfterIt(): void
+    {
+        $store = new CorpusStore($this->root);
+        $store->writeFile($store->layoutPath('doc'), '<pdf2xml/>');
+        file_put_contents($this->root . '/worker.php', "<?php\nfile_put_contents(\$argv[3] . '/doc.txt', \"TITLE: (none)\\n[PARAGRAPH] \" . (\$argv[4] ?? 'none') . '/' . (\$argv[5] ?? 'none') . \"\\n\");\nfile_put_contents(\$argv[3] . '/doc.pages.json', '{}');\n");
+        $runner = new ProcessRunner();
+        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $runner, $this->root . '/worker.php');
+
+        $plain = $run->snapshot('HEAD');
+        $scheme = $run->snapshot('HEAD', 'splitter', 'scheme');
+        $both = $run->snapshot('HEAD', 'measured', 'scheme');
+
+        self::assertStringEndsWith('-scheme', $scheme);
+        self::assertStringEndsWith('-measured-scheme', $both);
+        self::assertStringContainsString('[PARAGRAPH] none/none', (string) file_get_contents($store->snapshotDirectory($plain) . '/doc.txt'));
+        self::assertStringContainsString('[PARAGRAPH] splitter/scheme', (string) file_get_contents($store->snapshotDirectory($scheme) . '/doc.txt'));
+        self::assertStringContainsString('[PARAGRAPH] measured/scheme', (string) file_get_contents($store->snapshotDirectory($both) . '/doc.txt'));
+        self::assertSame('scheme', SnapshotSummary::load($store->snapshotDirectory($scheme))->meta['pages']);
+        self::assertSame('pattern', SnapshotSummary::load($store->snapshotDirectory($plain))->meta['pages']);
+    }
+
+    public function testRefusesAPageNumberReadingThatIsNeitherPatternNorScheme(): void
+    {
+        $store = new CorpusStore($this->root);
+        $store->writeFile($store->layoutPath('doc'), '<pdf2xml/>');
+        $runner = new ProcessRunner();
+        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $runner, $this->root . '/worker.php');
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('pattern or scheme');
+
+        $run->snapshot('HEAD', 'splitter', 'both');
+    }
+
+    public function testRemovesThePageFilesOfAnOlderRunOfTheSameSnapshot(): void
+    {
+        $store = new CorpusStore($this->root);
+        $store->writeFile($store->layoutPath('doc'), '<pdf2xml/>');
+        file_put_contents($this->root . '/worker.php', "<?php\nfile_put_contents(\$argv[3] . '/doc.txt', \"TITLE: (none)\\n\");\n");
+        $runner = new ProcessRunner();
+        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $runner, $this->root . '/worker.php');
+        $name = $run->snapshot('HEAD');
+        file_put_contents($store->snapshotDirectory($name) . '/doc.pages.json', '{}');
+
+        $run->snapshot('HEAD');
+
+        self::assertFileDoesNotExist($store->snapshotDirectory($name) . '/doc.pages.json');
+    }
 }

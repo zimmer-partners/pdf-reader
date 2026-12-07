@@ -132,11 +132,12 @@ Compares the structure of a set of real PDFs between two git states, so that a c
 ```
 composer corpus -- fetch [ID...] [--limit N] [--max-pages N] [--limits FILE]
 composer corpus -- add ID LOCATION [--max-pages N] [--limits FILE]
-composer corpus -- run [BASE [HEAD]] [--accept KIND:ID ...] [--columns splitter|measured]
+composer corpus -- run [BASE [HEAD]] [--accept KIND:ID ...] [--columns splitter|measured] [--pages pattern|scheme]
 composer corpus -- diff A B [--accept KIND:ID ...]
 composer corpus -- show ID [A B]
 composer corpus -- tables [A [B]] [--tables DIR]
 composer corpus -- columns [A] [--columns FILE]
+composer corpus -- pages [A] [--pages FILE]
 ```
 
 - `fetch` loads the PDFs of the manifest that are not in the store and records the poppler output of each once (`--limit` counts loads and recordings; `--max-pages` skips longer documents, default 60, at most 1000; `--limits FILE` is a JSON object of `PopplerLimits` values that replace the recorder's defaults). It writes the SHA-256 of a loaded PDF into the manifest. A stored PDF that no longer matches the SHA-256 is reported and kept.
@@ -146,6 +147,8 @@ composer corpus -- columns [A] [--columns FILE]
 - `run --columns measured` structures HEAD (not BASE) with `ColumnReading::Measured`; the snapshot is named `HEAD-<commit>-measured` and its `meta.json` says `"columns": "measured"`, so the standard reading of BASE can be compared with the measured reading of HEAD. The worker also writes `<id>.columns.json` per document (the regions of the column analysis and the columns the old splitter sees, per page) for git states that have the column analysis; older states are run with their own reading.
 - `tables [A [B]] [--tables DIR]` measures the tables of a snapshot against hand-checked reference tables (`index.tsv` and one CSV per table in `DIR`, default `tests/Corpus/tables`): per table found or not, shape, exact rows and missing numbers; with two snapshots it shows both side by side. The snapshot needs `<id>.tables.json` files, which the worker of the library writes (default: head of the last `run`).
 - `columns [A] [--columns FILE]` scores the column analysis of a snapshot against the hand-checked reference of columns (`tests/Corpus/columns.tsv`, one line per page with the expected number of columns, `table` or `spread`): per page expected, measured and the count of the old splitter, and the summary `pages right: analysis n/N, splitter m/N` with the count of unclear regions. The snapshot needs `<id>.columns.json` (made by `run`).
+- `run --pages scheme` structures HEAD with `PageNumberReading::Scheme` (the snapshot ends with `-scheme`, its `meta.json` says `"pages": "scheme"`); the worker then also writes `<id>.pages.json` per document (the page numbers found and the header and footer lines that stay in the text, per page). A git state without `PageNumberReading` fails with a clear message when `scheme` is asked.
+- `pages [A] [--pages FILE]` scores the page numbers of such a snapshot against the hand-checked reference of pages (`tests/Corpus/pages.tsv`: document id, PDF page, expected, note; expected is the printed number, `-` for a page without one, or `a+b` for the two numbers of a double-page spread): per page expected and measured, the summary `pages right: scheme n/N` and the count of header and footer lines left in the text per document.
 
 Options of every command: `--manifest FILE` (default `tests/Corpus/manifest.tsv`), `--store DIR` (default `var/corpus`), `--sources FILE`, `--worker FILE`, `--project DIR` (the git repository whose states `run` compares, default the current directory).
 

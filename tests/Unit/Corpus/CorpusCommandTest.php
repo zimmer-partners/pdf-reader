@@ -280,6 +280,66 @@ final class CorpusCommandTest extends TestCase
         self::assertStringContainsString('--columns needs splitter or measured, not "both"', $errors);
     }
 
+    public function testThePageNumberReadingOfARunMustBePatternOrScheme(): void
+    {
+        [$status, , $errors] = $this->runCommand(['run', 'HEAD', 'HEAD', '--pages', 'both']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('--pages needs pattern or scheme, not "both"', $errors);
+    }
+
+    public function testOnlyRunAndPagesKnowThePagesOption(): void
+    {
+        $this->makeSnapshot('a', ['doc' => ['[PARAGRAPH] x']]);
+
+        [$status, , $errors] = $this->runCommand(['diff', 'a', 'a', '--pages', 'scheme']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('Unknown option --pages', $errors);
+    }
+
+    public function testPagesMeasuresANamedSnapshotAgainstTheReference(): void
+    {
+        $this->makeSnapshot('one', ['doc' => ['x']]);
+        $this->writeSnapshotPages('one', 'doc', [['numbers' => [3], 'linesLeft' => [['zone' => 'footer', 'text' => 'Fusszeile']]], ['numbers' => [], 'linesLeft' => []]]);
+        file_put_contents($this->directory . '/pages.tsv', "# header\ndoc\t1\t3\tnote\ndoc\t2\t7\twrong\ndoc\t3\t-\tmissing page\n");
+
+        [$status, $output] = $this->runCommand(['pages', 'one', '--pages', $this->directory . '/pages.tsv']);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('summary: pages right: scheme 1/3', $output);
+        self::assertStringContainsString('header/footer lines left: 1 (doc 1)', $output);
+    }
+
+    public function testPagesWithoutPageFilesIsABadCall(): void
+    {
+        $this->makeSnapshot('one', ['doc' => ['x']]);
+        file_put_contents($this->directory . '/pages.tsv', "doc\t1\t3\tnote\n");
+
+        [$status, , $errors] = $this->runCommand(['pages', 'one', '--pages', $this->directory . '/pages.tsv']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('has no page files', $errors);
+    }
+
+    public function testPagesWithAMissingReferenceFileIsABadCall(): void
+    {
+        $this->makeSnapshot('one', ['doc' => ['x']]);
+
+        [$status, , $errors] = $this->runCommand(['pages', 'one', '--pages', $this->directory . '/nope.tsv']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('the reference of pages cannot be read at', $errors);
+    }
+
+    public function testPagesRefusesMoreThanOneSnapshot(): void
+    {
+        [$status, , $errors] = $this->runCommand(['pages', 'a', 'b']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('Name at most one snapshot: "pages [A]"', $errors);
+    }
+
     public function testOnlyRunKnowsTheColumnsOption(): void
     {
         $this->makeSnapshot('a', ['doc' => ['[PARAGRAPH] x']]);
@@ -640,6 +700,21 @@ final class CorpusCommandTest extends TestCase
         }
 
         file_put_contents($store->snapshotDirectory($name) . '/' . $id . '.columns.json', json_encode(['pages' => $numbered]) . "\n");
+    }
+
+    /**
+     * @param list<array<string, mixed>> $pages entries without the page number; numbered from 1
+     */
+    private function writeSnapshotPages(string $name, string $id, array $pages): void
+    {
+        $store = new CorpusStore($this->directory . '/store');
+        $numbered = [];
+
+        foreach ($pages as $index => $page) {
+            $numbered[] = ['page' => $index + 1, ...$page];
+        }
+
+        file_put_contents($store->snapshotDirectory($name) . '/' . $id . '.pages.json', json_encode(['pages' => $numbered]) . "\n");
     }
 
     /**

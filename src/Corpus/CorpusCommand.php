@@ -19,16 +19,21 @@ use PdfReader\Poppler\ProcessRunner;
  *                                                uses no others and names any other field as an error)
  *   add ID LOCATION [--max-pages N] [--limits FILE]
  *                                                put a document into the manifest and fetch it
- *   run [BASE [HEAD]] [--accept KIND:ID ...] [--columns splitter|measured]
+ *   run [BASE [HEAD]] [--accept KIND:ID ...] [--columns splitter|measured] [--pages pattern|scheme]
  *                                                compare two git states (default: latest tag against HEAD); --columns
  *                                                structures HEAD (not BASE) with that column reading, the snapshot of
- *                                                "measured" is named "HEAD-<commit>-measured" (default splitter)
+ *                                                "measured" is named "HEAD-<commit>-measured" (default splitter);
+ *                                                --pages does the same for the page number reading, the snapshot of
+ *                                                "scheme" ends with "-scheme" (default pattern)
  *   diff A B [--accept ...]                      compare two snapshots (names or directories)
  *   show ID [A B]                                the block differences of one document
  *   tables [A [B]] [--tables DIR]                measure the tables of a snapshot against the reference tables (default:
  *                                                head of the last run; two names compare)
  *   columns [A] [--columns FILE]                 measure the columns of a snapshot against the reference of columns (default:
  *                                                tests/Corpus/columns.tsv; head of the last run)
+ *   pages [A] [--pages FILE]                     measure the page numbers of a snapshot made with "run --pages scheme"
+ *                                                against the reference of pages (default: tests/Corpus/pages.tsv; head of
+ *                                                the last run) and count the header and footer lines left in the text
  *
  * Options of every command: --manifest FILE, --store DIR, --sources FILE, --worker FILE, --project DIR.
  *
@@ -44,14 +49,17 @@ final class CorpusCommand
     private const LIMIT_OF_MAX_PAGES = 1000;
     private const DEFAULT_TABLES = 'tests/Corpus/tables';
     private const DEFAULT_COLUMNS = 'tests/Corpus/columns.tsv';
+    private const DEFAULT_PAGES = 'tests/Corpus/pages.tsv';
     private const MAX_CHANGE_LINES_SHOWN = 200;
     private const COLUMN_READINGS = ['splitter', 'measured'];
+    private const PAGE_NUMBER_READINGS = ['pattern', 'scheme'];
     private const GLOBAL_OPTIONS = ['manifest', 'store', 'sources', 'worker', 'project'];
     private const OWN_OPTIONS = [
         'fetch' => ['limit', 'max-pages', 'limits'],
         'add' => ['max-pages', 'limits'],
-        'run' => ['accept', 'columns'],
+        'run' => ['accept', 'columns', 'pages'],
         'columns' => ['columns'],
+        'pages' => ['pages'],
         'diff' => ['accept'],
         'show' => [],
         'tables' => ['tables'],
@@ -95,6 +103,7 @@ final class CorpusCommand
                 'show' => $this->show($parsed, $store),
                 'tables' => $this->measureTables($parsed, $store),
                 'columns' => $this->measureColumns($parsed, $store),
+                'pages' => $this->measurePages($parsed, $store),
                 default => $this->usage(),
             };
         } catch (\InvalidArgumentException|\RuntimeException $error) {
@@ -106,7 +115,7 @@ final class CorpusCommand
 
     private function usage(): int
     {
-        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--columns splitter|measured], diff A B, show ID [A B], tables [A [B]] [--tables DIR], columns [A] [--columns FILE]. Options: --manifest, --store, --sources, --worker, --project.');
+        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--columns splitter|measured] [--pages pattern|scheme], diff A B, show ID [A B], tables [A [B]] [--tables DIR], columns [A] [--columns FILE], pages [A] [--pages FILE]. Options: --manifest, --store, --sources, --worker, --project.');
 
         return 2;
     }
@@ -281,9 +290,15 @@ final class CorpusCommand
             throw new \InvalidArgumentException(sprintf('--columns needs splitter or measured, not "%s"', $columns));
         }
 
-        $this->say(sprintf("structuring the corpus with %s and %s%s ...\n", $base, $head, $columns === 'measured' ? ' (columns measured)' : ''));
+        $pages = $arguments->option('pages') ?? 'pattern';
+
+        if (!in_array($pages, self::PAGE_NUMBER_READINGS, true)) {
+            throw new \InvalidArgumentException(sprintf('--pages needs pattern or scheme, not "%s"', $pages));
+        }
+
+        $this->say(sprintf("structuring the corpus with %s and %s%s%s ...\n", $base, $head, $columns === 'measured' ? ' (columns measured)' : '', $pages === 'scheme' ? ' (page numbers by scheme)' : ''));
         $baseName = $run->snapshot($base);
-        $headName = $run->snapshot($head, $columns);
+        $headName = $run->snapshot($head, $columns, $pages);
         file_put_contents($store->root . '/last-run.txt', $baseName . "\n" . $headName . "\n");
 
         return $this->compareAndPrint($store->snapshotDirectory($baseName), $store->snapshotDirectory($headName), $arguments);
@@ -366,6 +381,23 @@ final class CorpusCommand
         $report = new ColumnMeasureReport();
 
         $this->say($report->render($scorer->scores($directory, $references)) . $report->renderUnclearRegions($scorer->countUnclearRegions($directory)));
+
+        return 0;
+    }
+
+    private function measurePages(ArgumentList $arguments, CorpusStore $store): int
+    {
+        if (count($arguments->words) > 1) {
+            throw new \InvalidArgumentException('Name at most one snapshot: "pages [A]".');
+        }
+
+        $names = $arguments->words === [] ? $this->tableSnapshotNames($arguments, $store) : $arguments->words;
+        $references = PageReferenceSet::fromFile($arguments->option('pages') ?? self::DEFAULT_PAGES);
+        $scorer = new SnapshotPageScorer();
+        $directory = $this->snapshotDirectory($store, $names[0]);
+        $report = new PageMeasureReport();
+
+        $this->say($report->render($scorer->scores($directory, $references)) . $report->renderLinesLeft($scorer->countLinesLeft($directory)));
 
         return 0;
     }

@@ -7,12 +7,14 @@ declare(strict_types=1);
  * The worker of the corpus comparison (started by CorpusRun): structures the recorded poppler output of the corpus with
  * the classes of ONE git state and writes one text file per document
  * and `<id>.tables.json` with its tables and `<id>.columns.json` with the column measure (only for git states that have
- * the column analysis).
+ * the column analysis) and, with the scheme reading of page numbers, `<id>.pages.json` with the page numbers found and
+ * the header and footer lines that stay in the text.
  *
- *   php bin/corpus-structure <source root> <corpus directory> <output directory> [splitter|measured]
+ *   php bin/corpus-structure <source root> <corpus directory> <output directory> [splitter|measured [pattern|scheme]]
  *
  * The optional column reading (default splitter) is the ColumnReading of the standard profile and of the layout reader;
- * git states that do not know it are structured with their own reading.
+ * git states that do not know it are structured with their own reading. The optional page number reading (default
+ * pattern) is the PageNumberReading of both; a git state that does not know it fails when scheme is asked.
  *
  * The source root holds `src/` of the git state (SourceTree::unpack). The classes of that state do the work; only the
  * store and the formatter come from this checkout, because they do not depend on the state that is structured.
@@ -21,6 +23,7 @@ declare(strict_types=1);
 use PdfReader\Corpus\BlockLineFormatter;
 use PdfReader\Corpus\ColumnJsonFormatter;
 use PdfReader\Corpus\CorpusStore;
+use PdfReader\Corpus\PagesJsonFormatter;
 use PdfReader\Corpus\SplitterColumnCounter;
 use PdfReader\Corpus\TableJsonFormatter;
 use PdfReader\Layout\ColumnAnalysis;
@@ -29,16 +32,19 @@ use PdfReader\Layout\PdfImageListReader;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Profile\ColumnReading;
+use PdfReader\Profile\PageNumberReading;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
+use PdfReader\Structure\StructureDraft;
 
-if ($argc < 4 || $argc > 5 || !in_array($argv[4] ?? 'splitter', ['splitter', 'measured'], true)) {
-    fwrite(STDERR, "Usage: php bin/corpus-structure <source root> <corpus directory> <output directory> [splitter|measured]\n");
+if ($argc < 4 || $argc > 6 || !in_array($argv[4] ?? 'splitter', ['splitter', 'measured'], true) || !in_array($argv[5] ?? 'pattern', ['pattern', 'scheme'], true)) {
+    fwrite(STDERR, "Usage: php bin/corpus-structure <source root> <corpus directory> <output directory> [splitter|measured [pattern|scheme]]\n");
     exit(2);
 }
 
 [, $sourceRoot, $corpusRoot, $outputDirectory] = $argv;
 $columnReadingName = $argv[4] ?? 'splitter';
+$pageNumberReadingName = $argv[5] ?? 'pattern';
 
 spl_autoload_register(static function (string $class) use ($sourceRoot): void {
     if (str_starts_with($class, 'PdfReader\\')) {
@@ -54,6 +60,7 @@ require __DIR__ . '/../src/Corpus/CorpusStore.php';
 require __DIR__ . '/../src/Corpus/BlockLineFormatter.php';
 require __DIR__ . '/../src/Corpus/TableJsonFormatter.php';
 require __DIR__ . '/../src/Corpus/ColumnJsonFormatter.php';
+require __DIR__ . '/../src/Corpus/PagesJsonFormatter.php';
 require __DIR__ . '/../src/Corpus/SplitterColumnCounter.php';
 
 $store = new CorpusStore($corpusRoot);
@@ -70,14 +77,25 @@ if ($columnReading === null && $columnReadingName === 'measured') {
     exit(1);
 }
 
+// The same for the page number reading: only "scheme" is passed on, so that older states run with their own reading.
+$pageNumberReading = class_exists(PageNumberReading::class) ? PageNumberReading::from($pageNumberReadingName) : null;
+
+if ($pageNumberReading === null && $pageNumberReadingName === 'scheme') {
+    fwrite(STDERR, "This git state has no page number reading, so \"scheme\" cannot be run with it.\n");
+    exit(1);
+}
+
+// Named arguments, so that a reading that is not asked for (or not known by the state) is left to the default.
+$readingArguments = array_filter(['columnReading' => $columnReading, 'pageNumberReading' => $pageNumberReadingName === 'scheme' ? $pageNumberReading : null]);
 $hasColumnAnalysis = class_exists(ColumnAnalysis::class);
 
 foreach ($store->recordedIds() as $id) {
     $columns = null;
+    $pages = null;
 
     try {
         $layoutXml = (string) file_get_contents($store->layoutPath($id));
-        $layout = ($columnReading === null ? new PopplerXmlLayoutReader() : new PopplerXmlLayoutReader($columnReading))->read($layoutXml);
+        $layout = (new PopplerXmlLayoutReader(...$readingArguments))->read($layoutXml);
         $images = is_file($store->imagesPath($id)) ? (new PdfImageListReader())->read((string) file_get_contents($store->imagesPath($id))) : [];
         $regions = [];
 
@@ -85,10 +103,12 @@ foreach ($store->recordedIds() as $id) {
             array_push($regions, ...(new SvgDrawingReader())->read((string) file_get_contents($file), $page - 1));
         }
 
-        $document = DocumentStructurer::forProfile($columnReading === null ? Profile::standard() : Profile::standard(columnReading: $columnReading))->structure($layout->withImages($images)->withVectorRegions($regions));
+        $profile = Profile::standard(...$readingArguments);
+        $document = DocumentStructurer::forProfile($profile)->structure($layout->withImages($images)->withVectorRegions($regions));
         $lines = [BlockLineFormatter::titleLine($document->title), ...array_map(BlockLineFormatter::line(...), $document->blocks)];
         $tables = TableJsonFormatter::json($document->blocks);
         $columns = $hasColumnAnalysis ? measureColumns($layoutXml) : null;
+        $pages = $pageNumberReadingName === 'scheme' ? measurePages($layout, $profile) : null;
     } catch (\Throwable $error) {
         $tables = null;
         $lines = ['FAILED: ' . $error::class . ': ' . str_replace(["\r", "\n"], ' ', $error->getMessage())];
@@ -103,6 +123,49 @@ foreach ($store->recordedIds() as $id) {
     if ($columns !== null) {
         file_put_contents($outputDirectory . '/' . $id . '.columns.json', $columns);
     }
+
+    if ($pages !== null) {
+        file_put_contents($outputDirectory . '/' . $id . '.pages.json', $pages);
+    }
+}
+
+/**
+ * The page number measure of a document: the numbers the scheme found on each page and the lines of the header and
+ * footer zone that the first stage of the profile (the one that removes page numbers) leaves. Null when the layout has
+ * no scheme.
+ */
+function measurePages(object $layout, object $profile): ?string
+{
+    $scheme = $layout->pageNumberScheme ?? null;
+
+    if ($scheme === null) {
+        return null;
+    }
+
+    $zoneShare = 0.12;
+    $numbersByPage = [];
+    $linesByPage = [];
+
+    foreach ($layout->pages as $index => $page) {
+        $numbersByPage[$index] = array_map(static fn($mark): int => $mark->number, $scheme->numbersOfPage($index)->marks);
+        $linesByPage[$index] = [];
+    }
+
+    foreach ($profile->stages[0]->apply(StructureDraft::fromLayout($layout))->items as $item) {
+        $line = $item->line;
+
+        if ($line === null || $item->pageHeight <= 0.0) {
+            continue;
+        }
+
+        $isInFooter = $line->top + $line->height > (1 - $zoneShare) * $item->pageHeight;
+
+        if ($isInFooter || $line->top < $zoneShare * $item->pageHeight) {
+            $linesByPage[$item->pageIndex][] = [$isInFooter ? 'footer' : 'header', $line->text];
+        }
+    }
+
+    return PagesJsonFormatter::json($numbersByPage, $linesByPage);
 }
 
 /**
