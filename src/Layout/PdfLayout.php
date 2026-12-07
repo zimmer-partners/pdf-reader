@@ -7,7 +7,8 @@ namespace PdfReader\Layout;
 /**
  * What poppler tells about a PDF: the lines of every page and the bookmarks (pdftohtml), the images (pdfimages) and the
  * areas of vector graphics (pdftocairo), the last two added with withImages() and withVectorRegions() because they come
- * from separate calls.
+ * from separate calls. The page number scheme is there only when the layout reader was asked to find it (the profile
+ * reads page numbers by their scheme); otherwise it is null.
  */
 final readonly class PdfLayout
 {
@@ -25,6 +26,7 @@ final readonly class PdfLayout
         public array $outline = [],
         public array $images = [],
         public array $vectorRegions = [],
+        public ?PageNumberScheme $pageNumberScheme = null,
     ) {}
 
     /**
@@ -32,7 +34,7 @@ final readonly class PdfLayout
      */
     public function withImages(array $images): self
     {
-        return new self($this->pages, $this->outline, $images, $this->vectorRegions);
+        return new self($this->pages, $this->outline, $images, $this->vectorRegions, $this->pageNumberScheme);
     }
 
     /**
@@ -50,6 +52,6 @@ final readonly class PdfLayout
                 && abs($region->pageHeight - $page->height) <= self::MAX_PAGE_HEIGHT_DIFFERENCE * $page->height;
         }));
 
-        return new self($this->pages, $this->outline, $this->images, $matching);
+        return new self($this->pages, $this->outline, $this->images, $matching, $this->pageNumberScheme);
     }
 }
