@@ -38,3 +38,18 @@ Single pages cut out of the recorded `pdftohtml -xml` layouts of the corpus (`te
 | `layout/columns/bs-budget-2027-p337.xml` | budget 2027 of the canton Basel-Stadt (media.bs.ch), page 337 (investment table: id, name, status, date and four amounts per row) |
 | `layout/columns/bs-fkom-budget-2027-p7.xml` | report of the Finanzkommission on the budget 2027 (grosserrat.bs.ch), page 7 (one large table) |
 | `layout/columns/efd-oecd-qa-2023-04-p1.xml` | questions and answers of the Swiss Federal Finance Department on the OECD tax project (admin.ch), page 1 (one column) |
+
+## Layout pages of the page number analysis (`layout/pages/`)
+
+Runs of pages cut out of the recorded `pdftohtml -xml` layouts of the corpus (`tests/Corpus/manifest.tsv`; document id and the PDF pages in the file name `<document id>-p<first>-p<last>.xml`). Only the text fragments in the header and footer zone (the top and bottom 12 % of the page height, as the analysis reads them) are kept, with the `fontspec` elements they use and the page elements as they are; the body text is cut away to keep the files small. Poppler 26.10. The documents are public.
+
+| File | Source and what it shows |
+| --- | --- |
+| `layout/pages/bs-budget-2027-p1-p16.xml` | budget 2027 of the canton Basel-Stadt (media.bs.ch), pages 1 to 16: the printed number is the PDF page minus 2, in the header, on alternating sides; pages 1 to 3 and 8 to 10 print no number |
+| `layout/pages/bs-fkom-budget-2027-p70-p76.xml` | report of the Finanzkommission on the budget 2027 (grosserrat.bs.ch), pages 70 to 76: `Seite n/72` ends on page 72, then a second report restarts with `Seite1/10` (no space after the word) |
+| `layout/pages/efd-oecd-qa-2023-04-p1-p5.xml` | questions and answers of the Swiss Federal Finance Department on the OECD tax project (admin.ch), pages 1 to 5: `n/5` in the footer, `25.00%` in the header of page 3 |
+| `layout/pages/gr-26.0720.01-bvb-gb-p1-p14.xml`, `-p26-p38.xml` | annual report of the Basler Verkehrs-Betriebe (grosserrat.bs.ch, 26.0720.01), merged from a letter (`Seite n/3`), a report of double-page spreads (numbers in the header of each half; page 5 prints only the right number, page 12 none) and a letter (`Seite n/8`); pages 4 and 30 are empty |
+| `layout/pages/bl-afp-2027-2030-p148-p156.xml` | Aufgaben- und Finanzplan 2027-2030 of the canton Basel-Landschaft, pages 148 to 156: numbers in the footer on alternating sides (page 149 prints none), `SEITE n` of the chapter in the header, table cells in both zones |
+| `layout/pages/gr-23.5237.03-synopse-p30-p38.xml` | synopsis 23.5237.03 of the Grosser Rat, pages 30 to 38: `Seite n/44` up to page 33, a landscape page with a bare `34` on the left, then landscape pages with `- n -` in the header (a form the conventions do not know) |
+| `layout/pages/zh-budgetentwurf-2027-p1-p6.xml` | budget draft 2027 of the canton Zürich (zh.ch), pages 1 to 6: every page carries two page numbers (of two printed pages laid on top of each other), so the scheme is not clear |
+| `layout/pages/zp-lebenslauf-p1-p4.xml` | CV of the author (zimmer.partners), pages 1 to 4: a document without page numbers |

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="1" position="absolute" top="0" left="0" height="1263" width="892">
+	<fontspec id="0" size="17" family="AAAAAB+TiemposText" color="#7f7f7f"/>
+	<fontspec id="1" size="17" family="AAAAAC+TiemposText-Semibold" color="#000000"/>
+	<fontspec id="5" size="12" family="AAAAAH+HiraginoSans-W3" color="#000000"/>
+	<fontspec id="2" size="17" family="AAAAAD+TiemposText" color="#000000"/>
+<text top="54" left="99" width="453" height="17" font="0"><b>Moritz Zimmer: Projektleiter und Softwareentwickler</b></text>
+<text top="108" left="99" width="150" height="17" font="1"><b>MORITZ ZIMMER </b></text>
+<text top="1104" left="99" width="12" height="12" font="5">★</text>
+<text top="1102" left="117" width="279" height="17" font="2">Über eine Million App-Verkäufe der </text>
+<text top="1125" left="117" width="202" height="17" font="2">Schreibsoftware iA Writer </text>
+<text top="108" left="478" width="216" height="17" font="1"><b>BERUFLICHE LAUFBAHN </b></text>
+<text top="1116" left="496" width="193" height="17" font="2">Individualapplikationen </text>
+</page>
+<page number="2" position="absolute" top="0" left="0" height="1263" width="892">
+	<fontspec id="6" size="17" family="AAAAAC+TiemposText-Semibold" color="#7f7f7f"/>
+	<fontspec id="11" size="11" family="AAAAAC+TiemposText-Semibold" color="#7f7f7f"/>
+	<fontspec id="15" size="17" family="AAAAAD+TiemposText" color="#bfbfbf"/>
+	<fontspec id="16" size="17" family="AAAAAK+TiemposText" color="#bfbfbf"/>
+	<fontspec id="17" size="11" family="AAAAAD+TiemposText" color="#bfbfbf"/>
+<text top="54" left="99" width="453" height="17" font="0"><b>Moritz Zimmer: Projektleiter und Softwareentwickler</b></text>
+<text top="108" left="99" width="274" height="17" font="6"><b>Selbständig Erwerbender<a href="zp-lebenslauf.html#2">, Zürich</a></b></text>
+<text top="108" left="378" width="3" height="17" font="1"><b> </b></text>
+<text top="108" left="373" width="5" height="11" font="11"><a href="zp-lebenslauf.html#2"><b>1</b></a></text>
+<text top="130" left="99" width="284" height="17" font="1"><b>2006-2011 Berater und Entwickler </b></text>
+<text top="108" left="478" width="200" height="17" font="6"><b>Selmoni AG, Basel-Stadt</b></text>
+<text top="108" left="678" width="3" height="17" font="1"><b> </b></text>
+<text top="130" left="478" width="263" height="17" font="1"><b>1992-1994  Software-Entwickler </b></text>
+<text top="1107" left="104" width="115" height="17" font="15"><a href="zp-lebenslauf.html#2"> Siehe Anhang </a></text>
+<text top="1107" left="218" width="359" height="17" font="16"><i>Projekte während Selbständigkeit und Studium</i></text>
+<text top="1108" left="99" width="5" height="11" font="17"><a href="zp-lebenslauf.html#2">1</a></text>
+<text top="1139" left="105" width="524" height="17" font="15"><a href="zp-lebenslauf.html#2"> B</a>eide in Zusammenarbeit mit Interbrand Zintzmeyer &amp; Lux, Zürich</text>
+<text top="1139" left="99" width="6" height="11" font="17"><a href="zp-lebenslauf.html#2">2</a></text>
+</page>
+<page number="3" position="absolute" top="0" left="0" height="1263" width="892">
+	<fontspec id="10" size="17" family="AAAAAB+TiemposText" color="#000000"/>
+<text top="54" left="99" width="453" height="17" font="0"><b>Moritz Zimmer: Projektleiter und Softwareentwickler</b></text>
+<text top="108" left="99" width="142" height="17" font="1"><b>IT-FACHWISSEN </b></text>
+<text top="148" left="99" width="194" height="17" font="10"><b>Programmiersprachen</b></text>
+<text top="148" left="588" width="106" height="17" font="10"><b>Frameworks</b></text>
+</page>
+<page number="4" position="absolute" top="0" left="0" height="1263" width="892">
+<text top="54" left="99" width="453" height="17" font="0"><b>Moritz Zimmer: Projektleiter und Softwareentwickler</b></text>
+<text top="108" left="99" width="276" height="17" font="1"><b>ANHANG: PROJEKTE WÄHREND </b></text>
+<text top="130" left="99" width="296" height="17" font="1"><b>SELBSTÄNDIGKEIT UND STUDIUM </b></text>
+<text top="1107" left="117" width="289" height="17" font="2">Diplomarbeit in Cultural and Gender </text>
+<text top="1130" left="117" width="250" height="17" font="2">Studies von Viola Zimmermann </text>
+<text top="108" left="478" width="274" height="17" font="6"><b>Selbständig Erwerbender, Zürich</b></text>
+<text top="108" left="752" width="3" height="17" font="1"><b> </b></text>
+<text top="130" left="478" width="123" height="17" font="1"><b>2007  Projekte </b></text>
+</page>
+</pdf2xml>

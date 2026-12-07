@@ -35,4 +35,29 @@ final class ColumnFixturesTest extends TestCase
             yield $name => [$name, 1785.0];
         }
     }
+
+    #[DataProvider('runsOfPages')]
+    public function testEveryRecordedRunOfPagesIsReadWithItsPages(string $name, int $pageCount): void
+    {
+        $pages = LayoutFixture::pages($name);
+
+        self::assertCount($pageCount, $pages);
+        self::assertLessThan(42 * 1024, filesize(__DIR__ . '/../../fixtures/layout/pages/' . $name . '.xml'));
+    }
+
+    /**
+     * @return iterable<string, array{string, int}>
+     */
+    public static function runsOfPages(): iterable
+    {
+        yield 'bs-budget-2027-p1-p16' => ['bs-budget-2027-p1-p16', 16];
+        yield 'bs-fkom-budget-2027-p70-p76' => ['bs-fkom-budget-2027-p70-p76', 7];
+        yield 'efd-oecd-qa-2023-04-p1-p5' => ['efd-oecd-qa-2023-04-p1-p5', 5];
+        yield 'gr-26.0720.01-bvb-gb-p1-p14' => ['gr-26.0720.01-bvb-gb-p1-p14', 14];
+        yield 'gr-26.0720.01-bvb-gb-p26-p38' => ['gr-26.0720.01-bvb-gb-p26-p38', 13];
+        yield 'bl-afp-2027-2030-p148-p156' => ['bl-afp-2027-2030-p148-p156', 9];
+        yield 'gr-23.5237.03-synopse-p30-p38' => ['gr-23.5237.03-synopse-p30-p38', 9];
+        yield 'zh-budgetentwurf-2027-p1-p6' => ['zh-budgetentwurf-2027-p1-p6', 6];
+        yield 'zp-lebenslauf-p1-p4' => ['zp-lebenslauf-p1-p4', 4];
+    }
 }
