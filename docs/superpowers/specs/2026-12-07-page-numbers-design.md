@@ -29,7 +29,9 @@ A stage `PageNumberRemover` replaces `RunningHeaderRemover` in a `Scheme` profil
 
 - It removes the fragments the analysis marked as page numbers.
 - A running header with a page number and a title that changes per chapter ("3.12 Nichtzweckgebundene Positionen 303") is removed whole when all three hold: the line is in the header or footer zone, its number is the expected number of the page, and the rest of the line (digits ignored) recurs on neighbouring pages. Otherwise the line stays. A table of contents entry with the same text fails because its number does not match its page and its title does not recur.
-- Lines without a page number are removed by the repetition rule of today (on at least three pages and a quarter of all pages), unchanged.
+- Lines without a page number are removed by the repetition rule of today (on at least three pages and a quarter of all pages), with one exception: a line that has words and ends or starts in a bare number that no mark names ("Anhang 2", a table of contents entry in the foot) is a page number line to the repetition rule only when the same text, number included, stands on enough pages ("Anhang 2" on every page of a part: exact repetition); a changing number ("Anhang 2", "Anhang 3") does not make it one.
+- A footer line that ends in a labelled mark ("Publiziert am 3. Mai auf: grosserrat.bs.ch Seite 1/8") is removed whole: the note is part of the footer, the mark carries the page word, so it cannot be anything else.
+- A line that consists of page numbers only is removed: the printed numbers of the halves of a spread, or the printed number and a covered number (the layer of the page before, drawn earlier in the same place and read as `coveredMarks`). A line that holds a covered number and other text stays.
 - The page of a block (PDF page and printed page) is kept internally in `FlowItem`; it is not written out before schema 2.0.
 
 ## 4. Measure
