@@ -11,6 +11,7 @@ use PdfReader\Structure\FootnoteExtractor;
 use PdfReader\Structure\HeadingDetector;
 use PdfReader\Structure\LineJoiner;
 use PdfReader\Structure\ListDetector;
+use PdfReader\Structure\PageNumberRemover;
 use PdfReader\Structure\ParagraphBuilder;
 use PdfReader\Structure\QuoteDetector;
 use PdfReader\Structure\RunningHeaderRemover;
@@ -80,7 +81,8 @@ final readonly class Profile
      *
      * With other conventions the version is the standard version plus a fingerprint of the conventions, so that cached
      * results of other conventions never mix; measured columns add "+columns-measured" and the scheme reading of page numbers adds
-     * "+page-numbers-scheme" (in this order) for the same reason.
+     * "+page-numbers-scheme" (in this order) for the same reason. The scheme reading runs PageNumberRemover in the
+     * place of RunningHeaderRemover; the other stages stay.
      */
     public static function standard(
         Conventions $conventions = new Conventions(),
@@ -99,7 +101,7 @@ final readonly class Profile
         }
 
         return new self(self::STANDARD_NAME, $version, [
-            new RunningHeaderRemover($conventions),
+            $pageNumberReading === PageNumberReading::Scheme ? new PageNumberRemover($conventions) : new RunningHeaderRemover($conventions),
             new HeadingDetector($conventions),
             new TableOfContentsDetector($conventions),
             new FootnoteExtractor($lineJoiner),

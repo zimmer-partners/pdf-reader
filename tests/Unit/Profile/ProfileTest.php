@@ -13,6 +13,7 @@ use PdfReader\Structure\FigureHintInserter;
 use PdfReader\Structure\FootnoteExtractor;
 use PdfReader\Structure\HeadingDetector;
 use PdfReader\Structure\ListDetector;
+use PdfReader\Structure\PageNumberRemover;
 use PdfReader\Structure\ParagraphBuilder;
 use PdfReader\Structure\QuoteDetector;
 use PdfReader\Structure\RunningHeaderRemover;
@@ -41,6 +42,15 @@ final class ProfileTest extends TestCase
             FigureHintInserter::class,
             TitleExtractor::class,
         ], $this->classNamesOf(Profile::standard()));
+    }
+
+    public function testTheSchemeReadingReplacesOnlyTheRunningHeaderStage(): void
+    {
+        $pattern = $this->classNamesOf(Profile::standard());
+        $scheme = $this->classNamesOf(Profile::standard(pageNumberReading: PageNumberReading::Scheme));
+
+        self::assertSame(PageNumberRemover::class, $scheme[0]);
+        self::assertSame(array_slice($pattern, 1), array_slice($scheme, 1));
     }
 
     public function testRefusesANameThatIsNotValidUtf8(): void
