@@ -67,7 +67,7 @@ Other documents of the corpus show more conventions: the appendix of the budget 
 | 2 | Conventions | 1.x | `Conventions` of a profile: number format, page words, titles of a table of contents, business number pattern; the standard profile keeps today's values |
 | 3 | Layout analysis | 1.x | the layout reader keeps the fragments and builds the lines after the analysis; columns per region (number, edges, kind), double-page spreads, text frame, margin columns, body style, gaps, header and footer zones, page number scheme; the drawing reader delivers primitives |
 | 4 | Page numbers and running headers | 1.x | uses the scheme; the page of a block is kept internally, not yet written out |
-| 5 | New table detection | 1.x | own stage in a new profile; uses the analysis, lines, fills and conventions; delivers today's grid model |
+| 5 | New table detection | 1.x | own stage in a new profile; uses the analysis, lines, fills and conventions; delivers today's grid model; **also** text frame, margin columns, body style, gaps and header/footer zones from the frame (they replace the fixed 12 % zone of part 4 and make a heading inside the text frame immune to the removal of running headers) |
 | 6 | Schema 2.0 | 2.0 | table semantics, number values, PDF page and printed page per block; JSON, HTML and Markdown; bs-docs follows; **removal of all old paths** (old splitter, old running header remover, switches like `ColumnReading`) |
 | 7 | Profile for financial reports | 2.x | then round C: other kinds of tables (statistical yearbooks, annual reports, tenders) |
 
