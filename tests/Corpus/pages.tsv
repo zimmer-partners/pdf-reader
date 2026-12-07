@@ -1,0 +1,54 @@
+# document id	PDF page	expected	note
+bs-budget-2027	1	-	Front cover with image, no number
+bs-budget-2027	2	-	Imprint page (Titelbild text), no number
+bs-budget-2027	3	-	Title page, no number
+bs-budget-2027	4	2	Number 2 bottom left, bold, under a rule; first numbered page (offset 2)
+bs-budget-2027	5	3	Number 3 bottom right; running title "Inhaltsverzeichnis" in the same line
+bs-budget-2027	8	-	Photo of the government, no number (one of the 8 pages without)
+bs-budget-2027	9	-	Foreword text, no number (one of the 8 pages without)
+bs-budget-2027	10	-	Foreword continued, no number (one of the 8 pages without)
+bs-budget-2027	11	9	Chapter divider, white 9 on blue background, easy to miss
+bs-budget-2027	12	10	Number 10 and running header "1 Übersicht" at the top
+bs-budget-2027	13	11	Chapter divider 1.1, white 11 on blue (top right)
+bs-budget-2027	180	178	Middle of the document; "178  3 Departemente und Dienststellen" header
+bs-budget-2027	365	363	Chapter divider 6, white 363 on blue; matches the table of contents
+bs-budget-2027	366	364	"364  6 Weitere Berichte zum Budget 2027 im Internet" header
+bs-budget-2027	367	-	Imprint (printer, FSC), no number (one of the 8 pages without)
+bs-budget-2027	368	-	Back cover with image, no number
+bs-fkom-budget-2027	1	1	Footer "Seite 1/72"
+bs-fkom-budget-2027	72	72	Footer "Seite 72/72" (last page of part 1)
+bs-fkom-budget-2027	73	1	Restart: footer "Seite1/10" (no space), second report
+bs-fkom-budget-2027	82	10	Footer "Seite 10/10", last page
+efd-oecd-qa-2023-04	1	1	Footer "1/5"
+efd-oecd-qa-2023-04	5	5	Footer "5/5"
+gr-26.0720.01-bvb-gb	1	1	Letter of the Regierungsrat, footer "Seite 1/3" (own section)
+gr-26.0720.01-bvb-gb	4	-	Cover of the Geschäftsbericht (single page), no number
+gr-26.0720.01-bvb-gb	5	-+1	Spread: left half "In Kürze" without number (the count starts on the right page), right half Editorial with 1 at top right
+gr-26.0720.01-bvb-gb	6	2+3	Spread: 2 top left, 3 top right (large green numerals)
+gr-26.0720.01-bvb-gb	10	10+11	Spread: 10 top left, 11 top right
+gr-26.0720.01-bvb-gb	12	-+-	Inserted spread of photographs without numbers; the two pages are counted (pages 14 and 15), so the next spread carries 16+17
+gr-26.0720.01-bvb-gb	13	16+17	Spread: 16 top left, 17 top right (follows the unnumbered photograph spread)
+gr-26.0720.01-bvb-gb	30	-	Back cover (green, BVB logo), no number
+gr-26.0720.01-bvb-gb	37	7	Letter of the Regierungsrat, footer "Seite 7/8" (own section)
+gr-26.0720.01-bvb-gb	38	8	Footer "Seite 8/8", last page
+bl-afp-2027-2030	3	1	Small number 1 bottom right (red), first numbered page; offset 2
+bl-afp-2027-2030	11	-	Inserted picture page without a number; it is counted (confirmed by the user)
+bl-afp-2027-2030	12	10	Number 10 bottom left; menu icon top left
+bl-afp-2027-2030	97	95	Number 95 bottom right; vertical side text "Aufgaben- und Finanzplan" in the margin
+bl-afp-2027-2030	129	-	Chapter cover with image (BKB), no number
+bl-afp-2027-2030	154	152	Number 152 bottom left; header "INDIKATOREN"; table above
+bl-afp-2027-2030	398	396	Number 396 bottom left; chapter 1 table
+bl-afp-2027-2030	444	442	Number 442 bottom left (glossary)
+bl-afp-2027-2030	446	-	Back cover with a pattern of place names, no number
+gr-23.5237.03-synopse	1	1	Footer "Seite 1/44"
+gr-23.5237.03-synopse	33	33	Footer "Seite 33/44"
+gr-23.5237.03-synopse	34	34	Landscape synopse table page; bare 34 bottom left (form changes from Seite n/44 to n)
+gr-23.5237.03-synopse	35	35	Landscape; "- 35 -" at the top centre
+gr-23.5237.03-synopse	36	36	Landscape; "- 36 -" at the top centre
+gr-23.5237.03-synopse	44	44	Landscape; "- 44 -" at the top centre, footnotes below
+zh-budgetentwurf-2027	1	361	Bold 361 bottom, right of centre (Anhang 2 title page); analysis finds none
+zh-budgetentwurf-2027	2	362	Bold 362 bottom left; two-column text
+zh-budgetentwurf-2027	3	363	Bold 363 bottom right of centre
+zh-budgetentwurf-2027	4	364	Bold 364 bottom left
+zp-lebenslauf	1	-	The page number and the version stamp are printed white on white (invisible); they stay in the text layer
+zp-lebenslauf	3	-	No number (only the version stamp v2020...)

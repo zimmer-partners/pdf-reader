@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Corpus;
 
+use PdfReader\Corpus\Manifest;
 use PdfReader\Corpus\PageReference;
 use PdfReader\Corpus\PageReferenceSet;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -22,6 +23,19 @@ final class PageReferenceSetTest extends TestCase
     {
         if (is_file($this->file)) {
             unlink($this->file);
+        }
+    }
+
+    public function testTheCommittedReferenceLoadsAndBelongsToTheManifest(): void
+    {
+        $corpus = __DIR__ . '/../../Corpus';
+        $references = PageReferenceSet::fromFile($corpus . '/pages.tsv');
+        $manifest = Manifest::fromFile($corpus . '/manifest.tsv');
+
+        self::assertNotSame([], $references);
+
+        foreach ($references as $reference) {
+            self::assertTrue($manifest->has($reference->documentId), $reference->documentId . ' is not in the manifest');
         }
     }
 
