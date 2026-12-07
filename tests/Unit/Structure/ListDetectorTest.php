@@ -494,6 +494,20 @@ final class ListDetectorTest extends TestCase
         self::assertSame(['1 • Oben', '2 • Unterpunkt', '2 • noch ein Unterpunkt', '1 • Oben wieder', '2 • Unter'], array_slice($this->describe($this->detectPages($pages, true)), 1));
     }
 
+    public function testPerPageRankingTakesTheLevelsOfTheMarginOfThePageBeforeWhenTheItemsContinue(): void
+    {
+        // bl-afp-2027-2030, page 178: the numbers (level 3) go on from the page before, a bullet at the top level follows.
+        $pages = [
+            [
+                $this->at('Strategie:', 1000.0, 88.0), $this->at('– Oben', 1030.0, 88.0), $this->at('– Mitte', 1060.0, 115.0),
+                $this->at('1. Erste Zahl', 1090.0, 142.0),
+            ],
+            [$this->at('2. Zweite Zahl', 120.0, 142.0), $this->at('– Oben wieder', 150.0, 88.0)],
+        ];
+
+        self::assertSame(['1 • Oben', '2 • Mitte', '3 1. Erste Zahl', '3 2. Zweite Zahl', '1 • Oben wieder'], array_slice($this->describe($this->detectPages($pages, true)), 1));
+    }
+
     public function testPerPageRankingKeepsNumberedRunsOverPagesWithAlternatingMargins(): void
     {
         $pages = [

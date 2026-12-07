@@ -417,27 +417,44 @@ final class ListDetector implements StructureStage
         }
 
         $ranks = [];
-        $previousIndex = null;
+        $previousIndexes = [];
         foreach ($indexesByPage as $indexes) {
             $pageRanks = $this->indentationRanksOf(array_map(static fn(int $index): ListItemCandidate => $list[$index], $indexes));
-            $offset = 0;
-
-            if ($previousIndex !== null
-                && abs($list[$indexes[0]]->markerLeft - $list[$previousIndex]->markerLeft) <= self::INDENT_TOLERANCE
-                && $ranks[$previousIndex] - $pageRanks[0] > 0) {
-                $offset = $ranks[$previousIndex] - $pageRanks[0];
-            }
+            $previousIndex = $previousIndexes === [] ? null : $previousIndexes[array_key_last($previousIndexes)];
+            $continues = $previousIndex !== null
+                && abs($list[$indexes[0]]->markerLeft - $list[$previousIndex]->markerLeft) <= self::INDENT_TOLERANCE;
+            $offset = $continues ? max(0, $ranks[$previousIndex] - $pageRanks[0]) : 0;
 
             foreach ($indexes as $position => $index) {
-                $ranks[$index] = $pageRanks[$position] + $offset;
+                $ranks[$index] = $continues
+                    ? $this->rankOnTheMarginOfThePageBefore($list[$index]->markerLeft, $list, $previousIndexes, $ranks) ?? $pageRanks[$position] + $offset
+                    : $pageRanks[$position];
             }
 
-            $previousIndex = $indexes[array_key_last($indexes)];
+            $previousIndexes = $indexes;
         }
 
         ksort($ranks);
 
         return array_values($ranks);
+    }
+
+    /**
+     * The rank that an item of the page before has at the same indentation, null when no item of that page stands there.
+     *
+     * @param list<ListItemCandidate> $list
+     * @param list<int>               $indexesOfThePageBefore
+     * @param array<int, int>         $ranks
+     */
+    private function rankOnTheMarginOfThePageBefore(float $left, array $list, array $indexesOfThePageBefore, array $ranks): ?int
+    {
+        foreach ($indexesOfThePageBefore as $index) {
+            if (abs($list[$index]->markerLeft - $left) <= self::INDENT_TOLERANCE) {
+                return $ranks[$index];
+            }
+        }
+
+        return null;
     }
 
     /**
