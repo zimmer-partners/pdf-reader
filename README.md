@@ -49,7 +49,7 @@ $profile = Profile::standard(new Conventions(businessNumberPattern: '\d{4}\/\d{3
 
 | Parameter | Meaning |
 | --- | --- |
-| `pageWord`, `pageOfWords`, `maxPageNumberDigits` | how a page number is written ("Seite 3 von 7", "3 / 7") |
+| `pageWord`, `pageOfWords`, `maxPageNumberDigits`, `pageNumberDashes` | how a page number is written ("Seite 3 von 7", "3 / 7", "- 3 -"; the dashes are read by the scheme reading only) |
 | `contentsTitles`, `defaultContentsTitle` | what a table of contents is called |
 | `businessNumberPattern` | what a business number looks like (a regular expression without delimiters; a slash is written `\/`) |
 | `thousandsSeparators`, `currencyWords`, `currencyPrefixWords`, `millionWord` | how an amount is written |
@@ -78,6 +78,26 @@ On the library corpus `Measured` finds more of the reference tables (12/20 inste
 - **Tables that TableBuilder refuses.** A wide table whose last cell holds a footnote number in the same text fragment, a table with a rotated tab letter in its header, amounts with a space as thousands separator, or cells such as `2025 - 2026` stays a paragraph per row: no text is lost, but there is no table. A drawing around such a table can then make `VectorFigureStage` take the page for a graphic and drop its text (a few pages of the budget of Basel-Stadt). Footnote numbers and tabs that stand as their own fragment right of a table (at most 25 pixels wide) are cut out of its rows; wider fragments are cells and stay.
 - A text-columns region can end one row too early when the last row of the right column is indented (a hanging indent), so that two columns are glued in that row.
 - The results depend on the poppler version, as everything else.
+
+### Page numbers
+
+`PdfReader\Profile\PageNumberReading` says how page numbers and running headers are removed. `Pattern` (the default, as before) removes lines by pattern and repetition (`RunningHeaderRemover`). `Scheme` is opt-in: it first finds the page number scheme of the whole document (`PageNumberAnalysis`) and removes the page numbers and running headers on that basis:
+
+```php
+use PdfReader\Profile\PageNumberReading;
+
+$profile = Profile::standard(pageNumberReading: PageNumberReading::Scheme);
+```
+
+The scheme is the offset between the page of the PDF and the printed number, per run of pages (a section; a restart of the count starts a new one). Pages without a number inside a section (a picture page) keep their expected number, a number is never invented, and a count that is not clear (two counts with the same support on the same pages) gives no scheme for those pages. The analysis reads the forms of the conventions (`12`, `Seite 12`, `12/40`, `Seite 12 von 40`, `- 12 -`, digits with gaps such as `1 0`), numbers on the left and right of a double-page spread (each half has its own number), numbers that alternate between left and right pages, a count that moves from the footer to the head (a synopsis that turns to landscape pages), and two layers of numbers on one page (the number drawn last is the visible one, the covered one is removed with it). A running header with a changing title (`3.12 Nichtzweckgebundene Positionen 303`) is removed whole when its number is the expected one and its title recurs on neighbouring pages; a table of contents entry in the foot of a page stays.
+
+The profile version gets the suffix `+page-numbers-scheme`, `CacheKey` carries the reading for `Scheme` only (standard keys are unchanged). The standard reading is unchanged byte for byte (proved on the 166 documents of bs-docs and the 8 of the library corpus), and the old path stays: `RunningHeaderRemover` is the standard path until schema 2.0. The zone of the numbers is still the fixed 12 % of the page height at the top and at the foot; part 5 of the table roadmap replaces it by the text frame. On the reference of pages (53 pages of the 8 documents of the library corpus) `Scheme` reads 53/53, where it was tuned, so the figure says little about other documents. Known weaknesses:
+
+- A line that holds the page number and another text that is no recurring running header (a chapter title page: `364 6 Weitere Berichte zum Budget 2027 im Internet`) stays whole. A safe rule would cut only the number out of the line (a separate run, the expected number, at the side of the section); it is not built yet.
+- A page without any number outside a section, a stamp at the foot (`v2021... 1`) and a section with fewer than three numbered pages (two with the page word) have no scheme and keep their lines.
+- Where two layers lie on a page, the one drawn last counts as visible; a page that covers it with a white box is not seen.
+- Header and footer lines that are body text (the zone is a share of the page height) stay as text; they are not page furniture.
+- A document with a long run of pages without a number (more than 12 in a row) starts a new section.
 
 Compare the readings on your own documents with the corpus tool: `bin/corpus run BASE HEAD --columns measured`, `bin/corpus columns` (the analysis against the reference of `tests/Corpus/columns.tsv`) and `bin/corpus tables A B`.
 
