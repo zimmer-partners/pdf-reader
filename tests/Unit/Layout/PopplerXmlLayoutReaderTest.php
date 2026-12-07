@@ -615,8 +615,10 @@ final class PopplerXmlLayoutReaderTest extends TestCase
 
         self::assertNotNull($standard);
         self::assertNotNull($english);
-        self::assertCount(1, $standard->sections);
-        self::assertSame([], $english->sections);
+        self::assertNotSame([], $standard->sections);
+        self::assertSame(44, $standard->sections[0]->pageCount);
+        self::assertSame(1, count($english->sections));
+        self::assertNull($english->sections[0]->pageCount);
     }
 
     public function testTheLinesAreTheSameWithAndWithoutThePageNumberScheme(): void

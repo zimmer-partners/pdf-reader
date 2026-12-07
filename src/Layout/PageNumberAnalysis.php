@@ -76,7 +76,7 @@ final class PageNumberAnalysis
             }
         }
 
-        $sections = $this->decideConflicts($this->buildSections($candidates));
+        $sections = $this->bridgeGaps($this->decideConflicts($this->buildSections($candidates)), $candidates);
 
         return $this->buildScheme($sections, count($pages), $slotsOfPages, $gutters);
     }
@@ -205,15 +205,44 @@ final class PageNumberAnalysis
 
         foreach ($candidatesOfOffset as $candidatesOfSection) {
             foreach ($this->splitIntoRuns($candidatesOfSection) as $run) {
-                $section = $this->buildSectionOfRun($run);
-
-                if ($section !== null) {
-                    $sections[] = $section;
-                }
+                array_push($sections, ...$this->buildSectionsOfRun($run));
             }
         }
 
         return $sections;
+    }
+
+    /**
+     * A run whose numbers stand in the footer first and in the header later (a synopsis that turns to landscape pages)
+     * has a section per zone. Sections of one run that claim the same pages are the same count seen twice: the one with
+     * the most numbered pages wins, the others (a stray number of a table in the other zone) are dropped.
+     *
+     * @param list<array{PageNumberMark, int}> $run candidates that share an offset
+     *
+     * @return list<array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>}>
+     */
+    private function buildSectionsOfRun(array $run): array
+    {
+        $sections = [];
+
+        foreach (array_unique(array_map(static fn(array $candidate): string => $candidate[0]->zone->value, $run)) as $zone) {
+            $section = $this->buildSectionOfRun($run, $zone);
+
+            if ($section !== null) {
+                $sections[] = $section;
+            }
+        }
+
+        usort($sections, static fn(array $first, array $second): int => [$second['section']->numberedPageCount, $first['section']->firstPageIndex] <=> [$first['section']->numberedPageCount, $second['section']->firstPageIndex]);
+        $accepted = [];
+
+        foreach ($sections as $section) {
+            if (!$this->overlapsAny($section['section'], array_map(static fn(array $other): PageNumberSection => $other['section'], $accepted))) {
+                $accepted[] = $section;
+            }
+        }
+
+        return $accepted;
     }
 
     /**
@@ -249,16 +278,15 @@ final class PageNumberAnalysis
     }
 
     /**
-     * Keeps of the candidates of a run those that agree on the zone, the count and the sides of the numbers, one per
-     * slot, and makes a section of them when enough pages remain.
+     * Keeps of the candidates of a run those that stand in the zone and agree on the count and the sides of the numbers,
+     * one per slot, and makes a section of them when enough pages remain.
      *
      * @param list<array{PageNumberMark, int}> $run
      *
      * @return array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>}|null
      */
-    private function buildSectionOfRun(array $run): ?array
+    private function buildSectionOfRun(array $run, string $zone): ?array
     {
-        $zone = $this->findMostFrequent(array_map(static fn(array $candidate): string => $candidate[0]->zone->value, $run));
         $run = array_values(array_filter($run, static fn(array $candidate): bool => $candidate[0]->zone->value === $zone));
 
         $count = $this->findMostFrequent(array_values(array_map(static fn(array $candidate): string => (string) $candidate[0]->pageCount, array_filter($run, static fn(array $candidate): bool => $candidate[0]->pageCount !== null))));
@@ -279,7 +307,7 @@ final class PageNumberAnalysis
         }
 
         return [
-            'section' => new PageNumberSection($first, $last, $run[0][0]->offset(), $count === null ? null : (int) $count, PageNumberZone::from((string) $zone), $sideOfEvenSlots, $sideOfOddSlots, count($pageIndexes)),
+            'section' => new PageNumberSection($first, $last, $run[0][0]->offset(), $count === null ? null : (int) $count, PageNumberZone::from($zone), $sideOfEvenSlots, $sideOfOddSlots, count($pageIndexes)),
             'marks' => $run,
         ];
     }
@@ -417,6 +445,39 @@ final class PageNumberAnalysis
         usort($accepted, static fn(array $first, array $second): int => $first['section']->firstPageIndex <=> $second['section']->firstPageIndex);
 
         return $accepted;
+    }
+
+    /**
+     * Pages between two sections that count on with the same offset belong to them: the form of the number changed
+     * there (a synopsis prints "34" at the foot of its first landscape page and "- 35 -" at the head of the others).
+     * A candidate on such a page that has the expected number is kept whatever zone and side it stands on; the pages
+     * count as pages without a number otherwise. Only up to MAX_PAGES_WITHOUT_NUMBER_IN_SECTION pages are bridged.
+     *
+     * @param list<array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>}> $sections in the order of the pages
+     * @param list<array{PageNumberMark, int}>                                                $candidates
+     *
+     * @return list<array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>}>
+     */
+    private function bridgeGaps(array $sections, array $candidates): array
+    {
+        $bridged = [];
+
+        foreach ($sections as $entry) {
+            $previous = $bridged === [] ? null : $bridged[count($bridged) - 1]['section'];
+            $gap = $previous === null ? 0 : $entry['section']->firstPageIndex - $previous->lastPageIndex - 1;
+
+            if ($previous !== null && $previous->offset === $entry['section']->offset && $gap >= 1 && $gap <= self::MAX_PAGES_WITHOUT_NUMBER_IN_SECTION) {
+                $first = $previous->lastPageIndex + 1;
+                $last = $entry['section']->firstPageIndex - 1;
+                $marks = $this->keepOneCandidatePerSlot(array_values(array_filter($candidates, static fn(array $candidate): bool => $candidate[1] >= $first && $candidate[1] <= $last && $candidate[0]->offset() === $previous->offset)));
+                $pageIndexes = array_unique(array_map(static fn(array $candidate): int => $candidate[1], $marks));
+                $bridged[] = ['section' => new PageNumberSection($first, $last, $previous->offset, $previous->pageCount, $previous->zone, $previous->sideOfEvenSlots, $previous->sideOfOddSlots, count($pageIndexes)), 'marks' => $marks];
+            }
+
+            $bridged[] = $entry;
+        }
+
+        return $bridged;
     }
 
     /**

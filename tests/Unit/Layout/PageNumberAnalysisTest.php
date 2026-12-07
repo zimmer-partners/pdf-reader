@@ -114,6 +114,68 @@ final class PageNumberAnalysisTest extends TestCase
         self::assertSame([35], $this->numbersOf($scheme, 1));
     }
 
+    public function testNumbersThatMoveFromTheFooterToTheHeaderAreOneCount(): void
+    {
+        $pages = $this->footerNumbers(['1', '2', '3', '4']);
+
+        foreach ([5, 6, 7] as $number) {
+            $pages[] = $this->page([$this->fragment('- ' . $number . ' -', 40.0, 300.0)]);
+        }
+
+        $scheme = $this->analyse($pages);
+
+        self::assertCount(2, $scheme->sections);
+        self::assertSame([0, 0], [$scheme->sections[0]->offset, $scheme->sections[1]->offset]);
+        self::assertSame([[1], [4], [5], [7]], array_map(fn(int $index): array => $this->numbersOf($scheme, $index), [0, 3, 4, 6]));
+    }
+
+    public function testAPageBetweenTwoSectionsOfTheSameOffsetKeepsItsNumberWhereverItStands(): void
+    {
+        $pages = $this->footerNumbers(['1', '2', '3', '4']);
+        $pages[] = $this->page([$this->fragment('5', 740.0, 60.0)]);
+
+        foreach ([6, 7, 8] as $number) {
+            $pages[] = $this->page([$this->fragment('- ' . $number . ' -', 40.0, 300.0)]);
+        }
+
+        $scheme = $this->analyse($pages);
+
+        self::assertSame([5], $this->numbersOf($scheme, 4));
+        self::assertSame([5], $scheme->numbersOfPage(4)->expectedNumbers);
+    }
+
+    public function testAPageBetweenTwoSectionsWithoutAnyNumberHasTheExpectedNumberOnly(): void
+    {
+        $pages = array_merge($this->footerNumbers(['1', '2', '3', null]), [$this->page([$this->fragment('- 5 -', 40.0, 300.0)]), $this->page([$this->fragment('- 6 -', 40.0, 300.0)]), $this->page([$this->fragment('- 7 -', 40.0, 300.0)])]);
+
+        $scheme = $this->analyse($pages);
+
+        self::assertSame([], $this->numbersOf($scheme, 3));
+        self::assertSame([4], $scheme->numbersOfPage(3)->expectedNumbers);
+    }
+
+    public function testSectionsWithAnotherOffsetAreNotBridged(): void
+    {
+        $pages = array_merge($this->footerNumbers(['1', '2', '3', null]), [$this->page([$this->fragment('- 1 -', 40.0, 300.0)]), $this->page([$this->fragment('- 2 -', 40.0, 300.0)]), $this->page([$this->fragment('- 3 -', 40.0, 300.0)])]);
+
+        self::assertSame([], $this->analyse($pages)->numbersOfPage(3)->expectedNumbers);
+    }
+
+    public function testAStrayNumberInTheOtherZoneDoesNotMakeTheCountUnclear(): void
+    {
+        $pages = $this->footerNumbers(['1', '2', '3', '4', '5', '6']);
+
+        foreach ([2, 3, 4] as $index) {
+            $pages[$index] = $this->page([$this->fragment((string) ($index + 1), 740.0, 500.0), $this->fragment((string) ($index + 1), 40.0, 100.0)]);
+        }
+
+        $scheme = $this->analyse($pages);
+
+        self::assertCount(1, $scheme->sections);
+        self::assertSame(PageNumberZone::Footer, $scheme->sections[0]->zone);
+        self::assertSame([6], $this->numbersOf($scheme, 5));
+    }
+
     public function testDigitsWithGapsAreAPageNumberWhenTheSchemeAgrees(): void
     {
         $scheme = $this->analyse($this->footerNumbers(['8', '9', '1 0', '1 1']));
@@ -449,16 +511,17 @@ final class PageNumberAnalysisTest extends TestCase
         self::assertSame([154], $this->numbersOf($scheme, 8));
     }
 
-    public function testTheSynopsisEndsItsScheme(): void
+    public function testTheSynopsisContinuesItsSchemeOnTheLandscapePages(): void
     {
         $scheme = $this->analyse(LayoutFixture::pages('gr-23.5237.03-synopse-p30-p38'));
 
-        self::assertCount(1, $scheme->sections);
         self::assertSame(44, $scheme->sections[0]->pageCount);
         self::assertSame(3, $scheme->sections[0]->lastPageIndex);
-        // the landscape pages after it print "- 35 -", a form of no convention
-        self::assertSame([], $scheme->numbersOfPage(5)->marks);
-        self::assertNull($scheme->numbersOfPage(5)->sectionIndex);
+        // page 34 prints a bare "34" at the foot on the left, the next ones "- 35 -" at the head
+        self::assertSame([34], $this->numbersOf($scheme, 4));
+        self::assertSame([35], $this->numbersOf($scheme, 5));
+        self::assertSame([38], $this->numbersOf($scheme, 8));
+        self::assertSame(array_fill(0, 3, 29), array_map(static fn($section): int => $section->offset, $scheme->sections));
     }
 
     public function testTwoNumbersOnEveryPageOfTheBudgetDraftOfZurichAreNotClear(): void
