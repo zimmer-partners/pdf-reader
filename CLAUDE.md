@@ -48,6 +48,7 @@ The design is in `docs/superpowers/specs/2026-11-29-pdf-reader-design.md`. `comp
 10. **Cache purger**: when the cache overflows, delete all entries of an outdated format in one pass (instead of leaving them until they expire or the size limit pushes them out). Needs the entry to carry `FORMAT_VERSION`, the schema version, profile name and profile version in clear text (the file name is a hash); outdated profile versions can only be recognised when the project names its current profiles
 
 11. **Corpus tool for projects**: `run` compares two git states of the repository it runs in, with the worker of the library (`bin/corpus-structure`, standard profile). A project with its own profile or classes passes `--worker` today; a better way is to compare two states of a project's profile without writing a worker (profile class named in an option, loaded from the state's `src/`)
+12. **Remove the old paths** (decided 2026-12-07): every new reading is an opt-in of the profile first (`ColumnReading::Measured`, then the page number scheme); once it is standard, the old path and its switch are deleted, at the latest in schema 2.0 (part 6 of the roadmap). Each part lists the old paths it leaves standing
 
 ## Rules
 
