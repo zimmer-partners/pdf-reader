@@ -82,7 +82,8 @@ final readonly class Profile
      * With other conventions the version is the standard version plus a fingerprint of the conventions, so that cached
      * results of other conventions never mix; measured columns add "+columns-measured" and the scheme reading of page numbers adds
      * "+page-numbers-scheme" (in this order) for the same reason. The scheme reading runs PageNumberRemover in the
-     * place of RunningHeaderRemover; the other stages stay.
+     * place of RunningHeaderRemover and ListDetector ranks the indentation of list items per page (a list then runs over
+     * the page breaks, where the pages of a document may have alternating margins); the other stages stay.
      */
     public static function standard(
         Conventions $conventions = new Conventions(),
@@ -108,7 +109,7 @@ final readonly class Profile
             new QuoteDetector(),
             new TableDetector(new TableBuilder($lineJoiner, $conventions)),
             new VectorFigureStage(),
-            new ListDetector($lineJoiner),
+            new ListDetector($lineJoiner, $pageNumberReading === PageNumberReading::Scheme),
             new ParagraphBuilder($lineJoiner),
             new FigureHintInserter(new FigureFilter()),
             new TitleExtractor($conventions),

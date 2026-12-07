@@ -12,6 +12,7 @@ use PdfReader\Profile\Profile;
 use PdfReader\Structure\FigureHintInserter;
 use PdfReader\Structure\FootnoteExtractor;
 use PdfReader\Structure\HeadingDetector;
+use PdfReader\Structure\LineJoiner;
 use PdfReader\Structure\ListDetector;
 use PdfReader\Structure\PageNumberRemover;
 use PdfReader\Structure\ParagraphBuilder;
@@ -51,6 +52,15 @@ final class ProfileTest extends TestCase
 
         self::assertSame(PageNumberRemover::class, $scheme[0]);
         self::assertSame(array_slice($pattern, 1), array_slice($scheme, 1));
+    }
+
+    public function testOnlyTheSchemeReadingRanksTheIndentationOfListsPerPage(): void
+    {
+        self::assertEquals(new ListDetector(new LineJoiner()), $this->stageOf(Profile::standard(), ListDetector::class));
+        self::assertEquals(
+            new ListDetector(new LineJoiner(), true),
+            $this->stageOf(Profile::standard(pageNumberReading: PageNumberReading::Scheme), ListDetector::class),
+        );
     }
 
     public function testRefusesANameThatIsNotValidUtf8(): void
@@ -291,6 +301,20 @@ final class ProfileTest extends TestCase
     private function profileOfThreeStages(): Profile
     {
         return new Profile('test', '7', [new FirstTestStage(), new SecondTestStage(), new ThirdTestStage()]);
+    }
+
+    /**
+     * @param class-string<StructureStage> $class
+     */
+    private function stageOf(Profile $profile, string $class): StructureStage
+    {
+        foreach ($profile->stages as $stage) {
+            if ($stage instanceof $class) {
+                return $stage;
+            }
+        }
+
+        self::fail('No stage of class ' . $class);
     }
 
     /**

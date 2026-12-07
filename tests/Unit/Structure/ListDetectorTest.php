@@ -471,14 +471,47 @@ final class ListDetectorTest extends TestCase
         return $this->detectPages([$lines]);
     }
 
+    public function testPerPageRankingKeepsBulletsOfPagesWithAlternatingMarginsOnOneLevel(): void
+    {
+        // bs-budget-2027, pages 19 to 21: the bullets stand at 313 on odd pages and at 305 on even ones.
+        $pages = [
+            [$this->at('Belastungen:', 1000.0, 305.0), $this->at('– Erster Punkt', 1030.0, 313.0), $this->at('– Zweiter Punkt', 1060.0, 313.0)],
+            [$this->at('– Dritter Punkt', 120.0, 305.0), $this->at('– Vierter Punkt', 150.0, 305.0)],
+            [$this->at('– Fünfter Punkt', 120.0, 313.0)],
+        ];
+
+        self::assertSame(['1 • Erster Punkt', '1 • Zweiter Punkt', '1 • Dritter Punkt', '1 • Vierter Punkt', '1 • Fünfter Punkt'], array_slice($this->describe($this->detectPages($pages, true)), 1));
+        self::assertSame(['2 • Erster Punkt', '2 • Zweiter Punkt', '1 • Dritter Punkt', '1 • Vierter Punkt', '2 • Fünfter Punkt'], array_slice($this->describe($this->detectPages($pages)), 1));
+    }
+
+    public function testPerPageRankingKeepsRealNestingOnAPageAndAcrossAPageBreak(): void
+    {
+        $pages = [
+            [$this->at('Aufzählung:', 1000.0, 94.0), $this->at('– Oben', 1030.0, 94.0), $this->at('– Unterpunkt', 1060.0, 115.0)],
+            [$this->at('– noch ein Unterpunkt', 120.0, 115.0), $this->at('– Oben wieder', 150.0, 94.0), $this->at('– Unter', 180.0, 115.0)],
+        ];
+
+        self::assertSame(['1 • Oben', '2 • Unterpunkt', '2 • noch ein Unterpunkt', '1 • Oben wieder', '2 • Unter'], array_slice($this->describe($this->detectPages($pages, true)), 1));
+    }
+
+    public function testPerPageRankingKeepsNumberedRunsOverPagesWithAlternatingMargins(): void
+    {
+        $pages = [
+            [$this->at('Fragen:', 1000.0, 305.0), $this->at('1. Erste Frage?', 1030.0, 313.0)],
+            [$this->at('2. Zweite Frage?', 120.0, 305.0)],
+        ];
+
+        self::assertSame(['1 1. Erste Frage?', '1 2. Zweite Frage?'], array_slice($this->describe($this->detectPages($pages, true)), 1));
+    }
+
     /**
      * @param list<list<LayoutLine>> $pages
      */
-    private function detectPages(array $pages): StructureDraft
+    private function detectPages(array $pages, bool $perPage = false): StructureDraft
     {
         $layout = LayoutBuilder::layout(array_map(static fn(array $lines) => LayoutBuilder::page($lines), $pages));
 
-        return (new ListDetector(new LineJoiner()))->apply(StructureDraft::fromLayout($layout));
+        return (new ListDetector(new LineJoiner(), $perPage))->apply(StructureDraft::fromLayout($layout));
     }
 
     /**
