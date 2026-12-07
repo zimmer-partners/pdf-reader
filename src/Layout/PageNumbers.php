@@ -15,11 +15,13 @@ final readonly class PageNumbers
      * @param list<PageNumberMark> $marks           the fragments that carry the page number (two for a double-page spread, from left to right), none for a page without a number
      * @param list<int>            $expectedNumbers the numbers the scheme gives to the page (one per half of a spread, only positive ones), also when the page prints none; empty for a page outside of every section
      * @param int|null             $sectionIndex    the section of the page, null for a page outside of every section
+     * @param list<PageNumberMark> $coveredMarks    numbers of another count that lie under the printed one in the file (drawn before it, on the same pages); never read as the page number, but removed with it
      */
     public function __construct(
         public array $marks = [],
         public array $expectedNumbers = [],
         public ?int $sectionIndex = null,
+        public array $coveredMarks = [],
     ) {}
 
     /**

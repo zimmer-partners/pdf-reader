@@ -31,6 +31,22 @@ final class PageNumberRemoverTest extends TestCase
         self::assertSame(['Fliesstext', 'Fliesstext', 'Fliesstext'], $this->texts($this->remove($pages)));
     }
 
+    public function testRemovesALineOfTheNumberAndTheNumberThatLiesUnderIt(): void
+    {
+        $footer = LayoutBuilder::lineWithRuns([['359', 609.0, 636.0], ['361', 656.0, 683.0]], self::FOOT, height: 13.0);
+        $pages = [[[...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), $footer], new PageNumbers([$this->mark(361, self::FOOT, 656.0, 683.0)], [361], 0, [$this->mark(359, self::FOOT, 609.0, 636.0)])]];
+
+        self::assertSame(['Fliesstext'], $this->texts($this->remove($pages)));
+    }
+
+    public function testKeepsALineWithACoveredNumberAndOtherText(): void
+    {
+        $footer = LayoutBuilder::lineWithRuns([['Hinweis', 94.0, 300.0], ['359', 609.0, 636.0], ['361', 656.0, 683.0]], self::FOOT, height: 13.0);
+        $pages = [[[...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), $footer], new PageNumbers([$this->mark(361, self::FOOT, 656.0, 683.0)], [361], 0, [$this->mark(359, self::FOOT, 609.0, 636.0)])]];
+
+        self::assertCount(2, $this->texts($this->remove($pages)));
+    }
+
     public function testKeepsANumberInTheFootThatNoMarkNames(): void
     {
         // The scheme found no number on this page: a number in the foot is never taken for one.

@@ -191,7 +191,7 @@ final class PageNumberAnalysis
     /**
      * @param list<array{PageNumberMark, int}> $candidates
      *
-     * @return list<array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>}>
+     * @return list<array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>, covered: list<array{PageNumberMark, int}>}>
      */
     private function buildSections(array $candidates): array
     {
@@ -219,7 +219,7 @@ final class PageNumberAnalysis
      *
      * @param list<array{PageNumberMark, int}> $run candidates that share an offset
      *
-     * @return list<array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>}>
+     * @return list<array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>, covered: list<array{PageNumberMark, int}>}>
      */
     private function buildSectionsOfRun(array $run): array
     {
@@ -283,7 +283,7 @@ final class PageNumberAnalysis
      *
      * @param list<array{PageNumberMark, int}> $run
      *
-     * @return array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>}|null
+     * @return array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>, covered: list<array{PageNumberMark, int}>}|null
      */
     private function buildSectionOfRun(array $run, string $zone): ?array
     {
@@ -309,6 +309,7 @@ final class PageNumberAnalysis
         return [
             'section' => new PageNumberSection($first, $last, $run[0][0]->offset(), $count === null ? null : (int) $count, PageNumberZone::from($zone), $sideOfEvenSlots, $sideOfOddSlots, count($pageIndexes)),
             'marks' => $run,
+            'covered' => [],
         ];
     }
 
@@ -412,9 +413,9 @@ final class PageNumberAnalysis
      * The section with the most numbered pages wins the pages it claims. A section that claims pages of a section
      * that has nearly as much support is not clear: both go, and so does everything that claims their pages later.
      *
-     * @param list<array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>}> $sections
+     * @param list<array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>, covered: list<array{PageNumberMark, int}>}> $sections
      *
-     * @return list<array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>}> in the order of the pages
+     * @return list<array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>, covered: list<array{PageNumberMark, int}>}> in the order of the pages
      */
     private function decideConflicts(array $sections): array
     {
@@ -434,6 +435,8 @@ final class PageNumberAnalysis
 
             if ($rivalIndex === null) {
                 $accepted[] = $candidate;
+            } elseif ($this->isDrawnOverTheSame($candidate, $accepted[$rivalIndex])) {
+                array_splice($accepted, $rivalIndex, 1, [$this->coverTheEarlier($candidate, $accepted[$rivalIndex])]);
             } elseif ($section->numberedPageCount >= self::MIN_SHARE_OF_RIVAL_TO_BE_UNCLEAR * $accepted[$rivalIndex]['section']->numberedPageCount) {
                 $blockedRanges[] = $accepted[$rivalIndex]['section'];
                 $blockedRanges[] = $section;
@@ -453,10 +456,10 @@ final class PageNumberAnalysis
      * A candidate on such a page that has the expected number is kept whatever zone and side it stands on; the pages
      * count as pages without a number otherwise. Only up to MAX_PAGES_WITHOUT_NUMBER_IN_SECTION pages are bridged.
      *
-     * @param list<array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>}> $sections in the order of the pages
+     * @param list<array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>, covered: list<array{PageNumberMark, int}>}> $sections in the order of the pages
      * @param list<array{PageNumberMark, int}>                                                $candidates
      *
-     * @return list<array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>}>
+     * @return list<array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>, covered: list<array{PageNumberMark, int}>}>
      */
     private function bridgeGaps(array $sections, array $candidates): array
     {
@@ -471,7 +474,7 @@ final class PageNumberAnalysis
                 $last = $entry['section']->firstPageIndex - 1;
                 $marks = $this->keepOneCandidatePerSlot(array_values(array_filter($candidates, static fn(array $candidate): bool => $candidate[1] >= $first && $candidate[1] <= $last && $candidate[0]->offset() === $previous->offset)));
                 $pageIndexes = array_unique(array_map(static fn(array $candidate): int => $candidate[1], $marks));
-                $bridged[] = ['section' => new PageNumberSection($first, $last, $previous->offset, $previous->pageCount, $previous->zone, $previous->sideOfEvenSlots, $previous->sideOfOddSlots, count($pageIndexes)), 'marks' => $marks];
+                $bridged[] = ['section' => new PageNumberSection($first, $last, $previous->offset, $previous->pageCount, $previous->zone, $previous->sideOfEvenSlots, $previous->sideOfOddSlots, count($pageIndexes)), 'marks' => $marks, 'covered' => []];
             }
 
             $bridged[] = $entry;
@@ -481,7 +484,74 @@ final class PageNumberAnalysis
     }
 
     /**
-     * @param list<array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>}> $accepted
+     * Two counts on the same pages in the same zone and on the same sides, where on every page they share the numbers of one count are drawn
+     * after those of the other, are a layer over a layer (a page that was laid over the one before it): the last drawn
+     * number is the visible one. A count that is drawn first on one page and last on another is not clear.
+     *
+     * @param array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>, covered: list<array{PageNumberMark, int}>} $first
+     * @param array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>, covered: list<array{PageNumberMark, int}>} $second
+     */
+    private function isDrawnOverTheSame(array $first, array $second): bool
+    {
+        if ($first['section']->zone !== $second['section']->zone
+            || $first['section']->sideOfEvenSlots !== $second['section']->sideOfEvenSlots
+            || $first['section']->sideOfOddSlots !== $second['section']->sideOfOddSlots) {
+            return false;
+        }
+
+        $order = $this->findDrawingOrder($first, $second);
+
+        return $order !== null && $order['sharedPages'] >= self::MIN_SHARE_OF_RIVAL_TO_BE_UNCLEAR * min($first['section']->numberedPageCount, $second['section']->numberedPageCount);
+    }
+
+    /**
+     * @param array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>, covered: list<array{PageNumberMark, int}>} $first
+     * @param array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>, covered: list<array{PageNumberMark, int}>} $second
+     *
+     * @return array{isFirstLater: bool, sharedPages: int}|null null when the counts share no page or are drawn in no one order
+     */
+    private function findDrawingOrder(array $first, array $second): ?array
+    {
+        $indexesOfFirst = [];
+
+        foreach ($first['marks'] as [$mark, $pageIndex]) {
+            $indexesOfFirst[$pageIndex] = $mark->fragmentIndex;
+        }
+
+        $isFirstLater = [];
+
+        foreach ($second['marks'] as [$mark, $pageIndex]) {
+            if (isset($indexesOfFirst[$pageIndex])) {
+                $isFirstLater[$pageIndex] = $indexesOfFirst[$pageIndex] > $mark->fragmentIndex;
+            }
+        }
+
+        $sharedPages = count($isFirstLater);
+
+        if ($sharedPages === 0 || count(array_unique($isFirstLater)) !== 1) {
+            return null;
+        }
+
+        return ['isFirstLater' => reset($isFirstLater), 'sharedPages' => $sharedPages];
+    }
+
+    /**
+     * @param array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>, covered: list<array{PageNumberMark, int}>} $candidate
+     * @param array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>, covered: list<array{PageNumberMark, int}>} $accepted
+     *
+     * @return array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>, covered: list<array{PageNumberMark, int}>} the count that is drawn last, with the marks of the other as covered
+     */
+    private function coverTheEarlier(array $candidate, array $accepted): array
+    {
+        $order = $this->findDrawingOrder($candidate, $accepted);
+        [$later, $earlier] = $order !== null && $order['isFirstLater'] ? [$candidate, $accepted] : [$accepted, $candidate];
+        $later['covered'] = [...$later['covered'], ...$earlier['marks'], ...$earlier['covered']];
+
+        return $later;
+    }
+
+    /**
+     * @param list<array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>, covered: list<array{PageNumberMark, int}>}> $accepted
      */
     private function findOverlappingIndex(PageNumberSection $section, array $accepted): ?int
     {
@@ -509,7 +579,7 @@ final class PageNumberAnalysis
     }
 
     /**
-     * @param list<array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>}> $sections
+     * @param list<array{section: PageNumberSection, marks: list<array{PageNumberMark, int}>, covered: list<array{PageNumberMark, int}>}> $sections
      * @param list<int>                                                                       $firstSlotsOfPages
      * @param list<float|null>                                                                $gutters
      */
@@ -524,16 +594,21 @@ final class PageNumberAnalysis
         foreach ($sections as $sectionIndex => $entry) {
             $section = $entry['section'];
             $marksOfPages = [];
+            $coveredOfPages = [];
 
             foreach ($entry['marks'] as [$mark, $pageIndex]) {
                 $marksOfPages[$pageIndex][] = $mark;
+            }
+
+            foreach ($entry['covered'] as [$mark, $pageIndex]) {
+                $coveredOfPages[$pageIndex][] = $mark;
             }
 
             for ($pageIndex = $section->firstPageIndex; $pageIndex <= $section->lastPageIndex; $pageIndex++) {
                 $slots = $gutters[$pageIndex] === null ? [$firstSlotsOfPages[$pageIndex]] : [$firstSlotsOfPages[$pageIndex], $firstSlotsOfPages[$pageIndex] + 1];
                 $expected = array_values(array_filter(array_map(static fn(int $slot): int => $slot + 1 + $section->offset, $slots), static fn(int $number): bool => $number >= 1));
 
-                $numbers[$pageIndex] = new PageNumbers($marksOfPages[$pageIndex] ?? [], $expected, $sectionIndex);
+                $numbers[$pageIndex] = new PageNumbers($marksOfPages[$pageIndex] ?? [], $expected, $sectionIndex, $coveredOfPages[$pageIndex] ?? []);
             }
         }
 

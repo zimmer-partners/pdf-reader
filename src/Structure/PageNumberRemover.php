@@ -55,6 +55,10 @@ final class PageNumberRemover implements StructureStage
 
         $kept = [];
         foreach ($draft->items as $position => $item) {
+            if (isset($markedLines[$position]) && $this->isOnlyMarks($draft, $item)) {
+                continue;
+            }
+
             if (isset($markedLines[$position])) {
                 if ($this->isRemovedWithItsMark($draft, $item, $markedLines[$position], $restKeys)) {
                     continue;
@@ -67,6 +71,36 @@ final class PageNumberRemover implements StructureStage
         }
 
         return $draft->withItems($kept);
+    }
+
+    /**
+     * The line consists of page numbers only, among them one that lies under the printed number (a layer of the page
+     * before that is still in the file): the line is no text.
+     */
+    private function isOnlyMarks(StructureDraft $draft, FlowItem $item): bool
+    {
+        $line = $item->line;
+        $numbers = $draft->pageNumberScheme?->numbersOfPage($item->pageIndex);
+
+        if ($line === null || $line->runs === [] || $numbers === null || $numbers->coveredMarks === []) {
+            return false;
+        }
+
+        $marks = [...$numbers->marks, ...$numbers->coveredMarks];
+
+        foreach ($line->runs as $run) {
+            $isMark = false;
+
+            foreach ($marks as $mark) {
+                $isMark = $isMark || ($run->left >= $mark->left - self::TOLERANCE && $run->right <= $mark->right + self::TOLERANCE && $line->top < $mark->top + $mark->height && $line->top + $line->height > $mark->top);
+            }
+
+            if (!$isMark) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

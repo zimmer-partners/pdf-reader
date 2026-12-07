@@ -176,6 +176,36 @@ final class PageNumberAnalysisTest extends TestCase
         self::assertSame([6], $this->numbersOf($scheme, 5));
     }
 
+    public function testTwoCountsDrawnOnTheSamePagesTheLastDrawnWinsAndTheOtherIsCovered(): void
+    {
+        // the budget draft of Zurich: a layer of the page before is still in the file under the visible number
+        $pages = [];
+
+        foreach ([1, 2, 3, 4] as $number) {
+            $pages[] = $this->page([$this->fragment((string) ($number + 358), 740.0, 500.0), $this->fragment((string) ($number + 360), 740.0, 560.0)]);
+        }
+
+        $scheme = $this->analyse($pages);
+
+        self::assertCount(1, $scheme->sections);
+        self::assertSame(360, $scheme->sections[0]->offset);
+        self::assertSame([363], $this->numbersOf($scheme, 2));
+        self::assertSame([361], array_map(static fn($mark): int => $mark->number, $scheme->numbersOfPage(2)->coveredMarks));
+    }
+
+    public function testTwoCountsOnTheSamePagesThatAreNotDrawnInOneOrderAreNotClear(): void
+    {
+        $pages = [];
+
+        foreach ([1, 2, 3, 4] as $number) {
+            $hidden = $this->fragment((string) ($number + 358), 740.0, 500.0);
+            $shown = $this->fragment((string) ($number + 360), 740.0, 560.0);
+            $pages[] = $this->page($number === 3 ? [$shown, $hidden] : [$hidden, $shown]);
+        }
+
+        self::assertSame([], $this->analyse($pages)->sections);
+    }
+
     public function testDigitsWithGapsAreAPageNumberWhenTheSchemeAgrees(): void
     {
         $scheme = $this->analyse($this->footerNumbers(['8', '9', '1 0', '1 1']));
@@ -524,9 +554,14 @@ final class PageNumberAnalysisTest extends TestCase
         self::assertSame(array_fill(0, 3, 29), array_map(static fn($section): int => $section->offset, $scheme->sections));
     }
 
-    public function testTwoNumbersOnEveryPageOfTheBudgetDraftOfZurichAreNotClear(): void
+    public function testTheBudgetDraftOfZurichShowsTheLastDrawnOfTwoNumbersOnEveryPage(): void
     {
-        self::assertSame([], $this->analyse(LayoutFixture::pages('zh-budgetentwurf-2027-p1-p6'))->sections);
+        $scheme = $this->analyse(LayoutFixture::pages('zh-budgetentwurf-2027-p1-p6'));
+
+        self::assertCount(1, $scheme->sections);
+        self::assertSame([361], $this->numbersOf($scheme, 0));
+        self::assertSame([359], array_map(static fn($mark): int => $mark->number, $scheme->numbersOfPage(0)->coveredMarks));
+        self::assertSame([366], $this->numbersOf($scheme, 5));
     }
 
     public function testADocumentWithoutPageNumbersHasNoSection(): void
