@@ -64,6 +64,12 @@ if (!is_dir($outputDirectory)) {
 
 // Older git states have no ColumnReading and are run with their own standard reading.
 $columnReading = class_exists(ColumnReading::class) ? ColumnReading::from($columnReadingName) : null;
+
+if ($columnReading === null && $columnReadingName === 'measured') {
+    fwrite(STDERR, "This git state has no column reading, so \"measured\" cannot be run with it.\n");
+    exit(1);
+}
+
 $hasColumnAnalysis = class_exists(ColumnAnalysis::class);
 
 foreach ($store->recordedIds() as $id) {

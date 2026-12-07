@@ -55,7 +55,7 @@ final class CorpusRun
 
         try {
             $this->runner->run(
-                [PHP_BINARY, '-d', 'memory_limit=' . self::WORKER_MEMORY_LIMIT, '-d', 'display_errors=stderr', '-f', $this->workerScript, '--', $source, $this->store->root, $directory, $columns],
+                [PHP_BINARY, '-d', 'memory_limit=' . self::WORKER_MEMORY_LIMIT, '-d', 'display_errors=stderr', '-f', $this->workerScript, '--', $source, $this->store->root, $directory, ...($columns === 'measured' ? [$columns] : [])],
                 '',
                 self::WORKER_TIMEOUT_SECONDS,
                 1_000_000,

@@ -64,6 +64,16 @@ final class CorpusWorkerTest extends TestCase
         self::assertStringContainsString('splitter|measured', implode("\n", $output));
     }
 
+    public function testFailsForAGitStateWithoutColumnReadingWhenMeasuredIsAsked(): void
+    {
+        mkdir($this->root . '/old/src', 0700, true);
+
+        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(self::REPOSITORY . '/bin/corpus-structure') . ' ' . escapeshellarg($this->root . '/old') . ' ' . escapeshellarg($this->root . '/store') . ' ' . escapeshellarg($this->root . '/out') . ' measured 2>&1', $output, $status);
+
+        self::assertSame(1, $status);
+        self::assertStringContainsString('no column reading', implode("\n", $output));
+    }
+
     private function wrapped(string $name): string
     {
         return (string) file_get_contents(self::FIXTURES . '/layout/columns/' . $name . '.xml');
