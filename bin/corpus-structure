@@ -144,10 +144,13 @@ function measurePages(object $layout, object $profile): ?string
 
     $zoneShare = 0.12;
     $numbersByPage = [];
+    $sidesByPage = [];
     $linesByPage = [];
 
     foreach ($layout->pages as $index => $page) {
-        $numbersByPage[$index] = array_map(static fn($mark): int => $mark->number, $scheme->numbersOfPage($index)->marks);
+        $marks = $scheme->numbersOfPage($index)->marks;
+        $numbersByPage[$index] = array_map(static fn($mark): int => $mark->number, $marks);
+        $sidesByPage[$index] = array_map(static fn($mark): int => ($mark->left + $mark->right) / 2 >= $page->width / 2 ? 1 : 0, $marks);
         $linesByPage[$index] = [];
     }
 
@@ -165,7 +168,7 @@ function measurePages(object $layout, object $profile): ?string
         }
     }
 
-    return PagesJsonFormatter::json($numbersByPage, $linesByPage);
+    return PagesJsonFormatter::json($numbersByPage, $linesByPage, $sidesByPage);
 }
 
 /**

@@ -34,7 +34,7 @@ A stage `PageNumberRemover` replaces `RunningHeaderRemover` in a `Scheme` profil
 
 ## 4. Measure
 
-- **Reference** `tests/Corpus/pages.tsv`: document id, PDF page, expected (the printed number, `-` for none, `a+b` for a spread), note. Claude drafts it from the page images, the user confirms it next to the PDF pages, as with the columns.
+- **Reference** `tests/Corpus/pages.tsv`: document id, PDF page, expected (the printed number, `-` for none, `a+b` for a spread, where `-` for a half means that half prints no number: `-+1`, `2+-`, `-+-`; the count may start on the right page), note. Claude drafts it from the page images, the user confirms it next to the PDF pages, as with the columns.
 - `bin/corpus pages [SNAPSHOT]` prints `pages right: scheme n/N` and the number of header and footer lines that stay in the output. The worker writes `<id>.pages.json` when the layout has an analysis, and `bin/corpus run --pages pattern|scheme` runs a snapshot with the other reading (as `--columns`).
 - Documents: budget report (offset 2, 8 pages without a number), Finanzkommission (restart), EFD (`n/5`), BVB (spreads), Basel-Landschaft, Zürich.
 - Every removed line that is not a bare page number is listed in the report of the tuning and looked at by eye.

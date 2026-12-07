@@ -18,8 +18,8 @@ final readonly class PageReference
 
     /**
      * @param self::NUMBER|self::NONE|self::SPREAD $kind
-     * @param list<int>                            $numbers the printed numbers: one, none or two (left, right)
-     * @param string                               $label   the expectation as written: "5", "-" or "12+13"
+     * @param list<int|null>                       $numbers the printed numbers: one, none or two (left, right; null for a spread half without a number)
+     * @param string                               $label   the expectation as written: "5", "-", "12+13" or "-+13"
      */
     public function __construct(
         public string $documentId,

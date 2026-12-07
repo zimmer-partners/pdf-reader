@@ -7,7 +7,7 @@ namespace PdfReader\Corpus;
 /**
  * Loads the reference of pages: a tab separated file with `#` comment lines and one line per page (document id, PDF
  * page, expected, note). Expected is the printed page number (`5`), `-` for a page without one, or `a+b` for the two
- * numbers of a double-page spread.
+ * numbers of a double-page spread, where `-` stands for a half without a number (`-+1`, `2+-`, `-+-`).
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
@@ -16,7 +16,7 @@ final class PageReferenceSet
     private const int FIELDS = 4;
     private const string FILE_NAME = 'the reference of pages';
     private const string NUMBER_PATTERN = '/^[1-9]\d*$/D';
-    private const string SPREAD_PATTERN = '/^([1-9]\d*)\+([1-9]\d*)$/D';
+    private const string SPREAD_PATTERN = '/^([1-9]\d*|-)\+([1-9]\d*|-)$/D';
     private const string NO_NUMBER = '-';
     private const string BYTE_ORDER_MARK = "\xEF\xBB\xBF";
     private const string LINE_BREAK_PATTERN = '/\r?\n/';
@@ -77,9 +77,14 @@ final class PageReferenceSet
         }
 
         if (preg_match(self::SPREAD_PATTERN, $expected, $match) === 1) {
-            return new PageReference($documentId, $pdfPage, PageReference::SPREAD, [(int) $match[1], (int) $match[2]], $expected, $note);
+            return new PageReference($documentId, $pdfPage, PageReference::SPREAD, [self::halfNumber($match[1]), self::halfNumber($match[2])], $expected, $note);
         }
 
         throw new \InvalidArgumentException(sprintf('Line %d of %s: "%s" is not a page number, "-" or "a+b"', $number, self::FILE_NAME, $expected));
+    }
+
+    private static function halfNumber(string $half): ?int
+    {
+        return $half === self::NO_NUMBER ? null : (int) $half;
     }
 }

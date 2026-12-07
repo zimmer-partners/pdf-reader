@@ -42,6 +42,30 @@ final class PageMeasureTest extends TestCase
         self::assertFalse($measure->score($reference, ['numbers' => [13], 'linesLeft' => []])->isRight);
     }
 
+    public function testASpreadHalfWithoutNumberExpectsNoNumberOnThatHalf(): void
+    {
+        $measure = new PageMeasure();
+        $onRight = $this->reference(PageReference::SPREAD, [null, 1], '-+1');
+
+        $score = $measure->score($onRight, ['numbers' => [1], 'sides' => [1], 'linesLeft' => []]);
+        self::assertTrue($score->isRight);
+        self::assertSame('-+1', $score->measured);
+        self::assertFalse($measure->score($onRight, ['numbers' => [1], 'sides' => [0], 'linesLeft' => []])->isRight);
+        self::assertFalse($measure->score($onRight, ['numbers' => [7, 1], 'sides' => [0, 1], 'linesLeft' => []])->isRight);
+
+        $onLeft = $this->reference(PageReference::SPREAD, [2, null], '2+-');
+        self::assertTrue($measure->score($onLeft, ['numbers' => [2], 'sides' => [0], 'linesLeft' => []])->isRight);
+        self::assertFalse($measure->score($onLeft, ['numbers' => [2], 'sides' => [1], 'linesLeft' => []])->isRight);
+    }
+
+    public function testASpreadWithoutNumbersOnBothHalvesReadsAsTwoDashes(): void
+    {
+        $score = (new PageMeasure())->score($this->reference(PageReference::SPREAD, [null, null], '-+-'), ['numbers' => [], 'sides' => [], 'linesLeft' => []]);
+
+        self::assertTrue($score->isRight);
+        self::assertSame('-+-', $score->measured);
+    }
+
     public function testAMissingPageIsWrong(): void
     {
         $score = (new PageMeasure())->score($this->reference(PageReference::NUMBER, [5]), null);
@@ -51,10 +75,10 @@ final class PageMeasureTest extends TestCase
     }
 
     /**
-     * @param list<int> $numbers
+     * @param list<int|null> $numbers
      */
-    private function reference(string $kind, array $numbers): PageReference
+    private function reference(string $kind, array $numbers, ?string $label = null): PageReference
     {
-        return new PageReference('doc', 1, $kind, $numbers, $numbers === [] ? '-' : implode('+', $numbers), '');
+        return new PageReference('doc', 1, $kind, $numbers, $label ?? ($numbers === [] ? '-' : implode('+', $numbers)), '');
     }
 }

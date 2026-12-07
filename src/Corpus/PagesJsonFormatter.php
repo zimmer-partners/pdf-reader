@@ -17,10 +17,11 @@ final class PagesJsonFormatter
     /**
      * @param list<list<int>>                    $numbersByPage   the printed numbers of every page: none, one, or two on a spread
      * @param list<list<array{string, string}>>  $linesLeftByPage for every page the lines that stay in a zone as [zone, text]
+     * @param list<list<int>>                    $sidesByPage     for every page the half (0 left, 1 right) of each of its numbers; empty when not known
      *
      * @throws \InvalidArgumentException when the two lists have different lengths
      */
-    public static function json(array $numbersByPage, array $linesLeftByPage): string
+    public static function json(array $numbersByPage, array $linesLeftByPage, array $sidesByPage = []): string
     {
         if (count($numbersByPage) !== count($linesLeftByPage)) {
             throw new \InvalidArgumentException('Numbers and lines must be given for the same pages');
@@ -32,6 +33,7 @@ final class PagesJsonFormatter
             $pages[] = [
                 'page' => $index + 1,
                 'numbers' => $numbers,
+                ...($sidesByPage === [] ? [] : ['sides' => $sidesByPage[$index] ?? []]),
                 'linesLeft' => array_map(static fn(array $line): array => ['zone' => $line[0], 'text' => $line[1]], $linesLeftByPage[$index]),
             ];
         }

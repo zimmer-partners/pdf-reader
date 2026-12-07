@@ -41,6 +41,17 @@ final class PageReferenceSetTest extends TestCase
         self::assertSame([PageReference::SPREAD, [12, 13], '12+13'], [$references[2]->kind, $references[2]->numbers, $references[2]->label]);
     }
 
+    public function testAHalfWithoutNumberInASpreadIsADash(): void
+    {
+        file_put_contents($this->file, "doc\t5\t-+1\tn\ndoc\t6\t2+-\tn\ndoc\t7\t-+-\tn\n");
+
+        $references = PageReferenceSet::fromFile($this->file);
+
+        self::assertSame([PageReference::SPREAD, [null, 1], '-+1'], [$references[0]->kind, $references[0]->numbers, $references[0]->label]);
+        self::assertSame([PageReference::SPREAD, [2, null], '2+-'], [$references[1]->kind, $references[1]->numbers, $references[1]->label]);
+        self::assertSame([PageReference::SPREAD, [null, null], '-+-'], [$references[2]->kind, $references[2]->numbers, $references[2]->label]);
+    }
+
     public function testAMissingFileIsNamedInTheError(): void
     {
         $this->expectException(\InvalidArgumentException::class);
@@ -59,7 +70,7 @@ final class PageReferenceSetTest extends TestCase
         yield 'bad page' => ["doc\tx\t2\tn", 'page must be'];
         yield 'zero is no number' => ["doc\t1\t0\tn", '"0" is not'];
         yield 'text' => ["doc\t1\tiv\tn", '"iv" is not'];
-        yield 'spread with a gap' => ["doc\t1\t-+5\tn", '"-+5" is not'];
+        yield 'spread half with zero' => ["doc\t1\t0+5\tn", '"0+5" is not'];
         yield 'three halves' => ["doc\t1\t1+2+3\tn", '"1+2+3" is not'];
     }
 

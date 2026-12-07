@@ -22,6 +22,13 @@ final class PagesJsonFormatterTest extends TestCase
         ], json_decode($json, true));
     }
 
+    public function testWritesTheHalvesOfTheNumbersWhenTheyAreGiven(): void
+    {
+        $json = PagesJsonFormatter::json([[1], []], [[], []], [[1], []]);
+
+        self::assertSame([[1], []], array_column(json_decode($json, true)['pages'], 'sides'));
+    }
+
     public function testNumbersAndLinesMustBeGivenForTheSamePages(): void
     {
         $this->expectException(\InvalidArgumentException::class);
