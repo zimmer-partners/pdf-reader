@@ -20,10 +20,6 @@ use PdfReader\Profile\Conventions;
  */
 final class RunningHeaderRemover implements StructureStage
 {
-    private const ZONE_SHARE = 0.12;
-    private const MIN_REPEATING_PAGES = 3;
-    private const MIN_REPEATING_SHARE = 0.25;
-
     private readonly string $pageNumberPattern;
     /** A page number that cannot be anything else: with the page word. "14 / 21" can be two tram lines in a table. */
     private readonly string $labelledPageNumberPattern;
@@ -36,20 +32,18 @@ final class RunningHeaderRemover implements StructureStage
 
     public function apply(StructureDraft $draft): StructureDraft
     {
-        $pagesByKey = $this->pagesOfRepeatedLines($draft);
-        $pageCount = $this->pageCount($draft);
-        $minimumPages = max(self::MIN_REPEATING_PAGES, (int) ceil(self::MIN_REPEATING_SHARE * $pageCount));
+        $repeatedLines = RepeatedLines::of($draft);
 
         $kept = [];
         foreach ($draft->items as $item) {
-            if ($item->line !== null && $this->isInHeaderOrFooterZone($item)) {
+            if ($item->line !== null && HeaderFooterZone::contains($item)) {
                 $text = $item->line->text;
 
-                if (preg_match($this->pageNumberPattern, $text) === 1 || count($pagesByKey[$this->repetitionKey($text)] ?? []) >= $minimumPages) {
+                if (preg_match($this->pageNumberPattern, $text) === 1 || $repeatedLines->includes($text)) {
                     continue;
                 }
 
-                if ($this->isInFooterZone($item) && $this->endsInAPageNumberOfItsOwn($item->line)) {
+                if (HeaderFooterZone::isInFooter($item) && $this->endsInAPageNumberOfItsOwn($item->line)) {
                     continue;
                 }
             }
@@ -58,40 +52,6 @@ final class RunningHeaderRemover implements StructureStage
         }
 
         return $draft->withItems($kept);
-    }
-
-    /**
-     * @return array<string, array<int, true>> for every line in a zone the pages it appears on
-     */
-    private function pagesOfRepeatedLines(StructureDraft $draft): array
-    {
-        $pagesByKey = [];
-
-        foreach ($draft->items as $item) {
-            if ($item->line !== null && $this->isInHeaderOrFooterZone($item)) {
-                $pagesByKey[$this->repetitionKey($item->line->text)][$item->pageIndex] = true;
-            }
-        }
-
-        return $pagesByKey;
-    }
-
-    private function isInHeaderOrFooterZone(FlowItem $item): bool
-    {
-        $line = $item->line;
-
-        if ($line === null || $item->pageHeight <= 0.0) {
-            return false;
-        }
-
-        return $line->top < self::ZONE_SHARE * $item->pageHeight || $this->isInFooterZone($item);
-    }
-
-    private function isInFooterZone(FlowItem $item): bool
-    {
-        $line = $item->line;
-
-        return $line !== null && $item->pageHeight > 0.0 && $line->top + $line->height > (1 - self::ZONE_SHARE) * $item->pageHeight;
     }
 
     /**
@@ -104,27 +64,5 @@ final class RunningHeaderRemover implements StructureStage
         }
 
         return preg_match($this->labelledPageNumberPattern, trim($line->runs[array_key_last($line->runs)]->text)) === 1;
-    }
-
-    /**
-     * The page count of the layout, so that trailing pages without text count; at least the pages that carry items.
-     */
-    private function pageCount(StructureDraft $draft): int
-    {
-        $pageCount = $draft->pageCount;
-
-        foreach ($draft->items as $item) {
-            $pageCount = max($pageCount, $item->pageIndex + 1);
-        }
-
-        return $pageCount;
-    }
-
-    /**
-     * Lines that differ only in digits ("Seite 2/16", "Seite 3/16") count as the same line.
-     */
-    private function repetitionKey(string $text): string
-    {
-        return (string) preg_replace('/\d+/u', '0', mb_strtolower($text));
     }
 }

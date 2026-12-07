@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Structure;
+
+/**
+ * The lines in the header or footer zone that appear on enough pages to count as running: on at least three pages and
+ * on at least a quarter of all pages, because a document merged from several PDFs carries the header of its first part
+ * only. Lines that differ only in digits ("Seite 2/16", "Seite 3/16") count as the same line.
+ *
+ * @internal Helper of the structure stages, not part of the public API.
+ */
+final readonly class RepeatedLines
+{
+    private const MIN_REPEATING_PAGES = 3;
+    private const MIN_REPEATING_SHARE = 0.25;
+
+    /**
+     * @param array<string, array<int, true>> $pagesByKey for every line in a zone the pages it appears on
+     */
+    private function __construct(
+        private array $pagesByKey,
+        private int $minimumPages,
+    ) {}
+
+    public static function of(StructureDraft $draft): self
+    {
+        $pagesByKey = [];
+        $pageCount = $draft->pageCount;
+
+        foreach ($draft->items as $item) {
+            $pageCount = max($pageCount, $item->pageIndex + 1);
+
+            if ($item->line !== null && HeaderFooterZone::contains($item)) {
+                $pagesByKey[self::keyOf($item->line->text)][$item->pageIndex] = true;
+            }
+        }
+
+        return new self($pagesByKey, max(self::MIN_REPEATING_PAGES, (int) ceil(self::MIN_REPEATING_SHARE * $pageCount)));
+    }
+
+    public function includes(string $text): bool
+    {
+        return count($this->pagesByKey[self::keyOf($text)] ?? []) >= $this->minimumPages;
+    }
+
+    /**
+     * Lines that differ only in digits and case have the same key.
+     */
+    public static function keyOf(string $text): string
+    {
+        return (string) preg_replace('/\d+/u', '0', mb_strtolower($text));
+    }
+}
