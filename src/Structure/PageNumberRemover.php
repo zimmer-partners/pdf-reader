@@ -32,7 +32,7 @@ use PdfReader\Profile\Conventions;
 final class PageNumberRemover implements StructureStage
 {
     /** Positions of a mark and of a line are fragments of the same page: this much (pixels) is rounding. */
-    private const TOLERANCE = 1.5;
+    private const POSITION_TOLERANCE_PX = 1.5;
 
     private const MIN_OTHER_PAGES_WITH_THE_REST = 2;
 
@@ -74,15 +74,15 @@ final class PageNumberRemover implements StructureStage
     }
 
     /**
-     * The line consists of page numbers only, among them one that lies under the printed number (a layer of the page
-     * before that is still in the file): the line is no text.
+     * The line consists of page numbers only (the printed numbers of a spread, or a printed number and one that lies
+     * under it: a layer of the page before that is still in the file): the line is no text.
      */
     private function isOnlyMarks(StructureDraft $draft, FlowItem $item): bool
     {
         $line = $item->line;
         $numbers = $draft->pageNumberScheme?->numbersOfPage($item->pageIndex);
 
-        if ($line === null || $line->runs === [] || $numbers === null || $numbers->coveredMarks === []) {
+        if ($line === null || $line->runs === [] || $numbers === null) {
             return false;
         }
 
@@ -92,7 +92,7 @@ final class PageNumberRemover implements StructureStage
             $isMark = false;
 
             foreach ($marks as $mark) {
-                $isMark = $isMark || ($run->left >= $mark->left - self::TOLERANCE && $run->right <= $mark->right + self::TOLERANCE && $line->top < $mark->top + $mark->height && $line->top + $line->height > $mark->top);
+                $isMark = $isMark || ($run->left >= $mark->left - self::POSITION_TOLERANCE_PX && $run->right <= $mark->right + self::POSITION_TOLERANCE_PX && $line->top < $mark->top + $mark->height && $line->top + $line->height > $mark->top);
             }
 
             if (!$isMark) {
@@ -149,8 +149,8 @@ final class PageNumberRemover implements StructureStage
         foreach ($positions as $position) {
             $line = $draft->items[$position]->line;
 
-            if ($line === null || $middle < $line->top - self::TOLERANCE || $middle > $line->top + $line->height + self::TOLERANCE
-                || $mark->left < $line->left - self::TOLERANCE || $mark->right > $line->right + self::TOLERANCE) {
+            if ($line === null || $middle < $line->top - self::POSITION_TOLERANCE_PX || $middle > $line->top + $line->height + self::POSITION_TOLERANCE_PX
+                || $mark->left < $line->left - self::POSITION_TOLERANCE_PX || $mark->right > $line->right + self::POSITION_TOLERANCE_PX) {
                 continue;
             }
 
@@ -207,13 +207,13 @@ final class PageNumberRemover implements StructureStage
             return false;
         }
 
-        $isBare = $mark->left <= $line->left + self::TOLERANCE && $mark->right >= $line->right - self::TOLERANCE;
+        $isBare = $mark->left <= $line->left + self::POSITION_TOLERANCE_PX && $mark->right >= $line->right - self::POSITION_TOLERANCE_PX;
 
         if ($isBare) {
             return true;
         }
 
-        $isAtTheEnd = $mark->right >= $line->right - self::TOLERANCE;
+        $isAtTheEnd = $mark->right >= $line->right - self::POSITION_TOLERANCE_PX;
 
         if ($isAtTheEnd && $mark->isLabelled && $mark->zone === PageNumberZone::Footer) {
             return true;
@@ -230,7 +230,7 @@ final class PageNumberRemover implements StructureStage
         $line = $item->line;
         $scheme = $draft->pageNumberScheme;
         $numbers = $scheme?->numbersOfPage($item->pageIndex);
-        $isAtAnEnd = $line !== null && ($mark->right >= $line->right - self::TOLERANCE || $mark->left <= $line->left + self::TOLERANCE);
+        $isAtAnEnd = $line !== null && ($mark->right >= $line->right - self::POSITION_TOLERANCE_PX || $mark->left <= $line->left + self::POSITION_TOLERANCE_PX);
 
         if ($line === null || $scheme === null || $numbers === null || !$isAtAnEnd || !in_array($mark->number, $numbers->expectedNumbers, true)) {
             return false;
@@ -265,8 +265,8 @@ final class PageNumberRemover implements StructureStage
         $rest = [];
 
         foreach ($line->runs as $run) {
-            $isBesideTheMark = $run->right <= $mark->left + self::TOLERANCE || $run->left >= $mark->right - self::TOLERANCE;
-            $isInsideTheMark = $run->left >= $mark->left - self::TOLERANCE && $run->right <= $mark->right + self::TOLERANCE;
+            $isBesideTheMark = $run->right <= $mark->left + self::POSITION_TOLERANCE_PX || $run->left >= $mark->right - self::POSITION_TOLERANCE_PX;
+            $isInsideTheMark = $run->left >= $mark->left - self::POSITION_TOLERANCE_PX && $run->right <= $mark->right + self::POSITION_TOLERANCE_PX;
 
             if ($isInsideTheMark) {
                 continue;

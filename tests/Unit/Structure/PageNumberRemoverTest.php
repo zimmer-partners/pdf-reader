@@ -152,6 +152,46 @@ final class PageNumberRemoverTest extends TestCase
         self::assertSame(['Fliesstext', 'Fliesstext', 'Fliesstext', 'Fliesstext'], $this->texts($this->remove($pages)));
     }
 
+    public function testRemovesALineOfTwoMarksOfASpreadThatNoNumberLiesUnder(): void
+    {
+        $footer = LayoutBuilder::lineWithRuns([['10', 94.0, 110.0], ['11', 900.0, 916.0]], self::FOOT, height: 13.0);
+        $numbers = new PageNumbers([$this->mark(10, self::FOOT, 94.0, 110.0), $this->mark(11, self::FOOT, 900.0, 916.0)], [10, 11], 0, [], 600.0);
+
+        self::assertSame(['Fliesstext'], $this->texts($this->remove([[[...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), $footer], $numbers]])));
+    }
+
+    public function testFindsTheLineOfAMarkThatSticksOutOfItByARoundingError(): void
+    {
+        // the fragment of the mark is 1 pixel wider than the line that holds it
+        $pages = [[[...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), $this->bare('5', self::FOOT)], $this->numbers(5, [$this->mark(5, self::FOOT, 94.0, 111.0)])]];
+
+        self::assertSame(['Fliesstext'], $this->texts($this->remove($pages)));
+    }
+
+    public function testDoesNotTakeALineForTheLineOfAMarkThatSticksOutOfItByMoreThanARoundingError(): void
+    {
+        $pages = [[[...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), $this->bare('5', self::FOOT)], $this->numbers(5, [$this->mark(5, self::FOOT, 94.0, 115.0)])]];
+
+        self::assertSame(['Fliesstext', '5'], $this->texts($this->remove($pages)));
+    }
+
+    public function testRemovesAHeaderThatRecursOnExactlyTwoOtherPagesOfTheSection(): void
+    {
+        $pages = $this->headerPages(['Nichtzweckgebundene Positionen', 'Nichtzweckgebundene Positionen', 'Nichtzweckgebundene Positionen']);
+
+        self::assertSame(['Fliesstext', 'Fliesstext', 'Fliesstext'], $this->texts($this->remove($pages)));
+    }
+
+    public function testKeepsAHeaderWhoseTitleRecursOnOtherPagesOfAnotherSectionOnly(): void
+    {
+        $pages = $this->headerPages(['Titel', 'Titel', 'Titel']);
+        foreach ([1, 2] as $index) {
+            $pages[$index][1] = new PageNumbers($pages[$index][1]->marks, $pages[$index][1]->expectedNumbers, 1);
+        }
+
+        self::assertContains('Titel 301', $this->texts($this->remove($pages)));
+    }
+
     public function testKeepsLinesOutsideOfTheZones(): void
     {
         $pages = [[[...LayoutBuilder::bodyLines(['5'], 300.0)], $this->numbers(5, [$this->mark(5, self::FOOT, 94.0, 110.0)])]];
