@@ -7,6 +7,7 @@ namespace PdfReader\Tests\Unit\Cache;
 use InvalidArgumentException;
 use PdfReader\Cache\CacheKey;
 use PdfReader\Exception\PdfFileNotReadableException;
+use PdfReader\Profile\ColumnReading;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\HeadingDetector;
 use PdfReader\Structure\RunningHeaderRemover;
@@ -52,6 +53,26 @@ final class CacheKeyTest extends TestCase
         $secondKey = CacheKey::forPdfAndProfile('second content', Profile::standard());
 
         self::assertNotSame($firstKey->value, $secondKey->value);
+    }
+
+    public function testMakesAnotherKeyWhenOnlyTheColumnReadingOfTheProfileDiffers(): void
+    {
+        $splitter = new Profile('test', '1', [new HeadingDetector()]);
+        $measured = new Profile('test', '1', [new HeadingDetector()], columnReading: ColumnReading::Measured);
+
+        self::assertNotSame(CacheKey::forPdfAndProfile('pdf', $splitter)->value, CacheKey::forPdfAndProfile('pdf', $measured)->value);
+        self::assertSame(
+            CacheKey::forPdfAndProfile('pdf', $measured)->value,
+            CacheKey::forPdfAndProfile('pdf', new Profile('test', '1', [new HeadingDetector()], columnReading: ColumnReading::Measured))->value,
+        );
+    }
+
+    public function testTheKeyOfTheSplitterReadingStaysTheSameAsBeforeTheColumnReadingExisted(): void
+    {
+        $profile = new Profile('test', '1', [new HeadingDetector()]);
+        $parts = json_encode([CacheKey::FORMAT_VERSION, hash('sha256', 'pdf'), 'test', '1', [HeadingDetector::class]], JSON_THROW_ON_ERROR);
+
+        self::assertSame(hash('sha256', $parts), CacheKey::forPdfAndProfile('pdf', $profile)->value);
     }
 
     public function testMakesAnotherKeyFromPdfBytesWhenTheProfileVersionChanges(): void
