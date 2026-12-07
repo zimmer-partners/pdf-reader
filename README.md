@@ -97,6 +97,7 @@ The profile version gets the suffix `+page-numbers-scheme`, `CacheKey` carries t
 - A page without any number outside a section, a stamp at the foot (`v2021... 1`) and a section with fewer than three numbered pages (two with the page word) have no scheme and keep their lines.
 - Where two layers lie on a page, the one drawn last counts as visible; a page that covers it with a white box is not seen.
 - Header and footer lines that are body text (the zone is a share of the page height) stay as text; they are not page furniture.
+- Where the running header at a page break is removed, a list that runs over several pages is one list for `ListDetector` (with the pattern reading the header line between the pages ends it). Its indentation ranking is per list, so bullets of pages with alternating margins (`bs-budget-2027`, pages 19 to 21: the bullets stand at x=313 on odd pages and x=305 on even ones) come out as a mix of `[LI1]` and `[LI2]`: 20 items of that document are level 2 with `Scheme` and none with the standard reading (checked with `run 1.3.0 HEAD --pages scheme`). Ranking per page in `ListDetector` would fix it but touches the standard path; planned for 1.4.0 or later.
 - A document with a long run of pages without a number (more than 12 in a row) starts a new section.
 
 Compare the readings on your own documents with the corpus tool: `bin/corpus run BASE HEAD --columns measured`, `bin/corpus columns` (the analysis against the reference of `tests/Corpus/columns.tsv`) and `bin/corpus tables A B`.
