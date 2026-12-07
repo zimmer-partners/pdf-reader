@@ -507,25 +507,24 @@ final class PopplerXmlLayoutReaderTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string}>
+     * @return iterable<string, array{string, int}>
      */
     public static function tablePagesTakenForColumnsBySplitter(): iterable
     {
-        yield 'budget Basel-Stadt p. 103' => ['bs-budget-2027-p103'];
-        yield 'Aufgaben- und Finanzplan Basel-Landschaft p. 154' => ['bl-afp-2027-2030-p154'];
-        yield 'Finanzkommission p. 7' => ['bs-fkom-budget-2027-p7'];
+        yield 'budget Basel-Stadt p. 103 (four notes in the margin)' => ['bs-budget-2027-p103', 4];
+        yield 'Aufgaben- und Finanzplan Basel-Landschaft p. 154' => ['bl-afp-2027-2030-p154', 0];
+        yield 'Finanzkommission p. 7 (cells at the right edge stay)' => ['bs-fkom-budget-2027-p7', 0];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('tablePagesTakenForColumnsBySplitter')]
-    public function testWithMeasuredColumnsTheRowsOfATablePageStayWhole(string $name): void
+    public function testWithMeasuredColumnsTheRowsOfATablePageStayWhole(string $name, int $notesInTheMargin): void
     {
         $xml = $this->columnFixture($name);
         $rows = FragmentRows::of($this->reader->readFragments($xml)[0]->fragments);
 
         $measured = new PopplerXmlLayoutReader(ColumnReading::Measured)->read($xml)->pages[0]->lines;
 
-        self::assertGreaterThanOrEqual(count($rows), count($measured), 'only notes in the margin leave their rows');
-        self::assertLessThanOrEqual(count($rows) + 4, count($measured));
+        self::assertCount(count($rows) + $notesInTheMargin, $measured, 'only the notes in the margin leave their rows');
         self::assertGreaterThan(count($measured), count($this->reader->read($xml)->pages[0]->lines), 'the splitter cuts the table');
     }
 
@@ -535,10 +534,17 @@ final class PopplerXmlLayoutReaderTest extends TestCase
 
         self::assertContains('333 Abschreibung Kleininvestitionen -389.9 -371.7 -506.2 -134.6 -36.2% -116.3 -29.8%', $lines);
         self::assertContains('Betriebsaufwand -26’774.1 -30’199.6 -30’374.7 -175.1 -0.6% -3’600.7 -13.4%', $lines);
-        self::assertContains('BVDBVD', $lines);
-        self::assertContains('1', $lines);
-        self::assertGreaterThan(array_search('5 Investitionsausgaben -71’525.8 -90’460.0 -62’600.0 27’860.0 30.8% 8’925.8 12.5%', $lines, true), array_search('BVDBVD', $lines, true), 'the notes follow the rows of the tables');
+        self::assertSame(['1', 'BVDBVD', '2', '3'], array_slice($lines, -4), 'the notes follow the rows of all tables, in reading order');
+        self::assertSame('5 Investitionsausgaben -71’525.8 -90’460.0 -62’600.0 27’860.0 30.8% 8’925.8 12.5%', $lines[count($lines) - 5]);
         self::assertContains('40 Fiskalertrag 15’769.2 16’000.0 16’000.0 0.0 0.0% 230.8 1.5%', $lines);
+    }
+
+    public function testWithMeasuredColumnsTheCellsAtTheRightEdgeOfATableStayInTheirRows(): void
+    {
+        $lines = array_map(static fn($line): string => $line->text, new PopplerXmlLayoutReader(ColumnReading::Measured)->read($this->columnFixture('bs-fkom-budget-2027-p7'))->pages[0]->lines);
+
+        self::assertCount(1, array_filter($lines, static fn(string $line): bool => str_contains($line, '<-100.0%') && strlen($line) > strlen('<-100.0%') + 5));
+        self::assertCount(1, array_filter($lines, static fn(string $line): bool => str_contains($line, '0.2 PP') && strlen($line) > strlen('0.2 PP') + 5));
     }
 
     public function testWithMeasuredColumnsTheLeftPageOfASpreadIsReadBeforeTheRightPage(): void

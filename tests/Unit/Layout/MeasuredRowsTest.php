@@ -46,6 +46,50 @@ final class MeasuredRowsTest extends TestCase
         self::assertSame('right column running text more 0', $texts[26]);
     }
 
+    public function testASparseLastColumnOfATableStaysInItsRows(): void
+    {
+        $fragments = [];
+
+        for ($row = 0; $row < 8; ++$row) {
+            $top = 100 + $row * 15;
+            array_push($fragments, $this->fragment("Posten {$row}", $top, 50, 200), $this->fragment("1'234", $top, 260, 300), $this->fragment("2'345", $top, 340, 380));
+
+            if ($row % 3 === 0) {
+                $fragments[] = $this->fragment("Bemerkung {$row}", $top, 420, 520);
+            }
+        }
+
+        $regions = [new Region(100.0, 220.0, [['left' => 50.0, 'right' => 200.0], ['left' => 260.0, 'right' => 300.0], ['left' => 340.0, 'right' => 380.0], ['left' => 420.0, 'right' => 520.0]], RegionKind::Table, 0, 8)];
+
+        $rows = MeasuredRows::of(new PageFragments(600.0, 900.0, $fragments), $regions);
+
+        $texts = array_map(static fn(array $row): string => implode(' | ', array_map(static fn(TextFragment $fragment): string => $fragment->text, $row)), $rows);
+        self::assertCount(8, $texts);
+        self::assertSame("Posten 0 | 1'234 | 2'345 | Bemerkung 0", $texts[0]);
+        self::assertSame("Posten 1 | 1'234 | 2'345", $texts[1]);
+        self::assertSame("Posten 6 | 1'234 | 2'345 | Bemerkung 6", $texts[6]);
+    }
+
+    public function testANarrowNoteRightOfATableStillLeavesItsRow(): void
+    {
+        $fragments = [];
+
+        for ($row = 0; $row < 8; ++$row) {
+            $top = 100 + $row * 15;
+            array_push($fragments, $this->fragment("Posten {$row}", $top, 50, 200), $this->fragment("1'234", $top, 260, 300), $this->fragment("2'345", $top, 340, 380));
+        }
+
+        $fragments[] = $this->fragment('BVD', 100, 400, 422);
+        $regions = [new Region(100.0, 220.0, [['left' => 50.0, 'right' => 200.0], ['left' => 260.0, 'right' => 300.0], ['left' => 340.0, 'right' => 422.0]], RegionKind::Table, 0, 8)];
+
+        $rows = MeasuredRows::of(new PageFragments(600.0, 900.0, $fragments), $regions);
+
+        $texts = array_map(static fn(array $row): string => implode(' | ', array_map(static fn(TextFragment $fragment): string => $fragment->text, $row)), $rows);
+        self::assertCount(9, $texts);
+        self::assertSame("Posten 0 | 1'234 | 2'345", $texts[0]);
+        self::assertSame('BVD', $texts[8]);
+    }
+
     private function pageWithBand(bool $withHeading): PageFragments
     {
         $fragments = $withHeading ? [$this->fragment('Big heading', 100, 50, 400, 40, 30.0)] : [];

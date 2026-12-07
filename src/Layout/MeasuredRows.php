@@ -128,7 +128,8 @@ final class MeasuredRows
         $bodyRows = [];
         $marginRows = [];
 
-        $isNote = static fn(TextFragment $fragment): bool => $fragment->left > $bodyRight + self::MARGIN_GAP_IN_PIXELS;
+        $isNote = static fn(TextFragment $fragment): bool => $fragment->left > $bodyRight + self::MARGIN_GAP_IN_PIXELS
+            && $fragment->right - $fragment->left <= self::MAX_MARGIN_NOTE_WIDTH_IN_PIXELS;
 
         foreach ($rows as $row) {
             $body = array_values(array_filter($row, static fn(TextFragment $fragment): bool => !$isNote($fragment)));
