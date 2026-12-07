@@ -103,6 +103,28 @@ final class PageNumberRemoverTest extends TestCase
         self::assertCount(6, $texts);
     }
 
+    public function testRemovesRepeatedLabelledPageNumbersThatNoMarkNamesAlsoInCapitals(): void
+    {
+        // The chapter pages "SEITE 2" in the head are no page numbers of the document scheme, but they are page numbers.
+        $pages = [];
+        foreach ([2, 3, 4, 5] as $number) {
+            $pages[] = [[LayoutBuilder::line('SEITE ' . $number, self::HEAD, left: 85.0, right: 128.0, height: 13.0), ...LayoutBuilder::bodyLines(['Fliesstext'], 300.0)], new PageNumbers()];
+        }
+
+        self::assertSame(['Fliesstext', 'Fliesstext', 'Fliesstext', 'Fliesstext'], $this->texts($this->remove($pages)));
+    }
+
+    public function testRemovesAHeaderThatEndsInTheSameNumberOnEveryPage(): void
+    {
+        // "Anhang 2" is a running header, not a page number: the number does not change from page to page.
+        $pages = [];
+        foreach ([1, 2, 3, 4] as $unused) {
+            $pages[] = [[LayoutBuilder::line('Anhang 2', self::HEAD, height: 13.0), ...LayoutBuilder::bodyLines(['Fliesstext'], 300.0)], new PageNumbers()];
+        }
+
+        self::assertSame(['Fliesstext', 'Fliesstext', 'Fliesstext', 'Fliesstext'], $this->texts($this->remove($pages)));
+    }
+
     public function testKeepsLinesOutsideOfTheZones(): void
     {
         $pages = [[[...LayoutBuilder::bodyLines(['5'], 300.0)], $this->numbers(5, [$this->mark(5, self::FOOT, 94.0, 110.0)])]];

@@ -23,8 +23,9 @@ use PdfReader\Profile\Conventions;
  *    same zone on at least two other pages of the section. Otherwise the line stays.
  *
  * A number that no mark names is never taken for a page number: a line that carries a bare number at one end and no
- * mark (a table of contents entry in the foot of a page) stays. Every other line in a zone goes by the repetition rule
- * of RunningHeaderRemover (RepeatedLines).
+ * mark (a table of contents entry in the foot of a page) stays, unless the same text, number included, stands on enough
+ * pages (a header "Anhang 2"). Every other line in a zone goes by the repetition rule of RunningHeaderRemover
+ * (RepeatedLines).
  *
  * @internal Stage of the profile with the scheme reading; the class is not part of the public API.
  */
@@ -40,7 +41,8 @@ final class PageNumberRemover implements StructureStage
 
     public function __construct(Conventions $conventions = new Conventions())
     {
-        $this->labelledPageNumberPattern = $conventions->labelledPageNumberPattern();
+        // Capitals are as good as the page word ("SEITE 5" in the head of a chapter).
+        $this->labelledPageNumberPattern = preg_replace('/\/u$/', '/iu', $conventions->labelledPageNumberPattern()) ?? $conventions->labelledPageNumberPattern();
         $digits = '\d{1,' . $conventions->maxPageNumberDigits . '}';
         $this->bareNumberAtAnEndPattern = '/(?:^|\s)' . $digits . '$|^' . $digits . '(?:\s|$)/u';
     }
@@ -57,7 +59,7 @@ final class PageNumberRemover implements StructureStage
                 if ($this->isRemovedWithItsMark($draft, $item, $markedLines[$position], $restKeys)) {
                     continue;
                 }
-            } elseif ($item->line !== null && HeaderFooterZone::contains($item) && !$this->carriesBareNumber($item->line) && $repeatedLines->includes($item->line->text)) {
+            } elseif ($item->line !== null && HeaderFooterZone::contains($item) && $repeatedLines->includes($item->line->text) && (!$this->carriesBareNumber($item->line) || $repeatedLines->includesExactly($item->line->text))) {
                 continue;
             }
 

@@ -17,16 +17,19 @@ final readonly class RepeatedLines
     private const MIN_REPEATING_SHARE = 0.25;
 
     /**
-     * @param array<string, array<int, true>> $pagesByKey for every line in a zone the pages it appears on
+     * @param array<string, array<int, true>> $pagesByKey  for every line in a zone the pages it appears on
+     * @param array<string, array<int, true>> $pagesByText the same for the exact text (case aside), digits included
      */
     private function __construct(
         private array $pagesByKey,
+        private array $pagesByText,
         private int $minimumPages,
     ) {}
 
     public static function of(StructureDraft $draft): self
     {
         $pagesByKey = [];
+        $pagesByText = [];
         $pageCount = $draft->pageCount;
 
         foreach ($draft->items as $item) {
@@ -34,15 +37,25 @@ final readonly class RepeatedLines
 
             if ($item->line !== null && HeaderFooterZone::contains($item)) {
                 $pagesByKey[self::keyOf($item->line->text)][$item->pageIndex] = true;
+                $pagesByText[mb_strtolower($item->line->text)][$item->pageIndex] = true;
             }
         }
 
-        return new self($pagesByKey, max(self::MIN_REPEATING_PAGES, (int) ceil(self::MIN_REPEATING_SHARE * $pageCount)));
+        return new self($pagesByKey, $pagesByText, max(self::MIN_REPEATING_PAGES, (int) ceil(self::MIN_REPEATING_SHARE * $pageCount)));
     }
 
     public function includes(string $text): bool
     {
         return count($this->pagesByKey[self::keyOf($text)] ?? []) >= $this->minimumPages;
+    }
+
+    /**
+     * The same text, digits included, stands in a zone on enough pages: a number that does not change from page to page
+     * is no page number ("Anhang 2").
+     */
+    public function includesExactly(string $text): bool
+    {
+        return count($this->pagesByText[mb_strtolower($text)] ?? []) >= $this->minimumPages;
     }
 
     /**
