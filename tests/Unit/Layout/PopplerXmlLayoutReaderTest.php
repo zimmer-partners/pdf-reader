@@ -13,6 +13,7 @@ use PdfReader\Layout\MeasuredRows;
 use PdfReader\Layout\PageFragments;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Profile\ColumnReading;
+use PdfReader\Profile\Conventions;
 use PdfReader\Tests\Support\LayoutFixture;
 use PHPUnit\Framework\TestCase;
 
@@ -545,6 +546,19 @@ final class PopplerXmlLayoutReaderTest extends TestCase
 
         self::assertCount(1, array_filter($lines, static fn(string $line): bool => str_contains($line, '<-100.0%') && strlen($line) > strlen('<-100.0%') + 5));
         self::assertCount(1, array_filter($lines, static fn(string $line): bool => str_contains($line, '0.2 PP') && strlen($line) > strlen('0.2 PP') + 5));
+    }
+
+    public function testWithMeasuredColumnsTheConventionsOfTheProfileDecideWhatAnAmountIs(): void
+    {
+        $xml = $this->columnFixture('bs-budget-2027-p337');
+        $linesOf = static fn(PopplerXmlLayoutReader $reader): array => array_map(static fn($line): string => $line->text, $reader->read($xml)->pages[0]->lines);
+
+        $standard = $linesOf(new PopplerXmlLayoutReader(ColumnReading::Measured));
+        $commaOnly = $linesOf(new PopplerXmlLayoutReader(ColumnReading::Measured, new Conventions(thousandsSeparators: [','])));
+
+        self::assertSame($standard, $linesOf(new PopplerXmlLayoutReader(ColumnReading::Measured, new Conventions())));
+        self::assertCount(53, $standard);
+        self::assertCount(52, $commaOnly, 'without the apostrophe as a separator a table of the page is no table of amounts any more');
     }
 
     public function testWithMeasuredColumnsTheLeftPageOfASpreadIsReadBeforeTheRightPage(): void

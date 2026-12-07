@@ -7,6 +7,7 @@ namespace PdfReader\Layout;
 use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Document\FootnoteMarker;
 use PdfReader\Profile\ColumnReading;
+use PdfReader\Profile\Conventions;
 
 /**
  * Reads the XML of `pdftohtml -xml` into a PdfLayout.
@@ -45,8 +46,13 @@ final class PopplerXmlLayoutReader
      * @param ColumnReading $columnReading Splitter cuts a row at a gutter that looks like the gutter of running text
      *                                     (as in release 1.0.0), Measured cuts only where ColumnAnalysis measured text
      *                                     columns and reads the halves of double-page spreads one after the other
+     * @param Conventions $conventions what an amount is (the thousands separators of the profile); only the measured
+     *                                 column reading uses them
      */
-    public function __construct(private readonly ColumnReading $columnReading = ColumnReading::Splitter) {}
+    public function __construct(
+        private readonly ColumnReading $columnReading = ColumnReading::Splitter,
+        private readonly Conventions $conventions = new Conventions(),
+    ) {}
 
     /**
      * @throws TextExtractionFailedException when the XML cannot be read
@@ -54,7 +60,7 @@ final class PopplerXmlLayoutReader
     public function read(string $xml): PdfLayout
     {
         [$fragmentPages, $outline] = $this->readDocument($xml);
-        $regionsOfPages = $this->columnReading === ColumnReading::Measured ? new ColumnAnalysis()->analyse($fragmentPages) : [];
+        $regionsOfPages = $this->columnReading === ColumnReading::Measured ? new ColumnAnalysis($this->conventions)->analyse($fragmentPages) : [];
         $pages = [];
 
         foreach ($fragmentPages as $index => $page) {

@@ -11,6 +11,7 @@ use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Layout\VectorRegionScan;
 use PdfReader\Profile\ColumnReading;
+use PdfReader\Profile\Conventions;
 
 /**
  * Reads PDFs with the poppler programs pdfinfo (page count), pdftotext (text), pdftohtml (layout), pdfimages (list of
@@ -41,6 +42,7 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
      * @param int $pdfimagesMaxOutputBytes limit for the output of pdfimages
      * @param int $pdftocairoPageTimeoutSeconds limit for pdftocairo per page; `forLimits()` sets all limits at once
      * @param ColumnReading $columnReading how the default layout reader finds text columns; a passed `$layoutReader` keeps its own
+     * @param Conventions $conventions the conventions of the profile, for the amounts of the default layout reader with measured columns
      */
     public function __construct(
         private readonly string $pdftotextProgram = 'pdftotext',
@@ -64,14 +66,15 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
         private readonly int $pdfimagesMaxOutputBytes = 1_000_000,
         private readonly int $pdftocairoPageTimeoutSeconds = 5,
         ColumnReading $columnReading = ColumnReading::Splitter,
+        Conventions $conventions = new Conventions(),
     ) {
-        $this->layoutReader = $layoutReader ?? new PopplerXmlLayoutReader($columnReading);
+        $this->layoutReader = $layoutReader ?? new PopplerXmlLayoutReader($columnReading, $conventions);
     }
 
     /**
      * The extractor with the given limits for every poppler program and for the drawings, and the default programs.
      */
-    public static function forLimits(PopplerLimits $limits, ColumnReading $columnReading = ColumnReading::Splitter): self
+    public static function forLimits(PopplerLimits $limits, ColumnReading $columnReading = ColumnReading::Splitter, Conventions $conventions = new Conventions()): self
     {
         return new self(
             timeoutSeconds: $limits->pdftotextTimeoutSeconds,
@@ -86,6 +89,7 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
             pdfimagesMaxOutputBytes: $limits->pdfimagesMaxOutputBytes,
             pdftocairoPageTimeoutSeconds: $limits->pdftocairoPageTimeoutSeconds,
             columnReading: $columnReading,
+            conventions: $conventions,
         );
     }
 

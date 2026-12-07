@@ -16,6 +16,7 @@ use PdfReader\PdfReader;
 use PdfReader\Poppler\PopplerLimits;
 use PdfReader\Poppler\PopplerPdfTextExtractor;
 use PdfReader\Profile\ColumnReading;
+use PdfReader\Profile\Conventions;
 use PdfReader\Profile\Profile;
 use PdfReader\ReaderSettings;
 use PdfReader\Render\HtmlRenderer;
@@ -57,6 +58,17 @@ final class PdfReaderTest extends TestCase
         self::assertEquals(PopplerPdfTextExtractor::forLimits(new PopplerLimits(), ColumnReading::Measured), $extractorOf($measured));
         self::assertEquals(PopplerPdfTextExtractor::forLimits(new PopplerLimits()), $extractorOf($standard));
         self::assertNotEquals($extractorOf($standard), $extractorOf($measured));
+    }
+
+    public function testBuildsItsOwnExtractorWithTheConventionsOfTheProfile(): void
+    {
+        $extractorOf = static fn(PdfReader $reader): mixed => new \ReflectionProperty($reader, 'extractor')->getValue($reader);
+        $conventions = new Conventions(thousandsSeparators: [',']);
+
+        $reader = new PdfReader(Profile::standard($conventions, ColumnReading::Measured));
+
+        self::assertEquals(PopplerPdfTextExtractor::forLimits(new PopplerLimits(), ColumnReading::Measured, $conventions), $extractorOf($reader));
+        self::assertNotEquals(PopplerPdfTextExtractor::forLimits(new PopplerLimits(), ColumnReading::Measured), $extractorOf($reader));
     }
 
     public function testParsesAPdfAndStoresTheDocumentUnderTheKeyOfItsBytes(): void
