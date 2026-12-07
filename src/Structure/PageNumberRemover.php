@@ -1,0 +1,263 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Structure;
+
+use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\PageNumberMark;
+use PdfReader\Layout\PageNumberZone;
+use PdfReader\Profile\Conventions;
+
+/**
+ * Removes page numbers and running headers by the page number scheme of the document (PageNumberReading::Scheme); the
+ * counterpart of RunningHeaderRemover, which guesses by pattern.
+ *
+ * The page number analysis marks the fragment that carries the number of a page. The line that holds the mark is
+ * removed when
+ *  - it is only the mark;
+ *  - the mark is labelled ("Seite 1/8"), stands at the end of a line in the footer and the rest of the line is a note
+ *    ("Publiziert am ... auf: grosserrat.bs.ch Seite 1/8"): the note is part of the footer and goes with it;
+ *  - the mark stands at an end of a longer line (a running header with its page number and a title that changes per
+ *    chapter), the number is the expected number of the page and the rest of the line (digits ignored) recurs in the
+ *    same zone on at least two other pages of the section. Otherwise the line stays.
+ *
+ * A number that no mark names is never taken for a page number: a line that carries a bare number at one end and no
+ * mark (a table of contents entry in the foot of a page) stays. Every other line in a zone goes by the repetition rule
+ * of RunningHeaderRemover (RepeatedLines).
+ *
+ * @internal Stage of the profile with the scheme reading; the class is not part of the public API.
+ */
+final class PageNumberRemover implements StructureStage
+{
+    /** Positions of a mark and of a line are fragments of the same page: this much (pixels) is rounding. */
+    private const TOLERANCE = 1.5;
+
+    private const MIN_OTHER_PAGES_WITH_THE_REST = 2;
+
+    private readonly string $labelledPageNumberPattern;
+    private readonly string $bareNumberAtAnEndPattern;
+
+    public function __construct(Conventions $conventions = new Conventions())
+    {
+        $this->labelledPageNumberPattern = $conventions->labelledPageNumberPattern();
+        $digits = '\d{1,' . $conventions->maxPageNumberDigits . '}';
+        $this->bareNumberAtAnEndPattern = '/(?:^|\s)' . $digits . '$|^' . $digits . '(?:\s|$)/u';
+    }
+
+    public function apply(StructureDraft $draft): StructureDraft
+    {
+        $markedLines = $this->findMarkedLines($draft);
+        $restKeys = $this->collectRestKeys($draft, $markedLines);
+        $repeatedLines = RepeatedLines::of($draft);
+
+        $kept = [];
+        foreach ($draft->items as $position => $item) {
+            if (isset($markedLines[$position])) {
+                if ($this->isRemovedWithItsMark($draft, $item, $markedLines[$position], $restKeys)) {
+                    continue;
+                }
+            } elseif ($item->line !== null && HeaderFooterZone::contains($item) && !$this->carriesBareNumber($item->line) && $repeatedLines->includes($item->line->text)) {
+                continue;
+            }
+
+            $kept[] = $item;
+        }
+
+        return $draft->withItems($kept);
+    }
+
+    /**
+     * @return array<int, PageNumberMark> position of the item => the mark its line holds
+     */
+    private function findMarkedLines(StructureDraft $draft): array
+    {
+        $scheme = $draft->pageNumberScheme;
+
+        if ($scheme === null) {
+            return [];
+        }
+
+        $positionsOfPages = [];
+        foreach ($draft->items as $position => $item) {
+            if ($item->line !== null) {
+                $positionsOfPages[$item->pageIndex][] = $position;
+            }
+        }
+
+        $marked = [];
+        foreach ($positionsOfPages as $pageIndex => $positions) {
+            foreach ($scheme->numbersOfPage($pageIndex)->marks as $mark) {
+                $position = $this->findLineOfMark($draft, $positions, $mark);
+
+                if ($position !== null) {
+                    $marked[$position] = $mark;
+                }
+            }
+        }
+
+        return $marked;
+    }
+
+    /**
+     * The narrowest line of the page that contains the fragment of the mark.
+     *
+     * @param list<int> $positions the positions of the lines of the page
+     */
+    private function findLineOfMark(StructureDraft $draft, array $positions, PageNumberMark $mark): ?int
+    {
+        $middle = $mark->top + $mark->height / 2;
+        $best = null;
+        $bestWidth = INF;
+
+        foreach ($positions as $position) {
+            $line = $draft->items[$position]->line;
+
+            if ($line === null || $middle < $line->top - self::TOLERANCE || $middle > $line->top + $line->height + self::TOLERANCE
+                || $mark->left < $line->left - self::TOLERANCE || $mark->right > $line->right + self::TOLERANCE) {
+                continue;
+            }
+
+            if ($line->width() < $bestWidth) {
+                $best = $position;
+                $bestWidth = $line->width();
+            }
+        }
+
+        return $best;
+    }
+
+    /**
+     * For every page and zone the keys of the lines in it, the rest of the line (without the mark) for a line that holds
+     * a mark and the whole text for the others.
+     *
+     * @param array<int, PageNumberMark> $markedLines
+     *
+     * @return array<int, array<string, array<string, true>>> page index => zone => key => true
+     */
+    private function collectRestKeys(StructureDraft $draft, array $markedLines): array
+    {
+        $keys = [];
+
+        foreach ($draft->items as $position => $item) {
+            if ($item->line === null || !HeaderFooterZone::contains($item)) {
+                continue;
+            }
+
+            if (isset($markedLines[$position])) {
+                $zone = $markedLines[$position]->zone;
+                $text = $this->findRestOfLine($item->line, $markedLines[$position]);
+            } else {
+                $zone = HeaderFooterZone::isInFooter($item) ? PageNumberZone::Footer : PageNumberZone::Header;
+                $text = $item->line->text;
+            }
+
+            if ($text !== null && trim($text) !== '') {
+                $keys[$item->pageIndex][$zone->value][RepeatedLines::keyOf($text)] = true;
+            }
+        }
+
+        return $keys;
+    }
+
+    /**
+     * @param array<int, array<string, array<string, true>>> $restKeys
+     */
+    private function isRemovedWithItsMark(StructureDraft $draft, FlowItem $item, PageNumberMark $mark, array $restKeys): bool
+    {
+        $line = $item->line;
+
+        if ($line === null) {
+            return false;
+        }
+
+        $isBare = $mark->left <= $line->left + self::TOLERANCE && $mark->right >= $line->right - self::TOLERANCE;
+
+        if ($isBare) {
+            return true;
+        }
+
+        $isAtTheEnd = $mark->right >= $line->right - self::TOLERANCE;
+
+        if ($isAtTheEnd && $mark->isLabelled && $mark->zone === PageNumberZone::Footer) {
+            return true;
+        }
+
+        return $this->isRunningHeader($draft, $item, $mark, $restKeys);
+    }
+
+    /**
+     * @param array<int, array<string, array<string, true>>> $restKeys
+     */
+    private function isRunningHeader(StructureDraft $draft, FlowItem $item, PageNumberMark $mark, array $restKeys): bool
+    {
+        $line = $item->line;
+        $scheme = $draft->pageNumberScheme;
+        $numbers = $scheme?->numbersOfPage($item->pageIndex);
+        $isAtAnEnd = $line !== null && ($mark->right >= $line->right - self::TOLERANCE || $mark->left <= $line->left + self::TOLERANCE);
+
+        if ($line === null || $scheme === null || $numbers === null || !$isAtAnEnd || !in_array($mark->number, $numbers->expectedNumbers, true)) {
+            return false;
+        }
+
+        $rest = $this->findRestOfLine($line, $mark);
+
+        if ($rest === null || trim($rest) === '') {
+            return false;
+        }
+
+        $key = RepeatedLines::keyOf($rest);
+        $pagesWithTheRest = 0;
+
+        foreach ($restKeys as $pageIndex => $keysOfZones) {
+            if ($pageIndex !== $item->pageIndex
+                && $scheme->numbersOfPage($pageIndex)->sectionIndex === $numbers->sectionIndex
+                && isset($keysOfZones[$mark->zone->value][$key])) {
+                ++$pagesWithTheRest;
+            }
+        }
+
+        return $numbers->sectionIndex !== null && $pagesWithTheRest >= self::MIN_OTHER_PAGES_WITH_THE_REST;
+    }
+
+    /**
+     * The texts of the runs that lie beside the mark; null when the runs cannot be told from the mark (a run that
+     * reaches over it, or a line without runs).
+     */
+    private function findRestOfLine(LayoutLine $line, PageNumberMark $mark): ?string
+    {
+        $rest = [];
+
+        foreach ($line->runs as $run) {
+            $isBesideTheMark = $run->right <= $mark->left + self::TOLERANCE || $run->left >= $mark->right - self::TOLERANCE;
+            $isInsideTheMark = $run->left >= $mark->left - self::TOLERANCE && $run->right <= $mark->right + self::TOLERANCE;
+
+            if ($isInsideTheMark) {
+                continue;
+            }
+
+            if (!$isBesideTheMark) {
+                return null;
+            }
+
+            $rest[] = $run->text;
+        }
+
+        return $line->runs === [] ? null : implode(' ', $rest);
+    }
+
+    /**
+     * The line ends in a bare number ("... 303") or starts with one, and is no labelled page number: a number that the
+     * scheme did not name, so the repetition rule leaves the line alone.
+     */
+    private function carriesBareNumber(LayoutLine $line): bool
+    {
+        $lastRun = $line->runs === [] ? $line->text : $line->runs[array_key_last($line->runs)]->text;
+
+        if (preg_match($this->labelledPageNumberPattern, trim($line->text)) === 1 || preg_match($this->labelledPageNumberPattern, trim($lastRun)) === 1) {
+            return false;
+        }
+
+        return preg_match($this->bareNumberAtAnEndPattern, trim($line->text)) === 1;
+    }
+}

@@ -1,0 +1,166 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Structure;
+
+use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\PageNumberMark;
+use PdfReader\Layout\PageNumbers;
+use PdfReader\Layout\PageNumberScheme;
+use PdfReader\Layout\PageNumberSide;
+use PdfReader\Layout\PageNumberZone;
+use PdfReader\Layout\PdfLayout;
+use PdfReader\Structure\PageNumberRemover;
+use PdfReader\Structure\StructureDraft;
+use PdfReader\Tests\Support\LayoutBuilder;
+use PHPUnit\Framework\TestCase;
+
+final class PageNumberRemoverTest extends TestCase
+{
+    private const FOOT = 1201.0;
+    private const HEAD = 40.0;
+
+    public function testRemovesTheLineOfAMarkedPageNumber(): void
+    {
+        $pages = [];
+        foreach ([1, 2, 3] as $number) {
+            $pages[] = [[...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), $this->bare((string) $number, self::FOOT)], $this->numbers($number, [$this->mark($number, self::FOOT, 94.0, 110.0)])];
+        }
+
+        self::assertSame(['Fliesstext', 'Fliesstext', 'Fliesstext'], $this->texts($this->remove($pages)));
+    }
+
+    public function testKeepsANumberInTheFootThatNoMarkNames(): void
+    {
+        // The scheme found no number on this page: a number in the foot is never taken for one.
+        $pages = [[[...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), $this->bare('7', self::FOOT)], new PageNumbers([], [2], 0)]];
+
+        self::assertSame(['Fliesstext', '7'], $this->texts($this->remove($pages)));
+    }
+
+    public function testRemovesANoteThatSharesTheFootLineWithALabelledNumberAtItsEnd(): void
+    {
+        $footer = LayoutBuilder::lineWithRuns([['Publiziert am 3. Mai auf: grosserrat.bs.ch', 94.0, 500.0], ['Seite 1/8', 700.0, 760.0]], self::FOOT, height: 13.0);
+        $pages = [[[...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), $footer], $this->numbers(1, [$this->mark(1, self::FOOT, 700.0, 760.0, labelled: true)])]];
+
+        self::assertSame(['Fliesstext'], $this->texts($this->remove($pages)));
+    }
+
+    public function testRemovesAHeaderWithTheNumberOfThePageAndATitleThatRecursInTheSection(): void
+    {
+        $pages = $this->headerPages(['Nichtzweckgebundene Positionen', 'Nichtzweckgebundene Positionen', 'Nichtzweckgebundene Positionen', 'Nichtzweckgebundene Positionen']);
+
+        self::assertSame(['Fliesstext', 'Fliesstext', 'Fliesstext', 'Fliesstext'], $this->texts($this->remove($pages)));
+    }
+
+    public function testKeepsAHeaderWhoseTitleDoesNotRecurOnTwoOtherPages(): void
+    {
+        $pages = $this->headerPages(['Nichtzweckgebundene Positionen', 'Nichtzweckgebundene Positionen', 'Anderes Kapitel', 'Weiteres Kapitel']);
+
+        $texts = $this->texts($this->remove($pages));
+
+        self::assertContains('Nichtzweckgebundene Positionen 301', $texts);
+        self::assertContains('Anderes Kapitel 303', $texts);
+    }
+
+    public function testKeepsAHeaderWhoseNumberIsNotTheExpectedNumberOfItsPage(): void
+    {
+        $pages = $this->headerPages(['Titel', 'Titel', 'Titel', 'Titel']);
+        $pages[1][1] = new PageNumbers($pages[1][1]->marks, [999], 0);
+
+        $texts = $this->texts($this->remove($pages));
+
+        self::assertContains('Titel 302', $texts);
+        self::assertNotContains('Titel 301', $texts);
+    }
+
+    public function testKeepsATableOfContentsEntryThatLooksLikeTheHeader(): void
+    {
+        // The header "3.12 Nichtzweckgebundene Positionen 30n" runs on four pages; on a fifth page without a number the
+        // table of contents has the entry in the foot, with the page number of its target.
+        $pages = $this->headerPages(array_fill(0, 4, '3.12 Nichtzweckgebundene Positionen'));
+        $entry = LayoutBuilder::lineWithRuns([['3.12 Nichtzweckgebundene Positionen', 94.0, 500.0], ['303', 700.0, 730.0]], self::FOOT, height: 13.0);
+        $pages[] = [[...LayoutBuilder::bodyLines(['Inhalt'], 300.0), $entry], new PageNumbers([], [], null)];
+
+        $texts = $this->texts($this->remove($pages));
+
+        self::assertContains('3.12 Nichtzweckgebundene Positionen 303', $texts);
+        self::assertCount(1, array_filter($texts, static fn(string $text): bool => str_starts_with($text, '3.12')));
+    }
+
+    public function testRemovesLinesWithoutNumberThatRepeatOnEnoughPages(): void
+    {
+        $pages = [];
+        foreach ([true, true, true, false, false, false] as $hasHeader) {
+            $lines = $hasHeader ? [LayoutBuilder::line('Regierungsrat des Kantons Basel-Stadt', 75.0, bold: true)] : [];
+            $pages[] = [[...$lines, ...LayoutBuilder::bodyLines(['Fliesstext hier'], 300.0)], new PageNumbers()];
+        }
+
+        $texts = $this->texts($this->remove($pages));
+
+        self::assertNotContains('Regierungsrat des Kantons Basel-Stadt', $texts);
+        self::assertCount(6, $texts);
+    }
+
+    public function testKeepsLinesOutsideOfTheZones(): void
+    {
+        $pages = [[[...LayoutBuilder::bodyLines(['5'], 300.0)], $this->numbers(5, [$this->mark(5, self::FOOT, 94.0, 110.0)])]];
+
+        self::assertSame(['5'], $this->texts($this->remove($pages)));
+    }
+
+    /**
+     * @param list<string> $titles
+     *
+     * @return list<array{list<LayoutLine>, PageNumbers}>
+     */
+    private function headerPages(array $titles): array
+    {
+        $pages = [];
+        foreach ($titles as $index => $title) {
+            $number = 301 + $index;
+            $header = LayoutBuilder::lineWithRuns([[$title, 94.0, 500.0], [(string) $number, 700.0, 730.0]], self::HEAD, height: 13.0);
+            $pages[] = [[$header, ...LayoutBuilder::bodyLines(['Fliesstext'], 300.0)], $this->numbers($number, [$this->mark($number, self::HEAD, 700.0, 730.0, PageNumberZone::Header)])];
+        }
+
+        return $pages;
+    }
+
+    private function bare(string $text, float $top): LayoutLine
+    {
+        return LayoutBuilder::line($text, $top, left: 94.0, right: 110.0, height: 13.0);
+    }
+
+    private function mark(int $number, float $top, float $left, float $right, PageNumberZone $zone = PageNumberZone::Footer, bool $labelled = false): PageNumberMark
+    {
+        return new PageNumberMark($number, null, $labelled, $zone, PageNumberSide::Left, 0, 0, $top, $left, $right, 13.0);
+    }
+
+    /**
+     * @param list<PageNumberMark> $marks
+     */
+    private function numbers(int $number, array $marks): PageNumbers
+    {
+        return new PageNumbers($marks, [$number], 0);
+    }
+
+    /**
+     * @param list<array{list<LayoutLine>, PageNumbers}> $pages lines and numbers of every page
+     */
+    private function remove(array $pages): StructureDraft
+    {
+        $layoutPages = array_map(static fn(array $page) => LayoutBuilder::page($page[0]), $pages);
+        $scheme = new PageNumberScheme([], array_map(static fn(array $page): PageNumbers => $page[1], $pages));
+
+        return (new PageNumberRemover())->apply(StructureDraft::fromLayout(new PdfLayout($layoutPages, pageNumberScheme: $scheme)));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function texts(StructureDraft $draft): array
+    {
+        return array_map(static fn($item): string => $item->line?->text ?? '', $draft->items);
+    }
+}
