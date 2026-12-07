@@ -48,6 +48,7 @@ final class PageNumberAnalysis
 
     private readonly string $formPattern;
     private readonly ?string $gappedDigitsPattern;
+    private readonly string $dashedPattern;
     private readonly ColumnAnalysis $columnAnalysis;
 
     public function __construct(Conventions $conventions = new Conventions())
@@ -55,6 +56,7 @@ final class PageNumberAnalysis
         $digits = '\d{1,' . $conventions->maxPageNumberDigits . '}';
         $of = implode('|', array_map(Conventions::quote(...), $conventions->pageOfWords));
         $this->formPattern = '/^(?:(?<word>' . Conventions::quote($conventions->pageWord) . ')\s*)?(?<number>' . $digits . ')(?:\s*(?:' . $of . ')\s*(?<count>' . $digits . '))?$/u';
+        $this->dashedPattern = '/^(?<dash>' . implode('|', array_map(Conventions::quote(...), $conventions->pageNumberDashes)) . ')\s*(?<number>' . $digits . ')\s*\\k<dash>$/u';
         $this->gappedDigitsPattern = $conventions->maxPageNumberDigits >= 2 ? '/^\d(?:\s\d){1,' . ($conventions->maxPageNumberDigits - 1) . '}$/u' : null;
         $this->columnAnalysis = new ColumnAnalysis($conventions);
     }
@@ -172,6 +174,11 @@ final class PageNumberAnalysis
 
             // "14 / 7" is no page of a count: a table cell or two tram lines.
             return $number < 1 || ($count !== null && $count < $number) ? null : ['number' => $number, 'count' => $count, 'isLabelled' => ($matches['word'] ?? '') !== ''];
+        }
+
+        // "- 35 -" as the landscape pages of a synopsis print it: only a page number is set between two equal dashes.
+        if (preg_match($this->dashedPattern, $normalised, $matches) === 1 && (int) $matches['number'] >= 1) {
+            return ['number' => (int) $matches['number'], 'count' => null, 'isLabelled' => false];
         }
 
         if ($this->gappedDigitsPattern !== null && preg_match($this->gappedDigitsPattern, $normalised) === 1) {

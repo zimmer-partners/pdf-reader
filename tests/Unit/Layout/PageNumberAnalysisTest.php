@@ -87,6 +87,31 @@ final class PageNumberAnalysisTest extends TestCase
         yield 'four digits are no page number' => ['N000', null];
         yield 'a decimal number is no page number' => ['N.5', null];
         yield 'another word is no page word' => ['Page N', null];
+        yield 'between dashes' => ['- N -', 1];
+        yield 'between en dashes' => ['– N –', 1];
+        yield 'between dashes without spaces' => ['-N-', 1];
+        yield 'a dash on one side only is no page number' => ['- N', null];
+        yield 'two different dashes are no page number' => ['- N –', null];
+    }
+
+    public function testOtherDashesBuildOtherForms(): void
+    {
+        $pages = $this->footerNumbers(['~ 1 ~', '~ 2 ~', '~ 3 ~']);
+
+        self::assertSame([], $this->analyse($pages)->sections);
+        self::assertSame([2], $this->numbersOf($this->analyse($pages, new Conventions(pageNumberDashes: ['~'])), 1));
+        self::assertSame([], $this->analyse($this->footerNumbers(['- 1 -', '- 2 -', '- 3 -']), new Conventions(pageNumberDashes: ['~']))->sections);
+    }
+
+    public function testAPageWithOnlyADifferentFormStillCountsInTheSectionOfTheDashedNumbers(): void
+    {
+        $pages = $this->footerNumbers(['- 34 -', '35', '- 36 -', '- 37 -']);
+
+        $scheme = $this->analyse($pages);
+
+        self::assertCount(1, $scheme->sections);
+        self::assertSame(33, $scheme->sections[0]->offset);
+        self::assertSame([35], $this->numbersOf($scheme, 1));
     }
 
     public function testDigitsWithGapsAreAPageNumberWhenTheSchemeAgrees(): void

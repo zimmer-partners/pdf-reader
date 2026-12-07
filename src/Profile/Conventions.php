@@ -17,6 +17,8 @@ use InvalidArgumentException;
  */
 final readonly class Conventions
 {
+    private const DEFAULT_PAGE_NUMBER_DASHES = ['-', '–', '—'];
+
     /**
      * @param list<string> $pageOfWords          between the page and the page count ("3 / 7", "3 von 7")
      * @param list<string> $contentsTitles       the titles of a table of contents, compared case-insensitively
@@ -24,6 +26,7 @@ final readonly class Conventions
      * @param list<string> $currencyWords        words that may follow an amount
      * @param list<string> $currencyPrefixWords  words that may stand before an amount
      * @param string       $millionWord          follows an amount ("0.5 Mio."); its final dot is optional in the text
+     * @param list<string> $pageNumberDashes     dashes that may enclose a page number on both sides, the same one on each ("- 12 -"); read by the page number scheme only
      *
      * @throws InvalidArgumentException when a value is empty, a separator is not one character or the business number
      *                                  pattern is not a valid regular expression
@@ -39,8 +42,9 @@ final readonly class Conventions
         public array $currencyWords = ['CHF', 'Fr.', 'Franken', 'EUR'],
         public array $currencyPrefixWords = ['CHF', 'Fr.', 'EUR'],
         public string $millionWord = 'Mio.',
+        public array $pageNumberDashes = self::DEFAULT_PAGE_NUMBER_DASHES,
     ) {
-        $this->check(self::isUtf8([$pageWord, $defaultContentsTitle, $businessNumberPattern, $millionWord, ...$pageOfWords, ...$contentsTitles, ...$thousandsSeparators, ...$currencyWords, ...$currencyPrefixWords]), 'all words (valid UTF-8)');
+        $this->check(self::isUtf8([$pageWord, $defaultContentsTitle, $businessNumberPattern, $millionWord, ...$pageOfWords, ...$contentsTitles, ...$thousandsSeparators, ...$currencyWords, ...$currencyPrefixWords, ...$pageNumberDashes]), 'all words (valid UTF-8)');
         $this->check($pageWord !== '', 'pageWord');
         $this->checkWords($pageOfWords, 'pageOfWords');
         $this->check($maxPageNumberDigits >= 1, 'maxPageNumberDigits');
@@ -52,6 +56,7 @@ final readonly class Conventions
         $this->checkWords($currencyWords, 'currencyWords');
         $this->checkWords($currencyPrefixWords, 'currencyPrefixWords');
         $this->check(rtrim($millionWord, '.') !== '', 'millionWord');
+        $this->checkWords($pageNumberDashes, 'pageNumberDashes');
     }
 
     /** A page number, with or without the word and the page count: "12", "Seite 12", "12 / 40", "Seite 12 von 40". */
@@ -78,7 +83,14 @@ final readonly class Conventions
      */
     public function fingerprint(): string
     {
-        return substr(hash('sha256', json_encode(get_object_vars($this), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)), 0, 12);
+        $values = get_object_vars($this);
+
+        // Added after 1.3.0: left out while it has its default, so that the fingerprint of every earlier set of conventions stays the same.
+        if ($values['pageNumberDashes'] === self::DEFAULT_PAGE_NUMBER_DASHES) {
+            unset($values['pageNumberDashes']);
+        }
+
+        return substr(hash('sha256', json_encode($values, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)), 0, 12);
     }
 
     /**

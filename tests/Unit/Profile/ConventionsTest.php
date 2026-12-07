@@ -45,6 +45,13 @@ final class ConventionsTest extends TestCase
         self::assertMatchesRegularExpression('/^[0-9a-f]{12}$/', (new Conventions())->fingerprint());
     }
 
+    public function testTheDashesOfAPageNumberAreNotPartOfTheFingerprintWhileTheyAreTheDefault(): void
+    {
+        self::assertSame('6fdbe83ea935', (new Conventions())->fingerprint());
+        self::assertSame((new Conventions(pageNumberDashes: ['-', '–', '—']))->fingerprint(), (new Conventions())->fingerprint());
+        self::assertNotSame((new Conventions(pageNumberDashes: ['~']))->fingerprint(), (new Conventions())->fingerprint());
+    }
+
     /**
      * @param array<string, mixed> $arguments
      */
@@ -73,6 +80,8 @@ final class ConventionsTest extends TestCase
         yield 'no separators' => [['thousandsSeparators' => []]];
         yield 'separator of two characters' => [['thousandsSeparators' => ['ab']]];
         yield 'empty currency word' => [['currencyWords' => ['']]];
+        yield 'no dashes' => [['pageNumberDashes' => []]];
+        yield 'empty dash' => [['pageNumberDashes' => ['']]];
         yield 'empty million word' => [['millionWord' => '']];
         yield 'million word of dots only' => [['millionWord' => '..']];
         yield 'invalid UTF-8 page word' => [['pageWord' => "Sei\xB1te"]];
