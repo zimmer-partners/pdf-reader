@@ -28,7 +28,7 @@ Single pages cut out of the recorded `pdftohtml -xml` layouts of the corpus (`te
 
 | File | Source and what it shows |
 | --- | --- |
-| `layout/columns/zp-lebenslauf-p2.xml`, `-p3.xml` | CV of the author (zimmer.partners), pages 2 (career in two columns) and 3 (loose layout with bar charts) |
+| `layout/columns/zp-lebenslauf-p2.xml`, `-p3.xml` | CV of the author (zimmer.partners), pages 2 (career in two columns) and 3 (loose layout with bar charts); cuts of the earlier version of the PDF (SHA-256 0b270e1c...), before the white version stamp and page number were added on pages 1 and 2 (page 3 is unchanged) |
 | `layout/columns/gr-26.0720.01-bvb-gb-p5.xml`, `-p6.xml`, `-p10.xml` | annual report of the Basler Verkehrs-Betriebe to the Grosser Rat (grosserrat.bs.ch, 26.0720.01), double-page spreads: page 5 (key figures and editorial), 6 (interview in two columns on both pages), 10 (two tables) |
 | `layout/columns/gr-23.5237.03-synopse-p25.xml` | synopsis 23.5237.03 of the Grosser Rat, page 25 (two columns read row by row, a table) |
 | `layout/columns/gr-23.5237.03-synopse-p11.xml` | same document, page 11 (text above, then a table of two columns whose rows are aligned; only the fonts the page uses are kept) |
@@ -52,4 +52,4 @@ Runs of pages cut out of the recorded `pdftohtml -xml` layouts of the corpus (`t
 | `layout/pages/bl-afp-2027-2030-p148-p156.xml` | Aufgaben- und Finanzplan 2027-2030 of the canton Basel-Landschaft, pages 148 to 156: numbers in the footer on alternating sides (page 149 prints none), `SEITE n` of the chapter in the header, table cells in both zones |
 | `layout/pages/gr-23.5237.03-synopse-p30-p38.xml` | synopsis 23.5237.03 of the Grosser Rat, pages 30 to 38: `Seite n/44` up to page 33, a landscape page with a bare `34` on the left, then landscape pages with `- n -` in the header (a form the conventions do not know) |
 | `layout/pages/zh-budgetentwurf-2027-p1-p6.xml` | budget draft 2027 of the canton Zürich (zh.ch), pages 1 to 6: every page carries two page numbers (of two printed pages laid on top of each other), so the scheme is not clear |
-| `layout/pages/zp-lebenslauf-p1-p4.xml` | CV of the author (zimmer.partners), pages 1 to 4: a document without page numbers |
+| `layout/pages/zp-lebenslauf-p1-p4.xml` | CV of the author (zimmer.partners), pages 1 to 4: a document without page numbers; a cut of the earlier version of the PDF (SHA-256 0b270e1c...), the current PDF has a white version stamp and number on pages 1 and 2 only |
