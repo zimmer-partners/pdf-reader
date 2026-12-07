@@ -14,8 +14,14 @@ namespace PdfReader\Layout;
  */
 final class MeasuredRows
 {
-    /** A fragment that starts more than this right of the edge where most rows of a table end is a note in the margin. */
-    private const float MARGIN_GAP = 6.0;
+    /** A fragment that starts more than this right of the edge where most rows of a table end may be a note in the margin. */
+    private const float MARGIN_GAP_IN_PIXELS = 6.0;
+
+    /**
+     * A note in the margin is this narrow or narrower: the footnote number is 4 pixels wide, the tab "BVD" of the
+     * department 22 (bs-budget-2027 p. 103, zoom 1.5); a cell of a table is wider ("0.2 PP" is 39, a remark more).
+     */
+    private const float MAX_MARGIN_NOTE_WIDTH_IN_PIXELS = 25.0;
 
     /**
      * @param list<Region> $regions the regions of the page as ColumnAnalysis returns them
@@ -41,31 +47,20 @@ final class MeasuredRows
     }
 
     /**
-     * The x between the two halves of a spread: halfway between the rightmost edge of the left regions and the leftmost
-     * edge of the right regions. Null for a page that is no spread.
+     * The x of the gutter that ColumnAnalysis cut the page at (the same that cut the rows of its regions); null for a
+     * page that is no spread.
      *
      * @param list<Region> $regions
      */
     private static function findGutterOfSpread(array $regions): ?float
     {
-        $rightEdges = [];
-        $leftEdges = [];
-
         foreach ($regions as $region) {
-            foreach ($region->columns as $column) {
-                if ($region->half === 'left') {
-                    $rightEdges[] = $column['right'];
-                } elseif ($region->half === 'right') {
-                    $leftEdges[] = $column['left'];
-                }
+            if ($region->spreadGutterX !== null) {
+                return $region->spreadGutterX;
             }
         }
 
-        if ($rightEdges === [] || $leftEdges === []) {
-            return null;
-        }
-
-        return (max($rightEdges) + min($leftEdges)) / 2;
+        return null;
     }
 
     /**
@@ -79,8 +74,8 @@ final class MeasuredRows
         $rowsOfRegions = array_fill(0, count($regions), []);
         $rowsOutsideRegions = [];
 
-        foreach (FragmentRows::of($fragments) as $row) {
-            $regionIndex = self::findRegionOf($row, $regions);
+        foreach (FragmentRows::of($fragments) as $rowIndex => $row) {
+            $regionIndex = self::findRegionOf($rowIndex, $regions);
 
             if ($regionIndex === null) {
                 $rowsOutsideRegions[] = $row;
@@ -114,8 +109,8 @@ final class MeasuredRows
 
     /**
      * The notes in the right margin of a table (a footnote number behind a row, a tab of the department) leave their
-     * rows: they lie right of the edge where most rows of the table end, and no tab or number there may spoil the
-     * columns of the rows of the table.
+     * rows: they lie right of the edge where most rows of the table end and are narrow (a wider fragment is a cell, for
+     * example of a sparse last column), and no tab or number there may spoil the columns of the rows of the table.
      *
      * @param list<non-empty-list<TextFragment>> $rows
      *
@@ -133,9 +128,11 @@ final class MeasuredRows
         $bodyRows = [];
         $marginRows = [];
 
+        $isNote = static fn(TextFragment $fragment): bool => $fragment->left > $bodyRight + self::MARGIN_GAP_IN_PIXELS;
+
         foreach ($rows as $row) {
-            $body = array_values(array_filter($row, static fn(TextFragment $fragment): bool => $fragment->left <= $bodyRight + self::MARGIN_GAP));
-            $margin = array_values(array_filter($row, static fn(TextFragment $fragment): bool => $fragment->left > $bodyRight + self::MARGIN_GAP));
+            $body = array_values(array_filter($row, static fn(TextFragment $fragment): bool => !$isNote($fragment)));
+            $margin = array_values(array_filter($row, $isNote));
 
             if ($body === [] || $margin === []) {
                 $bodyRows[] = $row;
@@ -150,15 +147,12 @@ final class MeasuredRows
     }
 
     /**
-     * @param non-empty-list<TextFragment> $row
      * @param list<Region> $regions
      */
-    private static function findRegionOf(array $row, array $regions): ?int
+    private static function findRegionOf(int $rowIndex, array $regions): ?int
     {
-        $top = min(array_map(static fn(TextFragment $fragment): float => $fragment->top, $row));
-
         foreach ($regions as $index => $region) {
-            if ($top >= $region->top && $top <= $region->bottom) {
+            if ($rowIndex >= $region->firstRow && $rowIndex < $region->firstRow + $region->rowCount) {
                 return $index;
             }
         }

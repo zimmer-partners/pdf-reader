@@ -15,10 +15,10 @@ final class ColumnJsonFormatterTest extends TestCase
     {
         $regionsByPage = [
             [
-                new Region(70.0, 120.5, [['left' => 99.0, 'right' => 798.0]], RegionKind::Single),
-                new Region(130.0, 600.0, [['left' => 99.0, 'right' => 444.0], ['left' => 478.0, 'right' => 798.0]], RegionKind::TextColumns),
+                new Region(70.0, 120.5, [['left' => 99.0, 'right' => 798.0]], RegionKind::Single, 0, 1),
+                new Region(130.0, 600.0, [['left' => 99.0, 'right' => 444.0], ['left' => 478.0, 'right' => 798.0]], RegionKind::TextColumns, 1, 10),
             ],
-            [new Region(70.0, 400.0, [['left' => 1000.0, 'right' => 1700.0]], RegionKind::Table, 'right')],
+            [new Region(70.0, 400.0, [['left' => 1000.0, 'right' => 1700.0]], RegionKind::Table, 0, 5, 'right', 900.0)],
             [],
         ];
 

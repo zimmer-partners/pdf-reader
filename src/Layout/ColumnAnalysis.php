@@ -74,7 +74,7 @@ final class ColumnAnalysis
             $regions = [];
 
             foreach ($sections as $sectionIndex => $section) {
-                array_push($regions, ...$this->buildRegions($section['rows'], $candidatesOfSections[$pageIndex][$sectionIndex], $candidatesOfPages, $pageIndex, $bodyFontSize, $section['half']));
+                array_push($regions, ...$this->buildRegions($section['rows'], $candidatesOfSections[$pageIndex][$sectionIndex], $candidatesOfPages, $pageIndex, $bodyFontSize, $section['half'], $section['gutterX']));
             }
 
             $regionsOfPages[] = $regions;
@@ -115,21 +115,21 @@ final class ColumnAnalysis
     /**
      * The page as one section, or as the sections of its two halves when it is a double-page spread.
      *
-     * @return list<array{rows: list<non-empty-list<TextFragment>>, half: 'left'|'right'|null}>
+     * @return list<array{rows: list<non-empty-list<TextFragment>>, half: 'left'|'right'|null, gutterX: float|null}>
      */
     private function cutPageIntoSections(PageFragments $page, ?float $portraitWidth): array
     {
         $gutterX = $this->findGutterOfSpread($page, $portraitWidth);
 
         if ($gutterX === null) {
-            return [['rows' => FragmentRows::of($page->fragments), 'half' => null]];
+            return [['rows' => FragmentRows::of($page->fragments), 'half' => null, 'gutterX' => null]];
         }
 
         $isInLeftHalf = static fn(TextFragment $fragment): bool => ($fragment->left + $fragment->right) / 2 < $gutterX;
 
         return [
-            ['rows' => FragmentRows::of(array_values(array_filter($page->fragments, $isInLeftHalf))), 'half' => 'left'],
-            ['rows' => FragmentRows::of(array_values(array_filter($page->fragments, static fn(TextFragment $fragment): bool => !$isInLeftHalf($fragment)))), 'half' => 'right'],
+            ['rows' => FragmentRows::of(array_values(array_filter($page->fragments, $isInLeftHalf))), 'half' => 'left', 'gutterX' => $gutterX],
+            ['rows' => FragmentRows::of(array_values(array_filter($page->fragments, static fn(TextFragment $fragment): bool => !$isInLeftHalf($fragment)))), 'half' => 'right', 'gutterX' => $gutterX],
         ];
     }
 
@@ -260,7 +260,7 @@ final class ColumnAnalysis
      *
      * @return list<Region>
      */
-    private function buildRegions(array $rows, array $candidates, array $candidatesOfPages, int $pageIndex, float $bodyFontSize, ?string $half): array
+    private function buildRegions(array $rows, array $candidates, array $candidatesOfPages, int $pageIndex, float $bodyFontSize, ?string $half, ?float $gutterX): array
     {
         $regions = [];
         $next = 0;
@@ -269,18 +269,18 @@ final class ColumnAnalysis
             $rowsBefore = array_slice($rows, $next, $candidate->firstRow - $next);
 
             if ($rowsBefore !== []) {
-                $regions[] = $this->buildSingleRegion($rowsBefore, $half);
+                $regions[] = $this->buildSingleRegion($rowsBefore, $next, $half, $gutterX);
             }
 
             $kind = $this->decideKind($candidate, $this->countPagesWithSameEdge($candidate, $candidatesOfPages, $pageIndex), $bodyFontSize);
-            $regions[] = $this->buildBandRegion($candidate, $kind, $half);
+            $regions[] = $this->buildBandRegion($candidate, $kind, $half, $gutterX);
             $next = $candidate->firstRow + $candidate->rowCount();
         }
 
         $rowsAfter = array_slice($rows, $next);
 
         if ($rowsAfter !== []) {
-            $regions[] = $this->buildSingleRegion($rowsAfter, $half);
+            $regions[] = $this->buildSingleRegion($rowsAfter, $next, $half, $gutterX);
         }
 
         return $regions;
@@ -290,7 +290,7 @@ final class ColumnAnalysis
      * @param non-empty-list<non-empty-list<TextFragment>> $rows
      * @param 'left'|'right'|null $half
      */
-    private function buildSingleRegion(array $rows, ?string $half): Region
+    private function buildSingleRegion(array $rows, int $firstRow, ?string $half, ?float $gutterX): Region
     {
         $fragments = array_merge(...$rows);
 
@@ -299,14 +299,17 @@ final class ColumnAnalysis
             $this->findBottomOf($rows[array_key_last($rows)]),
             [$this->measureHorizontalEdges($fragments)],
             RegionKind::Single,
+            $firstRow,
+            count($rows),
             $half,
+            $gutterX,
         );
     }
 
     /**
      * @param 'left'|'right'|null $half
      */
-    private function buildBandRegion(ColumnCandidate $candidate, RegionKind $kind, ?string $half): Region
+    private function buildBandRegion(ColumnCandidate $candidate, RegionKind $kind, ?string $half, ?float $gutterX): Region
     {
         $fragmentsOfColumns = [];
 
@@ -323,7 +326,10 @@ final class ColumnAnalysis
             $this->findBottomOf($candidate->rows[array_key_last($candidate->rows)]),
             array_values(array_map($this->measureHorizontalEdges(...), $fragmentsOfColumns)),
             $kind,
+            $candidate->firstRow,
+            $candidate->rowCount(),
             $half,
+            $gutterX,
         );
     }
 
