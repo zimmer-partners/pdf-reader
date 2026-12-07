@@ -28,6 +28,7 @@ use PdfReader\Corpus\SplitterColumnCounter;
 use PdfReader\Corpus\TableJsonFormatter;
 use PdfReader\Layout\ColumnAnalysis;
 use PdfReader\Layout\FragmentRows;
+use PdfReader\Layout\PageNumberAnalysis;
 use PdfReader\Layout\PdfImageListReader;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\SvgDrawingReader;
@@ -142,15 +143,17 @@ function measurePages(object $layout, object $profile): ?string
         return null;
     }
 
-    $zoneShare = 0.12;
+    $zoneShare = PageNumberAnalysis::ZONE_SHARE;
     $numbersByPage = [];
     $sidesByPage = [];
     $linesByPage = [];
 
     foreach ($layout->pages as $index => $page) {
-        $marks = $scheme->numbersOfPage($index)->marks;
+        $numbers = $scheme->numbersOfPage($index);
+        $marks = $numbers->marks;
+        $gutterX = $numbers->gutterX;
         $numbersByPage[$index] = array_map(static fn($mark): int => $mark->number, $marks);
-        $sidesByPage[$index] = array_map(static fn($mark): int => ($mark->left + $mark->right) / 2 >= $page->width / 2 ? 1 : 0, $marks);
+        $sidesByPage[$index] = array_map(static fn($mark): int => $gutterX !== null && ($mark->left + $mark->right) / 2 >= $gutterX ? 1 : 0, $marks);
         $linesByPage[$index] = [];
     }
 

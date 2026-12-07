@@ -26,8 +26,8 @@ use PdfReader\Profile\Conventions;
  */
 final class PageNumberAnalysis
 {
-    /** The share of the page height that counts as header or footer (the same as in RunningHeaderRemover until part 5 replaces it by the text frame). */
-    private const ZONE_SHARE = 0.12;
+    /** The share of the page height that counts as header or footer: the one zone of the page number reading, also used by HeaderFooterZone and the corpus worker, until part 5 replaces it by the text frame. */
+    public const ZONE_SHARE = 0.12;
 
     /** Pages of a section that carry a number, at least: three agree by chance only rarely. */
     private const MIN_NUMBERED_PAGES = 3;
