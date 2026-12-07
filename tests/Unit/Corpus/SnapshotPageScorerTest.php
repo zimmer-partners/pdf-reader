@@ -40,6 +40,21 @@ final class SnapshotPageScorerTest extends TestCase
         self::assertSame('page missing', $scores[2]->measured);
     }
 
+    public function testTheSidesOfTheNumbersTellTheHalvesOfASpread(): void
+    {
+        file_put_contents($this->directory . '/doc.pages.json', PagesJsonFormatter::json([[1], [], [2, 3]], [[], [], []], [[1], [], [0, 1]]));
+        $references = [
+            new PageReference('doc', 1, PageReference::SPREAD, [null, 1], '-+1', ''),
+            new PageReference('doc', 2, PageReference::SPREAD, [null, null], '-+-', ''),
+            new PageReference('doc', 3, PageReference::SPREAD, [2, 3], '2+3', ''),
+        ];
+
+        $scores = (new SnapshotPageScorer())->scores($this->directory, $references);
+
+        self::assertSame(['-+1', '-+-', '2+3'], array_map(static fn($score): string => $score->measured, $scores));
+        self::assertSame([true, true, true], array_map(static fn($score): bool => $score->isRight, $scores));
+    }
+
     public function testASnapshotWithoutPageFilesNamesTheWayToMakeThem(): void
     {
         file_put_contents($this->directory . '/doc.txt', 'x');

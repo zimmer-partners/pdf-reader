@@ -65,7 +65,7 @@ final class SnapshotPageScorer
     }
 
     /**
-     * @return array<int, array{numbers: list<int>, linesLeft: list<array{zone: string, text: string}>}> the pages by number
+     * @return array<int, array{numbers: list<int>, sides?: list<int>, linesLeft: list<array{zone: string, text: string}>}> the pages by number
      */
     private function readPages(string $path): array
     {
@@ -90,6 +90,7 @@ final class SnapshotPageScorer
 
             $pages[$page['page']] = [
                 'numbers' => array_values(array_filter($page['numbers'], is_int(...))),
+                ...(is_array($page['sides'] ?? null) ? ['sides' => array_values(array_filter($page['sides'], is_int(...)))] : []),
                 'linesLeft' => array_values(array_map(fn(mixed $line): array => $this->line($line, $path), $page['linesLeft'])),
             ];
         }
