@@ -13,7 +13,6 @@ use PdfReader\Layout\MeasuredRows;
 use PdfReader\Layout\PageFragments;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Profile\ColumnReading;
-use PdfReader\Profile\PageNumberReading;
 use PdfReader\Profile\Conventions;
 use PdfReader\Tests\Support\LayoutFixture;
 use PHPUnit\Framework\TestCase;
@@ -586,14 +585,7 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         return (string) file_get_contents(__DIR__ . '/../../fixtures/layout/pages/' . $name . '.xml');
     }
 
-    public function testFindsNoPageNumberingSchemeWithThePatternReading(): void
-    {
-        $xml = $this->pagesFixture('efd-oecd-qa-2023-04-p1-p5');
-
-        self::assertNull(new PopplerXmlLayoutReader(pageNumberReading: PageNumberReading::Pattern)->read($xml)->pageNumberingScheme);
-    }
-
-    public function testFindsThePageNumberingSchemeOfTheDocumentByDefault(): void
+    public function testFindsThePageNumberingSchemeOfTheDocument(): void
     {
         $xml = $this->pagesFixture('efd-oecd-qa-2023-04-p1-p5');
 
@@ -609,8 +601,8 @@ final class PopplerXmlLayoutReaderTest extends TestCase
     {
         $xml = $this->pagesFixture('gr-23.5237.03-synopse-p30-p38');
 
-        $standard = new PopplerXmlLayoutReader(pageNumberReading: PageNumberReading::NumberingScheme)->read($xml)->pageNumberingScheme;
-        $english = new PopplerXmlLayoutReader(conventions: new Conventions(pageWord: 'Page'), pageNumberReading: PageNumberReading::NumberingScheme)->read($xml)->pageNumberingScheme;
+        $standard = new PopplerXmlLayoutReader()->read($xml)->pageNumberingScheme;
+        $english = new PopplerXmlLayoutReader(conventions: new Conventions(pageWord: 'Page'))->read($xml)->pageNumberingScheme;
 
         self::assertNotNull($standard);
         self::assertNotNull($english);
@@ -618,17 +610,6 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         self::assertSame(44, $standard->sections[0]->pageCount);
         self::assertSame(1, count($english->sections));
         self::assertNull($english->sections[0]->pageCount);
-    }
-
-    public function testTheLinesAreTheSameWithAndWithoutThePageNumberingScheme(): void
-    {
-        $xml = $this->columnFixture('bs-budget-2027-p103');
-
-        $pattern = new PopplerXmlLayoutReader(pageNumberReading: PageNumberReading::Pattern)->read($xml);
-        $scheme = new PopplerXmlLayoutReader(pageNumberReading: PageNumberReading::NumberingScheme)->read($xml);
-
-        self::assertEquals($pattern->pages, $scheme->pages);
-        self::assertEquals($pattern->outline, $scheme->outline);
     }
 
     private function columnFixture(string $name): string

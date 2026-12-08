@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace PdfReader\Corpus;
 
 use PdfReader\Poppler\ProcessRunner;
-use PdfReader\Profile\PageNumberReading;
 
 /**
  * Structures the recorded corpus with one git state: unpacks its source, runs the worker in a subprocess with the classes
@@ -29,20 +28,12 @@ final class CorpusRun
      * @param string $columns the column reading the worker structures with, "splitter" or "measured"; the name of the
      *                        snapshot of "measured" ends with "-measured"
      *
-     * @param string $pages   the page number reading the worker structures with, "pattern" or "numbering-scheme"; the name of the
-     *                        snapshot of "numbering-scheme" ends with "-numbering-scheme". A git state without a page
-     *                        number reading runs with its own, whatever is asked.
-     *
      * @return string the name of the snapshot, "<state>-<short commit>" ("HEAD-80bd9b4")
      */
-    public function snapshot(string $ref, string $columns = 'splitter', string $pages = PageNumberReading::NumberingScheme->value): string
+    public function snapshot(string $ref, string $columns = 'splitter'): string
     {
         if (!in_array($columns, ['splitter', 'measured'], true)) {
             throw new \InvalidArgumentException(sprintf('The column reading is splitter or measured, not "%s"', $columns));
-        }
-
-        if (PageNumberReading::tryFrom($pages) === null) {
-            throw new \InvalidArgumentException(sprintf('The page number reading is %s, not "%s"', implode(' or ', array_column(PageNumberReading::cases(), 'value')), $pages));
         }
 
         $ids = $this->store->recordedIds();
@@ -52,7 +43,7 @@ final class CorpusRun
         }
 
         $commit = $this->sources->resolve($ref);
-        $name = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '-', $ref), '-') . '-' . $commit . ($columns === 'measured' ? '-measured' : '') . ($pages === PageNumberReading::NumberingScheme->value ? '-' . $pages : '');
+        $name = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '-', $ref), '-') . '-' . $commit . ($columns === 'measured' ? '-measured' : '');
         $directory = $this->store->snapshotDirectory($name);
         $this->store->makeDirectory($directory);
 
@@ -64,7 +55,7 @@ final class CorpusRun
 
         try {
             $this->runner->run(
-                [PHP_BINARY, '-d', 'memory_limit=' . self::WORKER_MEMORY_LIMIT, '-d', 'display_errors=stderr', '-f', $this->workerScript, '--', $source, $this->store->root, $directory, ...$this->readingArguments($columns, $pages)],
+                [PHP_BINARY, '-d', 'memory_limit=' . self::WORKER_MEMORY_LIMIT, '-d', 'display_errors=stderr', '-f', $this->workerScript, '--', $source, $this->store->root, $directory, ...$this->readingArguments($columns)],
                 '',
                 self::WORKER_TIMEOUT_SECONDS,
                 1_000_000,
@@ -81,22 +72,22 @@ final class CorpusRun
         }
 
         SnapshotSummary::fromSnapshotDirectory($directory)
-            ->withMeta(['label' => $ref . '@' . $commit, 'commit' => $commit, 'poppler' => $this->popplerVersion(), 'columns' => $columns, 'pages' => $pages, 'date' => date('c')])
+            ->withMeta(['label' => $ref . '@' . $commit, 'commit' => $commit, 'poppler' => $this->popplerVersion(), 'columns' => $columns, 'date' => date('c')])
             ->save($directory);
 
         return $name;
     }
 
     /**
-     * The arguments of the worker after the three directories: always both readings, so that a custom worker never
+     * The arguments of the worker after the three directories: always the column reading, so that a custom worker never
      * falls back on a default of its own. The worker of this checkout runs every git state; it gives a state that does
-     * not know a reading its own.
+     * not know the reading its own.
      *
      * @return list<string>
      */
-    private function readingArguments(string $columns, string $pages): array
+    private function readingArguments(string $columns): array
     {
-        return [$columns, $pages];
+        return [$columns];
     }
 
     /**

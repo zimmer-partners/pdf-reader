@@ -280,19 +280,11 @@ final class CorpusCommandTest extends TestCase
         self::assertStringContainsString('--columns needs splitter or measured, not "both"', $errors);
     }
 
-    public function testThePageNumberReadingOfARunMustBePatternOrScheme(): void
-    {
-        [$status, , $errors] = $this->runCommand(['run', 'HEAD', 'HEAD', '--pages', 'both']);
-
-        self::assertSame(2, $status);
-        self::assertStringContainsString('--pages needs pattern or numbering-scheme, not "both"', $errors);
-    }
-
-    public function testOnlyRunAndPagesKnowThePagesOption(): void
+    public function testOnlyPagesKnowsThePagesOption(): void
     {
         $this->makeSnapshot('a', ['doc' => ['[PARAGRAPH] x']]);
 
-        [$status, , $errors] = $this->runCommand(['diff', 'a', 'a', '--pages', 'numbering-scheme']);
+        [$status, , $errors] = $this->runCommand(['diff', 'a', 'a', '--pages', 'tests/Corpus/pages.tsv']);
 
         self::assertSame(2, $status);
         self::assertStringContainsString('Unknown option --pages', $errors);

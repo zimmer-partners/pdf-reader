@@ -74,22 +74,12 @@ final class CorpusWorkerTest extends TestCase
         self::assertStringContainsString('no column reading', implode("\n", $output));
     }
 
-    public function testWritesNoPageFileWithThePatternReading(): void
-    {
-        $store = new CorpusStore($this->root . '/store');
-        $store->writeFile($store->layoutPath('budget'), $this->pageFixture('bs-budget-2027-p1-p16'));
-
-        $this->runWorker($this->root . '/store', $this->root . '/out', 'splitter', 'pattern');
-
-        self::assertFileDoesNotExist($this->root . '/out/budget.pages.json');
-    }
-
-    public function testWritesThePageNumbersAndTheLinesLeftWhenTheFifthArgumentIsScheme(): void
+    public function testWritesThePageNumbersAndTheLinesLeft(): void
     {
         $store = new CorpusStore($this->root . '/store');
         $store->writeFile($store->layoutPath('fkom'), $this->pageFixture('bs-fkom-budget-2027-p70-p76'));
 
-        $this->runWorker($this->root . '/store', $this->root . '/out', 'splitter', 'numbering-scheme');
+        $this->runWorker($this->root . '/store', $this->root . '/out', 'splitter');
 
         $pages = json_decode((string) file_get_contents($this->root . '/out/fkom.pages.json'), true);
         self::assertSame(range(1, 7), array_column($pages['pages'], 'page'));
@@ -98,19 +88,11 @@ final class CorpusWorkerTest extends TestCase
         self::assertSame([], $pages['pages'][1]['linesLeft'], 'the page numbers are gone');
     }
 
-    public function testRefusesAnUnknownPageNumberReading(): void
-    {
-        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(self::REPOSITORY . '/bin/corpus-structure') . ' a b c splitter both 2>&1', $output, $status);
-
-        self::assertSame(2, $status);
-        self::assertStringContainsString('pattern|numbering-scheme', implode("\n", $output));
-    }
-
-    public function testRunsAGitStateWithoutPageNumberReadingWithItsOwnReadingWhenSchemeIsAsked(): void
+    public function testRunsAGitStateWithoutPageNumberAnalysisWithItsOwnReading(): void
     {
         mkdir($this->root . '/old/src', 0700, true);
 
-        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(self::REPOSITORY . '/bin/corpus-structure') . ' ' . escapeshellarg($this->root . '/old') . ' ' . escapeshellarg($this->root . '/store') . ' ' . escapeshellarg($this->root . '/out') . ' splitter numbering-scheme 2>&1', $output, $status);
+        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(self::REPOSITORY . '/bin/corpus-structure') . ' ' . escapeshellarg($this->root . '/old') . ' ' . escapeshellarg($this->root . '/store') . ' ' . escapeshellarg($this->root . '/out') . ' splitter 2>&1', $output, $status);
 
         self::assertSame(0, $status, implode("\n", $output));
     }

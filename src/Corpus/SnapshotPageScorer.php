@@ -17,13 +17,13 @@ final class SnapshotPageScorer
      * @param list<PageReference> $references
      *
      * @return list<PageScore> one score per reference page, in the order of the references
-     * @throws \InvalidArgumentException when the snapshot has no page files (it was not made with the numbering scheme reading),
+     * @throws \InvalidArgumentException when the snapshot has no page files (its git state has no page number analysis),
      *                                   lacks the file of a referenced document or a page file is malformed
      */
     public function scores(string $snapshotDirectory, array $references): array
     {
         if ((glob($snapshotDirectory . '/*' . self::PAGES_SUFFIX) ?: []) === []) {
-            throw new \InvalidArgumentException(sprintf('snapshot %s has no page files; make it with "run --pages numbering-scheme"', basename($snapshotDirectory)));
+            throw new \InvalidArgumentException(sprintf('snapshot %s has no page files; its git state has no page number analysis', basename($snapshotDirectory)));
         }
 
         $measure = new PageMeasure();

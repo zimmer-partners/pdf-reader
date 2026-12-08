@@ -11,11 +11,9 @@ use PdfReader\Structure\FootnoteExtractor;
 use PdfReader\Structure\HeadingDetector;
 use PdfReader\Structure\LineJoiner;
 use PdfReader\Structure\ListDetector;
-use PdfReader\Structure\ListIndentationRanking;
 use PdfReader\Structure\PageNumberRemover;
 use PdfReader\Structure\ParagraphBuilder;
 use PdfReader\Structure\QuoteDetector;
-use PdfReader\Structure\RunningHeaderRemover;
 use PdfReader\Structure\StructureStage;
 use PdfReader\Structure\TableBuilder;
 use PdfReader\Structure\TableDetector;
@@ -45,10 +43,6 @@ final readonly class Profile
      *                                          with the same object
      * @param ColumnReading        $columnReading how the layout reader finds text columns; the version of a profile
      *                                          that reads measured columns must say so (see standard())
-     * @param PageNumberReading    $pageNumberReading how page numbers and running headers are found: by the numbering
-     *                                          scheme of the document (the default) or by pattern (the reading of
-     *                                          release 1.0.0, removed in 2.0); the version of a profile that reads
-     *                                          by pattern must say so (see standard())
      *
      * @throws InvalidArgumentException when the name or the version is empty or not valid UTF-8
      */
@@ -58,7 +52,6 @@ final readonly class Profile
         public array $stages,
         public Conventions $conventions = new Conventions(),
         public ColumnReading $columnReading = ColumnReading::Splitter,
-        public PageNumberReading $pageNumberReading = PageNumberReading::NumberingScheme,
     ) {
         if ($name === '' || $version === '') {
             throw new InvalidArgumentException('A profile needs a name and a version: they are part of the cache key.');
@@ -82,16 +75,13 @@ final readonly class Profile
      * the first paragraph.
      *
      * With other conventions the version is the standard version plus a fingerprint of the conventions, so that cached
-     * results of other conventions never mix; measured columns add "+columns-measured" and the old pattern reading of page numbers adds
-     * "+page-numbers-pattern" (in this order) for the same reason. The standard reading of page numbers is the
-     * numbering scheme: it runs PageNumberRemover in the place of RunningHeaderRemover and ListDetector ranks the
-     * indentation of list items per page (a list then runs over the page breaks, where the pages of a document may have
-     * alternating margins); with PageNumberReading::Pattern the other chain of release 1.0.0 runs, the other stages stay.
+     * results of other conventions never mix; measured columns add "+columns-measured" for the same reason. PageNumberRemover removes page numbers and running
+     * headers by the page numbering scheme of the document, and ListDetector ranks the indentation of list items per
+     * page (a list then runs over the page breaks, where the pages of a document may have alternating margins).
      */
     public static function standard(
         Conventions $conventions = new Conventions(),
         ColumnReading $columnReading = ColumnReading::Splitter,
-        PageNumberReading $pageNumberReading = PageNumberReading::NumberingScheme,
     ): self {
         $lineJoiner = new LineJoiner();
         $version = $conventions == new Conventions() ? self::STANDARD_VERSION : self::STANDARD_VERSION . '+' . $conventions->fingerprint();
@@ -100,26 +90,19 @@ final readonly class Profile
             $version .= '+columns-measured';
         }
 
-        if ($pageNumberReading === PageNumberReading::Pattern) {
-            $version .= '+page-numbers-pattern';
-        }
-
         return new self(self::STANDARD_NAME, $version, [
-            $pageNumberReading === PageNumberReading::NumberingScheme ? new PageNumberRemover($conventions) : new RunningHeaderRemover($conventions),
+            new PageNumberRemover($conventions),
             new HeadingDetector($conventions),
             new TableOfContentsDetector($conventions),
             new FootnoteExtractor($lineJoiner),
             new QuoteDetector(),
             new TableDetector(new TableBuilder($lineJoiner, $conventions)),
             new VectorFigureStage(),
-            new ListDetector(
-                $lineJoiner,
-                indentationRanking: $pageNumberReading === PageNumberReading::NumberingScheme ? ListIndentationRanking::PerPage : ListIndentationRanking::PerList,
-            ),
+            new ListDetector($lineJoiner),
             new ParagraphBuilder($lineJoiner),
             new FigureHintInserter(new FigureFilter()),
             new TitleExtractor($conventions),
-        ], $conventions, $columnReading, $pageNumberReading);
+        ], $conventions, $columnReading);
     }
 
     /**
@@ -128,7 +111,7 @@ final readonly class Profile
      */
     public function withIdentity(string $name, string $version): self
     {
-        return new self($name, $version, $this->stages, $this->conventions, $this->columnReading, $this->pageNumberReading);
+        return new self($name, $version, $this->stages, $this->conventions, $this->columnReading);
     }
 
     /**
@@ -184,7 +167,7 @@ final readonly class Profile
      */
     private function withStages(array $stages): self
     {
-        return new self($this->name, $this->version, $stages, $this->conventions, $this->columnReading, $this->pageNumberReading);
+        return new self($this->name, $this->version, $stages, $this->conventions, $this->columnReading);
     }
 
     /**

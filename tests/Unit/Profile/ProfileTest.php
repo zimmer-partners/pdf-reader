@@ -7,18 +7,15 @@ namespace PdfReader\Tests\Unit\Profile;
 use InvalidArgumentException;
 use PdfReader\Profile\ColumnReading;
 use PdfReader\Profile\Conventions;
-use PdfReader\Profile\PageNumberReading;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\FigureHintInserter;
 use PdfReader\Structure\FootnoteExtractor;
 use PdfReader\Structure\HeadingDetector;
 use PdfReader\Structure\LineJoiner;
 use PdfReader\Structure\ListDetector;
-use PdfReader\Structure\ListIndentationRanking;
 use PdfReader\Structure\PageNumberRemover;
 use PdfReader\Structure\ParagraphBuilder;
 use PdfReader\Structure\QuoteDetector;
-use PdfReader\Structure\RunningHeaderRemover;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Structure\StructureStage;
 use PdfReader\Structure\TableDetector;
@@ -44,24 +41,6 @@ final class ProfileTest extends TestCase
             FigureHintInserter::class,
             TitleExtractor::class,
         ], $this->classNamesOf(Profile::standard()));
-    }
-
-    public function testTheNumberingSchemeReadingReplacesOnlyTheRunningHeaderStage(): void
-    {
-        $pattern = $this->classNamesOf(Profile::standard(pageNumberReading: PageNumberReading::Pattern));
-        $scheme = $this->classNamesOf(Profile::standard());
-
-        self::assertSame(PageNumberRemover::class, $scheme[0]);
-        self::assertSame(array_slice($pattern, 1), array_slice($scheme, 1));
-    }
-
-    public function testOnlyTheNumberingSchemeReadingRanksTheIndentationOfListsPerPage(): void
-    {
-        self::assertEquals(new ListDetector(new LineJoiner()), $this->stageOf(Profile::standard(pageNumberReading: PageNumberReading::Pattern), ListDetector::class));
-        self::assertEquals(
-            new ListDetector(new LineJoiner(), ListIndentationRanking::PerPage),
-            $this->stageOf(Profile::standard(), ListDetector::class),
-        );
     }
 
     public function testRefusesANameThatIsNotValidUtf8(): void
@@ -169,48 +148,17 @@ final class ProfileTest extends TestCase
         }
     }
 
-    public function testTheStandardProfileReadsPageNumbersByTheNumberingScheme(): void
-    {
-        $profile = Profile::standard();
-
-        self::assertSame(PageNumberReading::NumberingScheme, $profile->pageNumberReading);
-        self::assertSame('2', $profile->version);
-        self::assertSame(PageNumberReading::NumberingScheme, (new Profile('test', '1', []))->pageNumberReading);
-    }
-
-    public function testTheOldPatternReadingGivesTheStandardProfileAVersionOfItsOwn(): void
-    {
-        self::assertSame('2+page-numbers-pattern', Profile::standard(pageNumberReading: PageNumberReading::Pattern)->version);
-    }
-
-    public function testTheVersionPartsOfColumnsConventionsAndPageNumbersAreJoinedInOneOrder(): void
+    public function testTheStandardProfileRemovesPageNumbersByThePageNumberingScheme(): void
     {
         $conventions = new Conventions(pageWord: 'Page');
 
-        self::assertSame(
-            '2+columns-measured+page-numbers-pattern',
-            Profile::standard(columnReading: ColumnReading::Measured, pageNumberReading: PageNumberReading::Pattern)->version,
-        );
-        self::assertSame(
-            '2+' . $conventions->fingerprint() . '+columns-measured+page-numbers-pattern',
-            Profile::standard($conventions, ColumnReading::Measured, PageNumberReading::Pattern)->version,
-        );
+        self::assertEquals(new PageNumberRemover(), $this->stageOf(Profile::standard(), PageNumberRemover::class));
+        self::assertEquals(new PageNumberRemover($conventions), $this->stageOf(Profile::standard($conventions), PageNumberRemover::class));
     }
 
-    public function testEveryChangeOfAProfileKeepsItsPageNumberReading(): void
+    public function testTheStandardProfileRanksTheIndentationOfListsPerPage(): void
     {
-        $profile = Profile::standard(pageNumberReading: PageNumberReading::Pattern);
-        $stage = new TitleExtractor();
-
-        foreach ([
-            $profile->withIdentity('custom', '2'),
-            $profile->withStageReplaced(TitleExtractor::class, $stage),
-            $profile->withStageInsertedBefore(TitleExtractor::class, $stage),
-            $profile->withStageInsertedAfter(TitleExtractor::class, $stage),
-            $profile->withoutStage(TitleExtractor::class),
-        ] as $changed) {
-            self::assertSame(PageNumberReading::Pattern, $changed->pageNumberReading);
-        }
+        self::assertEquals(new ListDetector(new LineJoiner()), $this->stageOf(Profile::standard(), ListDetector::class));
     }
 
     public function testInsertsAStageBeforeAnotherOne(): void

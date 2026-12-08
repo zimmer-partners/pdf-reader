@@ -11,9 +11,9 @@ use PdfReader\Document\TextBlock;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Profile\Conventions;
-use PdfReader\Profile\PageNumberReading;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
+use PdfReader\Structure\PageNumberRemover;
 use PdfReader\Tests\Support\LayoutBuilder;
 use PHPUnit\Framework\TestCase;
 
@@ -26,12 +26,12 @@ final class StandardProfileConventionsTest extends TestCase
 {
     private const DOTS = ' ......................................... ';
 
-    public function testRunningHeaderRemoverReadsThePageWords(): void
+    public function testPageNumberRemoverReadsTheConventions(): void
     {
-        $layout = LayoutBuilder::layout([LayoutBuilder::page([...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), LayoutBuilder::line('Page 3 of 7', 1200.0, height: 13.0)])]);
+        $custom = Profile::standard($this->custom())->stages[0];
 
-        self::assertSame(['Fliesstext'], $this->texts($this->structure($layout, $this->custom(), PageNumberReading::Pattern)));
-        self::assertSame(['Fliesstext Page 3 of 7'], $this->texts($this->structure($layout, pageNumberReading: PageNumberReading::Pattern)));
+        self::assertEquals(new PageNumberRemover($this->custom()), $custom);
+        self::assertNotEquals(new PageNumberRemover(), $custom);
     }
 
     public function testTableOfContentsDetectorReadsTheTitles(): void
@@ -103,9 +103,9 @@ final class StandardProfileConventionsTest extends TestCase
         );
     }
 
-    private function structure(PdfLayout $layout, ?Conventions $conventions = null, PageNumberReading $pageNumberReading = PageNumberReading::NumberingScheme): Document
+    private function structure(PdfLayout $layout, ?Conventions $conventions = null): Document
     {
-        return DocumentStructurer::forProfile(Profile::standard($conventions ?? new Conventions(), pageNumberReading: $pageNumberReading))->structure($layout);
+        return DocumentStructurer::forProfile(Profile::standard($conventions ?? new Conventions()))->structure($layout);
     }
 
     /**

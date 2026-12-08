@@ -35,7 +35,7 @@ use PdfReader\Document\TextBlock;
  * The level comes from the indentation of the markers of one list: indentations closer than 2 pt share a level, the
  * leftmost is level 1, deeper ones count one level each, from the fourth on everything is level 4.
  *
- * With ListIndentationRanking::PerPage the ranking is done per page of the list: pages with alternating margins (bullets
+ * The ranking is done per page of the list: pages with alternating margins (bullets
  * at 313 on odd and at 305 on even pages) keep one level. Each item of a page that stands at an indentation that an
  * earlier page of the list had (within the tolerance, the latest such item) takes the rank of that item. The other
  * items of the page are placed relative to the first matched item of the page: their rank within the page moved by the
@@ -58,15 +58,8 @@ final class ListDetector implements StructureStage
     /** How many lines below a line are searched for the next marker of the list. */
     private const MAX_LINES_TO_THE_NEXT_MARKER = 12;
 
-    /**
-     * @param ListIndentationRanking $indentationRanking PerPage ranks the indentation of the markers per page of a list
-     *                                                   instead of per list (for documents whose margins alternate;
-     *                                                   the standard profile sets it with the numbering scheme reading of page
-     *                                                   numbers)
-     */
     public function __construct(
         private readonly LineJoiner $lineJoiner,
-        private readonly ListIndentationRanking $indentationRanking = ListIndentationRanking::PerList,
     ) {}
 
     public function apply(StructureDraft $draft): StructureDraft
@@ -397,27 +390,13 @@ final class ListDetector implements StructureStage
     }
 
     /**
-     * The indentation rank of each marker, 0 for the leftmost: indentations closer than the tolerance share a rank.
+     * The indentation rank of each marker, 0 for the leftmost, per page of the list (see the class comment).
      *
      * @param list<ListItemCandidate> $list
      *
      * @return list<int>
      */
     private function indentationRanks(array $list): array
-    {
-        if ($this->indentationRanking === ListIndentationRanking::PerPage) {
-            return $this->indentationRanksPerPage($list);
-        }
-
-        return $this->indentationRanksOf($list);
-    }
-
-    /**
-     * @param list<ListItemCandidate> $list
-     *
-     * @return list<int>
-     */
-    private function indentationRanksPerPage(array $list): array
     {
         $indexesByPage = [];
         foreach ($list as $index => $candidate) {

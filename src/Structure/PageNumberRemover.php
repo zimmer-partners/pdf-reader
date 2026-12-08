@@ -10,8 +10,7 @@ use PdfReader\Layout\PageNumberZone;
 use PdfReader\Profile\Conventions;
 
 /**
- * Removes page numbers and running headers by the page number scheme of the document (PageNumberReading::NumberingScheme); the
- * counterpart of RunningHeaderRemover, which guesses by pattern.
+ * Removes page numbers and running headers by the page numbering scheme of the document (PageNumberAnalysis).
  *
  * The page number analysis marks the fragment that carries the number of a page. The line that holds the mark is
  * removed when
@@ -24,10 +23,9 @@ use PdfReader\Profile\Conventions;
  *
  * A number that no mark names is never taken for a page number: a line that carries a bare number at one end and no
  * mark (a table of contents entry in the foot of a page) stays, unless the same text, number included, stands on enough
- * pages (a header "Anhang 2"). Every other line in a zone goes by the repetition rule of RunningHeaderRemover
- * (RepeatedLines).
+ * pages (a header "Anhang 2"). Every other line in a zone goes by the repetition rule of RepeatedLines.
  *
- * @internal Stage of the profile with the numbering scheme reading; the class is not part of the public API.
+ * @internal Stage of the standard profile; the class is not part of the public API.
  */
 final class PageNumberRemover implements StructureStage
 {

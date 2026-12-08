@@ -8,7 +8,6 @@ use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Document\FootnoteMarker;
 use PdfReader\Profile\ColumnReading;
 use PdfReader\Profile\Conventions;
-use PdfReader\Profile\PageNumberReading;
 
 /**
  * Reads the XML of `pdftohtml -xml` into a PdfLayout.
@@ -48,14 +47,11 @@ final class PopplerXmlLayoutReader
      *                                     (as in release 1.0.0), Measured cuts only where ColumnAnalysis measured text
      *                                     columns and reads the halves of double-page spreads one after the other
      * @param Conventions $conventions what an amount is (the thousands separators of the profile) and how a page number
-     *                                 is written; only the measured column reading and the numbering scheme reading use them
-     * @param PageNumberReading $pageNumberReading NumberingScheme finds the numbering scheme of the document and puts it into
-     *                                             the layout; Pattern leaves it out (the reading of release 1.0.0)
+     *                                 is written; the measured column reading and the page number analysis use them
      */
     public function __construct(
         private readonly ColumnReading $columnReading = ColumnReading::Splitter,
         private readonly Conventions $conventions = new Conventions(),
-        private readonly PageNumberReading $pageNumberReading = PageNumberReading::NumberingScheme,
     ) {}
 
     /**
@@ -74,9 +70,9 @@ final class PopplerXmlLayoutReader
             $pages[] = new LayoutPage($page->height, array_map($this->lineOfRow(...), $rows), $page->width);
         }
 
-        $scheme = $this->pageNumberReading === PageNumberReading::NumberingScheme ? new PageNumberAnalysis($this->conventions)->analyse($fragmentPages) : null;
+        $pageNumberingScheme = new PageNumberAnalysis($this->conventions)->analyse($fragmentPages);
 
-        return new PdfLayout($pages, $outline, pageNumberingScheme: $scheme);
+        return new PdfLayout($pages, $outline, pageNumberingScheme: $pageNumberingScheme);
     }
 
     /**

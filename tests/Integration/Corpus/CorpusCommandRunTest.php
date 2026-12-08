@@ -60,28 +60,10 @@ final class CorpusCommandRunTest extends TestCase
         self::assertStringContainsString('(columns measured)', $output);
         $names = $store->snapshotNames();
         self::assertCount(2, $names);
-        self::assertCount(1, array_filter($names, static fn(string $name): bool => str_contains($name, '-measured')));
+        self::assertCount(1, array_filter($names, static fn(string $name): bool => str_ends_with($name, '-measured')));
         $last = file($this->root . '/last-run.txt', FILE_IGNORE_NEW_LINES) ?: [];
         self::assertStringEndsNotWith('-measured', $last[0]);
-        self::assertStringEndsWith('-measured-numbering-scheme', $last[1]);
-    }
-
-    public function testBaseFollowsTheHeadReadingOfPageNumbersUnlessBasePagesNamesAnother(): void
-    {
-        $store = new CorpusStore($this->root);
-        $store->writeFile($store->layoutPath('motion'), (string) file_get_contents(__DIR__ . '/../../fixtures/layout/motion-23.5123.01.xml'));
-
-        [$status, $output] = $this->command(['run', 'HEAD', 'HEAD', '--store', $this->root, '--project', __DIR__ . '/../../..']);
-        self::assertSame(0, $status, $output);
-        $last = file($this->root . '/last-run.txt', FILE_IGNORE_NEW_LINES) ?: [];
-        self::assertStringEndsWith('-numbering-scheme', $last[0]);
-        self::assertStringEndsWith('-numbering-scheme', $last[1]);
-
-        [$status, $output] = $this->command(['run', 'HEAD', 'HEAD', '--base-pages', 'pattern', '--store', $this->root, '--project', __DIR__ . '/../../..']);
-        self::assertSame(0, $status, $output);
-        $last = file($this->root . '/last-run.txt', FILE_IGNORE_NEW_LINES) ?: [];
-        self::assertStringEndsNotWith('-numbering-scheme', $last[0]);
-        self::assertStringEndsWith('-numbering-scheme', $last[1]);
+        self::assertStringEndsWith('-measured', $last[1]);
     }
 
     /**

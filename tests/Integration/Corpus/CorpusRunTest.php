@@ -123,8 +123,8 @@ final class CorpusRunTest extends TestCase
         $plain = $run->snapshot('HEAD');
         $measured = $run->snapshot('HEAD', 'measured');
 
-        self::assertStringNotContainsString('-measured', $plain);
-        self::assertStringEndsWith('-measured-numbering-scheme', $measured);
+        self::assertStringEndsNotWith('-measured', $plain);
+        self::assertStringEndsWith('-measured', $measured);
         self::assertStringContainsString('[PARAGRAPH] splitter', (string) file_get_contents($store->snapshotDirectory($plain) . '/doc.txt'));
         self::assertStringContainsString('[PARAGRAPH] measured', (string) file_get_contents($store->snapshotDirectory($measured) . '/doc.txt'));
         self::assertSame('measured', SnapshotSummary::load($store->snapshotDirectory($measured))->meta['columns']);
@@ -144,40 +144,6 @@ final class CorpusRunTest extends TestCase
         $run->snapshot('HEAD');
 
         self::assertFileDoesNotExist($store->snapshotDirectory($name) . '/doc.columns.json');
-    }
-
-    public function testAlwaysPassesThePageNumberReadingToTheWorkerAndNamesTheSnapshotAfterTheNumberingScheme(): void
-    {
-        $store = new CorpusStore($this->root);
-        $store->writeFile($store->layoutPath('doc'), '<pdf2xml/>');
-        file_put_contents($this->root . '/worker.php', "<?php\nfile_put_contents(\$argv[3] . '/doc.txt', \"TITLE: (none)\\n[PARAGRAPH] \" . (\$argv[4] ?? 'none') . '/' . (\$argv[5] ?? 'none') . \"\\n\");\nfile_put_contents(\$argv[3] . '/doc.pages.json', '{}');\n");
-        $runner = new ProcessRunner();
-        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $runner, $this->root . '/worker.php');
-
-        $plain = $run->snapshot('HEAD', 'splitter', 'pattern');
-        $scheme = $run->snapshot('HEAD', 'splitter', 'numbering-scheme');
-        $both = $run->snapshot('HEAD', 'measured', 'numbering-scheme');
-
-        self::assertStringEndsWith('-numbering-scheme', $scheme);
-        self::assertStringEndsWith('-measured-numbering-scheme', $both);
-        self::assertStringContainsString('[PARAGRAPH] splitter/pattern', (string) file_get_contents($store->snapshotDirectory($plain) . '/doc.txt'));
-        self::assertStringContainsString('[PARAGRAPH] splitter/numbering-scheme', (string) file_get_contents($store->snapshotDirectory($scheme) . '/doc.txt'));
-        self::assertStringContainsString('[PARAGRAPH] measured/numbering-scheme', (string) file_get_contents($store->snapshotDirectory($both) . '/doc.txt'));
-        self::assertSame('numbering-scheme', SnapshotSummary::load($store->snapshotDirectory($scheme))->meta['pages']);
-        self::assertSame('pattern', SnapshotSummary::load($store->snapshotDirectory($plain))->meta['pages']);
-    }
-
-    public function testRefusesAPageNumberReadingThatIsNeitherPatternNorNumberingScheme(): void
-    {
-        $store = new CorpusStore($this->root);
-        $store->writeFile($store->layoutPath('doc'), '<pdf2xml/>');
-        $runner = new ProcessRunner();
-        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $runner, $this->root . '/worker.php');
-
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('pattern or numbering-scheme');
-
-        $run->snapshot('HEAD', 'splitter', 'both');
     }
 
     public function testRemovesThePageFilesOfAnOlderRunOfTheSameSnapshot(): void
