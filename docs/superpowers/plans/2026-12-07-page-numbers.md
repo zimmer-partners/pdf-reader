@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Spec: `docs/superpowers/specs/2026-12-07-page-numbers-design.md` (read it first, with CLAUDE.md and `docs/coding-guidelines.md`).
 
-**Goal:** `PageNumberReading::NumberingScheme` in the profile: find the page number scheme per document and remove page numbers and running headers with it; the standard (`Pattern`) stays byte for byte the same.
+**Goal:** `PageNumberReading::NumberingScheme` in the profile: find the page number scheme per document and remove page numbers and running headers with it; it became the standard on 2026-12-08 (`Pattern`, the old reading, stays until 2.0); bs-docs changes on 12 of 166 documents, the library corpus on 4 of 8.
 
 **Architecture:** `PageNumberAnalysis` (internal) measures the fragments of the layout reader like `ColumnAnalysis` does and puts its result into the `PdfLayout`; a stage `PageNumberRemover` replaces `RunningHeaderRemover` in a `NumberingScheme` profile; the corpus worker writes `<id>.pages.json`, `bin/corpus pages` scores it against `tests/Corpus/pages.tsv`, `bin/corpus run --pages pattern|numbering-scheme` runs both readings.
 
@@ -22,7 +22,7 @@
 
 ### Task 3: Wire the analysis into the layout reader
 **Files:** modify `src/Layout/PdfLayout.php`, `PopplerXmlLayoutReader.php`, `PopplerPdfTextExtractor.php`, `PdfReader.php` (trailing optional parameters as for `ColumnReading`), tests.
-- [ ] Reader runs the analysis only with `PageNumberReading::NumberingScheme`; result in the `PdfLayout` (null without); `PdfReader` passes `$profile->pageNumberReading`; the standard path does not touch the analysis. Commit `Feat: measure the page number scheme when the profile asks for it`.
+- [ ] Reader runs the analysis only with `PageNumberReading::NumberingScheme`; result in the `PdfLayout` (null without); `PdfReader` passes `$profile->pageNumberReading`; `Pattern` does not touch the analysis. Commit `Feat: measure the page number scheme when the profile asks for it`.
 
 ### Task 4: The stage and the page of a block
 **Files:** create `src/Structure/PageNumberRemover.php`; modify `FlowItem` (internal fields `printedPage`), the draft builder that creates `FlowItem`s, `Profile::standard()` (stage list by reading), tests.
@@ -30,8 +30,8 @@
 - [ ] `FlowItem` carries PDF page and printed page internally; not written to output; `TextBlock` and the schema stay unchanged. Commit per step; proof: standard unchanged.
 
 ### Task 5: Measure, worker and report
-**Files:** create `src/Corpus/PageReference*`, `PageMeasure*`, `PagesJsonFormatter`, `SnapshotPageScorer`, `PageMeasureReport`; modify `bin/corpus`, `bin/corpus-structure` (5th argument `pattern|scheme`, validated; passed only for `scheme` as with columns; a git state without `PageNumberReading` asked for `scheme` fails), `CorpusRun`, README help text.
-- [ ] `<id>.pages.json` only when the layout has an analysis: per page printed number(s) and the header/footer lines that stay in the output; `bin/corpus pages [SNAPSHOT] [--pages FILE]` prints `pages right: scheme n/N` and the number of header/footer lines left; `run --pages pattern|scheme` (HEAD only, snapshot name gets `-scheme`).
+**Files:** create `src/Corpus/PageReference*`, `PageMeasure*`, `PagesJsonFormatter`, `SnapshotPageScorer`, `PageMeasureReport`; modify `bin/corpus`, `bin/corpus-structure` (5th argument `pattern|numbering-scheme`, validated, always passed on; a git state without `PageNumberReading` runs with its own reading), `CorpusRun`, README help text.
+- [ ] `<id>.pages.json` only when the layout has an analysis: per page printed number(s) and the header/footer lines that stay in the output; `bin/corpus pages [SNAPSHOT] [--pages FILE]` prints `pages right: scheme n/N` and the number of header/footer lines left; `run --pages pattern|numbering-scheme` (HEAD, BASE follows it unless `--base-pages`; snapshot name gets `-numbering-scheme`).
 - [ ] Format of `tests/Corpus/pages.tsv`: `document id`, `PDF page`, `expected` (number, `-`, or `a+b` for a spread), `note`; loader test: committed file loads and its document ids are in the manifest. Commit.
 
 ### Task 6: Reference of pages (needs the user)
@@ -39,7 +39,7 @@
 
 ### Task 7: Tuning and proof
 - [ ] Tune the analysis constants only against the confirmed reference, each change one commit with before/after figures from `bin/corpus pages`.
-- [ ] Proof: standard unchanged on the library corpus (8) and bs-docs (166: `--store ../bs-docs/var/corpus --manifest ../bs-docs/tests/Corpus/manifest.tsv`), tables baseline unchanged (3/20, 0/20, 0/391, 108); `run --pages scheme`: eye check of every removed line that is not a bare page number (list it), text and table guardrails; report remaining header/footer lines.
+- [ ] Proof (first plan; the standard changed later, see the goal): `Pattern` unchanged on the library corpus (8) and bs-docs (166: `--store ../bs-docs/var/corpus --manifest ../bs-docs/tests/Corpus/manifest.tsv`), tables baseline unchanged (3/20, 0/20, 0/391, 108); `run --pages numbering-scheme`: eye check of every removed line that is not a bare page number (list it), text and table guardrails; report remaining header/footer lines.
 - [ ] README and CLAUDE.md (part 4 done on the branch, `NumberingScheme` standard since the flip, `Pattern` the old path to go in 2.0, old paths left standing, next part 5 incl. the replacement of the 12 % zone), commit `Docs:`.
 
 ### Task 8: Review and release
