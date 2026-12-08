@@ -53,6 +53,7 @@ The design is in `docs/superpowers/specs/2026-11-29-pdf-reader-design.md`. `comp
 12. **Remove the old paths** (decided 2026-12-07): every new reading is an opt-in of the profile first (`ColumnReading::Measured`, then the numbering scheme, which became standard in 1.4.0 with `Pattern` as the old reading to go in 2.0); once it is standard, the old path and its switch are deleted, at the latest in schema 2.0 (part 6 of the roadmap). Each part lists the old paths it leaves standing
 13. **Replace the fixed 12 % header/footer zone** (`ZONE_SHARE` of `RunningHeaderRemover`, and the zone of the page number analysis of part 4) by the text frame measured by the layout analysis in part 5; then a heading inside the text frame can never be removed as a running header (decided 2026-12-07, must not be forgotten when part 5 is planned)
 14. **Printed page numbers as data and page references** (decided 2026-12-08): the printed page of each block (today internal `FlowItem::printedPage`) goes into schema 2.0 (part 6) next to the PDF page; renderers write page marks and anchors, and references in the text ("siehe Seite 16", "S. 54 ff.") are resolved to links by the printed page with the scheme of part 4 (part 6 or 7)
+15. **Goal of part 5** (decided 2026-12-08): `ColumnReading::Measured` becomes the standard and the old splitter is removed at the end of part 5; the measured reading must first read text-cell tables (synopses, goals and measures) at least as well as the splitter, judged by the review of all differences
 
 ## Rules
 
