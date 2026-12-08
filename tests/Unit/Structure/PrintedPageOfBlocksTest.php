@@ -70,8 +70,8 @@ final class PrintedPageOfBlocksTest extends TestCase
      */
     private function applyOnPage(StructureStage $stage, array $lines): StructureDraft
     {
-        $scheme = new PageNumberingScheme([], [new PageNumbers([], [7], 0)]);
-        $layout = new PdfLayout([LayoutBuilder::page($lines)], pageNumberingScheme: $scheme);
+        $pageNumberingScheme = new PageNumberingScheme([], [new PageNumbers([], [7], 0)]);
+        $layout = new PdfLayout([LayoutBuilder::page($lines)], pageNumberingScheme: $pageNumberingScheme);
 
         return $stage->apply(StructureDraft::fromLayout($layout));
     }

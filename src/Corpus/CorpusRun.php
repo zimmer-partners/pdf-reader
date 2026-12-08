@@ -55,7 +55,7 @@ final class CorpusRun
 
         try {
             $this->runner->run(
-                [PHP_BINARY, '-d', 'memory_limit=' . self::WORKER_MEMORY_LIMIT, '-d', 'display_errors=stderr', '-f', $this->workerScript, '--', $source, $this->store->root, $directory, ...$this->readingArguments($columns)],
+                [PHP_BINARY, '-d', 'memory_limit=' . self::WORKER_MEMORY_LIMIT, '-d', 'display_errors=stderr', '-f', $this->workerScript, '--', $source, $this->store->root, $directory, $columns],
                 '',
                 self::WORKER_TIMEOUT_SECONDS,
                 1_000_000,
@@ -76,18 +76,6 @@ final class CorpusRun
             ->save($directory);
 
         return $name;
-    }
-
-    /**
-     * The arguments of the worker after the three directories: always the column reading, so that a custom worker never
-     * falls back on a default of its own. The worker of this checkout runs every git state; it gives a state that does
-     * not know the reading its own.
-     *
-     * @return list<string>
-     */
-    private function readingArguments(string $columns): array
-    {
-        return [$columns];
     }
 
     /**

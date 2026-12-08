@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Layout;
 
 /**
- * The page number scheme of a document: its sections and, for every page, the numbers it prints.
+ * The page numbering scheme of a document: its sections and, for every page, the numbers it prints.
  *
  * @internal Result of the page number analysis, not part of the public API.
  */

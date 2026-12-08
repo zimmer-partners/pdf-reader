@@ -8,7 +8,7 @@ The layout reader cuts a row at a gutter when it takes it for a column of runnin
 
 Release: minor version 1.3.0. bs-docs needs no change; its output stays byte for byte the same.
 
-Scope (decided 2026-12-05): columns only. The page number scheme belongs to part 4; margin columns, the body style as an object, gaps and the primitives of the drawing reader belong to part 5. A measure is built when its user can prove it.
+Scope (decided 2026-12-05): columns only. The page numbering scheme belongs to part 4; margin columns, the body style as an object, gaps and the primitives of the drawing reader belong to part 5. A measure is built when its user can prove it.
 
 ## 1. The analysis
 
@@ -61,4 +61,4 @@ All numbers of the heuristics are constants of `ColumnAnalysis` (parameters only
 
 ## Not in this part
 
-Margin columns, the body style as an object, gaps, header and footer zones, the page number scheme, the primitives of the drawing reader, the new table detection, schema 2.0, other profiles for the corpus than the two readings, and making `Measured` the reading of the standard profile (a separate step after the proof, with its own profile version).
+Margin columns, the body style as an object, gaps, header and footer zones, the page numbering scheme, the primitives of the drawing reader, the new table detection, schema 2.0, other profiles for the corpus than the two readings, and making `Measured` the reading of the standard profile (a separate step after the proof, with its own profile version).

@@ -128,9 +128,9 @@ foreach ($store->recordedIds() as $id) {
  */
 function measurePages(object $layout, object $profile): ?string
 {
-    $scheme = $layout->pageNumberingScheme ?? null;
+    $pageNumberingScheme = $layout->pageNumberingScheme ?? null;
 
-    if ($scheme === null) {
+    if ($pageNumberingScheme === null) {
         return null;
     }
 
@@ -140,7 +140,7 @@ function measurePages(object $layout, object $profile): ?string
     $linesByPage = [];
 
     foreach ($layout->pages as $index => $page) {
-        $numbers = $scheme->numbersOfPage($index);
+        $numbers = $pageNumberingScheme->numbersOfPage($index);
         $marks = $numbers->marks;
         $gutterX = $numbers->gutterX;
         $numbersByPage[$index] = array_map(static fn($mark): int => $mark->number, $marks);

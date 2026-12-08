@@ -80,7 +80,7 @@ final class PageNumberAnalysis
 
         $sections = $this->bridgeGaps($this->decideConflicts($this->buildSections($candidates)), $candidates);
 
-        return $this->buildScheme($sections, count($pages), $slotsOfPages, $gutters);
+        return $this->buildPageNumberingScheme($sections, count($pages), $slotsOfPages, $gutters);
     }
 
     /**
@@ -585,7 +585,7 @@ final class PageNumberAnalysis
      * @param list<int>                                                                       $firstSlotsOfPages
      * @param list<float|null>                                                                $gutters
      */
-    private function buildScheme(array $sections, int $pageCount, array $firstSlotsOfPages, array $gutters): PageNumberingScheme
+    private function buildPageNumberingScheme(array $sections, int $pageCount, array $firstSlotsOfPages, array $gutters): PageNumberingScheme
     {
         $numbers = [];
 

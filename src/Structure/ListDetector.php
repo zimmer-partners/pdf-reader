@@ -32,11 +32,10 @@ use PdfReader\Document\TextBlock;
  *
  * An item whose marker line is part of a quote (QuoteDetector) is a quoted item; it ends where the quote ends.
  *
- * The level comes from the indentation of the markers of one list: indentations closer than 2 pt share a level, the
- * leftmost is level 1, deeper ones count one level each, from the fourth on everything is level 4.
- *
- * The ranking is done per page of the list: pages with alternating margins (bullets
- * at 313 on odd and at 305 on even pages) keep one level. Each item of a page that stands at an indentation that an
+ * The level comes from the indentation of the markers: indentations closer than 2 pt share a level, the leftmost is
+ * level 1, deeper ones count one level each, from the fourth on everything is level 4. The items of a list are ranked
+ * page by page (a list runs over page breaks and the pages of a document may have alternating margins): pages with
+ * alternating margins (bullets at 313 on odd and at 305 on even pages) keep one level. Each item of a page that stands at an indentation that an
  * earlier page of the list had (within the tolerance, the latest such item) takes the rank of that item. The other
  * items of the page are placed relative to the first matched item of the page: their rank within the page moved by the
  * difference between its earlier rank and its rank within the page. A page with no such indentation ranks its items
@@ -407,7 +406,7 @@ final class ListDetector implements StructureStage
         $seenIndexes = [];
         foreach ($indexesByPage as $indexes) {
             $pageCandidates = array_map(static fn(int $index): ListItemCandidate => $list[$index], $indexes);
-            $pageRanks = $this->indentationRanksOf($pageCandidates);
+            $pageRanks = $this->indentationRanksAmong($pageCandidates);
             $anchoredRanks = [];
             foreach ($indexes as $position => $index) {
                 $seenIndex = $this->indexSeenAtTheMarginOf($list[$index]->markerLeft, $list, $seenIndexes);
@@ -506,11 +505,13 @@ final class ListDetector implements StructureStage
     }
 
     /**
+     * The rank of each candidate among the given candidates alone, 0 for the leftmost (indentations closer than the tolerance share a rank).
+     *
      * @param list<ListItemCandidate> $list
      *
      * @return list<int>
      */
-    private function indentationRanksOf(array $list): array
+    private function indentationRanksAmong(array $list): array
     {
         $lefts = array_map(static fn(ListItemCandidate $candidate): float => $candidate->markerLeft, $list);
         $distinctLefts = array_unique($lefts);

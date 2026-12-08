@@ -27,18 +27,18 @@ final class StructureDraftTest extends TestCase
             LayoutBuilder::page([LayoutBuilder::line('Zweite', 300.0)]),
             LayoutBuilder::page([LayoutBuilder::line('Dritte', 300.0)]),
         ];
-        $scheme = new PageNumberingScheme([], [new PageNumbers(), new PageNumbers([], [7], 0), new PageNumbers([], [8], 0)]);
+        $pageNumberingScheme = new PageNumberingScheme([], [new PageNumbers(), new PageNumbers([], [7], 0), new PageNumbers([], [8], 0)]);
 
-        $draft = StructureDraft::fromLayout(new PdfLayout($pages, pageNumberingScheme: $scheme));
+        $draft = StructureDraft::fromLayout(new PdfLayout($pages, pageNumberingScheme: $pageNumberingScheme));
 
         self::assertSame([null, 7, 8], array_map(static fn($item): ?int => $item->printedPage, $draft->items));
     }
 
     public function testTheSchemeSurvivesTheWithMethods(): void
     {
-        $scheme = new PageNumberingScheme([], []);
-        $draft = StructureDraft::fromLayout(new PdfLayout([LayoutBuilder::page([])], pageNumberingScheme: $scheme));
+        $pageNumberingScheme = new PageNumberingScheme([], []);
+        $draft = StructureDraft::fromLayout(new PdfLayout([LayoutBuilder::page([])], pageNumberingScheme: $pageNumberingScheme));
 
-        self::assertSame($scheme, $draft->withItems([])->withTitle('T')->withGraphicsWithoutText([])->pageNumberingScheme);
+        self::assertSame($pageNumberingScheme, $draft->withItems([])->withTitle('T')->withGraphicsWithoutText([])->pageNumberingScheme);
     }
 }

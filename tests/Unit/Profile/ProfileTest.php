@@ -156,11 +156,6 @@ final class ProfileTest extends TestCase
         self::assertEquals(new PageNumberRemover($conventions), $this->stageOf(Profile::standard($conventions), PageNumberRemover::class));
     }
 
-    public function testTheStandardProfileRanksTheIndentationOfListsPerPage(): void
-    {
-        self::assertEquals(new ListDetector(new LineJoiner()), $this->stageOf(Profile::standard(), ListDetector::class));
-    }
-
     public function testInsertsAStageBeforeAnotherOne(): void
     {
         $profile = $this->profileOfThreeStages()->withStageInsertedBefore(SecondTestStage::class, new ExtraTestStage());

@@ -49,7 +49,7 @@ final class PageNumberRemoverTest extends TestCase
 
     public function testKeepsANumberInTheFootThatNoMarkNames(): void
     {
-        // The scheme found no number on this page: a number in the foot is never taken for one.
+        // The page numbering scheme found no number on this page: a number in the foot is never taken for one.
         $pages = [[[...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), $this->bare('7', self::FOOT)], new PageNumbers([], [2], 0)]];
 
         self::assertSame(['Fliesstext', '7'], $this->texts($this->remove($pages)));
@@ -121,7 +121,7 @@ final class PageNumberRemoverTest extends TestCase
 
     public function testRemovesRepeatedLabelledPageNumbersThatNoMarkNamesAlsoInCapitals(): void
     {
-        // The chapter pages "SEITE 2" in the head are no page numbers of the document scheme, but they are page numbers.
+        // The chapter pages "SEITE 2" in the head are no page numbers of the document page numbering scheme, but they are page numbers.
         $pages = [];
         foreach ([2, 3, 4, 5] as $number) {
             $pages[] = [[LayoutBuilder::line('SEITE ' . $number, self::HEAD, left: 85.0, right: 128.0, height: 13.0), ...LayoutBuilder::bodyLines(['Fliesstext'], 300.0)], new PageNumbers()];
@@ -143,7 +143,7 @@ final class PageNumberRemoverTest extends TestCase
 
     public function testRemovesLinesOfNumbersOnlyThatRepeatOnEnoughPagesWhenTheSchemeFoundNone(): void
     {
-        // The scheme is not clear here; "359 361" with other numbers on every page is a page number line all the same.
+        // The page numbering scheme is not clear here; "359 361" with other numbers on every page is a page number line all the same.
         $pages = [];
         foreach ([[359, 361], [361, 363], [363, 365], [365, 367]] as [$left, $right]) {
             $pages[] = [[LayoutBuilder::line($left . ' ' . $right, self::FOOT, height: 13.0), ...LayoutBuilder::bodyLines(['Fliesstext'], 300.0)], new PageNumbers()];
@@ -240,9 +240,9 @@ final class PageNumberRemoverTest extends TestCase
     private function remove(array $pages): StructureDraft
     {
         $layoutPages = array_map(static fn(array $page) => LayoutBuilder::page($page[0]), $pages);
-        $scheme = new PageNumberingScheme([], array_map(static fn(array $page): PageNumbers => $page[1], $pages));
+        $pageNumberingScheme = new PageNumberingScheme([], array_map(static fn(array $page): PageNumbers => $page[1], $pages));
 
-        return (new PageNumberRemover())->apply(StructureDraft::fromLayout(new PdfLayout($layoutPages, pageNumberingScheme: $scheme)));
+        return (new PageNumberRemover())->apply(StructureDraft::fromLayout(new PdfLayout($layoutPages, pageNumberingScheme: $pageNumberingScheme)));
     }
 
     /**

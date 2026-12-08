@@ -66,7 +66,7 @@ final readonly class CacheKey
         $stageClassNames = array_map(static fn(StructureStage $stage): string => $stage::class, $profile->stages);
 
         // Cannot throw: a Profile refuses a name or a version that is not valid UTF-8, and everything else is ASCII.
-        // The column reading is part of the key for Measured only, so that the key of the Splitter reading stays as it was.
+        // The column reading is part of the key for Measured only: Splitter is the default and needs no entry of its own.
         $readings = $profile->columnReading === ColumnReading::Measured ? [ColumnReading::Measured->value] : [];
         $parts = json_encode(
             [self::FORMAT_VERSION, $pdfHash, $profile->name, $profile->version, $stageClassNames, ...$readings],

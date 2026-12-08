@@ -25,11 +25,11 @@ final class PdfLayoutTest extends TestCase
 
     public function testKeepsItsPageNumberingSchemeWhenImagesAndRegionsAreAdded(): void
     {
-        $scheme = new PageNumberingScheme([], []);
-        $layout = new PdfLayout([new LayoutPage(1262.0, [])], pageNumberingScheme: $scheme);
+        $pageNumberingScheme = new PageNumberingScheme([], []);
+        $layout = new PdfLayout([new LayoutPage(1262.0, [])], pageNumberingScheme: $pageNumberingScheme);
 
-        self::assertSame($scheme, $layout->withImages([])->pageNumberingScheme);
-        self::assertSame($scheme, $layout->withVectorRegions([])->pageNumberingScheme);
+        self::assertSame($pageNumberingScheme, $layout->withImages([])->pageNumberingScheme);
+        self::assertSame($pageNumberingScheme, $layout->withVectorRegions([])->pageNumberingScheme);
     }
 
     public function testKeepsTheRegionsOfItsPagesThatShareTheScaleOfTheText(): void

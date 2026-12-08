@@ -10,10 +10,10 @@ use PdfReader\Document\Document;
 use PdfReader\Document\TextBlock;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\PdfLayout;
+use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Profile\Conventions;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
-use PdfReader\Structure\PageNumberRemover;
 use PdfReader\Tests\Support\LayoutBuilder;
 use PHPUnit\Framework\TestCase;
 
@@ -26,12 +26,23 @@ final class StandardProfileConventionsTest extends TestCase
 {
     private const DOTS = ' ......................................... ';
 
-    public function testPageNumberRemoverReadsTheConventions(): void
+    public function testThePageWordOfTheConventionsRemovesTheFootersThroughTheStandardProfile(): void
     {
-        $custom = Profile::standard($this->custom())->stages[0];
+        $xml = '<?xml version="1.0" encoding="UTF-8"?><pdf2xml producer="poppler" version="26.10.0">';
+        foreach ([1, 2, 3] as $number) {
+            $xml .= '<page number="' . $number . '" position="absolute" top="0" left="0" height="1262" width="892">'
+                . '<fontspec id="0" size="11" family="ArialMT" color="#000000"/>'
+                . '<text top="300" left="106" width="500" height="13" font="0">Fliesstext der Seite ' . $number . ' </text>'
+                . '<text top="1199" left="400" width="90" height="13" font="0">Page ' . $number . ' of 3 </text></page>';
+        }
+        $xml .= '</pdf2xml>';
 
-        self::assertEquals(new PageNumberRemover($this->custom()), $custom);
-        self::assertNotEquals(new PageNumberRemover(), $custom);
+        $custom = $this->custom();
+        $withPageWord = DocumentStructurer::forProfile(Profile::standard($custom))->structure((new PopplerXmlLayoutReader(conventions: $custom))->read($xml));
+        $withoutPageWord = DocumentStructurer::forProfile(Profile::standard())->structure((new PopplerXmlLayoutReader())->read($xml));
+
+        self::assertSame(['Fliesstext der Seite 1 Fliesstext der Seite 2 Fliesstext der Seite 3'], $this->texts($withPageWord));
+        self::assertStringContainsString('Page 2 of 3', implode(' ', $this->texts($withoutPageWord)));
     }
 
     public function testTableOfContentsDetectorReadsTheTitles(): void

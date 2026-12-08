@@ -106,9 +106,9 @@ final class PageNumberRemover implements StructureStage
      */
     private function findMarkedLines(StructureDraft $draft): array
     {
-        $scheme = $draft->pageNumberingScheme;
+        $pageNumberingScheme = $draft->pageNumberingScheme;
 
-        if ($scheme === null) {
+        if ($pageNumberingScheme === null) {
             return [];
         }
 
@@ -121,7 +121,7 @@ final class PageNumberRemover implements StructureStage
 
         $marked = [];
         foreach ($positionsOfPages as $pageIndex => $positions) {
-            foreach ($scheme->numbersOfPage($pageIndex)->marks as $mark) {
+            foreach ($pageNumberingScheme->numbersOfPage($pageIndex)->marks as $mark) {
                 $position = $this->findLineOfMark($draft, $positions, $mark);
 
                 if ($position !== null) {
@@ -226,11 +226,11 @@ final class PageNumberRemover implements StructureStage
     private function isRunningHeader(StructureDraft $draft, FlowItem $item, PageNumberMark $mark, array $restKeys): bool
     {
         $line = $item->line;
-        $scheme = $draft->pageNumberingScheme;
-        $numbers = $scheme?->numbersOfPage($item->pageIndex);
+        $pageNumberingScheme = $draft->pageNumberingScheme;
+        $numbers = $pageNumberingScheme?->numbersOfPage($item->pageIndex);
         $isAtAnEnd = $line !== null && ($mark->right >= $line->right - self::POSITION_TOLERANCE_PX || $mark->left <= $line->left + self::POSITION_TOLERANCE_PX);
 
-        if ($line === null || $scheme === null || $numbers === null || !$isAtAnEnd || !in_array($mark->number, $numbers->expectedNumbers, true)) {
+        if ($line === null || $pageNumberingScheme === null || $numbers === null || !$isAtAnEnd || !in_array($mark->number, $numbers->expectedNumbers, true)) {
             return false;
         }
 
@@ -245,7 +245,7 @@ final class PageNumberRemover implements StructureStage
 
         foreach ($restKeys as $pageIndex => $keysOfZones) {
             if ($pageIndex !== $item->pageIndex
-                && $scheme->numbersOfPage($pageIndex)->sectionIndex === $numbers->sectionIndex
+                && $pageNumberingScheme->numbersOfPage($pageIndex)->sectionIndex === $numbers->sectionIndex
                 && isset($keysOfZones[$mark->zone->value][$key])) {
                 ++$pagesWithTheRest;
             }

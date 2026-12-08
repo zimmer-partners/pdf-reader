@@ -589,12 +589,12 @@ final class PopplerXmlLayoutReaderTest extends TestCase
     {
         $xml = $this->pagesFixture('efd-oecd-qa-2023-04-p1-p5');
 
-        $scheme = new PopplerXmlLayoutReader()->read($xml)->pageNumberingScheme;
+        $pageNumberingScheme = new PopplerXmlLayoutReader()->read($xml)->pageNumberingScheme;
 
-        self::assertNotNull($scheme);
-        self::assertCount(1, $scheme->sections);
-        self::assertSame(5, $scheme->sections[0]->pageCount);
-        self::assertCount(5, $scheme->pages);
+        self::assertNotNull($pageNumberingScheme);
+        self::assertCount(1, $pageNumberingScheme->sections);
+        self::assertSame(5, $pageNumberingScheme->sections[0]->pageCount);
+        self::assertCount(5, $pageNumberingScheme->pages);
     }
 
     public function testThePageNumberingSchemeUsesTheConventionsOfTheReader(): void
