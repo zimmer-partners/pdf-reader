@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Corpus;
 
 /**
- * Scores a reference page against its entry in `<id>.pages.json` (see PagesJsonFormatter): the page numbers the scheme
+ * Scores a reference page against its entry in `<id>.pages.json` (see PagesJsonFormatter): the page numbers the page numbering scheme
  * found must be the expected ones. A page without a number reads as `-`, a spread as `a+b`, where `-` stands for a half
  * on which the analysis found no number (the sides come from the `sides` of the entry: 0 left, 1 right).
  *

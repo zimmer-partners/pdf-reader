@@ -282,7 +282,7 @@ final class PageNumberRemover implements StructureStage
 
     /**
      * The line has words and ends in a bare number ("... 303") or starts with one, and is no labelled page number: a
-     * number that the scheme did not name, so the repetition rule leaves the line alone. A line of numbers only is not
+     * number that the page numbering scheme did not name, so the repetition rule leaves the line alone. A line of numbers only is not
      * one of them: it has nothing but the page numbers to be repeated.
      */
     private function carriesBareNumber(LayoutLine $line): bool

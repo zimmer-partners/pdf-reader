@@ -6,7 +6,7 @@ namespace PdfReader\Corpus;
 
 /**
  * The page number measure of a document as JSON, for the comparison with the reference of pages: per page (numbered
- * from 1) the page numbers the scheme found and the lines of the header and footer zone that the stage for page numbers
+ * from 1) the page numbers the page numbering scheme found and the lines of the header and footer zone that the stage for page numbers
  * leaves in the text. Loaded by the worker of the corpus comparison by its path, like BlockLineFormatter: it takes plain
  * values, so it does not depend on the classes of the git state that is structured.
  *

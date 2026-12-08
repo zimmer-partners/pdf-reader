@@ -7,8 +7,7 @@ namespace PdfReader\Layout;
 /**
  * What poppler tells about a PDF: the lines of every page and the bookmarks (pdftohtml), the images (pdfimages) and the
  * areas of vector graphics (pdftocairo), the last two added with withImages() and withVectorRegions() because they come
- * from separate calls. The page number scheme is there only when the layout reader was asked to find it (the profile
- * reads page numbers by their scheme); otherwise it is null.
+ * from separate calls. The page numbering scheme comes from the layout reader; it is null for a layout that was built by hand.
  */
 final readonly class PdfLayout
 {

@@ -16,7 +16,7 @@ use PdfReader\Layout\VectorRegion;
  * The document while the stages work on it: all items in reading order, the bookmarks of the PDF, the title, the
  * number of pages (pages without text count, too; 0 when the draft was not built from a layout), the images of the
  * PDF with the sizes of its pages (for the figure hints), the areas of its vector graphics and those of them that have
- * no text and wait for their hint (FigureHintInserter places it once the paragraphs exist). The page number scheme of
+ * no text and wait for their hint (FigureHintInserter places it once the paragraphs exist). The page numbering scheme of
  * the layout (null unless the profile reads it) is there for the stages that remove page numbers.
  */
 final readonly class StructureDraft

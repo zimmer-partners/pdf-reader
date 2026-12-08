@@ -13,8 +13,8 @@ use PdfReader\Document\TextBlock;
  * A block made of lines can keep their box (a table, for VectorFigureStage). A line can be marked as part of a quote
  * (QuoteDetector); the blocks built from such lines are quoted blocks.
  *
- * The item knows the page of the PDF it came from (pageIndex) and, when the profile reads the page number scheme, the
- * page number that page prints (printedPage; null when the scheme has none for it). Both are kept for the stages
+ * The item knows the page of the PDF it came from (pageIndex) and, from the page numbering scheme of the document, the
+ * page number that page prints (printedPage; null when the page numbering scheme has none for it). Both are kept for the stages
  * only: neither is written to the blocks or to the raw data before schema 2.0.
  */
 final readonly class FlowItem

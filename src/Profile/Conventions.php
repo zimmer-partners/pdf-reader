@@ -26,7 +26,7 @@ final readonly class Conventions
      * @param list<string> $currencyWords        words that may follow an amount
      * @param list<string> $currencyPrefixWords  words that may stand before an amount
      * @param string       $millionWord          follows an amount ("0.5 Mio."); its final dot is optional in the text
-     * @param list<string> $pageNumberDashes     dashes that may enclose a page number on both sides, the same one on each ("- 12 -"); read by the page number scheme only
+     * @param list<string> $pageNumberDashes     dashes that may enclose a page number on both sides, the same one on each ("- 12 -"); read by the page number analysis only
      *
      * @throws InvalidArgumentException when a value is empty, a separator is not one character or the business number
      *                                  pattern is not a valid regular expression

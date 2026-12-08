@@ -33,7 +33,7 @@ final class PageMeasureReport
 
         $right = count(array_filter($scores, static fn(PageScore $score): bool => $score->isRight));
 
-        return $this->alignedLines($rows) . sprintf("summary: pages right: scheme %d/%d\n", $right, count($scores));
+        return $this->alignedLines($rows) . sprintf("summary: pages right: %d/%d\n", $right, count($scores));
     }
 
     /**

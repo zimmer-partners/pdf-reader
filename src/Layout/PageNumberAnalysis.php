@@ -7,7 +7,7 @@ namespace PdfReader\Layout;
 use PdfReader\Profile\Conventions;
 
 /**
- * Finds the page number scheme of a document from the fragments in the header and footer zone of its pages.
+ * Finds the page numbering scheme of a document from the fragments in the header and footer zone of its pages.
  *
  * A page number is never invented. Every fragment in a zone whose text has the form of a page number (with the
  * conventions of the profile: "12", "Seite 12", "12/40", "Seite1/10", or digits with gaps such as "1 0") is a
@@ -17,7 +17,7 @@ use PdfReader\Profile\Conventions;
  * offset and so a new section. Everything that does not fit its section (the 0 in a table cell in the footer) is
  * dropped and never forces an offset. A section needs several pages that agree and covers its pages without a
  * number too (a page that is only a picture); two sections that claim the same pages with nearly the same support are
- * not clear, and those pages have no scheme; two counts that are drawn one over the other on the same pages are one count
+ * not clear, and those pages have no page numbering scheme; two counts that are drawn one over the other on the same pages are one count
  * (the number drawn last is visible, the other is covered). The form of the number may change inside one count (one
  * section per zone, the pages between two sections of one offset are bridged). All numbers are pixels at the zoom pdftohtml is run with or shares; they
  * are the starting point of version 1 and are tuned only against the reference of pages.

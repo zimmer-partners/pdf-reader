@@ -13,7 +13,7 @@ final readonly class PageNumbers
 {
     /**
      * @param list<PageNumberMark> $marks           the fragments that carry the page number (two for a double-page spread, from left to right), none for a page without a number
-     * @param list<int|null>       $expectedNumbers the number the scheme gives to each half of the page, from left to right (one for a single page, two for a spread), also when the page prints none; null for a half that the scheme gives no positive number (the inside of a cover); empty for a page outside of every section
+     * @param list<int|null>       $expectedNumbers the number the page numbering scheme gives to each half of the page, from left to right (one for a single page, two for a spread), also when the page prints none; null for a half that the page numbering scheme gives no positive number (the inside of a cover); empty for a page outside of every section
      * @param int|null             $sectionIndex    the section of the page, null for a page outside of every section
      * @param list<PageNumberMark> $coveredMarks    numbers of another count that lie under the printed one in the file (drawn before it, on the same pages); never read as the page number, but removed with it
      * @param float|null           $gutterX         the gutter of a double-page spread that the analysis measured (pixels at the zoom of pdftohtml), null for a single page

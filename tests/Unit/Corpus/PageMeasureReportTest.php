@@ -25,7 +25,7 @@ final class PageMeasureReportTest extends TestCase
             "document    page  expected  measured\n"
             . "doc-a       3     5         5\n"
             . "doc-longer  30    -         31 *\n"
-            . "summary: pages right: scheme 1/2\n",
+            . "summary: pages right: 1/2\n",
             $text,
         );
     }

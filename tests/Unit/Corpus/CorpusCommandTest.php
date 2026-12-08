@@ -299,7 +299,7 @@ final class CorpusCommandTest extends TestCase
         [$status, $output] = $this->runCommand(['pages', 'one', '--pages', $this->directory . '/pages.tsv']);
 
         self::assertSame(0, $status);
-        self::assertStringContainsString('summary: pages right: scheme 1/3', $output);
+        self::assertStringContainsString('summary: pages right: 1/3', $output);
         self::assertStringContainsString('header/footer lines left: 1 (doc 1)', $output);
     }
 
