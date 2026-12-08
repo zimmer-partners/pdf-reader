@@ -60,10 +60,10 @@ final class CorpusCommandRunTest extends TestCase
         self::assertStringContainsString('(columns measured)', $output);
         $names = $store->snapshotNames();
         self::assertCount(2, $names);
-        self::assertCount(1, array_filter($names, static fn(string $name): bool => str_ends_with($name, '-measured')));
+        self::assertCount(1, array_filter($names, static fn(string $name): bool => str_contains($name, '-measured')));
         $last = file($this->root . '/last-run.txt', FILE_IGNORE_NEW_LINES) ?: [];
         self::assertStringEndsNotWith('-measured', $last[0]);
-        self::assertStringEndsWith('-measured', $last[1]);
+        self::assertStringEndsWith('-measured-numbering-scheme', $last[1]);
     }
 
     /**

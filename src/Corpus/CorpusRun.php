@@ -29,7 +29,8 @@ final class CorpusRun
      *                        snapshot of "measured" ends with "-measured"
      *
      * @param string $pages   the page number reading the worker structures with, "pattern" or "numbering-scheme"; the name of the
-     *                        snapshot of "numbering-scheme" ends with "-numbering-scheme"
+     *                        snapshot of "numbering-scheme" ends with "-numbering-scheme". "pattern" is the reading of
+     *                        release 1.0.0 and the one that a git state without page number reading runs with anyway.
      *
      * @return string the name of the snapshot, "<state>-<short commit>" ("HEAD-80bd9b4")
      */

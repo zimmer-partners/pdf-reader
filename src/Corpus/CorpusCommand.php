@@ -23,8 +23,9 @@ use PdfReader\Poppler\ProcessRunner;
  *                                                compare two git states (default: latest tag against HEAD); --columns
  *                                                structures HEAD (not BASE) with that column reading, the snapshot of
  *                                                "measured" is named "HEAD-<commit>-measured" (default splitter);
+ *                                                BASE always runs with the pattern reading;
  *                                                --pages does the same for the page number reading, the snapshot of
- *                                                "numbering-scheme" ends with "-numbering-scheme" (default pattern)
+ *                                                "numbering-scheme" ends with "-numbering-scheme" (default numbering-scheme)
  *   diff A B [--accept ...]                      compare two snapshots (names or directories)
  *   show ID [A B]                                the block differences of one document
  *   tables [A [B]] [--tables DIR]                measure the tables of a snapshot against the reference tables (default:
@@ -290,14 +291,14 @@ final class CorpusCommand
             throw new \InvalidArgumentException(sprintf('--columns needs splitter or measured, not "%s"', $columns));
         }
 
-        $pages = $arguments->option('pages') ?? 'pattern';
+        $pages = $arguments->option('pages') ?? 'numbering-scheme';
 
         if (!in_array($pages, self::PAGE_NUMBER_READINGS, true)) {
             throw new \InvalidArgumentException(sprintf('--pages needs pattern or numbering-scheme, not "%s"', $pages));
         }
 
         $this->say(sprintf("structuring the corpus with %s and %s%s%s ...\n", $base, $head, $columns === 'measured' ? ' (columns measured)' : '', $pages === 'numbering-scheme' ? ' (page numbers by scheme)' : ''));
-        $baseName = $run->snapshot($base);
+        $baseName = $run->snapshot($base, 'splitter', 'pattern');
         $headName = $run->snapshot($head, $columns, $pages);
         file_put_contents($store->root . '/last-run.txt', $baseName . "\n" . $headName . "\n");
 

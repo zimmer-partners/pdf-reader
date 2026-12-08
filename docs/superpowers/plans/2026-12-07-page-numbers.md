@@ -4,7 +4,7 @@
 
 **Goal:** `PageNumberReading::NumberingScheme` in the profile: find the page number scheme per document and remove page numbers and running headers with it; the standard (`Pattern`) stays byte for byte the same.
 
-**Architecture:** `PageNumberAnalysis` (internal) measures the fragments of the layout reader like `ColumnAnalysis` does and puts its result into the `PdfLayout`; a stage `PageNumberRemover` replaces `RunningHeaderRemover` in a `Scheme` profile; the corpus worker writes `<id>.pages.json`, `bin/corpus pages` scores it against `tests/Corpus/pages.tsv`, `bin/corpus run --pages pattern|scheme` runs both readings.
+**Architecture:** `PageNumberAnalysis` (internal) measures the fragments of the layout reader like `ColumnAnalysis` does and puts its result into the `PdfLayout`; a stage `PageNumberRemover` replaces `RunningHeaderRemover` in a `NumberingScheme` profile; the corpus worker writes `<id>.pages.json`, `bin/corpus pages` scores it against `tests/Corpus/pages.tsv`, `bin/corpus run --pages pattern|numbering-scheme` runs both readings.
 
 **Tech Stack:** PHP ^8.4, PHPUnit 13, PHP-CS-Fixer, PHPStan level 8 (baseline of 26 entries must not grow), poppler 26.10, `composer check`.
 
@@ -12,7 +12,7 @@
 
 ### Task 1: The switch in the profile
 **Files:** create `src/Profile/PageNumberReading.php`; modify `src/Profile/Profile.php`, `src/Cache/CacheKey.php`, `tests/Unit/PublicApiTest.php`, profile and cache key tests.
-- [ ] Enum `Pattern` (default), `Scheme`; `Profile` trailing parameter `$pageNumberReading`, kept by all `with…` methods; version suffix `+page-numbers-scheme` for `Scheme` (joined with `+columns-measured` when both); `CacheKey` adds the reading for `Scheme` only (standard keys byte identical: test recomputes the old key by hand; `FORMAT_VERSION` unchanged).
+- [ ] Enum `NumberingScheme` (standard since 2026-12-08), `Pattern`; `Profile` trailing parameter `$pageNumberReading`, kept by all `with…` methods; version `2` and suffix `+page-numbers-pattern` for `Pattern` (joined with `+columns-measured` when both); `CacheKey` carries the reading for both values (`FORMAT_VERSION` 2).
 - [ ] Tests: default, suffixes (each alone and both), cache key separation, `PublicApiTest` lists the enum. Commit `Feat: add PageNumberReading to the profile`.
 
 ### Task 2: The analysis
@@ -40,7 +40,7 @@
 ### Task 7: Tuning and proof
 - [ ] Tune the analysis constants only against the confirmed reference, each change one commit with before/after figures from `bin/corpus pages`.
 - [ ] Proof: standard unchanged on the library corpus (8) and bs-docs (166: `--store ../bs-docs/var/corpus --manifest ../bs-docs/tests/Corpus/manifest.tsv`), tables baseline unchanged (3/20, 0/20, 0/391, 108); `run --pages scheme`: eye check of every removed line that is not a bare page number (list it), text and table guardrails; report remaining header/footer lines.
-- [ ] README and CLAUDE.md (part 4 done on the branch, `Scheme` opt-in, old paths left standing, next part 5 incl. the replacement of the 12 % zone), commit `Docs:`.
+- [ ] README and CLAUDE.md (part 4 done on the branch, `NumberingScheme` standard since the flip, `Pattern` the old path to go in 2.0, old paths left standing, next part 5 incl. the replacement of the 12 % zone), commit `Docs:`.
 
 ### Task 8: Review and release
 - [ ] Opus review of the whole branch; fix findings; ask the user; `git flow feature finish page-numbers`, `git flow release start 1.4.0`, `git flow release finish -m "Release 1.4.0" 1.4.0` (separate commands); ask before the push.

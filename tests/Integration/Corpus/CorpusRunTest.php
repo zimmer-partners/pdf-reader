@@ -146,7 +146,7 @@ final class CorpusRunTest extends TestCase
         self::assertFileDoesNotExist($store->snapshotDirectory($name) . '/doc.columns.json');
     }
 
-    public function testPassesThePageNumberReadingToTheWorkerOnlyWhenItIsSchemeAndNamesTheSnapshotAfterIt(): void
+    public function testPassesThePageNumberReadingToTheWorkerOnlyWhenItIsNumberingSchemeAndNamesTheSnapshotAfterIt(): void
     {
         $store = new CorpusStore($this->root);
         $store->writeFile($store->layoutPath('doc'), '<pdf2xml/>');
@@ -154,20 +154,20 @@ final class CorpusRunTest extends TestCase
         $runner = new ProcessRunner();
         $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $runner, $this->root . '/worker.php');
 
-        $plain = $run->snapshot('HEAD');
+        $plain = $run->snapshot('HEAD', 'splitter', 'pattern');
         $scheme = $run->snapshot('HEAD', 'splitter', 'numbering-scheme');
         $both = $run->snapshot('HEAD', 'measured', 'numbering-scheme');
 
         self::assertStringEndsWith('-numbering-scheme', $scheme);
         self::assertStringEndsWith('-measured-numbering-scheme', $both);
         self::assertStringContainsString('[PARAGRAPH] none/none', (string) file_get_contents($store->snapshotDirectory($plain) . '/doc.txt'));
-        self::assertStringContainsString('[PARAGRAPH] splitter/scheme', (string) file_get_contents($store->snapshotDirectory($scheme) . '/doc.txt'));
-        self::assertStringContainsString('[PARAGRAPH] measured/scheme', (string) file_get_contents($store->snapshotDirectory($both) . '/doc.txt'));
+        self::assertStringContainsString('[PARAGRAPH] splitter/numbering-scheme', (string) file_get_contents($store->snapshotDirectory($scheme) . '/doc.txt'));
+        self::assertStringContainsString('[PARAGRAPH] measured/numbering-scheme', (string) file_get_contents($store->snapshotDirectory($both) . '/doc.txt'));
         self::assertSame('numbering-scheme', SnapshotSummary::load($store->snapshotDirectory($scheme))->meta['pages']);
         self::assertSame('pattern', SnapshotSummary::load($store->snapshotDirectory($plain))->meta['pages']);
     }
 
-    public function testRefusesAPageNumberReadingThatIsNeitherPatternNorScheme(): void
+    public function testRefusesAPageNumberReadingThatIsNeitherPatternNorNumberingScheme(): void
     {
         $store = new CorpusStore($this->root);
         $store->writeFile($store->layoutPath('doc'), '<pdf2xml/>');

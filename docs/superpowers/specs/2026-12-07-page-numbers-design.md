@@ -10,9 +10,9 @@ Release: minor version 1.4.0. The standard profile does not change; bs-docs need
 
 ## 1. Switch in the profile
 
-- New enum `PdfReader\Profile\PageNumberReading` (public API, pinned in `PublicApiTest`): `Pattern` (default: today's `RunningHeaderRemover`) and `Scheme`.
-- `Profile` gets a trailing parameter `PageNumberReading $pageNumberReading = PageNumberReading::Pattern`. The version of a `Scheme` profile gets the suffix `+page-numbers-scheme` (several suffixes are joined with `+`, as with `+columns-measured`); `CacheKey` carries the reading for `Scheme` only, so standard keys stay byte for byte the same and `FORMAT_VERSION` does not change.
-- The analysis runs only with `Scheme`. This follows the legacy rule of the roadmap: the old path stays until the new one is proved, and both are removed in schema 2.0.
+- New enum `PdfReader\Profile\PageNumberReading` (public API, pinned in `PublicApiTest`): `NumberingScheme` (the default since the decision of 2026-12-08; first it was opt-in) and `Pattern` (the old reading, today's `RunningHeaderRemover`, kept only for semantic versioning, removed in 2.0).
+- `Profile` gets a trailing parameter `PageNumberReading $pageNumberReading` (`Pattern` for a profile built by hand, `NumberingScheme` for `Profile::standard`). Since the flip of 2026-12-08 the standard version is `2` and a `Pattern` standard profile gets the suffix `+page-numbers-pattern` (several suffixes are joined with `+`, as with `+columns-measured`); `CacheKey` carries the reading for both values and `FORMAT_VERSION` is 2, so that a `Pattern` and a `NumberingScheme` entry never collide and entries of 1.3.0 are not reused.
+- The analysis runs only with `NumberingScheme`. This follows the legacy rule of the roadmap: the old path stays until the new one is proved, and both are removed in schema 2.0.
 
 ## 2. The analysis (internal)
 
@@ -25,7 +25,7 @@ Release: minor version 1.4.0. The standard profile does not change; bs-docs need
 
 ## 3. Removal with the scheme
 
-A stage `PageNumberRemover` replaces `RunningHeaderRemover` in a `Scheme` profile.
+A stage `PageNumberRemover` replaces `RunningHeaderRemover` in a `NumberingScheme` profile (the standard).
 
 - It removes the fragments the analysis marked as page numbers.
 - A running header with a page number and a title that changes per chapter ("3.12 Nichtzweckgebundene Positionen 303") is removed whole when all three hold: the line is in the header or footer zone, its number is the expected number of the page, and the rest of the line (digits ignored) recurs on neighbouring pages. Otherwise the line stays. A table of contents entry with the same text fails because its number does not match its page and its title does not recur.

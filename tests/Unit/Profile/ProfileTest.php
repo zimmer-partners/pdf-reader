@@ -32,7 +32,7 @@ final class ProfileTest extends TestCase
     public function testTheStandardProfileRunsTheStagesInTheDocumentedOrder(): void
     {
         self::assertSame([
-            RunningHeaderRemover::class,
+            PageNumberRemover::class,
             HeadingDetector::class,
             TableOfContentsDetector::class,
             FootnoteExtractor::class,
@@ -46,21 +46,21 @@ final class ProfileTest extends TestCase
         ], $this->classNamesOf(Profile::standard()));
     }
 
-    public function testTheSchemeReadingReplacesOnlyTheRunningHeaderStage(): void
+    public function testTheNumberingSchemeReadingReplacesOnlyTheRunningHeaderStage(): void
     {
-        $pattern = $this->classNamesOf(Profile::standard());
-        $scheme = $this->classNamesOf(Profile::standard(pageNumberReading: PageNumberReading::NumberingScheme));
+        $pattern = $this->classNamesOf(Profile::standard(pageNumberReading: PageNumberReading::Pattern));
+        $scheme = $this->classNamesOf(Profile::standard());
 
         self::assertSame(PageNumberRemover::class, $scheme[0]);
         self::assertSame(array_slice($pattern, 1), array_slice($scheme, 1));
     }
 
-    public function testOnlyTheSchemeReadingRanksTheIndentationOfListsPerPage(): void
+    public function testOnlyTheNumberingSchemeReadingRanksTheIndentationOfListsPerPage(): void
     {
-        self::assertEquals(new ListDetector(new LineJoiner()), $this->stageOf(Profile::standard(), ListDetector::class));
+        self::assertEquals(new ListDetector(new LineJoiner()), $this->stageOf(Profile::standard(pageNumberReading: PageNumberReading::Pattern), ListDetector::class));
         self::assertEquals(
             new ListDetector(new LineJoiner(), ListIndentationRanking::PerPage),
-            $this->stageOf(Profile::standard(pageNumberReading: PageNumberReading::NumberingScheme), ListDetector::class),
+            $this->stageOf(Profile::standard(), ListDetector::class),
         );
     }
 
@@ -90,16 +90,16 @@ final class ProfileTest extends TestCase
         $profile = Profile::standard();
 
         self::assertSame('standard', $profile->name);
-        self::assertSame('1', $profile->version);
+        self::assertSame('2', $profile->version);
     }
 
     public function testTheStandardProfileCarriesTheDefaultConventionsAndKeepsItsVersion(): void
     {
         $profile = Profile::standard();
 
-        self::assertSame('1', $profile->version);
+        self::assertSame('2', $profile->version);
         self::assertEquals(new Conventions(), $profile->conventions);
-        self::assertSame('1', Profile::standard(new Conventions())->version);
+        self::assertSame('2', Profile::standard(new Conventions())->version);
     }
 
     public function testOtherConventionsGiveTheStandardProfileAVersionOfTheirOwn(): void
@@ -107,7 +107,7 @@ final class ProfileTest extends TestCase
         $english = Profile::standard(new Conventions(pageWord: 'Page'));
         $swedish = Profile::standard(new Conventions(pageWord: 'Sida'));
 
-        self::assertStringStartsWith('1+', $english->version);
+        self::assertStringStartsWith('2+', $english->version);
         self::assertNotSame($english->version, $swedish->version);
         self::assertNotSame(Profile::standard()->version, $english->version);
     }
@@ -134,13 +134,13 @@ final class ProfileTest extends TestCase
         $profile = Profile::standard();
 
         self::assertSame(ColumnReading::Splitter, $profile->columnReading);
-        self::assertSame('1', $profile->version);
+        self::assertSame('2', $profile->version);
         self::assertSame(ColumnReading::Splitter, (new Profile('test', '1', []))->columnReading);
     }
 
     public function testMeasuredColumnsGiveTheStandardProfileAVersionOfItsOwn(): void
     {
-        self::assertSame('1+columns-measured', Profile::standard(columnReading: ColumnReading::Measured)->version);
+        self::assertSame('2+columns-measured', Profile::standard(columnReading: ColumnReading::Measured)->version);
     }
 
     public function testMeasuredColumnsAndOtherConventionsJoinTheirVersionParts(): void
@@ -148,7 +148,7 @@ final class ProfileTest extends TestCase
         $conventions = new Conventions(pageWord: 'Page');
 
         self::assertSame(
-            '1+' . $conventions->fingerprint() . '+columns-measured',
+            '2+' . $conventions->fingerprint() . '+columns-measured',
             Profile::standard($conventions, ColumnReading::Measured)->version,
         );
     }
@@ -169,18 +169,18 @@ final class ProfileTest extends TestCase
         }
     }
 
-    public function testTheStandardProfileReadsPageNumbersByPatternAndKeepsItsVersion(): void
+    public function testTheStandardProfileReadsPageNumbersByTheNumberingScheme(): void
     {
         $profile = Profile::standard();
 
-        self::assertSame(PageNumberReading::Pattern, $profile->pageNumberReading);
-        self::assertSame('1', $profile->version);
+        self::assertSame(PageNumberReading::NumberingScheme, $profile->pageNumberReading);
+        self::assertSame('2', $profile->version);
         self::assertSame(PageNumberReading::Pattern, (new Profile('test', '1', []))->pageNumberReading);
     }
 
-    public function testTheSchemeReadingGivesTheStandardProfileAVersionOfItsOwn(): void
+    public function testTheOldPatternReadingGivesTheStandardProfileAVersionOfItsOwn(): void
     {
-        self::assertSame('1+page-numbers-scheme', Profile::standard(pageNumberReading: PageNumberReading::NumberingScheme)->version);
+        self::assertSame('2+page-numbers-pattern', Profile::standard(pageNumberReading: PageNumberReading::Pattern)->version);
     }
 
     public function testTheVersionPartsOfColumnsConventionsAndPageNumbersAreJoinedInOneOrder(): void
@@ -188,18 +188,18 @@ final class ProfileTest extends TestCase
         $conventions = new Conventions(pageWord: 'Page');
 
         self::assertSame(
-            '1+columns-measured+page-numbers-scheme',
-            Profile::standard(columnReading: ColumnReading::Measured, pageNumberReading: PageNumberReading::NumberingScheme)->version,
+            '2+columns-measured+page-numbers-pattern',
+            Profile::standard(columnReading: ColumnReading::Measured, pageNumberReading: PageNumberReading::Pattern)->version,
         );
         self::assertSame(
-            '1+' . $conventions->fingerprint() . '+columns-measured+page-numbers-scheme',
-            Profile::standard($conventions, ColumnReading::Measured, PageNumberReading::NumberingScheme)->version,
+            '2+' . $conventions->fingerprint() . '+columns-measured+page-numbers-pattern',
+            Profile::standard($conventions, ColumnReading::Measured, PageNumberReading::Pattern)->version,
         );
     }
 
     public function testEveryChangeOfAProfileKeepsItsPageNumberReading(): void
     {
-        $profile = Profile::standard(pageNumberReading: PageNumberReading::NumberingScheme);
+        $profile = Profile::standard(pageNumberReading: PageNumberReading::Pattern);
         $stage = new TitleExtractor();
 
         foreach ([
@@ -209,7 +209,7 @@ final class ProfileTest extends TestCase
             $profile->withStageInsertedAfter(TitleExtractor::class, $stage),
             $profile->withoutStage(TitleExtractor::class),
         ] as $changed) {
-            self::assertSame(PageNumberReading::NumberingScheme, $changed->pageNumberReading);
+            self::assertSame(PageNumberReading::Pattern, $changed->pageNumberReading);
         }
     }
 

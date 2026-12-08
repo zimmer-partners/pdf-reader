@@ -36,7 +36,7 @@ use PdfReader\Structure\VectorFigureStage;
 final readonly class Profile
 {
     public const STANDARD_NAME = 'standard';
-    public const STANDARD_VERSION = '1';
+    public const STANDARD_VERSION = '2';
 
     /**
      * @param list<StructureStage> $stages      in the order they run
@@ -81,15 +81,16 @@ final readonly class Profile
      * the first paragraph.
      *
      * With other conventions the version is the standard version plus a fingerprint of the conventions, so that cached
-     * results of other conventions never mix; measured columns add "+columns-measured" and the scheme reading of page numbers adds
-     * "+page-numbers-scheme" (in this order) for the same reason. The scheme reading runs PageNumberRemover in the
-     * place of RunningHeaderRemover and ListDetector ranks the indentation of list items per page (a list then runs over
-     * the page breaks, where the pages of a document may have alternating margins); the other stages stay.
+     * results of other conventions never mix; measured columns add "+columns-measured" and the old pattern reading of page numbers adds
+     * "+page-numbers-pattern" (in this order) for the same reason. The standard reading of page numbers is the
+     * numbering scheme: it runs PageNumberRemover in the place of RunningHeaderRemover and ListDetector ranks the
+     * indentation of list items per page (a list then runs over the page breaks, where the pages of a document may have
+     * alternating margins); with PageNumberReading::Pattern the other chain of release 1.0.0 runs, the other stages stay.
      */
     public static function standard(
         Conventions $conventions = new Conventions(),
         ColumnReading $columnReading = ColumnReading::Splitter,
-        PageNumberReading $pageNumberReading = PageNumberReading::Pattern,
+        PageNumberReading $pageNumberReading = PageNumberReading::NumberingScheme,
     ): self {
         $lineJoiner = new LineJoiner();
         $version = $conventions == new Conventions() ? self::STANDARD_VERSION : self::STANDARD_VERSION . '+' . $conventions->fingerprint();
@@ -98,8 +99,8 @@ final readonly class Profile
             $version .= '+columns-measured';
         }
 
-        if ($pageNumberReading === PageNumberReading::NumberingScheme) {
-            $version .= '+page-numbers-scheme';
+        if ($pageNumberReading === PageNumberReading::Pattern) {
+            $version .= '+page-numbers-pattern';
         }
 
         return new self(self::STANDARD_NAME, $version, [

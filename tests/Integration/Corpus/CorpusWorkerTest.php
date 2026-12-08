@@ -110,7 +110,7 @@ final class CorpusWorkerTest extends TestCase
     {
         mkdir($this->root . '/old/src', 0700, true);
 
-        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(self::REPOSITORY . '/bin/corpus-structure') . ' ' . escapeshellarg($this->root . '/old') . ' ' . escapeshellarg($this->root . '/store') . ' ' . escapeshellarg($this->root . '/out') . ' splitter scheme 2>&1', $output, $status);
+        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(self::REPOSITORY . '/bin/corpus-structure') . ' ' . escapeshellarg($this->root . '/old') . ' ' . escapeshellarg($this->root . '/store') . ' ' . escapeshellarg($this->root . '/out') . ' splitter numbering-scheme 2>&1', $output, $status);
 
         self::assertSame(1, $status);
         self::assertStringContainsString('no page number reading', implode("\n", $output));
