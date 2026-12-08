@@ -158,6 +158,15 @@ final class TableMeasureTest extends TestCase
         self::assertSame(['45 587', '2027', '4.5'], $score->missingNumbers);
     }
 
+    public function testNeighbouringCellsNeverMergeIntoADigitGroup(): void
+    {
+        $reference = [['Total', '183']];
+
+        $score = (new TableMeasure())->score(self::reference($reference), [[['Name', '168', '183']]], '');
+
+        self::assertSame([], $score->missingNumbers);
+    }
+
     public function testAGroupOfADigitGroupedNumberIsNotFoundInsideIt(): void
     {
         $reference = [['Total', '234', '567', '1 234', '991']];

@@ -142,7 +142,8 @@ final class TableMeasure
     }
 
     /**
-     * The text of the snapshot and every cell text of its tables, joined with spaces.
+     * The text of the snapshot and every cell text of its tables, joined with line breaks so that neighbouring cells never
+     * merge into one digit group (`168` and `183` are not `168 183`).
      *
      * @param list<list<list<string>>> $documentTables
      */
@@ -155,7 +156,7 @@ final class TableMeasure
             }
         }
 
-        return implode(' ', $parts);
+        return implode("\n", $parts);
     }
 
     /**
