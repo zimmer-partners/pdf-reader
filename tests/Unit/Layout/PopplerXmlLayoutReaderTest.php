@@ -586,15 +586,14 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         return (string) file_get_contents(__DIR__ . '/../../fixtures/layout/pages/' . $name . '.xml');
     }
 
-    public function testFindsNoPageNumberingSchemeUnlessTheProfileAsksForIt(): void
+    public function testFindsNoPageNumberingSchemeWithThePatternReading(): void
     {
         $xml = $this->pagesFixture('efd-oecd-qa-2023-04-p1-p5');
 
-        self::assertNull($this->reader->read($xml)->pageNumberingScheme);
         self::assertNull(new PopplerXmlLayoutReader(pageNumberReading: PageNumberReading::Pattern)->read($xml)->pageNumberingScheme);
     }
 
-    public function testFindsThePageNumberingSchemeOfTheDocumentWhenTheProfileAsksForIt(): void
+    public function testFindsThePageNumberingSchemeOfTheDocumentByDefault(): void
     {
         $xml = $this->pagesFixture('efd-oecd-qa-2023-04-p1-p5');
 

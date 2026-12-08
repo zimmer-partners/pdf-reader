@@ -57,7 +57,7 @@ final readonly class Profile
         public array $stages,
         public Conventions $conventions = new Conventions(),
         public ColumnReading $columnReading = ColumnReading::Splitter,
-        public PageNumberReading $pageNumberReading = PageNumberReading::Pattern,
+        public PageNumberReading $pageNumberReading = PageNumberReading::NumberingScheme,
     ) {
         if ($name === '' || $version === '') {
             throw new InvalidArgumentException('A profile needs a name and a version: they are part of the cache key.');

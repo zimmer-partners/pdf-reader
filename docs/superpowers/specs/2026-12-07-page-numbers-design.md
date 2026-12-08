@@ -11,7 +11,7 @@ Release: minor version 1.4.0. The standard profile does not change; bs-docs need
 ## 1. Switch in the profile
 
 - New enum `PdfReader\Profile\PageNumberReading` (public API, pinned in `PublicApiTest`): `NumberingScheme` (the default since the decision of 2026-12-08; first it was opt-in) and `Pattern` (the old reading, today's `RunningHeaderRemover`, kept only for semantic versioning, removed in 2.0).
-- `Profile` gets a trailing parameter `PageNumberReading $pageNumberReading` (`Pattern` for a profile built by hand, `NumberingScheme` for `Profile::standard`). Since the flip of 2026-12-08 the standard version is `2` and a `Pattern` standard profile gets the suffix `+page-numbers-pattern` (several suffixes are joined with `+`, as with `+columns-measured`); `CacheKey` carries the reading for both values and `FORMAT_VERSION` is 2, so that a `Pattern` and a `NumberingScheme` entry never collide and entries of 1.3.0 are not reused.
+- `Profile` gets a trailing parameter `PageNumberReading $pageNumberReading` (`NumberingScheme` by default, also for a profile built by hand and for the layout reader and the extractor). Since the flip of 2026-12-08 the standard version is `2` and a `Pattern` standard profile gets the suffix `+page-numbers-pattern` (several suffixes are joined with `+`, as with `+columns-measured`); `CacheKey` carries the reading for both values and `FORMAT_VERSION` is 2, so that a `Pattern` and a `NumberingScheme` entry never collide and entries of 1.3.0 are not reused.
 - The analysis runs only with `NumberingScheme`. This follows the legacy rule of the roadmap: the old path stays until the new one is proved, and both are removed in schema 2.0.
 
 ## 2. The analysis (internal)

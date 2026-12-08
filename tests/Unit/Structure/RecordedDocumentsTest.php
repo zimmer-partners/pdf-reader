@@ -9,7 +9,6 @@ use PdfReader\Document\CellAlignment;
 use PdfReader\Document\FootnoteMarker;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\SvgDrawingReader;
-use PdfReader\Profile\PageNumberReading;
 use PdfReader\Profile\Profile;
 use PdfReader\Document\Document;
 use PdfReader\Structure\DocumentStructurer;
@@ -406,7 +405,7 @@ final class RecordedDocumentsTest extends TestCase
      */
     private function structureWithDrawings(string $fixture, array $drawings): Document
     {
-        $layout = (new PopplerXmlLayoutReader(pageNumberReading: PageNumberReading::NumberingScheme))->read((string) file_get_contents(__DIR__ . '/../../fixtures/layout/' . $fixture));
+        $layout = (new PopplerXmlLayoutReader())->read((string) file_get_contents(__DIR__ . '/../../fixtures/layout/' . $fixture));
         $regions = [];
         foreach ($drawings as $pageIndex => $drawing) {
             array_push($regions, ...(new SvgDrawingReader())->read((string) file_get_contents(__DIR__ . '/../../fixtures/svg/' . $drawing), $pageIndex));
@@ -419,7 +418,7 @@ final class RecordedDocumentsTest extends TestCase
     {
         $xml = (string) file_get_contents(__DIR__ . '/../../fixtures/layout/' . $fixture);
 
-        return DocumentStructurer::forProfile(Profile::standard())->structure((new PopplerXmlLayoutReader(pageNumberReading: PageNumberReading::NumberingScheme))->read($xml));
+        return DocumentStructurer::forProfile(Profile::standard())->structure((new PopplerXmlLayoutReader())->read($xml));
     }
 
     /**

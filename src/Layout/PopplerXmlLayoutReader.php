@@ -55,7 +55,7 @@ final class PopplerXmlLayoutReader
     public function __construct(
         private readonly ColumnReading $columnReading = ColumnReading::Splitter,
         private readonly Conventions $conventions = new Conventions(),
-        private readonly PageNumberReading $pageNumberReading = PageNumberReading::Pattern,
+        private readonly PageNumberReading $pageNumberReading = PageNumberReading::NumberingScheme,
     ) {}
 
     /**

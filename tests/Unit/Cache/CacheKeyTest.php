@@ -70,7 +70,7 @@ final class CacheKeyTest extends TestCase
 
     public function testTheKeyCarriesTheReadingsOfTheProfile(): void
     {
-        $splitterParts = json_encode([CacheKey::FORMAT_VERSION, hash('sha256', 'pdf'), 'test', '1', [HeadingDetector::class], 'pattern'], JSON_THROW_ON_ERROR);
+        $splitterParts = json_encode([CacheKey::FORMAT_VERSION, hash('sha256', 'pdf'), 'test', '1', [HeadingDetector::class], 'numbering-scheme'], JSON_THROW_ON_ERROR);
         $measuredParts = json_encode([CacheKey::FORMAT_VERSION, hash('sha256', 'pdf'), 'test', '1', [HeadingDetector::class], 'measured', 'numbering-scheme'], JSON_THROW_ON_ERROR);
 
         self::assertSame(hash('sha256', $splitterParts), CacheKey::forPdfAndProfile('pdf', new Profile('test', '1', [new HeadingDetector()]))->value);
@@ -82,10 +82,10 @@ final class CacheKeyTest extends TestCase
 
     public function testMakesAnotherKeyWhenOnlyThePageNumberReadingOfTheProfileDiffers(): void
     {
-        $pattern = new Profile('test', '1', [new HeadingDetector()]);
-        $scheme = new Profile('test', '1', [new HeadingDetector()], pageNumberReading: PageNumberReading::NumberingScheme);
-        $schemeAndMeasured = new Profile('test', '1', [new HeadingDetector()], columnReading: ColumnReading::Measured, pageNumberReading: PageNumberReading::NumberingScheme);
-        $measured = new Profile('test', '1', [new HeadingDetector()], columnReading: ColumnReading::Measured);
+        $pattern = new Profile('test', '1', [new HeadingDetector()], pageNumberReading: PageNumberReading::Pattern);
+        $scheme = new Profile('test', '1', [new HeadingDetector()]);
+        $schemeAndMeasured = new Profile('test', '1', [new HeadingDetector()], columnReading: ColumnReading::Measured);
+        $measured = new Profile('test', '1', [new HeadingDetector()], columnReading: ColumnReading::Measured, pageNumberReading: PageNumberReading::Pattern);
 
         $keys = array_map(static fn(Profile $profile): string => CacheKey::forPdfAndProfile('pdf', $profile)->value, [$pattern, $scheme, $measured, $schemeAndMeasured]);
 

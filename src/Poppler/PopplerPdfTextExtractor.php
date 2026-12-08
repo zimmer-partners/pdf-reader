@@ -69,7 +69,7 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
         private readonly int $pdftocairoPageTimeoutSeconds = 5,
         ColumnReading $columnReading = ColumnReading::Splitter,
         Conventions $conventions = new Conventions(),
-        PageNumberReading $pageNumberReading = PageNumberReading::Pattern,
+        PageNumberReading $pageNumberReading = PageNumberReading::NumberingScheme,
     ) {
         $this->layoutReader = $layoutReader ?? new PopplerXmlLayoutReader($columnReading, $conventions, $pageNumberReading);
     }
@@ -81,7 +81,7 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
         PopplerLimits $limits,
         ColumnReading $columnReading = ColumnReading::Splitter,
         Conventions $conventions = new Conventions(),
-        PageNumberReading $pageNumberReading = PageNumberReading::Pattern,
+        PageNumberReading $pageNumberReading = PageNumberReading::NumberingScheme,
     ): self {
         return new self(
             timeoutSeconds: $limits->pdftotextTimeoutSeconds,

@@ -175,7 +175,7 @@ final class ProfileTest extends TestCase
 
         self::assertSame(PageNumberReading::NumberingScheme, $profile->pageNumberReading);
         self::assertSame('2', $profile->version);
-        self::assertSame(PageNumberReading::Pattern, (new Profile('test', '1', []))->pageNumberReading);
+        self::assertSame(PageNumberReading::NumberingScheme, (new Profile('test', '1', []))->pageNumberReading);
     }
 
     public function testTheOldPatternReadingGivesTheStandardProfileAVersionOfItsOwn(): void
