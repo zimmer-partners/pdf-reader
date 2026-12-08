@@ -10,7 +10,7 @@ declare(strict_types=1);
  * the column analysis) and, with the scheme reading of page numbers, `<id>.pages.json` with the page numbers found and
  * the header and footer lines that stay in the text.
  *
- *   php bin/corpus-structure <source root> <corpus directory> <output directory> [splitter|measured [pattern|scheme]]
+ *   php bin/corpus-structure <source root> <corpus directory> <output directory> [splitter|measured [pattern|numbering-scheme]]
  *
  * The optional column reading (default splitter) is the ColumnReading of the standard profile and of the layout reader;
  * git states that do not know it are structured with their own reading. The optional page number reading (default
@@ -38,8 +38,8 @@ use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
 use PdfReader\Structure\StructureDraft;
 
-if ($argc < 4 || $argc > 6 || !in_array($argv[4] ?? 'splitter', ['splitter', 'measured'], true) || !in_array($argv[5] ?? 'pattern', ['pattern', 'scheme'], true)) {
-    fwrite(STDERR, "Usage: php bin/corpus-structure <source root> <corpus directory> <output directory> [splitter|measured [pattern|scheme]]\n");
+if ($argc < 4 || $argc > 6 || !in_array($argv[4] ?? 'splitter', ['splitter', 'measured'], true) || !in_array($argv[5] ?? 'pattern', ['pattern', 'numbering-scheme'], true)) {
+    fwrite(STDERR, "Usage: php bin/corpus-structure <source root> <corpus directory> <output directory> [splitter|measured [pattern|numbering-scheme]]\n");
     exit(2);
 }
 
@@ -78,16 +78,20 @@ if ($columnReading === null && $columnReadingName === 'measured') {
     exit(1);
 }
 
-// The same for the page number reading: only "scheme" is passed on, so that older states run with their own reading.
-$pageNumberReading = class_exists(PageNumberReading::class) ? PageNumberReading::from($pageNumberReadingName) : null;
+// The same for the page number reading. Git states of release 1.4.0 before the default flip call the case of the
+// numbering scheme "scheme" and default to the pattern, so the name is looked up under both values and passed on
+// explicitly; a state without the enum runs with its own reading.
+$pageNumberReading = class_exists(PageNumberReading::class)
+    ? (PageNumberReading::tryFrom($pageNumberReadingName) ?? PageNumberReading::tryFrom('scheme'))
+    : null;
 
-if ($pageNumberReading === null && $pageNumberReadingName === 'scheme') {
-    fwrite(STDERR, "This git state has no page number reading, so \"scheme\" cannot be run with it.\n");
+if ($pageNumberReading === null && $pageNumberReadingName === 'numbering-scheme') {
+    fwrite(STDERR, "This git state has no page number reading, so \"numbering-scheme\" cannot be run with it.\n");
     exit(1);
 }
 
-// Named arguments, so that a reading that is not asked for (or not known by the state) is left to the default.
-$readingArguments = array_filter(['columnReading' => $columnReading, 'pageNumberReading' => $pageNumberReadingName === 'scheme' ? $pageNumberReading : null]);
+// Named arguments, so that a reading that the state does not know is left to the default.
+$readingArguments = array_filter(['columnReading' => $columnReading, 'pageNumberReading' => $pageNumberReading]);
 $hasColumnAnalysis = class_exists(ColumnAnalysis::class);
 
 foreach ($store->recordedIds() as $id) {
@@ -109,7 +113,7 @@ foreach ($store->recordedIds() as $id) {
         $lines = [BlockLineFormatter::titleLine($document->title), ...array_map(BlockLineFormatter::line(...), $document->blocks)];
         $tables = TableJsonFormatter::json($document->blocks);
         $columns = $hasColumnAnalysis ? measureColumns($layoutXml) : null;
-        $pages = $pageNumberReadingName === 'scheme' ? measurePages($layout, $profile) : null;
+        $pages = $pageNumberReadingName === 'numbering-scheme' ? measurePages($layout, $profile) : null;
     } catch (\Throwable $error) {
         $tables = null;
         $lines = ['FAILED: ' . $error::class . ': ' . str_replace(["\r", "\n"], ' ', $error->getMessage())];
@@ -137,7 +141,7 @@ foreach ($store->recordedIds() as $id) {
  */
 function measurePages(object $layout, object $profile): ?string
 {
-    $scheme = $layout->pageNumberScheme ?? null;
+    $scheme = $layout->pageNumberingScheme ?? $layout->pageNumberScheme ?? null;
 
     if ($scheme === null) {
         return null;

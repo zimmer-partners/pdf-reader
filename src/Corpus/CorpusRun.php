@@ -28,8 +28,8 @@ final class CorpusRun
      * @param string $columns the column reading the worker structures with, "splitter" or "measured"; the name of the
      *                        snapshot of "measured" ends with "-measured"
      *
-     * @param string $pages   the page number reading the worker structures with, "pattern" or "scheme"; the name of the
-     *                        snapshot of "scheme" ends with "-scheme"
+     * @param string $pages   the page number reading the worker structures with, "pattern" or "numbering-scheme"; the name of the
+     *                        snapshot of "numbering-scheme" ends with "-numbering-scheme"
      *
      * @return string the name of the snapshot, "<state>-<short commit>" ("HEAD-80bd9b4")
      */
@@ -39,8 +39,8 @@ final class CorpusRun
             throw new \InvalidArgumentException(sprintf('The column reading is splitter or measured, not "%s"', $columns));
         }
 
-        if (!in_array($pages, ['pattern', 'scheme'], true)) {
-            throw new \InvalidArgumentException(sprintf('The page number reading is pattern or scheme, not "%s"', $pages));
+        if (!in_array($pages, ['pattern', 'numbering-scheme'], true)) {
+            throw new \InvalidArgumentException(sprintf('The page number reading is pattern or numbering-scheme, not "%s"', $pages));
         }
 
         $ids = $this->store->recordedIds();
@@ -50,7 +50,7 @@ final class CorpusRun
         }
 
         $commit = $this->sources->resolve($ref);
-        $name = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '-', $ref), '-') . '-' . $commit . ($columns === 'measured' ? '-measured' : '') . ($pages === 'scheme' ? '-scheme' : '');
+        $name = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '-', $ref), '-') . '-' . $commit . ($columns === 'measured' ? '-measured' : '') . ($pages === 'numbering-scheme' ? '-numbering-scheme' : '');
         $directory = $this->store->snapshotDirectory($name);
         $this->store->makeDirectory($directory);
 
@@ -94,7 +94,7 @@ final class CorpusRun
      */
     private function readingArguments(string $columns, string $pages): array
     {
-        if ($pages === 'scheme') {
+        if ($pages === 'numbering-scheme') {
             return [$columns, $pages];
         }
 

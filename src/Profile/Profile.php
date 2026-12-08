@@ -98,12 +98,12 @@ final readonly class Profile
             $version .= '+columns-measured';
         }
 
-        if ($pageNumberReading === PageNumberReading::Scheme) {
+        if ($pageNumberReading === PageNumberReading::NumberingScheme) {
             $version .= '+page-numbers-scheme';
         }
 
         return new self(self::STANDARD_NAME, $version, [
-            $pageNumberReading === PageNumberReading::Scheme ? new PageNumberRemover($conventions) : new RunningHeaderRemover($conventions),
+            $pageNumberReading === PageNumberReading::NumberingScheme ? new PageNumberRemover($conventions) : new RunningHeaderRemover($conventions),
             new HeadingDetector($conventions),
             new TableOfContentsDetector($conventions),
             new FootnoteExtractor($lineJoiner),
@@ -112,7 +112,7 @@ final readonly class Profile
             new VectorFigureStage(),
             new ListDetector(
                 $lineJoiner,
-                indentationRanking: $pageNumberReading === PageNumberReading::Scheme ? ListIndentationRanking::PerPage : ListIndentationRanking::PerList,
+                indentationRanking: $pageNumberReading === PageNumberReading::NumberingScheme ? ListIndentationRanking::PerPage : ListIndentationRanking::PerList,
             ),
             new ParagraphBuilder($lineJoiner),
             new FigureHintInserter(new FigureFilter()),

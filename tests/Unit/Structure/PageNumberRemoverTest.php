@@ -7,7 +7,7 @@ namespace PdfReader\Tests\Unit\Structure;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\PageNumberMark;
 use PdfReader\Layout\PageNumbers;
-use PdfReader\Layout\PageNumberScheme;
+use PdfReader\Layout\PageNumberingScheme;
 use PdfReader\Layout\PageNumberSide;
 use PdfReader\Layout\PageNumberZone;
 use PdfReader\Layout\PdfLayout;
@@ -240,9 +240,9 @@ final class PageNumberRemoverTest extends TestCase
     private function remove(array $pages): StructureDraft
     {
         $layoutPages = array_map(static fn(array $page) => LayoutBuilder::page($page[0]), $pages);
-        $scheme = new PageNumberScheme([], array_map(static fn(array $page): PageNumbers => $page[1], $pages));
+        $scheme = new PageNumberingScheme([], array_map(static fn(array $page): PageNumbers => $page[1], $pages));
 
-        return (new PageNumberRemover())->apply(StructureDraft::fromLayout(new PdfLayout($layoutPages, pageNumberScheme: $scheme)));
+        return (new PageNumberRemover())->apply(StructureDraft::fromLayout(new PdfLayout($layoutPages, pageNumberingScheme: $scheme)));
     }
 
     /**

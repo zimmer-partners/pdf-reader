@@ -89,7 +89,7 @@ final class CorpusWorkerTest extends TestCase
         $store = new CorpusStore($this->root . '/store');
         $store->writeFile($store->layoutPath('fkom'), $this->pageFixture('bs-fkom-budget-2027-p70-p76'));
 
-        $this->runWorker($this->root . '/store', $this->root . '/out', 'splitter', 'scheme');
+        $this->runWorker($this->root . '/store', $this->root . '/out', 'splitter', 'numbering-scheme');
 
         $pages = json_decode((string) file_get_contents($this->root . '/out/fkom.pages.json'), true);
         self::assertSame(range(1, 7), array_column($pages['pages'], 'page'));
@@ -103,7 +103,7 @@ final class CorpusWorkerTest extends TestCase
         exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(self::REPOSITORY . '/bin/corpus-structure') . ' a b c splitter both 2>&1', $output, $status);
 
         self::assertSame(2, $status);
-        self::assertStringContainsString('pattern|scheme', implode("\n", $output));
+        self::assertStringContainsString('pattern|numbering-scheme', implode("\n", $output));
     }
 
     public function testFailsForAGitStateWithoutPageNumberReadingWhenSchemeIsAsked(): void

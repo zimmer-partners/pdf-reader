@@ -79,8 +79,8 @@ final class CacheKeyTest extends TestCase
     public function testMakesAnotherKeyWhenOnlyThePageNumberReadingOfTheProfileDiffers(): void
     {
         $pattern = new Profile('test', '1', [new HeadingDetector()]);
-        $scheme = new Profile('test', '1', [new HeadingDetector()], pageNumberReading: PageNumberReading::Scheme);
-        $schemeAndMeasured = new Profile('test', '1', [new HeadingDetector()], columnReading: ColumnReading::Measured, pageNumberReading: PageNumberReading::Scheme);
+        $scheme = new Profile('test', '1', [new HeadingDetector()], pageNumberReading: PageNumberReading::NumberingScheme);
+        $schemeAndMeasured = new Profile('test', '1', [new HeadingDetector()], columnReading: ColumnReading::Measured, pageNumberReading: PageNumberReading::NumberingScheme);
         $measured = new Profile('test', '1', [new HeadingDetector()], columnReading: ColumnReading::Measured);
 
         $keys = array_map(static fn(Profile $profile): string => CacheKey::forPdfAndProfile('pdf', $profile)->value, [$pattern, $scheme, $measured, $schemeAndMeasured]);

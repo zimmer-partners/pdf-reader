@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Spec: `docs/superpowers/specs/2026-12-07-page-numbers-design.md` (read it first, with CLAUDE.md and `docs/coding-guidelines.md`).
 
-**Goal:** `PageNumberReading::Scheme` in the profile: find the page number scheme per document and remove page numbers and running headers with it; the standard (`Pattern`) stays byte for byte the same.
+**Goal:** `PageNumberReading::NumberingScheme` in the profile: find the page number scheme per document and remove page numbers and running headers with it; the standard (`Pattern`) stays byte for byte the same.
 
 **Architecture:** `PageNumberAnalysis` (internal) measures the fragments of the layout reader like `ColumnAnalysis` does and puts its result into the `PdfLayout`; a stage `PageNumberRemover` replaces `RunningHeaderRemover` in a `Scheme` profile; the corpus worker writes `<id>.pages.json`, `bin/corpus pages` scores it against `tests/Corpus/pages.tsv`, `bin/corpus run --pages pattern|scheme` runs both readings.
 
@@ -16,13 +16,13 @@
 - [ ] Tests: default, suffixes (each alone and both), cache key separation, `PublicApiTest` lists the enum. Commit `Feat: add PageNumberReading to the profile`.
 
 ### Task 2: The analysis
-**Files:** create `src/Layout/PageNumberAnalysis.php` and small value objects (`PageNumberScheme`, `PageNumberSection`, `PageNumbers` per page; names after A1); tests with hand-made fragments and real-page fixtures (`tests/fixtures/layout/pages/*.xml`: budget report page with offset 2, Finanzkommission page `Seite n/72` and one of the restart part `Seite n/10`, EFD `n/5`, BVB spread, a page without number, a letter-spaced `1 0` if one exists in the corpus).
+**Files:** create `src/Layout/PageNumberAnalysis.php` and small value objects (`PageNumberingScheme`, `PageNumberSection`, `PageNumbers` per page; names after A1); tests with hand-made fragments and real-page fixtures (`tests/fixtures/layout/pages/*.xml`: budget report page with offset 2, Finanzkommission page `Seite n/72` and one of the restart part `Seite n/10`, EFD `n/5`, BVB spread, a page without number, a letter-spaced `1 0` if one exists in the corpus).
 - [ ] Candidates in the fixed 12 % zone, forms from `Conventions` (`pageNumberPattern`, `labelledPageNumberPattern`, `Seite 040`, gaps in digits); sections with constant offset and same zone/side or alternating sides; restart starts a new section; pages without candidate inside a section allowed; spreads: use the gutter x of `ColumnAnalysis` (`Region::spreadGutterX`) to give each half its number; unclear sections give "none".
 - [ ] Failing tests first for each rule, then code; a candidate that does not fit its section is dropped and never forces an offset. Commit per rule group.
 
 ### Task 3: Wire the analysis into the layout reader
 **Files:** modify `src/Layout/PdfLayout.php`, `PopplerXmlLayoutReader.php`, `PopplerPdfTextExtractor.php`, `PdfReader.php` (trailing optional parameters as for `ColumnReading`), tests.
-- [ ] Reader runs the analysis only with `PageNumberReading::Scheme`; result in the `PdfLayout` (null without); `PdfReader` passes `$profile->pageNumberReading`; the standard path does not touch the analysis. Commit `Feat: measure the page number scheme when the profile asks for it`.
+- [ ] Reader runs the analysis only with `PageNumberReading::NumberingScheme`; result in the `PdfLayout` (null without); `PdfReader` passes `$profile->pageNumberReading`; the standard path does not touch the analysis. Commit `Feat: measure the page number scheme when the profile asks for it`.
 
 ### Task 4: The stage and the page of a block
 **Files:** create `src/Structure/PageNumberRemover.php`; modify `FlowItem` (internal fields `printedPage`), the draft builder that creates `FlowItem`s, `Profile::standard()` (stage list by reading), tests.

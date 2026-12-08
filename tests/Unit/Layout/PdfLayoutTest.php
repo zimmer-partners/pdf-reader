@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Layout;
 
 use PdfReader\Layout\LayoutPage;
-use PdfReader\Layout\PageNumberScheme;
+use PdfReader\Layout\PageNumberingScheme;
 use PdfReader\Layout\PdfImage;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\VectorRegion;
@@ -18,18 +18,18 @@ final class PdfLayoutTest extends TestCase
         self::assertSame([], (new PdfLayout([new LayoutPage(1262.0, [])]))->vectorRegions);
     }
 
-    public function testHasNoPageNumberSchemeUnlessItIsGiven(): void
+    public function testHasNoPageNumberingSchemeUnlessItIsGiven(): void
     {
-        self::assertNull((new PdfLayout([new LayoutPage(1262.0, [])]))->pageNumberScheme);
+        self::assertNull((new PdfLayout([new LayoutPage(1262.0, [])]))->pageNumberingScheme);
     }
 
-    public function testKeepsItsPageNumberSchemeWhenImagesAndRegionsAreAdded(): void
+    public function testKeepsItsPageNumberingSchemeWhenImagesAndRegionsAreAdded(): void
     {
-        $scheme = new PageNumberScheme([], []);
-        $layout = new PdfLayout([new LayoutPage(1262.0, [])], pageNumberScheme: $scheme);
+        $scheme = new PageNumberingScheme([], []);
+        $layout = new PdfLayout([new LayoutPage(1262.0, [])], pageNumberingScheme: $scheme);
 
-        self::assertSame($scheme, $layout->withImages([])->pageNumberScheme);
-        self::assertSame($scheme, $layout->withVectorRegions([])->pageNumberScheme);
+        self::assertSame($scheme, $layout->withImages([])->pageNumberingScheme);
+        self::assertSame($scheme, $layout->withVectorRegions([])->pageNumberingScheme);
     }
 
     public function testKeepsTheRegionsOfItsPagesThatShareTheScaleOfTheText(): void

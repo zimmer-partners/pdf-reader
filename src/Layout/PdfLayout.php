@@ -21,14 +21,14 @@ final readonly class PdfLayout
      * @param list<PdfImage>     $images
      * @param list<VectorRegion> $vectorRegions
      *
-     * @internal the parameter and the property $pageNumberScheme expose an @internal type: they are not covered by semantic versioning
+     * @internal the parameter and the property $pageNumberingScheme expose an @internal type: they are not covered by semantic versioning
      */
     public function __construct(
         public array $pages,
         public array $outline = [],
         public array $images = [],
         public array $vectorRegions = [],
-        public ?PageNumberScheme $pageNumberScheme = null,
+        public ?PageNumberingScheme $pageNumberingScheme = null,
     ) {}
 
     /**
@@ -36,7 +36,7 @@ final readonly class PdfLayout
      */
     public function withImages(array $images): self
     {
-        return new self($this->pages, $this->outline, $images, $this->vectorRegions, $this->pageNumberScheme);
+        return new self($this->pages, $this->outline, $images, $this->vectorRegions, $this->pageNumberingScheme);
     }
 
     /**
@@ -54,6 +54,6 @@ final readonly class PdfLayout
                 && abs($region->pageHeight - $page->height) <= self::MAX_PAGE_HEIGHT_DIFFERENCE * $page->height;
         }));
 
-        return new self($this->pages, $this->outline, $this->images, $matching, $this->pageNumberScheme);
+        return new self($this->pages, $this->outline, $this->images, $matching, $this->pageNumberingScheme);
     }
 }

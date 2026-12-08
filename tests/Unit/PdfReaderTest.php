@@ -77,10 +77,10 @@ final class PdfReaderTest extends TestCase
         $extractorOf = static fn(PdfReader $reader): mixed => new \ReflectionProperty($reader, 'extractor')->getValue($reader);
         $conventions = new Conventions(pageWord: 'Page');
 
-        $scheme = new PdfReader(Profile::standard($conventions, pageNumberReading: PageNumberReading::Scheme));
+        $scheme = new PdfReader(Profile::standard($conventions, pageNumberReading: PageNumberReading::NumberingScheme));
         $standard = new PdfReader(Profile::standard());
 
-        self::assertEquals(PopplerPdfTextExtractor::forLimits(new PopplerLimits(), ColumnReading::Splitter, $conventions, PageNumberReading::Scheme), $extractorOf($scheme));
+        self::assertEquals(PopplerPdfTextExtractor::forLimits(new PopplerLimits(), ColumnReading::Splitter, $conventions, PageNumberReading::NumberingScheme), $extractorOf($scheme));
         self::assertEquals(PopplerPdfTextExtractor::forLimits(new PopplerLimits()), $extractorOf($standard));
         self::assertNotEquals($extractorOf($standard), $extractorOf($scheme));
     }

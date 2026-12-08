@@ -586,19 +586,19 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         return (string) file_get_contents(__DIR__ . '/../../fixtures/layout/pages/' . $name . '.xml');
     }
 
-    public function testFindsNoPageNumberSchemeUnlessTheProfileAsksForIt(): void
+    public function testFindsNoPageNumberingSchemeUnlessTheProfileAsksForIt(): void
     {
         $xml = $this->pagesFixture('efd-oecd-qa-2023-04-p1-p5');
 
-        self::assertNull($this->reader->read($xml)->pageNumberScheme);
-        self::assertNull(new PopplerXmlLayoutReader(pageNumberReading: PageNumberReading::Pattern)->read($xml)->pageNumberScheme);
+        self::assertNull($this->reader->read($xml)->pageNumberingScheme);
+        self::assertNull(new PopplerXmlLayoutReader(pageNumberReading: PageNumberReading::Pattern)->read($xml)->pageNumberingScheme);
     }
 
-    public function testFindsThePageNumberSchemeOfTheDocumentWhenTheProfileAsksForIt(): void
+    public function testFindsThePageNumberingSchemeOfTheDocumentWhenTheProfileAsksForIt(): void
     {
         $xml = $this->pagesFixture('efd-oecd-qa-2023-04-p1-p5');
 
-        $scheme = new PopplerXmlLayoutReader(pageNumberReading: PageNumberReading::Scheme)->read($xml)->pageNumberScheme;
+        $scheme = new PopplerXmlLayoutReader(pageNumberReading: PageNumberReading::NumberingScheme)->read($xml)->pageNumberingScheme;
 
         self::assertNotNull($scheme);
         self::assertCount(1, $scheme->sections);
@@ -606,12 +606,12 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         self::assertCount(5, $scheme->pages);
     }
 
-    public function testThePageNumberSchemeUsesTheConventionsOfTheReader(): void
+    public function testThePageNumberingSchemeUsesTheConventionsOfTheReader(): void
     {
         $xml = $this->pagesFixture('gr-23.5237.03-synopse-p30-p38');
 
-        $standard = new PopplerXmlLayoutReader(pageNumberReading: PageNumberReading::Scheme)->read($xml)->pageNumberScheme;
-        $english = new PopplerXmlLayoutReader(conventions: new Conventions(pageWord: 'Page'), pageNumberReading: PageNumberReading::Scheme)->read($xml)->pageNumberScheme;
+        $standard = new PopplerXmlLayoutReader(pageNumberReading: PageNumberReading::NumberingScheme)->read($xml)->pageNumberingScheme;
+        $english = new PopplerXmlLayoutReader(conventions: new Conventions(pageWord: 'Page'), pageNumberReading: PageNumberReading::NumberingScheme)->read($xml)->pageNumberingScheme;
 
         self::assertNotNull($standard);
         self::assertNotNull($english);
@@ -621,12 +621,12 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         self::assertNull($english->sections[0]->pageCount);
     }
 
-    public function testTheLinesAreTheSameWithAndWithoutThePageNumberScheme(): void
+    public function testTheLinesAreTheSameWithAndWithoutThePageNumberingScheme(): void
     {
         $xml = $this->columnFixture('bs-budget-2027-p103');
 
         $pattern = $this->reader->read($xml);
-        $scheme = new PopplerXmlLayoutReader(pageNumberReading: PageNumberReading::Scheme)->read($xml);
+        $scheme = new PopplerXmlLayoutReader(pageNumberReading: PageNumberReading::NumberingScheme)->read($xml);
 
         self::assertEquals($pattern->pages, $scheme->pages);
         self::assertEquals($pattern->outline, $scheme->outline);

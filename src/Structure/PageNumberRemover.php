@@ -10,7 +10,7 @@ use PdfReader\Layout\PageNumberZone;
 use PdfReader\Profile\Conventions;
 
 /**
- * Removes page numbers and running headers by the page number scheme of the document (PageNumberReading::Scheme); the
+ * Removes page numbers and running headers by the page number scheme of the document (PageNumberReading::NumberingScheme); the
  * counterpart of RunningHeaderRemover, which guesses by pattern.
  *
  * The page number analysis marks the fragment that carries the number of a page. The line that holds the mark is
@@ -80,7 +80,7 @@ final class PageNumberRemover implements StructureStage
     private function isOnlyMarks(StructureDraft $draft, FlowItem $item): bool
     {
         $line = $item->line;
-        $numbers = $draft->pageNumberScheme?->numbersOfPage($item->pageIndex);
+        $numbers = $draft->pageNumberingScheme?->numbersOfPage($item->pageIndex);
 
         if ($line === null || $line->runs === [] || $numbers === null) {
             return false;
@@ -108,7 +108,7 @@ final class PageNumberRemover implements StructureStage
      */
     private function findMarkedLines(StructureDraft $draft): array
     {
-        $scheme = $draft->pageNumberScheme;
+        $scheme = $draft->pageNumberingScheme;
 
         if ($scheme === null) {
             return [];
@@ -228,7 +228,7 @@ final class PageNumberRemover implements StructureStage
     private function isRunningHeader(StructureDraft $draft, FlowItem $item, PageNumberMark $mark, array $restKeys): bool
     {
         $line = $item->line;
-        $scheme = $draft->pageNumberScheme;
+        $scheme = $draft->pageNumberingScheme;
         $numbers = $scheme?->numbersOfPage($item->pageIndex);
         $isAtAnEnd = $line !== null && ($mark->right >= $line->right - self::POSITION_TOLERANCE_PX || $mark->left <= $line->left + self::POSITION_TOLERANCE_PX);
 

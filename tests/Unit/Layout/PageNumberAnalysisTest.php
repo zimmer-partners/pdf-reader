@@ -6,7 +6,7 @@ namespace PdfReader\Tests\Unit\Layout;
 
 use PdfReader\Layout\PageFragments;
 use PdfReader\Layout\PageNumberAnalysis;
-use PdfReader\Layout\PageNumberScheme;
+use PdfReader\Layout\PageNumberingScheme;
 use PdfReader\Layout\PageNumberSide;
 use PdfReader\Layout\PageNumberZone;
 use PdfReader\Layout\TextFragment;
@@ -652,7 +652,7 @@ final class PageNumberAnalysisTest extends TestCase
     /**
      * @param list<PageFragments> $pages
      */
-    private function analyse(array $pages, Conventions $conventions = new Conventions()): PageNumberScheme
+    private function analyse(array $pages, Conventions $conventions = new Conventions()): PageNumberingScheme
     {
         return new PageNumberAnalysis($conventions)->analyse($pages);
     }
@@ -660,7 +660,7 @@ final class PageNumberAnalysisTest extends TestCase
     /**
      * @return list<int>
      */
-    private function numbersOf(PageNumberScheme $scheme, int $pageIndex): array
+    private function numbersOf(PageNumberingScheme $scheme, int $pageIndex): array
     {
         return array_map(static fn($mark): int => $mark->number, $scheme->numbersOfPage($pageIndex)->marks);
     }

@@ -74,9 +74,9 @@ final class PopplerXmlLayoutReader
             $pages[] = new LayoutPage($page->height, array_map($this->lineOfRow(...), $rows), $page->width);
         }
 
-        $scheme = $this->pageNumberReading === PageNumberReading::Scheme ? new PageNumberAnalysis($this->conventions)->analyse($fragmentPages) : null;
+        $scheme = $this->pageNumberReading === PageNumberReading::NumberingScheme ? new PageNumberAnalysis($this->conventions)->analyse($fragmentPages) : null;
 
-        return new PdfLayout($pages, $outline, pageNumberScheme: $scheme);
+        return new PdfLayout($pages, $outline, pageNumberingScheme: $scheme);
     }
 
     /**

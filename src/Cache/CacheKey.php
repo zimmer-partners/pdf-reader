@@ -70,7 +70,7 @@ final readonly class CacheKey
         // The readings are part of the key for Measured and Scheme only, so that every key of the standard readings stays as it was.
         $readings = [
             ...($profile->columnReading === ColumnReading::Measured ? [ColumnReading::Measured->value] : []),
-            ...($profile->pageNumberReading === PageNumberReading::Scheme ? [PageNumberReading::Scheme->value] : []),
+            ...($profile->pageNumberReading === PageNumberReading::NumberingScheme ? [PageNumberReading::NumberingScheme->value] : []),
         ];
         $parts = json_encode(
             [self::FORMAT_VERSION, $pdfHash, $profile->name, $profile->version, $stageClassNames, ...$readings],

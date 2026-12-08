@@ -20,7 +20,7 @@ use PdfReader\Document\TextBlock;
 final readonly class FlowItem
 {
     /**
-     * @internal the property $printedPage comes from an @internal type (PageNumberScheme): not covered by semantic versioning
+     * @internal the property $printedPage comes from an @internal type (PageNumberingScheme): not covered by semantic versioning
      */
     private function __construct(
         public ?LayoutLine $line,

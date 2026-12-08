@@ -9,7 +9,7 @@ namespace PdfReader\Layout;
  *
  * @internal Result of the page number analysis, not part of the public API.
  */
-final readonly class PageNumberScheme
+final readonly class PageNumberingScheme
 {
     /**
      * @param list<PageNumberSection> $sections

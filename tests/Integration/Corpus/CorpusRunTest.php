@@ -155,15 +155,15 @@ final class CorpusRunTest extends TestCase
         $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $runner, $this->root . '/worker.php');
 
         $plain = $run->snapshot('HEAD');
-        $scheme = $run->snapshot('HEAD', 'splitter', 'scheme');
-        $both = $run->snapshot('HEAD', 'measured', 'scheme');
+        $scheme = $run->snapshot('HEAD', 'splitter', 'numbering-scheme');
+        $both = $run->snapshot('HEAD', 'measured', 'numbering-scheme');
 
-        self::assertStringEndsWith('-scheme', $scheme);
-        self::assertStringEndsWith('-measured-scheme', $both);
+        self::assertStringEndsWith('-numbering-scheme', $scheme);
+        self::assertStringEndsWith('-measured-numbering-scheme', $both);
         self::assertStringContainsString('[PARAGRAPH] none/none', (string) file_get_contents($store->snapshotDirectory($plain) . '/doc.txt'));
         self::assertStringContainsString('[PARAGRAPH] splitter/scheme', (string) file_get_contents($store->snapshotDirectory($scheme) . '/doc.txt'));
         self::assertStringContainsString('[PARAGRAPH] measured/scheme', (string) file_get_contents($store->snapshotDirectory($both) . '/doc.txt'));
-        self::assertSame('scheme', SnapshotSummary::load($store->snapshotDirectory($scheme))->meta['pages']);
+        self::assertSame('numbering-scheme', SnapshotSummary::load($store->snapshotDirectory($scheme))->meta['pages']);
         self::assertSame('pattern', SnapshotSummary::load($store->snapshotDirectory($plain))->meta['pages']);
     }
 
@@ -175,7 +175,7 @@ final class CorpusRunTest extends TestCase
         $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $runner, $this->root . '/worker.php');
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('pattern or scheme');
+        $this->expectExceptionMessage('pattern or numbering-scheme');
 
         $run->snapshot('HEAD', 'splitter', 'both');
     }

@@ -13,5 +13,5 @@ namespace PdfReader\Profile;
 enum PageNumberReading: string
 {
     case Pattern = 'pattern';
-    case Scheme = 'scheme';
+    case NumberingScheme = 'numbering-scheme';
 }

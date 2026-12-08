@@ -6,7 +6,7 @@ namespace PdfReader\Structure;
 
 use PdfReader\Layout\OutlineEntry;
 use PdfReader\Layout\LayoutPage;
-use PdfReader\Layout\PageNumberScheme;
+use PdfReader\Layout\PageNumberingScheme;
 use PdfReader\Layout\PageSize;
 use PdfReader\Layout\PdfImage;
 use PdfReader\Layout\PdfLayout;
@@ -29,7 +29,7 @@ final readonly class StructureDraft
      * @param list<VectorRegion> $vectorRegions
      * @param list<VectorRegion> $graphicsWithoutText
      *
-     * @internal the parameter and the property $pageNumberScheme expose an @internal type: they are not covered by semantic versioning
+     * @internal the parameter and the property $pageNumberingScheme expose an @internal type: they are not covered by semantic versioning
      */
     public function __construct(
         public array $items,
@@ -40,7 +40,7 @@ final readonly class StructureDraft
         public array $pageSizes = [],
         public array $vectorRegions = [],
         public array $graphicsWithoutText = [],
-        public ?PageNumberScheme $pageNumberScheme = null,
+        public ?PageNumberingScheme $pageNumberingScheme = null,
     ) {}
 
     public static function fromLayout(PdfLayout $layout): self
@@ -48,7 +48,7 @@ final readonly class StructureDraft
         $items = [];
 
         foreach ($layout->pages as $pageIndex => $page) {
-            $numbers = $layout->pageNumberScheme?->numbersOfPage($pageIndex);
+            $numbers = $layout->pageNumberingScheme?->numbersOfPage($pageIndex);
 
             foreach ($page->lines as $line) {
                 $items[] = FlowItem::ofLine($line, $pageIndex, $page->height, $numbers?->printedPageAt(($line->left + $line->right) / 2));
@@ -57,7 +57,7 @@ final readonly class StructureDraft
 
         $pageSizes = array_map(static fn(LayoutPage $page): PageSize => $page->size(), $layout->pages);
 
-        return new self($items, $layout->outline, null, count($layout->pages), $layout->images, $pageSizes, $layout->vectorRegions, [], $layout->pageNumberScheme);
+        return new self($items, $layout->outline, null, count($layout->pages), $layout->images, $pageSizes, $layout->vectorRegions, [], $layout->pageNumberingScheme);
     }
 
     /**
@@ -65,12 +65,12 @@ final readonly class StructureDraft
      */
     public function withItems(array $items): self
     {
-        return new self(array_values($items), $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberScheme);
+        return new self(array_values($items), $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme);
     }
 
     public function withTitle(?string $title): self
     {
-        return new self($this->items, $this->outline, $title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberScheme);
+        return new self($this->items, $this->outline, $title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme);
     }
 
     /**
@@ -78,6 +78,6 @@ final readonly class StructureDraft
      */
     public function withGraphicsWithoutText(array $graphicsWithoutText): self
     {
-        return new self($this->items, $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $graphicsWithoutText, $this->pageNumberScheme);
+        return new self($this->items, $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $graphicsWithoutText, $this->pageNumberingScheme);
     }
 }

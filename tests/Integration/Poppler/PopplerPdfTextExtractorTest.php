@@ -50,9 +50,9 @@ final class PopplerPdfTextExtractorTest extends TestCase
 
     public function testHandsThePageNumberReadingToItsDefaultLayoutReader(): void
     {
-        $scheme = PopplerPdfTextExtractor::forLimits(new PopplerLimits(), pageNumberReading: PageNumberReading::Scheme);
+        $scheme = PopplerPdfTextExtractor::forLimits(new PopplerLimits(), pageNumberReading: PageNumberReading::NumberingScheme);
 
-        self::assertEquals(new PopplerPdfTextExtractor(pageNumberReading: PageNumberReading::Scheme), $scheme);
+        self::assertEquals(new PopplerPdfTextExtractor(pageNumberReading: PageNumberReading::NumberingScheme), $scheme);
         self::assertNotEquals(new PopplerPdfTextExtractor(), $scheme);
     }
 

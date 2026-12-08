@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Structure;
 
 use PdfReader\Layout\PageNumbers;
-use PdfReader\Layout\PageNumberScheme;
+use PdfReader\Layout\PageNumberingScheme;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Structure\HeadingDetector;
 use PdfReader\Structure\LineJoiner;
@@ -70,8 +70,8 @@ final class PrintedPageOfBlocksTest extends TestCase
      */
     private function applyOnPage(StructureStage $stage, array $lines): StructureDraft
     {
-        $scheme = new PageNumberScheme([], [new PageNumbers([], [7], 0)]);
-        $layout = new PdfLayout([LayoutBuilder::page($lines)], pageNumberScheme: $scheme);
+        $scheme = new PageNumberingScheme([], [new PageNumbers([], [7], 0)]);
+        $layout = new PdfLayout([LayoutBuilder::page($lines)], pageNumberingScheme: $scheme);
 
         return $stage->apply(StructureDraft::fromLayout($layout));
     }

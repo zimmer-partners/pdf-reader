@@ -66,7 +66,7 @@ final class PageNumberAnalysis
     /**
      * @param list<PageFragments> $pages the pages of one document
      */
-    public function analyse(array $pages): PageNumberScheme
+    public function analyse(array $pages): PageNumberingScheme
     {
         $gutters = $this->columnAnalysis->findSpreadGutters($pages);
         $slotsOfPages = $this->countSlotsOfPages($gutters);
@@ -585,7 +585,7 @@ final class PageNumberAnalysis
      * @param list<int>                                                                       $firstSlotsOfPages
      * @param list<float|null>                                                                $gutters
      */
-    private function buildScheme(array $sections, int $pageCount, array $firstSlotsOfPages, array $gutters): PageNumberScheme
+    private function buildScheme(array $sections, int $pageCount, array $firstSlotsOfPages, array $gutters): PageNumberingScheme
     {
         $numbers = [];
 
@@ -614,6 +614,6 @@ final class PageNumberAnalysis
             }
         }
 
-        return new PageNumberScheme(array_map(static fn(array $entry): PageNumberSection => $entry['section'], $sections), array_values($numbers));
+        return new PageNumberingScheme(array_map(static fn(array $entry): PageNumberSection => $entry['section'], $sections), array_values($numbers));
     }
 }
