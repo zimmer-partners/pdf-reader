@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Spec: `docs/superpowers/specs/2026-12-07-page-numbers-design.md` (read it first, with CLAUDE.md and `docs/coding-guidelines.md`).
 
-**Goal:** find the page numbering scheme per document and remove page numbers and running headers with it. The plan started with an opt-in switch `PageNumberReading` (`Pattern`, the old reading, and `NumberingScheme`); the new reading became the standard on 2026-12-08 and the old reading and its switch were deleted on 2026-12-09, so the release is 2.0.0 (a major). bs-docs changes on 12 of 166 documents, the library corpus on 4 of 8.
+**Goal:** find the page numbering scheme per document and remove page numbers and running headers with it, as the only reading (decided 2026-12-08: the public `RunningHeaderRemover` is deleted, release 2.0.0, a major). A switch between the readings existed on this branch for a short time and was never released. bs-docs changes on 12 of 166 documents, the library corpus on 4 of 8.
 
 **Architecture:** `PageNumberAnalysis` (internal) measures the fragments of the layout reader like `ColumnAnalysis` does and puts its result into the `PdfLayout`; a stage `PageNumberRemover` is the first stage of the standard profile (`RunningHeaderRemover` is deleted); the corpus worker writes `<id>.pages.json` and `bin/corpus pages` scores it against `tests/Corpus/pages.tsv`.
 
@@ -11,9 +11,9 @@
 **Rules for every task:** branch `feature/page-numbers` (git flow); test first; one commit per step group with `Prefix: imperative` and the two lines `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` and `Claude-Session: https://claude.ai/code/session_019wWqDgoNi36bYNB4FvabuQ`; no push; `composer check` green at each commit; after each task `php bin/corpus run 1.3.0 HEAD` must show the 8 library documents unchanged (standard reading); fixtures are real pages under 42 KB with an entry in `tests/fixtures/SOURCES.md`; all new classes `@internal` except `PageNumberReading`. Work after the pattern of part 3 (`ColumnReading`, `ColumnAnalysis`, `ColumnJsonFormatter`, `SnapshotColumnScorer`, `ColumnMeasure*`, `run --columns`): copy its structure and names where they fit.
 
 ### Task 1: The switch in the profile
-**Files:** create `src/Profile/PageNumberReading.php`; modify `src/Profile/Profile.php`, `src/Cache/CacheKey.php`, `tests/Unit/PublicApiTest.php`, profile and cache key tests.
-- [x] (Done as an opt-in switch, then dropped on 2026-12-09.) The enum `PageNumberReading` with `NumberingScheme` and `Pattern` and the profile suffix `+page-numbers-pattern` are deleted; the standard profile version is `2`, `CacheKey` holds the column reading for `Measured` only (`FORMAT_VERSION` 2).
-- [ ] Tests: default, suffixes (each alone and both), cache key separation, `PublicApiTest` lists the enum. Commit `Feat: add PageNumberReading to the profile`.
+**Files:** modify `src/Profile/Profile.php` (version `2`), `src/Cache/CacheKey.php` (`FORMAT_VERSION` 2), `tests/Unit/PublicApiTest.php` (no `RunningHeaderRemover`), profile and cache key tests.
+- [x] No public switch and no profile suffix: the standard profile version is `2`, `CacheKey` holds the column reading for `Measured` only (`FORMAT_VERSION` 2).
+- [x] Tests: standard version, cache key, `PublicApiTest`. Commit `Feat: remove the pattern reading of page numbers`.
 
 ### Task 2: The analysis
 **Files:** create `src/Layout/PageNumberAnalysis.php` and small value objects (`PageNumberingScheme`, `PageNumberSection`, `PageNumbers` per page; names after A1); tests with hand-made fragments and real-page fixtures (`tests/fixtures/layout/pages/*.xml`: budget report page with offset 2, Finanzkommission page `Seite n/72` and one of the restart part `Seite n/10`, EFD `n/5`, BVB spread, a page without number, a letter-spaced `1 0` if one exists in the corpus).
@@ -39,7 +39,7 @@
 
 ### Task 7: Tuning and proof
 - [ ] Tune the analysis constants only against the confirmed reference, each change one commit with before/after figures from `bin/corpus pages`.
-- [ ] Proof (first plan; the standard changed later, see the goal): `Pattern` unchanged on the library corpus (8) and bs-docs (166: `--store ../bs-docs/var/corpus --manifest ../bs-docs/tests/Corpus/manifest.tsv`), tables baseline unchanged (3/20, 0/20, 0/391, 108); `run --pages numbering-scheme`: eye check of every removed line that is not a bare page number (list it), text and table guardrails; report remaining header/footer lines.
+- [ ] Proof: eye check of every removed line that is not a bare page number (list it), text and table guardrails; report remaining header/footer lines; against 1.3.0 12 of 166 and 4 of 8 documents differ; tables baseline: 3/20, 0/20, 0/391 and 96 missing numbers for 1.3.0 and the new standard alike (measure fixed 2026-12-08).
 - [x] README and CLAUDE.md (part 4 done on the branch, the old reading deleted, release 2.0.0, old paths left standing, next part 5 incl. the replacement of the 12 % zone), commit `Docs:`.
 
 ### Task 8: Review and release

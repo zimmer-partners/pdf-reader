@@ -1,18 +1,18 @@
 # pdf-reader: part 4 of the table roadmap, page numbers and running headers
 
-Date: 2026-12-07. Status: design agreed in the brainstorming, waiting for review. Context and the other parts: `2026-12-04-table-reading-roadmap-design.md`.
+Date: 2026-12-08. Status: design agreed in the brainstorming, waiting for review. Context and the other parts: `2026-12-04-table-reading-roadmap-design.md`.
 
 ## Goal
 
 Find the page numbering scheme of a document and remove page numbers and running headers on that basis. A page number is never invented: a section whose page numbering scheme is not clear counts as without one.
 
-Release: major version 2.0.0 (decision of 2026-12-09). The first plan made the new reading an opt-in switch of release 1.4.0; it became the standard on 2026-12-08, and on 2026-12-09 the old pattern reading and its switch were deleted, which breaks the public API (hence the major). The page numbering scheme is the only reading. The version of the standard profile is 2. bs-docs output changes on 12 of 166 documents (only page numbers, running headers, covered layers, `- n -` numbers and labelled footers are removed), the library corpus on 4 of 8.
+Release: major version 2.0.0 (decided 2026-12-08). The public class `RunningHeaderRemover` (the pattern reading of 1.0.0 to 1.3.0) is deleted and the page numbering scheme is the only reading, so the standard output changes; this breaks semantic versioning, hence the major. A switch between the two readings existed on this branch for a short time and was never released. Against the tag 1.3.0 the standard profile version becomes 2; bs-docs output changes on 12 of 166 documents (only page numbers, running headers, covered layers, `- n -` numbers and labelled footers are removed), the library corpus on 4 of 8.
 
 ## 1. Switch in the profile
 
-- (Dropped in 2.0.0.) The first plan added the public enum `PageNumberReading` with `Pattern` (the old reading, `RunningHeaderRemover`) and the page numbering scheme as a switch; both the enum and the old reading are deleted, `PublicApiTest` no longer lists the enum, and `ListIndentationRanking` is deleted the same way (`ListDetector` ranks per page always).
-- The standard profile version is `2` without any suffix for page numbers; `CacheKey` holds the column reading for `Measured` only and `FORMAT_VERSION` is 2, so that cached results of release 1.x are not reused.
-- The page number analysis always runs in the layout reader. This followed the legacy rule of the roadmap (old path first stays, then goes), and the old path has now gone.
+- No new public type: the page number analysis and its result (`PageNumberAnalysis`, `PageNumberingScheme` and the value objects around it) and the stage `PageNumberRemover` are `@internal`; `PublicApiTest` no longer lists `RunningHeaderRemover`. `ListDetector` ranks list indentation per page, always.
+- The standard profile version is `2` and `CacheKey::FORMAT_VERSION` is 2, so that cached results of release 1.x are not reused; the key holds the column reading for `Measured` only.
+- The page number analysis always runs in the layout reader. The old path is gone, because it is not kept in the public API (see the roadmap, row Legacy).
 
 ## 2. The analysis (internal)
 
@@ -50,4 +50,4 @@ A stage `PageNumberRemover` is the first stage of the standard profile (it repla
 
 ## Not in this part
 
-Writing the page into the schema, mapping the table of contents to pages, the appendix of the budget report (not public), text frame and fonts as inputs of the zones (part 5), and every change to the table stages. Old path left standing: `RunningHeaderRemover` as the standard path (removed in schema 2.0).
+Writing the page into the schema, mapping the table of contents to pages, the appendix of the budget report (not public), text frame and fonts as inputs of the zones (part 5), and every change to the table stages. The old path (`RunningHeaderRemover`) is deleted in this part; no old path is left standing.
