@@ -61,7 +61,7 @@ final class ListDetector implements StructureStage
     /**
      * @param ListIndentationRanking $indentationRanking PerPage ranks the indentation of the markers per page of a list
      *                                                   instead of per list (for documents whose margins alternate;
-     *                                                   the standard profile sets it with the scheme reading of page
+     *                                                   the standard profile sets it with the numbering scheme reading of page
      *                                                   numbers)
      */
     public function __construct(

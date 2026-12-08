@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Corpus;
 
 use PdfReader\Poppler\ProcessRunner;
+use PdfReader\Profile\PageNumberReading;
 
 /**
  * Structures the recorded corpus with one git state: unpacks its source, runs the worker in a subprocess with the classes
@@ -29,19 +30,19 @@ final class CorpusRun
      *                        snapshot of "measured" ends with "-measured"
      *
      * @param string $pages   the page number reading the worker structures with, "pattern" or "numbering-scheme"; the name of the
-     *                        snapshot of "numbering-scheme" ends with "-numbering-scheme". "pattern" is the reading of
-     *                        release 1.0.0 and the one that a git state without page number reading runs with anyway.
+     *                        snapshot of "numbering-scheme" ends with "-numbering-scheme". A git state without a page
+     *                        number reading runs with its own, whatever is asked.
      *
      * @return string the name of the snapshot, "<state>-<short commit>" ("HEAD-80bd9b4")
      */
-    public function snapshot(string $ref, string $columns = 'splitter', string $pages = 'pattern'): string
+    public function snapshot(string $ref, string $columns = 'splitter', string $pages = PageNumberReading::NumberingScheme->value): string
     {
         if (!in_array($columns, ['splitter', 'measured'], true)) {
             throw new \InvalidArgumentException(sprintf('The column reading is splitter or measured, not "%s"', $columns));
         }
 
-        if (!in_array($pages, ['pattern', 'numbering-scheme'], true)) {
-            throw new \InvalidArgumentException(sprintf('The page number reading is pattern or numbering-scheme, not "%s"', $pages));
+        if (PageNumberReading::tryFrom($pages) === null) {
+            throw new \InvalidArgumentException(sprintf('The page number reading is %s, not "%s"', implode(' or ', array_column(PageNumberReading::cases(), 'value')), $pages));
         }
 
         $ids = $this->store->recordedIds();
@@ -51,7 +52,7 @@ final class CorpusRun
         }
 
         $commit = $this->sources->resolve($ref);
-        $name = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '-', $ref), '-') . '-' . $commit . ($columns === 'measured' ? '-measured' : '') . ($pages === 'numbering-scheme' ? '-numbering-scheme' : '');
+        $name = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '-', $ref), '-') . '-' . $commit . ($columns === 'measured' ? '-measured' : '') . ($pages === PageNumberReading::NumberingScheme->value ? '-' . $pages : '');
         $directory = $this->store->snapshotDirectory($name);
         $this->store->makeDirectory($directory);
 
@@ -87,19 +88,15 @@ final class CorpusRun
     }
 
     /**
-     * The optional arguments of the worker: only the readings that differ from the default are passed, so that a worker
-     * of an older git state is not given what it does not know. The page number reading is the argument after the
-     * column reading, which then has to be given too.
+     * The arguments of the worker after the three directories: always both readings, so that a custom worker never
+     * falls back on a default of its own. The worker of this checkout runs every git state; it gives a state that does
+     * not know a reading its own.
      *
      * @return list<string>
      */
     private function readingArguments(string $columns, string $pages): array
     {
-        if ($pages === 'numbering-scheme') {
-            return [$columns, $pages];
-        }
-
-        return $columns === 'measured' ? [$columns] : [];
+        return [$columns, $pages];
     }
 
     /**

@@ -112,7 +112,7 @@ final class CorpusRunTest extends TestCase
         self::assertFileExists($store->snapshotDirectory($name) . '/doc.txt');
     }
 
-    public function testPassesTheColumnReadingToTheWorkerOnlyWhenItIsMeasuredAndNamesTheSnapshotAfterIt(): void
+    public function testPassesTheColumnReadingToTheWorkerAndNamesTheSnapshotAfterMeasured(): void
     {
         $store = new CorpusStore($this->root);
         $store->writeFile($store->layoutPath('doc'), '<pdf2xml/>');
@@ -123,9 +123,9 @@ final class CorpusRunTest extends TestCase
         $plain = $run->snapshot('HEAD');
         $measured = $run->snapshot('HEAD', 'measured');
 
-        self::assertStringEndsNotWith('-measured', $plain);
-        self::assertStringEndsWith('-measured', $measured);
-        self::assertStringContainsString('[PARAGRAPH] none', (string) file_get_contents($store->snapshotDirectory($plain) . '/doc.txt'));
+        self::assertStringNotContainsString('-measured', $plain);
+        self::assertStringEndsWith('-measured-numbering-scheme', $measured);
+        self::assertStringContainsString('[PARAGRAPH] splitter', (string) file_get_contents($store->snapshotDirectory($plain) . '/doc.txt'));
         self::assertStringContainsString('[PARAGRAPH] measured', (string) file_get_contents($store->snapshotDirectory($measured) . '/doc.txt'));
         self::assertSame('measured', SnapshotSummary::load($store->snapshotDirectory($measured))->meta['columns']);
         self::assertSame('splitter', SnapshotSummary::load($store->snapshotDirectory($plain))->meta['columns']);
@@ -146,7 +146,7 @@ final class CorpusRunTest extends TestCase
         self::assertFileDoesNotExist($store->snapshotDirectory($name) . '/doc.columns.json');
     }
 
-    public function testPassesThePageNumberReadingToTheWorkerOnlyWhenItIsNumberingSchemeAndNamesTheSnapshotAfterIt(): void
+    public function testAlwaysPassesThePageNumberReadingToTheWorkerAndNamesTheSnapshotAfterTheNumberingScheme(): void
     {
         $store = new CorpusStore($this->root);
         $store->writeFile($store->layoutPath('doc'), '<pdf2xml/>');
@@ -160,7 +160,7 @@ final class CorpusRunTest extends TestCase
 
         self::assertStringEndsWith('-numbering-scheme', $scheme);
         self::assertStringEndsWith('-measured-numbering-scheme', $both);
-        self::assertStringContainsString('[PARAGRAPH] none/none', (string) file_get_contents($store->snapshotDirectory($plain) . '/doc.txt'));
+        self::assertStringContainsString('[PARAGRAPH] splitter/pattern', (string) file_get_contents($store->snapshotDirectory($plain) . '/doc.txt'));
         self::assertStringContainsString('[PARAGRAPH] splitter/numbering-scheme', (string) file_get_contents($store->snapshotDirectory($scheme) . '/doc.txt'));
         self::assertStringContainsString('[PARAGRAPH] measured/numbering-scheme', (string) file_get_contents($store->snapshotDirectory($both) . '/doc.txt'));
         self::assertSame('numbering-scheme', SnapshotSummary::load($store->snapshotDirectory($scheme))->meta['pages']);

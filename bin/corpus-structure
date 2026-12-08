@@ -7,14 +7,15 @@ declare(strict_types=1);
  * The worker of the corpus comparison (started by CorpusRun): structures the recorded poppler output of the corpus with
  * the classes of ONE git state and writes one text file per document
  * and `<id>.tables.json` with its tables and `<id>.columns.json` with the column measure (only for git states that have
- * the column analysis) and, with the scheme reading of page numbers, `<id>.pages.json` with the page numbers found and
+ * the column analysis) and, with the numbering scheme reading of page numbers, `<id>.pages.json` with the page numbers found and
  * the header and footer lines that stay in the text.
  *
  *   php bin/corpus-structure <source root> <corpus directory> <output directory> [splitter|measured [pattern|numbering-scheme]]
  *
  * The optional column reading (default splitter) is the ColumnReading of the standard profile and of the layout reader;
  * git states that do not know it are structured with their own reading. The optional page number reading (default
- * pattern) is the PageNumberReading of both; a git state that does not know it fails when scheme is asked.
+ * numbering-scheme) is the PageNumberReading of both; a git state that does not know it is structured with its own
+ * reading (and writes no page files).
  *
  * The source root holds `src/` of the git state (SourceTree::unpack). The classes of that state do the work; only the
  * store and the formatter come from this checkout, because they do not depend on the state that is structured.
@@ -38,14 +39,14 @@ use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
 use PdfReader\Structure\StructureDraft;
 
-if ($argc < 4 || $argc > 6 || !in_array($argv[4] ?? 'splitter', ['splitter', 'measured'], true) || !in_array($argv[5] ?? 'pattern', ['pattern', 'numbering-scheme'], true)) {
+if ($argc < 4 || $argc > 6 || !in_array($argv[4] ?? 'splitter', ['splitter', 'measured'], true) || !in_array($argv[5] ?? 'numbering-scheme', ['pattern', 'numbering-scheme'], true)) {
     fwrite(STDERR, "Usage: php bin/corpus-structure <source root> <corpus directory> <output directory> [splitter|measured [pattern|numbering-scheme]]\n");
     exit(2);
 }
 
 [, $sourceRoot, $corpusRoot, $outputDirectory] = $argv;
 $columnReadingName = $argv[4] ?? 'splitter';
-$pageNumberReadingName = $argv[5] ?? 'pattern';
+$pageNumberReadingName = $argv[5] ?? 'numbering-scheme';
 
 spl_autoload_register(static function (string $class) use ($sourceRoot): void {
     if (str_starts_with($class, 'PdfReader\\')) {
@@ -78,17 +79,14 @@ if ($columnReading === null && $columnReadingName === 'measured') {
     exit(1);
 }
 
-// The same for the page number reading. Git states of release 1.4.0 before the default flip call the case of the
-// numbering scheme "scheme" and default to the pattern, so the name is looked up under both values and passed on
-// explicitly; a state without the enum runs with its own reading.
+// The same for the page number reading, whose names are the values of PageNumberReading of the state that is run
+// (literals here, because the enum of this checkout is not the one that is loaded). Commits of the branch before the
+// rename of the case have the value "scheme" for the numbering scheme; they are asked with it (the proof snapshots of
+// 1fb8127 need this). The reading is always passed on, so that no default of the state decides; a state without the
+// enum runs with its own reading.
 $pageNumberReading = class_exists(PageNumberReading::class)
     ? (PageNumberReading::tryFrom($pageNumberReadingName) ?? PageNumberReading::tryFrom('scheme'))
     : null;
-
-if ($pageNumberReading === null && $pageNumberReadingName === 'numbering-scheme') {
-    fwrite(STDERR, "This git state has no page number reading, so \"numbering-scheme\" cannot be run with it.\n");
-    exit(1);
-}
 
 // Named arguments, so that a reading that the state does not know is left to the default.
 $readingArguments = array_filter(['columnReading' => $columnReading, 'pageNumberReading' => $pageNumberReading]);

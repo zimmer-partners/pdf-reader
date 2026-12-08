@@ -45,9 +45,10 @@ final readonly class Profile
      *                                          with the same object
      * @param ColumnReading        $columnReading how the layout reader finds text columns; the version of a profile
      *                                          that reads measured columns must say so (see standard())
-     * @param PageNumberReading    $pageNumberReading how page numbers and running headers are found: by pattern (the
-     *                                          reading of release 1.0.0) or by the scheme of the document; the version
-     *                                          of a profile that reads the scheme must say so (see standard())
+     * @param PageNumberReading    $pageNumberReading how page numbers and running headers are found: by the numbering
+     *                                          scheme of the document (the default) or by pattern (the reading of
+     *                                          release 1.0.0, removed in 2.0); the version of a profile that reads
+     *                                          by pattern must say so (see standard())
      *
      * @throws InvalidArgumentException when the name or the version is empty or not valid UTF-8
      */

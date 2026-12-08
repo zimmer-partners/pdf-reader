@@ -27,7 +27,7 @@ use PdfReader\Profile\Conventions;
  * pages (a header "Anhang 2"). Every other line in a zone goes by the repetition rule of RunningHeaderRemover
  * (RepeatedLines).
  *
- * @internal Stage of the profile with the scheme reading; the class is not part of the public API.
+ * @internal Stage of the profile with the numbering scheme reading; the class is not part of the public API.
  */
 final class PageNumberRemover implements StructureStage
 {

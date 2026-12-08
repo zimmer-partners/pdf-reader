@@ -70,12 +70,12 @@ final class CacheKeyTest extends TestCase
 
     public function testTheKeyCarriesTheReadingsOfTheProfile(): void
     {
-        $splitterParts = json_encode([CacheKey::FORMAT_VERSION, hash('sha256', 'pdf'), 'test', '1', [HeadingDetector::class], 'numbering-scheme'], JSON_THROW_ON_ERROR);
-        $measuredParts = json_encode([CacheKey::FORMAT_VERSION, hash('sha256', 'pdf'), 'test', '1', [HeadingDetector::class], 'measured', 'numbering-scheme'], JSON_THROW_ON_ERROR);
+        $schemeParts = json_encode([CacheKey::FORMAT_VERSION, hash('sha256', 'pdf'), 'test', '1', [HeadingDetector::class], 'numbering-scheme'], JSON_THROW_ON_ERROR);
+        $measuredSchemeParts = json_encode([CacheKey::FORMAT_VERSION, hash('sha256', 'pdf'), 'test', '1', [HeadingDetector::class], 'measured', 'numbering-scheme'], JSON_THROW_ON_ERROR);
 
-        self::assertSame(hash('sha256', $splitterParts), CacheKey::forPdfAndProfile('pdf', new Profile('test', '1', [new HeadingDetector()]))->value);
+        self::assertSame(hash('sha256', $schemeParts), CacheKey::forPdfAndProfile('pdf', new Profile('test', '1', [new HeadingDetector()]))->value);
         self::assertSame(
-            hash('sha256', $measuredParts),
+            hash('sha256', $measuredSchemeParts),
             CacheKey::forPdfAndProfile('pdf', new Profile('test', '1', [new HeadingDetector()], columnReading: ColumnReading::Measured, pageNumberReading: PageNumberReading::NumberingScheme))->value,
         );
     }
@@ -84,10 +84,10 @@ final class CacheKeyTest extends TestCase
     {
         $pattern = new Profile('test', '1', [new HeadingDetector()], pageNumberReading: PageNumberReading::Pattern);
         $scheme = new Profile('test', '1', [new HeadingDetector()]);
-        $schemeAndMeasured = new Profile('test', '1', [new HeadingDetector()], columnReading: ColumnReading::Measured);
-        $measured = new Profile('test', '1', [new HeadingDetector()], columnReading: ColumnReading::Measured, pageNumberReading: PageNumberReading::Pattern);
+        $measuredScheme = new Profile('test', '1', [new HeadingDetector()], columnReading: ColumnReading::Measured);
+        $measuredPattern = new Profile('test', '1', [new HeadingDetector()], columnReading: ColumnReading::Measured, pageNumberReading: PageNumberReading::Pattern);
 
-        $keys = array_map(static fn(Profile $profile): string => CacheKey::forPdfAndProfile('pdf', $profile)->value, [$pattern, $scheme, $measured, $schemeAndMeasured]);
+        $keys = array_map(static fn(Profile $profile): string => CacheKey::forPdfAndProfile('pdf', $profile)->value, [$pattern, $scheme, $measuredPattern, $measuredScheme]);
 
         self::assertCount(4, array_unique($keys));
     }

@@ -597,7 +597,7 @@ final class PopplerXmlLayoutReaderTest extends TestCase
     {
         $xml = $this->pagesFixture('efd-oecd-qa-2023-04-p1-p5');
 
-        $scheme = new PopplerXmlLayoutReader(pageNumberReading: PageNumberReading::NumberingScheme)->read($xml)->pageNumberingScheme;
+        $scheme = new PopplerXmlLayoutReader()->read($xml)->pageNumberingScheme;
 
         self::assertNotNull($scheme);
         self::assertCount(1, $scheme->sections);
@@ -624,7 +624,7 @@ final class PopplerXmlLayoutReaderTest extends TestCase
     {
         $xml = $this->columnFixture('bs-budget-2027-p103');
 
-        $pattern = $this->reader->read($xml);
+        $pattern = new PopplerXmlLayoutReader(pageNumberReading: PageNumberReading::Pattern)->read($xml);
         $scheme = new PopplerXmlLayoutReader(pageNumberReading: PageNumberReading::NumberingScheme)->read($xml);
 
         self::assertEquals($pattern->pages, $scheme->pages);

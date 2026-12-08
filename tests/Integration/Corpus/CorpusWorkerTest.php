@@ -74,12 +74,12 @@ final class CorpusWorkerTest extends TestCase
         self::assertStringContainsString('no column reading', implode("\n", $output));
     }
 
-    public function testWritesNoPageFileWithTheStandardReading(): void
+    public function testWritesNoPageFileWithThePatternReading(): void
     {
         $store = new CorpusStore($this->root . '/store');
         $store->writeFile($store->layoutPath('budget'), $this->pageFixture('bs-budget-2027-p1-p16'));
 
-        $this->runWorker($this->root . '/store', $this->root . '/out');
+        $this->runWorker($this->root . '/store', $this->root . '/out', 'splitter', 'pattern');
 
         self::assertFileDoesNotExist($this->root . '/out/budget.pages.json');
     }
@@ -106,14 +106,13 @@ final class CorpusWorkerTest extends TestCase
         self::assertStringContainsString('pattern|numbering-scheme', implode("\n", $output));
     }
 
-    public function testFailsForAGitStateWithoutPageNumberReadingWhenSchemeIsAsked(): void
+    public function testRunsAGitStateWithoutPageNumberReadingWithItsOwnReadingWhenSchemeIsAsked(): void
     {
         mkdir($this->root . '/old/src', 0700, true);
 
         exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(self::REPOSITORY . '/bin/corpus-structure') . ' ' . escapeshellarg($this->root . '/old') . ' ' . escapeshellarg($this->root . '/store') . ' ' . escapeshellarg($this->root . '/out') . ' splitter numbering-scheme 2>&1', $output, $status);
 
-        self::assertSame(1, $status);
-        self::assertStringContainsString('no page number reading', implode("\n", $output));
+        self::assertSame(0, $status, implode("\n", $output));
     }
 
     private function pageFixture(string $name): string

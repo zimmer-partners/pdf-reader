@@ -6,6 +6,7 @@ namespace PdfReader\Corpus;
 
 use PdfReader\Poppler\PopplerLimits;
 use PdfReader\Poppler\ProcessRunner;
+use PdfReader\Profile\PageNumberReading;
 
 /**
  * Proves a change of the parser on many real PDFs: the documents of a manifest are fetched and recorded with poppler once,
@@ -20,12 +21,15 @@ use PdfReader\Poppler\ProcessRunner;
  *   add ID LOCATION [--max-pages N] [--limits FILE]
  *                                                put a document into the manifest and fetch it
  *   run [BASE [HEAD]] [--accept KIND:ID ...] [--columns splitter|measured] [--pages pattern|numbering-scheme]
+ *       [--base-pages pattern|numbering-scheme]
  *                                                compare two git states (default: latest tag against HEAD); --columns
  *                                                structures HEAD (not BASE) with that column reading, the snapshot of
  *                                                "measured" is named "HEAD-<commit>-measured" (default splitter);
- *                                                BASE always runs with the pattern reading;
  *                                                --pages does the same for the page number reading, the snapshot of
- *                                                "numbering-scheme" ends with "-numbering-scheme" (default numbering-scheme)
+ *                                                "numbering-scheme" ends with "-numbering-scheme" (default numbering-scheme);
+ *                                                BASE runs with the page number reading of HEAD unless --base-pages names
+ *                                                another ("run X X --base-pages pattern" compares the two readings of one
+ *                                                state); a git state without the reading runs with its own
  *   diff A B [--accept ...]                      compare two snapshots (names or directories)
  *   show ID [A B]                                the block differences of one document
  *   tables [A [B]] [--tables DIR]                measure the tables of a snapshot against the reference tables (default:
@@ -53,12 +57,11 @@ final class CorpusCommand
     private const DEFAULT_PAGES = 'tests/Corpus/pages.tsv';
     private const MAX_CHANGE_LINES_SHOWN = 200;
     private const COLUMN_READINGS = ['splitter', 'measured'];
-    private const PAGE_NUMBER_READINGS = ['pattern', 'numbering-scheme'];
     private const GLOBAL_OPTIONS = ['manifest', 'store', 'sources', 'worker', 'project'];
     private const OWN_OPTIONS = [
         'fetch' => ['limit', 'max-pages', 'limits'],
         'add' => ['max-pages', 'limits'],
-        'run' => ['accept', 'columns', 'pages'],
+        'run' => ['accept', 'columns', 'pages', 'base-pages'],
         'columns' => ['columns'],
         'pages' => ['pages'],
         'diff' => ['accept'],
@@ -116,7 +119,7 @@ final class CorpusCommand
 
     private function usage(): int
     {
-        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--columns splitter|measured] [--pages pattern|numbering-scheme], diff A B, show ID [A B], tables [A [B]] [--tables DIR], columns [A] [--columns FILE], pages [A] [--pages FILE]. Options: --manifest, --store, --sources, --worker, --project.');
+        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--columns splitter|measured] [--pages pattern|numbering-scheme] [--base-pages pattern|numbering-scheme], diff A B, show ID [A B], tables [A [B]] [--tables DIR], columns [A] [--columns FILE], pages [A] [--pages FILE]. Options: --manifest, --store, --sources, --worker, --project.');
 
         return 2;
     }
@@ -291,18 +294,26 @@ final class CorpusCommand
             throw new \InvalidArgumentException(sprintf('--columns needs splitter or measured, not "%s"', $columns));
         }
 
-        $pages = $arguments->option('pages') ?? 'numbering-scheme';
+        $pages = $this->pageNumberReadingOption($arguments, 'pages', PageNumberReading::NumberingScheme->value);
+        $basePages = $this->pageNumberReadingOption($arguments, 'base-pages', $pages);
 
-        if (!in_array($pages, self::PAGE_NUMBER_READINGS, true)) {
-            throw new \InvalidArgumentException(sprintf('--pages needs pattern or numbering-scheme, not "%s"', $pages));
-        }
-
-        $this->say(sprintf("structuring the corpus with %s and %s%s%s ...\n", $base, $head, $columns === 'measured' ? ' (columns measured)' : '', $pages === 'numbering-scheme' ? ' (page numbers by scheme)' : ''));
-        $baseName = $run->snapshot($base, 'splitter', 'pattern');
+        $this->say(sprintf("structuring the corpus with %s and %s%s%s ...\n", $base, $head, $columns === 'measured' ? ' (columns measured)' : '', $pages === PageNumberReading::NumberingScheme->value ? ' (page numbers by numbering scheme)' : ''));
+        $baseName = $run->snapshot($base, 'splitter', $basePages);
         $headName = $run->snapshot($head, $columns, $pages);
         file_put_contents($store->root . '/last-run.txt', $baseName . "\n" . $headName . "\n");
 
         return $this->compareAndPrint($store->snapshotDirectory($baseName), $store->snapshotDirectory($headName), $arguments);
+    }
+
+    private function pageNumberReadingOption(ArgumentList $arguments, string $option, string $default): string
+    {
+        $reading = $arguments->option($option) ?? $default;
+
+        if (PageNumberReading::tryFrom($reading) === null) {
+            throw new \InvalidArgumentException(sprintf('--%s needs %s, not "%s"', $option, implode(' or ', array_column(PageNumberReading::cases(), 'value')), $reading));
+        }
+
+        return $reading;
     }
 
     private function diff(ArgumentList $arguments, CorpusStore $store): int

@@ -48,8 +48,8 @@ final class PopplerXmlLayoutReader
      *                                     (as in release 1.0.0), Measured cuts only where ColumnAnalysis measured text
      *                                     columns and reads the halves of double-page spreads one after the other
      * @param Conventions $conventions what an amount is (the thousands separators of the profile) and how a page number
-     *                                 is written; only the measured column reading and the scheme reading use them
-     * @param PageNumberReading $pageNumberReading Scheme finds the page number scheme of the document and puts it into
+     *                                 is written; only the measured column reading and the numbering scheme reading use them
+     * @param PageNumberReading $pageNumberReading NumberingScheme finds the numbering scheme of the document and puts it into
      *                                             the layout; Pattern leaves it out (the reading of release 1.0.0)
      */
     public function __construct(
