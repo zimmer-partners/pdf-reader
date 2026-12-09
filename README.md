@@ -4,7 +4,7 @@ Reads a PDF with poppler and turns it into structured blocks (headings, paragrap
 
 Licence: [MIT](LICENSE).
 
-Version: 1.0.0. The design decisions and the planned developments (the first one aligns the moved code with the coding guidelines, behind the unchanged public API) are in [CLAUDE.md](CLAUDE.md).
+Version: 2.0.0. The design decisions and the planned developments (the first one aligns the moved code with the coding guidelines, behind the unchanged public API) are in [CLAUDE.md](CLAUDE.md).
 
 ## Usage
 
