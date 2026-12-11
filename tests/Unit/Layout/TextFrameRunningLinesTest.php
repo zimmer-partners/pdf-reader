@@ -160,6 +160,16 @@ final class TextFrameRunningLinesTest extends TestCase
         self::assertSame(109.0, $frames->frameOfPage(3)?->top);
     }
 
+    public function testTheKeyOfARunningLineIgnoresThePageNumbersAtItsEndsAndASecondCopy(): void
+    {
+        // bvb p26 and p27: "44Finanzen..." on a single page, "42Finanzen...Finanzen...43" on a spread, both drawn twice by the layout.
+        $single = RunningRows::keyOfText('44FinanzenBasler Verkehrs-Betriebe');
+        $spread = RunningRows::keyOfText('42FinanzenBasler Verkehrs-BetriebeFinanzenBasler Verkehrs-Betriebe43');
+
+        self::assertSame($single, $spread);
+        self::assertSame('0', RunningRows::keyOfText('12'));
+    }
+
     public function testAPageNumberAboveALabelThatRunsOnFewPagesIsStillAPageNumber(): void
     {
         // bl-afp-2027-2030: the label "Anhang" stands on a tenth of the pages only, the page number "403" above it on every page.

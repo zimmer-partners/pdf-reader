@@ -133,13 +133,26 @@ final readonly class RunningRows
 
     /**
      * Lines that differ only in digits and case have the same key; a line drawn twice side by side ("Budgetentwurf 2027Budgetentwurf
-     * 2027", the two layers of a heading) has the key of one copy.
+     * 2027", the two layers of a heading) has the key of one copy; the page numbers at the start and the end ("44 Finanzen ... 45" on a spread, "44 Finanzen" on a single page) are no part of the key.
      */
     public static function keyOfText(string $text): string
     {
         $key = (string) preg_replace('/\d+/u', '0', mb_strtolower($text));
+        $key = self::withoutNumbersAtTheEnds(self::withoutSecondCopy($key));
 
+        return self::withoutNumbersAtTheEnds(self::withoutSecondCopy($key));
+    }
+
+    private static function withoutSecondCopy(string $key): string
+    {
         return preg_match('/^(.{2,}?)\s?\1$/us', $key, $match) === 1 ? $match[1] : $key;
+    }
+
+    private static function withoutNumbersAtTheEnds(string $key): string
+    {
+        $stripped = trim((string) preg_replace('/^0\s*|\s*0$/u', '', $key));
+
+        return preg_match('/\p{L}/u', $stripped) === 1 ? $stripped : $key;
     }
 
     /**
