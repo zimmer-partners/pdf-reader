@@ -14,7 +14,7 @@ namespace PdfReader\Layout;
 final class RowStartAlignment
 {
     /** A row starts a paragraph when the gap above it is more than this many times the usual gap of its column. */
-    private const PARAGRAPH_GAP_FACTOR = 1.5;
+    public const PARAGRAPH_GAP_FACTOR = 1.5;
 
     /** Tops of fragments this close are one row. */
     private const SAME_ROW_TOLERANCE_IN_PIXELS = 3.0;

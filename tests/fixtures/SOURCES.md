@@ -33,6 +33,8 @@ Single pages cut out of the recorded `pdftohtml -xml` layouts of the corpus (`te
 | `layout/columns/gr-23.5237.03-synopse-p25.xml` | synopsis 23.5237.03 of the Grosser Rat, page 25 (two columns read row by row, a table) |
 | `layout/columns/gr-23.5237.03-synopse-p11.xml` | same document, page 11 (text above, then a table of two columns whose rows are aligned; only the fonts the page uses are kept) |
 | `layout/columns/gr-23.5237.03-synopse-p36.xml` | same document, page 36 (synopsis of three columns whose left column is empty on the page; only the fonts the page uses are kept) |
+| `layout/columns/gr-23.5237.03-synopse-p37.xml`, `-p39.xml` | same document, pages 37 (a cell with several paragraphs, an empty left column) and 39 (the title row of the table lies outside the band of text cells); only the fonts the page uses are kept |
+| `layout/columns/gr-26.0645.01-p28.xml` | Leistungsauftrag IKRB of the Grosser Rat (grosserrat.bs.ch, 26.0645.01, https://grosserrat.bs.ch/dokumente/100412/000000412600.pdf), page 28: a form of labels and values with a bullet list in one value; only the fonts the page uses are kept |
 | `layout/columns/bs-budget-2027-p103.xml` | budget 2027 of the canton Basel-Stadt (media.bs.ch), page 103 (tables of the income statement) |
 | `layout/columns/bl-afp-2027-2030-p154.xml` | Aufgaben- und Finanzplan 2027-2030 of the canton Basel-Landschaft, page 154 (table of indicators) |
 | `layout/columns/bl-afp-2027-2030-p405.xml` | same document, page 405 (landscape A4, 1262 x 892 px, a table of expenditure approvals with amounts; the document has 409 portrait pages) |

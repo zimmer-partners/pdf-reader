@@ -1,0 +1,347 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Structure;
+
+use PdfReader\Document\TableCell;
+use PdfReader\Layout\ColumnAnalysis;
+use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\LayoutRun;
+use PdfReader\Layout\RowStartAlignment;
+
+/**
+ * Cuts the lines of a region of text cells (a synopsis: columns of paragraphs that start on the same rows) into rows
+ * and cells. Each line carries the runs of all columns at its height; a run belongs to the column whose left edge it
+ * starts at.
+ *
+ * A row ends where the gap to the next line is more than 1.5 times the line pitch of the region
+ * (RowStartAlignment::PARAGRAPH_GAP_FACTOR): a gap in all columns at once. A single subitem ("a) ...") after such a
+ * gap, with text in one column only, goes on the cell above it instead of starting a row (not below the first row). A cell is the lines of one
+ * column inside one row, joined like the lines of a paragraph (LineJoiner); a gap of more than 1.5 pitches between two
+ * lines of the cell (the other column fills it) starts a new paragraph of the cell, separated by "\n". A column
+ * without lines in a row gives an empty cell.
+ *
+ * The region is refused (null) and stays as it is read today when
+ * - a run starts left of the first column or spans the gutter to the next column (the page is no table);
+ * - it has fewer than two rows, or fewer than two rows with text in two columns;
+ * - more than half of its rows have text in the same single column (running text with notes at its side);
+ * - a cell would hold a bullet list (a form of labels and values, where the list is the value; a table cell holds
+ *   paragraphs, not list items: lettered and numbered subitems of a legal text are paragraphs, bullets are not).
+ *
+ * Known limit: the row boundary is a gap in all columns, so a paragraph that only the other column continues over a
+ * gap of the first stays one row, and two paragraphs on top of each other in one column that the other column does not
+ * show become two rows.
+ *
+ * @internal Helper of the structure stages, not part of the public API.
+ */
+final class TextCellRows
+{
+    /** A run that reaches this far into the next column spans the gutter (the trailing space of a column is no overlap). */
+    private const GUTTER_OVERLAP_TOLERANCE_IN_PIXELS = 20.0;
+    private const MIN_ROWS = 2;
+    private const MIN_ROWS_WITH_TEXT_IN_TWO_COLUMNS = 2;
+    private const MAX_SHARE_OF_ROWS_IN_ONE_COLUMN = 0.5;
+    /** The gaps below this share of the line height are the second line of a row (a centred cell), no pitch. */
+    private const MIN_PITCH_IN_LINE_HEIGHTS = 0.6;
+    private const SAME_PITCH_TOLERANCE = 1.5;
+
+    public function __construct(private readonly LineJoiner $lineJoiner) {}
+
+    /**
+     * The left edges of the columns of a region with the columns that only the title line above the region names (the
+     * left column of a synopsis that is empty on the whole page): every run of the title starts at an edge of the
+     * region or left of the first one, and every column of the region has a run in the title.
+     *
+     * @param non-empty-list<float> $columnLefts the left edges of the region from left to right
+     *
+     * @return non-empty-list<float>|null null when the line is no title of these columns
+     */
+    public function columnsNamedByTitle(LayoutLine $title, array $columnLefts): ?array
+    {
+        $tolerance = ColumnAnalysis::SAME_EDGE_TOLERANCE_IN_PIXELS;
+        $namedLefts = [];
+        $namedEdges = [];
+
+        foreach ($title->runs as $run) {
+            $edge = $this->findEdgeOf($run->left, $columnLefts);
+
+            if ($edge !== null) {
+                $namedEdges[$edge] = true;
+            } elseif ($run->left < $columnLefts[0] - $tolerance) {
+                $namedLefts[] = $run->left;
+            } else {
+                return null;
+            }
+        }
+
+        if (count($namedEdges) !== count($columnLefts)) {
+            return null;
+        }
+
+        return [...$namedLefts, ...$columnLefts];
+    }
+
+    /**
+     * @param list<LayoutLine>       $lines       the lines of the region from top to bottom
+     * @param non-empty-list<float>  $columnLefts the left edges of its columns from left to right
+     *
+     * @return non-empty-list<non-empty-list<TableCell>>|null the rows of cells; null when the region is refused
+     */
+    public function cut(array $lines, array $columnLefts): ?array
+    {
+        $cellLines = $this->assignToColumns($lines, $columnLefts);
+
+        if ($cellLines === null || $lines === []) {
+            return null;
+        }
+
+        $pitch = $this->findLinePitch($lines);
+        $rows = $this->groupIntoRows($cellLines, $pitch);
+        $rowCount = count($rows);
+
+        if ($rowCount < self::MIN_ROWS || $this->hasBulletList($rows) || !$this->looksLikeATable($rows, count($columnLefts))) {
+            return null;
+        }
+
+        return array_map(fn(array $rowColumns): array => $this->buildCells($rowColumns, $columnLefts, $pitch), $rows);
+    }
+
+    /**
+     * @param list<LayoutLine>      $lines
+     * @param non-empty-list<float> $columnLefts
+     *
+     * @return list<array{top: float, columns: array<int, list<LayoutRun>>}>|null the runs of every line by column; null when a run belongs to no column
+     */
+    private function assignToColumns(array $lines, array $columnLefts): ?array
+    {
+        $assigned = [];
+
+        foreach ($lines as $line) {
+            $columns = [];
+
+            foreach ($line->runs as $run) {
+                $column = $this->findColumnOf($run, $columnLefts);
+
+                if ($column === null) {
+                    return null;
+                }
+
+                $columns[$column][] = $run;
+            }
+
+            $assigned[] = ['top' => $line->top, 'columns' => $columns];
+        }
+
+        return $assigned;
+    }
+
+    /**
+     * @param non-empty-list<float> $columnLefts
+     */
+    private function findColumnOf(LayoutRun $run, array $columnLefts): ?int
+    {
+        $column = null;
+
+        foreach ($columnLefts as $index => $left) {
+            if ($run->left >= $left - ColumnAnalysis::SAME_EDGE_TOLERANCE_IN_PIXELS) {
+                $column = $index;
+            }
+        }
+
+        if ($column === null) {
+            return null;
+        }
+
+        $nextLeft = $columnLefts[$column + 1] ?? null;
+
+        return $nextLeft !== null && $run->right > $nextLeft + self::GUTTER_OVERLAP_TOLERANCE_IN_PIXELS ? null : $column;
+    }
+
+    /**
+     * @param list<float> $columnLefts
+     */
+    private function findEdgeOf(float $left, array $columnLefts): ?int
+    {
+        foreach ($columnLefts as $index => $edge) {
+            if (abs($left - $edge) <= ColumnAnalysis::SAME_EDGE_TOLERANCE_IN_PIXELS) {
+                return $index;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The usual distance between two lines of the region: the median of the smallest distances, so that the gaps
+     * between the paragraphs do not count.
+     *
+     * @param list<LayoutLine> $lines
+     */
+    private function findLinePitch(array $lines): float
+    {
+        $distances = [];
+
+        for ($index = 1; $index < count($lines); ++$index) {
+            $distance = $lines[$index]->top - $lines[$index - 1]->top;
+
+            if ($distance >= self::MIN_PITCH_IN_LINE_HEIGHTS * $lines[$index]->height) {
+                $distances[] = $distance;
+            }
+        }
+
+        if ($distances === []) {
+            return $lines[0]->height;
+        }
+
+        sort($distances);
+        $smallest = array_values(array_filter($distances, static fn(float $distance): bool => $distance <= self::SAME_PITCH_TOLERANCE * $distances[0]));
+
+        return $smallest[intdiv(count($smallest), 2)];
+    }
+
+    /**
+     * @param list<array{top: float, columns: array<int, list<LayoutRun>>}> $cellLines
+     *
+     * @return list<array<int, list<array{top: float, runs: list<LayoutRun>}>>> the rows: the lines of every column
+     */
+    private function groupIntoRows(array $cellLines, float $pitch): array
+    {
+        $rows = [];
+        /** @var array<int, list<array{top: float, runs: list<LayoutRun>}>> $current the row that is built */
+        $current = [];
+        $previousTop = null;
+
+        foreach ($cellLines as $cellLine) {
+            $startsRow = $previousTop === null || $cellLine['top'] - $previousTop > RowStartAlignment::PARAGRAPH_GAP_FACTOR * $pitch;
+            $previousTop = $cellLine['top'];
+
+            if ($startsRow && !$this->goesOnTheRowAbove($cellLine['columns'], $current, count($rows))) {
+                if ($current !== []) {
+                    $rows[] = $current;
+                }
+
+                $current = [];
+            }
+
+            foreach ($cellLine['columns'] as $column => $runs) {
+                $current[$column][] = ['top' => $cellLine['top'], 'runs' => $runs];
+            }
+        }
+
+        if ($current !== []) {
+            $rows[] = $current;
+        }
+
+        return $rows;
+    }
+
+    /**
+     * A subitem ("a) ...", "b) ...") that has text in one column only goes on the cell of that column above it. The
+     * first row is the title of the columns or the start of the region: a subitem below it starts a row of its own.
+     *
+     * @param array<int, list<LayoutRun>>                                  $columns
+     * @param array<int, list<array{top: float, runs: list<LayoutRun>}>> $current the row above
+     * @param int                                                          $finishedRows how many rows are finished before the row above
+     */
+    private function goesOnTheRowAbove(array $columns, array $current, int $finishedRows): bool
+    {
+        if ($finishedRows === 0 || count($columns) !== 1) {
+            return false;
+        }
+
+        $column = array_key_first($columns);
+        $marker = ListMarker::parse($this->textOf($columns[$column]));
+
+        return $marker !== null && str_starts_with($marker->style, 'letter') && isset($current[$column]);
+    }
+
+    /**
+     * @param list<array<int, list<array{top: float, runs: list<LayoutRun>}>>> $rows
+     */
+    private function hasBulletList(array $rows): bool
+    {
+        foreach ($rows as $row) {
+            foreach ($row as $cellLines) {
+                foreach ($cellLines as $cellLine) {
+                    if (ListMarker::parse($this->textOf($cellLine['runs']))?->style === 'bullet') {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param list<array<int, list<array{top: float, runs: list<LayoutRun>}>>> $rows
+     */
+    private function looksLikeATable(array $rows, int $columnCount): bool
+    {
+        $rowsWithTwoColumns = 0;
+        $rowsOfASingleColumn = array_fill(0, $columnCount, 0);
+
+        foreach ($rows as $row) {
+            if (count($row) >= 2) {
+                ++$rowsWithTwoColumns;
+            } elseif (count($row) === 1) {
+                ++$rowsOfASingleColumn[array_key_first($row)];
+            }
+        }
+
+        return $rowsWithTwoColumns >= self::MIN_ROWS_WITH_TEXT_IN_TWO_COLUMNS
+            && ($rowsOfASingleColumn === [] || max($rowsOfASingleColumn) <= self::MAX_SHARE_OF_ROWS_IN_ONE_COLUMN * count($rows));
+    }
+
+    /**
+     * @param array<int, list<array{top: float, runs: list<LayoutRun>}>> $rowColumns
+     * @param non-empty-list<float>                                         $columnLefts
+     *
+     * @return non-empty-list<TableCell>
+     */
+    private function buildCells(array $rowColumns, array $columnLefts, float $pitch): array
+    {
+        return array_map(
+            fn(int $column): TableCell => $this->buildCell($rowColumns[$column] ?? [], $pitch),
+            array_keys($columnLefts),
+        );
+    }
+
+    /**
+     * @param list<array{top: float, runs: list<LayoutRun>}> $cellLines
+     */
+    private function buildCell(array $cellLines, float $pitch): TableCell
+    {
+        $text = '';
+        $allBold = $cellLines !== [];
+        $allItalic = $cellLines !== [];
+        $previousTop = null;
+
+        foreach ($cellLines as $cellLine) {
+            $lineText = $this->textOf($cellLine['runs']);
+            $isNewParagraph = $previousTop !== null && $cellLine['top'] - $previousTop > RowStartAlignment::PARAGRAPH_GAP_FACTOR * $pitch;
+            $text = match (true) {
+                $previousTop === null => $lineText,
+                $isNewParagraph => $text . "\n" . $lineText,
+                default => $this->lineJoiner->join($text, $lineText),
+            };
+            $previousTop = $cellLine['top'];
+
+            foreach ($cellLine['runs'] as $run) {
+                $allBold = $allBold && $run->bold;
+                $allItalic = $allItalic && $run->italic;
+            }
+        }
+
+        return new TableCell($text, bold: $allBold, italic: $allItalic);
+    }
+
+    /**
+     * @param list<LayoutRun> $runs
+     */
+    private function textOf(array $runs): string
+    {
+        return trim(implode(' ', array_map(static fn(LayoutRun $run): string => $run->text, $runs)));
+    }
+}

@@ -1,0 +1,271 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Structure;
+
+use PdfReader\Document\TableCell;
+use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\PopplerXmlLayoutReader;
+use PdfReader\Layout\Region;
+use PdfReader\Layout\RegionKind;
+use PdfReader\Profile\ColumnReading;
+use PdfReader\Structure\LineJoiner;
+use PdfReader\Structure\TextCellRows;
+use PdfReader\Tests\Support\LayoutBuilder;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The rows and cells of the text cell regions of the real pages of the synopsis 23.5237.03 (tests/fixtures/layout/columns)
+ * and of small made up regions for the rules that no page shows.
+ */
+final class TextCellRowsTest extends TestCase
+{
+    private TextCellRows $rows;
+
+    protected function setUp(): void
+    {
+        $this->rows = new TextCellRows(new LineJoiner());
+    }
+
+    public function testTheRowsOfTheTwoColumnsOfPage25StartWhereAParagraphStartsInAnyColumn(): void
+    {
+        $rows = $this->rows->cut(...$this->textCellRegionOf('gr-23.5237.03-synopse-p25'));
+
+        self::assertSame([
+            'Geltendes Recht | Version Ratschlag =',
+            '1 Der Reingewinn | -',
+            '2 Der Reingewinn | -',
+            '3 Wird der | 3 Wird der',
+            '4 Wird der | 4 Wird der',
+            '- | 4bis Wurde der',
+            '5 Für die | -',
+            '6 Der Regierungsrat | -',
+        ], $this->describe($rows, 3, 'p25'));
+    }
+
+    public function testACellJoinsItsLinesAndTheLinesOfAHyphenatedWordGrowTogether(): void
+    {
+        $rows = $this->rows->cut(...$this->textCellRegionOf('gr-23.5237.03-synopse-p25'));
+
+        self::assertNotNull($rows);
+        self::assertStringStartsWith('1 Der Reingewinn aus Patenten', $rows[1][0]->text);
+        self::assertStringNotContainsString("\n", $rows[1][0]->text);
+        self::assertStringContainsString('erpflichtigen Person im Verh', $rows[1][0]->text);
+    }
+
+    public function testTheLeftColumnOfPage36StaysEmptyAndTheTitleRowIsTheFirstRow(): void
+    {
+        $rows = $this->rows->cut(...$this->textCellRegionOf('gr-23.5237.03-synopse-p36'));
+
+        self::assertSame([
+            'Geltendes Recht | Version Ratschlag | Antrag der WAK',
+            '- | 1 Der Kanton | 1 Der Kanton',
+            '- | 2 Handelt es | 2 Handelt es',
+            '- | 3 Der Regierungsrat | unverändert',
+            '- | § 5e Bereich | unverändert',
+            '- | 1 Im Bereich | -',
+            '- | a) an Personalaufwendungen | a) an Personalaufwendungen',
+            '- | b) an Abschreibungen | b) an Abschreibungen',
+        ], $this->describe($rows, 3, 'p36'));
+    }
+
+    public function testASubitemInOneColumnBelowAGapBelongsToTheCellAboveItAsAParagraphOfItsOwn(): void
+    {
+        $rows = $this->rows->cut(...$this->textCellRegionOf('gr-23.5237.03-synopse-p37'));
+
+        self::assertNotNull($rows);
+        self::assertCount(7, $rows);
+        $cell = $rows[5][2];
+        $paragraphs = explode("\n", $cell->text);
+        self::assertCount(3, $paragraphs);
+        self::assertStringStartsWith('2 Bei der Förderung', $paragraphs[0]);
+        self::assertStringStartsWith('a) Arbeitnehmenden', $paragraphs[1]);
+        self::assertStringStartsWith('b) und die', $paragraphs[2]);
+        self::assertSame(['-', '-', '3 Der Beitrag'], $this->describeRow($rows[6], 3));
+        self::assertSame(['-', '-', 'c) an Aufwendungen'], $this->describeRow($rows[1], 3));
+    }
+
+    public function testATitleLineAboveTheBandNamesTheColumnThatTheBandLacks(): void
+    {
+        [$lines, $lefts] = $this->textCellRegionOf('gr-23.5237.03-synopse-p39');
+        $title = $this->lineAt('gr-23.5237.03-synopse-p39', 133.0);
+
+        self::assertCount(2, $lefts);
+        $withTitle = $this->rows->columnsNamedByTitle($title, $lefts);
+        self::assertSame([94.0, 465.0, 836.0], $withTitle);
+
+        $rows = $this->rows->cut([$title, ...$lines], $withTitle);
+
+        self::assertSame(
+            ['Geltendes Recht', 'Version Ratschlag', 'Antrag der WAK'],
+            $this->describeRow($rows[0] ?? [], 3),
+        );
+        self::assertCount(3, $rows[1] ?? []);
+        self::assertSame(['-', '-', '-', '-', '-', '-'], array_map(static fn(array $row): string => $row[0]->text === '' ? '-' : $row[0]->text, array_slice($rows, 1)));
+    }
+
+    public function testATitleLineThatDoesNotStartAtTheEdgesOfTheColumnsNamesNoColumn(): void
+    {
+        $title = LayoutBuilder::lineWithRuns([['Ein Absatz', 100.0, 300.0]], 80.0);
+
+        self::assertNull($this->rows->columnsNamedByTitle($title, [100.0, 400.0]));
+    }
+
+    public function testATitleLineWithoutARunAtAnEdgeOfTheRegionNamesNoColumn(): void
+    {
+        $title = LayoutBuilder::lineWithRuns([['Links', 40.0, 90.0], ['Mitte', 101.0, 190.0]], 80.0);
+
+        self::assertNull($this->rows->columnsNamedByTitle($title, [100.0, 400.0]));
+    }
+
+    public function testALabelAndValueFormWithABulletListInACellIsRefused(): void
+    {
+        // 26.0645.01, page 28: the value of "Umschreibung des Produkts:" is a list of bullets, which no cell can hold.
+        self::assertNull($this->rows->cut(...$this->textCellRegionOf('gr-26.0645.01-p28')));
+    }
+
+    public function testARunLeftOfTheFirstColumnRefusesTheRegion(): void
+    {
+        $lines = [
+            $this->twoColumnLine(['A', 100.0], ['B', 400.0], 100.0),
+            $this->twoColumnLine(['C', 60.0], ['D', 400.0], 150.0),
+        ];
+
+        self::assertNull($this->rows->cut($lines, [100.0, 400.0]));
+    }
+
+    public function testARunThatSpansTheGutterRefusesTheRegion(): void
+    {
+        $spanning = LayoutBuilder::lineWithRuns([['Ein Titel über beide Spalten', 100.0, 600.0]], 150.0);
+        $lines = [$this->twoColumnLine(['A', 100.0], ['B', 400.0], 100.0), $spanning];
+
+        self::assertNull($this->rows->cut($lines, [100.0, 400.0]));
+    }
+
+    public function testFewerThanTwoRowsAreRefused(): void
+    {
+        $lines = [$this->twoColumnLine(['A', 100.0], ['B', 400.0], 100.0), $this->twoColumnLine(['C', 100.0], ['D', 400.0], 117.0)];
+
+        self::assertNull($this->rows->cut($lines, [100.0, 400.0]));
+    }
+
+    public function testARegionWhoseRowsMostlyHaveTextInTheSameSingleColumnIsRefused(): void
+    {
+        $lines = [$this->twoColumnLine(['A1', 100.0], ['B1', 400.0], 100.0)];
+        foreach ([1, 2, 3, 4] as $number) {
+            $lines[] = LayoutBuilder::lineWithRuns([['Absatz ' . $number, 100.0, 180.0]], 100.0 + 50.0 * $number);
+        }
+
+        self::assertNull($this->rows->cut($lines, [100.0, 400.0]));
+    }
+
+    public function testALineThatEndsInAHyphenIsJoinedWithTheNextLineOfItsCell(): void
+    {
+        $lines = [
+            $this->twoColumnLine(['Die Verwal-', 100.0], ['Rechts', 400.0], 100.0),
+            LayoutBuilder::lineWithRuns([['tung ist da.', 100.0, 180.0]], 117.5),
+            $this->twoColumnLine(['Zweiter Absatz', 100.0], ['Zweiter Absatz rechts', 400.0], 170.0),
+            $this->twoColumnLine(['Dritter', 100.0], ['Dritter rechts', 400.0], 222.0),
+        ];
+
+        $rows = $this->rows->cut($lines, [100.0, 400.0]);
+
+        self::assertNotNull($rows);
+        self::assertSame('Die Verwaltung ist da.', $rows[0][0]->text);
+    }
+
+    public function testACellIsBoldOnlyWhenAllItsRunsAreBold(): void
+    {
+        [$lines, $lefts] = $this->textCellRegionOf('gr-23.5237.03-synopse-p36');
+        $rows = $this->rows->cut($lines, $lefts);
+
+        self::assertNotNull($rows);
+        self::assertTrue($rows[0][1]->bold);
+        self::assertFalse($rows[1][1]->bold);
+    }
+
+    /**
+     * @return array{0: list<LayoutLine>, 1: non-empty-list<float>} the lines of the first text cell region of the page and the left edges of its columns
+     */
+    private function textCellRegionOf(string $name): array
+    {
+        $layout = new PopplerXmlLayoutReader(ColumnReading::Measured)->read($this->fixture($name));
+        $region = $this->findTextCells($layout->columnRegions[0]);
+        $lines = array_values(array_filter(
+            $layout->pages[0]->lines,
+            static fn(LayoutLine $line): bool => $line->top >= $region->top - 1.0 && $line->top <= $region->bottom,
+        ));
+
+        return [$lines, array_map(static fn(array $column): float => $column['left'], $region->columns)];
+    }
+
+    /**
+     * @param list<Region> $regions
+     */
+    private function findTextCells(array $regions): Region
+    {
+        foreach ($regions as $region) {
+            if ($region->kind === RegionKind::TextCells) {
+                return $region;
+            }
+        }
+
+        throw new \RuntimeException('The page has no text cell region.');
+    }
+
+    private function lineAt(string $name, float $top): LayoutLine
+    {
+        $layout = new PopplerXmlLayoutReader(ColumnReading::Measured)->read($this->fixture($name));
+
+        foreach ($layout->pages[0]->lines as $line) {
+            if (abs($line->top - $top) < 1.0) {
+                return $line;
+            }
+        }
+
+        throw new \RuntimeException('No line at ' . $top);
+    }
+
+    private function fixture(string $name): string
+    {
+        return (string) file_get_contents(__DIR__ . '/../../fixtures/layout/columns/' . $name . '.xml');
+    }
+
+    /**
+     * @param array{0: string, 1: float} $left
+     * @param array{0: string, 1: float} $right
+     */
+    private function twoColumnLine(array $left, array $right, float $top): LayoutLine
+    {
+        return LayoutBuilder::lineWithRuns([
+            [$left[0], $left[1], $left[1] + 80.0],
+            [$right[0], $right[1], $right[1] + 80.0],
+        ], $top);
+    }
+
+    /**
+     * @param ?list<list<TableCell>> $rows
+     *
+     * @return list<string> one entry per row: the first words of the cells separated by " | ", "-" for an empty cell
+     */
+    private function describe(?array $rows, int $words, string $page): array
+    {
+        self::assertNotNull($rows, 'The region of ' . $page . ' is refused.');
+
+        return array_map(fn(array $row): string => implode(' | ', $this->describeRow($row, $words)), $rows);
+    }
+
+    /**
+     * @param list<TableCell> $row
+     *
+     * @return list<string>
+     */
+    private function describeRow(array $row, int $words): array
+    {
+        return array_map(
+            static fn(TableCell $cell): string => $cell->text === '' ? '-' : implode(' ', array_slice(explode(' ', str_replace("\n", ' ', $cell->text)), 0, $words)),
+            $row,
+        );
+    }
+}
