@@ -88,10 +88,11 @@ final class TextFrameAnalysis
         $repeatedRowPositions = RepeatedRowPositions::ofPages($rowsOfPage);
         $footnoteRowFinder = new FootnoteRowFinder($repeatedRowPositions);
 
+        $documentStyle = BodyTextStyle::ofPages($pages);
         $measuredFrameOfPage = [];
 
         foreach ($pages as $pageIndex => $page) {
-            $measuredFrameOfPage[] = $this->measureFrameOfPage($page, $rowsOfPage[$pageIndex], $footnoteRowFinder, $repeatedRowPositions);
+            $measuredFrameOfPage[] = $this->measureFrameOfPage($page, $rowsOfPage[$pageIndex], $footnoteRowFinder, $repeatedRowPositions, $documentStyle);
         }
 
         $documentFrameOfParity = $this->measureDocumentFrameOfEachParity($measuredFrameOfPage);
@@ -135,9 +136,9 @@ final class TextFrameAnalysis
      *
      * @return ?PageFrame the frame measured on this page; null if the page has too little body text
      */
-    private function measureFrameOfPage(PageFragments $page, array $rows, FootnoteRowFinder $footnoteRowFinder, RepeatedRowPositions $repeatedRowPositions): ?PageFrame
+    private function measureFrameOfPage(PageFragments $page, array $rows, FootnoteRowFinder $footnoteRowFinder, RepeatedRowPositions $repeatedRowPositions, ?BodyTextStyle $documentStyle): ?PageFrame
     {
-        $bodyStyle = BodyTextStyle::ofPage($page);
+        $bodyStyle = BodyTextStyle::ofPage($page, $documentStyle);
         $bodyLineHeight = $bodyStyle === null ? null : $this->measureBodyLineHeight($rows, $bodyStyle);
 
         if ($bodyStyle === null || $bodyLineHeight === null) {

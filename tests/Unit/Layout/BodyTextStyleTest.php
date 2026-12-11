@@ -7,19 +7,31 @@ namespace PdfReader\Tests\Unit\Layout;
 use PdfReader\Layout\BodyTextStyle;
 use PdfReader\Layout\PageFragments;
 use PdfReader\Layout\TextFragment;
+use PdfReader\Tests\Support\LayoutFixture;
 use PHPUnit\Framework\TestCase;
 
 final class BodyTextStyleTest extends TestCase
 {
-    public function testTheStyleWithTheMostCharactersWinsOverAShortBoldHeadingStyle(): void
+    public function testBoldAndPlainTextOfOneSizeAreOneStyleSoThatTheirCharactersAdd(): void
+    {
+        $page = $this->page([
+            $this->fragment('Ein langer Absatz im Fliesstext', fontSize: 17.0, bold: true),
+            $this->fragment('Noch ein langer Absatz im Fliesstext', fontSize: 17.0, bold: true),
+            $this->fragment('Ein Absatz in einer anderen Grösse', fontSize: 12.0),
+        ]);
+
+        self::assertEquals(new BodyTextStyle(17), BodyTextStyle::ofPage($page));
+    }
+
+    public function testTheSizeWithTheMostCharactersWinsOverAShortHeading(): void
     {
         $page = $this->page([
             $this->fragment('Ein langer Absatz im Fliesstext des Dokuments', fontSize: 17.0),
-            $this->fragment('Titel', fontSize: 17.0, bold: true),
+            $this->fragment('Titel', fontSize: 24.0),
             $this->fragment('Noch ein langer Absatz im Fliesstext', fontSize: 17.0),
         ]);
 
-        self::assertEquals(new BodyTextStyle(17, false), BodyTextStyle::ofPage($page));
+        self::assertEquals(new BodyTextStyle(17), BodyTextStyle::ofPage($page));
     }
 
     public function testSizesThatRoundToTheSameWholeNumberAreOneStyle(): void
@@ -30,13 +42,35 @@ final class BodyTextStyleTest extends TestCase
             $this->fragment('Eine kurze andere Zeile', fontSize: 12.0),
         ]);
 
-        self::assertEquals(new BodyTextStyle(17, false), BodyTextStyle::ofPage($page));
+        self::assertEquals(new BodyTextStyle(17), BodyTextStyle::ofPage($page));
     }
 
-    public function testTheStyleKeyHasTheFormatOfALayoutLine(): void
+    public function testAQuotedPassageSetSmallerDoesNotWinThePageWhenTheDocumentBodyHasEnoughRowsOnIt(): void
     {
-        self::assertSame('17|0', BodyTextStyle::styleKeyOf(16.6, false));
-        self::assertSame('12|1', BodyTextStyle::styleKeyOf(12.0, true));
+        $pages = LayoutFixture::wholePages('gr-26.5287.02-p1-p6');
+        $documentStyle = BodyTextStyle::ofPages($pages);
+
+        self::assertEquals(new BodyTextStyle(17), $documentStyle);
+        self::assertEquals(new BodyTextStyle(15), BodyTextStyle::ofPage($pages[1]));
+        self::assertEquals(new BodyTextStyle(17), BodyTextStyle::ofPage($pages[1], $documentStyle));
+    }
+
+    public function testAQuotedPassageOfTheSecondRealDocumentIsTreatedTheSameWay(): void
+    {
+        $pages = LayoutFixture::wholePages('gr-26.5365.02-p1-p8');
+
+        self::assertEquals(new BodyTextStyle(17), BodyTextStyle::ofPage($pages[1], BodyTextStyle::ofPages($pages)));
+    }
+
+    public function testASmallerStyleStaysTheStyleOfAPageWithFewRowsInTheDocumentStyle(): void
+    {
+        $page = $this->page([
+            $this->fragment('Ein langer Absatz im kleineren Stil der Seite', fontSize: 12.0),
+            $this->fragment('Noch ein langer Absatz im kleineren Stil', fontSize: 12.0),
+            $this->fragment('Eine Zeile im Stil des Dokuments', fontSize: 17.0),
+        ]);
+
+        self::assertEquals(new BodyTextStyle(12), BodyTextStyle::ofPage($page, new BodyTextStyle(17)));
     }
 
     public function testAnEmptyPageAndAPageOfBlankFragmentsHaveNoStyle(): void
@@ -47,7 +81,7 @@ final class BodyTextStyleTest extends TestCase
 
     public function testAFragmentMatchesTheStyleWhenItsRoundedSizeIsTheSameBoldOrNot(): void
     {
-        $style = new BodyTextStyle(17, false);
+        $style = new BodyTextStyle(17);
 
         self::assertTrue($style->matches($this->fragment('Text', fontSize: 17.3)));
         self::assertTrue($style->matches($this->fragment('Text', fontSize: 17.0, bold: true)));
