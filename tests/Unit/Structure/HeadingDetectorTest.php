@@ -635,6 +635,23 @@ final class HeadingDetectorTest extends TestCase
         self::assertSame([], $this->headings($withRegion), 'the title row does not count for the style, so "Zusammenfassung" is the only line in it');
     }
 
+    public function testAHeadingInARegionOfTextCellsThatIsNoTableStaysAHeading(): void
+    {
+        $lines = [
+            ...LayoutBuilder::bodyLines([...self::BODY, ...self::BODY, ...self::BODY], 100.0),
+            LayoutBuilder::lineWithRuns([['Geltendes Recht', 94.0, 150.0, true], ['Version', 160.0, 200.0, true]], 300.0, size: 14.0),
+            LayoutBuilder::lineWithRuns([['1 Links', 94.0, 150.0], ['1 Rechts', 160.0, 200.0]], 340.0),
+            LayoutBuilder::lineWithRuns([['2 Links', 94.0, 150.0], ['2 Rechts', 160.0, 200.0]], 400.0),
+            LayoutBuilder::line('Zusammenfassung', 500.0, size: 14.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 540.0),
+        ];
+        // the columns lie 66 pixels apart: TextCellRows refuses the region, so its lines are lines like all others
+        $region = new Region(300.0, 420.0, [['left' => 94.0, 'right' => 150.0], ['left' => 160.0, 'right' => 200.0]], RegionKind::TextCells, 0, 3);
+        $draft = StructureDraft::fromLayout(LayoutBuilder::withColumnRegions(LayoutBuilder::layout([LayoutBuilder::page($lines)]), [[$region]]));
+
+        self::assertCount(2, $this->headings((new HeadingDetector())->apply($draft)));
+    }
+
     /**
      * @param list<LayoutLine>   $lines
      * @param list<OutlineEntry> $outline

@@ -15,6 +15,7 @@ use PdfReader\Structure\FlowBounds;
 use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\LineJoiner;
 use PdfReader\Structure\StructureDraft;
+use PdfReader\Structure\TextCellRegionFinder;
 use PdfReader\Structure\TextCellRows;
 use PdfReader\Structure\TextCellTableDetector;
 use PdfReader\Tests\Support\LayoutBuilder;
@@ -126,7 +127,7 @@ final class TextCellTableDetectorTest extends TestCase
 
     private function detector(): TextCellTableDetector
     {
-        return new TextCellTableDetector(new TextCellRows(new LineJoiner()));
+        return new TextCellTableDetector(new TextCellRegionFinder(new TextCellRows(new LineJoiner())));
     }
 
     private function detect(string $name): StructureDraft

@@ -17,6 +17,7 @@ use PdfReader\Structure\QuoteDetector;
 use PdfReader\Structure\StructureStage;
 use PdfReader\Structure\TableBuilder;
 use PdfReader\Structure\TableDetector;
+use PdfReader\Structure\TextCellRegionFinder;
 use PdfReader\Structure\TextCellRows;
 use PdfReader\Structure\TextCellTableDetector;
 use PdfReader\Structure\TableOfContentsDetector;
@@ -100,7 +101,7 @@ final readonly class Profile
             new TableOfContentsDetector($conventions),
             new FootnoteExtractor($lineJoiner),
             new QuoteDetector(),
-            new TextCellTableDetector(new TextCellRows($lineJoiner)),
+            new TextCellTableDetector(new TextCellRegionFinder(new TextCellRows($lineJoiner))),
             new TableDetector(new TableBuilder($lineJoiner, $conventions)),
             new VectorFigureStage(),
             new ListDetector($lineJoiner),

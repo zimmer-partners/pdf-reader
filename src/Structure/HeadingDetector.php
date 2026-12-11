@@ -7,8 +7,6 @@ namespace PdfReader\Structure;
 use PdfReader\Document\FootnoteMarker;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\OutlineEntry;
-use PdfReader\Layout\Region;
-use PdfReader\Layout\RegionKind;
 use PdfReader\Layout\VectorRegion;
 use PdfReader\Document\TextBlock;
 use PdfReader\Profile\Conventions;
@@ -46,11 +44,10 @@ final class HeadingDetector implements StructureStage
     private const WRAPPED_LINE_DISTANCE = 1.6;
     private const WRAPPED_SUM_ROW_DISTANCE = 1.4;
     private const SAME_LEFT_TOLERANCE = 2.0;
-    private const TEXT_CELL_REGION_TOLERANCE = 1.0;
-    private const MAX_TITLE_DISTANCE_IN_LINE_HEIGHTS = 3.0;
 
     private readonly LineJoiner $lineJoiner;
     private readonly LetteredHeadingFinder $letteredHeadingFinder;
+    private readonly TextCellRegionFinder $textCellRegions;
 
     private readonly AmountText $amountText;
     private readonly string $documentNumberPattern;
@@ -60,6 +57,7 @@ final class HeadingDetector implements StructureStage
         $this->amountText = new AmountText($conventions);
         $this->documentNumberPattern = '/\b' . $conventions->businessNumber() . '\b/u';
         $this->lineJoiner = new LineJoiner();
+        $this->textCellRegions = new TextCellRegionFinder(new TextCellRows($this->lineJoiner));
         $this->letteredHeadingFinder = new LetteredHeadingFinder();
     }
 
@@ -87,6 +85,15 @@ final class HeadingDetector implements StructureStage
         $onPageWithRunningText = static fn(int $index): bool => isset($pagesWithRunningText[$draft->items[$index]->pageIndex]);
         $bookmarksByPage = $this->bookmarksByPage($draft->outline);
 
+        // The lines of a table of text cells (a synopsis) are cells and the title row of its columns, no headings; a
+        // region that TextCellTableDetector does not read as a table keeps its headings.
+        $textCellLines = [];
+        foreach ($this->textCellRegions->find($draft) as $table) {
+            foreach ($table['lines'] as $cellLine) {
+                $textCellLines[spl_object_id($cellLine)] = true;
+            }
+        }
+
         $styled = [];
         $anchoredLevels = [];
         foreach ($textLineIndexes as $index) {
@@ -96,7 +103,7 @@ final class HeadingDetector implements StructureStage
 
             $goesOnAfterAColon = $this->isALargeLineThatGoesOnAfterAColon($draft, $index, $bodySize);
 
-            if ($this->isStyledLikeAHeading($line, $bodySize, $bodyBold, $goesOnAfterAColon) && !$this->belongsToTextCells($line, $draft->columnRegions[$item->pageIndex] ?? [])
+            if ($this->isStyledLikeAHeading($line, $bodySize, $bodyBold, $goesOnAfterAColon) && !isset($textCellLines[spl_object_id($line)])
                 && !$this->breaksOffInRunningText($draft, $index)
                 && !$this->continuesASumRow($draft, $index) && !$this->continuesTheTitleWithTheDocumentNumber($draft, $index)) {
                 $styled[$index] = true;
@@ -141,31 +148,6 @@ final class HeadingDetector implements StructureStage
         }
 
         return $pages;
-    }
-
-    /**
-     * A line in a region of text cells is the text of a cell, and so is the title row of the columns ("Geltendes Recht |
-     * Version Ratschlag | Antrag") that lies in the region or, with several runs, right above it
-     * (TextCellTableDetector makes it the header row).
-     *
-     * @param list<Region> $regionsOfThePage
-     */
-    private function belongsToTextCells(LayoutLine $line, array $regionsOfThePage): bool
-    {
-        foreach ($regionsOfThePage as $region) {
-            if ($region->kind !== RegionKind::TextCells) {
-                continue;
-            }
-
-            $isInside = $line->top >= $region->top - self::TEXT_CELL_REGION_TOLERANCE && $line->top <= $region->bottom;
-            $isTitleAbove = count($line->runs) >= 2 && $line->top < $region->top && $region->top - $line->top <= self::MAX_TITLE_DISTANCE_IN_LINE_HEIGHTS * $line->height;
-
-            if ($isInside || $isTitleAbove) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**
