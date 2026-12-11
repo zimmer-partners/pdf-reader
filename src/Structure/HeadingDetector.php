@@ -73,8 +73,7 @@ final class HeadingDetector implements StructureStage
 
         $textLineIndexes = [];
         foreach ($draft->items as $index => $item) {
-            if ($item->line !== null && !DotLeaderLine::isEntry($item->line->text) && !$this->liesInAGraphic($item->line, $regionsByPage[$item->pageIndex] ?? [], $bodyFontSize)
-                && !$this->belongsToTextCells($item->line, $draft->columnRegions[$item->pageIndex] ?? [])) {
+            if ($item->line !== null && !DotLeaderLine::isEntry($item->line->text) && !$this->liesInAGraphic($item->line, $regionsByPage[$item->pageIndex] ?? [], $bodyFontSize)) {
                 $textLineIndexes[] = $index;
             }
         }
@@ -97,7 +96,8 @@ final class HeadingDetector implements StructureStage
 
             $goesOnAfterAColon = $this->isALargeLineThatGoesOnAfterAColon($draft, $index, $bodySize);
 
-            if ($this->isStyledLikeAHeading($line, $bodySize, $bodyBold, $goesOnAfterAColon) && !$this->breaksOffInRunningText($draft, $index)
+            if ($this->isStyledLikeAHeading($line, $bodySize, $bodyBold, $goesOnAfterAColon) && !$this->belongsToTextCells($line, $draft->columnRegions[$item->pageIndex] ?? [])
+                && !$this->breaksOffInRunningText($draft, $index)
                 && !$this->continuesASumRow($draft, $index) && !$this->continuesTheTitleWithTheDocumentNumber($draft, $index)) {
                 $styled[$index] = true;
             }
