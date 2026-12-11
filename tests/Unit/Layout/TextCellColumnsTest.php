@@ -58,6 +58,22 @@ final class TextCellColumnsTest extends TestCase
         self::assertSame([500.0], $refined->columnStarts);
     }
 
+    public function testAnEdgeInOnlyAFewOfManyRowsIsNoColumn(): void
+    {
+        // 3 of 40 rows are 7.5 %, under the tenth of the rows that an edge needs; 4 of 40 are a column.
+        $rows = [];
+        for ($row = 0; $row < 40; ++$row) {
+            $rows[] = [$this->fragment(100.0, $row), $this->fragment(400.0, $row), ...($row >= 5 && $row < 8 ? [$this->fragment(700.0, $row)] : [])];
+        }
+        $withThree = new TextCellColumns()->refineColumnsOfCandidate($this->candidateOfRows([400.0], $rows), 6.0);
+
+        $rows[8][] = $this->fragment(700.0, 8);
+        $withFour = new TextCellColumns()->refineColumnsOfCandidate($this->candidateOfRows([400.0], $rows), 6.0);
+
+        self::assertSame([400.0], $withThree->columnStarts);
+        self::assertSame([400.0, 700.0], $withFour->columnStarts);
+    }
+
     public function testABandWithFewerThanTwoRecurringEdgesStaysAsItIs(): void
     {
         $rows = [[$this->fragment(100.0, 0)], [$this->fragment(100.0, 1)]];

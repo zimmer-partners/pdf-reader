@@ -10,14 +10,14 @@ use PdfReader\Document\TextBlock;
 
 /**
  * Reads the regions of text cells that the measured column analysis found (a synopsis: two or three columns of
- * paragraphs that start on the same rows) as tables: one table per region, so never over a page break. TextCellRows
+ * paragraphs that start on the same rows) as tables: one table per region (the regions of the halves of a double-page spread are skipped), so never over a page break. TextCellRows
  * cuts the lines of the region into rows and cells; TextCellRegionFinder decides which regions are tables. A refused
  * region stays as it is, its lines go on to the following stages.
  *
- * The line right above the region is its title row when its runs start at the edges of the columns of the region (the
+ * The bold line right above the region is its title row when its runs start at the edges of the columns of the region (the
  * titles of the columns "Geltendes Recht", "Version Ratschlag", "Antrag" lie above a band whose left column is empty on
  * the page: the title then names that column, too). The first row of the table is its header row when every cell is
- * short (at most 80 characters, one line), has no sentence end and is bold.
+ * short (at most 80 characters, no line break inside the cell), has no sentence end and is bold.
  *
  * Without regions (the splitter reading) the draft stays as it is. Runs after FootnoteExtractor and PageNumberRemover
  * (page notes and numbers are gone, markers in cells are numbered) and before TableDetector, which only sees the lines

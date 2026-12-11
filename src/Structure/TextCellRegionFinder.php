@@ -12,18 +12,16 @@ use PdfReader\Layout\RegionKind;
 
 /**
  * Decides which regions of text cells that the measured column analysis found (a synopsis: two or three columns of
- * paragraphs that start on the same rows) become tables: one table per region, so never over a page break. TextCellRows
- * cuts the lines of the region into rows and cells; a region it refuses is no table. TextCellTableDetector builds the
- * blocks, HeadingDetector leaves the lines of the accepted regions alone, so both agree on the regions.
+ * paragraphs that start on the same rows) become tables: one table per region (the regions of the halves of a double-page
+ * spread are skipped), so never over a page break. TextCellRows cuts the lines of the region into rows and cells; a
+ * region it refuses is no table. TextCellTableDetector builds the blocks, HeadingDetector leaves the lines of the
+ * accepted regions alone, so both agree on the regions.
  *
- * The line right above the region is its title row when its runs start at the edges of the columns of the region (the
- * titles of the columns "Geltendes Recht", "Version Ratschlag", "Antrag" lie above a band whose left column is empty on
- * the page: the title then names that column, too). The first row of the table is its header row when every cell is
- * short (at most 80 characters, one line), has no sentence end and is bold.
- *
- * Without regions (the splitter reading) the draft stays as it is. Runs after FootnoteExtractor and PageNumberRemover
- * (page notes and numbers are gone, markers in cells are numbered) and before TableDetector, which only sees the lines
- * of the regions that are no text cells. A table keeps the box of its lines (FlowItem::bounds()).
+ * The region is extended over the lines above and below it that go on its first and last paragraph (the column
+ * analysis cuts at rows and can begin and end inside a paragraph). The bold line right above the region is its title
+ * row when its runs start at the edges of the columns of the region (the titles of the columns "Geltendes Recht",
+ * "Version Ratschlag", "Antrag" lie above a band whose left column is empty on the page: the title then names that
+ * column, too). Without regions (the splitter reading) there is no table.
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
