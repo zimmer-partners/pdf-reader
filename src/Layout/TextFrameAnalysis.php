@@ -240,7 +240,7 @@ final class TextFrameAnalysis
 
     /**
      * The title of a page stands far above its text (a chapter opener): the runs above the first run that counts, as far as
-     * they are few rows that end with a row not set smaller than the body text (a heading, a chart title), belong to the text, without the small rows in front of the heading (a running header).
+     * they are few rows that end with a heading (set larger than the body by the heading factor, or bold), belong to the text, without the small rows in front of the heading (a running header).
      *
      * @param list<list<non-empty-list<TextFragment>>> $runs
      *
@@ -278,7 +278,16 @@ final class TextFrameAnalysis
     {
         $lastRow = end($run);
 
-        return $lastRow !== false && count($run) <= self::MAX_ROWS_OF_A_HEADING_RUN && !$this->isSetSmallerThan($lastRow, $bodyStyle);
+        return $lastRow !== false && count($run) <= self::MAX_ROWS_OF_A_HEADING_RUN && $this->isHeadingRow($lastRow, $bodyStyle);
+    }
+
+    /**
+     * @param non-empty-list<TextFragment> $row
+     */
+    private function isHeadingRow(array $row, BodyTextStyle $bodyStyle): bool
+    {
+        return RowMeasure::largestFontSizeOf($row) >= self::HEADING_SIZE_FACTOR * $bodyStyle->fontSizeInPixels
+            || array_all($row, static fn(TextFragment $fragment): bool => $fragment->bold);
     }
 
     /**

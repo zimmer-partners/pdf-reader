@@ -112,14 +112,25 @@ final class TextFrameAnalysisTest extends TestCase
         self::assertFalse($frames->isInHeaderZone(3, 100.0, 36.0));
     }
 
-    public function testAChartTitleSetLikeTheBodyFarAboveTheTextIsPartOfTheText(): void
+    public function testABoldTitleFarAboveTheTextIsPartOfTheText(): void
     {
         $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
-            $this->row('Grafik ' . chr(65 + $pageIndex), top: 100.0, fontSize: 18.0, height: 20.0),
+            $this->row('Grafik ' . chr(65 + $pageIndex), top: 100.0, fontSize: 17.0, height: 20.0, bold: true),
             ...$this->bodyRows(20, firstTop: 320.0),
         ]));
 
         self::assertSame(100.0, $frames->measuredFrameOfPage(3)?->top);
+    }
+
+    public function testABodySizedRunningHeaderThatRepeatsOnTwoPagesOnlyIsNoHeadingAndStaysInTheHeaderZone(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            $this->row('Kapitel ' . chr(65 + intdiv($pageIndex, 2)), top: 20.0),
+            ...$this->bodyRows(20, firstTop: 320.0, variant: chr(65 + $pageIndex)),
+        ]));
+
+        self::assertSame(320.0, $frames->measuredFrameOfPage(3)?->top);
+        self::assertTrue($frames->isInHeaderZone(3, 20.0, 18.0));
     }
 
     public function testAHeadingAfterSmallRunningHeaderRowsFarAboveTheTextIsPartOfTheTextAndTheSmallRowsAreNot(): void
@@ -134,14 +145,15 @@ final class TextFrameAnalysisTest extends TestCase
         self::assertSame(120.0, $frames->measuredFrameOfPage(3)?->top);
     }
 
-    public function testATitleBlockOfFiveRowsFarAboveTheTextIsPartOfTheText(): void
+    public function testATitleBlockOfSixRowsFarAboveTheTextIsPartOfTheTextWithoutTheRowsInFrontOfTheTitle(): void
     {
         $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
-            $this->row('Kopf ' . chr(65 + $pageIndex), top: 20.0, fontSize: 9.0, height: 11.0),
+            $this->row('12 Seite ' . chr(65 + $pageIndex), top: 20.0, fontSize: 40.0, height: 42.0),
+            $this->row('Kopf ' . chr(65 + $pageIndex), top: 66.0, fontSize: 9.0, height: 11.0),
             $this->row('Titel ' . chr(65 + $pageIndex), top: 120.0, fontSize: 34.0, height: 36.0),
-            $this->row('Spalten ' . chr(65 + $pageIndex), top: 180.0, fontSize: 20.0, height: 22.0),
-            $this->row('Einheit ' . chr(65 + $pageIndex), top: 205.0, fontSize: 17.0, height: 18.0),
-            $this->row('Tabellenkopf ' . chr(65 + $pageIndex), top: 232.0, fontSize: 20.0, height: 22.0),
+            $this->row('Spalten ' . chr(65 + $pageIndex), top: 180.0, fontSize: 22.0, height: 24.0),
+            $this->row('Unterspalten ' . chr(65 + $pageIndex), top: 210.0, fontSize: 22.0, height: 24.0),
+            $this->row('Tabellenkopf ' . chr(65 + $pageIndex), top: 240.0, fontSize: 22.0, height: 24.0),
             ...$this->bodyRows(20, firstTop: 420.0),
         ]));
 
@@ -193,7 +205,7 @@ final class TextFrameAnalysisTest extends TestCase
     public function testALonelyRowSetLikeTheBodyAboveTheTextIsNoTextAndStaysInTheHeaderZone(): void
     {
         $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
-            $this->row('Kopfzeile im Stil des Fliesstexts', top: 20.0),
+            $this->row('Kopfzeile im Stil des Fliesstexts ' . chr(65 + $pageIndex), top: 20.0),
             ...$this->bodyRows(30),
         ]));
 
