@@ -12,9 +12,6 @@ namespace PdfReader\Layout;
  */
 final readonly class RepeatedRowPositions
 {
-    /** A row is repeating when its text (digits ignored, case ignored) stands at the same height on at least this many pages. */
-    private const MIN_PAGES = 3;
-
     /**
      * @param array<string, list<array{int, float}>> $pageAndTopOfKey the page index and the top of every row, by the text of the row without digits
      */
@@ -51,14 +48,18 @@ final readonly class RepeatedRowPositions
             }
         }
 
-        return count($pagesAtThisHeight) >= self::MIN_PAGES;
+        return count($pagesAtThisHeight) >= RunningRows::MIN_PAGES;
     }
 
     /**
+     * The plain key of the text of the row, not the key of `RunningRows`: here the height of the row decides (a row is repeating when
+     * its key stands at the same height on at least `RunningRows::MIN_PAGES` pages), so a text drawn twice or with a page number at its end
+     * is another row, as it was when this class was written.
+     *
      * @param non-empty-list<TextFragment> $row
      */
     private static function keyOf(array $row): string
     {
-        return (string) preg_replace('/\d+/u', '0', mb_strtolower(RowMeasure::textOf($row)));
+        return RowMeasure::keyOfText(RowMeasure::textOf($row));
     }
 }

@@ -25,7 +25,7 @@ final readonly class RunningRows
     public const MIN_SHARE_OF_PAGES = 0.25;
 
     /** A running header or footer has at most this many rows ("Grosser Rat" and the name of the commission, or a title and a number); more is text that stands at the same place on many pages (a form). */
-    private const MAX_ROWS = 3;
+    public const MAX_ROWS = 3;
 
     /**
      * A running line at the edge of a page is set apart from the text behind it when the gap is larger than this many of its own heights
@@ -137,7 +137,9 @@ final readonly class RunningRows
      */
     public static function keyOfText(string $text): string
     {
-        $key = (string) preg_replace('/\d+/u', '0', mb_strtolower($text));
+        $key = RowMeasure::keyOfText($text);
+        // Applied twice because each step can uncover the other: "44 Finanzen 44 Finanzen" loses its second copy only after the numbers at
+        // its ends are gone, and then the numbers inside the copy are at its ends (the key of the title drawn twice on zh budget p3 needs it).
         $key = self::withoutNumbersAtTheEnds(self::withoutSecondCopy($key));
 
         return self::withoutNumbersAtTheEnds(self::withoutSecondCopy($key));

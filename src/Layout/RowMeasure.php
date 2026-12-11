@@ -11,14 +11,23 @@ namespace PdfReader\Layout;
  */
 final class RowMeasure
 {
+    /** A row that repeats on other pages is running text only with at least this many letters. */
+    private const MIN_LETTERS_OF_RUNNING_TEXT = 6;
+
     /**
      * What is left of a page form once its digits are replaced by 0 and its case is ignored: "0", "seite 0", "seite 0/0",
      * "0 von 0", "- 0 -".
      */
-    /** A row that repeats on other pages is running text only with at least this many letters. */
-    private const MIN_LETTERS_OF_RUNNING_TEXT = 6;
-
     private const PAGE_FORM_PATTERN = '/^(?:\p{L}+\.?\s*)?[-–]?\s*0(?:\s*(?:\/|von|of)\s*0)?\s*[-–]?$/u';
+
+    /**
+     * The text with every group of digits read as 0 and the case ignored: the text of a line that stands on every page with another
+     * number ("Seite 3", "Seite 4" are "seite 0"). The one key that `RunningRows`, `RepeatedRowPositions` and the page form share.
+     */
+    public static function keyOfText(string $text): string
+    {
+        return (string) preg_replace('/\d+/u', '0', mb_strtolower($text));
+    }
 
     /**
      * @param non-empty-list<TextFragment> $row
@@ -111,7 +120,7 @@ final class RowMeasure
      */
     public static function isPageForm(array $row): bool
     {
-        $textWithoutDigits = (string) preg_replace('/\d+/u', '0', mb_strtolower(self::textOf($row)));
+        $textWithoutDigits = self::keyOfText(self::textOf($row));
 
         return preg_match(self::PAGE_FORM_PATTERN, $textWithoutDigits) === 1;
     }

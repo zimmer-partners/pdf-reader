@@ -22,6 +22,12 @@ use PdfReader\Profile\Conventions;
  * rows before the frame is measured: they never count as text of the frame, never start a heading run and never widen the frame of the
  * document. They are page furniture on pages without a frame too.
  *
+ * Two cutters take rows out before the frame is measured, and both are needed: `cutRunningRows` removes what `RunningRows` found by the
+ * identity of the text (a row at the first or last places of a quarter of the pages); `cutRunningHeaderAndFooter` removes rows by the
+ * position (a row that stands at the same height on at least three pages, `RepeatedRowPositions`), which also finds a header of a part
+ * of the document or of a few pages, and a header whose text changes beyond its digits. The first one is the rule, the second one catches
+ * what the identity does not reach.
+ *
  * The thresholds were tuned against the reference of frames (`tests/Corpus/frames.tsv`) and the 166 documents of bs-docs; every
  * constant names the page that justified it. The value of a constant is tuned on that real page; a test pins the rule, not the value.
  *
@@ -57,12 +63,6 @@ final class TextFrameAnalysis
      * the body or bold) and stands far above the text still belongs to it (bvb p5 and p11: the title of a chapter opener).
      */
     private const MAX_ROWS_OF_A_HEADING_RUN = 6;
-
-    /**
-     * A running header or footer has at most this many rows ("Anhang 2" and "Budgetentwurf 2027", or a page number; zh budget p3); a block
-     * of repeating rows that is longer is text that happens to stand at the same height on many pages (a form, a table head).
-     */
-    private const MAX_ROWS_OF_A_RUNNING_HEADER_OR_FOOTER = 3;
 
     /**
      * Rows at the edge that do not follow closely are still part of the text if there are at least this many of them: a
@@ -137,15 +137,11 @@ final class TextFrameAnalysis
     }
 
     /**
-     * A page of a group that has no frame of its document (fewer than three pages of its height with text) takes only its own measure.
-     */
-    /**
      * The rows at the edges of a page that are running lines: the rows of the running chain from the edge (`RunningRows`, text rows with
      * enough letters), and a page number (a form of the conventions) in the outermost row: when its text runs on enough pages, or when
      * it is set apart from the text behind it.
      *
      * @param list<non-empty-list<TextFragment>> $rows the rows of the page from top to bottom
-     *
      * @param array<int, true> $offsetsOfTheSequence
      *
      * @return list<RunningRowMark>
@@ -232,7 +228,7 @@ final class TextFrameAnalysis
             return null;
         }
 
-        for ($place = $runningRowCount; $place < self::MAX_ROWS_OF_A_RUNNING_HEADER_OR_FOOTER && isset($rowsFromTheEdge[$place + 1]); ++$place) {
+        for ($place = $runningRowCount; $place < RunningRows::MAX_ROWS && isset($rowsFromTheEdge[$place + 1]); ++$place) {
             $row = $rowsFromTheEdge[$place];
             $rowBehind = $rowsFromTheEdge[$place + 1];
 
@@ -287,7 +283,7 @@ final class TextFrameAnalysis
      */
     private function findPageFormBehindALabel(array $rowsFromTheEdge, int $runningRowCount, bool $isHeader, ?BodyTextStyle $documentStyle): ?array
     {
-        for ($place = max(1, $runningRowCount); $place < self::MAX_ROWS_OF_A_RUNNING_HEADER_OR_FOOTER && isset($rowsFromTheEdge[$place + 1]); ++$place) {
+        for ($place = max(1, $runningRowCount); $place < RunningRows::MAX_ROWS && isset($rowsFromTheEdge[$place + 1]); ++$place) {
             $row = $rowsFromTheEdge[$place];
             $rowBehind = $rowsFromTheEdge[$place + 1];
 
@@ -330,6 +326,9 @@ final class TextFrameAnalysis
         return array_values(array_filter($rows, static fn(array $row): bool => !array_any($marks, static fn(RunningRowMark $mark): bool => $mark->top === RowMeasure::topOf($row) && $mark->bottom === RowMeasure::bottomOf($row))));
     }
 
+    /**
+     * A page of a group that has no document frame (fewer than three measured pages of its height) takes only its own measure.
+     */
     private function decideFrameOfPage(?PageFrame $measuredFrame, ?PageFrame $documentFrame): ?PageFrame
     {
         if ($documentFrame === null) {
@@ -605,7 +604,7 @@ final class TextFrameAnalysis
         $isSeparated = $gapBetween($rows[$count - 1], $rows[$count]) > $maxGap
             || RowMeasure::largestFontSizeOf($rows[$count - 1]) < RowMeasure::largestFontSizeOf($rows[$count]);
 
-        return $isSeparated && $count <= self::MAX_ROWS_OF_A_RUNNING_HEADER_OR_FOOTER ? $count : 0;
+        return $isSeparated && $count <= RunningRows::MAX_ROWS ? $count : 0;
     }
 
     /**
