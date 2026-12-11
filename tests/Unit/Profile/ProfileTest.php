@@ -19,6 +19,7 @@ use PdfReader\Structure\QuoteDetector;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Structure\StructureStage;
 use PdfReader\Structure\TableDetector;
+use PdfReader\Structure\TextCellTableDetector;
 use PdfReader\Structure\TableOfContentsDetector;
 use PdfReader\Structure\TitleExtractor;
 use PdfReader\Structure\VectorFigureStage;
@@ -34,6 +35,7 @@ final class ProfileTest extends TestCase
             TableOfContentsDetector::class,
             FootnoteExtractor::class,
             QuoteDetector::class,
+            TextCellTableDetector::class,
             TableDetector::class,
             VectorFigureStage::class,
             ListDetector::class,
@@ -69,16 +71,16 @@ final class ProfileTest extends TestCase
         $profile = Profile::standard();
 
         self::assertSame('standard', $profile->name);
-        self::assertSame('3', $profile->version);
+        self::assertSame('4', $profile->version);
     }
 
     public function testTheStandardProfileCarriesTheDefaultConventionsAndKeepsItsVersion(): void
     {
         $profile = Profile::standard();
 
-        self::assertSame('3', $profile->version);
+        self::assertSame('4', $profile->version);
         self::assertEquals(new Conventions(), $profile->conventions);
-        self::assertSame('3', Profile::standard(new Conventions())->version);
+        self::assertSame('4', Profile::standard(new Conventions())->version);
     }
 
     public function testOtherConventionsGiveTheStandardProfileAVersionOfTheirOwn(): void
@@ -86,7 +88,7 @@ final class ProfileTest extends TestCase
         $english = Profile::standard(new Conventions(pageWord: 'Page'));
         $swedish = Profile::standard(new Conventions(pageWord: 'Sida'));
 
-        self::assertStringStartsWith('3+', $english->version);
+        self::assertStringStartsWith('4+', $english->version);
         self::assertNotSame($english->version, $swedish->version);
         self::assertNotSame(Profile::standard()->version, $english->version);
     }
@@ -113,13 +115,13 @@ final class ProfileTest extends TestCase
         $profile = Profile::standard();
 
         self::assertSame(ColumnReading::Splitter, $profile->columnReading);
-        self::assertSame('3', $profile->version);
+        self::assertSame('4', $profile->version);
         self::assertSame(ColumnReading::Splitter, (new Profile('test', '1', []))->columnReading);
     }
 
     public function testMeasuredColumnsGiveTheStandardProfileAVersionOfItsOwn(): void
     {
-        self::assertSame('3+columns-measured', Profile::standard(columnReading: ColumnReading::Measured)->version);
+        self::assertSame('4+columns-measured', Profile::standard(columnReading: ColumnReading::Measured)->version);
     }
 
     public function testMeasuredColumnsAndOtherConventionsJoinTheirVersionParts(): void
@@ -127,7 +129,7 @@ final class ProfileTest extends TestCase
         $conventions = new Conventions(pageWord: 'Page');
 
         self::assertSame(
-            '3+' . $conventions->fingerprint() . '+columns-measured',
+            '4+' . $conventions->fingerprint() . '+columns-measured',
             Profile::standard($conventions, ColumnReading::Measured)->version,
         );
     }

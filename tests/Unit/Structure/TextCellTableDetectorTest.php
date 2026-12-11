@@ -1,0 +1,186 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Structure;
+
+use PdfReader\Document\BlockKind;
+use PdfReader\Document\TextBlock;
+use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\PopplerXmlLayoutReader;
+use PdfReader\Layout\Region;
+use PdfReader\Layout\RegionKind;
+use PdfReader\Profile\ColumnReading;
+use PdfReader\Structure\FlowBounds;
+use PdfReader\Structure\FlowItem;
+use PdfReader\Structure\LineJoiner;
+use PdfReader\Structure\StructureDraft;
+use PdfReader\Structure\TextCellRows;
+use PdfReader\Structure\TextCellTableDetector;
+use PdfReader\Tests\Support\LayoutBuilder;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The text cell regions of the real pages of the synopsis 23.5237.03 (tests/fixtures/layout/columns) and small made up
+ * regions for the header row.
+ */
+final class TextCellTableDetectorTest extends TestCase
+{
+    public function testTheRegionOfPage25BecomesOneTableBetweenTheLinesAroundIt(): void
+    {
+        $result = $this->detect('gr-23.5237.03-synopse-p25');
+
+        self::assertSame(['line', 'table', 'line'], $this->kindsOf($result));
+        self::assertSame('Grosser Rat des Kantons Basel-Stadt', mb_substr($result->items[0]->line->text ?? '', 0, 35));
+        self::assertSame('Seite 25/44', $result->items[2]->line?->text);
+
+        $table = $result->items[1]->block;
+        self::assertSame(BlockKind::Table, $table?->kind);
+        self::assertCount(8, $table->rows ?? []);
+        self::assertCount(2, $table->rows[0]->cells ?? []);
+    }
+
+    public function testTheTableKeepsTheBoxOfItsLines(): void
+    {
+        $result = $this->detect('gr-23.5237.03-synopse-p25');
+
+        $bounds = $result->items[1]->bounds();
+        self::assertEquals(100.0, $bounds?->top);
+        self::assertEquals(748.0, $bounds?->bottom);
+        self::assertEquals(113.0, $bounds?->left);
+    }
+
+    public function testTheTitleRowOfTheColumnsIsTheHeaderRow(): void
+    {
+        $rows = $this->detect('gr-23.5237.03-synopse-p36')->items[1]->block?->rows ?? [];
+
+        self::assertTrue($rows[0]->header);
+        self::assertFalse($rows[1]->header);
+        self::assertSame('Geltendes Recht', $rows[0]->cells[0]->text);
+    }
+
+    public function testTheTitleLineAboveTheBandJoinsTheTableAndAddsItsLeftColumn(): void
+    {
+        $result = $this->detect('gr-23.5237.03-synopse-p39');
+
+        self::assertSame(['line', 'table', 'line'], array_slice($this->kindsOf($result), 0, 3), 'the lines of the band below the table are no cells');
+        self::assertSame('- 39 -', $result->items[0]->line?->text);
+
+        $table = $result->items[1]->block;
+        self::assertCount(3, $table->rows[0]->cells ?? []);
+        self::assertTrue($table->rows[0]->header ?? false);
+        self::assertSame('Geltendes Recht', $table->rows[0]->cells[0]->text ?? '');
+        self::assertTrue($table->rows[1]->cells[0]->isEmpty() ?? false);
+        self::assertEquals(133.0, $result->items[1]->bounds()?->top);
+    }
+
+    public function testARefusedRegionLeavesItsLinesAlone(): void
+    {
+        $draft = $this->draftOf('gr-26.0645.01-p28');
+
+        self::assertSame($draft->items, $this->detector()->apply($draft)->items);
+    }
+
+    public function testADraftWithoutRegionsStaysAsItIs(): void
+    {
+        $layout = LayoutBuilder::layout([LayoutBuilder::page([LayoutBuilder::line('Ein Satz.', 100.0), LayoutBuilder::line('Noch ein Satz.', 120.0)])]);
+        $draft = StructureDraft::fromLayout($layout);
+
+        self::assertSame($draft, $this->detector()->apply($draft));
+    }
+
+    public function testRegionsOfOtherKindsLeaveTheLinesAlone(): void
+    {
+        $draft = $this->draftWithRegionKind(RegionKind::TextColumns);
+
+        self::assertSame($draft->items, $this->detector()->apply($draft)->items);
+    }
+
+    public function testTheFirstRowIsNoHeaderWhenACellIsNotBold(): void
+    {
+        $rows = $this->detectTable(boldTitle: false, titleTexts: ['Geltendes Recht', 'Version Ratschlag']);
+
+        self::assertFalse($rows[0]->header);
+    }
+
+    public function testTheFirstRowIsNoHeaderWhenACellEndsWithASentenceEnd(): void
+    {
+        $rows = $this->detectTable(boldTitle: true, titleTexts: ['Geltendes Recht', 'Das ist ein Satz.']);
+
+        self::assertFalse($rows[0]->header);
+    }
+
+    public function testTheFirstRowIsNoHeaderWhenACellIsTooLong(): void
+    {
+        $rows = $this->detectTable(boldTitle: true, titleTexts: ['Geltendes Recht', str_repeat('Lang ', 20)]);
+
+        self::assertFalse($rows[0]->header);
+    }
+
+    public function testTheFirstRowIsTheHeaderWhenAllCellsAreShortBoldAndWithoutASentenceEnd(): void
+    {
+        $rows = $this->detectTable(boldTitle: true, titleTexts: ['Geltendes Recht', 'Version Ratschlag']);
+
+        self::assertTrue($rows[0]->header);
+    }
+
+    private function detector(): TextCellTableDetector
+    {
+        return new TextCellTableDetector(new TextCellRows(new LineJoiner()));
+    }
+
+    private function detect(string $name): StructureDraft
+    {
+        return $this->detector()->apply($this->draftOf($name));
+    }
+
+    private function draftOf(string $name): StructureDraft
+    {
+        $xml = (string) file_get_contents(__DIR__ . '/../../fixtures/layout/columns/' . $name . '.xml');
+
+        return StructureDraft::fromLayout(new PopplerXmlLayoutReader(ColumnReading::Measured)->read($xml));
+    }
+
+    /**
+     * @return list<string> "line" or "table" for each item
+     */
+    private function kindsOf(StructureDraft $draft): array
+    {
+        return array_map(static fn(FlowItem $item): string => $item->line !== null ? 'line' : $item->block?->kind->value ?? 'none', $draft->items);
+    }
+
+    private function draftWithRegionKind(RegionKind $kind): StructureDraft
+    {
+        $draft = $this->draftOf('gr-23.5237.03-synopse-p25');
+        $regions = array_map(static fn(Region $region): Region => new Region($region->top, $region->bottom, $region->columns, $region->kind === RegionKind::TextCells ? $kind : $region->kind, $region->firstRow, $region->rowCount), $draft->columnRegions[0]);
+
+        return new StructureDraft($draft->items, $draft->outline, $draft->title, $draft->pageCount, $draft->images, $draft->pageSizes, $draft->vectorRegions, $draft->graphicsWithoutText, $draft->pageNumberingScheme, $draft->textFrames, [$regions]);
+    }
+
+    /**
+     * A region of made up text cells: a title row and three rows of two short paragraphs of two lines.
+     *
+     * @param list<string> $titleTexts
+     *
+     * @return list<\PdfReader\Document\TableRow>
+     */
+    private function detectTable(bool $boldTitle, array $titleTexts): array
+    {
+        $lines = [LayoutBuilder::lineWithRuns([[$titleTexts[0], 100.0, 250.0, $boldTitle], [$titleTexts[1], 400.0, 550.0, $boldTitle]], 100.0)];
+        foreach ([1, 2, 3] as $number) {
+            $top = 100.0 + 60.0 * $number;
+            $lines[] = LayoutBuilder::lineWithRuns([['Links ' . $number, 100.0, 180.0], ['Rechts ' . $number, 400.0, 480.0]], $top);
+            $lines[] = LayoutBuilder::lineWithRuns([['links weiter', 100.0, 180.0], ['rechts weiter', 400.0, 480.0]], $top + 17.0);
+        }
+
+        $layout = LayoutBuilder::withColumnRegions(
+            LayoutBuilder::layout([LayoutBuilder::page($lines)]),
+            [[new Region(100.0, 300.0, [['left' => 100.0, 'right' => 380.0], ['left' => 400.0, 'right' => 700.0]], RegionKind::TextCells, 0, 4)]],
+        );
+        $result = $this->detector()->apply(StructureDraft::fromLayout($layout));
+
+        self::assertCount(1, $result->items);
+
+        return $result->items[0]->block?->rows ?? [];
+    }
+}
