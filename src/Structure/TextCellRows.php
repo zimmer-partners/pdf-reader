@@ -17,11 +17,12 @@ use PdfReader\Layout\RowStartAlignment;
  *
  * A row ends where the gap to the next line is more than 1.5 times the line pitch of the region
  * (RowStartAlignment::PARAGRAPH_GAP_FACTOR) and more than half a line more than the pitch: a gap in all columns at
- * once. A single subitem ("a) ...") after such a gap, with text in one column only, goes on the cell above it when that
- * cell announces the list or is a subitem itself, instead of starting a row (not below the first row). A cell is the lines of one
- * column inside one row, joined like the lines of a paragraph (LineJoiner); a gap of more than 1.5 pitches between two
- * lines of the cell (the other column fills it) starts a new paragraph of the cell, separated by "\n". A column
- * without lines in a row gives an empty cell.
+ * once. The bold line of the titles of the columns on top is a row of its own even when the gap below it is smaller.
+ * A single subitem ("a) ...") after a gap, with text in one column only, goes on the cell above it when that cell
+ * announces the list or is a subitem itself, instead of starting a row (not below the first row). A cell is the lines
+ * of one column inside one row, joined like the lines of a paragraph (LineJoiner); a gap as large as a gap between
+ * rows, between two lines of the cell (the other column fills it), starts a new paragraph of the cell, separated by "\n".
+ * A column without lines in a row gives an empty cell.
  *
  * The region is refused (null) and stays as it is read today when
  * - a run starts left of the first column or spans the gutter to the next column (the page is no table);
@@ -215,8 +216,10 @@ final class TextCellRows
         $current = [];
         $previousTop = null;
 
-        foreach ($cellLines as $cellLine) {
-            $startsRow = $previousTop === null || $this->isParagraphGap($cellLine['top'] - $previousTop, $pitch, $cellLine['height']);
+        foreach ($cellLines as $index => $cellLine) {
+            $startsRow = $previousTop === null
+                || $this->isParagraphGap($cellLine['top'] - $previousTop, $pitch, $cellLine['height'])
+                || ($index === 1 && $this->isBold($cellLines[0]['columns']) && !$this->isBold($cellLine['columns']));
             $previousTop = $cellLine['top'];
 
             if ($startsRow && !$this->goesOnTheRowAbove($cellLine['columns'], $current, count($rows))) {
@@ -278,6 +281,22 @@ final class TextCellRows
         }
 
         return false;
+    }
+
+    /**
+     * @param array<int, list<LayoutRun>> $columns
+     */
+    private function isBold(array $columns): bool
+    {
+        foreach ($columns as $runs) {
+            foreach ($runs as $run) {
+                if (!$run->bold) {
+                    return false;
+                }
+            }
+        }
+
+        return $columns !== [];
     }
 
     private function isParagraphGap(float $gap, float $pitch, float $lineHeight): bool

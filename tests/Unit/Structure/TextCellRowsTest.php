@@ -97,6 +97,16 @@ final class TextCellRowsTest extends TestCase
         self::assertSame('unverändert', $rows[2][2]->text);
     }
 
+    public function testTheBoldTitleLineIsARowOfItsOwnWhenTheGapBelowItIsSmaller(): void
+    {
+        // Page 11: the titles stand 29 pixels above the first row, where the line pitch is 19 and the gap of the rows 38.
+        $rows = $this->rows->cut(...$this->textCellRegionOf('gr-23.5237.03-synopse-p11'));
+
+        self::assertNotNull($rows);
+        self::assertSame(['Vorschlag Ratschlag', 'Vorschlag WAK'], $this->describeRow($rows[0], 2));
+        self::assertStringStartsWith('Ein Fonds für Innovation', $rows[1][0]->text);
+    }
+
     public function testTheSubitemsOfAListThatThePageStartsWithGoOnOneCell(): void
     {
         // Page 26: a) to e) in the left column, the right column is empty; the list goes on the sentence "insbesondere:" of the page before.
