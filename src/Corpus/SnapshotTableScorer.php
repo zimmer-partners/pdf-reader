@@ -54,48 +54,6 @@ final class SnapshotTableScorer
     {
         $text = file_get_contents($directory . '/' . $id . self::TEXT_SUFFIX);
 
-        return [$this->readTables($directory . '/' . $id . self::TABLES_SUFFIX), $text === false ? '' : $text];
-    }
-
-    /**
-     * @return list<list<list<string>>>
-     */
-    private function readTables(string $path): array
-    {
-        $content = is_file($path) ? file_get_contents($path) : false;
-
-        if ($content === false) {
-            return [];
-        }
-
-        $tables = json_decode($content, true);
-
-        if (!is_array($tables) || !array_is_list($tables)) {
-            throw new \InvalidArgumentException(sprintf('%s is no table list', $path));
-        }
-
-        return array_map(fn(mixed $table): array => $this->grid($table, $path), $tables);
-    }
-
-    /**
-     * @return list<list<string>>
-     */
-    private function grid(mixed $table, string $path): array
-    {
-        if (!is_array($table) || !isset($table['rows']) || !is_array($table['rows'])) {
-            throw new \InvalidArgumentException(sprintf('%s is no table list', $path));
-        }
-
-        $grid = [];
-
-        foreach ($table['rows'] as $row) {
-            if (!is_array($row) || !isset($row['cells']) || !is_array($row['cells'])) {
-                throw new \InvalidArgumentException(sprintf('%s is no table list', $path));
-            }
-
-            $grid[] = array_values(array_map(static fn(mixed $cell): string => is_string($cell) ? $cell : throw new \InvalidArgumentException(sprintf('%s is no table list', $path)), $row['cells']));
-        }
-
-        return $grid;
+        return [TableGridFile::read($directory . '/' . $id . self::TABLES_SUFFIX), $text === false ? '' : $text];
     }
 }

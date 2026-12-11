@@ -339,6 +339,42 @@ final class CorpusCommandTest extends TestCase
         self::assertStringContainsString('Unknown option --frames', $errors);
     }
 
+    public function testCellsMeasuresANamedSnapshotAgainstTheReference(): void
+    {
+        $this->makeSnapshot('one', ['doc' => ['x']]);
+        $store = new CorpusStore($this->directory . '/store');
+        file_put_contents($store->snapshotDirectory('one') . '/doc.tables.json', json_encode([['rows' => [
+            ['header' => true, 'cells' => ['Geltendes Recht', 'Version Ratschlag']],
+        ]]]));
+        file_put_contents($this->directory . '/textcells.tsv', "# header\ndoc\t1\t1\t2\tGeltendes Recht | Version Ratschlag\tnote\ndoc\t2\t-\t-\tViele hier\tcounter case\n");
+
+        [$status, $output] = $this->runCommand(['cells', 'one', '--cells', $this->directory . '/textcells.tsv']);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('summary: pages right: 2/2', $output);
+    }
+
+    public function testCellsWithoutTableFilesIsABadCall(): void
+    {
+        $this->makeSnapshot('one', ['doc' => ['x']]);
+        file_put_contents($this->directory . '/textcells.tsv', "doc\t1\t-\t-\tViele hier\tnote\n");
+
+        [$status, , $errors] = $this->runCommand(['cells', 'one', '--cells', $this->directory . '/textcells.tsv']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('has no table files', $errors);
+    }
+
+    public function testOnlyCellsKnowsTheCellsOption(): void
+    {
+        $this->makeSnapshot('a', ['doc' => ['[PARAGRAPH] x']]);
+
+        [$status, , $errors] = $this->runCommand(['diff', 'a', 'a', '--cells', 'tests/Corpus/textcells.tsv']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('Unknown option --cells', $errors);
+    }
+
     public function testPagesWithoutPageFilesIsABadCall(): void
     {
         $this->makeSnapshot('one', ['doc' => ['x']]);

@@ -37,6 +37,10 @@ use PdfReader\Poppler\ProcessRunner;
  *                                                the last run): per page the top and bottom edge of the text in per mille of the
  *                                                page height (equal within 15 per mille) and whether a running header, a running
  *                                                footer and footnotes are on the page
+ *   cells [A] [--cells FILE]                     measure the tables of text cells (synopses) of a snapshot against the reference
+ *                                                of text cell tables (default: tests/Corpus/textcells.tsv; head of the last
+ *                                                run): per page the rows and columns of the table and whether every cell starts
+ *                                                with the words of the reference; pages that must have no table are checked too
  *
  * Options of every command: --manifest FILE, --store DIR, --sources FILE, --worker FILE, --project DIR.
  *
@@ -54,6 +58,7 @@ final class CorpusCommand
     private const DEFAULT_COLUMNS = 'tests/Corpus/columns.tsv';
     private const DEFAULT_PAGES = 'tests/Corpus/pages.tsv';
     private const DEFAULT_FRAMES = 'tests/Corpus/frames.tsv';
+    private const DEFAULT_CELLS = 'tests/Corpus/textcells.tsv';
     private const MAX_CHANGE_LINES_SHOWN = 200;
     private const COLUMN_READINGS = ['splitter', 'measured'];
     private const GLOBAL_OPTIONS = ['manifest', 'store', 'sources', 'worker', 'project'];
@@ -64,6 +69,7 @@ final class CorpusCommand
         'columns' => ['columns'],
         'pages' => ['pages'],
         'frames' => ['frames'],
+        'cells' => ['cells'],
         'diff' => ['accept'],
         'show' => [],
         'tables' => ['tables'],
@@ -109,6 +115,7 @@ final class CorpusCommand
                 'columns' => $this->measureColumns($parsed, $store),
                 'pages' => $this->measurePages($parsed, $store),
                 'frames' => $this->measureFrames($parsed, $store),
+                'cells' => $this->measureTextCells($parsed, $store),
                 default => $this->usage(),
             };
         } catch (\InvalidArgumentException|\RuntimeException $error) {
@@ -120,7 +127,7 @@ final class CorpusCommand
 
     private function usage(): int
     {
-        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--columns splitter|measured], diff A B, show ID [A B], tables [A [B]] [--tables DIR], columns [A] [--columns FILE], pages [A] [--pages FILE], frames [A] [--frames FILE]. Options: --manifest, --store, --sources, --worker, --project.');
+        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--columns splitter|measured], diff A B, show ID [A B], tables [A [B]] [--tables DIR], columns [A] [--columns FILE], pages [A] [--pages FILE], frames [A] [--frames FILE], cells [A] [--cells FILE]. Options: --manifest, --store, --sources, --worker, --project.');
 
         return 2;
     }
@@ -412,6 +419,21 @@ final class CorpusCommand
         $directory = $this->snapshotDirectory($store, $names[0]);
 
         $this->say((new FrameMeasureReport())->render((new SnapshotFrameScorer())->scores($directory, $references)));
+
+        return 0;
+    }
+
+    private function measureTextCells(ArgumentList $arguments, CorpusStore $store): int
+    {
+        if (count($arguments->words) > 1) {
+            throw new \InvalidArgumentException('Name at most one snapshot: "cells [A]".');
+        }
+
+        $names = $arguments->words === [] ? $this->tableSnapshotNames($arguments, $store) : $arguments->words;
+        $references = TextCellReferenceSet::fromFile($arguments->option('cells') ?? self::DEFAULT_CELLS);
+        $directory = $this->snapshotDirectory($store, $names[0]);
+
+        $this->say((new TextCellMeasureReport())->render((new SnapshotTextCellScorer())->scores($directory, $references)));
 
         return 0;
     }
