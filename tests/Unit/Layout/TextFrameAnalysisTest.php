@@ -203,6 +203,37 @@ final class TextFrameAnalysisTest extends TestCase
         self::assertSame(698.0, $frames->frameOfPage(16)?->bodyBottom);
     }
 
+    public function testADateRowSetSmallerIsNoFootnoteButTheFootnoteAtTheFootOfARealPageIs(): void
+    {
+        $frames = $this->analyse(LayoutFixture::wholePages('gr-21.1729.02-p13-p18'));
+
+        self::assertFalse($frames->isInFootnoteArea(3, 1087.0, 12.0), 'date 27.09.2022 under the text');
+        self::assertTrue($frames->isInFootnoteArea(3, 1165.0, 8.0), 'footnote 1) SG 780.100');
+    }
+
+    public function testAFootnoteWithASuperscriptInsideItsLineIsOneFootnoteOnARealPage(): void
+    {
+        $frames = $this->analyse(LayoutFixture::wholePages('gr-24.1692.01-p6-p10'));
+
+        self::assertTrue($frames->isInFootnoteArea(2, 1137.0, 10.0), 'Vgl. Hangartner/Kley ... Zürich 2023');
+    }
+
+    public function testAPrintStampSetSmallerIsNoFootnoteButTheFootnoteAtTheFootOfARealPageIs(): void
+    {
+        $frames = $this->analyse(LayoutFixture::wholePages('gr-24.1692.01-p35-p39'));
+
+        self::assertFalse($frames->isInFootnoteArea(2, 514.0, 16.0), 'date 04.06.2026');
+        self::assertTrue($frames->isInFootnoteArea(2, 1165.0, 8.0), 'footnote 5) SG 162.300');
+    }
+
+    public function testAPageNumberSetLikeTheBodyUnderTheFootnotesIsNoLastBodyRowOnARealPage(): void
+    {
+        $frames = $this->analyse(LayoutFixture::wholePages('gr-26.0508.01-p6-p10'));
+
+        self::assertTrue($frames->isInFootnoteArea(2, 1164.0, 8.0), 'footnote 1) SG 494.300');
+        self::assertTrue($frames->isInFooterZone(2, 1193.0, 18.0), 'page number 1');
+    }
+
     public function testASmallLineFarAboveTheTextIsStillNoText(): void
     {
         $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
@@ -471,6 +502,37 @@ final class TextFrameAnalysisTest extends TestCase
 
         self::assertFalse($frames->isInFootnoteArea(0, 740.0, 14.0));
         self::assertSame(698.0, $frames->frameOfPage(0)?->textBottom);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function rowsThatNeedNoFootnoteStartProvider(): iterable
+    {
+        yield 'date' => ['23.04.2025 Beschluss des Regierungsrates'];
+        yield 'print stamp' => ['17.08.2026, 13:38h Ausdruck des Dokuments'];
+        yield 'number and hyphen' => ['30-Zielnetz der Verkehrsplanung'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('rowsThatNeedNoFootnoteStartProvider')]
+    public function testARowThatStartsWithANumberButNotWithAWordIsNoFootnoteStart(string $text): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(30, variant: chr(65 + $pageIndex)),
+            $this->row($text . ' ' . chr(65 + $pageIndex), top: 730.0, fontSize: 12.0, height: 14.0),
+        ]));
+
+        self::assertFalse($frames->isInFootnoteArea(0, 730.0, 14.0));
+    }
+
+    public function testARowWithANumberAndAWordIsAFootnoteStartBeforeAnArticleSign(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(30, variant: chr(65 + $pageIndex)),
+            $this->row('3 § 12 des Gesetzes ' . chr(65 + $pageIndex), top: 730.0, fontSize: 12.0, height: 14.0),
+        ]));
+
+        self::assertTrue($frames->isInFootnoteArea(0, 730.0, 14.0));
     }
 
     public function testATableUnderTheBodyTextWithNumberedRowsGivesNoFootnoteArea(): void

@@ -26,14 +26,17 @@ final readonly class FootnoteRowFinder
     /** A row follows a footnote row closely when the gap between them is at most this many body line heights. */
     private const MAX_GAP_IN_LINE_HEIGHTS = 1.5;
 
-    /** Two fragments of a row further apart than this many body line heights are two columns of a table. */
-    private const COLUMN_GAP_IN_LINE_HEIGHTS = 3.0;
+    /** A number starts a column when a gap of at least this many body line heights stands before it; a superscript touches the text. */
+    private const COLUMN_START_GAP_IN_LINE_HEIGHTS = 0.25;
 
     /**
-     * What is left of a page form once its digits are replaced by 0 and its case is ignored: "0", "seite 0", "seite 0/0",
-     * "0 von 0", "- 0 -".
+     * A row that repeats on other pages counts as a running footer only with at least this many letters: "SG 780.100" under the
+     * text of many pages is a reference footnote at a fixed place, "12 Geschäftsbericht 2025" is a footer.
      */
-    private const PAGE_FORM_PATTERN = '/^(?:\p{L}+\.?\s*)?[-–]?\s*0(?:\s*(?:\/|von|of)\s*0)?\s*[-–]?$/u';
+    private const MIN_LETTERS_OF_A_RUNNING_FOOTER = 6;
+
+    /** Two fragments of a row further apart than this many body line heights are two columns of a table. */
+    private const COLUMN_GAP_IN_LINE_HEIGHTS = 3.0;
 
     public function __construct(private RepeatedRowPositions $repeatedRowPositions) {}
 
@@ -80,7 +83,7 @@ final readonly class FootnoteRowFinder
      */
     private function canContinueFootnotes(array $row): bool
     {
-        return !$this->isPageForm($row) && !$this->repeatedRowPositions->isRepeating($row);
+        return !$this->isPageForm($row) && !$this->isRunningFooter($row);
     }
 
     /**
@@ -93,27 +96,35 @@ final readonly class FootnoteRowFinder
         return mb_strlen($text) >= self::MIN_FOOTNOTE_START_CHARACTERS
             && $this->startsWithFootnoteNumberOrSymbol($text)
             && !$this->isPageForm($row)
-            && !$this->repeatedRowPositions->isRepeating($row)
+            && !$this->isRunningFooter($row)
             && !RowMeasure::hasGapWiderThan($row, self::COLUMN_GAP_IN_LINE_HEIGHTS * $bodyLineHeight)
-            && $this->countNumberFragmentsOf($row) < 2;
+            && $this->countNumbersAtTheStartOfAColumn($row, $bodyLineHeight) < 2;
     }
 
     /**
-     * A footnote row has one footnote number. Two numbers in one row are two columns that each start with one (the
-     * paragraph numbers of a synopsis).
+     * A footnote row has one footnote number. Two numbers that each start a column are two columns that each start with one
+     * (the paragraph numbers of a synopsis); a superscript number inside a line ("Zürich ²2023") is no column.
      *
      * @param non-empty-list<TextFragment> $row
      */
-    private function countNumberFragmentsOf(array $row): int
+    private function countNumbersAtTheStartOfAColumn(array $row, float $bodyLineHeight): int
     {
-        $isNumber = static fn(TextFragment $fragment): bool => preg_match('/^\d{1,3}\)?$/', trim($fragment->text)) === 1;
+        $count = 0;
 
-        return count(array_filter($row, $isNumber));
+        foreach ($row as $index => $fragment) {
+            $startsColumn = $index === 0 || $fragment->left - $row[$index - 1]->right > self::COLUMN_START_GAP_IN_LINE_HEIGHTS * $bodyLineHeight;
+
+            if ($startsColumn && preg_match('/^\d{1,3}\)?$/', trim($fragment->text)) === 1) {
+                ++$count;
+            }
+        }
+
+        return $count;
     }
 
     private function startsWithFootnoteNumberOrSymbol(string $text): bool
     {
-        $pattern = sprintf('/^(?:\d{1,%d}\)?\s*\D|[*†‡]\s*\S)/u', self::MAX_FOOTNOTE_NUMBER_DIGITS);
+        $pattern = sprintf('/^(?:\d{1,%d}\)?\s*[\p{L}«§]|[*†‡]\s*\S)/u', self::MAX_FOOTNOTE_NUMBER_DIGITS);
 
         return preg_match($pattern, $text) === 1;
     }
@@ -121,11 +132,19 @@ final readonly class FootnoteRowFinder
     /**
      * @param non-empty-list<TextFragment> $row
      */
+    private function isRunningFooter(array $row): bool
+    {
+        $letterCount = preg_match_all('/\p{L}/u', RowMeasure::textOf($row));
+
+        return $letterCount >= self::MIN_LETTERS_OF_A_RUNNING_FOOTER && $this->repeatedRowPositions->isRepeating($row);
+    }
+
+    /**
+     * @param non-empty-list<TextFragment> $row
+     */
     private function isPageForm(array $row): bool
     {
-        $textWithoutDigits = (string) preg_replace('/\d+/u', '0', mb_strtolower(RowMeasure::textOf($row)));
-
-        return preg_match(self::PAGE_FORM_PATTERN, $textWithoutDigits) === 1;
+        return RowMeasure::isPageForm($row);
     }
 
     /**

@@ -12,6 +12,12 @@ namespace PdfReader\Layout;
 final class RowMeasure
 {
     /**
+     * What is left of a page form once its digits are replaced by 0 and its case is ignored: "0", "seite 0", "seite 0/0",
+     * "0 von 0", "- 0 -".
+     */
+    private const PAGE_FORM_PATTERN = '/^(?:\p{L}+\.?\s*)?[-–]?\s*0(?:\s*(?:\/|von|of)\s*0)?\s*[-–]?$/u';
+
+    /**
      * @param non-empty-list<TextFragment> $row
      */
     public static function topOf(array $row): float
@@ -93,5 +99,17 @@ final class RowMeasure
         }
 
         return false;
+    }
+
+    /**
+     * Whether the row is a page form: a bare page number or "Seite 7/8", "7 von 8", "- 7 -".
+     *
+     * @param non-empty-list<TextFragment> $row
+     */
+    public static function isPageForm(array $row): bool
+    {
+        $textWithoutDigits = (string) preg_replace('/\d+/u', '0', mb_strtolower(self::textOf($row)));
+
+        return preg_match(self::PAGE_FORM_PATTERN, $textWithoutDigits) === 1;
     }
 }

@@ -203,7 +203,7 @@ final class TextFrameAnalysis
     private function findLastBodyRow(array $textRows, BodyTextStyle $bodyStyle): array
     {
         foreach (array_reverse($textRows) as $row) {
-            if (RowMeasure::isMostlySetIn($row, $bodyStyle)) {
+            if (RowMeasure::isMostlySetIn($row, $bodyStyle) && !RowMeasure::isPageForm($row)) {
                 return $row;
             }
         }
