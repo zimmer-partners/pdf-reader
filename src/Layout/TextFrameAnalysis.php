@@ -108,7 +108,7 @@ final class TextFrameAnalysis
         $measuredFrameOfPage = [];
 
         foreach ($pages as $pageIndex => $page) {
-            $runningRowsOfPage[] = $this->findRunningRows($rowsOfPage[$pageIndex], $runningRows);
+            $runningRowsOfPage[] = $this->findRunningRows($rowsOfPage[$pageIndex], $runningRows, $documentStyle);
             $measuredFrameOfPage[] = $this->measureFrameOfPage($page, $this->cutRunningRows($rowsOfPage[$pageIndex], $runningRowsOfPage[$pageIndex]), $footnoteRowFinder, $repeatedRowPositions, $documentStyle);
         }
 
@@ -138,7 +138,7 @@ final class TextFrameAnalysis
      *
      * @return list<RunningRowMark>
      */
-    private function findRunningRows(array $rows, RunningRows $runningRows): array
+    private function findRunningRows(array $rows, RunningRows $runningRows, ?BodyTextStyle $documentStyle): array
     {
         if (count($rows) < 2) {
             return [];
@@ -151,12 +151,6 @@ final class TextFrameAnalysis
             $marks[] = new RunningRowMark(RowMeasure::topOf($rows[$index]), RowMeasure::bottomOf($rows[$index]), true, $this->isPageNumberRow($rows[$index]));
         }
 
-        $first = $rows[0];
-
-        if ($headerRowCount === 0 && $this->isRunningPageNumber($first, $rows[1], $runningRows->isRepeatingFirstRow($first), true)) {
-            $marks[] = new RunningRowMark(RowMeasure::topOf($first), RowMeasure::bottomOf($first), true, true);
-        }
-
         $reversedRows = array_reverse($rows);
         $footerRowCount = $this->countRunningRowsOf($reversedRows, $runningRows->countRunningRowsAtBottom($rows));
 
@@ -164,10 +158,15 @@ final class TextFrameAnalysis
             $marks[] = new RunningRowMark(RowMeasure::topOf($reversedRows[$index]), RowMeasure::bottomOf($reversedRows[$index]), false, $this->isPageNumberRow($reversedRows[$index]));
         }
 
-        $last = $reversedRows[0];
+        $pageNumberAtTheTop = $this->findPageNumberNearTheEdge($rows, $headerRowCount, $runningRows->isRepeatingFirstRow($rows[0]), true, $documentStyle);
+        $pageNumberAtTheBottom = $this->findPageNumberNearTheEdge($reversedRows, $footerRowCount, $runningRows->isRepeatingLastRow($reversedRows[0]), false, $documentStyle);
 
-        if ($footerRowCount === 0 && $this->isRunningPageNumber($last, $reversedRows[1], $runningRows->isRepeatingLastRow($last), false)) {
-            $marks[] = new RunningRowMark(RowMeasure::topOf($last), RowMeasure::bottomOf($last), false, true);
+        if ($pageNumberAtTheTop !== null) {
+            $marks[] = new RunningRowMark(RowMeasure::topOf($pageNumberAtTheTop), RowMeasure::bottomOf($pageNumberAtTheTop), true, true);
+        }
+
+        if ($pageNumberAtTheBottom !== null) {
+            $marks[] = new RunningRowMark(RowMeasure::topOf($pageNumberAtTheBottom), RowMeasure::bottomOf($pageNumberAtTheBottom), false, true);
         }
 
         return $marks;
@@ -203,18 +202,36 @@ final class TextFrameAnalysis
     }
 
     /**
-     * @param non-empty-list<TextFragment> $edgeRow
-     * @param non-empty-list<TextFragment> $rowBehind the row behind the edge row, towards the text
+     * A page number that is not part of a running chain: the outermost row (when its text runs on enough pages or it is set apart from
+     * the text behind it), or a page form among the outermost rows behind a label (the "403" above the label "Anhang" of bl-afp), if
+     * it is not set larger than a heading (a chapter numeral of 275 px is no page number).
+     *
+     * @param list<non-empty-list<TextFragment>> $rowsFromTheEdge
+     *
+     * @return ?non-empty-list<TextFragment>
      */
-    private function isRunningPageNumber(array $edgeRow, array $rowBehind, bool $isRepeating, bool $isHeader): bool
+    private function findPageNumberNearTheEdge(array $rowsFromTheEdge, int $runningRowCount, bool $outermostRowRepeats, bool $isHeader, ?BodyTextStyle $documentStyle): ?array
     {
-        if (!$this->isPageNumberRow($edgeRow)) {
-            return false;
+        if ($runningRowCount > 0 && array_any(array_slice($rowsFromTheEdge, 0, $runningRowCount), fn(array $row): bool => $this->isPageNumberRow($row))) {
+            return null;
         }
 
-        $continuesTheLineAbove = !$isHeader && RowMeasure::continuesTheLineAbove($edgeRow, $rowBehind, RowMeasure::bottomOf($rowBehind) - RowMeasure::topOf($rowBehind));
+        for ($place = $runningRowCount; $place < self::MAX_ROWS_OF_A_RUNNING_HEADER_OR_FOOTER && isset($rowsFromTheEdge[$place + 1]); ++$place) {
+            $row = $rowsFromTheEdge[$place];
+            $rowBehind = $rowsFromTheEdge[$place + 1];
 
-        return !$continuesTheLineAbove && ($isRepeating || RunningRows::isSetApart($edgeRow, $rowBehind));
+            if (!$this->isPageNumberRow($row) || RowMeasure::continuesTheLineAbove($row, $rowBehind, RowMeasure::bottomOf($rowBehind) - RowMeasure::topOf($rowBehind)) && !$isHeader) {
+                continue;
+            }
+
+            $isSetLikeAPageNumber = $documentStyle === null || RowMeasure::largestFontSizeOf($row) <= self::HEADING_SIZE_FACTOR * $documentStyle->fontSizeInPixels;
+
+            if ($place === 0 ? ($outermostRowRepeats || RunningRows::isSetApart($row, $rowBehind)) : $isSetLikeAPageNumber) {
+                return $row;
+            }
+        }
+
+        return null;
     }
 
     /**

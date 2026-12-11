@@ -147,6 +147,21 @@ final class TextFrameRunningLinesTest extends TestCase
         self::assertFalse($frames->isInHeaderZone(4, 446.0, 65.0));
     }
 
+    public function testAPageNumberAboveALabelThatRunsOnFewPagesIsStillAPageNumber(): void
+    {
+        // bl-afp-2027-2030: the label "Anhang" stands on a tenth of the pages only, the page number "403" above it on every page.
+        $pages = array_map(fn(int $index): PageFragments => $this->page([
+            ...$this->bodyRows(25, 100.0, (string) $index),
+            $this->row((string) (400 + $index), 601.0, size: 12.0, height: 14.0, left: 400.0),
+            ...($index < 2 ? [$this->row('Anhang', 628.0, size: 21.0, height: 22.0, bold: true)] : []),
+        ]), range(0, 19));
+
+        $frames = $this->analyse($pages);
+
+        self::assertTrue($frames->isRunningPageNumber(1, 601.0, 14.0));
+        self::assertTrue($frames->isRunningPageNumber(10, 601.0, 14.0));
+    }
+
     public function testATitleSetAsLargeAsTheTextDirectlyAboveItStaysInsideTheFrameEvenWhenItRepeatsOnEveryPage(): void
     {
         // zh budget p4 to p11: the table title is the first row of every page and part of the table.
