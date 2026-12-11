@@ -24,10 +24,20 @@ final readonly class RunningRows
     public const MIN_SHARE_OF_PAGES = 0.25;
 
     /**
+     * A running line at the edge of a page is set apart from the text behind it when the gap is larger than this many of its own heights
+     * (a letterhead 110 pixels above the address), or when it is set smaller (a header of 14 pixels above a table head of 17).
+     */
+    private const MAX_GAP_TO_THE_EDGE_ROW_IN_OWN_HEIGHTS = 1.5;
+
+    /**
+     * @param array<string, true> $keysOfRepeatingFirstRows
+     * @param array<string, true> $keysOfRepeatingLastRows
      * @param array<string, true> $keysOfRunningFirstRows
      * @param array<string, true> $keysOfRunningLastRows
      */
     private function __construct(
+        private array $keysOfRepeatingFirstRows,
+        private array $keysOfRepeatingLastRows,
         private array $keysOfRunningFirstRows,
         private array $keysOfRunningLastRows,
     ) {}
@@ -40,20 +50,57 @@ final readonly class RunningRows
         $minimumPages = max(self::MIN_PAGES, (int) ceil(self::MIN_SHARE_OF_PAGES * count($rowsOfPage)));
         $pagesOfFirstRows = [];
         $pagesOfLastRows = [];
+        $apartPagesOfFirstRows = [];
+        $apartPagesOfLastRows = [];
 
         foreach ($rowsOfPage as $pageIndex => $rows) {
-            if ($rows === []) {
+            if (count($rows) < 2) {
                 continue;
             }
 
-            $pagesOfFirstRows[self::keyOf($rows[0])][$pageIndex] = true;
-            $pagesOfLastRows[self::keyOf($rows[array_key_last($rows)])][$pageIndex] = true;
+            $first = $rows[0];
+            $last = $rows[array_key_last($rows)];
+            $pagesOfFirstRows[self::keyOf($first)][$pageIndex] = true;
+            $pagesOfLastRows[self::keyOf($last)][$pageIndex] = true;
+
+            if (self::isSetApart($first, $rows[1])) {
+                $apartPagesOfFirstRows[self::keyOf($first)][$pageIndex] = true;
+            }
+
+            if (self::isSetApart($last, $rows[array_key_last($rows) - 1])) {
+                $apartPagesOfLastRows[self::keyOf($last)][$pageIndex] = true;
+            }
         }
 
-        return new self(self::keysWithEnoughPages($pagesOfFirstRows, $minimumPages), self::keysWithEnoughPages($pagesOfLastRows, $minimumPages));
+        return new self(
+            self::keysWithEnoughPages($pagesOfFirstRows, $minimumPages, null),
+            self::keysWithEnoughPages($pagesOfLastRows, $minimumPages, null),
+            self::keysWithEnoughPages($pagesOfFirstRows, $minimumPages, $apartPagesOfFirstRows),
+            self::keysWithEnoughPages($pagesOfLastRows, $minimumPages, $apartPagesOfLastRows),
+        );
     }
 
     /**
+     * Whether the text of the row is the text of the first row of enough pages, however it stands to the text behind it.
+     *
+     * @param non-empty-list<TextFragment> $row the first row of a page
+     */
+    public function isRepeatingFirstRow(array $row): bool
+    {
+        return isset($this->keysOfRepeatingFirstRows[self::keyOf($row)]);
+    }
+
+    /**
+     * @param non-empty-list<TextFragment> $row the last row of a page
+     */
+    public function isRepeatingLastRow(array $row): bool
+    {
+        return isset($this->keysOfRepeatingLastRows[self::keyOf($row)]);
+    }
+
+    /**
+     * Whether the text of the row is the text of the first row of enough pages and is set apart from the text behind it on most of them.
+     *
      * @param non-empty-list<TextFragment> $row the first row of a page
      */
     public function isRunningFirstRow(array $row): bool
@@ -70,6 +117,25 @@ final readonly class RunningRows
     }
 
     /**
+     * A row is set apart from the row behind it when a gap of more than one and a half of its own heights separates them or when it
+     * is set smaller. A heading that is the first row of every page and is followed closely by text of its size is part of the text
+     * (the table title of zh budget p4 to p11), not a running line.
+     *
+     * @param non-empty-list<TextFragment> $edgeRow
+     * @param non-empty-list<TextFragment> $rowBehind the row behind the edge row, towards the text
+     */
+    public static function isSetApart(array $edgeRow, array $rowBehind): bool
+    {
+        $height = RowMeasure::bottomOf($edgeRow) - RowMeasure::topOf($edgeRow);
+        $gap = RowMeasure::topOf($rowBehind) >= RowMeasure::bottomOf($edgeRow)
+            ? RowMeasure::topOf($rowBehind) - RowMeasure::bottomOf($edgeRow)
+            : RowMeasure::topOf($edgeRow) - RowMeasure::bottomOf($rowBehind);
+
+        return $gap > self::MAX_GAP_TO_THE_EDGE_ROW_IN_OWN_HEIGHTS * $height
+            || RowMeasure::largestFontSizeOf($edgeRow) < RowMeasure::largestFontSizeOf($rowBehind);
+    }
+
+    /**
      * Lines that differ only in digits and case have the same key.
      */
     public static function keyOfText(string $text): string
@@ -79,15 +145,18 @@ final readonly class RunningRows
 
     /**
      * @param array<string, array<int, true>> $pagesOfKey
+     * @param array<string, array<int, true>> $apartPagesOfKey if not empty, the key also needs at least half of its pages set apart
      *
      * @return array<string, true>
      */
-    private static function keysWithEnoughPages(array $pagesOfKey, int $minimumPages): array
+    private static function keysWithEnoughPages(array $pagesOfKey, int $minimumPages, ?array $apartPagesOfKey): array
     {
         $keys = [];
 
         foreach ($pagesOfKey as $key => $pages) {
-            if (count($pages) >= $minimumPages) {
+            $isSetApartOnMostPages = $apartPagesOfKey === null || 2 * count($apartPagesOfKey[$key] ?? []) >= count($pages);
+
+            if (count($pages) >= $minimumPages && $isSetApartOnMostPages) {
                 $keys[$key] = true;
             }
         }

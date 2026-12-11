@@ -58,6 +58,19 @@ final class TextFrameRunningLinesTest extends TestCase
         self::assertSame(100.0, $frames->measuredFrameOfPage(4)?->top);
     }
 
+    public function testAHeaderIsRunningOnThePagesWhereItStandsCloseToTextOfItsSizeWhenItIsSetApartOnMostPages(): void
+    {
+        // 23.5237.03 p13: no table head under the header, the text of 14 px starts 22 px below it.
+        $pages = array_map(fn(int $index): PageFragments => $index < 5
+            ? $this->page([$this->row('Grosser Rat des Kantons Basel-Stadt, Kommission', 66.0, size: 14.0), $this->row('Geltendes Recht Version Ratschlag', 100.0, size: 17.0, height: 23.0, bold: true), ...$this->bodyRows(25, 139.0, (string) $index)])
+            : $this->page([$this->row('Grosser Rat des Kantons Basel-Stadt, Kommission', 66.0, size: 14.0), ...$this->bodyRows(25, 106.0, (string) $index, size: 14.0)]), range(0, 7));
+
+        $frames = $this->analyse($pages);
+
+        self::assertTrue($frames->isInHeaderZone(6, 66.0, 18.0));
+        self::assertSame(106.0, $frames->measuredFrameOfPage(6)?->top);
+    }
+
     public function testATitleSetAsLargeAsTheTextDirectlyAboveItStaysInsideTheFrameEvenWhenItRepeatsOnEveryPage(): void
     {
         // zh budget p4 to p11: the table title is the first row of every page and part of the table.
@@ -170,9 +183,9 @@ final class TextFrameRunningLinesTest extends TestCase
     /**
      * @return list<TextFragment>
      */
-    private function bodyRows(int $count, float $firstTop, string $variant): array
+    private function bodyRows(int $count, float $firstTop, string $variant, float $size = 17.0): array
     {
-        return array_map(fn(int $index): TextFragment => $this->row(self::BODY_TEXT . $variant . $index, $firstTop + $index * 20.0), range(0, $count - 1));
+        return array_map(fn(int $index): TextFragment => $this->row(self::BODY_TEXT . $variant . $index, $firstTop + $index * 20.0, size: $size), range(0, $count - 1));
     }
 
     private function row(string $text, float $top, float $size = 17.0, float $height = 18.0, bool $bold = false, float $left = 100.0): TextFragment
