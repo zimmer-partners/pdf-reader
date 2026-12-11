@@ -42,8 +42,8 @@ final class TextFrameAnalysis
      */
     private const MAX_GAP_TO_THE_BODY_ROW_AT_THE_EDGE_IN_LINE_HEIGHTS = 1.5;
 
-    /** A run of one to three rows that ends in a heading or a chart title and stands far above the text still belongs to it. */
-    private const MAX_ROWS_OF_A_HEADING_RUN = 3;
+    /** A run of up to six rows (page number, running title, heading, column heads, unit line) that ends in a heading or a chart title and stands far above the text still belongs to it. */
+    private const MAX_ROWS_OF_A_HEADING_RUN = 6;
 
     /**
      * A running header or footer has at most this many rows ("Anhang 2" and "Budgetentwurf 2027", or a page number); a block

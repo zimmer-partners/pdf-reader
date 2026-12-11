@@ -134,6 +134,20 @@ final class TextFrameAnalysisTest extends TestCase
         self::assertSame(120.0, $frames->measuredFrameOfPage(3)?->top);
     }
 
+    public function testATitleBlockOfFiveRowsFarAboveTheTextIsPartOfTheText(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            $this->row('Kopf ' . chr(65 + $pageIndex), top: 20.0, fontSize: 9.0, height: 11.0),
+            $this->row('Titel ' . chr(65 + $pageIndex), top: 120.0, fontSize: 34.0, height: 36.0),
+            $this->row('Spalten ' . chr(65 + $pageIndex), top: 180.0, fontSize: 20.0, height: 22.0),
+            $this->row('Einheit ' . chr(65 + $pageIndex), top: 205.0, fontSize: 17.0, height: 18.0),
+            $this->row('Tabellenkopf ' . chr(65 + $pageIndex), top: 232.0, fontSize: 20.0, height: 22.0),
+            ...$this->bodyRows(20, firstTop: 420.0),
+        ]));
+
+        self::assertSame(120.0, $frames->measuredFrameOfPage(3)?->top);
+    }
+
     public function testASmallLineFarAboveTheTextIsStillNoText(): void
     {
         $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
