@@ -8,6 +8,7 @@ use PdfReader\Layout\LayoutPage;
 use PdfReader\Layout\PageNumberingScheme;
 use PdfReader\Layout\PdfImage;
 use PdfReader\Layout\PdfLayout;
+use PdfReader\Layout\TextFrames;
 use PdfReader\Layout\VectorRegion;
 use PHPUnit\Framework\TestCase;
 
@@ -30,6 +31,20 @@ final class PdfLayoutTest extends TestCase
 
         self::assertSame($pageNumberingScheme, $layout->withImages([])->pageNumberingScheme);
         self::assertSame($pageNumberingScheme, $layout->withVectorRegions([])->pageNumberingScheme);
+    }
+
+    public function testHasNoTextFramesUnlessTheyAreGiven(): void
+    {
+        self::assertNull((new PdfLayout([new LayoutPage(1262.0, [])]))->textFrames);
+    }
+
+    public function testKeepsItsTextFramesWhenImagesAndRegionsAreAdded(): void
+    {
+        $textFrames = TextFrames::ofPages([]);
+        $layout = new PdfLayout([new LayoutPage(1262.0, [])], textFrames: $textFrames);
+
+        self::assertSame($textFrames, $layout->withImages([])->textFrames);
+        self::assertSame($textFrames, $layout->withVectorRegions([])->textFrames);
     }
 
     public function testKeepsTheRegionsOfItsPagesThatShareTheScaleOfTheText(): void

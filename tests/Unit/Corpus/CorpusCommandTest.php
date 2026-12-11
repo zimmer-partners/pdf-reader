@@ -303,6 +303,42 @@ final class CorpusCommandTest extends TestCase
         self::assertStringContainsString('header/footer lines left: 1 (doc 1)', $output);
     }
 
+    public function testFramesMeasuresANamedSnapshotAgainstTheReference(): void
+    {
+        $this->makeSnapshot('one', ['doc' => ['x']]);
+        $store = new CorpusStore($this->directory . '/store');
+        file_put_contents($store->snapshotDirectory('one') . '/doc.frames.json', json_encode(['pages' => [
+            ['page' => 1, 'frame' => ['top' => 100, 'bottom' => 900], 'header' => true, 'footer' => false, 'footnotes' => false],
+        ]]));
+        file_put_contents($this->directory . '/frames.tsv', "# header\ndoc\t1\t100-900\ty\tn\tn\tnote\ndoc\t2\t-\tn\tn\tn\tmissing page\n");
+
+        [$status, $output] = $this->runCommand(['frames', 'one', '--frames', $this->directory . '/frames.tsv']);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('summary: pages right: 1/2', $output);
+    }
+
+    public function testFramesWithoutFrameFilesIsABadCall(): void
+    {
+        $this->makeSnapshot('one', ['doc' => ['x']]);
+        file_put_contents($this->directory . '/frames.tsv', "doc\t1\t-\tn\tn\tn\tnote\n");
+
+        [$status, , $errors] = $this->runCommand(['frames', 'one', '--frames', $this->directory . '/frames.tsv']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('has no frame files', $errors);
+    }
+
+    public function testOnlyFramesKnowsTheFramesOption(): void
+    {
+        $this->makeSnapshot('a', ['doc' => ['[PARAGRAPH] x']]);
+
+        [$status, , $errors] = $this->runCommand(['diff', 'a', 'a', '--frames', 'tests/Corpus/frames.tsv']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('Unknown option --frames', $errors);
+    }
+
     public function testPagesWithoutPageFilesIsABadCall(): void
     {
         $this->makeSnapshot('one', ['doc' => ['x']]);

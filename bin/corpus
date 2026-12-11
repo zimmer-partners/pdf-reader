@@ -6,7 +6,7 @@ declare(strict_types=1);
 /**
  * Compares the structure of a set of real PDFs between two git states. Commands and options: see CorpusCommand.
  *
- *   php bin/corpus fetch [--limits FILE] | add ID LOCATION [--limits FILE] | run [BASE [HEAD]] | diff A B | show ID [A B] | tables [A [B]] [--tables DIR] | columns [A] [--columns FILE] | pages [A] [--pages FILE]
+ *   php bin/corpus fetch [--limits FILE] | add ID LOCATION [--limits FILE] | run [BASE [HEAD]] | diff A B | show ID [A B] | tables [A [B]] [--tables DIR] | columns [A] [--columns FILE] | pages [A] [--pages FILE] | frames [A] [--frames FILE]
  */
 
 use PdfReader\Corpus\CorpusCommand;

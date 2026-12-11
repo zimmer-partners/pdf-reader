@@ -43,6 +43,14 @@ final readonly class TextFrames
         return $this->appliedFrameOfPage[$pageIndex] ?? null;
     }
 
+    /**
+     * @return ?PageFrame the frame measured on the page itself; null for a page with too little body text, which takes the frame of the document
+     */
+    public function measuredFrameOfPage(int $pageIndex): ?PageFrame
+    {
+        return $this->measuredFrameOfPage[$pageIndex] ?? null;
+    }
+
     public function isInHeaderZone(int $pageIndex, float $lineTop, float $lineHeight): bool
     {
         $frame = $this->frameOfPage($pageIndex);

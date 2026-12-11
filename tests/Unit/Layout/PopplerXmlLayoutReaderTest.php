@@ -597,6 +597,17 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         self::assertCount(5, $pageNumberingScheme->pages);
     }
 
+    public function testMeasuresTheTextFramesOfTheDocument(): void
+    {
+        $xml = (string) file_get_contents(__DIR__ . '/../../fixtures/layout/frames/bs-fkom-budget-2027-p8-p14.xml');
+
+        $textFrames = new PopplerXmlLayoutReader()->read($xml)->textFrames;
+
+        self::assertNotNull($textFrames);
+        self::assertTrue($textFrames->hasFrame(1));
+        self::assertTrue($textFrames->isInHeaderZone(1, 34.0, 13.0));
+    }
+
     public function testThePageNumberingSchemeUsesTheConventionsOfTheReader(): void
     {
         $xml = $this->pagesFixture('gr-23.5237.03-synopse-p30-p38');

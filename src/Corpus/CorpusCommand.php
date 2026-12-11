@@ -32,6 +32,11 @@ use PdfReader\Poppler\ProcessRunner;
  *   pages [A] [--pages FILE]                     measure the page numbers of a snapshot (its states must have the page number analysis)
  *                                                against the reference of pages (default: tests/Corpus/pages.tsv; head of
  *                                                the last run) and count the header and footer lines left in the text
+ *   frames [A] [--frames FILE]                   measure the text frames of a snapshot (its states must have the text frames)
+ *                                                against the reference of frames (default: tests/Corpus/frames.tsv; head of
+ *                                                the last run): per page the top and bottom edge of the text in per mille of the
+ *                                                page height (equal within 15 per mille) and whether a running header, a running
+ *                                                footer and footnotes are on the page
  *
  * Options of every command: --manifest FILE, --store DIR, --sources FILE, --worker FILE, --project DIR.
  *
@@ -48,6 +53,7 @@ final class CorpusCommand
     private const DEFAULT_TABLES = 'tests/Corpus/tables';
     private const DEFAULT_COLUMNS = 'tests/Corpus/columns.tsv';
     private const DEFAULT_PAGES = 'tests/Corpus/pages.tsv';
+    private const DEFAULT_FRAMES = 'tests/Corpus/frames.tsv';
     private const MAX_CHANGE_LINES_SHOWN = 200;
     private const COLUMN_READINGS = ['splitter', 'measured'];
     private const GLOBAL_OPTIONS = ['manifest', 'store', 'sources', 'worker', 'project'];
@@ -57,6 +63,7 @@ final class CorpusCommand
         'run' => ['accept', 'columns'],
         'columns' => ['columns'],
         'pages' => ['pages'],
+        'frames' => ['frames'],
         'diff' => ['accept'],
         'show' => [],
         'tables' => ['tables'],
@@ -101,6 +108,7 @@ final class CorpusCommand
                 'tables' => $this->measureTables($parsed, $store),
                 'columns' => $this->measureColumns($parsed, $store),
                 'pages' => $this->measurePages($parsed, $store),
+                'frames' => $this->measureFrames($parsed, $store),
                 default => $this->usage(),
             };
         } catch (\InvalidArgumentException|\RuntimeException $error) {
@@ -112,7 +120,7 @@ final class CorpusCommand
 
     private function usage(): int
     {
-        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--columns splitter|measured], diff A B, show ID [A B], tables [A [B]] [--tables DIR], columns [A] [--columns FILE], pages [A] [--pages FILE]. Options: --manifest, --store, --sources, --worker, --project.');
+        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--columns splitter|measured], diff A B, show ID [A B], tables [A [B]] [--tables DIR], columns [A] [--columns FILE], pages [A] [--pages FILE], frames [A] [--frames FILE]. Options: --manifest, --store, --sources, --worker, --project.');
 
         return 2;
     }
@@ -389,6 +397,21 @@ final class CorpusCommand
         $report = new PageMeasureReport();
 
         $this->say($report->render($scorer->scores($directory, $references)) . $report->renderLinesLeft($scorer->countLinesLeft($directory)));
+
+        return 0;
+    }
+
+    private function measureFrames(ArgumentList $arguments, CorpusStore $store): int
+    {
+        if (count($arguments->words) > 1) {
+            throw new \InvalidArgumentException('Name at most one snapshot: "frames [A]".');
+        }
+
+        $names = $arguments->words === [] ? $this->tableSnapshotNames($arguments, $store) : $arguments->words;
+        $references = FrameReferenceSet::fromFile($arguments->option('frames') ?? self::DEFAULT_FRAMES);
+        $directory = $this->snapshotDirectory($store, $names[0]);
+
+        $this->say((new FrameMeasureReport())->render((new SnapshotFrameScorer())->scores($directory, $references)));
 
         return 0;
     }

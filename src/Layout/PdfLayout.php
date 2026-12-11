@@ -7,7 +7,7 @@ namespace PdfReader\Layout;
 /**
  * What poppler tells about a PDF: the lines of every page and the bookmarks (pdftohtml), the images (pdfimages) and the
  * areas of vector graphics (pdftocairo), the last two added with withImages() and withVectorRegions() because they come
- * from separate calls. The page numbering scheme comes from the layout reader; it is null for a layout that was built by hand.
+ * from separate calls. The page numbering scheme and the text frames come from the layout reader; it is null for a layout that was built by hand.
  */
 final readonly class PdfLayout
 {
@@ -20,7 +20,7 @@ final readonly class PdfLayout
      * @param list<PdfImage>     $images
      * @param list<VectorRegion> $vectorRegions
      *
-     * @internal the parameter and the property $pageNumberingScheme expose an @internal type: they are not covered by semantic versioning
+     * @internal the parameters and the properties $pageNumberingScheme and $textFrames expose @internal types: they are not covered by semantic versioning
      */
     public function __construct(
         public array $pages,
@@ -28,6 +28,7 @@ final readonly class PdfLayout
         public array $images = [],
         public array $vectorRegions = [],
         public ?PageNumberingScheme $pageNumberingScheme = null,
+        public ?TextFrames $textFrames = null,
     ) {}
 
     /**
@@ -35,7 +36,7 @@ final readonly class PdfLayout
      */
     public function withImages(array $images): self
     {
-        return new self($this->pages, $this->outline, $images, $this->vectorRegions, $this->pageNumberingScheme);
+        return new self($this->pages, $this->outline, $images, $this->vectorRegions, $this->pageNumberingScheme, $this->textFrames);
     }
 
     /**
@@ -53,6 +54,6 @@ final readonly class PdfLayout
                 && abs($region->pageHeight - $page->height) <= self::MAX_PAGE_HEIGHT_DIFFERENCE * $page->height;
         }));
 
-        return new self($this->pages, $this->outline, $this->images, $matching, $this->pageNumberingScheme);
+        return new self($this->pages, $this->outline, $this->images, $matching, $this->pageNumberingScheme, $this->textFrames);
     }
 }

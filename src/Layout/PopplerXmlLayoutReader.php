@@ -72,7 +72,9 @@ final class PopplerXmlLayoutReader
 
         $pageNumberingScheme = new PageNumberAnalysis($this->conventions)->analyse($fragmentPages);
 
-        return new PdfLayout($pages, $outline, pageNumberingScheme: $pageNumberingScheme);
+        $textFrames = new TextFrameAnalysis()->analyse($fragmentPages);
+
+        return new PdfLayout($pages, $outline, pageNumberingScheme: $pageNumberingScheme, textFrames: $textFrames);
     }
 
     /**

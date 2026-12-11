@@ -8,7 +8,8 @@ declare(strict_types=1);
  * the classes of ONE git state and writes one text file per document
  * and `<id>.tables.json` with its tables and `<id>.columns.json` with the column measure (only for git states that have
  * the column analysis) and, for git states that have the page number analysis, `<id>.pages.json` with the page numbers found and
- * the header and footer lines that stay in the text.
+ * the header and footer lines that stay in the text, and, for git states that have the text frames, `<id>.frames.json` with
+ * the text frame of every page and whether header, footer and footnote text stands outside it.
  *
  *   php bin/corpus-structure <source root> <corpus directory> <output directory> [splitter|measured]
  *
@@ -24,6 +25,7 @@ declare(strict_types=1);
 use PdfReader\Corpus\BlockLineFormatter;
 use PdfReader\Corpus\ColumnJsonFormatter;
 use PdfReader\Corpus\CorpusStore;
+use PdfReader\Corpus\FramesJsonFormatter;
 use PdfReader\Corpus\PagesJsonFormatter;
 use PdfReader\Corpus\SplitterColumnCounter;
 use PdfReader\Corpus\TableJsonFormatter;
@@ -61,6 +63,7 @@ require __DIR__ . '/../src/Corpus/BlockLineFormatter.php';
 require __DIR__ . '/../src/Corpus/TableJsonFormatter.php';
 require __DIR__ . '/../src/Corpus/ColumnJsonFormatter.php';
 require __DIR__ . '/../src/Corpus/PagesJsonFormatter.php';
+require __DIR__ . '/../src/Corpus/FramesJsonFormatter.php';
 require __DIR__ . '/../src/Corpus/SplitterColumnCounter.php';
 
 $store = new CorpusStore($corpusRoot);
@@ -84,6 +87,7 @@ $hasColumnAnalysis = class_exists(ColumnAnalysis::class);
 foreach ($store->recordedIds() as $id) {
     $columns = null;
     $pages = null;
+    $frames = null;
 
     try {
         $layoutXml = (string) file_get_contents($store->layoutPath($id));
@@ -101,6 +105,7 @@ foreach ($store->recordedIds() as $id) {
         $tables = TableJsonFormatter::json($document->blocks);
         $columns = $hasColumnAnalysis ? measureColumns($layoutXml) : null;
         $pages = measurePages($layout, $profile);
+        $frames = measureFrames($layout, $layoutXml);
     } catch (\Throwable $error) {
         $tables = null;
         $lines = ['FAILED: ' . $error::class . ': ' . str_replace(["\r", "\n"], ' ', $error->getMessage())];
@@ -118,6 +123,10 @@ foreach ($store->recordedIds() as $id) {
 
     if ($pages !== null) {
         file_put_contents($outputDirectory . '/' . $id . '.pages.json', $pages);
+    }
+
+    if ($frames !== null) {
+        file_put_contents($outputDirectory . '/' . $id . '.frames.json', $frames);
     }
 }
 
@@ -163,6 +172,44 @@ function measurePages(object $layout, object $profile): ?string
     }
 
     return PagesJsonFormatter::json($numbersByPage, $linesByPage, $sidesByPage);
+}
+
+/**
+ * The frame measure of a document: for every page the text frame measured on the page itself (null for a page with little
+ * body text) in per mille of the page height and whether a row of text stands in the header zone, in the footer zone and in a footnote area. Null when the layout has no
+ * text frames (the state has none).
+ */
+function measureFrames(object $layout, string $layoutXml): ?string
+{
+    $textFrames = $layout->textFrames ?? null;
+
+    if ($textFrames === null) {
+        return null;
+    }
+
+    $pages = [];
+
+    foreach ((new PopplerXmlLayoutReader())->readFragments($layoutXml) as $index => $page) {
+        $frame = $textFrames->measuredFrameOfPage($index);
+        $isOnPage = static fn(string $zone): bool => array_filter(
+            FragmentRows::of($page->fragments),
+            static function (array $row) use ($textFrames, $index, $zone): bool {
+                $top = min(array_map(static fn($fragment): float => $fragment->top, $row));
+                $height = max(array_map(static fn($fragment): float => $fragment->top + $fragment->height, $row)) - $top;
+
+                return $textFrames->$zone($index, $top, $height);
+            },
+        ) !== [];
+
+        $pages[] = [
+            'frame' => $frame === null ? null : FramesJsonFormatter::perMille($frame->top, $frame->textBottom, $page->height),
+            'hasHeader' => $isOnPage('isInHeaderZone'),
+            'hasFooter' => $isOnPage('isInFooterZone'),
+            'hasFootnotes' => $isOnPage('isInFootnoteArea'),
+        ];
+    }
+
+    return FramesJsonFormatter::json($pages);
 }
 
 /**

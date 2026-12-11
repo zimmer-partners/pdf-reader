@@ -50,6 +50,18 @@ final class TextFramesTest extends TestCase
         self::assertFalse(TextFrames::ofPages([$frame])->isInFootnoteArea(0, 1044.0, 12.0));
     }
 
+    public function testTheFrameMeasuredOnThePageItselfIsKeptApartFromTheFrameThatApplies(): void
+    {
+        $document = new PageFrame(top: 90.0, bodyBottom: 1000.0, textBottom: 1000.0, left: 50.0, right: 800.0, bodyLineHeight: 18.0);
+        $own = $this->frame();
+        $frames = TextFrames::ofPages([$document, $document], [$own, null]);
+
+        self::assertSame($own, $frames->measuredFrameOfPage(0));
+        self::assertNull($frames->measuredFrameOfPage(1));
+        self::assertNull($frames->measuredFrameOfPage(7));
+        self::assertSame($document, $frames->frameOfPage(1));
+    }
+
     public function testAPageWithoutAFrameAnswersFalseToEveryQuestion(): void
     {
         $frames = TextFrames::ofPages([null, $this->frame()], [$this->frame(), $this->frame()]);
