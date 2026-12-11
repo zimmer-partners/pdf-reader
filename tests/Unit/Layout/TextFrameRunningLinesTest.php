@@ -117,6 +117,22 @@ final class TextFrameRunningLinesTest extends TestCase
         self::assertTrue($frames->isInHeaderZone(2, 19.0, 13.0));
     }
 
+    public function testAPageNumberAboveARunningLabelAtTheFootIsRunningWhateverItsGapToTheTable(): void
+    {
+        // bl-afp-2027-2030 p405: "403" 20 px under the table, the label "Anhang" under it.
+        $pages = array_map(fn(int $index): PageFragments => $this->page([
+            ...$this->bodyRows(25, 100.0, (string) $index),
+            $this->row((string) (400 + $index), 601.0, size: 18.0, height: 20.0, left: 400.0),
+            $this->row('Anhang', 628.0, size: 21.0, height: 22.0, bold: true),
+        ]), range(0, 7));
+
+        $frames = $this->analyse($pages);
+
+        self::assertTrue($frames->isInFooterZone(3, 601.0, 20.0));
+        self::assertTrue($frames->isInFooterZone(3, 628.0, 22.0));
+        self::assertTrue($frames->isRunningPageNumber(3, 601.0, 20.0));
+    }
+
     public function testATitleSetAsLargeAsTheTextDirectlyAboveItStaysInsideTheFrameEvenWhenItRepeatsOnEveryPage(): void
     {
         // zh budget p4 to p11: the table title is the first row of every page and part of the table.
@@ -191,7 +207,7 @@ final class TextFrameRunningLinesTest extends TestCase
     {
         $rowsOfPage = array_map(fn(int $index): array => [[$this->row($index < 3 ? 'Kopf 1' . $index : 'Seite ' . $index, 20.0)], [$this->row('Text ' . chr(65 + $index), 100.0)]], range(0, 19));
 
-        $runningRows = RunningRows::ofPages($rowsOfPage);
+        $runningRows = RunningRows::ofPages($rowsOfPage, static fn(): bool => false);
 
         self::assertSame(0, $runningRows->countRunningRowsAtTop($rowsOfPage[0]));
         self::assertSame(1, $runningRows->countRunningRowsAtTop($rowsOfPage[10]));

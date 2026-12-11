@@ -101,7 +101,7 @@ final class TextFrameAnalysis
         $rowsOfPage = array_map(static fn(PageFragments $page): array => FragmentRows::of($page->fragments), $pages);
         $repeatedRowPositions = RepeatedRowPositions::ofPages($rowsOfPage);
         $footnoteRowFinder = new FootnoteRowFinder($repeatedRowPositions);
-        $runningRows = RunningRows::ofPages($rowsOfPage);
+        $runningRows = RunningRows::ofPages($rowsOfPage, $this->isPageNumberAtTheEdge(...));
 
         $documentStyle = BodyTextStyle::ofPages($pages);
         $runningRowsOfPage = [];
@@ -148,7 +148,7 @@ final class TextFrameAnalysis
         $headerRowCount = $this->countRunningRowsOf($rows, $runningRows->countRunningRowsAtTop($rows));
 
         for ($index = 0; $index < $headerRowCount; ++$index) {
-            $marks[] = new RunningRowMark(RowMeasure::topOf($rows[$index]), RowMeasure::bottomOf($rows[$index]), true, false);
+            $marks[] = new RunningRowMark(RowMeasure::topOf($rows[$index]), RowMeasure::bottomOf($rows[$index]), true, $this->isPageNumberRow($rows[$index]));
         }
 
         $first = $rows[0];
@@ -161,7 +161,7 @@ final class TextFrameAnalysis
         $footerRowCount = $this->countRunningRowsOf($reversedRows, $runningRows->countRunningRowsAtBottom($rows));
 
         for ($index = 0; $index < $footerRowCount; ++$index) {
-            $marks[] = new RunningRowMark(RowMeasure::topOf($reversedRows[$index]), RowMeasure::bottomOf($reversedRows[$index]), false, false);
+            $marks[] = new RunningRowMark(RowMeasure::topOf($reversedRows[$index]), RowMeasure::bottomOf($reversedRows[$index]), false, $this->isPageNumberRow($reversedRows[$index]));
         }
 
         $last = $reversedRows[0];
@@ -182,11 +182,24 @@ final class TextFrameAnalysis
     {
         $count = 0;
 
-        while ($count < $countedRows && RowMeasure::hasLettersOfRunningText($rowsFromTheEdge[$count])) {
+        while ($count < $countedRows && (RowMeasure::hasLettersOfRunningText($rowsFromTheEdge[$count]) || $this->isPageNumberRow($rowsFromTheEdge[$count]))) {
             ++$count;
         }
 
         return $count;
+    }
+
+    /**
+     * @param non-empty-list<TextFragment> $row
+     * @param non-empty-list<TextFragment> $rowBehind the row behind it, towards the text
+     */
+    private function isPageNumberAtTheEdge(array $row, array $rowBehind, bool $isHeader): bool
+    {
+        if (!$this->isPageNumberRow($row)) {
+            return false;
+        }
+
+        return $isHeader || !RowMeasure::continuesTheLineAbove($row, $rowBehind, RowMeasure::bottomOf($rowBehind) - RowMeasure::topOf($rowBehind));
     }
 
     /**

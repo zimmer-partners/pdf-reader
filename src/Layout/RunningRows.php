@@ -38,18 +38,21 @@ final readonly class RunningRows
      * @param array<string, true> $runningBottomKeys the keys of the rows at the bottom that run
      * @param array<string, true> $repeatingFirstKeys the keys of the first rows that stand on enough pages
      * @param array<string, true> $repeatingLastKeys the keys of the last rows that stand on enough pages
+     * @param \Closure(non-empty-list<TextFragment>, non-empty-list<TextFragment>, bool): bool $isPageNumber
      */
     private function __construct(
         private array $runningTopKeys,
         private array $runningBottomKeys,
         private array $repeatingFirstKeys,
         private array $repeatingLastKeys,
+        private \Closure $isPageNumber,
     ) {}
 
     /**
      * @param list<list<non-empty-list<TextFragment>>> $rowsOfPage the rows of every page from top to bottom
+     * @param \Closure(non-empty-list<TextFragment>, non-empty-list<TextFragment>, bool): bool $isPageNumber whether the row (the row behind it, towards the text; true for the top edge) is a page number: a page number is part of a chain of running rows wherever it stands in it, whatever its gap to the text (a footer "403" above the label "Anhang")
      */
-    public static function ofPages(array $rowsOfPage): self
+    public static function ofPages(array $rowsOfPage, \Closure $isPageNumber): self
     {
         $minimumPages = max(self::MIN_PAGES, (int) ceil(self::MIN_SHARE_OF_PAGES * count($rowsOfPage)));
         $running = [];
@@ -59,7 +62,7 @@ final readonly class RunningRows
             $rowsFromTheEdgeOfPage = array_map(static fn(array $rows): array => $edge === 'top' ? $rows : array_reverse($rows), $rowsOfPage);
             $pagesOfKey = self::collectPagesOfKeyAtTheEdge($rowsFromTheEdgeOfPage);
             $repeatingKeys = array_filter($pagesOfKey, static fn(array $pages): bool => count($pages) >= $minimumPages);
-            $apartPagesOfKey = self::collectPagesWhereTheKeyIsInTheChain($rowsFromTheEdgeOfPage, $repeatingKeys);
+            $apartPagesOfKey = self::collectPagesWhereTheKeyIsInTheChain($rowsFromTheEdgeOfPage, $repeatingKeys, $isPageNumber, $edge === 'top');
 
             $running[$edge] = [];
             foreach ($repeatingKeys as $key => $pages) {
@@ -71,7 +74,7 @@ final readonly class RunningRows
             $repeating[$edge] = self::collectKeysOfFirstRowsOnEnoughPages($rowsFromTheEdgeOfPage, $minimumPages);
         }
 
-        return new self($running['top'], $running['bottom'], $repeating['top'], $repeating['bottom']);
+        return new self($running['top'], $running['bottom'], $repeating['top'], $repeating['bottom'], $isPageNumber);
     }
 
     /**
@@ -81,7 +84,7 @@ final readonly class RunningRows
      */
     public function countRunningRowsAtTop(array $rows): int
     {
-        return $this->countRunningRows($rows, $this->runningTopKeys);
+        return $this->countRunningRows($rows, $this->runningTopKeys, true);
     }
 
     /**
@@ -89,7 +92,7 @@ final readonly class RunningRows
      */
     public function countRunningRowsAtBottom(array $rows): int
     {
-        return $this->countRunningRows(array_reverse($rows), $this->runningBottomKeys);
+        return $this->countRunningRows(array_reverse($rows), $this->runningBottomKeys, false);
     }
 
     /**
@@ -140,11 +143,12 @@ final readonly class RunningRows
      * @param list<non-empty-list<TextFragment>> $rowsFromTheEdge
      * @param array<string, true> $runningKeys
      */
-    private function countRunningRows(array $rowsFromTheEdge, array $runningKeys): int
+    private function countRunningRows(array $rowsFromTheEdge, array $runningKeys, bool $isTop): int
     {
         $count = 0;
 
-        while ($count < self::MAX_ROWS && isset($rowsFromTheEdge[$count + 1]) && isset($runningKeys[self::keyOf($rowsFromTheEdge[$count])])) {
+        while ($count < self::MAX_ROWS && isset($rowsFromTheEdge[$count + 1])
+            && (isset($runningKeys[self::keyOf($rowsFromTheEdge[$count])]) || ($this->isPageNumber)($rowsFromTheEdge[$count], $rowsFromTheEdge[$count + 1], $isTop))) {
             ++$count;
         }
 
@@ -198,18 +202,25 @@ final readonly class RunningRows
      *
      * @param list<list<non-empty-list<TextFragment>>> $rowsFromTheEdgeOfPage
      * @param array<string, array<int, true>> $repeatingKeys
+     * @param \Closure(non-empty-list<TextFragment>, non-empty-list<TextFragment>, bool): bool $isPageNumber
      *
      * @return array<string, array<int, true>> by key, the pages where it belongs to the chain
      */
-    private static function collectPagesWhereTheKeyIsInTheChain(array $rowsFromTheEdgeOfPage, array $repeatingKeys): array
+    private static function collectPagesWhereTheKeyIsInTheChain(array $rowsFromTheEdgeOfPage, array $repeatingKeys, \Closure $isPageNumber, bool $isTop): array
     {
         $apartPagesOfKey = [];
 
         foreach ($rowsFromTheEdgeOfPage as $pageIndex => $rows) {
             $chainLength = 0;
 
-            for ($place = 0; $place < self::MAX_ROWS && isset($rows[$place + 1]) && isset($repeatingKeys[self::keyOf($rows[$place])]); ++$place) {
-                if (self::isSetApart($rows[$place], $rows[$place + 1])) {
+            for ($place = 0; $place < self::MAX_ROWS && isset($rows[$place + 1]); ++$place) {
+                $isNumber = $isPageNumber($rows[$place], $rows[$place + 1], $isTop);
+
+                if (!$isNumber && !isset($repeatingKeys[self::keyOf($rows[$place])])) {
+                    break;
+                }
+
+                if ($isNumber || self::isSetApart($rows[$place], $rows[$place + 1])) {
                     $chainLength = $place + 1;
                 }
             }
