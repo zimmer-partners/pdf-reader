@@ -105,20 +105,16 @@ final class TextFrameRunningLinesTest extends TestCase
         self::assertSame(174.0, $frames->measuredFrameOfPage(4)?->top);
     }
 
-    public function testABoldRowSetSmallerThanTheBodyFarAboveTheTextIsNoHeading(): void
+    public function testTheRunningHeaderOfAChapterUnderTheCoveredLayerOfTheHeaderBeforeIsNoHeadingOnARealPage(): void
     {
-        // bs-budget-2027 p18: the running header of a chapter ("16 1 Übersicht", bold, 10 px against 11 px) below a covered layer of the header before it is no heading.
-        $pages = array_map(fn(int $index): PageFragments => $this->page([
-            $this->row('Schatten des Titels ' . chr(65 + $index), 19.0, size: 11.0, height: 13.0, bold: true),
-            $this->row('Titel des Kapitels ' . chr(65 + $index), 76.0, size: 10.0, height: 10.0, bold: true),
-            $this->row('Abweichungen ' . chr(65 + $index), 174.0, size: 11.0, height: 13.0, bold: true),
-            ...$this->bodyRows(25, 218.0, (string) $index, size: 11.0),
-        ]), range(0, 19));
+        // bs-budget-2027 p18: "2 1 Übersicht" shines through at 19, the running header "16 1 Übersicht" (bold, 10 px against 11 px) stands at 76.
+        $xml = (string) file_get_contents(__DIR__ . '/../../fixtures/layout/frames/bs-budget-2027-p16-p20.xml');
+        $layout = new \PdfReader\Layout\PopplerXmlLayoutReader()->read($xml);
+        $frames = $layout->textFrames;
 
-        $frames = $this->analyse($pages);
-
-        self::assertTrue($frames->isInHeaderZone(4, 76.0, 10.0));
-        self::assertSame(174.0, $frames->measuredFrameOfPage(4)?->top);
+        self::assertNotNull($frames);
+        self::assertTrue($frames->isInHeaderZone(2, 76.0, 10.0));
+        self::assertTrue($frames->isInHeaderZone(2, 19.0, 13.0));
     }
 
     public function testATitleSetAsLargeAsTheTextDirectlyAboveItStaysInsideTheFrameEvenWhenItRepeatsOnEveryPage(): void

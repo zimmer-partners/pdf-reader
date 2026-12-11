@@ -1,0 +1,580 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pdf2xml SYSTEM "pdf2xml.dtd">
+
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="16" position="absolute" top="0" left="0" height="1262" width="892">
+<fontspec id="0" size="21" family="RVOWRA+Arial" color="#ffffff"/>
+<fontspec id="1" size="18" family="RVOWRA+Arial" color="#ffffff"/>
+<fontspec id="2" size="9" family="MinionPro" color="#ffffff"/>
+<fontspec id="3" size="9" family="MinionPro" color="#000000"/>
+<fontspec id="4" size="11" family="HelveticaNeueLTPro-Bd" color="#63879c"/>
+<fontspec id="5" size="11" family="UtopiaStd" color="#231f20"/>
+<fontspec id="6" size="11" family="HelveticaNeueLTPro-Hv" color="#63879c"/>
+<fontspec id="7" size="9" family="MinionPro" color="#63879c"/>
+<fontspec id="8" size="7" family="f265c4+Theinhardt-Medium" color="#231f20"/>
+<fontspec id="9" size="7" family="0bcbc9+Theinhardt" color="#231f20"/>
+<fontspec id="10" size="15" family="HLYIQL+LCIRCLE10" color="#000000"/>
+<fontspec id="11" size="16" family="BQMDWK+NimbusSanL" color="#000000"/>
+<fontspec id="12" size="69" family="BQMDWK+NimbusSanL" color="#7092a7"/>
+<fontspec id="13" size="10" family="BQMDWK+NimbusSanL" color="#000000"/>
+<fontspec id="14" size="10" family="ZTHITU+NimbusSanL-Regu" color="#000000"/>
+<fontspec id="15" size="14" family="BQMDWK+NimbusSanL" color="#7092a7"/>
+<fontspec id="16" size="14" family="SZJAJK+Utopia" color="#000000"/>
+<fontspec id="17" size="11" family="ZTHITU+NimbusSanL-Regu" color="#7092a7"/>
+<fontspec id="18" size="11" family="BQMDWK+NimbusSanL" color="#7092a7"/>
+<fontspec id="19" size="18" family="BQMDWK+NimbusSanL" color="#000000"/>
+<fontspec id="20" size="15" family="BQMDWK+NimbusSanL" color="#7092a7"/>
+<fontspec id="21" size="10" family="BQMDWK+NimbusSanL" color="#ffffff"/>
+<fontspec id="22" size="275" family="BQMDWK+NimbusSanL" color="#ffffff"/>
+<fontspec id="23" size="69" family="BQMDWK+NimbusSanL" color="#ffffff"/>
+<fontspec id="24" size="14" family="BQMDWK+NimbusSanL" color="#000000"/>
+<fontspec id="25" size="14" family="TLZNIT+Utopia" color="#000000"/>
+<fontspec id="26" size="18" family="BQMDWK+NimbusSanL" color="#ffffff"/>
+<fontspec id="27" size="8" family="ZTHITU+NimbusSanL-Regu" color="#000000"/>
+<fontspec id="28" size="8" family="BQMDWK+NimbusSanL" color="#000000"/>
+<fontspec id="29" size="12" family="BQMDWK+NimbusSanL" color="#ffffff"/>
+<fontspec id="30" size="12" family="SZJAJK+Utopia" color="#000000"/>
+<fontspec id="31" size="12" family="BQMDWK+NimbusSanL" color="#000000"/>
+<fontspec id="32" size="13" family="GEOMAJ+SFRM0900" color="#000000"/>
+<fontspec id="33" size="12" family="BQMDWK+NimbusSanL" color="#7092a7"/>
+<fontspec id="34" size="9" family="VECFYJ+HelveticaLTPro" color="#000000"/>
+<fontspec id="35" size="9" family="VECFYJ+HelveticaLTPro" color="#000000"/>
+<fontspec id="36" size="9" family="LZIVHH+MSGothic" color="#000000"/>
+<fontspec id="37" size="12" family="YUOCEK+HelveticaLTPro,Bold" color="#4c6675"/>
+<fontspec id="38" size="14" family="VWJZRX+Fourier-Math-Symbols" color="#000000"/>
+<fontspec id="39" size="10" family="NRQDFX+NimbusSanL" color="#ffffff"/>
+<fontspec id="40" size="10" family="UWZNYH+HelveticaLTPro" color="#000000"/>
+<fontspec id="41" size="9" family="UWZNYH+HelveticaLTPro" color="#000000"/>
+<fontspec id="42" size="12" family="RUVQAG+HelveticaLTPro,Bold" color="#4c6675"/>
+<fontspec id="43" size="6" family="UWZNYH+HelveticaLTPro" color="#000000"/>
+<fontspec id="44" size="10" family="SZJAJK+Utopia" color="#000000"/>
+<fontspec id="45" size="11" family="HelveticaNeueLTPro-Bd" color="#231f20"/>
+<fontspec id="46" size="11" family="IIXCUY+HelveticaNeueLTPro" color="#1f1915"/>
+<fontspec id="47" size="11" family="HelveticaNeueLTPro-Bd" color="#ffffff"/>
+<fontspec id="48" size="9" family="IIXCUY+HelveticaNeueLTPro" color="#231f20"/>
+<fontspec id="49" size="11" family="UtopiaStd-Capt" color="#231f20"/>
+<fontspec id="50" size="11" family="IIXCUY+HelveticaNeueLTPro" color="#231f20"/>
+<fontspec id="51" size="11" family="HelveticaNeueLTPro-Bd" color="#ffffff"/>
+<fontspec id="52" size="9" family="DLNGQY+HelveticaLTPro" color="#000000"/>
+<fontspec id="53" size="9" family="DLNGQY+HelveticaLTPro" color="#000000"/>
+<fontspec id="54" size="12" family="HMVTGA+HelveticaLTPro,Bold" color="#7093a7"/>
+<fontspec id="55" size="10" family="DLNGQY+HelveticaLTPro" color="#000000"/>
+<fontspec id="56" size="9" family="FCONOB+HelveticaLTPro" color="#000000"/>
+<fontspec id="57" size="12" family="DXNMGP+HelveticaLTPro,Bold" color="#7093a7"/>
+<fontspec id="58" size="10" family="FCONOB+HelveticaLTPro" color="#000000"/>
+<fontspec id="59" size="9" family="RVJETV+HelveticaLTPro" color="#000000"/>
+<fontspec id="60" size="12" family="RQPEUU+HelveticaLTPro,Bold" color="#7093a7"/>
+<fontspec id="61" size="9" family="HDHGRX+HelveticaLTPro" color="#000000"/>
+<fontspec id="62" size="12" family="IULTVN+HelveticaLTPro,Bold" color="#7093a7"/>
+<fontspec id="63" size="9" family="AVCGRK+HelveticaLTPro" color="#000000"/>
+<fontspec id="64" size="9" family="AVCGRK+HelveticaLTPro" color="#000000"/>
+<fontspec id="65" size="12" family="UDJLGP+HelveticaLTPro,Bold" color="#4c6675"/>
+<fontspec id="66" size="6" family="AVCGRK+HelveticaLTPro" color="#000000"/>
+<fontspec id="67" size="9" family="WVPFXS+HelveticaLTPro" color="#000000"/>
+<fontspec id="68" size="9" family="WVPFXS+HelveticaLTPro" color="#000000"/>
+<fontspec id="69" size="12" family="VPKGGE+HelveticaLTPro,Bold" color="#4c6675"/>
+<fontspec id="70" size="9" family="GIREBX+HelveticaLTPro" color="#000000"/>
+<fontspec id="71" size="10" family="GIREBX+HelveticaLTPro" color="#000000"/>
+<fontspec id="72" size="10" family="LZIVHH+MSGothic" color="#000000"/>
+<fontspec id="73" size="12" family="TCCNEO+HelveticaLTPro,Bold" color="#4c6675"/>
+<fontspec id="74" size="9" family="YIZTDE+HelveticaLTPro" color="#000000"/>
+<fontspec id="75" size="9" family="YIZTDE+HelveticaLTPro" color="#000000"/>
+<fontspec id="76" size="12" family="CLYART+HelveticaLTPro,Bold" color="#4c6675"/>
+<fontspec id="77" size="15" family="UDYJBV+SFRM1000" color="#000000"/>
+<fontspec id="78" size="9" family="XGAAXG+HelveticaLTPro" color="#000000"/>
+<fontspec id="79" size="9" family="XGAAXG+HelveticaLTPro" color="#000000"/>
+<fontspec id="80" size="12" family="YSEMHA+HelveticaLTPro,Bold" color="#4c6675"/>
+<fontspec id="81" size="9" family="TYOSSC+HelveticaLTPro" color="#000000"/>
+<fontspec id="82" size="9" family="TYOSSC+HelveticaLTPro" color="#000000"/>
+<fontspec id="83" size="12" family="SMKDDL+HelveticaLTPro,Bold" color="#4c6675"/>
+<fontspec id="84" size="8" family="SZJAJK+Utopia" color="#000000"/>
+<fontspec id="85" size="10" family="JWJCHP+SFRB0700" color="#000000"/>
+<fontspec id="86" size="11" family="SZJAJK+Utopia" color="#000000"/>
+<fontspec id="87" size="10" family="BQMDWK+NimbusSanL" color="#7092a7"/>
+<fontspec id="88" size="10" family="ZTHITU+NimbusSanL-Regu" color="#7092a7"/>
+<fontspec id="89" size="10" family="XCYUMM+NimbusSanL-Regu" color="#000000"/>
+<fontspec id="90" size="8" family="ABCDEE+HELVETICA LT PRO,Bold" color="#ffffff"/>
+<fontspec id="91" size="8" family="ABCDEE+HELVETICA LT PRO,Bold" color="#000000"/>
+<fontspec id="92" size="8" family="QTDOGB+Arial,Bold" color="#000000"/>
+<fontspec id="93" size="8" family="KHDUOD+Arial" color="#000000"/>
+<fontspec id="94" size="14" family="OXEUBI+Utopia" color="#000000"/>
+<fontspec id="95" size="9" family="ZTHITU+NimbusSanL-Regu" color="#000000"/>
+<fontspec id="96" size="8" family="DDIZMY+HelveticaLTPro" color="#ffffff"/>
+<fontspec id="97" size="8" family="DDIZMY+HelveticaLTPro" color="#000000"/>
+<fontspec id="98" size="8" family="Arial" color="#ffffff"/>
+<fontspec id="99" size="8" family="Arial" color="#000000"/>
+<fontspec id="100" size="8" family="ArialMT" color="#000000"/>
+<fontspec id="101" size="8" family="BCDEEE+Calibri" color="#000000"/>
+<fontspec id="102" size="8" family="ArialMT" color="#000000"/>
+<fontspec id="103" size="9" family="SZJAJK+Utopia" color="#000000"/>
+<fontspec id="104" size="9" family="BCDEEE+ArialMT" color="#000000"/>
+<fontspec id="105" size="9" family="BCDEEE+ArialMT" color="#000000"/>
+<fontspec id="106" size="11" family="BCDFEE+Arial" color="#7092a7"/>
+<fontspec id="107" size="8" family="BCDEEE+ArialMT" color="#000000"/>
+	<fontspec id="40" size="10" family="UWZNYH+HelveticaLTPro" color="#000000"/>
+	<fontspec id="41" size="9" family="UWZNYH+HelveticaLTPro" color="#000000"/>
+	<fontspec id="42" size="12" family="RUVQAG+HelveticaLTPro,Bold" color="#4c6675"/>
+	<fontspec id="43" size="6" family="UWZNYH+HelveticaLTPro" color="#000000"/>
+<text top="-13" left="-44" width="15" height="19" font="10">i</text>
+<text top="-58" left="0" width="15" height="19" font="10">i</text>
+<text top="-13" left="938" width="15" height="19" font="10">i</text>
+<text top="-58" left="893" width="15" height="19" font="10">i</text>
+<text top="1249" left="-44" width="15" height="19" font="10">i</text>
+<text top="1293" left="0" width="15" height="19" font="10">i</text>
+<text top="1249" left="938" width="15" height="19" font="10">i</text>
+<text top="1293" left="893" width="15" height="19" font="10">i</text>
+<text top="76" left="77" width="11" height="10" font="13"><b>14</b></text>
+<text top="76" left="285" width="58" height="10" font="13"><b>1 Übersicht</b></text>
+<text top="254" left="134" width="0" height="10" font="40">5</text>
+<text top="249" left="134" width="0" height="10" font="40">7</text>
+<text top="243" left="134" width="0" height="10" font="40">3</text>
+<text top="347" left="171" width="0" height="10" font="40">2</text>
+<text top="342" left="171" width="0" height="10" font="40">4</text>
+<text top="336" left="171" width="0" height="10" font="40">8</text>
+<text top="328" left="207" width="0" height="10" font="40">2</text>
+<text top="322" left="207" width="0" height="10" font="40">7</text>
+<text top="317" left="207" width="0" height="10" font="40">0</text>
+<text top="276" left="243" width="0" height="10" font="40">4</text>
+<text top="270" left="243" width="0" height="10" font="40">9</text>
+<text top="265" left="243" width="0" height="10" font="40">8</text>
+<text top="280" left="279" width="0" height="10" font="40">4</text>
+<text top="275" left="279" width="0" height="10" font="40">8</text>
+<text top="269" left="279" width="0" height="10" font="40">2</text>
+<text top="297" left="316" width="0" height="10" font="40">4</text>
+<text top="291" left="316" width="0" height="10" font="40">2</text>
+<text top="286" left="316" width="0" height="10" font="40">5</text>
+<text top="330" left="352" width="0" height="10" font="40">3</text>
+<text top="324" left="352" width="0" height="10" font="40">0</text>
+<text top="319" left="352" width="0" height="10" font="40">8</text>
+<text top="339" left="388" width="0" height="10" font="40">2</text>
+<text top="333" left="388" width="0" height="10" font="40">7</text>
+<text top="328" left="388" width="0" height="10" font="40">8</text>
+<text top="337" left="425" width="0" height="10" font="40">2</text>
+<text top="331" left="425" width="0" height="10" font="40">8</text>
+<text top="326" left="425" width="0" height="10" font="40">4</text>
+<text top="340" left="461" width="0" height="10" font="40">2</text>
+<text top="334" left="461" width="0" height="10" font="40">7</text>
+<text top="329" left="461" width="0" height="10" font="40">3</text>
+<text top="299" left="497" width="0" height="10" font="40">4</text>
+<text top="293" left="497" width="0" height="10" font="40">1</text>
+<text top="288" left="497" width="0" height="10" font="40">7</text>
+<text top="298" left="533" width="0" height="10" font="40">4</text>
+<text top="292" left="533" width="0" height="10" font="40">2</text>
+<text top="287" left="533" width="0" height="10" font="40">1</text>
+<text top="310" left="570" width="0" height="10" font="40">3</text>
+<text top="304" left="570" width="0" height="10" font="40">7</text>
+<text top="299" left="570" width="0" height="10" font="40">9</text>
+<text top="299" left="606" width="0" height="10" font="40">4</text>
+<text top="293" left="606" width="0" height="10" font="40">1</text>
+<text top="288" left="606" width="0" height="10" font="40">7</text>
+<text top="262" left="642" width="0" height="10" font="40">5</text>
+<text top="257" left="642" width="0" height="10" font="40">4</text>
+<text top="251" left="642" width="0" height="10" font="40">6</text>
+<text top="271" left="678" width="0" height="10" font="40">5</text>
+<text top="266" left="678" width="0" height="10" font="40">1</text>
+<text top="260" left="678" width="0" height="10" font="40">3</text>
+<text top="278" left="715" width="0" height="10" font="40">4</text>
+<text top="273" left="715" width="0" height="10" font="40">8</text>
+<text top="267" left="715" width="0" height="10" font="40">9</text>
+<text top="290" left="751" width="0" height="10" font="40">4</text>
+<text top="284" left="751" width="0" height="10" font="40">4</text>
+<text top="279" left="751" width="0" height="10" font="40">9</text>
+<text top="285" left="787" width="0" height="10" font="40">4</text>
+<text top="279" left="787" width="0" height="10" font="40">6</text>
+<text top="274" left="787" width="0" height="10" font="40">5</text>
+<text top="457" left="88" width="19" height="9" font="41">-100</text>
+<text top="428" left="101" width="5" height="9" font="41">0</text>
+<text top="400" left="91" width="16" height="9" font="41">100</text>
+<text top="371" left="91" width="16" height="9" font="41">200</text>
+<text top="343" left="91" width="16" height="9" font="41">300</text>
+<text top="314" left="91" width="16" height="9" font="41">400</text>
+<text top="286" left="91" width="16" height="9" font="41">500</text>
+<text top="257" left="91" width="16" height="9" font="41">600</text>
+<text top="229" left="91" width="16" height="9" font="41">700</text>
+<text top="463" left="122" width="9" height="9" font="36">│</text>
+<text top="465" left="131" width="10" height="9" font="41">12</text>
+<text top="463" left="158" width="9" height="9" font="36">│</text>
+<text top="465" left="167" width="10" height="9" font="41">13</text>
+<text top="463" left="194" width="9" height="9" font="36">│</text>
+<text top="465" left="204" width="10" height="9" font="41">14</text>
+<text top="463" left="231" width="9" height="9" font="36">│</text>
+<text top="465" left="240" width="10" height="9" font="41">15</text>
+<text top="463" left="267" width="9" height="9" font="36">│</text>
+<text top="465" left="276" width="10" height="9" font="41">16</text>
+<text top="463" left="303" width="9" height="9" font="36">│</text>
+<text top="465" left="312" width="10" height="9" font="41">17</text>
+<text top="463" left="339" width="9" height="9" font="36">│</text>
+<text top="465" left="349" width="10" height="9" font="41">18</text>
+<text top="463" left="376" width="9" height="9" font="36">│</text>
+<text top="465" left="385" width="10" height="9" font="41">19</text>
+<text top="463" left="412" width="9" height="9" font="36">│</text>
+<text top="465" left="421" width="10" height="9" font="41">20</text>
+<text top="463" left="448" width="9" height="9" font="36">│</text>
+<text top="465" left="457" width="10" height="9" font="41">21</text>
+<text top="463" left="484" width="9" height="9" font="36">│</text>
+<text top="465" left="494" width="10" height="9" font="41">22</text>
+<text top="463" left="521" width="9" height="9" font="36">│</text>
+<text top="465" left="530" width="10" height="9" font="41">23</text>
+<text top="463" left="557" width="9" height="9" font="36">│</text>
+<text top="465" left="566" width="10" height="9" font="41">24</text>
+<text top="463" left="593" width="9" height="9" font="36">│</text>
+<text top="465" left="602" width="10" height="9" font="41">25</text>
+<text top="463" left="626" width="9" height="9" font="36">│</text>
+<text top="465" left="636" width="17" height="9" font="41">26B</text>
+<text top="463" left="663" width="9" height="9" font="36">│</text>
+<text top="465" left="672" width="17" height="9" font="41">27B</text>
+<text top="463" left="699" width="9" height="9" font="36">│</text>
+<text top="465" left="708" width="17" height="9" font="41">28P</text>
+<text top="463" left="735" width="9" height="9" font="36">│</text>
+<text top="465" left="744" width="17" height="9" font="41">29P</text>
+<text top="463" left="771" width="9" height="9" font="36">│</text>
+<text top="465" left="781" width="17" height="9" font="41">30P</text>
+<text top="201" left="84" width="353" height="12" font="42"><b>SALDO DER INVESTITIONSRECHNUNG (IN MIO. FRANKEN)</b></text>
+<text top="489" left="165" width="152" height="6" font="43">Investitionen ohne Spitäler, Darlehen und Beteiligungen</text>
+<text top="489" left="389" width="76" height="6" font="43">Darlehen und Beteiligungen</text>
+<text top="554" left="77" width="110" height="11" font="33"><b>WEITERHIN HOHES</b></text>
+<text top="571" left="77" width="125" height="11" font="33"><b>INVESTITIONSNIVEAU</b></text>
+<text top="552" left="285" width="523" height="13" font="16">Im Jahr 2027 sind Investitionen von 513 Mio. Franken geplant. Das Investitionsniveau</text>
+<text top="572" left="285" width="523" height="13" font="16">ist nach wie vor hoch. Im Budget 2027 sind Tranchen für verschiedene Grossprojek-</text>
+<text top="592" left="285" width="523" height="13" font="16">te eingestellt: 88 Mio. Franken für die Beschaffung von Elektrobussen und 31 Mio.</text>
+<text top="611" left="285" width="523" height="13" font="16">Franken für Gleisanlagen. Für die Sanierung des Spiegelhofs sind 22 Mio. Franken</text>
+<text top="631" left="285" width="523" height="13" font="16">vorgesehen und je 19 Mio. Franken für den Ausbau der Fernwärme und den Neubau</text>
+<text top="651" left="285" width="523" height="13" font="16">NMB/Staatsarchiv. Für die Schulhäuser Kleinhüningen und Walkeweg sind 32 Mio.</text>
+<text top="671" left="285" width="523" height="13" font="16">Franken eingestellt. Das hohe Investitionsvolumen kann der Kanton zu 58% selbst</text>
+<text top="691" left="285" width="75" height="13" font="16">finanzieren.</text>
+</page>
+<page number="17" position="absolute" top="0" left="0" height="1262" width="892">
+	<fontspec id="44" size="10" family="SZJAJK+Utopia" color="#000000"/>
+<text top="173" left="883" width="6" height="10" font="21"><b>1</b></text>
+<text top="173" left="883" width="6" height="10" font="21"><b>1</b></text>
+<text top="-13" left="-44" width="15" height="19" font="10">i</text>
+<text top="-58" left="0" width="15" height="19" font="10">i</text>
+<text top="-13" left="938" width="15" height="19" font="10">i</text>
+<text top="-58" left="893" width="15" height="19" font="10">i</text>
+<text top="1249" left="-44" width="15" height="19" font="10">i</text>
+<text top="1293" left="0" width="15" height="19" font="10">i</text>
+<text top="1249" left="938" width="15" height="19" font="10">i</text>
+<text top="1293" left="893" width="15" height="19" font="10">i</text>
+<text top="76" left="293" width="94" height="10" font="14">1.3 Erfolgsrechnung</text>
+<text top="76" left="805" width="11" height="10" font="13"><b>15</b></text>
+<text top="172" left="293" width="176" height="17" font="19"><b>1.3 Erfolgsrechnung</b></text>
+<text top="232" left="293" width="523" height="13" font="16">Die Erfolgsrechnung weist mit einem Betriebsaufwand von knapp 6.1 Mrd. Franken</text>
+<text top="252" left="293" width="523" height="13" font="16">ein Betriebsergebnis von -257.2 Mio. Franken auf. Mit dem Finanzergebnis von 300.4</text>
+<text top="272" left="293" width="523" height="13" font="16">Mio. Franken ergibt sich ein Gesamtergebnis von 43.2 Mio. Franken. Das Gesamter-</text>
+<text top="292" left="293" width="515" height="13" font="16">gebnis 2027 fällt um 42.5 Mio. Franken besser aus als das Budget 2026 (0.6 Mio. Fr.).</text>
+<text top="312" left="293" width="523" height="13" font="16">Betriebsaufwand und -ertrag steigen im Vergleich zur Rechnung 2025 und zum</text>
+<text top="331" left="293" width="523" height="13" font="16">Budget 2026 an, bleiben jedoch insgesamt saldoneutral. Dieser Anstieg ist auf die</text>
+<text top="351" left="293" width="523" height="13" font="16">im Standortpaket vorgesehenen zwei neuen Fonds zur Standortförderung zurückzu-</text>
+<text top="371" left="293" width="523" height="13" font="16">führen. Im Budget 2027 ist für die Äufnung dieser Fonds ein Aufwand von 500 Mio.</text>
+<text top="391" left="293" width="523" height="13" font="16">Franken vorgesehen, der erfolgswirksam verbucht wird. Dies sind 100 Mio. Franken</text>
+<text top="411" left="293" width="523" height="13" font="16">mehr als im Budget 2026. Die Auszahlung der Fondsmittel erhöht den Aufwand um</text>
+<text top="430" left="293" width="160" height="13" font="16">weitere 100 Mio. Franken.</text>
+<text top="487" left="91" width="82" height="10" font="21"><b>Erfolgsrechnung</b></text>
+<text top="506" left="85" width="56" height="8" font="27">in Mio. Franken</text>
+<text top="506" left="504" width="18" height="8" font="27">2025</text>
+<text top="506" left="577" width="18" height="8" font="27">2026</text>
+<text top="506" left="651" width="18" height="8" font="28"><b>2027</b></text>
+<text top="506" left="760" width="54" height="8" font="27">Abweichungen</text>
+<text top="525" left="485" width="38" height="8" font="27">Rechnung</text>
+<text top="525" left="570" width="26" height="8" font="27">Budget</text>
+<text top="525" left="641" width="28" height="8" font="28"><b>Budget</b></text>
+<text top="525" left="783" width="32" height="8" font="27">B27/B26</text>
+<text top="553" left="85" width="79" height="10" font="44">Betriebsaufwand</text>
+<text top="553" left="485" width="37" height="10" font="44">-5’190.4</text>
+<text top="553" left="559" width="37" height="10" font="44">-5’719.2</text>
+<text top="553" left="632" width="37" height="10" font="44">-6’057.1</text>
+<text top="553" left="714" width="29" height="10" font="44">-337.9</text>
+<text top="553" left="788" width="26" height="10" font="44">-5.9%</text>
+<text top="572" left="85" width="66" height="10" font="44">Betriebsertrag</text>
+<text top="572" left="489" width="33" height="10" font="44">4’841.9</text>
+<text top="572" left="563" width="33" height="10" font="44">5’438.7</text>
+<text top="572" left="636" width="33" height="10" font="44">5’799.9</text>
+<text top="572" left="718" width="25" height="10" font="44">361.2</text>
+<text top="572" left="792" width="22" height="10" font="44">6.6%</text>
+<text top="591" left="85" width="84" height="10" font="13"><b>Betriebsergebnis</b></text>
+<text top="591" left="493" width="29" height="10" font="13"><b>-348.5</b></text>
+<text top="591" left="566" width="29" height="10" font="13"><b>-280.5</b></text>
+<text top="591" left="640" width="29" height="10" font="13"><b>-257.2</b></text>
+<text top="591" left="722" width="20" height="10" font="13"><b>23.2</b></text>
+<text top="591" left="791" width="23" height="10" font="13"><b>8.3%</b></text>
+<text top="621" left="85" width="76" height="10" font="13"><b>Finanzergebnis</b></text>
+<text top="621" left="497" width="26" height="10" font="13"><b>360.4</b></text>
+<text top="621" left="570" width="26" height="10" font="13"><b>281.1</b></text>
+<text top="621" left="643" width="26" height="10" font="13"><b>300.4</b></text>
+<text top="621" left="722" width="20" height="10" font="13"><b>19.3</b></text>
+<text top="621" left="791" width="23" height="10" font="13"><b>6.9%</b></text>
+<text top="651" left="85" width="81" height="10" font="13"><b>Gesamtergebnis</b></text>
+<text top="651" left="502" width="20" height="10" font="13"><b>11.9</b></text>
+<text top="651" left="581" width="14" height="10" font="13"><b>0.6</b></text>
+<text top="651" left="649" width="20" height="10" font="13"><b>43.2</b></text>
+<text top="651" left="722" width="20" height="10" font="13"><b>42.5</b></text>
+<text top="651" left="773" width="41" height="10" font="13"><b>&gt;100.0%</b></text>
+<text top="692" left="293" width="523" height="13" font="16">Nachfolgend werden grössere Veränderungen in der Erfolgsrechnung gegenüber dem</text>
+<text top="711" left="293" width="523" height="13" font="16">Budget des Vorjahres erläutert. Der Kanton Basel-Stadt unterscheidet das Betriebs-</text>
+<text top="731" left="293" width="523" height="13" font="16">ergebnis in ein Zweckgebundenes Betriebsergebnis, ein Nichtzweckgebundenes Be-</text>
+<text top="751" left="293" width="523" height="13" font="16">triebsergebnis und Abschreibungen auf Grossinvestitionen und grossen Investitions-</text>
+<text top="771" left="293" width="523" height="13" font="16">beiträgen im Verwaltungsvermögen. Für die Departemente und Dienststellen ist vor</text>
+<text top="791" left="293" width="523" height="13" font="16">allem das Zweckgebundene Betriebsergebnis relevant, da es die eigentliche Budget-</text>
+<text top="810" left="293" width="523" height="13" font="16">vorgabe darstellt. Im Nichtzweckgebundenen Betriebsergebnis sind z. B. allgemeine</text>
+<text top="830" left="293" width="439" height="13" font="16">Steuererträge und Transferleistungen vom und an den Bund enthalten.</text>
+<text top="172" left="884" width="0" height="10" font="39"><b>1</b></text>
+</page>
+<page number="18" position="absolute" top="0" left="0" height="1262" width="892">
+	<fontspec id="45" size="11" family="HelveticaNeueLTPro-Bd" color="#231f20"/>
+	<fontspec id="46" size="11" family="IIXCUY+HelveticaNeueLTPro" color="#1f1915"/>
+	<fontspec id="47" size="11" family="HelveticaNeueLTPro-Bd" color="#ffffff"/>
+	<fontspec id="48" size="9" family="IIXCUY+HelveticaNeueLTPro" color="#231f20"/>
+	<fontspec id="49" size="11" family="UtopiaStd-Capt" color="#231f20"/>
+<text top="-13" left="-44" width="15" height="19" font="10">i</text>
+<text top="-58" left="0" width="15" height="19" font="10">i</text>
+<text top="-13" left="938" width="15" height="19" font="10">i</text>
+<text top="-58" left="893" width="15" height="19" font="10">i</text>
+<text top="1249" left="-44" width="15" height="19" font="10">i</text>
+<text top="1293" left="0" width="15" height="19" font="10">i</text>
+<text top="1249" left="938" width="15" height="19" font="10">i</text>
+<text top="1293" left="893" width="15" height="19" font="10">i</text>
+<text top="76" left="77" width="11" height="10" font="13"><b>16</b></text>
+<text top="76" left="285" width="58" height="10" font="13"><b>1 Übersicht</b></text>
+<text top="19" left="78" width="12" height="13" font="45"><b>2 </b></text>
+<text top="19" left="287" width="64" height="13" font="45"><b>1 Übersicht</b></text>
+<text top="972" left="768" width="36" height="13" font="46">– 112.6</text>
+<text top="333" left="764" width="27" height="13" font="46">–12.0</text>
+<text top="352" left="765" width="26" height="13" font="46">–11.8</text>
+<text top="372" left="764" width="27" height="13" font="46">–10.6</text>
+<text top="391" left="764" width="27" height="13" font="46">–10.3</text>
+<text top="410" left="768" width="24" height="13" font="46">– 5.5</text>
+<text top="429" left="769" width="23" height="13" font="46">– 5.1</text>
+<text top="448" left="768" width="24" height="13" font="46">– 3.8</text>
+<text top="468" left="768" width="23" height="13" font="46">– 3.7</text>
+<text top="487" left="768" width="24" height="13" font="46">– 3.4</text>
+<text top="506" left="767" width="24" height="13" font="46">– 3.2</text>
+<text top="525" left="768" width="24" height="13" font="46">– 3.0</text>
+<text top="544" left="768" width="24" height="13" font="46">– 2.9</text>
+<text top="564" left="768" width="24" height="13" font="46">– 2.5</text>
+<text top="583" left="768" width="24" height="13" font="46">– 2.3</text>
+<text top="602" left="768" width="24" height="13" font="46">– 2.2</text>
+<text top="621" left="768" width="24" height="13" font="46">– 2.2</text>
+<text top="640" left="768" width="23" height="13" font="46">– 2.0</text>
+<text top="660" left="768" width="23" height="13" font="46">– 2.0</text>
+<text top="679" left="768" width="23" height="13" font="46">– 2.0</text>
+<text top="698" left="768" width="23" height="13" font="46">– 1.8</text>
+<text top="717" left="769" width="23" height="13" font="46">– 1.7</text>
+<text top="736" left="771" width="21" height="13" font="46">–1.6</text>
+<text top="756" left="770" width="21" height="13" font="46">–1.5</text>
+<text top="775" left="770" width="21" height="13" font="46">–1.5</text>
+<text top="794" left="771" width="21" height="13" font="46">–1.4</text>
+<text top="813" left="770" width="21" height="13" font="46">–1.3</text>
+<text top="833" left="772" width="20" height="13" font="46">–1.1</text>
+<text top="852" left="771" width="21" height="13" font="46">–1.0</text>
+<text top="871" left="771" width="21" height="13" font="46">–1.0</text>
+<text top="890" left="771" width="21" height="13" font="46">–1.0</text>
+<text top="909" left="771" width="21" height="13" font="46">–1.0</text>
+<text top="929" left="771" width="21" height="13" font="46">–1.0</text>
+<text top="948" left="764" width="28" height="13" font="46">–16.2</text>
+<text top="218" left="732" width="23" height="13" font="46">+4.5</text>
+<text top="237" left="732" width="22" height="13" font="46">+2.0</text>
+<text top="257" left="733" width="21" height="13" font="46">+1.3</text>
+<text top="276" left="734" width="20" height="13" font="46">+1.1</text>
+<text top="295" left="733" width="21" height="13" font="46">+1.0</text>
+<text top="314" left="733" width="21" height="13" font="46">+1.0</text>
+<text top="174" left="82" width="280" height="13" font="47"><b>Abweichungen Zweckgebundenes Betriebsergebnis</b></text>
+<text top="193" left="78" width="63" height="11" font="48">In Mio. Franken</text>
+<text top="193" left="711" width="40" height="11" font="48">belastend</text>
+<text top="193" left="764" width="42" height="11" font="48">entlastend</text>
+<text top="219" left="78" width="111" height="13" font="5">Prämienverbilligungen</text>
+<text top="238" left="78" width="82" height="13" font="5">Behindertenhilfe</text>
+<text top="258" left="78" width="88" height="13" font="5">KV Handelsschule</text>
+<text top="277" left="78" width="174" height="13" font="5">Clinnova – Innovation in Healthcare</text>
+<text top="296" left="78" width="97" height="13" font="5">Betriebsbeitrag BPG</text>
+<text top="315" left="78" width="107" height="13" font="5">Ergänzungsleistungen</text>
+<text top="334" left="78" width="69" height="13" font="5">Schülerzahlen</text>
+<text top="354" left="78" width="200" height="13" font="5">Teuerung auf Personal und Staatsbeiträge</text>
+<text top="373" left="78" width="50" height="13" font="5">Sozialhilfe</text>
+<text top="392" left="78" width="292" height="13" font="5">Entlastungspaket 2027 Bund, Bundespauschalen Asylbereich</text>
+<text top="411" left="78" width="180" height="13" font="5">Stabilität und Betrieb IT-Infrastruktur</text>
+<text top="430" left="78" width="185" height="13" font="5">Stationäre Behandlungen gemäss KVG</text>
+<text top="450" left="78" width="202" height="13" font="5">Neuausrichtung IT-Governance und IT BS</text>
+<text top="469" left="78" width="77" height="13" font="5">Tagesstrukturen</text>
+<text top="488" left="78" width="174" height="13" font="5">Umsetzung 1% gegen globale Armut</text>
+<text top="507" left="78" width="233" height="13" font="5">Unterhalt Liegenschaften Verwaltungsvermögen</text>
+<text top="526" left="78" width="173" height="13" font="5">Stellvertretungskosten Volksschulen</text>
+<text top="546" left="78" width="150" height="13" font="5">Straf- und Massnahmenvollzug</text>
+<text top="565" left="78" width="164" height="13" font="5">Globalbudget öffentlicher Verkehr</text>
+<text top="584" left="78" width="98" height="13" font="5">Betrieb Schulbauten</text>
+<text top="603" left="78" width="114" height="13" font="5">Restfinanzierung Spitex</text>
+<text top="622" left="78" width="180" height="13" font="5">Massnahmenpaket integrative Schule</text>
+<text top="642" left="78" width="116" height="13" font="5">Verstärkte Massnahmen</text>
+<text top="662" left="78" width="196" height="13" font="5">Projektfinanzierung ReoS und Justitia 4.0</text>
+<text top="681" left="78" width="200" height="13" font="49">Digitale Services und neue Technologien</text>
+<text top="700" left="78" width="99" height="13" font="49">Sexualisierte Gewalt</text>
+<text top="719" left="78" width="121" height="13" font="5">Standortförderungsfonds</text>
+<text top="738" left="78" width="185" height="13" font="5">Gesundheitsdatenraum Initialisierung</text>
+<text top="758" left="78" width="75" height="13" font="5">Kulturangebote</text>
+<text top="777" left="78" width="58" height="13" font="5">Jugendhilfe </text>
+<text top="796" left="78" width="91" height="13" font="5">Pflegekosten Heim</text>
+<text top="815" left="78" width="194" height="13" font="5">Neue Gebührenregelung im Bürgerrecht</text>
+<text top="834" left="78" width="220" height="13" font="5">Softwarelizenzen und IT-Dienstleistungen ED</text>
+<text top="854" left="78" width="94" height="13" font="5">Globalbudget NMB</text>
+<text top="873" left="78" width="183" height="13" font="5">Mindereinnahmen Staatsanwaltschaft</text>
+<text top="892" left="78" width="249" height="13" font="5">Erhöhung Sicherheit durch Stärkung der Prävention</text>
+<text top="911" left="78" width="35" height="13" font="5">Bussen</text>
+<text top="930" left="78" width="77" height="13" font="5">Tagesbetreuung</text>
+<text top="950" left="78" width="114" height="13" font="5">Saldo übrige Positionen</text>
+<text top="976" left="78" width="269" height="13" font="45"><b>Veränderung Zweckgebundenes Betriebsergebnis</b></text>
+<text top="1230" left="16" width="178" height="12" font="3">tabelle_wichtigste_abweichungen_bb_27.indd   2</text>
+<text top="1230" left="16" width="178" height="12" font="3">tabelle_wichtigste_abweichungen_bb_27.indd   2</text>
+<text top="1230" left="802" width="75" height="12" font="3">19.08.2026   14:19:34</text>
+<text top="1230" left="802" width="75" height="12" font="3">19.08.2026   14:19:34</text>
+</page>
+<page number="19" position="absolute" top="0" left="0" height="1262" width="892">
+<text top="173" left="883" width="6" height="10" font="21"><b>1</b></text>
+<text top="173" left="883" width="6" height="10" font="21"><b>1</b></text>
+<text top="-13" left="-44" width="15" height="19" font="10">i</text>
+<text top="-58" left="0" width="15" height="19" font="10">i</text>
+<text top="-13" left="938" width="15" height="19" font="10">i</text>
+<text top="-58" left="893" width="15" height="19" font="10">i</text>
+<text top="1249" left="-44" width="15" height="19" font="10">i</text>
+<text top="1293" left="0" width="15" height="19" font="10">i</text>
+<text top="1249" left="938" width="15" height="19" font="10">i</text>
+<text top="1293" left="893" width="15" height="19" font="10">i</text>
+<text top="76" left="805" width="11" height="10" font="13"><b>17</b></text>
+<text top="185" left="85" width="125" height="11" font="33"><b>ZWECKGEBUNDENES</b></text>
+<text top="202" left="85" width="120" height="11" font="33"><b>BETRIEBSERGEBNIS</b></text>
+<text top="183" left="293" width="523" height="13" font="16">Das Zweckgebundene Betriebsergebnis verschlechtert sich gegenüber dem Budget</text>
+<text top="203" left="293" width="523" height="13" font="16">des Vorjahres um 112.6 Mio. Franken. Dies ist vor allem auf die folgenden positiven</text>
+<text top="223" left="293" width="253" height="13" font="16">und negativen Faktoren zurückzuführen:</text>
+<text top="262" left="293" width="87" height="13" font="15"><b>Entlastungen</b></text>
+<text top="282" left="313" width="7" height="15" font="38">•</text>
+<text top="282" left="327" width="489" height="13" font="16">Infolge eines Rückgangs der Ausgaben für die Prämienverbilligung von der</text>
+<text top="302" left="327" width="489" height="13" font="16">Rechnung 2024 auf 2025 wurde die Basis für die Budgetierung 2027 reduziert.</text>
+<text top="322" left="327" width="489" height="13" font="16">Die Ausgaben 2027 werden deshalb im Vergleich zum Budget 2026 um rund 4.5</text>
+<text top="341" left="327" width="172" height="13" font="16">Mio. Franken tiefer geplant.</text>
+<text top="362" left="313" width="7" height="15" font="38">•</text>
+<text top="361" left="327" width="489" height="13" font="16">Nicht alle Projekte der bikantonalen Bedarfsplanung BS/BL werden in den</text>
+<text top="381" left="327" width="489" height="13" font="16">nächsten Jahren wie geplant umgesetzt werden können. Diese zeitliche Verzö-</text>
+<text top="401" left="327" width="489" height="13" font="16">gerung führt zu einer Entlastung bei der Behindertenhilfe von 2.0 Mio. Franken</text>
+<text top="421" left="327" width="191" height="13" font="16">im Vergleich zum Budget 2026.</text>
+<text top="441" left="313" width="7" height="15" font="38">•</text>
+<text top="440" left="327" width="489" height="13" font="16">Das tiefere Budget in Höhe von 1.3 Mio. Franken bei der Berufsfachschule KV</text>
+<text top="460" left="327" width="489" height="13" font="16">Basel setzt sich aus folgenden Positionen zusammen: Effizientere Klassenaus-</text>
+<text top="480" left="327" width="489" height="13" font="16">lastung (+0.2 Mio. Fr.) sowie tieferer Mietaufwand am neuen Standort als im</text>
+<text top="500" left="327" width="489" height="13" font="16">Provisorium (+0.7 Mio. Fr.), Umzugskosten (-0.3 Mio. Fr.) und höhere Entgelte</text>
+<text top="520" left="327" width="89" height="13" font="16">(+0.6 Mio. Fr.).</text>
+<text top="540" left="313" width="7" height="15" font="38">•</text>
+<text top="539" left="327" width="489" height="13" font="16">Die finanzielle Unterstützung der Initiative «Clinnova - Innovation in Health-</text>
+<text top="559" left="327" width="317" height="13" font="16">care» in Höhe von 1.1 Mio. Franken endet per 2026.</text>
+<text top="579" left="313" width="7" height="15" font="38">•</text>
+<text top="579" left="327" width="489" height="13" font="16">Um den Verkauf der Basler Personenschifffahrt AG (BPG) zu ermöglichen, hat</text>
+<text top="599" left="327" width="489" height="13" font="16">der Grosse Rat am 7. Januar 2026 die Aktienbeteiligung des Kantons Basel-Stadt</text>
+<text top="619" left="327" width="489" height="13" font="16">vom Verwaltungs- ins Finanzvermögen umgewidmet. Der Betriebsbeitrag an</text>
+<text top="638" left="327" width="410" height="13" font="16">die BPG in Höhe von 1.0 Mio. Franken fällt nach dem Verkauf weg.</text>
+<text top="659" left="313" width="7" height="15" font="38">•</text>
+<text top="658" left="327" width="489" height="13" font="16">Bei den Ergänzungsleistungen wird im Vergleich zum Budget 2026 eine Ent-</text>
+<text top="678" left="327" width="489" height="13" font="16">lastung von 1.0 Mio. Franken aufgrund von sinkenden Bezügerzahlen bei etwa</text>
+<text top="698" left="327" width="310" height="13" font="16">gleichbleibenden Leistungen pro Person erwartet.</text>
+<text top="738" left="293" width="83" height="13" font="15"><b>Belastungen</b></text>
+<text top="758" left="313" width="7" height="15" font="38">•</text>
+<text top="757" left="327" width="489" height="13" font="16">Der weitere Anstieg der Anzahl Schülerinnen und Schüler führt zu Mehrkosten</text>
+<text top="777" left="327" width="489" height="13" font="16">für zusätzliche Lehrpersonen. Bei den Volksschulen belaufen sich diese auf 5.5</text>
+<text top="797" left="327" width="489" height="13" font="16">Mio. Franken, bei den Mittelschulen auf 1.0 Mio. Franken und bei den berufs-</text>
+<text top="817" left="327" width="489" height="13" font="16">bildenden Schulen auf 2.5 Mio. Franken. Zudem steigen aufgrund der hohen</text>
+<text top="836" left="327" width="489" height="13" font="16">Anzahl Flüchtlingskinder sowie zugezogener Schülerinnen und Schüler ohne</text>
+<text top="856" left="327" width="446" height="13" font="16">Deutschkenntnisse die Ausgaben für die Einstiegsgruppen (3.0 Mio. Fr.).</text>
+<text top="876" left="313" width="7" height="15" font="38">•</text>
+<text top="876" left="327" width="489" height="13" font="16">Die für das Jahr 2027 relevante Jahresteuerung wird auf 0.6% geschätzt. Für</text>
+<text top="896" left="327" width="489" height="13" font="16">den Teuerungsausgleich auf Löhnen und teuerungsberechtigten Staatsbeiträ-</text>
+<text top="916" left="327" width="489" height="13" font="16">gen wurde deshalb ein Betrag von 11.8 Mio. Franken im Budget 2027 eingestellt.</text>
+<text top="936" left="313" width="7" height="15" font="38">•</text>
+<text top="935" left="327" width="489" height="13" font="16">Die Ausgaben für die Sozialhilfe werden um 10.6 Mio. Franken höher budgetiert</text>
+<text top="955" left="327" width="489" height="13" font="16">als im Vorjahr. Die Zunahme der Zahlfälle sowie Teuerungseffekte (Krankenkas-</text>
+<text top="975" left="327" width="489" height="13" font="16">senprämie, Wohnkosten, Grundbedarf ) in der Allgemeinen Sozialhilfe führen</text>
+<text top="995" left="327" width="489" height="13" font="16">zu einer Kostensteigerung von 8.5 Mio. Franken. Im Asylbereich beträgt die Kos-</text>
+<text top="1015" left="327" width="196" height="13" font="16">tensteigerung 2.6 Mio. Franken.</text>
+<text top="1035" left="313" width="7" height="15" font="38">•</text>
+<text top="1034" left="327" width="489" height="13" font="16">Aufgrund des Entlastungspakets 2027 des Bundes fallen um 10.3 Mio. Franken</text>
+<text top="1054" left="327" width="278" height="13" font="16">tiefere Bundespauschalen im Asylbereich an.</text>
+<text top="1074" left="313" width="7" height="15" font="38">•</text>
+<text top="1074" left="327" width="489" height="13" font="16">Für die Stabilität und Betrieb der IT-Infrastruktur sind insgesamt Mehrausgaben</text>
+<text top="1094" left="327" width="489" height="13" font="16">in Höhe von 5.5 Mio. Franken vorgesehen. Die Sachkosten steigen insbesondere</text>
+<text top="1114" left="327" width="489" height="13" font="16">durch höhere Lizenzkosten und durch eine höhere Lizenzmenge. Auch soll der</text>
+<text top="1133" left="327" width="489" height="13" font="16">Bürgersupport zum Online-Identifikationsdienst AGOV weitergeführt werden.</text>
+<text top="1153" left="327" width="489" height="13" font="16">Die Kosten fallen hierfür höher aus als geplant. Ein personeller Mehraufwand</text>
+<text top="77" left="294" width="94" height="10" font="14">1.3 Erfolgsrechnung</text>
+<text top="172" left="884" width="0" height="10" font="39"><b>1</b></text>
+</page>
+<page number="20" position="absolute" top="0" left="0" height="1262" width="892">
+<text top="-13" left="-44" width="15" height="19" font="10">i</text>
+<text top="-58" left="0" width="15" height="19" font="10">i</text>
+<text top="-13" left="938" width="15" height="19" font="10">i</text>
+<text top="-58" left="893" width="15" height="19" font="10">i</text>
+<text top="1249" left="-44" width="15" height="19" font="10">i</text>
+<text top="1293" left="0" width="15" height="19" font="10">i</text>
+<text top="1249" left="938" width="15" height="19" font="10">i</text>
+<text top="1293" left="893" width="15" height="19" font="10">i</text>
+<text top="76" left="77" width="11" height="10" font="13"><b>18</b></text>
+<text top="76" left="285" width="58" height="10" font="13"><b>1 Übersicht</b></text>
+<text top="175" left="319" width="489" height="13" font="16">besteht für das Axioma-System, die ICT-Security, das IAM-Engeneering/One-</text>
+<text top="195" left="319" width="224" height="13" font="16">Identity und einen System Engineer.</text>
+<text top="215" left="305" width="7" height="15" font="38">•</text>
+<text top="214" left="319" width="489" height="13" font="16">Die Zunahme der Kosten für die Beiträge an die spitalstationären Behandlun-</text>
+<text top="234" left="319" width="489" height="13" font="16">gen in Höhe von 5.1 Mio. Franken ist einerseits auf die erwarteten Tarifanpas-</text>
+<text top="254" left="319" width="489" height="13" font="16">sungen für das Budgetjahr 2027 sowie auf die prognostizierte Bevölkerungsent-</text>
+<text top="274" left="319" width="162" height="13" font="16">wicklung zurückzuführen.</text>
+<text top="294" left="305" width="7" height="15" font="38">•</text>
+<text top="294" left="319" width="489" height="13" font="16">Für die Neuausrichtung IT-Governance und IT BS soll das Budget im Vergleich</text>
+<text top="313" left="319" width="489" height="13" font="16">zum Vorjahr um 3.8 Mio. Franken erhöht werden. Bei der IT BS besteht in den</text>
+<text top="333" left="319" width="489" height="13" font="16">Bereichen Steuerung, Governance und Unterstützungsfunktionen ein Mehrbe-</text>
+<text top="353" left="319" width="489" height="13" font="16">darf. Das gleiche gilt an den Kundenschnittstellen, in der Architektur, in der</text>
+<text top="373" left="319" width="489" height="13" font="16">Steuerung der Lieferanten und in der Steuerung der Dienstleistungen. Damit</text>
+<text top="393" left="319" width="489" height="13" font="16">die Konferenz für Informatik und Informationssicherheit (KIS) ihre Aufgaben</text>
+<text top="412" left="319" width="489" height="13" font="16">professionell wahrnehmen kann, wird eine Geschäftsstelle benötigt. Ebenso</text>
+<text top="432" left="319" width="489" height="13" font="16">wurden Stabilitätsrisiken aufgrund der ungenügenden Ausstattung an Ressour-</text>
+<text top="452" left="319" width="489" height="13" font="16">cen und spezialisierten Kompetenzen festgestellt. Um diese Defizite zu behe-</text>
+<text top="472" left="319" width="333" height="13" font="16">ben, sind insgesamt 16 zusätzliche Stellen notwendig.</text>
+<text top="492" left="305" width="7" height="15" font="38">•</text>
+<text top="492" left="319" width="489" height="13" font="16">Der weitere Ausbau der Tagesstrukturen auf allen Schulstufen führt zu Mehr-</text>
+<text top="512" left="319" width="447" height="13" font="16">aufwendungen von 3.7 Mio. Franken im Vergleich zum Vorjahresbudget.</text>
+<text top="532" left="305" width="7" height="15" font="38">•</text>
+<text top="531" left="319" width="489" height="13" font="16">Für die Umsetzung des Gegenvorschlags zur kantonalen Volksinitiative «1% ge-</text>
+<text top="551" left="319" width="489" height="13" font="16">gen globale Armut» wird das Budget gestaffelt erhöht. Dies führt im Budget 2027</text>
+<text top="571" left="319" width="282" height="13" font="16">zu Mehraufwendungen von 3.4 Mio. Franken.</text>
+<text top="591" left="305" width="7" height="15" font="38">•</text>
+<text top="591" left="319" width="489" height="13" font="16">Der Unterhalt der Liegenschaften im Verwaltungsvermögen steigen im Ver-</text>
+<text top="611" left="319" width="489" height="13" font="16">gleich zum Vorjahresbudget aufgrund des grösseren Flächenbedarfs, verschärf-</text>
+<text top="630" left="319" width="489" height="13" font="16">ter Normen und Gesetze, der Teuerung und steigenden Aufwendungen bei</text>
+<text top="650" left="319" width="378" height="13" font="16">Haustechnik und Gebäudeunterhalt um 3.2 Mio. Franken an.</text>
+<text top="670" left="305" width="7" height="15" font="38">•</text>
+<text top="670" left="319" width="489" height="13" font="16">Die Stellvertretungskosten für Unterrichtsausfälle in Folge von Krankheit, Un-</text>
+<text top="690" left="319" width="489" height="13" font="16">fall, Mutter-/Vaterschaft sind deutlich gestiegen. Das Budget 2027 ist im Ver-</text>
+<text top="710" left="319" width="325" height="13" font="16">gleich zum Vorjahr um 3.0 Mio. Franken zu erhöhen.</text>
+<text top="730" left="305" width="7" height="15" font="38">•</text>
+<text top="729" left="319" width="489" height="13" font="16">Die Abweichung gegenüber dem Vorjahresbudget von netto 2.9 Mio. Franken</text>
+<text top="749" left="319" width="489" height="13" font="16">im Straf- und Massnahmenvollzug ergibt sich insbesondere aus höheren Kos-</text>
+<text top="769" left="319" width="489" height="13" font="16">ten aufgrund der gestiegenen Anzahl Hafttage sowie aus Neueinreihungen beim</text>
+<text top="789" left="319" width="489" height="13" font="16">Aufsichtspersonal. Die Mehrkosten werden durch zusätzliche Einnahmen aus</text>
+<text top="809" left="319" width="487" height="13" font="16">den internen und externen Kostgeldverrechnungen nur teilweise kompensiert.</text>
+<text top="829" left="305" width="7" height="15" font="38">•</text>
+<text top="828" left="319" width="489" height="13" font="16">Das Globalbudget Öffentlicher Verkehr wird um 2.5 Mio. Franken höher budge-</text>
+<text top="848" left="319" width="489" height="13" font="16">tiert als im Vorjahr. Die Steigerung ist insbesondere auf höhere Kosten für den</text>
+<text top="868" left="319" width="489" height="13" font="16">Baustellenersatzverkehr, für die zweite Tranche der E-Busse sowie steigende U-</text>
+<text top="888" left="319" width="489" height="13" font="16">Abo-Subventionen zurückzuführen. Eine höhere erwartete Ausgleichszahlung</text>
+<text top="908" left="319" width="489" height="13" font="16">von BL im Rahmen der Abgeltungsrechnung BS/BL vermindert die Mehrausga-</text>
+<text top="927" left="319" width="27" height="13" font="16">ben.</text>
+<text top="948" left="305" width="7" height="15" font="38">•</text>
+<text top="947" left="319" width="489" height="13" font="16">Für die Infrastruktur und den Betrieb des Erziehungsdepartements fallen Mehr-</text>
+<text top="967" left="319" width="489" height="13" font="16">kosten von 2.3 Mio. Franken an. Dies ist insbesondere auf höhere Kosten für</text>
+<text top="987" left="319" width="489" height="13" font="16">Umzüge bei Schulen, Ersatzbeschaffungen Mobiliar, Reinigung, Unterhalt und</text>
+<text top="1007" left="319" width="265" height="13" font="16">Wartung der Schulbauten zurückzuführen.</text>
+<text top="1027" left="305" width="7" height="15" font="38">•</text>
+<text top="1026" left="319" width="489" height="13" font="16">Die Restfinanzierungskosten Spitex erhöhen sich im Vergleich zum Budget 2026</text>
+<text top="1046" left="319" width="470" height="13" font="16">aufgrund des erwarteten starken Leistungswachstums um 2.2 Mio. Franken.</text>
+<text top="1066" left="305" width="7" height="15" font="38">•</text>
+<text top="1066" left="319" width="489" height="13" font="16">Die Umsetzung des vom Grossen Rat beschlossenen Massnahmenpakets zur</text>
+<text top="1086" left="319" width="489" height="13" font="16">Weiterentwicklung der integrativen Schule erfordert eine Budgeterhöhung um</text>
+<text top="1106" left="319" width="107" height="13" font="16">2.2 Mio. Franken.</text>
+<text top="1126" left="305" width="7" height="15" font="38">•</text>
+<text top="1125" left="319" width="489" height="13" font="16">Bei den verstärkten Massnahmen führen die zunehmenden Schülerzahlen in</text>
+<text top="1145" left="319" width="489" height="13" font="16">separativen Angeboten innerhalb und ausserhalb der Volksschulen zu einem</text>
+<text top="1165" left="319" width="460" height="13" font="16">höheren Aufwand in Höhe von 2.0 Mio. Franken im Vergleich zum Vorjahr.</text>
+</page>
+</pdf2xml>
