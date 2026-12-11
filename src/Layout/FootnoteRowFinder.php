@@ -130,7 +130,7 @@ final readonly class FootnoteRowFinder
      */
     private function startsWithFootnoteNumberOrSymbol(string $text): bool
     {
-        $pattern = sprintf('/^(?:\d{1,%d}\)?\s*[\p{L}«§]|\d{1,%d}\)?\s+\d{1,4}\.\s*\p{L}|[*†‡]\s*\S)/u', self::MAX_FOOTNOTE_NUMBER_DIGITS, self::MAX_FOOTNOTE_NUMBER_DIGITS);
+        $pattern = sprintf('/^(?:\d{1,%d}\)?\s*[\p{L}«§]|\d{1,%d}\)?\s*\d{1,4}\.\s*\p{L}|[*†‡]\s*\S)/u', self::MAX_FOOTNOTE_NUMBER_DIGITS, self::MAX_FOOTNOTE_NUMBER_DIGITS);
 
         return preg_match($pattern, $text) === 1;
     }
