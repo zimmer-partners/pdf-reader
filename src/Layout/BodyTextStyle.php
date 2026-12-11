@@ -18,9 +18,10 @@ final readonly class BodyTextStyle
     /**
      * A page keeps the style of the document when its own most frequent size is smaller than the document's and at least this
      * many rows of the page are set in the document's size: a quoted passage in 15 pixels before the 17 pixel answer
-     * (26.5287.02 and 26.5365.02 of bs-docs) is no body text.
+     * (page 2 of 26.5287.02 and 26.5365.02 of bs-docs, 16 and 10 rows of the answer) is no body text. The first page of such a
+     * document has only the letter head (6 and 7 rows) in 17 pixels beside the quoted text, and keeps the smaller style.
      */
-    private const MIN_ROWS_IN_THE_DOCUMENT_STYLE_TO_OVERRULE_A_SMALLER_STYLE = 5;
+    private const MIN_ROWS_IN_THE_DOCUMENT_STYLE_TO_OVERRULE_A_SMALLER_STYLE = 10;
 
     public function __construct(public int $fontSizeInPixels) {}
 
