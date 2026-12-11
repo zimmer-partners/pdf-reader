@@ -148,6 +148,38 @@ final class TextFrameAnalysisTest extends TestCase
         self::assertSame(120.0, $frames->measuredFrameOfPage(3)?->top);
     }
 
+    public function testASmallRepeatedRowDirectlyAboveALargerRowIsARunningHeaderEvenWithoutAGap(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            $this->row('Grosser Rat des Kantons Basel-Stadt', top: 80.0, fontSize: 14.0, height: 16.0),
+            ...$this->bodyRows(20, firstTop: 98.0, variant: chr(65 + $pageIndex)),
+        ]));
+
+        self::assertSame(98.0, $frames->measuredFrameOfPage(3)?->top);
+        self::assertTrue($frames->isInHeaderZone(3, 80.0, 16.0));
+    }
+
+    public function testARepeatedHeadingSetAsLargeAsTheTextDirectlyAboveItIsNotARunningHeader(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            $this->row('FINANZIELLE ENTWICKLUNG', top: 80.0, fontSize: 17.0, height: 18.0),
+            ...$this->bodyRows(20, firstTop: 100.0, variant: chr(65 + $pageIndex)),
+        ]));
+
+        self::assertSame(80.0, $frames->measuredFrameOfPage(3)?->top);
+    }
+
+    public function testASmallRepeatedRowDirectlyBelowALargerRowIsARunningFooterEvenWithoutAGap(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(20, firstTop: 100.0, variant: chr(65 + $pageIndex)),
+            $this->row('Seite ' . $pageIndex . ' von 12', top: 500.0, fontSize: 14.0, height: 16.0),
+        ]));
+
+        self::assertSame(498.0, $frames->measuredFrameOfPage(3)?->bodyBottom);
+        self::assertTrue($frames->isInFooterZone(3, 500.0, 16.0));
+    }
+
     public function testASmallLineFarAboveTheTextIsStillNoText(): void
     {
         $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [

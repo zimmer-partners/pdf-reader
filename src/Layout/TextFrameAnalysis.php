@@ -303,7 +303,9 @@ final class TextFrameAnalysis
      * @param list<non-empty-list<TextFragment>> $rows the rows, read from the edge inwards
      *
      * @return int how many rows from the edge are a running header or footer: repeating rows that follow each other
-     *             closely, with a gap of more than the limit behind them
+     *             closely, with a gap of more than the limit behind them or set smaller than the row behind them (the
+     *             header of the Basel-Stadt template stands one line above the table); a repeated heading as large as the
+     *             text is no header
      */
     private function countRepeatingRowsAtTheEdge(array $rows, RepeatedRowPositions $repeatedRowPositions, float $maxGap, bool $isReversed): int
     {
@@ -318,9 +320,10 @@ final class TextFrameAnalysis
             return 0;
         }
 
-        $hasGapBehind = $this->gapBetween($rows[$count - 1], $rows[$count], $isReversed) > $maxGap;
+        $isSeparated = $this->gapBetween($rows[$count - 1], $rows[$count], $isReversed) > $maxGap
+            || RowMeasure::largestFontSizeOf($rows[$count - 1]) < RowMeasure::largestFontSizeOf($rows[$count]);
 
-        return $hasGapBehind && $count <= self::MAX_ROWS_OF_A_RUNNING_HEADER_OR_FOOTER ? $count : 0;
+        return $isSeparated && $count <= self::MAX_ROWS_OF_A_RUNNING_HEADER_OR_FOOTER ? $count : 0;
     }
 
     /**
