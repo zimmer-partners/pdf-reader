@@ -119,6 +119,7 @@ final class TextFrameAnalysisTest extends TestCase
         $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => $pageIndex !== 3 ? $this->bodyRows(20, firstTop: 174.0) : [
             new TextFragment('10', false, false, 16.0, 38.0, 95.0, 53.0, 53.0, false),
             new TextFragment('Geschäftsbericht 2025', false, false, 38.0, 171.0, 261.0, 11.0, 9.0, false),
+            new TextFragment('Basler Verkehrs-Betriebe', false, false, 59.0, 171.0, 261.0, 11.0, 9.0, false),
             $this->row('Mitarbeiter', top: 109.0, fontSize: 34.0, height: 36.0),
             ...$this->bodyRows(20, firstTop: 174.0),
         ]));

@@ -405,10 +405,15 @@ final class TextFrameAnalysis
         $maxGap = self::MAX_GAP_TO_THE_BODY_ROW_AT_THE_EDGE_IN_LINE_HEIGHTS * $bodyLineHeight;
         $firstIndex = 0;
 
-        while (isset($rows[$firstIndex + 1])
-            && $this->isSetSmallerThan($rows[$firstIndex], $bodyStyle)
-            && RowMeasure::topOf($rows[$firstIndex + 1]) - RowMeasure::bottomOf($rows[$firstIndex]) > $maxGap) {
-            ++$firstIndex;
+        // A large numeral beside small rows lets them overlap: a small row that overlaps the next one is cut with the gap behind it.
+        for ($index = 0; isset($rows[$index + 1]) && $this->isSetSmallerThan($rows[$index], $bodyStyle); ++$index) {
+            $gap = RowMeasure::topOf($rows[$index + 1]) - RowMeasure::bottomOf($rows[$index]);
+
+            if ($gap > $maxGap) {
+                $firstIndex = $index + 1;
+            } elseif ($gap > 0.0) {
+                break;
+            }
         }
 
         return array_slice($rows, $firstIndex);
