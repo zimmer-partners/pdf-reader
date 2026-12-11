@@ -46,18 +46,12 @@ final class PageNumberAnalysis
     /** Another section that claims pages of a section with at least this share of its support makes both unclear. */
     private const MIN_SHARE_OF_RIVAL_TO_BE_UNCLEAR = 0.8;
 
-    private readonly string $formPattern;
-    private readonly ?string $gappedDigitsPattern;
-    private readonly string $dashedPattern;
+    private readonly PageNumberForm $pageNumberForm;
     private readonly ColumnAnalysis $columnAnalysis;
 
     public function __construct(Conventions $conventions = new Conventions())
     {
-        $digits = '\d{1,' . $conventions->maxPageNumberDigits . '}';
-        $of = implode('|', array_map(Conventions::quote(...), $conventions->pageOfWords));
-        $this->formPattern = '/^(?:(?<word>' . Conventions::quote($conventions->pageWord) . ')\s*)?(?<number>' . $digits . ')(?:\s*(?:' . $of . ')\s*(?<count>' . $digits . '))?$/u';
-        $this->dashedPattern = '/^(?<dash>' . implode('|', array_map(Conventions::quote(...), $conventions->pageNumberDashes)) . ')\s*(?<number>' . $digits . ')\s*\\k<dash>$/u';
-        $this->gappedDigitsPattern = $conventions->maxPageNumberDigits >= 2 ? '/^\d(?:\s\d){1,' . ($conventions->maxPageNumberDigits - 1) . '}$/u' : null;
+        $this->pageNumberForm = new PageNumberForm($conventions);
         $this->columnAnalysis = new ColumnAnalysis($conventions);
     }
 
@@ -109,7 +103,7 @@ final class PageNumberAnalysis
 
         foreach ($page->fragments as $fragmentIndex => $fragment) {
             $zone = $this->findZoneOf($fragment, $pageIndex, $textFrames);
-            $form = $zone === null ? null : $this->readForm($fragment->text);
+            $form = $zone === null ? null : $this->pageNumberForm->read($fragment->text);
 
             if ($zone === null || $form === null) {
                 continue;
@@ -156,33 +150,6 @@ final class PageNumberAnalysis
             $share > self::CENTER_BAND_END => PageNumberSide::Right,
             default => PageNumberSide::Center,
         };
-    }
-
-    /**
-     * @return array{number: int, count: int|null, isLabelled: bool}|null null when the text is no page number
-     */
-    private function readForm(string $text): ?array
-    {
-        $normalised = (string) preg_replace('/^\s+|\s+$/u', '', (string) preg_replace('/[\s\x{00A0}]+/u', ' ', $text));
-
-        if (preg_match($this->formPattern, $normalised, $matches) === 1) {
-            $number = (int) $matches['number'];
-            $count = isset($matches['count']) && $matches['count'] !== '' ? (int) $matches['count'] : null;
-
-            // "14 / 7" is no page of a count: a table cell or two tram lines.
-            return $number < 1 || ($count !== null && $count < $number) ? null : ['number' => $number, 'count' => $count, 'isLabelled' => ($matches['word'] ?? '') !== ''];
-        }
-
-        // "- 35 -" as the landscape pages of a synopsis print it: only a page number is set between two equal dashes.
-        if (preg_match($this->dashedPattern, $normalised, $matches) === 1 && (int) $matches['number'] >= 1) {
-            return ['number' => (int) $matches['number'], 'count' => null, 'isLabelled' => false];
-        }
-
-        if ($this->gappedDigitsPattern !== null && preg_match($this->gappedDigitsPattern, $normalised) === 1) {
-            return ['number' => (int) str_replace(' ', '', $normalised), 'count' => null, 'isLabelled' => false];
-        }
-
-        return null;
     }
 
     /**
