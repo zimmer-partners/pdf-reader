@@ -26,7 +26,7 @@ final readonly class CacheKey
      * Belongs to the library because it depends on the heuristics. Raise it when a change of the library changes what
      * a profile makes of a PDF (a stage, the layout reader, the raw data), so that every older entry becomes unused.
      */
-    public const FORMAT_VERSION = 2;
+    public const FORMAT_VERSION = 3;
 
     private const VALUE_PATTERN = '/^[0-9a-f]{64}$/D';
     private const HASH_ALGORITHM = 'sha256';

@@ -79,7 +79,7 @@ final class CacheKeyTest extends TestCase
         $profile = Profile::standard();
 
         $firstKey = CacheKey::forPdfAndProfile('pdf content', $profile);
-        $secondKey = CacheKey::forPdfAndProfile('pdf content', $profile->withIdentity($profile->name, '3'));
+        $secondKey = CacheKey::forPdfAndProfile('pdf content', $profile->withIdentity($profile->name, '4'));
 
         self::assertNotSame($firstKey->value, $secondKey->value);
     }
@@ -107,7 +107,7 @@ final class CacheKeyTest extends TestCase
         $profile = Profile::standard();
 
         $firstKey = CacheKey::forPdfFileAndProfile($file, $profile);
-        $secondKey = CacheKey::forPdfFileAndProfile($file, $profile->withIdentity($profile->name, '3'));
+        $secondKey = CacheKey::forPdfFileAndProfile($file, $profile->withIdentity($profile->name, '4'));
 
         self::assertNotSame($firstKey->value, $secondKey->value);
     }

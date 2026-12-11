@@ -106,8 +106,14 @@ The public API is unchanged (`tests/Unit/PublicApiTest.php` pins it); the change
 
 - **Running headers, footers and page numbers** are found outside the text frame (the rows above its top and below its bottom), no longer in a fixed 12 % band of the page height at the top and at the foot. A heading that stands inside the text frame and repeats on several pages is no longer taken for a running header; a page number that stands further from the edge than 12 % is found. `PageNumberAnalysis::analyse()` takes the frames as a second argument (the class is `@internal`); `HeaderFooterZone` is removed (`@internal`, replaced by the frames).
 - **Footnotes at the foot** are found in the footnote area of the frame (below the body text, above the footer), no longer in the lower 30 % of the page; a block of footnotes that starts higher is found, a small line low on a page of body text is not taken. A page without a footnote area (no frame, a table page) has no footnotes at the foot.
-- The standard profile version and `CacheKey::FORMAT_VERSION` are raised at release, so cached results of 2.0.0 are not reused.
+- The standard profile version is `3` and `CacheKey::FORMAT_VERSION` is 3, so cached results of 2.0.0 are not reused.
 - `bin/corpus` has the command `frames` (below) and its worker writes the frames of every git state that has them.
+
+Known weaknesses of the text frame reading:
+
+- A paragraph that ran on over a page break is joined once the page number between the two parts is gone (24.1391.01 p19/20, 26.1253.01 p20 and p22, bvb p26/27); the text of both parts is complete, only the paragraph is one block instead of two (or the other way round: the break was hidden by the number before).
+- A table head set in several lines of columns can be glued to the text before it (bvb p27 "Note Details zu").
+- The budget tables of the Leistungsgruppen of zh-budgetentwurf-2027 are read as paragraphs of 2600 to 4700 characters (they were before; part 5, table detection).
 
 Proved on bs-docs (166 documents) and the library corpus (8): the differences are page furniture that is no longer removed or is removed, and footnotes found or no longer found; the frames read 27/40 pages right on the reference `tests/Corpus/frames.tsv` (frames 31/40, headers 37/40, footers 40/40, footnote areas 32/40) and the page numbers 53/53 on `tests/Corpus/pages.tsv`.
 
