@@ -152,7 +152,8 @@ final readonly class RunningRows
         $previousIsText = false;
 
         while ($count < self::MAX_ROWS && isset($rowsFromTheEdge[$count + 1])) {
-            $looksLikeNumber = ($this->isPageNumber)($rowsFromTheEdge[$count], $rowsFromTheEdge[$count + 1], $isTop);
+            $looksLikeNumber = ($this->isPageNumber)($rowsFromTheEdge[$count], $rowsFromTheEdge[$count + 1], $isTop)
+                || self::isRowWithANumberAboveARunningKey($rowsFromTheEdge[$count], $rowsFromTheEdge[$count + 1], $runningKeys);
             $isNumber = $looksLikeNumber && ($count === 0 || $previousIsText);
 
             if (($looksLikeNumber && !$isNumber) || (!$isNumber && !isset($runningKeys[self::keyOf($rowsFromTheEdge[$count])]))) {
@@ -229,7 +230,8 @@ final readonly class RunningRows
             $keysOfTheChain = [];
 
             for ($place = 0; $place < self::MAX_ROWS && isset($rows[$place + 1]); ++$place) {
-                $looksLikeNumber = $isPageNumber($rows[$place], $rows[$place + 1], $isTop);
+                $looksLikeNumber = $isPageNumber($rows[$place], $rows[$place + 1], $isTop)
+                    || self::isRowWithANumberAboveARunningKey($rows[$place], $rows[$place + 1], $repeatingKeys);
                 $isNumber = $looksLikeNumber && ($place === 0 || $previousIsText);
 
                 if (($looksLikeNumber && !$isNumber) || (!$isNumber && !isset($repeatingKeys[self::keyOf($rows[$place])]))) {
@@ -258,6 +260,21 @@ final readonly class RunningRows
         }
 
         return $apartPagesOfKey;
+    }
+
+    /**
+     * A row with a page number at its start or its end (the section title of a spread: "12 Linienstatistik ... 13") that has a running
+     * row behind it, set in another size, is part of the chain: its words change from section to section, so its text runs on no page.
+     *
+     * @param non-empty-list<TextFragment> $row
+     * @param non-empty-list<TextFragment> $rowBehind
+     * @param array<string, mixed> $runningKeys
+     */
+    private static function isRowWithANumberAboveARunningKey(array $row, array $rowBehind, array $runningKeys): bool
+    {
+        return isset($runningKeys[self::keyOf($rowBehind)]) && !isset($runningKeys[self::keyOf($row)])
+            && round(RowMeasure::largestFontSizeOf($row)) !== round(RowMeasure::largestFontSizeOf($rowBehind))
+            && preg_match('/^\d{1,4}\D|\D\d{1,4}$/u', trim(RowMeasure::textOf($row))) === 1;
     }
 
     /**

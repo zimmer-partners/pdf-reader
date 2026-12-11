@@ -149,6 +149,17 @@ final class TextFrameRunningLinesTest extends TestCase
         self::assertFalse($frames->isInHeaderZone(4, 446.0, 65.0));
     }
 
+    public function testTheTitleRowOfASpreadWithPageNumbersAboveTheRunningHeaderIsPartOfTheChainOnARealPage(): void
+    {
+        // bvb p11 (the fourth page of the extract of the pages 6, 8, 10 and 11): "12 Linienstatistik Basler Verkehrs-Betriebe ... 13" at 16, "Geschäftsbericht 2025" (drawn twice) at 59.
+        $xml = (string) file_get_contents(__DIR__ . '/../../fixtures/layout/frames/gr-26.0720.01-bvb-gb-p6-p8-p10-p11.xml');
+        $frames = new \PdfReader\Layout\PopplerXmlLayoutReader()->read($xml)->textFrames;
+
+        self::assertNotNull($frames);
+        self::assertTrue($frames->isInHeaderZone(3, 59.0, 12.0));
+        self::assertSame(109.0, $frames->frameOfPage(3)?->top);
+    }
+
     public function testAPageNumberAboveALabelThatRunsOnFewPagesIsStillAPageNumber(): void
     {
         // bl-afp-2027-2030: the label "Anhang" stands on a tenth of the pages only, the page number "403" above it on every page.
