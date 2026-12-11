@@ -33,7 +33,7 @@ final class ColumnAnalysis
     /** A number set in this share of the font size of its row or less is raised (a footnote marker, a paragraph number). */
     private const RAISED_NUMBER_FONT_SIZE_SHARE = 0.8;
 
-    private const SAME_EDGE_TOLERANCE_IN_PIXELS = 6.0;
+    public const SAME_EDGE_TOLERANCE_IN_PIXELS = 6.0;
 
     /** How many times the pieces of a band are searched again for further column starts. */
     private const FURTHER_COLUMN_SEARCH_LEVELS = 2;

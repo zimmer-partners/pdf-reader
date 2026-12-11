@@ -510,6 +510,16 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         self::assertLessThan(array_search('2003-2006', $measured, true), array_search('2003-2006 Entwickler und Student', $measured, true));
     }
 
+    public function testWithMeasuredColumnsANumberAtTheEdgeOfATextCellColumnIsNoFootnoteMarkerOfTheCellBeforeIt(): void
+    {
+        // Synopsis 23.5237.03, page 36: the paragraph number "1" of the right column is raised and lies 11 pixels right of the
+        // end of the full line of the middle column; it is the start of a cell, not the marker of the word before it.
+        $lines = new PopplerXmlLayoutReader(ColumnReading::Measured)->read($this->columnFixture('gr-23.5237.03-synopse-p36'))->pages[0]->lines;
+        $firstRow = array_values(array_filter($lines, static fn($line): bool => abs($line->top - 172.0) < 1.0))[0];
+
+        self::assertSame(['1', 'Der Kanton kann auf der Grundlage des massgebenden', '1', 'Der Kanton kann auf der Grundlage des massgebenden'], array_map(static fn($run): string => $run->text, $firstRow->runs));
+    }
+
     /**
      * @return iterable<string, array{string, int}>
      */

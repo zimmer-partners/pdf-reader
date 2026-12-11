@@ -30,6 +30,7 @@ final class PopplerXmlLayoutReader
 
     /** Fragments closer than this and without a space between them are written together ("Studien" + "gang"). */
     private const GLUE_GAP_PIXELS = 2.0;
+    private const SAME_ROW_TOLERANCE_IN_PIXELS = 3.0;
 
     /** A footnote marker is lower than this share of the height that carries most characters of its row. */
     private const MARKER_HEIGHT_SHARE = 0.8;
@@ -67,7 +68,9 @@ final class PopplerXmlLayoutReader
             $rows = isset($regionsOfPages[$index])
                 ? MeasuredRows::of($page, $regionsOfPages[$index])
                 : (new ColumnBandSplitter())->split(FragmentRows::of($page->fragments));
-            $pages[] = new LayoutPage($page->height, array_map($this->lineOfRow(...), $rows), $page->width);
+            $regions = $regionsOfPages[$index] ?? [];
+            $lines = array_map(fn(array $row): LayoutLine => $this->lineOfRow($row, $this->findTextCellEdgesAt($row, $regions)), $rows);
+            $pages[] = new LayoutPage($page->height, $lines, $page->width);
         }
 
         $textFrames = new TextFrameAnalysis($this->conventions)->analyse($fragmentPages);
@@ -225,11 +228,13 @@ final class PopplerXmlLayoutReader
     /**
      * The fragments of a row from left to right become runs: a fragment that touches the one before it, or a footnote
      * marker, continues the run, every other fragment starts a new one. The text of the line is the texts of the runs,
-     * separated by single spaces.
+     * separated by single spaces. A number that starts at the left edge of a column of text cells starts a cell of its
+     * own (the paragraph number of a synopsis), it is no footnote marker of the word before it.
      *
      * @param non-empty-list<TextFragment> $row
+     * @param list<float>                  $textCellEdges the left edges of the columns of the text cell region the row lies in
      */
-    private function lineOfRow(array $row): LayoutLine
+    private function lineOfRow(array $row, array $textCellEdges = []): LayoutLine
     {
         usort($row, static fn(TextFragment $a, TextFragment $b): int => $a->left <=> $b->left);
 
@@ -240,7 +245,7 @@ final class PopplerXmlLayoutReader
         $characterCountByStyle = [];
 
         foreach ($row as $fragment) {
-            $isMarker = $this->isFootnoteMarker($fragment, $mainFragment);
+            $isMarker = $this->isFootnoteMarker($fragment, $mainFragment) && !$this->startsAtAnEdge($fragment, $textCellEdges);
             $piece = $isMarker ? FootnoteMarker::encode((int) $fragment->text) : $fragment->text;
 
             // A marker belongs to the word before it, even when pdftohtml leaves a gap.
@@ -282,6 +287,39 @@ final class PopplerXmlLayoutReader
             max(array_map(static fn(TextFragment $fragment): float => $fragment->height, $row)),
             $layoutRuns,
         );
+    }
+
+    /**
+     * @param non-empty-list<TextFragment> $row
+     * @param list<Region>                 $regions the regions of the page
+     *
+     * @return list<float> the left edges of the columns of the text cell region the row lies in; none for a row elsewhere
+     */
+    private function findTextCellEdgesAt(array $row, array $regions): array
+    {
+        $top = min(array_map(static fn(TextFragment $fragment): float => $fragment->top, $row));
+
+        foreach ($regions as $region) {
+            if ($region->kind === RegionKind::TextCells && $top >= $region->top - self::SAME_ROW_TOLERANCE_IN_PIXELS && $top <= $region->bottom) {
+                return array_map(static fn(array $column): float => $column['left'], $region->columns);
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * @param list<float> $edges
+     */
+    private function startsAtAnEdge(TextFragment $fragment, array $edges): bool
+    {
+        foreach ($edges as $edge) {
+            if (abs($fragment->left - $edge) <= ColumnAnalysis::SAME_EDGE_TOLERANCE_IN_PIXELS) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
