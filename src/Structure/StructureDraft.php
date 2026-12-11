@@ -10,6 +10,7 @@ use PdfReader\Layout\PageNumberingScheme;
 use PdfReader\Layout\PageSize;
 use PdfReader\Layout\PdfImage;
 use PdfReader\Layout\PdfLayout;
+use PdfReader\Layout\Region;
 use PdfReader\Layout\TextFrames;
 use PdfReader\Layout\VectorRegion;
 
@@ -18,7 +19,8 @@ use PdfReader\Layout\VectorRegion;
  * number of pages (pages without text count, too; 0 when the draft was not built from a layout), the images of the
  * PDF with the sizes of its pages (for the figure hints), the areas of its vector graphics and those of them that have
  * no text and wait for their hint (FigureHintInserter places it once the paragraphs exist). The page numbering scheme of
- * the layout (null for a layout that was built by hand) is there for the stages that remove page numbers.
+ * the layout (null for a layout that was built by hand) is there for the stages that remove page numbers; the column regions
+ * of the layout (empty without the measured column reading) are there for the stages that read tables of text cells.
  */
 final readonly class StructureDraft
 {
@@ -29,8 +31,9 @@ final readonly class StructureDraft
      * @param list<PageSize>     $pageSizes by page index; empty when the draft was not built from a layout
      * @param list<VectorRegion> $vectorRegions
      * @param list<VectorRegion> $graphicsWithoutText
+     * @param list<list<Region>> $columnRegions by page index; empty without the measured column reading
      *
-     * @internal the parameters and the properties $pageNumberingScheme and $textFrames expose an @internal type: they are not covered by semantic versioning
+     * @internal the parameters and the properties $pageNumberingScheme, $textFrames and $columnRegions expose an @internal type: they are not covered by semantic versioning
      */
     public function __construct(
         public array $items,
@@ -43,6 +46,7 @@ final readonly class StructureDraft
         public array $graphicsWithoutText = [],
         public ?PageNumberingScheme $pageNumberingScheme = null,
         public ?TextFrames $textFrames = null,
+        public array $columnRegions = [],
     ) {}
 
     public static function fromLayout(PdfLayout $layout): self
@@ -59,7 +63,7 @@ final readonly class StructureDraft
 
         $pageSizes = array_map(static fn(LayoutPage $page): PageSize => $page->size(), $layout->pages);
 
-        return new self($items, $layout->outline, null, count($layout->pages), $layout->images, $pageSizes, $layout->vectorRegions, [], $layout->pageNumberingScheme, $layout->textFrames);
+        return new self($items, $layout->outline, null, count($layout->pages), $layout->images, $pageSizes, $layout->vectorRegions, [], $layout->pageNumberingScheme, $layout->textFrames, $layout->columnRegions);
     }
 
     /**
@@ -67,12 +71,12 @@ final readonly class StructureDraft
      */
     public function withItems(array $items): self
     {
-        return new self(array_values($items), $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames);
+        return new self(array_values($items), $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions);
     }
 
     public function withTitle(?string $title): self
     {
-        return new self($this->items, $this->outline, $title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames);
+        return new self($this->items, $this->outline, $title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions);
     }
 
     /**
@@ -80,6 +84,6 @@ final readonly class StructureDraft
      */
     public function withGraphicsWithoutText(array $graphicsWithoutText): self
     {
-        return new self($this->items, $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames);
+        return new self($this->items, $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions);
     }
 }

@@ -7,6 +7,8 @@ namespace PdfReader\Tests\Unit\Structure;
 use PdfReader\Layout\PageNumbers;
 use PdfReader\Layout\PageNumberingScheme;
 use PdfReader\Layout\PdfLayout;
+use PdfReader\Layout\Region;
+use PdfReader\Layout\RegionKind;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Tests\Support\LayoutBuilder;
 use PHPUnit\Framework\TestCase;
@@ -54,5 +56,19 @@ final class StructureDraftTest extends TestCase
     public function testALayoutWithoutFramesGivesADraftWithoutFrames(): void
     {
         self::assertNull(StructureDraft::fromLayout(LayoutBuilder::layout([LayoutBuilder::page([])]))->textFrames);
+    }
+
+    public function testTheColumnRegionsOfTheLayoutSurviveFromLayoutAndTheWithMethods(): void
+    {
+        $columnRegions = [[new Region(100.0, 200.0, [['left' => 10.0, 'right' => 90.0]], RegionKind::TextCells, 0, 3)]];
+        $draft = StructureDraft::fromLayout(LayoutBuilder::withColumnRegions(LayoutBuilder::layout([LayoutBuilder::page([])]), $columnRegions));
+
+        self::assertSame($columnRegions, $draft->columnRegions);
+        self::assertSame($columnRegions, $draft->withItems([])->withTitle('T')->withGraphicsWithoutText([])->columnRegions);
+    }
+
+    public function testALayoutWithoutColumnRegionsGivesADraftWithoutThem(): void
+    {
+        self::assertSame([], StructureDraft::fromLayout(LayoutBuilder::layout([LayoutBuilder::page([])]))->columnRegions);
     }
 }

@@ -10,6 +10,7 @@ use PdfReader\Layout\LayoutRun;
 use PdfReader\Layout\OutlineEntry;
 use PdfReader\Layout\PageFrame;
 use PdfReader\Layout\PdfLayout;
+use PdfReader\Layout\Region;
 use PdfReader\Layout\TextFrames;
 
 /**
@@ -92,7 +93,18 @@ final class LayoutBuilder
             $layout->vectorRegions,
             $layout->pageNumberingScheme,
             TextFrames::ofPages(array_fill(0, count($layout->pages), $frame), $footnoteAreaTop === null ? [] : array_fill(0, count($layout->pages), $frame)),
+            $layout->columnRegions,
         );
+    }
+
+    /**
+     * The same layout with the column regions of its pages (one list per page, as the layout reader measures them).
+     *
+     * @param list<list<Region>> $columnRegions
+     */
+    public static function withColumnRegions(PdfLayout $layout, array $columnRegions): PdfLayout
+    {
+        return new PdfLayout($layout->pages, $layout->outline, $layout->images, $layout->vectorRegions, $layout->pageNumberingScheme, $layout->textFrames, $columnRegions);
     }
 
     /**

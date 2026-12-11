@@ -8,6 +8,8 @@ namespace PdfReader\Layout;
  * What poppler tells about a PDF: the lines of every page and the bookmarks (pdftohtml), the images (pdfimages) and the
  * areas of vector graphics (pdftocairo), the last two added with withImages() and withVectorRegions() because they come
  * from separate calls. The page numbering scheme and the text frames come from the layout reader; it is null for a layout that was built by hand.
+ * The column regions (per page the regions of the column analysis, a page of a spread has those of both halves) are there only for
+ * the measured column reading and empty otherwise.
  */
 final readonly class PdfLayout
 {
@@ -19,8 +21,9 @@ final readonly class PdfLayout
      * @param list<OutlineEntry> $outline
      * @param list<PdfImage>     $images
      * @param list<VectorRegion> $vectorRegions
+     * @param list<list<Region>> $columnRegions by page index; empty without the measured column reading
      *
-     * @internal the parameters and the properties $pageNumberingScheme and $textFrames expose @internal types: they are not covered by semantic versioning
+     * @internal the parameters and the properties $pageNumberingScheme, $textFrames and $columnRegions expose @internal types: they are not covered by semantic versioning
      */
     public function __construct(
         public array $pages,
@@ -29,6 +32,7 @@ final readonly class PdfLayout
         public array $vectorRegions = [],
         public ?PageNumberingScheme $pageNumberingScheme = null,
         public ?TextFrames $textFrames = null,
+        public array $columnRegions = [],
     ) {}
 
     /**
@@ -36,7 +40,7 @@ final readonly class PdfLayout
      */
     public function withImages(array $images): self
     {
-        return new self($this->pages, $this->outline, $images, $this->vectorRegions, $this->pageNumberingScheme, $this->textFrames);
+        return new self($this->pages, $this->outline, $images, $this->vectorRegions, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions);
     }
 
     /**
@@ -54,6 +58,6 @@ final readonly class PdfLayout
                 && abs($region->pageHeight - $page->height) <= self::MAX_PAGE_HEIGHT_DIFFERENCE * $page->height;
         }));
 
-        return new self($this->pages, $this->outline, $this->images, $matching, $this->pageNumberingScheme, $this->textFrames);
+        return new self($this->pages, $this->outline, $this->images, $matching, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions);
     }
 }

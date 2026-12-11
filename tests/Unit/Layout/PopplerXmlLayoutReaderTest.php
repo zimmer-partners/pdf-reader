@@ -13,6 +13,8 @@ use PdfReader\Layout\MeasuredRows;
 use PdfReader\Layout\PageFragments;
 use PdfReader\Layout\PageNumberZone;
 use PdfReader\Layout\PopplerXmlLayoutReader;
+use PdfReader\Layout\Region;
+use PdfReader\Layout\RegionKind;
 use PdfReader\Profile\ColumnReading;
 use PdfReader\Profile\Conventions;
 use PdfReader\Tests\Support\LayoutFixture;
@@ -612,6 +614,35 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         self::assertNotNull($textFrames);
         self::assertTrue($textFrames->hasFrame(1));
         self::assertTrue($textFrames->isInHeaderZone(1, 34.0, 13.0));
+    }
+
+    public function testWithMeasuredColumnsTheLayoutCarriesTheRegionsOfEveryPage(): void
+    {
+        $xml = $this->columnFixture('gr-23.5237.03-synopse-p11');
+
+        $layout = new PopplerXmlLayoutReader(ColumnReading::Measured)->read($xml);
+
+        self::assertCount(count($layout->pages), $layout->columnRegions);
+        self::assertContains(RegionKind::TextCells, array_map(static fn(Region $region): RegionKind => $region->kind, $layout->columnRegions[0]));
+    }
+
+    public function testTheColumnRegionsOfTheLayoutAreExactlyWhatTheColumnAnalysisMeasuresOnTheFragments(): void
+    {
+        // A page of a spread: its regions name the half they lie in, and the layout carries those of both halves.
+        $xml = $this->columnFixture('gr-26.0720.01-bvb-gb-p6');
+        $reader = new PopplerXmlLayoutReader(ColumnReading::Measured);
+
+        $regions = $reader->read($xml)->columnRegions;
+
+        self::assertEquals(new ColumnAnalysis()->analyse($reader->readFragments($xml)), $regions);
+        self::assertNotSame([], $regions[0]);
+    }
+
+    public function testWithTheSplitterTheLayoutCarriesNoColumnRegions(): void
+    {
+        $xml = $this->columnFixture('gr-23.5237.03-synopse-p11');
+
+        self::assertSame([], $this->reader->read($xml)->columnRegions);
     }
 
     public function testAPageNumberAtEightPercentOfThePageHeightAboveTheFrameIsFoundByTheReader(): void
