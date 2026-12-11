@@ -76,6 +76,7 @@ Part 5 is built in three sub-parts, in this order (scope from `2026-12-10-text-f
 | Sub-part | State | Content |
 | --- | --- | --- |
 | 5a Text frame | done on `feature/text-frame` (2026-12-11) | measured text frame per page (`TextFrameAnalysis`, `TextFrames`, `PageFrame`, `BodyTextStyle`, `FootnoteRowFinder`); running headers, footers and page numbers outside the frame replace the 12 % zone, footnotes at the foot by the footnote area replace the 30 % zone; `bin/corpus frames`; version by semver at release |
+| 5b-1 text cell tables | done on `feature/text-cell-tables` (2026-12-11): synopses are read as tables with `Measured` (spec `2026-12-11-text-cell-tables-design.md`) |
 | 5b `Measured` as standard | planned | `ColumnReading::Measured` becomes the standard and the old splitter is deleted; synopses as tables, a paragraph versus a table header across a page break (example 2), footnote "n)" (example 3), title with a hyphen over two lines (example 4); version by semver at release |
 | 5c Numeric tables | planned | margin columns and margin footnote numbers, whitespace as thousands separator, and the other weaknesses of the table baseline; version by semver at release |
 
