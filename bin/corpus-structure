@@ -143,7 +143,9 @@ function measurePages(object $layout, object $profile): ?string
         return null;
     }
 
-    $zoneShare = PageNumberAnalysis::ZONE_SHARE;
+    $textFrames = $layout->textFrames ?? null;
+    // A git state before the text frame has its own zone share and no frames: it is read with its own reading.
+    $oldZoneShare = $textFrames === null && defined(PageNumberAnalysis::class . '::ZONE_SHARE') ? constant(PageNumberAnalysis::class . '::ZONE_SHARE') : null;
     $numbersByPage = [];
     $sidesByPage = [];
     $linesByPage = [];
@@ -164,9 +166,15 @@ function measurePages(object $layout, object $profile): ?string
             continue;
         }
 
-        $isInFooter = $line->top + $line->height > (1 - $zoneShare) * $item->pageHeight;
+        if ($textFrames !== null) {
+            $isInFooter = $textFrames->isInFooterZone($item->pageIndex, $line->top, $line->height);
+            $isInHeader = $textFrames->isInHeaderZone($item->pageIndex, $line->top, $line->height);
+        } else {
+            $isInFooter = $oldZoneShare !== null && $line->top + $line->height > (1 - $oldZoneShare) * $item->pageHeight;
+            $isInHeader = $oldZoneShare !== null && $line->top < $oldZoneShare * $item->pageHeight;
+        }
 
-        if ($isInFooter || $line->top < $zoneShare * $item->pageHeight) {
+        if ($isInFooter || $isInHeader) {
             $linesByPage[$item->pageIndex][] = [$isInFooter ? 'footer' : 'header', $line->text];
         }
     }

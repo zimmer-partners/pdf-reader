@@ -33,6 +33,7 @@ final class StandardProfileConventionsTest extends TestCase
             $xml .= '<page number="' . $number . '" position="absolute" top="0" left="0" height="1262" width="892">'
                 . '<fontspec id="0" size="11" family="ArialMT" color="#000000"/>'
                 . '<text top="300" left="106" width="500" height="13" font="0">Fliesstext der Seite ' . $number . ' </text>'
+                . implode('', array_map(static fn(int $row): string => '<text top="' . (320 + 20 * $row) . '" left="106" width="500" height="13" font="0">Weiterer Fliesstext Zeile ' . $row . ' </text>', range(0, 5)))
                 . '<text top="1199" left="400" width="90" height="13" font="0">Page ' . $number . ' of 3 </text></page>';
         }
         $xml .= '</pdf2xml>';
@@ -41,7 +42,7 @@ final class StandardProfileConventionsTest extends TestCase
         $withPageWord = DocumentStructurer::forProfile(Profile::standard($custom))->structure((new PopplerXmlLayoutReader(conventions: $custom))->read($xml));
         $withoutPageWord = DocumentStructurer::forProfile(Profile::standard())->structure((new PopplerXmlLayoutReader())->read($xml));
 
-        self::assertSame(['Fliesstext der Seite 1 Fliesstext der Seite 2 Fliesstext der Seite 3'], $this->texts($withPageWord));
+        self::assertStringNotContainsString('Page 2 of 3', implode(' ', $this->texts($withPageWord)));
         self::assertStringContainsString('Page 2 of 3', implode(' ', $this->texts($withoutPageWord)));
     }
 

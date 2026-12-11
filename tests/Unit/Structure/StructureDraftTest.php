@@ -41,4 +41,18 @@ final class StructureDraftTest extends TestCase
 
         self::assertSame($pageNumberingScheme, $draft->withItems([])->withTitle('T')->withGraphicsWithoutText([])->pageNumberingScheme);
     }
+
+    public function testTheFramesOfTheLayoutSurviveFromLayoutAndTheWithMethods(): void
+    {
+        $layout = LayoutBuilder::withFrames(LayoutBuilder::layout([LayoutBuilder::page([LayoutBuilder::line('Text', 300.0)])]));
+        $draft = StructureDraft::fromLayout($layout);
+
+        self::assertSame($layout->textFrames, $draft->textFrames);
+        self::assertSame($layout->textFrames, $draft->withItems([])->withTitle('T')->withGraphicsWithoutText([])->textFrames);
+    }
+
+    public function testALayoutWithoutFramesGivesADraftWithoutFrames(): void
+    {
+        self::assertNull(StructureDraft::fromLayout(LayoutBuilder::layout([LayoutBuilder::page([])]))->textFrames);
+    }
 }

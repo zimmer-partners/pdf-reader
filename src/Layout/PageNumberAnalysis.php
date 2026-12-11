@@ -7,7 +7,8 @@ namespace PdfReader\Layout;
 use PdfReader\Profile\Conventions;
 
 /**
- * Finds the page numbering scheme of a document from the fragments in the header and footer zone of its pages.
+ * Finds the page numbering scheme of a document from the fragments in the header and footer zone of its pages: above and below
+ * the text frame of the page (see {@see TextFrames}); a page without a frame has no zone and no candidate.
  *
  * A page number is never invented. Every fragment in a zone whose text has the form of a page number (with the
  * conventions of the profile: "12", "Seite 12", "12/40", "Seite1/10", or digits with gaps such as "1 0") is a
@@ -26,9 +27,6 @@ use PdfReader\Profile\Conventions;
  */
 final class PageNumberAnalysis
 {
-    /** The share of the page height that counts as header or footer: the one zone of the page number analysis, also used by HeaderFooterZone and the corpus worker, until part 5 replaces it by the text frame. */
-    public const ZONE_SHARE = 0.12;
-
     /** Pages of a section that carry a number, at least: three agree by chance only rarely. */
     private const MIN_NUMBERED_PAGES = 3;
 
@@ -65,15 +63,16 @@ final class PageNumberAnalysis
 
     /**
      * @param list<PageFragments> $pages the pages of one document
+     * @param TextFrames $textFrames the text frames of the same pages: the zones are the parts of the page outside the frame
      */
-    public function analyse(array $pages): PageNumberingScheme
+    public function analyse(array $pages, TextFrames $textFrames): PageNumberingScheme
     {
         $gutters = $this->columnAnalysis->findSpreadGutters($pages);
         $slotsOfPages = $this->countSlotsOfPages($gutters);
         $candidates = [];
 
         foreach ($pages as $pageIndex => $page) {
-            foreach ($this->findCandidatesOfPage($page, $slotsOfPages[$pageIndex], $gutters[$pageIndex]) as $mark) {
+            foreach ($this->findCandidatesOfPage($page, $pageIndex, $slotsOfPages[$pageIndex], $gutters[$pageIndex], $textFrames) as $mark) {
                 $candidates[] = [$mark, $pageIndex];
             }
         }
@@ -104,12 +103,12 @@ final class PageNumberAnalysis
     /**
      * @return list<PageNumberMark>
      */
-    private function findCandidatesOfPage(PageFragments $page, int $firstSlot, ?float $gutterX): array
+    private function findCandidatesOfPage(PageFragments $page, int $pageIndex, int $firstSlot, ?float $gutterX, TextFrames $textFrames): array
     {
         $candidates = [];
 
         foreach ($page->fragments as $fragmentIndex => $fragment) {
-            $zone = $this->findZoneOf($fragment, $page->height);
+            $zone = $this->findZoneOf($fragment, $pageIndex, $textFrames);
             $form = $zone === null ? null : $this->readForm($fragment->text);
 
             if ($zone === null || $form === null) {
@@ -139,17 +138,13 @@ final class PageNumberAnalysis
         return $candidates;
     }
 
-    private function findZoneOf(TextFragment $fragment, float $pageHeight): ?PageNumberZone
+    private function findZoneOf(TextFragment $fragment, int $pageIndex, TextFrames $textFrames): ?PageNumberZone
     {
-        if ($pageHeight <= 0.0) {
-            return null;
-        }
-
-        if ($fragment->top < self::ZONE_SHARE * $pageHeight) {
+        if ($textFrames->isInHeaderZone($pageIndex, $fragment->top, $fragment->height)) {
             return PageNumberZone::Header;
         }
 
-        return $fragment->top + $fragment->height > (1 - self::ZONE_SHARE) * $pageHeight ? PageNumberZone::Footer : null;
+        return $textFrames->isInFooterZone($pageIndex, $fragment->top, $fragment->height) ? PageNumberZone::Footer : null;
     }
 
     private function findSideIn(float $center, float $left, float $right): PageNumberSide

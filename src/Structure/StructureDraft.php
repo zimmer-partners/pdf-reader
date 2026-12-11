@@ -10,6 +10,7 @@ use PdfReader\Layout\PageNumberingScheme;
 use PdfReader\Layout\PageSize;
 use PdfReader\Layout\PdfImage;
 use PdfReader\Layout\PdfLayout;
+use PdfReader\Layout\TextFrames;
 use PdfReader\Layout\VectorRegion;
 
 /**
@@ -29,7 +30,7 @@ final readonly class StructureDraft
      * @param list<VectorRegion> $vectorRegions
      * @param list<VectorRegion> $graphicsWithoutText
      *
-     * @internal the parameter and the property $pageNumberingScheme expose an @internal type: they are not covered by semantic versioning
+     * @internal the parameters and the properties $pageNumberingScheme and $textFrames expose an @internal type: they are not covered by semantic versioning
      */
     public function __construct(
         public array $items,
@@ -41,6 +42,7 @@ final readonly class StructureDraft
         public array $vectorRegions = [],
         public array $graphicsWithoutText = [],
         public ?PageNumberingScheme $pageNumberingScheme = null,
+        public ?TextFrames $textFrames = null,
     ) {}
 
     public static function fromLayout(PdfLayout $layout): self
@@ -57,7 +59,7 @@ final readonly class StructureDraft
 
         $pageSizes = array_map(static fn(LayoutPage $page): PageSize => $page->size(), $layout->pages);
 
-        return new self($items, $layout->outline, null, count($layout->pages), $layout->images, $pageSizes, $layout->vectorRegions, [], $layout->pageNumberingScheme);
+        return new self($items, $layout->outline, null, count($layout->pages), $layout->images, $pageSizes, $layout->vectorRegions, [], $layout->pageNumberingScheme, $layout->textFrames);
     }
 
     /**
@@ -65,12 +67,12 @@ final readonly class StructureDraft
      */
     public function withItems(array $items): self
     {
-        return new self(array_values($items), $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme);
+        return new self(array_values($items), $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames);
     }
 
     public function withTitle(?string $title): self
     {
-        return new self($this->items, $this->outline, $title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme);
+        return new self($this->items, $this->outline, $title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames);
     }
 
     /**
@@ -78,6 +80,6 @@ final readonly class StructureDraft
      */
     public function withGraphicsWithoutText(array $graphicsWithoutText): self
     {
-        return new self($this->items, $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $graphicsWithoutText, $this->pageNumberingScheme);
+        return new self($this->items, $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames);
     }
 }

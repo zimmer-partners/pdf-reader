@@ -8,7 +8,9 @@ use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutPage;
 use PdfReader\Layout\LayoutRun;
 use PdfReader\Layout\OutlineEntry;
+use PdfReader\Layout\PageFrame;
 use PdfReader\Layout\PdfLayout;
+use PdfReader\Layout\TextFrames;
 
 /**
  * Builds small layouts for the tests of the structure stages. Sizes are made up on purpose: the stages
@@ -73,6 +75,24 @@ final class LayoutBuilder
     public static function layout(array $pages, array $outline = []): PdfLayout
     {
         return new PdfLayout($pages, $outline);
+    }
+
+    /**
+     * The same layout with one text frame for every page, given by explicit edges: lines above $top are in the header zone,
+     * lines below $bottom in the footer zone.
+     */
+    public static function withFrames(PdfLayout $layout, float $top = 150.0, float $bottom = 1110.0): PdfLayout
+    {
+        $frame = new PageFrame($top, $bottom, $bottom, 94.0, 700.0, self::LINE_PITCH);
+
+        return new PdfLayout(
+            $layout->pages,
+            $layout->outline,
+            $layout->images,
+            $layout->vectorRegions,
+            $layout->pageNumberingScheme,
+            TextFrames::ofPages(array_fill(0, count($layout->pages), $frame)),
+        );
     }
 
     /**

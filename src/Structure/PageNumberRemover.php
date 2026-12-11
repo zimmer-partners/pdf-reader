@@ -50,6 +50,7 @@ final class PageNumberRemover implements StructureStage
         $markedLines = $this->findMarkedLines($draft);
         $restKeys = $this->collectRestKeys($draft, $markedLines);
         $repeatedLines = RepeatedLines::of($draft);
+        $zone = ZoneOfLine::of($draft);
 
         $kept = [];
         foreach ($draft->items as $position => $item) {
@@ -61,7 +62,7 @@ final class PageNumberRemover implements StructureStage
                 if ($this->isRemovedWithItsMark($draft, $item, $markedLines[$position], $restKeys)) {
                     continue;
                 }
-            } elseif ($item->line !== null && HeaderFooterZone::contains($item) && $repeatedLines->includes($item->line->text) && (!$this->carriesBareNumber($item->line) || $repeatedLines->includesExactly($item->line->text))) {
+            } elseif ($item->line !== null && $zone->contains($item) && $repeatedLines->includes($item->line->text) && (!$this->carriesBareNumber($item->line) || $repeatedLines->includesExactly($item->line->text))) {
                 continue;
             }
 
@@ -172,9 +173,10 @@ final class PageNumberRemover implements StructureStage
     private function collectRestKeys(StructureDraft $draft, array $markedLines): array
     {
         $keys = [];
+        $zoneOfLine = ZoneOfLine::of($draft);
 
         foreach ($draft->items as $position => $item) {
-            if ($item->line === null || !HeaderFooterZone::contains($item)) {
+            if ($item->line === null || !$zoneOfLine->contains($item)) {
                 continue;
             }
 
@@ -182,7 +184,7 @@ final class PageNumberRemover implements StructureStage
                 $zone = $markedLines[$position]->zone;
                 $text = $this->findRestOfLine($item->line, $markedLines[$position]);
             } else {
-                $zone = HeaderFooterZone::isInFooter($item) ? PageNumberZone::Footer : PageNumberZone::Header;
+                $zone = $zoneOfLine->isInFooter($item) ? PageNumberZone::Footer : PageNumberZone::Header;
                 $text = $item->line->text;
             }
 

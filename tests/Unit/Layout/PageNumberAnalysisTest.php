@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Layout;
 
 use PdfReader\Layout\PageFragments;
+use PdfReader\Layout\PageFrame;
 use PdfReader\Layout\PageNumberAnalysis;
 use PdfReader\Layout\PageNumberingScheme;
 use PdfReader\Layout\PageNumberSide;
 use PdfReader\Layout\PageNumberZone;
 use PdfReader\Layout\TextFragment;
+use PdfReader\Layout\TextFrames;
 use PdfReader\Profile\Conventions;
 use PdfReader\Tests\Support\LayoutFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -45,6 +47,30 @@ final class PageNumberAnalysisTest extends TestCase
         $pages = array_map(fn(string $number): PageFragments => $this->page([$this->fragment($number, 40.0, 300.0)]), ['1', '2', '3']);
 
         self::assertSame(PageNumberZone::Header, $this->analyse($pages)->sections[0]->zone);
+    }
+
+    public function testTheZonesAreTheOnesOfTheFrameAndNotABandOfThePageHeight(): void
+    {
+        // A number at 13 % of the page height stands above a frame that starts at 15 %: the band of 12 % would have missed it.
+        $pages = array_map(fn(string $text): PageFragments => $this->page([$this->fragment($text, 104.0, 300.0)]), ['1', '2', '3']);
+
+        $pageNumberingScheme = $this->analyse($pages, textFrames: $this->framesWithEdges($pages, 120.0, 700.0));
+
+        self::assertSame(PageNumberZone::Header, $pageNumberingScheme->sections[0]->zone);
+    }
+
+    public function testANumberBetweenTheBodyRowsInsideTheFrameIsNoCandidateWhereverItStands(): void
+    {
+        $pages = array_map(fn(string $text): PageFragments => $this->page([$this->fragment($text, 60.0, 300.0)]), ['1', '2', '3']);
+
+        self::assertSame([], $this->analyse($pages, textFrames: $this->framesWithEdges($pages, 40.0, 700.0))->sections);
+    }
+
+    public function testPagesWithoutFramesHaveNoZoneAndNoCandidate(): void
+    {
+        $pages = $this->footerNumbers(['1', '2', '3']);
+
+        self::assertSame([], $this->analyse($pages, textFrames: TextFrames::ofPages([null, null, null]))->sections);
     }
 
     public function testNumbersInTheMiddleOfThePageAreNoCandidates(): void
@@ -652,9 +678,34 @@ final class PageNumberAnalysisTest extends TestCase
     /**
      * @param list<PageFragments> $pages
      */
-    private function analyse(array $pages, Conventions $conventions = new Conventions()): PageNumberingScheme
+    private function analyse(array $pages, Conventions $conventions = new Conventions(), ?TextFrames $textFrames = null): PageNumberingScheme
     {
-        return new PageNumberAnalysis($conventions)->analyse($pages);
+        return new PageNumberAnalysis($conventions)->analyse($pages, $textFrames ?? $this->framesOfZoneFixtures($pages));
+    }
+
+    /**
+     * The pages of these tests hold only the text of the header and footer zone, so their frame is given and not measured:
+     * a frame whose edges are the old 12 % bands (the reader tests measure real frames).
+     *
+     * @param list<PageFragments> $pages
+     */
+    private function framesOfZoneFixtures(array $pages): TextFrames
+    {
+        return TextFrames::ofPages(array_map(
+            static fn(PageFragments $page): PageFrame => new PageFrame(round(0.12 * $page->height), round(0.88 * $page->height), round(0.88 * $page->height), 0.0, $page->width, 12.0),
+            $pages,
+        ));
+    }
+
+    /**
+     * @param list<PageFragments> $pages
+     */
+    private function framesWithEdges(array $pages, float $top, float $bottom): TextFrames
+    {
+        return TextFrames::ofPages(array_map(
+            static fn(PageFragments $page): PageFrame => new PageFrame($top, $bottom, $bottom, 0.0, $page->width, 12.0),
+            $pages,
+        ));
     }
 
     /**

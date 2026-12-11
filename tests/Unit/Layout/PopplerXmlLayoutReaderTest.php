@@ -11,6 +11,7 @@ use PdfReader\Layout\ColumnAnalysis;
 use PdfReader\Layout\FragmentRows;
 use PdfReader\Layout\MeasuredRows;
 use PdfReader\Layout\PageFragments;
+use PdfReader\Layout\PageNumberZone;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Profile\ColumnReading;
 use PdfReader\Profile\Conventions;
@@ -585,9 +586,14 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         return (string) file_get_contents(__DIR__ . '/../../fixtures/layout/pages/' . $name . '.xml');
     }
 
+    private function framesFixture(string $name): string
+    {
+        return (string) file_get_contents(__DIR__ . '/../../fixtures/layout/frames/' . $name . '.xml');
+    }
+
     public function testFindsThePageNumberingSchemeOfTheDocument(): void
     {
-        $xml = $this->pagesFixture('efd-oecd-qa-2023-04-p1-p5');
+        $xml = $this->framesFixture('efd-oecd-qa-2023-04-p1-p5');
 
         $pageNumberingScheme = new PopplerXmlLayoutReader()->read($xml)->pageNumberingScheme;
 
@@ -608,9 +614,26 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         self::assertTrue($textFrames->isInHeaderZone(1, 34.0, 13.0));
     }
 
+    public function testAPageNumberAtEightPercentOfThePageHeightAboveTheFrameIsFoundByTheReader(): void
+    {
+        $pageNumberingScheme = new PopplerXmlLayoutReader()->read($this->documentWithANumberAt(100.0, bodyTop: 180.0))->pageNumberingScheme;
+
+        self::assertNotNull($pageNumberingScheme);
+        self::assertCount(1, $pageNumberingScheme->sections);
+        self::assertSame(PageNumberZone::Header, $pageNumberingScheme->sections[0]->zone);
+    }
+
+    public function testABareNumberBetweenTheBodyRowsInsideTheFrameIsNoCandidateForTheReader(): void
+    {
+        $pageNumberingScheme = new PopplerXmlLayoutReader()->read($this->documentWithANumberAt(220.0, bodyTop: 100.0))->pageNumberingScheme;
+
+        self::assertNotNull($pageNumberingScheme);
+        self::assertSame([], $pageNumberingScheme->sections);
+    }
+
     public function testThePageNumberingSchemeUsesTheConventionsOfTheReader(): void
     {
-        $xml = $this->pagesFixture('gr-23.5237.03-synopse-p30-p38');
+        $xml = $this->framesFixture('bs-fkom-budget-2027-p8-p14');
 
         $standard = new PopplerXmlLayoutReader()->read($xml)->pageNumberingScheme;
         $english = new PopplerXmlLayoutReader(conventions: new Conventions(pageWord: 'Page'))->read($xml)->pageNumberingScheme;
@@ -618,9 +641,8 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         self::assertNotNull($standard);
         self::assertNotNull($english);
         self::assertNotSame([], $standard->sections);
-        self::assertSame(44, $standard->sections[0]->pageCount);
-        self::assertSame(1, count($english->sections));
-        self::assertNull($english->sections[0]->pageCount);
+        self::assertSame(72, $standard->sections[0]->pageCount);
+        self::assertSame([], $english->sections);
     }
 
     private function columnFixture(string $name): string
@@ -669,6 +691,26 @@ final class PopplerXmlLayoutReaderTest extends TestCase
     /**
      * @param string $pageContent the fontspec and text elements of page 1
      */
+    /**
+     * @return string four pages of ten body rows 40 pixels apart from $bodyTop, each with the number of its page at $numberTop
+     */
+    private function documentWithANumberAt(float $numberTop, float $bodyTop): string
+    {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?><pdf2xml producer="poppler" version="26.10.0">';
+
+        foreach ([1, 2, 3, 4] as $number) {
+            $xml .= '<page number="' . $number . '" position="absolute" top="0" left="0" height="1262" width="892"><fontspec id="0" size="11" family="ArialMT" color="#000000"/>';
+
+            foreach (range(0, 9) as $row) {
+                $xml .= '<text top="' . ($bodyTop + 40 * $row) . '" left="106" width="500" height="13" font="0">Fliesstext Zeile ' . $row . ' der Seite ' . chr(64 + $number) . ' </text>';
+            }
+
+            $xml .= '<text top="' . $numberTop . '" left="440" width="12" height="13" font="0">' . $number . '</text></page>';
+        }
+
+        return $xml . '</pdf2xml>';
+    }
+
     private function xml(string $pageContent, string $outline = ''): string
     {
         return '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE pdf2xml SYSTEM "pdf2xml.dtd"><pdf2xml producer="poppler" version="26.10.0">'

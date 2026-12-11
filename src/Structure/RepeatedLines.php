@@ -31,11 +31,12 @@ final readonly class RepeatedLines
         $pagesByKey = [];
         $pagesByText = [];
         $pageCount = $draft->pageCount;
+        $zone = ZoneOfLine::of($draft);
 
         foreach ($draft->items as $item) {
             $pageCount = max($pageCount, $item->pageIndex + 1);
 
-            if ($item->line !== null && HeaderFooterZone::contains($item)) {
+            if ($item->line !== null && $zone->contains($item)) {
                 $pagesByKey[self::keyOf($item->line->text)][$item->pageIndex] = true;
                 $pagesByText[mb_strtolower($item->line->text)][$item->pageIndex] = true;
             }

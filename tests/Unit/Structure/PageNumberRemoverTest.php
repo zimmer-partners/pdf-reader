@@ -199,6 +199,41 @@ final class PageNumberRemoverTest extends TestCase
         self::assertSame(['5'], $this->texts($this->remove($pages)));
     }
 
+    public function testKeepsAHeadingInsideTheFrameThatRepeatsOnThreePagesWhereTheOldBandWouldHaveCutIt(): void
+    {
+        // 23.5344.03: "§ 5k Fonds für Innovation" stands 135 px from the top, inside the text, and was removed with the 12 % band.
+        $pages = [];
+        foreach ([1, 2, 3, 4] as $number) {
+            $pages[] = [[LayoutBuilder::line('§ 5k Fonds für Innovation', 135.0, bold: true), ...LayoutBuilder::bodyLines(['Fliesstext hier'], 300.0)], new PageNumbers()];
+        }
+
+        $texts = $this->texts($this->remove($pages, frameTop: 120.0));
+
+        self::assertCount(8, $texts);
+        self::assertContains('§ 5k Fonds für Innovation', $texts);
+    }
+
+    public function testRemovesTheSameHeadingWhenItStandsAboveTheFrame(): void
+    {
+        $pages = [];
+        foreach ([1, 2, 3, 4] as $number) {
+            $pages[] = [[LayoutBuilder::line('§ 5k Fonds für Innovation', 135.0, bold: true), ...LayoutBuilder::bodyLines(['Fliesstext hier'], 300.0)], new PageNumbers()];
+        }
+
+        self::assertNotContains('§ 5k Fonds für Innovation', $this->texts($this->remove($pages, frameTop: 160.0)));
+    }
+
+    public function testRemovesNothingThroughAZoneWhenTheLayoutHasNoFrames(): void
+    {
+        $pages = [];
+        foreach ([true, true, true, false] as $hasHeader) {
+            $lines = $hasHeader ? [LayoutBuilder::line('Regierungsrat des Kantons Basel-Stadt', 75.0, bold: true)] : [];
+            $pages[] = [[...$lines, ...LayoutBuilder::bodyLines(['Fliesstext hier'], 300.0)], new PageNumbers()];
+        }
+
+        self::assertContains('Regierungsrat des Kantons Basel-Stadt', $this->texts($this->remove($pages, frameTop: null)));
+    }
+
     /**
      * @param list<string> $titles
      *
@@ -237,12 +272,13 @@ final class PageNumberRemoverTest extends TestCase
     /**
      * @param list<array{list<LayoutLine>, PageNumbers}> $pages lines and numbers of every page
      */
-    private function remove(array $pages): StructureDraft
+    private function remove(array $pages, ?float $frameTop = 150.0): StructureDraft
     {
         $layoutPages = array_map(static fn(array $page) => LayoutBuilder::page($page[0]), $pages);
         $pageNumberingScheme = new PageNumberingScheme([], array_map(static fn(array $page): PageNumbers => $page[1], $pages));
+        $layout = new PdfLayout($layoutPages, pageNumberingScheme: $pageNumberingScheme);
 
-        return (new PageNumberRemover())->apply(StructureDraft::fromLayout(new PdfLayout($layoutPages, pageNumberingScheme: $pageNumberingScheme)));
+        return (new PageNumberRemover())->apply(StructureDraft::fromLayout($frameTop === null ? $layout : LayoutBuilder::withFrames($layout, $frameTop)));
     }
 
     /**
