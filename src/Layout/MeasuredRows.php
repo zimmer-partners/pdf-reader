@@ -88,7 +88,7 @@ final class MeasuredRows
         $marginRows = [];
 
         foreach ($regions as $index => $region) {
-            if ($region->kind === RegionKind::Table || $region->kind === RegionKind::TextCells) {
+            if ($region->kind === RegionKind::Table) {
                 [$bodyRows, $margins] = self::cutOffMargins($rowsOfRegions[$index]);
                 array_push($rows, ...$bodyRows);
                 array_push($marginRows, ...$margins);

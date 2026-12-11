@@ -12,9 +12,11 @@ use PdfReader\Structure\AmountText;
  *
  * The criteria of ColumnBandSplitter find candidates (bands of rows with a gutter), also bands of more than two
  * columns. Evidence of the whole document then decides what a candidate is: a table when most pieces right of the
- * first column are amounts, text columns when the text is body text of the document and the band is long or its edges
- * come back on other pages (a table again when the paragraphs of its columns start on the same rows), and unclear
- * otherwise. Nothing is split where the kind is not text columns. All numbers
+ * first column are amounts, text columns when the text is body text of the document (set in the main body size, or in
+ * another size that carries a tenth of the document) and the band is long or its edges come back on other pages, text
+ * cells instead when the paragraphs of its columns start on the same rows (RowStartAlignment: exactly, or tolerating
+ * empty cells and cells without counterpart; the columns of such a band are those that recur in the whole band), and
+ * unclear otherwise. Nothing is split where the kind is not text columns. All numbers
  * are pixels at the zoom pdftohtml is run with; they are the starting point of version 1 and are tuned only against the
  * reference of columns.
  *
@@ -24,6 +26,12 @@ final class ColumnAnalysis
 {
     /** A font size counts as the size of the body text when it differs from it by at most this. */
     private const BODY_FONT_SIZE_TOLERANCE = 0.5;
+
+    /** A font size other than the dominant one is a size of the body text when it carries this share of all characters. */
+    private const MIN_SHARE_OF_CHARACTERS_OF_A_BODY_SIZE = 0.1;
+
+    /** A number set in this share of the font size of its row or less is raised (a footnote marker, a paragraph number). */
+    private const RAISED_NUMBER_FONT_SIZE_SHARE = 0.8;
 
     private const SAME_EDGE_TOLERANCE_IN_PIXELS = 6.0;
 
@@ -39,6 +47,13 @@ final class ColumnAnalysis
     /** Columns whose paragraphs start on the same rows to this share are the cells of a table, not text that flows. */
     private const MIN_ROW_ALIGNMENT_OF_TABLE = 0.8;
 
+    /**
+     * The share of paragraph starts that cut into no other column, from which columns are cells although some cells are empty
+     * or without counterpart. More is asked than of the exact measure: that measure counts an empty cell against the table, this
+     * one does not, so a text with a few starts out of line must still fail (every synopsis page of the corpus has 1.0).
+     */
+    private const MIN_CONSISTENT_STARTS_OF_CELLS = 0.9;
+
     /** A page is a candidate for a spread when its width differs from twice the portrait width by at most this share. */
     private const SPREAD_WIDTH_TOLERANCE = 0.05;
 
@@ -46,6 +61,7 @@ final class ColumnAnalysis
     private readonly SpreadGutterFinder $gutterFinder;
     private readonly AmountText $amounts;
     private readonly RowStartAlignment $rowAlignment;
+    private readonly TextCellColumns $textCellColumns;
 
     public function __construct(Conventions $conventions = new Conventions())
     {
@@ -53,6 +69,7 @@ final class ColumnAnalysis
         $this->gutterFinder = new SpreadGutterFinder();
         $this->amounts = new AmountText($conventions);
         $this->rowAlignment = new RowStartAlignment();
+        $this->textCellColumns = new TextCellColumns();
     }
 
     /**
@@ -62,7 +79,7 @@ final class ColumnAnalysis
      */
     public function analyse(array $pages): array
     {
-        $bodyFontSize = $this->findBodyFontSize($pages);
+        $bodyFontSizes = $this->findBodyFontSizes($pages);
         $portraitWidth = $this->findCommonPortraitWidth($pages);
         $sectionsOfPages = array_map(fn(PageFragments $page): array => $this->cutPageIntoSections($page, $portraitWidth), $pages);
         $candidatesOfSections = array_map(fn(array $sections): array => array_map(fn(array $section): array => $this->findCandidates($section['rows']), $sections), $sectionsOfPages);
@@ -74,7 +91,7 @@ final class ColumnAnalysis
             $regions = [];
 
             foreach ($sections as $sectionIndex => $section) {
-                array_push($regions, ...$this->buildRegions($section['rows'], $candidatesOfSections[$pageIndex][$sectionIndex], $candidatesOfPages, $pageIndex, $bodyFontSize, $section['half'], $section['gutterX']));
+                array_push($regions, ...$this->buildRegions($section['rows'], $candidatesOfSections[$pageIndex][$sectionIndex], $candidatesOfPages, $pageIndex, $bodyFontSizes, $section['half'], $section['gutterX']));
             }
 
             $regionsOfPages[] = $regions;
@@ -173,11 +190,15 @@ final class ColumnAnalysis
     }
 
     /**
-     * The font size that carries the most characters of the document (the smaller one when two carry the same).
+     * The font sizes of the body text of the document: the one that carries the most characters (the smaller one when two
+     * carry the same) and every size that carries at least a tenth of the characters. A document can set its text in more
+     * than one size (the report in one, the synopsis or the minutes in another).
      *
      * @param list<PageFragments> $pages
+     *
+     * @return non-empty-list<float> the dominant size first
      */
-    private function findBodyFontSize(array $pages): float
+    private function findBodyFontSizes(array $pages): array
     {
         $charactersOfSize = [];
 
@@ -188,19 +209,41 @@ final class ColumnAnalysis
             }
         }
 
-        $bodyFontSize = 0.0;
+        $dominantSize = 0.0;
         $mostCharacters = -1;
 
         foreach ($charactersOfSize as $key => $characters) {
             $size = (float) $key;
 
-            if ($characters > $mostCharacters || ($characters === $mostCharacters && $size < $bodyFontSize)) {
-                $bodyFontSize = $size;
+            if ($characters > $mostCharacters || ($characters === $mostCharacters && $size < $dominantSize)) {
+                $dominantSize = $size;
                 $mostCharacters = $characters;
             }
         }
 
-        return $bodyFontSize;
+        $sizes = [$dominantSize];
+
+        foreach ($charactersOfSize as $key => $characters) {
+            if ((float) $key !== $dominantSize && $characters >= self::MIN_SHARE_OF_CHARACTERS_OF_A_BODY_SIZE * array_sum($charactersOfSize)) {
+                $sizes[] = (float) $key;
+            }
+        }
+
+        return $sizes;
+    }
+
+    /**
+     * @param list<float> $bodyFontSizes
+     */
+    private function isBodyFontSize(float $fontSize, array $bodyFontSizes): bool
+    {
+        foreach ($bodyFontSizes as $bodyFontSize) {
+            if (abs($fontSize - $bodyFontSize) <= self::BODY_FONT_SIZE_TOLERANCE) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -279,11 +322,12 @@ final class ColumnAnalysis
      * @param list<non-empty-list<TextFragment>> $rows
      * @param list<ColumnCandidate> $candidates the candidates of this section
      * @param list<list<ColumnCandidate>> $candidatesOfPages the candidates of every page, halves together
+     * @param non-empty-list<float> $bodyFontSizes
      * @param 'left'|'right'|null $half
      *
      * @return list<Region>
      */
-    private function buildRegions(array $rows, array $candidates, array $candidatesOfPages, int $pageIndex, float $bodyFontSize, ?string $half, ?float $gutterX): array
+    private function buildRegions(array $rows, array $candidates, array $candidatesOfPages, int $pageIndex, array $bodyFontSizes, ?string $half, ?float $gutterX): array
     {
         $regions = [];
         $next = 0;
@@ -295,8 +339,8 @@ final class ColumnAnalysis
                 $regions[] = $this->buildSingleRegion($rowsBefore, $next, $half, $gutterX);
             }
 
-            $kind = $this->decideKind($candidate, $this->countPagesWithSameEdge($candidate, $candidatesOfPages, $pageIndex), $bodyFontSize);
-            $regions[] = $this->buildBandRegion($candidate, $kind, $half, $gutterX);
+            $kind = $this->decideKind($candidate, $this->countPagesWithSameEdge($candidate, $candidatesOfPages, $pageIndex), $bodyFontSizes);
+            $regions[] = $this->buildBandRegion($kind === RegionKind::TextCells ? $this->textCellColumns->refine($candidate, self::SAME_EDGE_TOLERANCE_IN_PIXELS) : $candidate, $kind, $half, $gutterX);
             $next = $candidate->firstRow + $candidate->rowCount();
         }
 
@@ -421,7 +465,10 @@ final class ColumnAnalysis
         return false;
     }
 
-    private function decideKind(ColumnCandidate $candidate, int $pagesWithSameEdge, float $bodyFontSize): RegionKind
+    /**
+     * @param non-empty-list<float> $bodyFontSizes the dominant size first
+     */
+    private function decideKind(ColumnCandidate $candidate, int $pagesWithSameEdge, array $bodyFontSizes): RegionKind
     {
         $numericShare = $this->measureNumericShare($candidate);
 
@@ -431,19 +478,36 @@ final class ColumnAnalysis
 
         $isEvident = $pagesWithSameEdge >= self::MIN_PAGES_WITH_SAME_EDGE || $candidate->rowCount() >= self::MIN_ROWS_OF_TEXT_WITHOUT_EDGE_SUPPORT;
 
-        if ($numericShare < self::MAX_NUMERIC_SHARE_OF_TEXT && $isEvident && $this->measureBodyShare($candidate, $bodyFontSize) >= self::MIN_BODY_SHARE_OF_TEXT) {
-            $alignment = $this->rowAlignment->measure($candidate, self::SAME_EDGE_TOLERANCE_IN_PIXELS);
-
-            return $alignment !== null && $alignment >= self::MIN_ROW_ALIGNMENT_OF_TABLE ? RegionKind::TextCells : RegionKind::TextColumns;
+        if ($numericShare >= self::MAX_NUMERIC_SHARE_OF_TEXT || !$isEvident || $this->measureBodyShare($candidate, $bodyFontSizes) < self::MIN_BODY_SHARE_OF_TEXT) {
+            return RegionKind::Unclear;
         }
 
-        return RegionKind::Unclear;
+        if ($this->hasAlignedParagraphStarts($candidate)) {
+            return RegionKind::TextCells;
+        }
+
+        // That text is set in a body size says it is text; that it flows is only shown for the main body size.
+        return $this->measureBodyShare($candidate, [$bodyFontSizes[0]]) >= self::MIN_BODY_SHARE_OF_TEXT ? RegionKind::TextColumns : RegionKind::Unclear;
     }
 
     /**
-     * The share of the characters of the band that are set in the body font size of the document.
+     * Whether the paragraphs of the columns start on the same rows: exactly, or tolerating the cells that are empty or
+     * that have no counterpart in the other column (a synopsis: new text without old text, "unchanged" centred in its cell).
      */
-    private function measureBodyShare(ColumnCandidate $candidate, float $bodyFontSize): float
+    private function hasAlignedParagraphStarts(ColumnCandidate $candidate): bool
+    {
+        $exact = $this->rowAlignment->measure($candidate, self::SAME_EDGE_TOLERANCE_IN_PIXELS);
+        $tolerant = $this->rowAlignment->measureTolerantOfEmptyCells($candidate, self::SAME_EDGE_TOLERANCE_IN_PIXELS);
+
+        return ($exact !== null && $exact >= self::MIN_ROW_ALIGNMENT_OF_TABLE) || ($tolerant !== null && $tolerant >= self::MIN_CONSISTENT_STARTS_OF_CELLS);
+    }
+
+    /**
+     * The share of the characters of the band that are set in a body font size of the document.
+     *
+     * @param list<float> $bodyFontSizes
+     */
+    private function measureBodyShare(ColumnCandidate $candidate, array $bodyFontSizes): float
     {
         $bodyCharacters = 0;
         $characters = 0;
@@ -452,7 +516,7 @@ final class ColumnAnalysis
             foreach ($row as $fragment) {
                 $length = mb_strlen(trim($fragment->text));
                 $characters += $length;
-                $bodyCharacters += abs($fragment->fontSize - $bodyFontSize) <= self::BODY_FONT_SIZE_TOLERANCE ? $length : 0;
+                $bodyCharacters += $this->isBodyFontSize($fragment->fontSize, $bodyFontSizes) ? $length : 0;
             }
         }
 
@@ -486,18 +550,19 @@ final class ColumnAnalysis
     }
 
     /**
-     * @param list<TextFragment> $row
+     * @param non-empty-list<TextFragment> $row
      *
      * @return list<array{columnIndex: int, isNumeric: bool}> the fragments right of the first column start
      */
     private function collectPieces(ColumnCandidate $candidate, array $row): array
     {
         $pieces = [];
+        $largestFontSize = max(array_map(static fn(TextFragment $fragment): float => $fragment->fontSize, $row));
 
         foreach ($row as $fragment) {
             $columnIndex = $candidate->columnIndexOf($fragment, self::SAME_EDGE_TOLERANCE_IN_PIXELS);
 
-            if ($columnIndex !== 0 && trim($fragment->text) !== '') {
+            if ($columnIndex !== 0 && trim($fragment->text) !== '' && !$this->isRaisedNumber($fragment, $largestFontSize)) {
                 $pieces[] = [
                     'columnIndex' => $columnIndex,
                     'isNumeric' => $this->amounts->isAmount($fragment->text) || $this->amounts->isSeveralAmounts($fragment->text),
@@ -506,6 +571,15 @@ final class ColumnAnalysis
         }
 
         return $pieces;
+    }
+
+    /**
+     * A whole number set smaller than the text of its row is a footnote marker or the number of a paragraph (a raised
+     * "1" before the first word of a cell), not a cell of numbers.
+     */
+    private function isRaisedNumber(TextFragment $fragment, float $largestFontSize): bool
+    {
+        return $fragment->fontSize <= self::RAISED_NUMBER_FONT_SIZE_SHARE * $largestFontSize && preg_match('/^\d{1,3}$/', trim($fragment->text)) === 1;
     }
 
     /**

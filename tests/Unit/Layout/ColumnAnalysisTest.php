@@ -12,6 +12,7 @@ use PdfReader\Layout\Region;
 use PdfReader\Layout\RegionKind;
 use PdfReader\Layout\TextFragment;
 use PdfReader\Tests\Support\LayoutFixture;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ColumnAnalysisTest extends TestCase
@@ -89,6 +90,54 @@ final class ColumnAnalysisTest extends TestCase
         $regions = new ColumnAnalysis()->analyse([new PageFragments($page->width, $page->height, $tableRows)])[0];
 
         self::assertSame([RegionKind::TextCells], array_values(array_unique(array_map(static fn(Region $region): RegionKind => $region->kind, $regions), SORT_REGULAR)));
+    }
+
+    public function testASynopsisPageWithAnEmptyCellIsTextCells(): void
+    {
+        $regions = array_values(array_filter($this->analyse('gr-23.5237.03-synopse-p25'), static fn(Region $region): bool => $region->kind !== RegionKind::Single));
+
+        self::assertSame([RegionKind::TextCells], array_map(static fn(Region $region): RegionKind => $region->kind, $regions));
+        self::assertCount(2, $regions[0]->columns);
+    }
+
+    public function testASynopsisPageWhoseLeftColumnIsEmptyHasThreeColumns(): void
+    {
+        $regions = array_values(array_filter($this->analyse('gr-23.5237.03-synopse-p36'), static fn(Region $region): bool => $region->kind !== RegionKind::Single));
+
+        self::assertSame([RegionKind::TextCells], array_map(static fn(Region $region): RegionKind => $region->kind, $regions));
+        self::assertCount(3, $regions[0]->columns);
+        self::assertEqualsWithDelta(94.0, $regions[0]->columns[0]['left'], 3.0);
+        self::assertEqualsWithDelta(465.0, $regions[0]->columns[1]['left'], 3.0);
+        self::assertEqualsWithDelta(836.0, $regions[0]->columns[2]['left'], 3.0);
+    }
+
+    public function testTextSetInASecondBodySizeOfTheDocumentIsTextToo(): void
+    {
+        // The report of the document is set in 17 px, the synopsis in 15 px: the synopsis is body text and no unclear band.
+        $pages = array_map(LayoutFixture::page(...), ['gr-23.5237.03-synopse-p11', 'gr-23.5237.03-synopse-p11', 'gr-23.5237.03-synopse-p11', 'gr-23.5237.03-synopse-p36']);
+
+        $kinds = array_map(static fn(Region $region): RegionKind => $region->kind, new ColumnAnalysis()->analyse($pages)[3]);
+
+        self::assertContains(RegionKind::TextCells, $kinds);
+        self::assertNotContains(RegionKind::Unclear, $kinds);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function pagesOfFlowingText(): iterable
+    {
+        yield 'two columns of a CV' => ['zp-lebenslauf-p2'];
+        yield 'interview in two columns on both pages of a spread' => ['gr-26.0720.01-bvb-gb-p6'];
+        yield 'editorial next to key figures' => ['gr-26.0720.01-bvb-gb-p5'];
+    }
+
+    #[DataProvider('pagesOfFlowingText')]
+    public function testFlowingTextIsNeverTextCells(string $name): void
+    {
+        $kinds = array_map(static fn(Region $region): RegionKind => $region->kind, $this->analyse($name));
+
+        self::assertNotContains(RegionKind::TextCells, $kinds);
     }
 
     public function testAShortBandWithoutTheSameEdgesOnOtherPagesIsUnclear(): void

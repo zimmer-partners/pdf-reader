@@ -24,6 +24,9 @@ final class RowStartAlignment
     /** With fewer starts in a column the alignment says nothing. */
     private const MIN_STARTS_PER_COLUMN = 4;
 
+    /** With fewer paragraph starts in all columns together the tolerant alignment says nothing. */
+    private const MIN_STARTS = 10;
+
     /**
      * @param float $columnToleranceInPixels the tolerance of the column edges the candidate assigns fragments with
      *
@@ -51,6 +54,126 @@ final class RowStartAlignment
         }
 
         return $lowestShare;
+    }
+
+    /**
+     * @param float $columnToleranceInPixels the tolerance of the column edges the candidate assigns fragments with
+     *
+     * @return float|null the share of all paragraph starts of the columns that do not cut into the text of another
+     *                    column: a start is consistent when every other column has a start on the same row, or has no
+     *                    text there (an empty cell, a paragraph that ended above, a paragraph without counterpart); it is
+     *                    inconsistent when another column goes on in the middle of a paragraph on that row, as the
+     *                    columns of flowing text do; null when the columns have too few starts to tell
+     */
+    public function measureTolerantOfEmptyCells(ColumnCandidate $candidate, float $columnToleranceInPixels): ?float
+    {
+        $topsOfColumns = array_values($this->collectRowTopsOfColumns($candidate, $columnToleranceInPixels));
+
+        if (count($topsOfColumns) < 2) {
+            return null;
+        }
+
+        $usualGap = $this->findUsualGap($topsOfColumns);
+        $startsOfColumns = array_map(fn(array $tops): array => $this->findParagraphStartsAtGap($tops, $usualGap), $topsOfColumns);
+        $allStarts = array_sum(array_map(count(...), $startsOfColumns));
+        $starts = 0;
+        $consistentStarts = 0;
+
+        foreach ($startsOfColumns as $column => $columnStarts) {
+            foreach ($columnStarts as $start) {
+                $isCutting = $this->isStartCuttingIntoAnotherColumn($start, $column, $topsOfColumns, $startsOfColumns, $usualGap);
+
+                // A cell of one line that stands inside a paragraph of another column (the "unchanged" that is centred in
+                // its cell, a label) says nothing; a paragraph that does is flowing text.
+                if ($isCutting && !$this->isParagraphStart($start, $topsOfColumns[$column], $usualGap)) {
+                    continue;
+                }
+
+                ++$starts;
+                $consistentStarts += $isCutting ? 0 : 1;
+            }
+        }
+
+        return $allStarts < self::MIN_STARTS || $starts === 0 ? null : $consistentStarts / $starts;
+    }
+
+    /**
+     * @param list<float> $tops sorted
+     */
+    private function isParagraphStart(float $start, array $tops, float $usualGap): bool
+    {
+        $index = array_search($start, $tops, true);
+
+        return $index !== false && isset($tops[$index + 1]) && $tops[$index + 1] - $start <= self::PARAGRAPH_GAP_FACTOR * $usualGap;
+    }
+
+    /**
+     * @param list<list<float>> $topsOfColumns
+     * @param list<list<float>> $startsOfColumns
+     */
+    private function isStartCuttingIntoAnotherColumn(float $start, int $column, array $topsOfColumns, array $startsOfColumns, float $usualGap): bool
+    {
+        foreach ($topsOfColumns as $other => $tops) {
+            if ($other !== $column && !$this->hasStartNear($startsOfColumns[$other], $start) && $this->isInsideAParagraph($tops, $start, $usualGap)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param list<float> $starts
+     */
+    private function hasStartNear(array $starts, float $top): bool
+    {
+        foreach ($starts as $start) {
+            if (abs($start - $top) <= self::SAME_START_TOLERANCE_IN_PIXELS) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * A row lies inside a paragraph of a column when two lines of the column that follow each other at the usual distance
+     * enclose it (or it is the row of one of them).
+     *
+     * @param list<float> $tops sorted
+     */
+    private function isInsideAParagraph(array $tops, float $top, float $usualGap): bool
+    {
+        for ($index = 1; $index < count($tops); ++$index) {
+            $isOneParagraph = $tops[$index] - $tops[$index - 1] <= self::PARAGRAPH_GAP_FACTOR * $usualGap;
+
+            if ($isOneParagraph && $tops[$index - 1] - self::SAME_START_TOLERANCE_IN_PIXELS <= $top && $top <= $tops[$index] + self::SAME_START_TOLERANCE_IN_PIXELS) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The usual distance of two lines of a paragraph in the band: the lower quartile of all distances between the rows of
+     * a column. A column of single-line cells has only paragraph gaps, the other columns tell the line distance.
+     *
+     * @param list<list<float>> $topsOfColumns
+     */
+    private function findUsualGap(array $topsOfColumns): float
+    {
+        $gaps = [];
+
+        foreach ($topsOfColumns as $tops) {
+            for ($index = 1; $index < count($tops); ++$index) {
+                $gaps[] = $tops[$index] - $tops[$index - 1];
+            }
+        }
+
+        sort($gaps);
+
+        return $gaps === [] ? 0.0 : $gaps[intdiv(count($gaps), 4)];
     }
 
     /**
@@ -142,5 +265,27 @@ final class RowStartAlignment
         }
 
         return $aligned / count($fewer);
+    }
+
+    /**
+     * @param list<float> $rowTops sorted
+     *
+     * @return list<float>
+     */
+    private function findParagraphStartsAtGap(array $rowTops, float $usualGap): array
+    {
+        if ($rowTops === []) {
+            return [];
+        }
+
+        $starts = [$rowTops[0]];
+
+        for ($index = 1; $index < count($rowTops); ++$index) {
+            if ($rowTops[$index] - $rowTops[$index - 1] > self::PARAGRAPH_GAP_FACTOR * $usualGap) {
+                $starts[] = $rowTops[$index];
+            }
+        }
+
+        return $starts;
     }
 }
