@@ -173,6 +173,22 @@ final class TextFrameRunningLinesTest extends TestCase
         self::assertSame(100.0, $frames->measuredFrameOfPage(2)?->top);
     }
 
+    public function testTheTitleOfTheSamePageDrawnAgainUnderTheRunningHeaderIsRunningToo(): void
+    {
+        // zh budget p3 to p11: "Budgetentwurf 2027" runs at the top (small, bold), and the same words stand again, drawn twice, as the title of the table (large, bold, 28 px below).
+        $pages = array_map(fn(int $index): PageFragments => $this->page([
+            $this->row('Anhang 2', 16.0, size: 18.0, height: 21.0, bold: true),
+            $this->row('Budgetentwurf 2027', 35.0, size: 14.0, height: 16.0, bold: true),
+            $this->row('Budgetentwurf 2027Budgetentwurf 2027', 79.0, size: 18.0, height: 21.0, bold: true),
+            ...$this->bodyRows(25, 104.0, (string) $index, size: 12.0),
+        ]), range(0, 7));
+
+        $frames = $this->analyse($pages);
+
+        self::assertTrue($frames->isInHeaderZone(3, 79.0, 21.0));
+        self::assertSame(104.0, $frames->measuredFrameOfPage(3)?->top);
+    }
+
     public function testARunningHeaderIsRemovedOnPagesOfAnotherHeightThatHaveNoFrame(): void
     {
         $pages = array_map(fn(int $index): PageFragments => $this->page([$this->row('Kopfzeile des Berichts', 20.0, size: 12.0, height: 11.0), ...$this->bodyRows(25, 100.0, (string) $index)]), range(0, 4));

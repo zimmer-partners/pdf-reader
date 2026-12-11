@@ -132,11 +132,14 @@ final readonly class RunningRows
     }
 
     /**
-     * Lines that differ only in digits and case have the same key.
+     * Lines that differ only in digits and case have the same key; a line drawn twice side by side ("Budgetentwurf 2027Budgetentwurf
+     * 2027", the two layers of a heading) has the key of one copy.
      */
     public static function keyOfText(string $text): string
     {
-        return (string) preg_replace('/\d+/u', '0', mb_strtolower($text));
+        $key = (string) preg_replace('/\d+/u', '0', mb_strtolower($text));
+
+        return preg_match('/^(.{2,}?)\s?\1$/us', $key, $match) === 1 ? $match[1] : $key;
     }
 
     /**
@@ -223,6 +226,7 @@ final readonly class RunningRows
 
             $previousIsText = false;
             $textPlaces = [];
+            $keysOfTheChain = [];
 
             for ($place = 0; $place < self::MAX_ROWS && isset($rows[$place + 1]); ++$place) {
                 $looksLikeNumber = $isPageNumber($rows[$place], $rows[$place + 1], $isTop);
@@ -232,12 +236,15 @@ final readonly class RunningRows
                     break;
                 }
 
-                if ($isNumber || self::isSetApart($rows[$place], $rows[$place + 1])) {
+                $key = self::keyOf($rows[$place]);
+
+                if ($isNumber || (isset($keysOfTheChain[$key]) && RowMeasure::largestFontSizeOf($rows[$place]) > RowMeasure::largestFontSizeOf($rows[$place + 1])) || self::isSetApart($rows[$place], $rows[$place + 1])) {
                     $chainLength = $place + 1;
                 }
 
                 if (!$isNumber) {
                     $textPlaces[] = $place;
+                    $keysOfTheChain[$key] = true;
                 }
 
                 $previousIsText = !$isNumber;
