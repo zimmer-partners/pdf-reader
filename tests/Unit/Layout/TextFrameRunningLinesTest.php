@@ -88,6 +88,23 @@ final class TextFrameRunningLinesTest extends TestCase
         self::assertFalse($frames->isInHeaderZone(2, 215.0, 23.0));
     }
 
+    public function testAHeaderDrawnTwiceInTwoLayersIsRunningInBothPlaces(): void
+    {
+        // bs-budget-2027 p18: the header of the page before shines through at 19, the header of the page at 76.
+        $pages = array_map(fn(int $index): PageFragments => $this->page([
+            ...($index === 4 ? [$this->row('2 1 Übersicht', 19.0, size: 11.0, height: 13.0, bold: true)] : []),
+            $this->row((string) (10 + $index) . ' 1 Übersicht', 76.0, size: 10.0, height: 10.0, bold: true),
+            $this->row('Abweichungen ' . chr(65 + $index), 174.0, size: 11.0, height: 13.0, bold: true),
+            ...$this->bodyRows(25, 218.0, (string) $index, size: 11.0),
+        ]), range(0, 7));
+
+        $frames = $this->analyse($pages);
+
+        self::assertTrue($frames->isInHeaderZone(4, 19.0, 13.0));
+        self::assertTrue($frames->isInHeaderZone(4, 76.0, 10.0));
+        self::assertSame(174.0, $frames->measuredFrameOfPage(4)?->top);
+    }
+
     public function testATitleSetAsLargeAsTheTextDirectlyAboveItStaysInsideTheFrameEvenWhenItRepeatsOnEveryPage(): void
     {
         // zh budget p4 to p11: the table title is the first row of every page and part of the table.
