@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Layout;
+
+use PdfReader\Layout\BodyTextStyle;
+use PdfReader\Layout\PageFragments;
+use PdfReader\Layout\TextFragment;
+use PHPUnit\Framework\TestCase;
+
+final class BodyTextStyleTest extends TestCase
+{
+    public function testTheStyleWithTheMostCharactersWinsOverAShortBoldHeadingStyle(): void
+    {
+        $page = $this->page([
+            $this->fragment('Ein langer Absatz im Fliesstext des Dokuments', fontSize: 17.0),
+            $this->fragment('Titel', fontSize: 17.0, bold: true),
+            $this->fragment('Noch ein langer Absatz im Fliesstext', fontSize: 17.0),
+        ]);
+
+        self::assertEquals(new BodyTextStyle(17, false), BodyTextStyle::ofPage($page));
+    }
+
+    public function testSizesThatRoundToTheSameWholeNumberAreOneStyle(): void
+    {
+        $page = $this->page([
+            $this->fragment('Erste Zeile', fontSize: 16.6),
+            $this->fragment('Zweite Zeile', fontSize: 17.4),
+            $this->fragment('Eine kurze andere Zeile', fontSize: 12.0),
+        ]);
+
+        self::assertEquals(new BodyTextStyle(17, false), BodyTextStyle::ofPage($page));
+    }
+
+    public function testThePageStyleDiffersFromTheDocumentStyleWhereThePageIsSetDifferently(): void
+    {
+        $bodyPage = $this->page([$this->fragment('Ein sehr langer Absatz in grosser Schrift', fontSize: 17.0)]);
+        $smallPage = $this->page([$this->fragment('Kleiner Text', fontSize: 11.0)]);
+
+        self::assertEquals(new BodyTextStyle(17, false), BodyTextStyle::ofDocument([$bodyPage, $smallPage]));
+        self::assertEquals(new BodyTextStyle(11, false), BodyTextStyle::ofPage($smallPage));
+    }
+
+    public function testAnEmptyPageAndAPageOfBlankFragmentsHaveNoStyle(): void
+    {
+        self::assertNull(BodyTextStyle::ofPage($this->page([])));
+        self::assertNull(BodyTextStyle::ofPage($this->page([$this->fragment('   ', fontSize: 17.0)])));
+        self::assertNull(BodyTextStyle::ofDocument([]));
+    }
+
+    public function testAFragmentMatchesTheStyleOfItsRoundedSizeAndBoldFlag(): void
+    {
+        $style = new BodyTextStyle(17, false);
+
+        self::assertTrue($style->matches($this->fragment('Text', fontSize: 17.3)));
+        self::assertFalse($style->matches($this->fragment('Text', fontSize: 17.0, bold: true)));
+        self::assertFalse($style->matches($this->fragment('Text', fontSize: 12.0)));
+    }
+
+    /**
+     * @param list<TextFragment> $fragments
+     */
+    private function page(array $fragments): PageFragments
+    {
+        return new PageFragments(892.0, 1262.0, $fragments);
+    }
+
+    private function fragment(string $text, float $fontSize, bool $bold = false): TextFragment
+    {
+        return new TextFragment($text, false, false, 100.0, 100.0, 300.0, 18.0, $fontSize, $bold);
+    }
+}

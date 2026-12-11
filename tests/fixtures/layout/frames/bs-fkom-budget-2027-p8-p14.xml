@@ -1,0 +1,842 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pdf2xml SYSTEM "pdf2xml.dtd">
+
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="8" position="absolute" top="0" left="0" height="1263" width="892">
+	<fontspec id="0" size="12" family="BCDEEE+ArialMT" color="#000000"/>
+	<fontspec id="1" size="14" family="BCDEEE+ArialMT" color="#000000"/>
+	<fontspec id="2" size="18" family="BCDFEE+Arial" color="#000000"/>
+	<fontspec id="3" size="10" family="BCDFEE+Arial" color="#000000"/>
+	<fontspec id="4" size="12" family="BCDGEE+ArialMT" color="#000000"/>
+	<fontspec id="5" size="17" family="BCDEEE+ArialMT" color="#000000"/>
+	<fontspec id="6" size="17" family="BCDKEE+Arial" color="#000000"/>
+	<fontspec id="7" size="15" family="BCDIEE+ArialNarrow" color="#000000"/>
+<text top="34" left="128" width="310" height="13" font="0">Grosser Rat des Kantons Basel-Stadt, Finanzkommission </text>
+<text top="1193" left="598" width="65" height="15" font="1">Seite 8/72 </text>
+<text top="131" left="128" width="30" height="20" font="2"><b>2.2 </b></text>
+<text top="131" left="182" width="149" height="20" font="2"><b>Erfolgsrechnung </b></text>
+<text top="162" left="133" width="80" height="12" font="3"><b>in Mio. Franken </b></text>
+<text top="162" left="261" width="69" height="12" font="3"><b>Rechnung 25 </b></text>
+<text top="162" left="352" width="54" height="12" font="3"><b>Budget 26 </b></text>
+<text top="162" left="429" width="54" height="12" font="3"><b>Budget 27 </b></text>
+<text top="162" left="500" width="59" height="12" font="3"><b>Budget 27 / </b></text>
+<text top="174" left="505" width="54" height="12" font="3"><b>Budget 26 </b></text>
+<text top="162" left="576" width="59" height="12" font="3"><b>Budget 27 / </b></text>
+<text top="174" left="567" width="69" height="12" font="3"><b>Rechnung 25 </b></text>
+<text top="193" left="133" width="93" height="13" font="0">Betriebsaufwand </text>
+<text top="193" left="283" width="4" height="13" font="0">-</text>
+<text top="193" left="287" width="39" height="13" font="4">5’190.4</text>
+<text top="193" left="327" width="3" height="13" font="0"> </text>
+<text top="193" left="360" width="4" height="13" font="0">-</text>
+<text top="193" left="364" width="39" height="13" font="4">5’719.2</text>
+<text top="193" left="403" width="3" height="13" font="0"> </text>
+<text top="193" left="436" width="4" height="13" font="0">-</text>
+<text top="193" left="440" width="39" height="13" font="4">6’057.1</text>
+<text top="193" left="480" width="3" height="13" font="0"> </text>
+<text top="193" left="525" width="35" height="13" font="0">-5.9% </text>
+<text top="193" left="595" width="41" height="13" font="0">-16.7% </text>
+<text top="213" left="133" width="79" height="13" font="0">Betriebsertrag </text>
+<text top="213" left="287" width="39" height="13" font="4">4’841.9</text>
+<text top="213" left="327" width="3" height="13" font="0"> </text>
+<text top="213" left="364" width="39" height="13" font="4">5’438.7</text>
+<text top="213" left="403" width="3" height="13" font="0"> </text>
+<text top="213" left="440" width="39" height="13" font="4">5’799.9</text>
+<text top="213" left="480" width="3" height="13" font="0"> </text>
+<text top="213" left="529" width="31" height="13" font="0">6.6% </text>
+<text top="213" left="599" width="37" height="13" font="0">19.8% </text>
+<text top="234" left="133" width="93" height="13" font="0">Betriebsergebnis </text>
+<text top="234" left="293" width="37" height="13" font="0">-348.5 </text>
+<text top="234" left="369" width="37" height="13" font="0">-280.5 </text>
+<text top="234" left="446" width="37" height="13" font="0">-257.2 </text>
+<text top="234" left="529" width="31" height="13" font="0">8.3% </text>
+<text top="234" left="599" width="37" height="13" font="0">26.2% </text>
+<text top="254" left="133" width="85" height="13" font="0">Finanzaufwand </text>
+<text top="254" left="293" width="37" height="13" font="0">-212.9 </text>
+<text top="254" left="369" width="37" height="13" font="0">-130.2 </text>
+<text top="254" left="446" width="37" height="13" font="0">-132.7 </text>
+<text top="254" left="525" width="35" height="13" font="0">-1.9% </text>
+<text top="254" left="599" width="37" height="13" font="0">37.7% </text>
+<text top="275" left="133" width="71" height="13" font="0">Finanzertrag </text>
+<text top="275" left="297" width="33" height="13" font="0">573.3 </text>
+<text top="275" left="373" width="33" height="13" font="0">411.3 </text>
+<text top="275" left="450" width="33" height="13" font="0">433.1 </text>
+<text top="275" left="529" width="31" height="13" font="0">5.3% </text>
+<text top="275" left="595" width="41" height="13" font="0">-24.5% </text>
+<text top="295" left="133" width="85" height="13" font="0">Finanzergebnis </text>
+<text top="295" left="297" width="33" height="13" font="0">360.4 </text>
+<text top="295" left="373" width="33" height="13" font="0">281.1 </text>
+<text top="295" left="450" width="33" height="13" font="0">300.4 </text>
+<text top="295" left="529" width="31" height="13" font="0">6.9% </text>
+<text top="295" left="595" width="41" height="13" font="0">-16.7% </text>
+<text top="316" left="133" width="91" height="13" font="0">Gesamtergebnis </text>
+<text top="316" left="303" width="27" height="13" font="0">11.9 </text>
+<text top="316" left="386" width="20" height="13" font="0">0.6 </text>
+<text top="316" left="456" width="27" height="13" font="0">43.2 </text>
+<text top="316" left="508" width="51" height="13" font="0">&gt;100.0% </text>
+<text top="316" left="585" width="51" height="13" font="0">&gt;100.0% </text>
+<text top="336" left="133" width="104" height="13" font="0">Zweckgebundenes </text>
+<text top="350" left="133" width="93" height="13" font="0">Betriebsergebnis </text>
+<text top="343" left="283" width="4" height="13" font="0">-</text>
+<text top="343" left="287" width="39" height="13" font="4">3’483.2</text>
+<text top="343" left="327" width="3" height="13" font="0"> </text>
+<text top="343" left="360" width="4" height="13" font="0">-</text>
+<text top="343" left="364" width="39" height="13" font="4">3’546.8</text>
+<text top="343" left="403" width="3" height="13" font="0"> </text>
+<text top="343" left="436" width="4" height="13" font="0">-</text>
+<text top="343" left="440" width="39" height="13" font="4">3’659.4</text>
+<text top="343" left="480" width="3" height="13" font="0"> </text>
+<text top="343" left="525" width="35" height="13" font="0">-3.2% </text>
+<text top="343" left="601" width="35" height="13" font="0">-5.1% </text>
+<text top="371" left="133" width="115" height="13" font="0">Nicht zweckgebunde-</text>
+<text top="385" left="133" width="116" height="13" font="0">nes Betriebsergebnis </text>
+<text top="378" left="287" width="39" height="13" font="4">3’386.0</text>
+<text top="378" left="327" width="3" height="13" font="0"> </text>
+<text top="378" left="364" width="39" height="13" font="4">3’504.8</text>
+<text top="378" left="403" width="3" height="13" font="0"> </text>
+<text top="378" left="440" width="39" height="13" font="4">3’641.9</text>
+<text top="378" left="480" width="3" height="13" font="0"> </text>
+<text top="378" left="529" width="31" height="13" font="0">3.9% </text>
+<text top="378" left="605" width="31" height="13" font="0">7.6% </text>
+<text top="420" left="128" width="531" height="18" font="5">Das vom Regierungsrat vorgelegte Budget 2027 geht von einem Über-</text>
+<text top="439" left="128" width="536" height="18" font="5">schuss in der Erfolgsrechnung von 43.2 Mio. Franken aus. Es setzt sich </text>
+<text top="458" left="128" width="532" height="18" font="5">zusammen aus einem negativen Betriebsergebnis von 257.2 Mio. Fran-</text>
+<text top="477" left="128" width="532" height="18" font="5">ken und einem positiven Finanzergebnis von 300.4 Mio. Franken. Im Ver-</text>
+<text top="496" left="128" width="536" height="18" font="5">gleich zum Vorjahresbudget fällt das Betriebsergebnis um 8.3% und das </text>
+<text top="515" left="128" width="303" height="18" font="5">Finanzergebnis um 6.9% besser ausfällt. </text>
+<text top="543" left="128" width="292" height="18" font="6"><i><b>Zweckgebundenes Betriebsergebnis </b></i></text>
+<text top="571" left="128" width="536" height="18" font="5">Das Zweckgebundene Betriebsergebnis (ZBE) setzt sich aus dem Saldo </text>
+<text top="590" left="128" width="532" height="18" font="5">des zweckgebundenen Aufwands und zweckgebundenen Ertrags zusam-</text>
+<text top="609" left="128" width="536" height="18" font="5">men. Es entspricht dem betrieblichen Ergebnis vor den Abschreibungen </text>
+<text top="628" left="128" width="531" height="18" font="5">auf Grossinvestitionen und grosse Investitionsbeiträge. Für die Dienststel-</text>
+<text top="647" left="128" width="536" height="18" font="5">len ist das ZBE die massgebende Budgetvorgabe und somit die wichtigste </text>
+<text top="666" left="128" width="536" height="18" font="5">finanzielle  Steuerungsgrösse.  Es  wird  allerdings  zumindest  auf  Ebene </text>
+<text top="685" left="128" width="532" height="18" font="5">Gesamtkanton regelmässig durch Sonderfaktoren beeinflusst, was Mehr-</text>
+<text top="704" left="128" width="205" height="18" font="5">jahresvergleiche erschwert. </text>
+<text top="732" left="128" width="536" height="18" font="5">Das  Zweckgebundene  Betriebsergebnis  verschlechtert  sich  gegenüber </text>
+<text top="751" left="128" width="536" height="18" font="5">dem Budget des Vorjahres um  112.6 Mio. Franken. Die Mehraufwände </text>
+<text top="770" left="128" width="536" height="18" font="5">gehen insbesondere auf die höhere Anzahl Schülerinnen und Schüler, die </text>
+<text top="789" left="128" width="531" height="18" font="5">Teuerung auf Personal und Staatsbeiträge, höhere Fallzahlen in der So-</text>
+<text top="808" left="128" width="531" height="18" font="5">zialhilfe, auf tiefere Bundespauschalen im Asylbereich aufgrund des Ent-</text>
+<text top="827" left="128" width="214" height="18" font="5">lastungspakets 2027 zurück. </text>
+<text top="855" left="128" width="413" height="18" font="5">Folgende Faktoren wirken sich be- bzw. entlastend aus: </text>
+<text top="573" left="701" width="106" height="17" font="7"><i>ZBE massgebliche </i></text>
+<text top="590" left="679" width="125" height="17" font="7"><i>finanzielle Steuerungs-</i></text>
+<text top="607" left="767" width="40" height="17" font="7"><i>grösse </i></text>
+<text top="733" left="700" width="107" height="17" font="7"><i>ZBE um 2.6% über </i></text>
+<text top="751" left="713" width="94" height="17" font="7"><i>Vorjahresbudget </i></text>
+</page>
+<page number="9" position="absolute" top="0" left="0" height="1263" width="892">
+	<fontspec id="8" size="17" family="BCDLEE+Arial" color="#000000"/>
+	<fontspec id="9" size="11" family="BCDGEE+ArialMT" color="#1c1611"/>
+	<fontspec id="10" size="11" family="BCDEEE+ArialMT" color="#1c1611"/>
+	<fontspec id="11" size="11" family="BCDEEE+ArialMT" color="#211e1f"/>
+	<fontspec id="12" size="11" family="BCDGEE+ArialMT" color="#211e1f"/>
+	<fontspec id="13" size="11" family="BCDEEE+ArialMT" color="#000000"/>
+<text top="34" left="128" width="310" height="13" font="0">Grosser Rat des Kantons Basel-Stadt, Finanzkommission </text>
+<text top="1193" left="598" width="65" height="15" font="1">Seite 9/72 </text>
+<text top="104" left="128" width="531" height="18" font="8"><i>Grösste Zunahmen ZBE im Vergleich zum Vorjahresbudget (in Mio. Fran-</i></text>
+<text top="123" left="128" width="37" height="18" font="8"><i>ken) </i></text>
+<text top="155" left="142" width="6" height="13" font="9">–</text>
+<text top="155" left="149" width="22" height="13" font="10">12.0</text>
+<text top="154" left="170" width="3" height="13" font="0"> </text>
+<text top="155" left="189" width="166" height="13" font="11">Anzahl Schülerinnen und Schüler</text>
+<text top="154" left="356" width="3" height="13" font="0"> </text>
+<text top="177" left="142" width="6" height="13" font="9">–</text>
+<text top="177" left="149" width="22" height="13" font="10">11.8</text>
+<text top="176" left="170" width="3" height="13" font="0"> </text>
+<text top="177" left="189" width="212" height="13" font="11">Teuerung auf Personal und Staatsbeiträge</text>
+<text top="176" left="401" width="3" height="13" font="0"> </text>
+<text top="200" left="142" width="6" height="13" font="9">–</text>
+<text top="200" left="149" width="22" height="13" font="10">10.6</text>
+<text top="199" left="170" width="3" height="13" font="0"> </text>
+<text top="200" left="189" width="51" height="13" font="11">Sozialhilfe</text>
+<text top="199" left="241" width="3" height="13" font="0"> </text>
+<text top="222" left="142" width="6" height="13" font="9">–</text>
+<text top="222" left="149" width="22" height="13" font="10">10.3</text>
+<text top="221" left="170" width="3" height="13" font="0"> </text>
+<text top="222" left="189" width="307" height="13" font="11">Entlastungspaket 2027 Bund, Bundespauschalen Asylbereich</text>
+<text top="221" left="496" width="3" height="13" font="0"> </text>
+<text top="244" left="144" width="6" height="13" font="9">–</text>
+<text top="244" left="150" width="19" height="13" font="10"> 5.5</text>
+<text top="244" left="169" width="3" height="13" font="0"> </text>
+<text top="244" left="189" width="181" height="13" font="11">Stabilität und Betrieb IT-Infrastruktur</text>
+<text top="244" left="370" width="3" height="13" font="0"> </text>
+<text top="267" left="144" width="6" height="13" font="9">–</text>
+<text top="267" left="150" width="19" height="13" font="10"> 5.1</text>
+<text top="266" left="169" width="3" height="13" font="0"> </text>
+<text top="267" left="189" width="196" height="13" font="11">Stationäre Behandlungen gemäss KVG</text>
+<text top="266" left="386" width="3" height="13" font="0"> </text>
+<text top="289" left="144" width="6" height="13" font="9">–</text>
+<text top="289" left="150" width="19" height="13" font="10"> 3.8</text>
+<text top="288" left="169" width="3" height="13" font="0"> </text>
+<text top="289" left="189" width="210" height="13" font="11">Neuausrichtung IT-Governance und IT BS</text>
+<text top="288" left="399" width="3" height="13" font="0"> </text>
+<text top="311" left="144" width="6" height="13" font="9">–</text>
+<text top="311" left="150" width="19" height="13" font="10"> 3.7</text>
+<text top="311" left="169" width="3" height="13" font="0"> </text>
+<text top="311" left="189" width="82" height="13" font="11">Tagesstrukturen</text>
+<text top="311" left="271" width="3" height="13" font="0"> </text>
+<text top="334" left="144" width="6" height="13" font="9">–</text>
+<text top="334" left="150" width="19" height="13" font="10"> 3.4</text>
+<text top="333" left="169" width="3" height="13" font="0"> </text>
+<text top="334" left="189" width="183" height="13" font="11">Umsetzung 1% gegen globale Armut</text>
+<text top="333" left="372" width="3" height="13" font="0"> </text>
+<text top="356" left="144" width="6" height="13" font="9">–</text>
+<text top="356" left="150" width="19" height="13" font="10"> 3.2</text>
+<text top="355" left="169" width="3" height="13" font="0"> </text>
+<text top="356" left="189" width="240" height="13" font="11">Unterhalt Liegenschaften Verwaltungsvermögen</text>
+<text top="355" left="429" width="3" height="13" font="0"> </text>
+<text top="378" left="144" width="6" height="13" font="9">–</text>
+<text top="378" left="150" width="19" height="13" font="10"> 3.0</text>
+<text top="378" left="169" width="3" height="13" font="0"> </text>
+<text top="378" left="189" width="181" height="13" font="11">Stellvertretungskosten Volksschulen</text>
+<text top="378" left="370" width="3" height="13" font="0"> </text>
+<text top="401" left="144" width="6" height="13" font="9">–</text>
+<text top="401" left="150" width="19" height="13" font="10"> 2.9</text>
+<text top="400" left="169" width="3" height="13" font="0"> </text>
+<text top="401" left="189" width="155" height="13" font="11">Straf- und Massnahmenvollzug</text>
+<text top="400" left="344" width="3" height="13" font="0"> </text>
+<text top="423" left="144" width="6" height="13" font="9">–</text>
+<text top="423" left="150" width="19" height="13" font="10"> 2.5</text>
+<text top="422" left="169" width="3" height="13" font="0"> </text>
+<text top="423" left="189" width="168" height="13" font="12">Globalbudget öﬀentlicher Verkehr</text>
+<text top="422" left="357" width="3" height="13" font="0"> </text>
+<text top="445" left="144" width="6" height="13" font="9">–</text>
+<text top="445" left="150" width="19" height="13" font="10"> 2.3</text>
+<text top="445" left="169" width="3" height="13" font="0"> </text>
+<text top="445" left="189" width="101" height="13" font="11">Betrieb Schulbauten</text>
+<text top="445" left="291" width="3" height="13" font="0"> </text>
+<text top="468" left="144" width="6" height="13" font="9">–</text>
+<text top="468" left="150" width="19" height="13" font="10"> 2.2</text>
+<text top="467" left="169" width="3" height="13" font="0"> </text>
+<text top="468" left="189" width="119" height="13" font="12">Restﬁnanzierung Spitex</text>
+<text top="467" left="308" width="3" height="13" font="0"> </text>
+<text top="490" left="144" width="6" height="13" font="9">–</text>
+<text top="490" left="150" width="19" height="13" font="10"> 2.2</text>
+<text top="490" left="169" width="3" height="13" font="0"> </text>
+<text top="490" left="189" width="188" height="13" font="11">Massnahmenpaket integrative Schule</text>
+<text top="490" left="377" width="3" height="13" font="0"> </text>
+<text top="513" left="144" width="6" height="13" font="9">–</text>
+<text top="513" left="150" width="19" height="13" font="10"> 2.0</text>
+<text top="512" left="169" width="3" height="13" font="0"> </text>
+<text top="513" left="189" width="122" height="13" font="11">Verstärkte Massnahmen</text>
+<text top="512" left="311" width="3" height="13" font="0"> </text>
+<text top="535" left="144" width="6" height="13" font="9">–</text>
+<text top="535" left="150" width="19" height="13" font="10"> 2.0</text>
+<text top="534" left="169" width="3" height="13" font="0"> </text>
+<text top="535" left="189" width="207" height="13" font="12">Projektﬁnanzierung ReoS und Justitia 4.0</text>
+<text top="534" left="396" width="3" height="13" font="0"> </text>
+<text top="557" left="144" width="6" height="13" font="9">–</text>
+<text top="557" left="150" width="19" height="13" font="10"> 2.0</text>
+<text top="557" left="169" width="3" height="13" font="0"> </text>
+<text top="557" left="189" width="205" height="13" font="11">Digitale Services und neue Technologien</text>
+<text top="557" left="394" width="3" height="13" font="0"> </text>
+<text top="579" left="144" width="6" height="13" font="9">–</text>
+<text top="579" left="150" width="19" height="13" font="10"> 1.8</text>
+<text top="579" left="169" width="3" height="13" font="0"> </text>
+<text top="579" left="189" width="103" height="13" font="11">Sexualisierte Gewalt</text>
+<text top="579" left="292" width="3" height="13" font="0"> </text>
+<text top="602" left="144" width="6" height="13" font="9">–</text>
+<text top="602" left="150" width="19" height="13" font="10"> 1.7</text>
+<text top="601" left="169" width="3" height="13" font="0"> </text>
+<text top="602" left="189" width="124" height="13" font="11">Standortförderungsfonds</text>
+<text top="601" left="313" width="3" height="13" font="0"> </text>
+<text top="624" left="145" width="6" height="13" font="9">–</text>
+<text top="624" left="152" width="16" height="13" font="10">1.6</text>
+<text top="624" left="167" width="3" height="13" font="0"> </text>
+<text top="624" left="189" width="186" height="13" font="11">Gesundheitsdatenraum Initialisierung</text>
+<text top="624" left="375" width="3" height="13" font="0"> </text>
+<text top="647" left="145" width="6" height="13" font="9">–</text>
+<text top="647" left="152" width="16" height="13" font="10">1.5</text>
+<text top="646" left="167" width="3" height="13" font="0"> </text>
+<text top="647" left="189" width="76" height="13" font="11">Kulturangebote</text>
+<text top="646" left="266" width="3" height="13" font="0"> </text>
+<text top="669" left="145" width="6" height="13" font="9">–</text>
+<text top="669" left="152" width="16" height="13" font="10">1.5</text>
+<text top="668" left="167" width="3" height="13" font="0"> </text>
+<text top="669" left="189" width="61" height="13" font="11">Jugendhilfe </text>
+<text top="668" left="250" width="3" height="13" font="0"> </text>
+<text top="691" left="145" width="6" height="13" font="9">–</text>
+<text top="691" left="152" width="16" height="13" font="10">1.4</text>
+<text top="691" left="167" width="3" height="13" font="0"> </text>
+<text top="691" left="189" width="95" height="13" font="12">Pﬂegekosten Heim</text>
+<text top="691" left="284" width="3" height="13" font="0"> </text>
+<text top="714" left="145" width="6" height="13" font="9">–</text>
+<text top="714" left="152" width="16" height="13" font="10">1.3</text>
+<text top="713" left="167" width="3" height="13" font="0"> </text>
+<text top="714" left="189" width="201" height="13" font="11">Neue Gebührenregelung im Bürgerrecht</text>
+<text top="713" left="390" width="3" height="13" font="0"> </text>
+<text top="736" left="145" width="6" height="13" font="9">–</text>
+<text top="736" left="152" width="16" height="13" font="10">1.1</text>
+<text top="735" left="167" width="3" height="13" font="0"> </text>
+<text top="736" left="189" width="226" height="13" font="11">Softwarelizenzen und IT-Dienstleistungen ED</text>
+<text top="735" left="416" width="3" height="13" font="0"> </text>
+<text top="758" left="145" width="6" height="13" font="9">–</text>
+<text top="758" left="152" width="16" height="13" font="10">1.0</text>
+<text top="758" left="167" width="3" height="13" font="0"> </text>
+<text top="758" left="189" width="95" height="13" font="11">Globalbudget NMB</text>
+<text top="758" left="284" width="3" height="13" font="0"> </text>
+<text top="781" left="145" width="6" height="13" font="9">–</text>
+<text top="781" left="152" width="19" height="13" font="10">1.0 </text>
+<text top="783" left="189" width="191" height="13" font="11">Mindereinnahmen Staatsanwaltschaft </text>
+<text top="803" left="145" width="6" height="13" font="9">–</text>
+<text top="803" left="152" width="19" height="13" font="10">1.0 </text>
+<text top="806" left="189" width="261" height="13" font="11">Erhöhung Sicherheit durch Stärkung der Prävention </text>
+<text top="825" left="145" width="6" height="13" font="9">–</text>
+<text top="825" left="152" width="19" height="13" font="10">1.0 </text>
+<text top="828" left="189" width="41" height="13" font="11">Bussen </text>
+<text top="848" left="145" width="6" height="13" font="9">–</text>
+<text top="848" left="152" width="19" height="13" font="10">1.0 </text>
+<text top="850" left="189" width="85" height="13" font="11">Tagesbetreuung </text>
+<text top="870" left="142" width="6" height="13" font="9">–</text>
+<text top="870" left="149" width="25" height="13" font="10">16.2 </text>
+<text top="873" left="189" width="122" height="13" font="11">Saldo übrige Positionen </text>
+<text top="890" left="128" width="5" height="18" font="5"> </text>
+<text top="918" left="128" width="532" height="18" font="8"><i>Grösste Abnahmen ZBE im Vergleich zum Vorjahresbudget (in Mio. Fran-</i></text>
+<text top="937" left="128" width="37" height="18" font="8"><i>ken) </i></text>
+<text top="968" left="145" width="22" height="13" font="10">+4.5</text>
+<text top="968" left="168" width="3" height="13" font="13"> </text>
+<text top="968" left="189" width="111" height="13" font="11">Prämienverbilligungen</text>
+<text top="968" left="300" width="3" height="13" font="0"> </text>
+<text top="988" left="145" width="22" height="13" font="10">+2.0</text>
+<text top="988" left="168" width="3" height="13" font="13"> </text>
+<text top="988" left="189" width="82" height="13" font="11">Behindertenhilfe</text>
+<text top="987" left="271" width="3" height="13" font="0"> </text>
+<text top="1008" left="145" width="22" height="13" font="10">+1.3</text>
+<text top="1008" left="168" width="3" height="13" font="13"> </text>
+<text top="1008" left="189" width="92" height="13" font="11">KV Handelsschule</text>
+<text top="1007" left="281" width="3" height="13" font="0"> </text>
+<text top="1027" left="145" width="22" height="13" font="10">+1.1</text>
+<text top="1027" left="168" width="3" height="13" font="13"> </text>
+<text top="1027" left="189" width="47" height="13" font="11">Clinnova </text>
+<text top="1027" left="236" width="6" height="13" font="12">–</text>
+<text top="1027" left="243" width="125" height="13" font="11"> Innovation in Healthcare</text>
+<text top="1027" left="367" width="3" height="13" font="0"> </text>
+<text top="1047" left="145" width="22" height="13" font="10">+1.0</text>
+<text top="1047" left="168" width="3" height="13" font="13"> </text>
+<text top="1047" left="189" width="103" height="13" font="11">Betriebsbeitrag BPG</text>
+<text top="1046" left="292" width="3" height="13" font="0"> </text>
+<text top="1067" left="145" width="22" height="13" font="10">+1.0</text>
+<text top="1067" left="168" width="3" height="13" font="13"> </text>
+<text top="1067" left="189" width="112" height="13" font="11">Ergänzungsleistungen</text>
+<text top="1066" left="301" width="3" height="13" font="0"> </text>
+<text top="1083" left="128" width="5" height="18" font="5"> </text>
+</page>
+<page number="10" position="absolute" top="0" left="0" height="1263" width="892">
+	<fontspec id="14" size="17" family="BCDGEE+ArialMT" color="#000000"/>
+<text top="34" left="128" width="310" height="13" font="0">Grosser Rat des Kantons Basel-Stadt, Finanzkommission </text>
+<text top="1193" left="591" width="72" height="15" font="1">Seite 10/72 </text>
+<text top="104" left="128" width="331" height="18" font="6"><i><b>Nichtzweckgebundenes Betriebsergebnis </b></i></text>
+<text top="132" left="128" width="532" height="18" font="5">Der nicht zweckgebundene Aufwand und Ertrag ist für die finanzielle Steu-</text>
+<text top="151" left="128" width="536" height="18" font="5">erung der Dienststellen nicht von Relevanz. In der Einschränkung auf das </text>
+<text top="170" left="128" width="536" height="18" font="5">betriebliche  Ergebnis  und  ohne  Abschreibungen  auf  Grossinvestitionen </text>
+<text top="189" left="128" width="536" height="18" font="5">und grosse Investitionsbeiträge spricht man vom nichtzweckgebundenen </text>
+<text top="208" left="128" width="536" height="18" font="5">Betriebsergebnis (NZBE). Zu diesem gehören der Steuer-, Vermögens- </text>
+<text top="227" left="128" width="532" height="18" font="5">und  Liegenschaftsertrag,  die  Anteile  an  Bundessteuern  und  National-</text>
+<text top="246" left="128" width="536" height="18" font="5">bankgewinnen, der Zinsaufwand auf den Schulden und der Aufwand für </text>
+<text top="265" left="128" width="325" height="18" font="5">die Bewirtschaftung des Finanzvermögens.  </text>
+<text top="293" left="128" width="532" height="18" font="5">Das Budget 2027 geht von einem um 137.1 Mio. Franken oder 3.9% bes-</text>
+<text top="312" left="128" width="536" height="18" font="5">seren  NZBE  gegenüber  dem  Vorjahresbudget  aus.  Folgende  Faktoren </text>
+<text top="331" left="128" width="270" height="18" font="5">wirken sich be- bzw. entlastend aus: </text>
+<text top="359" left="128" width="536" height="18" font="8"><i>Grösste  Zunahmen  NZBE  im  Vergleich  zum  Vorjahresbudget  (in  Mio. </i></text>
+<text top="378" left="128" width="71" height="18" font="8"><i>Franken) </i></text>
+<text top="410" left="132" width="40" height="13" font="0">+682.0 </text>
+<text top="410" left="189" width="84" height="13" font="0">Gewinnsteuern </text>
+<text top="430" left="132" width="27" height="13" font="0">+9.9 </text>
+<text top="430" left="189" width="155" height="13" font="0">Anteil Direkte Bundessteuer  </text>
+<text top="451" left="132" width="27" height="13" font="0">+3.5 </text>
+<text top="451" left="189" width="194" height="13" font="0">Debitorenverluste Steuerverwaltung </text>
+<text top="468" left="128" width="5" height="18" font="5"> </text>
+<text top="496" left="128" width="536" height="18" font="8"><i>Grösste  Abnahmen  NZBE  im  Vergleich  zum  Vorjahresbudget  (in  Mio. </i></text>
+<text top="515" left="128" width="71" height="18" font="8"><i>Franken) </i></text>
+<text top="547" left="132" width="7" height="13" font="4">–</text>
+<text top="547" left="139" width="33" height="13" font="0">374.3 </text>
+<text top="547" left="189" width="172" height="13" font="0">Anteil an der Ergänzungssteuer </text>
+<text top="568" left="132" width="7" height="13" font="4">–</text>
+<text top="568" left="139" width="33" height="13" font="0">100.0 </text>
+<text top="568" left="189" width="258" height="13" font="0">Äufnung Fonds Innovation-Gesellschaft-Umwelt </text>
+<text top="588" left="132" width="7" height="13" font="4">–</text>
+<text top="588" left="139" width="27" height="13" font="0">43.9 </text>
+<text top="588" left="189" width="113" height="13" font="0">Einkommenssteuern </text>
+<text top="609" left="132" width="7" height="13" font="4">–</text>
+<text top="609" left="139" width="27" height="13" font="0">21.6 </text>
+<text top="609" left="189" width="80" height="13" font="0">Kapitalsteuern </text>
+<text top="629" left="132" width="7" height="13" font="4">–</text>
+<text top="629" left="139" width="27" height="13" font="0">15.4 </text>
+<text top="629" left="189" width="145" height="13" font="0">NFA Ressourcenausgleich </text>
+<text top="650" left="132" width="7" height="13" font="4">–</text>
+<text top="650" left="139" width="20" height="13" font="0">1.8 </text>
+<text top="650" left="189" width="178" height="13" font="0">Unterstützung des Kantons Jura  </text>
+<text top="670" left="132" width="7" height="13" font="4">–</text>
+<text top="670" left="139" width="20" height="13" font="0">1.3 </text>
+<text top="670" left="189" width="130" height="13" font="0">Saldo übrige Positionen </text>
+<text top="688" left="128" width="5" height="18" font="5"> </text>
+<text top="716" left="128" width="138" height="18" font="6"><i><b>Betriebsaufwand </b></i></text>
+<text top="744" left="128" width="536" height="18" font="5">Unter den vier betrieblichen Aufwandkategorien Personalaufwand, Sach- </text>
+<text top="763" left="128" width="532" height="18" font="5">und Betriebsaufwand, Abschreibungen Verwaltungsvermögen und Trans-</text>
+<text top="782" left="128" width="300" height="18" font="5">feraufwand macht  die letztgenannte mit </text>
+<text top="782" left="429" width="59" height="18" font="14">3’567.7 </text>
+<text top="782" left="490" width="174" height="18" font="5">Mio.  Franken  mehr  als </text>
+<text top="801" left="128" width="110" height="18" font="5">die Hälfte aus. </text>
+<text top="829" left="128" width="375" height="18" font="5">Verglichen  mit  dem  Budget  2026  erhöht  sich  der </text>
+<text top="829" left="506" width="128" height="18" font="8"><i>Transferaufwand </i></text>
+<text top="829" left="637" width="27" height="18" font="5">um </text>
+<text top="848" left="128" width="532" height="18" font="5">251.6 Mio. Franken oder 7.6%. Die grosse Differenz über 111.6 Mio. Fran-</text>
+<text top="867" left="128" width="536" height="18" font="5">ken  ergibt  sich  in  der  Kontengruppe  Beiträge  an  Gemeinwesen,  Dritte. </text>
+<text top="886" left="128" width="532" height="18" font="5">Die Fondsbeiträge im Rahmen des Basler Standortpakets werden im Ver-</text>
+<text top="905" left="128" width="531" height="18" font="5">gleich zum Jahr 2026 neu mit 500.0 anstatt mit 400.0 Mio. Franken ge-</text>
+<text top="924" left="128" width="536" height="18" font="5">äufnet.  Auf  dieser  Kontengruppe  werden  die  Auszahlungen  aus  dem </text>
+<text top="943" left="128" width="532" height="18" font="5">Fonds ausgewiesen. Saldoneutral wirkt sich die Verschiebung der Budge-</text>
+<text top="961" left="128" width="532" height="18" font="5">tierung  in  dieser  Kontengruppe  von  Private  Organisationen  ohne  Er-</text>
+<text top="981" left="128" width="345" height="18" font="5">werbszweck zu Private Unternehmungen aus.  </text>
+<text top="1008" left="128" width="536" height="18" font="5">Die  Zunahme  der  Zahlfälle  sowie  Teuerungseffekte  in  der  Allgemeinen </text>
+<text top="1028" left="128" width="536" height="18" font="5">Sozialhilfe  führen  zu  einer  Kostensteigerung  von  8.5  Mio.  Franken,  die </text>
+<text top="1046" left="128" width="536" height="18" font="5">Kostensteigerung im Asylbereich beträgt 2.6 Mio. Franken. Um 2.0 Mio. </text>
+<text top="1065" left="128" width="536" height="18" font="5">Franken höhere Auszahlungen aus dem Swisslos-Fonds führen zu einer </text>
+<text top="1084" left="128" width="536" height="18" font="5">erfolgsneutralen Buchung (Vgl. Verschiedene Erträge).  Die solidarische </text>
+<text top="134" left="742" width="66" height="17" font="7"><i>NZBE nicht </i></text>
+<text top="151" left="699" width="108" height="17" font="7"><i>steuerungsrelevant </i></text>
+<text top="295" left="691" width="116" height="17" font="7"><i>NZBE um 3.9% über </i></text>
+<text top="312" left="713" width="94" height="17" font="7"><i>Vorjahresbudget </i></text>
+<text top="830" left="690" width="113" height="17" font="7"><i>Standortfonds saldo-</i></text>
+<text top="848" left="766" width="41" height="17" font="7"><i>neutral </i></text>
+<text top="1008" left="688" width="119" height="17" font="7"><i>Kostensteigerung bei </i></text>
+<text top="1025" left="703" width="105" height="17" font="7"><i>Sozialem und Asyl </i></text>
+</page>
+<page number="11" position="absolute" top="0" left="0" height="1263" width="892">
+<text top="34" left="128" width="310" height="13" font="0">Grosser Rat des Kantons Basel-Stadt, Finanzkommission </text>
+<text top="1193" left="591" width="72" height="15" font="1">Seite 11/72 </text>
+<text top="104" left="128" width="531" height="18" font="5">Unterstützung  des  Kantons  Jura  im  Zusammenhang  mit  dem  Kantons-</text>
+<text top="123" left="128" width="536" height="18" font="5">wechsel der Gemeinde Moutier führt zu einem Kostenanstieg von 1.8 Mio. </text>
+<text top="142" left="128" width="532" height="18" font="5">Franken. Entlastend wirken sich die um 4.5 Mio. Franken tiefer budgetier-</text>
+<text top="161" left="128" width="532" height="18" font="5">ten Ausgaben für die Prämienverbilligung aus. Der Verschiedener Trans-</text>
+<text top="180" left="128" width="536" height="18" font="5">feraufwand steigt um 100.0 Mio. Franken aufgrund der höheren Äufnung </text>
+<text top="199" left="128" width="289" height="18" font="5">des Fonds des Basler Standortpakets.  </text>
+<text top="227" left="128" width="536" height="18" font="5">Die  um  21.8  Mio.  Franken  höheren  Entschädigungen  Gemeinwesen, </text>
+<text top="246" left="128" width="532" height="18" font="5">Dritte gehen zu 5.1 Mio. Franken auf die Zunahme der Kosten für die Bei-</text>
+<text top="265" left="128" width="536" height="18" font="5">träge an die spitalstationären Behandlungen gemäss KVG aufgrund der </text>
+<text top="284" left="128" width="536" height="18" font="5">Tarifanpassungen und der Bevölkerungsentwicklung, zu 3.8 Mio. Franken </text>
+<text top="303" left="128" width="536" height="18" font="5">auf den höheren Bedarf in der Jugendhilfe, zu 3.6 Mio. Franken auf die </text>
+<text top="322" left="128" width="532" height="18" font="5">Restfinanzierungskosten  Spitex  und  die  Tariferhöhung  gemäss  Pflege-</text>
+<text top="341" left="128" width="536" height="18" font="5">heim-Rahmenvertrag und zu 2.1 Mio. Franken auf höhere Abgeltungen </text>
+<text top="360" left="128" width="531" height="18" font="5">an private Anbieter der Tagesstrukturen zurück. Mit 1.0 Mio. Franken ent-</text>
+<text top="379" left="128" width="531" height="18" font="5">lastend wirkt sich der Wegfall des Betriebsbeitrags an die Basler Perso-</text>
+<text top="398" left="128" width="536" height="18" font="5">nenschifffahrt BPG aus. Eine saldoneutrale Verschiebung innerhalb des </text>
+<text top="417" left="128" width="531" height="18" font="5">Transferaufwands über 3.4 Mio. Franken ergibt sich aufgrund der geän-</text>
+<text top="436" left="128" width="536" height="18" font="5">derten  Budgetierungspraxis  für  den  Beitrag  an  die  Koordinationsstelle </text>
+<text top="455" left="128" width="536" height="18" font="5">Fahrten für mobilitätseingeschränkte Personen beider Basel (KBB). Eine </text>
+<text top="474" left="128" width="536" height="18" font="5">weitere saldoneutrale Verschiebung ergibt sich durch die Beiträge an die </text>
+<text top="493" left="128" width="536" height="18" font="5">stationären  Spitalbehandlungen  gemäss  KVG  an  das  Claraspital  über </text>
+<text top="512" left="128" width="532" height="18" font="5">33.0 Mio. Fr., diese werden nach der Übernahme durch das Universitäts-</text>
+<text top="531" left="128" width="536" height="18" font="5">spital auf der Kontengruppe Öffentliche Unternehmungen anstatt auf der </text>
+<text top="550" left="128" width="213" height="18" font="5">Kontengruppe Dritte geführt. </text>
+<text top="578" left="128" width="536" height="18" font="5">Der um 17.1 Mio. Franken höhere Finanz- und Lastenausgleich geht zu </text>
+<text top="597" left="128" width="536" height="18" font="5">15.4 Mio. Franken auf den höheren Beitrag an den NFA und zu 1.9 Mio. </text>
+<text top="616" left="128" width="520" height="18" font="5">Franken auf den innerkantonalen Finanz- und Lastenausgleich zurück. </text>
+<text top="644" left="128" width="531" height="18" font="5">Die unter den Beiträgen an Gemeinwesen und Dritte verbuchten Sozial-</text>
+<text top="663" left="128" width="438" height="18" font="5">kosten nehmen netto um 2.5% auf 774.0 Mio. Franken zu.   </text>
+<text top="691" left="128" width="31" height="18" font="5">Der </text>
+<text top="691" left="161" width="132" height="18" font="8"><i>Personalaufwand </i></text>
+<text top="691" left="295" width="254" height="18" font="5">nimmt  um  54.1  Mio.  Franken  (3.3</text>
+<text top="691" left="549" width="70" height="18" font="14">%)  auf  1‘</text>
+<text top="691" left="618" width="46" height="18" font="5">701.8 </text>
+<text top="709" left="128" width="536" height="18" font="5">Mio.  Franken  zu.  Der  Anstieg  der  Lohnsumme  beim  Verwaltungs-  und </text>
+<text top="729" left="128" width="532" height="18" font="5">Betriebspersonal von 31.9 Mio. Franken geht auf den höheren Personal-</text>
+<text top="747" left="128" width="531" height="18" font="5">plafonds der einzelnen Departemente und die Teuerung zurück. Der An-</text>
+<text top="766" left="128" width="536" height="18" font="5">stieg bei den Löhnen der Lehrkräfte beträgt 9.3 Mio. Franken und geht </text>
+<text top="785" left="128" width="536" height="18" font="5">massgeblich auf die steigende Anzahl Schülerinnen und Schüler mit dem </text>
+<text top="804" left="128" width="536" height="18" font="5">entsprechenden  Anstieg  der  Lehrkräfte  und  die  Teuerung  zurück.  Eine </text>
+<text top="823" left="128" width="536" height="18" font="5">saldoneutrale  Verschiebung  von  4.0  Mio.  Franken  ergibt  sich  von  den </text>
+<text top="842" left="128" width="532" height="18" font="5">Löhnen zu den Zulagen aufgrund der zentralen Budgetierung des Lohn-</text>
+<text top="861" left="128" width="536" height="18" font="5">massnahmenpakets. Eine saldoneutrale Verschiebung über 1.7 Mio. Fr. </text>
+<text top="880" left="128" width="536" height="18" font="5">vom Personal- zum Sachaufwand wirkt sich entlastend bei den Zulagen </text>
+<text top="899" left="128" width="536" height="18" font="5">aus.  Der  Anstieg  bei  den  Arbeitgeberbeiträgen  von  7.6  Mio.  Franken </text>
+<text top="918" left="128" width="531" height="18" font="5">ergibt sich aus den Veränderungen der Personalplafonds und des Teue-</text>
+<text top="937" left="128" width="128" height="18" font="5">rungsausgleichs. </text>
+<text top="965" left="128" width="119" height="18" font="5">Der budgetierte </text>
+<text top="965" left="248" width="204" height="18" font="8"><i>Sach- und Betriebsaufwand</i></text>
+<text top="965" left="452" width="212" height="18" font="5"> fällt mit 548.3 Mio. Franken </text>
+<text top="984" left="128" width="532" height="18" font="5">um 30.8 Mio. Franken (5.9%) höher aus. Die um 13.7 Mio. Franken höhe-</text>
+<text top="1003" left="128" width="536" height="18" font="5">ren  Dienstleistungen  und  Honorare  ergeben  sich  zu  3.9  Mio.  Franken </text>
+<text top="1022" left="128" width="531" height="18" font="5">durch die gestiegene Anzahl Hafttage, zu 1.7 Mio. Franken aus dem ne-</text>
+<text top="1041" left="128" width="532" height="18" font="5">gativen Schadenverlauf im Bereich Krankentaggelder und höheren Sach-</text>
+<text top="1060" left="128" width="536" height="18" font="5">versicherungsprämien,  zu  1.3  Mio.  Franken  für  die Konzeption  und  der </text>
+<text top="1079" left="128" width="536" height="18" font="5">Aufbau des Gesundheitsdatenraums Basel und zu 0.9 Mio. Franken auf </text>
+<text top="227" left="692" width="111" height="17" font="7"><i>Zunahme der Spital-</i></text>
+<text top="244" left="768" width="40" height="17" font="7"><i>kosten </i></text>
+<text top="692" left="677" width="131" height="17" font="7"><i>Weiterer Stellenanstieg </i></text>
+<text top="967" left="695" width="109" height="17" font="7"><i>Sach- und Betriebs-</i></text>
+<text top="984" left="687" width="120" height="17" font="7"><i>aufwand steigt um 31 </i></text>
+<text top="1001" left="762" width="45" height="17" font="7"><i>Mio. Fr. </i></text>
+</page>
+<page number="12" position="absolute" top="0" left="0" height="1263" width="892">
+<text top="34" left="128" width="310" height="13" font="0">Grosser Rat des Kantons Basel-Stadt, Finanzkommission </text>
+<text top="1193" left="591" width="72" height="15" font="1">Seite 12/72 </text>
+<text top="104" left="128" width="532" height="18" font="5">erwarteten höheren Zahlungen des Steueramts an andere Betreibungs-</text>
+<text top="123" left="128" width="536" height="18" font="5">ämter zurück. Der Anstieg von 12.4 Mio. Franken bei den Mieten, Leasing, </text>
+<text top="142" left="128" width="536" height="18" font="5">Pacht  und  Benützungsgebühren  ist  zu  9.9  Mio.  Franken  auf  zusätzlich </text>
+<text top="161" left="128" width="536" height="18" font="5">angemietete Flächen an der Viaduktstrasse und im Rosental-Areal, sowie </text>
+<text top="180" left="128" width="536" height="18" font="5">zu  4.6  Mio.  Franken  auf  höhere  interne  Mieten  für  den  Neubau </text>
+<text top="199" left="128" width="536" height="18" font="5">NMB/StABS zurückzuführen. Die um 3.7 Mio. Franken höheren Ver- und </text>
+<text top="218" left="128" width="536" height="18" font="5">Entsorgung begründen sich zu 2.5 Mio. Franken mit höheren Heizkosten </text>
+<text top="237" left="128" width="531" height="18" font="5">bei den Liegenschaften im Verwaltungsvermögen. Der um 3.0 Mio. Fran-</text>
+<text top="256" left="128" width="532" height="18" font="5">ken höhere Verschiedener Betriebsaufwand ergibt sich zu 1.3 Mio. Fran-</text>
+<text top="275" left="128" width="531" height="18" font="5">ken mit den höheren Aufwendungen des Kunstmuseum für Sammlungs-</text>
+<text top="294" left="128" width="536" height="18" font="5">präsentationen  und  Ausstellungen  aufgrund  gestiegener  Kosten  im </text>
+<text top="313" left="128" width="531" height="18" font="5">internationalen Ausstellungswesen und zu 0.9 Mio. Franken mit Mehrkos-</text>
+<text top="332" left="128" width="531" height="18" font="5">ten aufgrund des Umzugs der Abteilung Wirtschaftsdelikte der Staatsan-</text>
+<text top="351" left="128" width="532" height="18" font="5">waltschaft. Entlastend wirkt sich die um 4.1 Mio. Franken tieferen Wert-</text>
+<text top="370" left="128" width="536" height="18" font="5">berichtigungen auf Forderungen aus. Diese begründen sich zu 3.5 Mio. </text>
+<text top="389" left="128" width="536" height="18" font="5">Franken mit tieferen erwarteten Debitorenverlusten der Steuerverwaltung. </text>
+<text top="417" left="128" width="29" height="18" font="5">Die </text>
+<text top="417" left="159" width="319" height="18" font="8"><i>Abschreibungen  im  Verwaltungsvermögen </i></text>
+<text top="417" left="480" width="184" height="18" font="5">von  239.3  Mio.  Franken </text>
+<text top="436" left="128" width="532" height="18" font="5">steigen  leicht  aufgrund  um  4.0  Mio.  Franken  höheren  simulierten  Ab-</text>
+<text top="455" left="128" width="536" height="18" font="5">schreibungen auf den Hochbauten des Verwaltungsvermögens und um </text>
+<text top="474" left="128" width="532" height="18" font="5">0.7 Mio. Franken für die jährlich neu beschafften eduBS-Books. Entlas-</text>
+<text top="493" left="128" width="532" height="18" font="5">tend wirken sich die um 1.5 Mio. Franken tiefere Abschreibungen bei Be-</text>
+<text top="512" left="128" width="536" height="18" font="5">völkerungsdiensten und Migration, da zwei Informatik-Fachanwendungen </text>
+<text top="531" left="128" width="532" height="18" font="5">vollständig abgeschrieben sind und die um 1.8 Mio. Franken tieferen Ab-</text>
+<text top="550" left="128" width="536" height="18" font="5">schreibungen bei der IT BS durch die vollständige Abschreibung diverser </text>
+<text top="569" left="128" width="101" height="18" font="5">Anlagen aus. </text>
+<text top="597" left="128" width="117" height="18" font="6"><i><b>Betriebsertrag </b></i></text>
+<text top="625" left="128" width="31" height="18" font="5">Der </text>
+<text top="625" left="159" width="86" height="18" font="8"><i>Fiskalertrag</i></text>
+<text top="625" left="245" width="53" height="18" font="5"> ist mit </text>
+<text top="625" left="299" width="59" height="18" font="14">3’845.0 </text>
+<text top="625" left="358" width="306" height="18" font="5">Mio. Franken um 18.9% höher budgetiert </text>
+<text top="644" left="128" width="536" height="18" font="5">als 2026. Die Direkten Steuern natürlicher Personen werden um 45.5 Mio. </text>
+<text top="663" left="128" width="532" height="18" font="5">Franken und die Vermögenssteuern um 1.6 Mio. Franken tiefer budge-</text>
+<text top="682" left="128" width="531" height="18" font="5">tiert.  Um  3.9 Mio.  Franken  höher  budgetiert  sind  dagegen die Quellen-</text>
+<text top="700" left="128" width="536" height="18" font="5">steuern. Die Direkten Steuern juristischer Personen sind um 660.4 Mio. </text>
+<text top="720" left="128" width="536" height="18" font="5">Franken höher  budgetiert.  Bei  den Gewinnsteuern wird ein Anstieg um </text>
+<text top="738" left="128" width="536" height="18" font="5">682.0 Mio. Franken erwartet. Dieser Anstieg ist zu 462.0 Mio. Franken auf </text>
+<text top="757" left="128" width="536" height="18" font="5">die Teilrevision  des Gesetzes  über  die direkten Steuern,  zu  100.0 Mio. </text>
+<text top="776" left="128" width="536" height="18" font="5">Franken auf einen Einmaleffekt und zu 120.0 Mio. Franken auf positive </text>
+<text top="795" left="128" width="532" height="18" font="5">Gewinnentwicklungen  zurückzuführen.  Die  Kapitalsteuern  werden  auf-</text>
+<text top="814" left="128" width="532" height="18" font="5">grund des Rechnungsergebnisses 2025 um 21.6 Mio. Franken tiefer bud-</text>
+<text top="833" left="128" width="532" height="18" font="5">getiert. Bei den Übrigen direkten Steuern wird aufgrund der durchschnitt-</text>
+<text top="852" left="128" width="536" height="18" font="5">lichen Erträge der letzten Jahre eine leichte Abnahme erwartet, wodurch </text>
+<text top="871" left="128" width="382" height="18" font="5">diese um 3.4 Mio. Franken tiefer budgetiert werden. </text>
+<text top="899" left="128" width="29" height="18" font="5">Die </text>
+<text top="899" left="159" width="61" height="18" font="8"><i>Entgelte</i></text>
+<text top="899" left="219" width="5" height="18" font="5"> </text>
+<text top="899" left="226" width="9" height="18" font="14">–</text>
+<text top="899" left="235" width="429" height="18" font="5"> Gebühren, Abgaben, Verkaufserträge, Rückerstattungen </text>
+<text top="918" left="128" width="93" height="18" font="5">und Bussen </text>
+<text top="918" left="221" width="9" height="18" font="14">–</text>
+<text top="918" left="230" width="434" height="18" font="5"> sind mit 376.8 Mio. Franken um 3.3% höher veranschlagt </text>
+<text top="937" left="128" width="536" height="18" font="5">als  2026.  Die  grösste  Abweichung  von  8.6  Mio.  Franken  bedingt  sich </text>
+<text top="956" left="128" width="531" height="18" font="5">durch höhere Mieterträge bei den Liegenschaften im Verwaltungsvermö-</text>
+<text top="975" left="128" width="536" height="18" font="5">gen. Weiter wird ein Anstieg bei den Kostgeldern der Basler Gefängnisse </text>
+<text top="994" left="128" width="532" height="18" font="5">aufgrund der höheren Anzahl Hafttage erwartet. Um 0.5 Mio. Franken tie-</text>
+<text top="1013" left="128" width="536" height="18" font="5">fere  Erträge  werden  bei  den  Eingängen  abgeschriebener  Forderungen </text>
+<text top="1032" left="128" width="266" height="18" font="5">bei der Steuerverwaltung erwartet.   </text>
+<text top="1060" left="128" width="31" height="18" font="5">Der </text>
+<text top="1060" left="162" width="109" height="18" font="8"><i>Transferertrag </i></text>
+<text top="1060" left="274" width="9" height="18" font="14">–</text>
+<text top="1060" left="283" width="376" height="18" font="5">  Entschädigungen  und  Beiträge  von  anderen  Ge-</text>
+<text top="1079" left="128" width="536" height="18" font="5">meinwesen (insbesondere des Bundes), Zahlungen aus dem Finanz- und </text>
+<text top="418" left="707" width="97" height="17" font="7"><i>Leicht höhere Ab-</i></text>
+<text top="436" left="730" width="77" height="17" font="7"><i>schreibungen </i></text>
+<text top="626" left="680" width="124" height="17" font="7"><i>Mehrertrag Steuern ju-</i></text>
+<text top="643" left="703" width="105" height="17" font="7"><i>ristische Personen </i></text>
+<text top="901" left="715" width="92" height="17" font="7"><i>Höhere Entgelte </i></text>
+<text top="1062" left="694" width="109" height="17" font="7"><i>OECD-Ergänzungs-</i></text>
+<text top="1079" left="696" width="111" height="17" font="7"><i>steuer entfällt durch </i></text>
+<text top="1096" left="679" width="128" height="17" font="7"><i>höhere Gewinnsteuern </i></text>
+</page>
+<page number="13" position="absolute" top="0" left="0" height="1263" width="892">
+<text top="34" left="128" width="310" height="13" font="0">Grosser Rat des Kantons Basel-Stadt, Finanzkommission </text>
+<text top="1193" left="591" width="72" height="15" font="1">Seite 13/72 </text>
+<text top="104" left="128" width="532" height="18" font="5">Lastenausgleich, Anteile an Erträgen von Dritten sowie erhaltene Investi-</text>
+<text top="123" left="128" width="99" height="18" font="5">tionsbeiträge </text>
+<text top="123" left="226" width="9" height="18" font="14">–</text>
+<text top="123" left="235" width="429" height="18" font="5"> sinkt gemessen am Budget 2026 um 27.8% auf 950.9 Mio. </text>
+<text top="142" left="128" width="536" height="18" font="5">Franken. Massgeblich mit 365.0 Mio. Franken ins Gewicht fallen dabei die </text>
+<text top="161" left="128" width="536" height="18" font="5">tieferen Ertragsanteile an den Bundeserträgen. Dies bedingt sich durch </text>
+<text top="180" left="128" width="536" height="18" font="5">die  kantonale  Gewinnsteuerreform,  welche  zu  höheren  Gewinnsteuern </text>
+<text top="199" left="128" width="536" height="18" font="5">und tieferen Einnahmen aus der bundesseitigen Ergänzungssteuer führt. </text>
+<text top="218" left="128" width="536" height="18" font="5">Der Anteil an der direkten Bundessteuer wird um 9.9 Mio. Franken höher </text>
+<text top="237" left="128" width="536" height="18" font="5">erwartet.  Die  Entschädigungen  von  Gemeinwesen  steigen  um  5.2 Mio. </text>
+<text top="256" left="128" width="536" height="18" font="5">Franken. Dies ist zu 1.4 Mio. Franken auf höhere Beiträge von anderen </text>
+<text top="275" left="128" width="536" height="18" font="5">Kantonen an das Bildungszentrum Gesundheit, zu 1.4 Mio. Franken auf </text>
+<text top="294" left="128" width="536" height="18" font="5">höhere  Personalkosten  im  Bereich  der  Arbeitslosenversicherung,  die </text>
+<text top="313" left="128" width="536" height="18" font="5">durch den Bund refinanziert werden, und um 2.0 Mio. Franken auf höhere </text>
+<text top="332" left="128" width="536" height="18" font="5">Entschädigungen anderer Gemeinden bei der Sozialhilfe zurückzuführen. </text>
+<text top="351" left="128" width="536" height="18" font="5">Der  Finanz-  und  Lastenausgleich  fällt  um  2.7  Mio.  Franken  höher  aus. </text>
+<text top="370" left="128" width="536" height="18" font="5">Dies ist zu 1.9 Mio. Franken auf die Revision des innerkantonalen Finanz- </text>
+<text top="389" left="128" width="536" height="18" font="5">und Lastenausgleichs und zu 0.8 Mio. Franken auf die Einnahmen aus </text>
+<text top="408" left="128" width="532" height="18" font="5">dem NFA-Lastenausgleich zurückzuführen. Die Beiträge von Gemeinwe-</text>
+<text top="427" left="128" width="536" height="18" font="5">sen, Dritten sinken um 9.7 Mio. Franken. Dies ist massgeblich auf die um </text>
+<text top="446" left="128" width="536" height="18" font="5">10.3 Mio.  Franken tieferen  Bundespauschalen  im  Asylbereich aufgrund </text>
+<text top="465" left="128" width="343" height="18" font="5">des Entlastungspaketes 2027 zurückzuführen. </text>
+<text top="493" left="128" width="532" height="18" font="5">Die beim  verschiedenen  Transferaufwand  budgetierte  Äufnung  der  bei-</text>
+<text top="512" left="128" width="532" height="18" font="5">den Fonds des Standortpakets wird durch die Erhöhung der Verschiede-</text>
+<text top="531" left="128" width="536" height="18" font="5">nen Erträge saldoneutral kompensiert. Gegenüber dem Budget steigt die </text>
+<text top="550" left="128" width="536" height="18" font="5">budgetierte Einlage in den Fonds um 100.0 Mio. Franken auf 500.0 Mio. </text>
+<text top="569" left="128" width="536" height="18" font="5">Franken. Weiter führen um 2.0 Mio. Franken höhere Auszahlungen aus </text>
+<text top="588" left="128" width="469" height="18" font="5">dem Swisslos-Fonds zum erfolgsneutralen Anstieg des Ertrags. </text>
+<text top="616" left="128" width="29" height="18" font="5">Die </text>
+<text top="616" left="157" width="205" height="18" font="8"><i>Regalien und Konzessionen</i></text>
+<text top="616" left="362" width="302" height="18" font="5"> liegen mit 73.2 Mio. Franken geringfügig </text>
+<text top="635" left="128" width="267" height="18" font="5">um 0.7% höher als im Budget 2026. </text>
+<text top="663" left="128" width="215" height="18" font="6"><i><b>Finanzaufwand und -ertrag </b></i></text>
+<text top="691" left="128" width="31" height="18" font="5">Der </text>
+<text top="691" left="158" width="112" height="18" font="8"><i>Finanzaufwand</i></text>
+<text top="691" left="270" width="393" height="18" font="5"> ist mit 132.7 Mio. Franken um 1.9% höher budgetiert. </text>
+<text top="709" left="128" width="536" height="18" font="5">Der  Zinsaufwand  sinkt  um  2.7 Mio.  Franken  aufgrund  einer  geringeren </text>
+<text top="729" left="128" width="536" height="18" font="5">Neuverschuldung  gegenüber  der  Erwartung  im  Budget  2026.  Aufgrund </text>
+<text top="747" left="128" width="536" height="18" font="5">des  Portfoliowachstums  bei  den  Liegenschaften  im  Finanzvermögen </text>
+<text top="766" left="128" width="536" height="18" font="5">steigt  der  Liegenschaftenaufwand  FV  um  5.6  Mio.  Franken,  entlastend </text>
+<text top="785" left="128" width="532" height="18" font="5">wirken sich mit 0.9 Mio. Franken die tieferen werterhaltenden Unterhalts-</text>
+<text top="804" left="128" width="251" height="18" font="5">kosten bei den Parkhäusern aus.  </text>
+<text top="832" left="128" width="536" height="18" font="5">Das  Finanzergebnis  steigt  gegenüber  dem  Vorjahr  um  6.9%  auf  300.4 </text>
+<text top="851" left="128" width="110" height="18" font="5">Mio. Franken.  </text>
+<text top="901" left="128" width="30" height="20" font="2"><b>2.3 </b></text>
+<text top="901" left="181" width="187" height="20" font="2"><b>Investitionsrechnung </b></text>
+<text top="931" left="133" width="80" height="12" font="3"><b>in Mio. Franken </b></text>
+<text top="931" left="279" width="69" height="12" font="3"><b>Rechnung 25 </b></text>
+<text top="931" left="373" width="54" height="12" font="3"><b>Budget 26 </b></text>
+<text top="931" left="452" width="54" height="12" font="3"><b>Budget 27 </b></text>
+<text top="931" left="524" width="59" height="12" font="3"><b>Budget 27 / </b></text>
+<text top="943" left="530" width="54" height="12" font="3"><b>Budget 26 </b></text>
+<text top="931" left="603" width="59" height="12" font="3"><b>Budget 27 / </b></text>
+<text top="943" left="594" width="69" height="12" font="3"><b>Rechnung 25 </b></text>
+<text top="962" left="133" width="116" height="13" font="0">Investitionsausgaben </text>
+<text top="962" left="315" width="33" height="13" font="0">469.4 </text>
+<text top="962" left="394" width="33" height="13" font="0">579.7 </text>
+<text top="962" left="472" width="33" height="13" font="0">558.0 </text>
+<text top="962" left="554" width="31" height="13" font="0">3.7% </text>
+<text top="962" left="622" width="41" height="13" font="0">-18.9% </text>
+<text top="982" left="133" width="123" height="13" font="0">Investitionseinnahmen </text>
+<text top="982" left="322" width="27" height="13" font="0">52.2 </text>
+<text top="982" left="400" width="27" height="13" font="0">34.1 </text>
+<text top="982" left="479" width="27" height="13" font="0">44.7 </text>
+<text top="982" left="547" width="37" height="13" font="0">31.3% </text>
+<text top="982" left="622" width="41" height="13" font="0">-14.3% </text>
+<text top="1003" left="133" width="121" height="13" font="0">Saldo Investitionsrech-</text>
+<text top="1016" left="133" width="30" height="13" font="0">nung </text>
+<text top="1003" left="315" width="33" height="13" font="0">417.2 </text>
+<text top="1003" left="394" width="33" height="13" font="0">545.6 </text>
+<text top="1003" left="472" width="33" height="13" font="0">513.2 </text>
+<text top="1003" left="554" width="31" height="13" font="0">5.9% </text>
+<text top="1003" left="622" width="41" height="13" font="0">-23.0% </text>
+<text top="1034" left="128" width="5" height="18" font="5"> </text>
+<text top="1062" left="128" width="532" height="18" font="5">Der Regierungsrat budgetiert für das Jahr 2027 einen Saldo der Investiti-</text>
+<text top="1081" left="128" width="536" height="18" font="5">onsrechnung von 513.2 Mio. Franken. Die Investitionsausgaben sind auf </text>
+<text top="494" left="728" width="83" height="17" font="7"><i>Saldoneutrale  </i></text>
+<text top="512" left="744" width="63" height="17" font="7"><i>Äufnungen </i></text>
+<text top="692" left="687" width="120" height="17" font="7"><i>Finanzergebnis steigt </i></text>
+<text top="709" left="688" width="123" height="17" font="7"><i>auf 300 Mio. Franken  </i></text>
+<text top="1064" left="703" width="100" height="17" font="7"><i>Saldo Investitions-</i></text>
+<text top="1081" left="683" width="124" height="17" font="7"><i>rechnung 513 Mio. Fr. </i></text>
+</page>
+ link to page 62 <page number="14" position="absolute" top="0" left="0" height="1263" width="892">
+	<fontspec id="15" size="12" family="BCDJEE+ArialNarrow" color="#000000"/>
+<text top="34" left="128" width="310" height="13" font="0">Grosser Rat des Kantons Basel-Stadt, Finanzkommission </text>
+<text top="1193" left="591" width="72" height="15" font="1">Seite 14/72 </text>
+<text top="104" left="128" width="532" height="18" font="5">558.0 Mio. Franken, die Investitionseinnahmen auf 44.7 Mio. Franken ver-</text>
+<text top="123" left="128" width="532" height="18" font="5">anschlagt.  Gegenüber  dem  Vorjahrsbudget  fällt  der  Saldo  der  Investiti-</text>
+<text top="142" left="128" width="347" height="18" font="5">onsrechnung um 32.4 Mio. Franken tiefer aus.  </text>
+<text top="170" left="128" width="536" height="18" font="5">Damit  auch  bei  Projektverzögerungen  oder  Budgetunterschreitungen </text>
+<text top="189" left="128" width="536" height="18" font="5">möglichst der  gesamte  zur  Verfügung  stehende Betrag  (100%-Plafond) </text>
+<text top="208" left="128" width="536" height="18" font="5">ausgeschöpft  werden  kann,  nimmt  der  Regierungsrat  jeweils  Vorhaben </text>
+<text top="227" left="128" width="531" height="18" font="5">bis zu einem Total von 130% des budgetierten Plafonds ins Investitions-</text>
+<text top="246" left="128" width="536" height="18" font="5">programm  auf.  Besonders  bei  grösseren  Investitionsvorhaben  besteht </text>
+<text top="265" left="128" width="536" height="18" font="5">eine gewisse Unsicherheit über den genauen Zeitpunkt der Realisierung </text>
+<text top="284" left="128" width="532" height="18" font="5">und die Aufteilung der Ausgaben auf die einzelnen Jahre. Investitionsaus-</text>
+<text top="303" left="128" width="536" height="18" font="5">gaben sind weniger gut steuer- und planbar als jährlich wiederkehrende </text>
+<text top="322" left="128" width="88" height="18" font="5">Ausgaben.  </text>
+<text top="350" left="128" width="536" height="18" font="5">Auf der Investitionsübersichtsliste des Budgets 2027 stehen Vorhaben im </text>
+<text top="369" left="128" width="536" height="18" font="5">Umfang  von  116.6  %  des  budgetierten  Investitionsplafonds  (vgl.  dazu </text>
+<text top="388" left="128" width="536" height="18" font="5">auch Kapitel<a href="bs-fkom-budget-2027.html#62"> 6.3)</a>. Vom gesamtstaatlichen Plafond entfällt mit 176.9 Mio. </text>
+<text top="407" left="128" width="536" height="18" font="5">Franken  der  grösste  Anteil  auf  den  Investitionsbereich  Hochbauten  im </text>
+<text top="426" left="128" width="531" height="18" font="5">Verwaltungsvermögen. Für die Stadtentwicklung und Allmendinfrastruk-</text>
+<text top="445" left="128" width="536" height="18" font="5">tur sind 60.4 Mio., für die Informatik 39.0 Mio., für die Kultur 12.7 Mio., für </text>
+<text top="464" left="128" width="536" height="18" font="5">den öffentlichen Verkehr 7.1 Mio., für die Bildung 5.9 Mio. und für übrige </text>
+<text top="483" left="128" width="536" height="18" font="5">Investitionen  46.7  Mio.  Franken  veranschlagt.  Für  die  Gewährung  von </text>
+<text top="502" left="128" width="72" height="18" font="5">Darlehen </text>
+<text top="502" left="199" width="9" height="18" font="14">–</text>
+<text top="502" left="209" width="196" height="18" font="5"> insbesondere an die BVB </text>
+<text top="502" left="405" width="9" height="18" font="14">–</text>
+<text top="502" left="414" width="249" height="18" font="5"> und Beteiligungen sind 98.3 Mio. </text>
+<text top="521" left="128" width="150" height="18" font="5">Franken eingeplant. </text>
+<text top="549" left="128" width="536" height="18" font="5">Zu den finanziell bedeutendsten Vorhaben gehören 2027 das Bussystem </text>
+<text top="568" left="128" width="536" height="18" font="5">2027  (87.9  Mio.  Franken),  die  Rahmenausgaben  Erhalt  Gleisanlagen </text>
+<text top="587" left="128" width="536" height="18" font="5">(31.4 Mio. Franken), die Sanierung des Spiegelhofs (22.0 Mio. Franken), </text>
+<text top="606" left="128" width="532" height="18" font="5">der Ausbau der Fernwärme (19.4 Mio. Franken), der Neubau für das Na-</text>
+<text top="625" left="128" width="532" height="18" font="5">turhistorische Museum und das Staatsarchiv (19.4 Mio. Franken), die Sa-</text>
+<text top="644" left="128" width="532" height="18" font="5">nierung des Schulhauses Kleinhüningen (17.1 Mio. Franken), die Sanie-</text>
+<text top="663" left="128" width="536" height="18" font="5">rung  der  Schwimm-/Turnhallen  Bäumlihof  (15.2  Mio.  Franken),  die </text>
+<text top="682" left="128" width="536" height="18" font="5">Rahmenausgaben Erhaltung Strassen (15.0 Mio. Franken), der Neubau </text>
+<text top="700" left="128" width="536" height="18" font="5">des Schulhauses Walkeweg (15.0 Mio. Franken) und die Sanierung der </text>
+<text top="720" left="128" width="435" height="18" font="5">Universitätsgebäude Petersgraben 52 (14.0 Mio. Franken). </text>
+<text top="769" left="128" width="30" height="20" font="2"><b>2.4 </b></text>
+<text top="769" left="181" width="125" height="20" font="2"><b>Verschuldung </b></text>
+<text top="799" left="133" width="80" height="12" font="3"><b>in Mio. Franken </b></text>
+<text top="799" left="301" width="133" height="12" font="3"><b>Rechnung 25  Budget 26 </b></text>
+<text top="799" left="452" width="54" height="12" font="3"><b>Budget 27 </b></text>
+<text top="799" left="524" width="59" height="12" font="3"><b>Budget 27 / </b></text>
+<text top="811" left="530" width="54" height="12" font="3"><b>Budget 26 </b></text>
+<text top="799" left="603" width="59" height="12" font="3"><b>Budget 27 / </b></text>
+<text top="811" left="594" width="69" height="12" font="3"><b>Rechnung 25 </b></text>
+<text top="830" left="133" width="80" height="13" font="0">Nettoschulden </text>
+<text top="830" left="337" width="33" height="13" font="0">274.9 </text>
+<text top="830" left="403" width="31" height="13" font="0">-15.7 </text>
+<text top="830" left="468" width="37" height="13" font="0">-229.2 </text>
+<text top="830" left="529" width="55" height="13" font="0">&lt;-100.0% </text>
+<text top="830" left="608" width="55" height="13" font="0">&lt;-100.0% </text>
+<text top="850" left="133" width="143" height="13" font="4">Nettoschuldenquote (in ‰)</text>
+<text top="850" left="276" width="3" height="13" font="0"> </text>
+<text top="850" left="346" width="24" height="13" font="0">-0.3 </text>
+<text top="850" left="414" width="20" height="13" font="0">0.0 </text>
+<text top="850" left="486" width="20" height="13" font="0">0.3 </text>
+<text top="850" left="581" width="3" height="13" font="0"> </text>
+<text top="850" left="660" width="3" height="13" font="0"> </text>
+<text top="868" left="128" width="5" height="18" font="5"> </text>
+<text top="896" left="128" width="531" height="18" font="5">Der  vom  Regierungsrat  budgetierte  Saldo  der  Investitionsrechnung  be-</text>
+<text top="915" left="128" width="536" height="18" font="5">trägt 513.2 Mio. Franken. Bei einem Selbstfinanzierungsgrad von 58.4% </text>
+<text top="934" left="128" width="103" height="18" font="5">bedeutet dies </text>
+<text top="934" left="231" width="9" height="18" font="14">–</text>
+<text top="934" left="240" width="424" height="18" font="5"> ein um den negativen Finanzierungssaldo von 213.5 Mio. </text>
+<text top="953" left="128" width="171" height="18" font="5">auf 229.2 Mio. Franken </text>
+<text top="953" left="298" width="9" height="18" font="14">–</text>
+<text top="953" left="307" width="357" height="18" font="5"> steigende Nettoschulden. Bis 2025 verzeichnete </text>
+<text top="972" left="128" width="532" height="18" font="5">der Kanton ein Nettovermögen. Die Nettoschulden entsprechen den Brut-</text>
+<text top="991" left="128" width="335" height="18" font="5">toschulden, abzüglich des Finanzvermögens. </text>
+<text top="1019" left="128" width="182" height="18" font="5">Die Nettoschuldenquote </text>
+<text top="1019" left="310" width="9" height="18" font="14">–</text>
+<text top="1019" left="319" width="345" height="18" font="5"> definiert als Verhältnis der Nettoschulden des </text>
+<text top="1038" left="128" width="348" height="18" font="5">Kantons zum Bruttoinlandprodukt der Schweiz </text>
+<text top="1038" left="477" width="9" height="18" font="14">–</text>
+<text top="1038" left="486" width="177" height="18" font="5"> steigt um 0.3 Promille. </text>
+<text top="1057" left="128" width="536" height="18" font="5">Bei einer Nettoschuldenquote von 0.3 Promille bleibt diese damit deutlich </text>
+<text top="1076" left="128" width="532" height="18" font="5">unter dem gemäss Schuldenbremse zulässigen Maximalwert von 6.5 Pro-</text>
+<text top="1095" left="128" width="195" height="18" font="5">mille (vgl. Abbildung 2-2).  </text>
+<text top="172" left="686" width="121" height="17" font="7"><i>Investitionsprogramm </i></text>
+<text top="189" left="678" width="129" height="17" font="7"><i>übersteigt budgetierten </i></text>
+<text top="206" left="762" width="45" height="17" font="7"><i>Plafond </i></text>
+<text top="548" left="692" width="112" height="17" font="7"><i>Grösste Investitions-</i></text>
+<text top="566" left="678" width="129" height="17" font="7"><i>vorhaben im Jahr 2027 </i></text>
+<text top="898" left="751" width="57" height="17" font="7"><i>steigende </i></text>
+<text top="915" left="725" width="82" height="17" font="7"><i>Nettoschulden </i></text>
+<text top="1020" left="695" width="113" height="17" font="7"><i>Nettoschuldenquote </i></text>
+<text top="1038" left="724" width="70" height="17" font="7"><i>steigt um 0.3</i></text>
+<text top="1040" left="794" width="10" height="14" font="15"><i>‰</i></text>
+<text top="1038" left="804" width="3" height="17" font="7"><i> </i></text>
+</page>
+<outline>
+<item page="4">1. Auftrag und Vorgehen</item>
+<item page="5">2. Budget 2027 des Regierungsrats</item>
+<outline>
+<item page="5">2.1 Überblick</item>
+<item page="8">2.2 Erfolgsrechnung</item>
+<item page="13">2.3 Investitionsrechnung</item>
+<item page="14">2.4 Verschuldung</item>
+</outline>
+<item page="16">3. Würdigung des Budgets 2027</item>
+<item page="20">4. Generelle Feststellungen zum Budget 2027</item>
+<outline>
+<item page="20">4.1 Lohnmassnahmenpaket</item>
+<item page="21">4.2 Planungsprioritäten</item>
+<item page="22">4.3 Auswirkungen Entlastungspaket des Bundes</item>
+<item page="23">4.4 Umsetzung und Finanzierung der Klimaschutzmassnahmen</item>
+<item page="24">4.5 Gaststaatpolitik</item>
+</outline>
+<item page="25">5. Feststellungen zu Departementen und Dienststellen</item>
+<outline>
+<item page="25">5.1 Präsidialdepartement</item>
+<outline>
+<item page="25">5.1.1 Partizipation kommt langsam voran</item>
+<item page="26">5.1.2 Unsichere Betriebskosten beim Naturhistorischen Museum</item>
+</outline>
+<item page="27">5.2 Bau- und Verkehrsdepartement</item>
+<outline>
+<item page="27">5.2.1 Schulhaus Walkeweg – Verzögerungen und Learnings</item>
+<item page="28">5.2.2 Starke Zunahme der «GMI»-Projekte</item>
+<item page="29">5.2.3 Gesundheitsmanagement</item>
+<item page="29">5.2.4 Klimafolgenabschätzung und Fortschritte bei der Begrünung</item>
+<item page="30">5.2.5 Starke Korrektur der Abfallmenge beim Gewerbekehricht</item>
+<item page="30">5.2.6 Fachstelle PV-Anlagen</item>
+<item page="31">5.2.7 Aussagekraft der Zahlen für die Folgejahre</item>
+</outline>
+<item page="31">5.3 Erziehungsdepartement</item>
+<outline>
+<item page="32">5.3.1 Masterplan Berufsbildung</item>
+<item page="33">5.3.2 Qualitätsmanagement Volksschulen</item>
+<item page="34">5.3.3 Steigender Unterstützungsbedarf wegen psychischer Belastung</item>
+</outline>
+<item page="35">5.4 Finanzdepartement</item>
+<outline>
+<item page="36">5.4.1 Digitalisierung</item>
+<item page="38">5.4.2 Allgemeiner Stellenaufbau</item>
+<item page="38">5.4.3 Immobilien BS</item>
+<item page="40">5.4.4 Kosten Standortzusammenschluss</item>
+</outline>
+<item page="40">5.5 Gesundheitsdepartement</item>
+<outline>
+<item page="41">5.5.1 Neue Angebote für psychisch Erkrankte</item>
+<item page="42">5.5.2 Anpassung der Tierversuchskommission: Effizienzsteigerung und Entlastung am Forschungsstandort</item>
+</outline>
+<item page="43">5.6 Justiz- und Sicherheitsdepartement</item>
+<outline>
+<item page="43">5.6.1 Reorganisation der Strafverfolgung (ReoS)</item>
+<item page="44">5.6.2 Entwicklung der Mietkosten</item>
+<item page="45">5.6.3 Generelles Stellenwachstum</item>
+<item page="45">5.6.4 Digitalisierung und Prozessoptimierung</item>
+<item page="46">5.6.5 Steigende Kosten im Straf- und Massnahmenvollzug</item>
+<item page="46">5.6.6 Weiterhin hohe Projektbelastung</item>
+<item page="47">5.6.7 Weiterhin rückläufige Busseneinnahmen</item>
+<item page="48">5.6.8 Personalsituation und Kulturwandel bei der Polizei</item>
+<item page="49">5.6.9 Rekrutierung und Ausbildung bei der Polizei</item>
+<item page="49">5.6.10 Steigender Ressourcenbedarf bei zunehmenden Verfahrensrückständen</item>
+<item page="50">5.6.11 Neue Gebührenregelung im Bürgerrecht</item>
+</outline>
+<item page="51">5.7 Departement für Wirtschaft, Soziales und Umwelt</item>
+<outline>
+<item page="52">5.7.1 Planungspriorität Kindes- und Erwachsenenschutz</item>
+<item page="53">5.7.2 Asylbereich</item>
+<item page="54">5.7.3 Standort- und Innovationsförderung</item>
+<item page="55">5.7.4 Arbeitsmarkt und Sozialhilfe</item>
+<item page="56">5.7.5 Weitere Feststellungen</item>
+<item page="57">5.7.6 Effizienz und Digitalisierung</item>
+</outline>
+<item page="57">5.8 Gerichte</item>
+<outline>
+<item page="57">5.8.1 Stellenzuwachs Gerichtsschreiberinnen und Gerichtsschreiber</item>
+<item page="59">5.8.2 KI an den Gerichten</item>
+<item page="59">5.8.3 Organisatorische Zusammenlegungen bei den Gerichten</item>
+</outline>
+<item page="60">5.9 Behörden und Parlament</item>
+<item page="60">5.10 Datenschutzbeauftragte</item>
+<item page="61">5.11 Regierungsrat</item>
+</outline>
+<item page="62">6. Anträge der Finanzkommission</item>
+<outline>
+<item page="62">6.1 Erfolgsrechnung</item>
+<item page="62">6.2 Investitionsrechnung</item>
+<item page="62">6.3 Nachträgliche Aufnahme von Vorhaben ins Investitionsprogramm</item>
+<item page="63">6.4 Prüfung des finanzrechtlichen Status</item>
+</outline>
+<item page="64">7. Einflussmöglichkeiten des Grossen Rats</item>
+<outline>
+<item page="64">7.1 Verbesserung des Budgets</item>
+<item page="64">7.2 Verschlechterung des Budgets</item>
+<item page="64">7.3 Vorgezogene Budgetpostulate</item>
+</outline>
+<item page="67">8. Antrag an den Grossen Rat</item>
+<item page="68">Grossratsbeschluss</item>
+<item page="74">Inhaltsverzeichnis</item>
+<item page="75">1. Auftrag und Vorgehen</item>
+<item page="76">2. Museen</item>
+<outline>
+<item page="76">2.1 Antikenmuseum (AMB)</item>
+<item page="77">2.2 Historisches Museum (HMB)</item>
+<item page="78">2.3 Kunstmuseum (KMB)</item>
+<item page="79">2.4 Museum der Kulturen (MKB)</item>
+<item page="80">2.5 Naturhistorisches Museum (NMB)</item>
+</outline>
+<item page="82">3. Beschluss</item>
+</outline>
+</pdf2xml>

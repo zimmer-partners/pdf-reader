@@ -53,3 +53,14 @@ Runs of pages cut out of the recorded `pdftohtml -xml` layouts of the corpus (`t
 | `layout/pages/gr-23.5237.03-synopse-p30-p38.xml` | synopsis 23.5237.03 of the Grosser Rat, pages 30 to 38: `Seite n/44` up to page 33, a landscape page with a bare `34` on the left, then landscape pages with `- n -` in the header (a form the conventions do not know) |
 | `layout/pages/zh-budgetentwurf-2027-p1-p6.xml` | budget draft 2027 of the canton Zürich (zh.ch), pages 1 to 6: every page carries two page numbers (of two printed pages laid on top of each other), so the page numbering scheme reads the number that is drawn last on each page as the visible one (the covered one is kept as a covered mark) |
 | `layout/pages/zp-lebenslauf-p1-p4.xml` | CV of the author (zimmer.partners), pages 1 to 4: a document without page numbers; a cut of the earlier version of the PDF (SHA-256 0b270e1c...), the current PDF has a white version stamp and number on pages 1 and 2 only |
+
+## Whole pages of the text frame analysis (`layout/frames/`)
+
+Runs of whole pages (all text fragments, nothing cut away) of the recorded `pdftohtml -xml -i` layouts of the corpus (`tests/Corpus/manifest.tsv`; document id and the PDF pages in the file name `<document id>-p<first>-p<last>.xml`). Poppler 26.10. The documents are public.
+
+| File | Source and what it shows |
+| --- | --- |
+| `layout/frames/efd-oecd-qa-2023-04-p1-p5.xml` | questions and answers of the Swiss Federal Finance Department on the OECD tax project (admin.ch), pages 1 to 5: a title page whose title block stands inside the text, one column of text, `n/5` in the footer, a page with a chart and little text |
+| `layout/frames/bs-fkom-budget-2027-p8-p14.xml` | report of the Finanzkommission on the budget 2027 (grosserrat.bs.ch), pages 8 to 14: a running header 70 px above the text, `Seite n/72` in the footer, a page that starts with a heading and a table, pages with tables and charts |
+| `layout/frames/gr-26.0720.01-bvb-gb-p34-p38.xml` | annual report of the Basler Verkehrs-Betriebe (grosserrat.bs.ch, 26.0720.01), pages 34 to 38 (a letter of eight pages): a running header, `Seite n/8` in the footer, page 37 with a footnote in a small size 140 px below the last text and 50 px above the footer |
+| `layout/frames/gr-26.0720.01-bvb-gb-p8-p12.xml` | same document, pages 8 to 12 (double-page spreads of 1785 px width): a large page number in the header, tables, page 11 with two footnotes in a small size under a table |
