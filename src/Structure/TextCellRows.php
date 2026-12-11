@@ -25,7 +25,8 @@ use PdfReader\Layout\RowStartAlignment;
  * A column without lines in a row gives an empty cell.
  *
  * The region is refused (null) and stays as it is read today when
- * - a run starts left of the first column or spans the gutter to the next column (the page is no table);
+ * - a run starts left of the first column or spans the gutter to the next column (the page is no table), or two
+ *   columns are less than 150 pixels apart (a table of short cells, whose rows the gaps do not tell);
  * - it has fewer than two rows, or fewer than two rows with text in two columns;
  * - more than 0.8 of its rows have text in the same single column (running text with notes at its side);
  * - a cell would hold a bullet list (a form of labels and values, where the list is the value; a table cell holds
@@ -41,6 +42,8 @@ final class TextCellRows
 {
     /** A run that reaches this far into the next column spans the gutter (the trailing space of a column is no overlap). */
     private const GUTTER_OVERLAP_TOLERANCE_IN_PIXELS = 20.0;
+    /** Paragraphs need room: the columns of the synopses are 365 pixels apart, the 11 columns of a table of stops 70. */
+    private const MIN_DISTANCE_BETWEEN_COLUMNS_IN_PIXELS = 150.0;
     private const MIN_ROWS = 2;
     private const MIN_ROWS_WITH_TEXT_IN_TWO_COLUMNS = 2;
     private const MAX_SHARE_OF_ROWS_IN_ONE_COLUMN = 0.8;
@@ -94,7 +97,7 @@ final class TextCellRows
      */
     public function cut(array $lines, array $columnLefts): ?array
     {
-        $cellLines = $this->assignToColumns($lines, $columnLefts);
+        $cellLines = $this->hasRoomForParagraphs($columnLefts) ? $this->assignToColumns($lines, $columnLefts) : null;
 
         if ($cellLines === null || $lines === []) {
             return null;
@@ -109,6 +112,20 @@ final class TextCellRows
         }
 
         return array_map(fn(array $rowColumns): array => $this->buildCells($rowColumns, $columnLefts, $pitch), $rows);
+    }
+
+    /**
+     * @param non-empty-list<float> $columnLefts
+     */
+    private function hasRoomForParagraphs(array $columnLefts): bool
+    {
+        for ($index = 1; $index < count($columnLefts); ++$index) {
+            if ($columnLefts[$index] - $columnLefts[$index - 1] < self::MIN_DISTANCE_BETWEEN_COLUMNS_IN_PIXELS) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

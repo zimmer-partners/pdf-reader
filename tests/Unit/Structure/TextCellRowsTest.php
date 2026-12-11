@@ -173,6 +173,17 @@ final class TextCellRowsTest extends TestCase
         self::assertNull($this->rows->cut($lines, [100.0, 400.0]));
     }
 
+    public function testColumnsThatLieCloserThanAParagraphNeedsAreNoTextCells(): void
+    {
+        // 26.0939.01, page 28: the 11 columns of a table of stops are 70 pixels apart.
+        $lines = [];
+        foreach ([100.0, 117.0, 170.0, 187.0, 240.0, 257.0] as $top) {
+            $lines[] = LayoutBuilder::lineWithRuns([['Hoch', 100.0, 140.0], ['Mittel', 170.0, 210.0], ['Tram', 240.0, 280.0]], $top);
+        }
+
+        self::assertNull($this->rows->cut($lines, [100.0, 170.0, 240.0]));
+    }
+
     public function testFewerThanTwoRowsAreRefused(): void
     {
         $lines = [$this->twoColumnLine(['A', 100.0], ['B', 400.0], 100.0), $this->twoColumnLine(['C', 100.0], ['D', 400.0], 117.0)];
