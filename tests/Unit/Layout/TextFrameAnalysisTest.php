@@ -134,17 +134,6 @@ final class TextFrameAnalysisTest extends TestCase
         self::assertSame(120.0, $frames->measuredFrameOfPage(3)?->top);
     }
 
-    public function testASmallRowDirectlyAboveTheTextThatRepeatsOnEveryPageIsARunningHeader(): void
-    {
-        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
-            $this->row('Grosser Rat des Kantons Basel-Stadt', top: 80.0, fontSize: 14.0, height: 16.0),
-            ...$this->bodyRows(20, firstTop: 110.0, variant: chr(65 + $pageIndex)),
-        ]));
-
-        self::assertSame(110.0, $frames->measuredFrameOfPage(3)?->top);
-        self::assertTrue($frames->isInHeaderZone(3, 80.0, 16.0));
-    }
-
     public function testASmallLineFarAboveTheTextIsStillNoText(): void
     {
         $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
