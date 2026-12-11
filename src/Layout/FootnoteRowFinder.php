@@ -15,7 +15,7 @@ namespace PdfReader\Layout;
  *
  * Known weaknesses: a cell of a table that starts with a number and a word (the goal tables "3 ZVKB1: Der Regierungsrat ..." of
  * 26.1326.01 p24, the first row of a synopsis cell under the text of 23.5237.03 p12) is taken for a footnote; a footnote set like
- * the table directly under it (bs-budget p181, bvb p20 and p22, zh budget p1) is missed.
+ * the table directly under it (bs-budget p181, bvb p20 and p22, zh budget p1) is missed; a footnote whose last line is only a number (26.5151.02 p7, "... insb. N. 7, 14 und" / "37") loses that line, because a row of only a number ends the chain.
  *
  * @internal Helper of the text frame analysis, not part of the public API.
  */

@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Structure;
+
+use PdfReader\Document\TextBlock;
+use PdfReader\Layout\PopplerXmlLayoutReader;
+use PdfReader\Profile\Profile;
+use PdfReader\Structure\DocumentStructurer;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The footnotes at the foot of real pages, from the layout through the standard profile: the text frame decides where the
+ * footnote area is, the size decides which lines in it are footnotes.
+ */
+final class FootnoteExtractorRealPagesTest extends TestCase
+{
+    public function testAFootnoteBlockOfAThirdOfThePageHeightIsFoundWhichTheOldBandOfThirtyPercentMissed(): void
+    {
+        // gr-26.0720.01, page 25: a table with five notes under it, the first note at 61 % of the page height.
+        $footnotes = $this->footnotesOf('gr-26.0720.01-bvb-gb-p23-p27');
+
+        self::assertCount(5, $footnotes);
+        self::assertStringStartsWith('Im Rahmen der Umstellung auf Swiss-GAAP-FER', $footnotes[0]->text);
+        self::assertStringStartsWith('Stammhaus (Departemente und Dienststellen)', $footnotes[1]->text);
+        self::assertSame([1, 2, 3, 4, 5], array_map(static fn(TextBlock $block): ?int => $block->number, $footnotes));
+    }
+
+    public function testTheFootnoteWithASuperscriptInsideItsLineIsFoundAtTheFoot(): void
+    {
+        $footnotes = $this->footnotesOf('gr-24.1692.01-p6-p10');
+
+        self::assertCount(1, $footnotes);
+        self::assertStringStartsWith('Vgl. Hangartner/Kley/Brau', $footnotes[0]->text);
+        self::assertSame(1, $footnotes[0]->number);
+    }
+
+    public function testTheFootnoteBelowTheLastTextOfALetterPageIsFound(): void
+    {
+        $footnotes = $this->footnotesOf('gr-26.0720.01-bvb-gb-p34-p38');
+
+        self::assertCount(1, $footnotes);
+        self::assertStringStartsWith('Netto-Null-Ziel bei den S', $footnotes[0]->text);
+    }
+
+    public function testTheFootnoteOfAnInterpellationAnswerIsFound(): void
+    {
+        $footnotes = $this->footnotesOf('gr-26.5287.02-p1-p6');
+
+        self::assertCount(1, $footnotes);
+        self::assertStringStartsWith('Ebenfalls dort finden sic', $footnotes[0]->text);
+    }
+
+    /**
+     * @return list<TextBlock>
+     */
+    private function footnotesOf(string $fixture): array
+    {
+        $xml = (string) file_get_contents(__DIR__ . '/../../fixtures/layout/frames/' . $fixture . '.xml');
+        $document = DocumentStructurer::forProfile(Profile::standard())->structure(new PopplerXmlLayoutReader()->read($xml));
+
+        return array_values(array_filter($document->blocks, static fn(TextBlock $block): bool => $block->kind->value === 'footnote'));
+    }
+}

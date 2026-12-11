@@ -1,0 +1,794 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pdf2xml SYSTEM "pdf2xml.dtd">
+
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="23" position="absolute" top="0" left="0" height="1262" width="1785">
+<fontspec id="0" size="12" family="ArialMT" color="#000000"/>
+<fontspec id="1" size="17" family="Arial" color="#000000"/>
+<fontspec id="2" size="1" family="ArialMT" color="#000000"/>
+<fontspec id="3" size="14" family="ArialMT" color="#000000"/>
+<fontspec id="4" size="17" family="Arial" color="#000000"/>
+<fontspec id="5" size="14" family="ArialMT" color="#000000"/>
+<fontspec id="6" size="17" family="ArialMT" color="#000000"/>
+<fontspec id="7" size="23" family="Arial" color="#000000"/>
+<fontspec id="8" size="21" family="Arial" color="#000000"/>
+<fontspec id="9" size="12" family="Arial" color="#000000"/>
+<fontspec id="10" size="10" family="ArialMT" color="#000000"/>
+<fontspec id="11" size="39" family="VUGLLH+AkzidenzGroteskPro-Md" color="#ffffff"/>
+<fontspec id="12" size="53" family="VUGLLH+AkzidenzGroteskPro" color="#01843d"/>
+<fontspec id="13" size="9" family="VUGLLH+AkzidenzGroteskPro" color="#01843d"/>
+<fontspec id="14" size="9" family="VUGLLH+AkzidenzGroteskPro" color="#01843d"/>
+<fontspec id="15" size="36" family="VUGLLH+AkzidenzGroteskPro-Md" color="#000000"/>
+<fontspec id="16" size="9" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+<fontspec id="17" size="9" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+<fontspec id="18" size="36" family="VUGLLH+AkzidenzGroteskPro-Md" color="#ffffff"/>
+<fontspec id="19" size="14" family="VUGLLH+AkzidenzGroteskPro" color="#ffffff"/>
+<fontspec id="20" size="11" family="VUGLLH+AkzidenzGroteskPro" color="#ffffff"/>
+<fontspec id="21" size="27" family="VUGLLH+AkzidenzGroteskPro-Md" color="#ffffff"/>
+<fontspec id="22" size="24" family="VUGLLH+AkzidenzGroteskPro" color="#ffffff"/>
+<fontspec id="23" size="14" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+<fontspec id="24" size="14" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+<fontspec id="25" size="24" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+<fontspec id="26" size="11" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+<fontspec id="27" size="20" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+<fontspec id="28" size="12" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+<fontspec id="29" size="12" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+<fontspec id="30" size="11" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+<fontspec id="31" size="6" family="VUGLLH+AkzidenzGroteskPro" color="#ffffff"/>
+<fontspec id="32" size="8" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+<fontspec id="33" size="13" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+<fontspec id="34" size="11" family="VUGLLH+AkzidenzGroteskPro" color="#e6007c"/>
+<fontspec id="35" size="11" family="VUGLLH+AkzidenzGroteskPro-Md" color="#000000"/>
+<fontspec id="36" size="11" family="VUGLLH+AkzidenzGroteskPro" color="#01843d"/>
+<fontspec id="37" size="13" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+<fontspec id="38" size="7" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+<fontspec id="39" size="5" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+<fontspec id="40" size="5" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+<fontspec id="41" size="16" family="VUGLLH+TimesNewRomanPSMT" color="#000000"/>
+<fontspec id="42" size="13" family="VUGLLH+ArialMT" color="#000000"/>
+<fontspec id="43" size="12" family="VUGLLH+Georgia" color="#000000"/>
+<fontspec id="44" size="14" family="VUGLLH+Georgia" color="#000000"/>
+<fontspec id="45" size="8" family="VUGLLH+ArialMT" color="#000000"/>
+<fontspec id="46" size="21" family="VUGLLH+Arial" color="#000000"/>
+<fontspec id="47" size="21" family="VUGLLH+ArialMT" color="#000000"/>
+<fontspec id="48" size="16" family="VUGLLH+Arial" color="#000000"/>
+<fontspec id="49" size="13" family="VUGLLH+Arial" color="#000000"/>
+<fontspec id="50" size="13" family="VUGLLH+Georgia" color="#000000"/>
+<fontspec id="51" size="10" family="VUGLLH+ArialMT" color="#000000"/>
+<fontspec id="52" size="10" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+<fontspec id="53" size="15" family="ArialMT" color="#000000"/>
+<fontspec id="54" size="17" family="SymbolMT" color="#000000"/>
+<fontspec id="55" size="18" family="Arial" color="#000000"/>
+<fontspec id="56" size="17" family="Arial" color="#000000"/>
+<fontspec id="57" size="17" family="ArialMT" color="#221f1f"/>
+<fontspec id="58" size="7" family="ArialMT" color="#000000"/>
+<text top="176" left="107" width="238" height="16" font="33"><b>Anlagenspiegel Immaterielle Anlagen</b></text>
+<text top="193" left="107" width="312" height="15" font="26">Anhang per 31. Dezember 2025 mit Vorjahresvergleich, in CHF</text>
+<text top="239" left="107" width="22" height="11" font="16"><b>Note</b></text>
+<text top="239" left="145" width="47" height="11" font="16"><b>Details zu</b></text>
+<text top="239" left="505" width="42" height="11" font="16"><b>Software</b></text>
+<text top="228" left="587" width="55" height="11" font="16"><b>Anlagen im </b></text>
+<text top="239" left="622" width="18" height="11" font="16"><b>Bau</b></text>
+<text top="239" left="708" width="23" height="11" font="16"><b>Total</b></text>
+<text top="256" left="107" width="3" height="14" font="30"><b> </b></text>
+<text top="269" left="107" width="13" height="14" font="30"><b>15</b></text>
+<text top="269" left="145" width="152" height="14" font="30"><b>Immaterielle Anlagen 2025</b></text>
+<text top="299" left="145" width="110" height="14" font="30"><b>Anschaffungswerte</b></text>
+<text top="318" left="145" width="137" height="15" font="26">Bestand am 1. Januar 2025</text>
+<text top="318" left="487" width="61" height="15" font="26">  31 899 118 </text>
+<text top="318" left="586" width="55" height="15" font="26">  3 193 526 </text>
+<text top="318" left="671" width="61" height="15" font="26">  35 092 644 </text>
+<text top="337" left="154" width="44" height="15" font="26">Zugänge</text>
+<text top="337" left="502" width="46" height="15" font="26">  281 177 </text>
+<text top="337" left="586" width="55" height="15" font="26">  1 183 875 </text>
+<text top="337" left="678" width="55" height="15" font="26">  1 465 052 </text>
+<text top="356" left="154" width="45" height="15" font="26">Abgänge</text>
+<text top="356" left="487" width="62" height="15" font="26">  –1 620 268 </text>
+<text top="356" left="626" width="13" height="15" font="26">  —   </text>
+<text top="356" left="671" width="62" height="15" font="26">  –1 620 268 </text>
+<text top="375" left="154" width="76" height="15" font="26">Umbuchungen1</text>
+<text top="375" left="494" width="55" height="15" font="26">  2 284 426 </text>
+<text top="375" left="579" width="62" height="15" font="26">  –2 805 384 </text>
+<text top="375" left="679" width="53" height="15" font="26">  –520 958 </text>
+<text top="405" left="145" width="175" height="14" font="30"><b>Bestand am 31. Dezember 2025</b></text>
+<text top="405" left="489" width="61" height="15" font="30"><b> 32</b> <b>844</b> <b>453 </b></text>
+<text top="405" left="588" width="55" height="15" font="30"><b> 1</b> <b>572</b> <b>017 </b></text>
+<text top="405" left="672" width="61" height="15" font="30"><b> 34</b> <b>416</b> <b>470 </b></text>
+<text top="435" left="145" width="179" height="14" font="30"><b>Kumulierte Wertberichtigungen</b></text>
+<text top="454" left="145" width="137" height="15" font="26">Bestand am 1. Januar 2025</text>
+<text top="454" left="480" width="68" height="15" font="26">  –17 042 157 </text>
+<text top="454" left="629" width="10" height="15" font="26">—</text>
+<text top="454" left="667" width="65" height="15" font="26">–17 042 157 </text>
+<text top="473" left="154" width="80" height="15" font="26">Abschreibungen</text>
+<text top="473" left="490" width="58" height="15" font="26">–3 274 762 </text>
+<text top="473" left="629" width="10" height="15" font="26">—</text>
+<text top="473" left="671" width="62" height="15" font="26">  –3 274 762 </text>
+<text top="492" left="154" width="130" height="15" font="26">Abschreibungen Abgänge</text>
+<text top="492" left="494" width="55" height="15" font="26">  1 620 268 </text>
+<text top="492" left="629" width="10" height="15" font="26">—</text>
+<text top="492" left="678" width="55" height="15" font="26">  1 620 268 </text>
+<text top="522" left="145" width="175" height="14" font="30"><b>Bestand am 31. Dezember 2025</b></text>
+<text top="522" left="482" width="69" height="15" font="30"><b> –18</b> <b>696</b> <b>651 </b></text>
+<text top="522" left="629" width="10" height="15" font="26">—</text>
+<text top="522" left="665" width="69" height="15" font="30"><b> –18</b> <b>696</b> <b>651 </b></text>
+<text top="552" left="145" width="85" height="14" font="30"><b>Nettobuchwert</b></text>
+<text top="571" left="145" width="74" height="15" font="26">1. Januar 2025</text>
+<text top="571" left="487" width="61" height="15" font="26">  14 856 961 </text>
+<text top="571" left="586" width="55" height="15" font="26">  3 193 526 </text>
+<text top="571" left="671" width="61" height="15" font="26">  18 050 487 </text>
+<text top="601" left="145" width="105" height="14" font="30"><b>31. Dezember 2025</b></text>
+<text top="601" left="489" width="61" height="15" font="30"><b> 14</b> <b>147</b> <b>802 </b></text>
+<text top="601" left="588" width="55" height="15" font="30"><b> 1</b> <b>572</b> <b>017 </b></text>
+<text top="601" left="672" width="61" height="15" font="30"><b> 15</b> <b>719</b> <b>819 </b></text>
+<text top="623" left="107" width="2" height="12" font="17"> </text>
+<text top="623" left="145" width="572" height="12" font="17">1  Umbuchungen sind Anlagen im Bau, welche im Berichtsjahr abgeschlossen und von den Anlagen in Bau auf die fertigen Anlagen umgebucht wurden.</text>
+<text top="239" left="1051" width="22" height="11" font="16"><b>Note</b></text>
+<text top="239" left="1089" width="47" height="11" font="16"><b>Details zu</b></text>
+<text top="239" left="1451" width="42" height="11" font="16"><b>Software</b></text>
+<text top="228" left="1532" width="55" height="11" font="16"><b>Anlagen im </b></text>
+<text top="239" left="1567" width="18" height="11" font="16"><b>Bau</b></text>
+<text top="239" left="1652" width="23" height="11" font="16"><b>Total</b></text>
+<text top="255" left="1051" width="3" height="14" font="30"><b> </b></text>
+<text top="268" left="1051" width="13" height="14" font="30"><b>15</b></text>
+<text top="268" left="1089" width="152" height="14" font="30"><b>Immaterielle Anlagen 2024</b></text>
+<text top="298" left="1089" width="110" height="14" font="30"><b>Anschaffungswerte</b></text>
+<text top="317" left="1089" width="137" height="15" font="26">Bestand am 1. Januar 2024</text>
+<text top="317" left="1433" width="61" height="15" font="26">  29 935 413 </text>
+<text top="317" left="1531" width="55" height="15" font="26">  2 942 891 </text>
+<text top="317" left="1615" width="61" height="15" font="26">  32 878 304 </text>
+<text top="336" left="1098" width="44" height="15" font="26">Zugänge</text>
+<text top="336" left="1444" width="51" height="15" font="26">  -349 779 </text>
+<text top="336" left="1531" width="55" height="15" font="26">  2 845 206 </text>
+<text top="336" left="1622" width="55" height="15" font="26">  2 495 427 </text>
+<text top="356" left="1098" width="45" height="15" font="26">Abgänge</text>
+<text top="356" left="1433" width="62" height="15" font="26">  –1 518 042 </text>
+<text top="356" left="1571" width="13" height="15" font="26"> —</text>
+<text top="356" left="1615" width="62" height="15" font="26">  –1 518 042 </text>
+<text top="375" left="1098" width="76" height="15" font="26">Umbuchungen1</text>
+<text top="375" left="1440" width="55" height="15" font="26">  3 831 526 </text>
+<text top="375" left="1524" width="62" height="15" font="26">  –2 594 571 </text>
+<text top="375" left="1622" width="55" height="15" font="26">  1 236 955 </text>
+<text top="404" left="1089" width="175" height="14" font="30"><b>Bestand am 31. Dezember 2024</b></text>
+<text top="404" left="1435" width="61" height="15" font="30"><b> 31</b> <b>899</b> <b>118 </b></text>
+<text top="404" left="1533" width="55" height="15" font="30"><b> 3</b> <b>193</b> <b>526 </b></text>
+<text top="404" left="1617" width="61" height="15" font="30"><b> 35</b> <b>092</b> <b>644 </b></text>
+<text top="434" left="1089" width="179" height="14" font="30"><b>Kumulierte Wertberichtigungen</b></text>
+<text top="453" left="1089" width="137" height="15" font="26">Bestand am 1. Januar 2024</text>
+<text top="453" left="1426" width="68" height="15" font="26">  –15 432 252 </text>
+<text top="453" left="1575" width="10" height="15" font="26">—</text>
+<text top="453" left="1608" width="68" height="15" font="26">  –15 432 252 </text>
+<text top="473" left="1098" width="80" height="15" font="26">Abschreibungen</text>
+<text top="473" left="1433" width="62" height="15" font="26">  –3 127 947 </text>
+<text top="473" left="1575" width="10" height="15" font="26">—</text>
+<text top="473" left="1615" width="62" height="15" font="26">  –3 127 947 </text>
+<text top="492" left="1098" width="130" height="15" font="26">Abschreibungen Abgänge</text>
+<text top="492" left="1440" width="55" height="15" font="26">  1 518 042 </text>
+<text top="492" left="1575" width="10" height="15" font="26">—</text>
+<text top="492" left="1622" width="55" height="15" font="26">  1 518 042 </text>
+<text top="521" left="1089" width="175" height="14" font="30"><b>Bestand am 31. Dezember 2024</b></text>
+<text top="521" left="1428" width="69" height="15" font="30"><b> –17</b> <b>042</b> <b>157 </b></text>
+<text top="521" left="1575" width="10" height="15" font="26">—</text>
+<text top="521" left="1610" width="69" height="15" font="30"><b> –17</b> <b>042</b> <b>157 </b></text>
+<text top="551" left="1089" width="85" height="14" font="30"><b>Nettobuchwert</b></text>
+<text top="570" left="1089" width="74" height="15" font="26">1. Januar 2024</text>
+<text top="570" left="1433" width="61" height="15" font="26">  14 503 161 </text>
+<text top="570" left="1531" width="55" height="15" font="26">  2 942 891 </text>
+<text top="570" left="1615" width="61" height="15" font="26">  17 446 052 </text>
+<text top="600" left="1089" width="105" height="14" font="30"><b>31. Dezember 2024</b></text>
+<text top="600" left="1435" width="61" height="15" font="30"><b> 14</b> <b>856</b> <b>961 </b></text>
+<text top="600" left="1533" width="55" height="15" font="30"><b> 3</b> <b>193</b> <b>526 </b></text>
+<text top="600" left="1617" width="61" height="15" font="30"><b> 18</b> <b>050</b> <b>487 </b></text>
+<text top="622" left="1051" width="2" height="12" font="17"> </text>
+<text top="622" left="1089" width="572" height="12" font="17">1  Umbuchungen sind Anlagen im Bau, welche im Berichtsjahr abgeschlossen und von den Anlagen in Bau auf die fertigen Anlagen umgebucht wurden.</text>
+<text top="16" left="38" width="60" height="67" font="12"><b>36</b></text>
+<text top="16" left="1690" width="58" height="67" font="12"><b>37</b></text>
+<text top="38" left="171" width="42" height="11" font="13"><b>Finanzen</b></text>
+<text top="49" left="171" width="97" height="12" font="14">Basler Verkehrs-Betriebe</text>
+<text top="59" left="171" width="90" height="12" font="14">Geschäftsbericht 2025</text>
+<text top="38" left="1502" width="42" height="11" font="13"><b>Finanzen</b></text>
+<text top="49" left="1502" width="97" height="12" font="14">Basler Verkehrs-Betriebe</text>
+<text top="59" left="1502" width="90" height="12" font="14">Geschäftsbericht 2025</text>
+</page>
+<page number="24" position="absolute" top="0" left="0" height="1262" width="1785">
+	<fontspec id="37" size="13" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+<text top="176" left="986" width="281" height="16" font="33"><b>Kurzfristige und langfristige Rückstellungen</b></text>
+<text top="193" left="986" width="312" height="15" font="26">Anhang per 31. Dezember 2025 mit Vorjahresvergleich, in CHF</text>
+<text top="239" left="986" width="22" height="11" font="16"><b>Note</b></text>
+<text top="239" left="1025" width="47" height="11" font="16"><b>Details zu</b></text>
+<text top="229" left="1309" width="41" height="11" font="16"><b>Bestand  </b></text>
+<text top="239" left="1322" width="26" height="11" font="16"><b>01.01.</b></text>
+<text top="239" left="1391" width="36" height="11" font="16"><b>Bildung</b></text>
+<text top="239" left="1447" width="58" height="11" font="16"><b>Verwendung</b></text>
+<text top="239" left="1534" width="50" height="11" font="16"><b> Auflösung</b></text>
+<text top="229" left="1624" width="41" height="11" font="16"><b>Bestand  </b></text>
+<text top="239" left="1637" width="26" height="11" font="16"><b>31.12.</b></text>
+<text top="229" left="1711" width="33" height="11" font="16"><b> davon </b></text>
+<text top="239" left="1693" width="48" height="11" font="16"><b>kurzfristig</b></text>
+<text top="256" left="986" width="3" height="14" font="30"><b> </b></text>
+<text top="269" left="986" width="13" height="14" font="30"><b>18</b></text>
+<text top="269" left="1025" width="117" height="14" font="30"><b>Rückstellungen 2025</b></text>
+<text top="288" left="986" width="3" height="14" font="35"> </text>
+<text top="301" left="1025" width="137" height="15" font="26">Garantie- und Haftungsfälle</text>
+<text top="301" left="1310" width="40" height="15" font="26">  70 900 </text>
+<text top="301" left="1388" width="40" height="15" font="26">  52 280 </text>
+<text top="301" left="1495" width="10" height="15" font="26">—  </text>
+<text top="301" left="1571" width="17" height="15" font="26"> — </text>
+<text top="301" left="1618" width="46" height="15" font="26">  123 180 </text>
+<text top="301" left="1696" width="46" height="15" font="26">  123 180 </text>
+<text top="320" left="1025" width="116" height="15" font="26">Diverse Rückstellungen</text>
+<text top="320" left="1303" width="46" height="15" font="26">  202 176 </text>
+<text top="320" left="1416" width="10" height="15" font="26">—</text>
+<text top="320" left="1495" width="10" height="15" font="26">—</text>
+<text top="320" left="1532" width="53" height="15" font="26">  –101 918 </text>
+<text top="320" left="1618" width="46" height="15" font="26">  100 258 </text>
+<text top="320" left="1696" width="46" height="15" font="26">  100 258 </text>
+<text top="339" left="1025" width="193" height="15" font="26">Ferien- und Überzeitguthaben Personal</text>
+<text top="339" left="1295" width="55" height="15" font="26">  5 280 288 </text>
+<text top="339" left="1416" width="10" height="15" font="26">—</text>
+<text top="339" left="1453" width="53" height="15" font="26">  –222 725 </text>
+<text top="339" left="1524" width="62" height="15" font="26">  –1 115 438 </text>
+<text top="339" left="1609" width="55" height="15" font="26">  3 942 125 </text>
+<text top="339" left="1688" width="55" height="15" font="26">  3 942 125 </text>
+<text top="358" left="1025" width="112" height="15" font="26">Dienstaltersgeschenke</text>
+<text top="358" left="1295" width="55" height="15" font="26">  1 955 592 </text>
+<text top="358" left="1382" width="46" height="15" font="26">  181 687 </text>
+<text top="358" left="1453" width="53" height="15" font="26">  –231 363 </text>
+<text top="358" left="1574" width="10" height="15" font="26">—   </text>
+<text top="358" left="1609" width="55" height="15" font="26">  1 905 916 </text>
+<text top="358" left="1696" width="46" height="15" font="26">  620 259 </text>
+<text top="377" left="1025" width="165" height="15" font="26">Diverse Personalverpflichtungen</text>
+<text top="377" left="1303" width="46" height="15" font="26">  799 308 </text>
+<text top="377" left="1381" width="46" height="15" font="26">  792 312 </text>
+<text top="377" left="1453" width="53" height="15" font="26">  –558 152 </text>
+<text top="377" left="1532" width="53" height="15" font="26">  –241 156 </text>
+<text top="377" left="1617" width="46" height="15" font="26">  792 312 </text>
+<text top="377" left="1696" width="46" height="15" font="26">  792 312 </text>
+<text top="397" left="1025" width="3" height="14" font="30"><b> </b></text>
+<text top="409" left="1025" width="27" height="14" font="30"><b>Total</b></text>
+<text top="409" left="1296" width="55" height="15" font="30"><b> 8</b> <b>308</b> <b>264 </b></text>
+<text top="409" left="1375" width="55" height="15" font="30"><b> 1</b> <b>026</b> <b>279 </b></text>
+<text top="409" left="1446" width="62" height="15" font="30"><b> –1</b> <b>012</b> <b>240 </b></text>
+<text top="409" left="1525" width="62" height="15" font="30"><b> –1</b> <b>458</b> <b>512 </b></text>
+<text top="409" left="1611" width="55" height="15" font="30"><b> 6</b> <b>863</b> <b>791 </b></text>
+<text top="409" left="1689" width="55" height="15" font="30"><b> 5</b> <b>578</b> <b>134 </b></text>
+<text top="439" left="986" width="3" height="14" font="30"><b> </b></text>
+<text top="452" left="1025" width="119" height="14" font="30"><b>Rückstellungen 2024</b></text>
+<text top="471" left="986" width="3" height="14" font="35"> </text>
+<text top="484" left="1025" width="137" height="15" font="26">Garantie- und Haftungsfälle</text>
+<text top="484" left="1303" width="46" height="15" font="26">  111 210 </text>
+<text top="484" left="1413" width="13" height="15" font="26">  —  </text>
+<text top="484" left="1495" width="10" height="15" font="26">—   </text>
+<text top="484" left="1539" width="47" height="15" font="26">  –40 310 </text>
+<text top="484" left="1624" width="40" height="15" font="26">  70 900 </text>
+<text top="484" left="1703" width="40" height="15" font="26">  70 900 </text>
+<text top="504" left="1025" width="116" height="15" font="26">Diverse Rückstellungen</text>
+<text top="504" left="1303" width="46" height="15" font="26">  148 910 </text>
+<text top="504" left="1382" width="46" height="15" font="26">  128 266 </text>
+<text top="504" left="1460" width="47" height="15" font="26">  –75 000 </text>
+<text top="504" left="1571" width="13" height="15" font="26">  —   </text>
+<text top="504" left="1618" width="46" height="15" font="26">  202 176 </text>
+<text top="504" left="1696" width="46" height="15" font="26">  202 176 </text>
+<text top="523" left="1025" width="193" height="15" font="26">Ferien- und Überzeitguthaben Personal</text>
+<text top="523" left="1295" width="55" height="15" font="26">  4 768 175 </text>
+<text top="523" left="1382" width="46" height="15" font="26">  789 802 </text>
+<text top="523" left="1453" width="53" height="15" font="26">  –277 689 </text>
+<text top="523" left="1571" width="13" height="15" font="26">  —   </text>
+<text top="523" left="1609" width="55" height="15" font="26">  5 280 288 </text>
+<text top="523" left="1688" width="55" height="15" font="26">  5 280 288 </text>
+<text top="542" left="1025" width="112" height="15" font="26">Dienstaltersgeschenke</text>
+<text top="542" left="1295" width="55" height="15" font="26">  1 964 449 </text>
+<text top="542" left="1382" width="46" height="15" font="26">  185 265 </text>
+<text top="542" left="1453" width="53" height="15" font="26">  –194 122 </text>
+<text top="542" left="1571" width="13" height="15" font="26">  —   </text>
+<text top="542" left="1609" width="55" height="15" font="26">  1 955 592 </text>
+<text top="542" left="1696" width="46" height="15" font="26">  729 182 </text>
+<text top="562" left="1025" width="165" height="15" font="26">Diverse Personalverpflichtungen</text>
+<text top="562" left="1295" width="55" height="15" font="26">  1 287 000 </text>
+<text top="562" left="1381" width="46" height="15" font="26">  418 764 </text>
+<text top="562" left="1453" width="53" height="15" font="26">  –905 956 </text>
+<text top="562" left="1554" width="33" height="15" font="26"> –500 </text>
+<text top="562" left="1617" width="46" height="15" font="26">  799 308 </text>
+<text top="562" left="1696" width="46" height="15" font="26">  723 587 </text>
+<text top="581" left="1025" width="3" height="14" font="30"><b> </b></text>
+<text top="593" left="1025" width="27" height="14" font="30"><b>Total</b></text>
+<text top="593" left="1296" width="55" height="15" font="30"><b> 8</b> <b>279</b> <b>744 </b></text>
+<text top="593" left="1375" width="55" height="15" font="30"><b> 1</b> <b>522</b> <b>097 </b></text>
+<text top="593" left="1446" width="62" height="15" font="30"><b> –1</b> <b>452</b> <b>767 </b></text>
+<text top="593" left="1539" width="48" height="15" font="30"><b> –40</b> <b>810 </b></text>
+<text top="593" left="1611" width="55" height="15" font="30"><b> 8</b> <b>308</b> <b>264 </b></text>
+<text top="593" left="1689" width="55" height="15" font="30"><b> 7</b> <b>006</b> <b>133 </b></text>
+<text top="623" left="1025" width="146" height="14" font="35">Garantie-  und  Haftungsfälle </text>
+<text top="623" left="1539" width="0" height="14" font="35"> </text>
+<text top="623" left="1652" width="0" height="14" font="35"> </text>
+<text top="623" left="1741" width="0" height="14" font="35">    </text>
+<text top="636" left="1025" width="369" height="15" font="26">Bestehende Garantieverpflichtungen aus Bauleistungen zugunsten Dritter. </text>
+<text top="636" left="1539" width="3" height="15" font="26"> </text>
+<text top="636" left="1652" width="3" height="15" font="26"> </text>
+<text top="636" left="1741" width="3" height="15" font="26">   </text>
+<text top="649" left="1025" width="3" height="15" font="26"> </text>
+<text top="661" left="1025" width="124" height="14" font="35">Diverse Rückstellungen</text>
+<text top="674" left="1025" width="407" height="15" font="26">Diverse Rückstellungen, die keiner anderen Kategorie zugeordnet werden können. </text>
+<text top="687" left="1025" width="64" height="15" font="26">   </text>
+<text top="687" left="1539" width="21" height="15" font="26"> </text>
+<text top="687" left="1652" width="21" height="15" font="26"> </text>
+<text top="687" left="1741" width="21" height="15" font="26"> </text>
+<text top="687" left="1741" width="21" height="15" font="26"> </text>
+<text top="700" left="1025" width="208" height="14" font="35">Ferien-  und  Überzeitguthaben  Personal </text>
+<text top="700" left="1539" width="0" height="14" font="35"> </text>
+<text top="700" left="1652" width="0" height="14" font="35"> </text>
+<text top="700" left="1741" width="0" height="14" font="35">    </text>
+<text top="712" left="1025" width="716" height="15" font="26">Die Ferien- und Überzeit-Rückstellung entspricht den bewerteten Zeitguthaben der Mitarbeiter*innen für nicht bezogene Ferien, Gleitzeit, Schichtzu-</text>
+<text top="725" left="1025" width="714" height="15" font="26">lagen sowie Überstunden. Die Zeitguthaben der BVB gegenüber den Mitarbeiter*innen werden unter den aktiven Rechnungsabgrenzungen gezeigt. </text>
+<text top="738" left="1025" width="64" height="15" font="26">   </text>
+<text top="738" left="1539" width="21" height="15" font="26"> </text>
+<text top="738" left="1652" width="21" height="15" font="26"> </text>
+<text top="751" left="1025" width="121" height="14" font="35">Dienstaltersgeschenke </text>
+<text top="751" left="1539" width="0" height="14" font="35"> </text>
+<text top="751" left="1652" width="0" height="14" font="35"> </text>
+<text top="751" left="1741" width="0" height="14" font="35">    </text>
+<text top="763" left="1025" width="720" height="15" font="26">Die Rückstellung für Dienstaltersgeschenke ergibt sich aus der Verpflichtung gemäss dem kantonalen Personalgesetz, wonach Mitarbeiter*innen  </text>
+<text top="776" left="1025" width="719" height="15" font="26">in Abhängigkeit ihrer Dienstzugehörigkeit in Jubiläumsjahren einen Anspruch auf Sonderurlaub haben. Die Rückstellung für Dienstaltersgeschenke </text>
+<text top="789" left="1025" width="720" height="15" font="26">im kurzfristigen Bereich betrifft Ansprüche der Mitarbeiter*innen, die spätestens im Folgejahr realisiert werden. Die langfristige Rückstellung für </text>
+<text top="802" left="1025" width="438" height="15" font="26">Dienstaltersgeschenke betrifft Ansprüche, die in den Jahren nach 2026 realisiert werden.</text>
+<text top="827" left="1025" width="171" height="14" font="35">Diverse  Personalverpflichtungen </text>
+<text top="827" left="1539" width="0" height="14" font="35"> </text>
+<text top="827" left="1652" width="0" height="14" font="35"> </text>
+<text top="827" left="1741" width="0" height="14" font="35">    </text>
+<text top="840" left="1025" width="719" height="15" font="26">Die Rückstellung für diverse Personalverpflichtungen beinhaltet Unterstützungsbeträge bei allfälligen Frühpensionierungen von verdienten langjährigen </text>
+<text top="853" left="1025" width="716" height="15" font="26">Mitarbeiter*innen, die aus gesundheitlichen Gründen den Beruf nicht mehr ausüben können. Weiter sind Restrukturierungs- und Reorganisationskos-</text>
+<text top="865" left="1025" width="719" height="15" font="26">ten sowie Kosten der Weiterbeschäftigung und Umschulung von Personal, welches aus gesundheitlichen Gründen nicht mehr im Fahrdienst eingesetzt </text>
+<text top="878" left="1025" width="184" height="15" font="26">werden kann (Detachierte), enthalten. </text>
+<text top="878" left="1539" width="3" height="15" font="26"> </text>
+<text top="878" left="1652" width="3" height="15" font="26"> </text>
+<text top="891" left="1025" width="3" height="15" font="26"> </text>
+<text top="239" left="107" width="22" height="11" font="16"><b>Note</b></text>
+<text top="239" left="145" width="47" height="11" font="16"><b>Details zu</b></text>
+<text top="239" left="594" width="48" height="11" font="16"><b>31.12.2025</b></text>
+<text top="239" left="686" width="48" height="11" font="16"><b>31.12.2024</b></text>
+<text top="256" left="107" width="3" height="14" font="30"><b> </b></text>
+<text top="269" left="107" width="13" height="14" font="30"><b>16</b></text>
+<text top="269" left="145" width="133" height="14" font="30"><b>Finanzverbindlichkeiten</b></text>
+<text top="288" left="145" width="393" height="14" font="30"><b>Kurzfristige Darlehen gegenüber Nahestehenden (Kanton Basel-Stadt)</b></text>
+<text top="307" left="145" width="229" height="15" font="26">Darlehensverbindlichkeiten fällig im Folgejahr1</text>
+<text top="307" left="582" width="61" height="15" font="26">  27 865 043 </text>
+<text top="307" left="673" width="61" height="15" font="26">  22 986 503 </text>
+<text top="326" left="145" width="166" height="15" font="26">Kontokorrent Kanton Basel-Stadt</text>
+<text top="326" left="597" width="46" height="15" font="26">  750 207 </text>
+<text top="326" left="688" width="46" height="15" font="26">  247 026 </text>
+<text top="346" left="145" width="393" height="14" font="30"><b>Kurzfristige Darlehen gegenüber Nahestehenden (Kanton Basel-Stadt)</b></text>
+<text top="346" left="584" width="61" height="15" font="30"><b> 28</b> <b>615</b> <b>250 </b></text>
+<text top="346" left="675" width="61" height="15" font="30"><b> 23</b> <b>233</b> <b>529 </b></text>
+<text top="365" left="145" width="3" height="14" font="30"><b> </b></text>
+<text top="377" left="145" width="394" height="14" font="30"><b>Langfristige Darlehen gegenüber Nahestehenden (Kanton Basel-Stadt)</b></text>
+<text top="396" left="145" width="123" height="15" font="26">Darlehen für Gebäude1, 2</text>
+<text top="397" left="582" width="61" height="15" font="26">  76 020 600 </text>
+<text top="397" left="673" width="61" height="15" font="26">  64 553 694 </text>
+<text top="416" left="145" width="120" height="15" font="26">Darlehen für Fahrzeuge1</text>
+<text top="416" left="575" width="68" height="15" font="26">  170 971 000 </text>
+<text top="416" left="667" width="68" height="15" font="26">  174 865 000 </text>
+<text top="435" left="145" width="148" height="15" font="26">Darlehen für Bahninfrastruktur</text>
+<text top="435" left="293" width="4" height="15" font="26">1</text>
+<text top="435" left="575" width="68" height="15" font="26">  172 138 280 </text>
+<text top="435" left="667" width="68" height="15" font="26">  154 447 770 </text>
+<text top="454" left="145" width="394" height="14" font="30"><b>Langfristige Darlehen gegenüber Nahestehenden (Kanton Basel-Stadt)</b></text>
+<text top="454" left="577" width="68" height="15" font="30"><b> 419</b> <b>129</b> <b>880 </b></text>
+<text top="454" left="669" width="68" height="15" font="30"><b> 393</b> <b>866</b> <b>464 </b></text>
+<text top="473" left="145" width="167" height="15" font="26">Davon Restlaufzeit &gt;1 bis 5 Jahre</text>
+<text top="473" left="575" width="68" height="15" font="26">  100 811 697 </text>
+<text top="473" left="673" width="61" height="15" font="26">  93 082 313 </text>
+<text top="492" left="145" width="187" height="15" font="26">Davon Restlaufzeit länger als 5 Jahre</text>
+<text top="492" left="575" width="68" height="15" font="26">  318 318 183 </text>
+<text top="492" left="667" width="68" height="15" font="26">  300 784 151 </text>
+<text top="511" left="145" width="139" height="15" font="26">Durchschnittlicher Zinssatz</text>
+<text top="511" left="607" width="36" height="15" font="26">0,70 % </text>
+<text top="511" left="699" width="36" height="15" font="26">0,60 % </text>
+<text top="533" left="145" width="584" height="12" font="17">1   Die Rückzahlung der Darlehen erfolgt üblicherweise innerhalb von 20–25 Jahren für Bahninfrastruktur, innerhalb von 50 Jahren für Gebäude, innerhalb </text>
+<text top="544" left="157" width="213" height="12" font="17">von 25 Jahren für Trams und 14 Jahren für Elektrobusse.</text>
+<text top="556" left="145" width="582" height="12" font="17">2  Im Berichtsjahr wurden Darlehen über CHF 20 112 000 (Vorjahr: CHF 22 365 000) für den Neubau der Garage Rank abgeschlossen. Die Bestandes-</text>
+<text top="567" left="145" width="551" height="12" font="17">  abnahme bezieht sich auf die Amortisation des Darlehens für das Service-Zentrum Wiesenplatz sowie der Provisorien während der Bauphase.</text>
+<text top="614" left="107" width="22" height="11" font="16"><b>Note</b></text>
+<text top="614" left="145" width="47" height="11" font="16"><b>Details zu</b></text>
+<text top="614" left="594" width="48" height="11" font="16"><b>31.12.2025</b></text>
+<text top="614" left="686" width="48" height="11" font="16"><b>31.12.2024</b></text>
+<text top="631" left="107" width="3" height="14" font="30"><b> </b></text>
+<text top="644" left="107" width="13" height="14" font="30"><b>17</b></text>
+<text top="644" left="145" width="282" height="14" font="30"><b>Verbindlichkeiten aus Lieferungen und Leistungen</b></text>
+<text top="663" left="145" width="178" height="15" font="26">Verbindlichkeiten gegenüber Dritten</text>
+<text top="663" left="582" width="61" height="15" font="26">  11 500 640 </text>
+<text top="663" left="680" width="55" height="15" font="26">  4 061 920 </text>
+<text top="682" left="145" width="223" height="15" font="26">Verbindlichkeiten gegenüber Nahestehenden</text>
+<text top="682" left="597" width="46" height="15" font="26">  959 453 </text>
+<text top="682" left="688" width="46" height="15" font="26">  290 398 </text>
+<text top="703" left="145" width="3" height="14" font="30"><b> </b></text>
+<text top="716" left="145" width="282" height="14" font="30"><b>Verbindlichkeiten aus Lieferungen und Leistungen</b></text>
+<text top="716" left="584" width="61" height="15" font="30"><b> 12</b> <b>460</b> <b>093 </b></text>
+<text top="716" left="682" width="55" height="15" font="30"><b> 4</b> <b>352</b> <b>318 </b></text>
+<text top="866" left="107" width="4" height="17" font="37"> </text>
+<text top="16" left="38" width="60" height="67" font="12"><b>38</b></text>
+<text top="16" left="1687" width="60" height="67" font="12"><b>39</b></text>
+<text top="38" left="171" width="42" height="11" font="13"><b>Finanzen</b></text>
+<text top="49" left="171" width="97" height="12" font="14">Basler Verkehrs-Betriebe</text>
+<text top="59" left="171" width="90" height="12" font="14">Geschäftsbericht 2025</text>
+<text top="38" left="1502" width="42" height="11" font="13"><b>Finanzen</b></text>
+<text top="49" left="1502" width="97" height="12" font="14">Basler Verkehrs-Betriebe</text>
+<text top="59" left="1502" width="90" height="12" font="14">Geschäftsbericht 2025</text>
+</page>
+<page number="25" position="absolute" top="0" left="0" height="1262" width="1785">
+	<fontspec id="38" size="7" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+<text top="239" left="107" width="22" height="11" font="16"><b>Note</b></text>
+<text top="239" left="145" width="47" height="11" font="16"><b>Details zu</b></text>
+<text top="239" left="594" width="48" height="11" font="16"><b>31.12.2025</b></text>
+<text top="239" left="685" width="48" height="11" font="16"><b>31.12.2024</b></text>
+<text top="256" left="107" width="3" height="14" font="30"><b> </b></text>
+<text top="269" left="107" width="13" height="14" font="30"><b>19</b></text>
+<text top="269" left="145" width="187" height="14" font="30"><b>Passive Rechnungsabgrenzungen</b></text>
+<text top="288" left="145" width="90" height="15" font="26">TNW-Abrechnung</text>
+<text top="288" left="582" width="61" height="15" font="26">  25 732 392 </text>
+<text top="288" left="673" width="61" height="15" font="26">  20 729 944 </text>
+<text top="308" left="145" width="175" height="15" font="26">Mehrfahrtenkarten, GA und Halbtax</text>
+<text top="308" left="589" width="55" height="15" font="26">  6 123 256 </text>
+<text top="308" left="679" width="55" height="15" font="26">  6 489 690 </text>
+<text top="327" left="145" width="204" height="15" font="26">Übrige passive Rechnungsabgrenzungen</text>
+<text top="327" left="582" width="61" height="15" font="26">  10 254 335 </text>
+<text top="327" left="673" width="61" height="15" font="26">  14 731 211 </text>
+<text top="346" left="145" width="3" height="14" font="30"><b> </b></text>
+<text top="358" left="145" width="187" height="14" font="30"><b>Passive Rechnungsabgrenzungen</b></text>
+<text top="358" left="584" width="61" height="15" font="30"><b> 42</b> <b>109</b> <b>983 </b></text>
+<text top="358" left="674" width="61" height="15" font="30"><b> 41</b> <b>950</b> <b>845 </b></text>
+<text top="408" left="107" width="22" height="11" font="16"><b>Note</b></text>
+<text top="408" left="145" width="47" height="11" font="16"><b>Details zu</b></text>
+<text top="408" left="594" width="48" height="11" font="16"><b>31.12.2025</b></text>
+<text top="408" left="685" width="48" height="11" font="16"><b>31.12.2024</b></text>
+<text top="425" left="107" width="3" height="14" font="30"><b> </b></text>
+<text top="438" left="107" width="13" height="14" font="30"><b>20</b></text>
+<text top="438" left="145" width="281" height="14" font="30"><b>Investitionszuschüsse/Passivierte Nutzungsrechte</b></text>
+<text top="457" left="145" width="226" height="15" font="26">Eröffnungsbestand Bahninfrastruktur Kanton1</text>
+<text top="457" left="582" width="61" height="15" font="26">  89 536 680 </text>
+<text top="457" left="666" width="68" height="15" font="26">  100 217 648 </text>
+<text top="477" left="145" width="257" height="15" font="26">Zugang Finanzierung durch Kanton im Berichtsjahr</text>
+<text top="477" left="604" width="40" height="15" font="26">  10 750 </text>
+<text top="477" left="723" width="10" height="15" font="26">—</text>
+<text top="496" left="145" width="206" height="15" font="26">Gewährte Nutzungsrechte im Berichtsjahr</text>
+<text top="496" left="582" width="62" height="15" font="26">  –8 234 355 </text>
+<text top="496" left="666" width="68" height="15" font="26">  –10 680 968 </text>
+<text top="515" left="145" width="181" height="15" font="26">Abgang durch Verkauf Sachanlage2</text>
+<text top="515" left="590" width="53" height="15" font="26">  –160 026 </text>
+<text top="515" left="723" width="10" height="15" font="26">—</text>
+<text top="534" left="145" width="76" height="15" font="26">Umbuchungen3</text>
+<text top="534" left="597" width="46" height="15" font="26">  617 994 </text>
+<text top="534" left="723" width="10" height="15" font="26">—</text>
+<text top="554" left="145" width="3" height="15" font="26"> </text>
+<text top="566" left="145" width="304" height="14" font="30"><b>A-fonds-perdu-Finanzierung Eigner gem. BVB-OG § 16</b></text>
+<text top="566" left="584" width="61" height="15" font="30"><b> 81</b> <b>771</b> <b>043 </b></text>
+<text top="566" left="674" width="61" height="15" font="30"><b> 89</b> <b>536</b> <b>680 </b></text>
+<text top="598" left="145" width="226" height="15" font="26">Eröffnungsbestand Kleininvestitionen Kanton </text>
+<text top="600" left="370" width="4" height="8" font="38">1</text>
+<text top="599" left="582" width="61" height="15" font="26">  12 579 639 </text>
+<text top="599" left="673" width="61" height="15" font="26">  13 893 027 </text>
+<text top="618" left="145" width="213" height="15" font="26">Gewährte Nutzungsrechte im Berichtsjahr</text>
+<text top="618" left="582" width="62" height="15" font="26">  –1 164 487 </text>
+<text top="618" left="676" width="58" height="15" font="26">–1 313 388 </text>
+<text top="637" left="145" width="175" height="15" font="26">Abgang durch Verkauf Sachanlage2</text>
+<text top="637" left="597" width="47" height="15" font="26">  –45 296 </text>
+<text top="637" left="719" width="13" height="15" font="26">  —   </text>
+<text top="656" left="145" width="3" height="15" font="26"> </text>
+<text top="669" left="145" width="256" height="14" font="30"><b>Passivierte Nutzungsrechte Kleininvestitionen</b></text>
+<text top="669" left="584" width="61" height="15" font="30"><b> 11</b> <b>369</b> <b>856 </b></text>
+<text top="669" left="674" width="61" height="15" font="30"><b> 12</b> <b>579</b> <b>639 </b></text>
+<text top="700" left="145" width="216" height="15" font="26">Eröffnungsbestand Bahninfrastruktur Bund </text>
+<text top="700" left="589" width="55" height="15" font="26">  8 450 078 </text>
+<text top="700" left="679" width="55" height="15" font="26">  8 918 460 </text>
+<text top="719" left="145" width="245" height="15" font="26">Zugang Finanzierung durch Bund im Berichtsjahr⁴</text>
+<text top="719" left="589" width="55" height="15" font="26">  1 287 680 </text>
+<text top="719" left="719" width="13" height="15" font="26">  —   </text>
+<text top="738" left="145" width="206" height="15" font="26">Gewährte Nutzungsrechte im Berichtsjahr</text>
+<text top="738" left="590" width="53" height="15" font="26">  –774 815 </text>
+<text top="738" left="681" width="53" height="15" font="26">  –468 382 </text>
+<text top="757" left="145" width="76" height="15" font="26">Umbuchungen3</text>
+<text top="757" left="590" width="53" height="15" font="26">  –617 994 </text>
+<text top="757" left="719" width="13" height="15" font="26">  —   </text>
+<text top="790" left="145" width="155" height="14" font="30"><b>Investitionszuschüsse Bund</b></text>
+<text top="790" left="590" width="55" height="15" font="30"><b> 8</b> <b>344</b> <b>949 </b></text>
+<text top="790" left="681" width="55" height="15" font="30"><b> 8</b> <b>450</b> <b>078 </b></text>
+<text top="822" left="145" width="168" height="14" font="30"><b>Summe Investitionszuschüsse</b></text>
+<text top="822" left="577" width="65" height="15" font="30"><b> 101</b> <b>485</b> <b>848  </b></text>
+<text top="822" left="668" width="68" height="15" font="30"><b> 110</b> <b>566</b> <b>397 </b></text>
+<text top="844" left="145" width="590" height="12" font="17">1  Im Rahmen der Umstellung auf Swiss-GAAP-FER hat die BVB die Aktivierungslimite von CHF 300 000 auf CHF 10 000 herabgesetzt. Anlagen, die bis </text>
+<text top="855" left="157" width="578" height="12" font="17">dahin als Kleininvestitionen sofort abgeschrieben wurden und zum Umstellungszeitpunkt nach neuen Regeln noch nicht abgeschrieben gewesen wären, </text>
+<text top="866" left="157" width="576" height="12" font="17">wurden neubewertet und aktiviert. Da diese Anlagen bereits in früheren Geschäftsjahren Auswirkung auf die Abgeltung hatten, wurde für diese neube-</text>
+<text top="877" left="157" width="578" height="12" font="17">werteten Kleinanlagen Nutzungsrechte zugunsten des Kantons passiviert, die betraglich gleichlautend – aber ergebnistechnisch entgegenwirkend – wie </text>
+<text top="889" left="157" width="284" height="12" font="17">die entsprechenden Anlagen im Anlagenvermögen abgeschrieben werden.</text>
+<text top="900" left="145" width="577" height="12" font="17">2  Zur Vereinfachung der Bewirtschaftung und der Koordination bei Bauprojekten wurden bestehende DC-Kabel zum Buchwert an die IWB übertragen.</text>
+<text top="911" left="145" width="588" height="12" font="17">3  Die in den Vorjahren erhaltenen Förderbeiträge für das Bauprojekt Lörracherstrasse wurden dem Kanton Basel-Stadt zugewiesen. Die ursprüngliche Ab-</text>
+<text top="922" left="157" width="205" height="12" font="17">wicklung verwies auf Investitionsbeiträge des Bundes.</text>
+<text top="934" left="145" width="389" height="12" font="17">4  Auszahlung Agglobeiträge für die Bahninfrastrukturprojekte Burgfelderstrasse und Missionsstrasse.</text>
+<text top="239" left="1051" width="22" height="11" font="16"><b>Note</b></text>
+<text top="239" left="1089" width="47" height="11" font="16"><b>Details zu</b></text>
+<text top="239" left="1538" width="48" height="11" font="16"><b>31.12.2025</b></text>
+<text top="239" left="1630" width="48" height="11" font="16"><b>31.12.2024</b></text>
+<text top="256" left="1051" width="3" height="14" font="30"><b> </b></text>
+<text top="269" left="1051" width="13" height="14" font="30"><b>21</b></text>
+<text top="269" left="1089" width="158" height="14" font="30"><b>Gesetzliche Gewinnreserven</b></text>
+<text top="288" left="1089" width="299" height="15" font="26">Spezialreserven Regionaler Personenverkehr (Art. 36 PBG) </text>
+<text top="288" left="1526" width="62" height="15" font="26">  –2 976 853 </text>
+<text top="288" left="1617" width="62" height="15" font="26">  –1 945 046 </text>
+<text top="308" left="1089" width="140" height="15" font="26">Spezialreserven Ortsverkehr</text>
+<text top="308" left="1526" width="62" height="15" font="26">  –1 237 121 </text>
+<text top="308" left="1624" width="55" height="15" font="26">  2 352 791 </text>
+<text top="327" left="1089" width="243" height="15" font="26">Spezialreserven Infrastruktur Kanton Basel-Stadt</text>
+<text top="327" left="1541" width="46" height="15" font="26">  941 870 </text>
+<text top="327" left="1617" width="62" height="15" font="26">  –2 289 734 </text>
+<text top="346" left="1089" width="234" height="15" font="26">Spezialreserven Infrastruktur Gemeinde Riehen</text>
+<text top="346" left="1534" width="53" height="15" font="26">  –253 760 </text>
+<text top="346" left="1625" width="53" height="15" font="26">  –247 311 </text>
+<text top="378" left="1089" width="158" height="14" font="30"><b>Gesetzliche Gewinnreserven</b></text>
+<text top="378" left="1526" width="63" height="15" font="30"><b> −3</b> <b>525</b> <b>864 </b></text>
+<text top="378" left="1617" width="62" height="14" font="30"><b>  −2 129 300 </b></text>
+<text top="407" left="1051" width="3" height="14" font="30"><b> </b></text>
+<text top="420" left="1089" width="339" height="14" font="30"><b>Gesetzliche Gewinnreserven nach Verwendung Bilanzgewinn</b></text>
+<text top="439" left="1089" width="296" height="15" font="26">Spezialreserven Regionaler Personenverkehr (Art. 36 PBG)</text>
+<text top="439" left="1526" width="62" height="15" font="26">  –3 469 566 </text>
+<text top="439" left="1616" width="63" height="15" font="26">  −2 976 853 </text>
+<text top="458" left="1089" width="140" height="15" font="26">Spezialreserven Ortsverkehr</text>
+<text top="458" left="1529" width="57" height="15" font="26">–6 865 329</text>
+<text top="458" left="1616" width="63" height="15" font="26">  −1 237 121 </text>
+<text top="477" left="1089" width="243" height="15" font="26">Spezialreserven Infrastruktur Kanton Basel-Stadt</text>
+<text top="477" left="1536" width="51" height="15" font="26">5 239 284 </text>
+<text top="477" left="1632" width="46" height="15" font="26">  941 870 </text>
+<text top="495" left="1089" width="234" height="15" font="26">Spezialreserven Infrastruktur Gemeinde Riehen</text>
+<text top="495" left="1534" width="53" height="15" font="26">  –273 844 </text>
+<text top="495" left="1624" width="55" height="15" font="26">  −253 760 </text>
+<text top="527" left="1089" width="158" height="14" font="30"><b>Gesetzliche Gewinnreserven</b></text>
+<text top="527" left="1527" width="60" height="14" font="30"><b>  –5 369 455 </b></text>
+<text top="527" left="1617" width="62" height="14" font="30"><b>  −3 525 864 </b></text>
+<text top="16" left="38" width="60" height="67" font="12"><b>40</b></text>
+<text top="16" left="1690" width="58" height="67" font="12"><b>41</b></text>
+<text top="38" left="171" width="42" height="11" font="13"><b>Finanzen</b></text>
+<text top="49" left="171" width="97" height="12" font="14">Basler Verkehrs-Betriebe</text>
+<text top="59" left="171" width="90" height="12" font="14">Geschäftsbericht 2025</text>
+<text top="38" left="1502" width="42" height="11" font="13"><b>Finanzen</b></text>
+<text top="49" left="1502" width="97" height="12" font="14">Basler Verkehrs-Betriebe</text>
+<text top="59" left="1502" width="90" height="12" font="14">Geschäftsbericht 2025</text>
+</page>
+<page number="26" position="absolute" top="0" left="0" height="1262" width="1785">
+	<fontspec id="39" size="5" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+	<fontspec id="40" size="5" family="VUGLLH+AkzidenzGroteskPro" color="#000000"/>
+<text top="309" left="43" width="22" height="11" font="16"><b>Note</b></text>
+<text top="309" left="81" width="47" height="11" font="16"><b>Details zu</b></text>
+<text top="256" left="286" width="56" height="12" font="17">Über-/Unter- </text>
+<text top="267" left="269" width="73" height="12" font="17">deckung gemäss </text>
+<text top="277" left="275" width="66" height="12" font="17">dem wirtschaft-</text>
+<text top="288" left="272" width="70" height="12" font="17">lichen Anteil der </text>
+<text top="299" left="286" width="54" height="12" font="17">Organisation</text>
+<text top="309" left="288" width="48" height="11" font="16"><b>31.12.2025</b></text>
+<text top="310" left="336" width="4" height="7" font="39"><b> 1</b></text>
+<text top="256" left="378" width="56" height="12" font="17">Über-/Unter- </text>
+<text top="267" left="361" width="73" height="12" font="17">deckung gemäss </text>
+<text top="277" left="366" width="66" height="12" font="17">dem wirtschaft-</text>
+<text top="288" left="364" width="70" height="12" font="17">lichen Anteil der </text>
+<text top="299" left="377" width="54" height="12" font="17">Organisation</text>
+<text top="309" left="384" width="48" height="11" font="16"><b>31.12.2024</b></text>
+<text top="277" left="467" width="58" height="12" font="17"> Veränderung </text>
+<text top="288" left="455" width="71" height="12" font="17">zum Vorjahr bzw. </text>
+<text top="298" left="448" width="75" height="12" font="17">erfolgs  wirksam  im </text>
+<text top="309" left="464" width="59" height="12" font="17">Geschäftsjahr</text>
+<text top="288" left="547" width="69" height="12" font="17"> Auf die Periode </text>
+<text top="298" left="562" width="54" height="12" font="17">abgegrenzte </text>
+<text top="309" left="579" width="38" height="12" font="17">Beiträge </text>
+<text top="277" left="630" width="79" height="12" font="17">  Vorsorge aufwand  </text>
+<text top="288" left="653" width="53" height="12" font="17">im Personal-</text>
+<text top="299" left="671" width="38" height="12" font="17">aufwand  </text>
+<text top="309" left="684" width="21" height="11" font="16"><b>2025</b></text>
+<text top="277" left="721" width="79" height="12" font="17">  Vorsorge aufwand  </text>
+<text top="288" left="745" width="53" height="12" font="17">im Personal-</text>
+<text top="299" left="762" width="38" height="12" font="17">aufwand  </text>
+<text top="309" left="776" width="22" height="11" font="16"><b>2024</b></text>
+<text top="326" left="43" width="3" height="14" font="30"><b> </b></text>
+<text top="339" left="43" width="13" height="14" font="30"><b>22</b></text>
+<text top="339" left="81" width="125" height="14" font="30"><b>Personalvorsorge BVB</b></text>
+<text top="359" left="81" width="96" height="15" font="26">Vorsorgepläne mit  </text>
+<text top="372" left="81" width="67" height="15" font="26">Überdeckung</text>
+<text top="372" left="273" width="3" height="15" font="34"> </text>
+<text top="372" left="277" width="64" height="15" font="26">117 349 117</text>
+<text top="372" left="340" width="3" height="15" font="34"> </text>
+<text top="372" left="372" width="61" height="15" font="26">  72 490 099 </text>
+<text top="372" left="510" width="17" height="15" font="26"> — </text>
+<text top="372" left="554" width="61" height="15" font="26">  22 300 130 </text>
+<text top="372" left="646" width="61" height="15" font="26">  22 300 130 </text>
+<text top="372" left="737" width="61" height="15" font="26">  21 275 411 </text>
+<text top="391" left="81" width="3" height="14" font="30"><b> </b></text>
+<text top="404" left="81" width="27" height="14" font="30"><b>Total</b></text>
+<text top="404" left="279" width="61" height="15" font="30"><b>117</b> <b>349</b> <b>117</b></text>
+<text top="404" left="373" width="61" height="15" font="30"><b> 72</b> <b>490</b> <b>099 </b></text>
+<text top="404" left="513" width="10" height="15" font="26">—</text>
+<text top="404" left="556" width="61" height="15" font="30"><b> 22</b> <b>300</b> <b>130 </b></text>
+<text top="404" left="647" width="61" height="15" font="30"><b> 22</b> <b>300</b> <b>130 </b></text>
+<text top="404" left="739" width="61" height="15" font="30"><b> 21</b> <b>275</b> <b>411 </b></text>
+<text top="430" left="81" width="415" height="12" font="17">1  Überdeckung gemäss provisorische Einnahmen- und Ausgabenrechnung 2025 des Vorsorgewerkes BVB.</text>
+<text top="453" left="81" width="716" height="15" font="26">Der Deckungsgrad des Vorsorgewerkes der BVB beträgt gemäss provisorischer Jahresrechnung per 31.12.2025 116,0 Prozent (Vorjahr: 110,0 Pro-</text>
+<text top="466" left="81" width="716" height="15" font="26">zent). Zur Stärkung des Teuerungsfonds wurde im Jahr 2025 ein zusätzlicher Betrag von CHF 4 280 959 (Vorjahr: CHF 4 199 306) in die Pensions-</text>
+<text top="479" left="81" width="79" height="15" font="26">kasse geleistet. </text>
+<text top="479" left="595" width="3" height="15" font="26"> </text>
+<text top="479" left="708" width="3" height="15" font="26"> </text>
+<text top="491" left="81" width="64" height="15" font="26">   </text>
+<text top="504" left="81" width="716" height="15" font="26">Auf der Basis des Pensionskassengesetzes (PKG), Stand 01.01.2016, für die Vorsorgewerke des Bereichs Staat und gemäss Regierungsratsbe-</text>
+<text top="517" left="81" width="717" height="15" font="26">schluss vom 29.09.2015 führt die Pensionskasse Basel-Stadt (PKBS) das System der Teilkapitalisierung. Der Kanton Basel-Stadt gewährt den Vor-</text>
+<text top="530" left="81" width="667" height="15" font="26">sorgewerken eine Staatsgarantie. Folgende Leistungen, soweit der jeweilige Deckungsgrad nicht unter 80 Prozent liegt, werden garantiert:</text>
+<text top="542" left="81" width="203" height="15" font="26">a) Alters-, Risiko- und Austrittsleistungen, </text>
+<text top="555" left="81" width="425" height="15" font="26">b) Austrittsleistungen eines in Teilliquidation austretenden Versichertenbestandes sowie </text>
+<text top="568" left="81" width="610" height="15" font="26">c) versicherungstechnische Fehlbeträge, die als Folge einer Teilliquidation beim verbleibenden Versichertenbestand entstehen. </text>
+<text top="593" left="81" width="719" height="15" font="26">Für denjenigen Teil der Leistungen, für die der jeweilige Deckungsgrad unter 80 Prozent liegt, besteht keine Staatsgarantie. Aus der Sicht des Kantons </text>
+<text top="606" left="81" width="720" height="15" font="26">Basel-Stadt kommt die Staatsgarantie nur subsidiär zum Tragen, primär müssen die Betriebe allfällige Mitteln für die Erhöhung des Deckungsgrades </text>
+<text top="619" left="81" width="57" height="15" font="26">aufbringen. </text>
+<text top="657" left="43" width="22" height="11" font="16"><b>Note</b></text>
+<text top="657" left="81" width="47" height="11" font="16"><b>Details zu</b></text>
+<text top="657" left="684" width="21" height="11" font="16"><b>2025</b></text>
+<text top="657" left="776" width="22" height="11" font="16"><b>2024</b></text>
+<text top="687" left="43" width="13" height="14" font="30"><b>23</b></text>
+<text top="688" left="81" width="177" height="14" font="30"><b>Vergütungen an Führungskräfte</b></text>
+<text top="707" left="81" width="139" height="15" font="26">Geschäftsleitungsmitglieder</text>
+<text top="707" left="653" width="55" height="15" font="26">  1 570 551 </text>
+<text top="707" left="744" width="55" height="15" font="26">  1 577 595 </text>
+<text top="726" left="81" width="127" height="15" font="26">Verwaltungsratsmitglieder</text>
+<text top="726" left="661" width="46" height="15" font="26">  236 000 </text>
+<text top="726" left="752" width="46" height="15" font="26">  227 600 </text>
+<text top="745" left="81" width="3" height="14" font="30"><b> </b></text>
+<text top="758" left="81" width="207" height="14" font="30"><b>Total Vergütungen an Führungskräfte</b></text>
+<text top="758" left="654" width="55" height="15" font="30"><b> 1</b> <b>806</b> <b>551 </b></text>
+<text top="758" left="745" width="55" height="15" font="30"><b> 1</b> <b>805</b> <b>195 </b></text>
+<text top="176" left="43" width="322" height="16" font="33"><b>Angaben und Erläuterungen zu weiteren Positionen</b></text>
+<text top="192" left="43" width="36" height="15" font="26">in CHF</text>
+<text top="239" left="1051" width="22" height="11" font="16"><b>Note</b></text>
+<text top="239" left="1089" width="47" height="11" font="16"><b>Details zu</b></text>
+<text top="208" left="1556" width="32" height="12" font="17">Kanton  </text>
+<text top="219" left="1535" width="51" height="12" font="17">Basel-Stadt</text>
+<text top="229" left="1530" width="58" height="12" font="17">Konsolidierte </text>
+<text top="239" left="1542" width="41" height="12" font="17">Einheiten </text>
+<text top="240" left="1583" width="3" height="7" font="40">1</text>
+<text top="229" left="1631" width="47" height="12" font="17">Assoziierte</text>
+<text top="239" left="1609" width="66" height="12" font="17">Gesellschaften </text>
+<text top="240" left="1674" width="3" height="7" font="40">2</text>
+<text top="256" left="1051" width="3" height="14" font="30"><b> </b></text>
+<text top="269" left="1051" width="13" height="14" font="30"><b>24</b></text>
+<text top="269" left="1089" width="245" height="14" font="30"><b>Transaktionen mit nahestehenden Personen</b></text>
+<text top="312" left="1089" width="167" height="14" font="30"><b>Transaktionen im 2025 in CHF</b></text>
+<text top="331" left="1089" width="172" height="15" font="26">Dienstleistungs- und übrige Erlöse</text>
+<text top="331" left="1533" width="55" height="15" font="26">  2 803 863 </text>
+<text top="331" left="1621" width="58" height="15" font="26">    2 924 025  </text>
+<text top="350" left="1089" width="198" height="15" font="26">Erlöse Abgeltungen Kanton Basel-Stadt</text>
+<text top="350" left="1519" width="68" height="15" font="26">  136 474 032 </text>
+<text top="350" left="1667" width="10" height="15" font="26">—</text>
+<text top="369" left="1089" width="253" height="15" font="26">Gewährte Nutzungsrechte Infrastrukturinvestitionen</text>
+<text top="369" left="1533" width="55" height="15" font="26">  9 398 843 </text>
+<text top="369" left="1667" width="10" height="15" font="26">—</text>
+<text top="389" left="1089" width="3" height="14" font="30"><b> </b></text>
+<text top="401" left="1089" width="80" height="14" font="30"><b>Betriebsertrag</b></text>
+<text top="401" left="1521" width="68" height="15" font="30"><b> 148</b> <b>676</b> <b>738 </b></text>
+<text top="401" left="1622" width="55" height="15" font="30"><b>  2</b> <b>924</b> <b>025  </b></text>
+<text top="420" left="1089" width="3" height="15" font="26"> </text>
+<text top="433" left="1089" width="165" height="15" font="26">Aufwand zur Leistungserstellung </text>
+<text top="434" left="1253" width="4" height="9" font="38">3</text>
+<text top="433" left="1526" width="61" height="15" font="26">  13 544 099 </text>
+<text top="433" left="1664" width="17" height="15" font="26"> — </text>
+<text top="453" left="1089" width="84" height="15" font="26">Personalaufwand</text>
+<text top="453" left="1533" width="55" height="15" font="26">  4 040 113 </text>
+<text top="453" left="1664" width="13" height="15" font="26"> —</text>
+<text top="472" left="1089" width="148" height="15" font="26">Übriger betrieblicher Aufwand</text>
+<text top="472" left="1533" width="55" height="15" font="26">  5 582 006 </text>
+<text top="472" left="1664" width="17" height="15" font="26"> — </text>
+<text top="491" left="1089" width="74" height="15" font="26">Finanzergebnis</text>
+<text top="491" left="1533" width="55" height="15" font="26">  2 994 930 </text>
+<text top="491" left="1667" width="10" height="15" font="26">—</text>
+<text top="510" left="1089" width="3" height="14" font="30"><b> </b></text>
+<text top="523" left="1089" width="83" height="14" font="30"><b>Aufwendungen</b></text>
+<text top="523" left="1527" width="61" height="15" font="30"><b> 26</b> <b>161</b> <b>148 </b></text>
+<text top="523" left="1664" width="17" height="15" font="30"><b> </b>—<b> </b></text>
+<text top="553" left="1051" width="3" height="14" font="30"><b> </b></text>
+<text top="566" left="1089" width="167" height="14" font="30"><b>Transaktionen im 2024 in CHF</b></text>
+<text top="585" left="1089" width="172" height="15" font="26">Dienstleistungs- und übrige Erlöse</text>
+<text top="585" left="1541" width="46" height="15" font="26">  595 886 </text>
+<text top="585" left="1624" width="55" height="15" font="26">  2 879 232 </text>
+<text top="604" left="1089" width="198" height="15" font="26">Erlöse Abgeltungen Kanton Basel-Stadt</text>
+<text top="604" left="1519" width="68" height="15" font="26">  139 093 300 </text>
+<text top="604" left="1667" width="13" height="15" font="26">— </text>
+<text top="623" left="1089" width="253" height="15" font="26">Gewährte Nutzungsrechte Infrastrukturinvestitionen</text>
+<text top="623" left="1526" width="61" height="15" font="26">  11 994 357 </text>
+<text top="623" left="1664" width="17" height="15" font="26"> — </text>
+<text top="642" left="1089" width="3" height="14" font="30"><b> </b></text>
+<text top="655" left="1089" width="80" height="14" font="30"><b>Betriebsertrag</b></text>
+<text top="655" left="1521" width="68" height="15" font="30"><b> 151</b> <b>683</b> <b>543 </b></text>
+<text top="655" left="1625" width="55" height="15" font="30"><b> 2</b> <b>879</b> <b>232 </b></text>
+<text top="674" left="1089" width="3" height="15" font="26"> </text>
+<text top="687" left="1089" width="165" height="15" font="26">Aufwand zur Leistungserstellung </text>
+<text top="688" left="1253" width="4" height="9" font="38">3</text>
+<text top="687" left="1526" width="61" height="15" font="26">  20 281 049 </text>
+<text top="687" left="1664" width="17" height="15" font="26"> — </text>
+<text top="706" left="1089" width="84" height="15" font="26">Personalaufwand</text>
+<text top="706" left="1533" width="55" height="15" font="26">  4 047 816 </text>
+<text top="706" left="1664" width="17" height="15" font="26"> — </text>
+<text top="725" left="1089" width="148" height="15" font="26">Übriger betrieblicher Aufwand</text>
+<text top="725" left="1533" width="55" height="15" font="26">  4 736 876 </text>
+<text top="725" left="1664" width="13" height="15" font="26"> —</text>
+<text top="744" left="1089" width="74" height="15" font="26">Finanzergebnis</text>
+<text top="744" left="1533" width="55" height="15" font="26">  2 396 987 </text>
+<text top="744" left="1664" width="17" height="15" font="26"> — </text>
+<text top="763" left="1089" width="3" height="14" font="30"><b> </b></text>
+<text top="776" left="1089" width="83" height="14" font="30"><b>Aufwendungen</b></text>
+<text top="776" left="1527" width="61" height="15" font="30"><b> 31</b> <b>462</b> <b>728 </b></text>
+<text top="776" left="1664" width="17" height="15" font="30"><b> </b>—<b> </b></text>
+<text top="798" left="1091" width="589" height="12" font="17">1   Stammhaus (Departemente und Dienststellen), Industrielle Werke Basel (IWB), Felix Platter-Spital, Universitätsspital Basel, Universitäre Psychiatrische </text>
+<text top="809" left="1101" width="370" height="12" font="17">Kliniken Basel, EuroAirport Basel-Mulhouse, MCH Group AG, Fachhochschule Nordwestschweiz</text>
+<text top="820" left="1091" width="103" height="12" font="17">2  Moving Media Basel AG</text>
+<text top="832" left="1091" width="589" height="12" font="17">3  Im Aufwand zur Leistungserstellung ist ein Entgelt für die Zurverfügungstellung der Traktionsstromversorgung der Elektrobusse durch die IWB über CHF </text>
+<text top="843" left="1101" width="578" height="12" font="17">2 838 980 (Vorjahr: CHF 3 235 211) enthalten. Im Rahmen der Elektrifizierungsstrategie 2027 hat der Grosse Rat des Kantons Basel-Stadt am 09.12.2020 </text>
+<text top="854" left="1101" width="577" height="12" font="17">die Ausgabenbewilligung für die Beschaffung von Elektrobussen durch die BVB sowie die Investitionen der IWB zur Erstellung der dazugehörigen Lade-</text>
+<text top="865" left="1101" width="579" height="12" font="17">infrastruktur bewilligt. Der mehrjährige Kooperationsvertrag sieht vor, dass die Ladeinfrastruktur durch die IWB betrieben wird, welche die entstehenden </text>
+<text top="877" left="1101" width="579" height="12" font="17">Aufwendungen an die BVB als Entgelt belastet. Im Falle einer vorzeitigen Vertragsauflösung wäre die BVB verpflichtet, die Betriebsanlagen von der IWB </text>
+<text top="888" left="1101" width="577" height="12" font="17">zum aktuellen Buchwert zu erwerben. Der Restbuchwert der von der IWB eingesetzten Betriebsmittel beläuft sich zum Stichtag auf CHF 20 372 718 (Vor-</text>
+<text top="899" left="1101" width="89" height="12" font="17">jahr:  CHF  18 252 029).</text>
+<text top="16" left="38" width="59" height="67" font="12"><b>42</b></text>
+<text top="16" left="1689" width="59" height="67" font="12"><b>43</b></text>
+<text top="38" left="171" width="42" height="11" font="13"><b>Finanzen</b></text>
+<text top="49" left="171" width="97" height="12" font="14">Basler Verkehrs-Betriebe</text>
+<text top="59" left="171" width="90" height="12" font="14">Geschäftsbericht 2025</text>
+<text top="38" left="1502" width="42" height="11" font="13"><b>Finanzen</b></text>
+<text top="49" left="1502" width="97" height="12" font="14">Basler Verkehrs-Betriebe</text>
+<text top="59" left="1502" width="90" height="12" font="14">Geschäftsbericht 2025</text>
+</page>
+<page number="27" position="absolute" top="0" left="0" height="1262" width="1785">
+<text top="239" left="107" width="22" height="11" font="16"><b>Note</b></text>
+<text top="239" left="145" width="47" height="11" font="16"><b>Details zu</b></text>
+<text top="239" left="591" width="48" height="11" font="16"><b>31.12.2025</b></text>
+<text top="239" left="682" width="48" height="11" font="16"><b>31.12.2024</b></text>
+<text top="256" left="107" width="3" height="14" font="30"><b> </b></text>
+<text top="268" left="107" width="13" height="14" font="30"><b>25</b></text>
+<text top="268" left="145" width="192" height="14" font="30"><b>Verpflichtungen aus Mietverträgen</b></text>
+<text top="283" left="145" width="126" height="15" font="26">Fälligkeit innerhalb 1 Jahr</text>
+<text top="283" left="585" width="55" height="15" font="26">  1 262 930 </text>
+<text top="283" left="677" width="55" height="15" font="26">  1 312 930 </text>
+<text top="300" left="145" width="118" height="15" font="26">Fälligkeit &gt;1 bis 5 Jahre</text>
+<text top="300" left="585" width="55" height="15" font="26">  1 519 268 </text>
+<text top="300" left="677" width="55" height="15" font="26">  1 091 790 </text>
+<text top="317" left="145" width="133" height="15" font="26">Fälligkeit länger als 5 Jahre</text>
+<text top="317" left="594" width="46" height="15" font="26">  222 563 </text>
+<text top="317" left="685" width="46" height="15" font="26">  308 009 </text>
+<text top="349" left="145" width="245" height="14" font="30"><b>Total der ausstehenden Mietverpflichtungen</b></text>
+<text top="349" left="587" width="55" height="15" font="30"><b> 3</b> <b>004</b> <b>761 </b></text>
+<text top="349" left="678" width="55" height="15" font="30"><b> 2</b> <b>712</b> <b>729 </b></text>
+<text top="379" left="145" width="585" height="15" font="26">Die Verpflichtungen aus Mietverträgen betrifft mehrheitlich die beiden Provisorien für Elektrobusse im Rahmen der Elek-</text>
+<text top="392" left="145" width="585" height="15" font="26">trifizierungsstrategie 2027. Im Weiteren besteht ein längerfristiger Mietvertrag für Personal- und Traforaum an der Halte-</text>
+<text top="404" left="145" width="88" height="15" font="26">stelle EuroAirport.</text>
+<text top="449" left="107" width="22" height="11" font="16"><b>Note</b></text>
+<text top="449" left="145" width="47" height="11" font="16"><b>Details zu</b></text>
+<text top="467" left="107" width="3" height="14" font="30"><b> </b></text>
+<text top="480" left="107" width="13" height="14" font="30"><b>26</b></text>
+<text top="480" left="145" width="293" height="14" font="30"><b>Nicht-monetäre Zuwendungen der öffentlichen Hand</b></text>
+<text top="509" left="145" width="588" height="15" font="26">Für den Betrieb der Industrie- und Bürogebäude stellt der Kanton Basel-Stadt an neun Standorten Grund und Boden </text>
+<text top="522" left="145" width="585" height="15" font="26">über Total 101 977 m2 im Baurecht zur Verfügung. Gemäss § 22 Abs. 2 BVB-OG wird das Baurecht kostenlos gewährt.</text>
+<text top="579" left="107" width="22" height="11" font="16"><b>Note</b></text>
+<text top="579" left="145" width="47" height="11" font="16"><b>Details zu</b></text>
+<text top="597" left="107" width="3" height="14" font="30"><b> </b></text>
+<text top="609" left="107" width="13" height="14" font="30"><b>27</b></text>
+<text top="610" left="145" width="283" height="14" font="30"><b>Ausserbilanzgeschäfte / Eventualverbindlichkeiten</b></text>
+<text top="639" left="145" width="585" height="15" font="26">Zum Bilanzstichtag bestehen weitere, nicht zu bilanzierende Verpflichtungen aus Kauf- und Dienstleistungsvereinbarun-</text>
+<text top="652" left="145" width="418" height="15" font="26">gen zugunsten Dritter im Umfang von CHF 111 381 710 (Vorjahr: CHF 67 217 684). </text>
+<text top="678" left="145" width="399" height="15" font="26">Es bestehen keine Eventualverbindlichkeiten zum Bilanzstichtag (Vorjahr: CHF 0).</text>
+<text top="723" left="107" width="22" height="11" font="16"><b>Note</b></text>
+<text top="723" left="145" width="47" height="11" font="16"><b>Details zu</b></text>
+<text top="741" left="107" width="3" height="14" font="30"><b> </b></text>
+<text top="754" left="107" width="13" height="14" font="30"><b>28</b></text>
+<text top="754" left="145" width="198" height="14" font="30"><b>Ereignisse nach dem Bilanzstichtag</b></text>
+<text top="783" left="145" width="585" height="15" font="26">Nach dem Bilanzstichtag und bis zur Verabschiedung der Jahresrechnung durch den Verwaltungsrat sind keine wesent-</text>
+<text top="796" left="145" width="587" height="15" font="26">lichen Ereignisse eingetreten, welche die Aussagekraft der Jahresrechnung 2025 beeinträchtigen könnten bzw. an dieser </text>
+<text top="809" left="145" width="173" height="15" font="26">Stelle offengelegt werden müssten.</text>
+<text top="828" left="107" width="3" height="14" font="30"><b> </b></text>
+<text top="841" left="145" width="190" height="14" font="30"><b>Genehmigung der Jahresrechnung</b></text>
+<text top="871" left="145" width="576" height="15" font="26">Gemäss § 12b BVB-OG obliegt die Genehmigung der Jahresrechnung dem Regierungsrat des Kantons Basel-Stadt.</text>
+<text top="897" left="145" width="585" height="15" font="26">Der Verwaltungsrat hat die vorliegende Jahresrechnung an seiner Sitzung vom 24. März 2026 behandelt und zur Ge-</text>
+<text top="909" left="145" width="232" height="15" font="26">nehmigung durch den Regierungsrat beantragt.</text>
+<text top="16" left="38" width="60" height="67" font="12"><b>44</b></text>
+<text top="38" left="171" width="42" height="11" font="13"><b>Finanzen</b></text>
+<text top="49" left="171" width="97" height="12" font="14">Basler Verkehrs-Betriebe</text>
+<text top="59" left="171" width="90" height="12" font="14">Geschäftsbericht 2025</text>
+</page>
+</pdf2xml>
