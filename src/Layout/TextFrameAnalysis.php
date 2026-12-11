@@ -42,7 +42,7 @@ final class TextFrameAnalysis
      */
     private const MAX_GAP_TO_THE_BODY_ROW_AT_THE_EDGE_IN_LINE_HEIGHTS = 1.5;
 
-    /** A run of heading rows (a title of one to three lines) that stands far above the text still belongs to it. */
+    /** A run of one to three rows that ends in a heading or a chart title and stands far above the text still belongs to it. */
     private const MAX_ROWS_OF_A_HEADING_RUN = 3;
 
     /**
@@ -138,7 +138,7 @@ final class TextFrameAnalysis
             return null;
         }
 
-        $textRows = $this->findRowsOfTextArea($this->cutRunningHeaderAndFooter($rows, $repeatedRowPositions, $bodyLineHeight), $bodyStyle, $bodyLineHeight);
+        $textRows = $this->findRowsOfTextArea($this->cutRunningHeaderAndFooter($rows, $repeatedRowPositions, $bodyLineHeight), $bodyStyle, $bodyLineHeight, $repeatedRowPositions);
 
         if ($textRows === [] || $this->countBodyRowsOf($textRows, $bodyStyle) < self::MIN_BODY_ROWS) {
             return null;
@@ -213,7 +213,7 @@ final class TextFrameAnalysis
      *
      * @return list<non-empty-list<TextFragment>>
      */
-    private function findRowsOfTextArea(array $rows, BodyTextStyle $bodyStyle, float $bodyLineHeight): array
+    private function findRowsOfTextArea(array $rows, BodyTextStyle $bodyStyle, float $bodyLineHeight, RepeatedRowPositions $repeatedRowPositions): array
     {
         $runs = $this->splitIntoRuns($rows, $bodyStyle, self::MAX_GAP_BETWEEN_RUNS_IN_LINE_HEIGHTS * $bodyLineHeight);
         $indexesOfRunsThatCount = array_keys(array_filter(
@@ -226,16 +226,21 @@ final class TextFrameAnalysis
         }
 
         $firstRunIndex = $this->includeHeadingRunsAbove($runs, $indexesOfRunsThatCount[0], $bodyStyle);
+
+        for ($runIndex = $firstRunIndex; $runIndex < $indexesOfRunsThatCount[0]; ++$runIndex) {
+            $runs[$runIndex] = $this->keepTrailingRowsNotSetSmaller($runs[$runIndex], $bodyStyle);
+        }
+
         $runsOfTextArea = array_slice($runs, $firstRunIndex, $indexesOfRunsThatCount[array_key_last($indexesOfRunsThatCount)] - $firstRunIndex + 1);
 
         $rowsOfTextArea = $this->cutRowsFarBelowTheLastBodyRow(array_merge(...$runsOfTextArea), $bodyStyle, $bodyLineHeight);
 
-        return $this->cutSmallRowsFarAboveTheFirstBodyRow($rowsOfTextArea, $bodyStyle, $bodyLineHeight);
+        return $this->cutSmallRowsAboveTheFirstBodyRow($rowsOfTextArea, $bodyStyle, $bodyLineHeight, $repeatedRowPositions);
     }
 
     /**
      * The title of a page stands far above its text (a chapter opener): the runs above the first run that counts, as far as
-     * they consist of nothing but few rows set at heading size, belong to the text.
+     * they are few rows that end with a row not set smaller than the body text (a heading, a chart title), belong to the text, without the small rows in front of the heading (a running header).
      *
      * @param list<list<non-empty-list<TextFragment>>> $runs
      *
@@ -252,16 +257,28 @@ final class TextFrameAnalysis
 
     /**
      * @param list<non-empty-list<TextFragment>> $run
+     *
+     * @return list<non-empty-list<TextFragment>> the rows of the run from the first of its last rows that are set no smaller than the body text
+     */
+    private function keepTrailingRowsNotSetSmaller(array $run, BodyTextStyle $bodyStyle): array
+    {
+        $firstIndex = count($run);
+
+        while ($firstIndex > 0 && !$this->isSetSmallerThan($run[$firstIndex - 1], $bodyStyle)) {
+            --$firstIndex;
+        }
+
+        return array_slice($run, $firstIndex);
+    }
+
+    /**
+     * @param list<non-empty-list<TextFragment>> $run
      */
     private function isRunOfHeadingRows(array $run, BodyTextStyle $bodyStyle): bool
     {
-        foreach ($run as $row) {
-            if (RowMeasure::largestFontSizeOf($row) < self::HEADING_SIZE_FACTOR * $bodyStyle->fontSizeInPixels) {
-                return false;
-            }
-        }
+        $lastRow = $run[array_key_last($run)];
 
-        return count($run) <= self::MAX_ROWS_OF_A_HEADING_RUN;
+        return count($run) <= self::MAX_ROWS_OF_A_HEADING_RUN && !$this->isSetSmallerThan($lastRow, $bodyStyle);
     }
 
     /**
@@ -318,20 +335,22 @@ final class TextFrameAnalysis
     }
 
     /**
-     * A running header set smaller than the body text, 40 pixels above the text, is no text; a heading set larger is.
+     * A running header set smaller than the body text is no text, if it stands 40 pixels above the text or repeats at the same
+     * height on many pages; a heading set larger is.
      *
      * @param list<non-empty-list<TextFragment>> $rows
      *
      * @return list<non-empty-list<TextFragment>> the rows without the small rows at the top that do not follow closely
      */
-    private function cutSmallRowsFarAboveTheFirstBodyRow(array $rows, BodyTextStyle $bodyStyle, float $bodyLineHeight): array
+    private function cutSmallRowsAboveTheFirstBodyRow(array $rows, BodyTextStyle $bodyStyle, float $bodyLineHeight, RepeatedRowPositions $repeatedRowPositions): array
     {
         $maxGap = self::MAX_GAP_TO_THE_BODY_ROW_AT_THE_EDGE_IN_LINE_HEIGHTS * $bodyLineHeight;
         $firstIndex = 0;
 
         while (isset($rows[$firstIndex + 1])
             && $this->isSetSmallerThan($rows[$firstIndex], $bodyStyle)
-            && RowMeasure::topOf($rows[$firstIndex + 1]) - RowMeasure::bottomOf($rows[$firstIndex]) > $maxGap) {
+            && (RowMeasure::topOf($rows[$firstIndex + 1]) - RowMeasure::bottomOf($rows[$firstIndex]) > $maxGap
+                || $repeatedRowPositions->isRepeating($rows[$firstIndex]))) {
             ++$firstIndex;
         }
 

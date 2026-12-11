@@ -60,7 +60,7 @@ final class TextFrameAnalysisTest extends TestCase
     public function testATableSetSmallerAboveTheBodyTextAfterAGapIsPartOfTheText(): void
     {
         $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
-            ...array_map(fn(int $k): TextFragment => $this->row('Betriebsaufwand ' . $k, top: 140.0 + $k * 16.0, fontSize: 10.0, height: 14.0), range(0, 3)),
+            ...array_map(fn(int $k): TextFragment => $this->row('Betriebsaufwand ' . $k . chr(65 + $pageIndex), top: 140.0 + $k * 16.0, fontSize: 10.0, height: 14.0), range(0, 3)),
             ...$this->bodyRows(20, firstTop: 250.0),
         ]));
 
@@ -110,6 +110,39 @@ final class TextFrameAnalysisTest extends TestCase
 
         self::assertSame(100.0, $frames->measuredFrameOfPage(3)?->top);
         self::assertFalse($frames->isInHeaderZone(3, 100.0, 36.0));
+    }
+
+    public function testAChartTitleSetLikeTheBodyFarAboveTheTextIsPartOfTheText(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            $this->row('Grafik ' . chr(65 + $pageIndex), top: 100.0, fontSize: 18.0, height: 20.0),
+            ...$this->bodyRows(20, firstTop: 320.0),
+        ]));
+
+        self::assertSame(100.0, $frames->measuredFrameOfPage(3)?->top);
+    }
+
+    public function testAHeadingAfterSmallRunningHeaderRowsFarAboveTheTextIsPartOfTheTextAndTheSmallRowsAreNot(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            $this->row('Kapitel ' . chr(65 + $pageIndex), top: 20.0, fontSize: 9.0, height: 11.0),
+            $this->row('Bericht ' . chr(65 + $pageIndex), top: 70.0, fontSize: 9.0, height: 11.0),
+            $this->row('Titel ' . chr(65 + $pageIndex), top: 120.0, fontSize: 34.0, height: 36.0),
+            ...$this->bodyRows(20, firstTop: 320.0),
+        ]));
+
+        self::assertSame(120.0, $frames->measuredFrameOfPage(3)?->top);
+    }
+
+    public function testASmallRowDirectlyAboveTheTextThatRepeatsOnEveryPageIsARunningHeader(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            $this->row('Grosser Rat des Kantons Basel-Stadt', top: 80.0, fontSize: 14.0, height: 16.0),
+            ...$this->bodyRows(20, firstTop: 110.0, variant: chr(65 + $pageIndex)),
+        ]));
+
+        self::assertSame(110.0, $frames->measuredFrameOfPage(3)?->top);
+        self::assertTrue($frames->isInHeaderZone(3, 80.0, 16.0));
     }
 
     public function testASmallLineFarAboveTheTextIsStillNoText(): void
@@ -669,10 +702,10 @@ final class TextFrameAnalysisTest extends TestCase
     /**
      * @return list<TextFragment> rows of body text, every 20 pixels, each 18 pixels high
      */
-    private function bodyRows(int $count, float $firstTop = 100.0): array
+    private function bodyRows(int $count, float $firstTop = 100.0, string $variant = ''): array
     {
         return array_map(
-            fn(int $rowIndex): TextFragment => $this->row(self::BODY_TEXT, top: $firstTop + $rowIndex * 20.0),
+            fn(int $rowIndex): TextFragment => $this->row(self::BODY_TEXT . $variant . $rowIndex, top: $firstTop + $rowIndex * 20.0),
             range(0, $count - 1),
         );
     }
