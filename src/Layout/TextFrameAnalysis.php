@@ -42,6 +42,13 @@ final class TextFrameAnalysis
      */
     private const MAX_GAP_TO_THE_BODY_ROW_AT_THE_EDGE_IN_LINE_HEIGHTS = 1.5;
 
+    /**
+     * Rows at the edge that do not follow closely are still part of the text if there are at least this many of them: a
+     * table set smaller than the body text below it (its rows are set in 10 pixels, the text in 14) is text, while
+     * a footer or a running header has one or two lines.
+     */
+    private const MIN_ROWS_OF_A_BLOCK_AT_THE_EDGE_THAT_IS_TEXT = 4;
+
     /** A page has enough body text for a frame of its own when the runs of text hold at least this many body rows. */
     private const MIN_BODY_ROWS = 5;
 
@@ -266,8 +273,13 @@ final class TextFrameAnalysis
             ++$lastIndex;
         }
 
+        if (count($rows) - $lastIndex - 1 >= self::MIN_ROWS_OF_A_BLOCK_AT_THE_EDGE_THAT_IS_TEXT) {
+            return $rows;
+        }
+
         return array_slice($rows, 0, $lastIndex + 1);
     }
+
 
     /**
      * @param list<non-empty-list<TextFragment>> $rows

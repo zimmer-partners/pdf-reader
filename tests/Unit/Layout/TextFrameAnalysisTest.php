@@ -46,6 +46,28 @@ final class TextFrameAnalysisTest extends TestCase
         self::assertFalse($frames->isInFooterZone(3, 300.0, 18.0));
     }
 
+    public function testATableSetSmallerUnderTheBodyTextAfterAGapIsPartOfTheText(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(20),
+            ...array_map(fn(int $k): TextFragment => $this->row('Betriebsaufwand ' . $k, top: 540.0 + $k * 16.0, fontSize: 10.0, height: 14.0), range(0, 5)),
+        ]));
+
+        self::assertSame(634.0, $frames->frameOfPage(0)?->textBottom);
+        self::assertFalse($frames->isInFooterZone(0, 620.0, 14.0));
+    }
+
+    public function testATableSetSmallerAboveTheBodyTextAfterAGapIsPartOfTheText(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...array_map(fn(int $k): TextFragment => $this->row('Betriebsaufwand ' . $k, top: 140.0 + $k * 16.0, fontSize: 10.0, height: 14.0), range(0, 3)),
+            ...$this->bodyRows(20, firstTop: 250.0),
+        ]));
+
+        self::assertSame(140.0, $frames->frameOfPage(0)?->top);
+        self::assertFalse($frames->isInHeaderZone(0, 140.0, 14.0));
+    }
+
     public function testALonelyRowSetLikeTheBodyAboveTheTextIsNoTextAndStaysInTheHeaderZone(): void
     {
         $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
