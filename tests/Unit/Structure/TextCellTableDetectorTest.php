@@ -125,6 +125,36 @@ final class TextCellTableDetectorTest extends TestCase
         self::assertTrue($rows[0]->header);
     }
 
+    public function testARegionThatBeginsInsideAParagraphIsExtendedUpToItsStart(): void
+    {
+        // 26.0645.01, page 45: the band begins at the third line of the paragraph "Die Finanzierungsanteile ...".
+        $result = $this->detect('gr-26.0645.01-p45');
+        $rows = $result->items[1]->block?->rows ?? [];
+
+        self::assertSame(['line', 'table'], $this->kindsOf($result));
+        self::assertStringStartsWith('Die Finanzierungsanteile werden von den Unterzeichnern', $rows[0]->cells[0]->text);
+        self::assertStringStartsWith('Les contributions financières', $rows[0]->cells[1]->text);
+    }
+
+    public function testARegionThatEndsInsideAParagraphIsExtendedDownToItsEnd(): void
+    {
+        // page 46: "Träger/Innen und beinhaltet ein" goes on in the line "Sonderkündigungsrecht." below the band.
+        $result = $this->detect('gr-26.0645.01-p46');
+        $table = array_values(array_filter($result->items, static fn(FlowItem $item): bool => $item->block !== null))[0]->block;
+        $rows = $table->rows ?? [];
+
+        self::assertStringContainsString('Sonderkündigungsrecht.', $rows[array_key_last($rows)]->cells[0]->text);
+    }
+
+    public function testATwoRunLineThatIsNoBoldTitleDoesNotJoinTheTable(): void
+    {
+        // page 46: "aufzubewahren. | conservés pendant ..." lies right above the band and starts at its column edges.
+        $result = $this->detect('gr-26.0645.01-p46');
+        $table = array_values(array_filter($result->items, static fn(FlowItem $item): bool => $item->block !== null))[0]->block;
+
+        self::assertStringStartsWith('ARTIKEL 9', $table->rows[0]->cells[0]->text ?? '');
+    }
+
     public function testATitleLineFarAboveTheRegionIsNoTitleRow(): void
     {
         $result = $this->detectAround(titleTop: 20.0, half: null, blockInside: false);

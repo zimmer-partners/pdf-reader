@@ -47,6 +47,8 @@ final class TextCellRegionFinder
         $pitches = LinePitches::of($draft);
         $positionsByPage = $this->collectLinePositionsByPage($items);
         $tables = [];
+        /** @var array<int, true> $taken positions that a table has */
+        $taken = [];
 
         foreach ($draft->columnRegions as $pageIndex => $regions) {
             foreach ($regions as $region) {
@@ -55,10 +57,11 @@ final class TextCellRegionFinder
                 }
 
                 $positions = $this->findPositionsInRegion($items, $positionsByPage[$pageIndex] ?? [], $region);
-                $table = $positions === [] ? null : $this->readTable($items, $positions, $region, $pitches);
+                $table = $positions === [] ? null : $this->readTable($items, $positions, $region, $pitches, $taken);
 
                 if ($table !== null) {
                     $tables[] = $table;
+                    $taken += array_fill_keys(range($table['first'], $table['last']), true);
                 }
             }
         }
@@ -113,19 +116,21 @@ final class TextCellRegionFinder
     /**
      * @param list<FlowItem>      $items
      * @param non-empty-list<int> $positions
+     * @param array<int, true>    $taken
      *
      * @return array{first: int, last: int, lines: non-empty-list<LayoutLine>, cells: non-empty-list<non-empty-list<TableCell>>}|null
      */
-    private function readTable(array $items, array $positions, Region $region, LinePitches $pitches): ?array
+    private function readTable(array $items, array $positions, Region $region, LinePitches $pitches, array $taken): ?array
     {
-        $firstPosition = $positions[0];
         $columnLefts = array_map(static fn(array $column): float => $column['left'], $region->columns);
 
         if ($columnLefts === []) {
             return null;
         }
 
-        $title = $this->findTitleAbove($items, $firstPosition, $region, $pitches);
+        [$firstPosition, $lastPosition] = $this->extendOverParagraphs($items, $positions[0], $positions[array_key_last($positions)], $columnLefts, $pitches, $taken);
+
+        $title = $firstPosition === $positions[0] ? $this->findTitleAbove($items, $firstPosition, $region, $pitches) : null;
         $titleLefts = $title === null ? null : $this->rows->columnsNamedByTitle($title, $columnLefts);
 
         if ($titleLefts !== null) {
@@ -133,11 +138,63 @@ final class TextCellRegionFinder
             $columnLefts = $titleLefts;
         }
 
-        $lastPosition = $positions[array_key_last($positions)];
         $lines = array_map(static fn(int $position): LayoutLine => $items[$position]->line ?? throw new \LogicException('A line item has a line.'), range($firstPosition, $lastPosition));
         $cells = $this->rows->cutLinesIntoRowsOfCells($lines, $columnLefts);
 
         return $cells === null ? null : ['first' => $firstPosition, 'last' => $lastPosition, 'lines' => $lines, 'cells' => $cells];
+    }
+
+    /**
+     * The band of text cells can begin and end inside a paragraph (the column analysis cuts at rows): the lines above its
+     * first line and below its last line that go on with the paragraph belong to the table. A line goes on when it lies
+     * at a normal line gap, fits the columns, is no bold heading line and the line next to it has no sentence end.
+     * Lines that are not taken by this stay as they are.
+     *
+     * @param list<FlowItem>        $items
+     * @param non-empty-list<float> $columnLefts
+     * @param array<int, true>      $taken
+     *
+     * @return array{int, int} the first and the last position of the table
+     */
+    private function extendOverParagraphs(array $items, int $first, int $last, array $columnLefts, LinePitches $pitches, array $taken): array
+    {
+        while (isset($items[$first - 1]) && !isset($taken[$first - 1]) && $this->goesOn($items[$first - 1], $items[$first], $columnLefts, $pitches)) {
+            --$first;
+        }
+
+        while (isset($items[$last + 1]) && !isset($taken[$last + 1]) && $this->goesOn($items[$last], $items[$last + 1], $columnLefts, $pitches)) {
+            ++$last;
+        }
+
+        return [$first, $last];
+    }
+
+    /**
+     * @param non-empty-list<float> $columnLefts
+     */
+    private function goesOn(FlowItem $upper, FlowItem $lower, array $columnLefts, LinePitches $pitches): bool
+    {
+        if ($upper->line === null || $lower->line === null || $upper->pageIndex !== $lower->pageIndex) {
+            return false;
+        }
+
+        $gap = $lower->line->top - $upper->line->top;
+        $upperRuns = $this->rows->findLastRunOfEachColumn($upper->line, $columnLefts);
+        $lowerRuns = $this->rows->findLastRunOfEachColumn($lower->line, $columnLefts);
+
+        if ($gap <= 0.0 || $gap > TextCellMeasures::PARAGRAPH_GAP_FACTOR * $pitches->pitchFor($lower) || $upperRuns === null || $lowerRuns === null
+            || $upper->line->bold || $lower->line->bold) {
+            return false;
+        }
+
+        // Every column that goes on below has a paragraph above it that has not ended.
+        foreach (array_keys($lowerRuns) as $column) {
+            if (!isset($upperRuns[$column]) || SentenceEnd::isAt($upperRuns[$column]->text)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -154,6 +211,6 @@ final class TextCellRegionFinder
 
         $distance = $region->top - $above->line->top;
 
-        return $distance <= self::MAX_TITLE_DISTANCE_IN_LINE_PITCHES * $pitches->pitchFor($above) ? $above->line : null;
+        return $above->line->bold && $distance <= self::MAX_TITLE_DISTANCE_IN_LINE_PITCHES * $pitches->pitchFor($above) ? $above->line : null;
     }
 }

@@ -114,6 +114,31 @@ final class TextCellRows
     }
 
     /**
+     * The last run of the line in each of the columns, or null when a run of the line starts at no column or spans the
+     * gutter (the line does not fit the columns).
+     *
+     * @param non-empty-list<float> $columnLefts
+     *
+     * @return array<int, LayoutRun>|null column index => last run in it
+     */
+    public function findLastRunOfEachColumn(LayoutLine $line, array $columnLefts): ?array
+    {
+        $lastRuns = [];
+
+        foreach ($line->runs as $run) {
+            $column = $this->findColumnOf($run, $columnLefts);
+
+            if ($column === null) {
+                return null;
+            }
+
+            $lastRuns[$column] = $run;
+        }
+
+        return $lastRuns === [] ? null : $lastRuns;
+    }
+
+    /**
      * @param non-empty-list<float> $columnLefts
      */
     private function hasRoomForParagraphs(array $columnLefts): bool
