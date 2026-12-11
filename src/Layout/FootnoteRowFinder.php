@@ -52,17 +52,24 @@ final readonly class FootnoteRowFinder
         $footnoteRows = [];
 
         foreach ($rows as $index => $row) {
-            if (RowMeasure::topOf($row) <= RowMeasure::topOf($lastBodyRow) || !$this->isSetSmallerThan($row, $bodyStyle)) {
+            if (RowMeasure::topOf($row) <= RowMeasure::topOf($lastBodyRow) || !$this->isLargestFragmentSmallerThanTheBody($row, $bodyStyle)) {
                 continue;
             }
 
             if ($footnoteRows === []) {
-                $footnoteRows = $this->canStartFootnotes($row, $bodyLineHeight) && !$this->isCellOfTwoColumnsOfText($row, $rows[$index - 1] ?? null, $rows[$index + 1] ?? null, $bodyLineHeight) ? [$row] : [];
-            } elseif ($this->isCloseBelowPreviousFootnoteRow($row, $footnoteRows, $bodyLineHeight) && $this->canContinueFootnotes($row, $footnoteRows[array_key_last($footnoteRows)], $bodyLineHeight)) {
-                $footnoteRows[] = $row;
-            } else {
+                $isCellOfATable = $this->isCellOfTwoColumnsOfText($row, $rows[$index - 1] ?? null, $rows[$index + 1] ?? null, $bodyLineHeight);
+                $footnoteRows = $this->canStartFootnotes($row, $bodyLineHeight) && !$isCellOfATable ? [$row] : [];
+
+                continue;
+            }
+
+            $previousFootnoteRow = $footnoteRows[array_key_last($footnoteRows)];
+
+            if (!$this->isCloseBelowPreviousFootnoteRow($row, $footnoteRows, $bodyLineHeight) || !$this->canContinueFootnotes($row, $previousFootnoteRow, $bodyLineHeight)) {
                 break;
             }
+
+            $footnoteRows[] = $row;
         }
 
         return $footnoteRows;
@@ -92,16 +99,7 @@ final readonly class FootnoteRowFinder
             return false;
         }
 
-        return !$this->isPageForm($row) || $this->continuesTheLineAbove($row, $previousRow, $bodyLineHeight);
-    }
-
-    /**
-     * @param non-empty-list<TextFragment> $row
-     * @param non-empty-list<TextFragment> $previousRow
-     */
-    private function continuesTheLineAbove(array $row, array $previousRow, float $bodyLineHeight): bool
-    {
-        return RowMeasure::continuesTheLineAbove($row, $previousRow, $bodyLineHeight);
+        return !RowMeasure::isPageForm($row) || RowMeasure::continuesTheLineAbove($row, $previousRow, $bodyLineHeight);
     }
 
     /**
@@ -205,7 +203,7 @@ final readonly class FootnoteRowFinder
         foreach ($row as $index => $fragment) {
             $startsColumn = $index === 0 || $fragment->left - $row[$index - 1]->right > self::COLUMN_START_GAP_IN_LINE_HEIGHTS * $bodyLineHeight;
 
-            if ($startsColumn && preg_match('/^\d{1,3}\)?$/', trim($fragment->text)) === 1) {
+            if ($startsColumn && preg_match(sprintf('/^\d{1,%d}\)?$/', self::MAX_FOOTNOTE_NUMBER_DIGITS), trim($fragment->text)) === 1) {
                 ++$count;
             }
         }
@@ -234,15 +232,7 @@ final readonly class FootnoteRowFinder
     /**
      * @param non-empty-list<TextFragment> $row
      */
-    private function isPageForm(array $row): bool
-    {
-        return RowMeasure::isPageForm($row);
-    }
-
-    /**
-     * @param non-empty-list<TextFragment> $row
-     */
-    private function isSetSmallerThan(array $row, BodyTextStyle $bodyStyle): bool
+    private function isLargestFragmentSmallerThanTheBody(array $row, BodyTextStyle $bodyStyle): bool
     {
         return (int) round(RowMeasure::largestFontSizeOf($row)) < $bodyStyle->fontSizeInPixels;
     }

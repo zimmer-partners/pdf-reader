@@ -35,7 +35,7 @@ final class FrameMeasure
 
         return new FrameScore(
             $reference,
-            $this->label($page),
+            $this->describePage($page),
             $isFrameRight && $isHeaderRight && $isFooterRight && $isFootnotesRight,
             $isFrameRight,
             $isHeaderRight,
@@ -60,14 +60,14 @@ final class FrameMeasure
     /**
      * @param array{frame: array{top: int, bottom: int}|null, header: bool, footer: bool, footnotes: bool} $page
      */
-    private function label(array $page): string
+    private function describePage(array $page): string
     {
         $frame = $page['frame'] === null ? self::NO_FRAME : $page['frame']['top'] . '-' . $page['frame']['bottom'];
 
-        return sprintf('%s %s %s %s', $frame, $this->flag($page['header']), $this->flag($page['footer']), $this->flag($page['footnotes']));
+        return sprintf('%s %s %s %s', $frame, $this->yesOrNo($page['header']), $this->yesOrNo($page['footer']), $this->yesOrNo($page['footnotes']));
     }
 
-    private function flag(bool $isSet): string
+    private function yesOrNo(bool $isSet): string
     {
         return $isSet ? 'y' : 'n';
     }

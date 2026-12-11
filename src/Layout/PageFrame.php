@@ -18,7 +18,7 @@ final readonly class PageFrame
      * @param float $textBottom           bottom of the last row of the text; larger than $bodyBottom if footnotes follow the body text
      * @param float $left                 left edge of the text (measured and recorded, not used yet)
      * @param float $right                right edge of the text (measured and recorded, not used yet)
-     * @param float $bodyLineHeight       height of one row of body text; the unit in which a page may deviate from the document frame
+     * @param float $bodyLineHeight       height of one row of body text, the median of the body rows of the page; the unit of every gap measured against the frame
      */
     public function __construct(
         public float $top,

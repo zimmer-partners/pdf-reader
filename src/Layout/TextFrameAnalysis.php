@@ -64,6 +64,9 @@ final class TextFrameAnalysis
      */
     private const MAX_ROWS_OF_A_HEADING_RUN = 6;
 
+    /** A fragment of at most this many digits and nothing else is a bare number (a page number, a footnote number) and does not decide how large a row is set. */
+    private const MAX_DIGITS_OF_A_BARE_NUMBER = 4;
+
     /**
      * Rows at the edge that do not follow closely are still part of the text if there are at least this many of them: a
      * table set smaller than the body text below it (its rows are set in 10 pixels, the text in 14) is text, while
@@ -232,14 +235,20 @@ final class TextFrameAnalysis
             $row = $rowsFromTheEdge[$place];
             $rowBehind = $rowsFromTheEdge[$place + 1];
 
-            if (!$this->isPageNumberRow($row) || RowMeasure::continuesTheLineAbove($row, $rowBehind, RowMeasure::bottomOf($rowBehind) - RowMeasure::topOf($rowBehind)) && !$isHeader) {
+            $continuesTheLineAbove = !$isHeader && RowMeasure::continuesTheLineAbove($row, $rowBehind, RowMeasure::bottomOf($rowBehind) - RowMeasure::topOf($rowBehind));
+
+            if (!$this->isPageNumberRow($row) || $continuesTheLineAbove) {
                 continue;
             }
 
-            $isSetLikeAPageNumber = ($documentStyle === null || RowMeasure::largestFontSizeOf($row) <= self::HEADING_SIZE_FACTOR * $documentStyle->fontSizeInPixels)
-                && isset($offsetsOfTheSequence[$this->offsetOfPageNumber($row, $pageIndex)]);
+            if ($place === 0) {
+                $isPageNumber = $outermostRowRepeats || RunningRows::isSetApart($row, $rowBehind);
+            } else {
+                $isSmallEnough = $documentStyle === null || RowMeasure::largestFontSizeOf($row) <= self::HEADING_SIZE_FACTOR * $documentStyle->fontSizeInPixels;
+                $isPageNumber = $isSmallEnough && isset($offsetsOfTheSequence[$this->offsetOfPageNumber($row, $pageIndex)]);
+            }
 
-            if ($place === 0 ? ($outermostRowRepeats || RunningRows::isSetApart($row, $rowBehind)) : $isSetLikeAPageNumber) {
+            if ($isPageNumber) {
                 return $row;
             }
         }
@@ -323,7 +332,18 @@ final class TextFrameAnalysis
      */
     private function cutRunningRows(array $rows, array $marks): array
     {
-        return array_values(array_filter($rows, static fn(array $row): bool => !array_any($marks, static fn(RunningRowMark $mark): bool => $mark->top === RowMeasure::topOf($row) && $mark->bottom === RowMeasure::bottomOf($row))));
+        $kept = [];
+
+        foreach ($rows as $row) {
+            $top = RowMeasure::topOf($row);
+            $bottom = RowMeasure::bottomOf($row);
+
+            if (!array_any($marks, static fn(RunningRowMark $mark): bool => $mark->top === $top && $mark->bottom === $bottom)) {
+                $kept[] = $row;
+            }
+        }
+
+        return $kept;
     }
 
     /**
@@ -490,7 +510,7 @@ final class TextFrameAnalysis
     {
         $firstIndex = count($run);
 
-        while ($firstIndex > 0 && !$this->isSetSmallerThan($run[$firstIndex - 1], $bodyStyle)) {
+        while ($firstIndex > 0 && !$this->isSetSmallerThanTheBodyIgnoringBareNumbers($run[$firstIndex - 1], $bodyStyle)) {
             --$firstIndex;
         }
 
@@ -521,7 +541,7 @@ final class TextFrameAnalysis
         }
 
         return max(array_map(static fn(TextFragment $fragment): float => $fragment->fontSize, $words)) >= self::HEADING_SIZE_FACTOR * $bodyStyle->fontSizeInPixels
-            || (array_all($words, static fn(TextFragment $fragment): bool => $fragment->bold) && !$this->isSetSmallerThan($row, $bodyStyle));
+            || (array_all($words, static fn(TextFragment $fragment): bool => $fragment->bold) && !$this->isSetSmallerThanTheBodyIgnoringBareNumbers($row, $bodyStyle));
     }
 
     /**
@@ -620,7 +640,7 @@ final class TextFrameAnalysis
         $firstIndex = 0;
 
         // A large numeral beside small rows lets them overlap: a small row that overlaps the next one is cut with the gap behind it.
-        for ($index = 0; isset($rows[$index + 1]) && $this->isSetSmallerThan($rows[$index], $bodyStyle); ++$index) {
+        for ($index = 0; isset($rows[$index + 1]) && $this->isSetSmallerThanTheBodyIgnoringBareNumbers($rows[$index], $bodyStyle); ++$index) {
             $gap = RowMeasure::topOf($rows[$index + 1]) - RowMeasure::bottomOf($rows[$index]);
 
             if ($gap > $maxGap) {
@@ -636,7 +656,7 @@ final class TextFrameAnalysis
     /**
      * @param non-empty-list<TextFragment> $row
      */
-    private function isSetSmallerThan(array $row, BodyTextStyle $bodyStyle): bool
+    private function isSetSmallerThanTheBodyIgnoringBareNumbers(array $row, BodyTextStyle $bodyStyle): bool
     {
         $words = $this->withoutBareNumbers($row);
 
@@ -652,7 +672,7 @@ final class TextFrameAnalysis
      */
     private function withoutBareNumbers(array $row): array
     {
-        return array_values(array_filter($row, static fn(TextFragment $fragment): bool => preg_match('/^\\s*\\d{1,4}\\s*$/', $fragment->text) !== 1));
+        return array_values(array_filter($row, static fn(TextFragment $fragment): bool => preg_match(sprintf('/^\\s*\\d{1,%d}\\s*$/', self::MAX_DIGITS_OF_A_BARE_NUMBER), $fragment->text) !== 1));
     }
 
     /**
@@ -695,7 +715,7 @@ final class TextFrameAnalysis
         $previousRow = null;
 
         foreach ($rows as $row) {
-            if ($previousRow === null || RowMeasure::topOf($row) - RowMeasure::bottomOf($previousRow) > $this->allowGapAfter($previousRow, $bodyStyle, $maxGapInPixels)) {
+            if ($previousRow === null || RowMeasure::topOf($row) - RowMeasure::bottomOf($previousRow) > $this->maxGapAfter($previousRow, $bodyStyle, $maxGapInPixels)) {
                 $runs[] = [];
             }
 
@@ -709,7 +729,7 @@ final class TextFrameAnalysis
     /**
      * @param non-empty-list<TextFragment> $previousRow
      */
-    private function allowGapAfter(array $previousRow, BodyTextStyle $bodyStyle, float $maxGapInPixels): float
+    private function maxGapAfter(array $previousRow, BodyTextStyle $bodyStyle, float $maxGapInPixels): float
     {
         $isHeading = RowMeasure::largestFontSizeOf($previousRow) >= self::HEADING_SIZE_FACTOR * $bodyStyle->fontSizeInPixels;
 

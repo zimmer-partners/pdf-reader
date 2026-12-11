@@ -27,6 +27,9 @@ final readonly class RunningRows
     /** A running header or footer has at most this many rows ("Grosser Rat" and the name of the commission, or a title and a number); more is text that stands at the same place on many pages (a form). */
     public const MAX_ROWS = 3;
 
+    /** A repeating text is running when it belongs to the chain of running rows (it stands apart from the text behind it) on at least this share of its pages. */
+    private const MIN_SHARE_OF_PAGES_WHERE_APART_FROM_THE_TEXT = 0.5;
+
     /**
      * A running line at the edge of a page is set apart from the text behind it when the gap is larger than this many of its own heights
      * (a letterhead 110 pixels above the address), or when it is set smaller (a header of 14 pixels above a table head of 17).
@@ -66,7 +69,7 @@ final readonly class RunningRows
 
             $running[$edge] = [];
             foreach ($repeatingKeys as $key => $pages) {
-                if (2 * count($apartPagesOfKey[$key] ?? []) >= count($pages)) {
+                if (count($apartPagesOfKey[$key] ?? []) >= self::MIN_SHARE_OF_PAGES_WHERE_APART_FROM_THE_TEXT * count($pages)) {
                     $running[$edge][$key] = true;
                 }
             }
@@ -138,8 +141,8 @@ final readonly class RunningRows
     public static function keyOfText(string $text): string
     {
         $key = RowMeasure::keyOfText($text);
-        // Applied twice because each step can uncover the other: "44 Finanzen 44 Finanzen" loses its second copy only after the numbers at
-        // its ends are gone, and then the numbers inside the copy are at its ends (the key of the title drawn twice on zh budget p3 needs it).
+        // Applied twice, because each step uncovers the other: "0 title0 title 0" (a spread) has no second copy before its numbers at the
+        // ends are gone, and "0 title 0" (the same line drawn twice, `bvb` p26 and p27) has no number at its end before the copy is gone.
         $key = self::withoutNumbersAtTheEnds(self::withoutSecondCopy($key));
 
         return self::withoutNumbersAtTheEnds(self::withoutSecondCopy($key));
