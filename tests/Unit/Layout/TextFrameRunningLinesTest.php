@@ -115,6 +115,8 @@ final class TextFrameRunningLinesTest extends TestCase
         self::assertNotNull($frames);
         self::assertTrue($frames->isInHeaderZone(2, 76.0, 10.0));
         self::assertTrue($frames->isInHeaderZone(2, 19.0, 13.0));
+        // p16: the axis value "700" of a chart among the first rows is no page number.
+        self::assertFalse($frames->isRunningPageNumber(0, 229.0, 9.0));
     }
 
     public function testAPageNumberAboveARunningLabelAtTheFootIsRunningWhateverItsGapToTheTable(): void
@@ -153,13 +155,26 @@ final class TextFrameRunningLinesTest extends TestCase
         $pages = array_map(fn(int $index): PageFragments => $this->page([
             ...$this->bodyRows(25, 100.0, (string) $index),
             $this->row((string) (400 + $index), 601.0, size: 12.0, height: 14.0, left: 400.0),
-            ...($index < 2 ? [$this->row('Anhang', 628.0, size: 21.0, height: 22.0, bold: true)] : []),
+            ...($index < 4 ? [$this->row('Anhang', 628.0, size: 21.0, height: 22.0, bold: true)] : []),
         ]), range(0, 19));
 
         $frames = $this->analyse($pages);
 
         self::assertTrue($frames->isRunningPageNumber(1, 601.0, 14.0));
         self::assertTrue($frames->isRunningPageNumber(10, 601.0, 14.0));
+    }
+
+    public function testANumberAboveALabelThatFitsNoSequenceOfPagesIsNoPageNumber(): void
+    {
+        // bs-budget-2027 p16: the axis value "700" of a chart stands above a label at the foot, and no other page has such a number.
+        $pages = array_map(fn(int $index): PageFragments => $this->page([
+            ...$this->bodyRows(25, 100.0, (string) $index),
+            ...($index === 5 ? [$this->row('700', 601.0, size: 12.0, height: 14.0, left: 400.0), $this->row('Anhang', 628.0, size: 21.0, height: 22.0, bold: true)] : []),
+        ]), range(0, 19));
+
+        $frames = $this->analyse($pages);
+
+        self::assertFalse($frames->isRunningPageNumber(5, 601.0, 14.0));
     }
 
     public function testATitleSetAsLargeAsTheTextDirectlyAboveItStaysInsideTheFrameEvenWhenItRepeatsOnEveryPage(): void

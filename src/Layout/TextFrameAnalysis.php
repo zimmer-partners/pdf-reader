@@ -86,6 +86,9 @@ final class TextFrameAnalysis
     /** A page belongs to the group of pages of one height if its height differs by at most this share from the first page of the group. */
     private const PAGE_HEIGHT_TOLERANCE_SHARE = 0.02;
 
+    /** A number behind a label is a page number when this many of them of the document have the same offset from the page index. */
+    private const MIN_PAGES_OF_A_SEQUENCE = 3;
+
     private readonly PageNumberForm $pageNumberForm;
 
     public function __construct(Conventions $conventions = new Conventions())
@@ -104,11 +107,12 @@ final class TextFrameAnalysis
         $runningRows = RunningRows::ofPages($rowsOfPage, $this->isPageNumberAtTheEdge(...));
 
         $documentStyle = BodyTextStyle::ofPages($pages);
+        $offsetsOfTheSequence = $this->findOffsetsOfLabelledPageNumbers($rowsOfPage, $runningRows, $documentStyle);
         $runningRowsOfPage = [];
         $measuredFrameOfPage = [];
 
         foreach ($pages as $pageIndex => $page) {
-            $runningRowsOfPage[] = $this->findRunningRows($rowsOfPage[$pageIndex], $runningRows, $documentStyle);
+            $runningRowsOfPage[] = $this->findRunningRows($rowsOfPage[$pageIndex], $runningRows, $documentStyle, $pageIndex, $offsetsOfTheSequence);
             $measuredFrameOfPage[] = $this->measureFrameOfPage($page, $this->cutRunningRows($rowsOfPage[$pageIndex], $runningRowsOfPage[$pageIndex]), $footnoteRowFinder, $repeatedRowPositions, $documentStyle);
         }
 
@@ -136,9 +140,11 @@ final class TextFrameAnalysis
      *
      * @param list<non-empty-list<TextFragment>> $rows the rows of the page from top to bottom
      *
+     * @param array<int, true> $offsetsOfTheSequence
+     *
      * @return list<RunningRowMark>
      */
-    private function findRunningRows(array $rows, RunningRows $runningRows, ?BodyTextStyle $documentStyle): array
+    private function findRunningRows(array $rows, RunningRows $runningRows, ?BodyTextStyle $documentStyle, int $pageIndex, array $offsetsOfTheSequence): array
     {
         if (count($rows) < 2) {
             return [];
@@ -158,8 +164,8 @@ final class TextFrameAnalysis
             $marks[] = new RunningRowMark(RowMeasure::topOf($reversedRows[$index]), RowMeasure::bottomOf($reversedRows[$index]), false, $this->isPageNumberRow($reversedRows[$index]));
         }
 
-        $pageNumberAtTheTop = $this->findPageNumberNearTheEdge($rows, $headerRowCount, $runningRows->isRepeatingFirstRow($rows[0]), true, $documentStyle);
-        $pageNumberAtTheBottom = $this->findPageNumberNearTheEdge($reversedRows, $footerRowCount, $runningRows->isRepeatingLastRow($reversedRows[0]), false, $documentStyle);
+        $pageNumberAtTheTop = $this->findPageNumberNearTheEdge($rows, $headerRowCount, $runningRows->isRepeatingFirstRow($rows[0]), true, $documentStyle, $pageIndex, $offsetsOfTheSequence);
+        $pageNumberAtTheBottom = $this->findPageNumberNearTheEdge($reversedRows, $footerRowCount, $runningRows->isRepeatingLastRow($reversedRows[0]), false, $documentStyle, $pageIndex, $offsetsOfTheSequence);
 
         if ($pageNumberAtTheTop !== null) {
             $marks[] = new RunningRowMark(RowMeasure::topOf($pageNumberAtTheTop), RowMeasure::bottomOf($pageNumberAtTheTop), true, true);
@@ -206,11 +212,15 @@ final class TextFrameAnalysis
      * the text behind it), or a page form among the outermost rows behind a label (the "403" above the label "Anhang" of bl-afp), if
      * it is not set larger than a heading (a chapter numeral of 275 px is no page number).
      *
+     * A number behind a label must also belong to the sequence of the pages: the printed number minus the page index is the offset of at
+     * least `MIN_PAGES_OF_A_SEQUENCE` such numbers of the document (an axis value "700" at the foot of a chart is not).
+     *
      * @param list<non-empty-list<TextFragment>> $rowsFromTheEdge
+     * @param array<int, true> $offsetsOfTheSequence
      *
      * @return ?non-empty-list<TextFragment>
      */
-    private function findPageNumberNearTheEdge(array $rowsFromTheEdge, int $runningRowCount, bool $outermostRowRepeats, bool $isHeader, ?BodyTextStyle $documentStyle): ?array
+    private function findPageNumberNearTheEdge(array $rowsFromTheEdge, int $runningRowCount, bool $outermostRowRepeats, bool $isHeader, ?BodyTextStyle $documentStyle, int $pageIndex, array $offsetsOfTheSequence): ?array
     {
         if ($runningRowCount > 0 && array_any(array_slice($rowsFromTheEdge, 0, $runningRowCount), fn(array $row): bool => $this->isPageNumberRow($row))) {
             return null;
@@ -224,7 +234,8 @@ final class TextFrameAnalysis
                 continue;
             }
 
-            $isSetLikeAPageNumber = $documentStyle === null || RowMeasure::largestFontSizeOf($row) <= self::HEADING_SIZE_FACTOR * $documentStyle->fontSizeInPixels;
+            $isSetLikeAPageNumber = ($documentStyle === null || RowMeasure::largestFontSizeOf($row) <= self::HEADING_SIZE_FACTOR * $documentStyle->fontSizeInPixels)
+                && isset($offsetsOfTheSequence[$this->offsetOfPageNumber($row, $pageIndex)]);
 
             if ($place === 0 ? ($outermostRowRepeats || RunningRows::isSetApart($row, $rowBehind)) : $isSetLikeAPageNumber) {
                 return $row;
@@ -232,6 +243,66 @@ final class TextFrameAnalysis
         }
 
         return null;
+    }
+
+    /**
+     * @param list<list<non-empty-list<TextFragment>>> $rowsOfPage
+     *
+     * @return array<int, true> the offsets (printed number minus page index) that at least `MIN_PAGES_OF_A_SEQUENCE` numbers behind a label have
+     */
+    private function findOffsetsOfLabelledPageNumbers(array $rowsOfPage, RunningRows $runningRows, ?BodyTextStyle $documentStyle): array
+    {
+        $countOfOffset = [];
+
+        foreach ($rowsOfPage as $pageIndex => $rows) {
+            if (count($rows) < 2) {
+                continue;
+            }
+
+            $reversedRows = array_reverse($rows);
+            $candidates = [
+                $this->findPageFormBehindALabel($rows, $this->countRunningRowsOf($rows, $runningRows->countRunningRowsAtTop($rows)), true, $documentStyle),
+                $this->findPageFormBehindALabel($reversedRows, $this->countRunningRowsOf($reversedRows, $runningRows->countRunningRowsAtBottom($rows)), false, $documentStyle),
+            ];
+
+            foreach (array_filter($candidates) as $candidate) {
+                $offset = $this->offsetOfPageNumber($candidate, $pageIndex);
+                $countOfOffset[$offset] = ($countOfOffset[$offset] ?? 0) + 1;
+            }
+        }
+
+        return array_map(static fn(): bool => true, array_filter($countOfOffset, static fn(int $count): bool => $count >= self::MIN_PAGES_OF_A_SEQUENCE));
+    }
+
+    /**
+     * @param list<non-empty-list<TextFragment>> $rowsFromTheEdge
+     *
+     * @return ?non-empty-list<TextFragment> the first page form behind the outermost rows that is set like a page number
+     */
+    private function findPageFormBehindALabel(array $rowsFromTheEdge, int $runningRowCount, bool $isHeader, ?BodyTextStyle $documentStyle): ?array
+    {
+        for ($place = max(1, $runningRowCount); $place < self::MAX_ROWS_OF_A_RUNNING_HEADER_OR_FOOTER && isset($rowsFromTheEdge[$place + 1]); ++$place) {
+            $row = $rowsFromTheEdge[$place];
+            $rowBehind = $rowsFromTheEdge[$place + 1];
+
+            if (!$this->isPageNumberRow($row) || (!$isHeader && RowMeasure::continuesTheLineAbove($row, $rowBehind, RowMeasure::bottomOf($rowBehind) - RowMeasure::topOf($rowBehind)))) {
+                continue;
+            }
+
+            if ($documentStyle === null || RowMeasure::largestFontSizeOf($row) <= self::HEADING_SIZE_FACTOR * $documentStyle->fontSizeInPixels) {
+                return $row;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param non-empty-list<TextFragment> $row a row that is a page number
+     */
+    private function offsetOfPageNumber(array $row, int $pageIndex): int
+    {
+        return ($this->pageNumberForm->read(RowMeasure::textOf($row))['number'] ?? 0) - $pageIndex;
     }
 
     /**
