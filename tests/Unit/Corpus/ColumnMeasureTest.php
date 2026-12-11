@@ -42,6 +42,16 @@ final class ColumnMeasureTest extends TestCase
         self::assertFalse($this->score('2', $plainPage)->analysisRight);
     }
 
+    public function testARegionOfTextCellsCountsAsATable(): void
+    {
+        $page = $this->page(1, [$this->region('text-cells', 2)]);
+
+        self::assertSame('table', $this->score('table', $page)->measured);
+        self::assertTrue($this->score('table', $page)->analysisRight);
+        self::assertTrue($this->score('1', $page)->analysisRight);
+        self::assertFalse($this->score('2', $page)->analysisRight, 'cells of a table are no running text columns');
+    }
+
     public function testAnUnclearRegionDoesNotChangeTheReadingOfAPageWithoutTextColumns(): void
     {
         $page = $this->page(1, [$this->region('table', 1), $this->region('unclear', 2)]);

@@ -19,6 +19,7 @@ final class ColumnMeasure
 {
     private const string TEXT_COLUMNS = 'text-columns';
     private const string TABLE_KIND = 'table';
+    private const string TEXT_CELLS_KIND = 'text-cells';
     private const string LEFT = 'left';
     private const string RIGHT = 'right';
     private const string ONE = '1';
@@ -120,6 +121,8 @@ final class ColumnMeasure
             return (string) max($textColumns);
         }
 
-        return in_array(self::TABLE_KIND, array_column($regions, 'kind'), true) ? self::TABLE_KIND : self::ONE;
+        $kinds = array_column($regions, 'kind');
+
+        return in_array(self::TABLE_KIND, $kinds, true) || in_array(self::TEXT_CELLS_KIND, $kinds, true) ? self::TABLE_KIND : self::ONE;
     }
 }

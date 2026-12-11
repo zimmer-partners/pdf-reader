@@ -77,7 +77,7 @@ final class ColumnAnalysisTest extends TestCase
         self::assertSame([RegionKind::Table], array_values(array_unique(array_map(static fn(Region $region): RegionKind => $region->kind, $regions), SORT_REGULAR)));
     }
 
-    public function testTwoColumnsWhoseParagraphsStartOnTheSameRowsAreATableNotTextColumns(): void
+    public function testTwoColumnsWhoseParagraphsStartOnTheSameRowsAreTextCellsNotTextColumns(): void
     {
         $page = LayoutFixture::page('gr-23.5237.03-synopse-p11');
 
@@ -88,7 +88,7 @@ final class ColumnAnalysisTest extends TestCase
         $tableRows = array_values(array_filter($page->fragments, static fn(TextFragment $fragment): bool => $fragment->top >= 250.0 && $fragment->top < 900.0));
         $regions = new ColumnAnalysis()->analyse([new PageFragments($page->width, $page->height, $tableRows)])[0];
 
-        self::assertSame([RegionKind::Table], array_values(array_unique(array_map(static fn(Region $region): RegionKind => $region->kind, $regions), SORT_REGULAR)));
+        self::assertSame([RegionKind::TextCells], array_values(array_unique(array_map(static fn(Region $region): RegionKind => $region->kind, $regions), SORT_REGULAR)));
     }
 
     public function testAShortBandWithoutTheSameEdgesOnOtherPagesIsUnclear(): void
@@ -206,11 +206,11 @@ final class ColumnAnalysisTest extends TestCase
         self::assertNotContains(RegionKind::Unclear, $kinds);
     }
 
-    public function testTwoColumnsWithFourOfFiveParagraphStartsOnTheSameRowsAreATable(): void
+    public function testTwoColumnsWithFourOfFiveParagraphStartsOnTheSameRowsAreTextCells(): void
     {
         $regions = $this->analyseColumnsOfParagraphs([3, 3, 3, 3, 3], [3, 3, 3, 2, 3]);
 
-        self::assertSame([RegionKind::Table], array_map(static fn(Region $region): RegionKind => $region->kind, $regions));
+        self::assertSame([RegionKind::TextCells], array_map(static fn(Region $region): RegionKind => $region->kind, $regions));
     }
 
     public function testTwoColumnsWithThreeOfFiveParagraphStartsOnTheSameRowsAreTextColumns(): void

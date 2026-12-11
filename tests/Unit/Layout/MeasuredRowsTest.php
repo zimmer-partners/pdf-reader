@@ -90,6 +90,25 @@ final class MeasuredRowsTest extends TestCase
         self::assertSame('BVD', $texts[8]);
     }
 
+    public function testTheRowsOfATextCellRegionStayWholeLikeTheRowsOfATable(): void
+    {
+        $fragments = [];
+
+        for ($row = 0; $row < 6; ++$row) {
+            $top = 100 + $row * 40;
+            array_push($fragments, $this->fragment("Geltendes Recht {$row}", $top, 50, 280), $this->fragment("Neues Recht {$row}", $top, 310, 540));
+        }
+
+        $regions = [new Region(100.0, 340.0, [['left' => 50.0, 'right' => 280.0], ['left' => 310.0, 'right' => 540.0]], RegionKind::TextCells, 0, 6)];
+
+        $rows = MeasuredRows::of(new PageFragments(600.0, 900.0, $fragments), $regions);
+
+        $texts = array_map(static fn(array $row): string => implode(' | ', array_map(static fn(TextFragment $fragment): string => $fragment->text, $row)), $rows);
+        self::assertCount(6, $texts);
+        self::assertSame('Geltendes Recht 0 | Neues Recht 0', $texts[0]);
+        self::assertSame('Geltendes Recht 5 | Neues Recht 5', $texts[5]);
+    }
+
     private function pageWithBand(bool $withHeading): PageFragments
     {
         $fragments = $withHeading ? [$this->fragment('Big heading', 100, 50, 400, 40, 30.0)] : [];

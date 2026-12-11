@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace PdfReader\Layout;
 
 /**
- * What a region of a page is: no columns, running text in columns, a table, or something the evidence does not decide.
+ * What a region of a page is: no columns, running text in columns, a table of amounts, a table of text cells (a synopsis:
+ * the paragraphs at the same height are the cells of one row), or something the evidence does not decide. Both kinds of
+ * table keep their rows whole; for the column count of the reference of columns both count as a table.
  *
  * @internal Helper of the layout reader, not part of the public API.
  */
@@ -14,5 +16,6 @@ enum RegionKind: string
     case Single = 'single';
     case TextColumns = 'text-columns';
     case Table = 'table';
+    case TextCells = 'text-cells';
     case Unclear = 'unclear';
 }

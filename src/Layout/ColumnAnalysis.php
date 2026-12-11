@@ -434,7 +434,7 @@ final class ColumnAnalysis
         if ($numericShare < self::MAX_NUMERIC_SHARE_OF_TEXT && $isEvident && $this->measureBodyShare($candidate, $bodyFontSize) >= self::MIN_BODY_SHARE_OF_TEXT) {
             $alignment = $this->rowAlignment->measure($candidate, self::SAME_EDGE_TOLERANCE_IN_PIXELS);
 
-            return $alignment !== null && $alignment >= self::MIN_ROW_ALIGNMENT_OF_TABLE ? RegionKind::Table : RegionKind::TextColumns;
+            return $alignment !== null && $alignment >= self::MIN_ROW_ALIGNMENT_OF_TABLE ? RegionKind::TextCells : RegionKind::TextColumns;
         }
 
         return RegionKind::Unclear;
