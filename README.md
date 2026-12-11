@@ -109,7 +109,7 @@ The public API is unchanged (`tests/Unit/PublicApiTest.php` pins it); the change
 - The standard profile version and `CacheKey::FORMAT_VERSION` are raised at release, so cached results of 2.0.0 are not reused.
 - `bin/corpus` has the command `frames` (below) and its worker writes the frames of every git state that has them.
 
-Proved on bs-docs (166 documents) and the library corpus (8): the differences are page furniture that is no longer removed or is removed, and footnotes found or no longer found; the frames read 25/40 pages right on the reference `tests/Corpus/frames.tsv` (frames 32/40, headers 36/40, footers 39/40, footnote areas 31/40) and the page numbers 53/53 on `tests/Corpus/pages.tsv`.
+Proved on bs-docs (166 documents) and the library corpus (8): the differences are page furniture that is no longer removed or is removed, and footnotes found or no longer found; the frames read 27/40 pages right on the reference `tests/Corpus/frames.tsv` (frames 31/40, headers 37/40, footers 40/40, footnote areas 32/40) and the page numbers 53/53 on `tests/Corpus/pages.tsv`.
 
 ## Upgrading from 1.3.0
 
