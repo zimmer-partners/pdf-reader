@@ -71,6 +71,14 @@ Other documents of the corpus show more conventions: the appendix of the budget 
 | 6 | Schema 2.0 | major (breaking change of the raw data format; `Document::SCHEMA_VERSION` 1 to 2, counted separately from the package version) | table semantics, number values, PDF page and printed page per block (page marks and anchors in HTML and Markdown, text references like "siehe Seite 16" become links by the printed page; decided 2026-12-08); JSON, HTML and Markdown; bs-docs follows; **removal of all old paths** (old splitter, old running header remover, switches like `ColumnReading`) |
 | 7 | Profile for financial reports | by semver at release | then round C: other kinds of tables (statistical yearbooks, annual reports, tenders) |
 
+Part 5 is built in three sub-parts, in this order (scope from `2026-12-10-text-frame-design.md`; version "by semver at release": a minor while the public API only grows, a major with the removal of the public `ColumnReading`):
+
+| Sub-part | State | Content |
+| --- | --- | --- |
+| 5a Text frame | done on `feature/text-frame` (2026-12-11) | measured text frame per page (`TextFrameAnalysis`, `TextFrames`, `PageFrame`, `BodyTextStyle`, `FootnoteRowFinder`); running headers, footers and page numbers outside the frame replace the 12 % zone, footnotes at the foot by the footnote area replace the 30 % zone; `bin/corpus frames`; version by semver at release |
+| 5b `Measured` as standard | planned | `ColumnReading::Measured` becomes the standard and the old splitter is deleted; synopses as tables, a paragraph versus a table header across a page break (example 2), footnote "n)" (example 3), title with a hyphen over two lines (example 4); version by semver at release |
+| 5c Numeric tables | planned | margin columns and margin footnote numbers, whitespace as thousands separator, and the other weaknesses of the table baseline; version by semver at release |
+
 Reasons for the order: the measure comes first, so that "better" is proved and not guessed; conventions and the analysis come before the parts that use them; page numbers come before tables because they are smaller, test the analysis on a simple case and remove the running headers the tables suffer from; the detection comes before the schema, so that the schema carries what can be detected reliably; one major version takes all breaking changes.
 
 ## Examples for part 5 from the review of release 2.0.0 (2026-12-09)

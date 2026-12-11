@@ -81,7 +81,7 @@ On the library corpus `Measured` finds more of the reference tables (12/20 inste
 
 ### Page numbers
 
-Page numbers and running headers are removed by the page numbering scheme of the whole document (`PageNumberAnalysis`, run by the layout reader; `PageNumberRemover`, the first stage of the standard profile). Lines that repeat in the header and footer zone and are no page numbers of the scheme (a running header with the same text on many pages) are removed as before (`RepeatedLines`, `HeaderFooterZone`).
+Page numbers and running headers are removed by the page numbering scheme of the whole document (`PageNumberAnalysis`, run by the layout reader; `PageNumberRemover`, the first stage of the standard profile). Lines that repeat in the header and footer zone and are no page numbers of the scheme (a running header with the same text on many pages) are removed as before (`RepeatedLines`), now only where they stand above or below the text frame.
 
 The page numbering scheme is the offset between the page of the PDF and the printed number, per run of pages (a section; a restart of the count starts a new one). Pages without a number inside a section (a picture page) keep their expected number, a number is never invented, and a count that is not clear (two counts with the same support on the same pages) gives no page numbering scheme for those pages. The analysis reads the forms of the conventions (`12`, `Seite 12`, `12/40`, `Seite 12 von 40`, `- 12 -`, digits with gaps such as `1 0`), numbers on the left and right of a double-page spread (each half has its own number), numbers that alternate between left and right pages, a count that moves from the footer to the head (a synopsis that turns to landscape pages), and two layers of numbers on one page (the number drawn last is the visible one, the covered one is removed with it). A running header with a changing title (`3.12 Nichtzweckgebundene Positionen 303`) is removed whole when its number is the expected one and its title recurs on neighbouring pages; a table of contents entry in the foot of a page stays.
 
@@ -89,16 +89,27 @@ The page numbering scheme is the offset between the page of the PDF and the prin
 
 Known weakness of the per-page ranking: it knows only the indentations that earlier pages of the list showed. A sub-list that continues onto a page with the other margin and has no top item there is ranked as a top list when none of its indentations was seen before (page A at 108 and 128, page B only at 120: the items of page B are level 1, level 2 would be right). The same happens where a sub-list starts on a page whose margin differs from that of its parent list.
 
-The standard version of the profile is `2` and the `FORMAT_VERSION` of the cache is 2: cached results of release 1.x are not reused. The change against 1.3.0 is proved on bs-docs and the library corpus: 12 of 166 documents and 4 of 8 differ, only in page numbers, running headers, covered layers of two overlaid numbers, `- n -` numbers and labelled footers, which are removed; the numbers of footnote texts stay. The zone of the numbers is still the fixed 12 % of the page height at the top and at the foot; part 5 of the table roadmap replaces it by the text frame. On the reference of pages (53 pages of the 8 documents of the library corpus) the page numbering scheme reads 53/53, where it was tuned, so the figure says little about other documents. Known weaknesses:
+The standard version of the profile is `2` and the `FORMAT_VERSION` of the cache is 2: cached results of release 1.x are not reused. The change against 1.3.0 is proved on bs-docs and the library corpus: 12 of 166 documents and 4 of 8 differ, only in page numbers, running headers, covered layers of two overlaid numbers, `- n -` numbers and labelled footers, which are removed; the numbers of footnote texts stay. The zone of the numbers was the fixed 12 % of the page height in release 2.0.0; the next release replaces it by the text frame (see "Upgrading from 2.0.0"). On the reference of pages (53 pages of the 8 documents of the library corpus) the page numbering scheme reads 53/53, where it was tuned, so the figure says little about other documents. Known weaknesses:
 
 - A line that holds the page number and another text that is no recurring running header (a chapter title page: `364 6 Weitere Berichte zum Budget 2027 im Internet`) stays whole. A safe rule would cut only the number out of the line (a separate run, the expected number, at the side of the section); it is not built yet.
 - A page without any number outside a section, a stamp at the foot (`v2021... 1`) and a section with fewer than three numbered pages (two with the page word) have no page numbering scheme and keep their lines.
 - Where two layers lie on a page, the one drawn last counts as visible; a page that covers it with a white box is not seen.
-- Header and footer lines that are body text (the zone is a share of the page height) stay as text; they are not page furniture.
+- Header and footer lines that are body text (inside the text frame) stay as text; they are not page furniture.
 - Per-page ranking of lists cannot tell a page that starts with deeper items at an indentation that no earlier page of the list had from a page with another margin: it ranks such a page among its own items (a sub-list that starts on a new page at an indentation not seen before becomes level 1).
 - A document with a long run of pages without a number (more than 12 in a row) starts a new section.
 
 Compare the readings on your own documents with the corpus tool: `bin/corpus run BASE HEAD --columns measured`, `bin/corpus columns` (the analysis against the reference of `tests/Corpus/columns.tsv`) and `bin/corpus tables A B`.
+
+## Upgrading from 2.0.0
+
+The public API is unchanged (`tests/Unit/PublicApiTest.php` pins it); the changes are internal and change the results. The text frame, the measured edges of the text of each page, is new (`PdfLayout::$textFrames`, `TextFrameAnalysis`, `TextFrames`, `PageFrame`, `BodyTextStyle`, `FootnoteRowFinder`, all `@internal`):
+
+- **Running headers, footers and page numbers** are found outside the text frame (the rows above its top and below its bottom), no longer in a fixed 12 % band of the page height at the top and at the foot. A heading that stands inside the text frame and repeats on several pages is no longer taken for a running header; a page number that stands further from the edge than 12 % is found. `PageNumberAnalysis::analyse()` takes the frames as a second argument (the class is `@internal`); `HeaderFooterZone` is removed (`@internal`, replaced by the frames).
+- **Footnotes at the foot** are found in the footnote area of the frame (below the body text, above the footer), no longer in the lower 30 % of the page; a block of footnotes that starts higher is found, a small line low on a page of body text is not taken. A page without a footnote area (no frame, a table page) has no footnotes at the foot.
+- The standard profile version and `CacheKey::FORMAT_VERSION` are raised at release, so cached results of 2.0.0 are not reused.
+- `bin/corpus` has the command `frames` (below) and its worker writes the frames of every git state that has them.
+
+Proved on bs-docs (166 documents) and the library corpus (8): the differences are page furniture that is no longer removed or is removed, and footnotes found or no longer found; the frames read 25/40 pages right on the reference `tests/Corpus/frames.tsv` (frames 32/40, headers 36/40, footers 39/40, footnote areas 31/40) and the page numbers 53/53 on `tests/Corpus/pages.tsv`.
 
 ## Upgrading from 1.3.0
 
@@ -106,7 +117,7 @@ Release 2.0.0 is a major release because one public class is gone and the standa
 
 - **Removed:** `PdfReader\Structure\RunningHeaderRemover`. A custom chain that names it uses `PageNumberRemover` (`@internal`, built by `Profile::standard()`) or builds its profile from `Profile::standard()` with `withStageReplaced()`.
 - **Changed without a signature change:** a custom chain with `new ListDetector($lineJoiner)` now ranks the indentation of list items per page, so the levels of lists over page breaks can differ. The standard profile has version `2` instead of `1` (results cached with version 1 are not reused), and its output changes where page numbers and running headers are read by the page numbering scheme (the corpus figures are below).
-- **New and `@internal`:** `HeaderFooterZone` and `RepeatedLines`.
+- **New and `@internal`:** `HeaderFooterZone` (removed again in the next release) and `RepeatedLines`.
 - **Unchanged:** `ReaderSettings`, the rest of the public API (`tests/Unit/PublicApiTest.php` pins it) and the raw data schema.
 
 ## Public API
