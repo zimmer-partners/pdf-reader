@@ -343,7 +343,8 @@ final class ColumnAnalysis
             }
 
             $kind = $this->decideKind($candidate, $this->countPagesWithSameEdge($candidate, $candidatesOfPages, $pageIndex), $bodyFontSizes);
-            $regions[] = $this->buildBandRegion($kind === RegionKind::TextCells ? $this->textCellColumns->refineColumnsOfCandidate($candidate, self::SAME_EDGE_TOLERANCE_IN_PIXELS) : $candidate, $kind, $half, $gutterX);
+            $band = $this->buildBandRegion($kind === RegionKind::TextCells ? $this->textCellColumns->refineColumnsOfCandidate($candidate, self::SAME_EDGE_TOLERANCE_IN_PIXELS) : $candidate, $kind, $half, $gutterX);
+            $regions[] = $kind === RegionKind::TextCells && !$this->hasRoomForParagraphs($band) ? $this->buildBandRegion($candidate, RegionKind::Table, $half, $gutterX) : $band;
             $next = $candidate->firstRow + $candidate->rowCount();
         }
 
@@ -354,6 +355,21 @@ final class ColumnAnalysis
         }
 
         return $regions;
+    }
+
+    /**
+     * Columns that lie closer than a paragraph needs (a grid of short words, numbers and codes) are the cells of a
+     * table, whatever their starts do.
+     */
+    private function hasRoomForParagraphs(Region $band): bool
+    {
+        for ($index = 1; $index < count($band->columns); ++$index) {
+            if ($band->columns[$index]['left'] - $band->columns[$index - 1]['left'] < TextCellMeasures::MIN_DISTANCE_BETWEEN_COLUMNS_IN_PIXELS) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
