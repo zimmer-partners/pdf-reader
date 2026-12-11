@@ -70,6 +70,12 @@ final class TextFrameAnalysis
     /** The document has a frame only if at least this many pages (of one parity, else of all) have enough body text. */
     private const MIN_PAGES_FOR_DOCUMENT_FRAME = 3;
 
+    /**
+     * A page counts as a full page for the frame of the document if its text is at least this share as high as the highest
+     * page text (the last page of a letter or a signature page is shorter; 26.1078.02 and 26.0555.01 p8 of bs-docs).
+     */
+    private const FULL_PAGE_SHARE = 0.8;
+
     /** A page takes the frame of the document only if its height differs by at most this share from the usual page height. */
     private const PAGE_HEIGHT_TOLERANCE_SHARE = 0.02;
 
@@ -485,9 +491,25 @@ final class TextFrameAnalysis
         }
 
         return array_map(
-            fn(array $frames): PageFrame => $this->takeMedianFrame(count($frames) >= self::MIN_PAGES_FOR_DOCUMENT_FRAME ? $frames : $allFrames),
+            fn(array $frames): PageFrame => $this->takeMedianFrame($this->keepFullPages(count($frames) >= self::MIN_PAGES_FOR_DOCUMENT_FRAME ? $frames : $allFrames)),
             $framesOfParity,
         );
+    }
+
+    /**
+     * The last page of a letter or a signature page ends high up and would pull the bottom edge of the document frame up.
+     *
+     * @param non-empty-list<PageFrame> $frames
+     *
+     * @return non-empty-list<PageFrame> the frames whose text is at least the full page share of the highest text high
+     */
+    private function keepFullPages(array $frames): array
+    {
+        $heights = array_map(static fn(PageFrame $frame): float => $frame->textBottom - $frame->top, $frames);
+        $minHeight = self::FULL_PAGE_SHARE * max($heights);
+        $fullFrames = array_values(array_filter($frames, static fn(PageFrame $frame): bool => $frame->textBottom - $frame->top >= $minHeight));
+
+        return $fullFrames === [] ? $frames : $fullFrames;
     }
 
     /**

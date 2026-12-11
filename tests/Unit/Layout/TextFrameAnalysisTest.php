@@ -192,6 +192,17 @@ final class TextFrameAnalysisTest extends TestCase
         self::assertTrue($frames->isInFooterZone(3, 500.0, 16.0));
     }
 
+    public function testShortPagesDoNotPullTheBottomOfTheDocumentFrameUp(): void
+    {
+        $frames = $this->analyse($this->pagesLike(17, fn(int $pageIndex): array => match (true) {
+            $pageIndex < 5 => $this->bodyRows(30, variant: chr(65 + $pageIndex)),
+            $pageIndex < 15 => $this->bodyRows(8, variant: chr(65 + $pageIndex)),
+            default => $this->bodyRows(3, variant: chr(65 + $pageIndex)),
+        }));
+
+        self::assertSame(698.0, $frames->frameOfPage(16)?->bodyBottom);
+    }
+
     public function testASmallLineFarAboveTheTextIsStillNoText(): void
     {
         $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
