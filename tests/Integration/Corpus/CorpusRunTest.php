@@ -160,4 +160,19 @@ final class CorpusRunTest extends TestCase
 
         self::assertFileDoesNotExist($store->snapshotDirectory($name) . '/doc.pages.json');
     }
+
+    public function testRemovesTheFrameFilesOfAnOlderRunOfTheSameSnapshot(): void
+    {
+        $store = new CorpusStore($this->root);
+        $store->writeFile($store->layoutPath('doc'), '<pdf2xml/>');
+        file_put_contents($this->root . '/worker.php', "<?php\nfile_put_contents(\$argv[3] . '/doc.txt', \"TITLE: (none)\\n\");\n");
+        $runner = new ProcessRunner();
+        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $runner, $this->root . '/worker.php');
+        $name = $run->snapshot('HEAD');
+        file_put_contents($store->snapshotDirectory($name) . '/doc.frames.json', '{}');
+
+        $run->snapshot('HEAD');
+
+        self::assertFileDoesNotExist($store->snapshotDirectory($name) . '/doc.frames.json');
+    }
 }

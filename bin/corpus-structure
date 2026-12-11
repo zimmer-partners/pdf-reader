@@ -187,7 +187,17 @@ function measurePages(object $layout, object $profile): ?string
  * body text) in per mille of the page height and whether a row of text stands in the header zone, in the footer zone and in a footnote area. Null when the layout has no
  * text frames (the state has none).
  */
+/** An error in the measure of the frames costs the frames of the document, not the document (as for the columns). */
 function measureFrames(object $layout, string $layoutXml): ?string
+{
+    try {
+        return writeFramesOf($layout, $layoutXml);
+    } catch (\Throwable) {
+        return null;
+    }
+}
+
+function writeFramesOf(object $layout, string $layoutXml): ?string
 {
     $textFrames = $layout->textFrames ?? null;
 
