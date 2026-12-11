@@ -9,6 +9,8 @@ use PdfReader\Document\BlockKind;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutPage;
 use PdfReader\Layout\OutlineEntry;
+use PdfReader\Layout\Region;
+use PdfReader\Layout\RegionKind;
 use PdfReader\Layout\VectorRegion;
 use PdfReader\Profile\Conventions;
 use PdfReader\Structure\HeadingDetector;
@@ -601,6 +603,36 @@ final class HeadingDetectorTest extends TestCase
         $result = $this->detect($lines, vectorRegions: [new VectorRegion(0, 130.0, 80.0, 690.0, 720.0, 1, LayoutBuilder::PAGE_HEIGHT)]);
 
         self::assertSame([['1. Einleitung', 1, 'section-1']], $this->headings($result), 'VectorFigureStage refuses this region, so its lines are no labels');
+    }
+
+    /**
+     * @return iterable<string, array{float, float}>
+     */
+    public static function titleRowsOfTextCells(): iterable
+    {
+        yield 'the title row lies in the band' => [300.0, 300.0];
+        yield 'the title row lies right above the band' => [300.0, 340.0];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('titleRowsOfTextCells')]
+    public function testTheTitleRowOfTheColumnsOfATextCellRegionIsNoHeading(float $titleTop, float $regionTop): void
+    {
+        $lines = [
+            ...LayoutBuilder::bodyLines([...self::BODY, ...self::BODY, ...self::BODY], 100.0),
+            LayoutBuilder::lineWithRuns([['Geltendes Recht', 94.0, 250.0, true], ['Version Ratschlag', 465.0, 600.0, true]], $titleTop, size: 14.0),
+            LayoutBuilder::lineWithRuns([['1 Links', 94.0, 200.0], ['1 Rechts', 465.0, 600.0]], 340.0),
+            LayoutBuilder::lineWithRuns([['2 Links', 94.0, 200.0], ['2 Rechts', 465.0, 600.0]], 400.0),
+            LayoutBuilder::line('Zusammenfassung', 500.0, size: 14.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 540.0),
+        ];
+        $layout = LayoutBuilder::layout([LayoutBuilder::page($lines)]);
+        $region = new Region($regionTop, 420.0, [['left' => 94.0, 'right' => 400.0], ['left' => 465.0, 'right' => 700.0]], RegionKind::TextCells, 0, 3);
+
+        $withoutRegions = (new HeadingDetector())->apply(StructureDraft::fromLayout($layout));
+        $withRegion = (new HeadingDetector())->apply(StructureDraft::fromLayout(LayoutBuilder::withColumnRegions($layout, [[$region]])));
+
+        self::assertCount(2, $this->headings($withoutRegions), 'without the region the title row is a heading');
+        self::assertSame([], $this->headings($withRegion), 'the title row does not count for the style, so "Zusammenfassung" is the only line in it');
     }
 
     /**

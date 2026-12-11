@@ -7,6 +7,8 @@ namespace PdfReader\Structure;
 use PdfReader\Document\FootnoteMarker;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\OutlineEntry;
+use PdfReader\Layout\Region;
+use PdfReader\Layout\RegionKind;
 use PdfReader\Layout\VectorRegion;
 use PdfReader\Document\TextBlock;
 use PdfReader\Profile\Conventions;
@@ -44,6 +46,8 @@ final class HeadingDetector implements StructureStage
     private const WRAPPED_LINE_DISTANCE = 1.6;
     private const WRAPPED_SUM_ROW_DISTANCE = 1.4;
     private const SAME_LEFT_TOLERANCE = 2.0;
+    private const TEXT_CELL_REGION_TOLERANCE = 1.0;
+    private const MAX_TITLE_DISTANCE_IN_LINE_HEIGHTS = 3.0;
 
     private readonly LineJoiner $lineJoiner;
     private readonly LetteredHeadingFinder $letteredHeadingFinder;
@@ -69,7 +73,8 @@ final class HeadingDetector implements StructureStage
 
         $textLineIndexes = [];
         foreach ($draft->items as $index => $item) {
-            if ($item->line !== null && !DotLeaderLine::isEntry($item->line->text) && !$this->liesInAGraphic($item->line, $regionsByPage[$item->pageIndex] ?? [], $bodyFontSize)) {
+            if ($item->line !== null && !DotLeaderLine::isEntry($item->line->text) && !$this->liesInAGraphic($item->line, $regionsByPage[$item->pageIndex] ?? [], $bodyFontSize)
+                && !$this->belongsToTextCells($item->line, $draft->columnRegions[$item->pageIndex] ?? [])) {
                 $textLineIndexes[] = $index;
             }
         }
@@ -136,6 +141,31 @@ final class HeadingDetector implements StructureStage
         }
 
         return $pages;
+    }
+
+    /**
+     * A line in a region of text cells is the text of a cell, and so is the title row of the columns ("Geltendes Recht |
+     * Version Ratschlag | Antrag") that lies in the region or, with several runs, right above it
+     * (TextCellTableDetector makes it the header row).
+     *
+     * @param list<Region> $regionsOfThePage
+     */
+    private function belongsToTextCells(LayoutLine $line, array $regionsOfThePage): bool
+    {
+        foreach ($regionsOfThePage as $region) {
+            if ($region->kind !== RegionKind::TextCells) {
+                continue;
+            }
+
+            $isInside = $line->top >= $region->top - self::TEXT_CELL_REGION_TOLERANCE && $line->top <= $region->bottom;
+            $isTitleAbove = count($line->runs) >= 2 && $line->top < $region->top && $region->top - $line->top <= self::MAX_TITLE_DISTANCE_IN_LINE_HEIGHTS * $line->height;
+
+            if ($isInside || $isTitleAbove) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
