@@ -84,7 +84,7 @@ final class CorpusWorkerTest extends TestCase
         $pages = json_decode((string) file_get_contents($this->root . '/out/fkom.pages.json'), true);
         self::assertSame(range(1, 7), array_column($pages['pages'], 'page'));
         self::assertSame([[70], [71], [72], [1]], array_slice(array_column($pages['pages'], 'numbers'), 0, 4), 'the count restarts on the fourth page');
-        self::assertSame([['zone' => 'header', 'text' => 'Anhang II: Änderungen Investitionsübersichtsliste']], $pages['pages'][0]['linesLeft']);
+        self::assertSame([], $pages['pages'][0]['linesLeft'], 'the heading "Anhang II" stands inside the text frame, so it is no line of a zone');
         self::assertSame([], $pages['pages'][1]['linesLeft'], 'the page numbers are gone');
     }
 
