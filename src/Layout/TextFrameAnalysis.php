@@ -130,9 +130,9 @@ final class TextFrameAnalysis
      * A page of a group that has no frame of its document (fewer than three pages of its height with text) takes only its own measure.
      */
     /**
-     * The outermost rows of a page that are running lines: the first or last row whose text is running (`RunningRows`), and a page
-     * number (a form of the conventions) in the outermost row: when its text runs on enough pages, or when it is set apart from the
-     * text behind it.
+     * The rows at the edges of a page that are running lines: the rows of the running chain from the edge (`RunningRows`, text rows with
+     * enough letters), and a page number (a form of the conventions) in the outermost row: when its text runs on enough pages, or when
+     * it is set apart from the text behind it.
      *
      * @param list<non-empty-list<TextFragment>> $rows the rows of the page from top to bottom
      *
@@ -144,34 +144,64 @@ final class TextFrameAnalysis
             return [];
         }
 
-        $first = $rows[0];
-        $last = $rows[array_key_last($rows)];
         $marks = [];
+        $headerRowCount = $this->countRunningRowsOf($rows, $runningRows->countRunningRowsAtTop($rows));
 
-        if ($this->isRunningEdgeRow($first, $rows[1], $runningRows->isRepeatingFirstRow($first), $runningRows->isRunningFirstRow($first), true)) {
-            $marks[] = new RunningRowMark(RowMeasure::topOf($first), RowMeasure::bottomOf($first), true, $this->isPageNumberRow($first));
+        for ($index = 0; $index < $headerRowCount; ++$index) {
+            $marks[] = new RunningRowMark(RowMeasure::topOf($rows[$index]), RowMeasure::bottomOf($rows[$index]), true, false);
         }
 
-        if ($this->isRunningEdgeRow($last, $rows[array_key_last($rows) - 1], $runningRows->isRepeatingLastRow($last), $runningRows->isRunningLastRow($last), false)) {
-            $marks[] = new RunningRowMark(RowMeasure::topOf($last), RowMeasure::bottomOf($last), false, $this->isPageNumberRow($last));
+        $first = $rows[0];
+
+        if ($headerRowCount === 0 && $this->isRunningPageNumber($first, $rows[1], $runningRows->isRepeatingFirstRow($first), true)) {
+            $marks[] = new RunningRowMark(RowMeasure::topOf($first), RowMeasure::bottomOf($first), true, true);
+        }
+
+        $reversedRows = array_reverse($rows);
+        $footerRowCount = $this->countRunningRowsOf($reversedRows, $runningRows->countRunningRowsAtBottom($rows));
+
+        for ($index = 0; $index < $footerRowCount; ++$index) {
+            $marks[] = new RunningRowMark(RowMeasure::topOf($reversedRows[$index]), RowMeasure::bottomOf($reversedRows[$index]), false, false);
+        }
+
+        $last = $reversedRows[0];
+
+        if ($footerRowCount === 0 && $this->isRunningPageNumber($last, $reversedRows[1], $runningRows->isRepeatingLastRow($last), false)) {
+            $marks[] = new RunningRowMark(RowMeasure::topOf($last), RowMeasure::bottomOf($last), false, true);
         }
 
         return $marks;
     }
 
     /**
+     * @param list<non-empty-list<TextFragment>> $rowsFromTheEdge
+     *
+     * @return int how many of the rows that `RunningRows` counts are rows of running text (with enough letters, no page form); the chain ends at the first that is not
+     */
+    private function countRunningRowsOf(array $rowsFromTheEdge, int $countedRows): int
+    {
+        $count = 0;
+
+        while ($count < $countedRows && RowMeasure::hasLettersOfRunningText($rowsFromTheEdge[$count])) {
+            ++$count;
+        }
+
+        return $count;
+    }
+
+    /**
      * @param non-empty-list<TextFragment> $edgeRow
      * @param non-empty-list<TextFragment> $rowBehind the row behind the edge row, towards the text
      */
-    private function isRunningEdgeRow(array $edgeRow, array $rowBehind, bool $isRepeating, bool $isRunning, bool $isHeader): bool
+    private function isRunningPageNumber(array $edgeRow, array $rowBehind, bool $isRepeating, bool $isHeader): bool
     {
-        if ($this->isPageNumberRow($edgeRow)) {
-            $continuesTheLineAbove = !$isHeader && RowMeasure::continuesTheLineAbove($edgeRow, $rowBehind, RowMeasure::bottomOf($rowBehind) - RowMeasure::topOf($rowBehind));
-
-            return !$continuesTheLineAbove && ($isRepeating || RunningRows::isSetApart($edgeRow, $rowBehind));
+        if (!$this->isPageNumberRow($edgeRow)) {
+            return false;
         }
 
-        return $isRunning && RowMeasure::hasLettersOfRunningText($edgeRow);
+        $continuesTheLineAbove = !$isHeader && RowMeasure::continuesTheLineAbove($edgeRow, $rowBehind, RowMeasure::bottomOf($rowBehind) - RowMeasure::topOf($rowBehind));
+
+        return !$continuesTheLineAbove && ($isRepeating || RunningRows::isSetApart($edgeRow, $rowBehind));
     }
 
     /**

@@ -5,23 +5,27 @@ declare(strict_types=1);
 namespace PdfReader\Layout;
 
 /**
- * Finds the running lines of a document by the identity of their text: the first or the last row of a page whose text (digits
- * ignored, case ignored) is the first (or the last) row of enough pages. A running line is page furniture wherever it stands
- * and however it is set: a letterhead that stands lower on the first page than on the others, a header set like the text, a
- * page number in the form of the conventions.
+ * Finds the running lines of a document by the identity of their text: the rows at the top or at the bottom of a page whose text
+ * (digits ignored, case ignored) stands at the same place counted from the edge (the first row, the second, the third) on enough
+ * pages, up to a row that is set apart from the text behind it. A running line is page furniture wherever it stands and however it
+ * is set: a letterhead that stands lower on the first page than on the others, a header set like the text, a header of two lines.
  *
- * Only the outermost row of a page is a candidate. The rows behind it (a second line of a header, the column heads of a table)
- * are left to the position based reading of the text frame analysis.
+ * The chain of repeating rows from the edge ends at the last row that is set apart from the row behind it (a gap, or a smaller
+ * font): a table head that repeats under a header is no part of the header (23.5237.03: the header of 14 px, the column heads of
+ * 17 px), a heading that is followed closely by text of its size is no header at all (the table title of zh budget p4 to p11).
  *
  * @internal Helper of the text frame analysis, not part of the public API.
  */
 final readonly class RunningRows
 {
-    /** A text counts as running when it is an edge row of at least this many pages (the same limit as `RepeatedLines`). */
+    /** A text counts as running when it stands at the same edge place of at least this many pages (the same limit as `RepeatedLines`). */
     public const MIN_PAGES = 3;
 
     /** and of at least this share of all pages, because a document merged from several PDFs carries the header of its first part only (the same limit as `RepeatedLines`). */
     public const MIN_SHARE_OF_PAGES = 0.25;
+
+    /** A running header or footer has at most this many rows ("Grosser Rat" and the name of the commission, or a title and a number); more is text that stands at the same place on many pages (a form). */
+    private const MAX_ROWS = 3;
 
     /**
      * A running line at the edge of a page is set apart from the text behind it when the gap is larger than this many of its own heights
@@ -30,16 +34,16 @@ final readonly class RunningRows
     private const MAX_GAP_TO_THE_EDGE_ROW_IN_OWN_HEIGHTS = 1.5;
 
     /**
-     * @param array<string, true> $keysOfRepeatingFirstRows
-     * @param array<string, true> $keysOfRepeatingLastRows
-     * @param array<string, true> $keysOfRunningFirstRows
-     * @param array<string, true> $keysOfRunningLastRows
+     * @param array<int, array<string, true>> $runningKeysAtTop by the place counted from the top, the keys of running rows
+     * @param array<int, array<string, true>> $runningKeysAtBottom by the place counted from the bottom
+     * @param array<string, true> $repeatingFirstKeys the keys of the first rows that stand on enough pages
+     * @param array<string, true> $repeatingLastKeys the keys of the last rows that stand on enough pages
      */
     private function __construct(
-        private array $keysOfRepeatingFirstRows,
-        private array $keysOfRepeatingLastRows,
-        private array $keysOfRunningFirstRows,
-        private array $keysOfRunningLastRows,
+        private array $runningKeysAtTop,
+        private array $runningKeysAtBottom,
+        private array $repeatingFirstKeys,
+        private array $repeatingLastKeys,
     ) {}
 
     /**
@@ -48,36 +52,51 @@ final readonly class RunningRows
     public static function ofPages(array $rowsOfPage): self
     {
         $minimumPages = max(self::MIN_PAGES, (int) ceil(self::MIN_SHARE_OF_PAGES * count($rowsOfPage)));
-        $pagesOfFirstRows = [];
-        $pagesOfLastRows = [];
-        $apartPagesOfFirstRows = [];
-        $apartPagesOfLastRows = [];
+        $edgeRowsOfPage = array_map(static fn(array $rows): array => ['top' => $rows, 'bottom' => array_reverse($rows)], $rowsOfPage);
+        $running = [];
+        $repeating = [];
 
-        foreach ($rowsOfPage as $pageIndex => $rows) {
-            if (count($rows) < 2) {
-                continue;
+        foreach (['top', 'bottom'] as $edge) {
+            $pagesOfKeyAtPlace = self::collectPagesOfKeyAtPlace($edgeRowsOfPage, $edge);
+            $repeatingKeysAtPlace = array_map(static fn(array $pagesOfKey): array => array_map(static fn(array $pages): bool => count($pages) >= $minimumPages, $pagesOfKey), $pagesOfKeyAtPlace);
+            $apartPagesOfKeyAtPlace = self::collectApartPagesOfKeyAtPlace($edgeRowsOfPage, $edge, $repeatingKeysAtPlace);
+
+            $running[$edge] = [];
+            foreach ($pagesOfKeyAtPlace as $place => $pagesOfKey) {
+                foreach ($pagesOfKey as $key => $pages) {
+                    if (count($pages) >= $minimumPages && 2 * count($apartPagesOfKeyAtPlace[$place][$key] ?? []) >= count($pages)) {
+                        $running[$edge][$place][$key] = true;
+                    }
+                }
             }
 
-            $first = $rows[0];
-            $last = $rows[array_key_last($rows)];
-            $pagesOfFirstRows[self::keyOf($first)][$pageIndex] = true;
-            $pagesOfLastRows[self::keyOf($last)][$pageIndex] = true;
-
-            if (self::isSetApart($first, $rows[1])) {
-                $apartPagesOfFirstRows[self::keyOf($first)][$pageIndex] = true;
-            }
-
-            if (self::isSetApart($last, $rows[array_key_last($rows) - 1])) {
-                $apartPagesOfLastRows[self::keyOf($last)][$pageIndex] = true;
+            $repeating[$edge] = [];
+            foreach ($pagesOfKeyAtPlace[0] ?? [] as $key => $pages) {
+                if (count($pages) >= $minimumPages) {
+                    $repeating[$edge][$key] = true;
+                }
             }
         }
 
-        return new self(
-            self::keysWithEnoughPages($pagesOfFirstRows, $minimumPages, null),
-            self::keysWithEnoughPages($pagesOfLastRows, $minimumPages, null),
-            self::keysWithEnoughPages($pagesOfFirstRows, $minimumPages, $apartPagesOfFirstRows),
-            self::keysWithEnoughPages($pagesOfLastRows, $minimumPages, $apartPagesOfLastRows),
-        );
+        return new self($running['top'], $running['bottom'], $repeating['top'], $repeating['bottom']);
+    }
+
+    /**
+     * How many rows from the top of the page are running lines.
+     *
+     * @param list<non-empty-list<TextFragment>> $rows the rows of the page from top to bottom
+     */
+    public function countRunningRowsAtTop(array $rows): int
+    {
+        return $this->countRunningRows($rows, $this->runningKeysAtTop);
+    }
+
+    /**
+     * @param list<non-empty-list<TextFragment>> $rows the rows of the page from top to bottom
+     */
+    public function countRunningRowsAtBottom(array $rows): int
+    {
+        return $this->countRunningRows(array_reverse($rows), $this->runningKeysAtBottom);
     }
 
     /**
@@ -87,7 +106,7 @@ final readonly class RunningRows
      */
     public function isRepeatingFirstRow(array $row): bool
     {
-        return isset($this->keysOfRepeatingFirstRows[self::keyOf($row)]);
+        return isset($this->repeatingFirstKeys[self::keyOf($row)]);
     }
 
     /**
@@ -95,31 +114,12 @@ final readonly class RunningRows
      */
     public function isRepeatingLastRow(array $row): bool
     {
-        return isset($this->keysOfRepeatingLastRows[self::keyOf($row)]);
-    }
-
-    /**
-     * Whether the text of the row is the text of the first row of enough pages and is set apart from the text behind it on most of them.
-     *
-     * @param non-empty-list<TextFragment> $row the first row of a page
-     */
-    public function isRunningFirstRow(array $row): bool
-    {
-        return isset($this->keysOfRunningFirstRows[self::keyOf($row)]);
-    }
-
-    /**
-     * @param non-empty-list<TextFragment> $row the last row of a page
-     */
-    public function isRunningLastRow(array $row): bool
-    {
-        return isset($this->keysOfRunningLastRows[self::keyOf($row)]);
+        return isset($this->repeatingLastKeys[self::keyOf($row)]);
     }
 
     /**
      * A row is set apart from the row behind it when a gap of more than one and a half of its own heights separates them or when it
-     * is set smaller. A heading that is the first row of every page and is followed closely by text of its size is part of the text
-     * (the table title of zh budget p4 to p11), not a running line.
+     * is set smaller.
      *
      * @param non-empty-list<TextFragment> $edgeRow
      * @param non-empty-list<TextFragment> $rowBehind the row behind the edge row, towards the text
@@ -144,24 +144,69 @@ final readonly class RunningRows
     }
 
     /**
-     * @param array<string, array<int, true>> $pagesOfKey
-     * @param array<string, array<int, true>> $apartPagesOfKey if not empty, the key also needs at least half of its pages set apart
-     *
-     * @return array<string, true>
+     * @param list<non-empty-list<TextFragment>> $rowsFromTheEdge
+     * @param array<int, array<string, true>> $runningKeysAtPlace
      */
-    private static function keysWithEnoughPages(array $pagesOfKey, int $minimumPages, ?array $apartPagesOfKey): array
+    private function countRunningRows(array $rowsFromTheEdge, array $runningKeysAtPlace): int
     {
-        $keys = [];
+        $count = 0;
 
-        foreach ($pagesOfKey as $key => $pages) {
-            $isSetApartOnMostPages = $apartPagesOfKey === null || 2 * count($apartPagesOfKey[$key] ?? []) >= count($pages);
+        while ($count < self::MAX_ROWS && isset($rowsFromTheEdge[$count + 1]) && isset($runningKeysAtPlace[$count][self::keyOf($rowsFromTheEdge[$count])])) {
+            ++$count;
+        }
 
-            if (count($pages) >= $minimumPages && $isSetApartOnMostPages) {
-                $keys[$key] = true;
+        return $count;
+    }
+
+    /**
+     * @param list<array{top: list<non-empty-list<TextFragment>>, bottom: list<non-empty-list<TextFragment>>}> $edgeRowsOfPage
+     *
+     * @return array<int, array<string, array<int, true>>> by the place counted from the edge and the key, the pages
+     */
+    private static function collectPagesOfKeyAtPlace(array $edgeRowsOfPage, string $edge): array
+    {
+        $pagesOfKeyAtPlace = [];
+
+        foreach ($edgeRowsOfPage as $pageIndex => $edgeRows) {
+            $rows = $edgeRows[$edge];
+
+            for ($place = 0; $place < self::MAX_ROWS && isset($rows[$place + 1]); ++$place) {
+                $pagesOfKeyAtPlace[$place][self::keyOf($rows[$place])][$pageIndex] = true;
             }
         }
 
-        return $keys;
+        return $pagesOfKeyAtPlace;
+    }
+
+    /**
+     * On every page the chain of repeating rows from the edge runs as far as the last row that is set apart from the row behind
+     * it; the rows of the chain count as set apart.
+     *
+     * @param list<array{top: list<non-empty-list<TextFragment>>, bottom: list<non-empty-list<TextFragment>>}> $edgeRowsOfPage
+     * @param array<int, array<string, bool>> $repeatingKeysAtPlace
+     *
+     * @return array<int, array<string, array<int, true>>> by the place and the key, the pages where the row belongs to the chain
+     */
+    private static function collectApartPagesOfKeyAtPlace(array $edgeRowsOfPage, string $edge, array $repeatingKeysAtPlace): array
+    {
+        $apartPagesOfKeyAtPlace = [];
+
+        foreach ($edgeRowsOfPage as $pageIndex => $edgeRows) {
+            $rows = $edgeRows[$edge];
+            $chainLength = 0;
+
+            for ($place = 0; $place < self::MAX_ROWS && isset($rows[$place + 1]) && ($repeatingKeysAtPlace[$place][self::keyOf($rows[$place])] ?? false); ++$place) {
+                if (self::isSetApart($rows[$place], $rows[$place + 1])) {
+                    $chainLength = $place + 1;
+                }
+            }
+
+            for ($place = 0; $place < $chainLength; ++$place) {
+                $apartPagesOfKeyAtPlace[$place][self::keyOf($rows[$place])][$pageIndex] = true;
+            }
+        }
+
+        return $apartPagesOfKeyAtPlace;
     }
 
     /**

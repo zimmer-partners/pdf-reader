@@ -71,6 +71,23 @@ final class TextFrameRunningLinesTest extends TestCase
         self::assertSame(106.0, $frames->measuredFrameOfPage(6)?->top);
     }
 
+    public function testAHeaderOfTwoRowsSetLikeTheTextIsRunningAsAWhole(): void
+    {
+        // 26.5272.02: two rows of 12 px (the second bold), 2 px apart, 143 px above the title; on page 1 the rows stand elsewhere.
+        $pages = array_map(fn(int $index): PageFragments => $this->page([
+            $this->row('Grosser Rat des Kantons Basel-Stadt', 44.0 + 18.0 * ($index === 0), size: 12.0, height: 13.0),
+            $this->row('Wahlvorbereitungskommission', 59.0 + 30.0 * ($index === 0), size: 12.0, height: 13.0, bold: true),
+            $this->row('Antrag ' . chr(65 + $index), 215.0, size: 21.0, height: 23.0, bold: true),
+            ...$this->bodyRows(20, 249.0, (string) $index),
+        ]), range(0, 3));
+
+        $frames = $this->analyse($pages);
+
+        self::assertTrue($frames->isInHeaderZone(2, 44.0, 13.0));
+        self::assertTrue($frames->isInHeaderZone(2, 59.0, 13.0));
+        self::assertFalse($frames->isInHeaderZone(2, 215.0, 23.0));
+    }
+
     public function testATitleSetAsLargeAsTheTextDirectlyAboveItStaysInsideTheFrameEvenWhenItRepeatsOnEveryPage(): void
     {
         // zh budget p4 to p11: the table title is the first row of every page and part of the table.
@@ -147,9 +164,9 @@ final class TextFrameRunningLinesTest extends TestCase
 
         $runningRows = RunningRows::ofPages($rowsOfPage);
 
-        self::assertFalse($runningRows->isRunningFirstRow($rowsOfPage[0][0]));
-        self::assertTrue($runningRows->isRunningFirstRow($rowsOfPage[10][0]));
-        self::assertFalse($runningRows->isRunningLastRow($rowsOfPage[10][1]));
+        self::assertSame(0, $runningRows->countRunningRowsAtTop($rowsOfPage[0]));
+        self::assertSame(1, $runningRows->countRunningRowsAtTop($rowsOfPage[10]));
+        self::assertSame(0, $runningRows->countRunningRowsAtBottom($rowsOfPage[10]));
     }
 
     /**
