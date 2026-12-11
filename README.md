@@ -115,7 +115,7 @@ Known weaknesses of the text frame reading:
 - A table head set in several lines of columns can be glued to the text before it (bvb p27 "Note Details zu").
 - The budget tables of the Leistungsgruppen of zh-budgetentwurf-2027 are read as paragraphs of 2600 to 4700 characters (they were before; part 5, table detection).
 
-Proved on bs-docs (166 documents) and the library corpus (8): the differences are page furniture that is no longer removed or is removed, and footnotes found or no longer found; the frames read 27/40 pages right on the reference `tests/Corpus/frames.tsv` (frames 31/40, headers 37/40, footers 40/40, footnote areas 32/40) and the page numbers 53/53 on `tests/Corpus/pages.tsv`.
+Proved on bs-docs (166 documents) and the library corpus (8): the differences are page furniture that is no longer removed or is removed, and footnotes found or no longer found; the frames read 27/40 pages right on the reference `tests/Corpus/frames.tsv` (frames 31/40, headers 38/40, footers 40/40, footnote areas 32/40) and the page numbers 53/53 on `tests/Corpus/pages.tsv`.
 
 ## Upgrading from 1.3.0
 
