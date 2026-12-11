@@ -723,6 +723,17 @@ final class TextFrameAnalysisTest extends TestCase
         self::assertFalse($frames->isInFootnoteArea(0, 730.0, 14.0));
     }
 
+    public function testAFootnoteThatCitesAPageNumberRightAfterItsNumberIsAFootnoteStart(): void
+    {
+        // bl-afp-2027-2030 page 114: "10   118. Geschäftsbericht Schweizerische Nationalbank 2025".
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(30, variant: chr(65 + $pageIndex)),
+            $this->row('10   118. Geschäftsbericht Schweizerische Nationalbank ' . chr(65 + $pageIndex), top: 730.0, fontSize: 12.0, height: 14.0),
+        ]));
+
+        self::assertTrue($frames->isInFootnoteArea(0, 730.0, 14.0));
+    }
+
     public function testARowWithANumberAndAWordIsAFootnoteStartBeforeAnArticleSign(): void
     {
         $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
