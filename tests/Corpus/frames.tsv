@@ -15,7 +15,7 @@ bl-afp-2027-2030	5	185-935	n	y	y	One-column text page with three footnotes at th
 bl-afp-2027-2030	40	52-540	n	y	n	Bullet text that starts at the top margin and ends at 54 %, page number in the footer
 bl-afp-2027-2030	148	-	n	y	n	Blank page with only a page number "146" at the foot: no frame of its own, the number is a footer
 bl-afp-2027-2030	154	55-920	n	y	n	Indicator table, numbered notes between the tables (text, no footnotes), page number in the footer
-bl-afp-2027-2030	405	60-650	n	y	n	Landscape page (1262 x 892) with a table of approvals; page number "403" at 67 % of the height
+bl-afp-2027-2030	405	90-925	n	y	n	Landscape page (1262 x 892) with a table of approvals; the table heading starts at 9 %, the table ends at 92 %, page number "403" at 95 %, a rotated margin label "Anhang" at the right edge
 bs-fkom-budget-2027	1	-	y	y	n	Letter page with little text (letterhead, address, title): no frame of its own; letterhead on top, "Seite 1/72" in the footer
 bs-fkom-budget-2027	8	108-690	y	y	n	Heading and a table at the top, margin notes at the right, text ends at 69 %; the review found the heading in the header zone
 bs-fkom-budget-2027	13	85-870	y	y	n	Text with a table "2.3 Investitionsrechnung" in the middle; the review found the table heading in the header zone
@@ -23,9 +23,9 @@ bs-fkom-budget-2027	20	88-875	y	y	n	Plain text page with margin notes, running h
 bs-fkom-budget-2027	40	85-865	y	y	n	Text with two small tables, running header, footer
 bs-fkom-budget-2027	73	-	y	y	n	Second report: letterhead on top, a short title block, "Seite1/10" at the foot; no frame of its own
 efd-oecd-qa-2023-04	1	160-905	y	y	n	Title page: letterhead on top, title and list of questions, text below, "1/5" in the footer
-efd-oecd-qa-2023-04	2	70-865	n	y	n	Plain text page, no header; the review found text lines at the foot in the footer zone
+efd-oecd-qa-2023-04	2	70-885	n	y	n	Plain text page, no header; the text ends at 88.5 % ("siehe auch Frage 6"), "2/5" in the footer
 efd-oecd-qa-2023-04	3	65-915	n	y	n	Chart above the text (the chart box starts at 6.5 %), text to 91 %; the review found text lines at the foot in the footer zone
-gr-23.5237.03-synopse	1	-	y	y	n	Letter page with letterhead and a list of motions, little running text: no frame of its own; "Seite 1/44" in the footer
+gr-23.5237.03-synopse	1	205-840	y	y	n	Letter page: letterhead above the text, "An den Grossen Rat" starts the text, list of motions, "Seite 1/44" in the footer
 gr-23.5237.03-synopse	12	85-740	y	y	n	Two-column synopsis table with a heading and text; numbered paragraphs inside the cells are no footnotes (the review found footnote rows)
 gr-23.5237.03-synopse	22	90-908	y	y	y	Synopsis text, footnote "SG 640.100" under a rule at 90 %
 gr-23.5237.03-synopse	25	105-850	y	y	n	Landscape page (1262 x 892): table of two columns, "Seite 25/44" in the footer
@@ -33,8 +33,8 @@ gr-23.5237.03-synopse	44	140-900	y	n	y	Landscape page with the header "- 44 -", 
 gr-26.0720.01-bvb-gb	1	185-910	y	y	n	Letter page: letterhead, text, "Seite 1/3" in the footer
 gr-26.0720.01-bvb-gb	5	100-930	y	n	n	Spread (1785 px wide): left half "In Kürze" in white on green with no header, right half "Editorial" with the number in the header
 gr-26.0720.01-bvb-gb	11	100-910	y	n	y	Spread with the line statistics and two footnotes under the tables at 90 %; numbers 12 and 13 in the header
-gr-26.0720.01-bvb-gb	20	145-915	y	n	y	Spread with the notes to the income statement; footnotes under the tables
-gr-26.0720.01-bvb-gb	22	195-750	y	n	y	Spread with the tables of fixed assets and three small footnotes at 73 %
+gr-26.0720.01-bvb-gb	20	140-900	y	n	y	Spread with the notes to the income statement: heading at 14 %, tables and their footnotes under the last table of each half, text ends at 90 %
+gr-26.0720.01-bvb-gb	22	140-550	y	n	y	Spread with the tables of fixed assets; heading at 14 %, three small footnote lines under the table end the text at 55 %
 gr-26.0720.01-bvb-gb	37	90-915	y	y	y	Letter page: header, text to 78 %, a footnote 140 px under it and "Seite 7/8" in the footer
 zh-budgetentwurf-2027	1	75-715	n	y	y	Title and overview table, footnote "1 Die Konsolidierung ..." at 67 % and the date line below; page number 361 at 96 %
 zh-budgetentwurf-2027	3	65-930	y	y	y	Table of budget credits with the running header "Anhang 2 / Budgetentwurf 2027", footnote "Legende" at 92 %, page number
