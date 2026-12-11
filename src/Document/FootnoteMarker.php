@@ -22,8 +22,11 @@ final class FootnoteMarker
      */
     private const BYTE_PATTERN = '/\xEE\x80\x80\d+\xEE\x80\x81/';
 
-    /** A footnote line starts with its number, as a marker or as plain digits followed by a space. */
-    private const LEADING_NUMBER_PATTERN = '/^(?:\x{E000}(\d{1,3})\x{E001}|(\d{1,3})(?=\s))\s*(.*)$/us';
+    /**
+     * A footnote line starts with its number, as a marker or as plain digits followed by a space. Plain digits followed by a group of
+     * three digits are an amount ("2 838 980"), unless the group is a cited page ("10 118. Geschäftsbericht").
+     */
+    private const LEADING_NUMBER_PATTERN = '/^(?:\x{E000}(\d{1,3})\x{E001}|(\d{1,3})(?=\s)(?!\s\d{3}(?!\d)(?!\.\s*\p{L})))\s*(.*)$/us';
 
     public static function encode(int $number): string
     {

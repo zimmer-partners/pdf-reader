@@ -18,13 +18,15 @@ final class FootnoteExtractorRealPagesTest extends TestCase
 {
     public function testAFootnoteBlockOfAThirdOfThePageHeightIsFoundWhichTheOldBandOfThirtyPercentMissed(): void
     {
-        // gr-26.0720.01, page 25: a table with five notes under it, the first note at 61 % of the page height.
+        // gr-26.0720.01, page 25: a table with notes under it, the first note at 61 % of the page height. Page 26: the amount
+        // "2 838 980" at the start of a line of note 4 is no note 2.
         $footnotes = $this->footnotesOf('gr-26.0720.01-bvb-gb-p23-p27');
 
-        self::assertCount(5, $footnotes);
+        self::assertCount(4, $footnotes);
+        self::assertStringContainsString('über CHF 2 838 980 (Vorjahr', $footnotes[3]->text);
         self::assertStringStartsWith('Im Rahmen der Umstellung auf Swiss-GAAP-FER', $footnotes[0]->text);
         self::assertStringStartsWith('Stammhaus (Departemente und Dienststellen)', $footnotes[1]->text);
-        self::assertSame([1, 2, 3, 4, 5], array_map(static fn(TextBlock $block): ?int => $block->number, $footnotes));
+        self::assertSame([1, 2, 3, 4], array_map(static fn(TextBlock $block): ?int => $block->number, $footnotes));
     }
 
     public function testTheFootnoteWithASuperscriptInsideItsLineIsFoundAtTheFoot(): void

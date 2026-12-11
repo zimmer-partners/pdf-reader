@@ -36,6 +36,10 @@ final class FootnoteMarkerTest extends TestCase
         self::assertSame([12, 'Bericht des Bundesrates'], FootnoteMarker::leadingNumber('12 Bericht des Bundesrates'));
         self::assertNull(FootnoteMarker::leadingNumber('1. Auf welcher Grundlage'));
         self::assertNull(FootnoteMarker::leadingNumber('Marti, M. (2020)'));
+        // bvb p26: "2 838 980 (Vorjahr ...)" is an amount, "10 118. Geschäftsbericht" a footnote 10 with a cited page.
+        self::assertNull(FootnoteMarker::leadingNumber('2 838 980 (Vorjahr: CHF 3 235 211) enthalten.'));
+        self::assertNull(FootnoteMarker::leadingNumber('2 838'));
+        self::assertSame([10, '118. Geschäftsbericht'], FootnoteMarker::leadingNumber('10 118. Geschäftsbericht'));
     }
 
     public function testTellsARaisedNumberAtTheStartFromAPlainOne(): void
