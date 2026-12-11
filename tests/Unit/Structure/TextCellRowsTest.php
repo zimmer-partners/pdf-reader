@@ -86,6 +86,26 @@ final class TextCellRowsTest extends TestCase
         self::assertSame(['-', '-', 'c) an Aufwendungen'], $this->describeRow($rows[1], 3));
     }
 
+    public function testALineThatACentredCellShiftsUpStaysInItsParagraph(): void
+    {
+        // Page 34: "unverändert" is set 9 pixels above the second line of the paragraph next to it, whose line then lies 26 pixels from the third.
+        $rows = $this->rows->cut(...$this->textCellRegionOf('gr-23.5237.03-synopse-p34'));
+
+        self::assertNotNull($rows);
+        self::assertCount(6, $rows);
+        self::assertStringContainsString('regionalen und lokalen Gemeinwesen', $rows[2][1]->text);
+        self::assertSame('unverändert', $rows[2][2]->text);
+    }
+
+    public function testTheSubitemsOfAListThatThePageStartsWithGoOnOneCell(): void
+    {
+        // Page 26: a) to e) in the left column, the right column is empty; the list goes on the sentence "insbesondere:" of the page before.
+        $rows = $this->rows->cut(...$this->textCellRegionOf('gr-23.5237.03-synopse-p26'));
+
+        self::assertNotNull($rows);
+        self::assertSame(['a) zur Berechnung', 'b) zur Anwendung', 'c) zu den', 'd) zum Beginn', 'e) zur Behandlung'], array_map(static fn(string $paragraph): string => implode(' ', array_slice(explode(' ', $paragraph), 0, 3)), explode("\n", $rows[1][0]->text)));
+    }
+
     public function testATitleLineAboveTheBandNamesTheColumnThatTheBandLacks(): void
     {
         [$lines, $lefts] = $this->textCellRegionOf('gr-23.5237.03-synopse-p39');
@@ -152,9 +172,9 @@ final class TextCellRowsTest extends TestCase
 
     public function testARegionWhoseRowsMostlyHaveTextInTheSameSingleColumnIsRefused(): void
     {
-        $lines = [$this->twoColumnLine(['A1', 100.0], ['B1', 400.0], 100.0)];
-        foreach ([1, 2, 3, 4] as $number) {
-            $lines[] = LayoutBuilder::lineWithRuns([['Absatz ' . $number, 100.0, 180.0]], 100.0 + 50.0 * $number);
+        $lines = [$this->twoColumnLine(['A1', 100.0], ['B1', 400.0], 100.0), $this->twoColumnLine(['A2', 100.0], ['B2', 400.0], 150.0)];
+        foreach (range(1, 9) as $number) {
+            $lines[] = LayoutBuilder::lineWithRuns([['Absatz ' . $number, 100.0, 180.0]], 150.0 + 50.0 * $number);
         }
 
         self::assertNull($this->rows->cut($lines, [100.0, 400.0]));

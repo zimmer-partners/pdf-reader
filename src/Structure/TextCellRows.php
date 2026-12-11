@@ -16,8 +16,9 @@ use PdfReader\Layout\RowStartAlignment;
  * starts at.
  *
  * A row ends where the gap to the next line is more than 1.5 times the line pitch of the region
- * (RowStartAlignment::PARAGRAPH_GAP_FACTOR): a gap in all columns at once. A single subitem ("a) ...") after such a
- * gap, with text in one column only, goes on the cell above it instead of starting a row (not below the first row). A cell is the lines of one
+ * (RowStartAlignment::PARAGRAPH_GAP_FACTOR) and more than half a line more than the pitch: a gap in all columns at
+ * once. A single subitem ("a) ...") after such a gap, with text in one column only, goes on the cell above it when that
+ * cell announces the list or is a subitem itself, instead of starting a row (not below the first row). A cell is the lines of one
  * column inside one row, joined like the lines of a paragraph (LineJoiner); a gap of more than 1.5 pitches between two
  * lines of the cell (the other column fills it) starts a new paragraph of the cell, separated by "\n". A column
  * without lines in a row gives an empty cell.
@@ -25,7 +26,7 @@ use PdfReader\Layout\RowStartAlignment;
  * The region is refused (null) and stays as it is read today when
  * - a run starts left of the first column or spans the gutter to the next column (the page is no table);
  * - it has fewer than two rows, or fewer than two rows with text in two columns;
- * - more than half of its rows have text in the same single column (running text with notes at its side);
+ * - more than 0.8 of its rows have text in the same single column (running text with notes at its side);
  * - a cell would hold a bullet list (a form of labels and values, where the list is the value; a table cell holds
  *   paragraphs, not list items: lettered and numbered subitems of a legal text are paragraphs, bullets are not).
  *
@@ -41,7 +42,9 @@ final class TextCellRows
     private const GUTTER_OVERLAP_TOLERANCE_IN_PIXELS = 20.0;
     private const MIN_ROWS = 2;
     private const MIN_ROWS_WITH_TEXT_IN_TWO_COLUMNS = 2;
-    private const MAX_SHARE_OF_ROWS_IN_ONE_COLUMN = 0.5;
+    private const MAX_SHARE_OF_ROWS_IN_ONE_COLUMN = 0.8;
+    /** A gap between two paragraphs is at least this many line heights more than the pitch; a cell set lower than its row (a centred "unverändert") shifts a line by less. */
+    private const MIN_EXTRA_GAP_IN_LINE_HEIGHTS = 0.6;
     /** The gaps below this share of the line height are the second line of a row (a centred cell), no pitch. */
     private const MIN_PITCH_IN_LINE_HEIGHTS = 0.6;
     private const SAME_PITCH_TOLERANCE = 1.5;
@@ -111,7 +114,7 @@ final class TextCellRows
      * @param list<LayoutLine>      $lines
      * @param non-empty-list<float> $columnLefts
      *
-     * @return list<array{top: float, columns: array<int, list<LayoutRun>>}>|null the runs of every line by column; null when a run belongs to no column
+     * @return list<array{top: float, height: float, columns: array<int, list<LayoutRun>>}>|null the runs of every line by column; null when a run belongs to no column
      */
     private function assignToColumns(array $lines, array $columnLefts): ?array
     {
@@ -130,7 +133,7 @@ final class TextCellRows
                 $columns[$column][] = $run;
             }
 
-            $assigned[] = ['top' => $line->top, 'columns' => $columns];
+            $assigned[] = ['top' => $line->top, 'height' => $line->height, 'columns' => $columns];
         }
 
         return $assigned;
@@ -201,19 +204,19 @@ final class TextCellRows
     }
 
     /**
-     * @param list<array{top: float, columns: array<int, list<LayoutRun>>}> $cellLines
+     * @param list<array{top: float, height: float, columns: array<int, list<LayoutRun>>}> $cellLines
      *
-     * @return list<array<int, list<array{top: float, runs: list<LayoutRun>}>>> the rows: the lines of every column
+     * @return list<array<int, list<array{top: float, height: float, runs: list<LayoutRun>}>>> the rows: the lines of every column
      */
     private function groupIntoRows(array $cellLines, float $pitch): array
     {
         $rows = [];
-        /** @var array<int, list<array{top: float, runs: list<LayoutRun>}>> $current the row that is built */
+        /** @var array<int, list<array{top: float, height: float, runs: list<LayoutRun>}>> $current the row that is built */
         $current = [];
         $previousTop = null;
 
         foreach ($cellLines as $cellLine) {
-            $startsRow = $previousTop === null || $cellLine['top'] - $previousTop > RowStartAlignment::PARAGRAPH_GAP_FACTOR * $pitch;
+            $startsRow = $previousTop === null || $this->isParagraphGap($cellLine['top'] - $previousTop, $pitch, $cellLine['height']);
             $previousTop = $cellLine['top'];
 
             if ($startsRow && !$this->goesOnTheRowAbove($cellLine['columns'], $current, count($rows))) {
@@ -225,7 +228,7 @@ final class TextCellRows
             }
 
             foreach ($cellLine['columns'] as $column => $runs) {
-                $current[$column][] = ['top' => $cellLine['top'], 'runs' => $runs];
+                $current[$column][] = ['top' => $cellLine['top'], 'height' => $cellLine['height'], 'runs' => $runs];
             }
         }
 
@@ -237,12 +240,13 @@ final class TextCellRows
     }
 
     /**
-     * A subitem ("a) ...", "b) ...") that has text in one column only goes on the cell of that column above it. The
-     * first row is the title of the columns or the start of the region: a subitem below it starts a row of its own.
+     * A subitem ("a) ...", "b) ...") that has text in one column only goes on the cell of that column above it when
+     * that cell announces a list (its last line ends with a colon or a semicolon) or is a subitem itself. The first row
+     * is the title of the columns or the start of the region: a subitem below it starts a row of its own.
      *
-     * @param array<int, list<LayoutRun>>                                  $columns
-     * @param array<int, list<array{top: float, runs: list<LayoutRun>}>> $current the row above
-     * @param int                                                          $finishedRows how many rows are finished before the row above
+     * @param array<int, list<LayoutRun>>                                                  $columns
+     * @param array<int, list<array{top: float, height: float, runs: list<LayoutRun>}>> $current the row above
+     * @param int                                                                          $finishedRows how many rows are finished before the row above
      */
     private function goesOnTheRowAbove(array $columns, array $current, int $finishedRows): bool
     {
@@ -253,11 +257,36 @@ final class TextCellRows
         $column = array_key_first($columns);
         $marker = ListMarker::parse($this->textOf($columns[$column]));
 
-        return $marker !== null && str_starts_with($marker->style, 'letter') && isset($current[$column]);
+        if ($marker === null || !str_starts_with($marker->style, 'letter') || !isset($current[$column])) {
+            return false;
+        }
+
+        $lastLine = end($current[$column]);
+
+        return ($lastLine !== false && SentenceEnd::announcesWhatFollows($this->textOf($lastLine['runs']))) || $this->holdsASubitem($current[$column]);
     }
 
     /**
-     * @param list<array<int, list<array{top: float, runs: list<LayoutRun>}>>> $rows
+     * @param list<array{top: float, height: float, runs: list<LayoutRun>}> $cellLines
+     */
+    private function holdsASubitem(array $cellLines): bool
+    {
+        foreach ($cellLines as $cellLine) {
+            if (str_starts_with(ListMarker::parse($this->textOf($cellLine['runs']))->style ?? '', 'letter')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function isParagraphGap(float $gap, float $pitch, float $lineHeight): bool
+    {
+        return $gap > RowStartAlignment::PARAGRAPH_GAP_FACTOR * $pitch && $gap - $pitch > self::MIN_EXTRA_GAP_IN_LINE_HEIGHTS * $lineHeight;
+    }
+
+    /**
+     * @param list<array<int, list<array{top: float, height: float, runs: list<LayoutRun>}>>> $rows
      */
     private function hasBulletList(array $rows): bool
     {
@@ -275,7 +304,7 @@ final class TextCellRows
     }
 
     /**
-     * @param list<array<int, list<array{top: float, runs: list<LayoutRun>}>>> $rows
+     * @param list<array<int, list<array{top: float, height: float, runs: list<LayoutRun>}>>> $rows
      */
     private function looksLikeATable(array $rows, int $columnCount): bool
     {
@@ -295,7 +324,7 @@ final class TextCellRows
     }
 
     /**
-     * @param array<int, list<array{top: float, runs: list<LayoutRun>}>> $rowColumns
+     * @param array<int, list<array{top: float, height: float, runs: list<LayoutRun>}>> $rowColumns
      * @param non-empty-list<float>                                         $columnLefts
      *
      * @return non-empty-list<TableCell>
@@ -309,7 +338,7 @@ final class TextCellRows
     }
 
     /**
-     * @param list<array{top: float, runs: list<LayoutRun>}> $cellLines
+     * @param list<array{top: float, height: float, runs: list<LayoutRun>}> $cellLines
      */
     private function buildCell(array $cellLines, float $pitch): TableCell
     {
@@ -320,7 +349,7 @@ final class TextCellRows
 
         foreach ($cellLines as $cellLine) {
             $lineText = $this->textOf($cellLine['runs']);
-            $isNewParagraph = $previousTop !== null && $cellLine['top'] - $previousTop > RowStartAlignment::PARAGRAPH_GAP_FACTOR * $pitch;
+            $isNewParagraph = $previousTop !== null && $this->isParagraphGap($cellLine['top'] - $previousTop, $pitch, $cellLine['height']);
             $text = match (true) {
                 $previousTop === null => $lineText,
                 $isNewParagraph => $text . "\n" . $lineText,
