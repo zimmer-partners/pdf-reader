@@ -39,7 +39,7 @@ final readonly class FootnoteRowFinder
     /** The second columns of two rows are at the same place when their starts differ by at most this many body line heights. */
     private const MAX_OFFSET_OF_COLUMN_STARTS_IN_LINE_HEIGHTS = 0.5;
 
-    public function __construct(private RepeatedRowPositions $repeatedRowPositions) {}
+    public function __construct(private RepeatedRowPositions $repeatedRowPositions, private PageNumberForm $pageNumberForm) {}
 
     /**
      * @param list<non-empty-list<TextFragment>> $rows the rows of the page from top to bottom
@@ -99,7 +99,7 @@ final readonly class FootnoteRowFinder
             return false;
         }
 
-        return !RowMeasure::isPageForm($row) || RowMeasure::continuesTheLineAbove($row, $previousRow, $bodyLineHeight);
+        return $this->pageNumberForm->read(RowMeasure::textOf($row)) === null || RowMeasure::continuesTheLineAbove($row, $previousRow, $bodyLineHeight);
     }
 
     /**

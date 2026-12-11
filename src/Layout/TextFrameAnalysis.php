@@ -112,7 +112,7 @@ final class TextFrameAnalysis
     {
         $rowsOfPage = array_map(static fn(PageFragments $page): array => FragmentRows::of($page->fragments), $pages);
         $repeatedRowPositions = RepeatedRowPositions::ofPages($rowsOfPage);
-        $footnoteRowFinder = new FootnoteRowFinder($repeatedRowPositions);
+        $footnoteRowFinder = new FootnoteRowFinder($repeatedRowPositions, $this->pageNumberForm);
         $runningRows = RunningRows::ofPages($rowsOfPage, $this->isPageNumberAtTheEdge(...));
 
         $documentStyle = BodyTextStyle::ofPages($pages);
@@ -442,7 +442,7 @@ final class TextFrameAnalysis
     private function findLastBodyRow(array $textRows, BodyTextStyle $bodyStyle): array
     {
         foreach (array_reverse($textRows) as $row) {
-            if (RowMeasure::isMostlySetIn($row, $bodyStyle) && !RowMeasure::isPageForm($row)) {
+            if (RowMeasure::isMostlySetIn($row, $bodyStyle) && !$this->isPageNumberRow($row)) {
                 return $row;
             }
         }
