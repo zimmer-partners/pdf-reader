@@ -29,7 +29,7 @@ final readonly class LayoutLine
      */
     public function styleKey(): string
     {
-        return sprintf('%.0f|%d', $this->fontSize, $this->bold ? 1 : 0);
+        return BodyTextStyle::styleKeyOf($this->fontSize, $this->bold);
     }
 
     /**

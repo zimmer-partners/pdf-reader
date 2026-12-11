@@ -14,7 +14,7 @@ final readonly class PageFrame
 {
     /**
      * @param float $top                  top of the first row of the text
-     * @param float $bodyBottom           bottom of the last row set in the body text style
+     * @param float $bodyBottom           bottom of everything above the first footnote row; without footnotes the bottom of the last row of the text
      * @param float $textBottom           bottom of the last row of the text; larger than $bodyBottom if footnotes follow the body text
      * @param float $left                 left edge of the text (measured and recorded, not used yet)
      * @param float $right                right edge of the text (measured and recorded, not used yet)

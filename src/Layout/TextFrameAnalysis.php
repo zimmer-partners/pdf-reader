@@ -6,10 +6,13 @@ namespace PdfReader\Layout;
 
 /**
  * Measures where the text of a document stands on its pages: the top and the bottom edge (and the lateral edges) of the text,
- * separately for left-hand and right-hand pages, and the pages that deviate from them.
+ * separately for left-hand and right-hand pages.
  *
  * Everything above the top edge is a header, everything below the bottom edge is a footer, whatever its distance from the edge.
- * A page with too little body text of its own (title page, table page, chapter page) takes the frame of the document.
+ * The frame of a page is the envelope of the frame of the document and the frame measured on the page: a page may widen the
+ * frame of the document, never cut it, so that a heading above the text, a last line a little lower than usual or a closing
+ * section of a heading and two lines stay inside. A page of another height than the document's (a landscape page) takes only
+ * its own measure.
  *
  * All thresholds are first values of plan 2026-12-10-text-frame; they are tuned against the reference of frames.
  *
@@ -19,40 +22,57 @@ final class TextFrameAnalysis
 {
     /**
      * Two rows belong to one run of text when the gap between them is at most this many body line heights. A paragraph gap
-     * is about one line, a gap before a heading about two; a header that stands further away is not part of the text.
+     * is about one line and the gap before a heading about two, so a run reaches over headings; a header that stands
+     * further away is not part of the text.
      */
-    private const MAX_GAP_IN_LINE_HEIGHTS = 1.5;
+    private const MAX_GAP_BETWEEN_RUNS_IN_LINE_HEIGHTS = 3.0;
+
+    /** A row is a heading (or a title) when its font is at least this many times as large as the body font. */
+    private const HEADING_SIZE_FACTOR = 1.25;
+
+    /**
+     * The gap after a heading may be this many times wider before the text
+     * is cut into runs: a heading stands further from the text it introduces than a paragraph from the next.
+     */
+    private const GAP_AFTER_A_HEADING_FACTOR = 2.0;
+
+    /**
+     * A row below the last body row, or a row set smaller than the body text above the first one, is part of the text only
+     * if it follows closely (at most this many body line heights), so that a footer or a running header 40 pixels away is not.
+     */
+    private const MAX_GAP_TO_THE_BODY_ROW_AT_THE_EDGE_IN_LINE_HEIGHTS = 1.5;
 
     /** A page has enough body text for a frame of its own when the runs of text hold at least this many body rows. */
     private const MIN_BODY_ROWS = 5;
 
-    /** A run of rows counts as text only with at least this many body rows: one or two lonely lines are no text. */
-    private const MIN_ROWS_OF_A_RUN = 3;
-
-    /** A footnote starts with at least this many characters, so that a bare page number below the text is never taken for one. */
-    private const MIN_FOOTNOTE_START_CHARACTERS = 8;
-
-    /** The most digits a footnote number has at the start of a footnote. */
-    private const MAX_FOOTNOTE_NUMBER_DIGITS = 3;
+    /**
+     * A run of rows counts as text only with at least this many body rows. One lonely line is no text if they
+     * stand at the top or the bottom edge of the text area; between two runs that count they are part of it.
+     */
+    private const MIN_BODY_ROWS_OF_A_RUN = 2;
 
     /** The document has a frame only if at least this many pages (of one parity, else of all) have enough body text. */
     private const MIN_PAGES_FOR_DOCUMENT_FRAME = 3;
 
-    /** A page takes its own frame when its top or bottom edge differs from the frame of the document by more than this many body line heights. */
-    private const DEVIATION_IN_LINE_HEIGHTS = 1.0;
-
-    /** A page without a frame of its own takes the frame of the document only if its height differs by at most this share from the usual height. */
-    private const PAGE_HEIGHT_TOLERANCE = 0.02;
+    /** A page takes the frame of the document only if its height differs by at most this share from the usual page height. */
+    private const PAGE_HEIGHT_TOLERANCE_SHARE = 0.02;
 
     /**
      * @param list<PageFragments> $pages
      */
     public function analyse(array $pages): TextFrames
     {
-        $measuredFrameOfPage = array_map($this->measureFrameOfPage(...), $pages);
+        $rowsOfPage = array_map(static fn(PageFragments $page): array => FragmentRows::of($page->fragments), $pages);
+        $footnoteRowFinder = new FootnoteRowFinder(RepeatedRowPositions::ofPages($rowsOfPage));
+
+        $measuredFrameOfPage = [];
+
+        foreach ($pages as $pageIndex => $page) {
+            $measuredFrameOfPage[] = $this->measureFrameOfPage($page, $rowsOfPage[$pageIndex], $footnoteRowFinder);
+        }
+
         $documentFrameOfParity = $this->measureDocumentFrameOfEachParity($measuredFrameOfPage);
         $usualHeight = $this->findUsualPageHeight($pages);
-
         $appliedFrameOfPage = [];
 
         foreach ($pages as $pageIndex => $page) {
@@ -68,62 +88,65 @@ final class TextFrameAnalysis
 
     private function decideFrameOfPage(?PageFrame $measuredFrame, ?PageFrame $documentFrame, bool $hasUsualHeight): ?PageFrame
     {
-        if ($documentFrame === null) {
-            return null;
+        if (!$hasUsualHeight || $documentFrame === null) {
+            return $measuredFrame;
         }
 
-        if ($measuredFrame !== null) {
-            return $this->deviatesClearly($measuredFrame, $documentFrame) ? $measuredFrame : $documentFrame;
-        }
-
-        return $hasUsualHeight ? $documentFrame : null;
+        return $measuredFrame === null ? $documentFrame : $this->buildEnvelope($documentFrame, $measuredFrame);
     }
 
-    private function deviatesClearly(PageFrame $pageFrame, PageFrame $documentFrame): bool
+    private function buildEnvelope(PageFrame $documentFrame, PageFrame $pageFrame): PageFrame
     {
-        $allowedDeviation = self::DEVIATION_IN_LINE_HEIGHTS * $pageFrame->bodyLineHeight;
-
-        return abs($pageFrame->top - $documentFrame->top) > $allowedDeviation
-            || abs($pageFrame->textBottom - $documentFrame->textBottom) > $allowedDeviation;
+        return new PageFrame(
+            top: min($documentFrame->top, $pageFrame->top),
+            bodyBottom: max($documentFrame->bodyBottom, $pageFrame->bodyBottom),
+            textBottom: max($documentFrame->textBottom, $pageFrame->textBottom),
+            left: min($documentFrame->left, $pageFrame->left),
+            right: max($documentFrame->right, $pageFrame->right),
+            bodyLineHeight: $pageFrame->bodyLineHeight,
+        );
     }
 
     /**
+     * @param list<non-empty-list<TextFragment>> $rows
+     *
      * @return ?PageFrame the frame measured on this page; null if the page has too little body text
      */
-    private function measureFrameOfPage(PageFragments $page): ?PageFrame
+    private function measureFrameOfPage(PageFragments $page, array $rows, FootnoteRowFinder $footnoteRowFinder): ?PageFrame
     {
         $bodyStyle = BodyTextStyle::ofPage($page);
-        $rows = FragmentRows::of($page->fragments);
         $bodyLineHeight = $bodyStyle === null ? null : $this->measureBodyLineHeight($rows, $bodyStyle);
 
         if ($bodyStyle === null || $bodyLineHeight === null) {
             return null;
         }
 
-        $textRows = $this->findRowsOfTextRuns($rows, $bodyStyle, $bodyLineHeight);
+        $textRows = $this->findRowsOfTextArea($rows, $bodyStyle, $bodyLineHeight);
 
-        if ($textRows === [] || count(array_filter($textRows, fn(array $row): bool => $this->isBodyRow($row, $bodyStyle))) < self::MIN_BODY_ROWS) {
+        if ($textRows === [] || $this->countBodyRowsOf($textRows, $bodyStyle) < self::MIN_BODY_ROWS) {
             return null;
         }
 
-        return $this->buildFrameOfTextRows($rows, $textRows, $bodyStyle, $bodyLineHeight);
+        $footnoteRows = $footnoteRowFinder->findRows($rows, $this->findLastBodyRow($textRows, $bodyStyle), $bodyStyle, $bodyLineHeight);
+
+        return $this->buildFrameOfTextRows($rows, $textRows, $footnoteRows, $bodyLineHeight);
     }
 
     /**
      * @param list<non-empty-list<TextFragment>> $rows
      * @param non-empty-list<non-empty-list<TextFragment>> $textRows
+     * @param list<non-empty-list<TextFragment>> $footnoteRows
      */
-    private function buildFrameOfTextRows(array $rows, array $textRows, BodyTextStyle $bodyStyle, float $bodyLineHeight): PageFrame
+    private function buildFrameOfTextRows(array $rows, array $textRows, array $footnoteRows, float $bodyLineHeight): PageFrame
     {
-        $footnoteRows = $this->findFootnoteRows($rows, $this->findLastBodyRow($textRows, $bodyStyle), $bodyStyle, $bodyLineHeight);
         $bodyBottom = $this->findBottomOfTextAboveFootnotes($rows, $textRows, $footnoteRows);
 
         return new PageFrame(
-            top: $this->topOfRow($textRows[0]),
+            top: RowMeasure::topOf($textRows[0]),
             bodyBottom: $bodyBottom,
-            textBottom: max([$bodyBottom, ...array_map($this->bottomOfRow(...), $footnoteRows)]),
-            left: min(array_map(static fn(array $row): float => $row[0]->left, $textRows)),
-            right: max(array_map($this->rightOfRow(...), $textRows)),
+            textBottom: max([$bodyBottom, ...array_map(RowMeasure::bottomOf(...), $footnoteRows)]),
+            left: min(array_map(RowMeasure::leftOf(...), $textRows)),
+            right: max(array_map(RowMeasure::rightOf(...), $textRows)),
             bodyLineHeight: $bodyLineHeight,
         );
     }
@@ -141,11 +164,11 @@ final class TextFrameAnalysis
         $rowsAbove = $textRows;
 
         if ($footnoteRows !== []) {
-            $footnoteTop = $this->topOfRow($footnoteRows[0]);
-            $rowsAbove = array_filter($rows, fn(array $row): bool => $this->topOfRow($row) < $footnoteTop);
+            $footnoteTop = RowMeasure::topOf($footnoteRows[0]);
+            $rowsAbove = array_filter($rows, static fn(array $row): bool => RowMeasure::topOf($row) < $footnoteTop);
         }
 
-        return max([0.0, ...array_map($this->bottomOfRow(...), $rowsAbove)]);
+        return max([0.0, ...array_map(RowMeasure::bottomOf(...), $rowsAbove)]);
     }
 
     /**
@@ -156,7 +179,7 @@ final class TextFrameAnalysis
     private function findLastBodyRow(array $textRows, BodyTextStyle $bodyStyle): array
     {
         foreach (array_reverse($textRows) as $row) {
-            if ($this->isBodyRow($row, $bodyStyle)) {
+            if (RowMeasure::isMostlySetIn($row, $bodyStyle)) {
                 return $row;
             }
         }
@@ -165,23 +188,85 @@ final class TextFrameAnalysis
     }
 
     /**
+     * The text area: the rows from the first row of the first run that counts to the last row of the last run that counts,
+     * so a short run between two runs that count is part of it; the rows below the last body row only as far as they follow it
+     * closely.
+     *
      * @param list<non-empty-list<TextFragment>> $rows
      *
-     * @return list<non-empty-list<TextFragment>> the rows of all runs that hold enough body rows, in page order
+     * @return list<non-empty-list<TextFragment>>
      */
-    private function findRowsOfTextRuns(array $rows, BodyTextStyle $bodyStyle, float $bodyLineHeight): array
+    private function findRowsOfTextArea(array $rows, BodyTextStyle $bodyStyle, float $bodyLineHeight): array
     {
-        $textRows = [];
+        $runs = $this->splitIntoRuns($rows, $bodyStyle, self::MAX_GAP_BETWEEN_RUNS_IN_LINE_HEIGHTS * $bodyLineHeight);
+        $indexesOfRunsThatCount = array_keys(array_filter(
+            $runs,
+            fn(array $run): bool => $this->countBodyRowsOf($run, $bodyStyle) >= self::MIN_BODY_ROWS_OF_A_RUN,
+        ));
 
-        foreach ($this->splitIntoRuns($rows, self::MAX_GAP_IN_LINE_HEIGHTS * $bodyLineHeight) as $run) {
-            $bodyRowCount = count(array_filter($run, fn(array $row): bool => $this->isBodyRow($row, $bodyStyle)));
+        if ($indexesOfRunsThatCount === []) {
+            return [];
+        }
 
-            if ($bodyRowCount >= self::MIN_ROWS_OF_A_RUN) {
-                array_push($textRows, ...$run);
+        $runsOfTextArea = array_slice($runs, $indexesOfRunsThatCount[0], $indexesOfRunsThatCount[array_key_last($indexesOfRunsThatCount)] - $indexesOfRunsThatCount[0] + 1);
+
+        $rowsOfTextArea = $this->cutRowsFarBelowTheLastBodyRow(array_merge(...$runsOfTextArea), $bodyStyle, $bodyLineHeight);
+
+        return $this->cutSmallRowsFarAboveTheFirstBodyRow($rowsOfTextArea, $bodyStyle, $bodyLineHeight);
+    }
+
+    /**
+     * A running header set smaller than the body text, 40 pixels above the text, is no text; a heading set larger is.
+     *
+     * @param list<non-empty-list<TextFragment>> $rows
+     *
+     * @return list<non-empty-list<TextFragment>> the rows without the small rows at the top that do not follow closely
+     */
+    private function cutSmallRowsFarAboveTheFirstBodyRow(array $rows, BodyTextStyle $bodyStyle, float $bodyLineHeight): array
+    {
+        $maxGap = self::MAX_GAP_TO_THE_BODY_ROW_AT_THE_EDGE_IN_LINE_HEIGHTS * $bodyLineHeight;
+        $firstIndex = 0;
+
+        while (isset($rows[$firstIndex + 1])
+            && $this->isSetSmallerThan($rows[$firstIndex], $bodyStyle)
+            && RowMeasure::topOf($rows[$firstIndex + 1]) - RowMeasure::bottomOf($rows[$firstIndex]) > $maxGap) {
+            ++$firstIndex;
+        }
+
+        return array_slice($rows, $firstIndex);
+    }
+
+    /**
+     * @param non-empty-list<TextFragment> $row
+     */
+    private function isSetSmallerThan(array $row, BodyTextStyle $bodyStyle): bool
+    {
+        return (int) round(RowMeasure::largestFontSizeOf($row)) < $bodyStyle->fontSizeInPixels;
+    }
+
+    /**
+     * @param list<non-empty-list<TextFragment>> $rows
+     *
+     * @return list<non-empty-list<TextFragment>> the rows up to the last body row and the rows that follow it closely
+     */
+    private function cutRowsFarBelowTheLastBodyRow(array $rows, BodyTextStyle $bodyStyle, float $bodyLineHeight): array
+    {
+        $lastBodyRowIndex = 0;
+
+        foreach ($rows as $index => $row) {
+            if (RowMeasure::isMostlySetIn($row, $bodyStyle)) {
+                $lastBodyRowIndex = $index;
             }
         }
 
-        return $textRows;
+        $lastIndex = $lastBodyRowIndex;
+        $maxGap = self::MAX_GAP_TO_THE_BODY_ROW_AT_THE_EDGE_IN_LINE_HEIGHTS * $bodyLineHeight;
+
+        while (isset($rows[$lastIndex + 1]) && RowMeasure::topOf($rows[$lastIndex + 1]) - RowMeasure::bottomOf($rows[$lastIndex]) <= $maxGap) {
+            ++$lastIndex;
+        }
+
+        return array_slice($rows, 0, $lastIndex + 1);
     }
 
     /**
@@ -189,66 +274,39 @@ final class TextFrameAnalysis
      *
      * @return list<list<non-empty-list<TextFragment>>> the rows cut into runs wherever the gap between two rows exceeds the limit
      */
-    private function splitIntoRuns(array $rows, float $maxGapInPixels): array
+    private function splitIntoRuns(array $rows, BodyTextStyle $bodyStyle, float $maxGapInPixels): array
     {
         $runs = [];
-        $previousBottom = null;
+        $previousRow = null;
 
         foreach ($rows as $row) {
-            if ($previousBottom === null || $this->topOfRow($row) - $previousBottom > $maxGapInPixels) {
+            if ($previousRow === null || RowMeasure::topOf($row) - RowMeasure::bottomOf($previousRow) > $this->allowGapAfter($previousRow, $bodyStyle, $maxGapInPixels)) {
                 $runs[] = [];
             }
 
             $runs[array_key_last($runs)][] = $row;
-            $previousBottom = $this->bottomOfRow($row);
+            $previousRow = $row;
         }
 
         return $runs;
     }
 
     /**
-     * The footnotes of a page: the first row below the last body row that is set smaller than the body text and starts like
-     * a footnote, and the rows set smaller that follow it closely. The footer of the page is no footnote: it does not start
-     * with a footnote number and a text.
-     *
-     * @param list<non-empty-list<TextFragment>> $rows
-     * @param non-empty-list<TextFragment> $lastBodyRow
-     *
-     * @return list<non-empty-list<TextFragment>> the rows of the footnotes; empty if the page has none
+     * @param non-empty-list<TextFragment> $previousRow
      */
-    private function findFootnoteRows(array $rows, array $lastBodyRow, BodyTextStyle $bodyStyle, float $bodyLineHeight): array
+    private function allowGapAfter(array $previousRow, BodyTextStyle $bodyStyle, float $maxGapInPixels): float
     {
-        $footnoteRows = [];
+        $isHeading = RowMeasure::largestFontSizeOf($previousRow) >= self::HEADING_SIZE_FACTOR * $bodyStyle->fontSizeInPixels;
 
-        foreach ($rows as $row) {
-            if ($this->topOfRow($row) <= $this->topOfRow($lastBodyRow) || !$this->isSetSmallerThan($row, $bodyStyle)) {
-                continue;
-            }
-
-            if ($footnoteRows === [] && $this->startsLikeFootnote($row)) {
-                $footnoteRows[] = $row;
-            } elseif ($footnoteRows !== [] && $this->topOfRow($row) - $this->bottomOfRow($footnoteRows[array_key_last($footnoteRows)]) <= self::MAX_GAP_IN_LINE_HEIGHTS * $bodyLineHeight) {
-                $footnoteRows[] = $row;
-            } elseif ($footnoteRows !== []) {
-                break;
-            }
-        }
-
-        return $footnoteRows;
+        return $isHeading ? self::GAP_AFTER_A_HEADING_FACTOR * $maxGapInPixels : $maxGapInPixels;
     }
 
     /**
-     * @param non-empty-list<TextFragment> $row
+     * @param list<non-empty-list<TextFragment>> $rows
      */
-    private function startsLikeFootnote(array $row): bool
+    private function countBodyRowsOf(array $rows, BodyTextStyle $bodyStyle): int
     {
-        $text = $this->textOfRow($row);
-        $startsWithNumberOrSymbol = preg_match(
-            sprintf('/^(?:\d{1,%d}\)?\s*\D|[*†‡]\s*\S)/u', self::MAX_FOOTNOTE_NUMBER_DIGITS),
-            $text,
-        ) === 1;
-
-        return $startsWithNumberOrSymbol && mb_strlen($text) >= self::MIN_FOOTNOTE_START_CHARACTERS;
+        return count(array_filter($rows, static fn(array $row): bool => RowMeasure::isMostlySetIn($row, $bodyStyle)));
     }
 
     /**
@@ -261,40 +319,12 @@ final class TextFrameAnalysis
         $heights = [];
 
         foreach ($rows as $row) {
-            if ($this->isBodyRow($row, $bodyStyle)) {
-                $heights[] = $this->bottomOfRow($row) - $this->topOfRow($row);
+            if (RowMeasure::isMostlySetIn($row, $bodyStyle)) {
+                $heights[] = RowMeasure::bottomOf($row) - RowMeasure::topOf($row);
             }
         }
 
         return $heights === [] ? null : $this->medianOf($heights);
-    }
-
-    /**
-     * A row is a body row when at least half of its characters are set in the body text style (a footnote number or a bold
-     * lead-in does not make a body line something else).
-     *
-     * @param non-empty-list<TextFragment> $row
-     */
-    private function isBodyRow(array $row, BodyTextStyle $bodyStyle): bool
-    {
-        $bodyCharacters = 0;
-        $allCharacters = 0;
-
-        foreach ($row as $fragment) {
-            $length = mb_strlen(trim($fragment->text));
-            $allCharacters += $length;
-            $bodyCharacters += $bodyStyle->matches($fragment) ? $length : 0;
-        }
-
-        return $allCharacters > 0 && $bodyCharacters * 2 >= $allCharacters;
-    }
-
-    /**
-     * @param non-empty-list<TextFragment> $row
-     */
-    private function isSetSmallerThan(array $row, BodyTextStyle $bodyStyle): bool
-    {
-        return (int) round(max(array_map(static fn(TextFragment $fragment): float => $fragment->fontSize, $row))) < $bodyStyle->fontSizeInPixels;
     }
 
     /**
@@ -358,7 +388,7 @@ final class TextFrameAnalysis
 
     private function hasUsualHeight(PageFragments $page, float $usualHeight): bool
     {
-        return abs($page->height - $usualHeight) <= self::PAGE_HEIGHT_TOLERANCE * $usualHeight;
+        return abs($page->height - $usualHeight) <= self::PAGE_HEIGHT_TOLERANCE_SHARE * $usualHeight;
     }
 
     /**
@@ -370,37 +400,5 @@ final class TextFrameAnalysis
         $middle = intdiv(count($numbers), 2);
 
         return count($numbers) % 2 === 1 ? $numbers[$middle] : ($numbers[$middle - 1] + $numbers[$middle]) / 2;
-    }
-
-    /**
-     * @param non-empty-list<TextFragment> $row
-     */
-    private function topOfRow(array $row): float
-    {
-        return min(array_map(static fn(TextFragment $fragment): float => $fragment->top, $row));
-    }
-
-    /**
-     * @param non-empty-list<TextFragment> $row
-     */
-    private function rightOfRow(array $row): float
-    {
-        return max(array_map(static fn(TextFragment $fragment): float => $fragment->right, $row));
-    }
-
-    /**
-     * @param non-empty-list<TextFragment> $row
-     */
-    private function bottomOfRow(array $row): float
-    {
-        return max(array_map(static fn(TextFragment $fragment): float => $fragment->top + $fragment->height, $row));
-    }
-
-    /**
-     * @param non-empty-list<TextFragment> $row
-     */
-    private function textOfRow(array $row): string
-    {
-        return trim(implode('', array_map(static fn(TextFragment $fragment): string => $fragment->text, $row)));
     }
 }

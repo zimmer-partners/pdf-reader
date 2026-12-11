@@ -20,11 +20,11 @@ Correctness is the measure (CLAUDE.md): content inside the text frame is never r
 
 ## Model
 
-**Body text style.** `BodyTextStyle` measures a fact of the document: the font and the font size that carry the most text, per section of the page numbering scheme if the style changes there. It is needed to decide what counts as "enough body text" and how large a deviation is.
+**Body text style.** `BodyTextStyle` measures a fact of a page: the font size that carries the most characters on it (per page, not per section: the page numbering scheme does not exist yet when the frames are measured). A row is a body row when at least half of its characters are in that size, bold or not. It is needed to decide what counts as "enough body text".
 
 **Document frame.** `TextFrameAnalysis` determines from the text fragments in the body text style the top and bottom edge (and the lateral edges) of the text. It does this separately for left-hand and right-hand pages, because many documents are laid out as spreads.
 
-**Page deviation.** A page gets its own frame only if it has enough body text itself and its edges deviate clearly from the document frame. "Clearly" is measured against the line height of the body text style, not as a percentage of the page. A page with little body text (title page, table page, chapter page) inherits the document frame.
+**Page frame as envelope.** The frame of a page is the envelope of the document frame and the frame measured on the page itself: the page may widen the document frame (top = the smaller, bottom = the larger of both), never cut it. This keeps a heading above the text, a last line a little lower than usual and a closing section of a heading and two lines inside the frame. A page with little body text (title page, table page, chapter page) takes the document frame. A page of another height than the document's (landscape) takes only its own measure, or no frame if it has too little body text. A document with fewer than three pages that have enough body text has no document frame; those pages keep their own frame, all others have none.
 
 **No reliable frame, no zone.** If a document has too little body text for a frame, there is no header or footer zone and nothing is removed through a zone. This is safe but can leave running headers that 2.0.0 removed (see risks).
 

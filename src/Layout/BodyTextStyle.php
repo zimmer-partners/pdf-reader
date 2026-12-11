@@ -20,22 +20,6 @@ final readonly class BodyTextStyle
     ) {}
 
     /**
-     * @param list<PageFragments> $pages
-     *
-     * @return ?self the style with the most characters in the whole document; null if the document has no text
-     */
-    public static function ofDocument(array $pages): ?self
-    {
-        $fragments = [];
-
-        foreach ($pages as $page) {
-            array_push($fragments, ...$page->fragments);
-        }
-
-        return self::ofFragments($fragments);
-    }
-
-    /**
      * @return ?self the style with the most characters on this page; null if the page has no text
      */
     public static function ofPage(PageFragments $page): ?self
@@ -43,19 +27,26 @@ final readonly class BodyTextStyle
         return self::ofFragments($page->fragments);
     }
 
+    /**
+     * The key that two fragments or lines share when they look alike; also the format of {@see LayoutLine::styleKey()}.
+     */
+    public static function styleKeyOf(float $fontSize, bool $isBold): string
+    {
+        return sprintf('%.0f|%d', $fontSize, $isBold ? 1 : 0);
+    }
+
     public static function ofFragment(TextFragment $fragment): self
     {
         return new self((int) round($fragment->fontSize), $fragment->bold);
     }
 
+    /**
+     * Whether the fragment is set in the size of the body text. Bold text of the same size counts: a bold lead-in or a
+     * bold paragraph of the same size belongs to the body.
+     */
     public function matches(TextFragment $fragment): bool
     {
-        return $this->equals(self::ofFragment($fragment));
-    }
-
-    public function equals(self $other): bool
-    {
-        return $this->fontSizeInPixels === $other->fontSizeInPixels && $this->isBold === $other->isBold;
+        return (int) round($fragment->fontSize) === $this->fontSizeInPixels;
     }
 
     /**
@@ -68,7 +59,7 @@ final readonly class BodyTextStyle
 
         foreach ($fragments as $fragment) {
             $style = self::ofFragment($fragment);
-            $key = $style->fontSizeInPixels . '|' . ($style->isBold ? '1' : '0');
+            $key = self::styleKeyOf($fragment->fontSize, $fragment->bold);
             $styleOfKey[$key] = $style;
             $characterCountOfStyle[$key] = ($characterCountOfStyle[$key] ?? 0) + mb_strlen(trim($fragment->text));
         }

@@ -33,28 +33,24 @@ final class BodyTextStyleTest extends TestCase
         self::assertEquals(new BodyTextStyle(17, false), BodyTextStyle::ofPage($page));
     }
 
-    public function testThePageStyleDiffersFromTheDocumentStyleWhereThePageIsSetDifferently(): void
+    public function testTheStyleKeyHasTheFormatOfALayoutLine(): void
     {
-        $bodyPage = $this->page([$this->fragment('Ein sehr langer Absatz in grosser Schrift', fontSize: 17.0)]);
-        $smallPage = $this->page([$this->fragment('Kleiner Text', fontSize: 11.0)]);
-
-        self::assertEquals(new BodyTextStyle(17, false), BodyTextStyle::ofDocument([$bodyPage, $smallPage]));
-        self::assertEquals(new BodyTextStyle(11, false), BodyTextStyle::ofPage($smallPage));
+        self::assertSame('17|0', BodyTextStyle::styleKeyOf(16.6, false));
+        self::assertSame('12|1', BodyTextStyle::styleKeyOf(12.0, true));
     }
 
     public function testAnEmptyPageAndAPageOfBlankFragmentsHaveNoStyle(): void
     {
         self::assertNull(BodyTextStyle::ofPage($this->page([])));
         self::assertNull(BodyTextStyle::ofPage($this->page([$this->fragment('   ', fontSize: 17.0)])));
-        self::assertNull(BodyTextStyle::ofDocument([]));
     }
 
-    public function testAFragmentMatchesTheStyleOfItsRoundedSizeAndBoldFlag(): void
+    public function testAFragmentMatchesTheStyleWhenItsRoundedSizeIsTheSameBoldOrNot(): void
     {
         $style = new BodyTextStyle(17, false);
 
         self::assertTrue($style->matches($this->fragment('Text', fontSize: 17.3)));
-        self::assertFalse($style->matches($this->fragment('Text', fontSize: 17.0, bold: true)));
+        self::assertTrue($style->matches($this->fragment('Text', fontSize: 17.0, bold: true)));
         self::assertFalse($style->matches($this->fragment('Text', fontSize: 12.0)));
     }
 

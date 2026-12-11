@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Layout;
 
+use PdfReader\Layout\BodyTextStyle;
+use PdfReader\Layout\FragmentRows;
 use PdfReader\Layout\PageFragments;
+use PdfReader\Layout\RowMeasure;
 use PdfReader\Layout\TextFragment;
 use PdfReader\Layout\TextFrameAnalysis;
 use PdfReader\Tests\Support\LayoutFixture;
@@ -12,11 +15,18 @@ use PHPUnit\Framework\TestCase;
 
 final class TextFrameAnalysisTest extends TestCase
 {
+    /** A row of body text that is a line of a paragraph, not a page number or a label, has at least this many characters. */
+    private const MIN_CHARACTERS_OF_A_PARAGRAPH_ROW = 25;
+
+    /** A paragraph row stands between these shares of the page height; rows nearer to an edge may be a header or a footer set like the body. */
+    private const PARAGRAPH_AREA_FROM_SHARE = 0.11;
+    private const PARAGRAPH_AREA_TO_SHARE = 0.9;
+
     private const BODY_TEXT = 'Dies ist eine Zeile Fliesstext im Dokument';
 
     public function testTheFrameEdgesAreThoseOfTheBodyRowsAndHeaderAndNumberAreInTheZones(): void
     {
-        $frames = $this->analyse($this->pagesLike(12, fn(): array => [
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
             $this->row('Kopfzeile des Berichts', top: 40.0, fontSize: 12.0, height: 14.0),
             ...$this->bodyRows(30),
             $this->row('12', top: 750.0, fontSize: 12.0, height: 14.0),
@@ -38,7 +48,7 @@ final class TextFrameAnalysisTest extends TestCase
 
     public function testALonelyRowSetLikeTheBodyAboveTheTextIsNoTextAndStaysInTheHeaderZone(): void
     {
-        $frames = $this->analyse($this->pagesLike(12, fn(): array => [
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
             $this->row('Kopfzeile im Stil des Fliesstexts', top: 20.0),
             ...$this->bodyRows(30),
         ]));
@@ -49,7 +59,7 @@ final class TextFrameAnalysisTest extends TestCase
 
     public function testARowSetLikeTheBodyDirectlyAboveTheTextIsPartOfTheTextAndNeverInTheHeaderZone(): void
     {
-        $frames = $this->analyse($this->pagesLike(12, fn(): array => [
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
             $this->row('Titel im Stil des Fliesstexts', top: 80.0),
             ...$this->bodyRows(30),
         ]));
@@ -60,15 +70,14 @@ final class TextFrameAnalysisTest extends TestCase
 
     public function testFootnotesInASmallerSizeDirectlyBelowTheTextEndTheTextButNotTheBody(): void
     {
-        $frames = $this->analyse($this->pagesLike(12, fn(): array => [
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
             ...$this->bodyRows(30),
-            $this->row('1 Eine Fussnote mit Text', top: 720.0, fontSize: 10.0, height: 12.0),
-            $this->row('zweite Zeile der Fussnote', top: 733.0, fontSize: 10.0, height: 12.0),
+            $this->row($this->footnoteText($pageIndex), top: 720.0, fontSize: 10.0, height: 12.0),
+            $this->row('zweite Zeile der Fussnote ' . $this->footnoteText($pageIndex), top: 733.0, fontSize: 10.0, height: 12.0),
         ]));
 
         $frame = $frames->frameOfPage(0);
 
-        self::assertSame(698.0, $frame?->bodyBottom);
         self::assertSame(745.0, $frame?->textBottom);
         self::assertTrue($frames->isInFootnoteArea(0, 720.0, 12.0));
         self::assertTrue($frames->isInFootnoteArea(0, 733.0, 12.0));
@@ -78,13 +87,12 @@ final class TextFrameAnalysisTest extends TestCase
 
     public function testFootnotesFarBelowTheTextAreFoundButTheFooterIsNot(): void
     {
-        $frames = $this->analyse($this->pagesLike(12, fn(): array => [
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
             ...$this->bodyRows(30),
-            $this->row('1Netto-Null-Ziel des Kantons', top: 860.0, fontSize: 10.0, height: 12.0),
+            $this->row($this->footnoteText($pageIndex), top: 860.0, fontSize: 10.0, height: 12.0),
             $this->row('Seite 7/8', top: 1000.0, fontSize: 14.0, height: 12.0),
         ]));
 
-        self::assertSame(698.0, $frames->frameOfPage(0)?->bodyBottom);
         self::assertSame(872.0, $frames->frameOfPage(0)?->textBottom);
         self::assertTrue($frames->isInFootnoteArea(0, 860.0, 12.0));
         self::assertFalse($frames->isInFootnoteArea(0, 1000.0, 12.0));
@@ -93,7 +101,7 @@ final class TextFrameAnalysisTest extends TestCase
 
     public function testABarePageNumberInASmallerSizeBelowTheTextIsNotSweptIntoTheFootnoteArea(): void
     {
-        $frames = $this->analyse($this->pagesLike(12, fn(): array => [
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
             ...$this->bodyRows(30),
             $this->row('12', top: 738.0, fontSize: 12.0, height: 14.0),
         ]));
@@ -148,6 +156,17 @@ final class TextFrameAnalysisTest extends TestCase
         $frame = $this->analyse($pages)->frameOfPage(5);
 
         self::assertSame(100.0, $frame?->top);
+        self::assertSame(706.0, $frame->textBottom, 'the frame of the document, widened by the page');
+    }
+
+    public function testAPageWithAShorterTextNeverShrinksTheDocumentFrame(): void
+    {
+        $pages = $this->pagesLike(12, fn(): array => $this->bodyRows(30));
+        $pages[5] = $this->page($this->bodyRows(12, firstTop: 160.0));
+
+        $frame = $this->analyse($pages)->frameOfPage(5);
+
+        self::assertSame(100.0, $frame?->top);
         self::assertSame(698.0, $frame->textBottom);
     }
 
@@ -164,16 +183,301 @@ final class TextFrameAnalysisTest extends TestCase
         self::assertTrue($frames->hasFrame(7));
     }
 
-    public function testADocumentWithTooFewPagesWithBodyTextHasNoFrameAtAll(): void
+    public function testADocumentWithTooFewPagesWithBodyTextHasNoDocumentFrameButTheQualifiedPagesKeepTheirOwn(): void
     {
         $pages = $this->pagesLike(2, fn(): array => $this->bodyRows(30));
         $pages[] = $this->page([$this->row('Titel', top: 100.0)]);
 
         $frames = $this->analyse($pages);
 
-        self::assertFalse($frames->hasFrame(0));
+        self::assertSame(100.0, $frames->frameOfPage(0)?->top);
+        self::assertSame(698.0, $frames->frameOfPage(1)?->textBottom);
         self::assertFalse($frames->hasFrame(2));
-        self::assertFalse($frames->isInHeaderZone(0, 10.0, 18.0));
+        self::assertTrue($frames->isInHeaderZone(0, 10.0, 18.0));
+    }
+
+    public function testADocumentOfOnePageWithBodyTextHasItsOwnFrame(): void
+    {
+        $frames = $this->analyse([$this->page($this->bodyRows(30))]);
+
+        self::assertSame(698.0, $frames->frameOfPage(0)?->textBottom);
+    }
+
+    public function testALandscapePageTakesOnlyItsOwnMeasureAndNeverTheEnvelopeWithTheDocumentFrame(): void
+    {
+        $pages = $this->pagesLike(12, fn(): array => $this->bodyRows(30));
+        $pages[6] = new PageFragments(1262.0, 892.0, $this->bodyRows(20, firstTop: 150.0));
+
+        $frame = $this->analyse($pages)->frameOfPage(6);
+
+        self::assertSame(150.0, $frame?->top);
+        self::assertSame(150.0 + 19 * 20.0 + 18.0, $frame->textBottom);
+    }
+
+    public function testAClosingHeadingWithTwoLinesAfterAHeadingGapIsPartOfTheText(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(30),
+            $this->row('Schlussüberschrift', top: 738.0, bold: true),
+            $this->row('Erste Zeile des letzten Absatzes', top: 760.0),
+            $this->row('Zweite Zeile', top: 780.0),
+        ]));
+
+        self::assertSame(798.0, $frames->frameOfPage(4)?->textBottom);
+        self::assertFalse($frames->isInFooterZone(4, 780.0, 18.0));
+    }
+
+    public function testALastLineLowerThanTheDocumentFrameByLessThanALineIsNeverInTheFooterZone(): void
+    {
+        $pages = $this->pagesLike(12, fn(): array => $this->bodyRows(30));
+        $pages[4] = $this->page($this->bodyRows(30, firstTop: 114.0));
+
+        $frames = $this->analyse($pages);
+
+        self::assertFalse($frames->isInFooterZone(4, 694.0, 18.0));
+        self::assertFalse($frames->isInHeaderZone(4, 114.0, 18.0));
+    }
+
+    public function testAHeadingAboveTheTextOfAPageThatStartsLowerStaysInsideTheFrame(): void
+    {
+        $pages = $this->pagesLike(12, fn(): array => $this->bodyRows(30));
+        $pages[4] = $this->page([$this->row('3. Kapitel', top: 100.0, fontSize: 24.0, height: 26.0, bold: true), ...$this->bodyRows(26, firstTop: 180.0)]);
+
+        self::assertFalse($this->analyse($pages)->isInHeaderZone(4, 100.0, 26.0));
+    }
+
+    public function testAFooterSetSmallAndRepeatedOnManyPagesIsNeverAFootnote(): void
+    {
+        $pages = array_map(
+            fn(int $pageNumber): PageFragments => $this->page([
+                ...$this->bodyRows(30),
+                $this->row($pageNumber . ' Geschäftsbericht 2025', top: 900.0, fontSize: 10.0, height: 12.0),
+            ]),
+            range(1, 12),
+        );
+
+        $frames = $this->analyse($pages);
+
+        self::assertFalse($frames->isInFootnoteArea(3, 900.0, 12.0));
+        self::assertTrue($frames->isInFooterZone(3, 900.0, 12.0));
+    }
+
+    public function testAFootnoteTextRepeatedOnTwoPagesOnlyIsStillAFootnote(): void
+    {
+        $pages = $this->pagesLike(12, fn(): array => $this->bodyRows(30));
+        $pages[2] = $this->page([...$this->bodyRows(30), $this->row($this->footnoteText(0), top: 720.0, fontSize: 10.0, height: 12.0)]);
+        $pages[3] = $this->page([...$this->bodyRows(30), $this->row($this->footnoteText(0), top: 720.0, fontSize: 10.0, height: 12.0)]);
+
+        self::assertTrue($this->analyse($pages)->isInFootnoteArea(2, 720.0, 12.0));
+    }
+
+    public function testAPageFormRowUnderTheFootnotesIsNotChainedIntoThem(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(30),
+            $this->row($this->footnoteText($pageIndex), top: 720.0, fontSize: 10.0, height: 12.0),
+            $this->row('Seite 7/8', top: 735.0, fontSize: 10.0, height: 12.0),
+        ]));
+
+        self::assertSame(732.0, $frames->frameOfPage(0)?->textBottom);
+        self::assertFalse($frames->isInFootnoteArea(0, 735.0, 12.0));
+        self::assertTrue($frames->isInFooterZone(0, 735.0, 12.0));
+    }
+
+    public function testANumberRowUnderTheFootnotesIsNotChainedIntoThem(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(30),
+            $this->row($this->footnoteText($pageIndex), top: 720.0, fontSize: 10.0, height: 12.0),
+            $this->row('12', top: 735.0, fontSize: 10.0, height: 12.0),
+        ]));
+
+        self::assertSame(732.0, $frames->frameOfPage(0)?->textBottom);
+    }
+
+    public function testAShortRowWithANumberAndAWordBelowTheTextIsNoFootnoteStart(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(30),
+            $this->row('7 ' . chr(65 + $pageIndex) . '.', top: 740.0, fontSize: 12.0, height: 14.0),
+        ]));
+
+        self::assertFalse($frames->isInFootnoteArea(0, 740.0, 14.0));
+        self::assertSame(698.0, $frames->frameOfPage(0)?->textBottom);
+    }
+
+    public function testATableUnderTheBodyTextWithNumberedRowsGivesNoFootnoteArea(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(20),
+            ...array_merge(...array_map(
+                fn(int $k): array => $this->columnRow($k . '06 Mobilien', '-652.0 0.0 100.0%', top: 520.0 + $k * 16.0),
+                range(1, 6),
+            )),
+        ]));
+
+        self::assertFalse($frames->isInFootnoteArea(0, 552.0, 14.0));
+        self::assertFalse($frames->isInFootnoteArea(0, 600.0, 14.0));
+    }
+
+    public function testASynopsisRowOfTwoColumnsThatEachStartWithANumberIsNoFootnote(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(30),
+            new TextFragment('1', false, false, 720.0, 98.0, 106.0, 12.0, 9.0, false),
+            new TextFragment('Der Kanton kann ' . chr(65 + $pageIndex), false, false, 720.0, 106.0, 450.0, 18.0, 14.0, false),
+            new TextFragment('1', false, false, 720.0, 455.0, 463.0, 12.0, 9.0, false),
+            new TextFragment('Der Kanton kann ' . chr(65 + $pageIndex), false, false, 720.0, 463.0, 807.0, 18.0, 14.0, false),
+        ]));
+
+        self::assertFalse($frames->isInFootnoteArea(0, 720.0, 18.0));
+    }
+
+    public function testALineIsNeverInTheFooterZoneAndTheFootnoteAreaAtOnce(): void
+    {
+        $pages = $this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(30),
+            $this->row($this->footnoteText($pageIndex), top: 720.0, fontSize: 10.0, height: 12.0),
+            $this->row('zweite Zeile der Fussnote ' . $this->footnoteText($pageIndex), top: 733.0, fontSize: 10.0, height: 12.0),
+        ]);
+        $frames = $this->analyse($pages);
+
+        for ($top = 0.0; $top < 1262.0; $top += 5.0) {
+            self::assertFalse($frames->isInFooterZone(0, $top, 12.0) && $frames->isInFootnoteArea(0, $top, 12.0), 'top ' . $top);
+        }
+    }
+
+    public function testNoBodyRowOfARealPageLiesInTheHeaderOrTheFooterZone(): void
+    {
+        foreach (self::realFixtures() as $name) {
+            $pages = LayoutFixture::wholePages($name);
+            $frames = $this->analyse($pages);
+
+            foreach ($pages as $pageIndex => $page) {
+                $style = BodyTextStyle::ofPage($page);
+
+                foreach (FragmentRows::of($page->fragments) as $row) {
+                    $top = min(array_map(static fn(TextFragment $fragment): float => $fragment->top, $row));
+                    $height = max(array_map(static fn(TextFragment $fragment): float => $fragment->height, $row));
+
+                    if ($style !== null && $this->isBodyParagraphRow($row, $style, $page->height) && $frames->hasFrame($pageIndex)) {
+                        $text = $name . ' page ' . ($pageIndex + 1) . ' row ' . $top . ': ' . $row[0]->text;
+                        self::assertFalse($frames->isInHeaderZone($pageIndex, $top, $height), 'header ' . $text);
+                        self::assertFalse($frames->isInFooterZone($pageIndex, $top, $height), 'footer ' . $text);
+                    }
+                }
+            }
+        }
+    }
+
+    public function testTheTableHeadingAndTheClosingSectionsOfRealPagesAreInsideTheFrame(): void
+    {
+        $report = $this->analyse(LayoutFixture::wholePages('bs-fkom-budget-2027-p8-p14'));
+        $questions = $this->analyse(LayoutFixture::wholePages('efd-oecd-qa-2023-04-p1-p5'));
+
+        self::assertFalse($report->isInHeaderZone(5, 104.0, 20.0));
+        self::assertFalse($questions->isInFooterZone(0, 1131.0, 18.0));
+        self::assertFalse($questions->isInFooterZone(2, 1029.0, 18.0));
+    }
+
+    public function testTheCoverOfARealBudgetTakesTheFrameOfTheDocument(): void
+    {
+        $frames = $this->analyse(LayoutFixture::wholePages('bs-budget-2027-p10-p16'));
+
+        self::assertTrue($frames->hasFrame(0));
+        self::assertTrue($frames->hasFrame(1));
+        self::assertFalse($frames->isInHeaderZone(2, 172.0, 22.0), 'heading of page 12');
+        self::assertTrue($frames->isInHeaderZone(2, 76.0, 12.0), 'running header of page 12');
+    }
+
+    public function testThePageOfARealBudgetWithABoldLeadParagraphAndATableHasItsTextInsideTheFrame(): void
+    {
+        $frames = $this->analyse(LayoutFixture::wholePages('bs-budget-2027-p176-p182'));
+
+        self::assertFalse($frames->isInHeaderZone(4, 176.0, 17.0), 'heading of page 180');
+        self::assertFalse($frames->isInHeaderZone(4, 251.0, 13.0), 'bold lead paragraph of page 180');
+        self::assertTrue($frames->isInHeaderZone(4, 76.0, 10.0), 'running header of page 180');
+        self::assertFalse($frames->isInFooterZone(4, 1080.0, 13.0), 'last table row of page 180');
+    }
+
+    public function testTheHeadingOfARealBudgetPageStandingFarAboveItsTextIsInsideTheFrame(): void
+    {
+        $frames = $this->analyse(LayoutFixture::wholePages('bs-budget-2027-p10-p16'));
+
+        self::assertFalse($frames->isInHeaderZone(2, 172.0, 18.0), 'heading of page 12');
+        self::assertFalse($frames->isInHeaderZone(2, 232.0, 14.0), 'first paragraph of page 12');
+        self::assertTrue($frames->isInHeaderZone(2, 76.0, 10.0), 'running header of page 12');
+    }
+
+    public function testTheHalvesOfARealSpreadHaveTheirHeaderAndTheirTextInsideOneFrame(): void
+    {
+        $frames = $this->analyse(LayoutFixture::wholePages('gr-26.0720.01-bvb-gb-p2-p8'));
+
+        self::assertTrue($frames->isInHeaderZone(3, 16.0, 67.0), 'page number of page 5');
+        self::assertTrue($frames->isInHeaderZone(3, 59.0, 12.0), 'running title of page 5');
+        self::assertFalse($frames->isInHeaderZone(3, 323.0, 18.0), 'text of page 5');
+        self::assertFalse($frames->isInFootnoteArea(3, 1100.0, 12.0));
+    }
+
+    public function testNoRowOfATableOfARealBudgetIsAFootnoteExceptTheOnesUnderneath(): void
+    {
+        $frames = $this->analyse(LayoutFixture::wholePages('bs-budget-2027-p176-p182'));
+
+        self::assertFalse($frames->isInFootnoteArea(1, 285.0, 14.0));
+        self::assertFalse($frames->isInFootnoteArea(1, 551.0, 14.0));
+    }
+
+    /**
+     * @return string a footnote that differs from page to page (a footnote that repeats at one height is a footer)
+     */
+    private function footnoteText(int $pageIndex): string
+    {
+        return '1 Fussnote ' . str_repeat(chr(65 + $pageIndex), 5);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function realFixtures(): array
+    {
+        return [
+            'efd-oecd-qa-2023-04-p1-p5',
+            'bs-fkom-budget-2027-p8-p14',
+            'gr-26.0720.01-bvb-gb-p34-p38',
+            'gr-26.0720.01-bvb-gb-p2-p8',
+            'bs-budget-2027-p10-p16',
+            'bs-budget-2027-p176-p182',
+        ];
+    }
+
+    /**
+     * @param non-empty-list<TextFragment> $row
+     */
+    private function isBodyParagraphRow(array $row, BodyTextStyle $style, float $pageHeight): bool
+    {
+        $share = RowMeasure::topOf($row) / $pageHeight;
+        $text = implode('', array_map(static fn(TextFragment $fragment): string => $fragment->text, $row));
+
+        return $share > self::PARAGRAPH_AREA_FROM_SHARE && $share < self::PARAGRAPH_AREA_TO_SHARE
+            && mb_strlen(trim($text)) >= self::MIN_CHARACTERS_OF_A_PARAGRAPH_ROW
+            && $this->isMostlySetIn($row, $style);
+    }
+
+    /**
+     * @param non-empty-list<TextFragment> $row
+     */
+    private function isMostlySetIn(array $row, BodyTextStyle $style): bool
+    {
+        $bodyCharacters = 0;
+        $allCharacters = 0;
+
+        foreach ($row as $fragment) {
+            $length = mb_strlen(trim($fragment->text));
+            $allCharacters += $length;
+            $bodyCharacters += $style->matches($fragment) ? $length : 0;
+        }
+
+        return $allCharacters > 0 && $bodyCharacters * 2 >= $allCharacters;
     }
 
     public function testTheTwoHalvesOfASpreadAreMeasuredTogether(): void
@@ -212,7 +516,7 @@ final class TextFrameAnalysisTest extends TestCase
     {
         $frames = $this->analyse(LayoutFixture::wholePages('bs-fkom-budget-2027-p8-p14'));
 
-        self::assertEqualsWithDelta(131.0, $frames->frameOfPage(0)?->top, 2.0);
+        self::assertLessThanOrEqual(131.0, $frames->frameOfPage(0)?->top);
         self::assertFalse($frames->isInHeaderZone(0, 131.0, 20.0));
         self::assertTrue($frames->isInHeaderZone(0, 34.0, 13.0));
     }
@@ -221,7 +525,7 @@ final class TextFrameAnalysisTest extends TestCase
     {
         $frames = $this->analyse(LayoutFixture::wholePages('efd-oecd-qa-2023-04-p1-p5'));
 
-        self::assertEqualsWithDelta(268.0, $frames->frameOfPage(0)?->top, 2.0);
+        self::assertLessThanOrEqual(268.0, $frames->frameOfPage(0)?->top);
         self::assertFalse($frames->isInHeaderZone(0, 304.0, 35.0));
         self::assertTrue($frames->isInHeaderZone(0, 51.0, 13.0));
         self::assertTrue($frames->isInFooterZone(0, 1199.0, 13.0));
@@ -232,7 +536,7 @@ final class TextFrameAnalysisTest extends TestCase
     {
         $frames = $this->analyse(LayoutFixture::wholePages('gr-26.0720.01-bvb-gb-p34-p38'));
 
-        self::assertEqualsWithDelta(991.0, $frames->frameOfPage(3)?->bodyBottom, 2.0);
+        self::assertFalse($frames->isInFootnoteArea(3, 976.0, 15.0), 'the last row of the body text');
         self::assertEqualsWithDelta(1159.0, $frames->frameOfPage(3)?->textBottom, 2.0);
         self::assertTrue($frames->isInFootnoteArea(3, 1136.0, 10.0));
         self::assertTrue($frames->isInFootnoteArea(3, 1149.0, 10.0));
@@ -266,15 +570,15 @@ final class TextFrameAnalysisTest extends TestCase
     }
 
     /**
-     * @param callable(): list<TextFragment> $fragmentsOfPage
+     * @param callable(int): list<TextFragment> $fragmentsOfPage the fragments of the page with the given index (counted from 0)
      *
      * @return list<PageFragments>
      */
     private function pagesLike(int $pageCount, callable $fragmentsOfPage, float $width = 892.0): array
     {
         return array_map(
-            fn(int $pageIndex): PageFragments => $this->page($fragmentsOfPage(), $width),
-            range(1, $pageCount),
+            fn(int $pageIndex): PageFragments => $this->page($fragmentsOfPage($pageIndex), $width),
+            range(0, $pageCount - 1),
         );
     }
 
@@ -311,8 +615,19 @@ final class TextFrameAnalysisTest extends TestCase
         ];
     }
 
-    private function row(string $text, float $top, float $fontSize = 17.0, float $height = 18.0): TextFragment
+    private function row(string $text, float $top, float $fontSize = 17.0, float $height = 18.0, bool $bold = false): TextFragment
     {
-        return new TextFragment($text, false, false, $top, 100.0, 700.0, $height, $fontSize, false);
+        return new TextFragment($text, false, false, $top, 100.0, 700.0, $height, $fontSize, $bold);
+    }
+
+    /**
+     * @return list<TextFragment> one row of a table: a label on the left and the figures far to the right of it
+     */
+    private function columnRow(string $label, string $figures, float $top): array
+    {
+        return [
+            new TextFragment($label, false, false, $top, 100.0, 300.0, 14.0, 12.0, false),
+            new TextFragment($figures, false, false, $top, 600.0, 750.0, 14.0, 12.0, false),
+        ];
     }
 }
