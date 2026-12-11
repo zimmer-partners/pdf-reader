@@ -33,12 +33,6 @@ final readonly class FootnoteRowFinder
     /** A number starts a column when a gap of at least this many body line heights stands before it; a superscript touches the text. */
     private const COLUMN_START_GAP_IN_LINE_HEIGHTS = 0.25;
 
-    /**
-     * A row that repeats on other pages counts as a running footer only with at least this many letters: "SG 780.100" under the
-     * text of many pages is a reference footnote at a fixed place, "12 Geschäftsbericht 2025" is a footer.
-     */
-    private const MIN_LETTERS_OF_A_RUNNING_FOOTER = 6;
-
     /** Two fragments of a row further apart than this many body line heights are two columns of a table. */
     private const COLUMN_GAP_IN_LINE_HEIGHTS = 3.0;
 
@@ -104,9 +98,7 @@ final readonly class FootnoteRowFinder
      */
     private function continuesTheLineAbove(array $row, array $previousRow, float $bodyLineHeight): bool
     {
-        return preg_match('/^\d{1,4}$/', trim(RowMeasure::textOf($row))) === 1
-            && preg_match('/[.?!:»«)]$/u', trim(RowMeasure::textOf($previousRow))) !== 1
-            && abs($row[0]->left - $previousRow[0]->left) <= $bodyLineHeight;
+        return RowMeasure::continuesTheLineAbove($row, $previousRow, $bodyLineHeight);
     }
 
     /**
@@ -159,9 +151,7 @@ final readonly class FootnoteRowFinder
      */
     private function isRunningFooter(array $row): bool
     {
-        $letterCount = preg_match_all('/\p{L}/u', RowMeasure::textOf($row));
-
-        return $letterCount >= self::MIN_LETTERS_OF_A_RUNNING_FOOTER && $this->repeatedRowPositions->isRepeating($row);
+        return RowMeasure::hasLettersOfRunningText($row) && $this->repeatedRowPositions->isRepeating($row);
     }
 
     /**

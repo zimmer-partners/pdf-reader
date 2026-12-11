@@ -1,0 +1,182 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Layout;
+
+use PdfReader\Layout\PageFragments;
+use PdfReader\Layout\RunningRows;
+use PdfReader\Layout\TextFragment;
+use PdfReader\Layout\TextFrameAnalysis;
+use PdfReader\Layout\TextFrames;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Running lines are found by the identity of their text before the frame is measured: the first or the last row of a page whose
+ * text is the first or last row of enough pages is page furniture, wherever it stands and however it is set.
+ */
+final class TextFrameRunningLinesTest extends TestCase
+{
+    private const BODY_TEXT = 'Dies ist eine Zeile Fliesstext im Dokument';
+
+    public function testALetterheadThatStandsLowerOnTheFirstPageIsRunningOnAllThreePages(): void
+    {
+        // 24.5111.02: bold 17 px at 91 on page 1 (110 above the address), bold 12 px at 75 on pages 2 and 3.
+        $pages = [
+            $this->page([$this->row('Regierungsrat des Kantons Basel-Stadt', 91.0, size: 17.0, bold: true), ...$this->bodyRows(25, 216.0, 'a')]),
+            $this->page([$this->row('Regierungsrat des Kantons Basel-Stadt', 75.0, size: 12.0, height: 11.0, bold: true), ...$this->bodyRows(25, 109.0, 'b')]),
+            $this->page([$this->row('Regierungsrat des Kantons Basel-Stadt', 75.0, size: 12.0, height: 11.0, bold: true), ...$this->bodyRows(25, 109.0, 'c')]),
+        ];
+
+        $frames = $this->analyse($pages);
+
+        self::assertTrue($frames->isInHeaderZone(0, 91.0, 15.0));
+        self::assertTrue($frames->isInHeaderZone(1, 75.0, 11.0));
+        self::assertTrue($frames->isInHeaderZone(2, 75.0, 11.0));
+        self::assertSame(216.0, $frames->measuredFrameOfPage(0)?->top);
+        self::assertSame(109.0, $frames->measuredFrameOfPage(1)?->top);
+    }
+
+    public function testATextThatIsTheFirstRowOfTwoPagesOnlyIsNoRunningLine(): void
+    {
+        $pages = [
+            $this->page([$this->row('Regierungsrat des Kantons Basel-Stadt', 91.0, size: 17.0, bold: true), ...$this->bodyRows(25, 216.0, 'a')]),
+            $this->page([$this->row('Regierungsrat des Kantons Basel-Stadt', 75.0, size: 12.0, height: 11.0), ...$this->bodyRows(25, 109.0, 'b')]),
+            $this->page($this->bodyRows(25, 109.0, 'c')),
+        ];
+
+        self::assertFalse($this->analyse($pages)->isInHeaderZone(0, 91.0, 15.0));
+    }
+
+    public function testAHeaderSetSmallerAndCloseAboveTheTextIsRunningEvenWhenTheTableHeadRepeatsBelowIt(): void
+    {
+        // 23.5237.03: the header (14 px) stands 16 px above the column heads (17 px) that repeat on every page as well.
+        $frames = $this->analyse($this->pagesOfHeaderAndTableHead());
+
+        self::assertTrue($frames->isInHeaderZone(4, 66.0, 18.0));
+        self::assertFalse($frames->isInHeaderZone(4, 100.0, 23.0));
+        self::assertSame(100.0, $frames->measuredFrameOfPage(4)?->top);
+    }
+
+    public function testATitleSetAsLargeAsTheTextDirectlyAboveItStaysInsideTheFrameEvenWhenItRepeatsOnEveryPage(): void
+    {
+        // zh budget p4 to p11: the table title is the first row of every page and part of the table.
+        $pages = array_map(fn(int $index): PageFragments => $this->page([$this->row('Erfolgsrechnung', 100.0), ...$this->bodyRows(25, 122.0, (string) $index)]), range(0, 5));
+
+        $frames = $this->analyse($pages);
+
+        self::assertFalse($frames->isInHeaderZone(2, 100.0, 18.0));
+        self::assertSame(100.0, $frames->measuredFrameOfPage(2)?->top);
+    }
+
+    public function testARunningHeaderIsRemovedOnPagesOfAnotherHeightThatHaveNoFrame(): void
+    {
+        $pages = array_map(fn(int $index): PageFragments => $this->page([$this->row('Kopfzeile des Berichts', 20.0, size: 12.0, height: 11.0), ...$this->bodyRows(25, 100.0, (string) $index)]), range(0, 4));
+        $pages[] = new PageFragments(1262.0, 892.0, [$this->row('Kopfzeile des Berichts', 20.0, size: 12.0, height: 11.0), $this->row('Eine Zeile', 100.0)]);
+        $pages[] = new PageFragments(1262.0, 892.0, [$this->row('Kopfzeile des Berichts', 20.0, size: 12.0, height: 11.0), $this->row('Noch eine Zeile', 100.0)]);
+
+        $frames = $this->analyse($pages);
+
+        self::assertFalse($frames->hasFrame(5));
+        self::assertTrue($frames->isInHeaderZone(5, 20.0, 11.0));
+    }
+
+    public function testAPageNumberRightUnderTheTextWithoutAGapIsRunning(): void
+    {
+        // bl-afp: the number stands under the last row of the text, as large as the text.
+        $pages = array_map(fn(int $index): PageFragments => $this->page([...$this->bodyRows(25, 100.0, (string) $index), $this->row((string) (180 + $index), 601.0, left: 400.0)]), range(0, 5));
+
+        $frames = $this->analyse($pages);
+
+        self::assertTrue($frames->isInFooterZone(2, 601.0, 18.0));
+        self::assertTrue($frames->isRunningPageNumber(2, 601.0, 18.0));
+    }
+
+    public function testALoneNumberAtTheTopOfOnePageIsAPageNumber(): void
+    {
+        $pages = array_map(fn(int $index): PageFragments => $this->page([...($index === 1 ? [$this->row('2', 40.0, size: 10.0, height: 11.0)] : []), ...$this->bodyRows(25, 100.0, (string) $index)]), range(0, 3));
+
+        self::assertTrue($this->analyse($pages)->isRunningPageNumber(1, 40.0, 11.0));
+    }
+
+    public function testTheFrameOfAParityIsNotSetByOneFirstPageAloneWhenThereAreFewFullPages(): void
+    {
+        // 25.2064.01: a letter page with its letterhead and five pages of another layout; the frame of the document comes from the five.
+        $pages = [
+            $this->page([...$this->bodyRows(40, 90.0, 'a')]),
+            $this->page($this->bodyRows(30, 188.0, 'b')),
+            $this->page($this->bodyRows(30, 188.0, 'c')),
+            $this->page($this->bodyRows(30, 188.0, 'd')),
+            $this->page($this->bodyRows(12, 188.0, 'e')),
+        ];
+
+        $frames = $this->analyse($pages);
+
+        self::assertSame(188.0, $frames->frameOfPage(4)?->top);
+    }
+
+    public function testEachGroupOfPagesOfOneHeightHasItsOwnFrameOfTheDocument(): void
+    {
+        $portrait = array_map(fn(int $index): PageFragments => new PageFragments(892.0, 1262.0, [...$this->bodyRows(25, 100.0, (string) $index)]), range(0, 3));
+        $landscape = array_map(fn(int $index): PageFragments => new PageFragments(1262.0, 892.0, [...$this->bodyRows(25, 66.0, 'l' . $index)]), range(0, 3));
+        // the page 4 of the landscape group has too little text for a frame of its own: it takes the frame of its group.
+        $landscape[3] = new PageFragments(1262.0, 892.0, [$this->row('Kurz', 66.0)]);
+
+        $frames = $this->analyse([...$portrait, ...$landscape]);
+
+        self::assertSame(100.0, $frames->frameOfPage(0)?->top);
+        self::assertSame(66.0, $frames->frameOfPage(7)?->top);
+    }
+
+    public function testRunningRowsNeedThreePagesAndAQuarterOfThePages(): void
+    {
+        $rowsOfPage = array_map(fn(int $index): array => [[$this->row($index < 3 ? 'Kopf 1' . $index : 'Seite ' . $index, 20.0)], [$this->row('Text ' . chr(65 + $index), 100.0)]], range(0, 19));
+
+        $runningRows = RunningRows::ofPages($rowsOfPage);
+
+        self::assertFalse($runningRows->isRunningFirstRow($rowsOfPage[0][0]));
+        self::assertTrue($runningRows->isRunningFirstRow($rowsOfPage[10][0]));
+        self::assertFalse($runningRows->isRunningLastRow($rowsOfPage[10][1]));
+    }
+
+    /**
+     * @return list<PageFragments>
+     */
+    private function pagesOfHeaderAndTableHead(): array
+    {
+        return array_map(fn(int $index): PageFragments => $this->page([
+            $this->row('Grosser Rat des Kantons Basel-Stadt, Kommission', 66.0, size: 14.0),
+            $this->row('Geltendes Recht Version Ratschlag', 100.0, size: 17.0, height: 23.0, bold: true),
+            ...$this->bodyRows(25, 139.0, (string) $index),
+        ]), range(0, 7));
+    }
+
+    /**
+     * @param list<PageFragments> $pages
+     */
+    private function analyse(array $pages): TextFrames
+    {
+        return new TextFrameAnalysis()->analyse($pages);
+    }
+
+    /**
+     * @param list<TextFragment> $fragments
+     */
+    private function page(array $fragments): PageFragments
+    {
+        return new PageFragments(892.0, 1262.0, $fragments);
+    }
+
+    /**
+     * @return list<TextFragment>
+     */
+    private function bodyRows(int $count, float $firstTop, string $variant): array
+    {
+        return array_map(fn(int $index): TextFragment => $this->row(self::BODY_TEXT . $variant . $index, $firstTop + $index * 20.0), range(0, $count - 1));
+    }
+
+    private function row(string $text, float $top, float $size = 17.0, float $height = 18.0, bool $bold = false, float $left = 100.0): TextFragment
+    {
+        return new TextFragment($text, false, false, $top, $left, 700.0, $height, $size, $bold);
+    }
+}

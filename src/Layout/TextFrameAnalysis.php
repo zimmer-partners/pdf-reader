@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PdfReader\Layout;
 
+use PdfReader\Profile\Conventions;
+
 /**
  * Measures where the text of a document stands on its pages: the top and the bottom edge (and the lateral edges) of the text,
  * separately for left-hand and right-hand pages.
@@ -81,8 +83,21 @@ final class TextFrameAnalysis
      */
     private const FULL_PAGE_SHARE = 0.8;
 
-    /** A page takes the frame of the document only if its height differs by at most this share from the usual page height (the A4 pages of one report differ by 1 pixel, a landscape page by 30 %). */
+    /**
+     * A running line at the edge of a page is set apart from the text behind it when the gap is larger than this many of its own heights
+     * (a letterhead 110 pixels above the address, a header 17 pixels high 40 above the table), or when it is set smaller.
+     */
+    private const MAX_GAP_TO_THE_EDGE_ROW_IN_OWN_HEIGHTS = 1.5;
+
+    /** A page belongs to the group of pages of one height if its height differs by at most this share from the first page of the group. */
     private const PAGE_HEIGHT_TOLERANCE_SHARE = 0.02;
+
+    private readonly PageNumberForm $pageNumberForm;
+
+    public function __construct(Conventions $conventions = new Conventions())
+    {
+        $this->pageNumberForm = new PageNumberForm($conventions);
+    }
 
     /**
      * @param list<PageFragments> $pages
@@ -92,32 +107,128 @@ final class TextFrameAnalysis
         $rowsOfPage = array_map(static fn(PageFragments $page): array => FragmentRows::of($page->fragments), $pages);
         $repeatedRowPositions = RepeatedRowPositions::ofPages($rowsOfPage);
         $footnoteRowFinder = new FootnoteRowFinder($repeatedRowPositions);
+        $runningRows = RunningRows::ofPages($rowsOfPage);
 
         $documentStyle = BodyTextStyle::ofPages($pages);
+        $runningRowsOfPage = [];
         $measuredFrameOfPage = [];
 
         foreach ($pages as $pageIndex => $page) {
-            $measuredFrameOfPage[] = $this->measureFrameOfPage($page, $rowsOfPage[$pageIndex], $footnoteRowFinder, $repeatedRowPositions, $documentStyle);
+            $runningRowsOfPage[] = $this->findRunningRows($rowsOfPage[$pageIndex], $runningRows);
+            $measuredFrameOfPage[] = $this->measureFrameOfPage($page, $this->cutRunningRows($rowsOfPage[$pageIndex], $runningRowsOfPage[$pageIndex]), $footnoteRowFinder, $repeatedRowPositions, $documentStyle);
         }
 
-        $documentFrameOfParity = $this->measureDocumentFrameOfEachParity($measuredFrameOfPage);
-        $usualHeight = $this->findUsualPageHeight($pages);
+        $groupOfPage = $this->groupPagesByHeight($pages);
+        $documentFrameOfGroup = $this->measureDocumentFrameOfEachGroup($measuredFrameOfPage, $groupOfPage);
         $appliedFrameOfPage = [];
 
-        foreach ($pages as $pageIndex => $page) {
+        foreach (array_keys($pages) as $pageIndex) {
             $appliedFrameOfPage[] = $this->decideFrameOfPage(
                 $measuredFrameOfPage[$pageIndex],
-                $documentFrameOfParity[$pageIndex % 2],
-                $this->hasUsualHeight($page, $usualHeight),
+                $documentFrameOfGroup[$groupOfPage[$pageIndex]][$pageIndex % 2] ?? null,
             );
         }
 
-        return TextFrames::ofPages($appliedFrameOfPage, $measuredFrameOfPage);
+        return TextFrames::ofPages($appliedFrameOfPage, $measuredFrameOfPage, $runningRowsOfPage);
     }
 
-    private function decideFrameOfPage(?PageFrame $measuredFrame, ?PageFrame $documentFrame, bool $hasUsualHeight): ?PageFrame
+    /**
+     * A page of a group that has no frame of its document (fewer than three pages of its height with text) takes only its own measure.
+     */
+    /**
+     * The outermost rows of a page that are running lines: the first or last row whose text is the first or last row of enough pages
+     * (`RunningRows`), if it is set apart from the text behind it; and a page number (a form of the conventions) in the outermost
+     * row, which needs no gap when its text runs on enough pages.
+     *
+     * @param list<non-empty-list<TextFragment>> $rows the rows of the page from top to bottom
+     *
+     * @return list<RunningRowMark>
+     */
+    private function findRunningRows(array $rows, RunningRows $runningRows): array
     {
-        if (!$hasUsualHeight || $documentFrame === null) {
+        if (count($rows) < 2) {
+            return [];
+        }
+
+        $first = $rows[0];
+        $last = $rows[array_key_last($rows)];
+        $marks = [];
+
+        if ($this->isRunningEdgeRow($first, $rows[1], $runningRows->isRunningFirstRow($first), true)) {
+            $marks[] = new RunningRowMark(RowMeasure::topOf($first), RowMeasure::bottomOf($first), true, $this->isPageNumberRow($first));
+        }
+
+        if ($this->isRunningEdgeRow($last, $rows[array_key_last($rows) - 1], $runningRows->isRunningLastRow($last), false)) {
+            $marks[] = new RunningRowMark(RowMeasure::topOf($last), RowMeasure::bottomOf($last), false, $this->isPageNumberRow($last));
+        }
+
+        return $marks;
+    }
+
+    /**
+     * @param non-empty-list<TextFragment> $edgeRow
+     * @param non-empty-list<TextFragment> $rowBehind the row behind the edge row, towards the text
+     */
+    private function isRunningEdgeRow(array $edgeRow, array $rowBehind, bool $hasRunningText, bool $isHeader): bool
+    {
+        $isPageNumber = $this->isPageNumberRow($edgeRow);
+
+        if ($isPageNumber && !$isHeader && RowMeasure::continuesTheLineAbove($edgeRow, $rowBehind, RowMeasure::bottomOf($rowBehind) - RowMeasure::topOf($rowBehind))) {
+            return false;
+        }
+
+        if ($isPageNumber && $hasRunningText) {
+            return true;
+        }
+
+        if (!$isPageNumber && !($hasRunningText && RowMeasure::hasLettersOfRunningText($edgeRow))) {
+            return false;
+        }
+
+        return $this->isSetApartFrom($edgeRow, $rowBehind);
+    }
+
+    /**
+     * A row is set apart from the row behind it when a gap of more than one and a half of its own heights separates them or when
+     * it is set smaller; a heading repeated as the first row of the page and followed closely by text of its size is part of the text
+     * (the table title of zh budget p4 to p11).
+     *
+     * @param non-empty-list<TextFragment> $edgeRow
+     * @param non-empty-list<TextFragment> $rowBehind
+     */
+    private function isSetApartFrom(array $edgeRow, array $rowBehind): bool
+    {
+        $height = RowMeasure::bottomOf($edgeRow) - RowMeasure::topOf($edgeRow);
+        $gap = RowMeasure::topOf($rowBehind) >= RowMeasure::bottomOf($edgeRow)
+            ? RowMeasure::topOf($rowBehind) - RowMeasure::bottomOf($edgeRow)
+            : RowMeasure::topOf($edgeRow) - RowMeasure::bottomOf($rowBehind);
+
+        return $gap > self::MAX_GAP_TO_THE_EDGE_ROW_IN_OWN_HEIGHTS * $height
+            || RowMeasure::largestFontSizeOf($edgeRow) < RowMeasure::largestFontSizeOf($rowBehind);
+    }
+
+    /**
+     * @param non-empty-list<TextFragment> $row
+     */
+    private function isPageNumberRow(array $row): bool
+    {
+        return $this->pageNumberForm->read(RowMeasure::textOf($row)) !== null;
+    }
+
+    /**
+     * @param list<non-empty-list<TextFragment>> $rows
+     * @param list<RunningRowMark> $marks
+     *
+     * @return list<non-empty-list<TextFragment>>
+     */
+    private function cutRunningRows(array $rows, array $marks): array
+    {
+        return array_values(array_filter($rows, static fn(array $row): bool => !array_any($marks, static fn(RunningRowMark $mark): bool => $mark->top === RowMeasure::topOf($row) && $mark->bottom === RowMeasure::bottomOf($row))));
+    }
+
+    private function decideFrameOfPage(?PageFrame $measuredFrame, ?PageFrame $documentFrame): ?PageFrame
+    {
+        if ($documentFrame === null) {
             return $measuredFrame;
         }
 
@@ -137,7 +248,7 @@ final class TextFrameAnalysis
     }
 
     /**
-     * @param list<non-empty-list<TextFragment>> $rows
+     * @param list<non-empty-list<TextFragment>> $rows the rows of the page without its running lines
      *
      * @return ?PageFrame the frame measured on this page; null if the page has too little body text
      */
@@ -530,29 +641,56 @@ final class TextFrameAnalysis
 
     /**
      * @param list<?PageFrame> $measuredFrameOfPage
+     * @param list<int> $groupOfPage
      *
-     * @return array{?PageFrame, ?PageFrame} the document frame of the even and of the odd page indexes
+     * @return array<int, array{?PageFrame, ?PageFrame}> by group, the document frame of the even and of the odd page indexes
      */
-    private function measureDocumentFrameOfEachParity(array $measuredFrameOfPage): array
+    private function measureDocumentFrameOfEachGroup(array $measuredFrameOfPage, array $groupOfPage): array
     {
-        $framesOfParity = [[], []];
-        $allFrames = [];
+        $framesOfGroupAndParity = [];
+        $allFramesOfGroup = [];
 
         foreach ($measuredFrameOfPage as $pageIndex => $frame) {
             if ($frame !== null) {
-                $framesOfParity[$pageIndex % 2][] = $frame;
-                $allFrames[] = $frame;
+                $framesOfGroupAndParity[$groupOfPage[$pageIndex]][$pageIndex % 2][] = $frame;
+                $allFramesOfGroup[$groupOfPage[$pageIndex]][] = $frame;
             }
         }
 
-        if (count($allFrames) < self::MIN_PAGES_FOR_DOCUMENT_FRAME) {
-            return [null, null];
+        $documentFrameOfGroup = [];
+
+        foreach ($allFramesOfGroup as $group => $allFrames) {
+            $documentFrameOfGroup[$group] = count($allFrames) < self::MIN_PAGES_FOR_DOCUMENT_FRAME
+                ? [null, null]
+                : [
+                    $this->takeMedianFrame($this->chooseFramesOfDocumentFrame($framesOfGroupAndParity[$group][0] ?? [], $allFrames)),
+                    $this->takeMedianFrame($this->chooseFramesOfDocumentFrame($framesOfGroupAndParity[$group][1] ?? [], $allFrames)),
+                ];
         }
 
-        return array_map(
-            fn(array $frames): PageFrame => $this->takeMedianFrame($this->keepFullPages(count($frames) >= self::MIN_PAGES_FOR_DOCUMENT_FRAME ? $frames : $allFrames)),
-            $framesOfParity,
-        );
+        return $documentFrameOfGroup;
+    }
+
+    /**
+     * The full pages of the parity, if there are enough; else all pages of the parity (a letter of few pages: the first page with
+     * its letterhead must not set the frame alone); else the full pages of all pages, else all.
+     *
+     * @param list<PageFrame> $framesOfParity
+     * @param non-empty-list<PageFrame> $allFrames
+     *
+     * @return non-empty-list<PageFrame>
+     */
+    private function chooseFramesOfDocumentFrame(array $framesOfParity, array $allFrames): array
+    {
+        if (count($framesOfParity) >= self::MIN_PAGES_FOR_DOCUMENT_FRAME) {
+            $fullFrames = $this->keepFullPages($framesOfParity);
+
+            return count($fullFrames) >= self::MIN_PAGES_FOR_DOCUMENT_FRAME ? $fullFrames : $framesOfParity;
+        }
+
+        $fullFrames = $this->keepFullPages($allFrames);
+
+        return count($fullFrames) >= self::MIN_PAGES_FOR_DOCUMENT_FRAME ? $fullFrames : $allFrames;
     }
 
     /**
@@ -587,25 +725,30 @@ final class TextFrameAnalysis
     }
 
     /**
+     * Pages of one height (within the tolerance) form a group: the A4 pages of one report differ by 1 pixel, a landscape page by
+     * 30 %. Every group with enough pages gets a frame of its own.
+     *
      * @param list<PageFragments> $pages
+     *
+     * @return list<int> the group of every page
      */
-    private function findUsualPageHeight(array $pages): float
+    private function groupPagesByHeight(array $pages): array
     {
-        $pageCountOfHeight = [];
+        $heightOfGroup = [];
+        $groupOfPage = [];
 
         foreach ($pages as $page) {
-            $key = (string) round($page->height);
-            $pageCountOfHeight[$key] = ($pageCountOfHeight[$key] ?? 0) + 1;
+            $group = array_find_key($heightOfGroup, fn(float $height): bool => abs($page->height - $height) <= self::PAGE_HEIGHT_TOLERANCE_SHARE * $height);
+
+            if ($group === null) {
+                $group = count($heightOfGroup);
+                $heightOfGroup[$group] = $page->height;
+            }
+
+            $groupOfPage[] = $group;
         }
 
-        arsort($pageCountOfHeight);
-
-        return (float) array_key_first($pageCountOfHeight);
-    }
-
-    private function hasUsualHeight(PageFragments $page, float $usualHeight): bool
-    {
-        return abs($page->height - $usualHeight) <= self::PAGE_HEIGHT_TOLERANCE_SHARE * $usualHeight;
+        return $groupOfPage;
     }
 
     /**

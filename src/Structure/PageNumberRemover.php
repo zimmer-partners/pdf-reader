@@ -62,6 +62,8 @@ final class PageNumberRemover implements StructureStage
                 if ($this->isRemovedWithItsMark($draft, $item, $markedLines[$position], $restKeys)) {
                     continue;
                 }
+            } elseif ($zone->isRunningPageNumber($item)) {
+                continue;
             } elseif ($item->line !== null && $zone->contains($item) && $repeatedLines->includes($item->line->text) && (!$this->carriesBareNumber($item->line) || $repeatedLines->includesExactly($item->line->text))) {
                 continue;
             }

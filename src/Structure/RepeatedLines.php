@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PdfReader\Structure;
 
+use PdfReader\Layout\RunningRows;
+
 /**
  * The lines in the header or footer zone that appear on enough pages to count as running: on at least three pages and
  * on at least a quarter of all pages, because a document merged from several PDFs carries the header of its first part
@@ -13,8 +15,8 @@ namespace PdfReader\Structure;
  */
 final readonly class RepeatedLines
 {
-    private const MIN_REPEATING_PAGES = 3;
-    private const MIN_REPEATING_SHARE = 0.25;
+    private const MIN_REPEATING_PAGES = RunningRows::MIN_PAGES;
+    private const MIN_REPEATING_SHARE = RunningRows::MIN_SHARE_OF_PAGES;
 
     /**
      * @param array<string, array<int, true>> $pagesByKey  for every line in a zone the pages it appears on
@@ -64,6 +66,6 @@ final readonly class RepeatedLines
      */
     public static function keyOf(string $text): string
     {
-        return (string) preg_replace('/\d+/u', '0', mb_strtolower($text));
+        return RunningRows::keyOfText($text);
     }
 }

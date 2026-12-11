@@ -11,6 +11,8 @@ use PdfReader\Layout\PageNumberingScheme;
 use PdfReader\Layout\PageNumberSide;
 use PdfReader\Layout\PageNumberZone;
 use PdfReader\Layout\PdfLayout;
+use PdfReader\Layout\RunningRowMark;
+use PdfReader\Layout\TextFrames;
 use PdfReader\Structure\PageNumberRemover;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Tests\Support\LayoutBuilder;
@@ -221,6 +223,21 @@ final class PageNumberRemoverTest extends TestCase
         }
 
         self::assertNotContains('§ 5k Fonds für Innovation', $this->texts($this->remove($pages, frameTop: 160.0)));
+    }
+
+    public function testRemovesALoneNumberThatTheTextFrameFoundAsTheRunningPageNumberOfItsPage(): void
+    {
+        $pages = [
+            [[...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), $this->bare('2', 1201.0)], new PageNumbers()],
+            [[...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), $this->bare('7', 1201.0)], new PageNumbers()],
+        ];
+        $layoutPages = array_map(static fn(array $page) => LayoutBuilder::page($page[0]), $pages);
+        $marks = [[new RunningRowMark(1201.0, 1214.0, false, true)], []];
+        $layout = new PdfLayout($layoutPages, textFrames: TextFrames::ofPages([null, null], [], $marks));
+
+        $texts = $this->texts((new PageNumberRemover())->apply(StructureDraft::fromLayout($layout)));
+
+        self::assertSame(['Fliesstext', 'Fliesstext', '7'], $texts);
     }
 
     public function testRemovesNothingThroughAZoneWhenTheLayoutHasNoFrames(): void

@@ -18,19 +18,22 @@ final readonly class TextFrames
     /**
      * @param list<?PageFrame> $appliedFrameOfPage by page index; null = the page has no frame
      * @param list<?PageFrame> $measuredFrameOfPage by page index; the frame measured on the page itself, null for a page with too little body text
+     * @param list<list<RunningRowMark>> $runningRowsOfPage by page index; the running lines found by the identity of their text, which are page furniture whether the page has a frame or not
      */
     private function __construct(
         private array $appliedFrameOfPage,
         private array $measuredFrameOfPage,
+        private array $runningRowsOfPage,
     ) {}
 
     /**
      * @param list<?PageFrame> $appliedFrameOfPage by page index; null = the page has no frame
      * @param list<?PageFrame> $measuredFrameOfPage by page index; only a page in this list has a footnote area
+     * @param list<list<RunningRowMark>> $runningRowsOfPage by page index
      */
-    public static function ofPages(array $appliedFrameOfPage, array $measuredFrameOfPage = []): self
+    public static function ofPages(array $appliedFrameOfPage, array $measuredFrameOfPage = [], array $runningRowsOfPage = []): self
     {
-        return new self($appliedFrameOfPage, $measuredFrameOfPage);
+        return new self($appliedFrameOfPage, $measuredFrameOfPage, $runningRowsOfPage);
     }
 
     public function hasFrame(int $pageIndex): bool
@@ -51,18 +54,41 @@ final readonly class TextFrames
         return $this->measuredFrameOfPage[$pageIndex] ?? null;
     }
 
+    /**
+     * Above the text, or a running header of the page (found by the identity of its text, also on a page without a frame).
+     */
     public function isInHeaderZone(int $pageIndex, float $lineTop, float $lineHeight): bool
     {
         $frame = $this->frameOfPage($pageIndex);
+        $center = self::centerOf($lineTop, $lineHeight);
 
-        return $frame !== null && self::centerOf($lineTop, $lineHeight) < $frame->top;
+        return ($frame !== null && $center < $frame->top) || $this->isRunningRow($pageIndex, $center, true);
     }
 
+    /**
+     * Below the text, or a running footer of the page (found by the identity of its text, also on a page without a frame).
+     */
     public function isInFooterZone(int $pageIndex, float $lineTop, float $lineHeight): bool
     {
         $frame = $this->frameOfPage($pageIndex);
+        $center = self::centerOf($lineTop, $lineHeight);
 
-        return $frame !== null && self::centerOf($lineTop, $lineHeight) > $frame->textBottom;
+        return ($frame !== null && $center > $frame->textBottom) || $this->isRunningRow($pageIndex, $center, false);
+    }
+
+    /**
+     * A running line that is a page number (the outermost row of the page, read by the forms of the conventions).
+     */
+    public function isRunningPageNumber(int $pageIndex, float $lineTop, float $lineHeight): bool
+    {
+        $center = self::centerOf($lineTop, $lineHeight);
+
+        return array_any($this->runningRowsOfPage[$pageIndex] ?? [], static fn(RunningRowMark $mark): bool => $mark->isPageNumber && $mark->contains($center));
+    }
+
+    private function isRunningRow(int $pageIndex, float $center, bool $isHeader): bool
+    {
+        return array_any($this->runningRowsOfPage[$pageIndex] ?? [], static fn(RunningRowMark $mark): bool => $mark->isHeader === $isHeader && $mark->contains($center));
     }
 
     /**
