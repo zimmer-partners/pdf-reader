@@ -95,7 +95,6 @@ final readonly class FootnoteRowFinder
 
         return mb_strlen($text) >= self::MIN_FOOTNOTE_START_CHARACTERS
             && $this->startsWithFootnoteNumberOrSymbol($text)
-            && !$this->isPageForm($row)
             && !$this->isRunningFooter($row)
             && !RowMeasure::hasGapWiderThan($row, self::COLUMN_GAP_IN_LINE_HEIGHTS * $bodyLineHeight)
             && $this->countNumbersAtTheStartOfAColumn($row, $bodyLineHeight) < 2;

@@ -55,6 +55,13 @@ final class BodyTextStyleTest extends TestCase
         self::assertEquals(new BodyTextStyle(17), BodyTextStyle::ofPage($pages[1], $documentStyle));
     }
 
+    public function testTheFirstPageWithOnlyTheLetterHeadInTheDocumentStyleKeepsItsOwnSmallerStyle(): void
+    {
+        $pages = LayoutFixture::wholePages('gr-26.5287.02-p1-p6');
+
+        self::assertEquals(new BodyTextStyle(15), BodyTextStyle::ofPage($pages[0], BodyTextStyle::ofPages($pages)));
+    }
+
     public function testAQuotedPassageOfTheSecondRealDocumentIsTreatedTheSameWay(): void
     {
         $pages = LayoutFixture::wholePages('gr-26.5365.02-p1-p8');

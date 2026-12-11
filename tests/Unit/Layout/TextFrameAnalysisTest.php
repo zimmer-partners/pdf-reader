@@ -234,6 +234,188 @@ final class TextFrameAnalysisTest extends TestCase
         self::assertTrue($frames->isInFooterZone(2, 1193.0, 18.0), 'page number 1');
     }
 
+    public function testAHeadingFollowedByAGapOfLessThanTwiceTheRunGapKeepsTheLineAfterItInTheText(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(20, variant: chr(65 + $pageIndex)),
+            $this->row('Schluss ' . chr(65 + $pageIndex), top: 520.0, fontSize: 22.0, height: 24.0, bold: true),
+            $this->row('Basel, im Mai ' . chr(65 + $pageIndex), top: 624.0),
+        ]));
+
+        self::assertSame(642.0, $frames->measuredFrameOfPage(3)?->textBottom);
+    }
+
+    public function testASmallRowAtTwoThirdsOfALineHeightBelowTheTextIsPartOfTheText(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(20, variant: chr(65 + $pageIndex)),
+            $this->row('Quelle ' . chr(65 + $pageIndex), top: 512.0, fontSize: 12.0, height: 14.0),
+        ]));
+
+        self::assertSame(526.0, $frames->measuredFrameOfPage(3)?->textBottom);
+    }
+
+    public function testAPageWithFourBodyRowsHasNoFrameAndOneWithFiveHas(): void
+    {
+        $frames = $this->analyse([
+            $this->page($this->bodyRows(4)),
+            $this->page($this->bodyRows(5)),
+        ]);
+
+        self::assertNull($frames->measuredFrameOfPage(0));
+        self::assertNotNull($frames->measuredFrameOfPage(1));
+    }
+
+    public function testARunOfTwoBodyRowsAfterAGapIsPartOfTheText(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(20, variant: chr(65 + $pageIndex)),
+            ...$this->bodyRows(2, firstTop: 568.0, variant: 'Z' . chr(65 + $pageIndex)),
+        ]));
+
+        self::assertSame(606.0, $frames->measuredFrameOfPage(3)?->textBottom);
+    }
+
+    public function testExactlyThreePagesWithBodyTextGiveTheDocumentFrameToAPageWithoutText(): void
+    {
+        $frames = $this->analyse($this->pagesLike(4, fn(int $pageIndex): array => $pageIndex < 3
+            ? $this->bodyRows(20, variant: chr(65 + $pageIndex))
+            : $this->bodyRows(2, variant: 'Z')));
+
+        self::assertSame(100.0, $frames->frameOfPage(3)?->top);
+    }
+
+    public function testAPageThatIsOnePointFivePercentTallerStillTakesTheDocumentFrameButOneThatIsThreePercentTallerDoesNot(): void
+    {
+        $tall = fn(float $height): PageFragments => new PageFragments(892.0, $height, $this->bodyRows(3));
+        $full = fn(int $pageIndex): PageFragments => $this->page($this->bodyRows(20, variant: chr(65 + $pageIndex)));
+        $frames = $this->analyse([$full(0), $full(1), $full(2), $full(3), $full(4), $tall(1262.0 * 1.015), $tall(1262.0 * 1.03)]);
+
+        self::assertNotNull($frames->frameOfPage(5));
+        self::assertNull($frames->frameOfPage(6));
+    }
+
+    public function testThreeSmallRowsAfterAGapBelowTheTextAreNoText(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(20, variant: chr(65 + $pageIndex)),
+            ...array_map(fn(int $k): TextFragment => $this->row('Zeile ' . $k . chr(65 + $pageIndex), top: 540.0 + $k * 16.0, fontSize: 10.0, height: 14.0), range(0, 2)),
+        ]));
+
+        self::assertSame(498.0, $frames->measuredFrameOfPage(3)?->textBottom);
+    }
+
+    public function testAHeaderOfThreeRepeatedRowsIsCutAndOneOfFourIsNot(): void
+    {
+        $header = fn(int $rowCount, int $pageIndex): array => array_map(
+            fn(int $k): TextFragment => $this->row('Kopf ' . $k . chr(65 + $k) . ' fest', top: 20.0 + $k * 18.0, fontSize: 12.0, height: 14.0),
+            range(0, $rowCount - 1),
+        );
+        $three = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [...$header(3, $pageIndex), ...$this->bodyRows(20, firstTop: 110.0, variant: chr(65 + $pageIndex))]));
+        $four = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [...$header(4, $pageIndex), ...$this->bodyRows(20, firstTop: 110.0, variant: chr(65 + $pageIndex))]));
+
+        self::assertSame(110.0, $three->measuredFrameOfPage(3)?->top);
+        self::assertSame(20.0, $four->measuredFrameOfPage(3)?->top);
+    }
+
+    public function testATitleBlockOfSevenRowsAboveTheTextIsNoPartOfTheText(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...array_map(fn(int $k): TextFragment => $this->row('Titelzeile ' . $k . chr(65 + $pageIndex), top: 20.0 + $k * 30.0, fontSize: 24.0, height: 26.0), range(0, 6)),
+            ...$this->bodyRows(20, firstTop: 400.0, variant: chr(65 + $pageIndex)),
+        ]));
+
+        self::assertSame(400.0, $frames->measuredFrameOfPage(3)?->top);
+    }
+
+    public function testPagesWithAnEighthLessTextStillCountAsFullPagesForTheDocumentFrame(): void
+    {
+        $frames = $this->analyse($this->pagesLike(11, fn(int $pageIndex): array => match (true) {
+            $pageIndex === 10 => $this->bodyRows(3),
+            $pageIndex < 4 && $pageIndex % 2 === 0 => $this->bodyRows(30, variant: chr(65 + $pageIndex)),
+            default => $this->bodyRows(26, variant: chr(65 + $pageIndex)),
+        }));
+
+        self::assertSame(618.0, $frames->frameOfPage(10)?->bodyBottom);
+    }
+
+    public function testAFootnoteNumberOfTwoDigitsStartsAFootnoteButOneOfFourDigitsDoesNot(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(30, variant: chr(65 + $pageIndex)),
+            $this->row('12 Fussnote ' . str_repeat(chr(65 + $pageIndex), 5), top: 720.0, fontSize: 10.0, height: 12.0),
+        ]));
+        $four = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(30, variant: chr(65 + $pageIndex)),
+            $this->row('1234 Fussnote ' . str_repeat(chr(65 + $pageIndex), 5), top: 720.0, fontSize: 10.0, height: 12.0),
+        ]));
+
+        self::assertTrue($frames->isInFootnoteArea(0, 720.0, 12.0));
+        self::assertFalse($four->isInFootnoteArea(0, 720.0, 12.0));
+    }
+
+    public function testASecondFootnoteRowAtOneLineHeightContinuesTheFootnotesButOneAtThreeDoesNot(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(30, variant: chr(65 + $pageIndex)),
+            $this->row($this->footnoteText($pageIndex), top: 720.0, fontSize: 10.0, height: 12.0),
+            $this->row('2 Zweite Fussnote ' . str_repeat(chr(65 + $pageIndex), 5), top: 745.0, fontSize: 10.0, height: 12.0),
+            $this->row('3 Dritte Fussnote ' . str_repeat(chr(65 + $pageIndex), 5), top: 800.0, fontSize: 10.0, height: 12.0),
+        ]));
+
+        self::assertTrue($frames->isInFootnoteArea(0, 745.0, 12.0));
+        self::assertFalse($frames->isInFootnoteArea(0, 800.0, 12.0));
+    }
+
+    public function testARowWithTwoFragmentsFiveLineHeightsApartIsATableRowButOneAtOneAndAHalfIsAFootnote(): void
+    {
+        $wide = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(30, variant: chr(65 + $pageIndex)),
+            new TextFragment('1 Fussnote ' . str_repeat(chr(65 + $pageIndex), 5), false, false, 720.0, 100.0, 200.0, 12.0, 10.0, false),
+            new TextFragment('Rest ' . chr(65 + $pageIndex), false, false, 720.0, 300.0, 400.0, 12.0, 10.0, false),
+        ]));
+        $near = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(30, variant: chr(65 + $pageIndex)),
+            new TextFragment('1 Fussnote ' . str_repeat(chr(65 + $pageIndex), 5), false, false, 720.0, 100.0, 200.0, 12.0, 10.0, false),
+            new TextFragment('Rest ' . chr(65 + $pageIndex), false, false, 720.0, 218.0, 400.0, 12.0, 10.0, false),
+        ]));
+
+        self::assertFalse($wide->isInFootnoteArea(0, 720.0, 12.0));
+        self::assertTrue($near->isInFootnoteArea(0, 720.0, 12.0));
+    }
+
+    public function testARepeatedFooterWithLettersEndsTheChainOfFootnotes(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(30, variant: chr(65 + $pageIndex)),
+            $this->row($this->footnoteText($pageIndex), top: 720.0, fontSize: 10.0, height: 12.0),
+            $this->row($pageIndex . ' Geschäftsbericht 2025', top: 735.0, fontSize: 10.0, height: 12.0),
+        ]));
+
+        self::assertSame(732.0, $frames->measuredFrameOfPage(0)?->textBottom);
+        self::assertFalse($frames->isInFootnoteArea(0, 735.0, 12.0));
+    }
+
+    public function testAShortRepeatedReferenceUnderTheTextStaysAFootnote(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(30, variant: chr(65 + $pageIndex)),
+            $this->row($pageIndex . ') SG ' . $pageIndex . '.1', top: 720.0, fontSize: 10.0, height: 12.0),
+        ]));
+
+        self::assertTrue($frames->isInFootnoteArea(0, 720.0, 12.0));
+    }
+
+    public function testASmallRowDirectlyAbove40PixelsIsNoTextWhenItDoesNotRepeat(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            $this->row('Kopf ' . str_repeat(chr(65 + $pageIndex), 4), top: 40.0, fontSize: 12.0, height: 14.0),
+            ...$this->bodyRows(20, firstTop: 94.0, variant: chr(65 + $pageIndex)),
+        ]));
+
+        self::assertSame(94.0, $frames->measuredFrameOfPage(3)?->top);
+    }
+
     public function testASmallLineFarAboveTheTextIsStillNoText(): void
     {
         $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
