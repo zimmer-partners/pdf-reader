@@ -112,6 +112,21 @@ final class TextFrameAnalysisTest extends TestCase
         self::assertFalse($frames->isInHeaderZone(3, 100.0, 36.0));
     }
 
+    public function testALargePageNumeralAboveTheHeadingOfAChapterOpenerIsNoHeadingAndStaysOutsideTheFrame(): void
+    {
+        // gr-26.0720.01 page 10: the numeral "10" is set in 53 px, larger than any heading, but it is a page number;
+        // it stands on one page only (the other pages of the document have none), so no repetition peels it.
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => $pageIndex !== 3 ? $this->bodyRows(20, firstTop: 174.0) : [
+            new TextFragment('10', false, false, 16.0, 38.0, 95.0, 53.0, 53.0, false),
+            new TextFragment('Geschäftsbericht 2025', false, false, 38.0, 171.0, 261.0, 11.0, 9.0, false),
+            $this->row('Mitarbeiter', top: 109.0, fontSize: 34.0, height: 36.0),
+            ...$this->bodyRows(20, firstTop: 174.0),
+        ]));
+
+        self::assertSame(109.0, $frames->measuredFrameOfPage(3)?->top);
+        self::assertTrue($frames->isInHeaderZone(3, 16.0, 53.0));
+    }
+
     public function testABoldTitleFarAboveTheTextIsPartOfTheText(): void
     {
         $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [

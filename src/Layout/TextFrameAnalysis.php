@@ -294,12 +294,20 @@ final class TextFrameAnalysis
     }
 
     /**
+     * Bare numbers do not make a heading however large they are set: they are page numbers; the size of a row is that of its other fragments.
+     *
      * @param non-empty-list<TextFragment> $row
      */
     private function isHeadingRow(array $row, BodyTextStyle $bodyStyle): bool
     {
-        return RowMeasure::largestFontSizeOf($row) >= self::HEADING_SIZE_FACTOR * $bodyStyle->fontSizeInPixels
-            || array_all($row, static fn(TextFragment $fragment): bool => $fragment->bold);
+        $words = $this->withoutBareNumbers($row);
+
+        if ($words === []) {
+            return false;
+        }
+
+        return max(array_map(static fn(TextFragment $fragment): float => $fragment->fontSize, $words)) >= self::HEADING_SIZE_FACTOR * $bodyStyle->fontSizeInPixels
+            || array_all($words, static fn(TextFragment $fragment): bool => $fragment->bold);
     }
 
     /**
@@ -411,7 +419,21 @@ final class TextFrameAnalysis
      */
     private function isSetSmallerThan(array $row, BodyTextStyle $bodyStyle): bool
     {
-        return (int) round(RowMeasure::largestFontSizeOf($row)) < $bodyStyle->fontSizeInPixels;
+        $words = $this->withoutBareNumbers($row);
+
+        return $words === [] || (int) round(RowMeasure::largestFontSizeOf($words)) < $bodyStyle->fontSizeInPixels;
+    }
+
+    /**
+     * Bare numbers (a page number set in a large size) do not decide how large a row is set.
+     *
+     * @param non-empty-list<TextFragment> $row
+     *
+     * @return list<TextFragment>
+     */
+    private function withoutBareNumbers(array $row): array
+    {
+        return array_values(array_filter($row, static fn(TextFragment $fragment): bool => preg_match('/^\\s*\\d{1,4}\\s*$/', $fragment->text) !== 1));
     }
 
     /**
