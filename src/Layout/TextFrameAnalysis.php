@@ -42,6 +42,9 @@ final class TextFrameAnalysis
      */
     private const MAX_GAP_TO_THE_BODY_ROW_AT_THE_EDGE_IN_LINE_HEIGHTS = 1.5;
 
+    /** A run of heading rows (a title of one to three lines) that stands far above the text still belongs to it. */
+    private const MAX_ROWS_OF_A_HEADING_RUN = 3;
+
     /**
      * A running header or footer has at most this many rows ("Anhang 2" and "Budgetentwurf 2027", or a page number); a block
      * of repeating rows that is longer is text that happens to stand at the same height on many pages (a form, a table head).
@@ -222,11 +225,43 @@ final class TextFrameAnalysis
             return [];
         }
 
-        $runsOfTextArea = array_slice($runs, $indexesOfRunsThatCount[0], $indexesOfRunsThatCount[array_key_last($indexesOfRunsThatCount)] - $indexesOfRunsThatCount[0] + 1);
+        $firstRunIndex = $this->includeHeadingRunsAbove($runs, $indexesOfRunsThatCount[0], $bodyStyle);
+        $runsOfTextArea = array_slice($runs, $firstRunIndex, $indexesOfRunsThatCount[array_key_last($indexesOfRunsThatCount)] - $firstRunIndex + 1);
 
         $rowsOfTextArea = $this->cutRowsFarBelowTheLastBodyRow(array_merge(...$runsOfTextArea), $bodyStyle, $bodyLineHeight);
 
         return $this->cutSmallRowsFarAboveTheFirstBodyRow($rowsOfTextArea, $bodyStyle, $bodyLineHeight);
+    }
+
+    /**
+     * The title of a page stands far above its text (a chapter opener): the runs above the first run that counts, as far as
+     * they consist of nothing but few rows set at heading size, belong to the text.
+     *
+     * @param list<list<non-empty-list<TextFragment>>> $runs
+     *
+     * @return int the index of the first run of the text area
+     */
+    private function includeHeadingRunsAbove(array $runs, int $firstRunIndex, BodyTextStyle $bodyStyle): int
+    {
+        while ($firstRunIndex > 0 && $this->isRunOfHeadingRows($runs[$firstRunIndex - 1], $bodyStyle)) {
+            --$firstRunIndex;
+        }
+
+        return $firstRunIndex;
+    }
+
+    /**
+     * @param list<non-empty-list<TextFragment>> $run
+     */
+    private function isRunOfHeadingRows(array $run, BodyTextStyle $bodyStyle): bool
+    {
+        foreach ($run as $row) {
+            if (RowMeasure::largestFontSizeOf($row) < self::HEADING_SIZE_FACTOR * $bodyStyle->fontSizeInPixels) {
+                return false;
+            }
+        }
+
+        return count($run) <= self::MAX_ROWS_OF_A_HEADING_RUN;
     }
 
     /**

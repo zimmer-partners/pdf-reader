@@ -101,6 +101,27 @@ final class TextFrameAnalysisTest extends TestCase
         self::assertSame(518.0, $frames->measuredFrameOfPage(3)?->textBottom);
     }
 
+    public function testAPageHeadingFarAboveTheTextIsPartOfTheText(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            $this->row('Editorial ' . chr(65 + $pageIndex), top: 100.0, fontSize: 34.0, height: 36.0),
+            ...$this->bodyRows(20, firstTop: 320.0),
+        ]));
+
+        self::assertSame(100.0, $frames->measuredFrameOfPage(3)?->top);
+        self::assertFalse($frames->isInHeaderZone(3, 100.0, 36.0));
+    }
+
+    public function testASmallLineFarAboveTheTextIsStillNoText(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            $this->row('Bericht ' . chr(65 + $pageIndex), top: 100.0, fontSize: 10.0, height: 12.0),
+            ...$this->bodyRows(20, firstTop: 320.0),
+        ]));
+
+        self::assertSame(320.0, $frames->measuredFrameOfPage(3)?->top);
+    }
+
     public function testALonelyRowSetLikeTheBodyAboveTheTextIsNoTextAndStaysInTheHeaderZone(): void
     {
         $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
