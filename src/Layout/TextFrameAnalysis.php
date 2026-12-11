@@ -415,7 +415,7 @@ final class TextFrameAnalysis
         }
 
         return max(array_map(static fn(TextFragment $fragment): float => $fragment->fontSize, $words)) >= self::HEADING_SIZE_FACTOR * $bodyStyle->fontSizeInPixels
-            || array_all($words, static fn(TextFragment $fragment): bool => $fragment->bold);
+            || (array_all($words, static fn(TextFragment $fragment): bool => $fragment->bold) && !$this->isSetSmallerThan($row, $bodyStyle));
     }
 
     /**

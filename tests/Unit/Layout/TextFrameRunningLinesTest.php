@@ -105,6 +105,22 @@ final class TextFrameRunningLinesTest extends TestCase
         self::assertSame(174.0, $frames->measuredFrameOfPage(4)?->top);
     }
 
+    public function testABoldRowSetSmallerThanTheBodyFarAboveTheTextIsNoHeading(): void
+    {
+        // bs-budget-2027 p18: the running header of a chapter ("16 1 Übersicht", bold, 10 px against 11 px) below a covered layer of the header before it is no heading.
+        $pages = array_map(fn(int $index): PageFragments => $this->page([
+            $this->row('Schatten des Titels ' . chr(65 + $index), 19.0, size: 11.0, height: 13.0, bold: true),
+            $this->row('Titel des Kapitels ' . chr(65 + $index), 76.0, size: 10.0, height: 10.0, bold: true),
+            $this->row('Abweichungen ' . chr(65 + $index), 174.0, size: 11.0, height: 13.0, bold: true),
+            ...$this->bodyRows(25, 218.0, (string) $index, size: 11.0),
+        ]), range(0, 19));
+
+        $frames = $this->analyse($pages);
+
+        self::assertTrue($frames->isInHeaderZone(4, 76.0, 10.0));
+        self::assertSame(174.0, $frames->measuredFrameOfPage(4)?->top);
+    }
+
     public function testATitleSetAsLargeAsTheTextDirectlyAboveItStaysInsideTheFrameEvenWhenItRepeatsOnEveryPage(): void
     {
         // zh budget p4 to p11: the table title is the first row of every page and part of the table.
