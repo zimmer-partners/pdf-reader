@@ -68,6 +68,39 @@ final class TextFrameAnalysisTest extends TestCase
         self::assertFalse($frames->isInHeaderZone(0, 140.0, 14.0));
     }
 
+    public function testARunningHeaderSetLikeTheBodyAndRepeatedOnEveryPageIsNoPartOfTheText(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            $this->row('Anhang 2', top: 20.0),
+            $this->row('Budgetentwurf ' . (2026 + $pageIndex), top: 40.0),
+            ...$this->bodyRows(20, firstTop: 100.0),
+        ]));
+
+        self::assertSame(100.0, $frames->measuredFrameOfPage(3)?->top);
+        self::assertTrue($frames->isInHeaderZone(3, 40.0, 18.0));
+    }
+
+    public function testAPageNumberSetLikeTheBodyAndRepeatedOnEveryPageIsNoPartOfTheTextBelow(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(20, firstTop: 100.0),
+            $this->row((string) (361 + $pageIndex), top: 560.0),
+        ]));
+
+        self::assertSame(498.0, $frames->measuredFrameOfPage(3)?->bodyBottom);
+        self::assertTrue($frames->isInFooterZone(3, 560.0, 18.0));
+    }
+
+    public function testARepeatedRowCloseToTheTextIsPartOfTheText(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(20, firstTop: 100.0),
+            $this->row('Legende', top: 500.0),
+        ]));
+
+        self::assertSame(518.0, $frames->measuredFrameOfPage(3)?->textBottom);
+    }
+
     public function testALonelyRowSetLikeTheBodyAboveTheTextIsNoTextAndStaysInTheHeaderZone(): void
     {
         $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
@@ -240,9 +273,9 @@ final class TextFrameAnalysisTest extends TestCase
     {
         $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
             ...$this->bodyRows(30),
-            $this->row('Schlussüberschrift', top: 738.0, bold: true),
-            $this->row('Erste Zeile des letzten Absatzes', top: 760.0),
-            $this->row('Zweite Zeile', top: 780.0),
+            $this->row('Schlussüberschrift ' . chr(65 + $pageIndex), top: 738.0, bold: true),
+            $this->row('Erste Zeile des letzten Absatzes ' . chr(65 + $pageIndex), top: 760.0),
+            $this->row('Zweite Zeile ' . chr(65 + $pageIndex), top: 780.0),
         ]));
 
         self::assertSame(798.0, $frames->frameOfPage(4)?->textBottom);

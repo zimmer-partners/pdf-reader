@@ -43,6 +43,12 @@ final class TextFrameAnalysis
     private const MAX_GAP_TO_THE_BODY_ROW_AT_THE_EDGE_IN_LINE_HEIGHTS = 1.5;
 
     /**
+     * A running header or footer has at most this many rows ("Anhang 2" and "Budgetentwurf 2027", or a page number); a block
+     * of repeating rows that is longer is text that happens to stand at the same height on many pages (a form, a table head).
+     */
+    private const MAX_ROWS_OF_A_RUNNING_HEADER_OR_FOOTER = 3;
+
+    /**
      * Rows at the edge that do not follow closely are still part of the text if there are at least this many of them: a
      * table set smaller than the body text below it (its rows are set in 10 pixels, the text in 14) is text, while
      * a footer or a running header has one or two lines.
@@ -70,12 +76,13 @@ final class TextFrameAnalysis
     public function analyse(array $pages): TextFrames
     {
         $rowsOfPage = array_map(static fn(PageFragments $page): array => FragmentRows::of($page->fragments), $pages);
-        $footnoteRowFinder = new FootnoteRowFinder(RepeatedRowPositions::ofPages($rowsOfPage));
+        $repeatedRowPositions = RepeatedRowPositions::ofPages($rowsOfPage);
+        $footnoteRowFinder = new FootnoteRowFinder($repeatedRowPositions);
 
         $measuredFrameOfPage = [];
 
         foreach ($pages as $pageIndex => $page) {
-            $measuredFrameOfPage[] = $this->measureFrameOfPage($page, $rowsOfPage[$pageIndex], $footnoteRowFinder);
+            $measuredFrameOfPage[] = $this->measureFrameOfPage($page, $rowsOfPage[$pageIndex], $footnoteRowFinder, $repeatedRowPositions);
         }
 
         $documentFrameOfParity = $this->measureDocumentFrameOfEachParity($measuredFrameOfPage);
@@ -119,7 +126,7 @@ final class TextFrameAnalysis
      *
      * @return ?PageFrame the frame measured on this page; null if the page has too little body text
      */
-    private function measureFrameOfPage(PageFragments $page, array $rows, FootnoteRowFinder $footnoteRowFinder): ?PageFrame
+    private function measureFrameOfPage(PageFragments $page, array $rows, FootnoteRowFinder $footnoteRowFinder, RepeatedRowPositions $repeatedRowPositions): ?PageFrame
     {
         $bodyStyle = BodyTextStyle::ofPage($page);
         $bodyLineHeight = $bodyStyle === null ? null : $this->measureBodyLineHeight($rows, $bodyStyle);
@@ -128,7 +135,7 @@ final class TextFrameAnalysis
             return null;
         }
 
-        $textRows = $this->findRowsOfTextArea($rows, $bodyStyle, $bodyLineHeight);
+        $textRows = $this->findRowsOfTextArea($this->cutRunningHeaderAndFooter($rows, $repeatedRowPositions, $bodyLineHeight), $bodyStyle, $bodyLineHeight);
 
         if ($textRows === [] || $this->countBodyRowsOf($textRows, $bodyStyle) < self::MIN_BODY_ROWS) {
             return null;
@@ -220,6 +227,59 @@ final class TextFrameAnalysis
         $rowsOfTextArea = $this->cutRowsFarBelowTheLastBodyRow(array_merge(...$runsOfTextArea), $bodyStyle, $bodyLineHeight);
 
         return $this->cutSmallRowsFarAboveTheFirstBodyRow($rowsOfTextArea, $bodyStyle, $bodyLineHeight);
+    }
+
+    /**
+     * A running header or footer, however it is set, is no text: the rows at the top (or at the bottom) that stand at the same
+     * height on many pages, together with the rows that follow them closely, when a gap separates them from the rest.
+     *
+     * @param list<non-empty-list<TextFragment>> $rows
+     *
+     * @return list<non-empty-list<TextFragment>>
+     */
+    private function cutRunningHeaderAndFooter(array $rows, RepeatedRowPositions $repeatedRowPositions, float $bodyLineHeight): array
+    {
+        $maxGap = self::MAX_GAP_TO_THE_BODY_ROW_AT_THE_EDGE_IN_LINE_HEIGHTS * $bodyLineHeight;
+        $headerRowCount = $this->countRepeatingRowsAtTheEdge($rows, $repeatedRowPositions, $maxGap, false);
+        $rowsWithoutHeader = array_slice($rows, $headerRowCount);
+        $footerRowCount = $this->countRepeatingRowsAtTheEdge(array_reverse($rowsWithoutHeader), $repeatedRowPositions, $maxGap, true);
+
+        return array_slice($rowsWithoutHeader, 0, count($rowsWithoutHeader) - $footerRowCount);
+    }
+
+    /**
+     * @param list<non-empty-list<TextFragment>> $rows the rows, read from the edge inwards
+     *
+     * @return int how many rows from the edge are a running header or footer: repeating rows that follow each other
+     *             closely, with a gap of more than the limit behind them
+     */
+    private function countRepeatingRowsAtTheEdge(array $rows, RepeatedRowPositions $repeatedRowPositions, float $maxGap, bool $isReversed): int
+    {
+        $count = 0;
+
+        while (isset($rows[$count]) && $repeatedRowPositions->isRepeating($rows[$count])
+            && ($count === 0 || $this->gapBetween($rows[$count - 1], $rows[$count], $isReversed) <= $maxGap)) {
+            ++$count;
+        }
+
+        if ($count === 0 || !isset($rows[$count])) {
+            return 0;
+        }
+
+        $hasGapBehind = $this->gapBetween($rows[$count - 1], $rows[$count], $isReversed) > $maxGap;
+
+        return $hasGapBehind && $count <= self::MAX_ROWS_OF_A_RUNNING_HEADER_OR_FOOTER ? $count : 0;
+    }
+
+    /**
+     * @param non-empty-list<TextFragment> $outerRow
+     * @param non-empty-list<TextFragment> $innerRow
+     */
+    private function gapBetween(array $outerRow, array $innerRow, bool $isReversed): float
+    {
+        return $isReversed
+            ? RowMeasure::topOf($outerRow) - RowMeasure::bottomOf($innerRow)
+            : RowMeasure::topOf($innerRow) - RowMeasure::bottomOf($outerRow);
     }
 
     /**
