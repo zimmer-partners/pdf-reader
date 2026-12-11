@@ -388,12 +388,12 @@ final class TextFrameAnalysisTest extends TestCase
         $wide = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
             ...$this->bodyRows(30, variant: chr(65 + $pageIndex)),
             new TextFragment('1 Fussnote ' . str_repeat(chr(65 + $pageIndex), 5), false, false, 720.0, 100.0, 200.0, 12.0, 10.0, false),
-            new TextFragment('Rest ' . chr(65 + $pageIndex), false, false, 720.0, 300.0, 400.0, 12.0, 10.0, false),
+            new TextFragment('Rest ' . chr(65 + $pageIndex), false, false, 720.0, 290.0, 400.0, 12.0, 10.0, false),
         ]));
         $near = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
             ...$this->bodyRows(30, variant: chr(65 + $pageIndex)),
             new TextFragment('1 Fussnote ' . str_repeat(chr(65 + $pageIndex), 5), false, false, 720.0, 100.0, 200.0, 12.0, 10.0, false),
-            new TextFragment('Rest ' . chr(65 + $pageIndex), false, false, 720.0, 218.0, 400.0, 12.0, 10.0, false),
+            new TextFragment('Rest ' . chr(65 + $pageIndex), false, false, 720.0, 227.0, 400.0, 12.0, 10.0, false),
         ]));
 
         self::assertFalse($wide->isInFootnoteArea(0, 720.0, 12.0));
@@ -804,6 +804,8 @@ final class TextFrameAnalysisTest extends TestCase
         ]);
         $frames = $this->analyse($pages);
 
+        self::assertTrue($frames->isInFootnoteArea(0, 720.0, 12.0), 'the page has a footnote area, so the loop below tests something');
+
         for ($top = 0.0; $top < 1262.0; $top += 5.0) {
             self::assertFalse($frames->isInFooterZone(0, $top, 12.0) && $frames->isInFootnoteArea(0, $top, 12.0), 'top ' . $top);
         }
@@ -881,12 +883,46 @@ final class TextFrameAnalysisTest extends TestCase
         self::assertFalse($frames->isInFootnoteArea(3, 1100.0, 12.0));
     }
 
-    public function testNoRowOfATableOfARealBudgetIsAFootnoteExceptTheOnesUnderneath(): void
+    public function testNoRowOfATableOfARealBudgetIsAFootnoteButTheNotesUnderATableOfARealReportAre(): void
     {
-        $frames = $this->analyse(LayoutFixture::wholePages('bs-budget-2027-p176-p182'));
+        $budget = $this->analyse(LayoutFixture::wholePages('bs-budget-2027-p176-p182'));
+        $report = $this->analyse(LayoutFixture::wholePages('gr-26.0720.01-bvb-gb-p23-p27'));
 
-        self::assertFalse($frames->isInFootnoteArea(1, 285.0, 14.0));
-        self::assertFalse($frames->isInFootnoteArea(1, 551.0, 14.0));
+        self::assertFalse($budget->isInFootnoteArea(1, 285.0, 14.0));
+        self::assertFalse($budget->isInFootnoteArea(1, 551.0, 14.0));
+        // bvb p25: five lines of notes under the table, the first at 844.
+        self::assertTrue($report->isInFootnoteArea(2, 844.0, 12.0));
+        self::assertTrue($report->isInFootnoteArea(2, 922.0, 12.0));
+        self::assertFalse($report->isInFootnoteArea(2, 408.0, 11.0), 'a row of the table is no note');
+    }
+
+    public function testTheFrameOfAParityIsNotSetByOneFirstPageAloneWhenThereAreFewFullPages(): void
+    {
+        // 25.2064.01: a letter page with its letterhead and five pages of another layout; the frame of the document comes from the five.
+        $pages = [
+            $this->page([...$this->bodyRows(40, 90.0, 'a')]),
+            $this->page($this->bodyRows(30, 188.0, 'b')),
+            $this->page($this->bodyRows(30, 188.0, 'c')),
+            $this->page($this->bodyRows(30, 188.0, 'd')),
+            $this->page($this->bodyRows(12, 188.0, 'e')),
+        ];
+
+        $frames = $this->analyse($pages);
+
+        self::assertSame(188.0, $frames->frameOfPage(4)?->top);
+    }
+
+    public function testEachGroupOfPagesOfOneHeightHasItsOwnFrameOfTheDocument(): void
+    {
+        $portrait = array_map(fn(int $index): PageFragments => new PageFragments(892.0, 1262.0, [...$this->bodyRows(25, 100.0, (string) $index)]), range(0, 3));
+        $landscape = array_map(fn(int $index): PageFragments => new PageFragments(1262.0, 892.0, [...$this->bodyRows(25, 66.0, 'l' . $index)]), range(0, 3));
+        // the page 4 of the landscape group has too little text for a frame of its own: it takes the frame of its group.
+        $landscape[3] = new PageFragments(1262.0, 892.0, [$this->row('Kurz', 66.0)]);
+
+        $frames = $this->analyse([...$portrait, ...$landscape]);
+
+        self::assertSame(100.0, $frames->frameOfPage(0)?->top);
+        self::assertSame(66.0, $frames->frameOfPage(7)?->top);
     }
 
     public function testTheTwoHalvesOfASpreadAreMeasuredTogether(): void

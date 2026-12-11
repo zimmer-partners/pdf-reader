@@ -255,35 +255,6 @@ final class TextFrameRunningLinesTest extends TestCase
         self::assertTrue($this->analyse($pages)->isRunningPageNumber(1, 40.0, 11.0));
     }
 
-    public function testTheFrameOfAParityIsNotSetByOneFirstPageAloneWhenThereAreFewFullPages(): void
-    {
-        // 25.2064.01: a letter page with its letterhead and five pages of another layout; the frame of the document comes from the five.
-        $pages = [
-            $this->page([...$this->bodyRows(40, 90.0, 'a')]),
-            $this->page($this->bodyRows(30, 188.0, 'b')),
-            $this->page($this->bodyRows(30, 188.0, 'c')),
-            $this->page($this->bodyRows(30, 188.0, 'd')),
-            $this->page($this->bodyRows(12, 188.0, 'e')),
-        ];
-
-        $frames = $this->analyse($pages);
-
-        self::assertSame(188.0, $frames->frameOfPage(4)?->top);
-    }
-
-    public function testEachGroupOfPagesOfOneHeightHasItsOwnFrameOfTheDocument(): void
-    {
-        $portrait = array_map(fn(int $index): PageFragments => new PageFragments(892.0, 1262.0, [...$this->bodyRows(25, 100.0, (string) $index)]), range(0, 3));
-        $landscape = array_map(fn(int $index): PageFragments => new PageFragments(1262.0, 892.0, [...$this->bodyRows(25, 66.0, 'l' . $index)]), range(0, 3));
-        // the page 4 of the landscape group has too little text for a frame of its own: it takes the frame of its group.
-        $landscape[3] = new PageFragments(1262.0, 892.0, [$this->row('Kurz', 66.0)]);
-
-        $frames = $this->analyse([...$portrait, ...$landscape]);
-
-        self::assertSame(100.0, $frames->frameOfPage(0)?->top);
-        self::assertSame(66.0, $frames->frameOfPage(7)?->top);
-    }
-
     public function testRunningRowsNeedThreePagesAndAQuarterOfThePages(): void
     {
         $rowsOfPage = array_map(fn(int $index): array => [[$this->row($index < 3 ? 'Kopf 1' . $index : 'Seite ' . $index, 20.0)], [$this->row('Text ' . chr(65 + $index), 100.0)]], range(0, 19));
