@@ -36,6 +36,9 @@ final readonly class FootnoteRowFinder
     /** Two fragments of a row further apart than this many body line heights are two columns of a table. */
     private const COLUMN_GAP_IN_LINE_HEIGHTS = 3.0;
 
+    /** The second columns of two rows are at the same place when their starts differ by at most this many body line heights. */
+    private const MAX_OFFSET_OF_COLUMN_STARTS_IN_LINE_HEIGHTS = 0.5;
+
     public function __construct(private RepeatedRowPositions $repeatedRowPositions) {}
 
     /**
@@ -102,7 +105,7 @@ final readonly class FootnoteRowFinder
     }
 
     /**
-     * Two rows in a row that are each made of two columns of text are the cells of a table ("1 Der Kanton ..." beside "1 Der
+     * Two rows in a row that are each made of two columns of text, whose second columns start at the same place, are the cells of a table ("1 Der Kanton ..." beside "1 Der
      * Kanton ..." of a synopsis), not a footnote: a footnote is one column of text.
      *
      * @param non-empty-list<TextFragment> $row
@@ -115,7 +118,54 @@ final readonly class FootnoteRowFinder
             return false;
         }
 
-        return ($rowBelow !== null && $this->isTwoColumnsOfText($rowBelow, $bodyLineHeight)) || ($rowAbove !== null && $this->isTwoColumnsOfText($rowAbove, $bodyLineHeight));
+        return ($rowBelow !== null && $this->isTwoColumnsOfText($rowBelow, $bodyLineHeight) && $this->shareTheStartOfASecondColumn($row, $rowBelow, $bodyLineHeight))
+            || ($rowAbove !== null && $this->isTwoColumnsOfText($rowAbove, $bodyLineHeight) && $this->shareTheStartOfASecondColumn($row, $rowAbove, $bodyLineHeight));
+    }
+
+    /**
+     * A footnote line that splits at a font change (a link, an italic title) also looks like two columns; the second columns of
+     * two rows of a table start at the same place (within half a body line height), the splits of a footnote do not (bl-afp p124).
+     *
+     * @param non-empty-list<TextFragment> $row
+     * @param non-empty-list<TextFragment> $otherRow
+     */
+    private function shareTheStartOfASecondColumn(array $row, array $otherRow, float $bodyLineHeight): bool
+    {
+        $startsOfOtherRow = $this->startsOfText($otherRow);
+        $startsOfRow = $this->startsOfText($row);
+
+        if ($startsOfRow === []) {
+            return false;
+        }
+
+        $firstStart = min($startsOfRow);
+
+        foreach ($startsOfRow as $start) {
+            if ($start - $firstStart < self::COLUMN_GAP_IN_LINE_HEIGHTS * $bodyLineHeight) {
+                continue;
+            }
+
+            foreach ($startsOfOtherRow as $otherStart) {
+                if (abs($start - $otherStart) <= self::MAX_OFFSET_OF_COLUMN_STARTS_IN_LINE_HEIGHTS * $bodyLineHeight) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param non-empty-list<TextFragment> $row
+     *
+     * @return list<float> the left edges of the fragments that hold text of a footnote's length
+     */
+    private function startsOfText(array $row): array
+    {
+        return array_values(array_map(
+            static fn(TextFragment $fragment): float => $fragment->left,
+            array_filter($row, static fn(TextFragment $fragment): bool => mb_strlen(trim($fragment->text)) >= self::MIN_FOOTNOTE_START_CHARACTERS),
+        ));
     }
 
     /**
@@ -123,10 +173,7 @@ final readonly class FootnoteRowFinder
      */
     private function isTwoColumnsOfText(array $row, float $bodyLineHeight): bool
     {
-        $startsOfText = array_values(array_map(
-            static fn(TextFragment $fragment): float => $fragment->left,
-            array_filter($row, static fn(TextFragment $fragment): bool => mb_strlen(trim($fragment->text)) >= self::MIN_FOOTNOTE_START_CHARACTERS),
-        ));
+        $startsOfText = $this->startsOfText($row);
 
         return $startsOfText !== [] && max($startsOfText) - min($startsOfText) >= self::COLUMN_GAP_IN_LINE_HEIGHTS * $bodyLineHeight;
     }

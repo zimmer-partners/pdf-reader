@@ -1,0 +1,382 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pdf2xml SYSTEM "pdf2xml.dtd">
+
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="123" position="absolute" top="0" left="0" height="1262" width="892">
+<fontspec id="0" size="24" family="KMIQVY+UniversLTPro-65Bold" color="#ffffff"/>
+<fontspec id="1" size="33" family="KMIQVY+OCRFOT" color="#ed1b24"/>
+<fontspec id="2" size="18" family="KMIQVY+OCRFOT" color="#ed1b24"/>
+<fontspec id="3" size="14" family="KMIQVY+OCRFOT" color="#ed1b24"/>
+<fontspec id="4" size="23" family="KMIQVY+OCRFOT" color="#ed1b24"/>
+<fontspec id="5" size="13" family="KMIQVY+UniversLTPro-45Light" color="#231f20"/>
+<fontspec id="6" size="13" family="KMIQVY+UniversLTPro-45LightOblique" color="#231f20"/>
+<fontspec id="7" size="12" family="KMIQVY+OCRFOT" color="#ed1b24"/>
+<fontspec id="8" size="12" family="KMIQVY+OCRFOT" color="#231f20"/>
+<fontspec id="9" size="11" family="KMIQVY+UniversLTPro-45Light" color="#231f20"/>
+<fontspec id="10" size="18" family="KMIQVY+UniversLTPro-65Bold" color="#ffffff"/>
+<fontspec id="11" size="12" family="KMIQVY+UniversLTPro-55Roman" color="#176fc0"/>
+<fontspec id="12" size="12" family="KMIQVY+UniversLTPro-45Light" color="#231f20"/>
+<fontspec id="13" size="12" family="KMIQVY+UniversLTPro-65Bold" color="#231f20"/>
+<fontspec id="14" size="14" family="KMIQVY+UniversLTPro-45Light" color="#231f20"/>
+<fontspec id="15" size="14" family="KMIQVY+UniversLTPro-45Light" color="#ed1b24"/>
+<fontspec id="16" size="14" family="KMIQVY+UniversLTPro-65Bold" color="#ed1b24"/>
+<fontspec id="17" size="12" family="KMIQVY+UniversLTPro-45Light" color="#ed1b24"/>
+<fontspec id="18" size="17" family="KMIQVY+UniversLTPro-65Bold" color="#231f20"/>
+<fontspec id="19" size="16" family="KMIQVY+UniversLTPro-45Light" color="#231f20"/>
+<fontspec id="20" size="9" family="KMIQVY+UniversLTPro-45Light" color="#231f20"/>
+<fontspec id="21" size="12" family="KMIQVY+UniversLTPro" color="#231f20"/>
+<fontspec id="22" size="12" family="KMIQVY+UniversLTPro-LightCond" color="#231f20"/>
+<fontspec id="23" size="17" family="KMIQVY+OCRFOT" color="#ed1b24"/>
+<fontspec id="24" size="21" family="KMIQVY+OCRFOT" color="#ed1b24"/>
+<fontspec id="25" size="14" family="KMIQVY+UniversLTPro-65Bold" color="#231f20"/>
+<fontspec id="26" size="8" family="KMIQVY+UniversLTPro-45Light" color="#231f20"/>
+<fontspec id="27" size="33" family="KMIQVY+OCRFOT" color="#231f20"/>
+<fontspec id="28" size="11" family="KMIQVY+OCRFOT" color="#ed1b24"/>
+<fontspec id="29" size="13" family="KMIQVY+UniversLTPro-65Bold" color="#231f20"/>
+<fontspec id="30" size="27" family="KMIQVY+OCRFOT" color="#ed1b24"/>
+<fontspec id="31" size="11" family="KMIQVY+UniversLTPro-65Bold" color="#231f20"/>
+<fontspec id="32" size="8" family="KMIQVY+UniversLTPro-45Light" color="#231f20"/>
+<fontspec id="33" size="8" family="KMIQVY+UniversLTPro-65Bold" color="#231f20"/>
+<fontspec id="34" size="6" family="KMIQVY+UniversLTPro-45Light" color="#231f20"/>
+<fontspec id="35" size="6" family="KMIQVY+UniversLTPro-45Light" color="#231f20"/>
+<fontspec id="36" size="14" family="KMIQVY+UniversLTPro-45Light" color="#30589f"/>
+<fontspec id="37" size="14" family="KMIQVY+OCRFOT-Light" color="#ed1b24"/>
+<fontspec id="38" size="12" family="KMIQVY+UniversLTPro-45Light" color="#ffffff"/>
+<fontspec id="39" size="14" family="KMIQVY+UniversLTPro-65BoldOblique" color="#231f20"/>
+<fontspec id="40" size="15" family="KMIQVY+UniversLTPro-65Bold" color="#231f20"/>
+<fontspec id="41" size="16" family="KMIQVY+UniversLTPro-65Bold" color="#ffffff"/>
+<fontspec id="42" size="14" family="KMIQVY+UniversLTPro-45LightOblique" color="#231f20"/>
+<fontspec id="43" size="11" family="KMIQVY+UniversLTPro" color="#231f20"/>
+<fontspec id="44" size="11" family="KMIQVY+UniversLTPro-LightCond" color="#231f20"/>
+<fontspec id="45" size="14" family="KMIQVY+UniversLTPro-LightCond" color="#231f20"/>
+<fontspec id="46" size="12" family="KMIQVY+UniversLTPro-LightCondObl" color="#231f20"/>
+<fontspec id="47" size="15" family="KMIQVY+Tahoma" color="#000000"/>
+<fontspec id="48" size="17" family="KMIQVY+OCRFOT-Light" color="#ed1b24"/>
+<fontspec id="49" size="14" family="KMIQVY+UniversLTPro-65BoldOblique" color="#706d6e"/>
+<fontspec id="50" size="11" family="KMIQVY+UniversLTPro-65Bold" color="#403f41"/>
+<fontspec id="51" size="12" family="KMIQVY+UniversLTPro-65BoldOblique" color="#231f20"/>
+<fontspec id="52" size="14" family="KMIQVY+UniversLTPro-65Bold" color="#ffffff"/>
+<fontspec id="53" size="18" family="KMIQVY+UniversLTPro-45Light" color="#231f20"/>
+<fontspec id="54" size="11" family="KMIQVY+UniversLTPro-65Bold" color="#231f20"/>
+<fontspec id="55" size="11" family="KMIQVY+UniversLTPro-45Light" color="#30589f"/>
+<fontspec id="56" size="11" family="KMIQVY+UniversLTPro-45LightOblique" color="#231f20"/>
+<fontspec id="57" size="33" family="KMIQVY+OCRFOT" color="#ffffff"/>
+<fontspec id="58" size="14" family="KMIQVY+UniversLTPro-45Light" color="#ffffff"/>
+<fontspec id="59" size="29" family="KMIQVY+OCRFOT" color="#ffffff"/>
+<fontspec id="60" size="11" family="KMIQVY+OCRFOffcPro" color="#ed1b24"/>
+<fontspec id="61" size="14" family="KMIQVY+OCRFOffcPro" color="#ed1b24"/>
+<fontspec id="62" size="11" family="KMIQVY+UniversLTPro45Light,Bold" color="#231f20"/>
+<fontspec id="63" size="11" family="KMIQVY+UniversLTPro45Light" color="#231f20"/>
+<fontspec id="64" size="14" family="KMIQVY+UniversLTPro45Light" color="#231f20"/>
+<fontspec id="65" size="30" family="KMIQVY+OCRFOffcPro" color="#ed1b24"/>
+<fontspec id="66" size="29" family="KMIQVY+OCRFOT" color="#ed1b24"/>
+<fontspec id="67" size="17" family="KMIQVY+OCRFOffcPro" color="#ed1b24"/>
+<fontspec id="68" size="8" family="KMIQVY+UniversLTPro45Light" color="#231f20"/>
+<fontspec id="69" size="9" family="KMIQVY+UniversLTPro45Light,Bold" color="#231f20"/>
+<fontspec id="70" size="12" family="KMIQVY+Wingdings2" color="#231f20"/>
+<fontspec id="71" size="9" family="KMIQVY+UniversLTPro45Light" color="#231f20"/>
+<fontspec id="72" size="9" family="KMIQVY+UniversLTPro45Light" color="#ffffff"/>
+<fontspec id="73" size="2" family="KMIQVY+UniversLTPro45Light" color="#ffffff"/>
+<fontspec id="74" size="9" family="KMIQVY+Wingdings2" color="#231f20"/>
+<fontspec id="75" size="9" family="KMIQVY+UniversLTPro45Light" color="#231f20"/>
+<fontspec id="76" size="14" family="KMIQVY+Arial" color="#ed1b24"/>
+<fontspec id="77" size="30" family="JEYKHA+OCRFOffcPro" color="#ed1b24"/>
+<fontspec id="78" size="11" family="JEYKHA+OCRFOffcPro" color="#ed1b24"/>
+<fontspec id="79" size="11" family="JEYKHA+UniversLTPro45Light" color="#231f20"/>
+<fontspec id="80" size="14" family="JEYKHA+OCRFOffcPro" color="#ed1b24"/>
+<fontspec id="81" size="11" family="JEYKHA+UniversLTPro45Light,Bold" color="#231f20"/>
+<fontspec id="82" size="14" family="JEYKHA+UniversLTPro45Light" color="#231f20"/>
+<fontspec id="83" size="17" family="JEYKHA+OCRFOffcPro" color="#ed1b24"/>
+<fontspec id="84" size="8" family="JEYKHA+UniversLTPro45Light" color="#231f20"/>
+<fontspec id="85" size="9" family="JEYKHA+UniversLTPro45Light,Bold" color="#231f20"/>
+<fontspec id="86" size="12" family="JEYKHA+Wingdings2" color="#231f20"/>
+<fontspec id="87" size="9" family="JEYKHA+UniversLTPro45Light" color="#231f20"/>
+<fontspec id="88" size="9" family="JEYKHA+UniversLTPro45Light" color="#ffffff"/>
+<fontspec id="89" size="2" family="JEYKHA+UniversLTPro45Light" color="#ffffff"/>
+<fontspec id="90" size="9" family="JEYKHA+Wingdings2" color="#231f20"/>
+<fontspec id="91" size="14" family="JEYKHA+Arial" color="#ed1b24"/>
+<fontspec id="92" size="9" family="JEYKHA+UniversLTPro45Light" color="#231f20"/>
+<fontspec id="93" size="11" family="JEYKHA+MinionPro" color="#231f20"/>
+<fontspec id="94" size="14" family="JEYKHA+Frutiger45Light,Bold" color="#ed1b24"/>
+<fontspec id="95" size="15" family="JEYKHA+Frutiger47LightCn" color="#231f20"/>
+<fontspec id="96" size="9" family="KMIQVY+OCRFOT" color="#ed1b24"/>
+<fontspec id="97" size="12" family="KMIQVY+OCRFOT" color="#ed1b24"/>
+<fontspec id="98" size="17" family="KMIQVY+OCRFOT" color="#ed1b24"/>
+<fontspec id="99" size="14" family="KMIQVY+UniversLTPro-45Light" color="#231f20"/>
+<fontspec id="100" size="12" family="KMIQVY+UniversLTPro" color="#231f20"/>
+<fontspec id="101" size="10" family="KMIQVY+UniversLTPro" color="#231f20"/>
+<fontspec id="102" size="8" family="KMIQVY+UniversLTPro" color="#231f20"/>
+<fontspec id="103" size="12" family="KMIQVY+UniversLTPro-LightCond" color="#231f20"/>
+<fontspec id="104" size="9" family="KMIQVY+OCRFOT" color="#ed1b24"/>
+<fontspec id="105" size="11" family="KMIQVY+UniversLTPro-45Light" color="#231f20"/>
+<fontspec id="106" size="14" family="JEYKHA+Frutiger45Light,Bold" color="#231f20"/>
+<fontspec id="107" size="17" family="JEYKHA+OCRFOffcPro" color="#ed1b24"/>
+<fontspec id="108" size="11" family="JEYKHA+UniversLTPro45Light,Bold" color="#231f20"/>
+<fontspec id="109" size="11" family="JEYKHA+UniversLTPro45Light" color="#231f20"/>
+<fontspec id="110" size="17" family="KMIQVY+OCRFOT-Light" color="#ed1b24"/>
+<fontspec id="111" size="14" family="JEYKHA+OCRFOffcPro" color="#ffffff"/>
+<fontspec id="112" size="11" family="JEYKHA+UniversLTPro55" color="#231f20"/>
+<fontspec id="113" size="14" family="KMIQVY+UniversLTPro-65Bold" color="#ffffff"/>
+<fontspec id="114" size="12" family="KMIQVY+UniversLTPro-45Light" color="#231f20"/>
+<fontspec id="115" size="7" family="KMIQVY+UniversLTPro-45Light" color="#231f20"/>
+	<text top="110" left="866" width="0" height="12" font="28">Auf</text>
+<text top="93" left="866" width="0" height="12" font="28">gaben- </text>
+<text top="51" left="866" width="0" height="12" font="28"> </text>
+<text top="110" left="879" width="0" height="12" font="28">und Finanzplan</text>
+<text top="1217" left="785" width="23" height="14" font="7">121</text>
+<text top="1173" left="85" width="177" height="14" font="9">15    Alexander Rathke (16.11<a href="https://kof.ethz.ch/news-und-veranstaltungen/kof-news0/2022/11/wer-leidet-am-meisten-unter-der-hohen-inflation.html">.2022). </a></text>
+<text top="1173" left="261" width="246" height="14" font="55"><a href="https://kof.ethz.ch/news-und-veranstaltungen/kof-news0/2022/11/wer-leidet-am-meisten-unter-der-hohen-inflation.html">Wer leidet am meisten unter der hohen Inflation?</a></text>
+<text top="1173" left="507" width="3" height="14" font="9"><a href="https://kof.ethz.ch/news-und-veranstaltungen/kof-news0/2022/11/wer-leidet-am-meisten-unter-der-hohen-inflation.html"> </a></text>
+<text top="1174" left="510" width="160" height="14" font="56"><i>KOF Konjunkturforschungsstelle</i></text>
+<text top="1173" left="670" width="3" height="14" font="9">.</text>
+<text top="69" left="85" width="686" height="17" font="14">Durch eine detaillierte Analyse im Jahr 2025 im Rahmen des Programms «Generelle Aufgabenüberprüfung Sonder-</text>
+<text top="87" left="85" width="709" height="17" font="14">schulung» wurde das Steuerungswissen erweitert. Dadurch konnten diverse Massnahmen erarbeitet werden, welche </text>
+<text top="105" left="85" width="706" height="17" font="14">nun betreffend Umsetzbarkeit geprüft werden. Verschiedene dieser Projekte, welche im Programm VERSO gebündelt </text>
+<text top="124" left="85" width="716" height="17" font="14">sind, zielen darauf ab, die Tragfähigkeit der Regelschulen zu stärken, die Indikationsstellung für Sonderschülerinnen und </text>
+<text top="142" left="85" width="707" height="17" font="14">Sonderschüler zu verbessern, strukturelle Anpassungen in den Sonderschulen vorzunehmen und Fehlanreize zu besei-</text>
+<text top="160" left="85" width="390" height="17" font="14">tigen, um die Entwicklung in der Sonderschulung zu stabilisieren.</text>
+<text top="198" left="85" width="254" height="16" font="3">21  STEUERPROGNOSE UND -ERTRÄGE</text>
+<text top="215" left="85" width="681" height="17" font="14">Die höchsten Steuererträge erzielt der Kanton Basel-Landschaft mit der Einkommenssteuer natürlicher Personen. </text>
+<text top="234" left="85" width="677" height="17" font="14">Ihr Anteil an den gesamten Steuererträgen beträgt etwa zwei Drittel. Die Entwicklung der Einkommenssteuer ist </text>
+<text top="252" left="85" width="700" height="17" font="14">stark geprägt vom Arbeitsmarktgeschehen und verläuft aus diesem Grund stabiler als die Gewinnsteuer, bei der sich </text>
+<text top="271" left="85" width="711" height="17" font="14">konjunkturelle Ausschläge sowie unternehmensspezifische Sondereffekte deutlich stärker bemerkbar machen. Die Ein-</text>
+<text top="289" left="85" width="705" height="17" font="14">kommen s steuerdynamik steht in engem Zusammenhang mit der wirtschaftlichen Entwicklung, insbesondere mit der </text>
+<text top="307" left="85" width="698" height="17" font="14">arbeitsmarktspezifischen Entwicklung wie etwa Arbeitsplätze und Lohnsteigerungen. Zudem wirkt sich über Pendler-</text>
+<text top="326" left="85" width="441" height="17" font="14">verflech tungen auch die Wirtschaftsentwicklung in Nachbarkantonen aus.</text>
+<text top="362" left="85" width="665" height="17" font="14">Die Wirtschafts- und damit die Steuerprognose ist mit Unsicherheiten behaftet. Neben dem Basisszenario hat  </text>
+<text top="381" left="85" width="471" height="17" font="14">BAK Economics daher je ein positives und negatives Alternativszenario erstellt.</text>
+<text top="418" left="85" width="708" height="17" font="14">Im positiven Szenario von BAK Economics wird unterstellt, dass die positiven Aspekte des Zolldeals stärker wirken als </text>
+<text top="436" left="85" width="713" height="17" font="14">in der Basisprognose unterstellt. Dies würde zusätzlich verstärkt, wenn sich die geopolitische Lage deutlich entspannt. </text>
+<text top="454" left="85" width="714" height="17" font="14">Die Unsicherheit geht zurück, die Investitionen und Exporte entwickeln sich bereits kurzfristig spürbar besser als in der </text>
+<text top="473" left="85" width="727" height="17" font="14">Basisprognose. Die Schweizer Exporte profitieren im positiven Szenario neben verbesserter Auslandsnachfrage von einer </text>
+<text top="491" left="85" width="706" height="17" font="14">Abwertung des Schweizerfrankens. Nach der seit langem schwachen Investitionstätigkeit besteht viel Nachholbedarf, </text>
+<text top="509" left="85" width="533" height="17" font="14">der sich bei günstigeren Rahmenbedingungen stärker entfalten könnte als angenommen.</text>
+<text top="546" left="85" width="701" height="17" font="14">Im negativen Szenario unterstellt BAK Economics eine weitere Zuspitzung der geopolitischen Lage, insbesondere im </text>
+<text top="565" left="85" width="711" height="17" font="14">Iran. Die Unsicherheit über globale Entwicklungen steigt weiter an. Negative realwirtschaftliche Effekte werden zusätz-</text>
+<text top="583" left="85" width="719" height="17" font="14">lich durch einen stark steigenden Ölpreis verstärkt. Die von Trump und China angestossenen Deglobalisierungsprozesse </text>
+<text top="601" left="85" width="676" height="17" font="14">erweisen sich insgesamt schwerwiegender als gedacht. Blockbildungen und Abschottungen nehmen weiter zu.  </text>
+<text top="620" left="85" width="657" height="17" font="14">Der Welthandel und die Industriekonjunktur bleiben auch mittelfristig spürbar schwächer als im Basisszenario.</text>
+<text top="656" left="85" width="714" height="17" font="14">Der Kantonsanteil an den Direkten Bundessteuern und der Verrechnungssteuer kann methodisch bedingt zu grösseren </text>
+<text top="675" left="85" width="692" height="17" font="14">Schwankungen und Abweichungen führen. Der Ertrag bei den Direkten Bundessteuern wird anhand der Zahlungen </text>
+<text top="693" left="85" width="727" height="17" font="14">ermittelt und ist damit direkt abhängig von der Liquiditäts- und Zahlungsstrategie der grossen Steuerzahler, insbesondere </text>
+<text top="712" left="85" width="155" height="17" font="14">der juristischen Personen.</text>
+<text top="749" left="85" width="100" height="16" font="3">22 TEUERUNG</text>
+<text top="767" left="85" width="391" height="17" font="14">Im Jahr 2025 belief sich die durchschnittliche Jahresteuer<a href="https://dam-api.bfs.admin.ch/hub/api/dam/assets/36353839/master">ung auf </a></text>
+<text top="767" left="476" width="213" height="17" font="36"><a href="https://dam-api.bfs.admin.ch/hub/api/dam/assets/36353839/master">0,2 Prozent, nachdem sie im Vorjahr</a></text>
+<text top="767" left="689" width="121" height="17" font="14"> 1,1 Prozent betrug. </text>
+<text top="785" left="85" width="692" height="17" font="14">Betrachtet man die Verhältnisse gegenüber dem Vorjahr, zeigt sich nach dem 1. Quartal 2025 eine Inflationsrate von </text>
+<text top="803" left="85" width="66" height="17" font="14"><a href="https://www.bfs.admin.ch/bfs/de/home/aktuell/neue-veroeffentlichungen.assetdetail.36667255.html">höchstens </a></text>
+<text top="803" left="151" width="68" height="17" font="36"><a href="https://www.bfs.admin.ch/bfs/de/home/aktuell/neue-veroeffentlichungen.assetdetail.36667255.html">0,2 Prozent</a></text>
+<text top="803" left="219" width="494" height="17" font="14"><a href="https://www.bfs.admin.ch/bfs/de/home/aktuell/neue-veroeffentlichungen.assetdetail.36667255.html">, für </a>April und November eine Stagnation und für den Mai sogar eine Deflation v<a href="https://dam-api.bfs.admin.ch/hub/api/dam/assets/35952132/master">on </a></text>
+<text top="803" left="713" width="68" height="17" font="36"><a href="https://dam-api.bfs.admin.ch/hub/api/dam/assets/35952132/master">0,1 Prozent</a></text>
+<text top="803" left="781" width="8" height="17" font="14"><a href="https://dam-api.bfs.admin.ch/hub/api/dam/assets/35952132/master">. </a></text>
+<text top="822" left="85" width="722" height="17" font="14">Die Expertengruppe Konjunkturprognosen des Bundes erwartet gemäss Stand Juni 2026 für das laufende Jahr eine Infla-</text>
+<text top="840" left="85" width="589" height="17" font="14">tion von jahresdurchschnittlichen 0,9 Prozent und für 2027 eine wieder etwas höhere Inflation v<a href="https://www.seco.admin.ch/dam/de/sd-web/X6yzd0TTpxsm/2026-2-prognose-konjunktur-schweiz-SECO.pdf">on </a></text>
+<text top="840" left="674" width="68" height="17" font="36"><a href="https://www.seco.admin.ch/dam/de/sd-web/X6yzd0TTpxsm/2026-2-prognose-konjunktur-schweiz-SECO.pdf">1,7 Prozent</a></text>
+<text top="840" left="742" width="48" height="17" font="14">. Grund </text>
+<text top="859" left="85" width="707" height="17" font="14">hierfür ist hauptsächlich die Krise im nahen und mittleren Osten, die zu höheren Energiepreisen führt. Seit Beginn der </text>
+<text top="877" left="85" width="712" height="17" font="14">Krise Ende Februar stieg die damalige Teuerung von 0,1 Prozent an und pendelte sich zuletzt bei aktuell 0,6 Prozent ein.</text>
+<text top="914" left="85" width="710" height="17" font="14">Nebst offensichtlichen Nachteilen einer Teuerung wie etwa sinkender Kaufkraft, Verlangsamung des Wirtschaftswachs-</text>
+<text top="932" left="85" width="677" height="17" font="14">tums oder Teuerungsausgleiche für staatliche Ausgaben gibt es für amtliche Institutionen durchaus auch Vorteile. </text>
+<text top="950" left="85" width="667" height="17" font="14">Wie bspw. das «Wegschmelzen» der Schulden, wenn die Inflationsrate höher ist als der festgelegte Schuldzins.</text>
+<text top="952" left="752" width="8" height="10" font="26">15</text>
+<text top="951" left="761" width="31" height="17" font="14"> Das </text>
+<text top="969" left="85" width="721" height="17" font="14">Teuerungsrisiko ist aus kantonaler Sicht nicht beeinflussbar. Konkrete finanzielle Folgen für den Kanton Basel-Landschaft </text>
+<text top="987" left="85" width="590" height="17" font="14">sind aufgrund der komplexen Mechanismen einzelner Vor- und Nachteile nur schwer abzuschätzen.</text>
+</page>
+<page number="124" position="absolute" top="0" left="0" height="1262" width="892">
+<text top="1217" left="85" width="23" height="14" font="7">122</text>
+<text top="69" left="85" width="322" height="16" font="3">23  TEUERUNGSAUSGLEICH PERSONALAUFWAND </text>
+<text top="87" left="85" width="692" height="17" font="14">Die Entwicklung des Personalaufwands im AFP 2027–2030 beinhaltet keine generellen Lohnanpassungen im Sinne </text>
+<text top="105" left="85" width="708" height="17" font="14">von § 49 Personaldekret (Teuerungsausgleich). BAK Economics prognostizierte im April 2026 eine Jahresteuerung von </text>
+<text top="124" left="85" width="720" height="17" font="14">0,6 Prozent für das Jahr 2026. Gemäss Konjunkturprognose des SECO im März 2026 wird für das Jahr 2026 eine tiefere </text>
+<text top="142" left="85" width="248" height="17" font="14">Jahresteuerung von 0,4 Prozent erwartet.</text>
+<text top="143" left="332" width="8" height="10" font="26">16</text>
+<text top="142" left="340" width="460" height="17" font="14"> Der Landrat beschliesst jährlich per 1. Januar auf Antrag des Regierungsrats </text>
+<text top="160" left="85" width="689" height="17" font="14">über den Ausgleich der Teuerung. Als Beurteilungsgrösse für die Höhe des Teuerungsausgleichs dienen sowohl die </text>
+<text top="179" left="85" width="713" height="17" font="14">Entwicklung der Konsumentenpreise als auch die finanzielle Situation des Kantons und die wirtschaftliche Entwicklung </text>
+<text top="197" left="85" width="91" height="17" font="14">des Umfeldes. </text>
+<text top="235" left="85" width="66" height="16" font="3">24   UKBB</text>
+<text top="252" left="85" width="709" height="17" font="14">Aufgrund der sich beim UKBB akzentuierenden finanziellen Herausforderungen beauftragten die Volkswirtschafts- und </text>
+<text top="271" left="85" width="709" height="17" font="14">Gesundheitsdirektion BL und das Gesundheitsdepartement BS den UKBB-Verwaltungsrat im letzten Quartal 2024, die </text>
+<text top="289" left="85" width="708" height="17" font="14">bestehende UKBB-Unternehmensstrategie einer externen Prüfung zu unterziehen. Das Resultat der Analyse zeigt auf, </text>
+<text top="307" left="85" width="718" height="17" font="14">dass die UKBB-Strategie grundsätzlich die richtigen Schwerpunkte setzt und weiterzuverfolgen ist. Es zeigt sich jedoch, </text>
+<text top="326" left="85" width="713" height="17" font="14">dass das UKBB trotz weiterer umzusetzender Effizienzsteigerungsmassnahmen in einer Übergangsphase (bis tarifliche </text>
+<text top="344" left="85" width="709" height="17" font="14">Anpassungen erfolgen und sämtliche anzugehenden Massnahmen wirken) auf finanzielle Unterstützung der Trägerkan-</text>
+<text top="362" left="85" width="721" height="17" font="14">tone in Form eines Transformationsbeitrags angewiesen ist. Aus diesem Grund überwies der Regierungsrat die Landrats-</text>
+<text top="381" left="85" width="47" height="17" font="14">v<a href="https://www.baselland.ch/politik-und-behorden/landrat-parlament/geschaefte/geschaefte-ab-juli-2015?url=https%3A%2F%2Fbaselland.talus.ch%2Fde%2Fpolitik%2Fcdws%2Fgeschaeft.php%3Fgid%3D1cfb6e96594c4f8e9e08a3c599364ca6">orlage </a></text>
+<text top="381" left="131" width="84" height="17" font="36"><a href="https://www.baselland.ch/politik-und-behorden/landrat-parlament/geschaefte/geschaefte-ab-juli-2015?url=https%3A%2F%2Fbaselland.talus.ch%2Fde%2Fpolitik%2Fcdws%2Fgeschaeft.php%3Fgid%3D1cfb6e96594c4f8e9e08a3c599364ca6">LRV 2025/352</a></text>
+<text top="381" left="215" width="596" height="17" font="14"> an das Parlament. Dieses hat die Vorlage, die die aktuelle Situation des UKBB und die Massnahmen </text>
+<text top="399" left="85" width="709" height="17" font="14">aufzeigt, wie die mittlere und längere Zukunft des UKBBs abgesichert werden soll, am 30. Oktober 2025 beschlossen.</text>
+<text top="437" left="85" width="461" height="16" font="3">25   UNKONTROLLIERTES AUSTRETEN UMWELTGEFÄHRDENDER STOFFE</text>
+<text top="454" left="85" width="699" height="17" font="14">Die Abwasserinfrastruktur besteht aus kommunalen und kantonalen Abwasserkanälen, Mischwasserbecken, Sonder-</text>
+<text top="473" left="85" width="692" height="17" font="14">bauwerken und den Kläranlagen. Sie bildet einen wichtigen Teil der kantonalen Infrastruktur. Die Kanalnetze mit den </text>
+<text top="491" left="85" width="677" height="17" font="14">Mischwasserbecken (für das Auffangen der Abwasserschmutzstösse bei Niederschlägen) dienen dem möglichst </text>
+<text top="509" left="85" width="703" height="17" font="14">verlustfreien Ableiten des Abwassers auf die Kläranlagen. Heute sind insbesondere Kläranlagen komplexe verfahrens-</text>
+<text top="528" left="85" width="708" height="17" font="14">technische Anlagen, die sowohl beim Bau wie auch beim Betrieb und Unterhalt ein hohes Mass an Fachkompetenzen </text>
+<text top="546" left="85" width="723" height="17" font="14">auf allen Ebenen erfordern. Infolge technisch bedingter Ausfälle oder Fehlmanipulationen kann es potenziell zu Personen-</text>
+<text top="565" left="85" width="720" height="17" font="14">schäden oder zu gravierenden Auswirkungen auf die Umwelt kommen. Das Austreten von nicht oder ungenügend gerei-</text>
+<text top="583" left="85" width="713" height="17" font="14">nigtem Abwasser führt immer zu einer Gewässerverschmutzung, meist verbunden mit unangenehmen und aufwendig </text>
+<text top="601" left="85" width="714" height="17" font="14">zu behebenden oder schädlichen Auswirkungen auf Flora und Fauna sowie auf das Grundwasser. Während der Lebens-</text>
+<text top="620" left="85" width="722" height="17" font="14">dauer der Abwasserinfrastruktur sind regelmässig Instandhaltungsmassnahmen und allfällige Kapazitäts- und Technologie-</text>
+<text top="638" left="85" width="701" height="17" font="14">anpassungen vorzunehmen. Das Amt für Industrielle Betriebe (AIB) hat diesbezüglich einen hohen Investitionsbedarf </text>
+<text top="656" left="85" width="690" height="17" font="14">für die kommenden zehn Jahre. Bis zur Realisierung dieser Instandhaltungsarbeiten und Erweiterungen bleiben die </text>
+<text top="675" left="85" width="685" height="17" font="14">Betriebsrisiken der meisten Anlagen aufgrund ihres Alters und ihrer Kapazitätsgrenzen erhöht. Die Umsetzung der </text>
+<text top="693" left="85" width="698" height="17" font="14">Erhaltungsmassnahmen soll mittels einer konsequenten Konzentrationsstrategie (z. B. Aufhebung der unbemannten </text>
+<text top="712" left="85" width="699" height="17" font="14">lokalen Kleinkläranlagen) erfolgen. Ziele sind eine grössere Betriebssicherheit, eine reduzierte Havarieanfälligkeit und </text>
+<text top="730" left="85" width="700" height="17" font="14">eine höhere Reinigungsleistung. Grosse Anlagen reagieren überdies deutlich robuster auf  Frachtschwankungen oder </text>
+<text top="748" left="85" width="669" height="17" font="14">allfällige Fehleinleitungen der Industrie. Zudem ist auf grösseren Anlagen eine effizientere Ressourcennutzung,  </text>
+<text top="767" left="85" width="693" height="17" font="14">wie beispielsweise Rückgewinnung von Wärme aus dem Abwasser oder die Vergärung von Klärschlamm, möglich.  </text>
+<text top="785" left="85" width="688" height="17" font="14">Auf betrieblicher Seite steigen die Anforderungen an das Personal kontinuierlich. Wo früher in einer analogen Welt  </text>
+<text top="803" left="85" width="708" height="17" font="14">meist Fachkräfte mit einer primär mechanischen Grundausbildung ihre Aufgabe wahrnehmen konnten, werden heute  </text>
+<text top="822" left="85" width="708" height="17" font="14">ein vertieftes verfahrenstechnisches Verständnis und erhöhte IT-Kompetenzen vorausgesetzt. Das AIB setzt in diesem </text>
+<text top="840" left="85" width="676" height="17" font="14">Zusammenhang für gewisse betriebliche Funktionen auf Fachleute mit einem verfahrenstechnischen Hintergrund </text>
+<text top="859" left="85" width="695" height="17" font="14">(berufliche Grundausbildung als Chemietechnologin/-technologe), die berufsbegleitend zum Klärwerkfachmann/-frau </text>
+<text top="877" left="85" width="719" height="17" font="14">mit eidgenössischem Fachausweis ausgebildet werden. In naher Zukunft sollte die Bewirtschaftung aller Anlagen durch </text>
+<text top="895" left="85" width="709" height="17" font="14">eine ausreichende Anzahl entsprechender Fachkräfte erfolgen. Es hat sich gezeigt, dass die Umsetzung einige Heraus-</text>
+<text top="914" left="85" width="556" height="17" font="14">forderungen birgt, bedingt durch personelle Fluktuation bei gleichzeitigem Fachkräftemangel.</text>
+<text top="951" left="85" width="414" height="16" font="3">26  VERPFLICHTUNGEN GEGENÜBER DER UNIVERSITÄT BASEL</text>
+<text top="969" left="85" width="689" height="17" font="14">Mit dem Vorliegen des Leistungsauftrags für die Jahre 2026–2029 konnte Ende 2025 die Abrechnung rund um den </text>
+<text top="987" left="85" width="725" height="17" font="14">Neubau des Biozentrums abgeschlossen werden. Das der Universität gewährte Darlehen belief sich per Ende 2025 nach </text>
+<text top="1006" left="85" width="724" height="17" font="14">planmässigen Amortisationen noch auf 109,6 Millionen Franken, die Rückstellung, für die nicht aktivierbaren Mehrkosten </text>
+<text top="1024" left="85" width="109" height="17" font="14">wurden aufgelöst.</text>
+<text top="1042" left="85" width="651" height="17" font="14">Darüber hinaus hat der Kanton Basel-Landschaft für die Universität Basel folgende Garantien ausgesprochen:</text>
+<text top="1061" left="85" width="712" height="17" font="14">Eine in der Höhe von 22 Millionen Franken für die Erstellung des Neubaus Departement Sport, Bewegung und Gesund-</text>
+<text top="1079" left="85" width="682" height="17" font="14">heit (LRB 2017/1809) und eine Eventualverbindlichkeit in der Höhe von 182,5 Millionen Franken zur Errichtung des </text>
+<text top="1097" left="85" width="696" height="17" font="14">Neubaus für das Departement Biomedizin (DBM) (LRB 2023/2127). Der Baufortgang des DBM verläuft plangemäss. </text>
+<text top="1159" left="85" width="280" height="14" font="9">16    Staatssekretariat für Wirtschaft SECO (1<a href="https://www.admin.ch/de/newnsb/vjhHyL-fDL4W8eGwVKWZV">8.03.2026). </a></text>
+<text top="1159" left="365" width="428" height="14" font="55"><a href="https://www.admin.ch/de/newnsb/vjhHyL-fDL4W8eGwVKWZV">Höhere Inflation als erwartet (0,4 Prozent) sowie eine leicht schwächere Dynamik der </a></text>
+<text top="1173" left="106" width="132" height="14" font="55"><a href="https://www.admin.ch/de/newnsb/vjhHyL-fDL4W8eGwVKWZV">privaten Konsumausgaben</a></text>
+<text top="1173" left="238" width="3" height="14" font="9"> </text>
+<text top="1174" left="242" width="337" height="14" font="56"><i>Eidgenössisches Department für Wirtschaft, Bildung und Forschung</i></text>
+</page>
+<page number="125" position="absolute" top="0" left="0" height="1262" width="892">
+<text top="110" left="866" width="0" height="12" font="28">Auf</text>
+<text top="93" left="866" width="0" height="12" font="28">gaben- </text>
+<text top="51" left="866" width="0" height="12" font="28"> </text>
+<text top="110" left="879" width="0" height="12" font="28">und Finanzplan</text>
+<text top="1217" left="785" width="23" height="14" font="7">123</text>
+<text top="69" left="85" width="720" height="17" font="14">Universitätsrat und Kommissionen des Landrats werden halbjährlich mit einem Reporting über den Projektstand und die </text>
+<text top="87" left="85" width="717" height="17" font="14">Risikoeinschätzung informiert. Zudem besteht eine Garantie über 40 Millionen Franken mit einer Laufzeit von 40 Jahren </text>
+<text top="105" left="85" width="284" height="17" font="14">für den Neubau des Swiss TPH (LRB 2015/436).</text>
+<text top="142" left="85" width="715" height="17" font="14">Das Entlastungspaket 2027 des Bundes wurde im März 2026 beschlossen. Dieses sieht Sparmassnahmen vor, welche </text>
+<text top="160" left="85" width="698" height="17" font="14">den Hochschulbereich erheblich betreffen. Besonders gravierend für die Universität Basel ist die Senkung der Grund-</text>
+<text top="179" left="85" width="696" height="17" font="14">beiträge an universitäre Hochschulen um 5 Prozent sowie die Kürzung des Bundesbeitrags für den Schweizerischen </text>
+<text top="197" left="85" width="714" height="17" font="14">Nationalfonds (SNF). Die beschlossenen Ausfälle der Bundesmittel sind per 2027 effektiv wirksam und führen zu Minder-</text>
+<text top="215" left="85" width="701" height="17" font="14">einnahmen in der Höhe eines hohen einstelligen Millionenbetrags pro Jahr. Damit steigt das Risiko eines Antrags auf </text>
+<text top="234" left="85" width="135" height="17" font="14">einen Nachtragskredit.</text>
+<text top="271" left="85" width="700" height="17" font="14">Neben dem Entlastungspaket 27 kann auch das Projekt Entflechtung 27 finanzielle Auswirkungen für die Universität  </text>
+<text top="289" left="85" width="721" height="17" font="14">und den Kanton Basel-Landschaft haben. Der Bund überprüft in diesem Projekt die Aufgabenteilung zwischen Bund und </text>
+<text top="307" left="85" width="721" height="17" font="14">Kantonen. Auch wenn mögliche Verschiebungen in der Aufgabenverteilung zwischen Bund und Kantonen in der Gesamt-</text>
+<text top="326" left="85" width="697" height="17" font="14">summe saldoneutral erfolgen sollen, ist dennoch mit substanziellen Einbussen zu rechnen, sollte das Szenario eines </text>
+<text top="344" left="85" width="725" height="17" font="14">vollständigen Rückzugs des Bundes aus der Finanzierung der Hochschulen umgesetzt werden. Die konkreten finanziellen </text>
+<text top="362" left="85" width="416" height="17" font="14">Auswirkungen lassen sich zu diesem Zeitpunkt jedoch nicht beziffern.</text>
+<text top="400" left="85" width="255" height="16" font="3">27 VERSICHERUNGSMARKTSITUATION</text>
+<text top="418" left="85" width="684" height="17" font="14">Der Schweizer Versicherungsmarkt bleibt grundsätzlich stabil. Gleichzeitig führen Cyberrisiken, Klimafolgen und die </text>
+<text top="436" left="85" width="700" height="17" font="14">zunehmende Vernetzung von Verwaltung, Bevölkerung und kritischen Infrastrukturen zu einer komplexeren Risikoland-</text>
+<text top="454" left="85" width="682" height="17" font="14">schaft. Bei speziellen Risiken im öffentlichen Sektor ist der Markt eher zurückhaltend. Daher gewinnen Prävention, </text>
+<text top="473" left="85" width="551" height="17" font="14">digitale Resilienz und ein regelmässig überprüfter Versicherungsschutz weiter an Bedeutung.</text>
+<text top="510" left="85" width="406" height="16" font="3">28  ZENTRALISIERUNGSSTRATEGIE ABWASSERANLAGEN AIB </text>
+<text top="528" left="85" width="727" height="17" font="14">Im Zusammenhang mit Aufhebungen von bestehenden Abwasserreinigungsanlagen (ARA) sind nach wie vor Einsprachen </text>
+<text top="546" left="85" width="700" height="17" font="14">hängig. Die damit einhergehenden Verzögerungen erhöhen das Risiko, dass die Defizite der Infrastruktur über längere </text>
+<text top="565" left="85" width="687" height="17" font="14">Zeit bestehen oder sogar grösser werden. Die mit der langen Nutzungsdauer entstandenen Mängel der alten, stark </text>
+<text top="583" left="85" width="710" height="17" font="14">beanspruchten Anlagen führen vermehrt zu Belastungen der Gewässer. Für die Forcierung der Zentralisierung wäre der </text>
+<text top="601" left="85" width="718" height="17" font="14">aktuelle Zeitpunkt aufgrund ähnlicher Altersstrukturen der Abwasseranlagen günstig, um die Gewässer insbesondere im </text>
+<text top="620" left="85" width="713" height="17" font="14">Hinblick auf die Auswirkungen der Klimaveränderung nachhaltig zu schützen. Infolge der genannten Einsprachen ist das </text>
+<text top="638" left="85" width="704" height="17" font="14">Amt für Industrielle Betriebe (AIB) blockiert und hat deshalb auf einigen dieser Anlagen erste Notsanierungen durchge-</text>
+<text top="656" left="85" width="704" height="17" font="14">führt, wobei die Betriebsrisiken nur teilweise behoben werden, die Umweltbelastung nicht reduziert wird und sich der </text>
+<text top="675" left="85" width="341" height="17" font="14">Betriebsaufwand nur in einem geringen Mass verkleinert.</text>
+<text top="729" left="85" width="542" height="19" font="23">10.2  FINANZIELLE RISIKEN AUFGRUND POLITISCHER ENTSCHEIDE</text>
+<text top="767" left="85" width="714" height="17" font="14">Diverse Vorhaben und Themen auf Kantons- oder Bundesebene sind noch im politischen Prozess bzw. Gegenstand von </text>
+<text top="785" left="85" width="716" height="17" font="14">politischen Diskussionen. Je nach Ausgestaltung haben sie erhebliche Auswirkungen auf die Kantonsfinanzen. Auf eine </text>
+<text top="804" left="85" width="599" height="17" font="14">Quantifizierung der Eintrittswahrscheinlichkeit dieser «politischen Risiken» wird indessen verzichtet.</text>
+<text top="859" left="85" width="263" height="16" font="3">ABBILDUNG 21:  POLITISCHE RISIKEN </text>
+<text top="860" left="348" width="176" height="16" font="37">(IN MILLIONEN FRANKEN)</text>
+<text top="914" left="118" width="138" height="15" font="12">Steuergesetzesrevisionen</text>
+<text top="956" left="104" width="154" height="15" font="12">Weitere kantonale Initiativen </text>
+<text top="999" left="132" width="123" height="15" font="12">Entlastungspaket Bund</text>
+<text top="1041" left="174" width="81" height="15" font="12">AHV: 13. Rente</text>
+<text top="1084" left="505" width="52" height="18" font="25"><b>5,0 –15,0</b></text>
+<text top="1084" left="423" width="47" height="18" font="25"><b>1,5 – 5,0</b></text>
+<text top="1084" left="347" width="28" height="18" font="25"><b>&lt; 0,5</b></text>
+<text top="1084" left="586" width="62" height="18" font="25"><b>15,0 – 50,0</b></text>
+<text top="1084" left="684" width="36" height="18" font="25"><b>&gt; 50,0</b></text>
+</page>
+<page number="126" position="absolute" top="0" left="0" height="1262" width="892">
+<text top="1217" left="85" width="23" height="14" font="7">124</text>
+<text top="68" left="85" width="95" height="18" font="25"><b>AHV: 13. Rente</b></text>
+<text top="87" left="85" width="699" height="17" font="14">In der Schlussabstimmung vom 19. Juni 2026 zur Finanzierung der 13. AHV-Rente einigten sich die Räte lediglich auf </text>
+<text top="105" left="85" width="715" height="17" font="14">eine Erhöhung der Mehrwertsteuer. Der Nationalrat stimmte nur einem der beiden Finanzierungsanträge der Einigungs-</text>
+<text top="124" left="85" width="690" height="17" font="14">konferenz zu. Die Einigungskonferenz hatte sich an den Beschlüssen des Ständerats orientiert, welcher den Antrag </text>
+<text top="142" left="85" width="696" height="17" font="14">erwartungsgemäss mit klarem Mehr gutgeheissen hatte. Im Nationalrat setzte sich jedoch die bürgerliche Mehrheit </text>
+<text top="160" left="85" width="677" height="17" font="14">durch, die keine höheren Lohnbeiträge wollte. Die grosse Kammer nahm daher lediglich den Teil der Einigung zur </text>
+<text top="179" left="85" width="558" height="17" font="14">Mehrwertsteuererhöhung an; die um 0,2 Prozentpunkte erhöhten Lohnbeiträge lehnte sie ab.</text>
+<text top="215" left="85" width="674" height="17" font="14">Nun müssen Volk und Stände der Mehrwertsteuererhöhung zustimmen, da für diese eine  Verfassungsänderung </text>
+<text top="234" left="85" width="693" height="17" font="14">erforderlich ist. Laut Ratsbeschluss wird die Mehrwertsteuer für die Finanzierung der 13. AHV-Rente insgesamt um </text>
+<text top="252" left="85" width="703" height="17" font="14">0,4 Prozent punkte erhöht. Der reduzierte Satz für Güter des täglichen Bedarfs – darunter Nahrungsmittel und Medika-</text>
+<text top="271" left="85" width="584" height="17" font="14">mente – bleibt davon unberührt. Die Auszahlung der 13. Rente erfolgt zum ersten Mal Ende 2026.</text>
+<text top="307" left="85" width="706" height="17" font="14">Berechnungen zu den Auswirkungen der 13. AHV-Rente auf künftige Steuererträge im Kanton Basel-Landschaft lagen </text>
+<text top="326" left="85" width="721" height="17" font="14">bei der Erstellung des AFP 2027–2030 nicht vor. Schätzungen wären mit erheblichen Unsicherheiten behaftet und somit </text>
+<text top="344" left="85" width="186" height="17" font="14">kaum aussagekräftig gewesen.</text>
+<text top="380" left="85" width="149" height="18" font="25"><b>Entlastungspaket Bund</b></text>
+<text top="399" left="85" width="710" height="17" font="14">Aufgrund der drohenden Schieflage des Bundeshaushalts sieht der Bund ab 2027 die Umsetzung vieler verschiedener </text>
+<text top="418" left="85" width="332" height="17" font="14">Einsparungsmassnahmen vor. Das daraus <a href="https://www.efd.admin.ch/de/entlastungspaket-27">entstandene </a></text>
+<text top="418" left="417" width="122" height="17" font="36"><a href="https://www.efd.admin.ch/de/entlastungspaket-27">Entlastungspaket 27</a></text>
+<text top="418" left="539" width="66" height="17" font="14"> weist laut </text>
+<text top="418" left="605" width="196" height="17" font="36"><a href="https://www.efd.admin.ch/de/newnsb/A6Do2-5o4DBlO4WaSzr4k">Botschaft des Bundesrates vom </a></text>
+<text top="436" left="85" width="122" height="17" font="36"><a href="https://www.efd.admin.ch/de/newnsb/A6Do2-5o4DBlO4WaSzr4k">19. September 2025</a></text>
+<text top="436" left="207" width="583" height="17" font="14"><a href="https://www.efd.admin.ch/de/newnsb/A6Do2-5o4DBlO4WaSzr4k"> 57 Massnahmen aus, zu denen sich auch der Kanton B</a>asel-Landschaft im Rahmen der Vernehm-</text>
+<text top="454" left="85" width="95" height="17" font="14">lassung mit<a href="https://baselland.talus.ch/de/dokumente/bund/8e053e0beba9404e9c63dc4b95f1ac3e-332">tels </a></text>
+<text top="454" left="179" width="107" height="17" font="36"><a href="https://baselland.talus.ch/de/dokumente/bund/8e053e0beba9404e9c63dc4b95f1ac3e-332">Antwortschreiben</a></text>
+<text top="454" left="286" width="502" height="17" font="14"> geäussert hat. Im Verlauf der Beratungen in der Bundesversammlung in der Winter-</text>
+<text top="473" left="85" width="697" height="17" font="14">session 2025 und der Frühjahrssession 2026 wurden Anpassungen bei der Umsetzung verschiedener Massnahmen </text>
+<text top="491" left="85" width="567" height="17" font="14">vorgenommen und das Entlastungspaket um sechs weitere Entlastungsmassnahmen ergänzt. </text>
+<text top="528" left="85" width="723" height="17" font="14">Die beschlossenen Einsparungen belaufen sich auf rund 1,4 Milliarden Franken im Jahr 2027, 1,9 Milliarden im Jahr 2028 </text>
+<text top="546" left="85" width="696" height="17" font="14">und fast 2 Milliarden im Jahr 2029. Viele dieser Massnahmen haben direkte oder indirekte finanzielle Auswirkungen  </text>
+<text top="565" left="85" width="695" height="17" font="14">auf den Kanton. Insbesondere bei der Massnahme «Harmonisierung der Abgeltungsdauer für Integrationspolitik auf </text>
+<text top="583" left="85" width="681" height="17" font="14">5 Jahre» ist mit wesentlichen finanziellen Mehrausgaben zu rechnen, und zwar nicht nur für den Kanton, sondern </text>
+<text top="601" left="85" width="715" height="17" font="14">auch für die Gemeinden. Ebenso wird die Massnahme «Stärkung der Nutzerfinanzierung der kantonalen Hochschulen» </text>
+<text top="620" left="85" width="687" height="17" font="14">für den Kanton Basel-Landschaft als Trägerkanton der Universität Basel und der Fachhochschule Nordwestschweiz </text>
+<text top="638" left="85" width="195" height="17" font="14">finanzielle Auswirkungen zeigen.</text>
+<text top="674" left="85" width="164" height="18" font="25"><b>Steuergesetzesrevisionen</b></text>
+<text top="693" left="85" width="99" height="18" font="49"><i><b>Eigenmietwert </b></i></text>
+<text top="712" left="85" width="700" height="17" font="14">Die eidgenössischen Räte schlossen in der Wintersession 2024 die thematisch miteinander verbundenen Geschäfte </text>
+<text top="730" left="85" width="397" height="17" font="14">«Systemwechsel bei der Wohneigentumsbesteuer<a href="https://www.parlament.ch/de/ratsbetrieb/suche-curia-vista/geschaeft?AffairId=20170400">ung» (Geschäft </a></text>
+<text top="730" left="482" width="41" height="17" font="36"><a href="https://www.parlament.ch/de/ratsbetrieb/suche-curia-vista/geschaeft?AffairId=20170400">17.400</a></text>
+<text top="730" left="524" width="248" height="17" font="14"><a href="https://www.parlament.ch/de/ratsbetrieb/suche-curia-vista/geschaeft?AffairId=20170400">) und «Einführ</a>ung einer Objektsteuer auf </text>
+<text top="748" left="85" width="190" height="17" font="14">Zweitl<a href="https://www.parlament.ch/de/ratsbetrieb/suche-curia-vista/geschaeft?AffairId=20220454">iegenschaften» (Geschäft</a></text>
+<text top="748" left="275" width="45" height="17" font="36"><a href="https://www.parlament.ch/de/ratsbetrieb/suche-curia-vista/geschaeft?AffairId=20220454"> 22.454</a></text>
+<text top="748" left="320" width="442" height="17" font="14">) ab. Der Bundesbeschluss über die kantonalen Liegenschaftssteuern auf </text>
+<text top="767" left="85" width="721" height="17" font="14">Zweitliegenschaften enthält eine Änderung der Bundesverfassung und untersteht daher der obligatorischen Volksabstim-</text>
+<text top="785" left="85" width="42" height="17" font="14"><a href="https://www.fedlex.admin.ch/eli/oc/2026/212/de">mung (</a></text>
+<text top="785" left="127" width="76" height="17" font="36"><a href="https://www.fedlex.admin.ch/eli/oc/2026/212/de">AS 2026 212</a></text>
+<text top="785" left="203" width="583" height="17" font="14">). Das Bundesgesetz über den Systemwechsel bei der Wohneigentumsbesteuerung, im Rahmen </text>
+<text top="803" left="85" width="711" height="17" font="14">dessen der Eigenmietwert abgeschafft werden soll, unterliegt zwar dem fakultativen Referendum, tritt aber nur zusam-</text>
+<text top="822" left="85" width="706" height="17" font="14">men mit dem Bundesbeschluss über die kantonalen Liegenschaftssteuern auf Zweitliegenschaften in Kraft (siehe Ziff </text>
+<text top="822" left="791" width="8" height="17" font="36"><a href="https://www.fedlex.admin.ch/eli/oc/2026/213/de#lvl_II">II</a></text>
+<text top="822" left="798" width="8" height="17" font="14">, </text>
+<text top="840" left="85" width="21" height="17" font="14">AS<a href="https://www.fedlex.admin.ch/eli/oc/2026/213/de"> </a></text>
+<text top="840" left="106" width="56" height="17" font="36"><a href="https://www.fedlex.admin.ch/eli/oc/2026/213/de">2026 213</a></text>
+<text top="840" left="161" width="643" height="17" font="14">). Anlässlich der eidgenössischen Volksabstimmung vom 28. September 2025 wurde dieses angenommen. </text>
+<text top="859" left="85" width="722" height="17" font="14">Somit ist die Abschaffung des Eigenmietwertes nun endgültig beschlossen. Der Bundesrat hat das Inkrafttreten auf den </text>
+<text top="877" left="85" width="158" height="17" font="14">1. Januar 2029 festgelegt. </text>
+<text top="914" left="85" width="709" height="17" font="14">Der Wegfall der Eigenmietwerte hat ebenfalls zu Folge auch, dass Abzüge für Unterhalt und Schuldzinsen für selbstge-</text>
+<text top="932" left="85" width="698" height="17" font="14">nutztes Wohneigentum nicht mehr oder nur noch sehr beschränkt möglich sind. Erste Schätzungen zeigen, dass die </text>
+<text top="950" left="85" width="715" height="17" font="14">vorgesehene Abschaffung des Eigenmietwerts im Kanton Basel-Landschaft aufgrund der aktuell tiefen Eigenmietwerte </text>
+<text top="969" left="85" width="721" height="17" font="14">insgesamt keine nennenswerten finanziellen Auswirkungen haben dürfte. Diese Schätzungen basieren auf vergangenen </text>
+<text top="987" left="85" width="503" height="17" font="14">Steuerdaten mit der Annahme, dass die Hypothekarzinsen weiterhin stabil bleiben.  </text>
+<text top="1023" left="85" width="148" height="18" font="49"><i><b>Individualbesteuerung </b></i></text>
+<text top="1042" left="85" width="721" height="17" font="14">Am 8. März 2026 hat die Schweizer Stimmbevölkerung das Bundesgesetz über die Individualbesteuerung angenommen </text>
+<text top="1061" left="85" width="4" height="17" font="14">(</text>
+<text top="1061" left="89" width="62" height="17" font="36"><a href="https://www.admin.ch/de/individualbesteuerung">Bundesrat</a></text>
+<text top="1061" left="150" width="643" height="17" font="14">, 2026). Damit wird ein grundlegender Systemwechsel bei der Besteuerung von natürlichen Personen beim </text>
+<text top="1079" left="85" width="703" height="17" font="14">Bund und in den Kantonen vollzogen. Mit der Individualbesteuerung soll die zivilstandsunabhängige Besteuerung und </text>
+<text top="1097" left="85" width="694" height="17" font="14">damit auch die Abschaffung der sogenannten Heiratsstrafe, die Erhöhung der Erwerbsanreize für Zweitverdienende </text>
+<text top="1116" left="85" width="698" height="17" font="14">sowie die Verbesserung der Gleichstellung von Frau und Mann erreicht werden. Der Bundesrat geht bei der direkten </text>
+<text top="1134" left="85" width="704" height="17" font="14">Bundessteuer bezogen auf das Steuerjahr 2024 von schätzungsweise rund 1 Milliarde Franken Mindereinnahmen pro </text>
+<text top="1153" left="85" width="94" height="17" font="14">Jahr aus (siehe </text>
+<text top="1153" left="179" width="82" height="17" font="36"><a href="https://www.fedlex.admin.ch/eli/fga/2024/589/de#lvl_6/lvl_6.1/lvl_6.1.1">BBI 2024 589</a></text>
+<text top="1153" left="260" width="526" height="17" font="14">). Von dieser Summe tragen der Bund rund 800 Millionen Franken und die Kantone rund </text>
+<text top="1171" left="85" width="703" height="17" font="14">200 Millionen Franken. Die Individualbesteuerung soll auf allen drei Staatsebenen (Bund, Kantone, Gemeinden) einge-</text>
+</page>
+</pdf2xml>

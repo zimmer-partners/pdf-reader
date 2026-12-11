@@ -35,6 +35,14 @@ final class FootnoteExtractorRealPagesTest extends TestCase
         self::assertSame([], $this->footnotesOf('gr-23.5237.03-synopse-p10-p17'));
     }
 
+    public function testAFootnoteLineSplitAtAFontChangeIsNoRowOfTableCells(): void
+    {
+        // bl-afp-2027-2030, page 124: footnote 16 runs over two lines that split at a link and at an italic title, so both look like two columns.
+        $footnotes = $this->footnotesOf('bl-afp-2027-2030-p123-p126');
+
+        self::assertNotEmpty(array_filter($footnotes, static fn(TextBlock $block): bool => str_starts_with($block->text, 'Staatssekretariat für Wirtschaft SECO')));
+    }
+
     public function testTheFootnoteWithASuperscriptInsideItsLineIsFoundAtTheFoot(): void
     {
         $footnotes = $this->footnotesOf('gr-24.1692.01-p6-p10');
