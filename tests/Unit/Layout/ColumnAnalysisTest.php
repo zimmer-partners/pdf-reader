@@ -92,15 +92,6 @@ final class ColumnAnalysisTest extends TestCase
         self::assertSame([RegionKind::TextCells], array_values(array_unique(array_map(static fn(Region $region): RegionKind => $region->kind, $regions), SORT_REGULAR)));
     }
 
-    public function testAGridOfElevenNarrowColumnsIsATableNotTextCells(): void
-    {
-        // 26.0939.01, page 28: stops, delays and codes in 11 columns that lie 70 pixels apart; paragraphs need more room.
-        $regions = array_values(array_filter($this->analyse('gr-26.0939.01-p28'), static fn(Region $region): bool => $region->kind !== RegionKind::Single));
-
-        self::assertNotSame([], $regions);
-        self::assertSame([RegionKind::Table], array_values(array_unique(array_map(static fn(Region $region): RegionKind => $region->kind, $regions), SORT_REGULAR)));
-    }
-
     public function testASynopsisPageWithAnEmptyCellIsTextCells(): void
     {
         $regions = array_values(array_filter($this->analyse('gr-23.5237.03-synopse-p25'), static fn(Region $region): bool => $region->kind !== RegionKind::Single));

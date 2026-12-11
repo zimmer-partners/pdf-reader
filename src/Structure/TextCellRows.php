@@ -41,6 +41,8 @@ final class TextCellRows
 {
     /** A run that reaches this far into the next column spans the gutter (the trailing space of a column is no overlap). */
     private const GUTTER_OVERLAP_TOLERANCE_IN_PIXELS = 20.0; // the overlap seen is 5 px (p25); tuned on the corpus only
+    /** Paragraphs need room: the columns of the synopses are 365 pixels apart, the 11 columns of a table of stops 70. */
+    private const MIN_DISTANCE_BETWEEN_COLUMNS_IN_PIXELS = 150.0;
     private const MIN_ROWS = 2;
     private const MIN_ROWS_WITH_TEXT_IN_TWO_COLUMNS = 2;
     private const MAX_SHARE_OF_ROWS_IN_ONE_COLUMN = 0.8; // p26 has 0.56; tuned on the corpus only
@@ -142,7 +144,7 @@ final class TextCellRows
     private function hasRoomForParagraphs(array $columnLefts): bool
     {
         for ($index = 1; $index < count($columnLefts); ++$index) {
-            if ($columnLefts[$index] - $columnLefts[$index - 1] < TextCellMeasures::MIN_DISTANCE_BETWEEN_COLUMNS_IN_PIXELS) {
+            if ($columnLefts[$index] - $columnLefts[$index - 1] < self::MIN_DISTANCE_BETWEEN_COLUMNS_IN_PIXELS) {
                 return false;
             }
         }

@@ -18,9 +18,6 @@ final class TextCellMeasures
     /** A gap between two paragraphs is more than this many times the usual line gap of its column. Measured on the synopsis pages; not proved beyond them. */
     public const PARAGRAPH_GAP_FACTOR = 1.5;
 
-    /** Paragraphs need room: the columns of the synopses are 365 pixels apart, the 11 columns of the grid of stops in 26.0939.01 p. 28 only 70; tuned on these pages, no proof beyond the corpus. */
-    public const MIN_DISTANCE_BETWEEN_COLUMNS_IN_PIXELS = 150.0;
-
     /** The top of a line may lie this far above the top of its region: the rows of a region are joined within a few pixels. */
     public const REGION_TOP_TOLERANCE_IN_PIXELS = 3.0;
 }
