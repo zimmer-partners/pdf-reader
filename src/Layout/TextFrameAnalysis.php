@@ -13,11 +13,17 @@ use PdfReader\Profile\Conventions;
  * Everything above the top edge is a header, everything below the bottom edge is a footer, whatever its distance from the edge.
  * The frame of a page is the envelope of the frame of the document and the frame measured on the page: a page may widen the
  * frame of the document, never cut it, so that a heading above the text, a last line a little lower than usual or a closing
- * section of a heading and two lines stay inside. A page of another height than the document's (a landscape page) takes only
- * its own measure.
+ * section of a heading and two lines stay inside. The pages are grouped by their height (a page belongs to the group of the first page
+ * whose height it equals within 2 %); every group with at least three measured pages of a parity has a document frame of its own
+ * (a landscape page among portrait pages is measured against the other landscape pages). A page in a group with fewer measured pages
+ * takes only its own measure, or no frame.
+ *
+ * Running lines (headers, footers, page numbers) are found first, by the identity of their text (`RunningRows`), and cut from the
+ * rows before the frame is measured: they never count as text of the frame, never start a heading run and never widen the frame of the
+ * document. They are page furniture on pages without a frame too.
  *
  * The thresholds were tuned against the reference of frames (`tests/Corpus/frames.tsv`) and the 166 documents of bs-docs; every
- * constant names the page that justified it, and a built page in the tests fails without it.
+ * constant names the page that justified it. The value of a constant is tuned on that real page; a test pins the rule, not the value.
  *
  * @internal Helper of the layout reader, not part of the public API.
  */

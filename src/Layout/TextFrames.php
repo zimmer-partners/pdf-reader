@@ -9,7 +9,8 @@ namespace PdfReader\Layout;
  * and, separately, the frame that was measured on the page itself. Answers whether a line lies above the text (header zone),
  * below it (footer zone) or among the footnotes under the body text.
  *
- * No frame means no zone: every question about a page without a frame is answered with false.
+ * A page without a frame has no zone of its own: the header and footer zone of such a page are only the running lines found by the
+ * identity of their text (`RunningRows`, see the marks of the page); the footnote area of a page without a measured frame is always false.
  *
  * @internal Helper of the layout reader and the structure stages, not part of the public API.
  */

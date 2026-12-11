@@ -20,13 +20,13 @@ Correctness is the measure (CLAUDE.md): content inside the text frame is never r
 
 ## Model
 
-**Body text style.** `BodyTextStyle` measures a fact of a page: the font size that carries the most characters on it (per page, not per section: the page numbering scheme does not exist yet when the frames are measured). A row is a body row when at least half of its characters are in that size, bold or not. It is needed to decide what counts as "enough body text".
+**Body text style.** `BodyTextStyle` measures a fact of a page: the font size that carries the most characters on it (per page, not per section: the page numbering scheme does not exist yet when the frames are measured; the style of the document overrules a smaller page style when at least 10 rows of the page are set in it). A row is a body row when at least half of its characters are in that size, bold or not. It is needed to decide what counts as "enough body text".
 
 **Document frame.** `TextFrameAnalysis` determines from the text fragments in the body text style the top and bottom edge (and the lateral edges) of the text. It does this separately for left-hand and right-hand pages, because many documents are laid out as spreads.
 
-**Page frame as envelope.** The frame of a page is the envelope of the document frame and the frame measured on the page itself: the page may widen the document frame (top = the smaller, bottom = the larger of both), never cut it. This keeps a heading above the text, a last line a little lower than usual and a closing section of a heading and two lines inside the frame. A page with little body text (title page, table page, chapter page) takes the document frame. A page of another height than the document's (landscape) takes only its own measure, or no frame if it has too little body text. A document with fewer than three pages that have enough body text has no document frame; those pages keep their own frame, all others have none.
+**Page frame as envelope.** The frame of a page is the envelope of the document frame and the frame measured on the page itself: the page may widen the document frame (top = the smaller, bottom = the larger of both), never cut it. This keeps a heading above the text, a last line a little lower than usual and a closing section of a heading and two lines inside the frame. A page with little body text (title page, table page, chapter page) takes the document frame. The pages are grouped by height (a page belongs to the group of the first page whose height it equals within 2 %); each group with at least three measured pages of a parity has its own document frame, so landscape pages are measured against landscape pages. A page of a group with fewer pages takes only its own measure, or no frame if it has too little body text. A document with fewer than three pages that have enough body text has no document frame; those pages keep their own frame, all others have none.
 
-**No reliable frame, no zone.** If a document has too little body text for a frame, there is no header or footer zone and nothing is removed through a zone. This is safe but can leave running headers that 2.0.0 removed (see risks).
+**Running lines by the identity of their text.** Before a frame is measured, `RunningRows` finds the running lines: the first and last rows of a page (up to three rows from the edge) whose text, normalised like `RepeatedLines::keyOf` (digits to 0, case folded, a text drawn twice counts once, page numbers at its ends left out), is the first or last row of at least 3 pages and at least a quarter of the pages (the thresholds are the constants of `RunningRows`, shared with `RepeatedLines` and the page number analysis), and that stands apart from the text behind it on at least half of those pages (a gap larger than one and a half own heights, or smaller type than the row behind). A page number in the outermost row, or behind a running row, belongs to the chain. A row that repeats but is followed directly by body text in the same size (a table title that starts every page) is no running line and stays in the frame. Running lines never count as text of the frame and never widen the document frame. They are in the header or footer zone also on a page without a frame (a page of another height, a page with too little body text). If a document has too little body text for any frame and no running line is found, there is no zone and nothing is removed through it.
 
 **Footnote zone.** The area of a page below the last body line and above the foot margin, or the area between the body text and the footer, is derived from the frame of the page. It replaces the 30 % band of the footnote extractor.
 
@@ -36,11 +36,12 @@ All are `@internal` and live in the layout namespace (`PdfReader\Layout`).
 
 | Class | Responsibility |
 | --- | --- |
-| `BodyTextStyle` | the body font and size of the document, per section |
-| `TextFrameAnalysis` | measures document frame (left and right pages) and page deviations |
+| `BodyTextStyle` | the body font size of a page (the size with the most characters; the style of the document overrules a smaller page style when at least 10 rows of the page are set in it) |
+| `RunningRows`, `RunningRowMark`, `PageNumberForm` | running lines by the identity of their text; the mark of such a row; the form of a page number (shared with the page number analysis) |
+| `TextFrameAnalysis` | measures the frame of every page and the document frame per group of page height and parity |
 | `TextFrames` | the result; answers for a line "in the frame, above it, or below it" and for a page "footnote zone from here to there" |
 
-`PageNumberAnalysis`, `FootnoteExtractor` and the worker `bin/corpus-structure` ask `TextFrames` instead of computing with a percentage. `PageNumberAnalysis` keeps everything else (page numbering scheme, sections, restarts, spreads, gap bridging). `HeaderFooterZone` (new in 2.0.0, `@internal`) takes over from the fixed zone; it either disappears because `TextFrames` takes its role or stays as a thin wrapper. The plan decides this after reading the code, and the plan states which.
+`PageNumberAnalysis`, `FootnoteExtractor` and the worker `bin/corpus-structure` ask `TextFrames` instead of computing with a percentage. `PageNumberAnalysis` keeps everything else (page numbering scheme, sections, restarts, spreads, gap bridging). `HeaderFooterZone` (new in 2.0.0) is deleted; `ZoneOfLine` (structure namespace, `@internal`) is the helper that asks `TextFrames` for a flow item.
 
 **Flow in the layout reader:** read fragments, measure the body text style, determine the frames, run the page number analysis (it needs the zone), build the lines. No new profile setting.
 
@@ -74,7 +75,7 @@ A minor release (2.1.0 expected) as long as no public interface breaks. All new 
 - A page with its own layout and little text inherits the document frame and can be wrong.
 - The reference is small and tuned together with the analysis, so it proves little for other documents; the review of all differences on bs-docs is the main proof.
 
-## Open for the plan
+## Decided in the plan
 
-- Whether `HeaderFooterZone` stays.
-- The measure of "enough body text" on a page (a share of body lines relative to the page's lines, or an absolute count of lines); set from the real pages of the reference, not from a guess.
+- `HeaderFooterZone` is deleted; `ZoneOfLine` is the helper.
+- "Enough body text" is an absolute count of body rows (`MIN_BODY_ROWS`), set from the real pages of the reference.

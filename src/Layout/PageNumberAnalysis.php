@@ -8,7 +8,7 @@ use PdfReader\Profile\Conventions;
 
 /**
  * Finds the page numbering scheme of a document from the fragments in the header and footer zone of its pages: above and below
- * the text frame of the page (see {@see TextFrames}); a page without a frame has no zone and no candidate.
+ * the text frame of the page (see {@see TextFrames}); on a page without a frame only the running lines found by the identity of their text are in a zone.
  *
  * A page number is never invented. Every fragment in a zone whose text has the form of a page number (with the
  * conventions of the profile: "12", "Seite 12", "12/40", "Seite1/10", or digits with gaps such as "1 0") is a

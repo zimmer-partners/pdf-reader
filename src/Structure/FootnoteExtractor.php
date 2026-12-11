@@ -14,7 +14,7 @@ use PdfReader\Document\TocEntry;
 /**
  * Takes the footnotes out of the running text and appends them at the end of the document.
  *
- * A footnote at the foot of a page starts with a line in the lower 30 % of the page, set smaller than the body text,
+ * A footnote at the foot of a page starts with a line in the footnote area of the text frame of the page (below the body text, above the footer), set smaller than the body text,
  * whose first word is a number that occurs as a marker in the text of the same page. The following small lines close
  * below belong to it, up to the next footnote.
  *

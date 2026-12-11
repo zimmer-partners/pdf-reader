@@ -79,3 +79,20 @@ Runs of whole pages (all text fragments, nothing cut away) of the recorded `pdft
 | `layout/frames/bs-budget-2027-p10-p16.xml` | budget 2027 of the canton Basel-Stadt (media.bs.ch), pages 10 to 16: a cover, a page with a heading standing 60 px above its first paragraph (page 12), tables and a chart page with small labels |
 | `layout/frames/bs-budget-2027-p176-p182.xml` | same document, pages 176 to 182: pages that start with a heading and a bold lead paragraph before a table (page 180), tables of small type, a footnote set larger than the table type (page 181) |
 | `layout/frames/gr-26.0720.01-bvb-gb-p2-p8.xml` | annual report of the Basler Verkehrs-Betriebe (grosserrat.bs.ch, 26.0720.01), pages 2 to 8: two letter pages, a cover and double-page spreads (1785 px wide) with a large page number in the header (page 5 is a spread of the report) |
+
+## Addresses of the documents of the Grosser Rat (grosserrat.bs.ch)
+
+The fixtures named `gr-…` are extracts of these public PDFs (the same addresses as in `tests/Corpus/manifest.tsv` and the manifest of bs-docs):
+
+| Document | Address |
+| --- | --- |
+| 21.1729.02 | https://grosserrat.bs.ch/dokumente/100403/000000403523.pdf |
+| 23.5237.03 (synopsis) | https://grosserrat.bs.ch/dokumente/100409/000000409075.pdf |
+| 24.1692.01 | https://grosserrat.bs.ch/dokumente/100413/000000413031.pdf |
+| 26.0508.01 | https://grosserrat.bs.ch/dokumente/100412/000000412308.pdf |
+| 26.0720.01 (bvb-gb) | https://grosserrat.bs.ch/dokumente/100412/000000412721.pdf |
+| 26.5151.02 | https://grosserrat.bs.ch/dokumente/100412/000000412947.pdf |
+| 26.5287.02 | https://grosserrat.bs.ch/dokumente/100413/000000413497.pdf |
+| 26.5365.02 | https://grosserrat.bs.ch/dokumente/100413/000000413334.pdf |
+
+The page range in the name of two fixtures is the range asked for, not the pages in the file: `layout/frames/gr-21.1729.02-p13-p18.xml` holds pages 13 to 16 (the document has 16 pages) and `layout/frames/gr-26.0508.01-p6-p10.xml` holds pages 6 to 9 (the document has 9 pages). `layout/frames/gr-26.0720.01-bvb-gb-p6-p8-p10-p11.xml` holds the pages 6, 8, 10 and 11, which are not contiguous.
