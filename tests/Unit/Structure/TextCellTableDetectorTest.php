@@ -125,6 +125,62 @@ final class TextCellTableDetectorTest extends TestCase
         self::assertTrue($rows[0]->header);
     }
 
+    public function testATitleLineFarAboveTheRegionIsNoTitleRow(): void
+    {
+        $result = $this->detectAround(titleTop: 20.0, half: null, blockInside: false);
+
+        self::assertSame(['line', 'table'], $this->kindsOf($result), 'the line 140 pixels above stays a line');
+    }
+
+    public function testATitleLineRightAboveTheRegionJoinsTheTable(): void
+    {
+        $result = $this->detectAround(titleTop: 130.0, half: null, blockInside: false);
+
+        self::assertSame(['table'], $this->kindsOf($result));
+        self::assertCount(4, $result->items[0]->block?->rows ?? []);
+    }
+
+    public function testARegionOfAHalfOfASpreadStaysAsItIs(): void
+    {
+        $result = $this->detectAround(titleTop: 130.0, half: 'left', blockInside: false);
+
+        self::assertSame(['line', 'line', 'line', 'line', 'line', 'line', 'line'], $this->kindsOf($result));
+    }
+
+    public function testABlockBetweenTheLinesOfARegionLeavesItAlone(): void
+    {
+        $result = $this->detectAround(titleTop: 130.0, half: null, blockInside: true);
+
+        self::assertNotContains('table', $this->kindsOf($result));
+    }
+
+    /**
+     * @param 'left'|null $half
+     */
+    private function detectAround(float $titleTop, ?string $half, bool $blockInside): StructureDraft
+    {
+        $lines = [LayoutBuilder::lineWithRuns([['Geltendes Recht', 100.0, 250.0, true], ['Version Ratschlag', 400.0, 550.0, true]], $titleTop)];
+        foreach ([1, 2, 3] as $number) {
+            $top = 100.0 + 60.0 * $number;
+            $lines[] = LayoutBuilder::lineWithRuns([['Links ' . $number, 100.0, 180.0], ['Rechts ' . $number, 400.0, 480.0]], $top);
+            $lines[] = LayoutBuilder::lineWithRuns([['links weiter', 100.0, 180.0], ['rechts weiter', 400.0, 480.0]], $top + 17.0);
+        }
+
+        $layout = LayoutBuilder::withColumnRegions(
+            LayoutBuilder::layout([LayoutBuilder::page($lines)]),
+            [[new Region(160.0, 300.0, [['left' => 100.0, 'right' => 380.0], ['left' => 400.0, 'right' => 700.0]], RegionKind::TextCells, 0, 3, $half)]],
+        );
+        $draft = StructureDraft::fromLayout($layout);
+
+        if ($blockInside) {
+            $items = $draft->items;
+            array_splice($items, 4, 0, [FlowItem::ofBlock(TextBlock::paragraph('Ein Block'), 0)]);
+            $draft = $draft->withItems($items);
+        }
+
+        return $this->detector()->apply($draft);
+    }
+
     private function detector(): TextCellTableDetector
     {
         return new TextCellTableDetector(new TextCellRegionFinder(new TextCellRows(new LineJoiner())));
