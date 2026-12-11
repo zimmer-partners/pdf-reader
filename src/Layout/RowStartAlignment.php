@@ -14,7 +14,7 @@ namespace PdfReader\Layout;
 final class RowStartAlignment
 {
     /** A row starts a paragraph when the gap above it is more than this many times the usual gap of its column. */
-    public const PARAGRAPH_GAP_FACTOR = 1.5;
+    private const PARAGRAPH_GAP_FACTOR = TextCellMeasures::PARAGRAPH_GAP_FACTOR;
 
     /** Tops of fragments this close are one row. */
     private const SAME_ROW_TOLERANCE_IN_PIXELS = 3.0;
@@ -25,7 +25,7 @@ final class RowStartAlignment
     private const MIN_STARTS_PER_COLUMN = 4;
 
     /** With fewer paragraph starts in all columns together the tolerant alignment says nothing. */
-    private const MIN_STARTS = 10;
+    private const MIN_STARTS = 10; // 4 turned a page of picture cards into text cells; tuned on the corpus only, no proof beyond it
 
     /**
      * @param float $columnToleranceInPixels the tolerance of the column edges the candidate assigns fragments with

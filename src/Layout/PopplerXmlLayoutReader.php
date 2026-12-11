@@ -30,7 +30,6 @@ final class PopplerXmlLayoutReader
 
     /** Fragments closer than this and without a space between them are written together ("Studien" + "gang"). */
     private const GLUE_GAP_PIXELS = 2.0;
-    private const SAME_ROW_TOLERANCE_IN_PIXELS = 3.0;
 
     /** A footnote marker is lower than this share of the height that carries most characters of its row. */
     private const MARKER_HEIGHT_SHARE = 0.8;
@@ -300,7 +299,7 @@ final class PopplerXmlLayoutReader
         $top = min(array_map(static fn(TextFragment $fragment): float => $fragment->top, $row));
 
         foreach ($regions as $region) {
-            if ($region->kind === RegionKind::TextCells && $top >= $region->top - self::SAME_ROW_TOLERANCE_IN_PIXELS && $top <= $region->bottom) {
+            if ($region->kind === RegionKind::TextCells && $top >= $region->top - TextCellMeasures::REGION_TOP_TOLERANCE_IN_PIXELS && $top <= $region->bottom) {
                 return array_map(static fn(array $column): float => $column['left'], $region->columns);
             }
         }
@@ -314,7 +313,7 @@ final class PopplerXmlLayoutReader
     private function startsAtAnEdge(TextFragment $fragment, array $edges): bool
     {
         foreach ($edges as $edge) {
-            if (abs($fragment->left - $edge) <= ColumnAnalysis::SAME_EDGE_TOLERANCE_IN_PIXELS) {
+            if (abs($fragment->left - $edge) <= TextCellMeasures::SAME_EDGE_TOLERANCE_IN_PIXELS) {
                 return true;
             }
         }

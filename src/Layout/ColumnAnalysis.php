@@ -28,18 +28,21 @@ final class ColumnAnalysis
     private const BODY_FONT_SIZE_TOLERANCE = 0.5;
 
     /** A font size other than the dominant one is a size of the body text when it carries this share of all characters. */
-    private const MIN_SHARE_OF_CHARACTERS_OF_A_BODY_SIZE = 0.1;
+    private const MIN_SHARE_OF_CHARACTERS_OF_A_BODY_SIZE = 0.1; // tuned on the synopsis 23.5237.03 (body 15 px, paragraph numbers 17 px); no proof beyond the corpus
 
     /** A number set in this share of the font size of its row or less is raised (a footnote marker, a paragraph number). */
     private const RAISED_NUMBER_FONT_SIZE_SHARE = 0.8;
 
-    public const SAME_EDGE_TOLERANCE_IN_PIXELS = 6.0;
+    private const WHOLE_NUMBER_OF_UP_TO_THREE_DIGITS_PATTERN = '/^\d{1,3}$/';
+
+    private const SAME_EDGE_TOLERANCE_IN_PIXELS = TextCellMeasures::SAME_EDGE_TOLERANCE_IN_PIXELS;
 
     /** How many times the pieces of a band are searched again for further column starts. */
     private const FURTHER_COLUMN_SEARCH_LEVELS = 2;
 
     private const MIN_NUMERIC_SHARE_OF_TABLE = 0.4;
     private const MAX_NUMERIC_SHARE_OF_TEXT = 0.2;
+    /** Tuned on the 8 documents of the library corpus and the 166 of bs-docs only; no proof beyond them. */
     private const MIN_BODY_SHARE_OF_TEXT = 0.6;
     private const MIN_PAGES_WITH_SAME_EDGE = 1;
     private const MIN_ROWS_OF_TEXT_WITHOUT_EDGE_SUPPORT = 5;
@@ -52,7 +55,7 @@ final class ColumnAnalysis
      * or without counterpart. More is asked than of the exact measure: that measure counts an empty cell against the table, this
      * one does not, so a text with a few starts out of line must still fail (every synopsis page of the corpus has 1.0).
      */
-    private const MIN_CONSISTENT_STARTS_OF_CELLS = 0.9;
+    private const MIN_CONSISTENT_STARTS_OF_CELLS = 0.9; // tuned on the synopsis pages of the corpus; no proof beyond it
 
     /** A page is a candidate for a spread when its width differs from twice the portrait width by at most this share. */
     private const SPREAD_WIDTH_TOLERANCE = 0.05;
@@ -340,7 +343,7 @@ final class ColumnAnalysis
             }
 
             $kind = $this->decideKind($candidate, $this->countPagesWithSameEdge($candidate, $candidatesOfPages, $pageIndex), $bodyFontSizes);
-            $regions[] = $this->buildBandRegion($kind === RegionKind::TextCells ? $this->textCellColumns->refine($candidate, self::SAME_EDGE_TOLERANCE_IN_PIXELS) : $candidate, $kind, $half, $gutterX);
+            $regions[] = $this->buildBandRegion($kind === RegionKind::TextCells ? $this->textCellColumns->refineColumnsOfCandidate($candidate, self::SAME_EDGE_TOLERANCE_IN_PIXELS) : $candidate, $kind, $half, $gutterX);
             $next = $candidate->firstRow + $candidate->rowCount();
         }
 
@@ -579,7 +582,7 @@ final class ColumnAnalysis
      */
     private function isRaisedNumber(TextFragment $fragment, float $largestFontSize): bool
     {
-        return $fragment->fontSize <= self::RAISED_NUMBER_FONT_SIZE_SHARE * $largestFontSize && preg_match('/^\d{1,3}$/', trim($fragment->text)) === 1;
+        return $fragment->fontSize <= self::RAISED_NUMBER_FONT_SIZE_SHARE * $largestFontSize && preg_match(self::WHOLE_NUMBER_OF_UP_TO_THREE_DIGITS_PATTERN, trim($fragment->text)) === 1;
     }
 
     /**

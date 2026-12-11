@@ -30,7 +30,7 @@ final class TextCellRowsTest extends TestCase
 
     public function testTheRowsOfTheTwoColumnsOfPage25StartWhereAParagraphStartsInAnyColumn(): void
     {
-        $rows = $this->rows->cut(...$this->textCellRegionOf('gr-23.5237.03-synopse-p25'));
+        $rows = $this->rows->cutLinesIntoRowsOfCells(...$this->textCellRegionOf('gr-23.5237.03-synopse-p25'));
 
         self::assertSame([
             'Geltendes Recht | Version Ratschlag =',
@@ -46,7 +46,7 @@ final class TextCellRowsTest extends TestCase
 
     public function testACellJoinsItsLinesAndTheLinesOfAHyphenatedWordGrowTogether(): void
     {
-        $rows = $this->rows->cut(...$this->textCellRegionOf('gr-23.5237.03-synopse-p25'));
+        $rows = $this->rows->cutLinesIntoRowsOfCells(...$this->textCellRegionOf('gr-23.5237.03-synopse-p25'));
 
         self::assertNotNull($rows);
         self::assertStringStartsWith('1 Der Reingewinn aus Patenten', $rows[1][0]->text);
@@ -56,7 +56,7 @@ final class TextCellRowsTest extends TestCase
 
     public function testTheLeftColumnOfPage36StaysEmptyAndTheTitleRowIsTheFirstRow(): void
     {
-        $rows = $this->rows->cut(...$this->textCellRegionOf('gr-23.5237.03-synopse-p36'));
+        $rows = $this->rows->cutLinesIntoRowsOfCells(...$this->textCellRegionOf('gr-23.5237.03-synopse-p36'));
 
         self::assertSame([
             'Geltendes Recht | Version Ratschlag | Antrag der WAK',
@@ -72,7 +72,7 @@ final class TextCellRowsTest extends TestCase
 
     public function testASubitemInOneColumnBelowAGapBelongsToTheCellAboveItAsAParagraphOfItsOwn(): void
     {
-        $rows = $this->rows->cut(...$this->textCellRegionOf('gr-23.5237.03-synopse-p37'));
+        $rows = $this->rows->cutLinesIntoRowsOfCells(...$this->textCellRegionOf('gr-23.5237.03-synopse-p37'));
 
         self::assertNotNull($rows);
         self::assertCount(7, $rows);
@@ -89,7 +89,7 @@ final class TextCellRowsTest extends TestCase
     public function testALineThatACentredCellShiftsUpStaysInItsParagraph(): void
     {
         // Page 34: "unverändert" is set 9 pixels above the second line of the paragraph next to it, whose line then lies 26 pixels from the third.
-        $rows = $this->rows->cut(...$this->textCellRegionOf('gr-23.5237.03-synopse-p34'));
+        $rows = $this->rows->cutLinesIntoRowsOfCells(...$this->textCellRegionOf('gr-23.5237.03-synopse-p34'));
 
         self::assertNotNull($rows);
         self::assertCount(6, $rows);
@@ -100,7 +100,7 @@ final class TextCellRowsTest extends TestCase
     public function testTheBoldTitleLineIsARowOfItsOwnWhenTheGapBelowItIsSmaller(): void
     {
         // Page 11: the titles stand 29 pixels above the first row, where the line pitch is 19 and the gap of the rows 38.
-        $rows = $this->rows->cut(...$this->textCellRegionOf('gr-23.5237.03-synopse-p11'));
+        $rows = $this->rows->cutLinesIntoRowsOfCells(...$this->textCellRegionOf('gr-23.5237.03-synopse-p11'));
 
         self::assertNotNull($rows);
         self::assertSame(['Vorschlag Ratschlag', 'Vorschlag WAK'], $this->describeRow($rows[0], 2));
@@ -110,7 +110,7 @@ final class TextCellRowsTest extends TestCase
     public function testTheSubitemsOfAListThatThePageStartsWithGoOnOneCell(): void
     {
         // Page 26: a) to e) in the left column, the right column is empty; the list goes on the sentence "insbesondere:" of the page before.
-        $rows = $this->rows->cut(...$this->textCellRegionOf('gr-23.5237.03-synopse-p26'));
+        $rows = $this->rows->cutLinesIntoRowsOfCells(...$this->textCellRegionOf('gr-23.5237.03-synopse-p26'));
 
         self::assertNotNull($rows);
         self::assertSame(['a) zur Berechnung', 'b) zur Anwendung', 'c) zu den', 'd) zum Beginn', 'e) zur Behandlung'], array_map(static fn(string $paragraph): string => implode(' ', array_slice(explode(' ', $paragraph), 0, 3)), explode("\n", $rows[1][0]->text)));
@@ -125,7 +125,7 @@ final class TextCellRowsTest extends TestCase
         $withTitle = $this->rows->columnsNamedByTitle($title, $lefts);
         self::assertSame([94.0, 465.0, 836.0], $withTitle);
 
-        $rows = $this->rows->cut([$title, ...$lines], $withTitle);
+        $rows = $this->rows->cutLinesIntoRowsOfCells([$title, ...$lines], $withTitle);
 
         self::assertSame(
             ['Geltendes Recht', 'Version Ratschlag', 'Antrag der WAK'],
@@ -152,7 +152,7 @@ final class TextCellRowsTest extends TestCase
     public function testALabelAndValueFormWithABulletListInACellIsRefused(): void
     {
         // 26.0645.01, page 28: the value of "Umschreibung des Produkts:" is a list of bullets, which no cell can hold.
-        self::assertNull($this->rows->cut(...$this->textCellRegionOf('gr-26.0645.01-p28')));
+        self::assertNull($this->rows->cutLinesIntoRowsOfCells(...$this->textCellRegionOf('gr-26.0645.01-p28')));
     }
 
     public function testARunLeftOfTheFirstColumnRefusesTheRegion(): void
@@ -162,7 +162,7 @@ final class TextCellRowsTest extends TestCase
             $this->twoColumnLine(['C', 60.0], ['D', 400.0], 150.0),
         ];
 
-        self::assertNull($this->rows->cut($lines, [100.0, 400.0]));
+        self::assertNull($this->rows->cutLinesIntoRowsOfCells($lines, [100.0, 400.0]));
     }
 
     public function testARunThatSpansTheGutterRefusesTheRegion(): void
@@ -170,7 +170,7 @@ final class TextCellRowsTest extends TestCase
         $spanning = LayoutBuilder::lineWithRuns([['Ein Titel über beide Spalten', 100.0, 600.0]], 150.0);
         $lines = [$this->twoColumnLine(['A', 100.0], ['B', 400.0], 100.0), $spanning];
 
-        self::assertNull($this->rows->cut($lines, [100.0, 400.0]));
+        self::assertNull($this->rows->cutLinesIntoRowsOfCells($lines, [100.0, 400.0]));
     }
 
     public function testColumnsThatLieCloserThanAParagraphNeedsAreNoTextCells(): void
@@ -181,14 +181,14 @@ final class TextCellRowsTest extends TestCase
             $lines[] = LayoutBuilder::lineWithRuns([['Hoch', 100.0, 140.0], ['Mittel', 170.0, 210.0], ['Tram', 240.0, 280.0]], $top);
         }
 
-        self::assertNull($this->rows->cut($lines, [100.0, 170.0, 240.0]));
+        self::assertNull($this->rows->cutLinesIntoRowsOfCells($lines, [100.0, 170.0, 240.0]));
     }
 
     public function testFewerThanTwoRowsAreRefused(): void
     {
         $lines = [$this->twoColumnLine(['A', 100.0], ['B', 400.0], 100.0), $this->twoColumnLine(['C', 100.0], ['D', 400.0], 117.0)];
 
-        self::assertNull($this->rows->cut($lines, [100.0, 400.0]));
+        self::assertNull($this->rows->cutLinesIntoRowsOfCells($lines, [100.0, 400.0]));
     }
 
     public function testARegionWhoseRowsMostlyHaveTextInTheSameSingleColumnIsRefused(): void
@@ -198,7 +198,7 @@ final class TextCellRowsTest extends TestCase
             $lines[] = LayoutBuilder::lineWithRuns([['Absatz ' . $number, 100.0, 180.0]], 150.0 + 50.0 * $number);
         }
 
-        self::assertNull($this->rows->cut($lines, [100.0, 400.0]));
+        self::assertNull($this->rows->cutLinesIntoRowsOfCells($lines, [100.0, 400.0]));
     }
 
     public function testALineThatEndsInAHyphenIsJoinedWithTheNextLineOfItsCell(): void
@@ -210,7 +210,7 @@ final class TextCellRowsTest extends TestCase
             $this->twoColumnLine(['Dritter', 100.0], ['Dritter rechts', 400.0], 222.0),
         ];
 
-        $rows = $this->rows->cut($lines, [100.0, 400.0]);
+        $rows = $this->rows->cutLinesIntoRowsOfCells($lines, [100.0, 400.0]);
 
         self::assertNotNull($rows);
         self::assertSame('Die Verwaltung ist da.', $rows[0][0]->text);
@@ -219,7 +219,7 @@ final class TextCellRowsTest extends TestCase
     public function testACellIsBoldOnlyWhenAllItsRunsAreBold(): void
     {
         [$lines, $lefts] = $this->textCellRegionOf('gr-23.5237.03-synopse-p36');
-        $rows = $this->rows->cut($lines, $lefts);
+        $rows = $this->rows->cutLinesIntoRowsOfCells($lines, $lefts);
 
         self::assertNotNull($rows);
         self::assertTrue($rows[0][1]->bold);

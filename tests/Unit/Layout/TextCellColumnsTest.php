@@ -13,7 +13,7 @@ final class TextCellColumnsTest extends TestCase
 {
     public function testAnEdgeThatComesBackInManyRowsIsAColumn(): void
     {
-        $refined = new TextCellColumns()->refine($this->candidate([100.0, 400.0, 700.0], 8), 6.0);
+        $refined = new TextCellColumns()->refineColumnsOfCandidate($this->candidate([100.0, 400.0, 700.0], 8), 6.0);
 
         self::assertSame([400.0, 700.0], $refined->columnStarts);
     }
@@ -27,7 +27,7 @@ final class TextCellColumnsTest extends TestCase
             $rows[] = [$this->fragment(465.0, $row), $this->fragment(836.0, $row)];
         }
 
-        $refined = new TextCellColumns()->refine(new ColumnCandidate(0, [836.0], $rows), 6.0);
+        $refined = new TextCellColumns()->refineColumnsOfCandidate(new ColumnCandidate(0, [836.0], $rows), 6.0);
 
         self::assertSame([465.0, 836.0], $refined->columnStarts);
     }
@@ -40,7 +40,7 @@ final class TextCellColumnsTest extends TestCase
             $rows[] = [$this->fragment(100.0, $row), $this->fragment(124.0, $row), $this->fragment(500.0, $row)];
         }
 
-        $refined = new TextCellColumns()->refine($this->candidateOfRows([500.0], $rows), 6.0);
+        $refined = new TextCellColumns()->refineColumnsOfCandidate($this->candidateOfRows([500.0], $rows), 6.0);
 
         self::assertSame([500.0], $refined->columnStarts);
     }
@@ -53,7 +53,7 @@ final class TextCellColumnsTest extends TestCase
             $rows[] = array_filter([$this->fragment(100.0, $row), $this->fragment(500.0, $row), $row === 2 || $row === 3 ? $this->fragment(800.0, $row) : null]);
         }
 
-        $refined = new TextCellColumns()->refine($this->candidateOfRows([500.0], array_map(array_values(...), $rows)), 6.0);
+        $refined = new TextCellColumns()->refineColumnsOfCandidate($this->candidateOfRows([500.0], array_map(array_values(...), $rows)), 6.0);
 
         self::assertSame([500.0], $refined->columnStarts);
     }
@@ -63,7 +63,7 @@ final class TextCellColumnsTest extends TestCase
         $rows = [[$this->fragment(100.0, 0)], [$this->fragment(100.0, 1)]];
         $candidate = new ColumnCandidate(0, [400.0], $rows);
 
-        self::assertSame($candidate, new TextCellColumns()->refine($candidate, 6.0));
+        self::assertSame($candidate, new TextCellColumns()->refineColumnsOfCandidate($candidate, 6.0));
     }
 
     /**

@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace PdfReader\Structure;
 
 use PdfReader\Document\TableCell;
-use PdfReader\Layout\ColumnAnalysis;
 use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\TextCellMeasures;
 use PdfReader\Layout\LayoutRun;
-use PdfReader\Layout\RowStartAlignment;
 
 /**
  * Cuts the lines of a region of text cells (a synopsis: columns of paragraphs that start on the same rows) into rows
@@ -16,7 +15,7 @@ use PdfReader\Layout\RowStartAlignment;
  * starts at.
  *
  * A row ends where the gap to the next line is more than 1.5 times the line pitch of the region
- * (RowStartAlignment::PARAGRAPH_GAP_FACTOR) and more than half a line more than the pitch: a gap in all columns at
+ * (TextCellMeasures::PARAGRAPH_GAP_FACTOR) and more than half a line more than the pitch: a gap in all columns at
  * once. The bold line of the titles of the columns on top is a row of its own even when the gap below it is smaller.
  * A single subitem ("a) ...") after a gap, with text in one column only, goes on the cell above it when that cell
  * announces the list or is a subitem itself, instead of starting a row (not below the first row). A cell is the lines
@@ -41,14 +40,14 @@ use PdfReader\Layout\RowStartAlignment;
 final class TextCellRows
 {
     /** A run that reaches this far into the next column spans the gutter (the trailing space of a column is no overlap). */
-    private const GUTTER_OVERLAP_TOLERANCE_IN_PIXELS = 20.0;
+    private const GUTTER_OVERLAP_TOLERANCE_IN_PIXELS = 20.0; // the overlap seen is 5 px (p25); tuned on the corpus only
     /** Paragraphs need room: the columns of the synopses are 365 pixels apart, the 11 columns of a table of stops 70. */
     private const MIN_DISTANCE_BETWEEN_COLUMNS_IN_PIXELS = 150.0;
     private const MIN_ROWS = 2;
     private const MIN_ROWS_WITH_TEXT_IN_TWO_COLUMNS = 2;
-    private const MAX_SHARE_OF_ROWS_IN_ONE_COLUMN = 0.8;
+    private const MAX_SHARE_OF_ROWS_IN_ONE_COLUMN = 0.8; // p26 has 0.56; tuned on the corpus only
     /** A gap between two paragraphs is at least this many line heights more than the pitch; a cell set lower than its row (a centred "unverändert") shifts a line by less. */
-    private const MIN_EXTRA_GAP_IN_LINE_HEIGHTS = 0.6;
+    private const MIN_EXTRA_GAP_IN_LINE_HEIGHTS = 0.6; // the shift seen is 9 px of 22 (p34), the paragraph gap 19 of 20 (p25); tuned on the corpus only
     /** The gaps below this share of the line height are the second line of a row (a centred cell), no pitch. */
     private const MIN_PITCH_IN_LINE_HEIGHTS = 0.6;
     private const SAME_PITCH_TOLERANCE = 1.5;
@@ -66,7 +65,7 @@ final class TextCellRows
      */
     public function columnsNamedByTitle(LayoutLine $title, array $columnLefts): ?array
     {
-        $tolerance = ColumnAnalysis::SAME_EDGE_TOLERANCE_IN_PIXELS;
+        $tolerance = TextCellMeasures::SAME_EDGE_TOLERANCE_IN_PIXELS;
         $namedLefts = [];
         $namedEdges = [];
 
@@ -95,7 +94,7 @@ final class TextCellRows
      *
      * @return non-empty-list<non-empty-list<TableCell>>|null the rows of cells; null when the region is refused
      */
-    public function cut(array $lines, array $columnLefts): ?array
+    public function cutLinesIntoRowsOfCells(array $lines, array $columnLefts): ?array
     {
         $cellLines = $this->hasRoomForParagraphs($columnLefts) ? $this->assignToColumns($lines, $columnLefts) : null;
 
@@ -165,7 +164,7 @@ final class TextCellRows
         $column = null;
 
         foreach ($columnLefts as $index => $left) {
-            if ($run->left >= $left - ColumnAnalysis::SAME_EDGE_TOLERANCE_IN_PIXELS) {
+            if ($run->left >= $left - TextCellMeasures::SAME_EDGE_TOLERANCE_IN_PIXELS) {
                 $column = $index;
             }
         }
@@ -185,7 +184,7 @@ final class TextCellRows
     private function findEdgeOf(float $left, array $columnLefts): ?int
     {
         foreach ($columnLefts as $index => $edge) {
-            if (abs($left - $edge) <= ColumnAnalysis::SAME_EDGE_TOLERANCE_IN_PIXELS) {
+            if (abs($left - $edge) <= TextCellMeasures::SAME_EDGE_TOLERANCE_IN_PIXELS) {
                 return $index;
             }
         }
@@ -318,7 +317,7 @@ final class TextCellRows
 
     private function isParagraphGap(float $gap, float $pitch, float $lineHeight): bool
     {
-        return $gap > RowStartAlignment::PARAGRAPH_GAP_FACTOR * $pitch && $gap - $pitch > self::MIN_EXTRA_GAP_IN_LINE_HEIGHTS * $lineHeight;
+        return $gap > TextCellMeasures::PARAGRAPH_GAP_FACTOR * $pitch && $gap - $pitch > self::MIN_EXTRA_GAP_IN_LINE_HEIGHTS * $lineHeight;
     }
 
     /**

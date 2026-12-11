@@ -19,7 +19,7 @@ final class TextCellColumns
     private const MIN_COLUMN_WIDTH_IN_PIXELS = 60.0;
 
     private const MIN_ROWS_OF_AN_EDGE = 3;
-    private const MIN_SHARE_OF_ROWS_OF_AN_EDGE = 0.1;
+    private const MIN_SHARE_OF_ROWS_OF_AN_EDGE = 0.1; // tuned on the synopsis pages of the corpus; no proof beyond it
 
     /** The first row names the columns when it starts at this many recurring edges. */
     private const MIN_RECURRING_EDGES_OF_TITLE_ROW = 2;
@@ -28,7 +28,7 @@ final class TextCellColumns
      * @return ColumnCandidate the candidate with the column starts of the whole band, the candidate itself when the band has
      *                         fewer than two recurring edges
      */
-    public function refine(ColumnCandidate $candidate, float $toleranceInPixels): ColumnCandidate
+    public function refineColumnsOfCandidate(ColumnCandidate $candidate, float $toleranceInPixels): ColumnCandidate
     {
         $edges = $this->findRecurringEdges($candidate, $toleranceInPixels);
         $edges = $this->addEdgesOfTitleRow($edges, $candidate, $toleranceInPixels);

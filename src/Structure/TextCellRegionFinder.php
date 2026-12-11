@@ -6,6 +6,7 @@ namespace PdfReader\Structure;
 
 use PdfReader\Document\TableCell;
 use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\TextCellMeasures;
 use PdfReader\Layout\Region;
 use PdfReader\Layout\RegionKind;
 
@@ -29,8 +30,6 @@ use PdfReader\Layout\RegionKind;
 final class TextCellRegionFinder
 {
     private const MAX_TITLE_DISTANCE_IN_LINE_PITCHES = 3.0;
-    /** The top of a line may lie this far above the top of its region (rows are joined within a few pixels). */
-    private const REGION_TOLERANCE_IN_PIXELS = 1.0;
 
     public function __construct(private readonly TextCellRows $rows) {}
 
@@ -99,7 +98,7 @@ final class TextCellRegionFinder
             $line = $items[$position]->line;
             \assert($line !== null);
 
-            if ($line->top >= $region->top - self::REGION_TOLERANCE_IN_PIXELS && $line->top <= $region->bottom) {
+            if ($line->top >= $region->top - TextCellMeasures::REGION_TOP_TOLERANCE_IN_PIXELS && $line->top <= $region->bottom) {
                 $positions[] = $position;
             }
         }
@@ -136,7 +135,7 @@ final class TextCellRegionFinder
 
         $lastPosition = $positions[array_key_last($positions)];
         $lines = array_map(static fn(int $position): LayoutLine => $items[$position]->line ?? throw new \LogicException('A line item has a line.'), range($firstPosition, $lastPosition));
-        $cells = $this->rows->cut($lines, $columnLefts);
+        $cells = $this->rows->cutLinesIntoRowsOfCells($lines, $columnLefts);
 
         return $cells === null ? null : ['first' => $firstPosition, 'last' => $lastPosition, 'lines' => $lines, 'cells' => $cells];
     }
@@ -149,7 +148,7 @@ final class TextCellRegionFinder
         $above = $items[$firstPosition - 1] ?? null;
         $first = $items[$firstPosition];
 
-        if ($above?->line === null || $above->pageIndex !== $first->pageIndex || $above->line->top >= $region->top - self::REGION_TOLERANCE_IN_PIXELS) {
+        if ($above?->line === null || $above->pageIndex !== $first->pageIndex || $above->line->top >= $region->top - TextCellMeasures::REGION_TOP_TOLERANCE_IN_PIXELS) {
             return null;
         }
 
