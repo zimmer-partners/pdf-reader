@@ -50,7 +50,7 @@ final readonly class RunningRows
 
     /**
      * @param list<list<non-empty-list<TextFragment>>> $rowsOfPage the rows of every page from top to bottom
-     * @param \Closure(non-empty-list<TextFragment>, non-empty-list<TextFragment>, bool): bool $isPageNumber whether the row (the row behind it, towards the text; true for the top edge) is a page number: a page number is part of a chain of running rows wherever it stands in it, whatever its gap to the text (a footer "403" above the label "Anhang")
+     * @param \Closure(non-empty-list<TextFragment>, non-empty-list<TextFragment>, bool): bool $isPageNumber whether the row (the row behind it, towards the text; true for the top edge) is a page number: a page number is part of a chain of running rows when it is the outermost row or follows a running text row, whatever its gap to the text (a footer "403" above the label "Anhang"); a number behind a page number is no page number (the chapter numeral under the page number of a chapter opener)
      */
     public static function ofPages(array $rowsOfPage, \Closure $isPageNumber): self
     {
@@ -146,9 +146,17 @@ final readonly class RunningRows
     private function countRunningRows(array $rowsFromTheEdge, array $runningKeys, bool $isTop): int
     {
         $count = 0;
+        $previousIsText = false;
 
-        while ($count < self::MAX_ROWS && isset($rowsFromTheEdge[$count + 1])
-            && (isset($runningKeys[self::keyOf($rowsFromTheEdge[$count])]) || ($this->isPageNumber)($rowsFromTheEdge[$count], $rowsFromTheEdge[$count + 1], $isTop))) {
+        while ($count < self::MAX_ROWS && isset($rowsFromTheEdge[$count + 1])) {
+            $looksLikeNumber = ($this->isPageNumber)($rowsFromTheEdge[$count], $rowsFromTheEdge[$count + 1], $isTop);
+            $isNumber = $looksLikeNumber && ($count === 0 || $previousIsText);
+
+            if (($looksLikeNumber && !$isNumber) || (!$isNumber && !isset($runningKeys[self::keyOf($rowsFromTheEdge[$count])]))) {
+                break;
+            }
+
+            $previousIsText = !$isNumber;
             ++$count;
         }
 
@@ -213,20 +221,32 @@ final readonly class RunningRows
         foreach ($rowsFromTheEdgeOfPage as $pageIndex => $rows) {
             $chainLength = 0;
 
-            for ($place = 0; $place < self::MAX_ROWS && isset($rows[$place + 1]); ++$place) {
-                $isNumber = $isPageNumber($rows[$place], $rows[$place + 1], $isTop);
+            $previousIsText = false;
+            $textPlaces = [];
 
-                if (!$isNumber && !isset($repeatingKeys[self::keyOf($rows[$place])])) {
+            for ($place = 0; $place < self::MAX_ROWS && isset($rows[$place + 1]); ++$place) {
+                $looksLikeNumber = $isPageNumber($rows[$place], $rows[$place + 1], $isTop);
+                $isNumber = $looksLikeNumber && ($place === 0 || $previousIsText);
+
+                if (($looksLikeNumber && !$isNumber) || (!$isNumber && !isset($repeatingKeys[self::keyOf($rows[$place])]))) {
                     break;
                 }
 
                 if ($isNumber || self::isSetApart($rows[$place], $rows[$place + 1])) {
                     $chainLength = $place + 1;
                 }
+
+                if (!$isNumber) {
+                    $textPlaces[] = $place;
+                }
+
+                $previousIsText = !$isNumber;
             }
 
-            for ($place = 0; $place < $chainLength; ++$place) {
-                $apartPagesOfKey[self::keyOf($rows[$place])][$pageIndex] = true;
+            foreach ($textPlaces as $place) {
+                if ($place < $chainLength) {
+                    $apartPagesOfKey[self::keyOf($rows[$place])][$pageIndex] = true;
+                }
             }
         }
 

@@ -133,6 +133,20 @@ final class TextFrameRunningLinesTest extends TestCase
         self::assertTrue($frames->isRunningPageNumber(3, 601.0, 20.0));
     }
 
+    public function testAChapterNumeralBehindThePageNumberOfAChapterOpenerIsNoRunningLine(): void
+    {
+        // bs-budget-2027 p11: the page number "9" at 76, the chapter numeral "1" (275 px) and the title "Übersicht" (69 px).
+        $pages = array_map(fn(int $index): PageFragments => $index === 4
+            ? $this->page([$this->row('9', 76.0, size: 10.0, height: 10.0, bold: true), $this->row('1', 222.0, size: 275.0, height: 258.0, bold: true), $this->row('Übersicht', 446.0, size: 69.0, height: 65.0, bold: true)])
+            : $this->page([$this->row((string) (5 + $index), 76.0, size: 10.0, height: 10.0, bold: true), ...$this->bodyRows(25, 172.0, (string) $index)]), range(0, 7));
+
+        $frames = $this->analyse($pages);
+
+        self::assertTrue($frames->isRunningPageNumber(4, 76.0, 10.0));
+        self::assertFalse($frames->isInHeaderZone(4, 222.0, 258.0));
+        self::assertFalse($frames->isInHeaderZone(4, 446.0, 65.0));
+    }
+
     public function testATitleSetAsLargeAsTheTextDirectlyAboveItStaysInsideTheFrameEvenWhenItRepeatsOnEveryPage(): void
     {
         // zh budget p4 to p11: the table title is the first row of every page and part of the table.
