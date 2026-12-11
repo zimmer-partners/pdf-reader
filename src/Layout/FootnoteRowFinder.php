@@ -13,6 +13,10 @@ namespace PdfReader\Layout;
  * 2025"), a row made of columns (a table row such as "506 Mobilien -652.0 0.0"), a row of only a number or a page form
  * ("12", "Seite 7/8"); the last one also ends the chain of footnote rows.
  *
+ * Known weaknesses: a cell of a table that starts with a number and a word (the goal tables "3 ZVKB1: Der Regierungsrat ..." of
+ * 26.1326.01 p24, the first row of a synopsis cell under the text of 23.5237.03 p12) is taken for a footnote; a footnote set like
+ * the table directly under it (bs-budget p181, bvb p20 and p22, zh budget p1) is missed.
+ *
  * @internal Helper of the text frame analysis, not part of the public API.
  */
 final readonly class FootnoteRowFinder
