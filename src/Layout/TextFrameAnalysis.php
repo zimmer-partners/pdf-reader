@@ -14,7 +14,8 @@ namespace PdfReader\Layout;
  * section of a heading and two lines stay inside. A page of another height than the document's (a landscape page) takes only
  * its own measure.
  *
- * All thresholds are first values of plan 2026-12-10-text-frame; they are tuned against the reference of frames.
+ * The thresholds were tuned against the reference of frames (`tests/Corpus/frames.tsv`) and the 166 documents of bs-docs; every
+ * constant names the page that justified it, and a built page in the tests fails without it.
  *
  * @internal Helper of the layout reader, not part of the public API.
  */
@@ -23,30 +24,34 @@ final class TextFrameAnalysis
     /**
      * Two rows belong to one run of text when the gap between them is at most this many body line heights. A paragraph gap
      * is about one line and the gap before a heading about two, so a run reaches over headings; a header that stands
-     * further away is not part of the text.
+     * further away is not part of the text (bs-fkom budget p8: the table stands 70 pixels below the running header).
      */
     private const MAX_GAP_BETWEEN_RUNS_IN_LINE_HEIGHTS = 3.0;
 
-    /** A row is a heading (or a title) when its font is at least this many times as large as the body font. */
+    /** A row is a heading (or a title) when its font is at least this many times as large as the body font (bvb p5: 36 pixels against 14). */
     private const HEADING_SIZE_FACTOR = 1.25;
 
     /**
      * The gap after a heading may be this many times wider before the text
-     * is cut into runs: a heading stands further from the text it introduces than a paragraph from the next.
+     * is cut into runs: a heading stands further from the text it introduces than a paragraph from the next (bs-budget p180: a heading
+     * and a bold lead paragraph before the text).
      */
     private const GAP_AFTER_A_HEADING_FACTOR = 2.0;
 
     /**
      * A row below the last body row, or a row set smaller than the body text above the first one, is part of the text only
-     * if it follows closely (at most this many body line heights), so that a footer or a running header 40 pixels away is not.
+     * if it follows closely (at most this many body line heights), so that a footer or a running header 40 pixels away is not (zh budget p3: the page number 35 pixels below the text).
      */
     private const MAX_GAP_TO_THE_BODY_ROW_AT_THE_EDGE_IN_LINE_HEIGHTS = 1.5;
 
-    /** A run of up to six rows (page number, running title, heading, column heads, unit line) that ends in a heading or a chart title and stands far above the text still belongs to it. */
+    /**
+     * A run of up to six rows (page number, running title, heading, column heads, unit line) that ends in a heading (larger than
+     * the body or bold) and stands far above the text still belongs to it (bvb p5 and p11: the title of a chapter opener).
+     */
     private const MAX_ROWS_OF_A_HEADING_RUN = 6;
 
     /**
-     * A running header or footer has at most this many rows ("Anhang 2" and "Budgetentwurf 2027", or a page number); a block
+     * A running header or footer has at most this many rows ("Anhang 2" and "Budgetentwurf 2027", or a page number; zh budget p3); a block
      * of repeating rows that is longer is text that happens to stand at the same height on many pages (a form, a table head).
      */
     private const MAX_ROWS_OF_A_RUNNING_HEADER_OR_FOOTER = 3;
@@ -54,20 +59,20 @@ final class TextFrameAnalysis
     /**
      * Rows at the edge that do not follow closely are still part of the text if there are at least this many of them: a
      * table set smaller than the body text below it (its rows are set in 10 pixels, the text in 14) is text, while
-     * a footer or a running header has one or two lines.
+     * a footer or a running header has one or two lines (bs-budget p98: the table under the text, bs-budget p68).
      */
     private const MIN_ROWS_OF_A_BLOCK_AT_THE_EDGE_THAT_IS_TEXT = 4;
 
-    /** A page has enough body text for a frame of its own when the runs of text hold at least this many body rows. */
+    /** A page has enough body text for a frame of its own when the runs of text hold at least this many body rows (a letter page has 4 to 6 lines of address). */
     private const MIN_BODY_ROWS = 5;
 
     /**
      * A run of rows counts as text only with at least this many body rows. One lonely line is no text if they
-     * stand at the top or the bottom edge of the text area; between two runs that count they are part of it.
+     * stand at the top or the bottom edge of the text area; between two runs that count they are part of it (efd p3: the chart labels above the text).
      */
     private const MIN_BODY_ROWS_OF_A_RUN = 2;
 
-    /** The document has a frame only if at least this many pages (of one parity, else of all) have enough body text. */
+    /** The document has a frame only if at least this many pages (of one parity, else of all) have enough body text (a letter of two pages has none). */
     private const MIN_PAGES_FOR_DOCUMENT_FRAME = 3;
 
     /**
@@ -76,7 +81,7 @@ final class TextFrameAnalysis
      */
     private const FULL_PAGE_SHARE = 0.8;
 
-    /** A page takes the frame of the document only if its height differs by at most this share from the usual page height. */
+    /** A page takes the frame of the document only if its height differs by at most this share from the usual page height (the A4 pages of one report differ by 1 pixel, a landscape page by 30 %). */
     private const PAGE_HEIGHT_TOLERANCE_SHARE = 0.02;
 
     /**
@@ -308,27 +313,65 @@ final class TextFrameAnalysis
     private function cutRunningHeaderAndFooter(array $rows, RepeatedRowPositions $repeatedRowPositions, float $bodyLineHeight): array
     {
         $maxGap = self::MAX_GAP_TO_THE_BODY_ROW_AT_THE_EDGE_IN_LINE_HEIGHTS * $bodyLineHeight;
-        $headerRowCount = $this->countRepeatingRowsAtTheEdge($rows, $repeatedRowPositions, $maxGap, false);
+        $headerRowCount = $this->countRunningHeaderRows($rows, $repeatedRowPositions, $maxGap);
         $rowsWithoutHeader = array_slice($rows, $headerRowCount);
-        $footerRowCount = $this->countRepeatingRowsAtTheEdge(array_reverse($rowsWithoutHeader), $repeatedRowPositions, $maxGap, true);
+        $footerRowCount = $this->countRunningFooterRows($rowsWithoutHeader, $repeatedRowPositions, $maxGap);
 
         return array_slice($rowsWithoutHeader, 0, count($rowsWithoutHeader) - $footerRowCount);
     }
 
     /**
-     * @param list<non-empty-list<TextFragment>> $rows the rows, read from the edge inwards
+     * @param list<non-empty-list<TextFragment>> $rows the rows of the page from top to bottom
      *
-     * @return int how many rows from the edge are a running header or footer: repeating rows that follow each other
-     *             closely, with a gap of more than the limit behind them or set smaller than the row behind them (the
-     *             header of the Basel-Stadt template stands one line above the table); a repeated heading as large as the
-     *             text is no header
+     * @return int how many rows from the top are a running header
      */
-    private function countRepeatingRowsAtTheEdge(array $rows, RepeatedRowPositions $repeatedRowPositions, float $maxGap, bool $isReversed): int
+    private function countRunningHeaderRows(array $rows, RepeatedRowPositions $repeatedRowPositions, float $maxGap): int
+    {
+        return $this->countRepeatingRowsFromTheEdge($rows, $repeatedRowPositions, $maxGap, $this->gapBelow(...));
+    }
+
+    /**
+     * @param list<non-empty-list<TextFragment>> $rows the rows of the page from top to bottom
+     *
+     * @return int how many rows from the bottom are a running footer
+     */
+    private function countRunningFooterRows(array $rows, RepeatedRowPositions $repeatedRowPositions, float $maxGap): int
+    {
+        return $this->countRepeatingRowsFromTheEdge(array_reverse($rows), $repeatedRowPositions, $maxGap, $this->gapAbove(...));
+    }
+
+    /**
+     * @param non-empty-list<TextFragment> $upperRow
+     * @param non-empty-list<TextFragment> $lowerRow
+     */
+    private function gapBelow(array $upperRow, array $lowerRow): float
+    {
+        return RowMeasure::topOf($lowerRow) - RowMeasure::bottomOf($upperRow);
+    }
+
+    /**
+     * @param non-empty-list<TextFragment> $lowerRow
+     * @param non-empty-list<TextFragment> $upperRow
+     */
+    private function gapAbove(array $lowerRow, array $upperRow): float
+    {
+        return RowMeasure::topOf($lowerRow) - RowMeasure::bottomOf($upperRow);
+    }
+
+    /**
+     * @param list<non-empty-list<TextFragment>> $rows the rows, read from the edge inwards
+     * @param callable(non-empty-list<TextFragment>, non-empty-list<TextFragment>): float $gapBetween the gap between a row and the next one inwards
+     *
+     * @return int how many rows from the edge are a running header or footer: repeating rows that follow each other closely,
+     *             with a gap of more than the limit behind them or set smaller than the row behind them (the header of the
+     *             Basel-Stadt template stands one line above the table); a repeated heading as large as the text is no header
+     */
+    private function countRepeatingRowsFromTheEdge(array $rows, RepeatedRowPositions $repeatedRowPositions, float $maxGap, callable $gapBetween): int
     {
         $count = 0;
 
         while (isset($rows[$count]) && $repeatedRowPositions->isRepeating($rows[$count])
-            && ($count === 0 || $this->gapBetween($rows[$count - 1], $rows[$count], $isReversed) <= $maxGap)) {
+            && ($count === 0 || $gapBetween($rows[$count - 1], $rows[$count]) <= $maxGap)) {
             ++$count;
         }
 
@@ -336,21 +379,10 @@ final class TextFrameAnalysis
             return 0;
         }
 
-        $isSeparated = $this->gapBetween($rows[$count - 1], $rows[$count], $isReversed) > $maxGap
+        $isSeparated = $gapBetween($rows[$count - 1], $rows[$count]) > $maxGap
             || RowMeasure::largestFontSizeOf($rows[$count - 1]) < RowMeasure::largestFontSizeOf($rows[$count]);
 
         return $isSeparated && $count <= self::MAX_ROWS_OF_A_RUNNING_HEADER_OR_FOOTER ? $count : 0;
-    }
-
-    /**
-     * @param non-empty-list<TextFragment> $outerRow
-     * @param non-empty-list<TextFragment> $innerRow
-     */
-    private function gapBetween(array $outerRow, array $innerRow, bool $isReversed): float
-    {
-        return $isReversed
-            ? RowMeasure::topOf($outerRow) - RowMeasure::bottomOf($innerRow)
-            : RowMeasure::topOf($innerRow) - RowMeasure::bottomOf($outerRow);
     }
 
     /**
@@ -410,7 +442,6 @@ final class TextFrameAnalysis
 
         return array_slice($rows, 0, $lastIndex + 1);
     }
-
 
     /**
      * @param list<non-empty-list<TextFragment>> $rows

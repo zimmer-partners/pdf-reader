@@ -838,59 +838,6 @@ final class TextFrameAnalysisTest extends TestCase
         self::assertFalse($frames->isInFootnoteArea(1, 551.0, 14.0));
     }
 
-    /**
-     * @return string a footnote that differs from page to page (a footnote that repeats at one height is a footer)
-     */
-    private function footnoteText(int $pageIndex): string
-    {
-        return '1 Fussnote ' . str_repeat(chr(65 + $pageIndex), 5);
-    }
-
-    /**
-     * @return list<string>
-     */
-    private static function realFixtures(): array
-    {
-        return [
-            'efd-oecd-qa-2023-04-p1-p5',
-            'bs-fkom-budget-2027-p8-p14',
-            'gr-26.0720.01-bvb-gb-p34-p38',
-            'gr-26.0720.01-bvb-gb-p2-p8',
-            'bs-budget-2027-p10-p16',
-            'bs-budget-2027-p176-p182',
-        ];
-    }
-
-    /**
-     * @param non-empty-list<TextFragment> $row
-     */
-    private function isBodyParagraphRow(array $row, BodyTextStyle $style, float $pageHeight): bool
-    {
-        $share = RowMeasure::topOf($row) / $pageHeight;
-        $text = implode('', array_map(static fn(TextFragment $fragment): string => $fragment->text, $row));
-
-        return $share > self::PARAGRAPH_AREA_FROM_SHARE && $share < self::PARAGRAPH_AREA_TO_SHARE
-            && mb_strlen(trim($text)) >= self::MIN_CHARACTERS_OF_A_PARAGRAPH_ROW
-            && $this->isMostlySetIn($row, $style);
-    }
-
-    /**
-     * @param non-empty-list<TextFragment> $row
-     */
-    private function isMostlySetIn(array $row, BodyTextStyle $style): bool
-    {
-        $bodyCharacters = 0;
-        $allCharacters = 0;
-
-        foreach ($row as $fragment) {
-            $length = mb_strlen(trim($fragment->text));
-            $allCharacters += $length;
-            $bodyCharacters += $style->matches($fragment) ? $length : 0;
-        }
-
-        return $allCharacters > 0 && $bodyCharacters * 2 >= $allCharacters;
-    }
-
     public function testTheTwoHalvesOfASpreadAreMeasuredTogether(): void
     {
         $frames = $this->analyse($this->pagesLike(12, fn(): array => $this->spreadRows(30, 35), width: 1785.0));
@@ -970,6 +917,59 @@ final class TextFrameAnalysisTest extends TestCase
         self::assertLessThan(60.0, $frame->left);
         self::assertGreaterThan(1500.0, $frame->right);
         self::assertTrue($frames->isInFootnoteArea(3, 1115.0, 12.0));
+    }
+
+    /**
+     * @return string a footnote that differs from page to page (a footnote that repeats at one height is a footer)
+     */
+    private function footnoteText(int $pageIndex): string
+    {
+        return '1 Fussnote ' . str_repeat(chr(65 + $pageIndex), 5);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function realFixtures(): array
+    {
+        return [
+            'efd-oecd-qa-2023-04-p1-p5',
+            'bs-fkom-budget-2027-p8-p14',
+            'gr-26.0720.01-bvb-gb-p34-p38',
+            'gr-26.0720.01-bvb-gb-p2-p8',
+            'bs-budget-2027-p10-p16',
+            'bs-budget-2027-p176-p182',
+        ];
+    }
+
+    /**
+     * @param non-empty-list<TextFragment> $row
+     */
+    private function isBodyParagraphRow(array $row, BodyTextStyle $style, float $pageHeight): bool
+    {
+        $share = RowMeasure::topOf($row) / $pageHeight;
+        $text = implode('', array_map(static fn(TextFragment $fragment): string => $fragment->text, $row));
+
+        return $share > self::PARAGRAPH_AREA_FROM_SHARE && $share < self::PARAGRAPH_AREA_TO_SHARE
+            && mb_strlen(trim($text)) >= self::MIN_CHARACTERS_OF_A_PARAGRAPH_ROW
+            && $this->isMostlySetIn($row, $style);
+    }
+
+    /**
+     * @param non-empty-list<TextFragment> $row
+     */
+    private function isMostlySetIn(array $row, BodyTextStyle $style): bool
+    {
+        $bodyCharacters = 0;
+        $allCharacters = 0;
+
+        foreach ($row as $fragment) {
+            $length = mb_strlen(trim($fragment->text));
+            $allCharacters += $length;
+            $bodyCharacters += $style->matches($fragment) ? $length : 0;
+        }
+
+        return $allCharacters > 0 && $bodyCharacters * 2 >= $allCharacters;
     }
 
     /**

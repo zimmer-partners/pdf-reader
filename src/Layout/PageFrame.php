@@ -28,9 +28,4 @@ final readonly class PageFrame
         public float $right,
         public float $bodyLineHeight,
     ) {}
-
-    public function hasFootnoteArea(): bool
-    {
-        return $this->textBottom > $this->bodyBottom;
-    }
 }

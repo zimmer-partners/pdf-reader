@@ -191,21 +191,26 @@ function measureFrames(object $layout, string $layoutXml): ?string
 
     foreach ((new PopplerXmlLayoutReader())->readFragments($layoutXml) as $index => $page) {
         $frame = $textFrames->measuredFrameOfPage($index);
-        $isOnPage = static fn(string $zone): bool => array_filter(
-            FragmentRows::of($page->fragments),
-            static function (array $row) use ($textFrames, $index, $zone): bool {
-                $top = min(array_map(static fn($fragment): float => $fragment->top, $row));
-                $height = max(array_map(static fn($fragment): float => $fragment->top + $fragment->height, $row)) - $top;
+        $rowTops = array_map(static function (array $row): array {
+            $top = min(array_map(static fn($fragment): float => $fragment->top, $row));
 
-                return $textFrames->$zone($index, $top, $height);
-            },
-        ) !== [];
+            return [$top, max(array_map(static fn($fragment): float => $fragment->top + $fragment->height, $row)) - $top];
+        }, FragmentRows::of($page->fragments));
+        $hasRowWhere = static function (callable $isInZone) use ($rowTops): bool {
+            foreach ($rowTops as [$top, $height]) {
+                if ($isInZone($top, $height)) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
 
         $pages[] = [
             'frame' => $frame === null ? null : FramesJsonFormatter::perMille($frame->top, $frame->textBottom, $page->height),
-            'hasHeader' => $isOnPage('isInHeaderZone'),
-            'hasFooter' => $isOnPage('isInFooterZone'),
-            'hasFootnotes' => $isOnPage('isInFootnoteArea'),
+            'hasHeader' => $hasRowWhere(static fn(float $top, float $height): bool => $textFrames->isInHeaderZone($index, $top, $height)),
+            'hasFooter' => $hasRowWhere(static fn(float $top, float $height): bool => $textFrames->isInFooterZone($index, $top, $height)),
+            'hasFootnotes' => $hasRowWhere(static fn(float $top, float $height): bool => $textFrames->isInFootnoteArea($index, $top, $height)),
         ];
     }
 

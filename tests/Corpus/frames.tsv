@@ -14,7 +14,7 @@ bl-afp-2027-2030	1	-	n	n	n	Cover with an image and the title in coloured type
 bl-afp-2027-2030	5	185-935	n	y	y	One-column text page with three footnotes at the foot (50 px under the body text), page number "3" in the footer; the red menu icon at the top is no text
 bl-afp-2027-2030	40	52-540	n	y	n	Bullet text that starts at the top margin and ends at 54 %, page number in the footer
 bl-afp-2027-2030	148	-	n	y	n	Blank page with only a page number "146" at the foot: no frame of its own, the number is a footer
-bl-afp-2027-2030	154	55-920	n	y	n	Indicator table, numbered notes between the tables (text, no footnotes), page number in the footer
+bl-afp-2027-2030	154	55-920	y	y	n	Indicator table, numbered notes between the tables (text, no footnotes), page number in the footer; an invisible row "SEITE 6" at the top repeats on every page and is seen by the stages
 bl-afp-2027-2030	405	90-925	n	y	n	Landscape page (1262 x 892) with a table of approvals; the table heading starts at 9 %, the table ends at 92 %, page number "403" at 95 %, a rotated margin label "Anhang" at the right edge
 bs-fkom-budget-2027	1	-	y	y	n	Letter page with little text (letterhead, address, title): no frame of its own; letterhead on top, "Seite 1/72" in the footer
 bs-fkom-budget-2027	8	108-690	y	y	n	Heading and a table at the top, margin notes at the right, text ends at 69 %; the review found the heading in the header zone
