@@ -29,6 +29,12 @@ final class FootnoteExtractorRealPagesTest extends TestCase
         self::assertSame([1, 2, 3, 4], array_map(static fn(TextBlock $block): ?int => $block->number, $footnotes));
     }
 
+    public function testTheNumberedParagraphsOfTheCellsOfASynopsisAreNoFootnotes(): void
+    {
+        // gr-23.5237.03, page 12: below the body text two columns of numbered paragraphs, each row "1 Der Kanton ... 1 Der Kanton ...".
+        self::assertSame([], $this->footnotesOf('gr-23.5237.03-synopse-p10-p17'));
+    }
+
     public function testTheFootnoteWithASuperscriptInsideItsLineIsFoundAtTheFoot(): void
     {
         $footnotes = $this->footnotesOf('gr-24.1692.01-p6-p10');

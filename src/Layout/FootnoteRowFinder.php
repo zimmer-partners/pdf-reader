@@ -14,7 +14,7 @@ namespace PdfReader\Layout;
  * ("12", "Seite 7/8"); the last one also ends the chain of footnote rows.
  *
  * Known weaknesses: a cell of a table that starts with a number and a word (the goal tables "3 ZVKB1: Der Regierungsrat ..." of
- * 26.1326.01 p24, the first row of a synopsis cell under the text of 23.5237.03 p12) is taken for a footnote; a footnote set like
+ * 26.1326.01 p24) is taken for a footnote (the cells of a synopsis, two columns of text in two rows in a row, are not); a footnote set like
  * the table directly under it (bs-budget p181, bvb p20 and p22, zh budget p1) is missed; a page number at the left edge under a footnote that ends without a sentence end (a web address) is taken for the last line of the footnote.
  *
  * @internal Helper of the text frame analysis, not part of the public API.
@@ -48,13 +48,13 @@ final readonly class FootnoteRowFinder
     {
         $footnoteRows = [];
 
-        foreach ($rows as $row) {
+        foreach ($rows as $index => $row) {
             if (RowMeasure::topOf($row) <= RowMeasure::topOf($lastBodyRow) || !$this->isSetSmallerThan($row, $bodyStyle)) {
                 continue;
             }
 
             if ($footnoteRows === []) {
-                $footnoteRows = $this->canStartFootnotes($row, $bodyLineHeight) ? [$row] : [];
+                $footnoteRows = $this->canStartFootnotes($row, $bodyLineHeight) && !$this->isCellOfTwoColumnsOfText($row, $rows[$index - 1] ?? null, $rows[$index + 1] ?? null, $bodyLineHeight) ? [$row] : [];
             } elseif ($this->isCloseBelowPreviousFootnoteRow($row, $footnoteRows, $bodyLineHeight) && $this->canContinueFootnotes($row, $footnoteRows[array_key_last($footnoteRows)], $bodyLineHeight)) {
                 $footnoteRows[] = $row;
             } else {
@@ -99,6 +99,36 @@ final readonly class FootnoteRowFinder
     private function continuesTheLineAbove(array $row, array $previousRow, float $bodyLineHeight): bool
     {
         return RowMeasure::continuesTheLineAbove($row, $previousRow, $bodyLineHeight);
+    }
+
+    /**
+     * Two rows in a row that are each made of two columns of text are the cells of a table ("1 Der Kanton ..." beside "1 Der
+     * Kanton ..." of a synopsis), not a footnote: a footnote is one column of text.
+     *
+     * @param non-empty-list<TextFragment> $row
+     * @param ?non-empty-list<TextFragment> $rowAbove
+     * @param ?non-empty-list<TextFragment> $rowBelow
+     */
+    private function isCellOfTwoColumnsOfText(array $row, ?array $rowAbove, ?array $rowBelow, float $bodyLineHeight): bool
+    {
+        if (!$this->isTwoColumnsOfText($row, $bodyLineHeight)) {
+            return false;
+        }
+
+        return ($rowBelow !== null && $this->isTwoColumnsOfText($rowBelow, $bodyLineHeight)) || ($rowAbove !== null && $this->isTwoColumnsOfText($rowAbove, $bodyLineHeight));
+    }
+
+    /**
+     * @param non-empty-list<TextFragment> $row
+     */
+    private function isTwoColumnsOfText(array $row, float $bodyLineHeight): bool
+    {
+        $startsOfText = array_values(array_map(
+            static fn(TextFragment $fragment): float => $fragment->left,
+            array_filter($row, static fn(TextFragment $fragment): bool => mb_strlen(trim($fragment->text)) >= self::MIN_FOOTNOTE_START_CHARACTERS),
+        ));
+
+        return $startsOfText !== [] && max($startsOfText) - min($startsOfText) >= self::COLUMN_GAP_IN_LINE_HEIGHTS * $bodyLineHeight;
     }
 
     /**
