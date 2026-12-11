@@ -79,11 +79,11 @@ final class LayoutBuilder
 
     /**
      * The same layout with one text frame for every page, given by explicit edges: lines above $top are in the header zone,
-     * lines below $bottom in the footer zone.
+     * lines below $bottom in the footer zone, and with $footnoteAreaTop (measured frame) the lines between it and $bottom in the footnote area.
      */
-    public static function withFrames(PdfLayout $layout, float $top = 150.0, float $bottom = 1110.0): PdfLayout
+    public static function withFrames(PdfLayout $layout, float $top = 150.0, float $bottom = 1110.0, ?float $footnoteAreaTop = null): PdfLayout
     {
-        $frame = new PageFrame($top, $bottom, $bottom, 94.0, 700.0, self::LINE_PITCH);
+        $frame = new PageFrame($top, $footnoteAreaTop ?? $bottom, $bottom, 94.0, 700.0, self::LINE_PITCH);
 
         return new PdfLayout(
             $layout->pages,
@@ -91,7 +91,7 @@ final class LayoutBuilder
             $layout->images,
             $layout->vectorRegions,
             $layout->pageNumberingScheme,
-            TextFrames::ofPages(array_fill(0, count($layout->pages), $frame)),
+            TextFrames::ofPages(array_fill(0, count($layout->pages), $frame), $footnoteAreaTop === null ? [] : array_fill(0, count($layout->pages), $frame)),
         );
     }
 

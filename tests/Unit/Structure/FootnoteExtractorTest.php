@@ -234,6 +234,58 @@ final class FootnoteExtractorTest extends TestCase
         ], $this->describe($result));
     }
 
+    public function testASmallLineAboveTheBodyBottomOfTheFrameIsNoFootnoteAtTheFoot(): void
+    {
+        // The line stands low on the page (1000 of 1262) but the frame says the body text reaches down to 1100.
+        $page = [
+            $this->body('Ein Text' . FootnoteMarker::encode(1) . ' mit Verweis.', 200.0),
+            $this->small('1 Klein, aber noch im Text.', 1000.0),
+        ];
+
+        self::assertSame(['Ein Text1 mit Verweis.', '1 Klein, aber noch im Text.'], $this->describe($this->extract([$page], footnoteAreaTop: 1100.0)));
+    }
+
+    public function testAPageWithoutAFootnoteAreaTakesNoFootnoteAtTheFoot(): void
+    {
+        $page = [
+            $this->body('Ein Text' . FootnoteMarker::encode(1) . ' mit Verweis.', 200.0),
+            $this->small('1 Klein, am Fuss einer Tabellenseite.', 1137.0),
+        ];
+
+        self::assertSame(['Ein Text1 mit Verweis.', '1 Klein, am Fuss einer Tabellenseite.'], $this->describe($this->extract([$page], footnoteAreaTop: null)));
+    }
+
+    public function testADraftWithoutFramesTakesNoFootnoteAtTheFoot(): void
+    {
+        $layout = LayoutBuilder::layout([LayoutBuilder::page([
+            LayoutBuilder::line(self::RUNNING_TEXT, 120.0, right: 813.0),
+            $this->body('Ein Text' . FootnoteMarker::encode(1) . ' mit Verweis.', 200.0),
+            $this->small('1 Eine Anmerkung.', 1137.0),
+        ])]);
+
+        $result = (new FootnoteExtractor(new LineJoiner()))->apply(StructureDraft::fromLayout($layout));
+
+        self::assertSame(['Ein Text1 mit Verweis.', '1 Eine Anmerkung.'], $this->describe($result));
+    }
+
+    public function testAFootnoteBlockThatStartsAtSixtyTwoPercentOfThePageHeightIsFound(): void
+    {
+        // 62 % of 1262 = 782: the old band of the lower 30 % started at 883 and missed the first three notes.
+        $page = [
+            $this->body('Ein Text' . FootnoteMarker::encode(1) . ' und' . FootnoteMarker::encode(2) . ' und' . FootnoteMarker::encode(3) . ' mit Verweisen.', 200.0),
+            $this->small('1 Erste Anmerkung.', 782.0),
+            $this->small('2 Zweite Anmerkung.', 800.0),
+            $this->small('3 Dritte Anmerkung.', 818.0),
+        ];
+
+        self::assertSame([
+            'Ein Text' . FootnoteMarker::encode(1) . ' und' . FootnoteMarker::encode(2) . ' und' . FootnoteMarker::encode(3) . ' mit Verweisen.',
+            'footnote 1 (1): Erste Anmerkung.',
+            'footnote 2 (2): Zweite Anmerkung.',
+            'footnote 3 (3): Dritte Anmerkung.',
+        ], $this->describe($this->extract([$page], footnoteAreaTop: 770.0)));
+    }
+
     public function testAFooterFarBelowTheFootnoteDoesNotJoinIt(): void
     {
         $result = $this->extract([[
@@ -314,7 +366,7 @@ final class FootnoteExtractorTest extends TestCase
             FlowItem::ofBlock(TextBlock::heading('Studien' . FootnoteMarker::encode(1), 2, 'section-studien'), 0),
             FlowItem::ofLine($this->body(self::RUNNING_TEXT, 120.0), 0, LayoutBuilder::PAGE_HEIGHT),
             FlowItem::ofLine($this->small(FootnoteMarker::encode(1) . ' Eine Quelle.', 1137.0), 0, LayoutBuilder::PAGE_HEIGHT),
-        ], []);
+        ], [], textFrames: LayoutBuilder::withFrames(LayoutBuilder::layout([LayoutBuilder::page([])]), top: 100.0, bottom: 1180.0, footnoteAreaTop: 900.0)->textFrames);
 
         $result = (new FootnoteExtractor(new LineJoiner()))->apply($draft);
 
@@ -361,12 +413,12 @@ final class FootnoteExtractorTest extends TestCase
     /**
      * @param list<list<LayoutLine>> $pages
      */
-    private function extract(array $pages): StructureDraft
+    private function extract(array $pages, ?float $footnoteAreaTop = 900.0): StructureDraft
     {
-        $layout = LayoutBuilder::layout(array_map(
+        $layout = LayoutBuilder::withFrames(LayoutBuilder::layout(array_map(
             static fn(array $lines) => LayoutBuilder::page([LayoutBuilder::line(self::RUNNING_TEXT, 120.0, right: 813.0), ...$lines]),
             $pages,
-        ));
+        )), top: 100.0, bottom: 1180.0, footnoteAreaTop: $footnoteAreaTop);
 
         return (new FootnoteExtractor(new LineJoiner()))->apply(StructureDraft::fromLayout($layout));
     }

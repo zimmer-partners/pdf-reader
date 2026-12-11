@@ -36,7 +36,6 @@ use PdfReader\Document\TocEntry;
  */
 final class FootnoteExtractor implements StructureStage
 {
-    private const FOOT_ZONE_SHARE = 0.3;
     private const SIZE_TOLERANCE = 0.5;
     private const MAX_LINE_DISTANCE_IN_LINE_HEIGHTS = 2.0;
     /** A footnote away from the foot stands at most this many pages after its marker. */
@@ -78,7 +77,7 @@ final class FootnoteExtractor implements StructureStage
         foreach ($draft->items as $position => $item) {
             $line = $item->line;
 
-            if ($line !== null && $this->isInFootnoteStyle($item, $line, $bodySize)) {
+            if ($line !== null && $this->isInFootnoteStyle($draft, $item, $line, $bodySize)) {
                 $start = FootnoteMarker::leadingNumber($line->text);
 
                 if ($start !== null && isset($markersByPage[$item->pageIndex][$start[0]]) && $this->isSmallOnItsPage($item, $line, $bodySize, $bodySizeByPage)) {
@@ -191,10 +190,13 @@ final class FootnoteExtractor implements StructureStage
         return $line->fontSize < ($bodySizeByPage[$item->pageIndex] ?? $bodySize) - self::SIZE_TOLERANCE;
     }
 
-    private function isInFootnoteStyle(FlowItem $item, LayoutLine $line, float $bodySize): bool
+    /**
+     * Stands in the footnote area of the text frame (below the body text, above the footer) and is smaller than the body text.
+     * A page without a footnote area (no frame, or a page that takes the frame of the document) has no footnotes at the foot.
+     */
+    private function isInFootnoteStyle(StructureDraft $draft, FlowItem $item, LayoutLine $line, float $bodySize): bool
     {
-        return $item->pageHeight > 0.0
-            && $line->top >= (1 - self::FOOT_ZONE_SHARE) * $item->pageHeight
+        return $draft->textFrames?->isInFootnoteArea($item->pageIndex, $line->top, $line->height) === true
             && $line->fontSize < $bodySize - self::SIZE_TOLERANCE;
     }
 
