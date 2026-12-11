@@ -15,7 +15,7 @@ namespace PdfReader\Layout;
  *
  * Known weaknesses: a cell of a table that starts with a number and a word (the goal tables "3 ZVKB1: Der Regierungsrat ..." of
  * 26.1326.01 p24, the first row of a synopsis cell under the text of 23.5237.03 p12) is taken for a footnote; a footnote set like
- * the table directly under it (bs-budget p181, bvb p20 and p22, zh budget p1) is missed; a footnote whose last line is only a number (26.5151.02 p7, "... insb. N. 7, 14 und" / "37") loses that line, because a row of only a number ends the chain.
+ * the table directly under it (bs-budget p181, bvb p20 and p22, zh budget p1) is missed; a page number at the left edge under a footnote that ends without a sentence end (a web address) is taken for the last line of the footnote.
  *
  * @internal Helper of the text frame analysis, not part of the public API.
  */
@@ -61,7 +61,7 @@ final readonly class FootnoteRowFinder
 
             if ($footnoteRows === []) {
                 $footnoteRows = $this->canStartFootnotes($row, $bodyLineHeight) ? [$row] : [];
-            } elseif ($this->isCloseBelowPreviousFootnoteRow($row, $footnoteRows, $bodyLineHeight) && $this->canContinueFootnotes($row)) {
+            } elseif ($this->isCloseBelowPreviousFootnoteRow($row, $footnoteRows, $bodyLineHeight) && $this->canContinueFootnotes($row, $footnoteRows[array_key_last($footnoteRows)], $bodyLineHeight)) {
                 $footnoteRows[] = $row;
             } else {
                 break;
@@ -83,11 +83,30 @@ final readonly class FootnoteRowFinder
     }
 
     /**
+     * A page form ends the chain, except a bare number that continues the line above: the footnote row before it does not end
+     * a sentence ("... insb. N. 7, 14 und" / "37") and the number stands at its left edge, where no page number stands.
+     *
      * @param non-empty-list<TextFragment> $row
+     * @param non-empty-list<TextFragment> $previousRow
      */
-    private function canContinueFootnotes(array $row): bool
+    private function canContinueFootnotes(array $row, array $previousRow, float $bodyLineHeight): bool
     {
-        return !$this->isPageForm($row) && !$this->isRunningFooter($row);
+        if ($this->isRunningFooter($row)) {
+            return false;
+        }
+
+        return !$this->isPageForm($row) || $this->continuesTheLineAbove($row, $previousRow, $bodyLineHeight);
+    }
+
+    /**
+     * @param non-empty-list<TextFragment> $row
+     * @param non-empty-list<TextFragment> $previousRow
+     */
+    private function continuesTheLineAbove(array $row, array $previousRow, float $bodyLineHeight): bool
+    {
+        return preg_match('/^\d{1,4}$/', trim(RowMeasure::textOf($row))) === 1
+            && preg_match('/[.?!:»«)]$/u', trim(RowMeasure::textOf($previousRow))) !== 1
+            && abs($row[0]->left - $previousRow[0]->left) <= $bodyLineHeight;
     }
 
     /**

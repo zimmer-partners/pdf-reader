@@ -52,6 +52,17 @@ final class FootnoteExtractorRealPagesTest extends TestCase
         self::assertStringStartsWith('Ebenfalls dort finden sic', $footnotes[0]->text);
     }
 
+    public function testAFootnoteWhoseLastLineIsOnlyANumberKeepsThatLine(): void
+    {
+        // 26.5151.02 page 7: footnote 9 ends "... insb. N. 7, 14 und" and the next line is "37".
+        $footnotes = $this->footnotesOf('gr-26.5151.02-p4-p8');
+        $texts = array_map(static fn(TextBlock $block): string => $block->text, $footnotes);
+        $endingInTheNumber = array_values(array_filter($texts, static fn(string $text): bool => str_ends_with($text, 'N. 7, 14 und 37')));
+
+        self::assertCount(1, $endingInTheNumber);
+        self::assertStringContainsString('Gesichtserkennung', $endingInTheNumber[0]);
+    }
+
     /**
      * @return list<TextBlock>
      */

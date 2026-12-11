@@ -684,7 +684,7 @@ final class TextFrameAnalysisTest extends TestCase
     {
         $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
             ...$this->bodyRows(30),
-            $this->row($this->footnoteText($pageIndex), top: 720.0, fontSize: 10.0, height: 12.0),
+            $this->row($this->footnoteText($pageIndex) . '.', top: 720.0, fontSize: 10.0, height: 12.0),
             $this->row('12', top: 735.0, fontSize: 10.0, height: 12.0),
         ]));
 
@@ -733,6 +733,29 @@ final class TextFrameAnalysisTest extends TestCase
         ]));
 
         self::assertTrue($frames->isInFootnoteArea(0, 730.0, 14.0));
+    }
+
+    public function testABareNumberAfterAFootnoteRowThatEndsASentenceIsAPageNumberAndEndsTheFootnotes(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(30, variant: chr(65 + $pageIndex)),
+            $this->row('1 Siehe die Botschaft des Regierungsrates ' . chr(65 + $pageIndex) . '.', top: 730.0, fontSize: 12.0, height: 14.0),
+            $this->row((string) (20 + $pageIndex), top: 746.0, fontSize: 12.0, height: 14.0),
+        ]));
+
+        self::assertTrue($frames->isInFootnoteArea(0, 730.0, 14.0));
+        self::assertFalse($frames->isInFootnoteArea(0, 746.0, 14.0));
+    }
+
+    public function testABareNumberAfterAFootnoteRowThatDoesNotEndASentenceContinuesTheFootnote(): void
+    {
+        $frames = $this->analyse($this->pagesLike(12, fn(int $pageIndex): array => [
+            ...$this->bodyRows(30, variant: chr(65 + $pageIndex)),
+            $this->row('1 Siehe Randnummern 7, 14 und ' . chr(65 + $pageIndex), top: 730.0, fontSize: 12.0, height: 14.0),
+            $this->row((string) (20 + $pageIndex), top: 746.0, fontSize: 12.0, height: 14.0),
+        ]));
+
+        self::assertTrue($frames->isInFootnoteArea(0, 746.0, 14.0));
     }
 
     public function testARowWithANumberAndAWordIsAFootnoteStartBeforeAnArticleSign(): void
