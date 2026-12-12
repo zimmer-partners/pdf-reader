@@ -87,6 +87,23 @@ final class RuledGridRefinerTest extends TestCase
         self::assertEquals($grid, $gridWith(new VectorRegion(0, 100.0, 500.0, 190.0, 700.0, 4, $rules->pageHeight)), 'a graphic that reaches into the grid with less than half of its area');
     }
 
+    public function testAGridDoesNotTakeTheRowsOfAnAmountTableOrOfTheTextBelowIt(): void
+    {
+        [$page, $regions] = $this->readPage();
+        [$above, $band, $below] = $regions;
+
+        foreach ([RegionKind::Table, RegionKind::Single] as $kind) {
+            $shortened = new Region($band->top, 340.0, $band->columns, $band->kind, $band->firstRow, $band->rowCount - 2);
+            $last = new Region(340.0, $band->bottom, $band->columns, $kind, $band->firstRow + $band->rowCount - 2, 2);
+
+            $refined = (new RuledGridRefiner())->refine($page, [$above, $shortened, $last, $below], $this->rules());
+
+            $grid = array_values(array_filter($refined, static fn(Region $region): bool => $region->isRuledGrid))[0];
+            self::assertSame($last->firstRow - 1, $grid->firstRow + $grid->rowCount - 1, 'the grid ends above the ' . $kind->name . ' region');
+            self::assertContains($last, $refined, 'the ' . $kind->name . ' region stays as it is');
+        }
+    }
+
     public function testARegionOfTextCellsWithoutAGridGetsTheRulesThatCrossAllItsColumns(): void
     {
         // Synopsis 23.5237.03, page 11: horizontal rules only, the vertical one taken away.

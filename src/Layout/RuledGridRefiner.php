@@ -12,6 +12,9 @@ namespace PdfReader\Layout;
  *
  * A grid that holds a graphic (a map, a chart, pictograms) is a dashboard or a layout of boxes, no table: it stays text.
  *
+ * A grid takes rows of the candidate regions only (text columns, unclear, text cells) and the lines of one column right
+ * above them that lie within its rules (the header rows); rows of an amount table or of text below it stay.
+ *
  * A region has a grid when in every gutter a vertical rule covers at least 0.6 of its height, and along that rule at
  * least two horizontal rules cross every column of the grid. It stays as it is when no row of the grid holds text in
  * two columns, or when a piece of text of the grid spans a rule (two cells that pdftohtml wrote as one fragment) or lies
@@ -60,7 +63,7 @@ final class RuledGridRefiner
         $grids = [];
 
         foreach ($regions as $region) {
-            $grid = $this->isCandidate($region) ? $this->findGrid($region, $rows, $merged, $rules->graphics) : null;
+            $grid = $this->isCandidate($region) ? $this->findGrid($region, $regions, $rows, $merged, $rules->graphics) : null;
 
             if ($grid !== null && !array_any($grids, static fn(RuledGrid $other): bool => $grid->firstRow <= $other->lastRow && $other->firstRow <= $grid->lastRow)) {
                 $grids[] = $grid;
@@ -76,10 +79,11 @@ final class RuledGridRefiner
     }
 
     /**
+     * @param list<Region>                       $regions  of the page
      * @param list<non-empty-list<TextFragment>> $rows     the rows of the page
      * @param list<VectorRegion>                 $graphics of the page
      */
-    private function findGrid(Region $region, array $rows, MergedRules $rules, array $graphics): ?RuledGrid
+    private function findGrid(Region $region, array $regions, array $rows, MergedRules $rules, array $graphics): ?RuledGrid
     {
         $extent = $this->findExtentOfTheGutterRules($region, $rules);
 
@@ -90,12 +94,13 @@ final class RuledGridRefiner
         [$top, $bottom] = $extent;
         $rowIndexes = array_keys(array_filter($rows, fn(array $row): bool => $this->isBetween($this->findCentreOf($row), $top, $bottom)));
 
-        if ($rowIndexes === []) {
+        $rowRange = $this->findRowsOfTheGrid($region, $regions, $rowIndexes);
+
+        if ($rowRange === null) {
             return null;
         }
 
-        $firstRow = min($rowIndexes);
-        $lastRow = max($rowIndexes);
+        [$firstRow, $lastRow] = $rowRange;
         $gridRows = array_slice($rows, $firstRow, $lastRow - $firstRow + 1);
         $fragments = array_merge(...$gridRows);
         \assert($fragments !== []);
@@ -113,6 +118,51 @@ final class RuledGridRefiner
         }
 
         return new RuledGrid($firstRow, $lastRow, $this->findTopOf($rows[$firstRow]), $this->findBottomOf($rows[$lastRow]), $columns, $rowBoundaries);
+    }
+
+    /**
+     * The rows within the rules that belong to the grid: those of the region, on to the rows of the candidate regions
+     * next to it, and above those the header rows, which are of one column.
+     *
+     * @param list<Region> $regions    of the page
+     * @param list<int>    $rowIndexes the rows of the page within the rules
+     *
+     * @return array{int, int}|null the first and the last row
+     */
+    private function findRowsOfTheGrid(Region $region, array $regions, array $rowIndexes): ?array
+    {
+        $ownRows = array_values(array_filter($rowIndexes, static fn(int $row): bool => $row >= $region->firstRow && $row < $region->firstRow + $region->rowCount));
+
+        if ($ownRows === []) {
+            return null;
+        }
+
+        $kinds = [];
+
+        foreach ($regions as $other) {
+            for ($row = $other->firstRow; $row < $other->firstRow + $other->rowCount; ++$row) {
+                $kinds[$row] = $other->kind;
+            }
+        }
+
+        $isWithin = array_fill_keys($rowIndexes, true);
+        $isCandidateRow = static fn(int $row): bool => isset($isWithin[$row]) && $kinds[$row] !== RegionKind::Single && $kinds[$row] !== RegionKind::Table;
+        $firstRow = min($ownRows);
+        $lastRow = max($ownRows);
+
+        while ($isCandidateRow($lastRow + 1)) {
+            ++$lastRow;
+        }
+
+        while ($isCandidateRow($firstRow - 1)) {
+            --$firstRow;
+        }
+
+        while (isset($isWithin[$firstRow - 1]) && $kinds[$firstRow - 1] === RegionKind::Single) {
+            --$firstRow;
+        }
+
+        return [$firstRow, $lastRow];
     }
 
     /**
