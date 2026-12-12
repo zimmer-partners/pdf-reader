@@ -29,3 +29,25 @@ The cells of some tables of text abut without any vertical gap; only drawn lines
 ## Proof
 
 Standard reading byte-identical (8 and 166 documents). Reference pages in `tests/Corpus/textcells.tsv`: the six boxes of 24.1692.01, one stop table of 26.0939.01, one box of 26.1326.01, synopsis p11, and counter-cases with rules but no grid (26.0645.01 p42, an interview, a CV). Opus reads every `Measured` difference of the library corpus and of bs-docs; `bin/corpus columns` stays 35/35, the table figures do not get worse.
+
+## Result (2026-12-12, `feature/ruled-tables`)
+
+Standard reading byte-identical against d15e581 (`cmp` of all snapshot files, 8 library and 166 bs-docs documents). Measured: columns 35/35; tables 12/20, 4/20, 62/391, 39 missing numbers (unchanged); library cells 9/9 pages, shapes 7/7, 235/235 (before 7/9, 5/7, 226/235); the reference of ruled tables `tests/Corpus/textcells-bsdocs.tsv` 8/9 pages, tables 8/8, shapes 7/8, 200/426 cells (before 1/9, 6/8, 1/8, 42/426; the page not right is the stop table 26.0939.01 p19, 148/374). Measured differs from d15e581 in the synopsis of the library corpus and in 11 of 166 documents of bs-docs (21.1729.02, 23.5237.03, 23.5344.03, 23.5345.03, 24.0790.02, 24.1692.01, 25.0711.01, 26.0939.01, 26.1253.01, 26.1326.01, 26.1336.01).
+
+Changes of the decisions above, from the implementation and its review:
+
+- A grid takes rows of the candidate regions, and rows of one column right above or below them within its rules when no text crosses a rule; rows of a `Table` region are never taken.
+- A grid that holds a graphic (smaller than 0.9 of the grid, at least half of it inside) is refused: the dashboard pages 25.0711.01 p17 and p19.
+- A grid with columns closer than 150 pixels is left to the reading of amount tables.
+- The header row of a grid needs no rule below it: it is bold, or stands above a bullet list in every column (26.1326.01 sets its titles in a bold font that pdftohtml does not report as bold).
+- The line pitch of a region of text cells is measured within each column, and a taller character makes no gap (24.1692.01 p21).
+- A document whose rules could not be read is not cached. A white or tinted stroke is no rule.
+- Counter case of the CV: `zp-lebenslauf` p4 is tested with its drawing in a unit test only; the drawing of its page 1 is too large to be read, so the corpus reads no rules for this document. It has underlines and no vertical rule; the counter case with a vertical rule is 26.0645.01 p42.
+
+Known weaknesses:
+
+- 26.1326.01 p19: the header line of the box that stays text is joined with the headings above it. The line pitches are measured on the lines that the text cells leave, here mostly headings. Two other measures were tried and dropped: pitches of the whole layout without text cells change 18 bs-docs and 6 library documents, with a lost title and joined lines among them; the same only for pages with text cells changes 2 and 1, but joins further rows of amount tables in `bl-afp-2027-2030`.
+- A ruled table of text with a narrow label column (26.5225.02 p5) is refused by the 150 pixel test.
+- 26.0939.01: the stop tables are read by the reading of amount tables with up to 12 columns instead of 11, and as paragraphs where it refuses; the rows are in order.
+- The rules budget of 30 seconds is a constant. A drawing over the size limit makes a document permanently uncached (`zp-lebenslauf`).
+- The thresholds were chosen on these two corpora only; poppler 20.11 is covered by a fixture in the older style, not by a run.
