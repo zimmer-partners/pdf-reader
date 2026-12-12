@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Layout;
 
 use PdfReader\Exception\TextExtractionFailedException;
+use PdfReader\Layout\RuledLine;
 use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Layout\VectorRegion;
 use PHPUnit\Framework\TestCase;
@@ -459,6 +460,106 @@ final class SvgDrawingReaderTest extends TestCase
     private function imageUse(string $id, float $left, float $top, float $scale): string
     {
         return sprintf('<use xlink:href="#%s" transform="matrix(%s, 0, 0, %s, %s, %s)"/>', $id, $scale, $scale, $left, $top);
+    }
+
+    public function testReadsTheGridOfAComparisonBoxFromItsThinFilledRules(): void
+    {
+        // 24.1692.01, page 17: the box "Gesetz über Wahlen ... | neu" with a border around every cell.
+        $rules = (new SvgDrawingReader())->readRuledLines($this->fixture('gr-24.1692.01-page-17.svg'));
+        $vertical = array_values(array_filter($rules->lines, static fn(RuledLine $line): bool => !$line->isHorizontal));
+        $horizontal = array_values(array_filter($rules->lines, static fn(RuledLine $line): bool => $line->isHorizontal));
+
+        self::assertEqualsWithDelta(841.0 * 1.5, $rules->pageHeight, 0.01);
+        self::assertSame(
+            [94.0, 450.0, 807.0],
+            $this->roundedPositions($vertical),
+            'the left border, the rule between the columns and the right border',
+        );
+        self::assertSame([177.0, 216.0, 284.0, 310.0, 358.0, 377.0], $this->roundedPositions($horizontal), 'the borders of the three rows; 284 and 310 are an underline and a strike through words of the right cell');
+    }
+
+    public function testTheRulesOfAPageAreNoGraphicBecauseOfTheGrid(): void
+    {
+        self::assertSame([], (new SvgDrawingReader())->read($this->fixture('gr-24.1692.01-page-17.svg'), 16));
+    }
+
+    public function testStrokedSegmentsAreRuledLines(): void
+    {
+        $lines = (new SvgDrawingReader())->readRuledLines($this->svg(
+            '<path fill="none" stroke="rgb(0%, 0%, 0%)" stroke-width="1" d="M 10 20 L 110 20 L 110 80 Z"/>',
+        ))->lines;
+
+        self::assertCount(2, $lines, 'the slanted closing segment is no line');
+        self::assertTrue($lines[0]->isHorizontal);
+        self::assertEqualsWithDelta(30.0, $lines[0]->position, 0.01);
+        self::assertEqualsWithDelta(14.25, $lines[0]->start, 0.01);
+        self::assertEqualsWithDelta(165.75, $lines[0]->end, 0.01);
+        self::assertFalse($lines[1]->isHorizontal);
+        self::assertEqualsWithDelta(165.0, $lines[1]->position, 0.01);
+    }
+
+    public function testAThickFilledShapeAndAThickStrokeAreNoRuledLines(): void
+    {
+        $lines = (new SvgDrawingReader())->readRuledLines($this->svg(
+            $this->box(10, 10, 110, 30)
+            . '<path fill="none" stroke="rgb(0%, 0%, 0%)" stroke-width="8" d="M 10 100 L 200 100"/>',
+        ))->lines;
+
+        self::assertSame([], $lines);
+    }
+
+    public function testWhiteAndVeryLightAndTransparentPaintIsNoRuledLine(): void
+    {
+        $thin = static fn(string $paint): string => '<path ' . $paint . ' d="M 10 10 L 200 10 L 200 10.5 L 10 10.5 Z"/>';
+        $lines = (new SvgDrawingReader())->readRuledLines($this->svg(
+            $thin('fill="rgb(100%, 100%, 100%)"')
+            . $thin('fill="rgb(95%, 95%, 95%)"')
+            . $thin('fill="rgb(0%, 0%, 0%)" fill-opacity="0.1"'),
+        ))->lines;
+
+        self::assertSame([], $lines);
+    }
+
+    public function testReadsTheRulesOfAnOlderCairoThatWritesThePaintIntoTheStyle(): void
+    {
+        // The drawing of 24.1692.01 page 17 as an older cairo (poppler 20.11) writes it: the same properties in style="…".
+        $modern = $this->fixture('gr-24.1692.01-page-17.svg');
+        $older = (string) preg_replace('/fill="([^"]*)" fill-opacity="([^"]*)"/', 'style="fill:$1;fill-opacity:$2;"', $modern);
+
+        self::assertNotSame($modern, $older);
+        self::assertEquals((new SvgDrawingReader())->readRuledLines($modern), (new SvgDrawingReader())->readRuledLines($older));
+    }
+
+    public function testRuledLinesKeepToTheClipPathsOfTheirGroups(): void
+    {
+        $lines = (new SvgDrawingReader())->readRuledLines($this->svg(
+            '<g clip-path="url(#clip-1)"><path fill="rgb(0%, 0%, 0%)" d="M 0 10 L 200 10 L 200 10.5 L 0 10.5 Z"/></g>',
+            '<clipPath id="clip-1"><rect x="0" y="0" width="100" height="50"/></clipPath>',
+        ))->lines;
+
+        self::assertEqualsWithDelta(150.0, $lines[0]->end, 0.01);
+    }
+
+    public function testRefusesAPageWithMoreRuledLinesThanTheLimit(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+
+        (new SvgDrawingReader(maxDrawnPathsPerPage: 3))->readRuledLines($this->svg(
+            '<path fill="none" stroke="black" d="M 10 10 L 200 10 L 200 100 L 10 100 Z"/>',
+        ));
+    }
+
+    /**
+     * @param list<RuledLine> $lines
+     *
+     * @return list<float> the positions of the lines, rounded to whole pixels, ascending and each once
+     */
+    private function roundedPositions(array $lines): array
+    {
+        $positions = array_values(array_unique(array_map(static fn(RuledLine $line): float => round($line->position), $lines)));
+        sort($positions);
+
+        return $positions;
     }
 
     private function svg(string $body, string $defs = '', string $viewBox = '0 0 595.2 841.92'): string

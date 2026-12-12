@@ -35,6 +35,9 @@ use PdfReader\Exception\TextExtractionFailedException;
  * refused; and a page with more than 5000 painted paths (by default) is refused instead of grouped (the grouping
  * compares overlapping boxes pairwise; the busiest page of the corpus had 2348 shapes).
  *
+ * Besides the graphics, readRuledLines() gives the ruled lines of the page (table borders, separators), which the
+ * graphics leave out.
+ *
  * SVG units are points; the regions are given in pdftohtml pixels (zoom 1.5) like the lines of the layout, with the
  * height of the page, so that PdfLayout can check that both share one scale.
  *
@@ -54,7 +57,12 @@ final class SvgDrawingReader
     private const MIN_GRAPHIC_PATHS = 4;
     private const DEFAULT_MAX_DRAWN_PATHS_PER_PAGE = 5000;
     private const DEFAULT_MAX_PATH_DATA_BYTES = 1_000_000;
-    private const COMMAND_OR_NUMBER_PATTERN = '/[A-Za-z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/';
+    /** A filled shape or a stroke this thin or thinner is a ruled line (table borders, separators, underlines). */
+    private const MAX_RULE_THICKNESS_POINTS = self::MIN_SIDE_POINTS;
+    /** Shorter pieces are no ruled line: the little squares where two borders meet. */
+    private const MIN_RULE_LENGTH_POINTS = 3.0;
+    /** A segment of a stroked path is horizontal or vertical when its ends differ by less than this across it. */
+    private const MAX_SLANT_OF_A_RULE_POINTS = 1.0;
     private const PAINT_PROPERTIES = ['fill', 'stroke', 'fill-opacity', 'stroke-opacity', 'stroke-width'];
     private const MATRIX_PATTERN = '/^\s*matrix\(\s*([^,\s]+)[,\s]+([^,\s]+)[,\s]+([^,\s]+)[,\s]+([^,\s]+)[,\s]+([^,\s]+)[,\s]+([^,\s)]+)\s*\)\s*$/';
 
@@ -70,7 +78,7 @@ final class SvgDrawingReader
      */
     public function read(string $svg, int $pageIndex): array
     {
-        [$pageWidth, $pageHeight, $boxes] = $this->drawnBoxes($svg);
+        [$pageWidth, $pageHeight, $boxes] = $this->drawnShapes($svg);
 
         $graphics = array_filter(
             $this->groups(...$this->shapesAndConnectors($boxes, $pageWidth, $pageHeight)),
@@ -93,9 +101,24 @@ final class SvgDrawingReader
     }
 
     /**
-     * @return array{float, float, list<DrawingBox>} page width and height in points and the boxes of the painted paths
+     * The horizontal and vertical ruled lines of the page: thin filled shapes and stroked segments that can be seen
+     * (not white, not a very light tint, inside the clip paths), each at most 2.5 pt thick and at least 3 pt long. The
+     * same limits of work as for the graphics apply, and at most that many lines per page.
+     *
+     * @throws TextExtractionFailedException when the SVG cannot be read or has too many lines
      */
-    private function drawnBoxes(string $svg): array
+    public function readRuledLines(string $svg): PageRules
+    {
+        [, $pageHeight, , $lines] = $this->drawnShapes($svg, withRuledLines: true);
+
+        return new PageRules($pageHeight * self::PIXELS_PER_POINT, $lines);
+    }
+
+    /**
+     * @return array{float, float, list<DrawingBox>, list<RuledLine>} page width and height in points, the boxes of the
+     *                                                             painted paths and, when asked for, the ruled lines
+     */
+    private function drawnShapes(string $svg, bool $withRuledLines = false): array
     {
         if (trim($svg) === '') {
             throw new TextExtractionFailedException('The SVG of the page is empty');
@@ -112,6 +135,7 @@ final class SvgDrawingReader
             $pageWidth = 0.0;
             $pageHeight = 0.0;
             $boxes = [];
+            $lines = [];
             /** @var array<string, DrawingBox> $clipBoxes the box of every clip path, by its id */
             $clipBoxes = [];
             /** @var array<string, DrawingBox> $paintedAreas the box of every image and of every clipped group of the <defs>, by its id */
@@ -191,6 +215,12 @@ final class SvgDrawingReader
                             if (count($boxes) > $this->maxDrawnPathsPerPage) {
                                 throw new TextExtractionFailedException('The SVG of the page has more than ' . $this->maxDrawnPathsPerPage . ' painted paths');
                             }
+                            if ($withRuledLines) {
+                                array_push($lines, ...$this->ruledLinesOfPath($reader, $openGroups));
+                                if (count($lines) > $this->maxDrawnPathsPerPage) {
+                                    throw new TextExtractionFailedException('The SVG of the page has more than ' . $this->maxDrawnPathsPerPage . ' ruled lines');
+                                }
+                            }
                             break;
                     }
                 }
@@ -206,7 +236,7 @@ final class SvgDrawingReader
                 throw new TextExtractionFailedException('The SVG of the page has no size');
             }
 
-            return [$pageWidth, $pageHeight, $boxes];
+            return [$pageWidth, $pageHeight, $boxes, $lines];
         } finally {
             libxml_clear_errors();
             libxml_use_internal_errors($previousErrorMode);
@@ -335,13 +365,9 @@ final class SvgDrawingReader
      */
     private function boxOfPath(\XMLReader $reader): ?DrawingBox
     {
-        $paint = $this->paintOf($reader);
-        $fill = $paint['fill'] ?? 'black';
-        $stroke = $paint['stroke'] ?? 'none';
-        $paintsFill = $fill !== 'none' && $this->isVisible($paint['fill-opacity'] ?? null);
-        $paintsStroke = $stroke !== 'none' && $this->isVisible($paint['stroke-opacity'] ?? null);
+        $paint = $this->visiblePaintOf($reader);
 
-        if ((!$paintsFill || $this->isBackgroundTint($fill)) && (!$paintsStroke || $this->isBackgroundTint($stroke))) {
+        if ($paint === null) {
             return null;
         }
 
@@ -352,13 +378,145 @@ final class SvgDrawingReader
             return null;
         }
 
-        $scale = sqrt(abs($matrix[0] * $matrix[3] - $matrix[1] * $matrix[2]));
-        $halfStroke = $paintsStroke ? max(0.0, (float) ($paint['stroke-width'] ?? '1')) / 2 : 0.0;
+        $halfStroke = $paint['strokeWidth'] === null ? 0.0 : $paint['strokeWidth'] / 2;
+        $box = $this->transformed($box, $matrix)->widenedBy($halfStroke * $this->scaleOf($matrix));
 
-        $box = $this->transformed($box, $matrix)->widenedBy($halfStroke * $scale);
-        $isStrokedOnly = !$paintsFill || $this->isBackgroundTint($fill);
+        return new DrawingBox($box->left, $box->top, $box->right, $box->bottom, isStrokedOnly: !$paint['paintsFill']);
+    }
 
-        return new DrawingBox($box->left, $box->top, $box->right, $box->bottom, isStrokedOnly: $isStrokedOnly);
+    /**
+     * What of the paint of a path can be seen: null when neither the fill nor the stroke is drawn (none, white or a
+     * very light tint, or nearly transparent).
+     *
+     * @return ?array{paintsFill: bool, strokeWidth: ?float} whether the fill shows, and the width of a stroke that shows
+     */
+    private function visiblePaintOf(\XMLReader $reader): ?array
+    {
+        $paint = $this->paintOf($reader);
+        $fill = $paint['fill'] ?? 'black';
+        $stroke = $paint['stroke'] ?? 'none';
+        $paintsFill = $fill !== 'none' && $this->isVisible($paint['fill-opacity'] ?? null) && !$this->isBackgroundTint($fill);
+        $paintsStroke = $stroke !== 'none' && $this->isVisible($paint['stroke-opacity'] ?? null);
+
+        if (!$paintsFill && (!$paintsStroke || $this->isBackgroundTint($stroke))) {
+            return null;
+        }
+
+        return [
+            'paintsFill' => $paintsFill,
+            'strokeWidth' => $paintsStroke ? max(0.0, (float) ($paint['stroke-width'] ?? '1')) : null,
+        ];
+    }
+
+    /**
+     * @param array{float, float, float, float, float, float} $matrix
+     */
+    private function scaleOf(array $matrix): float
+    {
+        return sqrt(abs($matrix[0] * $matrix[3] - $matrix[1] * $matrix[2]));
+    }
+
+    /**
+     * The ruled lines a path draws: the segments of a stroked path, or the thin subpaths of a path that is only filled
+     * (poppler draws cell borders as filled rectangles less than a point thick).
+     *
+     * @param list<array{transformed: bool, clip: ?DrawingBox}> $openGroups
+     *
+     * @return list<RuledLine>
+     */
+    private function ruledLinesOfPath(\XMLReader $reader, array $openGroups): array
+    {
+        $paint = $this->visiblePaintOf($reader);
+        $matrix = $this->matrixOf($reader->getAttribute('transform'));
+
+        if ($paint === null || $matrix === null) {
+            return [];
+        }
+
+        $boxes = [];
+        $thickness = ($paint['strokeWidth'] ?? 0.0) * $this->scaleOf($matrix);
+
+        foreach (PathSegments::of((string) $reader->getAttribute('d')) as $subpath) {
+            if ($paint['strokeWidth'] === null) {
+                $boxes[] = $this->transformed($this->boxAround($subpath['points']), $matrix);
+                continue;
+            }
+
+            foreach ($this->segmentsOf($subpath) as [$from, $to]) {
+                $segment = $this->transformed($this->boxAround([$from, $to]), $matrix);
+                $isAcross = $segment->width() < self::MAX_SLANT_OF_A_RULE_POINTS || $segment->height() < self::MAX_SLANT_OF_A_RULE_POINTS;
+
+                if ($isAcross && $thickness <= self::MAX_RULE_THICKNESS_POINTS) {
+                    $boxes[] = $segment->widenedBy(max($thickness, 0.1) / 2);
+                }
+            }
+        }
+
+        $lines = [];
+
+        foreach ($boxes as $box) {
+            $visible = $this->visibleThrough($box, $openGroups);
+            $line = $visible === null ? null : $this->ruledLineOf($visible);
+
+            if ($line !== null) {
+                $lines[] = $line;
+            }
+        }
+
+        return $lines;
+    }
+
+    /**
+     * @param array{points: list<array{float, float}>, isClosed: bool} $subpath
+     *
+     * @return list<array{array{float, float}, array{float, float}}> the pairs of points that the stroke connects
+     */
+    private function segmentsOf(array $subpath): array
+    {
+        $points = $subpath['points'];
+        $segments = [];
+
+        for ($index = 1; $index < count($points); ++$index) {
+            $segments[] = [$points[$index - 1], $points[$index]];
+        }
+
+        if ($subpath['isClosed'] && count($points) > 2) {
+            $segments[] = [$points[count($points) - 1], $points[0]];
+        }
+
+        return $segments;
+    }
+
+    /**
+     * @param list<array{float, float}> $points at least two
+     */
+    private function boxAround(array $points): DrawingBox
+    {
+        $xs = array_column($points, 0);
+        $ys = array_column($points, 1);
+        \assert($xs !== [] && $ys !== []);
+
+        return new DrawingBox(min($xs), min($ys), max($xs), max($ys));
+    }
+
+    /**
+     * The line that a thin box stands for, in pdftohtml pixels; null for a box that is no line (thick, or short).
+     */
+    private function ruledLineOf(DrawingBox $box): ?RuledLine
+    {
+        $isHorizontal = $box->width() >= $box->height();
+        $length = $isHorizontal ? $box->width() : $box->height();
+        $thickness = $isHorizontal ? $box->height() : $box->width();
+
+        if ($thickness > self::MAX_RULE_THICKNESS_POINTS || $length < self::MIN_RULE_LENGTH_POINTS) {
+            return null;
+        }
+
+        $scale = self::PIXELS_PER_POINT;
+
+        return $isHorizontal
+            ? new RuledLine(true, ($box->top + $box->bottom) / 2 * $scale, $box->left * $scale, $box->right * $scale)
+            : new RuledLine(false, ($box->left + $box->right) / 2 * $scale, $box->top * $scale, $box->bottom * $scale);
     }
 
     /**
@@ -449,7 +607,7 @@ final class SvgDrawingReader
             throw new TextExtractionFailedException('The SVG of the page has a path with more than ' . $this->maxPathDataBytes . ' bytes of data');
         }
 
-        preg_match_all(self::COMMAND_OR_NUMBER_PATTERN, $pathData, $matches);
+        preg_match_all(PathSegments::COMMAND_OR_NUMBER_PATTERN, $pathData, $matches);
 
         $left = $top = INF;
         $right = $bottom = -INF;
