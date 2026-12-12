@@ -135,6 +135,8 @@ foreach ($store->recordedIds() as $id) {
  * The drawn rules of the recorded drawings of the pages, all or nothing like the extractor.
  *
  * @param list<int> $pageIndexes
+ *
+ * @return array<int, \PdfReader\Layout\PageRules>|string the rules by page index, or why there are none
  */
 function readRecordedRules(CorpusStore $store, string $id, array $pageIndexes): array|string
 {

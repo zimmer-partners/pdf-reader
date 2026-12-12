@@ -15,7 +15,6 @@ namespace PdfReader\Layout;
 final readonly class PdfLayout
 {
     /** A drawing whose page height differs more from the page of the text is drawn at another scale or turned. */
-    private const MAX_PAGE_HEIGHT_DIFFERENCE = 0.02;
 
     /**
      * @param list<LayoutPage>   $pages
@@ -24,7 +23,8 @@ final readonly class PdfLayout
      * @param list<VectorRegion> $vectorRegions
      * @param list<list<Region>> $columnRegions by page index; empty without the measured column reading
      *
-     * @internal the parameters and the properties $pageNumberingScheme, $textFrames, $columnRegions and $ruledLinesShortfall expose @internal types: they are not covered by semantic versioning
+     * @internal the parameters and the properties $pageNumberingScheme, $textFrames, $columnRegions and
+     *           $ruledLinesShortfall expose @internal types: they are not covered by semantic versioning
      */
     public function __construct(
         public array $pages,
@@ -57,7 +57,7 @@ final readonly class PdfLayout
             $page = $this->pages[$region->pageIndex] ?? null;
 
             return $page !== null && $page->height > 0.0
-                && abs($region->pageHeight - $page->height) <= self::MAX_PAGE_HEIGHT_DIFFERENCE * $page->height;
+                && abs($region->pageHeight - $page->height) <= PageRules::MAX_SHARE_OF_HEIGHT_DIFFERENCE_TO_THE_TEXT * $page->height;
         }));
 
         return new self($this->pages, $this->outline, $this->images, $matching, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->ruledLinesShortfall);

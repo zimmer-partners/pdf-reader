@@ -12,6 +12,9 @@ namespace PdfReader\Layout;
  */
 final readonly class PageRules
 {
+    /** A drawing whose page height differs by more than this share from the one of the text is not its page. */
+    public const MAX_SHARE_OF_HEIGHT_DIFFERENCE_TO_THE_TEXT = 0.02;
+
     /**
      * @param list<RuledLine>    $lines
      * @param list<VectorRegion> $graphics the images, maps and charts of the page, as the graphic hints find them

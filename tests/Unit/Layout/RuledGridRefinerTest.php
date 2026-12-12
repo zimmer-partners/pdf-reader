@@ -35,7 +35,9 @@ final class RuledGridRefinerTest extends TestCase
         self::assertTrue($grid->isRuledGrid);
         self::assertSame([98.0, 455.0], array_map(static fn(array $column): float => $column['left'], $grid->columns));
         self::assertSame([177.0, 216.0, 358.0, 377.0], array_map(round(...), $grid->rowBoundaries));
-        self::assertLessThan(216.0, $grid->top, 'the row of the titles above the band belongs to the grid');
+        self::assertSame([450.0, 807.0], array_map(static fn(array $column): float => round($column['right']), $grid->columns), 'the columns end at the drawn rules');
+        self::assertSame([180.0, 376.0], [$grid->top, $grid->bottom], 'the row of the titles above the band belongs to the grid');
+        self::assertSame([3, 11], [$grid->firstRow, $grid->rowCount]);
         self::assertSame(array_sum(array_map(static fn(Region $region): int => $region->rowCount, $regions)), array_sum(array_map(static fn(Region $region): int => $region->rowCount, $refined)), 'no row is lost');
     }
 
@@ -44,7 +46,7 @@ final class RuledGridRefinerTest extends TestCase
         [$page, $regions] = $this->readPage();
         $rules = $this->rulesWithout(static fn(RuledLine $line): bool => !$line->isHorizontal && $line->position > 400.0 && $line->position < 500.0);
 
-        self::assertEquals($regions, (new RuledGridRefiner())->refine($page, $regions, $rules));
+        $this->assertRulesChangeNothing($page, $regions, $rules);
     }
 
     public function testAVerticalRuleOverLessThanMostOfTheBandIsNoGrid(): void
@@ -52,7 +54,7 @@ final class RuledGridRefinerTest extends TestCase
         [$page, $regions] = $this->readPage();
         $rules = $this->rulesWithout(static fn(RuledLine $line): bool => !$line->isHorizontal && $line->position > 400.0 && $line->position < 500.0 && $line->start < 300.0);
 
-        self::assertEquals($regions, (new RuledGridRefiner())->refine($page, $regions, $rules));
+        $this->assertRulesChangeNothing($page, $regions, $rules);
     }
 
     public function testFewerThanTwoRulesAcrossTheColumnsAreNoGrid(): void
@@ -60,7 +62,7 @@ final class RuledGridRefinerTest extends TestCase
         [$page, $regions] = $this->readPage();
         $rules = $this->rulesWithout(static fn(RuledLine $line): bool => $line->isHorizontal && $line->position > 180.0);
 
-        self::assertEquals($regions, (new RuledGridRefiner())->refine($page, $regions, $rules));
+        $this->assertRulesChangeNothing($page, $regions, $rules);
     }
 
     public function testADrawingAtAnotherScaleChangesNothing(): void
@@ -68,7 +70,7 @@ final class RuledGridRefinerTest extends TestCase
         [$page, $regions] = $this->readPage();
         $rules = $this->rules();
 
-        self::assertEquals($regions, (new RuledGridRefiner())->refine($page, $regions, new PageRules($rules->pageHeight * 1.5, $rules->lines)));
+        $this->assertRulesChangeNothing($page, $regions, new PageRules($rules->pageHeight * 1.5, $rules->lines));
     }
 
     /**
@@ -144,6 +146,17 @@ final class RuledGridRefinerTest extends TestCase
 
         self::assertNotSame([], $rules->lines);
         self::assertContains(RegionKind::TextColumns, array_map(static fn(Region $region): RegionKind => $region->kind, $regions));
+        self::assertEquals($regions, (new RuledGridRefiner())->refine($page, $regions, $rules));
+    }
+
+    /**
+     * The given rules leave the box of page 17 as it is, while its own rules do not.
+     *
+     * @param list<Region> $regions
+     */
+    private function assertRulesChangeNothing(PageFragments $page, array $regions, PageRules $rules): void
+    {
+        self::assertNotEquals($regions, (new RuledGridRefiner())->refine($page, $regions, $this->rules()), 'the box with all its rules');
         self::assertEquals($regions, (new RuledGridRefiner())->refine($page, $regions, $rules));
     }
 

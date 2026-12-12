@@ -38,13 +38,14 @@ final class RuledGridRefiner
     private const MIN_WIDTH_OF_AN_EMPTY_COLUMN_IN_PIXELS = 20.0;
     /** A rule may lie this far outside the gutter that the text leaves, and text this far beyond a rule. */
     private const RULE_TOLERANCE_IN_PIXELS = 3.0;
+    /** The vertical rule of a gutter is searched at least this wide, also where the text leaves a narrower gutter. */
+    private const MIN_WIDTH_OF_A_GUTTER_SEARCH_IN_PIXELS = 4 * self::RULE_TOLERANCE_IN_PIXELS;
     /** A rule between rows may lie this far above the first or below the last text of a region of text cells. */
     private const ROW_RULE_MARGIN_IN_PIXELS = 30.0;
     /** A graphic as large as this share of the grid is a background or a frame, not a picture in a cell. */
     private const MIN_SHARE_OF_THE_GRID_COVERED_BY_A_BACKGROUND = 0.9;
     /** A graphic belongs to the grid that holds at least this share of its area. */
     private const MIN_SHARE_OF_A_GRAPHIC_INSIDE_ITS_GRID = 0.5;
-    private const MAX_PAGE_HEIGHT_DIFFERENCE = 0.02;
 
     /**
      * @param list<Region> $regions the regions of the page from the column analysis
@@ -55,7 +56,7 @@ final class RuledGridRefiner
     {
         $isSpread = array_any($regions, static fn(Region $region): bool => $region->half !== null);
 
-        if ($isSpread || abs($rules->pageHeight - $page->height) > self::MAX_PAGE_HEIGHT_DIFFERENCE * $page->height) {
+        if ($isSpread || abs($rules->pageHeight - $page->height) > PageRules::MAX_SHARE_OF_HEIGHT_DIFFERENCE_TO_THE_TEXT * $page->height) {
             return $regions;
         }
 
@@ -205,7 +206,7 @@ final class RuledGridRefiner
         for ($index = 1; $index < count($region->columns); ++$index) {
             $from = $region->columns[$index - 1]['right'] - self::RULE_TOLERANCE_IN_PIXELS;
             $to = $region->columns[$index]['left'] + self::RULE_TOLERANCE_IN_PIXELS;
-            $stretch = $this->findLongestStretchIn($rules, min($from, $to - 4 * self::RULE_TOLERANCE_IN_PIXELS), $to, $region);
+            $stretch = $this->findLongestStretchIn($rules, min($from, $to - self::MIN_WIDTH_OF_A_GUTTER_SEARCH_IN_PIXELS), $to, $region);
 
             if ($stretch === null || MergedRules::measureCover([$stretch], $region->top, $region->bottom) < self::MIN_SHARE_OF_HEIGHT_COVERED_BY_A_RULE * ($region->bottom - $region->top)) {
                 return null;

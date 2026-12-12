@@ -111,7 +111,8 @@ final class SvgDrawingReader
     }
 
     /**
-     * The horizontal and vertical ruled lines of the page and its graphics (given for page 0). Rules are thin filled shapes and stroked segments that can be seen
+     * The horizontal and vertical ruled lines of the page and its graphics (given for page 0). Rules are thin filled
+     * shapes and stroked segments that can be seen
      * (not white, not a very light tint, inside the clip paths), each at most 2.5 pt thick and at least 3 pt long. The
      * same limits of work as for the graphics apply, and at most that many lines per page.
      *

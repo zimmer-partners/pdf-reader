@@ -21,7 +21,8 @@ use PdfReader\Layout\SvgDrawingReader;
 final class PageRulesCollector
 {
     /**
-     * @param \Closure(int, int): string $drawPage writes the SVG of the page with the given number (from 1) within the given seconds
+     * @param \Closure(int, int): string $drawPage writes the SVG of the page with the given number (from 1) within the
+     *                                             given seconds
      */
     public function __construct(
         private readonly SvgDrawingReader $drawingReader,

@@ -17,8 +17,9 @@ use PdfReader\Layout\LayoutRun;
  * A row ends where the gap to the next line is more than 1.5 times the line pitch of the region
  * (TextCellMeasures::PARAGRAPH_GAP_FACTOR) and more than half a line more than the pitch: a gap in all columns at
  * once. The bold line of the titles of the columns on top is a row of its own even when the gap below it is smaller.
- * Drawn rules (row boundaries, the heights of $rowBoundaries) end a row as well. A single subitem ("a) ...") after a gap, with text in one column only, goes on the cell above it when that cell
- * announces the list or is a subitem itself, instead of starting a row (not below the first row). A cell is the lines
+ * Drawn rules (row boundaries, the heights of $rowBoundaries) end a row as well. A single subitem ("a) ...") after a
+ * gap, with text in one column only, goes on the cell above it when that cell announces the list or is a subitem
+ * itself, instead of starting a row (not below the first row). A cell is the lines
  * of one column inside one row, joined like the lines of a paragraph (LineJoiner); a gap as large as a gap between
  * rows, between two lines of the cell (the other column fills it), starts a new paragraph of the cell, separated by "\n".
  * A column without lines in a row gives an empty cell.
