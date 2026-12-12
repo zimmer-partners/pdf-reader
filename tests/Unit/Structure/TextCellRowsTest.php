@@ -201,6 +201,44 @@ final class TextCellRowsTest extends TestCase
         self::assertNull($this->rows->cutLinesIntoRowsOfCells($lines, [100.0, 400.0]));
     }
 
+    public function testADrawnRuleEndsARowWithoutAGap(): void
+    {
+        $lines = [$this->twoColumnLine(['A', 100.0], ['B', 400.0], 100.0), $this->twoColumnLine(['C', 100.0], ['D', 400.0], 117.0)];
+
+        $rows = $this->rows->cutLinesIntoRowsOfCells($lines, [100.0, 400.0], [115.0]);
+
+        self::assertNotNull($rows);
+        self::assertSame(['A', 'C'], [$rows[0][0]->text, $rows[1][0]->text]);
+    }
+
+    public function testADrawnGridKeepsBulletListsAsParagraphsOfTheirCellAndRowsInOneColumn(): void
+    {
+        $lines = [
+            $this->twoColumnLine(['Herausforderungen', 100.0], ['Handlungsbedarf', 400.0], 100.0),
+            $this->twoColumnLine(["\u{F0B7} Die Flotte", 100.0], ['• Die Prozesse', 400.0], 130.0),
+            LayoutBuilder::lineWithRuns([['• Teilweise', 100.0, 180.0]], 147.0),
+        ];
+        $boundaries = [115.0];
+
+        $rows = $this->rows->cutLinesIntoRowsOfCells($lines, [100.0, 400.0], $boundaries, isRuledGrid: true);
+
+        self::assertNotNull($rows);
+        self::assertCount(2, $rows);
+        self::assertSame("• Die Flotte\n• Teilweise", $rows[1][0]->text);
+        self::assertNull($this->rows->cutLinesIntoRowsOfCells($lines, [100.0, 400.0], $boundaries), 'without a grid a bullet list is refused');
+        self::assertSame('• Die Prozesse', $rows[1][1]->text);
+    }
+
+    public function testADrawnGridOfNarrowColumnsIsStillRefused(): void
+    {
+        $lines = [];
+        foreach ([100.0, 130.0, 160.0] as $top) {
+            $lines[] = LayoutBuilder::lineWithRuns([['Hoch', 100.0, 140.0], ['Mittel', 170.0, 210.0]], $top);
+        }
+
+        self::assertNull($this->rows->cutLinesIntoRowsOfCells($lines, [100.0, 170.0], [115.0, 145.0], isRuledGrid: true));
+    }
+
     public function testALineThatEndsInAHyphenIsJoinedWithTheNextLineOfItsCell(): void
     {
         $lines = [

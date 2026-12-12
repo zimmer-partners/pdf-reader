@@ -17,6 +17,9 @@ final readonly class Region
      * @param int $rowCount how many rows the region spans
      * @param 'left'|'right'|null $half the half of a double-page spread the region lies in
      * @param float|null $spreadGutterX the x of the gutter that cut the page into halves; null for a page that is no spread
+     * @param list<float> $rowBoundaries the heights of drawn rules that separate rows of a region of text cells
+     * @param bool $isRuledGrid whether a drawn grid holds the text cells: its columns are those of the grid and its rows end
+     *                          where the grid ends
      */
     public function __construct(
         public float $top,
@@ -27,5 +30,7 @@ final readonly class Region
         public int $rowCount,
         public ?string $half = null,
         public ?float $spreadGutterX = null,
+        public array $rowBoundaries = [],
+        public bool $isRuledGrid = false,
     ) {}
 }

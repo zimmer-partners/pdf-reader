@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Structure;
 
 use PdfReader\Document\BlockKind;
+use PdfReader\Document\TableCell;
+use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\Region;
 use PdfReader\Layout\RegionKind;
+use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Profile\ColumnReading;
 use PdfReader\Structure\FlowBounds;
 use PdfReader\Structure\FlowItem;
@@ -73,6 +76,39 @@ final class TextCellTableDetectorTest extends TestCase
         self::assertSame('Geltendes Recht', $table->rows[0]->cells[0]->text ?? '');
         self::assertTrue($table->rows[1]->cells[0]->isEmpty() ?? false);
         self::assertEquals(133.0, $result->items[1]->bounds()?->top);
+    }
+
+    public function testTheBoxOfADrawnGridIsReadAsTheGridDrawsIt(): void
+    {
+        // 24.1692.01, page 17: the cells of the box abut; only the drawn rules separate the rows.
+        $rows = $this->tableRowsWithRules('gr-24.1692.01-p17', 'gr-24.1692.01-page-17');
+
+        self::assertCount(3, $rows);
+        self::assertSame(['Gesetz über Wahlen und Abstimmungen vom 21. April 1994', 'neu'], array_map(static fn(TableCell $cell): string => $cell->text, $rows[0]->cells));
+        self::assertStringStartsWith('§ 35 Einreichung', $rows[1]->cells[0]->text);
+        self::assertStringStartsWith('§ 35 Einreichung', $rows[1]->cells[1]->text);
+        self::assertStringStartsWith('2 unverändert', $rows[2]->cells[1]->text);
+    }
+
+    public function testEveryRuleOfADrawnGridEndsARow(): void
+    {
+        // 24.1692.01, page 29: the long paragraphs of the rows abut, without any gap.
+        $rows = $this->tableRowsWithRules('gr-24.1692.01-p29', 'gr-24.1692.01-page-29');
+
+        self::assertCount(5, $rows);
+        self::assertStringStartsWith('2 Will der Grosse Rat', $rows[2]->cells[0]->text);
+        self::assertStringStartsWith('2 Will der Grosse Rat', $rows[2]->cells[1]->text);
+        self::assertStringStartsWith('4 unverändert', $rows[4]->cells[1]->text);
+    }
+
+    public function testARowOfASynopsisThatOnlyARuleSeparatesIsItsOwn(): void
+    {
+        // 23.5237.03, page 11: "Fondshöhe" and "Davon 20%" are two rows of the table.
+        $rows = $this->tableRowsWithRules('gr-23.5237.03-synopse-p11', 'gr-23.5237.03-synopse-page-11');
+
+        self::assertCount(9, $rows);
+        self::assertStringStartsWith('Fondshöhe: 150 Mio.', $rows[2]->cells[0]->text);
+        self::assertStringStartsWith('Davon 20% bis', $rows[3]->cells[0]->text);
     }
 
     public function testARefusedRegionLeavesItsLinesAlone(): void
@@ -219,6 +255,22 @@ final class TextCellTableDetectorTest extends TestCase
     private function detect(string $name): StructureDraft
     {
         return $this->detector()->apply($this->draftOf($name));
+    }
+
+    /**
+     * @return list<TableRow> the rows of the table of the page, read with its drawn rules
+     */
+    private function tableRowsWithRules(string $layoutName, string $svgName): array
+    {
+        $xml = (string) file_get_contents(__DIR__ . '/../../fixtures/layout/columns/' . $layoutName . '.xml');
+        $svg = (string) file_get_contents(__DIR__ . '/../../fixtures/svg/' . $svgName . '.svg');
+        $layout = new PopplerXmlLayoutReader(ColumnReading::Measured)->read($xml, static fn(): array => [0 => (new SvgDrawingReader())->readRuledLines($svg)]);
+        $result = $this->detector()->apply(StructureDraft::fromLayout($layout));
+        $tables = array_values(array_filter($result->items, static fn(FlowItem $item): bool => $item->block?->kind === BlockKind::Table));
+
+        self::assertCount(1, $tables);
+
+        return $tables[0]->block->rows ?? [];
     }
 
     private function draftOf(string $name): StructureDraft

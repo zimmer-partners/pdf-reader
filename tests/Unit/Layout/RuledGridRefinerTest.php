@@ -1,0 +1,115 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Layout;
+
+use PdfReader\Layout\ColumnAnalysis;
+use PdfReader\Layout\PageFragments;
+use PdfReader\Layout\PageRules;
+use PdfReader\Layout\Region;
+use PdfReader\Layout\RegionKind;
+use PdfReader\Layout\RuledGridRefiner;
+use PdfReader\Layout\RuledLine;
+use PdfReader\Layout\SvgDrawingReader;
+use PdfReader\Tests\Support\LayoutFixture;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The box "Gesetz über Wahlen ... | neu" of 24.1692.01, page 17, with its drawn rules, and the same rules with some of
+ * them taken away.
+ */
+final class RuledGridRefinerTest extends TestCase
+{
+    private const NAME = 'gr-24.1692.01-p17';
+
+    public function testADrawnGridBecomesOneRegionOfTextCellsWithItsRowsAndColumns(): void
+    {
+        [$page, $regions] = $this->readPage();
+        $refined = (new RuledGridRefiner())->refine($page, $regions, $this->rules());
+
+        self::assertSame([RegionKind::Single, RegionKind::TextCells, RegionKind::Single], array_map(static fn(Region $region): RegionKind => $region->kind, $refined));
+        $grid = $refined[1];
+        self::assertTrue($grid->isRuledGrid);
+        self::assertSame([98.0, 455.0], array_map(static fn(array $column): float => $column['left'], $grid->columns));
+        self::assertSame([177.0, 216.0, 358.0, 377.0], array_map(round(...), $grid->rowBoundaries));
+        self::assertLessThan(216.0, $grid->top, 'the row of the titles above the band belongs to the grid');
+        self::assertSame(array_sum(array_map(static fn(Region $region): int => $region->rowCount, $regions)), array_sum(array_map(static fn(Region $region): int => $region->rowCount, $refined)), 'no row is lost');
+    }
+
+    public function testWithoutAVerticalRuleInTheGutterNothingChanges(): void
+    {
+        [$page, $regions] = $this->readPage();
+        $rules = $this->rulesWithout(static fn(RuledLine $line): bool => !$line->isHorizontal && $line->position > 400.0 && $line->position < 500.0);
+
+        self::assertEquals($regions, (new RuledGridRefiner())->refine($page, $regions, $rules));
+    }
+
+    public function testAVerticalRuleOverLessThanMostOfTheBandIsNoGrid(): void
+    {
+        [$page, $regions] = $this->readPage();
+        $rules = $this->rulesWithout(static fn(RuledLine $line): bool => !$line->isHorizontal && $line->position > 400.0 && $line->position < 500.0 && $line->start < 300.0);
+
+        self::assertEquals($regions, (new RuledGridRefiner())->refine($page, $regions, $rules));
+    }
+
+    public function testFewerThanTwoRulesAcrossTheColumnsAreNoGrid(): void
+    {
+        [$page, $regions] = $this->readPage();
+        $rules = $this->rulesWithout(static fn(RuledLine $line): bool => $line->isHorizontal && $line->position > 180.0);
+
+        self::assertEquals($regions, (new RuledGridRefiner())->refine($page, $regions, $rules));
+    }
+
+    public function testADrawingAtAnotherScaleChangesNothing(): void
+    {
+        [$page, $regions] = $this->readPage();
+        $rules = $this->rules();
+
+        self::assertEquals($regions, (new RuledGridRefiner())->refine($page, $regions, new PageRules($rules->pageHeight * 1.5, $rules->lines)));
+    }
+
+    public function testARegionOfTextCellsWithoutAGridGetsTheRulesThatCrossAllItsColumns(): void
+    {
+        // Synopsis 23.5237.03, page 11: horizontal rules only, the vertical one taken away.
+        [$page, $regions] = $this->readPage('gr-23.5237.03-synopse-p11');
+        $rules = (new SvgDrawingReader())->readRuledLines($this->svg('gr-23.5237.03-synopse-page-11'));
+        $horizontal = new PageRules($rules->pageHeight, array_values(array_filter($rules->lines, static fn(RuledLine $line): bool => $line->isHorizontal)));
+
+        $cells = array_values(array_filter((new RuledGridRefiner())->refine($page, $regions, $horizontal), static fn(Region $region): bool => $region->kind === RegionKind::TextCells));
+
+        self::assertCount(1, $cells);
+        self::assertFalse($cells[0]->isRuledGrid);
+        self::assertNotSame([], $cells[0]->rowBoundaries);
+    }
+
+    /**
+     * @return array{PageFragments, list<Region>}
+     */
+    private function readPage(string $name = self::NAME): array
+    {
+        $page = LayoutFixture::page($name);
+
+        return [$page, (new ColumnAnalysis())->analyse([$page])[0]];
+    }
+
+    private function rules(): PageRules
+    {
+        return (new SvgDrawingReader())->readRuledLines($this->svg('gr-24.1692.01-page-17'));
+    }
+
+    /**
+     * @param \Closure(RuledLine): bool $isTakenAway
+     */
+    private function rulesWithout(\Closure $isTakenAway): PageRules
+    {
+        $rules = $this->rules();
+
+        return new PageRules($rules->pageHeight, array_values(array_filter($rules->lines, static fn(RuledLine $line): bool => !$isTakenAway($line))));
+    }
+
+    private function svg(string $name): string
+    {
+        return (string) file_get_contents(__DIR__ . '/../../fixtures/svg/' . $name . '.svg');
+    }
+}

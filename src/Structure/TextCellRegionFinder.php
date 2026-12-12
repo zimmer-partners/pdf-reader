@@ -23,6 +23,9 @@ use PdfReader\Layout\RegionKind;
  * "Version Ratschlag", "Antrag" lie above a band whose left column is empty on the page: the title then names that
  * column, too). Without regions (the splitter reading) there is no table.
  *
+ * A region that a drawn grid holds is read as the grid draws it: no lines above or below it, no title line, and its rows
+ * end at the drawn rules.
+ *
  * @internal Helper of the structure stages, not part of the public API.
  */
 final class TextCellRegionFinder
@@ -126,9 +129,11 @@ final class TextCellRegionFinder
             return null;
         }
 
-        [$firstPosition, $lastPosition] = $this->extendOverParagraphs($items, $positions[0], $positions[array_key_last($positions)], $columnLefts, $pitches, $taken);
+        [$firstPosition, $lastPosition] = $region->isRuledGrid
+            ? [$positions[0], $positions[array_key_last($positions)]]
+            : $this->extendOverParagraphs($items, $positions[0], $positions[array_key_last($positions)], $columnLefts, $pitches, $taken);
 
-        $title = $firstPosition === $positions[0] ? $this->findTitleAbove($items, $firstPosition, $region, $pitches) : null;
+        $title = !$region->isRuledGrid && $firstPosition === $positions[0] ? $this->findTitleAbove($items, $firstPosition, $region, $pitches) : null;
         $titleLefts = $title === null ? null : $this->rows->columnsNamedByTitle($title, $columnLefts);
 
         if ($titleLefts !== null) {
@@ -137,7 +142,7 @@ final class TextCellRegionFinder
         }
 
         $lines = array_map(static fn(int $position): LayoutLine => $items[$position]->line ?? throw new \LogicException('A line item has a line.'), range($firstPosition, $lastPosition));
-        $cells = $this->rows->cutLinesIntoRowsOfCells($lines, $columnLefts);
+        $cells = $this->rows->cutLinesIntoRowsOfCells($lines, $columnLefts, $region->rowBoundaries, $region->isRuledGrid);
 
         return $cells === null ? null : ['first' => $firstPosition, 'last' => $lastPosition, 'lines' => $lines, 'cells' => $cells];
     }

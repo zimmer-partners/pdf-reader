@@ -74,6 +74,7 @@ final class PopplerXmlLayoutReader
         if ($readRules !== null && $candidatePages !== []) {
             $rules = $readRules($candidatePages);
             $shortfall = is_string($rules) ? $rules : null;
+            $regionsOfPages = is_array($rules) ? $this->refineByRules($fragmentPages, $regionsOfPages, $rules) : $regionsOfPages;
         }
 
         $pages = [];
@@ -91,6 +92,26 @@ final class PopplerXmlLayoutReader
         $pageNumberingScheme = new PageNumberAnalysis($this->conventions)->analyse($fragmentPages, $textFrames);
 
         return new PdfLayout($pages, $outline, pageNumberingScheme: $pageNumberingScheme, textFrames: $textFrames, columnRegions: $regionsOfPages, ruledLinesShortfall: $shortfall);
+    }
+
+    /**
+     * @param list<PageFragments> $fragmentPages
+     * @param list<list<Region>>  $regionsOfPages
+     * @param array<int, PageRules> $rulesOfPages
+     *
+     * @return list<list<Region>>
+     */
+    private function refineByRules(array $fragmentPages, array $regionsOfPages, array $rulesOfPages): array
+    {
+        $refiner = new RuledGridRefiner();
+
+        return array_map(
+            static fn(int $pageIndex, array $regions): array => isset($rulesOfPages[$pageIndex])
+                ? $refiner->refine($fragmentPages[$pageIndex], $regions, $rulesOfPages[$pageIndex])
+                : $regions,
+            array_keys($regionsOfPages),
+            $regionsOfPages,
+        );
     }
 
     /**

@@ -17,11 +17,13 @@ use PdfReader\Layout\LayoutRun;
  * A row ends where the gap to the next line is more than 1.5 times the line pitch of the region
  * (TextCellMeasures::PARAGRAPH_GAP_FACTOR) and more than half a line more than the pitch: a gap in all columns at
  * once. The bold line of the titles of the columns on top is a row of its own even when the gap below it is smaller.
- * A single subitem ("a) ...") after a gap, with text in one column only, goes on the cell above it when that cell
+ * Drawn rules (row boundaries, the heights of $rowBoundaries) end a row as well. A single subitem ("a) ...") after a gap, with text in one column only, goes on the cell above it when that cell
  * announces the list or is a subitem itself, instead of starting a row (not below the first row). A cell is the lines
  * of one column inside one row, joined like the lines of a paragraph (LineJoiner); a gap as large as a gap between
  * rows, between two lines of the cell (the other column fills it), starts a new paragraph of the cell, separated by "\n".
  * A column without lines in a row gives an empty cell.
+ *
+ * A bullet starts a new paragraph of its cell (only a ruled grid holds bullet lists).
  *
  * The region is refused (null) and stays as it is read today when
  * - a run starts left of the first column or spans the gutter to the next column (the page is no table), or two
@@ -30,6 +32,10 @@ use PdfReader\Layout\LayoutRun;
  * - more than 0.8 of its rows have text in the same single column (running text with notes at its side);
  * - a cell would hold a bullet list (a form of labels and values, where the list is the value; a table cell holds
  *   paragraphs, not list items: lettered and numbered subitems of a legal text are paragraphs, bullets are not).
+ *
+ * A region that a drawn grid holds is only refused for the first of these (its rules are the evidence that it is a
+ * table): a form of the grid may hold bullet lists, rows with text in one column are its rows and a single row is a
+ * table. A data grid (columns closer than a paragraph needs) is refused and goes on to the following stages.
  *
  * Known limit: the row boundary is a gap in all columns, so a paragraph that only the other column continues over a
  * gap of the first stays one row, and two paragraphs on top of each other in one column that the other column does not
@@ -41,8 +47,6 @@ final class TextCellRows
 {
     /** A run that reaches this far into the next column spans the gutter (the trailing space of a column is no overlap). */
     private const GUTTER_OVERLAP_TOLERANCE_IN_PIXELS = 20.0; // the overlap seen is 5 px (p25); tuned on the corpus only
-    /** Paragraphs need room: the columns of the synopses are 365 pixels apart, the 11 columns of a table of stops 70. */
-    private const MIN_DISTANCE_BETWEEN_COLUMNS_IN_PIXELS = 150.0;
     private const MIN_ROWS = 2;
     private const MIN_ROWS_WITH_TEXT_IN_TWO_COLUMNS = 2;
     private const MAX_SHARE_OF_ROWS_IN_ONE_COLUMN = 0.8; // p26 has 0.56; tuned on the corpus only
@@ -91,10 +95,12 @@ final class TextCellRows
     /**
      * @param list<LayoutLine>       $lines       the lines of the region from top to bottom
      * @param non-empty-list<float>  $columnLefts the left edges of its columns from left to right
+     * @param list<float>            $rowBoundaries the heights of drawn rules that end a row
+     * @param bool                   $isRuledGrid whether a drawn grid holds the region
      *
      * @return non-empty-list<non-empty-list<TableCell>>|null the rows of cells; null when the region is refused
      */
-    public function cutLinesIntoRowsOfCells(array $lines, array $columnLefts): ?array
+    public function cutLinesIntoRowsOfCells(array $lines, array $columnLefts, array $rowBoundaries = [], bool $isRuledGrid = false): ?array
     {
         $cellLines = $this->hasRoomForParagraphs($columnLefts) ? $this->assignToColumns($lines, $columnLefts) : null;
 
@@ -103,10 +109,10 @@ final class TextCellRows
         }
 
         $pitch = $this->findLinePitch($lines);
-        $rows = $this->groupIntoRows($cellLines, $pitch);
-        $rowCount = count($rows);
+        $rows = $this->groupIntoRows($cellLines, $pitch, $rowBoundaries);
+        $isRefused = !$isRuledGrid && ($this->hasBulletList($rows) || !$this->looksLikeATable($rows, count($columnLefts)));
 
-        if ($rowCount < self::MIN_ROWS || $this->hasBulletList($rows) || !$this->looksLikeATable($rows, count($columnLefts))) {
+        if (count($rows) < ($isRuledGrid ? 1 : self::MIN_ROWS) || $isRefused) {
             return null;
         }
 
@@ -144,7 +150,7 @@ final class TextCellRows
     private function hasRoomForParagraphs(array $columnLefts): bool
     {
         for ($index = 1; $index < count($columnLefts); ++$index) {
-            if ($columnLefts[$index] - $columnLefts[$index - 1] < self::MIN_DISTANCE_BETWEEN_COLUMNS_IN_PIXELS) {
+            if ($columnLefts[$index] - $columnLefts[$index - 1] < TextCellMeasures::MIN_DISTANCE_BETWEEN_COLUMNS_IN_PIXELS) {
                 return false;
             }
         }
@@ -247,23 +253,29 @@ final class TextCellRows
 
     /**
      * @param list<array{top: float, height: float, columns: array<int, list<LayoutRun>>}> $cellLines
+     * @param list<float>                                                                  $rowBoundaries
      *
      * @return list<array<int, list<array{top: float, height: float, runs: list<LayoutRun>}>>> the rows: the lines of every column
      */
-    private function groupIntoRows(array $cellLines, float $pitch): array
+    private function groupIntoRows(array $cellLines, float $pitch, array $rowBoundaries): array
     {
         $rows = [];
         /** @var array<int, list<array{top: float, height: float, runs: list<LayoutRun>}>> $current the row that is built */
         $current = [];
         $previousTop = null;
+        $previousCentre = null;
 
         foreach ($cellLines as $index => $cellLine) {
+            $centre = $cellLine['top'] + $cellLine['height'] / 2;
+            $isBelowARule = $previousCentre !== null && $this->hasRuleBetween($rowBoundaries, $previousCentre, $centre);
             $startsRow = $previousTop === null
+                || $isBelowARule
                 || $this->isParagraphGap($cellLine['top'] - $previousTop, $pitch, $cellLine['height'])
                 || ($index === 1 && $this->isBold($cellLines[0]['columns']) && !$this->isBold($cellLine['columns']));
             $previousTop = $cellLine['top'];
+            $previousCentre = $centre;
 
-            if ($startsRow && !$this->goesOnTheRowAbove($cellLine['columns'], $current, count($rows))) {
+            if ($startsRow && ($isBelowARule || !$this->goesOnTheRowAbove($cellLine['columns'], $current, count($rows)))) {
                 if ($current !== []) {
                     $rows[] = $current;
                 }
@@ -281,6 +293,14 @@ final class TextCellRows
         }
 
         return $rows;
+    }
+
+    /**
+     * @param list<float> $rowBoundaries
+     */
+    private function hasRuleBetween(array $rowBoundaries, float $from, float $to): bool
+    {
+        return array_any($rowBoundaries, static fn(float $height): bool => $height > $from && $height < $to);
     }
 
     /**
@@ -409,7 +429,11 @@ final class TextCellRows
 
         foreach ($cellLines as $cellLine) {
             $lineText = $this->textOf($cellLine['runs']);
-            $isNewParagraph = $previousTop !== null && $this->isParagraphGap($cellLine['top'] - $previousTop, $pitch, $cellLine['height']);
+            $marker = ListMarker::parse($lineText);
+            // A bullet of a symbol font is written as "•": the document model would drop it, and the line break with it.
+            $lineText = $marker?->style === 'bullet' ? ListMarker::BULLET . ' ' . $marker->text : $lineText;
+            $isNewParagraph = $previousTop !== null
+                && ($this->isParagraphGap($cellLine['top'] - $previousTop, $pitch, $cellLine['height']) || $marker?->style === 'bullet');
             $text = match (true) {
                 $previousTop === null => $lineText,
                 $isNewParagraph => $text . "\n" . $lineText,

@@ -1,0 +1,427 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Layout;
+
+/**
+ * Corrects the regions of the column analysis with the drawn rules of the page. Where a drawn grid holds the columns of
+ * a candidate region (a region of text columns, unclear or of text cells), its rows become one region of text cells with
+ * the columns of the drawn vertical rules and the heights of the horizontal ones as row boundaries. A region of text
+ * cells without a grid gets the horizontal rules that cross all its columns as row boundaries.
+ *
+ * A region has a grid when in every gutter a vertical rule covers at least 0.6 of its height, and along that rule at
+ * least two horizontal rules cross every column of the grid. It stays as it is when no row of the grid holds text in
+ * two columns, or when a piece of text of the grid spans a rule (two cells that pdftohtml wrote as one fragment) or lies
+ * outside it. A data grid, whose columns lie closer than a table of text cells allows, may hold such a piece: the reading
+ * of text cells refuses it anyway and its rows stay whole for the reading of amount tables. The thresholds are chosen on
+ * the library corpus and the documents of bs-docs only.
+ *
+ * Pages that are double-page spreads are not refined: the reading of the tables skips their halves.
+ *
+ * @internal Helper of the layout reader, not part of the public API.
+ */
+final class RuledGridRefiner
+{
+    /** The hits of the investigation of 2026-12-12 cover 0.86 to 1.0 of their band, regions that are no grid 0 to 0.28. */
+    private const MIN_SHARE_OF_HEIGHT_COVERED_BY_A_RULE = 0.6;
+    private const MIN_ROW_RULES = 2;
+    /** A rule between rows runs from border to border; an underline or a strike through stays well short of this. */
+    private const MIN_SHARE_OF_A_COLUMN_CROSSED_BY_A_ROW_RULE = 0.8;
+    /** An empty stretch this narrow between two rules is a double line, no column. */
+    private const MIN_WIDTH_OF_AN_EMPTY_COLUMN_IN_PIXELS = 20.0;
+    /** A rule may lie this far outside the gutter that the text leaves, and text this far beyond a rule. */
+    private const RULE_TOLERANCE_IN_PIXELS = 3.0;
+    /** A rule between rows may lie this far above the first or below the last text of a region of text cells. */
+    private const ROW_RULE_MARGIN_IN_PIXELS = 30.0;
+    private const MAX_PAGE_HEIGHT_DIFFERENCE = 0.02;
+
+    /**
+     * @param list<Region> $regions the regions of the page from the column analysis
+     *
+     * @return list<Region> from top to bottom
+     */
+    public function refine(PageFragments $page, array $regions, PageRules $rules): array
+    {
+        $isSpread = array_any($regions, static fn(Region $region): bool => $region->half !== null);
+
+        if ($isSpread || abs($rules->pageHeight - $page->height) > self::MAX_PAGE_HEIGHT_DIFFERENCE * $page->height) {
+            return $regions;
+        }
+
+        $merged = MergedRules::of($rules->lines);
+        $rows = FragmentRows::of($page->fragments);
+        $grids = [];
+
+        foreach ($regions as $region) {
+            $grid = $this->isCandidate($region) ? $this->findGrid($region, $rows, $merged) : null;
+
+            if ($grid !== null && !array_any($grids, static fn(RuledGrid $other): bool => $grid->firstRow <= $other->lastRow && $other->firstRow <= $grid->lastRow)) {
+                $grids[] = $grid;
+            }
+        }
+
+        return array_map(fn(Region $region): Region => $this->withRowRules($region, $merged), $this->insertGrids($regions, $grids, $rows));
+    }
+
+    private function isCandidate(Region $region): bool
+    {
+        return $region->kind !== RegionKind::Single && $region->kind !== RegionKind::Table && count($region->columns) > 1;
+    }
+
+    /**
+     * @param list<non-empty-list<TextFragment>> $rows the rows of the page
+     */
+    private function findGrid(Region $region, array $rows, MergedRules $rules): ?RuledGrid
+    {
+        $extent = $this->findExtentOfTheGutterRules($region, $rules);
+
+        if ($extent === null) {
+            return null;
+        }
+
+        [$top, $bottom] = $extent;
+        $rowIndexes = array_keys(array_filter($rows, fn(array $row): bool => $this->isBetween($this->findCentreOf($row), $top, $bottom)));
+
+        if ($rowIndexes === []) {
+            return null;
+        }
+
+        $firstRow = min($rowIndexes);
+        $lastRow = max($rowIndexes);
+        $gridRows = array_slice($rows, $firstRow, $lastRow - $firstRow + 1);
+        $fragments = array_merge(...$gridRows);
+        \assert($fragments !== []);
+        $edges = $this->findColumnEdges($rules, $top, $bottom, $fragments);
+        $columns = $this->buildColumns($edges, $fragments);
+
+        if (count($columns) < 2 || ($this->holdsTextAcrossRules($edges, $fragments) && !$this->isDataGrid($columns))) {
+            return null;
+        }
+
+        $rowBoundaries = $this->findRowRules($rules, $columns, $top - self::RULE_TOLERANCE_IN_PIXELS, $bottom + self::RULE_TOLERANCE_IN_PIXELS);
+
+        if (count($rowBoundaries) < self::MIN_ROW_RULES || !$this->holdsARowWithTextInTwoColumns($fragments, $columns, $rowBoundaries)) {
+            return null;
+        }
+
+        return new RuledGrid($firstRow, $lastRow, $this->findTopOf($rows[$firstRow]), $this->findBottomOf($rows[$lastRow]), $columns, $rowBoundaries);
+    }
+
+    /**
+     * The height that a vertical rule in every gutter of the region has in common: the rule of each gutter must cover
+     * at least 0.6 of the region.
+     *
+     * @return array{float, float}|null top and bottom
+     */
+    private function findExtentOfTheGutterRules(Region $region, MergedRules $rules): ?array
+    {
+        $top = -INF;
+        $bottom = INF;
+
+        for ($index = 1; $index < count($region->columns); ++$index) {
+            $from = $region->columns[$index - 1]['right'] - self::RULE_TOLERANCE_IN_PIXELS;
+            $to = $region->columns[$index]['left'] + self::RULE_TOLERANCE_IN_PIXELS;
+            $stretch = $this->findLongestStretchIn($rules, min($from, $to - 4 * self::RULE_TOLERANCE_IN_PIXELS), $to, $region);
+
+            if ($stretch === null || MergedRules::measureCover([$stretch], $region->top, $region->bottom) < self::MIN_SHARE_OF_HEIGHT_COVERED_BY_A_RULE * ($region->bottom - $region->top)) {
+                return null;
+            }
+
+            $top = max($top, $stretch[0]);
+            $bottom = min($bottom, $stretch[1]);
+        }
+
+        return $top < $bottom ? [$top, $bottom] : null;
+    }
+
+    /**
+     * @return array{float, float}|null the stretch of a vertical rule between $from and $to that covers most of the region
+     */
+    private function findLongestStretchIn(MergedRules $rules, float $from, float $to, Region $region): ?array
+    {
+        $longest = null;
+        $mostCovered = 0.0;
+
+        foreach ($rules->verticals as $vertical) {
+            if (!$this->isBetween($vertical['position'], $from, $to)) {
+                continue;
+            }
+
+            foreach ($vertical['stretches'] as $stretch) {
+                $covered = MergedRules::measureCover([$stretch], $region->top, $region->bottom);
+
+                if ($covered > $mostCovered) {
+                    $longest = $stretch;
+                    $mostCovered = $covered;
+                }
+            }
+        }
+
+        return $longest;
+    }
+
+    /**
+     * The x of the column borders of the grid: every vertical rule that runs along most of it, and the outermost text
+     * where the grid has no frame.
+     *
+     * @param non-empty-list<TextFragment> $fragments
+     *
+     * @return non-empty-list<float> from left to right
+     */
+    private function findColumnEdges(MergedRules $rules, float $top, float $bottom, array $fragments): array
+    {
+        $edges = [];
+
+        foreach ($rules->verticals as $vertical) {
+            if (MergedRules::measureCover($vertical['stretches'], $top, $bottom) >= self::MIN_SHARE_OF_HEIGHT_COVERED_BY_A_RULE * ($bottom - $top)) {
+                $edges[] = $vertical['position'];
+            }
+        }
+
+        $textLeft = min(array_map(static fn(TextFragment $fragment): float => $fragment->left, $fragments));
+        $textRight = max(array_map(static fn(TextFragment $fragment): float => $fragment->right, $fragments));
+
+        if ($edges === [] || $edges[0] > $textLeft + self::RULE_TOLERANCE_IN_PIXELS) {
+            array_unshift($edges, $textLeft);
+        }
+
+        if ($edges[count($edges) - 1] < $textRight - self::RULE_TOLERANCE_IN_PIXELS) {
+            $edges[] = $textRight;
+        }
+
+        return $edges;
+    }
+
+    /**
+     * The columns between the edges; an empty one stays a column (a cell that is empty in every row), unless it is so
+     * narrow that two lines of one border made it. A piece of text belongs to the column that holds its middle.
+     *
+     * @param non-empty-list<float>        $edges
+     * @param non-empty-list<TextFragment> $fragments
+     *
+     * @return list<array{left: float, right: float}>
+     */
+    private function buildColumns(array $edges, array $fragments): array
+    {
+        $leftsOfText = [];
+
+        foreach ($fragments as $fragment) {
+            $column = $this->findColumnAt(($fragment->left + $fragment->right) / 2, $edges);
+
+            if ($column !== null) {
+                $leftsOfText[$column] = min($leftsOfText[$column] ?? INF, $fragment->left);
+            }
+        }
+
+        $columns = [];
+
+        for ($column = 0; $column < count($edges) - 1; ++$column) {
+            if (!isset($leftsOfText[$column]) && $edges[$column + 1] - $edges[$column] < self::MIN_WIDTH_OF_AN_EMPTY_COLUMN_IN_PIXELS) {
+                continue;
+            }
+
+            $columns[] = ['left' => $leftsOfText[$column] ?? $edges[$column], 'right' => $edges[$column + 1]];
+        }
+
+        return $columns;
+    }
+
+    /**
+     * @param non-empty-list<float>        $edges
+     * @param non-empty-list<TextFragment> $fragments
+     *
+     * @return bool whether a piece of text spans an edge or lies outside the grid
+     */
+    private function holdsTextAcrossRules(array $edges, array $fragments): bool
+    {
+        return array_any($fragments, function (TextFragment $fragment) use ($edges): bool {
+            $column = $this->findColumnAt(($fragment->left + $fragment->right) / 2, $edges);
+
+            return $column === null
+                || $fragment->left < $edges[$column] - self::RULE_TOLERANCE_IN_PIXELS
+                || $fragment->right > $edges[$column + 1] + self::RULE_TOLERANCE_IN_PIXELS;
+        });
+    }
+
+    /**
+     * @param list<array{left: float, right: float}> $columns
+     */
+    private function isDataGrid(array $columns): bool
+    {
+        for ($index = 1; $index < count($columns); ++$index) {
+            if ($columns[$index]['left'] - $columns[$index - 1]['left'] < TextCellMeasures::MIN_DISTANCE_BETWEEN_COLUMNS_IN_PIXELS) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param non-empty-list<float> $edges
+     */
+    private function findColumnAt(float $x, array $edges): ?int
+    {
+        for ($column = 0; $column < count($edges) - 1; ++$column) {
+            if ($this->isBetween($x, $edges[$column], $edges[$column + 1])) {
+                return $column;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The heights between $top and $bottom of the horizontal rules that cross every column.
+     *
+     * @param list<array{left: float, right: float}> $columns
+     *
+     * @return list<float>
+     */
+    private function findRowRules(MergedRules $rules, array $columns, float $top, float $bottom): array
+    {
+        $heights = [];
+
+        foreach ($rules->horizontals as $horizontal) {
+            if (!$this->isBetween($horizontal['position'], $top, $bottom)) {
+                continue;
+            }
+
+            $crossesAll = array_all($columns, static fn(array $column): bool => MergedRules::measureCover($horizontal['stretches'], $column['left'], $column['right'])
+                >= self::MIN_SHARE_OF_A_COLUMN_CROSSED_BY_A_ROW_RULE * ($column['right'] - $column['left']));
+
+            if ($crossesAll) {
+                $heights[] = $horizontal['position'];
+            }
+        }
+
+        return $heights;
+    }
+
+    /**
+     * @param non-empty-list<TextFragment>           $fragments
+     * @param list<array{left: float, right: float}> $columns
+     * @param list<float>                            $rowBoundaries
+     */
+    private function holdsARowWithTextInTwoColumns(array $fragments, array $columns, array $rowBoundaries): bool
+    {
+        $columnsOfRows = [];
+
+        foreach ($fragments as $fragment) {
+            $row = count(array_filter($rowBoundaries, static fn(float $height): bool => $height < $fragment->centerHeight()));
+            $column = count(array_filter($columns, static fn(array $column): bool => $column['right'] < ($fragment->left + $fragment->right) / 2));
+            $columnsOfRows[$row][$column] = true;
+        }
+
+        return array_any($columnsOfRows, static fn(array $filled): bool => count($filled) > 1);
+    }
+
+    /**
+     * The regions with the rows of the grids taken out of them, and one region of text cells for every grid.
+     *
+     * @param list<Region>                       $regions
+     * @param list<RuledGrid>                    $grids
+     * @param list<non-empty-list<TextFragment>> $rows
+     *
+     * @return list<Region>
+     */
+    private function insertGrids(array $regions, array $grids, array $rows): array
+    {
+        if ($grids === []) {
+            return $regions;
+        }
+
+        $refined = array_map(static fn(RuledGrid $grid): Region => new Region(
+            $grid->top,
+            $grid->bottom,
+            $grid->columns,
+            RegionKind::TextCells,
+            $grid->firstRow,
+            $grid->lastRow - $grid->firstRow + 1,
+            rowBoundaries: $grid->rowBoundaries,
+            isRuledGrid: true,
+        ), $grids);
+
+        foreach ($regions as $region) {
+            array_push($refined, ...$this->cutOutGrids($region, $grids, $rows));
+        }
+
+        usort($refined, static fn(Region $a, Region $b): int => $a->firstRow <=> $b->firstRow);
+
+        return $refined;
+    }
+
+    /**
+     * @param list<RuledGrid>                    $grids
+     * @param list<non-empty-list<TextFragment>> $rows
+     *
+     * @return list<Region> the stretches of rows of the region that no grid covers
+     */
+    private function cutOutGrids(Region $region, array $grids, array $rows): array
+    {
+        $pieces = [];
+        $start = null;
+        $end = $region->firstRow + $region->rowCount;
+
+        for ($row = $region->firstRow; $row <= $end; ++$row) {
+            $isFree = $row < $end && !array_any($grids, static fn(RuledGrid $grid): bool => $row >= $grid->firstRow && $row <= $grid->lastRow);
+
+            if ($isFree) {
+                $start ??= $row;
+            } elseif ($start !== null) {
+                $pieces[] = $start === $region->firstRow && $row === $end ? $region : new Region(
+                    $this->findTopOf($rows[$start]),
+                    $this->findBottomOf($rows[$row - 1]),
+                    $region->columns,
+                    $region->kind,
+                    $start,
+                    $row - $start,
+                );
+                $start = null;
+            }
+        }
+
+        return $pieces;
+    }
+
+    private function withRowRules(Region $region, MergedRules $rules): Region
+    {
+        if ($region->kind !== RegionKind::TextCells || $region->isRuledGrid || $region->columns === []) {
+            return $region;
+        }
+
+        $heights = $this->findRowRules($rules, $region->columns, $region->top - self::ROW_RULE_MARGIN_IN_PIXELS, $region->bottom + self::ROW_RULE_MARGIN_IN_PIXELS);
+
+        return $heights === [] ? $region : new Region($region->top, $region->bottom, $region->columns, $region->kind, $region->firstRow, $region->rowCount, $region->half, $region->spreadGutterX, $heights);
+    }
+
+    /**
+     * @param non-empty-list<TextFragment> $row
+     */
+    private function findCentreOf(array $row): float
+    {
+        return ($this->findTopOf($row) + $this->findBottomOf($row)) / 2;
+    }
+
+    /**
+     * @param non-empty-list<TextFragment> $row
+     */
+    private function findTopOf(array $row): float
+    {
+        return min(array_map(static fn(TextFragment $fragment): float => $fragment->top, $row));
+    }
+
+    /**
+     * @param non-empty-list<TextFragment> $row
+     */
+    private function findBottomOf(array $row): float
+    {
+        return max(array_map(static fn(TextFragment $fragment): float => $fragment->top + $fragment->height, $row));
+    }
+
+    private function isBetween(float $value, float $from, float $to): bool
+    {
+        return $value >= $from && $value <= $to;
+    }
+}
