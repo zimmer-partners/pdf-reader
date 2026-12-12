@@ -12,6 +12,7 @@ use PdfReader\Layout\RegionKind;
 use PdfReader\Layout\RuledGridRefiner;
 use PdfReader\Layout\RuledLine;
 use PdfReader\Layout\SvgDrawingReader;
+use PdfReader\Layout\TextFragment;
 use PdfReader\Layout\VectorRegion;
 use PdfReader\Tests\Support\LayoutFixture;
 use PHPUnit\Framework\TestCase;
@@ -87,21 +88,34 @@ final class RuledGridRefinerTest extends TestCase
         self::assertEquals($grid, $gridWith(new VectorRegion(0, 100.0, 500.0, 190.0, 700.0, 4, $rules->pageHeight)), 'a graphic that reaches into the grid with less than half of its area');
     }
 
-    public function testAGridDoesNotTakeTheRowsOfAnAmountTableOrOfTheTextBelowIt(): void
+    public function testAGridDoesNotTakeTheRowsOfAnAmountTable(): void
     {
         [$page, $regions] = $this->readPage();
-        [$above, $band, $below] = $regions;
+        [$refined, $last] = $this->refineWithTheLastRowsOfTheBandAs(RegionKind::Table, $page, $regions);
 
-        foreach ([RegionKind::Table, RegionKind::Single] as $kind) {
-            $shortened = new Region($band->top, 340.0, $band->columns, $band->kind, $band->firstRow, $band->rowCount - 2);
-            $last = new Region(340.0, $band->bottom, $band->columns, $kind, $band->firstRow + $band->rowCount - 2, 2);
+        self::assertSame($last->firstRow - 1, $this->findLastRowOfTheGrid($refined));
+        self::assertContains($last, $refined, 'the amount table stays as it is');
+    }
 
-            $refined = (new RuledGridRefiner())->refine($page, [$above, $shortened, $last, $below], $this->rules());
+    /**
+     * Synopsis 23.5237.03, page 26: rows with text in one column only are regions of one column, inside the grid.
+     */
+    public function testAGridTakesTheRowsOfOneColumnWithinItsRules(): void
+    {
+        [$page, $regions] = $this->readPage();
+        [$refined, $last] = $this->refineWithTheLastRowsOfTheBandAs(RegionKind::Single, $page, $regions);
 
-            $grid = array_values(array_filter($refined, static fn(Region $region): bool => $region->isRuledGrid))[0];
-            self::assertSame($last->firstRow - 1, $grid->firstRow + $grid->rowCount - 1, 'the grid ends above the ' . $kind->name . ' region');
-            self::assertContains($last, $refined, 'the ' . $kind->name . ' region stays as it is');
-        }
+        self::assertSame($last->firstRow + $last->rowCount - 1, $this->findLastRowOfTheGrid($refined));
+    }
+
+    public function testAGridStopsAboveTextOfOneColumnThatRunsAcrossItsRules(): void
+    {
+        [$page, $regions] = $this->readPage();
+        $across = new TextFragment('Ein Satz quer', false, false, 362.0, 200.0, 700.0, 15.0, 11.0, false, false);
+        $widened = new PageFragments($page->width, $page->height, [...$page->fragments, $across]);
+        [$refined, $last] = $this->refineWithTheLastRowsOfTheBandAs(RegionKind::Single, $widened, $regions);
+
+        self::assertLessThan($last->firstRow + $last->rowCount - 1, $this->findLastRowOfTheGrid($refined));
     }
 
     public function testARegionOfTextCellsWithoutAGridGetsTheRulesThatCrossAllItsColumns(): void
@@ -116,6 +130,32 @@ final class RuledGridRefinerTest extends TestCase
         self::assertCount(1, $cells);
         self::assertFalse($cells[0]->isRuledGrid);
         self::assertNotSame([], $cells[0]->rowBoundaries);
+    }
+
+    /**
+     * The refined regions of the page when the last two rows of the band are a region of their own of the given kind.
+     *
+     * @param list<Region> $regions
+     *
+     * @return array{list<Region>, Region} the refined regions and the region of the two rows
+     */
+    private function refineWithTheLastRowsOfTheBandAs(RegionKind $kind, PageFragments $page, array $regions): array
+    {
+        [$above, $band, $below] = $regions;
+        $shortened = new Region($band->top, 340.0, $band->columns, $band->kind, $band->firstRow, $band->rowCount - 2);
+        $last = new Region(340.0, $band->bottom, $band->columns, $kind, $band->firstRow + $band->rowCount - 2, 2);
+
+        return [(new RuledGridRefiner())->refine($page, [$above, $shortened, $last, $below], $this->rules()), $last];
+    }
+
+    /**
+     * @param list<Region> $regions
+     */
+    private function findLastRowOfTheGrid(array $regions): int
+    {
+        $grid = array_values(array_filter($regions, static fn(Region $region): bool => $region->isRuledGrid))[0];
+
+        return $grid->firstRow + $grid->rowCount - 1;
     }
 
     /**

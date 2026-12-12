@@ -12,8 +12,9 @@ namespace PdfReader\Layout;
  *
  * A grid that holds a graphic (a map, a chart, pictograms) is a dashboard or a layout of boxes, no table: it stays text.
  *
- * A grid takes rows of the candidate regions only (text columns, unclear, text cells) and the lines of one column right
- * above them that lie within its rules (the header rows); rows of an amount table or of text below it stay.
+ * A grid takes rows of the candidate regions (text columns, unclear, text cells) and the rows of one column right above
+ * or below them that lie within its rules and cross none (header rows, rows with text in one cell only); rows of an
+ * amount table stay.
  *
  * A region has a grid when in every gutter a vertical rule covers at least 0.6 of its height, and along that rule at
  * least two horizontal rules cross every column of the grid. It stays as it is when no row of the grid holds text in
@@ -94,7 +95,7 @@ final class RuledGridRefiner
         [$top, $bottom] = $extent;
         $rowIndexes = array_keys(array_filter($rows, fn(array $row): bool => $this->isBetween($this->findCentreOf($row), $top, $bottom)));
 
-        $rowRange = $this->findRowsOfTheGrid($region, $regions, $rowIndexes);
+        $rowRange = $this->findRowsOfTheGrid($region, $regions, $rowIndexes, $rows, fn(array $fragments): array => $this->findColumnEdges($rules, $top, $bottom, $fragments));
 
         if ($rowRange === null) {
             return null;
@@ -122,14 +123,16 @@ final class RuledGridRefiner
 
     /**
      * The rows within the rules that belong to the grid: those of the region, on to the rows of the candidate regions
-     * next to it, and above those the header rows, which are of one column.
+     * next to it, and above and below those the rows of one column whose text crosses no rule.
      *
-     * @param list<Region> $regions    of the page
-     * @param list<int>    $rowIndexes the rows of the page within the rules
+     * @param list<Region>                                                               $regions    of the page
+     * @param list<int>                                                                  $rowIndexes the rows within the rules
+     * @param list<non-empty-list<TextFragment>>                                         $rows       of the page
+     * @param \Closure(non-empty-list<TextFragment>): non-empty-list<float> $findEdges the column edges for this text
      *
      * @return array{int, int}|null the first and the last row
      */
-    private function findRowsOfTheGrid(Region $region, array $regions, array $rowIndexes): ?array
+    private function findRowsOfTheGrid(Region $region, array $regions, array $rowIndexes, array $rows, \Closure $findEdges): ?array
     {
         $ownRows = array_values(array_filter($rowIndexes, static fn(int $row): bool => $row >= $region->firstRow && $row < $region->firstRow + $region->rowCount));
 
@@ -158,7 +161,16 @@ final class RuledGridRefiner
             --$firstRow;
         }
 
-        while (isset($isWithin[$firstRow - 1]) && $kinds[$firstRow - 1] === RegionKind::Single) {
+        $fragments = array_merge(...array_slice($rows, $firstRow, $lastRow - $firstRow + 1));
+        \assert($fragments !== []);
+        $edges = $findEdges($fragments);
+        $isRowOfACell = fn(int $row): bool => isset($isWithin[$row]) && $kinds[$row] === RegionKind::Single && !$this->holdsTextAcrossRules($edges, $rows[$row]);
+
+        while ($isRowOfACell($lastRow + 1)) {
+            ++$lastRow;
+        }
+
+        while ($isRowOfACell($firstRow - 1)) {
             --$firstRow;
         }
 
