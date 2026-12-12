@@ -293,6 +293,22 @@ final class TextCellRowsTest extends TestCase
         throw new \RuntimeException('The page has no text cell region.');
     }
 
+    /**
+     * 24.1692.01, page 21: a section sign of a symbol font makes a line of the box taller and its top higher.
+     */
+    public function testATallerLineMakesNoGapBelowIt(): void
+    {
+        $lines = [];
+
+        foreach ([100.0, 119.0, 138.0, 157.0, 186.0] as $top) {
+            $lines[] = LayoutBuilder::lineWithRuns([['Links', 100.0, 180.0], ['Rechts', 400.0, 480.0]], $top, height: $top === 157.0 ? 24.0 : 15.0);
+        }
+
+        $rows = $this->rows->cutLinesIntoRowsOfCells($lines, [100.0, 400.0], [], true);
+
+        self::assertCount(1, $rows ?? []);
+    }
+
     private function lineAt(string $name, float $top): LayoutLine
     {
         $layout = new PopplerXmlLayoutReader(ColumnReading::Measured)->read($this->fixture($name));

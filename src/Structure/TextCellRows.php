@@ -263,6 +263,7 @@ final class TextCellRows
         /** @var array<int, list<array{top: float, height: float, runs: list<LayoutRun>}>> $current the row that is built */
         $current = [];
         $previousTop = null;
+        $previousHeight = 0.0;
         $previousCentre = null;
 
         foreach ($cellLines as $index => $cellLine) {
@@ -270,9 +271,10 @@ final class TextCellRows
             $isBelowARule = $previousCentre !== null && $this->hasRuleBetween($rowBoundaries, $previousCentre, $centre);
             $startsRow = $previousTop === null
                 || $isBelowARule
-                || $this->isParagraphGap($cellLine['top'] - $previousTop, $pitch, $cellLine['height'])
+                || $this->isParagraphGap($this->distanceBelow($previousTop, $previousHeight, $cellLine['top'], $cellLine['height']), $pitch, $cellLine['height'])
                 || ($index === 1 && $this->isBold($cellLines[0]['columns']) && !$this->isBold($cellLine['columns']));
             $previousTop = $cellLine['top'];
+            $previousHeight = $cellLine['height'];
             $previousCentre = $centre;
 
             if ($startsRow && ($isBelowARule || !$this->goesOnTheRowAbove($cellLine['columns'], $current, count($rows)))) {
@@ -360,6 +362,15 @@ final class TextCellRows
         return $columns !== [];
     }
 
+    /**
+     * The smaller of the distances between the tops and between the bottoms of two lines: a line with a higher character
+     * (a sign from another font) has its top earlier, which must not look like a gap below it.
+     */
+    private function distanceBelow(float $previousTop, float $previousHeight, float $top, float $height): float
+    {
+        return min($top - $previousTop, $top + $height - ($previousTop + $previousHeight));
+    }
+
     private function isParagraphGap(float $gap, float $pitch, float $lineHeight): bool
     {
         return $gap > TextCellMeasures::PARAGRAPH_GAP_FACTOR * $pitch && $gap - $pitch > self::MIN_EXTRA_GAP_IN_LINE_HEIGHTS * $lineHeight;
@@ -426,6 +437,7 @@ final class TextCellRows
         $allBold = $cellLines !== [];
         $allItalic = $cellLines !== [];
         $previousTop = null;
+        $previousHeight = 0.0;
 
         foreach ($cellLines as $cellLine) {
             $lineText = $this->textOf($cellLine['runs']);
@@ -433,13 +445,14 @@ final class TextCellRows
             // A bullet of a symbol font is written as "•": the document model would drop it, and the line break with it.
             $lineText = $marker?->style === 'bullet' ? ListMarker::BULLET . ' ' . $marker->text : $lineText;
             $isNewParagraph = $previousTop !== null
-                && ($this->isParagraphGap($cellLine['top'] - $previousTop, $pitch, $cellLine['height']) || $marker?->style === 'bullet');
+                && ($this->isParagraphGap($this->distanceBelow($previousTop, $previousHeight, $cellLine['top'], $cellLine['height']), $pitch, $cellLine['height']) || $marker?->style === 'bullet');
             $text = match (true) {
                 $previousTop === null => $lineText,
                 $isNewParagraph => $text . "\n" . $lineText,
                 default => $this->lineJoiner->join($text, $lineText),
             };
             $previousTop = $cellLine['top'];
+            $previousHeight = $cellLine['height'];
 
             foreach ($cellLine['runs'] as $run) {
                 $allBold = $allBold && $run->bold;
