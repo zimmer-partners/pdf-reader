@@ -55,12 +55,27 @@ final class PopplerXmlLayoutReader
     ) {}
 
     /**
+     * With the measured reading, the pages that have candidate columns (a gutter in a region of text columns or an
+     * unclear one, or a region of text cells; not the pages of a double-page spread) can have their drawn rules read:
+     * $readRules gets their page indexes, once, and only when there is at least one.
+     *
+     * @param (\Closure(non-empty-list<int>): (array<int, PageRules>|string))|null $readRules the rules by page index, or
+     *                                                                                  why there are none (all or nothing)
+     *
      * @throws TextExtractionFailedException when the XML cannot be read
      */
-    public function read(string $xml): PdfLayout
+    public function read(string $xml, ?\Closure $readRules = null): PdfLayout
     {
         [$fragmentPages, $outline] = $this->readDocument($xml);
         $regionsOfPages = $this->columnReading === ColumnReading::Measured ? new ColumnAnalysis($this->conventions)->analyse($fragmentPages) : [];
+        $shortfall = null;
+        $candidatePages = $this->findPagesThatNeedRules($regionsOfPages);
+
+        if ($readRules !== null && $candidatePages !== []) {
+            $rules = $readRules($candidatePages);
+            $shortfall = is_string($rules) ? $rules : null;
+        }
+
         $pages = [];
 
         foreach ($fragmentPages as $index => $page) {
@@ -75,7 +90,30 @@ final class PopplerXmlLayoutReader
         $textFrames = new TextFrameAnalysis($this->conventions)->analyse($fragmentPages);
         $pageNumberingScheme = new PageNumberAnalysis($this->conventions)->analyse($fragmentPages, $textFrames);
 
-        return new PdfLayout($pages, $outline, pageNumberingScheme: $pageNumberingScheme, textFrames: $textFrames, columnRegions: $regionsOfPages);
+        return new PdfLayout($pages, $outline, pageNumberingScheme: $pageNumberingScheme, textFrames: $textFrames, columnRegions: $regionsOfPages, ruledLinesShortfall: $shortfall);
+    }
+
+    /**
+     * @param list<list<Region>> $regionsOfPages
+     *
+     * @return list<int> the indexes of the pages with candidate columns
+     */
+    private function findPagesThatNeedRules(array $regionsOfPages): array
+    {
+        $pageIndexes = [];
+
+        foreach ($regionsOfPages as $pageIndex => $regions) {
+            foreach ($regions as $region) {
+                $isCandidate = $region->half === null && $region->kind !== RegionKind::Table && ($region->kind === RegionKind::TextCells || count($region->columns) > 1);
+
+                if ($isCandidate) {
+                    $pageIndexes[] = $pageIndex;
+                    break;
+                }
+            }
+        }
+
+        return $pageIndexes;
     }
 
     /**

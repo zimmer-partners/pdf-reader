@@ -499,6 +499,40 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         self::assertSame(14.0, $fragmentPages[0]->fragments[0]->fontSize);
     }
 
+    public function testWithMeasuredColumnsAsksForTheRulesOfThePagesWithCandidateColumns(): void
+    {
+        $asked = [];
+
+        new PopplerXmlLayoutReader(ColumnReading::Measured)->read($this->columnFixture('gr-24.1692.01-p17'), function (array $pageIndexes) use (&$asked): array {
+            $asked[] = $pageIndexes;
+
+            return [];
+        });
+
+        self::assertSame([[0]], $asked);
+    }
+
+    public function testAsksForNoRulesWithTheSplitterReading(): void
+    {
+        $layout = $this->reader->read($this->columnFixture('gr-24.1692.01-p17'), static fn(): array => throw new \LogicException('not asked'));
+
+        self::assertNull($layout->ruledLinesShortfall);
+    }
+
+    public function testAsksForNoRulesForAPageWithoutColumns(): void
+    {
+        $layout = new PopplerXmlLayoutReader(ColumnReading::Measured)->read($this->columnFixture('efd-oecd-qa-2023-04-p1'), static fn(): array => throw new \LogicException('not asked'));
+
+        self::assertNull($layout->ruledLinesShortfall);
+    }
+
+    public function testKeepsWhyTheRulesCouldNotBeRead(): void
+    {
+        $layout = new PopplerXmlLayoutReader(ColumnReading::Measured)->read($this->columnFixture('gr-24.1692.01-p17'), static fn(): string => 'page 1: too slow');
+
+        self::assertSame('page 1: too slow', $layout->ruledLinesShortfall);
+    }
+
     public function testWithMeasuredColumnsTheLeftColumnOfARecordedPageComesBeforeTheRightColumn(): void
     {
         $xml = $this->columnFixture('zp-lebenslauf-p2');

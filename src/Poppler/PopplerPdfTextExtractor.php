@@ -23,6 +23,9 @@ use PdfReader\Profile\Conventions;
  */
 final class PopplerPdfTextExtractor implements PdfTextExtractor
 {
+    /** The longest the reading of the drawn rules takes in all, as long as the search for vector graphics by default. */
+    private const RULED_LINES_BUDGET_SECONDS = 30;
+
     private readonly PopplerXmlLayoutReader $layoutReader;
 
     /**
@@ -114,14 +117,38 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
 
     public function extractLayout(string $pdf, ?TimeBudget $budget = null): PdfLayout
     {
-        $xml = $this->runOnTemporaryFile($pdf, fn(string $file): string => $this->processRunner->run(
-            [$this->pdftohtmlProgram, '-xml', '-i', '-stdout', $file],
-            '',
-            $this->limitWithin($budget, $this->layoutTimeoutSeconds),
-            $this->maxLayoutBytes,
-        ));
+        return $this->runOnTemporaryFile($pdf, function (string $file) use ($budget): PdfLayout {
+            $xml = $this->processRunner->run(
+                [$this->pdftohtmlProgram, '-xml', '-i', '-stdout', $file],
+                '',
+                $this->limitWithin($budget, $this->layoutTimeoutSeconds),
+                $this->maxLayoutBytes,
+            );
 
-        return $this->layoutReader->read($xml);
+            // With the measured column reading, the pages with candidate columns have their rules read.
+            return $this->layoutReader->read($xml, fn(array $pageIndexes): array|string => $this->rulesCollector($file, $budget)->collect($pageIndexes));
+        });
+    }
+
+    private function rulesCollector(string $file, ?TimeBudget $budget): PageRulesCollector
+    {
+        return new PageRulesCollector(
+            $this->drawingReader,
+            fn(int $page, int $timeLimit): string => $this->drawPage($file, $page, $timeLimit),
+            $this->pdftocairoPageTimeoutSeconds,
+            TimeBudget::startingNow(self::RULED_LINES_BUDGET_SECONDS),
+            $budget,
+        );
+    }
+
+    private function drawPage(string $file, int $page, int $timeLimitSeconds): string
+    {
+        return $this->processRunner->run(
+            [$this->pdftocairoProgram, '-svg', '-f', (string) $page, '-l', (string) $page, $file, '-'],
+            '',
+            $timeLimitSeconds,
+            $this->maxPageSvgBytes,
+        );
     }
 
     public function extractImages(string $pdf, ?TimeBudget $budget = null): array
@@ -155,12 +182,7 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
                     ++$scannedPageCount;
 
                     try {
-                        $svg = $this->processRunner->run(
-                            [$this->pdftocairoProgram, '-svg', '-f', (string) $page, '-l', (string) $page, $file, '-'],
-                            '',
-                            $budget->limitFor($this->pdftocairoPageTimeoutSeconds),
-                            $this->maxPageSvgBytes,
-                        );
+                        $svg = $this->drawPage($file, $page, $budget->limitFor($this->pdftocairoPageTimeoutSeconds));
                         array_push($regions, ...$this->drawingReader->read($svg, $page - 1));
                     } catch (TextExtractionFailedException $error) {
                         $failedPages[] = $page;

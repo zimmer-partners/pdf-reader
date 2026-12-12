@@ -87,6 +87,10 @@ final class PdfConverter
             return null;
         }
 
+        if ($layout->ruledLinesShortfall !== null) {
+            $this->report(sprintf('The drawn rules could not be read, tables are not cut at them: %s', $layout->ruledLinesShortfall));
+        }
+
         $layout = $layout->withImages($this->imagesOf($pdf, $budget));
 
         if ($this->layoutHasEnoughText($layout)) {

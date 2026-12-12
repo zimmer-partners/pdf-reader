@@ -91,7 +91,8 @@ foreach ($store->recordedIds() as $id) {
 
     try {
         $layoutXml = (string) file_get_contents($store->layoutPath($id));
-        $layout = (new PopplerXmlLayoutReader(...$readingArguments))->read($layoutXml);
+        // A git state that does not read rules ignores the second argument.
+        $layout = (new PopplerXmlLayoutReader(...$readingArguments))->read($layoutXml, static fn(array $pageIndexes): array|string => readRecordedRules($store, $id, $pageIndexes));
         $images = is_file($store->imagesPath($id)) ? (new PdfImageListReader())->read((string) file_get_contents($store->imagesPath($id))) : [];
         $regions = [];
 
@@ -128,6 +129,31 @@ foreach ($store->recordedIds() as $id) {
     if ($frames !== null) {
         file_put_contents($outputDirectory . '/' . $id . '.frames.json', $frames);
     }
+}
+
+/**
+ * The drawn rules of the recorded drawings of the pages, all or nothing like the extractor.
+ *
+ * @param list<int> $pageIndexes
+ */
+function readRecordedRules(CorpusStore $store, string $id, array $pageIndexes): array|string
+{
+    $files = $store->svgPages($id);
+    $rules = [];
+
+    foreach ($pageIndexes as $pageIndex) {
+        if (!isset($files[$pageIndex + 1])) {
+            return 'no drawing of page ' . ($pageIndex + 1);
+        }
+
+        try {
+            $rules[$pageIndex] = (new SvgDrawingReader())->readRuledLines((string) file_get_contents($files[$pageIndex + 1]));
+        } catch (\PdfReader\Exception\TextExtractionFailedException $error) {
+            return 'page ' . ($pageIndex + 1) . ': ' . $error->getMessage();
+        }
+    }
+
+    return $rules;
 }
 
 /**

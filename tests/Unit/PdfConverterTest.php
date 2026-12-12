@@ -232,6 +232,16 @@ final class PdfConverterTest extends TestCase
         self::assertSame(['Vector graphics partly detected: 1 of 2 pages not scanned within the time budget'], $this->problems);
     }
 
+    public function testReportsThatTheDrawnRulesCouldNotBeRead(): void
+    {
+        $layout = $this->motionLayout();
+        $extractor = new FakePdfTextExtractor(layout: new PdfLayout($layout->pages, $layout->outline, ruledLinesShortfall: 'page 2: pdftocairo failed'));
+
+        $this->convert($extractor);
+
+        self::assertSame(['The drawn rules could not be read, tables are not cut at them: page 2: pdftocairo failed'], $this->problems);
+    }
+
     public function testStartsNoStepWhenTheBudgetIsUsedUp(): void
     {
         $extractor = new FakePdfTextExtractor(layout: $this->motionLayout());
