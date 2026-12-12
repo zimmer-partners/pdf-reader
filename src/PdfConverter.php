@@ -50,13 +50,16 @@ final class PdfConverter
     /**
      * Reads and structures the layout, or else the plain text, within what is left of the budget.
      *
+     * @param (\Closure(): void)|null $onIncompleteReading called when the document lacks a part of the reading that another
+     *                                                    run may get (the drawn rules), so that it is not kept
+     *
      * @throws TextExtractionFailedException when a poppler step fails or the budget is used up
      * @throws NoTextException               when the PDF holds too little text
      */
-    public function convert(string $pdf, int $pageCount, TimeBudget $budget): Document
+    public function convert(string $pdf, int $pageCount, TimeBudget $budget, ?\Closure $onIncompleteReading = null): Document
     {
         $budget->ensureTimeLeftFor('reading the layout');
-        $reflowed = $this->structureWithLayout($pdf, $pageCount, $budget);
+        $reflowed = $this->structureWithLayout($pdf, $pageCount, $budget, $onIncompleteReading);
 
         if ($reflowed === null) {
             $budget->ensureTimeLeftFor('extracting the plain text');
@@ -76,8 +79,10 @@ final class PdfConverter
      * The document that follows the structure of the PDF, or null when the plain text path has to be used: the layout
      * could not be read or structured (both reported), or it holds too little text to trust (a scan, which the plain
      * path then refuses with NoTextException).
+     *
+     * @param (\Closure(): void)|null $onIncompleteReading
      */
-    private function structureWithLayout(string $pdf, int $pageCount, TimeBudget $budget): ?Document
+    private function structureWithLayout(string $pdf, int $pageCount, TimeBudget $budget, ?\Closure $onIncompleteReading): ?Document
     {
         try {
             $layout = $this->extractor->extractLayout($pdf, $budget);
@@ -89,6 +94,10 @@ final class PdfConverter
 
         if ($layout->ruledLinesShortfall !== null) {
             $this->report(sprintf('The drawn rules could not be read, tables are not cut at them: %s', $layout->ruledLinesShortfall));
+
+            if ($onIncompleteReading !== null) {
+                $onIncompleteReading();
+            }
         }
 
         $layout = $layout->withImages($this->imagesOf($pdf, $budget));

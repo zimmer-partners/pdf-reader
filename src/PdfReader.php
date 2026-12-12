@@ -23,6 +23,7 @@ use PdfReader\Render\Renderer;
  *
  * Only a Document is cached, keyed by the bytes of the PDF and the profile. A refused PDF (too many pages, no text) or
  * a failed conversion is not remembered: a project that wants to remember "too long" or "scan" keeps its own note.
+ * A document whose drawn rules could not be read is answered but not cached either: the next call may read them.
  */
 final readonly class PdfReader
 {
@@ -128,14 +129,17 @@ final readonly class PdfReader
     }
 
     /**
-     * @return \Closure(): Document converts the PDF and, when there is a cache, stores the document under the key
+     * @return \Closure(): Document converts the PDF and, when there is a cache, stores a complete document under the key
      */
     private function buildConversion(string $pdf, int $pageCount, TimeBudget $budget, ?CacheKey $key): \Closure
     {
         return function () use ($pdf, $pageCount, $budget, $key): Document {
-            $document = $this->converter->convert($pdf, $pageCount, $budget);
+            $isComplete = true;
+            $document = $this->converter->convert($pdf, $pageCount, $budget, static function () use (&$isComplete): void {
+                $isComplete = false;
+            });
 
-            if ($key !== null) {
+            if ($key !== null && $isComplete) {
                 $this->cache?->storeDocument($key, $document);
             }
 

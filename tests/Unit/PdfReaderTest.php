@@ -83,6 +83,19 @@ final class PdfReaderTest extends TestCase
         self::assertSame($document->toArray(), $cache->documents[$key->value]->toArray());
     }
 
+    public function testDoesNotStoreADocumentWhoseDrawnRulesCouldNotBeRead(): void
+    {
+        $cache = new ArrayParseCache();
+        $layout = $this->motionLayout();
+        $extractor = new FakePdfTextExtractor(layout: new PdfLayout($layout->pages, $layout->outline, ruledLinesShortfall: 'page 1: pdftocairo failed'));
+        $reader = new PdfReader(Profile::standard(), new ReaderSettings(), $cache, $extractor);
+
+        $document = $reader->parsePdf(self::PDF);
+
+        self::assertNotSame([], $document->blocks, 'the document is answered');
+        self::assertSame([], $cache->documents, 'the next reading may get the rules');
+    }
+
     public function testAnswersTheSecondCallWithTheSameBytesFromTheCacheWithoutAnyExtractorCall(): void
     {
         $cache = new ArrayParseCache();
