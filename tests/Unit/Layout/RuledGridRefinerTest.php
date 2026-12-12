@@ -133,6 +133,21 @@ final class RuledGridRefinerTest extends TestCase
     }
 
     /**
+     * A counter case with its real drawing: two columns of flowing text whose headings are underlined. The recorded
+     * corpus cannot show it, because the drawing of page 1 of this PDF is too large to be read and so no page of the
+     * document gets rules.
+     */
+    public function testTwoColumnsOfTextWithUnderlinesAreNoGrid(): void
+    {
+        [$page, $regions] = $this->readPage('zp-lebenslauf-p4');
+        $rules = (new SvgDrawingReader())->readRuledLines($this->svg('zp-lebenslauf-page-4'));
+
+        self::assertNotSame([], $rules->lines);
+        self::assertContains(RegionKind::TextColumns, array_map(static fn(Region $region): RegionKind => $region->kind, $regions));
+        self::assertEquals($regions, (new RuledGridRefiner())->refine($page, $regions, $rules));
+    }
+
+    /**
      * The refined regions of the page when the last two rows of the band are a region of their own of the given kind.
      *
      * @param list<Region> $regions

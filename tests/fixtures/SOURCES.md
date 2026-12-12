@@ -17,6 +17,7 @@ All real fixtures are recorded from public documents of the Grosser Rat Basel-St
 | `svg/planning-report-page-52-column-rule.svg` | drawing of page 52 of a planning report; its document number was not recorded when the fixture was made (bs-docs commit 6435e7b) |
 | `svg/gr-24.1692.01-page-17.svg`, `svg/gr-24.1692.01-page-29.svg` | drawings of pages 17 and 29 of the Ratschlag 24.1692.01 (grosserrat.bs.ch), two boxes "Gesetz ... \| neu" with a border around every cell; poppler 26.10 |
 | `svg/gr-23.5237.03-synopse-page-11.svg` | drawing of page 11 of the synopsis 23.5237.03, a table of two columns with rules |
+| `layout/columns/zp-lebenslauf-p4.xml`, `svg/zp-lebenslauf-page-4.svg` | page 4 (projects in two columns) of the CV of the author (zimmer.partners), the current PDF with its drawing: the counter case of a ruled grid; poppler 26.10 |
 | `images/anfrage-24.5111.02-list.txt`, `images/ratschlag-25.0711.01-list.txt` | image lists of those two documents |
 | `corpus/worker-motion-23.5123.01.txt` | expected output of `bin/corpus-structure` for the layout `layout/motion-23.5123.01.xml` (one line per block); recorded with the worker itself and checked by reading it against the motion |
 | `pdf/motion-23.5123.01.pdf` | the motion 23.5123.01 itself (2 pages) |
