@@ -108,7 +108,8 @@ final class TextCellRows
             return null;
         }
 
-        $pitch = $this->findLinePitch($lines);
+        \assert($cellLines !== []);
+        $pitch = $this->findLinePitch($cellLines);
         $rows = $this->groupIntoRows($cellLines, $pitch, $rowBoundaries);
         $isRefused = !$isRuledGrid && ($this->hasBulletList($rows) || !$this->looksLikeATable($rows, count($columnLefts)));
 
@@ -224,25 +225,32 @@ final class TextCellRows
     }
 
     /**
-     * The usual distance between two lines of the region: the median of the smallest distances, so that the gaps
-     * between the paragraphs do not count.
+     * The usual distance between two lines of a column of the region: the median of the smallest distances, so that the
+     * gaps between the paragraphs do not count. Measured within each column: the lines of one column may stand a few
+     * pixels higher than those of the other one.
      *
-     * @param list<LayoutLine> $lines
+     * @param non-empty-list<array{top: float, height: float, columns: array<int, list<LayoutRun>>}> $cellLines
      */
-    private function findLinePitch(array $lines): float
+    private function findLinePitch(array $cellLines): float
     {
         $distances = [];
+        /** @var array<int, float> $previousTops by column index */
+        $previousTops = [];
 
-        for ($index = 1; $index < count($lines); ++$index) {
-            $distance = $lines[$index]->top - $lines[$index - 1]->top;
+        foreach ($cellLines as $cellLine) {
+            foreach (array_keys($cellLine['columns']) as $column) {
+                $distance = $cellLine['top'] - ($previousTops[$column] ?? $cellLine['top']);
 
-            if ($distance >= self::MIN_PITCH_IN_LINE_HEIGHTS * $lines[$index]->height) {
-                $distances[] = $distance;
+                if ($distance >= self::MIN_PITCH_IN_LINE_HEIGHTS * $cellLine['height']) {
+                    $distances[] = $distance;
+                }
+
+                $previousTops[$column] = $cellLine['top'];
             }
         }
 
         if ($distances === []) {
-            return $lines[0]->height;
+            return $cellLines[0]['height'];
         }
 
         sort($distances);

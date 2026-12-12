@@ -309,6 +309,22 @@ final class TextCellRowsTest extends TestCase
         self::assertCount(1, $rows ?? []);
     }
 
+    /**
+     * 24.1692.01, page 21: the lines of the right column of a box stand 9 pixels above those of the left one.
+     */
+    public function testTheLinePitchIsTheOneOfTheLinesOfAColumn(): void
+    {
+        $lines = [];
+
+        foreach ([['Rechts', 400.0, 91.0], ['Links', 100.0, 100.0], ['Rechts', 400.0, 110.0], ['Links', 100.0, 119.0], ['Links', 100.0, 138.0], ['Links', 100.0, 157.0]] as [$text, $left, $top]) {
+            $lines[] = LayoutBuilder::lineWithRuns([[$text, $left, $left + 80.0]], $top);
+        }
+
+        $rows = $this->rows->cutLinesIntoRowsOfCells($lines, [100.0, 400.0], [], true);
+
+        self::assertCount(1, $rows ?? []);
+    }
+
     private function lineAt(string $name, float $top): LayoutLine
     {
         $layout = new PopplerXmlLayoutReader(ColumnReading::Measured)->read($this->fixture($name));
