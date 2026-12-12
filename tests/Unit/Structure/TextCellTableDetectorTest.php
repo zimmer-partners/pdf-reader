@@ -111,6 +111,28 @@ final class TextCellTableDetectorTest extends TestCase
         self::assertStringStartsWith('Davon 20% bis', $rows[3]->cells[0]->text);
     }
 
+    /**
+     * 26.1326.01, page 11: the titles of the two columns are set in a bold font that pdftohtml does not report as bold,
+     * with no rule and no gap between them and the bullet lists below.
+     */
+    public function testTheLineOfAGridAboveTheListsOfAllItsColumnsIsTheHeaderRow(): void
+    {
+        $lines = [
+            LayoutBuilder::lineWithRuns([['Herausforderungen', 100.0, 250.0], ['Handlungsbedarf', 400.0, 550.0]], 100.0),
+            LayoutBuilder::lineWithRuns([['• Die Flotte', 100.0, 250.0], ['• Die Prozesse', 400.0, 550.0]], 118.0),
+            LayoutBuilder::lineWithRuns([['schreitet voran.', 120.0, 250.0], ['sind anzupassen.', 420.0, 550.0]], 136.0),
+        ];
+        $region = new Region(100.0, 151.0, [['left' => 100.0, 'right' => 380.0], ['left' => 400.0, 'right' => 700.0]], RegionKind::TextCells, 0, 3, rowBoundaries: [95.0, 160.0], isRuledGrid: true);
+        $layout = LayoutBuilder::withColumnRegions(LayoutBuilder::layout([LayoutBuilder::page($lines)]), [[$region]]);
+
+        $rows = $this->detector()->apply(StructureDraft::fromLayout($layout))->items[0]->block->rows ?? [];
+
+        self::assertCount(2, $rows);
+        self::assertTrue($rows[0]->header);
+        self::assertSame('Handlungsbedarf', $rows[0]->cells[1]->text);
+        self::assertStringStartsWith('• Die Prozesse', $rows[1]->cells[1]->text);
+    }
+
     public function testARefusedRegionLeavesItsLinesAlone(): void
     {
         $draft = $this->draftOf('gr-26.0645.01-p28');

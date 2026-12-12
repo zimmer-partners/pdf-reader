@@ -17,7 +17,8 @@ use PdfReader\Document\TextBlock;
  * The bold line right above the region is its title row when its runs start at the edges of the columns of the region (the
  * titles of the columns "Geltendes Recht", "Version Ratschlag", "Antrag" lie above a band whose left column is empty on
  * the page: the title then names that column, too). The first row of the table is its header row when every cell is
- * short (at most 80 characters, no line break inside the cell), has no sentence end and is bold.
+ * short (at most 80 characters, no line break inside the cell), has no sentence end and is bold or stands above a bullet
+ * list in every one of its cells.
  *
  * Without regions (the splitter reading) the draft stays as it is. Runs after FootnoteExtractor and PageNumberRemover
  * (page notes and numbers are gone, markers in cells are numbered) and before TableDetector, which only sees the lines
@@ -51,7 +52,7 @@ final class TextCellTableDetector implements StructureStage
      */
     private function buildRows(array $cells): array
     {
-        $isHeader = $this->isHeaderRow($cells[0]);
+        $isHeader = $this->isHeaderRow($cells[0], $cells[1] ?? []);
         $rows = [];
 
         foreach ($cells as $index => $rowCells) {
@@ -62,14 +63,16 @@ final class TextCellTableDetector implements StructureStage
     }
 
     /**
-     * @param non-empty-list<TableCell> $cells
+     * @param non-empty-list<TableCell> $cells    of the first row
+     * @param list<TableCell>           $nextRow  the cells below them
      */
-    private function isHeaderRow(array $cells): bool
+    private function isHeaderRow(array $cells, array $nextRow): bool
     {
         $filled = array_filter($cells, static fn(TableCell $cell): bool => !$cell->isEmpty());
+        $standsOverLists = $nextRow !== [] && array_all($nextRow, static fn(TableCell $cell): bool => str_starts_with($cell->text, ListMarker::BULLET . ' '));
 
         foreach ($filled as $cell) {
-            if (!$cell->bold || mb_strlen($cell->text) > self::MAX_HEADER_CELL_LENGTH_IN_CHARACTERS || str_contains($cell->text, "\n") || SentenceEnd::isAt($cell->text)) {
+            if ((!$cell->bold && !$standsOverLists) || mb_strlen($cell->text) > self::MAX_HEADER_CELL_LENGTH_IN_CHARACTERS || str_contains($cell->text, "\n") || SentenceEnd::isAt($cell->text)) {
                 return false;
             }
         }

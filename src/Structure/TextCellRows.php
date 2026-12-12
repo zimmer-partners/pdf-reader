@@ -110,7 +110,7 @@ final class TextCellRows
 
         \assert($cellLines !== []);
         $pitch = $this->findLinePitch($cellLines);
-        $rows = $this->groupIntoRows($cellLines, $pitch, $rowBoundaries);
+        $rows = $this->groupIntoRows($cellLines, $pitch, $rowBoundaries, $isRuledGrid);
         $isRefused = !$isRuledGrid && ($this->hasBulletList($rows) || !$this->looksLikeATable($rows, count($columnLefts)));
 
         if (count($rows) < ($isRuledGrid ? 1 : self::MIN_ROWS) || $isRefused) {
@@ -265,7 +265,7 @@ final class TextCellRows
      *
      * @return list<array<int, list<array{top: float, height: float, runs: list<LayoutRun>}>>> the rows: the lines of every column
      */
-    private function groupIntoRows(array $cellLines, float $pitch, array $rowBoundaries): array
+    private function groupIntoRows(array $cellLines, float $pitch, array $rowBoundaries, bool $isRuledGrid): array
     {
         $rows = [];
         /** @var array<int, list<array{top: float, height: float, runs: list<LayoutRun>}>> $current the row that is built */
@@ -280,7 +280,8 @@ final class TextCellRows
             $startsRow = $previousTop === null
                 || $isBelowARule
                 || $this->isParagraphGap($this->distanceBelow($previousTop, $previousHeight, $cellLine['top'], $cellLine['height']), $pitch, $cellLine['height'])
-                || ($index === 1 && $this->isBold($cellLines[0]['columns']) && !$this->isBold($cellLine['columns']));
+                || ($index === 1 && $this->isBold($cellLines[0]['columns']) && !$this->isBold($cellLine['columns']))
+                || ($index === 1 && $isRuledGrid && $this->isTitleAboveLists($cellLines[0]['columns'], $cellLine['columns']));
             $previousTop = $cellLine['top'];
             $previousHeight = $cellLine['height'];
             $previousCentre = $centre;
@@ -352,6 +353,20 @@ final class TextCellRows
         }
 
         return false;
+    }
+
+    /**
+     * The first line of a box holds the titles of its columns when a bullet list starts right below it in every one of
+     * them. This needs no bold flag: pdftohtml reports none for some bold fonts.
+     *
+     * @param array<int, list<LayoutRun>> $first  the columns of the first line
+     * @param array<int, list<LayoutRun>> $second the columns of the line below it
+     */
+    private function isTitleAboveLists(array $first, array $second): bool
+    {
+        return array_all($first, fn(array $runs, int $column): bool => ListMarker::parse($this->textOf($runs)) === null
+            && isset($second[$column])
+            && ListMarker::parse($this->textOf($second[$column]))?->style === 'bullet');
     }
 
     /**
