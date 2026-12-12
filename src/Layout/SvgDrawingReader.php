@@ -398,7 +398,8 @@ final class SvgDrawingReader
      * What of the paint of a path can be seen: null when neither the fill nor the stroke is drawn (none, white or a
      * very light tint, or nearly transparent).
      *
-     * @return ?array{paintsFill: bool, strokeWidth: ?float} whether the fill shows, and the width of a stroke that shows
+     * @return ?array{paintsFill: bool, strokeWidth: ?float, showsStroke: bool} whether the fill shows, the width of a
+     *         stroke that is not transparent, and whether that stroke shows (no white or very light tint)
      */
     private function visiblePaintOf(\XMLReader $reader): ?array
     {
@@ -415,6 +416,7 @@ final class SvgDrawingReader
         return [
             'paintsFill' => $paintsFill,
             'strokeWidth' => $paintsStroke ? max(0.0, (float) ($paint['stroke-width'] ?? '1')) : null,
+            'showsStroke' => $paintsStroke && !$this->isBackgroundTint($stroke),
         ];
     }
 
@@ -436,18 +438,26 @@ final class SvgDrawingReader
      */
     private function ruledLinesOfPath(\XMLReader $reader, array $openGroups): array
     {
-        $paint = $this->visiblePaintOf($reader);
+        // Lines in a group with a transform are not seen (visibleThrough), so their path data is not even parsed.
+        $isInTransformedGroup = array_any($openGroups, static fn(array $group): bool => $group['transformed']);
+        $paint = $isInTransformedGroup ? null : $this->visiblePaintOf($reader);
         $matrix = $this->matrixOf($reader->getAttribute('transform'));
 
         if ($paint === null || $matrix === null) {
             return [];
         }
 
+        // A white or tinted stroke around a visible fill (the gap between two cells) draws nothing of its own.
+        $strokeWidth = $paint['showsStroke'] ? $paint['strokeWidth'] : null;
         $boxes = [];
-        $thickness = ($paint['strokeWidth'] ?? 0.0) * $this->scaleOf($matrix);
+        $thickness = ($strokeWidth ?? 0.0) * $this->scaleOf($matrix);
 
         foreach (PathSegments::of((string) $reader->getAttribute('d')) as $subpath) {
-            if ($paint['strokeWidth'] === null) {
+            if (count($boxes) > $this->maxDrawnPathsPerPage) {
+                break;
+            }
+
+            if ($strokeWidth === null) {
                 $boxes[] = $this->transformed($this->boxAround($subpath['points']), $matrix);
                 continue;
             }

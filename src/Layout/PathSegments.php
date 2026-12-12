@@ -6,8 +6,11 @@ namespace PdfReader\Layout;
 
 /**
  * Splits the data of an SVG path into its subpaths of straight segments. A subpath with a curve (a rounded box) is left
- * out; path data with another command than M, L, C, Q or Z gives nothing, because only these commands carry nothing but
- * absolute coordinate pairs.
+ * out, and so is one of more than 1000 points (the outline of a map or a chart, no border); path data with another command
+ * than M, L, C, Q or Z gives nothing, because only these commands carry nothing but absolute coordinate pairs.
+ *
+ * The data is read token by token and the subpaths are given one at a time, so that a path of 1 MB never stands in memory
+ * as hundred thousands of tokens and points.
  *
  * @internal Helper of the drawing reader, not part of the public API.
  */
@@ -15,32 +18,40 @@ final class PathSegments
 {
     public const COMMAND_OR_NUMBER_PATTERN = '/[A-Za-z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/';
 
-    /**
-     * @return list<array{points: list<array{float, float}>, isClosed: bool}>
-     */
-    public static function of(string $pathData): array
-    {
-        preg_match_all(self::COMMAND_OR_NUMBER_PATTERN, $pathData, $matches);
+    /** A letter that is no command of a path of straight lines and curves (e and E belong to numbers). */
+    private const OTHER_COMMAND_PATTERN = '/(?![MLCQZeE])[A-Za-z]/';
+    private const MAX_POINTS_PER_SUBPATH = 1000;
 
-        $subpaths = [];
+    /**
+     * @return \Generator<int, array{points: list<array{float, float}>, isClosed: bool}>
+     */
+    public static function of(string $pathData): \Generator
+    {
+        if (preg_match(self::OTHER_COMMAND_PATTERN, $pathData) === 1) {
+            return;
+        }
+
         $points = [];
         $isClosed = false;
-        $isCurved = false;
+        $isLeftOut = false;
         $pendingX = null;
+        $offset = 0;
 
-        foreach ($matches[0] as $token) {
+        while (preg_match(self::COMMAND_OR_NUMBER_PATTERN, $pathData, $match, PREG_OFFSET_CAPTURE, $offset) === 1) {
+            [$token, $position] = $match[0];
+            $offset = $position + strlen($token);
+
             if (ctype_alpha($token)) {
-                if (!in_array($token, ['M', 'L', 'C', 'Q', 'Z'], true)) {
-                    return [];
-                }
-
                 if ($token === 'M') {
-                    self::appendSubpath($subpaths, $points, $isClosed, $isCurved);
-                    [$points, $isClosed, $isCurved] = [[], false, false];
+                    if (!$isLeftOut && count($points) >= 2) {
+                        yield ['points' => $points, 'isClosed' => $isClosed];
+                    }
+
+                    [$points, $isClosed, $isLeftOut] = [[], false, false];
                 }
 
                 $isClosed = $isClosed || $token === 'Z';
-                $isCurved = $isCurved || $token === 'C' || $token === 'Q';
+                $isLeftOut = $isLeftOut || $token === 'C' || $token === 'Q';
                 continue;
             }
 
@@ -49,23 +60,17 @@ final class PathSegments
                 continue;
             }
 
-            $points[] = [$pendingX, (float) $token];
+            $isLeftOut = $isLeftOut || count($points) >= self::MAX_POINTS_PER_SUBPATH;
+
+            if (!$isLeftOut) {
+                $points[] = [$pendingX, (float) $token];
+            }
+
             $pendingX = null;
         }
 
-        self::appendSubpath($subpaths, $points, $isClosed, $isCurved);
-
-        return $subpaths;
-    }
-
-    /**
-     * @param list<array{points: list<array{float, float}>, isClosed: bool}> $subpaths
-     * @param list<array{float, float}>                                      $points
-     */
-    private static function appendSubpath(array &$subpaths, array $points, bool $isClosed, bool $isCurved): void
-    {
-        if (!$isCurved && count($points) >= 2) {
-            $subpaths[] = ['points' => $points, 'isClosed' => $isClosed];
+        if (!$isLeftOut && count($points) >= 2) {
+            yield ['points' => $points, 'isClosed' => $isClosed];
         }
     }
 }

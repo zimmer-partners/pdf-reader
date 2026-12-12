@@ -498,6 +498,46 @@ final class SvgDrawingReaderTest extends TestCase
         self::assertEqualsWithDelta(165.0, $lines[1]->position, 0.01);
     }
 
+    public function testAWhiteOrTintedStrokeAroundAVisibleFillIsNoRule(): void
+    {
+        foreach (['rgb(100%,100%,100%)', 'rgb(95%,95%,95%)'] as $stroke) {
+            $lines = (new SvgDrawingReader())->readRuledLines($this->svg(
+                '<path fill="rgb(20%,20%,20%)" stroke="' . $stroke . '" stroke-width="1" d="M 10 10 L 200 10 L 200 100 L 10 100 Z"/>',
+            ))->lines;
+
+            self::assertSame([], $lines, $stroke);
+        }
+    }
+
+    public function testAThinFillWithAWhiteStrokeStaysARule(): void
+    {
+        $lines = (new SvgDrawingReader())->readRuledLines($this->svg(
+            '<path fill="rgb(0%,0%,0%)" stroke="rgb(100%,100%,100%)" stroke-width="1" d="M 10 10 L 200 10 L 200 10.5 L 10 10.5 Z"/>',
+        ))->lines;
+
+        self::assertCount(1, $lines);
+    }
+
+    public function testASubpathOfVeryManyPointsIsNoRule(): void
+    {
+        $points = implode(' ', array_map(static fn(int $index): string => 'L ' . ($index % 2 === 0 ? 10 : 200) . ' 10', range(1, 2000)));
+        $lines = (new SvgDrawingReader())->readRuledLines($this->svg(
+            '<path fill="none" stroke="rgb(0%,0%,0%)" stroke-width="1" d="M 10 10 ' . $points . '"/>'
+            . '<path fill="none" stroke="rgb(0%,0%,0%)" stroke-width="1" d="M 10 50 L 200 50"/>',
+        ))->lines;
+
+        self::assertCount(1, $lines);
+    }
+
+    public function testAPathWithAnUnknownCommandDrawsNoRule(): void
+    {
+        $lines = (new SvgDrawingReader())->readRuledLines($this->svg(
+            '<path fill="none" stroke="rgb(0%,0%,0%)" stroke-width="1" d="M 10 10 L 200 10 M 10 50 H 200"/>',
+        ))->lines;
+
+        self::assertSame([], $lines);
+    }
+
     public function testTheRulesComeWithTheGraphicsOfThePage(): void
     {
         $rules = (new SvgDrawingReader())->readRuledLines($this->svg(
