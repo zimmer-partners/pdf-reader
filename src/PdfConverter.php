@@ -93,9 +93,9 @@ final class PdfConverter
         }
 
         if ($layout->ruledLinesShortfall !== null) {
-            $this->report(sprintf('The drawn rules could not be read, tables are not cut at them: %s', $layout->ruledLinesShortfall));
+            $this->report(sprintf('The drawn rules could not be read, tables are not cut at them: %s', $layout->ruledLinesShortfall->reason));
 
-            if ($onIncompleteReading !== null) {
+            if (!$layout->ruledLinesShortfall->isSameOnEveryReading && $onIncompleteReading !== null) {
                 $onIncompleteReading();
             }
         }

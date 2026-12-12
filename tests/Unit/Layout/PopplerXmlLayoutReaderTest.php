@@ -13,6 +13,7 @@ use PdfReader\Layout\MeasuredRows;
 use PdfReader\Layout\PageFragments;
 use PdfReader\Layout\PageNumberZone;
 use PdfReader\Layout\PopplerXmlLayoutReader;
+use PdfReader\Layout\RulesShortfall;
 use PdfReader\Layout\Region;
 use PdfReader\Layout\RegionKind;
 use PdfReader\Profile\ColumnReading;
@@ -528,9 +529,9 @@ final class PopplerXmlLayoutReaderTest extends TestCase
 
     public function testKeepsWhyTheRulesCouldNotBeRead(): void
     {
-        $layout = new PopplerXmlLayoutReader(ColumnReading::Measured)->read($this->columnFixture('gr-24.1692.01-p17'), static fn(): string => 'page 1: too slow');
+        $layout = new PopplerXmlLayoutReader(ColumnReading::Measured)->read($this->columnFixture('gr-24.1692.01-p17'), static fn(): RulesShortfall => RulesShortfall::ofThisReading('page 1: too slow'));
 
-        self::assertSame('page 1: too slow', $layout->ruledLinesShortfall);
+        self::assertSame('page 1: too slow', $layout->ruledLinesShortfall?->reason);
     }
 
     public function testWithMeasuredColumnsTheLeftColumnOfARecordedPageComesBeforeTheRightColumn(): void

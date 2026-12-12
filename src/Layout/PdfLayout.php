@@ -34,7 +34,7 @@ final readonly class PdfLayout
         public ?PageNumberingScheme $pageNumberingScheme = null,
         public ?TextFrames $textFrames = null,
         public array $columnRegions = [],
-        public ?string $ruledLinesShortfall = null,
+        public ?RulesShortfall $ruledLinesShortfall = null,
     ) {}
 
     /**

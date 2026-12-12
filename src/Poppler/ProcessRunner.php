@@ -18,6 +18,9 @@ use PdfReader\Exception\TextExtractionFailedException;
  */
 class ProcessRunner
 {
+    /** The code of the exception for a program that wrote more than allowed: it would do so again. */
+    public const TOO_MUCH_OUTPUT_CODE = 1;
+
     private const CHUNK_BYTES = 65536;
     private const WAIT_MICROSECONDS = 200_000;
     private const MAX_ERROR_TEXT_BYTES = 2000;
@@ -94,7 +97,7 @@ class ProcessRunner
 
                     if (strlen($output) > $maxOutputBytes) {
                         $this->abort($process, $pipes, $standardInputOpen);
-                        throw new TextExtractionFailedException(sprintf('%s wrote more than %d bytes', $command[0], $maxOutputBytes));
+                        throw new TextExtractionFailedException(sprintf('%s wrote more than %d bytes', $command[0], $maxOutputBytes), self::TOO_MUCH_OUTPUT_CODE);
                     }
                 } elseif (strlen($errors) < self::MAX_ERROR_TEXT_BYTES) {
                     $errors .= $chunk;

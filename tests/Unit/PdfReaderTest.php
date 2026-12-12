@@ -11,6 +11,7 @@ use PdfReader\Exception\PdfFileNotReadableException;
 use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Exception\TooManyPagesException;
 use PdfReader\Layout\PdfLayout;
+use PdfReader\Layout\RulesShortfall;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\PdfReader;
 use PdfReader\Poppler\PopplerLimits;
@@ -83,17 +84,31 @@ final class PdfReaderTest extends TestCase
         self::assertSame($document->toArray(), $cache->documents[$key->value]->toArray());
     }
 
-    public function testDoesNotStoreADocumentWhoseDrawnRulesCouldNotBeRead(): void
+    public function testDoesNotStoreADocumentWhoseDrawnRulesWereNotReadInTime(): void
     {
         $cache = new ArrayParseCache();
-        $layout = $this->motionLayout();
-        $extractor = new FakePdfTextExtractor(layout: new PdfLayout($layout->pages, $layout->outline, ruledLinesShortfall: 'page 1: pdftocairo failed'));
-        $reader = new PdfReader(Profile::standard(), new ReaderSettings(), $cache, $extractor);
 
-        $document = $reader->parsePdf(self::PDF);
+        $document = $this->parseWithRulesShortfall(RulesShortfall::ofThisReading('page 1: pdftocairo timed out after 5 seconds'), $cache);
 
         self::assertNotSame([], $document->blocks, 'the document is answered');
         self::assertSame([], $cache->documents, 'the next reading may get the rules');
+    }
+
+    public function testStoresADocumentWhoseDrawnRulesCanNeverBeRead(): void
+    {
+        $cache = new ArrayParseCache();
+
+        $this->parseWithRulesShortfall(RulesShortfall::onEveryReading('page 1: the drawing is too large'), $cache);
+
+        self::assertCount(1, $cache->documents);
+    }
+
+    private function parseWithRulesShortfall(RulesShortfall $shortfall, ArrayParseCache $cache): Document
+    {
+        $layout = $this->motionLayout();
+        $extractor = new FakePdfTextExtractor(layout: new PdfLayout($layout->pages, $layout->outline, ruledLinesShortfall: $shortfall));
+
+        return (new PdfReader(Profile::standard(), new ReaderSettings(), $cache, $extractor))->parsePdf(self::PDF);
     }
 
     public function testAnswersTheSecondCallWithTheSameBytesFromTheCacheWithoutAnyExtractorCall(): void

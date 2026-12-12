@@ -10,6 +10,7 @@ use PdfReader\Exception\NoTextException;
 use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Layout\PdfImage;
 use PdfReader\Layout\PdfLayout;
+use PdfReader\Layout\RulesShortfall;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\VectorRegionScan;
 use PdfReader\PdfConverter;
@@ -235,7 +236,7 @@ final class PdfConverterTest extends TestCase
     public function testReportsThatTheDrawnRulesCouldNotBeRead(): void
     {
         $layout = $this->motionLayout();
-        $extractor = new FakePdfTextExtractor(layout: new PdfLayout($layout->pages, $layout->outline, ruledLinesShortfall: 'page 2: pdftocairo failed'));
+        $extractor = new FakePdfTextExtractor(layout: new PdfLayout($layout->pages, $layout->outline, ruledLinesShortfall: RulesShortfall::ofThisReading('page 2: pdftocairo failed')));
 
         $this->convert($extractor);
 

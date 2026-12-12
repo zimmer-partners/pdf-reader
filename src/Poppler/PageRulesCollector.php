@@ -6,6 +6,7 @@ namespace PdfReader\Poppler;
 
 use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Layout\PageRules;
+use PdfReader\Layout\RulesShortfall;
 use PdfReader\Layout\SvgDrawingReader;
 
 /**
@@ -35,9 +36,9 @@ final class PageRulesCollector
     /**
      * @param list<int> $pageIndexes the pages from 0
      *
-     * @return array<int, PageRules>|string the rules by page index, or why there are none
+     * @return array<int, PageRules>|RulesShortfall the rules by page index, or why there are none
      */
-    public function collect(array $pageIndexes): array|string
+    public function collect(array $pageIndexes): array|RulesShortfall
     {
         $rulesOfPages = [];
 
@@ -45,17 +46,33 @@ final class PageRulesCollector
             $timeLimit = $this->findTimeLimit();
 
             if ($timeLimit < 1) {
-                return sprintf('the time for the drawn rules is used up before page %d', $pageIndex + 1);
+                return RulesShortfall::ofThisReading(sprintf('the time for the drawn rules is used up before page %d', $pageIndex + 1));
             }
 
             try {
-                $rulesOfPages[$pageIndex] = $this->drawingReader->readRuledLines(($this->drawPage)($pageIndex + 1, $timeLimit));
+                $svg = ($this->drawPage)($pageIndex + 1, $timeLimit);
             } catch (TextExtractionFailedException $error) {
-                return sprintf('page %d: %s', $pageIndex + 1, $error->getMessage());
+                $reason = $this->describeFailedPage($pageIndex, $error);
+
+                return $error->getCode() === ProcessRunner::TOO_MUCH_OUTPUT_CODE
+                    ? RulesShortfall::onEveryReading($reason)
+                    : RulesShortfall::ofThisReading($reason);
+            }
+
+            try {
+                $rulesOfPages[$pageIndex] = $this->drawingReader->readRuledLines($svg);
+            } catch (TextExtractionFailedException $error) {
+                // The reader only looks at the drawing and its limits: it refuses the same drawing every time.
+                return RulesShortfall::onEveryReading($this->describeFailedPage($pageIndex, $error));
             }
         }
 
         return $rulesOfPages;
+    }
+
+    private function describeFailedPage(int $pageIndex, TextExtractionFailedException $error): string
+    {
+        return sprintf('page %d: %s', $pageIndex + 1, $error->getMessage());
     }
 
     private function findTimeLimit(): int

@@ -41,7 +41,7 @@ Changes of the decisions above, from the implementation and its review:
 - A grid with columns closer than 150 pixels is left to the reading of amount tables.
 - The header row of a grid needs no rule below it: it is bold, or stands above a bullet list in every column (26.1326.01 sets its titles in a bold font that pdftohtml does not report as bold).
 - The line pitch of a region of text cells is measured within each column, and a taller character makes no gap (24.1692.01 p21).
-- A document whose rules could not be read is not cached. A white or tinted stroke is no rule.
+- A document whose rules were not read for a reason that another reading may not meet (a page over its time limit, a used up budget, a program that failed) is not cached. A drawing over the size, path or line limit or a damaged one ends the same way on every reading: that document is cached like any other. A white or tinted stroke is no rule.
 - Counter case of the CV: `zp-lebenslauf` p4 is tested with its drawing in a unit test only; the drawing of its page 1 is too large to be read, so the corpus reads no rules for this document. It has underlines and no vertical rule; the counter case with a vertical rule is 26.0645.01 p42.
 
 Known weaknesses:
@@ -49,5 +49,5 @@ Known weaknesses:
 - 26.1326.01 p19: the header line of the box that stays text is joined with the headings above it. The line pitches are measured on the lines that the text cells leave, here mostly headings. Two other measures were tried and dropped: pitches of the whole layout without text cells change 18 bs-docs and 6 library documents, with a lost title and joined lines among them; the same only for pages with text cells changes 2 and 1, but joins further rows of amount tables in `bl-afp-2027-2030`.
 - A ruled table of text with a narrow label column (26.5225.02 p5) is refused by the 150 pixel test.
 - 26.0939.01: the stop tables are read by the reading of amount tables with up to 12 columns instead of 11, and as paragraphs where it refuses; the rows are in order.
-- The rules budget of 30 seconds is a constant. A drawing over the size limit makes a document permanently uncached (`zp-lebenslauf`).
+- The rules budget of 30 seconds is a constant. A drawing over the size limit leaves a document without rules; it is cached like that. Page 1 of `zp-lebenslauf` is over the limit too, but takes about 8 seconds to draw (poppler 26.10), so with the defaults the 5 second page limit stops it first: a shortfall from time, not cached. With `pdftocairoPageTimeoutSeconds: 30` it ends at the size limit and is cached.
 - The thresholds were chosen on these two corpora only; poppler 20.11 is covered by a fixture in the older style, not by a run.

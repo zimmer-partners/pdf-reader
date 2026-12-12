@@ -8,6 +8,7 @@ use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Layout\PdfImageListReader;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\PopplerXmlLayoutReader;
+use PdfReader\Layout\RulesShortfall;
 use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Layout\VectorRegionScan;
 use PdfReader\Profile\ColumnReading;
@@ -126,7 +127,7 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
             );
 
             // With the measured column reading, the pages with candidate columns have their rules read.
-            return $this->layoutReader->read($xml, fn(array $pageIndexes): array|string => $this->rulesCollector($file, $budget)->collect($pageIndexes));
+            return $this->layoutReader->read($xml, fn(array $pageIndexes): array|RulesShortfall => $this->rulesCollector($file, $budget)->collect($pageIndexes));
         });
     }
 

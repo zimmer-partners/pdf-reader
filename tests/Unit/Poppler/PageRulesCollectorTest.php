@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Poppler;
 
 use PdfReader\Exception\TextExtractionFailedException;
+use PdfReader\Layout\RulesShortfall;
 use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Poppler\PageRulesCollector;
 use PdfReader\Poppler\TimeBudget;
@@ -31,14 +32,14 @@ final class PageRulesCollectorTest extends TestCase
     {
         $result = $this->collector(failingPage: 5)->collect([2, 4]);
 
-        self::assertSame('page 5: pdftocairo failed', $result);
+        self::assertEquals(RulesShortfall::ofThisReading('page 5: pdftocairo failed'), $result);
     }
 
     public function testGivesNoRulesAndDrawsNothingMoreOnceTheTimeForRulesIsUsedUp(): void
     {
         $result = $this->collector(secondsPerPage: 8.0, rulesBudgetSeconds: 10)->collect([0, 1, 2]);
 
-        self::assertSame('the time for the drawn rules is used up before page 3', $result);
+        self::assertEquals(RulesShortfall::ofThisReading('the time for the drawn rules is used up before page 3'), $result);
         self::assertSame([[1, 5], [2, 2]], $this->drawn, 'the second page only gets what is left');
     }
 

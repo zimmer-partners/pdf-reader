@@ -59,7 +59,7 @@ final class PopplerXmlLayoutReader
      * unclear one, or a region of text cells; not the pages of a double-page spread) can have their drawn rules read:
      * $readRules gets their page indexes, once, and only when there is at least one.
      *
-     * @param (\Closure(non-empty-list<int>): (array<int, PageRules>|string))|null $readRules the rules by page index, or
+     * @param (\Closure(non-empty-list<int>): (array<int, PageRules>|RulesShortfall))|null $readRules the rules by page index, or
      *                                                                                  why there are none (all or nothing)
      *
      * @throws TextExtractionFailedException when the XML cannot be read
@@ -73,7 +73,7 @@ final class PopplerXmlLayoutReader
 
         if ($readRules !== null && $candidatePages !== []) {
             $rules = $readRules($candidatePages);
-            $shortfall = is_string($rules) ? $rules : null;
+            $shortfall = $rules instanceof RulesShortfall ? $rules : null;
             $regionsOfPages = is_array($rules) ? $this->refineByRules($fragmentPages, $regionsOfPages, $rules) : $regionsOfPages;
         }
 
