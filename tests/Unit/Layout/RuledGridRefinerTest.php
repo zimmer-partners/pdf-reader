@@ -12,6 +12,7 @@ use PdfReader\Layout\RegionKind;
 use PdfReader\Layout\RuledGridRefiner;
 use PdfReader\Layout\RuledLine;
 use PdfReader\Layout\SvgDrawingReader;
+use PdfReader\Layout\VectorRegion;
 use PdfReader\Tests\Support\LayoutFixture;
 use PHPUnit\Framework\TestCase;
 
@@ -67,6 +68,23 @@ final class RuledGridRefinerTest extends TestCase
         $rules = $this->rules();
 
         self::assertEquals($regions, (new RuledGridRefiner())->refine($page, $regions, new PageRules($rules->pageHeight * 1.5, $rules->lines)));
+    }
+
+    /**
+     * 25.0711.01, page 17: a dashboard of maps and charts whose boxes are drawn like the cells of a table.
+     */
+    public function testAGridThatHoldsAGraphicIsNoTable(): void
+    {
+        [$page, $regions] = $this->readPage();
+        $rules = $this->rules();
+        $refiner = new RuledGridRefiner();
+        $gridWith = fn(VectorRegion $graphic): array => $refiner->refine($page, $regions, new PageRules($rules->pageHeight, $rules->lines, [$graphic]));
+        $grid = $refiner->refine($page, $regions, $rules);
+
+        self::assertEquals($regions, $gridWith(new VectorRegion(0, 220.0, 500.0, 340.0, 700.0, 4, $rules->pageHeight)), 'a graphic inside a cell');
+        self::assertEquals($grid, $gridWith(new VectorRegion(0, 0.0, 0.0, 1262.0, 892.0, 4, $rules->pageHeight)), 'a background over the whole page');
+        self::assertEquals($grid, $gridWith(new VectorRegion(0, 800.0, 100.0, 900.0, 300.0, 4, $rules->pageHeight)), 'a graphic elsewhere on the page');
+        self::assertEquals($grid, $gridWith(new VectorRegion(0, 100.0, 500.0, 190.0, 700.0, 4, $rules->pageHeight)), 'a graphic that reaches into the grid with less than half of its area');
     }
 
     public function testARegionOfTextCellsWithoutAGridGetsTheRulesThatCrossAllItsColumns(): void

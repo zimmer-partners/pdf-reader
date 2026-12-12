@@ -36,7 +36,7 @@ use PdfReader\Exception\TextExtractionFailedException;
  * compares overlapping boxes pairwise; the busiest page of the corpus had 2348 shapes).
  *
  * Besides the graphics, readRuledLines() gives the ruled lines of the page (table borders, separators), which the
- * graphics leave out.
+ * graphics leave out, together with the graphics of the page.
  *
  * SVG units are points; the regions are given in pdftohtml pixels (zoom 1.5) like the lines of the layout, with the
  * height of the page, so that PdfLayout can check that both share one scale.
@@ -80,6 +80,16 @@ final class SvgDrawingReader
     {
         [$pageWidth, $pageHeight, $boxes] = $this->drawnShapes($svg);
 
+        return $this->findGraphics($boxes, $pageWidth, $pageHeight, $pageIndex);
+    }
+
+    /**
+     * @param list<DrawingBox> $boxes the painted paths and placed images of the page
+     *
+     * @return list<VectorRegion> from top to bottom
+     */
+    private function findGraphics(array $boxes, float $pageWidth, float $pageHeight, int $pageIndex): array
+    {
         $graphics = array_filter(
             $this->groups(...$this->shapesAndConnectors($boxes, $pageWidth, $pageHeight)),
             static fn(DrawingBox $group): bool => $group->pathCount >= ($group->isImage ? 1 : self::MIN_GRAPHIC_PATHS)
@@ -101,7 +111,7 @@ final class SvgDrawingReader
     }
 
     /**
-     * The horizontal and vertical ruled lines of the page: thin filled shapes and stroked segments that can be seen
+     * The horizontal and vertical ruled lines of the page and its graphics (given for page 0). Rules are thin filled shapes and stroked segments that can be seen
      * (not white, not a very light tint, inside the clip paths), each at most 2.5 pt thick and at least 3 pt long. The
      * same limits of work as for the graphics apply, and at most that many lines per page.
      *
@@ -109,9 +119,9 @@ final class SvgDrawingReader
      */
     public function readRuledLines(string $svg): PageRules
     {
-        [, $pageHeight, , $lines] = $this->drawnShapes($svg, withRuledLines: true);
+        [$pageWidth, $pageHeight, $boxes, $lines] = $this->drawnShapes($svg, withRuledLines: true);
 
-        return new PageRules($pageHeight * self::PIXELS_PER_POINT, $lines);
+        return new PageRules($pageHeight * self::PIXELS_PER_POINT, $lines, $this->findGraphics($boxes, $pageWidth, $pageHeight, 0));
     }
 
     /**

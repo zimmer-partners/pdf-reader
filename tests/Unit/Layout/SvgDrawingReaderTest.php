@@ -498,6 +498,17 @@ final class SvgDrawingReaderTest extends TestCase
         self::assertEqualsWithDelta(165.0, $lines[1]->position, 0.01);
     }
 
+    public function testTheRulesComeWithTheGraphicsOfThePage(): void
+    {
+        $rules = (new SvgDrawingReader())->readRuledLines($this->svg(
+            '<path fill="rgb(0%,0%,0%)" d="M 10 10 L 90 10 L 90 90 L 10 90 Z"/><path fill="rgb(0%,0%,0%)" d="M 92 10 L 170 10 L 170 90 L 92 90 Z"/>'
+            . '<path fill="rgb(0%,0%,0%)" d="M 10 92 L 90 92 L 90 170 L 10 170 Z"/><path fill="rgb(0%,0%,0%)" d="M 92 92 L 170 92 L 170 170 L 92 170 Z"/>',
+        ));
+
+        self::assertCount(1, $rules->graphics);
+        self::assertSame([15.0, 15.0, 255.0, 255.0], [$rules->graphics[0]->top, $rules->graphics[0]->left, $rules->graphics[0]->bottom, $rules->graphics[0]->right]);
+    }
+
     public function testAThickFilledShapeAndAThickStrokeAreNoRuledLines(): void
     {
         $lines = (new SvgDrawingReader())->readRuledLines($this->svg(

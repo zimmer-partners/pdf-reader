@@ -10,6 +10,8 @@ namespace PdfReader\Layout;
  * the columns of the drawn vertical rules and the heights of the horizontal ones as row boundaries. A region of text
  * cells without a grid gets the horizontal rules that cross all its columns as row boundaries.
  *
+ * A grid that holds a graphic (a map, a chart, pictograms) is a dashboard or a layout of boxes, no table: it stays text.
+ *
  * A region has a grid when in every gutter a vertical rule covers at least 0.6 of its height, and along that rule at
  * least two horizontal rules cross every column of the grid. It stays as it is when no row of the grid holds text in
  * two columns, or when a piece of text of the grid spans a rule (two cells that pdftohtml wrote as one fragment) or lies
@@ -34,6 +36,10 @@ final class RuledGridRefiner
     private const RULE_TOLERANCE_IN_PIXELS = 3.0;
     /** A rule between rows may lie this far above the first or below the last text of a region of text cells. */
     private const ROW_RULE_MARGIN_IN_PIXELS = 30.0;
+    /** A graphic as large as this share of the grid is a background or a frame, not a picture in a cell. */
+    private const MIN_SHARE_OF_THE_GRID_COVERED_BY_A_BACKGROUND = 0.9;
+    /** A graphic belongs to the grid that holds at least this share of its area. */
+    private const MIN_SHARE_OF_A_GRAPHIC_INSIDE_ITS_GRID = 0.5;
     private const MAX_PAGE_HEIGHT_DIFFERENCE = 0.02;
 
     /**
@@ -54,7 +60,7 @@ final class RuledGridRefiner
         $grids = [];
 
         foreach ($regions as $region) {
-            $grid = $this->isCandidate($region) ? $this->findGrid($region, $rows, $merged) : null;
+            $grid = $this->isCandidate($region) ? $this->findGrid($region, $rows, $merged, $rules->graphics) : null;
 
             if ($grid !== null && !array_any($grids, static fn(RuledGrid $other): bool => $grid->firstRow <= $other->lastRow && $other->firstRow <= $grid->lastRow)) {
                 $grids[] = $grid;
@@ -70,9 +76,10 @@ final class RuledGridRefiner
     }
 
     /**
-     * @param list<non-empty-list<TextFragment>> $rows the rows of the page
+     * @param list<non-empty-list<TextFragment>> $rows     the rows of the page
+     * @param list<VectorRegion>                 $graphics of the page
      */
-    private function findGrid(Region $region, array $rows, MergedRules $rules): ?RuledGrid
+    private function findGrid(Region $region, array $rows, MergedRules $rules, array $graphics): ?RuledGrid
     {
         $extent = $this->findExtentOfTheGutterRules($region, $rules);
 
@@ -95,7 +102,7 @@ final class RuledGridRefiner
         $edges = $this->findColumnEdges($rules, $top, $bottom, $fragments);
         $columns = $this->buildColumns($edges, $fragments);
 
-        if (count($columns) < 2 || ($this->holdsTextAcrossRules($edges, $fragments) && !$this->isDataGrid($columns))) {
+        if (count($columns) < 2 || $this->holdsAGraphic($graphics, $edges, $top, $bottom) || ($this->holdsTextAcrossRules($edges, $fragments) && !$this->isDataGrid($columns))) {
             return null;
         }
 
@@ -106,6 +113,20 @@ final class RuledGridRefiner
         }
 
         return new RuledGrid($firstRow, $lastRow, $this->findTopOf($rows[$firstRow]), $this->findBottomOf($rows[$lastRow]), $columns, $rowBoundaries);
+    }
+
+    /**
+     * @param list<VectorRegion>    $graphics
+     * @param non-empty-list<float> $edges    of the columns of the grid, from left to right
+     */
+    private function holdsAGraphic(array $graphics, array $edges, float $top, float $bottom): bool
+    {
+        $left = $edges[0];
+        $right = $edges[count($edges) - 1];
+        $gridArea = ($right - $left) * ($bottom - $top);
+
+        return array_any($graphics, static fn(VectorRegion $graphic): bool => $graphic->area() < self::MIN_SHARE_OF_THE_GRID_COVERED_BY_A_BACKGROUND * $gridArea
+            && $graphic->overlapWith($top, $left, $bottom, $right) >= self::MIN_SHARE_OF_A_GRAPHIC_INSIDE_ITS_GRID * $graphic->area());
     }
 
     /**
