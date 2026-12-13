@@ -13,7 +13,6 @@ use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\Region;
 use PdfReader\Layout\RegionKind;
 use PdfReader\Layout\SvgDrawingReader;
-use PdfReader\Profile\ColumnReading;
 use PdfReader\Structure\FlowBounds;
 use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\LineJoiner;
@@ -124,7 +123,7 @@ final class TextCellTableDetectorTest extends TestCase
     {
         $xml = (string) file_get_contents(__DIR__ . '/../../fixtures/layout/columns/gr-25.0711.01-p18.xml');
         $svg = (string) file_get_contents(__DIR__ . '/../../fixtures/svg/gr-25.0711.01-page-18.svg');
-        $layout = new PopplerXmlLayoutReader(ColumnReading::Measured)->read($xml, static fn(): array => [0 => (new SvgDrawingReader())->readRuledLines($svg)]);
+        $layout = new PopplerXmlLayoutReader()->read($xml, static fn(): array => [0 => (new SvgDrawingReader())->readRuledLines($svg)]);
         $result = $this->detector()->apply(StructureDraft::fromLayout($layout));
         $tables = array_values(array_filter($result->items, static fn(FlowItem $item): bool => $item->block?->kind === BlockKind::Table));
         $rows = $tables[1]->block->rows ?? [];
@@ -329,7 +328,7 @@ final class TextCellTableDetectorTest extends TestCase
     {
         $xml = (string) file_get_contents(__DIR__ . '/../../fixtures/layout/columns/' . $layoutName . '.xml');
         $svg = (string) file_get_contents(__DIR__ . '/../../fixtures/svg/' . $svgName . '.svg');
-        $layout = new PopplerXmlLayoutReader(ColumnReading::Measured)->read($xml, static fn(): array => [0 => (new SvgDrawingReader())->readRuledLines($svg)]);
+        $layout = new PopplerXmlLayoutReader()->read($xml, static fn(): array => [0 => (new SvgDrawingReader())->readRuledLines($svg)]);
         $result = $this->detector()->apply(StructureDraft::fromLayout($layout));
         $tables = array_values(array_filter($result->items, static fn(FlowItem $item): bool => $item->block?->kind === BlockKind::Table));
 
@@ -350,7 +349,7 @@ final class TextCellTableDetectorTest extends TestCase
     {
         $xml = (string) file_get_contents(__DIR__ . '/../../fixtures/layout/columns/' . $name . '.xml');
 
-        return StructureDraft::fromLayout(new PopplerXmlLayoutReader(ColumnReading::Measured)->read($xml));
+        return StructureDraft::fromLayout(new PopplerXmlLayoutReader()->read($xml));
     }
 
     /**

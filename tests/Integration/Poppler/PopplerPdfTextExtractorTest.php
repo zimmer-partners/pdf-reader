@@ -7,7 +7,6 @@ namespace PdfReader\Tests\Integration\Poppler;
 use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Layout\VectorRegion;
-use PdfReader\Profile\ColumnReading;
 use PdfReader\Profile\Conventions;
 use PdfReader\Poppler\PopplerLimits;
 use PdfReader\Poppler\PopplerPdfTextExtractor;
@@ -37,14 +36,6 @@ final class PopplerPdfTextExtractorTest extends TestCase
     public function testBuiltFromTheDefaultLimitsItEqualsTheDefaultExtractor(): void
     {
         self::assertEquals(new PopplerPdfTextExtractor(), PopplerPdfTextExtractor::forLimits(new PopplerLimits()));
-    }
-
-    public function testHandsTheColumnReadingToItsDefaultLayoutReader(): void
-    {
-        $measured = PopplerPdfTextExtractor::forLimits(new PopplerLimits(), ColumnReading::Measured);
-
-        self::assertEquals(new PopplerPdfTextExtractor(columnReading: ColumnReading::Measured), $measured);
-        self::assertNotEquals(new PopplerPdfTextExtractor(), $measured);
     }
 
     public function testTakesEveryLimitFromPopplerLimits(): void

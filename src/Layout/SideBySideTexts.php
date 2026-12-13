@@ -14,7 +14,7 @@ namespace PdfReader\Layout;
  * cell by cell: between two breaks one column after the other, so that a question keeps its answers. Every other region
  * keeps its rows (a table of labels and values).
  *
- * @internal Helper of the measured column reading, not part of the public API.
+ * @internal Helper of the layout reader, not part of the public API.
  */
 final class SideBySideTexts
 {

@@ -18,7 +18,7 @@ final readonly class LayoutRun
         public float $right,
         public bool $bold = false,
         public bool $italic = false,
-        /** @internal set by the measured column reading for the table stages; not covered by semantic versioning */
+        /** @internal set by the layout reader for the table stages; not covered by semantic versioning */
         public bool $isMarginReference = false,
     ) {}
 

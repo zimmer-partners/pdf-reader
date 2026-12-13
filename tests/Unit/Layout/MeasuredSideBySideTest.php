@@ -7,7 +7,6 @@ namespace PdfReader\Tests\Unit\Layout;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutRun;
 use PdfReader\Layout\PopplerXmlLayoutReader;
-use PdfReader\Profile\ColumnReading;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -115,12 +114,12 @@ final class MeasuredSideBySideTest extends TestCase
     }
 
     /**
-     * @return list<string> the lines of a page of the fixture as the measured reading orders them
+     * @return list<string> the lines of a page of the fixture as the layout reader orders them
      */
     private function readLinesOfPage(string $name, int $pageIndex = 0): array
     {
         $xml = (string) file_get_contents(__DIR__ . '/../../fixtures/layout/columns/' . $name . '.xml');
-        $layout = new PopplerXmlLayoutReader(ColumnReading::Measured)->read($xml);
+        $layout = new PopplerXmlLayoutReader()->read($xml);
 
         return array_map(
             static fn(LayoutLine $line): string => implode(' ', array_map(static fn(LayoutRun $run): string => $run->text, $line->runs)),

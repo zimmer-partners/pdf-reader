@@ -6,7 +6,6 @@ namespace PdfReader\Cache;
 
 use InvalidArgumentException;
 use PdfReader\Exception\PdfFileNotReadableException;
-use PdfReader\Profile\ColumnReading;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\StructureStage;
 
@@ -14,7 +13,7 @@ use PdfReader\Structure\StructureStage;
  * Names one cached result: the document that a profile made from a PDF file.
  *
  * The key is a hash of the PDF file's content, the name and the version of the profile, FORMAT_VERSION, the ordered
- * class names of the profile's stages, and, for the measured column reading only, that reading. Two profiles for the same PDF never share an entry. The class names are a safety
+ * class names of the profile's stages. Two profiles for the same PDF never share an entry. The class names are a safety
  * net: they catch added, removed and reordered stages, but not changed constructor arguments of a stage, so whoever
  * changes those raises the profile's version.
  *
@@ -26,7 +25,7 @@ final readonly class CacheKey
      * Belongs to the library because it depends on the heuristics. Raise it when a change of the library changes what
      * a profile makes of a PDF (a stage, the layout reader, the raw data), so that every older entry becomes unused.
      */
-    public const FORMAT_VERSION = 4;
+    public const FORMAT_VERSION = 5;
 
     private const VALUE_PATTERN = '/^[0-9a-f]{64}$/D';
     private const HASH_ALGORITHM = 'sha256';
@@ -66,10 +65,8 @@ final readonly class CacheKey
         $stageClassNames = array_map(static fn(StructureStage $stage): string => $stage::class, $profile->stages);
 
         // Cannot throw: a Profile refuses a name or a version that is not valid UTF-8, and everything else is ASCII.
-        // The column reading is part of the key for Measured only: Splitter is the default and needs no entry of its own.
-        $readings = $profile->columnReading === ColumnReading::Measured ? [ColumnReading::Measured->value] : [];
         $parts = json_encode(
-            [self::FORMAT_VERSION, $pdfHash, $profile->name, $profile->version, $stageClassNames, ...$readings],
+            [self::FORMAT_VERSION, $pdfHash, $profile->name, $profile->version, $stageClassNames],
             JSON_THROW_ON_ERROR,
         );
 

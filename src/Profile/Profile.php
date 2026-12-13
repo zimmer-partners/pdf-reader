@@ -37,15 +37,13 @@ use PdfReader\Structure\VectorFigureStage;
 final readonly class Profile
 {
     public const STANDARD_NAME = 'standard';
-    public const STANDARD_VERSION = '4';
+    public const STANDARD_VERSION = '5';
 
     /**
      * @param list<StructureStage> $stages      in the order they run
      * @param Conventions          $conventions the words and patterns the stages were built with; the stages get them
      *                                          at their construction, so a profile with other stages must be built
      *                                          with the same object
-     * @param ColumnReading        $columnReading how the layout reader finds text columns; the version of a profile
-     *                                          that reads measured columns must say so (see standard())
      *
      * @throws InvalidArgumentException when the name or the version is empty or not valid UTF-8
      */
@@ -54,7 +52,6 @@ final readonly class Profile
         public string $version,
         public array $stages,
         public Conventions $conventions = new Conventions(),
-        public ColumnReading $columnReading = ColumnReading::Splitter,
     ) {
         if ($name === '' || $version === '') {
             throw new InvalidArgumentException('A profile needs a name and a version: they are part of the cache key.');
@@ -71,8 +68,8 @@ final readonly class Profile
      * blocks without positions. FootnoteExtractor runs before TableDetector and ListDetector, so that a numbered
      * footnote is never taken for a list item and markers inside table cells are numbered; QuoteDetector marks the
      * lines of quoted texts right after it (the notes of a quoted text are gone by then); TextCellTableDetector reads the
-     * regions of text cells that the measured column analysis found (a synopsis) as tables before TableDetector sees
-     * their lines (it does nothing without measured columns); TableDetector runs before
+     * regions of text cells that the column analysis found (a synopsis) as tables before TableDetector sees
+     * their lines; TableDetector runs before
      * ListDetector, so that the lines of a table never become list items or paragraphs. VectorFigureStage runs after
      * TableDetector, whose tables carry their box (a table decides over the drawing around it), and before ListDetector
      * and ParagraphBuilder, so that the labels of a graphic never become list items or paragraphs. FigureHintInserter
@@ -80,20 +77,14 @@ final readonly class Profile
      * the first paragraph.
      *
      * With other conventions the version is the standard version plus a fingerprint of the conventions, so that cached
-     * results of other conventions never mix; measured columns add "+columns-measured" for the same reason. PageNumberRemover removes page numbers and running
+     * results of other conventions never mix. PageNumberRemover removes page numbers and running
      * headers by the page numbering scheme of the document, and ListDetector ranks the indentation of list items per
      * page (a list then runs over the page breaks, where the pages of a document may have alternating margins).
      */
-    public static function standard(
-        Conventions $conventions = new Conventions(),
-        ColumnReading $columnReading = ColumnReading::Splitter,
-    ): self {
+    public static function standard(Conventions $conventions = new Conventions()): self
+    {
         $lineJoiner = new LineJoiner();
         $version = $conventions == new Conventions() ? self::STANDARD_VERSION : self::STANDARD_VERSION . '+' . $conventions->fingerprint();
-
-        if ($columnReading === ColumnReading::Measured) {
-            $version .= '+columns-measured';
-        }
 
         return new self(self::STANDARD_NAME, $version, [
             new PageNumberRemover($conventions),
@@ -108,7 +99,7 @@ final readonly class Profile
             new ParagraphBuilder($lineJoiner),
             new FigureHintInserter(new FigureFilter()),
             new TitleExtractor($conventions),
-        ], $conventions, $columnReading);
+        ], $conventions);
     }
 
     /**
@@ -117,7 +108,7 @@ final readonly class Profile
      */
     public function withIdentity(string $name, string $version): self
     {
-        return new self($name, $version, $this->stages, $this->conventions, $this->columnReading);
+        return new self($name, $version, $this->stages, $this->conventions);
     }
 
     /**
@@ -173,7 +164,7 @@ final readonly class Profile
      */
     private function withStages(array $stages): self
     {
-        return new self($this->name, $this->version, $stages, $this->conventions, $this->columnReading);
+        return new self($this->name, $this->version, $stages, $this->conventions);
     }
 
     /**

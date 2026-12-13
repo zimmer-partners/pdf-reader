@@ -11,7 +11,6 @@ use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\RulesShortfall;
 use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Layout\VectorRegionScan;
-use PdfReader\Profile\ColumnReading;
 use PdfReader\Profile\Conventions;
 
 /**
@@ -45,8 +44,7 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
      * @param int $pdfimagesTimeoutSeconds limit for pdfimages
      * @param int $pdfimagesMaxOutputBytes limit for the output of pdfimages
      * @param int $pdftocairoPageTimeoutSeconds limit for pdftocairo per page; `forLimits()` sets all limits at once
-     * @param ColumnReading $columnReading how the default layout reader finds text columns; a passed `$layoutReader` keeps its own
-     * @param Conventions $conventions the conventions of the profile, for the amounts of the default layout reader with measured columns and for its page numbers
+     * @param Conventions $conventions the conventions of the profile, for the amounts and the page numbers of the default layout reader
      */
     public function __construct(
         private readonly string $pdftotextProgram = 'pdftotext',
@@ -69,20 +67,16 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
         private readonly int $pdfimagesTimeoutSeconds = 10,
         private readonly int $pdfimagesMaxOutputBytes = 1_000_000,
         private readonly int $pdftocairoPageTimeoutSeconds = 5,
-        ColumnReading $columnReading = ColumnReading::Splitter,
         Conventions $conventions = new Conventions(),
     ) {
-        $this->layoutReader = $layoutReader ?? new PopplerXmlLayoutReader($columnReading, $conventions);
+        $this->layoutReader = $layoutReader ?? new PopplerXmlLayoutReader($conventions);
     }
 
     /**
      * The extractor with the given limits for every poppler program and for the drawings, and the default programs.
      */
-    public static function forLimits(
-        PopplerLimits $limits,
-        ColumnReading $columnReading = ColumnReading::Splitter,
-        Conventions $conventions = new Conventions(),
-    ): self {
+    public static function forLimits(PopplerLimits $limits, Conventions $conventions = new Conventions()): self
+    {
         return new self(
             timeoutSeconds: $limits->pdftotextTimeoutSeconds,
             maxTextBytes: $limits->pdftotextMaxOutputBytes,
@@ -95,7 +89,6 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
             pdfimagesTimeoutSeconds: $limits->pdfimagesTimeoutSeconds,
             pdfimagesMaxOutputBytes: $limits->pdfimagesMaxOutputBytes,
             pdftocairoPageTimeoutSeconds: $limits->pdftocairoPageTimeoutSeconds,
-            columnReading: $columnReading,
             conventions: $conventions,
         );
     }
@@ -126,7 +119,7 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
                 $this->maxLayoutBytes,
             );
 
-            // With the measured column reading, the pages with candidate columns have their rules read.
+            // The pages with candidate columns have their rules read.
             return $this->layoutReader->read($xml, fn(array $pageIndexes): array|RulesShortfall => $this->rulesCollector($file, $budget)->collect($pageIndexes));
         });
     }

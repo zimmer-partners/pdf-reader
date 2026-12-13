@@ -6,7 +6,6 @@ namespace PdfReader\Layout;
 
 use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Document\FootnoteMarker;
-use PdfReader\Profile\ColumnReading;
 use PdfReader\Profile\Conventions;
 
 /**
@@ -43,19 +42,14 @@ final class PopplerXmlLayoutReader
     private const MARKER_TEXT_PATTERN = '/^\d{1,3}$/';
 
     /**
-     * @param ColumnReading $columnReading Splitter cuts a row at a gutter that looks like the gutter of running text
-     *                                     (as in release 1.0.0), Measured cuts only where ColumnAnalysis measured text
-     *                                     columns and reads the halves of double-page spreads one after the other
      * @param Conventions $conventions what an amount is (the thousands separators of the profile) and how a page number
-     *                                 is written; the measured column reading and the page number analysis use them
+     *                                 is written; the column analysis and the page number analysis use them
      */
-    public function __construct(
-        private readonly ColumnReading $columnReading = ColumnReading::Splitter,
-        private readonly Conventions $conventions = new Conventions(),
-    ) {}
+    public function __construct(private readonly Conventions $conventions = new Conventions()) {}
 
     /**
-     * With the measured reading, the pages that have candidate columns (a gutter in a region of text columns or an
+     * The columns of every page and of the whole document are measured (ColumnAnalysis) before the lines are built.
+     * The pages that have candidate columns (a gutter in a region of text columns or an
      * unclear one, or a region of text cells; not the pages of a double-page spread) can have their drawn rules read:
      * $readRules gets their page indexes, once, and only when there is at least one.
      *
@@ -67,7 +61,7 @@ final class PopplerXmlLayoutReader
     public function read(string $xml, ?\Closure $readRules = null): PdfLayout
     {
         [$fragmentPages, $outline] = $this->readDocument($xml);
-        $regionsOfPages = $this->columnReading === ColumnReading::Measured ? new ColumnAnalysis($this->conventions)->analyse($fragmentPages) : [];
+        $regionsOfPages = new ColumnAnalysis($this->conventions)->analyse($fragmentPages);
         $shortfall = null;
         $rulesOfPages = [];
         $candidatePages = $this->findPagesThatNeedRules($regionsOfPages);
@@ -81,13 +75,11 @@ final class PopplerXmlLayoutReader
 
         $pages = [];
         $pagesOfLines = $this->cutAtGridRules($fragmentPages, $regionsOfPages, $rulesOfPages);
-        $marginLabelIds = $regionsOfPages === [] ? [] : PageMarginLabels::findIdsOfRecurringLabels($fragmentPages);
+        $marginLabelIds = PageMarginLabels::findIdsOfRecurringLabels($fragmentPages);
 
         foreach ($pagesOfLines as $index => $page) {
-            $rows = isset($regionsOfPages[$index])
-                ? MeasuredRows::of($page, $regionsOfPages[$index], $marginLabelIds)
-                : (new ColumnBandSplitter())->split(FragmentRows::of($page->fragments));
             $regions = $regionsOfPages[$index] ?? [];
+            $rows = MeasuredRows::of($page, $regions, $marginLabelIds);
             $lines = array_map(fn(array $row): LayoutLine => $this->lineOfRow($row, $this->findTextCellEdgesAt($row, $regions)), $rows);
             $pages[] = new LayoutPage($page->height, $lines, $page->width);
         }

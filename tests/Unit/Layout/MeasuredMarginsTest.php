@@ -12,13 +12,12 @@ use PdfReader\Layout\LayoutPage;
 use PdfReader\Layout\LayoutRun;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\PopplerXmlLayoutReader;
-use PdfReader\Profile\ColumnReading;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What the measured column reading does with the text at the right of a table: cells, footnote references and the
+ * What the column reading does with the text at the right of a table: cells, footnote references and the
  * tab labels of the page margin, on real pages (tests/fixtures/SOURCES.md).
  */
 final class MeasuredMarginsTest extends TestCase
@@ -40,7 +39,7 @@ final class MeasuredMarginsTest extends TestCase
         $xml = (string) file_get_contents(__DIR__ . '/../../fixtures/layout/margins/gr-26.0720.01-bvb-gb-p5-p6-p11.xml');
         $texts = [];
 
-        foreach (new PopplerXmlLayoutReader(ColumnReading::Measured)->read($xml)->pages as $page) {
+        foreach (new PopplerXmlLayoutReader()->read($xml)->pages as $page) {
             array_push($texts, ...$this->textsOfLines($page));
         }
 
@@ -66,7 +65,7 @@ final class MeasuredMarginsTest extends TestCase
 
     public function testAFootnoteReferenceRightOfARowOfATableStaysWithItsRow(): void
     {
-        $document = DocumentStructurer::forProfile(Profile::standard(columnReading: ColumnReading::Measured))
+        $document = DocumentStructurer::forProfile(Profile::standard())
             ->structure($this->readLayout('bs-budget-2027-p47-p49.xml'));
 
         $rows = [];
@@ -98,7 +97,7 @@ final class MeasuredMarginsTest extends TestCase
 
     public function testReferencesThatRepeatInTheirColumnKeepTheTableWhole(): void
     {
-        $document = DocumentStructurer::forProfile(Profile::standard(columnReading: ColumnReading::Measured))
+        $document = DocumentStructurer::forProfile(Profile::standard())
             ->structure($this->readLayout('bl-afp-2027-2030-p234.xml'));
 
         $rows = [];
@@ -144,7 +143,7 @@ final class MeasuredMarginsTest extends TestCase
     {
         $xml = (string) file_get_contents(__DIR__ . '/../../fixtures/layout/margins/' . $fixture);
 
-        return new PopplerXmlLayoutReader(ColumnReading::Measured)->read($xml);
+        return new PopplerXmlLayoutReader()->read($xml);
     }
 
     /**

@@ -9,7 +9,6 @@ use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Poppler\PageRulesCollector;
 use PdfReader\Poppler\PopplerPdfTextExtractor;
 use PdfReader\Poppler\TimeBudget;
-use PdfReader\Profile\ColumnReading;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -38,22 +37,15 @@ final class PopplerPdfTextExtractorRulesTest extends TestCase
 
     public function testDrawsOnlyThePagesWithCandidateColumnsForTheRules(): void
     {
-        $layout = $this->extractor('pdftocairo', ColumnReading::Measured)->extractLayout('%PDF-');
+        $layout = $this->extractor('pdftocairo')->extractLayout('%PDF-');
 
         self::assertSame("1\n", file_get_contents($this->directory . '/drawn'));
         self::assertNull($layout->ruledLinesShortfall);
     }
 
-    public function testTheSplitterReadingDrawsNoPage(): void
-    {
-        $this->extractor('pdftocairo', ColumnReading::Splitter)->extractLayout('%PDF-');
-
-        self::assertFileDoesNotExist($this->directory . '/drawn');
-    }
-
     public function testAPageThatCannotBeDrawnIsReportedOnTheLayout(): void
     {
-        $layout = $this->extractor('pdftocairo-failing', ColumnReading::Measured)->extractLayout('%PDF-');
+        $layout = $this->extractor('pdftocairo-failing')->extractLayout('%PDF-');
 
         self::assertStringContainsString('page 1:', (string) $layout->ruledLinesShortfall?->reason);
         self::assertFalse($layout->ruledLinesShortfall?->isSameOnEveryReading, 'a failing program may work the next time');
@@ -61,7 +53,7 @@ final class PopplerPdfTextExtractorRulesTest extends TestCase
 
     public function testADrawingOverTheSizeLimitIsTheSameShortfallOnEveryReading(): void
     {
-        $layout = $this->extractor('pdftocairo', ColumnReading::Measured, maxPageSvgBytes: 100)->extractLayout('%PDF-');
+        $layout = $this->extractor('pdftocairo', maxPageSvgBytes: 100)->extractLayout('%PDF-');
 
         self::assertStringContainsString('more than 100 bytes', (string) $layout->ruledLinesShortfall?->reason);
         self::assertTrue($layout->ruledLinesShortfall?->isSameOnEveryReading);
@@ -71,14 +63,14 @@ final class PopplerPdfTextExtractorRulesTest extends TestCase
     {
         $this->writeProgram('pdftocairo-damaged', 'echo "<svg width=\'10\' height=\'10\'><g></svg>"');
 
-        $layout = $this->extractor('pdftocairo-damaged', ColumnReading::Measured)->extractLayout('%PDF-');
+        $layout = $this->extractor('pdftocairo-damaged')->extractLayout('%PDF-');
 
         self::assertTrue($layout->ruledLinesShortfall?->isSameOnEveryReading);
     }
 
     public function testADrawingWithTooManyPathsIsTheSameShortfallOnEveryReading(): void
     {
-        $layout = $this->extractor('pdftocairo', ColumnReading::Measured, new SvgDrawingReader(maxDrawnPathsPerPage: 1))->extractLayout('%PDF-');
+        $layout = $this->extractor('pdftocairo', new SvgDrawingReader(maxDrawnPathsPerPage: 1))->extractLayout('%PDF-');
 
         self::assertStringContainsString('more than 1', (string) $layout->ruledLinesShortfall?->reason);
         self::assertTrue($layout->ruledLinesShortfall?->isSameOnEveryReading);
@@ -88,7 +80,7 @@ final class PopplerPdfTextExtractorRulesTest extends TestCase
     {
         $this->writeProgram('pdftocairo-slow', 'exec sleep 3');
 
-        $layout = $this->extractor('pdftocairo-slow', ColumnReading::Measured, pageTimeoutSeconds: 1)->extractLayout('%PDF-');
+        $layout = $this->extractor('pdftocairo-slow', pageTimeoutSeconds: 1)->extractLayout('%PDF-');
 
         self::assertStringContainsString('timed out', (string) $layout->ruledLinesShortfall?->reason);
         self::assertFalse($layout->ruledLinesShortfall?->isSameOnEveryReading);
@@ -106,7 +98,6 @@ final class PopplerPdfTextExtractorRulesTest extends TestCase
 
     private function extractor(
         string $cairo,
-        ColumnReading $reading,
         SvgDrawingReader $drawingReader = new SvgDrawingReader(),
         int $maxPageSvgBytes = 8_000_000,
         int $pageTimeoutSeconds = 5,
@@ -118,7 +109,6 @@ final class PopplerPdfTextExtractorRulesTest extends TestCase
             drawingReader: $drawingReader,
             temporaryDirectory: $this->directory,
             pdftocairoPageTimeoutSeconds: $pageTimeoutSeconds,
-            columnReading: $reading,
         );
     }
 

@@ -20,7 +20,7 @@ use PdfReader\Layout\VectorRegion;
  * PDF with the sizes of its pages (for the figure hints), the areas of its vector graphics and those of them that have
  * no text and wait for their hint (FigureHintInserter places it once the paragraphs exist). The page numbering scheme of
  * the layout (null for a layout that was built by hand) is there for the stages that remove page numbers; the column regions
- * of the layout (empty without the measured column reading) are there for the stages that read tables of text cells.
+ * of the layout (empty for a layout that was built by hand) are there for the stages that read tables of text cells.
  */
 final readonly class StructureDraft
 {
@@ -31,7 +31,7 @@ final readonly class StructureDraft
      * @param list<PageSize>     $pageSizes by page index; empty when the draft was not built from a layout
      * @param list<VectorRegion> $vectorRegions
      * @param list<VectorRegion> $graphicsWithoutText
-     * @param list<list<Region>> $columnRegions by page index; empty without the measured column reading
+     * @param list<list<Region>> $columnRegions by page index; empty for a draft without column analysis (built by hand)
      *
      * @internal the parameters and the properties $pageNumberingScheme, $textFrames and $columnRegions expose an @internal type: they are not covered by semantic versioning
      */

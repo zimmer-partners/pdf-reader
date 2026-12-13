@@ -7,7 +7,6 @@ namespace PdfReader\Tests\Unit\Cache;
 use InvalidArgumentException;
 use PdfReader\Cache\CacheKey;
 use PdfReader\Exception\PdfFileNotReadableException;
-use PdfReader\Profile\ColumnReading;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\HeadingDetector;
 use PdfReader\Structure\PageNumberRemover;
@@ -55,19 +54,7 @@ final class CacheKeyTest extends TestCase
         self::assertNotSame($firstKey->value, $secondKey->value);
     }
 
-    public function testMakesAnotherKeyWhenOnlyTheColumnReadingOfTheProfileDiffers(): void
-    {
-        $splitter = new Profile('test', '1', [new HeadingDetector()]);
-        $measured = new Profile('test', '1', [new HeadingDetector()], columnReading: ColumnReading::Measured);
-
-        self::assertNotSame(CacheKey::forPdfAndProfile('pdf', $splitter)->value, CacheKey::forPdfAndProfile('pdf', $measured)->value);
-        self::assertSame(
-            CacheKey::forPdfAndProfile('pdf', $measured)->value,
-            CacheKey::forPdfAndProfile('pdf', new Profile('test', '1', [new HeadingDetector()], columnReading: ColumnReading::Measured))->value,
-        );
-    }
-
-    public function testTheKeyOfTheSplitterReadingHoldsNoColumnReading(): void
+    public function testHashesTheFormatVersionThePdfAndTheIdentityOfTheProfile(): void
     {
         $parts = json_encode([CacheKey::FORMAT_VERSION, hash('sha256', 'pdf'), 'test', '1', [HeadingDetector::class]], JSON_THROW_ON_ERROR);
 
@@ -79,7 +66,7 @@ final class CacheKeyTest extends TestCase
         $profile = Profile::standard();
 
         $firstKey = CacheKey::forPdfAndProfile('pdf content', $profile);
-        $secondKey = CacheKey::forPdfAndProfile('pdf content', $profile->withIdentity($profile->name, '5'));
+        $secondKey = CacheKey::forPdfAndProfile('pdf content', $profile->withIdentity($profile->name, '6'));
 
         self::assertNotSame($firstKey->value, $secondKey->value);
     }
@@ -107,7 +94,7 @@ final class CacheKeyTest extends TestCase
         $profile = Profile::standard();
 
         $firstKey = CacheKey::forPdfFileAndProfile($file, $profile);
-        $secondKey = CacheKey::forPdfFileAndProfile($file, $profile->withIdentity($profile->name, '5'));
+        $secondKey = CacheKey::forPdfFileAndProfile($file, $profile->withIdentity($profile->name, '6'));
 
         self::assertNotSame($firstKey->value, $secondKey->value);
     }

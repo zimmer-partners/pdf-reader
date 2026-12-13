@@ -11,7 +11,7 @@ use PdfReader\Layout\Region;
 use PdfReader\Layout\RegionKind;
 
 /**
- * Decides which regions of text cells that the measured column analysis found (a synopsis: two or three columns of
+ * Decides which regions of text cells that the column analysis found (a synopsis: two or three columns of
  * paragraphs that start on the same rows) become tables: one table per region (the regions of the halves of a double-page
  * spread are skipped), so never over a page break. TextCellRows cuts the lines of the region into rows and cells; a
  * region it refuses is no table. TextCellTableDetector builds the blocks, HeadingDetector leaves the lines of the
@@ -21,7 +21,7 @@ use PdfReader\Layout\RegionKind;
  * analysis cuts at rows and can begin and end inside a paragraph). The bold line right above the region is its title
  * row when its runs start at the edges of the columns of the region (the titles of the columns "Geltendes Recht",
  * "Version Ratschlag", "Antrag" lie above a band whose left column is empty on the page: the title then names that
- * column, too). Without regions (the splitter reading) there is no table.
+ * column, too). Without regions (a draft built by hand) there is no table.
  *
  * A region that a drawn grid holds is read as the grid draws it: no lines above or below it, no title line, and its rows
  * end at the drawn rules.

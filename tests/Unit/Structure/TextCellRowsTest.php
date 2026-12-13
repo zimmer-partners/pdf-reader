@@ -9,7 +9,6 @@ use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\Region;
 use PdfReader\Layout\RegionKind;
-use PdfReader\Profile\ColumnReading;
 use PdfReader\Structure\LineJoiner;
 use PdfReader\Structure\TextCellRows;
 use PdfReader\Tests\Support\LayoutBuilder;
@@ -280,7 +279,7 @@ final class TextCellRowsTest extends TestCase
      */
     private function textCellRegionOf(string $name): array
     {
-        $layout = new PopplerXmlLayoutReader(ColumnReading::Measured)->read($this->fixture($name));
+        $layout = new PopplerXmlLayoutReader()->read($this->fixture($name));
         $region = $this->findTextCells($layout->columnRegions[0]);
         $lines = array_values(array_filter(
             $layout->pages[0]->lines,
@@ -338,7 +337,7 @@ final class TextCellRowsTest extends TestCase
 
     private function lineAt(string $name, float $top): LayoutLine
     {
-        $layout = new PopplerXmlLayoutReader(ColumnReading::Measured)->read($this->fixture($name));
+        $layout = new PopplerXmlLayoutReader()->read($this->fixture($name));
 
         foreach ($layout->pages[0]->lines as $line) {
             if (abs($line->top - $top) < 1.0) {

@@ -9,7 +9,7 @@ use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
 
 /**
- * Reads the regions of text cells that the measured column analysis found (a synopsis: two or three columns of
+ * Reads the regions of text cells that the column analysis found (a synopsis: two or three columns of
  * paragraphs that start on the same rows) as tables: one table per region (the regions of the halves of a double-page spread are skipped), so never over a page break. TextCellRows
  * cuts the lines of the region into rows and cells; TextCellRegionFinder decides which regions are tables. A refused
  * region stays as it is, its lines go on to the following stages.
@@ -20,7 +20,7 @@ use PdfReader\Document\TextBlock;
  * short (at most 80 characters, no line break inside the cell), has no sentence end and is bold or stands above a bullet
  * list in every one of its cells.
  *
- * Without regions (the splitter reading) the draft stays as it is. Runs after FootnoteExtractor and PageNumberRemover
+ * Without regions (a draft built by hand) the draft stays as it is. Runs after FootnoteExtractor and PageNumberRemover
  * (page notes and numbers are gone, markers in cells are numbered) and before TableDetector, which only sees the lines
  * of the regions that are no text cells. A table keeps the box of its lines (FlowItem::bounds()).
  *

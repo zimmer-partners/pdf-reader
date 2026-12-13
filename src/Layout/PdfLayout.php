@@ -9,8 +9,8 @@ namespace PdfReader\Layout;
  * areas of vector graphics (pdftocairo), the last two added with withImages() and withVectorRegions() because they come
  * from separate calls. The page numbering scheme and the text frames come from the layout reader; it is null for a layout that was built by hand.
  * Why the drawn rules of the pages could not be read, null when they were not needed or were read.
- * The column regions (per page the regions of the column analysis, a page of a spread has those of both halves) are there only for
- * the measured column reading and empty otherwise.
+ * The column regions (per page the regions of the column analysis, a page of a spread has those of both halves) come from the
+ * layout reader and are empty for a layout that was built by hand.
  */
 final readonly class PdfLayout
 {
@@ -21,7 +21,7 @@ final readonly class PdfLayout
      * @param list<OutlineEntry> $outline
      * @param list<PdfImage>     $images
      * @param list<VectorRegion> $vectorRegions
-     * @param list<list<Region>> $columnRegions by page index; empty without the measured column reading
+     * @param list<list<Region>> $columnRegions by page index; empty for a layout without column analysis (built by hand)
      *
      * @internal the parameters and the properties $pageNumberingScheme, $textFrames, $columnRegions and
      *           $ruledLinesShortfall expose @internal types: they are not covered by semantic versioning
