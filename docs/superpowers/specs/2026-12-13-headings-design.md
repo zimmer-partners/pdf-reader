@@ -1,0 +1,34 @@
+# Headings: continued lines and numbered headings without a style (part 5b-3)
+
+Date: 2026-12-13. Examples 4 and 5 of `2026-12-04-table-reading-roadmap-design.md`.
+
+## Problem
+
+`HeadingDetector` judges one line at a time by its style (larger than the body, or bold). Two kinds of error follow.
+
+**A line that continues another line is taken for a heading** (example 4). On `25.2044.01` page 1 the title list is set large and bold. The first line of an item starts with a marker, so it is no heading; its second line has no marker, is styled like a heading and becomes one: "- Lea Steinle ... «Tempo 30 in der Er-" (list item) plus "lenstrasse»" (heading). The same happens without a hyphen ("in der" / "ganzen Stadt Basel während der Nacht»"), and in running text where the second half of a hyphenated word is bold ("Betreiberge-" / "sellschaft bzw. eine Stiftung ..." on `25.1428.01`).
+
+Measured on 8 + 166 documents (standard reading): 6 documents hold such split list items (`25.2044.01`; page 1 of `23.5237.03`, `23.5344.03`, `23.5345.03`, `24.0790.02`; the library synopsis, a copy of `23.5237.03`), four items each. Three further documents of bs-docs (`24.1692.01`, `25.1428.01`, `25.5594.02`) break a sentence into paragraph and heading at a hyphen.
+
+**A numbered heading that no style shows is missed** (example 5). On `26.1326.01` page 19 "3.3.3 Herausforderungen und Handlungsbedarf" has the size of the body text and a bold font that pdftohtml does not report.
+
+Measured: 41 documents of bs-docs have a table of contents with dot leaders and numbered entries. In them 772 lines repeat number and title of an entry; 727 are headings today and 45 are not (`26.1326.01`, `26.1574.01`, `25.2052.02`, `26.5190.01`, the last one ending with a question mark). The pages of the 45 were sampled: they are headings. In the library corpus all 24 matching lines are headings.
+
+## Decisions
+
+1. **A continued line is no heading.** A line continues the line above it when both stand on one page, not further apart than a wrapped line, and
+   - the line above ends in a hyphenated word, has the same font size and is itself no heading (the boldness may change inside a word's paragraph); or
+   - the line belongs to a list item: the line above starts with a bullet (`•`, `–`, `-`) or itself belongs to such an item, and the line is indented further than the bullet and set in the same style.
+   A wrapped heading ("Naturhistori-" / "schen Museum") is not affected: its first line is a heading. PDF bookmarks still make headings.
+2. **The printed table of contents is evidence.** A line whose number and title (`ComparisonKey`) equal those of an entry is a heading; the number gives the level, a PDF bookmark still comes first. A table of contents is what `TableOfContentsDetector` already takes for one: at least three lines with dot leaders and page numbers, wrapped titles joined. Both stages use one helper for this.
+   - A line that could be a list item (`1. Ausgangslage`) is left to the list detection: a list of chapter names reads the same. No missed heading of the corpora has this form.
+   - Such a line teaches no style: its style is the style of the body text.
+   - The page number of the entry is not compared; no case needs it.
+
+## Not covered
+
+A numbered heading that wraps and whose style shows nothing is still missed (no case in the corpora). Headings without a number that are bold only and not reported ("Ausgangslage" on `26.1574.01`) stay text. A table of contents without dot leaders is not recognised, as before.
+
+## Proof
+
+Fixtures of real pages (`tests/fixtures/layout/headings/`) for both examples. Snapshots of both corpora, standard and `--columns measured`, before (`ac7d6a5`) and after; every changed document is judged against the rendered page. Table figures unchanged. Profile version and cache format are already raised since 2.1.0.
