@@ -51,3 +51,8 @@ Known weaknesses:
 - 26.0939.01: the stop tables are read by the reading of amount tables with up to 12 columns instead of 11, and as paragraphs where it refuses; the rows are in order.
 - The rules budget of 30 seconds is a constant. A drawing over the size limit leaves a document without rules; it is cached like that. Page 1 of `zp-lebenslauf` is over the limit too, but takes about 8 seconds to draw (poppler 26.10), so with the defaults the 5 second page limit stops it first: a shortfall from time, not cached. With `pdftocairoPageTimeoutSeconds: 30` it ends at the size limit and is cached.
 - The thresholds were chosen on these two corpora only; poppler 20.11 is covered by a fixture in the older style, not by a run.
+
+## Addendum (2026-12-14): columns beside a rule without a band
+
+The step "building bands from rules" of "Not in this part" is done. Decided 2026-12-13: parallel bilingual text is a table everywhere. A vertical rule with text on both sides makes a grid where rules cross all its columns at least twice, or where the paragraphs of the columns start on the same rows (the measure and thresholds of the column analysis). Columns at least 150 pixels apart, no amounts, no graphic, no text across the rules (a space at the end of a line may reach over one). The pages drawn are those with candidate columns or with three rows of words on both sides of a gutter. Measured before: without horizontal rules the only pages of both corpora whose paragraph starts align are pages 41 to 48 of 26.0645.01 (0.86 to 1.0); no page of flowing text beside a rule exists there, so the counter case is a unit test with made up fragments. The counter case 26.0645.01 p42 above is now a positive one.
+
