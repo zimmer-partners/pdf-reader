@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace PdfReader\Layout;
 
 use PdfReader\Profile\Conventions;
-use PdfReader\Structure\AmountText;
 
 /**
  * Measures the columns of every page before the lines are built.
@@ -30,39 +29,23 @@ final class ColumnAnalysis
     /** A font size other than the dominant one is a size of the body text when it carries this share of all characters. */
     private const MIN_SHARE_OF_CHARACTERS_OF_A_BODY_SIZE = 0.1; // tuned on the synopsis 23.5237.03 (body 15 px, paragraph numbers 17 px); no proof beyond the corpus
 
-    /** A number set in this share of the font size of its row or less is raised (a footnote marker, a paragraph number). */
-    private const RAISED_NUMBER_FONT_SIZE_SHARE = 0.8;
-
-    private const WHOLE_NUMBER_OF_UP_TO_THREE_DIGITS_PATTERN = '/^\d{1,3}$/';
-
     private const SAME_EDGE_TOLERANCE_IN_PIXELS = TextCellMeasures::SAME_EDGE_TOLERANCE_IN_PIXELS;
 
     /** How many times the pieces of a band are searched again for further column starts. */
     private const FURTHER_COLUMN_SEARCH_LEVELS = 2;
 
-    private const MIN_NUMERIC_SHARE_OF_TABLE = 0.4;
     private const MAX_NUMERIC_SHARE_OF_TEXT = 0.2;
     /** Tuned on the 8 documents of the library corpus and the 166 of bs-docs only; no proof beyond them. */
     private const MIN_BODY_SHARE_OF_TEXT = 0.6;
     private const MIN_PAGES_WITH_SAME_EDGE = 1;
     private const MIN_ROWS_OF_TEXT_WITHOUT_EDGE_SUPPORT = 5;
 
-    /** Columns whose paragraphs start on the same rows to this share are the cells of a table, not text that flows. */
-    private const MIN_ROW_ALIGNMENT_OF_TABLE = 0.8;
-
-    /**
-     * The share of paragraph starts that cut into no other column, from which columns are cells although some cells are empty
-     * or without counterpart. More is asked than of the exact measure: that measure counts an empty cell against the table, this
-     * one does not, so a text with a few starts out of line must still fail (every synopsis page of the corpus has 1.0).
-     */
-    private const MIN_CONSISTENT_STARTS_OF_CELLS = 0.9; // tuned on the synopsis pages of the corpus; no proof beyond it
-
     /** A page is a candidate for a spread when its width differs from twice the portrait width by at most this share. */
     private const SPREAD_WIDTH_TOLERANCE = 0.05;
 
     private readonly ColumnBandFinder $bandFinder;
     private readonly SpreadGutterFinder $gutterFinder;
-    private readonly AmountText $amounts;
+    private readonly NumericShare $numericShare;
     private readonly RowStartAlignment $rowAlignment;
     private readonly TextCellColumns $textCellColumns;
 
@@ -70,7 +53,7 @@ final class ColumnAnalysis
     {
         $this->bandFinder = new ColumnBandFinder();
         $this->gutterFinder = new SpreadGutterFinder();
-        $this->amounts = new AmountText($conventions);
+        $this->numericShare = new NumericShare($conventions);
         $this->rowAlignment = new RowStartAlignment();
         $this->textCellColumns = new TextCellColumns();
     }
@@ -473,9 +456,9 @@ final class ColumnAnalysis
      */
     private function decideKind(ColumnCandidate $candidate, int $pagesWithSameEdge, array $bodyFontSizes): RegionKind
     {
-        $numericShare = $this->measureNumericShare($candidate);
+        $numericShare = $this->numericShare->measure($candidate, self::SAME_EDGE_TOLERANCE_IN_PIXELS);
 
-        if ($numericShare >= self::MIN_NUMERIC_SHARE_OF_TABLE) {
+        if ($numericShare >= NumericShare::MIN_SHARE_OF_A_TABLE_OF_AMOUNTS) {
             return RegionKind::Table;
         }
 
@@ -485,24 +468,12 @@ final class ColumnAnalysis
             return RegionKind::Unclear;
         }
 
-        if ($this->hasAlignedParagraphStarts($candidate)) {
+        if ($this->rowAlignment->isAligned($candidate, self::SAME_EDGE_TOLERANCE_IN_PIXELS)) {
             return RegionKind::TextCells;
         }
 
         // That text is set in a body size says it is text; that it flows is only shown for the main body size.
         return $this->measureBodyShare($candidate, [$bodyFontSizes[0]]) >= self::MIN_BODY_SHARE_OF_TEXT ? RegionKind::TextColumns : RegionKind::Unclear;
-    }
-
-    /**
-     * Whether the paragraphs of the columns start on the same rows: exactly, or tolerating the cells that are empty or
-     * that have no counterpart in the other column (a synopsis: new text without old text, "unchanged" centred in its cell).
-     */
-    private function hasAlignedParagraphStarts(ColumnCandidate $candidate): bool
-    {
-        $exact = $this->rowAlignment->measure($candidate, self::SAME_EDGE_TOLERANCE_IN_PIXELS);
-        $tolerant = $this->rowAlignment->measureTolerantOfEmptyCells($candidate, self::SAME_EDGE_TOLERANCE_IN_PIXELS);
-
-        return ($exact !== null && $exact >= self::MIN_ROW_ALIGNMENT_OF_TABLE) || ($tolerant !== null && $tolerant >= self::MIN_CONSISTENT_STARTS_OF_CELLS);
     }
 
     /**
@@ -524,78 +495,5 @@ final class ColumnAnalysis
         }
 
         return $characters === 0 ? 0.0 : $bodyCharacters / $characters;
-    }
-
-    /**
-     * The share of the fragments right of the first column start that are amounts or whole numbers (pdftohtml delivers
-     * each cell of a table as a fragment, sometimes several cells as one; a fragment of white space is no cell). A
-     * single number at the end of a row, behind a text of the same column (the page number behind a title in a table
-     * of contents), is the narrow side column of a text, not a cell of a table: it counts as no piece. A row with two or
-     * more numbers is a row of a table.
-     */
-    private function measureNumericShare(ColumnCandidate $candidate): float
-    {
-        $pieces = 0;
-        $numericPieces = 0;
-
-        foreach ($candidate->rows as $row) {
-            $rowPieces = $this->collectPieces($candidate, $row);
-
-            if ($this->endsWithPageNumberBehindText($rowPieces)) {
-                array_pop($rowPieces);
-            }
-
-            $pieces += count($rowPieces);
-            $numericPieces += count(array_filter($rowPieces, static fn(array $piece): bool => $piece['isNumeric']));
-        }
-
-        return $pieces === 0 ? 0.0 : $numericPieces / $pieces;
-    }
-
-    /**
-     * @param non-empty-list<TextFragment> $row
-     *
-     * @return list<array{columnIndex: int, isNumeric: bool}> the fragments right of the first column start
-     */
-    private function collectPieces(ColumnCandidate $candidate, array $row): array
-    {
-        $pieces = [];
-        $largestFontSize = max(array_map(static fn(TextFragment $fragment): float => $fragment->fontSize, $row));
-
-        foreach ($row as $fragment) {
-            $columnIndex = $candidate->columnIndexOf($fragment, self::SAME_EDGE_TOLERANCE_IN_PIXELS);
-
-            if ($columnIndex !== 0 && trim($fragment->text) !== '' && !$this->isRaisedNumber($fragment, $largestFontSize)) {
-                $pieces[] = [
-                    'columnIndex' => $columnIndex,
-                    'isNumeric' => $this->amounts->isAmount($fragment->text) || $this->amounts->isSeveralAmounts($fragment->text),
-                ];
-            }
-        }
-
-        return $pieces;
-    }
-
-    /**
-     * A whole number set smaller than the text of its row is a footnote marker or the number of a paragraph (a raised
-     * "1" before the first word of a cell), not a cell of numbers.
-     */
-    private function isRaisedNumber(TextFragment $fragment, float $largestFontSize): bool
-    {
-        return $fragment->fontSize <= self::RAISED_NUMBER_FONT_SIZE_SHARE * $largestFontSize && preg_match(self::WHOLE_NUMBER_OF_UP_TO_THREE_DIGITS_PATTERN, trim($fragment->text)) === 1;
-    }
-
-    /**
-     * @param list<array{columnIndex: int, isNumeric: bool}> $pieces
-     */
-    private function endsWithPageNumberBehindText(array $pieces): bool
-    {
-        $numbers = array_filter($pieces, static fn(array $piece): bool => $piece['isNumeric']);
-        $last = $pieces[count($pieces) - 1] ?? null;
-        $beforeLast = $pieces[count($pieces) - 2] ?? null;
-
-        return count($numbers) === 1
-            && $last !== null && $last['isNumeric']
-            && $beforeLast !== null && !$beforeLast['isNumeric'] && $beforeLast['columnIndex'] === $last['columnIndex'];
     }
 }

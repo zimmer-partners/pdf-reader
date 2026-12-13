@@ -27,6 +27,28 @@ final class RowStartAlignment
     /** With fewer paragraph starts in all columns together the tolerant alignment says nothing. */
     private const MIN_STARTS = 10; // 4 turned a page of picture cards into text cells; tuned on the corpus only, no proof beyond it
 
+    /** Columns whose paragraphs start on the same rows to this share are the cells of a table, not text that flows. */
+    private const MIN_ROW_ALIGNMENT_OF_TABLE = 0.8;
+
+    /**
+     * The share of paragraph starts that cut into no other column, from which columns are cells although some cells are empty
+     * or without counterpart. More is asked than of the exact measure: that measure counts an empty cell against the table, this
+     * one does not, so a text with a few starts out of line must still fail (every synopsis page of the corpus has 1.0).
+     */
+    private const MIN_CONSISTENT_STARTS_OF_CELLS = 0.9; // tuned on the synopsis pages of the corpus; no proof beyond it
+
+    /**
+     * Whether the paragraphs of the columns start on the same rows: exactly, or tolerating the cells that are empty or
+     * that have no counterpart in the other column (a synopsis: new text without old text, "unchanged" centred in its cell).
+     */
+    public function isAligned(ColumnCandidate $candidate, float $columnToleranceInPixels): bool
+    {
+        $exact = $this->measure($candidate, $columnToleranceInPixels);
+        $tolerant = $this->measureTolerantOfEmptyCells($candidate, $columnToleranceInPixels);
+
+        return ($exact !== null && $exact >= self::MIN_ROW_ALIGNMENT_OF_TABLE) || ($tolerant !== null && $tolerant >= self::MIN_CONSISTENT_STARTS_OF_CELLS);
+    }
+
     /**
      * @param float $columnToleranceInPixels the tolerance of the column edges the candidate assigns fragments with
      *
