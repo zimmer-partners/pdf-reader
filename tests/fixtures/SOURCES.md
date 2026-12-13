@@ -130,6 +130,17 @@ Whole pages of the recorded `pdftohtml -xml -i` layouts of public documents of t
 | `layout/headings/gr-26.1326.01-p6-p19.xml` | 26.1326.01, pages 6 and 19 (https://grosserrat.bs.ch/dokumente/100413/000000413733.pdf): the table of contents of the annex and "3.3.3 Herausforderungen und Handlungsbedarf" in a bold font that pdftohtml does not report |
 | `layout/headings/gr-24.1692.01-p30.xml` | 24.1692.01, page 30 (https://grosserrat.bs.ch/dokumente/100413/000000413031.pdf): an article title in italics without a sentence end above clauses with raised numbers |
 
+## Layout pages of texts side by side (`layout/columns/`)
+
+Whole pages of the recorded `pdftohtml -xml -i` layouts of public documents, cut by page with the fonts they use; the links are removed. Poppler 26.10. The first pages of a fixture are there for the body text of the document.
+
+| File | Source and what it shows |
+| --- | --- |
+| `layout/columns/gr-21.1729.02-p1-p2-p13.xml` | 21.1729.02, pages 1, 2 and 13: a check list, each question beside its answers |
+| `layout/columns/gr-26.1326.01-p1-p28.xml` | 26.1326.01, pages 1 and 28 (https://grosserrat.bs.ch/dokumente/100413/000000413733.pdf): a goals table with thin rules between its rows |
+| `layout/columns/bl-afp-2027-2030-p3.xml` | tasks and finance plan 2027–2030 of the canton Basel-Landschaft (address in `tests/Corpus/manifest.tsv`), page 3: captions of seven pictures side by side |
+| `layout/columns/gr-26.0720.01-bvb-gb-p1-p3-p9.xml` | 26.0720.01 (bvb-gb), pages 1, 3 and 9 (a double-page spread): profiles of persons side by side |
+
 ## Addresses of the documents of the Grosser Rat (grosserrat.bs.ch)
 
 The fixtures named `gr-…` are extracts of these public PDFs (the same addresses as in `tests/Corpus/manifest.tsv` and the manifest of bs-docs):
