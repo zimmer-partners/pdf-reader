@@ -89,6 +89,16 @@ Runs of whole pages (all text fragments, nothing cut away) of the recorded `pdft
 | `layout/frames/bs-budget-2027-p176-p182.xml` | same document, pages 176 to 182: pages that start with a heading and a bold lead paragraph before a table (page 180), tables of small type, a footnote set larger than the table type (page 181) |
 | `layout/frames/gr-26.0720.01-bvb-gb-p2-p8.xml` | annual report of the Basler Verkehrs-Betriebe (grosserrat.bs.ch, 26.0720.01), pages 2 to 8: two letter pages, a cover and double-page spreads (1785 px wide) with a large page number in the header (page 5 is a spread of the report) |
 
+## Layout pages of the page breaks (`layout/page-breaks/`)
+
+Whole pages of the recorded `pdftohtml -xml -i` layouts of documents of the Grosser Rat Basel-Stadt (grosserrat.bs.ch, public), cut by page with the fonts they use. Poppler 26.10.
+
+| File | Source and what it shows |
+| --- | --- |
+| `layout/page-breaks/gr-26.1253.01-p22-p25.xml` | 26.1253.01, pages 22 to 25 (https://grosserrat.bs.ch/dokumente/100413/000000413289.pdf): the last cell of page 24 has no sentence end, page 25 starts with the bold column headings of a synopsis |
+| `layout/page-breaks/gr-26.1253.01-p22-p23-p29.xml` | same document, pages 22, 23 and 29: column headings with "III." of the second column below them |
+| `layout/page-breaks/gr-26.5190.01-p31-p34.xml` | report of the Geschäftsprüfungskommission, 26.5190.01, pages 31 to 34 (https://grosserrat.bs.ch/dokumente/100412/000000412873.pdf): a word hyphenated over a page break after a note in the margin in a smaller size |
+
 ## Addresses of the documents of the Grosser Rat (grosserrat.bs.ch)
 
 The fixtures named `gr-…` are extracts of these public PDFs (the same addresses as in `tests/Corpus/manifest.tsv` and the manifest of bs-docs):

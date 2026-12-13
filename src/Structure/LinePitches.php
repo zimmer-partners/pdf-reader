@@ -92,6 +92,18 @@ final class LinePitches
     }
 
     /**
+     * A blank line by the height of the line above alone, for a line that stands by itself (the column headings of a
+     * table): the pitch measured on the page would come from the distance to what stands below it.
+     */
+    public function isABlankLineApartByLineHeight(FlowItem $previous, FlowItem $current): bool
+    {
+        \assert($previous->line !== null && $current->line !== null);
+
+        return $current->line->top - $previous->line->top
+            > self::BLANK_LINE_IN_LINE_PITCHES * self::UNKNOWN_PITCH_IN_LINE_HEIGHTS * $previous->line->height;
+    }
+
+    /**
      * The two lines of one page are clearly further apart than the lines of a paragraph. The smaller of the distances
      * between their tops and between their bottoms counts: a line with a higher character (a dash from another font) has
      * its top earlier, which must not look like a gap below it.

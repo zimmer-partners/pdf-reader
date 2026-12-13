@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Structure;
 
 use PdfReader\Document\TextBlock;
+use PdfReader\Layout\LayoutLine;
 
 /**
  * Turns the remaining lines into paragraphs. The layout tells where a paragraph ends: a blank line is a gap of about
@@ -12,7 +13,10 @@ use PdfReader\Document\TextBlock;
  * ends a sentence or is clearly short (a title line such as "B. Begründung"), but not between two full lines of one
  * sentence (a note in the margin can shift a line by a few pixels); a list marker starts a new paragraph (a number only
  * after a sentence end or colon, or when indented); a clearly short line that ends a sentence ends its paragraph. A
- * paragraph that stops without a sentence end at the foot of a page continues on the next page. Where a quote starts or
+ * paragraph that stops without a sentence end at the foot of a page continues on the next page, but only into a line set
+ * like it (the size and weight of its last or of its first line: a note in the margin in a smaller size may come last on
+ * a page), not into a heading or the column headings of a table. Column headings (a bold line cut into columns far apart)
+ * also end at a blank line measured by their own height: they stand alone and give no line pitch. Where a quote starts or
  * ends (QuoteDetector marks its lines) a paragraph ends, too; the lines of a quote make quoted paragraphs.
  */
 final class ParagraphBuilder implements StructureStage
@@ -21,6 +25,7 @@ final class ParagraphBuilder implements StructureStage
     private const NUMERAL_START_PATTERN = '/^\d{1,2}[.)]\s+\S/u';
     private const SHORT_LINE_SHARE_OF_USUAL_WIDTH = 0.85;
     private const USUAL_WIDTH_PERCENTILE = 0.9;
+    private const COLUMN_GAP_IN_FONT_SIZES = 3.0;
 
     public function __construct(private readonly LineJoiner $lineJoiner) {}
 
@@ -34,6 +39,7 @@ final class ParagraphBuilder implements StructureStage
         $paragraphPage = 0;
         $paragraphPrintedPage = null;
         $paragraphLeft = 0.0;
+        $paragraphStyleKey = '';
         $paragraphIsQuoted = false;
         $previous = null;
 
@@ -46,7 +52,7 @@ final class ParagraphBuilder implements StructureStage
             }
 
             if ($paragraph !== null && $previous !== null
-                && ($previous->quoted !== $item->quoted || $this->startsNewParagraph($previous, $item, $paragraphLeft, $pitches, $usualWidths))) {
+                && ($previous->quoted !== $item->quoted || $this->startsNewParagraph($previous, $item, $paragraphLeft, $paragraphStyleKey, $pitches, $usualWidths))) {
                 $this->closeParagraph($items, $paragraph, $paragraphPage, $paragraphPrintedPage, $paragraphIsQuoted);
             }
 
@@ -55,6 +61,7 @@ final class ParagraphBuilder implements StructureStage
                 $paragraphPage = $item->pageIndex;
                 $paragraphPrintedPage = $item->printedPage;
                 $paragraphLeft = $item->line->left;
+                $paragraphStyleKey = $item->line->styleKey();
                 $paragraphIsQuoted = $item->quoted;
             } else {
                 $paragraph = $this->lineJoiner->join($paragraph, $item->line->text);
@@ -84,7 +91,7 @@ final class ParagraphBuilder implements StructureStage
     /**
      * @param array<int, float> $usualWidths
      */
-    private function startsNewParagraph(FlowItem $previous, FlowItem $current, float $paragraphLeft, LinePitches $pitches, array $usualWidths): bool
+    private function startsNewParagraph(FlowItem $previous, FlowItem $current, float $paragraphLeft, string $paragraphStyleKey, LinePitches $pitches, array $usualWidths): bool
     {
         $before = $previous->line;
         $line = $current->line;
@@ -102,10 +109,11 @@ final class ParagraphBuilder implements StructureStage
         }
 
         if ($previous->pageIndex !== $current->pageIndex) {
-            return $endsSentence;
+            return $endsSentence || !in_array($line->styleKey(), [$before->styleKey(), $paragraphStyleKey], true);
         }
 
-        if ($pitches->isABlankLineApart($previous, $current)) {
+        if ($pitches->isABlankLineApart($previous, $current)
+            || ($this->isRowOfColumnHeadings($before) && $pitches->isABlankLineApartByLineHeight($previous, $current))) {
             return true;
         }
 
@@ -117,6 +125,11 @@ final class ParagraphBuilder implements StructureStage
         }
 
         return $endsSentence && $isShort;
+    }
+
+    private function isRowOfColumnHeadings(LayoutLine $line): bool
+    {
+        return $line->bold && $line->largestGapBetweenRuns() > self::COLUMN_GAP_IN_FONT_SIZES * $line->fontSize;
     }
 
     /**
