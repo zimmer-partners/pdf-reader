@@ -103,7 +103,7 @@ final readonly class Profile
             new QuoteDetector(),
             new TextCellTableDetector(new TextCellRegionFinder(new TextCellRows($lineJoiner))),
             new TableDetector(new TableBuilder($lineJoiner, $conventions)),
-            new VectorFigureStage(),
+            new VectorFigureStage($conventions),
             new ListDetector($lineJoiner),
             new ParagraphBuilder($lineJoiner),
             new FigureHintInserter(new FigureFilter()),

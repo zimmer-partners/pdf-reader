@@ -8,6 +8,7 @@ use PdfReader\Document\BlockKind;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\VectorRegion;
 use PdfReader\Document\TextBlock;
+use PdfReader\Profile\Conventions;
 
 /**
  * Replaces the texts inside a vector graphic (the labels of an organigram, the axes of a chart) by a hint at the graphic.
@@ -15,7 +16,7 @@ use PdfReader\Document\TextBlock;
  * Per region of a page: when the tables of the page cover at least 60 % of it, the region is the decoration of a table
  * (rules, shadings) and stays without effect. Otherwise the lines that lie at least 70 % inside it and the tables that
  * lie at least 80 % inside it (captions that lined up like a table) leave the flow, and a GraphicHint block takes the
- * place of the first of them. A region with running text (GraphicRegionFilter) is refused as a graphic, a region inside
+ * place of the first of them. A region with running text or with rows of values (GraphicRegionFilter) is refused as a graphic, a region inside
  * an accepted one (or an empty one that overlaps it) is part of it and gets no hint of its own. Hints that end up next
  * to each other on the same page become one hint with their count. Footnotes at the end of the flow are no place for a
  * hint.
@@ -38,6 +39,13 @@ final class VectorFigureStage implements StructureStage
     private const MIN_SHARE_INSIDE_AN_ACCEPTED_REGION = 0.8;
     private const MIN_OVERLAP_OF_AN_EMPTY_REGION = 0.2;
 
+    private readonly AmountText $amountText;
+
+    public function __construct(Conventions $conventions = new Conventions())
+    {
+        $this->amountText = new AmountText($conventions);
+    }
+
     public function apply(StructureDraft $draft): StructureDraft
     {
         if ($draft->vectorRegions === []) {
@@ -56,7 +64,7 @@ final class VectorFigureStage implements StructureStage
         /** @var array<int, list<VectorRegion>> $acceptedByPage page index => the regions that got a hint */
         $acceptedByPage = [];
 
-        foreach ($this->largestFirst(GraphicRegionFilter::withoutRunningText($items, $draft->vectorRegions)) as $region) {
+        foreach ($this->largestFirst(GraphicRegionFilter::withoutRegionsOfText($draft, $this->amountText)) as $region) {
             $positionsOnPage = $this->positionsOnPage($items, $region->pageIndex);
 
             if ($this->isDecorationOfATable($region, $items, $positionsOnPage)) {

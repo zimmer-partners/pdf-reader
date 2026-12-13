@@ -6,6 +6,7 @@ namespace PdfReader\Structure;
 
 use PdfReader\Document\BlockKind;
 use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\LayoutRun;
 use PdfReader\Layout\VectorRegion;
 
 /**
@@ -19,6 +20,11 @@ use PdfReader\Layout\VectorRegion;
  * - include more than 10 lines wider than 60 % of the region (sentences, not labels; the merged label rows of an organigram reach 7;
  *   a row whose labels are further apart than 4 line heights is no sentence, it is the street names of a map at one height), or
  * - hold more than 70 % of the characters of the page and are long on average (the page has no other text but sentences).
+ *
+ * A region holds rows of values, not a graphic, when lines inside it have words and end in two or more amounts and
+ * these amounts stand in columns (at least 2 right edges that 3 lines share): the rows of a table in a shaded box, also when
+ * the tables do not take them (TableBuilder refused them). The numbers of a map or a chart stand anywhere. This is
+ * asked with the measured column reading only; the standard reading keeps its graphic hints.
  *
  * Not decided here: the decoration of a table (the tables that TableDetector finds later cover the region); that check
  * stays in VectorFigureStage.
@@ -37,6 +43,10 @@ final class GraphicRegionFilter
     public const MAX_RASTER_LABEL_SHARE_OF_BODY_SIZE = 0.85;
     public const MAX_SHARE_OF_PAGE_TEXT = 0.7;
     public const MIN_AVERAGE_LINE_LENGTH_OF_SENTENCES = 35;
+    public const MIN_ROWS_OF_VALUES_PER_COLUMN = 3;
+    public const MIN_COLUMNS_OF_VALUES_OF_A_TABLE = 2;
+    public const MIN_AMOUNTS_OF_A_ROW_OF_VALUES = 2;
+    private const WORD_PATTERN = '/\p{L}{2,}/u';
 
     /**
      * Whether the line lies at least 70 % inside the region; a line without height or width (nothing to measure a share
@@ -95,16 +105,97 @@ final class GraphicRegionFilter
     }
 
     /**
-     * @param list<FlowItem>     $items
-     * @param list<VectorRegion> $regions
-     *
-     * @return list<VectorRegion> the regions that do not hold running text
+     * @return list<VectorRegion> the regions of the draft that hold neither running text nor rows of values
      */
-    public static function withoutRunningText(array $items, array $regions): array
+    public static function withoutRegionsOfText(StructureDraft $draft, AmountText $amountText): array
     {
-        $bodyFontSize = self::bodyFontSize($items);
+        $bodyFontSize = self::bodyFontSize($draft->items);
+        $isMeasured = $draft->columnRegions !== [];
 
-        return array_values(array_filter($regions, static fn(VectorRegion $region): bool => !self::holdsRunningText($region, $items, $bodyFontSize)));
+        return array_values(array_filter(
+            $draft->vectorRegions,
+            static fn(VectorRegion $region): bool => !self::holdsRunningText($region, $draft->items, $bodyFontSize)
+                && !($isMeasured && self::holdsRowsOfValues($region, $draft->items, $bodyFontSize, $amountText)),
+        ));
+    }
+
+    /**
+     * @param list<FlowItem> $items
+     */
+    public static function holdsRowsOfValues(VectorRegion $region, array $items, float $bodyFontSize, AmountText $amountText): bool
+    {
+        /** @var list<array{float, int}> $rightEdges right edge of an amount and the line it stands in */
+        $rightEdges = [];
+
+        foreach ($items as $position => $item) {
+            if ($item->pageIndex !== $region->pageIndex || $item->line === null || !self::holdsLine($region, $item->line, $bodyFontSize)) {
+                continue;
+            }
+
+            foreach (self::findRightEdgesOfValues($item->line, $amountText) as $rightEdge) {
+                $rightEdges[] = [$rightEdge, $position];
+            }
+        }
+
+        return self::countColumns($rightEdges) >= self::MIN_COLUMNS_OF_VALUES_OF_A_TABLE;
+    }
+
+    /**
+     * The right edges of the amounts of a row of values: a line with words that ends in at least two amounts, marks
+     * behind them aside (pdftohtml may deliver several amounts as one run, which has one edge). A line of a map or a diagram has its
+     * numbers between the words.
+     *
+     * @return list<float> none for a line that is no row of values
+     */
+    private static function findRightEdgesOfValues(LayoutLine $line, AmountText $amountText): array
+    {
+        $amounts = 0;
+        $rightEdges = [];
+
+        foreach (array_reverse($line->runs) as $run) {
+            $isSeveral = $amountText->isSeveralAmounts($run->text);
+
+            if (!$isSeveral && !$amountText->isAmount($run->text)) {
+                // A mark behind the values, such as the letter of a category, does not end them.
+                if ($amounts === 0 && preg_match(self::WORD_PATTERN, $run->text) !== 1) {
+                    continue;
+                }
+
+                break;
+            }
+
+            $amounts += $isSeveral ? count(preg_split('/\s+/u', trim($run->text)) ?: []) : 1;
+            $rightEdges[] = $run->right;
+        }
+
+        $wordRuns = array_filter($line->runs, static fn(LayoutRun $run): bool => preg_match(self::WORD_PATTERN, $run->text) === 1);
+
+        return $amounts >= self::MIN_AMOUNTS_OF_A_ROW_OF_VALUES && $wordRuns !== [] ? $rightEdges : [];
+    }
+
+    /**
+     * How many clusters of right edges (within the tolerance of a table anchor) have edges of enough lines.
+     *
+     * @param list<array{float, int}> $rightEdges
+     */
+    private static function countColumns(array $rightEdges): int
+    {
+        sort($rightEdges);
+        $columns = 0;
+        $start = -INF;
+        $lines = [];
+
+        foreach ([...$rightEdges, [INF, -1]] as [$rightEdge, $position]) {
+            if ($rightEdge - $start > TableBuilder::ANCHOR_TOLERANCE) {
+                $columns += count($lines) >= self::MIN_ROWS_OF_VALUES_PER_COLUMN ? 1 : 0;
+                $start = $rightEdge;
+                $lines = [];
+            }
+
+            $lines[$position] = true;
+        }
+
+        return $columns;
     }
 
     /**

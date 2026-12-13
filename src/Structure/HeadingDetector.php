@@ -73,7 +73,7 @@ final class HeadingDetector implements StructureStage
     {
         $bodyFontSize = GraphicRegionFilter::bodyFontSize($draft->items);
         $regionsByPage = [];
-        foreach (GraphicRegionFilter::withoutRunningText($draft->items, $draft->vectorRegions) as $region) {
+        foreach (GraphicRegionFilter::withoutRegionsOfText($draft, $this->amountText) as $region) {
             $regionsByPage[$region->pageIndex][] = $region;
         }
 
