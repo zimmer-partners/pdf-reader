@@ -80,9 +80,9 @@ use PdfReader\Profile\ColumnReading;
 $profile = Profile::standard(columnReading: ColumnReading::Measured);
 ```
 
-The profile version gets the suffix `+columns-measured` and `CacheKey` contains the reading for `Measured` (the key carries the column reading for `Measured` only), so cached results of the two readings never mix, also for a profile built by hand with `new Profile(..., ColumnReading::Measured)`. One limit: a `PdfReader` that is given its own extractor (`new PdfReader($profile, extractor: ...)`) keeps the reading of that extractor's layout reader; the profile and so the cache key do not know it. Give the profile and the extractor the same `ColumnReading`. The standard reading is unchanged byte for byte (proved on the 166 documents of bs-docs and the 8 of the library corpus).
+The profile version gets the suffix `+columns-measured` and `CacheKey` contains the reading for `Measured` (the key carries the column reading for `Measured` only), so cached results of the two readings never mix, also for a profile built by hand with `new Profile(..., ColumnReading::Measured)`. One limit: a `PdfReader` that is given its own extractor (`new PdfReader($profile, extractor: ...)`) keeps the reading of that extractor's layout reader; the profile and so the cache key do not know it. Give the profile and the extractor the same `ColumnReading`.
 
-On the library corpus `Measured` finds more of the reference tables (12/20 instead of 3/20, exact rows 15.9 % instead of 0.0 %, 42 instead of 96 missing numbers; the table measure was fixed on 2026-12-08, so that neighbouring cells no longer merge into a digit group, and these figures are recomputed against 1.3.0; the earlier text said 15.3 %, 43 and 108), reads the text columns of reports in several columns in the right order and joins the fragments of one table into one table. Known limits:
+On the library corpus `Measured` finds more of the reference tables (12/20 instead of 3/20, exact rows 15.9 % instead of 0.0 %, 39 instead of 93 missing numbers; the table measure was fixed on 2026-12-08, so that neighbouring cells no longer merge into a digit group, and these figures are recomputed against 1.3.0; the earlier text said 15.3 %, 43 and 108), reads the text columns of reports in several columns in the right order and joins the fragments of one table into one table. Known limits:
 
 - **Text-cell tables.** With `ColumnReading::Measured` a synopsis (two or three columns of paragraphs that start on the same rows) is read as a table: one row per gap in all columns, one cell per column and row, the title row of the columns as header row. The standard reading (splitter) still reads such pages column by column or row by row. Known limits: a region can end early where the column analysis cuts the page, and the thresholds were tuned on the corpus of this library and of bs-docs only.
 - **Ruled tables.** Where the columns of such a page are divided by a drawn rule, `Measured` also reads the drawing of the page (`pdftocairo -svg`): a vertical rule in the gutter and at least two rules across all columns make a table of text cells with the columns and rows as drawn, also where the cells touch without any gap. The rules alone separate the rows of a box; a gap in all columns ends a row, too. The first line is the header row when its cells are short and either bold or stand above a bullet list in every column (pdftohtml does not report some bold fonts). Only the pages with candidate columns are drawn, within 30 seconds in all (not a setting) and within the time of the conversion. If the rules of one of these pages cannot be read, no page of the document uses rules: this is reported to the problem reporter and the document is answered. Where another reading may do better (a page over its time limit, the 30 seconds or the time of the conversion used up, `pdftocairo` failing or missing), the document is **not cached**. A drawing over a limit of the drawing reader (`PopplerLimits`, 8 MB by default; large embedded pictures count) or a damaged drawing ends the same way every time, so such a document is cached without rules; raising the limit needs an empty cache directory, because the cache key does not contain the limits. Known limits:
@@ -115,6 +115,19 @@ The standard version of the profile is `2` and the `FORMAT_VERSION` of the cache
 - A document with a long run of pages without a number (more than 12 in a row) starts a new section.
 
 Compare the readings on your own documents with the corpus tool: `bin/corpus run BASE HEAD --columns measured`, `bin/corpus columns` (the analysis against the reference of `tests/Corpus/columns.tsv`) and `bin/corpus tables A B`.
+
+## Upgrading from 2.1.0
+
+The set of public classes and methods is unchanged (`tests/Unit/PublicApiTest.php` pins it). The profile version is `4` and `CacheKey::FORMAT_VERSION` is 4, so cached results of 2.1.0 are not reused.
+
+The **standard reading** changes:
+
+- A paragraph no longer runs over a page break into the column headings of the next page: across a page break it continues only into a line with the size and weight of its first or last line. A bold line cut into columns far apart also ends at a blank line.
+- The rest of a hyphenated word and the next line of a bullet item are no headings any more.
+- A numbered line that the printed table of contents lists is a heading, also in a bold font that `pdftohtml` does not report; no line inside a table of contents is a heading (see "Headings").
+- A line that begins with a raised small number (the clause of a law, a note) starts a new paragraph.
+
+With **`ColumnReading::Measured`** (opt-in) more tables are found: synopses become tables of text cells, and tables whose cells only drawn lines separate are read from the drawing of the page (see "Column reading", also for the time limits and what is not cached). `PdfLayout` and `StructureDraft` have new members for this (`$columnRegions`, `$ruledLinesShortfall` of `PdfLayout`); they are `@internal`.
 
 ## Upgrading from 2.0.0
 
