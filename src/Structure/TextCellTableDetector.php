@@ -42,7 +42,27 @@ final class TextCellTableDetector implements StructureStage
             $tablesByFirstPosition[$found['first']] = [$found['last'], $table];
         }
 
-        return $tablesByFirstPosition === [] ? $draft : $draft->withItems($this->replaceByTables($draft->items, $tablesByFirstPosition));
+        return $tablesByFirstPosition === [] ? $draft : $draft
+            ->withItems($this->replaceByTables($draft->items, $tablesByFirstPosition))
+            ->withLinesOfTextCellTables($this->collectReplacedLines($draft->items, $tablesByFirstPosition));
+    }
+
+    /**
+     * @param list<FlowItem>                   $items
+     * @param array<int, array{int, FlowItem}> $tablesByFirstPosition
+     *
+     * @return list<FlowItem> the lines that the tables replace, in flow order
+     */
+    private function collectReplacedLines(array $items, array $tablesByFirstPosition): array
+    {
+        ksort($tablesByFirstPosition);
+        $lines = [];
+
+        foreach ($tablesByFirstPosition as $first => [$last]) {
+            array_push($lines, ...array_slice($items, $first, $last - $first + 1));
+        }
+
+        return $lines;
     }
 
     /**

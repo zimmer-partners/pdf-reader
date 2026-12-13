@@ -34,13 +34,17 @@ final class LinePitches
      */
     private function __construct(private readonly array $pitches) {}
 
-    public static function of(StructureDraft $draft): self
+    /**
+     * @param list<FlowItem> $furtherLines lines that are not among the items of the draft any more, in flow order
+     */
+    public static function of(StructureDraft $draft, array $furtherLines = []): self
     {
         $distances = [];
         $previous = null;
 
-        foreach ($draft->items as $item) {
-            if ($item->line === null) {
+        // A null item ends a sequence: no distance is measured from the last item of the draft to a further line.
+        foreach ([...$draft->items, null, ...$furtherLines] as $item) {
+            if ($item?->line === null) {
                 $previous = null;
                 continue;
             }

@@ -20,6 +20,9 @@ use PdfReader\Layout\LayoutLine;
  * line often stands alone and gives no line pitch. Where a quote starts or
  * ends (QuoteDetector marks its lines) a paragraph ends, too; the lines of a quote make quoted paragraphs. A line that
  * begins with a raised small number (the clause of a law) starts a paragraph, unless a word is hyphenated before it.
+ *
+ * The line pitch and the usual width of a page are measured on all its lines, also on those that a table of text cells
+ * took before: on a page that is mostly a synopsis, the few lines above it would otherwise be measured against each other.
  */
 final class ParagraphBuilder implements StructureStage
 {
@@ -34,7 +37,7 @@ final class ParagraphBuilder implements StructureStage
 
     public function apply(StructureDraft $draft): StructureDraft
     {
-        $pitches = LinePitches::of($draft);
+        $pitches = LinePitches::of($draft, $draft->linesOfTextCellTables);
         $usualWidths = $this->usualLineWidthPerPage($draft);
 
         $items = [];
@@ -146,7 +149,7 @@ final class ParagraphBuilder implements StructureStage
     private function usualLineWidthPerPage(StructureDraft $draft): array
     {
         $widths = [];
-        foreach ($draft->items as $item) {
+        foreach ([...$draft->items, ...$draft->linesOfTextCellTables] as $item) {
             if ($item->line !== null) {
                 $widths[$item->pageIndex][] = $item->line->width();
             }
