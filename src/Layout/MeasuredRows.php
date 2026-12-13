@@ -19,10 +19,10 @@ final class MeasuredRows
 {
     /**
      * A fragment that starts more than this right of the edge where most rows of a table end may be a footnote reference.
-     * The values of a column end within 1 to 2 pixels of each other, the references of the budget and finance plan tables
-     * start 7 pixels and more right of them (corpus of 2026-12; no proof beyond it).
+     * The values of a column end within 1 to 2 pixels of each other, the references of the finance plan tables start 4
+     * pixels and more right of them (bl-afp-2027-2030 page 154: 5 pixels; no proof beyond the corpus).
      */
-    private const float MARGIN_GAP_IN_PIXELS = 6.0;
+    private const float MARGIN_GAP_IN_PIXELS = 3.0;
 
     /**
      * A footnote reference is this narrow or narrower: a number is 4 to 6 pixels wide, two ("1 2") about 20 (zoom 1.5,
