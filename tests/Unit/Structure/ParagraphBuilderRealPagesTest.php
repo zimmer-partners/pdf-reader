@@ -62,12 +62,23 @@ final class ParagraphBuilderRealPagesTest extends TestCase
         self::assertNotEmpty(array_filter($texts, static fn(string $text): bool => str_contains($text, 'nicht Beitragsperiode summe')));
     }
 
+    public function testAClauseNumberSetRaisedStartsAParagraphBelowAnArticleTitleWithoutSentenceEnd(): void
+    {
+        // gr-24.1692.01, page 30: "§ 25a Rücktritt ... von Mitgliedern des Regierungsrates" in italics, then the
+        // clauses "1 Die ..." and "2 Bei ..." with raised small numbers.
+        $texts = $this->textsOf('gr-24.1692.01-p30', 'headings');
+
+        self::assertNotEmpty(array_filter($texts, static fn(string $text): bool => str_ends_with($text, 'von Mitgliedern des Regierungsrates')));
+        self::assertNotEmpty(array_filter($texts, static fn(string $text): bool => str_starts_with($text, '1 Die Regierungspräsidentin oder der Regierungspräsident')));
+        self::assertNotEmpty(array_filter($texts, static fn(string $text): bool => str_starts_with($text, '2 Bei Vorliegen besonderer Umstände')));
+    }
+
     /**
      * @return list<string> the texts of the blocks
      */
-    private function textsOf(string $fixture): array
+    private function textsOf(string $fixture, string $directory = 'page-breaks'): array
     {
-        $layout = new PopplerXmlLayoutReader()->read((string) file_get_contents(__DIR__ . '/../../fixtures/layout/page-breaks/' . $fixture . '.xml'));
+        $layout = new PopplerXmlLayoutReader()->read((string) file_get_contents(__DIR__ . '/../../fixtures/layout/' . $directory . '/' . $fixture . '.xml'));
         $document = DocumentStructurer::forProfile(Profile::standard())->structure($layout);
 
         return array_values(array_map(static fn(TextBlock $block): string => $block->text, $document->blocks));

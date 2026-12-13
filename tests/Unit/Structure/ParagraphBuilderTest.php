@@ -12,11 +12,41 @@ use PdfReader\Structure\LineJoiner;
 use PdfReader\Structure\ParagraphBuilder;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Document\TextBlock;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ParagraphBuilderTest extends TestCase
 {
     private const FULL = 'Ein langer Satz füllt die Zeile bis zum rechten Rand und geht dann weiter';
+
+    public function testARaisedNumberStartsAParagraph(): void
+    {
+        $result = $this->build([
+            $this->full('Zuständigkeiten', 200.0),
+            $this->full("\u{E000}1\u{E001} Der Regierungsrat beschliesst die Übertragung.", 219.0),
+        ]);
+
+        self::assertCount(2, $this->paragraphs($result));
+    }
+
+    #[DataProvider('raisedNumbersThatAreNoClause')]
+    public function testARaisedNumberThatIsNoClauseNumberStartsNoParagraph(string $firstLine, string $secondLine): void
+    {
+        $result = $this->build([$this->full($firstLine, 200.0), $this->full($secondLine, 219.0)]);
+
+        self::assertCount(1, $this->paragraphs($result));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function raisedNumbersThatAreNoClause(): iterable
+    {
+        // bl-afp-2027-2030: the labels of a chart axis beside the text are set small and raised.
+        yield 'zero' => ['in ein qualitatives Wachstum mit einer Siedlungs', "\u{E000}0\u{E001} entwicklung nach innen"];
+        yield 'three digits' => ['im internationalen Vergleich besteht ein', "\u{E000}400\u{E001} signifikantes Potenzial"];
+        yield 'after a hyphenated word' => ['Der Regierungsrat regelt in einer Verord-', "\u{E000}1\u{E001} nung das Weitere"];
+    }
 
     public function testABlankLineBetweenTwoLinesStartsANewParagraph(): void
     {

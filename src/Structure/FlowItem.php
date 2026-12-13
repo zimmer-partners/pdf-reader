@@ -19,8 +19,12 @@ use PdfReader\Document\TextBlock;
  */
 final readonly class FlowItem
 {
+    /** The raised number of a clause or note: 1 to 99. The labels of a chart axis beside the text are 0 or larger. */
+    private const RAISED_CLAUSE_NUMBER_PATTERN = '/^\x{E000}[1-9]\d?\x{E001}/u';
+
     /**
-     * @internal the property $printedPage comes from an @internal type (PageNumberingScheme): not covered by semantic versioning
+     * @internal the property $printedPage comes from an @internal type (PageNumberingScheme): not covered by semantic
+     *           versioning; neither is $beginsWithRaisedNumber
      */
     private function __construct(
         public ?LayoutLine $line,
@@ -30,11 +34,22 @@ final readonly class FlowItem
         private ?FlowBounds $blockBounds = null,
         public bool $quoted = false,
         public ?int $printedPage = null,
+        public bool $beginsWithRaisedNumber = false,
     ) {}
 
     public function asQuoted(): self
     {
-        return new self($this->line, $this->block, $this->pageIndex, $this->pageHeight, $this->blockBounds, true, $this->printedPage);
+        return new self($this->line, $this->block, $this->pageIndex, $this->pageHeight, $this->blockBounds, true, $this->printedPage, $this->beginsWithRaisedNumber);
+    }
+
+    /**
+     * The same line item with its line written anew, for example with other footnote markers.
+     *
+     * @internal not covered by semantic versioning
+     */
+    public function withRewrittenLine(LayoutLine $line): self
+    {
+        return new self($line, null, $this->pageIndex, $this->pageHeight, $this->blockBounds, $this->quoted, $this->printedPage, $this->beginsWithRaisedNumber);
     }
 
     /**
@@ -42,7 +57,7 @@ final readonly class FlowItem
      */
     public static function ofLine(LayoutLine $line, int $pageIndex, float $pageHeight, ?int $printedPage = null): self
     {
-        return new self($line, null, $pageIndex, $pageHeight, null, false, $printedPage);
+        return new self($line, null, $pageIndex, $pageHeight, null, false, $printedPage, preg_match(self::RAISED_CLAUSE_NUMBER_PATTERN, $line->text) === 1);
     }
 
     /**

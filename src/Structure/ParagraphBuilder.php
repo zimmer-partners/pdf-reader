@@ -18,7 +18,8 @@ use PdfReader\Layout\LayoutLine;
  * a page), not into a heading or the column headings of a table. Any bold line cut into columns far apart (column headings,
  * but also a bold row of a table or a title beside its number) also ends at a blank line measured by its own height: such a
  * line often stands alone and gives no line pitch. Where a quote starts or
- * ends (QuoteDetector marks its lines) a paragraph ends, too; the lines of a quote make quoted paragraphs.
+ * ends (QuoteDetector marks its lines) a paragraph ends, too; the lines of a quote make quoted paragraphs. A line that
+ * begins with a raised small number (the clause of a law) starts a paragraph, unless a word is hyphenated before it.
  */
 final class ParagraphBuilder implements StructureStage
 {
@@ -27,6 +28,7 @@ final class ParagraphBuilder implements StructureStage
     private const SHORT_LINE_SHARE_OF_USUAL_WIDTH = 0.85;
     private const USUAL_WIDTH_PERCENTILE = 0.9;
     private const COLUMN_GAP_IN_FONT_SIZES = 3.0;
+    private const HYPHENATED_END_PATTERN = '/\p{L}-$/u';
 
     public function __construct(private readonly LineJoiner $lineJoiner) {}
 
@@ -101,6 +103,11 @@ final class ParagraphBuilder implements StructureStage
         $endsSentence = SentenceEnd::isAt($before->text);
 
         if (preg_match(self::BULLET_START_PATTERN, $line->text) === 1) {
+            return true;
+        }
+
+        // A hyphenated word goes on, whatever stands raised in front of its rest.
+        if ($current->beginsWithRaisedNumber && preg_match(self::HYPHENATED_END_PATTERN, $before->text) !== 1) {
             return true;
         }
 

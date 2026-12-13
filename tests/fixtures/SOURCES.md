@@ -110,6 +110,7 @@ Whole pages of the recorded `pdftohtml -xml -i` layouts of public documents of t
 | `layout/headings/gr-25.2044.01-p1-p3.xml` | 25.2044.01, pages 1 and 3 (https://grosserrat.bs.ch/dokumente/100412/000000412290.pdf): a list of titles in large bold type, each over several lines, two of them broken at a hyphen |
 | `layout/headings/gr-25.1428.01-p5-p6.xml` | 25.1428.01, pages 5 and 6 (https://grosserrat.bs.ch/dokumente/100412/000000412055.pdf): a word hyphenated between a regular and a bold line of one paragraph |
 | `layout/headings/gr-26.1326.01-p6-p19.xml` | 26.1326.01, pages 6 and 19 (https://grosserrat.bs.ch/dokumente/100413/000000413733.pdf): the table of contents of the annex and "3.3.3 Herausforderungen und Handlungsbedarf" in a bold font that pdftohtml does not report |
+| `layout/headings/gr-24.1692.01-p30.xml` | 24.1692.01, page 30 (https://grosserrat.bs.ch/dokumente/100413/000000413031.pdf): an article title in italics without a sentence end above clauses with raised numbers |
 
 ## Addresses of the documents of the Grosser Rat (grosserrat.bs.ch)
 

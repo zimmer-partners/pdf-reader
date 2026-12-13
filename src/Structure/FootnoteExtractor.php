@@ -276,12 +276,7 @@ final class FootnoteExtractor implements StructureStage
             // The runs carry the same markers: TableDetector builds the cells of a table from them.
             $runs = array_map(static fn(LayoutRun $run): LayoutRun => $run->withText($rewrite($run->text)), $line->runs);
 
-            return FlowItem::ofLine(
-                new LayoutLine($text, $line->fontSize, $line->bold, $line->top, $line->left, $line->right, $line->height, $runs),
-                $item->pageIndex,
-                $item->pageHeight,
-                $item->printedPage,
-            );
+            return $item->withRewrittenLine(new LayoutLine($text, $line->fontSize, $line->bold, $line->top, $line->left, $line->right, $line->height, $runs));
         }
 
         $block = $item->block;
