@@ -32,7 +32,12 @@ final class TextCellRegionFinder
 {
     private const MAX_TITLE_DISTANCE_IN_LINE_PITCHES = 3.0;
 
-    public function __construct(private readonly TextCellRows $rows) {}
+    private readonly TextCellContinuation $continuation;
+
+    public function __construct(private readonly TextCellRows $rows, LineJoiner $lineJoiner = new LineJoiner())
+    {
+        $this->continuation = new TextCellContinuation($lineJoiner);
+    }
 
     /**
      * @return list<array{first: int, last: int, lines: non-empty-list<LayoutLine>, cells: non-empty-list<non-empty-list<TableCell>>}> the
@@ -58,6 +63,18 @@ final class TextCellRegionFinder
                 }
 
                 $positions = $this->findPositionsInRegion($items, $positionsByPage[$pageIndex] ?? [], $region);
+                $above = $tables === [] ? null : $tables[count($tables) - 1];
+
+                if ($region->continuesGridAbove && $positions !== [] && $above !== null && $above['last'] === $positions[0] - 1) {
+                    $joined = $this->joinContinuation($items, $positions, $region, $above);
+
+                    if ($joined !== null) {
+                        $tables[count($tables) - 1] = $joined['table'];
+                        $taken += array_fill_keys(range($joined['table']['first'], $joined['table']['last']), true);
+                        $positions = $joined['rest'];
+                    }
+                }
+
                 $table = $positions === [] ? null : $this->readTable($items, $positions, $region, $pitches, $taken);
 
                 if ($table !== null) {
@@ -68,6 +85,49 @@ final class TextCellRegionFinder
         }
 
         return $tables;
+    }
+
+    /**
+     * The rest of the last row of the table above that stands in the first box of the region (up to its first row rule):
+     * where a cell of it goes on, the row takes the text, and the table takes the lines of the box.
+     *
+     * @param list<FlowItem>                                                                                                            $items
+     * @param non-empty-list<int>                                                                                                       $positions of the region
+     * @param array{first: int, last: int, lines: non-empty-list<LayoutLine>, cells: non-empty-list<non-empty-list<TableCell>>} $above
+     *
+     * @return array{table: array{first: int, last: int, lines: non-empty-list<LayoutLine>, cells: non-empty-list<non-empty-list<TableCell>>}, rest: list<int>}|null
+     *         the table above with the joined row and the positions of the region below the box; null when no cell goes on
+     */
+    private function joinContinuation(array $items, array $positions, Region $region, array $above): ?array
+    {
+        $columnLefts = array_map(static fn(array $column): float => $column['left'], $region->columns);
+        $box = [];
+        $lines = [];
+
+        foreach ($positions as $position) {
+            $line = $items[$position]->line ?? throw new \LogicException('A line item has a line.');
+            $centre = $line->top + $line->height / 2;
+
+            if ($lines !== [] && array_any($region->rowBoundaries, static fn(float $height): bool => $height > $lines[0]->top + $lines[0]->height / 2 && $height < $centre)) {
+                break;
+            }
+
+            $box[] = $position;
+            $lines[] = $line;
+        }
+
+        $cells = $columnLefts === [] ? null : $this->rows->cutLinesIntoRowsOfCells($lines, $columnLefts, [], true);
+        $lastRow = $cells === null ? null : $this->continuation->join($above['cells'][count($above['cells']) - 1], $cells);
+
+        if ($lastRow === null) {
+            return null;
+        }
+
+        $above['cells'][count($above['cells']) - 1] = $lastRow;
+        // The box of the table stays that of its own page: the lines of the next page are not part of it.
+        $above['last'] = $box[count($box) - 1];
+
+        return ['table' => $above, 'rest' => array_slice($positions, count($box))];
     }
 
     /**

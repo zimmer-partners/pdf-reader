@@ -52,7 +52,8 @@ final class PopplerXmlLayoutReader
      * The pages that have candidate columns (a gutter in a region of text columns or an
      * unclear one, or a region of text cells) or text side by side (TextBesideText) can have their drawn rules read,
      * except the pages of a double-page spread:
-     * $readRules gets their page indexes, once, and only when there is at least one.
+     * $readRules gets their page indexes, once, and only when there is at least one; and once more for the pages after a
+     * drawn grid that it did not get, whose box at the top may go on the grid.
      *
      * @param (\Closure(non-empty-list<int>): (array<int, PageRules>|RulesShortfall))|null $readRules the rules by page index, or
      *                                                                                  why there are none (all or nothing)
@@ -71,7 +72,17 @@ final class PopplerXmlLayoutReader
             $rules = $readRules($candidatePages);
             $shortfall = $rules instanceof RulesShortfall ? $rules : null;
             $rulesOfPages = is_array($rules) ? $rules : [];
-            $regionsOfPages = $this->refineByRules($fragmentPages, $regionsOfPages, $rulesOfPages);
+            $refinedRegions = $this->refineByRules($fragmentPages, $regionsOfPages, $rulesOfPages);
+            $followingPages = $this->findUndrawnPagesAfterGrids($refinedRegions, $rulesOfPages);
+
+            if ($shortfall === null && $followingPages !== []) {
+                $rules = $readRules($followingPages);
+                $shortfall = $rules instanceof RulesShortfall ? $rules : null;
+                $rulesOfPages = is_array($rules) ? $rulesOfPages + $rules : [];
+            }
+
+            // All or nothing: a document is never read half with and half without the rules.
+            $regionsOfPages = $shortfall === null ? $this->markContinuedGrids($fragmentPages, $refinedRegions, $rulesOfPages) : $regionsOfPages;
         }
 
         $pages = [];
@@ -109,6 +120,65 @@ final class PopplerXmlLayoutReader
             array_keys($regionsOfPages),
             $regionsOfPages,
         );
+    }
+
+    /**
+     * @param list<list<Region>>    $regionsOfPages
+     * @param array<int, PageRules> $rulesOfPages
+     *
+     * @return list<int> the indexes of the pages after a page with a drawn grid that have no rules yet
+     */
+    private function findUndrawnPagesAfterGrids(array $regionsOfPages, array $rulesOfPages): array
+    {
+        $pageIndexes = [];
+
+        foreach ($regionsOfPages as $pageIndex => $regions) {
+            $next = $pageIndex + 1;
+
+            if (isset($regionsOfPages[$next]) && !isset($rulesOfPages[$next]) && $this->findLastGrid($regions) !== null) {
+                $pageIndexes[] = $next;
+            }
+        }
+
+        return $pageIndexes;
+    }
+
+    /**
+     * Page by page, so that a box that a cell goes on into can itself go on to the next page.
+     *
+     * @param list<PageFragments>   $fragmentPages
+     * @param list<list<Region>>    $regionsOfPages
+     * @param array<int, PageRules> $rulesOfPages
+     *
+     * @return list<list<Region>>
+     */
+    private function markContinuedGrids(array $fragmentPages, array $regionsOfPages, array $rulesOfPages): array
+    {
+        $refiner = new RuledGridRefiner($this->conventions);
+
+        for ($pageIndex = 1; $pageIndex < count($regionsOfPages); ++$pageIndex) {
+            $gridAbove = $this->findLastGrid($regionsOfPages[$pageIndex - 1]);
+
+            if ($gridAbove !== null && isset($rulesOfPages[$pageIndex])) {
+                $regionsOfPages[$pageIndex] = $refiner->markContinuationOfGrid($fragmentPages[$pageIndex], $regionsOfPages[$pageIndex], $rulesOfPages[$pageIndex], $gridAbove);
+            }
+        }
+
+        return $regionsOfPages;
+    }
+
+    /**
+     * @param list<Region> $regions from top to bottom
+     */
+    private function findLastGrid(array $regions): ?Region
+    {
+        for ($index = count($regions) - 1; $index >= 0; --$index) {
+            if ($regions[$index]->isRuledGrid && $regions[$index]->half === null) {
+                return $regions[$index];
+            }
+        }
+
+        return null;
     }
 
     /**

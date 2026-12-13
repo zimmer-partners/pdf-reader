@@ -20,6 +20,8 @@ final readonly class Region
      * @param list<float> $rowBoundaries the heights of drawn rules that separate rows of a region of text cells
      * @param bool $isRuledGrid whether a drawn grid holds the text cells: its columns are those of the grid and its rows end
      *                          where the grid ends
+     * @param bool $continuesGridAbove whether it is a box at the top of a page with the column rules of the grid at the end
+     *                                 of the page before: a cell cut by the page break goes on in it
      */
     public function __construct(
         public float $top,
@@ -32,5 +34,11 @@ final readonly class Region
         public ?float $spreadGutterX = null,
         public array $rowBoundaries = [],
         public bool $isRuledGrid = false,
+        public bool $continuesGridAbove = false,
     ) {}
+
+    public function asContinuationOfTheGridAbove(): self
+    {
+        return new self($this->top, $this->bottom, $this->columns, $this->kind, $this->firstRow, $this->rowCount, $this->half, $this->spreadGutterX, $this->rowBoundaries, $this->isRuledGrid, true);
+    }
 }

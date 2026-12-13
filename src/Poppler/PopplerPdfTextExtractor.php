@@ -119,8 +119,14 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
                 $this->maxLayoutBytes,
             );
 
-            // The pages with candidate columns have their rules read.
-            return $this->layoutReader->read($xml, fn(array $pageIndexes): array|RulesShortfall => $this->rulesCollector($file, $budget)->collect($pageIndexes));
+            // The pages with candidate columns have their rules read; one collector, so that both requests share its time.
+            $collector = null;
+
+            return $this->layoutReader->read($xml, function (array $pageIndexes) use (&$collector, $file, $budget): array|RulesShortfall {
+                $collector ??= $this->rulesCollector($file, $budget);
+
+                return $collector->collect($pageIndexes);
+            });
         });
     }
 

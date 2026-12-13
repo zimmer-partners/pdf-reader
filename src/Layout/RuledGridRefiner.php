@@ -103,6 +103,80 @@ final class RuledGridRefiner
     }
 
     /**
+     * The regions of the page with the box at its top that has the column rules of the grid at the end of the page before
+     * marked: a cell of that grid may go on in it. Such a box is a region of text cells also with text in one column only.
+     *
+     * @param list<Region> $regions   the regions of the page
+     * @param Region       $gridAbove the last grid of the page before
+     *
+     * @return list<Region> from top to bottom; unchanged when the page has no such box
+     */
+    public function markContinuationOfGrid(PageFragments $page, array $regions, PageRules $rules, Region $gridAbove): array
+    {
+        $merged = MergedRules::of($rules->lines);
+        $rows = FragmentRows::of($page->fragments);
+        $grid = $this->findBoxAtTheTop($rows, $merged, $regions, $gridAbove);
+
+        if ($grid === null) {
+            return $regions;
+        }
+
+        foreach ($regions as $index => $region) {
+            if ($region->isRuledGrid && $region->firstRow === $grid->firstRow) {
+                $regions[$index] = $region->asContinuationOfTheGridAbove();
+
+                return $regions;
+            }
+        }
+
+        return $this->insertGrids($regions, [$grid], $rows, continuesGridAbove: true);
+    }
+
+    /**
+     * @param list<non-empty-list<TextFragment>> $rows    the rows of the page
+     * @param list<Region>                       $regions of the page
+     */
+    private function findBoxAtTheTop(array $rows, MergedRules $rules, array $regions, Region $gridAbove): ?RuledGrid
+    {
+        $stretches = $this->findStretchesOfVerticalRules($rules);
+        usort($stretches, static fn(array $a, array $b): int => $a[0] <=> $b[0]);
+
+        foreach ($stretches as [$top, $bottom]) {
+            $rowIndexes = array_keys(array_filter($rows, fn(array $row): bool => $this->isBetween($this->findCentreOf($row), $top, $bottom)));
+
+            if ($rowIndexes === [] || $this->holdsARowOfAnAmountTable($regions, $rowIndexes)) {
+                continue;
+            }
+
+            [$firstRow, $lastRow] = [min($rowIndexes), max($rowIndexes)];
+            $fragments = array_merge(...array_slice($rows, $firstRow, $lastRow - $firstRow + 1));
+            \assert($fragments !== []);
+            $edges = $this->findColumnEdges($rules, $top, $bottom, $fragments);
+            $columns = $this->buildColumns($edges, $fragments);
+
+            if ($columns === [] || !$this->haveTheSameRightEdges($columns, $gridAbove->columns) || $this->holdsTextAcrossRules($edges, $fragments)) {
+                continue;
+            }
+
+            $rowBoundaries = $this->findRowRules($rules, $columns, $top - self::RULE_TOLERANCE_IN_PIXELS, $bottom + self::RULE_TOLERANCE_IN_PIXELS);
+
+            return new RuledGrid($firstRow, $lastRow, $this->findTopOf($rows[$firstRow]), $this->findBottomOf($rows[$lastRow]), $columns, $rowBoundaries);
+        }
+
+        return null;
+    }
+
+    /**
+     * @param list<array{left: float, right: float}> $columns
+     * @param list<array{left: float, right: float}> $others
+     */
+    private function haveTheSameRightEdges(array $columns, array $others): bool
+    {
+        return count($columns) === count($others)
+            && array_all($columns, static fn(array $column, int $index): bool => abs($column['right'] - $others[$index]['right']) <= self::RULE_TOLERANCE_IN_PIXELS);
+    }
+
+    /**
      * @param list<RuledGrid> $grids
      */
     private function overlapsAGrid(RuledGrid $grid, array $grids): bool
@@ -528,7 +602,7 @@ final class RuledGridRefiner
      *
      * @return list<Region>
      */
-    private function insertGrids(array $regions, array $grids, array $rows): array
+    private function insertGrids(array $regions, array $grids, array $rows, bool $continuesGridAbove = false): array
     {
         if ($grids === []) {
             return $regions;
@@ -543,6 +617,7 @@ final class RuledGridRefiner
             $grid->lastRow - $grid->firstRow + 1,
             rowBoundaries: $grid->rowBoundaries,
             isRuledGrid: true,
+            continuesGridAbove: $continuesGridAbove,
         ), $grids);
 
         foreach ($regions as $region) {
