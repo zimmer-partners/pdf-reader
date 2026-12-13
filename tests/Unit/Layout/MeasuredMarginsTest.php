@@ -96,6 +96,33 @@ final class MeasuredMarginsTest extends TestCase
         self::assertSame(['1', true], [$last->text, $last->isMarginReference]);
     }
 
+    public function testReferencesThatRepeatInTheirColumnKeepTheTableWhole(): void
+    {
+        $document = DocumentStructurer::forProfile(Profile::standard(columnReading: ColumnReading::Measured))
+            ->structure($this->readLayout('bl-afp-2027-2030-p234.xml'));
+
+        $rows = [];
+
+        foreach ($document->blocks as $block) {
+            if ($block->kind === BlockKind::Table) {
+                array_push($rows, ...array_map(
+                    static fn(TableRow $row): array => array_map(static fn(TableCell $cell): string => $cell->text, $row->cells),
+                    $block->rows,
+                ));
+            }
+        }
+
+        $references = [];
+
+        foreach ($rows as $cells) {
+            if (str_starts_with($cells[0], 'Aufbau intermediäre Strukturen') || str_starts_with($cells[0], 'Hospital at Home') || str_starts_with($cells[0], 'KTK 2026')) {
+                $references[] = [mb_substr($cells[0], 0, 3), $cells[count($cells) - 1]];
+            }
+        }
+
+        self::assertSame([['Auf', '1'], ['Hos', '2'], ['Hos', '2'], ['KTK', '1'], ['Hos', '']], $references);
+    }
+
     public function testAFootnoteMarkBesideAValueInsideTheTableIsNoReferenceOfTheMargin(): void
     {
         $lines = $this->readMeasured('bs-budget-2027-p219.xml')[0]->lines;

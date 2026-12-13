@@ -58,8 +58,6 @@ final class TextCellRows
     private const MIN_PITCH_IN_LINE_HEIGHTS = 0.6;
     private const SAME_PITCH_TOLERANCE = 1.5;
     private const string SMALL_LETTER_PATTERN = '/^\p{Ll}/u';
-    /** A cell of values: digits and signs, no letters. */
-    private const string VALUE_PATTERN = '/^\P{L}*\d\P{L}*$/u';
     private const float MAX_SHARE_OF_VALUE_CELLS_IN_A_TABLE_OF_TEXT = 0.4; // tuned on the drawn grids of the corpus only
 
     public function __construct(private readonly LineJoiner $lineJoiner) {}
@@ -150,7 +148,7 @@ final class TextCellRows
 
                 $text = implode(' ', array_map(fn(array $cellLine): string => $this->textOf($cellLine['runs']), $cellLines));
                 ++$cells;
-                $valueCells += preg_match(self::VALUE_PATTERN, $text) === 1 ? 1 : 0;
+                $valueCells += AmountText::isNumberWithoutLetters($text) ? 1 : 0;
             }
         }
 

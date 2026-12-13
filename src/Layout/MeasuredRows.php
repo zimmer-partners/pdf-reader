@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PdfReader\Layout;
 
+use PdfReader\Structure\AmountText;
+
 /**
  * Builds the rows of a page in reading order from the regions that ColumnAnalysis measured: the rows of a region of
  * text columns are cut at the measured column edges (all pieces of the first column come first, then those of the next
@@ -15,22 +17,31 @@ namespace PdfReader\Layout;
  */
 final class MeasuredRows
 {
-    /** A fragment that starts more than this right of the edge where most rows of a table end may be a footnote reference. */
+    /**
+     * A fragment that starts more than this right of the edge where most rows of a table end may be a footnote reference.
+     * The values of a column end within 1 to 2 pixels of each other, the references of the budget and finance plan tables
+     * start 7 pixels and more right of them (corpus of 2026-12; no proof beyond it).
+     */
     private const float MARGIN_GAP_IN_PIXELS = 6.0;
 
-    /** A footnote reference is this narrow or narrower: a number is 4 pixels wide, two ("1 2") about 20 (zoom 1.5). */
+    /**
+     * A footnote reference is this narrow or narrower: a number is 4 to 6 pixels wide, two ("1 2") about 20 (zoom 1.5,
+     * measured on the budget and finance plan tables of the corpus).
+     */
     private const float MAX_REFERENCE_WIDTH_IN_PIXELS = 25.0;
 
     /** A footnote reference is set at most this high compared with the text of its table (8 to 10 in the budget tables). */
     private const float MAX_REFERENCE_HEIGHT_SHARE = 0.85;
 
-    /** The number of a footnote, several of them ("1, 2" or "1 2"), or asterisks; no decimal number. */
+    /** The number of a footnote, several of them ("1, 2", "1 2" or "1,2"), or asterisks. */
     private const string REFERENCE_PATTERN = '/^(\d{1,2}([,\s]\s?\d{1,2})*|\*{1,3})$/';
 
-    /** A cell of numbers: digits and no letters ("F 2030" is a column heading). */
-    private const string VALUE_PATTERN = '/^\P{L}*\d\P{L}*$/u';
+    /** A footnote at the foot of a page starts with its number and a text, in one fragment or two. */
+    private const string FOOTNOTE_NUMBER_WITH_TEXT_PATTERN = '/^(\d{1,2})\s+[\p{L}«]/u';
+    private const string FOOTNOTE_NUMBER_ALONE_PATTERN = '/^\d{1,2}$/';
+    private const string FOOTNOTE_TEXT_PATTERN = '/^[\p{L}«]/u';
 
-    /** A right edge that differs by no more than this is the same edge. */
+    /** A right edge that differs by no more than this is the same edge. The number columns of the corpus vary by 0 to 2. */
     private const float SAME_EDGE_TOLERANCE_IN_PIXELS = 4.0;
 
     /**
@@ -86,6 +97,7 @@ final class MeasuredRows
     {
         $rowsOfRegions = array_fill(0, count($regions), []);
         $rowsOutsideRegions = [];
+        $keptRows = [];
         $isKept = static fn(TextFragment $fragment): bool => !isset($droppedFragmentIds[spl_object_id($fragment)]);
 
         // The regions count the rows of all fragments, so the dropped ones leave their rows only after the grouping.
@@ -96,6 +108,8 @@ final class MeasuredRows
             if ($row === []) {
                 continue;
             }
+
+            $keptRows[$rowIndex] = $row;
 
             if ($regionIndex === null) {
                 $rowsOutsideRegions[] = $row;
@@ -108,7 +122,7 @@ final class MeasuredRows
 
         foreach ($regions as $index => $region) {
             array_push($rows, ...match ($region->kind) {
-                RegionKind::Table => self::markReferences($rowsOfRegions[$index]),
+                RegionKind::Table => self::markReferences($rowsOfRegions[$index], self::findFootnoteNumbersBelow($region, $keptRows)),
                 RegionKind::TextColumns => self::cutAtColumns($rowsOfRegions[$index], $region),
                 RegionKind::Unclear => SideBySideTexts::order($rowsOfRegions[$index]),
                 default => $rowsOfRegions[$index],
@@ -127,10 +141,11 @@ final class MeasuredRows
      * Everything else right of that edge is a cell, for example a column of values that only few rows fill.
      *
      * @param list<non-empty-list<TextFragment>> $rows
+     * @param array<int, true> $footnoteNumbers the numbers of the footnotes below the table
      *
      * @return list<non-empty-list<TextFragment>>
      */
-    private static function markReferences(array $rows): array
+    private static function markReferences(array $rows, array $footnoteNumbers): array
     {
         if ($rows === []) {
             return [];
@@ -142,7 +157,7 @@ final class MeasuredRows
         $fragments = array_merge(...$rows);
         // A reference is set smaller than the text, or it stands in a column of references of its own.
         $isSetApart = static fn(TextFragment $fragment): bool => $fragment->height <= self::MAX_REFERENCE_HEIGHT_SHARE * $textHeight
-            || self::standsInAColumnOfReferences($fragment, $fragments, $looksLikeAReference);
+            || self::standsInAColumnOfReferences($fragment, $fragments, $looksLikeAReference, $footnoteNumbers);
         $isReference = static fn(TextFragment $fragment): bool => $looksLikeAReference($fragment) && $isSetApart($fragment);
         $rightEdges = [];
 
@@ -170,14 +185,15 @@ final class MeasuredRows
     }
 
     /**
-     * Whether the fragments that end where this one ends number the notes: no value ends there, and their numbers count
-     * on from one to the next (a new table may start again at 1). The values of a last column, however small, repeat and
-     * jump.
+     * Whether the fragments that end where this one ends number the notes: no value ends there, and reading down, every
+     * number is one seen before, the next one, or 1 (a new table starts again). A single number is a reference only with
+     * a footnote of that number below the table. The values of a last column jump.
      *
      * @param list<TextFragment> $fragments the fragments of the table from top to bottom
      * @param \Closure(TextFragment): bool $looksLikeAReference
+     * @param array<int, true> $footnoteNumbers the numbers of the footnotes below the table
      */
-    private static function standsInAColumnOfReferences(TextFragment $fragment, array $fragments, \Closure $looksLikeAReference): bool
+    private static function standsInAColumnOfReferences(TextFragment $fragment, array $fragments, \Closure $looksLikeAReference, array $footnoteNumbers): bool
     {
         $numbers = [];
 
@@ -189,20 +205,62 @@ final class MeasuredRows
             if ($looksLikeAReference($other)) {
                 preg_match_all('/\d+/', $other->text, $matches);
                 array_push($numbers, ...array_map('intval', $matches[0]));
-            } elseif (preg_match(self::VALUE_PATTERN, $other->text) === 1) {
+            } elseif (AmountText::isNumberWithoutLetters($other->text)) {
                 return false;
             }
         }
 
-        for ($i = 1; $i < count($numbers); ++$i) {
-            $startsAgain = $numbers[$i] === 1 && $numbers[$i - 1] > 1;
+        if (count($numbers) < 2) {
+            return $numbers !== [] && isset($footnoteNumbers[$numbers[0]]);
+        }
 
-            if ($numbers[$i] !== $numbers[$i - 1] + 1 && !$startsAgain) {
+        return self::countsOnOrRepeats($numbers);
+    }
+
+    /**
+     * @param non-empty-list<int> $numbers from top to bottom
+     */
+    private static function countsOnOrRepeats(array $numbers): bool
+    {
+        $seen = [];
+        $highest = $numbers[0] - 1;
+
+        foreach ($numbers as $number) {
+            if ($number < 1 || (!isset($seen[$number]) && $number !== 1 && $number !== $highest + 1)) {
                 return false;
+            }
+
+            $seen[$number] = true;
+            $highest = max($highest, $number);
+        }
+
+        return true;
+    }
+
+    /**
+     * @param array<int, non-empty-list<TextFragment>> $rows the rows of the page by their index
+     *
+     * @return array<int, true> the numbers that start a footnote below the region
+     */
+    private static function findFootnoteNumbersBelow(Region $region, array $rows): array
+    {
+        $numbers = [];
+
+        foreach ($rows as $index => $row) {
+            if ($index < $region->firstRow + $region->rowCount) {
+                continue;
+            }
+
+            $first = trim($row[0]->text);
+
+            if (preg_match(self::FOOTNOTE_NUMBER_WITH_TEXT_PATTERN, $first, $match) === 1) {
+                $numbers[(int) $match[1]] = true;
+            } elseif (isset($row[1]) && preg_match(self::FOOTNOTE_NUMBER_ALONE_PATTERN, $first) === 1 && preg_match(self::FOOTNOTE_TEXT_PATTERN, trim($row[1]->text)) === 1) {
+                $numbers[(int) $first] = true;
             }
         }
 
-        return count($numbers) > 1 || $numbers === [1];
+        return $numbers;
     }
 
     /**

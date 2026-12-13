@@ -128,6 +128,70 @@ final class MeasuredRowsTest extends TestCase
         self::assertSame('Geltendes Recht 5 | Neues Recht 5', $texts[5]);
     }
 
+    public function testRepeatedFootnoteReferencesInAColumnOfTheirOwnAreReferences(): void
+    {
+        $rows = $this->readTableWithAColumnAtTheRight([1 => '1', 3 => '2', 4 => '2', 6 => '1']);
+
+        self::assertSame([1, 3, 4, 6], $this->findRowsWithAReference($rows));
+    }
+
+    public function testASingleNumberRightOfATableWithoutAFootnoteOnThePageIsAValue(): void
+    {
+        $rows = $this->readTableWithAColumnAtTheRight([2 => '1']);
+
+        self::assertSame([], $this->findRowsWithAReference($rows));
+    }
+
+    public function testASingleNumberRightOfATableWithItsFootnoteBelowIsAReference(): void
+    {
+        $rows = $this->readTableWithAColumnAtTheRight([2 => '1'], [$this->fragment('1', 300, 50, 55), $this->fragment('Die Stellen sind befristet.', 300, 75, 300)]);
+
+        self::assertSame([2], $this->findRowsWithAReference($rows));
+    }
+
+    public function testNumbersThatJumpRightOfATableAreValues(): void
+    {
+        $rows = $this->readTableWithAColumnAtTheRight([1 => '19', 3 => '5', 5 => '8']);
+
+        self::assertSame([], $this->findRowsWithAReference($rows));
+    }
+
+    /**
+     * A table of eight rows with two columns of amounts and, right of them, the given numbers set as large as the text.
+     *
+     * @param array<int, string> $numbersByRow
+     * @param list<TextFragment> $fragmentsBelow
+     *
+     * @return list<non-empty-list<TextFragment>>
+     */
+    private function readTableWithAColumnAtTheRight(array $numbersByRow, array $fragmentsBelow = []): array
+    {
+        $fragments = $fragmentsBelow;
+
+        for ($row = 0; $row < 8; ++$row) {
+            $top = 100 + $row * 15;
+            array_push($fragments, $this->fragment("Posten {$row}", $top, 50, 200), $this->fragment("1'234", $top, 260, 300), $this->fragment("2'345", $top, 340, 380));
+
+            if (isset($numbersByRow[$row])) {
+                $fragments[] = $this->fragment($numbersByRow[$row], $top, 400, 406);
+            }
+        }
+
+        $regions = [new Region(100.0, 220.0, [['left' => 50.0, 'right' => 200.0], ['left' => 260.0, 'right' => 300.0], ['left' => 340.0, 'right' => 406.0]], RegionKind::Table, 0, 8)];
+
+        return MeasuredRows::of(new PageFragments(600.0, 900.0, $fragments), $regions);
+    }
+
+    /**
+     * @param list<non-empty-list<TextFragment>> $rows
+     *
+     * @return list<int>
+     */
+    private function findRowsWithAReference(array $rows): array
+    {
+        return array_keys(array_filter($rows, static fn(array $row): bool => array_any($row, static fn(TextFragment $fragment): bool => $fragment->isMarginReference)));
+    }
+
     private function pageWithBand(bool $withHeading): PageFragments
     {
         $fragments = $withHeading ? [$this->fragment('Big heading', 100, 50, 400, 40, 30.0)] : [];

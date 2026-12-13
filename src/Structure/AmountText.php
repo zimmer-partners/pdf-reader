@@ -18,6 +18,9 @@ use PdfReader\Profile\Conventions;
  */
 final class AmountText
 {
+    /** Digits and no letters ("F 2030" is a column heading): a cell of numbers, also one that is no amount. */
+    private const string NUMBER_WITHOUT_LETTERS_PATTERN = '/^\P{L}*\d\P{L}*$/u';
+
     private readonly string $pattern;
 
     public function __construct(Conventions $conventions = new Conventions())
@@ -30,6 +33,11 @@ final class AmountText
 
         // An amount, or an amount in parentheses.
         $this->pattern = '/^(?:' . $amount . '|\(' . $amount . '\))$/u';
+    }
+
+    public static function isNumberWithoutLetters(string $text): bool
+    {
+        return preg_match(self::NUMBER_WITHOUT_LETTERS_PATTERN, $text) === 1;
     }
 
     /**

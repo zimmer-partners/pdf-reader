@@ -366,6 +366,21 @@ final class TableBuilderTest extends TestCase
         self::assertTrue($default === null || $default[0]->cells[1]->alignment === CellAlignment::Left, 'the default conventions do not know the comma');
     }
 
+    public function testAReferenceBesideTheSecondLineOfTheHeaderStaysWithTheHeader(): void
+    {
+        $rows = $this->build([
+            $this->row([['Posten', 102.0, 154.0, true], ['Stellen', 484.0, 540.0, true], ['Plan', 665.0, 700.0, true]]),
+            $this->continuation([['2027', 484.0, 520.0, true], ['1', 800.0, 806.0, false, false, true]]),
+            $this->row([['Personal', 102.0, 206.0], ['26.4', 500.0, 540.0], ['31.6', 665.0, 700.0]]),
+            $this->row([['Befristet', 102.0, 175.0], ['3.5', 510.0, 540.0], ['2.4', 675.0, 700.0]]),
+            $this->row([['Total', 102.0, 140.0], ['30.9', 500.0, 540.0], ['35.0', 665.0, 700.0]]),
+        ]);
+
+        self::assertSame(['Posten', 'Stellen 2027', 'Plan', '1'], $this->texts($rows)[0]);
+        self::assertSame(['Personal', '26.4', '31.6', ''], $this->texts($rows)[1]);
+        self::assertTrue($rows[0]->header);
+    }
+
     private function builder(): TableBuilder
     {
         return new TableBuilder(new LineJoiner());
@@ -385,7 +400,7 @@ final class TableBuilderTest extends TestCase
     }
 
     /**
-     * @param non-empty-list<array{0: string, 1: float, 2: float, 3?: bool, 4?: bool}> $runs
+     * @param non-empty-list<array{0: string, 1: float, 2: float, 3?: bool, 4?: bool, 5?: bool}> $runs
      */
     private function row(array $runs): TableLine
     {
@@ -393,7 +408,7 @@ final class TableBuilderTest extends TestCase
     }
 
     /**
-     * @param non-empty-list<array{0: string, 1: float, 2: float, 3?: bool, 4?: bool}> $runs
+     * @param non-empty-list<array{0: string, 1: float, 2: float, 3?: bool, 4?: bool, 5?: bool}> $runs
      */
     private function continuation(array $runs): TableLine
     {
