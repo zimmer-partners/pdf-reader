@@ -101,6 +101,15 @@ Whole pages of the recorded `pdftohtml -xml -i` layouts of public documents of t
 | `layout/page-breaks/gr-26.0939.01-p13-p15-p20-p21.xml` | 26.0939.01, pages 13 to 15, 20 and 21 (https://grosserrat.bs.ch/dokumente/100412/000000412961.pdf): a paragraph that begins with a bold line and runs over a page break |
 | `layout/page-breaks/bs-budget-2027-p355.xml` | budget 2027 of the canton Basel-Stadt (https://media.bs.ch/original_file/8e87be7e2b85ff0c0642d099e76549265c945e3b/budget-2027.pdf), page 355: column headings that are not bold |
 
+## Layout pages of the headings (`layout/headings/`)
+
+Whole pages of the recorded `pdftohtml -xml -i` layouts of public documents of the Grosser Rat Basel-Stadt (grosserrat.bs.ch), cut by page with the fonts they use; the links are removed. Poppler 26.10.
+
+| File | Source and what it shows |
+| --- | --- |
+| `layout/headings/gr-25.2044.01-p1-p3.xml` | 25.2044.01, pages 1 and 3 (https://grosserrat.bs.ch/dokumente/100412/000000412290.pdf): a list of titles in large bold type, each over several lines, two of them broken at a hyphen |
+| `layout/headings/gr-25.1428.01-p5-p6.xml` | 25.1428.01, pages 5 and 6 (https://grosserrat.bs.ch/dokumente/100412/000000412055.pdf): a word hyphenated between a regular and a bold line of one paragraph |
+
 ## Addresses of the documents of the Grosser Rat (grosserrat.bs.ch)
 
 The fixtures named `gr-…` are extracts of these public PDFs (the same addresses as in `tests/Corpus/manifest.tsv` and the manifest of bs-docs):

@@ -16,7 +16,8 @@ use PdfReader\Profile\Conventions;
  *
  * A line is styled like a heading when it is larger than the body text, or bold in the body size, short, and not a
  * sentence (a closing quote alone ends no heading: "Anzug betreffend «Velorouten»"). A line that starts with a list
- * marker or ends in a hyphenated word belongs to running text, never a heading; the same goes for the lines of a title
+ * marker or ends in a hyphenated word belongs to running text, never a heading; the same goes for a line that continues
+ * the line above it (the rest of a hyphenated word, the next line of a bullet item) and for the lines of a title
  * that wraps below the line with the document number. The level comes from, in this order: a PDF bookmark with the same text on the same page, the number in front
  * of the heading ("2.2.1"), the level learned from numbered headings of the same style, and finally the rank of the
  * style (next to numbered headings: the level of the nearest learned style that ranks the same or higher).
@@ -105,6 +106,7 @@ final class HeadingDetector implements StructureStage
 
             if ($this->isStyledLikeAHeading($line, $bodySize, $bodyBold, $goesOnAfterAColon) && !isset($textCellLines[spl_object_id($line)])
                 && !$this->breaksOffInRunningText($draft, $index)
+                && !$this->continuesAHyphenatedWord($draft, $index, $styled) && !$this->belongsToTheBulletItemAbove($draft, $index)
                 && !$this->continuesASumRow($draft, $index) && !$this->continuesTheTitleWithTheDocumentNumber($draft, $index)) {
                 $styled[$index] = true;
             }
@@ -258,6 +260,71 @@ final class HeadingDetector implements StructureStage
         }
 
         return false;
+    }
+
+    /**
+     * The rest of a word hyphenated at the end of the line above goes on in that line's paragraph ("Betreiberge-" /
+     * "sellschaft bzw. eine Stiftung"), even when it is bold and the line above is not. A line above that is itself a
+     * heading is the first line of a wrapped heading.
+     *
+     * @param array<int, true> $styled the lines above that are styled like headings
+     */
+    private function continuesAHyphenatedWord(StructureDraft $draft, int $index, array $styled): bool
+    {
+        $line = $draft->items[$index]->line;
+        $above = $this->lineDirectlyAbove($draft, $index);
+
+        return $line !== null
+            && $above !== null
+            && !isset($styled[$index - 1])
+            && abs($above->fontSize - $line->fontSize) <= self::SIZE_TOLERANCE
+            && preg_match(self::HYPHENATED_END_PATTERN, $above->text) === 1;
+    }
+
+    /**
+     * The second line of a bullet item is set like the item, indented to its text, and can look like a heading ("- Lea
+     * Steinle ... in der Er-" / "lenstrasse»" in large bold type).
+     */
+    private function belongsToTheBulletItemAbove(StructureDraft $draft, int $index): bool
+    {
+        $line = $draft->items[$index]->line;
+
+        for ($current = $index; $line !== null; --$current) {
+            $above = $this->lineDirectlyAbove($draft, $current);
+
+            if ($above === null || $above->styleKey() !== $line->styleKey()) {
+                return false;
+            }
+
+            $marker = ListMarker::ofLine($above);
+
+            if ($marker !== null && !$marker->isOrdered()) {
+                return $line->left > $above->left + self::SAME_LEFT_TOLERANCE;
+            }
+
+            if (abs($above->left - $line->left) > self::SAME_LEFT_TOLERANCE) {
+                return false;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The line before this one on the same page, close enough below it to be the next line of the same text.
+     */
+    private function lineDirectlyAbove(StructureDraft $draft, int $index): ?LayoutLine
+    {
+        $current = $draft->items[$index];
+        $previous = $draft->items[$index - 1] ?? null;
+
+        if ($current->line === null || $previous?->line === null || $previous->pageIndex !== $current->pageIndex) {
+            return null;
+        }
+
+        $distance = $current->line->top - $previous->line->top;
+
+        return $distance > 0.0 && $distance <= self::WRAPPED_LINE_DISTANCE * $previous->line->height ? $previous->line : null;
     }
 
     /**
