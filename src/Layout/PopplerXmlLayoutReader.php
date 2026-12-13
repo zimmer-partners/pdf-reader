@@ -298,18 +298,18 @@ final class PopplerXmlLayoutReader
         usort($row, static fn(TextFragment $a, TextFragment $b): int => $a->left <=> $b->left);
 
         $mainFragment = $this->fragmentOfTheMainHeight($row);
-        /** @var list<array{text: string, left: float, right: float, bold: bool, italic: bool}> $runs */
+        /** @var list<array{text: string, left: float, right: float, bold: bool, italic: bool, isMarginReference: bool}> $runs */
         $runs = [];
         $previous = null;
         $characterCountByStyle = [];
 
         foreach ($row as $fragment) {
-            $isMarker = $this->isFootnoteMarker($fragment, $mainFragment) && !$this->startsAtAnEdge($fragment, $textCellEdges);
+            $isMarker = !$fragment->isMarginReference && $this->isFootnoteMarker($fragment, $mainFragment) && !$this->startsAtAnEdge($fragment, $textCellEdges);
             $piece = $isMarker ? FootnoteMarker::encode((int) $fragment->text) : $fragment->text;
 
             // A marker belongs to the word before it, even when pdftohtml leaves a gap.
-            if ($previous === null || (!$isMarker && !$this->touch($previous, $fragment))) {
-                $runs[] = ['text' => $piece, 'left' => $fragment->left, 'right' => $fragment->right, 'bold' => $fragment->bold, 'italic' => $fragment->italic];
+            if ($previous === null || (!$isMarker && ($fragment->isMarginReference || !$this->touch($previous, $fragment)))) {
+                $runs[] = ['text' => $piece, 'left' => $fragment->left, 'right' => $fragment->right, 'bold' => $fragment->bold, 'italic' => $fragment->italic, 'isMarginReference' => $fragment->isMarginReference];
             } else {
                 $last = array_key_last($runs);
                 $runs[$last]['text'] .= $piece;
@@ -332,7 +332,7 @@ final class PopplerXmlLayoutReader
         $dominantStyle = (string) array_search(max($characterCountByStyle), $characterCountByStyle, true);
         [$fontSize, $bold] = explode('|', $dominantStyle);
         $layoutRuns = array_map(
-            static fn(array $run): LayoutRun => new LayoutRun($run['text'], $run['left'], $run['right'], $run['bold'], $run['italic']),
+            static fn(array $run): LayoutRun => new LayoutRun($run['text'], $run['left'], $run['right'], $run['bold'], $run['italic'], $run['isMarginReference']),
             $runs,
         );
 

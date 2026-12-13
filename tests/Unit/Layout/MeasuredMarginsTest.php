@@ -4,9 +4,15 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Layout;
 
+use PdfReader\Document\BlockKind;
+use PdfReader\Document\TableCell;
+use PdfReader\Document\TableRow;
 use PdfReader\Layout\LayoutPage;
+use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Profile\ColumnReading;
+use PdfReader\Profile\Profile;
+use PdfReader\Structure\DocumentStructurer;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -42,14 +48,41 @@ final class MeasuredMarginsTest extends TestCase
         self::assertContains('Hohe Nachfrage Ortsverkehr Anzahl (Mio.) Einsteigende >= 116.0 118.7 120.1 122.1', $texts);
     }
 
+    public function testAFootnoteReferenceRightOfARowOfATableStaysWithItsRow(): void
+    {
+        $document = DocumentStructurer::forProfile(Profile::standard(columnReading: ColumnReading::Measured))
+            ->structure($this->readLayout('bs-budget-2027-p47-p49.xml'));
+
+        $rows = [];
+
+        foreach ($document->blocks as $block) {
+            if ($block->kind === BlockKind::Table) {
+                array_push($rows, ...array_map(
+                    static fn(TableRow $row): string => implode(' | ', array_map(static fn(TableCell $cell): string => $cell->text, $row->cells)),
+                    $block->rows,
+                ));
+            } else {
+                self::assertDoesNotMatchRegularExpression('/^[\d ]+$/', $block->readableText(), 'a reference stands alone');
+            }
+        }
+
+        self::assertContains('30 Personalaufwand | -6’250.3 | -6’302.4 | -6’492.8 | -190.4 | -3.0% | -242.5 | -3.9% | 1', $rows);
+        self::assertContains('31 Sach- und Betriebsaufwand | -1’565.3 | -1’897.2 | -1’719.9 | 177.3 | 9.3% | -154.6 | -9.9% | 2', $rows);
+    }
+
     /**
      * @return list<LayoutPage>
      */
     private function readMeasured(string $fixture): array
     {
+        return $this->readLayout($fixture)->pages;
+    }
+
+    private function readLayout(string $fixture): PdfLayout
+    {
         $xml = (string) file_get_contents(__DIR__ . '/../../fixtures/layout/margins/' . $fixture);
 
-        return new PopplerXmlLayoutReader(ColumnReading::Measured)->read($xml)->pages;
+        return new PopplerXmlLayoutReader(ColumnReading::Measured)->read($xml);
     }
 
     /**

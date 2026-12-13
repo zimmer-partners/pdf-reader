@@ -62,6 +62,7 @@ final readonly class TableLine
 
     /**
      * The segments of a line from left to right. A line without runs (built in tests of other stages) is one segment.
+     * The footnote references in the margin are no segments (see marginReferenceOf()), unless the line is nothing else.
      *
      * @return non-empty-list<LayoutRun>
      */
@@ -74,7 +75,7 @@ final readonly class TableLine
         $minimumGap = max(self::MIN_COLUMN_GAP_PIXELS, self::COLUMN_GAP_IN_LINE_HEIGHTS * $line->height);
         $segments = [];
 
-        foreach ($line->runs as $run) {
+        foreach (self::cellRunsOf($line->runs) as $run) {
             $last = array_key_last($segments);
 
             if ($last === null || $run->left - $segments[$last]->right >= $minimumGap) {
@@ -92,6 +93,34 @@ final readonly class TableLine
         }
 
         return $segments;
+    }
+
+    /**
+     * The footnote references in the margin of the line as one text, null when it has none.
+     */
+    public function marginReference(): ?string
+    {
+        $runs = self::lineOf($this->item)->runs;
+
+        if ($runs === [] || self::cellRunsOf($runs) === $runs) {
+            return null;
+        }
+
+        $references = array_filter($runs, static fn(LayoutRun $run): bool => $run->isMarginReference);
+
+        return implode(' ', array_map(static fn(LayoutRun $run): string => $run->text, $references));
+    }
+
+    /**
+     * @param non-empty-list<LayoutRun> $runs the runs of a line
+     *
+     * @return non-empty-list<LayoutRun> the runs without the references in the margin; all runs of a line of nothing else
+     */
+    private static function cellRunsOf(array $runs): array
+    {
+        $cellRuns = array_values(array_filter($runs, static fn(LayoutRun $run): bool => !$run->isMarginReference));
+
+        return $cellRuns === [] ? $runs : $cellRuns;
     }
 
     /**

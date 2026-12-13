@@ -35,29 +35,10 @@ final class MeasuredRows
      */
     public static function of(PageFragments $page, array $regions, array $droppedFragmentIds = []): array
     {
-        $rows = self::ofPage($page, $regions);
-
-        if ($droppedFragmentIds === []) {
-            return $rows;
-        }
-
-        $isKept = static fn(TextFragment $fragment): bool => !isset($droppedFragmentIds[spl_object_id($fragment)]);
-        $keptRows = array_map(static fn(array $row): array => array_values(array_filter($row, $isKept)), $rows);
-
-        return array_values(array_filter($keptRows, static fn(array $row): bool => $row !== []));
-    }
-
-    /**
-     * @param list<Region> $regions
-     *
-     * @return list<non-empty-list<TextFragment>>
-     */
-    private static function ofPage(PageFragments $page, array $regions): array
-    {
         $gutterX = self::findGutterOfSpread($regions);
 
         if ($gutterX === null) {
-            return self::ofHalf($page->fragments, $regions);
+            return self::ofHalf($page->fragments, $regions, $droppedFragmentIds);
         }
 
         $isInLeftHalf = static fn(TextFragment $fragment): bool => ($fragment->left + $fragment->right) / 2 < $gutterX;
@@ -65,8 +46,8 @@ final class MeasuredRows
         $rightRegions = array_values(array_filter($regions, static fn(Region $region): bool => $region->half !== 'left'));
 
         return array_merge(
-            self::ofHalf(array_values(array_filter($page->fragments, $isInLeftHalf)), $leftRegions),
-            self::ofHalf(array_values(array_filter($page->fragments, static fn(TextFragment $fragment): bool => !$isInLeftHalf($fragment))), $rightRegions),
+            self::ofHalf(array_values(array_filter($page->fragments, $isInLeftHalf)), $leftRegions, $droppedFragmentIds),
+            self::ofHalf(array_values(array_filter($page->fragments, static fn(TextFragment $fragment): bool => !$isInLeftHalf($fragment))), $rightRegions, $droppedFragmentIds),
         );
     }
 
@@ -90,16 +71,24 @@ final class MeasuredRows
     /**
      * @param list<TextFragment> $fragments
      * @param list<Region> $regions
+     * @param array<int, true> $droppedFragmentIds
      *
      * @return list<non-empty-list<TextFragment>>
      */
-    private static function ofHalf(array $fragments, array $regions): array
+    private static function ofHalf(array $fragments, array $regions, array $droppedFragmentIds): array
     {
         $rowsOfRegions = array_fill(0, count($regions), []);
         $rowsOutsideRegions = [];
+        $isKept = static fn(TextFragment $fragment): bool => !isset($droppedFragmentIds[spl_object_id($fragment)]);
 
+        // The regions count the rows of all fragments, so the dropped ones leave their rows only after the grouping.
         foreach (FragmentRows::of($fragments) as $rowIndex => $row) {
             $regionIndex = self::findRegionOf($rowIndex, $regions);
+            $row = array_values(array_filter($row, $isKept));
+
+            if ($row === []) {
+                continue;
+            }
 
             if ($regionIndex === null) {
                 $rowsOutsideRegions[] = $row;
@@ -109,21 +98,14 @@ final class MeasuredRows
         }
 
         $rows = [];
-        $referenceRows = [];
 
         foreach ($regions as $index => $region) {
-            if ($region->kind === RegionKind::Table) {
-                [$bodyRows, $references] = self::cutOffReferences($rowsOfRegions[$index]);
-                array_push($rows, ...$bodyRows);
-                array_push($referenceRows, ...$references);
-                continue;
-            }
-
-            array_push($rows, ...($region->kind === RegionKind::TextColumns ? self::cutAtColumns($rowsOfRegions[$index], $region) : $rowsOfRegions[$index]));
+            array_push($rows, ...match ($region->kind) {
+                RegionKind::Table => self::markReferences($rowsOfRegions[$index]),
+                RegionKind::TextColumns => self::cutAtColumns($rowsOfRegions[$index], $region),
+                default => $rowsOfRegions[$index],
+            });
         }
-
-        // The references of the tables come after all rows of the page half, so that they never cut a table.
-        array_push($rows, ...$referenceRows);
 
         // Rows that lie in no region cannot happen for regions measured from the same fragments; they are kept whole.
         array_push($rows, ...$rowsOutsideRegions);
@@ -132,44 +114,46 @@ final class MeasuredRows
     }
 
     /**
-     * The footnote references in the right margin of a table (a small number behind a row) leave their rows: they lie
-     * right of the edge where most rows of the table end, and they would spoil the columns of the rows of the table.
+     * Marks the footnote references in the right margin of a table (a small number behind a row): they lie right of the
+     * edge where most rows of the table end, and they are no column of the table. They stay in their rows.
      * Everything else right of that edge is a cell, for example a column of values that only few rows fill.
      *
      * @param list<non-empty-list<TextFragment>> $rows
      *
-     * @return array{list<non-empty-list<TextFragment>>, list<non-empty-list<TextFragment>>} the rows of the table and the references
+     * @return list<non-empty-list<TextFragment>>
      */
-    private static function cutOffReferences(array $rows): array
+    private static function markReferences(array $rows): array
     {
         if ($rows === []) {
-            return [[], []];
+            return [];
         }
 
-        $bodyRight = self::findMedianOf(array_map(static fn(array $row): float => max(array_map(static fn(TextFragment $fragment): float => $fragment->right, $row)), $rows));
         $textHeight = self::findMedianOf(array_map(static fn(TextFragment $fragment): float => $fragment->height, array_merge(...$rows)));
-        $bodyRows = [];
-        $referenceRows = [];
-
-        $isReference = static fn(TextFragment $fragment): bool => $fragment->left > $bodyRight + self::MARGIN_GAP_IN_PIXELS
-            && $fragment->right - $fragment->left <= self::MAX_REFERENCE_WIDTH_IN_PIXELS
+        $looksLikeAReference = static fn(TextFragment $fragment): bool => $fragment->right - $fragment->left <= self::MAX_REFERENCE_WIDTH_IN_PIXELS
             && $fragment->height <= self::MAX_REFERENCE_HEIGHT_SHARE * $textHeight
             && preg_match(self::REFERENCE_PATTERN, $fragment->text) === 1;
+        $rightEdges = [];
 
         foreach ($rows as $row) {
-            $body = array_values(array_filter($row, static fn(TextFragment $fragment): bool => !$isReference($fragment)));
-            $references = array_values(array_filter($row, $isReference));
+            $others = array_filter($row, static fn(TextFragment $fragment): bool => !$looksLikeAReference($fragment));
 
-            if ($body === [] || $references === []) {
-                $bodyRows[] = $row;
-                continue;
+            if ($others !== []) {
+                $rightEdges[] = max(array_map(static fn(TextFragment $fragment): float => $fragment->right, $others));
             }
-
-            $bodyRows[] = $body;
-            $referenceRows[] = $references;
         }
 
-        return [$bodyRows, $referenceRows];
+        if ($rightEdges === []) {
+            return $rows;
+        }
+
+        $bodyRight = self::findMedianOf($rightEdges);
+
+        return array_map(static fn(array $row): array => array_map(
+            static fn(TextFragment $fragment): TextFragment => $looksLikeAReference($fragment) && $fragment->left > $bodyRight + self::MARGIN_GAP_IN_PIXELS
+                ? $fragment->asMarginReference()
+                : $fragment,
+            $row,
+        ), $rows);
     }
 
     /**

@@ -152,7 +152,9 @@ final class GraphicRegionFilter
         $amounts = 0;
         $rightEdges = [];
 
-        foreach (array_reverse($line->runs) as $run) {
+        $cellRuns = array_filter($line->runs, static fn(LayoutRun $run): bool => !$run->isMarginReference);
+
+        foreach (array_reverse($cellRuns) as $run) {
             $isSeveral = $amountText->isSeveralAmounts($run->text);
 
             if (!$isSeveral && !$amountText->isAmount($run->text)) {
@@ -168,7 +170,7 @@ final class GraphicRegionFilter
             $rightEdges[] = $run->right;
         }
 
-        $wordRuns = array_filter($line->runs, static fn(LayoutRun $run): bool => preg_match(self::WORD_PATTERN, $run->text) === 1);
+        $wordRuns = array_filter($cellRuns, static fn(LayoutRun $run): bool => preg_match(self::WORD_PATTERN, $run->text) === 1);
 
         return $amounts >= self::MIN_AMOUNTS_OF_A_ROW_OF_VALUES && $wordRuns !== [] ? $rightEdges : [];
     }

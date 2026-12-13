@@ -70,7 +70,7 @@ final class MeasuredRowsTest extends TestCase
         self::assertSame("Posten 6 | 1'234 | 2'345 | Bemerkung 6", $texts[6]);
     }
 
-    public function testARaisedFootnoteReferenceRightOfATableLeavesItsRow(): void
+    public function testARaisedFootnoteReferenceRightOfATableStaysInItsRowAndIsMarkedAsOne(): void
     {
         $fragments = [];
 
@@ -85,9 +85,9 @@ final class MeasuredRowsTest extends TestCase
         $rows = MeasuredRows::of(new PageFragments(600.0, 900.0, $fragments), $regions);
 
         $texts = array_map(static fn(array $row): string => implode(' | ', array_map(static fn(TextFragment $fragment): string => $fragment->text, $row)), $rows);
-        self::assertCount(9, $texts);
-        self::assertSame("Posten 0 | 1'234 | 2'345", $texts[0]);
-        self::assertSame('3', $texts[8]);
+        self::assertCount(8, $texts);
+        self::assertSame("Posten 0 | 1'234 | 2'345 | 3", $texts[0]);
+        self::assertSame([false, false, false, true], array_map(static fn(TextFragment $fragment): bool => $fragment->isMarginReference, $rows[0]));
     }
 
     public function testAWordSetAsTheRowsAreStaysInItsRowHoweverNarrowItIs(): void

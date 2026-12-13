@@ -73,8 +73,16 @@ final class TableBuilder
         $cellsByRow = [];
         /** @var list<LayoutRun> $headerContinuations the further lines of a header, placed with the header */
         $headerContinuations = [];
+        /** @var array<int, list<string>> $referencesByRow row index => the footnote references in the margin of its lines */
+        $referencesByRow = [];
 
         foreach ($lines as $lineIndex => $line) {
+            $reference = $line->marginReference();
+
+            if ($reference !== null) {
+                $referencesByRow[$line->isContinuation ? max(0, count($cellsByRow) - 1) : count($cellsByRow)][] = $reference;
+            }
+
             if ($hasHeader && $lineIndex === 0) {
                 $cellsByRow[] = [];
                 continue;
@@ -141,7 +149,28 @@ final class TableBuilder
             return null;
         }
 
-        return $this->rows($cellsByRow, $columns, $labelIndents ?? [], $hasHeader);
+        return $this->withReferenceColumn($this->rows($cellsByRow, $columns, $labelIndents ?? [], $hasHeader), $referencesByRow);
+    }
+
+    /**
+     * The footnote references stood in the margin beside the table; they become a last column of their own, so that
+     * each stays with its row and no amount gets a digit glued to it.
+     *
+     * @param non-empty-list<TableRow>  $rows
+     * @param array<int, list<string>> $referencesByRow
+     *
+     * @return non-empty-list<TableRow>
+     */
+    private function withReferenceColumn(array $rows, array $referencesByRow): array
+    {
+        if ($referencesByRow === []) {
+            return $rows;
+        }
+
+        return array_map(static fn(int $rowIndex, TableRow $row): TableRow => new TableRow(
+            [...$row->cells, new TableCell(implode(' ', $referencesByRow[$rowIndex] ?? []), CellAlignment::Left)],
+            $row->header,
+        ), array_keys($rows), $rows);
     }
 
     /**

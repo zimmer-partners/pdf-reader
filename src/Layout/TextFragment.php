@@ -22,7 +22,16 @@ final readonly class TextFragment
         public float $fontSize,
         public bool $bold,
         public bool $italic = false,
+        public bool $isMarginReference = false,
     ) {}
+
+    /**
+     * The same fragment as a footnote reference in the right margin of its table.
+     */
+    public function asMarginReference(): self
+    {
+        return new self($this->text, $this->spaceBefore, $this->spaceAfter, $this->top, $this->left, $this->right, $this->height, $this->fontSize, $this->bold, $this->italic, true);
+    }
 
     public function centerHeight(): float
     {
