@@ -36,6 +36,15 @@ final class HeadingDetectorRealPagesTest extends TestCase
         self::assertNotEmpty(array_filter($this->textsOfKind($blocks, BlockKind::Paragraph), static fn(string $text): bool => str_contains($text, 'interreligiöse Betreibergesellschaft bzw.')));
     }
 
+    public function testANumberedLineWithoutAHeadingStyleIsAHeadingWhenTheTableOfContentsListsIt(): void
+    {
+        // gr-26.1326.01, pages 6 (the table of contents of the annex) and 19: "3.3.3 Herausforderungen und
+        // Handlungsbedarf" has the size of the body text and a bold font that pdftohtml does not report.
+        $headings = array_values(array_filter($this->blocksOf('gr-26.1326.01-p6-p19'), static fn(TextBlock $block): bool => $block->kind === BlockKind::Heading));
+
+        self::assertContains('[3] 3.3.3 Herausforderungen und Handlungsbedarf', array_map(static fn(TextBlock $block): string => '[' . $block->level . '] ' . $block->text, $headings));
+    }
+
     /**
      * @return list<TextBlock>
      */

@@ -22,6 +22,10 @@ use PdfReader\Profile\Conventions;
  * of the heading ("2.2.1"), the level learned from numbered headings of the same style, and finally the rank of the
  * style (next to numbered headings: the level of the nearest learned style that ranks the same or higher).
  *
+ * A line set like the text is a heading too when the printed table of contents lists its number and title
+ * (PrintedTableOfContents): the bold of some fonts is not reported. The number gives the level; a bookmark comes first.
+ * A line that could be a list item ("1. Ausgangslage") is left to ListDetector.
+ *
  * Headings counted with letters and set like the text ("A. Antrag", "B. Begründung") have no style to go by:
  * LetteredHeadingFinder finds them by their place and their order.
  *
@@ -49,6 +53,7 @@ final class HeadingDetector implements StructureStage
     private readonly LineJoiner $lineJoiner;
     private readonly LetteredHeadingFinder $letteredHeadingFinder;
     private readonly TextCellRegionFinder $textCellRegions;
+    private readonly PrintedTableOfContents $printedContents;
 
     private readonly AmountText $amountText;
     private readonly string $documentNumberPattern;
@@ -60,6 +65,7 @@ final class HeadingDetector implements StructureStage
         $this->lineJoiner = new LineJoiner();
         $this->textCellRegions = new TextCellRegionFinder(new TextCellRows($this->lineJoiner));
         $this->letteredHeadingFinder = new LetteredHeadingFinder();
+        $this->printedContents = new PrintedTableOfContents();
     }
 
     public function apply(StructureDraft $draft): StructureDraft
@@ -95,8 +101,11 @@ final class HeadingDetector implements StructureStage
             }
         }
 
+        $numberedEntries = $this->collectNumberedEntriesOfTheTableOfContents($draft->items);
+
         $styled = [];
         $anchoredLevels = [];
+        $listedLevels = [];
         foreach ($textLineIndexes as $index) {
             $item = $draft->items[$index];
             $line = $item->line;
@@ -114,12 +123,18 @@ final class HeadingDetector implements StructureStage
             $level = $this->levelFromBookmarkOrNumber($line, $item->pageIndex, isset($styled[$index]), $bookmarksByPage);
             if ($level !== null) {
                 $anchoredLevels[$index] = $level;
+            } elseif (!isset($textCellLines[spl_object_id($line)])) {
+                $level = $this->levelOfTheListedNumber($line, $numberedEntries);
+                if ($level !== null) {
+                    $listedLevels[$index] = $level;
+                }
             }
         }
 
-        $levels = $anchoredLevels + $this->levelsFromStyle(
+        // A listed line set like the text teaches no style: its style is the style of the body.
+        $levels = $anchoredLevels + $listedLevels + $this->levelsFromStyle(
             $draft,
-            array_filter(array_diff_key($styled, $anchoredLevels), $onPageWithRunningText, ARRAY_FILTER_USE_KEY),
+            array_filter(array_diff_key($styled, $anchoredLevels + $listedLevels), $onPageWithRunningText, ARRAY_FILTER_USE_KEY),
             array_filter($anchoredLevels, $onPageWithRunningText, ARRAY_FILTER_USE_KEY),
         );
         ksort($levels);
@@ -129,7 +144,47 @@ final class HeadingDetector implements StructureStage
         $levels += $letteredLevels;
         ksort($levels);
 
-        return $draft->withItems($this->replaceByHeadings($draft, $levels, $anchoredLevels + $letteredLevels));
+        return $draft->withItems($this->replaceByHeadings($draft, $levels, $anchoredLevels + $listedLevels + $letteredLevels));
+    }
+
+    /**
+     * @param list<FlowItem> $items
+     *
+     * @return array<string, true> number and title of the numbered entries, see keyOfNumberedTitle()
+     */
+    private function collectNumberedEntriesOfTheTableOfContents(array $items): array
+    {
+        $keys = [];
+
+        foreach ($this->printedContents->findRuns($items) as $start => $end) {
+            foreach ($this->printedContents->readEntries(array_slice($items, $start, $end - $start)) as ['title' => $title]) {
+                $number = HeadingNumber::parse($title);
+                if ($number !== null) {
+                    $keys[$this->keyOfNumberedTitle($number)] = true;
+                }
+            }
+        }
+
+        return $keys;
+    }
+
+    private function keyOfNumberedTitle(HeadingNumber $number): string
+    {
+        return $number->number . ' ' . ComparisonKey::of($number->title);
+    }
+
+    /**
+     * @param array<string, true> $numberedEntries
+     */
+    private function levelOfTheListedNumber(LayoutLine $line, array $numberedEntries): ?int
+    {
+        $number = HeadingNumber::parse($line->text);
+
+        if ($number === null || ListMarker::ofLine($line) !== null || !isset($numberedEntries[$this->keyOfNumberedTitle($number)])) {
+            return null;
+        }
+
+        return $this->cap($number->depth);
     }
 
     /**

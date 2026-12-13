@@ -15,15 +15,13 @@ use PdfReader\Profile\Conventions;
  */
 final class TableOfContentsDetector implements StructureStage
 {
-    private const MIN_ENTRIES = 3;
-
-    private readonly LineJoiner $lineJoiner;
+    private readonly PrintedTableOfContents $printedContents;
     private readonly string $titlePattern;
     private readonly string $defaultTitle;
 
     public function __construct(Conventions $conventions = new Conventions())
     {
-        $this->lineJoiner = new LineJoiner();
+        $this->printedContents = new PrintedTableOfContents();
         $this->titlePattern = $conventions->contentsTitlePattern();
         $this->defaultTitle = $conventions->defaultContentsTitle;
     }
@@ -50,55 +48,22 @@ final class TableOfContentsDetector implements StructureStage
 
         $items = [];
         $count = count($draft->items);
+        $runEnds = $this->printedContents->findRuns($draft->items);
         $position = 0;
 
         while ($position < $count) {
-            if (!$this->isEntry($draft->items[$position])) {
+            if (!isset($runEnds[$position])) {
                 $items[] = $draft->items[$position];
                 ++$position;
                 continue;
             }
 
-            $end = $position;
-            while ($end < $count && ($this->isEntry($draft->items[$end]) || ($end > $position && $this->startsAWrappedEntry($draft->items, $end)))) {
-                ++$end;
-            }
-
-            $run = array_slice($draft->items, $position, $end - $position);
-
-            if (count(array_filter($run, $this->isEntry(...))) < self::MIN_ENTRIES) {
-                array_push($items, ...$run);
-            } else {
-                $items[] = $this->blockOf($run, $this->takeTitle($items), $anchorsByKey, $anchorsByNumber);
-            }
-
-            $position = $end;
+            $run = array_slice($draft->items, $position, $runEnds[$position] - $position);
+            $items[] = $this->blockOf($run, $this->takeTitle($items), $anchorsByKey, $anchorsByNumber);
+            $position = $runEnds[$position];
         }
 
         return $draft->withItems($items);
-    }
-
-    private function isEntry(FlowItem $item): bool
-    {
-        return $item->line !== null && DotLeaderLine::isEntry($item->line->text);
-    }
-
-    /**
-     * A title too long for one line: the line without leader goes on in the next line, which carries the leader and
-     * stands on the same page at the same or a larger indentation.
-     *
-     * @param list<FlowItem> $items
-     */
-    private function startsAWrappedEntry(array $items, int $index): bool
-    {
-        $line = $items[$index]->line;
-        $next = $items[$index + 1] ?? null;
-
-        return $line !== null
-            && $next !== null
-            && $this->isEntry($next)
-            && $next->pageIndex === $items[$index]->pageIndex
-            && ($next->line?->left ?? 0.0) >= $line->left;
     }
 
     /**
@@ -135,23 +100,8 @@ final class TableOfContentsDetector implements StructureStage
     {
         $indentationLevels = $this->indentationLevels($run);
         $entries = [];
-        $wrappedStart = null;
 
-        foreach ($run as $item) {
-            $line = $item->line;
-            \assert($line !== null);
-
-            if (!$this->isEntry($item)) {
-                $wrappedStart = $line;
-                continue;
-            }
-
-            $firstLine = $wrappedStart ?? $line;
-            $text = DotLeaderLine::withoutLeaderAndPage($line->text);
-            if ($wrappedStart !== null) {
-                $text = $this->lineJoiner->join(trim($wrappedStart->text), $text);
-            }
-            $wrappedStart = null;
+        foreach ($this->printedContents->readEntries($run) as ['title' => $text, 'firstLine' => $firstLine]) {
             $number = HeadingNumber::parse($text);
 
             $entries[] = new TocEntry(
@@ -179,7 +129,7 @@ final class TableOfContentsDetector implements StructureStage
             if (!$previousWasWrappedStart) {
                 $lefts[] = $item->line?->left ?? 0.0;
             }
-            $previousWasWrappedStart = !$this->isEntry($item);
+            $previousWasWrappedStart = !$this->printedContents->isEntry($item);
         }
         $lefts = array_unique($lefts);
         sort($lefts);

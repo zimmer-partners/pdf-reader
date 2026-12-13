@@ -652,6 +652,51 @@ final class HeadingDetectorTest extends TestCase
         self::assertCount(2, $this->headings((new HeadingDetector())->apply($draft)));
     }
 
+    public function testOnlyALineThatRepeatsNumberAndTitleOfAnEntryIsAHeading(): void
+    {
+        $draft = $this->detect([
+            ...$this->tableOfContentsLines('1.1 Ausgangslage', '1.2 Ziele', '1.3 Antrag'),
+            LayoutBuilder::line('1.2 Ziele', 300.0),
+            LayoutBuilder::line('1.1 Vorgeschichte', 340.0),
+            LayoutBuilder::line('2.4 Antrag', 380.0),
+        ]);
+
+        self::assertSame([['1.2 Ziele', 2, 'section-1-2']], $this->headings($draft));
+    }
+
+    public function testAListedLineThatCouldBeAListItemIsLeftToTheLists(): void
+    {
+        $draft = $this->detect([
+            ...$this->tableOfContentsLines('1. Ausgangslage', '2. Ziele', '3. Antrag'),
+            LayoutBuilder::line('1. Ausgangslage', 300.0),
+        ]);
+
+        self::assertSame([], $this->headings($draft));
+    }
+
+    public function testTwoLinesWithDotLeadersAreNoTableOfContents(): void
+    {
+        $draft = $this->detect([
+            ...$this->tableOfContentsLines('1.1 Ausgangslage', '1.2 Ziele'),
+            LayoutBuilder::line('1.2 Ziele', 300.0),
+        ]);
+
+        self::assertSame([], $this->headings($draft));
+    }
+
+    /**
+     * @return list<LayoutLine>
+     */
+    private function tableOfContentsLines(string ...$titles): array
+    {
+        $lines = [];
+        foreach ($titles as $position => $title) {
+            $lines[] = LayoutBuilder::line($title . ' ........ 4', 100.0 + 20.0 * $position);
+        }
+
+        return $lines;
+    }
+
     /**
      * @param list<LayoutLine>   $lines
      * @param list<OutlineEntry> $outline
