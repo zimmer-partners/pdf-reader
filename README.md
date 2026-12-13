@@ -86,7 +86,6 @@ On the reference tables of the library corpus this reading finds 12 of 20 tables
 - **Large tables with footnotes and section headers.** In the large tables of bl-afp-2027-2030, footnotes and section headers stay rows of the table.
 - **Bilingual pages.** Pages that set German and French side by side (26.0645.01 pages 45 to 48) are not read cleanly.
 - **Goals tables.** A table of goals and measures can stay paragraphs (26.1326.01 page 28).
-- **Captions side by side.** Two captions of a few lines, side by side under two pictures, can be glued row by row (25.1827.01 page 29): the analysis calls so few rows unclear.
 - **Tables that TableBuilder refuses.** A wide table whose last cell holds a footnote number in the same text fragment, a table with a rotated tab letter in its header, amounts with a space as thousands separator, or cells such as `2025 - 2026` stays a paragraph per row: no text is lost, but there is no table. A drawing around such a table can then make `VectorFigureStage` take the page for a graphic and drop its text (a few pages of the budget of Basel-Stadt). Footnote numbers and tabs that stand as their own fragment right of a table (at most 25 pixels wide) are cut out of its rows; wider fragments are cells and stay.
 - A text-columns region can end one row too early when the last row of the right column is indented (a hanging indent), so that two columns are glued in that row.
 - The results depend on the poppler version, as everything else.
@@ -134,7 +133,7 @@ A project that passed `ColumnReading::Measured` drops the argument; its results 
 
 **Corpus tool:** `bin/corpus run` has no option `--columns` any more and `bin/corpus columns` no longer counts the columns of the old splitter. `run` structures every git state with that state's own standard reading, and a worker passed with `--worker` gets no fourth argument.
 
-**Known weaknesses:** footnotes and section headers stay rows of the large tables of bl-afp-2027-2030, the bilingual German and French pages of 26.0645.01 (45 to 48) are not read cleanly, the goals table of 26.1326.01 page 28 stays paragraphs, and two short captions side by side can be glued row by row (25.1827.01 page 29; the splitter reading of 2.2.0 read these two captions one after the other).
+**Known weaknesses:** footnotes and section headers stay rows of the large tables of bl-afp-2027-2030, the bilingual German and French pages of 26.0645.01 (45 to 48) are not read cleanly, and the goals table of 26.1326.01 page 28 stays paragraphs.
 
 ## Upgrading from 2.1.0
 
