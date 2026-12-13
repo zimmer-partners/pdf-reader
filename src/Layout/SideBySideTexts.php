@@ -44,6 +44,9 @@ final class SideBySideTexts
     private const string CONTINUATION_PATTERN = '/^\p{Ll}/u';
     private const string SENTENCE_END_PATTERN = '/[.:;!?]$/';
 
+    /** A line that ends with a hyphen right after a letter breaks a word ("150’000.-" and a dash on its own do not). */
+    private const string BROKEN_WORD_PATTERN = '/\p{L}-\s*$/u';
+
     /** A line that starts no more than this left of the piece above it lies below that piece. */
     private const float SAME_START_TOLERANCE_IN_PIXELS = 4.0;
 
@@ -153,8 +156,9 @@ final class SideBySideTexts
     }
 
     /**
-     * Whether a sentence goes on from one line to the next: the next line starts with a small letter below a piece of the
-     * line above that has not ended its sentence (also indented below it, as under a list item).
+     * Whether a sentence goes on from one line to the next, below a piece of the line above (also indented below it, as
+     * under a list item): that piece ends inside a word (a hyphen after a letter, also before a capital: "Basel-" /
+     * "Stadt"), or the next line starts with a small letter and that piece has not ended its sentence.
      *
      * @param list<non-empty-list<TextFragment>> $lines of one column
      */
@@ -162,19 +166,24 @@ final class SideBySideTexts
     {
         for ($index = 1; $index < count($lines); ++$index) {
             foreach ($lines[$index] as $fragment) {
-                if (preg_match(self::CONTINUATION_PATTERN, $fragment->text) !== 1) {
-                    continue;
-                }
-
-                if (array_any($lines[$index - 1], static fn(TextFragment $above): bool => $above->left <= $fragment->left + self::SAME_START_TOLERANCE_IN_PIXELS
-                    && $above->right >= $fragment->left
-                    && preg_match(self::SENTENCE_END_PATTERN, $above->text) !== 1)) {
+                if (array_any($lines[$index - 1], static fn(TextFragment $above): bool => self::liesBelow($fragment, $above) && self::goesOn($above->text, $fragment->text))) {
                     return true;
                 }
             }
         }
 
         return false;
+    }
+
+    private static function liesBelow(TextFragment $fragment, TextFragment $above): bool
+    {
+        return $above->left <= $fragment->left + self::SAME_START_TOLERANCE_IN_PIXELS && $above->right >= $fragment->left;
+    }
+
+    private static function goesOn(string $line, string $nextLine): bool
+    {
+        return preg_match(self::BROKEN_WORD_PATTERN, $line) === 1
+            || (preg_match(self::CONTINUATION_PATTERN, $nextLine) === 1 && preg_match(self::SENTENCE_END_PATTERN, $line) !== 1);
     }
 
     /**

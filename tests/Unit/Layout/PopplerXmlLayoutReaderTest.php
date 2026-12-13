@@ -107,19 +107,24 @@ final class PopplerXmlLayoutReaderTest extends TestCase
 
     public function testTwoCaptionsSideBySideAreReadOneAfterTheOther(): void
     {
-        // 25.1827.01, page 29: captions of two pictures; the right one ends with a short line.
-        self::markTestIncomplete('Known weakness since the splitter reading was removed: the column analysis calls these few rows unclear and leaves the two captions glued row by row.');
+        // 25.1827.01, page 29: captions of two pictures; both break a word at a line end, the right one before a capital.
         $layout = $this->reader->read($this->xml(<<<'XML'
             <fontspec id="0" size="10" family="Arial"/>
-            <text top="1131" left="54" width="371" height="13" font="0">Ausschnitt aus dem Freiraumversorgungsmodell der Stadt Basel</text>
-            <text top="1131" left="457" width="372" height="13" font="0">Ausschnitt Fokusgebiete Hitzeentwicklung (Quelle: Stadtklimakonzept</text>
-            <text top="1144" left="54" width="387" height="13" font="0">Freiräume) (Stand 2022): Die dunkelroten Bereiche zeigen eine</text>
+            <text top="1131" left="54" width="371" height="13" font="0">Ausschnitt aus dem Freiraumversorgungsmodell der Stadt Basel (öffentliche</text>
+            <text top="1131" left="457" width="372" height="13" font="0">Ausschnitt Fokusgebiete Hitzeentwicklung (Quelle: Stadtklimakonzept Basel-</text>
+            <text top="1144" left="54" width="387" height="13" font="0">Freiräume) (Stand 2022): Die dunkelroten Bereiche zeigen eine starke Unterver-</text>
             <text top="1144" left="457" width="61" height="13" font="0">Stadt, 2022)</text>
             <text top="1157" left="54" width="38" height="13" font="0">sorgung</text>
             XML));
 
         self::assertSame(
-            ['Ausschnitt aus dem Freiraumversorgungsmodell der Stadt Basel', 'Freiräume) (Stand 2022): Die dunkelroten Bereiche zeigen eine', 'sorgung', 'Ausschnitt Fokusgebiete Hitzeentwicklung (Quelle: Stadtklimakonzept', 'Stadt, 2022)'],
+            [
+                'Ausschnitt aus dem Freiraumversorgungsmodell der Stadt Basel (öffentliche',
+                'Freiräume) (Stand 2022): Die dunkelroten Bereiche zeigen eine starke Unterver-',
+                'sorgung',
+                'Ausschnitt Fokusgebiete Hitzeentwicklung (Quelle: Stadtklimakonzept Basel-',
+                'Stadt, 2022)',
+            ],
             array_map(static fn($line): string => $line->text, $layout->pages[0]->lines),
         );
     }
