@@ -33,6 +33,20 @@ final class MeasuredMarginsTest extends TestCase
         }
     }
 
+    public function testNumbersNearTheOuterEdgesThatStandAtOnePlaceOnlyStay(): void
+    {
+        $xml = (string) file_get_contents(__DIR__ . '/../../fixtures/layout/margins/gr-26.0720.01-bvb-gb-p5-p6-p11.xml');
+        $texts = [];
+
+        foreach (new PopplerXmlLayoutReader(ColumnReading::Measured)->read($xml)->pages as $page) {
+            array_push($texts, ...$this->textsOfLines($page));
+        }
+
+        // A tram line number in the first column of a table and a page number of the table of contents.
+        self::assertNotEmpty(preg_grep('/^2 Binningen Kronenplatz/', $texts));
+        self::assertNotEmpty(preg_grep('/Verwaltungsrat 8$/', $texts));
+    }
+
     public function testTheCellsRightOfTheEdgeWhereMostRowsOfATableEndStayInTheirRows(): void
     {
         $texts = $this->textsOfLines($this->readMeasured('bl-afp-2027-2030-p403.xml')[0]);
