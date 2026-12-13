@@ -48,6 +48,16 @@ Single pages cut out of the recorded `pdftohtml -xml` layouts of the corpus (`te
 | `layout/columns/bs-fkom-budget-2027-p7.xml` | report of the Finanzkommission on the budget 2027 (grosserrat.bs.ch), page 7 (one large table) |
 | `layout/columns/efd-oecd-qa-2023-04-p1.xml` | questions and answers of the Swiss Federal Finance Department on the OECD tax project (admin.ch), page 1 (one column) |
 
+## Pages of the right margin of tables (`layout/margins/`)
+
+Whole pages of the recorded `pdftohtml -xml -i` layouts of the corpus (`tests/Corpus/manifest.tsv`), cut by page with the fonts they use; the links are removed. Poppler 26.10. The documents are public.
+
+| File | Source and what it shows |
+| --- | --- |
+| `layout/margins/bs-budget-2027-p47-p49.xml` | budget 2027 of the canton Basel-Stadt (media.bs.ch), pages 47 and 49: tables with footnote references right of the rows and the tab "PD" of the department in the right margin of both pages, drawn twice |
+| `layout/margins/bs-budget-2027-p126.xml` | same document, page 126: a table of indicators whose last columns stand right of the edge where most rows of the region end |
+| `layout/margins/bl-afp-2027-2030-p403.xml` | Aufgaben- und Finanzplan 2027-2030 of the canton Basel-Landschaft, page 403 (landscape): a table of participations whose last columns are filled in few rows |
+
 ## Layout pages of the page number analysis (`layout/pages/`)
 
 Runs of pages cut out of the recorded `pdftohtml -xml` layouts of the corpus (`tests/Corpus/manifest.tsv`; document id and the PDF pages in the file name `<document id>-p<first>-p<last>.xml`). Only the text fragments in the header and footer zone (the top and bottom 12 % of the page height, as the analysis reads them) are kept, with the `fontspec` elements they use and the page elements as they are; the body text is cut away to keep the files small. Poppler 26.10. The documents are public.

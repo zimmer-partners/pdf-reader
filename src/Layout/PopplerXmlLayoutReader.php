@@ -78,10 +78,11 @@ final class PopplerXmlLayoutReader
         }
 
         $pages = [];
+        $marginLabelIds = $regionsOfPages === [] ? [] : PageMarginLabels::findIdsOfRecurringLabels($fragmentPages);
 
         foreach ($fragmentPages as $index => $page) {
             $rows = isset($regionsOfPages[$index])
-                ? MeasuredRows::of($page, $regionsOfPages[$index])
+                ? MeasuredRows::of($page, $regionsOfPages[$index], $marginLabelIds)
                 : (new ColumnBandSplitter())->split(FragmentRows::of($page->fragments));
             $regions = $regionsOfPages[$index] ?? [];
             $lines = array_map(fn(array $row): LayoutLine => $this->lineOfRow($row, $this->findTextCellEdgesAt($row, $regions)), $rows);

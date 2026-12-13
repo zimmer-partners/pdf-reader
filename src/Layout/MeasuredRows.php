@@ -25,10 +25,31 @@ final class MeasuredRows
 
     /**
      * @param list<Region> $regions the regions of the page as ColumnAnalysis returns them
+     * @param array<int, true> $droppedFragmentIds object ids of the fragments that are no text of the page (the labels
+     *                                             of its margin); the regions were measured with them
      *
      * @return list<non-empty-list<TextFragment>>
      */
-    public static function of(PageFragments $page, array $regions): array
+    public static function of(PageFragments $page, array $regions, array $droppedFragmentIds = []): array
+    {
+        $rows = self::ofPage($page, $regions);
+
+        if ($droppedFragmentIds === []) {
+            return $rows;
+        }
+
+        $isKept = static fn(TextFragment $fragment): bool => !isset($droppedFragmentIds[spl_object_id($fragment)]);
+        $keptRows = array_map(static fn(array $row): array => array_values(array_filter($row, $isKept)), $rows);
+
+        return array_values(array_filter($keptRows, static fn(array $row): bool => $row !== []));
+    }
+
+    /**
+     * @param list<Region> $regions
+     *
+     * @return list<non-empty-list<TextFragment>>
+     */
+    private static function ofPage(PageFragments $page, array $regions): array
     {
         $gutterX = self::findGutterOfSpread($regions);
 
