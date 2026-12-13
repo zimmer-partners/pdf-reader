@@ -141,10 +141,12 @@ final class MeasuredRows
         // A reference is set smaller than the text, or it stands in a column of references of its own.
         $isSetApart = static fn(TextFragment $fragment): bool => $fragment->height <= self::MAX_REFERENCE_HEIGHT_SHARE * $textHeight
             || self::standsInAColumnOfReferences($fragment, $fragments, $looksLikeAReference);
+        $isReference = static fn(TextFragment $fragment): bool => $looksLikeAReference($fragment) && $isSetApart($fragment);
         $rightEdges = [];
 
         foreach ($rows as $row) {
-            $others = array_filter($row, static fn(TextFragment $fragment): bool => !$looksLikeAReference($fragment));
+            // Short values of the text's own size count here: they end where the columns of the table end.
+            $others = array_filter($row, static fn(TextFragment $fragment): bool => !$isReference($fragment));
 
             if ($others !== []) {
                 $rightEdges[] = max(array_map(static fn(TextFragment $fragment): float => $fragment->right, $others));
@@ -158,7 +160,7 @@ final class MeasuredRows
         $bodyRight = self::findMedianOf($rightEdges);
 
         return array_map(static fn(array $row): array => array_map(
-            static fn(TextFragment $fragment): TextFragment => $looksLikeAReference($fragment) && $isSetApart($fragment) && $fragment->left > $bodyRight + self::MARGIN_GAP_IN_PIXELS
+            static fn(TextFragment $fragment): TextFragment => $isReference($fragment) && $fragment->left > $bodyRight + self::MARGIN_GAP_IN_PIXELS
                 ? $fragment->asMarginReference()
                 : $fragment,
             $row,

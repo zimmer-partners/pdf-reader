@@ -57,6 +57,7 @@ Whole pages of the recorded `pdftohtml -xml -i` layouts of the corpus (`tests/Co
 | `layout/margins/bs-budget-2027-p47-p49.xml` | budget 2027 of the canton Basel-Stadt (media.bs.ch), pages 47 and 49: tables with footnote references right of the rows and the tab "PD" of the department in the right margin of both pages, drawn twice |
 | `layout/margins/bs-budget-2027-p126.xml` | same document, page 126: a table of indicators whose last columns stand right of the edge where most rows of the region end |
 | `layout/margins/gr-26.0720.01-bvb-gb-p5-p6-p11.xml` | annual report of the Basler Verkehrs-Betriebe (grosserrat.bs.ch, 26.0720.01), pages 5, 6 and 11 (spreads): page numbers of the table of contents at the right edge and tram line numbers at the left edge, each at its own place |
+| `layout/margins/bs-budget-2027-p219.xml` | same document as `bs-budget-2027-p307.xml`, page 219: footnote marks beside values inside the table |
 | `layout/margins/bs-budget-2027-p307.xml` | same document, page 307: two tables in shaded boxes (the boxes are those SvgDrawingReader finds in the drawing of the page) |
 | `layout/margins/bl-afp-2027-2030-p356.xml` | same document, page 356: footnote references set as large as the text, in a narrow column "B" right of the values |
 | `layout/margins/bl-afp-2027-2030-p403.xml` | Aufgaben- und Finanzplan 2027-2030 of the canton Basel-Landschaft, page 403 (landscape): a table of participations whose last columns are filled in few rows |

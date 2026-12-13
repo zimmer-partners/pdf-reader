@@ -9,6 +9,7 @@ use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutPage;
+use PdfReader\Layout\LayoutRun;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Profile\ColumnReading;
@@ -93,6 +94,15 @@ final class MeasuredMarginsTest extends TestCase
         self::assertCount(1, $rows);
         $last = $rows[0]->runs[count($rows[0]->runs) - 1];
         self::assertSame(['1', true], [$last->text, $last->isMarginReference]);
+    }
+
+    public function testAFootnoteMarkBesideAValueInsideTheTableIsNoReferenceOfTheMargin(): void
+    {
+        $lines = $this->readMeasured('bs-budget-2027-p219.xml')[0]->lines;
+        $rows = array_values(array_filter($lines, static fn(LayoutLine $line): bool => str_starts_with($line->text, 'Inkasso-Strafbefehle')));
+
+        self::assertCount(1, $rows);
+        self::assertSame([], array_values(array_filter($rows[0]->runs, static fn(LayoutRun $run): bool => $run->isMarginReference)));
     }
 
     /**
