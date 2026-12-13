@@ -90,6 +90,32 @@ final class TextCellTableDetectorTest extends TestCase
         self::assertStringStartsWith('2 unverändert', $rows[2]->cells[1]->text);
     }
 
+    /**
+     * 26.5225.02, page 5: the column of the labels is narrower than a column of paragraphs, the drawn rules show the
+     * table.
+     */
+    public function testADrawnGridWithANarrowColumnOfLabelsIsReadAsATable(): void
+    {
+        $rows = $this->tableRowsWithRules('gr-26.5225.02-p5', 'gr-26.5225.02-page-5');
+
+        self::assertSame(['Vom Interpellanten gewünschte Elemente:', 'Taxi-Modelle', 'Uber-Modell (T&C 2023)'], $this->textsOf($rows[0]));
+        self::assertSame('Kontrollmechanismen', $rows[array_key_last($rows) - 1]->cells[0]->text);
+        self::assertStringStartsWith('Kontrolle der Kantonspolizei', $rows[array_key_last($rows) - 1]->cells[2]->text);
+    }
+
+    /**
+     * 26.5225.02, page 2: pdftohtml wrote "Eigenes Fahrzeug" and "digitale Plattform (App)", the texts of two cells, as
+     * one fragment across the drawn rule between them.
+     */
+    public function testAFragmentAcrossADrawnRuleIsCutIntoItsTwoCells(): void
+    {
+        $rows = $this->tableRowsWithRules('gr-26.5225.02-p2', 'gr-26.5225.02-page-2');
+
+        self::assertSame(['Modell', 'Erwerbsform', 'Betriebsform', 'Vermittlung'], $this->textsOf($rows[0]));
+        self::assertSame(['Plattformbasierte Fahrer (Uber, Bolt u.a.)', 'unselbständige Erwerbstätigkeit', 'Eigenes Fahrzeug', 'digitale Plattform (App)'], $this->textsOf($rows[4]));
+        self::assertCount(5, $rows);
+    }
+
     public function testEveryRuleOfADrawnGridEndsARow(): void
     {
         // 24.1692.01, page 29: the long paragraphs of the rows abut, without any gap.
@@ -293,6 +319,14 @@ final class TextCellTableDetectorTest extends TestCase
         self::assertCount(1, $tables);
 
         return $tables[0]->block->rows ?? [];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function textsOf(TableRow $row): array
+    {
+        return array_map(static fn(TableCell $cell): string => $cell->text, $row->cells);
     }
 
     private function draftOf(string $name): StructureDraft

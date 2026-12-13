@@ -34,9 +34,10 @@ use PdfReader\Layout\LayoutRun;
  * - a cell would hold a bullet list (a form of labels and values, where the list is the value; a table cell holds
  *   paragraphs, not list items: lettered and numbered subitems of a legal text are paragraphs, bullets are not).
  *
- * A region that a drawn grid holds is only refused for the first of these (its rules are the evidence that it is a
- * table): a form of the grid may hold bullet lists, rows with text in one column are its rows and a single row is a
- * table. A data grid (columns closer than a paragraph needs) is refused and goes on to the following stages.
+ * A region that a drawn grid holds is only refused for a run that does not fit its columns (its rules are the evidence
+ * that it is a table): a form of the grid may hold bullet lists, rows with text in one column are its rows and a single
+ * row is a table. A grid whose columns are closer than paragraphs need is read when it is a table of text (a narrow
+ * column of labels); a grid of amounts is refused and goes on to the following stages.
  *
  * Known limit: the row boundary is a gap in all columns, so a paragraph that only the other column continues over a
  * gap of the first stays one row, and two paragraphs on top of each other in one column that the other column does not
@@ -56,6 +57,9 @@ final class TextCellRows
     /** The gaps below this share of the line height are the second line of a row (a centred cell), no pitch. */
     private const MIN_PITCH_IN_LINE_HEIGHTS = 0.6;
     private const SAME_PITCH_TOLERANCE = 1.5;
+    /** A cell of values: digits and signs, no letters. */
+    private const string VALUE_PATTERN = '/^\P{L}*\d\P{L}*$/u';
+    private const float MAX_SHARE_OF_VALUE_CELLS_IN_A_TABLE_OF_TEXT = 0.4; // tuned on the drawn grids of the corpus only
 
     public function __construct(private readonly LineJoiner $lineJoiner) {}
 
@@ -103,7 +107,8 @@ final class TextCellRows
      */
     public function cutLinesIntoRowsOfCells(array $lines, array $columnLefts, array $rowBoundaries = [], bool $isRuledGrid = false): ?array
     {
-        $cellLines = $this->hasRoomForParagraphs($columnLefts) ? $this->assignToColumns($lines, $columnLefts) : null;
+        $hasRoom = $this->hasRoomForParagraphs($columnLefts);
+        $cellLines = $hasRoom || $isRuledGrid ? $this->assignToColumns($lines, $columnLefts) : null;
 
         if ($cellLines === null || $lines === []) {
             return null;
@@ -114,11 +119,41 @@ final class TextCellRows
         $rows = $this->groupIntoRows($cellLines, $pitch, $rowBoundaries, $isRuledGrid);
         $isRefused = !$isRuledGrid && ($this->hasBulletList($rows) || !$this->looksLikeATable($rows, count($columnLefts)));
 
-        if (count($rows) < ($isRuledGrid ? 1 : self::MIN_ROWS) || $isRefused) {
+        if (count($rows) < ($isRuledGrid ? 1 : self::MIN_ROWS) || $isRefused || (!$hasRoom && !$this->looksLikeANarrowTableOfText($rows))) {
             return null;
         }
 
         return array_map(fn(array $rowColumns): array => $this->buildCells($rowColumns, $columnLefts, $pitch), $rows);
+    }
+
+    /**
+     * Whether the rows of a drawn grid whose columns are narrow are a table of text: at least two rows with text in two
+     * columns, and fewer than 0.4 of the cells right of the first column hold values only. A grid of amounts is read
+     * by the reading of amount tables, a box of column titles goes with the rows below it.
+     *
+     * @param list<array<int, list<array{top: float, height: float, runs: list<LayoutRun>}>>> $rows
+     */
+    private function looksLikeANarrowTableOfText(array $rows): bool
+    {
+        $rowsWithTwoColumns = 0;
+        $cells = 0;
+        $valueCells = 0;
+
+        foreach ($rows as $row) {
+            $rowsWithTwoColumns += count($row) >= 2 ? 1 : 0;
+
+            foreach ($row as $column => $cellLines) {
+                if ($column === 0) {
+                    continue;
+                }
+
+                $text = implode(' ', array_map(fn(array $cellLine): string => $this->textOf($cellLine['runs']), $cellLines));
+                ++$cells;
+                $valueCells += preg_match(self::VALUE_PATTERN, $text) === 1 ? 1 : 0;
+            }
+        }
+
+        return $rowsWithTwoColumns >= self::MIN_ROWS_WITH_TEXT_IN_TWO_COLUMNS && $valueCells < self::MAX_SHARE_OF_VALUE_CELLS_IN_A_TABLE_OF_TEXT * $cells;
     }
 
     /**

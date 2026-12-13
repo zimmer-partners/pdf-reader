@@ -19,9 +19,9 @@ namespace PdfReader\Layout;
  * A region has a grid when in every gutter a vertical rule covers at least 0.6 of its height, and along that rule at
  * least two horizontal rules cross every column of the grid. It stays as it is when no row of the grid holds text in
  * two columns, or when a piece of text of the grid spans a rule (two cells that pdftohtml wrote as one fragment) or lies
- * outside it. A data grid, whose columns lie closer than a table of text cells allows, may hold such a piece: the reading
- * of text cells refuses it anyway and its rows stay whole for the reading of amount tables. The thresholds are chosen on
- * the library corpus and the documents of bs-docs only.
+ * outside it. A grid whose columns lie closer than paragraphs need may hold such a piece: GridCellFragments cuts it at
+ * the rule, and the reading of text cells decides whether the grid is a table of text or goes to the reading of amount
+ * tables. The thresholds are chosen on the library corpus and the documents of bs-docs only.
  *
  * Pages that are double-page spreads are not refined: the reading of the tables skips their halves.
  *
@@ -279,7 +279,8 @@ final class RuledGridRefiner
 
     /**
      * The columns between the edges; an empty one stays a column (a cell that is empty in every row), unless it is so
-     * narrow that two lines of one border made it. A piece of text belongs to the column that holds its middle.
+     * narrow that two lines of one border made it. A piece of text belongs to the column that holds its middle; where a
+     * column starts is measured on the pieces within it only (one that spans a rule starts in the column left of it).
      *
      * @param non-empty-list<float>        $edges
      * @param non-empty-list<TextFragment> $fragments
@@ -293,7 +294,7 @@ final class RuledGridRefiner
         foreach ($fragments as $fragment) {
             $column = $this->findColumnAt(($fragment->left + $fragment->right) / 2, $edges);
 
-            if ($column !== null) {
+            if ($column !== null && $fragment->left >= $edges[$column] - self::RULE_TOLERANCE_IN_PIXELS) {
                 $leftsOfText[$column] = min($leftsOfText[$column] ?? INF, $fragment->left);
             }
         }

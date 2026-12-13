@@ -49,6 +49,7 @@ Single pages cut out of the recorded `pdftohtml -xml` layouts of the corpus (`te
 | `layout/columns/efd-oecd-qa-2023-04-p1.xml` | questions and answers of the Swiss Federal Finance Department on the OECD tax project (admin.ch), page 1 (one column) |
 | `layout/columns/gr-25.2044.01-p11.xml` | 25.2044.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100412/000000412290.pdf), page 11: a caption beside a box of text, a short region without recurring edges |
 | `layout/columns/bl-afp-2027-2030-p160.xml` | Aufgaben- und Finanzplan 2027-2030 of the canton Basel-Landschaft, page 160: a table of projects (name, year, status marks) without rules |
+| `layout/columns/gr-26.5225.02-p2.xml`, `-p5.xml`, `svg/gr-26.5225.02-page-2.svg`, `-page-5.svg` | 26.5225.02 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100413/000000413102.pdf), pages 2 and 5: ruled tables with a narrow column, texts of two cells written as one fragment; the glyphs are removed from the drawings; poppler 26.10 |
 
 ## Pages of the right margin of tables (`layout/margins/`)
 

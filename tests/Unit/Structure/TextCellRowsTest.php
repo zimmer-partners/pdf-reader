@@ -229,14 +229,25 @@ final class TextCellRowsTest extends TestCase
         self::assertSame('• Die Prozesse', $rows[1][1]->text);
     }
 
-    public function testADrawnGridOfNarrowColumnsIsStillRefused(): void
+    public function testADrawnGridOfAmountsWithNarrowColumnsIsStillRefused(): void
+    {
+        $lines = [];
+        foreach ([100.0, 130.0, 160.0] as $top) {
+            $lines[] = LayoutBuilder::lineWithRuns([['Total', 100.0, 140.0], ["1'234", 170.0, 210.0]], $top);
+        }
+
+        self::assertNull($this->rows->cutLinesIntoRowsOfCells($lines, [100.0, 170.0], [115.0, 145.0], isRuledGrid: true));
+    }
+
+    public function testADrawnGridOfTextWithNarrowColumnsIsReadUnlessItIsOneRowOfColumnTitles(): void
     {
         $lines = [];
         foreach ([100.0, 130.0, 160.0] as $top) {
             $lines[] = LayoutBuilder::lineWithRuns([['Hoch', 100.0, 140.0], ['Mittel', 170.0, 210.0]], $top);
         }
 
-        self::assertNull($this->rows->cutLinesIntoRowsOfCells($lines, [100.0, 170.0], [115.0, 145.0], isRuledGrid: true));
+        self::assertCount(3, $this->rows->cutLinesIntoRowsOfCells($lines, [100.0, 170.0], [115.0, 145.0], isRuledGrid: true) ?? []);
+        self::assertNull($this->rows->cutLinesIntoRowsOfCells([$lines[0]], [100.0, 170.0], [90.0, 115.0], isRuledGrid: true));
     }
 
     public function testALineThatEndsInAHyphenIsJoinedWithTheNextLineOfItsCell(): void

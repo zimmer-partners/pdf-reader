@@ -69,18 +69,21 @@ final class PopplerXmlLayoutReader
         [$fragmentPages, $outline] = $this->readDocument($xml);
         $regionsOfPages = $this->columnReading === ColumnReading::Measured ? new ColumnAnalysis($this->conventions)->analyse($fragmentPages) : [];
         $shortfall = null;
+        $rulesOfPages = [];
         $candidatePages = $this->findPagesThatNeedRules($regionsOfPages);
 
         if ($readRules !== null && $candidatePages !== []) {
             $rules = $readRules($candidatePages);
             $shortfall = $rules instanceof RulesShortfall ? $rules : null;
-            $regionsOfPages = is_array($rules) ? $this->refineByRules($fragmentPages, $regionsOfPages, $rules) : $regionsOfPages;
+            $rulesOfPages = is_array($rules) ? $rules : [];
+            $regionsOfPages = $this->refineByRules($fragmentPages, $regionsOfPages, $rulesOfPages);
         }
 
         $pages = [];
+        $pagesOfLines = $this->cutAtGridRules($fragmentPages, $regionsOfPages, $rulesOfPages);
         $marginLabelIds = $regionsOfPages === [] ? [] : PageMarginLabels::findIdsOfRecurringLabels($fragmentPages);
 
-        foreach ($fragmentPages as $index => $page) {
+        foreach ($pagesOfLines as $index => $page) {
             $rows = isset($regionsOfPages[$index])
                 ? MeasuredRows::of($page, $regionsOfPages[$index], $marginLabelIds)
                 : (new ColumnBandSplitter())->split(FragmentRows::of($page->fragments));
@@ -112,6 +115,27 @@ final class PopplerXmlLayoutReader
                 : $regions,
             array_keys($regionsOfPages),
             $regionsOfPages,
+        );
+    }
+
+    /**
+     * The pages that the lines are built from: the texts of two cells of a ruled grid that pdftohtml wrote as one are
+     * cut at the drawn rule between them.
+     *
+     * @param list<PageFragments>   $fragmentPages
+     * @param list<list<Region>>    $regionsOfPages
+     * @param array<int, PageRules> $rulesOfPages
+     *
+     * @return list<PageFragments>
+     */
+    private function cutAtGridRules(array $fragmentPages, array $regionsOfPages, array $rulesOfPages): array
+    {
+        return array_map(
+            static fn(int $pageIndex, PageFragments $page): PageFragments => isset($rulesOfPages[$pageIndex])
+                ? GridCellFragments::cut($page, $regionsOfPages[$pageIndex] ?? [], $rulesOfPages[$pageIndex])
+                : $page,
+            array_keys($fragmentPages),
+            $fragmentPages,
         );
     }
 
