@@ -137,10 +137,10 @@ final class MeasuredRows
         $textHeight = self::findMedianOf(array_map(static fn(TextFragment $fragment): float => $fragment->height, array_merge(...$rows)));
         $looksLikeAReference = static fn(TextFragment $fragment): bool => $fragment->right - $fragment->left <= self::MAX_REFERENCE_WIDTH_IN_PIXELS
             && preg_match(self::REFERENCE_PATTERN, $fragment->text) === 1;
-        $valueRightEdges = self::findRightEdgesOfValues(array_merge(...$rows), $looksLikeAReference);
-        // A reference is set smaller than the text, or it stands in a column of its own, where no value ends.
+        $fragments = array_merge(...$rows);
+        // A reference is set smaller than the text, or it stands in a column of references of its own.
         $isSetApart = static fn(TextFragment $fragment): bool => $fragment->height <= self::MAX_REFERENCE_HEIGHT_SHARE * $textHeight
-            || array_filter($valueRightEdges, static fn(float $edge): bool => abs($edge - $fragment->right) <= self::SAME_EDGE_TOLERANCE_IN_PIXELS) === [];
+            || self::standsInAColumnOfReferences($fragment, $fragments, $looksLikeAReference);
         $rightEdges = [];
 
         foreach ($rows as $row) {
@@ -166,16 +166,39 @@ final class MeasuredRows
     }
 
     /**
-     * @param list<TextFragment> $fragments
-     * @param \Closure(TextFragment): bool $looksLikeAReference
+     * Whether the fragments that end where this one ends number the notes: no value ends there, and their numbers count
+     * on from one to the next (a new table may start again at 1). The values of a last column, however small, repeat and
+     * jump.
      *
-     * @return list<float> the right edges of the fragments that are values (digits and no letters) and no references
+     * @param list<TextFragment> $fragments the fragments of the table from top to bottom
+     * @param \Closure(TextFragment): bool $looksLikeAReference
      */
-    private static function findRightEdgesOfValues(array $fragments, \Closure $looksLikeAReference): array
+    private static function standsInAColumnOfReferences(TextFragment $fragment, array $fragments, \Closure $looksLikeAReference): bool
     {
-        $values = array_filter($fragments, static fn(TextFragment $fragment): bool => !$looksLikeAReference($fragment) && preg_match(self::VALUE_PATTERN, $fragment->text) === 1);
+        $numbers = [];
 
-        return array_values(array_map(static fn(TextFragment $fragment): float => $fragment->right, $values));
+        foreach ($fragments as $other) {
+            if (abs($other->right - $fragment->right) > self::SAME_EDGE_TOLERANCE_IN_PIXELS) {
+                continue;
+            }
+
+            if ($looksLikeAReference($other)) {
+                preg_match_all('/\d+/', $other->text, $matches);
+                array_push($numbers, ...array_map('intval', $matches[0]));
+            } elseif (preg_match(self::VALUE_PATTERN, $other->text) === 1) {
+                return false;
+            }
+        }
+
+        for ($i = 1; $i < count($numbers); ++$i) {
+            $startsAgain = $numbers[$i] === 1 && $numbers[$i - 1] > 1;
+
+            if ($numbers[$i] !== $numbers[$i - 1] + 1 && !$startsAgain) {
+                return false;
+            }
+        }
+
+        return count($numbers) > 1 || $numbers === [1];
     }
 
     /**
