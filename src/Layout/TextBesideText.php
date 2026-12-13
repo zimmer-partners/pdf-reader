@@ -15,7 +15,7 @@ namespace PdfReader\Layout;
 final class TextBesideText
 {
     /** Rows of words on each side: a framed table of the corpus has at least this many. */
-    private const MIN_ROWS_ON_EACH_SIDE = 4;
+    private const MIN_ROWS_ON_EACH_SIDE = 3;
 
     private const TWO_WORDS_PATTERN = '/\p{L}{2}.*\s.*\p{L}{2}/u';
 

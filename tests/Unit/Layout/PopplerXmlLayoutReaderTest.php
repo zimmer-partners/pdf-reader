@@ -544,6 +544,7 @@ final class PopplerXmlLayoutReaderTest extends TestCase
     {
         yield 'bilingual, German and French' => ['gr-26.0645.01-p47'];
         yield 'framed table of the old and the new law' => ['gr-24.1391.01-p13'];
+        yield 'small framed box of a proposal and an amendment' => ['gr-26.0508.02-p6'];
     }
 
     public function testAsksForNoRulesForAPageWithoutColumns(): void
