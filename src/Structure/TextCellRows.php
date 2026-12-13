@@ -57,6 +57,7 @@ final class TextCellRows
     /** The gaps below this share of the line height are the second line of a row (a centred cell), no pitch. */
     private const MIN_PITCH_IN_LINE_HEIGHTS = 0.6;
     private const SAME_PITCH_TOLERANCE = 1.5;
+    private const string SMALL_LETTER_PATTERN = '/^\p{Ll}/u';
     /** A cell of values: digits and signs, no letters. */
     private const string VALUE_PATTERN = '/^\P{L}*\d\P{L}*$/u';
     private const float MAX_SHARE_OF_VALUE_CELLS_IN_A_TABLE_OF_TEXT = 0.4; // tuned on the drawn grids of the corpus only
@@ -315,7 +316,7 @@ final class TextCellRows
             $isBelowARule = $previousCentre !== null && $this->hasRuleBetween($rowBoundaries, $previousCentre, $centre);
             $startsRow = $previousTop === null
                 || $isBelowARule
-                || $this->isParagraphGap($this->distanceBelow($previousTop, $previousHeight, $cellLine['top'], $cellLine['height']), $pitch, $cellLine['height'])
+                || ($this->isParagraphGap($this->distanceBelow($previousTop, $previousHeight, $cellLine['top'], $cellLine['height']), $pitch, $cellLine['height']) && !$this->goesOnASentence($cellLine['columns'], $current))
                 || ($index === 1 && $this->isBold($cellLines[0]['columns']) && !$this->isBold($cellLine['columns']))
                 || ($index === 1 && $isRuledGrid && $this->isTitleAboveLists($cellLines[0]['columns'], $cellLine['columns']));
             $previousTop = $cellLine['top'];
@@ -340,6 +341,37 @@ final class TextCellRows
         }
 
         return $rows;
+    }
+
+    /**
+     * Whether the line below goes on the sentence of the line above: it starts with a small letter (and is no subitem
+     * "a) ...") and the sentence above has not ended. A single word is no running text ("unverändert" is a whole cell).
+     */
+    private function isSentenceGoingOn(string $above, string $below): bool
+    {
+        return str_contains($above, ' ') && str_contains($below, ' ') && preg_match(self::SMALL_LETTER_PATTERN, $below) === 1
+            && ListMarker::parse($below) === null && !SentenceEnd::isAt($above);
+    }
+
+    /**
+     * Whether a column of the line goes on a sentence of its cell in the row above. No row ends inside a sentence; the
+     * gap is then one of the other columns.
+     *
+     * @param array<int, list<LayoutRun>>                                                  $columns
+     * @param array<int, list<array{top: float, height: float, runs: list<LayoutRun>}>> $current the row above
+     */
+    private function goesOnASentence(array $columns, array $current): bool
+    {
+        foreach ($columns as $column => $runs) {
+            $cellAbove = $current[$column] ?? [];
+            $lastLine = $cellAbove[array_key_last($cellAbove) ?? 0] ?? null;
+
+            if ($lastLine !== null && $this->isSentenceGoingOn($this->textOf($lastLine['runs']), $this->textOf($runs))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -497,6 +529,7 @@ final class TextCellRows
         $allItalic = $cellLines !== [];
         $previousTop = null;
         $previousHeight = 0.0;
+        $previousLineText = '';
 
         foreach ($cellLines as $cellLine) {
             $lineText = $this->textOf($cellLine['runs']);
@@ -504,7 +537,8 @@ final class TextCellRows
             // A bullet of a symbol font is written as "•": the document model would drop it, and the line break with it.
             $lineText = $marker?->style === 'bullet' ? ListMarker::BULLET . ' ' . $marker->text : $lineText;
             $isNewParagraph = $previousTop !== null
-                && ($this->isParagraphGap($this->distanceBelow($previousTop, $previousHeight, $cellLine['top'], $cellLine['height']), $pitch, $cellLine['height']) || $marker?->style === 'bullet');
+                && (($this->isParagraphGap($this->distanceBelow($previousTop, $previousHeight, $cellLine['top'], $cellLine['height']), $pitch, $cellLine['height'])
+                    && !$this->isSentenceGoingOn($previousLineText, $lineText)) || $marker?->style === 'bullet');
             $text = match (true) {
                 $previousTop === null => $lineText,
                 $isNewParagraph => $text . "\n" . $lineText,
@@ -512,6 +546,7 @@ final class TextCellRows
             };
             $previousTop = $cellLine['top'];
             $previousHeight = $cellLine['height'];
+            $previousLineText = $lineText;
 
             foreach ($cellLine['runs'] as $run) {
                 $allBold = $allBold && $run->bold;

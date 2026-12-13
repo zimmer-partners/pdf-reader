@@ -116,6 +116,23 @@ final class TextCellTableDetectorTest extends TestCase
         self::assertCount(5, $rows);
     }
 
+    /**
+     * 25.0711.01, page 18: the lower box is one row of two cells; a gap between the paragraphs of the left cell falls
+     * inside a sentence of the right one.
+     */
+    public function testNoRowOfADrawnGridEndsInsideASentence(): void
+    {
+        $xml = (string) file_get_contents(__DIR__ . '/../../fixtures/layout/columns/gr-25.0711.01-p18.xml');
+        $svg = (string) file_get_contents(__DIR__ . '/../../fixtures/svg/gr-25.0711.01-page-18.svg');
+        $layout = new PopplerXmlLayoutReader(ColumnReading::Measured)->read($xml, static fn(): array => [0 => (new SvgDrawingReader())->readRuledLines($svg)]);
+        $result = $this->detector()->apply(StructureDraft::fromLayout($layout));
+        $tables = array_values(array_filter($result->items, static fn(FlowItem $item): bool => $item->block?->kind === BlockKind::Table));
+        $rows = $tables[1]->block->rows ?? [];
+
+        self::assertCount(1, $rows);
+        self::assertStringContainsString('berücksichtigen alle Gebäude mit einem Schadensgrad von 2 oder mehr.', $rows[0]->cells[1]->text);
+    }
+
     public function testEveryRuleOfADrawnGridEndsARow(): void
     {
         // 24.1692.01, page 29: the long paragraphs of the rows abut, without any gap.
