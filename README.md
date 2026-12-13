@@ -62,10 +62,13 @@ Words are quoted, so they may contain characters of regular expressions. An inva
 
 ## Headings
 
-A line is a heading by its style (larger than the body text, or bold), its number or a bookmark of the PDF. Two rules look beyond the single line:
+A line is a heading by its style (larger than the body text, or bold) or by a bookmark of the PDF; the number of such a heading gives its level. Three rules look beyond the single line:
 
-- A line that continues the line above it is no heading, however it is set: the rest of a hyphenated word, or the next line of a bullet item.
-- A numbered line set like the body text is a heading when the printed table of contents (lines with dot leaders and page numbers) lists the same number and title; the number gives the level. This finds headings in a bold font that `pdftohtml` does not report. A line that could be a list item (`1. Ausgangslage`) is left to the list detection.
+- A line that continues the line above it (close below it and overlapping it sideways) is not a heading by its style: the rest of a hyphenated word, or the next line of a bullet item.
+- A numbered line set like the body text is a heading when a printed table of contents (at least three lines with dot leaders and page numbers) lists the same number and title; the number gives the level. This finds headings in a bold font that `pdftohtml` does not report. A line that could be a list item (`1. Ausgangslage`) is left to the list detection, and a list under the title of a list of figures, tables or attachments counts for nothing.
+- No line inside a table of contents is a heading.
+
+Related for paragraphs: a line that begins with a raised small number (1 to 99, the clause of a law or a note) starts a new paragraph, unless a word is hyphenated before it.
 
 ## Column reading
 
