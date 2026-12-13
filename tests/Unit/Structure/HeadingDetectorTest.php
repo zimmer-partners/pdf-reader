@@ -743,6 +743,17 @@ final class HeadingDetectorTest extends TestCase
         self::assertContains('2.1 Ziele', array_column($this->headings((new HeadingDetector())->apply(StructureDraft::fromLayout($layout))), 0));
     }
 
+    public function testAListOfFiguresIsNoEvidenceForHeadings(): void
+    {
+        $draft = $this->detect([
+            LayoutBuilder::line('Abbildungsverzeichnis', 60.0),
+            ...$this->tableOfContentsLines('1.1 Ausgangslage', '1.2 Ziele', '1.3 Antrag'),
+            LayoutBuilder::line('1.2 Ziele', 300.0),
+        ]);
+
+        self::assertSame([], $this->headings($draft));
+    }
+
     /**
      * @return list<LayoutLine>
      */

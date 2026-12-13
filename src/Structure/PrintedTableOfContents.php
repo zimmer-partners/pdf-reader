@@ -15,6 +15,7 @@ use PdfReader\Layout\LayoutLine;
 final class PrintedTableOfContents
 {
     private const MIN_ENTRIES = 3;
+    private const FIGURE_OR_ATTACHMENT_LIST_TITLE_PATTERN = '/^(?:Abbildungs|Tabellen|Anhangs?|Beilagen)verzeichnis$|^(?:Abbildungen|Tabellen|Anhänge|Beilagen)$/u';
 
     private readonly LineJoiner $lineJoiner;
 
@@ -53,6 +54,16 @@ final class PrintedTableOfContents
         }
 
         return $runs;
+    }
+
+    /**
+     * The list stands under the title of a list of figures, tables or attachments: its entries name no headings.
+     *
+     * @param list<FlowItem> $items
+     */
+    public function isListOfFiguresOrAttachments(array $items, int $start): bool
+    {
+        return preg_match(self::FIGURE_OR_ATTACHMENT_LIST_TITLE_PATTERN, trim($items[$start - 1]->line->text ?? '')) === 1;
     }
 
     /**

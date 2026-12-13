@@ -45,6 +45,18 @@ final class HeadingDetectorRealPagesTest extends TestCase
         self::assertContains('[3] 3.3.3 Herausforderungen und Handlungsbedarf', array_map(static fn(TextBlock $block): string => '[' . $block->level . '] ' . $block->text, $headings));
     }
 
+    public function testAWrappedEntryInsideATableOfContentsIsNoHeading(): void
+    {
+        // gr-26.1326.01, page 6: the entry "3. Treibhausgasemissionen ... je / Handlungsfeld ..... 4" wraps in the middle
+        // of the table of contents, and its first line is set large.
+        $blocks = $this->blocksOf('gr-26.1326.01-p6-p19');
+        $contents = array_values(array_filter($blocks, static fn(TextBlock $block): bool => $block->kind === BlockKind::TableOfContents));
+
+        self::assertEmpty(array_filter($this->textsOfKind($blocks, BlockKind::Heading), static fn(string $text): bool => str_contains($text, 'Massnahmenumsetzung je')));
+        self::assertCount(1, $contents);
+        self::assertContains('3. Treibhausgasemissionen, Zielerreichung und Massnahmenumsetzung je Handlungsfeld', array_map(static fn($entry): string => $entry->title, $contents[0]->entries));
+    }
+
     /**
      * @return list<TextBlock>
      */

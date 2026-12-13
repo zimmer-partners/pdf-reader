@@ -24,7 +24,8 @@ use PdfReader\Profile\Conventions;
  *
  * A line set like the text is a heading too when the printed table of contents lists its number and title
  * (PrintedTableOfContents): the bold of some fonts is not reported. The number gives the level; a bookmark comes first.
- * A line that could be a list item ("1. Ausgangslage") is left to ListDetector.
+ * A line that could be a list item ("1. Ausgangslage") is left to ListDetector, and a list of figures or attachments is
+ * no evidence. No line inside a table of contents is a heading (the first line of a wrapped entry can be set large).
  *
  * Headings counted with letters and set like the text ("A. Antrag", "B. Begründung") have no style to go by:
  * LetteredHeadingFinder finds them by their place and their order.
@@ -76,9 +77,15 @@ final class HeadingDetector implements StructureStage
             $regionsByPage[$region->pageIndex][] = $region;
         }
 
+        $contentsRuns = $this->printedContents->findRuns($draft->items);
+        $positionsInContents = [];
+        foreach ($contentsRuns as $start => $end) {
+            $positionsInContents += array_fill($start, $end - $start, true);
+        }
+
         $textLineIndexes = [];
         foreach ($draft->items as $index => $item) {
-            if ($item->line !== null && !DotLeaderLine::isEntry($item->line->text) && !$this->liesInAGraphic($item->line, $regionsByPage[$item->pageIndex] ?? [], $bodyFontSize)) {
+            if ($item->line !== null && !isset($positionsInContents[$index]) && !DotLeaderLine::isEntry($item->line->text) && !$this->liesInAGraphic($item->line, $regionsByPage[$item->pageIndex] ?? [], $bodyFontSize)) {
                 $textLineIndexes[] = $index;
             }
         }
@@ -101,7 +108,7 @@ final class HeadingDetector implements StructureStage
             }
         }
 
-        $numberedEntries = $this->collectNumberedEntriesOfTheTableOfContents($draft->items);
+        $numberedEntries = $this->collectNumberedEntriesOfTheTableOfContents($draft->items, $contentsRuns);
 
         $styled = [];
         $anchoredLevels = [];
@@ -148,15 +155,20 @@ final class HeadingDetector implements StructureStage
     }
 
     /**
-     * @param list<FlowItem> $items
+     * @param list<FlowItem>  $items
+     * @param array<int, int> $runs  the tables of contents, see PrintedTableOfContents::findRuns()
      *
      * @return array<string, true> number and title of the numbered entries, see keyOfNumberedTitle()
      */
-    private function collectNumberedEntriesOfTheTableOfContents(array $items): array
+    private function collectNumberedEntriesOfTheTableOfContents(array $items, array $runs): array
     {
         $keys = [];
 
-        foreach ($this->printedContents->findRuns($items) as $start => $end) {
+        foreach ($runs as $start => $end) {
+            if ($this->printedContents->isListOfFiguresOrAttachments($items, $start)) {
+                continue;
+            }
+
             foreach ($this->printedContents->readEntries(array_slice($items, $start, $end - $start)) as ['title' => $title]) {
                 $number = HeadingNumber::parse($title);
                 if ($number !== null) {
