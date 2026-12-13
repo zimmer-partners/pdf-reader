@@ -18,6 +18,7 @@ use PdfReader\Layout\Region;
 use PdfReader\Layout\RegionKind;
 use PdfReader\Profile\Conventions;
 use PdfReader\Tests\Support\LayoutFixture;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class PopplerXmlLayoutReaderTest extends TestCase
@@ -516,6 +517,33 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         });
 
         self::assertSame([[0]], $asked);
+    }
+
+    /**
+     * The column analysis finds no band on these pages (the rows cross its criteria), yet text stands on both sides of a
+     * gutter: a drawn rule may separate two columns there.
+     */
+    #[DataProvider('pagesWithoutABandButWithTextSideBySide')]
+    public function testAsksForTheRulesOfAPageWithTextSideBySideButNoBand(string $fixture): void
+    {
+        $asked = [];
+
+        new PopplerXmlLayoutReader()->read($this->columnFixture($fixture), function (array $pageIndexes) use (&$asked): array {
+            $asked[] = $pageIndexes;
+
+            return [];
+        });
+
+        self::assertSame([[0]], $asked);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function pagesWithoutABandButWithTextSideBySide(): iterable
+    {
+        yield 'bilingual, German and French' => ['gr-26.0645.01-p47'];
+        yield 'framed table of the old and the new law' => ['gr-24.1391.01-p13'];
     }
 
     public function testAsksForNoRulesForAPageWithoutColumns(): void

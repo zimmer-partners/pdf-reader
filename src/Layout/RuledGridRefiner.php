@@ -4,11 +4,17 @@ declare(strict_types=1);
 
 namespace PdfReader\Layout;
 
+use PdfReader\Profile\Conventions;
+
 /**
  * Corrects the regions of the column analysis with the drawn rules of the page. Where a drawn grid holds the columns of
  * a candidate region (a region of text columns, unclear or of text cells), its rows become one region of text cells with
  * the columns of the drawn vertical rules and the heights of the horizontal ones as row boundaries. A region of text
  * cells without a grid gets the horizontal rules that cross all its columns as row boundaries.
+ *
+ * Where the column analysis found no columns, a drawn vertical rule with text on both sides makes a grid of its own
+ * when it is a framed table or when the paragraphs beside it start on the same rows (texts side by side in two
+ * languages, a synopsis): see areCellsOfText().
  *
  * A grid that holds a graphic (a map, a chart, pictograms) is a dashboard or a layout of boxes, no table: it stays text.
  *
@@ -32,10 +38,14 @@ final class RuledGridRefiner
     /** The hits of the investigation of 2026-12-12 cover 0.86 to 1.0 of their band, regions that are no grid 0 to 0.28. */
     private const MIN_SHARE_OF_HEIGHT_COVERED_BY_A_RULE = 0.6;
     private const MIN_ROW_RULES = 2;
+    /** A single row beside a rule is a label and its value, or a legend: it stays as it is. */
+    private const MIN_ROWS_OF_TEXT_BESIDE_RULES = 2;
     /** A rule between rows runs from border to border; an underline or a strike through stays well short of this. */
     private const MIN_SHARE_OF_A_COLUMN_CROSSED_BY_A_ROW_RULE = 0.8;
     /** An empty stretch this narrow between two rules is a double line, no column. */
     private const MIN_WIDTH_OF_AN_EMPTY_COLUMN_IN_PIXELS = 20.0;
+    /** A space is at most about this share of the height of its text. */
+    private const SHARE_OF_THE_HEIGHT_OF_A_TRAILING_SPACE = 0.5;
     /** A rule may lie this far outside the gutter that the text leaves, and text this far beyond a rule. */
     private const RULE_TOLERANCE_IN_PIXELS = 3.0;
     /** The vertical rule of a gutter is searched at least this wide, also where the text leaves a narrower gutter. */
@@ -46,6 +56,15 @@ final class RuledGridRefiner
     private const MIN_SHARE_OF_THE_GRID_COVERED_BY_A_BACKGROUND = 0.9;
     /** A graphic belongs to the grid that holds at least this share of its area. */
     private const MIN_SHARE_OF_A_GRAPHIC_INSIDE_ITS_GRID = 0.5;
+
+    private readonly NumericShare $numericShare;
+    private readonly RowStartAlignment $rowAlignment;
+
+    public function __construct(Conventions $conventions = new Conventions())
+    {
+        $this->numericShare = new NumericShare($conventions);
+        $this->rowAlignment = new RowStartAlignment();
+    }
 
     /**
      * @param list<Region> $regions the regions of the page from the column analysis
@@ -72,7 +91,102 @@ final class RuledGridRefiner
             }
         }
 
+        foreach ($this->findStretchesOfVerticalRules($merged) as [$top, $bottom]) {
+            $grid = $this->findGridBesideRules($top, $bottom, $regions, $rows, $merged, $rules->graphics);
+
+            if ($grid !== null && !$this->overlapsAGrid($grid, $grids)) {
+                $grids[] = $grid;
+            }
+        }
+
         return array_map(fn(Region $region): Region => $this->withRowRules($region, $merged), $this->insertGrids($regions, $grids, $rows));
+    }
+
+    /**
+     * @param list<RuledGrid> $grids
+     */
+    private function overlapsAGrid(RuledGrid $grid, array $grids): bool
+    {
+        return array_any($grids, static fn(RuledGrid $other): bool => $grid->firstRow <= $other->lastRow && $other->firstRow <= $grid->lastRow);
+    }
+
+    /**
+     * @return list<array{float, float}> top and bottom of every stretch of a vertical rule, the longest first
+     */
+    private function findStretchesOfVerticalRules(MergedRules $rules): array
+    {
+        $stretches = [];
+
+        foreach ($rules->verticals as $vertical) {
+            array_push($stretches, ...$vertical['stretches']);
+        }
+
+        usort($stretches, static fn(array $a, array $b): int => ($b[1] - $b[0]) <=> ($a[1] - $a[0]) ?: $a[0] <=> $b[0]);
+
+        return $stretches;
+    }
+
+    /**
+     * A grid along the vertical rules from $top to $bottom that needs no band of the column analysis: its columns are
+     * those the rules separate, its rows all rows of the page within that height (none of an amount table).
+     *
+     * @param list<Region>                       $regions  of the page
+     * @param list<non-empty-list<TextFragment>> $rows     the rows of the page
+     * @param list<VectorRegion>                 $graphics of the page
+     */
+    private function findGridBesideRules(float $top, float $bottom, array $regions, array $rows, MergedRules $rules, array $graphics): ?RuledGrid
+    {
+        $rowIndexes = array_keys(array_filter($rows, fn(array $row): bool => $this->isBetween($this->findCentreOf($row), $top, $bottom)));
+
+        if ($rowIndexes === [] || $this->holdsARowOfAnAmountTable($regions, $rowIndexes)) {
+            return null;
+        }
+
+        [$firstRow, $lastRow] = [min($rowIndexes), max($rowIndexes)];
+        $gridRows = array_slice($rows, $firstRow, $lastRow - $firstRow + 1);
+        \assert($gridRows !== []);
+        $fragments = array_merge(...$gridRows);
+        $edges = $this->findColumnEdges($rules, $top, $bottom, $fragments);
+        $columns = $this->buildColumns($edges, $fragments);
+
+        if (count($columns) < 2 || $this->isDataGrid($columns) || $this->holdsAGraphic($graphics, $edges, $top, $bottom) || $this->holdsTextAcrossRules($edges, $fragments)) {
+            return null;
+        }
+
+        $rowBoundaries = $this->findRowRules($rules, $columns, $top - self::RULE_TOLERANCE_IN_PIXELS, $bottom + self::RULE_TOLERANCE_IN_PIXELS);
+        $candidate = new ColumnCandidate($firstRow, array_slice(array_column($columns, 'left'), 1), $gridRows);
+
+        return $this->areCellsOfText($candidate, $columns, $rowBoundaries)
+            ? new RuledGrid($firstRow, $lastRow, $this->findTopOf($rows[$firstRow]), $this->findBottomOf($rows[$lastRow]), $columns, $rowBoundaries)
+            : null;
+    }
+
+    /**
+     * @param list<Region> $regions
+     * @param list<int>    $rowIndexes
+     */
+    private function holdsARowOfAnAmountTable(array $regions, array $rowIndexes): bool
+    {
+        return array_any($regions, static fn(Region $region): bool => $region->kind === RegionKind::Table
+            && array_any($rowIndexes, static fn(int $row): bool => $row >= $region->firstRow && $row < $region->firstRow + $region->rowCount));
+    }
+
+    /**
+     * Whether the columns beside the rules are the cells of a table of text. Rules that cross all columns at least twice
+     * are evidence enough (a framed table). So are paragraphs of the columns that start on the same rows (texts side by
+     * side, as the German and French of an agreement; text that flows from one column into the next starts its
+     * paragraphs wherever they fall). In both cases some row of the grid holds text in two columns, and the columns hold
+     * no amounts.
+     *
+     * @param list<array{left: float, right: float}> $columns
+     * @param list<float>                            $rowBoundaries
+     */
+    private function areCellsOfText(ColumnCandidate $candidate, array $columns, array $rowBoundaries): bool
+    {
+        return count($candidate->rows) >= self::MIN_ROWS_OF_TEXT_BESIDE_RULES
+            && $this->holdsARowWithTextInTwoColumns(array_merge(...$candidate->rows), $columns, $rowBoundaries)
+            && $this->numericShare->measure($candidate, self::RULE_TOLERANCE_IN_PIXELS) < NumericShare::MIN_SHARE_OF_A_TABLE_OF_AMOUNTS
+            && (count($rowBoundaries) >= self::MIN_ROW_RULES || $this->rowAlignment->isAligned($candidate, self::RULE_TOLERANCE_IN_PIXELS));
     }
 
     private function isCandidate(Region $region): bool
@@ -323,9 +437,12 @@ final class RuledGridRefiner
         return array_any($fragments, function (TextFragment $fragment) use ($edges): bool {
             $column = $this->findColumnAt(($fragment->left + $fragment->right) / 2, $edges);
 
+            // pdftohtml counts a space at the end of a fragment into its width; it may reach over a rule.
+            $trailingSpace = $fragment->spaceAfter ? self::SHARE_OF_THE_HEIGHT_OF_A_TRAILING_SPACE * $fragment->height : 0.0;
+
             return $column === null
                 || $fragment->left < $edges[$column] - self::RULE_TOLERANCE_IN_PIXELS
-                || $fragment->right > $edges[$column + 1] + self::RULE_TOLERANCE_IN_PIXELS;
+                || $fragment->right - $trailingSpace > $edges[$column + 1] + self::RULE_TOLERANCE_IN_PIXELS;
         });
     }
 

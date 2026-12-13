@@ -50,7 +50,8 @@ final class PopplerXmlLayoutReader
     /**
      * The columns of every page and of the whole document are measured (ColumnAnalysis) before the lines are built.
      * The pages that have candidate columns (a gutter in a region of text columns or an
-     * unclear one, or a region of text cells; not the pages of a double-page spread) can have their drawn rules read:
+     * unclear one, or a region of text cells) or text side by side (TextBesideText) can have their drawn rules read,
+     * except the pages of a double-page spread:
      * $readRules gets their page indexes, once, and only when there is at least one.
      *
      * @param (\Closure(non-empty-list<int>): (array<int, PageRules>|RulesShortfall))|null $readRules the rules by page index, or
@@ -64,7 +65,7 @@ final class PopplerXmlLayoutReader
         $regionsOfPages = new ColumnAnalysis($this->conventions)->analyse($fragmentPages);
         $shortfall = null;
         $rulesOfPages = [];
-        $candidatePages = $this->findPagesThatNeedRules($regionsOfPages);
+        $candidatePages = $this->findPagesThatNeedRules($fragmentPages, $regionsOfPages);
 
         if ($readRules !== null && $candidatePages !== []) {
             $rules = $readRules($candidatePages);
@@ -99,7 +100,7 @@ final class PopplerXmlLayoutReader
      */
     private function refineByRules(array $fragmentPages, array $regionsOfPages, array $rulesOfPages): array
     {
-        $refiner = new RuledGridRefiner();
+        $refiner = new RuledGridRefiner($this->conventions);
 
         return array_map(
             static fn(int $pageIndex, array $regions): array => isset($rulesOfPages[$pageIndex])
@@ -132,22 +133,21 @@ final class PopplerXmlLayoutReader
     }
 
     /**
-     * @param list<list<Region>> $regionsOfPages
+     * @param list<PageFragments> $fragmentPages
+     * @param list<list<Region>>  $regionsOfPages
      *
-     * @return list<int> the indexes of the pages with candidate columns
+     * @return list<int> the indexes of the pages with candidate columns or with text side by side
      */
-    private function findPagesThatNeedRules(array $regionsOfPages): array
+    private function findPagesThatNeedRules(array $fragmentPages, array $regionsOfPages): array
     {
         $pageIndexes = [];
 
         foreach ($regionsOfPages as $pageIndex => $regions) {
-            foreach ($regions as $region) {
-                $isCandidate = $region->half === null && $region->kind !== RegionKind::Table && ($region->kind === RegionKind::TextCells || count($region->columns) > 1);
+            $isSpread = array_any($regions, static fn(Region $region): bool => $region->half !== null);
+            $hasCandidate = array_any($regions, static fn(Region $region): bool => $region->half === null && $region->kind !== RegionKind::Table && ($region->kind === RegionKind::TextCells || count($region->columns) > 1));
 
-                if ($isCandidate) {
-                    $pageIndexes[] = $pageIndex;
-                    break;
-                }
+            if ($hasCandidate || (!$isSpread && TextBesideText::isOn($fragmentPages[$pageIndex]))) {
+                $pageIndexes[] = $pageIndex;
             }
         }
 

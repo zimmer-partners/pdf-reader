@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="595.22pt" height="841pt" viewBox="0 0 595.22 841">
+<defs>
+<clipPath id="clip-0">
+<path clip-rule="nonzero" d="M 295.773438 507 L 296 507 L 296 508 L 295.773438 508 Z M 295.773438 507 "/>
+</clipPath>
+</defs>
+<path fill-rule="nonzero" fill="rgb(0%, 0%, 0%)" fill-opacity="1" d="M 298.769531 71.386719 L 299.246094 71.386719 L 299.246094 250.664062 L 298.769531 250.664062 Z M 298.769531 71.386719 "/>
+<path fill-rule="nonzero" fill="rgb(0%, 0%, 0%)" fill-opacity="1" d="M 298.769531 250.671875 L 299.246094 250.671875 L 299.246094 436.058594 L 298.769531 436.058594 Z M 298.769531 250.671875 "/>
+<g clip-path="url(#clip-0)">
+</g>
+<path fill-rule="nonzero" fill="rgb(0%, 0%, 0%)" fill-opacity="1" d="M 298.769531 436.058594 L 299.246094 436.058594 L 299.246094 571.960938 L 298.769531 571.960938 Z M 298.769531 436.058594 "/>
+<path fill-rule="nonzero" fill="rgb(0%, 0%, 0%)" fill-opacity="1" d="M 298.769531 571.972656 L 299.246094 571.972656 L 299.246094 722.605469 L 298.769531 722.605469 Z M 298.769531 571.972656 "/>
+<path fill-rule="nonzero" fill="rgb(0%, 0%, 0%)" fill-opacity="1" d="M 70.828125 733.628906 L 214.640625 733.628906 L 214.640625 734.230469 L 70.828125 734.230469 Z M 70.828125 733.628906 "/>
+</svg>

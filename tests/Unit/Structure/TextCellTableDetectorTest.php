@@ -126,7 +126,8 @@ final class TextCellTableDetectorTest extends TestCase
         $layout = new PopplerXmlLayoutReader()->read($xml, static fn(): array => [0 => (new SvgDrawingReader())->readRuledLines($svg)]);
         $result = $this->detector()->apply(StructureDraft::fromLayout($layout));
         $tables = array_values(array_filter($result->items, static fn(FlowItem $item): bool => $item->block?->kind === BlockKind::Table));
-        $rows = $tables[1]->block->rows ?? [];
+        self::assertCount(3, $tables);
+        $rows = $tables[2]->block->rows ?? [];
 
         self::assertCount(1, $rows);
         self::assertStringContainsString('berücksichtigen alle Gebäude mit einem Schadensgrad von 2 oder mehr.', $rows[0]->cells[1]->text);
