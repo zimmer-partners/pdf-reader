@@ -38,17 +38,22 @@ final class ColumnBandSplitter
 
     /**
      * @param list<non-empty-list<TextFragment>> $rows from top to bottom, each row from left to right
+     * @param (\Closure(list<non-empty-list<TextFragment>>, list<non-empty-list<TextFragment>>): bool)|null $isToBeSplit
+     *                                             gets the pieces of a band left and right of the column start and says
+     *                                             whether the band is split; default: every band is
      *
      * @return list<non-empty-list<TextFragment>>
      */
-    public function split(array $rows): array
+    public function split(array $rows, ?\Closure $isToBeSplit = null): array
     {
         $result = [];
         $next = 0;
 
         foreach ($this->bands($rows) as $band) {
             array_push($result, ...array_slice($rows, $next, $band['firstRow'] - $next));
-            array_push($result, ...$this->splitBand(array_slice($rows, $band['firstRow'], $band['rowCount']), $band['columnStart']));
+            $bandRows = array_slice($rows, $band['firstRow'], $band['rowCount']);
+            [$left, $right] = $this->splitBand($bandRows, $band['columnStart']);
+            array_push($result, ...($isToBeSplit === null || $isToBeSplit($left, $right) ? [...$left, ...$right] : $bandRows));
             $next = $band['firstRow'] + $band['rowCount'];
         }
 
@@ -255,7 +260,7 @@ final class ColumnBandSplitter
     /**
      * @param list<non-empty-list<TextFragment>> $band
      *
-     * @return list<non-empty-list<TextFragment>>
+     * @return array{list<non-empty-list<TextFragment>>, list<non-empty-list<TextFragment>>} the pieces of the rows left of the start and from it
      */
     private function splitBand(array $band, float $columnStart): array
     {
@@ -275,6 +280,6 @@ final class ColumnBandSplitter
             }
         }
 
-        return array_merge($left, $right);
+        return [$left, $right];
     }
 }

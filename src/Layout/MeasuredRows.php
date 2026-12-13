@@ -7,8 +7,10 @@ namespace PdfReader\Layout;
 /**
  * Builds the rows of a page in reading order from the regions that ColumnAnalysis measured: the rows of a region of
  * text columns are cut at the measured column edges (all pieces of the first column come first, then those of the next
- * column), so that no line glues across a gutter; the rows of every other region stay whole. Of a double-page spread
- * the rows of the left half come before those of the right half.
+ * column), so that no line glues across a gutter. In a region that the evidence leaves unclear, the rows of a band are
+ * cut as ColumnBandSplitter cuts them when sentences go on from line to line on both sides of the gutter (texts side
+ * by side, read line by line they would be woven into each other); otherwise they stay whole, like the rows of every
+ * other region (rows of a table). Of a double-page spread the rows of the left half come before those of the right half.
  *
  * @internal Helper of the layout reader, not part of the public API.
  */
@@ -28,6 +30,13 @@ final class MeasuredRows
 
     /** A cell of numbers: digits and no letters ("F 2030" is a column heading). */
     private const string VALUE_PATTERN = '/^\P{L}*\d\P{L}*$/u';
+
+    /** A line that starts with a small letter goes on a sentence of the line above it, unless that one has ended. */
+    private const string CONTINUATION_PATTERN = '/^\p{Ll}/u';
+    private const string SENTENCE_END_PATTERN = '/[.:;!?]$/';
+
+    /** A line that starts no more than this left of the piece above it lies below that piece. */
+    private const float SAME_START_TOLERANCE_IN_PIXELS = 4.0;
 
     /** A right edge that differs by no more than this is the same edge. */
     private const float SAME_EDGE_TOLERANCE_IN_PIXELS = 4.0;
@@ -109,6 +118,7 @@ final class MeasuredRows
             array_push($rows, ...match ($region->kind) {
                 RegionKind::Table => self::markReferences($rowsOfRegions[$index]),
                 RegionKind::TextColumns => self::cutAtColumns($rowsOfRegions[$index], $region),
+                RegionKind::Unclear => self::cutWhereSentencesGoOn($rowsOfRegions[$index]),
                 default => $rowsOfRegions[$index],
             });
         }
@@ -211,6 +221,45 @@ final class MeasuredRows
         sort($values);
 
         return $values[intdiv(count($values), 2)];
+    }
+
+    /**
+     * @param list<non-empty-list<TextFragment>> $rows
+     *
+     * @return list<non-empty-list<TextFragment>>
+     */
+    private static function cutWhereSentencesGoOn(array $rows): array
+    {
+        return (new ColumnBandSplitter())->split(
+            $rows,
+            static fn(array $left, array $right): bool => self::holdsASentenceThatGoesOn($left) && self::holdsASentenceThatGoesOn($right),
+        );
+    }
+
+    /**
+     * Whether a sentence goes on from one line to the next: the next line starts with a small letter below a piece of the
+     * row above that has not ended its sentence (also indented below it, as under a list item). Rows of values and labels
+     * have no such lines.
+     *
+     * @param list<non-empty-list<TextFragment>> $rows
+     */
+    private static function holdsASentenceThatGoesOn(array $rows): bool
+    {
+        for ($index = 1; $index < count($rows); ++$index) {
+            foreach ($rows[$index] as $fragment) {
+                if (preg_match(self::CONTINUATION_PATTERN, $fragment->text) !== 1) {
+                    continue;
+                }
+
+                if (array_any($rows[$index - 1], static fn(TextFragment $above): bool => $above->left <= $fragment->left + self::SAME_START_TOLERANCE_IN_PIXELS
+                    && $above->right >= $fragment->left
+                    && preg_match(self::SENTENCE_END_PATTERN, $above->text) !== 1)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
