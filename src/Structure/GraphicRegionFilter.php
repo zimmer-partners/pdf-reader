@@ -23,8 +23,7 @@ use PdfReader\Layout\VectorRegion;
  *
  * A region holds rows of values, not a graphic, when lines inside it have words and end in two or more amounts and
  * these amounts stand in columns (at least 2 right edges that 3 lines share): the rows of a table in a shaded box, also when
- * the tables do not take them (TableBuilder refused them). The numbers of a map or a chart stand anywhere. This is
- * asked with the measured column reading only; the standard reading keeps its graphic hints.
+ * the tables do not take them (TableBuilder refused them). The numbers of a map or a chart stand anywhere.
  *
  * Not decided here: the decoration of a table (the tables that TableDetector finds later cover the region); that check
  * stays in VectorFigureStage.
@@ -110,12 +109,11 @@ final class GraphicRegionFilter
     public static function withoutRegionsOfText(StructureDraft $draft, AmountText $amountText): array
     {
         $bodyFontSize = self::bodyFontSize($draft->items);
-        $isMeasured = $draft->columnRegions !== [];
 
         return array_values(array_filter(
             $draft->vectorRegions,
             static fn(VectorRegion $region): bool => !self::holdsRunningText($region, $draft->items, $bodyFontSize)
-                && !($isMeasured && self::holdsRowsOfValues($region, $draft->items, $bodyFontSize, $amountText)),
+                && !self::holdsRowsOfValues($region, $draft->items, $bodyFontSize, $amountText),
         ));
     }
 
