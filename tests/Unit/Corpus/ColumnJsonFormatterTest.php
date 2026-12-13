@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 
 final class ColumnJsonFormatterTest extends TestCase
 {
-    public function testWritesTheRegionsAndTheSplitterColumnsOfEveryPageFromPageOne(): void
+    public function testWritesTheRegionsOfEveryPageFromPageOne(): void
     {
         $regionsByPage = [
             [
@@ -22,14 +22,13 @@ final class ColumnJsonFormatterTest extends TestCase
             [],
         ];
 
-        $decoded = json_decode(ColumnJsonFormatter::json($regionsByPage, [2, 1, 1]), true);
+        $decoded = json_decode(ColumnJsonFormatter::json($regionsByPage), true);
 
         self::assertSame(
             [
                 'pages' => [
                     [
                         'page' => 1,
-                        'splitterColumns' => 2,
                         'regions' => [
                             ['top' => 70.0, 'bottom' => 120.5, 'kind' => 'single', 'half' => null, 'columns' => [[99.0, 798.0]]],
                             ['top' => 130.0, 'bottom' => 600.0, 'kind' => 'text-columns', 'half' => null, 'columns' => [[99.0, 444.0], [478.0, 798.0]]],
@@ -37,20 +36,13 @@ final class ColumnJsonFormatterTest extends TestCase
                     ],
                     [
                         'page' => 2,
-                        'splitterColumns' => 1,
                         'regions' => [['top' => 70.0, 'bottom' => 400.0, 'kind' => 'table', 'half' => 'right', 'columns' => [[1000.0, 1700.0]]]],
                     ],
-                    ['page' => 3, 'splitterColumns' => 1, 'regions' => []],
+                    ['page' => 3, 'regions' => []],
                 ],
             ],
             $decoded,
         );
     }
 
-    public function testRefusesDifferentNumbersOfPages(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-
-        ColumnJsonFormatter::json([[]], [1, 1]);
-    }
 }

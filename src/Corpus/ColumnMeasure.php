@@ -6,7 +6,7 @@ namespace PdfReader\Corpus;
 
 /**
  * Scores a reference page against its entry in `<id>.columns.json` (see ColumnJsonFormatter): the column analysis
- * against the expectation, and the column count of the old splitter against the expected count.
+ * against the expectation.
  *
  * A measured page reads as the number of its text columns (the most columns of a `text-columns` region; per half on a
  * spread), else as `table` when it has table regions, else as `1`. An expectation of `1` or `table` holds for `1` and
@@ -26,12 +26,12 @@ final class ColumnMeasure
     private const string PAGE_MISSING = 'page missing';
 
     /**
-     * @param array{splitterColumns: int, regions: list<array{kind: string, half: string|null, columns: list<mixed>}>}|null $page the entry of the page, null when the file has none
+     * @param array{regions: list<array{kind: string, half: string|null, columns: list<mixed>}>}|null $page the entry of the page, null when the file has none
      */
     public function score(ColumnReference $reference, ?array $page): ColumnScore
     {
         if ($page === null) {
-            return new ColumnScore($reference, self::PAGE_MISSING, false, 0, false);
+            return new ColumnScore($reference, self::PAGE_MISSING, false);
         }
 
         $regions = $page['regions'];
@@ -41,13 +41,7 @@ final class ColumnMeasure
             : [$this->label($regions)];
         $measured = $spread ? 'spread ' . implode('+', $measuredHalves) : $measuredHalves[0];
 
-        return new ColumnScore(
-            $reference,
-            $measured,
-            $this->analysisRight($reference, $spread, $measuredHalves),
-            $page['splitterColumns'],
-            $page['splitterColumns'] === $this->expectedSplitterColumns($reference),
-        );
+        return new ColumnScore($reference, $measured, $this->analysisRight($reference, $spread, $measuredHalves));
     }
 
     /**
@@ -72,15 +66,6 @@ final class ColumnMeasure
         return $expected === ColumnReference::TABLE || $expected === 1
             ? $measured === self::ONE || $measured === self::TABLE_KIND
             : (string) $expected === $measured;
-    }
-
-    private function expectedSplitterColumns(ColumnReference $reference): int
-    {
-        return match ($reference->kind) {
-            ColumnReference::COLUMNS => $reference->count,
-            ColumnReference::TABLE => 1,
-            default => array_sum(array_map(static fn(int|string $half): int => is_int($half) ? $half : 1, $reference->halves)),
-        };
     }
 
     /**

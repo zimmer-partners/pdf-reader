@@ -17,15 +17,15 @@ final class ColumnMeasureReportTest extends TestCase
         $table = new ColumnReference('doc-longer', 30, ColumnReference::TABLE, 0, [], 'table', '');
 
         $text = (new ColumnMeasureReport())->render([
-            new ColumnScore($two, '2', true, 1, false),
-            new ColumnScore($table, '2', false, 1, true),
+            new ColumnScore($two, '2', true),
+            new ColumnScore($table, '2', false),
         ]);
 
         self::assertSame(
-            "document    page  expected  measured  splitter\n"
-            . "doc-a       2     2         2         1 *\n"
-            . "doc-longer  30    table     2 *       1\n"
-            . "summary: pages right: analysis 1/2, splitter 1/2\n",
+            "document    page  expected  measured\n"
+            . "doc-a       2     2         2\n"
+            . "doc-longer  30    table     2 *\n"
+            . "summary: pages right: 1/2\n",
             $text,
         );
     }

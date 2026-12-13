@@ -35,7 +35,6 @@ final class SnapshotColumnScorerTest extends TestCase
         foreach ($kindsByPage as $index => $kinds) {
             $pages[] = [
                 'page' => $index + 1,
-                'splitterColumns' => 1,
                 'regions' => array_map(static fn(string $kind): array => ['top' => 0.0, 'bottom' => 1.0, 'kind' => $kind, 'half' => null, 'columns' => [[0.0, 1.0]]], $kinds),
             ];
         }

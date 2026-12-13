@@ -11,12 +11,11 @@ declare(strict_types=1);
  * the header and footer lines that stay in the text, and, for git states that have the text frames, `<id>.frames.json` with
  * the text frame of every page and whether header, footer and footnote text stands outside it.
  *
- *   php bin/corpus-structure <source root> <corpus directory> <output directory> [splitter|measured]
+ *   php bin/corpus-structure <source root> <corpus directory> <output directory>
  *
- * The optional column reading (default splitter) is the ColumnReading of the standard profile and of the layout reader;
- * git states that do not know it are structured with their own reading.
- * The page number analysis has no option: every git state is run with its own page number reading, a state without the
- * analysis writes no page files.
+ * Every git state is structured with its own standard reading, the one of its layout reader and its standard profile:
+ * the columns and page numbers are read as that state reads them (a state without the page number analysis writes no
+ * page files).
  *
  * The source root holds `src/` of the git state (SourceTree::unpack). The classes of that state do the work; only the
  * store and the formatter come from this checkout, because they do not depend on the state that is structured.
@@ -27,7 +26,6 @@ use PdfReader\Corpus\ColumnJsonFormatter;
 use PdfReader\Corpus\CorpusStore;
 use PdfReader\Corpus\FramesJsonFormatter;
 use PdfReader\Corpus\PagesJsonFormatter;
-use PdfReader\Corpus\SplitterColumnCounter;
 use PdfReader\Corpus\TableJsonFormatter;
 use PdfReader\Layout\ColumnAnalysis;
 use PdfReader\Layout\FragmentRows;
@@ -35,18 +33,16 @@ use PdfReader\Layout\PageNumberAnalysis;
 use PdfReader\Layout\PdfImageListReader;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\SvgDrawingReader;
-use PdfReader\Profile\ColumnReading;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
 use PdfReader\Structure\StructureDraft;
 
-if ($argc < 4 || $argc > 5 || !in_array($argv[4] ?? 'splitter', ['splitter', 'measured'], true)) {
-    fwrite(STDERR, "Usage: php bin/corpus-structure <source root> <corpus directory> <output directory> [splitter|measured]\n");
+if ($argc !== 4) {
+    fwrite(STDERR, "Usage: php bin/corpus-structure <source root> <corpus directory> <output directory>\n");
     exit(2);
 }
 
 [, $sourceRoot, $corpusRoot, $outputDirectory] = $argv;
-$columnReadingName = $argv[4] ?? 'splitter';
 
 spl_autoload_register(static function (string $class) use ($sourceRoot): void {
     if (str_starts_with($class, 'PdfReader\\')) {
@@ -64,7 +60,6 @@ require __DIR__ . '/../src/Corpus/TableJsonFormatter.php';
 require __DIR__ . '/../src/Corpus/ColumnJsonFormatter.php';
 require __DIR__ . '/../src/Corpus/PagesJsonFormatter.php';
 require __DIR__ . '/../src/Corpus/FramesJsonFormatter.php';
-require __DIR__ . '/../src/Corpus/SplitterColumnCounter.php';
 
 $store = new CorpusStore($corpusRoot);
 
@@ -72,16 +67,6 @@ if (!is_dir($outputDirectory)) {
     mkdir($outputDirectory, 0700, true);
 }
 
-// Older git states have no ColumnReading and are run with their own standard reading.
-$columnReading = class_exists(ColumnReading::class) ? ColumnReading::from($columnReadingName) : null;
-
-if ($columnReading === null && $columnReadingName === 'measured') {
-    fwrite(STDERR, "This git state has no column reading, so \"measured\" cannot be run with it.\n");
-    exit(1);
-}
-
-// Named argument, so that a state without the column reading is left to its default.
-$readingArguments = array_filter(['columnReading' => $columnReading]);
 $hasColumnAnalysis = class_exists(ColumnAnalysis::class);
 
 foreach ($store->recordedIds() as $id) {
@@ -92,7 +77,7 @@ foreach ($store->recordedIds() as $id) {
     try {
         $layoutXml = (string) file_get_contents($store->layoutPath($id));
         // A git state that does not read rules ignores the second argument.
-        $layout = (new PopplerXmlLayoutReader(...$readingArguments))->read($layoutXml, static fn(array $pageIndexes): array|string => readRecordedRules($store, $id, $pageIndexes));
+        $layout = (new PopplerXmlLayoutReader())->read($layoutXml, static fn(array $pageIndexes): array|string => readRecordedRules($store, $id, $pageIndexes));
         $images = is_file($store->imagesPath($id)) ? (new PdfImageListReader())->read((string) file_get_contents($store->imagesPath($id))) : [];
         $regions = [];
 
@@ -100,7 +85,7 @@ foreach ($store->recordedIds() as $id) {
             array_push($regions, ...(new SvgDrawingReader())->read((string) file_get_contents($file), $page - 1));
         }
 
-        $profile = Profile::standard(...$readingArguments);
+        $profile = Profile::standard();
         $document = DocumentStructurer::forProfile($profile)->structure($layout->withImages($images)->withVectorRegions($regions));
         $lines = [BlockLineFormatter::titleLine($document->title), ...array_map(BlockLineFormatter::line(...), $document->blocks)];
         $tables = TableJsonFormatter::json($document->blocks);
@@ -271,10 +256,7 @@ function measureColumns(string $layoutXml): ?string
     try {
         $pages = (new PopplerXmlLayoutReader())->readFragments($layoutXml);
 
-        return ColumnJsonFormatter::json(
-            (new ColumnAnalysis())->analyse($pages),
-            array_map(static fn($page): int => SplitterColumnCounter::countFor(FragmentRows::of($page->fragments)), $pages),
-        );
+        return ColumnJsonFormatter::json((new ColumnAnalysis())->analyse($pages));
     } catch (\Throwable) {
         return null;
     }

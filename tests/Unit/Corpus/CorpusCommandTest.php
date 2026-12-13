@@ -272,14 +272,6 @@ final class CorpusCommandTest extends TestCase
         self::assertStringContainsString('--manifest needs a value', $errors);
     }
 
-    public function testTheColumnReadingOfARunMustBeSplitterOrMeasured(): void
-    {
-        [$status, , $errors] = $this->runCommand(['run', 'HEAD', 'HEAD', '--columns', 'both']);
-
-        self::assertSame(2, $status);
-        self::assertStringContainsString('--columns needs splitter or measured, not "both"', $errors);
-    }
-
     public function testOnlyPagesKnowsThePagesOption(): void
     {
         $this->makeSnapshot('a', ['doc' => ['[PARAGRAPH] x']]);
@@ -404,7 +396,7 @@ final class CorpusCommandTest extends TestCase
         self::assertStringContainsString('Name at most one snapshot: "pages [A]"', $errors);
     }
 
-    public function testOnlyRunKnowsTheColumnsOption(): void
+    public function testOnlyColumnsKnowsTheColumnsOption(): void
     {
         $this->makeSnapshot('a', ['doc' => ['[PARAGRAPH] x']]);
 
@@ -617,13 +609,13 @@ final class CorpusCommandTest extends TestCase
     public function testColumnsMeasuresANamedSnapshotAgainstTheReference(): void
     {
         $this->makeSnapshot('one', ['doc' => ['x']]);
-        $this->writeSnapshotColumns('one', 'doc', [['splitterColumns' => 2, 'regions' => [['kind' => 'text-columns', 'half' => null, 'columns' => [[0, 5], [6, 10]]]]]]);
+        $this->writeSnapshotColumns('one', 'doc', [['regions' => [['kind' => 'text-columns', 'half' => null, 'columns' => [[0, 5], [6, 10]]]]]]);
         file_put_contents($this->directory . '/columns.tsv', "# header\ndoc\t1\t2\tnote\ndoc\t2\t1\tmissing page\n");
 
         [$status, $output] = $this->runCommand(['columns', 'one', '--columns', $this->directory . '/columns.tsv']);
 
         self::assertSame(0, $status);
-        self::assertStringContainsString('summary: pages right: analysis 1/2, splitter 1/2', $output);
+        self::assertStringContainsString('summary: pages right: 1/2', $output);
     }
 
     public function testColumnsWithoutColumnFilesIsABadCall(): void

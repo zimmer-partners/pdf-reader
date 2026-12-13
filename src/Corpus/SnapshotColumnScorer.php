@@ -65,7 +65,7 @@ final class SnapshotColumnScorer
     }
 
     /**
-     * @return array<int, array{splitterColumns: int, regions: list<array{kind: string, half: string|null, columns: list<mixed>}>}> the pages by number
+     * @return array<int, array{regions: list<array{kind: string, half: string|null, columns: list<mixed>}>}> the pages by number
      */
     private function readPages(string $path): array
     {
@@ -83,12 +83,11 @@ final class SnapshotColumnScorer
         }
 
         foreach ($data['pages'] as $page) {
-            if (!is_array($page) || !is_int($page['page'] ?? null) || !is_int($page['splitterColumns'] ?? null) || !is_array($page['regions'] ?? null)) {
+            if (!is_array($page) || !is_int($page['page'] ?? null) || !is_array($page['regions'] ?? null)) {
                 throw new \InvalidArgumentException(sprintf('%s is no column file', $path));
             }
 
             $pages[$page['page']] = [
-                'splitterColumns' => $page['splitterColumns'],
                 'regions' => array_values(array_map(fn(mixed $region): array => $this->region($region, $path), $page['regions'])),
             ];
         }

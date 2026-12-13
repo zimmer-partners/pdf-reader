@@ -39,39 +39,6 @@ final class CorpusWorkerTest extends TestCase
         self::assertJson((string) file_get_contents($this->root . '/out/23.5123.01.tables.json'));
         $columns = json_decode((string) file_get_contents($this->root . '/out/23.5123.01.columns.json'), true);
         self::assertSame([1, 2], array_column($columns['pages'], 'page'));
-        self::assertSame(1, $columns['pages'][0]['splitterColumns']);
-    }
-
-    public function testStructuresWithMeasuredColumnsWhenTheFourthArgumentSaysSo(): void
-    {
-        $store = new CorpusStore($this->root . '/store');
-        $store->writeFile($store->layoutPath('budget'), $this->wrapped('bs-budget-2027-p103'));
-
-        $this->runWorker($this->root . '/store', $this->root . '/splitter');
-        $this->runWorker($this->root . '/store', $this->root . '/measured', 'measured');
-
-        $splitter = file($this->root . '/splitter/budget.txt', FILE_IGNORE_NEW_LINES) ?: [];
-        $measured = file($this->root . '/measured/budget.txt', FILE_IGNORE_NEW_LINES) ?: [];
-        self::assertNotSame($splitter, $measured, 'the table is read differently when the columns are measured');
-        self::assertFileEquals($this->root . '/splitter/budget.columns.json', $this->root . '/measured/budget.columns.json');
-    }
-
-    public function testRefusesAnUnknownColumnReading(): void
-    {
-        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(self::REPOSITORY . '/bin/corpus-structure') . ' a b c both 2>&1', $output, $status);
-
-        self::assertSame(2, $status);
-        self::assertStringContainsString('splitter|measured', implode("\n", $output));
-    }
-
-    public function testFailsForAGitStateWithoutColumnReadingWhenMeasuredIsAsked(): void
-    {
-        mkdir($this->root . '/old/src', 0700, true);
-
-        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(self::REPOSITORY . '/bin/corpus-structure') . ' ' . escapeshellarg($this->root . '/old') . ' ' . escapeshellarg($this->root . '/store') . ' ' . escapeshellarg($this->root . '/out') . ' measured 2>&1', $output, $status);
-
-        self::assertSame(1, $status);
-        self::assertStringContainsString('no column reading', implode("\n", $output));
     }
 
     public function testWritesThePageNumbersAndTheLinesLeft(): void
@@ -79,7 +46,7 @@ final class CorpusWorkerTest extends TestCase
         $store = new CorpusStore($this->root . '/store');
         $store->writeFile($store->layoutPath('fkom'), $this->pageFixture('bs-fkom-budget-2027-p70-p76'));
 
-        $this->runWorker($this->root . '/store', $this->root . '/out', 'splitter');
+        $this->runWorker($this->root . '/store', $this->root . '/out');
 
         $pages = json_decode((string) file_get_contents($this->root . '/out/fkom.pages.json'), true);
         self::assertSame(range(1, 7), array_column($pages['pages'], 'page'));
@@ -92,7 +59,7 @@ final class CorpusWorkerTest extends TestCase
     {
         mkdir($this->root . '/old/src', 0700, true);
 
-        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(self::REPOSITORY . '/bin/corpus-structure') . ' ' . escapeshellarg($this->root . '/old') . ' ' . escapeshellarg($this->root . '/store') . ' ' . escapeshellarg($this->root . '/out') . ' splitter 2>&1', $output, $status);
+        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(self::REPOSITORY . '/bin/corpus-structure') . ' ' . escapeshellarg($this->root . '/old') . ' ' . escapeshellarg($this->root . '/store') . ' ' . escapeshellarg($this->root . '/out') . ' 2>&1', $output, $status);
 
         self::assertSame(0, $status, implode("\n", $output));
     }
@@ -100,11 +67,6 @@ final class CorpusWorkerTest extends TestCase
     private function pageFixture(string $name): string
     {
         return (string) file_get_contents(self::FIXTURES . '/layout/pages/' . $name . '.xml');
-    }
-
-    private function wrapped(string $name): string
-    {
-        return (string) file_get_contents(self::FIXTURES . '/layout/columns/' . $name . '.xml');
     }
 
     public function testWritesAFailedLineForADocumentThatCannotBeStructured(): void
@@ -125,10 +87,14 @@ final class CorpusWorkerTest extends TestCase
 
         self::assertSame(2, $status);
         self::assertStringContainsString('Usage', implode("\n", $output));
+
+        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(self::REPOSITORY . '/bin/corpus-structure') . ' a b c measured 2>&1', $fourArgumentOutput, $fourArgumentStatus);
+
+        self::assertSame(2, $fourArgumentStatus, implode("\n", $fourArgumentOutput));
     }
 
-    private function runWorker(string $storeRoot, string $outputDirectory, ?string $columns = null, ?string $pages = null): void
+    private function runWorker(string $storeRoot, string $outputDirectory): void
     {
-        (new ProcessRunner())->run([PHP_BINARY, self::REPOSITORY . '/bin/corpus-structure', self::REPOSITORY, $storeRoot, $outputDirectory, ...($columns === null ? [] : [$columns]), ...($pages === null ? [] : [$pages])], '', 60, 100_000);
+        (new ProcessRunner())->run([PHP_BINARY, self::REPOSITORY . '/bin/corpus-structure', self::REPOSITORY, $storeRoot, $outputDirectory], '', 60, 100_000);
     }
 }

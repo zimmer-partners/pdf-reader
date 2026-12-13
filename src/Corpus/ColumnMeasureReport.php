@@ -12,7 +12,7 @@ namespace PdfReader\Corpus;
 final class ColumnMeasureReport
 {
     private const string COLUMN_SEPARATOR = '  ';
-    private const array HEADER = ['document', 'page', 'expected', 'measured', 'splitter'];
+    private const array HEADER = ['document', 'page', 'expected', 'measured'];
     private const string WRONG_MARK = ' *';
 
     /**
@@ -28,7 +28,6 @@ final class ColumnMeasureReport
                 (string) $score->reference->pdfPage,
                 $score->reference->label,
                 $score->measured . ($score->analysisRight ? '' : self::WRONG_MARK),
-                $score->splitterColumns . ($score->splitterRight ? '' : self::WRONG_MARK),
             ];
         }
 
@@ -57,10 +56,9 @@ final class ColumnMeasureReport
     private function summary(array $scores): string
     {
         $total = count($scores);
-        $analysis = count(array_filter($scores, static fn(ColumnScore $score): bool => $score->analysisRight));
-        $splitter = count(array_filter($scores, static fn(ColumnScore $score): bool => $score->splitterRight));
+        $right = count(array_filter($scores, static fn(ColumnScore $score): bool => $score->analysisRight));
 
-        return sprintf('pages right: analysis %d/%d, splitter %d/%d', $analysis, $total, $splitter, $total);
+        return sprintf('pages right: %d/%d', $right, $total);
     }
 
     /**

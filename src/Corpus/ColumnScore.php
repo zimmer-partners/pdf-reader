@@ -15,7 +15,5 @@ final readonly class ColumnScore
         public ColumnReference $reference,
         public string $measured,
         public bool $analysisRight,
-        public int $splitterColumns,
-        public bool $splitterRight,
     ) {}
 }
