@@ -91,13 +91,15 @@ Runs of whole pages (all text fragments, nothing cut away) of the recorded `pdft
 
 ## Layout pages of the page breaks (`layout/page-breaks/`)
 
-Whole pages of the recorded `pdftohtml -xml -i` layouts of documents of the Grosser Rat Basel-Stadt (grosserrat.bs.ch, public), cut by page with the fonts they use. Poppler 26.10.
+Whole pages of the recorded `pdftohtml -xml -i` layouts of public documents of the Grosser Rat Basel-Stadt (grosserrat.bs.ch) and of the canton Basel-Stadt, cut by page with the fonts they use. Poppler 26.10.
 
 | File | Source and what it shows |
 | --- | --- |
 | `layout/page-breaks/gr-26.1253.01-p22-p25.xml` | 26.1253.01, pages 22 to 25 (https://grosserrat.bs.ch/dokumente/100413/000000413289.pdf): the last cell of page 24 has no sentence end, page 25 starts with the bold column headings of a synopsis |
 | `layout/page-breaks/gr-26.1253.01-p22-p23-p29.xml` | same document, pages 22, 23 and 29: column headings with "III." of the second column below them |
 | `layout/page-breaks/gr-26.5190.01-p31-p34.xml` | report of the Geschäftsprüfungskommission, 26.5190.01, pages 31 to 34 (https://grosserrat.bs.ch/dokumente/100412/000000412873.pdf): a word hyphenated over a page break after a note in the margin in a smaller size |
+| `layout/page-breaks/gr-26.0939.01-p13-p15-p20-p21.xml` | 26.0939.01, pages 13 to 15, 20 and 21 (https://grosserrat.bs.ch/dokumente/100412/000000412961.pdf): a paragraph that begins with a bold line and runs over a page break |
+| `layout/page-breaks/bs-budget-2027-p355.xml` | budget 2027 of the canton Basel-Stadt (https://media.bs.ch/original_file/8e87be7e2b85ff0c0642d099e76549265c945e3b/budget-2027.pdf), page 355: column headings that are not bold |
 
 ## Addresses of the documents of the Grosser Rat (grosserrat.bs.ch)
 

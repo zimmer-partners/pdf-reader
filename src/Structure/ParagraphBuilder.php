@@ -15,8 +15,9 @@ use PdfReader\Layout\LayoutLine;
  * after a sentence end or colon, or when indented); a clearly short line that ends a sentence ends its paragraph. A
  * paragraph that stops without a sentence end at the foot of a page continues on the next page, but only into a line set
  * like it (the size and weight of its last or of its first line: a note in the margin in a smaller size may come last on
- * a page), not into a heading or the column headings of a table. Column headings (a bold line cut into columns far apart)
- * also end at a blank line measured by their own height: they stand alone and give no line pitch. Where a quote starts or
+ * a page), not into a heading or the column headings of a table. Any bold line cut into columns far apart (column headings,
+ * but also a bold row of a table or a title beside its number) also ends at a blank line measured by its own height: such a
+ * line often stands alone and gives no line pitch. Where a quote starts or
  * ends (QuoteDetector marks its lines) a paragraph ends, too; the lines of a quote make quoted paragraphs.
  */
 final class ParagraphBuilder implements StructureStage

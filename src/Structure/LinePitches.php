@@ -9,9 +9,10 @@ namespace PdfReader\Structure;
  * that blank lines (double distance) do not count. Per font size, because footnotes in a smaller size are set tighter
  * than the body text and would otherwise make every body line look like a new paragraph.
  *
- * Two distances matter to the stages: a blank line (about two pitches, each stage has its own limit) and a distance
+ * Three distances matter to the stages: a blank line (about two pitches, each stage has its own limit), a distance
  * that is clearly more than one pitch but less than a blank line (isMoreThanALineApart): documents written in Word
- * often set their paragraphs only a few points apart.
+ * often set their paragraphs only a few points apart; and a blank line measured by the height of the line above instead
+ * of the pitch of the page (isABlankLineApartByLineHeight), for a line that stands by itself.
  *
  * @internal Helper of the structure stages, not part of the public API.
  */

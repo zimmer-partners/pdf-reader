@@ -37,10 +37,29 @@ final class ParagraphBuilderRealPagesTest extends TestCase
     public function testASentenceRunsOverAPageBreakWhenAMarginNoteInASmallerSizeComesLastOnThePage(): void
     {
         // gr-26.5190.01, pages 31 to 34 (the running header repeats): the word "Baugesuche" is hyphenated over the page break, and the note in the
-        // right margin, set smaller, is the last thing of page 33 in the flow.
+        // right margin, set smaller, is the last thing of page 33 in the flow. How the note and the sentence are woven is not pinned.
         $texts = $this->textsOf('gr-26.5190.01-p31-p34');
 
-        self::assertNotEmpty(array_filter($texts, static fn(string $text): bool => str_contains($text, 'suche che. Diese hätten')));
+        self::assertNotEmpty(array_filter($texts, static fn(string $text): bool => str_starts_with($text, 'Zur Erläuterung gab die Bauherrschaft')
+            && str_contains($text, 'Baugesu-')
+            && str_contains($text, 'che. Diese hätten')));
+    }
+
+    public function testASentenceRunsOverAPageBreakIntoALineSetLikeTheLastOneThoughTheParagraphBeginsBold(): void
+    {
+        // gr-26.0939.01, pages 13 to 15, 20 and 21: the paragraph begins with a bold line that is not read as a heading
+        // here, the text is regular on both sides of the page break.
+        $texts = $this->textsOf('gr-26.0939.01-p13-p15-p20-p21');
+
+        self::assertNotEmpty(array_filter($texts, static fn(string $text): bool => str_contains($text, 'Wintermonate unter Auflagen zugestimmt')));
+    }
+
+    public function testARegularLineCutIntoColumnsDoesNotEndAtTheDistanceOfARowOfColumnHeadings(): void
+    {
+        // bs-budget-2027, page 355: the column headings of a table, not bold, with "Beitrags-" and "periode" on two lines.
+        $texts = $this->textsOf('bs-budget-2027-p355');
+
+        self::assertNotEmpty(array_filter($texts, static fn(string $text): bool => str_contains($text, 'nicht Beitragsperiode summe')));
     }
 
     /**
