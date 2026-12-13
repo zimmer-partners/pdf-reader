@@ -684,6 +684,64 @@ final class HeadingDetectorTest extends TestCase
         self::assertSame([], $this->headings($draft));
     }
 
+    public function testAListedLineOfATableOfTextCellsStaysACell(): void
+    {
+        $lines = [
+            ...$this->tableOfContentsLines('2.1 Geltendes Recht Version Ratschlag', '2.2 Ziele', '2.3 Antrag'),
+            ...LayoutBuilder::bodyLines([...self::BODY, ...self::BODY, ...self::BODY], 160.0),
+            LayoutBuilder::lineWithRuns([['2.1 Geltendes Recht', 94.0, 250.0, true], ['Version Ratschlag', 465.0, 600.0, true]], 400.0, size: 14.0),
+            LayoutBuilder::lineWithRuns([['1 Links', 94.0, 200.0], ['1 Rechts', 465.0, 600.0]], 440.0),
+            LayoutBuilder::lineWithRuns([['2 Links', 94.0, 200.0], ['2 Rechts', 465.0, 600.0]], 500.0),
+        ];
+        $region = new Region(400.0, 520.0, [['left' => 94.0, 'right' => 400.0], ['left' => 465.0, 'right' => 700.0]], RegionKind::TextCells, 0, 3);
+        $layout = LayoutBuilder::withColumnRegions(LayoutBuilder::layout([LayoutBuilder::page($lines)]), [[$region]]);
+
+        self::assertSame([], $this->headings((new HeadingDetector())->apply(StructureDraft::fromLayout($layout))));
+    }
+
+    /**
+     * Lines that stand below another line without continuing it: each keeps its heading.
+     *
+     * @return iterable<string, array{list<LayoutLine>}>
+     */
+    public static function linesThatDoNotContinueTheLineAbove(): iterable
+    {
+        $heading = static fn(float $top, float $left = 94.0): LayoutLine => LayoutBuilder::line('2.1 Ziele', $top, bold: true, left: $left, right: $left + 200.0);
+
+        yield 'a bullet item in another style' => [[LayoutBuilder::line('- ein Punkt', 200.0), $heading(219.0, 115.0)]];
+        yield 'not indented past the bullet' => [[LayoutBuilder::line('- ein Punkt', 200.0, bold: true), $heading(219.0)]];
+        yield 'below a line indented differently' => [[
+            LayoutBuilder::line('- ein Punkt', 200.0, bold: true),
+            LayoutBuilder::line('der weitergeht', 219.0, bold: true, left: 150.0),
+            $heading(238.0, 115.0),
+        ]];
+        yield 'below a numbered line' => [[LayoutBuilder::line('1. Ein Punkt', 200.0, bold: true), $heading(219.0, 115.0)]];
+        yield 'below a hyphen in another size' => [[LayoutBuilder::line('Die Quel-', 200.0, size: 8.0), $heading(219.0)]];
+        yield 'far below a hyphen' => [[LayoutBuilder::line('Die Quel-', 200.0), $heading(260.0)]];
+    }
+
+    /**
+     * @param list<LayoutLine> $lines
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('linesThatDoNotContinueTheLineAbove')]
+    public function testALineThatDoesNotContinueTheLineAboveKeepsItsHeading(array $lines): void
+    {
+        $draft = $this->detect([...LayoutBuilder::bodyLines([...self::BODY, ...self::BODY, ...self::BODY], 40.0), ...$lines]);
+
+        self::assertContains('2.1 Ziele', array_column($this->headings($draft), 0));
+    }
+
+    public function testALineAfterAHyphenOnThePageBeforeKeepsItsHeading(): void
+    {
+        $body = LayoutBuilder::bodyLines(self::BODY, 40.0);
+        $layout = LayoutBuilder::layout([
+            LayoutBuilder::page([...$body, LayoutBuilder::line('Die Quel-', 200.0)]),
+            LayoutBuilder::page([LayoutBuilder::line('2.1 Ziele', 219.0, bold: true), ...LayoutBuilder::bodyLines(self::BODY, 260.0)]),
+        ]);
+
+        self::assertContains('2.1 Ziele', array_column($this->headings((new HeadingDetector())->apply(StructureDraft::fromLayout($layout))), 0));
+    }
+
     /**
      * @return list<LayoutLine>
      */
