@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Layout;
 
 use PdfReader\Layout\ColumnAnalysis;
-use PdfReader\Layout\ColumnBandSplitter;
+use PdfReader\Layout\ColumnBandFinder;
 use PdfReader\Layout\FragmentRows;
 use PdfReader\Layout\PageFragments;
 use PdfReader\Layout\Region;
@@ -17,21 +17,16 @@ use PHPUnit\Framework\TestCase;
 
 final class ColumnAnalysisTest extends TestCase
 {
-    public function testTheBandsOfTheSplitterAreTheBandsItCuts(): void
+    public function testFindsTheBandOfTwoTextColumnsByItsRowsAndTheStartOfItsRightColumn(): void
     {
         $rows = FragmentRows::of(LayoutFixture::page('zp-lebenslauf-p2')->fragments);
-        $splitter = new ColumnBandSplitter();
 
-        $bands = $splitter->bands($rows);
-        $split = $splitter->split($rows);
+        $bands = (new ColumnBandFinder())->bands($rows);
 
         self::assertCount(1, $bands);
         self::assertSame(10, $bands[0]['firstRow']);
         self::assertSame(34, $bands[0]['rowCount']);
         self::assertEqualsWithDelta(478.0, $bands[0]['columnStart'], 1.0);
-        self::assertSame(array_slice($rows, 0, 10), array_slice($split, 0, 10));
-        self::assertSame(array_slice($rows, 44), array_slice($split, count($split) - (count($rows) - 44)));
-        self::assertGreaterThan(count($rows), count($split));
     }
 
     public function testAPageOfOneColumnIsOneSingleRegion(): void

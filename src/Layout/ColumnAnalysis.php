@@ -10,7 +10,7 @@ use PdfReader\Structure\AmountText;
 /**
  * Measures the columns of every page before the lines are built.
  *
- * The criteria of ColumnBandSplitter find candidates (bands of rows with a gutter), also bands of more than two
+ * The criteria of ColumnBandFinder find candidates (bands of rows with a gutter), also bands of more than two
  * columns. Evidence of the whole document then decides what a candidate is: a table when most pieces right of the
  * first column are amounts, text columns when the text is body text of the document (set in the main body size, or in
  * another size that carries a tenth of the document) and the band is long or its edges come back on other pages, text
@@ -60,7 +60,7 @@ final class ColumnAnalysis
     /** A page is a candidate for a spread when its width differs from twice the portrait width by at most this share. */
     private const SPREAD_WIDTH_TOLERANCE = 0.05;
 
-    private readonly ColumnBandSplitter $splitter;
+    private readonly ColumnBandFinder $bandFinder;
     private readonly SpreadGutterFinder $gutterFinder;
     private readonly AmountText $amounts;
     private readonly RowStartAlignment $rowAlignment;
@@ -68,7 +68,7 @@ final class ColumnAnalysis
 
     public function __construct(Conventions $conventions = new Conventions())
     {
-        $this->splitter = new ColumnBandSplitter();
+        $this->bandFinder = new ColumnBandFinder();
         $this->gutterFinder = new SpreadGutterFinder();
         $this->amounts = new AmountText($conventions);
         $this->rowAlignment = new RowStartAlignment();
@@ -258,7 +258,7 @@ final class ColumnAnalysis
     {
         $candidates = [];
 
-        foreach ($this->splitter->bands($rows) as $band) {
+        foreach ($this->bandFinder->bands($rows) as $band) {
             $bandRows = array_slice($rows, $band['firstRow'], $band['rowCount']);
 
             if ($bandRows !== []) {
@@ -282,7 +282,7 @@ final class ColumnAnalysis
 
         if ($levelsLeft > 0) {
             foreach ($this->cutRowsAt($bandRows, $columnStart) as $pieceRows) {
-                foreach ($this->splitter->bands($pieceRows) as $band) {
+                foreach ($this->bandFinder->bands($pieceRows) as $band) {
                     if ($band['rowCount'] * 2 >= count($bandRows)) {
                         array_push($columnStarts, ...$this->findColumnStarts(array_slice($pieceRows, $band['firstRow'], $band['rowCount']), $band['columnStart'], $levelsLeft - 1));
                     }

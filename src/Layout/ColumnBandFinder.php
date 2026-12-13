@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace PdfReader\Layout;
 
 /**
- * Reads running text that is set in two columns one column after the other. pdftohtml delivers the fragments of both
- * columns, and the rows built from their heights would glue every line of the left column to the line of the right
- * column. A band of rows is a set of text columns when
+ * Finds the bands of rows that have text columns side by side: the candidates that ColumnAnalysis decides about. A band
+ * of rows is such a candidate when
  *
  *  - at least MIN_ROWS rows have a gap of a gutter's width with a wide piece of text on both sides, and the right
  *    piece starts at the same place in all of them,
@@ -18,12 +17,11 @@ namespace PdfReader\Layout;
  *    column of a table is narrow or ends far before the next column starts. Two rows are enough for the captions of
  *    two pictures side by side, but then both must be of two text columns.
  *
- * The rows of such a band are split at the start of the right column; the pieces of the left column come first, then
- * the pieces of the right column. All numbers are pixels at the zoom pdftohtml is run with.
+ * All numbers are pixels at the zoom pdftohtml is run with.
  *
- * @internal Helper of the layout reader, not part of the public API.
+ * @internal Helper of the column analysis, not part of the public API.
  */
-final class ColumnBandSplitter
+final class ColumnBandFinder
 {
     private const MIN_GUTTER_WIDTH = 12.0;
     private const MIN_COLUMN_TEXT_WIDTH = 60.0;
@@ -37,28 +35,7 @@ final class ColumnBandSplitter
     private const MIN_SHARE_OF_ROWS_NEAR_GUTTER = 0.5;
 
     /**
-     * @param list<non-empty-list<TextFragment>> $rows from top to bottom, each row from left to right
-     *
-     * @return list<non-empty-list<TextFragment>>
-     */
-    public function split(array $rows): array
-    {
-        $result = [];
-        $next = 0;
-
-        foreach ($this->bands($rows) as $band) {
-            array_push($result, ...array_slice($rows, $next, $band['firstRow'] - $next));
-            array_push($result, ...$this->splitBand(array_slice($rows, $band['firstRow'], $band['rowCount']), $band['columnStart']));
-            $next = $band['firstRow'] + $band['rowCount'];
-        }
-
-        array_push($result, ...array_slice($rows, $next));
-
-        return $result;
-    }
-
-    /**
-     * The bands of text columns the criteria find: the index of the first row, the number of rows and the left edge of
+     * The bands the criteria find: the index of the first row, the number of rows and the left edge of
      * the right column.
      *
      * @param list<non-empty-list<TextFragment>> $rows from top to bottom, each row from left to right
@@ -250,31 +227,5 @@ final class ColumnBandSplitter
         }
 
         return $columnStart - $reach <= self::NEAR_GUTTER_DISTANCE && $reach - $start >= self::MIN_TEXT_COLUMN_WIDTH_OF_ROW;
-    }
-
-    /**
-     * @param list<non-empty-list<TextFragment>> $band
-     *
-     * @return list<non-empty-list<TextFragment>>
-     */
-    private function splitBand(array $band, float $columnStart): array
-    {
-        $left = [];
-        $right = [];
-
-        foreach ($band as $row) {
-            $leftPiece = array_values(array_filter($row, static fn(TextFragment $fragment): bool => $fragment->left < $columnStart - self::SAME_START_TOLERANCE));
-            $rightPiece = array_values(array_filter($row, static fn(TextFragment $fragment): bool => $fragment->left >= $columnStart - self::SAME_START_TOLERANCE));
-
-            if ($leftPiece !== []) {
-                $left[] = $leftPiece;
-            }
-
-            if ($rightPiece !== []) {
-                $right[] = $rightPiece;
-            }
-        }
-
-        return array_merge($left, $right);
     }
 }

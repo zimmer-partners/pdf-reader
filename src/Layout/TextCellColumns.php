@@ -6,7 +6,7 @@ namespace PdfReader\Layout;
 
 /**
  * Finds the columns of a band of text cells from the whole band: the left edges at which cells start again and again. The
- * splitter finds one gutter by the rows that have text on both sides of it, so a column that is empty in most rows (the old
+ * ColumnBandFinder finds one gutter by the rows that have text on both sides of it, so a column that is empty in most rows (the old
  * text of a synopsis that has none) is lost, or its neighbour is merged with the column beside it. An edge is a column of the
  * band when it comes back in several rows, and a title in the first row that starts at a further place names a column
  * that has no text of its own on this page.
