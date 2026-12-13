@@ -31,4 +31,14 @@ A numbered heading that wraps and whose style shows nothing is still missed (no 
 
 ## Proof
 
-Fixtures of real pages (`tests/fixtures/layout/headings/`) for both examples. Snapshots of both corpora, standard and `--columns measured`, before (`ac7d6a5`) and after; every changed document is judged against the rendered page. Table figures unchanged. Profile version and cache format are already raised since 2.1.0.
+Fixtures of real pages (`tests/fixtures/layout/headings/`) for both examples. Snapshots of both corpora, standard and `--columns measured`, before (`ac7d6a5`) and after (`e7a04e8`); profile version and cache format are already raised since 2.1.0.
+
+Both readings change the same documents: 12 of 166 of bs-docs and 1 of 8 of the library corpus. All are better:
+
+| Documents | Change |
+| --- | --- |
+| page 1 of `23.5237.03`, `23.5344.03`, `23.5345.03`, `24.0790.02`, the library synopsis, `25.2044.01` | the four titles of each list are one list item each, no headings in between |
+| `25.1428.01`, `25.5594.02`, `24.1692.01` | sentences broken at a hyphen by a false heading are whole; in the box of `24.1692.01` the article title now runs on into its clause 1 (no blank line between them) |
+| `26.1326.01`, `26.1574.01`, `25.2052.02`, `26.5190.01` | 45 numbered headings are headings (level 2 for `4.5`, level 3 for the others) |
+
+The table figures are unchanged (standard 3/20 found, `Measured` 12/20 found, text cells 8/235 and 235/235 in the library corpus, 200/426 on the ruled tables of bs-docs).

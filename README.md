@@ -60,6 +60,13 @@ Words are quoted, so they may contain characters of regular expressions. An inva
 
 **Not part of the conventions:** the lettered headings ("A.", "B."), the texts of the renderers (they are German and fixed for now) and the number values themselves. A space as a thousands separator is not supported by the table stages yet, because `isSeveralAmounts` splits a cell on whitespace.
 
+## Headings
+
+A line is a heading by its style (larger than the body text, or bold), its number or a bookmark of the PDF. Two rules look beyond the single line:
+
+- A line that continues the line above it is no heading, however it is set: the rest of a hyphenated word, or the next line of a bullet item.
+- A numbered line set like the body text is a heading when the printed table of contents (lines with dot leaders and page numbers) lists the same number and title; the number gives the level. This finds headings in a bold font that `pdftohtml` does not report. A line that could be a list item (`1. Ausgangslage`) is left to the list detection.
+
 ## Column reading
 
 `PdfReader\Profile\ColumnReading` says how the layout reader finds text columns. `Splitter` (the default, as in release 1.0.0) cuts a row at a gutter that looks like the gutter of running text. `Measured` first measures the columns of every page and of the whole document (`ColumnAnalysis`): text columns are read one column after the other, a table stays in whole rows (the numbers of all its columns end up on one line), and the halves of a double-page spread are read one after the other. It is opt-in and not the standard yet:
