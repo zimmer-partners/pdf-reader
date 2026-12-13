@@ -7,6 +7,7 @@ namespace PdfReader\Tests\Unit\Layout;
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
+use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutPage;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\PopplerXmlLayoutReader;
@@ -82,6 +83,16 @@ final class MeasuredMarginsTest extends TestCase
 
         self::assertContains('30 Personalaufwand | -6’250.3 | -6’302.4 | -6’492.8 | -190.4 | -3.0% | -242.5 | -3.9% | 1', $rows);
         self::assertContains('31 Sach- und Betriebsaufwand | -1’565.3 | -1’897.2 | -1’719.9 | 177.3 | 9.3% | -154.6 | -9.9% | 2', $rows);
+    }
+
+    public function testANumberSetAsLargeAsTheTextInAColumnOfItsOwnRightOfTheValuesIsAReference(): void
+    {
+        $lines = $this->readMeasured('bl-afp-2027-2030-p356.xml')[0]->lines;
+        $rows = array_values(array_filter($lines, static fn(LayoutLine $line): bool => str_starts_with($line->text, 'ZV: Weiterbildung Lehrpersonen')));
+
+        self::assertCount(1, $rows);
+        $last = $rows[0]->runs[count($rows[0]->runs) - 1];
+        self::assertSame(['1', true], [$last->text, $last->isMarginReference]);
     }
 
     /**

@@ -23,8 +23,14 @@ final class MeasuredRows
     /** A footnote reference is set at most this high compared with the text of its table (8 to 10 in the budget tables). */
     private const float MAX_REFERENCE_HEIGHT_SHARE = 0.85;
 
-    /** The number of a footnote, several of them, or asterisks. */
-    private const string REFERENCE_PATTERN = '/^(\d{1,2}([,.]?\s?\d{1,2})*|\*{1,3})$/';
+    /** The number of a footnote, several of them ("1, 2" or "1 2"), or asterisks; no decimal number. */
+    private const string REFERENCE_PATTERN = '/^(\d{1,2}([,\s]\s?\d{1,2})*|\*{1,3})$/';
+
+    /** A cell of numbers: digits and no letters ("F 2030" is a column heading). */
+    private const string VALUE_PATTERN = '/^\P{L}*\d\P{L}*$/u';
+
+    /** A right edge that differs by no more than this is the same edge. */
+    private const float SAME_EDGE_TOLERANCE_IN_PIXELS = 4.0;
 
     /**
      * @param list<Region> $regions the regions of the page as ColumnAnalysis returns them
@@ -115,7 +121,7 @@ final class MeasuredRows
 
     /**
      * Marks the footnote references in the right margin of a table (a small number behind a row): they lie right of the
-     * edge where most rows of the table end, and they are no column of the table. They stay in their rows.
+     * edge where most rows of the table end, and they are no column of the table's values. They stay in their rows.
      * Everything else right of that edge is a cell, for example a column of values that only few rows fill.
      *
      * @param list<non-empty-list<TextFragment>> $rows
@@ -130,8 +136,11 @@ final class MeasuredRows
 
         $textHeight = self::findMedianOf(array_map(static fn(TextFragment $fragment): float => $fragment->height, array_merge(...$rows)));
         $looksLikeAReference = static fn(TextFragment $fragment): bool => $fragment->right - $fragment->left <= self::MAX_REFERENCE_WIDTH_IN_PIXELS
-            && $fragment->height <= self::MAX_REFERENCE_HEIGHT_SHARE * $textHeight
             && preg_match(self::REFERENCE_PATTERN, $fragment->text) === 1;
+        $valueRightEdges = self::findRightEdgesOfValues(array_merge(...$rows), $looksLikeAReference);
+        // A reference is set smaller than the text, or it stands in a column of its own, where no value ends.
+        $isSetApart = static fn(TextFragment $fragment): bool => $fragment->height <= self::MAX_REFERENCE_HEIGHT_SHARE * $textHeight
+            || array_filter($valueRightEdges, static fn(float $edge): bool => abs($edge - $fragment->right) <= self::SAME_EDGE_TOLERANCE_IN_PIXELS) === [];
         $rightEdges = [];
 
         foreach ($rows as $row) {
@@ -149,11 +158,24 @@ final class MeasuredRows
         $bodyRight = self::findMedianOf($rightEdges);
 
         return array_map(static fn(array $row): array => array_map(
-            static fn(TextFragment $fragment): TextFragment => $looksLikeAReference($fragment) && $fragment->left > $bodyRight + self::MARGIN_GAP_IN_PIXELS
+            static fn(TextFragment $fragment): TextFragment => $looksLikeAReference($fragment) && $isSetApart($fragment) && $fragment->left > $bodyRight + self::MARGIN_GAP_IN_PIXELS
                 ? $fragment->asMarginReference()
                 : $fragment,
             $row,
         ), $rows);
+    }
+
+    /**
+     * @param list<TextFragment> $fragments
+     * @param \Closure(TextFragment): bool $looksLikeAReference
+     *
+     * @return list<float> the right edges of the fragments that are values (digits and no letters) and no references
+     */
+    private static function findRightEdgesOfValues(array $fragments, \Closure $looksLikeAReference): array
+    {
+        $values = array_filter($fragments, static fn(TextFragment $fragment): bool => !$looksLikeAReference($fragment) && preg_match(self::VALUE_PATTERN, $fragment->text) === 1);
+
+        return array_values(array_map(static fn(TextFragment $fragment): float => $fragment->right, $values));
     }
 
     /**
