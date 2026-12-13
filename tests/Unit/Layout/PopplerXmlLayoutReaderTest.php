@@ -560,7 +560,7 @@ final class PopplerXmlLayoutReaderTest extends TestCase
      */
     public static function tablePagesTakenForColumnsBySplitter(): iterable
     {
-        yield 'budget Basel-Stadt p. 103 (four notes in the margin)' => ['bs-budget-2027-p103', 4];
+        yield 'budget Basel-Stadt p. 103 (three footnote references in the margin)' => ['bs-budget-2027-p103', 3];
         yield 'Aufgaben- und Finanzplan Basel-Landschaft p. 154' => ['bl-afp-2027-2030-p154', 0];
         yield 'Finanzkommission p. 7 (cells at the right edge stay)' => ['bs-fkom-budget-2027-p7', 0];
     }
@@ -583,8 +583,9 @@ final class PopplerXmlLayoutReaderTest extends TestCase
 
         self::assertContains('333 Abschreibung Kleininvestitionen -389.9 -371.7 -506.2 -134.6 -36.2% -116.3 -29.8%', $lines);
         self::assertContains('Betriebsaufwand -26’774.1 -30’199.6 -30’374.7 -175.1 -0.6% -3’600.7 -13.4%', $lines);
-        self::assertSame(['1', 'BVDBVD', '2', '3'], array_slice($lines, -4), 'the notes follow the rows of all tables, in reading order');
-        self::assertSame('5 Investitionsausgaben -71’525.8 -90’460.0 -62’600.0 27’860.0 30.8% 8’925.8 12.5%', $lines[count($lines) - 5]);
+        self::assertSame(['1', '2', '3'], array_slice($lines, -3), 'the references follow the rows of all tables, in reading order');
+        self::assertSame('5 Investitionsausgaben -71’525.8 -90’460.0 -62’600.0 27’860.0 30.8% 8’925.8 12.5%', $lines[count($lines) - 4]);
+        self::assertEmpty(preg_grep('/BVD/', $lines), 'the tab of the department is no text of the page');
         self::assertContains('40 Fiskalertrag 15’769.2 16’000.0 16’000.0 0.0 0.0% 230.8 1.5%', $lines);
     }
 
@@ -599,14 +600,14 @@ final class PopplerXmlLayoutReaderTest extends TestCase
     public function testWithMeasuredColumnsTheConventionsOfTheProfileDecideWhatAnAmountIs(): void
     {
         $xml = $this->columnFixture('bs-budget-2027-p337');
-        $linesOf = static fn(PopplerXmlLayoutReader $reader): array => array_map(static fn($line): string => $line->text, $reader->read($xml)->pages[0]->lines);
+        $kindsOf = static fn(PopplerXmlLayoutReader $reader): array => array_map(static fn($region): RegionKind => $region->kind, $reader->read($xml)->columnRegions[0]);
 
-        $standard = $linesOf(new PopplerXmlLayoutReader(ColumnReading::Measured));
-        $commaOnly = $linesOf(new PopplerXmlLayoutReader(ColumnReading::Measured, new Conventions(thousandsSeparators: [','])));
+        $standard = $kindsOf(new PopplerXmlLayoutReader(ColumnReading::Measured));
+        $commaOnly = $kindsOf(new PopplerXmlLayoutReader(ColumnReading::Measured, new Conventions(thousandsSeparators: [','])));
 
-        self::assertSame($standard, $linesOf(new PopplerXmlLayoutReader(ColumnReading::Measured, new Conventions())));
-        self::assertCount(53, $standard);
-        self::assertCount(52, $commaOnly, 'without the apostrophe as a separator a table of the page is no table of amounts any more');
+        self::assertSame($standard, $kindsOf(new PopplerXmlLayoutReader(ColumnReading::Measured, new Conventions())));
+        self::assertContains(RegionKind::Table, $standard);
+        self::assertNotContains(RegionKind::Table, $commaOnly, 'without the apostrophe as a separator a table of the page is no table of amounts any more');
     }
 
     public function testWithMeasuredColumnsTheLeftPageOfASpreadIsReadBeforeTheRightPage(): void

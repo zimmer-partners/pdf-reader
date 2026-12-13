@@ -6,8 +6,9 @@ namespace PdfReader\Layout;
 
 /**
  * Finds the labels that stand in the outer side margin of the pages, such as the tab of a department: a short word at
- * the very left or right edge of a page that stands there on other pages, too. It is page furniture like a running
- * header, not text of the page, and it lies at the height of rows of a table, which it must not join.
+ * the very left or right edge of a page that stands there more than once (on other pages, too, or drawn twice over
+ * itself). It is page furniture like a running header, not text of the page, and it lies at the height of rows of a
+ * table, which it must not join.
  *
  * @internal Helper of the layout reader, not part of the public API.
  */
@@ -18,7 +19,7 @@ final class PageMarginLabels
 
     private const LABEL_PATTERN = '/^[\p{L}\d]{1,4}$/u';
 
-    private const MIN_PAGES_WITH_THE_LABEL = 2;
+    private const MIN_FRAGMENTS_WITH_THE_LABEL = 2;
 
     /**
      * @param list<PageFragments> $pages the pages of one document
@@ -28,23 +29,21 @@ final class PageMarginLabels
     public static function findIdsOfRecurringLabels(array $pages): array
     {
         $idsByLabel = [];
-        $pagesByLabel = [];
 
-        foreach ($pages as $pageIndex => $page) {
+        foreach ($pages as $page) {
             foreach ($page->fragments as $fragment) {
                 $label = self::findLabelInTheMargin($fragment, $page->width);
 
                 if ($label !== null) {
                     $idsByLabel[$label][] = spl_object_id($fragment);
-                    $pagesByLabel[$label][$pageIndex] = true;
                 }
             }
         }
 
         $ids = [];
 
-        foreach ($idsByLabel as $label => $idsOfLabel) {
-            if (count($pagesByLabel[$label]) >= self::MIN_PAGES_WITH_THE_LABEL) {
+        foreach ($idsByLabel as $idsOfLabel) {
+            if (count($idsOfLabel) >= self::MIN_FRAGMENTS_WITH_THE_LABEL) {
                 $ids += array_fill_keys($idsOfLabel, true);
             }
         }

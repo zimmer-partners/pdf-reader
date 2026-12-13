@@ -70,7 +70,7 @@ final class MeasuredRowsTest extends TestCase
         self::assertSame("Posten 6 | 1'234 | 2'345 | Bemerkung 6", $texts[6]);
     }
 
-    public function testANarrowNoteRightOfATableStillLeavesItsRow(): void
+    public function testARaisedFootnoteReferenceRightOfATableLeavesItsRow(): void
     {
         $fragments = [];
 
@@ -79,15 +79,33 @@ final class MeasuredRowsTest extends TestCase
             array_push($fragments, $this->fragment("Posten {$row}", $top, 50, 200), $this->fragment("1'234", $top, 260, 300), $this->fragment("2'345", $top, 340, 380));
         }
 
-        $fragments[] = $this->fragment('BVD', 100, 400, 422);
-        $regions = [new Region(100.0, 220.0, [['left' => 50.0, 'right' => 200.0], ['left' => 260.0, 'right' => 300.0], ['left' => 340.0, 'right' => 422.0]], RegionKind::Table, 0, 8)];
+        $fragments[] = $this->fragment('3', 100, 400, 405, 8);
+        $regions = [new Region(100.0, 220.0, [['left' => 50.0, 'right' => 200.0], ['left' => 260.0, 'right' => 300.0], ['left' => 340.0, 'right' => 405.0]], RegionKind::Table, 0, 8)];
 
         $rows = MeasuredRows::of(new PageFragments(600.0, 900.0, $fragments), $regions);
 
         $texts = array_map(static fn(array $row): string => implode(' | ', array_map(static fn(TextFragment $fragment): string => $fragment->text, $row)), $rows);
         self::assertCount(9, $texts);
         self::assertSame("Posten 0 | 1'234 | 2'345", $texts[0]);
-        self::assertSame('BVD', $texts[8]);
+        self::assertSame('3', $texts[8]);
+    }
+
+    public function testAWordSetAsTheRowsAreStaysInItsRowHoweverNarrowItIs(): void
+    {
+        $fragments = [];
+
+        for ($row = 0; $row < 8; ++$row) {
+            $top = 100 + $row * 15;
+            array_push($fragments, $this->fragment("Posten {$row}", $top, 50, 200), $this->fragment("1'234", $top, 260, 300));
+        }
+
+        $fragments[] = $this->fragment('Ja', 100, 400, 412);
+        $fragments[] = $this->fragment('12', 115, 400, 412);
+        $regions = [new Region(100.0, 220.0, [['left' => 50.0, 'right' => 200.0], ['left' => 260.0, 'right' => 300.0]], RegionKind::Table, 0, 8)];
+
+        $rows = MeasuredRows::of(new PageFragments(600.0, 900.0, $fragments), $regions);
+
+        self::assertCount(8, $rows);
     }
 
     public function testTheRowsOfATextCellRegionStayWholeAndNoNarrowCellIsCutOffAsAMarginNote(): void

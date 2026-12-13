@@ -27,6 +27,21 @@ final class MeasuredMarginsTest extends TestCase
         }
     }
 
+    public function testTheCellsRightOfTheEdgeWhereMostRowsOfATableEndStayInTheirRows(): void
+    {
+        $texts = $this->textsOfLines($this->readMeasured('bl-afp-2027-2030-p403.xml')[0]);
+
+        self::assertContains('Hardwasser AG Aktiengesellschaft 8.1 41% 0.0 Wasserzins (Entnahmegebühr) 0.400 0.400 0.400 0.400', $texts);
+    }
+
+    public function testTheColumnsOfValuesBelowLongLabelsStayInTheirRows(): void
+    {
+        $texts = $this->textsOfLines($this->readMeasured('bs-budget-2027-p126.xml')[0]);
+
+        // Label and values stand in one line, not the labels first and the values at the foot of the page.
+        self::assertContains('Hohe Nachfrage Ortsverkehr Anzahl (Mio.) Einsteigende >= 116.0 118.7 120.1 122.1', $texts);
+    }
+
     /**
      * @return list<LayoutPage>
      */

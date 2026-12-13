@@ -14,14 +14,17 @@ namespace PdfReader\Layout;
  */
 final class MeasuredRows
 {
-    /** A fragment that starts more than this right of the edge where most rows of a table end may be a note in the margin. */
+    /** A fragment that starts more than this right of the edge where most rows of a table end may be a footnote reference. */
     private const float MARGIN_GAP_IN_PIXELS = 6.0;
 
-    /**
-     * A note in the margin is this narrow or narrower: the footnote number is 4 pixels wide, the tab "BVD" of the
-     * department 22 (bs-budget-2027 p. 103, zoom 1.5); a cell of a table is wider ("0.2 PP" is 39, a remark more).
-     */
-    private const float MAX_MARGIN_NOTE_WIDTH_IN_PIXELS = 25.0;
+    /** A footnote reference is this narrow or narrower: a number is 4 pixels wide, two ("1 2") about 20 (zoom 1.5). */
+    private const float MAX_REFERENCE_WIDTH_IN_PIXELS = 25.0;
+
+    /** A footnote reference is set at most this high compared with the text of its table (8 to 10 in the budget tables). */
+    private const float MAX_REFERENCE_HEIGHT_SHARE = 0.85;
+
+    /** The number of a footnote, several of them, or asterisks. */
+    private const string REFERENCE_PATTERN = '/^(\d{1,2}([,.]?\s?\d{1,2})*|\*{1,3})$/';
 
     /**
      * @param list<Region> $regions the regions of the page as ColumnAnalysis returns them
@@ -106,21 +109,21 @@ final class MeasuredRows
         }
 
         $rows = [];
-        $marginRows = [];
+        $referenceRows = [];
 
         foreach ($regions as $index => $region) {
             if ($region->kind === RegionKind::Table) {
-                [$bodyRows, $margins] = self::cutOffMargins($rowsOfRegions[$index]);
+                [$bodyRows, $references] = self::cutOffReferences($rowsOfRegions[$index]);
                 array_push($rows, ...$bodyRows);
-                array_push($marginRows, ...$margins);
+                array_push($referenceRows, ...$references);
                 continue;
             }
 
             array_push($rows, ...($region->kind === RegionKind::TextColumns ? self::cutAtColumns($rowsOfRegions[$index], $region) : $rowsOfRegions[$index]));
         }
 
-        // The notes in the margins of the tables come after all rows of the page half, so that they never cut a table.
-        array_push($rows, ...$marginRows);
+        // The references of the tables come after all rows of the page half, so that they never cut a table.
+        array_push($rows, ...$referenceRows);
 
         // Rows that lie in no region cannot happen for regions measured from the same fragments; they are kept whole.
         array_push($rows, ...$rowsOutsideRegions);
@@ -129,43 +132,54 @@ final class MeasuredRows
     }
 
     /**
-     * The notes in the right margin of a table (a footnote number behind a row, a tab of the department) leave their
-     * rows: they lie right of the edge where most rows of the table end and are narrow (a wider fragment is a cell, for
-     * example of a sparse last column), and no tab or number there may spoil the columns of the rows of the table.
+     * The footnote references in the right margin of a table (a small number behind a row) leave their rows: they lie
+     * right of the edge where most rows of the table end, and they would spoil the columns of the rows of the table.
+     * Everything else right of that edge is a cell, for example a column of values that only few rows fill.
      *
      * @param list<non-empty-list<TextFragment>> $rows
      *
-     * @return array{list<non-empty-list<TextFragment>>, list<non-empty-list<TextFragment>>} the rows of the table and the pieces of the margin
+     * @return array{list<non-empty-list<TextFragment>>, list<non-empty-list<TextFragment>>} the rows of the table and the references
      */
-    private static function cutOffMargins(array $rows): array
+    private static function cutOffReferences(array $rows): array
     {
         if ($rows === []) {
             return [[], []];
         }
 
-        $rightEdges = array_map(static fn(array $row): float => max(array_map(static fn(TextFragment $fragment): float => $fragment->right, $row)), $rows);
-        sort($rightEdges);
-        $bodyRight = $rightEdges[intdiv(count($rightEdges), 2)];
+        $bodyRight = self::findMedianOf(array_map(static fn(array $row): float => max(array_map(static fn(TextFragment $fragment): float => $fragment->right, $row)), $rows));
+        $textHeight = self::findMedianOf(array_map(static fn(TextFragment $fragment): float => $fragment->height, array_merge(...$rows)));
         $bodyRows = [];
-        $marginRows = [];
+        $referenceRows = [];
 
-        $isNote = static fn(TextFragment $fragment): bool => $fragment->left > $bodyRight + self::MARGIN_GAP_IN_PIXELS
-            && $fragment->right - $fragment->left <= self::MAX_MARGIN_NOTE_WIDTH_IN_PIXELS;
+        $isReference = static fn(TextFragment $fragment): bool => $fragment->left > $bodyRight + self::MARGIN_GAP_IN_PIXELS
+            && $fragment->right - $fragment->left <= self::MAX_REFERENCE_WIDTH_IN_PIXELS
+            && $fragment->height <= self::MAX_REFERENCE_HEIGHT_SHARE * $textHeight
+            && preg_match(self::REFERENCE_PATTERN, $fragment->text) === 1;
 
         foreach ($rows as $row) {
-            $body = array_values(array_filter($row, static fn(TextFragment $fragment): bool => !$isNote($fragment)));
-            $margin = array_values(array_filter($row, $isNote));
+            $body = array_values(array_filter($row, static fn(TextFragment $fragment): bool => !$isReference($fragment)));
+            $references = array_values(array_filter($row, $isReference));
 
-            if ($body === [] || $margin === []) {
+            if ($body === [] || $references === []) {
                 $bodyRows[] = $row;
                 continue;
             }
 
             $bodyRows[] = $body;
-            $marginRows[] = $margin;
+            $referenceRows[] = $references;
         }
 
-        return [$bodyRows, $marginRows];
+        return [$bodyRows, $referenceRows];
+    }
+
+    /**
+     * @param non-empty-list<float> $values
+     */
+    private static function findMedianOf(array $values): float
+    {
+        sort($values);
+
+        return $values[intdiv(count($values), 2)];
     }
 
     /**
