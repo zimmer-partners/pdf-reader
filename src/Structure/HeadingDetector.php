@@ -366,7 +366,8 @@ final class HeadingDetector implements StructureStage
     }
 
     /**
-     * The line before this one on the same page, close enough below it to be the next line of the same text.
+     * The line before this one on the same page, close enough below it and overlapping it sideways, so that it can be the
+     * next line of the same text.
      */
     private function lineDirectlyAbove(StructureDraft $draft, int $index): ?LayoutLine
     {
@@ -379,7 +380,10 @@ final class HeadingDetector implements StructureStage
 
         $distance = $current->line->top - $previous->line->top;
 
-        return $distance > 0.0 && $distance <= self::WRAPPED_LINE_DISTANCE * $previous->line->height ? $previous->line : null;
+        $isCloseBelow = $distance > 0.0 && $distance <= self::WRAPPED_LINE_DISTANCE * $previous->line->height;
+        $isInTheSameColumn = $previous->line->left < $current->line->right && $current->line->left < $previous->line->right;
+
+        return $isCloseBelow && $isInTheSameColumn ? $previous->line : null;
     }
 
     /**

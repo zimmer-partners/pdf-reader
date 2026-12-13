@@ -718,6 +718,7 @@ final class HeadingDetectorTest extends TestCase
         yield 'below a numbered line' => [[LayoutBuilder::line('1. Ein Punkt', 200.0, bold: true), $heading(219.0, 115.0)]];
         yield 'below a hyphen in another size' => [[LayoutBuilder::line('Die Quel-', 200.0, size: 8.0), $heading(219.0)]];
         yield 'far below a hyphen' => [[LayoutBuilder::line('Die Quel-', 200.0), $heading(260.0)]];
+        yield 'beside the column of a hyphen' => [[LayoutBuilder::line('Die Quel-', 200.0, right: 300.0), $heading(219.0, 400.0)]];
     }
 
     /**
