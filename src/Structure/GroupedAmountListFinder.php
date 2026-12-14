@@ -6,6 +6,7 @@ namespace PdfReader\Structure;
 
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutRun;
+use PdfReader\Layout\OutlineEntry;
 
 /**
  * Finds the grouped lists of amounts of a draft: lists of credits with a heading for each group, which the standard
@@ -15,9 +16,16 @@ use PdfReader\Layout\LayoutRun;
  * left edge: value rows (the amount ends on the right edge of the list, which is that of its first value row), group
  * rows and note rows (GroupedAmountRow). A bold line that goes on the bold line above it is part of that row. A line in
  * larger type than the values is no row. The list starts at its first group or value row and ends at its last value
- * row. A line without amount that is counted with a capital letter ("A. Erfolgsrechnung") is a heading, no row: it
- * ends the list. It counts only with enough value rows, enough group rows that follow a group or note row, and amounts that are
+ * row. It counts only with enough value rows, enough group rows that follow a group or note row, and amounts that are
  * sums of money (not page numbers).
+ *
+ * A section heading is no row, so that the list ends there (HeadingDetector, which asks this finder, too, then reads
+ * it as a heading):
+ * - a line without amount with a section number of one or two digits ("3 Ausgaben", "3.2 Investitionen", the numbers
+ *   of HeadingNumber, so the numbered entries of a printed table of contents, too) or a capital letter ("A. Antrag"),
+ *   with the rest of its text below;
+ * - above the first amount, a line with a bookmark of the same text on its page. Group rows with an account number of
+ *   three or more digits ("2201 Generalsekretariat") are rows nevertheless, as are bookmarked rows between amounts.
  *
  * The lines above the list that end on the right edge of the amounts are its header.
  *
@@ -37,6 +45,8 @@ final class GroupedAmountListFinder
 
     /** A heading counted with letters, as LetteredHeadingFinder reads it. */
     private const string LETTERED_HEADING_PATTERN = '/^[A-Z]\.\s+\p{L}/u';
+    /** The number of an account or an office, which no section of a document has. */
+    private const string ACCOUNT_NUMBER_PATTERN = '/^\d{3,}\s/';
 
     private readonly LineJoiner $lineJoiner;
 
@@ -56,7 +66,7 @@ final class GroupedAmountListFinder
         $lists = [];
 
         foreach ($this->collectRuns($draft, $pitches) as $run) {
-            $rows = $this->trimToList($run);
+            $rows = $this->trimToList($run, $draft->outline);
 
             if ($rows !== [] && $this->isAGroupedList($rows)) {
                 $lists[] = $this->describeList($draft, $pitches, $rows);
@@ -73,10 +83,20 @@ final class GroupedAmountListFinder
     {
         $runs = [];
         $run = [];
+        $heading = null;
 
         foreach ($draft->items as $position => $item) {
             $row = GroupedAmountRow::fromLine($position, $item, $this->amountText);
-            $row = $row !== null && $this->isAHeadingAboveTheRows($row) ? null : $row;
+
+            if ($row !== null && $this->isASectionHeading($row)) {
+                $heading = $row;
+                $row = null;
+            } elseif ($row !== null && $heading !== null && $this->isTheRestOfTheGroupRow($heading, $row, $pitches)) {
+                $heading = $heading->withContinuation($row, $this->lineJoiner->join($heading->label->text, $row->label->text));
+                $row = null;
+            } else {
+                $heading = null;
+            }
 
             if ($run !== [] && ($row === null || !$this->goesOnTheRun($run, $row, $pitches))) {
                 $runs[] = $run;
@@ -104,9 +124,31 @@ final class GroupedAmountListFinder
         return $runs;
     }
 
-    private function isAHeadingAboveTheRows(GroupedAmountRow $row): bool
+    private function isASectionHeading(GroupedAmountRow $row): bool
     {
-        return !$row->isValueRow() && preg_match(self::LETTERED_HEADING_PATTERN, $row->label->text) === 1;
+        if ($row->isValueRow()) {
+            return false;
+        }
+
+        $number = HeadingNumber::parse($row->label->text);
+
+        return preg_match(self::LETTERED_HEADING_PATTERN, $row->label->text) === 1
+            || ($number !== null && preg_match('/^\p{Lu}/u', $number->title) === 1);
+    }
+
+    /**
+     * @param list<OutlineEntry> $outline
+     */
+    private function isABookmarkedHeading(GroupedAmountRow $row, array $outline): bool
+    {
+        if (preg_match(self::ACCOUNT_NUMBER_PATTERN, $row->label->text) === 1) {
+            return false;
+        }
+
+        $page = $row->lastItem->pageIndex + 1;
+        $key = ComparisonKey::of($row->label->text);
+
+        return array_any($outline, static fn(OutlineEntry $entry): bool => $entry->page === $page && ComparisonKey::of($entry->title) === $key);
     }
 
     /**
@@ -155,10 +197,11 @@ final class GroupedAmountListFinder
 
     /**
      * @param non-empty-list<GroupedAmountRow> $run
+     * @param list<OutlineEntry>               $outline
      *
      * @return list<GroupedAmountRow> from the first group or value row to the last value row; empty without a value row
      */
-    private function trimToList(array $run): array
+    private function trimToList(array $run, array $outline): array
     {
         $firstValueRow = array_find($run, static fn(GroupedAmountRow $row): bool => $row->isValueRow());
 
@@ -172,7 +215,8 @@ final class GroupedAmountListFinder
         foreach ($run as $index => $row) {
             if ($row->isValueRow()) {
                 $end = $index;
-            } elseif ($row->position < $firstValueRow->position && $this->isInLargerTypeThan($row, $firstValueRow)) {
+            } elseif ($row->position < $firstValueRow->position
+                && ($this->isInLargerTypeThan($row, $firstValueRow) || $this->isABookmarkedHeading($row, $outline))) {
                 $start = $index + 1;
             }
         }

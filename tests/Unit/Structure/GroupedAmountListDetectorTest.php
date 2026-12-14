@@ -8,6 +8,7 @@ use PdfReader\Document\CellAlignment;
 use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
 use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\OutlineEntry;
 use PdfReader\Structure\AmountText;
 use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\GroupedAmountListDetector;
@@ -144,9 +145,63 @@ final class GroupedAmountListDetectorTest extends TestCase
     public function testASentenceBetweenTheRowsEndsTheList(): void
     {
         $lines = $this->list();
-        array_splice($lines, 8, 0, [LayoutBuilder::lineWithRuns([['Der Kredit wird nicht beansprucht.', 85.0, 400.0]], 290.0)]);
+        array_splice($lines, 7, 0, [LayoutBuilder::lineWithRuns([['Der Kredit wird nicht beansprucht.', 85.0, 400.0]], 290.0)]);
 
         $this->assertLeftAlone($lines);
+    }
+
+    public function testANumberedHeadingAboveTheListIsNotOneOfItsRows(): void
+    {
+        $result = $this->detect([$this->heading('3.2 Investitionen nach Direktionen', 158.0), ...$this->list()]);
+
+        self::assertSame('3.2 Investitionen nach Direktionen', $this->describe($result)[0]);
+        self::assertStringStartsWith('table: Direktion der Justiz', $this->describe($result)[1]);
+    }
+
+    public function testTheRestOfAWrappedNumberedHeadingStaysOutOfTheList(): void
+    {
+        $result = $this->detect([
+            $this->heading('3 Investitionen der Direktionen und', 144.0),
+            $this->heading('Ämter', 158.0),
+            ...$this->list(),
+        ]);
+
+        self::assertSame(['3 Investitionen der Direktionen und', 'Ämter'], array_slice($this->describe($result), 0, 2));
+    }
+
+    public function testANumberedHeadingBetweenTheRowsEndsTheList(): void
+    {
+        $lines = $this->list();
+        array_splice($lines, 7, 0, [$this->heading('3.3 Kredite', 290.0)]);
+
+        $this->assertLeftAlone($lines);
+    }
+
+    public function testABookmarkedHeadingAboveTheFirstAmountIsNotOneOfTheRows(): void
+    {
+        $result = $this->detect(
+            [$this->heading('Investitionen nach Direktionen', 158.0), ...$this->list()],
+            [new OutlineEntry('Investitionen nach Direktionen', 1, 1)],
+        );
+
+        self::assertSame('Investitionen nach Direktionen', $this->describe($result)[0]);
+    }
+
+    public function testABookmarkedGroupRowWithAnAccountNumberStaysARow(): void
+    {
+        $lines = $this->list();
+        $result = $this->detect($lines, [new OutlineEntry('2201 Generalsekretariat Direktion der Justiz und des Innern', 1, 1)]);
+
+        self::assertCount(10, $this->rowsOfTheTable($result));
+    }
+
+    public function testABookmarkedGroupRowBetweenTheAmountsStaysARow(): void
+    {
+        $lines = $this->list();
+        $lines[5] = $this->heading('Staatsanwaltschaft', 262.0);
+        $result = $this->detect($lines, [new OutlineEntry('Staatsanwaltschaft', 1, 1)]);
+
+        self::assertCount(10, $this->rowsOfTheTable($result));
     }
 
     /**
@@ -205,19 +260,21 @@ final class GroupedAmountListDetectorTest extends TestCase
     }
 
     /**
-     * @param list<LayoutLine> $lines
+     * @param list<LayoutLine>   $lines
+     * @param list<OutlineEntry> $outline
      */
-    private function detect(array $lines): StructureDraft
+    private function detect(array $lines, array $outline = []): StructureDraft
     {
-        return $this->detector()->apply($this->draftOf($lines));
+        return $this->detector()->apply($this->draftOf($lines, $outline));
     }
 
     /**
-     * @param list<LayoutLine> $lines
+     * @param list<LayoutLine>   $lines
+     * @param list<OutlineEntry> $outline
      */
-    private function draftOf(array $lines): StructureDraft
+    private function draftOf(array $lines, array $outline = []): StructureDraft
     {
-        return StructureDraft::fromLayout(LayoutBuilder::layout([LayoutBuilder::page($lines)]));
+        return StructureDraft::fromLayout(LayoutBuilder::layout([LayoutBuilder::page($lines)], $outline));
     }
 
     private function detector(): GroupedAmountListDetector
