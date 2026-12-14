@@ -25,7 +25,7 @@ use PdfReader\Layout\LayoutRun;
 final class GroupedAmountListFinder
 {
     private const int MIN_VALUE_ROWS = 5;
-    private const int MIN_GROUP_BREAKS = 2;
+    private const int MIN_GROUP_BREAKS = 1;
     private const int MIN_GROUPED_AMOUNTS = 3;
     private const float MIN_SHARE_OF_LARGE_OR_EMPTY = 0.5;
     private const float MAX_ROW_DISTANCE_IN_LINE_PITCHES = 3.0;

@@ -85,6 +85,23 @@ final class GroupedAmountListDetectorTest extends TestCase
         self::assertSame('Budgetkredite', $this->describe($result)[0]);
     }
 
+    public function testOneGroupHeadingThatFollowsAGroupRowIsEnough(): void
+    {
+        $rows = $this->rowsOfTheTable($this->detect([
+            $this->heading('2251 Bezirksräte', 176.0),
+            $this->value('Budgetkredit Erfolgsrechnung', '–9 885 934', 194.0),
+            $this->value('Budgetkredit Investitionsrechnung', '0', 212.0),
+            $this->heading('Sicherheitsdirektion', 248.0),
+            $this->heading('3000 Generalsekretariat Sicherheitsdirektion', 266.0),
+            $this->value('Budgetkredit Erfolgsrechnung', '–5 448 202', 284.0),
+            $this->value('Budgetkredit Investitionsrechnung', '–100 000', 302.0),
+            $this->heading('3100 Kantonspolizei', 320.0),
+            $this->value('Budgetkredit Erfolgsrechnung', '–507 790 362', 338.0),
+        ]));
+
+        self::assertCount(9, $rows);
+    }
+
     public function testLeavesACostTableWithOneHeadingPerGroupAlone(): void
     {
         $this->assertLeftAlone([
