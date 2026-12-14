@@ -11,7 +11,8 @@ use PdfReader\Layout\LayoutLine;
  * (ExplainingListRun).
  *
  * A run with numbers is such a list only when every number is a margin number (MarginNumbers) of a table above, on the
- * same page or the page before. A run directly below a table on its page holds the footnotes of that table and is left
+ * same page or the page before, or when it goes on with a list over the page break: the item directly before it, on the
+ * page before, is that list, and its first number is the last one of the list plus one. A run directly below a table on its page holds the footnotes of that table and is left
  * alone when a label of the table names one of its numbers, or when the table is one of values that names none of them,
  * neither in its last column nor in the row lines right above it that no table took. So numbered lists and footnotes
  * below other tables are left alone.
@@ -52,7 +53,8 @@ final class ExplainingListFinder
             $end = $this->extend($run, $draft->items, $position, $pitches);
 
             if (!$this->holdsFootnotesOfTheTableAbove($draft->items, $position, $run)
-                && array_diff($run->numbers(), $this->marginNumbersBefore($draft->items, $position)) === []) {
+                && ($this->hasTheNextNumberOfTheListBefore($draft->items, $position, $lists, $run)
+                    || array_diff($run->numbers(), $this->marginNumbersBefore($draft->items, $position)) === [])) {
                 $lists = $this->addWithTheTablesAround($lists, ['start' => $position, 'end' => $end, 'rows' => $run->rows], $draft->items);
                 $end = $lists[array_key_last($lists)]['end'];
             }
@@ -61,6 +63,29 @@ final class ExplainingListFinder
         }
 
         return $lists;
+    }
+
+    /**
+     * Whether the run goes on with a list over the page break by its number.
+     *
+     * @param list<FlowItem>                                                              $items
+     * @param list<array{start: int, end: int, rows: non-empty-list<array{string, string, string}>}> $lists
+     */
+    private function hasTheNextNumberOfTheListBefore(array $items, int $position, array $lists, ExplainingListRun $run): bool
+    {
+        $before = $items[$position - 1] ?? null;
+
+        if ($before === null || $before->pageIndex !== $items[$position]->pageIndex - 1) {
+            return false;
+        }
+
+        $previous = $lists === [] ? null : $lists[array_key_last($lists)];
+        $rows = $previous !== null && $previous['end'] === $position - 1
+            ? $previous['rows']
+            : $this->readListTable($before, $before->pageIndex);
+        $last = $rows === null ? null : AmountList::lastNumberOf($rows);
+
+        return $last !== null && AmountList::firstNumberOf($run->rows) === $last + 1;
     }
 
     /**

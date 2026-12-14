@@ -350,6 +350,37 @@ final class ExplainingListDetectorTest extends TestCase
         self::assertSame(['table', 'table: 1 | -2.5 | Erstens.', 'table: 1 | -1.0 | Ein anderes.'], $this->describe($result));
     }
 
+    public function testTheNextNumberOnTheNextPageGoesOnWithTheListWithoutMarginNumbers(): void
+    {
+        $result = $this->detectOnPages([
+            [$this->margin(['1'], 0), $this->entry('1', 'Erstens.', 157.0, 1100.0)],
+            [$this->entry('2', 'Zweitens.', 157.0, 175.0)],
+            [$this->entry('3', 'Drittens.', 157.0, 175.0)],
+        ]);
+
+        self::assertSame(['table', 'table: 1 | Erstens.', 'table: 2 | Zweitens.', 'table: 3 | Drittens.'], $this->describe($result));
+    }
+
+    public function testTheNextNumberGoesOnWithAListThatTheTableReadingTook(): void
+    {
+        $result = $this->detectOnPages([
+            [$this->listTable([['4', '-1.0', 'Erstens.'], ['', '-0.5', 'Weiter.']])],
+            [$this->entry('5', '-0.6 Zweitens.', 106.0, 175.0)],
+        ]);
+
+        self::assertSame('table: 5 | -0.6 | Zweitens.', $this->describe($result)[1]);
+    }
+
+    public function testAnotherNumberOnTheNextPageNeedsItsMarginNumbers(): void
+    {
+        $draft = $this->draftOfPages([
+            [$this->listTable([['4', '-1.0', 'Erstens.']])],
+            [$this->entry('6', '-0.6 Zweitens.', 106.0, 175.0)],
+        ]);
+
+        self::assertSame($draft, $this->detector()->apply($draft));
+    }
+
     public function testAPrintedTableOfContentsHoldsNoMarginNumbers(): void
     {
         $this->assertLeftAlone([
