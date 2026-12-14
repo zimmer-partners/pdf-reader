@@ -22,7 +22,8 @@ use PdfReader\Layout\LayoutLine;
  * begins with a raised small number (the clause of a law) starts a paragraph, unless a word is hyphenated before it.
  *
  * Where tables of text cells took most of the lines of a page (a synopsis), its line pitch and usual width are measured
- * with those lines, too: the few lines left above it would otherwise be measured against each other.
+ * with those lines, too: the few lines left above it would otherwise be measured against each other. The lines of
+ * explaining lists are running text and always count, however few they are.
  */
 final class ParagraphBuilder implements StructureStage
 {
@@ -37,7 +38,7 @@ final class ParagraphBuilder implements StructureStage
 
     public function apply(StructureDraft $draft): StructureDraft
     {
-        $takenLines = $this->findTakenLinesOfPagesThatAreMostlyTables($draft);
+        $takenLines = [...$this->findTakenLinesOfPagesThatAreMostlyTables($draft), ...$draft->linesOfExplainingLists];
         $pitches = LinePitches::of($draft, $takenLines);
         $usualWidths = $this->usualLineWidthPerPage($draft, $takenLines);
 

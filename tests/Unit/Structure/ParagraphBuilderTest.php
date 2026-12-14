@@ -248,6 +248,17 @@ final class ParagraphBuilderTest extends TestCase
         self::assertSame(['Text davor', 'Begründung', 'Text danach'], array_map(static fn(FlowItem $item): string => $item->block?->text ?? '', $result->items));
     }
 
+    public function testTheLinesOfExplainingListsMeasureThePageHoweverFewTheyAre(): void
+    {
+        $listLines = [FlowItem::ofLine($this->full('1 Erste Zeile der Erklärung', 200.0), 0, 1262.0), FlowItem::ofLine($this->full('zweite Zeile', 219.0), 0, 1262.0)];
+        $footnotes = [$this->short('1 Erstens.', 1000.0), $this->short('2 Zweitens.', 1019.0), $this->short('3 Drittens.', 1038.0)];
+        $draft = StructureDraft::fromLayout(LayoutBuilder::layout([LayoutBuilder::page($footnotes)]));
+
+        $result = (new ParagraphBuilder(new LineJoiner()))->apply($draft->withLinesOfExplainingLists($listLines));
+
+        self::assertSame(['1 Erstens.', '2 Zweitens.', '3 Drittens.'], $this->paragraphs($result));
+    }
+
     /**
      * @param list<LayoutLine> $lines
      */

@@ -381,6 +381,18 @@ final class ExplainingListDetectorTest extends TestCase
         self::assertSame($draft, $this->detector()->apply($draft));
     }
 
+    public function testTheLinesOfAListAreKeptForMeasuringThePage(): void
+    {
+        $draft = $this->draftOfPages([[$this->margin(['1'], 0), $this->entry('1', 'Erste Zeile.', 157.0, 567.0), $this->text('zweite Zeile.', 157.0, 585.0)]]);
+
+        $result = $this->detector()->apply($draft);
+
+        self::assertSame(
+            ['1 Erste Zeile.', 'zweite Zeile.'],
+            array_map(static fn(FlowItem $item): string => $item->line->text ?? '', $result->linesOfExplainingLists),
+        );
+    }
+
     public function testAPrintedTableOfContentsHoldsNoMarginNumbers(): void
     {
         $this->assertLeftAlone([

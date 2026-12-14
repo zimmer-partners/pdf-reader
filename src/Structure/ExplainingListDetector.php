@@ -12,7 +12,8 @@ use PdfReader\Document\TextBlock;
 /**
  * Reads the lists that explain the margin numbers of a table (ExplainingListFinder) as tables of their own: the number,
  * the amount when an entry of the list has one, and the text. A further amount of an entry is a row without a number.
- * The part of a list on the next page is a table of its own.
+ * The part of a list on the next page is a table of its own. The lines of the lists are kept in the draft: they still
+ * tell how their page is set.
  *
  * Runs after TableDetector, whose tables hold the margin numbers, and before the stages that turn the remaining lines
  * into other blocks. A list that TableDetector already read as a table stays as it is, unless a part of it that only
@@ -33,18 +34,21 @@ final class ExplainingListDetector implements StructureStage
         }
 
         $items = $draft->items;
+        $takenLines = [];
 
         // From the last list on, so that the positions of the lists before stay right.
         foreach (array_reverse($lists) as $list) {
             $first = $items[$list['start']];
             $table = TextBlock::table($this->buildRows($list['rows']));
             $length = $list['end'] - $list['start'] + 1;
-            $bounds = $this->coverBounds(array_slice($items, $list['start'], $length));
+            $replaced = array_slice($items, $list['start'], $length);
+            $takenLines = [...array_filter($replaced, static fn(FlowItem $item): bool => $item->line !== null), ...$takenLines];
+            $bounds = $this->coverBounds($replaced);
             $block = FlowItem::ofBlock($table, $first->pageIndex, $first->pageHeight, $bounds, $first->printedPage);
             array_splice($items, $list['start'], $length, [$block]);
         }
 
-        return $draft->withItems($items);
+        return $draft->withItems($items)->withLinesOfExplainingLists($takenLines);
     }
 
     /**
