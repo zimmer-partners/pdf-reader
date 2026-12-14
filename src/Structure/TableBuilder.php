@@ -25,7 +25,7 @@ use PdfReader\Document\TableRow;
  * holds short cells (a mean of at most 25 characters). The first row is a header row when all its segments are bold
  * and each stands over the cells of one column (centred or aligned to either side); otherwise it must line up like any
  * row. A column is right-aligned when all its cells below the header are amounts. Anchors whose cells overlap and never
- * share a row are one column.
+ * share a row are one column; it stays right-aligned when one of them holds only amounts and the other cells are short.
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
@@ -126,6 +126,7 @@ final class TableBuilder
         }
 
         $columnOfAnchor = $this->columnsAtOnePosition($cellsByRow);
+        $joinedColumnsOfAmounts = $this->joinedColumnsOfAmounts($cellsByRow, $columnOfAnchor);
         $cellsByRow = array_map(fn(array $cells): array => $this->movedToColumns($cells, $columnOfAnchor), $cellsByRow);
 
         if ($hasHeader) {
@@ -159,7 +160,9 @@ final class TableBuilder
             return null;
         }
 
-        return $this->withReferenceColumn($this->rows($cellsByRow, $columns, $labelIndents ?? [], $hasHeader), $referencesByRow);
+        $alignments = $this->alignments($bodyRows, $columns, $joinedColumnsOfAmounts);
+
+        return $this->withReferenceColumn($this->rows($cellsByRow, $alignments, $labelIndents ?? [], $hasHeader), $referencesByRow);
     }
 
     /**
@@ -196,6 +199,35 @@ final class TableBuilder
         }
 
         return $columnOfAnchor;
+    }
+
+    /**
+     * @param list<array<int, LayoutRun>> $cellsByRow     the cells at their anchors, before the columns are joined
+     * @param array<int, int>             $columnOfAnchor
+     *
+     * @return list<int> the columns that were joined from anchors of which one holds only amounts
+     */
+    private function joinedColumnsOfAmounts(array $cellsByRow, array $columnOfAnchor): array
+    {
+        $joined = [];
+
+        foreach ($columnOfAnchor as $anchorIndex => $column) {
+            if ($this->holdsOnlyAmounts($cellsByRow, $anchorIndex) || $this->holdsOnlyAmounts($cellsByRow, $column)) {
+                $joined[] = $column;
+            }
+        }
+
+        return $joined;
+    }
+
+    /**
+     * @param list<array<int, LayoutRun>> $rows
+     */
+    private function holdsOnlyAmounts(array $rows, int $anchorIndex): bool
+    {
+        $cells = array_column($rows, $anchorIndex);
+
+        return $cells !== [] && array_filter($cells, fn(LayoutRun $cell): bool => !$this->amountText->isAmount($cell->text)) === [];
     }
 
     /**
@@ -663,24 +695,22 @@ final class TableBuilder
 
     /**
      * @param list<array<int, LayoutRun>> $cellsByRow
-     * @param list<int>                   $columns
+     * @param array<int, CellAlignment>   $alignments   anchor index => alignment, in reading order of the columns
      * @param list<int>                   $labelIndents
      *
      * @return non-empty-list<TableRow>
      */
-    private function rows(array $cellsByRow, array $columns, array $labelIndents, bool $hasHeader): array
+    private function rows(array $cellsByRow, array $alignments, array $labelIndents, bool $hasHeader): array
     {
-        $alignments = $this->alignments($cellsByRow, $columns, $hasHeader);
-
         $rows = [];
         foreach ($cellsByRow as $rowIndex => $cells) {
             $tableCells = [];
 
-            foreach ($columns as $columnIndex => $anchorIndex) {
+            foreach ($alignments as $anchorIndex => $alignment) {
                 $segment = $cells[$anchorIndex] ?? null;
                 $tableCells[] = new TableCell(
                     $segment->text ?? '',
-                    $alignments[$columnIndex],
+                    $alignment,
                     $segment->bold ?? false,
                     $segment->italic ?? false,
                     $anchorIndex === -1 ? ($labelIndents[$rowIndex] ?? 0) : 0,
@@ -694,26 +724,27 @@ final class TableBuilder
     }
 
     /**
-     * @param list<array<int, LayoutRun>> $cellsByRow
-     * @param list<int>                   $columns
+     * A column of amounts is right-aligned. A column that was joined with other anchors keeps that when its other cells
+     * are short, such as "n.a." or a second header line; running text is never right-aligned.
      *
-     * @return list<CellAlignment>
+     * @param list<array<int, LayoutRun>> $bodyRows
+     * @param list<int>                   $columns
+     * @param list<int>                   $joinedColumnsOfAmounts
+     *
+     * @return array<int, CellAlignment> anchor index => alignment, in the order of the columns
      */
-    private function alignments(array $cellsByRow, array $columns, bool $hasHeader): array
+    private function alignments(array $bodyRows, array $columns, array $joinedColumnsOfAmounts): array
     {
-        $bodyRows = $hasHeader ? array_slice($cellsByRow, 1) : $cellsByRow;
+        $alignments = [];
 
-        return array_map(function (int $anchorIndex) use ($bodyRows): CellAlignment {
-            $texts = [];
-            foreach ($bodyRows as $cells) {
-                if (isset($cells[$anchorIndex])) {
-                    $texts[] = $cells[$anchorIndex]->text;
-                }
-            }
+        foreach ($columns as $anchorIndex) {
+            $maxLengthOfText = in_array($anchorIndex, $joinedColumnsOfAmounts, true) ? self::MAX_MEAN_LENGTH_OF_SHORT_CELLS : 0;
+            $cells = array_column($bodyRows, $anchorIndex);
+            $otherCells = array_filter($cells, fn(LayoutRun $cell): bool => !$this->amountText->isAmount($cell->text) && mb_strlen($cell->text) > $maxLengthOfText);
 
-            $allAmounts = $texts !== [] && array_filter($texts, fn(string $text): bool => !$this->amountText->isAmount($text)) === [];
+            $alignments[$anchorIndex] = $cells !== [] && $otherCells === [] ? CellAlignment::Right : CellAlignment::Left;
+        }
 
-            return $allAmounts ? CellAlignment::Right : CellAlignment::Left;
-        }, $columns);
+        return $alignments;
     }
 }

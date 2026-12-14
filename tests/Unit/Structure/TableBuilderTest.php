@@ -407,6 +407,30 @@ final class TableBuilderTest extends TestCase
         self::assertSame(['Darlehen', '', '56'], $this->texts($rows)[2]);
     }
 
+    public function testAmountsJoinedWithShortTextStayAColumnOfAmounts(): void
+    {
+        $rows = $this->build([
+            $this->row([['Strassen', 99.0, 160.0], ['Budget', 420.0, 470.0], ['100.0%', 648.0, 690.0]]),
+            $this->row([['Mobilien', 99.0, 160.0], ['Budget', 420.0, 470.0], ['45.4%', 648.0, 690.0]]),
+            $this->row([['Darlehen', 99.0, 160.0], ['-2’563', 440.0, 490.0], ['n.a.', 662.0, 690.0]]),
+            $this->row([['Anlagen', 99.0, 160.0], ['-12’852', 432.0, 490.0], ['n.a.', 662.0, 690.0]]),
+        ]);
+
+        self::assertSame([CellAlignment::Left, CellAlignment::Right, CellAlignment::Right], $this->alignments($rows[0]));
+    }
+
+    public function testAColumnThatJoinedRunningTextWithAmountsIsNotRightAligned(): void
+    {
+        $rows = $this->build([
+            $this->row([['Strassen', 99.0, 160.0], ['Der Stellenaufbau wird abgeschlossen', 420.0, 700.0]]),
+            $this->row([['Mobilien', 99.0, 160.0], ['Die Zunahme ist auf Projekte verteilt', 420.0, 700.0]]),
+            $this->row([['Darlehen', 99.0, 160.0], ['-2’563', 440.0, 490.0]]),
+            $this->row([['Anlagen', 99.0, 160.0], ['-12’852', 432.0, 490.0]]),
+        ]);
+
+        self::assertSame(CellAlignment::Left, $this->alignments($rows[0])[1]);
+    }
+
     private function builder(): TableBuilder
     {
         return new TableBuilder(new LineJoiner());
@@ -454,5 +478,13 @@ final class TableBuilderTest extends TestCase
     private function texts(array $rows): array
     {
         return array_map(static fn(TableRow $row): array => array_map(static fn(TableCell $cell): string => $cell->text, $row->cells), $rows);
+    }
+
+    /**
+     * @return list<CellAlignment>
+     */
+    private function alignments(TableRow $row): array
+    {
+        return array_map(static fn(TableCell $cell): CellAlignment => $cell->alignment, $row->cells);
     }
 }
