@@ -392,6 +392,108 @@ final class HtmlRendererTest extends TestCase
         self::assertStringContainsString('<tr><td></td><td class="cell-right">120’000</td></tr>', $html);
     }
 
+    public function testWritesTheLineBreaksOfACellAsBreaks(): void
+    {
+        $html = $this->renderBlocks([TextBlock::table([
+            new TableRow([new TableCell("Geltendes\nRecht"), new TableCell('Neue Regelung')], header: true),
+            new TableRow([new TableCell('Massnahmen'), new TableCell("• a <neu>\n• b")]),
+        ])]);
+
+        self::assertStringContainsString('<th scope="col">Geltendes<br>Recht</th>', $html);
+        self::assertStringContainsString('<td>• a &lt;neu&gt;<br>• b</td>', $html);
+    }
+
+    #[DataProvider('cellsOfRunningText')]
+    public function testATableWhoseFirstColumnHoldsRunningTextHasNoRowHeaders(string $runningText): void
+    {
+        $html = $this->renderBlocks([TextBlock::table([
+            new TableRow([new TableCell('Geltendes Recht'), new TableCell('Neue Regelung')], header: true),
+            new TableRow([new TableCell('§ 1 Zweck'), new TableCell('§ 1 Zweck')]),
+            new TableRow([new TableCell($runningText), new TableCell('unverändert')]),
+        ])]);
+
+        self::assertStringNotContainsString('scope="row"', $html);
+        self::assertStringContainsString('<tr><td>§ 1 Zweck</td><td>§ 1 Zweck</td></tr>', $html);
+        self::assertStringContainsString('<th scope="col">Geltendes Recht</th>', $html);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function cellsOfRunningText(): array
+    {
+        return [
+            'a list item' => ['• Die Resonanz war gering'],
+            'a long sentence' => [str_repeat('Wort ', 16) . 'Ende.'],
+            'a long text cut off before its end' => [str_repeat('Wort ', 27)],
+        ];
+    }
+
+    #[DataProvider('rowLabels')]
+    public function testALabelInTheFirstColumnStaysARowHeader(string $label): void
+    {
+        $html = $this->renderBlocks([TextBlock::table([
+            new TableRow([new TableCell($label), new TableCell('2’000’000', CellAlignment::Right)]),
+        ])]);
+
+        self::assertStringContainsString('<th scope="row">', $html);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function rowLabels(): array
+    {
+        return [
+            'a short sentence' => ['Total Sicherheit in 4 Jahren.'],
+            'a label with a short list below it' => ["Berichte:\n• Jahresrechnung\n• Initiativen"],
+            'a long label without a sentence end' => [str_repeat('Wort ', 24) . 'Kosten'],
+        ];
+    }
+
+    public function testATableOfAmountsKeepsItsRowHeadersWhenOneCellOfItsFirstColumnIsRunningText(): void
+    {
+        $html = $this->renderBlocks([TextBlock::table([
+            new TableRow([new TableCell('Gerichte'), new TableCell('293.8', CellAlignment::Right), new TableCell('312.7', CellAlignment::Right)]),
+            new TableRow([new TableCell(str_repeat('Wort ', 27)), new TableCell(''), new TableCell('Die Leitung wird verstärkt.')]),
+        ])]);
+
+        self::assertSame(2, substr_count($html, '<th scope="row">'));
+    }
+
+    #[DataProvider('amountsWithAUnit')]
+    public function testATableOfAmountsWithAUnitKeepsItsRowHeaders(string $amount): void
+    {
+        $html = $this->renderBlocks([TextBlock::table([
+            new TableRow([new TableCell(str_repeat('Wort ', 16) . 'Ende.'), new TableCell($amount), new TableCell($amount)]),
+        ])]);
+
+        self::assertStringContainsString('<th scope="row">', $html);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function amountsWithAUnit(): array
+    {
+        return [
+            'francs' => ["10'000 CHF"],
+            'millions of francs' => ['8.0 Mio. CHF'],
+            'full-time equivalents' => ['+3.0 FTE'],
+            'a second amount in parentheses' => ['18\'000 CHF (-0.1575 FTE)'],
+            'several lines, one of them a dash' => ["• +5.1 FTE\n-0.9 FTE\n-"],
+        ];
+    }
+
+    public function testACellThatNamesAnAmountAmongWordsIsNoAmount(): void
+    {
+        $html = $this->renderBlocks([TextBlock::table([
+            new TableRow([new TableCell(str_repeat('Wort ', 16) . 'Ende.'), new TableCell("• Total 6.0 Mio. CHF\nPartner: offen"), new TableCell("-\n-")]),
+        ])]);
+
+        self::assertStringNotContainsString('scope="row"', $html);
+    }
+
     public function testNumbersTheTableRegionsOfADocument(): void
     {
         $table = TextBlock::table([new TableRow([new TableCell('Phase'), new TableCell('2026')])]);
