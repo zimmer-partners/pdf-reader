@@ -38,3 +38,26 @@ Each step is one feature branch with its own plan, proved on both corpora, all d
 ## Proof
 
 `bin/corpus tables` per step; corpus runs on the library corpus and bs-docs; columns, cells, pages and frames references unchanged; `composer check`; a look at changed pages in a browser.
+
+## 5c-7 in three branches (decided 2026-12-14)
+
+| Part | Content |
+|---|---|
+| 5c-7a | Grouped lists of amounts (zh pages 3, 6, 9): a stage of its own, `TableDetector` and `TableBuilder` stay as they are |
+| 5c-7b | Explaining lists: a table (number, amount when there is one, text) only where its numbers go up and are margin numbers of the table before it, also across a page break (bs-budget p35 explains the table of p34) |
+| 5c-7c | Account numbers before a label become a column of their own: at least three rows with values start with a number of two to four digits (no year) and a capitalised word; group rows such as "1000 Regierungsrat" stay whole. pdftohtml delivers "30 Personalaufwand" as one text, so only the pattern can tell. The reference `bs-p318-entgelte` is corrected |
+
+`bl-p154-indikatoren` moves to 5c-6: the table ends at a label that wraps under its numbers.
+
+### 5c-7a: grouped lists of amounts
+
+A list is a run of lines of one page, each at most three line pitches below the one before, all starting at one left edge:
+
+- **value row**: two segments, the second an amount that ends on the right edge of the list;
+- **group row**: one bold segment;
+- **note row**: one segment that is not bold, at most 120 characters, without a sentence end (the notes on indicators);
+- a bold line that goes on a bold line above it (close below; hyphenated word, or lower case start) is part of that row.
+
+It is a list only when it holds at least 5 value rows, at least 2 places where a group row follows a group or note row (that is what the standard table reading breaks on), and at least half of its amounts are grouped numbers, zero or a dash, at least 3 of them grouped. It starts at the first group or value row and ends at the last value row. Group rows above the first value row belong to it, in the size of the rows. Lines above that end on the right edge of the amounts are its header, one header row of two cells.
+
+The table has two columns (label left, amount right). Its group rows are no headings (`HeadingDetector` leaves them alone, as for tables of text cells), so the outline of the document loses them, as decision 2 wants. Each page is a table of its own.
