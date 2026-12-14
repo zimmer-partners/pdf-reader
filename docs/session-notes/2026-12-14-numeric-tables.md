@@ -9,8 +9,9 @@
 
 ## Next
 
-- 5c-7 before 5c-6 (proposed to the user, who agreed to continue with 5c-7): credit lists of the Zurich budget as one table with group rows (zh p3, p6, p9: 153 rows, not found today), account numbers as a column of their own, explaining lists ("Wichtigste Abweichungen") as a table of their own. Decisions in `docs/superpowers/specs/2026-12-14-numeric-tables-design.md`. No plan written yet.
-- Then 5c-6 (wrapped labels, footnote markers in cells).
+- 5c-7 is split into three branches (agreed with the user on 2026-12-14): 7a grouped lists of amounts, 7b explaining lists, 7c account number column. Rules in `docs/superpowers/specs/2026-12-14-numeric-tables-design.md`.
+- **7a:** plan `docs/superpowers/plans/2026-12-14-numeric-tables-7a.md` is written, branch `feature/grouped-amount-lists` is started, no code yet. Run Tasks 1 and 2 with one Sonnet subagent, Task 3 in the main session, then an Opus review.
+- Then 7b, 7c (no plans yet), then 5c-6 (wrapped labels, footnote markers in cells; `bl-p154` belongs here).
 
 ## How the steps were run
 
