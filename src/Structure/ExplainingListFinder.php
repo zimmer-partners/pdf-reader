@@ -12,10 +12,11 @@ use PdfReader\Layout\LayoutLine;
  *
  * A run with numbers is such a list only when every number is a margin number (MarginNumbers) of a table above, on the
  * same page or the page before, or when it goes on with a list over the page break: the item directly before it, on the
- * page before, is that list, and its first number is the last one of the list plus one. A run directly below a table on its page holds the footnotes of that table and is left
- * alone when a label of the table names one of its numbers, or when the table is one of values that names none of them,
- * neither in its last column nor in the row lines right above it that no table took. So numbered lists and footnotes
- * below other tables are left alone.
+ * page before, is that list, and its first number is the last one of the list plus one.
+ *
+ * A run directly below a table on its page holds the footnotes of that table and is left alone when a label of the table
+ * names one of its numbers, or when the table is one of values that names none of them, neither in its last column nor
+ * in the row lines right above it that no table took. So numbered lists and footnotes below other tables are left alone.
  *
  * TableDetector can read a part of a list as a table (AmountList). Such a table directly above or below a run on the
  * same page is one list with it, when the numbers go on increasing.
@@ -30,9 +31,9 @@ final class ExplainingListFinder
     public function __construct(private readonly AmountText $amountText) {}
 
     /**
-     * @return list<array{start: int, end: int, rows: non-empty-list<array{string, string, string}>}> per list the positions of its
-     *     first and last item, per row the number ('' for a further amount of the entry above), the amount ('' without
-     *     one) and the text
+     * @return list<array{start: int, end: int, rows: non-empty-list<array{string, string, string}>}> per list the
+     *     positions of its first and last item, per row the number ('' for a further amount of the entry above), the
+     *     amount ('' without one) and the text
      */
     public function find(StructureDraft $draft): array
     {
