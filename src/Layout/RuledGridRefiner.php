@@ -115,7 +115,7 @@ final class RuledGridRefiner
     {
         $merged = MergedRules::of($rules->lines);
         $rows = FragmentRows::of($page->fragments);
-        $grid = $this->findBoxAtTheTop($rows, $merged, $regions, $gridAbove);
+        $grid = $this->findBoxAtTheTop($rows, $merged, $regions, $rules->graphics, $gridAbove);
 
         if ($grid === null) {
             return $regions;
@@ -129,14 +129,15 @@ final class RuledGridRefiner
             }
         }
 
-        return $this->insertGrids($regions, [$grid], $rows, continuesGridAbove: true);
+        return $this->insertGrids($regions, [$grid], $rows, isContinuation: true);
     }
 
     /**
      * @param list<non-empty-list<TextFragment>> $rows    the rows of the page
      * @param list<Region>                       $regions of the page
+     * @param list<VectorRegion>                 $graphics of the page
      */
-    private function findBoxAtTheTop(array $rows, MergedRules $rules, array $regions, Region $gridAbove): ?RuledGrid
+    private function findBoxAtTheTop(array $rows, MergedRules $rules, array $regions, array $graphics, Region $gridAbove): ?RuledGrid
     {
         $stretches = $this->findStretchesOfVerticalRules($rules);
         usort($stretches, static fn(array $a, array $b): int => $a[0] <=> $b[0]);
@@ -154,7 +155,8 @@ final class RuledGridRefiner
             $edges = $this->findColumnEdges($rules, $top, $bottom, $fragments);
             $columns = $this->buildColumns($edges, $fragments);
 
-            if ($columns === [] || !$this->haveTheSameRightEdges($columns, $gridAbove->columns) || $this->holdsTextAcrossRules($edges, $fragments)) {
+            if ($columns === [] || !$this->haveTheSameRightEdges($columns, $gridAbove->columns)
+                || $this->holdsAGraphic($graphics, $edges, $top, $bottom) || $this->holdsTextAcrossRules($edges, $fragments)) {
                 continue;
             }
 
@@ -602,7 +604,7 @@ final class RuledGridRefiner
      *
      * @return list<Region>
      */
-    private function insertGrids(array $regions, array $grids, array $rows, bool $continuesGridAbove = false): array
+    private function insertGrids(array $regions, array $grids, array $rows, bool $isContinuation = false): array
     {
         if ($grids === []) {
             return $regions;
@@ -617,7 +619,8 @@ final class RuledGridRefiner
             $grid->lastRow - $grid->firstRow + 1,
             rowBoundaries: $grid->rowBoundaries,
             isRuledGrid: true,
-            continuesGridAbove: $continuesGridAbove,
+            continuesGridAbove: $isContinuation,
+            isOnlyContinuation: $isContinuation,
         ), $grids);
 
         foreach ($regions as $region) {

@@ -6,12 +6,15 @@ namespace PdfReader\Tests\Unit\Structure;
 
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\TableCell;
+use PdfReader\Document\TextBlock;
 use PdfReader\Layout\PageRules;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\Region;
+use PdfReader\Layout\RuledGridRefiner;
 use PdfReader\Layout\RulesShortfall;
 use PdfReader\Layout\SvgDrawingReader;
+use PdfReader\Layout\VectorRegion;
 use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\FootnoteExtractor;
 use PdfReader\Structure\LineJoiner;
@@ -84,6 +87,41 @@ final class TextCellContinuationTest extends TestCase
 
         self::assertSame($shortfall, $layout->ruledLinesShortfall);
         self::assertSame([], array_merge(...array_map(static fn(array $regions): array => array_values(array_filter($regions, static fn(Region $region): bool => $region->isRuledGrid)), $layout->columnRegions)));
+    }
+
+    /**
+     * A box that only its columns tie to the grid above is no table of its own when text stands between the two.
+     */
+    public function testABoxBelowOtherTextThanTheTableStaysText(): void
+    {
+        $draft = StructureDraft::fromLayout($this->readLayout('24.1692.01', 30, 31));
+        $items = array_values(array_filter($draft->items, static fn(FlowItem $item): bool => !str_starts_with($item->line?->text ?? '', 'Regierungsrat des Kantons') && !str_starts_with($item->line?->text ?? '', 'Seite ')));
+        $firstOfTheSecondPage = array_find_key($items, static fn(FlowItem $item): bool => $item->pageIndex === 1);
+        self::assertNotNull($firstOfTheSecondPage);
+        array_splice($items, $firstOfTheSecondPage, 0, [FlowItem::ofBlock(TextBlock::paragraph('Dazwischen.'), 1)]);
+
+        $result = new TextCellTableDetector(new TextCellRegionFinder(new TextCellRows(new LineJoiner())))->apply($draft->withItems($items));
+
+        self::assertCount(1, array_filter($result->items, static fn(FlowItem $item): bool => $item->block?->kind === BlockKind::Table));
+        self::assertNotSame([], array_filter($this->textsOfTheLines($result), static fn(string $text): bool => str_starts_with($text, 'rungspräsident')));
+    }
+
+    /**
+     * A box with a graphic is a dashboard or a layout of boxes, also with the column rules of the grid above.
+     */
+    public function testABoxThatHoldsAGraphicIsNoContinuation(): void
+    {
+        $asked = [];
+        $xml = (string) file_get_contents(__DIR__ . '/../../fixtures/layout/columns/gr-24.1692.01-p30-p31.xml');
+        $page = new PopplerXmlLayoutReader()->readFragments($xml)[1];
+        $gridAbove = array_values(array_filter($this->readLayout('24.1692.01', 30, 31, $asked)->columnRegions[0], static fn(Region $region): bool => $region->isRuledGrid))[0];
+        $rules = $this->rulesOf('24.1692.01', 31);
+        $refiner = new RuledGridRefiner();
+        $box = $refiner->markContinuationOfGrid($page, [], $rules, $gridAbove);
+        self::assertCount(1, $box);
+        $graphic = new VectorRegion(0, $box[0]->top, $box[0]->columns[1]['left'], $box[0]->bottom, $box[0]->columns[1]['left'] + 100.0, 50, $rules->pageHeight);
+
+        self::assertSame([], $refiner->markContinuationOfGrid($page, [], new PageRules($rules->pageHeight, $rules->lines, [$graphic]), $gridAbove));
     }
 
     /**

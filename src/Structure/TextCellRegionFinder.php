@@ -65,7 +65,13 @@ final class TextCellRegionFinder
                 $positions = $this->findPositionsInRegion($items, $positionsByPage[$pageIndex] ?? [], $region);
                 $above = $tables === [] ? null : $tables[count($tables) - 1];
 
-                if ($region->continuesGridAbove && $positions !== [] && $above !== null && $above['last'] === $positions[0] - 1) {
+                $followsTheTableAbove = $positions !== [] && $above !== null && $above['last'] === $positions[0] - 1;
+
+                if ($region->isOnlyContinuation && !$followsTheTableAbove) {
+                    continue;
+                }
+
+                if ($region->continuesGridAbove && $followsTheTableAbove) {
                     $joined = $this->joinContinuation($items, $positions, $region, $above);
 
                     if ($joined !== null) {
