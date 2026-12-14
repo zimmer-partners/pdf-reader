@@ -190,6 +190,7 @@ The runs of the lines as they reach `TableDetector`, with their positions.
 | --- | --- |
 | the total "Regalien und Konzessionen" below two rows | bs-budget-2027, page 317 |
 | numbered notes below indicators, a bold total below the rows of a table | bl-afp-2027-2030, pages 154 and 141 |
+| a bold opening balance above its rows | 26.0720.01 (manifest of bs-docs), page 17 |
 
 ## Reference tables (`../Corpus/tables/`)
 

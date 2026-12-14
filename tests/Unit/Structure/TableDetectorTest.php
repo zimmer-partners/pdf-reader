@@ -576,6 +576,22 @@ final class TableDetectorTest extends TestCase
         self::assertFalse($rows[0]->header);
     }
 
+    public function testABoldOpeningBalanceIsNoHeaderAndStaysInItsTable(): void
+    {
+        // The annual report of the BVB for 2025 (26.0720.01, page 17): the statement of equity opens with a bold row
+        // of figures, which does not line up like the rows below it.
+        $result = $this->detect([[
+            LayoutBuilder::lineWithRuns([['Bestand am 1. Januar 2025', 986.0, 1134.0, true], ['172', 1265.0, 1284.0, true], ['631', 1286.0, 1305.0, true], ['540', 1307.0, 1326.0, true], ['–2129', 1388.0, 1422.0, true], ['300', 1424.0, 1443.0, true], ['24 035 881', 1506.0, 1561.0, true], ['194 538 121', 1616.0, 1677.0, true]], 256.0, 11.0, 15.0),
+            LayoutBuilder::lineWithRuns([['Ergebnisverwendung 2024', 986.0, 1120.0], ['—', 1313.0, 1326.0], ['–1 396 564', 1387.0, 1444.0], ['1 396 564', 1510.0, 1560.0], ['—', 1664.0, 1677.0]], 275.0, 11.0, 15.0),
+            LayoutBuilder::lineWithRuns([['Jahreserfolg', 986.0, 1046.0], ['—', 1313.0, 1326.0], ['—', 1427.0, 1444.0], ['–1 353 318', 1504.0, 1561.0], ['–1 353 318', 1620.0, 1677.0]], 294.0, 11.0, 15.0),
+            LayoutBuilder::lineWithRuns([['Bestand am 31. Dezember 2025', 986.0, 1161.0, true], ['172', 1265.0, 1284.0, true], ['631', 1286.0, 1305.0, true], ['540', 1307.0, 1326.0, true], ['–3 525 864', 1384.0, 1446.0, true], ['24 079 127', 1506.0, 1561.0, true], ['193 184 803', 1616.0, 1677.0, true]], 326.0, 11.0, 15.0),
+        ]]);
+
+        $rows = $result->items[0]->block->rows ?? [];
+        self::assertCount(4, $rows);
+        self::assertFalse($rows[0]->header);
+    }
+
     public function testADraftWithoutTabularLinesStaysAsItIs(): void
     {
         $draft = new StructureDraft([FlowItem::ofBlock(TextBlock::paragraph('Fertig.'), 0)], []);
