@@ -385,7 +385,8 @@ final class TableBuilder
 
     /**
      * The segments of a row at the anchors they line up with; the first segment of a row of labels with amounts goes
-     * to the label column (-1), unless it starts at the left edge of a later column.
+     * to the label column (-1), unless it starts at the left edge of a later column or is an amount that ends at the
+     * right edge of one (the total of a row without a label).
      *
      * @param list<ColumnAnchor> $anchors
      *
@@ -397,7 +398,7 @@ final class TableBuilder
 
         foreach ($line->segments as $index => $segment) {
             $anchorIndex = $firstSegmentIsLabel && $index === 0
-                ? $this->leftAnchorAt($anchors, $segment) ?? -1
+                ? $this->anchorOfAFirstSegment($anchors, $segment) ?? -1
                 : $this->anchorAt($anchors, $segment);
 
             // A segment between the columns, two segments in one column or the cells of several columns in one
@@ -551,8 +552,8 @@ final class TableBuilder
 
     /**
      * The indentation level of the first segment of every row, or null when the first segments are a column like the
-     * others (they all start at one left edge, or the last segments do not share a right edge). A first segment at the
-     * left edge of a later column belongs to that column and is no indentation level; the right edges of a header row
+     * others (they all start at one left edge, or the last segments do not share a right edge). A first segment that belongs
+     * to a later column (anchorOfAFirstSegment) is no indentation level; the right edges of a header row
      * do not count (a left-aligned "Betrag" over right-aligned amounts). Numbers that stand beside each other in
      * different rows are two columns, not indented labels: the margin number in one row, the amount alone in the next.
      *
@@ -572,10 +573,10 @@ final class TableBuilder
             return null;
         }
 
-        $laterColumns = array_values(array_filter($this->anchors($tabularRows, true), static fn(ColumnAnchor $anchor): bool => !$anchor->isRightEdge));
+        $anchors = $this->anchors($tabularRows, true);
         $labelLefts = [];
         foreach ($rowLines as $line) {
-            if ($this->leftAnchorAt($laterColumns, $line->segments[0]) === null) {
+            if ($this->anchorOfAFirstSegment($anchors, $line->segments[0]) === null) {
                 $labelLefts[] = $line->segments[0]->left;
             }
         }
@@ -613,13 +614,14 @@ final class TableBuilder
     /**
      * @param list<ColumnAnchor> $anchors
      *
-     * @return ?int the index of the left edge anchor the segment starts at, otherwise null
+     * @return ?int the index of the anchor of a later column the first segment of a row belongs to: a text at its left
+     *              edge, or an amount at its right edge; otherwise null
      */
-    private function leftAnchorAt(array $anchors, LayoutRun $segment): ?int
+    private function anchorOfAFirstSegment(array $anchors, LayoutRun $segment): ?int
     {
         $anchorIndex = $this->anchorAt($anchors, $segment);
 
-        return $anchorIndex !== null && !$anchors[$anchorIndex]->isRightEdge ? $anchorIndex : null;
+        return $anchorIndex !== null && $anchors[$anchorIndex]->isRightEdge === $this->amountText->isAmount($segment->text) ? $anchorIndex : null;
     }
 
     /**

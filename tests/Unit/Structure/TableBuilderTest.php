@@ -278,6 +278,20 @@ final class TableBuilderTest extends TestCase
         self::assertSame('11.727', $rows[0]->cells[2]->text);
     }
 
+    public function testTheTotalOfARowWithoutALabelStaysInItsColumnOfAmounts(): void
+    {
+        // Report of the finance commission of Basel-Stadt, page 45: the last row of the table has no label.
+        $rows = $this->builder()->build([
+            $this->row([['Kantonspolizei', 90.0, 180.0], ['373’813', 252.0, 300.0], ['7’331’160', 340.0, 400.0]]),
+            $this->row([['Rettung', 90.0, 140.0], ['193’000', 252.0, 300.0], ['4’953’324', 340.0, 400.0]]),
+            $this->row([['Migration', 90.0, 150.0], ['24’000', 258.0, 300.0], ['4’407’517', 340.0, 400.0]]),
+            $this->row([['590’813', 252.0, 300.0], ['20’782’478', 330.0, 400.0]]),
+        ]);
+
+        self::assertNotNull($rows);
+        self::assertSame(['', '590’813', '20’782’478'], array_map(static fn(TableCell $cell): string => $cell->text, $rows[3]->cells));
+    }
+
     public function testRefusesTheCellsOfSeveralColumnsInOneSegment(): void
     {
         self::assertNull($this->builder()->build([
