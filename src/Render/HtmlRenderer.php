@@ -9,10 +9,14 @@ use PdfReader\Document\BlockKind;
 use PdfReader\Document\CellAlignment;
 use PdfReader\Document\Document;
 use PdfReader\Document\TableCell;
+use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
 use PdfReader\Document\TocEntry;
+use PdfReader\Layout\NumericShare;
+use PdfReader\Structure\AmountText;
 use PdfReader\Structure\HeadingNumber;
 use PdfReader\Structure\ListMarker;
+use PdfReader\Structure\SentenceEnd;
 
 /**
  * Writes the blocks of a document as an HTML fragment (no page frame, no title): headings, paragraphs, quotes, lists,
@@ -22,6 +26,15 @@ final readonly class HtmlRenderer implements Renderer
 {
     /** A prefix goes into the class attributes unescaped, so only the characters of a plain class name are allowed. */
     private const SAFE_CLASS_PREFIX_PATTERN = '/^[A-Za-z_][A-Za-z0-9_-]*$/D';
+
+    /** A longer text in the first column that ends a sentence is running text, not the label of its row. */
+    private const MAX_ROW_LABEL_SENTENCE_LENGTH_IN_CHARACTERS = 80;
+
+    /**
+     * A longer text in the first column is running text even without a sentence end (cut by a page break, or a list
+     * without punctuation). The longest label of an amount table in the corpora has 119 characters.
+     */
+    private const MAX_ROW_LABEL_LENGTH_IN_CHARACTERS = 130;
 
     /**
      * @param ?ReferenceLinker $referenceLinker project links in the text, for example a business number to its page
@@ -120,12 +133,15 @@ final readonly class HtmlRenderer implements Renderer
      * A table in a region that scrolls sideways when the table is wider than the text column (the page itself never
      * does); the region is focusable, so it scrolls with the keyboard, too, and named by its number ("Tabelle 2"). The
      * header row goes into <thead>; the first cell of every other row labels it (a row header), unless it is empty.
-     * Alignment, emphasis and indentation are classes, the look lives in the stylesheet.
+     * A table of texts (a synopsis, parallel texts in two languages, a box of challenges and measures) has no row headers,
+     * see isTableOfAmounts() and hasRunningTextInFirstColumn(). Line breaks in a cell become <br>. Alignment,
+     * emphasis and indentation are classes, the look lives in the stylesheet.
      */
     private function renderTable(TextBlock $block, int $tableNumber, InlineTextFormatter $formatter): string
     {
         $head = '';
         $body = '';
+        $hasRowHeaders = $this->isTableOfAmounts($block->rows) || !$this->hasRunningTextInFirstColumn($block->rows);
 
         foreach ($block->rows as $row) {
             $cells = '';
@@ -133,7 +149,7 @@ final readonly class HtmlRenderer implements Renderer
                 $content = $this->renderCellContent($cell, $formatter);
                 $cells .= match (true) {
                     $row->header => '<th scope="col"' . $this->cellClasses($cell) . '>' . $content . '</th>',
-                    $position === 0 && !$cell->isEmpty() => '<th scope="row"' . $this->cellClasses($cell) . '>' . $content . '</th>',
+                    $hasRowHeaders && $position === 0 && !$cell->isEmpty() => '<th scope="row"' . $this->cellClasses($cell) . '>' . $content . '</th>',
                     default => '<td' . $this->cellClasses($cell) . '>' . $content . '</td>',
                 };
             }
@@ -148,6 +164,58 @@ final readonly class HtmlRenderer implements Renderer
         return '<div class="' . $this->classPrefix . 'table-scroll" role="region" tabindex="0" aria-label="Tabelle ' . $tableNumber . '"><table class="' . $this->classPrefix . 'data-table">'
             . ($head === '' ? '' : '<thead>' . $head . '</thead>')
             . '<tbody>' . $body . '</tbody></table></div>';
+    }
+
+    /**
+     * The first column of a table of amounts labels the amounts, whatever else stands in it (a paragraph that the table
+     * reading took in as a row). A table of amounts: at least 40 % of the filled cells right of the first column, below
+     * the header row, are numbers without letters.
+     *
+     * @param list<TableRow> $rows
+     */
+    private function isTableOfAmounts(array $rows): bool
+    {
+        $filledCells = 0;
+        $numberCells = 0;
+
+        foreach ($rows as $row) {
+            foreach ($row->header ? [] : array_slice($row->cells, 1) as $cell) {
+                if (!$cell->isEmpty()) {
+                    ++$filledCells;
+                    $numberCells += AmountText::isNumberWithoutLetters($cell->text) ? 1 : 0;
+                }
+            }
+        }
+
+        return $filledCells > 0 && $numberCells / $filledCells >= NumericShare::MIN_SHARE_OF_A_TABLE_OF_AMOUNTS;
+    }
+
+    /**
+     * A row header must be a label. One cell of running text in the first column (header rows apart) shows that the
+     * column holds text and no labels: a cell that begins as a list item, a sentence longer than 80 characters or any
+     * text longer than 130 characters. A line break alone is no sign of it: a label can carry a short list below it. It is
+     * decided for the whole table, so that a column does not mix both.
+     *
+     * @param list<TableRow> $rows
+     */
+    private function hasRunningTextInFirstColumn(array $rows): bool
+    {
+        foreach ($rows as $row) {
+            if (!$row->header && $this->isRunningText($row->cells[0]->text)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function isRunningText(string $text): bool
+    {
+        $length = mb_strlen($text);
+
+        return str_starts_with($text, ListMarker::BULLET)
+            || $length > self::MAX_ROW_LABEL_LENGTH_IN_CHARACTERS
+            || ($length > self::MAX_ROW_LABEL_SENTENCE_LENGTH_IN_CHARACTERS && SentenceEnd::isAt($text));
     }
 
     /**

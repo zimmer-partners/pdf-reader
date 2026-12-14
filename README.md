@@ -4,7 +4,7 @@ Reads a PDF with poppler and turns it into structured blocks (headings, paragrap
 
 Licence: [MIT](LICENSE).
 
-Version: 3.0.0. The design decisions and the planned developments (the first one aligns the moved code with the coding guidelines, behind the unchanged public API) are in [CLAUDE.md](CLAUDE.md).
+Version: 3.0.1. The design decisions and the planned developments (the first one aligns the moved code with the coding guidelines, behind the unchanged public API) are in [CLAUDE.md](CLAUDE.md).
 
 ## Usage
 
@@ -70,6 +70,10 @@ A line is a heading by its style (larger than the body text, or bold) or by a bo
 
 Related for paragraphs: a line that begins with a raised small number (1 to 99, the clause of a law or a note) starts a new paragraph, unless a word is hyphenated before it.
 
+## HTML tables
+
+`HtmlRenderer` writes the header row as `<th scope="col">` and the first cell of every other row as a row header (`<th scope="row">`), unless it is empty. A row header has to be a label, so a table whose first column holds running text (a synopsis, parallel texts in two languages, a box of challenges and measures) has plain cells only below its header row. A table of amounts (at least 40 % of the filled cells right of the first column are numbers) always has row headers. In other tables the first column holds running text when one of its cells below the header row begins as a list item (`•`), ends a sentence and is longer than 80 characters, or is longer than 130 characters. Known limit: a table of short text cells (lines of one or two sentences under 80 characters, or short fragments) keeps its row headers. The thresholds were chosen on the two corpora of this library and of bs-docs.
+
 ## Column reading
 
 The layout reader first measures the columns of every page and of the whole document (`ColumnAnalysis`) and then builds the lines: text columns are read one column after the other, a table stays in whole rows (the numbers of all its columns end up on one line), and the halves of a double-page spread are read one after the other. There is no option for it (the reading of release 1.0.0, which cut a row at a gutter that looked like the gutter of running text, is gone since release 3.0.0).
@@ -111,6 +115,13 @@ This reading came with release 2.0.0. The change against 1.3.0 is proved on bs-d
 - A document with a long run of pages without a number (more than 12 in a row) starts a new section.
 
 Compare two states of the reading on your own documents with the corpus tool: `bin/corpus run BASE HEAD`, `bin/corpus columns` (the analysis against the reference of `tests/Corpus/columns.tsv`) and `bin/corpus tables A B`.
+
+## Upgrading from 3.0.0
+
+Release 3.0.1 changes only the HTML of tables (`HtmlRenderer`); the JSON, the Markdown, the public API and cached results stay as they are.
+
+- Line breaks in a table cell (paragraphs, list items) are written as `<br>`.
+- A table whose first column holds running text has no row headers any more (see "HTML tables").
 
 ## Upgrading from 2.2.0
 
