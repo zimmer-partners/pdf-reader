@@ -7,6 +7,7 @@ namespace PdfReader\Layout;
 use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Document\FootnoteMarker;
 use PdfReader\Profile\Conventions;
+use PdfReader\Structure\AmountText;
 
 /**
  * Reads the XML of `pdftohtml -xml` into a PdfLayout.
@@ -300,6 +301,7 @@ final class PopplerXmlLayoutReader
     {
         $fragments = [];
         $indexesByText = [];
+        $rawTexts = [];
 
         foreach ($page->childNodes as $child) {
             if (!$child instanceof \DOMElement) {
@@ -319,12 +321,20 @@ final class PopplerXmlLayoutReader
                     } else {
                         $indexesByText[$fragment->text][] = count($fragments);
                         $fragments[] = $fragment;
+                        $rawTexts[] = $child->textContent;
                     }
                 }
             }
         }
 
-        return new PageFragments((float) $page->getAttribute('width'), (float) $page->getAttribute('height'), $fragments);
+        $fusedCells = new FusedCells(new AmountText($this->conventions));
+        $cells = [];
+
+        foreach ($fragments as $index => $fragment) {
+            array_push($cells, ...$fusedCells->of($rawTexts[$index], $fragment));
+        }
+
+        return new PageFragments((float) $page->getAttribute('width'), (float) $page->getAttribute('height'), $cells);
     }
 
     /**

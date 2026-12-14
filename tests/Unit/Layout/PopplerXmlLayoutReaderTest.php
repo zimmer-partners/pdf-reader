@@ -703,6 +703,50 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         self::assertContains('Zürich, 26. August 2026', $lines);
     }
 
+    public function testTellsApartCellsThatPdftohtmlJoinedWithSpaces(): void
+    {
+        $line = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="0" size="14" family="Arial"/>
+            <text top="100" left="100" width="320" height="16" font="0">20 300 679 847  19 613 457 323</text>
+            XML))->pages[0]->lines[0];
+
+        self::assertSame(['20 300 679 847', '19 613 457 323'], array_map(static fn(LayoutRun $run): string => $run->text, $line->runs));
+        self::assertSame(100.0, $line->runs[0]->left);
+        self::assertSame(420.0, $line->runs[1]->right);
+        self::assertGreaterThan($line->runs[0]->right + 4.0, $line->runs[1]->left);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function textsWithTwoSpacesThatAreNoCells(): iterable
+    {
+        yield 'two spaces after a full stop' => ['Das war 2025.  Danach kam mehr.'];
+        yield 'justified line with a range of years (23.0719.01)' => ['Der Legislaturplan des Regierungsrats 2021  - 2025 beschreibt drei '];
+        yield 'footnote with its number (26.0720.01)' => ['1  2022 wurde ein langjähriger Mietvertrag'];
+        yield 'account number (26.0645.01)' => ['DE02  6005  0101  7495  5301  02,  BIC '];
+    }
+
+    #[DataProvider('textsWithTwoSpacesThatAreNoCells')]
+    public function testKeepsATextWithTwoSpacesThatIsNotOnlyNumbersWhole(string $text): void
+    {
+        $line = $this->reader->read($this->xml('<fontspec id="0" size="14" family="Arial"/><text top="100" left="100" width="500" height="16" font="0">' . $text . '</text>'))->pages[0]->lines[0];
+
+        self::assertCount(1, $line->runs);
+    }
+
+    public function testTheCellsOfAFusedFragmentStandInTheColumnsOfTheBudgetOfZurich(): void
+    {
+        $lines = $this->reader->read($this->columnFixture('zh-budgetentwurf-2027-p1'))->pages[0]->lines;
+        $line = array_values(array_filter($lines, static fn($line): bool => str_starts_with($line->text, 'Total Ertrag')))[0];
+        $texts = array_map(static fn(LayoutRun $run): string => $run->text, $line->runs);
+
+        self::assertSame(['Total Ertrag', '20 880 671 347', '20 056 581 930', '20 982 944 746', '926 362 816', '4.6'], $texts);
+
+        // The right edges of the columns R25, B26 and P27, taken from rows whose cells pdftohtml kept apart.
+        foreach ([1 => 503.0, 2 => 615.0, 3 => 726.0] as $index => $right) {
+            self::assertEqualsWithDelta($right, $line->runs[$index]->right, 5.0);
+        }
+    }
+
     private function pagesFixture(string $name): string
     {
         return (string) file_get_contents(__DIR__ . '/../../fixtures/layout/pages/' . $name . '.xml');
