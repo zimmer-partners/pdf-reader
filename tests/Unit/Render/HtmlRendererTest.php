@@ -392,6 +392,17 @@ final class HtmlRendererTest extends TestCase
         self::assertStringContainsString('<tr><td></td><td class="cell-right">120’000</td></tr>', $html);
     }
 
+    public function testWritesTheLineBreaksOfACellAsBreaks(): void
+    {
+        $html = $this->renderBlocks([TextBlock::table([
+            new TableRow([new TableCell("Geltendes\nRecht"), new TableCell('Neue Regelung')], header: true),
+            new TableRow([new TableCell('Massnahmen'), new TableCell("• a <neu>\n• b")]),
+        ])]);
+
+        self::assertStringContainsString('<th scope="col">Geltendes<br>Recht</th>', $html);
+        self::assertStringContainsString('<td>• a &lt;neu&gt;<br>• b</td>', $html);
+    }
+
     public function testNumbersTheTableRegionsOfADocument(): void
     {
         $table = TextBlock::table([new TableRow([new TableCell('Phase'), new TableCell('2026')])]);

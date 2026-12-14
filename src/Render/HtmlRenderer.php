@@ -130,7 +130,7 @@ final readonly class HtmlRenderer implements Renderer
         foreach ($block->rows as $row) {
             $cells = '';
             foreach ($row->cells as $position => $cell) {
-                $content = $formatter->format($cell->text);
+                $content = $this->renderCellContent($cell, $formatter);
                 $cells .= match (true) {
                     $row->header => '<th scope="col"' . $this->cellClasses($cell) . '>' . $content . '</th>',
                     $position === 0 && !$cell->isEmpty() => '<th scope="row"' . $this->cellClasses($cell) . '>' . $content . '</th>',
@@ -148,6 +148,14 @@ final readonly class HtmlRenderer implements Renderer
         return '<div class="' . $this->classPrefix . 'table-scroll" role="region" tabindex="0" aria-label="Tabelle ' . $tableNumber . '"><table class="' . $this->classPrefix . 'data-table">'
             . ($head === '' ? '' : '<thead>' . $head . '</thead>')
             . '<tbody>' . $body . '</tbody></table></div>';
+    }
+
+    /**
+     * A cell holds its paragraphs and list items on lines of their own; the browser would run bare line breaks together.
+     */
+    private function renderCellContent(TableCell $cell, InlineTextFormatter $formatter): string
+    {
+        return str_replace("\n", '<br>', $formatter->format($cell->text));
     }
 
     private function cellClasses(TableCell $cell): string
