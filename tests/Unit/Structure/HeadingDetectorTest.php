@@ -790,6 +790,50 @@ final class HeadingDetectorTest extends TestCase
         self::assertSame([], $this->headings($result));
     }
 
+    public function testTheLetteredRowsOfAListOfAmountsAreNoLetteredHeadings(): void
+    {
+        $result = $this->detect([
+            ...LayoutBuilder::bodyLines(self::BODY, 80.0),
+            $this->groupRow('Direktion der Justiz', 164.0),
+            $this->groupRow('2201 Generalsekretariat', 182.0),
+            $this->valueRow('–34 190 364', 200.0),
+            $this->groupRow('a) Personal', 230.0),
+            $this->valueRow('–8 187 780', 260.0),
+            $this->valueRow('–115 952 917', 278.0),
+            $this->groupRow('b) Sachaufwand', 308.0),
+            $this->valueRow('0', 338.0),
+            $this->valueRow('–42 292 033', 356.0),
+        ]);
+
+        self::assertSame([], $this->headings($result));
+    }
+
+    /**
+     * A line is left alone only when the stage for the lists builds a table of it: a lettered heading ends a list, so
+     * parts that are too small for a list keep their headings.
+     */
+    public function testLetteredHeadingsAroundGroupRowsDoNotMakeOneListOfTheirParts(): void
+    {
+        $lines = [...LayoutBuilder::bodyLines(self::BODY, 80.0)];
+        foreach (['A. Erfolgsrechnung' => 164.0, 'B. Investitionsrechnung' => 334.0] as $title => $top) {
+            array_push(
+                $lines,
+                $this->groupRow($title, $top),
+                $this->groupRow('Direktion der Justiz', $top + 30.0),
+                $this->groupRow('2201 Generalsekretariat', $top + 48.0),
+                $this->valueRow('–34 190 364', $top + 66.0),
+                $this->valueRow('–8 187 780', $top + 84.0),
+                $this->valueRow('–115 952 917', $top + 102.0),
+            );
+        }
+
+        $titles = array_column($this->headings($this->detect($lines)), 0);
+
+        self::assertContains('A. Erfolgsrechnung', $titles);
+        self::assertContains('B. Investitionsrechnung', $titles);
+        self::assertContains('Direktion der Justiz 2201 Generalsekretariat', $titles);
+    }
+
     /**
      * @return list<LayoutLine> a grouped list of amounts with five value rows
      */
@@ -810,6 +854,16 @@ final class HeadingDetectorTest extends TestCase
             $group('2205 Jugendstrafrechtspflege', 8),
             $value('–42 292 033', 9),
         ];
+    }
+
+    private function groupRow(string $text, float $top): LayoutLine
+    {
+        return LayoutBuilder::lineWithRuns([[$text, 94.0, 400.0, true]], $top);
+    }
+
+    private function valueRow(string $amount, float $top): LayoutLine
+    {
+        return LayoutBuilder::lineWithRuns([['Budgetkredit', 94.0, 300.0], [$amount, 780.0, 844.0]], $top);
     }
 
     /**

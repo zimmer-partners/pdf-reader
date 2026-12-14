@@ -31,7 +31,7 @@ use PdfReader\Profile\Conventions;
  * LetteredHeadingFinder finds them by their place and their order.
  *
  * The lines of a grouped list of amounts (GroupedAmountListFinder) are rows of its table: its group rows are no
- * headings, not even with a bookmark of the same text.
+ * headings, not lettered ones either, not even with a bookmark of the same text.
  *
  * Bookmarks and numbers count on every page. The style counts only on pages that carry running text in the body style:
  * attachments such as slide presentations or data sheets set almost everything large or bold and have no running text.
@@ -164,7 +164,13 @@ final class HeadingDetector implements StructureStage
         ksort($levels);
 
         // A lettered heading stands alone: like a numbered one it never continues the heading above it.
-        $letteredLevels = $this->letteredHeadingFinder->find($draft, $textLineIndexes, $levels);
+        // The rows of a list of amounts are no headings here either, but stay in $textLineIndexes for the body style.
+        $lineIndexesOutsideOfAmountLists = array_values(array_filter($textLineIndexes, static function (int $index) use ($draft, $amountListLines): bool {
+            $line = $draft->items[$index]->line;
+
+            return $line !== null && !isset($amountListLines[spl_object_id($line)]);
+        }));
+        $letteredLevels = $this->letteredHeadingFinder->find($draft, $lineIndexesOutsideOfAmountLists, $levels);
         $levels += $letteredLevels;
         ksort($levels);
 

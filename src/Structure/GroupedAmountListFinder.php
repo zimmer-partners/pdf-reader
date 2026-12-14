@@ -15,7 +15,8 @@ use PdfReader\Layout\LayoutRun;
  * left edge: value rows (the amount ends on the right edge of the list, which is that of its first value row), group
  * rows and note rows (GroupedAmountRow). A bold line that goes on the bold line above it is part of that row. A line in
  * larger type than the values is no row. The list starts at its first group or value row and ends at its last value
- * row. It counts only with enough value rows, enough group rows that follow a group or note row, and amounts that are
+ * row. A line without amount that is counted with a capital letter ("A. Erfolgsrechnung") is a heading, no row: it
+ * ends the list. It counts only with enough value rows, enough group rows that follow a group or note row, and amounts that are
  * sums of money (not page numbers).
  *
  * The lines above the list that end on the right edge of the amounts are its header.
@@ -33,6 +34,9 @@ final class GroupedAmountListFinder
     private const float LARGER_TYPE_FACTOR = 1.15;
     /** An amount that stands for nothing: zero or a dash. */
     private const string EMPTY_AMOUNT_PATTERN = '/^[0\-–—−]$/u';
+
+    /** A heading counted with letters, as LetteredHeadingFinder reads it. */
+    private const string LETTERED_HEADING_PATTERN = '/^[A-Z]\.\s+\p{L}/u';
 
     private readonly LineJoiner $lineJoiner;
 
@@ -72,6 +76,7 @@ final class GroupedAmountListFinder
 
         foreach ($draft->items as $position => $item) {
             $row = GroupedAmountRow::fromLine($position, $item, $this->amountText);
+            $row = $row !== null && $this->isAHeadingAboveTheRows($row) ? null : $row;
 
             if ($run !== [] && ($row === null || !$this->goesOnTheRun($run, $row, $pitches))) {
                 $runs[] = $run;
@@ -97,6 +102,11 @@ final class GroupedAmountListFinder
         }
 
         return $runs;
+    }
+
+    private function isAHeadingAboveTheRows(GroupedAmountRow $row): bool
+    {
+        return !$row->isValueRow() && preg_match(self::LETTERED_HEADING_PATTERN, $row->label->text) === 1;
     }
 
     /**
