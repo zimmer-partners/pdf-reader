@@ -10,7 +10,7 @@ use PdfReader\Layout\LayoutRun;
 /**
  * One line that can be a row of a grouped list of amounts: a value row (a label and an amount), a group row (a bold
  * text alone) or a note row (a short text alone that is not bold and ends no sentence). A group row that goes on in the
- * next line takes that line, too.
+ * next line takes that line, too; so does the label of an amount that wraps.
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
@@ -21,12 +21,14 @@ final readonly class GroupedAmountRow
     private const string DASH_PATTERN = '/^[\-–—−]$/u';
 
     /**
-     * @param int                        $position the position of the first line in the items of the draft
-     * @param FlowItem                   $lastItem the item of the last line of the row
+     * @param int                        $position  the position of the first line in the items of the draft
+     * @param FlowItem                   $firstItem the item of the first line of the row
+     * @param FlowItem                   $lastItem  the item of the last line of the row
      * @param non-empty-list<LayoutLine> $lines
      */
     private function __construct(
         public int $position,
+        public FlowItem $firstItem,
         public FlowItem $lastItem,
         public array $lines,
         public LayoutRun $label,
@@ -51,12 +53,12 @@ final readonly class GroupedAmountRow
         if (count($segments) === 2) {
             $isAmount = $amountText->isAmount($segments[1]->text) || preg_match(self::DASH_PATTERN, $segments[1]->text) === 1;
 
-            return $isAmount ? new self($position, $item, [$item->line], $label, $segments[1]) : null;
+            return $isAmount ? new self($position, $item, $item, [$item->line], $label, $segments[1]) : null;
         }
 
         $isNote = mb_strlen($label->text) <= self::MAX_NOTE_LENGTH && !SentenceEnd::isAt($label->text);
 
-        return count($segments) === 1 && ($label->bold || $isNote) ? new self($position, $item, [$item->line], $label, null) : null;
+        return count($segments) === 1 && ($label->bold || $isNote) ? new self($position, $item, $item, [$item->line], $label, null) : null;
     }
 
     public function isValueRow(): bool
@@ -75,12 +77,22 @@ final readonly class GroupedAmountRow
     }
 
     /**
+     * This line of a label above the amount row that carries the rest of it: one row.
+     */
+    public function beforeAmountRow(self $amountRow, string $joinedText): self
+    {
+        $label = new LayoutRun($joinedText, $this->label->left, max($this->label->right, $amountRow->label->right), $this->label->bold);
+
+        return new self($this->position, $this->firstItem, $amountRow->lastItem, [...$this->lines, ...$amountRow->lines], $label, $amountRow->amount);
+    }
+
+    /**
      * The same row with the next line of its label.
      */
     public function withContinuation(self $next, string $joinedText): self
     {
         $label = new LayoutRun($joinedText, $this->label->left, max($this->label->right, $next->label->right), true);
 
-        return new self($this->position, $next->lastItem, [...$this->lines, ...$next->lines], $label, null);
+        return new self($this->position, $this->firstItem, $next->lastItem, [...$this->lines, ...$next->lines], $label, null);
     }
 }

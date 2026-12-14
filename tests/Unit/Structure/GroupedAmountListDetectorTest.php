@@ -204,6 +204,50 @@ final class GroupedAmountListDetectorTest extends TestCase
         self::assertCount(10, $this->rowsOfTheTable($result));
     }
 
+    public function testAWrappedLabelOfAnAmountIsOneRow(): void
+    {
+        $lines = $this->list();
+        $lines[6] = $this->note('Beiträge an die Gemeinden für den', 280.0);
+        $lines[7] = $this->value('öffentlichen Verkehr', '–115 952 917', 298.0);
+        $lines[8] = $this->value('Unterhalt', '300 000', 316.0);
+
+        $rows = $this->rowsOfTheTable($this->detect($lines));
+
+        self::assertCount(9, $rows);
+        self::assertSame('Beiträge an die Gemeinden für den öffentlichen Verkehr', $rows[5]->cells[0]->text);
+        self::assertSame('–115 952 917', $rows[5]->cells[1]->text);
+    }
+
+    public function testAWrappedLabelOfTheFirstAmountStartsTheList(): void
+    {
+        $lines = [
+            $this->note('Beiträge an die Gemeinden für den', 100.0),
+            $this->value('öffentlichen Verkehr', '4 500 000', 114.0),
+            $this->value('Unterhalt', '300 000', 132.0),
+            $this->heading('Direktion', 150.0),
+            $this->heading('2201 Generalsekretariat', 168.0),
+            $this->value('Erfolgsrechnung', '–34 190 364', 186.0),
+            $this->value('Investitionsrechnung', '0', 204.0),
+            $this->value('Einlagen', '0', 222.0),
+        ];
+
+        self::assertStringStartsWith(
+            'table: Beiträge an die Gemeinden für den öffentlichen Verkehr | 4 500 000 / ',
+            $this->describe($this->detect($lines))[0],
+        );
+    }
+
+    public function testANoteOnIndicatorsAboveAnAmountStaysARowOfItsOwn(): void
+    {
+        $lines = $this->list();
+        $lines[9] = $this->note('Leistungsindikatoren L1 und L2', 334.0);
+
+        $rows = $this->rowsOfTheTable($this->detect($lines));
+
+        self::assertSame('Leistungsindikatoren L1 und L2', $rows[8]->cells[0]->text);
+        self::assertSame('Budgetkredit Erfolgsrechnung', $rows[9]->cells[0]->text);
+    }
+
     /**
      * @return list<LayoutLine> five value rows with their groups; the second group row is wrapped
      */

@@ -14,7 +14,8 @@ use PdfReader\Layout\OutlineEntry;
  *
  * Such a list is a run of lines of one page, each at most three line pitches below the one before, all starting at one
  * left edge: value rows (the amount ends on the right edge of the list, which is that of its first value row), group
- * rows and note rows (GroupedAmountRow). A bold line that goes on the bold line above it is part of that row. A line in
+ * rows and note rows (GroupedAmountRow). A bold line that goes on the bold line above it is part of that row, and a
+ * label that wraps above its amount is one value row with it. A line in
  * larger type than the values is no row. The list starts at its first group or value row and ends at its last value
  * row. It counts only with enough value rows, enough group rows that follow a group or note row, and amounts that are
  * sums of money (not page numbers).
@@ -77,6 +78,29 @@ final class GroupedAmountListFinder
     }
 
     /**
+     * Takes the lines at the end of the run whose text goes on in the label of the amount row: set in the same weight
+     * and close above.
+     *
+     * @param list<GroupedAmountRow> $run shortened by the lines taken
+     */
+    private function joinTheWrappedLabel(array &$run, GroupedAmountRow $row, LinePitches $pitches): GroupedAmountRow
+    {
+        while ($run !== [] && $this->isTheStartOfTheLabel($run[array_key_last($run)], $row, $pitches)) {
+            $above = array_pop($run);
+            $row = $above->beforeAmountRow($row, $this->lineJoiner->join($above->label->text, $row->label->text));
+        }
+
+        return $row;
+    }
+
+    private function isTheStartOfTheLabel(GroupedAmountRow $above, GroupedAmountRow $row, LinePitches $pitches): bool
+    {
+        return !$above->isValueRow() && $above->label->bold === $row->label->bold
+            && $this->standsCloselyBelow($above->lastItem, $row->firstItem, self::MAX_WRAP_DISTANCE_IN_LINE_PITCHES, $pitches)
+            && TableLine::wrapsOnto($above->label->text, $row->label->text);
+    }
+
+    /**
      * @return list<non-empty-list<GroupedAmountRow>> the runs of rows that follow each other closely at one left edge
      */
     private function collectRuns(StructureDraft $draft, LinePitches $pitches): array
@@ -114,7 +138,7 @@ final class GroupedAmountListFinder
                 continue;
             }
 
-            $run[] = $row;
+            $run[] = $row->isValueRow() ? $this->joinTheWrappedLabel($run, $row, $pitches) : $row;
         }
 
         if ($run !== []) {
