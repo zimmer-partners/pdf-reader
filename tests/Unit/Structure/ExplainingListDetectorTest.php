@@ -204,12 +204,12 @@ final class ExplainingListDetectorTest extends TestCase
         ]);
     }
 
-    public function testARowOfValuesThatNoTableTookAndThatEndsInAMarginNumberCountsAsATable(): void
+    public function testALineBetweenATableWithoutMarginNumbersAndAListKeepsTheList(): void
     {
         $result = $this->detect([
             $this->margin(['1'], 0),
             $this->table([['Vergaben', '2’235', '3183', '-']], 0),
-            LayoutBuilder::lineWithRuns([['Vollzeitstellen', 77.0, 204.0], ['72.4', 503.0, 522.0], ['73.1', 574.0, 593.0], ['1', 816.0, 820.0]], 896.0),
+            LayoutBuilder::lineWithRuns([['Vollzeitstellen', 77.0, 204.0], ['72.4', 503.0, 522.0], ['73.1', 574.0, 593.0]], 896.0),
             $this->entry('1', 'Für den Betrieb.', 157.0, 937.0),
         ]);
 
@@ -227,6 +227,16 @@ final class ExplainingListDetectorTest extends TestCase
         ]);
 
         self::assertSame('table: 2 | Zweitens.', $this->describe($result)[2]);
+    }
+
+    public function testAListOnTopOfAPageIsNoFootnoteOfTheTableThatEndsThePageBefore(): void
+    {
+        $result = $this->detectOnPages([
+            [$this->margin(['1'], 0), $this->table([['Vergaben', '2’235', '3183', '-']], 0)],
+            [$this->entry('1', 'Die Erklärung.', 157.0, 193.0)],
+        ]);
+
+        self::assertSame('table: 1 | Die Erklärung.', $this->describe($result)[2]);
     }
 
     public function testAPrintedTableOfContentsHoldsNoMarginNumbers(): void

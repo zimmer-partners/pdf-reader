@@ -7,16 +7,13 @@ namespace PdfReader\Structure;
 use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
-use PdfReader\Layout\LayoutLine;
-use PdfReader\Layout\LayoutRun;
 
 /**
  * The numbers beside the rows of a table of values that refer to explanations below it: the rightmost column, when it
  * holds only numbers from 1 to 99. A cell can name several notes ("1,2"), and a tab letter can follow ("2 PD").
  *
  * A table of values has a row, not a header row, with two or more amounts left of that column: the page numbers of a
- * printed table of contents are no margin numbers. A row of values that no table took, a line with two or more amounts
- * that ends in a margin number, counts like a table of that row (a table of a single row is not read as one).
+ * printed table of contents are no margin numbers.
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
@@ -36,22 +33,7 @@ final class MarginNumbers
 
     public static function isATableOfValues(TextBlock $table, AmountText $amountText): bool
     {
-        return array_any(self::bodyRows($table), static fn(TableRow $row): bool => self::isRowOfValues(
-            array_map(static fn(TableCell $cell): string => $cell->text, $row->cells),
-            $amountText,
-        ));
-    }
-
-    /**
-     * The margin numbers at the end of a row of values that no table took; empty for any other line.
-     *
-     * @return list<int>
-     */
-    public static function ofLine(LayoutLine $line, AmountText $amountText): array
-    {
-        $texts = array_map(static fn(LayoutRun $run): string => $run->text, TableLine::segmentsOf($line));
-
-        return self::isRowOfValues($texts, $amountText) ? self::parseCell($texts[array_key_last($texts)]) : [];
+        return array_any(self::bodyRows($table), static fn(TableRow $row): bool => self::isRowOfValues($row, $amountText));
     }
 
     /**
@@ -62,12 +44,9 @@ final class MarginNumbers
         return array_filter($table->rows, static fn(TableRow $row): bool => !$row->header);
     }
 
-    /**
-     * @param array<string> $cells
-     */
-    private static function isRowOfValues(array $cells, AmountText $amountText): bool
+    private static function isRowOfValues(TableRow $row, AmountText $amountText): bool
     {
-        $amounts = array_filter(array_slice($cells, 0, -1), $amountText->isAmount(...));
+        $amounts = array_filter(array_slice($row->cells, 0, -1), static fn(TableCell $cell): bool => $amountText->isAmount($cell->text));
 
         return count($amounts) >= self::MIN_AMOUNTS_IN_A_ROW_OF_VALUES;
     }
