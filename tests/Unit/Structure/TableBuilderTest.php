@@ -573,6 +573,62 @@ final class TableBuilderTest extends TestCase
         return TableLine::continuation(0, $this->item(LayoutBuilder::lineWithRuns($runs, 200.0)));
     }
 
+    /** The top of the income statement of bs-budget-2027, page 103: two header rows, only one label of them bold. */
+    public function testEveryLeadingRowOfLabelsAboveAmountsIsAHeaderRow(): void
+    {
+        $rows = $this->build([
+            $this->row([['in 1’000 Franken', 85.0, 146.0], ['2025', 370.0, 388.0], ['2026', 441.0, 459.0], ['2027', 513.0, 531.0, true], ['Abweichungen', 760.0, 814.0]]),
+            $this->row([['Rechnung', 350.0, 388.0], ['Budget', 434.0, 460.0], ['Budget', 503.0, 531.0, true], ['B27/B26', 641.0, 673.0], ['B27/R25', 782.0, 814.0]]),
+            $this->row([['30 Personalaufwand', 85.0, 179.0], ['-11’862.9', 346.0, 388.0], ['-14’164.2', 417.0, 459.0], ['-14’273.0', 489.0, 531.0], ['-108.7', 574.0, 603.0], ['-0.8%', 647.0, 673.0], ['-2’410.0', 707.0, 744.0], ['-20.3%', 782.0, 814.0]]),
+            $this->row([['31 Sach- und Betriebsaufwand', 85.0, 227.0], ['-13’895.8', 346.0, 388.0], ['-15’045.1', 417.0, 459.0], ['-14’955.9', 489.0, 531.0], ['89.2', 584.0, 603.0], ['0.6%', 651.0, 673.0], ['-1’060.1', 707.0, 744.0], ['-7.6%', 788.0, 814.0]]),
+            $this->row([['36 Transferaufwand', 85.0, 177.0], ['-625.4', 359.0, 388.0], ['-618.6', 431.0, 460.0], ['-639.6', 503.0, 532.0], ['-21.0', 580.0, 603.0], ['-3.4%', 647.0, 673.0], ['-14.2', 721.0, 744.0], ['-2.3%', 788.0, 814.0]]),
+        ]);
+
+        self::assertSame([true, true, false, false, false], array_map(static fn(TableRow $row): bool => $row->header, $rows));
+        self::assertSame(['Rechnung', 'Budget', 'Budget'], array_slice($this->texts($rows)[1], 1, 3));
+    }
+
+    /** bs-budget-2027, page 246: "Ist" stands under the years, not in the column of the row labels. */
+    public function testASecondHeaderLineGoesOverItsColumnsNotIntoTheLabelColumn(): void
+    {
+        $rows = $this->build([
+            $this->row([['2023', 504.0, 522.0], ['2024', 575.0, 593.0], ['2025', 646.0, 664.0], ['2026', 718.0, 736.0], ['2027', 789.0, 807.0, true]]),
+            $this->row([['Ist', 514.0, 523.0], ['Ist', 585.0, 594.0], ['Ist', 656.0, 665.0], ['Prognose', 701.0, 736.0], ['Prognose', 769.0, 807.0, true]]),
+            $this->row([['Vollzeitstellen (inkl. refinanzierte Stellen 100%)', 77.0, 295.0], ['205.3', 498.0, 523.0], ['222.9', 569.0, 594.0], ['236.7', 640.0, 665.0], ['249.4', 711.0, 736.0], ['250.0', 783.0, 808.0]]),
+            $this->row([['Vollzeitstellen (Headcount 100%)', 77.0, 231.0], ['40.7', 503.0, 522.0], ['43.2', 574.0, 593.0], ['44.4', 646.0, 665.0], ['45.1', 717.0, 736.0], ['46.1', 788.0, 807.0]]),
+            $this->row([['Vollzeitstellen (Headcount ohne Lehre)', 77.0, 250.0], ['39.0', 503.0, 522.0], ['40.0', 574.0, 593.0], ['41.0', 646.0, 665.0], ['42.0', 717.0, 736.0], ['43.0', 788.0, 807.0]]),
+        ]);
+
+        self::assertSame(['', '2023', '2024', '2025', '2026', '2027'], $this->texts($rows)[0]);
+        self::assertSame(['', 'Ist', 'Ist', 'Ist', 'Prognose', 'Prognose'], $this->texts($rows)[1]);
+        self::assertSame([true, true, false, false, false], array_map(static fn(TableRow $row): bool => $row->header, $rows));
+    }
+
+    public function testATwoLineHeaderOfTextColumnsStaysAsItIs(): void
+    {
+        $rows = $this->build([
+            $this->row([['Name', 102.0, 154.0], ['Ort', 484.0, 512.0]]),
+            $this->row([['Verein Alpha', 102.0, 206.0], ['Liestal', 484.0, 530.0]]),
+            $this->row([['Verein Beta', 102.0, 200.0], ['Basel', 484.0, 520.0]]),
+        ]);
+
+        self::assertSame([false, false, false], array_map(static fn(TableRow $row): bool => $row->header, $rows));
+    }
+
+    /** The indicators of bl-afp-2027-2030, page 163: the first row below the bold header is a row of ratings. */
+    public function testARowOfTextsBelowABoldHeaderIsNoHeaderRow(): void
+    {
+        $rows = $this->build([
+            $this->row([['Einheit', 500.0, 550.0, true], ['R 2025', 600.0, 640.0, true], ['B 2026', 660.0, 700.0, true]]),
+            $this->row([['A1 Rating', 85.0, 200.0], ['Code', 522.0, 550.0], ['AAA', 615.0, 640.0], ['AAA', 675.0, 700.0]]),
+            $this->row([['B1 Mitberichte', 85.0, 180.0], ['Anzahl', 510.0, 550.0], ['302', 620.0, 640.0], ['330', 680.0, 700.0]]),
+            $this->row([['C1 Belege', 85.0, 180.0], ['Anzahl', 510.0, 550.0], ['5’726', 610.0, 640.0], ['5’800', 670.0, 700.0]]),
+        ]);
+
+        self::assertSame([true, false, false, false], array_map(static fn(TableRow $row): bool => $row->header, $rows));
+        self::assertSame(['A1 Rating', 'Code', 'AAA', 'AAA'], $this->texts($rows)[1]);
+    }
+
     private function item(LayoutLine $line): FlowItem
     {
         return FlowItem::ofLine($line, 0, LayoutBuilder::PAGE_HEIGHT);

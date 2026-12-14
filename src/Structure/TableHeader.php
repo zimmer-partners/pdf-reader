@@ -1,0 +1,206 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Structure;
+
+use PdfReader\Layout\LayoutRun;
+
+/**
+ * The header rows of a table (TableBuilder): which leading rows can be header rows and in which column each of their
+ * labels stands.
+ *
+ * A row can be a header row when none of its segments is a value (a year is a label) and each of them is a label: it
+ * holds a letter or a percent sign, or it starts with a year. A row of one segment at the left edge of the table is a
+ * group title, not a header row. At most four rows are taken; more leading rows without a value are no header.
+ * A header row is placed only when every label of it stands over one column of the body, and it is a header row when
+ * all its labels are bold, or at least two of them stand over columns of values and one of them is bold, the row is
+ * set in smaller type than the rows below or two of those labels start with a year. The header ends at the first row
+ * that is none.
+ *
+ * @internal Helper of the structure stages, not part of the public API.
+ */
+final readonly class TableHeader
+{
+    private const int MAX_ROWS = 4;
+    /** Below the bold labels, fewer labels over values may be the text of two cells that say nothing about them. */
+    private const int MIN_LABELS_OVER_VALUES = 2;
+    private const float SHARE_OF_VALUES_IN_A_COLUMN_OF_VALUES = 0.5;
+    /** A header label covers a column when it overlaps at least half of the narrower of label and column. */
+    private const float COVER_SHARE = 0.5;
+    /** A letter, a percent sign, or a year or range of years at the start. */
+    private const string LABEL_PATTERN = '/\p{L}|%|^(?:19|20)\d\d/u';
+    private const string YEAR_PATTERN = '/^(?:19|20)\d\d/';
+
+    public function __construct(private AmountText $amountText, private LineJoiner $lineJoiner) {}
+
+    /**
+     * An amount that is no year: "2027" alone is a label in a header.
+     */
+    public function isValue(string $text): bool
+    {
+        return $this->amountText->isAmount($text) && preg_match('/^(19|20)\d\d$/', $text) !== 1;
+    }
+
+    /**
+     * @param non-empty-list<TableLine> $rowLines
+     *
+     * @return int the number of leading rows that can be header rows, 0 when there are none or too many
+     */
+    public function countLeadingRowsOfLabels(array $rowLines): int
+    {
+        $leftEdge = min(array_map(static fn(TableLine $line): float => $line->segments[0]->left, $rowLines));
+        $count = 0;
+
+        foreach ($rowLines as $line) {
+            if (!$this->isRowOfLabels($line, $leftEdge)) {
+                break;
+            }
+
+            ++$count;
+        }
+
+        // A table needs a row below its header.
+        return $count > self::MAX_ROWS || $count === count($rowLines) ? 0 : $count;
+    }
+
+    private function isRowOfLabels(TableLine $line, float $leftEdge): bool
+    {
+        if (count($line->segments) === 1 && $line->segments[0]->left <= $leftEdge + TableBuilder::ANCHOR_TOLERANCE) {
+            return false;
+        }
+
+        return array_all(
+            $line->segments,
+            fn(LayoutRun $segment): bool => !$this->isValue($segment->text) && preg_match(self::LABEL_PATTERN, $segment->text) === 1,
+        );
+    }
+
+    /**
+     * A header may be centred over its column or aligned to either side, so its labels go to the column whose cells
+     * they overlap: by at least half of the narrower of label and column. A label that covers no column or two, or a
+     * second label over one column, makes the row no header.
+     *
+     * @param list<LayoutRun>             $continuations further lines of the header row
+     * @param list<array<int, LayoutRun>> $bodyRows
+     *
+     * @return ?array<int, LayoutRun> column => label
+     */
+    public function place(TableLine $header, array $continuations, array $bodyRows): ?array
+    {
+        $extents = $this->columnExtents($bodyRows);
+        $cells = [];
+
+        foreach ($header->segments as $segment) {
+            $column = $this->coveredColumn($segment, $extents);
+
+            if ($column === null || isset($cells[$column])) {
+                return null;
+            }
+
+            $cells[$column] = $segment;
+        }
+
+        foreach ($continuations as $segment) {
+            $column = $this->coveredColumn($segment, $extents);
+
+            if ($column === null) {
+                return null;
+            }
+
+            $cells[$column] = isset($cells[$column]) ? $this->joinLines($cells[$column], $segment) : $segment;
+        }
+
+        return $cells;
+    }
+
+    /**
+     * The second line of a wrapped cell joined to the first, with the rules of a paragraph (hyphens, spaces).
+     */
+    public function joinLines(LayoutRun $first, LayoutRun $second): LayoutRun
+    {
+        return new LayoutRun(
+            $this->lineJoiner->join($first->text, $second->text),
+            min($first->left, $second->left),
+            max($first->right, $second->right),
+            $first->bold && $second->bold,
+            $first->italic && $second->italic,
+        );
+    }
+
+    /**
+     * @param array<int, LayoutRun>       $cells            the labels of the row by column
+     * @param list<array<int, LayoutRun>> $bodyRows
+     * @param float                       $smallestBodyType the smallest type size of the rows below the header
+     */
+    public function isHeaderRow(TableLine $row, array $cells, array $bodyRows, float $smallestBodyType): bool
+    {
+        if (array_all($row->segments, static fn(LayoutRun $segment): bool => $segment->bold)) {
+            return true;
+        }
+
+        $labelsOverValues = array_filter($cells, fn(LayoutRun $label, int $column): bool => $column >= 0 && $this->isColumnOfValues($column, $bodyRows), ARRAY_FILTER_USE_BOTH);
+
+        if (count($labelsOverValues) < self::MIN_LABELS_OVER_VALUES) {
+            return false;
+        }
+
+        // A row of texts set like the rows below it is one of them, such as ratings above numbers: something must set
+        // it apart.
+        return array_any($row->segments, static fn(LayoutRun $segment): bool => $segment->bold)
+            || ($row->item->line->fontSize ?? 0.0) < $smallestBodyType
+            || count(array_filter($labelsOverValues, static fn(LayoutRun $label): bool => preg_match(self::YEAR_PATTERN, $label->text) === 1)) >= self::MIN_LABELS_OVER_VALUES;
+    }
+
+    /**
+     * @param list<array<int, LayoutRun>> $bodyRows
+     */
+    private function isColumnOfValues(int $column, array $bodyRows): bool
+    {
+        $cells = array_column($bodyRows, $column);
+        $values = array_filter($cells, fn(LayoutRun $cell): bool => $this->isValue($cell->text));
+
+        return $cells !== [] && count($values) >= self::SHARE_OF_VALUES_IN_A_COLUMN_OF_VALUES * count($cells);
+    }
+
+    /**
+     * @param array<int, array{float, float}> $extents column => left and right edge of its cells
+     *
+     * @return ?int the one column the segment covers, null for none or several
+     */
+    private function coveredColumn(LayoutRun $segment, array $extents): ?int
+    {
+        $covered = [];
+
+        foreach ($extents as $column => [$left, $right]) {
+            $overlap = min($segment->right, $right) - max($segment->left, $left);
+            $narrower = min($segment->right - $segment->left, $right - $left);
+
+            if ($overlap > 0.0 && $overlap >= self::COVER_SHARE * $narrower) {
+                $covered[] = $column;
+            }
+        }
+
+        return count($covered) === 1 ? $covered[0] : null;
+    }
+
+    /**
+     * @param list<array<int, LayoutRun>> $bodyRows
+     *
+     * @return array<int, array{float, float}> column => left and right edge of its cells
+     */
+    private function columnExtents(array $bodyRows): array
+    {
+        $extents = [];
+
+        foreach ($bodyRows as $cells) {
+            foreach ($cells as $column => $segment) {
+                $extents[$column] = isset($extents[$column])
+                    ? [min($extents[$column][0], $segment->left), max($extents[$column][1], $segment->right)]
+                    : [$segment->left, $segment->right];
+            }
+        }
+
+        return $extents;
+    }
+}

@@ -22,9 +22,9 @@ use PdfReader\Document\TableRow;
  *
  * Accepted are at least three rows and two columns, with at least 60 % tabular rows, when every segment below the header
  * lies at an anchor, no row has two segments at one anchor, no column reads as running text and at least one column
- * holds short cells (a mean of at most 25 characters). The first row is a header row when all its segments are bold
- * and each stands over the cells of one column (centred or aligned to either side) and no later row is a header of other
- * labels; otherwise it must line up like any row. A column is right-aligned when all its cells below the header are amounts. Anchors whose cells overlap and never
+ * holds short cells (a mean of at most 25 characters). The leading rows without a value are header rows when TableHeader
+ * can place them over one column each and no later row is a header of other labels; otherwise they must line up like any
+ * row. A column is right-aligned when all its cells below the header are amounts. Anchors whose cells overlap and never
  * share a row are one column (amounts and long texts excepted); it stays right-aligned when one of them holds only amounts and the other cells are short.
  *
  * @internal Helper of the structure stages, not part of the public API.
@@ -41,14 +41,14 @@ final class TableBuilder
     private const RUNNING_TEXT_SHARE = 0.4;
     /** Characters; the key column of a key-value table ("Umschreibung der Produktegruppe:") stays below. */
     private const MAX_MEAN_LENGTH_OF_SHORT_CELLS = 25;
-    /** A header label covers a column when it overlaps at least half of the narrower of label and column. */
-    private const HEADER_COVER_SHARE = 0.5;
 
     private readonly AmountText $amountText;
+    private readonly TableHeader $header;
 
-    public function __construct(private readonly LineJoiner $lineJoiner, Conventions $conventions = new Conventions())
+    public function __construct(LineJoiner $lineJoiner, Conventions $conventions = new Conventions())
     {
         $this->amountText = new AmountText($conventions);
+        $this->header = new TableHeader($this->amountText, $lineJoiner);
     }
 
     /**
@@ -66,102 +66,158 @@ final class TableBuilder
             return null;
         }
 
-        $hasHeader = $this->isHeader($rowLines[0]);
-        $labelIndents = $this->labelIndents($rowLines, $tabularRows, $hasHeader);
+        $labelRows = $this->header->countLeadingRowsOfLabels($rowLines);
+        // A bold first row is a header also when the rows of labels cannot be told apart from the body. A bold first
+        // row of figures, such as a total or an opening balance, is placed like a header but is none.
+        $isBoldWithoutLabelRows = $labelRows === 0 && $this->isBold($rowLines[0]);
+        $isBoldRowOfFigures = $isBoldWithoutLabelRows && array_any($rowLines[0]->segments, fn(LayoutRun $segment): bool => $this->isValue($segment->text));
+
+        // As many rows as can be placed by their labels; the rows below them must line up.
+        for ($placedRows = $isBoldWithoutLabelRows ? 1 : $labelRows; $placedRows >= 0; --$placedRows) {
+            $rows = $this->buildWithPlacedRows($lines, $rowLines, $tabularRows, $placedRows, $isBoldRowOfFigures);
+
+            if ($rows !== null) {
+                return $rows;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param non-empty-list<TableLine> $lines
+     * @param non-empty-list<TableLine> $rowLines
+     * @param list<TableLine>           $tabularRows
+     * @param int                       $headerRows   the leading rows that are placed by their labels, not at anchors
+     * @param bool                      $isFirstRowOfFigures whether the one row placed is a bold row of figures
+     *
+     * @return ?non-empty-list<TableRow>
+     */
+    private function buildWithPlacedRows(array $lines, array $rowLines, array $tabularRows, int $headerRows, bool $isFirstRowOfFigures): ?array
+    {
+        // A bold first row with further lines is a header or nothing.
+        if ($headerRows === 0 && $this->isBold($rowLines[0]) && $this->hasContinuations($lines)) {
+            return null;
+        }
+
+        $labelIndents = $this->labelIndents($rowLines, $tabularRows, $headerRows);
         $anchors = $this->anchors($tabularRows, $labelIndents !== null);
 
-        /** @var list<array<int, LayoutRun>> $cellsByRow row index => anchor index => segment (anchor -1 is the label column) */
+        /** @var list<?array<int, LayoutRun>> $cellsByRow row index => anchor index => segment (anchor -1 is the label column) */
         $cellsByRow = [];
-        /** @var list<LayoutRun> $headerContinuations the further lines of a header, placed with the header */
+        /** @var array<int, list<LayoutRun>> $headerContinuations header row index => its further lines, placed with it */
         $headerContinuations = [];
         /** @var array<int, list<string>> $referencesByRow row index => the footnote references in the margin of its lines */
         $referencesByRow = [];
 
-        foreach ($lines as $lineIndex => $line) {
+        foreach ($lines as $line) {
             $reference = $line->marginReference();
 
             if ($reference !== null) {
                 $referencesByRow[$line->isContinuation ? max(0, count($cellsByRow) - 1) : count($cellsByRow)][] = $reference;
             }
 
-            if ($hasHeader && $lineIndex === 0) {
-                $cellsByRow[] = [];
-                continue;
-            }
+            if (!$line->isContinuation) {
+                $cells = $this->cellsAtAnchors($line, $anchors, $labelIndents !== null);
 
-            if ($line->isContinuation) {
-                $last = array_key_last($cellsByRow);
-                $segment = $line->segments[0];
-
-                if ($hasHeader && $last === 0) {
-                    $headerContinuations[] = $segment;
-                    continue;
-                }
-
-                if ($last === null) {
+                // A row that is placed by its labels need not line up.
+                if ($cells === null && count($cellsByRow) >= $headerRows) {
                     return null;
                 }
 
-                $anchorIndex = $this->anchorAt($anchors, $segment)
-                    ?? $this->cellWithAHyphenatedWord($cellsByRow[$last], $segment)
-                    ?? ($labelIndents !== null ? -1 : null);
-
-                if ($anchorIndex === null) {
-                    return null;
-                }
-
-                $cellsByRow[$last][$anchorIndex] = isset($cellsByRow[$last][$anchorIndex])
-                    ? $this->joinedLines($cellsByRow[$last][$anchorIndex], $segment)
-                    : $segment;
+                $cellsByRow[] = $cells;
                 continue;
             }
 
-            $cells = $this->cellsAtAnchors($line, $anchors, $labelIndents !== null);
+            $last = array_key_last($cellsByRow);
+            $segment = $line->segments[0];
 
-            if ($cells === null) {
+            if ($last !== null && $last < $headerRows) {
+                $headerContinuations[$last][] = $segment;
+                continue;
+            }
+
+            if ($last === null) {
                 return null;
             }
 
-            $cellsByRow[] = $cells;
+            $anchorIndex = $this->anchorAt($anchors, $segment)
+                ?? $this->cellWithAHyphenatedWord($cellsByRow[$last] ?? [], $segment)
+                ?? ($labelIndents !== null ? -1 : null);
+
+            if ($anchorIndex === null) {
+                return null;
+            }
+
+            $cellsByRow[$last][$anchorIndex] = isset($cellsByRow[$last][$anchorIndex])
+                ? $this->header->joinLines($cellsByRow[$last][$anchorIndex], $segment)
+                : $segment;
         }
 
-        $rowsAtAnchors = $cellsByRow;
-        $columnOfAnchor = $this->columnsAtOnePosition($cellsByRow);
-        $joinedColumnsOfAmounts = $this->joinedColumnsOfAmounts($cellsByRow, $columnOfAnchor);
-        $cellsByRow = array_map(fn(array $cells): array => $this->movedToColumns($cells, $columnOfAnchor), $cellsByRow);
+        $bodyTypeSizes = array_map(static fn(TableLine $line): float => $line->item->line->fontSize ?? 0.0, array_slice($rowLines, $headerRows));
+        $smallestBodyType = $bodyTypeSizes === [] ? 0.0 : min($bodyTypeSizes);
+        $markedRows = $isFirstRowOfFigures ? 0 : $headerRows;
 
-        if ($hasHeader) {
-            $headerCells = $this->headerCells($rowLines[0], $headerContinuations, array_slice($cellsByRow, 1));
+        // The header ends at the first row that is none; the rows from there on are rows of the table, also for the
+        // columns. So the columns are read again until the header rows stay the same.
+        while (true) {
+            $rowsAtAnchors = array_map(static fn(int $row, ?array $cells): array => $row < $markedRows ? [] : $cells ?? [], array_keys($cellsByRow), $cellsByRow);
+            $columnOfAnchor = $this->columnsAtOnePosition($rowsAtAnchors);
+            $joinedColumnsOfAmounts = $this->joinedColumnsOfAmounts($rowsAtAnchors, $columnOfAnchor);
+            $movedRows = array_map(fn(array $cells): array => $this->movedToColumns($cells, $columnOfAnchor), $rowsAtAnchors);
+            $bodyRows = array_slice($movedRows, max($markedRows, $isFirstRowOfFigures ? 1 : 0));
+            $labelsByRow = [];
 
-            // A header whose labels do not stand over one column each, or that stands above rows with a header of their
-            // own, is no header: never put labels over the wrong numbers. As an ordinary row it must line up like the
-            // others.
-            if ($headerCells === null || $this->hasAnotherHeader($headerCells, array_slice($cellsByRow, 1))) {
-                $hasHeader = false;
-                $cells = $headerContinuations === [] ? $this->cellsAtAnchors($rowLines[0], $anchors, $labelIndents !== null) : null;
-                $rowsAtAnchors[0] = $cells ?? [];
-                $headerCells = $cells === null ? null : $this->movedToColumns($cells, $columnOfAnchor);
-
-                // Two segments of the row in what is one column: the row does not line up.
-                if ($headerCells !== null && count($headerCells) !== count($cells)) {
-                    $headerCells = null;
-                }
+            for ($row = 0; $row < $headerRows; ++$row) {
+                $labelsByRow[$row] = $this->header->place($rowLines[$row], $headerContinuations[$row] ?? [], $bodyRows);
             }
 
-            if ($headerCells === null) {
+            $headerRowsFound = 0;
+
+            while ($headerRowsFound < $markedRows && $labelsByRow[$headerRowsFound] !== null
+                && $this->header->isHeaderRow($rowLines[$headerRowsFound], $labelsByRow[$headerRowsFound], $bodyRows, $smallestBodyType)) {
+                ++$headerRowsFound;
+            }
+
+            if ($headerRowsFound === $markedRows) {
+                break;
+            }
+
+            $markedRows = $headerRowsFound;
+        }
+
+        if ($headerRows > 0 && $markedRows === 0 && !$isFirstRowOfFigures) {
+            return null;
+        }
+
+        foreach ($labelsByRow as $row => $labels) {
+            // A row below the header that lines up stays where it is; so does the text of its wrapped cells.
+            if ($row >= max($markedRows, $isFirstRowOfFigures ? 1 : 0) && $cellsByRow[$row] !== null && !isset($headerContinuations[$row])) {
+                continue;
+            }
+
+            if ($labels === null) {
                 return null;
             }
 
-            $cellsByRow[0] = $headerCells;
+            $movedRows[$row] = $labels;
+        }
+
+        $cellsByRow = $movedRows;
+        $bodyRows = array_slice($cellsByRow, max($markedRows, $isFirstRowOfFigures ? 1 : 0));
+        $firstBodyRow = count($cellsByRow) - count($bodyRows);
+
+        // A header that stands above rows with a header of their own is no header: never put labels over the wrong
+        // numbers.
+        if ($firstBodyRow > 0 && $this->hasAnotherHeader(array_slice($cellsByRow, 0, $firstBodyRow), $bodyRows)) {
+            return null;
         }
 
         $columns = $this->columnsInReadingOrder($cellsByRow);
 
-        $bodyRows = $hasHeader ? array_slice($cellsByRow, 1) : $cellsByRow;
-
         // Running text is looked for before the join: cells of two positions read as one column, such as "2024 - 2026"
         // above "jährlich", would look like a sentence that goes on.
-        $bodyRowsAtAnchors = $hasHeader ? array_slice($rowsAtAnchors, 1) : $rowsAtAnchors;
+        $bodyRowsAtAnchors = array_slice($rowsAtAnchors, $firstBodyRow);
 
         if (count($columns) < self::MIN_COLUMNS || $this->hasAColumnOfRunningText($bodyRowsAtAnchors, $this->columnsInReadingOrder($bodyRowsAtAnchors)) || !$this->hasAColumnOfShortCells($bodyRows, $columns)) {
             return null;
@@ -169,10 +225,15 @@ final class TableBuilder
 
         $alignments = $this->alignments($bodyRows, $columns, $joinedColumnsOfAmounts);
 
-        // A bold row of figures, such as a total or an opening balance, is placed like a header but is none.
-        $isMarkedAsHeader = $hasHeader && !array_any($rowLines[0]->segments, fn(LayoutRun $segment): bool => $this->isValue($segment->text));
+        return $this->withReferenceColumn($this->rows($cellsByRow, $alignments, $labelIndents ?? [], $markedRows), $referencesByRow);
+    }
 
-        return $this->withReferenceColumn($this->rows($cellsByRow, $alignments, $labelIndents ?? [], $isMarkedAsHeader), $referencesByRow);
+    /**
+     * @param non-empty-list<TableLine> $lines
+     */
+    private function hasContinuations(array $lines): bool
+    {
+        return ($lines[1] ?? null)?->isContinuation === true;
     }
 
     /**
@@ -236,18 +297,18 @@ final class TableBuilder
 
     /**
      * Tables stacked below each other: after the first values a row of bold labels without a value that puts another
-     * label into a column than the first row did is the header of the rows below it. A header that is merely repeated
+     * label into a column than the header rows did is the header of the rows below it. A header that is merely repeated
      * and a second header line above the values are none.
      *
-     * @param array<int, LayoutRun>       $header   anchor index => label of the first row
-     * @param list<array<int, LayoutRun>> $bodyRows
+     * @param list<array<int, LayoutRun>> $headerRows column => label, of every header row
+     * @param list<array<int, LayoutRun>>           $bodyRows
      */
-    private function hasAnotherHeader(array $header, array $bodyRows): bool
+    private function hasAnotherHeader(array $headerRows, array $bodyRows): bool
     {
         $hasSeenValues = false;
 
         foreach ($bodyRows as $cells) {
-            if (array_filter($cells, fn(LayoutRun $cell): bool => $this->isValue($cell->text)) !== []) {
+            if (array_filter($cells, fn(LayoutRun $cell): bool => $this->header->isValue($cell->text)) !== []) {
                 $hasSeenValues = true;
                 continue;
             }
@@ -256,8 +317,8 @@ final class TableBuilder
                 continue;
             }
 
-            foreach ($cells as $anchorIndex => $cell) {
-                if ($cell->text !== ($header[$anchorIndex]->text ?? null)) {
+            foreach ($cells as $column => $cell) {
+                if (array_all($headerRows, static fn(array $header): bool => $cell->text !== ($header[$column]->text ?? null))) {
                     return true;
                 }
             }
@@ -266,12 +327,9 @@ final class TableBuilder
         return false;
     }
 
-    /**
-     * An amount that is no year: "2027" alone is a label in a header.
-     */
     public function isValue(string $text): bool
     {
-        return $this->amountText->isAmount($text) && preg_match('/^(19|20)\d\d$/', $text) !== 1;
+        return $this->header->isValue($text);
     }
 
     /**
@@ -376,7 +434,7 @@ final class TableBuilder
             if ($above !== null && !$above->isContinuation && count($above->segments) === 1 && $line->isTabularRow()
                 && abs($above->segments[0]->left - $line->segments[0]->left) <= self::ANCHOR_TOLERANCE
                 && TableLine::wrapsOnto($above->segments[0]->text, $line->segments[0]->text)) {
-                $joined[$last] = $line->withFirstSegment($this->joinedLines($above->segments[0], $line->segments[0]));
+                $joined[$last] = $line->withFirstSegment($this->header->joinLines($above->segments[0], $line->segments[0]));
                 continue;
             }
 
@@ -414,65 +472,6 @@ final class TableBuilder
         }
 
         return $cells;
-    }
-
-    /**
-     * A header may be centred over its column or aligned to either side, so its labels go to the column whose cells
-     * they overlap: by at least half of the narrower of label and column. A label that covers no column or two, or a
-     * second label over one column, makes the row no header.
-     *
-     * @param list<LayoutRun>             $continuations further lines of the header
-     * @param list<array<int, LayoutRun>> $bodyRows
-     *
-     * @return ?array<int, LayoutRun> anchor index => label
-     */
-    private function headerCells(TableLine $header, array $continuations, array $bodyRows): ?array
-    {
-        $extents = $this->columnExtents($bodyRows);
-        $cells = [];
-
-        foreach ($header->segments as $segment) {
-            $anchorIndex = $this->coveredColumn($segment, $extents);
-
-            if ($anchorIndex === null || isset($cells[$anchorIndex])) {
-                return null;
-            }
-
-            $cells[$anchorIndex] = $segment;
-        }
-
-        foreach ($continuations as $segment) {
-            $anchorIndex = $this->coveredColumn($segment, $extents);
-
-            if ($anchorIndex === null) {
-                return null;
-            }
-
-            $cells[$anchorIndex] = isset($cells[$anchorIndex]) ? $this->joinedLines($cells[$anchorIndex], $segment) : $segment;
-        }
-
-        return $cells;
-    }
-
-    /**
-     * @param array<int, array{float, float}> $extents anchor index => left and right edge of its cells
-     *
-     * @return ?int the one column the segment covers, null for none or several
-     */
-    private function coveredColumn(LayoutRun $segment, array $extents): ?int
-    {
-        $covered = [];
-
-        foreach ($extents as $anchorIndex => [$left, $right]) {
-            $overlap = min($segment->right, $right) - max($segment->left, $left);
-            $narrower = min($segment->right - $segment->left, $right - $left);
-
-            if ($overlap > 0.0 && $overlap >= self::HEADER_COVER_SHARE * $narrower) {
-                $covered[] = $anchorIndex;
-            }
-        }
-
-        return count($covered) === 1 ? $covered[0] : null;
     }
 
     /**
@@ -565,10 +564,11 @@ final class TableBuilder
      *
      * @return ?list<int> row index => indentation level
      */
-    private function labelIndents(array $rowLines, array $tabularRows, bool $hasHeader): ?array
+    private function labelIndents(array $rowLines, array $tabularRows, int $headerRows): ?array
     {
         $firstLefts = array_map(static fn(TableLine $line): float => $line->segments[0]->left, $rowLines);
-        $bodyTabularRows = array_filter($tabularRows, static fn(TableLine $line): bool => !$hasHeader || $line !== $rowLines[0]);
+        $header = array_slice($rowLines, 0, $headerRows);
+        $bodyTabularRows = array_filter($tabularRows, static fn(TableLine $line): bool => !in_array($line, $header, true));
         $lastRights = array_map(static fn(TableLine $line): float => $line->segments[array_key_last($line->segments)]->right, $bodyTabularRows);
 
         if (count($this->clusterStarts($firstLefts)) < 2 || $lastRights === [] || max($lastRights) - min($lastRights) > self::ANCHOR_TOLERANCE
@@ -578,14 +578,18 @@ final class TableBuilder
 
         $anchors = $this->anchors($tabularRows, true);
         $labelLefts = [];
-        foreach ($rowLines as $line) {
+        foreach (array_slice($rowLines, $headerRows) as $line) {
             if ($this->anchorOfAFirstSegment($anchors, $line->segments[0]) === null) {
                 $labelLefts[] = $line->segments[0]->left;
             }
         }
         $levels = $this->clusterStarts($labelLefts);
 
-        return array_map(static function (TableLine $line) use ($levels): int {
+        return array_map(static function (TableLine $line) use ($levels, $header): int {
+            if (in_array($line, $header, true)) {
+                return 0;
+            }
+
             $level = 0;
             foreach ($levels as $index => $start) {
                 if ($line->segments[0]->left >= $start - self::ANCHOR_TOLERANCE) {
@@ -707,9 +711,9 @@ final class TableBuilder
         return $starts;
     }
 
-    private function isHeader(TableLine $firstRow): bool
+    private function isBold(TableLine $row): bool
     {
-        return array_filter($firstRow->segments, static fn(LayoutRun $segment): bool => !$segment->bold) === [];
+        return array_filter($row->segments, static fn(LayoutRun $segment): bool => !$segment->bold) === [];
     }
 
     /**
@@ -747,20 +751,6 @@ final class TableBuilder
     }
 
     /**
-     * The second line of a wrapped cell joined to the first, with the rules of a paragraph (hyphens, spaces).
-     */
-    private function joinedLines(LayoutRun $first, LayoutRun $second): LayoutRun
-    {
-        return new LayoutRun(
-            $this->lineJoiner->join($first->text, $second->text),
-            min($first->left, $second->left),
-            max($first->right, $second->right),
-            $first->bold && $second->bold,
-            $first->italic && $second->italic,
-        );
-    }
-
-    /**
      * The anchors that received cells, ordered by the middle left edge of their cells (the label column first). The
      * middle one, not the mean: a long text that ends at the right edge of a column is a cell of it and starts far to
      * its left, which must not swap the column with its neighbour.
@@ -795,7 +785,7 @@ final class TableBuilder
      *
      * @return non-empty-list<TableRow>
      */
-    private function rows(array $cellsByRow, array $alignments, array $labelIndents, bool $hasHeader): array
+    private function rows(array $cellsByRow, array $alignments, array $labelIndents, int $markedRows): array
     {
         $rows = [];
         foreach ($cellsByRow as $rowIndex => $cells) {
@@ -812,7 +802,7 @@ final class TableBuilder
                 );
             }
 
-            $rows[] = new TableRow($tableCells, $hasHeader && $rowIndex === 0);
+            $rows[] = new TableRow($tableCells, $rowIndex < $markedRows);
         }
 
         return $rows;

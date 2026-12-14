@@ -192,6 +192,13 @@ The runs of the lines as they reach `TableDetector`, with their positions.
 | numbered notes below indicators, a bold total below the rows of a table | bl-afp-2027-2030, pages 154 and 141 |
 | a bold opening balance above its rows | 26.0720.01 (manifest of bs-docs), page 17 |
 
+## Lines of real pages in `Structure/TableBuilderTest.php` (header rows)
+
+| Lines | Source |
+| --- | --- |
+| two header rows above the income statement, a second header line under the years | bs-budget-2027, pages 103 and 246 |
+| a row of ratings below a bold header | bl-afp-2027-2030, page 163 |
+
 ## Reference tables (`../Corpus/tables/`)
 
 Cells read from the rendered pages of the documents in `tests/Corpus/manifest.tsv`; the number in the file name is the PDF page.
