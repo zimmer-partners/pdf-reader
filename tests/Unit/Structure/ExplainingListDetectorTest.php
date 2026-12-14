@@ -195,6 +195,40 @@ final class ExplainingListDetectorTest extends TestCase
         self::assertSame('table: 1 | Erstens. / 2 | Zweitens. / 3 | Drittens.', $this->describe($result)[2]);
     }
 
+    public function testFootnotesBelowATableOfValuesWithoutMarginNumbersAreLeftAlone(): void
+    {
+        $this->assertLeftAlone([
+            $this->margin(['1'], 0),
+            $this->table([['Vergaben', '2’235', '3183', '-']], 0),
+            $this->entry('1', 'Eine Prognose ist nicht möglich.', 157.0, 748.0),
+        ]);
+    }
+
+    public function testARowOfValuesThatNoTableTookAndThatEndsInAMarginNumberCountsAsATable(): void
+    {
+        $result = $this->detect([
+            $this->margin(['1'], 0),
+            $this->table([['Vergaben', '2’235', '3183', '-']], 0),
+            LayoutBuilder::lineWithRuns([['Vollzeitstellen', 77.0, 204.0], ['72.4', 503.0, 522.0], ['73.1', 574.0, 593.0], ['1', 816.0, 820.0]], 896.0),
+            $this->entry('1', 'Für den Betrieb.', 157.0, 937.0),
+        ]);
+
+        self::assertSame('table: 1 | Für den Betrieb.', $this->describe($result)[3]);
+    }
+
+    public function testAListAlreadyReadAsATableIsPassedOver(): void
+    {
+        $list = TextBlock::table([new TableRow([new TableCell('1'), new TableCell('+2.7', CellAlignment::Right), new TableCell('Erstens.')])]);
+
+        $result = $this->detect([
+            $this->margin(['2'], 0),
+            FlowItem::ofBlock($list, 0, LayoutBuilder::PAGE_HEIGHT),
+            $this->entry('2', 'Zweitens.', 157.0, 748.0),
+        ]);
+
+        self::assertSame('table: 2 | Zweitens.', $this->describe($result)[2]);
+    }
+
     public function testAPrintedTableOfContentsHoldsNoMarginNumbers(): void
     {
         $this->assertLeftAlone([
@@ -329,15 +363,18 @@ final class ExplainingListDetectorTest extends TestCase
     }
 
     /**
-     * @param non-empty-list<array{string, string}> $cells
+     * @param non-empty-list<non-empty-list<string>> $cells
      */
     private function tableBlock(array $cells): TextBlock
     {
-        return TextBlock::table(array_map(static fn(array $row): TableRow => new TableRow([new TableCell($row[0]), new TableCell($row[1])]), $cells));
+        return TextBlock::table(array_map(
+            static fn(array $row): TableRow => new TableRow(array_map(static fn(string $cell): TableCell => new TableCell($cell), $row)),
+            $cells,
+        ));
     }
 
     /**
-     * @param non-empty-list<array{string, string}> $cells
+     * @param non-empty-list<non-empty-list<string>> $cells
      */
     private function table(array $cells, int $pageIndex): FlowItem
     {

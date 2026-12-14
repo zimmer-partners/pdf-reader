@@ -13,7 +13,8 @@ use PdfReader\Layout\LayoutLine;
  * (ExplainingListRun).
  *
  * A run with numbers is such a list only when every number is a margin number (MarginNumbers) of a table above, on the
- * same page or the page before. So numbered lists and footnotes below other tables are left alone.
+ * same page or the page before, and the nearest table of values above has margin numbers itself. A list that was read as
+ * a table already is passed over for that. So numbered lists and footnotes below other tables are left alone.
  *
  * A run that starts with further amounts goes on with a list of the page before, and is one only when the item directly
  * before it, on the page before, is that list: a list found here, or a table of the shape of an explaining list with
@@ -102,7 +103,8 @@ final class ExplainingListFinder
     /**
      * @param list<FlowItem> $items
      *
-     * @return list<int> the margin numbers of all tables above on the same page and the page before
+     * @return list<int> the margin numbers of all tables above on the same page and the page before; empty when the
+     *     nearest table of values has none
      */
     private function marginNumbersBefore(array $items, int $position): array
     {
@@ -110,13 +112,37 @@ final class ExplainingListFinder
         $numbers = [];
 
         for ($above = $position - 1; $above >= 0 && $items[$above]->pageIndex >= $firstPageIndex; --$above) {
-            $block = $items[$above]->block;
+            $numbersOfTheItem = $this->marginNumbersOfTheTable($items[$above]);
 
-            if ($block !== null) {
-                array_push($numbers, ...MarginNumbers::of($block, $this->amountText));
+            if ($numbersOfTheItem === null) {
+                continue;
             }
+
+            if ($numbers === [] && $numbersOfTheItem === []) {
+                return [];
+            }
+
+            array_push($numbers, ...$numbersOfTheItem);
         }
 
         return $numbers;
+    }
+
+    /**
+     * @return ?list<int> null when the item is no table of values: a line counts only when it ends in a margin number
+     */
+    private function marginNumbersOfTheTable(FlowItem $item): ?array
+    {
+        if ($item->line !== null) {
+            return MarginNumbers::ofLine($item->line, $this->amountText) ?: null;
+        }
+
+        $block = $item->block;
+
+        if ($block === null || $this->isAListWithAmounts($block) || !MarginNumbers::isATableOfValues($block, $this->amountText)) {
+            return null;
+        }
+
+        return MarginNumbers::of($block, $this->amountText);
     }
 }
