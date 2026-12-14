@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace PdfReader\Profile;
 
 use InvalidArgumentException;
+use PdfReader\Structure\AmountText;
 use PdfReader\Structure\FigureFilter;
 use PdfReader\Structure\FigureHintInserter;
-use PdfReader\Structure\AmountText;
 use PdfReader\Structure\FootnoteExtractor;
 use PdfReader\Structure\GroupedAmountListDetector;
 use PdfReader\Structure\GroupedAmountListFinder;
