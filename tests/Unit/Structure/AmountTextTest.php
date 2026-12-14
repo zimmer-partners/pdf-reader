@@ -66,11 +66,50 @@ final class AmountTextTest extends TestCase
 
     public function testRecognisesTheCellsOfSeveralColumnsInOnePiece(): void
     {
-        self::assertTrue((new AmountText())->isSeveralAmounts('70 270 400 400'));
+        self::assertTrue((new AmountText())->isSeveralAmounts('70 270.5 400'));
+        self::assertTrue((new AmountText())->isSeveralAmounts('2024 2025'));
+        self::assertTrue((new AmountText())->isSeveralAmounts('1 2'));
+        self::assertTrue((new AmountText())->isSeveralAmounts('70 27'));
         self::assertTrue((new AmountText())->isSeveralAmounts('400  400'));
         self::assertFalse((new AmountText())->isSeveralAmounts('400'));
         self::assertFalse((new AmountText())->isSeveralAmounts('0.5 Mio.'));
         self::assertFalse((new AmountText())->isSeveralAmounts('Juni 2026'));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function amountsWithSpacesBetweenThousands(): iterable
+    {
+        yield 'space (budget of Zurich)' => ['20 300 679 847'];
+        yield 'negative' => ['–1 213 091 497'];
+        yield 'decimals' => ['53 252.6'];
+        yield 'no-break space' => ["1\u{00A0}000"];
+        yield 'thin space' => ["1\u{2009}000"];
+        yield 'narrow no-break space' => ["1\u{202F}000"];
+    }
+
+    #[DataProvider('amountsWithSpacesBetweenThousands')]
+    public function testASpaceSeparatesThousandsInOneAmount(string $text): void
+    {
+        self::assertTrue((new AmountText())->isAmount($text));
+        self::assertFalse((new AmountText())->isSeveralAmounts($text));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function textsThatAreNotOneNumberWithSpaces(): iterable
+    {
+        yield 'two years' => ['2024 2025'];
+        yield 'groups of other lengths' => ['1 2'];
+        yield 'two amounts with apostrophes' => ["512'000 395'570'969"];
+        yield 'an apostrophe and then a space' => ["1’000 000"];
+        yield 'a space and then an apostrophe' => ["1 000’000"];
+        yield 'decimals before the end' => ['70 270.5 400'];
+        yield 'two spaces' => ['400  400'];
+    }
+
+    #[DataProvider('textsThatAreNotOneNumberWithSpaces')]
+    public function testOneNumberHasOneKindOfSpaceAsItsOnlySeparator(string $text): void
+    {
+        self::assertFalse((new AmountText())->isAmount($text));
     }
 
     public function testOtherConventionsChangeWhatAnAmountIs(): void

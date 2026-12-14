@@ -47,7 +47,7 @@ final class ConventionsTest extends TestCase
 
     public function testTheDashesOfAPageNumberAreNotPartOfTheFingerprintWhileTheyAreTheDefault(): void
     {
-        self::assertSame('6fdbe83ea935', (new Conventions())->fingerprint());
+        self::assertSame('977960279665', (new Conventions())->fingerprint());
         self::assertSame((new Conventions(pageNumberDashes: ['-', '–', '—']))->fingerprint(), (new Conventions())->fingerprint());
         self::assertNotSame((new Conventions(pageNumberDashes: ['~']))->fingerprint(), (new Conventions())->fingerprint());
     }

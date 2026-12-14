@@ -38,7 +38,7 @@ final readonly class Conventions
         public array $contentsTitles = ['inhalt', 'inhaltsverzeichnis', 'verzeichnis'],
         public string $defaultContentsTitle = 'Inhalt',
         public string $businessNumberPattern = '\d{2}\.\d{3,5}\.\d{1,3}',
-        public array $thousandsSeparators = ['’', '‘', '\'', '´', '.'],
+        public array $thousandsSeparators = ['’', '‘', '\'', '´', '.', ' ', "\u{00A0}", "\u{2009}", "\u{202F}"],
         public array $currencyWords = ['CHF', 'Fr.', 'Franken', 'EUR'],
         public array $currencyPrefixWords = ['CHF', 'Fr.', 'EUR'],
         public string $millionWord = 'Mio.',

@@ -249,7 +249,7 @@ final class TableBuilderTest extends TestCase
     public function testRefusesTheCellsOfSeveralColumnsInOneSegment(): void
     {
         self::assertNull($this->builder()->build([
-            $this->row([['Personalkosten', 98.0, 205.0], ['70 270', 230.0, 286.0]]),
+            $this->row([['Personalkosten', 98.0, 205.0], ['70 27', 230.0, 286.0]]),
             $this->row([['Dienstleistungen', 98.0, 213.0], ['0', 274.0, 286.0]]),
             $this->row([['Hardware', 98.0, 167.0], ['18', 274.0, 286.0]]),
         ]));
