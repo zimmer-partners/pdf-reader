@@ -215,6 +215,11 @@ final class TableBuilder
 
         $columns = $this->columnsInReadingOrder($cellsByRow);
 
+        if ($markedRows > 0) {
+            array_splice($cellsByRow, 0, $markedRows, $this->header->moveSpanningLabelsAboveTheirFirstColumn(array_slice($cellsByRow, 0, $markedRows), $bodyRows, $columns));
+            $columns = $this->columnsInReadingOrder($cellsByRow);
+        }
+
         // Running text is looked for before the join: cells of two positions read as one column, such as "2024 - 2026"
         // above "jährlich", would look like a sentence that goes on.
         $bodyRowsAtAnchors = array_slice($rowsAtAnchors, $firstBodyRow);

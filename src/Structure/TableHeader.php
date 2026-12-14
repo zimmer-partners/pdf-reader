@@ -31,6 +31,10 @@ final readonly class TableHeader
     /** A letter, a percent sign, or a year or range of years at the start. */
     private const string LABEL_PATTERN = '/\p{L}|%|^(?:19|20)\d\d/u';
     private const string YEAR_PATTERN = '/^(?:19|20)\d\d/';
+    /** What a column of values holds where it has none. */
+    private const string NO_VALUE_PATTERN = '/^(?:n\.a\.|X|[-–—])$/u';
+    /** A percentage, or "not applicable" where none can be given. */
+    private const string PERCENTAGE_PATTERN = '/%$|^n\.a\.$/';
 
     public function __construct(private AmountText $amountText, private LineJoiner $lineJoiner) {}
 
@@ -115,6 +119,108 @@ final readonly class TableHeader
     }
 
     /**
+     * Moves each label that names several columns above the first of them, as the printed table groups them. Such a
+     * label is right-aligned with its column and has, left of it, columns of values that no header row above names and
+     * that a row below names, such as the years below "Ausblick"; or that no header row names at all, where the label
+     * stands over percentages: "B27/B26" over an amount and its percentage (a label over totals beside single amounts
+     * stays over the totals). It takes those columns up to the next label of its own row (or the columns that label
+     * took); a label without such a neighbour in its row stays, as a two-line label over one column does.
+     *
+     * The rows are read from the lowest up, so that the labels of pairs are placed before the labels above them.
+     *
+     * @param list<array<int, LayoutRun>> $headerRows column => label
+     * @param list<array<int, LayoutRun>> $bodyRows
+     * @param list<int>                   $columns    the columns from left to right
+     *
+     * @return list<array<int, LayoutRun>> the header rows
+     */
+    public function moveSpanningLabelsAboveTheirFirstColumn(array $headerRows, array $bodyRows, array $columns): array
+    {
+        $extents = $this->columnExtents($bodyRows);
+
+        for ($row = count($headerRows) - 1; $row >= 0; --$row) {
+            $headerRows[$row] = $this->movedLabels($headerRows, $row, $extents, $bodyRows, $columns);
+        }
+
+        return $headerRows;
+    }
+
+    /**
+     * @param list<array<int, LayoutRun>>     $headerRows
+     * @param array<int, array{float, float}> $extents
+     * @param list<array<int, LayoutRun>>     $bodyRows
+     * @param list<int>                       $columns
+     *
+     * @return array<int, LayoutRun>
+     */
+    private function movedLabels(array $headerRows, int $row, array $extents, array $bodyRows, array $columns): array
+    {
+        $labels = $headerRows[$row];
+        $moved = $labels;
+        /** @var array<int, true> $taken the columns that a label of this row has taken */
+        $taken = [];
+
+        foreach ($columns as $position => $column) {
+            $label = $labels[$column] ?? null;
+
+            if ($label === null || !isset($extents[$column]) || abs($label->right - $extents[$column][1]) > TableBuilder::ANCHOR_TOLERANCE) {
+                continue;
+            }
+
+            $first = $position;
+            $isOverPercentages = $this->isColumnOfPercentages($column, $bodyRows);
+
+            while ($first > 0 && !isset($taken[$columns[$first - 1]])
+                && $this->canBeNamedFromTheRight($columns[$first - 1], $headerRows, $row, $bodyRows, $isOverPercentages)) {
+                --$first;
+            }
+
+            $neighbour = $first > 0 ? $columns[$first - 1] : null;
+            $isBoundedByALabel = $neighbour !== null && $neighbour >= 0 && (isset($labels[$neighbour]) || isset($taken[$neighbour]));
+
+            if ($first === $position || !$isBoundedByALabel) {
+                $taken[$column] = true;
+                continue;
+            }
+
+            unset($moved[$column]);
+            $moved[$columns[$first]] = $label;
+
+            foreach (array_slice($columns, $first, $position - $first + 1) as $covered) {
+                $taken[$covered] = true;
+            }
+        }
+
+        return $moved;
+    }
+
+    /**
+     * @param list<array<int, LayoutRun>> $headerRows
+     * @param list<array<int, LayoutRun>> $bodyRows
+     */
+    private function canBeNamedFromTheRight(int $column, array $headerRows, int $row, array $bodyRows, bool $isOverPercentages): bool
+    {
+        $isNamedAboveOrHere = array_any(array_slice($headerRows, 0, $row + 1), static fn(array $labels): bool => isset($labels[$column]));
+
+        if ($column < 0 || $isNamedAboveOrHere || !$this->isColumnOfValues($column, $bodyRows)) {
+            return false;
+        }
+
+        return array_any(array_slice($headerRows, $row + 1), static fn(array $labels): bool => isset($labels[$column]))
+            || ($isOverPercentages && !array_any($headerRows, static fn(array $labels): bool => isset($labels[$column])));
+    }
+
+    /**
+     * @param list<array<int, LayoutRun>> $bodyRows
+     */
+    private function isColumnOfPercentages(int $column, array $bodyRows): bool
+    {
+        $cells = array_column($bodyRows, $column);
+
+        return $cells !== [] && array_all($cells, static fn(LayoutRun $cell): bool => preg_match(self::PERCENTAGE_PATTERN, $cell->text) === 1);
+    }
+
+    /**
      * The second line of a wrapped cell joined to the first, with the rules of a paragraph (hyphens, spaces).
      */
     public function joinLines(LayoutRun $first, LayoutRun $second): LayoutRun
@@ -158,7 +264,7 @@ final readonly class TableHeader
     private function isColumnOfValues(int $column, array $bodyRows): bool
     {
         $cells = array_column($bodyRows, $column);
-        $values = array_filter($cells, fn(LayoutRun $cell): bool => $this->isValue($cell->text));
+        $values = array_filter($cells, fn(LayoutRun $cell): bool => $this->isValue($cell->text) || preg_match(self::NO_VALUE_PATTERN, $cell->text) === 1);
 
         return $cells !== [] && count($values) >= self::SHARE_OF_VALUES_IN_A_COLUMN_OF_VALUES * count($cells);
     }

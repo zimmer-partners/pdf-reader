@@ -629,6 +629,81 @@ final class TableBuilderTest extends TestCase
         self::assertSame(['A1 Rating', 'Code', 'AAA', 'AAA'], $this->texts($rows)[1]);
     }
 
+    /**
+     * The income statement of bs-budget-2027, page 103: "B27/B26" and "B27/R25" are right-aligned over an amount and a
+     * percentage, "Abweichungen" over both pairs. The reference reads each above its first column.
+     */
+    public function testALabelOverSeveralColumnsStandsAboveItsFirstColumn(): void
+    {
+        $rows = $this->build([
+            $this->row([['in 1’000 Franken', 85.0, 146.0], ['2025', 370.0, 388.0], ['2026', 441.0, 459.0], ['2027', 513.0, 531.0, true], ['Abweichungen', 760.0, 814.0]]),
+            $this->row([['Rechnung', 350.0, 388.0], ['Budget', 434.0, 460.0], ['Budget', 503.0, 531.0, true], ['B27/B26', 641.0, 673.0], ['B27/R25', 782.0, 814.0]]),
+            $this->row([['30 Personalaufwand', 85.0, 179.0], ['-11’862.9', 346.0, 388.0], ['-14’164.2', 417.0, 459.0], ['-14’273.0', 489.0, 531.0], ['-108.7', 574.0, 603.0], ['-0.8%', 647.0, 673.0], ['-2’410.0', 707.0, 744.0], ['-20.3%', 782.0, 814.0]]),
+            $this->row([['31 Sach- und Betriebsaufwand', 85.0, 227.0], ['-13’895.8', 346.0, 388.0], ['-15’045.1', 417.0, 459.0], ['-14’955.9', 489.0, 531.0], ['89.2', 584.0, 603.0], ['0.6%', 651.0, 673.0], ['-1’060.1', 707.0, 744.0], ['-7.6%', 788.0, 814.0]]),
+            $this->row([['36 Transferaufwand', 85.0, 177.0], ['-625.4', 359.0, 388.0], ['-618.6', 431.0, 460.0], ['-639.6', 503.0, 532.0], ['-21.0', 580.0, 603.0], ['-3.4%', 647.0, 673.0], ['-14.2', 721.0, 744.0], ['-2.3%', 788.0, 814.0]]),
+        ]);
+
+        self::assertSame(['in 1’000 Franken', '2025', '2026', '2027', 'Abweichungen', '', '', ''], $this->texts($rows)[0]);
+        self::assertSame(['', 'Rechnung', 'Budget', 'Budget', 'B27/B26', '', 'B27/R25', ''], $this->texts($rows)[1]);
+    }
+
+    /** bs-budget-2027, page 46: "Abweichung" spans an amount and a percentage, "Ausblick" the three years of the outlook. */
+    public function testLabelsBesideEachOtherEachStandAboveTheirOwnColumns(): void
+    {
+        $rows = $this->build([
+            $this->row([['in Mio. Franken', 77.0, 133.0], ['2025', 350.0, 368.0], ['2026', 413.0, 431.0], ['2027', 476.0, 494.0, true], ['Abweichung', 574.0, 619.0], ['Ausblick', 775.0, 805.0]]),
+            $this->row([['Rechnung', 330.0, 368.0], ['Budget', 405.0, 431.0], ['Budget', 466.0, 494.0, true], ['B27/26', 593.0, 619.0], ['2028', 664.0, 682.0], ['2029', 726.0, 744.0], ['2030', 789.0, 807.0]]),
+            $this->row([['30 Personalaufwand', 77.0, 171.0], ['-87.1', 345.0, 368.0], ['-86.1', 408.0, 431.0], ['-88.6', 471.0, 494.0], ['-2.4', 540.0, 558.0], ['-2.8%', 593.0, 619.0], ['-89.1', 659.0, 682.0], ['-89.8', 721.0, 744.0], ['-90.8', 784.0, 807.0]]),
+            $this->row([['31 Sach- und Betriebsaufwand', 77.0, 219.0], ['-87.1', 345.0, 368.0], ['-54.5', 408.0, 431.0], ['-58.9', 471.0, 494.0], ['-4.3', 540.0, 558.0], ['-7.9%', 593.0, 619.0], ['-61.3', 659.0, 682.0], ['-58.6', 721.0, 744.0], ['-57.3', 784.0, 807.0]]),
+            $this->row([['36 Transferaufwand', 77.0, 169.0], ['-102.1', 339.0, 368.0], ['-109.3', 403.0, 432.0], ['-111.7', 466.0, 495.0], ['-2.4', 540.0, 558.0], ['-2.2%', 593.0, 619.0], ['-113.4', 654.0, 683.0], ['-117.9', 716.0, 745.0], ['-117.9', 778.0, 807.0]]),
+        ]);
+
+        self::assertSame(['in Mio. Franken', '2025', '2026', '2027', 'Abweichung', '', 'Ausblick', '', ''], $this->texts($rows)[0]);
+        self::assertSame(['', 'Rechnung', 'Budget', 'Budget', 'B27/26', '', '2028', '2029', '2030'], $this->texts($rows)[1]);
+    }
+
+    public function testASecondHeaderLineBelowAFullRowDoesNotMoveItsLabels(): void
+    {
+        $rows = $this->build([
+            $this->row([['B 2027', 460.0, 495.0, true], ['Abw.', 522.0, 550.0, true], ['Abw.', 568.0, 596.0, true]]),
+            $this->row([['VJ abs.', 511.0, 550.0, true], ['VJ %', 568.0, 596.0, true]]),
+            $this->row([['Personal', 85.0, 186.0], ['4.095', 463.0, 494.0], ['0.220', 519.0, 550.0], ['6%', 579.0, 597.0]]),
+            $this->row([['Sachaufwand', 85.0, 200.0], ['1.271', 464.0, 495.0], ['-2.250', 519.0, 550.0], ['-64%', 569.0, 596.0]]),
+            $this->row([['Transfer', 85.0, 183.0], ['79.981', 457.0, 495.0], ['-31.529', 513.0, 551.0], ['-28%', 569.0, 596.0]]),
+        ]);
+
+        self::assertSame(['', '', 'VJ abs.', 'VJ %'], $this->texts($rows)[1]);
+    }
+
+    /** 26.0555.01, page 18: "Fr." stands over the totals; the column of the single amounts left of it is no pair. */
+    public function testALabelOverTotalsBesideAColumnOfSingleAmountsStays(): void
+    {
+        $rows = $this->build([
+            $this->row([['BKP', 85.0, 115.0, true], ['Kostenposition (gerundet)', 150.0, 330.0, true], ['Fr.', 780.0, 800.0, true]]),
+            $this->row([['1', 85.0, 93.0], ['Vorbereitungsarbeiten', 150.0, 300.0], ['494´000', 745.0, 800.0]]),
+            $this->row([['Baustelleneinrichtung', 150.0, 290.0], ['46’000', 640.0, 690.0]]),
+            $this->row([['Rodungen', 150.0, 230.0], ['313’000', 635.0, 690.0]]),
+            $this->row([['2', 85.0, 93.0], ['Werkleitungen', 150.0, 250.0], ['59’000', 752.0, 800.0]]),
+        ]);
+
+        self::assertSame('Fr.', $this->texts($rows)[0][3]);
+    }
+
+    /** bs-budget-2027, page 71: all percentages of the first pair are "n.a.". */
+    public function testALabelOverAPairWithoutAPercentageStandsAboveItsFirstColumn(): void
+    {
+        $rows = $this->build([
+            $this->row([['in 1’000 Franken', 85.0, 146.0], ['2027', 513.0, 531.0, true], ['Abweichungen', 760.0, 814.0]]),
+            $this->row([['Budget', 503.0, 531.0, true], ['B27/B26', 641.0, 673.0], ['B27/R25', 782.0, 814.0]]),
+            $this->row([['506 Mobilien', 85.0, 146.0], ['0.0', 518.0, 532.0], ['0.0', 589.0, 603.0], ['n.a.', 656.0, 673.0], ['20.8', 725.0, 744.0], ['100.0%', 781.0, 814.0]]),
+            $this->row([['50 Sachanlagen', 85.0, 157.0], ['0.0', 518.0, 532.0], ['0.0', 589.0, 603.0], ['n.a.', 656.0, 673.0], ['20.8', 725.0, 744.0], ['100.0%', 781.0, 814.0]]),
+            $this->row([['5 Investitionsausgaben', 85.0, 190.0], ['0.0', 518.0, 532.0], ['0.0', 589.0, 603.0], ['n.a.', 656.0, 673.0], ['20.8', 725.0, 744.0], ['100.0%', 781.0, 814.0]]),
+        ]);
+
+        self::assertSame(['in 1’000 Franken', '2027', 'Abweichungen', '', '', ''], $this->texts($rows)[0]);
+        self::assertSame(['', 'Budget', 'B27/B26', '', 'B27/R25', ''], $this->texts($rows)[1]);
+    }
+
     private function item(LayoutLine $line): FlowItem
     {
         return FlowItem::ofLine($line, 0, LayoutBuilder::PAGE_HEIGHT);
