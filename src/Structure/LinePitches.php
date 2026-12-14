@@ -41,9 +41,12 @@ final class LinePitches
     {
         $distances = [];
         $previous = null;
+        $isFurther = false;
 
         // A null item ends a sequence: no distance is measured from the last item of the draft to a further line.
         foreach ([...$draft->items, null, ...$furtherLines] as $item) {
+            $isFurther = $isFurther || $item === null;
+
             if ($item?->line === null) {
                 $previous = null;
                 continue;
@@ -53,7 +56,8 @@ final class LinePitches
                 && self::sizeKey($previous->line->fontSize) === self::sizeKey($item->line->fontSize)) {
                 $distance = $item->line->top - $previous->line->top;
 
-                if ($distance >= self::MIN_PITCH_IN_LINE_HEIGHTS * $item->line->height) {
+                // The further lines are those of cells side by side, offset by a few pixels: only a full line counts.
+                if ($distance >= ($isFurther ? 1.0 : self::MIN_PITCH_IN_LINE_HEIGHTS) * $item->line->height) {
                     $distances[$item->pageIndex][self::sizeKey($item->line->fontSize)][] = $distance;
                 }
             }

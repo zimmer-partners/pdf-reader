@@ -21,8 +21,8 @@ use PdfReader\Layout\LayoutLine;
  * ends (QuoteDetector marks its lines) a paragraph ends, too; the lines of a quote make quoted paragraphs. A line that
  * begins with a raised small number (the clause of a law) starts a paragraph, unless a word is hyphenated before it.
  *
- * The line pitch and the usual width of a page are measured on all its lines, also on those that a table of text cells
- * took before: on a page that is mostly a synopsis, the few lines above it would otherwise be measured against each other.
+ * Where tables of text cells took most of the lines of a page (a synopsis), its line pitch and usual width are measured
+ * with those lines, too: the few lines left above it would otherwise be measured against each other.
  */
 final class ParagraphBuilder implements StructureStage
 {
@@ -37,8 +37,9 @@ final class ParagraphBuilder implements StructureStage
 
     public function apply(StructureDraft $draft): StructureDraft
     {
-        $pitches = LinePitches::of($draft, $draft->linesOfTextCellTables);
-        $usualWidths = $this->usualLineWidthPerPage($draft);
+        $takenLines = $this->findTakenLinesOfPagesThatAreMostlyTables($draft);
+        $pitches = LinePitches::of($draft, $takenLines);
+        $usualWidths = $this->usualLineWidthPerPage($draft, $takenLines);
 
         $items = [];
         $paragraph = null;
@@ -144,12 +145,26 @@ final class ParagraphBuilder implements StructureStage
     }
 
     /**
+     * @return list<FlowItem> the lines that tables of text cells took, of the pages where they took more lines than are left
+     */
+    private function findTakenLinesOfPagesThatAreMostlyTables(StructureDraft $draft): array
+    {
+        $lines = array_filter($draft->items, static fn(FlowItem $item): bool => $item->line !== null);
+        $left = array_count_values(array_map(static fn(FlowItem $item): int => $item->pageIndex, $lines));
+        $taken = array_count_values(array_map(static fn(FlowItem $item): int => $item->pageIndex, $draft->linesOfTextCellTables));
+
+        return array_values(array_filter($draft->linesOfTextCellTables, static fn(FlowItem $item): bool => $taken[$item->pageIndex] > ($left[$item->pageIndex] ?? 0)));
+    }
+
+    /**
+     * @param list<FlowItem> $takenLines
+     *
      * @return array<int, float> page index => the width of a typical full line
      */
-    private function usualLineWidthPerPage(StructureDraft $draft): array
+    private function usualLineWidthPerPage(StructureDraft $draft, array $takenLines): array
     {
         $widths = [];
-        foreach ([...$draft->items, ...$draft->linesOfTextCellTables] as $item) {
+        foreach ([...$draft->items, ...$takenLines] as $item) {
             if ($item->line !== null) {
                 $widths[$item->pageIndex][] = $item->line->width();
             }
