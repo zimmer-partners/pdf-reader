@@ -9,6 +9,7 @@ use PdfReader\Profile\Conventions;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\FigureHintInserter;
 use PdfReader\Structure\FootnoteExtractor;
+use PdfReader\Structure\GroupedAmountListDetector;
 use PdfReader\Structure\HeadingDetector;
 use PdfReader\Structure\LineJoiner;
 use PdfReader\Structure\ListDetector;
@@ -35,6 +36,7 @@ final class ProfileTest extends TestCase
             FootnoteExtractor::class,
             QuoteDetector::class,
             TextCellTableDetector::class,
+            GroupedAmountListDetector::class,
             TableDetector::class,
             VectorFigureStage::class,
             ListDetector::class,
@@ -70,16 +72,16 @@ final class ProfileTest extends TestCase
         $profile = Profile::standard();
 
         self::assertSame('standard', $profile->name);
-        self::assertSame('9', $profile->version);
+        self::assertSame('10', $profile->version);
     }
 
     public function testTheStandardProfileCarriesTheDefaultConventionsAndKeepsItsVersion(): void
     {
         $profile = Profile::standard();
 
-        self::assertSame('9', $profile->version);
+        self::assertSame('10', $profile->version);
         self::assertEquals(new Conventions(), $profile->conventions);
-        self::assertSame('9', Profile::standard(new Conventions())->version);
+        self::assertSame('10', Profile::standard(new Conventions())->version);
     }
 
     public function testOtherConventionsGiveTheStandardProfileAVersionOfTheirOwn(): void
@@ -87,7 +89,7 @@ final class ProfileTest extends TestCase
         $english = Profile::standard(new Conventions(pageWord: 'Page'));
         $swedish = Profile::standard(new Conventions(pageWord: 'Sida'));
 
-        self::assertStringStartsWith('9+', $english->version);
+        self::assertStringStartsWith('10+', $english->version);
         self::assertNotSame($english->version, $swedish->version);
         self::assertNotSame(Profile::standard()->version, $english->version);
     }

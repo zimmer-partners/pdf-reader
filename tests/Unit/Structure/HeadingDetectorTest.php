@@ -767,6 +767,51 @@ final class HeadingDetectorTest extends TestCase
         return $lines;
     }
 
+    public function testTheGroupRowsOfAListOfAmountsAreNoHeadings(): void
+    {
+        $result = $this->detect([
+            LayoutBuilder::line('Antrag', 100.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 120.0),
+            ...$this->groupedListOfAmounts(200.0),
+            LayoutBuilder::line('Begründung', 440.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 460.0),
+        ]);
+
+        self::assertSame(['Antrag', 'Begründung'], array_column($this->headings($result), 0));
+    }
+
+    public function testAGroupRowWithABookmarkOfTheSameTextStaysARowOfItsList(): void
+    {
+        $result = $this->detect(
+            [...LayoutBuilder::bodyLines(self::BODY, 120.0), ...$this->groupedListOfAmounts(200.0)],
+            [new OutlineEntry('2204 Staatsanwaltschaft', 1, 1)],
+        );
+
+        self::assertSame([], $this->headings($result));
+    }
+
+    /**
+     * @return list<LayoutLine> a grouped list of amounts with five value rows
+     */
+    private function groupedListOfAmounts(float $top): array
+    {
+        $group = static fn(string $text, int $row): LayoutLine => LayoutBuilder::lineWithRuns([[$text, 94.0, 400.0, true]], $top + 18.0 * $row);
+        $value = static fn(string $amount, int $row): LayoutLine => LayoutBuilder::lineWithRuns([['Budgetkredit', 94.0, 300.0], [$amount, 780.0, 844.0]], $top + 18.0 * $row);
+
+        return [
+            $group('Direktion der Justiz', 0),
+            $group('2201 Generalsekretariat', 1),
+            $value('–34 190 364', 2),
+            $value('–8 187 780', 3),
+            $group('2204 Staatsanwaltschaft', 4),
+            $value('–115 952 917', 5),
+            $value('0', 6),
+            LayoutBuilder::lineWithRuns([['Leistungsindikatoren L6', 94.0, 400.0]], $top + 18.0 * 7),
+            $group('2205 Jugendstrafrechtspflege', 8),
+            $value('–42 292 033', 9),
+        ];
+    }
+
     /**
      * @param list<LayoutLine>   $lines
      * @param list<OutlineEntry> $outline

@@ -30,6 +30,9 @@ use PdfReader\Profile\Conventions;
  * Headings counted with letters and set like the text ("A. Antrag", "B. Begründung") have no style to go by:
  * LetteredHeadingFinder finds them by their place and their order.
  *
+ * The lines of a grouped list of amounts (GroupedAmountListFinder) are rows of its table: its group rows are no
+ * headings, not even with a bookmark of the same text.
+ *
  * Bookmarks and numbers count on every page. The style counts only on pages that carry running text in the body style:
  * attachments such as slide presentations or data sheets set almost everything large or bold and have no running text.
  *
@@ -55,6 +58,7 @@ final class HeadingDetector implements StructureStage
     private readonly LetteredHeadingFinder $letteredHeadingFinder;
     private readonly TextCellRegionFinder $textCellRegions;
     private readonly PrintedTableOfContents $printedContents;
+    private readonly GroupedAmountListFinder $amountLists;
 
     private readonly AmountText $amountText;
     private readonly string $documentNumberPattern;
@@ -67,6 +71,7 @@ final class HeadingDetector implements StructureStage
         $this->textCellRegions = new TextCellRegionFinder(new TextCellRows($this->lineJoiner));
         $this->letteredHeadingFinder = new LetteredHeadingFinder();
         $this->printedContents = new PrintedTableOfContents();
+        $this->amountLists = new GroupedAmountListFinder($this->amountText);
     }
 
     public function apply(StructureDraft $draft): StructureDraft
@@ -108,6 +113,13 @@ final class HeadingDetector implements StructureStage
             }
         }
 
+        $amountListLines = [];
+        foreach ($this->amountLists->find($draft) as $list) {
+            foreach ($list['lines'] as $listLine) {
+                $amountListLines[spl_object_id($listLine)] = true;
+            }
+        }
+
         $numberedEntries = $this->collectNumberedEntriesOfTheTableOfContents($draft->items, $contentsRuns);
 
         $styled = [];
@@ -117,6 +129,11 @@ final class HeadingDetector implements StructureStage
             $item = $draft->items[$index];
             $line = $item->line;
             \assert($line !== null);
+
+            // Its line stays in $textLineIndexes: the body style of the document counts it, too.
+            if (isset($amountListLines[spl_object_id($line)])) {
+                continue;
+            }
 
             $goesOnAfterAColon = $this->isALargeLineThatGoesOnAfterAColon($draft, $index, $bodySize);
 

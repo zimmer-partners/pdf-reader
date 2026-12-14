@@ -7,7 +7,10 @@ namespace PdfReader\Profile;
 use InvalidArgumentException;
 use PdfReader\Structure\FigureFilter;
 use PdfReader\Structure\FigureHintInserter;
+use PdfReader\Structure\AmountText;
 use PdfReader\Structure\FootnoteExtractor;
+use PdfReader\Structure\GroupedAmountListDetector;
+use PdfReader\Structure\GroupedAmountListFinder;
 use PdfReader\Structure\HeadingDetector;
 use PdfReader\Structure\LineJoiner;
 use PdfReader\Structure\ListDetector;
@@ -37,7 +40,7 @@ use PdfReader\Structure\VectorFigureStage;
 final readonly class Profile
 {
     public const STANDARD_NAME = 'standard';
-    public const STANDARD_VERSION = '9';
+    public const STANDARD_VERSION = '10';
 
     /**
      * @param list<StructureStage> $stages      in the order they run
@@ -69,7 +72,7 @@ final readonly class Profile
      * footnote is never taken for a list item and markers inside table cells are numbered; QuoteDetector marks the
      * lines of quoted texts right after it (the notes of a quoted text are gone by then); TextCellTableDetector reads the
      * regions of text cells that the column analysis found (a synopsis) as tables before TableDetector sees
-     * their lines; TableDetector runs before
+     * their lines, and so does GroupedAmountListDetector with the grouped lists of amounts; TableDetector runs before
      * ListDetector, so that the lines of a table never become list items or paragraphs. VectorFigureStage runs after
      * TableDetector, whose tables carry their box (a table decides over the drawing around it), and before ListDetector
      * and ParagraphBuilder, so that the labels of a graphic never become list items or paragraphs. FigureHintInserter
@@ -93,6 +96,7 @@ final readonly class Profile
             new FootnoteExtractor($lineJoiner),
             new QuoteDetector(),
             new TextCellTableDetector(new TextCellRegionFinder(new TextCellRows($lineJoiner))),
+            new GroupedAmountListDetector(new GroupedAmountListFinder(new AmountText($conventions))),
             new TableDetector(new TableBuilder($lineJoiner, $conventions)),
             new VectorFigureStage($conventions),
             new ListDetector($lineJoiner),
