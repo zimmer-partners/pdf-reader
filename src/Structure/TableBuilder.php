@@ -125,6 +125,7 @@ final class TableBuilder
             $cellsByRow[] = $cells;
         }
 
+        $rowsAtAnchors = $cellsByRow;
         $columnOfAnchor = $this->columnsAtOnePosition($cellsByRow);
         $joinedColumnsOfAmounts = $this->joinedColumnsOfAmounts($cellsByRow, $columnOfAnchor);
         $cellsByRow = array_map(fn(array $cells): array => $this->movedToColumns($cells, $columnOfAnchor), $cellsByRow);
@@ -156,7 +157,11 @@ final class TableBuilder
 
         $bodyRows = $hasHeader ? array_slice($cellsByRow, 1) : $cellsByRow;
 
-        if (count($columns) < self::MIN_COLUMNS || $this->hasAColumnOfRunningText($bodyRows, $columns) || !$this->hasAColumnOfShortCells($bodyRows, $columns)) {
+        // Running text is looked for before the join: cells of two positions read as one column, such as "2024 - 2026"
+        // above "jährlich", would look like a sentence that goes on.
+        $bodyRowsAtAnchors = $hasHeader ? array_slice($rowsAtAnchors, 1) : $rowsAtAnchors;
+
+        if (count($columns) < self::MIN_COLUMNS || $this->hasAColumnOfRunningText($bodyRowsAtAnchors, $this->columnsInReadingOrder($bodyRowsAtAnchors)) || !$this->hasAColumnOfShortCells($bodyRows, $columns)) {
             return null;
         }
 

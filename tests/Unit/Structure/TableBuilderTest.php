@@ -431,6 +431,18 @@ final class TableBuilderTest extends TestCase
         self::assertSame(CellAlignment::Left, $this->alignments($rows[0])[1]);
     }
 
+    public function testJoiningColumnsDoesNotMakeThemRunningText(): void
+    {
+        $rows = $this->build([
+            $this->row([['Clinnova', 77.0, 240.0], ['2024 - 2026', 327.0, 379.0], ['4’000', 426.0, 451.0]]),
+            $this->row([['Spitäler', 77.0, 113.0], ['jährlich', 344.0, 380.0], ['2’300', 426.0, 451.0]]),
+            $this->row([['Therapiebad', 77.0, 177.0], ['jährlich', 344.0, 380.0], ['1’161', 426.0, 451.0]]),
+            $this->row([['TRAS', 77.0, 102.0], ['2025 - 2028', 327.0, 379.0], ['80', 440.0, 451.0]]),
+        ]);
+
+        self::assertCount(3, $rows[0]->cells);
+    }
+
     private function builder(): TableBuilder
     {
         return new TableBuilder(new LineJoiner());
