@@ -24,6 +24,7 @@ final class MarginNumbers
     private const string NAMED_BY_A_CELL_PATTERN = '/(?<!\S)' . self::NAMED_NUMBERS . '/u';
     /** A line names numbers only behind a value. */
     private const string NAMED_BY_A_LINE_PATTERN = '/[\d%]\s+' . self::NAMED_NUMBERS . '/u';
+    private const string GLUED_FOOTNOTE_PATTERN = '/\p{Ll}(\d{1,2})$/u';
     private const int MIN_AMOUNTS_IN_A_ROW_OF_VALUES = 2;
 
     /**
@@ -33,6 +34,25 @@ final class MarginNumbers
     public static function of(TextBlock $table, AmountText $amountText): array
     {
         return self::isATableOfValues($table, $amountText) ? self::readLastColumn(self::bodyRows($table)) : [];
+    }
+
+    /**
+     * The footnotes the labels of a table name: numbers glued to a word ("Beratungen1"), in any cell but the last of
+     * its row.
+     *
+     * @return list<int>
+     */
+    public static function readFootnoteNumbers(TextBlock $table): array
+    {
+        $numbers = [];
+
+        foreach ($table->rows as $row) {
+            foreach (array_slice($row->cells, 0, -1) as $cell) {
+                array_push($numbers, ...self::readNumbersAtTheEnd($cell->text, self::GLUED_FOOTNOTE_PATTERN));
+            }
+        }
+
+        return $numbers;
     }
 
     /**

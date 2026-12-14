@@ -262,6 +262,26 @@ final class ExplainingListDetectorTest extends TestCase
         self::assertSame('table: 1 | Die Erklärung.', $this->describe($result)[2]);
     }
 
+    public function testFootnotesThatALabelOfTheTableAboveNamesAreLeftAlone(): void
+    {
+        $this->assertLeftAlone([
+            $this->margin(['1'], 0),
+            $this->table([['Laufbahnberatungen1', '330', '364', '1']], 0),
+            $this->entry('1', 'Die Zählweise wurde geändert.', 157.0, 748.0),
+        ]);
+    }
+
+    public function testALabelThatNamesAnotherNumberKeepsTheList(): void
+    {
+        $result = $this->detect([
+            $this->margin(['1'], 0),
+            $this->table([['Laufbahnberatungen2', '330', '364', '1']], 0),
+            $this->entry('1', 'Die Erklärung.', 157.0, 748.0),
+        ]);
+
+        self::assertSame('table: 1 | Die Erklärung.', $this->describe($result)[2]);
+    }
+
     public function testAPrintedTableOfContentsHoldsNoMarginNumbers(): void
     {
         $this->assertLeftAlone([

@@ -13,10 +13,10 @@ use PdfReader\Layout\LayoutLine;
  * (ExplainingListRun).
  *
  * A run with numbers is such a list only when every number is a margin number (MarginNumbers) of a table above, on the
- * same page or the page before. A run directly below a table of values that names none of its numbers, neither in its
- * last column nor in the row lines right above it that no table took, on its page, holds the footnotes of that table and is left alone; a list that was read as a table already is
- * no such table. So numbered lists
- * and footnotes below other tables are left alone.
+ * same page or the page before. A run directly below a table on its page holds the footnotes of that table and is left
+ * alone when a label of the table names one of its numbers, or when the table is one of values that names none of them,
+ * neither in its last column nor in the row lines right above it that no table took. A list that was read as a table
+ * already is no such table. So numbered lists and footnotes below other tables are left alone.
  *
  * A run that starts with further amounts goes on with a list of the page before, and is one only when the item directly
  * before it, on the page before, is that list: a list found here, or a table of the shape of an explaining list with
@@ -111,8 +111,15 @@ final class ExplainingListFinder
         $above = $items[$position - 1] ?? null;
         $block = $above?->block;
 
-        if ($block === null || $above->pageIndex !== $items[$position]->pageIndex || $this->isAListWithAmounts($block)
-            || !MarginNumbers::isATableOfValues($block, $this->amountText)) {
+        if ($block === null || $above->pageIndex !== $items[$position]->pageIndex || $this->isAListWithAmounts($block)) {
+            return false;
+        }
+
+        if (array_intersect($run->numbers(), MarginNumbers::readFootnoteNumbers($block)) !== []) {
+            return true;
+        }
+
+        if (!MarginNumbers::isATableOfValues($block, $this->amountText)) {
             return false;
         }
 
