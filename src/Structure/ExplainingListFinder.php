@@ -4,194 +4,119 @@ declare(strict_types=1);
 
 namespace PdfReader\Structure;
 
+use PdfReader\Document\TableRow;
+use PdfReader\Document\TextBlock;
 use PdfReader\Layout\LayoutLine;
-use PdfReader\Layout\LayoutRun;
 
 /**
- * Finds the lists that explain the margin numbers of a table ("Wichtigste Abweichungen").
+ * Finds the lists that explain the margin numbers of a table ("Wichtigste Abweichungen"), as runs of lines of one page
+ * (ExplainingListRun).
  *
- * An entry starts with a number from 1 to 99 at the left edge of the list, followed by its text, with an amount before
- * the text when there is one. The runs of the line are read, not its segments: the number can stand closer to the text
- * than a column gap, or even share its run with it ("10 Auf den ..."). The lines of an entry go on at the left edge of
- * its text, at most two line pitches below the line before.
+ * A run with numbers is such a list only when every number is a margin number (MarginNumbers) of a table above, on the
+ * same page or the page before. So numbered lists and footnotes below other tables are left alone.
  *
- * A run of entries with increasing numbers on one page is such a list only when every number is a margin number
- * (MarginNumbers) of the nearest table above that has some, on the same page or the page before. So numbered lists and
- * footnotes below other tables are left alone.
+ * A run that starts with further amounts goes on with a list of the page before, and is one only when the item directly
+ * before it, on the page before, is that list: a list found here, or a table of the shape of an explaining list with
+ * amounts, as TableDetector reads it.
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
 final class ExplainingListFinder
 {
-    private const float MAX_CONTINUATION_DISTANCE_IN_LINE_PITCHES = 2.0;
-    private const string NUMBER_PATTERN = '/^[1-9]\d?$/';
-    private const string NUMBER_WITH_TEXT_PATTERN = '/^([1-9]\d?)\s+(\S.*)$/u';
-    private const string AMOUNT = '(?:[+\-–]\d[\d’\']*(?:\.\d+)?|\d[\d’\']*\.\d+)';
-    private const string AMOUNT_ALONE_PATTERN = '/^' . self::AMOUNT . '$/u';
-    private const string AMOUNT_WITH_TEXT_PATTERN = '/^(' . self::AMOUNT . ')\s+(.+)$/u';
-    /** An amount with its sign, as it starts a further amount of an entry, which has no number of its own. */
-    private const string SIGNED_AMOUNT_START_PATTERN = '/^[+\-–]\d/u';
+    /** The cells of a list with amounts as a table: number ('' for a further amount), signed amount and text. */
+    private const int CELLS_OF_A_LIST_WITH_AMOUNTS = 3;
+    private const string LIST_NUMBER_CELL_PATTERN = '/^(?:[1-9]\d?)?$/';
+    private const string SIGNED_AMOUNT_CELL_PATTERN = '/^[+\-–]\d[\d’\']*(?:\.\d+)?$/u';
 
-    private readonly LineJoiner $lineJoiner;
-
-    public function __construct()
-    {
-        $this->lineJoiner = new LineJoiner();
-    }
+    public function __construct(private readonly AmountText $amountText) {}
 
     /**
-     * @return list<array{start: int, end: int, rows: list<array{string, string, string}>, lines: list<LayoutLine>}>
-     *     per list the positions of its first and last item, per entry the number, the amount ('' without one) and the
-     *     text, and all its lines
+     * @return list<array{start: int, end: int, rows: non-empty-list<array{string, string, string}>, lines: non-empty-list<LayoutLine>}>
+     *     per list the positions of its first and last item, per row the number ('' for a further amount of the entry
+     *     above), the amount ('' without one) and the text, and all its lines
      */
     public function find(StructureDraft $draft): array
     {
         $pitches = LinePitches::of($draft);
         $lists = [];
+        $endOfTheLastList = null;
 
         for ($position = 0, $count = count($draft->items); $position < $count; ++$position) {
-            $list = $this->readRunAt($draft, $position, $pitches);
+            $line = $draft->items[$position]->line;
+            $first = $line === null ? null : ExplainingListLine::fromLine($line);
 
-            if ($list === null) {
+            if ($line === null || $first === null
+                || ($first->number === '' && !$this->goesOnAfterThePageBreak($draft->items, $position, $endOfTheLastList))) {
                 continue;
             }
 
-            $numbers = array_map(static fn(array $row): int => (int) $row[0], $list['rows']);
+            $run = new ExplainingListRun($first, $line);
+            $end = $this->extend($run, $draft->items, $position, $pitches);
 
-            if (array_diff($numbers, $this->marginNumbersBefore($draft->items, $position)) === []) {
-                $lists[] = $list;
+            if (array_diff($run->numbers(), $this->marginNumbersBefore($draft->items, $position)) === []) {
+                $lists[] = ['start' => $position, 'end' => $end, 'rows' => $run->rows, 'lines' => $run->lines];
+                $endOfTheLastList = $end;
             }
 
-            $position = $list['end'];
+            $position = $end;
         }
 
         return $lists;
     }
 
     /**
-     * The entries that follow each other from this position on, whether a table is explained by them or not.
+     * @param list<FlowItem> $items
      *
-     * @return ?array{start: int, end: int, rows: non-empty-list<array{string, string, string}>, lines: non-empty-list<LayoutLine>}
+     * @return int the position of the last item of the run
      */
-    private function readRunAt(StructureDraft $draft, int $position, LinePitches $pitches): ?array
+    private function extend(ExplainingListRun $run, array $items, int $position, LinePitches $pitches): int
     {
-        $first = $draft->items[$position];
-        $entry = $first->line === null ? null : $this->readEntry($first->line);
-
-        if ($first->line === null || $entry === null) {
-            return null;
-        }
-
-        $leftEdge = $first->line->left;
-        $textLeft = $entry['textLeft'];
-        $rows = [[$entry['number'], $entry['amount'], $entry['text']]];
-        $lines = [$first->line];
+        $pageIndex = $items[$position]->pageIndex;
         $end = $position;
 
-        for ($next = $position + 1, $count = count($draft->items); $next < $count; ++$next) {
-            $item = $draft->items[$next];
-            $line = $item->line;
-
-            if ($line === null || $item->pageIndex !== $first->pageIndex) {
-                break;
-            }
-
-            $last = array_key_last($rows);
-            $entry = abs($line->left - $leftEdge) <= TableBuilder::ANCHOR_TOLERANCE ? $this->readEntry($line) : null;
-
-            if ($entry !== null && (int) $entry['number'] > (int) $rows[$last][0]) {
-                $rows[] = [$entry['number'], $entry['amount'], $entry['text']];
-                $textLeft ??= $entry['textLeft'];
-            } elseif ($this->isContinuation($item, $lines[array_key_last($lines)], $leftEdge, $textLeft, $pitches)) {
-                $rows[$last][2] = $this->lineJoiner->join($rows[$last][2], $line->text);
-                $textLeft ??= $line->left;
-            } else {
-                break;
-            }
-
-            $lines[] = $line;
-            $end = $next;
+        while (($next = $items[$end + 1] ?? null)?->line !== null && $next->pageIndex === $pageIndex && $run->takes($next, $pitches)) {
+            ++$end;
         }
 
-        return ['start' => $position, 'end' => $end, 'rows' => $rows, 'lines' => $lines];
+        return $end;
     }
 
     /**
-     * @return ?array{number: string, amount: string, text: string, textLeft: ?float} textLeft only when the text is a
-     *     run of its own, so that its left edge is known
+     * @param list<FlowItem> $items
      */
-    private function readEntry(LayoutLine $line): ?array
+    private function goesOnAfterThePageBreak(array $items, int $position, ?int $endOfTheLastList): bool
     {
-        $runs = $line->runs === [] ? TableLine::segmentsOf($line) : $line->runs;
-        $texts = array_map(static fn(LayoutRun $run): string => $run->text, $runs);
-        $isNumberSharingItsRun = preg_match(self::NUMBER_WITH_TEXT_PATTERN, $texts[0], $match) === 1;
+        $before = $items[$position - 1] ?? null;
 
-        if ($isNumberSharingItsRun) {
-            [, $number, $texts[0]] = $match;
-        } elseif (count($texts) > 1 && preg_match(self::NUMBER_PATTERN, $texts[0]) === 1) {
-            $number = array_shift($texts);
-            array_shift($runs);
-        } else {
-            return null;
-        }
-
-        $amount = '';
-
-        if (count($texts) > 1 && preg_match(self::AMOUNT_ALONE_PATTERN, $texts[0]) === 1) {
-            $amount = array_shift($texts);
-            array_shift($runs);
-        }
-
-        $text = implode(' ', $texts);
-        // A text that shares its run with the number or the amount has no left edge of its own.
-        $textLeft = $isNumberSharingItsRun && $amount === '' ? null : $runs[0]->left;
-
-        if ($amount === '' && preg_match(self::AMOUNT_WITH_TEXT_PATTERN, $text, $match) === 1) {
-            [, $amount, $text] = $match;
-            $textLeft = null;
-        }
-
-        return ['number' => $number, 'amount' => $amount, 'text' => $text, 'textLeft' => $textLeft];
+        return $before !== null && $before->pageIndex === $items[$position]->pageIndex - 1
+            && ($endOfTheLastList === $position - 1 || ($before->block !== null && $this->isAListWithAmounts($before->block)));
     }
 
-    /**
-     * The next line of an entry: close below, at the left edge of the text. Where that edge is not known yet, any line
-     * right of the numbers, unless it starts with a signed amount (a further amount of the entry, which stays text).
-     */
-    private function isContinuation(FlowItem $item, LayoutLine $above, float $leftEdge, ?float $textLeft, LinePitches $pitches): bool
+    private function isAListWithAmounts(TextBlock $table): bool
     {
-        $line = $item->line;
-        \assert($line !== null);
-        $distance = $line->top - $above->top;
-
-        if ($distance <= 0.0 || $distance > self::MAX_CONTINUATION_DISTANCE_IN_LINE_PITCHES * $pitches->pitchFor($item)
-            || $line->left <= $leftEdge + TableBuilder::ANCHOR_TOLERANCE) {
-            return false;
-        }
-
-        return $textLeft === null
-            ? preg_match(self::SIGNED_AMOUNT_START_PATTERN, $line->text) !== 1
-            : abs($line->left - $textLeft) <= TableBuilder::ANCHOR_TOLERANCE;
+        return $table->rows !== [] && array_all($table->rows, static fn(TableRow $row): bool => count($row->cells) === self::CELLS_OF_A_LIST_WITH_AMOUNTS
+            && preg_match(self::LIST_NUMBER_CELL_PATTERN, $row->cells[0]->text) === 1
+            && preg_match(self::SIGNED_AMOUNT_CELL_PATTERN, $row->cells[1]->text) === 1);
     }
 
     /**
      * @param list<FlowItem> $items
      *
-     * @return list<int> the margin numbers of the nearest table above on the same page or the page before
+     * @return list<int> the margin numbers of all tables above on the same page and the page before
      */
     private function marginNumbersBefore(array $items, int $position): array
     {
         $firstPageIndex = $items[$position]->pageIndex - 1;
+        $numbers = [];
 
         for ($above = $position - 1; $above >= 0 && $items[$above]->pageIndex >= $firstPageIndex; --$above) {
             $block = $items[$above]->block;
-            $numbers = $block === null ? [] : MarginNumbers::of($block);
 
-            if ($numbers !== []) {
-                return $numbers;
+            if ($block !== null) {
+                array_push($numbers, ...MarginNumbers::of($block, $this->amountText));
             }
         }
 
-        return [];
+        return $numbers;
     }
 }

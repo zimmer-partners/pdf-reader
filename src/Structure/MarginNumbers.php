@@ -4,38 +4,65 @@ declare(strict_types=1);
 
 namespace PdfReader\Structure;
 
+use PdfReader\Document\TableCell;
+use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
 
 /**
- * The numbers beside the rows of a table that refer to explanations below it: the rightmost column, when it holds only
- * numbers of one or two digits, each of which a tab letter may follow ("2 PD").
+ * The numbers beside the rows of a table of values that refer to explanations below it: the rightmost column, when it
+ * holds only numbers from 1 to 99. A cell can name several notes ("1,2"), and a tab letter can follow ("2 PD").
+ *
+ * A table of values has a row, not a header row, with two or more amounts left of that column: the page numbers of a
+ * printed table of contents are no margin numbers.
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
 final class MarginNumbers
 {
-    private const string MARGIN_NUMBER_PATTERN = '/^(\d{1,2})(?: \p{Lu}{1,4})?$/u';
+    private const string MARGIN_NUMBERS_PATTERN = '/^([1-9]\d?(?:\s?,\s?[1-9]\d?)*)(?: \p{Lu}{1,4})?$/u';
+    private const int MIN_AMOUNTS_IN_A_ROW_OF_VALUES = 2;
 
     /**
-     * @return list<int> from top to bottom, header rows left out; empty when the block has no column of margin numbers, as any block
-     *     that is no table
+     * @return list<int> from top to bottom, header rows left out; empty when the block has no column of margin numbers or
+     *     is no table of values, as any block that is no table
      */
-    public static function of(TextBlock $table): array
+    public static function of(TextBlock $table, AmountText $amountText): array
+    {
+        $rows = array_filter($table->rows, static fn(TableRow $row): bool => !$row->header);
+
+        return array_any($rows, static fn(TableRow $row): bool => self::isRowOfValues($row, $amountText))
+            ? self::readLastColumn($rows)
+            : [];
+    }
+
+    private static function isRowOfValues(TableRow $row, AmountText $amountText): bool
+    {
+        $amounts = array_filter(array_slice($row->cells, 0, -1), static fn(TableCell $cell): bool => $amountText->isAmount($cell->text));
+
+        return count($amounts) >= self::MIN_AMOUNTS_IN_A_ROW_OF_VALUES;
+    }
+
+    /**
+     * @param array<TableRow> $rows
+     *
+     * @return list<int>
+     */
+    private static function readLastColumn(array $rows): array
     {
         $numbers = [];
 
-        foreach ($table->rows as $row) {
-            $text = $row->header ? '' : $row->cells[array_key_last($row->cells)]->text;
+        foreach ($rows as $row) {
+            $text = $row->cells[array_key_last($row->cells)]->text;
 
             if ($text === '') {
                 continue;
             }
 
-            if (preg_match(self::MARGIN_NUMBER_PATTERN, $text, $match) !== 1) {
+            if (preg_match(self::MARGIN_NUMBERS_PATTERN, $text, $match) !== 1) {
                 return [];
             }
 
-            $numbers[] = (int) $match[1];
+            array_push($numbers, ...array_map(intval(...), explode(',', $match[1])));
         }
 
         return $numbers;

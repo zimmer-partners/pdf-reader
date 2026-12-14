@@ -9,6 +9,7 @@ use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
 use PdfReader\Layout\LayoutLine;
+use PdfReader\Structure\AmountText;
 use PdfReader\Structure\ExplainingListDetector;
 use PdfReader\Structure\ExplainingListFinder;
 use PdfReader\Structure\FlowItem;
@@ -96,15 +97,110 @@ final class ExplainingListDetectorTest extends TestCase
         );
     }
 
-    public function testAnAmountWithoutANumberBelowAOneLineEntryIsNotItsText(): void
+    public function testAFurtherAmountOfAnEntryIsARowOfItsOwnWithItsContinuationLines(): void
     {
         $result = $this->detect([
-            $this->margin(['2'], 0),
+            $this->margin(['2', '3'], 0),
             $this->entry('2', '+33.0 Vergleiche Fussnote 1.', 106.0, 567.0),
-            LayoutBuilder::lineWithRuns([['-3.4', 106.0, 130.0], ['Beim Beitrag.', 157.0, 816.0]], 585.0),
+            $this->furtherAmount('-3.4', 'Beim Beitrag an die Koordina-', 585.0),
+            $this->text('tionsstelle.', 157.0, 603.0),
+            $this->furtherAmount('+1.0', 'Der Betriebsbeitrag fällt weg.', 621.0),
+            $this->entry('3', '-15.4 Der Beitrag steigt.', 106.0, 639.0),
         ]);
 
-        self::assertSame(['table', 'table: 2 | +33.0 | Vergleiche Fussnote 1.', '-3.4 Beim Beitrag.'], $this->describe($result));
+        self::assertSame([
+            'table',
+            'table: 2 | +33.0 | Vergleiche Fussnote 1. /  | -3.4 | Beim Beitrag an die Koordinationsstelle.'
+            . ' /  | +1.0 | Der Betriebsbeitrag fällt weg. / 3 | -15.4 | Der Beitrag steigt.',
+        ], $this->describe($result));
+    }
+
+    public function testAFurtherAmountCanShareItsRunWithItsText(): void
+    {
+        $result = $this->detect([
+            $this->margin(['1'], 0),
+            $this->entry('1', '-2.5 Erstens.', 106.0, 567.0),
+            $this->text('+0.9 Zweitens.', 106.0, 585.0),
+        ]);
+
+        self::assertSame('table: 1 | -2.5 | Erstens. /  | +0.9 | Zweitens.', $this->describe($result)[1]);
+    }
+
+    public function testASignedAmountAwayFromTheAmountPositionIsNoRowOfTheList(): void
+    {
+        $result = $this->detect([
+            $this->margin(['1'], 0),
+            $this->entry('1', '-2.5 Erstens.', 106.0, 567.0),
+            $this->text('+0.9 Zweitens.', 300.0, 585.0),
+        ]);
+
+        self::assertSame('+0.9 Zweitens.', $this->describe($result)[2]);
+    }
+
+    public function testFurtherAmountsOnTopOfTheNextPageGoOnWithTheListThatEndsThePageBefore(): void
+    {
+        $result = $this->detectOnPages([
+            [$this->margin(['2', '3'], 0), $this->entry('2', '+33.0 Erstens.', 106.0, 1100.0)],
+            [
+                $this->furtherAmount('-3.8', 'Zweitens.', 175.0),
+                $this->entry('3', '-15.4 Drittens.', 106.0, 193.0),
+            ],
+        ]);
+
+        self::assertSame(
+            ['table', 'table: 2 | +33.0 | Erstens.', 'table:  | -3.8 | Zweitens. / 3 | -15.4 | Drittens.'],
+            $this->describe($result),
+        );
+    }
+
+    public function testFurtherAmountsGoOnWithAListThatTheTableReadingTook(): void
+    {
+        $list = TextBlock::table([
+            new TableRow([new TableCell('2'), new TableCell('+33.0', CellAlignment::Right), new TableCell('Erstens.')]),
+            new TableRow([new TableCell(''), new TableCell('-3.4', CellAlignment::Right), new TableCell('Zweitens.')]),
+        ]);
+
+        $result = $this->detectOnPages([
+            [FlowItem::ofBlock($list, 0, LayoutBuilder::PAGE_HEIGHT)],
+            [$this->furtherAmount('-3.8', 'Drittens.', 175.0)],
+        ]);
+
+        self::assertSame('table:  | -3.8 | Drittens.', $this->describe($result)[1]);
+    }
+
+    public function testFurtherAmountsWithoutAListThatEndsThePageBeforeAreLeftAlone(): void
+    {
+        $this->assertLeftAlone([$this->margin(['1'], 0), $this->furtherAmount('-3.8', 'Ein Satz.', 175.0)]);
+
+        $draft = $this->draftOfPages([
+            [$this->margin(['2'], 0), $this->text('Ein Satz.', 85.0, 1100.0)],
+            [$this->furtherAmount('-3.8', 'Ein Satz.', 175.0)],
+        ]);
+
+        self::assertSame($draft, $this->detector()->apply($draft));
+    }
+
+    public function testTheMarginNumbersOfAllTablesOfTheTwoPagesCount(): void
+    {
+        $result = $this->detectOnPages([
+            [$this->margin(['1', '2'], 0)],
+            [
+                $this->margin(['3'], 1),
+                $this->entry('1', 'Erstens.', 157.0, 567.0),
+                $this->entry('2', 'Zweitens.', 157.0, 585.0),
+                $this->entry('3', 'Drittens.', 157.0, 603.0),
+            ],
+        ]);
+
+        self::assertSame('table: 1 | Erstens. / 2 | Zweitens. / 3 | Drittens.', $this->describe($result)[2]);
+    }
+
+    public function testAPrintedTableOfContentsHoldsNoMarginNumbers(): void
+    {
+        $this->assertLeftAlone([
+            $this->table([['Editorial', '1'], ['Interview', '2']], 0),
+            $this->entry('2', 'Interview Basler Verkehrs-Betriebe', 157.0, 1150.0),
+        ]);
     }
 
     public function testALineFurtherBelowIsNoContinuation(): void
@@ -168,23 +264,49 @@ final class ExplainingListDetectorTest extends TestCase
 
     public function testMarginNumbersMayBeFollowedByATabLetter(): void
     {
-        self::assertSame([1, 2], MarginNumbers::of($this->tableBlock([['Aufwand', '1'], ['Ertrag', ''], ['Saldo', '2 PD']])));
+        self::assertSame([1, 2], $this->marginNumbersOfColumn(['1', '', '2 PD']));
+    }
+
+    public function testACellNamingSeveralNotesCountsEachOfThem(): void
+    {
+        self::assertSame([1, 2, 3, 4], $this->marginNumbersOfColumn(['1,2', '3, 4']));
     }
 
     public function testHeaderRowsHoldNoMarginNumbers(): void
     {
         $table = TextBlock::table([
-            new TableRow([new TableCell('in Franken'), new TableCell('B27/R25')], true),
-            new TableRow([new TableCell('Aufwand'), new TableCell('3')]),
+            new TableRow([new TableCell('in Franken'), new TableCell('2026'), new TableCell('2027'), new TableCell('B27/R25')], true),
+            new TableRow([new TableCell('Aufwand'), new TableCell('-1.0'), new TableCell('-2.0'), new TableCell('3')]),
         ]);
 
-        self::assertSame([3], MarginNumbers::of($table));
+        self::assertSame([3], MarginNumbers::of($table, new AmountText()));
     }
 
     public function testAColumnOfAmountsHoldsNoMarginNumbers(): void
     {
-        self::assertSame([], MarginNumbers::of($this->tableBlock([['Aufwand', '3.0%']])));
-        self::assertSame([], MarginNumbers::of($this->tableBlock([['Aufwand', '1'], ['Ertrag', '23 456']])));
+        self::assertSame([], $this->marginNumbersOfColumn(['3.0%']));
+        self::assertSame([], $this->marginNumbersOfColumn(['1', '23 456']));
+        self::assertSame([], $this->marginNumbersOfColumn(['0', '1']));
+    }
+
+    public function testATableWithoutTwoAmountsInARowHoldsNoMarginNumbers(): void
+    {
+        self::assertSame([], MarginNumbers::of($this->tableBlock([['Editorial', '1'], ['Interview', '2']]), new AmountText()));
+    }
+
+    /**
+     * @param non-empty-list<string> $lastCells
+     *
+     * @return list<int> the margin numbers of a table of values with these cells in its last column
+     */
+    private function marginNumbersOfColumn(array $lastCells): array
+    {
+        $rows = array_map(
+            static fn(string $cell): TableRow => new TableRow([new TableCell('Aufwand'), new TableCell('-1.0'), new TableCell('-2.0'), new TableCell($cell)]),
+            $lastCells,
+        );
+
+        return MarginNumbers::of(TextBlock::table($rows), new AmountText());
     }
 
     /**
@@ -196,6 +318,7 @@ final class ExplainingListDetectorTest extends TestCase
             static fn(string $number): TableRow => new TableRow([
                 new TableCell('Aufwand'),
                 new TableCell('-1.0', CellAlignment::Right),
+                new TableCell('-2.0', CellAlignment::Right),
                 new TableCell($number, CellAlignment::Right),
             ]),
             $numbers,
@@ -224,6 +347,11 @@ final class ExplainingListDetectorTest extends TestCase
     private function entry(string $number, string $rest, float $restLeft, float $top): LayoutLine
     {
         return LayoutBuilder::lineWithRuns([[$number, 85.0, 93.0], [$rest, $restLeft, 816.0]], $top);
+    }
+
+    private function furtherAmount(string $amount, string $text, float $top): LayoutLine
+    {
+        return LayoutBuilder::lineWithRuns([[$amount, 106.0, 130.0], [$text, 157.0, 816.0]], $top);
     }
 
     private function text(string $text, float $left, float $top): LayoutLine
@@ -275,7 +403,7 @@ final class ExplainingListDetectorTest extends TestCase
 
     private function detector(): ExplainingListDetector
     {
-        return new ExplainingListDetector(new ExplainingListFinder());
+        return new ExplainingListDetector(new ExplainingListFinder(new AmountText()));
     }
 
     /**

@@ -101,7 +101,7 @@ final readonly class Profile
             new TextCellTableDetector(new TextCellRegionFinder(new TextCellRows($lineJoiner))),
             new GroupedAmountListDetector(new GroupedAmountListFinder(new AmountText($conventions))),
             new TableDetector(new TableBuilder($lineJoiner, $conventions)),
-            new ExplainingListDetector(new ExplainingListFinder()),
+            new ExplainingListDetector(new ExplainingListFinder(new AmountText($conventions))),
             new VectorFigureStage($conventions),
             new ListDetector($lineJoiner),
             new ParagraphBuilder($lineJoiner),

@@ -11,7 +11,8 @@ use PdfReader\Document\TextBlock;
 
 /**
  * Reads the lists that explain the margin numbers of a table (ExplainingListFinder) as tables of their own: the number,
- * the amount when an entry of the list has one, and the text.
+ * the amount when an entry of the list has one, and the text. A further amount of an entry is a row without a number.
+ * The part of a list on the next page is a table of its own.
  *
  * Runs after TableDetector, whose tables hold the margin numbers, and before the stages that turn the remaining lines
  * into other blocks. A list that TableDetector already read as a table stays as it is.
@@ -35,7 +36,6 @@ final class ExplainingListDetector implements StructureStage
         // From the last list on, so that the positions of the lists before stay right.
         foreach (array_reverse($lists) as $list) {
             $first = $items[$list['start']];
-            \assert($list['lines'] !== [] && $list['rows'] !== []);
             $table = TextBlock::table($this->buildRows($list['rows']));
             $block = FlowItem::ofBlock($table, $first->pageIndex, $first->pageHeight, FlowBounds::around($list['lines']), $first->printedPage);
             array_splice($items, $list['start'], $list['end'] - $list['start'] + 1, [$block]);
@@ -45,7 +45,7 @@ final class ExplainingListDetector implements StructureStage
     }
 
     /**
-     * @param non-empty-list<array{string, string, string}> $entries number, amount ('' without one) and text
+     * @param non-empty-list<array{string, string, string}> $entries number ('' for a further amount), amount ('' without one) and text
      *
      * @return non-empty-list<TableRow>
      */
