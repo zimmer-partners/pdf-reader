@@ -282,6 +282,19 @@ final class ExplainingListDetectorTest extends TestCase
         self::assertSame('table: 1 | Die Erklärung.', $this->describe($result)[2]);
     }
 
+    public function testAMarginCellThatWrappedContinuesTheCellAbove(): void
+    {
+        $rows = [['Angebote', '150', '150', '1,1'], ['Weiterbildung', '', '', '0'], ['Davon', '18', '27', '1,9'], ['für Führungskräfte', '', '', ',11']];
+
+        self::assertSame([1, 10, 1, 9, 11], MarginNumbers::of($this->tableBlock($rows), new AmountText()));
+    }
+
+    public function testOnlyARowWithoutValuesHoldsTheRestOfAMarginCell(): void
+    {
+        self::assertSame([], $this->marginNumbersOfColumn(['1,9', ',11']));
+        self::assertSame([], $this->marginNumbersOfColumn(['1', '0']));
+    }
+
     public function testAPrintedTableOfContentsHoldsNoMarginNumbers(): void
     {
         $this->assertLeftAlone([

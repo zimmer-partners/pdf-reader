@@ -10,7 +10,9 @@ use PdfReader\Document\TextBlock;
 
 /**
  * The numbers beside the rows of a table of values that refer to explanations below it: the rightmost column, when it
- * holds only numbers from 1 to 99. A cell can name several notes ("1,2"), and a tab letter can follow ("2 PD").
+ * holds only numbers from 1 to 99. A cell can name several notes ("1,2"), and a tab letter can follow ("2 PD"). A long
+ * cell can wrap into a row without values, which then holds the rest of it: further numbers (",11") or the last digit
+ * of one ("1,1" and "0").
  *
  * A table of values has a row, not a header row, with two or more amounts left of that column: the page numbers of a
  * printed table of contents are no margin numbers.
@@ -24,6 +26,7 @@ final class MarginNumbers
     private const string NAMED_BY_A_CELL_PATTERN = '/(?<!\S)' . self::NAMED_NUMBERS . '/u';
     /** A line names numbers only behind a value. */
     private const string NAMED_BY_A_LINE_PATTERN = '/[\d%]\s+' . self::NAMED_NUMBERS . '/u';
+    private const string REST_OF_A_WRAPPED_CELL_PATTERN = '/^(?:,.*|0)$/';
     private const string GLUED_FOOTNOTE_PATTERN = '/\p{Ll}(\d{1,2})$/u';
     private const int MIN_AMOUNTS_IN_A_ROW_OF_VALUES = 2;
 
@@ -129,13 +132,7 @@ final class MarginNumbers
     {
         $numbers = [];
 
-        foreach ($rows as $row) {
-            $text = $row->cells[array_key_last($row->cells)]->text;
-
-            if ($text === '') {
-                continue;
-            }
-
+        foreach (self::joinWrappedCells($rows) as $text) {
             $numbersOfTheCell = self::parseCell($text);
 
             if ($numbersOfTheCell === []) {
@@ -146,5 +143,35 @@ final class MarginNumbers
         }
 
         return $numbers;
+    }
+
+    /**
+     * @param array<TableRow> $rows
+     *
+     * @return list<string> the texts of the filled cells of the last column, the rest of a wrapped cell joined to it
+     */
+    private static function joinWrappedCells(array $rows): array
+    {
+        $texts = [];
+        $isFilledAbove = false;
+
+        foreach ($rows as $row) {
+            $text = $row->cells[array_key_last($row->cells)]->text;
+
+            if ($texts !== [] && $isFilledAbove && self::isWithoutValues($row) && preg_match(self::REST_OF_A_WRAPPED_CELL_PATTERN, $text) === 1) {
+                $texts[array_key_last($texts)] .= $text;
+            } elseif ($text !== '') {
+                $texts[] = $text;
+            }
+
+            $isFilledAbove = $text !== '';
+        }
+
+        return $texts;
+    }
+
+    private static function isWithoutValues(TableRow $row): bool
+    {
+        return array_all(array_slice($row->cells, 1, -1), static fn(TableCell $cell): bool => $cell->isEmpty());
     }
 }
