@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace PdfReader\Structure;
 
-use PdfReader\Document\TableRow;
-use PdfReader\Document\TextBlock;
 use PdfReader\Layout\LayoutLine;
 
 /**
@@ -15,41 +13,38 @@ use PdfReader\Layout\LayoutLine;
  * A run with numbers is such a list only when every number is a margin number (MarginNumbers) of a table above, on the
  * same page or the page before. A run directly below a table on its page holds the footnotes of that table and is left
  * alone when a label of the table names one of its numbers, or when the table is one of values that names none of them,
- * neither in its last column nor in the row lines right above it that no table took. A list that was read as a table
- * already is no such table. So numbered lists and footnotes below other tables are left alone.
+ * neither in its last column nor in the row lines right above it that no table took. So numbered lists and footnotes
+ * below other tables are left alone.
  *
- * A run that starts with further amounts goes on with a list of the page before, and is one only when the item directly
- * before it, on the page before, is that list: a list found here, or a table of the shape of an explaining list with
- * amounts, as TableDetector reads it.
+ * TableDetector can read a part of a list as a table (AmountList). Such a table directly above or below a run on the
+ * same page is one list with it, when the numbers go on increasing.
+ *
+ * A run that starts with further amounts goes on with a list, and is one only when the item directly before it is that
+ * list: on the page before, a list found here or one that TableDetector read; on its page, one that TableDetector read.
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
 final class ExplainingListFinder
 {
-    /** The cells of a list with amounts as a table: number ('' for a further amount), signed amount and text. */
-    private const int CELLS_OF_A_LIST_WITH_AMOUNTS = 3;
-    private const string LIST_NUMBER_CELL_PATTERN = '/^(?:[1-9]\d?)?$/';
-    private const string SIGNED_AMOUNT_CELL_PATTERN = '/^[+\-–]\d[\d’\']*(?:\.\d+)?$/u';
-
     public function __construct(private readonly AmountText $amountText) {}
 
     /**
-     * @return list<array{start: int, end: int, rows: non-empty-list<array{string, string, string}>, lines: non-empty-list<LayoutLine>}>
-     *     per list the positions of its first and last item, per row the number ('' for a further amount of the entry
-     *     above), the amount ('' without one) and the text, and all its lines
+     * @return list<array{start: int, end: int, rows: non-empty-list<array{string, string, string}>}> per list the positions of its
+     *     first and last item, per row the number ('' for a further amount of the entry above), the amount ('' without
+     *     one) and the text
      */
     public function find(StructureDraft $draft): array
     {
         $pitches = LinePitches::of($draft);
         $lists = [];
-        $endOfTheLastList = null;
 
         for ($position = 0, $count = count($draft->items); $position < $count; ++$position) {
             $line = $draft->items[$position]->line;
             $first = $line === null ? null : ExplainingListLine::fromLine($line);
+            $endOfTheLastList = $lists === [] ? null : $lists[array_key_last($lists)]['end'];
 
             if ($line === null || $first === null
-                || ($first->number === '' && !$this->goesOnAfterThePageBreak($draft->items, $position, $endOfTheLastList))) {
+                || ($first->number === '' && !$this->goesOnWithAList($draft->items, $position, $endOfTheLastList))) {
                 continue;
             }
 
@@ -58,14 +53,77 @@ final class ExplainingListFinder
 
             if (!$this->holdsFootnotesOfTheTableAbove($draft->items, $position, $run)
                 && array_diff($run->numbers(), $this->marginNumbersBefore($draft->items, $position)) === []) {
-                $lists[] = ['start' => $position, 'end' => $end, 'rows' => $run->rows, 'lines' => $run->lines];
-                $endOfTheLastList = $end;
+                $lists = $this->addWithTheTablesAround($lists, ['start' => $position, 'end' => $end, 'rows' => $run->rows], $draft->items);
+                $end = $lists[array_key_last($lists)]['end'];
             }
 
             $position = $end;
         }
 
         return $lists;
+    }
+
+    /**
+     * Adds a run to the lists, as one list with the parts of it that TableDetector read directly above and below it.
+     *
+     * @param list<array{start: int, end: int, rows: non-empty-list<array{string, string, string}>}> $lists
+     * @param array{start: int, end: int, rows: non-empty-list<array{string, string, string}>}       $run
+     * @param list<FlowItem>                                                              $items
+     *
+     * @return non-empty-list<array{start: int, end: int, rows: non-empty-list<array{string, string, string}>}>
+     */
+    private function addWithTheTablesAround(array $lists, array $run, array $items): array
+    {
+        $pageIndex = $items[$run['start']]->pageIndex;
+        $previous = $lists === [] ? null : $lists[array_key_last($lists)];
+
+        // The list before ends with a table that it took from below, and the run goes on after it.
+        if ($previous !== null && $previous['end'] === $run['start'] - 1 && $items[$previous['end']]->block !== null
+            && $items[$previous['end']]->pageIndex === $pageIndex && $this->goesOn($previous['rows'], $run['rows'])) {
+            array_pop($lists);
+            $run = ['start' => $previous['start'], 'end' => $run['end'], 'rows' => [...$previous['rows'], ...$run['rows']]];
+        }
+
+        $firstFree = $lists === [] ? 0 : $lists[array_key_last($lists)]['end'] + 1;
+
+        while ($run['start'] > $firstFree && ($above = $this->readListTable($items[$run['start'] - 1], $pageIndex)) !== null
+            && $this->goesOn($above, $run['rows'])) {
+            --$run['start'];
+            $run['rows'] = [...$above, ...$run['rows']];
+        }
+
+        while (($next = $items[$run['end'] + 1] ?? null) !== null && ($below = $this->readListTable($next, $pageIndex)) !== null
+            && $this->goesOn($run['rows'], $below)) {
+            ++$run['end'];
+            $run['rows'] = [...$run['rows'], ...$below];
+        }
+
+        return [...$lists, $run];
+    }
+
+    /**
+     * @return ?list<array{string, string, string}> the rows of the item, when it is a list on that page as TableDetector
+     *     reads it
+     */
+    private function readListTable(FlowItem $item, int $pageIndex): ?array
+    {
+        return $item->block !== null && $item->pageIndex === $pageIndex && AmountList::isOne($item->block)
+            ? AmountList::rowsOf($item->block)
+            : null;
+    }
+
+    /**
+     * Whether the numbers go on increasing from the upper rows to the lower ones.
+     *
+     * @param list<array{string, string, string}> $upper
+     * @param list<array{string, string, string}> $lower
+     */
+    private function goesOn(array $upper, array $lower): bool
+    {
+        $last = AmountList::lastNumberOf($upper);
+        $first = AmountList::firstNumberOf($lower);
+
+        return $last === null || $first === null || $first > $last;
     }
 
     /**
@@ -88,19 +146,18 @@ final class ExplainingListFinder
     /**
      * @param list<FlowItem> $items
      */
-    private function goesOnAfterThePageBreak(array $items, int $position, ?int $endOfTheLastList): bool
+    private function goesOnWithAList(array $items, int $position, ?int $endOfTheLastList): bool
     {
         $before = $items[$position - 1] ?? null;
 
-        return $before !== null && $before->pageIndex === $items[$position]->pageIndex - 1
-            && ($endOfTheLastList === $position - 1 || ($before->block !== null && $this->isAListWithAmounts($before->block)));
-    }
+        if ($before === null) {
+            return false;
+        }
 
-    private function isAListWithAmounts(TextBlock $table): bool
-    {
-        return $table->rows !== [] && array_all($table->rows, static fn(TableRow $row): bool => count($row->cells) === self::CELLS_OF_A_LIST_WITH_AMOUNTS
-            && preg_match(self::LIST_NUMBER_CELL_PATTERN, $row->cells[0]->text) === 1
-            && preg_match(self::SIGNED_AMOUNT_CELL_PATTERN, $row->cells[1]->text) === 1);
+        $isAListTable = $before->block !== null && AmountList::isOne($before->block);
+        $pagesBack = $items[$position]->pageIndex - $before->pageIndex;
+
+        return $pagesBack === 0 ? $isAListTable : $pagesBack === 1 && ($isAListTable || $endOfTheLastList === $position - 1);
     }
 
     /**
@@ -111,7 +168,7 @@ final class ExplainingListFinder
         $above = $items[$position - 1] ?? null;
         $block = $above?->block;
 
-        if ($block === null || $above->pageIndex !== $items[$position]->pageIndex || $this->isAListWithAmounts($block)) {
+        if ($block === null || $above->pageIndex !== $items[$position]->pageIndex || AmountList::isOne($block)) {
             return false;
         }
 

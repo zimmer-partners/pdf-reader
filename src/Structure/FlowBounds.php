@@ -30,8 +30,16 @@ final readonly class FlowBounds
      */
     public static function around(array $lines): self
     {
-        $boxes = array_map(self::ofLine(...), $lines);
+        return self::covering(array_map(self::ofLine(...), $lines));
+    }
 
+    /**
+     * The box around all the boxes.
+     *
+     * @param non-empty-list<FlowBounds> $boxes
+     */
+    public static function covering(array $boxes): self
+    {
         return new self(
             min(array_map(static fn(self $box): float => $box->top, $boxes)),
             min(array_map(static fn(self $box): float => $box->left, $boxes)),

@@ -249,7 +249,7 @@ final class ExplainingListDetectorTest extends TestCase
             $this->entry('2', 'Zweitens.', 157.0, 748.0),
         ]);
 
-        self::assertSame('table: 2 | Zweitens.', $this->describe($result)[2]);
+        self::assertSame('table: 1 | +2.7 | Erstens. / 2 |  | Zweitens.', $this->describe($result)[1]);
     }
 
     public function testAListOnTopOfAPageIsNoFootnoteOfTheTableThatEndsThePageBefore(): void
@@ -293,6 +293,61 @@ final class ExplainingListDetectorTest extends TestCase
     {
         self::assertSame([], $this->marginNumbersOfColumn(['1,9', ',11']));
         self::assertSame([], $this->marginNumbersOfColumn(['1', '0']));
+    }
+
+    public function testFurtherAmountsThatTheTableReadingTookBelowTheListBelongToIt(): void
+    {
+        $result = $this->detect([
+            $this->margin(['1'], 0),
+            $this->entry('1', '-2.5 Erstens.', 106.0, 567.0),
+            $this->listTable([['', '-0.9', 'Zweitens.']]),
+            $this->listTable([['-0.4', 'Drittens.']]),
+            $this->text('Investitionsrechnung', 91.0, 700.0),
+        ]);
+
+        self::assertSame(
+            ['table', 'table: 1 | -2.5 | Erstens. /  | -0.9 | Zweitens. /  | -0.4 | Drittens.', 'Investitionsrechnung'],
+            $this->describe($result),
+        );
+    }
+
+    public function testEntriesBelowAListThatTheTableReadingTookBelongToIt(): void
+    {
+        $result = $this->detect([
+            $this->margin(['1', '2'], 0),
+            $this->listTable([['1', '-2.5', 'Erstens.']]),
+            $this->entry('2', '+1.0 Zweitens.', 106.0, 748.0),
+            $this->listTable([['3', '-1.0', 'Drittens.']]),
+        ]);
+
+        self::assertSame(['table', 'table: 1 | -2.5 | Erstens. / 2 | +1.0 | Zweitens. / 3 | -1.0 | Drittens.'], $this->describe($result));
+    }
+
+    public function testAFurtherAmountBelowAListThatTheTableReadingTookBelongsToIt(): void
+    {
+        $result = $this->detect([$this->margin(['1'], 0), $this->listTable([['1', '-2.5', 'Erstens.']]), $this->furtherAmount('-0.9', 'Zweitens.', 748.0)]);
+
+        self::assertSame(['table', 'table: 1 | -2.5 | Erstens. /  | -0.9 | Zweitens.'], $this->describe($result));
+    }
+
+    public function testAListBelowATableOfTheListShapeStillNeedsItsMarginNumbers(): void
+    {
+        $this->assertLeftAlone([
+            $this->margin(['1'], 0),
+            $this->listTable([['1', '-2.5', 'Erstens.']]),
+            $this->entry('2', '+1.0 Zweitens.', 106.0, 748.0),
+        ]);
+    }
+
+    public function testATableThatStartsTheNumbersAnewIsAListOfItsOwn(): void
+    {
+        $result = $this->detect([
+            $this->margin(['1'], 0),
+            $this->entry('1', '-2.5 Erstens.', 106.0, 567.0),
+            $this->listTable([['1', '-1.0', 'Ein anderes.']]),
+        ]);
+
+        self::assertSame(['table', 'table: 1 | -2.5 | Erstens.', 'table: 1 | -1.0 | Ein anderes.'], $this->describe($result));
     }
 
     public function testAPrintedTableOfContentsHoldsNoMarginNumbers(): void
@@ -445,6 +500,16 @@ final class ExplainingListDetectorTest extends TestCase
     private function table(array $cells, int $pageIndex): FlowItem
     {
         return FlowItem::ofBlock($this->tableBlock($cells), $pageIndex, LayoutBuilder::PAGE_HEIGHT);
+    }
+
+    /**
+     * A table as TableDetector reads a list, on the first page.
+     *
+     * @param non-empty-list<non-empty-list<string>> $cells
+     */
+    private function listTable(array $cells): FlowItem
+    {
+        return $this->table($cells, 0);
     }
 
     private function entry(string $number, string $rest, float $restLeft, float $top): LayoutLine

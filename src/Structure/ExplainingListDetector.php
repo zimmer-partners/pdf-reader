@@ -15,7 +15,8 @@ use PdfReader\Document\TextBlock;
  * The part of a list on the next page is a table of its own.
  *
  * Runs after TableDetector, whose tables hold the margin numbers, and before the stages that turn the remaining lines
- * into other blocks. A list that TableDetector already read as a table stays as it is.
+ * into other blocks. A list that TableDetector already read as a table stays as it is, unless a part of it that only
+ * this stage reads stands directly beside it: then both are one table.
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
@@ -37,11 +38,23 @@ final class ExplainingListDetector implements StructureStage
         foreach (array_reverse($lists) as $list) {
             $first = $items[$list['start']];
             $table = TextBlock::table($this->buildRows($list['rows']));
-            $block = FlowItem::ofBlock($table, $first->pageIndex, $first->pageHeight, FlowBounds::around($list['lines']), $first->printedPage);
-            array_splice($items, $list['start'], $list['end'] - $list['start'] + 1, [$block]);
+            $length = $list['end'] - $list['start'] + 1;
+            $bounds = $this->coverBounds(array_slice($items, $list['start'], $length));
+            $block = FlowItem::ofBlock($table, $first->pageIndex, $first->pageHeight, $bounds, $first->printedPage);
+            array_splice($items, $list['start'], $length, [$block]);
         }
 
         return $draft->withItems($items);
+    }
+
+    /**
+     * @param list<FlowItem> $items
+     */
+    private function coverBounds(array $items): ?FlowBounds
+    {
+        $bounds = array_values(array_filter(array_map(static fn(FlowItem $item): ?FlowBounds => $item->bounds(), $items)));
+
+        return $bounds === [] ? null : FlowBounds::covering($bounds);
     }
 
     /**
