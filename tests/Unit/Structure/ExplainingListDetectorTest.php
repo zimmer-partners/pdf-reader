@@ -215,6 +215,18 @@ final class ExplainingListDetectorTest extends TestCase
         self::assertSame('table: 1 | Der Anstieg.', $this->describe($result)[2]);
     }
 
+    public function testAListDirectlyBelowTheRestOfATableWhoseFirstRowIsALineThatNamesItsNumberIsRead(): void
+    {
+        $result = $this->detect([
+            $this->margin(['1'], 0),
+            LayoutBuilder::lineWithRuns([['Unbefristete Stellen', 86.0, 186.0], ['31.6', 700.0, 730.0], ['31.6 1', 762.0, 800.0]], 665.0),
+            $this->table([['Total', '33.2', '35.0', '35.0']], 0),
+            $this->entry('1', 'Der Anstieg.', 157.0, 768.0),
+        ]);
+
+        self::assertSame('table: 1 | Der Anstieg.', $this->describe($result)[3]);
+    }
+
     public function testALineBetweenATableWithoutMarginNumbersAndAListKeepsTheList(): void
     {
         $result = $this->detect([

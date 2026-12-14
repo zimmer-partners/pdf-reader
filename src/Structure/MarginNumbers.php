@@ -20,7 +20,10 @@ use PdfReader\Document\TextBlock;
 final class MarginNumbers
 {
     private const string MARGIN_NUMBERS_PATTERN = '/^([1-9]\d?(?:\s?,\s?[1-9]\d?)*)(?: \p{Lu}{1,4})?$/u';
-    private const string NAMED_NUMBERS_PATTERN = '/(?<!\S)([1-9]\d?(?:\s?,\s?[1-9]\d?)*(?: \p{Lu}{1,4})?)$/u';
+    private const string NAMED_NUMBERS = '([1-9]\d?(?:\s?,\s?[1-9]\d?)*(?: \p{Lu}{1,4})?)$';
+    private const string NAMED_BY_A_CELL_PATTERN = '/(?<!\S)' . self::NAMED_NUMBERS . '/u';
+    /** A line names numbers only behind a value. */
+    private const string NAMED_BY_A_LINE_PATTERN = '/[\d%]\s+' . self::NAMED_NUMBERS . '/u';
     private const int MIN_AMOUNTS_IN_A_ROW_OF_VALUES = 2;
 
     /**
@@ -43,12 +46,28 @@ final class MarginNumbers
         $numbers = [];
 
         foreach (self::bodyRows($table) as $row) {
-            if (preg_match(self::NAMED_NUMBERS_PATTERN, $row->cells[array_key_last($row->cells)]->text, $match) === 1) {
-                array_push($numbers, ...self::parseCell($match[1]));
-            }
+            array_push($numbers, ...self::readNumbersAtTheEnd($row->cells[array_key_last($row->cells)]->text, self::NAMED_BY_A_CELL_PATTERN));
         }
 
         return $numbers;
+    }
+
+    /**
+     * The numbers a row of a table that no table block holds names behind its last value.
+     *
+     * @return list<int>
+     */
+    public static function readNamedNumbersOfARowLine(string $text): array
+    {
+        return self::readNumbersAtTheEnd($text, self::NAMED_BY_A_LINE_PATTERN);
+    }
+
+    /**
+     * @return list<int>
+     */
+    private static function readNumbersAtTheEnd(string $text, string $pattern): array
+    {
+        return preg_match($pattern, $text, $match) === 1 ? self::parseCell($match[1]) : [];
     }
 
     public static function isATableOfValues(TextBlock $table, AmountText $amountText): bool

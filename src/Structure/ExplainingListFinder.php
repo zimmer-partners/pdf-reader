@@ -13,8 +13,8 @@ use PdfReader\Layout\LayoutLine;
  * (ExplainingListRun).
  *
  * A run with numbers is such a list only when every number is a margin number (MarginNumbers) of a table above, on the
- * same page or the page before. A run directly below a table of values that names none of its numbers in its last
- * column, on its page, holds the footnotes of that table and is left alone; a list that was read as a table already is
+ * same page or the page before. A run directly below a table of values that names none of its numbers, neither in its
+ * last column nor in the row lines right above it that no table took, on its page, holds the footnotes of that table and is left alone; a list that was read as a table already is
  * no such table. So numbered lists
  * and footnotes below other tables are left alone.
  *
@@ -111,10 +111,39 @@ final class ExplainingListFinder
         $above = $items[$position - 1] ?? null;
         $block = $above?->block;
 
-        return $block !== null && $above->pageIndex === $items[$position]->pageIndex
-            && !$this->isAListWithAmounts($block)
-            && MarginNumbers::isATableOfValues($block, $this->amountText)
-            && array_intersect($run->numbers(), MarginNumbers::readNamedNumbers($block)) === [];
+        if ($block === null || $above->pageIndex !== $items[$position]->pageIndex || $this->isAListWithAmounts($block)
+            || !MarginNumbers::isATableOfValues($block, $this->amountText)) {
+            return false;
+        }
+
+        $named = [...MarginNumbers::readNamedNumbers($block), ...$this->readNumbersNamedByTheLinesAbove($items, $position - 1)];
+
+        return array_intersect($run->numbers(), $named) === [];
+    }
+
+    /**
+     * The numbers named by the lines right above a table: its first rows, where the table reading left them out.
+     *
+     * @param list<FlowItem> $items
+     *
+     * @return list<int>
+     */
+    private function readNumbersNamedByTheLinesAbove(array $items, int $position): array
+    {
+        $pageIndex = $items[$position]->pageIndex;
+        $numbers = [];
+
+        for ($above = $position - 1; $above >= 0 && $items[$above]->pageIndex === $pageIndex; --$above) {
+            $line = $items[$above]->line;
+
+            if ($line === null) {
+                break;
+            }
+
+            array_push($numbers, ...MarginNumbers::readNamedNumbersOfARowLine($line->text));
+        }
+
+        return $numbers;
     }
 
     /**
