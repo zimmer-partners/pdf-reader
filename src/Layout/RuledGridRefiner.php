@@ -12,9 +12,14 @@ use PdfReader\Profile\Conventions;
  * the columns of the drawn vertical rules and the heights of the horizontal ones as row boundaries. A region of text
  * cells without a grid gets the horizontal rules that cross all its columns as row boundaries.
  *
- * Where the column analysis found no columns, a drawn vertical rule with text on both sides makes a grid of its own
- * when it is a framed table or when the paragraphs beside it start on the same rows (texts side by side in two
- * languages, a synopsis): see areCellsOfText().
+ * Where that made no grid, a drawn vertical rule with text on both sides makes a grid of its own when it is a framed
+ * table or when the paragraphs beside it start on the same rows (texts side by side in two languages, a synopsis): see
+ * areCellsOfText(). Such a grid takes all rows within the rule, of any region but an amount table. Rows of text columns
+ * are meant to be among them: the German and French agreement of 26.0645.01, pages 41 to 48, is read by the column
+ * analysis as columns and is a table of paragraph pairs (the only document of the two corpora where this happens).
+ *
+ * A box at the top of the next page with the column rules of the last grid of a page is marked (markContinuationOfGrid):
+ * a cell that the page break cut goes on in it.
  *
  * A grid that holds a graphic (a map, a chart, pictograms) is a dashboard or a layout of boxes, no table: it stays text.
  *

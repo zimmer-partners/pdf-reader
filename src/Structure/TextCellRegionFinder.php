@@ -13,7 +13,8 @@ use PdfReader\Layout\RegionKind;
 /**
  * Decides which regions of text cells that the column analysis found (a synopsis: two or three columns of
  * paragraphs that start on the same rows) become tables: one table per region (the regions of the halves of a double-page
- * spread are skipped), so never over a page break. TextCellRows cuts the lines of the region into rows and cells; a
+ * spread are skipped), so never over a page break; only the rest of a cell that the page break cut goes back into the
+ * last row of the table above (TextCellContinuation). TextCellRows cuts the lines of the region into rows and cells; a
  * region it refuses is no table. TextCellTableDetector builds the blocks, HeadingDetector leaves the lines of the
  * accepted regions alone, so both agree on the regions.
  *

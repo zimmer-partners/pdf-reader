@@ -142,6 +142,17 @@ Whole pages of the recorded `pdftohtml -xml -i` layouts of public documents, cut
 | `layout/columns/bl-afp-2027-2030-p3.xml` | tasks and finance plan 2027–2030 of the canton Basel-Landschaft (address in `tests/Corpus/manifest.tsv`), page 3: captions of seven pictures side by side |
 | `layout/columns/gr-26.0720.01-bvb-gb-p1-p3-p9.xml` | 26.0720.01 (bvb-gb), pages 1, 3 and 9 (a double-page spread): profiles of persons side by side |
 
+## Pages of a table cell cut by a page break, and a synopsis cover
+
+Whole pages of the layouts with their drawings (glyphs and images removed), of public documents of the Grosser Rat; poppler 26.10.
+
+| File | Source and what it shows |
+| --- | --- |
+| `layout/columns/gr-24.1692.01-p30-p31.xml`, `svg/gr-24.1692.01-page-30.svg`, `-31.svg` | 24.1692.01, pages 30 and 31 (https://grosserrat.bs.ch/dokumente/100413/000000413031.pdf): a cell whose hyphenated word goes on in a box on the next page |
+| `layout/columns/gr-26.1326.01-p11-p12.xml`, `svg/gr-26.1326.01-page-11.svg`, `-12.svg` | 26.1326.01, pages 11 and 12 (https://grosserrat.bs.ch/dokumente/100413/000000413733.pdf): a sentence of the left column that goes on over the page |
+| `layout/columns/gr-26.5225.02-p3-p4.xml`, `svg/gr-26.5225.02-page-3.svg`, `-4.svg` | 26.5225.02, pages 3 and 4 (https://grosserrat.bs.ch/dokumente/100413/000000413102.pdf): a list after a comma that goes on in the middle column |
+| `layout/columns/gr-24.1692.01-p38.xml`, `svg/gr-24.1692.01-page-38.svg` | 24.1692.01, page 38: the cover of a synopsis, a title block above a grid |
+
 ## Addresses of the documents of the Grosser Rat (grosserrat.bs.ch)
 
 The fixtures named `gr-…` are extracts of these public PDFs (the same addresses as in `tests/Corpus/manifest.tsv` and the manifest of bs-docs):
