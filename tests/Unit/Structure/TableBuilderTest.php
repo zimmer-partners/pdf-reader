@@ -443,6 +443,56 @@ final class TableBuilderTest extends TestCase
         self::assertCount(3, $rows[0]->cells);
     }
 
+    public function testAmountsAreNotJoinedWithTheTextsBelowThem(): void
+    {
+        $rows = $this->build([
+            $this->row([['Personal', 77.0, 140.0], ['1.282', 400.0, 440.0]]),
+            $this->row([['Sachaufwand', 77.0, 170.0], ['0.225', 400.0, 440.0]]),
+            $this->row([['1', 77.0, 85.0], ['Der Personalaufwand ist in diesen Jahren deutlich kleiner', 420.0, 800.0]]),
+            $this->row([['2', 77.0, 85.0], ['Die Abweichung entsteht durch die Auflösung der Reserven', 420.0, 800.0]]),
+        ]);
+
+        self::assertCount(3, $rows[0]->cells);
+        self::assertSame(CellAlignment::Right, $this->alignments($rows[0])[1]);
+    }
+
+    public function testARowAboveAHeaderOfOtherLabelsIsNoHeader(): void
+    {
+        $rows = $this->build([
+            $this->row([['Posten', 77.0, 140.0, true], ['R 2025', 420.0, 450.0, true], ['B 2027', 500.0, 530.0, true]]),
+            $this->row([['Stunden', 77.0, 140.0], ['91', 430.0, 450.0], ['100', 510.0, 530.0]]),
+            $this->row([['Konto', 77.0, 130.0, true], ['B 2027', 420.0, 450.0, true], ['F 2028', 500.0, 530.0, true]]),
+            $this->row([['Personal', 77.0, 140.0], ['12', 435.0, 450.0], ['13', 515.0, 530.0]]),
+        ]);
+
+        self::assertFalse($rows[0]->header);
+    }
+
+    public function testARepeatedHeaderAndASecondHeaderLineKeepTheHeader(): void
+    {
+        $rows = $this->build([
+            $this->row([['Posten', 77.0, 140.0, true], ['Abw.', 420.0, 450.0, true], ['Abw.', 500.0, 530.0, true]]),
+            $this->row([['Konto', 77.0, 130.0, true], ['VJ abs.', 415.0, 450.0, true], ['VJ %', 500.0, 530.0, true]]),
+            $this->row([['Personal', 77.0, 140.0], ['12', 435.0, 450.0], ['13', 515.0, 530.0]]),
+            $this->row([['Posten', 77.0, 140.0, true], ['Abw.', 420.0, 450.0, true], ['Abw.', 500.0, 530.0, true]]),
+            $this->row([['Sachen', 77.0, 140.0], ['14', 435.0, 450.0], ['15', 515.0, 530.0]]),
+        ]);
+
+        self::assertTrue($rows[0]->header);
+    }
+
+    public function testAFirstRowThatIsNoHeaderIsSeenByTheRunningTextCheck(): void
+    {
+        $rows = $this->builder()->build([
+            $this->row([['Posten', 77.0, 140.0, true], ['Der Aufwand wird über die Jahre', 420.0, 700.0, true]]),
+            $this->row([['Alpha', 77.0, 130.0], ['sinkt weiter', 420.0, 490.0], ['1.0', 660.0, 680.0]]),
+            $this->row([['Beta', 77.0, 120.0], ['und bleibt so', 420.0, 490.0], ['2.0', 660.0, 680.0]]),
+            $this->row([['Gamma', 77.0, 130.0], ['Neu', 420.0, 450.0], ['3.0', 660.0, 680.0]]),
+        ]);
+
+        self::assertNull($rows);
+    }
+
     private function builder(): TableBuilder
     {
         return new TableBuilder(new LineJoiner());

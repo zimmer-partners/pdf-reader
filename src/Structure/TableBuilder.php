@@ -23,9 +23,9 @@ use PdfReader\Document\TableRow;
  * Accepted are at least three rows and two columns, with at least 60 % tabular rows, when every segment below the header
  * lies at an anchor, no row has two segments at one anchor, no column reads as running text and at least one column
  * holds short cells (a mean of at most 25 characters). The first row is a header row when all its segments are bold
- * and each stands over the cells of one column (centred or aligned to either side); otherwise it must line up like any
- * row. A column is right-aligned when all its cells below the header are amounts. Anchors whose cells overlap and never
- * share a row are one column; it stays right-aligned when one of them holds only amounts and the other cells are short.
+ * and each stands over the cells of one column (centred or aligned to either side) and no later row is a header of other
+ * labels; otherwise it must line up like any row. A column is right-aligned when all its cells below the header are amounts. Anchors whose cells overlap and never
+ * share a row are one column (amounts and long texts excepted); it stays right-aligned when one of them holds only amounts and the other cells are short.
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
@@ -133,11 +133,13 @@ final class TableBuilder
         if ($hasHeader) {
             $headerCells = $this->headerCells($rowLines[0], $headerContinuations, array_slice($cellsByRow, 1));
 
-            // A header whose labels do not stand over one column each is no header: never put labels over the wrong
-            // numbers. As an ordinary row it must line up like the others.
-            if ($headerCells === null) {
+            // A header whose labels do not stand over one column each, or that stands above rows with a header of their
+            // own, is no header: never put labels over the wrong numbers. As an ordinary row it must line up like the
+            // others.
+            if ($headerCells === null || $this->hasAnotherHeader($headerCells, array_slice($cellsByRow, 1))) {
                 $hasHeader = false;
                 $cells = $headerContinuations === [] ? $this->cellsAtAnchors($rowLines[0], $anchors, $labelIndents !== null) : null;
+                $rowsAtAnchors[0] = $cells ?? [];
                 $headerCells = $cells === null ? null : $this->movedToColumns($cells, $columnOfAnchor);
 
                 // Two segments of the row in what is one column: the row does not line up.
@@ -172,7 +174,8 @@ final class TableBuilder
 
     /**
      * Text such as "n.a." and the amounts of one column get an anchor each (a left edge and a right edge). Two anchors
-     * whose cells overlap sideways and never share a row are one column.
+     * whose cells overlap sideways and never share a row are one column, but amounts are not joined with long texts,
+     * such as the explanations below a table.
      *
      * @param list<array<int, LayoutRun>> $cellsByRow
      *
@@ -191,7 +194,8 @@ final class TableBuilder
         foreach ($extents as $anchorIndex => [$left, $right]) {
             $rows = array_keys(array_filter($cellsByRow, static fn(array $cells): bool => isset($cells[$anchorIndex])));
 
-            if ($column !== null && $left < $columnRight && array_intersect($rows, $columnRows) === []) {
+            if ($column !== null && $left < $columnRight && array_intersect($rows, $columnRows) === []
+                && !$this->areAmountsAndLongTexts($cellsByRow, $column, $anchorIndex)) {
                 $columnOfAnchor[$anchorIndex] = $column;
                 $columnRight = max($columnRight, $right);
                 $columnRows = [...$columnRows, ...$rows];
@@ -204,6 +208,67 @@ final class TableBuilder
         }
 
         return $columnOfAnchor;
+    }
+
+    /**
+     * @param list<array<int, LayoutRun>> $rows
+     */
+    private function areAmountsAndLongTexts(array $rows, int $first, int $second): bool
+    {
+        return ($this->holdsOnlyAmounts($rows, $first) && $this->meanLength($rows, $second) > self::MAX_MEAN_LENGTH_OF_SHORT_CELLS)
+            || ($this->holdsOnlyAmounts($rows, $second) && $this->meanLength($rows, $first) > self::MAX_MEAN_LENGTH_OF_SHORT_CELLS);
+    }
+
+    /**
+     * The mean length in characters of the cells of a column, 0.0 for a column without cells.
+     *
+     * @param list<array<int, LayoutRun>> $rows
+     */
+    private function meanLength(array $rows, int $anchorIndex): float
+    {
+        $lengths = array_map(static fn(LayoutRun $cell): int => mb_strlen($cell->text), array_column($rows, $anchorIndex));
+
+        return $lengths === [] ? 0.0 : array_sum($lengths) / count($lengths);
+    }
+
+    /**
+     * Tables stacked below each other: after the first values a row of bold labels without a value that puts another
+     * label into a column than the first row did is the header of the rows below it. A header that is merely repeated
+     * and a second header line above the values are none.
+     *
+     * @param array<int, LayoutRun>       $header   anchor index => label of the first row
+     * @param list<array<int, LayoutRun>> $bodyRows
+     */
+    private function hasAnotherHeader(array $header, array $bodyRows): bool
+    {
+        $hasSeenValues = false;
+
+        foreach ($bodyRows as $cells) {
+            if (array_filter($cells, fn(LayoutRun $cell): bool => $this->isValue($cell->text)) !== []) {
+                $hasSeenValues = true;
+                continue;
+            }
+
+            if (!$hasSeenValues || count($cells) < self::MIN_COLUMNS || array_filter($cells, static fn(LayoutRun $cell): bool => !$cell->bold) !== []) {
+                continue;
+            }
+
+            foreach ($cells as $anchorIndex => $cell) {
+                if ($cell->text !== ($header[$anchorIndex]->text ?? null)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * An amount that is no year: "2027" alone is a label in a header.
+     */
+    private function isValue(string $text): bool
+    {
+        return $this->amountText->isAmount($text) && preg_match('/^(19|20)\d\d$/', $text) !== 1;
     }
 
     /**
@@ -436,14 +501,9 @@ final class TableBuilder
     private function hasAColumnOfShortCells(array $bodyRows, array $columns): bool
     {
         foreach ($columns as $anchorIndex) {
-            $lengths = [];
-            foreach ($bodyRows as $cells) {
-                if (isset($cells[$anchorIndex])) {
-                    $lengths[] = mb_strlen($cells[$anchorIndex]->text);
-                }
-            }
+            $hasCells = array_column($bodyRows, $anchorIndex) !== [];
 
-            if ($lengths !== [] && array_sum($lengths) / count($lengths) <= self::MAX_MEAN_LENGTH_OF_SHORT_CELLS) {
+            if ($hasCells && $this->meanLength($bodyRows, $anchorIndex) <= self::MAX_MEAN_LENGTH_OF_SHORT_CELLS) {
                 return true;
             }
         }
