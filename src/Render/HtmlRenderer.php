@@ -13,6 +13,7 @@ use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
 use PdfReader\Document\TocEntry;
 use PdfReader\Layout\NumericShare;
+use PdfReader\Profile\Conventions;
 use PdfReader\Structure\AmountText;
 use PdfReader\Structure\HeadingNumber;
 use PdfReader\Structure\ListMarker;
@@ -35,6 +36,18 @@ final readonly class HtmlRenderer implements Renderer
      * without punctuation). The longest label of an amount table in the corpora has 119 characters.
      */
     private const MAX_ROW_LABEL_LENGTH_IN_CHARACTERS = 130;
+
+    /** A full-time equivalent ("+3.0 FTE") is a unit of the amounts in a table of positions, besides the currencies. */
+    private const FULL_TIME_EQUIVALENT_UNIT = 'FTE';
+
+    /** A line of a cell as a list item: the bullet in front, then the text. */
+    private const LEADING_BULLET_PATTERN = '/^\s*' . ListMarker::BULLET . '\s*/u';
+
+    /** An amount with a second one behind it in parentheses: "18'000 CHF (-0.15 FTE)". */
+    private const AMOUNT_WITH_PARENTHESES_PATTERN = '/^([^()]+?)\s*\(([^()]+)\)$/u';
+
+    /** A line that stands for no amount in a cell of several amounts. */
+    private const DASH_LINE_PATTERN = '/^[\-–—]$/u';
 
     /**
      * @param ?ReferenceLinker $referenceLinker project links in the text, for example a business number to its page
@@ -169,7 +182,7 @@ final readonly class HtmlRenderer implements Renderer
     /**
      * The first column of a table of amounts labels the amounts, whatever else stands in it (a paragraph that the table
      * reading took in as a row). A table of amounts: at least 40 % of the filled cells right of the first column, below
-     * the header row, are numbers without letters.
+     * the header row, are amounts, see isCellOfAmounts().
      *
      * @param list<TableRow> $rows
      */
@@ -182,12 +195,46 @@ final readonly class HtmlRenderer implements Renderer
             foreach ($row->header ? [] : array_slice($row->cells, 1) as $cell) {
                 if (!$cell->isEmpty()) {
                     ++$filledCells;
-                    $numberCells += AmountText::isNumberWithoutLetters($cell->text) ? 1 : 0;
+                    $numberCells += $this->isCellOfAmounts($cell->text) ? 1 : 0;
                 }
             }
         }
 
         return $filledCells > 0 && $numberCells / $filledCells >= NumericShare::MIN_SHARE_OF_A_TABLE_OF_AMOUNTS;
+    }
+
+    /**
+     * A number without letters, or one amount per line: with a currency word, "Mio." or FTE, as a list item and with a
+     * second amount in parentheses or not; a dash may stand on a line of its own. A line with any other word makes the
+     * cell text ("Total 6.0 Mio. CHF"). Only the row headers are decided by this, the readers have their own measure.
+     */
+    private function isCellOfAmounts(string $text): bool
+    {
+        if (AmountText::isNumberWithoutLetters($text)) {
+            return true;
+        }
+
+        $conventions = new Conventions();
+        $amounts = new AmountText(new Conventions(currencyWords: [...$conventions->currencyWords, self::FULL_TIME_EQUIVALENT_UNIT]));
+        $hasAmount = false;
+
+        foreach (explode("\n", $text) as $line) {
+            $line = trim((string) preg_replace(self::LEADING_BULLET_PATTERN, '', $line));
+
+            if (preg_match(self::DASH_LINE_PATTERN, $line) === 1) {
+                continue;
+            }
+
+            $parts = preg_match(self::AMOUNT_WITH_PARENTHESES_PATTERN, $line, $matches) === 1 ? [$matches[1], $matches[2]] : [$line];
+
+            if (array_filter($parts, static fn(string $part): bool => !$amounts->isAmount($part)) !== []) {
+                return false;
+            }
+
+            $hasAmount = true;
+        }
+
+        return $hasAmount;
     }
 
     /**

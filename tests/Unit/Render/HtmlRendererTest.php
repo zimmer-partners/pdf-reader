@@ -461,6 +461,39 @@ final class HtmlRendererTest extends TestCase
         self::assertSame(2, substr_count($html, '<th scope="row">'));
     }
 
+    #[DataProvider('amountsWithAUnit')]
+    public function testATableOfAmountsWithAUnitKeepsItsRowHeaders(string $amount): void
+    {
+        $html = $this->renderBlocks([TextBlock::table([
+            new TableRow([new TableCell(str_repeat('Wort ', 16) . 'Ende.'), new TableCell($amount), new TableCell($amount)]),
+        ])]);
+
+        self::assertStringContainsString('<th scope="row">', $html);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function amountsWithAUnit(): array
+    {
+        return [
+            'francs' => ["10'000 CHF"],
+            'millions of francs' => ['8.0 Mio. CHF'],
+            'full-time equivalents' => ['+3.0 FTE'],
+            'a second amount in parentheses' => ['18\'000 CHF (-0.1575 FTE)'],
+            'several lines, one of them a dash' => ["• +5.1 FTE\n-0.9 FTE\n-"],
+        ];
+    }
+
+    public function testACellThatNamesAnAmountAmongWordsIsNoAmount(): void
+    {
+        $html = $this->renderBlocks([TextBlock::table([
+            new TableRow([new TableCell(str_repeat('Wort ', 16) . 'Ende.'), new TableCell("• Total 6.0 Mio. CHF\nPartner: offen"), new TableCell("-\n-")]),
+        ])]);
+
+        self::assertStringNotContainsString('scope="row"', $html);
+    }
+
     public function testNumbersTheTableRegionsOfADocument(): void
     {
         $table = TextBlock::table([new TableRow([new TableCell('Phase'), new TableCell('2026')])]);
