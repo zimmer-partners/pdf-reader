@@ -56,7 +56,7 @@ $profile = Profile::standard(new Conventions(businessNumberPattern: '\d{4}\/\d{3
 
 Words are quoted, so they may contain characters of regular expressions. An invalid value throws an `InvalidArgumentException`.
 
-**Cache version.** With the default conventions the profile version is `8`; with other conventions it is `8+<fingerprint>`, so cached results of different conventions never mix. A project that builds a profile by hand gives it its own version (see `Profile::withIdentity()`).
+**Cache version.** With the default conventions the profile version is `9`; with other conventions it is `9+<fingerprint>`, so cached results of different conventions never mix. A project that builds a profile by hand gives it its own version (see `Profile::withIdentity()`).
 
 **Not part of the conventions:** the lettered headings ("A.", "B."), the texts of the renderers (they are German and fixed for now) and the number values themselves. A space separates thousands, too; a number with spaces has one kind of space and no other separator.
 
