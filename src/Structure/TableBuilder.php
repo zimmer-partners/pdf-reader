@@ -553,7 +553,8 @@ final class TableBuilder
      * The indentation level of the first segment of every row, or null when the first segments are a column like the
      * others (they all start at one left edge, or the last segments do not share a right edge). A first segment at the
      * left edge of a later column belongs to that column and is no indentation level; the right edges of a header row
-     * do not count (a left-aligned "Betrag" over right-aligned amounts).
+     * do not count (a left-aligned "Betrag" over right-aligned amounts). Numbers that stand beside each other in
+     * different rows are two columns, not indented labels: the margin number in one row, the amount alone in the next.
      *
      * @param list<TableLine> $rowLines
      * @param list<TableLine> $tabularRows
@@ -566,7 +567,8 @@ final class TableBuilder
         $bodyTabularRows = array_filter($tabularRows, static fn(TableLine $line): bool => !$hasHeader || $line !== $rowLines[0]);
         $lastRights = array_map(static fn(TableLine $line): float => $line->segments[array_key_last($line->segments)]->right, $bodyTabularRows);
 
-        if (count($this->clusterStarts($firstLefts)) < 2 || $lastRights === [] || max($lastRights) - min($lastRights) > self::ANCHOR_TOLERANCE) {
+        if (count($this->clusterStarts($firstLefts)) < 2 || $lastRights === [] || max($lastRights) - min($lastRights) > self::ANCHOR_TOLERANCE
+            || $this->startWithNumbersBesideEachOther($bodyTabularRows)) {
             return null;
         }
 
@@ -589,6 +591,23 @@ final class TableBuilder
 
             return min(TableCell::MAX_INDENT, $level);
         }, $rowLines);
+    }
+
+    /**
+     * @param array<TableLine> $rows
+     *
+     * @return bool whether two rows start with numbers of which one ends left of where the other begins
+     */
+    private function startWithNumbersBesideEachOther(array $rows): bool
+    {
+        $numbers = array_filter(
+            array_map(static fn(TableLine $line): LayoutRun => $line->segments[0], $rows),
+            fn(LayoutRun $segment): bool => $this->amountText->isAmount($segment->text),
+        );
+
+        return $numbers !== []
+            && max(array_map(static fn(LayoutRun $segment): float => $segment->left, $numbers))
+                > min(array_map(static fn(LayoutRun $segment): float => $segment->right, $numbers));
     }
 
     /**

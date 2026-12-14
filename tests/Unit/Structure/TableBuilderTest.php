@@ -246,6 +246,21 @@ final class TableBuilderTest extends TestCase
         ]));
     }
 
+    public function testAmountsOfRowsWithoutAMarginNumberStayInTheColumnOfTheAmounts(): void
+    {
+        // Budget 2027 of Basel-Stadt, page 130: the explanations of the deviations, a margin number in some rows only.
+        $rows = $this->builder()->build([
+            $this->row([['1', 77.0, 85.0], ['-8.8', 98.0, 122.0], ['Der weitere Anstieg der Anzahl Schülerinnen und Schüler', 149.0, 808.0]]),
+            $this->row([['-4.6', 98.0, 122.0], ['Die Umsetzung des vom Grossen Rat beschlossenen Pakets', 149.0, 808.0]]),
+            $this->row([['-0.7', 98.0, 122.0], ['Das Budget 2027 wurde um den Teuerungsausgleich erhöht.', 149.0, 808.0]]),
+            $this->row([['2', 77.0, 85.0], ['-3.7', 98.0, 122.0], ['Die Umsetzung des Massnahmenpakets zur Weiterentwicklung', 149.0, 808.0]]),
+        ]);
+
+        self::assertNotNull($rows);
+        self::assertSame(['1', '', '', '2'], array_map(static fn(TableRow $row): string => $row->cells[0]->text, $rows));
+        self::assertSame(['-8.8', '-4.6', '-0.7', '-3.7'], array_map(static fn(TableRow $row): string => $row->cells[1]->text, $rows));
+    }
+
     public function testRefusesTheCellsOfSeveralColumnsInOneSegment(): void
     {
         self::assertNull($this->builder()->build([
