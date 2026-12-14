@@ -19,3 +19,6 @@ zh-p1-uebersicht	zh-budgetentwurf-2027	1	2	Numbers with a space as thousands sep
 zh-p3-budgetkredite	zh-budgetentwurf-2027	3	1	One value column, headings of groups without values, a label that runs over two lines
 zh-p6-budgetkredite	zh-budgetentwurf-2027	6	1	Same layout, rows for funds, zero values
 zh-p9-budgetkredite	zh-budgetentwurf-2027	9	1	Same layout with notes on performance indicators between the rows
+bs-p49-abweichungen	bs-budget-2027	49	0	Explaining list of margin numbers with amounts; the second list of the page is not part of it
+bs-p35-abweichungen	bs-budget-2027	35	0	Explaining list without amounts on top of the page, explains the table of page 34
+bl-p208-abweichungen	bl-afp-2027-2030	208	0	Explaining list without amounts below the Erfolgsrechnung

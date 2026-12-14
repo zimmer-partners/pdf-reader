@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Profile;
 
 use InvalidArgumentException;
+use PdfReader\Document\TableCell;
 use PdfReader\Profile\Conventions;
 use PdfReader\Profile\Profile;
+use PdfReader\Structure\DocumentStructurer;
+use PdfReader\Structure\ExplainingListDetector;
 use PdfReader\Structure\FigureHintInserter;
 use PdfReader\Structure\FootnoteExtractor;
 use PdfReader\Structure\GroupedAmountListDetector;
@@ -23,6 +26,7 @@ use PdfReader\Structure\TextCellTableDetector;
 use PdfReader\Structure\TableOfContentsDetector;
 use PdfReader\Structure\TitleExtractor;
 use PdfReader\Structure\VectorFigureStage;
+use PdfReader\Tests\Support\LayoutBuilder;
 use PHPUnit\Framework\TestCase;
 
 final class ProfileTest extends TestCase
@@ -38,12 +42,34 @@ final class ProfileTest extends TestCase
             TextCellTableDetector::class,
             GroupedAmountListDetector::class,
             TableDetector::class,
+            ExplainingListDetector::class,
             VectorFigureStage::class,
             ListDetector::class,
             ParagraphBuilder::class,
             FigureHintInserter::class,
             TitleExtractor::class,
         ], $this->classNamesOf(Profile::standard()));
+    }
+
+    public function testTheStandardProfileReadsTheListThatExplainsTheMarginNumbersAsATable(): void
+    {
+        $layout = LayoutBuilder::layout([LayoutBuilder::page([
+            LayoutBuilder::lineWithRuns([['30 Personalaufwand', 85.0, 300.0], ['-6’302.4', 500.0, 560.0], ['-6’492.8', 700.0, 760.0], ['1', 816.0, 824.0]], 300.0),
+            LayoutBuilder::lineWithRuns([['31 Sachaufwand', 85.0, 300.0], ['-1’897.2', 500.0, 560.0], ['-1’719.9', 700.0, 760.0], ['2', 816.0, 824.0]], 319.0),
+            LayoutBuilder::lineWithRuns([['42 Entgelte', 85.0, 300.0], ['953.4', 515.0, 560.0], ['955.8', 715.0, 760.0]], 338.0),
+            LayoutBuilder::lineWithRuns([['Wichtigste Abweichungen (in 1’000 Franken):', 85.0, 366.0]], 500.0),
+            LayoutBuilder::lineWithRuns([['1', 85.0, 93.0], ['-190.4 Die Erhöhung betrifft im Wesentlichen die Bera-', 106.0, 816.0]], 519.0),
+            LayoutBuilder::lineWithRuns([['tung für den Datenschutz.', 157.0, 502.0]], 538.0),
+            LayoutBuilder::lineWithRuns([['2', 85.0, 93.0], ['+177.3 Für die räumliche Zusammenführung.', 106.0, 816.0]], 557.0),
+        ])]);
+
+        $blocks = DocumentStructurer::forProfile(Profile::standard())->structure($layout)->blocks;
+        $lastRow = $blocks[array_key_last($blocks)]->rows[1] ?? null;
+
+        self::assertSame(
+            ['2', '+177.3', 'Für die räumliche Zusammenführung.'],
+            array_map(static fn(TableCell $cell): string => $cell->text, $lastRow->cells ?? []),
+        );
     }
 
     public function testRefusesANameThatIsNotValidUtf8(): void
@@ -72,16 +98,16 @@ final class ProfileTest extends TestCase
         $profile = Profile::standard();
 
         self::assertSame('standard', $profile->name);
-        self::assertSame('10', $profile->version);
+        self::assertSame('11', $profile->version);
     }
 
     public function testTheStandardProfileCarriesTheDefaultConventionsAndKeepsItsVersion(): void
     {
         $profile = Profile::standard();
 
-        self::assertSame('10', $profile->version);
+        self::assertSame('11', $profile->version);
         self::assertEquals(new Conventions(), $profile->conventions);
-        self::assertSame('10', Profile::standard(new Conventions())->version);
+        self::assertSame('11', Profile::standard(new Conventions())->version);
     }
 
     public function testOtherConventionsGiveTheStandardProfileAVersionOfTheirOwn(): void
@@ -89,7 +115,7 @@ final class ProfileTest extends TestCase
         $english = Profile::standard(new Conventions(pageWord: 'Page'));
         $swedish = Profile::standard(new Conventions(pageWord: 'Sida'));
 
-        self::assertStringStartsWith('10+', $english->version);
+        self::assertStringStartsWith('11+', $english->version);
         self::assertNotSame($english->version, $swedish->version);
         self::assertNotSame(Profile::standard()->version, $english->version);
     }

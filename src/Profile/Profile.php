@@ -6,6 +6,8 @@ namespace PdfReader\Profile;
 
 use InvalidArgumentException;
 use PdfReader\Structure\AmountText;
+use PdfReader\Structure\ExplainingListDetector;
+use PdfReader\Structure\ExplainingListFinder;
 use PdfReader\Structure\FigureFilter;
 use PdfReader\Structure\FigureHintInserter;
 use PdfReader\Structure\FootnoteExtractor;
@@ -40,7 +42,7 @@ use PdfReader\Structure\VectorFigureStage;
 final readonly class Profile
 {
     public const STANDARD_NAME = 'standard';
-    public const STANDARD_VERSION = '10';
+    public const STANDARD_VERSION = '11';
 
     /**
      * @param list<StructureStage> $stages      in the order they run
@@ -73,7 +75,8 @@ final readonly class Profile
      * lines of quoted texts right after it (the notes of a quoted text are gone by then); TextCellTableDetector reads the
      * regions of text cells that the column analysis found (a synopsis) as tables before TableDetector sees
      * their lines, and so does GroupedAmountListDetector with the grouped lists of amounts; TableDetector runs before
-     * ListDetector, so that the lines of a table never become list items or paragraphs. VectorFigureStage runs after
+     * ListDetector, so that the lines of a table never become list items or paragraphs. ExplainingListDetector runs
+     * after TableDetector, because it reads the margin numbers of the finished tables. VectorFigureStage runs after
      * TableDetector, whose tables carry their box (a table decides over the drawing around it), and before ListDetector
      * and ParagraphBuilder, so that the labels of a graphic never become list items or paragraphs. FigureHintInserter
      * needs the finished blocks and their pages (it also places the hints of graphics without text), and TitleExtractor
@@ -98,6 +101,7 @@ final readonly class Profile
             new TextCellTableDetector(new TextCellRegionFinder(new TextCellRows($lineJoiner))),
             new GroupedAmountListDetector(new GroupedAmountListFinder(new AmountText($conventions))),
             new TableDetector(new TableBuilder($lineJoiner, $conventions)),
+            new ExplainingListDetector(new ExplainingListFinder()),
             new VectorFigureStage($conventions),
             new ListDetector($lineJoiner),
             new ParagraphBuilder($lineJoiner),
