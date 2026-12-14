@@ -261,6 +261,23 @@ final class TableBuilderTest extends TestCase
         self::assertSame(['-8.8', '-4.6', '-0.7', '-3.7'], array_map(static fn(TableRow $row): string => $row->cells[1]->text, $rows));
     }
 
+    public function testKeepsTheOrderOfTheColumnsWhenATextReachesIntoOne(): void
+    {
+        // Budget 2027 of Basel-Landschaft, page 184: the text of a footnote ends at the right edge of a column.
+        $rows = $this->builder()->build([
+            $this->row([['Steueranteil', 20.0, 110.0], ['13.320', 460.0, 500.0], ['11.727', 560.0, 600.0]]),
+            $this->row([['Ergänzungssteuer', 20.0, 140.0], ['8.182', 468.0, 500.0], ['6.000', 568.0, 600.0]]),
+            $this->row([['Transferaufwand', 20.0, 130.0], ['13.132', 460.0, 500.0], ['20.583', 560.0, 600.0]]),
+            $this->row([['Transfers (netto)', 20.0, 135.0], ['1.885', 468.0, 500.0], ['2.583', 568.0, 600.0]]),
+            $this->row([['1', 20.0, 28.0], ['Der Kanton erhebt von den Personen eine Kirchensteuer', 40.0, 560.0]]),
+            $this->continuation([['Landeskirchen. Nach Abzug einer Provision geht sie weiter.', 40.0, 600.0]]),
+        ]);
+
+        self::assertNotNull($rows);
+        self::assertSame('13.320', $rows[0]->cells[1]->text);
+        self::assertSame('11.727', $rows[0]->cells[2]->text);
+    }
+
     public function testRefusesTheCellsOfSeveralColumnsInOneSegment(): void
     {
         self::assertNull($this->builder()->build([

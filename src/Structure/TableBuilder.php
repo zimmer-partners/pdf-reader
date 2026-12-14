@@ -756,7 +756,9 @@ final class TableBuilder
     }
 
     /**
-     * The anchors that received cells, ordered by the mean left edge of their cells (the label column first).
+     * The anchors that received cells, ordered by the middle left edge of their cells (the label column first). The
+     * middle one, not the mean: a long text that ends at the right edge of a column is a cell of it and starts far to
+     * its left, which must not swap the column with its neighbour.
      *
      * @param list<array<int, LayoutRun>> $cellsByRow
      *
@@ -771,10 +773,14 @@ final class TableBuilder
             }
         }
 
-        $meanLefts = array_map(static fn(array $lefts): float => array_sum($lefts) / count($lefts), $leftsByAnchor);
-        asort($meanLefts);
+        $middleLefts = array_map(static function (array $lefts): float {
+            sort($lefts);
 
-        return array_keys($meanLefts);
+            return $lefts[intdiv(count($lefts), 2)];
+        }, $leftsByAnchor);
+        asort($middleLefts);
+
+        return array_keys($middleLefts);
     }
 
     /**
