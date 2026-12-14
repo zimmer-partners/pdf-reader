@@ -1,0 +1,301 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Structure;
+
+use PdfReader\Document\CellAlignment;
+use PdfReader\Document\TableCell;
+use PdfReader\Document\TableRow;
+use PdfReader\Document\TextBlock;
+use PdfReader\Layout\LayoutLine;
+use PdfReader\Structure\ExplainingListDetector;
+use PdfReader\Structure\ExplainingListFinder;
+use PdfReader\Structure\FlowItem;
+use PdfReader\Structure\MarginNumbers;
+use PdfReader\Structure\StructureDraft;
+use PdfReader\Tests\Support\LayoutBuilder;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Small made up pages with the positions of the lists "Wichtigste Abweichungen" of the Basel budget (PDF page 49) and
+ * of the notes of the AFP of Basel-Landschaft.
+ */
+final class ExplainingListDetectorTest extends TestCase
+{
+    public function testReadsAListThatExplainsTheMarginNumbersAsATable(): void
+    {
+        $result = $this->detect([
+            $this->margin(['1', '2'], 0),
+            $this->text('Wichtigste Abweichungen (in 1’000 Franken):', 85.0, 549.0),
+            $this->entry('1', '-190.4 Die Erhöhung betrifft im Wesentlichen die departementale Bera-', 106.0, 567.0),
+            $this->text('tung für den Datenschutz.', 157.0, 585.0),
+            $this->entry('2', '+177.3 Für die räumliche Zusammenführung.', 106.0, 603.0),
+            $this->text('Investitionsrechnung', 91.0, 660.0),
+        ]);
+
+        self::assertSame([
+            'table',
+            'Wichtigste Abweichungen (in 1’000 Franken):',
+            'table: 1 | -190.4 | Die Erhöhung betrifft im Wesentlichen die departementale Beratung für den Datenschutz.'
+            . ' / 2 | +177.3 | Für die räumliche Zusammenführung.',
+            'Investitionsrechnung',
+        ], $this->describe($result));
+    }
+
+    public function testTheCellsAreNeitherBoldNorAHeaderAndTheAmountIsRightAligned(): void
+    {
+        $result = $this->detect([$this->margin(['1'], 0), $this->entry('1', '-2.5 Die Abweichung.', 106.0, 567.0)]);
+        $table = $result->items[1];
+
+        self::assertEquals(
+            [new TableRow([new TableCell('1'), new TableCell('-2.5', CellAlignment::Right), new TableCell('Die Abweichung.')])],
+            $table->block->rows ?? [],
+        );
+        self::assertNotNull($table->bounds());
+    }
+
+    public function testAListWithoutAmountsGivesTwoColumns(): void
+    {
+        $result = $this->detect([
+            $this->margin(['1', '2'], 0),
+            $this->entry('1', 'Das ZBE stellt den Zielpfad dar. Das Wachstum ist', 157.0, 567.0),
+            $this->text('auf die Teuerung zurückzuführen.', 157.0, 585.0),
+            $this->entry('2', 'Der Kanton muss mehr leisten.', 157.0, 603.0),
+        ]);
+
+        self::assertSame(
+            'table: 1 | Das ZBE stellt den Zielpfad dar. Das Wachstum ist auf die Teuerung zurückzuführen. / 2 | Der Kanton muss mehr leisten.',
+            $this->describe($result)[1],
+        );
+    }
+
+    public function testAnAmountAndItsTextCanBeTwoRuns(): void
+    {
+        $result = $this->detect([
+            $this->margin(['1'], 0),
+            LayoutBuilder::lineWithRuns([['1', 85.0, 93.0], ['-2.5', 106.0, 130.0], ['Die Abweichung resultiert.', 157.0, 816.0]], 875.0),
+            $this->text('Details im Kapitel 5.1.', 157.0, 893.0),
+        ]);
+
+        self::assertSame('table: 1 | -2.5 | Die Abweichung resultiert. Details im Kapitel 5.1.', $this->describe($result)[1]);
+    }
+
+    public function testANumberThatSharesItsRunWithTheTextStartsAnEntry(): void
+    {
+        $result = $this->detect([
+            $this->margin(['9', '10'], 0),
+            $this->entry('9', 'Die Veränderungsraten.', 111.0, 617.0),
+            $this->text('10 Auf den Steuern juristischer Personen wird ein Zuschlag', 85.0, 635.0),
+            $this->text('erhoben.', 111.0, 653.0),
+        ]);
+
+        self::assertSame(
+            'table: 9 | Die Veränderungsraten. / 10 | Auf den Steuern juristischer Personen wird ein Zuschlag erhoben.',
+            $this->describe($result)[1],
+        );
+    }
+
+    public function testAnAmountWithoutANumberBelowAOneLineEntryIsNotItsText(): void
+    {
+        $result = $this->detect([
+            $this->margin(['2'], 0),
+            $this->entry('2', '+33.0 Vergleiche Fussnote 1.', 106.0, 567.0),
+            LayoutBuilder::lineWithRuns([['-3.4', 106.0, 130.0], ['Beim Beitrag.', 157.0, 816.0]], 585.0),
+        ]);
+
+        self::assertSame(['table', 'table: 2 | +33.0 | Vergleiche Fussnote 1.', '-3.4 Beim Beitrag.'], $this->describe($result));
+    }
+
+    public function testALineFurtherBelowIsNoContinuation(): void
+    {
+        $result = $this->detect([
+            $this->margin(['1'], 0),
+            $this->entry('1', 'Erste Zeile.', 157.0, 567.0),
+            $this->text('zweite Zeile.', 157.0, 585.0),
+            $this->text('Ein Absatz weit darunter.', 157.0, 660.0),
+        ]);
+
+        self::assertSame('Ein Absatz weit darunter.', $this->describe($result)[2]);
+    }
+
+    public function testAListOnTheNextPageExplainsTheTableOfThePageBefore(): void
+    {
+        $result = $this->detectOnPages([
+            [$this->margin(['1'], 0)],
+            [$this->entry('1', 'Die Erklärung.', 157.0, 193.0)],
+        ]);
+
+        self::assertSame(['table', 'table: 1 | Die Erklärung.'], $this->describe($result));
+        self::assertSame(1, $result->items[1]->pageIndex);
+    }
+
+    public function testFootnotesBelowATableWithoutMarginNumbersAreLeftAlone(): void
+    {
+        $this->assertLeftAlone([
+            $this->table([['Indikator', '7’700']], 0),
+            $this->text('1 Kennzahlen werden seit 2024 neu erhoben.', 85.0, 748.0),
+        ]);
+    }
+
+    public function testARunWithANumberThatIsNoMarginNumberIsLeftAlone(): void
+    {
+        $this->assertLeftAlone([
+            $this->margin(['1'], 0),
+            $this->entry('1', 'Erstens.', 157.0, 567.0),
+            $this->entry('2', 'Zweitens.', 157.0, 585.0),
+        ]);
+    }
+
+    public function testATableTwoPagesBeforeIsNotExplained(): void
+    {
+        $draft = $this->draftOfPages([
+            [$this->margin(['1'], 0)],
+            [$this->text('Ein Satz.', 85.0, 193.0)],
+            [$this->entry('1', 'Die Erklärung.', 157.0, 193.0)],
+        ]);
+
+        self::assertSame($draft, $this->detector()->apply($draft));
+    }
+
+    public function testANumberedListWithoutATableBeforeItIsLeftAlone(): void
+    {
+        $this->assertLeftAlone([
+            $this->entry('1', 'Erstens.', 157.0, 567.0),
+            $this->entry('2', 'Zweitens.', 157.0, 585.0),
+        ]);
+    }
+
+    public function testMarginNumbersMayBeFollowedByATabLetter(): void
+    {
+        self::assertSame([1, 2], MarginNumbers::of($this->tableBlock([['Aufwand', '1'], ['Ertrag', ''], ['Saldo', '2 PD']])));
+    }
+
+    public function testHeaderRowsHoldNoMarginNumbers(): void
+    {
+        $table = TextBlock::table([
+            new TableRow([new TableCell('in Franken'), new TableCell('B27/R25')], true),
+            new TableRow([new TableCell('Aufwand'), new TableCell('3')]),
+        ]);
+
+        self::assertSame([3], MarginNumbers::of($table));
+    }
+
+    public function testAColumnOfAmountsHoldsNoMarginNumbers(): void
+    {
+        self::assertSame([], MarginNumbers::of($this->tableBlock([['Aufwand', '3.0%']])));
+        self::assertSame([], MarginNumbers::of($this->tableBlock([['Aufwand', '1'], ['Ertrag', '23 456']])));
+    }
+
+    /**
+     * @param list<string> $numbers
+     */
+    private function margin(array $numbers, int $pageIndex): FlowItem
+    {
+        $rows = array_map(
+            static fn(string $number): TableRow => new TableRow([
+                new TableCell('Aufwand'),
+                new TableCell('-1.0', CellAlignment::Right),
+                new TableCell($number, CellAlignment::Right),
+            ]),
+            $numbers,
+        );
+        \assert($rows !== []);
+
+        return FlowItem::ofBlock(TextBlock::table($rows), $pageIndex, LayoutBuilder::PAGE_HEIGHT);
+    }
+
+    /**
+     * @param non-empty-list<array{string, string}> $cells
+     */
+    private function tableBlock(array $cells): TextBlock
+    {
+        return TextBlock::table(array_map(static fn(array $row): TableRow => new TableRow([new TableCell($row[0]), new TableCell($row[1])]), $cells));
+    }
+
+    /**
+     * @param non-empty-list<array{string, string}> $cells
+     */
+    private function table(array $cells, int $pageIndex): FlowItem
+    {
+        return FlowItem::ofBlock($this->tableBlock($cells), $pageIndex, LayoutBuilder::PAGE_HEIGHT);
+    }
+
+    private function entry(string $number, string $rest, float $restLeft, float $top): LayoutLine
+    {
+        return LayoutBuilder::lineWithRuns([[$number, 85.0, 93.0], [$rest, $restLeft, 816.0]], $top);
+    }
+
+    private function text(string $text, float $left, float $top): LayoutLine
+    {
+        return LayoutBuilder::lineWithRuns([[$text, $left, 816.0]], $top);
+    }
+
+    /**
+     * @param list<FlowItem|LayoutLine> $elements tables and lines of the first page
+     */
+    private function assertLeftAlone(array $elements): void
+    {
+        $draft = $this->draftOfPages([$elements]);
+
+        self::assertSame($draft, $this->detector()->apply($draft));
+    }
+
+    /**
+     * @param list<FlowItem|LayoutLine> $elements
+     */
+    private function detect(array $elements): StructureDraft
+    {
+        return $this->detectOnPages([$elements]);
+    }
+
+    /**
+     * @param list<list<FlowItem|LayoutLine>> $pages
+     */
+    private function detectOnPages(array $pages): StructureDraft
+    {
+        return $this->detector()->apply($this->draftOfPages($pages));
+    }
+
+    /**
+     * @param list<list<FlowItem|LayoutLine>> $pages
+     */
+    private function draftOfPages(array $pages): StructureDraft
+    {
+        $items = [];
+
+        foreach ($pages as $pageIndex => $elements) {
+            foreach ($elements as $element) {
+                $items[] = $element instanceof FlowItem ? $element : FlowItem::ofLine($element, $pageIndex, LayoutBuilder::PAGE_HEIGHT);
+            }
+        }
+
+        return new StructureDraft($items, [], null, count($pages));
+    }
+
+    private function detector(): ExplainingListDetector
+    {
+        return new ExplainingListDetector(new ExplainingListFinder());
+    }
+
+    /**
+     * @return list<string> the text of each line, "table" for a table with margin numbers, the rows of the other tables
+     */
+    private function describe(StructureDraft $draft): array
+    {
+        $describeRow = static fn(TableRow $row): string => implode(' | ', array_map(static fn(TableCell $cell): string => $cell->text, $row->cells));
+
+        return array_map(
+            static function (FlowItem $item) use ($describeRow): string {
+                if ($item->line !== null) {
+                    return $item->line->text;
+                }
+
+                $rows = $item->block->rows ?? [];
+
+                return ($rows[0]->cells[0]->text ?? '') === 'Aufwand' ? 'table' : 'table: ' . implode(' / ', array_map($describeRow, $rows));
+            },
+            $draft->items,
+        );
+    }
+}

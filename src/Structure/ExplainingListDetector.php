@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Structure;
+
+use PdfReader\Document\CellAlignment;
+use PdfReader\Document\TableCell;
+use PdfReader\Document\TableRow;
+use PdfReader\Document\TextBlock;
+
+/**
+ * Reads the lists that explain the margin numbers of a table (ExplainingListFinder) as tables of their own: the number,
+ * the amount when an entry of the list has one, and the text.
+ *
+ * Runs after TableDetector, whose tables hold the margin numbers, and before the stages that turn the remaining lines
+ * into other blocks. A list that TableDetector already read as a table stays as it is.
+ *
+ * @internal Helper of the structure stages, not part of the public API.
+ */
+final class ExplainingListDetector implements StructureStage
+{
+    public function __construct(private readonly ExplainingListFinder $finder) {}
+
+    public function apply(StructureDraft $draft): StructureDraft
+    {
+        $lists = $this->finder->find($draft);
+
+        if ($lists === []) {
+            return $draft;
+        }
+
+        $items = $draft->items;
+
+        // From the last list on, so that the positions of the lists before stay right.
+        foreach (array_reverse($lists) as $list) {
+            $first = $items[$list['start']];
+            \assert($list['lines'] !== [] && $list['rows'] !== []);
+            $table = TextBlock::table($this->buildRows($list['rows']));
+            $block = FlowItem::ofBlock($table, $first->pageIndex, $first->pageHeight, FlowBounds::around($list['lines']), $first->printedPage);
+            array_splice($items, $list['start'], $list['end'] - $list['start'] + 1, [$block]);
+        }
+
+        return $draft->withItems($items);
+    }
+
+    /**
+     * @param non-empty-list<array{string, string, string}> $entries number, amount ('' without one) and text
+     *
+     * @return non-empty-list<TableRow>
+     */
+    private function buildRows(array $entries): array
+    {
+        $hasAmounts = array_any($entries, static fn(array $entry): bool => $entry[1] !== '');
+
+        return array_map(static function (array $entry) use ($hasAmounts): TableRow {
+            [$number, $amount, $text] = $entry;
+            $amountCells = $hasAmounts ? [new TableCell($amount, CellAlignment::Right)] : [];
+
+            return new TableRow([new TableCell($number), ...$amountCells, new TableCell($text)]);
+        }, $entries);
+    }
+}
