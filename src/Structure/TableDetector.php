@@ -24,7 +24,8 @@ use PdfReader\Document\TextBlock;
  * ends before what TableEnd finds: a footnote, a heading or the header of another table. A table never
  * continues over a page break (known limit: it becomes two tables).
  *
- * When the builder refuses a candidate, the next line starts a new one: a stray line on top must not hide the table
+ * When the builder refuses a candidate, ShortenedTable looks for a table above the line that does not fit. Without
+ * one the next line starts a new candidate: a stray line on top must not hide the table
  * below it. A table that starts inside a refused candidate needs a column of amounts, because text set in columns or the
  * captions of a figure line up like a table of short cells (known limit: a table without amounts below a stray line
  * stays text).
@@ -41,10 +42,12 @@ final class TableDetector implements StructureStage
     private const MAX_GROUP_TITLE_LENGTH = 70;
 
     private readonly TableEnd $tableEnd;
+    private readonly ShortenedTable $shortenedTable;
 
     public function __construct(private readonly TableBuilder $builder)
     {
         $this->tableEnd = new TableEnd($builder);
+        $this->shortenedTable = new ShortenedTable($builder);
     }
 
     public function apply(StructureDraft $draft): StructureDraft
@@ -74,6 +77,13 @@ final class TableDetector implements StructureStage
             // there must have a column of amounts.
             if ($rows !== null && $position <= $refusedUntil && !$this->hasAColumnOfAmounts($rows)) {
                 $rows = null;
+            }
+
+            $shortened = $rows === null ? $this->shortenedTable->of($lines) : null;
+
+            if ($shortened !== null) {
+                [$lines, $rows] = $shortened;
+                $lastPosition = $lines[array_key_last($lines)]->position;
             }
 
             if ($rows === null) {

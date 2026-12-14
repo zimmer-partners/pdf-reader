@@ -527,6 +527,175 @@ final class TableDetectorTest extends TestCase
         self::assertCount(5, $result->items[0]->block->rows ?? []);
     }
 
+    public function testKeepsTheTableAboveATotalThatDoesNotFitItsColumns(): void
+    {
+        // The budget of Basel-Stadt for 2027, page 317: the number of the total stands apart from its label, unlike in
+        // the rows above.
+        $result = $this->detect([[
+            LayoutBuilder::lineWithRuns([['in Mio. Franken', 85.0, 141.0], ['2025', 375.0, 393.0], ['2026', 446.0, 464.0], ['2027', 516.0, 534.0, true], ['Abweichungen', 760.0, 814.0]], 987.0, 8.0, 8.0),
+            LayoutBuilder::lineWithRuns([['Rechnung', 356.0, 394.0], ['Budget', 438.0, 464.0], ['Budget', 506.0, 534.0, true], ['B27/B26', 643.0, 675.0], ['B27/R25', 782.0, 814.0]], 1005.0, 8.0, 8.0),
+            LayoutBuilder::lineWithRuns([['411 Anteil Nationalbankgewinn', 85.0, 236.0], ['55.2', 374.0, 393.0], ['44.6', 445.0, 464.0], ['44.6', 516.0, 535.0], ['0.0', 592.0, 606.0], ['0.0%', 652.0, 674.0], ['-10.6', 722.0, 745.0], ['-19.3%', 782.0, 814.0]], 1034.0, 10.0, 10.0),
+            LayoutBuilder::lineWithRuns([['412 Konzessionen', 85.0, 173.0], ['28.3', 374.0, 393.0], ['28.1', 445.0, 464.0], ['28.6', 516.0, 535.0], ['0.5', 592.0, 606.0], ['1.7%', 652.0, 674.0], ['0.4', 731.0, 745.0], ['1.3%', 792.0, 814.0]], 1053.0, 10.0, 10.0),
+            LayoutBuilder::lineWithRuns([['41', 85.0, 96.0, true], ['Regalien und Konzessionen', 108.0, 245.0, true], ['83.5', 373.0, 393.0, true], ['72.7', 444.0, 464.0, true], ['73.2', 515.0, 535.0, true], ['0.5', 591.0, 605.0, true], ['0.7%', 651.0, 674.0, true], ['-10.3', 721.0, 744.0, true], ['-12.3%', 782.0, 815.0, true]], 1081.0, 10.0, 10.0),
+        ]]);
+
+        self::assertSame([
+            'table: in Mio. Franken | 2025 | 2026 | 2027 |  |  |  | Abweichungen'
+                . ' / Rechnung |  | Budget | Budget |  | B27/B26 |  | B27/R25'
+                . ' / 411 Anteil Nationalbankgewinn | 55.2 | 44.6 | 44.6 | 0.0 | 0.0% | -10.6 | -19.3%'
+                . ' / 412 Konzessionen | 28.3 | 28.1 | 28.6 | 0.5 | 1.7% | 0.4 | 1.3%',
+            '41 Regalien und Konzessionen 83.5 72.7 73.2 0.5 0.7% -10.3 -12.3%',
+        ], $this->describe($result));
+    }
+
+    public function testAShortenedTableEndsBelowTheWholeOfAWrappedRow(): void
+    {
+        // A report of the Universitaetsspital (26.0655.02, page 5): the rows below do not fit, and the label "Sachaufwand
+        // inkl. Finanzaufwand" goes on in the next line, so the table ends below the whole of that row.
+        $result = $this->detect([[
+            LayoutBuilder::lineWithRuns([['In Mio. Franken', 136.0, 262.0, true], ['2025', 495.0, 536.0, true], ['2024', 691.0, 732.0, true]], 213.0, 17.0, 18.0),
+            LayoutBuilder::lineWithRuns([['Gesamtbetrag', 136.0, 251.0, true], ['165,9', 493.0, 539.0], ['156,6', 689.0, 735.0]], 233.0, 17.0, 18.0),
+            LayoutBuilder::lineWithRuns([['Personalaufwand', 136.0, 277.0, true], ['-112,8', 490.0, 541.0], ['-110,9', 686.0, 737.0]], 253.0, 17.0, 18.0),
+            LayoutBuilder::lineWithRuns([['Sachaufwand inkl. Finanzaufwand', 136.0, 408.0, true], ['-59,9', 494.0, 536.0], ['-56,8', 691.0, 733.0]], 272.0, 17.0, 18.0),
+            LayoutBuilder::lineWithRuns([['und Abschreibungen', 136.0, 306.0, true]], 291.0, 17.0, 18.0),
+            LayoutBuilder::lineWithRuns([['EBITDA', 136.0, 202.0, true], ['1,7 (1,0 %)', 473.0, 558.0], ['−3,0 (−1,9 %)', 660.0, 760.0]], 311.0, 17.0, 18.0),
+            LayoutBuilder::lineWithRuns([['Unternehmensergebnis', 136.0, 325.0, true], ['−5,9', 497.0, 530.0], ['−9,8', 694.0, 727.0]], 331.0, 17.0, 18.0),
+        ]]);
+
+        self::assertSame([
+            'table: In Mio. Franken | 2025 | 2024 / Gesamtbetrag | 165,9 | 156,6 / Personalaufwand | -112,8 | -110,9'
+                . ' / Sachaufwand inkl. Finanzaufwand und Abschreibungen | -59,9 | -56,8',
+            'EBITDA 1,7 (1,0 %) −3,0 (−1,9 %)',
+            'Unternehmensergebnis −5,9 −9,8',
+        ], $this->describe($result));
+    }
+
+    public function testAShortenedTableDoesNotCutAWrappedLabel(): void
+    {
+        // The same page, the second line of the label set a little further down than there, so that it is no
+        // continuation line (no page of the corpora holds such a gap). The table must not end between the two.
+        $result = $this->detect([[
+            LayoutBuilder::lineWithRuns([['In Mio. Franken', 136.0, 262.0, true], ['2025', 495.0, 536.0, true], ['2024', 691.0, 732.0, true]], 213.0, 17.0, 18.0),
+            LayoutBuilder::lineWithRuns([['Gesamtbetrag', 136.0, 251.0, true], ['165,9', 493.0, 539.0], ['156,6', 689.0, 735.0]], 233.0, 17.0, 18.0),
+            LayoutBuilder::lineWithRuns([['Personalaufwand', 136.0, 277.0, true], ['-112,8', 490.0, 541.0], ['-110,9', 686.0, 737.0]], 253.0, 17.0, 18.0),
+            LayoutBuilder::lineWithRuns([['Sachaufwand inkl. Finanzaufwand', 136.0, 408.0, true], ['-59,9', 494.0, 536.0], ['-56,8', 691.0, 733.0]], 272.0, 17.0, 18.0),
+            LayoutBuilder::lineWithRuns([['und Abschreibungen', 136.0, 306.0, true]], 301.0, 17.0, 18.0),
+            LayoutBuilder::lineWithRuns([['EBITDA', 136.0, 202.0, true], ['1,7 (1,0 %)', 473.0, 558.0], ['−3,0 (−1,9 %)', 660.0, 760.0]], 311.0, 17.0, 18.0),
+            LayoutBuilder::lineWithRuns([['Unternehmensergebnis', 136.0, 325.0, true], ['−5,9', 497.0, 530.0], ['−9,8', 694.0, 727.0]], 331.0, 17.0, 18.0),
+        ]]);
+
+        self::assertSame([
+            'table: In Mio. Franken | 2025 | 2024 / Gesamtbetrag | 165,9 | 156,6 / Personalaufwand | -112,8 | -110,9',
+            'Sachaufwand inkl. Finanzaufwand -59,9 -56,8',
+            'und Abschreibungen',
+            'EBITDA 1,7 (1,0 %) −3,0 (−1,9 %)',
+            'Unternehmensergebnis −5,9 −9,8',
+        ], $this->describe($result));
+    }
+
+    public function testAShortenedTableTakesNoRowOfFiguresAsItsHeader(): void
+    {
+        // The statutes of the Regio Basiliensis (26.0645.01, page 15): without the header line above it, the bold total
+        // would head the figures of the rows below.
+        $lines = [
+            LayoutBuilder::lineWithRuns([['in CHF', 98.0, 150.0, true], ['BS', 342.0, 361.0, true], ['BL', 441.0, 459.0, true], ['AG', 536.0, 556.0, true], ['JU', 640.0, 656.0, true], ['SO', 733.0, 753.0, true], ['Gesamt', 791.0, 844.0, true]], 640.0, 14.0, 14.0),
+            LayoutBuilder::lineWithRuns([['TOTAL ORK p.a.', 98.0, 220.0, true], ['39’060', 315.0, 361.0, true], ['39’060', 413.0, 459.0, true], ['10’427', 510.0, 556.0, true], ['1’953', 615.0, 650.0, true], ['1’953', 712.0, 749.0, true], ['92’453', 795.0, 845.0, true]], 670.0, 15.0, 14.0),
+            LayoutBuilder::lineWithRuns([['davon', 98.0, 143.0]], 691.0, 15.0, 14.0),
+            LayoutBuilder::lineWithRuns([['ORK-Sekretariat', 98.0, 212.0], ['25’060', 316.0, 361.0], ['25’060', 414.0, 459.0], ['6’427', 520.0, 557.0], ['1’286', 620.0, 656.0], ['1’286', 720.0, 755.0], ['59’119', 796.0, 845.0]], 713.0, 15.0, 14.0),
+            LayoutBuilder::lineWithRuns([['ORK-Kooperationsfonds', 98.0, 265.0], ['14’000', 316.0, 361.0], ['14’000', 413.0, 458.0], ['4’000', 519.0, 556.0], ['667', 633.0, 656.0], ['667', 727.0, 752.0], ['33’334', 796.0, 845.0]], 734.0, 15.0, 14.0),
+            LayoutBuilder::lineWithRuns([['TOTAL 2027-2030', 98.0, 228.0, true], ['156’240', 308.0, 361.0, true], ['156’240', 406.0, 459.0, true], ['41’708', 514.0, 557.0, true], ['7’812', 615.0, 650.0, true], ['7’812', 713.0, 748.0, true], ['369’812', 787.0, 845.0, true]], 764.0, 15.0, 14.0),
+            LayoutBuilder::lineWithRuns([['(bisher6)', 98.0, 158.0], ['(155’152)', 299.0, 361.0], ['(155’152)', 397.0, 459.0], ['(41’508)', 503.0, 557.0], ['(7’744)', 606.0, 652.0], ['(7’744)', 704.0, 750.0], ['(367’300)', 782.0, 845.0]], 788.0, 15.0, 14.0),
+        ];
+
+        self::assertSame($this->textsOf($lines), $this->describe($this->detect([$lines])));
+    }
+
+    public function testAShortenedTableNeedsAmountsBesideItsFirstColumn(): void
+    {
+        // A climate report (26.1326.01, page 15): the measures are numbered and marked, the numbers on the left are the
+        // only figures.
+        $lines = [
+            LayoutBuilder::lineWithRuns([['1', 114.0, 125.0], ['M', 162.0, 177.0], ['MVG2a: Einführung einer Beschaffungspflicht für klimafreundliche Industrie- und', 197.0, 683.0]], 631.0, 14.0, 15.0),
+            LayoutBuilder::lineWithRuns([['Kälteanlagen mit mehr als 3kg Füllmenge Kältemittel', 197.0, 516.0]], 647.0, 14.0, 15.0),
+            LayoutBuilder::lineWithRuns([['1', 114.0, 125.0], ['M', 162.0, 177.0], ['MVG2b: Prüfung und Umsetzung des Ersatzes bestehender Industrie- und Kälte-', 197.0, 680.0]], 663.0, 14.0, 15.0),
+            LayoutBuilder::lineWithRuns([['anlagen', 197.0, 249.0]], 678.0, 14.0, 15.0),
+            LayoutBuilder::lineWithRuns([['1', 114.0, 125.0], ['M', 162.0, 177.0], ['MVG2c: Installation von Leckageerkennungssystemen bei grossen Anlagen', 197.0, 642.0]], 695.0, 14.0, 15.0),
+            LayoutBuilder::lineWithRuns([['1', 114.0, 125.0], ['Z', 163.0, 175.0], ['VG3: Der Unterhalt von Grünflächen und Sportanlagen erfolgt 2030 lokal emissi-', 197.0, 680.0]], 718.0, 14.0, 15.0),
+            LayoutBuilder::lineWithRuns([['onsfrei.', 197.0, 245.0]], 734.0, 14.0, 15.0),
+            LayoutBuilder::lineWithRuns([['1', 114.0, 125.0], ['M', 162.0, 177.0], ['MVG3: End-of-Life-Ersatz aller fossilen Geräte für den Unterhalt von Grünflächen', 197.0, 683.0]], 750.0, 14.0, 15.0),
+            LayoutBuilder::lineWithRuns([['und Sportanlagen durch lokal emissionsfreie Alternativen', 197.0, 542.0]], 765.0, 14.0, 15.0),
+            LayoutBuilder::lineWithRuns([['2', 114.0, 125.0], ['Z', 163.0, 175.0], ['VG4: Der Wärme- und Stromverbrauch der Verwaltung sinkt weiter.', 197.0, 604.0], ['k.A.', 734.0, 761.0]], 782.0, 14.0, 15.0),
+        ];
+
+        self::assertSame($this->textsOf($lines), $this->describe($this->detect([$lines])));
+    }
+
+    public function testTheAxisOfAChartBesideRunningTextMakesNoShortenedTable(): void
+    {
+        // The finance plan of Basel-Landschaft, page 34: the numbers are the axis of a bar chart, beside them a list of
+        // strengths in running text.
+        $lines = [
+            LayoutBuilder::lineWithRuns([['Strassenverkehrsunfälle mit Personenschaden 2024,', 85.0, 348.0, true], ['unter dem schweizerischen Mittelwert).', 480.0, 719.0]], 497.0, 11.0, 17.0),
+            LayoutBuilder::lineWithRuns([['pro 1\'000 Einwohner/innen', 85.0, 213.0], ['– Die Prävention in den Bereichen der Jugendgewalt', 468.0, 791.0]], 514.0, 14.0, 17.0),
+            LayoutBuilder::lineWithRuns([['3,5', 96.0, 109.0], ['und -kriminalität, Cyberkriminalität und auch im Bereich', 480.0, 813.0]], 538.0, 14.0, 17.0),
+            LayoutBuilder::lineWithRuns([['der Bedrohungen soll ausgebaut und weiterentwickelt', 480.0, 808.0]], 555.0, 14.0, 17.0),
+            LayoutBuilder::lineWithRuns([['3,0', 96.0, 109.0], ['werden.', 480.0, 533.0]], 570.0, 14.0, 17.0),
+            LayoutBuilder::lineWithRuns([['2,5', 96.0, 109.0], ['– Die Bekämpfung der Kriminalität in sämtlichen', 468.0, 762.0]], 596.0, 14.0, 17.0),
+            LayoutBuilder::lineWithRuns([['Bereichen soll ausgebaut und verbessert werden.', 480.0, 785.0]], 613.0, 14.0, 17.0),
+            LayoutBuilder::lineWithRuns([['2,0', 96.0, 109.0], ['Dies auch in Bereichen, die bisher kaum aktiv bearbei-', 480.0, 804.0]], 630.0, 14.0, 17.0),
+            LayoutBuilder::lineWithRuns([['tet werden konnten wie Ausbeutung der Arbeitskraft,', 480.0, 803.0]], 648.0, 14.0, 17.0),
+            LayoutBuilder::lineWithRuns([['1,5', 96.0, 109.0], ['niederschwellige Wirtschaftskriminalität oder auch', 480.0, 783.0]], 661.0, 14.0, 17.0),
+            LayoutBuilder::lineWithRuns([['1,0', 96.0, 109.0], ['Tier- und Umweltschutz.', 480.0, 625.0]], 682.0, 14.0, 17.0),
+            LayoutBuilder::lineWithRuns([['– Die sicherheitspolitische Lage wird zunehmend', 468.0, 768.0]], 706.0, 14.0, 17.0),
+            LayoutBuilder::lineWithRuns([['0,5', 96.0, 109.0], ['komplexer und dynamischer. Globale Machtkonflikte,', 480.0, 800.0]], 721.0, 14.0, 17.0),
+            LayoutBuilder::lineWithRuns([['hybride Bedrohungen (Cyberangriffe, Desinformation,', 480.0, 803.0]], 740.0, 14.0, 17.0),
+            LayoutBuilder::lineWithRuns([['0,0', 96.0, 109.0]], 752.0, 9.0, 11.0),
+            LayoutBuilder::lineWithRuns([['Spionage, Sabotage) sowie Störungen kritischer Versor-', 480.0, 809.0]], 758.0, 14.0, 17.0),
+        ];
+
+        // The rows further down were read as a table before shortened tables (not covered here).
+        self::assertSame(array_slice($this->textsOf($lines), 0, 7), array_slice($this->describe($this->detect([$lines])), 0, 7));
+    }
+
+    public function testAShortenedTableHoldsNoSentences(): void
+    {
+        // The budget of Basel-Stadt for 2027, page 99: the explanations below a table, each with its amount. The whole
+        // list is no table yet; a part of it would be one cut out of its list.
+        $lines = [
+            LayoutBuilder::lineWithRuns([['1', 85, 93, true], ['-4.0', 106, 130], ['Die Abfallrechnung wird gemäss Bericht Totalrevision der Abfallverordnung und RR-Beschluss Nr. 25/33/6', 157, 816]], 193.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['vom 4. November 2025 künftig anstatt beim WSU/AUE beim Tiefbauamt geführt und die Entsorgungskos-', 157, 816]], 211.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['ten werden dementsprechend zum Tiefbauamt transferiert.', 157, 526]], 229.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['-0.3', 106, 130], ['Für die Betriebskosten der WC-Anlagen (Energiekosten, externe Reinigungskosten, Reparaturen und Besei-', 157, 816]], 247.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['tigung von Vandalismus), für die Erweiterung des Konzeptes «Nette Toilette» sowie für die Komposttoiletten', 157, 816]], 265.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['benötigt das Tiefbauamt zusätzliche Budgetmittel.', 157, 469]], 282.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['-0.3', 106, 130], ['Das Tiefbauamt verzeichnet einen höheren Materialaufwand im Bereich der Markierungen und Signale.', 157, 816]], 300.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['Dieser wird auf die Projekte weiterverrechnet.', 157, 440]], 318.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['-0.2', 106, 130], ['Im Bereich des Grünflächenunterhalts führen für neu gebaute oder sanierte Grünflächen, auch im Bereich', 157, 816]], 336.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['der Schul- und Sportanlagen des Kantons Basel-Stadt, zusätzliche Leistungen zu einem höheren Mittelbe-', 157, 816]], 354.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['darf. Die Folgekosten beinhalten die Pflege, Erhalt und Reinigung neuer oder sanierter Flächen.', 157, 747]], 372.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['-0.1', 106, 130], ['Die nicht aktivierbaren Projektkosten sowie Folgekosten, welche im Ratschlag für das Projekt Digitale Un-', 157, 816]], 390.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['terstützung der Instandhaltung beim Tiefbauamt (ERP-I) anfallen, werden im Budget 2027 eingestellt.', 157, 786]], 408.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['+0.5', 106, 132], ['Die Position Kostenerlass bei der Allmendverwaltung des Tiefbauamtes wird gemäss Empfehlung der Fi-', 157, 816]], 426.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['nanzkontrolle von Kontengruppe 36 zu Kontengruppe 31 transferiert.', 157, 587]], 444.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['-0.3', 106, 130], ['Beim Amt für Mobilität entsteht ein befristeter höherer Aufwand für die aktive Projektentwicklung von', 157, 816]], 462.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['Quartierparkings.', 157, 267]], 480.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['2', 85, 93, true], ['-0.1', 106, 130], ['Beim Generalsekretariat fallen höhere Abschreibungen bei den Kleininvestitionen für Projekte an, welche', 157, 816]], 498.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['über den Mehrwertabgabefonds finanziert werden.', 157, 474]], 516.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['3', 85, 93, true], ['-0.5', 106, 130], ['Die Position Kostenerlass bei der Allmendverwaltung des Tiefbauamtes wird gemäss Empfehlung der Fi-', 157, 816]], 534.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['nanzkontrolle von Kontengruppe 36 zu Kontengruppe 31 transferiert.', 157, 587]], 551.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['-3.3', 106, 130], ['Die detaillierten Abweichungsbegründungen des Globalbudget ÖV sind im Kapitel 3.3.8 ersichtlich.', 157, 771]], 569.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['4', 85, 93, true], ['+0.5', 106, 132], ['Der Umsatz aus Plakatkonzessionen beim Tiefbauamt fällt bedingt durch die Mehrwertsteuerpflicht höher', 157, 816]], 587.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['aus, als in den Vorjahren budgetiert.', 157, 381]], 605.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['5', 85.0, 93.0, true], ['+14.6', 106.0, 139.0], ['Die Abfallrechnung wird gemäss Bericht Totalrevision der Abfallverordnung und RR-Beschluss Nr. 25/33/6', 157.0, 816.0]], 623.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['vom 4. November 2025 künftig anstatt beim WSU/AUE beim Tiefbauamt geführt. Aus diesem Grund werden', 157.0, 816.0]], 641.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['die Abfallgebühren zum Tiefbauamt transferiert.', 157.0, 457.0]], 659.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['-5.4', 106.0, 130.0], ['Durch die Totalrevision der Abfallverordnung und die Verschiebung der Abfallrechnung zum Tiefbaumt', 157.0, 816.0]], 677.0, 14.0, 13.0),
+            LayoutBuilder::lineWithRuns([['entfällt die Weiterverrechnung der Kosten an das WSU/AUE nach ursprünglicher Verrechnungsart.', 157.0, 767.0]], 695.0, 14.0, 13.0),
+        ];
+
+        self::assertSame($this->textsOf($lines), $this->describe($this->detect([$lines])));
+    }
+
     public function testADraftWithoutTabularLinesStaysAsItIs(): void
     {
         $draft = new StructureDraft([FlowItem::ofBlock(TextBlock::paragraph('Fertig.'), 0)], []);
@@ -614,6 +783,16 @@ final class TableDetectorTest extends TestCase
         }
 
         return LayoutBuilder::lineWithRuns($runs, $top, 12.0, 13.0);
+    }
+
+    /**
+     * @param list<LayoutLine> $lines
+     *
+     * @return list<string>
+     */
+    private function textsOf(array $lines): array
+    {
+        return array_map(static fn(LayoutLine $line): string => $line->text, $lines);
     }
 
     /**
