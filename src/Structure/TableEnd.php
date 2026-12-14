@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader\Structure;
 
+use PdfReader\Document\TableRow;
 use PdfReader\Layout\LayoutRun;
 
 /**
@@ -47,6 +48,24 @@ final readonly class TableEnd
         return $this->isFootnote($next, $segments, $lines, $pitches)
             || ($mayBeLargerText && $this->isLargerTextWithoutAmounts($next, $segments, $lines))
             || $this->isHeaderOfAnotherTable($next, $segments, $lines, $pitches);
+    }
+
+    /**
+     * Numbered notes set like two columns: every row has a note number or nothing at the left and text without a value
+     * beside it. Such a list starts below a table, where TableEnd has ended it, or stands on its own.
+     *
+     * @param non-empty-list<TableRow> $rows
+     */
+    public function isAListOfNotes(array $rows): bool
+    {
+        foreach ($rows as $row) {
+            if (count($row->cells) !== 2 || $this->builder->isValue($row->cells[1]->text)
+                || !($row->cells[0]->text === '' || preg_match(self::FOOTNOTE_NUMBER_PATTERN, $row->cells[0]->text) === 1)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

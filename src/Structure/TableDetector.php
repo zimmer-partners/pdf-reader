@@ -21,7 +21,8 @@ use PdfReader\Document\TextBlock;
  * title). A label row stays only when a tabular row follows and it is bold, or short and without a sentence end; two
  * label rows in a row end the candidate. Label rows at the end of a candidate are given back: they are the text after
  * the table. A table also
- * ends before what TableEnd finds: a footnote, a heading or the header of another table. A table never
+ * ends before what TableEnd finds: a footnote, a heading or the header of another table. A list of numbered notes is
+ * no table (TableEnd::isAListOfNotes()). A table never
  * continues over a page break (known limit: it becomes two tables).
  *
  * When the builder refuses a candidate, the next line starts a new one: a stray line on top must not hide the table
@@ -73,6 +74,10 @@ final class TableDetector implements StructureStage
             // Inside a refused candidate the layout is doubtful (text in columns, captions of a figure): a table found
             // there must have a column of amounts.
             if ($rows !== null && $position <= $refusedUntil && !$this->hasAColumnOfAmounts($rows)) {
+                $rows = null;
+            }
+
+            if ($rows !== null && $this->tableEnd->isAListOfNotes($rows)) {
                 $rows = null;
             }
 

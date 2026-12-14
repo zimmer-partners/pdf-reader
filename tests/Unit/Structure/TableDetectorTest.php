@@ -543,6 +543,39 @@ final class TableDetectorTest extends TestCase
         self::assertSame($this->textsOf($lines), $this->describe($this->detect([$lines])));
     }
 
+    public function testNumberedNotesAreNoTable(): void
+    {
+        // The finance plan of Basel-Landschaft, page 154: the notes below the indicators, their numbers at the left.
+        $lines = [
+            LayoutBuilder::lineWithRuns([['1', 85.0, 94.0], ['Gründe für die Erhöhung sind insbesondere Teilzeitanstellungen, befristete Ersatzanstellungen aufgrund von Mutterschaft oder Krankheit,', 111.0, 796.0]], 352.0, 11.0, 14.0),
+            LayoutBuilder::lineWithRuns([['die Besetzung von Vakanzen, neue Stellen in der Steuerverwaltung und der Aufbau der kantonalen Cyberorganisation. Dieser Indikator', 111.0, 779.0]], 368.0, 11.0, 14.0),
+            LayoutBuilder::lineWithRuns([['bezieht sich auf die Anzahl der Mitarbeitenden, nicht auf die Anzahl der Vollzeitäquivalente (FTE).', 111.0, 589.0]], 383.0, 11.0, 14.0),
+            LayoutBuilder::lineWithRuns([['2', 85.0, 94.0], ['Der mit dem AFP 2025-2028 eingeführte Indikator «Anfragen zu Gemeindethemen» wurde anhand des Gemeinderats-Wahljahres 2023', 111.0, 787.0]], 397.0, 11.0, 14.0),
+            LayoutBuilder::lineWithRuns([['budgetiert, welches aussergewöhnlich viele Anfragen aufwies. In der Folge wurde der Fokus vermehrt auf die Schulung von', 111.0, 731.0]], 413.0, 11.0, 14.0),
+            LayoutBuilder::lineWithRuns([['Gemeindebehörden gelegt, was sich auszuzahlen scheint. Zudem besteht ein Trend zu weniger Anfragen, welche dafür umfangreicher', 111.0, 782.0]], 428.0, 11.0, 14.0),
+            LayoutBuilder::lineWithRuns([['und komplexer ausfallen.', 111.0, 235.0]], 443.0, 11.0, 14.0),
+            LayoutBuilder::lineWithRuns([['3', 85.0, 94.0], ['In den vergangenen Jahren führte der konsequente Rückgang der Mitgliederzahlen zu abnehmenden Kantonsbeiträgen. Voraussichtlich', 111.0, 787.0]], 457.0, 11.0, 14.0),
+            LayoutBuilder::lineWithRuns([['wird sich dies auch in den kommenden Jahren fortsetzen. Die Entwicklung der Mitgliederzahlen berechnet sich anhand des Mittelwerts', 111.0, 790.0]], 473.0, 11.0, 14.0),
+            LayoutBuilder::lineWithRuns([['der letzten 3 Jahre, um aktuellere Tendenzen besser abzubilden. Es handelt sich jeweils um den Wert per Ende September des Vorjahres.', 111.0, 792.0]], 488.0, 11.0, 14.0),
+        ];
+
+        self::assertSame($this->textsOf($lines), $this->describe($this->detect([$lines])));
+    }
+
+    public function testABoldRowOfAmountsIsNoHeader(): void
+    {
+        // The same report, page 141: the totals of a table whose rows above are not part of it.
+        $result = $this->detect([[
+            LayoutBuilder::lineWithRuns([['Total Transferaufwand', 85.0, 201.0, true], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true], ['0.100', 464.0, 495.0, true], ['0.000', 518.0, 550.0, true], ['0%', 579.0, 595.0, true], ['0.100', 628.0, 659.0, true], ['0.100', 692.0, 723.0, true], ['0.100', 756.0, 787.0, true]], 513.0, 11.0, 15.0),
+            LayoutBuilder::lineWithRuns([['Total Transferertrag', 85.0, 186.0, true]], 536.0, 11.0, 15.0),
+            LayoutBuilder::lineWithRuns([['Transfers (netto)', 85.0, 171.0, true], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true], ['0.100', 464.0, 495.0, true], ['0.000', 518.0, 550.0, true], ['0%', 579.0, 595.0, true], ['0.100', 628.0, 659.0, true], ['0.100', 692.0, 723.0, true], ['0.100', 756.0, 787.0, true]], 557.0, 11.0, 15.0),
+        ]]);
+
+        $rows = $result->items[0]->block->rows ?? [];
+        self::assertCount(3, $rows);
+        self::assertFalse($rows[0]->header);
+    }
+
     public function testADraftWithoutTabularLinesStaysAsItIs(): void
     {
         $draft = new StructureDraft([FlowItem::ofBlock(TextBlock::paragraph('Fertig.'), 0)], []);

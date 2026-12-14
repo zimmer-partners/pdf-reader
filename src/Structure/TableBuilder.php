@@ -22,8 +22,8 @@ use PdfReader\Document\TableRow;
  *
  * Accepted are at least three rows and two columns, with at least 60 % tabular rows, when every segment below the header
  * lies at an anchor, no row has two segments at one anchor, no column reads as running text and at least one column
- * holds short cells (a mean of at most 25 characters). The first row is a header row when all its segments are bold
- * and each stands over the cells of one column (centred or aligned to either side) and no later row is a header of other
+ * holds short cells (a mean of at most 25 characters). The first row is a header row when all its segments are bold,
+ * none is a value (a bold total is a row of figures), each stands over the cells of one column (centred or aligned to either side) and no later row is a header of other
  * labels; otherwise it must line up like any row. A column is right-aligned when all its cells below the header are amounts. Anchors whose cells overlap and never
  * share a row are one column (amounts and long texts excepted); it stays right-aligned when one of them holds only amounts and the other cells are short.
  *
@@ -706,7 +706,7 @@ final class TableBuilder
 
     private function isHeader(TableLine $firstRow): bool
     {
-        return array_filter($firstRow->segments, static fn(LayoutRun $segment): bool => !$segment->bold) === [];
+        return !array_any($firstRow->segments, fn(LayoutRun $segment): bool => !$segment->bold || $this->isValue($segment->text));
     }
 
     /**
