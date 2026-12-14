@@ -24,7 +24,8 @@ use PdfReader\Document\TableRow;
  * lies at an anchor, no row has two segments at one anchor, no column reads as running text and at least one column
  * holds short cells (a mean of at most 25 characters). The first row is a header row when all its segments are bold
  * and each stands over the cells of one column (centred or aligned to either side); otherwise it must line up like any
- * row. A column is right-aligned when all its cells below the header are amounts.
+ * row. A column is right-aligned when all its cells below the header are amounts. Anchors whose cells overlap and never
+ * share a row are one column.
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
@@ -124,6 +125,9 @@ final class TableBuilder
             $cellsByRow[] = $cells;
         }
 
+        $columnOfAnchor = $this->columnsAtOnePosition($cellsByRow);
+        $cellsByRow = array_map(fn(array $cells): array => $this->movedToColumns($cells, $columnOfAnchor), $cellsByRow);
+
         if ($hasHeader) {
             $headerCells = $this->headerCells($rowLines[0], $headerContinuations, array_slice($cellsByRow, 1));
 
@@ -131,7 +135,13 @@ final class TableBuilder
             // numbers. As an ordinary row it must line up like the others.
             if ($headerCells === null) {
                 $hasHeader = false;
-                $headerCells = $headerContinuations === [] ? $this->cellsAtAnchors($rowLines[0], $anchors, $labelIndents !== null) : null;
+                $cells = $headerContinuations === [] ? $this->cellsAtAnchors($rowLines[0], $anchors, $labelIndents !== null) : null;
+                $headerCells = $cells === null ? null : $this->movedToColumns($cells, $columnOfAnchor);
+
+                // Two segments of the row in what is one column: the row does not line up.
+                if ($headerCells !== null && count($headerCells) !== count($cells)) {
+                    $headerCells = null;
+                }
             }
 
             if ($headerCells === null) {
@@ -150,6 +160,59 @@ final class TableBuilder
         }
 
         return $this->withReferenceColumn($this->rows($cellsByRow, $columns, $labelIndents ?? [], $hasHeader), $referencesByRow);
+    }
+
+    /**
+     * Text such as "n.a." and the amounts of one column get an anchor each (a left edge and a right edge). Two anchors
+     * whose cells overlap sideways and never share a row are one column.
+     *
+     * @param list<array<int, LayoutRun>> $cellsByRow
+     *
+     * @return array<int, int> anchor index => anchor index of the column it belongs to, only for anchors that move
+     */
+    private function columnsAtOnePosition(array $cellsByRow): array
+    {
+        $extents = $this->columnExtents($cellsByRow);
+        uasort($extents, static fn(array $first, array $second): int => $first[0] <=> $second[0]);
+
+        $columnOfAnchor = [];
+        $column = null;
+        $columnRight = 0.0;
+        $columnRows = [];
+
+        foreach ($extents as $anchorIndex => [$left, $right]) {
+            $rows = array_keys(array_filter($cellsByRow, static fn(array $cells): bool => isset($cells[$anchorIndex])));
+
+            if ($column !== null && $left < $columnRight && array_intersect($rows, $columnRows) === []) {
+                $columnOfAnchor[$anchorIndex] = $column;
+                $columnRight = max($columnRight, $right);
+                $columnRows = [...$columnRows, ...$rows];
+                continue;
+            }
+
+            $column = $anchorIndex;
+            $columnRight = $right;
+            $columnRows = $rows;
+        }
+
+        return $columnOfAnchor;
+    }
+
+    /**
+     * @param array<int, LayoutRun> $cells          anchor index => cell
+     * @param array<int, int>       $columnOfAnchor
+     *
+     * @return array<int, LayoutRun>
+     */
+    private function movedToColumns(array $cells, array $columnOfAnchor): array
+    {
+        $moved = [];
+
+        foreach ($cells as $anchorIndex => $cell) {
+            $moved[$columnOfAnchor[$anchorIndex] ?? $anchorIndex] = $cell;
+        }
+
+        return $moved;
     }
 
     /**

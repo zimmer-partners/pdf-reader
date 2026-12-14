@@ -381,6 +381,32 @@ final class TableBuilderTest extends TestCase
         self::assertTrue($rows[0]->header);
     }
 
+    public function testTextAndAmountsOfOneColumnAreOneColumn(): void
+    {
+        $rows = $this->build([
+            $this->row([['Strassen', 99.0, 160.0], ['-9’006', 440.0, 490.0], ['100.0%', 640.0, 690.0]]),
+            $this->row([['Mobilien', 99.0, 160.0], ['-1’283', 440.0, 490.0], ['45.4%', 648.0, 690.0]]),
+            $this->row([['Darlehen', 99.0, 160.0], ['-2’563', 440.0, 490.0], ['n.a.', 662.0, 690.0]]),
+            $this->row([['Anlagen', 99.0, 160.0], ['-12’852', 432.0, 490.0], ['n.a.', 662.0, 690.0]]),
+        ]);
+
+        self::assertSame(['Strassen', '-9’006', '100.0%'], $this->texts($rows)[0]);
+        self::assertSame(['Darlehen', '-2’563', 'n.a.'], $this->texts($rows)[2]);
+    }
+
+    public function testSparseColumnsBesideEachOtherStayTwo(): void
+    {
+        $rows = $this->build([
+            $this->row([['Strassen', 99.0, 160.0], ['12', 470.0, 490.0]]),
+            $this->row([['Mobilien', 99.0, 160.0], ['34', 470.0, 490.0]]),
+            $this->row([['Darlehen', 99.0, 160.0], ['56', 570.0, 590.0]]),
+            $this->row([['Anlagen', 99.0, 160.0], ['78', 570.0, 590.0]]),
+        ]);
+
+        self::assertSame(['Strassen', '12', ''], $this->texts($rows)[0]);
+        self::assertSame(['Darlehen', '', '56'], $this->texts($rows)[2]);
+    }
+
     private function builder(): TableBuilder
     {
         return new TableBuilder(new LineJoiner());
