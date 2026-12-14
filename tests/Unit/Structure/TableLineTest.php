@@ -40,6 +40,22 @@ final class TableLineTest extends TestCase
         self::assertEquals([new LayoutRun('25.4', 100.0, 122.0), new LayoutRun('23.6', 128.0, 150.0)], TableLine::segmentsOf($line));
     }
 
+    public function testTheDashOfAnEmptyCellAndTheNumberBesideItAreTwoSegments(): void
+    {
+        // Geschäftsbericht of the BVB, page 22: "—" in the column of the assets under construction, the total beside it.
+        $line = LayoutBuilder::lineWithRuns([['—', 699.0, 706.0], ['–813 554 977', 717.0, 798.0], ['—', 810.0, 823.0]], 50.0, height: 15.0);
+
+        self::assertCount(3, TableLine::segmentsOf($line));
+    }
+
+    public function testTwoNumbersDrawnOverEachOtherAreTwoSegments(): void
+    {
+        // Budget of Zurich, page 11: a hidden layer puts another amount over the one of the row.
+        $line = LayoutBuilder::lineWithRuns([['–1 824 668 782', 730.0, 845.0], ['971 677 030', 750.0, 845.0]], 207.0, height: 16.0);
+
+        self::assertCount(2, TableLine::segmentsOf($line));
+    }
+
     public function testAWordAndANumberWithANarrowGapStayOneSegment(): void
     {
         $line = LayoutBuilder::lineWithRuns([['Kapitel', 100.0, 122.0], ['4', 128.0, 150.0]], 50.0, height: 16.0);

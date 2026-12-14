@@ -19,8 +19,13 @@ final readonly class TableLine
     /** A gap counts as a column gap from this size on, or from 1.2 line heights when that is more. */
     public const MIN_COLUMN_GAP_PIXELS = 12.0;
     private const COLUMN_GAP_IN_LINE_HEIGHTS = 1.2;
-    /** Two numbers this far apart are two cells: narrow columns of numbers stand closer than the column gap. */
+    /**
+     * Two numbers this far apart are two cells: narrow columns of numbers stand closer than the column gap. So are two
+     * numbers that overlap by as much: texts drawn over each other are never the groups of one number.
+     */
     private const float MIN_GAP_BETWEEN_NUMBERS_PIXELS = 4.0;
+    /** The long dash of an empty cell, which no range of numbers is written with. */
+    private const string EMPTY_CELL_DASH = '—';
 
     /**
      * @param int                       $position the position of the line in the items of the draft
@@ -101,9 +106,14 @@ final readonly class TableLine
     {
         $gap = $run->left - $segment->right;
 
-        return $gap >= $minimumGap || ($gap >= self::MIN_GAP_BETWEEN_NUMBERS_PIXELS
-            && AmountText::isNumberWithoutLetters($segment->text)
-            && AmountText::isNumberWithoutLetters($run->text));
+        return $gap >= $minimumGap || (abs($gap) >= self::MIN_GAP_BETWEEN_NUMBERS_PIXELS
+            && self::isCellOfNumbers($segment->text)
+            && self::isCellOfNumbers($run->text));
+    }
+
+    private static function isCellOfNumbers(string $text): bool
+    {
+        return $text === self::EMPTY_CELL_DASH || AmountText::isNumberWithoutLetters($text);
     }
 
     /**
