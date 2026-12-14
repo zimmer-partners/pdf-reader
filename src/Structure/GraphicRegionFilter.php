@@ -45,7 +45,7 @@ final class GraphicRegionFilter
     public const MIN_ROWS_OF_VALUES_PER_COLUMN = 3;
     public const MIN_COLUMNS_OF_VALUES_OF_A_TABLE = 2;
     public const MIN_AMOUNTS_OF_A_ROW_OF_VALUES = 2;
-    private const WORD_PATTERN = '/\p{L}{2,}/u';
+    public const WORD_PATTERN = '/\p{L}{2,}/u';
 
     /**
      * Whether the line lies at least 70 % inside the region; a line without height or width (nothing to measure a share

@@ -150,6 +150,22 @@ final class VectorFigureStageTest extends TestCase
         self::assertSame(['table', 'Neue Vorhaben'], $this->describe($result));
     }
 
+    public function testTheNumbersOfABarChartReadAsATableLeaveWithTheGraphic(): void
+    {
+        // gr 26.5190.01, page 26: the axis and the numbers in the bars line up like a table that has no words.
+        $rows = [];
+
+        foreach ([['70', '23', '65'], ['60', '17', '30'], ['50', '25', '19'], ['40', '32', '27']] as $numbers) {
+            $rows[] = new TableRow(array_map(static fn(string $number): TableCell => new TableCell($number, CellAlignment::Right), $numbers));
+        }
+
+        $table = FlowItem::ofBlock(TextBlock::table($rows), 0, LayoutBuilder::PAGE_HEIGHT, new FlowBounds(445.0, 165.0, 560.0, 682.0));
+
+        $result = $this->apply([$table, $this->lineItem($this->label('2018 2019', 700.0, 200.0))], [$this->region(445.0, 165.0, 804.0, 682.0)]);
+
+        self::assertSame(['graphic 1 ×1'], $this->describe($result));
+    }
+
     public function testAFalseTableWithOneColumnOfNumbersInsideAGraphicLeavesWithIt(): void
     {
         $rows = [];

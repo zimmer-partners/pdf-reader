@@ -6,6 +6,7 @@ namespace PdfReader\Structure;
 
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\CellAlignment;
+use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\VectorRegion;
@@ -215,7 +216,8 @@ final class VectorFigureStage implements StructureStage
     }
 
     /**
-     * Enough columns of amounts, one of them long: the columns beside a long one may be filled in few rows.
+     * Enough columns of amounts, one of them long: the columns beside a long one may be filled in few rows. As in
+     * GraphicRegionFilter, only rows with words count: the axis and the bar labels of a chart line up like a table.
      *
      * @param list<TableRow> $rows
      */
@@ -224,6 +226,10 @@ final class VectorFigureStage implements StructureStage
         $amountsByColumn = [];
 
         foreach ($rows as $row) {
+            if (!array_any($row->cells, static fn(TableCell $cell): bool => preg_match(GraphicRegionFilter::WORD_PATTERN, $cell->text) === 1)) {
+                continue;
+            }
+
             foreach ($row->cells as $column => $cell) {
                 if ($cell->alignment === CellAlignment::Right && $this->amountText->isAmount($cell->text)) {
                     $amountsByColumn[$column] = ($amountsByColumn[$column] ?? 0) + 1;
