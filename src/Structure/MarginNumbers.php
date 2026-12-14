@@ -20,6 +20,7 @@ use PdfReader\Document\TextBlock;
 final class MarginNumbers
 {
     private const string MARGIN_NUMBERS_PATTERN = '/^([1-9]\d?(?:\s?,\s?[1-9]\d?)*)(?: \p{Lu}{1,4})?$/u';
+    private const string NAMED_NUMBERS_PATTERN = '/(?<!\S)([1-9]\d?(?:\s?,\s?[1-9]\d?)*(?: \p{Lu}{1,4})?)$/u';
     private const int MIN_AMOUNTS_IN_A_ROW_OF_VALUES = 2;
 
     /**
@@ -29,6 +30,25 @@ final class MarginNumbers
     public static function of(TextBlock $table, AmountText $amountText): array
     {
         return self::isATableOfValues($table, $amountText) ? self::readLastColumn(self::bodyRows($table)) : [];
+    }
+
+    /**
+     * The numbers the last column names at all: also those of a column that is none of margin numbers, because a number
+     * is fused to the value before it ("31.6 1").
+     *
+     * @return list<int>
+     */
+    public static function readNamedNumbers(TextBlock $table): array
+    {
+        $numbers = [];
+
+        foreach (self::bodyRows($table) as $row) {
+            if (preg_match(self::NAMED_NUMBERS_PATTERN, $row->cells[array_key_last($row->cells)]->text, $match) === 1) {
+                array_push($numbers, ...self::parseCell($match[1]));
+            }
+        }
+
+        return $numbers;
     }
 
     public static function isATableOfValues(TextBlock $table, AmountText $amountText): bool

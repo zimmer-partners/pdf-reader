@@ -13,8 +13,9 @@ use PdfReader\Layout\LayoutLine;
  * (ExplainingListRun).
  *
  * A run with numbers is such a list only when every number is a margin number (MarginNumbers) of a table above, on the
- * same page or the page before. A run directly below a table of values without margin numbers, on its page, holds the
- * footnotes of that table and is left alone; a list that was read as a table already is no such table. So numbered lists
+ * same page or the page before. A run directly below a table of values that names none of its numbers in its last
+ * column, on its page, holds the footnotes of that table and is left alone; a list that was read as a table already is
+ * no such table. So numbered lists
  * and footnotes below other tables are left alone.
  *
  * A run that starts with further amounts goes on with a list of the page before, and is one only when the item directly
@@ -55,7 +56,7 @@ final class ExplainingListFinder
             $run = new ExplainingListRun($first, $line);
             $end = $this->extend($run, $draft->items, $position, $pitches);
 
-            if (!$this->standsDirectlyBelowATableWithoutMarginNumbers($draft->items, $position)
+            if (!$this->holdsFootnotesOfTheTableAbove($draft->items, $position, $run)
                 && array_diff($run->numbers(), $this->marginNumbersBefore($draft->items, $position)) === []) {
                 $lists[] = ['start' => $position, 'end' => $end, 'rows' => $run->rows, 'lines' => $run->lines];
                 $endOfTheLastList = $end;
@@ -105,7 +106,7 @@ final class ExplainingListFinder
     /**
      * @param list<FlowItem> $items
      */
-    private function standsDirectlyBelowATableWithoutMarginNumbers(array $items, int $position): bool
+    private function holdsFootnotesOfTheTableAbove(array $items, int $position, ExplainingListRun $run): bool
     {
         $above = $items[$position - 1] ?? null;
         $block = $above?->block;
@@ -113,7 +114,7 @@ final class ExplainingListFinder
         return $block !== null && $above->pageIndex === $items[$position]->pageIndex
             && !$this->isAListWithAmounts($block)
             && MarginNumbers::isATableOfValues($block, $this->amountText)
-            && MarginNumbers::of($block, $this->amountText) === [];
+            && array_intersect($run->numbers(), MarginNumbers::readNamedNumbers($block)) === [];
     }
 
     /**

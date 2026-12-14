@@ -199,9 +199,20 @@ final class ExplainingListDetectorTest extends TestCase
     {
         $this->assertLeftAlone([
             $this->margin(['1'], 0),
-            $this->table([['Vergaben', '2’235', '3183', '-']], 0),
+            $this->table([['Vergaben', '2’235', '3183', '-3'], ['Lernende', '51', '44', '45']], 0),
             $this->entry('1', 'Eine Prognose ist nicht möglich.', 157.0, 748.0),
         ]);
+    }
+
+    public function testAListDirectlyBelowATableThatNamesItsNumbersBehindTheLastValuesIsRead(): void
+    {
+        $result = $this->detect([
+            $this->margin(['1'], 0),
+            $this->table([['Stellen', '29.8', '31.6', '31.6 1'], ['Total', '33.2', '35.0', '35.0']], 0),
+            $this->entry('1', 'Der Anstieg.', 157.0, 748.0),
+        ]);
+
+        self::assertSame('table: 1 | Der Anstieg.', $this->describe($result)[2]);
     }
 
     public function testALineBetweenATableWithoutMarginNumbersAndAListKeepsTheList(): void
