@@ -182,17 +182,14 @@ Positions and texts copied from pages of the documents in `tests/Corpus/manifest
 | prose in larger type, the second table of the headcount | bs-fkom-budget-2027, pages 43 and 50 |
 | dates set off above further balance sheet items | 26.0645.01 (manifest of bs-docs), page 38 |
 
-## Lines of real pages in `Structure/TableDetectorTest.php` (a table above a line that does not fit)
+## Lines of real pages in `Structure/TableDetectorTest.php` (what is no table of its own)
 
 The runs of the lines as they reach `TableDetector`, with their positions.
 
 | Lines | Source |
 | --- | --- |
-| the total "Regalien und Konzessionen", the explanations below the tables | bs-budget-2027, pages 317 and 99 |
-| the wrapped label "Sachaufwand inkl. Finanzaufwand"; in one test its second line is set further down than on the page | 26.0655.02 (manifest of bs-docs), page 5 |
-| the bold total "TOTAL ORK p.a." | 26.0645.01 (manifest of bs-docs), page 15 |
-| the numbered climate measures | 26.1326.01 (manifest of bs-docs), page 15 |
-| the axis of a bar chart beside running text | bl-afp-2027-2030, page 34 |
+| the total "Regalien und Konzessionen" below two rows | bs-budget-2027, page 317 |
+| numbered notes below indicators, a bold total below the rows of a table | bl-afp-2027-2030, pages 154 and 141 |
 
 ## Reference tables (`../Corpus/tables/`)
 
