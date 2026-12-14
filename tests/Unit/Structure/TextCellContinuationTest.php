@@ -12,6 +12,7 @@ use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\Region;
 use PdfReader\Layout\RuledGridRefiner;
+use PdfReader\Layout\RuledLine;
 use PdfReader\Layout\RulesShortfall;
 use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Layout\VectorRegion;
@@ -62,6 +63,57 @@ final class TextCellContinuationTest extends TestCase
         $last = $rows[count($rows) - 1]->cells;
         self::assertStringEndsWith('Vorbestellungen, Taxizentrale und digitale Plattform (App)', $last[1]->text);
         self::assertStringNotContainsString('Taxizentrale und', implode(' ', $this->textsOfTheLines($result)));
+    }
+
+    /**
+     * 23.5237.03, pages 16 and 17: the box on page 17 has its border only, its rows stand apart by white lines. Only the
+     * first of them ends the cell of page 16; the others stay rows of their own.
+     */
+    public function testABoxWithoutRowRulesGivesOnlyItsFirstParagraphsBack(): void
+    {
+        $result = $this->detect('23.5237.03', 16, 17);
+
+        $last = $this->lastRowOfTheFirstTable($result);
+        foreach ($last as $cell) {
+            self::assertStringStartsWith('2 Wird vom Regierungsrat', $cell);
+            self::assertStringEndsWith('ausschliesslich über diese Plattform entgegengenommen.', $cell);
+        }
+
+        $tables = array_values(array_filter($result->items, static fn(FlowItem $item): bool => $item->block?->kind === BlockKind::Table));
+        self::assertCount(3, $tables);
+        $rows = $tables[1]->block?->rows ?? [];
+        foreach ([0, 1] as $column) {
+            self::assertStringStartsWith('3 Die Höhe der Beiträge', $rows[0]->cells[$column]->text);
+            self::assertStringStartsWith('4 Beiträge gemäss', $rows[1]->cells[$column]->text);
+            self::assertStringStartsWith('5 Die Beiträge', $rows[2]->cells[$column]->text);
+            self::assertStringStartsWith('6 ', $rows[3]->cells[$column]->text);
+        }
+    }
+
+    /**
+     * The same pages with one row rule drawn into the box of page 17, below its paragraph "5": every paragraph above it
+     * is part of the cell, whatever white lines stand between them.
+     */
+    public function testARowRuleInTheBoxEndsWhatGoesBackToTheCell(): void
+    {
+        $result = $this->detect('23.5237.03', 16, 17, [new RuledLine(true, 395.0, 80.0, 800.0)]);
+
+        $last = $this->lastRowOfTheFirstTable($result);
+        self::assertStringContainsString("\n5 Die Beiträge", $last[0]);
+        self::assertStringEndsWith('können beschränkt werden.', $last[1]);
+        $tables = array_values(array_filter($result->items, static fn(FlowItem $item): bool => $item->block?->kind === BlockKind::Table));
+        self::assertStringStartsWith('6 ', $tables[1]->block?->rows[0]->cells[0]->text ?? '');
+    }
+
+    /**
+     * A comma is no sure sign: it counts only where its column is the only one that the box has text in.
+     */
+    public function testACommaJoinsOnlyTheOneColumnThatGoesOn(): void
+    {
+        $continuation = new TextCellContinuation(new LineJoiner());
+
+        self::assertNull($continuation->join([new TableCell('Liste,'), new TableCell('Fertig.')], [[new TableCell('Herausforderungen'), new TableCell('Handlungsbedarf')]]));
+        self::assertNotNull($continuation->join([new TableCell('Liste,'), new TableCell('Fertig.')], [[new TableCell('Telefon'), new TableCell('')]]));
     }
 
     /**
@@ -169,11 +221,14 @@ final class TextCellContinuationTest extends TestCase
 
     /**
      * The two pages with their drawings, without the running header and footer, after the footnotes.
+     *
+     * @param list<RuledLine> $furtherRulesOfTheSecondPage
      */
-    private function detect(string $document, int $first, int $second): StructureDraft
+    private function detect(string $document, int $first, int $second, array $furtherRulesOfTheSecondPage = []): StructureDraft
     {
-        $draft = StructureDraft::fromLayout($this->readLayout($document, $first, $second));
-        $draft = $draft->withItems(array_values(array_filter($draft->items, static fn(FlowItem $item): bool => !str_starts_with($item->line?->text ?? '', 'Regierungsrat des Kantons') && !str_starts_with($item->line?->text ?? '', 'Seite '))));
+        $asked = [];
+        $draft = StructureDraft::fromLayout($this->readLayout($document, $first, $second, $asked, $furtherRulesOfTheSecondPage));
+        $draft = $draft->withItems(array_values(array_filter($draft->items, static fn(FlowItem $item): bool => !str_starts_with($item->line?->text ?? '', 'Regierungsrat des Kantons') && !str_starts_with($item->line?->text ?? '', 'Grosser Rat des Kantons') && !str_starts_with($item->line?->text ?? '', 'Seite '))));
         $draft = new FootnoteExtractor(new LineJoiner())->apply($draft);
 
         return new TextCellTableDetector(new TextCellRegionFinder(new TextCellRows(new LineJoiner())))->apply($draft);
@@ -181,18 +236,20 @@ final class TextCellContinuationTest extends TestCase
 
     /**
      * @param list<list<int>> $asked the page indexes of every request for rules
+     * @param list<RuledLine> $furtherRulesOfTheSecondPage
      */
-    private function readLayout(string $document, int $first, int $second, array &$asked = []): PdfLayout
+    private function readLayout(string $document, int $first, int $second, array &$asked = [], array $furtherRulesOfTheSecondPage = []): PdfLayout
     {
         $xml = (string) file_get_contents(sprintf('%s/../../fixtures/layout/columns/gr-%s-p%d-p%d.xml', __DIR__, $document, $first, $second));
         $drawings = [$first, $second];
 
-        return new PopplerXmlLayoutReader()->read($xml, function (array $pageIndexes) use ($document, $drawings, &$asked): array {
+        return new PopplerXmlLayoutReader()->read($xml, function (array $pageIndexes) use ($document, $drawings, &$asked, $furtherRulesOfTheSecondPage): array {
             $asked[] = $pageIndexes;
             $rules = [];
 
             foreach ($pageIndexes as $pageIndex) {
-                $rules[$pageIndex] = $this->rulesOf($document, $drawings[$pageIndex]);
+                $drawn = $this->rulesOf($document, $drawings[$pageIndex]);
+                $rules[$pageIndex] = $pageIndex === 1 ? new PageRules($drawn->pageHeight, [...$drawn->lines, ...$furtherRulesOfTheSecondPage], $drawn->graphics) : $drawn;
             }
 
             return $rules;

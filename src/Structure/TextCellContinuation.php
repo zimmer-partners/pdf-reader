@@ -8,8 +8,10 @@ use PdfReader\Document\TableCell;
 
 /**
  * Joins the last row of a table with the rest of it that a page break moved into a box at the top of the next page. It
- * only joins where a cell plainly goes on: a word is hyphenated at its end, it ends with a comma, or it has no sentence
- * end and the rest starts with a small letter. So a new row or a new table that starts at the top of a page stays one.
+ * only joins where a cell plainly goes on: a word is hyphenated at its end, or it has no sentence end and the rest
+ * starts with a small letter. A comma at its end is a weaker sign (the column titles of a new table would follow it,
+ * too): it counts only where the rest has text in this one column. So a new row or a new table that starts at the top of
+ * a page stays one.
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
@@ -30,8 +32,10 @@ final class TextCellContinuation
     {
         $restCells = $this->joinRows($rest);
 
+        $isTextInOneColumn = count(array_filter($restCells, static fn(TableCell $cell): bool => !$cell->isEmpty())) === 1;
+
         if (count($restCells) !== count($lastRow)
-            || !array_any($restCells, fn(TableCell $cell, int $column): bool => $this->goesOn($lastRow[$column]->text, $cell->text))) {
+            || !array_any($restCells, fn(TableCell $cell, int $column): bool => $this->goesOn($lastRow[$column]->text, $cell->text, $isTextInOneColumn))) {
             return null;
         }
 
@@ -56,14 +60,14 @@ final class TextCellContinuation
         return $cells;
     }
 
-    private function goesOn(string $above, string $below): bool
+    private function goesOn(string $above, string $below, bool $isTextInOneColumn): bool
     {
         if ($above === '' || $below === '') {
             return false;
         }
 
         return preg_match(self::HYPHENATED_END_PATTERN, $above) === 1
-            || str_ends_with($above, ',')
+            || ($isTextInOneColumn && str_ends_with($above, ','))
             || (!SentenceEnd::isAt($above) && preg_match(self::SMALL_LETTER_PATTERN, $below) === 1 && ListMarker::parse($below) === null);
     }
 

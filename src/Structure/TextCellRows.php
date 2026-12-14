@@ -126,6 +126,27 @@ final class TextCellRows
     }
 
     /**
+     * The first row as a drawn grid without row rules would cut it: at the first paragraph gap.
+     *
+     * @param list<LayoutLine>      $lines       the lines from top to bottom
+     * @param non-empty-list<float> $columnLefts the left edges of the columns from left to right
+     *
+     * @return int how many of the lines the first row holds; 0 when a line fits no column
+     */
+    public function countLinesOfTheFirstRow(array $lines, array $columnLefts): int
+    {
+        $cellLines = $this->assignToColumns($lines, $columnLefts);
+
+        if ($cellLines === null || $cellLines === []) {
+            return 0;
+        }
+
+        $rows = $this->groupIntoRows($cellLines, $this->findLinePitch($cellLines), [], true);
+
+        return count(array_unique(array_merge(...array_map(static fn(array $column): array => array_column($column, 'top'), array_values($rows[0])))));
+    }
+
+    /**
      * Whether the rows of a drawn grid whose columns are narrow are a table of text: at least two rows with text in two
      * columns, and fewer than 0.4 of the cells right of the first column hold values only. A grid of amounts is read
      * by the reading of amount tables, a box of column titles goes with the rows below it.

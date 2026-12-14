@@ -95,8 +95,9 @@ final class TextCellRegionFinder
     }
 
     /**
-     * The rest of the last row of the table above that stands in the first box of the region (up to its first row rule):
-     * where a cell of it goes on, the row takes the text, and the table takes the lines of the box.
+     * The rest of the last row of the table above that stands at the top of the region: its lines up to the first row rule
+     * inside the region, or, where no rule runs inside it (rows stand apart by white lines only), its first row of
+     * paragraphs. Where a cell of it goes on, the row takes the text, and the table takes those lines.
      *
      * @param list<FlowItem>                                                                                                            $items
      * @param non-empty-list<int>                                                                                                       $positions of the region
@@ -108,22 +109,17 @@ final class TextCellRegionFinder
     private function joinContinuation(array $items, array $positions, Region $region, array $above): ?array
     {
         $columnLefts = array_map(static fn(array $column): float => $column['left'], $region->columns);
-        $box = [];
-        $lines = [];
 
-        foreach ($positions as $position) {
-            $line = $items[$position]->line ?? throw new \LogicException('A line item has a line.');
-            $centre = $line->top + $line->height / 2;
-
-            if ($lines !== [] && array_any($region->rowBoundaries, static fn(float $height): bool => $height > $lines[0]->top + $lines[0]->height / 2 && $height < $centre)) {
-                break;
-            }
-
-            $box[] = $position;
-            $lines[] = $line;
+        if ($columnLefts === []) {
+            return null;
         }
 
-        $cells = $columnLefts === [] ? null : $this->rows->cutLinesIntoRowsOfCells($lines, $columnLefts, [], true);
+        $lines = array_map(static fn(int $position): LayoutLine => $items[$position]->line ?? throw new \LogicException('A line item has a line.'), $positions);
+        $lineCount = $this->countLinesAboveTheFirstRuleInside($lines, $region->rowBoundaries)
+            ?? $this->rows->countLinesOfTheFirstRow($lines, $columnLefts);
+        $box = array_slice($positions, 0, $lineCount);
+        $lines = array_slice($lines, 0, $lineCount);
+        $cells = $lines === [] ? null : $this->rows->cutLinesIntoRowsOfCells($lines, $columnLefts, [], true);
         $lastRow = $cells === null ? null : $this->continuation->join($above['cells'][count($above['cells']) - 1], $cells);
 
         if ($lastRow === null) {
@@ -135,6 +131,26 @@ final class TextCellRegionFinder
         $above['last'] = $box[count($box) - 1];
 
         return ['table' => $above, 'rest' => array_slice($positions, count($box))];
+    }
+
+    /**
+     * @param list<LayoutLine> $lines         of a region from top to bottom
+     * @param list<float>      $rowBoundaries the heights of its drawn row rules, its frame included
+     *
+     * @return int|null how many lines stand above the first rule that runs between two of the lines; null when none does
+     */
+    private function countLinesAboveTheFirstRuleInside(array $lines, array $rowBoundaries): ?int
+    {
+        for ($index = 1; $index < count($lines); ++$index) {
+            $above = $lines[$index - 1]->top + $lines[$index - 1]->height / 2;
+            $below = $lines[$index]->top + $lines[$index]->height / 2;
+
+            if (array_any($rowBoundaries, static fn(float $height): bool => $height > $above && $height < $below)) {
+                return $index;
+            }
+        }
+
+        return null;
     }
 
     /**
