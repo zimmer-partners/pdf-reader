@@ -248,6 +248,36 @@ final class GroupedAmountListDetectorTest extends TestCase
         self::assertSame('Budgetkredit Erfolgsrechnung', $rows[9]->cells[0]->text);
     }
 
+    public function testTheNotesRightBelowTheLastAmountBelongToTheList(): void
+    {
+        $result = $this->detect([
+            ...$this->list(),
+            $this->note('Leistungsindikatoren L3, L11 und L12', 370.0),
+            $this->heading('1Legende:', 402.0),
+        ]);
+
+        self::assertStringEndsWith(' / Leistungsindikatoren L3, L11 und L12 | ', $this->describe($result)[0]);
+        self::assertSame('1Legende:', $this->describe($result)[1]);
+    }
+
+    public function testRunningTextRightBelowTheLastAmountStaysText(): void
+    {
+        $result = $this->detect([
+            ...$this->list(),
+            $this->note('Die Kredite der Direktionen werden mit dem Budget', 370.0),
+            $this->note('beschlossen und jährlich überprüft.', 388.0),
+        ]);
+
+        self::assertSame(['Die Kredite der Direktionen werden mit dem Budget', 'beschlossen und jährlich überprüft.'], array_slice($this->describe($result), 1));
+    }
+
+    public function testALineFurtherBelowTheLastAmountIsNoNoteOfTheList(): void
+    {
+        $result = $this->detect([...$this->list(), $this->note('Anhang zum Budget', 400.0)]);
+
+        self::assertSame('Anhang zum Budget', $this->describe($result)[1]);
+    }
+
     /**
      * @return list<LayoutLine> five value rows with their groups; the second group row is wrapped
      */

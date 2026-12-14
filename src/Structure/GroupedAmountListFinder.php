@@ -17,7 +17,7 @@ use PdfReader\Layout\OutlineEntry;
  * rows and note rows (GroupedAmountRow). A bold line that goes on the bold line above it is part of that row, and a
  * label that wraps above its amount is one value row with it. A line in
  * larger type than the values is no row. The list starts at its first group or value row and ends at its last value
- * row. It counts only with enough value rows, enough group rows that follow a group or note row, and amounts that are
+ * row, or with the note rows right below it, unless the text below them goes on. It counts only with enough value rows, enough group rows that follow a group or note row, and amounts that are
  * sums of money (not page numbers).
  *
  * A section heading is no row, so that the list ends there (HeadingDetector, which asks this finder, too, then reads
@@ -40,6 +40,7 @@ final class GroupedAmountListFinder
     private const float MIN_SHARE_OF_LARGE_OR_EMPTY = 0.5;
     private const float MAX_ROW_DISTANCE_IN_LINE_PITCHES = 3.0;
     private const float MAX_WRAP_DISTANCE_IN_LINE_PITCHES = 1.4;
+    private const float MAX_NOTE_DISTANCE_IN_LINE_PITCHES = 1.4;
     private const float LARGER_TYPE_FACTOR = 1.15;
     /** An amount that stands for nothing: zero or a dash. */
     private const string EMPTY_AMOUNT_PATTERN = '/^[0\-–—−]$/u';
@@ -70,6 +71,7 @@ final class GroupedAmountListFinder
             $rows = $this->trimToList($run, $draft->outline);
 
             if ($rows !== [] && $this->isAGroupedList($rows)) {
+                $rows = [...$rows, ...$this->collectTrailingNotes($draft, $pitches, $run, $rows[array_key_last($rows)])];
                 $lists[] = $this->describeList($draft, $pitches, $rows);
             }
         }
@@ -250,6 +252,39 @@ final class GroupedAmountListFinder
         }
 
         return array_slice($run, $start, $end - $start + 1);
+    }
+
+    /**
+     * The note rows that follow the last amount row by row. Lines that the text goes on below, closely, are the start of
+     * running text, not notes of the list.
+     *
+     * @param non-empty-list<GroupedAmountRow> $run
+     *
+     * @return list<GroupedAmountRow>
+     */
+    private function collectTrailingNotes(StructureDraft $draft, LinePitches $pitches, array $run, GroupedAmountRow $lastValueRow): array
+    {
+        $notes = [];
+        $above = $lastValueRow;
+
+        foreach ($run as $row) {
+            if ($row->position <= $lastValueRow->position) {
+                continue;
+            }
+
+            if ($row->isGroupRow() || !$this->standsCloselyBelow($above->lastItem, $row->firstItem, self::MAX_NOTE_DISTANCE_IN_LINE_PITCHES, $pitches)) {
+                break;
+            }
+
+            $notes[] = $row;
+            $above = $row;
+        }
+
+        $next = $draft->items[$above->position + count($above->lines)] ?? null;
+        $doesTheTextGoOn = $notes !== [] && $next?->line !== null
+            && $this->standsCloselyBelow($above->lastItem, $next, self::MAX_NOTE_DISTANCE_IN_LINE_PITCHES, $pitches);
+
+        return $doesTheTextGoOn ? [] : $notes;
     }
 
     /**
