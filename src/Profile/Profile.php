@@ -37,7 +37,7 @@ use PdfReader\Structure\VectorFigureStage;
 final readonly class Profile
 {
     public const STANDARD_NAME = 'standard';
-    public const STANDARD_VERSION = '7';
+    public const STANDARD_VERSION = '8';
 
     /**
      * @param list<StructureStage> $stages      in the order they run
