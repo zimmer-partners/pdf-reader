@@ -6,6 +6,7 @@ namespace PdfReader\Tests\Unit\Structure;
 
 use PdfReader\Tests\Support\LayoutBuilder;
 use PdfReader\Document\BlockKind;
+use PdfReader\Document\CellAlignment;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\VectorRegion;
 use PdfReader\Structure\FlowBounds;
@@ -129,6 +130,39 @@ final class VectorFigureStageTest extends TestCase
         ], [$this->region(445.0, 165.0, 804.0, 682.0)]);
 
         self::assertSame(['graphic 1 ×1', 'table'], $this->describe($result));
+    }
+
+    public function testARegionThatHoldsATableOfValuesIsNoGraphicEvenWhenTheTableCoversOnlyAPartOfIt(): void
+    {
+        // bl-afp 2027-2030, page 430: a ruled list of investments, whose upper part is read as a table and whose lower
+        // part is not. The text of the page must not leave for a hint at a graphic.
+        $rows = [];
+
+        // Few rows carry more than the one amount of the first column of amounts.
+        foreach (['Ebenrain' => '', 'Hochbauamt' => '-4.94', 'Summe' => '-7.99'] as $label => $amount) {
+            $rows[] = new TableRow([new TableCell($label), new TableCell('0.70', CellAlignment::Right), new TableCell($amount, CellAlignment::Right)]);
+        }
+
+        $table = FlowItem::ofBlock(TextBlock::table($rows), 0, LayoutBuilder::PAGE_HEIGHT, new FlowBounds(445.0, 165.0, 560.0, 682.0));
+
+        $result = $this->apply([$table, $this->lineItem($this->label('Neue Vorhaben', 700.0, 200.0))], [$this->region(445.0, 165.0, 804.0, 682.0)]);
+
+        self::assertSame(['table', 'Neue Vorhaben'], $this->describe($result));
+    }
+
+    public function testAFalseTableWithOneColumnOfNumbersInsideAGraphicLeavesWithIt(): void
+    {
+        $rows = [];
+
+        foreach (['Basel' => '41', 'Riehen' => '12', 'Bettingen' => '3'] as $label => $value) {
+            $rows[] = new TableRow([new TableCell($label), new TableCell($value, CellAlignment::Right)]);
+        }
+
+        $table = FlowItem::ofBlock(TextBlock::table($rows), 0, LayoutBuilder::PAGE_HEIGHT, new FlowBounds(445.0, 165.0, 560.0, 682.0));
+
+        $result = $this->apply([$table, $this->lineItem($this->label('Anteile', 700.0, 200.0))], [$this->region(445.0, 165.0, 804.0, 682.0)]);
+
+        self::assertSame(['graphic 1 ×1'], $this->describe($result));
     }
 
     public function testAGraphicWithoutTextLeavesTheFlowAloneAndWaitsForItsHint(): void

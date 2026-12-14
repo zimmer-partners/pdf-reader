@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace PdfReader\Structure;
 
 use PdfReader\Document\BlockKind;
+use PdfReader\Document\CellAlignment;
+use PdfReader\Document\TableRow;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\VectorRegion;
 use PdfReader\Document\TextBlock;
@@ -14,7 +16,8 @@ use PdfReader\Profile\Conventions;
  * Replaces the texts inside a vector graphic (the labels of an organigram, the axes of a chart) by a hint at the graphic.
  *
  * Per region of a page: when the tables of the page cover at least 60 % of it, the region is the decoration of a table
- * (rules, shadings) and stays without effect. Otherwise the lines that lie at least 70 % inside it and the tables that
+ * (rules, shadings) and stays without effect, and so is a region that holds a table of values (at least 2 columns of
+ * amounts, one of them with 3 values), whose other rows may be read as no table. Otherwise the lines that lie at least 70 % inside it and the tables that
  * lie at least 80 % inside it (captions that lined up like a table) leave the flow, and a GraphicHint block takes the
  * place of the first of them. A region with running text or with rows of values (GraphicRegionFilter) is refused as a graphic, a region inside
  * an accepted one (or an empty one that overlaps it) is part of it and gets no hint of its own. Hints that end up next
@@ -67,7 +70,7 @@ final class VectorFigureStage implements StructureStage
         foreach ($this->largestFirst(GraphicRegionFilter::withoutRegionsOfText($draft, $this->amountText)) as $region) {
             $positionsOnPage = $this->positionsOnPage($items, $region->pageIndex);
 
-            if ($this->isDecorationOfATable($region, $items, $positionsOnPage)) {
+            if ($this->isDecorationOfATable($region, $items, $positionsOnPage) || $this->holdsATableOfValues($region, $items, $positionsOnPage, $bodyFontSize)) {
                 continue;
             }
 
@@ -191,6 +194,45 @@ final class VectorFigureStage implements StructureStage
         }
 
         return $region->area() > 0.0 && $coveredArea >= self::MIN_TABLE_COVER_OF_A_DECORATION * $region->area();
+    }
+
+    /**
+     * The rows of a table of amounts are data and never leave the text for a hint. GraphicRegionFilter sees only lines,
+     * so it misses the rows that the tables have taken.
+     *
+     * @param list<FlowItem> $items
+     * @param list<int>      $positionsOnPage
+     */
+    private function holdsATableOfValues(VectorRegion $region, array $items, array $positionsOnPage, float $bodyFontSize): bool
+    {
+        return !$region->rasterOnly && array_any($positionsOnPage, function (int $position) use ($region, $items, $bodyFontSize): bool {
+            $block = $items[$position]->block;
+
+            return $block?->kind === BlockKind::Table
+                && $this->liesInside($items[$position], $region, $bodyFontSize)
+                && $this->holdsColumnsOfValues($block->rows);
+        });
+    }
+
+    /**
+     * Enough columns of amounts, one of them long: the columns beside a long one may be filled in few rows.
+     *
+     * @param list<TableRow> $rows
+     */
+    private function holdsColumnsOfValues(array $rows): bool
+    {
+        $amountsByColumn = [];
+
+        foreach ($rows as $row) {
+            foreach ($row->cells as $column => $cell) {
+                if ($cell->alignment === CellAlignment::Right && $this->amountText->isAmount($cell->text)) {
+                    $amountsByColumn[$column] = ($amountsByColumn[$column] ?? 0) + 1;
+                }
+            }
+        }
+
+        return count($amountsByColumn) >= GraphicRegionFilter::MIN_COLUMNS_OF_VALUES_OF_A_TABLE
+            && max($amountsByColumn) >= GraphicRegionFilter::MIN_ROWS_OF_VALUES_PER_COLUMN;
     }
 
     private function liesInside(FlowItem $item, VectorRegion $region, float $bodyFontSize): bool
