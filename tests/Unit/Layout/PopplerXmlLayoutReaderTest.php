@@ -666,6 +666,43 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         }
     }
 
+    public function testReadsATextThatIsDrawnTwiceInOnePlaceOnce(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="0" size="14" family="Arial"/>
+            <text top="100" left="50" width="90" height="16" font="0">Erfolgsrechnung</text>
+            <text top="101" left="50" width="90" height="16" font="0">Erfolgsrechnung</text>
+            XML));
+
+        self::assertCount(1, $layout->pages[0]->lines);
+        self::assertSame('Erfolgsrechnung', $layout->pages[0]->lines[0]->text);
+    }
+
+    public function testKeepsATextThatStandsTwiceInDifferentPlaces(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="0" size="14" family="Arial"/>
+            <text top="100" left="50" width="30" height="16" font="0">76.0</text>
+            <text top="100" left="200" width="30" height="16" font="0">76.0</text>
+            <text top="103" left="300" width="6" height="16" font="0">1</text>
+            <text top="100" left="300" width="6" height="16" font="0">1</text>
+            XML));
+
+        $text = implode(' ', array_map(static fn($line): string => $line->text, $layout->pages[0]->lines));
+
+        self::assertSame(2, substr_count($text, '76.0'));
+        self::assertSame(2, substr_count($text, '1'));
+    }
+
+    public function testReadsTheSecondLayerOfTheBudgetOfZurichOnce(): void
+    {
+        $lines = array_map(static fn($line): string => $line->text, $this->reader->read($this->columnFixture('zh-budgetentwurf-2027-p1'))->pages[0]->lines);
+
+        self::assertContains('Erfolgsrechnung', $lines);
+        self::assertContains('Kennzahlen', $lines);
+        self::assertContains('Zürich, 26. August 2026', $lines);
+    }
+
     private function pagesFixture(string $name): string
     {
         return (string) file_get_contents(__DIR__ . '/../../fixtures/layout/pages/' . $name . '.xml');

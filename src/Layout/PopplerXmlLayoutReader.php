@@ -39,6 +39,9 @@ final class PopplerXmlLayoutReader
     /** Text this high (pixels at zoom 1.5, about 3 points) or lower is the lettering of a drawing, nobody reads it. */
     private const MAX_UNREADABLE_HEIGHT = 5.0;
 
+    /** The same text at most this far to the side and up or down is drawn twice, not written twice. */
+    private const MAX_SHIFT_OF_A_SECOND_LAYER_PIXELS = 2.0;
+
     private const MARKER_TEXT_PATTERN = '/^\d{1,3}$/';
 
     /**
@@ -296,6 +299,7 @@ final class PopplerXmlLayoutReader
     private function readPageFragments(\DOMElement $page, array &$fontSizes): PageFragments
     {
         $fragments = [];
+        $indexesByText = [];
 
         foreach ($page->childNodes as $child) {
             if (!$child instanceof \DOMElement) {
@@ -308,12 +312,39 @@ final class PopplerXmlLayoutReader
                 $fragment = $this->readFragment($child, $fontSizes);
 
                 if ($fragment !== null && !$this->liesOutside($fragment, $page) && !$this->isRotated($fragment) && $fragment->height > self::MAX_UNREADABLE_HEIGHT) {
-                    $fragments[] = $fragment;
+                    $layerBelow = $this->findLayerBelow($fragment, $fragments, $indexesByText[$fragment->text] ?? []);
+
+                    if ($layerBelow !== null) {
+                        array_splice($fragments, $layerBelow, 1, [$fragments[$layerBelow]->asDrawnTwice()]);
+                    } else {
+                        $indexesByText[$fragment->text][] = count($fragments);
+                        $fragments[] = $fragment;
+                    }
                 }
             }
         }
 
         return new PageFragments((float) $page->getAttribute('width'), (float) $page->getAttribute('height'), $fragments);
+    }
+
+    /**
+     * Some documents draw every text twice, to make it look heavier or for a shadow: it would be read twice.
+     *
+     * @param list<TextFragment> $fragments the fragments of the page read so far
+     * @param list<int>          $indexes   those of them that have the text of the fragment
+     *
+     * @return ?int the index of the fragment that the given one is drawn over, null when it is a text of its own
+     */
+    private function findLayerBelow(TextFragment $fragment, array $fragments, array $indexes): ?int
+    {
+        foreach ($indexes as $index) {
+            if (abs($fragments[$index]->top - $fragment->top) <= self::MAX_SHIFT_OF_A_SECOND_LAYER_PIXELS
+                && abs($fragments[$index]->left - $fragment->left) <= self::MAX_SHIFT_OF_A_SECOND_LAYER_PIXELS) {
+                return $index;
+            }
+        }
+
+        return null;
     }
 
     /**

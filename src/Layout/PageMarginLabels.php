@@ -48,7 +48,7 @@ final class PageMarginLabels
 
         foreach ($fragmentsByLabel as $fragments) {
             foreach ($fragments as $fragment) {
-                if (self::countAtTheSamePlace($fragment, $fragments) >= self::MIN_FRAGMENTS_WITH_THE_LABEL) {
+                if ($fragment->isDrawnTwice || self::countAtTheSamePlace($fragment, $fragments) >= self::MIN_FRAGMENTS_WITH_THE_LABEL) {
                     $ids[spl_object_id($fragment)] = true;
                 }
             }
