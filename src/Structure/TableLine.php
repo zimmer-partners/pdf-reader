@@ -19,6 +19,8 @@ final readonly class TableLine
     /** A gap counts as a column gap from this size on, or from 1.2 line heights when that is more. */
     public const MIN_COLUMN_GAP_PIXELS = 12.0;
     private const COLUMN_GAP_IN_LINE_HEIGHTS = 1.2;
+    /** Two numbers this far apart are two cells: narrow columns of numbers stand closer than the column gap. */
+    private const float MIN_GAP_BETWEEN_NUMBERS_PIXELS = 4.0;
 
     /**
      * @param int                       $position the position of the line in the items of the draft
@@ -78,7 +80,7 @@ final readonly class TableLine
         foreach (self::cellRunsOf($line->runs) as $run) {
             $last = array_key_last($segments);
 
-            if ($last === null || $run->left - $segments[$last]->right >= $minimumGap) {
+            if ($last === null || self::isAnotherCell($segments[$last], $run, $minimumGap)) {
                 $segments[] = $run;
                 continue;
             }
@@ -93,6 +95,15 @@ final readonly class TableLine
         }
 
         return $segments;
+    }
+
+    private static function isAnotherCell(LayoutRun $segment, LayoutRun $run, float $minimumGap): bool
+    {
+        $gap = $run->left - $segment->right;
+
+        return $gap >= $minimumGap || ($gap >= self::MIN_GAP_BETWEEN_NUMBERS_PIXELS
+            && AmountText::isNumberWithoutLetters($segment->text)
+            && AmountText::isNumberWithoutLetters($run->text));
     }
 
     /**

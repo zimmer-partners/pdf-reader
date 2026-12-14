@@ -33,6 +33,27 @@ final class TableLineTest extends TestCase
         self::assertFalse(TableLine::isTabular($line));
     }
 
+    public function testTwoNumbersInNarrowColumnsAreTwoSegments(): void
+    {
+        $line = LayoutBuilder::lineWithRuns([['25.4', 100.0, 122.0], ['23.6', 128.0, 150.0]], 50.0, height: 16.0);
+
+        self::assertEquals([new LayoutRun('25.4', 100.0, 122.0), new LayoutRun('23.6', 128.0, 150.0)], TableLine::segmentsOf($line));
+    }
+
+    public function testAWordAndANumberWithANarrowGapStayOneSegment(): void
+    {
+        $line = LayoutBuilder::lineWithRuns([['Kapitel', 100.0, 122.0], ['4', 128.0, 150.0]], 50.0, height: 16.0);
+
+        self::assertCount(1, TableLine::segmentsOf($line));
+    }
+
+    public function testTwoNumbersThatAlmostTouchStayOneSegment(): void
+    {
+        $line = LayoutBuilder::lineWithRuns([['20', 100.0, 116.0], ['300', 119.0, 143.0]], 50.0, height: 16.0);
+
+        self::assertCount(1, TableLine::segmentsOf($line));
+    }
+
     public function testASegmentIsBoldOrItalicOnlyWhenAllItsRunsAre(): void
     {
         $line = LayoutBuilder::lineWithRuns([['Total', 99.0, 140.0, true], ['Kosten', 144.0, 200.0, false, true]], 300.0);
