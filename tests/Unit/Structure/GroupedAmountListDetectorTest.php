@@ -1,0 +1,233 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Structure;
+
+use PdfReader\Document\CellAlignment;
+use PdfReader\Document\TableCell;
+use PdfReader\Document\TableRow;
+use PdfReader\Layout\LayoutLine;
+use PdfReader\Structure\AmountText;
+use PdfReader\Structure\FlowItem;
+use PdfReader\Structure\GroupedAmountListDetector;
+use PdfReader\Structure\GroupedAmountListFinder;
+use PdfReader\Structure\StructureDraft;
+use PdfReader\Tests\Support\LayoutBuilder;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Small made up pages with the positions of the lists of credits of the Zurich budget (page 3).
+ */
+final class GroupedAmountListDetectorTest extends TestCase
+{
+    public function testReadsAGroupedListOfAmountsAsOneTableWithItsHeader(): void
+    {
+        $result = $this->detect([
+            $this->header('Budgetkredite in Franken', 'Budgetentwurf', 104.0),
+            $this->headerLine('Regierungsrat', 122.0),
+            $this->headerLine('(26.8.2026)', 140.0),
+            ...$this->list(),
+            $this->heading('1Legende:', 420.0),
+        ]);
+
+        self::assertSame([
+            'table: Budgetkredite in Franken | Budgetentwurf Regierungsrat (26.8.2026)'
+            . ' / Direktion der Justiz und des Innern | '
+            . ' / 2201 Generalsekretariat Direktion der Justiz und des Innern | '
+            . ' / Budgetkredit Erfolgsrechnung | –34 190 364'
+            . ' / Budgetkredit Investitionsrechnung | –8 187 780'
+            . ' / 2204 Staatsanwaltschaft | '
+            . ' / Budgetkredit Erfolgsrechnung | –115 952 917'
+            . ' / Budgetkredit Investitionsrechnung | 0'
+            . ' / Leistungsindikatoren L6, L7 und L8 | '
+            . ' / 2205 Jugendstrafrechtspflege | '
+            . ' / Budgetkredit Erfolgsrechnung | –42 292 033',
+            '1Legende:',
+        ], $this->describe($result));
+    }
+
+    public function testAListWithoutLinesAboveItHasNoHeaderRow(): void
+    {
+        $rows = $this->rowsOfTheTable($this->detect($this->list()));
+
+        self::assertCount(10, $rows);
+        self::assertSame([], array_filter($rows, static fn(TableRow $row): bool => $row->header));
+    }
+
+    public function testKeepsTheEmphasisAndTheAlignmentOfTheCells(): void
+    {
+        $rows = $this->rowsOfTheTable($this->detect($this->list()));
+
+        self::assertEquals(
+            [new TableCell('2204 Staatsanwaltschaft', bold: true), new TableCell('', CellAlignment::Right)],
+            $rows[4]->cells,
+        );
+    }
+
+    public function testALineOfTextAcrossTheWholeWidthAboveTheListIsNoHeader(): void
+    {
+        $result = $this->detect([
+            LayoutBuilder::lineWithRuns([['Der Kantonsrat beschliesst die folgenden Budgetkredite', 85.0, 844.0]], 158.0),
+            ...$this->list(),
+        ]);
+
+        self::assertSame('Der Kantonsrat beschliesst die folgenden Budgetkredite', $this->describe($result)[0]);
+    }
+
+    public function testAHeadingInLargerTypeAboveTheListIsNotOneOfItsRows(): void
+    {
+        $result = $this->detect([
+            LayoutBuilder::lineWithRuns([['Budgetkredite', 85.0, 400.0, true]], 158.0, size: 15.0),
+            ...$this->list(),
+        ]);
+
+        self::assertSame('Budgetkredite', $this->describe($result)[0]);
+    }
+
+    public function testLeavesACostTableWithOneHeadingPerGroupAlone(): void
+    {
+        $this->assertLeftAlone([
+            $this->heading('Investitionen', 100.0),
+            $this->value('Gebäude', '1 200 000', 118.0),
+            $this->value('Umgebung', '200 000', 136.0),
+            $this->value('Ausstattung', '100 000', 154.0),
+            $this->heading('Betrieb', 172.0),
+            $this->value('Personal', '300 000', 190.0),
+            $this->value('Unterhalt', '40 000', 208.0),
+            $this->value('Energie', '20 000', 226.0),
+        ]);
+    }
+
+    public function testLeavesATableOfContentsWithPageNumbersAlone(): void
+    {
+        $this->assertLeftAlone([
+            $this->heading('Teil A', 100.0),
+            $this->heading('Grundlagen', 118.0),
+            $this->value('Auftrag', '3', 136.0),
+            $this->value('Vorgehen', '5', 154.0),
+            $this->heading('Teil B', 172.0),
+            $this->heading('Ergebnisse', 190.0),
+            $this->value('Befunde', '8', 208.0),
+            $this->value('Beurteilung', '12', 226.0),
+            $this->heading('Teil C', 244.0),
+            $this->heading('Folgerungen', 262.0),
+            $this->value('Antrag', '15', 280.0),
+        ]);
+    }
+
+    public function testLeavesAListWithFewerThanFiveValuesAlone(): void
+    {
+        $lines = $this->list();
+        array_pop($lines);
+
+        $this->assertLeftAlone($lines);
+    }
+
+    public function testASentenceBetweenTheRowsEndsTheList(): void
+    {
+        $lines = $this->list();
+        array_splice($lines, 8, 0, [LayoutBuilder::lineWithRuns([['Der Kredit wird nicht beansprucht.', 85.0, 400.0]], 290.0)]);
+
+        $this->assertLeftAlone($lines);
+    }
+
+    /**
+     * @return list<LayoutLine> five value rows with their groups; the second group row is wrapped
+     */
+    private function list(): array
+    {
+        return [
+            $this->heading('Direktion der Justiz und des Innern', 176.0),
+            $this->heading('2201 Generalsekretariat Direktion der Justiz', 194.0),
+            $this->heading('und des Innern', 208.0),
+            $this->value('Budgetkredit Erfolgsrechnung', '–34 190 364', 226.0),
+            $this->value('Budgetkredit Investitionsrechnung', '–8 187 780', 244.0),
+            $this->heading('2204 Staatsanwaltschaft', 262.0),
+            $this->value('Budgetkredit Erfolgsrechnung', '–115 952 917', 280.0),
+            $this->value('Budgetkredit Investitionsrechnung', '0', 298.0),
+            $this->note('Leistungsindikatoren L6, L7 und L8', 316.0),
+            $this->heading('2205 Jugendstrafrechtspflege', 334.0),
+            $this->value('Budgetkredit Erfolgsrechnung', '–42 292 033', 352.0),
+        ];
+    }
+
+    private function header(string $label, string $value, float $top): LayoutLine
+    {
+        return LayoutBuilder::lineWithRuns([[$label, 85.0, 300.0], [$value, 740.0, 844.0]], $top);
+    }
+
+    private function headerLine(string $value, float $top): LayoutLine
+    {
+        return LayoutBuilder::lineWithRuns([[$value, 740.0, 844.0]], $top);
+    }
+
+    private function heading(string $text, float $top): LayoutLine
+    {
+        return LayoutBuilder::lineWithRuns([[$text, 85.0, 400.0, true]], $top);
+    }
+
+    private function note(string $text, float $top): LayoutLine
+    {
+        return LayoutBuilder::lineWithRuns([[$text, 85.0, 400.0]], $top);
+    }
+
+    private function value(string $label, string $amount, float $top): LayoutLine
+    {
+        return LayoutBuilder::lineWithRuns([[$label, 85.0, 300.0], [$amount, 780.0, 844.0]], $top);
+    }
+
+    /**
+     * @param list<LayoutLine> $lines
+     */
+    private function assertLeftAlone(array $lines): void
+    {
+        $draft = $this->draftOf($lines);
+
+        self::assertSame($draft, $this->detector()->apply($draft));
+    }
+
+    /**
+     * @param list<LayoutLine> $lines
+     */
+    private function detect(array $lines): StructureDraft
+    {
+        return $this->detector()->apply($this->draftOf($lines));
+    }
+
+    /**
+     * @param list<LayoutLine> $lines
+     */
+    private function draftOf(array $lines): StructureDraft
+    {
+        return StructureDraft::fromLayout(LayoutBuilder::layout([LayoutBuilder::page($lines)]));
+    }
+
+    private function detector(): GroupedAmountListDetector
+    {
+        return new GroupedAmountListDetector(new GroupedAmountListFinder(new AmountText()));
+    }
+
+    /**
+     * @return list<TableRow>
+     */
+    private function rowsOfTheTable(StructureDraft $draft): array
+    {
+        self::assertCount(1, $draft->items);
+
+        return $draft->items[0]->block->rows ?? [];
+    }
+
+    /**
+     * @return list<string> the text of each line, the rows of each table
+     */
+    private function describe(StructureDraft $draft): array
+    {
+        $describeRow = static fn(TableRow $row): string => implode(' | ', array_map(static fn(TableCell $cell): string => $cell->text, $row->cells));
+
+        return array_map(
+            static fn(FlowItem $item): string => $item->line->text ?? 'table: ' . implode(' / ', array_map($describeRow, $item->block->rows ?? [])),
+            $draft->items,
+        );
+    }
+}

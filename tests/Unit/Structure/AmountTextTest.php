@@ -143,4 +143,18 @@ final class AmountTextTest extends TestCase
         self::assertFalse($amount->isAmount('12 USD'));
         self::assertFalse($amount->isAmount('CHF 12'));
     }
+
+    public function testRecognisesAnAmountWithThousandsGroupsAsGrouped(): void
+    {
+        $amountText = new AmountText();
+
+        foreach (['–34 190 364', '1’200', '(1’418’780)', 'CHF 1’200', "300'000" . FootnoteMarker::encode(7)] as $grouped) {
+            self::assertTrue($amountText->isGroupedNumber($grouped), $grouped);
+        }
+
+        foreach (['0', '12', '2026', '8.1%', '70 270.5 400 x', 'Seite 1’200'] as $notGrouped) {
+            self::assertFalse($amountText->isGroupedNumber($notGrouped), $notGrouped);
+        }
+    }
+
 }

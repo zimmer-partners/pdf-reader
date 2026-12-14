@@ -23,6 +23,7 @@ final class AmountText
     private const string NUMBER_WITHOUT_LETTERS_PATTERN = '/^\P{L}*\d\P{L}*$/u';
 
     private readonly string $pattern;
+    private readonly string $groupPattern;
 
     public function __construct(Conventions $conventions = new Conventions())
     {
@@ -40,6 +41,8 @@ final class AmountText
         $amount = '(?:(?:' . $quoted($conventions->currencyPrefixWords) . ')\s?)?[+\-−–]?(?:' . implode('|', $groups) . ')(?:[.,]\d+)?'
             . '(?:\.[\-–])?\s?%?(?:\s?(?:' . $currencyWord . '|' . Conventions::quote(rtrim($conventions->millionWord, '.')) . '\.?(?:\s?' . $currencyWord . ')?))?';
 
+        $this->groupPattern = '/\d' . $classOf($conventions->thousandsSeparators) . '\d{3}(?!\d)/u';
+
         // An amount, or an amount in parentheses.
         $this->pattern = '/^(?:' . $amount . '|\(' . $amount . '\))$/u';
     }
@@ -55,6 +58,15 @@ final class AmountText
     public function isAmount(string $text): bool
     {
         return preg_match($this->pattern, trim(FootnoteMarker::strip($text))) === 1;
+    }
+
+    /**
+     * An amount of at least one thousand written in groups ("34 190 364", "1’200"): a sum of money, unlike a page number
+     * or a year.
+     */
+    public function isGroupedNumber(string $text): bool
+    {
+        return $this->isAmount($text) && preg_match($this->groupPattern, $text) === 1;
     }
 
     /**
