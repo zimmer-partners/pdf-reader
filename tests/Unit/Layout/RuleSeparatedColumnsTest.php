@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Layout;
 
 use PdfReader\Layout\ColumnAnalysis;
+use PdfReader\Layout\FragmentRows;
 use PdfReader\Layout\PageFragments;
 use PdfReader\Layout\PageRules;
 use PdfReader\Layout\Region;
@@ -107,6 +108,57 @@ final class RuleSeparatedColumnsTest extends TestCase
         $regions = (new ColumnAnalysis())->analyse([$page])[0];
 
         self::assertEquals($regions, (new RuledGridRefiner())->refine($page, $regions, $this->ruleBetweenTheColumns()));
+    }
+
+    /**
+     * Rules cross both columns, but each row between two of them holds text in one column only.
+     */
+    public function testRulesAroundTextThatNeverStandsSideBySideMakeNoGrid(): void
+    {
+        $page = new PageFragments(600.0, 892.0, [...$this->linesAt(100.0, [120.0, 137.0]), ...$this->linesAt(320.0, [220.0, 237.0])]);
+        $regions = (new ColumnAnalysis())->analyse([$page])[0];
+        $rowRules = array_map(static fn(float $height): RuledLine => new RuledLine(true, $height, 90.0, 510.0), [115.0, 200.0, 300.0]);
+        $rules = new PageRules(892.0, [new RuledLine(false, self::RULE_X, 115.0, 300.0), ...$rowRules]);
+
+        self::assertEquals($regions, (new RuledGridRefiner())->refine($page, $regions, $rules));
+    }
+
+    public function testRowsOfAnAmountTableStayThoughTheirParagraphsStandOnTheSameRows(): void
+    {
+        $page = $this->pageOfTwoColumns([4, 4, 4, 4, 4, 4], [4, 4, 4, 4, 4, 4]);
+        $rowCount = count(FragmentRows::of($page->fragments));
+        $columns = [['left' => 100.0, 'right' => 280.0], ['left' => 320.0, 'right' => 500.0]];
+        $regions = [new Region(120.0, 780.0, $columns, RegionKind::Table, 0, $rowCount)];
+
+        self::assertEquals($regions, (new RuledGridRefiner())->refine($page, $regions, $this->ruleBetweenTheColumns()));
+    }
+
+    /**
+     * Columns closer than paragraphs need (150 pixels) are left to the reading of amount tables.
+     */
+    public function testColumnsCloserThanParagraphsNeedAreNoCellsBesideARule(): void
+    {
+        $tops = [];
+
+        for ($paragraph = 0; $paragraph < 6; ++$paragraph) {
+            array_push($tops, ...array_map(static fn(int $line): float => 120.0 + 85.0 * $paragraph + 17.0 * $line, [0, 1, 2, 3]));
+        }
+
+        $page = new PageFragments(600.0, 892.0, [...$this->linesAt(100.0, $tops, 110.0), ...$this->linesAt(230.0, $tops, 110.0)]);
+        $rules = new PageRules(892.0, [new RuledLine(false, 220.0, 115.0, 780.0)]);
+        $regions = [new Region(120.0, 615.0, [['left' => 100.0, 'right' => 340.0]], RegionKind::Single, 0, count($tops))];
+
+        self::assertEquals($regions, (new RuledGridRefiner())->refine($page, $regions, $rules));
+    }
+
+    /**
+     * @param list<float> $tops
+     *
+     * @return list<TextFragment>
+     */
+    private function linesAt(float $left, array $tops, float $width = 180.0): array
+    {
+        return array_map(static fn(float $top): TextFragment => new TextFragment('ein Satz im Absatz', false, false, $top, $left, $left + $width, 15.0, 11.0, false, false), $tops);
     }
 
     /**

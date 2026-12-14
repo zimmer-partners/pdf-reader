@@ -186,6 +186,21 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         self::assertCount(1, $layout->pages[0]->lines);
     }
 
+    /**
+     * 26.0720.01 (bvb-gb), page 9: a double-page spread has text side by side by its nature; its drawing is not read.
+     */
+    public function testAsksForNoRulesOfADoublePageSpread(): void
+    {
+        $asked = [];
+        $this->reader->read((string) file_get_contents(__DIR__ . '/../../fixtures/layout/columns/gr-26.0720.01-bvb-gb-p1-p3-p9.xml'), static function (array $pageIndexes) use (&$asked): array {
+            array_push($asked, ...$pageIndexes);
+
+            return [];
+        });
+
+        self::assertNotContains(2, $asked);
+    }
+
     public function testGluesFragmentsThatTouchAndHaveNoSpace(): void
     {
         $layout = $this->reader->read($this->xml(<<<'XML'
