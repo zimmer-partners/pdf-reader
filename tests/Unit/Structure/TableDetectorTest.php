@@ -356,6 +356,177 @@ final class TableDetectorTest extends TestCase
         self::assertSame(['table: Nr. | 23/23/11.9G / Vom | 07.06.2023 / Basel, | 7. Juni 2023'], $this->describe($result));
     }
 
+    public function testAFootnoteOfTheSameSizeUnderATableIsNoRowOfIt(): void
+    {
+        // The tasks and finance plan of Basel-Landschaft 2027–2030, page 164: the footnotes are set as large as the rows.
+        $result = $this->detect([[
+            $this->budgetRow('46 Transferertrag', ['-348.398', '-455.775', '-468.806'], 338.0),
+            $this->budgetRow('49 Interne Fakturen', ['-0.023', '-0.026', '-0.026'], 357.0),
+            $this->budgetRow('Total Ertrag', ['-510.409', '-578.317', '-591.220'], 377.0),
+            $this->budgetRow('Ergebnis Erfolgsrechnung', ['-7.613', '-60.851', '-59.247'], 397.0),
+            // Page 181: a short note ends inside the second column of amounts.
+            LayoutBuilder::lineWithRuns([['1', 85.0, 94.0], ['Es wird auf die Kommentierung des Teils Personal verwiesen.', 111.0, 417.0]], 433.0, 11.0, 14.0),
+            LayoutBuilder::lineWithRuns([['2', 85.0, 94.0], ['Der Transferaufwand im Budget 2027 steigt hauptsächlich aufgrund des höheren Aufwands um 12.5', 111.0, 797.0]], 449.0, 11.0, 14.0),
+        ]]);
+
+        self::assertSame([
+            'table: 46 Transferertrag | -348.398 | -455.775 | -468.806 / 49 Interne Fakturen | -0.023 | -0.026 | -0.026'
+                . ' / Total Ertrag | -510.409 | -578.317 | -591.220 / Ergebnis Erfolgsrechnung | -7.613 | -60.851 | -59.247',
+            '1 Es wird auf die Kommentierung des Teils Personal verwiesen.',
+            '2 Der Transferaufwand im Budget 2027 steigt hauptsächlich aufgrund des höheren Aufwands um 12.5',
+        ], $this->describe($result));
+    }
+
+    public function testAShortFootnoteSetOffFromTheTableIsNoRowOfIt(): void
+    {
+        // The same plan, page 352: the note ends before the columns of values begin; a gap sets it off.
+        $result = $this->detect([[
+            $this->budgetRow('46 Transferertrag', ['-5.372', '-5.252', '-4.877'], 885.0),
+            $this->budgetRow('49 Interne Fakturen', ['-0.426', '-0.289', '-0.391'], 905.0),
+            $this->budgetRow('Total Ertrag', ['-5.857', '-5.597', '-5.289'], 924.0),
+            $this->budgetRow('Ergebnis Erfolgsrechnung', ['96.787', '97.808', '102.487'], 945.0),
+            LayoutBuilder::lineWithRuns([['1', 85.0, 94.0], ['Details siehe Transferaufwand und -Ertrag', 111.0, 317.0]], 980.0, 11.0, 14.0),
+        ]]);
+
+        self::assertCount(2, $result->items);
+        self::assertCount(4, $result->items[0]->block->rows ?? []);
+    }
+
+    public function testAHeadingInLargerTypeKeepsTheNotesAboveItOutOfTheNextTable(): void
+    {
+        // The same plan, page 213: two notes, the heading of the comparison in larger type and its table.
+        $result = $this->detect([[
+            LayoutBuilder::lineWithRuns([['1', 85.0, 94.0], ['Für den Vollzug des Fischereigesetzes ist eine Aufstockung im Bereich Wildtiere', 111.0, 797.0]], 421.0, 11.0, 14.0),
+            LayoutBuilder::lineWithRuns([['2', 85.0, 94.0], ['Ab 2027 erfolgt eine durch den Kanton Basel-Stadt finanzierte Erhöhung', 111.0, 792.0]], 454.0, 11.0, 14.0),
+            LayoutBuilder::line('ABWEICHUNGEN ZUM AFP VORJAHR (IN MIO. CHF)', 489.0, 14.0, false, 88.0, 412.0, 17.0),
+            $this->budgetRow('AFP 2027-2030', ['7.135', '6.572', '7.020'], 526.0),
+            $this->budgetRow('AFP 2026-2029', ['6.317', '5.754', '6.325'], 545.0),
+            $this->budgetRow('Abweichung', ['0.818', '0.818', '0.695'], 564.0),
+        ]]);
+
+        self::assertSame([
+            '1 Für den Vollzug des Fischereigesetzes ist eine Aufstockung im Bereich Wildtiere',
+            '2 Ab 2027 erfolgt eine durch den Kanton Basel-Stadt finanzierte Erhöhung',
+            'ABWEICHUNGEN ZUM AFP VORJAHR (IN MIO. CHF)',
+            'table: AFP 2027-2030 | 7.135 | 6.572 | 7.020 / AFP 2026-2029 | 6.317 | 5.754 | 6.325 / Abweichung | 0.818 | 0.818 | 0.695',
+        ], $this->describe($result));
+    }
+
+    public function testAFootnoteBelowTwoRowsMakesNoThirdRow(): void
+    {
+        // The same plan, page 323: the unit of the row above does not line up, so only two indicator rows are left.
+        $result = $this->detect([[
+            $this->budgetRow('A2 Belegungsquote Gefängnisse', ['92', '80', '90'], 254.0),
+            $this->budgetRow('B1 Belegungsquote MZJE Arxhof', ['48', '74', '74'], 270.0),
+            LayoutBuilder::lineWithRuns([['1', 85.0, 94.0], ['Die Massnahmen- und Vollzugstage sind gestiegen, deshalb wird dieser Wert erhöht.', 111.0, 533.0]], 302.0, 11.0, 14.0),
+        ]]);
+
+        self::assertCount(3, $result->items);
+    }
+
+    public function testARowWithAShortNoteBesideItsNumberStaysInTheTable(): void
+    {
+        // A number before a text that reaches over no two columns of values is a row, not a footnote.
+        $result = $this->detect([[
+            $this->budgetRow('Total Aufwand', ['502.796', '517.466', '531.973'], 259.0),
+            $this->budgetRow('Total Ertrag', ['-510.409', '-578.317', '-591.220'], 278.0),
+            $this->budgetRow('Ergebnis', ['-7.613', '-60.851', '-59.247'], 297.0),
+            LayoutBuilder::lineWithRuns([['46', 85.0, 99.0], ['Transferertrag', 111.0, 200.0], ['-0.165', 400.0, 431.0]], 316.0),
+        ]]);
+
+        self::assertCount(1, $result->items);
+        self::assertCount(4, $result->items[0]->block->rows ?? []);
+    }
+
+    public function testAHeadingInLargerTypeEndsTheTable(): void
+    {
+        // The same document, page 357: the heading of the next table stands in larger type right under the notes.
+        $result = $this->detect([[
+            $this->budgetRow('Ergebnis Erfolgsrechnung', ['39.548', '42.271', '43.732'], 837.0),
+            $this->budgetRow('Total Ertrag', ['-29.648', '-27.734', '-28.223'], 856.0),
+            $this->budgetRow('Total Aufwand', ['69.197', '70.005', '71.955'], 875.0),
+            LayoutBuilder::line('DETAILS TRANSFERAUFWAND UND -ERTRAG (IN MIO. CHF)', 910.0, 14.0, false, 85.0, 463.0, 17.0),
+            $this->budgetRow('Berufsbildung', ['19.305', '18.540', '19.326'], 945.0),
+        ]]);
+
+        self::assertSame([
+            'table: Ergebnis Erfolgsrechnung | 39.548 | 42.271 | 43.732 / Total Ertrag | -29.648 | -27.734 | -28.223 / Total Aufwand | 69.197 | 70.005 | 71.955',
+            'DETAILS TRANSFERAUFWAND UND -ERTRAG (IN MIO. CHF)',
+            'Berufsbildung 19.305 18.540 19.326',
+        ], $this->describe($result));
+    }
+
+    public function testProseInLargerTypeUnderATableIsNoRowOfIt(): void
+    {
+        // The budget report of the finance commission 2027, page 50: rows of 12 points, prose of 17 points below with the
+        // margin note beside its lines.
+        $result = $this->detect([[
+            $this->staff(['Jugendanwaltschaft', '28.2', '27.8'], 606.0),
+            $this->staff(['Strafbefehlsabteilung', '18.3', '16.6'], 639.0),
+            $this->staff(['Total', '323.8', '305.7'], 672.0),
+            LayoutBuilder::lineWithRuns([['Aus Sicht der Finanzkommission ist es deshalb wichtig, dass die zusätz-', 128.0, 659.0], ['FKom formuliert', 716.0, 810.0]], 714.0, 17.0, 18.0),
+            LayoutBuilder::lineWithRuns([['lichen Stellen mit den entsprechenden organisatorischen Anpassungen', 128.0, 664.0], ['Erwartungen', 734.0, 807.0]], 733.0, 17.0, 18.0),
+        ]]);
+
+        self::assertSame([
+            'table: Jugendanwaltschaft | 28.2 | 27.8 / Strafbefehlsabteilung | 18.3 | 16.6 / Total | 323.8 | 305.7',
+            'Aus Sicht der Finanzkommission ist es deshalb wichtig, dass die zusätz- FKom formuliert',
+            'lichen Stellen mit den entsprechenden organisatorischen Anpassungen Erwartungen',
+        ], $this->describe($result));
+    }
+
+    public function testAHeaderOfItsOwnOverOtherColumnsStartsAnotherTable(): void
+    {
+        // The same report, page 43: below the operating figures a second table of the headcount, set off by a blank line.
+        $result = $this->detect([[
+            $this->figures(['in Mio. Franken', 'Rechnung 2025', 'Budget 2026', 'Budget 2027'], 135.0, true),
+            $this->figures(['Betriebsaufwand', '467.2', '468.0', '493.1'], 155.0),
+            $this->figures(['Betriebsertrag', '141.2', '147.5', '149.6'], 173.0),
+            $this->figures(['Betriebsergebnis', '326.0', '320.5', '343.4'], 190.0),
+            LayoutBuilder::lineWithRuns([['2026', 365.0, 395.0], ['2027', 502.0, 532.0], ['Differenz', 617.0, 668.0]], 222.0, 12.0, 13.0),
+            LayoutBuilder::lineWithRuns([['Headcount (Plafond)', 133.0, 247.0], ['1’977.3', 353.0, 392.0], ['2’005.9', 489.0, 528.0], ['+ 28.6', 632.0, 669.0]], 243.0, 12.0, 13.0),
+        ]]);
+
+        self::assertSame([
+            'table: in Mio. Franken | Rechnung 2025 | Budget 2026 | Budget 2027 / Betriebsaufwand | 467.2 | 468.0 | 493.1'
+                . ' / Betriebsertrag | 141.2 | 147.5 | 149.6 / Betriebsergebnis | 326.0 | 320.5 | 343.4',
+            '2026 2027 Differenz',
+            'Headcount (Plafond) 1’977.3 2’005.9 + 28.6',
+        ], $this->describe($result));
+    }
+
+    public function testLabelsSetOffInsideATableWithoutAHeaderStayInIt(): void
+    {
+        // The annual accounts of the Verein Regio Basiliensis (26.0645.01, page 38): the balance sheet items share their
+        // columns, each under its dates; nothing tells that the dates head another table.
+        $result = $this->detect([[
+            $this->figures(['Total Forderungen', '36’276.69', '2’079.50', '1.00'], 190.0),
+            $this->figures(['Vorräte', '1’000.00', '2’000.00', '2.00'], 208.0),
+            $this->figures(['Guthaben', '3’000.00', '4’000.00', '3.00'], 226.0),
+            LayoutBuilder::lineWithRuns([['31.12.2025', 339.0, 399.0], ['31.12.2024', 476.0, 536.0]], 262.0, 12.0, 13.0),
+            $this->figures(['Mietzinskaution', '3’030.80', '3’028.80', '4.00'], 280.0),
+        ]]);
+
+        self::assertCount(1, $result->items);
+        self::assertCount(5, $result->items[0]->block->rows ?? []);
+    }
+
+    public function testLabelsWithYearsInTheFirstColumnStayInTheTable(): void
+    {
+        // The finance plan of Basel-Landschaft, page 93: one table of two plans and their difference, each under labels
+        // of its own, set without a gap.
+        $result = $this->detect([[
+            $this->figures(['AFP 2026–2029', 'B 2026', 'F 2027', 'F 2028'], 135.0, true),
+            $this->figures(['Ressourcenausgleich', '-7,0', '-22,5', '-31,8'], 155.0),
+            $this->figures(['Ressourcenindex', '97,7', '95,5', '94,6'], 173.0),
+            $this->figures(['AFP 2027–2030', 'B 2027', 'F 2028', 'F 2029'], 190.0, true),
+            $this->figures(['Ressourcenausgleich', '-18,5', '-22,6', '-19,5'], 208.0),
+        ]]);
+
+        self::assertCount(1, $result->items);
+        self::assertCount(5, $result->items[0]->block->rows ?? []);
+    }
+
     public function testADraftWithoutTabularLinesStaysAsItIs(): void
     {
         $draft = new StructureDraft([FlowItem::ofBlock(TextBlock::paragraph('Fertig.'), 0)], []);
@@ -400,6 +571,49 @@ final class TableDetectorTest extends TestCase
             [$label, $labelLeft, $labelLeft + 7.0 * mb_strlen($label)],
             [$amount, 815.0 - 7.0 * mb_strlen($amount), 815.0],
         ], $top);
+    }
+
+    /**
+     * @param list<string> $amounts
+     */
+    private function budgetRow(string $label, array $amounts, float $top): LayoutLine
+    {
+        $runs = [[$label, 85.0, 85.0 + 6.0 * mb_strlen($label)]];
+
+        foreach ($amounts as $column => $amount) {
+            $right = 367.0 + 64.0 * $column;
+            $runs[] = [$amount, $right - 6.0 * mb_strlen($amount), $right];
+        }
+
+        return LayoutBuilder::lineWithRuns($runs, $top, 11.0, 14.0);
+    }
+
+    /**
+     * @param array{string, string, string} $cells
+     */
+    private function staff(array $cells, float $top): LayoutLine
+    {
+        return LayoutBuilder::lineWithRuns([
+            [$cells[0], 133.0, 249.0],
+            [$cells[1], 269.0, 299.0],
+            [$cells[2], 312.0, 342.0],
+        ], $top, 12.0, 13.0);
+    }
+
+    /**
+     * A row with a label at 133 and three columns that end at 399, 536 and 668.
+     *
+     * @param array{string, string, string, string} $cells
+     */
+    private function figures(array $cells, float $top, bool $bold = false): LayoutLine
+    {
+        $runs = [[$cells[0], 133.0, 133.0 + 6.0 * mb_strlen($cells[0]), $bold]];
+
+        foreach ([399.0, 536.0, 668.0] as $column => $right) {
+            $runs[] = [$cells[$column + 1], $right - 6.0 * mb_strlen($cells[$column + 1]), $right, $bold];
+        }
+
+        return LayoutBuilder::lineWithRuns($runs, $top, 12.0, 13.0);
     }
 
     /**

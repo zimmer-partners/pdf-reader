@@ -20,7 +20,8 @@ use PdfReader\Document\TextBlock;
  * next line of a wrapped cell) and label rows (a single segment at the left edge of a first column, such as a group
  * title). A label row stays only when a tabular row follows and it is bold, or short and without a sentence end; two
  * label rows in a row end the candidate. Label rows at the end of a candidate are given back: they are the text after
- * the table. A table never
+ * the table. A table also
+ * ends before what TableEnd finds: a footnote, a heading or the header of another table. A table never
  * continues over a page break (known limit: it becomes two tables).
  *
  * When the builder refuses a candidate, the next line starts a new one: a stray line on top must not hide the table
@@ -39,7 +40,12 @@ final class TableDetector implements StructureStage
     /** Characters; the longest group title of the measured cost tables has 59. */
     private const MAX_GROUP_TITLE_LENGTH = 70;
 
-    public function __construct(private readonly TableBuilder $builder) {}
+    private readonly TableEnd $tableEnd;
+
+    public function __construct(private readonly TableBuilder $builder)
+    {
+        $this->tableEnd = new TableEnd($builder);
+    }
 
     public function apply(StructureDraft $draft): StructureDraft
     {
@@ -182,7 +188,7 @@ final class TableDetector implements StructureStage
             $distance = $item->line->top - $previous->line->top;
             $pitch = $pitches->pitchFor($item);
 
-            if ($distance <= 0.0 || $distance > self::MAX_ROW_DISTANCE_IN_LINE_PITCHES * $pitch) {
+            if ($distance <= 0.0 || $distance > self::MAX_ROW_DISTANCE_IN_LINE_PITCHES * $pitch || $this->tableEnd->isAt($lines, $item, $pitches)) {
                 break;
             }
 

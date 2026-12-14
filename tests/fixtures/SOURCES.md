@@ -172,6 +172,16 @@ The fixtures named `gr-…` are extracts of these public PDFs (the same addresse
 
 The page range in the name of two fixtures is the range asked for, not the pages in the file: `layout/frames/gr-21.1729.02-p13-p18.xml` holds pages 13 to 16 (the document has 16 pages) and `layout/frames/gr-26.0508.01-p6-p10.xml` holds pages 6 to 9 (the document has 9 pages). `layout/frames/gr-26.0720.01-bvb-gb-p6-p8-p10-p11.xml` holds the pages 6, 8, 10 and 11, which are not contiguous.
 
+## Lines of real pages in `Structure/TableDetectorTest.php` (where a table ends)
+
+Positions and texts copied from pages of the documents in `tests/Corpus/manifest.tsv`, texts partly shortened; 26.0645.01 is https://grosserrat.bs.ch/dokumente/100412/000000412600.pdf.
+
+| Lines | Source |
+| --- | --- |
+| footnotes under tables of the size of the rows, headings and their tables | bl-afp-2027-2030, pages 93, 164, 181, 213, 323, 342, 352 and 357 |
+| prose in larger type, the second table of the headcount | bs-fkom-budget-2027, pages 43 and 50 |
+| dates set off above further balance sheet items | 26.0645.01 (manifest of bs-docs), page 38 |
+
 ## Reference tables (`../Corpus/tables/`)
 
 Cells read from the rendered pages of the documents in `tests/Corpus/manifest.tsv`; the number in the file name is the PDF page.

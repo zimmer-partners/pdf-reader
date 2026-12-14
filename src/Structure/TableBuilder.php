@@ -266,7 +266,7 @@ final class TableBuilder
     /**
      * An amount that is no year: "2027" alone is a label in a header.
      */
-    private function isValue(string $text): bool
+    public function isValue(string $text): bool
     {
         return $this->amountText->isAmount($text) && preg_match('/^(19|20)\d\d$/', $text) !== 1;
     }
