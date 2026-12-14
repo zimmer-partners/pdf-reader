@@ -30,6 +30,12 @@ final readonly class TableHeader
     private const float COVER_SHARE = 0.5;
     /** A letter, a percent sign, or a year or range of years at the start. */
     private const string LABEL_PATTERN = '/\p{L}|%|^(?:19|20)\d\d/u';
+    private const int TAB_LETTER_PLACE_IN_CHARACTERS = 2;
+    private const string TAB_LETTER_PATTERN = '/^\p{Lu}$/u';
+    /** "F 2030 B": a label and, after a space, one capital letter. */
+    private const string JOINED_TAB_LETTER_PATTERN = '/^(.*\S)\s+(\p{Lu})$/u';
+    /** The numbers that point to an explanation beside the table: "1", "1,2", "7, 8". */
+    private const string MARGIN_NUMBERS_PATTERN = '/^\d{1,2}(?:,\s?\d{1,2})*$/';
     private const string YEAR_PATTERN = '/^(?:19|20)\d\d/';
     /** What a column of values holds where it has none. */
     private const string NO_VALUE_PATTERN = '/^(?:n\.a\.|X|[-–—])$/u';
@@ -95,7 +101,7 @@ final readonly class TableHeader
         $extents = $this->columnExtents($bodyRows);
         $cells = [];
 
-        foreach ($header->segments as $segment) {
+        foreach ($this->labelsOf($header, $extents, $bodyRows) as $segment) {
             $column = $this->coveredColumn($segment, $extents);
 
             if ($column === null || isset($cells[$column])) {
@@ -218,6 +224,87 @@ final readonly class TableHeader
         $cells = array_column($bodyRows, $column);
 
         return $cells !== [] && array_all($cells, static fn(LayoutRun $cell): bool => preg_match(self::PERCENTAGE_PATTERN, $cell->text) === 1);
+    }
+
+    /**
+     * The labels of a header row. pdftohtml sets column headings closer than a column gap, so a segment holds several
+     * labels when each of its runs stands over a column of its own. A tab letter of the margin ("B") that it joined to
+     * the label before it is split off.
+     *
+     * @param array<int, array{float, float}> $extents
+     * @param list<array<int, LayoutRun>>     $bodyRows
+     *
+     * @return list<LayoutRun>
+     */
+    private function labelsOf(TableLine $header, array $extents, array $bodyRows): array
+    {
+        $labels = [];
+
+        foreach ($header->segments as $segment) {
+            $runs = $this->withStrayTabLetterJoined($header->runsOf($segment), $extents);
+            $columns = array_map(fn(LayoutRun $run): ?int => $this->coveredColumn($run, $extents), $runs);
+            $isALabelOverEachColumn = count($runs) > 1 && !in_array(null, $columns, true) && count(array_unique($columns)) === count($runs);
+
+            foreach ($isALabelOverEachColumn ? $runs : [$segment] as $label) {
+                array_push($labels, ...$this->withoutJoinedTabLetter($label, $extents, $bodyRows));
+            }
+        }
+
+        return $labels;
+    }
+
+    /**
+     * A tab letter with no column beneath it, because nothing stands in the margin beside this table, stays with the
+     * label before it.
+     *
+     * @param non-empty-list<LayoutRun>       $runs
+     * @param array<int, array{float, float}> $extents
+     *
+     * @return non-empty-list<LayoutRun>
+     */
+    private function withStrayTabLetterJoined(array $runs, array $extents): array
+    {
+        $last = $runs[array_key_last($runs)];
+
+        if (count($runs) < 2 || preg_match(self::TAB_LETTER_PATTERN, $last->text) !== 1 || $this->coveredColumn($last, $extents) !== null) {
+            return $runs;
+        }
+
+        return [...array_slice($runs, 0, -2), $this->joinLines($runs[count($runs) - 2], $last)];
+    }
+
+    /**
+     * The text of one run has no positions inside; its characters count as equally wide. The letter is looked for in
+     * the last two of them, because pdftohtml counts a space after it to the width of the run.
+     *
+     * @param array<int, array{float, float}> $extents
+     * @param list<array<int, LayoutRun>>     $bodyRows
+     *
+     * @return non-empty-list<LayoutRun> the label, or the label and the tab letter over the margin numbers
+     */
+    private function withoutJoinedTabLetter(LayoutRun $label, array $extents, array $bodyRows): array
+    {
+        if (preg_match(self::JOINED_TAB_LETTER_PATTERN, $label->text, $parts) !== 1) {
+            return [$label];
+        }
+
+        [, $text, $letter] = $parts;
+        $characterWidth = ($label->right - $label->left) / mb_strlen($label->text);
+        $rest = new LayoutRun($text, $label->left, $label->left + $characterWidth * mb_strlen($text), $label->bold, $label->italic);
+        $tab = new LayoutRun($letter, $label->right - self::TAB_LETTER_PLACE_IN_CHARACTERS * $characterWidth, $label->right, $label->bold, $label->italic);
+        $margin = $this->coveredColumn($tab, $extents);
+
+        return $margin !== null && $this->isColumnOfMarginNumbers($margin, $bodyRows) && $this->coveredColumn($rest, $extents) !== null
+            ? [$rest, $tab]
+            : [$label];
+    }
+
+    /**
+     * @param list<array<int, LayoutRun>> $bodyRows
+     */
+    private function isColumnOfMarginNumbers(int $column, array $bodyRows): bool
+    {
+        return array_all(array_column($bodyRows, $column), static fn(LayoutRun $cell): bool => preg_match(self::MARGIN_NUMBERS_PATTERN, $cell->text) === 1);
     }
 
     /**

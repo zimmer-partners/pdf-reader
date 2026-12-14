@@ -117,6 +117,21 @@ final readonly class TableLine
     }
 
     /**
+     * The runs that make up a segment of this line, as pdftohtml delivered them; a segment without runs is its own.
+     *
+     * @return non-empty-list<LayoutRun>
+     */
+    public function runsOf(LayoutRun $segment): array
+    {
+        $runs = array_values(array_filter(
+            self::lineOf($this->item)->runs,
+            static fn(LayoutRun $run): bool => !$run->isMarginReference && $run->left >= $segment->left && $run->right <= $segment->right,
+        ));
+
+        return $runs === [] ? [$segment] : $runs;
+    }
+
+    /**
      * The footnote references in the margin of the line as one text, null when it has none.
      */
     public function marginReference(): ?string

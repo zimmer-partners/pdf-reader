@@ -704,6 +704,59 @@ final class TableBuilderTest extends TestCase
         self::assertSame(['', 'Budget', 'B27/B26', '', 'B27/R25', ''], $this->texts($rows)[1]);
     }
 
+    /** The headcount of bl-afp-2027-2030, page 151: the column headings stand closer than a column gap. */
+    public function testHeaderLabelsThatStandCloseGoOverTheirOwnColumns(): void
+    {
+        $rows = $this->build([
+            $this->row([['Stellen', 331.0, 371.0, true], ['Stellenplan', 373.0, 433.0, true], ['Stellenplan', 437.0, 497.0, true], ['Abw.', 522.0, 550.0, true]]),
+            $this->row([['2025', 342.0, 367.0, true], ['2026', 405.0, 433.0, true], ['2027', 472.0, 497.0, true], ['VJ abs.', 511.0, 550.0, true]]),
+            $this->row([['Unbefristete Stellen', 87.0, 187.0], ['410.9', 335.0, 365.0], ['467.0', 401.0, 432.0], ['495.9', 465.0, 496.0], ['28.9', 524.0, 549.0]]),
+            $this->row([['Befristete Stellen', 87.0, 173.0], ['12.5', 341.0, 365.0], ['5.4', 414.0, 433.0], ['9.8', 478.0, 497.0], ['4.4', 530.0, 549.0]]),
+            $this->row([['Ausbildungsstellen', 87.0, 181.0], ['37.2', 340.0, 365.0], ['41.8', 408.0, 433.0], ['42.6', 472.0, 497.0], ['0.8', 530.0, 549.0]]),
+        ]);
+
+        self::assertSame(['', 'Stellen', 'Stellenplan', 'Stellenplan', 'Abw.'], $this->texts($rows)[0]);
+        self::assertSame(['', '2025', '2026', '2027', 'VJ abs.'], $this->texts($rows)[1]);
+    }
+
+    /** bl-afp-2027-2030, page 169: "B" heads the column of margin numbers, pdftohtml joins it to the year. */
+    public function testTheTabLetterOfTheMarginGoesOverTheMarginNumbers(): void
+    {
+        $rows = $this->build([
+            $this->row([['Kt. Bezeichnung', 85.0, 172.0, true], ['F 2029', 688.0, 726.0, true], ['F 2030 B', 752.0, 801.0, true]]),
+            $this->row([['30 Personalaufwand', 85.0, 186.0], ['4.137', 692.0, 723.0], ['4.137', 756.0, 787.0], ['1', 791.0, 797.0]]),
+            $this->row([['31 Sachaufwand', 85.0, 180.0], ['1.651', 691.0, 722.0], ['1.921', 755.0, 786.0], ['2', 791.0, 797.0]]),
+            $this->row([['36 Transferaufwand', 85.0, 183.0], ['59.705', 685.0, 723.0], ['56.091', 749.0, 787.0], ['3', 791.0, 797.0]]),
+        ]);
+
+        self::assertSame(['Kt. Bezeichnung', 'F 2029', 'F 2030', 'B'], $this->texts($rows)[0]);
+    }
+
+    public function testALabelThatEndsInALetterStaysWholeOverAColumnOfValues(): void
+    {
+        $rows = $this->build([
+            $this->row([['Posten', 85.0, 140.0, true], ['Gruppe A', 420.0, 480.0, true], ['Gruppe B', 520.0, 580.0, true]]),
+            $this->row([['Personal', 85.0, 140.0], ['12', 462.0, 480.0], ['13', 562.0, 580.0]]),
+            $this->row([['Sachen', 85.0, 140.0], ['14', 462.0, 480.0], ['15', 562.0, 580.0]]),
+        ]);
+
+        self::assertSame(['Posten', 'Gruppe A', 'Gruppe B'], $this->texts($rows)[0]);
+    }
+
+    /** bl-afp-2027-2030, page 147: no explanation is printed beside this table, so no column is there for "B". */
+    public function testATabLetterOverNoColumnStaysWithTheLabelBeforeIt(): void
+    {
+        $rows = $this->build([
+            $this->row([['Stellen', 330.0, 370.0, true], ['Stellenplan', 371.0, 431.0, true], ['B', 440.0, 448.0, true]]),
+            $this->row([['2025', 342.0, 367.0, true], ['2026', 404.0, 432.0, true]]),
+            $this->row([['Unbefristete Stellen', 86.0, 186.0], ['5.6', 348.0, 367.0], ['5.6', 413.0, 432.0]]),
+            $this->row([['Befristete Stellen', 86.0, 180.0], ['0.7', 348.0, 367.0], ['1.0', 413.0, 432.0]]),
+        ]);
+
+        self::assertSame(['', 'Stellen', 'Stellenplan B'], $this->texts($rows)[0]);
+        self::assertTrue($rows[1]->header);
+    }
+
     private function item(LayoutLine $line): FlowItem
     {
         return FlowItem::ofLine($line, 0, LayoutBuilder::PAGE_HEIGHT);

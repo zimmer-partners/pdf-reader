@@ -200,6 +200,7 @@ The runs of the lines as they reach `TableDetector`, with their positions.
 | a row of ratings below a bold header | bl-afp-2027-2030, page 163 |
 | labels over pairs and groups of columns | bs-budget-2027, pages 46, 71 and 103 |
 | a label over totals beside single amounts | 26.0555.01 (manifest of bs-docs), page 18 |
+| column headings closer than a column gap, a tab letter joined to the last one or over no column | bl-afp-2027-2030, pages 147, 151 and 169 |
 
 ## Reference tables (`../Corpus/tables/`)
 
