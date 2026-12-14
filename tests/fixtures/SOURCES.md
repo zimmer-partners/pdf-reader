@@ -170,3 +170,9 @@ The fixtures named `gr-…` are extracts of these public PDFs (the same addresse
 | 26.5365.02 | https://grosserrat.bs.ch/dokumente/100413/000000413334.pdf |
 
 The page range in the name of two fixtures is the range asked for, not the pages in the file: `layout/frames/gr-21.1729.02-p13-p18.xml` holds pages 13 to 16 (the document has 16 pages) and `layout/frames/gr-26.0508.01-p6-p10.xml` holds pages 6 to 9 (the document has 9 pages). `layout/frames/gr-26.0720.01-bvb-gb-p6-p8-p10-p11.xml` holds the pages 6, 8, 10 and 11, which are not contiguous.
+
+## Reference tables (`../Corpus/tables/`)
+
+Cells read from the rendered pages of the documents in `tests/Corpus/manifest.tsv`; the number in the file name is the PDF page.
+
+2026-12-14: the margin numbers are a column of their own (spec of part 5c); values read from the rendered pages.
