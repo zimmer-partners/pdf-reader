@@ -7,6 +7,8 @@ namespace PdfReader\Tests\Unit\Render;
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\CellAlignment;
 use PdfReader\Document\Document;
+use PdfReader\Document\InlineSpan;
+use PdfReader\Document\InlineSpanKind;
 use PdfReader\Document\FootnoteMarker;
 use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
@@ -606,6 +608,19 @@ final class MarkdownRendererTest extends TestCase
         $document = new Document(null, [TextBlock::table([new TableRow([new TableCell("\u{E000}", bold: true)])])]);
 
         self::assertSame("|   |\n| --- |\n|  |\n", $this->render($document));
+    }
+
+    public function testAPageMarkIsAnAnchorOnALineOfItsOwn(): void
+    {
+        $document = new Document(null, [
+            TextBlock::heading('Titel', 1, null)->onPage(1, '1'),
+            TextBlock::paragraph('Eins.')->onPage(1, '1'),
+            TextBlock::listItem('•', 1, 'Punkt')->onPage(2, '2'),
+            TextBlock::footnote(1, '1', 'Note')->onPage(3, '3'),
+            TextBlock::paragraph('Siehe Seite 2.', [new InlineSpan(6, 13, InlineSpanKind::Page, '2')])->onPage(2, '2'),
+        ]);
+
+        self::assertSame("<a id=\"p-1\"></a>\n\n# Titel\n\nEins.\n\n<a id=\"p-2\"></a>\n\n- Punkt\n\nSiehe [Seite 2](<#p-2>).\n\n[^1]: Note\n", (new MarkdownRenderer())->renderDocument($document));
     }
 
     private function render(Document $document): string

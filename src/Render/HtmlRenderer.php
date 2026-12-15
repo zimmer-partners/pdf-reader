@@ -10,6 +10,7 @@ use PdfReader\Document\CellAlignment;
 use PdfReader\Document\Document;
 use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
+use PdfReader\Document\PageMarks;
 use PdfReader\Document\TextBlock;
 use PdfReader\Document\TocEntry;
 use PdfReader\Layout\NumericShare;
@@ -85,20 +86,25 @@ final readonly class HtmlRenderer implements Renderer
 
         // Consecutive quoted blocks (paragraphs and list items) stand in one <blockquote>.
         $isInsideAQuote = false;
+        $pageMarks = PageMarks::of($document->blocks);
 
-        foreach ($document->blocks as $block) {
+        foreach ($document->blocks as $position => $block) {
             if ($block->quoted !== $isInsideAQuote) {
                 $blocks .= $this->renderList($listItems, $formatter) . ($block->quoted ? '<blockquote>' : '</blockquote>');
                 $listItems = [];
                 $isInsideAQuote = $block->quoted;
             }
 
+            // The page mark of a list item stands before its list, which is written when the list ends.
+            $pageMark = isset($pageMarks[$position]) ? '<a id="' . Html::escape(PageMarks::anchorOf($pageMarks[$position])) . '"></a>' : '';
+
             if ($block->kind === BlockKind::ListItem) {
+                $blocks .= $pageMark;
                 $listItems[] = $block;
                 continue;
             }
 
-            $blocks .= $this->renderList($listItems, $formatter);
+            $blocks .= $this->renderList($listItems, $formatter) . $pageMark;
             $listItems = [];
 
             if ($block->kind === BlockKind::Footnote) {

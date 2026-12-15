@@ -8,6 +8,8 @@ use InvalidArgumentException;
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\CellAlignment;
 use PdfReader\Document\Document;
+use PdfReader\Document\InlineSpan;
+use PdfReader\Document\InlineSpanKind;
 use PdfReader\Document\FootnoteMarker;
 use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
@@ -840,6 +842,23 @@ final class HtmlRendererTest extends TestCase
     /**
      * @param list<TextBlock> $blocks
      */
+    public function testAPageMarkIsAnAnchorBeforeTheFirstBlockOfAPrintedPage(): void
+    {
+        $document = new Document(null, [
+            TextBlock::paragraph('Eins.')->onPage(1, '1'),
+            TextBlock::paragraph('Zwei.')->onPage(1, '1'),
+            TextBlock::listItem('•', 1, 'Punkt')->onPage(2, '2'),
+            TextBlock::footnote(1, '1', 'Note')->onPage(3, '3'),
+            TextBlock::paragraph('Siehe Seite 2.', [new InlineSpan(6, 13, InlineSpanKind::Page, '2')])->onPage(2, '2'),
+        ]);
+
+        $html = (new HtmlRenderer())->renderDocument($document);
+
+        self::assertStringStartsWith('<a id="p-1"></a><p>Eins.</p><p>Zwei.</p><a id="p-2"></a><ul', $html);
+        self::assertSame(2, substr_count($html, '<a id="p-'));
+        self::assertStringContainsString('<p>Siehe <a href="#p-2">Seite 2</a>.</p>', $html);
+    }
+
     private function renderBlocks(array $blocks): string
     {
         return $this->render(new Document('Titel', $blocks));

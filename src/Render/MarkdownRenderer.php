@@ -12,6 +12,7 @@ use PdfReader\Document\FootnoteMarker;
 use PdfReader\Document\InlineSpan;
 use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
+use PdfReader\Document\PageMarks;
 use PdfReader\Document\TextBlock;
 use PdfReader\Document\TocEntry;
 use PdfReader\Structure\ListMarker;
@@ -94,7 +95,19 @@ final readonly class MarkdownRenderer implements Renderer
         // written and does not count.
         $headingLevel = 0;
 
+        $pageMarks = $this->pageMarksByBlock($blocks);
+
         foreach ($this->groupConsecutiveListItems($blocks) as $blockOrList) {
+            $pageMark = '';
+            foreach (is_array($blockOrList) ? $blockOrList : [$blockOrList] as $block) {
+                $pageMark .= $pageMarks[spl_object_id($block)] ?? '';
+                unset($pageMarks[spl_object_id($block)]);
+            }
+
+            if ($pageMark !== '') {
+                $chunks[] = [$pageMark, (is_array($blockOrList) ? $blockOrList[0] : $blockOrList)->quoted];
+            }
+
             if (is_array($blockOrList)) {
                 $chunks[] = [$this->renderList($blockOrList, $formatter), $blockOrList[0]->quoted];
                 continue;
@@ -113,6 +126,24 @@ final readonly class MarkdownRenderer implements Renderer
         }
 
         return $chunks;
+    }
+
+    /**
+     * The anchor of the printed page that a block opens (an HTML anchor on a line of its own), by the object id of the block.
+     *
+     * @param list<TextBlock> $blocks
+     *
+     * @return array<int, string>
+     */
+    private function pageMarksByBlock(array $blocks): array
+    {
+        $anchors = [];
+
+        foreach (PageMarks::of($blocks) as $position => $page) {
+            $anchors[spl_object_id($blocks[$position])] = '<a id="' . PageMarks::anchorOf($page) . '"></a>';
+        }
+
+        return $anchors;
     }
 
     /**

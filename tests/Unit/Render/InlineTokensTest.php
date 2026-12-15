@@ -59,4 +59,12 @@ final class InlineTokensTest extends TestCase
         self::assertCount(1, $tokens);
         self::assertSame(1, $tokens[0]->footnoteNumber);
     }
+
+    public function testAPageSpanIsALinkToTheAnchorOfThePage(): void
+    {
+        $tokens = InlineTokens::of('Siehe Seite 16.', [new InlineSpan(6, 14, InlineSpanKind::Page, '16')]);
+
+        self::assertSame('#p-16', $tokens[1]->target);
+        self::assertSame('Seite 16', $tokens[1]->text);
+    }
 }
