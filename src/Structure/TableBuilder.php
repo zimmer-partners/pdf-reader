@@ -598,6 +598,8 @@ final class TableBuilder
      * at least two) do that, the lines are running text, not a table. Nouns start in upper case in German, so a column
      * of running text reaches about half, a column of a table almost never more than one.
      *
+     * A cell that repeats the one above it ("jährlich" in every row) goes on with nothing.
+     *
      * @param list<array<int, LayoutRun>> $bodyRows
      * @param list<int>                   $columns
      */
@@ -617,7 +619,7 @@ final class TableBuilder
 
                 ++$neighbours;
 
-                if (!SentenceEnd::isAt($above->text) && preg_match('/^\p{Ll}/u', $below->text) === 1) {
+                if ($above->text !== $below->text && !SentenceEnd::isAt($above->text) && preg_match('/^\p{Ll}/u', $below->text) === 1) {
                     ++$continuations;
                 }
             }

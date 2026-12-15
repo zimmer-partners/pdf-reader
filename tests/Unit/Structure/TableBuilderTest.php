@@ -499,6 +499,19 @@ final class TableBuilderTest extends TestCase
         self::assertTrue($rows === null || $this->texts($rows)[0][2] === '2', 'the number stays a cell of its row or the lines are no table');
     }
 
+    /** bs-budget-2027, pages 357 and 360: the cell "jährlich" of a column of intervals repeats in every row. */
+    public function testTheSameLowerCaseCellInEveryRowIsNoRunningText(): void
+    {
+        $rows = $this->build([
+            $this->row([['Beitrag Kanton', 85.0, 200.0], ['jährlich', 300.0, 340.0], ['1’000', 440.0, 480.0]]),
+            $this->row([['Beitrag Stadt', 85.0, 200.0], ['jährlich', 300.0, 340.0], ['2’000', 440.0, 480.0]]),
+            $this->row([['Beitrag Bund', 85.0, 200.0], ['jährlich', 300.0, 340.0], ['3’000', 440.0, 480.0]]),
+            $this->row([['Beitrag Dritte', 85.0, 200.0], ['jährlich', 300.0, 340.0], ['4’000', 440.0, 480.0]]),
+        ]);
+
+        self::assertSame(['Beitrag Kanton', 'jährlich', '1’000'], $this->texts($rows)[0]);
+    }
+
     public function testTextAndAmountsOfOneColumnAreOneColumn(): void
     {
         $rows = $this->build([
