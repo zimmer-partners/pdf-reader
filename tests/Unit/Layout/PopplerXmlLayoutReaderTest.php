@@ -357,6 +357,31 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         self::assertSame('Flächeneffizienz: m2 pro Arbeitsplatz', $layout->pages[0]->lines[0]->text);
     }
 
+    public function testARaisedTwoBehindAFigureWithAUnitSymbolIsAnExponent(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="5" size="10" family="Arial"/>
+            <fontspec id="6" size="8" family="Arial"/>
+            <text top="656" left="77" width="91" height="10" font="5">Fläche 1'200m</text>
+            <text top="654" left="168" width="4" height="8" font="6">2</text>
+            <text top="656" left="175" width="75" height="10" font="5">pro Platz</text>
+            XML));
+
+        self::assertSame("Fläche 1'200m2 pro Platz", $layout->pages[0]->lines[0]->text);
+    }
+
+    public function testARaisedNumberBehindProgrammIsStillAMarker(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="5" size="10" family="Arial"/>
+            <fontspec id="6" size="8" family="Arial"/>
+            <text top="656" left="77" width="91" height="10" font="5">Das Programm</text>
+            <text top="654" left="168" width="4" height="8" font="6">2</text>
+            XML));
+
+        self::assertSame('Das Programm' . FootnoteMarker::encode(2), $layout->pages[0]->lines[0]->text);
+    }
+
     public function testARaisedNumberBehindAWordThatEndsInTheLetterMIsStillAMarker(): void
     {
         $layout = $this->reader->read($this->xml(<<<'XML'

@@ -38,7 +38,7 @@ final class PopplerXmlLayoutReader
     private const EXPONENT_TEXT_PATTERN = '/^[23]$/';
 
     /** The length symbols that carry an exponent, as a word of their own (the end of "Gremium" is no unit). */
-    private const UNIT_SYMBOL_PATTERN = '/(?<![\p{L}\d])(?:km|cm|dm|mm|m)$/u';
+    private const UNIT_SYMBOL_PATTERN = '/(?<!\p{L})(?:km|cm|dm|mm|m)$/u';
 
     /** A letter is wider than this share of the height of its fragment; rotated text is far below it. */
     private const MIN_LETTER_WIDTH_SHARE = 0.15;
