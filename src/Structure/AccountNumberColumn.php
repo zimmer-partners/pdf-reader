@@ -13,7 +13,8 @@ use PdfReader\Document\TableRow;
  *
  * A table qualifies when at least three of its value rows (body rows with a cell other than the first that is not
  * empty) start with a number of two to four digits, one space and a capitalised word; a number that is a year is no
- * account number. Then every value row that matches is split into number and label, a row that does not match (a total,
+ * account number (one header cell like "Kt. Bezeichnung" is evidence enough for one row). Then every value row that
+ * starts with one to four digits and a capitalised word or a bracket is split into number and label, a row that does not match (a total,
  * a group row without values) gets an empty number cell and keeps its text whole. A first header cell like
  * "Kt. Bezeichnung" is split over the two columns, any other header gets an empty first cell. Other tables are returned
  * unchanged.
@@ -23,8 +24,10 @@ use PdfReader\Document\TableRow;
 final class AccountNumberColumn
 {
     private const ACCOUNT_PATTERN = '/^(\d{2,4}) (\p{Lu}.*)$/us';
+    private const SPLIT_PATTERN = '/^(\d{1,4}) ([\p{Lu}(].*)$/us';
     private const HEADER_PATTERN = '/^(\p{Lu}\p{L}{0,3}\.) (\p{Lu}\p{L}+)$/u';
     private const MIN_ROWS_WITH_ACCOUNT_NUMBER = 3;
+    private const MIN_ROWS_WITH_ACCOUNT_NUMBER_UNDER_ACCOUNT_HEADER = 1;
     private const FIRST_YEAR = 1900;
     private const LAST_YEAR = 2100;
 
@@ -37,11 +40,21 @@ final class AccountNumberColumn
     {
         $rowsWithNumber = array_filter($rows, fn(TableRow $row): bool => $this->isValueRowWithNumber($row));
 
-        if (count($rowsWithNumber) < self::MIN_ROWS_WITH_ACCOUNT_NUMBER) {
+        $needed = $this->hasAccountHeader($rows) ? self::MIN_ROWS_WITH_ACCOUNT_NUMBER_UNDER_ACCOUNT_HEADER : self::MIN_ROWS_WITH_ACCOUNT_NUMBER;
+
+        if (count($rowsWithNumber) < $needed) {
             return $rows;
         }
 
         return array_map(fn(TableRow $row): TableRow => $this->withNumberColumn($row), $rows);
+    }
+
+    /**
+     * @param non-empty-list<TableRow> $rows
+     */
+    private function hasAccountHeader(array $rows): bool
+    {
+        return array_any($rows, fn(TableRow $row): bool => $row->header && preg_match(self::HEADER_PATTERN, $row->cells[0]->text) === 1);
     }
 
     private function isValueRowWithNumber(TableRow $row): bool
@@ -63,9 +76,9 @@ final class AccountNumberColumn
     /**
      * @return ?array{string, string} number and label
      */
-    private function accountOf(TableCell $cell): ?array
+    private function accountOf(TableCell $cell, string $pattern = self::ACCOUNT_PATTERN): ?array
     {
-        if (preg_match(self::ACCOUNT_PATTERN, $cell->text, $matches) !== 1 || $this->isYear($matches[1])) {
+        if (preg_match($pattern, $cell->text, $matches) !== 1 || $this->isYear($matches[1])) {
             return null;
         }
 
@@ -85,7 +98,7 @@ final class AccountNumberColumn
         if ($row->header) {
             $words = preg_match(self::HEADER_PATTERN, $first->text, $matches) === 1 ? [$matches[1], $matches[2]] : null;
         } else {
-            $words = $this->hasValue($row) ? $this->accountOf($first) : null;
+            $words = $this->hasValue($row) ? $this->accountOf($first, self::SPLIT_PATTERN) : null;
         }
 
         if ($words === null) {

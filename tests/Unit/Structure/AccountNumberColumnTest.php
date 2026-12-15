@@ -44,6 +44,43 @@ final class AccountNumberColumnTest extends TestCase
         $this->assertSame(['Kt.', 'Bezeichnung', 'Rechnung'], $this->texts($rows)[0]);
     }
 
+    public function testAQualifyingTableSplitsOneDigitTotalsAndBracketLabelsToo(): void
+    {
+        $rows = $this->apply([
+            $this->row('5 Investitionsausgaben', '9.0'),
+            $this->row('50 Sachanlagen', '5.0'),
+            $this->row('506 Mobilien', '2.0'),
+            $this->row('508 Kleininvestitionen', '3.0'),
+            $this->row('55 (Kandern–)Haltingen', '1.0'),
+        ]);
+
+        $this->assertSame(['5', 'Investitionsausgaben', '9.0'], $this->texts($rows)[0]);
+        $this->assertSame(['55', '(Kandern–)Haltingen', '1.0'], $this->texts($rows)[4]);
+    }
+
+    public function testOneDigitNumbersAloneDoNotQualifyATable(): void
+    {
+        $rows = $this->apply([
+            $this->row('1 Erste Anmerkung', '1.0'),
+            $this->row('2 Zweite Anmerkung', '2.0'),
+            $this->row('3 Dritte Anmerkung', '3.0'),
+        ]);
+
+        $this->assertSame([['1 Erste Anmerkung', '1.0'], ['2 Zweite Anmerkung', '2.0'], ['3 Dritte Anmerkung', '3.0']], $this->texts($rows));
+    }
+
+    public function testTheKontoHeaderIsEvidenceEnoughForOneRow(): void
+    {
+        $rows = $this->apply([
+            $this->header('Kt. Bezeichnung', 'Rechnung'),
+            $this->row('36 Transferaufwand', '3.0'),
+            $this->row('Total Aufwand', '3.0'),
+        ]);
+
+        $this->assertSame(['36', 'Transferaufwand', '3.0'], $this->texts($rows)[1]);
+        $this->assertSame(['Kt.', 'Bezeichnung', 'Rechnung'], $this->texts($rows)[0]);
+    }
+
     public function testAGroupRowWithoutValuesStaysWhole(): void
     {
         $rows = $this->apply([
