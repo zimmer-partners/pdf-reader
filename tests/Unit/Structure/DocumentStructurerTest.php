@@ -6,6 +6,10 @@ namespace PdfReader\Tests\Unit\Structure;
 
 use PdfReader\Tests\Support\LayoutBuilder;
 use PdfReader\Document\BlockKind;
+use PdfReader\Document\CellAlignment;
+use PdfReader\Document\ColumnKind;
+use PdfReader\Document\TableCell;
+use PdfReader\Document\TableRow;
 use PdfReader\Document\FootnoteMarker;
 use PdfReader\Document\InlineSpan;
 use PdfReader\Document\InlineSpanKind;
@@ -141,6 +145,24 @@ final class DocumentStructurerTest extends TestCase
 
         self::assertSame(InlineSpanKind::Reference, $block->spans[0]->kind);
         self::assertSame('/read/23.5123.01', $block->spans[0]->target);
+    }
+
+    public function testATableOfTheResultCarriesItsSemantics(): void
+    {
+        $table = TextBlock::table([
+            new TableRow([new TableCell('Posten'), new TableCell('2025')], header: true),
+            new TableRow([new TableCell('Ertrag'), new TableCell('1’200', CellAlignment::Right)]),
+            new TableRow([new TableCell('Aufwand'), new TableCell('900', CellAlignment::Right)]),
+        ]);
+        $structurer = new DocumentStructurer(
+            [$this->stage(new \ArrayObject(), 'blocks', static fn(StructureDraft $draft): StructureDraft => $draft->withItems([FlowItem::ofBlock($table, 0)]))],
+        );
+
+        $block = $structurer->structure(LayoutBuilder::layout([LayoutBuilder::page(LayoutBuilder::bodyLines(['Zeile']))]))->blocks[0];
+
+        self::assertSame(0, $block->rowHeaderColumn);
+        self::assertSame([ColumnKind::Text, ColumnKind::Amount], $block->columnKinds);
+        self::assertSame(1200, $block->rows[1]->cells[1]->value?->number);
     }
 
     public function testLinesLeftOverByTheStagesAreNotPartOfTheResult(): void

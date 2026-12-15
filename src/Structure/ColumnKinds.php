@@ -68,7 +68,7 @@ final readonly class ColumnKinds
 
         if ($columns >= self::MIN_COLUMNS_OF_A_REFERENCE_TABLE && in_array(ColumnKind::Amount, array_slice($kinds, 0, -1), true)
             && $this->areReferences($this->filledCells($rows, $columns - 1))) {
-            $kinds[$columns - 1] = ColumnKind::Reference;
+            $kinds = [...array_slice($kinds, 0, -1), ColumnKind::Reference];
         }
 
         return $kinds;
