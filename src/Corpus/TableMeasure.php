@@ -11,6 +11,9 @@ namespace PdfReader\Corpus;
  */
 final class TableMeasure
 {
+    /** A footnote marker of a cell as `TableJsonFormatter` writes it. */
+    private const string MARKER_PATTERN = '/\{\^\d+\}/';
+
     private const string NUMBER_PATTERN = '/\d+(?:[’\'‘´.,\x{00A0}\x{202F} ]\d+)*/u';
 
     /**
@@ -42,7 +45,7 @@ final class TableMeasure
     private function trimmed(array $grid): array
     {
         $width = $grid === [] ? 0 : max(array_map(count(...), $grid));
-        $padded = array_map(static fn(array $row): array => array_pad($row, $width, ''), $grid);
+        $padded = array_map(fn(array $row): array => array_pad(array_map($this->withoutMarkerNumber(...), $row), $width, ''), $grid);
         $padded = array_values(array_filter($padded, fn(array $row): bool => !$this->isRowEmpty($row)));
         $keep = [];
         for ($column = 0; $column < $width; ++$column) {
@@ -52,6 +55,14 @@ final class TableMeasure
         }
 
         return array_map(static fn(array $row): array => array_map(static fn(int $column): string => $row[$column], $keep), $padded);
+    }
+
+    /**
+     * The number of a marker counts the footnotes through the whole document, it is no property of the table.
+     */
+    private function withoutMarkerNumber(string $cell): string
+    {
+        return preg_replace(self::MARKER_PATTERN, '{^}', $cell) ?? $cell;
     }
 
     /**

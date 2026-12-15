@@ -28,6 +28,17 @@ final class TableMeasureTest extends TestCase
         self::assertSame([], $score->missingNumbers);
     }
 
+    public function testTheNumberOfAFootnoteMarkerIsNoPartOfTheCell(): void
+    {
+        // The number of a marker counts the footnotes through the whole document; the reference holds the printed one.
+        $reference = [['Projekte «design»{^1}', '42'], ['Bauvolumen', '-{^2}']];
+        $output = [['Projekte «design»{^32}', '42'], ['Bauvolumen', '-{^33}']];
+
+        $score = (new TableMeasure())->score(self::reference($reference), [$output], '');
+
+        self::assertSame(2, $score->exactRowCount);
+    }
+
     public function testEmptyRowsAndColumnsDoNotCount(): void
     {
         $reference = [self::HEADER, self::ABSCHREIBUNGEN];
