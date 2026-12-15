@@ -259,6 +259,72 @@ final class ParagraphBuilderTest extends TestCase
         self::assertSame(['1 Erstens.', '2 Zweitens.', '3 Drittens.'], $this->paragraphs($result));
     }
 
+    public function testTheLinesOfTakenFootnotesKeepTheRowsOfAnUndetectedTableApart(): void
+    {
+        // bvb p11: nine rows 23 apart in size 9; the four note lines (11 apart) were the only other size 9 lines.
+        $rows = [];
+        for ($row = 0; $row < 9; $row++) {
+            $rows[] = LayoutBuilder::line(self::FULL . ' ' . $row, 200.0 + 23.0 * $row, size: 9.0, left: 94.0, right: 813.0, height: 12.0);
+        }
+        $notes = [];
+        foreach ([1115.0, 1126.0, 1137.0, 1148.0] as $top) {
+            $notes[] = LayoutBuilder::line('Eine Zeile einer Fussnote', $top, size: 9.0, left: 94.0, right: 813.0, height: 12.0);
+        }
+
+        $without = $this->buildWithFootnoteLines([$rows], []);
+        $with = $this->buildWithFootnoteLines([$rows], $notes);
+
+        self::assertCount(1, $this->paragraphs($without));
+        self::assertCount(9, $this->paragraphs($with));
+    }
+
+    public function testTheLinesOfTakenFootnotesCountForTheUsualWidthOfTheLine(): void
+    {
+        // bs-budget p63: a short sentence end is short only when the long lines of the notes are counted.
+        $lines = [];
+        foreach ([200.0, 219.0, 238.0, 257.0] as $index => $top) {
+            $lines[] = LayoutBuilder::line('Satz Nummer ' . $index . '.', $top, left: 94.0, right: 639.0);
+        }
+        $notes = [];
+        foreach ([1000.0, 1011.0, 1022.0, 1033.0, 1044.0, 1055.0] as $top) {
+            $notes[] = LayoutBuilder::line('Eine lange Zeile einer Fussnote', $top, size: 8.0, left: 94.0, right: 817.0, height: 10.0);
+        }
+
+        self::assertCount(1, $this->paragraphs($this->buildWithFootnoteLines([$lines], [])));
+        self::assertCount(4, $this->paragraphs($this->buildWithFootnoteLines([$lines], $notes)));
+    }
+
+    public function testTheLinesOfFootnotesOnAnotherPageChangeNothingOnThisPage(): void
+    {
+        $lines = [];
+        foreach ([200.0, 219.0, 238.0, 257.0] as $index => $top) {
+            $lines[] = LayoutBuilder::line('Satz Nummer ' . $index . '.', $top, left: 94.0, right: 639.0);
+        }
+        $notes = [];
+        foreach ([1000.0, 1011.0, 1022.0, 1033.0, 1044.0, 1055.0] as $top) {
+            $notes[] = LayoutBuilder::line('Eine lange Zeile einer Fussnote', $top, size: 8.0, left: 94.0, right: 817.0, height: 10.0);
+        }
+
+        $result = $this->buildWithFootnoteLines([$lines, [LayoutBuilder::line('Seite zwei.', 200.0)]], $notes, 1);
+
+        self::assertCount(1, array_filter($result->items, static fn(FlowItem $item): bool => $item->pageIndex === 0));
+    }
+
+    /**
+     * @param list<list<LayoutLine>> $pages
+     * @param list<LayoutLine>       $footnoteLines
+     */
+    private function buildWithFootnoteLines(array $pages, array $footnoteLines, int $footnotePage = 0): StructureDraft
+    {
+        $layoutPages = array_map(static fn(array $lines): LayoutPage => LayoutBuilder::page($lines), $pages);
+        $draft = StructureDraft::fromLayout(LayoutBuilder::layout($layoutPages))->withLinesOfFootnotes(array_map(
+            static fn(LayoutLine $line): FlowItem => FlowItem::ofLine($line, $footnotePage, LayoutBuilder::PAGE_HEIGHT),
+            $footnoteLines,
+        ));
+
+        return (new ParagraphBuilder(new LineJoiner()))->apply($draft);
+    }
+
     /**
      * @param list<LayoutLine> $lines
      */

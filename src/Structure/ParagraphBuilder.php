@@ -23,7 +23,8 @@ use PdfReader\Layout\LayoutLine;
  *
  * Where tables of text cells took most of the lines of a page (a synopsis), its line pitch and usual width are measured
  * with those lines, too: the few lines left above it would otherwise be measured against each other. The lines of
- * explaining lists are running text and always count, however few they are.
+ * explaining lists are running text and always count, however few they are; so do those of the footnotes (the lines
+ * that the notes took), which count like the lines left in the draft.
  */
 final class ParagraphBuilder implements StructureStage
 {
@@ -39,8 +40,8 @@ final class ParagraphBuilder implements StructureStage
     public function apply(StructureDraft $draft): StructureDraft
     {
         $takenLines = [...$this->findTakenLinesOfPagesThatAreMostlyTables($draft), ...$draft->linesOfExplainingLists];
-        $pitches = LinePitches::of($draft, $takenLines);
-        $usualWidths = $this->usualLineWidthPerPage($draft, $takenLines);
+        $pitches = LinePitches::of($draft, $takenLines, $draft->linesOfFootnotes);
+        $usualWidths = $this->usualLineWidthPerPage($draft, [...$takenLines, ...$draft->linesOfFootnotes]);
 
         $items = [];
         $paragraph = null;

@@ -35,16 +35,18 @@ final class LinePitches
     private function __construct(private readonly array $pitches) {}
 
     /**
-     * @param list<FlowItem> $furtherLines lines that are not among the items of the draft any more, in flow order
+     * @param list<FlowItem> $furtherLines  lines that are not among the items of the draft any more, in flow order
+     * @param list<FlowItem> $footnoteLines lines of notes that were taken out of the draft, in flow order: they count like
+     *                                      its lines and are merged into them by page and top
      */
-    public static function of(StructureDraft $draft, array $furtherLines = []): self
+    public static function of(StructureDraft $draft, array $furtherLines = [], array $footnoteLines = []): self
     {
         $distances = [];
         $previous = null;
         $isFurther = false;
 
         // A null item ends a sequence: no distance is measured from the last item of the draft to a further line.
-        foreach ([...$draft->items, null, ...$furtherLines] as $item) {
+        foreach ([...self::withFootnoteLines($draft->items, $footnoteLines), null, ...$furtherLines] as $item) {
             $isFurther = $isFurther || $item === null;
 
             if ($item?->line === null) {
@@ -75,6 +77,41 @@ final class LinePitches
         }
 
         return new self($pitches);
+    }
+
+    /**
+     * The items with the footnote lines merged in: a footnote line comes before the first item that stands after it on a
+     * later page or lower on its page; a block item (no line) only has a page, so it takes the lines of earlier pages.
+     * Items of equal position keep the order of the draft.
+     *
+     * @param list<FlowItem> $items
+     * @param list<FlowItem> $footnoteLines
+     *
+     * @return list<FlowItem>
+     */
+    private static function withFootnoteLines(array $items, array $footnoteLines): array
+    {
+        $merged = [];
+        $next = 0;
+
+        foreach ($items as $item) {
+            while (isset($footnoteLines[$next]) && self::standsBefore($footnoteLines[$next], $item)) {
+                $merged[] = $footnoteLines[$next++];
+            }
+
+            $merged[] = $item;
+        }
+
+        return [...$merged, ...array_slice($footnoteLines, $next)];
+    }
+
+    private static function standsBefore(FlowItem $footnoteLine, FlowItem $item): bool
+    {
+        if ($footnoteLine->pageIndex !== $item->pageIndex) {
+            return $footnoteLine->pageIndex < $item->pageIndex;
+        }
+
+        return $item->line !== null && $footnoteLine->line !== null && $footnoteLine->line->top < $item->line->top;
     }
 
     /**

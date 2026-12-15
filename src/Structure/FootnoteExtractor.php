@@ -35,7 +35,7 @@ use PdfReader\Document\TocEntry;
  * Must run before ListDetector: markers are only rewritten inside lines, headings and tables of contents, not inside
  * list items.
  *
- * @phpstan-type Footnote array{page: int, printed: int, text: string, position: int, atTheFoot: bool}
+ * @phpstan-type Footnote array{page: int, printed: int, text: string, position: int, atTheFoot: bool, lines: list<FlowItem>}
  */
 final class FootnoteExtractor implements StructureStage
 {
@@ -63,7 +63,9 @@ final class FootnoteExtractor implements StructureStage
         [$kept, $footnotes] = $this->takeFootnotesAtTheFoot($draft, $bodySize, $bodySizeByPage, $markersByPage);
         [$kept, $footnotes, $claimedMarkers] = $this->takeFootnotesAwayFromTheFoot($kept, $footnotes, $bodySize, $bodySizeByPage, $markersByPage);
 
-        return $draft->withItems($this->withFootnotesAtTheEnd($kept, $footnotes, $claimedMarkers));
+        return $draft
+            ->withItems($this->withFootnotesAtTheEnd($kept, $footnotes, $claimedMarkers))
+            ->withLinesOfFootnotes($this->linesOfFootnotes($footnotes));
     }
 
     /**
@@ -87,7 +89,7 @@ final class FootnoteExtractor implements StructureStage
                 $start = FootnoteMarker::leadingNumber($line->text);
 
                 if ($start !== null && isset($markersByPage[$item->pageIndex][$start[0]]) && $this->isSmallOnItsPage($item, $line, $bodySize, $bodySizeByPage)) {
-                    $footnotes[] = ['page' => $item->pageIndex, 'printed' => $start[0], 'text' => trim($start[1]), 'position' => $position, 'atTheFoot' => true];
+                    $footnotes[] = ['page' => $item->pageIndex, 'printed' => $start[0], 'text' => trim($start[1]), 'position' => $position, 'atTheFoot' => true, 'lines' => [$item]];
                     $openFootnote = array_key_last($footnotes);
                     $previousFootnoteLine = $line;
                     $startFootnoteLine = $line;
@@ -97,7 +99,7 @@ final class FootnoteExtractor implements StructureStage
                 // A line that looks like the start of a footnote but has no marker is text, never a continuation.
                 if ($start === null && $openFootnote !== null && $previousFootnoteLine !== null && $startFootnoteLine !== null
                     && $this->continuesFootnote($footnotes[$openFootnote]['page'], $startFootnoteLine, $previousFootnoteLine, $item, $line)) {
-                    $footnotes[$openFootnote]['text'] = $this->lineJoiner->join($footnotes[$openFootnote]['text'], $line->text);
+                    $footnotes[$openFootnote] = $this->withContinuationLine($footnotes[$openFootnote], $item, $line);
                     $previousFootnoteLine = $line;
                     continue;
                 }
@@ -159,7 +161,7 @@ final class FootnoteExtractor implements StructureStage
                 )));
 
                 if ($start !== null && $markers !== []) {
-                    $footnotes[] = ['page' => $item->pageIndex, 'printed' => $start[0], 'text' => trim($start[1]), 'position' => $position, 'atTheFoot' => false];
+                    $footnotes[] = ['page' => $item->pageIndex, 'printed' => $start[0], 'text' => trim($start[1]), 'position' => $position, 'atTheFoot' => false, 'lines' => [$item]];
                     foreach ($markers as [$markerPosition]) {
                         $claimedMarkers[$markerPosition][$start[0]] = $position;
                     }
@@ -172,7 +174,7 @@ final class FootnoteExtractor implements StructureStage
 
                 if (FootnoteMarker::leadingNumber($line->text) === null && $openFootnote !== null && $previousFootnoteLine !== null && $startFootnoteLine !== null
                     && $this->continuesFootnote($footnotes[$openFootnote]['page'], $startFootnoteLine, $previousFootnoteLine, $item, $line)) {
-                    $footnotes[$openFootnote]['text'] = $this->lineJoiner->join($footnotes[$openFootnote]['text'], $line->text);
+                    $footnotes[$openFootnote] = $this->withContinuationLine($footnotes[$openFootnote], $item, $line);
                     $previousFootnoteLine = $line;
                     continue;
                 }
@@ -309,6 +311,31 @@ final class FootnoteExtractor implements StructureStage
             && abs($line->fontSize - $start->fontSize) <= self::SIZE_TOLERANCE
             && $distance > 0.0
             && $distance <= self::MAX_LINE_DISTANCE_IN_LINE_HEIGHTS * $previous->height;
+    }
+
+    /**
+     * @param Footnote $footnote
+     *
+     * @return Footnote
+     */
+    private function withContinuationLine(array $footnote, FlowItem $item, LayoutLine $line): array
+    {
+        $footnote['text'] = $this->lineJoiner->join($footnote['text'], $line->text);
+        $footnote['lines'][] = $item;
+
+        return $footnote;
+    }
+
+    /**
+     * @param list<Footnote> $footnotes
+     *
+     * @return list<FlowItem> the line items of all notes in flow order: the notes by the position of their first line, each with its continuation lines
+     */
+    private function linesOfFootnotes(array $footnotes): array
+    {
+        usort($footnotes, static fn(array $first, array $second): int => $first['position'] <=> $second['position']);
+
+        return array_merge(...array_map(static fn(array $footnote): array => $footnote['lines'], $footnotes));
     }
 
     /**

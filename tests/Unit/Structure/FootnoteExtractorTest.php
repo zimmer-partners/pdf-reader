@@ -531,6 +531,39 @@ final class FootnoteExtractorTest extends TestCase
         self::assertEquals(TextBlock::heading('Studien', 2, 'section-studien'), $result->items[0]->block);
     }
 
+    public function testTheLinesOfAllTakenNotesAreKeptInFlowOrder(): void
+    {
+        $result = $this->extract([
+            [
+                $this->body('Ein Zitat' . FootnoteMarker::encode(1) . ' mit Verweis.', 200.0),
+            ],
+            [
+                $this->small(FootnoteMarker::encode(1) . ' Quelle des Zitats', 300.0),
+                $this->small('mit Fortsetzung.', 310.0),
+                $this->body('Die Antwort' . FootnoteMarker::encode(1) . ' mit eigenem Verweis.', 500.0),
+                $this->small(FootnoteMarker::encode(1) . ' Quelle der Antwort', 1137.0),
+                $this->small('und Fortsetzung.', 1147.0),
+            ],
+        ]);
+
+        self::assertSame(
+            [
+                FootnoteMarker::encode(1) . ' Quelle des Zitats',
+                'mit Fortsetzung.',
+                FootnoteMarker::encode(1) . ' Quelle der Antwort',
+                'und Fortsetzung.',
+            ],
+            array_map(static fn(FlowItem $item): ?string => $item->line?->text, $result->linesOfFootnotes),
+        );
+    }
+
+    public function testADraftWithoutNotesKeepsNoLinesOfFootnotes(): void
+    {
+        $result = $this->extract([[$this->body('Ein Text.', 200.0)]]);
+
+        self::assertSame([], $result->linesOfFootnotes);
+    }
+
     public function testALineAboveTheFootnoteNeverContinuesIt(): void
     {
         $result = $this->extract([[

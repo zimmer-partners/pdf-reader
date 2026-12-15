@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Structure;
 
 use PdfReader\Tests\Support\LayoutBuilder;
+use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\LinePitches;
 use PdfReader\Structure\StructureDraft;
 use PHPUnit\Framework\TestCase;
@@ -22,6 +23,21 @@ final class LinePitchesTest extends TestCase
         ])]));
 
         self::assertSame(19.0, LinePitches::of($draft)->pitchFor($draft->items[4]));
+    }
+
+    public function testFootnoteLinesCountLikeTheLinesOfTheDraftAtTheirPlaceInTheFlow(): void
+    {
+        $draft = StructureDraft::fromLayout(LayoutBuilder::layout([LayoutBuilder::page([
+            LayoutBuilder::line('a', 200.0, size: 9.0, height: 12.0),
+            LayoutBuilder::line('b', 223.0, size: 9.0, height: 12.0),
+        ])]));
+        $notes = array_map(
+            static fn(float $top): FlowItem => FlowItem::ofLine(LayoutBuilder::line('n', $top, size: 9.0, height: 12.0), 0, LayoutBuilder::PAGE_HEIGHT),
+            [1115.0, 1126.0, 1137.0],
+        );
+
+        self::assertSame(23.0, LinePitches::of($draft)->pitchFor($draft->items[1]));
+        self::assertSame(11.0, LinePitches::of($draft, [], $notes)->pitchFor($draft->items[1]));
     }
 
     public function testEveryFontSizeHasItsOwnPitch(): void
