@@ -152,7 +152,11 @@ final class TableDetectorTest extends TestCase
             LayoutBuilder::lineWithRuns([['Bibliotheken', 51.02, 120.0], ['-0.900 -100%', 330.0, 400.0]], 149.8, 9.0, 9.0),
         ]]);
 
-        self::assertSame('table: Archäologie | 10 / Archivwesen | 11 / Museen | 12', $this->describe($result)[0]);
+        self::assertSame([
+            'table: Archäologie | 10 / Archivwesen | 11 / Museen | 12',
+            'Denkmalpflege und Archive.',
+            'Bibliotheken -0.900 -100%',
+        ], $this->describe($result));
     }
 
     public function testALabelWrappedAtTheFullRowPitchBelowACodeStaysInItsRow(): void
@@ -166,7 +170,9 @@ final class TableDetectorTest extends TestCase
             $this->codedIndicator('F4', 'Vierte Leistung', '12', 160.0),
         ]]);
 
-        self::assertSame(1, count($result->items));
+        self::assertSame([
+            'table: F1 | Erste Leistung | 41 / F2 | Zweite Leistung der Verwaltung und Steuerfolgen | 33 / F3 | Dritte Leistung | 25 / F4 | Vierte Leistung | 12',
+        ], $this->describe($result));
     }
 
     public function testACapitalisedLineAtTheFullRowPitchBelowARowWithoutACodeIsNoContinuation(): void
@@ -299,14 +305,18 @@ final class TableDetectorTest extends TestCase
         ], $this->describe($result));
     }
 
-    public function testACapitalisedLineBelowASingleRowKeepsTheOldRule(): void
+    public function testACapitalisedLineBelowTheFirstRowKeepsTheOldRule(): void
     {
+        // With one row so far there is no row pitch: the line is a label row of its own (a group title), not the second
+        // line of the row above.
         $result = $this->detect([[
             $this->indicator('Archäologie', '10', 100.0, 51.02),
             LayoutBuilder::lineWithRuns([['Reglementen', 51.02, 130.0]], 109.0, 9.0, 9.0),
+            $this->indicator('Archivwesen', '11', 121.45, 51.02),
+            $this->indicator('Museen', '12', 133.9, 51.02),
         ]]);
 
-        self::assertNotContains('table: Archäologie | 10 Reglementen', $this->describe($result));
+        self::assertSame(['table: Archäologie | 10 / Reglementen |  / Archivwesen | 11 / Museen | 12'], $this->describe($result));
     }
 
     public function testJoinsTheRestOfAHyphenatedLabelThatStartsAtItsText(): void

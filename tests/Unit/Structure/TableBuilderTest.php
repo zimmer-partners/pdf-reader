@@ -489,17 +489,17 @@ final class TableBuilderTest extends TestCase
 
     public function testASmallNumberInTheMiddleOfARowStaysACell(): void
     {
-        $rows = $this->builder()->build([
+        $rows = $this->build([
             $this->row([['A1 Mitarbeitende', 85.0, 225.0], ['628', 448.0, 467.0], ['2', 500.0, 506.0], ['639', 767.0, 786.0]]),
-            $this->row([['B1 Vorstösse', 85.0, 204.0], ['45', 454.0, 467.0], ['50', 773.0, 786.0]]),
-            $this->row([['B2 RRB', 85.0, 131.0], ['318', 448.0, 466.0], ['300', 766.0, 785.0]]),
-            $this->row([['C3 Anfragen', 85.0, 262.0], ['343', 448.0, 467.0], ['400', 766.0, 785.0]]),
+            $this->row([['B1 Vorstösse', 85.0, 204.0], ['45', 454.0, 467.0], ['3', 500.0, 506.0], ['50', 773.0, 786.0]]),
+            $this->row([['B2 RRB', 85.0, 131.0], ['318', 448.0, 466.0], ['4', 500.0, 506.0], ['300', 766.0, 785.0]]),
+            $this->row([['C3 Anfragen', 85.0, 262.0], ['343', 448.0, 467.0], ['5', 500.0, 506.0], ['400', 766.0, 785.0]]),
         ]);
 
-        self::assertTrue($rows === null || $this->texts($rows)[0][2] === '2', 'the number stays a cell of its row or the lines are no table');
+        self::assertSame(['A1', 'Mitarbeitende', '628', '2', '639'], $this->texts($rows)[0]);
+        self::assertSame(['C3', 'Anfragen', '343', '5', '400'], $this->texts($rows)[3]);
     }
 
-    /** bs-budget-2027, pages 357 and 360: the cell "jährlich" of a column of intervals repeats in every row. */
     public function testTheSameLowerCaseCellInEveryRowIsNoRunningText(): void
     {
         $rows = $this->build([
