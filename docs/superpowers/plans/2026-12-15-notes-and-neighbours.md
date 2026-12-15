@@ -111,3 +111,17 @@ Cases: "F 2030 B" stays one header label where the table has no margin numbers (
 - [ ] **Step 3:** an Opus subagent reviews all differences beside their pages (list of changed pages from the comparison) and the code; fix its findings.
 - [ ] **Step 4:** `composer check` passes. Update `CLAUDE.md` (a section "Step 5c-10" with figures, differences and open points; the status of dropped tasks as open) and the session note `docs/session-notes/2026-12-14-numeric-tables.md`; commit `Docs: record step 5c-10`.
 - [ ] **Step 5:** ask the user before `git flow feature finish` (its own call) and before any push or release.
+
+**Measured 3** (2026-12-15, DROPPED). Read at 7d7f1f7 (`bin/corpus run 7d7f1f7 HEAD`, snapshot `HEAD-7d7f1f7`) and at 0284692 (`tables.json` and `.txt` of bl-afp), with `pdftotext -layout` of the four pages.
+
+*The fusion does not exist in either state.* In the layout of all four pages notes 8 to 11 are lines of their own (p165 at 34, 36, 38, 40; p180 at 8 to 11 and at 82 to 86; p184 at 39 to 44; p361 at 39 to 42; the number in its own run or at the start of the text, one note per line, text continues on the following line at the text edge). The finder builds:
+
+- p165: one table, 13 rows; rows 8, 9, 10, 11 are separate, row 9 ends with "pro Fall zurückzuführen." (166 characters), row 10 starts with "Die Beiträge vom Bund" and ends with "Gesundheitskosten angenommen." (223 characters).
+- p180 (first list, notes 7 to 11): one table of 5 rows; rows 8 ("... kein Wachstum abzeichnet."), 9 ("Es wird von einer stabilen ..."), 10 ("Die Anzahl der meldepfichtigen Rulings ...") and 11 are separate.
+- p180 (second list, 8 "Transformation der Veranlagungsprozesse", 9 "Das Projekt wurde ..."): paragraphs `[PARAGRAPH] 8 ...`, `[PARAGRAPH] 9 ...`, separate, not a table (the table above it, the project list, holds the numbers 1 to 11 in a column of its own that `MarginNumbers` takes, the notes below are handled as footnotes of that table).
+- p184: notes 4 to 12 are separate paragraphs (`[PARAGRAPH] 9 Die Veränderungsraten ...`, `[PARAGRAPH] 10 Auf den Steuern ...`), the margin numbers 10, 11, 12, 13, 14 stand at the end of the three tables above, which are 3x10 tables of text and amounts: the list stays paragraphs because the footnote rule of `ExplainingListFinder::holdsFootnotesOfTheTableAbove` (a label of the table names the note) holds, not because of a fusion.
+- p361: one table, 10 rows, row 8 "Es ist mit stabilen Teilnehmendenzahlen zu rechnen." (51 characters), row 9 "Die Personenlektionen ..." (177), row 10 "Mit dem Programm Grundkompetenzen ..." (109).
+
+A script over the `tables.json` of bl-afp, bs-budget, zh and bs-fkom (every table of two columns whose first cell is a note number in every row; a row whose text holds ". N Capital" with N the number of the row plus one) finds no fused row. The same rows are identical at 0284692, so none of tasks 1 and 2 removed it. The note in `CLAUDE.md` (step 5c-6, "notes 9 and 10 are fused into one row") is not reproducible: it came from reading the text snapshot where a long row looks like two notes, or from a state before 5c-9. The "two such lists are paragraphs now" (p180 second list, p184) have another cause: they are footnote-like notes below tables, not a missed row break.
+
+Decision: no rule is needed, no code change. Task 3 is dropped; nothing to gate. Open for `CLAUDE.md`: remove the "notes 9 and 10 fused" point; the paragraph lists of p180 (second list) and p184 stay footnote-like paragraphs.
