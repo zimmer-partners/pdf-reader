@@ -2,20 +2,16 @@
 
 ## State
 
-- Merged into `develop`: steps 5c-1 to 5c-9 (2026-12-15; `CacheKey::FORMAT_VERSION` 15, profile version 15). `CLAUDE.md` has the status and open points per step.
-- Not pushed: `develop` of pdf-reader (about 100 commits) and `develop` of bs-docs (session note 0e1ff8a). Ask before any push.
+- Steps 5c-1 to 5c-9 are merged into `develop`. 5c-10 (notes and their neighbours) is done on `feature/notes-and-neighbours` and NOT finished with git flow yet (ask the user first; `git flow feature finish` as a call of its own). `CacheKey::FORMAT_VERSION` 16, profile version 16. `CLAUDE.md` has the status and open points of every step.
+- Not pushed: `develop` of pdf-reader (about 100 commits) and the feature branch, `develop` of bs-docs (session note 0e1ff8a). Ask before any push.
 - Released: pdf-reader 3.0.1, bs-docs 2.9.0. No release of 5c yet (would be 3.1.0, only after an explicit yes).
-- Table measure (`php bin/corpus tables`, measures the snapshot of the last `run`, so `run develop HEAD` first): 22/23 found, 17/23 shapes, exact rows 365/404, 0 missing numbers. Cells 235/235, ruled tables 448/448, columns 35/35, pages 53/53, frames 27/40.
+- Table measure (`php bin/corpus tables`, measures the snapshot of the last `run`, so `run develop HEAD` first): 23/23 found, 17/23 shapes, exact rows 375/404, 0 missing numbers. Cells 235/235, ruled tables 448/448 (needs `--manifest ../bs-docs/tests/Corpus/manifest.tsv --store ../bs-docs/var/corpus`), columns 35/35, pages 53/53, frames 27/40.
 
-## Next: 5c-10 (proposal, decide first with `superpowers:brainstorming`)
+## Next (decide with the user)
 
-Theme "notes and their neighbours", the open points of 5c-8/5c-9 in `CLAUDE.md`. Candidates, by value:
-1. A continuation line that starts with a number ends a note early (bs-budget p235: "1 Ziff. 3 GOG)." is a stray paragraph; also p120-like notes).
-2. The other stages (`ListDetector`, `TableDetector`, `QuoteDetector`, ...) measure `LinePitches` without the lines of the taken notes (`StructureDraft::$linesOfFootnotes`, review point M3 of 5c-9); no corpus case yet, so only if a page shows one.
-3. Notes 9 and 10 fused into one row of explaining lists (bl-afp p165, p180, p184, p361; two such lists are paragraphs now).
-4. Smaller: bvb p24 "Gebäude1, 2" (digits inside a text-size fragment), raised unit "m2" claimed by a note (bs-budget p296), wrap gaps p140/p164/p172, `fkom-p50` not found, "F 2030 B" header label (5c-5), zh p10 number column (7c).
-Alternatives: release 3.1.0 first (bundles 5c to 5c-9; needs an explicit yes, then push), or part 6 (schema 2.0, brainstorm what goes in: printed pages as data, old paths removed).
-Method as before: plan in `docs/superpowers/plans/`, `git flow feature start <name>`, `superpowers:subagent-driven-development` (Sonnet implements, Opus reviews), measure first, both corpora cell by cell, look at the HTML of changed pages in a browser (not done in 5c-9).
+1. Finish the branch of 5c-10 (merge to develop), then either release 3.1.0 (bundles 5c to 5c-10; explicit yes, then push) or part 6 (schema 2.0: printed pages as data, old paths removed; brainstorm what goes in).
+2. Open points of 5c-10 in `CLAUDE.md`: bvb p24 "Gebäude1, 2", "F 2030 B" without margin column (46 tables), three guards without a failing test, `buildWithPlacedRows` size (A6), the 5c-8/5c-9 leftovers (`LinePitches` without note lines in other stages).
+Method as before: plan in `docs/superpowers/plans/`, `git flow feature start <name>`, `superpowers:subagent-driven-development` (Sonnet implements, Opus reviews), measure first, both corpora cell by cell, look at the HTML of changed pages in a browser (not yet done for 5c-9 and 5c-10).
 
 ## How the steps were run
 
