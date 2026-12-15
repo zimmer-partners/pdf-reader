@@ -177,6 +177,7 @@ final class DocumentStructurerTest extends TestCase
 
         $blocks = DocumentStructurer::forProfile(Profile::standard())->structure($layout)->blocks;
 
+        self::assertSame('7', DocumentStructurer::forProfile(Profile::standard())->structure($layout->withImages([new PdfImage(1, 600, 400, 150, 150, 65), new PdfImage(1, 600, 300, 150, 150, 57)]))->blocks[1]->printedPage, 'a hint gets the number of its page');
         self::assertSame([[1, '7'], [2, '8']], array_map(static fn(TextBlock $block): array => [$block->pdfPage, $block->printedPage], $blocks));
     }
 }

@@ -101,7 +101,7 @@ final readonly class PageReferenceLinker
                 $start = mb_strlen(substr($text, 0, $match[0][1]));
                 $end = $start + mb_strlen((string) $match[0][0]);
 
-                if (!$this->isTaken($start, $end, [...$spans, ...$added])) {
+                if ($end > $start && !$this->isTaken($start, $end, [...$spans, ...$added])) {
                     $added[] = new InlineSpan($start, $end, InlineSpanKind::Page, $page);
                 }
             }

@@ -50,14 +50,17 @@ final class BlockLineFormatter
     {
         $kind = $block->kind->value;
         $firstRow = $block->rows[0] ?? null;
+        // The worker also reads blocks of older git states, where a hint kept its page in `number`.
+        $properties = get_object_vars($block);
+        $hintPage = $properties['pdfPage'] ?? $properties['number'] ?? null;
 
         return match ($kind) {
             'heading' => 'H' . $block->level,
             'list-item' => 'LI' . $block->level . ' ' . $block->marker,
             'footnote' => 'FN ' . $block->marker,
             'table' => 'TABLE ' . count($block->rows) . 'x' . ($firstRow === null ? 0 : count($firstRow->cells)),
-            'figure-hint' => 'FIGURE-HINT p' . $block->pdfPage . ' n' . $block->count,
-            'graphic-hint' => 'GRAPHIC-HINT p' . $block->pdfPage . ' n' . $block->count,
+            'figure-hint' => 'FIGURE-HINT p' . $hintPage . ' n' . $block->count,
+            'graphic-hint' => 'GRAPHIC-HINT p' . $hintPage . ' n' . $block->count,
             default => strtoupper($kind),
         };
     }

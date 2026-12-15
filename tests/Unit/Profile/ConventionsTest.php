@@ -54,7 +54,8 @@ final class ConventionsTest extends TestCase
 
     public function testThePageReferencesAreNotPartOfTheFingerprintWhileTheyAreTheDefault(): void
     {
-        self::assertSame((new Conventions())->fingerprint(), (new Conventions(pageReferencePatterns: ['(?:Seite|S\.)\s?(?<page>\d{1,4})(?:\s?ff?\.)?']))->fingerprint());
+        self::assertSame((new Conventions())->fingerprint(), (new Conventions(pageReferencePatterns: []))->fingerprint());
+        self::assertNotSame((new Conventions())->fingerprint(), (new Conventions(pageReferencePatterns: [Conventions::GERMAN_PAGE_REFERENCE]))->fingerprint());
         self::assertNotSame((new Conventions())->fingerprint(), (new Conventions(pageReferencePatterns: ['p\. (?<page>\d+)']))->fingerprint());
     }
 
@@ -88,7 +89,7 @@ final class ConventionsTest extends TestCase
         yield 'empty currency word' => [['currencyWords' => ['']]];
         yield 'no dashes' => [['pageNumberDashes' => []]];
         yield 'empty dash' => [['pageNumberDashes' => ['']]];
-        yield 'no page reference patterns' => [['pageReferencePatterns' => []]];
+        yield 'empty page reference pattern' => [['pageReferencePatterns' => ['']]];
         yield 'page reference without the group page' => [['pageReferencePatterns' => ['Seite \d+']]];
         yield 'page reference with a tilde' => [['pageReferencePatterns' => ['Seite~(?<page>\d+)']]];
         yield 'broken page reference' => [['pageReferencePatterns' => ['(?<page>\d']]];

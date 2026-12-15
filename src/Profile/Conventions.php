@@ -19,8 +19,11 @@ final readonly class Conventions
 {
     private const DEFAULT_PAGE_NUMBER_DASHES = ['-', '–', '—'];
 
-    /** "Seite 16", "S. 54", "S. 54 ff.": the number goes to the group `page`. */
-    private const DEFAULT_PAGE_REFERENCE = '(?:Seite|S\.)\s?(?<page>\d{1,4})(?:\s?ff?\.)?';
+    /**
+     * "Seite 16", "S. 54", "S. 54 ff." for `pageReferencePatterns`: the number goes to the group `page`. Not a default:
+     * a text also names pages of other documents ("Ratschlag, S. 4"), which no pattern tells apart from its own pages.
+     */
+    public const GERMAN_PAGE_REFERENCE = '(?<![\p{L}\d])(?:Seite|S\.)\s?(?<page>\d{1,4})(?!\d)(?:\s?ff?\.)?';
 
     /**
      * @param list<string> $pageOfWords          between the page and the page count ("3 / 7", "3 von 7")
@@ -30,7 +33,7 @@ final readonly class Conventions
      * @param list<string> $currencyPrefixWords  words that may stand before an amount
      * @param string       $millionWord          follows an amount ("0.5 Mio."); its final dot is optional in the text
      * @param list<string> $pageNumberDashes     dashes that may enclose a page number on both sides, the same one on each ("- 12 -"); read by the page number analysis only
-     * @param list<string> $pageReferencePatterns how the text names a printed page ("siehe Seite 16"), each pattern with a group named `page` that holds the number, written like the business number pattern; the text of the whole match is the link; a reference to a page the document does not print stays text
+     * @param list<string> $pageReferencePatterns how the text names a printed page ("siehe Seite 16"; none by default, GERMAN_PAGE_REFERENCE is one to choose), each pattern with a group named `page` that holds the number, written like the business number pattern; the text of the whole match is the link; a reference to a page the document does not print stays text
      * @param ?string      $referencePattern     a project reference in the text, for example a business number that links to its page; written like the business number pattern (no group named marker, web, doiReference, doi, email or reference, no call of a group by name or number, no `~`, no match of the empty text)
      * @param ?string      $referenceUrlTemplate the URL of a reference, with `{number}` where the match goes; set together with the pattern or not at all
      *
@@ -51,7 +54,7 @@ final readonly class Conventions
         public array $pageNumberDashes = self::DEFAULT_PAGE_NUMBER_DASHES,
         public ?string $referencePattern = null,
         public ?string $referenceUrlTemplate = null,
-        public array $pageReferencePatterns = [self::DEFAULT_PAGE_REFERENCE],
+        public array $pageReferencePatterns = [],
     ) {
         $this->check(self::isUtf8([$pageWord, $defaultContentsTitle, $businessNumberPattern, $millionWord, ...$pageOfWords, ...$contentsTitles, ...$thousandsSeparators, ...$currencyWords, ...$currencyPrefixWords, ...$pageNumberDashes, ...$pageReferencePatterns, ...array_filter([$referencePattern, $referenceUrlTemplate], static fn(?string $value): bool => $value !== null)]), 'all words (valid UTF-8)');
         $this->check($pageWord !== '', 'pageWord');
@@ -67,7 +70,7 @@ final readonly class Conventions
         $this->check(rtrim($millionWord, '.') !== '', 'millionWord');
         $this->checkWords($pageNumberDashes, 'pageNumberDashes');
         $this->checkReference($referencePattern, $referenceUrlTemplate);
-        $this->checkWords($pageReferencePatterns, 'pageReferencePatterns');
+        $this->check(array_filter($pageReferencePatterns, static fn(string $pattern): bool => $pattern === '') === [], 'pageReferencePatterns');
         $this->check(array_filter($pageReferencePatterns, static fn(string $pattern): bool => !self::isUsablePageReference($pattern)) === [], 'pageReferencePatterns');
     }
 
@@ -103,7 +106,7 @@ final readonly class Conventions
         }
 
         // Added in 4.0.0: left out while it has its default, so that the fingerprint of every earlier set of conventions stays the same.
-        if ($values['pageReferencePatterns'] === [self::DEFAULT_PAGE_REFERENCE]) {
+        if ($values['pageReferencePatterns'] === []) {
             unset($values['pageReferencePatterns']);
         }
 

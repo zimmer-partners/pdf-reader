@@ -43,10 +43,19 @@ final class DocumentStructurer
         $blocks = [];
         foreach ($draft->items as $item) {
             if ($item->block !== null) {
-                $blocks[] = $item->block->onPage($item->block->pdfPage ?? $item->pageIndex + 1, $item->printedPage === null ? null : (string) $item->printedPage);
+                // Hints and footnotes are made without the printed page: a page with one number gives it to them.
+                $printedPage = $item->printedPage ?? $this->onlyNumberOfPage($layout, $item->pageIndex);
+                $blocks[] = $item->block->onPage($item->block->pdfPage ?? $item->pageIndex + 1, $printedPage === null ? null : (string) $printedPage);
             }
         }
 
         return $this->pageReferences->document($this->spanBuilder->document(new Document($draft->title, $blocks)));
+    }
+
+    private function onlyNumberOfPage(PdfLayout $layout, int $pageIndex): ?int
+    {
+        $numbers = $layout->pageNumberingScheme?->numbersOfPage($pageIndex)->expectedNumbers ?? [];
+
+        return count($numbers) === 1 ? $numbers[0] : null;
     }
 }
