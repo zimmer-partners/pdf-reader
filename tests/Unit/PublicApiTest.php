@@ -27,6 +27,8 @@ final class PublicApiTest extends TestCase
         // Document model
         'PdfReader\Document\BlockKind',
         'PdfReader\Document\CellAlignment',
+        'PdfReader\Document\CellValue',
+        'PdfReader\Document\ColumnKind',
         'PdfReader\Document\Document',
         'PdfReader\Document\FootnoteMarker',
         'PdfReader\Document\InlineSpan',

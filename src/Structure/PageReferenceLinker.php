@@ -54,7 +54,7 @@ final readonly class PageReferenceLinker
                 $block->rows,
             );
 
-            return new TextBlock($block->kind, $block->text, $block->level, $block->anchor, $block->entries, $block->marker, $block->number, $rows, $block->count, $block->quoted, $block->spans, $block->pdfPage, $block->printedPage);
+            return new TextBlock($block->kind, $block->text, $block->level, $block->anchor, $block->entries, $block->marker, $block->number, $rows, $block->count, $block->quoted, $block->spans, $block->pdfPage, $block->printedPage, $block->rowHeaderColumn, $block->columnKinds);
         }
 
         if ($block->kind !== BlockKind::Paragraph && $block->kind !== BlockKind::ListItem && $block->kind !== BlockKind::Footnote) {
@@ -63,7 +63,7 @@ final readonly class PageReferenceLinker
 
         $spans = $this->spansWithPages($block->text, $block->spans, $pages);
 
-        return $spans === $block->spans ? $block : new TextBlock($block->kind, $block->text, $block->level, $block->anchor, $block->entries, $block->marker, $block->number, $block->rows, $block->count, $block->quoted, $spans, $block->pdfPage, $block->printedPage);
+        return $spans === $block->spans ? $block : new TextBlock($block->kind, $block->text, $block->level, $block->anchor, $block->entries, $block->marker, $block->number, $block->rows, $block->count, $block->quoted, $spans, $block->pdfPage, $block->printedPage, $block->rowHeaderColumn, $block->columnKinds);
     }
 
     /**
@@ -73,7 +73,7 @@ final readonly class PageReferenceLinker
     {
         $spans = $this->spansWithPages($cell->text, $cell->spans, $pages);
 
-        return $spans === $cell->spans ? $cell : new TableCell($cell->text, $cell->alignment, $cell->bold, $cell->italic, $cell->indent, $spans);
+        return $spans === $cell->spans ? $cell : new TableCell($cell->text, $cell->alignment, $cell->bold, $cell->italic, $cell->indent, $spans, $cell->colspan, $cell->value);
     }
 
     /**

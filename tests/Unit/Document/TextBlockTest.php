@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Document;
 
 use PdfReader\Document\BlockKind;
+use InvalidArgumentException;
 use PdfReader\Document\CellAlignment;
+use PdfReader\Document\CellValue;
+use PdfReader\Document\ColumnKind;
 use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
@@ -129,6 +132,75 @@ final class TextBlockTest extends TestCase
         self::assertTrue($restored->rows[2]->cells[1]->italic);
     }
 
+    public function testATableKeepsRowHeaderColumnAndColumnKindsInTheRoundTrip(): void
+    {
+        $block = new TextBlock(BlockKind::Table, '', rows: [
+            new TableRow([new TableCell('Text'), new TableCell('Betrag')], header: true),
+            new TableRow([new TableCell('Ertrag'), new TableCell('5 %', CellAlignment::Right, value: new CellValue(5, '%'))]),
+        ], rowHeaderColumn: 0, columnKinds: [ColumnKind::Text, ColumnKind::Amount]);
+
+        $data = json_decode(json_encode($block->toArray(), JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(0, $data['rowHeaderColumn']);
+        self::assertSame(['text', 'amount'], $data['columnKinds']);
+        self::assertEquals($block, TextBlock::fromArray($data));
+    }
+
+    public function testATableWithoutSemanticsWritesNoSuchKeys(): void
+    {
+        $data = TextBlock::table([new TableRow([new TableCell('x')])])->toArray();
+
+        self::assertArrayNotHasKey('rowHeaderColumn', $data);
+        self::assertArrayNotHasKey('columnKinds', $data);
+    }
+
+    public function testTwoLeadingHeaderRowsRoundTrip(): void
+    {
+        $block = TextBlock::table([
+            new TableRow([new TableCell('A'), new TableCell('')], header: true),
+            new TableRow([new TableCell('B'), new TableCell('C')], header: true),
+            new TableRow([new TableCell('1'), new TableCell('2')]),
+        ]);
+
+        self::assertEquals($block, TextBlock::fromArray($block->toArray()));
+    }
+
+    public function testACellKeepsColspanAndValueInTheRoundTrip(): void
+    {
+        $block = TextBlock::table([new TableRow([new TableCell('5 %', colspan: 2, value: new CellValue(5, '%')), new TableCell('')])]);
+
+        $restored = TextBlock::fromArray($block->toArray());
+
+        self::assertEquals($block, $restored);
+        self::assertSame(2, $restored?->rows[0]->cells[0]->colspan);
+    }
+
+    public function testRefusesDamagedSemantics(): void
+    {
+        $row = new TableRow([new TableCell('a'), new TableCell('b')]);
+
+        foreach ([
+            static fn() => new TextBlock(BlockKind::Table, '', rows: [$row], columnKinds: [ColumnKind::Text]),
+            static fn() => new TextBlock(BlockKind::Table, '', rows: [$row], rowHeaderColumn: 2),
+            static fn() => new TextBlock(BlockKind::Paragraph, 'x', rowHeaderColumn: 0),
+            static fn() => new TextBlock(BlockKind::Paragraph, 'x', columnKinds: [ColumnKind::Text]),
+            static fn() => new TableCell('x', colspan: 0),
+        ] as $build) {
+            try {
+                $build();
+                self::fail('An InvalidArgumentException was expected.');
+            } catch (InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
+
+        $data = TextBlock::table([$row])->toArray();
+        self::assertNull(TextBlock::fromArray([...$data, 'columnKinds' => ['text']]));
+        self::assertNull(TextBlock::fromArray([...$data, 'columnKinds' => ['nonsense', 'text']]));
+        self::assertNull(TextBlock::fromArray([...$data, 'rowHeaderColumn' => 2]));
+        self::assertNull(TextBlock::fromArray([...$data, 'rowHeaderColumn' => '0']));
+    }
+
     public function testATableHasNoTextOfItsOwnButItsCellsAreReadable(): void
     {
         $block = TextBlock::table([
@@ -197,6 +269,7 @@ final class TextBlockTest extends TestCase
             'indent as text' => [['kind' => 'table', 'text' => '', 'rows' => [['header' => false, 'cells' => [array_merge($cell, ['indent' => '1'])]]]]],
             'header flag missing' => [['kind' => 'table', 'text' => '', 'rows' => [['cells' => [$cell]]]]],
             'header row below the first row' => [['kind' => 'table', 'text' => '', 'rows' => [['header' => false, 'cells' => [$cell]], ['header' => true, 'cells' => [$cell]]]]],
+            'header row below a body row after a header row' => [['kind' => 'table', 'text' => '', 'rows' => [['header' => true, 'cells' => [$cell]], ['header' => false, 'cells' => [$cell]], ['header' => true, 'cells' => [$cell]]]]],
             'rows with keys' => [['kind' => 'table', 'text' => '', 'rows' => ['first' => ['header' => false, 'cells' => [$cell]]]]],
             'cells with keys' => [['kind' => 'table', 'text' => '', 'rows' => [['header' => false, 'cells' => ['first' => $cell]]]]],
             'figure hint without page' => [['kind' => 'figure-hint', 'text' => '', 'count' => 1]],

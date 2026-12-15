@@ -125,7 +125,7 @@ final readonly class InlineSpanBuilder
     {
         [$text, $spans] = $this->split($cell->text);
 
-        return new TableCell($text, $cell->alignment, $cell->bold, $cell->italic, $cell->indent, $spans);
+        return new TableCell($text, $cell->alignment, $cell->bold, $cell->italic, $cell->indent, $spans, $cell->colspan, $cell->value);
     }
 
     /**
@@ -211,7 +211,7 @@ final readonly class InlineSpanBuilder
             $block->rows,
         );
 
-        return new TextBlock($block->kind, $block->text, $block->level, $block->anchor, $block->entries, $block->marker, $block->number, $rows, $block->count, $block->quoted, $block->spans, $block->pdfPage, $block->printedPage);
+        return new TextBlock($block->kind, $block->text, $block->level, $block->anchor, $block->entries, $block->marker, $block->number, $rows, $block->count, $block->quoted, $block->spans, $block->pdfPage, $block->printedPage, $block->rowHeaderColumn, $block->columnKinds);
     }
 
     /**
@@ -220,6 +220,6 @@ final readonly class InlineSpanBuilder
      */
     private function withTextAndSpans(TextBlock $block, string $text, array $spans, array $entries): TextBlock
     {
-        return new TextBlock($block->kind, $text, $block->level, $block->anchor, $entries, $block->marker, $block->number, $block->rows, $block->count, $block->quoted, $spans, $block->pdfPage, $block->printedPage);
+        return new TextBlock($block->kind, $text, $block->level, $block->anchor, $entries, $block->marker, $block->number, $block->rows, $block->count, $block->quoted, $spans, $block->pdfPage, $block->printedPage, $block->rowHeaderColumn, $block->columnKinds);
     }
 }

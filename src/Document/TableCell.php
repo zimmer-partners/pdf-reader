@@ -20,6 +20,8 @@ final readonly class TableCell
 
     /**
      * @param list<InlineSpan> $spans the footnotes and links of the text, valid for the text after the symbol font characters are removed
+     * @param int              $colspan how many columns the cell spans (the cells it covers stay in the row, empty)
+     * @param ?CellValue       $value   the number of an amount cell
      *
      * @throws InvalidArgumentException when the spans do not fit the text
      */
@@ -30,7 +32,13 @@ final readonly class TableCell
         public bool $italic = false,
         int $indent = 0,
         public array $spans = [],
+        public int $colspan = 1,
+        public ?CellValue $value = null,
     ) {
+        if ($colspan < 1) {
+            throw new InvalidArgumentException('The colspan of a cell must be 1 or more.');
+        }
+
         $this->text = SymbolFontCharacters::remove($text);
         $this->indent = max(0, min(self::MAX_INDENT, $indent));
 
@@ -45,11 +53,19 @@ final readonly class TableCell
     }
 
     /**
-     * @return array{text: string, alignment: string, bold: bool, italic: bool, indent: int, spans: list<array{start: int, end: int, kind: string, target: ?string}>}
+     * The same cell with its colspan and value.
+     */
+    public function withSemantics(int $colspan, ?CellValue $value): self
+    {
+        return new self($this->text, $this->alignment, $this->bold, $this->italic, $this->indent, $this->spans, $colspan, $value);
+    }
+
+    /**
+     * @return array<string, mixed>
      */
     public function toArray(): array
     {
-        return [
+        $data = [
             'text' => $this->text,
             'alignment' => $this->alignment->value,
             'bold' => $this->bold,
@@ -57,6 +73,16 @@ final readonly class TableCell
             'indent' => $this->indent,
             'spans' => array_map(static fn(InlineSpan $span): array => $span->toArray(), $this->spans),
         ];
+
+        if ($this->colspan > 1) {
+            $data['colspan'] = $this->colspan;
+        }
+
+        if ($this->value !== null) {
+            $data['value'] = $this->value->toArray();
+        }
+
+        return $data;
     }
 
     /**
@@ -78,6 +104,13 @@ final readonly class TableCell
             return null;
         }
 
-        return new self($data['text'], $alignment, $data['bold'], $data['italic'], $data['indent'], $spans);
+        $colspan = $data['colspan'] ?? 1;
+        $value = isset($data['value']) ? (is_array($data['value']) ? CellValue::fromArray($data['value']) : null) : null;
+
+        if (!is_int($colspan) || $colspan < 1 || (isset($data['value']) && $value === null)) {
+            return null;
+        }
+
+        return new self($data['text'], $alignment, $data['bold'], $data['italic'], $data['indent'], $spans, $colspan, $value);
     }
 }

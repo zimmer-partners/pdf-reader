@@ -30,6 +30,11 @@ final readonly class TextBlock
      * @param ?int           $pdfPage     the PDF page where the block starts (from 1); null where the reading knows no pages
      * @param ?string        $printedPage the page number as the page prints it ("12"); null where the page prints none
      * @param list<InlineSpan> $spans the footnotes and links of the text (plain text without markers); only for paragraphs, list items and footnotes
+     * @param ?int           $rowHeaderColumn only for tables: the column whose cells name their row; null for a table of running text
+     * @param list<ColumnKind> $columnKinds   only for tables: one kind per column, or none when not read
+     *
+     * The constructor has more than six parameters on purpose (A6): the static factories are the interface, the constructor
+     * serves them and the copies of a block.
      *
      * @throws InvalidArgumentException when the spans do not fit the text or the kind has none
      */
@@ -47,9 +52,20 @@ final readonly class TextBlock
         public array $spans = [],
         public ?int $pdfPage = null,
         public ?string $printedPage = null,
+        public ?int $rowHeaderColumn = null,
+        public array $columnKinds = [],
     ) {
         if (($pdfPage !== null && $pdfPage < 1) || $printedPage === '') {
             throw new InvalidArgumentException('The PDF page must be 1 or more and the printed page must not be empty.');
+        }
+
+        $columns = $rows === [] ? 0 : count($rows[0]->cells);
+        if (($rowHeaderColumn !== null || $columnKinds !== []) && $kind !== BlockKind::Table) {
+            throw new InvalidArgumentException('Only a table has a row header column and column kinds.');
+        }
+
+        if (($columnKinds !== [] && count($columnKinds) !== $columns) || ($rowHeaderColumn !== null && ($rowHeaderColumn < 0 || $rowHeaderColumn >= $columns))) {
+            throw new InvalidArgumentException('The row header column and the column kinds must fit the columns of the table.');
         }
 
         if ($spans !== [] && !$this->canCarrySpans()) {
@@ -68,7 +84,20 @@ final readonly class TextBlock
      */
     public function onPage(?int $pdfPage, ?string $printedPage): self
     {
-        return new self($this->kind, $this->text, $this->level, $this->anchor, $this->entries, $this->marker, $this->number, $this->rows, $this->count, $this->quoted, $this->spans, $pdfPage, $printedPage);
+        return new self($this->kind, $this->text, $this->level, $this->anchor, $this->entries, $this->marker, $this->number, $this->rows, $this->count, $this->quoted, $this->spans, $pdfPage, $printedPage, $this->rowHeaderColumn, $this->columnKinds);
+    }
+
+    /**
+     * The same table with the row header column, the column kinds and the rows (with colspan and values) a reading found.
+     *
+     * @param list<ColumnKind> $columnKinds
+     * @param list<TableRow>   $rows
+     *
+     * @throws InvalidArgumentException when they do not fit the table
+     */
+    public function withTableSemantics(?int $rowHeaderColumn, array $columnKinds, array $rows): self
+    {
+        return new self($this->kind, $this->text, $this->level, $this->anchor, $this->entries, $this->marker, $this->number, $rows, $this->count, $this->quoted, $this->spans, $this->pdfPage, $this->printedPage, $rowHeaderColumn, $columnKinds);
     }
 
     private function canCarrySpans(): bool
@@ -85,7 +114,7 @@ final readonly class TextBlock
             return $this;
         }
 
-        return new self($this->kind, $this->text, $this->level, $this->anchor, $this->entries, $this->marker, $this->number, $this->rows, $this->count, true, $this->spans, $this->pdfPage, $this->printedPage);
+        return new self($this->kind, $this->text, $this->level, $this->anchor, $this->entries, $this->marker, $this->number, $this->rows, $this->count, true, $this->spans, $this->pdfPage, $this->printedPage, $this->rowHeaderColumn, $this->columnKinds);
     }
 
     /**
@@ -200,6 +229,14 @@ final readonly class TextBlock
 
         if ($this->kind === BlockKind::Table) {
             $data['rows'] = array_map(static fn(TableRow $row): array => $row->toArray(), $this->rows);
+
+            if ($this->rowHeaderColumn !== null) {
+                $data['rowHeaderColumn'] = $this->rowHeaderColumn;
+            }
+
+            if ($this->columnKinds !== []) {
+                $data['columnKinds'] = array_map(static fn(ColumnKind $kind): string => $kind->value, $this->columnKinds);
+            }
         }
 
         if ($this->kind === BlockKind::FigureHint || $this->kind === BlockKind::GraphicHint) {
@@ -315,8 +352,8 @@ final readonly class TextBlock
     }
 
     /**
-     * A table needs a list of at least one row, every row the same number of cells and only the first row may be a
-     * header row, so the page never shows a ragged table or a header in the middle.
+     * A table needs a list of at least one row, every row the same number of cells and only leading rows may be header
+     * rows, so the page never shows a ragged table or a header in the middle.
      *
      * @param array<mixed> $data
      */
@@ -330,14 +367,46 @@ final readonly class TextBlock
         foreach ($data['rows'] as $rowData) {
             $row = is_array($rowData) ? TableRow::fromArray($rowData) : null;
 
-            if ($row === null || ($rows !== [] && ($row->header || count($row->cells) !== count($rows[0]->cells)))) {
+            if ($row === null || ($rows !== [] && (count($row->cells) !== count($rows[0]->cells) || ($row->header && !$rows[count($rows) - 1]->header)))) {
                 return null;
             }
 
             $rows[] = $row;
         }
 
-        return self::table($rows);
+        $kinds = self::columnKindsFromArray($data['columnKinds'] ?? []);
+        $rowHeaderColumn = $data['rowHeaderColumn'] ?? null;
+
+        if ($kinds === null || !(is_int($rowHeaderColumn) || $rowHeaderColumn === null)
+            || ($kinds !== [] && count($kinds) !== count($rows[0]->cells))
+            || ($rowHeaderColumn !== null && ($rowHeaderColumn < 0 || $rowHeaderColumn >= count($rows[0]->cells)))) {
+            return null;
+        }
+
+        return new self(BlockKind::Table, '', rows: $rows, rowHeaderColumn: $rowHeaderColumn, columnKinds: $kinds);
+    }
+
+    /**
+     * @return list<ColumnKind>|null null when the data is not a list of known kinds
+     */
+    private static function columnKindsFromArray(mixed $data): ?array
+    {
+        if (!is_array($data) || !array_is_list($data)) {
+            return null;
+        }
+
+        $kinds = [];
+        foreach ($data as $name) {
+            $kind = is_string($name) ? ColumnKind::tryFrom($name) : null;
+
+            if ($kind === null) {
+                return null;
+            }
+
+            $kinds[] = $kind;
+        }
+
+        return $kinds;
     }
 
     /**
