@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Structure;
 
 use PdfReader\Document\CellAlignment;
+use PdfReader\Layout\EmphasisPart;
 use PdfReader\Layout\LayoutRun;
 use PdfReader\Document\TableCell;
 use PdfReader\Profile\Conventions;
@@ -513,7 +514,9 @@ final class TableBuilder
             return $this->header->joinLines($cell, $segment);
         }
 
-        return new LayoutRun($cell->text . $segment->text, min($cell->left, $segment->left), max($cell->right, $segment->right), $cell->bold && $segment->bold, $cell->italic && $segment->italic);
+        $text = $cell->text . $segment->text;
+
+        return new LayoutRun($text, min($cell->left, $segment->left), max($cell->right, $segment->right), $cell->bold && $segment->bold, $cell->italic && $segment->italic, parts: EmphasisPart::joined(EmphasisPart::partsOf($cell), EmphasisPart::partsOf($segment), $text) ?? []);
     }
 
     /**

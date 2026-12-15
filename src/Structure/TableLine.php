@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader\Structure;
 
+use PdfReader\Layout\EmphasisPart;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutRun;
 
@@ -95,12 +96,14 @@ final readonly class TableLine
                 continue;
             }
 
+            $text = $segments[$last]->text . ' ' . $run->text;
             $segments[$last] = new LayoutRun(
-                $segments[$last]->text . ' ' . $run->text,
+                $text,
                 $segments[$last]->left,
                 max($segments[$last]->right, $run->right),
                 $segments[$last]->bold && $run->bold,
                 $segments[$last]->italic && $run->italic,
+                parts: EmphasisPart::joined(EmphasisPart::partsOf($segments[$last]), EmphasisPart::partsOf($run), $text) ?? [],
             );
         }
 

@@ -6,6 +6,7 @@ namespace PdfReader\Structure;
 
 use PdfReader\Document\CellAlignment;
 use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\EmphasisPart;
 use PdfReader\Layout\LayoutRun;
 use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
@@ -492,12 +493,15 @@ final class TableDetector implements StructureStage
 
     private function labelGoingOn(LayoutRun $label, LayoutRun $continuation): LayoutRun
     {
+        $text = $label->text . ' ' . $continuation->text;
+
         return new LayoutRun(
-            $label->text . ' ' . $continuation->text,
+            $text,
             min($label->left, $continuation->left),
             max($label->right, $continuation->right),
             $label->bold && $continuation->bold,
             $label->italic && $continuation->italic,
+            parts: EmphasisPart::joined(EmphasisPart::partsOf($label), EmphasisPart::partsOf($continuation), $text) ?? [],
         );
     }
 

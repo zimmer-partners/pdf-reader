@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader\Structure;
 
+use PdfReader\Layout\EmphasisPart;
 use PdfReader\Layout\LayoutRun;
 
 /**
@@ -356,12 +357,15 @@ final readonly class TableHeader
      */
     public function joinLines(LayoutRun $first, LayoutRun $second): LayoutRun
     {
+        $text = $this->lineJoiner->join($first->text, $second->text);
+
         return new LayoutRun(
-            $this->lineJoiner->join($first->text, $second->text),
+            $text,
             min($first->left, $second->left),
             max($first->right, $second->right),
             $first->bold && $second->bold,
             $first->italic && $second->italic,
+            parts: EmphasisPart::joined(EmphasisPart::partsOf($first), EmphasisPart::partsOf($second), $text) ?? [],
         );
     }
 

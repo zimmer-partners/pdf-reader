@@ -20,10 +20,22 @@ final readonly class LayoutRun
         public bool $italic = false,
         /** @internal set by the layout reader for the table stages; not covered by semantic versioning */
         public bool $isMarginReference = false,
+        /**
+         * @internal the pieces of the text in another style than the rest of the run, for the table stages; empty
+         *           when the whole run has one style, else the texts of the parts write the text of the run
+         *
+         * @var list<EmphasisPart>
+         */
+        public array $parts = [],
     ) {}
 
+    /**
+     * The same run with another text. Its parts stay only when their texts still write the new text.
+     */
     public function withText(string $text): self
     {
-        return new self($text, $this->left, $this->right, $this->bold, $this->italic, $this->isMarginReference);
+        $keepsParts = $this->parts !== [] && implode('', array_map(static fn(EmphasisPart $part): string => $part->text, $this->parts)) === $text;
+
+        return new self($text, $this->left, $this->right, $this->bold, $this->italic, $this->isMarginReference, $keepsParts ? $this->parts : []);
     }
 }

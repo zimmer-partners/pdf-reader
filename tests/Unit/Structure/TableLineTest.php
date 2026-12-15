@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Structure;
 
 use PdfReader\Tests\Support\LayoutBuilder;
+use PdfReader\Layout\EmphasisPart;
 use PdfReader\Layout\LayoutRun;
 use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\TableLine;
@@ -134,5 +135,25 @@ final class TableLineTest extends TestCase
         self::assertSame(3, TableLine::row(3, $tabular)->position);
         self::assertFalse(TableLine::row(4, $single)->isTabularRow());
         self::assertTrue(TableLine::continuation(4, $single)->isContinuation);
+    }
+
+    public function testSegmentsKeepTheStyleOfTheirPartsWhenRunsAreMerged(): void
+    {
+        $line = LayoutBuilder::lineWithRuns([
+            ['Das', 100.0, 130.0, true],
+            ['neue Intranet', 134.0, 220.0, false, false, false, [new EmphasisPart('neue ', false), new EmphasisPart('Intranet', true)]],
+        ], 300.0);
+
+        $segment = TableLine::segmentsOf($line)[0];
+
+        self::assertSame('Das neue Intranet', $segment->text);
+        self::assertEquals([new EmphasisPart('Das', true), new EmphasisPart(' neue ', false), new EmphasisPart('Intranet', true)], $segment->parts);
+    }
+
+    public function testMergedRunsOfOneStyleHaveNoParts(): void
+    {
+        $line = LayoutBuilder::lineWithRuns([['Das', 100.0, 130.0, true], ['neue', 134.0, 170.0, true]], 300.0);
+
+        self::assertSame([], TableLine::segmentsOf($line)[0]->parts);
     }
 }

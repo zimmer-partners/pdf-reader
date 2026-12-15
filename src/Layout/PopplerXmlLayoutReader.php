@@ -435,7 +435,7 @@ final class PopplerXmlLayoutReader
         usort($row, static fn(TextFragment $a, TextFragment $b): int => $a->left <=> $b->left);
 
         $mainFragment = $this->fragmentOfTheMainHeight($row);
-        /** @var list<array{text: string, left: float, right: float, bold: bool, italic: bool, isMarginReference: bool}> $runs */
+        /** @var list<array{text: string, left: float, right: float, bold: bool, italic: bool, isMarginReference: bool, parts: list<EmphasisPart>}> $runs */
         $runs = [];
         $previous = null;
         $characterCountByStyle = [];
@@ -446,15 +446,21 @@ final class PopplerXmlLayoutReader
 
             // A marker belongs to the word before it, even when pdftohtml leaves a gap.
             if ($previous === null || (!$isMarker && ($fragment->isMarginReference || !$this->touch($previous, $fragment)))) {
-                $runs[] = ['text' => $piece, 'left' => $fragment->left, 'right' => $fragment->right, 'bold' => $fragment->bold, 'italic' => $fragment->italic, 'isMarginReference' => $fragment->isMarginReference];
+                $runs[] = ['text' => $piece, 'left' => $fragment->left, 'right' => $fragment->right, 'bold' => $fragment->bold, 'italic' => $fragment->italic, 'isMarginReference' => $fragment->isMarginReference, 'parts' => [new EmphasisPart($piece, $fragment->bold, $fragment->italic)]];
             } else {
                 $last = array_key_last($runs);
                 $runs[$last]['text'] .= $piece;
                 $runs[$last]['right'] = max($runs[$last]['right'], $fragment->right);
 
-                if (!$isMarker) {
+                if ($isMarker) {
+                    // A footnote marker is written with the part before it.
+                    $lastPart = array_key_last($runs[$last]['parts']);
+                    $before = $runs[$last]['parts'][$lastPart];
+                    $runs[$last]['parts'][$lastPart] = new EmphasisPart($before->text . $piece, $before->bold, $before->italic);
+                } else {
                     $runs[$last]['bold'] = $runs[$last]['bold'] && $fragment->bold;
                     $runs[$last]['italic'] = $runs[$last]['italic'] && $fragment->italic;
+                    $runs[$last]['parts'][] = new EmphasisPart($piece, $fragment->bold, $fragment->italic);
                 }
             }
 
@@ -469,7 +475,7 @@ final class PopplerXmlLayoutReader
         $dominantStyle = (string) array_search(max($characterCountByStyle), $characterCountByStyle, true);
         [$fontSize, $bold] = explode('|', $dominantStyle);
         $layoutRuns = array_map(
-            static fn(array $run): LayoutRun => new LayoutRun($run['text'], $run['left'], $run['right'], $run['bold'], $run['italic'], $run['isMarginReference']),
+            static fn(array $run): LayoutRun => new LayoutRun($run['text'], $run['left'], $run['right'], $run['bold'], $run['italic'], $run['isMarginReference'], EmphasisPart::mergedIfStyled($run['parts'])),
             $runs,
         );
 

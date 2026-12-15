@@ -6,6 +6,7 @@ namespace PdfReader\Tests\Unit\Layout;
 
 use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Document\FootnoteMarker;
+use PdfReader\Layout\EmphasisPart;
 use PdfReader\Layout\LayoutRun;
 use PdfReader\Layout\ColumnAnalysis;
 use PdfReader\Layout\FragmentRows;
@@ -1037,6 +1038,52 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         }
 
         return $xml . '</pdf2xml>';
+    }
+
+    public function testTouchingFragmentsOfAnotherStyleGiveARunWithParts(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="0" size="14" family="Arial"/>
+            <text top="240" left="100" width="60" height="14" font="0"><b>Intranet</b></text>
+            <text top="240" left="160" width="20" height="14" font="0">BL</text>
+            XML));
+
+        $run = $layout->pages[0]->lines[0]->runs[0];
+
+        self::assertSame('IntranetBL', $run->text);
+        self::assertFalse($run->bold);
+        self::assertEquals([new EmphasisPart('Intranet', true), new EmphasisPart('BL')], $run->parts);
+    }
+
+    public function testFragmentsOfOneStyleGiveARunWithoutParts(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="0" size="14" family="Arial"/>
+            <text top="240" left="100" width="60" height="14" font="0"><b>Intranet</b></text>
+            <text top="240" left="160" width="20" height="14" font="0"><b>BL</b></text>
+            XML));
+
+        $run = $layout->pages[0]->lines[0]->runs[0];
+
+        self::assertSame('IntranetBL', $run->text);
+        self::assertTrue($run->bold);
+        self::assertSame([], $run->parts);
+    }
+
+    public function testAFootnoteMarkerIsWrittenWithThePartBeforeIt(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="0" size="14" family="Arial"/>
+            <fontspec id="1" size="10" family="Arial"/>
+            <text top="240" left="100" width="60" height="14" font="0"><b>Intranet</b></text>
+            <text top="240" left="160" width="20" height="14" font="0">BL</text>
+            <text top="238" left="180" width="5" height="10" font="1">1</text>
+            XML));
+
+        $run = $layout->pages[0]->lines[0]->runs[0];
+
+        self::assertSame('IntranetBL' . FootnoteMarker::encode(1), $run->text);
+        self::assertEquals([new EmphasisPart('Intranet', true), new EmphasisPart('BL' . FootnoteMarker::encode(1))], $run->parts);
     }
 
     private function xml(string $pageContent, string $outline = ''): string
