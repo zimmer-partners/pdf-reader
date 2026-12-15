@@ -31,8 +31,8 @@ final class PopplerXmlLayoutReader
     /** Fragments closer than this and without a space between them are written together ("Studien" + "gang"). */
     private const GLUE_GAP_PIXELS = 2.0;
 
-    /** A footnote marker is lower than this share of the height that carries most characters of its row. */
-    private const MARKER_HEIGHT_SHARE = 0.8;
+    /** A footnote marker is lower than this share of the height that carries most characters of its row (8 beside 10 pixels is one). */
+    private const MARKER_HEIGHT_SHARE = 0.85;
 
     /** A letter is wider than this share of the height of its fragment; rotated text is far below it. */
     private const MIN_LETTER_WIDTH_SHARE = 0.15;

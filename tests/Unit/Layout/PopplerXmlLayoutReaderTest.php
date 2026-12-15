@@ -229,6 +229,24 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         self::assertSame(17.0, $line->fontSize, 'the marker does not count for the style of the line');
     }
 
+    public function testAMarkerEightPixelsHighNextToTenPixelTextIsAFootnoteMarker(): void
+    {
+        // bs-budget 2027, page 120: the label is 10 pixels high, its marker 8 and raised by 2; also behind a dash.
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="5" size="10" family="Arial"/>
+            <fontspec id="6" size="8" family="Arial"/>
+            <text top="242" left="77" width="292" height="10" font="5">Projekte in Vorprojektierung Phase «design»</text>
+            <text top="240" left="369" width="4" height="8" font="6">1</text>
+            <text top="242" left="390" width="21" height="10" font="5">Anz.</text>
+            <text top="242" left="804" width="4" height="10" font="5">-</text>
+            <text top="240" left="808" width="4" height="8" font="6">2</text>
+            XML));
+
+        $runs = $layout->pages[0]->lines[0]->runs;
+        self::assertSame('Projekte in Vorprojektierung Phase «design»' . FootnoteMarker::encode(1), $runs[0]->text);
+        self::assertSame('-' . FootnoteMarker::encode(2), $runs[2]->text);
+    }
+
     public function testWritesTheNumberInFrontOfAFootnoteAsAMarker(): void
     {
         $layout = $this->reader->read($this->xml(<<<'XML'
