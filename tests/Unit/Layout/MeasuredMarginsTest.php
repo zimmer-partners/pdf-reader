@@ -81,8 +81,8 @@ final class MeasuredMarginsTest extends TestCase
             }
         }
 
-        self::assertContains('30 Personalaufwand | -6’250.3 | -6’302.4 | -6’492.8 | -190.4 | -3.0% | -242.5 | -3.9% | 1', $rows);
-        self::assertContains('31 Sach- und Betriebsaufwand | -1’565.3 | -1’897.2 | -1’719.9 | 177.3 | 9.3% | -154.6 | -9.9% | 2', $rows);
+        self::assertContains('30 | Personalaufwand | -6’250.3 | -6’302.4 | -6’492.8 | -190.4 | -3.0% | -242.5 | -3.9% | 1', $rows);
+        self::assertContains('31 | Sach- und Betriebsaufwand | -1’565.3 | -1’897.2 | -1’719.9 | 177.3 | 9.3% | -154.6 | -9.9% | 2', $rows);
     }
 
     public function testANumberSetAsLargeAsTheTextInAColumnOfItsOwnRightOfTheValuesIsAReference(): void

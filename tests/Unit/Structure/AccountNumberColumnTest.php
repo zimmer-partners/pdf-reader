@@ -1,0 +1,133 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Structure;
+
+use PdfReader\Document\CellAlignment;
+use PdfReader\Document\TableCell;
+use PdfReader\Document\TableRow;
+use PdfReader\Structure\AccountNumberColumn;
+use PHPUnit\Framework\TestCase;
+
+final class AccountNumberColumnTest extends TestCase
+{
+    public function testSplitsTheNumbersOfValueRowsIntoAColumnOfTheirOwn(): void
+    {
+        $rows = $this->apply([
+            $this->header('', 'Rechnung'),
+            $this->row('420 Ersatzabgaben', '7.9'),
+            $this->row('430 Verschiedene Erträge', '1.2'),
+            $this->row('439 Übrige Erträge', '0.3'),
+        ]);
+
+        $this->assertSame([
+            ['', '', 'Rechnung'],
+            ['420', 'Ersatzabgaben', '7.9'],
+            ['430', 'Verschiedene Erträge', '1.2'],
+            ['439', 'Übrige Erträge', '0.3'],
+        ], $this->texts($rows));
+        $this->assertTrue($rows[0]->header);
+        $this->assertSame(CellAlignment::Left, $rows[1]->cells[0]->alignment);
+        $this->assertSame(CellAlignment::Right, $rows[1]->cells[2]->alignment);
+    }
+
+    public function testSplitsAHeaderLikeKontoBezeichnung(): void
+    {
+        $rows = $this->apply([
+            $this->header('Kt. Bezeichnung', 'Rechnung'),
+            $this->row('30 Personalaufwand', '1.0'),
+            $this->row('31 Sachaufwand', '2.0'),
+            $this->row('36 Transferaufwand', '3.0'),
+        ]);
+
+        $this->assertSame(['Kt.', 'Bezeichnung', 'Rechnung'], $this->texts($rows)[0]);
+    }
+
+    public function testAGroupRowWithoutValuesStaysWhole(): void
+    {
+        $rows = $this->apply([
+            $this->row('1000 Regierungsrat', ''),
+            $this->row('30 Personalaufwand', '1.0'),
+            $this->row('31 Sachaufwand', '2.0'),
+            $this->row('36 Transferaufwand', '3.0'),
+        ]);
+
+        $this->assertSame(['', '1000 Regierungsrat', ''], $this->texts($rows)[0]);
+    }
+
+    public function testARowWithoutANumberGetsAnEmptyNumberCell(): void
+    {
+        $rows = $this->apply([
+            $this->row('30 Personalaufwand', '1.0'),
+            $this->row('31 Sachaufwand', '2.0'),
+            $this->row('36 Transferaufwand', '3.0'),
+            $this->row('Total Aufwand', '6.0'),
+        ]);
+
+        $this->assertSame(['', 'Total Aufwand', '6.0'], $this->texts($rows)[3]);
+    }
+
+    public function testTwoRowsWithNumbersDoNotQualify(): void
+    {
+        $rows = [$this->row('30 Personalaufwand', '1.0'), $this->row('31 Sachaufwand', '2.0'), $this->row('Total', '3.0')];
+
+        $this->assertSame($rows, $this->apply($rows));
+    }
+
+    public function testYearsAreNoAccountNumbers(): void
+    {
+        $rows = [$this->row('2025 Rechnung', '1.0'), $this->row('2026 Budget', '2.0'), $this->row('2027 Budget', '3.0')];
+
+        $this->assertSame($rows, $this->apply($rows));
+    }
+
+    public function testLowerCaseWordsAndCodesDoNotMatch(): void
+    {
+        $rows = [$this->row('30 prozent', '1.0'), $this->row('2022-529 Bau', '2.0'), $this->row('31 sachaufwand', '3.0')];
+
+        $this->assertSame($rows, $this->apply($rows));
+    }
+
+    public function testTheLabelKeepsBoldItalicAndIndent(): void
+    {
+        $bold = new TableRow([new TableCell('42 Entgelte', CellAlignment::Left, true, true, 2), new TableCell('9.0', CellAlignment::Right)]);
+        $rows = $this->apply([$bold, $this->row('30 Personalaufwand', '1.0'), $this->row('31 Sachaufwand', '2.0')]);
+
+        $label = $rows[0]->cells[1];
+        $this->assertTrue($label->bold);
+        $this->assertTrue($label->italic);
+        $this->assertSame(2, $label->indent);
+        $this->assertTrue($rows[0]->cells[0]->bold);
+    }
+
+    /**
+     * @param non-empty-list<TableRow> $rows
+     *
+     * @return non-empty-list<TableRow>
+     */
+    private function apply(array $rows): array
+    {
+        return (new AccountNumberColumn())->apply($rows);
+    }
+
+    private function row(string $label, string $value): TableRow
+    {
+        return new TableRow([new TableCell($label), new TableCell($value, CellAlignment::Right)]);
+    }
+
+    private function header(string $label, string $value): TableRow
+    {
+        return new TableRow([new TableCell($label), new TableCell($value, CellAlignment::Right)], true);
+    }
+
+    /**
+     * @param list<TableRow> $rows
+     *
+     * @return list<list<string>>
+     */
+    private function texts(array $rows): array
+    {
+        return array_map(static fn(TableRow $row): array => array_map(static fn(TableCell $cell): string => $cell->text, $row->cells), $rows);
+    }
+}

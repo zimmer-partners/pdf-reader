@@ -585,7 +585,7 @@ final class TableBuilderTest extends TestCase
         ]);
 
         self::assertSame([true, true, false, false, false], array_map(static fn(TableRow $row): bool => $row->header, $rows));
-        self::assertSame(['Rechnung', 'Budget', 'Budget'], array_slice($this->texts($rows)[1], 1, 3));
+        self::assertSame(['Rechnung', 'Budget', 'Budget'], array_slice($this->texts($rows)[1], 2, 3));
     }
 
     /** bs-budget-2027, page 246: "Ist" stands under the years, not in the column of the row labels. */
@@ -643,8 +643,8 @@ final class TableBuilderTest extends TestCase
             $this->row([['36 Transferaufwand', 85.0, 177.0], ['-625.4', 359.0, 388.0], ['-618.6', 431.0, 460.0], ['-639.6', 503.0, 532.0], ['-21.0', 580.0, 603.0], ['-3.4%', 647.0, 673.0], ['-14.2', 721.0, 744.0], ['-2.3%', 788.0, 814.0]]),
         ]);
 
-        self::assertSame(['in 1’000 Franken', '2025', '2026', '2027', 'Abweichungen', '', '', ''], $this->texts($rows)[0]);
-        self::assertSame(['', 'Rechnung', 'Budget', 'Budget', 'B27/B26', '', 'B27/R25', ''], $this->texts($rows)[1]);
+        self::assertSame(['', 'in 1’000 Franken', '2025', '2026', '2027', 'Abweichungen', '', '', ''], $this->texts($rows)[0]);
+        self::assertSame(['', '', 'Rechnung', 'Budget', 'Budget', 'B27/B26', '', 'B27/R25', ''], $this->texts($rows)[1]);
     }
 
     /** bs-budget-2027, page 46: "Abweichung" spans an amount and a percentage, "Ausblick" the three years of the outlook. */
@@ -658,8 +658,8 @@ final class TableBuilderTest extends TestCase
             $this->row([['36 Transferaufwand', 77.0, 169.0], ['-102.1', 339.0, 368.0], ['-109.3', 403.0, 432.0], ['-111.7', 466.0, 495.0], ['-2.4', 540.0, 558.0], ['-2.2%', 593.0, 619.0], ['-113.4', 654.0, 683.0], ['-117.9', 716.0, 745.0], ['-117.9', 778.0, 807.0]]),
         ]);
 
-        self::assertSame(['in Mio. Franken', '2025', '2026', '2027', 'Abweichung', '', 'Ausblick', '', ''], $this->texts($rows)[0]);
-        self::assertSame(['', 'Rechnung', 'Budget', 'Budget', 'B27/26', '', '2028', '2029', '2030'], $this->texts($rows)[1]);
+        self::assertSame(['', 'in Mio. Franken', '2025', '2026', '2027', 'Abweichung', '', 'Ausblick', '', ''], $this->texts($rows)[0]);
+        self::assertSame(['', '', 'Rechnung', 'Budget', 'Budget', 'B27/26', '', '2028', '2029', '2030'], $this->texts($rows)[1]);
     }
 
     public function testASecondHeaderLineBelowAFullRowDoesNotMoveItsLabels(): void
@@ -729,7 +729,7 @@ final class TableBuilderTest extends TestCase
             $this->row([['36 Transferaufwand', 85.0, 183.0], ['59.705', 685.0, 723.0], ['56.091', 749.0, 787.0], ['3', 791.0, 797.0]]),
         ]);
 
-        self::assertSame(['Kt. Bezeichnung', 'F 2029', 'F 2030', 'B'], $this->texts($rows)[0]);
+        self::assertSame(['Kt.', 'Bezeichnung', 'F 2029', 'F 2030', 'B'], $this->texts($rows)[0]);
     }
 
     public function testALabelThatEndsInALetterStaysWholeOverAColumnOfValues(): void

@@ -43,11 +43,13 @@ final class TableBuilder
     private const MAX_MEAN_LENGTH_OF_SHORT_CELLS = 25;
 
     private readonly AmountText $amountText;
+    private readonly AccountNumberColumn $accountNumbers;
     private readonly TableHeader $header;
 
     public function __construct(LineJoiner $lineJoiner, Conventions $conventions = new Conventions())
     {
         $this->amountText = new AmountText($conventions);
+        $this->accountNumbers = new AccountNumberColumn();
         $this->header = new TableHeader($this->amountText, $lineJoiner);
     }
 
@@ -230,7 +232,9 @@ final class TableBuilder
 
         $alignments = $this->alignments($bodyRows, $columns, $joinedColumnsOfAmounts);
 
-        return $this->withReferenceColumn($this->rows($cellsByRow, $alignments, $labelIndents ?? [], $markedRows), $referencesByRow);
+        return $this->accountNumbers->apply(
+            $this->withReferenceColumn($this->rows($cellsByRow, $alignments, $labelIndents ?? [], $markedRows), $referencesByRow),
+        );
     }
 
     /**

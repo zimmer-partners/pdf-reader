@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Structure;
+
+use PdfReader\Document\CellAlignment;
+use PdfReader\Document\TableCell;
+use PdfReader\Document\TableRow;
+
+/**
+ * Reads the account numbers in front of a label ("420 Ersatzabgaben", "30 Personalaufwand") as a column of their own.
+ *
+ * A table qualifies when at least three of its value rows (body rows with a cell other than the first that is not
+ * empty) start with a number of two to four digits, one space and a capitalised word; a number that is a year is no
+ * account number. Then every value row that matches is split into number and label, a row that does not match (a total,
+ * a group row without values) gets an empty number cell and keeps its text whole. A first header cell like
+ * "Kt. Bezeichnung" is split over the two columns, any other header gets an empty first cell. Other tables are returned
+ * unchanged.
+ *
+ * @internal Helper of the structure stages, not part of the public API.
+ */
+final class AccountNumberColumn
+{
+    private const ACCOUNT_PATTERN = '/^(\d{2,4}) (\p{Lu}.*)$/us';
+    private const HEADER_PATTERN = '/^(\p{Lu}\p{L}{0,3}\.) (\p{Lu}\p{L}+)$/u';
+    private const MIN_ROWS_WITH_ACCOUNT_NUMBER = 3;
+    private const FIRST_YEAR = 1900;
+    private const LAST_YEAR = 2100;
+
+    /**
+     * @param non-empty-list<TableRow> $rows
+     *
+     * @return non-empty-list<TableRow>
+     */
+    public function apply(array $rows): array
+    {
+        $rowsWithNumber = array_filter($rows, fn(TableRow $row): bool => $this->isValueRowWithNumber($row));
+
+        if (count($rowsWithNumber) < self::MIN_ROWS_WITH_ACCOUNT_NUMBER) {
+            return $rows;
+        }
+
+        return array_map(fn(TableRow $row): TableRow => $this->withNumberColumn($row), $rows);
+    }
+
+    private function isValueRowWithNumber(TableRow $row): bool
+    {
+        return !$row->header && $this->hasValue($row) && $this->accountOf($row->cells[0]) !== null;
+    }
+
+    private function hasValue(TableRow $row): bool
+    {
+        foreach (array_slice($row->cells, 1) as $cell) {
+            if (!$cell->isEmpty()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @return ?array{string, string} number and label
+     */
+    private function accountOf(TableCell $cell): ?array
+    {
+        if (preg_match(self::ACCOUNT_PATTERN, $cell->text, $matches) !== 1 || $this->isYear($matches[1])) {
+            return null;
+        }
+
+        return [$matches[1], $matches[2]];
+    }
+
+    private function isYear(string $number): bool
+    {
+        return strlen($number) === 4 && (int) $number >= self::FIRST_YEAR && (int) $number <= self::LAST_YEAR;
+    }
+
+    private function withNumberColumn(TableRow $row): TableRow
+    {
+        $first = $row->cells[0];
+        $rest = array_slice($row->cells, 1);
+
+        if ($row->header) {
+            $words = preg_match(self::HEADER_PATTERN, $first->text, $matches) === 1 ? [$matches[1], $matches[2]] : null;
+        } else {
+            $words = $this->hasValue($row) ? $this->accountOf($first) : null;
+        }
+
+        if ($words === null) {
+            return new TableRow([new TableCell('', CellAlignment::Left, $first->bold), $first, ...$rest], $row->header);
+        }
+
+        return new TableRow([
+            new TableCell($words[0], CellAlignment::Left, $first->bold),
+            new TableCell($words[1], $first->alignment, $first->bold, $first->italic, $first->indent),
+            ...$rest,
+        ], $row->header);
+    }
+}
