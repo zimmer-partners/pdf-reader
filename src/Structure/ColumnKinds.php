@@ -13,11 +13,14 @@ use PdfReader\Profile\Conventions;
  * where every filled body cell meets the rule of the kind and at least two cells are filled (an account column needs
  * one); every other column is text. The rules reuse the patterns of the stages (AmountText, LabelCode):
  *
- * - account: the first column, every filled cell is a code, and the column beside it holds words;
+ * - account: the first column, every filled cell is a code of one to four digits or an indicator code (at least one of
+ *   two to four digits or an indicator), and the column beside it holds words;
  * - reference: the last of at least three columns, every filled cell is a list of one to three numbers of up to three
  *   digits ("3", "2, 3"), and another column holds amounts;
  * - percent: every filled cell is an amount that ends in a percent sign (a dash may stand for none);
  * - year: every filled cell is a whole number from 1900 to 2100;
+ * - text, not amount: a first column of plain whole numbers beside words (an explaining list) and a column of whole
+ *   numbers of five or more digits without separator (project codes);
  * - amount: every filled cell is an amount, in brackets or not (a dash may stand for none), and at least one is a number.
  *
  * @internal Helper of the structure stages, not part of the public API.
@@ -31,6 +34,12 @@ final readonly class ColumnKinds
 
     /** One to three numbers of one to three digits, separated by commas: the notes a row refers to. */
     private const string REFERENCE_PATTERN = '/^\d{1,3}(?:,\s*\d{1,3}){0,2}$/D';
+
+    /** A code of an account column: one to four digits (a one-digit total) or an indicator code. */
+    private const string ACCOUNT_CELL_PATTERN = '/^(?:\d{1,4}|' . LabelCode::INDICATOR . ')$/D';
+
+    /** A whole number of five or more digits without a separator: a project code, no amount. */
+    private const string PROJECT_CODE_PATTERN = '/^\d{5,}$/D';
 
     /** A cell that stands for no amount. */
     private const string DASH_PATTERN = '/^[\-–—]$/u';
@@ -79,11 +88,14 @@ final readonly class ColumnKinds
      */
     private function kindOf(array $cells, int $column, bool $hasWordsBeside): ColumnKind
     {
-        if ($column === 0 && $hasWordsBeside && $cells !== [] && array_filter($cells, static fn(string $text): bool => preg_match(LabelCode::WHOLE_PATTERN, $text) !== 1) === []) {
+        if ($column === 0 && $hasWordsBeside && $this->areAccountCodes($cells)) {
             return ColumnKind::Account;
         }
 
-        if (count($cells) < self::MIN_FILLED_CELLS) {
+        // The numbers of an explaining list and project codes are labels, no amounts.
+        if (count($cells) < self::MIN_FILLED_CELLS
+            || ($column === 0 && $hasWordsBeside && $this->areAll($cells, '/^\d+$/D'))
+            || $this->areAll($cells, self::PROJECT_CODE_PATTERN)) {
             return ColumnKind::Text;
         }
 
@@ -93,6 +105,23 @@ final readonly class ColumnKinds
             $this->areAmounts($cells) => ColumnKind::Amount,
             default => ColumnKind::Text,
         };
+    }
+
+    /**
+     * @param list<string> $cells
+     */
+    private function areAccountCodes(array $cells): bool
+    {
+        return $this->areAll($cells, self::ACCOUNT_CELL_PATTERN)
+            && array_any($cells, static fn(string $text): bool => preg_match(LabelCode::WHOLE_PATTERN, $text) === 1);
+    }
+
+    /**
+     * @param list<string> $cells
+     */
+    private function areAll(array $cells, string $pattern): bool
+    {
+        return $cells !== [] && array_all($cells, static fn(string $text): bool => preg_match($pattern, $text) === 1);
     }
 
     /**

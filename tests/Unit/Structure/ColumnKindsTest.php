@@ -89,4 +89,42 @@ final class ColumnKindsTest extends TestCase
 
         self::assertSame([ColumnKind::Text, ColumnKind::Amount], $kinds);
     }
+
+    public function testAReferenceColumnIsAcceptedUnderATabLetterAndRefusedUnderAYear(): void
+    {
+        $body = [self::row(['Ertrag', '1’200', '3']), self::row(['Aufwand', '400', '2'])];
+
+        self::assertSame([ColumnKind::Text, ColumnKind::Amount, ColumnKind::Reference], ColumnKinds::of([self::row(['', 'Budget', 'B'], true), ...$body]));
+        self::assertSame([ColumnKind::Text, ColumnKind::Amount, ColumnKind::Amount], ColumnKinds::of([self::row(['', 'Budget', '2030'], true), ...$body]));
+    }
+
+    public function testCodesBesideNumbersAreNoAccountColumn(): void
+    {
+        $kinds = ColumnKinds::of([self::row(['30', '1’200']), self::row(['31', '400'])]);
+
+        self::assertNotContains(ColumnKind::Account, $kinds);
+    }
+
+    public function testOneDigitTotalsDoNotBreakTheAccountColumn(): void
+    {
+        $kinds = ColumnKinds::of([self::row(['30', 'Personal', '7.1']), self::row(['31', 'Sach', '3.2']), self::row(['5', 'Investitionen', '1.0'])]);
+
+        self::assertSame(ColumnKind::Account, $kinds[0]);
+        // Only one-digit numbers are a list, no accounts.
+        self::assertSame(ColumnKind::Text, ColumnKinds::of([self::row(['1', 'Ziel', '7.1']), self::row(['2', 'Mass', '3.2'])])[0]);
+    }
+
+    public function testTheNumberColumnOfAListBesideWordsIsText(): void
+    {
+        $kinds = ColumnKinds::of([self::row(['1', 'Erster Punkt']), self::row(['2', 'Zweiter Punkt']), self::row(['3', 'Dritter Punkt'])]);
+
+        self::assertSame([ColumnKind::Text, ColumnKind::Text], $kinds);
+    }
+
+    public function testProjectCodesAreTextButRealAmountsStayAmounts(): void
+    {
+        self::assertSame([ColumnKind::Text, ColumnKind::Text], ColumnKinds::of([self::row(['a', '617025020076']), self::row(['b', '617025020077'])]));
+        self::assertSame([ColumnKind::Text, ColumnKind::Amount], ColumnKinds::of([self::row(['a', '1’617’025']), self::row(['b', '617’025'])]));
+        self::assertSame([ColumnKind::Text, ColumnKind::Amount], ColumnKinds::of([self::row(['a', '1.5']), self::row(['b', '12'])]));
+    }
 }
