@@ -39,6 +39,7 @@ final readonly class HtmlRenderer implements Renderer
 
     /** A full-time equivalent ("+3.0 FTE") is a unit of the amounts in a table of positions, besides the currencies. */
     private const FULL_TIME_EQUIVALENT_UNIT = 'FTE';
+    private const ACCOUNT_NUMBER_PATTERN = '/^\d{2,4}$/D';
 
     /** A line of a cell as a list item: the bullet in front, then the text. */
     private const LEADING_BULLET_PATTERN = '/^\s*' . ListMarker::BULLET . '\s*/u';
@@ -147,14 +148,15 @@ final readonly class HtmlRenderer implements Renderer
      * does); the region is focusable, so it scrolls with the keyboard, too, and named by its number ("Tabelle 2"). The
      * header row goes into <thead>; the first cell of every other row labels it (a row header), unless it is empty.
      * A table of texts (a synopsis, parallel texts in two languages, a box of challenges and measures) has no row headers,
-     * see isTableOfAmounts() and hasRunningTextInFirstColumn(). Line breaks in a cell become <br>. Alignment,
+     * see isTableOfAmounts() and hasRunningTextInColumn(). Line breaks in a cell become <br>. Alignment,
      * emphasis and indentation are classes, the look lives in the stylesheet.
      */
     private function renderTable(TextBlock $block, int $tableNumber, InlineTextFormatter $formatter): string
     {
         $head = '';
         $body = '';
-        $hasRowHeaders = $this->isTableOfAmounts($block->rows) || !$this->hasRunningTextInFirstColumn($block->rows);
+        $labelColumn = $this->labelColumn($block->rows);
+        $hasRowHeaders = $this->isTableOfAmounts($block->rows) || !$this->hasRunningTextInColumn($block->rows, $labelColumn);
 
         foreach ($block->rows as $row) {
             $cells = '';
@@ -162,7 +164,7 @@ final readonly class HtmlRenderer implements Renderer
                 $content = $this->renderCellContent($cell, $formatter);
                 $cells .= match (true) {
                     $row->header => '<th scope="col"' . $this->cellClasses($cell) . '>' . $content . '</th>',
-                    $hasRowHeaders && $position === 0 && !$cell->isEmpty() => '<th scope="row"' . $this->cellClasses($cell) . '>' . $content . '</th>',
+                    $hasRowHeaders && $position === $labelColumn && !$cell->isEmpty() => '<th scope="row"' . $this->cellClasses($cell) . '>' . $content . '</th>',
                     default => '<td' . $this->cellClasses($cell) . '>' . $content . '</td>',
                 };
             }
@@ -201,6 +203,37 @@ final readonly class HtmlRenderer implements Renderer
         }
 
         return $filledCells > 0 && $numberCells / $filledCells >= NumericShare::MIN_SHARE_OF_A_TABLE_OF_AMOUNTS;
+    }
+
+    /**
+     * The column that labels the rows: the first, or the second when the first holds only account numbers ("30" before
+     * "Personalaufwand", empty for a total) and at least one of them, and the second holds words.
+     *
+     * @param list<TableRow> $rows
+     */
+    private function labelColumn(array $rows): int
+    {
+        $numbers = 0;
+
+        foreach ($rows as $row) {
+            if ($row->header) {
+                continue;
+            }
+
+            if (count($row->cells) < 2) {
+                return 0;
+            }
+
+            $text = $row->cells[0]->text;
+
+            if (($text !== '' && preg_match(self::ACCOUNT_NUMBER_PATTERN, $text) !== 1) || preg_match('/\p{L}/u', $row->cells[1]->text) !== 1 && !$row->cells[1]->isEmpty()) {
+                return 0;
+            }
+
+            $numbers += $text === '' ? 0 : 1;
+        }
+
+        return $numbers > 0 ? 1 : 0;
     }
 
     /**
@@ -245,10 +278,10 @@ final readonly class HtmlRenderer implements Renderer
      *
      * @param list<TableRow> $rows
      */
-    private function hasRunningTextInFirstColumn(array $rows): bool
+    private function hasRunningTextInColumn(array $rows, int $column): bool
     {
         foreach ($rows as $row) {
-            if (!$row->header && $this->isRunningText($row->cells[0]->text)) {
+            if (!$row->header && $this->isRunningText($row->cells[$column]->text)) {
                 return true;
             }
         }

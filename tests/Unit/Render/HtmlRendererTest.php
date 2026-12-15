@@ -353,6 +353,32 @@ final class HtmlRendererTest extends TestCase
         self::assertStringContainsString('<span class="fn-text">Vgl. <a href="/read/23.5123.01">23.5123.01</a></span>', $html);
     }
 
+    public function testTheLabelColumnAfterAColumnOfAccountNumbersIsTheRowHeader(): void
+    {
+        $html = $this->renderBlocks([TextBlock::table([
+            new TableRow([new TableCell(''), new TableCell('in Mio. Franken'), new TableCell('2027', CellAlignment::Right)], header: true),
+            new TableRow([new TableCell('30'), new TableCell('Personalaufwand'), new TableCell('7.1', CellAlignment::Right)]),
+            new TableRow([new TableCell(''), new TableCell('Total Aufwand'), new TableCell('7.1', CellAlignment::Right)]),
+        ])]);
+
+        self::assertStringContainsString(
+            '<tbody><tr><td>30</td><th scope="row">Personalaufwand</th><td class="cell-right">7.1</td></tr>'
+            . '<tr><td></td><th scope="row">Total Aufwand</th><td class="cell-right">7.1</td></tr></tbody>',
+            $html,
+        );
+    }
+
+    public function testAColumnOfNumbersBeforeAmountsIsStillTheRowHeader(): void
+    {
+        $html = $this->renderBlocks([TextBlock::table([
+            new TableRow([new TableCell('Jahr'), new TableCell('Betrag', CellAlignment::Right)], header: true),
+            new TableRow([new TableCell('2025'), new TableCell('7.1', CellAlignment::Right)]),
+            new TableRow([new TableCell('2026'), new TableCell('7.3', CellAlignment::Right)]),
+        ])]);
+
+        self::assertStringContainsString('<tr><th scope="row">2025</th><td class="cell-right">7.1</td></tr>', $html);
+    }
+
     public function testShowsATableWithItsHeaderAlignmentEmphasisAndIndentation(): void
     {
         $html = $this->renderBlocks([TextBlock::table([
