@@ -39,13 +39,31 @@ final class TableJsonFormatter
      */
     private static function row(TableRow $row): array
     {
-        return ['header' => $row->header, 'cells' => array_map(static fn(TableCell $cell): string => self::cellText($cell->text), $row->cells)];
+        return ['header' => $row->header, 'cells' => array_map(static fn(TableCell $cell): string => self::cellText($cell->text, get_object_vars($cell)['spans'] ?? null), $row->cells)];
     }
 
-    private static function cellText(string $text): string
+    private static function cellText(string $text, mixed $spans): string
     {
-        $withMarkers = (string) preg_replace('/\x{E000}(\d+)\x{E001}/u', '{^$1}', mb_scrub($text));
+        $withMarkers = (string) preg_replace('/\x{E000}(\d+)\x{E001}/u', '{^$1}', self::withMarkers(mb_scrub($text), $spans));
 
         return trim((string) preg_replace('/\s+/u', ' ', $withMarkers));
+    }
+
+    /**
+     * The text with `{^<target>}` at every footnote span (the spans of a state before this release do not exist: its text still holds placeholders).
+     *
+     * @param mixed $spans
+     */
+    private static function withMarkers(string $text, mixed $spans): string
+    {
+        if (is_array($spans)) {
+            foreach (array_reverse($spans) as $span) {
+                if ($span->kind->value === 'footnote') {
+                    $text = mb_substr($text, 0, $span->end) . '{^' . $span->target . '}' . mb_substr($text, $span->end);
+                }
+            }
+        }
+
+        return $text;
     }
 }

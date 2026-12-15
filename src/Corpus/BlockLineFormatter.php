@@ -19,7 +19,7 @@ final class BlockLineFormatter
     public static function line(TextBlock $block): string
     {
         $quoted = property_exists($block, 'quoted') && $block->quoted === true ? 'Q ' : '';
-        $text = self::singleLine($block->readableText());
+        $text = self::singleLine(self::textWithMarkers($block));
 
         return '[' . $quoted . self::label($block) . ']' . ($text === '' ? '' : ' ' . $text);
     }
@@ -27,6 +27,23 @@ final class BlockLineFormatter
     public static function titleLine(?string $title): string
     {
         return 'TITLE: ' . ($title === null ? '(none)' : self::singleLine($title));
+    }
+
+    private static function textWithMarkers(TextBlock $block): string
+    {
+        if ($block->kind->value !== 'table') {
+            return self::withMarkers($block->text, get_object_vars($block)['spans'] ?? null);
+        }
+
+        $texts = [];
+
+        foreach ($block->rows as $row) {
+            foreach ($row->cells as $cell) {
+                $texts[] = self::withMarkers($cell->text, get_object_vars($cell)['spans'] ?? null);
+            }
+        }
+
+        return implode(' ', $texts);
     }
 
     private static function label(TextBlock $block): string
@@ -43,6 +60,24 @@ final class BlockLineFormatter
             'graphic-hint' => 'GRAPHIC-HINT p' . $block->number . ' n' . $block->count,
             default => strtoupper($kind),
         };
+    }
+
+    /**
+     * The text with `{^<target>}` at every footnote span (the spans of a state before this release do not exist: its text still holds placeholders).
+     *
+     * @param mixed $spans
+     */
+    private static function withMarkers(string $text, mixed $spans): string
+    {
+        if (is_array($spans)) {
+            foreach (array_reverse($spans) as $span) {
+                if ($span->kind->value === 'footnote') {
+                    $text = mb_substr($text, 0, $span->end) . '{^' . $span->target . '}' . mb_substr($text, $span->end);
+                }
+            }
+        }
+
+        return $text;
     }
 
     private static function singleLine(string $text): string

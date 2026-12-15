@@ -6,6 +6,8 @@ namespace PdfReader\Tests\Unit\Corpus;
 
 use PdfReader\Corpus\BlockLineFormatter;
 use PdfReader\Document\FootnoteMarker;
+use PdfReader\Document\InlineSpan;
+use PdfReader\Document\InlineSpanKind;
 use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
@@ -38,6 +40,15 @@ final class BlockLineFormatterTest extends TestCase
         $block = TextBlock::paragraph("Text" . FootnoteMarker::encode(3) . " weiter\n  und   mehr");
 
         self::assertSame('[PARAGRAPH] Text{^3} weiter und mehr', BlockLineFormatter::line($block));
+    }
+
+    public function testWritesTheFootnoteSpansAsMarkers(): void
+    {
+        $block = TextBlock::paragraph('Ein Satz weiter', [new InlineSpan(8, 8, InlineSpanKind::Footnote, '12')]);
+        $table = TextBlock::table([new TableRow([new TableCell('Zelle eins', spans: [new InlineSpan(5, 5, InlineSpanKind::Footnote, '3')]), new TableCell('b')])]);
+
+        self::assertSame('[PARAGRAPH] Ein Satz{^12} weiter', BlockLineFormatter::line($block));
+        self::assertSame('[TABLE 1x2] Zelle{^3} eins b', BlockLineFormatter::line($table));
     }
 
     public function testWritesTheTitleLine(): void

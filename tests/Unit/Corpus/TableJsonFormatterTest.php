@@ -6,6 +6,8 @@ namespace PdfReader\Tests\Unit\Corpus;
 
 use PdfReader\Corpus\TableJsonFormatter;
 use PdfReader\Document\FootnoteMarker;
+use PdfReader\Document\InlineSpan;
+use PdfReader\Document\InlineSpanKind;
 use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
@@ -16,6 +18,13 @@ use PHPUnit\Framework\TestCase;
  */
 final class TableJsonFormatterTest extends TestCase
 {
+    public function testWritesTheFootnoteSpansOfCellsAsMarkers(): void
+    {
+        $block = TextBlock::table([new TableRow([new TableCell('Abschreibungen', spans: [new InlineSpan(14, 14, InlineSpanKind::Footnote, '1')])])]);
+
+        self::assertSame([['rows' => [['header' => false, 'cells' => ['Abschreibungen{^1}']]]]], json_decode(TableJsonFormatter::json([$block]), true));
+    }
+
     public function testWritesTheCellTextsAndHeaderMarksOfEveryTableInOrder(): void
     {
         $blocks = [
