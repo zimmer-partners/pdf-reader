@@ -7,15 +7,15 @@ namespace PdfReader\Document;
 use InvalidArgumentException;
 
 /**
- * A piece of a text with a meaning: a link, or a footnote marker. Offsets count characters (code points) of the plain
+ * A piece of a text with a meaning: a link, a footnote marker, or bold or italic part of a cell. Offsets count characters (code points) of the plain
  * text of its block or cell, `end` is exclusive. A footnote marker is zero-width (`start == end`): the text holds no
- * digit for it and `target` is the number of the footnote. The spans of one text never overlap.
+ * digit for it and `target` is the number of the footnote. Spans do not overlap partly; bold and italic spans may contain links and footnote markers and lie inside links.
  */
 final readonly class InlineSpan
 {
     /**
      * @throws InvalidArgumentException when the range is negative or `end` lies before `start`, a footnote marker has
-     *                                  a width or no whole number from 1 as target, or a link or a page reference has no width or no target
+     *                                  a width or no whole number from 1 as target, or a link or a page reference has no width or no target, or bold or italic has no width or has a target
      */
     public function __construct(
         public int $start,
@@ -66,22 +66,44 @@ final readonly class InlineSpan
             return $start === $end && $target !== null && preg_match('/^[1-9]\d{0,17}$/', $target) === 1;
         }
 
+        if ($kind->isEmphasis()) {
+            return $end > $start && $target === null;
+        }
+
         return !($kind->isLink() || $kind === InlineSpanKind::Page) || ($end > $start && $target !== null && $target !== '');
     }
 
     /**
+     * Spans are listed by start, the longer first. A span may lie inside the one before it only when one of the two is
+     * bold or italic (a link or a footnote marker inside emphasis, emphasis inside a link); every other nesting and
+     * every partial overlap is invalid.
+     *
      * @param list<self> $spans
      */
     public static function areValidFor(string $text, array $spans): bool
     {
         $length = mb_strlen($text);
-        $previousEnd = 0;
+        $lastStart = 0;
+        /** @var list<self> $open the spans that contain the position of the next one */
+        $open = [];
 
         foreach ($spans as $span) {
-            if ($span->start < $previousEnd || $span->end > $length) {
+            if ($span->start < $lastStart || $span->end > $length) {
                 return false;
             }
-            $previousEnd = $span->end;
+            $lastStart = $span->start;
+
+            while ($open !== [] && $open[array_key_last($open)]->end <= $span->start) {
+                array_pop($open);
+            }
+
+            $outer = $open[array_key_last($open)] ?? null;
+
+            if ($outer !== null && ($span->end > $outer->end || !($outer->kind->isEmphasis() || $span->kind->isEmphasis()))) {
+                return false;
+            }
+
+            $open[] = $span;
         }
 
         return true;

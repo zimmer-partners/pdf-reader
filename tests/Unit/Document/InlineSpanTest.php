@@ -127,4 +127,66 @@ final class InlineSpanTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         new TextBlock(BlockKind::Paragraph, 'ab', spans: [new InlineSpan(0, 5, InlineSpanKind::Url, 'x')]);
     }
+
+    public function testEmphasisMayNestWithLinksAndFootnotes(): void
+    {
+        $text = 'Das neue IntranetBL hier';
+        $boldWithLink = [new InlineSpan(0, 19, InlineSpanKind::Bold), new InlineSpan(9, 19, InlineSpanKind::Url, 'https://x.ch')];
+        $boldWithFootnote = [new InlineSpan(0, 8, InlineSpanKind::Bold), new InlineSpan(4, 4, InlineSpanKind::Footnote, '1')];
+        $linkWithBold = [new InlineSpan(0, 19, InlineSpanKind::Url, 'https://x.ch'), new InlineSpan(4, 8, InlineSpanKind::Italic)];
+
+        self::assertTrue(InlineSpan::areValidFor($text, $boldWithLink));
+        self::assertTrue(InlineSpan::areValidFor($text, $boldWithFootnote));
+        self::assertTrue(InlineSpan::areValidFor($text, $linkWithBold));
+    }
+
+    public function testPartlyOverlappingNestedAndUnorderedSpansAreInvalid(): void
+    {
+        $text = 'Das neue IntranetBL hier';
+
+        self::assertFalse(InlineSpan::areValidFor($text, [new InlineSpan(0, 10, InlineSpanKind::Bold), new InlineSpan(5, 15, InlineSpanKind::Url, 'x')]));
+        self::assertFalse(InlineSpan::areValidFor($text, [new InlineSpan(0, 10, InlineSpanKind::Url, 'x'), new InlineSpan(2, 5, InlineSpanKind::Email, 'y')]));
+        self::assertFalse(InlineSpan::areValidFor($text, [new InlineSpan(0, 10, InlineSpanKind::Url, 'x'), new InlineSpan(4, 4, InlineSpanKind::Footnote, '1')]));
+        self::assertFalse(InlineSpan::areValidFor($text, [new InlineSpan(4, 6, InlineSpanKind::Bold), new InlineSpan(0, 10, InlineSpanKind::Italic)]));
+        self::assertFalse(InlineSpan::areValidFor($text, [new InlineSpan(0, 2, InlineSpanKind::Bold), new InlineSpan(0, 5, InlineSpanKind::Italic)]));
+    }
+
+    public function testASiblingAfterANestedSpanIsValid(): void
+    {
+        $spans = [
+            new InlineSpan(0, 8, InlineSpanKind::Bold),
+            new InlineSpan(4, 4, InlineSpanKind::Footnote, '1'),
+            new InlineSpan(8, 8, InlineSpanKind::Footnote, '2'),
+            new InlineSpan(9, 12, InlineSpanKind::Url, 'x'),
+        ];
+
+        self::assertTrue(InlineSpan::areValidFor('Das neue IntranetBL', $spans));
+    }
+
+    public function testAnEmphasisSpanNeedsAWidthAndHasNoTarget(): void
+    {
+        foreach ([InlineSpanKind::Bold, InlineSpanKind::Italic] as $kind) {
+            foreach ([[2, 2, null], [0, 3, 'x']] as [$start, $end, $target]) {
+                try {
+                    new InlineSpan($start, $end, $kind, $target);
+                    self::fail('accepted: ' . $kind->value);
+                } catch (\InvalidArgumentException) {
+                    self::addToAssertionCount(1);
+                }
+
+                self::assertNull(InlineSpan::fromArray(['start' => $start, 'end' => $end, 'kind' => $kind->value, 'target' => $target]));
+            }
+        }
+    }
+
+    public function testACellWithNestedSpansRoundTrips(): void
+    {
+        $cell = new TableCell('Das neue IntranetBL', spans: [
+            new InlineSpan(0, 8, InlineSpanKind::Bold),
+            new InlineSpan(4, 4, InlineSpanKind::Footnote, '1'),
+            new InlineSpan(9, 19, InlineSpanKind::Italic),
+        ]);
+
+        self::assertEquals($cell, TableCell::fromArray($cell->toArray()));
+    }
 }
