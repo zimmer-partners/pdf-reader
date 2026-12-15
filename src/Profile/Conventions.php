@@ -19,6 +19,9 @@ final readonly class Conventions
 {
     private const DEFAULT_PAGE_NUMBER_DASHES = ['-', '–', '—'];
 
+    /** "Seite 16", "S. 54", "S. 54 ff.": the number goes to the group `page`. */
+    private const DEFAULT_PAGE_REFERENCE = '(?:Seite|S\.)\s?(?<page>\d{1,4})(?:\s?ff?\.)?';
+
     /**
      * @param list<string> $pageOfWords          between the page and the page count ("3 / 7", "3 von 7")
      * @param list<string> $contentsTitles       the titles of a table of contents, compared case-insensitively
@@ -27,6 +30,7 @@ final readonly class Conventions
      * @param list<string> $currencyPrefixWords  words that may stand before an amount
      * @param string       $millionWord          follows an amount ("0.5 Mio."); its final dot is optional in the text
      * @param list<string> $pageNumberDashes     dashes that may enclose a page number on both sides, the same one on each ("- 12 -"); read by the page number analysis only
+     * @param list<string> $pageReferencePatterns how the text names a printed page ("siehe Seite 16"), each pattern with a group named `page` that holds the number, written like the business number pattern; the text of the whole match is the link; a reference to a page the document does not print stays text
      * @param ?string      $referencePattern     a project reference in the text, for example a business number that links to its page; written like the business number pattern (no group named marker, web, doiReference, doi, email or reference, no call of a group by name or number, no `~`, no match of the empty text)
      * @param ?string      $referenceUrlTemplate the URL of a reference, with `{number}` where the match goes; set together with the pattern or not at all
      *
@@ -47,8 +51,9 @@ final readonly class Conventions
         public array $pageNumberDashes = self::DEFAULT_PAGE_NUMBER_DASHES,
         public ?string $referencePattern = null,
         public ?string $referenceUrlTemplate = null,
+        public array $pageReferencePatterns = [self::DEFAULT_PAGE_REFERENCE],
     ) {
-        $this->check(self::isUtf8([$pageWord, $defaultContentsTitle, $businessNumberPattern, $millionWord, ...$pageOfWords, ...$contentsTitles, ...$thousandsSeparators, ...$currencyWords, ...$currencyPrefixWords, ...$pageNumberDashes, ...array_filter([$referencePattern, $referenceUrlTemplate], static fn(?string $value): bool => $value !== null)]), 'all words (valid UTF-8)');
+        $this->check(self::isUtf8([$pageWord, $defaultContentsTitle, $businessNumberPattern, $millionWord, ...$pageOfWords, ...$contentsTitles, ...$thousandsSeparators, ...$currencyWords, ...$currencyPrefixWords, ...$pageNumberDashes, ...$pageReferencePatterns, ...array_filter([$referencePattern, $referenceUrlTemplate], static fn(?string $value): bool => $value !== null)]), 'all words (valid UTF-8)');
         $this->check($pageWord !== '', 'pageWord');
         $this->checkWords($pageOfWords, 'pageOfWords');
         $this->check($maxPageNumberDigits >= 1, 'maxPageNumberDigits');
@@ -62,6 +67,8 @@ final readonly class Conventions
         $this->check(rtrim($millionWord, '.') !== '', 'millionWord');
         $this->checkWords($pageNumberDashes, 'pageNumberDashes');
         $this->checkReference($referencePattern, $referenceUrlTemplate);
+        $this->checkWords($pageReferencePatterns, 'pageReferencePatterns');
+        $this->check(array_filter($pageReferencePatterns, static fn(string $pattern): bool => !self::isUsablePageReference($pattern)) === [], 'pageReferencePatterns');
     }
 
     /** A page number, with or without the word and the page count: "12", "Seite 12", "12 / 40", "Seite 12 von 40". */
@@ -93,6 +100,11 @@ final readonly class Conventions
         // Added in 4.0.0: left out while unset, so that the fingerprint of every earlier set of conventions stays the same.
         if ($values['referencePattern'] === null) {
             unset($values['referencePattern'], $values['referenceUrlTemplate']);
+        }
+
+        // Added in 4.0.0: left out while it has its default, so that the fingerprint of every earlier set of conventions stays the same.
+        if ($values['pageReferencePatterns'] === [self::DEFAULT_PAGE_REFERENCE]) {
+            unset($values['pageReferencePatterns']);
         }
 
         // Added after 1.3.0: left out while it has its default, so that the fingerprint of every earlier set of conventions stays the same.
@@ -184,6 +196,15 @@ final readonly class Conventions
 
         $this->check(self::isUsablePattern($pattern) && !self::reachesIntoTheBuilder($pattern), 'referencePattern');
         $this->check(str_contains($template, '{number}'), 'referenceUrlTemplate');
+    }
+
+    /** A usable pattern with the group `page`, no tilde (the linker wraps it in `~...~iu`) and no match of the empty text. */
+    private static function isUsablePageReference(string $pattern): bool
+    {
+        return self::isUsablePattern($pattern)
+            && !str_contains($pattern, '~')
+            && preg_match('/\(\?(?:P?<|\')page[>\']/', $pattern) === 1
+            && preg_match('/^(?:' . $pattern . ')$/u', '') !== 1;
     }
 
     /**

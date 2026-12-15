@@ -6,6 +6,7 @@ namespace PdfReader\Render;
 
 use PdfReader\Document\InlineSpan;
 use PdfReader\Document\InlineSpanKind;
+use PdfReader\Document\PageMarks;
 
 /**
  * Turns the plain text of a block and its spans back into the pieces that the formatters write: plain text between
@@ -39,6 +40,10 @@ final class InlineTokens
             if ($span->kind === InlineSpanKind::Footnote) {
                 self::addGap($tokens, $cut, $position, $span->start);
                 $tokens[] = InlineToken::footnote((int) $span->target);
+                $position = $span->end;
+            } elseif ($span->kind === InlineSpanKind::Page) {
+                self::addGap($tokens, $cut, $position, $span->start);
+                $tokens[] = InlineToken::link('#' . PageMarks::anchorOf((string) $span->target), $cut($span->start, $span->end));
                 $position = $span->end;
             } elseif ($span->kind->isLink()) {
                 self::addGap($tokens, $cut, $position, $span->start);

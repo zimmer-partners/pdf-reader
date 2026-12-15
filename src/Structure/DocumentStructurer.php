@@ -16,18 +16,20 @@ use PdfReader\Profile\Profile;
 final class DocumentStructurer
 {
     private readonly InlineSpanBuilder $spanBuilder;
+    private readonly PageReferenceLinker $pageReferences;
 
     /**
      * @param list<StructureStage> $stages in the order they run
      */
-    public function __construct(private readonly array $stages, ?InlineSpanBuilder $spanBuilder = null)
+    public function __construct(private readonly array $stages, ?InlineSpanBuilder $spanBuilder = null, ?PageReferenceLinker $pageReferences = null)
     {
         $this->spanBuilder = $spanBuilder ?? new InlineSpanBuilder();
+        $this->pageReferences = $pageReferences ?? new PageReferenceLinker();
     }
 
     public static function forProfile(Profile $profile): self
     {
-        return new self($profile->stages, new InlineSpanBuilder($profile->conventions));
+        return new self($profile->stages, new InlineSpanBuilder($profile->conventions), new PageReferenceLinker($profile->conventions));
     }
 
     public function structure(PdfLayout $layout): Document
@@ -45,6 +47,6 @@ final class DocumentStructurer
             }
         }
 
-        return $this->spanBuilder->document(new Document($draft->title, $blocks));
+        return $this->pageReferences->document($this->spanBuilder->document(new Document($draft->title, $blocks)));
     }
 }

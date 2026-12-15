@@ -52,6 +52,12 @@ final class ConventionsTest extends TestCase
         self::assertNotSame((new Conventions(pageNumberDashes: ['~']))->fingerprint(), (new Conventions())->fingerprint());
     }
 
+    public function testThePageReferencesAreNotPartOfTheFingerprintWhileTheyAreTheDefault(): void
+    {
+        self::assertSame((new Conventions())->fingerprint(), (new Conventions(pageReferencePatterns: ['(?:Seite|S\.)\s?(?<page>\d{1,4})(?:\s?ff?\.)?']))->fingerprint());
+        self::assertNotSame((new Conventions())->fingerprint(), (new Conventions(pageReferencePatterns: ['p\. (?<page>\d+)']))->fingerprint());
+    }
+
     /**
      * @param array<string, mixed> $arguments
      */
@@ -82,6 +88,11 @@ final class ConventionsTest extends TestCase
         yield 'empty currency word' => [['currencyWords' => ['']]];
         yield 'no dashes' => [['pageNumberDashes' => []]];
         yield 'empty dash' => [['pageNumberDashes' => ['']]];
+        yield 'no page reference patterns' => [['pageReferencePatterns' => []]];
+        yield 'page reference without the group page' => [['pageReferencePatterns' => ['Seite \d+']]];
+        yield 'page reference with a tilde' => [['pageReferencePatterns' => ['Seite~(?<page>\d+)']]];
+        yield 'broken page reference' => [['pageReferencePatterns' => ['(?<page>\d']]];
+        yield 'page reference that matches nothing' => [['pageReferencePatterns' => ['(?<page>\d*)']]];
         yield 'empty million word' => [['millionWord' => '']];
         yield 'million word of dots only' => [['millionWord' => '..']];
         yield 'invalid UTF-8 page word' => [['pageWord' => "Sei\xB1te"]];

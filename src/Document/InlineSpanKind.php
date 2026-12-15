@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Document;
 
 /**
- * What a piece of a text is. Only the first five are produced today; a renderer ignores every kind it does not know.
+ * What a piece of a text is. Only the first six are produced today (`page`: the target is the printed page that the text names); a renderer ignores every kind it does not know.
  */
 enum InlineSpanKind: string
 {

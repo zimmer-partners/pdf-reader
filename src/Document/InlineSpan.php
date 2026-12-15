@@ -15,7 +15,7 @@ final readonly class InlineSpan
 {
     /**
      * @throws InvalidArgumentException when the range is negative or `end` lies before `start`, a footnote marker has
-     *                                  a width or no whole number from 1 as target, or a link has no width or no target
+     *                                  a width or no whole number from 1 as target, or a link or a page reference has no width or no target
      */
     public function __construct(
         public int $start,
@@ -66,7 +66,7 @@ final readonly class InlineSpan
             return $start === $end && $target !== null && preg_match('/^[1-9]\d{0,17}$/', $target) === 1;
         }
 
-        return !$kind->isLink() || ($end > $start && $target !== null && $target !== '');
+        return !($kind->isLink() || $kind === InlineSpanKind::Page) || ($end > $start && $target !== null && $target !== '');
     }
 
     /**
