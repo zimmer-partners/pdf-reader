@@ -211,8 +211,8 @@ final class FigureHintInserterTest extends TestCase
     {
         return array_map(
             static fn(FlowItem $item): string => match ($item->block?->kind) {
-                BlockKind::FigureHint => sprintf('figures on page %d: %d', $item->block->number ?? 0, $item->block->count ?? 0),
-                BlockKind::GraphicHint => sprintf('graphic %d ×%d', $item->block->number ?? 0, $item->block->count ?? 0),
+                BlockKind::FigureHint => sprintf('figures on page %d: %d', $item->block->pdfPage ?? 0, $item->block->count ?? 0),
+                BlockKind::GraphicHint => sprintf('graphic %d ×%d', $item->block->pdfPage ?? 0, $item->block->count ?? 0),
                 default => (string) $item->block?->text,
             },
             $draft->items,

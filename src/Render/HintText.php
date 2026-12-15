@@ -28,7 +28,7 @@ final class HintText
             default => throw new InvalidArgumentException('Only a hint at figures or graphics has a hint text.'),
         };
 
-        $page = (int) $hint->number;
+        $page = (int) $hint->pdfPage;
         $count = (int) $hint->count;
 
         return match (true) {

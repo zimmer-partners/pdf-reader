@@ -105,7 +105,7 @@ final class DocumentStructurerTest extends TestCase
         $blocks = DocumentStructurer::forProfile(Profile::standard())->structure($layout)->blocks;
 
         self::assertSame([BlockKind::Paragraph, BlockKind::FigureHint, BlockKind::Paragraph], array_map(static fn(TextBlock $block): BlockKind => $block->kind, $blocks));
-        self::assertSame(1, $blocks[1]->number);
+        self::assertSame(1, $blocks[1]->pdfPage);
         self::assertSame(2, $blocks[1]->count);
     }
 

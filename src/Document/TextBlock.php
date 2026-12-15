@@ -23,11 +23,12 @@ final readonly class TextBlock
      * @param ?string        $anchor  only for headings: the id that the table of contents links to
      * @param list<TocEntry> $entries only for a table of contents
      * @param ?string        $marker  for list items: the marker as shown ("•", "1.", "a)"); for footnotes: the number as printed
-     * @param ?int           $number  for footnotes: the number of the footnote in the whole document (unique);
-     *                                for figure and graphic hints: the PDF page (from 1)
+     * @param ?int           $number  for footnotes: the number of the footnote in the whole document (unique)
      * @param list<TableRow> $rows    only for tables
      * @param ?int           $count   only for figure and graphic hints: the number of figures or graphics
      * @param bool           $quoted  only for paragraphs and list items: the block is part of a quoted text
+     * @param ?int           $pdfPage     the PDF page where the block starts (from 1); null where the reading knows no pages
+     * @param ?string        $printedPage the page number as the page prints it ("12"); null where the page prints none
      * @param list<InlineSpan> $spans the footnotes and links of the text (plain text without markers); only for paragraphs, list items and footnotes
      *
      * @throws InvalidArgumentException when the spans do not fit the text or the kind has none
@@ -44,7 +45,13 @@ final readonly class TextBlock
         public ?int $count = null,
         public bool $quoted = false,
         public array $spans = [],
+        public ?int $pdfPage = null,
+        public ?string $printedPage = null,
     ) {
+        if (($pdfPage !== null && $pdfPage < 1) || $printedPage === '') {
+            throw new InvalidArgumentException('The PDF page must be 1 or more and the printed page must not be empty.');
+        }
+
         if ($spans !== [] && !$this->canCarrySpans()) {
             throw new InvalidArgumentException(sprintf('A block of the kind %s has no spans.', $kind->value));
         }
@@ -52,6 +59,16 @@ final readonly class TextBlock
         if (!InlineSpan::areValidFor($text, $spans)) {
             throw new InvalidArgumentException('The spans of a block must not overlap and must lie inside its text.');
         }
+    }
+
+    /**
+     * The same block with the pages where it starts.
+     *
+     * @throws InvalidArgumentException when a page is not valid
+     */
+    public function onPage(?int $pdfPage, ?string $printedPage): self
+    {
+        return new self($this->kind, $this->text, $this->level, $this->anchor, $this->entries, $this->marker, $this->number, $this->rows, $this->count, $this->quoted, $this->spans, $pdfPage, $printedPage);
     }
 
     private function canCarrySpans(): bool
@@ -68,7 +85,7 @@ final readonly class TextBlock
             return $this;
         }
 
-        return new self($this->kind, $this->text, $this->level, $this->anchor, $this->entries, $this->marker, $this->number, $this->rows, $this->count, true, $this->spans);
+        return new self($this->kind, $this->text, $this->level, $this->anchor, $this->entries, $this->marker, $this->number, $this->rows, $this->count, true, $this->spans, $this->pdfPage, $this->printedPage);
     }
 
     /**
@@ -124,7 +141,7 @@ final readonly class TextBlock
      */
     public static function figureHint(int $page, int $count): self
     {
-        return new self(BlockKind::FigureHint, '', number: max(1, $page), count: max(1, $count));
+        return new self(BlockKind::FigureHint, '', count: max(1, $count), pdfPage: max(1, $page));
     }
 
     /**
@@ -133,7 +150,7 @@ final readonly class TextBlock
      */
     public static function graphicHint(int $page, int $count): self
     {
-        return new self(BlockKind::GraphicHint, '', number: max(1, $page), count: max(1, $count));
+        return new self(BlockKind::GraphicHint, '', count: max(1, $count), pdfPage: max(1, $page));
     }
 
     /**
@@ -186,7 +203,6 @@ final readonly class TextBlock
         }
 
         if ($this->kind === BlockKind::FigureHint || $this->kind === BlockKind::GraphicHint) {
-            $data['number'] = $this->number;
             $data['count'] = $this->count;
         }
 
@@ -196,6 +212,14 @@ final readonly class TextBlock
 
         if ($this->quoted) {
             $data['quoted'] = true;
+        }
+
+        if ($this->pdfPage !== null) {
+            $data['pdfPage'] = $this->pdfPage;
+        }
+
+        if ($this->printedPage !== null) {
+            $data['printedPage'] = $this->printedPage;
         }
 
         return $data;
@@ -239,11 +263,20 @@ final readonly class TextBlock
                 : null,
             BlockKind::Paragraph => self::paragraph($data['text'], $spans),
             BlockKind::Table => self::tableFromArray($data),
-            BlockKind::FigureHint => self::hasPageAndCount($data) ? self::figureHint($data['number'], $data['count']) : null,
-            BlockKind::GraphicHint => self::hasPageAndCount($data) ? self::graphicHint($data['number'], $data['count']) : null,
+            BlockKind::FigureHint => self::hasPageAndCount($data) ? self::figureHint($data['pdfPage'], $data['count']) : null,
+            BlockKind::GraphicHint => self::hasPageAndCount($data) ? self::graphicHint($data['pdfPage'], $data['count']) : null,
         };
 
-        return $block !== null && ($data['quoted'] ?? false) === true ? $block->asQuote() : $block;
+        $pdfPage = $data['pdfPage'] ?? $block?->pdfPage;
+        $printedPage = $data['printedPage'] ?? null;
+
+        if ($block === null || !(is_int($pdfPage) && $pdfPage >= 1 || $pdfPage === null) || !($printedPage === null || is_string($printedPage) && $printedPage !== '')) {
+            return null;
+        }
+
+        $block = $block->onPage($pdfPage, $printedPage);
+
+        return ($data['quoted'] ?? false) === true ? $block->asQuote() : $block;
     }
 
     /**
@@ -274,11 +307,11 @@ final readonly class TextBlock
      *
      * @param array<mixed> $data
      *
-     * @phpstan-assert-if-true array{number: int, count: int} $data
+     * @phpstan-assert-if-true array{pdfPage: int, count: int} $data
      */
     private static function hasPageAndCount(array $data): bool
     {
-        return is_int($data['number'] ?? null) && $data['number'] >= 1 && is_int($data['count'] ?? null) && $data['count'] >= 1;
+        return is_int($data['pdfPage'] ?? null) && $data['pdfPage'] >= 1 && is_int($data['count'] ?? null) && $data['count'] >= 1;
     }
 
     /**

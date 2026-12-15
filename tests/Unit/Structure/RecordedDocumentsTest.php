@@ -283,7 +283,7 @@ final class RecordedDocumentsTest extends TestCase
 
         $hints = $this->ofKind($result, BlockKind::GraphicHint);
         self::assertCount(1, $hints);
-        self::assertSame(1, $hints[0]->number, 'the first page of the fixture, page 11 of the PDF');
+        self::assertSame(1, $hints[0]->pdfPage, 'the first page of the fixture, page 11 of the PDF');
         self::assertSame(1, $hints[0]->count);
 
         $kinds = array_map(static fn(TextBlock $block): BlockKind => $block->kind, $result->blocks);

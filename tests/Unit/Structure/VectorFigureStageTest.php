@@ -375,7 +375,7 @@ final class VectorFigureStageTest extends TestCase
     {
         return array_map(static fn(FlowItem $item): string => match (true) {
             $item->line !== null => $item->line->text,
-            $item->block?->kind === BlockKind::GraphicHint => sprintf('graphic %d ×%d', $item->block->number, $item->block->count),
+            $item->block?->kind === BlockKind::GraphicHint => sprintf('graphic %d ×%d', $item->block->pdfPage, $item->block->count),
             default => $item->block?->kind->value ?? '',
         }, $draft->items);
     }

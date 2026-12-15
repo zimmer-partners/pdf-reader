@@ -148,7 +148,7 @@ final class TextBlockTest extends TestCase
         $restored = TextBlock::fromArray(json_decode(json_encode($block->toArray(), JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR));
 
         self::assertEquals($block, $restored);
-        self::assertSame(['kind' => 'figure-hint', 'text' => '', 'number' => 17, 'count' => 2], $block->toArray());
+        self::assertSame(['kind' => 'figure-hint', 'text' => '', 'count' => 2, 'pdfPage' => 17], $block->toArray());
     }
 
     public function testAGraphicHintKeepsItsPageAndCountInTheRoundTrip(): void
@@ -158,7 +158,7 @@ final class TextBlockTest extends TestCase
         $restored = TextBlock::fromArray(json_decode(json_encode($block->toArray(), JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR));
 
         self::assertEquals($block, $restored);
-        self::assertSame(['kind' => 'graphic-hint', 'text' => '', 'number' => 11, 'count' => 2], $block->toArray());
+        self::assertSame(['kind' => 'graphic-hint', 'text' => '', 'count' => 2, 'pdfPage' => 11], $block->toArray());
         self::assertSame('', $block->readableText(), 'a graphic has no text of its own');
     }
 
@@ -200,13 +200,13 @@ final class TextBlockTest extends TestCase
             'rows with keys' => [['kind' => 'table', 'text' => '', 'rows' => ['first' => ['header' => false, 'cells' => [$cell]]]]],
             'cells with keys' => [['kind' => 'table', 'text' => '', 'rows' => [['header' => false, 'cells' => ['first' => $cell]]]]],
             'figure hint without page' => [['kind' => 'figure-hint', 'text' => '', 'count' => 1]],
-            'figure hint on page 0' => [['kind' => 'figure-hint', 'text' => '', 'number' => 0, 'count' => 1]],
-            'figure hint without figures' => [['kind' => 'figure-hint', 'text' => '', 'number' => 3, 'count' => 0]],
-            'figure count as text' => [['kind' => 'figure-hint', 'text' => '', 'number' => 3, 'count' => '2']],
+            'figure hint on page 0' => [['kind' => 'figure-hint', 'text' => '', 'pdfPage' => 0, 'count' => 1]],
+            'figure hint without figures' => [['kind' => 'figure-hint', 'text' => '', 'pdfPage' => 3, 'count' => 0]],
+            'figure count as text' => [['kind' => 'figure-hint', 'text' => '', 'pdfPage' => 3, 'count' => '2']],
             'graphic hint without page' => [['kind' => 'graphic-hint', 'text' => '', 'count' => 1]],
-            'graphic hint on page 0' => [['kind' => 'graphic-hint', 'text' => '', 'number' => 0, 'count' => 1]],
-            'graphic hint without graphics' => [['kind' => 'graphic-hint', 'text' => '', 'number' => 11, 'count' => 0]],
-            'graphic count as text' => [['kind' => 'graphic-hint', 'text' => '', 'number' => 11, 'count' => '1']],
+            'graphic hint on page 0' => [['kind' => 'graphic-hint', 'text' => '', 'pdfPage' => 0, 'count' => 1]],
+            'graphic hint without graphics' => [['kind' => 'graphic-hint', 'text' => '', 'pdfPage' => 11, 'count' => 0]],
+            'graphic count as text' => [['kind' => 'graphic-hint', 'text' => '', 'pdfPage' => 11, 'count' => '1']],
         ];
     }
 
@@ -223,5 +223,47 @@ final class TextBlockTest extends TestCase
     public function testACachedBlockLosesItsSymbolFontCharacters(): void
     {
         self::assertSame('Ein Satz', TextBlock::fromArray(['kind' => 'paragraph', 'text' => "\u{F02D} Ein Satz", 'spans' => []])?->text);
+    }
+
+    public function testABlockKeepsItsPagesInTheRoundTrip(): void
+    {
+        $block = TextBlock::paragraph('Satz')->onPage(3, '12')->asQuote();
+
+        $restored = TextBlock::fromArray(json_decode(json_encode($block->toArray(), JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR));
+
+        self::assertEquals($block, $restored);
+        self::assertSame(3, $restored?->pdfPage);
+        self::assertSame('12', $restored?->printedPage);
+        self::assertSame(3, $block->toArray()['pdfPage']);
+        self::assertSame('12', $block->toArray()['printedPage']);
+    }
+
+    public function testABlockWithoutPagesWritesNoPageKeys(): void
+    {
+        self::assertArrayNotHasKey('pdfPage', TextBlock::paragraph('Satz')->toArray());
+        self::assertArrayNotHasKey('printedPage', TextBlock::paragraph('Satz')->toArray());
+    }
+
+    public function testAHintKeepsItsPageInPdfPageAndHasNoNumber(): void
+    {
+        $block = TextBlock::figureHint(5, 2);
+
+        self::assertSame(5, $block->pdfPage);
+        self::assertNull($block->number);
+        self::assertArrayNotHasKey('number', $block->toArray());
+    }
+
+    public function testAPageBelowOneOrAnEmptyPrintedPageIsRefused(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        TextBlock::paragraph('x')->onPage(0, null);
+    }
+
+    public function testDamagedPagesRefuseTheBlock(): void
+    {
+        self::assertNull(TextBlock::fromArray(['kind' => 'paragraph', 'text' => 'x', 'spans' => [], 'pdfPage' => 0]));
+        self::assertNull(TextBlock::fromArray(['kind' => 'paragraph', 'text' => 'x', 'spans' => [], 'pdfPage' => '2']));
+        self::assertNull(TextBlock::fromArray(['kind' => 'paragraph', 'text' => 'x', 'spans' => [], 'printedPage' => '']));
     }
 }

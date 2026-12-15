@@ -323,7 +323,7 @@ final readonly class HtmlRenderer implements Renderer
      */
     private function renderPdfPlaceholder(TextBlock $block, string $icon): string
     {
-        $page = (int) $block->number;
+        $page = (int) $block->pdfPage;
         $text = HintText::describe($block);
 
         $content = $icon . '<span class="' . $this->classPrefix . 'figure-placeholder-text">' . $text . '</span>';

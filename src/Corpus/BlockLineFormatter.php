@@ -56,8 +56,8 @@ final class BlockLineFormatter
             'list-item' => 'LI' . $block->level . ' ' . $block->marker,
             'footnote' => 'FN ' . $block->marker,
             'table' => 'TABLE ' . count($block->rows) . 'x' . ($firstRow === null ? 0 : count($firstRow->cells)),
-            'figure-hint' => 'FIGURE-HINT p' . $block->number . ' n' . $block->count,
-            'graphic-hint' => 'GRAPHIC-HINT p' . $block->number . ' n' . $block->count,
+            'figure-hint' => 'FIGURE-HINT p' . $block->pdfPage . ' n' . $block->count,
+            'graphic-hint' => 'GRAPHIC-HINT p' . $block->pdfPage . ' n' . $block->count,
             default => strtoupper($kind),
         };
     }

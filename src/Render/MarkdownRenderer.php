@@ -265,7 +265,7 @@ final readonly class MarkdownRenderer implements Renderer
             return $italicText;
         }
 
-        return '[' . $italicText . '](<' . MarkdownText::encodeLinkTarget($this->pdfUrl . '#page=' . (int) $block->number) . '>)';
+        return '[' . $italicText . '](<' . MarkdownText::encodeLinkTarget($this->pdfUrl . '#page=' . (int) $block->pdfPage) . '>)';
     }
 
     /**
