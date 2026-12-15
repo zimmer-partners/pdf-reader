@@ -51,4 +51,12 @@ final class InlineTokensTest extends TestCase
         self::assertCount(1, InlineTokens::of("a\xFF", []));
         self::assertSame([], InlineTokens::of('', []));
     }
+
+    public function testAFootnoteMarkerOfAnEmptyTextIsKept(): void
+    {
+        $tokens = InlineTokens::of('', [new InlineSpan(0, 0, InlineSpanKind::Footnote, '1')]);
+
+        self::assertCount(1, $tokens);
+        self::assertSame(1, $tokens[0]->footnoteNumber);
+    }
 }

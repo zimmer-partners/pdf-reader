@@ -23,12 +23,8 @@ final class InlineTokens
      */
     public static function of(string $text, array $spans): array
     {
-        if ($text === '') {
-            return [];
-        }
-
         if ($spans === []) {
-            return [InlineToken::plain($text)];
+            return $text === '' ? [] : [InlineToken::plain($text)];
         }
 
         // Offsets count characters; a text of single-byte characters is cut by bytes, any other by an array of characters.

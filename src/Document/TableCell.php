@@ -41,7 +41,7 @@ final readonly class TableCell
 
     public function isEmpty(): bool
     {
-        return $this->text === '';
+        return $this->text === '' && $this->spans === [];
     }
 
     /**

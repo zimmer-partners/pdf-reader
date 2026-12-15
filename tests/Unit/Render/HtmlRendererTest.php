@@ -844,4 +844,18 @@ final class HtmlRendererTest extends TestCase
     {
         return $this->render(new Document('Titel', $blocks));
     }
+
+    public function testACellWithOnlyAFootnoteMarkerKeepsIt(): void
+    {
+        $marker = new \PdfReader\Document\InlineSpan(0, 0, \PdfReader\Document\InlineSpanKind::Footnote, '1');
+        $document = new Document(null, [
+            TextBlock::table([new TableRow([new TableCell('Total'), new TableCell('', spans: [$marker])])]),
+            TextBlock::footnote(1, '1', 'Note'),
+        ]);
+
+        self::assertStringContainsString(
+            '<td><sup><a class="pdf-fn-ref" id="fnref-1" href="#fn-1" aria-label="Fussnote 1">1</a></sup></td>',
+            (new HtmlRenderer())->renderDocument($document),
+        );
+    }
 }

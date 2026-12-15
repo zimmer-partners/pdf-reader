@@ -61,4 +61,12 @@ final class InlineSpanTest extends TestCase
         self::assertSame(2, Document::SCHEMA_VERSION);
         self::assertNull(Document::fromArray(['schemaVersion' => 1, 'title' => null, 'blocks' => []]));
     }
+
+    public function testACellWithOnlyAMarkerIsNotEmpty(): void
+    {
+        $marker = new InlineSpan(0, 0, InlineSpanKind::Footnote, '1');
+
+        self::assertFalse((new TableCell('', spans: [$marker]))->isEmpty());
+        self::assertTrue((new TableCell(''))->isEmpty());
+    }
 }

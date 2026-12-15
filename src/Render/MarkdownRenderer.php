@@ -477,11 +477,12 @@ final readonly class MarkdownRenderer implements Renderer
             return '';
         }
 
+        $hasSpans = array_filter($lines, static fn(array $line): bool => $line[1] !== []) !== [];
         $lines = array_map(static fn(array $line): string => $formatter->format($line[0], $line[1]), $lines);
         $content = implode('<br>', $lines);
 
-        // A text of nothing but placeholder characters has no visible content either.
-        if (str_replace('<br>', '', $content) === '') {
+        // A text of nothing but placeholder characters has no visible content either; a marker is visible content.
+        if (!$hasSpans && str_replace('<br>', '', $content) === '') {
             return '';
         }
 
@@ -521,10 +522,10 @@ final readonly class MarkdownRenderer implements Renderer
             $lines[] = [$trimmed, $this->spansWithin($cell->spans, $start + $skipped, $start + $skipped + $keptLength)];
         }
 
-        while ($lines !== [] && $lines[0][0] === '') {
+        while ($lines !== [] && $lines[0][0] === '' && $lines[0][1] === []) {
             array_shift($lines);
         }
-        while ($lines !== [] && $lines[array_key_last($lines)][0] === '') {
+        while ($lines !== [] && $lines[array_key_last($lines)][0] === '' && $lines[array_key_last($lines)][1] === []) {
             array_pop($lines);
         }
 

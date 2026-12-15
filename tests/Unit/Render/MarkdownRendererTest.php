@@ -612,4 +612,26 @@ final class MarkdownRendererTest extends TestCase
     {
         return (new MarkdownRenderer())->renderDocument((new InlineSpanBuilder())->document($document));
     }
+
+    public function testACellWithOnlyAFootnoteMarkerKeepsIt(): void
+    {
+        $marker = new \PdfReader\Document\InlineSpan(0, 0, \PdfReader\Document\InlineSpanKind::Footnote, '1');
+        $document = new Document(null, [
+            TextBlock::table([new TableRow([new TableCell('Total'), new TableCell('', spans: [$marker])])]),
+            TextBlock::footnote(1, '1', 'Note'),
+        ]);
+
+        self::assertStringContainsString('| Total | [^1] |', (new MarkdownRenderer())->renderDocument($document));
+    }
+
+    public function testAMarkerOnItsOwnLineOfACellKeepsTheLine(): void
+    {
+        $marker = new \PdfReader\Document\InlineSpan(4, 4, \PdfReader\Document\InlineSpanKind::Footnote, '1');
+        $document = new Document(null, [
+            TextBlock::table([new TableRow([new TableCell("abc\n", spans: [$marker]), new TableCell('5')])]),
+            TextBlock::footnote(1, '1', 'Note'),
+        ]);
+
+        self::assertStringContainsString('abc<br>[^1]', (new MarkdownRenderer())->renderDocument($document));
+    }
 }
