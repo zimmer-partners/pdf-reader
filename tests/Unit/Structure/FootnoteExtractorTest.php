@@ -250,6 +250,21 @@ final class FootnoteExtractorTest extends TestCase
         ], $this->describe($result));
     }
 
+    public function testARaisedNumberInsideTheTextOfANoteStaysItsPlainNumber(): void
+    {
+        $result = $this->extract([
+            [],
+            [],
+            [],
+            [
+                ...$this->tableRows(['Kosten' . FootnoteMarker::encode(1) . ' Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES, 'Zweite Zeile' . self::FIGURES], 200.0),
+                $this->note('1 Misst die Kosten pro m' . FootnoteMarker::encode(2) . ' Fläche.', 300.0),
+            ],
+        ], footnoteAreaTop: null);
+
+        self::assertSame('Misst die Kosten pro m2 Fläche.', $result->items[array_key_last($result->items)]->block?->text);
+    }
+
     public function testANumberedLineSetInTheSizeOfTheBodyBelowATableIsNoFootnote(): void
     {
         $result = $this->extract([
@@ -275,13 +290,14 @@ final class FootnoteExtractorTest extends TestCase
             [],
             [],
             [
-                ...$this->tableRows(['Kosten' . FootnoteMarker::encode(1) . ' Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES], 200.0),
+                ...$this->tableRows(['Kosten' . FootnoteMarker::encode(1) . ' Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES, 'Zweite Zeile' . self::FIGURES], 200.0),
                 $this->note('4 Eine Anmerkung ohne Verweis.', 300.0),
             ],
         ], footnoteAreaTop: null);
 
         self::assertSame([
             'Kosten1' . ' Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES,
+            'Zweite Zeile' . self::FIGURES,
             '4 Eine Anmerkung ohne Verweis.',
         ], $this->describe($result));
     }
@@ -321,7 +337,7 @@ final class FootnoteExtractorTest extends TestCase
             [],
             [],
             [
-                ...$this->tableRows(['Kosten' . FootnoteMarker::encode(5) . ' Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES], 200.0),
+                ...$this->tableRows(['Kosten' . FootnoteMarker::encode(5) . ' Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES, 'Zweite Zeile' . self::FIGURES], 200.0),
                 LayoutBuilder::lineWithRuns([
                     ['5 Investitionsausgaben', 94.0, 250.0],
                     ['-2’295.7', 300.0, 340.0],
@@ -333,6 +349,7 @@ final class FootnoteExtractorTest extends TestCase
 
         self::assertSame([
             'Kosten5' . ' Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES,
+            'Zweite Zeile' . self::FIGURES,
             '5 Investitionsausgaben -2’295.7 0.0 0.0',
         ], $this->describe($result));
     }

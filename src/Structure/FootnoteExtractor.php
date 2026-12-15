@@ -344,10 +344,18 @@ final class FootnoteExtractor implements StructureStage
         }
 
         foreach ($footnotes as $index => $footnote) {
-            $items[] = FlowItem::ofBlock(TextBlock::footnote($index + 1, (string) $footnote['printed'], $footnote['text']), $footnote['page']);
+            $items[] = FlowItem::ofBlock(TextBlock::footnote($index + 1, (string) $footnote['printed'], $this->withPlainNumbers($footnote['text'])), $footnote['page']);
         }
 
         return $items;
+    }
+
+    /**
+     * A raised number inside the text of a note ("pro m2") is a unit or an exponent, no marker of another note.
+     */
+    private function withPlainNumbers(string $text): string
+    {
+        return FootnoteMarker::replace($text, static fn(int $printed): string => (string) $printed);
     }
 
     /**
