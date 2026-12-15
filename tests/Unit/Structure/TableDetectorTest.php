@@ -351,6 +351,35 @@ final class TableDetectorTest extends TestCase
         self::assertSame('Renten', $this->describe($result)[1]);
     }
 
+    public function testAYearOnTheWrappedLineBelongsToTheLabelAboveIt(): void
+    {
+        // bl-afp page 140 (indicators): "2023" is the end of the label "A3 Gesamtumfang analoge Archivbestände ab",
+        // 15 below its row (the rows are 16 apart), at the label text after the code (108).
+        $result = $this->detect([[
+            $this->codedIndicator('A1', 'Neue Erschliessungseinheiten', '31631', 919.0),
+            $this->codedIndicator('A2', 'Umfang analoge Ablieferungen', '213', 935.0),
+            $this->codedIndicator('A3', 'Gesamtumfang analoge Archivbestände ab', '19255', 951.0),
+            LayoutBuilder::lineWithRuns([['2023', 108.0, 133.0]], 966.0, 9.0, 9.0),
+            $this->codedIndicator('A4', 'Gesamtumfang digitale Archivbestände ab', '34074', 981.0),
+            LayoutBuilder::lineWithRuns([['2023', 108.0, 133.0]], 996.0, 9.0, 9.0),
+            $this->codedIndicator('B1', 'Archivdienstleistungen für Private', '1982', 1011.0),
+        ]]);
+
+        self::assertStringContainsString('Gesamtumfang analoge Archivbestände ab 2023 | 19255', implode("\n", $this->describe($result)));
+    }
+
+    public function testANumberAtTheFullRowPitchIsNoWrappedLabel(): void
+    {
+        $result = $this->detect([[
+            $this->codedIndicator('A1', 'Neue Erschliessungseinheiten', '31631', 919.0),
+            $this->codedIndicator('A2', 'Umfang analoge Ablieferungen', '213', 935.0),
+            $this->codedIndicator('A3', 'Gesamtumfang analoge Archivbestände ab', '19255', 951.0),
+            LayoutBuilder::lineWithRuns([['2023', 108.0, 133.0]], 969.0, 9.0, 9.0),
+        ]]);
+
+        self::assertSame('2023', $this->describe($result)[1]);
+    }
+
     public function testJoinsTheRestOfAHyphenatedLabelThatStartsAtItsText(): void
     {
         // A Ratschlag of 2025, page 10: the label starts with a bullet and spaces, its second line under the text.
