@@ -903,6 +903,40 @@ final class TableBuilderTest extends TestCase
         self::assertSame(['Posten', 'Gruppe A', 'Gruppe B', ''], $this->texts($rows)[0]);
     }
 
+    /**
+     * zh-budgetentwurf-2027, page 10 (Budgetentwurf 2027, annex 2): a bold group title is no wrapped label of the row
+     * below it, although that row starts in lower case.
+     */
+    public function testABoldGroupTitleIsNotJoinedToTheRowBelowItThatStartsInLowerCase(): void
+    {
+        $rows = $this->build([
+            $this->row([['Budgetkredit Erfolgsrechnung', 41.0, 225.0], ['–121 280 909', 715.0, 801.0]]),
+            $this->row([['Budgetkredit Investitionsrechnung', 41.0, 251.0], ['–5 000 000', 730.0, 801.0]]),
+            $this->row([['9800 Legate', 41.0, 124.0, true]]),
+            $this->row([['Budgetkredit Erfolgsrechnung', 41.0, 225.0], ['–1 058 429', 730.0, 801.0]]),
+            $this->row([['Budgetkredit Investitionsrechnung', 41.0, 251.0], ['0', 789.0, 800.0]]),
+            $this->row([['9510 Universitätsspital Zürich', 41.0, 235.0, true]]),
+            $this->row([['geplanter Gewinn (+) / Verlust (–)', 41.0, 241.0], ['23 536 195', 729.0, 800.0]]),
+            $this->row([['geplante Investitionsausgaben', 41.0, 228.0], ['–167 934 880', 715.0, 801.0]]),
+        ]);
+
+        self::assertSame(['9510 Universitätsspital Zürich', ''], $this->texts($rows)[5]);
+        self::assertSame(['geplanter Gewinn (+) / Verlust (–)', '23 536 195'], $this->texts($rows)[6]);
+    }
+
+    /** A label of two lines in the same weight, the second starting in lower case, is still one label. */
+    public function testALabelOfTwoLinesInOneWeightStaysOneLabel(): void
+    {
+        $rows = $this->build([
+            $this->row([['Beiträge an die Gemeinden', 41.0, 225.0], ['12', 730.0, 750.0]]),
+            $this->row([['Verband der Gemeinden für', 41.0, 241.0]]),
+            $this->row([['die Landwirtschaft', 41.0, 228.0], ['34', 730.0, 750.0]]),
+            $this->row([['Übriges', 41.0, 120.0], ['56', 730.0, 750.0]]),
+        ]);
+
+        self::assertSame(['Verband der Gemeinden für die Landwirtschaft', '34'], $this->texts($rows)[1]);
+    }
+
     public function testALabelThatEndsInALetterStaysWholeOverAColumnOfValues(): void
     {
         $rows = $this->build([

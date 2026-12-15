@@ -596,7 +596,8 @@ final class TableBuilder
 
     /**
      * A label that wraps above the row with its amount (the amount stands on its last line) is joined to the label of
-     * that row: a single segment at the left edge of the next row's label, which goes on there (TableLine::wrapsOnto).
+     * that row: a single segment at the left edge of the next row's label, which goes on there (TableLine::wrapsOnto),
+     * in the weight of that label (a bold group title above a row in lower case is no wrapped label).
      *
      * @param non-empty-list<TableLine> $lines
      *
@@ -612,6 +613,7 @@ final class TableBuilder
 
             if ($above !== null && !$above->isContinuation && count($above->segments) === 1 && $line->isTabularRow()
                 && abs($above->segments[0]->left - $line->segments[0]->left) <= self::ANCHOR_TOLERANCE
+                && $above->segments[0]->bold === $line->segments[0]->bold
                 && TableLine::wrapsOnto($above->segments[0]->text, $line->segments[0]->text)) {
                 $joined[$last] = $line->withFirstSegment($this->header->joinLines($above->segments[0], $line->segments[0]));
                 continue;
