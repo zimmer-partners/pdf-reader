@@ -1,0 +1,101 @@
+# Notes and their neighbours (5c-10) Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans. Test first (superpowers:test-driven-development), one commit per task. Steps use checkbox (`- [ ]`) syntax.
+
+**Goal:** Close the small open points about footnotes, explaining lists and table headers that the corpora show on real pages (spec: `docs/superpowers/specs/2026-12-15-notes-and-neighbours-design.md`).
+
+**Architecture:** Five independent tasks, each measure first. Task 1 changes the continuation test in `FootnoteExtractor::takeFootnotesAwayFromTheFoot`. Tasks 2 to 5 start with a measure that decides whether a rule exists at all; a task whose measure shows no rule that is right on both corpora is dropped and written into `CLAUDE.md` as open. Where this plan gives code, it is the hypothesis; the measure of the task step 1 may correct it, and then the plan is corrected before code is written.
+
+**Tech Stack:** PHP 8.4, PHPUnit. Follow `docs/coding-guidelines.md`. Context: `CLAUDE.md`, steps 5c-5 to 5c-9 ("Open" lines).
+
+## Global Constraints
+
+- Branch `feature/notes-and-neighbours` (`git flow feature start notes-and-neighbours`). Commit messages `Prefix: imperative` with the attribution lines of the session. No push, no release, no `git flow feature finish` without the user's yes.
+- Thresholds are named constants (A5). New code `@internal`. No new public API.
+- Reference point for all comparisons: `develop` at 0284692 (step 5c-9 merged plus spec). Run `php bin/corpus run 0284692 HEAD` for the library corpus and the same with `--manifest ../bs-docs/tests/Corpus/manifest.tsv --store ../bs-docs/var/corpus` for bs-docs. `php bin/corpus tables` measures the snapshot of the last `run`.
+- Gate of every task (all must hold, else the task is reverted and its finding written into `CLAUDE.md` as open, as task 3 of 5c-4):
+  - cells 235/235, ruled tables 448/448, columns 35/35, pages 53/53, frames 27/40 unchanged or better;
+  - tables not worse than 22/23 found, 17/23 shapes, exact rows 365/404, 0 missing numbers;
+  - both corpora compared cell by cell (a few lines of Python over `*.tables.json` of two snapshots; `bin/corpus diff` sees neither header flags nor moved labels), no word lost, no false note or table;
+  - the changed pages looked at: `qlmanage -t -s 1400 -o <dir> <file.html>` (Safari screenshots came out black). `th` needs `text-align:left;font-weight:400` in a test page.
+- Test fixtures are real fragments of the page, source recorded next to them (exception to A11 and A13). Corpus references in `tests/Corpus/` are corrected only from the PDF page, never from the output.
+- Scratch scripts go into the scratchpad directory of the session, not into the repository.
+- If any task changes the reading, the standard profile version (`Profile::STANDARD_VERSION`, now `'15'`) and `CacheKey::FORMAT_VERSION` (now 15) go to 16 once, in Task 6.
+- `composer check` passes at the end.
+
+---
+
+### Task 1: a continuation line that starts with a number
+
+Case: bs-budget p235 "1 Ziff. 3 GOG)." ends a note early and becomes a stray paragraph.
+
+**Files:**
+- Modify: `src/Structure/FootnoteExtractor.php` (`takeFootnotesAwayFromTheFoot`, the continuation condition near `FootnoteMarker::leadingNumber($line->text) === null`)
+- Test: `tests/Unit/Structure/FootnoteExtractorTest.php`; real page in `tests/Unit/Structure/FootnoteExtractorRealPagesTest.php` if the fixture of bs-budget p235 is small enough (no file over 1 MB)
+
+- [ ] **Step 1: measure.** Print, with a scratch script, for p235 and for every line in both corpora that (a) has a leading number, (b) has no marker of that number on the page (`markers === []`) and (c) lies directly under an open away-from-the-foot note within `MAX_LINE_DISTANCE_IN_LINE_HEIGHTS` and the size of its first line: document, page, text. Read each against its page. Write into this plan, section "Measured 1", which are continuations and which are not (street list rows of 26.0939.01, numbered notes whose marker is missing, rows of lists).
+- [ ] **Step 2: write the failing tests.**
+  1. p235 shape: note "3 ... GOG" with marker 3, next line "1 Ziff. 3 GOG)." in the note's size, within the distance, no marker 1 on the page: one footnote whose text ends with "1 Ziff. 3 GOG).", no stray paragraph.
+  2. Counter: the same next line, but a marker 1 exists on the page: it starts note 1 (as today).
+  3. Counter: the line is further away than the distance, or in another size: it stays a paragraph.
+  4. Counter: street list rows "23 Forellenweg", "24 Gartenweg" (26.0939.01 shape, `isBetweenNumberedLinesWithoutMarkers`): no note.
+- [ ] **Step 3:** `vendor/bin/phpunit --filter FootnoteExtractor`; test 1 fails, 2 to 4 pass.
+- [ ] **Step 4: implement.** Hypothesis: when `$start !== null` but `$markers === []`, the leading number is no note start, so the continuation test may run. Replace the condition `FootnoteMarker::leadingNumber($line->text) === null` by `($start === null || $markers === [])` combined with the existing `$openFootnote ... continuesFootnote(...)` conditions (`$start` and `$markers` are the variables above it; `$start` is only set for lines below the body size, so a line outside that branch is unchanged). Keep `continuesFootnote` as it is. Correct this if Step 1 shows other shapes.
+- [ ] **Step 5:** `vendor/bin/phpunit tests/Unit` passes. Run the gate on both corpora. Every line that changed class is listed in the plan under "Measured 1" and read beside its page.
+- [ ] **Step 6:** commit `Fix: a numbered line continues the note above it when no marker fits`.
+
+### Task 2: markers in text-size fragments and units
+
+Cases: bvb p24 "Gebäude1, 2" (the digits are part of a fragment of text size, so `PopplerXmlLayoutReader` sees no marker); bs-budget p296 "m2 pro Arbeitsplatz" (a unit with a raised 2 that a note numbered 2 claims).
+
+**Files:**
+- Modify: `src/Layout/PopplerXmlLayoutReader.php` and/or `src/Structure/FootnoteExtractor.php`, `src/Structure/FootnoteMarker.php` (decided by the measure)
+- Test: matching unit tests with the real fragments
+
+- [ ] **Step 1: measure.** For both cases print the raw `pdftohtml -xml` fragments of the line (font id, top, height, text) and the layout line (runs, sizes). List in both corpora every fragment that ends a word and carries digits only in the same fragment (shape `\p{L}\d{1,3}(, \d{1,3})*`) and every unit-like raised digit ("m2", "m3", "km2", "CO2"). Decide which are markers by the page (does a note with that number exist?). Write the shapes and counter cases into the plan, section "Measured 2".
+- [ ] **Step 2:** decide: if a geometric rule (baseline offset or run height of a digit inside a fragment) separates markers from units on every listed case, write the failing tests with the real fragments and the counter cases (units stay text, years "2025, 2026" stay text) and implement the rule as a named constant. If no rule is right on both corpora, drop the task: skip Steps 3 to 6, write the finding under "Measured 2" and record it for `CLAUDE.md`.
+- [ ] **Step 3:** run the new tests, see them fail. **Step 4:** implement the minimum. **Step 5:** gate. **Step 6:** commit `Fix: <what the measure decided>`.
+
+### Task 3: notes 9 and 10 fused into one row of an explaining list
+
+Cases: bl-afp p165, p180, p184, p361 (two such lists are paragraphs now).
+
+**Files:**
+- Modify: `src/Structure/ExplainingListFinder.php` (259 lines), maybe `ExplainingListLine.php`
+- Test: `tests/Unit/Structure/ExplainingListDetectorTest.php`
+
+- [ ] **Step 1: measure.** For each of the four pages print the layout lines of notes 8 to 11 (runs with left edge, width, text) and the row the finder builds. Say why 9 and 10 fuse: same line, a number read as part of the text, or a missing break by gap. Write it into "Measured 3".
+- [ ] **Step 2: failing test** with the real runs of one page (source recorded) and a counter case where two numbers belong to one amount ("1 500") and stay one row.
+- [ ] **Step 3: implement** the split by gap and number sequence, in the way of `FusedCells` (a split only where both parts are a cell/row start of the expected next number). **Step 4:** unit tests pass. **Step 5:** gate; read the four pages and all changed lists beside their pages. **Step 6:** commit `Fix: split notes that were read as one row of an explaining list`.
+
+### Task 4: wrap gaps and a table not found
+
+Cases: bl-afp p140 (a wrapped line that is only a number), p164 ("FamZulagen NE" and a few wraps), p172 (the rest of a margin cell on the wrapped line); `fkom-p50` (the table is not found).
+
+**Files:**
+- Modify: `src/Structure/TableDetector.php` (`wrapsBelowItsRow`), `src/Structure/TableBuilder.php` (`cellOfTheLabelOf`) as the measure decides
+- Test: `tests/Unit/Structure/TableDetectorTest.php`
+
+- [ ] **Step 1: measure each page on its own.** For p140, p164, p172 print the lines around the gap with `top`, `height`, `left`, weight, run structure and the pitch rule values used by `wrapsBelowItsRow` (0.95 of the row pitch, 1.05 under a code). For `fkom-p50` print why the candidate is refused (`TableBuilder`, `TableMeasure`, `TableEnd`). Write each cause into "Measured 4".
+- [ ] **Step 2:** each page with a rule that is clearly right gets a failing test with real fragments plus a counter case (a non-bold group title at the label's left edge tighter than the rows must stay a title where geometry can tell). A page without such a rule is dropped and written down.
+- [ ] **Step 3 to 6:** implement per page, unit tests, gate, one commit per rule (`Fix: ...`).
+
+### Task 5: header label "F 2030 B" and the number column of zh p10
+
+Cases: "F 2030 B" stays one header label where the table has no margin numbers (5c-5); zh p10 mixes row numbers (9510 ...) in the number column and group rows (9690 ...) whole in the label column (5c-7c).
+
+**Files:**
+- Modify: `src/Structure/TableHeader.php`, `src/Structure/AccountNumberColumn.php` as the measure decides
+- Test: `tests/Unit/Structure/TableHeaderTest.php`, `tests/Unit/Structure/AccountNumberColumnTest.php`
+
+- [ ] **Step 1: measure.** List every header label with a trailing tab letter in both corpora ("F 2030 B", "Stellenplan B", with and without margin numbers) and read each beside its page; list the account number columns of zh p10 and every table of zh with group rows. Write into "Measured 5" what is right today and what the proposed rule would change.
+- [ ] **Step 2:** only with a clear proof on the pages: failing tests (with the real texts and counter cases such as a year with a letter that is a real label), implement, gate. Without it: drop and write down. This task has the highest risk of wrong columns; run it last and review every changed table beside its page.
+- [ ] **Step 3 to 6:** tests, implement, gate, commit `Fix: ...`.
+
+### Task 6: profile, proof, review, close (main session)
+
+- [ ] **Step 1:** if any task changed the reading: `Profile::STANDARD_VERSION` `'16'`, `CacheKey::FORMAT_VERSION` 16 (check the tests that pin them), commit `Chore: bump the standard profile and the cache format to 16`.
+- [ ] **Step 2:** full run of both corpora against 0284692, `bin/corpus tables`, `cells`, `columns`, `pages`, `frames`; the figures go into `CLAUDE.md`. Cell by cell comparison of both corpora.
+- [ ] **Step 3:** an Opus subagent reviews all differences beside their pages (list of changed pages from the comparison) and the code; fix its findings.
+- [ ] **Step 4:** `composer check` passes. Update `CLAUDE.md` (a section "Step 5c-10" with figures, differences and open points; the status of dropped tasks as open) and the session note `docs/session-notes/2026-12-14-numeric-tables.md`; commit `Docs: record step 5c-10`.
+- [ ] **Step 5:** ask the user before `git flow feature finish` (its own call) and before any push or release.
