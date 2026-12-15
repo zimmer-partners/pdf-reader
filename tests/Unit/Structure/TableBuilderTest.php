@@ -441,6 +441,48 @@ final class TableBuilderTest extends TestCase
         self::assertTrue($rows[0]->header);
     }
 
+    /** bl-afp-2027-2030, page 154: the footnote digit of a row stands 5 px right of its last value, in normal size. */
+    public function testASmallNumberBehindTheLastValueOfSomeRowsIsAReferenceOfTheRow(): void
+    {
+        $rows = $this->build([
+            $this->row([['A1 Mitarbeitende', 85.0, 225.0], ['Anzahl', 371.0, 404.0], ['628', 448.0, 467.0], ['639', 767.0, 786.0], ['1', 791.0, 797.0, false, false, true]]),
+            $this->row([['B1 Vorstösse', 85.0, 204.0], ['Anzahl', 371.0, 404.0], ['45', 454.0, 467.0], ['50', 773.0, 786.0]]),
+            $this->row([['B2 RRB', 85.0, 131.0], ['Anzahl', 371.0, 404.0], ['318', 448.0, 466.0], ['300', 766.0, 785.0]]),
+            $this->row([['C3 Anfragen', 85.0, 262.0], ['Anzahl', 371.0, 404.0], ['343', 448.0, 467.0], ['400', 766.0, 785.0], ['2', 791.0, 797.0, false, false, true]]),
+            $this->row([['D1 Mitglieder', 85.0, 291.0], ['Anzahl', 371.0, 404.0], ['132\'600', 426.0, 466.0], ['116\'090', 747.0, 786.0], ['3', 791.0, 797.0]]),
+        ]);
+
+        self::assertSame(['A1 Mitarbeitende', 'Anzahl', '628', '639', '1'], $this->texts($rows)[0]);
+        self::assertSame(['B1 Vorstösse', 'Anzahl', '45', '50', ''], $this->texts($rows)[1]);
+        self::assertSame(['D1 Mitglieder', 'Anzahl', '132\'600', '116\'090', '3'], $this->texts($rows)[4]);
+        self::assertSame(CellAlignment::Right, $rows[0]->cells[3]->alignment);
+    }
+
+    public function testANarrowColumnOfNumbersInEveryRowStaysAColumn(): void
+    {
+        $rows = $this->build([
+            $this->row([['Hauptleistung', 85.0, 225.0], ['628', 448.0, 467.0], ['639', 767.0, 786.0], ['1', 791.0, 797.0]]),
+            $this->row([['Vorstösse', 85.0, 204.0], ['45', 454.0, 467.0], ['50', 773.0, 786.0], ['2', 791.0, 797.0]]),
+            $this->row([['Beschwerden', 85.0, 131.0], ['318', 448.0, 466.0], ['300', 766.0, 785.0], ['7', 791.0, 797.0]]),
+            $this->row([['Anfragen', 85.0, 262.0], ['343', 448.0, 467.0], ['400', 766.0, 785.0], ['3', 791.0, 797.0]]),
+        ]);
+
+        self::assertSame(['Hauptleistung', '628', '639', '1'], $this->texts($rows)[0]);
+        self::assertSame(CellAlignment::Right, $rows[0]->cells[3]->alignment);
+    }
+
+    public function testASmallNumberInTheMiddleOfARowStaysACell(): void
+    {
+        $rows = $this->builder()->build([
+            $this->row([['A1 Mitarbeitende', 85.0, 225.0], ['628', 448.0, 467.0], ['2', 500.0, 506.0], ['639', 767.0, 786.0]]),
+            $this->row([['B1 Vorstösse', 85.0, 204.0], ['45', 454.0, 467.0], ['50', 773.0, 786.0]]),
+            $this->row([['B2 RRB', 85.0, 131.0], ['318', 448.0, 466.0], ['300', 766.0, 785.0]]),
+            $this->row([['C3 Anfragen', 85.0, 262.0], ['343', 448.0, 467.0], ['400', 766.0, 785.0]]),
+        ]);
+
+        self::assertTrue($rows === null || $this->texts($rows)[0][2] === '2', 'the number stays a cell of its row or the lines are no table');
+    }
+
     public function testTextAndAmountsOfOneColumnAreOneColumn(): void
     {
         $rows = $this->build([

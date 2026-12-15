@@ -36,6 +36,7 @@ final readonly class TableLine
         public FlowItem $item,
         public array $segments,
         public bool $isContinuation,
+        public ?string $trailingReference = null,
     ) {}
 
     public static function row(int $position, FlowItem $item): self
@@ -137,14 +138,36 @@ final readonly class TableLine
     public function marginReference(): ?string
     {
         $runs = self::lineOf($this->item)->runs;
+        $references = $runs === [] || self::cellRunsOf($runs) === $runs
+            ? []
+            : array_map(static fn(LayoutRun $run): string => $run->text, array_filter($runs, static fn(LayoutRun $run): bool => $run->isMarginReference));
 
-        if ($runs === [] || self::cellRunsOf($runs) === $runs) {
-            return null;
+        if ($this->trailingReference !== null) {
+            $references[] = $this->trailingReference;
         }
 
-        $references = array_filter($runs, static fn(LayoutRun $run): bool => $run->isMarginReference);
+        return $references === [] ? null : implode(' ', $references);
+    }
 
-        return implode(' ', array_map(static fn(LayoutRun $run): string => $run->text, $references));
+    /**
+     * Whether the line carries a footnote reference in the margin, marked by the layout reader or taken from its last
+     * segment.
+     */
+    public function hasMarginReference(): bool
+    {
+        return $this->marginReference() !== null;
+    }
+
+    /**
+     * The same line with its last segment as the footnote reference of its row (a digit behind the last value that the
+     * layout reader did not mark).
+     */
+    public function withLastSegmentAsReference(): self
+    {
+        $segments = array_slice($this->segments, 0, -1);
+        \assert($segments !== []);
+
+        return new self($this->position, $this->item, $segments, $this->isContinuation, $this->segments[array_key_last($this->segments)]->text);
     }
 
     /**
@@ -189,7 +212,7 @@ final readonly class TableLine
         $segments = $this->segments;
         $segments[0] = $segment;
 
-        return new self($this->position, $this->item, $segments, $this->isContinuation);
+        return new self($this->position, $this->item, $segments, $this->isContinuation, $this->trailingReference);
     }
 
     public function isTabularRow(): bool

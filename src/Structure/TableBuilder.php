@@ -41,6 +41,11 @@ final class TableBuilder
     private const RUNNING_TEXT_SHARE = 0.4;
     /** Characters; the key column of a key-value table ("Umschreibung der Produktegruppe:") stays below. */
     private const MAX_MEAN_LENGTH_OF_SHORT_CELLS = 25;
+    /** The number of a footnote behind a value: one to three digits and no unit. */
+    private const TRAILING_REFERENCE_PATTERN = '/^\d{1,3}$/';
+    /** A reference starts at least this far right of the edge where the rows end (bl-afp page 154: 5 pixels). */
+    private const MIN_GAP_OF_A_TRAILING_REFERENCE_PIXELS = 3.0;
+    private const MIN_SEGMENTS_BEFORE_A_TRAILING_REFERENCE = 2;
 
     private readonly AmountText $amountText;
     private readonly AccountNumberColumn $accountNumbers;
@@ -60,7 +65,7 @@ final class TableBuilder
      */
     public function build(array $lines): ?array
     {
-        $lines = $this->withWrappedLabelsJoined($lines);
+        $lines = $this->withWrappedLabelsJoined($this->withTrailingNumbersAsReferences($lines));
         $rowLines = array_values(array_filter($lines, static fn(TableLine $line): bool => !$line->isContinuation));
         $tabularRows = array_values(array_filter($rowLines, static fn(TableLine $line): bool => $line->isTabularRow()));
 
@@ -425,6 +430,43 @@ final class TableBuilder
         }
 
         return null;
+    }
+
+    /**
+     * A small number behind the last value of a row, right of the edge where most rows end, is the footnote reference of
+     * its row, like the marked ones of the other rows (the layout reader did not mark it). When most rows have one it
+     * is a column of its own and the edge moves out with it.
+     *
+     * @param non-empty-list<TableLine> $lines
+     *
+     * @return non-empty-list<TableLine>
+     */
+    private function withTrailingNumbersAsReferences(array $lines): array
+    {
+        $rows = array_filter($lines, static fn(TableLine $line): bool => $line->isTabularRow() && !$line->hasMarginReference());
+        $lastOf = static fn(TableLine $row): LayoutRun => $row->segments[array_key_last($row->segments)];
+
+        if (count($rows) < self::MIN_ROWS) {
+            return $lines;
+        }
+
+        $bodyRight = $this->median(array_values(array_map(static fn(TableLine $row): float => $lastOf($row)->right, $rows)));
+        $isReference = fn(TableLine $row): bool => count($row->segments) > self::MIN_SEGMENTS_BEFORE_A_TRAILING_REFERENCE
+            && preg_match(self::TRAILING_REFERENCE_PATTERN, $lastOf($row)->text) === 1
+            && $this->isValue($row->segments[count($row->segments) - 2]->text)
+            && $lastOf($row)->left >= $bodyRight + self::MIN_GAP_OF_A_TRAILING_REFERENCE_PIXELS;
+
+        return array_map(static fn(TableLine $line): TableLine => isset($rows[array_search($line, $lines, true)]) && $isReference($line) ? $line->withLastSegmentAsReference() : $line, $lines);
+    }
+
+    /**
+     * @param non-empty-list<float> $values
+     */
+    private function median(array $values): float
+    {
+        sort($values);
+
+        return $values[intdiv(count($values), 2)];
     }
 
     /**
