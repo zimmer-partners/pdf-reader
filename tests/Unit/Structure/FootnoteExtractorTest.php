@@ -286,7 +286,7 @@ final class FootnoteExtractorTest extends TestCase
         ], $this->describe($result));
     }
 
-    public function testAListOfNumberedNamesBelowTheBodySizeIsNoNoteWhenItDoesNotStartAtOne(): void
+    public function testANumberedNameBetweenNumberedNamesWithoutMarkersIsNoNote(): void
     {
         // 26.0939.01 p18: a street list "23 Forellenweg" on a page with a raised 23 in its table.
         $result = $this->extract([
@@ -298,14 +298,18 @@ final class FootnoteExtractorTest extends TestCase
                     'Syn' . FootnoteMarker::encode(23) . ' Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES,
                     'Univ Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES,
                 ], 200.0),
+                $this->note('22 Gartenweg', 288.0),
                 $this->note('23 Forellenweg', 300.0),
+                $this->note('24 Hirschgasse', 312.0),
             ],
         ], footnoteAreaTop: null);
 
         self::assertSame([
             'Syn23 Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES,
             'Univ Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES,
+            '22 Gartenweg',
             '23 Forellenweg',
+            '24 Hirschgasse',
         ], $this->describe($result));
     }
 

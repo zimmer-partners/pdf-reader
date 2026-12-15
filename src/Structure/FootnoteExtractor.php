@@ -58,21 +58,22 @@ final class FootnoteExtractor implements StructureStage
 
         $bodySizeByPage = $this->bodyFontSizeByPage($draft);
 
-        [$kept, $footnotes] = $this->takeFootnotesAtTheFoot($draft, $bodySize, $bodySizeByPage);
-        [$kept, $footnotes, $claimedMarkers] = $this->takeFootnotesAwayFromTheFoot($kept, $footnotes, $bodySize, $bodySizeByPage);
+        $markersByPage = $this->markerNumbersByPage($draft);
+
+        [$kept, $footnotes] = $this->takeFootnotesAtTheFoot($draft, $bodySize, $bodySizeByPage, $markersByPage);
+        [$kept, $footnotes, $claimedMarkers] = $this->takeFootnotesAwayFromTheFoot($kept, $footnotes, $bodySize, $bodySizeByPage, $markersByPage);
 
         return $draft->withItems($this->withFootnotesAtTheEnd($kept, $footnotes, $claimedMarkers));
     }
 
     /**
-     * @param array<int, float> $bodySizeByPage
+     * @param array<int, float>            $bodySizeByPage
+     * @param array<int, array<int, true>> $markersByPage  page index => printed numbers of the markers inside the lines of that page
      *
      * @return array{array<int, FlowItem>, list<Footnote>} the items that stay, by their position in the draft, and the footnotes
      */
-    private function takeFootnotesAtTheFoot(StructureDraft $draft, float $bodySize, array $bodySizeByPage): array
+    private function takeFootnotesAtTheFoot(StructureDraft $draft, float $bodySize, array $bodySizeByPage, array $markersByPage): array
     {
-        $markersByPage = $this->markerNumbersByPage($draft);
-
         $footnotes = [];
         $kept = [];
         $openFootnote = null;
@@ -115,11 +116,12 @@ final class FootnoteExtractor implements StructureStage
      * @param array<int, FlowItem> $items          by their position in the draft
      * @param list<Footnote>       $footnotes      the footnotes at the foot of the pages
      * @param array<int, float>    $bodySizeByPage
+     * @param array<int, array<int, true>> $markersByPage page index => printed numbers of the markers inside the lines of that page
      *
      * @return array{array<int, FlowItem>, list<Footnote>, array<int, array<int, int>>} the items that stay, all footnotes,
      *                                                                                    and for the markers that belong to a footnote away from the foot: position of the item => printed number => position of the footnote
      */
-    private function takeFootnotesAwayFromTheFoot(array $items, array $footnotes, float $bodySize, array $bodySizeByPage): array
+    private function takeFootnotesAwayFromTheFoot(array $items, array $footnotes, float $bodySize, array $bodySizeByPage, array $markersByPage): array
     {
         $numbersAtTheFootByPage = [];
         foreach ($footnotes as $footnote) {
@@ -128,11 +130,8 @@ final class FootnoteExtractor implements StructureStage
 
         $kept = [];
         $claimedMarkers = [];
-        // Page index => the printed number of the last note taken away from the foot on that page.
-        $lastNoteNumberByPage = [];
-        foreach ($footnotes as $footnote) {
-            $lastNoteNumberByPage[$footnote['page']] = max($lastNoteNumberByPage[$footnote['page']] ?? 0, $footnote['printed']);
-        }
+        $positions = array_keys($items);
+        $positionIndexes = array_flip($positions);
 
         // Printed number => the markers with that number seen since the last footnote of that number, as [position, page index, font size].
         $openMarkers = [];
@@ -148,8 +147,8 @@ final class FootnoteExtractor implements StructureStage
             if ($line !== null && ($isSmallOnItsPage || $this->isBelowTheBodySize($line, $bodySize))) {
                 $start = $this->startOfANote($line, $isSmallOnItsPage);
 
-                // Below the body size alone, the notes of a page are numbered up from 1: a street list "23 Forellenweg" is none.
-                if ($start !== null && !$isSmallOnItsPage && !$this->goesUpFromTheNotesBefore($start[0], $lastNoteNumberByPage[$item->pageIndex] ?? 0)) {
+                // Below the body size alone, a line between numbered lines without markers is a row of a list, no note.
+                if ($start !== null && !$isSmallOnItsPage && $this->isBetweenNumberedLinesWithoutMarkers($items, $positions, $positionIndexes[$position], $line, $markersByPage)) {
                     $start = null;
                 }
 
@@ -165,7 +164,6 @@ final class FootnoteExtractor implements StructureStage
                         $claimedMarkers[$markerPosition][$start[0]] = $position;
                     }
                     unset($openMarkers[$start[0]]);
-                    $lastNoteNumberByPage[$item->pageIndex] = $start[0];
                     $openFootnote = array_key_last($footnotes);
                     $previousFootnoteLine = $line;
                     $startFootnoteLine = $line;
@@ -223,11 +221,30 @@ final class FootnoteExtractor implements StructureStage
     }
 
     /**
-     * The first note of a page is the number 1, the next ones follow with a higher number.
+     * A line next to a numbered line of the same size and page without a marker of that number belongs to a list of
+     * numbered lines (the rows "23 Forellenweg", "24 Gartenweg" of a street list in 26.0939.01), where only a few
+     * numbers happen to be markers on the page, not to a run of notes.
+     *
+     * @param array<int, FlowItem>     $items          by their position in the draft
+     * @param list<int>                $positions      the keys of $items in order
+     * @param array<int, array<int, true>> $markersByPage
      */
-    private function goesUpFromTheNotesBefore(int $number, int $lastNumber): bool
+    private function isBetweenNumberedLinesWithoutMarkers(array $items, array $positions, int $index, LayoutLine $line, array $markersByPage): bool
     {
-        return $number === 1 || ($lastNumber > 0 && $number > $lastNumber);
+        foreach ([$index - 1, $index + 1] as $neighbourIndex) {
+            $neighbour = isset($positions[$neighbourIndex]) ? $items[$positions[$neighbourIndex]] : null;
+            $neighbourLine = $neighbour?->line;
+            $start = $neighbourLine === null ? null : FootnoteMarker::leadingNumber($neighbourLine->text);
+
+            if ($neighbour !== null && $neighbourLine !== null && $start !== null
+                && $neighbour->pageIndex === $items[$positions[$index]]->pageIndex
+                && abs($neighbourLine->fontSize - $line->fontSize) <= self::SIZE_TOLERANCE
+                && !isset($markersByPage[$neighbour->pageIndex][$start[0]])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
