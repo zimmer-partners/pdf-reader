@@ -3,14 +3,16 @@
 ## State
 
 - Merged into `develop`: steps 5c-1 to 5c-7c and 5c-6 (2026-12-15; `CacheKey::FORMAT_VERSION` 13, profile version 13). `CLAUDE.md` has the status and open points per step.
-- Not pushed: `develop` of pdf-reader (about 60 commits) and `develop` of bs-docs (session note 0e1ff8a). Ask before any push.
+- Not pushed: `develop` of pdf-reader (about 85 commits) and `develop` of bs-docs (session note 0e1ff8a). Ask before any push.
 - Released: pdf-reader 3.0.1, bs-docs 2.9.0. No release of 5c yet (would be 3.1.0, only after an explicit yes).
 - Table measure (`php bin/corpus tables`, measures the snapshot of the last `run`, so `run develop HEAD` first): 22/23 found, 17/23 shapes, exact rows 357/404, 0 missing numbers.
 
 ## Next
 
 - 5c-7 is done (7a, 7b, 7c). Open points of each are in `CLAUDE.md`.
-- 5c-6 is done (2026-12-15, `feature/wrapped-labels`, profile and cache version 13; see `CLAUDE.md` for the open points). Next: to decide with the user (open points of 5c-6: notes 9/10 fused in explaining lists, wrap gaps p140/p164/p172, bs-p120 footnote recognition, `fkom-p50`).
+- 5c-6 is done and merged (2026-12-15, profile and cache version 13; `CLAUDE.md` has the figures and open points).
+- Next: **5c-8, footnotes under a table in the size of the body** (bs-budget p120 keeps its markers as digits because `FootnoteExtractor` wants notes smaller than the body). Plan written: `docs/superpowers/plans/2026-12-15-footnote-style.md` (Task 1 measures first; the condition of Task 2 is chosen from it). Start with `git flow feature start footnote-style` and `superpowers:subagent-driven-development`.
+- Other open points of 5c-6 (not planned): notes 9/10 fused in explaining lists (bl-afp p165, p180, p184, p361), wrap gaps p140/p164/p172, `fkom-p50` not found, "F 2030 B" header label (5c-5).
 - Also open from 7c: zh p10 mixes numbers in the number column with group rows left whole; `MarginNumbers::isWithoutValues` assumes the label in column 0.
 
 ## How the steps were run
