@@ -448,6 +448,30 @@ final class FootnoteExtractorTest extends TestCase
         ], $this->describe($result));
     }
 
+    public function testALineThatStartsWithARaisedNumberDirectlyUnderANoteIsNoContinuationEvenWhenItIsNotTheNextNumber(): void
+    {
+        $result = $this->extract([
+            [],
+            [],
+            [],
+            [
+                ...$this->tableRows(['Jugendanwaltschaft' . FootnoteMarker::encode(1) . ' Anz. 28 30 29 -' . self::FIGURES, 'Zweite Zeile' . FootnoteMarker::encode(2) . self::FIGURES], 200.0),
+                $this->note('1 Keine Prognose möglich', 288.0),
+                $this->note('2 Anzahl der per Ende Jahr hängigen Verfahren (§ 98 Abs.', 300.0),
+                $this->note('geht weiter.', 312.0),
+                $this->note(FootnoteMarker::encode(5) . ' Eine weitere Anmerkung.', 324.0),
+            ],
+        ], footnoteAreaTop: null);
+
+        self::assertSame([
+            'Jugendanwaltschaft' . FootnoteMarker::encode(1) . ' Anz. 28 30 29 -' . self::FIGURES,
+            'Zweite Zeile' . FootnoteMarker::encode(2) . self::FIGURES,
+            '5 Eine weitere Anmerkung.',
+            'footnote 1 (1): Keine Prognose möglich',
+            'footnote 2 (2): Anzahl der per Ende Jahr hängigen Verfahren (§ 98 Abs. geht weiter.',
+        ], $this->describe($result));
+    }
+
     public function testTheNextNumberInSequenceWithoutMarkerIsNoContinuation(): void
     {
         $result = $this->extract([
