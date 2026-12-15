@@ -67,7 +67,7 @@ final readonly class ColumnKinds
         }
 
         if ($columns >= self::MIN_COLUMNS_OF_A_REFERENCE_TABLE && in_array(ColumnKind::Amount, array_slice($kinds, 0, -1), true)
-            && $this->areReferences($this->filledCells($rows, $columns - 1))) {
+            && $this->hasNoLabelOver($rows, $columns - 1) && $this->areReferences($this->filledCells($rows, $columns - 1))) {
             $kinds = [...array_slice($kinds, 0, -1), ColumnKind::Reference];
         }
 
@@ -171,6 +171,19 @@ final readonly class ColumnKinds
         $amounts = array_filter($cells, fn(string $text): bool => preg_match(self::DASH_PATTERN, $text) !== 1);
 
         return $amounts !== [] && array_filter($amounts, fn(string $text): bool => !$this->amounts->isAmount($text)) === [];
+    }
+
+    /**
+     * The column of references has no label of its own over it: its header cells are empty or one tab letter ("B"). A
+     * last column of small whole numbers under "2030" holds amounts. Without a header row nothing is known.
+     *
+     * @param list<TableRow> $rows
+     */
+    private function hasNoLabelOver(array $rows, int $column): bool
+    {
+        $headers = array_filter($rows, static fn(TableRow $row): bool => $row->header);
+
+        return $headers !== [] && array_all($headers, static fn(TableRow $row): bool => preg_match('/^\p{Lu}?$/u', trim($row->cells[$column]->text)) === 1);
     }
 
     /**

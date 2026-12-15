@@ -65,4 +65,16 @@ final class CellValueReaderTest extends TestCase
         self::assertEquals(new CellValue(-1.5), $reader->read('(1,5)'));
         self::assertEquals(new CellValue(-1418780), $reader->read('(1’418’780)'));
     }
+
+    public function testAPointIsADecimalSignWhenTheTableSaysSo(): void
+    {
+        $reader = new CellValueReader();
+
+        self::assertSame(5259, $reader->read('5.259')?->number);
+        self::assertSame(5.259, $reader->read('5.259', pointIsDecimal: true)?->number);
+        self::assertTrue(CellValueReader::hasDecimalPoint('0.356'));
+        self::assertTrue(CellValueReader::hasDecimalPoint('14.8'));
+        self::assertFalse(CellValueReader::hasDecimalPoint('5.259'));
+        self::assertFalse(CellValueReader::hasDecimalPoint('1.234.567'));
+    }
 }

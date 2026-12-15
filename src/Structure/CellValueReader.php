@@ -35,7 +35,20 @@ final readonly class CellValueReader
         $this->groupedPattern = '/^(?<integer>\d{1,3}' . $separators . '\d{3}(?:' . $separators . '\d{3})*)(?:[.,](?<decimals>\d+))?$/u';
     }
 
-    public function read(string $text): ?CellValue
+    /**
+     * Whether a text can only be written with a point as the decimal sign: "0.356", "14.8", "0.5 Mio." (a thousands
+     * group has three digits and does not start with 0). A table with one such cell writes its points as decimal signs
+     * ("5.259" beside "0.356" is five and a quarter), see read().
+     */
+    public static function hasDecimalPoint(string $text): bool
+    {
+        return preg_match('/(?<![\d.,])(?:0\.\d+|[1-9]\d*\.(?:\d{1,2}|\d{4,}))(?![\d.])/', $text) === 1;
+    }
+
+    /**
+     * @param bool $pointIsDecimal a single point between digits is the decimal sign, not a thousands separator
+     */
+    public function read(string $text, bool $pointIsDecimal = false): ?CellValue
     {
         $text = trim($text);
 
@@ -52,7 +65,7 @@ final readonly class CellValueReader
             return null;
         }
 
-        $number = $this->numberOf($parts['number']);
+        $number = $this->numberOf($parts['number'], $pointIsDecimal);
         if ($number === null) {
             return null;
         }
@@ -69,12 +82,12 @@ final readonly class CellValueReader
         return new CellValue($isNegative ? -$number : $number, $units === [] ? null : implode(' ', $units));
     }
 
-    private function numberOf(string $digits): int|float|null
+    private function numberOf(string $digits, bool $pointIsDecimal): int|float|null
     {
         $integer = $digits;
         $decimals = null;
 
-        if (preg_match($this->groupedPattern, $digits, $groups) === 1 && !str_starts_with($groups['integer'], '0')) {
+        if (preg_match($this->groupedPattern, $digits, $groups) === 1 && !($pointIsDecimal && preg_match('/^\d+\.\d+$/', $digits) === 1) && !str_starts_with($groups['integer'], '0')) {
             $integer = (string) preg_replace('/\D/u', '', $groups['integer']);
             $decimals = $groups['decimals'] ?? null;
         } elseif (preg_match('/^(?<integer>\d+)(?:[.,](?<decimals>\d+))?$/', $digits, $plain) === 1) {

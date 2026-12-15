@@ -105,4 +105,17 @@ final class TableSemanticsTest extends TestCase
 
         self::assertEquals($once, $semantics->block($once));
     }
+
+    public function testAPointThatCanOnlyBeDecimalMakesAllPointsOfTheTableDecimal(): void
+    {
+        $block = TextBlock::table([
+            new TableRow([new TableCell(''), new TableCell('2025'), new TableCell('Abw.')], true),
+            new TableRow([new TableCell('Personal'), new TableCell('5.259'), new TableCell('0.356')]),
+            new TableRow([new TableCell('Sach'), new TableCell('2.977'), new TableCell('0.322')]),
+        ]);
+
+        $table = (new TableSemantics())->block($block);
+
+        self::assertSame(5.259, $table->rows[1]->cells[1]->value?->number);
+    }
 }

@@ -49,9 +49,18 @@ final class ColumnKindsTest extends TestCase
 
     public function testTheLastColumnOfNotesBesideAnAmountColumnIsReference(): void
     {
-        $rows = [self::row(['Ertrag', '1’200', '3']), self::row(['Aufwand', '400', '2, 3'])];
+        $rows = [self::row(['', 'Budget', ''], true), self::row(['Ertrag', '1’200', '3']), self::row(['Aufwand', '400', '2, 3'])];
 
         self::assertSame([ColumnKind::Text, ColumnKind::Amount, ColumnKind::Reference], ColumnKinds::of($rows));
+        // A label over the column (a year) makes it a column of amounts; so does a table without a header row.
+        self::assertSame(
+            [ColumnKind::Text, ColumnKind::Amount, ColumnKind::Amount],
+            ColumnKinds::of([self::row(['', 'Budget', '2030'], true), self::row(['Ertrag', '1’200', '3']), self::row(['Aufwand', '400', '25'])]),
+        );
+        self::assertSame(
+            [ColumnKind::Text, ColumnKind::Amount, ColumnKind::Amount],
+            ColumnKinds::of([self::row(['Ertrag', '1’200', '3']), self::row(['Aufwand', '400', '2'])]),
+        );
         self::assertSame(
             [ColumnKind::Text, ColumnKind::Text, ColumnKind::Text],
             ColumnKinds::of([self::row(['Ertrag', 'offen', '3']), self::row(['Aufwand', 'offen', '2, 3'])]),
