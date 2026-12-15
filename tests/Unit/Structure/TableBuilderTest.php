@@ -891,6 +891,19 @@ final class TableBuilderTest extends TestCase
         self::assertSame(['', 'Kt.', 'F 2029', 'F 2030', 'B'], $this->texts($rows)[0]);
     }
 
+    /** The letter is taken off only when the label before it does not stand over the references itself. */
+    public function testALabelThatStandsOverTheReferencesKeepsItsLetter(): void
+    {
+        $rows = $this->build([
+            $this->row([['Kt.', 283.0, 298.0, true], ['F 2029', 688.0, 726.0, true], ['F 2030 B', 752.0, 800.0, true]]),
+            $this->row([['Verbandsbeiträge', 85.0, 172.0], ['36', 283.0, 296.0], ['0.011', 693.0, 722.0], ['0.011', 757.0, 786.0]]),
+            $this->row([['Arbeitslosenversicherung', 85.0, 211.0], ['36', 283.0, 296.0], ['6.262', 691.0, 722.0], ['6.262', 755.0, 786.0], ['1', 740.0, 799.0, false, false, true]]),
+            $this->row([['Wirtschaft', 85.0, 137.0], ['46', 283.0, 296.0], ['-0.269', 691.0, 722.0], ['-0.269', 755.0, 786.0], ['2', 793.0, 799.0, false, false, true]]),
+        ]);
+
+        self::assertSame(['', 'Kt.', 'F 2029', 'F 2030 B', ''], $this->texts($rows)[0]);
+    }
+
     /** A label that ends in a letter stays whole over a column of values even where references stand beside the table. */
     public function testALabelWithALetterStaysWholeBesideMarkedReferences(): void
     {
