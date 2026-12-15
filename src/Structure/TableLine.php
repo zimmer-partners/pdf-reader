@@ -226,7 +226,7 @@ final readonly class TableLine
     {
         return preg_match(self::REFERENCES_PATTERN, $above) === 1
             && preg_match(self::REST_OF_REFERENCES_PATTERN, $rest) === 1
-            && (str_starts_with($rest, ',') || str_contains($above, ','));
+            && (str_starts_with($rest, ',') || (str_contains($above, ',') && !str_contains($rest, ',')));
     }
 
     /**

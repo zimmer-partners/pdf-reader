@@ -904,6 +904,20 @@ final class TableBuilderTest extends TestCase
         self::assertSame(['', 'Kt.', 'F 2029', 'F 2030 B', ''], $this->texts($rows)[0]);
     }
 
+    /** A decimal under a decimal in the last column of figures is no rest of a list of references. */
+    public function testADecimalUnderADecimalIsNotJoinedAsAListOfReferences(): void
+    {
+        $rows = $this->build([
+            $this->row([['Posten', 85.0, 140.0, true], ['Anzahl', 420.0, 470.0, true], ['Quote', 520.0, 580.0, true]]),
+            $this->row([['Personal', 85.0, 140.0], ['12', 450.0, 470.0], ['12,5', 556.0, 580.0]]),
+            $this->continuation([['3,0', 556.0, 580.0]]),
+            $this->row([['Sachen', 85.0, 140.0], ['14', 450.0, 470.0], ['15,5', 556.0, 580.0]]),
+            $this->row([['Material', 85.0, 140.0], ['15', 450.0, 470.0], ['16,5', 556.0, 580.0]]),
+        ]);
+
+        self::assertStringNotContainsString('12,53,0', implode(' ', array_map(static fn(array $texts): string => implode(' ', $texts), $this->texts($rows))));
+    }
+
     /** A label that ends in a letter stays whole over a column of values even where references stand beside the table. */
     public function testALabelWithALetterStaysWholeBesideMarkedReferences(): void
     {

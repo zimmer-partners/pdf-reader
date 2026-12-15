@@ -493,8 +493,9 @@ final class TableBuilder
     private function cellOfTheReferenceThatBroke(array $cells, LayoutRun $segment): ?int
     {
         foreach ($cells as $anchorIndex => $cell) {
+            // The references stand right of everything else in their row: a decimal in a column of figures is none.
             if ($anchorIndex >= 0 && TableLine::isTheRestOfReferences($cell->text, $segment->text) && abs($cell->left - $segment->left) <= self::ANCHOR_TOLERANCE
-                && $cell->right >= $segment->right) {
+                && $cell->right >= $segment->right && $cell->left >= max(array_map(static fn(LayoutRun $other): float => $other->left, $cells))) {
                 return $anchorIndex;
             }
         }
