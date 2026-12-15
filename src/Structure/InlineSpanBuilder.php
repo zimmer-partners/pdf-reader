@@ -74,23 +74,27 @@ final readonly class InlineSpanBuilder
         }
 
         $plain = '';
+        $length = 0;
         $spans = [];
         $position = 0;
 
         foreach ($matches as $match) {
             [$matched, $offset] = $match[0];
-            $plain .= FootnoteMarker::withoutLoneCharacters(substr($text, $position, $offset - $position));
+            $before = FootnoteMarker::withoutLoneCharacters(substr($text, $position, $offset - $position));
+            $plain .= $before;
+            $length += mb_strlen($before);
 
             $position = $offset + strlen((string) $matched);
-            [$shown, $span, $rest] = $this->readMatch($match, mb_strlen($plain));
+            [$shown, $span, $rest] = $this->readMatch($match, $length);
+            $rest = FootnoteMarker::withoutLoneCharacters($rest);
 
-            $plain .= $shown;
+            // The length is kept, not measured again: measuring the text so far at every match would cost quadratic time.
+            $plain .= $shown . $rest;
+            $length += mb_strlen($shown) + mb_strlen($rest);
 
             if ($span !== null) {
                 $spans[] = $span;
             }
-
-            $plain .= FootnoteMarker::withoutLoneCharacters($rest);
         }
 
         return [$plain . FootnoteMarker::withoutLoneCharacters(substr($text, $position)), $spans];

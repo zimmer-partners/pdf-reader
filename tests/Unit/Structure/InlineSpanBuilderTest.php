@@ -234,6 +234,18 @@ final class InlineSpanBuilderTest extends TestCase
         new InlineSpanBuilder(new Conventions(referencePattern: '(abc', referenceUrlTemplate: '/{number}'));
     }
 
+    public function testAVeryLongTextWithManyMatchesIsSplitInLinearTime(): void
+    {
+        $text = str_repeat('Wort' . FootnoteMarker::encode(1) . ' ', 40_000);
+        $start = microtime(true);
+
+        [$plain, $spans] = (new InlineSpanBuilder())->split($text);
+
+        self::assertCount(40_000, $spans);
+        self::assertSame(200_000, mb_strlen($plain));
+        self::assertLessThan(1.0, microtime(true) - $start);
+    }
+
     private function conventionsWithReferences(): Conventions
     {
         return new Conventions(referencePattern: '\d{2}\.\d{4}\.\d{2}', referenceUrlTemplate: '/read/{number}');
