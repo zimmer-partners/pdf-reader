@@ -82,6 +82,18 @@ final class MarkdownRendererTest extends TestCase
         self::assertStringContainsString('[23.5123.01](</read/23.5123.01>)', $this->renderSpanned($document));
     }
 
+    public function testAMarkerAfterTheSpaceAtTheEndOfACellKeepsTheSpace(): void
+    {
+        $document = new Document(null, [
+            TextBlock::table([new TableRow([new TableCell('Klima' . FootnoteMarker::encode(2) . ', ' . FootnoteMarker::encode(3) . "\n" . FootnoteMarker::encode(4) . ' Rest')])]),
+            TextBlock::footnote(2, '2', 'A'),
+            TextBlock::footnote(3, '3', 'B'),
+            TextBlock::footnote(4, '4', 'C'),
+        ]);
+
+        self::assertStringContainsString('| Klima[^2], [^3]<br>[^4] Rest |', $this->renderSpanned($document));
+    }
+
     private function renderSpanned(Document $document): string
     {
         return (new MarkdownRenderer())->renderDocument(Spans::document(null, $document->blocks));

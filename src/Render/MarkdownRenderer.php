@@ -508,9 +508,17 @@ final readonly class MarkdownRenderer implements Renderer
 
         foreach ($parts === false ? [] : $parts as [$line, $byteOffset]) {
             $start = mb_strlen(substr($cell->text, 0, $byteOffset));
-            $trimmed = $this->trimOuterWhiteSpace($line);
-            $skipped = preg_match('/^[\s\p{Z}]+/u', $line, $leading) === 1 ? mb_strlen($leading[0]) : 0;
-            $lines[] = [$trimmed, $this->spansWithin($cell->spans, $start + $skipped, $start + $skipped + mb_strlen($trimmed))];
+            $end = $start + mb_strlen($line);
+            $inLine = $this->spansWithin($cell->spans, $start, $end);
+            // White space right behind a marker (a zero-width span) belongs to the text: a marker was a character before.
+            $firstKept = $inLine === [] ? PHP_INT_MAX : min(array_map(static fn(InlineSpan $span): int => $span->start, $inLine));
+            $lastKept = $inLine === [] ? 0 : max(array_map(static fn(InlineSpan $span): int => $span->end, $inLine));
+            $skipped = min(preg_match('/^[\s\p{Z}]+/u', $line, $leading) === 1 ? mb_strlen($leading[0]) : 0, $firstKept);
+            $kept = mb_substr($line, $skipped);
+            $trailing = preg_match('/[\s\p{Z}]+$/u', $kept, $tail) === 1 ? mb_strlen($tail[0]) : 0;
+            $keptLength = max(mb_strlen($kept) - $trailing, $lastKept - $skipped);
+            $trimmed = mb_substr($kept, 0, $keptLength);
+            $lines[] = [$trimmed, $this->spansWithin($cell->spans, $start + $skipped, $start + $skipped + $keptLength)];
         }
 
         while ($lines !== [] && $lines[0][0] === '') {
