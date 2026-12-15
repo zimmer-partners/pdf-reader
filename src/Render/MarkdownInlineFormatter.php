@@ -27,20 +27,61 @@ final readonly class MarkdownInlineFormatter
     public function format(string $text, array $spans): string
     {
         $tokens = array_map(
-            static fn(InlineToken $token): InlineToken => $token->kind === InlineTokenKind::PlainText ? InlineToken::plain(str_replace(["\r\n", "\r"], "\n", $token->text)) : $token,
+            static fn(InlineToken $token): InlineToken => $token->kind === InlineTokenKind::PlainText ? InlineToken::plain(str_replace(["\r\n", "\r"], "\n", $token->text))->inStyle($token->bold, $token->italic) : $token,
             InlineTokens::of($text, $spans),
         );
         $markdown = '';
+        $group = '';
+        $groupToken = null;
 
         foreach ($tokens as $position => $token) {
-            $markdown .= match ($token->kind) {
+            if ($groupToken !== null && !$token->hasSameStyleAs($groupToken)) {
+                $markdown .= $this->withEmphasis($group, $groupToken);
+                $group = '';
+                $groupToken = null;
+            }
+
+            $written = match ($token->kind) {
                 InlineTokenKind::PlainText => $this->formatPlainText($token, $tokens[$position - 1] ?? null, $tokens[$position + 1] ?? null),
                 InlineTokenKind::FootnoteReference => $this->formatFootnoteReference((int) $token->footnoteNumber),
                 InlineTokenKind::Link => '[' . MarkdownText::escape($token->text) . '](<' . MarkdownText::encodeLinkTarget((string) $token->target) . '>)',
             };
+
+            // A footnote marker is written outside emphasis; it ends the group of its neighbours.
+            if ($token->kind === InlineTokenKind::FootnoteReference) {
+                $markdown .= $this->withEmphasis($group, $groupToken) . $written;
+                $group = '';
+                $groupToken = null;
+                continue;
+            }
+
+            $group .= $written;
+            $groupToken = $token;
         }
 
-        return MarkdownText::protectLineStarts($markdown);
+        return MarkdownText::protectLineStarts($markdown . $this->withEmphasis($group, $groupToken));
+    }
+
+    /**
+     * Neighbouring pieces of one style are written between one pair of marks; white space at the edges of the group
+     * stays outside the marks (`**b **c` would not be emphasis), a group of nothing but white space has no marks.
+     */
+    private function withEmphasis(string $markdown, ?InlineToken $style): string
+    {
+        if ($style === null || !$style->hasStyle()) {
+            return $markdown;
+        }
+
+        preg_match('/^([\s\p{Z}]*)(.*?)([\s\p{Z}]*)$/su', $markdown, $parts);
+        [, $before, $inner, $after] = $parts + [1 => '', 2 => $markdown, 3 => ''];
+
+        if ($inner === '') {
+            return $markdown;
+        }
+
+        $marks = $style->bold && $style->italic ? '***' : ($style->bold ? '**' : '*');
+
+        return $before . $marks . $inner . $marks . $after;
     }
 
     /**

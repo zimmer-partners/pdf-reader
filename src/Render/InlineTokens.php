@@ -10,15 +10,16 @@ use PdfReader\Document\PageMarks;
 
 /**
  * Turns the plain text of a block and its spans back into the pieces that the formatters write: plain text between
- * the spans, links with the text that is shown and footnote references. Spans of a kind that the renderers do not
- * write yet are ignored; their text stays part of the plain text around them.
+ * the spans, links with the text that is shown and footnote references. Bold and italic spans give the pieces
+ * of plain text and links their style; spans of a kind that the renderers do not know are ignored, their text stays part
+ * of the plain text around them.
  *
  * @internal Helper of the renderers, not part of the public API.
  */
 final class InlineTokens
 {
     /**
-     * @param list<InlineSpan> $spans in text order, not overlapping
+     * @param list<InlineSpan> $spans by start, the longer first; emphasis spans may contain the others
      *
      * @return list<InlineToken>
      */
@@ -33,38 +34,91 @@ final class InlineTokens
         $cut = static fn(int $from, int $to): string => $characters === null
             ? substr($text, $from, $to - $from)
             : implode('', array_slice($characters, $from, $to - $from));
-        $tokens = [];
+        /** @var list<array{InlineToken, int, int}> $placed the tokens with the range of the text they show */
+        $placed = [];
+        $emphasis = [];
         $position = 0;
 
         foreach ($spans as $span) {
-            if ($span->kind === InlineSpanKind::Footnote) {
-                self::addGap($tokens, $cut, $position, $span->start);
-                $tokens[] = InlineToken::footnote((int) $span->target);
+            if ($span->kind->isEmphasis()) {
+                $emphasis[] = $span;
+            } elseif ($span->kind === InlineSpanKind::Footnote) {
+                self::addGap($placed, $cut, $position, $span->start);
+                $placed[] = [InlineToken::footnote((int) $span->target), $span->start, $span->start];
                 $position = $span->end;
             } elseif ($span->kind === InlineSpanKind::Page) {
-                self::addGap($tokens, $cut, $position, $span->start);
-                $tokens[] = InlineToken::link('#' . PageMarks::anchorOf((string) $span->target), $cut($span->start, $span->end));
+                self::addGap($placed, $cut, $position, $span->start);
+                $placed[] = [InlineToken::link('#' . PageMarks::anchorOf((string) $span->target), $cut($span->start, $span->end)), $span->start, $span->end];
                 $position = $span->end;
             } elseif ($span->kind->isLink()) {
-                self::addGap($tokens, $cut, $position, $span->start);
-                $tokens[] = InlineToken::link((string) $span->target, $cut($span->start, $span->end));
+                self::addGap($placed, $cut, $position, $span->start);
+                $placed[] = [InlineToken::link((string) $span->target, $cut($span->start, $span->end)), $span->start, $span->end];
                 $position = $span->end;
             }
         }
 
-        self::addGap($tokens, $cut, $position, $characters === null ? strlen($text) : count($characters));
+        self::addGap($placed, $cut, $position, $characters === null ? strlen($text) : count($characters));
+
+        return $emphasis === [] ? array_column($placed, 0) : self::withEmphasis($placed, $emphasis, $cut);
+    }
+
+    /**
+     * Cuts the plain text and the links at every edge of an emphasis span and gives each piece its style.
+     *
+     * @param list<array{InlineToken, int, int}> $placed
+     * @param list<InlineSpan>                   $emphasis
+     * @param callable(int, int): string         $cut
+     *
+     * @return list<InlineToken>
+     */
+    private static function withEmphasis(array $placed, array $emphasis, callable $cut): array
+    {
+        $edges = [];
+
+        foreach ($emphasis as $span) {
+            $edges[$span->start] = $span->start;
+            $edges[$span->end] = $span->end;
+        }
+        sort($edges);
+
+        $tokens = [];
+
+        foreach ($placed as [$token, $start, $end]) {
+            if ($token->kind === InlineTokenKind::FootnoteReference) {
+                $tokens[] = $token;
+                continue;
+            }
+
+            $from = $start;
+
+            foreach ([...array_filter($edges, static fn(int $edge): bool => $edge > $start && $edge < $end), $end] as $to) {
+                $bold = self::isCovered($emphasis, InlineSpanKind::Bold, $from, $to);
+                $italic = self::isCovered($emphasis, InlineSpanKind::Italic, $from, $to);
+                $piece = $token->kind === InlineTokenKind::Link ? InlineToken::link((string) $token->target, $cut($from, $to)) : InlineToken::plain($cut($from, $to));
+                $tokens[] = $piece->inStyle($bold, $italic);
+                $from = $to;
+            }
+        }
 
         return $tokens;
     }
 
     /**
-     * @param list<InlineToken>            $tokens the tokens so far, by reference (a copy per gap would cost quadratic time)
-     * @param callable(int, int): string   $cut
+     * @param list<InlineSpan> $emphasis
      */
-    private static function addGap(array &$tokens, callable $cut, int $from, int $to): void
+    private static function isCovered(array $emphasis, InlineSpanKind $kind, int $from, int $to): bool
+    {
+        return array_any($emphasis, static fn(InlineSpan $span): bool => $span->kind === $kind && $span->start <= $from && $span->end >= $to);
+    }
+
+    /**
+     * @param list<array{InlineToken, int, int}> $placed the tokens so far, by reference (a copy per gap would cost quadratic time)
+     * @param callable(int, int): string         $cut
+     */
+    private static function addGap(array &$placed, callable $cut, int $from, int $to): void
     {
         if ($to > $from) {
-            $tokens[] = InlineToken::plain($cut($from, $to));
+            $placed[] = [InlineToken::plain($cut($from, $to)), $from, $to];
         }
     }
 }

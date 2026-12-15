@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Render;
 
 use PdfReader\Document\FootnoteMarker;
+use PdfReader\Document\InlineSpan;
+use PdfReader\Document\InlineSpanKind;
 use PdfReader\Render\MarkdownInlineFormatter;
 use PdfReader\Structure\InlineSpanBuilder;
 use PdfReader\Tests\Support\Spans;
@@ -114,5 +116,34 @@ final class MarkdownInlineFormatterTest extends TestCase
         [$plain, $spans] = (new InlineSpanBuilder(Spans::documentNumbers()))->split($text);
 
         return (new MarkdownInlineFormatter($footnoteNumbers))->format($plain, $spans);
+    }
+
+    public function testBoldAndItalicPartsAreWrittenBetweenMarks(): void
+    {
+        $formatter = new MarkdownInlineFormatter([]);
+
+        self::assertSame('a **b** c', $formatter->format('a b c', [new InlineSpan(2, 3, InlineSpanKind::Bold)]));
+        self::assertSame('a *b* c', $formatter->format('a b c', [new InlineSpan(2, 3, InlineSpanKind::Italic)]));
+        self::assertSame('***a***', $formatter->format('a', [new InlineSpan(0, 1, InlineSpanKind::Bold), new InlineSpan(0, 1, InlineSpanKind::Italic)]));
+    }
+
+    public function testWhiteSpaceAtTheEdgesOfEmphasisStaysOutsideTheMarks(): void
+    {
+        $formatter = new MarkdownInlineFormatter([]);
+
+        self::assertSame('a **b**  c', $formatter->format('a b  c', [new InlineSpan(2, 4, InlineSpanKind::Bold)]));
+        self::assertSame('a   b', $formatter->format('a   b', [new InlineSpan(1, 4, InlineSpanKind::Bold)]));
+    }
+
+    public function testAFootnoteMarkerAndALinkInsideBold(): void
+    {
+        $formatter = new MarkdownInlineFormatter([1 => true]);
+        $markdown = $formatter->format('Siehe www.bs.ch hier', [
+            new InlineSpan(0, 15, InlineSpanKind::Bold),
+            new InlineSpan(5, 5, InlineSpanKind::Footnote, '1'),
+            new InlineSpan(6, 15, InlineSpanKind::Url, 'https://www.bs.ch'),
+        ]);
+
+        self::assertSame('**Siehe**[^1] **[www.bs.ch](<https://www.bs.ch>)** hier', $markdown);
     }
 }

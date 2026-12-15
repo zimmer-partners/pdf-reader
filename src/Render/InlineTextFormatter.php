@@ -8,7 +8,7 @@ use PdfReader\Document\InlineSpan;
 
 /**
  * Turns the plain text of a block and its spans into HTML (footnotes, web addresses, e-mail addresses, DOI and project
- * references; InlineTokens cuts the text into pieces) and this class writes them as HTML:
+ * references, bold and italic parts of a cell; InlineTokens cuts the text into pieces) and this class writes them as HTML:
  * footnote markers become raised links to their footnote, addresses become links. Every piece is escaped, so nothing of
  * the text reaches the page unescaped and links never nest.
  *
@@ -35,16 +35,49 @@ final class InlineTextFormatter
     public function format(string $text, array $spans): string
     {
         $html = '';
+        $group = '';
+        $groupToken = null;
 
         foreach (InlineTokens::of($text, $spans) as $token) {
-            $html .= match ($token->kind) {
+            if ($groupToken !== null && !$token->hasSameStyleAs($groupToken)) {
+                $html .= $this->withEmphasis($group, $groupToken);
+                $group = '';
+                $groupToken = null;
+            }
+
+            $written = match ($token->kind) {
                 InlineTokenKind::PlainText => Html::escape($token->text),
                 InlineTokenKind::FootnoteReference => $this->renderFootnoteReference((int) $token->footnoteNumber),
                 InlineTokenKind::Link => $this->link((string) $token->target, $token->text),
             };
+
+            // A footnote marker is written outside emphasis; it ends the group of its neighbours.
+            if ($token->kind === InlineTokenKind::FootnoteReference) {
+                $html .= $this->withEmphasis($group, $groupToken) . $written;
+                $group = '';
+                $groupToken = null;
+                continue;
+            }
+
+            $group .= $written;
+            $groupToken = $token;
         }
 
-        return $html;
+        return $html . $this->withEmphasis($group, $groupToken);
+    }
+
+    /**
+     * Neighbouring pieces of one style are written in one tag, bold outside italic.
+     */
+    private function withEmphasis(string $html, ?InlineToken $style): string
+    {
+        if ($style === null || $html === '') {
+            return $html;
+        }
+
+        $html = $style->italic ? '<em>' . $html . '</em>' : $html;
+
+        return $style->bold ? '<strong>' . $html . '</strong>' : $html;
     }
 
     public function hasReferenced(int $footnoteNumber): bool

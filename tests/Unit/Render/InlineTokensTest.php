@@ -34,16 +34,19 @@ final class InlineTokensTest extends TestCase
         self::assertSame(2, $tokens[3]->footnoteNumber);
     }
 
-    public function testKindsWithoutRenderingAreIgnoredAndOffsetsCountCharacters(): void
+    public function testOffsetsCountCharacters(): void
     {
         $tokens = InlineTokens::of('Grüße fett www.bs.ch', [
             new InlineSpan(6, 10, InlineSpanKind::Bold),
             new InlineSpan(11, 20, InlineSpanKind::Url, 'https://www.bs.ch'),
         ]);
 
-        self::assertCount(2, $tokens);
-        self::assertSame('Grüße fett ', $tokens[0]->text);
-        self::assertSame('www.bs.ch', $tokens[1]->text);
+        self::assertCount(4, $tokens);
+        self::assertSame('Grüße ', $tokens[0]->text);
+        self::assertTrue($tokens[1]->bold);
+        self::assertSame('fett', $tokens[1]->text);
+        self::assertFalse($tokens[2]->hasStyle());
+        self::assertSame('www.bs.ch', $tokens[3]->text);
     }
 
     public function testTextWithoutSpansIsOnePlainTokenAndEmptyTextHasNone(): void

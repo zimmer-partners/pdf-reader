@@ -573,7 +573,15 @@ final readonly class MarkdownRenderer implements Renderer
         $inside = [];
 
         foreach ($spans as $span) {
-            if ($span->start >= $from && $span->end <= $to) {
+            if ($span->kind->isEmphasis()) {
+                // Emphasis that goes over a line break is written on each of the lines.
+                $start = max($span->start, $from);
+                $end = min($span->end, $to);
+
+                if ($end > $start) {
+                    $inside[] = new InlineSpan($start - $from, $end - $from, $span->kind);
+                }
+            } elseif ($span->start >= $from && $span->end <= $to) {
                 $inside[] = new InlineSpan($span->start - $from, $span->end - $from, $span->kind, $span->target);
             }
         }

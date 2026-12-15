@@ -649,4 +649,13 @@ final class MarkdownRendererTest extends TestCase
 
         self::assertStringContainsString('abc<br>[^1]', (new MarkdownRenderer())->renderDocument($document));
     }
+
+    public function testEmphasisOverALineBreakOfACellIsWrittenPerLine(): void
+    {
+        $document = new Document(null, [TextBlock::table([
+            new TableRow([new TableCell("a b\nc d", spans: [new InlineSpan(2, 5, InlineSpanKind::Bold)])]),
+        ])]);
+
+        self::assertStringContainsString('a **b**<br>**c** d', (new MarkdownRenderer())->renderDocument($document));
+    }
 }

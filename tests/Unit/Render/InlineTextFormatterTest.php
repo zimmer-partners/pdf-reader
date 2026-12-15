@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Render;
 
 use PdfReader\Document\FootnoteMarker;
+use PdfReader\Document\InlineSpan;
+use PdfReader\Document\InlineSpanKind;
 use PdfReader\Render\InlineTextFormatter;
 use PdfReader\Structure\InlineSpanBuilder;
 use PdfReader\Tests\Support\Spans;
@@ -304,5 +306,33 @@ final class InlineTextFormatterTest extends TestCase
         [$plain, $spans] = (new InlineSpanBuilder(Spans::documentNumbers()))->split($text);
 
         return $formatter->format($plain, $spans);
+    }
+
+    public function testBoldAndItalicPartsAreWrittenInTagsWithBoldOutside(): void
+    {
+        $formatter = new InlineTextFormatter('');
+
+        self::assertSame('a <strong>b</strong> c', $formatter->format('a b c', [new InlineSpan(2, 3, InlineSpanKind::Bold)]));
+        self::assertSame(
+            '<strong>a </strong><strong><em>b</em></strong> c',
+            $formatter->format('a b c', [new InlineSpan(0, 3, InlineSpanKind::Bold), new InlineSpan(2, 3, InlineSpanKind::Italic)]),
+        );
+        self::assertSame(
+            '<strong><em>a</em></strong>',
+            $formatter->format('a', [new InlineSpan(0, 1, InlineSpanKind::Bold), new InlineSpan(0, 1, InlineSpanKind::Italic)]),
+        );
+    }
+
+    public function testALinkInsideBoldAndAFootnoteMarkerOutsideIt(): void
+    {
+        $formatter = new InlineTextFormatter('', [1 => '1']);
+        $html = $formatter->format('Siehe www.bs.ch hier', [
+            new InlineSpan(0, 15, InlineSpanKind::Bold),
+            new InlineSpan(5, 5, InlineSpanKind::Footnote, '1'),
+            new InlineSpan(6, 15, InlineSpanKind::Url, 'https://www.bs.ch'),
+        ]);
+
+        self::assertStringStartsWith('<strong>Siehe</strong><sup>', $html);
+        self::assertStringEndsWith('</sup><strong> <a href="https://www.bs.ch">www.bs.ch</a></strong> hier', $html);
     }
 }
