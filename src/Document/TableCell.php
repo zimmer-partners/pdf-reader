@@ -73,6 +73,11 @@ final readonly class TableCell
             return null;
         }
 
+        // The spans are valid for the text as toArray wrote it, without symbol font characters: with such characters left they would not fit.
+        if ($spans !== [] && SymbolFontCharacters::remove($data['text']) !== $data['text']) {
+            return null;
+        }
+
         return new self($data['text'], $alignment, $data['bold'], $data['italic'], $data['indent'], $spans);
     }
 }

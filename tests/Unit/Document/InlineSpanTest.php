@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Document;
 
+use PdfReader\Document\BlockKind;
 use PdfReader\Document\Document;
 use PdfReader\Document\InlineSpan;
 use PdfReader\Document\InlineSpanKind;
@@ -68,5 +69,62 @@ final class InlineSpanTest extends TestCase
 
         self::assertFalse((new TableCell('', spans: [$marker]))->isEmpty());
         self::assertTrue((new TableCell(''))->isEmpty());
+    }
+
+    public function testRawDataWithATextThatStillHasSymbolFontCharactersIsRefusedNotThrown(): void
+    {
+        $span = ['start' => 6, 'end' => 6, 'kind' => 'footnote', 'target' => '1'];
+        $text = "\u{F0B7} abc\n";
+
+        self::assertNull(TableCell::fromArray(['text' => $text, 'alignment' => 'left', 'bold' => false, 'italic' => false, 'indent' => 0, 'spans' => [$span]]));
+        self::assertNull(TextBlock::fromArray(['kind' => 'paragraph', 'text' => $text, 'spans' => [$span]]));
+        self::assertNull(Document::fromArray(['schemaVersion' => Document::SCHEMA_VERSION, 'title' => null, 'blocks' => [['kind' => 'paragraph', 'text' => $text, 'spans' => [$span]]]]));
+    }
+
+    public function testASpanOfAnImpossibleShapeIsRefused(): void
+    {
+        $shapes = [
+            [0, 1, InlineSpanKind::Footnote, '1'],
+            [0, 0, InlineSpanKind::Footnote, null],
+            [0, 0, InlineSpanKind::Footnote, 'abc'],
+            [0, 0, InlineSpanKind::Footnote, '0'],
+            [0, 0, InlineSpanKind::Footnote, '1.5'],
+            [0, 0, InlineSpanKind::Url, 'https://x.ch'],
+            [0, 3, InlineSpanKind::Url, null],
+            [0, 3, InlineSpanKind::Email, ''],
+            [0, 3, InlineSpanKind::Doi, null],
+            [0, 3, InlineSpanKind::Reference, ''],
+        ];
+
+        foreach ($shapes as [$start, $end, $kind, $target]) {
+            try {
+                new InlineSpan($start, $end, $kind, $target);
+                self::fail('accepted: ' . $kind->value . ' ' . var_export($target, true));
+            } catch (\InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+
+            self::assertNull(InlineSpan::fromArray(['start' => $start, 'end' => $end, 'kind' => $kind->value, 'target' => $target]));
+        }
+    }
+
+    public function testABlockOfAKindWithoutSpansRefusesThem(): void
+    {
+        $marker = new InlineSpan(0, 0, InlineSpanKind::Footnote, '1');
+
+        foreach ([BlockKind::Heading, BlockKind::TableOfContents, BlockKind::Table, BlockKind::FigureHint, BlockKind::GraphicHint] as $kind) {
+            try {
+                new TextBlock($kind, 'x', spans: [$marker]);
+                self::fail('accepted: ' . $kind->value);
+            } catch (\InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function testABlockRefusesSpansOutsideItsText(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new TextBlock(BlockKind::Paragraph, 'ab', spans: [new InlineSpan(0, 5, InlineSpanKind::Url, 'x')]);
     }
 }

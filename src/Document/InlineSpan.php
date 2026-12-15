@@ -14,7 +14,8 @@ use InvalidArgumentException;
 final readonly class InlineSpan
 {
     /**
-     * @throws InvalidArgumentException when the range is negative or `end` lies before `start`
+     * @throws InvalidArgumentException when the range is negative or `end` lies before `start`, a footnote marker has
+     *                                  a width or no whole number from 1 as target, or a link has no width or no target
      */
     public function __construct(
         public int $start,
@@ -22,8 +23,8 @@ final readonly class InlineSpan
         public InlineSpanKind $kind,
         public ?string $target = null,
     ) {
-        if ($start < 0 || $end < $start) {
-            throw new InvalidArgumentException(sprintf('The span range %d to %d is not valid.', $start, $end));
+        if (!self::isValidShape($start, $end, $kind, $target)) {
+            throw new InvalidArgumentException(sprintf('The span %s from %d to %d with target %s is not valid.', $kind->value, $start, $end, var_export($target, true)));
         }
     }
 
@@ -47,11 +48,25 @@ final readonly class InlineSpan
             return null;
         }
 
-        if ($data['start'] < 0 || $data['end'] < $data['start']) {
+        if (!self::isValidShape($data['start'], $data['end'], $kind, $target)) {
             return null;
         }
 
         return new self($data['start'], $data['end'], $kind, $target);
+    }
+
+    /** The range, and for a footnote marker (zero-width, a whole number from 1) and a link (not empty, with a target) what the renderers rely on. */
+    private static function isValidShape(int $start, int $end, InlineSpanKind $kind, ?string $target): bool
+    {
+        if ($start < 0 || $end < $start) {
+            return false;
+        }
+
+        if ($kind === InlineSpanKind::Footnote) {
+            return $start === $end && $target !== null && preg_match('/^[1-9]\d{0,17}$/', $target) === 1;
+        }
+
+        return !$kind->isLink() || ($end > $start && $target !== null && $target !== '');
     }
 
     /**

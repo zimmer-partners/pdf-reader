@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PdfReader\Document;
 
+use InvalidArgumentException;
+
 /**
  * One block of the reflowed text: a heading, a paragraph, a table of contents, a list item, a footnote, a table, or the
  * hint at figures (images) or graphics (vector drawings) of a PDF page. Plain text, escaped when it is rendered; the
@@ -26,7 +28,9 @@ final readonly class TextBlock
      * @param list<TableRow> $rows    only for tables
      * @param ?int           $count   only for figure and graphic hints: the number of figures or graphics
      * @param bool           $quoted  only for paragraphs and list items: the block is part of a quoted text
-     * @param list<InlineSpan> $spans the footnotes and links of the text (plain text without markers); none for headings and a table of contents
+     * @param list<InlineSpan> $spans the footnotes and links of the text (plain text without markers); only for paragraphs, list items and footnotes
+     *
+     * @throws InvalidArgumentException when the spans do not fit the text or the kind has none
      */
     public function __construct(
         public BlockKind $kind,
@@ -40,7 +44,20 @@ final readonly class TextBlock
         public ?int $count = null,
         public bool $quoted = false,
         public array $spans = [],
-    ) {}
+    ) {
+        if ($spans !== [] && !$this->canCarrySpans()) {
+            throw new InvalidArgumentException(sprintf('A block of the kind %s has no spans.', $kind->value));
+        }
+
+        if (!InlineSpan::areValidFor($text, $spans)) {
+            throw new InvalidArgumentException('The spans of a block must not overlap and must lie inside its text.');
+        }
+    }
+
+    private function canCarrySpans(): bool
+    {
+        return $this->kind === BlockKind::Paragraph || $this->kind === BlockKind::ListItem || $this->kind === BlockKind::Footnote;
+    }
 
     /**
      * The same block as part of a quote. Only paragraphs and list items can be quoted; every other block stays as it is.
@@ -196,6 +213,12 @@ final readonly class TextBlock
         }
 
         $spans = self::spansFromArray($kind, $data['text'], $data);
+
+        // toArray writes a text without symbol font characters and the spans are valid for that text only; a text that
+        // still has some (data of a cache before schema 2) is cleaned when it has no spans, else refused.
+        if ($spans !== null && $spans !== [] && SymbolFontCharacters::remove($data['text']) !== $data['text']) {
+            return null;
+        }
 
         if ($spans === null) {
             return null;
