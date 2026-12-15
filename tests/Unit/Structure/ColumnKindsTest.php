@@ -127,4 +127,31 @@ final class ColumnKindsTest extends TestCase
         self::assertSame([ColumnKind::Text, ColumnKind::Amount], ColumnKinds::of([self::row(['a', '1’617’025']), self::row(['b', '617’025'])]));
         self::assertSame([ColumnKind::Text, ColumnKind::Amount], ColumnKinds::of([self::row(['a', '1.5']), self::row(['b', '12'])]));
     }
+
+    public function testAMarkerCellKeepsAPercentColumnPercentAndGetsNoValue(): void
+    {
+        $rows = [self::row(['a', '12,3 %']), self::row(['b', '&gt;100%']), self::row(['c', '<-100.0%']), self::row(['d', '8.1%'])];
+
+        self::assertSame([ColumnKind::Text, ColumnKind::Percent], ColumnKinds::of($rows));
+
+        $block = (new \PdfReader\Structure\TableSemantics())->block(\PdfReader\Document\TextBlock::table($rows));
+        self::assertNull($block->rows[1]->cells[1]->value);
+        self::assertNotNull($block->rows[0]->cells[1]->value);
+    }
+
+    public function testAMarkerCellKeepsAnAmountColumnAmountButNeverCountsAsFilled(): void
+    {
+        self::assertSame([ColumnKind::Text, ColumnKind::Amount], ColumnKinds::of([self::row(['a', '1’200']), self::row(['b', 'n.a.']), self::row(['c', '300'])]));
+        self::assertSame([ColumnKind::Text, ColumnKind::Text], ColumnKinds::of([self::row(['a', '1’200']), self::row(['b', 'k.A.']), self::row(['c', 'x'])]));
+    }
+
+    public function testAColumnOfOnlyMarkersIsText(): void
+    {
+        self::assertSame([ColumnKind::Text, ColumnKind::Text], ColumnKinds::of([self::row(['a', 'n.a.']), self::row(['b', 'n.v.']), self::row(['c', 'X'])]));
+    }
+
+    public function testARealWordStillMakesTheColumnText(): void
+    {
+        self::assertSame([ColumnKind::Text, ColumnKind::Text], ColumnKinds::of([self::row(['a', '1’200']), self::row(['b', 'offen']), self::row(['c', '300'])]));
+    }
 }
