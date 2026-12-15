@@ -34,6 +34,7 @@ final readonly class Conventions
      * @param string       $millionWord          follows an amount ("0.5 Mio."); its final dot is optional in the text
      * @param list<string> $pageNumberDashes     dashes that may enclose a page number on both sides, the same one on each ("- 12 -"); read by the page number analysis only
      * @param list<string> $pageReferencePatterns how the text names a printed page ("siehe Seite 16"; none by default, GERMAN_PAGE_REFERENCE is one to choose), each pattern with a group named `page` that holds the number, written like the business number pattern; the text of the whole match is the link; a reference to a page the document does not print stays text
+     * @param bool         $bracketedAmountsAreNegative whether an amount in brackets ("(1,5)") is a negative number; by default it is a former value and has no number value
      * @param ?string      $referencePattern     a project reference in the text, for example a business number that links to its page; written like the business number pattern (no group named marker, web, doiReference, doi, email or reference, no call of a group by name or number, no `~`, no match of the empty text)
      * @param ?string      $referenceUrlTemplate the URL of a reference, with `{number}` where the match goes; set together with the pattern or not at all
      *
@@ -55,6 +56,7 @@ final readonly class Conventions
         public ?string $referencePattern = null,
         public ?string $referenceUrlTemplate = null,
         public array $pageReferencePatterns = [],
+        public bool $bracketedAmountsAreNegative = false,
     ) {
         $this->check(self::isUtf8([$pageWord, $defaultContentsTitle, $businessNumberPattern, $millionWord, ...$pageOfWords, ...$contentsTitles, ...$thousandsSeparators, ...$currencyWords, ...$currencyPrefixWords, ...$pageNumberDashes, ...$pageReferencePatterns, ...array_filter([$referencePattern, $referenceUrlTemplate], static fn(?string $value): bool => $value !== null)]), 'all words (valid UTF-8)');
         $this->check($pageWord !== '', 'pageWord');
@@ -108,6 +110,11 @@ final readonly class Conventions
         // Added in 4.0.0: left out while it has its default, so that the fingerprint of every earlier set of conventions stays the same.
         if ($values['pageReferencePatterns'] === []) {
             unset($values['pageReferencePatterns']);
+        }
+
+        // Added in 4.0.0: left out while it has its default, so that the fingerprint of every earlier set of conventions stays the same.
+        if ($values['bracketedAmountsAreNegative'] === false) {
+            unset($values['bracketedAmountsAreNegative']);
         }
 
         // Added after 1.3.0: left out while it has its default, so that the fingerprint of every earlier set of conventions stays the same.
