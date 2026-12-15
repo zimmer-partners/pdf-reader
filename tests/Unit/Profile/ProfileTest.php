@@ -98,16 +98,16 @@ final class ProfileTest extends TestCase
         $profile = Profile::standard();
 
         self::assertSame('standard', $profile->name);
-        self::assertSame('15', $profile->version);
+        self::assertSame('16', $profile->version);
     }
 
     public function testTheStandardProfileCarriesTheDefaultConventionsAndKeepsItsVersion(): void
     {
         $profile = Profile::standard();
 
-        self::assertSame('15', $profile->version);
+        self::assertSame('16', $profile->version);
         self::assertEquals(new Conventions(), $profile->conventions);
-        self::assertSame('15', Profile::standard(new Conventions())->version);
+        self::assertSame('16', Profile::standard(new Conventions())->version);
     }
 
     public function testOtherConventionsGiveTheStandardProfileAVersionOfTheirOwn(): void
