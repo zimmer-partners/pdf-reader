@@ -85,7 +85,8 @@ final class TableBuilder
 
         // As many rows as can be placed by their labels; the rows below them must line up.
         for ($placedRows = $isBoldWithoutLabelRows ? 1 : $labelRows; $placedRows >= 0; --$placedRows) {
-            $rows = $this->buildWithPlacedRows($lines, $rowLines, $tabularRows, $placedRows, $isBoldRowOfFigures);
+            $rows = $this->buildWithTabLettersOverReferences($lines, $placedRows, $isBoldRowOfFigures)
+                ?? $this->buildWithPlacedRows($lines, $rowLines, $tabularRows, $placedRows, $isBoldRowOfFigures);
 
             if ($rows !== null) {
                 return $rows;
@@ -96,15 +97,67 @@ final class TableBuilder
     }
 
     /**
+     * The same attempt with the tab letter of the header taken off ("F 2030 B"), when it stands over footnote
+     * references in the margin: the letter heads their column.
+     *
+     * @param non-empty-list<TableLine> $lines
+     *
+     * @return ?non-empty-list<TableRow> null when no letter stands over the references or the attempt fails
+     */
+    private function buildWithTabLettersOverReferences(array $lines, int $headerRows, bool $isFirstRowOfFigures): ?array
+    {
+        $extents = array_filter(array_map(static fn(TableLine $line): ?array => $line->marginReferenceExtent(), $lines));
+
+        if ($headerRows === 0 || $extents === []) {
+            return null;
+        }
+
+        $referenceExtent = [min(array_column($extents, 0)), max(array_column($extents, 1))];
+        /** @var array<int, string> $tabLetters row index => the letter */
+        $tabLetters = [];
+        $row = 0;
+
+        foreach ($lines as $position => $line) {
+            if ($line->isContinuation) {
+                continue;
+            }
+
+            if ($row >= $headerRows) {
+                break;
+            }
+
+            $split = $this->header->withoutTabLetterOverReferences($line, $referenceExtent);
+
+            if ($split !== null) {
+                $lines[$position] = $split[0];
+                $tabLetters[$row] = $split[1];
+            }
+
+            ++$row;
+        }
+
+        if ($tabLetters === []) {
+            return null;
+        }
+
+        $rowLines = array_values(array_filter($lines, static fn(TableLine $line): bool => !$line->isContinuation));
+        \assert($rowLines !== []);
+        $tabularRows = array_values(array_filter($rowLines, static fn(TableLine $line): bool => $line->isTabularRow()));
+
+        return $this->buildWithPlacedRows($lines, $rowLines, $tabularRows, $headerRows, $isFirstRowOfFigures, $tabLetters);
+    }
+
+    /**
      * @param non-empty-list<TableLine> $lines
      * @param non-empty-list<TableLine> $rowLines
      * @param list<TableLine>           $tabularRows
      * @param int                       $headerRows   the leading rows that are placed by their labels, not at anchors
      * @param bool                      $isFirstRowOfFigures whether the one row placed is a bold row of figures
+     * @param array<int, string>        $tabLetters          header row index => the tab letter taken off it, which heads the references
      *
      * @return ?non-empty-list<TableRow>
      */
-    private function buildWithPlacedRows(array $lines, array $rowLines, array $tabularRows, int $headerRows, bool $isFirstRowOfFigures): ?array
+    private function buildWithPlacedRows(array $lines, array $rowLines, array $tabularRows, int $headerRows, bool $isFirstRowOfFigures, array $tabLetters = []): ?array
     {
         // A bold first row with further lines is a header or nothing.
         if ($headerRows === 0 && $this->isBold($rowLines[0]) && $this->hasContinuations($lines)) {
@@ -246,10 +299,15 @@ final class TableBuilder
             return null;
         }
 
+        // A letter taken off a row that is no header row would be lost.
+        if (array_any(array_keys($tabLetters), static fn(int $row): bool => $row >= $markedRows)) {
+            return null;
+        }
+
         $alignments = $this->alignments($bodyRows, $columns, $joinedColumnsOfAmounts);
 
         return $this->accountNumbers->apply(
-            $this->withReferenceColumn($this->rows($cellsByRow, $alignments, $labelIndents ?? [], $markedRows), $referencesByRow),
+            $this->withReferenceColumn($this->rows($cellsByRow, $alignments, $labelIndents ?? [], $markedRows), $referencesByRow, $tabLetters),
         );
     }
 
@@ -409,17 +467,18 @@ final class TableBuilder
      *
      * @param non-empty-list<TableRow>  $rows
      * @param array<int, list<string>> $referencesByRow
+     * @param array<int, string>       $tabLetters      header row index => the heading of the column
      *
      * @return non-empty-list<TableRow>
      */
-    private function withReferenceColumn(array $rows, array $referencesByRow): array
+    private function withReferenceColumn(array $rows, array $referencesByRow, array $tabLetters = []): array
     {
         if ($referencesByRow === []) {
             return $rows;
         }
 
         return array_map(static fn(int $rowIndex, TableRow $row): TableRow => new TableRow(
-            [...$row->cells, new TableCell(implode(' ', $referencesByRow[$rowIndex] ?? []), CellAlignment::Left)],
+            [...$row->cells, new TableCell($tabLetters[$rowIndex] ?? implode(' ', $referencesByRow[$rowIndex] ?? []), CellAlignment::Left, $row->header && isset($tabLetters[$rowIndex]))],
             $row->header,
         ), array_keys($rows), $rows);
     }

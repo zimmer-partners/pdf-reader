@@ -154,6 +154,28 @@ final readonly class TableLine
     }
 
     /**
+     * The extent of the footnote references that the layout reader marked in the margin of this line.
+     *
+     * @return ?array{float, float} left and right edge, null when the line has none
+     */
+    public function marginReferenceExtent(): ?array
+    {
+        $runs = array_filter(self::lineOf($this->item)->runs, static fn(LayoutRun $run): bool => $run->isMarginReference);
+
+        return $runs === [] ? null : [min(array_map(static fn(LayoutRun $run): float => $run->left, $runs)), max(array_map(static fn(LayoutRun $run): float => $run->right, $runs))];
+    }
+
+    /**
+     * The same line with other segments (a tab letter taken off the header).
+     *
+     * @param non-empty-list<LayoutRun> $segments
+     */
+    public function withSegments(array $segments): self
+    {
+        return new self($this->position, $this->item, $segments, $this->isContinuation, $this->trailingReference);
+    }
+
+    /**
      * Whether the line carries a footnote reference in the margin, marked by the layout reader or taken from its last
      * segment.
      */

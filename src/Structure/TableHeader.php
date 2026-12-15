@@ -227,6 +227,50 @@ final readonly class TableHeader
     }
 
     /**
+     * The tab letter of a header row that stands over the footnote references in the margin ("F 2030 B"): the layout
+     * reader marks those references, so they are no column of the body and the letter would stay with the year. The
+     * letter is taken off the row when it lies over the references and the label before it does not; the references
+     * get it as the heading of their column.
+     *
+     * @param array{float, float} $referenceExtent left and right edge of the marked references of the table
+     *
+     * @return ?array{TableLine, string} the row without the letter and the letter, null when none stands over them
+     */
+    public function withoutTabLetterOverReferences(TableLine $header, array $referenceExtent): ?array
+    {
+        $segment = $header->segments[array_key_last($header->segments)];
+        $runs = $header->runsOf($segment);
+        $last = $runs[array_key_last($runs)];
+
+        if (count($runs) > 1 && preg_match(self::TAB_LETTER_PATTERN, $last->text) === 1) {
+            $label = array_reduce(array_slice($runs, 1, -1), $this->joinLines(...), $runs[0]);
+            $tab = $last;
+        } elseif (preg_match(self::JOINED_TAB_LETTER_PATTERN, $segment->text, $parts) === 1) {
+            $characterWidth = ($segment->right - $segment->left) / mb_strlen($segment->text);
+            $label = new LayoutRun($parts[1], $segment->left, $segment->left + $characterWidth * mb_strlen($parts[1]), $segment->bold, $segment->italic);
+            $tab = new LayoutRun($parts[2], $segment->right - self::TAB_LETTER_PLACE_IN_CHARACTERS * $characterWidth, $segment->right, $segment->bold, $segment->italic);
+        } else {
+            return null;
+        }
+
+        if (!$this->isOver($tab, $referenceExtent) || $this->isOver($label, $referenceExtent)) {
+            return null;
+        }
+
+        return [$header->withSegments([...array_slice($header->segments, 0, -1), $label]), $tab->text];
+    }
+
+    /**
+     * @param array{float, float} $extent
+     */
+    private function isOver(LayoutRun $run, array $extent): bool
+    {
+        $overlap = min($run->right, $extent[1]) - max($run->left, $extent[0]);
+
+        return $overlap >= self::COVER_SHARE * min($run->right - $run->left, $extent[1] - $extent[0]);
+    }
+
+    /**
      * The labels of a header row. pdftohtml sets column headings closer than a column gap, so a segment holds several
      * labels when each of its runs stands over a column of its own. A tab letter of the margin ("B") that it joined to
      * the label before it is split off.

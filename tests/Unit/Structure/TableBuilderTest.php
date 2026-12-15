@@ -861,6 +861,48 @@ final class TableBuilderTest extends TestCase
         self::assertSame(['Kt.', 'Bezeichnung', 'F 2029', 'F 2030', 'B'], $this->texts($rows)[0]);
     }
 
+    /**
+     * bl-afp-2027-2030, page 201 (upper table): the numbers in the margin are marked references, so they are no column
+     * of the body; the "B" of the header still stands over them and heads their column.
+     */
+    public function testTheTabLetterOfTheHeaderHeadsTheColumnOfMarkedReferences(): void
+    {
+        $rows = $this->build([
+            $this->row([['Kt.', 283.0, 298.0, true], ['F 2029', 688.0, 726.0, true], ['F 2030', 752.0, 788.0, true], ['B', 793.0, 800.0, true]]),
+            $this->row([['Verbandsbeiträge', 85.0, 172.0], ['36', 283.0, 296.0], ['0.011', 693.0, 722.0], ['0.011', 757.0, 786.0]]),
+            $this->row([['Arbeitslosenversicherung', 85.0, 211.0], ['36', 283.0, 296.0], ['6.262', 691.0, 722.0], ['6.262', 755.0, 786.0], ['1', 793.0, 799.0, false, false, true]]),
+            $this->row([['Wirtschaft', 85.0, 137.0], ['46', 283.0, 296.0], ['-0.269', 691.0, 722.0], ['-0.269', 755.0, 786.0], ['2', 793.0, 799.0, false, false, true]]),
+        ]);
+
+        self::assertSame(['', 'Kt.', 'F 2029', 'F 2030', 'B'], $this->texts($rows)[0]);
+        self::assertSame(['Arbeitslosenversicherung', '36', '6.262', '6.262', '1'], $this->texts($rows)[2]);
+    }
+
+    /** The same header with the letter joined to the year in one run, as pdftohtml sets it on some pages. */
+    public function testTheTabLetterJoinedToTheYearHeadsTheColumnOfMarkedReferences(): void
+    {
+        $rows = $this->build([
+            $this->row([['Kt.', 283.0, 298.0, true], ['F 2029', 688.0, 726.0, true], ['F 2030 B', 752.0, 800.0, true]]),
+            $this->row([['Verbandsbeiträge', 85.0, 172.0], ['36', 283.0, 296.0], ['0.011', 693.0, 722.0], ['0.011', 757.0, 786.0]]),
+            $this->row([['Arbeitslosenversicherung', 85.0, 211.0], ['36', 283.0, 296.0], ['6.262', 691.0, 722.0], ['6.262', 755.0, 786.0], ['1', 793.0, 799.0, false, false, true]]),
+            $this->row([['Wirtschaft', 85.0, 137.0], ['46', 283.0, 296.0], ['-0.269', 691.0, 722.0], ['-0.269', 755.0, 786.0], ['2', 793.0, 799.0, false, false, true]]),
+        ]);
+
+        self::assertSame(['', 'Kt.', 'F 2029', 'F 2030', 'B'], $this->texts($rows)[0]);
+    }
+
+    /** A label that ends in a letter stays whole over a column of values even where references stand beside the table. */
+    public function testALabelWithALetterStaysWholeBesideMarkedReferences(): void
+    {
+        $rows = $this->build([
+            $this->row([['Posten', 85.0, 140.0, true], ['Gruppe A', 420.0, 480.0, true], ['Gruppe B', 520.0, 580.0, true]]),
+            $this->row([['Personal', 85.0, 140.0], ['12', 462.0, 480.0], ['13', 562.0, 580.0], ['1', 590.0, 596.0, false, false, true]]),
+            $this->row([['Sachen', 85.0, 140.0], ['14', 462.0, 480.0], ['15', 562.0, 580.0]]),
+        ]);
+
+        self::assertSame(['Posten', 'Gruppe A', 'Gruppe B', ''], $this->texts($rows)[0]);
+    }
+
     public function testALabelThatEndsInALetterStaysWholeOverAColumnOfValues(): void
     {
         $rows = $this->build([
