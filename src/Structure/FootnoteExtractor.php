@@ -175,7 +175,7 @@ final class FootnoteExtractor implements StructureStage
                 // Here `$start !== null` means that no marker of the page fits the number (the "1 Ziff. 3 GOG)." that ends a note),
                 // unless the line starts with a raised marker or with the number after the open note: both are evidence of a note start.
                 $mayContinueTheOpenNote = FootnoteMarker::leadingNumber($line->text) === null
-                    || ($start !== null && $markers === [] && $this->isNoSignOfANewNote($line, $start[0], $footnotes[$openFootnote ?? 0]['printed'] ?? null));
+                    || ($start !== null && $this->isNoSignOfANewNote($line, $start[0], $footnotes[$openFootnote ?? 0]['printed'] ?? null));
 
                 if ($mayContinueTheOpenNote && $openFootnote !== null && $previousFootnoteLine !== null && $startFootnoteLine !== null
                     && $this->continuesFootnote($footnotes[$openFootnote]['page'], $startFootnoteLine, $previousFootnoteLine, $item, $line)) {
