@@ -116,6 +116,19 @@ This reading came with release 2.0.0. The change against 1.3.0 is proved on bs-d
 
 Compare two states of the reading on your own documents with the corpus tool: `bin/corpus run BASE HEAD`, `bin/corpus columns` (the analysis against the reference of `tests/Corpus/columns.tsv`) and `bin/corpus tables A B`.
 
+## Upgrading from 3.0.1
+
+Release 3.1.0 is a minor release: the public API is unchanged (`tests/Unit/PublicApiTest.php` pins it) and the JSON schema stays the same. The standard profile is version 16 and `CacheKey::FORMAT_VERSION` is 16, so cached results of 3.0.1 are read again.
+
+The reading of numeric tables (financial reports) is much better:
+
+- Margin numbers, one column of several anchors, numbers in cells (a space is a thousands separator, empty cell dashes, fused cells), header rows, wrapped labels and footnote markers in rows, account number and indicator code columns.
+- Where a table ends: before a footnote, a heading in larger type or the header of another table; lists of numbered notes are no tables.
+- Grouped lists of amounts and lists that explain the margin numbers of a table are read as tables.
+- Notes under a table in the size of the body are footnotes; raised marker lists ("2, 3") are several markers; paragraphs are no longer glued after notes are taken out.
+
+On the table measure of the library corpus: 23/23 tables found (before 3/20 at 2.0.0 and 12/20 at 3.0.0), exact rows 375/404, no missing number. Documents that contain such tables change, mostly in their tables and footnotes; no word was lost in the reviewed differences. Results depend on the poppler version.
+
 ## Upgrading from 3.0.0
 
 Release 3.0.1 changes only the HTML of tables (`HtmlRenderer`); the JSON, the Markdown, the public API and cached results stay as they are.
