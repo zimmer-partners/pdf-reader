@@ -113,4 +113,15 @@ final class RowHeaderColumnTest extends TestCase
             new TableRow([new TableCell(str_repeat('Wort ', 16) . 'Ende.'), new TableCell("• Total 6.0 Mio. CHF\nPartner: offen"), new TableCell("-\n-")]),
         ]));
     }
+
+    public function testTheCurrencyWordsOfTheConventionsMakeATableOfAmounts(): void
+    {
+        $rows = [
+            new TableRow([new TableCell('Aufwand. Er ist dies ein sehr langer Text, der einen ganzen Satz bildet und deshalb nach achtzig Zeichen endet.'), new TableCell('12 Euro', CellAlignment::Right)]),
+            new TableRow([new TableCell('Ertrag'), new TableCell('30 Euro', CellAlignment::Right)]),
+        ];
+
+        self::assertNull(RowHeaderColumn::of($rows));
+        self::assertSame(0, RowHeaderColumn::of($rows, new \PdfReader\Profile\Conventions(currencyWords: ['Euro'])));
+    }
 }

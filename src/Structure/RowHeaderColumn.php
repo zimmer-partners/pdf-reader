@@ -42,14 +42,15 @@ final class RowHeaderColumn
 
     /**
      * @param list<TableRow> $rows
+     * @param Conventions    $conventions the profile's (its currency words decide what an amount is)
      *
      * @return ?int null for a table of running text
      */
-    public static function of(array $rows): ?int
+    public static function of(array $rows, Conventions $conventions = new Conventions()): ?int
     {
         $labelColumn = self::labelColumn($rows);
 
-        return self::isTableOfAmounts($rows) || !self::hasRunningTextInColumn($rows, $labelColumn) ? $labelColumn : null;
+        return self::isTableOfAmounts($rows, $conventions) || !self::hasRunningTextInColumn($rows, $labelColumn) ? $labelColumn : null;
     }
 
     /**
@@ -59,7 +60,7 @@ final class RowHeaderColumn
      *
      * @param list<TableRow> $rows
      */
-    private static function isTableOfAmounts(array $rows): bool
+    private static function isTableOfAmounts(array $rows, Conventions $conventions): bool
     {
         $filledCells = 0;
         $numberCells = 0;
@@ -68,7 +69,7 @@ final class RowHeaderColumn
             foreach ($row->header ? [] : array_slice($row->cells, 1) as $cell) {
                 if (!$cell->isEmpty()) {
                     ++$filledCells;
-                    $numberCells += self::isCellOfAmounts($cell->text) ? 1 : 0;
+                    $numberCells += self::isCellOfAmounts($cell->text, $conventions) ? 1 : 0;
                 }
             }
         }
@@ -112,14 +113,18 @@ final class RowHeaderColumn
      * second amount in parentheses or not; a dash may stand on a line of its own. A line with any other word makes the
      * cell text ("Total 6.0 Mio. CHF"). Only the row headers are decided by this, the readers have their own measure.
      */
-    private static function isCellOfAmounts(string $text): bool
+    private static function isCellOfAmounts(string $text, Conventions $conventions): bool
     {
         if (AmountText::isNumberWithoutLetters($text)) {
             return true;
         }
 
-        $conventions = new Conventions();
-        $amounts = new AmountText(new Conventions(currencyWords: [...$conventions->currencyWords, self::FULL_TIME_EQUIVALENT_UNIT]));
+        $amounts = new AmountText(new Conventions(
+            thousandsSeparators: $conventions->thousandsSeparators,
+            currencyWords: [...$conventions->currencyWords, self::FULL_TIME_EQUIVALENT_UNIT],
+            currencyPrefixWords: $conventions->currencyPrefixWords,
+            millionWord: $conventions->millionWord,
+        ));
         $hasAmount = false;
 
         foreach (explode("\n", $text) as $line) {

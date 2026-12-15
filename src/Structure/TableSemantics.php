@@ -66,7 +66,7 @@ final readonly class TableSemantics
             );
         }
 
-        return $block->withTableSemantics(RowHeaderColumn::of($rows), $kinds, $rows);
+        return $block->withTableSemantics(RowHeaderColumn::of($rows, $this->conventions), $kinds, $rows);
     }
 
     /**
