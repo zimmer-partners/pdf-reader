@@ -95,4 +95,4 @@ Spec: `docs/superpowers/specs/2026-12-15-schema-2-design.md`. Decisions of this 
 
 ## Measured 1
 
-(filled in Task 7)
+Library corpus, 2026-12-15: the merge of runs in `TableLine` joins runs that differ in bold or italic in 367 distinct cases (about 220 with words on both sides, the rest a bullet glyph that is not bold: `– Das neue | **IntranetBL**`, `§ 4 Abs. 1 (geändert), | **Abs. 3 (neu)**`). The gate (20 cells) is met: bold and italic of part of a cell need runs with offsets through `LayoutRun`, `TableLine` and `TableBuilder`. That is a follow-up plan (6c-2), not part of this branch; the cell flags stay whole-cell (`bold && bold`).
