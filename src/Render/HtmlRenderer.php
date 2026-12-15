@@ -40,7 +40,7 @@ final readonly class HtmlRenderer implements Renderer
 
     /** A full-time equivalent ("+3.0 FTE") is a unit of the amounts in a table of positions, besides the currencies. */
     private const FULL_TIME_EQUIVALENT_UNIT = 'FTE';
-    
+
     /** A line of a cell as a list item: the bullet in front, then the text. */
     private const LEADING_BULLET_PATTERN = '/^\s*' . ListMarker::BULLET . '\s*/u';
 
