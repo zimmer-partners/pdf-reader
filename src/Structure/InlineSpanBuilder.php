@@ -124,8 +124,90 @@ final readonly class InlineSpanBuilder
     public function cell(TableCell $cell): TableCell
     {
         [$text, $spans] = $this->split($cell->text);
+        $spans = $this->withEmphasis($spans, $this->emphasisSpansOf($cell), $text);
 
         return new TableCell($text, $cell->alignment, $cell->bold, $cell->italic, $cell->indent, $spans, $cell->colspan, $cell->value);
+    }
+
+    /**
+     * The bold and italic spans of a cell, moved from the offsets of its text with marker placeholders to the plain text.
+     *
+     * @return list<InlineSpan>
+     */
+    private function emphasisSpansOf(TableCell $cell): array
+    {
+        $emphasis = [];
+
+        foreach ($cell->spans as $span) {
+            if (!$span->kind->isEmphasis()) {
+                continue;
+            }
+
+            $start = $this->plainLength(mb_substr($cell->text, 0, $span->start));
+            $end = $this->plainLength(mb_substr($cell->text, 0, $span->end));
+
+            if ($end > $start) {
+                $emphasis[] = new InlineSpan($start, $end, $span->kind);
+            }
+        }
+
+        return $emphasis;
+    }
+
+    private function plainLength(string $text): int
+    {
+        return mb_strlen($this->withoutMarkers($text));
+    }
+
+    /**
+     * The spans of a cell with its emphasis: an emphasis span that partly overlaps a link is cut at the edges of the
+     * link, so every span nests or stands apart. Ordered by start, the longer first.
+     *
+     * @param list<InlineSpan> $spans    footnote markers and links
+     * @param list<InlineSpan> $emphasis
+     *
+     * @return list<InlineSpan>
+     */
+    private function withEmphasis(array $spans, array $emphasis, string $text): array
+    {
+        if ($emphasis === []) {
+            return $spans;
+        }
+
+        $all = $spans;
+
+        foreach ($emphasis as $span) {
+            $points = [];
+
+            foreach ($spans as $other) {
+                $overlaps = $other->end > $other->start && $other->start < $span->end && $other->end > $span->start;
+                $nested = ($other->start <= $span->start && $other->end >= $span->end) || ($span->start <= $other->start && $span->end >= $other->end);
+
+                if (!$overlaps || $nested) {
+                    continue;
+                }
+
+                foreach ([$other->start, $other->end] as $point) {
+                    if ($point > $span->start && $point < $span->end) {
+                        $points[] = $point;
+                    }
+                }
+            }
+
+            $points = array_values(array_unique($points));
+            sort($points);
+            $from = $span->start;
+
+            foreach ([...$points, $span->end] as $point) {
+                $all[] = new InlineSpan($from, $point, $span->kind);
+                $from = $point;
+            }
+        }
+
+        usort($all, static fn(InlineSpan $first, InlineSpan $second): int => [$first->start, $second->end] <=> [$second->start, $first->end]);
+
+        // Never let emphasis make a cell invalid: without it the cell is as before.
+        return InlineSpan::areValidFor($text, $all) ? $all : $spans;
     }
 
     /**

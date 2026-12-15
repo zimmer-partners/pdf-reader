@@ -250,4 +250,28 @@ final class InlineSpanBuilderTest extends TestCase
     {
         return new Conventions(referencePattern: '\d{2}\.\d{4}\.\d{2}', referenceUrlTemplate: '/read/{number}');
     }
+
+    public function testCellEmphasisIsMovedToTheOffsetsOfThePlainText(): void
+    {
+        $marker = FootnoteMarker::encode(2);
+        $cell = new TableCell('Das neue' . $marker . ' IntranetBL', spans: [new InlineSpan(0, 8 + mb_strlen($marker), InlineSpanKind::Bold)]);
+
+        $result = (new InlineSpanBuilder())->cell($cell);
+
+        self::assertSame('Das neue IntranetBL', $result->text);
+        self::assertEquals([new InlineSpan(0, 8, InlineSpanKind::Bold), new InlineSpan(8, 8, InlineSpanKind::Footnote, '2')], $result->spans);
+    }
+
+    public function testEmphasisPartlyOverALinkIsCutAtTheLink(): void
+    {
+        $cell = new TableCell('Siehe www.bs.ch hier', spans: [new InlineSpan(0, 10, InlineSpanKind::Bold)]);
+
+        $spans = (new InlineSpanBuilder())->cell($cell)->spans;
+
+        self::assertEquals([
+            new InlineSpan(0, 6, InlineSpanKind::Bold),
+            new InlineSpan(6, 15, InlineSpanKind::Url, 'https://www.bs.ch'),
+            new InlineSpan(6, 10, InlineSpanKind::Bold),
+        ], $spans);
+    }
 }

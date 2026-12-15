@@ -1033,6 +1033,7 @@ final class TableBuilder
                     $segment->bold ?? false,
                     $segment->italic ?? false,
                     $anchorIndex === -1 ? ($labelIndents[$rowIndex] ?? 0) : 0,
+                    $segment === null ? [] : CellEmphasis::spansOf($segment),
                 );
             }
 

@@ -112,7 +112,7 @@ final readonly class PageReferenceLinker
         }
 
         $all = [...$spans, ...$added];
-        usort($all, static fn(InlineSpan $first, InlineSpan $second): int => [$first->start, $first->end] <=> [$second->start, $second->end]);
+        usort($all, static fn(InlineSpan $first, InlineSpan $second): int => [$first->start, $second->end] <=> [$second->start, $first->end]);
 
         return $all;
     }
@@ -123,6 +123,17 @@ final readonly class PageReferenceLinker
     private function isTaken(int $start, int $end, array $spans): bool
     {
         foreach ($spans as $span) {
+            if ($span->kind->isEmphasis()) {
+                // Emphasis may contain a page reference or lie inside it; only a partial overlap blocks it.
+                $isNested = ($span->start <= $start && $span->end >= $end) || ($start <= $span->start && $end >= $span->end);
+
+                if ($span->start < $end && $span->end > $start && !$isNested) {
+                    return true;
+                }
+
+                continue;
+            }
+
             if ($span->start < $end && $span->end > $start || $span->start > $start && $span->start < $end) {
                 return true;
             }
