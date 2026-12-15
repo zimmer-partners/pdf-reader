@@ -532,7 +532,8 @@ final class PopplerXmlLayoutReader
     }
 
     /**
-     * A number of one to three digits, clearly lower than the main text of its row and raised above the middle of it.
+     * A number of one to three digits, or a list of ascending ones ("2, 3", at most MAX_NOTES_IN_A_MARKER_LIST), clearly
+     * lower than the main text of its row and raised above the middle of it.
      * A number of the same size (a year, a page number) or a lowered one (CO2) stays text.
      */
     private function isFootnoteMarker(TextFragment $fragment, TextFragment $mainFragment): bool

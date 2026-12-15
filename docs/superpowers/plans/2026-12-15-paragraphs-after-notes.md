@@ -54,8 +54,8 @@ Scratch scripts go into `/private/tmp/claude-501/s/694259475914/scratchpad`.
 - Test: `tests/Unit/Layout/PopplerXmlLayoutReaderTest.php` (positives "2, 3", "3, 4", "1, 3", "1, 4", "1, 2, 3"; counter cases "2025, 2026", "93, 3. Etappe", "1/10", "27/26", "2/3", "4, 3", five numbers, and a list of the size of the text)
 
 - [x] **Steps 1 to 4:** tests first, implementation, `vendor/bin/phpunit tests/Unit` passes.
-- [ ] **Step 5:** both corpora against the result of Task 2 (`df0c289`): bs-budget p50, p63, p235 have their notes as footnotes; every other change listed and read beside its page. The measures of Task 2 step 5 unchanged.
-- [ ] **Step 6:** commit `Feat: read marker lists as the markers of several notes`.
+- [x] **Step 5:** both corpora against the result of Task 2 (`df0c289`): bs-budget p50, p63, p235 have their notes as footnotes; every other change listed and read beside its page. The measures of Task 2 step 5 unchanged.
+- [x] **Step 6:** commit `Feat: read marker lists as the markers of several notes`.
 
 ### Task 4: profile, proof, close (main session)
 
@@ -124,3 +124,9 @@ Regex over every layout line of both corpora (`(?<![\d.,’'])([^\W\d_]|[)\]%])(
 - Other shapes searched and not present as a list: marker followed by plain numbers (`<2> und 32%` is no list; `<17> /21` of 26.0939.01 p17 is a page reference), numbers separated by `/` or `und` ("Seite1/10", "B27/26", "Q2/3", "GRB19/2/9G": page, budget and project codes, no markers), units (no `m2, 3`), year lists (no hit with the 1 to 2 digit limit), amounts (the lookbehind and lookahead exclude `’` groups). Units written as `m2` or `m3` have no comma after the digit; the single raised-number-in-a-unit case of bs-budget p296 ("m2 pro Arbeitsplatz") is not a list.
 
 Tests of Task 3 use exactly these strings: positives "Klimawirkungsabschätzungen2, 3" (3 and 2), "Statistik3, 4", "Anklageschriften1, 3", "Staatsanwälten1, 4", "Gebäude1, 2"; negatives "AV93, 3. Etappe", "Seite1/10", "B27/26", "Q2/3", a year list "2025, 2026".
+
+### Open after Task 3
+
+- bvb p24 "Gebäude1, 2" stays open: the digits are part of a fragment in the size of the text, the reader cannot tell them from text.
+- The HTML writes the ", " between two superscript markers in text size (cosmetic).
+- A raised list sticks to the word before it like a single marker (the rule "a marker belongs to the word before it"). `FootnoteMarker::strip` takes a whole list with its comma.

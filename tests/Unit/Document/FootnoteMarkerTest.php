@@ -22,6 +22,13 @@ final class FootnoteMarkerTest extends TestCase
         self::assertSame('Studien und Quellen.', FootnoteMarker::strip($text));
     }
 
+    public function testStripsAWholeListOfMarkersWithItsCommaAndASingleMarkerAsBefore(): void
+    {
+        self::assertSame('Einleitung Text', FootnoteMarker::strip('Einleitung' . FootnoteMarker::encode(1) . ', ' . FootnoteMarker::encode(2) . ' Text'));
+        self::assertSame('Einleitung Text', FootnoteMarker::strip('Einleitung' . FootnoteMarker::encode(1) . ' Text'));
+        self::assertSame('Eins, zwei', FootnoteMarker::strip('Eins' . FootnoteMarker::encode(1) . ', zwei'));
+    }
+
     public function testFindsTheMarkersInsideTheTextButNotAtItsStart(): void
     {
         $text = FootnoteMarker::encode(3) . ' Quelle mit Verweis' . FootnoteMarker::encode(4);

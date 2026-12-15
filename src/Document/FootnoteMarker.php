@@ -18,9 +18,9 @@ final class FootnoteMarker
 
     /**
      * The same marker as PATTERN, written as UTF-8 bytes without the u flag, so that stripping also works on text with
-     * invalid UTF-8, where a pattern with the u flag fails.
+     * invalid UTF-8, where a pattern with the u flag fails. A list of markers ("1, 2" behind a label) goes with its commas.
      */
-    private const BYTE_PATTERN = '/\xEE\x80\x80\d+\xEE\x80\x81/';
+    private const BYTE_PATTERN = '/\xEE\x80\x80\d+\xEE\x80\x81(?:, \xEE\x80\x80\d+\xEE\x80\x81)*/';
 
     /**
      * A footnote line starts with its number, as a marker or as plain digits followed by a space. Plain digits followed by a group of

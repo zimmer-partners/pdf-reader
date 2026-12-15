@@ -248,7 +248,7 @@ final class PopplerXmlLayoutReaderTest extends TestCase
     }
 
     #[DataProvider('rowsWithARaisedListOfNumbers')]
-    public function testARaisedListOfNumbersAreTheMarkersOfSeveralNotes(string $label, string $raised, string $expected): void
+    public function testARaisedListOfNumbersIsTheMarkerOfSeveralNotes(string $label, string $raised, string $expected): void
     {
         // bs-budget 2027, pages 50, 63 and 235: one raised fragment "2, 3" behind the label.
         $layout = $this->reader->read($this->xml(<<<XML
@@ -273,6 +273,7 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         yield 'notes 3 and 4' => ['Statistik', '3, 4', 'Statistik' . $marker(3, 4)];
         yield 'notes 1 and 3' => ['Anklageschriften', '1, 3', 'Anklageschriften' . $marker(1, 3)];
         yield 'notes 1 and 4' => ['Staatsanwälten', '1, 4', 'Staatsanwälten' . $marker(1, 4)];
+        // Made up: the corpora hold no list of three, it pins the limit of three notes.
         yield 'three notes' => ['Gebäude', '1, 2, 3', 'Gebäude' . $marker(1, 2, 3)];
     }
 
@@ -294,13 +295,15 @@ final class PopplerXmlLayoutReaderTest extends TestCase
      */
     public static function raisedTextsThatAreNoListOfMarkers(): iterable
     {
+        // Most of these were refused by the single-number pattern, too: they only pin that the list rule does not widen
+        // it. Only "descending" and "four numbers" are cases that the list rule itself has to refuse.
         yield 'years' => ['2025, 2026'];
         yield 'project and stage' => ['93, 3. Etappe'];
         yield 'page' => ['1/10'];
         yield 'budget code' => ['27/26'];
         yield 'quarters' => ['2/3'];
         yield 'descending' => ['4, 3'];
-        yield 'too many' => ['1, 2, 3, 4, 5'];
+        yield 'four numbers, one more than the limit' => ['1, 2, 3, 4'];
     }
 
     public function testAListOfNumbersSetInTheSizeOfTheTextStaysText(): void
