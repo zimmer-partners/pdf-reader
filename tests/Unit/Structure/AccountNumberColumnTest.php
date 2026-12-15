@@ -159,7 +159,7 @@ final class AccountNumberColumnTest extends TestCase
 
     public function testACodeWithALowerCaseLabelAndACodeOfThreeDigitsStayWhole(): void
     {
-        $rows = [$this->row('A1 prozent', '1.0'), $this->row('B1 prozent', '2.0'), $this->row('C1 prozent', '3.0')];
+        $rows = [$this->row('A1 prozent', '1.0'), $this->row('B1 prozent', '2.0'), $this->row('C1 prozent', '3.0'), $this->row('C2 ø', '4.0')];
 
         $this->assertSame($rows, $this->apply($rows));
         $codes = [$this->row('A123 Teil', '1.0'), $this->row('B123 Teil', '2.0'), $this->row('C123 Teil', '3.0')];
@@ -171,6 +171,19 @@ final class AccountNumberColumnTest extends TestCase
         $rows = $this->apply([$this->row('30 Personalaufwand', '1.0'), $this->row('A1 Fälle', '2.0'), $this->row('31 Sachaufwand', '3.0'), $this->row('Total', '6.0')]);
 
         $this->assertSame([['30', 'Personalaufwand', '1.0'], ['A1', 'Fälle', '2.0'], ['31', 'Sachaufwand', '3.0'], ['', 'Total', '6.0']], $this->texts($rows));
+    }
+
+    public function testACodeInFrontOfAnAverageSignIsSplitToo(): void
+    {
+        // bl-afp page 376: "B2 ø IBB-Punkte", the label starts with the sign for an average.
+        $rows = $this->apply([
+            $this->row('A1 Betreute Mitarbeitende', '1.0'),
+            $this->row('B1 Erledigte Vorstösse', '2.0'),
+            $this->row('C1 Fälle', '2.5'),
+            $this->row('B2 ø IBB-Punkte', '3.0'),
+        ]);
+
+        $this->assertSame(['B2', 'ø IBB-Punkte', '3.0'], $this->texts($rows)[3]);
     }
 
     public function testTheLabelKeepsBoldItalicAndIndent(): void
