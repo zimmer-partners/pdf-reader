@@ -110,7 +110,7 @@ final class TableDetectorTest extends TestCase
         $result = $this->detect([[
             $this->codedIndicator('C1', 'Erledigte Fälle', '41', 100.0),
             $this->codedIndicator('C2', 'Beschwerdeentscheide und', '33', 110.65),
-            LayoutBuilder::lineWithRuns([['Rechtsmittelverfahren', 72.3, 180.0]], 120.25, 9.0, 9.0),
+            LayoutBuilder::lineWithRuns([['Rechtsmittelverfahren', 108.45, 220.0]], 120.25, 9.0, 9.0),
             $this->codedIndicator('C3', 'Neue Fälle', '25', 130.9),
             $this->codedIndicator('C4', 'Offene Fälle', '12', 141.55),
             $this->codedIndicator('C5', 'Weitere Fälle', '8', 152.2),
@@ -119,6 +119,24 @@ final class TableDetectorTest extends TestCase
         self::assertSame([
             'table: C1 Erledigte Fälle | 41 / C2 Beschwerdeentscheide und Rechtsmittelverfahren | 33 / C3 Neue Fälle | 25'
                 . ' / C4 Offene Fälle | 12 / C5 Weitere Fälle | 8',
+        ], $this->describe($result));
+    }
+
+    public function testAWrappedLabelWhoseCodeIsARunOfItsOwnStaysInItsRow(): void
+    {
+        $row = static fn(string $code, string $label, string $value, float $top): LayoutLine => LayoutBuilder::lineWithRuns([
+            [$code, 56.85, 66.0], [$label, 72.3, 72.3 + 5.0 * mb_strlen($label)], [$value, 392.0, 400.0],
+        ], $top, 9.0, 9.0);
+        $result = $this->detect([[
+            $row('C1', 'Erledigte Fälle', '41', 100.0),
+            $row('C2', 'Beschwerdeentscheide und', '33', 110.65),
+            LayoutBuilder::lineWithRuns([['Rechtsmittelverfahren', 72.3, 180.0]], 120.25, 9.0, 9.0),
+            $row('C3', 'Neue Fälle', '25', 130.9),
+            $row('C4', 'Offene Fälle', '12', 141.55),
+        ]]);
+
+        self::assertSame([
+            'table: C1 Erledigte Fälle | 41 / C2 Beschwerdeentscheide und Rechtsmittelverfahren | 33 / C3 Neue Fälle | 25 / C4 Offene Fälle | 12',
         ], $this->describe($result));
     }
 
@@ -729,14 +747,15 @@ final class TableDetectorTest extends TestCase
     }
 
     /**
-     * A row of an indicator table with a code at 56.85 and the label text at 72.3.
+     * A row of an indicator table as pdftohtml delivers it: the code and the label are one fragment at 85 (56.85 pt).
      */
     private function codedIndicator(string $code, string $label, string $value, float $top): LayoutLine
     {
+        $text = $code . ' ' . $label;
+
         return LayoutBuilder::lineWithRuns([
-            [$code, 56.85, 66.0],
-            [$label, 72.3, 72.3 + 5.0 * mb_strlen($label)],
-            [$value, 400.0 - 5.0 * mb_strlen($value), 400.0],
+            [$text, 85.3, 85.3 + 6.0 * mb_strlen($text)],
+            [$value, 600.0 - 8.0 * mb_strlen($value), 600.0],
         ], $top, 9.0, 9.0);
     }
 
