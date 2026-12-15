@@ -106,4 +106,34 @@ final class ConventionsTest extends TestCase
     {
         self::assertSame('\\\\1', (new Conventions(businessNumberPattern: '\\\\1'))->businessNumberPattern);
     }
+
+    public function testReferenceNeedsPatternAndTemplateTogether(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        new Conventions(referencePattern: '\d{2}\.\d{4}\.\d{2}');
+    }
+
+    public function testReferenceTemplateNeedsThePlaceholder(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        new Conventions(referencePattern: '\d{2}\.\d{4}\.\d{2}', referenceUrlTemplate: '/read');
+    }
+
+    public function testReferencePatternMustCompileAndStayInsideItsGroup(): void
+    {
+        foreach (['(unbalanced', 'a)|(b', '(?<web>x)', '(a)\1'] as $pattern) {
+            try {
+                new Conventions(referencePattern: $pattern, referenceUrlTemplate: '/{number}');
+                self::fail('accepted: ' . $pattern);
+            } catch (InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function testFingerprintOfTheDefaultsIsUnchangedByTheReferenceValues(): void
+    {
+        self::assertNotSame((new Conventions())->fingerprint(), (new Conventions(referencePattern: '\d{4}', referenceUrlTemplate: '/{number}'))->fingerprint());
+        self::assertSame('977960279665', (new Conventions())->fingerprint());
+    }
 }

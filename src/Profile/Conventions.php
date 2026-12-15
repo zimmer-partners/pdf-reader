@@ -27,6 +27,8 @@ final readonly class Conventions
      * @param list<string> $currencyPrefixWords  words that may stand before an amount
      * @param string       $millionWord          follows an amount ("0.5 Mio."); its final dot is optional in the text
      * @param list<string> $pageNumberDashes     dashes that may enclose a page number on both sides, the same one on each ("- 12 -"); read by the page number analysis only
+     * @param ?string      $referencePattern     a project reference in the text, for example a business number that links to its page; written like the business number pattern (no group named marker, web, doiReference, doi, email or reference)
+     * @param ?string      $referenceUrlTemplate the URL of a reference, with `{number}` where the match goes; set together with the pattern or not at all
      *
      * @throws InvalidArgumentException when a value is empty, a separator is not one character or the business number
      *                                  pattern is not a valid regular expression
@@ -43,20 +45,23 @@ final readonly class Conventions
         public array $currencyPrefixWords = ['CHF', 'Fr.', 'EUR'],
         public string $millionWord = 'Mio.',
         public array $pageNumberDashes = self::DEFAULT_PAGE_NUMBER_DASHES,
+        public ?string $referencePattern = null,
+        public ?string $referenceUrlTemplate = null,
     ) {
-        $this->check(self::isUtf8([$pageWord, $defaultContentsTitle, $businessNumberPattern, $millionWord, ...$pageOfWords, ...$contentsTitles, ...$thousandsSeparators, ...$currencyWords, ...$currencyPrefixWords, ...$pageNumberDashes]), 'all words (valid UTF-8)');
+        $this->check(self::isUtf8([$pageWord, $defaultContentsTitle, $businessNumberPattern, $millionWord, ...$pageOfWords, ...$contentsTitles, ...$thousandsSeparators, ...$currencyWords, ...$currencyPrefixWords, ...$pageNumberDashes, ...array_filter([$referencePattern, $referenceUrlTemplate], static fn(?string $value): bool => $value !== null)]), 'all words (valid UTF-8)');
         $this->check($pageWord !== '', 'pageWord');
         $this->checkWords($pageOfWords, 'pageOfWords');
         $this->check($maxPageNumberDigits >= 1, 'maxPageNumberDigits');
         $this->checkWords($contentsTitles, 'contentsTitles');
         $this->check($defaultContentsTitle !== '', 'defaultContentsTitle');
-        $this->check($businessNumberPattern !== '' && self::isBalanced($businessNumberPattern) && !self::reachesOutside($businessNumberPattern) && @preg_match('/(?:' . $businessNumberPattern . ')/u', '') !== false, 'businessNumberPattern');
+        $this->check(self::isUsablePattern($businessNumberPattern), 'businessNumberPattern');
         $this->checkWords($thousandsSeparators, 'thousandsSeparators');
         $this->check(array_filter($thousandsSeparators, static fn(string $separator): bool => mb_strlen($separator) !== 1) === [], 'thousandsSeparators');
         $this->checkWords($currencyWords, 'currencyWords');
         $this->checkWords($currencyPrefixWords, 'currencyPrefixWords');
         $this->check(rtrim($millionWord, '.') !== '', 'millionWord');
         $this->checkWords($pageNumberDashes, 'pageNumberDashes');
+        $this->checkReference($referencePattern, $referenceUrlTemplate);
     }
 
     /** A page number, with or without the word and the page count: "12", "Seite 12", "12 / 40", "Seite 12 von 40". */
@@ -84,6 +89,11 @@ final readonly class Conventions
     public function fingerprint(): string
     {
         $values = get_object_vars($this);
+
+        // Added in 4.0.0: left out while unset, so that the fingerprint of every earlier set of conventions stays the same.
+        if ($values['referencePattern'] === null) {
+            unset($values['referencePattern'], $values['referenceUrlTemplate']);
+        }
 
         // Added after 1.3.0: left out while it has its default, so that the fingerprint of every earlier set of conventions stays the same.
         if ($values['pageNumberDashes'] === self::DEFAULT_PAGE_NUMBER_DASHES) {
@@ -117,6 +127,11 @@ final readonly class Conventions
     private static function isUtf8(array $words): bool
     {
         return array_filter($words, static fn(string $word): bool => !mb_check_encoding($word, 'UTF-8')) === [];
+    }
+
+    private static function isUsablePattern(string $pattern): bool
+    {
+        return $pattern !== '' && self::isBalanced($pattern) && !self::reachesOutside($pattern) && @preg_match('/(?:' . $pattern . ')/u', '') !== false;
     }
 
     /** The groups `title` and `rest` and the numbers of the groups belong to TitleExtractor, so the pattern may not use them. */
@@ -157,6 +172,20 @@ final readonly class Conventions
         $of = implode('|', array_map(self::quote(...), $this->pageOfWords));
 
         return $digits . '(?:\s*(?:' . $of . ')\s*' . $digits . ')?';
+    }
+
+    private function checkReference(?string $pattern, ?string $template): void
+    {
+        $this->check(($pattern === null) === ($template === null), 'referencePattern and referenceUrlTemplate (both or none)');
+
+        if ($pattern === null || $template === null) {
+            return;
+        }
+
+        $namesGroupOfBuilder = preg_match('/\(\?(?:P?<|\')(?:marker|web|doiReference|doi|email|reference)[>\']/', $pattern) === 1;
+
+        $this->check(self::isUsablePattern($pattern) && !$namesGroupOfBuilder, 'referencePattern');
+        $this->check(str_contains($template, '{number}'), 'referenceUrlTemplate');
     }
 
     /**
