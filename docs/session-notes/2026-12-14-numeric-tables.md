@@ -11,7 +11,7 @@
 
 - 5c-7 is done (7a, 7b, 7c). Open points of each are in `CLAUDE.md`.
 - 5c-6 is done and merged (2026-12-15, profile and cache version 13; `CLAUDE.md` has the figures and open points).
-- Next: **5c-8, footnotes under a table in the size of the body** (bs-budget p120 keeps its markers as digits because `FootnoteExtractor` wants notes smaller than the body). Plan written: `docs/superpowers/plans/2026-12-15-footnote-style.md` (Task 1 measures first; the condition of Task 2 is chosen from it). Start with `git flow feature start footnote-style` and `superpowers:subagent-driven-development`.
+- 5c-8 is done on `feature/footnote-style` (see `CLAUDE.md`). Before: **5c-8, footnotes under a table in the size of the body** (bs-budget p120 keeps its markers as digits because `FootnoteExtractor` wants notes smaller than the body). Plan written: `docs/superpowers/plans/2026-12-15-footnote-style.md` (Task 1 measures first; the condition of Task 2 is chosen from it). Start with `git flow feature start footnote-style` and `superpowers:subagent-driven-development`.
 - Other open points of 5c-6 (not planned): notes 9/10 fused in explaining lists (bl-afp p165, p180, p184, p361), wrap gaps p140/p164/p172, `fkom-p50` not found, "F 2030 B" header label (5c-5).
 - Also open from 7c: zh p10 mixes numbers in the number column with group rows left whole; `MarginNumbers::isWithoutValues` assumes the label in column 0.
 
