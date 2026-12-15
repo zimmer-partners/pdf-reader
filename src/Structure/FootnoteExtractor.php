@@ -24,8 +24,8 @@ use PdfReader\Document\TocEntry;
  * before it in a line set larger than the footnote, at most two pages back, on a page without a footnote of that number
  * at its foot. The size matters: the paragraphs of a law start with raised numbers, too, in the size of their text.
  * The notes below a table of indicators are set larger than its rows and smaller than the body text of the document
- * (bs-budget 2027): there a number with a marker of the same page counts, plain or raised, in a line of at most three
- * runs (a row of a table has a run for each cell).
+ * (bs-budget 2027): there a number with a marker of the same page counts, plain or raised, in a line of at most two
+ * runs, the number and its text (a row of a table has a run for each cell).
  *
  * Numbers may start again on every page, so the footnotes are numbered through the whole document in the order they
  * stand in the PDF and the markers are rewritten to that number. A marker without a footnote becomes its plain number
@@ -44,7 +44,7 @@ final class FootnoteExtractor implements StructureStage
     /** A footnote away from the foot stands at most this many pages after its marker. */
     private const MAX_PAGES_AFTER_THE_MARKER = 2;
     /** A note away from the foot is the number and its text; a row of a table has a run for each cell. */
-    private const MAX_RUNS_OF_A_NOTE = 3;
+    private const MAX_RUNS_OF_A_NOTE = 2;
 
     public function __construct(private readonly LineJoiner $lineJoiner) {}
 
