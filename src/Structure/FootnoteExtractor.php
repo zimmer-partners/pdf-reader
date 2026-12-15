@@ -23,6 +23,9 @@ use PdfReader\Document\TocEntry;
  * starts with a raised number in a line smaller than the body text of its page, and a marker with that number stands
  * before it in a line set larger than the footnote, at most two pages back, on a page without a footnote of that number
  * at its foot. The size matters: the paragraphs of a law start with raised numbers, too, in the size of their text.
+ * The notes below a table of indicators are set larger than its rows and smaller than the body text of the document
+ * (bs-budget 2027): there a number with a marker of the same page counts, plain or raised, in a line of at most three
+ * runs (a row of a table has a run for each cell).
  *
  * Numbers may start again on every page, so the footnotes are numbered through the whole document in the order they
  * stand in the PDF and the markers are rewritten to that number. A marker without a footnote becomes its plain number
@@ -40,6 +43,8 @@ final class FootnoteExtractor implements StructureStage
     private const MAX_LINE_DISTANCE_IN_LINE_HEIGHTS = 2.0;
     /** A footnote away from the foot stands at most this many pages after its marker. */
     private const MAX_PAGES_AFTER_THE_MARKER = 2;
+    /** A note away from the foot is the number and its text; a row of a table has a run for each cell. */
+    private const MAX_RUNS_OF_A_NOTE = 3;
 
     public function __construct(private readonly LineJoiner $lineJoiner) {}
 
@@ -132,12 +137,14 @@ final class FootnoteExtractor implements StructureStage
         foreach ($items as $position => $item) {
             $line = $item->line;
 
-            if ($line !== null && $this->isSmallOnItsPage($item, $line, $bodySize, $bodySizeByPage)) {
-                $start = FootnoteMarker::startsWithMarker($line->text) ? FootnoteMarker::leadingNumber($line->text) : null;
+            $isSmallOnItsPage = $line !== null && $this->isSmallOnItsPage($item, $line, $bodySize, $bodySizeByPage);
+
+            if ($line !== null && ($isSmallOnItsPage || $this->isBelowTheBodySize($line, $bodySize))) {
+                $start = $this->startOfANote($line, $isSmallOnItsPage);
                 $markers = $start === null ? [] : $this->markersOfTheNearestPage(array_values(array_filter(
                     $openMarkers[$start[0]] ?? [],
-                    static fn(array $marker): bool => $marker[1] >= $item->pageIndex - self::MAX_PAGES_AFTER_THE_MARKER
-                        && $marker[2] > $line->fontSize + self::SIZE_TOLERANCE,
+                    fn(array $marker): bool => $marker[1] >= $item->pageIndex - self::MAX_PAGES_AFTER_THE_MARKER
+                        && $this->markerFitsTheNote($marker, $item, $line, $isSmallOnItsPage),
                 )));
 
                 if ($start !== null && $markers !== []) {
@@ -177,6 +184,40 @@ final class FootnoteExtractor implements StructureStage
         }
 
         return [$kept, $footnotes, $claimedMarkers];
+    }
+
+    /**
+     * Smaller than the body text of the document, though not smaller than the text of its page: the notes below a table
+     * of indicators are set larger than the rows (bs-budget 2027 p120) and a page of such tables has them as its body.
+     */
+    private function isBelowTheBodySize(LayoutLine $line, float $bodySize): bool
+    {
+        return $line->fontSize < $bodySize - self::SIZE_TOLERANCE;
+    }
+
+    /**
+     * @return array{int, string}|null the number and the rest of a line that starts a note: a raised number in a line
+     *                                 smaller than its page, or a number, plain or raised, in a line that is only smaller
+     *                                 than the body of the document and is no row of a table (a note has one text after its number)
+     */
+    private function startOfANote(LayoutLine $line, bool $isSmallOnItsPage): ?array
+    {
+        if ($isSmallOnItsPage) {
+            return FootnoteMarker::startsWithMarker($line->text) ? FootnoteMarker::leadingNumber($line->text) : null;
+        }
+
+        return count($line->runs) <= self::MAX_RUNS_OF_A_NOTE ? FootnoteMarker::leadingNumber($line->text) : null;
+    }
+
+    /**
+     * A marker in a line of the footnote's page that is larger than the note. The markers in the rows of a table, which
+     * are smaller than a note below it, count when they stand on the page of the note.
+     *
+     * @param array{int, int, float} $marker [position, page index, font size]
+     */
+    private function markerFitsTheNote(array $marker, FlowItem $item, LayoutLine $line, bool $isSmallOnItsPage): bool
+    {
+        return $isSmallOnItsPage ? $marker[2] > $line->fontSize + self::SIZE_TOLERANCE : $marker[1] === $item->pageIndex;
     }
 
     /**

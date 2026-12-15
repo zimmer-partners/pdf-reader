@@ -19,6 +19,9 @@ final class FootnoteExtractorTest extends TestCase
 {
     private const FOOTNOTE_SIZE = 8.0;
 
+    /** Fills a row of a table with more characters than the running text of a page has. */
+    private const FIGURES = ' 1’118 1’160 1’084 1’120 1’100 17’811 18’984 18’221 19’000 18’000 1’118 1’160 1’084 1’120 1’100 17’811 18’984 18’221 19’000 18’000 1’118 1’160 1’084';
+
     /** Starts every page, so that the body style is clear; describe() leaves it out. */
     private const RUNNING_TEXT = 'Der Regierungsrat legt dem Grossen Rat einen ausführlichen Bericht über die Massnahmen vor, '
         . 'die in den letzten Jahren zur Vorsorge getroffen wurden, und beantragt die nötigen Mittel für die kommenden Jahre.';
@@ -215,6 +218,95 @@ final class FootnoteExtractorTest extends TestCase
             'Zweite Seite.',
             'Budgetkredite' . FootnoteMarker::encode(1) . ' in Franken',
             'footnote 1 (1): Legende zu den Budgetkrediten.',
+        ], $this->describe($result));
+    }
+
+    public function testNotesBelowATableSetLargerThanItsRowsButSmallerThanTheBodyAreFootnotes(): void
+    {
+        // bs-budget 2027 p120: the table is set in 8 px, the notes below it in 10 px, the text of the document in 12 px;
+        // the notes start with a plain number and stand above the footnote area.
+        $result = $this->extract([
+            [],
+            [],
+            [],
+            [
+            ...$this->tableRows([
+                'Projekte in Vorprojektierung «design»' . FootnoteMarker::encode(1) . ' Anz. 42 45 62 82 80' . self::FIGURES,
+                'Bauvolumen im VV Mio. Fr. 150 149 164 170 -' . FootnoteMarker::encode(2) . self::FIGURES,
+            ], 200.0),
+            $this->note('1 Bei dieser Kennzahl sind ebenfalls Projekte aufgeführt, die', 300.0),
+            $this->note('gestalterische Leistungen erbringen.', 312.0),
+            $this->note('2 Eine Prognose ist nicht möglich.', 324.0),
+            $this->body('Der Text geht weiter.', 400.0),
+        ],
+        ], footnoteAreaTop: null);
+
+        self::assertSame([
+            'Projekte in Vorprojektierung «design»' . FootnoteMarker::encode(1) . ' Anz. 42 45 62 82 80' . self::FIGURES,
+            'Bauvolumen im VV Mio. Fr. 150 149 164 170 -' . FootnoteMarker::encode(2) . self::FIGURES,
+            'Der Text geht weiter.',
+            'footnote 1 (1): Bei dieser Kennzahl sind ebenfalls Projekte aufgeführt, die gestalterische Leistungen erbringen.',
+            'footnote 2 (2): Eine Prognose ist nicht möglich.',
+        ], $this->describe($result));
+    }
+
+    public function testANumberedLineSetInTheSizeOfTheBodyBelowATableIsNoFootnote(): void
+    {
+        $result = $this->extract([
+            [],
+            [],
+            [],
+            [
+            ...$this->tableRows(['Kosten' . FootnoteMarker::encode(1) . ' Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES], 200.0),
+            $this->body('1 Der Regierungsrat kann den Kreis einschränken.', 300.0),
+        ],
+        ], footnoteAreaTop: null);
+
+        self::assertSame([
+            'Kosten1' . ' Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES,
+            '1 Der Regierungsrat kann den Kreis einschränken.',
+        ], $this->describe($result));
+    }
+
+    public function testANumberWithoutMarkerOnItsPageStaysAParagraphBelowATable(): void
+    {
+        $result = $this->extract([
+            [],
+            [],
+            [],
+            [
+            ...$this->tableRows(['Kosten' . FootnoteMarker::encode(1) . ' Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES], 200.0),
+            $this->note('4 Eine Anmerkung ohne Verweis.', 300.0),
+        ],
+        ], footnoteAreaTop: null);
+
+        self::assertSame([
+            'Kosten1' . ' Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES,
+            '4 Eine Anmerkung ohne Verweis.',
+        ], $this->describe($result));
+    }
+
+    public function testARowOfATableThatStartsWithANumberIsNoNote(): void
+    {
+        // bs-budget 2027 p232: the row "5 Investitionsausgaben ..." of a table of accounts, one run per cell.
+        $result = $this->extract([
+            [],
+            [],
+            [],
+            [
+            ...$this->tableRows(['Kosten' . FootnoteMarker::encode(5) . ' Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES], 200.0),
+            LayoutBuilder::lineWithRuns([
+                ['5 Investitionsausgaben', 94.0, 250.0],
+                ['-2’295.7', 300.0, 340.0],
+                ['0.0', 360.0, 380.0],
+                ['0.0', 400.0, 420.0],
+            ], 300.0, size: 10.0),
+        ],
+        ], footnoteAreaTop: null);
+
+        self::assertSame([
+            'Kosten5' . ' Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES,
+            '5 Investitionsausgaben -2’295.7 0.0 0.0',
         ], $this->describe($result));
     }
 
@@ -447,6 +539,30 @@ final class FootnoteExtractorTest extends TestCase
     private function body(string $text, float $top): LayoutLine
     {
         return LayoutBuilder::line($text, $top, right: 813.0);
+    }
+
+    /** Set larger than the rows of a table and smaller than the body text. */
+    private function note(string $text, float $top): LayoutLine
+    {
+        return LayoutBuilder::line($text, $top, size: 10.0, right: 813.0, height: 11.0);
+    }
+
+    /**
+     * Long rows of a table in 8 px: they carry more characters than the running text, so a page of them is set in 8 px.
+     *
+     * @param list<string> $texts
+     *
+     * @return list<LayoutLine>
+     */
+    private function tableRows(array $texts, float $top): array
+    {
+        $lines = [];
+
+        foreach ($texts as $index => $text) {
+            $lines[] = LayoutBuilder::line($text, $top + 20.0 * $index, size: 8.0, right: 813.0, height: 8.0);
+        }
+
+        return $lines;
     }
 
     private function small(string $text, float $top): LayoutLine
