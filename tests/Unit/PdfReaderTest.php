@@ -117,7 +117,7 @@ final class PdfReaderTest extends TestCase
     {
         $cache = new ArrayParseCache();
         (new PdfReader(Profile::standard(), new ReaderSettings(), $cache, $this->extractor()))->parsePdf(self::PDF);
-        $otherProfile = Profile::standard()->withIdentity('standard', '12');
+        $otherProfile = Profile::standard()->withIdentity('standard', '99');
         $extractor = $this->extractor();
 
         $opened = (new PdfReader($otherProfile, new ReaderSettings(), $cache, $extractor))->openPdf(self::PDF);
