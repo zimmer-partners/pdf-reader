@@ -150,9 +150,10 @@ final class TableBuilder
                 return null;
             }
 
-            $anchorIndex = $this->anchorAt($anchors, $segment)
+            $anchorIndex = $this->cellOfTheLabelOf($rowLine, $cellsByRow[$last] ?? [], $segment, true)
+                ?? $this->anchorAt($anchors, $segment)
                 ?? $this->cellWithAHyphenatedWord($cellsByRow[$last] ?? [], $segment)
-                ?? $this->cellOfTheLabelOf($rowLine, $cellsByRow[$last] ?? [], $segment)
+                ?? $this->cellOfTheLabelOf($rowLine, $cellsByRow[$last] ?? [], $segment, false)
                 ?? ($labelIndents !== null ? -1 : null);
 
             if ($anchorIndex === null) {
@@ -475,12 +476,14 @@ final class TableBuilder
      * row, its text further right than the code in front of it).
      *
      * @param array<int, LayoutRun> $cells
+     * @param bool                  $mustBeIndented only a line that starts right of the left edge of the label (the text after a code)
      */
-    private function cellOfTheLabelOf(?TableLine $row, array $cells, LayoutRun $segment): ?int
+    private function cellOfTheLabelOf(?TableLine $row, array $cells, LayoutRun $segment, bool $mustBeIndented): ?int
     {
         $label = $row?->segments[0];
 
-        if ($label === null || $segment->left < $label->left - self::ANCHOR_TOLERANCE || $segment->left > $label->right) {
+        if ($label === null || $segment->left < $label->left - self::ANCHOR_TOLERANCE || $segment->left > $label->right
+            || ($mustBeIndented && $segment->left <= $label->left + self::ANCHOR_TOLERANCE)) {
             return null;
         }
 
