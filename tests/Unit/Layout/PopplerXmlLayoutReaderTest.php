@@ -247,6 +247,73 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         self::assertSame('-' . FootnoteMarker::encode(2), $runs[2]->text);
     }
 
+    #[DataProvider('rowsWithARaisedListOfNumbers')]
+    public function testARaisedListOfNumbersAreTheMarkersOfSeveralNotes(string $label, string $raised, string $expected): void
+    {
+        // bs-budget 2027, pages 50, 63 and 235: one raised fragment "2, 3" behind the label.
+        $layout = $this->reader->read($this->xml(<<<XML
+            <fontspec id="5" size="10" family="Arial"/>
+            <fontspec id="6" size="8" family="Arial"/>
+            <text top="260" left="77" width="212" height="10" font="5">{$label}</text>
+            <text top="258" left="289" width="12" height="8" font="6">{$raised}</text>
+            <text top="260" left="390" width="21" height="10" font="5">Anz.</text>
+            XML));
+
+        self::assertSame($expected, $layout->pages[0]->lines[0]->runs[0]->text);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function rowsWithARaisedListOfNumbers(): iterable
+    {
+        $marker = static fn(int ...$numbers): string => implode(', ', array_map(FootnoteMarker::encode(...), $numbers));
+
+        yield 'two notes' => ['Klimawirkungsabschätzungen', '2, 3', 'Klimawirkungsabschätzungen' . $marker(2, 3)];
+        yield 'notes 3 and 4' => ['Statistik', '3, 4', 'Statistik' . $marker(3, 4)];
+        yield 'notes 1 and 3' => ['Anklageschriften', '1, 3', 'Anklageschriften' . $marker(1, 3)];
+        yield 'notes 1 and 4' => ['Staatsanwälten', '1, 4', 'Staatsanwälten' . $marker(1, 4)];
+        yield 'three notes' => ['Gebäude', '1, 2, 3', 'Gebäude' . $marker(1, 2, 3)];
+    }
+
+    #[DataProvider('raisedTextsThatAreNoListOfMarkers')]
+    public function testARaisedTextThatIsNoListOfNumbersStaysText(string $raised): void
+    {
+        $layout = $this->reader->read($this->xml(<<<XML
+            <fontspec id="5" size="10" family="Arial"/>
+            <fontspec id="6" size="8" family="Arial"/>
+            <text top="260" left="77" width="212" height="10" font="5">Wert</text>
+            <text top="258" left="289" width="12" height="8" font="6">{$raised}</text>
+            XML));
+
+        self::assertStringNotContainsString(FootnoteMarker::START, $layout->pages[0]->lines[0]->text);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function raisedTextsThatAreNoListOfMarkers(): iterable
+    {
+        yield 'years' => ['2025, 2026'];
+        yield 'project and stage' => ['93, 3. Etappe'];
+        yield 'page' => ['1/10'];
+        yield 'budget code' => ['27/26'];
+        yield 'quarters' => ['2/3'];
+        yield 'descending' => ['4, 3'];
+        yield 'too many' => ['1, 2, 3, 4, 5'];
+    }
+
+    public function testAListOfNumbersSetInTheSizeOfTheTextStaysText(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="5" size="10" family="Arial"/>
+            <text top="260" left="77" width="100" height="10" font="5">Realisierung AV</text>
+            <text top="260" left="177" width="30" height="10" font="5">93, 3</text>
+            XML));
+
+        self::assertStringNotContainsString(FootnoteMarker::START, $layout->pages[0]->lines[0]->text);
+    }
+
     public function testWritesTheNumberInFrontOfAFootnoteAsAMarker(): void
     {
         $layout = $this->reader->read($this->xml(<<<'XML'

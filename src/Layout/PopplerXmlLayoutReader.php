@@ -43,7 +43,11 @@ final class PopplerXmlLayoutReader
     /** The same text at most this far to the side and up or down is drawn twice, not written twice. */
     private const MAX_SHIFT_OF_A_SECOND_LAYER_PIXELS = 2.0;
 
-    private const MARKER_TEXT_PATTERN = '/^\d{1,3}$/';
+    /** The text of a raised fragment that is a footnote marker: one number, or a list of them ("2, 3" for two notes). */
+    private const MARKER_TEXT_PATTERN = '/^\d{1,3}(?:, \d{1,3})*$/';
+
+    /** A raised list names at most this many notes (the corpora hold two); more is a row of other numbers. */
+    private const MAX_NOTES_IN_A_MARKER_LIST = 3;
 
     /**
      * @param Conventions $conventions what an amount is (the thousands separators of the profile) and how a page number
@@ -432,7 +436,7 @@ final class PopplerXmlLayoutReader
 
         foreach ($row as $fragment) {
             $isMarker = !$fragment->isMarginReference && $this->isFootnoteMarker($fragment, $mainFragment) && !$this->startsAtAnEdge($fragment, $textCellEdges);
-            $piece = $isMarker ? FootnoteMarker::encode((int) $fragment->text) : $fragment->text;
+            $piece = $isMarker ? $this->encodedMarkers($fragment->text) : $fragment->text;
 
             // A marker belongs to the word before it, even when pdftohtml leaves a gap.
             if ($previous === null || (!$isMarker && ($fragment->isMarginReference || !$this->touch($previous, $fragment)))) {
@@ -533,9 +537,32 @@ final class PopplerXmlLayoutReader
      */
     private function isFootnoteMarker(TextFragment $fragment, TextFragment $mainFragment): bool
     {
-        return preg_match(self::MARKER_TEXT_PATTERN, $fragment->text) === 1
+        return $this->isListOfAscendingNumbers($fragment->text)
             && $fragment->height < self::MARKER_HEIGHT_SHARE * $mainFragment->height
             && $fragment->centerHeight() < $mainFragment->centerHeight();
+    }
+
+    /**
+     * "2, 3": one to three numbers of one to three digits, each higher than the one before (the notes of a label stand in
+     * the order of their numbers). A list of years, a date or a count such as "4, 3" is no list of markers.
+     */
+    private function isListOfAscendingNumbers(string $text): bool
+    {
+        if (preg_match(self::MARKER_TEXT_PATTERN, $text) !== 1) {
+            return false;
+        }
+
+        $numbers = array_map('intval', explode(', ', $text));
+        $sorted = array_values(array_unique($numbers));
+        sort($sorted);
+
+        return count($numbers) <= self::MAX_NOTES_IN_A_MARKER_LIST && $sorted === $numbers;
+    }
+
+    /** The markers of a raised text of numbers, separated as they were printed ("2, 3" gives marker 2, a comma and marker 3). */
+    private function encodedMarkers(string $text): string
+    {
+        return implode(', ', array_map(static fn(string $number): string => FootnoteMarker::encode((int) $number), explode(', ', $text)));
     }
 
     /** Groups the fragments of a row by font size and boldness; separate from LayoutLine::styleKey(), which works on finished lines. */

@@ -47,15 +47,14 @@ Scratch scripts go into `/private/tmp/claude-501/s/694259475914/scratchpad`.
 
 ### Task 3: marker lists
 
-**Files:**
-- Modify: `src/Structure/FootnoteMarker.php` (`numbersAfterTheStart()`) or its use in `FootnoteExtractor::takeFootnotesAwayFromTheFoot()`, as the shapes of Task 1 require
-- Test: `tests/Unit/Structure/FootnoteMarkerTest.php`, `tests/Unit/Structure/FootnoteExtractorTest.php`
+**Corrected 2026-12-15 (cause found):** the digits are not plain text in the PDF. `pdftohtml` delivers "2, 3" as one raised small fragment (height 8 beside 10), and `PopplerXmlLayoutReader::isFootnoteMarker()` only accepted a single number (`MARKER_TEXT_PATTERN` `^\d{1,3}$`), so the fragment stayed text. `FootnoteMarker::numbersAfterTheStart()` already finds every marker in a line; it was never given more than one. The fix is in the layout reader. Only bvb p24 ("Gebäude1, 2") stays open: there the digits are no separate fragment but part of one fragment of the size of the text.
 
-- [ ] **Step 1: write the failing tests** with the shapes of Task 1 step 4: each marker list gives all its numbers ("Statistik3, 4" gives 3 and 4); the counter cases of Task 1 (a year list, a unit with a raised 2, an amount list) give none; in the extractor, notes 3 and 4 under a table whose text holds "Statistik3, 4" are both footnotes and the neighbours are no longer blocked.
-- [ ] **Step 2:** run the filter; the marker tests fail.
-- [ ] **Step 3:** implement with named constants (maximum numbers in a list, separator pattern). No new rule beyond the measured shapes.
-- [ ] **Step 4:** `vendor/bin/phpunit tests/Unit` passes.
-- [ ] **Step 5:** both corpora against the result of Task 2: bs-budget p50, p63, p235 now have their notes as footnotes; every other change listed and read beside its page (the failure to look for: a number list in running text taken as markers, which turns a numbered line into a note). The measures of Task 2 step 5 unchanged.
+**Files:**
+- Modify: `src/Layout/PopplerXmlLayoutReader.php` (`MARKER_TEXT_PATTERN` accepts a list, `MAX_NOTES_IN_A_MARKER_LIST` 3, ascending numbers only; `encodedMarkers()` writes one marker per number, separated by ", ")
+- Test: `tests/Unit/Layout/PopplerXmlLayoutReaderTest.php` (positives "2, 3", "3, 4", "1, 3", "1, 4", "1, 2, 3"; counter cases "2025, 2026", "93, 3. Etappe", "1/10", "27/26", "2/3", "4, 3", five numbers, and a list of the size of the text)
+
+- [x] **Steps 1 to 4:** tests first, implementation, `vendor/bin/phpunit tests/Unit` passes.
+- [ ] **Step 5:** both corpora against the result of Task 2 (`df0c289`): bs-budget p50, p63, p235 have their notes as footnotes; every other change listed and read beside its page. The measures of Task 2 step 5 unchanged.
 - [ ] **Step 6:** commit `Feat: read marker lists as the markers of several notes`.
 
 ### Task 4: profile, proof, close (main session)
