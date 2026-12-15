@@ -329,6 +329,110 @@ final class FootnoteExtractorTest extends TestCase
         ], $this->describe($result));
     }
 
+    public function testALineThatStartsWithANumberContinuesTheNoteAboveItWhenNoMarkerHasThatNumber(): void
+    {
+        // bs-budget 2027 p235: the note 2 ends in "(§ 98 Abs." and its last line starts with "1 Ziff. 3 GOG).";
+        // the page has no marker 1 (source: https://media.bs.ch/original_file/8e87be7e2b85ff0c0642d099e76549265c945e3b/budget-2027.pdf).
+        $result = $this->extract([
+            [],
+            [],
+            [],
+            [
+                ...$this->tableRows(['Jugendanwaltschaft' . FootnoteMarker::encode(1) . ' Anz. 28 30 29 -' . self::FIGURES, 'Zweite Zeile' . FootnoteMarker::encode(2) . self::FIGURES], 200.0),
+                $this->note('1 Keine Prognose möglich', 288.0),
+                $this->note('2 Anzahl der per Ende Jahr hängigen Verfahren (§ 98 Abs.', 300.0),
+                $this->note('1 Ziff. 3 GOG).', 312.0),
+            ],
+        ], footnoteAreaTop: null);
+
+        self::assertSame([
+            'Jugendanwaltschaft' . FootnoteMarker::encode(1) . ' Anz. 28 30 29 -' . self::FIGURES,
+            'Zweite Zeile' . FootnoteMarker::encode(2) . self::FIGURES,
+            'footnote 1 (1): Keine Prognose möglich',
+            'footnote 2 (2): Anzahl der per Ende Jahr hängigen Verfahren (§ 98 Abs. 1 Ziff. 3 GOG).',
+        ], $this->describe($result));
+    }
+
+    public function testALineThatStartsWithANumberOfAMarkerOnThePageStartsANoteOfItsOwn(): void
+    {
+        // The same shape, but nothing took the marker 1 yet: the line starts the note 1 as before.
+        $result = $this->extract([
+            [],
+            [],
+            [],
+            [
+                ...$this->tableRows([
+                    'Kosten' . FootnoteMarker::encode(1) . ' Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES,
+                    'Zeile' . FootnoteMarker::encode(2) . self::FIGURES,
+                ], 200.0),
+                $this->note('2 Anzahl der Verfahren (§ 98 Abs.', 300.0),
+                $this->note('1 Ziff. 3 GOG).', 312.0),
+            ],
+        ], footnoteAreaTop: null);
+
+        self::assertSame([
+            'Kosten' . FootnoteMarker::encode(2) . ' Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES,
+            'Zeile' . FootnoteMarker::encode(1) . self::FIGURES,
+            'footnote 1 (2): Anzahl der Verfahren (§ 98 Abs.',
+            'footnote 2 (1): Ziff. 3 GOG).',
+        ], $this->describe($result));
+    }
+
+    public function testANumberedLineFartherAwayThanANoteLineOrInAnotherSizeStaysAParagraph(): void
+    {
+        $result = $this->extract([
+            [],
+            [],
+            [],
+            [
+                ...$this->tableRows(['Jugendanwaltschaft' . FootnoteMarker::encode(1) . ' Anz. 28 30 29 -' . self::FIGURES, 'Zweite Zeile' . FootnoteMarker::encode(2) . self::FIGURES], 200.0),
+                $this->note('1 Keine Prognose möglich', 288.0),
+                $this->note('2 Anzahl der per Ende Jahr hängigen Verfahren (§ 98 Abs.', 300.0),
+                $this->note('1 Ziff. 3 GOG).', 340.0),
+                LayoutBuilder::line('1 Ziff. 4 GOG).', 352.0, size: 9.0, right: 813.0, height: 11.0),
+            ],
+        ], footnoteAreaTop: null);
+
+        self::assertSame([
+            'Jugendanwaltschaft' . FootnoteMarker::encode(1) . ' Anz. 28 30 29 -' . self::FIGURES,
+            'Zweite Zeile' . FootnoteMarker::encode(2) . self::FIGURES,
+            '1 Ziff. 3 GOG).',
+            '1 Ziff. 4 GOG).',
+            'footnote 1 (1): Keine Prognose möglich',
+            'footnote 2 (2): Anzahl der per Ende Jahr hängigen Verfahren (§ 98 Abs.',
+        ], $this->describe($result));
+    }
+
+    public function testStreetNamesBelowANoteStayParagraphs(): void
+    {
+        // 26.0939.01 p18: a street list "23 Forellenweg" on a page with a note and a raised number in its table.
+        $result = $this->extract([
+            [],
+            [],
+            [],
+            [
+                ...$this->tableRows([
+                    'Syn' . FootnoteMarker::encode(1) . ' Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES,
+                    'Univ Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES,
+                ], 200.0),
+                $this->note('1 Eine Anmerkung, die über', 250.0),
+                $this->note('zwei Zeilen geht.', 262.0),
+                $this->note('23 Forellenweg', 274.0),
+                $this->note('24 Gartenweg', 286.0),
+                $this->note('25 Hirschgasse', 298.0),
+            ],
+        ], footnoteAreaTop: null);
+
+        self::assertSame([
+            'Syn' . FootnoteMarker::encode(1) . ' Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES,
+            'Univ Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES,
+            '23 Forellenweg',
+            '24 Gartenweg',
+            '25 Hirschgasse',
+            'footnote 1 (1): Eine Anmerkung, die über zwei Zeilen geht.',
+        ], $this->describe($result));
+    }
+
     public function testARowOfATableThatStartsWithANumberIsNoNote(): void
     {
         // bs-budget 2027 p232: the row "5 Investitionsausgaben ..." of a table of accounts, one run per cell.

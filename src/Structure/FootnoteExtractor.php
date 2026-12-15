@@ -150,7 +150,9 @@ final class FootnoteExtractor implements StructureStage
                 $start = $this->startOfANote($line, $isSmallOnItsPage);
 
                 // Below the body size alone, a line between numbered lines without markers is a row of a list, no note.
-                if ($start !== null && !$isSmallOnItsPage && $this->isBetweenNumberedLinesWithoutMarkers($items, $positions, $positionIndexes[$position], $line, $markersByPage)) {
+                $isARowOfAList = $start !== null && !$isSmallOnItsPage
+                    && $this->isBetweenNumberedLinesWithoutMarkers($items, $positions, $positionIndexes[$position], $line, $markersByPage);
+                if ($isARowOfAList) {
                     $start = null;
                 }
 
@@ -172,7 +174,10 @@ final class FootnoteExtractor implements StructureStage
                     continue;
                 }
 
-                if (FootnoteMarker::leadingNumber($line->text) === null && $openFootnote !== null && $previousFootnoteLine !== null && $startFootnoteLine !== null
+                // A leading number that no marker of the page fits (the "1 Ziff. 3 GOG)." that ends a note) starts no note.
+                $startsNoNote = !$isARowOfAList && ($start !== null || FootnoteMarker::leadingNumber($line->text) === null);
+
+                if ($startsNoNote && $openFootnote !== null && $previousFootnoteLine !== null && $startFootnoteLine !== null
                     && $this->continuesFootnote($footnotes[$openFootnote]['page'], $startFootnoteLine, $previousFootnoteLine, $item, $line)) {
                     $footnotes[$openFootnote] = $this->withContinuationLine($footnotes[$openFootnote], $item, $line);
                     $previousFootnoteLine = $line;
