@@ -8,8 +8,8 @@ use JsonException;
 use PdfReader\Document\Document;
 
 /**
- * Writes the raw data of a document as JSON: the schema version, the title and the blocks. Footnote markers stay in the
- * text as the private use characters U+E000, the number and U+E001 (see FootnoteMarker).
+ * Writes the raw data of a document as JSON: the schema version, the title and the blocks. The text of a block or a
+ * cell is plain text; its footnote markers and links are its `spans` (see InlineSpan).
  */
 final readonly class JsonRenderer implements Renderer
 {
