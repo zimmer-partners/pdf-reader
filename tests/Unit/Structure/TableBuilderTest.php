@@ -458,6 +458,22 @@ final class TableBuilderTest extends TestCase
         self::assertSame(CellAlignment::Right, $rows[0]->cells[4]->alignment);
     }
 
+    /** bl-afp-2027-2030, page 179: the reader marked the references of all rows but one. */
+    public function testALoneUnmarkedNumberBehindTheLastValueIsAReferenceWhenTheOtherRowsHaveMarkedOnes(): void
+    {
+        $marked = fn(string $label, string $first, string $last, string $reference): TableLine => $this->row([
+            [$label, 85.0, 225.0], ['Anzahl', 371.0, 404.0], [$first, 448.0, 467.0], [$last, 767.0, 786.0], [$reference, 791.0, 797.0, false, false, true],
+        ]);
+        $rows = $this->build([
+            $marked('F1 Erste Leistung', '628', '639', '1'),
+            $marked('F3 Dritte Leistung', '45', '50', '3'),
+            $marked('F4 Vierte Leistung', '318', '300', '4'),
+            $this->row([['F2 Zweite Leistung', 85.0, 225.0], ['Anzahl', 371.0, 404.0], ['343', 448.0, 467.0], ['400', 767.0, 786.0], ['9', 791.0, 797.0]]),
+        ]);
+
+        self::assertSame(['F2', 'Zweite Leistung', 'Anzahl', '343', '400', '9'], $this->texts($rows)[3]);
+    }
+
     public function testANarrowColumnOfNumbersInEveryRowStaysAColumn(): void
     {
         $rows = $this->build([

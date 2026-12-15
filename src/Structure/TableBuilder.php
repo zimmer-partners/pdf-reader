@@ -443,7 +443,7 @@ final class TableBuilder
      */
     private function withTrailingNumbersAsReferences(array $lines): array
     {
-        $rows = array_filter($lines, static fn(TableLine $line): bool => $line->isTabularRow() && !$line->hasMarginReference());
+        $rows = array_filter($lines, static fn(TableLine $line): bool => $line->isTabularRow());
         $lastOf = static fn(TableLine $row): LayoutRun => $row->segments[array_key_last($row->segments)];
 
         if (count($rows) < self::MIN_ROWS) {
@@ -454,6 +454,7 @@ final class TableBuilder
         $isReference = fn(TableLine $row): bool => count($row->segments) > self::MIN_SEGMENTS_BEFORE_A_TRAILING_REFERENCE
             && preg_match(self::TRAILING_REFERENCE_PATTERN, $lastOf($row)->text) === 1
             && $this->isValue($row->segments[count($row->segments) - 2]->text)
+            && !$row->hasMarginReference()
             && $lastOf($row)->left >= $bodyRight + self::MIN_GAP_OF_A_TRAILING_REFERENCE_PIXELS;
 
         return array_map(static fn(TableLine $line): TableLine => isset($rows[array_search($line, $lines, true)]) && $isReference($line) ? $line->withLastSegmentAsReference() : $line, $lines);
