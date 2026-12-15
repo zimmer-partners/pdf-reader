@@ -319,6 +319,38 @@ final class TableDetectorTest extends TestCase
         self::assertSame(['table: Archäologie | 10 / Reglementen |  / Archivwesen | 11 / Museen | 12'], $this->describe($result));
     }
 
+    public function testTwoHeaderLinesCloserThanTheRowsDoNotSetTheRowPitch(): void
+    {
+        // bl-afp page 164 (details of the transfer expense): the two bold header lines are 15 apart, the rows 19 to 20,
+        // and "Renten" (16 below its row) and "Darlehen" (15) are the second lines of two labels.
+        $result = $this->detect([[
+            $this->budgetRow('Bezeichnung', ['R 2025', 'B 2026'], 695.0, true),
+            LayoutBuilder::lineWithRuns([['VJ abs.', 322.0, 367.0, true], ['VJ %', 395.0, 431.0, true]], 710.0, 11.0, 14.0),
+            $this->budgetRow('Ressourcenausgleich', ['-6.958', '-7.018'], 731.0),
+            $this->budgetRow('Härteausgleich', ['2.076', '1.868'], 750.0),
+            $this->budgetRow('Direkte Bundessteuer', ['13.313', '13.811'], 770.0),
+            $this->budgetRow('Ergänzungsleistungen zu AHV/IV', ['177.557', '177.027'], 789.0),
+            LayoutBuilder::lineWithRuns([['Renten', 85.0, 121.0]], 805.0, 11.0, 14.0),
+            $this->budgetRow('CO2 Abgabe', ['0.208', '0.150'], 825.0),
+        ]]);
+
+        self::assertStringContainsString('Ergänzungsleistungen zu AHV/IV Renten | 177.557 | 177.027', implode("\n", $this->describe($result)));
+    }
+
+    public function testALineAtTheRowPitchBelowTwoHeaderLinesIsNoContinuation(): void
+    {
+        $result = $this->detect([[
+            $this->budgetRow('Bezeichnung', ['R 2025', 'B 2026'], 695.0, true),
+            LayoutBuilder::lineWithRuns([['VJ abs.', 322.0, 367.0, true], ['VJ %', 395.0, 431.0, true]], 710.0, 11.0, 14.0),
+            $this->budgetRow('Ressourcenausgleich', ['-6.958', '-7.018'], 731.0),
+            $this->budgetRow('Härteausgleich', ['2.076', '1.868'], 750.0),
+            $this->budgetRow('Direkte Bundessteuer', ['13.313', '13.811'], 770.0),
+            LayoutBuilder::lineWithRuns([['Renten', 85.0, 121.0]], 789.0, 11.0, 14.0),
+        ]]);
+
+        self::assertSame('Renten', $this->describe($result)[1]);
+    }
+
     public function testJoinsTheRestOfAHyphenatedLabelThatStartsAtItsText(): void
     {
         // A Ratschlag of 2025, page 10: the label starts with a bullet and spaces, its second line under the text.
@@ -880,13 +912,13 @@ final class TableDetectorTest extends TestCase
     /**
      * @param list<string> $amounts
      */
-    private function budgetRow(string $label, array $amounts, float $top): LayoutLine
+    private function budgetRow(string $label, array $amounts, float $top, bool $bold = false): LayoutLine
     {
-        $runs = [[$label, 85.0, 85.0 + 6.0 * mb_strlen($label)]];
+        $runs = [[$label, 85.0, 85.0 + 6.0 * mb_strlen($label), $bold]];
 
         foreach ($amounts as $column => $amount) {
             $right = 367.0 + 64.0 * $column;
-            $runs[] = [$amount, $right - 6.0 * mb_strlen($amount), $right];
+            $runs[] = [$amount, $right - 6.0 * mb_strlen($amount), $right, $bold];
         }
 
         return LayoutBuilder::lineWithRuns($runs, $top, 11.0, 14.0);

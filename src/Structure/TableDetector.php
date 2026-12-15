@@ -361,23 +361,36 @@ final class TableDetector implements StructureStage
 
     /**
      * The smallest top-to-top distance of two tabular rows that follow each other directly, null with fewer than two.
+     * Pairs with a bold row do not count while others exist: the header lines of a table stand closer together than its
+     * rows (bl-afp page 164: 15 against 19 to 20), and a total row is no evidence about the pitch either.
      *
      * @param non-empty-list<TableLine> $lines
      */
     private function rowPitchOf(array $lines): ?float
     {
         $pitch = null;
+        $pitchWithoutBoldRows = null;
 
         for ($index = 1, $count = count($lines); $index < $count; ++$index) {
             $above = $lines[$index - 1];
             $line = $lines[$index];
 
             if ($above->isTabularRow() && $line->isTabularRow() && $above->item->line !== null && $line->item->line !== null) {
-                $pitch = min($pitch ?? INF, $line->item->line->top - $above->item->line->top);
+                $distance = $line->item->line->top - $above->item->line->top;
+                $pitch = min($pitch ?? INF, $distance);
+
+                if (!$this->isBold($above) && !$this->isBold($line)) {
+                    $pitchWithoutBoldRows = min($pitchWithoutBoldRows ?? INF, $distance);
+                }
             }
         }
 
-        return $pitch;
+        return $pitchWithoutBoldRows ?? $pitch;
+    }
+
+    private function isBold(TableLine $line): bool
+    {
+        return array_all($line->segments, static fn(LayoutRun $segment): bool => $segment->bold);
     }
 
     /**
