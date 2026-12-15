@@ -29,6 +29,7 @@ final class MarginNumbers
     private const string REST_OF_A_WRAPPED_CELL_PATTERN = '/^(?:,.*|0)$/';
     private const string GLUED_FOOTNOTE_PATTERN = '/\p{Ll}(\d{1,2})$/u';
     private const int MIN_AMOUNTS_IN_A_ROW_OF_VALUES = 2;
+    private const string CODE_PATTERN = '/^(?:\d{2,4}|[A-Z]\d{1,2})$/D';
 
     /**
      * @return list<int> from top to bottom, header rows left out; empty when the block has no column of margin numbers or
@@ -132,7 +133,7 @@ final class MarginNumbers
     {
         $numbers = [];
 
-        foreach (self::joinWrappedCells($rows) as $text) {
+        foreach (self::joinWrappedCells($rows, self::hasAColumnOfCodes($rows) ? 2 : 1) as $text) {
             $numbersOfTheCell = self::parseCell($text);
 
             if ($numbersOfTheCell === []) {
@@ -147,10 +148,11 @@ final class MarginNumbers
 
     /**
      * @param array<TableRow> $rows
+     * @param int             $firstValueColumn the cells from this one on hold values (1: the label is the first cell; 2: a code is)
      *
      * @return list<string> the texts of the filled cells of the last column, the rest of a wrapped cell joined to it
      */
-    private static function joinWrappedCells(array $rows): array
+    private static function joinWrappedCells(array $rows, int $firstValueColumn): array
     {
         $texts = [];
         $isFilledAbove = false;
@@ -158,7 +160,7 @@ final class MarginNumbers
         foreach ($rows as $row) {
             $text = $row->cells[array_key_last($row->cells)]->text;
 
-            if ($texts !== [] && $isFilledAbove && self::isWithoutValues($row) && preg_match(self::REST_OF_A_WRAPPED_CELL_PATTERN, $text) === 1) {
+            if ($texts !== [] && $isFilledAbove && self::isWithoutValues($row, $firstValueColumn) && preg_match(self::REST_OF_A_WRAPPED_CELL_PATTERN, $text) === 1) {
                 $texts[array_key_last($texts)] .= $text;
             } elseif ($text !== '') {
                 $texts[] = $text;
@@ -170,8 +172,24 @@ final class MarginNumbers
         return $texts;
     }
 
-    private static function isWithoutValues(TableRow $row): bool
+    private static function isWithoutValues(TableRow $row, int $firstValueColumn): bool
     {
-        return array_all(array_slice($row->cells, 1, -1), static fn(TableCell $cell): bool => $cell->isEmpty());
+        return array_all(array_slice($row->cells, $firstValueColumn, -1), static fn(TableCell $cell): bool => $cell->isEmpty());
+    }
+
+    /**
+     * Whether the first cells are codes ("A1", "420") in front of labels with letters: then the label is in the second
+     * cell, also of a row that wrapped.
+     *
+     * @param array<TableRow> $rows
+     */
+    private static function hasAColumnOfCodes(array $rows): bool
+    {
+        $rowsWithACode = array_filter($rows, static fn(TableRow $row): bool => $row->cells[0]->text !== '');
+
+        return $rowsWithACode !== []
+            && array_all($rowsWithACode, static fn(TableRow $row): bool => count($row->cells) > 2
+                && preg_match(self::CODE_PATTERN, $row->cells[0]->text) === 1
+                && preg_match('/\p{L}/u', $row->cells[1]->text) === 1);
     }
 }

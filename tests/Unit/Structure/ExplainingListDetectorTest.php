@@ -289,6 +289,26 @@ final class ExplainingListDetectorTest extends TestCase
         self::assertSame([1, 10, 1, 9, 11], MarginNumbers::of($this->tableBlock($rows), new AmountText()));
     }
 
+    public function testAMarginCellThatWrappedContinuesTheCellAboveInATableWithACodeColumn(): void
+    {
+        // bl-afp page 172: the code stands in front of the label, so the label of the wrapped row is in the second cell.
+        $rows = [
+            ['A1', 'Angebote', '150', '150', '1,1'],
+            ['', 'Weiterbildung', '', '', '0'],
+            ['A2', 'Davon', '18', '27', '1,9'],
+            ['', 'für Führungskräfte', '', '', ',11'],
+        ];
+
+        self::assertSame([1, 10, 1, 9, 11], MarginNumbers::of($this->tableBlock($rows), new AmountText()));
+    }
+
+    public function testARowOfAYearAndAValueIsNoWrappedMarginCellInATableOfYears(): void
+    {
+        $rows = [['2025', '150', '150', '1,1'], ['2026', '20', '', '0'], ['2027', '18', '27', '1,9']];
+
+        self::assertSame([], MarginNumbers::of($this->tableBlock($rows), new AmountText()));
+    }
+
     public function testOnlyARowWithoutValuesHoldsTheRestOfAMarginCell(): void
     {
         self::assertSame([], $this->marginNumbersOfColumn(['1,9', ',11']));
