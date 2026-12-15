@@ -230,15 +230,15 @@ final class FootnoteExtractorTest extends TestCase
             [],
             [],
             [
-            ...$this->tableRows([
-                'Projekte in Vorprojektierung «design»' . FootnoteMarker::encode(1) . ' Anz. 42 45 62 82 80' . self::FIGURES,
-                'Bauvolumen im VV Mio. Fr. 150 149 164 170 -' . FootnoteMarker::encode(2) . self::FIGURES,
-            ], 200.0),
-            $this->note('1 Bei dieser Kennzahl sind ebenfalls Projekte aufgeführt, die', 300.0),
-            $this->note('gestalterische Leistungen erbringen.', 312.0),
-            $this->note('2 Eine Prognose ist nicht möglich.', 324.0),
-            $this->body('Der Text geht weiter.', 400.0),
-        ],
+                ...$this->tableRows([
+                    'Projekte in Vorprojektierung «design»' . FootnoteMarker::encode(1) . ' Anz. 42 45 62 82 80' . self::FIGURES,
+                    'Bauvolumen im VV Mio. Fr. 150 149 164 170 -' . FootnoteMarker::encode(2) . self::FIGURES,
+                ], 200.0),
+                $this->note('1 Bei dieser Kennzahl sind ebenfalls Projekte aufgeführt, die', 300.0),
+                $this->note('gestalterische Leistungen erbringen.', 312.0),
+                $this->note('2 Eine Prognose ist nicht möglich.', 324.0),
+                $this->body('Der Text geht weiter.', 400.0),
+            ],
         ], footnoteAreaTop: null);
 
         self::assertSame([
@@ -257,9 +257,9 @@ final class FootnoteExtractorTest extends TestCase
             [],
             [],
             [
-            ...$this->tableRows(['Kosten' . FootnoteMarker::encode(1) . ' Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES], 200.0),
-            $this->body('1 Der Regierungsrat kann den Kreis einschränken.', 300.0),
-        ],
+                ...$this->tableRows(['Kosten' . FootnoteMarker::encode(1) . ' Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES], 200.0),
+                $this->body('1 Der Regierungsrat kann den Kreis einschränken.', 300.0),
+            ],
         ], footnoteAreaTop: null);
 
         self::assertSame([
@@ -275,9 +275,9 @@ final class FootnoteExtractorTest extends TestCase
             [],
             [],
             [
-            ...$this->tableRows(['Kosten' . FootnoteMarker::encode(1) . ' Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES], 200.0),
-            $this->note('4 Eine Anmerkung ohne Verweis.', 300.0),
-        ],
+                ...$this->tableRows(['Kosten' . FootnoteMarker::encode(1) . ' Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES], 200.0),
+                $this->note('4 Eine Anmerkung ohne Verweis.', 300.0),
+            ],
         ], footnoteAreaTop: null);
 
         self::assertSame([
@@ -294,14 +294,14 @@ final class FootnoteExtractorTest extends TestCase
             [],
             [],
             [
-            ...$this->tableRows(['Kosten' . FootnoteMarker::encode(5) . ' Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES], 200.0),
-            LayoutBuilder::lineWithRuns([
-                ['5 Investitionsausgaben', 94.0, 250.0],
-                ['-2’295.7', 300.0, 340.0],
-                ['0.0', 360.0, 380.0],
-                ['0.0', 400.0, 420.0],
-            ], 300.0, size: 10.0),
-        ],
+                ...$this->tableRows(['Kosten' . FootnoteMarker::encode(5) . ' Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES], 200.0),
+                LayoutBuilder::lineWithRuns([
+                    ['5 Investitionsausgaben', 94.0, 250.0],
+                    ['-2’295.7', 300.0, 340.0],
+                    ['0.0', 360.0, 380.0],
+                    ['0.0', 400.0, 420.0],
+                ], 300.0, size: 10.0),
+            ],
         ], footnoteAreaTop: null);
 
         self::assertSame([
