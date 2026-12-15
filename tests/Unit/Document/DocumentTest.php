@@ -35,7 +35,7 @@ final class DocumentTest extends TestCase
     {
         $data = (new Document('Titel', []))->toArray();
 
-        self::assertSame(1, $data['schemaVersion']);
+        self::assertSame(2, $data['schemaVersion']);
         self::assertSame(Document::SCHEMA_VERSION, $data['schemaVersion']);
     }
 

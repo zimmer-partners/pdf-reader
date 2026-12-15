@@ -6,8 +6,8 @@ namespace PdfReader\Document;
 
 /**
  * One block of the reflowed text: a heading, a paragraph, a table of contents, a list item, a footnote, a table, or the
- * hint at figures (images) or graphics (vector drawings) of a PDF page. Plain text, escaped when it is rendered; footnote
- * markers inside the text are FootnoteMarker placeholders. The factories remove symbol font characters
+ * hint at figures (images) or graphics (vector drawings) of a PDF page. Plain text, escaped when it is rendered; the
+ * footnotes and links of a text are spans (InlineSpan), the text holds no marker placeholders. The factories remove symbol font characters
  * (SymbolFontCharacters), so the text of no block shows them. Tables and hints have no text of their own. A paragraph
  * or a list item can be part of a quote (asQuote): the page shows consecutive quoted blocks as one block quote.
  */
@@ -26,6 +26,7 @@ final readonly class TextBlock
      * @param list<TableRow> $rows    only for tables
      * @param ?int           $count   only for figure and graphic hints: the number of figures or graphics
      * @param bool           $quoted  only for paragraphs and list items: the block is part of a quoted text
+     * @param list<InlineSpan> $spans the footnotes and links of the text (plain text without markers); none for headings and a table of contents
      */
     public function __construct(
         public BlockKind $kind,
@@ -38,6 +39,7 @@ final readonly class TextBlock
         public array $rows = [],
         public ?int $count = null,
         public bool $quoted = false,
+        public array $spans = [],
     ) {}
 
     /**
@@ -49,12 +51,15 @@ final readonly class TextBlock
             return $this;
         }
 
-        return new self($this->kind, $this->text, $this->level, $this->anchor, $this->entries, $this->marker, $this->number, $this->rows, $this->count, true);
+        return new self($this->kind, $this->text, $this->level, $this->anchor, $this->entries, $this->marker, $this->number, $this->rows, $this->count, true, $this->spans);
     }
 
-    public static function paragraph(string $text): self
+    /**
+     * @param list<InlineSpan> $spans
+     */
+    public static function paragraph(string $text, array $spans = []): self
     {
-        return new self(BlockKind::Paragraph, SymbolFontCharacters::remove($text));
+        return new self(BlockKind::Paragraph, SymbolFontCharacters::remove($text), spans: $spans);
     }
 
     public static function heading(string $text, int $level, ?string $anchor): self
@@ -70,18 +75,22 @@ final readonly class TextBlock
         return new self(BlockKind::TableOfContents, SymbolFontCharacters::remove($title), entries: $entries);
     }
 
-    public static function listItem(string $marker, int $level, string $text): self
+    /**
+     * @param list<InlineSpan> $spans
+     */
+    public static function listItem(string $marker, int $level, string $text, array $spans = []): self
     {
-        return new self(BlockKind::ListItem, SymbolFontCharacters::remove($text), max(1, min(self::MAX_LIST_LEVEL, $level)), marker: $marker);
+        return new self(BlockKind::ListItem, SymbolFontCharacters::remove($text), max(1, min(self::MAX_LIST_LEVEL, $level)), marker: $marker, spans: $spans);
     }
 
     /**
      * @param int    $number         the number of the footnote in the whole document, used for the anchors
      * @param string $printedNumber  the number as the PDF prints it (numbers may start again on every page)
+     * @param list<InlineSpan> $spans
      */
-    public static function footnote(int $number, string $printedNumber, string $text): self
+    public static function footnote(int $number, string $printedNumber, string $text, array $spans = []): self
     {
-        return new self(BlockKind::Footnote, SymbolFontCharacters::remove($text), marker: $printedNumber, number: $number);
+        return new self(BlockKind::Footnote, SymbolFontCharacters::remove($text), marker: $printedNumber, number: $number, spans: $spans);
     }
 
     /**
@@ -164,6 +173,10 @@ final readonly class TextBlock
             $data['count'] = $this->count;
         }
 
+        if ($this->kind !== BlockKind::Table && $this->kind !== BlockKind::FigureHint && $this->kind !== BlockKind::GraphicHint) {
+            $data['spans'] = array_map(static fn(InlineSpan $span): array => $span->toArray(), $this->spans);
+        }
+
         if ($this->quoted) {
             $data['quoted'] = true;
         }
@@ -182,6 +195,12 @@ final readonly class TextBlock
             return null;
         }
 
+        $spans = self::spansFromArray($kind, $data['text'], $data);
+
+        if ($spans === null) {
+            return null;
+        }
+
         $block = match ($kind) {
             BlockKind::TableOfContents => self::tableOfContentsFromArray($data['text'], $data),
             BlockKind::Heading => self::heading(
@@ -190,18 +209,41 @@ final readonly class TextBlock
                 is_string($data['anchor'] ?? null) ? $data['anchor'] : null,
             ),
             BlockKind::ListItem => is_string($data['marker'] ?? null) && is_int($data['level'] ?? null)
-                ? self::listItem($data['marker'], $data['level'], $data['text'])
+                ? self::listItem($data['marker'], $data['level'], $data['text'], $spans)
                 : null,
             BlockKind::Footnote => is_int($data['number'] ?? null) && $data['number'] >= 1 && is_string($data['marker'] ?? null)
-                ? self::footnote($data['number'], $data['marker'], $data['text'])
+                ? self::footnote($data['number'], $data['marker'], $data['text'], $spans)
                 : null,
-            BlockKind::Paragraph => self::paragraph($data['text']),
+            BlockKind::Paragraph => self::paragraph($data['text'], $spans),
             BlockKind::Table => self::tableFromArray($data),
             BlockKind::FigureHint => self::hasPageAndCount($data) ? self::figureHint($data['number'], $data['count']) : null,
             BlockKind::GraphicHint => self::hasPageAndCount($data) ? self::graphicHint($data['number'], $data['count']) : null,
         };
 
         return $block !== null && ($data['quoted'] ?? false) === true ? $block->asQuote() : $block;
+    }
+
+    /**
+     * The spans of a block with a text that can carry them. A table and a hint have none; a heading and a table of
+     * contents have no spans either, so a non-empty list is refused for them.
+     *
+     * @param array<mixed> $data
+     *
+     * @return list<InlineSpan>|null null when the spans are not valid for the text
+     */
+    private static function spansFromArray(BlockKind $kind, string $text, array $data): ?array
+    {
+        if ($kind === BlockKind::Table || $kind === BlockKind::FigureHint || $kind === BlockKind::GraphicHint) {
+            return [];
+        }
+
+        $spans = InlineSpan::listFromArray($data['spans'] ?? null, $text);
+
+        if ($spans === null || ($spans !== [] && ($kind === BlockKind::Heading || $kind === BlockKind::TableOfContents))) {
+            return null;
+        }
+
+        return $spans;
     }
 
     /**

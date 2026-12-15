@@ -53,7 +53,7 @@ final class JsonRendererTest extends TestCase
     {
         $json = (new JsonRenderer(shouldIndent: true))->renderDocument(new Document('Titel', []));
 
-        self::assertStringContainsString("\n    \"schemaVersion\": 1", $json);
+        self::assertStringContainsString("\n    \"schemaVersion\": 2", $json);
     }
 
     public function testRefusesTextThatIsNotValidUtf8(): void

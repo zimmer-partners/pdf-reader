@@ -42,7 +42,7 @@ final class TextBlockTest extends TestCase
 
     public function testAParagraphStaysAsSimpleAsBefore(): void
     {
-        self::assertSame(['kind' => 'paragraph', 'text' => 'Ein Satz.'], TextBlock::paragraph('Ein Satz.')->toArray());
+        self::assertSame(['kind' => 'paragraph', 'text' => 'Ein Satz.', 'spans' => []], TextBlock::paragraph('Ein Satz.')->toArray());
     }
 
     public function testAQuotedParagraphAndAQuotedListItemKeepTheMarkInTheRoundTrip(): void
@@ -59,8 +59,8 @@ final class TextBlockTest extends TestCase
     public function testOnlyParagraphsAndListItemsCanBeQuoted(): void
     {
         self::assertFalse(TextBlock::heading('Titel', 1, null)->asQuote()->quoted);
-        self::assertFalse(TextBlock::fromArray(['kind' => 'heading', 'text' => 'Titel', 'level' => 1, 'anchor' => null, 'quoted' => true])?->quoted);
-        self::assertFalse(TextBlock::fromArray(['kind' => 'paragraph', 'text' => 'Text', 'quoted' => 'ja'])?->quoted);
+        self::assertFalse(TextBlock::fromArray(['kind' => 'heading', 'text' => 'Titel', 'level' => 1, 'anchor' => null, 'spans' => [], 'quoted' => true])?->quoted);
+        self::assertFalse(TextBlock::fromArray(['kind' => 'paragraph', 'text' => 'Text', 'spans' => [], 'quoted' => 'ja'])?->quoted);
     }
 
     public function testTheConstructorKeepsWorkingForPlainBlocks(): void
@@ -83,7 +83,7 @@ final class TextBlockTest extends TestCase
         $restored = TextBlock::fromArray(json_decode(json_encode($block->toArray(), JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR));
 
         self::assertEquals($block, $restored);
-        self::assertSame(['kind' => 'list-item', 'text' => 'Ein Unterpunkt', 'marker' => 'a)', 'level' => 2], $block->toArray());
+        self::assertSame(['kind' => 'list-item', 'text' => 'Ein Unterpunkt', 'marker' => 'a)', 'level' => 2, 'spans' => []], $block->toArray());
     }
 
     public function testAListItemLevelStaysBetweenOneAndFour(): void
@@ -222,6 +222,6 @@ final class TextBlockTest extends TestCase
 
     public function testACachedBlockLosesItsSymbolFontCharacters(): void
     {
-        self::assertSame('Ein Satz', TextBlock::fromArray(['kind' => 'paragraph', 'text' => "\u{F02D} Ein Satz"])?->text);
+        self::assertSame('Ein Satz', TextBlock::fromArray(['kind' => 'paragraph', 'text' => "\u{F02D} Ein Satz", 'spans' => []])?->text);
     }
 }

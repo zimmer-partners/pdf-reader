@@ -11,7 +11,7 @@ namespace PdfReader\Document;
 final readonly class Document
 {
     /** Raised whenever the shape of the raw data changes; fromArray refuses data of any other version. */
-    public const SCHEMA_VERSION = 1;
+    public const SCHEMA_VERSION = 2;
 
     /**
      * @param list<TextBlock> $blocks
