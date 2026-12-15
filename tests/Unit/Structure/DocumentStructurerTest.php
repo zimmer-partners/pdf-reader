@@ -10,7 +10,10 @@ use PdfReader\Document\FootnoteMarker;
 use PdfReader\Document\InlineSpan;
 use PdfReader\Document\InlineSpanKind;
 use PdfReader\Profile\Conventions;
+use PdfReader\Layout\PageNumberingScheme;
+use PdfReader\Layout\PageNumbers;
 use PdfReader\Layout\PdfImage;
+use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\VectorRegion;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
@@ -37,7 +40,7 @@ final class DocumentStructurerTest extends TestCase
 
         self::assertSame(['first', 'second'], $log->getArrayCopy());
         self::assertSame('Ein Titel', $result->title);
-        self::assertEquals([TextBlock::paragraph('Ein Absatz.')], $result->blocks);
+        self::assertEquals([TextBlock::paragraph('Ein Absatz.')->onPage(1, null)], $result->blocks);
     }
 
     public function testTheDraftHoldsOneItemPerLineWithItsPage(): void
@@ -162,5 +165,18 @@ final class DocumentStructurerTest extends TestCase
                 return ($this->change)($draft);
             }
         };
+    }
+
+    public function testEveryBlockKnowsTheTwoPagesItStartsOn(): void
+    {
+        $scheme = new PageNumberingScheme([], [new PageNumbers([], [7], 0), new PageNumbers([], [8], 0)]);
+        $layout = new PdfLayout([
+            LayoutBuilder::page(LayoutBuilder::bodyLines(['Der Erdbebensimulator steht im Neubau des Museums.'])),
+            LayoutBuilder::page(LayoutBuilder::bodyLines(['Die Ausstellung zeigt drei Bereiche.'])),
+        ], pageNumberingScheme: $scheme);
+
+        $blocks = DocumentStructurer::forProfile(Profile::standard())->structure($layout)->blocks;
+
+        self::assertSame([[1, '7'], [2, '8']], array_map(static fn(TextBlock $block): array => [$block->pdfPage, $block->printedPage], $blocks));
     }
 }

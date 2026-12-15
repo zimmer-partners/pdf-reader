@@ -41,7 +41,7 @@ final class DocumentStructurer
         $blocks = [];
         foreach ($draft->items as $item) {
             if ($item->block !== null) {
-                $blocks[] = $item->block;
+                $blocks[] = $item->block->onPage($item->block->pdfPage ?? $item->pageIndex + 1, $item->printedPage === null ? null : (string) $item->printedPage);
             }
         }
 
