@@ -156,6 +156,29 @@ final class MeasuredRowsTest extends TestCase
         self::assertSame([], $this->findRowsWithAReference($rows));
     }
 
+    public function testOnlyTheRightmostOfSevenSingleDigitsInARowIsAReference(): void
+    {
+        // bl-afp 2027, page 236 (indicators C1 and C2): the figures of seven years are single digits that repeat in
+        // their columns, so every column looks like a column of references; the row has seven of them, the last is the number of its note.
+        $fragments = [];
+        $columns = [460, 524, 590, 652, 715, 779, 791];
+
+        foreach (['3283242', '3283242', '3183242', '3283242'] as $row => $digits) {
+            $top = 926 + $row * 16;
+            array_push($fragments, $this->fragment('C' . ($row + 1) . ' Gesuche', $top, 85, 218, 14), $this->fragment('Anzahl', $top, 371, 404, 14));
+
+            foreach (str_split($digits) as $column => $digit) {
+                $fragments[] = $this->fragment($digit, $top, $columns[$column], $columns[$column] + 6, 14);
+            }
+        }
+
+        $regions = [new Region(926.0, 986.0, [['left' => 85.0, 'right' => 218.0], ['left' => 371.0, 'right' => 404.0], ['left' => 460.0, 'right' => 797.0]], RegionKind::Table, 0, 4)];
+        $rows = MeasuredRows::of(new PageFragments(900.0, 1262.0, $fragments), $regions);
+
+        self::assertSame([0, 1, 2, 3], $this->findRowsWithAReference($rows));
+        self::assertSame([false, false, false, false, false, false, false, true], array_map(static fn(TextFragment $fragment): bool => $fragment->isMarginReference, array_slice($rows[0], 1)));
+    }
+
     /**
      * A table of eight rows with two columns of amounts and, right of them, the given numbers set as large as the text.
      *

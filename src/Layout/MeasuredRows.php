@@ -33,6 +33,12 @@ final class MeasuredRows
     /** A footnote reference is set at most this high compared with the text of its table (8 to 10 in the budget tables). */
     private const float MAX_REFERENCE_HEIGHT_SHARE = 0.85;
 
+    /**
+     * A row has at most this many references in its margin: more single digits in a row are its values, only the
+     * rightmost one is the note (bl-afp 2027, page 236: "3 2 8 3 2 4 2" are the figures of six years and the number of a note).
+     */
+    private const int MAX_REFERENCES_IN_A_ROW = 3;
+
     /** The number of a footnote, several of them ("1, 2", "1 2" or "1,2"), or asterisks. */
     private const string REFERENCE_PATTERN = '/^(\d{1,2}([,\s]\s?\d{1,2})*|\*{1,3})$/';
 
@@ -176,12 +182,17 @@ final class MeasuredRows
 
         $bodyRight = self::findMedianOf($rightEdges);
 
-        return array_map(static fn(array $row): array => array_map(
-            static fn(TextFragment $fragment): TextFragment => $isReference($fragment) && $fragment->left > $bodyRight + self::MARGIN_GAP_IN_PIXELS
-                ? $fragment->asMarginReference()
-                : $fragment,
-            $row,
-        ), $rows);
+        $isInTheMargin = static fn(TextFragment $fragment): bool => $isReference($fragment) && $fragment->left > $bodyRight + self::MARGIN_GAP_IN_PIXELS;
+
+        return array_map(static function (array $row) use ($isInTheMargin): array {
+            $inTheMargin = array_filter($row, $isInTheMargin);
+            // More than a few are figures; only the rightmost, the column of the notes, stays a reference.
+            $references = count($inTheMargin) > self::MAX_REFERENCES_IN_A_ROW
+                ? [max(array_map(static fn(TextFragment $fragment): float => $fragment->left, $inTheMargin))]
+                : array_map(static fn(TextFragment $fragment): float => $fragment->left, $inTheMargin);
+
+            return array_map(static fn(TextFragment $fragment): TextFragment => $isInTheMargin($fragment) && in_array($fragment->left, $references, true) ? $fragment->asMarginReference() : $fragment, $row);
+        }, $rows);
     }
 
     /**
