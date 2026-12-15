@@ -46,6 +46,8 @@ final class TableBuilder
     /** A reference starts at least this far right of the edge where the rows end (bl-afp page 154: 5 pixels). */
     private const MIN_GAP_OF_A_TRAILING_REFERENCE_PIXELS = 3.0;
     private const MIN_SEGMENTS_BEFORE_A_TRAILING_REFERENCE = 2;
+    /** A hyphen, an en dash or an em dash on its own: the missing value of a column of amounts. */
+    private const MISSING_VALUE_DASH_PATTERN = '/^[-\x{2013}\x{2014}]$/u';
 
     private readonly AmountText $amountText;
     private readonly AccountNumberColumn $accountNumbers;
@@ -541,7 +543,7 @@ final class TableBuilder
         foreach ($line->segments as $index => $segment) {
             $anchorIndex = $firstSegmentIsLabel && $index === 0
                 ? $this->anchorOfAFirstSegment($anchors, $segment) ?? -1
-                : $this->anchorAt($anchors, $segment);
+                : $this->anchorAt($anchors, $segment) ?? $this->rightEdgeOfAColumnBelowTheDash($anchors, $segment);
 
             // A segment between the columns, two segments in one column or the cells of several columns in one
             // segment: the columns are not clear.
@@ -553,6 +555,25 @@ final class TableBuilder
         }
 
         return $cells;
+    }
+
+    /**
+     * The dash of a missing value is not set at the right edge of its column of amounts, but across it (bs-fkom page 50:
+     * the dash stands at 799 to 816, the amounts end at 810).
+     *
+     * @param list<ColumnAnchor> $anchors
+     *
+     * @return ?int the anchor of the one column of amounts whose right edge the dash stands across, otherwise null
+     */
+    private function rightEdgeOfAColumnBelowTheDash(array $anchors, LayoutRun $segment): ?int
+    {
+        if (preg_match(self::MISSING_VALUE_DASH_PATTERN, $segment->text) !== 1) {
+            return null;
+        }
+
+        $columns = array_keys(array_filter($anchors, static fn(ColumnAnchor $anchor): bool => $anchor->isRightEdge && $anchor->position >= $segment->left && $anchor->position <= $segment->right));
+
+        return count($columns) === 1 ? $columns[0] : null;
     }
 
     /**

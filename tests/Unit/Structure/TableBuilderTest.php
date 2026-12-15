@@ -233,6 +233,34 @@ final class TableBuilderTest extends TestCase
         self::assertSame(['Wiederkehrende Kosten', ''], $this->texts($rows)[1]);
     }
 
+    public function testADashOverTheRightEdgeOfAColumnOfAmountsIsTheEmptyCellOfThatColumn(): void
+    {
+        // bs-fkom page 50 (staff of the public prosecutor's office): the dash of the missing value of the last year
+        // stands at 799 to 816, the amounts of its column end at 810.
+        $rows = $this->build([
+            $this->row([['2017', 685.0, 718.0, true], ['2016', 726.0, 760.0, true], ['2015', 768.0, 806.0, true]]),
+            $this->row([['Stawa/Stabsdienste', 133.0, 242.0], ['21.5', 694.0, 724.0], ['21.6', 737.0, 767.0], ['31.8', 780.0, 810.0]]),
+            $this->row([['Kriminalpolizei', 133.0, 214.0], ['132.8', 688.0, 725.0], ['129.4', 730.0, 767.0], ['130.9', 773.0, 810.0]]),
+            $this->row([['Strafbefehlsabteilung', 133.0, 249.0], ['13.2', 694.0, 724.0], ['13.9', 737.0, 767.0], ['-', 799.0, 816.0]]),
+            $this->row([['Total', 133.0, 162.0, true], ['242.0', 688.0, 721.0, true], ['237.5', 730.0, 763.0, true], ['236.5', 773.0, 806.0, true]]),
+        ]);
+
+        self::assertSame(['Strafbefehlsabteilung', '13.2', '13.9', '-'], $this->texts($rows)[3]);
+    }
+
+    public function testADashThatTouchesNoColumnOfAmountsIsNoCellOfTheLastColumn(): void
+    {
+        $rows = $this->builder()->build([
+            $this->row([['2017', 685.0, 718.0, true], ['2016', 726.0, 760.0, true], ['2015', 768.0, 806.0, true]]),
+            $this->row([['Stawa/Stabsdienste', 133.0, 242.0], ['21.5', 694.0, 724.0], ['21.6', 737.0, 767.0], ['31.8', 780.0, 810.0]]),
+            $this->row([['Kriminalpolizei', 133.0, 214.0], ['132.8', 688.0, 725.0], ['129.4', 730.0, 767.0], ['130.9', 773.0, 810.0]]),
+            $this->row([['Strafbefehlsabteilung', 133.0, 249.0], ['13.2', 694.0, 724.0], ['13.9', 737.0, 767.0], ['-', 745.0, 750.0]]),
+        ]);
+
+        self::assertNotNull($rows);
+        self::assertSame('', $this->texts($rows)[3][3]);
+    }
+
     public function testRefusesTwoRows(): void
     {
         self::assertNull($this->builder()->build([
