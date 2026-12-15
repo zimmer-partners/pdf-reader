@@ -46,6 +46,8 @@ final class TableBuilder
     /** A reference starts at least this far right of the edge where the rows end (bl-afp page 154: 5 pixels). */
     private const MIN_GAP_OF_A_TRAILING_REFERENCE_PIXELS = 3.0;
     private const MIN_SEGMENTS_BEFORE_A_TRAILING_REFERENCE = 2;
+    /** One word of letters (a unit, a name): no space inside. */
+    private const SINGLE_WORD_PATTERN = '/^\p{L}+$/u';
     /** A hyphen, an en dash or an em dash on its own: the missing value of a column of amounts. */
     private const MISSING_VALUE_DASH_PATTERN = '/^[-\x{2013}\x{2014}]$/u';
 
@@ -779,6 +781,7 @@ final class TableBuilder
     {
         $lefts = [];
         $rights = [];
+        $words = [];
 
         foreach ($tabularRows as $rowIndex => $line) {
             foreach ($line->segments as $index => $segment) {
@@ -791,11 +794,38 @@ final class TableBuilder
                     $rights[] = [$segment->right, $rowIndex];
                 } else {
                     $lefts[] = [$segment->left, $rowIndex];
+                    $words[] = [$segment, $rowIndex];
                 }
             }
         }
 
-        return [...$this->anchorsOf($lefts, false), ...$this->anchorsOf($rights, true)];
+        return [...$this->anchorsOf($lefts, false), ...$this->anchorsOf($rights, true), ...$this->rightEdgesOfWords($words)];
+    }
+
+    /**
+     * The right edges where single words line up that do not line up at their left edge: units set right-aligned
+     * ("Laufmeter", "Gigabites", "Anzahl" all end at 404 on bl-afp page 140). A column of text that is aligned left needs
+     * none.
+     *
+     * @param list<array{LayoutRun, int}> $words the text segments and their row index
+     *
+     * @return list<ColumnAnchor>
+     */
+    private function rightEdgesOfWords(array $words): array
+    {
+        $singleWords = array_filter($words, static fn(array $word): bool => preg_match(self::SINGLE_WORD_PATTERN, $word[0]->text) === 1);
+        $anchors = [];
+
+        foreach ($this->anchorsOf(array_map(static fn(array $word): array => [$word[0]->right, $word[1]], array_values($singleWords)), true) as $anchor) {
+            $atTheEdge = array_filter($singleWords, static fn(array $word): bool => abs($word[0]->right - $anchor->position) <= self::ANCHOR_TOLERANCE);
+            $lefts = array_map(static fn(array $word): float => $word[0]->left, $atTheEdge);
+
+            if ($lefts !== [] && max($lefts) - min($lefts) > self::ANCHOR_TOLERANCE) {
+                $anchors[] = $anchor;
+            }
+        }
+
+        return $anchors;
     }
 
     /**

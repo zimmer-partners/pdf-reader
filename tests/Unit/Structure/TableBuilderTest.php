@@ -261,6 +261,22 @@ final class TableBuilderTest extends TestCase
         self::assertSame('', $this->texts($rows)[3][3]);
     }
 
+    public function testAColumnOfUnitsThatEndsAtOneEdgeIsOneColumn(): void
+    {
+        // bl-afp page 140 (indicators): the units are set right-aligned, "Laufmeter" at 352, "Gigabites" at 357,
+        // "Anzahl" at 371, all up to 404; "Gigabites" stands alone.
+        $rows = $this->build([
+            $this->row([['Einheit', 366.0, 404.0, true], ['R 2025', 432.0, 468.0, true], ['B 2026', 497.0, 533.0, true]]),
+            $this->row([['Neue Erschliessungseinheiten', 85.0, 303.0], ['Anzahl', 371.0, 404.0], ['31631', 436.0, 467.0], ['70\'000', 496.0, 531.0]]),
+            $this->row([['Umfang analoge Ablieferungen', 85.0, 305.0], ['Laufmeter', 352.0, 404.0], ['213', 448.0, 466.0], ['500', 512.0, 531.0]]),
+            $this->row([['Gesamtumfang analoge Archivbestände', 85.0, 326.0], ['Laufmeter', 352.0, 404.0], ['19255', 436.0, 467.0], ['20\'200', 496.0, 531.0]]),
+            $this->row([['Gesamtumfang digitale Archivbestände', 85.0, 323.0], ['Gigabites', 357.0, 404.0], ['34074', 436.0, 467.0], ['34\'500', 496.0, 531.0]]),
+            $this->row([['Archivdienstleistungen', 85.0, 315.0], ['Anzahl', 371.0, 404.0], ['1376', 442.0, 466.0], ['1\'800', 502.0, 530.0]]),
+        ]);
+
+        self::assertSame(['Gesamtumfang digitale Archivbestände', 'Gigabites', '34074', '34\'500'], $this->texts($rows)[4]);
+    }
+
     public function testRefusesTwoRows(): void
     {
         self::assertNull($this->builder()->build([
