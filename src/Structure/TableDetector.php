@@ -77,19 +77,8 @@ final class TableDetector implements StructureStage
                 continue;
             }
 
-            $lines = $this->candidateAt($items, $position, $pitches);
+            [$lines, $rows] = $this->tableAt($items, $position, $pitches, $position <= $refusedUntil);
             $lastPosition = $lines[array_key_last($lines)]->position;
-            $rows = $this->builder->build($lines);
-
-            // Inside a refused candidate the layout is doubtful (text in columns, captions of a figure): a table found
-            // there must have a column of amounts.
-            if ($rows !== null && $position <= $refusedUntil && !$this->hasAColumnOfAmounts($rows)) {
-                $rows = null;
-            }
-
-            if ($rows !== null && $this->tableEnd->isAListOfNotes($rows)) {
-                $rows = null;
-            }
 
             if ($rows === null) {
                 // A stray line on top can spoil the columns of the table below it: try again from the next line. A
@@ -178,11 +167,68 @@ final class TableDetector implements StructureStage
     }
 
     /**
+     * The candidate at a position and its rows. A candidate that takes lines for labels that wrap below their rows and
+     * is refused is tried again without them: the lines that rule adds must never cost a table.
+     *
      * @param list<FlowItem> $items
+     * @param bool           $isInsideARefusedCandidate the layout is doubtful (text in columns, captions of a figure): a
+     *                                                  table found there must have a column of amounts
+     *
+     * @return array{non-empty-list<TableLine>, ?non-empty-list<TableRow>} the lines and the rows, null when refused
+     */
+    private function tableAt(array $items, int $position, LinePitches $pitches, bool $isInsideARefusedCandidate): array
+    {
+        $lines = $this->candidateAt($items, $position, $pitches, true);
+        $rows = $this->acceptedRows($lines, $isInsideARefusedCandidate);
+
+        if ($rows !== null) {
+            return [$lines, $rows];
+        }
+
+        $linesWithoutWraps = $this->candidateAt($items, $position, $pitches, false);
+
+        if ($this->kindsOf($linesWithoutWraps) === $this->kindsOf($lines)) {
+            return [$lines, null];
+        }
+
+        $rowsWithoutWraps = $this->acceptedRows($linesWithoutWraps, $isInsideARefusedCandidate);
+
+        return $rowsWithoutWraps === null ? [$lines, null] : [$linesWithoutWraps, $rowsWithoutWraps];
+    }
+
+    /**
+     * @param non-empty-list<TableLine> $lines
+     *
+     * @return list<bool> for each line whether it is a continuation line
+     */
+    private function kindsOf(array $lines): array
+    {
+        return array_map(static fn(TableLine $line): bool => $line->isContinuation, $lines);
+    }
+
+    /**
+     * @param non-empty-list<TableLine> $lines
+     *
+     * @return ?non-empty-list<TableRow>
+     */
+    private function acceptedRows(array $lines, bool $isInsideARefusedCandidate): ?array
+    {
+        $rows = $this->builder->build($lines);
+
+        if ($rows !== null && $isInsideARefusedCandidate && !$this->hasAColumnOfAmounts($rows)) {
+            return null;
+        }
+
+        return $rows !== null && !$this->tableEnd->isAListOfNotes($rows) ? $rows : null;
+    }
+
+    /**
+     * @param list<FlowItem> $items
+     * @param bool           $withWrappedLabels whether a line below a row at the label text of that row is a continuation
      *
      * @return non-empty-list<TableLine>
      */
-    private function candidateAt(array $items, int $position, LinePitches $pitches): array
+    private function candidateAt(array $items, int $position, LinePitches $pitches, bool $withWrappedLabels): array
     {
         $lines = [TableLine::row($position, $items[$position])];
         $lastKept = 0;
@@ -225,7 +271,7 @@ final class TableDetector implements StructureStage
                 break;
             }
 
-            if ($this->isContinuationLine($segments[0], $lines, $distance, $pitch, $firstColumnLefts, $laterColumnLefts)) {
+            if ($this->isContinuationLine($segments[0], $lines, $distance, $pitch, $firstColumnLefts, $laterColumnLefts, $withWrappedLabels)) {
                 $lines[] = TableLine::continuation($next, $item);
 
                 if ($openLabel !== null) {
@@ -258,8 +304,9 @@ final class TableDetector implements StructureStage
      * @param non-empty-list<TableLine> $lines the candidate so far
      * @param list<float>               $firstColumnLefts
      * @param list<float>               $laterColumnLefts
+     * @param bool                      $withWrappedLabels whether a label that wraps below its row counts
      */
-    private function isContinuationLine(LayoutRun $segment, array $lines, float $distance, float $pitch, array $firstColumnLefts, array $laterColumnLefts): bool
+    private function isContinuationLine(LayoutRun $segment, array $lines, float $distance, float $pitch, array $firstColumnLefts, array $laterColumnLefts, bool $withWrappedLabels): bool
     {
         if ($distance > self::MAX_CONTINUATION_DISTANCE_IN_LINE_PITCHES * $pitch) {
             return false;
@@ -275,7 +322,7 @@ final class TableDetector implements StructureStage
 
         return $this->isNearOneOf($segment->left, $laterColumnLefts)
             || ($this->isNearOneOf($segment->left, $firstColumnLefts) && $this->continuesTheTextAbove($above, $segment->text))
-            || $this->wrapsBelowItsRow($segment, $lines, $distance);
+            || ($withWrappedLabels && $this->wrapsBelowItsRow($segment, $lines, $distance));
     }
 
     /**

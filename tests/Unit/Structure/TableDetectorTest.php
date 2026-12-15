@@ -140,6 +140,21 @@ final class TableDetectorTest extends TestCase
         ], $this->describe($result));
     }
 
+    public function testACandidateRefusedWithAWrappedLabelIsTriedAgainWithoutIt(): void
+    {
+        // bl-afp page 232: a row below the wrapped line has two amounts fused in one cell, so the whole candidate fails;
+        // the rows above it were a table before the wrapped labels counted and stay one.
+        $result = $this->detect([[
+            $this->indicator('Archäologie', '10', 100.0, 51.02),
+            $this->indicator('Archivwesen', '11', 112.45, 51.02),
+            $this->indicator('Museen', '12', 124.9, 51.02),
+            LayoutBuilder::lineWithRuns([['Denkmalpflege und Archive.', 51.02, 130.0]], 133.87, 9.0, 9.0),
+            LayoutBuilder::lineWithRuns([['Bibliotheken', 51.02, 120.0], ['-0.900 -100%', 330.0, 400.0]], 149.8, 9.0, 9.0),
+        ]]);
+
+        self::assertSame('table: Archäologie | 10 / Archivwesen | 11 / Museen | 12', $this->describe($result)[0]);
+    }
+
     public function testAWrappedLabelAtTheEndOfTheCandidateBelongsToTheLastRow(): void
     {
         // bs-budget p120: rows 12.45 apart, the line 8.97 below the last row at the left edge of the label.
