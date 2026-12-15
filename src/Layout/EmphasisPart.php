@@ -58,8 +58,8 @@ final readonly class EmphasisPart
      * Null when the joined text is not the two texts with a separator in between (a hyphen or a space dropped, other
      * changes); then the style of the pieces is no longer known.
      *
-     * @param list<self> $first
-     * @param list<self> $second
+     * @param non-empty-list<self> $first
+     * @param non-empty-list<self> $second
      *
      * @return ?list<self> merged, empty when the style is one
      */
@@ -73,24 +73,20 @@ final readonly class EmphasisPart
         }
 
         if ($joinedText === $a . ' ' . $b) {
-            $before = $first[array_key_last($first)];
-            $after = $second[array_key_first($second)];
+            $before = end($first);
+            $after = reset($second);
             $space = $before->bold === $after->bold && $before->italic === $after->italic ? new self(' ', $before->bold, $before->italic) : new self(' ');
 
             return self::mergedIfStyled([...$first, $space, ...$second]);
         }
 
-        if ($a !== '' && str_ends_with($a, '-') && $joinedText === substr($a, 0, -1) . $b) {
-            $lastIndex = array_key_last($first);
-            $last = $first[$lastIndex];
+        if (str_ends_with($a, '-') && $joinedText === substr($a, 0, -1) . $b) {
+            $last = array_pop($first);
 
-            if (!str_ends_with($last->text, '-')) {
-                return null;
-            }
-
-            $first[$lastIndex] = new self(substr($last->text, 0, -1), $last->bold, $last->italic);
-
-            return self::mergedIfStyled([...array_filter($first, static fn(self $part): bool => $part->text !== ''), ...$second]);
+            return self::mergedIfStyled(array_values(array_filter(
+                [...$first, new self(substr($last->text, 0, -1), $last->bold, $last->italic), ...$second],
+                static fn(self $part): bool => $part->text !== '',
+            )));
         }
 
         return null;
