@@ -1,0 +1,150 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * The render proof of the corpus: structures the recorded poppler output of the corpus with the classes of ONE source
+ * tree and writes `<id>.html` and `<id>.md` per document, so the output of two git states can be compared with `diff -rq`.
+ *
+ *   php tools/render-corpus.php <source root> <corpus directory> <output directory>
+ *
+ * The source root holds `src/` (for example `git archive 3.1.0 src | tar -x -C <directory>`). The reading is the one of
+ * bin/corpus-structure. Document numbers ("23.5123.01") are linked to `/read/<number>`: a state before the spans gets
+ * a ReferenceLinker for that, a newer state the same pattern through the conventions of its profile.
+ */
+
+use PdfReader\Corpus\CorpusStore;
+use PdfReader\Document\Document;
+use PdfReader\Layout\PdfImageListReader;
+use PdfReader\Layout\PageRules;
+use PdfReader\Layout\PopplerXmlLayoutReader;
+use PdfReader\Layout\RulesShortfall;
+use PdfReader\Layout\SvgDrawingReader;
+use PdfReader\Profile\Conventions;
+use PdfReader\Profile\Profile;
+use PdfReader\Render\Renderer;
+use PdfReader\Structure\DocumentStructurer;
+
+$arguments = $_SERVER['argv'] ?? [];
+
+if (count($arguments) !== 4) {
+    fwrite(STDERR, "Usage: php tools/render-corpus.php <source root> <corpus directory> <output directory>\n");
+    exit(2);
+}
+
+[, $sourceRoot, $corpusRoot, $outputDirectory] = $arguments;
+
+spl_autoload_register(static function (string $class) use ($sourceRoot): void {
+    if (str_starts_with($class, 'PdfReader\\')) {
+        $file = $sourceRoot . '/src/' . str_replace('\\', '/', substr($class, strlen('PdfReader\\'))) . '.php';
+
+        if (is_file($file)) {
+            require $file;
+        }
+    }
+});
+
+require __DIR__ . '/../src/Corpus/CorpusStore.php';
+
+const DOCUMENT_NUMBER_PATTERN = '(?<![\w.\/-])\d{2}\.\d{4}\.\d{2}(?![\w\/-]|\.\d)';
+
+$store = new CorpusStore($corpusRoot);
+
+if (!is_dir($outputDirectory)) {
+    mkdir($outputDirectory, 0700, true);
+}
+
+$hasReferenceLinker = interface_exists('PdfReader\Render\ReferenceLinker');
+$linker = $hasReferenceLinker ? documentNumberLinker() : null;
+// A state before the spans takes the linker in its renderers, a newer one in the conventions of its profile.
+$htmlRenderer = rendererOf('PdfReader\\Render\\HtmlRenderer', $linker);
+$markdownRenderer = rendererOf('PdfReader\\Render\\MarkdownRenderer', $linker);
+$profile = $hasReferenceLinker
+    ? Profile::standard()
+    : Profile::standard(new Conventions(referencePattern: DOCUMENT_NUMBER_PATTERN, referenceUrlTemplate: '/read/{number}'));
+
+foreach ($store->recordedIds() as $id) {
+    try {
+        $document = structure($store, $id, $profile);
+        $html = $htmlRenderer->renderDocument($document);
+        $markdown = $markdownRenderer->renderDocument($document);
+    } catch (\Throwable $error) {
+        $html = 'FAILED: ' . $error::class . ': ' . str_replace(["\r", "\n"], ' ', $error->getMessage()) . "\n";
+        $markdown = $html;
+    }
+
+    file_put_contents($outputDirectory . '/' . $id . '.html', $html);
+    file_put_contents($outputDirectory . '/' . $id . '.md', $markdown);
+}
+
+/**
+ * A renderer of the class: a state before the spans takes the linker as its first argument.
+ */
+function rendererOf(string $class, ?object $linker): Renderer
+{
+    $renderer = $linker === null ? new $class() : new $class($linker);
+
+    if (!$renderer instanceof Renderer) {
+        throw new \LogicException($class . ' is no renderer.');
+    }
+
+    return $renderer;
+}
+
+/**
+ * The linker of a state that still has the interface (made at run time, the interface is gone from this checkout).
+ */
+function documentNumberLinker(): object
+{
+    $pattern = var_export(DOCUMENT_NUMBER_PATTERN, true);
+
+    return eval(
+        'return new class implements \PdfReader\Render\ReferenceLinker {'
+        . 'public function providePatternOfReferences(): string { return ' . $pattern . '; }'
+        . 'public function buildLinkTargetForReference(string $reference): string { return \'/read/\' . rawurlencode($reference); }'
+        . '};'
+    );
+}
+
+function structure(CorpusStore $store, string $id, Profile $profile): Document
+{
+    $layoutXml = (string) file_get_contents($store->layoutPath($id));
+    // A git state that does not read rules ignores the second argument.
+    $layout = (new PopplerXmlLayoutReader())->read($layoutXml, static fn(array $pageIndexes): array|RulesShortfall => readRecordedRules($store, $id, $pageIndexes));
+    $images = is_file($store->imagesPath($id)) ? (new PdfImageListReader())->read((string) file_get_contents($store->imagesPath($id))) : [];
+    $regions = [];
+
+    foreach ($store->svgPages($id) as $page => $file) {
+        array_push($regions, ...(new SvgDrawingReader())->read((string) file_get_contents($file), $page - 1));
+    }
+
+    return DocumentStructurer::forProfile($profile)->structure($layout->withImages($images)->withVectorRegions($regions));
+}
+
+/**
+ * The drawn rules of the recorded drawings of the pages, all or nothing like the extractor.
+ *
+ * @param non-empty-list<int> $pageIndexes
+ *
+ * @return array<int, PageRules>|RulesShortfall the rules by page index, or why there are none
+ */
+function readRecordedRules(CorpusStore $store, string $id, array $pageIndexes): array|RulesShortfall
+{
+    $files = $store->svgPages($id);
+    $rules = [];
+
+    foreach ($pageIndexes as $pageIndex) {
+        if (!isset($files[$pageIndex + 1])) {
+            return RulesShortfall::onEveryReading('no drawing of page ' . ($pageIndex + 1));
+        }
+
+        try {
+            $rules[$pageIndex] = (new SvgDrawingReader())->readRuledLines((string) file_get_contents($files[$pageIndex + 1]));
+        } catch (\PdfReader\Exception\TextExtractionFailedException $error) {
+            return RulesShortfall::onEveryReading('page ' . ($pageIndex + 1) . ': ' . $error->getMessage());
+        }
+    }
+
+    return $rules;
+}
