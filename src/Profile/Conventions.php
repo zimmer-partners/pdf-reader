@@ -27,7 +27,7 @@ final readonly class Conventions
      * @param list<string> $currencyPrefixWords  words that may stand before an amount
      * @param string       $millionWord          follows an amount ("0.5 Mio."); its final dot is optional in the text
      * @param list<string> $pageNumberDashes     dashes that may enclose a page number on both sides, the same one on each ("- 12 -"); read by the page number analysis only
-     * @param ?string      $referencePattern     a project reference in the text, for example a business number that links to its page; written like the business number pattern (no group named marker, web, doiReference, doi, email or reference)
+     * @param ?string      $referencePattern     a project reference in the text, for example a business number that links to its page; written like the business number pattern (no group named marker, web, doiReference, doi, email or reference, no call of a group by name or number, no `~`, no match of the empty text)
      * @param ?string      $referenceUrlTemplate the URL of a reference, with `{number}` where the match goes; set together with the pattern or not at all
      *
      * @throws InvalidArgumentException when a value is empty, a separator is not one character or the business number
@@ -182,10 +182,23 @@ final readonly class Conventions
             return;
         }
 
-        $namesGroupOfBuilder = preg_match('/\(\?(?:P?<|\')(?:marker|web|doiReference|doi|email|reference)[>\']/', $pattern) === 1;
-
-        $this->check(self::isUsablePattern($pattern) && !$namesGroupOfBuilder, 'referencePattern');
+        $this->check(self::isUsablePattern($pattern) && !self::reachesIntoTheBuilder($pattern), 'referencePattern');
         $this->check(str_contains($template, '{number}'), 'referenceUrlTemplate');
+    }
+
+    /**
+     * The builder wraps the pattern in `~...~iu` as one alternative of its combined pattern: a tilde would end it, a
+     * match of nothing would span every position, and a name or a number of a group of the builder (named, as a call or
+     * a reference) would reach into the groups around it.
+     */
+    private static function reachesIntoTheBuilder(string $pattern): bool
+    {
+        $namesBuilderGroup = preg_match('/\(\?(?:P?<|\')(?:marker|web|doiReference|doi|email|reference)[>\']/', $pattern) === 1;
+        $callsBuilderGroup = preg_match('/\(\?(?:P=|P>|&)(?:marker|web|doiReference|doi|email|reference)\b/', $pattern) === 1
+            || preg_match('/\(\?(?:R|[+-]?\d+)\)/', $pattern) === 1;
+        $matchesNothing = preg_match('/^(?:' . $pattern . ')$/u', '') === 1;
+
+        return str_contains($pattern, '~') || $namesBuilderGroup || $callsBuilderGroup || $matchesNothing;
     }
 
     /**

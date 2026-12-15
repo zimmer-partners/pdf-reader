@@ -121,7 +121,7 @@ final class ConventionsTest extends TestCase
 
     public function testReferencePatternMustCompileAndStayInsideItsGroup(): void
     {
-        foreach (['(unbalanced', 'a)|(b', '(?<web>x)', '(a)\1'] as $pattern) {
+        foreach (['(unbalanced', 'a)|(b', '(?<web>x)', '(a)\1', 'a~b', '\d*', 'x?', '(?P=web)', '(?&marker)', '(?P>doi)', '(a)(?1)', '(?R)', '(?-1)', '(?<n>a)\k<n>', '(a)\g{1}'] as $pattern) {
             try {
                 new Conventions(referencePattern: $pattern, referenceUrlTemplate: '/{number}');
                 self::fail('accepted: ' . $pattern);
