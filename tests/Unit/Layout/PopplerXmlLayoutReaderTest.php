@@ -342,6 +342,33 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         self::assertSame('Studien' . FootnoteMarker::encode(12) . ' zeigen', $layout->pages[0]->lines[0]->text);
     }
 
+    public function testARaisedTwoBehindAUnitSymbolIsAnExponentNoMarker(): void
+    {
+        // bs-budget 2027, page 296 ("Flächeneffizienz: m" + raised 2 + "pro Arbeitsplatz"): geometry equals a marker's.
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="5" size="10" family="Arial"/>
+            <fontspec id="6" size="8" family="Arial"/>
+            <text top="656" left="77" width="91" height="10" font="5">Flächeneffizienz: m</text>
+            <text top="654" left="168" width="4" height="8" font="6">2</text>
+            <text top="656" left="175" width="75" height="10" font="5">pro Arbeitsplatz</text>
+            XML));
+
+        self::assertStringNotContainsString(FootnoteMarker::START, $layout->pages[0]->lines[0]->text);
+        self::assertSame('Flächeneffizienz: m2 pro Arbeitsplatz', $layout->pages[0]->lines[0]->text);
+    }
+
+    public function testARaisedNumberBehindAWordThatEndsInTheLetterMIsStillAMarker(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="5" size="10" family="Arial"/>
+            <fontspec id="6" size="8" family="Arial"/>
+            <text top="656" left="77" width="91" height="10" font="5">Das Gremium</text>
+            <text top="654" left="168" width="4" height="8" font="6">2</text>
+            XML));
+
+        self::assertSame('Das Gremium' . FootnoteMarker::encode(2), $layout->pages[0]->lines[0]->text);
+    }
+
     public function testASmallNumberOnTheBaselineStaysText(): void
     {
         // Clearly smaller than its row (10 < 0.8 x 15) but not raised: its middle is below the middle of the row.

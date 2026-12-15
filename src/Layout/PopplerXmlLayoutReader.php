@@ -34,6 +34,12 @@ final class PopplerXmlLayoutReader
     /** A footnote marker is lower than this share of the height that carries most characters of its row (8 beside 10 pixels is one). */
     private const MARKER_HEIGHT_SHARE = 0.85;
 
+    /** A raised "2" or "3" right behind a length symbol is the exponent of a unit (m2, km3), however small and high it is set. */
+    private const EXPONENT_TEXT_PATTERN = '/^[23]$/';
+
+    /** The length symbols that carry an exponent, as a word of their own (the end of "Gremium" is no unit). */
+    private const UNIT_SYMBOL_PATTERN = '/(?<![\p{L}\d])(?:km|cm|dm|mm|m)$/u';
+
     /** A letter is wider than this share of the height of its fragment; rotated text is far below it. */
     private const MIN_LETTER_WIDTH_SHARE = 0.15;
 
@@ -435,7 +441,7 @@ final class PopplerXmlLayoutReader
         $characterCountByStyle = [];
 
         foreach ($row as $fragment) {
-            $isMarker = !$fragment->isMarginReference && $this->isFootnoteMarker($fragment, $mainFragment) && !$this->startsAtAnEdge($fragment, $textCellEdges);
+            $isMarker = !$fragment->isMarginReference && $this->isFootnoteMarker($fragment, $mainFragment) && !$this->isExponentOfAUnit($fragment, $previous) && !$this->startsAtAnEdge($fragment, $textCellEdges);
             $piece = $isMarker ? $this->encodedMarkers($fragment->text) : $fragment->text;
 
             // A marker belongs to the word before it, even when pdftohtml leaves a gap.
@@ -541,6 +547,13 @@ final class PopplerXmlLayoutReader
         return $this->isListOfAscendingNumbers($fragment->text)
             && $fragment->height < self::MARKER_HEIGHT_SHARE * $mainFragment->height
             && $fragment->centerHeight() < $mainFragment->centerHeight();
+    }
+
+    private function isExponentOfAUnit(TextFragment $fragment, ?TextFragment $previous): bool
+    {
+        return $previous !== null
+            && preg_match(self::EXPONENT_TEXT_PATTERN, $fragment->text) === 1
+            && preg_match(self::UNIT_SYMBOL_PATTERN, $previous->text) === 1;
     }
 
     /**
