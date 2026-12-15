@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Structure;
 
 use PdfReader\Document\CellAlignment;
+use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutRun;
 use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
@@ -259,6 +260,12 @@ final class TableDetector implements StructureStage
                 break;
             }
 
+            if ($withWrappedLabels && $openLabel === null && $this->isWrappedLabelWithTheRestOfAReference($item->line, $lines, $distance)) {
+                $lines[] = TableLine::continuation($next, $item);
+                $lastKept = $lastKept === array_key_last($lines) - 1 ? array_key_last($lines) : $lastKept;
+                continue;
+            }
+
             if (TableLine::isTabular($item->line)) {
                 if ($openLabel !== null && !$this->isGroupTitle($openLabel)) {
                     break;
@@ -350,6 +357,29 @@ final class TableDetector implements StructureStage
             && preg_match(LabelCode::STARTS_A_ROW_PATTERN, $segment->text) !== 1
             && $segment->bold === $row->segments[0]->bold
             && $this->isAtTheLabelTextOf($row, $segment->left);
+    }
+
+    /**
+     * The second line of a label whose footnote reference breaks too (bl-afp page 172: "1,10" stands as "1,1" in the
+     * row and "0" on the wrapped line): the label rest as a wrapped label and a rest of the reference at the left edge
+     * of the references of the row above. The rest of a column of values or a rest at another edge is a row.
+     *
+     * @param non-empty-list<TableLine> $lines
+     */
+    private function isWrappedLabelWithTheRestOfAReference(LayoutLine $line, array $lines, float $distance): bool
+    {
+        $segments = TableLine::segmentsOf($line);
+        $row = $this->lastRowOf($lines);
+
+        if (count($segments) !== 2 || $row === null) {
+            return false;
+        }
+
+        $reference = $row->segments[array_key_last($row->segments)];
+
+        return TableLine::isTheRestOfReferences($reference->text, $segments[1]->text)
+            && abs($segments[1]->left - $reference->left) <= TableBuilder::ANCHOR_TOLERANCE
+            && $this->wrapsBelowItsRow($segments[0], $lines, $distance);
     }
 
     private function maxShareOfTheRowPitchBelow(TableLine $row): float

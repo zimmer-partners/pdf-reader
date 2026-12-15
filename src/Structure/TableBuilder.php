@@ -141,30 +141,33 @@ final class TableBuilder
             }
 
             $last = array_key_last($cellsByRow);
-            $segment = $line->segments[0];
 
-            if ($last !== null && $last < $headerRows) {
-                $headerContinuations[$last][] = $segment;
-                continue;
+            // The first segment is the next line of a wrapped cell; a second one is the rest of a reference that broke.
+            foreach ($line->segments as $segment) {
+                if ($last !== null && $last < $headerRows) {
+                    $headerContinuations[$last][] = $segment;
+                    continue;
+                }
+
+                if ($last === null) {
+                    return null;
+                }
+
+                $anchorIndex = $this->cellOfTheReferenceThatBroke($cellsByRow[$last] ?? [], $segment)
+                    ?? $this->cellOfTheLabelOf($rowLine, $cellsByRow[$last] ?? [], $segment, true)
+                    ?? $this->anchorAt($anchors, $segment)
+                    ?? $this->cellWithAHyphenatedWord($cellsByRow[$last] ?? [], $segment)
+                    ?? $this->cellOfTheLabelOf($rowLine, $cellsByRow[$last] ?? [], $segment, false)
+                    ?? ($labelIndents !== null ? -1 : null);
+
+                if ($anchorIndex === null) {
+                    return null;
+                }
+
+                $cellsByRow[$last][$anchorIndex] = isset($cellsByRow[$last][$anchorIndex])
+                    ? $this->joinedWithTheLineBelow($cellsByRow[$last][$anchorIndex], $segment)
+                    : $segment;
             }
-
-            if ($last === null) {
-                return null;
-            }
-
-            $anchorIndex = $this->cellOfTheLabelOf($rowLine, $cellsByRow[$last] ?? [], $segment, true)
-                ?? $this->anchorAt($anchors, $segment)
-                ?? $this->cellWithAHyphenatedWord($cellsByRow[$last] ?? [], $segment)
-                ?? $this->cellOfTheLabelOf($rowLine, $cellsByRow[$last] ?? [], $segment, false)
-                ?? ($labelIndents !== null ? -1 : null);
-
-            if ($anchorIndex === null) {
-                return null;
-            }
-
-            $cellsByRow[$last][$anchorIndex] = isset($cellsByRow[$last][$anchorIndex])
-                ? $this->header->joinLines($cellsByRow[$last][$anchorIndex], $segment)
-                : $segment;
         }
 
         $bodyTypeSizes = array_map(static fn(TableLine $line): float => $line->item->line->fontSize ?? 0.0, array_slice($rowLines, $headerRows));
@@ -417,6 +420,38 @@ final class TableBuilder
             [...$row->cells, new TableCell(implode(' ', $referencesByRow[$rowIndex] ?? []), CellAlignment::Left)],
             $row->header,
         ), array_keys($rows), $rows);
+    }
+
+    /**
+     * @param array<int, LayoutRun> $cells anchor index => cell of the row above
+     *
+     * @return ?int the anchor of the references of the row when the segment is the rest of them at their left edge
+     *              (bl-afp page 172: ",4" under "2,3"). The references are set at two edges: the amounts end at 807, the
+     *              single numbers at 797, so the edge of the cell tells where the rest belongs.
+     */
+    private function cellOfTheReferenceThatBroke(array $cells, LayoutRun $segment): ?int
+    {
+        foreach ($cells as $anchorIndex => $cell) {
+            if ($anchorIndex >= 0 && TableLine::isTheRestOfReferences($cell->text, $segment->text) && abs($cell->left - $segment->left) <= self::ANCHOR_TOLERANCE
+                && $cell->right >= $segment->right) {
+                return $anchorIndex;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The next line of a wrapped cell joined to the cell, as a paragraph is. The references of the footnotes have no
+     * spaces: a list that breaks inside ("2,3" and ",4", "1,1" and "0") is one list.
+     */
+    private function joinedWithTheLineBelow(LayoutRun $cell, LayoutRun $segment): LayoutRun
+    {
+        if (!TableLine::isTheRestOfReferences($cell->text, $segment->text)) {
+            return $this->header->joinLines($cell, $segment);
+        }
+
+        return new LayoutRun($cell->text . $segment->text, min($cell->left, $segment->left), max($cell->right, $segment->right), $cell->bold && $segment->bold, $cell->italic && $segment->italic);
     }
 
     /**

@@ -380,6 +380,57 @@ final class TableDetectorTest extends TestCase
         self::assertSame('2023', $this->describe($result)[1]);
     }
 
+    public function testTheRestOfAReferenceOnTheWrappedLineStaysWithItsRow(): void
+    {
+        // bl-afp page 172 (indicators): the reference "1,10" of C3 breaks after "1,1" (791 to 807); its last digit
+        // stands on the line of the label's second line, "Weiterbildungsangebote)" at the text after the code (108).
+        $result = $this->detect([[
+            $this->referencedIndicator('B2', 'Lohnausweise', '16500', '1', 624.0),
+            $this->referencedIndicator('C1', 'Seminar- und Weiterbildungsangebote', '150', '1,8', 640.0),
+            $this->referencedIndicator('C2', 'Seminar- und Weiterbildungsangebote', '1250', '1,9', 670.0),
+            $this->referencedIndicator('C3', 'Teilnehmende Personen (alle Seminar- und', '1850', '1,1', 686.0),
+            LayoutBuilder::lineWithRuns([['Weiterbildungsangebote)', 108.0, 233.0], ['0', 791.0, 797.0]], 700.0, 14.0, 14.0),
+            $this->referencedIndicator('D1', 'Davon Seminar- und Weiterbildungsangebote', '25', '1,9', 715.0),
+            LayoutBuilder::lineWithRuns([['für Führungskräfte', 108.0, 200.0], [',11', 791.0, 805.0]], 730.0, 14.0, 14.0),
+            $this->referencedIndicator('E1', 'Inklusive Arbeitsplätze', '13', '1', 745.0),
+        ]]);
+
+        self::assertStringContainsString('Teilnehmende Personen (alle Seminar- und Weiterbildungsangebote) | Anzahl | 1850 | 1,10', implode("\n", $this->describe($result)));
+        self::assertStringContainsString('Davon Seminar- und Weiterbildungsangebote für Führungskräfte | Anzahl | 25 | 1,9,11', implode("\n", $this->describe($result)));
+    }
+
+    public function testALineWithAValueInAColumnBelowARowIsNoWrappedLabelWithAReference(): void
+    {
+        $result = $this->detect([[
+            $this->referencedIndicator('C1', 'Seminar- und Weiterbildungsangebote', '150', '1,8', 640.0),
+            $this->referencedIndicator('C2', 'Seminar- und Weiterbildungsangebote', '1250', '1,9', 656.0),
+            $this->referencedIndicator('C3', 'Teilnehmende Personen (alle Seminar- und', '1850', '1,1', 672.0),
+            LayoutBuilder::lineWithRuns([['Weiterbildungsangebote)', 108.0, 233.0], ['500', 686.0, 704.0]], 686.0, 14.0, 14.0),
+            $this->referencedIndicator('D1', 'Davon Seminar- und Weiterbildungsangebote', '25', '1,9', 701.0),
+        ]]);
+
+        self::assertStringNotContainsString('(alle Seminar- und Weiterbildungsangebote)', implode("\n", $this->describe($result)));
+    }
+
+    public function testAPageNumberUnderAPageNumberIsNoRestOfAReference(): void
+    {
+        // bl-afp page 2 (table of contents): the entries stand 16 to 17 apart, the page numbers at 765.
+        $entry = static fn(string $text, string $page, float $top): LayoutLine => LayoutBuilder::lineWithRuns([
+            [$text, 85.0, 85.0 + 6.0 * mb_strlen($text)],
+            [$page, 765.0, 786.0],
+        ], $top, 14.0, 16.0);
+        $result = $this->detect([[
+            $entry('1 LANGFRISTPLANUNG', '11', 174.0),
+            $entry('2 MITTELFRISTPLANUNG', '39', 197.0),
+            $entry('2.1 Landeskanzlei', '39', 214.0),
+            $entry('2.2 Finanz- und Kirchendirektion', '40', 230.0),
+            $entry('2.3 Volkswirtschafts- und Gesundheitsdirektion', '45', 246.0),
+            $entry('2.4 Bau- und Umweltschutzdirektion', '50', 263.0),
+        ]]);
+
+        self::assertStringNotContainsString('Landeskanzlei 2.2', implode("\n", $this->describe($result)));
+    }
+
     public function testJoinsTheRestOfAHyphenatedLabelThatStartsAtItsText(): void
     {
         // A Ratschlag of 2025, page 10: the label starts with a bullet and spaces, its second line under the text.
@@ -925,6 +976,22 @@ final class TableDetectorTest extends TestCase
             [$text, 85.3, 85.3 + 6.0 * mb_strlen($text)],
             [$value, 600.0 - 8.0 * mb_strlen($value), 600.0],
         ], $top, 9.0, 9.0);
+    }
+
+    /**
+     * A row of the indicator table of bl-afp page 172: the code and the label are one fragment at 85, the unit, one
+     * value that ends at 722 and the references of the footnotes at 791.
+     */
+    private function referencedIndicator(string $code, string $label, string $value, string $reference, float $top): LayoutLine
+    {
+        $text = $code . ' ' . $label;
+
+        return LayoutBuilder::lineWithRuns([
+            [$text, 85.0, 85.0 + 6.0 * mb_strlen($text)],
+            ['Anzahl', 371.0, 404.0],
+            [$value, 722.0 - 6.0 * mb_strlen($value), 722.0],
+            [$reference, 791.0, 791.0 + 5.0 * mb_strlen($reference)],
+        ], $top, 14.0, 14.0);
     }
 
     /**

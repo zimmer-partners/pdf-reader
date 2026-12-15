@@ -24,6 +24,10 @@ final readonly class TableLine
      * numbers that overlap by as much: texts drawn over each other are never the groups of one number.
      */
     private const float MIN_GAP_BETWEEN_NUMBERS_PIXELS = 4.0;
+    /** The footnote references of a row in the margin: numbers separated by commas ("1,9,11"). */
+    private const string REFERENCES_PATTERN = '/^\d{1,3}(?:,\d{1,3})*$/';
+    /** What a reference list that breaks leaves for the next line: "0" of "1,10", ",11" of "1,9,11". */
+    private const string REST_OF_REFERENCES_PATTERN = '/^,?\d{1,3}(?:,\d{1,3})*$/';
     /** The long dash of an empty cell, which no range of numbers is written with. */
     private const string EMPTY_CELL_DASH = '—';
 
@@ -189,6 +193,18 @@ final readonly class TableLine
     public static function wrapsOnto(string $text, string $nextText): bool
     {
         return preg_match('/(?:\p{L}-|,|(?<!\p{L})(?:und|oder))$/u', trim($text)) === 1 || preg_match('/^\p{Ll}/u', $nextText) === 1;
+    }
+
+    /**
+     * Whether a text is the rest of a list of references that a narrow cell breaks: it starts with a comma, or the list
+     * above has a comma already ("1,1" and "0" are "1,10", "2,3" and ",4" are "2,3,4"). A number under a number is no
+     * rest ("39" and "40" in a table of contents are two page numbers).
+     */
+    public static function isTheRestOfReferences(string $above, string $rest): bool
+    {
+        return preg_match(self::REFERENCES_PATTERN, $above) === 1
+            && preg_match(self::REST_OF_REFERENCES_PATTERN, $rest) === 1
+            && (str_starts_with($rest, ',') || str_contains($above, ','));
     }
 
     /**
