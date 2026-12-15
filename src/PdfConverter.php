@@ -15,6 +15,7 @@ use PdfReader\Poppler\PdfTextExtractor;
 use PdfReader\Poppler\TimeBudget;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
+use PdfReader\Structure\InlineSpanBuilder;
 use PdfReader\Structure\TextReflower;
 
 /**
@@ -38,6 +39,8 @@ final class PdfConverter
 
     private readonly TextReflower $reflower;
 
+    private readonly InlineSpanBuilder $spanBuilder;
+
     public function __construct(
         Profile $profile,
         private readonly PdfTextExtractor $extractor,
@@ -45,6 +48,7 @@ final class PdfConverter
     ) {
         $this->structurer = DocumentStructurer::forProfile($profile);
         $this->reflower = new TextReflower(conventions: $profile->conventions);
+        $this->spanBuilder = new InlineSpanBuilder($profile->conventions);
     }
 
     /**
@@ -69,7 +73,7 @@ final class PdfConverter
                 throw new NoTextException();
             }
 
-            $reflowed = $this->reflower->reflow($rawText);
+            $reflowed = $this->spanBuilder->document($this->reflower->reflow($rawText));
         }
 
         return $reflowed;

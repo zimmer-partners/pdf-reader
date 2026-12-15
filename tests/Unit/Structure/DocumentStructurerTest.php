@@ -6,11 +6,16 @@ namespace PdfReader\Tests\Unit\Structure;
 
 use PdfReader\Tests\Support\LayoutBuilder;
 use PdfReader\Document\BlockKind;
+use PdfReader\Document\FootnoteMarker;
+use PdfReader\Document\InlineSpan;
+use PdfReader\Document\InlineSpanKind;
+use PdfReader\Profile\Conventions;
 use PdfReader\Layout\PdfImage;
 use PdfReader\Layout\VectorRegion;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
 use PdfReader\Structure\FlowItem;
+use PdfReader\Structure\InlineSpanBuilder;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Structure\StructureStage;
 use PdfReader\Document\TextBlock;
@@ -102,6 +107,37 @@ final class DocumentStructurerTest extends TestCase
         self::assertSame([BlockKind::Paragraph, BlockKind::FigureHint, BlockKind::Paragraph], array_map(static fn(TextBlock $block): BlockKind => $block->kind, $blocks));
         self::assertSame(1, $blocks[1]->number);
         self::assertSame(2, $blocks[1]->count);
+    }
+
+    public function testTheResultHoldsPlainTextWithSpansInsteadOfMarkers(): void
+    {
+        $structurer = new DocumentStructurer([
+            $this->stage(new \ArrayObject(), 'blocks', static fn(StructureDraft $draft): StructureDraft => $draft
+                ->withItems([FlowItem::ofBlock(TextBlock::paragraph('Siehe www.bs.ch' . FootnoteMarker::encode(1) . ' weiter.'), 0)])),
+        ]);
+
+        $block = $structurer->structure(LayoutBuilder::layout([LayoutBuilder::page(LayoutBuilder::bodyLines(['Zeile']))]))->blocks[0];
+
+        self::assertSame('Siehe www.bs.ch weiter.', $block->text);
+        self::assertSame(
+            [InlineSpanKind::Url, InlineSpanKind::Footnote],
+            array_map(static fn(InlineSpan $span): InlineSpanKind => $span->kind, $block->spans),
+        );
+    }
+
+    public function testTheSpansUseTheReferencePatternOfTheProfile(): void
+    {
+        $conventions = new Conventions(referencePattern: '\d{2}\.\d{4}\.\d{2}', referenceUrlTemplate: '/read/{number}');
+        $structurer = new DocumentStructurer(
+            [$this->stage(new \ArrayObject(), 'blocks', static fn(StructureDraft $draft): StructureDraft => $draft
+                ->withItems([FlowItem::ofBlock(TextBlock::paragraph('Der Antrag 23.5123.01 wird behandelt.'), 0)]))],
+            new InlineSpanBuilder($conventions),
+        );
+
+        $block = $structurer->structure(LayoutBuilder::layout([LayoutBuilder::page(LayoutBuilder::bodyLines(['Zeile']))]))->blocks[0];
+
+        self::assertSame(InlineSpanKind::Reference, $block->spans[0]->kind);
+        self::assertSame('/read/23.5123.01', $block->spans[0]->target);
     }
 
     public function testLinesLeftOverByTheStagesAreNotPartOfTheResult(): void

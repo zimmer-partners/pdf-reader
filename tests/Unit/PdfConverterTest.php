@@ -6,6 +6,7 @@ namespace PdfReader\Tests\Unit;
 
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\Document;
+use PdfReader\Document\InlineSpanKind;
 use PdfReader\Exception\NoTextException;
 use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Layout\PdfImage;
@@ -93,6 +94,23 @@ final class PdfConverterTest extends TestCase
 
         self::assertStringNotContainsString('Page 1 of 2', implode(' ', array_map(static fn($block): string => $block->text, $cleaned->blocks)));
         self::assertStringContainsString('Page 1 of 2', implode(' ', array_map(static fn($block): string => $block->text, $kept->blocks)));
+    }
+
+    public function testThePlainTextPathBuildsTheSpans(): void
+    {
+        $text = self::PLAIN_TEXT . "\nWeitere Angaben stehen auf https://www.bs.ch im Netz.\n";
+        $failure = ['extractLayout' => new TextExtractionFailedException('pdftohtml failed')];
+
+        $document = $this->convert(new FakePdfTextExtractor(rawText: $text, failures: $failure));
+
+        $kinds = [];
+        foreach ($document->blocks as $block) {
+            foreach ($block->spans as $span) {
+                $kinds[] = $span->kind;
+            }
+        }
+
+        self::assertSame([InlineSpanKind::Url], $kinds);
     }
 
     public function testFallsBackToThePlainTextAndReportsAStructurerThatThrows(): void

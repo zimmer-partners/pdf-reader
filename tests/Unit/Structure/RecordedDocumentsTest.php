@@ -6,7 +6,8 @@ namespace PdfReader\Tests\Unit\Structure;
 
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\CellAlignment;
-use PdfReader\Document\FootnoteMarker;
+use PdfReader\Document\InlineSpan;
+use PdfReader\Document\InlineSpanKind;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Profile\Profile;
@@ -126,9 +127,14 @@ final class RecordedDocumentsTest extends TestCase
         self::assertStringEndsWith('doi: 10.3929/ethz-b-000417933 – und darin zitierte Quellen.', $footnotes[0]->text);
 
         $paragraphTexts = array_map(static fn(TextBlock $block): string => $block->text, $this->ofKind($result, BlockKind::Paragraph));
-        $withMarker = array_values(array_filter($paragraphTexts, static fn(string $text): bool => str_contains($text, 'Gemäss wissenschaftlichen Studien')));
+        $withMarker = array_values(array_filter($this->ofKind($result, BlockKind::Paragraph), static fn(TextBlock $block): bool => str_contains($block->text, 'Gemäss wissenschaftlichen Studien')));
         self::assertCount(1, $withMarker);
-        self::assertStringContainsString('Studien' . FootnoteMarker::encode(1) . ' liegen die Herausforderungen', $withMarker[0]);
+        self::assertStringContainsString('Studien liegen die Herausforderungen', $withMarker[0]->text);
+        self::assertStringNotContainsString("\u{E000}", $withMarker[0]->text);
+        self::assertEquals(
+            [new InlineSpan(mb_strpos($withMarker[0]->text, 'Studien') + mb_strlen('Studien'), mb_strpos($withMarker[0]->text, 'Studien') + mb_strlen('Studien'), InlineSpanKind::Footnote, '1')],
+            array_values(array_filter($withMarker[0]->spans, static fn(InlineSpan $span): bool => $span->kind === InlineSpanKind::Footnote)),
+        );
         foreach ($paragraphTexts as $text) {
             self::assertStringNotContainsString('Marti, M.', $text, 'the footnote left the running text');
         }
@@ -354,8 +360,10 @@ final class RecordedDocumentsTest extends TestCase
         );
 
         $texts = implode("\n", array_map(static fn(TextBlock $block): string => $block->text, $result->blocks));
-        self::assertStringContainsString('begangen zu haben' . FootnoteMarker::encode(1), $texts);
-        self::assertStringContainsString('Basler Zeitung' . FootnoteMarker::encode(2), $texts);
+        self::assertStringContainsString('begangen zu haben', $texts);
+        self::assertStringNotContainsString("\u{E000}", $texts);
+        self::assertContains('1', $this->footnoteTargetsAfter($result, 'begangen zu haben'));
+        self::assertContains('2', $this->footnoteTargetsAfter($result, 'Basler Zeitung'));
         self::assertStringNotContainsString('Publiziert am', $texts);
     }
 
@@ -426,6 +434,29 @@ final class RecordedDocumentsTest extends TestCase
      *
      * @return list<list<string>>
      */
+    /**
+     * @return list<string> the numbers of the footnote spans that stand directly behind the text in some block
+     */
+    private function footnoteTargetsAfter(Document $result, string $text): array
+    {
+        $targets = [];
+        foreach ($result->blocks as $block) {
+            $position = mb_strpos($block->text, $text);
+
+            if ($position === false) {
+                continue;
+            }
+
+            foreach ($block->spans as $span) {
+                if ($span->kind === InlineSpanKind::Footnote && $span->start === $position + mb_strlen($text)) {
+                    $targets[] = (string) $span->target;
+                }
+            }
+        }
+
+        return $targets;
+    }
+
     private function cellTexts(array $rows): array
     {
         return array_map(static fn(TableRow $row): array => array_map(static fn(TableCell $cell): string => $cell->text, $row->cells), $rows);
