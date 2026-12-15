@@ -286,6 +286,29 @@ final class FootnoteExtractorTest extends TestCase
         ], $this->describe($result));
     }
 
+    public function testAListOfNumberedNamesBelowTheBodySizeIsNoNoteWhenItDoesNotStartAtOne(): void
+    {
+        // 26.0939.01 p18: a street list "23 Forellenweg" on a page with a raised 23 in its table.
+        $result = $this->extract([
+            [],
+            [],
+            [],
+            [
+                ...$this->tableRows([
+                    'Syn' . FootnoteMarker::encode(23) . ' Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES,
+                    'Univ Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES,
+                ], 200.0),
+                $this->note('23 Forellenweg', 300.0),
+            ],
+        ], footnoteAreaTop: null);
+
+        self::assertSame([
+            'Syn23 Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES,
+            'Univ Fr. 302’000 301’000 300’000 299’000 298’000' . self::FIGURES,
+            '23 Forellenweg',
+        ], $this->describe($result));
+    }
+
     public function testARowOfATableThatStartsWithANumberIsNoNote(): void
     {
         // bs-budget 2027 p232: the row "5 Investitionsausgaben ..." of a table of accounts, one run per cell.

@@ -128,6 +128,12 @@ final class FootnoteExtractor implements StructureStage
 
         $kept = [];
         $claimedMarkers = [];
+        // Page index => the printed number of the last note taken away from the foot on that page.
+        $lastNoteNumberByPage = [];
+        foreach ($footnotes as $footnote) {
+            $lastNoteNumberByPage[$footnote['page']] = max($lastNoteNumberByPage[$footnote['page']] ?? 0, $footnote['printed']);
+        }
+
         // Printed number => the markers with that number seen since the last footnote of that number, as [position, page index, font size].
         $openMarkers = [];
         $openFootnote = null;
@@ -141,6 +147,12 @@ final class FootnoteExtractor implements StructureStage
 
             if ($line !== null && ($isSmallOnItsPage || $this->isBelowTheBodySize($line, $bodySize))) {
                 $start = $this->startOfANote($line, $isSmallOnItsPage);
+
+                // Below the body size alone, the notes of a page are numbered up from 1: a street list "23 Forellenweg" is none.
+                if ($start !== null && !$isSmallOnItsPage && !$this->goesUpFromTheNotesBefore($start[0], $lastNoteNumberByPage[$item->pageIndex] ?? 0)) {
+                    $start = null;
+                }
+
                 $markers = $start === null ? [] : $this->markersOfTheNearestPage(array_values(array_filter(
                     $openMarkers[$start[0]] ?? [],
                     fn(array $marker): bool => $marker[1] >= $item->pageIndex - self::MAX_PAGES_AFTER_THE_MARKER
@@ -153,6 +165,7 @@ final class FootnoteExtractor implements StructureStage
                         $claimedMarkers[$markerPosition][$start[0]] = $position;
                     }
                     unset($openMarkers[$start[0]]);
+                    $lastNoteNumberByPage[$item->pageIndex] = $start[0];
                     $openFootnote = array_key_last($footnotes);
                     $previousFootnoteLine = $line;
                     $startFootnoteLine = $line;
@@ -207,6 +220,14 @@ final class FootnoteExtractor implements StructureStage
         }
 
         return count($line->runs) <= self::MAX_RUNS_OF_A_NOTE ? FootnoteMarker::leadingNumber($line->text) : null;
+    }
+
+    /**
+     * The first note of a page is the number 1, the next ones follow with a higher number.
+     */
+    private function goesUpFromTheNotesBefore(int $number, int $lastNumber): bool
+    {
+        return $number === 1 || ($lastNumber > 0 && $number > $lastNumber);
     }
 
     /**
