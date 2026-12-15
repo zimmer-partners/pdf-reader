@@ -104,6 +104,96 @@ final class TableDetectorTest extends TestCase
         ], $this->describe($result));
     }
 
+    public function testAWrappedLabelWithACodeStaysInItsRow(): void
+    {
+        // bl-afp p154: rows 10.65 apart, the second line 9.6 below its row at the label text (72.3), not at the code.
+        $result = $this->detect([[
+            $this->codedIndicator('C1', 'Erledigte Fälle', '41', 100.0),
+            $this->codedIndicator('C2', 'Beschwerdeentscheide und', '33', 110.65),
+            LayoutBuilder::lineWithRuns([['Rechtsmittelverfahren', 72.3, 180.0]], 120.25, 9.0, 9.0),
+            $this->codedIndicator('C3', 'Neue Fälle', '25', 130.9),
+            $this->codedIndicator('C4', 'Offene Fälle', '12', 141.55),
+            $this->codedIndicator('C5', 'Weitere Fälle', '8', 152.2),
+        ]]);
+
+        self::assertSame([
+            'table: C1 Erledigte Fälle | 41 / C2 Beschwerdeentscheide und Rechtsmittelverfahren | 33 / C3 Neue Fälle | 25'
+                . ' / C4 Offene Fälle | 12 / C5 Weitere Fälle | 8',
+        ], $this->describe($result));
+    }
+
+    public function testAWrappedLabelAtTheEndOfTheCandidateBelongsToTheLastRow(): void
+    {
+        // bs-budget p120: rows 12.45 apart, the line 8.97 below the last row at the left edge of the label.
+        $result = $this->detect([[
+            $this->indicator('Archäologie', '10', 100.0, 51.02),
+            $this->indicator('Archivwesen', '11', 112.45, 51.02),
+            $this->indicator('Museen', '12', 124.9, 51.02),
+            $this->indicator('Baudenkmäler und', '13', 137.35, 51.02),
+            LayoutBuilder::lineWithRuns([['Denkmalpflege', 51.02, 130.0]], 146.32, 9.0, 9.0),
+        ]]);
+
+        self::assertSame([
+            'table: Archäologie | 10 / Archivwesen | 11 / Museen | 12 / Baudenkmäler und Denkmalpflege | 13',
+        ], $this->describe($result));
+    }
+
+    public function testACapitalisedLineAtTheFullRowPitchIsNoContinuation(): void
+    {
+        $result = $this->detect([[
+            $this->indicator('Archäologie', '10', 100.0, 51.02),
+            $this->indicator('Archivwesen', '11', 112.45, 51.02),
+            $this->indicator('Museen', '12', 124.9, 51.02),
+            LayoutBuilder::lineWithRuns([['Reglementen', 51.02, 130.0]], 137.35, 9.0, 9.0),
+        ]]);
+
+        self::assertSame([
+            'table: Archäologie | 10 / Archivwesen | 11 / Museen | 12',
+            'Reglementen',
+        ], $this->describe($result));
+    }
+
+    public function testACapitalisedLineAtAnUnrelatedLeftEdgeIsNoContinuation(): void
+    {
+        $result = $this->detect([[
+            $this->indicator('Archäologie', '10', 100.0, 51.02),
+            $this->indicator('Archivwesen', '11', 112.45, 51.02),
+            $this->indicator('Museen', '12', 124.9, 51.02),
+            LayoutBuilder::lineWithRuns([['Beanstandungen', 90.0, 170.0]], 133.87, 9.0, 9.0),
+        ]]);
+
+        self::assertSame([
+            'table: Archäologie | 10 / Archivwesen | 11 / Museen | 12',
+            'Beanstandungen',
+        ], $this->describe($result));
+    }
+
+    public function testAGroupTitleBetweenTwoRowsStillOpensAGroupAtATighterPitch(): void
+    {
+        $result = $this->detect([[
+            $this->indicator('Archäologie', '10', 100.0, 51.02),
+            $this->indicator('Archivwesen', '11', 112.45, 51.02),
+            $this->indicator('Museen', '12', 124.9, 51.02),
+            LayoutBuilder::lineWithRuns([['Kultur', 51.02, 90.0, true]], 133.9, 9.0, 9.0),
+            $this->indicator('Bibliotheken', '13', 146.35, 51.02),
+            $this->indicator('Theater', '14', 158.8, 51.02),
+        ]]);
+
+        self::assertSame([
+            'table: Archäologie | 10 / Archivwesen | 11 / Museen | 12 / Kultur |  / Bibliotheken | 13 / Theater | 14',
+        ], $this->describe($result));
+    }
+
+    public function testACapitalisedLineBelowASingleRowKeepsTheOldRule(): void
+    {
+        $result = $this->detect([[
+            $this->indicator('Archäologie', '10', 100.0, 51.02),
+            LayoutBuilder::lineWithRuns([['Reglementen', 51.02, 130.0]], 109.0, 9.0, 9.0),
+        ]]);
+
+        self::assertNotContains('table: Archäologie | 10 Reglementen', $this->describe($result));
+    }
+
     public function testJoinsTheRestOfAHyphenatedLabelThatStartsAtItsText(): void
     {
         // A Ratschlag of 2025, page 10: the label starts with a bullet and spaces, its second line under the text.
@@ -625,6 +715,29 @@ final class TableDetectorTest extends TestCase
             [$cells[0], $firstLeft, $firstLeft + 7.0 * mb_strlen($cells[0])],
             [$cells[1], $secondLeft, $secondLeft + 7.0 * mb_strlen($cells[1])],
         ], $top);
+    }
+
+    /**
+     * A row of an indicator table: a label and a value that ends at 400.
+     */
+    private function indicator(string $label, string $value, float $top, float $labelLeft = 56.85): LayoutLine
+    {
+        return LayoutBuilder::lineWithRuns([
+            [$label, $labelLeft, $labelLeft + 5.0 * mb_strlen($label)],
+            [$value, 400.0 - 5.0 * mb_strlen($value), 400.0],
+        ], $top, 9.0, 9.0);
+    }
+
+    /**
+     * A row of an indicator table with a code at 56.85 and the label text at 72.3.
+     */
+    private function codedIndicator(string $code, string $label, string $value, float $top): LayoutLine
+    {
+        return LayoutBuilder::lineWithRuns([
+            [$code, 56.85, 66.0],
+            [$label, 72.3, 72.3 + 5.0 * mb_strlen($label)],
+            [$value, 400.0 - 5.0 * mb_strlen($value), 400.0],
+        ], $top, 9.0, 9.0);
     }
 
     /**

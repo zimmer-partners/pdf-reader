@@ -38,6 +38,11 @@ final class TableDetector implements StructureStage
 {
     private const MAX_ROW_DISTANCE_IN_LINE_PITCHES = 3.0;
     private const MAX_CONTINUATION_DISTANCE_IN_LINE_PITCHES = 1.4;
+    /** A wrapped line sits closer to its row than the next row does (measured: 0.72 to 0.90 of the row pitch). */
+    private const MAX_SHARE_OF_THE_ROW_PITCH_FOR_A_CONTINUATION = 0.95;
+    private const MAX_CONTINUATION_LINES = 2;
+    /** A first word that is a code, not part of the label text: "C1", "A12", "9510". */
+    private const CODE_PATTERN = '/^(?:[A-Z]\d{1,2}|\d{2,4})$/u';
     /** Characters; the longest group title of the measured cost tables has 59. */
     private const MAX_GROUP_TITLE_LENGTH = 70;
 
@@ -215,7 +220,7 @@ final class TableDetector implements StructureStage
                 break;
             }
 
-            if ($this->isContinuationLine($segments[0], $lines[array_key_last($lines)], $distance, $pitch, $firstColumnLefts, $laterColumnLefts)) {
+            if ($this->isContinuationLine($segments[0], $lines, $distance, $pitch, $firstColumnLefts, $laterColumnLefts)) {
                 $lines[] = TableLine::continuation($next, $item);
 
                 if ($openLabel !== null) {
@@ -245,14 +250,17 @@ final class TableDetector implements StructureStage
      * The next line of a wrapped cell: close below the line before, at the left edge of a later column, or of the first
      * column when it goes on with the label above, or anywhere under a cell above that breaks a word with a hyphen.
      *
-     * @param list<float> $firstColumnLefts
-     * @param list<float> $laterColumnLefts
+     * @param non-empty-list<TableLine> $lines the candidate so far
+     * @param list<float>               $firstColumnLefts
+     * @param list<float>               $laterColumnLefts
      */
-    private function isContinuationLine(LayoutRun $segment, TableLine $above, float $distance, float $pitch, array $firstColumnLefts, array $laterColumnLefts): bool
+    private function isContinuationLine(LayoutRun $segment, array $lines, float $distance, float $pitch, array $firstColumnLefts, array $laterColumnLefts): bool
     {
         if ($distance > self::MAX_CONTINUATION_DISTANCE_IN_LINE_PITCHES * $pitch) {
             return false;
         }
+
+        $above = $lines[array_key_last($lines)];
 
         foreach ($above->segments as $segmentAbove) {
             if (TableLine::goesOnWithTheHyphenatedWordOf($segmentAbove, $segment)) {
@@ -261,7 +269,82 @@ final class TableDetector implements StructureStage
         }
 
         return $this->isNearOneOf($segment->left, $laterColumnLefts)
-            || ($this->isNearOneOf($segment->left, $firstColumnLefts) && $this->continuesTheTextAbove($above, $segment->text));
+            || ($this->isNearOneOf($segment->left, $firstColumnLefts) && $this->continuesTheTextAbove($above, $segment->text))
+            || $this->wrapsBelowItsRow($segment, $lines, $distance);
+    }
+
+    /**
+     * A label that wraps below its row: closer to the line above than rows are to each other, at the left edge of the
+     * label text of its row, in the weight of that row (a bold line is a group title), with no value in it. Needs two rows that follow each other to know the row pitch.
+     *
+     * @param non-empty-list<TableLine> $lines
+     */
+    private function wrapsBelowItsRow(LayoutRun $segment, array $lines, float $distance): bool
+    {
+        $rowPitch = $this->rowPitchOf($lines);
+        $row = $this->lastRowOf($lines);
+
+        return $rowPitch !== null
+            && $row !== null
+            && $distance <= self::MAX_SHARE_OF_THE_ROW_PITCH_FOR_A_CONTINUATION * $rowPitch
+            && !AmountText::isNumberWithoutLetters($segment->text)
+            && $segment->bold === $row->segments[0]->bold
+            && abs($segment->left - $this->labelTextLeft($row)) <= TableBuilder::ANCHOR_TOLERANCE;
+    }
+
+    /**
+     * The smallest top-to-top distance of two tabular rows that follow each other directly, null with fewer than two.
+     *
+     * @param non-empty-list<TableLine> $lines
+     */
+    private function rowPitchOf(array $lines): ?float
+    {
+        $pitch = null;
+
+        for ($index = 1, $count = count($lines); $index < $count; ++$index) {
+            $above = $lines[$index - 1];
+            $line = $lines[$index];
+
+            if ($above->isTabularRow() && $line->isTabularRow() && $above->item->line !== null && $line->item->line !== null) {
+                $pitch = min($pitch ?? INF, $line->item->line->top - $above->item->line->top);
+            }
+        }
+
+        return $pitch;
+    }
+
+    /**
+     * The last tabular row, null when more than MAX_CONTINUATION_LINES lines follow it or another kind of line does.
+     *
+     * @param non-empty-list<TableLine> $lines
+     */
+    private function lastRowOf(array $lines): ?TableLine
+    {
+        for ($index = count($lines) - 1, $continuations = 0; $index >= 0; --$index, ++$continuations) {
+            if ($lines[$index]->isTabularRow()) {
+                return $continuations < self::MAX_CONTINUATION_LINES ? $lines[$index] : null;
+            }
+
+            if (!$lines[$index]->isContinuation) {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The left edge of the label text of a row: its first segment, or the second word of it when the first is a code.
+     */
+    private function labelTextLeft(TableLine $row): float
+    {
+        $runs = $row->runsOf($row->segments[0]);
+
+        if (count($runs) >= 2 && preg_match(self::CODE_PATTERN, $runs[0]->text) === 1) {
+            return $runs[1]->left;
+        }
+
+        return $row->segments[0]->left;
     }
 
     /**

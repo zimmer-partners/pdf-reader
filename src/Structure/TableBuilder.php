@@ -111,6 +111,7 @@ final class TableBuilder
         $headerContinuations = [];
         /** @var array<int, list<string>> $referencesByRow row index => the footnote references in the margin of its lines */
         $referencesByRow = [];
+        $rowLine = null;
 
         foreach ($lines as $line) {
             $reference = $line->marginReference();
@@ -128,6 +129,7 @@ final class TableBuilder
                 }
 
                 $cellsByRow[] = $cells;
+                $rowLine = $line;
                 continue;
             }
 
@@ -145,6 +147,7 @@ final class TableBuilder
 
             $anchorIndex = $this->anchorAt($anchors, $segment)
                 ?? $this->cellWithAHyphenatedWord($cellsByRow[$last] ?? [], $segment)
+                ?? $this->cellOfTheLabelOf($rowLine, $cellsByRow[$last] ?? [], $segment)
                 ?? ($labelIndents !== null ? -1 : null);
 
             if ($anchorIndex === null) {
@@ -417,6 +420,29 @@ final class TableBuilder
     {
         foreach ($cellsAbove as $anchorIndex => $cell) {
             if (TableLine::goesOnWithTheHyphenatedWordOf($cell, $segment)) {
+                return $anchorIndex;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The anchor of the label cell of a row when the line below starts inside the label (a label that wraps below its
+     * row, its text further right than the code in front of it).
+     *
+     * @param array<int, LayoutRun> $cells
+     */
+    private function cellOfTheLabelOf(?TableLine $row, array $cells, LayoutRun $segment): ?int
+    {
+        $label = $row?->segments[0];
+
+        if ($label === null || $segment->left < $label->left - self::ANCHOR_TOLERANCE || $segment->left > $label->right) {
+            return null;
+        }
+
+        foreach ($cells as $anchorIndex => $cell) {
+            if ($cell->left === $label->left) {
                 return $anchorIndex;
             }
         }

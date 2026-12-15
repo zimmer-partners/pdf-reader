@@ -165,6 +165,20 @@ final class TableBuilderTest extends TestCase
         self::assertSame('Anzug Dr. Th. Mall umweltschonendere Verkehrsregelung', $rows[2]->cells[1]->text, 'hyphens are closed up like in a paragraph');
     }
 
+    public function testJoinsALabelThatWrapsBelowItsRowAtTheTextAfterTheCode(): void
+    {
+        $rows = $this->build([
+            $this->row([['C1 Erledigte Fälle', 56.85, 150.0], ['41', 380.0, 400.0]]),
+            $this->row([['C2 Beschwerdeentscheide und', 56.85, 190.0], ['33', 380.0, 400.0]]),
+            $this->continuation([['Rechtsmittelverfahren', 72.3, 180.0]]),
+            $this->row([['C3 Neue Fälle', 56.85, 130.0], ['25', 380.0, 400.0]]),
+        ]);
+
+        self::assertNotNull($rows);
+        self::assertSame('C2 Beschwerdeentscheide und Rechtsmittelverfahren', $rows[1]->cells[0]->text);
+        self::assertSame('33', $rows[1]->cells[1]->text);
+    }
+
     public function testJoinsTheRestOfAHyphenatedCellThatStartsInsideIt(): void
     {
         $rows = $this->build([
