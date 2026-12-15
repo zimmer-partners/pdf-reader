@@ -40,6 +40,11 @@ final class TableDetector implements StructureStage
     private const MAX_CONTINUATION_DISTANCE_IN_LINE_PITCHES = 1.4;
     /** A wrapped line sits closer to its row than the next row does (measured: 0.72 to 0.90 of the row pitch). */
     private const MAX_SHARE_OF_THE_ROW_PITCH_FOR_A_CONTINUATION = 0.95;
+    /**
+     * Below a row that starts with a code the wrapped line is indented to the text after the code, which is evidence
+     * enough to allow the full row pitch (bl-afp page 179: both are 15 pixels).
+     */
+    private const MAX_SHARE_OF_THE_ROW_PITCH_FOR_A_CONTINUATION_BELOW_A_CODE = 1.05;
     private const MAX_CONTINUATION_LINES = 2;
     /** A code in front of the label text: "C1", "A12", "9510". */
     private const CODE_PATTERN = '/^(?:[A-Z]\d{1,2}|\d{2,4})(?= |$)/u';
@@ -327,7 +332,8 @@ final class TableDetector implements StructureStage
 
     /**
      * A label that wraps below its row: closer to the line above than rows are to each other, at the left edge of the
-     * label text of its row, in the weight of that row (a bold line is a group title), with no value in it. Needs two rows that follow each other to know the row pitch.
+     * label text of its row, in the weight of that row (a bold line is a group title), with no value in it. Needs two
+     * rows that follow each other to know the row pitch.
      *
      * @param non-empty-list<TableLine> $lines
      */
@@ -338,10 +344,17 @@ final class TableDetector implements StructureStage
 
         return $rowPitch !== null
             && $row !== null
-            && $distance <= self::MAX_SHARE_OF_THE_ROW_PITCH_FOR_A_CONTINUATION * $rowPitch
+            && $distance <= $this->maxShareOfTheRowPitchBelow($row) * $rowPitch
             && !AmountText::isNumberWithoutLetters($segment->text)
             && $segment->bold === $row->segments[0]->bold
             && $this->isAtTheLabelTextOf($row, $segment->left);
+    }
+
+    private function maxShareOfTheRowPitchBelow(TableLine $row): float
+    {
+        return preg_match(self::CODE_PATTERN, $row->runsOf($row->segments[0])[0]->text) === 1
+            ? self::MAX_SHARE_OF_THE_ROW_PITCH_FOR_A_CONTINUATION_BELOW_A_CODE
+            : self::MAX_SHARE_OF_THE_ROW_PITCH_FOR_A_CONTINUATION;
     }
 
     /**

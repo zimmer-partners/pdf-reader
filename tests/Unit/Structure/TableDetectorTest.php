@@ -155,6 +155,32 @@ final class TableDetectorTest extends TestCase
         self::assertSame('table: Archäologie | 10 / Archivwesen | 11 / Museen | 12', $this->describe($result)[0]);
     }
 
+    public function testALabelWrappedAtTheFullRowPitchBelowACodeStaysInItsRow(): void
+    {
+        // bl-afp page 179: rows 15 apart, the wrapped line 15 below its row, at the text after the code.
+        $result = $this->detect([[
+            $this->codedIndicator('F1', 'Erste Leistung', '41', 100.0),
+            $this->codedIndicator('F2', 'Zweite Leistung der Verwaltung und', '33', 115.0),
+            LayoutBuilder::lineWithRuns([['Steuerfolgen', 108.45, 220.0]], 130.0, 9.0, 9.0),
+            $this->codedIndicator('F3', 'Dritte Leistung', '25', 145.0),
+            $this->codedIndicator('F4', 'Vierte Leistung', '12', 160.0),
+        ]]);
+
+        self::assertSame(1, count($result->items));
+    }
+
+    public function testACapitalisedLineAtTheFullRowPitchBelowARowWithoutACodeIsNoContinuation(): void
+    {
+        $result = $this->detect([[
+            $this->indicator('Archäologie', '10', 100.0, 51.02),
+            $this->indicator('Archivwesen', '11', 115.0, 51.02),
+            $this->indicator('Museen', '12', 130.0, 51.02),
+            LayoutBuilder::lineWithRuns([['Reglementen', 51.02, 130.0]], 145.0, 9.0, 9.0),
+        ]]);
+
+        self::assertSame(['table: Archäologie | 10 / Archivwesen | 11 / Museen | 12', 'Reglementen'], $this->describe($result));
+    }
+
     public function testAWrappedLabelAtTheEndOfTheCandidateBelongsToTheLastRow(): void
     {
         // bs-budget p120: rows 12.45 apart, the line 8.97 below the last row at the left edge of the label.
