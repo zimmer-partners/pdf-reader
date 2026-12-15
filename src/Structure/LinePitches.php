@@ -37,7 +37,9 @@ final class LinePitches
     /**
      * @param list<FlowItem> $furtherLines  lines that are not among the items of the draft any more, in flow order
      * @param list<FlowItem> $footnoteLines lines of notes that were taken out of the draft, in flow order: they count like
-     *                                      its lines and are merged into them by page and top
+     *                                      its lines and are merged into them by page and top. They must be sorted by page
+     *                                      and top, ascending; on a page set in columns a note of the right column can land
+     *                                      beside a line of the left one.
      */
     public static function of(StructureDraft $draft, array $furtherLines = [], array $footnoteLines = []): self
     {
@@ -82,7 +84,8 @@ final class LinePitches
     /**
      * The items with the footnote lines merged in: a footnote line comes before the first item that stands after it on a
      * later page or lower on its page; a block item (no line) only has a page, so it takes the lines of earlier pages.
-     * Items of equal position keep the order of the draft.
+     * Items of equal position keep the order of the draft. The footnote lines are taken to be sorted by page and top,
+     * ascending (see of()).
      *
      * @param list<FlowItem> $items
      * @param list<FlowItem> $footnoteLines

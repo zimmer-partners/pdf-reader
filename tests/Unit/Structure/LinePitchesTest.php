@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Structure;
 
-use PdfReader\Tests\Support\LayoutBuilder;
+use PdfReader\Document\TextBlock;
 use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\LinePitches;
 use PdfReader\Structure\StructureDraft;
+use PdfReader\Tests\Support\LayoutBuilder;
 use PHPUnit\Framework\TestCase;
 
 final class LinePitchesTest extends TestCase
@@ -38,6 +39,36 @@ final class LinePitchesTest extends TestCase
 
         self::assertSame(23.0, LinePitches::of($draft)->pitchFor($draft->items[1]));
         self::assertSame(11.0, LinePitches::of($draft, [], $notes)->pitchFor($draft->items[1]));
+    }
+
+    public function testAFootnoteLineBetweenTwoLinesOfTheDraftIsMeasuredBetweenThem(): void
+    {
+        $draft = StructureDraft::fromLayout(LayoutBuilder::layout([LayoutBuilder::page([
+            LayoutBuilder::line('a', 200.0, size: 9.0, height: 12.0),
+            LayoutBuilder::line('b', 222.0, size: 9.0, height: 12.0),
+        ])]));
+        $note = FlowItem::ofLine(LayoutBuilder::line('n', 211.0, size: 9.0, height: 12.0), 0, LayoutBuilder::PAGE_HEIGHT);
+
+        // Appended after the draft the note would only be 11 above its last line and give no distance: the pitch stays 22.
+        self::assertSame(11.0, LinePitches::of($draft, [], [$note])->pitchFor($draft->items[1]));
+    }
+
+    public function testABlockItemOnThePageOfTheNotesKeepsThemAwayFromTheLinesBeforeAndAfterIt(): void
+    {
+        $draft = new StructureDraft([
+            FlowItem::ofLine(LayoutBuilder::line('a', 200.0, size: 9.0, height: 12.0), 0, LayoutBuilder::PAGE_HEIGHT),
+            FlowItem::ofBlock(TextBlock::paragraph('Ein Block'), 0),
+            FlowItem::ofLine(LayoutBuilder::line('b', 222.0, size: 9.0, height: 12.0), 1, LayoutBuilder::PAGE_HEIGHT),
+        ], []);
+        $notes = array_map(
+            static fn(float $top): FlowItem => FlowItem::ofLine(LayoutBuilder::line('n', $top, size: 9.0, height: 12.0), 0, LayoutBuilder::PAGE_HEIGHT),
+            [211.0, 240.0],
+        );
+        $pitches = LinePitches::of($draft, [], $notes);
+
+        // The block ends the run of line "a", the notes follow it as one run (29 apart) and are not measured against the line of the next page.
+        self::assertSame(29.0, $pitches->pitchFor($notes[1]));
+        self::assertEqualsWithDelta(12.0 * 1.27, $pitches->pitchFor($draft->items[2]), 0.001);
     }
 
     public function testEveryFontSizeHasItsOwnPitch(): void
