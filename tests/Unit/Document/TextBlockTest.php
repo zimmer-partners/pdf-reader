@@ -167,7 +167,7 @@ final class TextBlockTest extends TestCase
 
     public function testACellKeepsColspanAndValueInTheRoundTrip(): void
     {
-        $block = TextBlock::table([new TableRow([new TableCell('5 %', colspan: 2, value: new CellValue(5, '%')), new TableCell('')])]);
+        $block = TextBlock::table([new TableRow([new TableCell('5 %', colspan: 2, value: new CellValue(5, '%')), new TableCell('')], header: true)]);
 
         $restored = TextBlock::fromArray($block->toArray());
 
@@ -338,5 +338,27 @@ final class TextBlockTest extends TestCase
         self::assertNull(TextBlock::fromArray(['kind' => 'paragraph', 'text' => 'x', 'spans' => [], 'pdfPage' => 0]));
         self::assertNull(TextBlock::fromArray(['kind' => 'paragraph', 'text' => 'x', 'spans' => [], 'pdfPage' => '2']));
         self::assertNull(TextBlock::fromArray(['kind' => 'paragraph', 'text' => 'x', 'spans' => [], 'printedPage' => '']));
+    }
+
+    public function testRefusesAColspanThatDoesNotFit(): void
+    {
+        $span = static fn(int $colspan, string $second = ''): TableCell => new TableCell('x', colspan: $colspan);
+        $cases = [
+            'past the row end' => new TableRow([new TableCell(''), $span(2)], true),
+            'covers a filled cell' => new TableRow([$span(2), new TableCell('y')], true),
+            'in a body row' => new TableRow([$span(2), new TableCell('')]),
+        ];
+
+        foreach ($cases as $name => $row) {
+            try {
+                TextBlock::table([$row]);
+                self::fail('Expected an exception: ' . $name);
+            } catch (InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+
+            $data = ['kind' => 'table', 'rows' => [$row->toArray()]];
+            self::assertNull(TextBlock::fromArray($data), $name);
+        }
     }
 }

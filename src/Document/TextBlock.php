@@ -68,6 +68,10 @@ final readonly class TextBlock
             throw new InvalidArgumentException('The row header column and the column kinds must fit the columns of the table.');
         }
 
+        if (!self::colspansFit($rows)) {
+            throw new InvalidArgumentException('A colspan must stay inside the row, belong to a header cell and cover only empty cells.');
+        }
+
         if ($spans !== [] && !$this->canCarrySpans()) {
             throw new InvalidArgumentException(sprintf('A block of the kind %s has no spans.', $kind->value));
         }
@@ -340,6 +344,34 @@ final readonly class TextBlock
     }
 
     /**
+     * Whether every colspan stays inside its row, sits on a header cell and covers only empty cells.
+     *
+     * @param list<TableRow> $rows
+     */
+    private static function colspansFit(array $rows): bool
+    {
+        foreach ($rows as $row) {
+            foreach ($row->cells as $index => $cell) {
+                if ($cell->colspan === 1) {
+                    continue;
+                }
+
+                if (!$row->header || $index + $cell->colspan > count($row->cells)) {
+                    return false;
+                }
+
+                for ($covered = $index + 1; $covered < $index + $cell->colspan; $covered++) {
+                    if (!$row->cells[$covered]->isEmpty() || $row->cells[$covered]->colspan !== 1) {
+                        return false;
+                    }
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * A hint needs its page and its count, both whole numbers from 1.
      *
      * @param array<mixed> $data
@@ -372,6 +404,10 @@ final readonly class TextBlock
             }
 
             $rows[] = $row;
+        }
+
+        if (!self::colspansFit($rows)) {
+            return null;
         }
 
         $kinds = self::columnKindsFromArray($data['columnKinds'] ?? []);
