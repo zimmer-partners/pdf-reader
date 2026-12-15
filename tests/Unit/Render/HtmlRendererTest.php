@@ -19,6 +19,7 @@ use PdfReader\Render\Html;
 use PdfReader\Render\HtmlRenderer;
 use PdfReader\Render\Renderer;
 use PdfReader\Structure\InlineSpanBuilder;
+use PdfReader\Structure\TableSemantics;
 use PdfReader\Tests\Support\Spans;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -826,7 +827,7 @@ final class HtmlRendererTest extends TestCase
 
     private function render(Document $document): string
     {
-        return $this->buildRenderer()->renderDocument((new InlineSpanBuilder(Spans::documentNumbers()))->document($document));
+        return $this->buildRenderer()->renderDocument((new TableSemantics())->document((new InlineSpanBuilder(Spans::documentNumbers()))->document($document)));
     }
 
     private function buildRenderer(): HtmlRenderer
@@ -862,6 +863,33 @@ final class HtmlRendererTest extends TestCase
     private function renderBlocks(array $blocks): string
     {
         return $this->render(new Document('Titel', $blocks));
+    }
+
+    public function testTheRowHeaderColumnComesFromTheModel(): void
+    {
+        $rows = [new TableRow([new TableCell('A'), new TableCell('B')])];
+        $second = $this->renderDocumentOf(TextBlock::table($rows)->withTableSemantics(1, [], $rows));
+        $none = $this->renderDocumentOf(TextBlock::table($rows)->withTableSemantics(null, [], $rows));
+
+        self::assertStringContainsString('<tr><td>A</td><th scope="row">B</th></tr>', $second);
+        self::assertStringNotContainsString('scope="row"', $none);
+    }
+
+    public function testAHeaderCellWithAColspanSpansItsColumnsAndTheCoveredCellIsNotWritten(): void
+    {
+        $rows = [
+            new TableRow([new TableCell(''), new TableCell('Rechnung', colspan: 2), new TableCell(''), new TableCell('Budget')], header: true),
+            new TableRow([new TableCell('Ertrag'), new TableCell('1', CellAlignment::Right), new TableCell('2', CellAlignment::Right), new TableCell('3', CellAlignment::Right)]),
+        ];
+        $html = $this->renderDocumentOf(TextBlock::table($rows)->withTableSemantics(0, [], $rows));
+
+        self::assertStringContainsString('<thead><tr><th scope="col"></th><th scope="colgroup" colspan="2">Rechnung</th><th scope="col">Budget</th></tr></thead>', $html);
+        self::assertStringContainsString('<tbody><tr><th scope="row">Ertrag</th>', $html);
+    }
+
+    private function renderDocumentOf(TextBlock $block): string
+    {
+        return $this->buildRenderer()->renderDocument(new Document('Titel', [$block]));
     }
 
     public function testACellWithOnlyAFootnoteMarkerKeepsIt(): void

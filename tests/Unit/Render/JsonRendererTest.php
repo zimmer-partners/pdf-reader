@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Render;
 
 use JsonException;
+use PdfReader\Document\CellAlignment;
 use PdfReader\Document\Document;
 use PdfReader\Document\FootnoteMarker;
+use PdfReader\Document\TableCell;
+use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
+use PdfReader\Structure\TableSemantics;
 use PdfReader\Render\JsonRenderer;
 use PdfReader\Render\Renderer;
 use PHPUnit\Framework\TestCase;
@@ -30,6 +34,23 @@ final class JsonRendererTest extends TestCase
         $json = (new JsonRenderer())->renderDocument($document);
 
         self::assertSame($document->toArray(), json_decode($json, true, 512, JSON_THROW_ON_ERROR));
+    }
+
+    public function testWritesTheTableSemantics(): void
+    {
+        $right = CellAlignment::Right;
+        $table = TextBlock::table([
+            new TableRow([new TableCell(''), new TableCell('Rechnung'), new TableCell('')], header: true),
+            new TableRow([new TableCell(''), new TableCell('2024', $right), new TableCell('2025', $right)], header: true),
+            new TableRow([new TableCell('Ertrag'), new TableCell("1'200", $right), new TableCell('1\'300', $right)]),
+            new TableRow([new TableCell('Total'), new TableCell('–', $right), new TableCell('5', $right)]),
+        ]);
+        $json = (new JsonRenderer())->renderDocument(new Document(null, [(new TableSemantics())->block($table)]));
+
+        self::assertStringContainsString('"rowHeaderColumn":0', $json);
+        self::assertStringContainsString('"columnKinds"', $json);
+        self::assertStringContainsString('"colspan":2', $json);
+        self::assertStringContainsString('"value"', $json);
     }
 
     public function testWritesUnicodeAndSlashesUnescaped(): void
