@@ -134,11 +134,11 @@ final class FootnoteExtractor implements StructureStage
 
             if ($line !== null && $this->isSmallOnItsPage($item, $line, $bodySize, $bodySizeByPage)) {
                 $start = FootnoteMarker::startsWithMarker($line->text) ? FootnoteMarker::leadingNumber($line->text) : null;
-                $markers = $start === null ? [] : array_values(array_filter(
+                $markers = $start === null ? [] : $this->markersOfTheNearestPage(array_values(array_filter(
                     $openMarkers[$start[0]] ?? [],
                     static fn(array $marker): bool => $marker[1] >= $item->pageIndex - self::MAX_PAGES_AFTER_THE_MARKER
                         && $marker[2] > $line->fontSize + self::SIZE_TOLERANCE,
-                ));
+                )));
 
                 if ($start !== null && $markers !== []) {
                     $footnotes[] = ['page' => $item->pageIndex, 'printed' => $start[0], 'text' => trim($start[1]), 'position' => $position, 'atTheFoot' => false];
@@ -177,6 +177,25 @@ final class FootnoteExtractor implements StructureStage
         }
 
         return [$kept, $footnotes, $claimedMarkers];
+    }
+
+    /**
+     * A note belongs to the markers of the nearest page that has one with its number: a marker two pages back has a
+     * note of its own, the page between has its own marker for this one.
+     *
+     * @param list<array{int, int, float}> $markers [position, page index, font size]
+     *
+     * @return list<array{int, int, float}>
+     */
+    private function markersOfTheNearestPage(array $markers): array
+    {
+        if ($markers === []) {
+            return [];
+        }
+
+        $nearestPage = max(array_map(static fn(array $marker): int => $marker[1], $markers));
+
+        return array_values(array_filter($markers, static fn(array $marker): bool => $marker[1] === $nearestPage));
     }
 
     /**

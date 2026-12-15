@@ -197,6 +197,27 @@ final class FootnoteExtractorTest extends TestCase
         ], $this->describe($result));
     }
 
+    public function testANoteAwayFromTheFootClaimsOnlyTheMarkerOfItsOwnPageWhenThatPageHasOne(): void
+    {
+        // zh budget 2027: "Konsolidierte Rechnung1" on page 1 has its note in the size of the text; the note "1 Legende"
+        // of page 3 belongs to the marker "Budgetkredite1" of page 3, not to the one two pages back.
+        $result = $this->extract([
+            [$this->body('Konsolidierte Rechnung' . FootnoteMarker::encode(1) . ', in Franken', 200.0)],
+            [$this->body('Zweite Seite.', 200.0)],
+            [
+                $this->body('Budgetkredite' . FootnoteMarker::encode(1) . ' in Franken', 200.0),
+                $this->small(FootnoteMarker::encode(1) . ' Legende zu den Budgetkrediten.', 300.0),
+            ],
+        ]);
+
+        self::assertSame([
+            'Konsolidierte Rechnung1, in Franken',
+            'Zweite Seite.',
+            'Budgetkredite' . FootnoteMarker::encode(1) . ' in Franken',
+            'footnote 1 (1): Legende zu den Budgetkrediten.',
+        ], $this->describe($result));
+    }
+
     public function testASmallRaisedNumberAwayFromTheFootNeedsAMarkerBeforeIt(): void
     {
         $result = $this->extract([[
