@@ -341,7 +341,8 @@ final class TableDetector implements StructureStage
     /**
      * A label that wraps below its row: closer to the line above than rows are to each other, at the left edge of the
      * label text of its row, in the weight of that row (a bold line is a group title), with no value in it (a bare
-     * number there is the end of the label, "ab" / "2023": a value stands in a column of its own). Needs two
+     * number there is the end of the label, "ab" / "2023": a value stands in a column of its own; it is no wrap under
+     * a row that starts with a number itself, the axis of a chart: "0,5" under "1,0"). Needs two
      * rows that follow each other to know the row pitch.
      *
      * @param non-empty-list<TableLine> $lines
@@ -354,6 +355,7 @@ final class TableDetector implements StructureStage
         return $rowPitch !== null
             && $row !== null
             && $distance <= $this->maxShareOfTheRowPitchBelow($row) * $rowPitch
+            && (!AmountText::isNumberWithoutLetters($segment->text) || !AmountText::isNumberWithoutLetters($row->segments[0]->text))
             && preg_match(LabelCode::STARTS_A_ROW_PATTERN, $segment->text) !== 1
             && $segment->bold === $row->segments[0]->bold
             && $this->isAtTheLabelTextOf($row, $segment->left);

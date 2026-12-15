@@ -431,6 +431,29 @@ final class TableDetectorTest extends TestCase
         self::assertStringNotContainsString('Landeskanzlei 2.2', implode("\n", $this->describe($result)));
     }
 
+    public function testTheNextNumberOfAChartAxisIsNoWrappedLabel(): void
+    {
+        // bl-afp page 36 (a bar chart axis beside the text of the strengths): "0,0" under "0,5" is the next tick.
+        $tick = static fn(string $number, string $text, float $top): LayoutLine => LayoutBuilder::lineWithRuns([
+            [$number, 96.0, 109.0],
+            [$text, 480.0, 480.0 + 6.0 * mb_strlen($text)],
+        ], $top, 14.0, 17.0);
+        $text = static fn(string $text, float $top): LayoutLine => LayoutBuilder::lineWithRuns([[$text, 480.0, 480.0 + 6.0 * mb_strlen($text)]], $top, 14.0, 17.0);
+        $result = $this->detect([[
+            $tick('2,5', '– Der Einzigartigkeit der Römerstadt Augusta Raurica', 600.0),
+            $tick('2,0', 'kann noch mehr Rechnung getragen werden.', 620.0),
+            $tick('1,5', 'Sportverbänden soll weiter gestärkt werden.', 661.0),
+            $tick('1,0', '– Es gilt, die starke wirtschaftliche Entwicklung, die', 684.0),
+            $text('Lagegunst und den Anlagedruck auf Boden und', 701.0),
+            $tick('0,5', 'Immobilien proaktiv zu nutzen, um dem Druck auf den', 719.0),
+            $text('Wohnungsmarkt zu begegnen.', 736.0),
+            LayoutBuilder::lineWithRuns([['0,0', 96.0, 109.0]], 752.0, 11.0, 11.0),
+        ]]);
+
+        self::assertStringNotContainsString('0,5 0,0', implode("\n", $this->describe($result)));
+        self::assertStringNotContainsString('0,50,0', implode("\n", $this->describe($result)));
+    }
+
     public function testJoinsTheRestOfAHyphenatedLabelThatStartsAtItsText(): void
     {
         // A Ratschlag of 2025, page 10: the label starts with a bullet and spaces, its second line under the text.
