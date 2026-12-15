@@ -118,4 +118,50 @@ final class TableSemanticsTest extends TestCase
 
         self::assertSame(5.259, $table->rows[1]->cells[1]->value?->number);
     }
+
+    public function testTheDecimalPointIsDecidedForTheWholeDocument(): void
+    {
+        $withEvidence = TextBlock::table([
+            self::row(['', '2025'], true),
+            self::row(['Personal', '0.356']),
+            self::row(['Sach', '1.200']),
+        ]);
+        $allThree = TextBlock::table([
+            self::row(['', '2025'], true),
+            self::row(['Personal', '244.418']),
+            self::row(['Sach', '123.456']),
+        ]);
+
+        $document = (new TableSemantics())->document(new Document('t', [$withEvidence, $allThree]));
+
+        self::assertSame(244.418, $document->blocks[1]->rows[1]->cells[1]->value?->number);
+        self::assertSame(244418, (new TableSemantics())->block($allThree)->rows[1]->cells[1]->value?->number);
+    }
+
+    public function testTheDecimalEvidenceIgnoresHeaderRowsAndColumnsWithoutValues(): void
+    {
+        $noEvidence = TextBlock::table([
+            self::row(['Name', '0.5'], true),
+            self::row(['Version 0.5', '5.259']),
+            self::row(['Version 0.6', '2.977']),
+        ]);
+        $other = TextBlock::table([self::row(['', '2025'], true), self::row(['a', '244.418']), self::row(['b', '1.000'])]);
+
+        $document = (new TableSemantics())->document(new Document('t', [$noEvidence, $other]));
+
+        self::assertSame(5259, $document->blocks[0]->rows[1]->cells[1]->value?->number);
+        self::assertSame(244418, $document->blocks[1]->rows[1]->cells[1]->value?->number);
+    }
+
+    public function testTheSpanCoversTheLongestRunTheNextHeaderRowLabels(): void
+    {
+        $block = (new TableSemantics())->block(TextBlock::table([
+            self::row(['Ausblick', '', '', ''], true),
+            self::row(['2028', '2029', '2030', ''], true),
+            self::row(['1', '2', '3', '4']),
+        ]));
+
+        self::assertSame(3, $block->rows[0]->cells[0]->colspan);
+        self::assertSame(1, $block->rows[0]->cells[3]->colspan);
+    }
 }

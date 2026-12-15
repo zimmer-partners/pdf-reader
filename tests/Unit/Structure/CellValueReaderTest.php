@@ -77,4 +77,15 @@ final class CellValueReaderTest extends TestCase
         self::assertFalse(CellValueReader::hasDecimalPoint('5.259'));
         self::assertFalse(CellValueReader::hasDecimalPoint('1.234.567'));
     }
+
+    public function testAFinalPointAfterAnotherSeparatorIsTheDecimalPart(): void
+    {
+        $reader = new CellValueReader();
+
+        self::assertSame(1234.567, $reader->read("1’234.567")?->number);
+        self::assertSame(1234.567, $reader->read('1 234.567')?->number);
+        self::assertSame(1234567, $reader->read('1.234.567')?->number);
+        self::assertTrue(CellValueReader::hasDecimalPoint("1’234.56"));
+        self::assertFalse(CellValueReader::hasDecimalPoint('1.234.567'));
+    }
 }

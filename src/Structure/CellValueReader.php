@@ -20,6 +20,7 @@ final readonly class CellValueReader
     private AmountText $amounts;
     private string $pattern;
     private string $groupedPattern;
+    private string $groupedWithFinalPointPattern;
 
     public function __construct(private Conventions $conventions = new Conventions())
     {
@@ -32,6 +33,9 @@ final readonly class CellValueReader
 
         $this->pattern = '/^(?:(?<prefix>' . $alternatives($conventions->currencyPrefixWords) . ')\s?)?(?<sign>[+\-−–])?(?<number>\d(?:[\d,.]|' . $separators . ')*?)'
             . '(?:\.[\-–])?(?:\s?(?<percent>%))?(?:\s?(?:(?<currency>' . $currency . ')|(?<million>' . $million . ')(?:\s?(?<millionCurrency>' . $currency . '))?))?$/u';
+        $otherSeparators = array_values(array_filter($conventions->thousandsSeparators, static fn(string $separator): bool => $separator !== '.'));
+        $others = $otherSeparators === [] ? '(?!)' : '[' . implode('', array_map(Conventions::quote(...), $otherSeparators)) . ']';
+        $this->groupedWithFinalPointPattern = '/^(?<integer>\d{1,3}(?:' . $others . '\d{3})+)\.(?<decimals>\d+)$/u';
         $this->groupedPattern = '/^(?<integer>\d{1,3}' . $separators . '\d{3}(?:' . $separators . '\d{3})*)(?:[.,](?<decimals>\d+))?$/u';
     }
 
@@ -87,7 +91,11 @@ final readonly class CellValueReader
         $integer = $digits;
         $decimals = null;
 
-        if (preg_match($this->groupedPattern, $digits, $groups) === 1 && !($pointIsDecimal && preg_match('/^\d+\.\d+$/', $digits) === 1) && !str_starts_with($groups['integer'], '0')) {
+        if (preg_match($this->groupedWithFinalPointPattern, $digits, $groups) === 1) {
+            // "1’234.567": the point after another separator is the decimal sign, flag or not.
+            $integer = (string) preg_replace('/\D/u', '', $groups['integer']);
+            $decimals = $groups['decimals'];
+        } elseif (preg_match($this->groupedPattern, $digits, $groups) === 1 && !($pointIsDecimal && preg_match('/^\d+\.\d+$/', $digits) === 1) && !str_starts_with($groups['integer'], '0')) {
             $integer = (string) preg_replace('/\D/u', '', $groups['integer']);
             $decimals = $groups['decimals'] ?? null;
         } elseif (preg_match('/^(?<integer>\d+)(?:[.,](?<decimals>\d+))?$/', $digits, $plain) === 1) {

@@ -17,8 +17,8 @@ use PdfReader\Profile\Conventions;
  * used to guess, the row header column, the kind of every column, the colspan of the spanning labels of a header and the
  * number value of the amount cells. The table readers stay as they are; this works on the plain cell texts.
  *
- * A label of a header row that is followed by empty cells gets a colspan over them when the next header row has a label
- * in every one of those columns. The covered cells stay in the row, empty, so no cell moves and the table stays
+ * A label of a header row that is followed by empty cells gets a colspan over the longest run of them for which the next
+ * header row has a label in every one of those columns (and in its own). The covered cells stay in the row, empty, so no cell moves and the table stays
  * rectangular.
  *
  * @internal Helper of the structuring, not part of the public API.
@@ -34,17 +34,23 @@ final readonly class TableSemantics
 
     public function document(Document $document): Document
     {
-        return new Document($document->title, array_map($this->block(...), $document->blocks));
+        $pointIsDecimal = array_any($document->blocks, fn(TextBlock $block): bool => $block->kind === BlockKind::Table
+            && $this->hasDecimalPoint($block->rows, ColumnKinds::of($block->rows, $this->conventions)));
+
+        return new Document($document->title, array_map(fn(TextBlock $block): TextBlock => $this->block($block, $pointIsDecimal), $document->blocks));
     }
 
-    public function block(TextBlock $block): TextBlock
+    /**
+     * @param ?bool $pointIsDecimal whether the points are decimal signs (decided for the whole document); null decides by this table
+     */
+    public function block(TextBlock $block, ?bool $pointIsDecimal = null): TextBlock
     {
         if ($block->kind !== BlockKind::Table) {
             return $block;
         }
 
         $kinds = ColumnKinds::of($block->rows, $this->conventions);
-        $pointIsDecimal = $this->hasDecimalPoint($block->rows, $kinds);
+        $pointIsDecimal ??= $this->hasDecimalPoint($block->rows, $kinds);
         $rows = [];
 
         foreach ($block->rows as $index => $row) {
@@ -64,8 +70,8 @@ final readonly class TableSemantics
     }
 
     /**
-     * One cell that can only be written with a decimal point decides for the whole table: its other points are decimal
-     * signs, too.
+     * One cell that can only be written with a decimal point decides for the whole table (and, through document(), for
+     * the whole document): its other points are decimal signs, too.
      *
      * @param list<TableRow>   $rows
      * @param list<ColumnKind> $kinds
@@ -100,17 +106,29 @@ final readonly class TableSemantics
             return 1;
         }
 
-        $covered = 0;
-        while (isset($cells[$column + $covered + 1]) && $cells[$column + $covered + 1]->isEmpty()) {
-            $covered++;
+        $empty = 0;
+        while (isset($cells[$column + $empty + 1]) && $cells[$column + $empty + 1]->isEmpty()) {
+            $empty++;
         }
 
-        for ($position = $column; $position <= $column + $covered; $position++) {
-            if ($below->cells[$position]->isEmpty()) {
-                return 1;
+        // The longest run of the covered cells that the next header row labels in every column.
+        for ($covered = $empty; $covered >= 1; $covered--) {
+            if ($this->isLabelledOver($below, $column, $covered)) {
+                return $covered + 1;
             }
         }
 
-        return $covered + 1;
+        return 1;
+    }
+
+    private function isLabelledOver(TableRow $row, int $column, int $covered): bool
+    {
+        for ($position = $column; $position <= $column + $covered; $position++) {
+            if ($row->cells[$position]->isEmpty()) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
