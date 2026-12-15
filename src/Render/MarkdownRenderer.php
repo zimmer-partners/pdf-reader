@@ -9,6 +9,7 @@ use PdfReader\Document\BlockKind;
 use PdfReader\Document\CellAlignment;
 use PdfReader\Document\Document;
 use PdfReader\Document\FootnoteMarker;
+use PdfReader\Document\InlineSpan;
 use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
@@ -40,25 +41,18 @@ final readonly class MarkdownRenderer implements Renderer
     /** White space of every kind, also the no-break space, at the start or the end of a text. */
     private const OUTER_WHITE_SPACE_PATTERN = '/^[\s\p{Z}]+|[\s\p{Z}]+$/u';
 
-    private LinkDetector $linkDetector;
-
     /**
-     * @param ?ReferenceLinker $referenceLinker project links in the text, for example a business number to its page
-     * @param ?string          $pdfUrl          the address of the original PDF (empty counts as none); hints at figures and graphics link to its pages
+     * @param ?string $pdfUrl the address of the original PDF (empty counts as none); hints at figures and graphics link to its pages
      */
     public function __construct(
-        ?ReferenceLinker $referenceLinker = null,
         private ?string $pdfUrl = null,
-    ) {
-        // The detector refuses a reference pattern that does not compile, so a broken one fails here.
-        $this->linkDetector = new LinkDetector($referenceLinker);
-    }
+    ) {}
 
     public function renderDocument(Document $document): string
     {
         $footnotes = $this->collectFootnotesByNumber($document);
-        $formatter = new MarkdownInlineFormatter($this->linkDetector, array_fill_keys(array_keys($footnotes), true));
-        $definitionFormatter = new MarkdownInlineFormatter($this->linkDetector, []);
+        $formatter = new MarkdownInlineFormatter(array_fill_keys(array_keys($footnotes), true));
+        $definitionFormatter = new MarkdownInlineFormatter([]);
 
         $chunks = $this->renderBlocksAsChunks($document->blocks, $formatter);
         $chunks[] = [$this->renderFootnoteDefinitions($footnotes, $definitionFormatter), false];
@@ -165,7 +159,7 @@ final readonly class MarkdownRenderer implements Renderer
     {
         return match ($block->kind) {
             BlockKind::Heading => $this->renderHeading($block->text, $headingLevel),
-            BlockKind::Paragraph => $formatter->format($block->text),
+            BlockKind::Paragraph => $formatter->format($block->text, $block->spans),
             BlockKind::FigureHint, BlockKind::GraphicHint => $this->renderHint($block),
             BlockKind::TableOfContents => $this->renderTableOfContents($block, $slugsByAnchor),
             BlockKind::Table => $this->renderTable($block, $formatter),
@@ -285,7 +279,7 @@ final readonly class MarkdownRenderer implements Renderer
         $definitions = [];
 
         foreach ($footnotes as $number => $footnote) {
-            $definitions[] = '[^' . $number . ']: ' . $this->indentContinuationLines($formatter->format($footnote->text));
+            $definitions[] = '[^' . $number . ']: ' . $this->indentContinuationLines($formatter->format($footnote->text, $footnote->spans));
         }
 
         return implode("\n", $definitions);
@@ -398,7 +392,7 @@ final readonly class MarkdownRenderer implements Renderer
      */
     private function buildItemText(TextBlock $item, MarkdownInlineFormatter $formatter): string
     {
-        $text = $formatter->format($item->text);
+        $text = $formatter->format($item->text, $item->spans);
         $printedMarker = (string) $item->marker;
 
         if ($printedMarker === ListMarker::BULLET || preg_match(self::NUMBERED_MARKER_PATTERN, $printedMarker) === 1) {
@@ -477,13 +471,13 @@ final readonly class MarkdownRenderer implements Renderer
      */
     private function renderTableCell(TableCell $cell, MarkdownInlineFormatter $formatter): string
     {
-        $text = $this->trimOuterWhiteSpace(str_replace(["\r\n", "\r"], "\n", $cell->text));
+        $lines = $this->visibleLinesOfCell($cell);
 
-        if ($text === '') {
+        if ($lines === []) {
             return '';
         }
 
-        $lines = array_map(fn(string $line): string => $formatter->format($this->trimOuterWhiteSpace($line)), explode("\n", $text));
+        $lines = array_map(static fn(array $line): string => $formatter->format($line[0], $line[1]), $lines);
         $content = implode('<br>', $lines);
 
         // A text of nothing but placeholder characters has no visible content either.
@@ -499,6 +493,52 @@ final readonly class MarkdownRenderer implements Renderer
         };
 
         return str_repeat(self::NO_BREAK_SPACE, self::NO_BREAK_SPACES_PER_INDENT_LEVEL * $cell->indent) . $emphasis . $content . $emphasis;
+    }
+
+    /**
+     * The lines of a cell with the spans that lie in them, each trimmed of outer white space; blank lines before the first
+     * and after the last visible one are dropped.
+     *
+     * @return list<array{string, list<InlineSpan>}>
+     */
+    private function visibleLinesOfCell(TableCell $cell): array
+    {
+        $parts = preg_split('/\r\n|\r|\n/', $cell->text, -1, PREG_SPLIT_OFFSET_CAPTURE);
+        $lines = [];
+
+        foreach ($parts === false ? [] : $parts as [$line, $byteOffset]) {
+            $start = mb_strlen(substr($cell->text, 0, $byteOffset));
+            $trimmed = $this->trimOuterWhiteSpace($line);
+            $skipped = preg_match('/^[\s\p{Z}]+/u', $line, $leading) === 1 ? mb_strlen($leading[0]) : 0;
+            $lines[] = [$trimmed, $this->spansWithin($cell->spans, $start + $skipped, $start + $skipped + mb_strlen($trimmed))];
+        }
+
+        while ($lines !== [] && $lines[0][0] === '') {
+            array_shift($lines);
+        }
+        while ($lines !== [] && $lines[array_key_last($lines)][0] === '') {
+            array_pop($lines);
+        }
+
+        return $lines;
+    }
+
+    /**
+     * @param list<InlineSpan> $spans
+     *
+     * @return list<InlineSpan> the spans inside the range, moved so that the range starts at 0
+     */
+    private function spansWithin(array $spans, int $from, int $to): array
+    {
+        $inside = [];
+
+        foreach ($spans as $span) {
+            if ($span->start >= $from && $span->end <= $to) {
+                $inside[] = new InlineSpan($span->start - $from, $span->end - $from, $span->kind, $span->target);
+            }
+        }
+
+        return $inside;
     }
 
     private function trimOuterWhiteSpace(string $text): string

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace PdfReader\Render;
 
+use PdfReader\Document\InlineSpan;
+
 /**
- * Turns the plain text of a block into HTML: LinkDetector finds the pieces (footnote markers, web addresses, e-mail
- * addresses, DOI references and, with a reference linker, document numbers) and this class writes them as HTML:
+ * Turns the plain text of a block and its spans into HTML (footnotes, web addresses, e-mail addresses, DOI and project
+ * references; InlineTokens cuts the text into pieces) and this class writes them as HTML:
  * footnote markers become raised links to their footnote, addresses become links. Every piece is escaped, so nothing of
  * the text reaches the page unescaped and links never nest.
  *
@@ -19,25 +21,22 @@ final class InlineTextFormatter
     /** @var array<int, true> */
     private array $referencedFootnotes = [];
 
-    private readonly LinkDetector $linkDetector;
-
     /**
      * @param array<int, string> $footnoteLabels number of the footnote in the document => number as printed
      */
     public function __construct(
         private readonly string $classPrefix,
-        ?ReferenceLinker $referenceLinker = null,
         private readonly array $footnoteLabels = [],
-    ) {
-        // The detector refuses a reference pattern that does not compile, so a broken one fails here.
-        $this->linkDetector = new LinkDetector($referenceLinker);
-    }
+    ) {}
 
-    public function format(string $text): string
+    /**
+     * @param list<InlineSpan> $spans
+     */
+    public function format(string $text, array $spans): string
     {
         $html = '';
 
-        foreach ($this->linkDetector->splitIntoTokens($text) as $token) {
+        foreach (InlineTokens::of($text, $spans) as $token) {
             $html .= match ($token->kind) {
                 InlineTokenKind::PlainText => Html::escape($token->text),
                 InlineTokenKind::FootnoteReference => $this->renderFootnoteReference((int) $token->footnoteNumber),

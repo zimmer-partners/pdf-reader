@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace PdfReader\Render;
 
+use PdfReader\Document\InlineSpan;
+
 /**
  * Turns the plain text of a block into a line of Markdown: footnote markers of known footnotes become `[^n]`, addresses
- * and references become inline links, everything else is escaped (MarkdownText).
+ * and references (spans) become inline links, everything else is escaped (MarkdownText).
  *
  * @internal Helper of the renderers, not part of the public API.
  */
@@ -16,13 +18,18 @@ final readonly class MarkdownInlineFormatter
      * @param array<int, true> $footnoteNumbers the numbers of the footnotes that the document has (as keys)
      */
     public function __construct(
-        private LinkDetector $linkDetector,
         private array $footnoteNumbers,
     ) {}
 
-    public function format(string $text): string
+    /**
+     * @param list<InlineSpan> $spans
+     */
+    public function format(string $text, array $spans): string
     {
-        $tokens = $this->linkDetector->splitIntoTokens(str_replace(["\r\n", "\r"], "\n", $text));
+        $tokens = array_map(
+            static fn(InlineToken $token): InlineToken => $token->kind === InlineTokenKind::PlainText ? InlineToken::plain(str_replace(["\r\n", "\r"], "\n", $token->text)) : $token,
+            InlineTokens::of($text, $spans),
+        );
         $markdown = '';
 
         foreach ($tokens as $position => $token) {

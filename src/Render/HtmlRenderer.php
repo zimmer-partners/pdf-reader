@@ -51,21 +51,16 @@ final readonly class HtmlRenderer implements Renderer
     private const DASH_LINE_PATTERN = '/^[\-–—]$/u';
 
     /**
-     * @param ?ReferenceLinker $referenceLinker project links in the text, for example a business number to its page
-     * @param ?string          $pdfUrl          the address of the original PDF (empty counts as none); hints at figures and graphics link to its pages
-     * @param string           $classPrefix     put before every CSS class; ids are never prefixed
+     * @param ?string $pdfUrl      the address of the original PDF (empty counts as none); hints at figures and graphics link to its pages
+     * @param string $classPrefix put before every CSS class; ids are never prefixed
      */
     public function __construct(
-        private ?ReferenceLinker $referenceLinker = null,
         private ?string $pdfUrl = null,
         private string $classPrefix = 'pdf-',
     ) {
         if ($classPrefix !== '' && preg_match(self::SAFE_CLASS_PREFIX_PATTERN, $classPrefix) !== 1) {
             throw new InvalidArgumentException('The class prefix must be empty or start with a letter or underscore and contain only letters, digits, hyphens and underscores.');
         }
-
-        // Builds the formatter once, so that a reference pattern that does not compile is refused here.
-        new InlineTextFormatter('', $referenceLinker);
     }
 
     public function renderDocument(Document $document): string
@@ -79,7 +74,7 @@ final readonly class HtmlRenderer implements Renderer
                 $footnoteLabels[(int) $block->number] = (string) $block->marker;
             }
         }
-        $formatter = new InlineTextFormatter($this->classPrefix, $this->referenceLinker, $footnoteLabels);
+        $formatter = new InlineTextFormatter($this->classPrefix, $footnoteLabels);
 
         $blocks = '';
         $listItems = [];
@@ -135,7 +130,7 @@ final readonly class HtmlRenderer implements Renderer
         return match ($block->kind) {
             BlockKind::Heading => $this->renderHeading($block, $headingLevel),
             BlockKind::TableOfContents => $this->renderTableOfContents($block),
-            BlockKind::Paragraph => '<p>' . $formatter->format($block->text) . '</p>',
+            BlockKind::Paragraph => '<p>' . $formatter->format($block->text, $block->spans) . '</p>',
             BlockKind::Table => $this->renderTable($block, $tableNumber, $formatter),
             BlockKind::FigureHint => $this->renderPdfPlaceholder($block, $this->figureIcon()),
             BlockKind::GraphicHint => $this->renderPdfPlaceholder($block, $this->graphicIcon()),
@@ -303,7 +298,7 @@ final readonly class HtmlRenderer implements Renderer
      */
     private function renderCellContent(TableCell $cell, InlineTextFormatter $formatter): string
     {
-        return str_replace("\n", '<br>', $formatter->format($cell->text));
+        return str_replace("\n", '<br>', $formatter->format($cell->text, $cell->spans));
     }
 
     private function cellClasses(TableCell $cell): string
@@ -396,7 +391,7 @@ final readonly class HtmlRenderer implements Renderer
         $hidden = $tag === 'ul' ? ' aria-hidden="true"' : '';
 
         return '<span class="' . $this->classPrefix . 'list-marker"' . $hidden . '>' . Html::escape((string) $item->marker) . '</span>'
-            . '<span class="' . $this->classPrefix . 'list-text">' . $formatter->format($item->text) . '</span>';
+            . '<span class="' . $this->classPrefix . 'list-text">' . $formatter->format($item->text, $item->spans) . '</span>';
     }
 
     /**
@@ -420,7 +415,7 @@ final readonly class HtmlRenderer implements Renderer
 
             // The space inside the number keeps "1 Marti" apart when the text is copied or read aloud; the layout ignores it.
             $items .= '<li id="fn-' . $number . '"><span class="' . $this->classPrefix . 'fn-number">' . Html::escape((string) $footnote->marker) . ' </span>'
-                . '<span class="' . $this->classPrefix . 'fn-text">' . $formatter->format($footnote->text) . $backLink . '</span></li>';
+                . '<span class="' . $this->classPrefix . 'fn-text">' . $formatter->format($footnote->text, $footnote->spans) . $backLink . '</span></li>';
         }
 
         return '<section class="' . $this->classPrefix . 'footnotes" aria-labelledby="footnotes-title"><h2 id="footnotes-title">Fussnoten</h2>'

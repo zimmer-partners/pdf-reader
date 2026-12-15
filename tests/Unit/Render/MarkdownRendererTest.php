@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Render;
 
-use InvalidArgumentException;
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\CellAlignment;
 use PdfReader\Document\Document;
@@ -15,8 +14,8 @@ use PdfReader\Document\TextBlock;
 use PdfReader\Document\TocEntry;
 use PdfReader\Render\MarkdownRenderer;
 use PdfReader\Render\Renderer;
-use PdfReader\Tests\Support\DocumentNumberReferenceLinker;
-use PdfReader\Tests\Support\InvalidPatternReferenceLinker;
+use PdfReader\Structure\InlineSpanBuilder;
+use PdfReader\Tests\Support\Spans;
 use PHPUnit\Framework\TestCase;
 
 final class MarkdownRendererTest extends TestCase
@@ -65,12 +64,27 @@ final class MarkdownRendererTest extends TestCase
         self::assertSame("Siehe [https://www.bs.ch](<https://www.bs.ch>) und a\\*b\n", $this->render($document));
     }
 
-    public function testWritesProjectReferencesThroughTheReferenceLinker(): void
+    public function testWritesProjectReferencesFromTheConventions(): void
     {
-        $renderer = new MarkdownRenderer(new DocumentNumberReferenceLinker());
-        $document = new Document(null, [TextBlock::paragraph('Siehe 23.5123.01.')]);
+        $renderer = new MarkdownRenderer();
+        $document = Spans::document(null, [TextBlock::paragraph('Siehe 23.5123.01.')]);
 
         self::assertSame("Siehe [23.5123.01](</read/23.5123.01>).\n", $renderer->renderDocument($document));
+    }
+
+    public function testWritesTheLinksAndMarkersOfAMultiLineCellFromItsSpans(): void
+    {
+        $document = new Document(null, [TextBlock::table([
+            new TableRow([new TableCell("\n  www.bs.ch  \r\n  Zeile\u{A0}2 23.5123.01\n\n")]),
+        ])]);
+
+        self::assertStringContainsString('[www.bs.ch](<https://www.bs.ch>)<br>Zeile', $this->renderSpanned($document));
+        self::assertStringContainsString('[23.5123.01](</read/23.5123.01>)', $this->renderSpanned($document));
+    }
+
+    private function renderSpanned(Document $document): string
+    {
+        return (new MarkdownRenderer())->renderDocument(Spans::document(null, $document->blocks));
     }
 
     public function testARenderedParagraphNeverStartsAList(): void
@@ -158,13 +172,6 @@ final class MarkdownRendererTest extends TestCase
         $renderer = new MarkdownRenderer(pdfUrl: '');
 
         self::assertSame("*Abbildung im PDF, Seite 2*\n", $renderer->renderDocument(new Document(null, [TextBlock::figureHint(2, 1)])));
-    }
-
-    public function testARealReferencePatternThatDoesNotCompileIsRefusedAtConstruction(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-
-        new MarkdownRenderer(new InvalidPatternReferenceLinker('(abc'));
     }
 
     public function testWritesBulletsAndNestedBullets(): void
@@ -591,6 +598,6 @@ final class MarkdownRendererTest extends TestCase
 
     private function render(Document $document): string
     {
-        return (new MarkdownRenderer())->renderDocument($document);
+        return (new MarkdownRenderer())->renderDocument((new InlineSpanBuilder())->document($document));
     }
 }

@@ -16,8 +16,8 @@ use PdfReader\Document\TocEntry;
 use PdfReader\Render\Html;
 use PdfReader\Render\HtmlRenderer;
 use PdfReader\Render\Renderer;
-use PdfReader\Tests\Support\DocumentNumberReferenceLinker;
-use PdfReader\Tests\Support\InvalidPatternReferenceLinker;
+use PdfReader\Structure\InlineSpanBuilder;
+use PdfReader\Tests\Support\Spans;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -543,11 +543,11 @@ final class HtmlRendererTest extends TestCase
     public function testEscapesTheCellsAndLinksAddressesInThem(): void
     {
         $html = $this->renderBlocks([TextBlock::table([
-            new TableRow([new TableCell('Anzug <b>neu</b>'), new TableCell('siehe 15.5030')]),
+            new TableRow([new TableCell('Anzug <b>neu</b>'), new TableCell('siehe 23.5123.01')]),
         ])]);
 
         self::assertStringContainsString('<th scope="row">Anzug &lt;b&gt;neu&lt;/b&gt;</th>', $html);
-        self::assertStringContainsString('<td>siehe <a href="/15.5030">15.5030</a></td>', $html);
+        self::assertStringContainsString('<td>siehe <a href="/read/23.5123.01">23.5123.01</a></td>', $html);
     }
 
     public function testHintsAtAFigureWithALinkToItsPageOfThePdf(): void
@@ -641,7 +641,7 @@ final class HtmlRendererTest extends TestCase
 
     public function testAHintWithoutPdfAddressIsASpanWithTheSameContent(): void
     {
-        $renderer = new HtmlRenderer(null, null, '');
+        $renderer = new HtmlRenderer(null, '');
         $withLink = $this->renderBlocks([TextBlock::figureHint(17, 2)]);
         $html = $renderer->renderDocument(new Document('Titel', [TextBlock::figureHint(17, 2)]));
 
@@ -659,7 +659,7 @@ final class HtmlRendererTest extends TestCase
 
     public function testAGraphicHintWithoutPdfAddressIsASpanToo(): void
     {
-        $html = (new HtmlRenderer(null, null, ''))->renderDocument(new Document('Titel', [TextBlock::graphicHint(3, 1)]));
+        $html = (new HtmlRenderer(null, ''))->renderDocument(new Document('Titel', [TextBlock::graphicHint(3, 1)]));
 
         self::assertStringStartsWith('<span class="figure-placeholder">', $html);
         self::assertStringNotContainsString('href', $html);
@@ -692,7 +692,7 @@ final class HtmlRendererTest extends TestCase
     #[DataProvider('pdfAddresses')]
     public function testEveryClassHasThePrefixAndIdsHaveNone(?string $pdfUrl): void
     {
-        $html = (new HtmlRenderer(new DocumentNumberReferenceLinker(), $pdfUrl, 'x-'))->renderDocument($this->buildDocumentWithEveryKindOfBlock());
+        $html = (new HtmlRenderer($pdfUrl, 'x-'))->renderDocument($this->buildDocumentWithEveryKindOfBlock());
 
         preg_match_all('~\bclass="([^"]*)"~', $html, $matches);
         $classes = [];
@@ -721,7 +721,7 @@ final class HtmlRendererTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        new HtmlRenderer(null, null, $prefix);
+        new HtmlRenderer(null, $prefix);
     }
 
     /**
@@ -740,7 +740,7 @@ final class HtmlRendererTest extends TestCase
     #[DataProvider('safeClassPrefixes')]
     public function testAcceptsASafeClassPrefix(string $prefix): void
     {
-        self::assertInstanceOf(Renderer::class, new HtmlRenderer(null, null, $prefix));
+        self::assertInstanceOf(Renderer::class, new HtmlRenderer(null, $prefix));
     }
 
     /**
@@ -753,27 +753,9 @@ final class HtmlRendererTest extends TestCase
         yield 'underscore and digits' => ['_doc2-'];
     }
 
-    #[DataProvider('patternsThatDoNotCompile')]
-    public function testRefusesAReferencePatternThatDoesNotCompileWhenTheRendererIsBuilt(string $pattern): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-
-        new HtmlRenderer(new InvalidPatternReferenceLinker($pattern));
-    }
-
-    /**
-     * @return iterable<string, array{string}>
-     */
-    public static function patternsThatDoNotCompile(): iterable
-    {
-        yield 'unescaped delimiter' => ['a~b'];
-        yield 'unbalanced parenthesis' => ['(abc'];
-        yield 'reserved group name' => ['(?<web>x)'];
-    }
-
     public function testAnEmptyPdfAddressCountsAsNone(): void
     {
-        $html = (new HtmlRenderer(null, '', ''))->renderDocument(new Document('Titel', [TextBlock::figureHint(17, 1)]));
+        $html = (new HtmlRenderer('', ''))->renderDocument(new Document('Titel', [TextBlock::figureHint(17, 1)]));
 
         self::assertStringStartsWith('<span class="figure-placeholder">', $html);
         self::assertStringNotContainsString('href', $html);
@@ -789,7 +771,7 @@ final class HtmlRendererTest extends TestCase
     public function testRenderingTwiceGivesTheSameHtml(): void
     {
         $renderer = $this->buildRenderer();
-        $document = new Document('Titel', [
+        $document = Spans::document('Titel', [
             TextBlock::paragraph('Text' . FootnoteMarker::encode(1)),
             TextBlock::paragraph('Noch einmal' . FootnoteMarker::encode(1)),
             TextBlock::footnote(1, '1', 'Quelle.'),
@@ -804,8 +786,8 @@ final class HtmlRendererTest extends TestCase
     public function testTheFirstMarkerOfAFootnoteCarriesTheAnchorInEveryRender(): void
     {
         $renderer = $this->buildRenderer();
-        $other = new Document('Anderes', [TextBlock::paragraph('Hier' . FootnoteMarker::encode(2)), TextBlock::footnote(2, '2', 'Zwei.')]);
-        $document = new Document('Titel', [TextBlock::paragraph('Text' . FootnoteMarker::encode(1)), TextBlock::footnote(1, '1', 'Eins.')]);
+        $other = Spans::document('Anderes', [TextBlock::paragraph('Hier' . FootnoteMarker::encode(2)), TextBlock::footnote(2, '2', 'Zwei.')]);
+        $document = Spans::document('Titel', [TextBlock::paragraph('Text' . FootnoteMarker::encode(1)), TextBlock::footnote(1, '1', 'Eins.')]);
 
         $renderer->renderDocument($other);
 
@@ -814,7 +796,7 @@ final class HtmlRendererTest extends TestCase
 
     private function buildDocumentWithEveryKindOfBlock(): Document
     {
-        return new Document('Titel', [
+        return Spans::document('Titel', [
             TextBlock::tableOfContents('Inhalt', [new TocEntry('1. Begehren', 1, 'section-1'), new TocEntry('Anhang', 1, null)]),
             TextBlock::heading('1. Begehren', 1, 'section-1'),
             TextBlock::paragraph('Ein Absatz' . FootnoteMarker::encode(1) . ' mit www.bs.ch.'),
@@ -837,17 +819,17 @@ final class HtmlRendererTest extends TestCase
      */
     private function renderBlocksWithPdfUrl(array $blocks, string $pdfUrl): string
     {
-        return (new HtmlRenderer(new DocumentNumberReferenceLinker(), $pdfUrl, ''))->renderDocument(new Document('Titel', $blocks));
+        return (new HtmlRenderer($pdfUrl, ''))->renderDocument(Spans::document('Titel', $blocks));
     }
 
     private function render(Document $document): string
     {
-        return $this->buildRenderer()->renderDocument($document);
+        return $this->buildRenderer()->renderDocument((new InlineSpanBuilder(Spans::documentNumbers()))->document($document));
     }
 
     private function buildRenderer(): HtmlRenderer
     {
-        return new HtmlRenderer(new DocumentNumberReferenceLinker(), self::PDF_URL, '');
+        return new HtmlRenderer(self::PDF_URL, '');
     }
 
     private function renderTableOfContentsEntry(TocEntry $entry): string

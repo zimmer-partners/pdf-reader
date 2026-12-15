@@ -1,0 +1,54 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Render;
+
+use PdfReader\Document\InlineSpan;
+use PdfReader\Document\InlineSpanKind;
+use PdfReader\Render\InlineToken;
+use PdfReader\Render\InlineTokenKind;
+use PdfReader\Render\InlineTokens;
+use PHPUnit\Framework\TestCase;
+
+final class InlineTokensTest extends TestCase
+{
+    public function testGapsAndSpansBecomeTokens(): void
+    {
+        $text = 'Siehe https://www.bs.ch. Ende';
+        $spans = [
+            new InlineSpan(6, 23, InlineSpanKind::Url, 'https://www.bs.ch'),
+            new InlineSpan(29, 29, InlineSpanKind::Footnote, '2'),
+        ];
+
+        $tokens = InlineTokens::of($text, $spans);
+
+        self::assertSame(
+            [InlineTokenKind::PlainText, InlineTokenKind::Link, InlineTokenKind::PlainText, InlineTokenKind::FootnoteReference],
+            array_map(static fn(InlineToken $token): InlineTokenKind => $token->kind, $tokens),
+        );
+        self::assertSame('Siehe ', $tokens[0]->text);
+        self::assertSame('https://www.bs.ch', $tokens[1]->text);
+        self::assertSame('https://www.bs.ch', $tokens[1]->target);
+        self::assertSame('. Ende', $tokens[2]->text);
+        self::assertSame(2, $tokens[3]->footnoteNumber);
+    }
+
+    public function testKindsWithoutRenderingAreIgnoredAndOffsetsCountCharacters(): void
+    {
+        $tokens = InlineTokens::of('Grüße fett www.bs.ch', [
+            new InlineSpan(6, 10, InlineSpanKind::Bold),
+            new InlineSpan(11, 20, InlineSpanKind::Url, 'https://www.bs.ch'),
+        ]);
+
+        self::assertCount(2, $tokens);
+        self::assertSame('Grüße fett ', $tokens[0]->text);
+        self::assertSame('www.bs.ch', $tokens[1]->text);
+    }
+
+    public function testTextWithoutSpansIsOnePlainTokenAndEmptyTextHasNone(): void
+    {
+        self::assertCount(1, InlineTokens::of("a\xFF", []));
+        self::assertSame([], InlineTokens::of('', []));
+    }
+}

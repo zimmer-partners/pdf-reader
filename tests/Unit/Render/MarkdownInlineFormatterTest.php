@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Render;
 
 use PdfReader\Document\FootnoteMarker;
-use PdfReader\Render\LinkDetector;
 use PdfReader\Render\MarkdownInlineFormatter;
-use PdfReader\Tests\Support\DocumentNumberReferenceLinker;
+use PdfReader\Structure\InlineSpanBuilder;
+use PdfReader\Tests\Support\Spans;
 use PHPUnit\Framework\TestCase;
 
 final class MarkdownInlineFormatterTest extends TestCase
@@ -53,9 +53,7 @@ final class MarkdownInlineFormatterTest extends TestCase
 
     public function testWritesProjectReferencesAsLinks(): void
     {
-        $formatter = new MarkdownInlineFormatter(new LinkDetector(new DocumentNumberReferenceLinker()), []);
-
-        self::assertSame('Geschäft [23.5123.01](</read/23.5123.01>) steht', $formatter->format('Geschäft 23.5123.01 steht'));
+        self::assertSame('Geschäft [23.5123.01](</read/23.5123.01>) steht', $this->format('Geschäft 23.5123.01 steht'));
     }
 
     public function testProtectsTheStartOfTheText(): void
@@ -113,6 +111,8 @@ final class MarkdownInlineFormatterTest extends TestCase
      */
     private function format(string $text, array $footnoteNumbers = []): string
     {
-        return (new MarkdownInlineFormatter(new LinkDetector(), $footnoteNumbers))->format($text);
+        [$plain, $spans] = (new InlineSpanBuilder(Spans::documentNumbers()))->split($text);
+
+        return (new MarkdownInlineFormatter($footnoteNumbers))->format($plain, $spans);
     }
 }

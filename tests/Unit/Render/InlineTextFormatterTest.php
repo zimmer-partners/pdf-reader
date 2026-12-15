@@ -6,9 +6,8 @@ namespace PdfReader\Tests\Unit\Render;
 
 use PdfReader\Document\FootnoteMarker;
 use PdfReader\Render\InlineTextFormatter;
-use PdfReader\Tests\Support\DocumentNumberReferenceLinker;
-use PdfReader\Tests\Support\InvalidPatternReferenceLinker;
-use InvalidArgumentException;
+use PdfReader\Structure\InlineSpanBuilder;
+use PdfReader\Tests\Support\Spans;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -82,10 +81,10 @@ final class InlineTextFormatterTest extends TestCase
         );
     }
 
-    public function testLinksADocumentNumberToItsWebViewAndABusinessNumberToTheBusiness(): void
+    public function testLinksADocumentNumberToItsWebView(): void
     {
         self::assertSame(
-            'Vgl. <a href="/read/23.5123.01">23.5123.01</a> und das Geschäft (<a href="/15.5030">15.5030</a>).',
+            'Vgl. <a href="/read/23.5123.01">23.5123.01</a> und das Geschäft (15.5030).',
             $this->format('Vgl. 23.5123.01 und das Geschäft (15.5030).'),
         );
     }
@@ -121,15 +120,15 @@ final class InlineTextFormatterTest extends TestCase
 
     public function testTurnsAFootnoteMarkerIntoARaisedLink(): void
     {
-        $formatter = new InlineTextFormatter('', new DocumentNumberReferenceLinker(), [1 => '1', 2 => '1']);
+        $formatter = new InlineTextFormatter('', [1 => '1', 2 => '1']);
 
         self::assertSame(
             'Studien<sup><a class="fn-ref" id="fnref-1" href="#fn-1" aria-label="Fussnote 1">1</a></sup> liegen',
-            $formatter->format('Studien' . FootnoteMarker::encode(1) . ' liegen'),
+            $this->formatWith($formatter, 'Studien' . FootnoteMarker::encode(1) . ' liegen'),
         );
         self::assertSame(
             'eingestuft<sup><a class="fn-ref" id="fnref-2" href="#fn-2" aria-label="Fussnote 1">1</a></sup>.',
-            $formatter->format('eingestuft' . FootnoteMarker::encode(2) . '.'),
+            $this->formatWith($formatter, 'eingestuft' . FootnoteMarker::encode(2) . '.'),
             'the link shows the number as printed and points to the footnote of the document',
         );
         self::assertTrue($formatter->hasReferenced(1));
@@ -137,37 +136,37 @@ final class InlineTextFormatterTest extends TestCase
 
     public function testOnlyTheFirstMarkerOfAFootnoteCarriesTheAnchor(): void
     {
-        $formatter = new InlineTextFormatter('', new DocumentNumberReferenceLinker(), [1 => '1']);
-        $formatter->format('Erste' . FootnoteMarker::encode(1));
+        $formatter = new InlineTextFormatter('', [1 => '1']);
+        $this->formatWith($formatter, 'Erste' . FootnoteMarker::encode(1));
 
-        self::assertSame('Zweite<sup><a class="fn-ref" href="#fn-1" aria-label="Fussnote 1">1</a></sup>', $formatter->format('Zweite' . FootnoteMarker::encode(1)));
+        self::assertSame('Zweite<sup><a class="fn-ref" href="#fn-1" aria-label="Fussnote 1">1</a></sup>', $this->formatWith($formatter, 'Zweite' . FootnoteMarker::encode(1)));
     }
 
     public function testAMarkerWithoutFootnoteShowsItsNumber(): void
     {
-        $formatter = new InlineTextFormatter('', new DocumentNumberReferenceLinker());
+        $formatter = new InlineTextFormatter('');
 
-        self::assertSame('m3 Wasser', $formatter->format('m' . FootnoteMarker::encode(3) . ' Wasser'));
+        self::assertSame('m3 Wasser', $this->formatWith($formatter, 'm' . FootnoteMarker::encode(3) . ' Wasser'));
         self::assertFalse($formatter->hasReferenced(3));
     }
 
     public function testAFootnoteMarkerRightAfterAWebAddressStaysOutsideTheLink(): void
     {
-        $formatter = new InlineTextFormatter('', new DocumentNumberReferenceLinker(), [1 => '1']);
+        $formatter = new InlineTextFormatter('', [1 => '1']);
 
         self::assertSame(
             'Siehe <a href="https://www.bs.ch">www.bs.ch</a><sup><a class="fn-ref" id="fnref-1" href="#fn-1" aria-label="Fussnote 1">1</a></sup>.',
-            $formatter->format('Siehe www.bs.ch' . FootnoteMarker::encode(1) . '.'),
+            $this->formatWith($formatter, 'Siehe www.bs.ch' . FootnoteMarker::encode(1) . '.'),
         );
     }
 
     public function testAFootnoteMarkerRightAfterADoiStaysOutsideTheLink(): void
     {
-        $formatter = new InlineTextFormatter('', new DocumentNumberReferenceLinker(), [1 => '1']);
+        $formatter = new InlineTextFormatter('', [1 => '1']);
 
         self::assertSame(
             'doi: <a href="https://doi.org/10.3929/ethz-b-000417933">10.3929/ethz-b-000417933</a><sup><a class="fn-ref" id="fnref-1" href="#fn-1" aria-label="Fussnote 1">1</a></sup> und',
-            $formatter->format('doi: 10.3929/ethz-b-000417933' . FootnoteMarker::encode(1) . ' und'),
+            $this->formatWith($formatter, 'doi: 10.3929/ethz-b-000417933' . FootnoteMarker::encode(1) . ' und'),
         );
     }
 
@@ -280,42 +279,14 @@ final class InlineTextFormatterTest extends TestCase
         yield 'many markers' => [str_repeat(FootnoteMarker::encode(1) . ' ', 20_000)];
     }
 
-    public function testWithoutALinkerANumberStaysPlainText(): void
-    {
-        self::assertSame('Vgl. 23.5123.01 und 15.5030.', (new InlineTextFormatter(''))->format('Vgl. 23.5123.01 und 15.5030.'));
-    }
-
-    public function testWithoutALinkerOtherLinksStillWork(): void
-    {
-        self::assertSame('<a href="https://www.bs.ch">www.bs.ch</a> 23.5123.01', (new InlineTextFormatter(''))->format('www.bs.ch 23.5123.01'));
-    }
-
     public function testAClassPrefixOnlyChangesTheClassOfTheFootnoteLink(): void
     {
-        $formatter = new InlineTextFormatter('pdf-', null, [1 => '1']);
+        $formatter = new InlineTextFormatter('pdf-', [1 => '1']);
 
         self::assertSame(
             'Studien<sup><a class="pdf-fn-ref" id="fnref-1" href="#fn-1" aria-label="Fussnote 1">1</a></sup>',
-            $formatter->format('Studien' . FootnoteMarker::encode(1)),
+            $this->formatWith($formatter, 'Studien' . FootnoteMarker::encode(1)),
         );
-    }
-
-    #[DataProvider('patternsThatDoNotCompile')]
-    public function testRefusesAReferencePatternThatDoesNotCompile(string $pattern): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-
-        new InlineTextFormatter('', new InvalidPatternReferenceLinker($pattern));
-    }
-
-    /**
-     * @return iterable<string, array{string}>
-     */
-    public static function patternsThatDoNotCompile(): iterable
-    {
-        yield 'unescaped delimiter' => ['a~b'];
-        yield 'unbalanced parenthesis' => ['(abc'];
-        yield 'reserved group name' => ['(?<web>x)'];
     }
 
     public function testANumberInsideAnEmailAddressIsNotLinkedTwice(): void
@@ -325,6 +296,13 @@ final class InlineTextFormatterTest extends TestCase
 
     private function format(string $text): string
     {
-        return (new InlineTextFormatter('', new DocumentNumberReferenceLinker()))->format($text);
+        return $this->formatWith(new InlineTextFormatter(''), $text);
+    }
+
+    private function formatWith(InlineTextFormatter $formatter, string $text): string
+    {
+        [$plain, $spans] = (new InlineSpanBuilder(Spans::documentNumbers()))->split($text);
+
+        return $formatter->format($plain, $spans);
     }
 }
