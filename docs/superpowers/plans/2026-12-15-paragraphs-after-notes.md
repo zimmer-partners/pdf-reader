@@ -73,4 +73,55 @@ Scratch scripts go into `/private/tmp/claude-501/s/694259475914/scratchpad`.
 
 ## Measured
 
-(Task 1 fills this in.)
+Task 1, 2026-12-15. Base c795bd3 (before step 5c-8), head 20d87f1 (same `src/` as b655ca3). `php bin/corpus run c795bd3 20d87f1` on the library corpus and with `--manifest ../bs-docs/tests/Corpus/manifest.tsv --store ../bs-docs/var/corpus`; throw-away scripts built the draft up to `ParagraphBuilder` once with the old `src/` (`git archive c795bd3 src`) and once with the current one.
+
+### Where paragraphs were glued
+
+Library corpus: 2 of 8 documents differ (bs-budget-2027 paragraphs -104, footnotes +125; gr-26.0720.01-bvb-gb paragraphs -11, footnotes +2). bs-docs: 5 of 166 (24.1692.01, 25.5544.02, 26.0645.01, 26.0720.01, 26.5190.01). Most "paragraphs -N" are notes that became footnotes (wanted). Hunks where former paragraphs were joined into one (a new paragraph that holds the beginnings of two or more old ones, notes that became footnotes excluded):
+
+| document | page | old -> new |
+|---|---|---|
+| gr-26.0720.01-bvb-gb (the same PDF is 26.0720.01 of bs-docs) | p11 | the 9 rows "1 Dreirosenbrücke ..." to "21 Bahnhof St. Johann ... Total" of the tram table: 9 paragraphs -> 1 |
+| 26.0645.01 | p15 | "TOTAL ORK p.a." / "ORK-Sekretariat ..." / "TOTAL 2027-2030 ... (bisher6)": 3 -> 1 (the fourth change on the page, "Die unterschiedliche Beitragshöhe ...", is better now: the notes 4 to 6 no longer sit inside that paragraph) |
+| bs-budget-2027 | p63 | notes "2 Das Statistische Amt ..." + "3 Kennzahlen ...", and "4 Anzahl thematische ..." + "5 Anzahl einzeln ...": 2 -> 1 twice (notes that stay paragraphs because notes 2, 3 and 4 have marker lists, see below) |
+
+So 3 distinct pages in 3 documents (4 documents counting the bs-docs copy of bvb). 26.5190.01, 25.5544.02 and 24.1692.01 have no glued pair (only notes that became footnotes, 24.1692.01 three characters of text). The detection is by a script over the `.txt` snapshots; a glue that moved the first 25 characters of an old paragraph would be missed, the other hunks of bs-budget (about 20, all "1 ... 2 ..." note paragraphs -> 0 paragraphs) are notes that became footnotes.
+
+### Which measure moved
+
+Per page, printed with `LinePitches` (reflection on the per size key pitch), `usualLineWidthPerPage`, and for each consecutive pair `isABlankLineApart`, `isMoreThanALineApart`, `$isShort`.
+
+| page | measure | old | new | cause |
+|---|---|---|---|---|
+| bvb p11 (index 10) | pitch of size 9 | 11 | 23 | The only size 9 lines that gave a distance were the four note lines (tops 1115, 1126, 1137, 1148, height 12, distance 11). Now they are footnotes; what is left of size 9 are the 9 table rows, 23 apart. Row to row `dy` 23: old `isABlankLineApart` true (23 > 1.4 * 11), new false (23 < 1.4 * 23), no blank line, no sentence end, rows are wide, so they run on into one paragraph. Usual width unchanged (692). |
+| 26.0645.01 p15 (index 14) | pitch of size 15 | 18 | 22 | The note lines (tops 1130 ... 1216) were the size 15 lines with the small pitch; the table rows are 22 apart. `isABlankLineApart` (dy 30 > 1.4 * 18 = 25.2 old, 30 < 1.4 * 22 = 30.8 new) and `isMoreThanALineApart` (dy 21 or 22 > 1.15 * 18 old, < 1.15 * 22 new) both flip. Usual width unchanged (747). |
+| bs-budget p63 (index 62) | usual width (90th percentile) | 723 | 545 | The long note lines (the first note is two and a half lines of full width) left the draft; what is left are table rows and short notes. For "2 Das Statistische Amt ..." (width 545) `$isShort` is true old (545 < 0.85 * 723) and false new (545 > 0.85 * 545): the note ends a sentence and is short, so it ended its paragraph; now it does not. Pitch unchanged (14). |
+
+### Verdict on the hypothesis
+
+Confirmed for the measure, but not for the way of counting named in the plan.
+
+1. All three pages are caused by lines that `FootnoteExtractor` took and that the measures used to see. For p15 and p63 the existing route works: passing the lines taken from this state as `$furtherLines` of `LinePitches::of()` gives pitch 18 again and (with the lines added to the usual width) 731, `isShort` true again and the old breaks for every pair that changed on the page (blank / more / short as before).
+2. For bvb p11 it does not: `LinePitches::of()` counts a distance between two `$furtherLines` only when it is at least one line height (`$isFurther ? 1.0 : 0.6`, written for cells side by side). The note lines are 11 apart and 12 high, so none counts and the pitch of size 9 stays 23 (checked: `pitchesWithTaken` size 9 = 23). Only when the note lines are merged into the items in page order (the 0.6 rule) the pitch is 11 again. Task 2 must therefore give the footnote lines their own parameter (or merge them into the sequence by position) and not reuse `$furtherLines` with the 1.0 rule.
+3. The old pitch of 11 on bvb p11 is itself an accident (a table that is not detected, whose rows are separated because 23 > 1.4 * 11). It is the same kind of accident as before 5c-8, so restoring it is the stated goal ("restore the old paragraph breaks"), but a table whose rows are the only size-9 lines would glue again as soon as no note of that size stands on the page. A sturdier answer for later: a distance between two lines that are 23 apart with a line height of 12 is a pitch of about 2 lines only when something else shows it; do not pursue it in this step.
+4. Counting the taken lines in `usualLineWidthPerPage` is needed for p63 and harmless elsewhere (bvb p11 and 26.0645.01 p15: usual width unchanged within 1 to 4 units).
+
+Task 2 therefore stays as written, with one change: `LinePitches::of()` gets the footnote lines as a second parameter that counts like the lines of the draft (threshold 0.6 line heights, in flow order, the null item still keeps them apart from the last line of the draft), or `ParagraphBuilder` merges them by page and top into the item sequence before measuring. Test 2 of Task 2 uses the bvb p11 numbers: size 9 lines, height 12, note lines 11 apart, rows 23 apart, expected: the rows stay separate paragraphs.
+
+### Marker lists
+
+Layout line texts (private use characters written as `<` and `>`), checked on `pdftotext -layout` too. The numbers of a list are plain digits in the text, no marker is found in these lines by the layout reader, so the notes with these numbers have no marker and block their neighbours:
+
+- bs-budget p50: `Durchgeführte Klimawirkungsabschätzungen2, 3 Anz. - - - 30 30` (notes 2 and 3 at the foot: "2 Kennzahlen werden seit 2025 systematisch erhoben." and "3 2024 und 2025 fanden noch keine Klimawirkungsabschätzungen statt (Inkraftsetzung)."; note 1 has the marker `<1>`).
+- bs-budget p63: `Bewirtschaftete Datenbestände öffentliche Statistik3, 4 Anz. - 300 307 300 320` (notes 3 and 4; notes 1, 2, 5, 6 have the markers `<1>`, `<2>`, `<5>`, `<6>` on the lines above).
+- bs-budget p235: `Rückstände1, 2 Anz. 3’329 3’446 4’045 - -`, `An das Strafgericht überwiesene Anklageschriften1, 3 Anz. 272 271 302 - -.`, and the wrapped label `und Staatsanwälten1, 4` and the label line `Jugendanwaltschaft1, 5` (the markers `1` of the other rows are `<1>`).
+- Library bvb p24 and bs-docs 26.0720.01 p24 (same PDF): `Darlehen für Gebäude1, 2 76 020 600 64 553 6...` (a marker list, also in the page text of both corpora).
+
+Shape: a letter or letter-like character directly followed by one or two digits, then one or more groups of `,` + one blank + one or two digits ("n1, 2", "k3, 4", "n1, 3"), at the end of a label or a label line, before the unit "Anz." or the figures. Always ascending. Two numbers in all cases found (never three). A line of this shape that is the row's label, so the numbers lie in the label cell.
+
+Regex over every layout line of both corpora (`(?<![\d.,’'])([^\W\d_]|[)\]%])(\d{1,2})((?:,\s?\d{1,2})+)(?![\d’])`): 11 hits, 8 of them marker lists (the six bs-budget lines above and the two copies of bvb p24); counter cases, 3 hits:
+
+- bl-afp p220 `*Realisierung AV93, 3. Etappe -0.068 -0.0...`, p408 `*Realisierung AV93, 2. Etappe` and `*Realisierung AV93, 3. Etappe` (a project name "AV93" followed by "3. Etappe": the second number is followed by a full stop and a word; the first group of digits has three characters "93" taken as a letter plus two digits). The rule must require that the second number is not followed by a full stop and a letter, or that the first number is at most 2 digits and the letter is lower case; "AV93" has an upper case letter before the digits, but "Q2/3" and "B27/26" of the other patterns are not comma lists at all.
+- Other shapes searched and not present as a list: marker followed by plain numbers (`<2> und 32%` is no list; `<17> /21` of 26.0939.01 p17 is a page reference), numbers separated by `/` or `und` ("Seite1/10", "B27/26", "Q2/3", "GRB19/2/9G": page, budget and project codes, no markers), units (no `m2, 3`), year lists (no hit with the 1 to 2 digit limit), amounts (the lookbehind and lookahead exclude `’` groups). Units written as `m2` or `m3` have no comma after the digit; the single raised-number-in-a-unit case of bs-budget p296 ("m2 pro Arbeitsplatz") is not a list.
+
+Tests of Task 3 use exactly these strings: positives "Klimawirkungsabschätzungen2, 3" (3 and 2), "Statistik3, 4", "Anklageschriften1, 3", "Staatsanwälten1, 4", "Gebäude1, 2"; negatives "AV93, 3. Etappe", "Seite1/10", "B27/26", "Q2/3", a year list "2025, 2026".
