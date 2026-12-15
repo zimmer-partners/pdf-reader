@@ -181,6 +181,62 @@ final class TableDetectorTest extends TestCase
         self::assertSame(['table: Archäologie | 10 / Archivwesen | 11 / Museen | 12', 'Reglementen'], $this->describe($result));
     }
 
+    public function testAWrappedLabelBelowARowThatStartsWithABareNumberStandsAtTheSecondSegment(): void
+    {
+        $row = static fn(string $number, string $label, string $value, float $top): LayoutLine => LayoutBuilder::lineWithRuns([
+            [$number, 56.0, 66.0], [$label, 100.0, 100.0 + 5.0 * mb_strlen($label)], [$value, 392.0, 400.0],
+        ], $top, 9.0, 9.0);
+        $result = $this->detect([[
+            $row('10', 'Beitrag Kanton', '1', 100.0),
+            $row('11', 'Beitrag Stadt und', '2', 112.45),
+            LayoutBuilder::lineWithRuns([['Gemeinden', 100.0, 150.0]], 121.4, 9.0, 9.0),
+            $row('12', 'Beitrag Bund', '3', 133.9),
+            $row('13', 'Beitrag Dritte', '4', 146.35),
+        ]]);
+
+        self::assertSame(1, count($result->items));
+        self::assertStringContainsString('Beitrag Stadt und Gemeinden', $this->describe($result)[0]);
+    }
+
+    public function testANumberedNextLineIsARowAndNoContinuation(): void
+    {
+        $result = $this->detect([[
+            $this->indicator('Archäologie', '10', 100.0, 51.02),
+            $this->indicator('Archivwesen', '11', 112.45, 51.02),
+            $this->indicator('Museen', '12', 124.9, 51.02),
+            LayoutBuilder::lineWithRuns([['10 Denkmalpflege', 51.02, 130.0]], 133.87, 9.0, 9.0),
+            LayoutBuilder::lineWithRuns([['C2 Bibliotheken', 51.02, 130.0]], 142.8, 9.0, 9.0),
+        ]]);
+
+        self::assertSame(['table: Archäologie | 10 / Archivwesen | 11 / Museen | 12', '10 Denkmalpflege', 'C2 Bibliotheken'], $this->describe($result));
+    }
+
+    public function testTheFullRowPitchBelowARowWithAYearInFrontIsNoContinuation(): void
+    {
+        $result = $this->detect([[
+            $this->codedIndicator('2025', 'Erste Leistung', '41', 100.0),
+            $this->codedIndicator('2026', 'Zweite Leistung', '33', 115.0),
+            $this->codedIndicator('2027', 'Dritte Leistung', '25', 130.0),
+            LayoutBuilder::lineWithRuns([['Steuerfolgen', 108.45, 220.0]], 145.0, 9.0, 9.0),
+        ]]);
+
+        self::assertSame('Steuerfolgen', $this->describe($result)[1] ?? null);
+    }
+
+    public function testALineNotInBoldBelowARowAtTheLabelAndCloserThanTheRowsIsAWrappedLabel(): void
+    {
+        // Not told from a title by geometry: a title that close to its row is the next line of that row. Bold titles
+        // are told by their weight (testAGroupTitleBetweenTwoRowsStillOpensAGroupAtATighterPitch).
+        $result = $this->detect([[
+            $this->indicator('Archäologie', '10', 100.0, 51.02),
+            $this->indicator('Archivwesen', '11', 112.45, 51.02),
+            $this->indicator('Museen', '12', 124.9, 51.02),
+            LayoutBuilder::lineWithRuns([['Kultur', 51.02, 90.0]], 136.1, 9.0, 9.0),
+        ]]);
+
+        self::assertSame(['table: Archäologie | 10 / Archivwesen | 11 / Museen Kultur | 12'], $this->describe($result));
+    }
+
     public function testAWrappedLabelAtTheEndOfTheCandidateBelongsToTheLastRow(): void
     {
         // bs-budget p120: rows 12.45 apart, the line 8.97 below the last row at the left edge of the label.

@@ -46,8 +46,9 @@ final class TableDetector implements StructureStage
      */
     private const MAX_SHARE_OF_THE_ROW_PITCH_FOR_A_CONTINUATION_BELOW_A_CODE = 1.05;
     private const MAX_CONTINUATION_LINES = 2;
-    /** A code in front of the label text: "C1", "A12", "9510". */
-    private const CODE_PATTERN = '/^(?:[A-Z]\d{1,2}|\d{2,4})(?= |$)/u';
+    private const BARE_NUMBER_PATTERN = '/^\d+$/';
+    /** The space between a code and the label text, in characters. */
+    private const CHARACTERS_OF_THE_SPACE_AFTER_A_CODE = 1;
     /**
      * pdftohtml often delivers the code and the label as one fragment, so the left edge of the label text is estimated
      * by the share of characters; a measured edge is off by up to 5 px, so the estimate gets twice the tolerance.
@@ -346,13 +347,14 @@ final class TableDetector implements StructureStage
             && $row !== null
             && $distance <= $this->maxShareOfTheRowPitchBelow($row) * $rowPitch
             && !AmountText::isNumberWithoutLetters($segment->text)
+            && preg_match(LabelCode::STARTS_A_ROW_PATTERN, $segment->text) !== 1
             && $segment->bold === $row->segments[0]->bold
             && $this->isAtTheLabelTextOf($row, $segment->left);
     }
 
     private function maxShareOfTheRowPitchBelow(TableLine $row): float
     {
-        return preg_match(self::CODE_PATTERN, $row->runsOf($row->segments[0])[0]->text) === 1
+        return LabelCode::isIndicator($row->runsOf($row->segments[0])[0]->text)
             ? self::MAX_SHARE_OF_THE_ROW_PITCH_FOR_A_CONTINUATION_BELOW_A_CODE
             : self::MAX_SHARE_OF_THE_ROW_PITCH_FOR_A_CONTINUATION;
     }
@@ -399,15 +401,19 @@ final class TableDetector implements StructureStage
     }
 
     /**
-     * Whether a left edge is that of the label text of a row: of its first segment, or, when the first word is a code,
-     * of the word after it (its own run, or estimated inside a fragment that holds both).
+     * Whether a left edge is that of the label text of a row: of its first segment, or of the second one when the first
+     * is a bare number, or, when the first word is a code, of the word after it (its own run, or estimated inside a fragment that holds both).
      */
     private function isAtTheLabelTextOf(TableLine $row, float $left): bool
     {
+        if (isset($row->segments[1]) && preg_match(self::BARE_NUMBER_PATTERN, $row->segments[0]->text) === 1) {
+            return abs($left - $row->segments[1]->left) <= TableBuilder::ANCHOR_TOLERANCE;
+        }
+
         $runs = $row->runsOf($row->segments[0]);
         $first = $runs[0];
 
-        if (preg_match(self::CODE_PATTERN, $first->text, $code) !== 1) {
+        if (preg_match(LabelCode::LEADING_PATTERN, $first->text, $code) !== 1) {
             return abs($left - $row->segments[0]->left) <= TableBuilder::ANCHOR_TOLERANCE;
         }
 
@@ -415,7 +421,7 @@ final class TableDetector implements StructureStage
             return abs($left - $runs[1]->left) <= TableBuilder::ANCHOR_TOLERANCE;
         }
 
-        $estimate = $first->left + ($first->right - $first->left) * (mb_strlen($code[0]) + 1) / mb_strlen($first->text);
+        $estimate = $first->left + ($first->right - $first->left) * (mb_strlen($code[0]) + self::CHARACTERS_OF_THE_SPACE_AFTER_A_CODE) / mb_strlen($first->text);
 
         return abs($left - $estimate) <= self::ESTIMATED_EDGE_TOLERANCE_FACTOR * TableBuilder::ANCHOR_TOLERANCE;
     }
