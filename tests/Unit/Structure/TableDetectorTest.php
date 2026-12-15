@@ -117,8 +117,8 @@ final class TableDetectorTest extends TestCase
         ]]);
 
         self::assertSame([
-            'table: C1 Erledigte Fälle | 41 / C2 Beschwerdeentscheide und Rechtsmittelverfahren | 33 / C3 Neue Fälle | 25'
-                . ' / C4 Offene Fälle | 12 / C5 Weitere Fälle | 8',
+            'table: C1 | Erledigte Fälle | 41 / C2 | Beschwerdeentscheide und Rechtsmittelverfahren | 33 / C3 | Neue Fälle | 25'
+                . ' / C4 | Offene Fälle | 12 / C5 | Weitere Fälle | 8',
         ], $this->describe($result));
     }
 
@@ -136,7 +136,7 @@ final class TableDetectorTest extends TestCase
         ]]);
 
         self::assertSame([
-            'table: C1 Erledigte Fälle | 41 / C2 Beschwerdeentscheide und Rechtsmittelverfahren | 33 / C3 Neue Fälle | 25 / C4 Offene Fälle | 12',
+            'table: C1 | Erledigte Fälle | 41 / C2 | Beschwerdeentscheide und Rechtsmittelverfahren | 33 / C3 | Neue Fälle | 25 / C4 | Offene Fälle | 12',
         ], $this->describe($result));
     }
 

@@ -175,8 +175,8 @@ final class TableBuilderTest extends TestCase
         ]);
 
         self::assertNotNull($rows);
-        self::assertSame('C2 Beschwerdeentscheide und Rechtsmittelverfahren', $rows[1]->cells[0]->text);
-        self::assertSame('33', $rows[1]->cells[1]->text);
+        self::assertSame('Beschwerdeentscheide und Rechtsmittelverfahren', $rows[1]->cells[1]->text);
+        self::assertSame('33', $rows[1]->cells[2]->text);
     }
 
     public function testJoinsTheRestOfAHyphenatedCellThatStartsInsideIt(): void
@@ -452,10 +452,10 @@ final class TableBuilderTest extends TestCase
             $this->row([['D1 Mitglieder', 85.0, 291.0], ['Anzahl', 371.0, 404.0], ['132\'600', 426.0, 466.0], ['116\'090', 747.0, 786.0], ['3', 791.0, 797.0]]),
         ]);
 
-        self::assertSame(['A1 Mitarbeitende', 'Anzahl', '628', '639', '1'], $this->texts($rows)[0]);
-        self::assertSame(['B1 Vorstösse', 'Anzahl', '45', '50', ''], $this->texts($rows)[1]);
-        self::assertSame(['D1 Mitglieder', 'Anzahl', '132\'600', '116\'090', '3'], $this->texts($rows)[4]);
-        self::assertSame(CellAlignment::Right, $rows[0]->cells[3]->alignment);
+        self::assertSame(['A1', 'Mitarbeitende', 'Anzahl', '628', '639', '1'], $this->texts($rows)[0]);
+        self::assertSame(['B1', 'Vorstösse', 'Anzahl', '45', '50', ''], $this->texts($rows)[1]);
+        self::assertSame(['D1', 'Mitglieder', 'Anzahl', '132\'600', '116\'090', '3'], $this->texts($rows)[4]);
+        self::assertSame(CellAlignment::Right, $rows[0]->cells[4]->alignment);
     }
 
     public function testANarrowColumnOfNumbersInEveryRowStaysAColumn(): void
@@ -682,7 +682,7 @@ final class TableBuilderTest extends TestCase
         ]);
 
         self::assertSame([true, false, false, false], array_map(static fn(TableRow $row): bool => $row->header, $rows));
-        self::assertSame(['A1 Rating', 'Code', 'AAA', 'AAA'], $this->texts($rows)[1]);
+        self::assertSame(['A1', 'Rating', 'Code', 'AAA', 'AAA'], $this->texts($rows)[1]);
     }
 
     /**

@@ -9,7 +9,8 @@ use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
 
 /**
- * Reads the account numbers in front of a label ("420 Ersatzabgaben", "30 Personalaufwand") as a column of their own.
+ * Reads the account numbers in front of a label ("420 Ersatzabgaben", "30 Personalaufwand") and the codes of indicators
+ * ("A1 Betreute Mitarbeitende", "C12 Fälle": a capital letter and one or two digits) as a column of their own.
  *
  * A table qualifies when at least three of its value rows (body rows with a cell other than the first that is not
  * empty) start with a number of two to four digits, one space and a capitalised word; a number that is a year is no
@@ -23,8 +24,8 @@ use PdfReader\Document\TableRow;
  */
 final class AccountNumberColumn
 {
-    private const ACCOUNT_PATTERN = '/^(\d{2,4}) (\p{Lu}.*)$/us';
-    private const SPLIT_PATTERN = '/^(\d{1,4}) ([\p{Lu}(].*)$/us';
+    private const ACCOUNT_PATTERN = '/^(\d{2,4}|[A-Z]\d{1,2}) (\p{Lu}.*)$/us';
+    private const SPLIT_PATTERN = '/^(\d{1,4}|[A-Z]\d{1,2}) ([\p{Lu}(].*)$/us';
     private const HEADER_PATTERN = '/^(\p{Lu}\p{L}{0,3}\.) (\p{Lu}\p{L}+)$/u';
     private const MIN_ROWS_WITH_ACCOUNT_NUMBER = 3;
     private const MIN_ROWS_WITH_ACCOUNT_NUMBER_UNDER_ACCOUNT_HEADER = 1;

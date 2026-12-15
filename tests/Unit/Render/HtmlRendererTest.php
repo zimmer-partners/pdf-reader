@@ -368,6 +368,17 @@ final class HtmlRendererTest extends TestCase
         );
     }
 
+    public function testTheLabelColumnAfterAColumnOfCodesIsTheRowHeader(): void
+    {
+        $html = $this->renderBlocks([TextBlock::table([
+            new TableRow([new TableCell(''), new TableCell(''), new TableCell('2027', CellAlignment::Right)], header: true),
+            new TableRow([new TableCell('A1'), new TableCell('Betreute Mitarbeitende'), new TableCell('7', CellAlignment::Right)]),
+            new TableRow([new TableCell('C12'), new TableCell('Fälle'), new TableCell('8', CellAlignment::Right)]),
+        ])]);
+
+        self::assertStringContainsString('<tr><td>A1</td><th scope="row">Betreute Mitarbeitende</th><td class="cell-right">7</td></tr>', $html);
+    }
+
     public function testAColumnOfNumbersBeforeAmountsIsStillTheRowHeader(): void
     {
         $html = $this->renderBlocks([TextBlock::table([

@@ -126,6 +126,53 @@ final class AccountNumberColumnTest extends TestCase
         $this->assertSame($rows, $this->apply($rows));
     }
 
+    public function testSplitsTheCodesOfAnIndicatorTableIntoAColumnOfTheirOwn(): void
+    {
+        $rows = $this->apply([
+            $this->header('', 'Einheit'),
+            $this->row('A1 Betreute Mitarbeitende', '1.0'),
+            $this->row('B1 Erledigte Vorstösse', '2.0'),
+            $this->row('C12 Fälle', '3.0'),
+        ]);
+
+        $this->assertSame([
+            ['', '', 'Einheit'],
+            ['A1', 'Betreute Mitarbeitende', '1.0'],
+            ['B1', 'Erledigte Vorstösse', '2.0'],
+            ['C12', 'Fälle', '3.0'],
+        ], $this->texts($rows));
+    }
+
+    public function testCodesOfTwoRowsDoNotQualifyATable(): void
+    {
+        $rows = [$this->row('A1 Betreute Mitarbeitende', '1.0'), $this->row('B1 Erledigte Vorstösse', '2.0'), $this->row('Total', '3.0')];
+
+        $this->assertSame($rows, $this->apply($rows));
+    }
+
+    public function testOneCodeAmongRowsWithoutCodesDoesNotQualifyATable(): void
+    {
+        $rows = [$this->row('H2 Wasserstoff', '1.0'), $this->row('Sauerstoff', '2.0'), $this->row('Stickstoff', '3.0')];
+
+        $this->assertSame($rows, $this->apply($rows));
+    }
+
+    public function testACodeWithALowerCaseLabelAndACodeOfThreeDigitsStayWhole(): void
+    {
+        $rows = [$this->row('A1 prozent', '1.0'), $this->row('B1 prozent', '2.0'), $this->row('C1 prozent', '3.0')];
+
+        $this->assertSame($rows, $this->apply($rows));
+        $codes = [$this->row('A123 Teil', '1.0'), $this->row('B123 Teil', '2.0'), $this->row('C123 Teil', '3.0')];
+        $this->assertSame($codes, $this->apply($codes));
+    }
+
+    public function testNumbersAndCodesInOneTableAreSplitEachByItsOwnPattern(): void
+    {
+        $rows = $this->apply([$this->row('30 Personalaufwand', '1.0'), $this->row('A1 Fälle', '2.0'), $this->row('31 Sachaufwand', '3.0'), $this->row('Total', '6.0')]);
+
+        $this->assertSame([['30', 'Personalaufwand', '1.0'], ['A1', 'Fälle', '2.0'], ['31', 'Sachaufwand', '3.0'], ['', 'Total', '6.0']], $this->texts($rows));
+    }
+
     public function testTheLabelKeepsBoldItalicAndIndent(): void
     {
         $bold = new TableRow([new TableCell('42 Entgelte', CellAlignment::Left, true, true, 2), new TableCell('9.0', CellAlignment::Right)]);
