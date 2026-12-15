@@ -488,7 +488,7 @@ final class TableBuilder
         }
 
         foreach ($cells as $anchorIndex => $cell) {
-            if ($cell->left === $label->left) {
+            if ($cell === $label) {
                 return $anchorIndex;
             }
         }

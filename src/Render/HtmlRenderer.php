@@ -16,6 +16,7 @@ use PdfReader\Layout\NumericShare;
 use PdfReader\Profile\Conventions;
 use PdfReader\Structure\AmountText;
 use PdfReader\Structure\HeadingNumber;
+use PdfReader\Structure\LabelCode;
 use PdfReader\Structure\ListMarker;
 use PdfReader\Structure\SentenceEnd;
 
@@ -39,8 +40,7 @@ final readonly class HtmlRenderer implements Renderer
 
     /** A full-time equivalent ("+3.0 FTE") is a unit of the amounts in a table of positions, besides the currencies. */
     private const FULL_TIME_EQUIVALENT_UNIT = 'FTE';
-    private const ACCOUNT_NUMBER_PATTERN = '/^(?:\d{2,4}|[A-Z]\d{1,2})$/D';
-
+    
     /** A line of a cell as a list item: the bullet in front, then the text. */
     private const LEADING_BULLET_PATTERN = '/^\s*' . ListMarker::BULLET . '\s*/u';
 
@@ -226,7 +226,7 @@ final readonly class HtmlRenderer implements Renderer
 
             $text = $row->cells[0]->text;
 
-            if (($text !== '' && preg_match(self::ACCOUNT_NUMBER_PATTERN, $text) !== 1) || preg_match('/\p{L}/u', $row->cells[1]->text) !== 1 && !$row->cells[1]->isEmpty()) {
+            if (($text !== '' && preg_match(LabelCode::WHOLE_PATTERN, $text) !== 1) || preg_match('/\p{L}/u', $row->cells[1]->text) !== 1 && !$row->cells[1]->isEmpty()) {
                 return 0;
             }
 

@@ -24,8 +24,9 @@ use PdfReader\Document\TableRow;
  */
 final class AccountNumberColumn
 {
-    private const ACCOUNT_PATTERN = '/^(\d{2,4}|[A-Z]\d{1,2}) (\p{Lu}.*)$/us';
-    private const SPLIT_PATTERN = '/^(\d{1,4}|[A-Z]\d{1,2}) ((?:[\p{Lu}(]|[øØ∅] ).*)$/us';
+    private const ACCOUNT_PATTERN = '/^(' . LabelCode::NUMBER . '|' . LabelCode::INDICATOR . ') (\p{Lu}.*)$/us';
+    /** Also a total of one digit ("5 Investitionsausgaben"). */
+    private const SPLIT_PATTERN = '/^(\d{1,4}|' . LabelCode::INDICATOR . ') ((?:[\p{Lu}(]|[øØ∅] ).*)$/us';
     private const HEADER_PATTERN = '/^(\p{Lu}\p{L}{0,3}\.) (\p{Lu}\p{L}+)$/u';
     private const MIN_ROWS_WITH_ACCOUNT_NUMBER = 3;
     private const MIN_ROWS_WITH_ACCOUNT_NUMBER_UNDER_ACCOUNT_HEADER = 1;

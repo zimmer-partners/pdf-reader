@@ -29,7 +29,10 @@ final class MarginNumbers
     private const string REST_OF_A_WRAPPED_CELL_PATTERN = '/^(?:,.*|0)$/';
     private const string GLUED_FOOTNOTE_PATTERN = '/\p{Ll}(\d{1,2})$/u';
     private const int MIN_AMOUNTS_IN_A_ROW_OF_VALUES = 2;
-    private const string CODE_PATTERN = '/^(?:\d{2,4}|[A-Z]\d{1,2})$/D';
+    /** The label is in the first cell, or in the second when a code stands in front of it. */
+    private const int FIRST_VALUE_COLUMN_AFTER_A_LABEL = 1;
+    private const int FIRST_VALUE_COLUMN_AFTER_A_CODE_AND_A_LABEL = 2;
+    private const string LETTER_PATTERN = '/\p{L}/u';
 
     /**
      * @return list<int> from top to bottom, header rows left out; empty when the block has no column of margin numbers or
@@ -133,7 +136,7 @@ final class MarginNumbers
     {
         $numbers = [];
 
-        foreach (self::joinWrappedCells($rows, self::hasAColumnOfCodes($rows) ? 2 : 1) as $text) {
+        foreach (self::joinWrappedCells($rows, self::hasAColumnOfCodes($rows) ? self::FIRST_VALUE_COLUMN_AFTER_A_CODE_AND_A_LABEL : self::FIRST_VALUE_COLUMN_AFTER_A_LABEL) as $text) {
             $numbersOfTheCell = self::parseCell($text);
 
             if ($numbersOfTheCell === []) {
@@ -189,7 +192,7 @@ final class MarginNumbers
 
         return $rowsWithACode !== []
             && array_all($rowsWithACode, static fn(TableRow $row): bool => count($row->cells) > 2
-                && preg_match(self::CODE_PATTERN, $row->cells[0]->text) === 1
-                && preg_match('/\p{L}/u', $row->cells[1]->text) === 1);
+                && preg_match(LabelCode::WHOLE_PATTERN, $row->cells[0]->text) === 1
+                && preg_match(self::LETTER_PATTERN, $row->cells[1]->text) === 1);
     }
 }
