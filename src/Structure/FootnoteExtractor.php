@@ -150,9 +150,7 @@ final class FootnoteExtractor implements StructureStage
                 $start = $this->startOfANote($line, $isSmallOnItsPage);
 
                 // Below the body size alone, a line between numbered lines without markers is a row of a list, no note.
-                $isARowOfAList = $start !== null && !$isSmallOnItsPage
-                    && $this->isBetweenNumberedLinesWithoutMarkers($items, $positions, $positionIndexes[$position], $line, $markersByPage);
-                if ($isARowOfAList) {
+                if ($start !== null && !$isSmallOnItsPage && $this->isBetweenNumberedLinesWithoutMarkers($items, $positions, $positionIndexes[$position], $line, $markersByPage)) {
                     $start = null;
                 }
 
@@ -174,10 +172,12 @@ final class FootnoteExtractor implements StructureStage
                     continue;
                 }
 
-                // A leading number that no marker of the page fits (the "1 Ziff. 3 GOG)." that ends a note) starts no note.
-                $startsNoNote = !$isARowOfAList && ($start !== null || FootnoteMarker::leadingNumber($line->text) === null);
+                // Here `$start !== null` means that no marker of the page fits the number (the "1 Ziff. 3 GOG)." that ends a note),
+                // unless the line starts with a raised marker or with the number after the open note: both are evidence of a note start.
+                $mayContinueTheOpenNote = FootnoteMarker::leadingNumber($line->text) === null
+                    || ($start !== null && $markers === [] && $this->isNoSignOfANewNote($line, $start[0], $footnotes[$openFootnote ?? 0]['printed'] ?? null));
 
-                if ($startsNoNote && $openFootnote !== null && $previousFootnoteLine !== null && $startFootnoteLine !== null
+                if ($mayContinueTheOpenNote && $openFootnote !== null && $previousFootnoteLine !== null && $startFootnoteLine !== null
                     && $this->continuesFootnote($footnotes[$openFootnote]['page'], $startFootnoteLine, $previousFootnoteLine, $item, $line)) {
                     $footnotes[$openFootnote] = $this->withContinuationLine($footnotes[$openFootnote], $item, $line);
                     $previousFootnoteLine = $line;
@@ -202,6 +202,11 @@ final class FootnoteExtractor implements StructureStage
         }
 
         return [$kept, $footnotes, $claimedMarkers];
+    }
+
+    private function isNoSignOfANewNote(LayoutLine $line, int $number, ?int $openNoteNumber): bool
+    {
+        return !FootnoteMarker::startsWithMarker($line->text) && $number !== ($openNoteNumber ?? -1) + 1;
     }
 
     /**

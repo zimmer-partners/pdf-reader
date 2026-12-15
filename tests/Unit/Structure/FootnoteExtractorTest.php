@@ -378,7 +378,7 @@ final class FootnoteExtractorTest extends TestCase
         ], $this->describe($result));
     }
 
-    public function testANumberedLineFartherAwayThanANoteLineOrInAnotherSizeStaysAParagraph(): void
+    public function testANumberedLineFartherAwayThanANoteLineStaysAParagraph(): void
     {
         $result = $this->extract([
             [],
@@ -389,7 +389,6 @@ final class FootnoteExtractorTest extends TestCase
                 $this->note('1 Keine Prognose möglich', 288.0),
                 $this->note('2 Anzahl der per Ende Jahr hängigen Verfahren (§ 98 Abs.', 300.0),
                 $this->note('1 Ziff. 3 GOG).', 340.0),
-                LayoutBuilder::line('1 Ziff. 4 GOG).', 352.0, size: 9.0, right: 813.0, height: 11.0),
             ],
         ], footnoteAreaTop: null);
 
@@ -397,9 +396,79 @@ final class FootnoteExtractorTest extends TestCase
             'Jugendanwaltschaft' . FootnoteMarker::encode(1) . ' Anz. 28 30 29 -' . self::FIGURES,
             'Zweite Zeile' . FootnoteMarker::encode(2) . self::FIGURES,
             '1 Ziff. 3 GOG).',
-            '1 Ziff. 4 GOG).',
             'footnote 1 (1): Keine Prognose möglich',
             'footnote 2 (2): Anzahl der per Ende Jahr hängigen Verfahren (§ 98 Abs.',
+        ], $this->describe($result));
+    }
+
+    public function testANumberedLineInAnotherSizeDirectlyUnderTheNoteStaysAParagraph(): void
+    {
+        $result = $this->extract([
+            [],
+            [],
+            [],
+            [
+                ...$this->tableRows(['Jugendanwaltschaft' . FootnoteMarker::encode(1) . ' Anz. 28 30 29 -' . self::FIGURES, 'Zweite Zeile' . FootnoteMarker::encode(2) . self::FIGURES], 200.0),
+                $this->note('1 Keine Prognose möglich', 288.0),
+                $this->note('2 Anzahl der per Ende Jahr hängigen Verfahren (§ 98 Abs.', 300.0),
+                LayoutBuilder::line('1 Ziff. 3 GOG).', 312.0, size: 9.0, right: 813.0, height: 11.0),
+            ],
+        ], footnoteAreaTop: null);
+
+        self::assertSame([
+            'Jugendanwaltschaft' . FootnoteMarker::encode(1) . ' Anz. 28 30 29 -' . self::FIGURES,
+            'Zweite Zeile' . FootnoteMarker::encode(2) . self::FIGURES,
+            '1 Ziff. 3 GOG).',
+            'footnote 1 (1): Keine Prognose möglich',
+            'footnote 2 (2): Anzahl der per Ende Jahr hängigen Verfahren (§ 98 Abs.',
+        ], $this->describe($result));
+    }
+
+    public function testALineThatStartsWithARaisedNumberDirectlyUnderANoteIsNoContinuation(): void
+    {
+        $result = $this->extract([
+            [],
+            [],
+            [],
+            [
+                ...$this->tableRows(['Jugendanwaltschaft' . FootnoteMarker::encode(1) . ' Anz. 28 30 29 -' . self::FIGURES, 'Zweite Zeile' . FootnoteMarker::encode(2) . self::FIGURES], 200.0),
+                $this->note('1 Keine Prognose möglich', 288.0),
+                $this->note('2 Anzahl der per Ende Jahr hängigen Verfahren (§ 98 Abs.', 300.0),
+                $this->note('geht weiter.', 312.0),
+                $this->note(FootnoteMarker::encode(3) . ' Eine weitere Anmerkung.', 324.0),
+            ],
+        ], footnoteAreaTop: null);
+
+        self::assertSame([
+            'Jugendanwaltschaft' . FootnoteMarker::encode(1) . ' Anz. 28 30 29 -' . self::FIGURES,
+            'Zweite Zeile' . FootnoteMarker::encode(2) . self::FIGURES,
+            '3 Eine weitere Anmerkung.',
+            'footnote 1 (1): Keine Prognose möglich',
+            'footnote 2 (2): Anzahl der per Ende Jahr hängigen Verfahren (§ 98 Abs. geht weiter.',
+        ], $this->describe($result));
+    }
+
+    public function testTheNextNumberInSequenceWithoutMarkerIsNoContinuation(): void
+    {
+        $result = $this->extract([
+            [],
+            [],
+            [],
+            [
+                ...$this->tableRows(['Jugendanwaltschaft' . FootnoteMarker::encode(1) . ' Anz. 28 30 29 -' . self::FIGURES, 'Zweite Zeile' . FootnoteMarker::encode(2) . self::FIGURES], 200.0),
+                $this->note('1 Keine Prognose möglich', 288.0),
+                $this->note('2 Anzahl der per Ende Jahr hängigen Verfahren (§ 98 Abs.', 300.0),
+                $this->note('geht weiter.', 312.0),
+                $this->note('3 Eine weitere Anmerkung.', 324.0),
+            ],
+        ], footnoteAreaTop: null);
+
+        self::assertSame([
+            'Jugendanwaltschaft' . FootnoteMarker::encode(1) . ' Anz. 28 30 29 -' . self::FIGURES,
+            'Zweite Zeile' . FootnoteMarker::encode(2) . self::FIGURES,
+            '3 Eine weitere Anmerkung.',
+            'footnote 1 (1): Keine Prognose möglich',
+            'footnote 2 (2): Anzahl der per Ende Jahr hängigen Verfahren (§ 98 Abs. geht weiter.',
         ], $this->describe($result));
     }
 
