@@ -46,7 +46,7 @@ final readonly class SparseColumnAnchors
             foreach ($row->segments as $index => $cell) {
                 if (($firstSegmentIsLabel && $index === 0) || $this->isAtAnAnchor($anchors, $cell)
                     || mb_strlen($cell->text) > self::MAX_LENGTH_OF_A_SINGLE_CELL
-                    || !$this->hasAnAmountBeside($row, $cell) || $this->isOverAReference($cell, $referenceExtents)
+                    || !$this->isRowOfValues($row) || $this->isOverAReference($cell, $referenceExtents)
                     || !array_any($labels, fn(LayoutRun $label): bool => $this->standsOverOnly($label, $cell, $bodyCells))) {
                     continue;
                 }
@@ -87,9 +87,12 @@ final readonly class SparseColumnAnchors
         return array_any($anchors, static fn(ColumnAnchor $anchor): bool => $anchor->distanceTo($cell) <= TableBuilder::ANCHOR_TOLERANCE);
     }
 
-    private function hasAnAmountBeside(TableLine $row, LayoutRun $cell): bool
+    /**
+     * A row without any amount is a row of labels ("Einheit | Ist | Ist"); a note number alone in its row is one.
+     */
+    private function isRowOfValues(TableLine $row): bool
     {
-        return array_any($row->segments, fn(LayoutRun $other): bool => $other !== $cell && $this->amountText->isAmount($other->text));
+        return array_any($row->segments, fn(LayoutRun $cell): bool => $this->amountText->isAmount($cell->text));
     }
 
     /**

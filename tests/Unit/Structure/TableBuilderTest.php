@@ -857,6 +857,22 @@ final class TableBuilderTest extends TestCase
         ]));
     }
 
+    /** The notes of the accounts of the BVB (26.0720.01): the number of a note stands alone beside its label. */
+    public function testASingleNumberInARowWithoutOtherAmountsIsAColumn(): void
+    {
+        $item = static fn(string $label, bool $bold = false): array => [[$label, 130.0, 330.0, $bold], ['104 161', 640.0, 690.0, $bold], ['98 649', 750.0, 800.0, $bold]];
+
+        $rows = $this->buildWithSparseColumns([
+            $this->row([['Note', 70.0, 100.0, true], ['Details zu', 130.0, 195.0, true], ['2025', 660.0, 690.0, true], ['2024', 770.0, 800.0, true]]),
+            $this->row([['1', 70.0, 78.0, true], ['Verkehrserlöse', 130.0, 230.0, true]]),
+            $this->row($item('Ticketverkäufe')),
+            $this->row($item('Beiträge der öffentlichen Hand')),
+            $this->row($item('Verkehrserlöse', true)),
+        ]);
+
+        self::assertSame(['1', 'Verkehrserlöse', '', ''], $this->texts($rows)[1]);
+    }
+
     public function testASingleCellAtTheFootnoteReferencesIsNoColumn(): void
     {
         $total = static fn(string $label, array ...$reference): array => [[$label, 85.0, 190.0, true], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true], ...$reference];
