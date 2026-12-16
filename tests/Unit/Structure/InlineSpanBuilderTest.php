@@ -14,6 +14,7 @@ use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
 use PdfReader\Document\TocEntry;
 use PdfReader\Profile\Conventions;
+use PdfReader\Profile\ReferenceRule;
 use PdfReader\Structure\InlineSpanBuilder;
 use PHPUnit\Framework\TestCase;
 
@@ -296,5 +297,46 @@ final class InlineSpanBuilderTest extends TestCase
         self::assertSame('note', $result->customKind);
         self::assertSame(['a' => 1], $result->meta);
         self::assertCount(2, $result->spans);
+    }
+
+    public function testEveryReferenceRuleLinksToItsOwnAddress(): void
+    {
+        $builder = new InlineSpanBuilder(new Conventions(referenceRules: [
+            new ReferenceRule('\d{2}\.\d{4}\.\d{2}', '/read/{number}'),
+            new ReferenceRule('\d{2}\.\d{4}(?!\.\d)', '/{number}'),
+        ]));
+
+        [$text, $spans] = $builder->split('Vgl. 23.5123.01 und 23.5123.');
+
+        self::assertSame('Vgl. 23.5123.01 und 23.5123.', $text);
+        self::assertSame(
+            [[5, 15, '/read/23.5123.01'], [20, 27, '/23.5123']],
+            array_map(static fn(InlineSpan $span): array => [$span->start, $span->end, $span->target], $spans),
+        );
+    }
+
+    public function testThePairComesBeforeTheRulesAndTheFirstRuleWins(): void
+    {
+        $builder = new InlineSpanBuilder(new Conventions(
+            referencePattern: 'A\d',
+            referenceUrlTemplate: '/pair/{number}',
+            referenceRules: [new ReferenceRule('[AB]\d', '/first/{number}'), new ReferenceRule('B\d', '/second/{number}')],
+        ));
+
+        [, $spans] = $builder->split('A1 B2');
+
+        self::assertSame(['/pair/A1', '/first/B2'], array_map(static fn(InlineSpan $span): ?string => $span->target, $spans));
+    }
+
+    public function testRulesMayUseTheSameGroupNameAndAWebAddressWins(): void
+    {
+        $builder = new InlineSpanBuilder(new Conventions(referenceRules: [
+            new ReferenceRule('A(?<n>\d)', '/a/{number}'),
+            new ReferenceRule('B(?<n>\d)', '/b/{number}'),
+        ]));
+
+        [, $spans] = $builder->split('B7 www.example.org/A1');
+
+        self::assertSame(['/b/B7', 'https://www.example.org/A1'], array_map(static fn(InlineSpan $span): ?string => $span->target, $spans));
     }
 }

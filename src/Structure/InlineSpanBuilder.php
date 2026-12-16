@@ -32,8 +32,9 @@ final readonly class InlineSpanBuilder
      * Web addresses and DOIs end before a footnote marker (an address directly followed by a marker) and a web address
      * also before a typographic quote.
      *
-     * A project reference such as a document number is no fixed alternative: it comes only from the conventions and is
-     * added as the last alternative, so that the addresses above win where they overlap.
+     * A project reference such as a document number is no fixed alternative: it comes only from the conventions. The
+     * reference pattern and then the rules are added as the last alternatives, so that the addresses above win where
+     * they overlap.
      *
      * An e-mail address starts only where no character of its local part precedes it. Otherwise the pattern would scan
      * the rest of every word again from each of its characters, which costs seconds on long texts without the PCRE JIT.
@@ -58,7 +59,12 @@ final readonly class InlineSpanBuilder
             $alternatives[] = '(?<reference>' . $conventions->referencePattern . ')';
         }
 
-        $this->pattern = '~' . implode('|', $alternatives) . '~iu';
+        foreach ($conventions->referenceRules as $index => $rule) {
+            $alternatives[] = '(?<rule' . $index . '>' . $rule->pattern . ')';
+        }
+
+        // J: rules may use the same names for groups of their own.
+        $this->pattern = '~' . implode('|', $alternatives) . '~iuJ';
     }
 
     /**
@@ -241,10 +247,25 @@ final readonly class InlineSpanBuilder
             return [$match['email'][0], $this->spanOver($length, $match['email'][0], InlineSpanKind::Email, 'mailto:' . $match['email'][0]), ''];
         }
 
-        $reference = (string) $match['reference'][0];
-        $template = (string) $this->conventions->referenceUrlTemplate;
+        [$reference, $template] = $this->referenceOf($match);
 
         return [$reference, $this->spanOver($length, $reference, InlineSpanKind::Reference, str_replace('{number}', rawurlencode($reference), $template)), ''];
+    }
+
+    /**
+     * @param array<int|string, array{?string, int}> $match a match of no other alternative
+     *
+     * @return array{string, string} the reference and the URL template of the alternative that matched
+     */
+    private function referenceOf(array $match): array
+    {
+        foreach ($this->conventions->referenceRules as $index => $rule) {
+            if ($match['rule' . $index][0] !== null) {
+                return [$match['rule' . $index][0], $rule->urlTemplate];
+            }
+        }
+
+        return [(string) $match['reference'][0], (string) $this->conventions->referenceUrlTemplate];
     }
 
     private function spanOver(int $start, string $shown, InlineSpanKind $kind, string $target): InlineSpan
