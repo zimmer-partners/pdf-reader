@@ -146,4 +146,15 @@ final class MarkdownInlineFormatterTest extends TestCase
 
         self::assertSame('**Siehe**[^1] **[www.bs.ch](<https://www.bs.ch>)** hier', $markdown);
     }
+
+    public function testEmphasisThatMarksCouldNotOpenOrCloseIsWrittenAsHtml(): void
+    {
+        $formatter = new MarkdownInlineFormatter([]);
+
+        self::assertSame('Kosten<em>(netto)</em>', $formatter->format('Kosten(netto)', [new InlineSpan(6, 13, InlineSpanKind::Italic)]));
+        self::assertSame('<strong>z.B.</strong>Text', $formatter->format('z.B.Text', [new InlineSpan(0, 4, InlineSpanKind::Bold)]));
+        self::assertSame('<strong>\\*</strong>ab', $formatter->format('*ab', [new InlineSpan(0, 1, InlineSpanKind::Bold)]));
+        self::assertSame('Das **neue** Wort', $formatter->format('Das neue Wort', [new InlineSpan(4, 8, InlineSpanKind::Bold)]));
+        self::assertSame('(**neue**)', $formatter->format('(neue)', [new InlineSpan(1, 5, InlineSpanKind::Bold)]));
+    }
 }

@@ -30,58 +30,83 @@ final readonly class MarkdownInlineFormatter
             static fn(InlineToken $token): InlineToken => $token->kind === InlineTokenKind::PlainText ? InlineToken::plain(str_replace(["\r\n", "\r"], "\n", $token->text))->inStyle($token->bold, $token->italic) : $token,
             InlineTokens::of($text, $spans),
         );
-        $markdown = '';
-        $group = '';
-        $groupToken = null;
+        /** @var list<array{string, ?InlineToken}> $groups neighbouring pieces of one style, written; a footnote marker is a group of its own without style */
+        $groups = [];
 
         foreach ($tokens as $position => $token) {
-            if ($groupToken !== null && !$token->hasSameStyleAs($groupToken)) {
-                $markdown .= $this->withEmphasis($group, $groupToken);
-                $group = '';
-                $groupToken = null;
-            }
-
             $written = match ($token->kind) {
                 InlineTokenKind::PlainText => $this->formatPlainText($token, $tokens[$position - 1] ?? null, $tokens[$position + 1] ?? null),
                 InlineTokenKind::FootnoteReference => $this->formatFootnoteReference((int) $token->footnoteNumber),
                 InlineTokenKind::Link => '[' . MarkdownText::escape($token->text) . '](<' . MarkdownText::encodeLinkTarget((string) $token->target) . '>)',
             };
+            $last = array_key_last($groups);
 
-            // A footnote marker is written outside emphasis; it ends the group of its neighbours.
-            if ($token->kind === InlineTokenKind::FootnoteReference) {
-                $markdown .= $this->withEmphasis($group, $groupToken) . $written;
-                $group = '';
-                $groupToken = null;
+            if ($token->kind !== InlineTokenKind::FootnoteReference && $last !== null && $groups[$last][1] !== null && $token->hasSameStyleAs($groups[$last][1])) {
+                $groups[$last][0] .= $written;
                 continue;
             }
 
-            $group .= $written;
-            $groupToken = $token;
+            $groups[] = [$written, $token->kind === InlineTokenKind::FootnoteReference ? null : $token];
         }
 
-        return MarkdownText::protectLineStarts($markdown . $this->withEmphasis($group, $groupToken));
+        $markdown = '';
+
+        foreach ($groups as $position => [$written, $style]) {
+            $markdown .= $style !== null && $style->hasStyle() ? $this->withEmphasis($written, $style, $markdown, $groups[$position + 1][0] ?? '') : $written;
+        }
+
+        return MarkdownText::protectLineStarts($markdown);
     }
 
     /**
      * Neighbouring pieces of one style are written between one pair of marks; white space at the edges of the group
-     * stays outside the marks (`**b **c` would not be emphasis), a group of nothing but white space has no marks.
+     * stays outside the marks (`**b **c` would not be emphasis), a group of nothing but white space has no marks. Where
+     * CommonMark would not read the marks as emphasis (`Kosten*(netto)*`: punctuation at the edge, a letter outside) the
+     * group is written in HTML tags, which GFM allows inline.
      */
-    private function withEmphasis(string $markdown, ?InlineToken $style): string
+    private function withEmphasis(string $markdown, InlineToken $style, string $before, string $following): string
     {
-        if ($style === null || !$style->hasStyle()) {
-            return $markdown;
-        }
-
         preg_match('/^([\s\p{Z}]*)(.*?)([\s\p{Z}]*)$/su', $markdown, $parts);
-        [, $before, $inner, $after] = $parts + [1 => '', 2 => $markdown, 3 => ''];
+        [, $leading, $inner, $trailing] = $parts + [1 => '', 2 => $markdown, 3 => ''];
 
         if ($inner === '') {
             return $markdown;
         }
 
-        $marks = $style->bold && $style->italic ? '***' : ($style->bold ? '**' : '*');
+        $previous = $leading !== '' ? mb_substr($leading, -1) : mb_substr($before, -1);
+        $next = $trailing !== '' ? mb_substr($trailing, 0, 1) : mb_substr($following, 0, 1);
 
-        return $before . $marks . $inner . $marks . $after;
+        if ($this->canOpen(mb_substr($inner, 0, 1), $previous) && $this->canClose(mb_substr($inner, -1), $next)) {
+            $marks = $style->bold && $style->italic ? '***' : ($style->bold ? '**' : '*');
+
+            return $leading . $marks . $inner . $marks . $trailing;
+        }
+
+        $html = $style->italic ? '<em>' . $inner . '</em>' : $inner;
+
+        return $leading . ($style->bold ? '<strong>' . $html . '</strong>' : $html) . $trailing;
+    }
+
+    /** A left-flanking run of marks: no white space after it, and punctuation after it only where white space or punctuation is before it. */
+    private function canOpen(string $first, string $previous): bool
+    {
+        return !$this->isWhiteSpace($first) && (!$this->isPunctuation($first) || $previous === '' || $this->isWhiteSpace($previous) || $this->isPunctuation($previous));
+    }
+
+    /** A right-flanking run of marks: no white space before it, and punctuation before it only where white space or punctuation follows. */
+    private function canClose(string $last, string $next): bool
+    {
+        return !$this->isWhiteSpace($last) && (!$this->isPunctuation($last) || $next === '' || $this->isWhiteSpace($next) || $this->isPunctuation($next));
+    }
+
+    private function isWhiteSpace(string $character): bool
+    {
+        return preg_match('/^[\s\p{Z}]$/u', $character) === 1;
+    }
+
+    private function isPunctuation(string $character): bool
+    {
+        return preg_match('/^[\p{P}\p{S}]$/u', $character) === 1;
     }
 
     /**
