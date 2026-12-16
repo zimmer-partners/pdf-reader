@@ -19,7 +19,8 @@ use PdfReader\Document\TableRow;
  * columns of single cells below a header label (SparseColumnAnchors). When the first segments of the rows start at
  * different left edges while the last segments share one right edge (labels with amounts), the first column takes all
  * first segments and their left edges are indentation levels (0 to 3), not further columns. Every other segment belongs
- * to the anchor it lies at. A continuation line is joined to the cell above it with the rules of a paragraph, and a
+ * to the anchor it lies at. A mark of a missing value (MissingValueMark) that ends where amounts end, and does not
+ * start where a text starts, is set at the right edge of that column of amounts like an amount. A continuation line is joined to the cell above it with the rules of a paragraph, and a
  * label that wraps above the row with its amount is joined to the label of that row.
  *
  * Accepted are at least three rows and two columns, with at least 60 % tabular rows, when every segment below the header
@@ -873,9 +874,36 @@ final class TableBuilder
      */
     private function anchors(array $tabularRows, bool $firstSegmentIsLabel): array
     {
-        $lefts = [];
-        $rights = [];
-        $words = [];
+        [$texts, $amounts, $marks] = $this->segmentsByKind($tabularRows, $firstSegmentIsLabel);
+        $textRuns = array_column($texts, 0);
+        $amountRights = array_map(static fn(array $amount): float => $amount[0]->right, $amounts);
+
+        foreach ($marks as $mark) {
+            if ($this->isAMarkOfAColumnOfAmounts($mark[0], $amountRights, $textRuns)) {
+                $amounts[] = $mark;
+            } else {
+                $texts[] = $mark;
+            }
+        }
+
+        // An amount lines up at its right edge; its left edge depends on the number of digits.
+        $lefts = array_map(static fn(array $text): array => [$text[0]->left, $text[1]], $texts);
+        $rights = array_map(static fn(array $amount): array => [$amount[0]->right, $amount[1]], $amounts);
+
+        return [...$this->anchorsOf($lefts, false), ...$this->anchorsOf($rights, true), ...$this->rightEdgesOfWords($texts)];
+    }
+
+    /**
+     * @param list<TableLine> $tabularRows
+     *
+     * @return array{list<array{LayoutRun, int}>, list<array{LayoutRun, int}>, list<array{LayoutRun, int}>} the texts,
+     *         amounts and marks of missing values, each with its row index
+     */
+    private function segmentsByKind(array $tabularRows, bool $firstSegmentIsLabel): array
+    {
+        $texts = [];
+        $amounts = [];
+        $marks = [];
 
         foreach ($tabularRows as $rowIndex => $line) {
             foreach ($line->segments as $index => $segment) {
@@ -883,17 +911,30 @@ final class TableBuilder
                     continue;
                 }
 
-                // An amount lines up at its right edge; its left edge depends on the number of digits.
                 if ($this->amountText->isAmount($segment->text)) {
-                    $rights[] = [$segment->right, $rowIndex];
+                    $amounts[] = [$segment, $rowIndex];
+                } elseif (MissingValueMark::matches($segment->text)) {
+                    $marks[] = [$segment, $rowIndex];
                 } else {
-                    $lefts[] = [$segment->left, $rowIndex];
-                    $words[] = [$segment, $rowIndex];
+                    $texts[] = [$segment, $rowIndex];
                 }
             }
         }
 
-        return [...$this->anchorsOf($lefts, false), ...$this->anchorsOf($rights, true), ...$this->rightEdgesOfWords($words)];
+        return [$texts, $amounts, $marks];
+    }
+
+    /**
+     * Whether a mark of a missing value is set at the right edge of a column of amounts. A mark that starts where a text
+     * starts belongs to the left-aligned column of that text.
+     *
+     * @param list<float>     $amountRights
+     * @param list<LayoutRun> $texts        without the marks
+     */
+    private function isAMarkOfAColumnOfAmounts(LayoutRun $mark, array $amountRights, array $texts): bool
+    {
+        return !array_any($texts, static fn(LayoutRun $text): bool => abs($text->left - $mark->left) <= self::ANCHOR_TOLERANCE)
+            && array_any($amountRights, static fn(float $right): bool => abs($right - $mark->right) <= self::ANCHOR_TOLERANCE);
     }
 
     /**
@@ -1089,7 +1130,11 @@ final class TableBuilder
         foreach ($columns as $anchorIndex) {
             $maxLengthOfText = in_array($anchorIndex, $joinedColumnsOfAmounts, true) ? self::MAX_MEAN_LENGTH_OF_SHORT_CELLS : 0;
             $cells = array_column($bodyRows, $anchorIndex);
-            $otherCells = array_filter($cells, fn(LayoutRun $cell): bool => !$this->amountText->isAmount($cell->text) && mb_strlen($cell->text) > $maxLengthOfText);
+            // A mark of a missing value does not take the right alignment from a column of amounts.
+            $holdsAnAmount = array_any($cells, fn(LayoutRun $cell): bool => $this->amountText->isAmount($cell->text));
+            $otherCells = array_filter($cells, fn(LayoutRun $cell): bool => !$this->amountText->isAmount($cell->text)
+                && !($holdsAnAmount && MissingValueMark::matches($cell->text))
+                && mb_strlen($cell->text) > $maxLengthOfText);
 
             $alignments[$anchorIndex] = $cells !== [] && $otherCells === [] ? CellAlignment::Right : CellAlignment::Left;
         }

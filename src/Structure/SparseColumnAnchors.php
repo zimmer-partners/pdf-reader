@@ -21,8 +21,6 @@ final readonly class SparseColumnAnchors
     private const int MAX_LENGTH_OF_A_SINGLE_CELL = 25;
     /** A label covers a cell when they overlap by at least half of the narrower of the two. */
     private const float COVER_SHARE = 0.5;
-    /** A dash, "n.a.", "n.v.", "k.A." or "x": no value in this column. */
-    private const string MISSING_VALUE_MARK_PATTERN = '/^(?:[-\x{2013}\x{2014}]|n\.\s?[av]\.|k\.\s?A\.|[xX])$/Du';
 
     public function __construct(private AmountText $amountText) {}
 
@@ -110,7 +108,7 @@ final readonly class SparseColumnAnchors
     {
         return $this->covers($label, $cell) && array_all($bodyCells, fn(LayoutRun $other): bool => $other === $cell
             || !$this->covers($label, $other)
-            || (preg_match(self::MISSING_VALUE_MARK_PATTERN, $other->text) === 1 && min($other->right, $cell->right) > max($other->left, $cell->left)));
+            || (MissingValueMark::matches($other->text) && min($other->right, $cell->right) > max($other->left, $cell->left)));
     }
 
     private function covers(LayoutRun $label, LayoutRun $cell): bool

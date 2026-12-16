@@ -1191,6 +1191,66 @@ final class TableBuilderTest extends TestCase
         self::assertTrue($rows[1]->header);
     }
 
+    /** bs-budget-2027, page 80: a dash stands for no value where "121" is the one amount of its column. */
+    public function testADashThatEndsWhereAnAmountEndsIsACellOfItsColumn(): void
+    {
+        $rows = $this->build([
+            $this->row([['Sonderausstellungen', 77.0, 175.0], ['Anz.', 374.0, 395.0], ['-', 471.0, 475.0], ['1', 579.0, 584.0], ['1', 634.0, 639.0]]),
+            $this->row([['Öffentliche Veranstaltungen und Vermittlungsangebote', 77.0, 335.0], ['Anz.', 374.0, 395.0], ['121', 459.0, 475.0], ['82', 574.0, 585.0], ['82', 628.0, 639.0]]),
+            $this->row([['Programme/Projekte', 77.0, 175.0], ['Anz.', 374.0, 395.0], ['-', 471.0, 475.0], ['8', 579.0, 584.0], ['8', 634.0, 639.0]]),
+        ]);
+
+        self::assertSame(['-', '121', '-'], array_column($this->texts($rows), 2));
+        self::assertSame(CellAlignment::Right, $rows[0]->cells[2]->alignment);
+        self::assertCount(5, $rows[0]->cells);
+    }
+
+    /** bs-budget-2027, page 165 (Investitionsrechnung): one "n.a." in a column of percentages. */
+    public function testAMarkThatEndsWhereThePercentagesEndIsACellOfThatColumn(): void
+    {
+        $rows = $this->build([
+            $this->row([['509 Übrige Sachanlagen', 85.0, 197.0], ['0.0', 374.0, 388.0], ['2’400.0', 570.0, 603.0], ['4.9%', 651.0, 673.0], ['n.a.', 797.0, 814.0]]),
+            $this->row([['50 Sachanlagen', 85.0, 157.0], ['0.0', 374.0, 388.0], ['2’400.0', 570.0, 603.0], ['4.9%', 651.0, 673.0], ['n.a.', 797.0, 814.0]]),
+            $this->row([['56 Eigene Investitionsbeiträge', 85.0, 225.0], ['-1’058.1', 351.0, 388.0], ['0.0', 589.0, 603.0], ['n.a.', 656.0, 673.0], ['100.0%', 781.0, 814.0]]),
+            $this->row([['5 Investitionsausgaben', 85.0, 199.0, true], ['-1’058.1', 350.0, 388.0, true], ['2’400.0', 569.0, 603.0, true], ['4.9%', 650.0, 673.0, true], ['<-100.0%', 770.0, 814.0, true]]),
+        ]);
+
+        self::assertSame(['4.9%', '4.9%', 'n.a.', '4.9%'], array_column($this->texts($rows), 4));
+        self::assertSame(CellAlignment::Right, $rows[2]->cells[4]->alignment);
+        self::assertCount(6, $rows[0]->cells);
+    }
+
+    /**
+     * bs-budget-2027, page 88: one row holds its values as one text that starts where the dashes of the column start, so
+     * the dash of "-davon" stays with it, although it also ends where "2025" and "36’518" end.
+     */
+    public function testAMarkThatStartsWhereATextStartsStaysInTheColumnOfThatText(): void
+    {
+        $rows = $this->build([
+            $this->row([['2024', 457.0, 475.0], ['2025', 512.0, 530.0], ['2026', 566.0, 584.0], ['2027', 621.0, 639.0], ['2028', 676.0, 694.0], ['2029', 731.0, 749.0], ['2026-2029', 764.0, 803.0]]),
+            $this->row([['Einheit', 374.0, 399.0], ['Ist', 466.0, 475.0], ['Ist', 521.0, 530.0], ['Prognose', 549.0, 584.0], ['Prognose', 604.0, 639.0], ['Prognose', 659.0, 694.0], ['Prognose', 714.0, 749.0], ['Prognose', 766.0, 804.0]]),
+            $this->row([['Inventarisierte und verstandortete Objekte', 77.0, 276.0], ['Anz.', 374.0, 395.0], ['-', 471.0, 475.0], ['- 11’918’573 11’934’689 11’950’805 11’966’921 11’966’921', 526.0, 808.0]]),
+            $this->row([['-davon in digitaler Datenbank', 77.0, 221.0], ['%', 374.0, 383.0], ['-', 471.0, 475.0], ['-', 526.0, 530.0], ['5', 579.0, 584.0], ['5', 634.0, 639.0], ['5', 689.0, 694.0], ['5', 743.0, 748.0], ['5', 798.0, 803.0]]),
+            $this->row([['Aufnahme neuer Objekte in die Sammlung', 77.0, 275.0], ['Anz.', 374.0, 395.0], ['12’448', 445.0, 475.0], ['36’518', 500.0, 530.0], ['10’000', 554.0, 584.0], ['5’000', 615.0, 640.0], ['5’000', 669.0, 694.0], ['5’000', 724.0, 749.0], ['25’000', 773.0, 803.0]]),
+        ]);
+
+        self::assertSame(['Aufnahme neuer Objekte in die Sammlung', 'Anz.', '12’448', '36’518', '10’000', '5’000', '5’000', '5’000', '25’000'], $this->texts($rows)[4]);
+        self::assertSame('-', $this->texts($rows)[3][3]);
+    }
+
+    /** bs-budget-2027, page 80: no amount ends where the dashes of the first year end. */
+    public function testAColumnOfMarksAloneStaysLeftAligned(): void
+    {
+        $rows = $this->build([
+            $this->row([['Fachbesuche in/an der Sammlung', 77.0, 237.0], ['Anz.', 374.0, 395.0], ['-', 471.0, 475.0], ['150', 568.0, 584.0]]),
+            $this->row([['Teilnahme an wissenschaftlichen Tagungen', 77.0, 280.0], ['Anz.', 374.0, 395.0], ['-', 471.0, 475.0], ['15', 574.0, 585.0]]),
+            $this->row([['Wissenschaftliche Publikationen', 77.0, 229.0], ['Anz.', 374.0, 395.0], ['-', 471.0, 475.0], ['12', 574.0, 585.0]]),
+        ]);
+
+        self::assertSame(['-', '-', '-'], array_column($this->texts($rows), 2));
+        self::assertSame(CellAlignment::Left, $rows[0]->cells[2]->alignment);
+    }
+
     private function item(LayoutLine $line): FlowItem
     {
         return FlowItem::ofLine($line, 0, LayoutBuilder::PAGE_HEIGHT);
