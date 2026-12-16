@@ -949,6 +949,64 @@ final class TableDetectorTest extends TestCase
         self::assertSame($draft, $this->detector()->apply($draft));
     }
 
+    public function testReadsATableWithAColumnOfOneCell(): void
+    {
+        $result = $this->detect([[...$this->transfers(100.0)]]);
+
+        self::assertSame([
+            'table:  | Kt. | R 2025 | B 2026 / Beitrag Archiv | 36 | 0.100 | 0.100 / Total Aufwand |  | 0.100 | 0.100 / Total Ertrag |  | 0.100 | 0.100',
+        ], $this->describe($result));
+    }
+
+    public function testTheShorterTableWithoutWrappedLabelsGoesBeforeColumnsOfOneCell(): void
+    {
+        // The header and two rows are a table by themselves. "Basel" wraps below its row, so the full candidate goes
+        // on to the row with the single "36". "Kt." stands so close to "R 2025" that both are one segment.
+        $number = LayoutBuilder::lineWithRuns([['Beitrag Archiv', 85.0, 190.0], ['36', 305.0, 318.0], ['0.100', 336.0, 367.0], ['0.100', 400.0, 431.0]], 190.0);
+        $result = $this->detect([[
+            LayoutBuilder::lineWithRuns([['Konto', 85.0, 190.0, true], ['Kt.', 305.0, 320.0, true], ['R 2025', 325.0, 367.0, true], ['B 2026', 400.0, 431.0, true]], 100.0),
+            $this->transfersRow(['Total Aufwand', null, '0.100', '0.100'], 119.0),
+            $this->transfersRow(['Total Ertrag', null, '0.100', '0.100'], 138.0),
+            LayoutBuilder::line('Basel', 152.0, left: 85.0, right: 110.0),
+            LayoutBuilder::line('Übrige Beiträge', 171.0, left: 85.0, right: 170.0),
+            $number,
+        ]]);
+
+        self::assertSame('table: Konto | Kt. R 2025 | B 2026 / Total Aufwand | 0.100 | 0.100 / Total Ertrag | 0.100 | 0.100', $this->describe($result)[0]);
+    }
+
+    /**
+     * The transfers of bl-afp-2027-2030, page 141: only one row has an account number under "Kt.".
+     *
+     * @return list<LayoutLine>
+     */
+    private function transfers(float $top): array
+    {
+        return [
+            $this->transfersRow(['', 'Kt.', 'R 2025', 'B 2026'], $top, true),
+            $this->transfersRow(['Beitrag Archiv', '36', '0.100', '0.100'], $top + self::PITCH),
+            $this->transfersRow(['Total Aufwand', null, '0.100', '0.100'], $top + 2 * self::PITCH),
+            $this->transfersRow(['Total Ertrag', null, '0.100', '0.100'], $top + 3 * self::PITCH),
+        ];
+    }
+
+    /**
+     * @param array{string, ?string, string, string} $cells label, account number, two amounts; empty or null: no cell
+     */
+    private function transfersRow(array $cells, float $top, bool $bold = false): LayoutLine
+    {
+        $extents = [[85.0, 190.0], [283.0, 296.0], [336.0, 367.0], [400.0, 431.0]];
+        $runs = [];
+
+        foreach ($cells as $column => $text) {
+            if ($text !== null && $text !== '') {
+                $runs[] = [$text, $extents[$column][0], $extents[$column][1], $bold];
+            }
+        }
+
+        return LayoutBuilder::lineWithRuns($runs, $top);
+    }
+
     private function detector(): TableDetector
     {
         return new TableDetector(new TableBuilder(new LineJoiner()));

@@ -176,7 +176,8 @@ final class TableDetector implements StructureStage
 
     /**
      * The candidate at a position and its rows. A candidate that takes lines for labels that wrap below their rows and
-     * is refused is tried again without them: the lines that rule adds must never cost a table.
+     * is refused is tried again without them: the lines that rule adds must never cost a table. Only then is the full
+     * candidate built with the columns of single cells; the shortened one never is.
      *
      * @param list<FlowItem> $items
      * @param bool           $isInsideARefusedCandidate the layout is doubtful (text in columns, captions of a figure): a
@@ -187,7 +188,7 @@ final class TableDetector implements StructureStage
     private function tableAt(array $items, int $position, LinePitches $pitches, bool $isInsideARefusedCandidate): array
     {
         $lines = $this->candidateAt($items, $position, $pitches, true);
-        $rows = $this->acceptedRows($lines, $isInsideARefusedCandidate);
+        $rows = $this->acceptedRows($this->builder->build($lines), $isInsideARefusedCandidate);
 
         if ($rows !== null) {
             return [$lines, $rows];
@@ -195,13 +196,15 @@ final class TableDetector implements StructureStage
 
         $linesWithoutWraps = $this->candidateAt($items, $position, $pitches, false);
 
-        if ($this->kindsOf($linesWithoutWraps) === $this->kindsOf($lines)) {
-            return [$lines, null];
+        if ($this->kindsOf($linesWithoutWraps) !== $this->kindsOf($lines)) {
+            $rowsWithoutWraps = $this->acceptedRows($this->builder->build($linesWithoutWraps), $isInsideARefusedCandidate);
+
+            if ($rowsWithoutWraps !== null) {
+                return [$linesWithoutWraps, $rowsWithoutWraps];
+            }
         }
 
-        $rowsWithoutWraps = $this->acceptedRows($linesWithoutWraps, $isInsideARefusedCandidate);
-
-        return $rowsWithoutWraps === null ? [$lines, null] : [$linesWithoutWraps, $rowsWithoutWraps];
+        return [$lines, $this->acceptedRows($this->builder->buildWithSparseColumns($lines), $isInsideARefusedCandidate)];
     }
 
     /**
@@ -215,14 +218,12 @@ final class TableDetector implements StructureStage
     }
 
     /**
-     * @param non-empty-list<TableLine> $lines
+     * @param ?non-empty-list<TableRow> $rows what the builder made of a candidate
      *
-     * @return ?non-empty-list<TableRow>
+     * @return ?non-empty-list<TableRow> the rows, null when they are no table here
      */
-    private function acceptedRows(array $lines, bool $isInsideARefusedCandidate): ?array
+    private function acceptedRows(?array $rows, bool $isInsideARefusedCandidate): ?array
     {
-        $rows = $this->builder->build($lines);
-
         if ($rows !== null && $isInsideARefusedCandidate && !$this->hasAColumnOfAmounts($rows)) {
             return null;
         }

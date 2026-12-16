@@ -14,6 +14,7 @@ use PdfReader\Structure\TableBuilder;
 use PdfReader\Structure\TableLine;
 use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -687,6 +688,33 @@ final class TableBuilderTest extends TestCase
     }
 
     /**
+     * @param non-empty-list<TableLine> $lines
+     *
+     * @return non-empty-list<TableRow>
+     */
+    private function buildWithSparseColumns(array $lines): array
+    {
+        $rows = $this->builder()->buildWithSparseColumns($lines);
+        self::assertNotNull($rows, 'the lines are a table with columns of single cells');
+
+        return $rows;
+    }
+
+    /**
+     * @return non-empty-list<TableLine> the table of school classes with the given mark under the first "Ist"
+     */
+    private function schoolClasses(string $mark, float $markLeft): array
+    {
+        return [
+            $this->row([['2024', 457.0, 475.0], ['2025', 512.0, 530.0], ['2026', 566.0, 584.0], ['2027', 621.0, 639.0]]),
+            $this->row([['Einheit', 374.0, 399.0], ['Ist', 466.0, 475.0], ['Ist', 521.0, 530.0], ['Prognose', 549.0, 584.0], ['Prognose', 604.0, 639.0]]),
+            $this->row([['Schulklassen', 77.0, 137.0], ['Anz.', 374.0, 395.0], ['304', 459.0, 475.0], ['408', 514.0, 530.0], ['310', 568.0, 584.0], ['310', 623.0, 639.0]]),
+            $this->row([['Schulklassen mit Vermittlungsangebot', 77.0, 256.0], ['Anz.', 374.0, 395.0], [$mark, $markLeft, 475.0], ['181', 568.0, 584.0], ['181', 623.0, 639.0]]),
+            $this->row([['Vermittlungsaufwand Schulklassen BS', 77.0, 255.0], ['Fr.', 374.0, 386.0], [$mark, $markLeft, 475.0], ['22’000', 554.0, 584.0], ['22’000', 609.0, 639.0]]),
+        ];
+    }
+
+    /**
      * @param non-empty-list<array{0: string, 1: float, 2: float, 3?: bool, 4?: bool, 5?: bool}> $runs
      */
     private function row(array $runs): TableLine
@@ -705,60 +733,159 @@ final class TableBuilderTest extends TestCase
     /** The transfers of bl-afp-2027-2030, page 141: only one row has an account number under "Kt.". */
     public function testASingleCellBelowItsHeaderLabelIsAColumn(): void
     {
-        $rows = $this->build([
+        $lines = [
             $this->row([['Kt.', 283.0, 298.0, true], ['R 2025', 331.0, 367.0, true], ['B 2026', 395.0, 431.0, true]]),
             $this->row([['Beitrag Archiv ehem. Fürstbistum', 85.0, 255.0], ['36', 283.0, 296.0], ['0.100', 336.0, 367.0], ['0.100', 400.0, 431.0]]),
-            $this->row([['Total Transferaufwand', 85.0, 201.0, true], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true]]),
-            $this->row([['Total Transferertrag', 85.0, 186.0, true], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true]]),
-        ]);
+            $this->row([['Total Transferaufwand', 85.0, 190.0, true], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true]]),
+            $this->row([['Total Transferertrag', 85.0, 190.0, true], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true]]),
+        ];
 
+        $rows = $this->buildWithSparseColumns($lines);
+
+        self::assertNull($this->builder()->build($lines), 'the normal build knows no column of one cell');
         self::assertSame(['Beitrag Archiv ehem. Fürstbistum', '36', '0.100', '0.100'], $this->texts($rows)[1]);
         self::assertSame(['Total Transferaufwand', '', '0.100', '0.100'], $this->texts($rows)[2]);
     }
 
-    /** The school classes of bs-budget-2027, page 80: one number under each "Ist", the other rows have a dash. */
-    public function testASingleNumberAboveDashesInTheSamePositionIsAColumn(): void
+    /**
+     * The school classes of bs-budget-2027, page 80: one number under each "Ist", the other rows have a dash (moved
+     * left a little here, so that it does not end where "304" ends). The other marks of a missing value are made up.
+     */
+    #[DataProvider('missingValueMarks')]
+    public function testASingleNumberAboveMarksInTheSamePositionIsAColumn(string $mark): void
     {
-        $rows = $this->build([
-            $this->row([['2024', 457.0, 475.0], ['2025', 512.0, 530.0], ['2026', 566.0, 584.0], ['2027', 621.0, 639.0]]),
-            $this->row([['Einheit', 374.0, 399.0], ['Ist', 466.0, 475.0], ['Ist', 521.0, 530.0], ['Prognose', 549.0, 584.0], ['Prognose', 604.0, 639.0]]),
-            $this->row([['Schulklassen', 77.0, 137.0], ['Anz.', 374.0, 395.0], ['304', 459.0, 475.0], ['408', 514.0, 530.0], ['310', 568.0, 584.0], ['310', 623.0, 639.0]]),
-            $this->row([['Schulklassen mit Vermittlungsangebot', 77.0, 256.0], ['Anz.', 374.0, 395.0], ['-', 471.0, 475.0], ['181', 568.0, 584.0], ['181', 623.0, 639.0]]),
-            $this->row([['Vermittlungsaufwand Schulklassen BS', 77.0, 255.0], ['Fr.', 374.0, 386.0], ['-', 471.0, 475.0], ['22’000', 554.0, 584.0], ['22’000', 609.0, 639.0]]),
-        ]);
+        $lines = $this->schoolClasses($mark, 466.0);
+        $rows = $this->buildWithSparseColumns($lines);
+
+        self::assertNull($this->builder()->build($lines), 'the year row anchors "408", nothing anchors "304"');
 
         self::assertSame(['Schulklassen', 'Anz.', '304', '408', '310', '310'], $this->texts($rows)[2]);
-        self::assertSame(['Schulklassen mit Vermittlungsangebot', 'Anz.', '-', '', '181', '181'], $this->texts($rows)[3]);
+        self::assertSame(['Schulklassen mit Vermittlungsangebot', 'Anz.', $mark, '', '181', '181'], $this->texts($rows)[3]);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function missingValueMarks(): iterable
+    {
+        foreach (['-', '–', '—', 'n.a.', 'n.v.', 'k.A.', 'x'] as $mark) {
+            yield $mark => [$mark];
+        }
+    }
+
+    public function testAMarkBesideTheSingleCellDoesNotShareItsColumn(): void
+    {
+        // "Kt." is wide enough to cover a dash that stands left of an amount column and not below "36".
+        $total = static fn(string $label): array => [[$label, 85.0, 190.0, true], ['-', 318.0, 323.0, true], ['0.100', 400.0, 431.0, true]];
+
+        self::assertNull($this->builder()->buildWithSparseColumns([
+            $this->row([['Kt.', 270.0, 326.0, true], ['R 2025', 331.0, 367.0, true], ['B 2026', 395.0, 431.0, true]]),
+            $this->row([['Beitrag Archiv', 85.0, 160.0], ['36', 283.0, 296.0], ['12’000’000', 319.0, 367.0], ['0.100', 400.0, 431.0]]),
+            $this->row($total('Total Aufwand')),
+            $this->row($total('Total Ertrag')),
+        ]));
     }
 
     public function testASingleCellWithoutAHeaderLabelOverItIsNoColumn(): void
     {
-        self::assertNull($this->builder()->build([
+        self::assertNull($this->builder()->buildWithSparseColumns([
             $this->row([['R 2025', 331.0, 367.0, true], ['B 2026', 395.0, 431.0, true]]),
             $this->row([['Beitrag Archiv ehem. Fürstbistum', 85.0, 255.0], ['36', 283.0, 296.0], ['0.100', 336.0, 367.0], ['0.100', 400.0, 431.0]]),
-            $this->row([['Total Transferaufwand', 85.0, 201.0, true], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true]]),
-            $this->row([['Total Transferertrag', 85.0, 186.0, true], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true]]),
+            $this->row([['Total Transferaufwand', 85.0, 190.0, true], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true]]),
+            $this->row([['Total Transferertrag', 85.0, 190.0, true], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true]]),
         ]));
     }
 
     public function testASingleCellUnderALabelThatAlsoCoversOtherTextIsNoColumn(): void
     {
-        self::assertNull($this->builder()->build([
+        $total = static fn(string $label): array => [[$label, 85.0, 160.0, true], ['netto', 262.0, 290.0], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true]];
+
+        self::assertNull($this->builder()->buildWithSparseColumns([
             $this->row([['Kontogruppe', 256.0, 298.0, true], ['R 2025', 331.0, 367.0, true], ['B 2026', 395.0, 431.0, true]]),
             $this->row([['Beitrag Archiv', 85.0, 160.0], ['36', 283.0, 296.0], ['0.100', 336.0, 367.0], ['0.100', 400.0, 431.0]]),
-            $this->row([['Total Aufwand', 85.0, 160.0, true], ['netto', 262.0, 290.0], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true]]),
-            $this->row([['Total Ertrag', 85.0, 160.0, true], ['netto', 262.0, 290.0], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true]]),
+            $this->row($total('Total Aufwand')),
+            $this->row($total('Total Ertrag')),
+        ]));
+    }
+
+    public function testALabelThatOnlyTouchesTheNextColumnStillStandsOverTheSingleCell(): void
+    {
+        $rows = $this->buildWithSparseColumns([
+            $this->row([['Kontonummer', 283.0, 340.0, true], ['R 2025', 345.0, 367.0, true], ['B 2026', 395.0, 431.0, true]]),
+            $this->row([['Beitrag Archiv ehem. Fürstbistum', 85.0, 255.0], ['36', 283.0, 296.0], ['0.100', 336.0, 367.0], ['0.100', 400.0, 431.0]]),
+            $this->row([['Total Transferaufwand', 85.0, 190.0, true], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true]]),
+            $this->row([['Total Transferertrag', 85.0, 190.0, true], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true]]),
+        ]);
+
+        self::assertSame(['Beitrag Archiv ehem. Fürstbistum', '36', '0.100', '0.100'], $this->texts($rows)[1]);
+    }
+
+    public function testAnIndentedLabelUnderAHeaderLabelStaysInTheLabelColumn(): void
+    {
+        $total = static fn(string $label): array => [[$label, 85.0, 160.0, true], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true]];
+
+        $rows = $this->buildWithSparseColumns([
+            $this->row([['Art', 215.0, 240.0, true], ['Kt.', 283.0, 298.0, true], ['R 2025', 331.0, 367.0, true], ['B 2026', 395.0, 431.0, true]]),
+            $this->row([['davon netto', 200.0, 262.0], ['36', 283.0, 296.0], ['0.100', 336.0, 367.0], ['0.100', 400.0, 431.0]]),
+            $this->row($total('Total Aufwand')),
+            $this->row($total('Total Ertrag')),
+        ]);
+
+        self::assertSame(['davon netto', '36', '0.100', '0.100'], $this->texts($rows)[1]);
+    }
+
+    public function testTwoNumbersDrawnOverEachOtherAtOneColumnGetNoSecondColumn(): void
+    {
+        // "5" overlaps the amount and ends 3 pixels right of it; "Nr." covers only the "5".
+        $total = static fn(string $label): array => [[$label, 85.0, 190.0, true], ['0.100', 336.0, 367.0, true], ['0.100', 420.0, 451.0, true]];
+
+        self::assertNull($this->builder()->buildWithSparseColumns([
+            $this->row([['R 2025', 331.0, 360.0, true], ['Nr.', 366.0, 392.0, true], ['B 2026', 420.0, 451.0, true]]),
+            $this->row([['Beitrag Archiv', 85.0, 160.0], ['0.100', 336.0, 367.0], ['5', 363.0, 370.0], ['0.100', 420.0, 451.0]]),
+            $this->row($total('Total Aufwand')),
+            $this->row($total('Total Ertrag')),
+        ]));
+    }
+
+    public function testASingleCellOfARowWithoutAnyAmountIsNoColumn(): void
+    {
+        self::assertNull($this->builder()->buildWithSparseColumns([
+            $this->row([['Kt.', 283.0, 298.0, true], ['R 2025', 331.0, 367.0, true], ['B 2026', 395.0, 431.0, true]]),
+            $this->row([['Total Transferaufwand', 85.0, 190.0, true], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true]]),
+            $this->row([['Einheit', 85.0, 120.0], ['neu', 274.0, 292.0]]),
+            $this->row([['Total Transferertrag', 85.0, 190.0, true], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true]]),
+        ]));
+    }
+
+    public function testASingleCellAtTheFootnoteReferencesIsNoColumn(): void
+    {
+        $total = static fn(string $label, array ...$reference): array => [[$label, 85.0, 190.0, true], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true], ...$reference];
+
+        self::assertNull($this->builder()->buildWithSparseColumns([
+            $this->row([['R 2025', 331.0, 367.0, true], ['B 2026', 395.0, 431.0, true], ['Nr.', 770.0, 800.0, true]]),
+            $this->row([['Beitrag Archiv', 85.0, 160.0], ['0.100', 336.0, 367.0], ['0.100', 400.0, 431.0], ['*)', 787.0, 798.0]]),
+            $this->row($total('Total Aufwand', ['2', 791.0, 797.0, false, false, true])),
+            $this->row($total('Total Ertrag')),
         ]));
     }
 
     public function testASingleLongTextUnderALabelIsNoColumn(): void
     {
-        self::assertNull($this->builder()->build([
+        self::assertNull($this->builder()->buildWithSparseColumns([
             $this->row([['Bemerkung', 250.0, 310.0, true], ['R 2025', 431.0, 467.0, true], ['B 2026', 495.0, 531.0, true]]),
             $this->row([['Beitrag Archiv', 85.0, 160.0], ['läuft mit dem Ende des Jahres aus', 250.0, 400.0], ['0.100', 436.0, 467.0], ['0.100', 500.0, 531.0]]),
             $this->row([['Total Aufwand', 85.0, 160.0, true], ['0.100', 436.0, 467.0, true], ['0.100', 500.0, 531.0, true]]),
             $this->row([['Total Ertrag', 85.0, 160.0, true], ['0.100', 436.0, 467.0, true], ['0.100', 500.0, 531.0, true]]),
         ]));
+    }
+
+    public function testATableWithoutAHeaderIsNotBuiltWithSparseColumns(): void
+    {
+        $row = fn(string $label): TableLine => $this->row([[$label, 85.0, 190.0], ['0.100', 336.0, 367.0], ['0.100', 400.0, 431.0]]);
+        $lines = [$row('Aufwand'), $row('Ertrag'), $row('Saldo')];
+
+        self::assertNotNull($this->builder()->build($lines));
+        self::assertNull($this->builder()->buildWithSparseColumns($lines));
     }
 
     /** The top of the income statement of bs-budget-2027, page 103: two header rows, only one label of them bold. */

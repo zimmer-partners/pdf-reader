@@ -9,7 +9,9 @@ use PdfReader\Layout\LayoutRun;
 /**
  * The columns that only one row of a table occupies: an anchor needs two rows, so a single number in its own column
  * ("36" below "Kt.") would leave the whole table unread. One cell is a column when a header label stands over it and
- * over nothing else of the rows below the header but the marks of a missing value in the same position.
+ * over nothing else of the rows below the header but the marks of a missing value in the same position. Its row must
+ * hold an amount besides it (else it is a label row such as "Einheit | Ist | Ist"), and it must not stand where the
+ * footnote references of the table stand in the margin (a lone reference belongs to them).
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
@@ -20,7 +22,7 @@ final readonly class SparseColumnAnchors
     /** A label covers a cell when they overlap by at least half of the narrower of the two. */
     private const float COVER_SHARE = 0.5;
     /** A dash, "n.a.", "n.v.", "k.A." or "x": no value in this column. */
-    private const string MISSING_VALUE_MARK_PATTERN = '/^(?:[-\x{2013}\x{2014}]|n\.\s?[av]\.|k\.\s?A\.|[xX])$/u';
+    private const string MISSING_VALUE_MARK_PATTERN = '/^(?:[-\x{2013}\x{2014}]|n\.\s?[av]\.|k\.\s?A\.|[xX])$/Du';
 
     public function __construct(private AmountText $amountText) {}
 
@@ -36,6 +38,7 @@ final readonly class SparseColumnAnchors
     {
         $labels = $this->labelsOf($headerLines);
         $bodyRows = array_filter($tabularRows, static fn(TableLine $line): bool => !in_array($line, $headerLines, true));
+        $referenceExtents = array_filter(array_map(static fn(TableLine $line): ?array => $line->marginReferenceExtent(), $tabularRows));
         $bodyCells = array_merge([], ...array_map(static fn(TableLine $line): array => $line->segments, array_values($bodyRows)));
         $added = [];
 
@@ -43,6 +46,7 @@ final readonly class SparseColumnAnchors
             foreach ($row->segments as $index => $cell) {
                 if (($firstSegmentIsLabel && $index === 0) || $this->isAtAnAnchor($anchors, $cell)
                     || mb_strlen($cell->text) > self::MAX_LENGTH_OF_A_SINGLE_CELL
+                    || !$this->hasAnAmountBeside($row, $cell) || $this->isOverAReference($cell, $referenceExtents)
                     || !array_any($labels, fn(LayoutRun $label): bool => $this->standsOverOnly($label, $cell, $bodyCells))) {
                     continue;
                 }
@@ -81,6 +85,19 @@ final readonly class SparseColumnAnchors
     private function isAtAnAnchor(array $anchors, LayoutRun $cell): bool
     {
         return array_any($anchors, static fn(ColumnAnchor $anchor): bool => $anchor->distanceTo($cell) <= TableBuilder::ANCHOR_TOLERANCE);
+    }
+
+    private function hasAnAmountBeside(TableLine $row, LayoutRun $cell): bool
+    {
+        return array_any($row->segments, fn(LayoutRun $other): bool => $other !== $cell && $this->amountText->isAmount($other->text));
+    }
+
+    /**
+     * @param array<array{float, float}> $referenceExtents the edges of the references of each row that has any
+     */
+    private function isOverAReference(LayoutRun $cell, array $referenceExtents): bool
+    {
+        return array_any($referenceExtents, static fn(array $extent): bool => min($cell->right, $extent[1]) > max($cell->left, $extent[0]));
     }
 
     /**
