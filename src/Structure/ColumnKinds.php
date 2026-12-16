@@ -23,7 +23,8 @@ use PdfReader\Profile\Conventions;
  *   numbers of five or more digits without separator (project codes);
  * - amount: every filled cell is an amount, in brackets or not (a dash may stand for none), and at least one is a number.
  *
- * A marker cell ("n.a.", "k.A.", "x", ">100%") for no number is left out of the rule and is no filled cell.
+ * A marker cell ("n.a.", "k.A.", "x", ">100%", see MissingValueMark) for no number is left out of the rule and is no
+ * filled cell.
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
@@ -45,12 +46,6 @@ final readonly class ColumnKinds
 
     /** A cell that stands for no amount. */
     private const string DASH_PATTERN = '/^[\-–—]$/u';
-
-    /**
-     * A cell that means "no number here": "n.a.", "n.v.", "k.A.", "x", or a bound on a percentage (">100%", "<-100.0%",
-     * also with the escaped sign). It does not break the kind of its column, counts as no filled cell and has no value.
-     */
-    private const string MARKER_PATTERN = '/^(?:n\.\s?a\.|n\.\s?v\.|k\.\s?A\.|x|X|(?:[<>]|&[lg]t;)\s*[\-+−]?\s*\d+(?:[.,]\d+)?\s*%)$/Du';
 
     private AmountText $amounts;
 
@@ -100,7 +95,7 @@ final readonly class ColumnKinds
             return ColumnKind::Account;
         }
 
-        $cells = array_values(array_filter($cells, static fn(string $text): bool => preg_match(self::MARKER_PATTERN, $text) !== 1));
+        $cells = array_values(array_filter($cells, static fn(string $text): bool => !MissingValueMark::isWordOrBound($text)));
 
         // The numbers of an explaining list and project codes are labels, no amounts.
         if (count($cells) < self::MIN_FILLED_CELLS

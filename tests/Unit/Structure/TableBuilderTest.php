@@ -703,14 +703,14 @@ final class TableBuilderTest extends TestCase
     /**
      * @return non-empty-list<TableLine> the table of school classes with the given mark under the first "Ist"
      */
-    private function schoolClasses(string $mark, float $markLeft): array
+    private function schoolClasses(string $mark, float $markLeft, float $markRight = 475.0): array
     {
         return [
             $this->row([['2024', 457.0, 475.0], ['2025', 512.0, 530.0], ['2026', 566.0, 584.0], ['2027', 621.0, 639.0]]),
             $this->row([['Einheit', 374.0, 399.0], ['Ist', 466.0, 475.0], ['Ist', 521.0, 530.0], ['Prognose', 549.0, 584.0], ['Prognose', 604.0, 639.0]]),
             $this->row([['Schulklassen', 77.0, 137.0], ['Anz.', 374.0, 395.0], ['304', 459.0, 475.0], ['408', 514.0, 530.0], ['310', 568.0, 584.0], ['310', 623.0, 639.0]]),
-            $this->row([['Schulklassen mit Vermittlungsangebot', 77.0, 256.0], ['Anz.', 374.0, 395.0], [$mark, $markLeft, 475.0], ['181', 568.0, 584.0], ['181', 623.0, 639.0]]),
-            $this->row([['Vermittlungsaufwand Schulklassen BS', 77.0, 255.0], ['Fr.', 374.0, 386.0], [$mark, $markLeft, 475.0], ['22’000', 554.0, 584.0], ['22’000', 609.0, 639.0]]),
+            $this->row([['Schulklassen mit Vermittlungsangebot', 77.0, 256.0], ['Anz.', 374.0, 395.0], [$mark, $markLeft, $markRight], ['181', 568.0, 584.0], ['181', 623.0, 639.0]]),
+            $this->row([['Vermittlungsaufwand Schulklassen BS', 77.0, 255.0], ['Fr.', 374.0, 386.0], [$mark, $markLeft, $markRight], ['22’000', 554.0, 584.0], ['22’000', 609.0, 639.0]]),
         ];
     }
 
@@ -754,7 +754,8 @@ final class TableBuilderTest extends TestCase
     #[DataProvider('missingValueMarks')]
     public function testASingleNumberAboveMarksInTheSamePositionIsAColumn(string $mark): void
     {
-        $lines = $this->schoolClasses($mark, 466.0);
+        // The marks stand across the column, not at the edge of "304": else build() takes them for its cells.
+        $lines = $this->schoolClasses($mark, 464.0, 470.0);
         $rows = $this->buildWithSparseColumns($lines);
 
         self::assertNull($this->builder()->build($lines), 'the year row anchors "408", nothing anchors "304"');
@@ -1249,6 +1250,62 @@ final class TableBuilderTest extends TestCase
 
         self::assertSame(['-', '-', '-'], array_column($this->texts($rows), 2));
         self::assertSame(CellAlignment::Left, $rows[0]->cells[2]->alignment);
+    }
+
+    /** bs-budget-2027, page 165 (and 168): marks and a bound below the percentages do not make their column a text. */
+    public function testAPercentColumnWithMarksAndBoundsStaysRightAligned(): void
+    {
+        $rows = $this->build([
+            $this->row([['509 Übrige Sachanlagen', 85.0, 197.0], ['0.0', 374.0, 388.0], ['-46’900.0', 702.0, 744.0], ['n.a.', 797.0, 814.0]]),
+            $this->row([['50 Sachanlagen', 85.0, 157.0], ['0.0', 374.0, 388.0], ['-46’900.0', 702.0, 744.0], ['n.a.', 797.0, 814.0]]),
+            $this->row([['56 Eigene Investitionsbeiträge', 85.0, 225.0], ['-1’058.1', 351.0, 388.0], ['1’058.1', 711.0, 744.0], ['100.0%', 781.0, 814.0]]),
+            $this->row([['5 Investitionsausgaben', 85.0, 199.0, true], ['-1’058.1', 350.0, 388.0, true], ['-45’841.9', 700.0, 744.0, true], ['<-100.0%', 770.0, 814.0, true]]),
+            $this->row([['Saldo Investitionsrechnung', 85.0, 220.0, true], ['-1’058.1', 350.0, 388.0, true], ['-45’841.9', 700.0, 744.0, true], ['<-100.0%', 770.0, 814.0, true]]),
+        ]);
+
+        $last = count($rows[0]->cells) - 1;
+        self::assertSame(['n.a.', 'n.a.', '100.0%', '<-100.0%', '<-100.0%'], array_column($this->texts($rows), $last));
+        self::assertSame(CellAlignment::Right, $rows[0]->cells[$last]->alignment);
+    }
+
+    /** The columns of bs-budget-2027, page 80; the row that starts with its dash is made up. */
+    public function testAMarkAsTheFirstCellOfARowBelongsToItsColumnOfAmounts(): void
+    {
+        $rows = $this->build([
+            $this->row([['Sonderausstellungen', 77.0, 175.0], ['-', 471.0, 475.0], ['1', 579.0, 584.0]]),
+            $this->row([['Öffentliche Veranstaltungen', 90.0, 240.0], ['121', 459.0, 475.0], ['82', 574.0, 584.0]]),
+            $this->row([['-', 471.0, 475.0], ['8', 579.0, 584.0]]),
+            $this->row([['Programme/Projekte', 90.0, 188.0], ['-', 471.0, 475.0], ['8', 579.0, 584.0]]),
+        ]);
+
+        self::assertSame(['', '-', '8'], $this->texts($rows)[2]);
+        // The empty label cell takes the level of the labels left of it, as beside an amount; no third level exists.
+        self::assertSame([0, 1, 1, 1], array_map(static fn(TableRow $row): int => $row->cells[0]->indent, $rows));
+    }
+
+    /** The columns of bs-budget-2027, page 80, with a header word that starts where the dashes do. */
+    public function testAHeaderLabelDoesNotKeepTheDashesBelowItLeftAligned(): void
+    {
+        $rows = $this->build([
+            $this->row([['Einheit', 374.0, 399.0, true], ['Ist', 469.0, 478.0, true], ['Prognose', 549.0, 584.0, true]]),
+            $this->row([['Sonderausstellungen', 77.0, 175.0], ['Anz.', 374.0, 395.0], ['-', 471.0, 475.0], ['1', 579.0, 584.0]]),
+            $this->row([['Öffentliche Veranstaltungen', 77.0, 215.0], ['Anz.', 374.0, 395.0], ['121', 459.0, 475.0], ['82', 574.0, 584.0]]),
+            $this->row([['Programme/Projekte', 77.0, 175.0], ['Anz.', 374.0, 395.0], ['-', 471.0, 475.0], ['8', 579.0, 584.0]]),
+        ]);
+
+        self::assertSame(['-', '121', '-'], array_column(array_slice($this->texts($rows), 1), 2));
+    }
+
+    /** Made up: marks of different widths set left-aligned, where no amount ends, are one column of their own. */
+    public function testMarksThatEndWhereNoAmountEndsAreAlignedAtTheirLeftEdge(): void
+    {
+        $rows = $this->build([
+            $this->row([['Sonderausstellungen', 77.0, 175.0], ['-', 471.0, 475.0], ['1', 579.0, 584.0]]),
+            $this->row([['Öffentliche Veranstaltungen', 77.0, 215.0], ['n.a.', 471.0, 488.0], ['82', 574.0, 584.0]]),
+            $this->row([['Programme/Projekte', 77.0, 175.0], ['-', 471.0, 475.0], ['8', 579.0, 584.0]]),
+        ]);
+
+        self::assertSame(['-', 'n.a.', '-'], array_column($this->texts($rows), 1));
     }
 
     private function item(LayoutLine $line): FlowItem

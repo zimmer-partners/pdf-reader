@@ -20,8 +20,9 @@ use PdfReader\Document\TableRow;
  * different left edges while the last segments share one right edge (labels with amounts), the first column takes all
  * first segments and their left edges are indentation levels (0 to 3), not further columns. Every other segment belongs
  * to the anchor it lies at. A mark of a missing value (MissingValueMark) that ends where amounts end, and does not
- * start where a text starts, is set at the right edge of that column of amounts like an amount. A continuation line is joined to the cell above it with the rules of a paragraph, and a
- * label that wraps above the row with its amount is joined to the label of that row.
+ * start where a text below the header starts, is set at the right edge of that column of amounts like an amount. A
+ * continuation line is joined to the cell above it with the rules of a paragraph, and a label that wraps above the row
+ * with its amount is joined to the label of that row.
  *
  * Accepted are at least three rows and two columns, with at least 60 % tabular rows, when every segment below the header
  * lies at an anchor, no row has two segments at one anchor, no column reads as running text and at least one column
@@ -195,7 +196,7 @@ final class TableBuilder
         }
 
         $labelIndents = $this->labelIndents($rowLines, $tabularRows, $headerRows);
-        $anchors = $this->anchors($tabularRows, $labelIndents !== null);
+        $anchors = $this->anchors($tabularRows, $labelIndents !== null, array_slice($rowLines, 0, $headerRows));
         $anchors = [...$anchors, ...($sparseColumns?->of(array_slice($rowLines, 0, $headerRows), $tabularRows, $anchors, $labelIndents !== null) ?? [])];
 
         /** @var list<?array<int, LayoutRun>> $cellsByRow row index => anchor index => segment (anchor -1 is the label column) */
@@ -466,13 +467,15 @@ final class TableBuilder
     }
 
     /**
+     * Whether the column holds amounts and, beside them, nothing but marks of missing values.
+     *
      * @param list<array<int, LayoutRun>> $rows
      */
     private function holdsOnlyAmounts(array $rows, int $anchorIndex): bool
     {
-        $cells = array_column($rows, $anchorIndex);
+        $cells = array_filter(array_column($rows, $anchorIndex), static fn(LayoutRun $cell): bool => !MissingValueMark::matches($cell->text));
 
-        return $cells !== [] && array_filter($cells, fn(LayoutRun $cell): bool => !$this->amountText->isAmount($cell->text)) === [];
+        return $cells !== [] && array_all($cells, fn(LayoutRun $cell): bool => $this->amountText->isAmount($cell->text));
     }
 
     /**
@@ -812,7 +815,7 @@ final class TableBuilder
             return null;
         }
 
-        $anchors = $this->anchors($tabularRows, true);
+        $anchors = $this->anchors($tabularRows, true, $header);
         $labelLefts = [];
         foreach (array_slice($rowLines, $headerRows) as $line) {
             if ($this->anchorOfAFirstSegment($anchors, $line->segments[0]) === null) {
@@ -858,24 +861,34 @@ final class TableBuilder
      * @param list<ColumnAnchor> $anchors
      *
      * @return ?int the index of the anchor of a later column the first segment of a row belongs to: a text at its left
-     *              edge, or an amount at its right edge; otherwise null
+     *              edge, or an amount or a mark of a missing value at its right edge; otherwise null
      */
     private function anchorOfAFirstSegment(array $anchors, LayoutRun $segment): ?int
     {
         $anchorIndex = $this->anchorAt($anchors, $segment);
 
-        return $anchorIndex !== null && $anchors[$anchorIndex]->isRightEdge === $this->amountText->isAmount($segment->text) ? $anchorIndex : null;
+        if ($anchorIndex === null) {
+            return null;
+        }
+
+        $isAmount = $this->amountText->isAmount($segment->text);
+        $belongsToTheAnchor = $anchors[$anchorIndex]->isRightEdge ? $isAmount || MissingValueMark::matches($segment->text) : !$isAmount;
+
+        return $belongsToTheAnchor ? $anchorIndex : null;
     }
 
     /**
      * @param list<TableLine> $tabularRows
+     * @param list<TableLine> $headerLines the rows that are placed by their labels
      *
      * @return list<ColumnAnchor>
      */
-    private function anchors(array $tabularRows, bool $firstSegmentIsLabel): array
+    private function anchors(array $tabularRows, bool $firstSegmentIsLabel, array $headerLines): array
     {
         [$texts, $amounts, $marks] = $this->segmentsByKind($tabularRows, $firstSegmentIsLabel);
-        $textRuns = array_column($texts, 0);
+        // A header label says nothing about the alignment of the cells below it.
+        $textsBelowTheHeader = array_filter($texts, static fn(array $text): bool => !in_array($tabularRows[$text[1]], $headerLines, true));
+        $textRuns = array_column($textsBelowTheHeader, 0);
         $amountRights = array_map(static fn(array $amount): float => $amount[0]->right, $amounts);
 
         foreach ($marks as $mark) {
@@ -929,7 +942,7 @@ final class TableBuilder
      * starts belongs to the left-aligned column of that text.
      *
      * @param list<float>     $amountRights
-     * @param list<LayoutRun> $texts        without the marks
+     * @param list<LayoutRun> $texts        of the rows below the header, without the marks
      */
     private function isAMarkOfAColumnOfAmounts(LayoutRun $mark, array $amountRights, array $texts): bool
     {
@@ -1130,10 +1143,10 @@ final class TableBuilder
         foreach ($columns as $anchorIndex) {
             $maxLengthOfText = in_array($anchorIndex, $joinedColumnsOfAmounts, true) ? self::MAX_MEAN_LENGTH_OF_SHORT_CELLS : 0;
             $cells = array_column($bodyRows, $anchorIndex);
-            // A mark of a missing value does not take the right alignment from a column of amounts.
+            // A mark of a missing value or a bound ("<-100.0%") does not take the right alignment from a column of amounts.
             $holdsAnAmount = array_any($cells, fn(LayoutRun $cell): bool => $this->amountText->isAmount($cell->text));
             $otherCells = array_filter($cells, fn(LayoutRun $cell): bool => !$this->amountText->isAmount($cell->text)
-                && !($holdsAnAmount && MissingValueMark::matches($cell->text))
+                && !($holdsAnAmount && (MissingValueMark::matches($cell->text) || MissingValueMark::isBoundOfAPercentage($cell->text)))
                 && mb_strlen($cell->text) > $maxLengthOfText);
 
             $alignments[$anchorIndex] = $cells !== [] && $otherCells === [] ? CellAlignment::Right : CellAlignment::Left;
