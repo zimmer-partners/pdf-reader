@@ -74,6 +74,8 @@ Release 4.0.0 (2026-12-16, tagged locally; push only after an explicit yes): par
 
 Release 4.1.0 (2026-12-16, tagged locally; push only after an explicit yes): `ReferenceRule` and `Conventions::$referenceRules`, so a project can link several kinds of references to different URL shapes (bs-docs: document and business numbers); spec and plan `2026-12-16-reference-rules`. Without rules nothing changes (HTML and Markdown of 8 and 166 documents byte-identical; profile version 16 and `CacheKey::FORMAT_VERSION` 21 unchanged). Rule patterns are checked more strictly than `referencePattern` (no `\Q`, `\K`, `(*`, `_rule<n>`). Open: `referencePattern` itself still accepts those, as in 4.0.0. bs-docs runs on 4.1.0 on its `develop` since session 9 (2026-12-16; not released there). Seen on the way: a label wrapped above the line with its values is two table rows (26.0543.01), and footnotes of the form "n)" are still not read (24.1692.01, example 3 of part 5). Next: to decide (release of bs-docs, part 7, or these weaknesses).
 
+Part 7 (decided 2026-12-16): no profile of its own; small and sparse tables are read by the standard profile (spec `docs/superpowers/specs/2026-12-16-part-7-small-and-sparse-tables-design.md`). Next: step 7-1 (sparse columns).
+
 ## Package
 
 - Composer package: `zimmer.partners/pdf-reader`, namespace `PdfReader\`
