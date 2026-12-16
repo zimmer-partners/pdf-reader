@@ -13,6 +13,9 @@ final readonly class ReferenceRule
 {
     /**
      * @param string $pattern     a regular expression without delimiters, with the limits of `Conventions::$referencePattern`
+     *                            and more: no `_rule<number>`, no quoting with `\Q`, no `(*` (backtracking verbs; in a
+     *                            class write `[*(]`), and it has to compile on its own (parentheses of a class or of a
+     *                            comment of the extended mode do not count)
      * @param string $urlTemplate the URL of a reference, with `{number}` where the match goes
      *
      * @throws InvalidArgumentException when the pattern cannot be used or the template has no `{number}`

@@ -60,7 +60,7 @@ final readonly class InlineSpanBuilder
         }
 
         foreach ($conventions->referenceRules as $index => $rule) {
-            $alternatives[] = '(?<rule' . $index . '>' . $rule->pattern . ')';
+            $alternatives[] = '(?<_rule' . $index . '>' . $rule->pattern . ')';
         }
 
         // J: rules may use the same names for groups of their own.
@@ -260,8 +260,8 @@ final readonly class InlineSpanBuilder
     private function referenceOf(array $match): array
     {
         foreach ($this->conventions->referenceRules as $index => $rule) {
-            if ($match['rule' . $index][0] !== null) {
-                return [$match['rule' . $index][0], $rule->urlTemplate];
+            if ($match['_rule' . $index][0] !== null) {
+                return [$match['_rule' . $index][0], $rule->urlTemplate];
             }
         }
 

@@ -160,7 +160,7 @@ final class ConventionsTest extends TestCase
 
     public function testAReferenceRuleIsCheckedLikeTheReferencePattern(): void
     {
-        foreach ([['(unbalanced', '/{number}'], ['(?<rule0>x)', '/{number}'], ['(?<reference>x)', '/{number}'], ['(?&rule1)', '/{number}'], ['\d*', '/{number}'], ['a~b', '/{number}'], ['\d{4}', '/read'], ['', '/{number}'], ["\\d\xB1", '/{number}']] as [$pattern, $template]) {
+        foreach ([['(unbalanced', '/{number}'], ['(?<_rule0>x)', '/{number}'], ['(?<reference>x)', '/{number}'], ['(?&_rule1)', '/{number}'], ['\d*', '/{number}'], ['a~b', '/{number}'], ['\d{4}', '/read'], ['', '/{number}'], ["\\d\xB1", '/{number}']] as [$pattern, $template]) {
             try {
                 new ReferenceRule($pattern, $template);
                 self::fail('accepted: ' . $pattern . ' ' . $template);
@@ -191,5 +191,64 @@ final class ConventionsTest extends TestCase
             (new Conventions(referenceRules: [new ReferenceRule('\d{4}', '/a/{number}')]))->fingerprint(),
             (new Conventions(referenceRules: [new ReferenceRule('\d{4}', '/b/{number}')]))->fingerprint(),
         );
+    }
+
+    public function testReferenceRulesMustBeAList(): void
+    {
+        foreach ([['a-b' => new ReferenceRule('\d{4}', '/{number}')], [1 => new ReferenceRule('\d{4}', '/{number}')]] as $rules) {
+            try {
+                new Conventions(referenceRules: $rules);
+                self::fail('accepted keys: ' . implode(', ', array_keys($rules)));
+            } catch (InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function testTheReferencePatternKeepsTheGroupNamesItHadWithoutRules(): void
+    {
+        self::assertSame('(?<rule0>x)', (new Conventions(referencePattern: '(?<rule0>x)', referenceUrlTemplate: '/{number}'))->referencePattern);
+        self::assertSame('(?<_rule0>x)', (new Conventions(referencePattern: '(?<_rule0>x)', referenceUrlTemplate: '/{number}'))->referencePattern);
+        self::assertCount(1, (new Conventions(referencePattern: '(?<rule0>x)', referenceUrlTemplate: '/{number}', referenceRules: [new ReferenceRule('(?<rule0>y)', '/{number}')]))->referenceRules);
+    }
+
+    public function testTheReferencePatternMayNotNameAGroupOfTheRulesWhenThereAreRules(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new Conventions(referencePattern: '(?<_rule0>x)', referenceUrlTemplate: '/{number}', referenceRules: [new ReferenceRule('y', '/{number}')]);
+    }
+
+    #[DataProvider('patternsThatReachBeyondTheirRule')]
+    public function testAReferenceRuleRefusesAPatternThatReachesBeyondItself(string $pattern): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new ReferenceRule($pattern, '/{number}');
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function patternsThatReachBeyondTheirRule(): iterable
+    {
+        yield 'quoting that hides parentheses' => ['\Q(\E)|y(\Q)\E'];
+        yield 'quoting' => ['\Qa.b\E'];
+        yield 'commit verb' => ['\d(*COMMIT)x'];
+        yield 'skip verb after an escaped backslash' => ['a\\\\(*SKIP)b'];
+        yield 'comments of the extended mode that hide parentheses' => ["a(?x)#(\n)|b((?x)#)\n"];
+        yield 'classes that hide parentheses' => ['[](])[](]|y([](][])][])][])]'];
+    }
+
+    public function testAReferenceRuleTakesWhatOnlyLooksLikeAVerbOrQuoting(): void
+    {
+        self::assertSame('a\(*b\\\\Q', (new ReferenceRule('a\(*b\\\\Q', '/{number}'))->pattern);
+        self::assertSame("(?x) \\d{4} # year\n", (new ReferenceRule("(?x) \\d{4} # year\n", '/{number}'))->pattern);
+    }
+
+    public function testTheReferencePatternStillTakesQuotingAndVerbs(): void
+    {
+        self::assertSame('\Qa.b\E', (new Conventions(referencePattern: '\Qa.b\E', referenceUrlTemplate: '/{number}'))->referencePattern);
+        self::assertSame('a(*SKIP)b', (new Conventions(referencePattern: 'a(*SKIP)b', referenceUrlTemplate: '/{number}'))->referencePattern);
     }
 }

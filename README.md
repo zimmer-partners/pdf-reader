@@ -75,7 +75,7 @@ $profile = Profile::standard(new Conventions(
 ));
 ```
 
-**Several kinds of references.** Where references of different kinds link to URLs of different shapes, give one `ReferenceRule` per kind (a pattern is checked like `referencePattern`):
+**Several kinds of references.** Where references of different kinds link to URLs of different shapes, give one `ReferenceRule` per kind (a pattern is checked like `referencePattern`, and more strictly: it may not contain `_rule<number>`, `\Q` or a backtracking verb `(*`, and it has to compile on its own, so that no parenthesis hidden in a class or in a `(?x)` comment leaves its rule). The rules are a list, without keys of their own. With rules, `referencePattern` may not name a group `_rule<number>` either.
 
 ```php
 use PdfReader\Profile\ReferenceRule;

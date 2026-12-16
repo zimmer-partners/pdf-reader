@@ -37,7 +37,7 @@ final readonly class Conventions
      * @param bool         $bracketedAmountsAreNegative whether an amount in brackets ("(1,5)") is a negative number; by default it is a former value and has no number value
      * @param ?string      $referencePattern     a project reference in the text, for example a business number that links to its page; written like the business number pattern (no group named marker, web, doiReference, doi, email or reference, no call of a group by name or number, no `~`, no match of the empty text)
      * @param ?string      $referenceUrlTemplate the URL of a reference, with `{number}` where the match goes; set together with the pattern or not at all
-     * @param list<ReferenceRule> $referenceRules further kinds of references, each with its own URL; they are tried after referencePattern, in the order of the list, and at the same place the first that matches wins
+     * @param list<ReferenceRule> $referenceRules further kinds of references, each with its own URL; they are tried after referencePattern, in the order of the list, and at the same place the first that matches wins; with rules, referencePattern may not name a group `_rule<number>`
      *
      * @throws InvalidArgumentException when a value is empty, a separator is not one character or the business number
      *                                  pattern is not a valid regular expression
@@ -75,6 +75,7 @@ final readonly class Conventions
         $this->checkWords($pageNumberDashes, 'pageNumberDashes');
         $this->checkReference($referencePattern, $referenceUrlTemplate);
         $this->check(self::areReferenceRules($referenceRules), 'referenceRules');
+        $this->check($referenceRules === [] || $referencePattern === null || !self::namesRuleGroup($referencePattern), 'referencePattern');
         $this->check(self::compilesTogether($referencePattern, $referenceRules), 'referenceRules');
         $this->check(array_filter($pageReferencePatterns, static fn(string $pattern): bool => $pattern === '') === [], 'pageReferencePatterns');
         $this->check(array_filter($pageReferencePatterns, static fn(string $pattern): bool => !self::isUsablePageReference($pattern)) === [], 'pageReferencePatterns');
@@ -220,7 +221,29 @@ final readonly class Conventions
     /** @internal for ReferenceRule */
     public static function isUsableReference(string $pattern, string $template): bool
     {
-        return self::isUtf8([$pattern, $template]) && self::isUsableReferencePattern($pattern) && str_contains($template, '{number}');
+        return self::isUtf8([$pattern, $template])
+            && self::isUsableReferencePattern($pattern)
+            && self::staysWithinItsRule($pattern)
+            && str_contains($template, '{number}');
+    }
+
+    /**
+     * What a rule may not do on top of the limits of the reference pattern, which keeps those of 4.0.0: name a group of
+     * the rules, quote with `\Q` or steer the backtracking of the other alternatives with a verb (`(*`). A pattern must
+     * also compile without the group around it: only then are its parentheses, as PCRE reads them (in classes and in
+     * comments of the extended mode, too), its own.
+     */
+    private static function staysWithinItsRule(string $pattern): bool
+    {
+        $quotes = preg_match('/(?<!\\\\)(?:\\\\\\\\)*\\\\Q/', $pattern) === 1;
+        $usesVerb = preg_match('/(?<!\\\\)(?:\\\\\\\\)*\\(\\*/', $pattern) === 1;
+
+        return !self::namesRuleGroup($pattern) && !$quotes && !$usesVerb && @preg_match('~' . $pattern . '~u', '') !== false;
+    }
+
+    private static function namesRuleGroup(string $pattern): bool
+    {
+        return preg_match('/_rule\d/', $pattern) === 1;
     }
 
     private static function isUsableReferencePattern(string $pattern): bool
@@ -229,13 +252,14 @@ final readonly class Conventions
     }
 
     /**
-     * The docblock of the constructor cannot keep a caller from passing something else.
+     * The docblock of the constructor cannot keep a caller from passing something else, or keys that are no list (their
+     * names would break the group names of the builder).
      *
      * @param array<mixed> $values
      */
     private static function areReferenceRules(array $values): bool
     {
-        return array_filter($values, static fn(mixed $value): bool => !$value instanceof ReferenceRule) === [];
+        return array_is_list($values) && array_filter($values, static fn(mixed $value): bool => !$value instanceof ReferenceRule) === [];
     }
 
     /**
@@ -267,8 +291,8 @@ final readonly class Conventions
      */
     private static function reachesIntoTheBuilder(string $pattern): bool
     {
-        $namesBuilderGroup = preg_match('/\(\?(?:P?<|\')(?:marker|web|doiReference|doi|email|reference|rule\d+)[>\']/', $pattern) === 1;
-        $callsBuilderGroup = preg_match('/\(\?(?:P=|P>|&)(?:marker|web|doiReference|doi|email|reference|rule\d+)\b/', $pattern) === 1
+        $namesBuilderGroup = preg_match('/\(\?(?:P?<|\')(?:marker|web|doiReference|doi|email|reference)[>\']/', $pattern) === 1;
+        $callsBuilderGroup = preg_match('/\(\?(?:P=|P>|&)(?:marker|web|doiReference|doi|email|reference)\b/', $pattern) === 1
             || preg_match('/\(\?(?:R|[+-]?\d+)\)/', $pattern) === 1;
         $matchesNothing = preg_match('/^(?:' . $pattern . ')$/u', '') === 1;
 
