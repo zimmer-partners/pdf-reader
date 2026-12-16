@@ -58,7 +58,7 @@ Words are quoted, so they may contain characters of regular expressions. An inva
 
 **Cache version.** With the default conventions the profile version is `16`; with other conventions it is `16+<fingerprint>`, so cached results of different conventions never mix. A project that builds a profile by hand gives it its own version (see `Profile::withIdentity()`).
 
-Three further parameters are off by default:
+Four further parameters are off by default:
 
 | Parameter | Meaning |
 | --- | --- |
@@ -145,7 +145,7 @@ Compare two states of the reading on your own documents with the corpus tool: `b
 | `page` | a page reference (only with `Conventions::$pageReferencePatterns`) | the printed page |
 | `bold`, `italic` | part of a table cell in another style than the rest | none |
 
-A renderer ignores kinds it does not know. Spans do not overlap partly; only `bold` and `italic` may contain other spans or lie inside them. Headings, tables of contents and hints have no spans. The links are found at the end of the pipeline, so a `Document` that you build yourself shows links and footnotes only where you pass `spans` to `TextBlock` and `TableCell`.
+A renderer ignores kinds it does not know; `fromArray()` refuses raw data with a kind it does not know. Spans do not overlap partly; only `bold` and `italic` may contain other spans or lie inside them. Every block with a text and every cell has the key `spans` in the raw data; for headings and tables of contents the list is empty (tables and hints themselves have no key). Spans, `rowHeaderColumn`, `columnKinds`, `colspan` and `value` are set by the last steps of the pipeline, **after your stages, and replace what a stage has set** (a cell keeps only its bold and italic spans). The links are found at the end of the pipeline, so a `Document` that you build yourself shows links and footnotes only where you pass `spans` to `TextBlock` and `TableCell`.
 
 **Pages.** `pdfPage` (from 1) is the page where a block starts, `printedPage` the number that page prints (a string; absent where it prints none). Plain text read without a layout has neither. A figure or graphic hint keeps its page in `pdfPage`, too.
 
@@ -166,7 +166,7 @@ final class ProtocolHeaderStage implements StructureStage
     {
         $items = array_map(
             static fn(FlowItem $item): FlowItem => $item->block?->kind === BlockKind::Paragraph && str_starts_with($item->block->text, 'Protokoll der Sitzung')
-                ? FlowItem::ofBlock(TextBlock::custom('protocol-header', $item->block->text, $item->block->spans, ['role' => 'header']), $item->pageIndex, $item->pageHeight, printedPage: $item->printedPage)
+                ? FlowItem::ofBlock(TextBlock::custom('protocol-header', $item->block->text, [], ['role' => 'header']), $item->pageIndex, $item->pageHeight, $item->bounds())
                 : $item,
             $draft->items,
         );
@@ -187,6 +187,8 @@ Release 4.0.0 is a major release: the raw data have a new shape (schema 2) and s
 - The text of blocks and cells holds no footnote marker characters any more; footnotes are `spans`. `FootnoteMarker` stays public for stage authors, because the text inside the pipeline still carries the markers.
 - A figure or graphic hint has no `number` any more; its page is `pdfPage`.
 - `BlockKind` has a ninth case, `Custom`: a `match` over all kinds needs an arm for it.
+- The renderers no longer find links or footnote markers in a text. A `Document` that you build or change yourself needs `spans`; a `FootnoteMarker` left in such a text is written out as it is (as private use characters).
+- `TableCell::isEmpty()` is false for a cell without text that holds a footnote span.
 - A table built by hand (`TextBlock::table()`) has no row headers in HTML until it carries `rowHeaderColumn`.
 - A stored `Document` of schema 1 is refused by `fromArray()`.
 
@@ -351,7 +353,7 @@ composer corpus -- frames [A] [--frames FILE]
 - `cells [A] [--cells FILE]` scores the tables of text cells of a snapshot against the hand-checked reference (`tests/Corpus/textcells.tsv`; `tests/Corpus/textcells-bsdocs.tsv` needs the store of bs-docs): per page the size of the table and the number of right cells.
 - `columns [A] [--columns FILE]` scores the column analysis of a snapshot against the hand-checked reference of columns (`tests/Corpus/columns.tsv`, one line per page with the expected number of columns, `table` or `spread`): per page expected and measured, and the summary `pages right: n/N` with the count of unclear regions. The snapshot needs `<id>.columns.json` (made by `run`).
 - `diff` does not count changes of list levels alone: a document whose blocks differ only in the level of list items is summarised as unchanged. Compare the levels byte for byte (`cmp` of the snapshot `.txt` files) when a change touches lists.
-- `pages [A] [--pages FILE]` scores the page numbers of a snapshot (the worker writes `<id>.pages.json` per document for every git state that has the page number analysis: the page numbers found and the header and footer lines that stay in the text, per page) against the hand-checked reference of pages (`tests/Corpus/pages.tsv`: document id, PDF page, expected, note; expected is the printed number, `-` for a page without one, or `a+b` for the two numbers of a double-page spread, with `-` for a half without a number: `-+1`, `2+-`, `-+-`; the analysis must then find no number on that half): per page expected and measured, the summary `pages right: n/N` and the count of header and footer lines left in the text per document.
+- `pages [A] [--pages FILE]` scores the page numbers of a snapshot (the worker writes `<id>.pages.json` per document for every git state that has the page number analysis and the text frames, from release 2.1.0: the page numbers found and the header and footer lines that stay in the text, per page) against the hand-checked reference of pages (`tests/Corpus/pages.tsv`: document id, PDF page, expected, note; expected is the printed number, `-` for a page without one, or `a+b` for the two numbers of a double-page spread, with `-` for a half without a number: `-+1`, `2+-`, `-+-`; the analysis must then find no number on that half): per page expected and measured, the summary `pages right: n/N` and the count of header and footer lines left in the text per document.
 - `frames [A] [--frames FILE]` scores the text frames of a snapshot (the worker writes `<id>.frames.json` per document for every git state that has the text frames: per page the frame measured on the page itself in per mille of the page height (none for a page with little body text, which takes the frame of the document), and whether text stands in the header zone, in the footer zone and in a footnote area) against the hand-checked reference of frames (`tests/Corpus/frames.tsv`: document id, PDF page, frame, header, footer, footnotes, note; the frame is `top-bottom` in per mille of the page height, the top edge of the text and the bottom edge of the text including its footnotes, or `-` for a page without a frame of its own (cover, letter head, a page with little body text; the edges are then not compared); the three flags are `y` or `n`): per page expected and measured, wrong pages marked `*`, and the summary `pages right: n/N` with the number of right frames, headers, footers and footnote areas. Edges count as equal within 15 per mille of the page height (about one and a half body lines).
 
 Options of every command: `--manifest FILE` (default `tests/Corpus/manifest.tsv`), `--store DIR` (default `var/corpus`), `--sources FILE`, `--worker FILE`, `--project DIR` (the git repository whose states `run` compares, default the current directory).
