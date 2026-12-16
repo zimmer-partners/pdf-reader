@@ -702,6 +702,65 @@ final class TableBuilderTest extends TestCase
         return TableLine::continuation(0, $this->item(LayoutBuilder::lineWithRuns($runs, 200.0)));
     }
 
+    /** The transfers of bl-afp-2027-2030, page 141: only one row has an account number under "Kt.". */
+    public function testASingleCellBelowItsHeaderLabelIsAColumn(): void
+    {
+        $rows = $this->build([
+            $this->row([['Kt.', 283.0, 298.0, true], ['R 2025', 331.0, 367.0, true], ['B 2026', 395.0, 431.0, true]]),
+            $this->row([['Beitrag Archiv ehem. Fürstbistum', 85.0, 255.0], ['36', 283.0, 296.0], ['0.100', 336.0, 367.0], ['0.100', 400.0, 431.0]]),
+            $this->row([['Total Transferaufwand', 85.0, 201.0, true], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true]]),
+            $this->row([['Total Transferertrag', 85.0, 186.0, true], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true]]),
+        ]);
+
+        self::assertSame(['Beitrag Archiv ehem. Fürstbistum', '36', '0.100', '0.100'], $this->texts($rows)[1]);
+        self::assertSame(['Total Transferaufwand', '', '0.100', '0.100'], $this->texts($rows)[2]);
+    }
+
+    /** The school classes of bs-budget-2027, page 80: one number under each "Ist", the other rows have a dash. */
+    public function testASingleNumberAboveDashesInTheSamePositionIsAColumn(): void
+    {
+        $rows = $this->build([
+            $this->row([['2024', 457.0, 475.0], ['2025', 512.0, 530.0], ['2026', 566.0, 584.0], ['2027', 621.0, 639.0]]),
+            $this->row([['Einheit', 374.0, 399.0], ['Ist', 466.0, 475.0], ['Ist', 521.0, 530.0], ['Prognose', 549.0, 584.0], ['Prognose', 604.0, 639.0]]),
+            $this->row([['Schulklassen', 77.0, 137.0], ['Anz.', 374.0, 395.0], ['304', 459.0, 475.0], ['408', 514.0, 530.0], ['310', 568.0, 584.0], ['310', 623.0, 639.0]]),
+            $this->row([['Schulklassen mit Vermittlungsangebot', 77.0, 256.0], ['Anz.', 374.0, 395.0], ['-', 471.0, 475.0], ['181', 568.0, 584.0], ['181', 623.0, 639.0]]),
+            $this->row([['Vermittlungsaufwand Schulklassen BS', 77.0, 255.0], ['Fr.', 374.0, 386.0], ['-', 471.0, 475.0], ['22’000', 554.0, 584.0], ['22’000', 609.0, 639.0]]),
+        ]);
+
+        self::assertSame(['Schulklassen', 'Anz.', '304', '408', '310', '310'], $this->texts($rows)[2]);
+        self::assertSame(['Schulklassen mit Vermittlungsangebot', 'Anz.', '-', '', '181', '181'], $this->texts($rows)[3]);
+    }
+
+    public function testASingleCellWithoutAHeaderLabelOverItIsNoColumn(): void
+    {
+        self::assertNull($this->builder()->build([
+            $this->row([['R 2025', 331.0, 367.0, true], ['B 2026', 395.0, 431.0, true]]),
+            $this->row([['Beitrag Archiv ehem. Fürstbistum', 85.0, 255.0], ['36', 283.0, 296.0], ['0.100', 336.0, 367.0], ['0.100', 400.0, 431.0]]),
+            $this->row([['Total Transferaufwand', 85.0, 201.0, true], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true]]),
+            $this->row([['Total Transferertrag', 85.0, 186.0, true], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true]]),
+        ]));
+    }
+
+    public function testASingleCellUnderALabelThatAlsoCoversOtherTextIsNoColumn(): void
+    {
+        self::assertNull($this->builder()->build([
+            $this->row([['Kontogruppe', 256.0, 298.0, true], ['R 2025', 331.0, 367.0, true], ['B 2026', 395.0, 431.0, true]]),
+            $this->row([['Beitrag Archiv', 85.0, 160.0], ['36', 283.0, 296.0], ['0.100', 336.0, 367.0], ['0.100', 400.0, 431.0]]),
+            $this->row([['Total Aufwand', 85.0, 160.0, true], ['netto', 262.0, 290.0], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true]]),
+            $this->row([['Total Ertrag', 85.0, 160.0, true], ['netto', 262.0, 290.0], ['0.100', 336.0, 367.0, true], ['0.100', 400.0, 431.0, true]]),
+        ]));
+    }
+
+    public function testASingleLongTextUnderALabelIsNoColumn(): void
+    {
+        self::assertNull($this->builder()->build([
+            $this->row([['Bemerkung', 250.0, 310.0, true], ['R 2025', 431.0, 467.0, true], ['B 2026', 495.0, 531.0, true]]),
+            $this->row([['Beitrag Archiv', 85.0, 160.0], ['läuft mit dem Ende des Jahres aus', 250.0, 400.0], ['0.100', 436.0, 467.0], ['0.100', 500.0, 531.0]]),
+            $this->row([['Total Aufwand', 85.0, 160.0, true], ['0.100', 436.0, 467.0, true], ['0.100', 500.0, 531.0, true]]),
+            $this->row([['Total Ertrag', 85.0, 160.0, true], ['0.100', 436.0, 467.0, true], ['0.100', 500.0, 531.0, true]]),
+        ]));
+    }
+
     /** The top of the income statement of bs-budget-2027, page 103: two header rows, only one label of them bold. */
     public function testEveryLeadingRowOfLabelsAboveAmountsIsAHeaderRow(): void
     {

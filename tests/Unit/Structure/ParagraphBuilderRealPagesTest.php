@@ -8,6 +8,7 @@ use PdfReader\Document\TextBlock;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
+use PdfReader\Structure\TableDetector;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -57,7 +58,8 @@ final class ParagraphBuilderRealPagesTest extends TestCase
     public function testARegularLineCutIntoColumnsDoesNotEndAtTheDistanceOfARowOfColumnHeadings(): void
     {
         // bs-budget-2027, page 355: the column headings of a table, not bold, with "Beitrags-" and "periode" on two lines.
-        $texts = $this->textsOf('bs-budget-2027-p355');
+        // The standard profile reads this page as tables, so the lines only reach ParagraphBuilder without TableDetector.
+        $texts = $this->textsOf('bs-budget-2027-p355', profile: Profile::standard()->withoutStage(TableDetector::class));
 
         self::assertNotEmpty(array_filter($texts, static fn(string $text): bool => str_contains($text, 'nicht Beitragsperiode summe')));
     }
@@ -76,10 +78,10 @@ final class ParagraphBuilderRealPagesTest extends TestCase
     /**
      * @return list<string> the texts of the blocks
      */
-    private function textsOf(string $fixture, string $directory = 'page-breaks'): array
+    private function textsOf(string $fixture, string $directory = 'page-breaks', ?Profile $profile = null): array
     {
         $layout = new PopplerXmlLayoutReader()->read((string) file_get_contents(__DIR__ . '/../../fixtures/layout/' . $directory . '/' . $fixture . '.xml'));
-        $document = DocumentStructurer::forProfile(Profile::standard())->structure($layout);
+        $document = DocumentStructurer::forProfile($profile ?? Profile::standard())->structure($layout);
 
         return array_values(array_map(static fn(TextBlock $block): string => $block->text, $document->blocks));
     }

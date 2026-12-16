@@ -15,7 +15,8 @@ use PdfReader\Document\TableRow;
  * Turns the lines of a table candidate into rows and cells, or refuses them when the columns are not clear.
  *
  * Column anchors: the left edges of the segments of the tabular rows, and for amounts their right edges, each clustered
- * within 3 pt (4.5 px); an anchor must carry segments of at least two rows. When the first segments of the rows start at
+ * within 3 pt (4.5 px); an anchor must carry segments of at least two rows. Only when a candidate is
+ * refused for that, it is built again with the columns of single cells below a header label (SparseColumnAnchors). When the first segments of the rows start at
  * different left edges while the last segments share one right edge (labels with amounts), the first column takes all
  * first segments and their left edges are indentation levels (0 to 3), not further columns. Every other segment belongs
  * to the anchor it lies at. A continuation line is joined to the cell above it with the rules of a paragraph, and a
@@ -55,12 +56,14 @@ final class TableBuilder
     private readonly AmountText $amountText;
     private readonly AccountNumberColumn $accountNumbers;
     private readonly TableHeader $header;
+    private readonly SparseColumnAnchors $sparseColumns;
 
     public function __construct(LineJoiner $lineJoiner, Conventions $conventions = new Conventions())
     {
         $this->amountText = new AmountText($conventions);
         $this->accountNumbers = new AccountNumberColumn();
         $this->header = new TableHeader($this->amountText, $lineJoiner);
+        $this->sparseColumns = new SparseColumnAnchors($this->amountText);
     }
 
     /**
@@ -84,10 +87,27 @@ final class TableBuilder
         $isBoldWithoutLabelRows = $labelRows === 0 && $this->isBold($rowLines[0]);
         $isBoldRowOfFigures = $isBoldWithoutLabelRows && array_any($rowLines[0]->segments, fn(LayoutRun $segment): bool => $this->isValue($segment->text));
 
-        // As many rows as can be placed by their labels; the rows below them must line up.
-        for ($placedRows = $isBoldWithoutLabelRows ? 1 : $labelRows; $placedRows >= 0; --$placedRows) {
-            $rows = $this->buildWithTabLettersOverReferences($lines, $placedRows, $isBoldRowOfFigures)
-                ?? $this->buildWithPlacedRows($lines, $rowLines, $tabularRows, $placedRows, $isBoldRowOfFigures);
+        $mostPlacedRows = $isBoldWithoutLabelRows ? 1 : $labelRows;
+
+        // Columns of a single cell need a header label, so the second attempt places at least one row.
+        return $this->buildPlacingRows($lines, $rowLines, $tabularRows, $mostPlacedRows, 0, $isBoldRowOfFigures, null)
+            ?? $this->buildPlacingRows($lines, $rowLines, $tabularRows, $mostPlacedRows, 1, $isBoldRowOfFigures, $this->sparseColumns);
+    }
+
+    /**
+     * As many rows as can be placed by their labels; the rows below them must line up.
+     *
+     * @param non-empty-list<TableLine> $lines
+     * @param non-empty-list<TableLine> $rowLines
+     * @param list<TableLine>           $tabularRows
+     *
+     * @return ?non-empty-list<TableRow>
+     */
+    private function buildPlacingRows(array $lines, array $rowLines, array $tabularRows, int $mostPlacedRows, int $fewestPlacedRows, bool $isFirstRowOfFigures, ?SparseColumnAnchors $sparseColumns): ?array
+    {
+        for ($placedRows = $mostPlacedRows; $placedRows >= $fewestPlacedRows; --$placedRows) {
+            $rows = $this->buildWithTabLettersOverReferences($lines, $placedRows, $isFirstRowOfFigures, $sparseColumns)
+                ?? $this->buildWithPlacedRows($lines, $rowLines, $tabularRows, $placedRows, $isFirstRowOfFigures, [], $sparseColumns);
 
             if ($rows !== null) {
                 return $rows;
@@ -105,7 +125,7 @@ final class TableBuilder
      *
      * @return ?non-empty-list<TableRow> null when no letter stands over the references or the attempt fails
      */
-    private function buildWithTabLettersOverReferences(array $lines, int $headerRows, bool $isFirstRowOfFigures): ?array
+    private function buildWithTabLettersOverReferences(array $lines, int $headerRows, bool $isFirstRowOfFigures, ?SparseColumnAnchors $sparseColumns): ?array
     {
         $extents = array_filter(array_map(static fn(TableLine $line): ?array => $line->marginReferenceExtent(), $lines));
 
@@ -145,7 +165,7 @@ final class TableBuilder
         \assert($rowLines !== []);
         $tabularRows = array_values(array_filter($rowLines, static fn(TableLine $line): bool => $line->isTabularRow()));
 
-        return $this->buildWithPlacedRows($lines, $rowLines, $tabularRows, $headerRows, $isFirstRowOfFigures, $tabLetters);
+        return $this->buildWithPlacedRows($lines, $rowLines, $tabularRows, $headerRows, $isFirstRowOfFigures, $tabLetters, $sparseColumns);
     }
 
     /**
@@ -155,10 +175,11 @@ final class TableBuilder
      * @param int                       $headerRows   the leading rows that are placed by their labels, not at anchors
      * @param bool                      $isFirstRowOfFigures whether the one row placed is a bold row of figures
      * @param array<int, string>        $tabLetters          header row index => the tab letter taken off it, which heads the references
+     * @param ?SparseColumnAnchors      $sparseColumns       adds the columns of single cells, null for the first attempt
      *
      * @return ?non-empty-list<TableRow>
      */
-    private function buildWithPlacedRows(array $lines, array $rowLines, array $tabularRows, int $headerRows, bool $isFirstRowOfFigures, array $tabLetters = []): ?array
+    private function buildWithPlacedRows(array $lines, array $rowLines, array $tabularRows, int $headerRows, bool $isFirstRowOfFigures, array $tabLetters, ?SparseColumnAnchors $sparseColumns): ?array
     {
         // A bold first row with further lines is a header or nothing.
         if ($headerRows === 0 && $this->isBold($rowLines[0]) && $this->hasContinuations($lines)) {
@@ -167,6 +188,7 @@ final class TableBuilder
 
         $labelIndents = $this->labelIndents($rowLines, $tabularRows, $headerRows);
         $anchors = $this->anchors($tabularRows, $labelIndents !== null);
+        $anchors = [...$anchors, ...($sparseColumns?->of(array_slice($rowLines, 0, $headerRows), $tabularRows, $anchors, $labelIndents !== null) ?? [])];
 
         /** @var list<?array<int, LayoutRun>> $cellsByRow row index => anchor index => segment (anchor -1 is the label column) */
         $cellsByRow = [];
