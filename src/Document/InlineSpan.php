@@ -97,10 +97,11 @@ final readonly class InlineSpan
                 array_pop($open);
             }
 
-            $outer = $open === [] ? null : $open[array_key_last($open)];
-
-            if ($outer !== null && ($span->end > $outer->end || !($outer->kind->isEmphasis() || $span->kind->isEmphasis()))) {
-                return false;
+            // Against every span that is still open: a footnote marker inside bold inside a link is inside the link too.
+            foreach ($open as $outer) {
+                if ($span->end > $outer->end || !($outer->kind->isEmphasis() || $span->kind->isEmphasis())) {
+                    return false;
+                }
             }
 
             $open[] = $span;

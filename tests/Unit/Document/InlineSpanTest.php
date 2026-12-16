@@ -189,4 +189,17 @@ final class InlineSpanTest extends TestCase
 
         self::assertEquals($cell, TableCell::fromArray($cell->toArray()));
     }
+
+    public function testNothingButEmphasisMayLieInsideALinkAtAnyDepth(): void
+    {
+        $text = 'abcdefghij more';
+        $spans = [
+            new InlineSpan(0, 10, InlineSpanKind::Url, 'https://x'),
+            new InlineSpan(2, 5, InlineSpanKind::Bold),
+            new InlineSpan(3, 3, InlineSpanKind::Footnote, '1'),
+        ];
+
+        self::assertFalse(InlineSpan::areValidFor($text, $spans));
+        self::assertNull(TableCell::fromArray(array_replace((new TableCell($text))->toArray(), ['spans' => array_map(static fn(InlineSpan $span): array => $span->toArray(), $spans)])));
+    }
 }
