@@ -37,6 +37,7 @@ final readonly class Conventions
      * @param bool         $bracketedAmountsAreNegative whether an amount in brackets ("(1,5)") is a negative number; by default it is a former value and has no number value
      * @param ?string      $referencePattern     a project reference in the text, for example a business number that links to its page; written like the business number pattern (no group named marker, web, doiReference, doi, email or reference, no call of a group by name or number, no `~`, no match of the empty text)
      * @param ?string      $referenceUrlTemplate the URL of a reference, with `{number}` where the match goes; set together with the pattern or not at all
+     * @param list<ReferenceRule> $referenceRules further kinds of references, each with its own URL; they are tried after referencePattern, in the order of the list, and at the same place the first that matches wins
      *
      * @throws InvalidArgumentException when a value is empty, a separator is not one character or the business number
      *                                  pattern is not a valid regular expression
@@ -57,6 +58,7 @@ final readonly class Conventions
         public ?string $referenceUrlTemplate = null,
         public array $pageReferencePatterns = [],
         public bool $bracketedAmountsAreNegative = false,
+        public array $referenceRules = [],
     ) {
         $this->check(self::isUtf8([$pageWord, $defaultContentsTitle, $businessNumberPattern, $millionWord, ...$pageOfWords, ...$contentsTitles, ...$thousandsSeparators, ...$currencyWords, ...$currencyPrefixWords, ...$pageNumberDashes, ...$pageReferencePatterns, ...array_filter([$referencePattern, $referenceUrlTemplate], static fn(?string $value): bool => $value !== null)]), 'all words (valid UTF-8)');
         $this->check($pageWord !== '', 'pageWord');
@@ -72,6 +74,8 @@ final readonly class Conventions
         $this->check(rtrim($millionWord, '.') !== '', 'millionWord');
         $this->checkWords($pageNumberDashes, 'pageNumberDashes');
         $this->checkReference($referencePattern, $referenceUrlTemplate);
+        $this->check(self::areReferenceRules($referenceRules), 'referenceRules');
+        $this->check(self::compilesTogether($referencePattern, $referenceRules), 'referenceRules');
         $this->check(array_filter($pageReferencePatterns, static fn(string $pattern): bool => $pattern === '') === [], 'pageReferencePatterns');
         $this->check(array_filter($pageReferencePatterns, static fn(string $pattern): bool => !self::isUsablePageReference($pattern)) === [], 'pageReferencePatterns');
     }
@@ -115,6 +119,11 @@ final readonly class Conventions
         // Added in 4.0.0: left out while it has its default, so that the fingerprint of every earlier set of conventions stays the same.
         if ($values['bracketedAmountsAreNegative'] === false) {
             unset($values['bracketedAmountsAreNegative']);
+        }
+
+        // Added in 4.1.0: left out while unset, so that the fingerprint of every earlier set of conventions stays the same.
+        if ($values['referenceRules'] === []) {
+            unset($values['referenceRules']);
         }
 
         // Added after 1.3.0: left out while it has its default, so that the fingerprint of every earlier set of conventions stays the same.
@@ -204,8 +213,42 @@ final readonly class Conventions
             return;
         }
 
-        $this->check(self::isUsablePattern($pattern) && !self::reachesIntoTheBuilder($pattern), 'referencePattern');
+        $this->check(self::isUsableReferencePattern($pattern), 'referencePattern');
         $this->check(str_contains($template, '{number}'), 'referenceUrlTemplate');
+    }
+
+    /** @internal for ReferenceRule */
+    public static function isUsableReference(string $pattern, string $template): bool
+    {
+        return self::isUtf8([$pattern, $template]) && self::isUsableReferencePattern($pattern) && str_contains($template, '{number}');
+    }
+
+    private static function isUsableReferencePattern(string $pattern): bool
+    {
+        return self::isUsablePattern($pattern) && !self::reachesIntoTheBuilder($pattern);
+    }
+
+    /**
+     * The docblock of the constructor cannot keep a caller from passing something else.
+     *
+     * @param array<mixed> $values
+     */
+    private static function areReferenceRules(array $values): bool
+    {
+        return array_filter($values, static fn(mixed $value): bool => !$value instanceof ReferenceRule) === [];
+    }
+
+    /**
+     * The builder joins the reference pattern and the rules into one pattern, with groups of the same name allowed: a
+     * pattern that is usable alone can still fail there (by switching that off).
+     *
+     * @param list<ReferenceRule> $rules
+     */
+    private static function compilesTogether(?string $pattern, array $rules): bool
+    {
+        $patterns = [...($pattern === null ? [] : [$pattern]), ...array_map(static fn(ReferenceRule $rule): string => $rule->pattern, $rules)];
+
+        return @preg_match('~(?:' . implode(')|(?:', $patterns) . ')~iuJ', '') !== false;
     }
 
     /** A usable pattern with the group `page`, no tilde (the linker wraps it in `~...~iu`) and no match of the empty text. */
@@ -224,8 +267,8 @@ final readonly class Conventions
      */
     private static function reachesIntoTheBuilder(string $pattern): bool
     {
-        $namesBuilderGroup = preg_match('/\(\?(?:P?<|\')(?:marker|web|doiReference|doi|email|reference)[>\']/', $pattern) === 1;
-        $callsBuilderGroup = preg_match('/\(\?(?:P=|P>|&)(?:marker|web|doiReference|doi|email|reference)\b/', $pattern) === 1
+        $namesBuilderGroup = preg_match('/\(\?(?:P?<|\')(?:marker|web|doiReference|doi|email|reference|rule\d+)[>\']/', $pattern) === 1;
+        $callsBuilderGroup = preg_match('/\(\?(?:P=|P>|&)(?:marker|web|doiReference|doi|email|reference|rule\d+)\b/', $pattern) === 1
             || preg_match('/\(\?(?:R|[+-]?\d+)\)/', $pattern) === 1;
         $matchesNothing = preg_match('/^(?:' . $pattern . ')$/u', '') === 1;
 

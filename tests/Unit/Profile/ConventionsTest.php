@@ -6,6 +6,7 @@ namespace PdfReader\Tests\Unit\Profile;
 
 use InvalidArgumentException;
 use PdfReader\Profile\Conventions;
+use PdfReader\Profile\ReferenceRule;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -148,5 +149,47 @@ final class ConventionsTest extends TestCase
     {
         self::assertNotSame((new Conventions())->fingerprint(), (new Conventions(referencePattern: '\d{4}', referenceUrlTemplate: '/{number}'))->fingerprint());
         self::assertSame('977960279665', (new Conventions())->fingerprint());
+    }
+
+    public function testAReferenceRuleKeepsPatternAndTemplate(): void
+    {
+        $rule = new ReferenceRule('\d{2}\.\d{4}', '/{number}');
+
+        self::assertSame(['\d{2}\.\d{4}', '/{number}'], [$rule->pattern, $rule->urlTemplate]);
+    }
+
+    public function testAReferenceRuleIsCheckedLikeTheReferencePattern(): void
+    {
+        foreach ([['(unbalanced', '/{number}'], ['(?<rule0>x)', '/{number}'], ['(?<reference>x)', '/{number}'], ['(?&rule1)', '/{number}'], ['\d*', '/{number}'], ['a~b', '/{number}'], ['\d{4}', '/read'], ['', '/{number}'], ["\\d\xB1", '/{number}']] as [$pattern, $template]) {
+            try {
+                new ReferenceRule($pattern, $template);
+                self::fail('accepted: ' . $pattern . ' ' . $template);
+            } catch (InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function testReferenceRulesMustBeRules(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new Conventions(referenceRules: ['\d{4}']);
+    }
+
+    public function testReferenceRulesThatOnlyFailToCompileTogetherAreRefused(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new Conventions(referenceRules: [new ReferenceRule('A(?<n>\d)', '/a/{number}'), new ReferenceRule('(?-J)B(?<n>\d)', '/b/{number}')]);
+    }
+
+    public function testReferenceRulesChangeTheFingerprintOnlyWhenSet(): void
+    {
+        self::assertSame((new Conventions())->fingerprint(), (new Conventions(referenceRules: []))->fingerprint());
+        self::assertNotSame(
+            (new Conventions(referenceRules: [new ReferenceRule('\d{4}', '/a/{number}')]))->fingerprint(),
+            (new Conventions(referenceRules: [new ReferenceRule('\d{4}', '/b/{number}')]))->fingerprint(),
+        );
     }
 }

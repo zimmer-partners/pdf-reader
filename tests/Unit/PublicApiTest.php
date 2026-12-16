@@ -40,6 +40,7 @@ final class PublicApiTest extends TestCase
         // Profile and the stages
         'PdfReader\Profile\Profile',
         'PdfReader\Profile\Conventions',
+        'PdfReader\Profile\ReferenceRule',
         'PdfReader\Structure\StructureStage',
         'PdfReader\Structure\StructureDraft',
         'PdfReader\Structure\FlowItem',
