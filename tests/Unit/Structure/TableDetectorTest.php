@@ -975,6 +975,20 @@ final class TableDetectorTest extends TestCase
         self::assertSame('table: Konto | Kt. R 2025 | B 2026 / Total Aufwand | 0.100 | 0.100 / Total Ertrag | 0.100 | 0.100', $this->describe($result)[0]);
     }
 
+    /** bl-afp-2027-2030, page 237: the first row wraps to "(Abschr.)", which only the rows below tell apart. */
+    public function testARowCutOffAtItsWrappedLabelIsNoTableOfItsOwn(): void
+    {
+        $result = $this->detect([[
+            $this->transfersRow(['', 'Kt.', 'R 2025', 'B 2026'], 100.0, true),
+            $this->transfersRow(['', '', 'VJ abs.', 'VJ %'], 115.0, true),
+            $this->transfersRow(['CH Innovationspark', '36', '0.100', '0.100'], 115.0 + self::PITCH),
+            LayoutBuilder::line('(Abschr.)', 115.0 + self::PITCH + 15.0, left: 85.0, right: 129.0),
+            $this->transfersRow(['Verbandsbeiträge', '36', '0.100', '0.100'], 115.0 + 3 * self::PITCH),
+        ]]);
+
+        self::assertStringContainsString('CH Innovationspark (Abschr.) | 36', implode("\n", $this->describe($result)));
+    }
+
     /**
      * The transfers of bl-afp-2027-2030, page 141: only one row has an account number under "Kt.".
      *

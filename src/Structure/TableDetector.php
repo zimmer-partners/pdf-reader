@@ -204,7 +204,57 @@ final class TableDetector implements StructureStage
             }
         }
 
+        if ($this->isCutAtAWrappedLabel($items, $lines, $pitches)) {
+            return [$lines, null];
+        }
+
         return [$lines, $this->acceptedRows($this->builder->buildWithSparseColumns($lines), $isInsideARefusedCandidate)];
+    }
+
+    /**
+     * Whether the last row of the candidate wraps below it and more rows follow: the candidate was cut there (only the
+     * rows below tell the wrapped label apart), and a column of one cell would seal the stump off as a table of its own.
+     *
+     * @param list<FlowItem>            $items
+     * @param non-empty-list<TableLine> $lines
+     */
+    private function isCutAtAWrappedLabel(array $items, array $lines, LinePitches $pitches): bool
+    {
+        $row = $lines[array_key_last($lines)];
+        [$wrap, $below] = array_slice($items, $row->position + 1, 2) + [null, null];
+
+        if ($row->item->line === null || $wrap?->line === null || $below?->line === null
+            || $wrap->pageIndex !== $row->item->pageIndex || $below->pageIndex !== $row->item->pageIndex) {
+            return false;
+        }
+
+        $segments = TableLine::segmentsOf($wrap->line);
+        $distance = $wrap->line->top - $row->item->line->top;
+
+        return count($segments) === 1
+            && $distance > 0.0 && $distance <= self::MAX_CONTINUATION_DISTANCE_IN_LINE_PITCHES * $pitches->pitchFor($wrap)
+            && abs($segments[0]->left - $row->segments[0]->left) <= TableBuilder::ANCHOR_TOLERANCE
+            && $segments[0]->bold === $row->segments[0]->bold
+            && $below->line->top - $wrap->line->top <= self::MAX_ROW_DISTANCE_IN_LINE_PITCHES * $pitches->pitchFor($below)
+            && $this->isARowLike($row, TableLine::segmentsOf($below->line));
+    }
+
+    /**
+     * A row of the same table: its label at the same edge and an amount that ends where an amount of the row ends (a
+     * numbered note below a table has neither).
+     *
+     * @param non-empty-list<LayoutRun> $segments
+     */
+    private function isARowLike(TableLine $row, array $segments): bool
+    {
+        if (abs($segments[0]->left - $row->segments[0]->left) > TableBuilder::ANCHOR_TOLERANCE) {
+            return false;
+        }
+
+        $amountsOfTheRow = array_filter(array_slice($row->segments, 1), static fn(LayoutRun $segment): bool => AmountText::isNumberWithoutLetters($segment->text));
+
+        return array_any(array_slice($segments, 1), static fn(LayoutRun $segment): bool => AmountText::isNumberWithoutLetters($segment->text)
+            && array_any($amountsOfTheRow, static fn(LayoutRun $amount): bool => abs($amount->right - $segment->right) <= TableBuilder::ANCHOR_TOLERANCE));
     }
 
     /**
