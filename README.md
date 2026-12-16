@@ -58,11 +58,12 @@ Words are quoted, so they may contain characters of regular expressions. An inva
 
 **Cache version.** With the default conventions the profile version is `16`; with other conventions it is `16+<fingerprint>`, so cached results of different conventions never mix. A project that builds a profile by hand gives it its own version (see `Profile::withIdentity()`).
 
-Four further parameters are off by default:
+Five further parameters are off by default:
 
 | Parameter | Meaning |
 | --- | --- |
 | `referencePattern`, `referenceUrlTemplate` | a reference of the project in the text (for example a business number) and the URL it links to, with `{number}` where the match goes; both or neither |
+| `referenceRules` | further kinds of references, each with its own URL: a list of `ReferenceRule` (pattern and URL template with `{number}`) |
 | `pageReferencePatterns` | how a text names a page of its own document; each pattern has a group `page`. `Conventions::GERMAN_PAGE_REFERENCE` ("siehe Seite 16", "S. 54 ff.") is one to choose: it is not a default, because texts also name pages of other documents |
 | `bracketedAmountsAreNegative` | whether "(1,5)" is a negative number; by default it is a former value and has no number value |
 
@@ -73,6 +74,19 @@ $profile = Profile::standard(new Conventions(
     pageReferencePatterns: [Conventions::GERMAN_PAGE_REFERENCE],
 ));
 ```
+
+**Several kinds of references.** Where references of different kinds link to URLs of different shapes, give one `ReferenceRule` per kind (a pattern is checked like `referencePattern`):
+
+```php
+use PdfReader\Profile\ReferenceRule;
+
+$profile = Profile::standard(new Conventions(referenceRules: [
+    new ReferenceRule('(?<![\d.])\d{2}\.\d{4}\.\d{2}(?!\d)', 'https://example.org/document/{number}'),
+    new ReferenceRule('(?<![\d.])\d{2}\.\d{4}(?!\.?\d)', 'https://example.org/business/{number}'),
+]));
+```
+
+`referencePattern` is tried first, then the rules in the order of the list; where two match at the same place, the first wins. A web address, a DOI or an e-mail address goes before both.
 
 **Not part of the conventions:** the lettered headings ("A.", "B."), the texts of the renderers (they are German and fixed for now) and the number values themselves. A space separates thousands, too; a number with spaces has one kind of space and no other separator.
 
@@ -141,7 +155,7 @@ Compare two states of the reading on your own documents with the corpus tool: `b
 | `kind` | meaning | `target` |
 | --- | --- | --- |
 | `footnote` | a footnote marker, zero-width (`start == end`): the text holds no digit for it | the number of the footnote in the document |
-| `url`, `email`, `doi`, `reference` | a link (`reference`: see `Conventions::$referencePattern`) | the link target |
+| `url`, `email`, `doi`, `reference` | a link (`reference`: see `Conventions::$referencePattern` and `$referenceRules`) | the link target |
 | `page` | a page reference (only with `Conventions::$pageReferencePatterns`) | the printed page |
 | `bold`, `italic` | part of a table cell in another style than the rest | none |
 
@@ -176,13 +190,17 @@ final class ProtocolHeaderStage implements StructureStage
 }
 ```
 
+## Upgrading from 4.0.0
+
+Release 4.1.0 is a minor release: it adds `ReferenceRule` and `Conventions::$referenceRules` (the last constructor parameter), see "Conventions". Nothing changes without rules: what is read and written, the profile version (`16`, also the fingerprint of other conventions) and `CacheKey::FORMAT_VERSION` (21) are the same. With rules the profile version is `16+<fingerprint>`, as with any other conventions.
+
 ## Upgrading from 3.1.0
 
 Release 4.0.0 is a major release: the raw data have a new shape (schema 2) and some public classes and constructors changed. What the PDFs are read as is the same: the profile version stays `16`; `CacheKey::FORMAT_VERSION` is 21, so cached results of 3.1.0 are read again. Checked on the two corpora of this library and of bs-docs, HTML and Markdown differ from 3.1.0 only by the page anchors, by `colspan` in some table headers and by bold and italic inside table cells.
 
 **Removed or changed, check your code:**
 
-- `ReferenceLinker` and `LinkDetector` are gone. A reference of the project is set in the conventions (`referencePattern`, `referenceUrlTemplate`). There is one pattern and one template; references that need different URL shapes cannot be expressed yet.
+- `ReferenceLinker` and `LinkDetector` are gone. A reference of the project is set in the conventions (`referencePattern`, `referenceUrlTemplate`). Release 4.0.0 has one pattern and one template, so references that need different URL shapes cannot be expressed there (4.1.0 adds `referenceRules`).
 - The first constructor parameter of `HtmlRenderer` and `MarkdownRenderer` (the `ReferenceLinker`) is gone. **Positional calls change their meaning:** `new MarkdownRenderer(null, $url)` now passes `null` as the PDF address and silently drops `$url`; `new HtmlRenderer(null, $url)` passes the address as class prefix, which is refused. Write `new MarkdownRenderer($url)` and `new HtmlRenderer($url, $prefix)`.
 - The text of blocks and cells holds no footnote marker characters any more; footnotes are `spans`. `FootnoteMarker` stays public for stage authors, because the text inside the pipeline still carries the markers.
 - A figure or graphic hint has no `number` any more; its page is `pdfPage`.
@@ -288,7 +306,7 @@ Release 2.0.0 is a major release because one public class is gone and the standa
 
 Semantic versioning (from release 1.0.0) covers every class, interface and enum that is **not** marked `@internal` in its class docblock; a marked type may change or go in any release. This is checked by `tests/Unit/PublicApiTest.php`: a new class in `src/` fails the test until it is either marked `@internal` or added to the public list there.
 
-- **Public**: the facade (`PdfReader`, `ReaderSettings`, `OpenedPdf`), the exceptions, the document model (`Document`, `TextBlock`, `BlockKind`, `TableRow`, `TableCell`, `CellAlignment`, `CellValue`, `ColumnKind`, `TocEntry`, `FootnoteMarker`, `InlineSpan`, `InlineSpanKind`), `Profile`, `Conventions`, the stage contract (`StructureStage`, `StructureDraft`, `FlowItem`, `FlowBounds` and the layout data `PdfLayout`, `LayoutPage`, `LayoutLine`, `LayoutRun`, `OutlineEntry`, `PageSize`, `PdfImage`, `VectorRegion`, `VectorRegionScan`), the stages themselves (a project names them in `Profile::withStageReplaced()` and the like), the poppler extractor (`PdfTextExtractor`, `PopplerPdfTextExtractor`, `PopplerLimits`, `TimeBudget`), the renderers (`Renderer`, `JsonRenderer`, `HtmlRenderer`, `MarkdownRenderer`), the cache (`ParseCache`, `FileParseCache`, `CacheKey`) and the corpus extension points (`CorpusCommand`, `PdfSource`, `FilePdfSource`, `UrlPdfSource`).
+- **Public**: the facade (`PdfReader`, `ReaderSettings`, `OpenedPdf`), the exceptions, the document model (`Document`, `TextBlock`, `BlockKind`, `TableRow`, `TableCell`, `CellAlignment`, `CellValue`, `ColumnKind`, `TocEntry`, `FootnoteMarker`, `InlineSpan`, `InlineSpanKind`), `Profile`, `Conventions`, `ReferenceRule`, the stage contract (`StructureStage`, `StructureDraft`, `FlowItem`, `FlowBounds` and the layout data `PdfLayout`, `LayoutPage`, `LayoutLine`, `LayoutRun`, `OutlineEntry`, `PageSize`, `PdfImage`, `VectorRegion`, `VectorRegionScan`), the stages themselves (a project names them in `Profile::withStageReplaced()` and the like), the poppler extractor (`PdfTextExtractor`, `PopplerPdfTextExtractor`, `PopplerLimits`, `TimeBudget`), the renderers (`Renderer`, `JsonRenderer`, `HtmlRenderer`, `MarkdownRenderer`), the cache (`ParseCache`, `FileParseCache`, `CacheKey`) and the corpus extension points (`CorpusCommand`, `PdfSource`, `FilePdfSource`, `UrlPdfSource`).
 - **Internal**: the helpers of the stages (for example `LinePitches`, `ListMarker`, `TableBuilder`), the layout readers, the render helpers (`Html`, `InlineTokens`, the inline formatters), `InlineSpanBuilder`, `ProcessRunner`, `PdfConverter`, `DocumentStructurer` and the rest of the corpus tool. The stages are public, their helpers are not (one exception: `PageNumberRemover` is `@internal`, because it works on the `@internal` `PageNumberingScheme`; the profile names it, a project does not replace or build it). The page number scheme is carried by members that are not covered by semantic versioning either: `PdfLayout::$pageNumberingScheme` (and its constructor parameter), `StructureDraft::$pageNumberingScheme`, `FlowItem::$printedPage` and the `printedPage` parameters of `FlowItem::ofLine()` and `ofBlock()`. Do not use them; they may change in any release. The stages are public, their helpers are not: write a stage against `StructureStage`, `StructureDraft` and `FlowItem`, not against the helpers. Constructor parameters of an internal type (such as the readers of `PopplerPdfTextExtractor`) are test seams.
 - **Two version numbers that are not the release number**: `Document::SCHEMA_VERSION` is the version of the raw data (`toArray()` / the JSON of `JsonRenderer`); `CacheKey::FORMAT_VERSION` is the version of the cache format and of the heuristics behind it. Each changes on its own, a raised cache format version only empties the cache and breaks no code, and neither is the version of the library.
 
