@@ -7,15 +7,15 @@ declare(strict_types=1);
  * The worker of the corpus comparison (started by CorpusRun): structures the recorded poppler output of the corpus with
  * the classes of ONE git state and writes one text file per document
  * and `<id>.tables.json` with its tables and `<id>.columns.json` with the column measure (only for git states that have
- * the column analysis) and, for git states that have the page number analysis, `<id>.pages.json` with the page numbers found and
- * the header and footer lines that stay in the text, and, for git states that have the text frames, `<id>.frames.json` with
+ * the column analysis) and, for git states that have the page number analysis and the text frames, `<id>.pages.json` with the
+ * page numbers found and the header and footer lines that stay in the text, and `<id>.frames.json` with
  * the text frame of every page and whether header, footer and footnote text stands outside it.
  *
  *   php bin/corpus-structure <source root> <corpus directory> <output directory>
  *
  * Every git state is structured with its own standard reading, the one of its layout reader and its standard profile:
- * the columns and page numbers are read as that state reads them (a state without the page number analysis writes no
- * page files).
+ * the columns and page numbers are read as that state reads them (a state without the page number analysis or the text
+ * frames writes no page files).
  *
  * The source root holds `src/` of the git state (SourceTree::unpack). The classes of that state do the work; only the
  * store and the formatter come from this checkout, because they do not depend on the state that is structured.
@@ -29,7 +29,6 @@ use PdfReader\Corpus\PagesJsonFormatter;
 use PdfReader\Corpus\TableJsonFormatter;
 use PdfReader\Layout\ColumnAnalysis;
 use PdfReader\Layout\FragmentRows;
-use PdfReader\Layout\PageNumberAnalysis;
 use PdfReader\Layout\PdfImageListReader;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\SvgDrawingReader;
@@ -146,19 +145,17 @@ function readRecordedRules(CorpusStore $store, string $id, array $pageIndexes): 
 /**
  * The page number measure of a document: the numbers the page numbering scheme found on each page and the lines of the header and
  * footer zone that the first stage of the profile (the one that removes page numbers) leaves. Null when the layout has
- * no page numbering scheme (or the state has none).
+ * no page numbering scheme or no text frames (or the state has none).
  */
 function measurePages(object $layout, object $profile): ?string
 {
     $pageNumberingScheme = $layout->pageNumberingScheme ?? null;
+    $textFrames = $layout->textFrames ?? null;
 
-    if ($pageNumberingScheme === null) {
+    if ($pageNumberingScheme === null || $textFrames === null) {
         return null;
     }
 
-    $textFrames = $layout->textFrames ?? null;
-    // A git state before the text frame has its own zone share and no frames: it is read with its own reading.
-    $oldZoneShare = $textFrames === null && defined(PageNumberAnalysis::class . '::ZONE_SHARE') ? constant(PageNumberAnalysis::class . '::ZONE_SHARE') : null;
     $numbersByPage = [];
     $sidesByPage = [];
     $linesByPage = [];
@@ -179,13 +176,8 @@ function measurePages(object $layout, object $profile): ?string
             continue;
         }
 
-        if ($textFrames !== null) {
-            $isInFooter = $textFrames->isInFooterZone($item->pageIndex, $line->top, $line->height);
-            $isInHeader = $textFrames->isInHeaderZone($item->pageIndex, $line->top, $line->height);
-        } else {
-            $isInFooter = $oldZoneShare !== null && $line->top + $line->height > (1 - $oldZoneShare) * $item->pageHeight;
-            $isInHeader = $oldZoneShare !== null && $line->top < $oldZoneShare * $item->pageHeight;
-        }
+        $isInFooter = $textFrames->isInFooterZone($item->pageIndex, $line->top, $line->height);
+        $isInHeader = $textFrames->isInHeaderZone($item->pageIndex, $line->top, $line->height);
 
         if ($isInFooter || $isInHeader) {
             $linesByPage[$item->pageIndex][] = [$isInFooter ? 'footer' : 'header', $line->text];

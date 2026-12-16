@@ -4,7 +4,7 @@ Reads a PDF with poppler and turns it into structured blocks (headings, paragrap
 
 Licence: [MIT](LICENSE).
 
-Version: 3.0.1. The design decisions and the planned developments (the first one aligns the moved code with the coding guidelines, behind the unchanged public API) are in [CLAUDE.md](CLAUDE.md).
+Version: 4.0.0. The design decisions and the planned developments (the first one aligns the moved code with the coding guidelines, behind the unchanged public API) are in [CLAUDE.md](CLAUDE.md).
 
 ## Usage
 
@@ -56,7 +56,23 @@ $profile = Profile::standard(new Conventions(businessNumberPattern: '\d{4}\/\d{3
 
 Words are quoted, so they may contain characters of regular expressions. An invalid value throws an `InvalidArgumentException`.
 
-**Cache version.** With the default conventions the profile version is `12`; with other conventions it is `12+<fingerprint>`, so cached results of different conventions never mix. A project that builds a profile by hand gives it its own version (see `Profile::withIdentity()`).
+**Cache version.** With the default conventions the profile version is `16`; with other conventions it is `16+<fingerprint>`, so cached results of different conventions never mix. A project that builds a profile by hand gives it its own version (see `Profile::withIdentity()`).
+
+Four further parameters are off by default:
+
+| Parameter | Meaning |
+| --- | --- |
+| `referencePattern`, `referenceUrlTemplate` | a reference of the project in the text (for example a business number) and the URL it links to, with `{number}` where the match goes; both or neither |
+| `pageReferencePatterns` | how a text names a page of its own document; each pattern has a group `page`. `Conventions::GERMAN_PAGE_REFERENCE` ("siehe Seite 16", "S. 54 ff.") is one to choose: it is not a default, because texts also name pages of other documents |
+| `bracketedAmountsAreNegative` | whether "(1,5)" is a negative number; by default it is a former value and has no number value |
+
+```php
+$profile = Profile::standard(new Conventions(
+    referencePattern: '(?<![\d.])\d{2}\.\d{4}\.\d{2}(?!\d)',
+    referenceUrlTemplate: 'https://example.org/business/{number}',
+    pageReferencePatterns: [Conventions::GERMAN_PAGE_REFERENCE],
+));
+```
 
 **Not part of the conventions:** the lettered headings ("A.", "B."), the texts of the renderers (they are German and fixed for now) and the number values themselves. A space separates thousands, too; a number with spaces has one kind of space and no other separator.
 
@@ -72,13 +88,13 @@ Related for paragraphs: a line that begins with a raised small number (1 to 99, 
 
 ## HTML tables
 
-`HtmlRenderer` writes the header row as `<th scope="col">` and the first cell of every other row as a row header (`<th scope="row">`), unless it is empty. A row header has to be a label, so a table whose first column holds running text (a synopsis, parallel texts in two languages, a box of challenges and measures) has plain cells only below its header row. A table of amounts (at least 40 % of the filled cells right of the first column are numbers or amounts such as `10'000 CHF`, `8.0 Mio. CHF` or `+3.0 FTE`) always has row headers. In other tables the first column holds running text when one of its cells below the header row begins as a list item (`•`), ends a sentence and is longer than 80 characters, or is longer than 130 characters. Known limit: a table of short text cells (lines of one or two sentences under 80 characters, or short fragments) keeps its row headers. The thresholds were chosen on the two corpora of this library and of bs-docs.
+`HtmlRenderer` writes the header rows as `<th scope="col">` (`<th scope="colgroup" colspan="…">` for a label over several columns) and the cell of the row header column of every other row as a row header (`<th scope="row">`), unless it is empty. The model carries this column (`TextBlock::$rowHeaderColumn`, null for a table without row headers): it is the first column, or the second where the first holds account numbers or codes. A row header has to be a label, so a table whose first column holds running text (a synopsis, parallel texts in two languages, a box of challenges and measures) has plain cells only below its header row. A table of amounts (at least 40 % of the filled cells right of the first column are numbers or amounts such as `10'000 CHF`, `8.0 Mio. CHF` or `+3.0 FTE`) always has row headers. In other tables the first column holds running text when one of its cells below the header row begins as a list item (`•`), ends a sentence and is longer than 80 characters, or is longer than 130 characters. Known limit: a table of short text cells (lines of one or two sentences under 80 characters, or short fragments) keeps its row headers. The thresholds were chosen on the two corpora of this library and of bs-docs.
 
 ## Column reading
 
 The layout reader first measures the columns of every page and of the whole document (`ColumnAnalysis`) and then builds the lines: text columns are read one column after the other, a table stays in whole rows (the numbers of all its columns end up on one line), and the halves of a double-page spread are read one after the other. There is no option for it (the reading of release 1.0.0, which cut a row at a gutter that looked like the gutter of running text, is gone since release 3.0.0).
 
-On the reference tables of the library corpus this reading finds 12 of 20 tables, 4 of 20 with the right shape, 62 of 391 rows exactly (15.9 %) and misses 8 numbers; the column analysis is right on all 35 reference pages (`tests/Corpus/columns.tsv`). Known limits:
+On the reference tables of the library corpus this reading finds 23 of 23 tables, 17 of 23 with the right shape and 375 of 404 rows exactly (92.8 %) with no missing number; the column analysis is right on all 35 reference pages (`tests/Corpus/columns.tsv`). Known limits:
 
 - **Text-cell tables.** A synopsis (two or three columns of paragraphs that start on the same rows) is read as a table: one row per gap in all columns, one cell per column and row, the title row of the columns as header row. Known limits: a region can end early where the column analysis cuts the page, and the thresholds were tuned on the corpus of this library and of bs-docs only.
 - **Ruled tables.** Where the columns of such a page are divided by a drawn rule, the reader also reads the drawing of the page (`pdftocairo -svg`): a vertical rule in the gutter and at least two rules across all columns make a table of text cells with the columns and rows as drawn, also where the cells touch without any gap. The rules alone separate the rows of a box; a gap in all columns ends a row, too. The first line is the header row when its cells are short and either bold or stand above a bullet list in every column (pdftohtml does not report some bold fonts). Only the pages with candidate columns are drawn, within 30 seconds in all (not a setting) and within the time of the conversion. If the rules of one of these pages cannot be read, no page of the document uses rules: this is reported to the problem reporter and the document is answered. Where another reading may do better (a page over its time limit, the 30 seconds or the time of the conversion used up, `pdftocairo` failing or missing), the document is **not cached**. A drawing over a limit of the drawing reader (`PopplerLimits`, 8 MB by default; large embedded pictures count) or a damaged drawing ends the same way every time, so such a document is cached without rules; raising the limit needs an empty cache directory, because the cache key does not contain the limits. Known limits:
@@ -116,20 +132,30 @@ This reading came with release 2.0.0. The change against 1.3.0 is proved on bs-d
 
 Compare two states of the reading on your own documents with the corpus tool: `bin/corpus run BASE HEAD`, `bin/corpus columns` (the analysis against the reference of `tests/Corpus/columns.tsv`) and `bin/corpus tables A B`.
 
-## Schema 2 (unreleased, part 6a)
+## Raw data (schema 2)
 
-- `Document::SCHEMA_VERSION` is 2. Blocks and table cells carry `spans` (`InlineSpan`, `InlineSpanKind`): footnote markers (zero-width, the target is the number of the footnote) and links (web and e-mail addresses, DOIs, project references). The text is plain text without marker placeholder characters; offsets of the spans count characters.
-- The links are built in the pipeline at its end (`InlineSpanBuilder`, `@internal`); the renderers no longer detect links. A hand-built `Document` shows no links and no footnotes until its blocks and cells carry spans: apply `InlineSpanBuilder` (internal) or pass `spans` to `TextBlock` and `TableCell` yourself.
-- `ReferenceLinker` and `LinkDetector` are removed. A project reference is set in the conventions (`Conventions::$referencePattern` and `$referenceUrlTemplate`).
-- The first constructor parameter of `HtmlRenderer` and `MarkdownRenderer` (the `ReferenceLinker`) is gone. Positional calls change their meaning: `new MarkdownRenderer(null, $url)` now passes `null` as the PDF address and silently drops `$url` (the second argument is ignored); `new HtmlRenderer(null, $url)` passes the address as class prefix, which is refused unless it is a valid prefix. Write `new MarkdownRenderer($url)` and `new HtmlRenderer($url, $prefix)`.
-- A span is checked when it is built: a footnote span is zero-width with a whole number from 1 as target, a link has a width and a target, spans do not overlap and lie inside the text; headings, tables of contents and hints have none. `fromArray()` returns `null` for raw data that breaks these rules.
-- `FootnoteMarker` stays public for stage authors; the full "Upgrading from 3.1.0" follows with the release.
-- Part 6c (table semantics): tables carry `rowHeaderColumn` and `columnKinds` (`ColumnKind`); cells carry `colspan` and `value` (`CellValue`: number and unit). The text of a cell stays as printed. Brackets are a former value and have no value unless `Conventions::$bracketedAmountsAreNegative`; a point is a decimal sign for the whole document once one cell can only be decimal. Cells that mean "no number here" ("n.a.", "k.A.", "x", ">100%") keep the kind of their column and have no value.
-- Several leading header rows are allowed. The HTML renderer takes the row headers and `colspan` from the model, so a hand-built table (`TextBlock::table()`) has no row headers in HTML until it carries `rowHeaderColumn` (or is passed through the internal `TableSemantics`). Markdown ignores `colspan`.
+`Document::toArray()` (the JSON of `JsonRenderer`) has `schemaVersion` 2, `title` and `blocks`. `Document::fromArray()` returns `null` for another version and for data that breaks the rules below.
 
-- Part 6d (own block kinds): `BlockKind::Custom` and `TextBlock::custom($customKind, $text, $spans, $meta)` let a stage of a project put blocks of its own kind into the document. The name is lower case letters, digits and hyphens, starting with a letter (at most 64 characters). Every block has a free `meta` (`withMeta()`; keys are strings of at most 64 characters, values strings, whole numbers, finite numbers or booleans). The raw data writes `kind: "custom"`, `customKind` and, only when there is any, `meta`. HTML and Markdown write a custom block exactly as a paragraph (with its spans and page anchors) and ignore `customKind` and `meta`; a renderer of your own may use them.
+**Text and spans.** The text of a block or a table cell is plain text. What it means besides its letters is a list of `spans` (`InlineSpan`: `start`, `end`, `kind`, `target`); offsets count characters (code points), `end` is exclusive.
+
+| `kind` | meaning | `target` |
+| --- | --- | --- |
+| `footnote` | a footnote marker, zero-width (`start == end`): the text holds no digit for it | the number of the footnote in the document |
+| `url`, `email`, `doi`, `reference` | a link (`reference`: see `Conventions::$referencePattern`) | the link target |
+| `page` | a page reference (only with `Conventions::$pageReferencePatterns`) | the printed page |
+| `bold`, `italic` | part of a table cell in another style than the rest | none |
+
+A renderer ignores kinds it does not know; `fromArray()` refuses raw data with a kind it does not know. Spans do not overlap partly; only `bold` and `italic` may contain other spans or lie inside them. Every block with a text and every cell has the key `spans` in the raw data; for headings and tables of contents the list is empty (tables and hints themselves have no key). Spans, `rowHeaderColumn`, `columnKinds`, `colspan` and `value` are set by the last steps of the pipeline, **after your stages, and replace what a stage has set** (a cell keeps only its bold and italic spans). The links are found at the end of the pipeline, so a `Document` that you build yourself shows links and footnotes only where you pass `spans` to `TextBlock` and `TableCell`.
+
+**Pages.** `pdfPage` (from 1) is the page where a block starts, `printedPage` the number that page prints (a string; absent where it prints none). Plain text read without a layout has neither. A figure or graphic hint keeps its page in `pdfPage`, too.
+
+**Tables.** `rows` hold `header` and `cells`; several leading header rows are possible. A cell has `text`, `alignment`, `bold`, `italic`, `indent`, `spans` and, only when they apply, `colspan` (a header label over several columns; the covered cells stay in the row, empty) and `value` (`number`, an integer or a float, and `unit`, for example `%` or `CHF`, or null). The text stays as printed. A cell that means "no number here" ("n.a.", "k.A.", "x", ">100%") has no value. A point is a decimal sign in the whole document once one cell can only be decimal. A table has `rowHeaderColumn` (absent for a table without row headers) and `columnKinds`, one of `text`, `amount`, `percent`, `year`, `reference`, `account` per column (absent when not read). A kind is only set where the cells show it; everything else is `text`.
+
+**Own kinds and data.** A block of kind `custom` has a `customKind`; every block may have `meta` (see "Own block kinds").
 
 ## Own block kinds
+
+`BlockKind::Custom` with `TextBlock::custom($customKind, $text, $spans, $meta)` puts a block of a kind of your own into the document. The name is lower case letters, digits and hyphens, starting with a letter (at most 64 characters). Every block has a free `meta` (`withMeta()`; keys are strings of at most 64 characters, values strings, whole numbers, finite numbers or booleans). HTML and Markdown write a custom block exactly as a paragraph (with its spans and page anchors) and ignore `customKind` and `meta`; a renderer of your own may use them.
 
 A stage turns what it recognises into a custom block; the stages after it and the renderers pass it on:
 
@@ -140,7 +166,7 @@ final class ProtocolHeaderStage implements StructureStage
     {
         $items = array_map(
             static fn(FlowItem $item): FlowItem => $item->block?->kind === BlockKind::Paragraph && str_starts_with($item->block->text, 'Protokoll der Sitzung')
-                ? FlowItem::ofBlock(TextBlock::custom('protocol-header', $item->block->text, $item->block->spans, ['role' => 'header']), $item->pageIndex, $item->pageHeight, printedPage: $item->printedPage)
+                ? FlowItem::ofBlock(TextBlock::custom('protocol-header', $item->block->text, [], ['role' => 'header']), $item->pageIndex, $item->pageHeight, $item->bounds())
                 : $item,
             $draft->items,
         );
@@ -149,6 +175,30 @@ final class ProtocolHeaderStage implements StructureStage
     }
 }
 ```
+
+## Upgrading from 3.1.0
+
+Release 4.0.0 is a major release: the raw data have a new shape (schema 2) and some public classes and constructors changed. What the PDFs are read as is the same: the profile version stays `16`; `CacheKey::FORMAT_VERSION` is 21, so cached results of 3.1.0 are read again. Checked on the two corpora of this library and of bs-docs, HTML and Markdown differ from 3.1.0 only by the page anchors, by `colspan` in some table headers and by bold and italic inside table cells.
+
+**Removed or changed, check your code:**
+
+- `ReferenceLinker` and `LinkDetector` are gone. A reference of the project is set in the conventions (`referencePattern`, `referenceUrlTemplate`). There is one pattern and one template; references that need different URL shapes cannot be expressed yet.
+- The first constructor parameter of `HtmlRenderer` and `MarkdownRenderer` (the `ReferenceLinker`) is gone. **Positional calls change their meaning:** `new MarkdownRenderer(null, $url)` now passes `null` as the PDF address and silently drops `$url`; `new HtmlRenderer(null, $url)` passes the address as class prefix, which is refused. Write `new MarkdownRenderer($url)` and `new HtmlRenderer($url, $prefix)`.
+- The text of blocks and cells holds no footnote marker characters any more; footnotes are `spans`. `FootnoteMarker` stays public for stage authors, because the text inside the pipeline still carries the markers.
+- A figure or graphic hint has no `number` any more; its page is `pdfPage`.
+- `BlockKind` has a ninth case, `Custom`: a `match` over all kinds needs an arm for it.
+- The renderers no longer find links or footnote markers in a text. A `Document` that you build or change yourself needs `spans`; a `FootnoteMarker` left in such a text is written out as it is (as private use characters).
+- `TableCell::isEmpty()` is false for a cell without text that holds a footnote span.
+- A table built by hand (`TextBlock::table()`) has no row headers in HTML until it carries `rowHeaderColumn`.
+- A stored `Document` of schema 1 is refused by `fromArray()`.
+
+**New:**
+
+- `InlineSpan`, `InlineSpanKind`, `CellValue`, `ColumnKind`; `TextBlock` has `spans`, `pdfPage`, `printedPage`, `rowHeaderColumn`, `columnKinds`, `customKind` and `meta`; `TableCell` has `spans`, `colspan` and `value` (see "Raw data" and "Own block kinds").
+- HTML and Markdown write an anchor `<a id="p-16"></a>` before the first block of each printed page; with page reference patterns in the conventions, "Seite 16" links to it.
+- Bold and italic inside a table cell are `<strong>`/`<em>` in HTML and `**`/`*` in Markdown.
+
+**Known limits:** bold and italic are read in table cells only, not in running text; the anchor of a page that starts inside a list stands before the whole list; a header row repeated on a new page prevents that a cell cut by the page break is joined.
 
 ## Upgrading from 3.0.1
 
@@ -238,8 +288,8 @@ Release 2.0.0 is a major release because one public class is gone and the standa
 
 Semantic versioning (from release 1.0.0) covers every class, interface and enum that is **not** marked `@internal` in its class docblock; a marked type may change or go in any release. This is checked by `tests/Unit/PublicApiTest.php`: a new class in `src/` fails the test until it is either marked `@internal` or added to the public list there.
 
-- **Public**: the facade (`PdfReader`, `ReaderSettings`, `OpenedPdf`), the exceptions, the document model (`Document`, `TextBlock`, `BlockKind`, `TableRow`, `TableCell`, `CellAlignment`, `TocEntry`, `FootnoteMarker`, `InlineSpan`, `InlineSpanKind`), `Profile`, `Conventions`, the stage contract (`StructureStage`, `StructureDraft`, `FlowItem`, `FlowBounds` and the layout data `PdfLayout`, `LayoutPage`, `LayoutLine`, `LayoutRun`, `OutlineEntry`, `PageSize`, `PdfImage`, `VectorRegion`, `VectorRegionScan`), the stages themselves (a project names them in `Profile::withStageReplaced()` and the like), the poppler extractor (`PdfTextExtractor`, `PopplerPdfTextExtractor`, `PopplerLimits`, `TimeBudget`), the renderers (`Renderer`, `JsonRenderer`, `HtmlRenderer`, `MarkdownRenderer`), the cache (`ParseCache`, `FileParseCache`, `CacheKey`) and the corpus extension points (`CorpusCommand`, `PdfSource`, `FilePdfSource`, `UrlPdfSource`).
-- **Internal**: the helpers of the stages (for example `LinePitches`, `ListMarker`, `TableBuilder`), the layout readers, the render helpers (`Html`, `InlineTokens`, the inline formatters), `InlineSpanBuilder`, `ProcessRunner`, `PdfConverter`, `DocumentStructurer` and the rest of the corpus tool. The stages are public, their helpers are not (one exception: `PageNumberRemover` is `@internal`, because it works on the `@internal` `PageNumberingScheme`; the profile names it, a project does not replace or build it). The page number scheme is carried by members that are not covered by semantic versioning either: `PdfLayout::$pageNumberingScheme` (and its constructor parameter), `StructureDraft::$pageNumberingScheme`, `FlowItem::$printedPage` and the `printedPage` parameters of `FlowItem::ofLine()` and `ofBlock()`. Do not use them; they may change in any release (at the latest with schema 2.0). The stages are public, their helpers are not: write a stage against `StructureStage`, `StructureDraft` and `FlowItem`, not against the helpers. Constructor parameters of an internal type (such as the readers of `PopplerPdfTextExtractor`) are test seams.
+- **Public**: the facade (`PdfReader`, `ReaderSettings`, `OpenedPdf`), the exceptions, the document model (`Document`, `TextBlock`, `BlockKind`, `TableRow`, `TableCell`, `CellAlignment`, `CellValue`, `ColumnKind`, `TocEntry`, `FootnoteMarker`, `InlineSpan`, `InlineSpanKind`), `Profile`, `Conventions`, the stage contract (`StructureStage`, `StructureDraft`, `FlowItem`, `FlowBounds` and the layout data `PdfLayout`, `LayoutPage`, `LayoutLine`, `LayoutRun`, `OutlineEntry`, `PageSize`, `PdfImage`, `VectorRegion`, `VectorRegionScan`), the stages themselves (a project names them in `Profile::withStageReplaced()` and the like), the poppler extractor (`PdfTextExtractor`, `PopplerPdfTextExtractor`, `PopplerLimits`, `TimeBudget`), the renderers (`Renderer`, `JsonRenderer`, `HtmlRenderer`, `MarkdownRenderer`), the cache (`ParseCache`, `FileParseCache`, `CacheKey`) and the corpus extension points (`CorpusCommand`, `PdfSource`, `FilePdfSource`, `UrlPdfSource`).
+- **Internal**: the helpers of the stages (for example `LinePitches`, `ListMarker`, `TableBuilder`), the layout readers, the render helpers (`Html`, `InlineTokens`, the inline formatters), `InlineSpanBuilder`, `ProcessRunner`, `PdfConverter`, `DocumentStructurer` and the rest of the corpus tool. The stages are public, their helpers are not (one exception: `PageNumberRemover` is `@internal`, because it works on the `@internal` `PageNumberingScheme`; the profile names it, a project does not replace or build it). The page number scheme is carried by members that are not covered by semantic versioning either: `PdfLayout::$pageNumberingScheme` (and its constructor parameter), `StructureDraft::$pageNumberingScheme`, `FlowItem::$printedPage` and the `printedPage` parameters of `FlowItem::ofLine()` and `ofBlock()`. Do not use them; they may change in any release. The stages are public, their helpers are not: write a stage against `StructureStage`, `StructureDraft` and `FlowItem`, not against the helpers. Constructor parameters of an internal type (such as the readers of `PopplerPdfTextExtractor`) are test seams.
 - **Two version numbers that are not the release number**: `Document::SCHEMA_VERSION` is the version of the raw data (`toArray()` / the JSON of `JsonRenderer`); `CacheKey::FORMAT_VERSION` is the version of the cache format and of the heuristics behind it. Each changes on its own, a raised cache format version only empties the cache and breaks no code, and neither is the version of the library.
 
 ## Requirements
@@ -303,7 +353,7 @@ composer corpus -- frames [A] [--frames FILE]
 - `cells [A] [--cells FILE]` scores the tables of text cells of a snapshot against the hand-checked reference (`tests/Corpus/textcells.tsv`; `tests/Corpus/textcells-bsdocs.tsv` needs the store of bs-docs): per page the size of the table and the number of right cells.
 - `columns [A] [--columns FILE]` scores the column analysis of a snapshot against the hand-checked reference of columns (`tests/Corpus/columns.tsv`, one line per page with the expected number of columns, `table` or `spread`): per page expected and measured, and the summary `pages right: n/N` with the count of unclear regions. The snapshot needs `<id>.columns.json` (made by `run`).
 - `diff` does not count changes of list levels alone: a document whose blocks differ only in the level of list items is summarised as unchanged. Compare the levels byte for byte (`cmp` of the snapshot `.txt` files) when a change touches lists.
-- `pages [A] [--pages FILE]` scores the page numbers of a snapshot (the worker writes `<id>.pages.json` per document for every git state that has the page number analysis: the page numbers found and the header and footer lines that stay in the text, per page) against the hand-checked reference of pages (`tests/Corpus/pages.tsv`: document id, PDF page, expected, note; expected is the printed number, `-` for a page without one, or `a+b` for the two numbers of a double-page spread, with `-` for a half without a number: `-+1`, `2+-`, `-+-`; the analysis must then find no number on that half): per page expected and measured, the summary `pages right: n/N` and the count of header and footer lines left in the text per document.
+- `pages [A] [--pages FILE]` scores the page numbers of a snapshot (the worker writes `<id>.pages.json` per document for every git state that has the page number analysis and the text frames, from release 2.1.0: the page numbers found and the header and footer lines that stay in the text, per page) against the hand-checked reference of pages (`tests/Corpus/pages.tsv`: document id, PDF page, expected, note; expected is the printed number, `-` for a page without one, or `a+b` for the two numbers of a double-page spread, with `-` for a half without a number: `-+1`, `2+-`, `-+-`; the analysis must then find no number on that half): per page expected and measured, the summary `pages right: n/N` and the count of header and footer lines left in the text per document.
 - `frames [A] [--frames FILE]` scores the text frames of a snapshot (the worker writes `<id>.frames.json` per document for every git state that has the text frames: per page the frame measured on the page itself in per mille of the page height (none for a page with little body text, which takes the frame of the document), and whether text stands in the header zone, in the footer zone and in a footnote area) against the hand-checked reference of frames (`tests/Corpus/frames.tsv`: document id, PDF page, frame, header, footer, footnotes, note; the frame is `top-bottom` in per mille of the page height, the top edge of the text and the bottom edge of the text including its footnotes, or `-` for a page without a frame of its own (cover, letter head, a page with little body text; the edges are then not compared); the three flags are `y` or `n`): per page expected and measured, wrong pages marked `*`, and the summary `pages right: n/N` with the number of right frames, headers, footers and footnote areas. Edges count as equal within 15 per mille of the page height (about one and a half body lines).
 
 Options of every command: `--manifest FILE` (default `tests/Corpus/manifest.tsv`), `--store DIR` (default `var/corpus`), `--sources FILE`, `--worker FILE`, `--project DIR` (the git repository whose states `run` compares, default the current directory).
