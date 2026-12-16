@@ -24,3 +24,5 @@ bs-p35-abweichungen	bs-budget-2027	35	0	Explaining list without amounts on top o
 bl-p208-abweichungen	bl-afp-2027-2030	208	0	Explaining list without amounts below the Erfolgsrechnung
 bl-p141-transfer	bl-afp-2027-2030	141	2	One value row that alone fills "Kt."; the empty column of notes at the right is left out
 bs-p80-schulklassen	bs-budget-2027	80	1	Goal table with one number in the second year column, dashes and empty cells
+bs-p165-investitionsrechnung	bs-budget-2027	165	2	One "n.a." in a percent column, a total row below the account rows, a margin reference
+bs-p80-ausstellungen	bs-budget-2027	80	2	Goal table with one number in the first year column, dashes, an empty column, a label over two lines, a footnote marker
