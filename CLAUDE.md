@@ -70,6 +70,8 @@ Part 6c-2 (bold and italic inside cells) is done on `feature/cell-emphasis` (202
 
 Part 6d (own block kinds and `meta`) is done on `feature/custom-kinds` (2026-12-16; plan `docs/superpowers/plans/2026-12-16-schema-2-6d-custom-kinds.md`). `BlockKind::Custom` with `TextBlock::$customKind` (pattern `^[a-z][a-z0-9-]{0,63}$`) and `TextBlock::custom()`; `TextBlock::$meta` (`array<string, string|int|float|bool>`, any kind, `withMeta()`), both in the raw data (`customKind`, `meta` only when not empty). Renderers write a custom block exactly as a paragraph (spans, page anchors) and ignore its kind name and meta. `CacheKey::FORMAT_VERSION` 21; README section "Own block kinds". Proved against develop: HTML and Markdown of 8 and 166 documents byte-identical. Part 6 is complete; next session 8: release 4.0.0 (README "Upgrading from 3.1.0", old paths removed, `PublicApiTest`, browser look at pages, tag; push only after an explicit yes).
 
+Release 4.0.0 (2026-12-16, tagged locally; push only after an explicit yes): part 6 (schema 2.0) with its public API changes (`ReferenceLinker` and `LinkDetector` gone), `CacheKey::FORMAT_VERSION` 21, profile version 16 unchanged. README section "Upgrading from 3.1.0". The corpus worker writes page files only for states with text frames (from 2.1.0). Proved against 3.1.0: HTML and Markdown of 8 and 166 documents differ only in page anchors, `colspan` and emphasis in cells; pages looked at in a browser. Seen there, unchanged from 3.1.0: a table whose account column has one-digit totals ("5 Investitionsausgaben") or BKP numbers takes the number column as row header, not the label. Next: session 9 (bs-docs switches to 4.0.0).
+
 ## Package
 
 - Composer package: `zimmer.partners/pdf-reader`, namespace `PdfReader\`
