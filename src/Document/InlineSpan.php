@@ -97,7 +97,7 @@ final readonly class InlineSpan
                 array_pop($open);
             }
 
-            $outer = $open[array_key_last($open)] ?? null;
+            $outer = $open === [] ? null : $open[array_key_last($open)];
 
             if ($outer !== null && ($span->end > $outer->end || !($outer->kind->isEmphasis() || $span->kind->isEmphasis()))) {
                 return false;
