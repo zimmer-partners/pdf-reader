@@ -1141,10 +1141,13 @@ final class TableBuilder
         $alignments = [];
 
         foreach ($columns as $anchorIndex) {
-            $maxLengthOfText = in_array($anchorIndex, $joinedColumnsOfAmounts, true) ? self::MAX_MEAN_LENGTH_OF_SHORT_CELLS : 0;
             $cells = array_column($bodyRows, $anchorIndex);
-            // A mark of a missing value or a bound ("<-100.0%") does not take the right alignment from a column of amounts.
             $holdsAnAmount = array_any($cells, fn(LayoutRun $cell): bool => $this->amountText->isAmount($cell->text));
+            // Marks set on the anchor of the amounts make a column of two kinds of cells, like anchors that are joined.
+            $isJoined = in_array($anchorIndex, $joinedColumnsOfAmounts, true)
+                || ($holdsAnAmount && array_any($cells, static fn(LayoutRun $cell): bool => MissingValueMark::matches($cell->text)));
+            $maxLengthOfText = $isJoined ? self::MAX_MEAN_LENGTH_OF_SHORT_CELLS : 0;
+            // A mark of a missing value or a bound ("<-100.0%") does not take the right alignment from a column of amounts.
             $otherCells = array_filter($cells, fn(LayoutRun $cell): bool => !$this->amountText->isAmount($cell->text)
                 && !($holdsAnAmount && (MissingValueMark::matches($cell->text) || MissingValueMark::isBoundOfAPercentage($cell->text)))
                 && mb_strlen($cell->text) > $maxLengthOfText);

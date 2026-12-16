@@ -1308,6 +1308,19 @@ final class TableBuilderTest extends TestCase
         self::assertSame(['-', 'n.a.', '-'], array_column($this->texts($rows), 1));
     }
 
+    /** bs-budget-2027: "Ist" below the years is read as a row of the body; the dashes must not turn its column left. */
+    public function testAShortLabelAboveDashesAndAmountsKeepsTheColumnRightAligned(): void
+    {
+        $rows = $this->build([
+            $this->row([['Einheit', 374.0, 399.0], ['Ist', 466.0, 475.0]]),
+            $this->row([['Sonderausstellungen', 77.0, 175.0], ['Anz.', 374.0, 395.0], ['-', 471.0, 475.0]]),
+            $this->row([['Öffentliche Veranstaltungen', 77.0, 215.0], ['Anz.', 374.0, 395.0], ['121', 459.0, 475.0]]),
+            $this->row([['Programme/Projekte', 77.0, 175.0], ['Anz.', 374.0, 395.0], ['18.6', 455.0, 475.0]]),
+        ]);
+
+        self::assertSame(CellAlignment::Right, $rows[1]->cells[2]->alignment);
+    }
+
     private function item(LayoutLine $line): FlowItem
     {
         return FlowItem::ofLine($line, 0, LayoutBuilder::PAGE_HEIGHT);
