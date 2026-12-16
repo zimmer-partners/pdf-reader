@@ -188,3 +188,15 @@ $anchors = [...$anchors, ...($sparseColumns?->of(array_slice($rowLines, 0, $head
 - [ ] Snapshot and render comparison against `develop` on the 8 and 166 documents (`bin/corpus run`/`diff`, `tools/render-corpus.php`, `tools/table-semantics.php`); no word may be lost.
 - [ ] Opus review of the code and of the differences beside their pages; fix findings test first.
 - [ ] Record the result in this plan and in CLAUDE.md, write the handover note, finish the feature.
+
+## Result (2026-12-16)
+
+The review (Opus, 88 new or changed tables beside their pages: 75 right, 11 partial, 2 wrong) found three faults, fixed test first, so the design above changed in these points:
+
+- `build()` is as before; `buildWithSparseColumns()` is the very last attempt of `TableDetector`, on the full candidate only (a retry inside `build()` had cut tables and lost amount kinds).
+- A single cell counts only in a row that holds an amount (the cell included), never where margin references stand.
+- A candidate cut at a wrapped label (the next line wraps the last row and a row like it follows) is not read sparsely (bl-afp p237).
+
+Figures against `develop`: tables 743 -> 755 (bl-afp), 467 -> 561 (bs-budget), 25/25 references found (two new), exact rows 383/414 (old 23: 375/404 as before), 0 missing numbers; columns 35/35, cells 9/9, ruled tables 9/9, pages 53/53, frames 27/40; 2 of 166 documents of bs-docs differ (26.0555.01, 26.0720.01); no word lost. The fixes after the review were checked by these comparisons, not reviewed again.
+
+Open: one-row tables and columns of one cell have no kind and no values (`ColumnKinds` needs more filled cells); a note column of one-digit numbers is taken as row header (bvb p20); "Basel" stays a row of its own on bl-afp p141; 26.0555.01 p19 is a table of its first rows only; `buildPlacingRows` and `buildWithPlacedRows` have seven parameters (A6); `MISSING_VALUE_MARK_PATTERN` repeats the patterns of `ColumnKinds` (A7).

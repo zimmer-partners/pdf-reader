@@ -76,6 +76,8 @@ Release 4.1.0 (2026-12-16, tagged locally; push only after an explicit yes): `Re
 
 Part 7 (decided 2026-12-16): no profile of its own; small and sparse tables are read by the standard profile (spec `docs/superpowers/specs/2026-12-16-part-7-small-and-sparse-tables-design.md`). Next: step 7-1 (sparse columns).
 
+Step 7-1 (columns of one cell) is done on `feature/sparse-columns` (2026-12-16; plan `docs/superpowers/plans/2026-12-16-part-7-1-sparse-columns.md` with measure and result). `SparseColumnAnchors` (new, `@internal`): one cell is a column when a header label stands over it and over nothing but missing-value marks, its row holds an amount, it is at most 25 characters and not where margin references stand. `TableBuilder::buildWithSparseColumns` is the last attempt of `TableDetector`, never on a candidate cut at a wrapped label. Standard profile version 17, `CacheKey::FORMAT_VERSION` 22. Figures: bl-afp 743 -> 755 tables, bs-budget 467 -> 561, references 25/25 found, exact rows 383/414, 0 missing numbers; columns, cells, ruled tables, pages, frames unchanged; 2 of 166 documents of bs-docs differ; no word lost. Open: one-row tables have no column kinds; the note column of one-digit numbers is a row header (bvb p20); bl-afp p141 staff table ("12.6 1" one text) is 7-3, bs-budget p80 goal tables with dashes are 7-2. Next: 7-2.
+
 ## Package
 
 - Composer package: `zimmer.partners/pdf-reader`, namespace `PdfReader\`
