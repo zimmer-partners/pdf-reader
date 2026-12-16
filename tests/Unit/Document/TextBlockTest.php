@@ -9,6 +9,8 @@ use InvalidArgumentException;
 use PdfReader\Document\CellAlignment;
 use PdfReader\Document\CellValue;
 use PdfReader\Document\ColumnKind;
+use PdfReader\Document\InlineSpan;
+use PdfReader\Document\InlineSpanKind;
 use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
@@ -360,5 +362,89 @@ final class TextBlockTest extends TestCase
             $data = ['kind' => 'table', 'rows' => [$row->toArray()]];
             self::assertNull(TextBlock::fromArray($data), $name);
         }
+    }
+
+    public function testACustomBlockRoundTripsWithItsKindMetaSpansAndPages(): void
+    {
+        $block = TextBlock::custom('protocol-header', 'Sitzung 5', [new InlineSpan(0, 0, InlineSpanKind::Footnote, '1')], ['role' => 'motion', 'order' => 3, 'ratio' => 0.5, 'open' => true])->onPage(4, '12');
+
+        $data = $block->toArray();
+        $restored = TextBlock::fromArray($data);
+
+        self::assertSame('custom', $data['kind']);
+        self::assertSame('protocol-header', $data['customKind']);
+        self::assertSame(['role' => 'motion', 'order' => 3, 'ratio' => 0.5, 'open' => true], $data['meta']);
+        self::assertEquals($block, $restored);
+        self::assertSame('Sitzung 5', $block->readableText());
+    }
+
+    public function testMetaIsWrittenOnlyWhenNotEmptyAndWithMetaCopies(): void
+    {
+        $paragraph = TextBlock::paragraph('Text');
+
+        self::assertArrayNotHasKey('meta', $paragraph->toArray());
+
+        $withMeta = $paragraph->withMeta(['role' => 'motion'])->onPage(2, null)->asQuote();
+
+        self::assertSame(['role' => 'motion'], $withMeta->meta);
+        self::assertTrue($withMeta->quoted);
+        self::assertEquals($withMeta, TextBlock::fromArray($withMeta->toArray()));
+        self::assertSame([], $paragraph->meta);
+    }
+
+    public function testACustomBlockKeepsItsKindAndMetaInEveryCopy(): void
+    {
+        $block = TextBlock::custom('note', 'x', meta: ['a' => 1]);
+
+        foreach ([$block->onPage(1, '1'), $block->asQuote(), $block->withMeta(['a' => 1])] as $copy) {
+            self::assertSame('note', $copy->customKind);
+            self::assertSame(['a' => 1], $copy->meta);
+            self::assertFalse($copy->quoted);
+        }
+    }
+
+    /**
+     * @param array<mixed> $meta
+     */
+    #[DataProvider('invalidCustomBlocks')]
+    public function testAnInvalidCustomKindOrMetaIsRefused(string $customKind, array $meta): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        TextBlock::custom($customKind, 'x', meta: $meta);
+    }
+
+    /**
+     * @return iterable<string, array{string, array<mixed>}>
+     */
+    public static function invalidCustomBlocks(): iterable
+    {
+        yield 'empty kind' => ['', []];
+        yield 'upper case' => ['Protocol', []];
+        yield 'starts with a digit' => ['1a', []];
+        yield 'too long' => [str_repeat('a', 65), []];
+        yield 'empty key' => ['a', ['' => 'x']];
+        yield 'long key' => ['a', [str_repeat('k', 65) => 'x']];
+        yield 'numeric key' => ['a', [5 => 'x']];
+        yield 'array value' => ['a', ['k' => [1]]];
+        yield 'null value' => ['a', ['k' => null]];
+        yield 'infinite value' => ['a', ['k' => INF]];
+    }
+
+    public function testRawDataWithAnInconsistentCustomKindOrMetaIsRefused(): void
+    {
+        self::assertNull(TextBlock::fromArray(['kind' => 'custom', 'text' => 'x', 'spans' => []]));
+        self::assertNull(TextBlock::fromArray(['kind' => 'paragraph', 'text' => 'x', 'spans' => [], 'customKind' => 'note']));
+        self::assertNull(TextBlock::fromArray(['kind' => 'custom', 'customKind' => 'Bad', 'text' => 'x', 'spans' => []]));
+        self::assertNull(TextBlock::fromArray(['kind' => 'paragraph', 'text' => 'x', 'spans' => [], 'meta' => ['k' => [1]]]));
+        self::assertNull(TextBlock::fromArray(['kind' => 'paragraph', 'text' => 'x', 'spans' => [], 'meta' => 'x']));
+        self::assertNotNull(TextBlock::fromArray(['kind' => 'custom', 'customKind' => 'note', 'text' => 'x', 'spans' => [], 'meta' => ['k' => 'v']]));
+    }
+
+    public function testACustomBlockCannotBeQuotedOrHaveALevel(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new TextBlock(BlockKind::Custom, 'x', quoted: true, customKind: 'note');
     }
 }

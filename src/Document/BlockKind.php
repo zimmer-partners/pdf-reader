@@ -14,4 +14,6 @@ enum BlockKind: string
     case Table = 'table';
     case FigureHint = 'figure-hint';
     case GraphicHint = 'graphic-hint';
+    /** A block of a kind that a project's stage defines (`TextBlock::$customKind`); the renderers write it as a paragraph. */
+    case Custom = 'custom';
 }

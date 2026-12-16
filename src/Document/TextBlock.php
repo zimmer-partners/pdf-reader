@@ -8,7 +8,8 @@ use InvalidArgumentException;
 
 /**
  * One block of the reflowed text: a heading, a paragraph, a table of contents, a list item, a footnote, a table, or the
- * hint at figures (images) or graphics (vector drawings) of a PDF page. Plain text, escaped when it is rendered; the
+ * hint at figures (images) or graphics (vector drawings) of a PDF page, or a block of a kind of its own that a
+ * project's stage defines (`custom`, with a name in `customKind`; it has a plain text and spans like a paragraph). Plain text, escaped when it is rendered; the
  * footnotes and links of a text are spans (InlineSpan), the text holds no marker placeholders. The factories remove symbol font characters
  * (SymbolFontCharacters), so the text of no block shows them. Tables and hints have no text of their own. A paragraph
  * or a list item can be part of a quote (asQuote): the page shows consecutive quoted blocks as one block quote.
@@ -17,6 +18,9 @@ final readonly class TextBlock
 {
     public const MAX_HEADING_LEVEL = 4;
     public const MAX_LIST_LEVEL = 4;
+    /** The name of a custom kind: lower case letters, digits and hyphens, starting with a letter. */
+    public const string CUSTOM_KIND_PATTERN = '/^[a-z][a-z0-9-]{0,63}$/D';
+    public const MAX_META_KEY_LENGTH = 64;
 
     /**
      * @param int            $level   for headings: 1 (chapter) to 4; for list items: the nesting depth 1 to 4
@@ -32,11 +36,13 @@ final readonly class TextBlock
      * @param list<InlineSpan> $spans the footnotes and links of the text (plain text without markers); only for paragraphs, list items and footnotes
      * @param ?int           $rowHeaderColumn only for tables: the column whose cells name their row; null for a table of running text
      * @param list<ColumnKind> $columnKinds   only for tables: one kind per column, or none when not read
+     * @param ?string        $customKind  exactly for custom blocks: the name of the kind (`protocol-header`)
+     * @param array<string, string|int|float|bool> $meta free data of any block that the renderers ignore
      *
      * The constructor has more than six parameters on purpose (A6): the static factories are the interface, the constructor
      * serves them and the copies of a block.
      *
-     * @throws InvalidArgumentException when the spans do not fit the text or the kind has none
+     * @throws InvalidArgumentException when the spans do not fit the text or the kind has none, or the custom kind or the meta is not valid
      */
     public function __construct(
         public BlockKind $kind,
@@ -54,6 +60,8 @@ final readonly class TextBlock
         public ?string $printedPage = null,
         public ?int $rowHeaderColumn = null,
         public array $columnKinds = [],
+        public ?string $customKind = null,
+        public array $meta = [],
     ) {
         if (($pdfPage !== null && $pdfPage < 1) || $printedPage === '') {
             throw new InvalidArgumentException('The PDF page must be 1 or more and the printed page must not be empty.');
@@ -72,6 +80,18 @@ final readonly class TextBlock
             throw new InvalidArgumentException('A colspan must stay inside the row, belong to a header cell and cover only empty cells.');
         }
 
+        if (($kind === BlockKind::Custom) !== ($customKind !== null) || ($customKind !== null && preg_match(self::CUSTOM_KIND_PATTERN, $customKind) !== 1)) {
+            throw new InvalidArgumentException('A custom block needs a name of lower case letters, digits and hyphens (at most 64), no other block has one.');
+        }
+
+        if ($kind === BlockKind::Custom && ($quoted || $level !== 1 || $marker !== null || $rows !== [] || $count !== null)) {
+            throw new InvalidArgumentException('A custom block has no level, marker, rows or count and is not quoted.');
+        }
+
+        if (!self::isValidMeta($meta)) {
+            throw new InvalidArgumentException('The keys of the meta data must be strings of 1 to 64 characters and the values strings, whole numbers, finite numbers or booleans.');
+        }
+
         if ($spans !== [] && !$this->canCarrySpans()) {
             throw new InvalidArgumentException(sprintf('A block of the kind %s has no spans.', $kind->value));
         }
@@ -88,7 +108,7 @@ final readonly class TextBlock
      */
     public function onPage(?int $pdfPage, ?string $printedPage): self
     {
-        return new self($this->kind, $this->text, $this->level, $this->anchor, $this->entries, $this->marker, $this->number, $this->rows, $this->count, $this->quoted, $this->spans, $pdfPage, $printedPage, $this->rowHeaderColumn, $this->columnKinds);
+        return new self($this->kind, $this->text, $this->level, $this->anchor, $this->entries, $this->marker, $this->number, $this->rows, $this->count, $this->quoted, $this->spans, $pdfPage, $printedPage, $this->rowHeaderColumn, $this->columnKinds, $this->customKind, $this->meta);
     }
 
     /**
@@ -101,12 +121,42 @@ final readonly class TextBlock
      */
     public function withTableSemantics(?int $rowHeaderColumn, array $columnKinds, array $rows): self
     {
-        return new self($this->kind, $this->text, $this->level, $this->anchor, $this->entries, $this->marker, $this->number, $rows, $this->count, $this->quoted, $this->spans, $this->pdfPage, $this->printedPage, $rowHeaderColumn, $columnKinds);
+        return new self($this->kind, $this->text, $this->level, $this->anchor, $this->entries, $this->marker, $this->number, $rows, $this->count, $this->quoted, $this->spans, $this->pdfPage, $this->printedPage, $rowHeaderColumn, $columnKinds, $this->customKind, $this->meta);
+    }
+
+    /**
+     * The same block with other meta data.
+     *
+     * @param array<string, string|int|float|bool> $meta
+     *
+     * @throws InvalidArgumentException when the meta data is not valid
+     */
+    public function withMeta(array $meta): self
+    {
+        return new self($this->kind, $this->text, $this->level, $this->anchor, $this->entries, $this->marker, $this->number, $this->rows, $this->count, $this->quoted, $this->spans, $this->pdfPage, $this->printedPage, $this->rowHeaderColumn, $this->columnKinds, $this->customKind, $meta);
+    }
+
+    /**
+     * @param array<mixed> $meta
+     */
+    private static function isValidMeta(array $meta): bool
+    {
+        foreach ($meta as $key => $value) {
+            if (!is_string($key) || $key === '' || mb_strlen($key) > self::MAX_META_KEY_LENGTH) {
+                return false;
+            }
+
+            if (!(is_string($value) || is_int($value) || is_bool($value) || (is_float($value) && is_finite($value)))) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function canCarrySpans(): bool
     {
-        return $this->kind === BlockKind::Paragraph || $this->kind === BlockKind::ListItem || $this->kind === BlockKind::Footnote;
+        return $this->kind === BlockKind::Paragraph || $this->kind === BlockKind::ListItem || $this->kind === BlockKind::Footnote || $this->kind === BlockKind::Custom;
     }
 
     /**
@@ -118,7 +168,7 @@ final readonly class TextBlock
             return $this;
         }
 
-        return new self($this->kind, $this->text, $this->level, $this->anchor, $this->entries, $this->marker, $this->number, $this->rows, $this->count, true, $this->spans, $this->pdfPage, $this->printedPage, $this->rowHeaderColumn, $this->columnKinds);
+        return new self($this->kind, $this->text, $this->level, $this->anchor, $this->entries, $this->marker, $this->number, $this->rows, $this->count, true, $this->spans, $this->pdfPage, $this->printedPage, $this->rowHeaderColumn, $this->columnKinds, $this->customKind, $this->meta);
     }
 
     /**
@@ -127,6 +177,19 @@ final readonly class TextBlock
     public static function paragraph(string $text, array $spans = []): self
     {
         return new self(BlockKind::Paragraph, SymbolFontCharacters::remove($text), spans: $spans);
+    }
+
+    /**
+     * A block of a kind of its own: plain text and spans like a paragraph, free meta data.
+     *
+     * @param list<InlineSpan>                     $spans
+     * @param array<string, string|int|float|bool> $meta
+     *
+     * @throws InvalidArgumentException when the name of the kind or the meta data is not valid
+     */
+    public static function custom(string $customKind, string $text, array $spans = [], array $meta = []): self
+    {
+        return new self(BlockKind::Custom, SymbolFontCharacters::remove($text), spans: $spans, customKind: $customKind, meta: $meta);
     }
 
     public static function heading(string $text, int $level, ?string $anchor): self
@@ -212,6 +275,10 @@ final readonly class TextBlock
     {
         $data = ['kind' => $this->kind->value, 'text' => $this->text];
 
+        if ($this->kind === BlockKind::Custom) {
+            $data['customKind'] = $this->customKind;
+        }
+
         if ($this->kind === BlockKind::Heading) {
             $data['level'] = $this->level;
             $data['anchor'] = $this->anchor;
@@ -255,6 +322,10 @@ final readonly class TextBlock
             $data['quoted'] = true;
         }
 
+        if ($this->meta !== []) {
+            $data['meta'] = $this->meta;
+        }
+
         if ($this->pdfPage !== null) {
             $data['pdfPage'] = $this->pdfPage;
         }
@@ -289,7 +360,16 @@ final readonly class TextBlock
             return null;
         }
 
+        $meta = $data['meta'] ?? [];
+        $customKind = $data['customKind'] ?? null;
+
+        if (!is_array($meta) || !self::isValidMeta($meta) || ($kind === BlockKind::Custom) !== ($customKind !== null)
+            || ($customKind !== null && !(is_string($customKind) && preg_match(self::CUSTOM_KIND_PATTERN, $customKind) === 1))) {
+            return null;
+        }
+
         $block = match ($kind) {
+            BlockKind::Custom => self::custom((string) $customKind, $data['text'], $spans),
             BlockKind::TableOfContents => self::tableOfContentsFromArray($data['text'], $data),
             BlockKind::Heading => self::heading(
                 $data['text'],
@@ -315,7 +395,7 @@ final readonly class TextBlock
             return null;
         }
 
-        $block = $block->onPage($pdfPage, $printedPage);
+        $block = $block->onPage($pdfPage, $printedPage)->withMeta($meta);
 
         return ($data['quoted'] ?? false) === true ? $block->asQuote() : $block;
     }
