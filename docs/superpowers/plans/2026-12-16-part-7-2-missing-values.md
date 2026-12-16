@@ -136,3 +136,16 @@ $otherCells = array_filter($cells, fn(LayoutRun $cell): bool => !$this->amountTe
 - [ ] Snapshot and render comparison against `develop` on the 8 and 166 documents (`bin/corpus run`/`diff`, `tools/render-corpus.php`, `tools/table-semantics.php`); no word may be lost. Run `bin/corpus columns`, `cells`, `pages`, `frames`.
 - [ ] Opus review of the code and of the differences beside their pages; fix findings test first.
 - [ ] Record the result in this plan and in CLAUDE.md, write the handover note, finish the feature.
+
+## Result (2026-12-16)
+
+The review (Opus: the 4 new tables and 112 tables with a changed alignment, beside their pages) found no false table and no column wrongly right-aligned, but faults fixed test first after it, so the design above changed in these points:
+
+- `holdsOnlyAmounts` ignores marks: a percent column with "n.a." on its anchor had lost its "joined" state and turned left (bs-budget p168).
+- A percentage bound ("<-100.0%", ">100%") is a value of its column in `alignments()`; its pattern moved from `ColumnKinds` to `MissingValueMark`.
+- A mark as first segment of a row may belong to a right-edge anchor.
+- The texts that keep a mark left are taken below the placed header rows only: a short label ("Ist") had kept columns left.
+
+Figures against `develop`: tables +1 (bl-afp), +3 (bs-budget), no other table changes its cells; 27/27 references found (two new), 19/27 shapes, exact rows 392/426 (old 25: 383/414 as before), 0 missing numbers; columns, cells, ruled tables, pages, frames unchanged. Many columns of figures with a dash are right-aligned now; no cell went from right to left and no word was lost on the 8 and 166 documents. The fixes after the review were checked by these comparisons, not reviewed again.
+
+Open: the goal tables of bs-budget p80 (first and third) start below their header rows (a header label over an empty column is not placed) and a wrapped label there is two rows; bl-afp p157 takes only the last three rows of the transfer details.
