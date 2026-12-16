@@ -229,16 +229,16 @@ final readonly class Conventions
 
     /**
      * What a rule may not do on top of the limits of the reference pattern, which keeps those of 4.0.0: name a group of
-     * the rules, quote with `\Q` or steer the backtracking of the other alternatives with a verb (`(*`). A pattern must
+     * the rules, quote with `\Q`, move the start of the match with `\K` (the text before it would be written twice) or steer the backtracking of the other alternatives with a verb (`(*`). A pattern must
      * also compile without the group around it: only then are its parentheses, as PCRE reads them (in classes and in
      * comments of the extended mode, too), its own.
      */
     private static function staysWithinItsRule(string $pattern): bool
     {
-        $quotes = preg_match('/(?<!\\\\)(?:\\\\\\\\)*\\\\Q/', $pattern) === 1;
+        $quotesOrResets = preg_match('/(?<!\\\\)(?:\\\\\\\\)*\\\\[QK]/', $pattern) === 1;
         $usesVerb = preg_match('/(?<!\\\\)(?:\\\\\\\\)*\\(\\*/', $pattern) === 1;
 
-        return !self::namesRuleGroup($pattern) && !$quotes && !$usesVerb && @preg_match('~' . $pattern . '~u', '') !== false;
+        return !self::namesRuleGroup($pattern) && !$quotesOrResets && !$usesVerb && @preg_match('~' . $pattern . '~u', '') !== false;
     }
 
     private static function namesRuleGroup(string $pattern): bool

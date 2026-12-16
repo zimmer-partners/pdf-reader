@@ -234,6 +234,7 @@ final class ConventionsTest extends TestCase
     {
         yield 'quoting that hides parentheses' => ['\Q(\E)|y(\Q)\E'];
         yield 'quoting' => ['\Qa.b\E'];
+        yield 'resetting the start of the match' => ['Nr\. \K\d+'];
         yield 'commit verb' => ['\d(*COMMIT)x'];
         yield 'skip verb after an escaped backslash' => ['a\\\\(*SKIP)b'];
         yield 'comments of the extended mode that hide parentheses' => ["a(?x)#(\n)|b((?x)#)\n"];
