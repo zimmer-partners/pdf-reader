@@ -274,4 +274,15 @@ final class InlineSpanBuilderTest extends TestCase
             new InlineSpan(6, 10, InlineSpanKind::Bold),
         ], $spans);
     }
+
+    public function testEmphasisAfterAMarkerListKeepsItsOffsets(): void
+    {
+        $text = 'Statistik' . FootnoteMarker::encode(2) . ', ' . FootnoteMarker::encode(3) . 'Basel';
+        $start = mb_strlen($text) - 5;
+
+        $result = (new InlineSpanBuilder())->cell(new TableCell($text, spans: [new InlineSpan($start, $start + 5, InlineSpanKind::Bold)]));
+
+        $bold = array_values(array_filter($result->spans, static fn(InlineSpan $span): bool => $span->kind === InlineSpanKind::Bold));
+        self::assertSame('Basel', mb_substr($result->text, $bold[0]->start, $bold[0]->end - $bold[0]->start));
+    }
 }

@@ -156,7 +156,8 @@ final readonly class InlineSpanBuilder
 
     private function plainLength(string $text): int
     {
-        return mb_strlen($this->withoutMarkers($text));
+        // Exactly what split() keeps: a marker is removed alone, the ", " of a list of markers stays in the text.
+        return mb_strlen(FootnoteMarker::withoutLoneCharacters((string) preg_replace('/\x{E000}\d+\x{E001}/u', '', $text)));
     }
 
     /**
