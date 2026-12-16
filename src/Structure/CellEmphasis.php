@@ -158,10 +158,11 @@ final class CellEmphasis
         }
 
         $mapped = [];
+        $length = mb_strlen(SymbolFontCharacters::remove($text));
 
         foreach ($spans as [$start, $end, $kind]) {
-            $newStart = mb_strlen(SymbolFontCharacters::remove(mb_substr($text, 0, $start)));
-            $newEnd = mb_strlen(SymbolFontCharacters::remove(mb_substr($text, 0, $end)));
+            $newStart = min($length, mb_strlen(SymbolFontCharacters::remove(mb_substr($text, 0, $start))));
+            $newEnd = min($length, mb_strlen(SymbolFontCharacters::remove(mb_substr($text, 0, $end))));
 
             if ($newEnd > $newStart) {
                 $mapped[] = [$newStart, $newEnd, $kind];

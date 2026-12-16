@@ -10,6 +10,7 @@ use PdfReader\Document\InlineSpanKind;
 use PdfReader\Layout\EmphasisPart;
 use PdfReader\Layout\LayoutRun;
 use PdfReader\Structure\CellEmphasis;
+use PdfReader\Document\TableCell;
 use PHPUnit\Framework\TestCase;
 
 final class CellEmphasisTest extends TestCase
@@ -66,5 +67,15 @@ final class CellEmphasisTest extends TestCase
     public function testNoLettersOrDigitsMeansNoSpan(): void
     {
         self::assertSame([], CellEmphasis::spansOf($this->runOf([new EmphasisPart('•', true), new EmphasisPart(' – ')])));
+    }
+
+    public function testASpanOverTextThatTheCellDropsNeverMakesTheCellInvalid(): void
+    {
+        $run = $this->runOf([new EmphasisPart('X'), new EmphasisPart('A ', true), new EmphasisPart("\u{F0B7}")]);
+
+        $cell = new TableCell($run->text, spans: CellEmphasis::spansOf($run));
+
+        self::assertSame('XA', $cell->text);
+        self::assertEquals([new InlineSpan(1, 2, InlineSpanKind::Bold)], $cell->spans);
     }
 }
