@@ -127,6 +127,29 @@ Compare two states of the reading on your own documents with the corpus tool: `b
 - Part 6c (table semantics): tables carry `rowHeaderColumn` and `columnKinds` (`ColumnKind`); cells carry `colspan` and `value` (`CellValue`: number and unit). The text of a cell stays as printed. Brackets are a former value and have no value unless `Conventions::$bracketedAmountsAreNegative`; a point is a decimal sign for the whole document once one cell can only be decimal. Cells that mean "no number here" ("n.a.", "k.A.", "x", ">100%") keep the kind of their column and have no value.
 - Several leading header rows are allowed. The HTML renderer takes the row headers and `colspan` from the model, so a hand-built table (`TextBlock::table()`) has no row headers in HTML until it carries `rowHeaderColumn` (or is passed through the internal `TableSemantics`). Markdown ignores `colspan`.
 
+- Part 6d (own block kinds): `BlockKind::Custom` and `TextBlock::custom($customKind, $text, $spans, $meta)` let a stage of a project put blocks of its own kind into the document. The name is lower case letters, digits and hyphens, starting with a letter (at most 64 characters). Every block has a free `meta` (`withMeta()`; keys are strings of at most 64 characters, values strings, whole numbers, finite numbers or booleans). The raw data writes `kind: "custom"`, `customKind` and, only when there is any, `meta`. HTML and Markdown write a custom block exactly as a paragraph (with its spans and page anchors) and ignore `customKind` and `meta`; a renderer of your own may use them.
+
+## Own block kinds
+
+A stage turns what it recognises into a custom block; the stages after it and the renderers pass it on:
+
+```php
+final class ProtocolHeaderStage implements StructureStage
+{
+    public function apply(StructureDraft $draft): StructureDraft
+    {
+        $items = array_map(
+            static fn(FlowItem $item): FlowItem => $item->block?->kind === BlockKind::Paragraph && str_starts_with($item->block->text, 'Protokoll der Sitzung')
+                ? FlowItem::ofBlock(TextBlock::custom('protocol-header', $item->block->text, $item->block->spans, ['role' => 'header']), $item->pageIndex, $item->pageHeight, printedPage: $item->printedPage)
+                : $item,
+            $draft->items,
+        );
+
+        return $draft->withItems($items);
+    }
+}
+```
+
 ## Upgrading from 3.0.1
 
 Release 3.1.0 is a minor release: the public API is unchanged (`tests/Unit/PublicApiTest.php` pins it) and the JSON schema stays the same. The standard profile is version 16 and `CacheKey::FORMAT_VERSION` is 16, so cached results of 3.0.1 are read again.

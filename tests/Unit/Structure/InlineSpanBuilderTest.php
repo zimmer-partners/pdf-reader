@@ -285,4 +285,16 @@ final class InlineSpanBuilderTest extends TestCase
         $bold = array_values(array_filter($result->spans, static fn(InlineSpan $span): bool => $span->kind === InlineSpanKind::Bold));
         self::assertSame('Basel', mb_substr($result->text, $bold[0]->start, $bold[0]->end - $bold[0]->start));
     }
+
+    public function testACustomBlockGetsItsMarkersAsSpansAndKeepsItsKindAndMeta(): void
+    {
+        $block = TextBlock::custom('note', 'Text ' . FootnoteMarker::encode(1) . ' www.bs.ch', meta: ['a' => 1]);
+
+        $result = (new InlineSpanBuilder())->block($block);
+
+        self::assertSame('Text  www.bs.ch', $result->text);
+        self::assertSame('note', $result->customKind);
+        self::assertSame(['a' => 1], $result->meta);
+        self::assertCount(2, $result->spans);
+    }
 }

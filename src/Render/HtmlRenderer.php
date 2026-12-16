@@ -115,7 +115,7 @@ final readonly class HtmlRenderer implements Renderer
         return match ($block->kind) {
             BlockKind::Heading => $this->renderHeading($block, $headingLevel),
             BlockKind::TableOfContents => $this->renderTableOfContents($block),
-            BlockKind::Paragraph => '<p>' . $formatter->format($block->text, $block->spans) . '</p>',
+            BlockKind::Paragraph, BlockKind::Custom => '<p>' . $formatter->format($block->text, $block->spans) . '</p>',
             BlockKind::Table => $this->renderTable($block, $tableNumber, $formatter),
             BlockKind::FigureHint => $this->renderPdfPlaceholder($block, $this->figureIcon()),
             BlockKind::GraphicHint => $this->renderPdfPlaceholder($block, $this->graphicIcon()),

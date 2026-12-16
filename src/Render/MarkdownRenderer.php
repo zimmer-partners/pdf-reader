@@ -190,7 +190,7 @@ final readonly class MarkdownRenderer implements Renderer
     {
         return match ($block->kind) {
             BlockKind::Heading => $this->renderHeading($block->text, $headingLevel),
-            BlockKind::Paragraph => $formatter->format($block->text, $block->spans),
+            BlockKind::Paragraph, BlockKind::Custom => $formatter->format($block->text, $block->spans),
             BlockKind::FigureHint, BlockKind::GraphicHint => $this->renderHint($block),
             BlockKind::TableOfContents => $this->renderTableOfContents($block, $slugsByAnchor),
             BlockKind::Table => $this->renderTable($block, $formatter),

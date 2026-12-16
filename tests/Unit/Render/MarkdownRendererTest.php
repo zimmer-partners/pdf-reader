@@ -658,4 +658,18 @@ final class MarkdownRendererTest extends TestCase
 
         self::assertStringContainsString('a **b**<br>**c** d', (new MarkdownRenderer())->renderDocument($document));
     }
+
+    public function testACustomBlockIsWrittenAsAParagraphWithItsSpansAndBreaksAList(): void
+    {
+        $document = new Document(null, [
+            TextBlock::listItem('•', 1, 'Eins'),
+            TextBlock::custom('protocol-header', 'Siehe www.bs.ch', [new InlineSpan(6, 15, InlineSpanKind::Url, 'https://www.bs.ch')], ['role' => 'motion'])->onPage(2, '2'),
+            TextBlock::listItem('•', 1, 'Zwei'),
+        ]);
+
+        $markdown = (new MarkdownRenderer())->renderDocument($document);
+
+        self::assertStringContainsString("- Eins\n\n<a id=\"p-2\"></a>\n\nSiehe [www.bs.ch](<https://www.bs.ch>)\n\n- Zwei", $markdown);
+        self::assertStringNotContainsString('protocol-header', $markdown);
+    }
 }

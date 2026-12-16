@@ -905,4 +905,20 @@ final class HtmlRendererTest extends TestCase
             (new HtmlRenderer())->renderDocument($document),
         );
     }
+
+    public function testACustomBlockIsWrittenAsAParagraphAndBreaksAList(): void
+    {
+        $document = new Document(null, [
+            TextBlock::listItem('•', 1, 'Eins')->onPage(1, '1'),
+            TextBlock::custom('protocol-header', 'Sitzung <5>', meta: ['role' => 'motion'])->onPage(2, '2'),
+            TextBlock::listItem('•', 1, 'Zwei')->onPage(2, '2'),
+        ]);
+
+        $html = (new HtmlRenderer())->renderDocument($document);
+
+        self::assertSame(2, substr_count($html, '<ul'));
+        self::assertStringContainsString('<a id="p-2"></a><p>Sitzung &lt;5&gt;</p>', $html);
+        self::assertStringNotContainsString('protocol-header', $html);
+        self::assertStringNotContainsString('motion', $html);
+    }
 }

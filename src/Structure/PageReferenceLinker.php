@@ -54,16 +54,16 @@ final readonly class PageReferenceLinker
                 $block->rows,
             );
 
-            return new TextBlock($block->kind, $block->text, $block->level, $block->anchor, $block->entries, $block->marker, $block->number, $rows, $block->count, $block->quoted, $block->spans, $block->pdfPage, $block->printedPage, $block->rowHeaderColumn, $block->columnKinds);
+            return new TextBlock($block->kind, $block->text, $block->level, $block->anchor, $block->entries, $block->marker, $block->number, $rows, $block->count, $block->quoted, $block->spans, $block->pdfPage, $block->printedPage, $block->rowHeaderColumn, $block->columnKinds, $block->customKind, $block->meta);
         }
 
-        if ($block->kind !== BlockKind::Paragraph && $block->kind !== BlockKind::ListItem && $block->kind !== BlockKind::Footnote) {
+        if ($block->kind !== BlockKind::Paragraph && $block->kind !== BlockKind::ListItem && $block->kind !== BlockKind::Footnote && $block->kind !== BlockKind::Custom) {
             return $block;
         }
 
         $spans = $this->spansWithPages($block->text, $block->spans, $pages);
 
-        return $spans === $block->spans ? $block : new TextBlock($block->kind, $block->text, $block->level, $block->anchor, $block->entries, $block->marker, $block->number, $block->rows, $block->count, $block->quoted, $spans, $block->pdfPage, $block->printedPage, $block->rowHeaderColumn, $block->columnKinds);
+        return $spans === $block->spans ? $block : new TextBlock($block->kind, $block->text, $block->level, $block->anchor, $block->entries, $block->marker, $block->number, $block->rows, $block->count, $block->quoted, $spans, $block->pdfPage, $block->printedPage, $block->rowHeaderColumn, $block->columnKinds, $block->customKind, $block->meta);
     }
 
     /**

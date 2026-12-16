@@ -61,6 +61,7 @@ final class BlockLineFormatter
             'table' => 'TABLE ' . count($block->rows) . 'x' . ($firstRow === null ? 0 : count($firstRow->cells)),
             'figure-hint' => 'FIGURE-HINT p' . $hintPage . ' n' . $block->count,
             'graphic-hint' => 'GRAPHIC-HINT p' . $hintPage . ' n' . $block->count,
+            'custom' => 'CUSTOM ' . ($properties['customKind'] ?? ''),
             default => strtoupper($kind),
         };
     }
