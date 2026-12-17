@@ -16,6 +16,7 @@ use PdfReader\Structure\GroupedAmountListFinder;
 use PdfReader\Structure\HeadingDetector;
 use PdfReader\Structure\LineJoiner;
 use PdfReader\Structure\ListDetector;
+use PdfReader\Structure\MarginGlossExtractor;
 use PdfReader\Structure\PageNumberRemover;
 use PdfReader\Structure\ParagraphBuilder;
 use PdfReader\Structure\QuoteDetector;
@@ -44,7 +45,7 @@ use PdfReader\Structure\AmountGridTableDetector;
 final readonly class Profile
 {
     public const STANDARD_NAME = 'standard';
-    public const STANDARD_VERSION = '27';
+    public const STANDARD_VERSION = '28';
 
     /**
      * @param list<StructureStage> $stages      in the order they run
@@ -89,6 +90,8 @@ final readonly class Profile
      * results of other conventions never mix. PageNumberRemover removes page numbers and running
      * headers by the page numbering scheme of the document, and ListDetector ranks the indentation of list items per
      * page (a list then runs over the page breaks, where the pages of a document may have alternating margins).
+     * MarginGlossExtractor takes the glosses in the right margin out of the lines they were woven into, before any stage
+     * reads the lines.
      */
     public static function standard(Conventions $conventions = new Conventions()): self
     {
@@ -97,6 +100,7 @@ final readonly class Profile
 
         return new self(self::STANDARD_NAME, $version, [
             new PageNumberRemover($conventions),
+            new MarginGlossExtractor($lineJoiner),
             new HeadingDetector($conventions),
             new TableOfContentsDetector($conventions),
             new FootnoteExtractor($lineJoiner),

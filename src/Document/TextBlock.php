@@ -21,6 +21,8 @@ final readonly class TextBlock
     /** The name of a custom kind: lower case letters, digits and hyphens, starting with a letter. */
     public const string CUSTOM_KIND_PATTERN = '/^[a-z][a-z0-9-]{0,63}$/D';
     public const MAX_META_KEY_LENGTH = 64;
+    /** The custom kind of a note in the margin (a gloss beside the text): the renderers know it. */
+    public const string MARGIN_NOTE = 'margin-note';
 
     /**
      * @param int            $level   for headings: 1 (chapter) to 4; for list items: the nesting depth 1 to 4
