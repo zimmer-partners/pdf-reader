@@ -54,7 +54,10 @@ final class AmountGridFinder
             return null;
         }
 
+        $extent = [$extent[0], $this->limitToTheLowestRowRule($merged, $extent)];
+
         $extended = $this->extendOverGapsInTheBorders($merged, $extent[0], $extent[1]);
+        $extended = [$extended[0], $this->limitToTheLowestRowRule($merged, $extended)];
 
         // Rows beyond a gap that do not fit the cells must not cost the grid itself.
         return $this->findRegionBetween($page, $merged, $rules, $extended)
@@ -211,7 +214,40 @@ final class AmountGridFinder
     }
 
     /**
-     * @return array{float, float}|null top and bottom of the longest stretch of a vertical rule
+     * A tall rule can run far beyond the rows of the table (a frame of the page): the grid ends at its lowest row rule.
+     *
+     * @param array{float, float} $stretch
+     */
+    private function limitToTheLowestRowRule(MergedRules $rules, array $stretch): float
+    {
+        $heights = [];
+
+        foreach ($rules->horizontals as $horizontal) {
+            if ($this->isAtTheHeightOfTheGrid($horizontal['position'], $stretch[0], $stretch[1])) {
+                $heights[] = $horizontal['position'];
+            }
+        }
+
+        return $heights === [] ? $stretch[1] : min($stretch[1], max($heights) + GridGeometry::RULE_TOLERANCE_IN_PIXELS);
+    }
+
+    /**
+     * Whether at least MIN_ROW_RULES horizontal rules end at or cross this vertical rule within its stretch: a rule that
+     * no row rule meets (the frame of a page) is no border of a grid.
+     *
+     * @param array{float, float} $stretch
+     */
+    private function isMetByRowRules(MergedRules $rules, float $position, array $stretch): bool
+    {
+        $meeting = array_filter($rules->horizontals, fn(array $horizontal): bool => $this->isAtTheHeightOfTheGrid($horizontal['position'], $stretch[0], $stretch[1])
+            && array_any($horizontal['stretches'], static fn(array $span): bool => $span[0] <= $position + GridGeometry::RULE_TOLERANCE_IN_PIXELS
+                && $span[1] >= $position - GridGeometry::RULE_TOLERANCE_IN_PIXELS));
+
+        return count($meeting) >= self::MIN_ROW_RULES;
+    }
+
+    /**
+     * @return array{float, float}|null top and bottom of the longest stretch of a vertical rule that row rules meet
      */
     private function findTallestStretch(MergedRules $rules): ?array
     {
@@ -219,7 +255,7 @@ final class AmountGridFinder
 
         foreach ($rules->verticals as $vertical) {
             foreach ($vertical['stretches'] as $stretch) {
-                if ($tallest === null || $stretch[1] - $stretch[0] > $tallest[1] - $tallest[0]) {
+                if ($this->isMetByRowRules($rules, $vertical['position'], $stretch) && ($tallest === null || $stretch[1] - $stretch[0] > $tallest[1] - $tallest[0])) {
                     $tallest = $stretch;
                 }
             }
@@ -270,8 +306,9 @@ final class AmountGridFinder
         $edges = [];
 
         foreach ($rules->verticals as $vertical) {
-            $isOfTheGrid = array_any($vertical['stretches'], static fn(array $stretch): bool => $stretch[0] >= $top - self::SAME_END_TOLERANCE_IN_PIXELS
-                && $stretch[1] <= $bottom + self::SAME_END_TOLERANCE_IN_PIXELS);
+            $isOfTheGrid = array_any($vertical['stretches'], static fn(array $stretch): bool => ($stretch[0] >= $top - self::SAME_END_TOLERANCE_IN_PIXELS
+                && $stretch[1] <= $bottom + self::SAME_END_TOLERANCE_IN_PIXELS)
+                || ($stretch[0] <= $top + self::SAME_END_TOLERANCE_IN_PIXELS && $stretch[1] >= $bottom - self::SAME_END_TOLERANCE_IN_PIXELS));
 
             if ($isOfTheGrid) {
                 $edges[] = $vertical['position'];

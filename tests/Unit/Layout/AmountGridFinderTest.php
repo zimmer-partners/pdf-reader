@@ -216,6 +216,33 @@ final class AmountGridFinderTest extends TestCase
         self::assertGreaterThan(90.0, $region->top);
     }
 
+    public function testATallFrameRuleBesideTheGridDoesNotGrowTheGridOverATextBelowIt(): void
+    {
+        $page = $this->page();
+        $rules = $this->rules();
+        $paragraph = new TextFragment('Ein Absatz unter der Tabelle', false, false, 840.0, 100.0, 400.0, 14.0, 11.0, false);
+        $frame = new RuledLine(false, 40.0, 20.0, 860.0);
+        $region = $this->find(new PageFragments($page->width, $page->height, [...$page->fragments, $paragraph]), new PageRules($rules->pageHeight, [...$rules->lines, $frame]));
+
+        self::assertNotNull($region);
+        self::assertLessThan(830.0, $region->bottom);
+        self::assertCount(13, $region->columns);
+    }
+
+    public function testATallRuleThroughTheGridDoesNotGrowTheGridBeyondItsLastRowRule(): void
+    {
+        $page = $this->page();
+        $rules = $this->rules();
+        $paragraph = new TextFragment('Ein Absatz unter der Tabelle', false, false, 840.0, 100.0, 400.0, 14.0, 11.0, false);
+        $lines = array_map(static fn(RuledLine $line): RuledLine => !$line->isHorizontal && abs($line->position - 907.0) < 4.0
+            ? new RuledLine(false, $line->position, 20.0, 860.0)
+            : $line, $rules->lines);
+        $region = $this->find(new PageFragments($page->width, $page->height, [...$page->fragments, $paragraph]), new PageRules($rules->pageHeight, $lines));
+
+        self::assertNotNull($region);
+        self::assertLessThan(830.0, $region->bottom);
+    }
+
     public function testADrawingAtAnotherScaleGivesNoGrid(): void
     {
         $rules = $this->rules();
