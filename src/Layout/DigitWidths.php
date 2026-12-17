@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Layout;
 
 /**
- * How wide a digit is on a page, for each height and weight of its text. A fragment that is one number holds nothing
+ * How wide a digit is on a page, for each height, font size and weight of its text. A fragment that is one number holds nothing
  * but its characters, so its width tells the width of a digit; a fused text also holds gaps that are wider than the
  * spaces pdftohtml wrote for them.
  *
@@ -43,7 +43,7 @@ final readonly class DigitWidths
 
     private static function styleOf(TextFragment $fragment): string
     {
-        return $fragment->height . ($fragment->bold ? ' bold' : ' regular');
+        return $fragment->height . '/' . $fragment->fontSize . ($fragment->bold ? ' bold' : ' regular');
     }
 
     /**

@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 /** The fragments are those of page 426 of bl-afp-2027-2030 (pdftohtml 26.10). */
 final class DigitWidthsTest extends TestCase
 {
-    public function testMeasuresTheMedianOfTheSingleNumbersOfTheSameHeightAndWeight(): void
+    public function testMeasuresTheMedianOfTheSingleNumbersOfTheSameStyle(): void
     {
         $digitWidths = DigitWidths::measure(
             [$this->fragment(31.0, 14.0), $this->fragment(25.0, 14.0), $this->fragment(31.0, 14.0), $this->fragment(37.0, 15.0, true)],
@@ -33,8 +33,15 @@ final class DigitWidthsTest extends TestCase
         self::assertNull($digitWidths->forFragment($this->fragment(31.0, 14.0, true)));
     }
 
-    private function fragment(float $width, float $height, bool $bold = false): TextFragment
+    public function testKnowsNoWidthForAFontSizeWithoutASingleNumber(): void
     {
-        return new TextFragment('', false, false, 221.0, 100.0, 100.0 + $width, $height, 11.0, $bold, false);
+        $digitWidths = DigitWidths::measure([$this->fragment(31.0, 14.0)], [' 25.00']);
+
+        self::assertNull($digitWidths->forFragment($this->fragment(159.0, 14.0, fontSize: 12.0)));
+    }
+
+    private function fragment(float $width, float $height, bool $bold = false, float $fontSize = 11.0): TextFragment
+    {
+        return new TextFragment('', false, false, 221.0, 100.0, 100.0 + $width, $height, $fontSize, $bold, false);
     }
 }

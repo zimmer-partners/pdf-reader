@@ -18,10 +18,10 @@ use PdfReader\Layout\RulesShortfall;
 use PdfReader\Layout\Region;
 use PdfReader\Layout\RegionKind;
 use PdfReader\Profile\Conventions;
+use PdfReader\Structure\TableBuilder;
 use PdfReader\Tests\Support\LayoutFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use PdfReader\Structure\TableBuilder;
 
 final class PopplerXmlLayoutReaderTest extends TestCase
 {
@@ -934,6 +934,31 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         self::assertCount(count($columnRightEdges), $line->runs);
         foreach ($columnRightEdges as $index => $right) {
             self::assertEqualsWithDelta($right, $line->runs[$index]->right, TableBuilder::ANCHOR_TOLERANCE);
+        }
+    }
+
+    /**
+     * Page 7 of 26.5145.02 of the corpus of bs-docs: pdftohtml writes a wider gap as more spaces. The columns are
+     * those of the years above the totals.
+     */
+    public function testSharesTheWidthOfTheGapsByTheirSpaces(): void
+    {
+        $lines = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="18" size="14" family="Arial"/>
+            <text top="611" left="341" width="30" height="13" font="18"><b>2025</b></text>
+            <text top="611" left="436" width="30" height="13" font="18"><b>2024</b></text>
+            <text top="611" left="520" width="30" height="13" font="18"><b>2023</b></text>
+            <text top="611" left="603" width="30" height="13" font="18"><b>2022</b></text>
+            <text top="611" left="699" width="30" height="13" font="18"><b>2021</b></text>
+            <text top="631" left="286" width="447" height="13" font="18"><b>       2'311'383         2'279'927      1'618'250      1'135'929         2'527'828 </b></text>
+            <text top="651" left="285" width="447" height="13" font="18"><b>          222'882            126'860           78'824         173'500            221'400 </b></text>
+            XML))->pages[0]->lines;
+
+        foreach ([$lines[1], $lines[2]] as $total) {
+            self::assertCount(5, $total->runs);
+            foreach ([371.0, 466.0, 550.0, 633.0, 729.0] as $index => $right) {
+                self::assertEqualsWithDelta($right, $total->runs[$index]->right, TableBuilder::ANCHOR_TOLERANCE);
+            }
         }
     }
 
