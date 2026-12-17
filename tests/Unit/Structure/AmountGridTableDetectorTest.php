@@ -197,6 +197,43 @@ final class AmountGridTableDetectorTest extends TestCase
         self::assertTrue($table->rows[1]->cells[0]->bold);
     }
 
+    public function testTheFirstLineOfAWrappedLabelIsNoHeaderRowEvenWhenBold(): void
+    {
+        // bl-afp 2027-2030 p106: "Hochbau | Muttenz, ... Etappe 1," stands 15 px above its values, the rows 19 px apart.
+        $table = $this->detectOne(
+            [
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Bereich', true), $this->in(1, '2025', true), $this->in(2, '2026', true)], 100.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Hochbau', true), $this->in(1, 'Muttenz, Etappe 1,')], 119.0),
+                LayoutBuilder::lineWithRuns([$this->in(1, 'Berufsbildungszentrum'), $this->in(2, '29,1'), $this->in(2, '55,1')], 134.0),
+                LayoutBuilder::lineWithRuns([$this->in(1, 'Allschwil'), $this->in(2, '2,5'), $this->in(2, '13,4')], 153.0),
+                LayoutBuilder::lineWithRuns([$this->in(1, 'Pratteln'), $this->in(2, '2,9'), $this->in(2, '10,6')], 172.0),
+            ],
+            [[140.0, 0]],
+        );
+
+        self::assertTrue($table->rows[0]->header);
+        self::assertFalse($table->rows[1]->header);
+        self::assertSame('Hochbau', $table->rows[1]->cells[0]->text);
+    }
+
+    public function testARowOfTextRightBelowABoldHeaderIsNoHeaderRow(): void
+    {
+        // bl-afp 2027-2030 p440: "Grundstücke | keine Abschreibung" is the first row, set like the rows below it.
+        $table = $this->detectOne(
+            [
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Anlageklasse', true), $this->in(1, 'Nutzungsdauer', true)], 100.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Grundstücke'), $this->in(1, 'keine Abschreibung')], 120.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Gebäude'), $this->in(1, '40')], 140.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Strassen'), $this->in(1, '25')], 160.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Tunnel'), $this->in(1, '30')], 180.0),
+            ],
+            [[200.0, 0]],
+        );
+
+        self::assertTrue($table->rows[0]->header);
+        self::assertFalse($table->rows[1]->header);
+    }
+
     public function testTwoLinesOfLabelsWithYearsOverColumnsOfValuesAreHeaderRowsWithoutBold(): void
     {
         $table = $this->detectOne(

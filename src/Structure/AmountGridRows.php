@@ -40,6 +40,12 @@ final readonly class AmountGridRows
     /** A grid of one row says nothing about its columns. */
     private const int MIN_ROWS = 2;
 
+    /** A line of labels this close to the first line below it (as a share of the usual distance of the body lines) is the start of a wrapped label. */
+    private const float MAX_SHARE_OF_THE_PITCH_OF_A_WRAPPED_LINE = 0.85;
+
+    /** A line of labels that is no header on its own and is no further from the line below than this share of the usual distance of the body lines is a row of the body. */
+    private const float MAX_SHARE_OF_THE_PITCH_OF_A_ROW = 1.15;
+
     /** The line above a break inside a word fills its cell up to this many letters. */
     private const float MAX_ROOM_LEFT_IN_THE_LINE_IN_LETTERS = 1.4;
 
@@ -342,11 +348,69 @@ final readonly class AmountGridRows
             return [];
         }
 
+        $bodyFontSize = min(array_map(static fn(LayoutLine $line): float => $line->fontSize, $body));
         $isLookingLikeAHeader = array_any($header, static fn(LayoutLine $line): bool => array_any($line->runs, static fn(LayoutRun $run): bool => $run->bold))
-            || max(array_map(static fn(LayoutLine $line): float => $line->fontSize, $header)) < min(array_map(static fn(LayoutLine $line): float => $line->fontSize, $body))
+            || max(array_map(static fn(LayoutLine $line): float => $line->fontSize, $header)) < $bodyFontSize
             || count(array_filter(array_merge(...array_map(static fn(LayoutLine $line): array => $line->runs, $header)), static fn(LayoutRun $run): bool => preg_match(self::YEAR_PATTERN, $run->text) === 1)) >= self::MIN_LABELS_WITH_A_YEAR;
 
-        return $isLookingLikeAHeader ? array_fill_keys(array_keys($header), true) : [];
+        if (!$isLookingLikeAHeader) {
+            return [];
+        }
+
+        // The first row of the body can stand among the lines of labels: a row of text ("Grundstücke | keine Abschreibung",
+        // set like the rows below it) or the first line of a label that wraps ("Hochbau | Muttenz, ..." above its values).
+        $pitchOfTheBody = $this->findUsualPitch($body);
+        $lineBelow = $body[0];
+
+        while ($header !== [] && $pitchOfTheBody !== null && !$this->isLineWithAYear(end($header))) {
+            $pitch = $this->findCentreOf($lineBelow) - $this->findCentreOf(end($header));
+            $isWrapped = $pitch < self::MAX_SHARE_OF_THE_PITCH_OF_A_WRAPPED_LINE * $pitchOfTheBody;
+            $isRow = !$this->isLineOfAHeader(end($header), $bodyFontSize) && $pitch <= self::MAX_SHARE_OF_THE_PITCH_OF_A_ROW * $pitchOfTheBody;
+
+            if (!$isWrapped && !$isRow) {
+                break;
+            }
+
+            $lineBelow = array_pop($header);
+        }
+
+        return array_fill_keys(array_keys($header), true);
+    }
+
+    /**
+     * Whether this line looks like a line of a header on its own: bold, smaller than the body or with a year.
+     */
+    private function isLineOfAHeader(LayoutLine $line, float $bodyFontSize): bool
+    {
+        return array_any($line->runs, static fn(LayoutRun $run): bool => $run->bold || preg_match(self::YEAR_PATTERN, $run->text) === 1)
+            || $line->fontSize < $bodyFontSize;
+    }
+
+    private function isLineWithAYear(LayoutLine $line): bool
+    {
+        return array_any($line->runs, static fn(LayoutRun $run): bool => preg_match(self::YEAR_PATTERN, $run->text) === 1);
+    }
+
+    /**
+     * @param list<LayoutLine> $lines
+     *
+     * @return ?float the median distance between the lines, null when there are fewer than three
+     */
+    private function findUsualPitch(array $lines): ?float
+    {
+        if (count($lines) < 3) {
+            return null;
+        }
+
+        $pitches = [];
+
+        foreach (array_slice($lines, 1) as $index => $line) {
+            $pitches[] = $this->findCentreOf($line) - $this->findCentreOf($lines[$index]);
+        }
+
+        sort($pitches);
+
+        return $pitches[intdiv(count($pitches), 2)];
     }
 
     private function isTitleOfAGroup(LayoutLine $line, AmountGrid $grid): bool
