@@ -22,6 +22,8 @@ final class AmountGridFinder
     private const int MIN_COLUMNS = 3;
     /** A grid this wide is a table of amounts without further proof: the appendices of bl-afp leave most columns empty. */
     private const int MIN_COLUMNS_OF_A_WIDE_GRID = 12;
+    /** Vertical rules of a grid as wide as that (a column has one rule on each side, shared with its neighbours). */
+    private const int MIN_RULES_OF_A_WIDE_GRID = 10;
     /** A narrower table of amounts has at least this many columns of values; a grid of text (a synopsis) has none or one. */
     private const int MIN_COLUMNS_OF_VALUES = 2;
     /** A column holds values when at least this share of the texts in its cells is nothing but values. */
@@ -302,7 +304,7 @@ final class AmountGridFinder
             static fn(array $stretch): bool => $stretch[0] <= $top + self::SAME_END_TOLERANCE_IN_PIXELS && $stretch[1] >= $bottom - self::SAME_END_TOLERANCE_IN_PIXELS,
         )));
 
-        if (count($ofTheGrid) < self::MIN_COLUMNS_OF_A_WIDE_GRID) {
+        if (count($ofTheGrid) < self::MIN_RULES_OF_A_WIDE_GRID) {
             return [$top, $bottom];
         }
 
