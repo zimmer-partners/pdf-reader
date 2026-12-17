@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Structure;
 
+use PdfReader\Document\BlockKind;
 use PdfReader\Document\TextBlock;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Profile\Profile;
@@ -62,12 +63,34 @@ final class MarginGlossExtractorRealPagesTest extends TestCase
         self::assertContains('Ab 2022: Rückgang bei den neu eingereichten Baugesuchen', $notes);
     }
 
+    public function testGlossesOfTwoNeighbouringBulletsAreTwoNotes(): void
+    {
+        $notes = $this->notesOf($this->blocksOf('gr-26.5190.01-p38'));
+
+        self::assertContains('Schwelende Konflikte', $notes);
+        self::assertContains('Problematische Arbeitsbeziehung zwischen Leiterin und Stellvertreterin', $notes);
+    }
+
     public function testThePagesOfTheBudgetWithATabAndTablesHaveNoNotes(): void
     {
         $blocks = $this->blocksOf('bs-budget-2027-p267-p273');
 
         self::assertSame([], $this->notesOf($blocks));
         self::assertNotSame([], $blocks);
+    }
+
+    public function testTheNumbersOfAWideTableAreNoNotesAndTheTableStaysWhole(): void
+    {
+        $blocks = $this->blocksOf('bs-fkom-budget-2027-p50');
+        $tables = array_values(array_filter($blocks, static fn(TextBlock $block): bool => $block->kind === BlockKind::Table));
+
+        self::assertSame([
+            'Personelle Ressourcen deutlich ausgebaut',
+            'FKom formuliert Erwartungen',
+            'Mehrbelastung von 1.6 Mio. Fr. erwartet',
+        ], $this->notesOf($blocks));
+        self::assertCount(1, $tables);
+        self::assertSame(['Total', '323.8', '305.7'], array_map(static fn($cell): string => $cell->text, array_slice($tables[0]->rows[array_key_last($tables[0]->rows)]->cells, 0, 3)));
     }
 
     /**

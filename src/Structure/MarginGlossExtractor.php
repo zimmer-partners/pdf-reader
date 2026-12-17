@@ -24,7 +24,7 @@ use PdfReader\Layout\RegionKind;
  *  - two of those runs share their left or their right edge (left-aligned or right-aligned glosses);
  *  - the lines are no part of a table (the column analysis found none there) and the gloss has no footnote marker.
  * The lines below the first line of a gloss that carry nothing else (the gloss is longer than the text beside it) are part
- * of it when they follow with at most one and a half line heights (so is a line with a short text before the gloss); a chain of more than eight lines is no gloss.
+ * of it when they follow with at most one and a half line heights of the smaller of the two lines (a bullet line is taller than its gloss line; a gloss that starts beside the next bullet is another one) (so is a line with a short text before the gloss); a chain of more than eight lines is no gloss.
  *
  * The block goes before the first line of the paragraph the gloss begins beside, by the same signs as ParagraphBuilder (a
  * blank line, a short line that ends a sentence, a list marker, another style), so that no paragraph is torn.
@@ -201,12 +201,13 @@ final class MarginGlossExtractor implements StructureStage
         $chain = [];
         $lastPosition = null;
         $lastTop = 0.0;
+        $lastHeight = 0.0;
 
         foreach ($positions as $position) {
             $line = $items[$position]->line;
             \assert($line !== null);
             $isInTable = $this->isInTable($line, $regions);
-            $continues = $chain !== [] && $lastPosition === $position - 1 && $line->top - $lastTop <= self::MAX_DISTANCE_IN_LINE_HEIGHTS * $line->height;
+            $continues = $chain !== [] && $lastPosition === $position - 1 && $line->top - $lastTop <= self::MAX_DISTANCE_IN_LINE_HEIGHTS * min($line->height, $lastHeight);
             $withBody = $isInTable ? null : $this->findGlossRunsBesideText($line, $edge, $continues);
             $alone = $isInTable || $withBody !== null ? null : $this->findGlossRunsAlone($line, $edge);
 
@@ -218,6 +219,7 @@ final class MarginGlossExtractor implements StructureStage
                 $chain[$position] = $withBody ?? $alone;
                 $lastPosition = $position;
                 $lastTop = $line->top;
+                $lastHeight = $line->height;
                 continue;
             }
 
