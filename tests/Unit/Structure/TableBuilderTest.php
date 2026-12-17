@@ -1321,6 +1321,45 @@ final class TableBuilderTest extends TestCase
         self::assertSame(CellAlignment::Right, $rows[1]->cells[2]->alignment);
     }
 
+    /** bl-afp-2027-2030, page 362: the change and its percentage are one text in one row. */
+    public function testSplitsFusedValuesIntoTheColumnsOfTheOtherRows(): void
+    {
+        $rows = $this->build([
+            $this->row([['check-in aprentas', 85.0, 173.0], ['36', 283.0, 296.0], ['0.374', 336.0, 367.0], ['0.374', 400.0, 431.0], ['-0.374 -100%', 519.0, 596.0]]),
+            $this->row([['Berufsintegration', 85.0, 171.0], ['36', 283.0, 296.0], ['0.150', 400.0, 431.0], ['0.000', 518.0, 550.0], ['0%', 578.0, 596.0]]),
+            $this->row([['Sprachförderung', 85.0, 168.0], ['36', 283.0, 296.0], ['0.448', 336.0, 367.0], ['0.480', 399.0, 430.0], ['0.000', 518.0, 550.0], ['0%', 578.0, 596.0]]),
+        ]);
+
+        self::assertSame(['check-in aprentas', '36', '0.374', '0.374', '-0.374', '-100%'], $this->texts($rows)[0]);
+    }
+
+    /** bs-budget-2027, page 88: the dash of 2025 and five numbers are one text. */
+    public function testSplitsADashAndFiveNumbersIntoSixColumns(): void
+    {
+        $rows = $this->build([
+            $this->row([['Inventarisierte und verstandortete Objekte', 77.0, 276.0], ['Anz.', 374.0, 395.0], ['-', 471.0, 475.0], ['- 11’918’573 11’934’689 11’950’805 11’966’921 11’966’921', 526.0, 808.0]]),
+            $this->row([['-davon in digitaler Datenbank', 77.0, 221.0], ['%', 374.0, 383.0], ['-', 471.0, 475.0], ['-', 526.0, 530.0], ['5', 579.0, 584.0], ['5', 634.0, 639.0], ['5', 689.0, 694.0], ['5', 743.0, 748.0], ['5', 798.0, 803.0]]),
+            $this->row([['Aufnahme neuer Objekte in die Sammlung', 77.0, 275.0], ['Anz.', 374.0, 395.0], ['12’448', 445.0, 475.0], ['36’518', 500.0, 530.0], ['10’000', 554.0, 584.0], ['5’000', 615.0, 640.0], ['5’000', 669.0, 694.0], ['5’000', 724.0, 749.0], ['25’000', 773.0, 803.0]]),
+        ]);
+
+        self::assertSame(['Inventarisierte und verstandortete Objekte', 'Anz.', '-', '-', '11’918’573', '11’934’689', '11’950’805', '11’966’921', '11’966’921'], $this->texts($rows)[0]);
+    }
+
+    /** bl-afp-2027-2030, page 141, personnel: "1" is the reference of the column "B". */
+    public function testAReferenceFusedToTheLastValueGetsTheColumnOfItsHeaderLabel(): void
+    {
+        $rows = $this->buildWithSparseColumns([
+            $this->row([['Stellen', 330.0, 370.0, true], ['Stellenplan', 662.0, 722.0, true], ['Stellenplan', 726.0, 786.0, true], ['B', 792.0, 800.0, true]]),
+            $this->row([['2025', 342.0, 367.0, true], ['2029', 698.0, 726.0, true], ['2030', 762.0, 790.0, true]]),
+            $this->row([['Unbefristete Stellen', 86.0, 186.0], ['9.9', 348.0, 367.0], ['12.6', 698.0, 722.0], ['12.6 1', 762.0, 799.0]]),
+            $this->row([['Ausbildungsstellen', 86.0, 180.0], ['0.5', 348.0, 367.0], ['1.0', 704.0, 723.0], ['1.0', 768.0, 787.0]]),
+            $this->row([['Total', 86.0, 112.0, true], ['10.4', 342.0, 366.0, true], ['13.6', 698.0, 723.0, true], ['13.6', 762.0, 787.0, true]]),
+        ]);
+
+        self::assertSame(['Unbefristete Stellen', '9.9', '12.6', '12.6', '1'], $this->texts($rows)[2]);
+        self::assertSame('B', $this->texts($rows)[0][4]);
+    }
+
     private function item(LayoutLine $line): FlowItem
     {
         return FlowItem::ofLine($line, 0, LayoutBuilder::PAGE_HEIGHT);

@@ -14,6 +14,8 @@ use PdfReader\Document\TableRow;
 /**
  * Turns the lines of a table candidate into rows and cells, or refuses them when the columns are not clear.
  *
+ * A text of several values with single spaces between them is split where the columns are known (FusedValues).
+ *
  * Column anchors: the left edges of the segments of the tabular rows, and for amounts their right edges, each clustered
  * within 3 pt (4.5 px); an anchor must carry segments of at least two rows. buildWithSparseColumns() also takes the
  * columns of single cells below a header label (SparseColumnAnchors). When the first segments of the rows start at
@@ -59,6 +61,7 @@ final class TableBuilder
     private readonly AccountNumberColumn $accountNumbers;
     private readonly TableHeader $header;
     private readonly SparseColumnAnchors $sparseColumns;
+    private readonly FusedValues $fusedValues;
 
     public function __construct(LineJoiner $lineJoiner, Conventions $conventions = new Conventions())
     {
@@ -66,6 +69,7 @@ final class TableBuilder
         $this->accountNumbers = new AccountNumberColumn();
         $this->header = new TableHeader($this->amountText, $lineJoiner);
         $this->sparseColumns = new SparseColumnAnchors($this->amountText);
+        $this->fusedValues = new FusedValues($this->amountText);
     }
 
     /**
@@ -100,6 +104,9 @@ final class TableBuilder
      */
     private function buildPlacingAtLeast(array $lines, int $fewestPlacedRows, ?SparseColumnAnchors $sparseColumns): ?array
     {
+        $rowLines = array_values(array_filter($lines, static fn(TableLine $line): bool => !$line->isContinuation));
+        $headerRows = $rowLines === [] ? 0 : $this->header->countLeadingRowsOfLabels($rowLines);
+        $lines = $this->fusedValues->splitFusedValues($lines, array_slice($rowLines, 0, $headerRows));
         $lines = $this->withWrappedLabelsJoined($this->withTrailingNumbersAsReferences($lines));
         $rowLines = array_values(array_filter($lines, static fn(TableLine $line): bool => !$line->isContinuation));
         $tabularRows = array_values(array_filter($rowLines, static fn(TableLine $line): bool => $line->isTabularRow()));

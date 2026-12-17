@@ -41,12 +41,12 @@ final readonly class FusedCells
             return [$fragment];
         }
 
-        $unit = ($fragment->right - $fragment->left) / $this->widthOf($rawText);
+        $unit = ($fragment->right - $fragment->left) / self::widthInDigits($rawText);
         $lastIndex = count($parts) - 1;
         $cells = [];
 
         foreach ($parts as $index => [$text, $byteOffset]) {
-            $left = $fragment->left + $unit * $this->widthOf(substr($rawText, 0, $byteOffset));
+            $left = $fragment->left + $unit * self::widthInDigits(substr($rawText, 0, $byteOffset));
 
             $cells[] = new TextFragment(
                 trim($text),
@@ -55,7 +55,7 @@ final readonly class FusedCells
                 $fragment->top,
                 $left,
                 // The last cell ends where the text ends, as a cell that pdftohtml kept apart does.
-                $index < $lastIndex ? $left + $unit * $this->widthOf($text) : $fragment->right,
+                $index < $lastIndex ? $left + $unit * self::widthInDigits($text) : $fragment->right,
                 $fragment->height,
                 $fragment->fontSize,
                 $fragment->bold,
@@ -73,8 +73,8 @@ final readonly class FusedCells
         return preg_match(self::CELL_PATTERN, trim($text)) === 1 || $this->amountText->isAmount($text);
     }
 
-    /** The width of a text in digits. */
-    private function widthOf(string $text): float
+    /** The width of a text in digits, estimated from its characters. */
+    public static function widthInDigits(string $text): float
     {
         return mb_strlen($text) - (1.0 - self::NARROW_CHARACTER_WIDTH) * (int) preg_match_all(self::NARROW_CHARACTERS, $text);
     }
