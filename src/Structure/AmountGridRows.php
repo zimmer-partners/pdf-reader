@@ -21,13 +21,14 @@ use PdfReader\Layout\RegionKind;
  * A row is what lies between two rules across all columns; the lines above the first of them are a row, too. Such a
  * stretch is more than one row where a rule across the columns at the right cuts it (the text left of the rule stands in
  * the first of the rows), where the drawn borders between the columns change (a title written over columns has none) and,
- * above the first rule, between two bold lines (each line of a header is a row, but for a hyphenated break) and where bold
- * column titles end (a header need not be ruled off). Each run goes to the column that
+ * above the first rule, between two lines of labels one of which names a year (each line of a header is a row, but for a hyphenated break) and where
+ * bold column titles end (a header need not be ruled off). Each run goes to the column that
  * holds its middle; a text alone between two drawn borders, over columns without one, goes to the first of them. The lines of a cell are one
  * text, joined like the lines of a paragraph. Rows without text are left out.
  *
- * The header rows are the leading bold rows without a value; a title over the whole width below them names a group of
- * rows and is none. A title over several columns of a header row spans them. A column of values is right-aligned.
+ * The header rows are the leading rows of labels (no value, years count as labels, at most four) that are bold or that set
+ * two labels over columns of values apart by a bold text or by years; a title over the whole width below them names a
+ * group of rows and is none. A title over several columns of a header row spans them. A column of values is right-aligned.
  *
  * @internal Helper of the structure stages, not part of the public API.
  *
@@ -52,6 +53,14 @@ final readonly class AmountGridRows
 
     /** Digits and commas only: the numbers of the notes in a narrow margin column, "2,3" and ",4". */
     private const string NOTE_NUMBERS_PATTERN = '/^[\d,]+$/';
+
+    private const int MAX_HEADER_ROWS = 4;
+    /** Two labels over columns of values say something about the columns. */
+    private const int MIN_LABELS_OVER_VALUES = 2;
+    private const float SHARE_OF_VALUES_IN_A_COLUMN_OF_VALUES = 0.5;
+    /** A letter, a percent sign, or a year or range of years at the start. */
+    private const string LABEL_PATTERN = '/\p{L}|%|^(?:19|20)\d\d/u';
+    private const string YEAR_PATTERN = '/^(?:19|20)\d\d/';
 
     private TableHeader $header;
 
@@ -134,7 +143,7 @@ final readonly class AmountGridRows
 
     /**
      * The lines between two full rules, cut again where the drawn borders between the columns change and, above the first
-     * full rule, between bold lines that do not break a word, and where bold lines end.
+     * full rule, between lines of labels with a year that do not break a word, and where bold lines end.
      *
      * @param non-empty-list<LayoutLine> $lines
      *
@@ -151,7 +160,8 @@ final readonly class AmountGridRows
             $previous = $lines[$index - 1] ?? null;
             $startsStretch = $previous === null || $band !== $previousBand
                 || $this->findDrawnBorders($previous, $grid) !== $this->findDrawnBorders($line, $grid)
-                || ($band === 0 && $this->isBold($previous) && (!$this->isBold($line) || !$this->endsInAHyphen($previous)));
+                || ($band === 0 && $this->isBold($previous) && (!$this->isBold($line) || !$this->endsInAHyphen($previous)))
+                || ($band === 0 && !$this->endsInAHyphen($previous) && $this->isLineOfLabels($previous) && $this->isLineOfLabels($line) && ($this->holdsAYear($previous) || $this->holdsAYear($line)));
 
             if ($startsStretch) {
                 $stretches[] = [$line];
@@ -278,6 +288,16 @@ final readonly class AmountGridRows
         return $line->top + $line->height / 2;
     }
 
+    private function holdsAYear(LayoutLine $line): bool
+    {
+        return array_any($line->runs, static fn(LayoutRun $run): bool => preg_match(self::YEAR_PATTERN, $run->text) === 1);
+    }
+
+    private function isLineOfLabels(LayoutLine $line): bool
+    {
+        return $line->runs !== [] && array_all($line->runs, fn(LayoutRun $run): bool => !$this->header->isValue($run->text) && preg_match(self::LABEL_PATTERN, $run->text) === 1);
+    }
+
     private function endsInAHyphen(LayoutLine $line): bool
     {
         return $line->runs !== [] && str_ends_with($line->runs[array_key_last($line->runs)]->text, '-');
@@ -291,23 +311,69 @@ final readonly class AmountGridRows
     /**
      * @param list<GridRow> $rows
      *
-     * @return int how many leading rows are header rows; 0 when no row would be left below them
+     * @return int how many leading rows are header rows: the rows of labels at the top, at most four, that have evidence
+     *             of a header; 0 when no row would be left below them
      */
     private function countHeaderRows(array $rows): int
     {
         $count = 0;
 
         foreach ($rows as $row) {
-            $isTitleOfAGroup = $count > 0 && count($row) === 1 && array_key_first($row) === 0;
+            $isTitleOfAGroup = count($row) === 1 && array_key_first($row) === 0;
 
-            if ($isTitleOfAGroup || !array_all($row, fn(array $cell): bool => $cell['run']->bold && !$this->header->isValue($cell['run']->text))) {
+            if ($count === self::MAX_HEADER_ROWS || $isTitleOfAGroup || !$this->isRowOfLabels($row)) {
                 break;
             }
 
             ++$count;
         }
 
-        return $count < count($rows) ? $count : 0;
+        // A table needs a row below its header.
+        if ($count === 0 || $count === count($rows)) {
+            return 0;
+        }
+
+        return $this->hasEvidenceOfAHeader(array_slice($rows, 0, $count), array_slice($rows, $count)) ? $count : 0;
+    }
+
+    /**
+     * @param GridRow $row
+     */
+    private function isRowOfLabels(array $row): bool
+    {
+        return array_all($row, fn(array $cell): bool => !$this->header->isValue($cell['run']->text) && preg_match(self::LABEL_PATTERN, $cell['run']->text) === 1);
+    }
+
+    /**
+     * A header is all bold; else its first row sets two labels over columns of values apart from the body by a bold run or
+     * by years (a text set like the rows below is one of them, such as ratings above numbers).
+     *
+     * @param list<GridRow> $headerRows
+     * @param list<GridRow> $bodyRows
+     */
+    private function hasEvidenceOfAHeader(array $headerRows, array $bodyRows): bool
+    {
+        if (array_all($headerRows, static fn(array $row): bool => array_all($row, static fn(array $cell): bool => $cell['run']->bold))) {
+            return true;
+        }
+
+        $first = $headerRows[0];
+        $labelsOverValues = array_filter($first, fn(array $cell, int $column): bool => $this->isColumnOfValues($column, $bodyRows), ARRAY_FILTER_USE_BOTH);
+        $years = array_filter($labelsOverValues, static fn(array $cell): bool => preg_match(self::YEAR_PATTERN, $cell['run']->text) === 1);
+
+        return count($labelsOverValues) >= self::MIN_LABELS_OVER_VALUES
+            && (array_any($first, static fn(array $cell): bool => $cell['run']->bold) || count($years) >= self::MIN_LABELS_OVER_VALUES);
+    }
+
+    /**
+     * @param list<GridRow> $bodyRows
+     */
+    private function isColumnOfValues(int $column, array $bodyRows): bool
+    {
+        $texts = array_filter(array_map(static fn(array $row): ?string => isset($row[$column]) ? $row[$column]['run']->text : null, $bodyRows), static fn(?string $text): bool => $text !== null);
+        $values = array_filter($texts, fn(string $text): bool => $this->header->isValue($text));
+
+        return $texts !== [] && count($values) >= self::SHARE_OF_VALUES_IN_A_COLUMN_OF_VALUES * count($texts);
     }
 
     /**

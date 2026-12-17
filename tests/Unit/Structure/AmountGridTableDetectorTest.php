@@ -197,6 +197,38 @@ final class AmountGridTableDetectorTest extends TestCase
         self::assertTrue($table->rows[1]->cells[0]->bold);
     }
 
+    public function testTwoLinesOfLabelsWithYearsOverColumnsOfValuesAreHeaderRowsWithoutBold(): void
+    {
+        $table = $this->detectOne(
+            [
+                LayoutBuilder::lineWithRuns([$this->in(0, 'in Mio. Franken'), $this->in(1, '2025'), $this->in(2, '2026')], 100.0),
+                LayoutBuilder::lineWithRuns([$this->in(1, 'Rechnung'), $this->in(2, 'Budget')], 114.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Aufwand'), $this->in(1, '3.0'), $this->in(2, '4.0')], 140.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Ertrag'), $this->in(1, '5.0'), $this->in(2, '6.0')], 170.0),
+            ],
+            [[125.0, 0], [155.0, 0]],
+        );
+
+        self::assertCount(4, $table->rows);
+        self::assertTrue($table->rows[0]->header);
+        self::assertTrue($table->rows[1]->header);
+        self::assertFalse($table->rows[2]->header);
+    }
+
+    public function testRowsOfLabelsOverValuesThatNothingSetsApartAreNoHeader(): void
+    {
+        $table = $this->detectOne(
+            [
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Bewertung'), $this->in(1, 'gut'), $this->in(2, 'schlecht')], 100.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Aufwand'), $this->in(1, '3.0'), $this->in(2, '4.0')], 130.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Ertrag'), $this->in(1, '5.0'), $this->in(2, '6.0')], 160.0),
+            ],
+            [[115.0, 0], [145.0, 0]],
+        );
+
+        self::assertFalse($table->rows[0]->header);
+    }
+
     public function testAFirstRowThatIsNotBoldIsNoHeader(): void
     {
         $table = $this->detectOne(
