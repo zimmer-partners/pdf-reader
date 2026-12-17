@@ -171,6 +171,27 @@ final class AmountGridFinderTest extends TestCase
         self::assertContains('B 2027', $texts);
     }
 
+    public function testARowBoxedAboveABandWithoutBordersBelongsToTheGrid(): void
+    {
+        // The borders stop where the band of a group title is painted over them; the column titles above have their own.
+        $rules = $this->cutBorders($this->rules(), 90.0, 143.0);
+        $region = $this->find($this->page(), $rules);
+
+        self::assertNotNull($region);
+        self::assertLessThan(68.5, $region->top, 'the row of the column titles');
+        self::assertNotNull($region->amountGrid);
+        self::assertFalse($region->amountGrid->isBorderDrawn(0, 100.0));
+        self::assertTrue($region->amountGrid->isBorderDrawn(0, 75.0));
+    }
+
+    public function testARowBoxedFarAboveTheGridDoesNotBelongToIt(): void
+    {
+        $region = $this->find($this->page(), $this->cutBorders($this->rules(), 90.0, 170.0));
+
+        self::assertNotNull($region);
+        self::assertGreaterThan(90.0, $region->top);
+    }
+
     public function testADrawingAtAnotherScaleGivesNoGrid(): void
     {
         $rules = $this->rules();
@@ -191,6 +212,31 @@ final class AmountGridFinderTest extends TestCase
     private function rules(): PageRules
     {
         return new SvgDrawingReader()->readRuledLines((string) file_get_contents(__DIR__ . '/../../fixtures/svg/bl-afp-2027-2030-page-406.svg'));
+    }
+
+    /**
+     * The same rules without the parts of the vertical rules between the two heights.
+     */
+    private function cutBorders(PageRules $rules, float $from, float $to): PageRules
+    {
+        $lines = [];
+
+        foreach ($rules->lines as $line) {
+            if ($line->isHorizontal) {
+                $lines[] = $line;
+                continue;
+            }
+
+            if ($line->start < $from) {
+                $lines[] = new RuledLine(false, $line->position, $line->start, min($line->end, $from));
+            }
+
+            if ($line->end > $to) {
+                $lines[] = new RuledLine(false, $line->position, max($line->start, $to), $line->end);
+            }
+        }
+
+        return new PageRules($rules->pageHeight, $lines);
     }
 
     /**

@@ -21,6 +21,10 @@ final class AmountGridFinder
     private const int MIN_ROW_RULES = 2;
     /** The vertical rules of one grid share their top and bottom within this. */
     private const float SAME_END_TOLERANCE_IN_PIXELS = 4.0;
+    /** The band of a group title, painted over the borders, is lower than this; so is the blank before a row of totals. */
+    private const float MAX_HEIGHT_OF_A_GAP_IN_THE_BORDERS_IN_PIXELS = 60.0;
+    /** A row boxed beyond such a gap is of the grid when at least this share of the grid's vertical rules run in it. */
+    private const float MIN_SHARE_OF_VERTICAL_RULES_THAT_GO_ON_BEYOND_A_GAP = 0.5;
     /** A rule between rows runs from border to border; an underline or a strike through stays well short of this. */
     private const float MIN_SHARE_OF_A_COLUMN_CROSSED_BY_A_ROW_RULE = 0.8;
     /** A rule that starts further right than this share of the columns underlines a group of columns, no row. */
@@ -50,7 +54,8 @@ final class AmountGridFinder
             return null;
         }
 
-        $region = $this->buildRegion($page, $merged, $rules->graphics, $extent[0], $extent[1]);
+        [$top, $bottom] = $this->extendOverGapsInTheBorders($merged, $extent[0], $extent[1]);
+        $region = $this->buildRegion($page, $merged, $rules->graphics, $top, $bottom);
 
         return $region !== null && $this->keepsItsTextInItsCells($page, $region, $rules) ? $region : null;
     }
@@ -210,6 +215,35 @@ final class AmountGridFinder
         }
 
         return $tallest;
+    }
+
+    /**
+     * The borders of a grid can stop and start again: a band painted over them holds a group title, and a row of totals
+     * stands a little apart. The rows beyond such a gap belong to the grid when most of its vertical rules run on there.
+     *
+     * @return array{float, float} top and bottom of the grid
+     */
+    private function extendOverGapsInTheBorders(MergedRules $rules, float $top, float $bottom): array
+    {
+        $ofTheGrid = array_values(array_filter($rules->verticals, static fn(array $vertical): bool => array_any(
+            $vertical['stretches'],
+            static fn(array $stretch): bool => $stretch[0] <= $top + self::SAME_END_TOLERANCE_IN_PIXELS && $stretch[1] >= $bottom - self::SAME_END_TOLERANCE_IN_PIXELS,
+        )));
+        $stretches = array_merge([], ...array_column($ofTheGrid, 'stretches'));
+        $minCount = self::MIN_SHARE_OF_VERTICAL_RULES_THAT_GO_ON_BEYOND_A_GAP * count($ofTheGrid);
+
+        do {
+            $above = array_filter($stretches, static fn(array $stretch): bool => $stretch[0] < $top - self::SAME_END_TOLERANCE_IN_PIXELS
+                && $stretch[1] >= $top - self::MAX_HEIGHT_OF_A_GAP_IN_THE_BORDERS_IN_PIXELS);
+            $below = array_filter($stretches, static fn(array $stretch): bool => $stretch[1] > $bottom + self::SAME_END_TOLERANCE_IN_PIXELS
+                && $stretch[0] <= $bottom + self::MAX_HEIGHT_OF_A_GAP_IN_THE_BORDERS_IN_PIXELS);
+            $growsUp = $above !== [] && count($above) >= $minCount;
+            $growsDown = $below !== [] && count($below) >= $minCount;
+            $top = $growsUp ? min(array_column($above, 0)) : $top;
+            $bottom = $growsDown ? max(array_column($below, 1)) : $bottom;
+        } while ($growsUp || $growsDown);
+
+        return [$top, $bottom];
     }
 
     /**
