@@ -47,13 +47,15 @@ Found on the real pages while building the finder (bl-afp):
 - Only vertical lines of at least 20 px are borders: bold text drawn as outlines has short vertical strokes (PDF page 435).
 - A title that stands alone between two row rules, starts in the first column and holds no value runs over the borders there: the band of a group heading paints over them (PDF pages 420 to 430).
 - Joined texts are cut at the rule, at the gap between words that lies nearest to it: the start of the column estimated from the text is wrong where most cells of a column are joined (PDF page 436).
+- The borders of a grid may stop and start again: a band painted over them holds a group title, and a row of totals stands a little apart (PDF pages 420 to 436). The rows beyond such a gap belong to the grid when the gap is at most 60 px high and at least half of the grid's vertical rules run on beyond it (`MAX_HEIGHT_OF_A_GAP_IN_THE_BORDERS_IN_PIXELS`, `MIN_SHARE_OF_VERTICAL_RULES_THAT_GO_ON_BEYOND_A_GAP`). The extension repeats while it grows. If the rows beyond the gap do not keep their text in the cells, the grid is read without them instead of being lost.
 
 ### 3. How the table is built
 
 A new stage before the table stages of today; new classes are `@internal`.
 
 - **Columns** from the vertical rules; empty columns stay. Joined texts are cut at the rules.
-- **Rows** from rule to rule. A wrapped text stays in its cell.
+- **Rows** from rule to rule. A wrapped text stays in its cell. A stretch between two full rules is cut into more rows where a rule across the columns at the right cuts it (partial rules, below), where the drawn borders between the columns change (a title written over columns has none), and, above the first full rule, where bold column titles end (a header need not be ruled off).
+- **Which column a text goes to:** the column that holds the middle of the run. A text that stands alone between two drawn borders, over columns without a border, is a title over them and goes to the first of these columns (its cell spans them in a header row). Texts side by side keep their own columns where borders are missing.
 - **Partial rules:** a rule that crosses only the columns at the right makes sub-rows. The merged text at the left stands in the first of them (the model has no `rowspan`).
 - **Header:** the leading bold rows without values. A title over several columns without a rule between them gets `colspan`.
 - Footnote markers, column kinds, values and the row header come from the existing steps, as for any table.
