@@ -90,6 +90,23 @@ final class MeasuredRowsTest extends TestCase
         self::assertSame([false, false, false, true], array_map(static fn(TextFragment $fragment): bool => $fragment->isMarginReference, $rows[0]));
     }
 
+    public function testARaisedFootnoteReferenceRightOfAGridOfAmountsIsMarkedAsOneToo(): void
+    {
+        $fragments = [];
+
+        for ($row = 0; $row < 8; ++$row) {
+            $top = 100 + $row * 15;
+            array_push($fragments, $this->fragment("Posten {$row}", $top, 50, 200), $this->fragment("1'234", $top, 260, 300), $this->fragment('F', $top, 340, 346));
+        }
+
+        $fragments[] = $this->fragment('7, 8', 100, 355, 367, 8);
+        $regions = [new Region(100.0, 220.0, [['left' => 50.0, 'right' => 200.0], ['left' => 260.0, 'right' => 300.0], ['left' => 340.0, 'right' => 346.0]], RegionKind::AmountGrid, 0, 8)];
+
+        $rows = MeasuredRows::of(new PageFragments(600.0, 900.0, $fragments), $regions);
+
+        self::assertSame([false, false, false, true], array_map(static fn(TextFragment $fragment): bool => $fragment->isMarginReference, $rows[0]));
+    }
+
     public function testAWordSetAsTheRowsAreStaysInItsRowHoweverNarrowItIs(): void
     {
         $fragments = [];

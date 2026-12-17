@@ -128,7 +128,7 @@ final class MeasuredRows
 
         foreach ($regions as $index => $region) {
             array_push($rows, ...match ($region->kind) {
-                RegionKind::Table => self::markReferences($rowsOfRegions[$index], self::findFootnoteNumbersBelow($region, $keptRows)),
+                RegionKind::Table, RegionKind::AmountGrid => self::markReferences($rowsOfRegions[$index], self::findFootnoteNumbersBelow($region, $keptRows)),
                 RegionKind::TextColumns => self::cutAtColumns($rowsOfRegions[$index], $region),
                 RegionKind::Unclear => SideBySideTexts::order($rowsOfRegions[$index]),
                 default => $rowsOfRegions[$index],
