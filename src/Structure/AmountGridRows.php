@@ -202,7 +202,7 @@ final readonly class AmountGridRows
     {
         $rows = [];
         $furtherRows = 0;
-        $previousHoldsValues = false;
+        $rowHoldsValues = false;
         $previousCentre = -INF;
 
         foreach ($lines as $line) {
@@ -210,8 +210,9 @@ final readonly class AmountGridRows
             // Two lines of at least two values each, that no partial rule lies between, are two rows (a total over its parts), not one wrapped cell.
             $holdsValues = count(array_filter($line->runs, $this->isRunOfValues(...))) >= self::MIN_VALUES_OF_A_ROW;
             $isCutByARule = array_any($partialRules, static fn(array $rule): bool => $rule['height'] > $previousCentre && $rule['height'] < $centre);
-            $furtherRows += !$isCutByARule && $holdsValues && $previousHoldsValues ? 1 : 0;
-            $previousHoldsValues = $holdsValues;
+            $rowHoldsValues = $rowHoldsValues && !$isCutByARule;
+            $furtherRows += $holdsValues && $rowHoldsValues ? 1 : 0;
+            $rowHoldsValues = $rowHoldsValues || $holdsValues;
             $previousCentre = $centre;
 
             $spans = array_map(fn(LayoutRun $run): array => $this->findSpanAt($this->findColumnOf($run, $grid), $line, $grid), $line->runs);
