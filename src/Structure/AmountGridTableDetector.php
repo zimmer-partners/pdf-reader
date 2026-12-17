@@ -12,6 +12,9 @@ use PdfReader\Document\TextBlock;
  * AmountGridRows cuts the lines of a grid into rows and cells; without a region of kind AmountGrid the draft stays as it
  * is.
  *
+ * The account numbers in front of the labels ("36 Transferaufwand") are a column of their own, as in every table
+ * (AccountNumberColumn).
+ *
  * Runs after FootnoteExtractor and PageNumberRemover (page notes and numbers are gone, markers in cells are numbered) and
  * before the other table stages, which then never see the lines of a grid. A table keeps the box of its lines
  * (FlowItem::bounds()).
@@ -20,7 +23,12 @@ use PdfReader\Document\TextBlock;
  */
 final class AmountGridTableDetector implements StructureStage
 {
-    public function __construct(private readonly AmountGridRows $rows) {}
+    private readonly AccountNumberColumn $accountNumbers;
+
+    public function __construct(private readonly AmountGridRows $rows)
+    {
+        $this->accountNumbers = new AccountNumberColumn();
+    }
 
     public function apply(StructureDraft $draft): StructureDraft
     {
@@ -34,7 +42,7 @@ final class AmountGridTableDetector implements StructureStage
                 $rows[] = new TableRow($cells, $index < $found['headerRows']);
             }
 
-            $table = FlowItem::ofBlock(TextBlock::table($rows), $first->pageIndex, $first->pageHeight, FlowBounds::around($found['lines']), $first->printedPage);
+            $table = FlowItem::ofBlock(TextBlock::table($this->accountNumbers->apply($rows)), $first->pageIndex, $first->pageHeight, FlowBounds::around($found['lines']), $first->printedPage);
             $tablesByFirstPosition[$found['first']] = [$found['last'], $table];
         }
 

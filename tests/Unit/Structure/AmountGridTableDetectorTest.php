@@ -58,6 +58,25 @@ final class AmountGridTableDetectorTest extends TestCase
         self::assertSame(CellAlignment::Left, $table->rows[1]->cells[12]->alignment, 'an empty column has no values');
     }
 
+    public function testTheAccountNumbersInFrontOfTheLabelsAreAColumnOfTheirOwn(): void
+    {
+        $table = $this->detectOne(
+            [
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Kt. Bezeichnung', true), $this->in(1, 'R 2025', true)], 100.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, '36 Transferaufwand'), $this->in(1, '8.133')], 130.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, '46 Transferertrag'), $this->in(1, '-1.624')], 160.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, '35 Einlagen in Fonds'), $this->in(1, '4.034')], 190.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Total Aufwand', true), $this->in(1, '8.133', true)], 220.0),
+            ],
+            [[115.0, 0], [145.0, 0], [175.0, 0], [205.0, 0]],
+        );
+
+        self::assertCount(self::COLUMNS + 1, $table->rows[1]->cells);
+        self::assertSame(['Kt.', 'Bezeichnung', 'R 2025'], array_slice($this->textsOf($table->rows[0]), 0, 3));
+        self::assertSame(['36', 'Transferaufwand', '8.133'], array_slice($this->textsOf($table->rows[1]), 0, 3));
+        self::assertSame(['', 'Total Aufwand', '8.133'], array_slice($this->textsOf($table->rows[4]), 0, 3));
+    }
+
     public function testAWrappedTextStaysInItsCell(): void
     {
         $table = $this->detectOne(
