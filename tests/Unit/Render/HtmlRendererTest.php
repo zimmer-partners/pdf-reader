@@ -7,6 +7,7 @@ namespace PdfReader\Tests\Unit\Render;
 use InvalidArgumentException;
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\CellAlignment;
+use PdfReader\Document\ColumnKind;
 use PdfReader\Document\Document;
 use PdfReader\Document\InlineSpan;
 use PdfReader\Document\InlineSpanKind;
@@ -409,6 +410,30 @@ final class HtmlRendererTest extends TestCase
             . '</table></div>',
             $html,
         );
+    }
+
+    public function testAHeaderCellStandsOverItsColumnOfNumbers(): void
+    {
+        $html = $this->renderDocumentOf(new TextBlock(BlockKind::Table, '', rows: [
+            new TableRow([new TableCell('Ansatz'), new TableCell('Budget 27'), new TableCell('Anteil'), new TableCell('Jahr'), new TableCell('Bemerkung')], header: true),
+            new TableRow([new TableCell('Personal'), new TableCell('7.1', CellAlignment::Right), new TableCell('5 %', CellAlignment::Right), new TableCell('2027', CellAlignment::Right), new TableCell('ohne')]),
+        ], rowHeaderColumn: 0, columnKinds: [ColumnKind::Text, ColumnKind::Amount, ColumnKind::Percent, ColumnKind::Year, ColumnKind::Text]));
+
+        self::assertStringContainsString(
+            '<thead><tr><th scope="col">Ansatz</th><th scope="col" class="cell-right">Budget 27</th><th scope="col" class="cell-right">Anteil</th>'
+            . '<th scope="col" class="cell-right">Jahr</th><th scope="col">Bemerkung</th></tr></thead>',
+            $html,
+        );
+    }
+
+    public function testAHeaderOverSeveralColumnsStaysUnaligned(): void
+    {
+        $html = $this->renderDocumentOf(new TextBlock(BlockKind::Table, '', rows: [
+            new TableRow([new TableCell('Ansatz'), new TableCell('Ausblick', colspan: 2), new TableCell('')], header: true),
+            new TableRow([new TableCell('Personal'), new TableCell('7.1', CellAlignment::Right), new TableCell('7.2', CellAlignment::Right)]),
+        ], rowHeaderColumn: 0, columnKinds: [ColumnKind::Text, ColumnKind::Amount, ColumnKind::Amount]));
+
+        self::assertStringContainsString('<th scope="colgroup" colspan="2">Ausblick</th>', $html);
     }
 
     public function testATableWithoutHeaderRowHasNoHead(): void
