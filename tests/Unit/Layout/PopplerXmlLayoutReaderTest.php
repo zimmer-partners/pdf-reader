@@ -219,6 +219,37 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         self::assertSame('Studiengang liegen', $layout->pages[0]->lines[0]->text);
     }
 
+    public function testATextWrittenTwiceCharacterByCharacterIsReadOnce(): void
+    {
+        // bl-afp 2027-2030, page 435: a bold look made by writing every character twice, cut into overlapping pieces.
+        $layout = $this->reader->read($this->landscapeXml(<<<'XML'
+            <fontspec id="112" size="12" family="Arial"/>
+            <text top="807" left="792" width="421" height="15" font="112">  228800..8877   332222..6688   335533..5599</text>
+            <text top="806" left="82" width="16" height="15" font="112">ZZw</text>
+            <text top="806" left="89" width="66" height="15" font="112">wiisscchheennssuum</text>
+            <text top="806" left="145" width="21" height="15" font="112">mm</text>
+            <text top="806" left="155" width="17" height="15" font="112">mee</text>
+            XML));
+
+        $texts = array_map(static fn(LayoutLine $line): string => $line->text, $layout->pages[0]->lines);
+
+        self::assertSame(['Zwischensumme 280.87 322.68 353.59'], $texts);
+    }
+
+    public function testRepeatedCharactersThatAreNoDoubledTextStayAsTheyAre(): void
+    {
+        $layout = $this->reader->read($this->landscapeXml(<<<'XML'
+            <fontspec id="112" size="12" family="Arial"/>
+            <text top="807" left="82" width="200" height="15" font="112">........................</text>
+            <text top="827" left="82" width="100" height="15" font="112">1100 2200 3300</text>
+            <text top="847" left="82" width="100" height="15" font="112">Aabbaa</text>
+            XML));
+
+        $texts = array_map(static fn(LayoutLine $line): string => $line->text, $layout->pages[0]->lines);
+
+        self::assertSame(['........................', '1100 2200 3300', 'Aabbaa'], $texts);
+    }
+
     public function testARaisedNumberInAColumnHeaderOfSeveralLinesIsAFootnoteMarkerOfTheWordBeforeIt(): void
     {
         // bl-afp 2027-2030, page 403: the header cell "Eigen- kapital 1 (in Mio.)" of three lines; the first line of

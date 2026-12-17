@@ -355,6 +355,7 @@ final class PopplerXmlLayoutReader
             }
         }
 
+        [$fragments, $rawTexts] = DoubledText::writeOnce($fragments, $rawTexts);
         $fusedCells = new FusedCells(new AmountText($this->conventions));
         $digitWidths = DigitWidths::measure($fragments, $rawTexts);
         $cells = [];
