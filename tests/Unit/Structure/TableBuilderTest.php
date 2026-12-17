@@ -391,6 +391,17 @@ final class TableBuilderTest extends TestCase
         ]));
     }
 
+    public function testKeepsATableWithAHeaderWhoseLongCellsEndInAHyphen(): void
+    {
+        // 21.1729.02: "Checkfragen | Antwortmöglichkeiten", a question wraps at the line end.
+        self::assertNotNull($this->builder()->build([
+            $this->row([['Checkfragen', 94.0, 200.0, true], ['Antwortmöglichkeiten', 600.0, 780.0, true]]),
+            $this->row([['Wird durch das Vorhaben neu gebaut oder um-', 94.0, 560.0], ['Ja', 600.0, 620.0]]),
+            $this->row([['gebaut? Hat das Vorhaben Einfluss auf die Raumnutzung?', 94.0, 560.0], ['Nein', 600.0, 630.0]]),
+            $this->row([['Wird die Landschaft durch das Vorhaben verändert?', 94.0, 560.0], ['Ja', 600.0, 620.0]]),
+        ]));
+    }
+
     public function testKeepsAFieldTableWhoseFirstColumnHoldsShortLabelsEvenWhenItsTextEndsInAHyphen(): void
     {
         // bs-budget 2027 p320: "ANTRAG" | "BEGRÜNDUNG" with the long text beside them, cut at the end of its lines.

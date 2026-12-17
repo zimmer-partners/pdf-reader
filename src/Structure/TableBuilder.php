@@ -334,7 +334,7 @@ final class TableBuilder
         // above "jährlich", would look like a sentence that goes on.
         $bodyRowsAtAnchors = array_slice($rowsAtAnchors, $firstBodyRow);
 
-        if (count($columns) < self::MIN_COLUMNS || $this->hasAColumnOfRunningText($bodyRowsAtAnchors, $this->columnsInReadingOrder($bodyRowsAtAnchors)) || !$this->hasAColumnOfShortCells($bodyRows, $columns)) {
+        if (count($columns) < self::MIN_COLUMNS || $this->hasAColumnOfRunningText($bodyRowsAtAnchors, $this->columnsInReadingOrder($bodyRowsAtAnchors), $firstBodyRow === 0) || !$this->hasAColumnOfShortCells($bodyRows, $columns)) {
             return null;
         }
 
@@ -755,8 +755,10 @@ final class TableBuilder
      *
      * @param list<array<int, LayoutRun>> $bodyRows
      * @param list<int>                   $columns
+     * @param bool                       $hasNoHeader a word cut at the line end counts double only in lines without a header
+     *                                                (a table of questions with a header wraps its cells as well)
      */
-    private function hasAColumnOfRunningText(array $bodyRows, array $columns): bool
+    private function hasAColumnOfRunningText(array $bodyRows, array $columns, bool $hasNoHeader): bool
     {
         foreach ($columns as $anchorIndex) {
             $neighbours = 0;
@@ -775,7 +777,7 @@ final class TableBuilder
                 if ($above->text !== $below->text && !SentenceEnd::isAt($above->text) && preg_match('/^\p{Ll}/u', $below->text) === 1) {
                     // A word cut at the end of the line is the surest sign that the text goes on, unless the first column
                     // holds short labels ("ANTRAG" | "BEGRÜNDUNG"): then the text beside them is the value of a field.
-                    $isCut = preg_match('/\p{L}-$/u', $above->text) === 1 && $this->meanLength($bodyRows, $columns[0]) > self::MAX_MEAN_LENGTH_OF_SHORT_CELLS;
+                    $isCut = $hasNoHeader && preg_match('/\p{L}-$/u', $above->text) === 1 && $this->meanLength($bodyRows, $columns[0]) > self::MAX_MEAN_LENGTH_OF_SHORT_CELLS;
                     $continuations += $isCut ? self::MIN_SENTENCE_CONTINUATIONS : 1;
                 }
             }
