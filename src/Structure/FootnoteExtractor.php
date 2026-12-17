@@ -154,11 +154,15 @@ final class FootnoteExtractor implements StructureStage
                     $start = null;
                 }
 
-                $markers = $start === null ? [] : $this->markersOfTheNearestPage(array_values(array_filter(
+                $markersInReach = $start === null ? [] : array_values(array_filter(
                     $openMarkers[$start[0]] ?? [],
-                    fn(array $marker): bool => $marker[1] >= $item->pageIndex - self::MAX_PAGES_AFTER_THE_MARKER
-                        && $this->markerFitsTheNote($marker, $item, $line, $isSmallOnItsPage),
+                    static fn(array $marker): bool => $marker[1] >= $item->pageIndex - self::MAX_PAGES_AFTER_THE_MARKER,
+                ));
+                $markers = $this->markersOfTheNearestPage(array_values(array_filter(
+                    $markersInReach,
+                    fn(array $marker): bool => $this->markerFitsTheNote($marker, $item, $line, $isSmallOnItsPage),
                 )));
+                $markers = $this->addMarkersOfRepeatedLines($markers, $markersInReach, $items);
 
                 if ($start !== null && $markers !== []) {
                     $footnotes[] = ['page' => $item->pageIndex, 'printed' => $start[0], 'text' => trim($start[1]), 'position' => $position, 'atTheFoot' => false, 'lines' => [$item]];
@@ -271,6 +275,26 @@ final class FootnoteExtractor implements StructureStage
     }
 
     /**
+     * The header of a table that goes over several pages is repeated on each of them, with its markers: a line of an
+     * earlier page that has the very text of a line with a claimed marker has the same marker, and the same note.
+     *
+     * @param list<array{int, int, float}> $claimed  the markers of the nearest page
+     * @param list<array{int, int, float}> $inReach  all markers with the number that the note could belong to
+     * @param array<int, FlowItem>         $items    by their position in the draft
+     *
+     * @return list<array{int, int, float}>
+     */
+    private function addMarkersOfRepeatedLines(array $claimed, array $inReach, array $items): array
+    {
+        $claimedTexts = array_map(static fn(array $marker): ?string => $items[$marker[0]]->line?->text, $claimed);
+
+        $repeated = array_filter($inReach, static fn(array $marker): bool => !in_array($marker, $claimed, true)
+            && in_array($items[$marker[0]]->line?->text, $claimedTexts, true));
+
+        return [...$claimed, ...array_values($repeated)];
+    }
+
+    /**
      * A note belongs to the markers of the nearest page that has one with its number: a marker two pages back has a
      * note of its own, the page between has its own marker for this one.
      *
@@ -370,9 +394,11 @@ final class FootnoteExtractor implements StructureStage
             }
         }
 
+        $numbersOfRepeatedLines = $this->collectNumbersOfRepeatedLines($kept, $numbersAtTheFootByPage);
+
         $items = [];
         foreach ($kept as $position => $item) {
-            $numbers = $numbersAtTheFootByPage[$item->pageIndex] ?? [];
+            $numbers = $numbersAtTheFootByPage[$item->pageIndex] ?? $numbersOfRepeatedLines[$position] ?? [];
             foreach ($claimedMarkers[$position] ?? [] as $printed => $footnotePosition) {
                 $numbers[$printed] = $numberByPosition[$footnotePosition];
             }
@@ -385,6 +411,48 @@ final class FootnoteExtractor implements StructureStage
         }
 
         return $items;
+    }
+
+    /**
+     * The header of a table that goes over several pages is repeated on each page, with its markers, and the notes stand at
+     * the foot of the last page only: a line on a page without notes that has the very text of a line of a later page with
+     * notes (at most MAX_PAGES_AFTER_THE_MARKER pages on) has the markers of that line.
+     *
+     * @param array<int, FlowItem>       $kept
+     * @param array<int, array<int, int>> $numbersAtTheFootByPage page index => printed number => number in the document
+     *
+     * @return array<int, array<int, int>> position of a line => printed number => number in the document
+     */
+    private function collectNumbersOfRepeatedLines(array $kept, array $numbersAtTheFootByPage): array
+    {
+        $laterLines = [];
+
+        foreach ($kept as $item) {
+            $text = $item->line?->text;
+
+            if ($text !== null && isset($numbersAtTheFootByPage[$item->pageIndex]) && FootnoteMarker::numbersAfterTheStart($text) !== []) {
+                $laterLines[$text][] = [$item->pageIndex, $numbersAtTheFootByPage[$item->pageIndex]];
+            }
+        }
+
+        $numbers = [];
+
+        foreach ($kept as $position => $item) {
+            $text = $item->line?->text;
+
+            if ($text === null || isset($numbersAtTheFootByPage[$item->pageIndex]) || !isset($laterLines[$text])) {
+                continue;
+            }
+
+            foreach ($laterLines[$text] as [$page, $numbersOfPage]) {
+                if ($page > $item->pageIndex && $page <= $item->pageIndex + self::MAX_PAGES_AFTER_THE_MARKER) {
+                    $numbers[$position] = $numbersOfPage;
+                    break;
+                }
+            }
+        }
+
+        return $numbers;
     }
 
     /**

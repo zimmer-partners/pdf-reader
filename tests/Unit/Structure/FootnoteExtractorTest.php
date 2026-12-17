@@ -221,6 +221,39 @@ final class FootnoteExtractorTest extends TestCase
         ], $this->describe($result));
     }
 
+    public function testANoteClaimsTheMarkersOfTheRepeatedHeaderOfItsTableOnEarlierPages(): void
+    {
+        // bl-afp 2027-2030, pages 402 to 404: the header "Eigenkapital1 (in Mio.)" of a table repeats on every page, the
+        // notes stand under its last page.
+        $header = 'Eigenkapital' . FootnoteMarker::encode(1) . ' (in Mio.)';
+        $result = $this->extract([
+            [$this->body($header, 100.0)],
+            [$this->body($header, 100.0)],
+            [
+                $this->body($header, 100.0),
+                $this->small(FootnoteMarker::encode(1) . ' Eigenkapital der Beteiligungen.', 300.0),
+            ],
+        ]);
+
+        self::assertSame([$header, $header, $header, 'footnote 1 (1): Eigenkapital der Beteiligungen.'], $this->describe($result));
+    }
+
+    public function testAFootnoteAtTheFootClaimsTheMarkersOfTheRepeatedHeaderOfItsTableOnEarlierPages(): void
+    {
+        $header = 'Eigenkapital' . FootnoteMarker::encode(1) . ' (in Mio.)';
+        $result = $this->extract([
+            [$this->body($header, 200.0)],
+            [$this->body($header, 200.0)],
+            [
+                $this->body($header, 200.0),
+                $this->small(FootnoteMarker::encode(1) . ' Eigenkapital der Beteiligungen.', 1137.0),
+            ],
+            [$this->body('Eigenkapital' . FootnoteMarker::encode(1) . ' anderswo', 200.0)],
+        ]);
+
+        self::assertSame([$header, $header, $header, 'Eigenkapital1 anderswo', 'footnote 1 (1): Eigenkapital der Beteiligungen.'], $this->describe($result));
+    }
+
     public function testNotesBelowATableSetLargerThanItsRowsButSmallerThanTheBodyAreFootnotes(): void
     {
         // bs-budget 2027 p120: the table is set in 8 px, the notes below it in 10 px, the text of the document in 12 px;
