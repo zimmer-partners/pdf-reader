@@ -29,3 +29,6 @@ bs-p80-ausstellungen	bs-budget-2027	80	2	Goal table with one number in the first
 bl-p362-transfer	bl-afp-2027-2030	362	2	Account column, empty labels, a change and its percentage in one text, marks and bounds, references
 bl-p141-personal	bl-afp-2027-2030	141	2	Staff table, a value and the reference of column "B" in one text
 bl-p431-investitionen	bl-afp-2027-2030	431	1	Ruled investment programme, several amounts in one text, many empty cells, references over two lines
+bl-p406-ausgabenbewilligungen	bl-afp-2027-2030	406	1	Ruled grid of 13 columns, empty year columns kept, a label over three lines in the first column, a number wrapped over two lines (2016-112/2020-666), one amount without a row number
+bl-p403-beteiligungen	bl-afp-2027-2030	403	2	Ruled grid of 18 columns, a header over three columns, merged cells of the first columns, a group row over the width, cells with a dash and an amount in the investment columns, raised footnote numbers in the header
+bl-p421-investitionsprogramm	bl-afp-2027-2030	421	1	Ruled grid of 14 columns, LRV and LRB numbers over two lines in one cell, many empty cells

@@ -34,7 +34,7 @@ final class ReferenceTableSetTest extends TestCase
         $tables = ReferenceTableSet::fromDirectory($corpus . '/tables');
         $manifest = Manifest::fromFile($corpus . '/manifest.tsv');
 
-        self::assertCount(30, $tables);
+        self::assertCount(33, $tables);
 
         foreach ($tables as $table) {
             self::assertNotSame([], $table->rows, $table->id);
