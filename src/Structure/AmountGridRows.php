@@ -50,6 +50,9 @@ final readonly class AmountGridRows
         'zur', 'zum', 'zu', 'im', 'in', 'am', 'an', 'auf', 'aus', 'nach', 'über', 'unter', 'gemäss', 'ab', 'bis', 'als', 'ist', 'wird', 'nicht',
     ];
 
+    /** Digits and commas only: the numbers of the notes in a narrow margin column, "2,3" and ",4". */
+    private const string NOTE_NUMBERS_PATTERN = '/^[\d,]+$/';
+
     private TableHeader $header;
 
     public function __construct(AmountText $amountText, LineJoiner $lineJoiner)
@@ -203,7 +206,8 @@ final readonly class AmountGridRows
     }
 
     /**
-     * Whether the PDF broke a number or a word at the edge of its cell, so the next line goes on without a space: the
+     * Whether the PDF broke a number or a word at the edge of its cell, so the next line goes on without a space: two lines of
+     * nothing but digits and commas, with a comma in them (the numbers of notes), are one list; else the
      * line above fills the cell up to less than 1.4 letters, and either it ends in a number with a slash ("2014-116/2")
      * and the next one goes on with digits, or it is one word of 8 letters or more and the next line goes on with a
      * lower-case word that is no function word ("Volkswirtsc" + "hafts-"). A cell is broken at word gaps otherwise; a
@@ -211,6 +215,10 @@ final readonly class AmountGridRows
      */
     private function isBrokenInsideAWord(LayoutRun $lineAbove, LayoutRun $next, float $rightEdgeOfTheCell): bool
     {
+        if (preg_match(self::NOTE_NUMBERS_PATTERN, $lineAbove->text) === 1 && preg_match(self::NOTE_NUMBERS_PATTERN, $next->text) === 1 && str_contains($lineAbove->text . $next->text, ',')) {
+            return true;
+        }
+
         $letterWidth = ($lineAbove->right - $lineAbove->left) / max(1, mb_strlen($lineAbove->text));
 
         if ($rightEdgeOfTheCell - $lineAbove->right > self::MAX_ROOM_LEFT_IN_THE_LINE_IN_LETTERS * $letterWidth) {

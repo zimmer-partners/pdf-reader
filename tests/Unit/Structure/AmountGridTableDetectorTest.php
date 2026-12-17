@@ -296,6 +296,24 @@ final class AmountGridTableDetectorTest extends TestCase
         self::assertSame('2021-703/2025-459', $table->rows[1]->cells[0]->text);
     }
 
+    public function testAListOfNoteNumbersThatTheCellWrapsIsJoinedWithoutASpace(): void
+    {
+        // The margin column of bl-afp 2027-2030 p172 is narrow: "2,3,4" and "1,10" are broken after "2,3" and "1,1".
+        $table = $this->detectOne(
+            [
+                LayoutBuilder::lineWithRuns([['2,3', 10.0, 40.0, false]], 100.0),
+                LayoutBuilder::lineWithRuns([[',4', 10.0, 25.0, false]], 114.0),
+                LayoutBuilder::lineWithRuns([['1,1', 10.0, 40.0, false]], 140.0),
+                LayoutBuilder::lineWithRuns([['0', 10.0, 18.0, false]], 154.0),
+                LayoutBuilder::lineWithRuns([['Besondere', 10.0, 60.0, false]], 180.0),
+            ],
+            [[132.0, 0], [165.0, 0]],
+        );
+
+        self::assertSame('2,3,4', $table->rows[0]->cells[0]->text);
+        self::assertSame('1,10', $table->rows[1]->cells[0]->text);
+    }
+
     public function testAWordThatTheCellBreaksAtItsEdgeIsJoinedWithoutASpace(): void
     {
         $table = $this->detectOne(
