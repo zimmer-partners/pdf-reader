@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Layout;
 
 use PdfReader\Layout\AmountGridFinder;
+use PdfReader\Layout\GridCellFragments;
 use PdfReader\Layout\PageFragments;
 use PdfReader\Layout\PageRules;
 use PdfReader\Layout\Region;
@@ -157,6 +158,17 @@ final class AmountGridFinderTest extends TestCase
         $fragments[] = new TextFragment('0.194 0.168', true, false, 93.0, 660.0, 760.0, 14.0, 11.0, false);
 
         self::assertNotNull($this->find(new PageFragments($page->width, $page->height, $fragments), $this->rules()));
+    }
+
+    public function testALabelWhoseTrailingSpacesReachOverARuleStaysInOnePiece(): void
+    {
+        // pdftohtml counts the three spaces behind "B 2027" into its width: it ends 7 pixels beyond the rule.
+        $region = $this->find($this->page(), $this->rules());
+
+        self::assertNotNull($region);
+        $texts = array_map(static fn(TextFragment $fragment): string => $fragment->text, GridCellFragments::cut($this->page(), [$region], $this->rules())->fragments);
+
+        self::assertContains('B 2027', $texts);
     }
 
     public function testADrawingAtAnotherScaleGivesNoGrid(): void

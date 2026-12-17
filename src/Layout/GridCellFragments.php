@@ -24,6 +24,12 @@ final class GridCellFragments
     private const float MAX_ESTIMATE_ERROR_IN_PIXELS = 30.0;
 
     /**
+     * The text behind a cut at a rule has room for at least this share of its width there: pdftohtml counts the spaces at
+     * the end of a fragment into its width, so a label ("B 2027   ") may reach over the rule without any text beyond it.
+     */
+    private const float MIN_SHARE_OF_THE_REST_RIGHT_OF_A_CUT = 0.5;
+
+    /**
      * @param list<Region> $regions of the page after the drawn rules have refined them
      */
     public static function cut(PageFragments $page, array $regions, PageRules $rules): PageFragments
@@ -122,7 +128,10 @@ final class GridCellFragments
             $start = $fragment->left + $charactersBefore * $widthOfCharacter;
             $error = $endsCount ? min(abs($start - $x), abs($start - $widthOfCharacter - $x)) : abs($start - $x);
 
-            if ($error <= $smallestError) {
+            $hasRoomForTheRest = !$endsCount
+                || $fragment->right - $x >= self::MIN_SHARE_OF_THE_REST_RIGHT_OF_A_CUT * mb_strlen(implode(' ', array_slice($words, $index))) * $widthOfCharacter;
+
+            if ($hasRoomForTheRest && $error <= $smallestError) {
                 $smallestError = $error;
                 $cutAt = $index;
             }
