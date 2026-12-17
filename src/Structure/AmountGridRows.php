@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace PdfReader\Structure;
 
 use PdfReader\Document\CellAlignment;
+use PdfReader\Document\FootnoteMarker;
 use PdfReader\Document\TableCell;
 use PdfReader\Layout\AmountGrid;
+use PdfReader\Layout\AmountPages;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutRun;
 use PdfReader\Layout\Region;
@@ -53,6 +55,10 @@ final readonly class AmountGridRows
     /** Digits and commas only: the numbers of the notes in a narrow margin column, "2,3" and ",4". */
     private const string NOTE_NUMBERS_PATTERN = '/^[\d,]+$/';
 
+    /** Room for the rows that a stretch between two rules holds when it is cut at lines of values. */
+    private const int MAX_ROWS_IN_A_STRETCH = 1000;
+    /** A line with this many values is a row of its own; one number alone may be the end of a broken note list. */
+    private const int MIN_VALUES_OF_A_ROW = 2;
     private const int MAX_HEADER_ROWS = 4;
     /** Two labels that start with a year set a row apart as a header. */
     private const int MIN_LABELS_WITH_A_YEAR = 2;
@@ -195,9 +201,15 @@ final readonly class AmountGridRows
     private function readRowsOfStretch(array $lines, array $partialRules, AmountGrid $grid): array
     {
         $rows = [];
+        $furtherRows = 0;
+        $previousHoldsValues = false;
 
         foreach ($lines as $line) {
             $centre = $this->findCentreOf($line);
+            // Two lines of at least two values each with no rule between them are two rows (a total over its parts), not one wrapped cell.
+            $holdsValues = count(array_filter($line->runs, $this->isRunOfValues(...))) >= self::MIN_VALUES_OF_A_ROW;
+            $furtherRows += $holdsValues && $previousHoldsValues ? 1 : 0;
+            $previousHoldsValues = $holdsValues;
 
             $spans = array_map(fn(LayoutRun $run): array => $this->findSpanAt($this->findColumnOf($run, $grid), $line, $grid), $line->runs);
             $runsPerSpan = array_count_values(array_column($spans, 0));
@@ -211,6 +223,7 @@ final readonly class AmountGridRows
                     $row = $rule['height'] < $centre && $rule['firstColumn'] <= $first ? $ruleIndex + 1 : $row;
                 }
 
+                $row = $row * self::MAX_ROWS_IN_A_STRETCH + $furtherRows;
                 $cell = $rows[$row][$first] ?? null;
                 $isBrokenInsideAWord = $cell !== null && $this->isBrokenInsideAWord($cell['last'], $run, $grid->columns[$first + $span - 1]['right']);
                 $rows[$row][$first] = [
@@ -255,6 +268,13 @@ final readonly class AmountGridRows
         return preg_match('/^\p{L}{' . self::MIN_LETTERS_OF_A_WORD_BROKEN_AT_THE_EDGE . ',}$/u', $lineAbove->text) === 1
             && preg_match('/^\p{Ll}/u', $firstWord) === 1
             && !in_array(rtrim($firstWord, '.,;:'), self::FUNCTION_WORDS, true);
+    }
+
+    private function isRunOfValues(LayoutRun $run): bool
+    {
+        $words = array_filter(explode(' ', FootnoteMarker::strip($run->text)), static fn(string $word): bool => $word !== '');
+
+        return $words !== [] && array_all($words, AmountPages::isValue(...));
     }
 
     private function findColumnOf(LayoutRun $run, AmountGrid $grid): int

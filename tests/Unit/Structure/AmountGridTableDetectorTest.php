@@ -253,6 +253,22 @@ final class AmountGridTableDetectorTest extends TestCase
         self::assertTrue($result->items[1]->block->rows[0]->header);
     }
 
+    public function testTwoLinesOfValuesWithoutARuleBetweenThemAreTwoRows(): void
+    {
+        $result = $this->detect(
+            [
+                LayoutBuilder::lineWithRuns([$this->in(0, 'in Mio.'), $this->in(1, '2025'), $this->in(2, '2026')], 105.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Total'), $this->in(1, '907'), $this->in(2, '879')], 140.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'davon Kasse'), $this->in(1, '850'), $this->in(2, '823')], 155.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'davon Rest'), $this->in(1, '58'), $this->in(2, '56')], 170.0),
+            ],
+            [[125.0, 0]],
+        );
+
+        self::assertNotNull($result->items[0]->block);
+        self::assertCount(4, $result->items[0]->block->rows);
+    }
+
     public function testRowsOfLabelsOverValuesThatNothingSetsApartAreNoHeader(): void
     {
         $table = $this->detectOne(
