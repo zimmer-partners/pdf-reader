@@ -32,3 +32,8 @@ bl-p431-investitionen	bl-afp-2027-2030	431	1	Ruled investment programme, several
 bl-p406-ausgabenbewilligungen	bl-afp-2027-2030	406	1	Ruled grid of 13 columns, empty year columns kept, a label over three lines in the first column, a number wrapped over two lines (2016-112/2020-666), one amount without a row number
 bl-p403-beteiligungen	bl-afp-2027-2030	403	2	Ruled grid of 18 columns, a header over three columns, merged cells of the first columns, a group row over the width, cells with a dash and an amount in the investment columns, raised footnote numbers in the header
 bl-p421-investitionsprogramm	bl-afp-2027-2030	421	1	Ruled grid of 14 columns, LRV and LRB numbers over two lines in one cell, many empty cells
+bl-p93-nationaler-finanzausgleich	bl-afp-2027-2030	93	1	Ruled grid, bold rows that start a new block of years (stacked headers), a label over two lines, an extra column at the right with a lone value, empty cells
+bl-p83-eigenkapital	bl-afp-2027-2030	83	1	Ruled grid without rules between the rows, a total over two lines of parts (three lines with values in one box), apostrophe numbers
+bl-p71-mittelfristiger-ausgleich	bl-afp-2027-2030	71	2	Header band of two rows (kind of column over the year), a total row whose value stands under the first columns only (partial grid)
+bl-p255-fahrzeugwesen	bl-afp-2027-2030	255	1	Indicator codes in front of the labels, margin references in the last column, a label over two lines, shaded budget column
+bl-p168-indikatoren-soziales	bl-afp-2027-2030	168	1	Indicator codes, margin references of which two rows share the number 5 and one has none, ligature "fi" printed (the PDF loses it in "Mitfinanzierte")
