@@ -39,7 +39,7 @@ Review (Opus, 83 tables read beside pages, bl-afp, bs-budget, bs-fkom): 63 right
 
 ## Open faults
 
-- bs-budget margin references (p351-361 "F1", "A2" glued to the category, p354, p340 notes without numbers): main regression.
+- (fixed 2026-12-17, 4dd5feb) bs-budget margin references (p340, p351-361: "F7, " glued to the category, notes without numbers): `MeasuredRows` marked the references of `RegionKind::Table` only, not of `RegionKind::AmountGrid`, so the grid read them as a part of the last cell. Now they are a reference column as on develop; tables 38/38, 35/38, 580/601, 0 missing unchanged, bs-budget 564 -> 565 tables, 0 of 166 documents of bs-docs differ. Profile version 24, cache 29. The notes 4 to 8 of p354 are one paragraph as on develop (several notes in one line), no footnotes.
 - bs-budget p334-343 spanning header labels one column off; p74 "Total Vorperiode" spans 5 columns.
 - bl-afp p404 total row is a paragraph (the gap before it is not bridged); bl-afp p258 note list glued; bs-budget p242 unit column merged into the labels; bs-fkom p14 text and margin note read as a 2-column table; bs-budget p22 chart gridlines, p279 side tab "GERICHTE" are cells.
 - First row after the header flagged as header on bl p106, p440; bs-fkom p50 lost its header flag; bl p216 two-row indicator table keeps its code in the label.
