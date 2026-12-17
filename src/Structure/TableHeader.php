@@ -355,9 +355,9 @@ final readonly class TableHeader
     /**
      * The second line of a wrapped cell joined to the first, with the rules of a paragraph (hyphens, spaces).
      */
-    public function joinLines(LayoutRun $first, LayoutRun $second): LayoutRun
+    public function joinLines(LayoutRun $first, LayoutRun $second, bool $isOneWord = false): LayoutRun
     {
-        $text = $this->lineJoiner->join($first->text, $second->text);
+        $text = $isOneWord ? $first->text . $second->text : $this->lineJoiner->join($first->text, $second->text);
 
         return new LayoutRun(
             $text,

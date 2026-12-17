@@ -29,12 +29,24 @@ use PdfReader\Layout\RegionKind;
  *
  * @internal Helper of the structure stages, not part of the public API.
  *
- * @phpstan-type GridRow array<int, array{run: LayoutRun, span: int}>
+ * @phpstan-type GridRow array<int, array{run: LayoutRun, span: int, last: LayoutRun}>
  */
 final readonly class AmountGridRows
 {
     /** A grid of one row says nothing about its columns. */
     private const int MIN_ROWS = 2;
+
+    /** The line above a break inside a word fills its cell up to this many letters. */
+    private const float MAX_ROOM_LEFT_IN_THE_LINE_IN_LETTERS = 1.4;
+
+    /** A single word of fewer letters that fills a cell is a whole word. */
+    private const int MIN_LETTERS_OF_A_WORD_BROKEN_AT_THE_EDGE = 8;
+
+    /** Words that start a new line of a cell as words of their own (German). */
+    private const array FUNCTION_WORDS = [
+        'und', 'oder', 'sowie', 'bzw', 'der', 'die', 'das', 'des', 'dem', 'den', 'von', 'vom', 'für', 'fuer', 'mit', 'bei',
+        'zur', 'zum', 'zu', 'im', 'in', 'am', 'an', 'auf', 'aus', 'nach', 'über', 'unter', 'gemäss', 'ab', 'bis', 'als', 'ist', 'wird', 'nicht',
+    ];
 
     private TableHeader $header;
 
@@ -173,13 +185,44 @@ final readonly class AmountGridRows
                 }
 
                 $cell = $rows[$row][$first] ?? null;
-                $rows[$row][$first] = ['run' => $cell === null ? $run : $this->header->joinLines($cell['run'], $run), 'span' => max($span, $cell['span'] ?? 1)];
+                $isBrokenInsideAWord = $cell !== null && $this->isBrokenInsideAWord($cell['last'], $run, $grid->columns[$first + $span - 1]['right']);
+                $rows[$row][$first] = [
+                    'run' => $cell === null ? $run : $this->header->joinLines($cell['run'], $run, $isBrokenInsideAWord),
+                    'span' => max($span, $cell['span'] ?? 1),
+                    'last' => $run,
+                ];
             }
         }
 
         ksort($rows);
 
         return array_values($rows);
+    }
+
+    /**
+     * Whether the PDF broke a number or a word at the edge of its cell, so the next line goes on without a space: the
+     * line above fills the cell up to less than 1.4 letters, and either it ends in a number with a slash ("2014-116/2")
+     * and the next one goes on with digits, or it is one word of 8 letters or more and the next line goes on with a
+     * lower-case word that is no function word ("Volkswirtsc" + "hafts-"). A cell is broken at word gaps otherwise; a
+     * word at the end of the line that merely fills the cell cannot be told from the start of a longer one.
+     */
+    private function isBrokenInsideAWord(LayoutRun $lineAbove, LayoutRun $next, float $rightEdgeOfTheCell): bool
+    {
+        $letterWidth = ($lineAbove->right - $lineAbove->left) / max(1, mb_strlen($lineAbove->text));
+
+        if ($rightEdgeOfTheCell - $lineAbove->right > self::MAX_ROOM_LEFT_IN_THE_LINE_IN_LETTERS * $letterWidth) {
+            return false;
+        }
+
+        $firstWord = (string) strtok($next->text, ' ');
+
+        if (preg_match('~\d/\d*$~', $lineAbove->text) === 1) {
+            return preg_match('~^\d[\d/-]*$~', $firstWord) === 1;
+        }
+
+        return preg_match('/^\p{L}{' . self::MIN_LETTERS_OF_A_WORD_BROKEN_AT_THE_EDGE . ',}$/u', $lineAbove->text) === 1
+            && preg_match('/^\p{Ll}/u', $firstWord) === 1
+            && !in_array(rtrim($firstWord, '.,;:'), self::FUNCTION_WORDS, true);
     }
 
     private function findColumnOf(LayoutRun $run, AmountGrid $grid): int

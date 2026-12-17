@@ -240,6 +240,58 @@ final class AmountGridTableDetectorTest extends TestCase
         return [$text, 100.0 * $column + 10.0, 100.0 * $column + 90.0, $bold];
     }
 
+    public function testANumberThatTheCellBreaksAtItsEdgeIsJoinedWithoutASpace(): void
+    {
+        // "2014-116/2016-246", as the appendix of bl-afp 2027-2030 prints two numbers of an approval in the cell of one.
+        $table = $this->detectOne(
+            [
+                LayoutBuilder::lineWithRuns([['2014-116/2', 10.0, 98.0, false]], 100.0),
+                LayoutBuilder::lineWithRuns([['016-246', 10.0, 60.0, false]], 114.0),
+                LayoutBuilder::lineWithRuns([['2021-703/', 10.0, 91.0, false]], 140.0),
+                LayoutBuilder::lineWithRuns([['2025-459', 10.0, 60.0, false]], 154.0),
+            ],
+            [[132.0, 0]],
+        );
+
+        self::assertSame('2014-116/2016-246', $table->rows[0]->cells[0]->text);
+        self::assertSame('2021-703/2025-459', $table->rows[1]->cells[0]->text);
+    }
+
+    public function testAWordThatTheCellBreaksAtItsEdgeIsJoinedWithoutASpace(): void
+    {
+        $table = $this->detectOne(
+            [
+                LayoutBuilder::lineWithRuns([['Volkswirtsc', 10.0, 98.0, false]], 100.0),
+                LayoutBuilder::lineWithRuns([['hafts- und', 10.0, 70.0, false]], 114.0),
+                LayoutBuilder::lineWithRuns([['Gesundheit', 10.0, 98.0, false]], 128.0),
+                LayoutBuilder::lineWithRuns([['sdirektion', 10.0, 70.0, false]], 142.0),
+                LayoutBuilder::lineWithRuns([['Besondere', 10.0, 60.0, false]], 170.0),
+            ],
+            [[160.0, 0]],
+        );
+
+        self::assertSame('Volkswirtschafts- und Gesundheitsdirektion', $table->rows[0]->cells[0]->text);
+    }
+
+    public function testWordsAndNumbersThatDoNotFillTheirCellOrFormNoWordStayApart(): void
+    {
+        $table = $this->detectOne(
+            [
+                LayoutBuilder::lineWithRuns([['Besondere Kantonale', 10.0, 98.0, false]], 100.0),
+                LayoutBuilder::lineWithRuns([['Behörde', 10.0, 50.0, false]], 114.0),
+                LayoutBuilder::lineWithRuns([['Dienststelle', 10.0, 98.0, false]], 140.0),
+                LayoutBuilder::lineWithRuns([['für Bildung', 10.0, 70.0, false]], 154.0),
+                LayoutBuilder::lineWithRuns([['2014-116/2', 10.0, 60.0, false]], 180.0),
+                LayoutBuilder::lineWithRuns([['016-246', 10.0, 60.0, false]], 194.0),
+            ],
+            [[132.0, 0], [172.0, 0]],
+        );
+
+        self::assertSame('Besondere Kantonale Behörde', $table->rows[0]->cells[0]->text, 'two words');
+        self::assertSame('Dienststelle für Bildung', $table->rows[1]->cells[0]->text, 'a function word is no rest of a word');
+        self::assertSame('2014-116/2 016-246', $table->rows[2]->cells[0]->text, 'the first line has room left');
+    }
+
     /**
      * @param list<LayoutLine>                                 $lines
      * @param list<array{float, int}>                          $rowRules height and first column of each rule
