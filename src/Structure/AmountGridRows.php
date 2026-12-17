@@ -206,9 +206,9 @@ final readonly class AmountGridRows
 
         foreach ($lines as $line) {
             $centre = $this->findCentreOf($line);
-            // Two lines of at least two values each with no rule between them are two rows (a total over its parts), not one wrapped cell.
+            // Two lines of at least two values each, in a stretch that no partial rule cuts, are two rows (a total over its parts), not one wrapped cell.
             $holdsValues = count(array_filter($line->runs, $this->isRunOfValues(...))) >= self::MIN_VALUES_OF_A_ROW;
-            $furtherRows += $holdsValues && $previousHoldsValues ? 1 : 0;
+            $furtherRows += $partialRules === [] && $holdsValues && $previousHoldsValues ? 1 : 0;
             $previousHoldsValues = $holdsValues;
 
             $spans = array_map(fn(LayoutRun $run): array => $this->findSpanAt($this->findColumnOf($run, $grid), $line, $grid), $line->runs);
