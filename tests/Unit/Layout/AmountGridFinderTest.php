@@ -184,6 +184,16 @@ final class AmountGridFinderTest extends TestCase
         self::assertTrue($region->amountGrid->isBorderDrawn(0, 75.0));
     }
 
+    public function testARowBeyondAGapThatFitsNoCellsLeavesTheGridAsItIs(): void
+    {
+        $page = $this->page();
+        $across = new TextFragment('Beitrag', false, false, 68.0, 750.0, 800.0, 14.0, 11.0, false);
+        $region = $this->find(new PageFragments($page->width, $page->height, [...$page->fragments, $across]), $this->cutBorders($this->rules(), 90.0, 143.0));
+
+        self::assertNotNull($region);
+        self::assertGreaterThan(90.0, $region->top);
+    }
+
     public function testARowBoxedFarAboveTheGridDoesNotBelongToIt(): void
     {
         $region = $this->find($this->page(), $this->cutBorders($this->rules(), 90.0, 170.0));

@@ -54,8 +54,19 @@ final class AmountGridFinder
             return null;
         }
 
-        [$top, $bottom] = $this->extendOverGapsInTheBorders($merged, $extent[0], $extent[1]);
-        $region = $this->buildRegion($page, $merged, $rules->graphics, $top, $bottom);
+        $extended = $this->extendOverGapsInTheBorders($merged, $extent[0], $extent[1]);
+
+        // Rows beyond a gap that do not fit the cells must not cost the grid itself.
+        return $this->findRegionBetween($page, $merged, $rules, $extended)
+            ?? ($extended === $extent ? null : $this->findRegionBetween($page, $merged, $rules, $extent));
+    }
+
+    /**
+     * @param array{float, float} $extent top and bottom of the grid
+     */
+    private function findRegionBetween(PageFragments $page, MergedRules $merged, PageRules $rules, array $extent): ?Region
+    {
+        $region = $this->buildRegion($page, $merged, $rules->graphics, $extent[0], $extent[1]);
 
         return $region !== null && $this->keepsItsTextInItsCells($page, $region, $rules) ? $region : null;
     }
