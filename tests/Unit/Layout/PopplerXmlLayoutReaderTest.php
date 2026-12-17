@@ -520,8 +520,8 @@ final class PopplerXmlLayoutReaderTest extends TestCase
 
         self::assertSame('Übergeordnete Leistungen 302’000', $line->text);
         self::assertEquals([
-            new LayoutRun('Übergeordnete Leistungen', 207.0, 371.0),
-            new LayoutRun('302’000', 763.0, 815.0),
+            new LayoutRun('Übergeordnete Leistungen', 207.0, 371.0, fontSize: 14.0),
+            new LayoutRun('302’000', 763.0, 815.0, fontSize: 14.0),
         ], $line->runs);
     }
 
@@ -537,7 +537,23 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         $line = $layout->pages[0]->lines[0];
 
         self::assertSame('Systementwicklung 113’000', $line->text);
-        self::assertEquals(new LayoutRun('113’000', 763.0, 815.0), $line->runs[1]);
+        self::assertEquals(new LayoutRun('113’000', 763.0, 815.0, fontSize: 14.0), $line->runs[1]);
+    }
+
+    public function testARunKnowsTheFontSizeOfMostOfItsCharacters(): void
+    {
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="2" size="14" family="Arial"/>
+            <fontspec id="3" size="9" family="Arial"/>
+            <text top="455" left="207" width="119" height="13" font="2">Systementwicklung </text>
+            <text top="455" left="326" width="20" height="9" font="3">mit </text>
+            <text top="455" left="763" width="37" height="13" font="3">3’000 </text>
+            XML));
+
+        $runs = $layout->pages[0]->lines[0]->runs;
+
+        self::assertSame(14.0, $runs[0]->fontSize);
+        self::assertSame(9.0, $runs[1]->fontSize);
     }
 
     public function testAFootnoteMarkerStaysInTheRunBeforeIt(): void

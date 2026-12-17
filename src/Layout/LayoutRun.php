@@ -27,6 +27,11 @@ final readonly class LayoutRun
          * @var list<EmphasisPart>
          */
         public array $parts = [],
+        /**
+         * @internal the font size of most characters of the run, set by the layout reader so that a stage that cuts runs off
+         *           a line can measure the style of the rest; 0.0 when unknown (runs built by the table stages)
+         */
+        public float $fontSize = 0.0,
     ) {}
 
     /**
@@ -36,6 +41,6 @@ final readonly class LayoutRun
     {
         $keepsParts = $this->parts !== [] && implode('', array_map(static fn(EmphasisPart $part): string => $part->text, $this->parts)) === $text;
 
-        return new self($text, $this->left, $this->right, $this->bold, $this->italic, $this->isMarginReference, $keepsParts ? $this->parts : []);
+        return new self($text, $this->left, $this->right, $this->bold, $this->italic, $this->isMarginReference, $keepsParts ? $this->parts : [], $this->fontSize);
     }
 }

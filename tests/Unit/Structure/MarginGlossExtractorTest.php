@@ -100,7 +100,7 @@ final class MarginGlossExtractorTest extends TestCase
         $result = $this->extract($this->bodyPage([
             0 => [['Gegenüber dem Vorjahr sinken die Nettoschulden um einen Betrag', 128.0, 664.0], ['grad 58.4%', 741.0, 807.0]],
             2 => [['Die Selbstfinanzierung der Investitionen nimmt weiter deutlich zu', 128.0, 664.0], ['Neu: 500m2 Fläche', 712.0, 807.0]],
-            3 => [['Eine weitere Zeile im Haupttext der Seite, die lang genug ist.', 128.0, 664.0], ['58.4%', 741.0, 807.0]],
+            5 => [['Eine weitere Zeile im Haupttext der Seite, die lang genug ist.', 128.0, 664.0], ['58.4%', 741.0, 807.0]],
         ], 12));
         $described = $this->describe($result);
 

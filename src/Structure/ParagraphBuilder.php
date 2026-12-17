@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace PdfReader\Structure;
 
 use PdfReader\Document\TextBlock;
-use PdfReader\Layout\LayoutLine;
 
 /**
  * Turns the remaining lines into paragraphs. The layout tells where a paragraph ends: a blank line is a gap of about
@@ -29,40 +28,29 @@ use PdfReader\Layout\LayoutLine;
  */
 final class ParagraphBuilder implements StructureStage
 {
-    private const BULLET_START_PATTERN = '/^(?:[a-z]\)|[•–-])\s+\S/u';
-    private const NUMERAL_START_PATTERN = '/^\d{1,2}[.)]\s+\S/u';
-    private const SHORT_LINE_SHARE_OF_USUAL_WIDTH = 0.85;
-    private const USUAL_WIDTH_PERCENTILE = 0.9;
-    private const COLUMN_GAP_IN_FONT_SIZES = 3.0;
-    private const HYPHENATED_END_PATTERN = '/\p{L}-$/u';
-
     public function __construct(private readonly LineJoiner $lineJoiner) {}
 
     public function apply(StructureDraft $draft): StructureDraft
     {
         $takenLines = [...$this->findTakenLinesOfPagesThatAreMostlyTables($draft), ...$draft->linesOfExplainingLists];
         $pitches = LinePitches::of($draft, $takenLines, $draft->linesOfFootnotes);
-        $usualWidths = $this->usualLineWidthPerPage($draft, [...$takenLines, ...$draft->linesOfFootnotes]);
+        $usualWidths = ParagraphStarts::findUsualLineWidthPerPage([...$draft->items, ...$takenLines, ...$draft->linesOfFootnotes]);
+        $starts = ParagraphStarts::find($draft->items, $pitches, $usualWidths);
 
         $items = [];
         $paragraph = null;
         $paragraphPage = 0;
         $paragraphPrintedPage = null;
-        $paragraphLeft = 0.0;
-        $paragraphStyleKey = '';
         $paragraphIsQuoted = false;
-        $previous = null;
 
-        foreach ($draft->items as $item) {
+        foreach ($draft->items as $position => $item) {
             if ($item->line === null) {
                 $this->closeParagraph($items, $paragraph, $paragraphPage, $paragraphPrintedPage, $paragraphIsQuoted);
                 $items[] = $item;
-                $previous = null;
                 continue;
             }
 
-            if ($paragraph !== null && $previous !== null
-                && ($previous->quoted !== $item->quoted || $this->startsNewParagraph($previous, $item, $paragraphLeft, $paragraphStyleKey, $pitches, $usualWidths))) {
+            if (isset($starts[$position])) {
                 $this->closeParagraph($items, $paragraph, $paragraphPage, $paragraphPrintedPage, $paragraphIsQuoted);
             }
 
@@ -70,14 +58,10 @@ final class ParagraphBuilder implements StructureStage
                 $paragraph = $item->line->text;
                 $paragraphPage = $item->pageIndex;
                 $paragraphPrintedPage = $item->printedPage;
-                $paragraphLeft = $item->line->left;
-                $paragraphStyleKey = $item->line->styleKey();
                 $paragraphIsQuoted = $item->quoted;
             } else {
                 $paragraph = $this->lineJoiner->join($paragraph, $item->line->text);
             }
-
-            $previous = $item;
         }
 
         $this->closeParagraph($items, $paragraph, $paragraphPage, $paragraphPrintedPage, $paragraphIsQuoted);
@@ -99,55 +83,6 @@ final class ParagraphBuilder implements StructureStage
     }
 
     /**
-     * @param array<int, float> $usualWidths
-     */
-    private function startsNewParagraph(FlowItem $previous, FlowItem $current, float $paragraphLeft, string $paragraphStyleKey, LinePitches $pitches, array $usualWidths): bool
-    {
-        $before = $previous->line;
-        $line = $current->line;
-        \assert($before !== null && $line !== null);
-
-        $endsSentence = SentenceEnd::isAt($before->text);
-
-        if (preg_match(self::BULLET_START_PATTERN, $line->text) === 1) {
-            return true;
-        }
-
-        // A hyphenated word goes on, whatever stands raised in front of its rest.
-        if ($current->beginsWithRaisedNumber && preg_match(self::HYPHENATED_END_PATTERN, $before->text) !== 1) {
-            return true;
-        }
-
-        // "12. März 2025" at the start of a line is a wrapped date, a numbered item follows a sentence end or is indented.
-        if (preg_match(self::NUMERAL_START_PATTERN, $line->text) === 1 && ($endsSentence || $line->left !== $paragraphLeft)) {
-            return true;
-        }
-
-        if ($previous->pageIndex !== $current->pageIndex) {
-            return $endsSentence || !in_array($line->styleKey(), [$before->styleKey(), $paragraphStyleKey], true);
-        }
-
-        if ($pitches->isABlankLineApart($previous, $current)
-            || ($this->isRowOfColumnHeadings($before) && $pitches->isABlankLineApartByLineHeight($previous, $current))) {
-            return true;
-        }
-
-        $usualWidth = $usualWidths[$current->pageIndex] ?? 0.0;
-        $isShort = $usualWidth > 0.0 && $before->width() < self::SHORT_LINE_SHARE_OF_USUAL_WIDTH * $usualWidth;
-
-        if ($pitches->isMoreThanALineApart($previous, $current) && ($endsSentence || $isShort)) {
-            return true;
-        }
-
-        return $endsSentence && $isShort;
-    }
-
-    private function isRowOfColumnHeadings(LayoutLine $line): bool
-    {
-        return $line->bold && $line->largestGapBetweenRuns() > self::COLUMN_GAP_IN_FONT_SIZES * $line->fontSize;
-    }
-
-    /**
      * @return list<FlowItem> the lines that tables of text cells took, of the pages where they took more lines than are left
      */
     private function findTakenLinesOfPagesThatAreMostlyTables(StructureDraft $draft): array
@@ -157,28 +92,5 @@ final class ParagraphBuilder implements StructureStage
         $taken = array_count_values(array_map(static fn(FlowItem $item): int => $item->pageIndex, $draft->linesOfTextCellTables));
 
         return array_values(array_filter($draft->linesOfTextCellTables, static fn(FlowItem $item): bool => $taken[$item->pageIndex] > ($left[$item->pageIndex] ?? 0)));
-    }
-
-    /**
-     * @param list<FlowItem> $takenLines
-     *
-     * @return array<int, float> page index => the width of a typical full line
-     */
-    private function usualLineWidthPerPage(StructureDraft $draft, array $takenLines): array
-    {
-        $widths = [];
-        foreach ([...$draft->items, ...$takenLines] as $item) {
-            if ($item->line !== null) {
-                $widths[$item->pageIndex][] = $item->line->width();
-            }
-        }
-
-        $usual = [];
-        foreach ($widths as $pageIndex => $pageWidths) {
-            sort($pageWidths);
-            $usual[$pageIndex] = $pageWidths[(int) floor(self::USUAL_WIDTH_PERCENTILE * (count($pageWidths) - 1))];
-        }
-
-        return $usual;
     }
 }

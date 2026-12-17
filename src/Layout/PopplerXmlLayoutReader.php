@@ -457,7 +457,7 @@ final class PopplerXmlLayoutReader
 
         $textCellEdges = $cells === null ? [] : array_map(static fn(array $column): float => $column['left'], $cells->columns);
         $mainFragment = $this->fragmentOfTheMainHeight($row);
-        /** @var list<array{text: string, left: float, right: float, bold: bool, italic: bool, isMarginReference: bool, parts: non-empty-list<EmphasisPart>}> $runs */
+        /** @var list<array{text: string, left: float, right: float, bold: bool, italic: bool, isMarginReference: bool, parts: non-empty-list<EmphasisPart>, charactersBySize: array<string, int>}> $runs */
         $runs = [];
         $previous = null;
         $characterCountByStyle = [];
@@ -469,7 +469,7 @@ final class PopplerXmlLayoutReader
 
             // A marker belongs to the word before it, even when pdftohtml leaves a gap.
             if ($previous === null || (!$isMarker && ($fragment->isMarginReference || !$this->touch($previous, $fragment) || $this->liesBeyondABorder($previous, $fragment, $cells)))) {
-                $runs[] = ['text' => $piece, 'left' => $fragment->left, 'right' => $fragment->right, 'bold' => $fragment->bold, 'italic' => $fragment->italic, 'isMarginReference' => $fragment->isMarginReference, 'parts' => [new EmphasisPart($piece, $fragment->bold, $fragment->italic)]];
+                $runs[] = ['text' => $piece, 'left' => $fragment->left, 'right' => $fragment->right, 'bold' => $fragment->bold, 'italic' => $fragment->italic, 'isMarginReference' => $fragment->isMarginReference, 'parts' => [new EmphasisPart($piece, $fragment->bold, $fragment->italic)], 'charactersBySize' => []];
             } else {
                 $last = array_key_last($runs);
                 $runs[$last]['text'] .= $piece;
@@ -487,6 +487,8 @@ final class PopplerXmlLayoutReader
             }
 
             if (!$isMarker) {
+                $last = array_key_last($runs);
+                $runs[$last]['charactersBySize'][(string) $fragment->fontSize] = ($runs[$last]['charactersBySize'][(string) $fragment->fontSize] ?? 0) + mb_strlen($fragment->text);
                 $style = $this->styleKeyOf($fragment);
                 $characterCountByStyle[$style] = ($characterCountByStyle[$style] ?? 0) + mb_strlen($fragment->text);
             }
@@ -497,7 +499,7 @@ final class PopplerXmlLayoutReader
         $dominantStyle = (string) array_search(max($characterCountByStyle), $characterCountByStyle, true);
         [$fontSize, $bold] = explode('|', $dominantStyle);
         $layoutRuns = array_map(
-            static fn(array $run): LayoutRun => new LayoutRun($run['text'], $run['left'], $run['right'], $run['bold'], $run['italic'], $run['isMarginReference'], EmphasisPart::mergedIfStyled($run['parts'])),
+            fn(array $run): LayoutRun => new LayoutRun($run['text'], $run['left'], $run['right'], $run['bold'], $run['italic'], $run['isMarginReference'], EmphasisPart::mergedIfStyled($run['parts']), $this->mostFrequentSizeOf($run['charactersBySize'])),
             $runs,
         );
 
@@ -644,6 +646,14 @@ final class PopplerXmlLayoutReader
     private function encodedMarkers(string $text): string
     {
         return implode(', ', array_map(static fn(string $number): string => FootnoteMarker::encode((int) $number), explode(', ', $text)));
+    }
+
+    /**
+     * @param array<string, int> $charactersBySize the number of characters of a run per font size
+     */
+    private function mostFrequentSizeOf(array $charactersBySize): float
+    {
+        return $charactersBySize === [] ? 0.0 : (float) array_search(max($charactersBySize), $charactersBySize, true);
     }
 
     /** Groups the fragments of a row by font size and boldness; separate from LayoutLine::styleKey(), which works on finished lines. */

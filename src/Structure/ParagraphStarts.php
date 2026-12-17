@@ -1,0 +1,133 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Structure;
+
+use PdfReader\Layout\LayoutLine;
+
+/**
+ * Says which lines of the flow start a paragraph, and measures the usual width of a line of a page. The one definition of
+ * the signs of a paragraph start: ParagraphBuilder builds the paragraphs with it, and MarginGlossExtractor looks for the
+ * paragraph a gloss stands beside with it, so that a note never tears a paragraph that the builder keeps whole.
+ *
+ * A line starts a paragraph when it follows a block, when it is quoted differently from the line above, or by the signs of
+ * the layout: a bullet, a raised clause number, a numbered item after a sentence end or indented, a blank line, a
+ * short line that ends a sentence, a style change over a page break.
+ *
+ * @internal Helper of the structure stages, not part of the public API.
+ */
+final class ParagraphStarts
+{
+    private const BULLET_START_PATTERN = '/^(?:[a-z]\)|[•–-])\s+\S/u';
+    private const NUMERAL_START_PATTERN = '/^\d{1,2}[.)]\s+\S/u';
+    private const SHORT_LINE_SHARE_OF_USUAL_WIDTH = 0.85;
+    private const USUAL_WIDTH_PERCENTILE = 0.9;
+    private const COLUMN_GAP_IN_FONT_SIZES = 3.0;
+    private const HYPHENATED_END_PATTERN = '/\p{L}-$/u';
+
+    /**
+     * @param array<int, FlowItem> $items       the flow in order; the keys are kept (the result names them)
+     * @param array<int, float>    $usualWidths page index => the width of a typical full line
+     *
+     * @return array<int, true> the keys of the items that are lines and start a paragraph
+     */
+    public static function find(array $items, LinePitches $pitches, array $usualWidths): array
+    {
+        $starts = [];
+        $previous = null;
+        $first = null;
+
+        foreach ($items as $position => $item) {
+            if ($item->line === null) {
+                $previous = null;
+                $first = null;
+                continue;
+            }
+
+            if ($previous === null || $first?->line === null || $previous->quoted !== $item->quoted
+                || self::startsAfter($previous, $item, $first->line->left, $first->line->styleKey(), $pitches, $usualWidths)) {
+                $starts[$position] = true;
+                $first = $item;
+            }
+
+            $previous = $item;
+        }
+
+        return $starts;
+    }
+
+    /**
+     * The width of a typical full line of each page: a high percentile of the widths of its lines.
+     *
+     * @param list<FlowItem> $items the lines of the page as they will be read (the lines taken by other stages included)
+     *
+     * @return array<int, float> page index => the width of a typical full line
+     */
+    public static function findUsualLineWidthPerPage(array $items): array
+    {
+        $widths = [];
+        foreach ($items as $item) {
+            if ($item->line !== null) {
+                $widths[$item->pageIndex][] = $item->line->width();
+            }
+        }
+
+        $usual = [];
+        foreach ($widths as $pageIndex => $pageWidths) {
+            sort($pageWidths);
+            $usual[$pageIndex] = $pageWidths[(int) floor(self::USUAL_WIDTH_PERCENTILE * (count($pageWidths) - 1))];
+        }
+
+        return $usual;
+    }
+
+    /**
+     * @param array<int, float> $usualWidths
+     */
+    private static function startsAfter(FlowItem $previous, FlowItem $current, float $paragraphLeft, string $paragraphStyleKey, LinePitches $pitches, array $usualWidths): bool
+    {
+        $before = $previous->line;
+        $line = $current->line;
+        \assert($before !== null && $line !== null);
+
+        $endsSentence = SentenceEnd::isAt($before->text);
+
+        if (preg_match(self::BULLET_START_PATTERN, $line->text) === 1) {
+            return true;
+        }
+
+        // A hyphenated word goes on, whatever stands raised in front of its rest.
+        if ($current->beginsWithRaisedNumber && preg_match(self::HYPHENATED_END_PATTERN, $before->text) !== 1) {
+            return true;
+        }
+
+        // "12. März 2025" at the start of a line is a wrapped date, a numbered item follows a sentence end or is indented.
+        if (preg_match(self::NUMERAL_START_PATTERN, $line->text) === 1 && ($endsSentence || $line->left !== $paragraphLeft)) {
+            return true;
+        }
+
+        if ($previous->pageIndex !== $current->pageIndex) {
+            return $endsSentence || !in_array($line->styleKey(), [$before->styleKey(), $paragraphStyleKey], true);
+        }
+
+        if ($pitches->isABlankLineApart($previous, $current)
+            || (self::isRowOfColumnHeadings($before) && $pitches->isABlankLineApartByLineHeight($previous, $current))) {
+            return true;
+        }
+
+        $usualWidth = $usualWidths[$current->pageIndex] ?? 0.0;
+        $isShort = $usualWidth > 0.0 && $before->width() < self::SHORT_LINE_SHARE_OF_USUAL_WIDTH * $usualWidth;
+
+        if ($pitches->isMoreThanALineApart($previous, $current) && ($endsSentence || $isShort)) {
+            return true;
+        }
+
+        return $endsSentence && $isShort;
+    }
+
+    private static function isRowOfColumnHeadings(LayoutLine $line): bool
+    {
+        return $line->bold && $line->largestGapBetweenRuns() > self::COLUMN_GAP_IN_FONT_SIZES * $line->fontSize;
+    }
+}

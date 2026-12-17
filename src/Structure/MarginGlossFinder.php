@@ -1,0 +1,382 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Structure;
+
+use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\LayoutRun;
+use PdfReader\Layout\Region;
+use PdfReader\Layout\RegionKind;
+
+/**
+ * Finds the glosses of a document: short notes in the margin beside the body text (a few words that name what the
+ * paragraph beside them is about, hyphenated at the line end, one to a few lines). The reader makes one line of a body
+ * line and the gloss beside it, so a gloss would be woven into the paragraph, word by word.
+ *
+ * A page has glosses on one side (right of the body text, or left of it: bound reports set them on the outer margin) when
+ *  - its body text has edges (BodyEdges: of its own, or of a page beside it);
+ *  - runs stand beyond the edge, a good half line height away from it, of at most six words and forty characters, that
+ *    are no numbers (the first line of a gloss has a word of three letters that is no abbreviation, and fewer than half
+ *    of its characters are digits) and stand on a line with at least forty characters of body text on its other side;
+ *  - two lines of them share their left or their right edge (left-aligned or right-aligned glosses);
+ *  - the lines are no part of a table (the column analysis found none there) and the gloss has no footnote marker.
+ * The lines below the first line of a gloss that carry nothing else (the gloss is longer than the text beside it) are part
+ * of it when they follow with at most one and a half line heights of the smaller of the two lines (a bullet line is taller
+ * than its gloss line; a gloss that starts beside the next bullet is another one); a line that goes on may be a number
+ * ("2032/33"). A chain of more than eight lines is no gloss. A page with glosses on both sides keeps the side with more
+ * gloss lines.
+ *
+ * @internal Stage helper of the standard profile; the class is not part of the public API.
+ */
+final class MarginGlossFinder
+{
+    private const MIN_OFFSET_IN_LINE_HEIGHTS = 0.5;
+    private const MAX_WORDS = 6;
+    private const MAX_CHARACTERS = 40;
+    private const MIN_CHARACTERS_BESIDE = 40;
+    private const MAX_DIGIT_SHARE = 0.5;
+    /** Three letters that no full stop follows: "Art." and "Mio." of a number in the margin are no word of a gloss. */
+    private const WORD_PATTERN = '/\p{L}{3}(?![\p{L}.])/u';
+    private const SHARED_EDGE_TOLERANCE_PIXELS = 4.0;
+    private const MAX_DISTANCE_IN_LINE_HEIGHTS = 1.5;
+    private const MAX_LINES = 8;
+    private const MIN_LINES_SHARING_AN_EDGE = 2;
+    private const FOOTNOTE_MARKER_PATTERN = '/[\x{E000}\x{E001}]/u';
+
+    public function __construct(private readonly LineJoiner $lineJoiner) {}
+
+    /**
+     * @return list<MarginGloss> the glosses of the document in the order of the flow
+     */
+    public function findAll(StructureDraft $draft): array
+    {
+        $positionsByPage = RegionLines::collectPositionsByPage($draft->items);
+        $edges = BodyEdges::ofPages($draft->items, $positionsByPage);
+        $glosses = [];
+
+        foreach ($positionsByPage as $pageIndex => $positions) {
+            if (!isset($edges[$pageIndex])) {
+                continue;
+            }
+
+            $regions = $draft->columnRegions[$pageIndex] ?? [];
+            $onTheRight = $this->findOfSide($draft->items, $positions, MarginSide::Right, $edges[$pageIndex]->right, $regions);
+            $onTheLeft = $this->findOfSide($draft->items, $positions, MarginSide::Left, $edges[$pageIndex]->left, $regions);
+
+            foreach ($this->countLines($onTheLeft) > $this->countLines($onTheRight) ? $onTheLeft : $onTheRight as $gloss) {
+                $glosses[] = $gloss;
+            }
+        }
+
+        return $glosses;
+    }
+
+    /**
+     * @param list<FlowItem> $items
+     * @param list<int>      $positions the positions of the line items of the page
+     * @param list<Region>   $regions
+     *
+     * @return list<MarginGloss>
+     */
+    private function findOfSide(array $items, array $positions, MarginSide $side, float $edge, array $regions): array
+    {
+        $chains = $this->collectChains($items, $positions, $side, $edge, $regions);
+        $chains = array_values(array_filter($chains, fn(array $chain): bool => count($chain) <= self::MAX_LINES && !$this->hasAFootnoteMarker($chain)));
+
+        if (!$this->hasTwoLinesSharingAnEdge($chains)) {
+            return [];
+        }
+
+        return array_map(fn(array $chain): MarginGloss => $this->buildGloss($items, $chain, $side), $chains);
+    }
+
+    /**
+     * @param list<MarginGloss> $glosses
+     */
+    private function countLines(array $glosses): int
+    {
+        return array_sum(array_map(static fn(MarginGloss $gloss): int => count($gloss->linesWithoutGloss), $glosses));
+    }
+
+    /**
+     * @param list<FlowItem>              $items
+     * @param non-empty-array<int, list<LayoutRun>> $chain position => the gloss runs of the line
+     */
+    private function buildGloss(array $items, array $chain, MarginSide $side): MarginGloss
+    {
+        $lines = [];
+        $text = '';
+
+        foreach ($chain as $position => $glossRuns) {
+            $line = $items[$position]->line;
+            \assert($line !== null);
+            $lines[$position] = $this->withoutRuns($line, $glossRuns, $side);
+            $lineText = $this->textOf($glossRuns);
+            $text = $text === '' ? $lineText : $this->lineJoiner->join($text, $lineText);
+        }
+
+        return new MarginGloss($lines, array_key_first($chain), $text);
+    }
+
+    /**
+     * @param list<FlowItem> $items
+     * @param list<int>      $positions
+     * @param list<Region>   $regions
+     *
+     * @return list<non-empty-array<int, list<LayoutRun>>> chains of consecutive lines: position => the gloss runs of the line
+     */
+    private function collectChains(array $items, array $positions, MarginSide $side, float $edge, array $regions): array
+    {
+        $chains = [];
+        $chain = [];
+        $lastPosition = null;
+        $lastTop = 0.0;
+        $lastHeight = 0.0;
+
+        foreach ($positions as $position) {
+            $line = $items[$position]->line;
+            \assert($line !== null);
+            $continues = $chain !== [] && $lastPosition === $position - 1 && $line->top - $lastTop <= self::MAX_DISTANCE_IN_LINE_HEIGHTS * min($line->height, $lastHeight);
+            $glossRuns = $this->isInTable($line, $regions) ? null : $this->findGlossRuns($line, $side, $edge, $continues);
+
+            if ($glossRuns === null) {
+                if ($chain !== []) {
+                    $chains[] = $chain;
+                }
+                $chain = [];
+                $lastPosition = null;
+                continue;
+            }
+
+            // A gloss beside text that does not continue the one above is the start of another gloss.
+            if (!$continues && $chain !== []) {
+                $chains[] = $chain;
+                $chain = [];
+            }
+
+            $chain[$position] = $glossRuns;
+            $lastPosition = $position;
+            $lastTop = $line->top;
+            $lastHeight = $line->height;
+        }
+
+        if ($chain !== []) {
+            $chains[] = $chain;
+        }
+
+        return $chains;
+    }
+
+    /**
+     * @param list<Region> $regions
+     */
+    private function isInTable(LayoutLine $line, array $regions): bool
+    {
+        foreach ($regions as $region) {
+            if (in_array($region->kind, [RegionKind::Table, RegionKind::TextCells, RegionKind::AmountGrid], true) && $line->top >= $region->top && $line->top <= $region->bottom) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param bool $continuesAGloss the line follows a line of a gloss closely: the text beside it may be as short as it
+     *                              likes, even none, and the gloss may be a number
+     *
+     * @return ?list<LayoutRun> the gloss runs of the line: those beyond the edge of the body text, beside text of the
+     *                          line (or alone on a line that continues a gloss)
+     */
+    private function findGlossRuns(LayoutLine $line, MarginSide $side, float $edge, bool $continuesAGloss): ?array
+    {
+        $split = $this->splitAtTheEdge($line, $side, $edge);
+
+        if ($split === null || $line->text !== $this->textOf($line->runs)) {
+            return null;
+        }
+
+        if ($split['body'] === []) {
+            return $continuesAGloss && $this->isShortNote($split['gloss'], false) ? $split['gloss'] : null;
+        }
+
+        if (!$continuesAGloss && mb_strlen(trim($this->textOf($split['body']))) < self::MIN_CHARACTERS_BESIDE) {
+            return null;
+        }
+
+        return $this->isShortNote($split['gloss'], !$continuesAGloss) ? $split['gloss'] : null;
+    }
+
+    /**
+     * @return ?array{gloss: list<LayoutRun>, body: list<LayoutRun>} the runs beyond the edge (at the end of the line on the
+     *         right, at its start on the left) and the runs of the body text; null when no run lies beyond the edge or a
+     *         run of the body text reaches over it
+     */
+    private function splitAtTheEdge(LayoutLine $line, MarginSide $side, float $edge): ?array
+    {
+        $offset = self::MIN_OFFSET_IN_LINE_HEIGHTS * $line->height;
+        $runs = $line->runs;
+
+        if ($side === MarginSide::Right) {
+            $index = $this->findFirstIndex($runs, static fn(LayoutRun $run): bool => $run->left >= $edge + $offset);
+            $body = $index === null ? [] : array_slice($runs, 0, $index);
+
+            return $index === null || ($body !== [] && $body[array_key_last($body)]->right > $edge)
+                ? null
+                : ['gloss' => array_slice($runs, $index), 'body' => $body];
+        }
+
+        $count = 0;
+        while (isset($runs[$count]) && $runs[$count]->right <= $edge - $offset) {
+            ++$count;
+        }
+
+        $body = array_slice($runs, $count);
+
+        return $count === 0 || ($body !== [] && $body[0]->left < $edge)
+            ? null
+            : ['gloss' => array_slice($runs, 0, $count), 'body' => $body];
+    }
+
+    /**
+     * @param list<LayoutRun>                $runs
+     * @param \Closure(LayoutRun): bool      $test
+     */
+    private function findFirstIndex(array $runs, \Closure $test): ?int
+    {
+        foreach ($runs as $index => $run) {
+            if ($test($run)) {
+                return $index;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The digits count only on the first line of a gloss: a line that goes on may be "2032/33 «BL200»".
+     *
+     * @param list<LayoutRun> $runs
+     * @param bool            $isFirstLine whether the note is the first line of a gloss: it must hold a word and is no
+     *                                     number
+     */
+    private function isShortNote(array $runs, bool $isFirstLine): bool
+    {
+        $text = trim($this->textOf($runs));
+        $length = mb_strlen($text);
+
+        if ($runs === [] || $length === 0 || $length > self::MAX_CHARACTERS || preg_match_all('/\S+/u', $text) > self::MAX_WORDS) {
+            return false;
+        }
+
+        return !$isFirstLine || (preg_match(self::WORD_PATTERN, $text) === 1 && preg_match_all('/\d/u', $text) / $length < self::MAX_DIGIT_SHARE);
+    }
+
+    /**
+     * @param list<LayoutRun> $runs
+     */
+    private function textOf(array $runs): string
+    {
+        return implode(' ', array_map(static fn(LayoutRun $run): string => $run->text, $runs));
+    }
+
+    /**
+     * @param array<int, list<LayoutRun>> $chain
+     */
+    private function hasAFootnoteMarker(array $chain): bool
+    {
+        foreach ($chain as $runs) {
+            if (preg_match(self::FOOTNOTE_MARKER_PATTERN, $this->textOf($runs)) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Counts lines, not glosses: the two lines of one gloss that are set flush share an edge, too.
+     *
+     * @param list<array<int, list<LayoutRun>>> $chains
+     */
+    private function hasTwoLinesSharingAnEdge(array $chains): bool
+    {
+        $edges = [];
+        foreach ($chains as $chain) {
+            foreach ($chain as $runs) {
+                if ($runs !== []) {
+                    $edges[] = [$runs[0]->left, $runs[count($runs) - 1]->right];
+                }
+            }
+        }
+
+        foreach ($edges as $first => [$left, $right]) {
+            $sharing = 1;
+            foreach ($edges as $second => [$otherLeft, $otherRight]) {
+                if ($first !== $second && (abs($left - $otherLeft) <= self::SHARED_EDGE_TOLERANCE_PIXELS || abs($right - $otherRight) <= self::SHARED_EDGE_TOLERANCE_PIXELS)) {
+                    ++$sharing;
+                }
+            }
+
+            if ($sharing >= self::MIN_LINES_SHARING_AN_EDGE) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The line without the gloss runs, with the style (size and weight) of the characters that are left: the gloss may be
+     * set in another style, and a style of the rest that the gloss decided would tear the paragraph at the style change.
+     * Position and height are those of the old line (the runs do not keep them).
+     *
+     * @param list<LayoutRun> $glossRuns the runs at the end of the line (right side) or at its start (left side)
+     */
+    private function withoutRuns(LayoutLine $line, array $glossRuns, MarginSide $side): ?LayoutLine
+    {
+        $kept = $side === MarginSide::Right
+            ? array_slice($line->runs, 0, count($line->runs) - count($glossRuns))
+            : array_slice($line->runs, count($glossRuns));
+
+        if ($kept === []) {
+            return null;
+        }
+
+        [$fontSize, $bold] = $this->findDominantStyle($kept, $line);
+
+        return new LayoutLine($this->textOf($kept), $fontSize, $bold, $line->top, $kept[0]->left, $kept[array_key_last($kept)]->right, $line->height, $kept);
+    }
+
+    /**
+     * The style that most characters of the runs have, like the layout reader measures it for a whole line; the style of the
+     * old line wins a tie (the line is not restyled where the gloss decides nothing). A run without a known size has the
+     * size of the old line.
+     *
+     * @param non-empty-list<LayoutRun> $runs
+     *
+     * @return array{0: float, 1: bool} font size and weight
+     */
+    private function findDominantStyle(array $runs, LayoutLine $line): array
+    {
+        $characters = [];
+        $styles = [];
+
+        foreach ($runs as $run) {
+            $fontSize = $run->fontSize > 0.0 ? $run->fontSize : $line->fontSize;
+            $key = $fontSize . '|' . ($run->bold ? 1 : 0);
+            $characters[$key] = ($characters[$key] ?? 0) + mb_strlen($run->text);
+            $styles[$key] = [$fontSize, $run->bold];
+        }
+
+        $ownKey = $line->fontSize . '|' . ($line->bold ? 1 : 0);
+        $most = max($characters);
+
+        if (($characters[$ownKey] ?? 0) === $most) {
+            return [$line->fontSize, $line->bold];
+        }
+
+        return $styles[(string) array_search($most, $characters, true)];
+    }
+}
