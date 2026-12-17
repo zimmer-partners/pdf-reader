@@ -20,7 +20,8 @@ use PdfReader\Layout\RegionKind;
  * A row is what lies between two rules across all columns; the lines above the first of them are a row, too. Such a
  * stretch is more than one row where a rule across the columns at the right cuts it (the text left of the rule stands in
  * the first of the rows), where the drawn borders between the columns change (a title written over columns has none) and,
- * above the first rule, where bold column titles end (a header need not be ruled off). Each run goes to the column that
+ * above the first rule, between two bold lines (each line of a header is a row, but for a hyphenated break) and where bold
+ * column titles end (a header need not be ruled off). Each run goes to the column that
  * holds its middle; a text alone between two drawn borders, over columns without one, goes to the first of them. The lines of a cell are one
  * text, joined like the lines of a paragraph. Rows without text are left out.
  *
@@ -128,7 +129,7 @@ final readonly class AmountGridRows
 
     /**
      * The lines between two full rules, cut again where the drawn borders between the columns change and, above the first
-     * full rule, where bold lines end.
+     * full rule, between bold lines that do not break a word, and where bold lines end.
      *
      * @param non-empty-list<LayoutLine> $lines
      *
@@ -145,7 +146,7 @@ final readonly class AmountGridRows
             $previous = $lines[$index - 1] ?? null;
             $startsStretch = $previous === null || $band !== $previousBand
                 || $this->findDrawnBorders($previous, $grid) !== $this->findDrawnBorders($line, $grid)
-                || ($band === 0 && $this->isBold($previous) && !$this->isBold($line));
+                || ($band === 0 && $this->isBold($previous) && (!$this->isBold($line) || !$this->endsInAHyphen($previous)));
 
             if ($startsStretch) {
                 $stretches[] = [$line];
@@ -265,6 +266,11 @@ final readonly class AmountGridRows
     private function findCentreOf(LayoutLine $line): float
     {
         return $line->top + $line->height / 2;
+    }
+
+    private function endsInAHyphen(LayoutLine $line): bool
+    {
+        return $line->runs !== [] && str_ends_with($line->runs[array_key_last($line->runs)]->text, '-');
     }
 
     private function isBold(LayoutLine $line): bool

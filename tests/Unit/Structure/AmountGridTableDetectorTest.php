@@ -142,6 +142,26 @@ final class AmountGridTableDetectorTest extends TestCase
         self::assertSame('Hochbauamt', $table->rows[1]->cells[0]->text);
     }
 
+    public function testTwoBoldHeaderLinesAboveTheFirstRuleAreRowsOfTheirOwn(): void
+    {
+        $table = $this->detectOne(
+            [
+                LayoutBuilder::lineWithRuns([$this->in(1, 'Rechnung', true), $this->in(2, 'Budget', true)], 100.0),
+                LayoutBuilder::lineWithRuns([$this->in(1, '2025', true), $this->in(2, '2026', true)], 114.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Aufwand'), $this->in(1, '3.0'), $this->in(2, '4.0')], 140.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Ertrag'), $this->in(1, '5.0'), $this->in(2, '6.0')], 170.0),
+            ],
+            [[125.0, 0], [155.0, 0]],
+        );
+
+        self::assertCount(4, $table->rows);
+        self::assertTrue($table->rows[0]->header);
+        self::assertTrue($table->rows[1]->header);
+        self::assertSame(['Rechnung', 'Budget'], array_slice($this->textsOf($table->rows[0]), 1, 2));
+        self::assertSame(['2025', '2026'], array_slice($this->textsOf($table->rows[1]), 1, 2));
+        self::assertFalse($table->rows[2]->header);
+    }
+
     public function testABoldTitleOfAGroupBelowTheHeaderIsNoHeaderRow(): void
     {
         $table = $this->detectOne(
