@@ -26,8 +26,7 @@ use PdfReader\Layout\RegionKind;
  * holds its middle; a text alone between two drawn borders, over columns without one, goes to the first of them. The lines of a cell are one
  * text, joined like the lines of a paragraph. Rows without text are left out.
  *
- * The header rows are the leading lines of labels (no value, years count as labels, at most four) above the first full
- * rule that look like a header: a bold text, a smaller type than the rows below or two labels that start with a year. A
+ * The header rows are the leading lines of labels (no value, years count as labels, at most four) that look like a header: a bold text, a smaller type than the rows below or two labels that start with a year. A
  * title alone in the first column names a group of rows and is none. A title over several columns of a header row spans them. A column of values is right-aligned.
  *
  * @internal Helper of the structure stages, not part of the public API.
@@ -164,7 +163,7 @@ final readonly class AmountGridRows
         $stretches = [];
         $previousBand = 0;
         $isHeaderStretch = [];
-        $headerLines = $this->findLinesOfAHeader($lines, $fullRules, $grid);
+        $headerLines = $this->findLinesOfAHeader($lines, $grid);
 
         foreach ($lines as $index => $line) {
             $band = count(array_filter($fullRules, fn(float $height): bool => $height < $this->findCentreOf($line)));
@@ -308,26 +307,22 @@ final readonly class AmountGridRows
      */
     private function isTitleAboveTheHeader(array $lines, AmountGrid $grid): bool
     {
-        $fullRules = array_column(array_filter($grid->rowRules, static fn(array $rule): bool => $rule['firstColumn'] === 0), 'height');
-
-        return count($lines) > 1 && $this->isTitleOfAGroup($lines[0], $grid) && $this->findLinesOfAHeader(array_slice($lines, 1), $fullRules, $grid) !== [];
+        return count($lines) > 1 && $this->isTitleOfAGroup($lines[0], $grid) && $this->findLinesOfAHeader(array_slice($lines, 1), $grid) !== [];
     }
 
     /**
-     * The leading lines above the first full rule that are lines of labels, when they look like a header: a bold run, a
+     * The leading lines (at most four) that are lines of labels, when they look like a header: a bold run, a
      * smaller type than the lines below them or two labels that start with a year.
      *
      * @param list<LayoutLine> $lines
-     * @param list<float>      $fullRules
      *
      * @return array<int, true> the indexes of the lines
      */
-    private function findLinesOfAHeader(array $lines, array $fullRules, AmountGrid $grid): array
+    private function findLinesOfAHeader(array $lines, AmountGrid $grid): array
     {
         $count = 0;
 
         while ($count < count($lines) && $count < self::MAX_HEADER_ROWS + 1
-            && (($fullRules === [] ? INF : min($fullRules)) > $this->findCentreOf($lines[$count]))
             && $this->isLineOfLabels($lines[$count]) && !$this->isTitleOfAGroup($lines[$count], $grid)) {
             ++$count;
         }
