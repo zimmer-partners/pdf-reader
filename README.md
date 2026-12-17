@@ -171,7 +171,7 @@ A renderer ignores kinds it does not know; `fromArray()` refuses raw data with a
 
 ## Own block kinds
 
-`BlockKind::Custom` with `TextBlock::custom($customKind, $text, $spans, $meta)` puts a block of a kind of your own into the document. The name is lower case letters, digits and hyphens, starting with a letter (at most 64 characters). Every block has a free `meta` (`withMeta()`; keys are strings of at most 64 characters, values strings, whole numbers, finite numbers or booleans). HTML and Markdown write a custom block exactly as a paragraph (with its spans and page anchors) and ignore `customKind` and `meta`; a renderer of your own may use them.
+`BlockKind::Custom` with `TextBlock::custom($customKind, $text, $spans, $meta)` puts a block of a kind of your own into the document. The name is lower case letters, digits and hyphens, starting with a letter (at most 64 characters). Every block has a free `meta` (`withMeta()`; keys are strings of at most 64 characters, values strings, whole numbers, finite numbers or booleans). HTML and Markdown write a custom block exactly as a paragraph (with its spans and page anchors) and ignore `customKind` and `meta`, with one exception: the kind `TextBlock::MARGIN_NOTE` (`margin-note`) is known to them (see "Margin notes"). A renderer of your own may use `customKind` and `meta`.
 
 A stage turns what it recognises into a custom block; the stages after it and the renderers pass it on:
 
@@ -191,6 +191,12 @@ final class ProtocolHeaderStage implements StructureStage
     }
 }
 ```
+
+## Margin notes
+
+Some reports set short notes in the right margin beside the text (a few words that name what the paragraph beside them is about, hyphenated at the line end). The standard profile reads them with `MarginGlossExtractor`: the note is cut off the lines it stands in and becomes a block of its own, a custom block of the kind `margin-note` (`TextBlock::MARGIN_NOTE`), placed before the paragraph its first line stands beside. The note gets the page of that paragraph. A page has notes when its body text ends at a common right edge, at least two short runs (up to six words and forty characters, not numbers) stand beyond it and share their left or right edge, and the lines are no table rows; a note has up to eight lines, and one with a footnote marker stays in the text.
+
+HTML writes `<aside class="margin-note">…</aside>` (with spans and page anchors as for a paragraph), so the stylesheet decides how to show it, for example `aside.margin-note { float: right; width: 12em; font-size: .85em; }` or a block above the paragraph. Markdown writes a paragraph in italics (`*text*`, or `<em>text</em>` where the marks would not be read as emphasis). The JSON has `"kind": "custom", "customKind": "margin-note"`; a renderer of your own that knows no such kind should write it as a paragraph.
 
 ## Upgrading from 4.2.0
 

@@ -24,7 +24,7 @@ use PdfReader\Layout\RegionKind;
  *  - two of those runs share their left or their right edge (left-aligned or right-aligned glosses);
  *  - the lines are no part of a table (the column analysis found none there) and the gloss has no footnote marker.
  * The lines below the first line of a gloss that carry nothing else (the gloss is longer than the text beside it) are part
- * of it when they follow with at most one and a half line heights (so is a line with a short text before the gloss); a chain of more than four lines is no gloss.
+ * of it when they follow with at most one and a half line heights (so is a line with a short text before the gloss); a chain of more than eight lines is no gloss.
  *
  * The block goes before the first line of the paragraph the gloss begins beside, by the same signs as ParagraphBuilder (a
  * blank line, a short line that ends a sentence, a list marker, another style), so that no paragraph is torn.
@@ -43,13 +43,10 @@ final class MarginGlossExtractor implements StructureStage
     private const WORD_PATTERN = '/\p{L}{3}/u';
     private const SHARED_EDGE_TOLERANCE_PIXELS = 4.0;
     private const MAX_DISTANCE_IN_LINE_HEIGHTS = 1.5;
-    private const MAX_LINES = 4;
+    private const MAX_LINES = 8;
     private const MIN_GLOSSES_SHARING_AN_EDGE = 2;
-    private const BLANK_LINE_IN_PITCHES = 1.5;
     private const SHORT_LINE_SHARE_OF_USUAL_WIDTH = 0.85;
     private const USUAL_WIDTH_PERCENTILE = 0.9;
-    private const MIN_PITCH_IN_LINE_HEIGHTS = 0.5;
-    private const MAX_PITCH_IN_LINE_HEIGHTS = 2.5;
     private const BULLET_OR_NUMERAL_START_PATTERN = '/^(?:[a-z]\)|[•–-]|\d{1,2}[.)])\s+\S/u';
     private const FOOTNOTE_MARKER_PATTERN = '/[\x{E000}\x{E001}]/u';
 
@@ -58,29 +55,32 @@ final class MarginGlossExtractor implements StructureStage
     public function apply(StructureDraft $draft): StructureDraft
     {
         $positionsByPage = RegionLines::collectPositionsByPage($draft->items);
-        $strippedLines = []; // position => the line without its gloss runs, or null when the whole line is gloss
-        $notesBefore = [];   // position of a paragraph start => the notes that stand before it
-
-        $pageMetrics = [];
+        $glosses = [];
+        $strippedItems = []; // position => the item without its gloss runs, or null when the whole line is gloss
 
         foreach ($positionsByPage as $pageIndex => $positions) {
-            $glosses = $this->findGlossesOfPage($draft, $pageIndex, $positions);
+            foreach ($this->findGlossesOfPage($draft, $pageIndex, $positions) as $gloss) {
+                $glosses[] = $gloss;
 
-            foreach ($glosses as $gloss) {
                 foreach ($gloss['lines'] as $position => $stripped) {
-                    $strippedLines[$position] = $stripped;
+                    $strippedItems[$position] = $stripped === null ? null : $draft->items[$position]->withRewrittenLine($stripped);
                 }
-            }
-
-            foreach ($glosses as $gloss) {
-                $start = $this->findParagraphStart($draft->items, $positionsByPage, $gloss['firstPosition'], $strippedLines, $pageMetrics);
-                $atStart = $draft->items[$start];
-                $notesBefore[$start][] = FlowItem::ofBlock(TextBlock::custom(TextBlock::MARGIN_NOTE, $gloss['text']), $atStart->pageIndex, $atStart->pageHeight, null, $atStart->printedPage);
             }
         }
 
-        if ($strippedLines === []) {
+        if ($glosses === []) {
             return $draft;
+        }
+
+        $stripped = $this->withStrippedItems($draft, $strippedItems);
+        $pitches = LinePitches::of($stripped);
+        $usualWidths = $this->findUsualWidthPerPage($stripped);
+        $notesBefore = []; // position of a paragraph start => the notes that stand before it
+
+        foreach ($glosses as $gloss) {
+            $start = $this->findParagraphStart($draft->items, $strippedItems, $gloss['firstPosition'], $pitches, $usualWidths);
+            $atStart = $draft->items[$start];
+            $notesBefore[$start][] = FlowItem::ofBlock(TextBlock::custom(TextBlock::MARGIN_NOTE, $gloss['text']), $atStart->pageIndex, $atStart->pageHeight, null, $atStart->printedPage);
         }
 
         $items = [];
@@ -89,10 +89,27 @@ final class MarginGlossExtractor implements StructureStage
                 $items[] = $note;
             }
 
-            if (!array_key_exists($position, $strippedLines)) {
-                $items[] = $item;
-            } elseif ($strippedLines[$position] !== null) {
-                $items[] = $item->withRewrittenLine($strippedLines[$position]);
+            $kept = array_key_exists($position, $strippedItems) ? $strippedItems[$position] : $item;
+
+            if ($kept !== null) {
+                $items[] = $kept;
+            }
+        }
+
+        return $draft->withItems($items);
+    }
+
+    /**
+     * @param array<int, ?FlowItem> $strippedItems
+     */
+    private function withStrippedItems(StructureDraft $draft, array $strippedItems): StructureDraft
+    {
+        $items = [];
+        foreach ($draft->items as $position => $item) {
+            $kept = array_key_exists($position, $strippedItems) ? $strippedItems[$position] : $item;
+
+            if ($kept !== null) {
+                $items[] = $kept;
             }
         }
 
@@ -133,12 +150,16 @@ final class MarginGlossExtractor implements StructureStage
                 $texts[] = implode(' ', array_map(static fn(LayoutRun $run): string => $run->text, $glossRuns));
             }
 
-            $text = array_shift($texts);
+            $text = '';
             foreach ($texts as $next) {
-                $text = $this->lineJoiner->join($text, $next);
+                $text = $text === '' ? $next : $this->lineJoiner->join($text, $next);
             }
 
-            $glosses[] = ['lines' => $lines, 'firstPosition' => array_key_first($chain), 'text' => $text];
+            $firstPosition = array_key_first($chain);
+
+            if ($firstPosition !== null) {
+                $glosses[] = ['lines' => $lines, 'firstPosition' => $firstPosition, 'text' => $text];
+            }
         }
 
         return $glosses;
@@ -172,7 +193,7 @@ final class MarginGlossExtractor implements StructureStage
      * @param list<int>      $positions
      * @param list<Region>   $regions
      *
-     * @return list<array<int, non-empty-list<LayoutRun>>> chains of consecutive lines: position => the gloss runs of the line
+     * @return list<array<int, list<LayoutRun>>> chains of consecutive lines: position => the gloss runs of the line
      */
     private function collectChains(array $items, array $positions, float $edge, array $regions): array
     {
@@ -231,13 +252,15 @@ final class MarginGlossExtractor implements StructureStage
     /**
      * @param bool $continuesAGloss the line follows a line of a gloss closely: the text beside it may be as short as it likes
      *
-     * @return ?non-empty-list<LayoutRun> the runs beyond the text edge of a line that has text before them
+     * @return ?list<LayoutRun> the runs beyond the text edge of a line that has text before them
      */
     private function findGlossRunsBesideText(LayoutLine $line, float $edge, bool $continuesAGloss): ?array
     {
         $index = $this->findFirstRunBeyondTheEdge($line, $edge);
 
-        if ($index === null || $index === 0 || $line->runs[$index - 1]->right > $edge) {
+        $lastRunBefore = $index === null ? null : ($line->runs[$index - 1] ?? null);
+
+        if ($index === null || $lastRunBefore === null || $lastRunBefore->right > $edge) {
             return null;
         }
 
@@ -253,7 +276,7 @@ final class MarginGlossExtractor implements StructureStage
     }
 
     /**
-     * @return ?non-empty-list<LayoutRun> the runs of a line that is nothing but gloss
+     * @return ?list<LayoutRun> the runs of a line that is nothing but gloss
      */
     private function findGlossRunsAlone(LayoutLine $line, float $edge): ?array
     {
@@ -301,7 +324,7 @@ final class MarginGlossExtractor implements StructureStage
     }
 
     /**
-     * @param array<int, non-empty-list<LayoutRun>> $chain
+     * @param array<int, list<LayoutRun>> $chain
      */
     private function hasAFootnoteMarker(array $chain): bool
     {
@@ -315,14 +338,16 @@ final class MarginGlossExtractor implements StructureStage
     }
 
     /**
-     * @param list<array<int, non-empty-list<LayoutRun>>> $chains
+     * @param list<array<int, list<LayoutRun>>> $chains
      */
     private function twoGlossesShareAnEdge(array $chains): bool
     {
         $edges = [];
         foreach ($chains as $chain) {
             foreach ($chain as $runs) {
-                $edges[] = [$runs[0]->left, $runs[array_key_last($runs)]->right];
+                if ($runs !== []) {
+                    $edges[] = [$runs[0]->left, $runs[count($runs) - 1]->right];
+                }
             }
         }
 
@@ -343,7 +368,7 @@ final class MarginGlossExtractor implements StructureStage
     }
 
     /**
-     * @param non-empty-list<LayoutRun> $glossRuns the last runs of the line
+     * @param list<LayoutRun> $glossRuns the last runs of the line
      */
     private function withoutRuns(LayoutLine $line, array $glossRuns): ?LayoutLine
     {
@@ -359,43 +384,27 @@ final class MarginGlossExtractor implements StructureStage
     /**
      * Where the paragraph begins that the gloss starts beside: the first line going back that follows no line of the same
      * paragraph, over a page break too (the note then takes the page of that line, so the order of the pages holds). The
-     * lines that carry a gloss are measured without it.
+     * lines are measured without their glosses, with the measures of ParagraphBuilder.
      *
-     * @param list<FlowItem>                          $items
-     * @param array<int, list<int>>                   $positionsByPage
-     * @param array<int, ?LayoutLine>                 $strippedLines
-     * @param array<int, array{float, float}>         $pageMetrics    page index => pitch and usual width, filled when needed
+     * @param list<FlowItem>          $items
+     * @param array<int, ?FlowItem>   $strippedItems
+     * @param array<int, float>       $usualWidths page index => the width of a typical full line
      */
-    private function findParagraphStart(array $items, array $positionsByPage, int $firstPosition, array $strippedLines, array &$pageMetrics): int
+    private function findParagraphStart(array $items, array $strippedItems, int $firstPosition, LinePitches $pitches, array $usualWidths): int
     {
         $start = $firstPosition;
 
         while (true) {
             $before = $start - 1;
-            while ($before >= 0 && array_key_exists($before, $strippedLines) && $strippedLines[$before] === null) {
+            while ($before >= 0 && array_key_exists($before, $strippedItems) && $strippedItems[$before] === null) {
                 --$before;
             }
 
-            $beforeLine = $before >= 0 ? ($strippedLines[$before] ?? $items[$before]->line) : null;
-            $line = $strippedLines[$start] ?? $items[$start]->line;
+            $previous = $before >= 0 ? ($strippedItems[$before] ?? $items[$before]) : null;
+            $current = $strippedItems[$start] ?? $items[$start];
 
-            if ($beforeLine === null || $line === null) {
+            if ($previous?->line === null || $current->line === null || $this->startsParagraph($previous, $current, $pitches, $usualWidths)) {
                 return $start;
-            }
-
-            $pageIndex = $items[$start]->pageIndex;
-
-            if ($items[$before]->pageIndex !== $pageIndex) {
-                if (SentenceEnd::isAt($beforeLine->text) || $beforeLine->styleKey() !== $line->styleKey() || preg_match(self::BULLET_OR_NUMERAL_START_PATTERN, $line->text) === 1) {
-                    return $start;
-                }
-            } else {
-                $pageMetrics[$pageIndex] ??= $this->measurePage($items, $positionsByPage[$pageIndex], $strippedLines);
-                [$pitch, $usualWidth] = $pageMetrics[$pageIndex];
-
-                if ($this->startsParagraph($beforeLine, $line, $pitch, $usualWidth)) {
-                    return $start;
-                }
             }
 
             $start = $before;
@@ -403,77 +412,52 @@ final class MarginGlossExtractor implements StructureStage
     }
 
     /**
-     * @param list<FlowItem>          $items
-     * @param list<int>               $positions
-     * @param array<int, ?LayoutLine> $strippedLines
-     *
-     * @return array{float, float} the line pitch and the usual width of the lines of the page
+     * @param array<int, float> $usualWidths
      */
-    private function measurePage(array $items, array $positions, array $strippedLines): array
+    private function startsParagraph(FlowItem $previous, FlowItem $current, LinePitches $pitches, array $usualWidths): bool
     {
-        $lines = [];
-        foreach ($positions as $position) {
-            $line = array_key_exists($position, $strippedLines) ? $strippedLines[$position] : $items[$position]->line;
-            if ($line !== null) {
-                $lines[] = $line;
-            }
-        }
+        $before = $previous->line;
+        $line = $current->line;
+        \assert($before !== null && $line !== null);
 
-        return [$this->findPitch($lines), $this->findUsualWidth($lines)];
-    }
+        $endsSentence = SentenceEnd::isAt($before->text);
 
-    private function startsParagraph(LayoutLine $before, LayoutLine $line, float $pitch, float $usualWidth): bool
-    {
         if ($before->styleKey() !== $line->styleKey() || preg_match(self::BULLET_OR_NUMERAL_START_PATTERN, $line->text) === 1) {
             return true;
         }
 
-        if ($pitch > 0.0 && $line->top - $before->top > self::BLANK_LINE_IN_PITCHES * $pitch) {
+        if ($previous->pageIndex !== $current->pageIndex) {
+            return $endsSentence;
+        }
+
+        if ($pitches->isABlankLineApart($previous, $current)) {
             return true;
         }
 
-        return $usualWidth > 0.0 && $before->width() < self::SHORT_LINE_SHARE_OF_USUAL_WIDTH * $usualWidth && SentenceEnd::isAt($before->text);
+        $usualWidth = $usualWidths[$current->pageIndex] ?? 0.0;
+        $isShort = $usualWidth > 0.0 && $before->width() < self::SHORT_LINE_SHARE_OF_USUAL_WIDTH * $usualWidth;
+
+        return ($pitches->isMoreThanALineApart($previous, $current) && ($endsSentence || $isShort)) || ($endsSentence && $isShort);
     }
 
     /**
-     * @param list<LayoutLine> $lines
+     * @return array<int, float> page index => the width of a typical full line
      */
-    private function findPitch(array $lines): float
+    private function findUsualWidthPerPage(StructureDraft $draft): array
     {
-        $distances = [];
-        $previous = null;
-        foreach ($lines as $line) {
-            if ($previous !== null) {
-                $distance = $line->top - $previous->top;
-                if ($distance >= self::MIN_PITCH_IN_LINE_HEIGHTS * $line->height && $distance <= self::MAX_PITCH_IN_LINE_HEIGHTS * $line->height) {
-                    $distances[] = $distance;
-                }
+        $widths = [];
+        foreach ($draft->items as $item) {
+            if ($item->line !== null) {
+                $widths[$item->pageIndex][] = $item->line->width();
             }
-            $previous = $line;
         }
 
-        if ($distances === []) {
-            return 0.0;
+        $usual = [];
+        foreach ($widths as $pageIndex => $pageWidths) {
+            sort($pageWidths);
+            $usual[$pageIndex] = $pageWidths[(int) floor(self::USUAL_WIDTH_PERCENTILE * (count($pageWidths) - 1))];
         }
 
-        sort($distances);
-
-        return $distances[intdiv(count($distances), 2)];
-    }
-
-    /**
-     * @param list<LayoutLine> $lines
-     */
-    private function findUsualWidth(array $lines): float
-    {
-        $widths = array_map(static fn(LayoutLine $line): float => $line->width(), $lines);
-
-        if ($widths === []) {
-            return 0.0;
-        }
-
-        sort($widths);
-
-        return $widths[(int) floor(self::USUAL_WIDTH_PERCENTILE * (count($widths) - 1))];
+        return $usual;
     }
 }

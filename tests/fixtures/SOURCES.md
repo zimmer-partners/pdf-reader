@@ -214,3 +214,11 @@ The runs of the lines as they reach `TableDetector`, with their positions.
 Cells read from the rendered pages of the documents in `tests/Corpus/manifest.tsv`; the number in the file name is the PDF page.
 
 2026-12-14: the margin numbers are a column of their own (spec of part 5c); values read from the rendered pages.
+
+## Layout pages of the margin glosses (`layout/margin-glosses/`)
+
+| File | Source |
+|---|---|
+| `layout/margin-glosses/bs-fkom-budget-2027-p5-p14.xml` | report of the Finanzkommission on the budget 2027 (grosserrat.bs.ch), pages 5 and 14: right-aligned glosses of one to three lines in the right margin beside the body text, the paragraph of page 14 above a table |
+| `layout/margin-glosses/gr-26.5190.01-p23.xml` | 26.5190.01 (grosserrat.bs.ch), page 23: left-aligned glosses of up to four lines, one of them ends with the word rest "chen" |
+| `layout/margin-glosses/bs-budget-2027-p267-p273.xml` | budget 2027 of the canton Basel-Stadt (media.bs.ch), pages 267 and 273: the tab "GERICHTE" in the right margin and tables whose rows are not glosses (the counter case) |

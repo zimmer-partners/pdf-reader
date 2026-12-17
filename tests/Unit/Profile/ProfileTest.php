@@ -18,6 +18,7 @@ use PdfReader\Structure\HeadingDetector;
 use PdfReader\Structure\LineJoiner;
 use PdfReader\Structure\ListDetector;
 use PdfReader\Structure\PageNumberRemover;
+use PdfReader\Structure\MarginGlossExtractor;
 use PdfReader\Structure\ParagraphBuilder;
 use PdfReader\Structure\QuoteDetector;
 use PdfReader\Structure\StructureDraft;
@@ -36,6 +37,7 @@ final class ProfileTest extends TestCase
     {
         self::assertSame([
             PageNumberRemover::class,
+            MarginGlossExtractor::class,
             HeadingDetector::class,
             TableOfContentsDetector::class,
             FootnoteExtractor::class,
@@ -117,7 +119,7 @@ final class ProfileTest extends TestCase
         $english = Profile::standard(new Conventions(pageWord: 'Page'));
         $swedish = Profile::standard(new Conventions(pageWord: 'Sida'));
 
-        self::assertStringStartsWith('27+', $english->version);
+        self::assertStringStartsWith('28+', $english->version);
         self::assertNotSame($english->version, $swedish->version);
         self::assertNotSame(Profile::standard()->version, $english->version);
     }

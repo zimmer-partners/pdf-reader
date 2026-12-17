@@ -38,12 +38,13 @@ final class ParagraphBuilderRealPagesTest extends TestCase
     public function testASentenceRunsOverAPageBreakWhenAMarginNoteInASmallerSizeComesLastOnThePage(): void
     {
         // gr-26.5190.01, pages 31 to 34 (the running header repeats): the word "Baugesuche" is hyphenated over the page break, and the note in the
-        // right margin, set smaller, is the last thing of page 33 in the flow. How the note and the sentence are woven is not pinned.
+        // right margin, set smaller, is the last thing of page 33 in the flow. The note is a block of its own (MarginGlossExtractor), so the
+        // word is whole again.
         $texts = $this->textsOf('gr-26.5190.01-p31-p34');
 
+        self::assertContains('Negativtrend bei der Laufzeit der Baugesuche', $texts);
         self::assertNotEmpty(array_filter($texts, static fn(string $text): bool => str_starts_with($text, 'Zur Erläuterung gab die Bauherrschaft')
-            && str_contains($text, 'Baugesu-')
-            && str_contains($text, 'che. Diese hätten')));
+            && str_contains($text, 'Baugesuche. Diese hätten')));
     }
 
     public function testASentenceRunsOverAPageBreakIntoALineSetLikeTheLastOneThoughTheParagraphBeginsBold(): void
