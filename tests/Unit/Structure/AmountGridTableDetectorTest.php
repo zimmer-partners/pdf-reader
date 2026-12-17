@@ -257,7 +257,7 @@ final class AmountGridTableDetectorTest extends TestCase
         self::assertSame('2021-703/2025-459', $table->rows[1]->cells[0]->text);
     }
 
-    public function testAWordThatTheCellBreaksAtItsEdgeIsJoinedWithoutASpace(): void
+    public function testAWordThatTheCellBreaksAtItsEdgeKeepsASpaceBecauseNoLanguageIndependentEvidenceTellsItFromAWholeWord(): void
     {
         $table = $this->detectOne(
             [
@@ -270,7 +270,7 @@ final class AmountGridTableDetectorTest extends TestCase
             [[160.0, 0]],
         );
 
-        self::assertSame('Volkswirtschafts- und Gesundheitsdirektion', $table->rows[0]->cells[0]->text);
+        self::assertSame('Volkswirtsc hafts- und Gesundheit sdirektion', $table->rows[0]->cells[0]->text);
     }
 
     public function testWordsAndNumbersThatDoNotFillTheirCellOrFormNoWordStayApart(): void

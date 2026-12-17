@@ -39,15 +39,6 @@ final readonly class AmountGridRows
     /** The line above a break inside a word fills its cell up to this many letters. */
     private const float MAX_ROOM_LEFT_IN_THE_LINE_IN_LETTERS = 1.4;
 
-    /** A single word of fewer letters that fills a cell is a whole word. */
-    private const int MIN_LETTERS_OF_A_WORD_BROKEN_AT_THE_EDGE = 8;
-
-    /** Words that start a new line of a cell as words of their own (German). */
-    private const array FUNCTION_WORDS = [
-        'und', 'oder', 'sowie', 'bzw', 'der', 'die', 'das', 'des', 'dem', 'den', 'von', 'vom', 'für', 'fuer', 'mit', 'bei',
-        'zur', 'zum', 'zu', 'im', 'in', 'am', 'an', 'auf', 'aus', 'nach', 'über', 'unter', 'gemäss', 'ab', 'bis', 'als', 'ist', 'wird', 'nicht',
-    ];
-
     private TableHeader $header;
 
     public function __construct(AmountText $amountText, LineJoiner $lineJoiner)
@@ -200,11 +191,10 @@ final readonly class AmountGridRows
     }
 
     /**
-     * Whether the PDF broke a number or a word at the edge of its cell, so the next line goes on without a space: the
-     * line above fills the cell up to less than 1.4 letters, and either it ends in a number with a slash ("2014-116/2")
-     * and the next one goes on with digits, or it is one word of 8 letters or more and the next line goes on with a
-     * lower-case word that is no function word ("Volkswirtsc" + "hafts-"). A cell is broken at word gaps otherwise; a
-     * word at the end of the line that merely fills the cell cannot be told from the start of a longer one.
+     * Whether the PDF broke a number at the edge of its cell, so the next line goes on without a space: the line above
+     * fills the cell up to less than 1.4 letters, ends in a number with a slash ("2014-116/2") and the next one goes on
+     * with digits. A broken word is not recognised: a word that fills the line to the edge looks the same whether it is
+     * whole or cut, whatever the language, and a word list would only fit one. Such a word keeps a space.
      */
     private function isBrokenInsideAWord(LayoutRun $lineAbove, LayoutRun $next, float $rightEdgeOfTheCell): bool
     {
@@ -216,13 +206,7 @@ final readonly class AmountGridRows
 
         $firstWord = (string) strtok($next->text, ' ');
 
-        if (preg_match('~\d/\d*$~', $lineAbove->text) === 1) {
-            return preg_match('~^\d[\d/-]*$~', $firstWord) === 1;
-        }
-
-        return preg_match('/^\p{L}{' . self::MIN_LETTERS_OF_A_WORD_BROKEN_AT_THE_EDGE . ',}$/u', $lineAbove->text) === 1
-            && preg_match('/^\p{Ll}/u', $firstWord) === 1
-            && !in_array(rtrim($firstWord, '.,;:'), self::FUNCTION_WORDS, true);
+        return preg_match('~\d/\d*$~', $lineAbove->text) === 1 && preg_match('~^\d[\d/-]*$~', $firstWord) === 1;
     }
 
     private function findColumnOf(LayoutRun $run, AmountGrid $grid): int
