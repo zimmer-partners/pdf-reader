@@ -111,6 +111,21 @@ final class AmountGridTableDetectorTest extends TestCase
         self::assertSame(1, $table->rows[1]->cells[2]->colspan);
     }
 
+    public function testTextsSideBySideWhereBordersAreNotDrawnKeepTheirColumns(): void
+    {
+        // A row of totals: no borders are drawn left of its first amount.
+        $table = $this->detectOne(
+            [
+                LayoutBuilder::lineWithRuns([$this->in(0, 'ARA'), $this->in(2, '0.1')], 100.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Total', true), $this->in(2, '384.8', true)], 140.0),
+            ],
+            [[125.0, 0]],
+            [0 => [[0.0, 130.0]], 1 => [[0.0, 130.0]]],
+        );
+
+        self::assertSame(['Total', '', '384.8'], array_slice($this->textsOf($table->rows[1]), 0, 3));
+    }
+
     public function testABoldHeaderWithoutARuleBelowItIsARowOfItsOwn(): void
     {
         $table = $this->detectOne(

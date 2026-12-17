@@ -21,7 +21,7 @@ use PdfReader\Layout\RegionKind;
  * stretch is more than one row where a rule across the columns at the right cuts it (the text left of the rule stands in
  * the first of the rows), where the drawn borders between the columns change (a title written over columns has none) and,
  * above the first rule, where bold column titles end (a header need not be ruled off). Each run goes to the column that
- * holds its middle, and to the first of the columns that a missing border joins with it. The lines of a cell are one
+ * holds its middle; a text alone between two drawn borders, over columns without one, goes to the first of them. The lines of a cell are one
  * text, joined like the lines of a paragraph. Rows without text are left out.
  *
  * The header rows are the leading bold rows without a value; a title over the whole width below them names a group of
@@ -160,13 +160,16 @@ final readonly class AmountGridRows
         foreach ($lines as $line) {
             $centre = $this->findCentreOf($line);
 
-            foreach ($line->runs as $run) {
-                $column = $this->findColumnOf($run, $grid);
-                [$first, $span] = $this->findSpanAt($column, $line, $grid);
+            $spans = array_map(fn(LayoutRun $run): array => $this->findSpanAt($this->findColumnOf($run, $grid), $line, $grid), $line->runs);
+            $runsPerSpan = array_count_values(array_column($spans, 0));
+
+            foreach ($line->runs as $index => $run) {
+                // Alone between drawn borders, a text is a title over them; texts side by side keep their columns.
+                [$first, $span] = $runsPerSpan[$spans[$index][0]] === 1 ? $spans[$index] : [$this->findColumnOf($run, $grid), 1];
                 $row = 0;
 
-                foreach ($partialRules as $index => $rule) {
-                    $row = $rule['height'] < $centre && $rule['firstColumn'] <= $first ? $index + 1 : $row;
+                foreach ($partialRules as $ruleIndex => $rule) {
+                    $row = $rule['height'] < $centre && $rule['firstColumn'] <= $first ? $ruleIndex + 1 : $row;
                 }
 
                 $cell = $rows[$row][$first] ?? null;
