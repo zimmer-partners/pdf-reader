@@ -233,6 +233,26 @@ final class AmountGridTableDetectorTest extends TestCase
         self::assertSame(['ausgeschöpft', 'bis'], array_slice($this->textsOf($table->rows[1]), 1, 2));
     }
 
+    public function testATitleAboveTheHeaderInsideTheBoxIsNoRowOfTheTable(): void
+    {
+        $result = $this->detect(
+            [
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Investitionsrechnung')], 90.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'in Mio. Franken'), $this->in(1, '2025'), $this->in(2, '2026')], 105.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Aufwand'), $this->in(1, '3.0'), $this->in(2, '4.0')], 140.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Ertrag'), $this->in(1, '5.0'), $this->in(2, '6.0')], 170.0),
+            ],
+            [[125.0, 0], [155.0, 0]],
+        );
+
+        self::assertCount(2, $result->items);
+        self::assertNotNull($result->items[0]->line);
+        self::assertSame('Investitionsrechnung', $result->items[0]->line->text);
+        self::assertNotNull($result->items[1]->block);
+        self::assertCount(3, $result->items[1]->block->rows);
+        self::assertTrue($result->items[1]->block->rows[0]->header);
+    }
+
     public function testRowsOfLabelsOverValuesThatNothingSetsApartAreNoHeader(): void
     {
         $table = $this->detectOne(

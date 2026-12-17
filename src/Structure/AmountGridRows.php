@@ -102,6 +102,13 @@ final readonly class AmountGridRows
     private function readTable(array $items, array $positions, AmountGrid $drawnGrid): ?array
     {
         $lines = array_map(static fn(int $position): LayoutLine => $items[$position]->line ?? throw new \LogicException('A line item has a line.'), $positions);
+
+        if ($this->isTitleAboveTheHeader($lines, $drawnGrid)) {
+            $lines = array_slice($lines, 1);
+            $positions = array_slice($positions, 1);
+        }
+
+        \assert($lines !== [] && $positions !== []);
         $grid = GridGutters::split($drawnGrid, $lines);
         ['rows' => $rows, 'headerRows' => $headerRows] = $this->readRows($lines, $grid);
 
@@ -291,6 +298,19 @@ final readonly class AmountGridRows
     private function findCentreOf(LayoutLine $line): float
     {
         return $line->top + $line->height / 2;
+    }
+
+    /**
+     * Whether the first line is a title of the box that the table stands in ("Investitionsrechnung" above the header), no
+     * row of it: it stands alone in the first column and a header follows.
+     *
+     * @param non-empty-list<LayoutLine> $lines
+     */
+    private function isTitleAboveTheHeader(array $lines, AmountGrid $grid): bool
+    {
+        $fullRules = array_column(array_filter($grid->rowRules, static fn(array $rule): bool => $rule['firstColumn'] === 0), 'height');
+
+        return count($lines) > 1 && $this->isTitleOfAGroup($lines[0], $grid) && $this->findLinesOfAHeader(array_slice($lines, 1), $fullRules, $grid) !== [];
     }
 
     /**
