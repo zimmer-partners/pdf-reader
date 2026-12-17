@@ -14,6 +14,9 @@ use PdfReader\Layout\MeasuredRows;
 use PdfReader\Layout\PageFragments;
 use PdfReader\Layout\PageNumberZone;
 use PdfReader\Layout\PopplerXmlLayoutReader;
+use PdfReader\Layout\SvgDrawingReader;
+use PdfReader\Layout\PageRules;
+use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\RulesShortfall;
 use PdfReader\Layout\Region;
 use PdfReader\Layout\RegionKind;
@@ -715,6 +718,89 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         });
 
         self::assertSame([[0]], $asked);
+    }
+
+    public function testACompleteGridOfAmountsIsOneRegionThatNoOtherRegionSharesARowWith(): void
+    {
+        $regions = $this->readAmountGridPage()->columnRegions[0];
+        $grids = array_values(array_filter($regions, static fn(Region $region): bool => $region->kind === RegionKind::AmountGrid));
+
+        self::assertCount(1, $grids);
+        self::assertCount(13, $grids[0]->columns);
+
+        foreach ($regions as $region) {
+            if ($region !== $grids[0]) {
+                self::assertTrue($region->firstRow + $region->rowCount <= $grids[0]->firstRow || $region->firstRow >= $grids[0]->firstRow + $grids[0]->rowCount);
+            }
+        }
+    }
+
+    public function testTheTitlesOfAGridOfAmountsAreRunsOfTheirCells(): void
+    {
+        $header = $this->findRunsOfTheLineWith($this->readAmountGridPage(), 'Auftrag');
+
+        self::assertSame(['LRV', 'LRB', 'Auftrag'], array_slice($header, 2, 3));
+    }
+
+    public function testTextsOfNeighbouringCellsThatTouchAreTwoRuns(): void
+    {
+        $touching = str_replace('left="217" width="22"', 'left="217" width="59"', $this->columnFixture('bl-afp-2027-2030-p406'));
+
+        $header = $this->findRunsOfTheLineWith($this->readAmountGridPage($touching), 'Auftrag');
+
+        self::assertSame(['LRV', 'LRB', 'Auftrag'], array_slice($header, 2, 3));
+    }
+
+    public function testARaisedNumberAtTheLeftEdgeOfACellOfAGridOfAmountsStartsItsOwnRun(): void
+    {
+        $xml = str_replace('</page>', '<text top="93" left="143" width="5" height="9" font="2">1</text>'
+            . '<text top="93" left="760" width="4" height="9" font="2">2</text></page>', $this->columnFixture('bl-afp-2027-2030-p406'));
+
+        $row = $this->findRunsOfTheLineWith($this->readAmountGridPage($xml), '0.194');
+
+        self::assertSame(['Besondere', '1'], array_slice($row, 0, 2), 'a number at the edge of a column is no marker of the cell before');
+        self::assertContains('0.168' . FootnoteMarker::encode(2), $row);
+    }
+
+    public function testTheBoxAfterAGridOfAmountsIsNotAskedForAsItsContinuation(): void
+    {
+        $xml = str_replace('</pdf2xml>', '<page number="407" top="0" left="0" height="892" width="1262">'
+            . '<text top="100" left="81" width="90" height="15" font="1">Ein Satz.</text></page></pdf2xml>', $this->columnFixture('bl-afp-2027-2030-p406'));
+        $asked = [];
+
+        new PopplerXmlLayoutReader()->read($xml, function (array $pageIndexes) use (&$asked): array {
+            $asked[] = $pageIndexes;
+
+            return [0 => $this->amountGridRules()];
+        });
+
+        self::assertSame([[0]], $asked);
+    }
+
+    private function readAmountGridPage(?string $xml = null): PdfLayout
+    {
+        return new PopplerXmlLayoutReader()->read($xml ?? $this->columnFixture('bl-afp-2027-2030-p406'), fn(): array => [0 => $this->amountGridRules()]);
+    }
+
+    private function amountGridRules(): PageRules
+    {
+        return new SvgDrawingReader()->readRuledLines((string) file_get_contents(__DIR__ . '/../../fixtures/svg/bl-afp-2027-2030-page-406.svg'));
+    }
+
+    /**
+     * @return list<string> the texts of the runs of the first line that has a run with the text
+     */
+    private function findRunsOfTheLineWith(PdfLayout $layout, string $text): array
+    {
+        foreach ($layout->pages[0]->lines as $line) {
+            $texts = array_map(static fn(LayoutRun $run): string => $run->text, $line->runs);
+
+            if (array_any($texts, static fn(string $run): bool => str_starts_with($run, $text))) {
+                return $texts;
+            }
+        }
+
+        self::fail('no line with ' . $text);
     }
 
     public function testAsksForNoRulesForAPageWithoutColumnsAndWithFewAmounts(): void

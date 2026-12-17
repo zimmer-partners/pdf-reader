@@ -20,6 +20,7 @@ final class ColumnMeasure
     private const string TEXT_COLUMNS = 'text-columns';
     private const string TABLE_KIND = 'table';
     private const string TEXT_CELLS_KIND = 'text-cells';
+    private const string AMOUNT_GRID_KIND = 'amount-grid';
     private const string LEFT = 'left';
     private const string RIGHT = 'right';
     private const string ONE = '1';
@@ -108,6 +109,6 @@ final class ColumnMeasure
 
         $kinds = array_column($regions, 'kind');
 
-        return in_array(self::TABLE_KIND, $kinds, true) || in_array(self::TEXT_CELLS_KIND, $kinds, true) ? self::TABLE_KIND : self::ONE;
+        return array_intersect($kinds, [self::TABLE_KIND, self::TEXT_CELLS_KIND, self::AMOUNT_GRID_KIND]) === [] ? self::ONE : self::TABLE_KIND;
     }
 }

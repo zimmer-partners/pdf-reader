@@ -238,7 +238,7 @@ final class RuledGridRefiner
      */
     private function holdsARowOfAnAmountTable(array $regions, array $rowIndexes): bool
     {
-        return array_any($regions, static fn(Region $region): bool => $region->kind === RegionKind::Table
+        return array_any($regions, static fn(Region $region): bool => ($region->kind === RegionKind::Table || $region->kind === RegionKind::AmountGrid)
             && array_any($rowIndexes, static fn(int $row): bool => $row >= $region->firstRow && $row < $region->firstRow + $region->rowCount));
     }
 
@@ -539,7 +539,7 @@ final class RuledGridRefiner
             return $regions;
         }
 
-        $refined = array_map(static fn(RuledGrid $grid): Region => new Region(
+        return RegionsAroundGrids::insert($regions, array_map(static fn(RuledGrid $grid): Region => new Region(
             $grid->top,
             $grid->bottom,
             $grid->columns,
@@ -550,48 +550,7 @@ final class RuledGridRefiner
             isRuledGrid: true,
             continuesGridAbove: $isContinuation,
             isOnlyContinuation: $isContinuation,
-        ), $grids);
-
-        foreach ($regions as $region) {
-            array_push($refined, ...$this->cutOutGrids($region, $grids, $rows));
-        }
-
-        usort($refined, static fn(Region $a, Region $b): int => $a->firstRow <=> $b->firstRow);
-
-        return $refined;
-    }
-
-    /**
-     * @param list<RuledGrid>                    $grids
-     * @param list<non-empty-list<TextFragment>> $rows
-     *
-     * @return list<Region> the stretches of rows of the region that no grid covers
-     */
-    private function cutOutGrids(Region $region, array $grids, array $rows): array
-    {
-        $pieces = [];
-        $start = null;
-        $end = $region->firstRow + $region->rowCount;
-
-        for ($row = $region->firstRow; $row <= $end; ++$row) {
-            $isFree = $row < $end && !array_any($grids, static fn(RuledGrid $grid): bool => $row >= $grid->firstRow && $row <= $grid->lastRow);
-
-            if ($isFree) {
-                $start ??= $row;
-            } elseif ($start !== null) {
-                $pieces[] = $start === $region->firstRow && $row === $end ? $region : new Region(
-                    $this->findTopOf($rows[$start]),
-                    $this->findBottomOf($rows[$row - 1]),
-                    $region->columns,
-                    $region->kind,
-                    $start,
-                    $row - $start,
-                );
-                $start = null;
-            }
-        }
-
-        return $pieces;
+        ), $grids), $rows);
     }
 
     private function withRowRules(Region $region, MergedRules $rules): Region

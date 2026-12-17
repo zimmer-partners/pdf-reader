@@ -106,7 +106,7 @@ final class PopplerXmlLayoutReader
         foreach ($pagesOfLines as $index => $page) {
             $regions = $regionsOfPages[$index] ?? [];
             $rows = MeasuredRows::of($page, $regions, $marginLabelIds);
-            $lines = array_map(fn(array $row): LayoutLine => $this->lineOfRow($row, $this->findTextCellEdgesAt($row, $regions)), $rows);
+            $lines = array_map(fn(array $row): LayoutLine => $this->lineOfRow($row, $this->findCellRegionAt($row, $regions)), $rows);
             $pages[] = new LayoutPage($page->height, $lines, $page->width);
         }
 
@@ -128,12 +128,27 @@ final class PopplerXmlLayoutReader
         $refiner = new RuledGridRefiner($this->conventions);
 
         return array_map(
-            static fn(int $pageIndex, array $regions): array => isset($rulesOfPages[$pageIndex])
-                ? $refiner->refine($fragmentPages[$pageIndex], $regions, $rulesOfPages[$pageIndex])
+            fn(int $pageIndex, array $regions): array => isset($rulesOfPages[$pageIndex])
+                ? $this->putAmountGridInto($refiner->refine($fragmentPages[$pageIndex], $regions, $rulesOfPages[$pageIndex]), $fragmentPages[$pageIndex], $rulesOfPages[$pageIndex])
                 : $regions,
             array_keys($regionsOfPages),
             $regionsOfPages,
         );
+    }
+
+    /**
+     * The complete grid of a table of amounts replaces every region that shares a row with it, also a grid of text.
+     *
+     * @param list<Region> $regions of the page
+     *
+     * @return list<Region>
+     */
+    private function putAmountGridInto(array $regions, PageFragments $page, PageRules $rules): array
+    {
+        $isSpread = array_any($regions, static fn(Region $region): bool => $region->half !== null);
+        $grid = $isSpread ? null : new AmountGridFinder()->find($page, $rules);
+
+        return $grid === null ? $regions : RegionsAroundGrids::insert($regions, [$grid], FragmentRows::of($page->fragments));
     }
 
     /**
@@ -182,13 +197,16 @@ final class PopplerXmlLayoutReader
     }
 
     /**
+     * The grid of text that ends the page: a box at the top of the next page may go on with its cells. A grid of amounts
+     * is no such grid.
+     *
      * @param list<Region> $regions from top to bottom
      */
     private function findLastGrid(array $regions): ?Region
     {
         for ($index = count($regions) - 1; $index >= 0; --$index) {
             if ($regions[$index]->isRuledGrid && $regions[$index]->half === null) {
-                return $regions[$index];
+                return $regions[$index]->kind === RegionKind::AmountGrid ? null : $regions[$index];
             }
         }
 
@@ -426,15 +444,17 @@ final class PopplerXmlLayoutReader
      * The fragments of a row from left to right become runs: a fragment that touches the one before it, or a footnote
      * marker, continues the run, every other fragment starts a new one. The text of the line is the texts of the runs,
      * separated by single spaces. A number that starts at the left edge of a column of text cells starts a cell of its
-     * own (the paragraph number of a synopsis), it is no footnote marker of the word before it.
+     * own (the paragraph number of a synopsis), it is no footnote marker of the word before it. In a grid of amounts the
+     * text of another column starts a run of its own, also when it touches the one before.
      *
      * @param non-empty-list<TextFragment> $row
-     * @param list<float>                  $textCellEdges the left edges of the columns of the text cell region the row lies in
+     * @param Region|null                  $cells the region of cells the row lies in
      */
-    private function lineOfRow(array $row, array $textCellEdges = []): LayoutLine
+    private function lineOfRow(array $row, ?Region $cells = null): LayoutLine
     {
         usort($row, static fn(TextFragment $a, TextFragment $b): int => $a->left <=> $b->left);
 
+        $textCellEdges = $cells === null ? [] : array_map(static fn(array $column): float => $column['left'], $cells->columns);
         $mainFragment = $this->fragmentOfTheMainHeight($row);
         /** @var list<array{text: string, left: float, right: float, bold: bool, italic: bool, isMarginReference: bool, parts: non-empty-list<EmphasisPart>}> $runs */
         $runs = [];
@@ -446,7 +466,7 @@ final class PopplerXmlLayoutReader
             $piece = $isMarker ? $this->encodedMarkers($fragment->text) : $fragment->text;
 
             // A marker belongs to the word before it, even when pdftohtml leaves a gap.
-            if ($previous === null || (!$isMarker && ($fragment->isMarginReference || !$this->touch($previous, $fragment)))) {
+            if ($previous === null || (!$isMarker && ($fragment->isMarginReference || !$this->touch($previous, $fragment) || $this->liesInAnotherColumn($previous, $fragment, $cells)))) {
                 $runs[] = ['text' => $piece, 'left' => $fragment->left, 'right' => $fragment->right, 'bold' => $fragment->bold, 'italic' => $fragment->italic, 'isMarginReference' => $fragment->isMarginReference, 'parts' => [new EmphasisPart($piece, $fragment->bold, $fragment->italic)]];
             } else {
                 $last = array_key_last($runs);
@@ -495,19 +515,34 @@ final class PopplerXmlLayoutReader
      * @param non-empty-list<TextFragment> $row
      * @param list<Region>                 $regions the regions of the page
      *
-     * @return list<float> the left edges of the columns of the text cell region the row lies in; none for a row elsewhere
+     * @return Region|null the region of text cells or grid of amounts the row lies in
      */
-    private function findTextCellEdgesAt(array $row, array $regions): array
+    private function findCellRegionAt(array $row, array $regions): ?Region
     {
         $top = min(array_map(static fn(TextFragment $fragment): float => $fragment->top, $row));
 
         foreach ($regions as $region) {
-            if ($region->kind === RegionKind::TextCells && $top >= $region->top - TextCellMeasures::REGION_TOP_TOLERANCE_IN_PIXELS && $top <= $region->bottom) {
-                return array_map(static fn(array $column): float => $column['left'], $region->columns);
+            if (($region->kind === RegionKind::TextCells || $region->kind === RegionKind::AmountGrid)
+                && $top >= $region->top - TextCellMeasures::REGION_TOP_TOLERANCE_IN_PIXELS && $top <= $region->bottom) {
+                return $region;
             }
         }
 
-        return [];
+        return null;
+    }
+
+    private function liesInAnotherColumn(TextFragment $previous, TextFragment $next, ?Region $cells): bool
+    {
+        if ($cells === null || $cells->amountGrid === null) {
+            return false;
+        }
+
+        $columnOf = static fn(TextFragment $fragment): int => count(array_filter(
+            $cells->amountGrid->columns,
+            static fn(array $column): bool => $column['right'] < ($fragment->left + $fragment->right) / 2,
+        ));
+
+        return $columnOf($previous) !== $columnOf($next);
     }
 
     /**
