@@ -1,0 +1,279 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Structure;
+
+use PdfReader\Document\BlockKind;
+use PdfReader\Document\CellAlignment;
+use PdfReader\Document\ColumnKind;
+use PdfReader\Document\InlineSpanKind;
+use PdfReader\Document\TableCell;
+use PdfReader\Document\TableRow;
+use PdfReader\Document\TextBlock;
+use PdfReader\Layout\AmountGrid;
+use PdfReader\Layout\EmphasisPart;
+use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\Region;
+use PdfReader\Layout\RegionKind;
+use PdfReader\Structure\AmountGridRows;
+use PdfReader\Structure\AmountGridTableDetector;
+use PdfReader\Structure\AmountText;
+use PdfReader\Structure\FlowItem;
+use PdfReader\Structure\HeadingDetector;
+use PdfReader\Structure\LineJoiner;
+use PdfReader\Structure\StructureDraft;
+use PdfReader\Structure\TableSemantics;
+use PdfReader\Tests\Support\LayoutBuilder;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Made up grids of 13 columns in the shape of the appendices of bl-afp 2027-2030: column i spans 100·i to 100·i + 100
+ * pixels, the rules of the rows lie where each test puts them.
+ */
+final class AmountGridTableDetectorTest extends TestCase
+{
+    private const int COLUMNS = 13;
+
+    public function testTheLinesOfAGridBecomeOneTableThatKeepsItsEmptyColumns(): void
+    {
+        $table = $this->detectOne(
+            [
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Direktion', true), $this->in(1, 'B 2027', true)], 100.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'FKD'), $this->in(1, '0.194')], 130.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'KSA'), $this->in(1, '1.079')], 150.0),
+            ],
+            [[120.0, 0], [145.0, 0]],
+        );
+
+        self::assertSame(BlockKind::Table, $table->kind);
+        self::assertCount(3, $table->rows);
+        self::assertCount(self::COLUMNS, $table->rows[0]->cells);
+        self::assertSame(['Direktion', 'B 2027'], array_slice($this->textsOf($table->rows[0]), 0, 2));
+        self::assertTrue($table->rows[0]->header);
+        self::assertFalse($table->rows[1]->header);
+        self::assertSame(CellAlignment::Left, $table->rows[1]->cells[0]->alignment);
+        self::assertSame(CellAlignment::Right, $table->rows[0]->cells[1]->alignment, 'header cells of a column of values are right aligned');
+        self::assertSame(CellAlignment::Right, $table->rows[2]->cells[1]->alignment);
+        self::assertSame(CellAlignment::Left, $table->rows[1]->cells[12]->alignment, 'an empty column has no values');
+    }
+
+    public function testAWrappedTextStaysInItsCell(): void
+    {
+        $table = $this->detectOne(
+            [
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Investi-', true)], 100.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'tionen', true)], 114.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Besondere'), $this->in(1, '1')], 140.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Behörde')], 154.0),
+            ],
+            [[132.0, 0]],
+        );
+
+        self::assertCount(2, $table->rows);
+        self::assertSame('Investitionen', $table->rows[0]->cells[0]->text);
+        self::assertSame('Besondere Behörde', $table->rows[1]->cells[0]->text);
+    }
+
+    public function testAPartialRuleSplitsOnlyTheColumnsFromItsFirstOneOn(): void
+    {
+        $table = $this->detectOne(
+            [
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Kraftwerk'), $this->in(5, 'Konzession'), $this->in(6, '0.005')], 100.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Augst AG'), $this->in(5, 'Dividende'), $this->in(6, '0.075')], 130.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'NSNW'), $this->in(5, 'Aufwand'), $this->in(6, '0.300')], 170.0),
+            ],
+            [[122.0, 5], [155.0, 0]],
+        );
+
+        self::assertCount(3, $table->rows);
+        self::assertSame(['Kraftwerk Augst AG', '', '', '', '', 'Konzession', '0.005'], array_slice($this->textsOf($table->rows[0]), 0, 7));
+        self::assertSame(['', '', '', '', '', 'Dividende', '0.075'], array_slice($this->textsOf($table->rows[1]), 0, 7));
+    }
+
+    public function testATitleOverColumnsWithoutABorderGetsAColspanAndStandsInTheFirstOfThem(): void
+    {
+        $lines = [
+            LayoutBuilder::lineWithRuns([$this->in(3, 'R2025', true)], 100.0),
+            LayoutBuilder::lineWithRuns([$this->in(2, 'Kapital', true), $this->in(3, 'Quote', true), $this->in(4, 'Wert', true)], 120.0),
+            LayoutBuilder::lineWithRuns([$this->in(2, '8.1'), $this->in(3, '41%'), $this->in(4, '0.0')], 160.0),
+        ];
+        // No border right of the columns 2 and 3 above the height 115.
+        $table = $this->detectOne($lines, [[145.0, 0]], [2 => [[115.0, 200.0]], 3 => [[115.0, 200.0]]]);
+
+        self::assertCount(3, $table->rows);
+        self::assertTrue($table->rows[0]->header);
+        self::assertTrue($table->rows[1]->header);
+        self::assertSame('R2025', $table->rows[0]->cells[2]->text);
+        self::assertSame(3, $table->rows[0]->cells[2]->colspan);
+        self::assertTrue($table->rows[0]->cells[3]->isEmpty());
+        self::assertSame(['Kapital', 'Quote', 'Wert'], array_slice($this->textsOf($table->rows[1]), 2, 3));
+        self::assertSame(1, $table->rows[1]->cells[2]->colspan);
+    }
+
+    public function testABoldHeaderWithoutARuleBelowItIsARowOfItsOwn(): void
+    {
+        $table = $this->detectOne(
+            [
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Verantwortlich', true), $this->in(1, 'B27', true)], 100.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Hochbauamt'), $this->in(1, '1.00')], 122.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Tiefbauamt'), $this->in(1, '2.00')], 160.0),
+            ],
+            [[145.0, 0]],
+        );
+
+        self::assertCount(3, $table->rows);
+        self::assertTrue($table->rows[0]->header);
+        self::assertSame('Hochbauamt', $table->rows[1]->cells[0]->text);
+    }
+
+    public function testABoldTitleOfAGroupBelowTheHeaderIsNoHeaderRow(): void
+    {
+        $table = $this->detectOne(
+            [
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Name', true), $this->in(1, 'B27', true)], 100.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Abwasser', true)], 130.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'ARA'), $this->in(1, '1.00')], 160.0),
+            ],
+            [[120.0, 0], [150.0, 0]],
+        );
+
+        self::assertTrue($table->rows[0]->header);
+        self::assertFalse($table->rows[1]->header);
+        self::assertTrue($table->rows[1]->cells[0]->bold);
+    }
+
+    public function testAFirstRowThatIsNotBoldIsNoHeader(): void
+    {
+        $table = $this->detectOne(
+            [
+                LayoutBuilder::lineWithRuns([$this->in(0, 'PA'), $this->in(1, '0.673')], 100.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'ZI'), $this->in(1, '7.600')], 130.0),
+            ],
+            [[120.0, 0]],
+        );
+
+        self::assertFalse($table->rows[0]->header);
+    }
+
+    public function testEmphasisInsideACellBecomesASpan(): void
+    {
+        $parts = [new EmphasisPart('PN: ', true), new EmphasisPart('GEVER')];
+        $table = $this->detectOne(
+            [
+                LayoutBuilder::lineWithRuns([[...$this->in(0, 'PN: GEVER'), false, false, $parts], $this->in(1, '1')], 100.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'ZI'), $this->in(1, '2')], 130.0),
+            ],
+            [[120.0, 0]],
+        );
+
+        self::assertSame(InlineSpanKind::Bold, $table->rows[0]->cells[0]->spans[0]->kind);
+    }
+
+    public function testAGridOfOneRowStaysAsItIs(): void
+    {
+        $result = $this->detect([LayoutBuilder::lineWithRuns([$this->in(0, 'PA'), $this->in(1, '0.673')], 100.0)], []);
+
+        self::assertNotNull($result->items[0]->line);
+    }
+
+    public function testLinesWithABlockBetweenThemStayAsTheyAre(): void
+    {
+        $first = FlowItem::ofLine(LayoutBuilder::lineWithRuns([$this->in(0, 'PA')], 100.0), 0, LayoutBuilder::PAGE_HEIGHT);
+        $block = FlowItem::ofBlock(TextBlock::paragraph('dazwischen'), 0);
+        $second = FlowItem::ofLine(LayoutBuilder::lineWithRuns([$this->in(0, 'ZI')], 130.0), 0, LayoutBuilder::PAGE_HEIGHT);
+        $draft = new StructureDraft([$first, $block, $second], [], columnRegions: [[$this->region([[120.0, 0]], [])]]);
+
+        $result = $this->stage()->apply($draft);
+
+        self::assertSame($draft->items, $result->items);
+    }
+
+    public function testTheHeadingDetectorLeavesABoldRowOfAGridAlone(): void
+    {
+        $lines = [
+            LayoutBuilder::line('Ein Absatz mit laufendem Text, der den Stil des Körpers bestimmt, ganz ohne Frage.', 20.0),
+            LayoutBuilder::lineWithRuns([$this->in(0, 'Weitere Beteiligungen', true)], 100.0),
+            LayoutBuilder::lineWithRuns([$this->in(0, 'ARA'), $this->in(1, '1')], 130.0),
+        ];
+        $items = array_map(static fn(LayoutLine $line): FlowItem => FlowItem::ofLine($line, 0, LayoutBuilder::PAGE_HEIGHT), $lines);
+        $draft = new StructureDraft($items, [], columnRegions: [[$this->region([[120.0, 0]], [])]]);
+
+        $result = new HeadingDetector()->apply($draft);
+
+        self::assertNotNull($result->items[1]->line);
+    }
+
+    public function testTheColspanOfAHeaderCellSurvivesTheTableSemantics(): void
+    {
+        $header = new TableRow([new TableCell('Titel', colspan: 2), new TableCell('')], true);
+        $row = new TableRow([new TableCell('a'), new TableCell('1')]);
+
+        $block = new TableSemantics()->block(TextBlock::table([$header, $row]));
+
+        self::assertSame(2, $block->rows[0]->cells[0]->colspan);
+        self::assertSame(ColumnKind::Text, $block->columnKinds[1]);
+    }
+
+    /**
+     * @return array{string, float, float, bool} a run inside the column
+     */
+    private function in(int $column, string $text, bool $bold = false): array
+    {
+        return [$text, 100.0 * $column + 10.0, 100.0 * $column + 90.0, $bold];
+    }
+
+    /**
+     * @param list<LayoutLine>                                 $lines
+     * @param list<array{float, int}>                          $rowRules height and first column of each rule
+     * @param array<int, list<array{float, float}>>            $borders  where the border right of a column is not drawn
+     *                                                                   from top to bottom, its stretches
+     */
+    private function detect(array $lines, array $rowRules, array $borders = []): StructureDraft
+    {
+        $items = array_map(static fn(LayoutLine $line): FlowItem => FlowItem::ofLine($line, 0, LayoutBuilder::PAGE_HEIGHT), $lines);
+
+        return $this->stage()->apply(new StructureDraft($items, [], columnRegions: [[$this->region($rowRules, $borders)]]));
+    }
+
+    /**
+     * @param list<LayoutLine>                      $lines
+     * @param list<array{float, int}>               $rowRules
+     * @param array<int, list<array{float, float}>> $borders
+     */
+    private function detectOne(array $lines, array $rowRules, array $borders = []): TextBlock
+    {
+        $result = $this->detect($lines, $rowRules, $borders);
+        self::assertCount(1, $result->items);
+        $block = $result->items[0]->block;
+        self::assertNotNull($block);
+
+        return $block;
+    }
+
+    /**
+     * @param list<array{float, int}>               $rowRules
+     * @param array<int, list<array{float, float}>> $borders
+     */
+    private function region(array $rowRules, array $borders): Region
+    {
+        $columns = array_map(static fn(int $column): array => ['left' => 100.0 * $column, 'right' => 100.0 * $column + 100.0], range(0, self::COLUMNS - 1));
+        $allBorders = array_map(static fn(int $column): array => $borders[$column] ?? [[0.0, 1000.0]], range(0, self::COLUMNS - 2));
+        $rules = array_map(static fn(array $rule): array => ['height' => $rule[0], 'firstColumn' => $rule[1]], $rowRules);
+
+        return new Region(90.0, 400.0, $columns, RegionKind::AmountGrid, 0, 1, isRuledGrid: true, amountGrid: new AmountGrid($columns, $rules, $allBorders));
+    }
+
+    private function stage(): AmountGridTableDetector
+    {
+        return new AmountGridTableDetector(new AmountGridRows(new AmountText(), new LineJoiner()));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function textsOf(TableRow $row): array
+    {
+        return array_map(static fn(TableCell $cell): string => $cell->text, $row->cells);
+    }
+}

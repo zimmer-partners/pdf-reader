@@ -28,6 +28,8 @@ use PdfReader\Structure\TextCellTableDetector;
 use PdfReader\Structure\TableOfContentsDetector;
 use PdfReader\Structure\TitleExtractor;
 use PdfReader\Structure\VectorFigureStage;
+use PdfReader\Structure\AmountGridRows;
+use PdfReader\Structure\AmountGridTableDetector;
 
 /**
  * The recipe for one type of PDF: the stages that turn its lines into blocks, in the order they run. The order is
@@ -42,7 +44,7 @@ use PdfReader\Structure\VectorFigureStage;
 final readonly class Profile
 {
     public const STANDARD_NAME = 'standard';
-    public const STANDARD_VERSION = '20';
+    public const STANDARD_VERSION = '21';
 
     /**
      * @param list<StructureStage> $stages      in the order they run
@@ -72,7 +74,8 @@ final readonly class Profile
      * lines (footnotes, tables and lists) run before ParagraphBuilder, which turns the remaining lines into paragraph
      * blocks without positions. FootnoteExtractor runs before TableDetector and ListDetector, so that a numbered
      * footnote is never taken for a list item and markers inside table cells are numbered; QuoteDetector marks the
-     * lines of quoted texts right after it (the notes of a quoted text are gone by then); TextCellTableDetector reads the
+     * lines of quoted texts right after it (the notes of a quoted text are gone by then); AmountGridTableDetector reads the
+     * complete drawn grids of tables of amounts, whose lines give the cells; TextCellTableDetector reads the
      * regions of text cells that the column analysis found (a synopsis) as tables before TableDetector sees
      * their lines, and so does GroupedAmountListDetector with the grouped lists of amounts; TableDetector runs before
      * ListDetector, so that the lines of a table never become list items or paragraphs. ExplainingListDetector runs
@@ -98,6 +101,7 @@ final readonly class Profile
             new TableOfContentsDetector($conventions),
             new FootnoteExtractor($lineJoiner),
             new QuoteDetector(),
+            new AmountGridTableDetector(new AmountGridRows(new AmountText($conventions), $lineJoiner)),
             new TextCellTableDetector(new TextCellRegionFinder(new TextCellRows($lineJoiner))),
             new GroupedAmountListDetector(new GroupedAmountListFinder(new AmountText($conventions))),
             new TableDetector(new TableBuilder($lineJoiner, $conventions)),

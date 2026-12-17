@@ -52,7 +52,7 @@ final class TextCellRegionFinder
 
         $items = $draft->items;
         $pitches = LinePitches::of($draft);
-        $positionsByPage = $this->collectLinePositionsByPage($items);
+        $positionsByPage = RegionLines::collectPositionsByPage($items);
         $tables = [];
         /** @var array<int, true> $taken positions that a table has */
         $taken = [];
@@ -63,7 +63,7 @@ final class TextCellRegionFinder
                     continue;
                 }
 
-                $positions = $this->findPositionsInRegion($items, $positionsByPage[$pageIndex] ?? [], $region);
+                $positions = RegionLines::findPositionsInRegion($items, $positionsByPage[$pageIndex] ?? [], $region);
                 $above = $tables === [] ? null : $tables[count($tables) - 1];
 
                 $followsTheTableAbove = $positions !== [] && $above !== null && $above['last'] === $positions[0] - 1;
@@ -151,50 +151,6 @@ final class TextCellRegionFinder
         }
 
         return null;
-    }
-
-    /**
-     * @param list<FlowItem> $items
-     *
-     * @return array<int, list<int>> page index => positions of the line items of the page
-     */
-    private function collectLinePositionsByPage(array $items): array
-    {
-        $positions = [];
-
-        foreach ($items as $position => $item) {
-            if ($item->line !== null) {
-                $positions[$item->pageIndex][] = $position;
-            }
-        }
-
-        return $positions;
-    }
-
-    /**
-     * @param list<FlowItem> $items
-     * @param list<int>      $linePositionsOfPage
-     *
-     * @return list<int> the positions of the lines inside the region, one after the other in the flow; none when a block lies between them
-     */
-    private function findPositionsInRegion(array $items, array $linePositionsOfPage, Region $region): array
-    {
-        $positions = [];
-
-        foreach ($linePositionsOfPage as $position) {
-            $line = $items[$position]->line;
-            \assert($line !== null);
-
-            if ($line->top >= $region->top - TextCellMeasures::REGION_TOP_TOLERANCE_IN_PIXELS && $line->top <= $region->bottom) {
-                $positions[] = $position;
-            }
-        }
-
-        if ($positions === [] || $positions[array_key_last($positions)] - $positions[0] + 1 !== count($positions)) {
-            return [];
-        }
-
-        return $positions;
     }
 
     /**

@@ -1,0 +1,303 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Structure;
+
+use PdfReader\Document\CellAlignment;
+use PdfReader\Document\TableCell;
+use PdfReader\Layout\AmountGrid;
+use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\LayoutRun;
+use PdfReader\Layout\Region;
+use PdfReader\Layout\RegionKind;
+
+/**
+ * Cuts the lines of a complete drawn grid of amounts (RegionKind::AmountGrid) into its rows and cells: the drawn lines
+ * give the cells. AmountGridTableDetector builds the blocks and HeadingDetector leaves the lines of the tables alone, so
+ * both read the grids in the same way.
+ *
+ * A row is what lies between two rules across all columns; the lines above the first of them are a row, too. Such a
+ * stretch is more than one row where a rule across the columns at the right cuts it (the text left of the rule stands in
+ * the first of the rows), where the drawn borders between the columns change (a title written over columns has none) and,
+ * above the first rule, where bold column titles end (a header need not be ruled off). Each run goes to the column that
+ * holds its middle, and to the first of the columns that a missing border joins with it. The lines of a cell are one
+ * text, joined like the lines of a paragraph. Rows without text are left out.
+ *
+ * The header rows are the leading bold rows without a value; a title over the whole width below them names a group of
+ * rows and is none. A title over several columns of a header row spans them. A column of values is right-aligned.
+ *
+ * @internal Helper of the structure stages, not part of the public API.
+ *
+ * @phpstan-type GridRow array<int, array{run: LayoutRun, span: int}>
+ */
+final readonly class AmountGridRows
+{
+    /** A grid of one row says nothing about its columns. */
+    private const int MIN_ROWS = 2;
+
+    private TableHeader $header;
+
+    public function __construct(AmountText $amountText, LineJoiner $lineJoiner)
+    {
+        $this->header = new TableHeader($amountText, $lineJoiner);
+    }
+
+    /**
+     * @return list<array{first: int, last: int, lines: non-empty-list<LayoutLine>, cells: non-empty-list<non-empty-list<TableCell>>, headerRows: int}>
+     *         the tables of the draft by their first and last position among the items
+     */
+    public function find(StructureDraft $draft): array
+    {
+        $positionsByPage = RegionLines::collectPositionsByPage($draft->items);
+        $tables = [];
+
+        foreach ($draft->columnRegions as $pageIndex => $regions) {
+            foreach ($regions as $region) {
+                if ($region->kind === RegionKind::AmountGrid && $region->amountGrid !== null) {
+                    $positions = RegionLines::findPositionsInRegion($draft->items, $positionsByPage[$pageIndex] ?? [], $region);
+                    $table = $positions === [] ? null : $this->readTable($draft->items, $positions, $region->amountGrid);
+
+                    if ($table !== null) {
+                        $tables[] = $table;
+                    }
+                }
+            }
+        }
+
+        return $tables;
+    }
+
+    /**
+     * @param list<FlowItem>      $items
+     * @param non-empty-list<int> $positions
+     *
+     * @return array{first: int, last: int, lines: non-empty-list<LayoutLine>, cells: non-empty-list<non-empty-list<TableCell>>, headerRows: int}|null
+     */
+    private function readTable(array $items, array $positions, AmountGrid $grid): ?array
+    {
+        $lines = array_map(static fn(int $position): LayoutLine => $items[$position]->line ?? throw new \LogicException('A line item has a line.'), $positions);
+        $rows = $this->readRows($lines, $grid);
+
+        if (count($rows) < self::MIN_ROWS) {
+            return null;
+        }
+
+        $headerRows = $this->countHeaderRows($rows);
+
+        return [
+            'first' => $positions[0],
+            'last' => $positions[array_key_last($positions)],
+            'lines' => $lines,
+            'cells' => $this->buildCells($rows, $headerRows, count($grid->columns)),
+            'headerRows' => $headerRows,
+        ];
+    }
+
+    /**
+     * @param non-empty-list<LayoutLine> $lines from top to bottom
+     *
+     * @return list<GridRow>
+     */
+    private function readRows(array $lines, AmountGrid $grid): array
+    {
+        $rows = [];
+
+        foreach ($this->splitIntoStretches($lines, $grid) as $stretch) {
+            $first = $this->findCentreOf($stretch[0]);
+            $last = $this->findCentreOf($stretch[array_key_last($stretch)]);
+            $partialRules = array_values(array_filter($grid->rowRules, static fn(array $rule): bool => $rule['firstColumn'] > 0
+                && $rule['height'] > $first && $rule['height'] < $last));
+            array_push($rows, ...$this->readRowsOfStretch($stretch, $partialRules, $grid));
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The lines between two full rules, cut again where the drawn borders between the columns change and, above the first
+     * full rule, where bold lines end.
+     *
+     * @param non-empty-list<LayoutLine> $lines
+     *
+     * @return list<non-empty-list<LayoutLine>>
+     */
+    private function splitIntoStretches(array $lines, AmountGrid $grid): array
+    {
+        $fullRules = array_column(array_filter($grid->rowRules, static fn(array $rule): bool => $rule['firstColumn'] === 0), 'height');
+        $stretches = [];
+        $previousBand = 0;
+
+        foreach ($lines as $index => $line) {
+            $band = count(array_filter($fullRules, fn(float $height): bool => $height < $this->findCentreOf($line)));
+            $previous = $lines[$index - 1] ?? null;
+            $startsStretch = $previous === null || $band !== $previousBand
+                || $this->findDrawnBorders($previous, $grid) !== $this->findDrawnBorders($line, $grid)
+                || ($band === 0 && $this->isBold($previous) && !$this->isBold($line));
+
+            if ($startsStretch) {
+                $stretches[] = [$line];
+            } else {
+                $stretches[array_key_last($stretches)][] = $line;
+            }
+
+            $previousBand = $band;
+        }
+
+        return $stretches;
+    }
+
+    /**
+     * @param non-empty-list<LayoutLine>                     $lines
+     * @param list<array{height: float, firstColumn: int}> $partialRules from top to bottom
+     *
+     * @return list<GridRow> the rows that the partial rules cut the stretch into
+     */
+    private function readRowsOfStretch(array $lines, array $partialRules, AmountGrid $grid): array
+    {
+        $rows = [];
+
+        foreach ($lines as $line) {
+            $centre = $this->findCentreOf($line);
+
+            foreach ($line->runs as $run) {
+                $column = $this->findColumnOf($run, $grid);
+                [$first, $span] = $this->findSpanAt($column, $line, $grid);
+                $row = 0;
+
+                foreach ($partialRules as $index => $rule) {
+                    $row = $rule['height'] < $centre && $rule['firstColumn'] <= $first ? $index + 1 : $row;
+                }
+
+                $cell = $rows[$row][$first] ?? null;
+                $rows[$row][$first] = ['run' => $cell === null ? $run : $this->header->joinLines($cell['run'], $run), 'span' => max($span, $cell['span'] ?? 1)];
+            }
+        }
+
+        ksort($rows);
+
+        return array_values($rows);
+    }
+
+    private function findColumnOf(LayoutRun $run, AmountGrid $grid): int
+    {
+        $middle = ($run->left + $run->right) / 2;
+        $column = array_find_key($grid->columns, static fn(array $column): bool => $middle <= $column['right']);
+
+        return $column ?? count($grid->columns) - 1;
+    }
+
+    /**
+     * @return array{int, int} the first of the columns that no drawn border separates from the column at this height, and
+     *                         how many they are
+     */
+    private function findSpanAt(int $column, LayoutLine $line, AmountGrid $grid): array
+    {
+        $height = $this->findCentreOf($line);
+        $first = $column;
+        $last = $column;
+
+        while ($first > 0 && !$grid->isBorderDrawn($first - 1, $height)) {
+            --$first;
+        }
+
+        while ($last < count($grid->columns) - 1 && !$grid->isBorderDrawn($last, $height)) {
+            ++$last;
+        }
+
+        return [$first, $last - $first + 1];
+    }
+
+    /**
+     * @return list<bool> for every border between two columns whether it is drawn at the height of the line
+     */
+    private function findDrawnBorders(LayoutLine $line, AmountGrid $grid): array
+    {
+        return array_map(fn(int $column): bool => $grid->isBorderDrawn($column, $this->findCentreOf($line)), array_keys($grid->borders));
+    }
+
+    private function findCentreOf(LayoutLine $line): float
+    {
+        return $line->top + $line->height / 2;
+    }
+
+    private function isBold(LayoutLine $line): bool
+    {
+        return $line->runs !== [] && array_all($line->runs, static fn(LayoutRun $run): bool => $run->bold);
+    }
+
+    /**
+     * @param list<GridRow> $rows
+     *
+     * @return int how many leading rows are header rows; 0 when no row would be left below them
+     */
+    private function countHeaderRows(array $rows): int
+    {
+        $count = 0;
+
+        foreach ($rows as $row) {
+            $isTitleOfAGroup = $count > 0 && count($row) === 1 && array_key_first($row) === 0;
+
+            if ($isTitleOfAGroup || !array_all($row, fn(array $cell): bool => $cell['run']->bold && !$this->header->isValue($cell['run']->text))) {
+                break;
+            }
+
+            ++$count;
+        }
+
+        return $count < count($rows) ? $count : 0;
+    }
+
+    /**
+     * @param list<GridRow> $rows
+     *
+     * @return non-empty-list<non-empty-list<TableCell>>
+     */
+    private function buildCells(array $rows, int $headerRows, int $columnCount): array
+    {
+        $alignments = $this->findAlignments(array_slice($rows, $headerRows), $columnCount);
+        $cells = [];
+
+        foreach ($rows as $index => $row) {
+            $cells[] = array_map(
+                fn(int $column): TableCell => $this->buildCell($row[$column] ?? null, $alignments[$column] ?? CellAlignment::Left, $index < $headerRows),
+                range(0, max(0, $columnCount - 1)),
+            );
+        }
+
+        \assert($cells !== []);
+
+        return $cells;
+    }
+
+    /**
+     * @param list<GridRow> $bodyRows
+     *
+     * @return list<CellAlignment> per column: right when its filled cells are values and marks of a missing value
+     */
+    private function findAlignments(array $bodyRows, int $columnCount): array
+    {
+        return array_map(function (int $column) use ($bodyRows): CellAlignment {
+            $texts = array_map(static fn(array $row): ?string => isset($row[$column]) ? $row[$column]['run']->text : null, $bodyRows);
+            $texts = array_filter($texts, static fn(?string $text): bool => $text !== null);
+            $holdsValues = $texts !== [] && array_all($texts, fn(string $text): bool => $this->header->isValue($text)
+                || MissingValueMark::matches($text) || MissingValueMark::isBoundOfAPercentage($text));
+
+            return $holdsValues ? CellAlignment::Right : CellAlignment::Left;
+        }, range(0, $columnCount - 1));
+    }
+
+    /**
+     * @param array{run: LayoutRun, span: int}|null $cell
+     */
+    private function buildCell(?array $cell, CellAlignment $alignment, bool $isHeader): TableCell
+    {
+        if ($cell === null) {
+            return new TableCell('', $alignment);
+        }
+
+        $run = $cell['run'];
+
+        return new TableCell($run->text, $alignment, $run->bold, $run->italic, spans: CellEmphasis::spansOf($run), colspan: $isHeader ? $cell['span'] : 1);
+    }
+}

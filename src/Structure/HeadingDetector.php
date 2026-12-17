@@ -31,7 +31,8 @@ use PdfReader\Profile\Conventions;
  * LetteredHeadingFinder finds them by their place and their order.
  *
  * The lines of a grouped list of amounts (GroupedAmountListFinder) are rows of its table: its group rows are no
- * headings, not lettered ones either, not even with a bookmark of the same text.
+ * headings, not lettered ones either, not even with a bookmark of the same text. The same holds for the lines of a drawn
+ * grid of amounts (AmountGridRows).
  *
  * Bookmarks and numbers count on every page. The style counts only on pages that carry running text in the body style:
  * attachments such as slide presentations or data sheets set almost everything large or bold and have no running text.
@@ -59,6 +60,7 @@ final class HeadingDetector implements StructureStage
     private readonly TextCellRegionFinder $textCellRegions;
     private readonly PrintedTableOfContents $printedContents;
     private readonly GroupedAmountListFinder $amountLists;
+    private readonly AmountGridRows $amountGrids;
 
     private readonly AmountText $amountText;
     private readonly string $documentNumberPattern;
@@ -72,6 +74,7 @@ final class HeadingDetector implements StructureStage
         $this->letteredHeadingFinder = new LetteredHeadingFinder();
         $this->printedContents = new PrintedTableOfContents();
         $this->amountLists = new GroupedAmountListFinder($this->amountText);
+        $this->amountGrids = new AmountGridRows($this->amountText, $this->lineJoiner);
     }
 
     public function apply(StructureDraft $draft): StructureDraft
@@ -114,7 +117,7 @@ final class HeadingDetector implements StructureStage
         }
 
         $amountListLines = [];
-        foreach ($this->amountLists->find($draft) as $list) {
+        foreach ([...$this->amountLists->find($draft), ...$this->amountGrids->find($draft)] as $list) {
             foreach ($list['lines'] as $listLine) {
                 $amountListLines[spl_object_id($listLine)] = true;
             }

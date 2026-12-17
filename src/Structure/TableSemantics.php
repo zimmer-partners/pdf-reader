@@ -19,7 +19,7 @@ use PdfReader\Profile\Conventions;
  *
  * A label of a header row that is followed by empty cells gets a colspan over the longest run of them for which the next
  * header row has a label in every one of those columns (and in its own). The covered cells stay in the row, empty, so no cell moves and the table stays
- * rectangular.
+ * rectangular. A header cell that comes with a colspan (a drawn grid) keeps it.
  *
  * @internal Helper of the structuring, not part of the public API.
  */
@@ -101,6 +101,11 @@ final readonly class TableSemantics
     {
         $cells = $rows[$rowIndex]->cells;
         $below = $rows[$rowIndex + 1] ?? null;
+
+        // A drawn grid already shows how many columns its title spans.
+        if ($cells[$column]->colspan > 1) {
+            return $cells[$column]->colspan;
+        }
 
         if ($below === null || !$below->header || $cells[$column]->isEmpty()) {
             return 1;

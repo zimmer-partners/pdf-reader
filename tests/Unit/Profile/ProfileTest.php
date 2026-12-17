@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use PdfReader\Document\TableCell;
 use PdfReader\Profile\Conventions;
 use PdfReader\Profile\Profile;
+use PdfReader\Structure\AmountGridTableDetector;
 use PdfReader\Structure\DocumentStructurer;
 use PdfReader\Structure\ExplainingListDetector;
 use PdfReader\Structure\FigureHintInserter;
@@ -39,6 +40,7 @@ final class ProfileTest extends TestCase
             TableOfContentsDetector::class,
             FootnoteExtractor::class,
             QuoteDetector::class,
+            AmountGridTableDetector::class,
             TextCellTableDetector::class,
             GroupedAmountListDetector::class,
             TableDetector::class,
@@ -98,16 +100,16 @@ final class ProfileTest extends TestCase
         $profile = Profile::standard();
 
         self::assertSame('standard', $profile->name);
-        self::assertSame('20', $profile->version);
+        self::assertSame('21', $profile->version);
     }
 
     public function testTheStandardProfileCarriesTheDefaultConventionsAndKeepsItsVersion(): void
     {
         $profile = Profile::standard();
 
-        self::assertSame('20', $profile->version);
+        self::assertSame('21', $profile->version);
         self::assertEquals(new Conventions(), $profile->conventions);
-        self::assertSame('20', Profile::standard(new Conventions())->version);
+        self::assertSame('21', Profile::standard(new Conventions())->version);
     }
 
     public function testOtherConventionsGiveTheStandardProfileAVersionOfTheirOwn(): void
@@ -115,7 +117,7 @@ final class ProfileTest extends TestCase
         $english = Profile::standard(new Conventions(pageWord: 'Page'));
         $swedish = Profile::standard(new Conventions(pageWord: 'Sida'));
 
-        self::assertStringStartsWith('20+', $english->version);
+        self::assertStringStartsWith('21+', $english->version);
         self::assertNotSame($english->version, $swedish->version);
         self::assertNotSame(Profile::standard()->version, $english->version);
     }
