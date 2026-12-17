@@ -1389,6 +1389,76 @@ final class TableBuilderTest extends TestCase
         self::assertSame(['Befristete Stellen', '13.6', '', '1'], $this->texts($rows)[2]);
     }
 
+    /**
+     * bl-afp-2027-2030, page 174: "1" is split off the last value and gets the column "B"; "2" stands alone behind the
+     * last value of another row. Neither is marked as a margin reference.
+     */
+    public function testAnUnmarkedReferenceAloneGoesIntoTheColumnOfTheSplitOne(): void
+    {
+        $rows = $this->buildWithSparseColumns([
+            $this->row([['Stellen', 330.0, 370.0, true], ['Stellenplan', 662.0, 722.0, true], ['Stellenplan', 726.0, 786.0, true], ['B', 792.0, 800.0, true]]),
+            $this->row([['2025', 342.0, 367.0, true], ['2029', 698.0, 726.0, true], ['2030', 762.0, 790.0, true]]),
+            $this->row([['Unbefristete Stellen', 86.0, 186.0], ['42.6', 341.0, 366.0], ['2.3', 532.0, 551.0], ['46.0', 698.0, 723.0], ['46.0 1', 762.0, 800.0]]),
+            $this->row([['Befristete Stellen', 86.0, 172.0], ['0.4', 348.0, 367.0], ['0.0', 532.0, 551.0]]),
+            $this->row([['Ausbildungsstellen', 86.0, 180.0], ['17.4', 342.0, 366.0], ['0.0', 532.0, 551.0], ['20.0', 698.0, 723.0], ['20.0', 762.0, 787.0]]),
+            $this->row([['Geschützte Arbeitspl', 86.0, 190.0], ['5.4', 348.0, 367.0], ['-5.9', 532.0, 551.0], ['2', 793.0, 799.0]]),
+            $this->row([['Total', 86.0, 112.0, true], ['65.8', 341.0, 366.0, true], ['-3.7', 532.0, 551.0, true], ['66.0', 698.0, 723.0, true], ['66.0', 762.0, 787.0, true]]),
+        ]);
+
+        self::assertSame(['Unbefristete Stellen', '42.6', '2.3', '46.0', '46.0', '1'], $this->texts($rows)[2]);
+        self::assertSame(['Geschützte Arbeitspl', '5.4', '-5.9', '', '', '2'], $this->texts($rows)[5]);
+    }
+
+    /** Made up: a row with a cell and a marked reference beside it keeps both. */
+    public function testARowWithACellAndAMarkedReferenceKeepsTheColumnsApart(): void
+    {
+        $rows = $this->build([
+            $this->row([['Akutsomatik Spitäler BS', 85.0, 205.0], ['165.370', 324.0, 367.0], ['3,4', 791.0, 807.0]]),
+            $this->row([['Akutsomatik UKBB', 85.0, 187.0], ['12.265', 330.0, 367.0], ['3,4', 791.0, 807.0]]),
+            $this->row([['GWL Kantonsspital BL', 85.0, 205.0], ['10.061', 330.0, 367.0], ['3,4', 791.0, 807.0], ['5', 800.0, 806.0, false, false, true]]),
+        ]);
+
+        self::assertSame(['GWL Kantonsspital BL', '10.061', '3,4', '5'], $this->texts($rows)[2]);
+    }
+
+    /** The column of references of bl-afp-2027-2030, page 232, below its header label. */
+    public function testMarkedReferencesGoIntoAColumnWithAHeaderLabel(): void
+    {
+        $rows = $this->build([
+            $this->row([['R 2025', 331.0, 367.0, true], ['B', 792.0, 800.0, true]]),
+            $this->row([['Akutsomatik Spitäler BS', 85.0, 205.0], ['165.370', 324.0, 367.0], ['3,4', 791.0, 807.0]]),
+            $this->row([['Akutsomatik UKBB', 85.0, 187.0], ['12.265', 330.0, 367.0], ['3,4', 791.0, 807.0]]),
+            $this->row([['GWL Kantonsspital BL', 85.0, 205.0], ['10.061', 330.0, 367.0], ['5', 791.0, 797.0, false, false, true]]),
+        ]);
+
+        self::assertSame(['', 'R 2025', 'B'], $this->texts($rows)[0]);
+        self::assertSame(['GWL Kantonsspital BL', '10.061', '5'], $this->texts($rows)[3]);
+    }
+
+    /** Made up: words where the references stand are no reference lists. */
+    public function testAColumnOfWordsAtTheMarginKeepsTheReferencesApart(): void
+    {
+        $rows = $this->build([
+            $this->row([['Stipendien', 85.0, 150.0], ['6.233', 336.0, 367.0], ['neu', 789.0, 806.0]]),
+            $this->row([['Berufsschau', 85.0, 147.0], ['0.810', 336.0, 367.0], ['neu', 789.0, 806.0]]),
+            $this->row([['Sprachförderung', 85.0, 168.0], ['0.448', 336.0, 367.0], ['5', 791.0, 797.0, false, false, true]]),
+        ]);
+
+        self::assertSame(['Sprachförderung', '0.448', '', '5'], $this->texts($rows)[2]);
+    }
+
+    /** Made up: nor is a column that starts right of the references. */
+    public function testAColumnOfSmallNumbersRightOfTheReferencesKeepsThemApart(): void
+    {
+        $rows = $this->build([
+            $this->row([['Ausbildungsstellen', 86.0, 180.0], ['10.4', 342.0, 366.0], ['3', 830.0, 837.0]]),
+            $this->row([['Unbefristete Stellen', 86.0, 186.0], ['12.6', 342.0, 366.0], ['4', 830.0, 837.0]]),
+            $this->row([['Befristete Stellen', 86.0, 172.0], ['13.6', 342.0, 366.0], ['1', 791.0, 797.0, false, false, true]]),
+        ]);
+
+        self::assertSame(['Befristete Stellen', '13.6', '', '1'], $this->texts($rows)[2]);
+    }
+
     private function item(LayoutLine $line): FlowItem
     {
         return FlowItem::ofLine($line, 0, LayoutBuilder::PAGE_HEIGHT);

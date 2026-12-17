@@ -41,7 +41,7 @@ final readonly class TableLine
         public FlowItem $item,
         public array $segments,
         public bool $isContinuation,
-        public ?string $trailingReference = null,
+        public ?LayoutRun $trailingReference = null,
     ) {}
 
     public static function row(int $position, FlowItem $item): self
@@ -150,7 +150,7 @@ final readonly class TableLine
             : array_map(static fn(LayoutRun $run): string => $run->text, array_filter($runs, static fn(LayoutRun $run): bool => $run->isMarginReference));
 
         if ($this->trailingReference !== null) {
-            $references[] = $this->trailingReference;
+            $references[] = $this->trailingReference->text;
         }
 
         return $references === [] ? null : implode(' ', $references);
@@ -165,6 +165,29 @@ final readonly class TableLine
     {
         $runs = array_filter(self::lineOf($this->item)->runs, static fn(LayoutRun $run): bool => $run->isMarginReference);
 
+        return self::extentOf($runs);
+    }
+
+    /**
+     * The extent of every footnote reference of this line: those the layout reader marked and the one taken from the
+     * last segment.
+     *
+     * @return ?array{float, float} left and right edge, null when the line has none
+     */
+    public function referenceExtent(): ?array
+    {
+        $marked = array_filter(self::lineOf($this->item)->runs, static fn(LayoutRun $run): bool => $run->isMarginReference);
+
+        return self::extentOf($this->trailingReference === null ? $marked : [...$marked, $this->trailingReference]);
+    }
+
+    /**
+     * @param array<LayoutRun> $runs
+     *
+     * @return ?array{float, float}
+     */
+    private static function extentOf(array $runs): ?array
+    {
         return $runs === [] ? null : [min(array_map(static fn(LayoutRun $run): float => $run->left, $runs)), max(array_map(static fn(LayoutRun $run): float => $run->right, $runs))];
     }
 
@@ -196,7 +219,7 @@ final readonly class TableLine
         $segments = array_slice($this->segments, 0, -1);
         \assert($segments !== []);
 
-        return new self($this->position, $this->item, $segments, $this->isContinuation, $this->segments[array_key_last($this->segments)]->text);
+        return new self($this->position, $this->item, $segments, $this->isContinuation, $this->segments[array_key_last($this->segments)]);
     }
 
     /**

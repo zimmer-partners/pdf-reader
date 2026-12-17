@@ -352,9 +352,11 @@ final class TableBuilder
             $markedRows,
         );
 
-        return $this->accountNumbers->apply(
-            ReferenceColumn::add($this->rows($cellsByRow, $alignments, $labelIndents ?? [], $markedRows), $referencesByRow, $tabLetters, $isLastColumnOfReferences),
-        );
+        $rows = $this->rows($cellsByRow, $alignments, $labelIndents ?? [], $markedRows);
+
+        return $this->accountNumbers->apply($isLastColumnOfReferences
+            ? ReferenceColumn::fillLastColumnWithReferences($rows, $referencesByRow, $tabLetters)
+            : ReferenceColumn::appendReferenceColumn($rows, $referencesByRow, $tabLetters));
     }
 
     /**
