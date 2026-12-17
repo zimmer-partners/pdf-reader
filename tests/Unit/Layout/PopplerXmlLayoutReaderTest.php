@@ -219,6 +219,30 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         self::assertSame('Studiengang liegen', $layout->pages[0]->lines[0]->text);
     }
 
+    public function testARaisedNumberInAColumnHeaderOfSeveralLinesIsAFootnoteMarkerOfTheWordBeforeIt(): void
+    {
+        // bl-afp 2027-2030, page 403: the header cell "Eigen- kapital 1 (in Mio.)" of three lines; the first line of
+        // the row is higher than the marker, so the marker is raised only beside the word before it.
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="100" size="12" family="Arial"/>
+            <fontspec id="101" size="10" family="Arial"/>
+            <fontspec id="102" size="8" family="Arial"/>
+            <text top="91" left="367" width="28" height="14" font="100"><b>R2025</b></text>
+            <text top="111" left="311" width="27" height="12" font="101"><b>Eigen-</b></text>
+            <text top="121" left="307" width="32" height="12" font="101"><b>kapital </b></text>
+            <text top="120" left="338" width="5" height="9" font="102"><b>1 </b></text>
+            <text top="132" left="306" width="35" height="12" font="101"><b>(in Mio.)</b></text>
+            <text top="111" left="428" width="22" height="12" font="101"><b>Rest-</b></text>
+            <text top="121" left="416" width="43" height="12" font="101"><b>buchwert  </b></text>
+            <text top="120" left="459" width="5" height="9" font="102"><b>2 </b></text>
+            <text top="132" left="421" width="35" height="12" font="101"><b>(in Mio.)</b></text>
+            XML));
+
+        $texts = array_map(static fn(LayoutLine $line): string => $line->text, $layout->pages[0]->lines);
+
+        self::assertContains('kapital' . FootnoteMarker::encode(1) . ' buchwert' . FootnoteMarker::encode(2), $texts);
+    }
+
     public function testWritesARaisedSmallNumberAsAFootnoteMarker(): void
     {
         // 25.0711.01, page 4: the marker is lower than the text and its middle lies above the middle of the row.

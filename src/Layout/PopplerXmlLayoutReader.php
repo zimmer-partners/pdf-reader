@@ -462,7 +462,8 @@ final class PopplerXmlLayoutReader
         $characterCountByStyle = [];
 
         foreach ($row as $fragment) {
-            $isMarker = !$fragment->isMarginReference && $this->isFootnoteMarker($fragment, $mainFragment) && !$this->isExponentOfAUnit($fragment, $previous) && !$this->startsAtAnEdge($fragment, $textCellEdges);
+            $besideFragment = $this->findFragmentBeside($fragment, $row) ?? $mainFragment;
+            $isMarker = !$fragment->isMarginReference && $this->isFootnoteMarker($fragment, $besideFragment, $mainFragment) && !$this->isExponentOfAUnit($fragment, $previous) && !$this->startsAtAnEdge($fragment, $textCellEdges);
             $piece = $isMarker ? $this->encodedMarkers($fragment->text) : $fragment->text;
 
             // A marker belongs to the word before it, even when pdftohtml leaves a gap.
@@ -585,11 +586,33 @@ final class PopplerXmlLayoutReader
      * lower than the main text of its row and raised above the middle of it.
      * A number of the same size (a year, a page number) or a lowered one (CO2) stays text.
      */
-    private function isFootnoteMarker(TextFragment $fragment, TextFragment $mainFragment): bool
+    private function isFootnoteMarker(TextFragment $fragment, TextFragment $besideFragment, TextFragment $mainFragment): bool
     {
         return $this->isListOfAscendingNumbers($fragment->text)
-            && $fragment->height < self::MARKER_HEIGHT_SHARE * $mainFragment->height
-            && $fragment->centerHeight() < $mainFragment->centerHeight();
+            && (($fragment->height < self::MARKER_HEIGHT_SHARE * $mainFragment->height && $fragment->centerHeight() < $mainFragment->centerHeight())
+                || ($fragment->height < self::MARKER_HEIGHT_SHARE * $besideFragment->height && $fragment->centerHeight() < $besideFragment->centerHeight()));
+    }
+
+    /**
+     * The fragment of the row that the number stands against: it reaches the number's left edge and its middle is nearest
+     * to the number's. In a header of several lines the first fragment of the main height is a line above the number.
+     *
+     * @param non-empty-list<TextFragment> $row
+     */
+    private function findFragmentBeside(TextFragment $fragment, array $row): ?TextFragment
+    {
+        $beside = array_filter($row, static fn(TextFragment $other): bool => $other !== $fragment
+            && $other->left < $fragment->left
+            && $other->right >= $fragment->left - self::GLUE_GAP_PIXELS
+            && $other->height > $fragment->height);
+
+        if ($beside === []) {
+            return null;
+        }
+
+        usort($beside, static fn(TextFragment $a, TextFragment $b): int => abs($a->centerHeight() - $fragment->centerHeight()) <=> abs($b->centerHeight() - $fragment->centerHeight()));
+
+        return $beside[0];
     }
 
     private function isExponentOfAUnit(TextFragment $fragment, ?TextFragment $previous): bool
