@@ -1360,6 +1360,35 @@ final class TableBuilderTest extends TestCase
         self::assertSame('B', $this->texts($rows)[0][4]);
     }
 
+    /**
+     * bl-afp-2027-2030, page 232: all references stand at 791, but the layout reader marks only "5" and "6", not "3,4".
+     */
+    public function testMarkedReferencesGoIntoTheColumnOfTheUnmarkedOnes(): void
+    {
+        $rows = $this->build([
+            $this->row([['Akutsomatik Spitäler BS', 85.0, 205.0], ['165.370', 324.0, 367.0], ['169.820', 388.0, 431.0], ['3,4', 791.0, 807.0]]),
+            $this->row([['Akutsomatik UKBB', 85.0, 187.0], ['12.265', 330.0, 367.0], ['14.936', 394.0, 431.0], ['3,4', 791.0, 807.0]]),
+            $this->row([['GWL Kantonsspital BL', 85.0, 205.0], ['10.061', 330.0, 367.0], ['9.122', 394.0, 431.0], ['5', 791.0, 797.0, false, false, true]]),
+            $this->row([['GWL Psychiatrie BL', 85.0, 196.0], ['9.786', 330.0, 367.0], ['9.703', 394.0, 431.0], ['6', 791.0, 797.0, false, false, true]]),
+        ]);
+
+        self::assertSame(['3,4', '3,4', '5', '6'], array_column($this->texts($rows), 3));
+        self::assertCount(4, $rows[0]->cells);
+        self::assertSame(CellAlignment::Left, $rows[0]->cells[3]->alignment);
+    }
+
+    /** Made up: a column of counts that ends left of the margin is not the column of the references. */
+    public function testAColumnOfSmallNumbersLeftOfTheMarginKeepsTheReferencesApart(): void
+    {
+        $rows = $this->build([
+            $this->row([['Ausbildungsstellen', 86.0, 180.0], ['10.4', 342.0, 366.0], ['3', 750.0, 757.0]]),
+            $this->row([['Unbefristete Stellen', 86.0, 186.0], ['12.6', 342.0, 366.0], ['4', 750.0, 757.0]]),
+            $this->row([['Befristete Stellen', 86.0, 172.0], ['13.6', 342.0, 366.0], ['1', 791.0, 797.0, false, false, true]]),
+        ]);
+
+        self::assertSame(['Befristete Stellen', '13.6', '', '1'], $this->texts($rows)[2]);
+    }
+
     private function item(LayoutLine $line): FlowItem
     {
         return FlowItem::ofLine($line, 0, LayoutBuilder::PAGE_HEIGHT);

@@ -221,6 +221,14 @@ final readonly class TableLine
     }
 
     /**
+     * Footnote references as one text: numbers separated by commas.
+     */
+    public static function isReferenceList(string $text): bool
+    {
+        return preg_match(self::REFERENCES_PATTERN, $text) === 1;
+    }
+
+    /**
      * Whether a text is the rest of a list of references that a narrow cell breaks: it starts with a comma, or the list
      * above has a comma already ("1,1" and "0" are "1,10", "2,3" and ",4" are "2,3,4"). A number under a number is no
      * rest ("39" and "40" in a table of contents are two page numbers).

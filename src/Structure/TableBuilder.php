@@ -345,8 +345,15 @@ final class TableBuilder
 
         $alignments = $this->alignments($bodyRows, $columns, $joinedColumnsOfAmounts);
 
+        $isLastColumnOfReferences = ReferenceColumn::isTheColumnOfTheReferences(
+            array_map(static fn(array $cells): ?LayoutRun => $cells[$columns[array_key_last($columns)]] ?? null, $cellsByRow),
+            $lines,
+            array_keys($referencesByRow + $tabLetters),
+            $markedRows,
+        );
+
         return $this->accountNumbers->apply(
-            $this->withReferenceColumn($this->rows($cellsByRow, $alignments, $labelIndents ?? [], $markedRows), $referencesByRow, $tabLetters),
+            ReferenceColumn::add($this->rows($cellsByRow, $alignments, $labelIndents ?? [], $markedRows), $referencesByRow, $tabLetters, $isLastColumnOfReferences),
         );
     }
 
@@ -500,28 +507,6 @@ final class TableBuilder
         }
 
         return $moved;
-    }
-
-    /**
-     * The footnote references stood in the margin beside the table; they become a last column of their own, so that
-     * each stays with its row and no amount gets a digit glued to it.
-     *
-     * @param non-empty-list<TableRow>  $rows
-     * @param array<int, list<string>> $referencesByRow
-     * @param array<int, string>       $tabLetters      header row index => the heading of the column
-     *
-     * @return non-empty-list<TableRow>
-     */
-    private function withReferenceColumn(array $rows, array $referencesByRow, array $tabLetters = []): array
-    {
-        if ($referencesByRow === []) {
-            return $rows;
-        }
-
-        return array_map(static fn(int $rowIndex, TableRow $row): TableRow => new TableRow(
-            [...$row->cells, new TableCell($tabLetters[$rowIndex] ?? implode(' ', $referencesByRow[$rowIndex] ?? []), CellAlignment::Left, $row->header && isset($tabLetters[$rowIndex]))],
-            $row->header,
-        ), array_keys($rows), $rows);
     }
 
     /**
