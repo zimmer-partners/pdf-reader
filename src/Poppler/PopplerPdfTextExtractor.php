@@ -23,8 +23,8 @@ use PdfReader\Profile\Conventions;
  */
 final class PopplerPdfTextExtractor implements PdfTextExtractor
 {
-    /** The longest the reading of the drawn rules takes in all, as long as the search for vector graphics by default. */
-    private const RULED_LINES_BUDGET_SECONDS = 30;
+    /** The longest the reading of the drawn rules takes in all; a document of many tables has about 200 pages to draw. */
+    private const RULED_LINES_BUDGET_SECONDS = 45;
 
     private readonly PopplerXmlLayoutReader $layoutReader;
 
@@ -119,7 +119,7 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
                 $this->maxLayoutBytes,
             );
 
-            // The pages with candidate columns have their rules read; one collector, so that both requests share its time.
+            // The pages that the layout reader asks for have their rules read; one collector, so that both requests share its time.
             $collector = null;
 
             return $this->layoutReader->read($xml, function (array $pageIndexes) use (&$collector, $file, $budget): array|RulesShortfall {

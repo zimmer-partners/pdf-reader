@@ -117,14 +117,20 @@ final class TextCellContinuationTest extends TestCase
     }
 
     /**
-     * The reader asks once for the pages with columns, and once more for the pages after a grid that it did not ask for.
+     * The reader asks once for the pages worth drawing, and once more for the pages after a grid that it did not get.
      */
     public function testThePageAfterAGridIsDrawnForItsBox(): void
     {
         $asked = [];
-        $this->readLayout('24.1692.01', 30, 31, $asked);
+        $xml = (string) file_get_contents(__DIR__ . '/../../fixtures/layout/columns/gr-24.1692.01-p30-p31.xml');
 
-        self::assertSame([[0], [1]], $asked);
+        new PopplerXmlLayoutReader()->read($xml, function (array $pageIndexes) use (&$asked): array {
+            $asked[] = $pageIndexes;
+
+            return count($asked) === 1 ? [0 => $this->rulesOf('24.1692.01', 30)] : [];
+        });
+
+        self::assertSame([[0, 1], [1]], $asked);
     }
 
     public function testNoPageKeepsRulesWhenTheSecondRequestFallsShort(): void

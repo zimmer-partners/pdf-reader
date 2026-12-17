@@ -704,9 +704,24 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         yield 'small framed box of a proposal and an amendment' => ['gr-26.0508.02-p6'];
     }
 
-    public function testAsksForNoRulesForAPageWithoutColumns(): void
+    public function testAsksForTheRulesOfAPageOfAmountsWithoutColumnCandidates(): void
     {
-        $layout = new PopplerXmlLayoutReader()->read($this->columnFixture('efd-oecd-qa-2023-04-p1'), static fn(): array => throw new \LogicException('not asked'));
+        $asked = [];
+
+        new PopplerXmlLayoutReader()->read($this->columnFixture('bl-afp-2027-2030-p406'), function (array $pageIndexes) use (&$asked): array {
+            $asked[] = $pageIndexes;
+
+            return [];
+        });
+
+        self::assertSame([[0]], $asked);
+    }
+
+    public function testAsksForNoRulesForAPageWithoutColumnsAndWithFewAmounts(): void
+    {
+        $xml = (string) file_get_contents(__DIR__ . '/../../fixtures/layout/motion-23.5123.01.xml');
+
+        $layout = new PopplerXmlLayoutReader()->read($xml, static fn(): array => throw new \LogicException('not asked'));
 
         self::assertNull($layout->ruledLinesShortfall);
     }

@@ -64,8 +64,8 @@ final class PopplerXmlLayoutReader
     /**
      * The columns of every page and of the whole document are measured (ColumnAnalysis) before the lines are built.
      * The pages that have candidate columns (a gutter in a region of text columns or an
-     * unclear one, or a region of text cells) or text side by side (TextBesideText) can have their drawn rules read,
-     * except the pages of a double-page spread:
+     * unclear one, or a region of text cells), text side by side (TextBesideText) or many amounts (AmountPages) can have
+     * their drawn rules read; a page of a double-page spread only for candidate columns:
      * $readRules gets their page indexes, once, and only when there is at least one; and once more for the pages after a
      * drawn grid that it did not get, whose box at the top may go on the grid.
      *
@@ -220,7 +220,7 @@ final class PopplerXmlLayoutReader
      * @param list<PageFragments> $fragmentPages
      * @param list<list<Region>>  $regionsOfPages
      *
-     * @return list<int> the indexes of the pages with candidate columns or with text side by side
+     * @return list<int> the indexes of the pages with candidate columns, with text side by side or with many amounts
      */
     private function findPagesThatNeedRules(array $fragmentPages, array $regionsOfPages): array
     {
@@ -230,7 +230,7 @@ final class PopplerXmlLayoutReader
             $isSpread = array_any($regions, static fn(Region $region): bool => $region->half !== null);
             $hasCandidate = array_any($regions, static fn(Region $region): bool => $region->half === null && $region->kind !== RegionKind::Table && ($region->kind === RegionKind::TextCells || count($region->columns) > 1));
 
-            if ($hasCandidate || (!$isSpread && TextBesideText::isOn($fragmentPages[$pageIndex]))) {
+            if ($hasCandidate || (!$isSpread && (TextBesideText::isOn($fragmentPages[$pageIndex]) || AmountPages::isOn($fragmentPages[$pageIndex])))) {
                 $pageIndexes[] = $pageIndex;
             }
         }
