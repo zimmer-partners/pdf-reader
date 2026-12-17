@@ -1,0 +1,146 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Layout;
+
+use PdfReader\Layout\AmountGridFinder;
+use PdfReader\Layout\PageFragments;
+use PdfReader\Layout\PageRules;
+use PdfReader\Layout\Region;
+use PdfReader\Layout\RegionKind;
+use PdfReader\Layout\RuledLine;
+use PdfReader\Layout\SvgDrawingReader;
+use PdfReader\Layout\TextFragment;
+use PdfReader\Layout\VectorRegion;
+use PdfReader\Tests\Support\LayoutFixture;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The appendix "Ausgabenbewilligungen" of the Aufgaben- und Finanzplan 2027-2030 of Basel-Landschaft, page 406: a
+ * complete grid of 13 columns, with its drawn rules and variants of them.
+ */
+final class AmountGridFinderTest extends TestCase
+{
+    public function testACompleteGridBecomesOneRegionWithItsColumnsAndRows(): void
+    {
+        $region = $this->find($this->page(), $this->rules());
+
+        self::assertNotNull($region);
+        self::assertSame(RegionKind::AmountGrid, $region->kind);
+        self::assertTrue($region->isRuledGrid);
+        self::assertCount(13, $region->columns);
+        self::assertSame([81.0, 141.0], [$region->columns[0]['left'], round($region->columns[0]['right'])]);
+        self::assertSame(1195.0, round($region->columns[12]['right']));
+        self::assertNotNull($region->amountGrid);
+        self::assertSame($region->columns, $region->amountGrid->columns);
+    }
+
+    public function testEveryPairOfDataRowsHasAFullRuleBetweenThem(): void
+    {
+        $region = $this->find($this->page(), $this->rules());
+
+        self::assertNotNull($region);
+        self::assertCount(31, $region->rowBoundaries);
+        self::assertSame([86.0, 143.0, 166.0], array_map(round(...), array_slice($region->rowBoundaries, 0, 3)));
+        self::assertSame(809.0, round($region->rowBoundaries[30]));
+        self::assertNotNull($region->amountGrid);
+        self::assertSame(array_fill(0, 31, 0), array_column($region->amountGrid->rowRules, 'firstColumn'));
+    }
+
+    public function testAGridOfElevenColumnsIsLeftAlone(): void
+    {
+        $rules = $this->rulesWithout(static fn(RuledLine $line): bool => !$line->isHorizontal
+            && (abs($line->position - 907.0) < 4.0 || abs($line->position - 979.3) < 4.0));
+
+        self::assertNull($this->find($this->page(), $rules));
+    }
+
+    public function testTwoValuesInOneCellWithoutARuleAreNoGrid(): void
+    {
+        $page = $this->page();
+        $fragments = array_map(static fn(TextFragment $fragment): TextFragment => $fragment->text === '0.168' && $fragment->top < 100.0
+            ? new TextFragment('0.194 0.168', $fragment->spaceBefore, $fragment->spaceAfter, $fragment->top, 690.0, $fragment->right, $fragment->height, $fragment->fontSize, false)
+            : $fragment, $page->fragments);
+
+        self::assertNull($this->find(new PageFragments($page->width, $page->height, $fragments), $this->rules()));
+    }
+
+    public function testATextThatRunsAcrossADrawnRuleIsNoGrid(): void
+    {
+        $page = $this->page();
+        $across = new TextFragment('Beitrag', false, false, 93.0, 750.0, 800.0, 14.0, 11.0, false);
+
+        self::assertNull($this->find(new PageFragments($page->width, $page->height, [...$page->fragments, $across]), $this->rules()));
+    }
+
+    public function testARuleThatStartsInTheFourthColumnDividesOnlyTheColumnsFromThereOn(): void
+    {
+        $rules = $this->rules();
+        $lines = array_map(static fn(RuledLine $line): RuledLine => $line->isHorizontal && abs($line->position - 188.3) < 2.0
+            ? new RuledLine(true, $line->position, max($line->start, 332.6), max($line->end, 332.6))
+            : $line, $rules->lines);
+        $region = $this->find($this->page(), new PageRules($rules->pageHeight, $lines));
+
+        self::assertNotNull($region);
+        self::assertNotNull($region->amountGrid);
+        $rowRule = array_find($region->amountGrid->rowRules, static fn(array $rule): bool => abs($rule['height'] - 188.3) < 2.0);
+        self::assertSame(4, $rowRule['firstColumn'] ?? null);
+        self::assertCount(30, $region->rowBoundaries, 'a partial rule is no full rule');
+    }
+
+    public function testABorderThatIsNotDrawnBesideATitleIsNotDrawnThereOnly(): void
+    {
+        $rules = $this->rules();
+        $lines = array_map(static fn(RuledLine $line): RuledLine => !$line->isHorizontal && abs($line->position - 907.0) < 4.0
+            ? new RuledLine(false, $line->position, max($line->start, 86.0), max($line->end, 86.0))
+            : $line, $rules->lines);
+        $region = $this->find($this->page(), new PageRules($rules->pageHeight, $lines));
+
+        self::assertNotNull($region);
+        self::assertNotNull($region->amountGrid);
+        self::assertFalse($region->amountGrid->isBorderDrawn(8, 75.0));
+        self::assertTrue($region->amountGrid->isBorderDrawn(8, 300.0));
+        self::assertTrue($region->amountGrid->isBorderDrawn(7, 75.0));
+    }
+
+    public function testAGridThatHoldsAGraphicIsNoTable(): void
+    {
+        $rules = $this->rules();
+        $graphic = new VectorRegion(0, 300.0, 300.0, 500.0, 600.0, 4, $rules->pageHeight);
+
+        self::assertNull($this->find($this->page(), new PageRules($rules->pageHeight, $rules->lines, [$graphic])));
+    }
+
+    public function testADrawingAtAnotherScaleGivesNoGrid(): void
+    {
+        $rules = $this->rules();
+
+        self::assertNull($this->find($this->page(), new PageRules($rules->pageHeight * 1.5, $rules->lines)));
+    }
+
+    private function find(PageFragments $page, PageRules $rules): ?Region
+    {
+        return new AmountGridFinder()->find($page, $rules);
+    }
+
+    private function page(): PageFragments
+    {
+        return LayoutFixture::page('bl-afp-2027-2030-p406');
+    }
+
+    private function rules(): PageRules
+    {
+        return new SvgDrawingReader()->readRuledLines((string) file_get_contents(__DIR__ . '/../../fixtures/svg/bl-afp-2027-2030-page-406.svg'));
+    }
+
+    /**
+     * @param \Closure(RuledLine): bool $isRemoved
+     */
+    private function rulesWithout(\Closure $isRemoved): PageRules
+    {
+        $rules = $this->rules();
+
+        return new PageRules($rules->pageHeight, array_values(array_filter($rules->lines, static fn(RuledLine $line): bool => !$isRemoved($line))));
+    }
+}

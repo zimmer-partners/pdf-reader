@@ -40,7 +40,8 @@ final class AmountPages
         return false;
     }
 
-    private static function isValue(string $word): bool
+    /** Whether the word is one value: a number without letters that is no range of numbers. */
+    public static function isValue(string $word): bool
     {
         return AmountText::isNumberWithoutLetters($word) && preg_match(self::NUMBER_RANGE_PATTERN, $word) !== 1;
     }

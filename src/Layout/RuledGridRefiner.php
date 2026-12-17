@@ -47,20 +47,10 @@ final class RuledGridRefiner
     private const MIN_ROWS_OF_TEXT_BESIDE_RULES = 2;
     /** A rule between rows runs from border to border; an underline or a strike through stays well short of this. */
     private const MIN_SHARE_OF_A_COLUMN_CROSSED_BY_A_ROW_RULE = 0.8;
-    /** An empty stretch this narrow between two rules is a double line, no column. */
-    private const MIN_WIDTH_OF_AN_EMPTY_COLUMN_IN_PIXELS = 20.0;
-    /** A space is at most about this share of the height of its text. */
-    private const SHARE_OF_THE_HEIGHT_OF_A_TRAILING_SPACE = 0.5;
-    /** A rule may lie this far outside the gutter that the text leaves, and text this far beyond a rule. */
-    private const RULE_TOLERANCE_IN_PIXELS = 3.0;
     /** The vertical rule of a gutter is searched at least this wide, also where the text leaves a narrower gutter. */
-    private const MIN_WIDTH_OF_A_GUTTER_SEARCH_IN_PIXELS = 4 * self::RULE_TOLERANCE_IN_PIXELS;
+    private const MIN_WIDTH_OF_A_GUTTER_SEARCH_IN_PIXELS = 4 * GridGeometry::RULE_TOLERANCE_IN_PIXELS;
     /** A rule between rows may lie this far above the first or below the last text of a region of text cells. */
     private const ROW_RULE_MARGIN_IN_PIXELS = 30.0;
-    /** A graphic as large as this share of the grid is a background or a frame, not a picture in a cell. */
-    private const MIN_SHARE_OF_THE_GRID_COVERED_BY_A_BACKGROUND = 0.9;
-    /** A graphic belongs to the grid that holds at least this share of its area. */
-    private const MIN_SHARE_OF_A_GRAPHIC_INSIDE_ITS_GRID = 0.5;
 
     private readonly NumericShare $numericShare;
     private readonly RowStartAlignment $rowAlignment;
@@ -158,14 +148,14 @@ final class RuledGridRefiner
             $fragments = array_merge(...array_slice($rows, $firstRow, $lastRow - $firstRow + 1));
             \assert($fragments !== []);
             $edges = $this->findColumnEdges($rules, $top, $bottom, $fragments);
-            $columns = $this->buildColumns($edges, $fragments);
+            $columns = GridGeometry::buildColumns($edges, $fragments);
 
             if ($columns === [] || !$this->haveTheSameRightEdges($columns, $gridAbove->columns)
-                || $this->holdsAGraphic($graphics, $edges, $top, $bottom) || $this->holdsTextAcrossRules($edges, $fragments)) {
+                || GridGeometry::holdsAGraphic($graphics, $edges, $top, $bottom) || $this->holdsTextAcrossRules($edges, $fragments)) {
                 continue;
             }
 
-            $rowBoundaries = $this->findRowRules($rules, $columns, $top - self::RULE_TOLERANCE_IN_PIXELS, $bottom + self::RULE_TOLERANCE_IN_PIXELS);
+            $rowBoundaries = $this->findRowRules($rules, $columns, $top - GridGeometry::RULE_TOLERANCE_IN_PIXELS, $bottom + GridGeometry::RULE_TOLERANCE_IN_PIXELS);
 
             return new RuledGrid($firstRow, $lastRow, $this->findTopOf($rows[$firstRow]), $this->findBottomOf($rows[$lastRow]), $columns, $rowBoundaries);
         }
@@ -180,7 +170,7 @@ final class RuledGridRefiner
     private function haveTheSameRightEdges(array $columns, array $others): bool
     {
         return count($columns) === count($others)
-            && array_all($columns, static fn(array $column, int $index): bool => abs($column['right'] - $others[$index]['right']) <= self::RULE_TOLERANCE_IN_PIXELS);
+            && array_all($columns, static fn(array $column, int $index): bool => abs($column['right'] - $others[$index]['right']) <= GridGeometry::RULE_TOLERANCE_IN_PIXELS);
     }
 
     /**
@@ -228,13 +218,13 @@ final class RuledGridRefiner
         \assert($gridRows !== []);
         $fragments = array_merge(...$gridRows);
         $edges = $this->findColumnEdges($rules, $top, $bottom, $fragments);
-        $columns = $this->buildColumns($edges, $fragments);
+        $columns = GridGeometry::buildColumns($edges, $fragments);
 
-        if (count($columns) < 2 || $this->isDataGrid($columns) || $this->holdsAGraphic($graphics, $edges, $top, $bottom) || $this->holdsTextAcrossRules($edges, $fragments)) {
+        if (count($columns) < 2 || $this->isDataGrid($columns) || GridGeometry::holdsAGraphic($graphics, $edges, $top, $bottom) || $this->holdsTextAcrossRules($edges, $fragments)) {
             return null;
         }
 
-        $rowBoundaries = $this->findRowRules($rules, $columns, $top - self::RULE_TOLERANCE_IN_PIXELS, $bottom + self::RULE_TOLERANCE_IN_PIXELS);
+        $rowBoundaries = $this->findRowRules($rules, $columns, $top - GridGeometry::RULE_TOLERANCE_IN_PIXELS, $bottom + GridGeometry::RULE_TOLERANCE_IN_PIXELS);
         $candidate = new ColumnCandidate($firstRow, array_slice(array_column($columns, 'left'), 1), $gridRows);
 
         return $this->areCellsOfText($candidate, $columns, $rowBoundaries)
@@ -266,8 +256,8 @@ final class RuledGridRefiner
     {
         return count($candidate->rows) >= self::MIN_ROWS_OF_TEXT_BESIDE_RULES
             && $this->holdsARowWithTextInTwoColumns(array_merge(...$candidate->rows), $columns, $rowBoundaries)
-            && $this->numericShare->measure($candidate, self::RULE_TOLERANCE_IN_PIXELS) < NumericShare::MIN_SHARE_OF_A_TABLE_OF_AMOUNTS
-            && (count($rowBoundaries) >= self::MIN_ROW_RULES || $this->rowAlignment->isAligned($candidate, self::RULE_TOLERANCE_IN_PIXELS));
+            && $this->numericShare->measure($candidate, GridGeometry::RULE_TOLERANCE_IN_PIXELS) < NumericShare::MIN_SHARE_OF_A_TABLE_OF_AMOUNTS
+            && (count($rowBoundaries) >= self::MIN_ROW_RULES || $this->rowAlignment->isAligned($candidate, GridGeometry::RULE_TOLERANCE_IN_PIXELS));
     }
 
     private function isCandidate(Region $region): bool
@@ -302,13 +292,13 @@ final class RuledGridRefiner
         $fragments = array_merge(...$gridRows);
         \assert($fragments !== []);
         $edges = $this->findColumnEdges($rules, $top, $bottom, $fragments);
-        $columns = $this->buildColumns($edges, $fragments);
+        $columns = GridGeometry::buildColumns($edges, $fragments);
 
-        if (count($columns) < 2 || $this->holdsAGraphic($graphics, $edges, $top, $bottom) || ($this->holdsTextAcrossRules($edges, $fragments) && !$this->isDataGrid($columns))) {
+        if (count($columns) < 2 || GridGeometry::holdsAGraphic($graphics, $edges, $top, $bottom) || ($this->holdsTextAcrossRules($edges, $fragments) && !$this->isDataGrid($columns))) {
             return null;
         }
 
-        $rowBoundaries = $this->findRowRules($rules, $columns, $top - self::RULE_TOLERANCE_IN_PIXELS, $bottom + self::RULE_TOLERANCE_IN_PIXELS);
+        $rowBoundaries = $this->findRowRules($rules, $columns, $top - GridGeometry::RULE_TOLERANCE_IN_PIXELS, $bottom + GridGeometry::RULE_TOLERANCE_IN_PIXELS);
 
         if (count($rowBoundaries) < self::MIN_ROW_RULES || !$this->holdsARowWithTextInTwoColumns($fragments, $columns, $rowBoundaries)) {
             return null;
@@ -374,20 +364,6 @@ final class RuledGridRefiner
     }
 
     /**
-     * @param list<VectorRegion>    $graphics
-     * @param non-empty-list<float> $edges    of the columns of the grid, from left to right
-     */
-    private function holdsAGraphic(array $graphics, array $edges, float $top, float $bottom): bool
-    {
-        $left = $edges[0];
-        $right = $edges[count($edges) - 1];
-        $gridArea = ($right - $left) * ($bottom - $top);
-
-        return array_any($graphics, static fn(VectorRegion $graphic): bool => $graphic->area() < self::MIN_SHARE_OF_THE_GRID_COVERED_BY_A_BACKGROUND * $gridArea
-            && $graphic->overlapWith($top, $left, $bottom, $right) >= self::MIN_SHARE_OF_A_GRAPHIC_INSIDE_ITS_GRID * $graphic->area());
-    }
-
-    /**
      * The height that a vertical rule in every gutter of the region has in common: the rule of each gutter must cover
      * at least 0.6 of the region.
      *
@@ -399,8 +375,8 @@ final class RuledGridRefiner
         $bottom = INF;
 
         for ($index = 1; $index < count($region->columns); ++$index) {
-            $from = $region->columns[$index - 1]['right'] - self::RULE_TOLERANCE_IN_PIXELS;
-            $to = $region->columns[$index]['left'] + self::RULE_TOLERANCE_IN_PIXELS;
+            $from = $region->columns[$index - 1]['right'] - GridGeometry::RULE_TOLERANCE_IN_PIXELS;
+            $to = $region->columns[$index]['left'] + GridGeometry::RULE_TOLERANCE_IN_PIXELS;
             $stretch = $this->findLongestStretchIn($rules, min($from, $to - self::MIN_WIDTH_OF_A_GUTTER_SEARCH_IN_PIXELS), $to, $region);
 
             if ($stretch === null || MergedRules::measureCover([$stretch], $region->top, $region->bottom) < self::MIN_SHARE_OF_HEIGHT_COVERED_BY_A_RULE * ($region->bottom - $region->top)) {
@@ -461,50 +437,15 @@ final class RuledGridRefiner
         $textLeft = min(array_map(static fn(TextFragment $fragment): float => $fragment->left, $fragments));
         $textRight = max(array_map(static fn(TextFragment $fragment): float => $fragment->right, $fragments));
 
-        if ($edges === [] || $edges[0] > $textLeft + self::RULE_TOLERANCE_IN_PIXELS) {
+        if ($edges === [] || $edges[0] > $textLeft + GridGeometry::RULE_TOLERANCE_IN_PIXELS) {
             array_unshift($edges, $textLeft);
         }
 
-        if ($edges[count($edges) - 1] < $textRight - self::RULE_TOLERANCE_IN_PIXELS) {
+        if ($edges[count($edges) - 1] < $textRight - GridGeometry::RULE_TOLERANCE_IN_PIXELS) {
             $edges[] = $textRight;
         }
 
         return $edges;
-    }
-
-    /**
-     * The columns between the edges; an empty one stays a column (a cell that is empty in every row), unless it is so
-     * narrow that two lines of one border made it. A piece of text belongs to the column that holds its middle; where a
-     * column starts is measured on the pieces within it only (one that spans a rule starts in the column left of it).
-     *
-     * @param non-empty-list<float>        $edges
-     * @param non-empty-list<TextFragment> $fragments
-     *
-     * @return list<array{left: float, right: float}>
-     */
-    private function buildColumns(array $edges, array $fragments): array
-    {
-        $leftsOfText = [];
-
-        foreach ($fragments as $fragment) {
-            $column = $this->findColumnAt(($fragment->left + $fragment->right) / 2, $edges);
-
-            if ($column !== null && $fragment->left >= $edges[$column] - self::RULE_TOLERANCE_IN_PIXELS) {
-                $leftsOfText[$column] = min($leftsOfText[$column] ?? INF, $fragment->left);
-            }
-        }
-
-        $columns = [];
-
-        for ($column = 0; $column < count($edges) - 1; ++$column) {
-            if (!isset($leftsOfText[$column]) && $edges[$column + 1] - $edges[$column] < self::MIN_WIDTH_OF_AN_EMPTY_COLUMN_IN_PIXELS) {
-                continue;
-            }
-
-            $columns[] = ['left' => $leftsOfText[$column] ?? $edges[$column], 'right' => $edges[$column + 1]];
-        }
-
-        return $columns;
     }
 
     /**
@@ -516,14 +457,11 @@ final class RuledGridRefiner
     private function holdsTextAcrossRules(array $edges, array $fragments): bool
     {
         return array_any($fragments, function (TextFragment $fragment) use ($edges): bool {
-            $column = $this->findColumnAt(($fragment->left + $fragment->right) / 2, $edges);
-
-            // pdftohtml counts a space at the end of a fragment into its width; it may reach over a rule.
-            $trailingSpace = $fragment->spaceAfter ? self::SHARE_OF_THE_HEIGHT_OF_A_TRAILING_SPACE * $fragment->height : 0.0;
+            $column = GridGeometry::findColumnAt(($fragment->left + $fragment->right) / 2, $edges);
 
             return $column === null
-                || $fragment->left < $edges[$column] - self::RULE_TOLERANCE_IN_PIXELS
-                || $fragment->right - $trailingSpace > $edges[$column + 1] + self::RULE_TOLERANCE_IN_PIXELS;
+                || $fragment->left < $edges[$column] - GridGeometry::RULE_TOLERANCE_IN_PIXELS
+                || GridGeometry::findRightEndOfText($fragment) > $edges[$column + 1] + GridGeometry::RULE_TOLERANCE_IN_PIXELS;
         });
     }
 
@@ -539,20 +477,6 @@ final class RuledGridRefiner
         }
 
         return false;
-    }
-
-    /**
-     * @param non-empty-list<float> $edges
-     */
-    private function findColumnAt(float $x, array $edges): ?int
-    {
-        for ($column = 0; $column < count($edges) - 1; ++$column) {
-            if ($this->isBetween($x, $edges[$column], $edges[$column + 1])) {
-                return $column;
-            }
-        }
-
-        return null;
     }
 
     /**

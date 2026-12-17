@@ -23,6 +23,7 @@ final readonly class Region
      * @param bool $continuesGridAbove whether it is a box at the top of a page with the column rules of the grid at the end
      *                                 of the page before: a cell cut by the page break goes on in it
      * @param bool $isOnlyContinuation whether the box is no grid of its own: it is a table only when it follows the grid above
+     * @param AmountGrid|null $amountGrid the drawn grid of a region of kind AmountGrid
      */
     public function __construct(
         public float $top,
@@ -37,6 +38,7 @@ final readonly class Region
         public bool $isRuledGrid = false,
         public bool $continuesGridAbove = false,
         public bool $isOnlyContinuation = false,
+        public ?AmountGrid $amountGrid = null,
     ) {}
 
     public function asContinuationOfTheGridAbove(): self
