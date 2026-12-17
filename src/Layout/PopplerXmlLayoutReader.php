@@ -445,7 +445,7 @@ final class PopplerXmlLayoutReader
      * marker, continues the run, every other fragment starts a new one. The text of the line is the texts of the runs,
      * separated by single spaces. A number that starts at the left edge of a column of text cells starts a cell of its
      * own (the paragraph number of a synopsis), it is no footnote marker of the word before it. In a grid of amounts the
-     * text of another column starts a run of its own, also when it touches the one before.
+     * text of another cell starts a run of its own, also when it touches the one before.
      *
      * @param non-empty-list<TextFragment> $row
      * @param Region|null                  $cells the region of cells the row lies in
@@ -466,7 +466,7 @@ final class PopplerXmlLayoutReader
             $piece = $isMarker ? $this->encodedMarkers($fragment->text) : $fragment->text;
 
             // A marker belongs to the word before it, even when pdftohtml leaves a gap.
-            if ($previous === null || (!$isMarker && ($fragment->isMarginReference || !$this->touch($previous, $fragment) || $this->liesInAnotherColumn($previous, $fragment, $cells)))) {
+            if ($previous === null || (!$isMarker && ($fragment->isMarginReference || !$this->touch($previous, $fragment) || $this->liesBeyondABorder($previous, $fragment, $cells)))) {
                 $runs[] = ['text' => $piece, 'left' => $fragment->left, 'right' => $fragment->right, 'bold' => $fragment->bold, 'italic' => $fragment->italic, 'isMarginReference' => $fragment->isMarginReference, 'parts' => [new EmphasisPart($piece, $fragment->bold, $fragment->italic)]];
             } else {
                 $last = array_key_last($runs);
@@ -531,18 +531,20 @@ final class PopplerXmlLayoutReader
         return null;
     }
 
-    private function liesInAnotherColumn(TextFragment $previous, TextFragment $next, ?Region $cells): bool
+    /**
+     * Whether a drawn border of a grid of amounts lies between the middles of the two texts.
+     */
+    private function liesBeyondABorder(TextFragment $previous, TextFragment $next, ?Region $cells): bool
     {
-        if ($cells === null || $cells->amountGrid === null) {
+        $grid = $cells?->amountGrid;
+
+        if ($grid === null) {
             return false;
         }
 
-        $columnOf = static fn(TextFragment $fragment): int => count(array_filter(
-            $cells->amountGrid->columns,
-            static fn(array $column): bool => $column['right'] < ($fragment->left + $fragment->right) / 2,
-        ));
-
-        return $columnOf($previous) !== $columnOf($next);
+        return array_any(array_keys($grid->borders), static fn(int $column): bool => $grid->columns[$column]['right'] > ($previous->left + $previous->right) / 2
+            && $grid->columns[$column]['right'] < ($next->left + $next->right) / 2
+            && $grid->isBorderDrawn($column, $next->centerHeight()));
     }
 
     /**

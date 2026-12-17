@@ -39,6 +39,25 @@ final readonly class MergedRules
     }
 
     /**
+     * The same lines without the vertical stretches shorter than $minLength: strokes of letters drawn as outlines, not
+     * borders.
+     */
+    public function withoutShortVerticals(float $minLength): self
+    {
+        $verticals = [];
+
+        foreach ($this->verticals as $vertical) {
+            $stretches = array_values(array_filter($vertical['stretches'], static fn(array $stretch): bool => $stretch[1] - $stretch[0] >= $minLength));
+
+            if ($stretches !== []) {
+                $verticals[] = ['position' => $vertical['position'], 'stretches' => $stretches];
+            }
+        }
+
+        return new self($verticals, $this->horizontals);
+    }
+
+    /**
      * How much of the stretch from $start to $end the line covers.
      *
      * @param list<array{float, float}> $stretches

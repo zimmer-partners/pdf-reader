@@ -10,6 +10,9 @@ namespace PdfReader\Layout;
  * fragment is cut at the word that starts nearest to the left edge of the text right of the rule. Where a word starts
  * is estimated from its place among the characters; a fragment without a word near that edge stays whole.
  *
+ * A grid of amounts is cut at the drawn borders of its cells: at the gap between two words that lies nearest to the rule,
+ * where the word before ends (amounts are right-aligned) or the word after starts.
+ *
  * @internal Helper of the layout reader, not part of the public API.
  */
 final class GridCellFragments
@@ -37,14 +40,26 @@ final class GridCellFragments
         foreach ($page->fragments as $fragment) {
             $grid = array_find($grids, static fn(Region $region): bool => $fragment->centerHeight() >= $region->top && $fragment->centerHeight() <= $region->bottom);
 
-            array_push($fragments, ...($grid === null ? [$fragment] : self::cutAtRules($fragment, $grid, $verticals)));
+            array_push($fragments, ...($grid === null ? [$fragment] : self::cutAtRules($fragment, $grid, $grid->amountGrid === null ? $verticals : self::bordersOf($grid->amountGrid))));
         }
 
         return new PageFragments($page->width, $page->height, $fragments);
     }
 
     /**
-     * @param list<array{position: float, stretches: non-empty-list<array{float, float}>}> $verticals from left to right
+     * @return list<array{position: float, stretches: list<array{float, float}>}> from left to right
+     */
+    private static function bordersOf(AmountGrid $grid): array
+    {
+        return array_map(
+            static fn(int $column, array $stretches): array => ['position' => $grid->columns[$column]['right'], 'stretches' => $stretches],
+            array_keys($grid->borders),
+            $grid->borders,
+        );
+    }
+
+    /**
+     * @param list<array{position: float, stretches: list<array{float, float}>}> $verticals from left to right
      *
      * @return non-empty-list<TextFragment>
      */
@@ -57,8 +72,7 @@ final class GridCellFragments
                 continue;
             }
 
-            $column = array_find($grid->columns, static fn(array $column): bool => $column['left'] >= $rule['position'] - self::TEXT_BESIDE_A_RULE_IN_PIXELS);
-            $halves = $column === null ? null : self::cutNear($fragment, $column['left']);
+            $halves = $grid->amountGrid === null ? self::cutAtColumnRightOf($rule['position'], $fragment, $grid) : self::cutNear($fragment, $rule['position'], endsCount: true);
 
             if ($halves !== null) {
                 [$pieces[], $fragment] = $halves;
@@ -69,7 +83,17 @@ final class GridCellFragments
     }
 
     /**
-     * @param array{position: float, stretches: non-empty-list<array{float, float}>} $rule
+     * @return array{TextFragment, TextFragment}|null
+     */
+    private static function cutAtColumnRightOf(float $rule, TextFragment $fragment, Region $grid): ?array
+    {
+        $column = array_find($grid->columns, static fn(array $column): bool => $column['left'] >= $rule - self::TEXT_BESIDE_A_RULE_IN_PIXELS);
+
+        return $column === null ? null : self::cutNear($fragment, $column['left']);
+    }
+
+    /**
+     * @param array{position: float, stretches: list<array{float, float}>} $rule
      */
     private static function runsThrough(array $rule, TextFragment $fragment): bool
     {
@@ -79,10 +103,13 @@ final class GridCellFragments
     }
 
     /**
+     * @param bool $endsCount whether the end of the text before the cut may be what lies near $x (a rule), not only the
+     *                        start of the word after it
+     *
      * @return array{TextFragment, TextFragment}|null the text left of the word that starts nearest to $x and the text
      *                                                from that word on, which starts at $x; null without a word near $x
      */
-    private static function cutNear(TextFragment $fragment, float $x): ?array
+    private static function cutNear(TextFragment $fragment, float $x, bool $endsCount = false): ?array
     {
         $words = explode(' ', $fragment->text);
         $widthOfCharacter = ($fragment->right - $fragment->left) / max(1, mb_strlen($fragment->text));
@@ -92,7 +119,8 @@ final class GridCellFragments
 
         for ($index = 1; $index < count($words); ++$index) {
             $charactersBefore += mb_strlen($words[$index - 1]) + 1;
-            $error = abs($fragment->left + $charactersBefore * $widthOfCharacter - $x);
+            $start = $fragment->left + $charactersBefore * $widthOfCharacter;
+            $error = $endsCount ? min(abs($start - $x), abs($start - $widthOfCharacter - $x)) : abs($start - $x);
 
             if ($error <= $smallestError) {
                 $smallestError = $error;
@@ -107,7 +135,7 @@ final class GridCellFragments
         $textBefore = implode(' ', array_slice($words, 0, $cutAt));
 
         return [
-            self::partOf($fragment, $textBefore, $fragment->spaceBefore, true, $fragment->left, $fragment->left + mb_strlen($textBefore) * $widthOfCharacter),
+            self::partOf($fragment, $textBefore, $fragment->spaceBefore, true, $fragment->left, $endsCount ? min($x, $fragment->left + mb_strlen($textBefore) * $widthOfCharacter) : $fragment->left + mb_strlen($textBefore) * $widthOfCharacter),
             self::partOf($fragment, implode(' ', array_slice($words, $cutAt)), true, $fragment->spaceAfter, $x, $fragment->right),
         ];
     }

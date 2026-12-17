@@ -41,6 +41,13 @@ Besides the pages drawn today, pages with at least 10 amounts. On bl-afp that is
 
 Otherwise the page is read exactly as today.
 
+Found on the real pages while building the finder (bl-afp):
+
+- Every column must be at least 20 px wide. The charts of schedules ("PROJEKTE", 26 columns of 11 to 14 px) are drawn like grids and are no tables of amounts.
+- Only vertical lines of at least 20 px are borders: bold text drawn as outlines has short vertical strokes (PDF page 435).
+- A title that stands alone between two row rules, starts in the first column and holds no value runs over the borders there: the band of a group heading paints over them (PDF pages 420 to 430).
+- Joined texts are cut at the rule, at the gap between words that lies nearest to it: the start of the column estimated from the text is wrong where most cells of a column are joined (PDF page 436).
+
 ### 3. How the table is built
 
 A new stage before the table stages of today; new classes are `@internal`.
