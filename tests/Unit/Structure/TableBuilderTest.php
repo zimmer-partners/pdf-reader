@@ -380,6 +380,27 @@ final class TableBuilderTest extends TestCase
         ]));
     }
 
+    public function testRefusesLinesOfTextWithAMarginGlossWhenTheyEndInAHyphen(): void
+    {
+        // bs-fkom 2027 p14: the text goes on over a hyphen ("be-" / "trägt"), the margin gloss stands beside it.
+        self::assertNull($this->builder()->build([
+            $this->row([['Der vom Regierungsrat budgetierte Saldo der Investitionsrechnung be-', 128.0, 659.0], ['steigende', 751.0, 808.0]]),
+            $this->row([['trägt 513.2 Mio. Franken. Bei einem Selbstfinanzierungsgrad von 58.4%', 128.0, 664.0], ['Nettoschulden', 725.0, 807.0]]),
+            $this->row([['Die Nettoschuldenquote – definiert als Verhältnis der Nettoschulden des', 128.0, 660.0], ['Nettoschuldenquote', 700.0, 808.0]]),
+            $this->row([['Kantons zum Bruttoinlandprodukt der Schweiz – steigt um 0.3 Promille.', 128.0, 659.0], ['steigt um 0.3‰', 740.0, 808.0]]),
+        ]));
+    }
+
+    public function testKeepsAFieldTableWhoseFirstColumnHoldsShortLabelsEvenWhenItsTextEndsInAHyphen(): void
+    {
+        // bs-budget 2027 p320: "ANTRAG" | "BEGRÜNDUNG" with the long text beside them, cut at the end of its lines.
+        self::assertNotNull($this->builder()->build([
+            $this->row([['ANTRAG', 94.0, 150.0], ['Erhöhung um Fr. 57’000, Volksschulen, Transferaufwand', 300.0, 780.0]]),
+            $this->row([['BEGRÜNDUNG', 94.0, 190.0], ['Das Pilotprojekt hat aufgezeigt, wie wichtig die Sensibilisierung für das Thema ist, die Be-', 300.0, 800.0]]),
+            $this->row([['STELLUNGNAHME', 94.0, 210.0], ['troffenen Jugendlichen helfen wir mit einem Angebot, das ausgebaut wird, sodass sie ge-', 300.0, 800.0]]),
+        ]));
+    }
+
     public function testRefusesLinesOfWhichFewerThanSixtyPercentAreTabular(): void
     {
         self::assertNull($this->builder()->build([

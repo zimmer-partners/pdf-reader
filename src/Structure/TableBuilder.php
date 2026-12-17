@@ -773,7 +773,10 @@ final class TableBuilder
                 ++$neighbours;
 
                 if ($above->text !== $below->text && !SentenceEnd::isAt($above->text) && preg_match('/^\p{Ll}/u', $below->text) === 1) {
-                    ++$continuations;
+                    // A word cut at the end of the line is the surest sign that the text goes on, unless the first column
+                    // holds short labels ("ANTRAG" | "BEGRÜNDUNG"): then the text beside them is the value of a field.
+                    $isCut = preg_match('/\p{L}-$/u', $above->text) === 1 && $this->meanLength($bodyRows, $columns[0]) > self::MAX_MEAN_LENGTH_OF_SHORT_CELLS;
+                    $continuations += $isCut ? self::MIN_SENTENCE_CONTINUATIONS : 1;
                 }
             }
 
