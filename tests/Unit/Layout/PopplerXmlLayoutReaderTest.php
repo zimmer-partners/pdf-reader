@@ -229,11 +229,13 @@ final class PopplerXmlLayoutReaderTest extends TestCase
             <text top="806" left="89" width="66" height="15" font="112">wiisscchheennssuum</text>
             <text top="806" left="145" width="21" height="15" font="112">mm</text>
             <text top="806" left="155" width="17" height="15" font="112">mee</text>
+            <text top="315" left="82" width="8" height="15" font="112">B</text>
+            <text top="315" left="82" width="118" height="15" font="112">Beesscchhlloosssseennee  PPrroojjeekkttee</text>
             XML));
 
         $texts = array_map(static fn(LayoutLine $line): string => $line->text, $layout->pages[0]->lines);
 
-        self::assertSame(['Zwischensumme 280.87 322.68 353.59'], $texts);
+        self::assertSame(['Beschlossene Projekte', 'Zwischensumme 280.87 322.68 353.59'], $texts);
     }
 
     public function testRepeatedCharactersThatAreNoDoubledTextStayAsTheyAre(): void

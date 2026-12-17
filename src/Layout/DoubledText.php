@@ -20,6 +20,8 @@ final class DoubledText
     private const float MAX_GAP_BETWEEN_PIECES_IN_PIXELS = 1.5;
     /** The pieces of a text are at most this far apart in height. */
     private const float MAX_SHIFT_BETWEEN_PIECES_IN_PIXELS = 2.0;
+    /** Pieces as short as this belong to a chain whatever they are made of: the cut can fall inside a pair. */
+    private const int MAX_CHARACTERS_OF_A_SHORT_PIECE = 2;
     /** A piece that may belong to a doubled text has at least this share of its characters in pairs. */
     private const float MIN_SHARE_OF_CHARACTERS_IN_PAIRS = 0.5;
 
@@ -109,8 +111,9 @@ final class DoubledText
         $characters = preg_replace('/\s+/u', '', $text) ?? '';
         $length = mb_strlen($characters);
 
-        if ($length < 2) {
-            return false;
+        // A piece of one or two characters can be half of a pair ("B" beside "Beess...").
+        if ($length <= self::MAX_CHARACTERS_OF_A_SHORT_PIECE) {
+            return true;
         }
 
         $inPairs = preg_match_all('/(.)\1/u', $characters);
