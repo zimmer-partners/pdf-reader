@@ -47,6 +47,8 @@ Single pages cut out of the recorded `pdftohtml -xml` layouts of the corpus (`te
 | `layout/columns/bl-afp-2027-2030-p406.xml` | same document, page 406 (landscape, a ruled table of expenditure approvals in 13 columns, amounts and empty year columns; the column analysis finds no band) |
 | `svg/bl-afp-2027-2030-page-406.svg` | drawing of page 406 of the same document (the drawn grid of the table above); the glyphs are removed; poppler 26.10 |
 | `svg/bl-afp-2027-2030-page-405.svg` | drawing of page 405 of the same document (the grid of the table of `layout/columns/bl-afp-2027-2030-p405.xml`, texts written over two cells such as "2022-1898 BL digital+ AB 2"); the glyphs are removed; poppler 26.10 |
+| `layout/columns/bl-afp-2027-2030-p8.xml` | same document, page 8 (portrait; three ruled tables of the budget summary with 9 columns of amounts, two header lines each) |
+| `svg/bl-afp-2027-2030-page-8.svg` | drawing of page 8 of the same document (the three grids of the tables above, text drawn as outlines stays as paths); the glyphs are removed; poppler 26.10 |
 | `layout/columns/bs-budget-2027-p337.xml` | budget 2027 of the canton Basel-Stadt (media.bs.ch), page 337 (investment table: id, name, status, date and four amounts per row) |
 | `layout/columns/bs-fkom-budget-2027-p7.xml` | report of the Finanzkommission on the budget 2027 (grosserrat.bs.ch), page 7 (one large table) |
 | `layout/columns/efd-oecd-qa-2023-04-p1.xml` | questions and answers of the Swiss Federal Finance Department on the OECD tax project (admin.ch), page 1 (one column) |

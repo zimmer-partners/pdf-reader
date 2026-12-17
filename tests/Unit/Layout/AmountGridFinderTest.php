@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Layout;
 
 use PdfReader\Layout\AmountGridFinder;
+use PdfReader\Layout\AmountPages;
 use PdfReader\Layout\GridCellFragments;
 use PdfReader\Layout\PageFragments;
 use PdfReader\Layout\PageRules;
@@ -47,14 +48,6 @@ final class AmountGridFinderTest extends TestCase
         self::assertSame(809.0, round($region->rowBoundaries[30]));
         self::assertNotNull($region->amountGrid);
         self::assertSame(array_fill(0, 31, 0), array_column($region->amountGrid->rowRules, 'firstColumn'));
-    }
-
-    public function testAGridOfElevenColumnsIsLeftAlone(): void
-    {
-        $rules = $this->rulesWithout(static fn(RuledLine $line): bool => !$line->isHorizontal
-            && (abs($line->position - 907.0) < 4.0 || abs($line->position - 979.3) < 4.0));
-
-        self::assertNull($this->find($this->page(), $rules));
     }
 
     public function testTwoValuesInOneCellWithoutARuleAreNoGrid(): void
@@ -250,9 +243,32 @@ final class AmountGridFinderTest extends TestCase
         self::assertNull($this->find($this->page(), new PageRules($rules->pageHeight * 1.5, $rules->lines)));
     }
 
+    public function testEveryCompleteGridOfAPageBecomesARegionOfItsOwn(): void
+    {
+        $regions = new AmountGridFinder()->findAll(LayoutFixture::page('bl-afp-2027-2030-p8'), $this->rulesOfPage8());
+
+        self::assertGreaterThanOrEqual(2, count($regions));
+        self::assertCount(9, $regions[0]->columns);
+        self::assertSame(array_fill(0, count($regions), RegionKind::AmountGrid), array_map(static fn(Region $region): RegionKind => $region->kind, $regions));
+        self::assertLessThan($regions[1]->top, $regions[0]->bottom);
+    }
+
+    public function testAGridWithoutColumnsOfValuesIsNoTableOfAmounts(): void
+    {
+        $page = LayoutFixture::page('bl-afp-2027-2030-p8');
+        $texts = array_values(array_filter($page->fragments, static fn(TextFragment $fragment): bool => !AmountPages::isValue($fragment->text)));
+
+        self::assertSame([], new AmountGridFinder()->findAll(new PageFragments($page->width, $page->height, $texts), $this->rulesOfPage8()));
+    }
+
+    private function rulesOfPage8(): PageRules
+    {
+        return new SvgDrawingReader()->readRuledLines((string) file_get_contents(__DIR__ . '/../../fixtures/svg/bl-afp-2027-2030-page-8.svg'));
+    }
+
     private function find(PageFragments $page, PageRules $rules): ?Region
     {
-        return new AmountGridFinder()->find($page, $rules);
+        return new AmountGridFinder()->findAll($page, $rules)[0] ?? null;
     }
 
     private function page(): PageFragments

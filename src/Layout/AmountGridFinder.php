@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace PdfReader\Layout;
 
+use PdfReader\Document\FootnoteMarker;
+
 /**
- * Finds the complete drawn grid of a wide table of amounts: its vertical rules separate at least MIN_COLUMNS columns,
- * each wide enough for an amount (the narrow ones of a time axis make a chart), horizontal rules separate its rows, and
+ * Finds the complete drawn grids of the tables of amounts on a page: their vertical rules separate at least MIN_COLUMNS
+ * columns, at least two of them columns of values, each wide enough for an amount (the narrow ones of a time axis make a chart), horizontal rules separate its rows, and
  * after cutting the text at the rules no cell holds two values beside each other. A title that stands alone in its row
  * runs over the borders under its band (they are painted over there).
  * Such a grid gives the cells; on any other page the reading stays as it is. The caller does not ask for pages that are
@@ -16,8 +18,13 @@ namespace PdfReader\Layout;
  */
 final class AmountGridFinder
 {
-    /** Stage 1 only: narrower grids are still read by the reading of the columns. */
-    private const int MIN_COLUMNS = 12;
+    /** A label and two columns of values. */
+    private const int MIN_COLUMNS = 3;
+    /** A table of amounts has at least this many columns of values; a grid of text (a synopsis) has none or one. */
+    private const int MIN_COLUMNS_OF_VALUES = 2;
+    /** A column holds values when at least this share of the texts in its cells is nothing but values. */
+    private const float MIN_SHARE_OF_VALUES_IN_A_COLUMN_OF_VALUES = 0.6;
+    private const int MIN_VALUES_IN_A_COLUMN_OF_VALUES = 2;
     private const int MIN_ROW_RULES = 2;
     /** The vertical rules of one grid share their top and bottom within this. */
     private const float SAME_END_TOLERANCE_IN_PIXELS = 4.0;
@@ -39,23 +46,38 @@ final class AmountGridFinder
     private const float MAX_SHARE_OF_THE_LINE_HEIGHT_OF_A_NOTE_NUMBER = 0.85;
 
     /**
-     * @return Region|null the region of kind AmountGrid, with the heights of the full rules as row boundaries
+     * @return list<Region> the regions of kind AmountGrid, with the heights of the full rules as row boundaries, from top to
+     *                      bottom; no two share a row
      */
-    public function find(PageFragments $page, PageRules $rules): ?Region
+    public function findAll(PageFragments $page, PageRules $rules): array
     {
         if (abs($rules->pageHeight - $page->height) > PageRules::MAX_SHARE_OF_HEIGHT_DIFFERENCE_TO_THE_TEXT * $page->height) {
-            return null;
+            return [];
         }
 
         $merged = MergedRules::of($rules->lines)->withoutShortVerticals(self::MIN_LENGTH_OF_A_COLUMN_RULE_IN_PIXELS);
-        $extent = $this->findTallestStretch($merged);
+        $grids = [];
 
-        if ($extent === null) {
-            return null;
+        while (($stretch = $this->findTallestStretch($merged)) !== null) {
+            $found = $this->findGridAround($page, $merged, $rules, $stretch);
+            $merged = $merged->withoutVerticalsBetween(min($stretch[0], $found->top ?? INF), max($stretch[1], $found->bottom ?? -INF));
+
+            if ($found !== null && !array_any($grids, static fn(Region $grid): bool => $found->firstRow < $grid->firstRow + $grid->rowCount && $grid->firstRow < $found->firstRow + $found->rowCount)) {
+                $grids[] = $found;
+            }
         }
 
-        $extent = [$extent[0], $this->limitToTheLowestRowRule($merged, $extent)];
+        usort($grids, static fn(Region $a, Region $b): int => $a->firstRow <=> $b->firstRow);
 
+        return $grids;
+    }
+
+    /**
+     * @param array{float, float} $stretch top and bottom of the vertical rule that the grid grows from
+     */
+    private function findGridAround(PageFragments $page, MergedRules $merged, PageRules $rules, array $stretch): ?Region
+    {
+        $extent = [$stretch[0], $this->limitToTheLowestRowRule($merged, $stretch)];
         $extended = $this->extendOverGapsInTheBorders($merged, $extent[0], $extent[1]);
         $extended = [$extended[0], $this->limitToTheLowestRowRule($merged, $extended)];
 
@@ -422,8 +444,13 @@ final class AmountGridFinder
         $grid = $region->amountGrid;
         \assert($grid !== null);
         $right = $region->columns[count($region->columns) - 1]['right'];
+        $rows = FragmentRows::of(GridCellFragments::cut($page, [$region], $rules)->fragments);
 
-        foreach (FragmentRows::of(GridCellFragments::cut($page, [$region], $rules)->fragments) as $row) {
+        if (!$this->holdsColumnsOfValues($rows, $region)) {
+            return false;
+        }
+
+        foreach ($rows as $row) {
             $inTheGrid = array_values(array_filter($row, fn(TextFragment $fragment): bool => $this->isBetween($fragment->centerHeight(), $region->top, $region->bottom)
                 && $this->isBetween(($fragment->left + $fragment->right) / 2, $region->columns[0]['left'] - GridGeometry::RULE_TOLERANCE_IN_PIXELS, $right)));
 
@@ -434,6 +461,42 @@ final class AmountGridFinder
         }
 
         return true;
+    }
+
+    /**
+     * A table of amounts has columns of values; the synopses and the other grids of text that the drawn rules make do not.
+     *
+     * @param list<non-empty-list<TextFragment>> $rows the rows of the page, the texts cut at the rules
+     */
+    private function holdsColumnsOfValues(array $rows, Region $region): bool
+    {
+        /** @var array<int, array{all: int, values: int}> $texts */
+        $texts = array_fill(0, count($region->columns), ['all' => 0, 'values' => 0]);
+
+        foreach (array_merge(...$rows) as $fragment) {
+            $column = GridGeometry::findColumnAt(($fragment->left + $fragment->right) / 2, $this->findEdgesOf($region));
+
+            if ($column === null || !$this->isBetween($fragment->centerHeight(), $region->top, $region->bottom)) {
+                continue;
+            }
+
+            $words = preg_split('/\s+/u', FootnoteMarker::strip($fragment->text), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $isValue = $words !== [] && array_all($words, AmountPages::isValue(...));
+            $texts[$column] = ['all' => $texts[$column]['all'] + 1, 'values' => $texts[$column]['values'] + ($isValue ? 1 : 0)];
+        }
+
+        $columnsOfValues = array_filter($texts, static fn(array $column): bool => $column['values'] >= self::MIN_VALUES_IN_A_COLUMN_OF_VALUES
+            && $column['values'] >= self::MIN_SHARE_OF_VALUES_IN_A_COLUMN_OF_VALUES * $column['all']);
+
+        return count($columnsOfValues) >= self::MIN_COLUMNS_OF_VALUES;
+    }
+
+    /**
+     * @return non-empty-list<float> the edges of the columns of the region, from left to right
+     */
+    private function findEdgesOf(Region $region): array
+    {
+        return [$region->columns[0]['left'], ...array_column($region->columns, 'right')];
     }
 
     private function runsAcrossADrawnBorder(TextFragment $fragment, AmountGrid $grid): bool

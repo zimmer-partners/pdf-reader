@@ -58,6 +58,26 @@ final readonly class MergedRules
     }
 
     /**
+     * The same lines without the vertical stretches that lie between the two heights: the rules of a grid that has been
+     * read, so the next one is looked for among the others.
+     */
+    public function withoutVerticalsBetween(float $top, float $bottom): self
+    {
+        $verticals = [];
+
+        foreach ($this->verticals as $vertical) {
+            $stretches = array_values(array_filter($vertical['stretches'], static fn(array $stretch): bool => ($stretch[0] + $stretch[1]) / 2 < $top
+                || ($stretch[0] + $stretch[1]) / 2 > $bottom));
+
+            if ($stretches !== []) {
+                $verticals[] = ['position' => $vertical['position'], 'stretches' => $stretches];
+            }
+        }
+
+        return new self($verticals, $this->horizontals);
+    }
+
+    /**
      * How much of the stretch from $start to $end the line covers.
      *
      * @param list<array{float, float}> $stretches

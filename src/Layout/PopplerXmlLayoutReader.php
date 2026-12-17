@@ -137,7 +137,7 @@ final class PopplerXmlLayoutReader
     }
 
     /**
-     * The complete grid of a table of amounts replaces every region that shares a row with it, also a grid of text.
+     * The complete grids of the tables of amounts replace every region that shares a row with it, also a grid of text.
      *
      * @param list<Region> $regions of the page
      *
@@ -146,9 +146,9 @@ final class PopplerXmlLayoutReader
     private function putAmountGridInto(array $regions, PageFragments $page, PageRules $rules): array
     {
         $isSpread = array_any($regions, static fn(Region $region): bool => $region->half !== null);
-        $grid = $isSpread ? null : new AmountGridFinder()->find($page, $rules);
+        $grids = $isSpread ? [] : new AmountGridFinder()->findAll($page, $rules);
 
-        return $grid === null ? $regions : RegionsAroundGrids::insert($regions, [$grid], FragmentRows::of($page->fragments));
+        return $grids === [] ? $regions : RegionsAroundGrids::insert($regions, $grids, FragmentRows::of($page->fragments));
     }
 
     /**
