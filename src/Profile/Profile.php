@@ -44,7 +44,7 @@ use PdfReader\Structure\AmountGridTableDetector;
 final readonly class Profile
 {
     public const STANDARD_NAME = 'standard';
-    public const STANDARD_VERSION = '24';
+    public const STANDARD_VERSION = '25';
 
     /**
      * @param list<StructureStage> $stages      in the order they run
