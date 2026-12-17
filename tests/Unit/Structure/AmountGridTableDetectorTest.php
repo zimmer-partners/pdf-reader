@@ -210,6 +210,8 @@ final class AmountGridTableDetectorTest extends TestCase
             LayoutBuilder::line('Ein Absatz mit laufendem Text, der den Stil des Körpers bestimmt, ganz ohne Frage.', 20.0),
             LayoutBuilder::lineWithRuns([$this->in(0, 'Weitere Beteiligungen', true)], 100.0),
             LayoutBuilder::lineWithRuns([$this->in(0, 'ARA'), $this->in(1, '1')], 130.0),
+            // Outside the grid, in the style of the bold row: with the row it would be a recurring heading style.
+            LayoutBuilder::lineWithRuns([['Beilagen', 10.0, 90.0, true]], 450.0),
         ];
         $items = array_map(static fn(LayoutLine $line): FlowItem => FlowItem::ofLine($line, 0, LayoutBuilder::PAGE_HEIGHT), $lines);
         $draft = new StructureDraft($items, [], columnRegions: [[$this->region([[120.0, 0]], [])]]);

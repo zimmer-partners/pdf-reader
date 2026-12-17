@@ -127,8 +127,9 @@ final class AmountGridFinderTest extends TestCase
     {
         $page = $this->page();
         $rules = $this->rules();
-        $tick = new TextFragment('Q1', false, false, 95.0, 143.0, 153.0, 9.0, 8.0, false);
-        $lines = [...$rules->lines, new RuledLine(false, 156.0, 65.0, 810.0)];
+        // A tick in the free left part of the column "F 2030", which a rule cuts off 16 pixels wide.
+        $tick = new TextFragment('Q1', false, false, 238.0, 1126.0, 1138.0, 9.0, 8.0, false);
+        $lines = [...$rules->lines, new RuledLine(false, 1140.0, 65.0, 810.0)];
 
         self::assertNull($this->find(new PageFragments($page->width, $page->height, [...$page->fragments, $tick]), new PageRules($rules->pageHeight, $lines)));
     }
@@ -148,6 +149,19 @@ final class AmountGridFinderTest extends TestCase
         self::assertFalse($region->amountGrid->isBorderDrawn(1, 155.0));
         self::assertTrue($region->amountGrid->isBorderDrawn(2, 155.0), 'right of the title the borders are drawn');
         self::assertTrue($region->amountGrid->isBorderDrawn(0, 300.0));
+    }
+
+    public function testATextAloneInItsRowThatHoldsAValueIsNoTitleOverTheBorders(): void
+    {
+        $page = $this->page();
+        $fragments = array_values(array_filter($page->fragments, static fn(TextFragment $fragment): bool => $fragment->top < 144.0 || $fragment->top > 165.0));
+        $fragments[] = new TextFragment('Bereits begonnene Projekte 0.194', false, false, 147.0, 81.0, 250.0, 17.0, 14.0, true);
+
+        $region = $this->find(new PageFragments($page->width, $page->height, $fragments), $this->rules());
+
+        self::assertNotNull($region);
+        self::assertNotNull($region->amountGrid);
+        self::assertTrue($region->amountGrid->isBorderDrawn(0, 155.0), 'the borders stay where they are drawn: the text is cut at them');
     }
 
     public function testTextsOfSeveralCellsWrittenAsOneAreCutAtTheRules(): void
