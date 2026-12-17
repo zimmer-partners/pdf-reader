@@ -197,6 +197,26 @@ final class AmountGridTableDetectorTest extends TestCase
         self::assertTrue($table->rows[1]->cells[0]->bold);
     }
 
+    public function testABoldHeaderOfPeriodsAndYearsIsTwoHeaderRows(): void
+    {
+        // bs-fkom 2027 p50: "Bu | 01-09" over the years 2027 and 2026, both lines bold, a year alone is a label.
+        $table = $this->detectOne(
+            [
+                LayoutBuilder::lineWithRuns([$this->in(1, 'Bu', true), $this->in(2, '01-09', true)], 100.0),
+                LayoutBuilder::lineWithRuns([$this->in(1, '2027', true), $this->in(2, '2026', true)], 116.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Stawa'), $this->in(1, '25.4'), $this->in(2, '23.6')], 150.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Kriminalpolizei'), $this->in(1, '168.8'), $this->in(2, '161.4')], 181.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Allgemeine'), $this->in(1, '45.7'), $this->in(2, '40.8')], 212.0),
+            ],
+            [[133.0, 0]],
+        );
+
+        self::assertTrue($table->rows[0]->header);
+        self::assertTrue($table->rows[1]->header);
+        self::assertFalse($table->rows[2]->header);
+        self::assertSame(['2027', '2026'], array_slice($this->textsOf($table->rows[1]), 1, 2));
+    }
+
     public function testTheFirstLineOfAWrappedLabelIsNoHeaderRowEvenWhenBold(): void
     {
         // bl-afp 2027-2030 p106: "Hochbau | Muttenz, ... Etappe 1," stands 15 px above its values, the rows 19 px apart.

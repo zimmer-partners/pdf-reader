@@ -61,6 +61,8 @@ final readonly class AmountGridRows
     private const int MIN_LABELS_WITH_A_YEAR = 2;
     /** A letter, a percent sign, or a year or range of years at the start. */
     private const string LABEL_PATTERN = '/\p{L}|%|^(?:19|20)\d\d/u';
+    /** A year alone is a label of a column, as in the header of a table of years. */
+    private const string YEAR_ONLY_PATTERN = '/^(?:19|20)\d\d$/';
     private const string YEAR_PATTERN = '/^(?:19|20)\d\d/';
 
     private TableHeader $header;
@@ -420,7 +422,7 @@ final readonly class AmountGridRows
 
     private function isLineOfLabels(LayoutLine $line): bool
     {
-        return $line->runs !== [] && array_all($line->runs, fn(LayoutRun $run): bool => !$this->header->isValue($run->text) && preg_match(self::LABEL_PATTERN, $run->text) === 1);
+        return $line->runs !== [] && array_all($line->runs, fn(LayoutRun $run): bool => (!$this->header->isValue($run->text) && ($run->bold || preg_match(self::LABEL_PATTERN, $run->text) === 1)) || preg_match(self::YEAR_ONLY_PATTERN, $run->text) === 1);
     }
 
     private function endsInAHyphen(LayoutLine $line): bool
