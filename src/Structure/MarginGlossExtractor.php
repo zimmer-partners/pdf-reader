@@ -35,9 +35,7 @@ final class MarginGlossExtractor implements StructureStage
             return $draft;
         }
 
-        $kept = $this->withoutGlosses($draft->items, $glosses);
-        $stripped = $draft->withItems(array_values($kept));
-        $starts = ParagraphStarts::find($kept, LinePitches::of($stripped), ParagraphStarts::findUsualLineWidthPerPage($stripped->items));
+        [$kept, $starts] = $this->measureParagraphStarts($draft, $glosses);
         $notesBefore = $this->placeNotes($draft->items, $glosses, $starts);
 
         $items = [];
@@ -52,6 +50,21 @@ final class MarginGlossExtractor implements StructureStage
         }
 
         return $draft->withItems($items);
+    }
+
+    /**
+     * @param list<MarginGloss> $glosses
+     *
+     * @return array{0: array<int, FlowItem>, 1: array<int, true>} the items without the glosses by their position in the flow,
+     *         and the positions of the lines that start a paragraph then
+     */
+    private function measureParagraphStarts(StructureDraft $draft, array $glosses): array
+    {
+        $kept = $this->withoutGlosses($draft->items, $glosses);
+        $stripped = $draft->withItems(array_values($kept));
+        $starts = ParagraphStarts::find($kept, LinePitches::of($stripped), ParagraphStarts::findUsualLineWidthPerPage($stripped->items));
+
+        return [$kept, $starts];
     }
 
     /**

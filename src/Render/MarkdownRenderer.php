@@ -201,12 +201,13 @@ final readonly class MarkdownRenderer implements Renderer
     }
 
     /**
-     * A note in the margin is a paragraph set in italics: with the marks `*` where CommonMark reads them as emphasis (a
-     * letter or digit at both edges and no mark or tag inside), else in an inline tag.
+     * A note in the margin is a paragraph set in italics: with the marks `*` where CommonMark reads them as emphasis (no
+     * space at either edge, so the opening mark is left-flanking and the closing mark right-flanking, whatever character
+     * stands there, and no other `*` inside), else in an inline tag.
      */
     private function renderMarginNote(string $formatted): string
     {
-        if (preg_match('/^[\p{L}\p{N}](?:[^*<_]*[\p{L}\p{N}])?$/su', $formatted) === 1) {
+        if (preg_match('/^\S(?:[^*]*\S)?\z/su', $formatted) === 1) {
             return '*' . $formatted . '*';
         }
 

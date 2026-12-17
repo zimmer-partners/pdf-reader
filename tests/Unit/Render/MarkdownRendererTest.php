@@ -684,8 +684,28 @@ final class MarkdownRendererTest extends TestCase
 
         $markdown = (new MarkdownRenderer())->renderDocument($document);
 
-        self::assertStringContainsString("*Grösste Investitionsvorhaben im Jahr 2027*\n\n<em>(netto)</em>\n\n", $markdown);
-        self::assertStringContainsString('<em>Siehe [www.bs.ch](<https://www.bs.ch>)</em>', $markdown);
+        self::assertStringContainsString("*Grösste Investitionsvorhaben im Jahr 2027*\n\n*(netto)*\n\n", $markdown);
+        self::assertStringContainsString('*Siehe [www.bs.ch](<https://www.bs.ch>)*', $markdown);
         self::assertStringContainsString('<em>**fett**</em>', $markdown);
+    }
+
+    public function testAMarginNoteThatEndsInPunctuationOrStartsWithOneIsWrittenInStars(): void
+    {
+        $document = new Document(null, [
+            TextBlock::custom(TextBlock::MARGIN_NOTE, 'Mehrausgaben bei der Kantonspolizei....'),
+            TextBlock::custom(TextBlock::MARGIN_NOTE, '«2032/33»'),
+            TextBlock::custom(TextBlock::MARGIN_NOTE, '… und total 16,5 Mio.'),
+        ]);
+
+        $markdown = (new MarkdownRenderer())->renderDocument($document);
+
+        self::assertStringContainsString("*Mehrausgaben bei der Kantonspolizei....*\n\n*«2032/33»*\n\n*… und total 16,5 Mio.*", $markdown);
+    }
+
+    public function testAMarginNoteWithAStarInsideIsWrittenInATag(): void
+    {
+        $markdown = (new MarkdownRenderer())->renderDocument(new Document(null, [TextBlock::custom(TextBlock::MARGIN_NOTE, 'Preis 5 * 3')]));
+
+        self::assertStringContainsString('<em>Preis 5 \\* 3</em>', $markdown);
     }
 }

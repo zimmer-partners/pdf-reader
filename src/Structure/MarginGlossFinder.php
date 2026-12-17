@@ -16,31 +16,38 @@ use PdfReader\Layout\RegionKind;
  *
  * A page has glosses on one side (right of the body text, or left of it: bound reports set them on the outer margin) when
  *  - its body text has edges (BodyEdges: of its own, or of a page beside it);
- *  - runs stand beyond the edge, a good half line height away from it, of at most six words and forty characters, that
- *    are no numbers (the first line of a gloss has a word of three letters that is no abbreviation, and fewer than half
+ *  - runs stand beyond the edge, a good half line height away from it and not more than ten line heights (a chart label
+ *    far from the text is no gloss), of at most six words and forty characters, that
+ *    are no numbers (the first line of a gloss has a word of three letters, and fewer than half
  *    of its characters are digits) and stand on a line with at least forty characters of body text on its other side;
  *  - two lines of them share their left or their right edge (left-aligned or right-aligned glosses);
  *  - the lines are no part of a table (the column analysis found none there) and the gloss has no footnote marker.
  * The lines below the first line of a gloss that carry nothing else (the gloss is longer than the text beside it) are part
- * of it when they follow with at most one and a half line heights of the smaller of the two lines (a bullet line is taller
+ * of it when they follow with at most one and two thirds line heights of the smaller of the two lines (a bullet line is taller
  * than its gloss line; a gloss that starts beside the next bullet is another one); a line that goes on may be a number
- * ("2032/33"). A chain of more than eight lines is no gloss. A page with glosses on both sides keeps the side with more
- * gloss lines.
+ * ("2032/33"). A chain of more than eight lines or of more than 160 characters is no gloss (a sidebar). A page with glosses on both sides keeps the side with more
+ * gloss lines. On the left more than half of the glosses of a page must wrap (have at least two lines): the terms of a
+ * glossary and the labels of a form stand left of their text, one line each, and are no glosses.
  *
  * @internal Stage helper of the standard profile; the class is not part of the public API.
  */
 final class MarginGlossFinder
 {
     private const MIN_OFFSET_IN_LINE_HEIGHTS = 0.5;
+    private const MAX_GAP_TO_THE_EDGE_IN_LINE_HEIGHTS = 10.0;
+    private const MAX_GAP_WITHIN_A_GLOSS_IN_LINE_HEIGHTS = 3.0;
     private const MAX_WORDS = 6;
     private const MAX_CHARACTERS = 40;
     private const MIN_CHARACTERS_BESIDE = 40;
     private const MAX_DIGIT_SHARE = 0.5;
-    /** Three letters that no full stop follows: "Art." and "Mio." of a number in the margin are no word of a gloss. */
-    private const WORD_PATTERN = '/\p{L}{3}(?![\p{L}.])/u';
+    private const WORD_PATTERN = '/\p{L}{3}/u';
     private const SHARED_EDGE_TOLERANCE_PIXELS = 4.0;
-    private const MAX_DISTANCE_IN_LINE_HEIGHTS = 1.5;
+    private const MAX_DISTANCE_IN_LINE_HEIGHTS = 1.65;
+    private const MAX_DISTANCE_TO_A_CUTTING_LINE_IN_LINE_HEIGHTS = 2.5;
     private const MAX_LINES = 8;
+    private const MAX_GLOSS_CHARACTERS = 160;
+    private const MIN_LINES_OF_A_WRAPPED_GLOSS = 2;
+    private const MAX_WORDS_OF_A_COLUMN_HEADING = 3;
     private const MIN_LINES_SHARING_AN_EDGE = 2;
     private const FOOTNOTE_MARKER_PATTERN = '/[\x{E000}\x{E001}]/u';
 
@@ -54,19 +61,28 @@ final class MarginGlossFinder
         $positionsByPage = RegionLines::collectPositionsByPage($draft->items);
         $edges = BodyEdges::ofPages($draft->items, $positionsByPage);
         $glosses = [];
+        $isRightTable = false;
+        $isLeftTable = false;
 
         foreach ($positionsByPage as $pageIndex => $positions) {
             if (!isset($edges[$pageIndex])) {
+                $isRightTable = false;
+                $isLeftTable = false;
                 continue;
             }
 
             $regions = $draft->columnRegions[$pageIndex] ?? [];
-            $onTheRight = $this->findOfSide($draft->items, $positions, MarginSide::Right, $edges[$pageIndex]->right, $regions);
-            $onTheLeft = $this->findOfSide($draft->items, $positions, MarginSide::Left, $edges[$pageIndex]->left, $regions);
+            $right = $this->findOfSide($draft->items, $positions, MarginSide::Right, $edges[$pageIndex]->right, $regions);
+            $left = $this->findOfSide($draft->items, $positions, MarginSide::Left, $edges[$pageIndex]->left, $regions);
+            // A table of two columns goes on over the page break: the next page, if it has chains, is part of it.
+            $isRightTable = $right === null || ($isRightTable && $right !== []);
+            $isLeftTable = $left === null || ($isLeftTable && $left !== []);
+            $onTheRight = $isRightTable ? [] : $right;
+            // The terms of a glossary or the labels of a form stand left of their text, too, but each in a line: a gloss of a
+            // report is set in a narrow column and wraps, mostly.
+            $onTheLeft = $isLeftTable || !$this->hasMostlyWrappedGlosses($left) ? [] : $left;
 
-            foreach ($this->countLines($onTheLeft) > $this->countLines($onTheRight) ? $onTheLeft : $onTheRight as $gloss) {
-                $glosses[] = $gloss;
-            }
+            array_push($glosses, ...($this->countLines($onTheLeft) > $this->countLines($onTheRight) ? $onTheLeft : $onTheRight));
         }
 
         return $glosses;
@@ -77,12 +93,21 @@ final class MarginGlossFinder
      * @param list<int>      $positions the positions of the line items of the page
      * @param list<Region>   $regions
      *
-     * @return list<MarginGloss>
+     * @return ?list<MarginGloss> null where the page holds a table of two columns beside which the glosses would stand
      */
-    private function findOfSide(array $items, array $positions, MarginSide $side, float $edge, array $regions): array
+    private function findOfSide(array $items, array $positions, MarginSide $side, float $edge, array $regions): ?array
     {
         $chains = $this->collectChains($items, $positions, $side, $edge, $regions);
-        $chains = array_values(array_filter($chains, fn(array $chain): bool => count($chain) <= self::MAX_LINES && !$this->hasAFootnoteMarker($chain)));
+
+        foreach ($chains as $chain) {
+            if ($this->standsBelowColumnHeadings($items, $positions, $chain, $side, $edge)) {
+                return null;
+            }
+        }
+
+        $chains = array_values(array_filter($chains, fn(array $chain): bool => !$this->isCutByOtherMarginLines($items, $positions, $chain, $chains, $side, $edge)));
+        $chains = $this->withoutLongStacks($chains);
+        $chains = array_values(array_filter($chains, fn(array $chain): bool => count($chain) <= self::MAX_LINES && !$this->hasAFootnoteMarker($chain) && mb_strlen($this->textOfChain($chain)) <= self::MAX_GLOSS_CHARACTERS));
 
         if (!$this->hasTwoLinesSharingAnEdge($chains)) {
             return [];
@@ -94,9 +119,114 @@ final class MarginGlossFinder
     /**
      * @param list<MarginGloss> $glosses
      */
+    private function hasMostlyWrappedGlosses(array $glosses): bool
+    {
+        $wrapped = count(array_filter($glosses, static fn(MarginGloss $gloss): bool => count($gloss->linesWithoutGloss) >= self::MIN_LINES_OF_A_WRAPPED_GLOSS));
+
+        return 2 * $wrapped > count($glosses);
+    }
+
+    /**
+     * @param list<MarginGloss> $glosses
+     */
     private function countLines(array $glosses): int
     {
         return array_sum(array_map(static fn(MarginGloss $gloss): int => count($gloss->linesWithoutGloss), $glosses));
+    }
+
+    /**
+     * Whether the line above the chain is the heading row of a table of two columns ("Begriff  Erläuterung", bold, a word or
+     * three in the column of the glosses and in the column of the text): the lines below are its first column, not glosses.
+     * So are those of the pages that follow with chains on that side (the table goes on over the page break).
+     *
+     * @param list<FlowItem>                        $items
+     * @param list<int>                             $positions the positions of the line items of the page
+     * @param non-empty-array<int, list<LayoutRun>> $chain
+     */
+    private function standsBelowColumnHeadings(array $items, array $positions, array $chain, MarginSide $side, float $edge): bool
+    {
+        $index = array_search(array_key_first($chain), $positions, true);
+        $line = is_int($index) && $index > 0 ? $items[$positions[$index - 1]]->line : null;
+        $split = $line === null ? null : $this->splitAtTheEdge($line, $side, $edge, false);
+
+        return $line !== null && $line->bold && $split !== null && $split['body'] !== []
+            && preg_match_all('/\S+/u', $this->textOf($split['gloss'])) <= self::MAX_WORDS_OF_A_COLUMN_HEADING
+            && preg_match_all('/\S+/u', $this->textOf($split['body'])) <= self::MAX_WORDS_OF_A_COLUMN_HEADING;
+    }
+
+    /**
+     * Whether a line right above or below the chain has text in the margin that is no part of a gloss: the chain is a piece of
+     * a longer text in the margin (a sidebar with a portrait caption), and a piece of it would be half a gloss.
+     *
+     * @param list<FlowItem>                                     $items
+     * @param list<int>                                          $positions the positions of the line items of the page
+     * @param non-empty-array<int, list<LayoutRun>>              $chain
+     * @param list<non-empty-array<int, list<LayoutRun>>>        $chains    all chains of the page on this side
+     */
+    private function isCutByOtherMarginLines(array $items, array $positions, array $chain, array $chains, MarginSide $side, float $edge): bool
+    {
+        $index = (int) array_search(array_key_first($chain), $positions, true);
+        $lastIndex = (int) array_search(array_key_last($chain), $positions, true);
+
+        foreach ([[$index - 1, $index], [$lastIndex + 1, $lastIndex]] as [$neighbourIndex, $chainIndex]) {
+            $neighbour = isset($positions[$neighbourIndex]) ? $items[$positions[$neighbourIndex]]->line : null;
+            $inChain = $items[$positions[$chainIndex]]->line;
+
+            if ($neighbour === null || $inChain === null || $this->isInAChain($positions[$neighbourIndex], $chains)) {
+                continue;
+            }
+
+            $distance = abs($neighbour->top - $inChain->top);
+
+            if ($distance <= self::MAX_DISTANCE_TO_A_CUTTING_LINE_IN_LINE_HEIGHTS * min($neighbour->height, $inChain->height) && $this->splitAtTheEdge($neighbour, $side, $edge, false) !== null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Chains that follow each other line by line are one stack of margin text: a stack of more than eight lines is a piece of a
+     * sidebar, none of its chains is a gloss (two glosses beside neighbouring bullets are a short stack).
+     *
+     * @param list<non-empty-array<int, list<LayoutRun>>> $chains in the order of the page
+     *
+     * @return list<non-empty-array<int, list<LayoutRun>>>
+     */
+    private function withoutLongStacks(array $chains): array
+    {
+        $kept = [];
+        $stack = [];
+
+        foreach ([...$chains, null] as $chain) {
+            if ($chain !== null && $stack !== [] && array_key_first($chain) === array_key_last($stack[array_key_last($stack)]) + 1) {
+                $stack[] = $chain;
+                continue;
+            }
+
+            if (array_sum(array_map('count', $stack)) <= self::MAX_LINES) {
+                array_push($kept, ...$stack);
+            }
+
+            $stack = $chain === null ? [] : [$chain];
+        }
+
+        return $kept;
+    }
+
+    /**
+     * @param list<non-empty-array<int, list<LayoutRun>>> $chains
+     */
+    private function isInAChain(int $position, array $chains): bool
+    {
+        foreach ($chains as $chain) {
+            if (isset($chain[$position])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -191,9 +321,9 @@ final class MarginGlossFinder
      */
     private function findGlossRuns(LayoutLine $line, MarginSide $side, float $edge, bool $continuesAGloss): ?array
     {
-        $split = $this->splitAtTheEdge($line, $side, $edge);
+        $split = $this->splitAtTheEdge($line, $side, $edge, !$continuesAGloss);
 
-        if ($split === null || $line->text !== $this->textOf($line->runs)) {
+        if ($split === null || $line->text !== $this->textOf($line->runs) || $this->hasAGapWithinTheGloss($split['gloss'], $line->height)) {
             return null;
         }
 
@@ -209,20 +339,41 @@ final class MarginGlossFinder
     }
 
     /**
+     * A gloss is one text in one column: the boxes of an organisation chart that stand beside each other are no gloss.
+     *
+     * @param list<LayoutRun> $glossRuns
+     */
+    private function hasAGapWithinTheGloss(array $glossRuns, float $lineHeight): bool
+    {
+        for ($index = 1; $index < count($glossRuns); ++$index) {
+            if ($glossRuns[$index]->left - $glossRuns[$index - 1]->right > self::MAX_GAP_WITHIN_A_GLOSS_IN_LINE_HEIGHTS * $lineHeight) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param bool $limitsTheGap whether a gloss far from the edge is none (a chart label); a line that goes on a gloss is
+     *                           measured by its own, perhaps small, height and needs no limit
+     *
      * @return ?array{gloss: list<LayoutRun>, body: list<LayoutRun>} the runs beyond the edge (at the end of the line on the
      *         right, at its start on the left) and the runs of the body text; null when no run lies beyond the edge or a
      *         run of the body text reaches over it
      */
-    private function splitAtTheEdge(LayoutLine $line, MarginSide $side, float $edge): ?array
+    private function splitAtTheEdge(LayoutLine $line, MarginSide $side, float $edge, bool $limitsTheGap): ?array
     {
         $offset = self::MIN_OFFSET_IN_LINE_HEIGHTS * $line->height;
         $runs = $line->runs;
+
+        $maxGap = $limitsTheGap ? self::MAX_GAP_TO_THE_EDGE_IN_LINE_HEIGHTS * $line->height : INF;
 
         if ($side === MarginSide::Right) {
             $index = $this->findFirstIndex($runs, static fn(LayoutRun $run): bool => $run->left >= $edge + $offset);
             $body = $index === null ? [] : array_slice($runs, 0, $index);
 
-            return $index === null || ($body !== [] && $body[array_key_last($body)]->right > $edge)
+            return $index === null || $runs[$index]->left - $edge > $maxGap || ($body !== [] && $body[array_key_last($body)]->right > $edge)
                 ? null
                 : ['gloss' => array_slice($runs, $index), 'body' => $body];
         }
@@ -234,7 +385,7 @@ final class MarginGlossFinder
 
         $body = array_slice($runs, $count);
 
-        return $count === 0 || ($body !== [] && $body[0]->left < $edge)
+        return $count === 0 || $edge - $runs[$count - 1]->right > $maxGap || ($body !== [] && $body[0]->left < $edge)
             ? null
             : ['gloss' => array_slice($runs, 0, $count), 'body' => $body];
     }
@@ -279,6 +430,14 @@ final class MarginGlossFinder
     private function textOf(array $runs): string
     {
         return implode(' ', array_map(static fn(LayoutRun $run): string => $run->text, $runs));
+    }
+
+    /**
+     * @param array<int, list<LayoutRun>> $chain
+     */
+    private function textOfChain(array $chain): string
+    {
+        return implode(' ', array_map(fn(array $runs): string => $this->textOf($runs), $chain));
     }
 
     /**
