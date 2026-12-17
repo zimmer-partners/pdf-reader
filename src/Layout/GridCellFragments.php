@@ -24,10 +24,30 @@ final class GridCellFragments
     private const float MAX_ESTIMATE_ERROR_IN_PIXELS = 30.0;
 
     /**
+     * The weighted estimate spreads a wide gap between right-aligned cells over the letters, so it is further off where
+     * the texts of two cells stand far apart (a value ending at the left rule of the next cell).
+     */
+    private const float MAX_ESTIMATE_ERROR_OF_THE_WEIGHTED_ESTIMATE_IN_PIXELS = 40.0;
+
+    /**
      * The text behind a cut at a rule has room for at least this share of its width there: pdftohtml counts the spaces at
      * the end of a fragment into its width, so a label ("B 2027   ") may reach over the rule without any text beyond it.
      */
     private const float MIN_SHARE_OF_THE_REST_RIGHT_OF_A_CUT = 0.5;
+
+    /** Widths of Helvetica (1/1000 of the type size) of the characters whose width differs from an ordinary one. */
+    private const array CHARACTER_WIDTHS = [
+        ' ' => 278, '!' => 278, '"' => 355, '%' => 889, '&' => 667, "'" => 191, '(' => 333, ')' => 333, '*' => 389, '+' => 584,
+        ',' => 278, '-' => 333, '–' => 556, '.' => 278, '/' => 278, ':' => 278, ';' => 278, '@' => 1015,
+        'A' => 667, 'B' => 667, 'C' => 722, 'D' => 722, 'E' => 667, 'F' => 611, 'G' => 778, 'H' => 722, 'I' => 278, 'J' => 500,
+        'K' => 667, 'L' => 556, 'M' => 833, 'N' => 722, 'O' => 778, 'P' => 667, 'Q' => 778, 'R' => 722, 'S' => 667, 'T' => 611,
+        'U' => 722, 'V' => 667, 'W' => 944, 'X' => 667, 'Y' => 667, 'Z' => 611,
+        'c' => 500, 'f' => 278, 'i' => 222, 'j' => 222, 'k' => 500, 'l' => 222, 'm' => 833, 'r' => 333, 's' => 500, 't' => 278,
+        'v' => 500, 'w' => 722, 'x' => 500, 'y' => 500, 'z' => 500,
+    ];
+
+    /** Digits and the lower-case letters not listed are as wide as this. */
+    private const int CHARACTER_WIDTH_OF_AN_UNLISTED_CHARACTER = 556;
 
     /**
      * @param list<Region> $regions of the page after the drawn rules have refined them
@@ -71,6 +91,10 @@ final class GridCellFragments
      */
     private static function cutAtRules(TextFragment $fragment, Region $grid, array $verticals): array
     {
+        if ($grid->amountGrid !== null) {
+            return self::cutAtBordersOfAmounts($fragment, $verticals);
+        }
+
         $pieces = [];
 
         foreach ($verticals as $rule) {
@@ -78,7 +102,7 @@ final class GridCellFragments
                 continue;
             }
 
-            $halves = $grid->amountGrid === null ? self::cutAtColumnRightOf($rule['position'], $fragment, $grid) : self::cutNear($fragment, $rule['position'], endsCount: true);
+            $halves = self::cutAtColumnRightOf($rule['position'], $fragment, $grid);
 
             if ($halves !== null) {
                 [$pieces[], $fragment] = $halves;
@@ -109,13 +133,10 @@ final class GridCellFragments
     }
 
     /**
-     * @param bool $endsCount whether the end of the text before the cut may be what lies near $x (a rule), not only the
-     *                        start of the word after it
-     *
      * @return array{TextFragment, TextFragment}|null the text left of the word that starts nearest to $x and the text
      *                                                from that word on, which starts at $x; null without a word near $x
      */
-    private static function cutNear(TextFragment $fragment, float $x, bool $endsCount = false): ?array
+    private static function cutNear(TextFragment $fragment, float $x): ?array
     {
         $words = explode(' ', $fragment->text);
         $widthOfCharacter = ($fragment->right - $fragment->left) / max(1, mb_strlen($fragment->text));
@@ -125,13 +146,9 @@ final class GridCellFragments
 
         for ($index = 1; $index < count($words); ++$index) {
             $charactersBefore += mb_strlen($words[$index - 1]) + 1;
-            $start = $fragment->left + $charactersBefore * $widthOfCharacter;
-            $error = $endsCount ? min(abs($start - $x), abs($start - $widthOfCharacter - $x)) : abs($start - $x);
+            $error = abs($fragment->left + $charactersBefore * $widthOfCharacter - $x);
 
-            $hasRoomForTheRest = !$endsCount
-                || $fragment->right - $x >= self::MIN_SHARE_OF_THE_REST_RIGHT_OF_A_CUT * mb_strlen(implode(' ', array_slice($words, $index))) * $widthOfCharacter;
-
-            if ($hasRoomForTheRest && $error <= $smallestError) {
+            if ($error <= $smallestError) {
                 $smallestError = $error;
                 $cutAt = $index;
             }
@@ -144,9 +161,123 @@ final class GridCellFragments
         $textBefore = implode(' ', array_slice($words, 0, $cutAt));
 
         return [
-            self::partOf($fragment, $textBefore, $fragment->spaceBefore, true, $fragment->left, $endsCount ? min($x, $fragment->left + mb_strlen($textBefore) * $widthOfCharacter) : $fragment->left + mb_strlen($textBefore) * $widthOfCharacter),
+            self::partOf($fragment, $textBefore, $fragment->spaceBefore, true, $fragment->left, $fragment->left + mb_strlen($textBefore) * $widthOfCharacter),
             self::partOf($fragment, implode(' ', array_slice($words, $cutAt)), true, $fragment->spaceAfter, $x, $fragment->right),
         ];
+    }
+
+    /**
+     * Cuts a text at the drawn borders it runs through. Where a word starts is estimated from the widths of the letters
+     * (a capital is wider than a digit, "i" and "l" are narrow), measured against the whole text, so a rule falls into
+     * the gap it lies nearest to even where the words are of very different widths. The text before the cut ends at
+     * the border or earlier, the text behind it starts at the border.
+     *
+     * @param list<array{position: float, stretches: list<array{float, float}>}> $borders from left to right
+     *
+     * @return non-empty-list<TextFragment>
+     */
+    private static function cutAtBordersOfAmounts(TextFragment $fragment, array $borders): array
+    {
+        $words = explode(' ', $fragment->text);
+        $weights = array_map(static fn(string $word): float => self::weightOf($word), $words);
+        $spaceWeight = self::weightOf(' ');
+        $pixelsPerWeight = ($fragment->right - $fragment->left) / max(1.0, array_sum($weights) + $spaceWeight * (count($words) - 1));
+        $cutsBefore = [];
+        $weightBefore = 0.0;
+        $startOfWord = [];
+
+        foreach ($words as $index => $word) {
+            $startOfWord[$index] = $fragment->left + $weightBefore * $pixelsPerWeight;
+            $weightBefore += $weights[$index] + $spaceWeight;
+        }
+
+        $previousCut = 0;
+
+        foreach ($borders as $border) {
+            if (!self::runsThrough($border, $fragment)) {
+                continue;
+            }
+
+            $cutAt = self::findWordNearest($border['position'], $startOfWord, $weights, $spaceWeight * $pixelsPerWeight, $fragment->right, $pixelsPerWeight, $previousCut);
+
+            if ($cutAt !== null) {
+                $cutsBefore[$cutAt] = $border['position'];
+                $previousCut = $cutAt;
+            }
+        }
+
+        return self::buildPiecesAt($fragment, $words, $startOfWord, $cutsBefore, $pixelsPerWeight, $weights);
+    }
+
+    /**
+     * @param array<int, float> $startOfWord
+     * @param array<int, float> $weights
+     */
+    private static function findWordNearest(float $x, array $startOfWord, array $weights, float $spaceInPixels, float $right, float $pixelsPerWeight, int $previousCut): ?int
+    {
+        $found = null;
+        $smallestError = self::MAX_ESTIMATE_ERROR_OF_THE_WEIGHTED_ESTIMATE_IN_PIXELS;
+
+        for ($index = max(1, $previousCut + 1); $index < count($startOfWord); ++$index) {
+            $error = min(abs($startOfWord[$index] - $x), abs($startOfWord[$index] - $spaceInPixels - $x));
+            $restWidth = $right - $startOfWord[$index];
+            $hasRoomForTheRest = $right - $x >= self::MIN_SHARE_OF_THE_REST_RIGHT_OF_A_CUT * $restWidth;
+
+            if ($hasRoomForTheRest && $error <= $smallestError) {
+                $smallestError = $error;
+                $found = $index;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * @param list<string>      $words
+     * @param array<int, float> $startOfWord
+     * @param array<int, float> $cutsBefore  the border by the index of the word that starts behind it
+     * @param array<int, float> $weights
+     *
+     * @return non-empty-list<TextFragment>
+     */
+    private static function buildPiecesAt(TextFragment $fragment, array $words, array $startOfWord, array $cutsBefore, float $pixelsPerWeight, array $weights): array
+    {
+        if ($cutsBefore === []) {
+            return [$fragment];
+        }
+
+        ksort($cutsBefore);
+        $indexes = array_keys($cutsBefore);
+        $pieces = [];
+        $from = 0;
+        $left = $fragment->left;
+
+        foreach ($indexes as $cutIndex) {
+            $textBefore = implode(' ', array_slice($words, $from, $cutIndex - $from));
+            $estimatedEnd = $startOfWord[$cutIndex - 1] + $weights[$cutIndex - 1] * $pixelsPerWeight;
+            $pieces[] = self::partOf($fragment, $textBefore, $from === 0 ? $fragment->spaceBefore : true, true, $left, min($cutsBefore[$cutIndex], $estimatedEnd));
+            $from = $cutIndex;
+            $left = $cutsBefore[$cutIndex];
+        }
+
+        $pieces[] = self::partOf($fragment, implode(' ', array_slice($words, $from)), true, $fragment->spaceAfter, $left, $fragment->right);
+
+        return $pieces;
+    }
+
+    /**
+     * The width of a word in 1/1000 of the size of the type, after the Helvetica metrics (the face of the tables measured
+     * is of the same build): only the proportions between letters matter.
+     */
+    private static function weightOf(string $word): float
+    {
+        $weight = 0.0;
+
+        foreach (mb_str_split($word) as $character) {
+            $weight += self::CHARACTER_WIDTHS[$character] ?? self::CHARACTER_WIDTH_OF_AN_UNLISTED_CHARACTER;
+        }
+
+        return $weight;
     }
 
     private static function partOf(TextFragment $fragment, string $text, bool $spaceBefore, bool $spaceAfter, float $left, float $right): TextFragment

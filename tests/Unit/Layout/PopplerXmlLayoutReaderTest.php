@@ -7,6 +7,7 @@ namespace PdfReader\Tests\Unit\Layout;
 use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Document\FootnoteMarker;
 use PdfReader\Layout\EmphasisPart;
+use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutRun;
 use PdfReader\Layout\ColumnAnalysis;
 use PdfReader\Layout\FragmentRows;
@@ -775,6 +776,25 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         });
 
         self::assertSame([[0]], $asked);
+    }
+
+    public function testATextOfTwoCellsIsCutAtTheGapNearestToTheRuleAmongWordsOfVeryDifferentWidth(): void
+    {
+        // Page 405 of the same document: "2022-1898 BL digital+ AB 2 ..." is written as one text over two cells.
+        $runs = array_merge(...array_map(
+            static fn(LayoutLine $line): array => array_map(static fn(LayoutRun $run): string => $run->text, $line->runs),
+            $this->readPage405()->pages[0]->lines,
+        ));
+
+        self::assertContains('BL digital+ AB 2 2022/529 Intranet', $runs);
+        self::assertNotContains('2022-1898 BL', $runs);
+    }
+
+    private function readPage405(): PdfLayout
+    {
+        $rules = new SvgDrawingReader()->readRuledLines((string) file_get_contents(__DIR__ . '/../../fixtures/svg/bl-afp-2027-2030-page-405.svg'));
+
+        return new PopplerXmlLayoutReader()->read($this->columnFixture('bl-afp-2027-2030-p405'), fn(): array => [0 => $rules]);
     }
 
     private function readAmountGridPage(?string $xml = null): PdfLayout
