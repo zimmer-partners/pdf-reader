@@ -20,7 +20,9 @@ final class AmountGridFinder
 {
     /** A label and two columns of values. */
     private const int MIN_COLUMNS = 3;
-    /** A table of amounts has at least this many columns of values; a grid of text (a synopsis) has none or one. */
+    /** A grid this wide is a table of amounts without further proof: the appendices of bl-afp leave most columns empty. */
+    private const int MIN_COLUMNS_OF_A_WIDE_GRID = 12;
+    /** A narrower table of amounts has at least this many columns of values; a grid of text (a synopsis) has none or one. */
     private const int MIN_COLUMNS_OF_VALUES = 2;
     /** A column holds values when at least this share of the texts in its cells is nothing but values. */
     private const float MIN_SHARE_OF_VALUES_IN_A_COLUMN_OF_VALUES = 0.6;
@@ -455,7 +457,7 @@ final class AmountGridFinder
         $right = $region->columns[count($region->columns) - 1]['right'];
         $rows = FragmentRows::of(GridCellFragments::cut($page, [$region], $rules)->fragments);
 
-        if (!$this->holdsColumnsOfValues($rows, $region)) {
+        if (count($region->columns) < self::MIN_COLUMNS_OF_A_WIDE_GRID && !$this->holdsColumnsOfValues($rows, $region)) {
             return false;
         }
 

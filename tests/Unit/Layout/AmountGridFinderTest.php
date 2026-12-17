@@ -270,6 +270,16 @@ final class AmountGridFinderTest extends TestCase
         self::assertSame([4, 4], array_map(static fn(Region $region): int => count($region->columns), $regions));
     }
 
+    public function testAWideGridWithOneColumnOfValuesIsATableOfAmountsToo(): void
+    {
+        // The projects of the appendix list one sum; the columns of the years stay empty (bl-afp p437).
+        $page = $this->page();
+        $kept = array_values(array_filter($page->fragments, static fn(TextFragment $fragment): bool => !AmountPages::isValue($fragment->text)
+            || ($fragment->left > 598.0 && $fragment->right < 679.0)));
+
+        self::assertCount(13, new AmountGridFinder()->findAll(new PageFragments($page->width, $page->height, $kept), $this->rules())[0]->columns);
+    }
+
     private function rulesOfPage8(): PageRules
     {
         return new SvgDrawingReader()->readRuledLines((string) file_get_contents(__DIR__ . '/../../fixtures/svg/bl-afp-2027-2030-page-8.svg'));
