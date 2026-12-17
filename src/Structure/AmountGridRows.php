@@ -14,7 +14,8 @@ use PdfReader\Layout\RegionKind;
 
 /**
  * Cuts the lines of a complete drawn grid of amounts (RegionKind::AmountGrid) into its rows and cells: the drawn lines
- * give the cells. AmountGridTableDetector builds the blocks and HeadingDetector leaves the lines of the tables alone, so
+ * give the cells (a column that its texts split at a gap in every row, a column of units that no rule draws, is two
+ * columns: GridGutters). AmountGridTableDetector builds the blocks and HeadingDetector leaves the lines of the tables alone, so
  * both read the grids in the same way.
  *
  * A row is what lies between two rules across all columns; the lines above the first of them are a row, too. Such a
@@ -87,9 +88,10 @@ final readonly class AmountGridRows
      *
      * @return array{first: int, last: int, lines: non-empty-list<LayoutLine>, cells: non-empty-list<non-empty-list<TableCell>>, headerRows: int}|null
      */
-    private function readTable(array $items, array $positions, AmountGrid $grid): ?array
+    private function readTable(array $items, array $positions, AmountGrid $drawnGrid): ?array
     {
         $lines = array_map(static fn(int $position): LayoutLine => $items[$position]->line ?? throw new \LogicException('A line item has a line.'), $positions);
+        $grid = GridGutters::split($drawnGrid, $lines);
         $rows = $this->readRows($lines, $grid);
 
         if (count($rows) < self::MIN_ROWS) {
