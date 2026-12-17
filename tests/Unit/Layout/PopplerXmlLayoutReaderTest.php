@@ -21,6 +21,7 @@ use PdfReader\Profile\Conventions;
 use PdfReader\Tests\Support\LayoutFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use PdfReader\Structure\TableBuilder;
 
 final class PopplerXmlLayoutReaderTest extends TestCase
 {
@@ -888,6 +889,54 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         }
     }
 
+    /**
+     * Positions of the investment programme of bl-afp-2027-2030 (pdftohtml 26.10): for each row the right edges of the
+     * columns are those of the numbers that pdftohtml kept apart in other rows of the page. A cell lines up with its
+     * column when it ends no further from it than the table builder allows.
+     *
+     * @return iterable<string, array{string, list<float>}>
+     */
+    public static function rowsWithFusedCellsThatStandFurtherApartThanTheirSpaces(): iterable
+    {
+        yield 'bl-afp-2027-2030 page 426, Instandsetzung Gebäude 2025-2028' => [<<<'XML'
+            <fontspec id="109" size="11" family="Univers"/>
+            <text top="221" left="1054" width="159" height="14" font="109"> 15.00  15.00  15.00  15.00</text>
+            <text top="221" left="798" width="31" height="14" font="109"> 25.00</text>
+            <text top="221" left="883" width="159" height="14" font="109"> 20.00  20.00  20.00  20.00</text>
+            <text top="221" left="841" width="31" height="14" font="109"> 25.00</text>
+            <text top="221" left="761" width="25" height="14" font="109"> 0.70</text>
+            XML, [786.0, 829.0, 872.0, 915.0, 957.0, 1000.0, 1042.0, 1085.0, 1127.0, 1170.0, 1213.0]];
+
+        yield 'bl-afp-2027-2030 page 426, the bold total row' => [<<<'XML'
+            <fontspec id="108" size="11" family="Univers"/>
+            <text top="771" left="1048" width="165" height="15" font="108"><b> 170.94  127.15  64.85  52.28</b></text>
+            <text top="771" left="793" width="37" height="15" font="108"><b> 210.66</b></text>
+            <text top="771" left="878" width="165" height="15" font="108"><b> 170.34  185.91  181.10  180.06</b></text>
+            <text top="771" left="836" width="37" height="15" font="108"><b> 208.10</b></text>
+            XML, [830.0, 873.0, 915.0, 958.0, 1000.0, 1043.0, 1085.0, 1128.0, 1170.0, 1213.0]];
+
+        yield 'bl-afp-2027-2030 page 431, Zubringer Bachgraben' => [<<<'XML'
+            <fontspec id="109" size="11" family="Univers"/>
+            <text top="231" left="1054" width="116" height="14" font="109"> 63.50  63.50  44.00</text>
+            <text top="231" left="1188" width="25" height="14" font="109"> 7.50</text>
+            <text top="231" left="932" width="25" height="14" font="109"> 3.00</text>
+            <text top="231" left="975" width="68" height="14" font="109"> 3.00  48.50</text>
+            <text top="231" left="761" width="25" height="14" font="109"> 0.70</text>
+            XML, [786.0, 957.0, 1000.0, 1042.0, 1085.0, 1127.0, 1170.0, 1213.0]];
+    }
+
+    /** @param list<float> $columnRightEdges */
+    #[DataProvider('rowsWithFusedCellsThatStandFurtherApartThanTheirSpaces')]
+    public function testEndsFusedCellsWhereTheirColumnsEnd(string $pageContent, array $columnRightEdges): void
+    {
+        $line = $this->reader->read($this->landscapeXml($pageContent))->pages[0]->lines[0];
+
+        self::assertCount(count($columnRightEdges), $line->runs);
+        foreach ($columnRightEdges as $index => $right) {
+            self::assertEqualsWithDelta($right, $line->runs[$index]->right, TableBuilder::ANCHOR_TOLERANCE);
+        }
+    }
+
     private function pagesFixture(string $name): string
     {
         return (string) file_get_contents(__DIR__ . '/../../fixtures/layout/pages/' . $name . '.xml');
@@ -1084,6 +1133,11 @@ final class PopplerXmlLayoutReaderTest extends TestCase
 
         self::assertSame('IntranetBL' . FootnoteMarker::encode(1), $run->text);
         self::assertEquals([new EmphasisPart('Intranet', true), new EmphasisPart('BL' . FootnoteMarker::encode(1))], $run->parts);
+    }
+
+    private function landscapeXml(string $pageContent): string
+    {
+        return str_replace('height="1262" width="892"', 'height="892" width="1262"', $this->xml($pageContent));
     }
 
     private function xml(string $pageContent, string $outline = ''): string

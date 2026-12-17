@@ -10,13 +10,15 @@ use PdfReader\Structure\AmountText;
  * pdftohtml writes cells of neighbouring columns as one text when spaces are all that stand between them
  * ("20 300 679 847  19 613 457 323"): two or more spaces tell the cells apart. Only a text of nothing but numbers is
  * cut, because a justified line has double spaces too. The XML gives no positions inside a text, so the edges of the
- * cells are estimated from the widths of the characters.
+ * cells are estimated from the widths of the characters and, where the page tells it, from the width of a digit.
  *
  * @internal Helper of the layout reader, not part of the public API.
  */
 final readonly class FusedCells
 {
     private const BETWEEN_CELLS = '/[\s\x{00A0}]{2,}/u';
+
+    private const LEADING_SPACES = '/^[\s\x{00A0}]*/u';
 
     /** A number, with signs and marks but without letters, or the dash of an empty cell. */
     private const CELL_PATTERN = '/^(?:\P{L}*\d\P{L}*|[-–—]+)$/u';
@@ -29,11 +31,12 @@ final readonly class FusedCells
     public function __construct(private AmountText $amountText) {}
 
     /**
-     * @param string $rawText the text of the fragment with its spaces as pdftohtml wrote them
+     * @param string $rawText    the text of the fragment with its spaces as pdftohtml wrote them
+     * @param ?float $digitWidth the width of a digit set like the fragment, when the page tells it
      *
      * @return non-empty-list<TextFragment> one fragment for each cell; the given one when it is not several cells
      */
-    public function of(string $rawText, TextFragment $fragment): array
+    public function of(string $rawText, TextFragment $fragment, ?float $digitWidth): array
     {
         $parts = preg_split(self::BETWEEN_CELLS, $rawText, -1, PREG_SPLIT_OFFSET_CAPTURE | PREG_SPLIT_NO_EMPTY) ?: [];
 
@@ -41,12 +44,16 @@ final readonly class FusedCells
             return [$fragment];
         }
 
-        $unit = ($fragment->right - $fragment->left) / self::widthInDigits($rawText);
+        $widthPerCharacter = ($fragment->right - $fragment->left) / self::widthInDigits($rawText);
+        $areGapsWiderThanTheirSpaces = $digitWidth !== null && $digitWidth < $widthPerCharacter;
+        $edges = $areGapsWiderThanTheirSpaces
+            ? $this->estimateEdgesWithEqualGaps($rawText, $parts, $fragment, $digitWidth)
+            : $this->estimateEdgesByCharacterWidths($rawText, $parts, $fragment, $widthPerCharacter);
         $lastIndex = count($parts) - 1;
         $cells = [];
 
-        foreach ($parts as $index => [$text, $byteOffset]) {
-            $left = $fragment->left + $unit * self::widthInDigits(substr($rawText, 0, $byteOffset));
+        foreach ($parts as $index => [$text]) {
+            [$left, $right] = $edges[$index];
 
             $cells[] = new TextFragment(
                 trim($text),
@@ -55,7 +62,7 @@ final readonly class FusedCells
                 $fragment->top,
                 $left,
                 // The last cell ends where the text ends, as a cell that pdftohtml kept apart does.
-                $index < $lastIndex ? $left + $unit * self::widthInDigits($text) : $fragment->right,
+                $index < $lastIndex ? $right : $fragment->right,
                 $fragment->height,
                 $fragment->fontSize,
                 $fragment->bold,
@@ -66,6 +73,47 @@ final readonly class FusedCells
         }
 
         return $cells;
+    }
+
+    /**
+     * Every character, a space too, is taken to be as wide as its share of the whole text.
+     *
+     * @param non-empty-list<array{string, int}> $parts the cells with their byte offsets in the text
+     *
+     * @return non-empty-list<array{float, float}> the left and right edge of each cell
+     */
+    private function estimateEdgesByCharacterWidths(string $rawText, array $parts, TextFragment $fragment, float $widthPerCharacter): array
+    {
+        return array_map(static function (array $part) use ($rawText, $fragment, $widthPerCharacter): array {
+            $left = $fragment->left + $widthPerCharacter * self::widthInDigits(substr($rawText, 0, $part[1]));
+
+            return [$left, $left + $widthPerCharacter * self::widthInDigits($part[0])];
+        }, $parts);
+    }
+
+    /**
+     * The cells are as wide as their digits, and the rest of the width is shared equally by the gaps between them.
+     *
+     * @param non-empty-list<array{string, int}> $parts the cells with their byte offsets in the text, at least two
+     *
+     * @return non-empty-list<array{float, float}> the left and right edge of each cell
+     */
+    private function estimateEdgesWithEqualGaps(string $rawText, array $parts, TextFragment $fragment, float $digitWidth): array
+    {
+        $widths = array_map(static fn(array $part): float => $digitWidth * self::widthInDigits(trim($part[0])), $parts);
+        // A single leading space belongs to the first part, so its offset does not tell where the digits start.
+        $textFromFirstCell = (string) preg_replace(self::LEADING_SPACES, '', $rawText);
+        $leadingWidth = $digitWidth * (self::widthInDigits($rawText) - self::widthInDigits($textFromFirstCell));
+        $gap = ($fragment->right - $fragment->left - $leadingWidth - array_sum($widths)) / (count($parts) - 1);
+        $left = $fragment->left + $leadingWidth;
+        $edges = [];
+
+        foreach ($widths as $width) {
+            $edges[] = [$left, $left + $width];
+            $left += $width + $gap;
+        }
+
+        return $edges;
     }
 
     private function isCell(string $text): bool

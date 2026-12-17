@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Layout;
+
+use PdfReader\Layout\DigitWidths;
+use PdfReader\Layout\TextFragment;
+use PHPUnit\Framework\TestCase;
+
+/** The fragments are those of page 426 of bl-afp-2027-2030 (pdftohtml 26.10). */
+final class DigitWidthsTest extends TestCase
+{
+    public function testMeasuresTheMedianOfTheSingleNumbersOfTheSameHeightAndWeight(): void
+    {
+        $digitWidths = DigitWidths::measure(
+            [$this->fragment(31.0, 14.0), $this->fragment(25.0, 14.0), $this->fragment(31.0, 14.0), $this->fragment(37.0, 15.0, true)],
+            [' 25.00', ' 0.70', ' 25.00', ' 210.66'],
+        );
+
+        self::assertEqualsWithDelta(31.0 / 5.0, $digitWidths->forFragment($this->fragment(159.0, 14.0)), 0.001);
+        self::assertEqualsWithDelta(37.0 / 6.0, $digitWidths->forFragment($this->fragment(165.0, 15.0, true)), 0.001);
+    }
+
+    public function testKnowsNoWidthForAHeightAndWeightWithoutASingleNumber(): void
+    {
+        $digitWidths = DigitWidths::measure(
+            [$this->fragment(31.0, 14.0), $this->fragment(181.0, 15.0), $this->fragment(159.0, 15.0)],
+            [' 25.00', 'Instandsetzung Gebäude 2025-2028', ' 20.00  20.00  20.00  20.00'],
+        );
+
+        self::assertNull($digitWidths->forFragment($this->fragment(159.0, 15.0)));
+        self::assertNull($digitWidths->forFragment($this->fragment(31.0, 14.0, true)));
+    }
+
+    private function fragment(float $width, float $height, bool $bold = false): TextFragment
+    {
+        return new TextFragment('', false, false, 221.0, 100.0, 100.0 + $width, $height, 11.0, $bold, false);
+    }
+}

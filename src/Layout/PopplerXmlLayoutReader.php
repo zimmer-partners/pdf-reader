@@ -338,10 +338,11 @@ final class PopplerXmlLayoutReader
         }
 
         $fusedCells = new FusedCells(new AmountText($this->conventions));
+        $digitWidths = DigitWidths::measure($fragments, $rawTexts);
         $cells = [];
 
         foreach ($fragments as $index => $fragment) {
-            array_push($cells, ...$fusedCells->of($rawTexts[$index], $fragment));
+            array_push($cells, ...$fusedCells->of($rawTexts[$index], $fragment, $digitWidths->forFragment($fragment)));
         }
 
         return new PageFragments((float) $page->getAttribute('width'), (float) $page->getAttribute('height'), $cells);
