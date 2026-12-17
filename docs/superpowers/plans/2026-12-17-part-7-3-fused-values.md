@@ -33,3 +33,14 @@ New `@internal` class `FusedValues` (`PdfReader\Structure`), applied to the line
 ## Proof
 
 Snapshot, render (`tools/render-corpus.php`) and table dump (`tools/table-semantics.php`) on the 8 and 166 documents against `develop`; no word lost; `bin/corpus tables`, `columns`, `cells`, `pages`, `frames`; Opus review of code and differences beside their pages.
+
+## Result (2026-12-17)
+
+Built as planned (`FusedValues`), with these points added by the work and the review:
+
+- The last column may end up to 5 px from the text (bs-budget p88: 808 and 803); every inner column must lie within 10 px of the width estimate of its part.
+- References in the margin that only some rows have marked stood in a column of their own beside the unmarked ones; `ReferenceColumn` (new) puts both into one column (bl-afp p174, p231, p232, p337, p372).
+
+Figures against `develop`: bl-afp 756 -> 809 tables, one page of bs-budget (p88), 0 of 166 documents of bs-docs differ; 29/29 references found (two new), shapes 20/29 -> 21/29, exact rows 418/463 -> 429/463, 0 missing numbers; columns, cells, pages, frames unchanged; no word lost. The Opus review read about 30 changed pages: none worse, none wrong. The fixes after it were checked by the comparisons, not reviewed again.
+
+Open: the notes of an indicator table that is not read can be taken as the list of the table of the page before (bl-afp p183, p255); wrapped labels in newly read rows join wrongly (p251, p260 behind an account number fused to the label, p261 "Trümmeru.Tiefenrett"); "F 2030 B" or "Stellenplan B" stays one header label in some tables; a column of one reference has the kind `text`; split cells lose mixed emphasis.
