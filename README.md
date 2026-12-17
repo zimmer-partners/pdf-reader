@@ -190,6 +190,15 @@ final class ProtocolHeaderStage implements StructureStage
 }
 ```
 
+## Upgrading from 4.1.0
+
+Release 4.2.0 is a minor release: the public API is unchanged (`PublicApiTest`), the standard profile version is `27` and `CacheKey::FORMAT_VERSION` is 32, so every older cache entry is read again. What changes is the reading of the finance tables and some lists:
+
+- Drawn grids of tables of amounts are read from their rules from 3 columns on (before: 12), also when several stand on one page; note numbers beside the last column are a column of their own, the header rows are found by their labels, not only by bold type.
+- A list marker below a line that stops far short of the text width starts a list ("Beilagen" with its dashes).
+- Text with a margin gloss next to it is no table when its lines end in a cut word; a number that a cell breaks at its edge is joined, a word is not (it keeps a space, whatever the language).
+- Several rules of the layout reader about cut cells, doubled bold text, raised note numbers in headers and footnote markers of a repeated header changed; see the plans `docs/superpowers/plans/2026-12-17-*`.
+
 ## Upgrading from 4.0.0
 
 Release 4.1.0 is a minor release: it adds `ReferenceRule` and `Conventions::$referenceRules` (the last constructor parameter), see "Conventions". Nothing changes without rules: what is read and written, the profile version (`16`, also the fingerprint of other conventions) and `CacheKey::FORMAT_VERSION` (21) are the same. With rules the profile version is `16+<fingerprint>`, as with any other conventions.
