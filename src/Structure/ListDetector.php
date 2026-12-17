@@ -53,6 +53,9 @@ final class ListDetector implements StructureStage
     private const CLEARLY_FURTHER_RIGHT = 8.0;
     private const MIN_ORDERED_RUN = 2;
     private const SHORT_LINE_SHARE_OF_TEXT_WIDTH = 0.85;
+
+    /** A line that ends its paragraph is shorter than this share of the short line (about half the text width). */
+    private const SHARE_OF_THE_USUAL_WIDTH_OF_A_LINE_THAT_ENDS_ITS_PARAGRAPH = 0.6;
     private const USUAL_RIGHT_EDGE_PERCENTILE = 0.9;
     /** How many lines below a line are searched for the next marker of the list. */
     private const MAX_LINES_TO_THE_NEXT_MARKER = 12;
@@ -142,7 +145,7 @@ final class ListDetector implements StructureStage
             $line = $items[$position]->line;
             $marker = $line === null ? null : ListMarker::ofLine($line);
 
-            if ($marker === null || !($isInList || $this->mayStartAList($items, $position, $pitches))) {
+            if ($marker === null || !($isInList || $this->mayStartAList($items, $position, $pitches, $rightEdges))) {
                 $isInList = false;
                 ++$position;
                 continue;
@@ -158,9 +161,10 @@ final class ListDetector implements StructureStage
     }
 
     /**
-     * @param list<FlowItem> $items
+     * @param list<FlowItem>    $items
+     * @param array<int, float> $rightEdges
      */
-    private function mayStartAList(array $items, int $position, LinePitches $pitches): bool
+    private function mayStartAList(array $items, int $position, LinePitches $pitches, array $rightEdges): bool
     {
         $current = $items[$position];
         $line = $current->line;
@@ -172,6 +176,15 @@ final class ListDetector implements StructureStage
         }
 
         if ($previous->pageIndex === $current->pageIndex && $pitches->isABlankLineApart($previous, $current, $pitches)) {
+            return true;
+        }
+
+        // A line that stops far short of the usual right edge ends its paragraph ("Beilagen" above its dashes); a dash inside
+        // a wrapped sentence follows a line that reaches the edge.
+        $rightEdge = $rightEdges[$previous->pageIndex] ?? 0.0;
+
+        if ($previous->pageIndex === $current->pageIndex && $rightEdge > $line->left
+            && $previous->line->right - $line->left < self::SHORT_LINE_SHARE_OF_TEXT_WIDTH * ($rightEdge - $line->left) * self::SHARE_OF_THE_USUAL_WIDTH_OF_A_LINE_THAT_ENDS_ITS_PARAGRAPH) {
             return true;
         }
 

@@ -104,6 +104,26 @@ final class ListDetectorTest extends TestCase
         self::assertSame(['Es gelten zwei Punkte:', '1 a) erstens die Kosten', '1 b) zweitens der Nutzen'], $this->describe($result));
     }
 
+    public function testADashLineBelowAShortLineWithoutASentenceEndStartsAList(): void
+    {
+        // 26.0321.01 p7: "Beilagen" stands alone in its line, the dashes of the enclosures follow without a gap.
+        $result = $this->detect([
+            $this->at('Mit freundlichen Grüssen im Namen des Regierungsrates des Kantons', 100.0, 94.0),
+            $this->at('Basel-Stadt und der weiteren Behörden, die an der Vorlage mitgewirkt haben', 115.0, 94.0),
+            LayoutBuilder::line('Beilagen', 145.0, left: 94.0, right: 150.0),
+            $this->at('- Entwurf Grossratsbeschluss', 160.0, 94.0),
+            $this->at('- Änderung des Gesetzes', 175.0, 94.0),
+        ]);
+
+        self::assertSame([
+            'Mit freundlichen Grüssen im Namen des Regierungsrates des Kantons',
+            'Basel-Stadt und der weiteren Behörden, die an der Vorlage mitgewirkt haben',
+            'Beilagen',
+            '1 • Entwurf Grossratsbeschluss',
+            '1 • Änderung des Gesetzes',
+        ], $this->describe($result));
+    }
+
     public function testLettersWithADotFormASubListBelowANumberedItem(): void
     {
         // 26.5439.01: "1." at 106, its text and the letters at 149; the question goes on at 149.
