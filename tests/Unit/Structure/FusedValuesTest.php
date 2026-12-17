@@ -92,6 +92,65 @@ final class FusedValuesTest extends TestCase
         self::assertSame(['check-in aprentas', '-0.374 -100%'], $this->texts($this->split($lines, [])[1]));
     }
 
+    public function testSplitsABoundOfAPercentageFromTheValueBeforeIt(): void
+    {
+        $lines = [...$this->transferRows(), $this->row([['Bundesbeitrag INVOL', 85.0, 194.0], ['-0.190 <-100%', 519.0, 596.0]])];
+
+        self::assertSame(['Bundesbeitrag INVOL', '-0.190', '<-100%'], $this->texts($this->split($lines, [])[2]));
+    }
+
+    /**
+     * Made up: the columns of other rows end at 590 and 596, but "20" of "20 300" would end near 573, so the text is one
+     * number.
+     */
+    public function testKeepsATextWholeWhoseInnerColumnIsFarFromWhereThePartWouldEnd(): void
+    {
+        $lines = [
+            $this->row([['Berufsschau', 85.0, 147.0], ['1', 584.0, 590.0]]),
+            $this->row([['Sprachförderung', 85.0, 168.0], ['2', 584.0, 590.0]]),
+            $this->row([['Berufsintegration', 85.0, 171.0], ['3', 590.0, 596.0]]),
+            $this->row([['Beratungen', 85.0, 150.0], ['4', 590.0, 596.0]]),
+            $this->row([['Total', 85.0, 112.0], ['20 300', 560.0, 596.0]]),
+        ];
+
+        self::assertSame(['Total', '20 300'], $this->texts($this->split($lines, [])[4]));
+    }
+
+    /** @return iterable<string, array{string, float, float, float}> text, its right edge, edges of the header label */
+    public static function textsThatEndInNoReference(): iterable
+    {
+        yield 'the text ends at the column of its value' => ['12.6 1', 789.0, 786.0, 794.0];
+        yield 'the last part is too long for a reference' => ['12.6 2030', 820.0, 806.0, 814.0];
+        yield 'the header label stands right of the text' => ['12.6 1', 799.0, 850.0, 860.0];
+    }
+
+    #[DataProvider('textsThatEndInNoReference')]
+    public function testKeepsATextWholeThatEndsInNoReference(string $text, float $right, float $labelLeft, float $labelRight): void
+    {
+        $header = $this->row([['Stellenplan', 726.0, 750.0, true], ['B', $labelLeft, $labelRight, true]]);
+        $lines = [$header, ...$this->staffRows(), $this->row([['Unbefristete Stellen', 86.0, 186.0], [$text, 762.0, $right]])];
+
+        self::assertSame(['Unbefristete Stellen', $text], $this->texts($this->split($lines, [$header])[3]));
+    }
+
+    public function testDoesNotSplitAContinuationLine(): void
+    {
+        $lines = [...$this->transferRows(), $this->continuation([['-0.374 -100%', 519.0, 596.0]])];
+
+        self::assertSame(['-0.374 -100%'], $this->texts($this->split($lines, [])[2]));
+    }
+
+    public function testDoesNotTakeAColumnFromAContinuationLine(): void
+    {
+        $lines = [
+            $this->transferRows()[0],
+            $this->continuation([['0.000', 518.0, 550.0], ['0%', 578.0, 596.0]]),
+            $this->row([['check-in aprentas', 85.0, 173.0], ['-0.374 -100%', 519.0, 596.0]]),
+        ];
+
+        self::assertSame(['check-in aprentas', '-0.374 -100%'], $this->texts($this->split($lines, [])[2]));
+    }
+
     /** @return non-empty-list<TableLine> */
     private function transferRows(): array
     {
@@ -127,6 +186,14 @@ final class FusedValuesTest extends TestCase
     private function texts(TableLine $line): array
     {
         return array_map(static fn(LayoutRun $run): string => $run->text, $line->segments);
+    }
+
+    /**
+     * @param non-empty-list<array{0: string, 1: float, 2: float}> $runs
+     */
+    private function continuation(array $runs): TableLine
+    {
+        return TableLine::continuation(0, FlowItem::ofLine(LayoutBuilder::lineWithRuns($runs, 200.0), 0, LayoutBuilder::PAGE_HEIGHT));
     }
 
     /**

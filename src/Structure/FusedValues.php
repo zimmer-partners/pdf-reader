@@ -24,6 +24,11 @@ final readonly class FusedValues
      * ends at 808, its last column at 803).
      */
     private const float MAX_DISTANCE_OF_THE_LAST_COLUMN_PIXELS = 5.0;
+    /**
+     * How far the column of a part may lie from where the widths of the characters put its end. The splits of the two
+     * corpora lie within 8 pixels.
+     */
+    private const float MAX_DISTANCE_OF_AN_INNER_COLUMN_PIXELS = 10.0;
     private const string TRAILING_REFERENCE_PATTERN = '/^\d{1,3}$/';
 
     public function __construct(private AmountText $amountText) {}
@@ -108,15 +113,35 @@ final readonly class FusedValues
 
         $lastColumn = $inside[array_key_last($inside)];
 
-        if (count($inside) === count($parts) && abs($segment->right - $lastColumn) <= self::MAX_DISTANCE_OF_THE_LAST_COLUMN_PIXELS) {
-            return $this->runsOfParts($segment, $parts, $inside);
-        }
+        $isOneColumnPerPart = count($inside) === count($parts) && abs($segment->right - $lastColumn) <= self::MAX_DISTANCE_OF_THE_LAST_COLUMN_PIXELS;
+        $isReferenceBehindTheColumns = count($inside) === count($parts) - 1
+            && $this->isReferenceBehind($lastColumn, $segment, $parts[array_key_last($parts)], $headerLines);
+        $rights = $isReferenceBehindTheColumns ? [...$inside, $segment->right] : $inside;
 
-        if (count($inside) === count($parts) - 1 && $this->isReferenceBehind($lastColumn, $segment, $parts[array_key_last($parts)], $headerLines)) {
-            return $this->runsOfParts($segment, $parts, [...$inside, $segment->right]);
-        }
+        return ($isOneColumnPerPart || $isReferenceBehindTheColumns) && $this->areColumnsWhereThePartsEnd($segment, $parts, $rights)
+            ? $this->runsOfParts($segment, $parts, $rights)
+            : [$segment];
+    }
 
-        return [$segment];
+    /**
+     * A known column of another row can lie inside one number ("20 300"): every column but the last must be near the
+     * end of its part.
+     *
+     * @param non-empty-list<string> $parts
+     * @param non-empty-list<float>  $rights the right edge of each part
+     */
+    private function areColumnsWhereThePartsEnd(LayoutRun $segment, array $parts, array $rights): bool
+    {
+        $unit = $this->widthOfADigit($segment);
+
+        return array_all(array_slice($rights, 0, -1), static fn(float $right, int $index): bool => abs(
+            $segment->left + $unit * FusedCells::widthInDigits(implode(' ', array_slice($parts, 0, $index + 1))) - $right,
+        ) <= self::MAX_DISTANCE_OF_AN_INNER_COLUMN_PIXELS);
+    }
+
+    private function widthOfADigit(LayoutRun $segment): float
+    {
+        return ($segment->right - $segment->left) / FusedCells::widthInDigits($segment->text);
     }
 
     /**
@@ -155,7 +180,7 @@ final readonly class FusedValues
      */
     private function runsOfParts(LayoutRun $segment, array $parts, array $rights): array
     {
-        $unit = ($segment->right - $segment->left) / FusedCells::widthInDigits($segment->text);
+        $unit = $this->widthOfADigit($segment);
 
         return array_map(static function (int $index, string $part) use ($segment, $rights, $unit): LayoutRun {
             $left = $index === 0 ? $segment->left : max($rights[$index - 1], $rights[$index] - $unit * FusedCells::widthInDigits($part));
