@@ -672,4 +672,20 @@ final class MarkdownRendererTest extends TestCase
         self::assertStringContainsString("- Eins\n\n<a id=\"p-2\"></a>\n\nSiehe [www.bs.ch](<https://www.bs.ch>)\n\n- Zwei", $markdown);
         self::assertStringNotContainsString('protocol-header', $markdown);
     }
+
+    public function testAMarginNoteIsAParagraphInItalics(): void
+    {
+        $document = new Document(null, [
+            TextBlock::custom(TextBlock::MARGIN_NOTE, 'Grösste Investitionsvorhaben im Jahr 2027'),
+            TextBlock::custom(TextBlock::MARGIN_NOTE, '(netto)'),
+            TextBlock::custom(TextBlock::MARGIN_NOTE, 'Siehe www.bs.ch', [new InlineSpan(6, 15, InlineSpanKind::Url, 'https://www.bs.ch')]),
+            TextBlock::custom(TextBlock::MARGIN_NOTE, 'fett', [new InlineSpan(0, 4, InlineSpanKind::Bold)]),
+        ]);
+
+        $markdown = (new MarkdownRenderer())->renderDocument($document);
+
+        self::assertStringContainsString("*Grösste Investitionsvorhaben im Jahr 2027*\n\n<em>(netto)</em>\n\n", $markdown);
+        self::assertStringContainsString('<em>Siehe [www.bs.ch](<https://www.bs.ch>)</em>', $markdown);
+        self::assertStringContainsString('<em>**fett**</em>', $markdown);
+    }
 }

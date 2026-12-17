@@ -190,13 +190,27 @@ final readonly class MarkdownRenderer implements Renderer
     {
         return match ($block->kind) {
             BlockKind::Heading => $this->renderHeading($block->text, $headingLevel),
-            BlockKind::Paragraph, BlockKind::Custom => $formatter->format($block->text, $block->spans),
+            BlockKind::Paragraph => $formatter->format($block->text, $block->spans),
+            BlockKind::Custom => $block->customKind === TextBlock::MARGIN_NOTE ? $this->renderMarginNote($formatter->format($block->text, $block->spans)) : $formatter->format($block->text, $block->spans),
             BlockKind::FigureHint, BlockKind::GraphicHint => $this->renderHint($block),
             BlockKind::TableOfContents => $this->renderTableOfContents($block, $slugsByAnchor),
             BlockKind::Table => $this->renderTable($block, $formatter),
             BlockKind::ListItem => throw new LogicException('list items are rendered as groups'),
             BlockKind::Footnote => throw new LogicException('footnotes are written as definitions at the end'),
         };
+    }
+
+    /**
+     * A note in the margin is a paragraph set in italics: with the marks `*` where CommonMark reads them as emphasis (a
+     * letter or digit at both edges and no mark or tag inside), else in an inline tag.
+     */
+    private function renderMarginNote(string $formatted): string
+    {
+        if (preg_match('/^[\p{L}\p{N}](?:[^*<_]*[\p{L}\p{N}])?$/su', $formatted) === 1) {
+            return '*' . $formatted . '*';
+        }
+
+        return '<em>' . $formatted . '</em>';
     }
 
     /**

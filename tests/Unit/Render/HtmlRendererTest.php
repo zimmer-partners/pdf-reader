@@ -946,4 +946,17 @@ final class HtmlRendererTest extends TestCase
         self::assertStringNotContainsString('protocol-header', $html);
         self::assertStringNotContainsString('motion', $html);
     }
+
+    public function testAMarginNoteIsAnAsideWithItsSpansAndAnchor(): void
+    {
+        $document = new Document(null, [
+            TextBlock::custom(TextBlock::MARGIN_NOTE, 'Siehe www.bs.ch & mehr', [new InlineSpan(6, 15, InlineSpanKind::Url, 'https://www.bs.ch')])->onPage(3, '3'),
+            TextBlock::paragraph('Text'),
+        ]);
+
+        $html = (new HtmlRenderer())->renderDocument($document);
+
+        self::assertStringContainsString('<a id="p-3"></a><aside class="margin-note">Siehe <a href="https://www.bs.ch"', $html);
+        self::assertStringContainsString('&amp; mehr</aside>', $html);
+    }
 }
