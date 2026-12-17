@@ -261,6 +261,15 @@ final class AmountGridFinderTest extends TestCase
         self::assertSame([], new AmountGridFinder()->findAll(new PageFragments($page->width, $page->height, $texts), $this->rulesOfPage8()));
     }
 
+    public function testTwoBoxedTablesWithBlankBetweenThemAreTwoGrids(): void
+    {
+        $rules = new SvgDrawingReader()->readRuledLines((string) file_get_contents(__DIR__ . '/../../fixtures/svg/bs-fkom-budget-2027-page-43.svg'));
+        $regions = new AmountGridFinder()->findAll(LayoutFixture::page('bs-fkom-budget-2027-p43'), $rules);
+
+        self::assertCount(2, $regions);
+        self::assertSame([4, 4], array_map(static fn(Region $region): int => count($region->columns), $regions));
+    }
+
     private function rulesOfPage8(): PageRules
     {
         return new SvgDrawingReader()->readRuledLines((string) file_get_contents(__DIR__ . '/../../fixtures/svg/bl-afp-2027-2030-page-8.svg'));

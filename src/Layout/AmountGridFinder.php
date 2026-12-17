@@ -78,7 +78,7 @@ final class AmountGridFinder
     private function findGridAround(PageFragments $page, MergedRules $merged, PageRules $rules, array $stretch): ?Region
     {
         $extent = [$stretch[0], $this->limitToTheLowestRowRule($merged, $stretch)];
-        $extended = $this->extendOverGapsInTheBorders($merged, $extent[0], $extent[1]);
+        $extended = $this->extendOverGapsInTheBorders($page, $merged, $extent[0], $extent[1]);
         $extended = [$extended[0], $this->limitToTheLowestRowRule($merged, $extended)];
 
         // Rows beyond a gap that do not fit the cells must not cost the grid itself.
@@ -288,11 +288,12 @@ final class AmountGridFinder
 
     /**
      * The borders of a grid can stop and start again: a band painted over them holds a group title, and a row of totals
-     * stands a little apart. The rows beyond such a gap belong to the grid when most of its vertical rules run on there.
+     * stands a little apart. The rows beyond such a gap belong to the grid when most of its vertical rules run on there
+     * and a text stands in the gap (a title; the blank between two tables holds none).
      *
      * @return array{float, float} top and bottom of the grid
      */
-    private function extendOverGapsInTheBorders(MergedRules $rules, float $top, float $bottom): array
+    private function extendOverGapsInTheBorders(PageFragments $page, MergedRules $rules, float $top, float $bottom): array
     {
         $ofTheGrid = array_values(array_filter($rules->verticals, static fn(array $vertical): bool => array_any(
             $vertical['stretches'],
@@ -306,13 +307,21 @@ final class AmountGridFinder
                 && $stretch[1] >= $top - self::MAX_HEIGHT_OF_A_GAP_IN_THE_BORDERS_IN_PIXELS);
             $below = array_filter($stretches, static fn(array $stretch): bool => $stretch[1] > $bottom + self::SAME_END_TOLERANCE_IN_PIXELS
                 && $stretch[0] <= $bottom + self::MAX_HEIGHT_OF_A_GAP_IN_THE_BORDERS_IN_PIXELS);
-            $growsUp = $above !== [] && count($above) >= $minCount;
-            $growsDown = $below !== [] && count($below) >= $minCount;
+            $growsUp = $above !== [] && count($above) >= $minCount && $this->holdsText($page, max(array_column($above, 1)), $top);
+            $growsDown = $below !== [] && count($below) >= $minCount && $this->holdsText($page, $bottom, min(array_column($below, 0)));
             $top = $growsUp ? min(array_column($above, 0)) : $top;
             $bottom = $growsDown ? max(array_column($below, 1)) : $bottom;
         } while ($growsUp || $growsDown);
 
         return [$top, $bottom];
+    }
+
+    /**
+     * Whether a text stands between the two heights: the band of a group title, not the blank between two tables.
+     */
+    private function holdsText(PageFragments $page, float $from, float $to): bool
+    {
+        return array_any($page->fragments, fn(TextFragment $fragment): bool => $this->isBetween($fragment->centerHeight(), $from, $to));
     }
 
     /**

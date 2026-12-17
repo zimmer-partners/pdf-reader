@@ -51,6 +51,8 @@ Single pages cut out of the recorded `pdftohtml -xml` layouts of the corpus (`te
 | `svg/bl-afp-2027-2030-page-8.svg` | drawing of page 8 of the same document (the three grids of the tables above, text drawn as outlines stays as paths); the glyphs are removed; poppler 26.10 |
 | `layout/columns/bs-budget-2027-p337.xml` | budget 2027 of the canton Basel-Stadt (media.bs.ch), page 337 (investment table: id, name, status, date and four amounts per row) |
 | `layout/columns/bs-fkom-budget-2027-p7.xml` | report of the Finanzkommission on the budget 2027 (grosserrat.bs.ch), page 7 (one large table) |
+| `layout/columns/bs-fkom-budget-2027-p43.xml` | same document, page 43 (two boxed tables of amounts one above the other, a blank of a few pixels between them) |
+| `svg/bs-fkom-budget-2027-page-43.svg` | drawing of page 43 of the same document (the boxes of the two tables above); the glyphs are removed; poppler 26.10 |
 | `layout/columns/efd-oecd-qa-2023-04-p1.xml` | questions and answers of the Swiss Federal Finance Department on the OECD tax project (admin.ch), page 1 (one column) |
 | `layout/columns/gr-25.2044.01-p11.xml` | 25.2044.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100412/000000412290.pdf), page 11: a caption beside a box of text, a short region without recurring edges |
 | `layout/columns/bl-afp-2027-2030-p160.xml` | Aufgaben- und Finanzplan 2027-2030 of the canton Basel-Landschaft, page 160: a table of projects (name, year, status marks) without rules |
