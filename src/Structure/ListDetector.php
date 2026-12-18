@@ -188,7 +188,7 @@ final class ListDetector implements OrderedStage
             return true;
         }
 
-        if ($previous->pageIndex === $current->pageIndex && $pitches->isABlankLineApart($previous, $current, $pitches)) {
+        if ($previous->pageIndex === $current->pageIndex && $pitches->isABlankLineApart($previous, $current)) {
             return true;
         }
 
@@ -256,7 +256,7 @@ final class ListDetector implements OrderedStage
         $line = $current->line;
         \assert($before !== null && $line !== null);
 
-        if ($previous->pageIndex === $current->pageIndex && $pitches->isABlankLineApart($previous, $current, $pitches)) {
+        if ($previous->pageIndex === $current->pageIndex && $pitches->isABlankLineApart($previous, $current)) {
             return false;
         }
 
@@ -317,7 +317,7 @@ final class ListDetector implements OrderedStage
         for ($next = $position + 1; $next <= $last; ++$next) {
             $line = $items[$next]->line;
 
-            if ($line === null || $items[$next]->pageIndex !== $items[$next - 1]->pageIndex || $pitches->isABlankLineApart($items[$next - 1], $items[$next], $pitches)) {
+            if ($line === null || $items[$next]->pageIndex !== $items[$next - 1]->pageIndex || $pitches->isABlankLineApart($items[$next - 1], $items[$next])) {
                 return false;
             }
 
