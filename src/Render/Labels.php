@@ -90,12 +90,12 @@ final readonly class Labels
 
     public function nameHintAtPdfPage(string $subject, int $page): string
     {
-        return str_replace([self::SUBJECT_PLACEHOLDER, self::PAGE_PLACEHOLDER], [$subject, (string) $page], $this->hintAtPdfPage);
+        return strtr($this->hintAtPdfPage, [self::SUBJECT_PLACEHOLDER => $subject, self::PAGE_PLACEHOLDER => (string) $page]);
     }
 
     private static function isOneLineOfUtf8(string $text): bool
     {
-        return $text !== '' && mb_check_encoding($text, 'UTF-8') && preg_match('/\p{Cc}/u', $text) !== 1;
+        return $text !== '' && mb_check_encoding($text, 'UTF-8') && preg_match('/[\p{Cc}\p{Zl}\p{Zp}]/u', $text) !== 1;
     }
 
     private function check(bool $isValid, string $parameter): void

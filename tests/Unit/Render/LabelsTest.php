@@ -41,6 +41,13 @@ final class LabelsTest extends TestCase
         self::assertSame('Inhalt', $labels->tableOfContents);
     }
 
+    public function testAPlaceholderInsideATextIsNotFilledIn(): void
+    {
+        $labels = new Labels(figureSingular: 'Bild {page}');
+
+        self::assertSame('Bild {page} im PDF, Seite 5', $labels->nameHintAtPdfPage('Bild {page}', 5));
+    }
+
     /**
      * @param array<string, string> $arguments
      */
@@ -60,6 +67,8 @@ final class LabelsTest extends TestCase
         yield 'empty text' => [['footnotes' => '']];
         yield 'broken UTF-8' => [['backToText' => "Zur\xFCck"]];
         yield 'line break' => [['tableOfContents' => "In\nhalt"]];
+        yield 'line separator' => [['tableOfContents' => "In\u{2028}halt"]];
+        yield 'paragraph separator' => [['tableOfContents' => "In\u{2029}halt"]];
         yield 'table without number' => [['table' => 'Tabelle']];
         yield 'footnote reference without label' => [['footnoteReference' => 'Fussnote']];
         yield 'hint without subject' => [['hintAtPdfPage' => 'im PDF, Seite {page}']];
