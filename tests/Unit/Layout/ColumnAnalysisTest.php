@@ -69,8 +69,10 @@ final class ColumnAnalysisTest extends TestCase
         $fragments = array_values(array_filter($page->fragments, static fn(TextFragment $fragment): bool => $fragment->top >= 255.0 && $fragment->top + $fragment->height <= 535.0));
         $regions = new ColumnAnalysis()->analyse([new PageFragments($page->width, $page->height, $fragments)])[0];
 
-        self::assertNotSame([], $regions);
-        self::assertSame([RegionKind::Table], array_values(array_unique(array_map(static fn(Region $region): RegionKind => $region->kind, $regions), SORT_REGULAR)));
+        $kinds = array_map(static fn(Region $region): RegionKind => $region->kind, $regions);
+
+        // The tab "BVD" at the edge of the page used to join the lines above and below the rows to the table; it is dropped now.
+        self::assertSame([RegionKind::Table], array_values(array_unique(array_filter($kinds, static fn(RegionKind $kind): bool => $kind !== RegionKind::Single), SORT_REGULAR)));
     }
 
     public function testTwoColumnsWhoseParagraphsStartOnTheSameRowsAreTextCellsNotTextColumns(): void

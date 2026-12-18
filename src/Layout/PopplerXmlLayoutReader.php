@@ -43,6 +43,9 @@ final class PopplerXmlLayoutReader
     /** A letter is wider than this share of the height of its fragment; rotated text is far below it. */
     private const MIN_LETTER_WIDTH_SHARE = 0.15;
 
+    /** Text that starts in the outer tenth of the page and runs over its right edge is a tab at the edge, cut off by the page. */
+    private const float MIN_SHARE_OF_THE_WIDTH_FOR_A_TAB_AT_THE_EDGE = 0.9;
+
     /** Text this high (pixels at zoom 1.5, about 3 points) or lower is the lettering of a drawing, nobody reads it. */
     private const MAX_UNREADABLE_HEIGHT = 5.0;
 
@@ -389,7 +392,9 @@ final class PopplerXmlLayoutReader
 
     /**
      * pdftohtml places rotated text (street names on a map) far outside the page; nobody sees it there, and as lines
-     * it would only be noise. A page without a size (the width is 0 in old test input) keeps everything.
+     * it would only be noise. So is a tab at the right edge of the page that the edge cuts off (a department's
+     * abbreviation, set sideways in the margin): in the text of the page it would stand inside a sentence or a table row.
+     * A page without a size (the width is 0 in old test input) keeps everything.
      */
     private function liesOutside(TextFragment $fragment, \DOMElement $page): bool
     {
@@ -400,7 +405,8 @@ final class PopplerXmlLayoutReader
             return false;
         }
 
-        return $fragment->right <= 0.0 || $fragment->left >= $width || $fragment->top + $fragment->height <= 0.0 || $fragment->top >= $height;
+        return $fragment->right <= 0.0 || $fragment->left >= $width
+            || ($fragment->left >= self::MIN_SHARE_OF_THE_WIDTH_FOR_A_TAB_AT_THE_EDGE * $width && $fragment->right > $width) || $fragment->top + $fragment->height <= 0.0 || $fragment->top >= $height;
     }
 
     /**

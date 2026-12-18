@@ -112,6 +112,22 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         self::assertSame(['Kopfzeile am oberen Rand', 'Text auf der Seite'], array_map(static fn($line): string => $line->text, $layout->pages[0]->lines));
     }
 
+    public function testDropsTheSideTabThatTheRightEdgeOfThePageCutsOff(): void
+    {
+        // bs-budget 2027, p265: the tab "GERICHTE" at the right edge starts at 867 on a page 892 wide and ends at 920, and
+        // "BVD" at 875; both leaked into the paragraphs and table rows beside them. A long line that merely runs over the
+        // edge (bl-afp 2027-2030 p397) starts far from it and is kept.
+        $layout = $this->reader->read($this->xml(<<<'XML'
+            <fontspec id="0" size="14" family="Arial"/>
+            <text top="767" left="867" width="53" height="10" font="0"><b>GERICHTE</b></text>
+            <text top="500" left="875" width="22" height="10" font="0"><b>BVD</b></text>
+            <text top="100" left="94" width="200" height="15" font="0">Text auf der Seite</text>
+            <text top="300" left="77" width="1077" height="15" font="0">Eine Zeile, die über den rechten Seitenrand hinausläuft</text>
+            XML));
+
+        self::assertSame(['Text auf der Seite', 'Eine Zeile, die über den rechten Seitenrand hinausläuft'], array_map(static fn($line): string => $line->text, $layout->pages[0]->lines));
+    }
+
     public function testTwoCaptionsSideBySideAreReadOneAfterTheOther(): void
     {
         // 25.1827.01, page 29: captions of two pictures; both break a word at a line end, the right one before a capital.
