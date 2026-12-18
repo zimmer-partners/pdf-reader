@@ -405,8 +405,10 @@ final class PopplerXmlLayoutReader
             return false;
         }
 
+        $isATabCutByTheRightEdge = $fragment->left >= self::MIN_SHARE_OF_THE_WIDTH_FOR_A_TAB_AT_THE_EDGE * $width && $fragment->right > $width;
+
         return $fragment->right <= 0.0 || $fragment->left >= $width
-            || ($fragment->left >= self::MIN_SHARE_OF_THE_WIDTH_FOR_A_TAB_AT_THE_EDGE * $width && $fragment->right > $width) || $fragment->top + $fragment->height <= 0.0 || $fragment->top >= $height;
+            || $isATabCutByTheRightEdge || $fragment->top + $fragment->height <= 0.0 || $fragment->top >= $height;
     }
 
     /**

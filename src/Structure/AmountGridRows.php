@@ -37,6 +37,9 @@ use PdfReader\Layout\RegionKind;
  */
 final readonly class AmountGridRows
 {
+    /** A box of totals stands this many line heights of the table (at most) below its last line (bl-afp p404: 27 px, two lines). */
+    private const float MAX_GAP_BELOW_THE_TABLE_IN_LINE_HEIGHTS = 3.0;
+
     /** A grid of one row says nothing about its columns. */
     private const int MIN_ROWS = 2;
 
@@ -123,7 +126,7 @@ final readonly class AmountGridRows
     /**
      * The row of totals that a second box of its own draws right below a table ("Total" under the Beteiligungsspiegel of
      * bl-afp, one row, other columns): its lines are read with the columns of the table above, so every value lands under
-     * its column. Only a row of values (two or more) that follows the table with no other item between.
+     * its column. Only a row of values (two or more) that follows the table with no other item between and stands within a few lines of it.
      *
      * @param array{first: int, last: int, lines: non-empty-list<LayoutLine>, cells: non-empty-list<non-empty-list<TableCell>>, headerRows: int, grid: AmountGrid} $table
      * @param list<FlowItem>      $items
@@ -138,17 +141,21 @@ final readonly class AmountGridRows
         }
 
         $lines = array_map(static fn(int $position): LayoutLine => $items[$position]->line ?? throw new \LogicException('A line item has a line.'), $positions);
+        $lastLine = $table['lines'][array_key_last($table['lines'])];
+        $gapBelowTheTable = $lines[0]->top - ($lastLine->top + $lastLine->height);
+
+        if ($gapBelowTheTable < 0.0 || $gapBelowTheTable > self::MAX_GAP_BELOW_THE_TABLE_IN_LINE_HEIGHTS * $lastLine->height) {
+            return null;
+        }
+
         $isRowOfValues = count($lines) === 1 && count(array_filter($lines[0]->runs, $this->isRunOfValues(...))) >= self::MIN_VALUES_OF_A_ROW;
 
         if (!$isRowOfValues) {
             return null;
         }
 
+        // One line is one stretch and one row: no rule can cut it.
         ['rows' => $rows] = $this->readRows($lines, $table['grid']);
-
-        if (count($rows) !== 1) {
-            return null;
-        }
 
         $table['cells'] = [...$table['cells'], ...$this->buildCells($rows, 0, count($table['grid']->columns))];
         $table['lines'] = [...$table['lines'], ...$lines];
@@ -237,10 +244,11 @@ final readonly class AmountGridRows
             $band = count(array_filter($fullRules, fn(float $height): bool => $height < $this->findCentreOf($line)));
             $previous = $lines[$index - 1] ?? null;
             $isInsideACutHeader = $isHeaderCutByRules && isset($headerLines[$index], $headerLines[$index - 1]);
-            $startsStretch = $previous === null || $band !== $previousBand
-                || (!$isInsideACutHeader && $this->findDrawnBorders($previous, $grid) !== $this->findDrawnBorders($line, $grid))
-                || ($band === 0 && $this->isBold($previous) && (!$this->isBold($line) || !$this->endsInAHyphen($previous)))
-                || (($isHeaderStacked || (!$isHeaderCutByRules && $band === 0)) && isset($headerLines[$index], $headerLines[$index - 1]) && !$this->endsInAHyphen($previous));
+            $bordersChange = !$isInsideACutHeader && $previous !== null && $this->findDrawnBorders($previous, $grid) !== $this->findDrawnBorders($line, $grid);
+            $boldTitlesEnd = $band === 0 && $previous !== null && $this->isBold($previous) && (!$this->isBold($line) || !$this->endsInAHyphen($previous));
+            $headerLinesAreRows = ($isHeaderStacked || (!$isHeaderCutByRules && $band === 0))
+                && isset($headerLines[$index], $headerLines[$index - 1]) && $previous !== null && !$this->endsInAHyphen($previous);
+            $startsStretch = $previous === null || $band !== $previousBand || $bordersChange || $boldTitlesEnd || $headerLinesAreRows;
 
             if ($startsStretch) {
                 $stretches[] = [$line];
@@ -327,33 +335,66 @@ final readonly class AmountGridRows
             $rowHoldsValues = $rowHoldsValues || $holdsValues;
             $previousCentre = $centre;
 
-            $spans = array_map(fn(LayoutRun $run): array => $this->findSpanAt($this->findColumnOf($run, $grid), $line, $grid), $line->runs);
-            $runsPerSpan = array_count_values(array_column($spans, 0));
-
-            foreach ($line->runs as $index => $run) {
-                // Alone between drawn borders, a text is a title over them; texts side by side keep their columns.
-                [$first, $span] = $runsPerSpan[$spans[$index][0]] === 1 ? $spans[$index] : [$this->findColumnOf($run, $grid), 1];
-                [$first, $span] = ($isHeader ? $this->findSpanAcrossGutters($run, $grid) : null) ?? [$first, $span];
-                $row = 0;
-
-                foreach ($partialRules as $ruleIndex => $rule) {
-                    $row = $rule['height'] < $centre && $rule['firstColumn'] <= $first ? $ruleIndex + 1 : $row;
-                }
-
-                $row = $row * self::MAX_ROWS_IN_A_STRETCH + $furtherRows;
-                $cell = $rows[$row][$first] ?? null;
-                $isBrokenInsideAWord = $cell !== null && $this->isBrokenInsideAWord($cell['last'], $run, $grid->columns[$first + $span - 1]['right']);
-                $rows[$row][$first] = [
-                    'run' => $cell === null ? $run : $this->header->joinLines($cell['run'], $run, $isBrokenInsideAWord),
-                    'span' => max($span, $cell['span'] ?? 1),
-                    'last' => $run,
-                ];
+            foreach ($this->findPlacesOfRuns($line, $grid, $isHeader) as [$run, $first, $span]) {
+                $row = $this->findRowOf($partialRules, $centre, $first) * self::MAX_ROWS_IN_A_STRETCH + $furtherRows;
+                $rows[$row][$first] = $this->joinRunIntoCell($rows[$row][$first] ?? null, $run, $first, $span, $grid);
             }
         }
 
         ksort($rows);
 
         return array_values($rows);
+    }
+
+    /**
+     * @param list<array{height: float, firstColumn: int}> $partialRules from top to bottom
+     *
+     * @return int the number of the row that the partial rules cut the stretch into at this height, for a text in this column
+     */
+    private function findRowOf(array $partialRules, float $centre, int $firstColumn): int
+    {
+        $row = 0;
+
+        foreach ($partialRules as $ruleIndex => $rule) {
+            $row = $rule['height'] < $centre && $rule['firstColumn'] <= $firstColumn ? $ruleIndex + 1 : $row;
+        }
+
+        return $row;
+    }
+
+    /**
+     * @return list<array{LayoutRun, int, int}> each run of the line with the first column it stands in and the number of columns it spans
+     */
+    private function findPlacesOfRuns(LayoutLine $line, AmountGrid $grid, bool $isHeader): array
+    {
+        $spans = array_map(fn(LayoutRun $run): array => $this->findSpanAt($this->findColumnOf($run, $grid), $line, $grid), $line->runs);
+        $runsPerSpan = array_count_values(array_column($spans, 0));
+        $places = [];
+
+        foreach ($line->runs as $index => $run) {
+            // Alone between drawn borders, a text is a title over them; texts side by side keep their columns.
+            [$first, $span] = $runsPerSpan[$spans[$index][0]] === 1 ? $spans[$index] : [$this->findColumnOf($run, $grid), 1];
+            [$first, $span] = ($isHeader ? $this->findSpanAcrossGutters($run, $grid) : null) ?? [$first, $span];
+            $places[] = [$run, $first, $span];
+        }
+
+        return $places;
+    }
+
+    /**
+     * @param array{run: LayoutRun, span: int, last: LayoutRun}|null $cell the cell so far
+     *
+     * @return array{run: LayoutRun, span: int, last: LayoutRun}
+     */
+    private function joinRunIntoCell(?array $cell, LayoutRun $run, int $first, int $span, AmountGrid $grid): array
+    {
+        $isBrokenInsideAWord = $cell !== null && $this->isBrokenInsideAWord($cell['last'], $run, $grid->columns[$first + $span - 1]['right']);
+
+        return [
+            'run' => $cell === null ? $run : $this->header->joinLines($cell['run'], $run, $isBrokenInsideAWord),
+            'span' => max($span, $cell['span'] ?? 1),
+            'last' => $run,
+        ];
     }
 
     /**
@@ -587,7 +628,7 @@ final readonly class AmountGridRows
 
         foreach ($rows as $index => $row) {
             $cells[] = array_map(
-                fn(int $column): TableCell => $this->buildCell($row[$column] ?? null, $alignments[$column] ?? CellAlignment::Left, $index < $headerRows),
+                fn(int $column): TableCell => $this->buildCell($row[$column] ?? null, $alignments[$column] ?? CellAlignment::Left, $index < $headerRows, $this->countEmptyColumnsFrom($row, $column, $columnCount)),
                 range(0, max(0, $columnCount - 1)),
             );
         }
@@ -615,9 +656,27 @@ final readonly class AmountGridRows
     }
 
     /**
-     * @param array{run: LayoutRun, span: int}|null $cell
+     * @param GridRow $row
+     *
+     * @return int how many columns from this one on (itself included) a cell may span: up to the next column that holds a text
      */
-    private function buildCell(?array $cell, CellAlignment $alignment, bool $isHeader): TableCell
+    private function countEmptyColumnsFrom(array $row, int $column, int $columnCount): int
+    {
+        $span = 1;
+
+        while ($column + $span < $columnCount && !isset($row[$column + $span])) {
+            ++$span;
+        }
+
+        return $span;
+    }
+
+    /**
+     * @param array{run: LayoutRun, span: int}|null $cell
+     * @param int                                   $room how many columns the cell may span without covering a text (a title
+     *                                                   across a gutter can reach over the text of another run of its row)
+     */
+    private function buildCell(?array $cell, CellAlignment $alignment, bool $isHeader, int $room): TableCell
     {
         if ($cell === null) {
             return new TableCell('', $alignment);
@@ -625,6 +684,6 @@ final readonly class AmountGridRows
 
         $run = $cell['run'];
 
-        return new TableCell($run->text, $alignment, $run->bold, $run->italic, spans: CellEmphasis::spansOf($run), colspan: $isHeader ? $cell['span'] : 1);
+        return new TableCell($run->text, $alignment, $run->bold, $run->italic, spans: CellEmphasis::spansOf($run), colspan: $isHeader ? min($cell['span'], $room) : 1);
     }
 }
