@@ -205,7 +205,7 @@ HTML writes `<aside class="margin-note">…</aside>` (with spans and page anchor
 
 - The title of the document (if it has one) comes first, underlined with `=`. Blocks are separated by a blank line; one line feed ends the text; a document with nothing to write gives an empty string.
 - A heading of the first level is underlined with `-`; deeper headings are a line of their own without an underline. No level is skipped; a heading without text is not written.
-- A paragraph is its text: a link is its text only, bold and italic are dropped, a footnote marker is `[n]` with the footnote number as printed. A margin note and a block of an own kind are paragraphs.
+- A paragraph is its text: a link is its text only, bold and italic are dropped, a footnote marker is `[n]` with the footnote number as printed (where the document has no such footnote, the marker is its bare number glued to the word: `und7`). A margin note and a block of an own kind are paragraphs.
 - A list item starts with its printed marker; a deeper item is indented by two spaces per level, the lines of an item that go on stand under its text.
 - A table is rows of aligned columns, two spaces between them, numbers right-aligned as in the PDF; the line breaks of a cell become ` / `; a line of hyphens separates the header rows from the rows below; a header cell with a `colspan` stands in its first column. The table of contents is its title and one line per entry, indented by level.
 - A hint at figures or graphics is `[Abbildung im PDF, Seite 17]` (the words are the `Labels`), followed by `[<pdf address>#page=17]` when there is an address.
@@ -234,6 +234,8 @@ $markdown = new MarkdownRenderer($pdfUrl, new Labels(figureSingular: 'Picture', 
 | `footnoteReference` | the name of a footnote marker, with `{label}` for the printed footnote number |
 | `figureSingular`, `figurePlural`, `graphicSingular`, `graphicPlural` | the nouns of a hint; the plural follows the count ("3 Abbildungen") or stands alone where a page has more than twelve |
 | `hintAtPdfPage` | the text of a hint, with `{subject}` ("3 Abbildungen") and `{page}` |
+
+Not every renderer writes every text: the hint nouns and `hintAtPdfPage` are used by all three renderers; `footnotes` by HTML and plain text (Markdown writes no title for its footnote definitions); `backToText`, `tableOfContents`, `table` and `footnoteReference` are accessible names and only HTML writes them.
 
 A text is plain text: the renderers escape it for HTML or Markdown. An empty text, one with a line break or invalid UTF-8, or a template without its placeholder throws an `InvalidArgumentException`. The text of the document itself (headings, the title of a table of contents, cells) is never a label.
 
