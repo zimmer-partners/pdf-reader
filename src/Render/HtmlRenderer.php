@@ -7,7 +7,6 @@ namespace PdfReader\Render;
 use InvalidArgumentException;
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\CellAlignment;
-use PdfReader\Document\ColumnKind;
 use PdfReader\Document\Document;
 use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
@@ -139,44 +138,63 @@ final readonly class HtmlRenderer implements Renderer
     {
         $head = '';
         $body = '';
-        $rowHeaderColumn = $block->rowHeaderColumn;
 
         foreach ($block->rows as $row) {
-            $cells = '';
-            $covered = 0;
-            $column = 0;
-
-            foreach ($row->cells as $position => $cell) {
-                if ($covered > 0) {
-                    --$covered;
-                    ++$column;
-
-                    continue;
-                }
-
-                $content = $this->renderCellContent($cell, $formatter);
-                $span = $cell->colspan > 1 ? ' colspan="' . $cell->colspan . '"' : '';
-                $covered = $cell->colspan - 1;
-                $overNumbers = $row->header && $cell->colspan === 1 && $this->isColumnOfNumbers($block->columnKinds[$column] ?? null);
-                ++$column;
-                $cells .= match (true) {
-                    $row->header && $cell->colspan > 1 => '<th scope="colgroup"' . $span . $this->cellClasses($cell) . '>' . $content . '</th>',
-                    $row->header => '<th scope="col"' . $this->cellClasses($cell, $overNumbers) . '>' . $content . '</th>',
-                    $position === $rowHeaderColumn && !$cell->isEmpty() => '<th scope="row"' . $this->cellClasses($cell) . '>' . $content . '</th>',
-                    default => '<td' . $span . $this->cellClasses($cell) . '>' . $content . '</td>',
-                };
-            }
+            $rowHtml = '<tr>' . $this->renderRowCells($block, $row, $formatter) . '</tr>';
 
             if ($row->header) {
-                $head .= '<tr>' . $cells . '</tr>';
+                $head .= $rowHtml;
             } else {
-                $body .= '<tr>' . $cells . '</tr>';
+                $body .= $rowHtml;
             }
         }
 
         return '<div class="' . $this->classPrefix . 'table-scroll" role="region" tabindex="0" aria-label="Tabelle ' . $tableNumber . '"><table class="' . $this->classPrefix . 'data-table">'
             . ($head === '' ? '' : '<thead>' . $head . '</thead>')
             . '<tbody>' . $body . '</tbody></table></div>';
+    }
+
+    /**
+     * The cells of one row; a cell that a colspan covers is not written, but still counts as a column.
+     */
+    private function renderRowCells(TextBlock $block, TableRow $row, InlineTextFormatter $formatter): string
+    {
+        $cells = '';
+        $covered = 0;
+
+        foreach ($row->cells as $column => $cell) {
+            if ($covered > 0) {
+                --$covered;
+
+                continue;
+            }
+
+            $covered = $cell->colspan - 1;
+            $cells .= $this->renderCell($block, $row, $column, $cell, $formatter);
+        }
+
+        return $cells;
+    }
+
+    private function renderCell(TextBlock $block, TableRow $row, int $column, TableCell $cell, InlineTextFormatter $formatter): string
+    {
+        $content = $this->renderCellContent($cell, $formatter);
+        $span = $cell->colspan > 1 ? ' colspan="' . $cell->colspan . '"' : '';
+
+        return match (true) {
+            $row->header && $cell->colspan > 1 => '<th scope="colgroup"' . $span . $this->cellClasses($cell) . '>' . $content . '</th>',
+            $row->header => '<th scope="col"' . $this->cellClasses($cell, $this->isHeaderOverValues($block, $column)) . '>' . $content . '</th>',
+            $column === $block->rowHeaderColumn && !$cell->isEmpty() => '<th scope="row"' . $this->cellClasses($cell) . '>' . $content . '</th>',
+            default => '<td' . $span . $this->cellClasses($cell) . '>' . $content . '</td>',
+        };
+    }
+
+    /**
+     * Amounts, percentages and years stand right-aligned in their cells, so their header does, too.
+     */
+    private function isHeaderOverValues(TextBlock $block, int $column): bool
+    {
+        return ($block->columnKinds[$column] ?? null)?->holdsValues() === true;
     }
 
     /**
@@ -187,19 +205,11 @@ final readonly class HtmlRenderer implements Renderer
         return str_replace("\n", '<br>', $formatter->format($cell->text, $cell->spans));
     }
 
-    /**
-     * Amounts, percentages and years stand right-aligned in their cells, so their header does, too.
-     */
-    private function isColumnOfNumbers(?ColumnKind $kind): bool
-    {
-        return $kind === ColumnKind::Amount || $kind === ColumnKind::Percent || $kind === ColumnKind::Year;
-    }
-
-    private function cellClasses(TableCell $cell, bool $alignRight = false): string
+    private function cellClasses(TableCell $cell, bool $shouldAlignRight = false): string
     {
         $classes = array_filter([
             $cell->indent > 0 ? $this->classPrefix . 'indent-' . $cell->indent : '',
-            $alignRight || $cell->alignment === CellAlignment::Right ? $this->classPrefix . 'cell-right' : '',
+            $shouldAlignRight || $cell->alignment === CellAlignment::Right ? $this->classPrefix . 'cell-right' : '',
             $cell->bold ? $this->classPrefix . 'cell-bold' : '',
             $cell->italic ? $this->classPrefix . 'cell-italic' : '',
         ], static fn(string $class): bool => $class !== '');
