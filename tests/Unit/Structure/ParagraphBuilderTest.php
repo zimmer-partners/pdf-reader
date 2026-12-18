@@ -211,6 +211,28 @@ final class ParagraphBuilderTest extends TestCase
         self::assertSame(['Die Verwaltung arbeitet mit Bau- und Strassenlinien.'], $this->paragraphs($result));
     }
 
+    public function testARowOfFarApartRunsThatEndsInAnAmountEndsTheParagraph(): void
+    {
+        // gr-24.1391.01: "Universitätsspital Basel (USB)   1’042   1’457   6'288" is a row of a table that was not read.
+        $result = $this->build([
+            LayoutBuilder::lineWithRuns([['Universitäre Kliniken (UPK)', 94.0, 300.0], ['194', 500.0, 530.0], ['153', 600.0, 630.0], ['878', 700.0, 730.0]], 200.0),
+            LayoutBuilder::lineWithRuns([['Universitätsspital Basel (USB)', 94.0, 320.0], ['1’042', 500.0, 540.0], ['1’457', 600.0, 640.0], ['6288', 700.0, 740.0]], 219.0),
+        ]);
+
+        self::assertCount(2, $this->paragraphs($result));
+    }
+
+    public function testARowOfYearsIsNoEntryAndKeepsTheLineBelowItAsItsHeader(): void
+    {
+        // gr-26.0645.01: "Anhang   2025   2024" over "CHF   CHF" are the two lines of one column heading.
+        $result = $this->build([
+            LayoutBuilder::lineWithRuns([['Anhang', 94.0, 150.0], ['2025', 500.0, 540.0], ['2024', 650.0, 690.0]], 200.0),
+            LayoutBuilder::lineWithRuns([['CHF', 500.0, 530.0], ['CHF', 650.0, 680.0]], 219.0),
+        ]);
+
+        self::assertCount(1, $this->paragraphs($result));
+    }
+
     public function testAListMarkerStartsANewParagraph(): void
     {
         $result = $this->build([

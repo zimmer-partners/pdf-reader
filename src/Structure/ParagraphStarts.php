@@ -28,6 +28,7 @@ final class ParagraphStarts
     private const COLUMN_GAP_IN_FONT_SIZES = 3.0;
     private const MIN_RUNS_OF_A_ROW_WITH_A_NUMBER = 3;
     private const NUMBER_RUN_PATTERN = '/^\d+$/u';
+    private const YEAR_PATTERN = '/^(?:19|20)\d{2}$/u';
     private const HYPHENATED_END_PATTERN = '/\p{L}-$/u';
 
     /**
@@ -177,13 +178,18 @@ final class ParagraphStarts
 
     /**
      * Whether the line is cut into at least three runs, far apart, and ends in a run that is only a number: code, name and page
-     * number of an entry. A sentence has no such gaps, and justified text has no gap that wide.
+     * number of an entry. A sentence has no such gaps, and justified text has no gap that wide. A year ends no entry: the years of
+     * a column heading ("Anhang  2025  2024") are followed by the second line of the heading.
      */
     private static function isARowEndingInANumber(LayoutLine $line): bool
     {
-        return count($line->runs) >= self::MIN_RUNS_OF_A_ROW_WITH_A_NUMBER
-            && $line->largestGapBetweenRuns() > self::COLUMN_GAP_IN_FONT_SIZES * $line->fontSize
-            && preg_match(self::NUMBER_RUN_PATTERN, trim($line->runs[array_key_last($line->runs)]->text)) === 1;
+        if (count($line->runs) < self::MIN_RUNS_OF_A_ROW_WITH_A_NUMBER || $line->largestGapBetweenRuns() <= self::COLUMN_GAP_IN_FONT_SIZES * $line->fontSize) {
+            return false;
+        }
+
+        $last = trim($line->runs[array_key_last($line->runs)]->text);
+
+        return preg_match(self::NUMBER_RUN_PATTERN, $last) === 1 && preg_match(self::YEAR_PATTERN, $last) !== 1;
     }
 
     private static function isRowOfColumnHeadings(LayoutLine $line): bool
