@@ -150,6 +150,29 @@ final class AccountNumberColumnTest extends TestCase
         $this->assertSame($rows, $this->apply($rows));
     }
 
+    public function testTwoCodesOfOneSeriesQualifyATable(): void
+    {
+        // bl-afp 2027-2030 p133, p142, p389: two indicators "A1" and "A2" under a header "Einheit".
+        $rows = $this->apply([
+            $this->header('', 'Einheit'),
+            $this->row('A1 Überwiesene Landratsvorlagen', '1.0'),
+            $this->row('A2 Beschwerden', '2.0'),
+        ]);
+
+        $this->assertSame([
+            ['', '', 'Einheit'],
+            ['A1', 'Überwiesene Landratsvorlagen', '1.0'],
+            ['A2', 'Beschwerden', '2.0'],
+        ], $this->texts($rows));
+    }
+
+    public function testTwoNumbersOfOneSeriesAreNoAccountNumbersWithoutAThirdRow(): void
+    {
+        $rows = [$this->row('30 Personalaufwand', '1.0'), $this->row('31 Sachaufwand', '2.0')];
+
+        $this->assertSame($rows, $this->apply($rows));
+    }
+
     public function testOneCodeAmongRowsWithoutCodesDoesNotQualifyATable(): void
     {
         $rows = [$this->row('H2 Wasserstoff', '1.0'), $this->row('Sauerstoff', '2.0'), $this->row('Stickstoff', '3.0')];
