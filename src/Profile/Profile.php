@@ -71,6 +71,22 @@ final readonly class Profile
     }
 
     /**
+     * A profile of stages in any order: the stages that say where they belong (OrderedStage) are sorted by their
+     * constraints, stages without constraints between them keep the order they were given in (a stable sort). Stages that
+     * are no OrderedStage have no constraint and only their given position.
+     *
+     * @param list<StructureStage> $stages
+     *
+     * @throws InvalidArgumentException when the name or the version is empty or not valid UTF-8, when a constraint names no
+     *                                  stage class, or when the constraints contradict each other (the message names the
+     *                                  stages of the cycle)
+     */
+    public static function fromUnorderedStages(string $name, string $version, array $stages, Conventions $conventions = new Conventions()): self
+    {
+        return new self($name, $version, StageOrder::sort($stages), $conventions);
+    }
+
+    /**
      * The chain that was made for the documents of the Grosser Rat Basel-Stadt. Stages that need the geometry of the
      * lines (footnotes, tables and lists) run before ParagraphBuilder, which turns the remaining lines into paragraph
      * blocks without positions. FootnoteExtractor runs before TableDetector and ListDetector, so that a numbered
@@ -147,6 +163,21 @@ final readonly class Profile
     public function withStageInsertedAfter(string $stageClass, StructureStage $newStage): self
     {
         $position = $this->findPositionOfStage($stageClass) + 1;
+
+        return $this->withStages([...array_slice($this->stages, 0, $position), $newStage, ...array_slice($this->stages, $position)]);
+    }
+
+    /**
+     * Adds a stage at the place its constraints demand (OrderedStage): behind the last stage it runs after or, when it
+     * runs after none, before the first stage it runs before (the end when its constraints name no stage of this profile).
+     * The constraints of the stages already in the profile that name the new stage count, too. The other stages keep their
+     * order, also where it does not follow their own constraints.
+     *
+     * @throws InvalidArgumentException when the stage declares no constraint or the constraints cannot all hold
+     */
+    public function withStageOrdered(StructureStage $newStage): self
+    {
+        $position = StageOrder::findPositionFor($newStage, $this->stages);
 
         return $this->withStages([...array_slice($this->stages, 0, $position), $newStage, ...array_slice($this->stages, $position)]);
     }
