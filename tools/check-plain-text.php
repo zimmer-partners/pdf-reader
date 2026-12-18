@@ -4,18 +4,31 @@
 declare(strict_types=1);
 
 /**
- * The smoke check of the plain text renderer on the corpus: reads the `<id>.md` and `<id>.txt` that tools/render-corpus.php
+ * The check of the plain text renderer on the corpus: reads the `<id>.json` and `<id>.txt` that tools/render-corpus.php
  * wrote and checks per document that
- *   - the plain text is not empty where the Markdown has text,
- *   - no markup of the Markdown or HTML is left in it (no `<tag>`, no `](`, no `[^n]`),
- *   - no word is lost: the letters and digits of the plain text equal those of the Markdown without its markup (link
- *     targets, page anchors, tags, escapes, footnote markers) and without what only the plain text writes (the title
- *     under its `=` line, the title of the footnote list).
+ *   - no markup of HTML or Markdown is in the plain text (no `<tag>`, no `](`, no `[^n]`),
+ *   - the words (runs of letters and digits) of the plain text are those of the document model in the same order: the
+ *     title, then per block its text (headings, paragraphs, list markers and items, cells row by row, the entries of a
+ *     table of contents, the text of a hint), then the title and the notes of the footnote list. A footnote marker in a
+ *     text counts as the renderer writes it (`[label]`, or the bare number where the document has no such footnote).
  *
  *   php tools/check-plain-text.php <directory of render-corpus.php>
  *
  * The exit code is 1 when a document differs.
  */
+
+use PdfReader\Document\BlockKind;
+use PdfReader\Document\Document;
+use PdfReader\Document\InlineSpan;
+use PdfReader\Document\TextBlock;
+use PdfReader\Render\FootnoteIndex;
+use PdfReader\Render\HintText;
+use PdfReader\Render\InlineTokenKind;
+use PdfReader\Render\InlineTokens;
+use PdfReader\Render\Labels;
+use PdfReader\Render\PlainHeadingText;
+
+require __DIR__ . '/../vendor/autoload.php';
 
 $arguments = $_SERVER['argv'] ?? [];
 
@@ -25,17 +38,15 @@ if (count($arguments) !== 2 || !is_dir($arguments[1])) {
 }
 
 $directory = rtrim($arguments[1], '/');
+$labels = new Labels();
 $checked = 0;
 $failures = 0;
 
 foreach (glob($directory . '/*.txt') ?: [] as $plainFile) {
     $id = basename($plainFile, '.txt');
-    $markdownFile = $directory . '/' . $id . '.md';
-    $plain = (string) file_get_contents($plainFile);
-    $markdown = (string) file_get_contents($markdownFile);
     ++$checked;
 
-    foreach (differencesOf($plain, $markdown) as $difference) {
+    foreach (differencesOf((string) file_get_contents($plainFile), documentOf($directory . '/' . $id . '.json'), $labels) as $difference) {
         ++$failures;
         echo $id . ': ' . $difference . "\n";
     }
@@ -44,58 +55,98 @@ foreach (glob($directory . '/*.txt') ?: [] as $plainFile) {
 echo $checked . ' documents checked, ' . $failures . " differences\n";
 exit($failures === 0 ? 0 : 1);
 
+function documentOf(string $file): ?Document
+{
+    $data = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+
+    return is_array($data) ? Document::fromArray($data) : null;
+}
+
 /**
  * @return list<string>
  */
-function differencesOf(string $plain, string $markdown): array
+function differencesOf(string $plain, ?Document $document, Labels $labels): array
 {
+    if ($document === null || str_starts_with($plain, 'FAILED')) {
+        return ['the document could not be rendered or read'];
+    }
+
     $differences = [];
 
-    if (str_starts_with($plain, 'FAILED') || str_starts_with($markdown, 'FAILED')) {
-        return ['the document could not be rendered'];
+    if (preg_match('/<\/?[a-z][^>]*>|\]\(|\[\^\d+\]/', $plain, $markup) === 1) {
+        $differences[] = 'markup in the plain text: "' . $markup[0] . '"';
     }
 
-    if (trim($plain) === '' && trim($markdown) !== '') {
-        return ['plain text is empty, Markdown is not'];
-    }
+    $expected = wordsOf(textOfModel($document, $labels));
+    $actual = wordsOf($plain);
 
-    if (preg_match('/<\/?[a-z][^>]*>|\]\(|\[\^\d+\]/', $plain) === 1) {
-        $differences[] = 'markup in the plain text: ' . substr((string) preg_replace('/\s+/', ' ', $plain), (int) strpos($plain, '<'), 40);
-    }
-
-    $missing = countCharacters(lettersOf(markdownWithoutMarkup($markdown)), lettersOf(plainWithoutItsOwnWords($plain)));
-
-    if ($missing['lost'] !== '' || $missing['added'] !== '') {
-        $differences[] = 'letters and digits differ: lost "' . $missing['lost'] . '", added "' . $missing['added'] . '"';
+    if ($expected !== $actual) {
+        $differences[] = describeFirstDifference($expected, $actual);
     }
 
     return $differences;
 }
 
-function markdownWithoutMarkup(string $markdown): string
+/**
+ * The text of the document in the order the renderer writes it, with nothing of the format: only what must be there.
+ */
+function textOfModel(Document $document, Labels $labels): string
 {
-    $text = (string) preg_replace('/<a id="[^"]*"><\/a>|<\/?(?:br|em|strong)>/', '', $markdown);
-    $text = (string) preg_replace('/\]\((?:<[^>]*>|#[^)]*)\)/', ']', $text);
-    $text = (string) preg_replace('/\[\^\d+\]:?/', '', $text);
+    $footnotes = FootnoteIndex::byNumber($document->blocks);
+    $footnoteLabels = array_map(static fn(TextBlock $footnote): string => (string) $footnote->marker, $footnotes);
+    $parts = [PlainHeadingText::of((string) $document->title)];
 
-    return (string) preg_replace('/\\\\(.)/su', '$1', $text);
-}
+    foreach ($document->blocks as $block) {
+        $parts[] = match ($block->kind) {
+            BlockKind::Heading => PlainHeadingText::of($block->text),
+            BlockKind::TableOfContents => implode(' ', [PlainHeadingText::of($block->text), ...array_map(static fn($entry): string => PlainHeadingText::of($entry->title), $block->entries)]),
+            BlockKind::ListItem => $block->marker . ' ' . withMarkers($block->text, $block->spans, $footnoteLabels),
+            BlockKind::Table => implode(' ', array_merge(...array_map(
+                static fn($row): array => array_map(static fn($cell): string => withMarkers($cell->text, $cell->spans, $footnoteLabels), $row->cells),
+                $block->rows,
+            ))),
+            BlockKind::FigureHint, BlockKind::GraphicHint => HintText::describe($block, $labels),
+            BlockKind::Footnote => '',
+            default => withMarkers($block->text, $block->spans, $footnoteLabels),
+        };
+    }
 
-function plainWithoutItsOwnWords(string $plain): string
-{
-    $text = (string) preg_replace('/\A[^\n]*\n=+\n/u', '', $plain);
-    $text = (string) preg_replace('/\nFussnoten\n-{9}\n/u', "\n", $text);
+    if ($footnotes !== []) {
+        $parts[] = $labels->footnotes;
 
-    return (string) preg_replace('/\[\d{1,3}\)?\]/u', '', $text);
+        foreach ($footnotes as $footnote) {
+            $parts[] = '[' . $footnote->marker . '] ' . withMarkers($footnote->text, $footnote->spans, $footnoteLabels);
+        }
+    }
+
+    return implode("\n", $parts);
 }
 
 /**
- * @return list<string> the letters and digits, sorted
+ * The text with its footnote markers where the spans put them.
+ *
+ * @param list<InlineSpan>       $spans
+ * @param array<int, string>     $footnoteLabels
  */
-function lettersOf(string $text): array
+function withMarkers(string $text, array $spans, array $footnoteLabels): string
 {
-    preg_match_all('/[\p{L}\p{N}]/u', $text, $matches);
-    sort($matches[0]);
+    $written = '';
+
+    foreach (InlineTokens::of($text, $spans) as $token) {
+        $written .= $token->kind === InlineTokenKind::FootnoteReference
+            ? (isset($footnoteLabels[(int) $token->footnoteNumber]) ? '[' . $footnoteLabels[(int) $token->footnoteNumber] . ']' : (string) $token->footnoteNumber)
+            : $token->text;
+    }
+
+    return $written;
+}
+
+/**
+ * @return list<string> the words: runs of letters and digits
+ */
+function wordsOf(string $text): array
+{
+    preg_match_all('/[\p{L}\p{N}]+/u', $text, $matches);
 
     return $matches[0];
 }
@@ -103,35 +154,21 @@ function lettersOf(string $text): array
 /**
  * @param list<string> $expected
  * @param list<string> $actual
- *
- * @return array{lost: string, added: string} the characters only one side has (up to 40 each)
  */
-function countCharacters(array $expected, array $actual): array
+function describeFirstDifference(array $expected, array $actual): string
 {
-    $lost = array_count_values($expected);
-    $added = [];
+    $position = 0;
 
-    foreach ($actual as $character) {
-        if (($lost[$character] ?? 0) > 0) {
-            --$lost[$character];
-        } else {
-            $added[$character] = ($added[$character] ?? 0) + 1;
-        }
+    while (isset($expected[$position], $actual[$position]) && $expected[$position] === $actual[$position]) {
+        ++$position;
     }
 
-    return ['lost' => describeCounts(array_filter($lost)), 'added' => describeCounts($added)];
-}
-
-/**
- * @param array<int|string, int> $counts
- */
-function describeCounts(array $counts): string
-{
-    $parts = [];
-
-    foreach ($counts as $character => $count) {
-        $parts[] = $character . '×' . $count;
-    }
-
-    return substr(implode(' ', $parts), 0, 80);
+    return sprintf(
+        'word %d of %d (model) / %d (plain text) differs: model "%s", plain text "%s"',
+        $position + 1,
+        count($expected),
+        count($actual),
+        implode(' ', array_slice($expected, max(0, $position - 2), 6)),
+        implode(' ', array_slice($actual, max(0, $position - 2), 6)),
+    );
 }

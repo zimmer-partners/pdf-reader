@@ -9,7 +9,8 @@ declare(strict_types=1);
  *
  *   php tools/render-corpus.php <source root> <corpus directory> <output directory>
  *
- * A state with the PlainTextRenderer also gets `<id>.txt` (checked against the Markdown by tools/check-plain-text.php).
+ * A state with the PlainTextRenderer also gets `<id>.txt`, and every document its raw data `<id>.json` (tools/check-plain-text.php
+ * checks the text against it).
  *
  * The source root holds `src/` (for example `git archive 3.1.0 src | tar -x -C <directory>`). The reading is the one of
  * bin/corpus-structure. Document numbers ("23.5123.01") are linked to `/read/<number>`: a state before the spans gets
@@ -73,14 +74,17 @@ foreach ($store->recordedIds() as $id) {
         $html = $htmlRenderer->renderDocument($document);
         $markdown = $markdownRenderer->renderDocument($document);
         $plainText = $plainTextRenderer?->renderDocument($document);
+        $json = (new \PdfReader\Render\JsonRenderer())->renderDocument($document);
     } catch (\Throwable $error) {
         $html = 'FAILED: ' . $error::class . ': ' . str_replace(["\r", "\n"], ' ', $error->getMessage()) . "\n";
         $markdown = $html;
         $plainText = $plainTextRenderer === null ? null : $html;
+        $json = $html;
     }
 
     file_put_contents($outputDirectory . '/' . $id . '.html', $html);
     file_put_contents($outputDirectory . '/' . $id . '.md', $markdown);
+    file_put_contents($outputDirectory . '/' . $id . '.json', $json);
 
     if ($plainText !== null) {
         file_put_contents($outputDirectory . '/' . $id . '.txt', $plainText);
