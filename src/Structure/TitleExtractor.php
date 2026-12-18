@@ -13,7 +13,7 @@ use PdfReader\Profile\Conventions;
  * its first line ("Motion betreffend ... nach 23.5123.01 dem Vorbild ..."): it becomes the title, without the number.
  * Anything else leaves the document alone and the page uses the title of the Geschäft.
  */
-final class TitleExtractor implements StructureStage
+final class TitleExtractor implements OrderedStage
 {
     private const MIN_TITLE_LENGTH = 25;
     private const MAX_PARAGRAPH_LENGTH = 300;
@@ -26,6 +26,19 @@ final class TitleExtractor implements StructureStage
         $number = $conventions->businessNumber();
         $this->titlePattern = '/^(?<title>.+?)\s+' . $number . '(?:\s+(?<rest>.+))?$/us';
         $this->anotherNumberPattern = '/^' . $number . '/u';
+    }
+
+    /**
+     * Needs the first paragraph.
+     */
+    public function runsAfter(): array
+    {
+        return [ParagraphBuilder::class];
+    }
+
+    public function runsBefore(): array
+    {
+        return [];
     }
 
     public function apply(StructureDraft $draft): StructureDraft

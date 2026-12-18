@@ -43,7 +43,7 @@ use PdfReader\Profile\Conventions;
  * refuses later as the decoration of a table is not known yet here (the tables come after this stage); it is rare
  * because pale fills are no longer drawn.
  */
-final class HeadingDetector implements StructureStage
+final class HeadingDetector implements OrderedStage
 {
     private const MAX_HEADING_LENGTH = 120;
     private const HYPHENATED_END_PATTERN = '/\p{L}-$/u';
@@ -75,6 +75,19 @@ final class HeadingDetector implements StructureStage
         $this->printedContents = new PrintedTableOfContents();
         $this->amountLists = new GroupedAmountListFinder($this->amountText);
         $this->amountGrids = new AmountGridRows($this->amountText, $this->lineJoiner);
+    }
+
+    /**
+     * Reads the lines before the table stages take them (they leave the lines of a table to it) and before the stages that read the headings.
+     */
+    public function runsAfter(): array
+    {
+        return [PageNumberRemover::class, MarginGlossExtractor::class];
+    }
+
+    public function runsBefore(): array
+    {
+        return [];
     }
 
     public function apply(StructureDraft $draft): StructureDraft

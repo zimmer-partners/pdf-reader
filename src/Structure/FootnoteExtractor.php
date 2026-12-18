@@ -37,7 +37,7 @@ use PdfReader\Document\TocEntry;
  *
  * @phpstan-type Footnote array{page: int, printed: int, text: string, position: int, atTheFoot: bool, lines: list<FlowItem>}
  */
-final class FootnoteExtractor implements StructureStage
+final class FootnoteExtractor implements OrderedStage
 {
     private const SIZE_TOLERANCE = 0.5;
     private const MAX_LINE_DISTANCE_IN_LINE_HEIGHTS = 2.0;
@@ -47,6 +47,19 @@ final class FootnoteExtractor implements StructureStage
     private const MAX_RUNS_OF_A_NOTE = 2;
 
     public function __construct(private readonly LineJoiner $lineJoiner) {}
+
+    /**
+     * Rewrites the markers inside headings and tables of contents, and runs before the stages that would take a numbered note for a row or a list item.
+     */
+    public function runsAfter(): array
+    {
+        return [HeadingDetector::class, TableOfContentsDetector::class];
+    }
+
+    public function runsBefore(): array
+    {
+        return [TableDetector::class, ListDetector::class];
+    }
 
     public function apply(StructureDraft $draft): StructureDraft
     {

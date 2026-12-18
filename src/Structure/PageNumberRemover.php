@@ -27,7 +27,7 @@ use PdfReader\Profile\Conventions;
  *
  * @internal Stage of the standard profile; the class is not part of the public API.
  */
-final class PageNumberRemover implements StructureStage
+final class PageNumberRemover implements OrderedStage
 {
     /** Positions of a mark and of a line are fragments of the same page: this much (pixels) is rounding. */
     private const POSITION_TOLERANCE_PX = 1.5;
@@ -43,6 +43,19 @@ final class PageNumberRemover implements StructureStage
         $this->labelledPageNumberPattern = preg_replace('/\/u$/', '/iu', $conventions->labelledPageNumberPattern()) ?? $conventions->labelledPageNumberPattern();
         $digits = '\d{1,' . $conventions->maxPageNumberDigits . '}';
         $this->bareNumberAtAnEndPattern = '/(?:^|\s)' . $digits . '$|^' . $digits . '(?:\s|$)/u';
+    }
+
+    /**
+     * Runs first: the lines that the other stages read have no page numbers and running headers left.
+     */
+    public function runsAfter(): array
+    {
+        return [];
+    }
+
+    public function runsBefore(): array
+    {
+        return [MarginGlossExtractor::class, HeadingDetector::class, AmountGridTableDetector::class, TextCellTableDetector::class];
     }
 
     public function apply(StructureDraft $draft): StructureDraft

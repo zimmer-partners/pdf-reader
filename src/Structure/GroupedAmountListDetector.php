@@ -17,9 +17,22 @@ use PdfReader\Document\TextBlock;
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
-final class GroupedAmountListDetector implements StructureStage
+final class GroupedAmountListDetector implements OrderedStage
 {
     public function __construct(private readonly GroupedAmountListFinder $finder) {}
+
+    /**
+     * Reads the grouped lists of amounts before TableDetector sees their lines.
+     */
+    public function runsAfter(): array
+    {
+        return [HeadingDetector::class, FootnoteExtractor::class];
+    }
+
+    public function runsBefore(): array
+    {
+        return [TableDetector::class];
+    }
 
     public function apply(StructureDraft $draft): StructureDraft
     {

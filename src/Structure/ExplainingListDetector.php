@@ -21,9 +21,22 @@ use PdfReader\Document\TextBlock;
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
-final class ExplainingListDetector implements StructureStage
+final class ExplainingListDetector implements OrderedStage
 {
     public function __construct(private readonly ExplainingListFinder $finder) {}
+
+    /**
+     * Reads the margin numbers of the finished tables, before the remaining lines become other blocks.
+     */
+    public function runsAfter(): array
+    {
+        return [TableDetector::class];
+    }
+
+    public function runsBefore(): array
+    {
+        return [ListDetector::class, ParagraphBuilder::class];
+    }
 
     public function apply(StructureDraft $draft): StructureDraft
     {

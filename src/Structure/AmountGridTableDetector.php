@@ -21,13 +21,26 @@ use PdfReader\Document\TextBlock;
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
-final class AmountGridTableDetector implements StructureStage
+final class AmountGridTableDetector implements OrderedStage
 {
     private readonly AccountNumberColumn $accountNumbers;
 
     public function __construct(private readonly AmountGridRows $rows)
     {
         $this->accountNumbers = new AccountNumberColumn();
+    }
+
+    /**
+     * Reads the lines of a drawn grid before any other table stage sees them.
+     */
+    public function runsAfter(): array
+    {
+        return [PageNumberRemover::class, HeadingDetector::class, FootnoteExtractor::class];
+    }
+
+    public function runsBefore(): array
+    {
+        return [TextCellTableDetector::class, GroupedAmountListDetector::class, TableDetector::class];
     }
 
     public function apply(StructureDraft $draft): StructureDraft

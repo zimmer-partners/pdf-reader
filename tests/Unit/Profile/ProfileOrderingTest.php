@@ -235,17 +235,11 @@ abstract class PlainTestStage implements StructureStage
     }
 }
 
-final class FirstPlainStage extends PlainTestStage
-{
-}
+final class FirstPlainStage extends PlainTestStage {}
 
-final class SecondPlainStage extends PlainTestStage
-{
-}
+final class SecondPlainStage extends PlainTestStage {}
 
-final class ThirdPlainStage extends PlainTestStage
-{
-}
+final class ThirdPlainStage extends PlainTestStage {}
 
 abstract class ConfigurableOrderedTestStage extends PlainTestStage implements OrderedStage
 {
@@ -253,9 +247,7 @@ abstract class ConfigurableOrderedTestStage extends PlainTestStage implements Or
      * @param list<class-string<StructureStage>> $after
      * @param list<class-string<StructureStage>> $before
      */
-    public function __construct(private readonly array $after = [], private readonly array $before = [])
-    {
-    }
+    public function __construct(private readonly array $after = [], private readonly array $before = []) {}
 
     public function runsAfter(): array
     {
@@ -268,18 +260,10 @@ abstract class ConfigurableOrderedTestStage extends PlainTestStage implements Or
     }
 }
 
-class OrderedTestStageA extends ConfigurableOrderedTestStage
-{
-}
+class OrderedTestStageA extends ConfigurableOrderedTestStage {}
 
-final class OrderedTestStageB extends ConfigurableOrderedTestStage
-{
-}
+final class OrderedTestStageB extends ConfigurableOrderedTestStage {}
 
-final class OrderedTestStageC extends ConfigurableOrderedTestStage
-{
-}
+final class OrderedTestStageC extends ConfigurableOrderedTestStage {}
 
-final class SubclassOfTestStageA extends OrderedTestStageA
-{
-}
+final class SubclassOfTestStageA extends OrderedTestStageA {}

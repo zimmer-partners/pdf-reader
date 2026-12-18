@@ -26,7 +26,7 @@ use PdfReader\Layout\LayoutLine;
  * Indentation alone tells nothing: list items and signatures are indented, too. Runs after FootnoteExtractor (the notes
  * of a quoted text are gone by then) and before the stages that turn lines into blocks.
  */
-final class QuoteDetector implements StructureStage
+final class QuoteDetector implements OrderedStage
 {
     private const SIZE_TOLERANCE = 0.5;
     /** Pixels a line must stand right of the body text to count as indented. */
@@ -37,6 +37,19 @@ final class QuoteDetector implements StructureStage
     private const CLOSING_GUILLEMET_AT_THE_END_PATTERN = '/»[.,;]?$/u';
     /** The number of a sub-question ("5.1", "1.1.") or an opening quotation mark; simple numbers and bullets are list markers. */
     private const QUOTE_START_PATTERN = '/^(?:\d{1,2}(?:\.\d{1,2})+\.?\s+\S|[«"„“])/u';
+
+    /**
+     * The notes of a quoted text are gone, and the lines are marked before they become blocks.
+     */
+    public function runsAfter(): array
+    {
+        return [FootnoteExtractor::class];
+    }
+
+    public function runsBefore(): array
+    {
+        return [ListDetector::class, ParagraphBuilder::class];
+    }
 
     public function apply(StructureDraft $draft): StructureDraft
     {

@@ -36,7 +36,7 @@ use PdfReader\Document\TextBlock;
  * ParagraphBuilder, which only see the lines that are no table. TableOfContentsDetector has taken the dot leader lines
  * before. A table keeps the box of its lines (FlowItem::bounds()).
  */
-final class TableDetector implements StructureStage
+final class TableDetector implements OrderedStage
 {
     private const MAX_ROW_DISTANCE_IN_LINE_PITCHES = 3.0;
     private const MAX_CONTINUATION_DISTANCE_IN_LINE_PITCHES = 1.4;
@@ -64,6 +64,19 @@ final class TableDetector implements StructureStage
     public function __construct(private readonly TableBuilder $builder)
     {
         $this->tableEnd = new TableEnd($builder);
+    }
+
+    /**
+     * Its tables carry their box (VectorFigureStage) and the lines of a table never become list items or paragraphs.
+     */
+    public function runsAfter(): array
+    {
+        return [FootnoteExtractor::class, TableOfContentsDetector::class];
+    }
+
+    public function runsBefore(): array
+    {
+        return [VectorFigureStage::class, ListDetector::class, ParagraphBuilder::class];
     }
 
     public function apply(StructureDraft $draft): StructureDraft

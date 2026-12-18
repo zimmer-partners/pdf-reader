@@ -26,11 +26,24 @@ use PdfReader\Document\TextBlock;
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
-final class TextCellTableDetector implements StructureStage
+final class TextCellTableDetector implements OrderedStage
 {
     private const MAX_HEADER_CELL_LENGTH_IN_CHARACTERS = 80;
 
     public function __construct(private readonly TextCellRegionFinder $finder) {}
+
+    /**
+     * Reads the regions of text cells before TableDetector sees their lines.
+     */
+    public function runsAfter(): array
+    {
+        return [PageNumberRemover::class, HeadingDetector::class, FootnoteExtractor::class];
+    }
+
+    public function runsBefore(): array
+    {
+        return [TableDetector::class];
+    }
 
     public function apply(StructureDraft $draft): StructureDraft
     {

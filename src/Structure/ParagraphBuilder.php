@@ -26,9 +26,22 @@ use PdfReader\Document\TextBlock;
  * that the notes took), which count like the lines left in the draft. They also count in the usual width of a page: on a page with few text
  * lines and wide notes, narrower text lines can look short (no case in the corpora).
  */
-final class ParagraphBuilder implements StructureStage
+final class ParagraphBuilder implements OrderedStage
 {
     public function __construct(private readonly LineJoiner $lineJoiner) {}
+
+    /**
+     * Turns every line that is left into a paragraph, so it runs after all stages that read lines.
+     */
+    public function runsAfter(): array
+    {
+        return [MarginGlossExtractor::class, QuoteDetector::class, TableDetector::class, ExplainingListDetector::class, VectorFigureStage::class, ListDetector::class];
+    }
+
+    public function runsBefore(): array
+    {
+        return [];
+    }
 
     public function apply(StructureDraft $draft): StructureDraft
     {

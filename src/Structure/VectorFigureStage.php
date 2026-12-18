@@ -36,7 +36,7 @@ use PdfReader\Profile\Conventions;
  * Runs after TableDetector (tables carry their box) and before ListDetector and ParagraphBuilder, which never see the
  * removed lines.
  */
-final class VectorFigureStage implements StructureStage
+final class VectorFigureStage implements OrderedStage
 {
     private const MIN_TABLE_SHARE_INSIDE = 0.8;
     private const MIN_TABLE_COVER_OF_A_DECORATION = 0.6;
@@ -48,6 +48,19 @@ final class VectorFigureStage implements StructureStage
     public function __construct(Conventions $conventions = new Conventions())
     {
         $this->amountText = new AmountText($conventions);
+    }
+
+    /**
+     * The labels of a graphic must never become list items or paragraphs.
+     */
+    public function runsAfter(): array
+    {
+        return [TableDetector::class];
+    }
+
+    public function runsBefore(): array
+    {
+        return [ListDetector::class, ParagraphBuilder::class];
     }
 
     public function apply(StructureDraft $draft): StructureDraft

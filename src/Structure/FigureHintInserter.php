@@ -18,9 +18,22 @@ use PdfReader\Document\TextBlock;
  * comes first. The footnotes at the end of the flow do not count. Runs after ParagraphBuilder, when every line has
  * become a block.
  */
-final class FigureHintInserter implements StructureStage
+final class FigureHintInserter implements OrderedStage
 {
     public function __construct(private readonly FigureFilter $figureFilter) {}
+
+    /**
+     * Needs the finished blocks and the graphics without text that VectorFigureStage hands on.
+     */
+    public function runsAfter(): array
+    {
+        return [ParagraphBuilder::class, VectorFigureStage::class];
+    }
+
+    public function runsBefore(): array
+    {
+        return [];
+    }
 
     public function apply(StructureDraft $draft): StructureDraft
     {

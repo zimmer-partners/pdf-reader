@@ -18,13 +18,26 @@ use PdfReader\Document\TextBlock;
  *
  * @internal Stage of the standard profile; the class is not part of the public API.
  */
-final class MarginGlossExtractor implements StructureStage
+final class MarginGlossExtractor implements OrderedStage
 {
     private readonly MarginGlossFinder $finder;
 
     public function __construct(LineJoiner $lineJoiner)
     {
         $this->finder = new MarginGlossFinder($lineJoiner);
+    }
+
+    /**
+     * Takes the glosses out of the lines before any stage reads them, and after the page numbers are gone.
+     */
+    public function runsAfter(): array
+    {
+        return [PageNumberRemover::class];
+    }
+
+    public function runsBefore(): array
+    {
+        return [HeadingDetector::class, TableOfContentsDetector::class, FootnoteExtractor::class, TableDetector::class, ParagraphBuilder::class];
     }
 
     public function apply(StructureDraft $draft): StructureDraft

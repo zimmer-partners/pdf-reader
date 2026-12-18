@@ -13,7 +13,7 @@ use PdfReader\Profile\Conventions;
  * Turns the table of contents of the PDF (lines of a title, dot leaders and a page number) into one block with
  * clickable entries. Documents without such a table get none: nothing is made up.
  */
-final class TableOfContentsDetector implements StructureStage
+final class TableOfContentsDetector implements OrderedStage
 {
     private readonly PrintedTableOfContents $printedContents;
     private readonly string $titlePattern;
@@ -24,6 +24,19 @@ final class TableOfContentsDetector implements StructureStage
         $this->printedContents = new PrintedTableOfContents();
         $this->titlePattern = $conventions->contentsTitlePattern();
         $this->defaultTitle = $conventions->defaultContentsTitle;
+    }
+
+    /**
+     * Links its entries to the anchors of the headings.
+     */
+    public function runsAfter(): array
+    {
+        return [HeadingDetector::class];
+    }
+
+    public function runsBefore(): array
+    {
+        return [];
     }
 
     public function apply(StructureDraft $draft): StructureDraft

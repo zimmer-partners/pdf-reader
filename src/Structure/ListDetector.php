@@ -46,7 +46,7 @@ use PdfReader\Document\TextBlock;
  * Known limit: a sub-list that continues onto a page with the other margin and has no top item there is ranked as a top
  * list on that page when none of its indentations was seen before.
  */
-final class ListDetector implements StructureStage
+final class ListDetector implements OrderedStage
 {
     private const INDENT_TOLERANCE = 2.0;
     /** Pixels; the signature below 26.5439.01 stands 10 right of the text, spaces in front of a text are less. */
@@ -63,6 +63,19 @@ final class ListDetector implements StructureStage
     public function __construct(
         private readonly LineJoiner $lineJoiner,
     ) {}
+
+    /**
+     * Needs the notes, quotes, tables and graphics taken out, and leaves the other lines to ParagraphBuilder.
+     */
+    public function runsAfter(): array
+    {
+        return [FootnoteExtractor::class, QuoteDetector::class, TableDetector::class, ExplainingListDetector::class, VectorFigureStage::class];
+    }
+
+    public function runsBefore(): array
+    {
+        return [ParagraphBuilder::class];
+    }
 
     public function apply(StructureDraft $draft): StructureDraft
     {

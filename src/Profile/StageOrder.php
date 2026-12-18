@@ -28,13 +28,7 @@ final class StageOrder
     public static function sort(array $stages): array
     {
         $successors = self::buildSuccessorsByIndex($stages);
-        $predecessorCounts = array_fill(0, count($stages), 0);
-
-        foreach ($successors as $targets) {
-            foreach ($targets as $target) {
-                ++$predecessorCounts[$target];
-            }
-        }
+        $predecessorCounts = self::countPredecessors($successors);
 
         $sorted = [];
         $placed = [];
@@ -77,7 +71,8 @@ final class StageOrder
         $lowestPosition = 0;
         $highestPosition = count($stages);
         $followsAStage = false;
-        $blame = [];
+        $lastStageToFollow = null;
+        $firstStageToPrecede = null;
 
         foreach ($stages as $position => $stage) {
             $mustPrecede = self::matchesOneOf($stage, $newStage->runsBefore()) || ($stage instanceof OrderedStage && self::matchesOneOf($newStage, $stage->runsAfter()));
@@ -86,17 +81,17 @@ final class StageOrder
             if ($mustFollow) {
                 $followsAStage = true;
                 $lowestPosition = max($lowestPosition, $position + 1);
-                $blame['follow'] = $stage::class;
+                $lastStageToFollow = $stage::class;
             }
 
             if ($mustPrecede) {
                 $highestPosition = min($highestPosition, $position);
-                $blame['precede'] ??= $stage::class;
+                $firstStageToPrecede ??= $stage::class;
             }
         }
 
         if ($lowestPosition > $highestPosition) {
-            throw new InvalidArgumentException(sprintf('The stage %s cannot be placed: it must run after %s and before %s, which is the other way round in the profile.', $newStage::class, $blame['follow'], $blame['precede']));
+            throw new InvalidArgumentException(sprintf('The stage %s cannot be placed: it must run after %s and before %s, which is the other way round in the profile.', $newStage::class, $lastStageToFollow ?? '?', $firstStageToPrecede ?? '?'));
         }
 
         return $followsAStage ? $lowestPosition : $highestPosition;
@@ -137,8 +132,26 @@ final class StageOrder
     }
 
     /**
+     * @param array<int, list<int>> $successors
+     *
+     * @return array<int, int> for each stage index the number of stages that must run before it
+     */
+    private static function countPredecessors(array $successors): array
+    {
+        $counts = array_fill(0, count($successors), 0);
+
+        foreach ($successors as $targets) {
+            foreach ($targets as $target) {
+                ++$counts[$target];
+            }
+        }
+
+        return $counts;
+    }
+
+    /**
      * @param list<StructureStage> $stages
-     * @param list<int>            $predecessorCounts
+     * @param array<int, int>      $predecessorCounts
      * @param array<int, true>     $placed
      */
     private static function findFirstUnplacedIndexWithoutPredecessors(array $stages, array $predecessorCounts, array $placed): ?int
@@ -180,7 +193,14 @@ final class StageOrder
         }
 
         $cycle = array_reverse(array_slice($path, (int) array_search($current, $path, true)));
-        $firstInTheChain = (int) array_search(min($cycle), $cycle, true);
+        $firstInTheChain = 0;
+
+        foreach ($cycle as $position => $index) {
+            if ($index < $cycle[$firstInTheChain]) {
+                $firstInTheChain = $position;
+            }
+        }
+
         $cycle = [...array_slice($cycle, $firstInTheChain), ...array_slice($cycle, 0, $firstInTheChain)];
         $names = array_map(static fn(int $index): string => $stages[$index]::class, [...$cycle, $cycle[0]]);
 
@@ -190,7 +210,7 @@ final class StageOrder
     private static function assertAreStageClasses(OrderedStage $stage): void
     {
         foreach ([...$stage->runsAfter(), ...$stage->runsBefore()] as $className) {
-            if (!is_a($className, StructureStage::class, true)) {
+            if ($className !== StructureStage::class && !is_subclass_of($className, StructureStage::class, true)) {
                 throw new InvalidArgumentException(sprintf('The stage %s names "%s" in a constraint, which is no stage class (a class that implements StructureStage).', $stage::class, $className));
             }
         }
