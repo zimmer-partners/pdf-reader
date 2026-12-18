@@ -27,28 +27,49 @@ final class ParagraphStarts
     private const HYPHENATED_END_PATTERN = '/\p{L}-$/u';
 
     /**
-     * @param array<int, FlowItem> $items       the flow in order; the keys are kept (the result names them)
-     * @param array<int, float>    $usualWidths page index => the width of a typical full line
+     * @param array<int, float> $usualWidths page index => the width of a typical full line
+     */
+    private function __construct(private readonly LinePitches $pitches, private readonly array $usualWidths) {}
+
+    /**
+     * @param array<int, FlowItem> $items        the flow in order; the keys are kept (the result names them)
+     * @param array<int, float>    $usualWidths  page index => the width of a typical full line
+     * @param array<int, true>     $forcedStarts the keys of lines that start a paragraph for a reason of the caller (the
+     *                                           paragraph that goes on from them is measured from them)
      *
      * @return array<int, true> the keys of the items that are lines and start a paragraph
      */
-    public static function find(array $items, LinePitches $pitches, array $usualWidths): array
+    public static function find(array $items, LinePitches $pitches, array $usualWidths, array $forcedStarts = []): array
+    {
+        return new self($pitches, $usualWidths)->findIn($items, $forcedStarts);
+    }
+
+    /**
+     * @param array<int, FlowItem> $items
+     * @param array<int, true>     $forcedStarts
+     *
+     * @return array<int, true>
+     */
+    private function findIn(array $items, array $forcedStarts): array
     {
         $starts = [];
         $previous = null;
-        $first = null;
+        $paragraphLeft = 0.0;
+        $paragraphStyleKey = '';
 
         foreach ($items as $position => $item) {
-            if ($item->line === null) {
+            $line = $item->line;
+
+            if ($line === null) {
                 $previous = null;
-                $first = null;
                 continue;
             }
 
-            if ($previous === null || $first?->line === null || $previous->quoted !== $item->quoted
-                || self::startsAfter($previous, $item, $first->line->left, $first->line->styleKey(), $pitches, $usualWidths)) {
+            if ($previous === null || isset($forcedStarts[$position]) || $previous->quoted !== $item->quoted
+                || $this->startsAfter($previous, $item, $paragraphLeft, $paragraphStyleKey)) {
                 $starts[$position] = true;
-                $first = $item;
+                $paragraphLeft = $line->left;
+                $paragraphStyleKey = $line->styleKey();
             }
 
             $previous = $item;
@@ -82,10 +103,7 @@ final class ParagraphStarts
         return $usual;
     }
 
-    /**
-     * @param array<int, float> $usualWidths
-     */
-    private static function startsAfter(FlowItem $previous, FlowItem $current, float $paragraphLeft, string $paragraphStyleKey, LinePitches $pitches, array $usualWidths): bool
+    private function startsAfter(FlowItem $previous, FlowItem $current, float $paragraphLeft, string $paragraphStyleKey): bool
     {
         $before = $previous->line;
         $line = $current->line;
@@ -111,15 +129,23 @@ final class ParagraphStarts
             return $endsSentence || !in_array($line->styleKey(), [$before->styleKey(), $paragraphStyleKey], true);
         }
 
-        if ($pitches->isABlankLineApart($previous, $current)
-            || (self::isRowOfColumnHeadings($before) && $pitches->isABlankLineApartByLineHeight($previous, $current))) {
+        return $this->startsAfterOnTheSamePage($previous, $current, $endsSentence);
+    }
+
+    private function startsAfterOnTheSamePage(FlowItem $previous, FlowItem $current, bool $endsSentence): bool
+    {
+        $before = $previous->line;
+        \assert($before !== null);
+
+        if ($this->pitches->isABlankLineApart($previous, $current)
+            || (self::isRowOfColumnHeadings($before) && $this->pitches->isABlankLineApartByLineHeight($previous, $current))) {
             return true;
         }
 
-        $usualWidth = $usualWidths[$current->pageIndex] ?? 0.0;
+        $usualWidth = $this->usualWidths[$current->pageIndex] ?? 0.0;
         $isShort = $usualWidth > 0.0 && $before->width() < self::SHORT_LINE_SHARE_OF_USUAL_WIDTH * $usualWidth;
 
-        if ($pitches->isMoreThanALineApart($previous, $current) && ($endsSentence || $isShort)) {
+        if ($this->pitches->isMoreThanALineApart($previous, $current) && ($endsSentence || $isShort)) {
             return true;
         }
 

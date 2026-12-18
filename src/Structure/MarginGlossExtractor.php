@@ -53,6 +53,9 @@ final class MarginGlossExtractor implements StructureStage
     }
 
     /**
+     * The stages that find the headings run after this one, so a heading is a line here: the line after a lead-in or a heading
+     * starts a paragraph (StyleChangeStarts), which ParagraphStarts does not know within a page.
+     *
      * @param list<MarginGloss> $glosses
      *
      * @return array{0: array<int, FlowItem>, 1: array<int, true>} the items without the glosses by their position in the flow,
@@ -62,33 +65,11 @@ final class MarginGlossExtractor implements StructureStage
     {
         $kept = $this->withoutGlosses($draft->items, $glosses);
         $stripped = $draft->withItems(array_values($kept));
-        $starts = ParagraphStarts::find($kept, LinePitches::of($stripped), ParagraphStarts::findUsualLineWidthPerPage($stripped->items));
+        $pageEdges = BodyEdges::ofPages($draft->items, RegionLines::collectPositionsByPage($draft->items));
+        $leadIns = StyleChangeStarts::find($kept, $pageEdges);
+        $starts = ParagraphStarts::find($kept, LinePitches::of($stripped), ParagraphStarts::findUsualLineWidthPerPage($stripped->items), $leadIns);
 
-        return [$kept, $starts + $this->findStartsByStyleChange($kept)];
-    }
-
-    /**
-     * The stages that find the headings run after this one, so a heading is a line here: the line after a line of another
-     * size or weight (a heading, a bold lead-in) starts a paragraph, which ParagraphStarts does not know within a page.
-     *
-     * @param array<int, FlowItem> $kept
-     *
-     * @return array<int, true>
-     */
-    private function findStartsByStyleChange(array $kept): array
-    {
-        $starts = [];
-        $previous = null;
-
-        foreach ($kept as $position => $item) {
-            if ($previous !== null && $item->line !== null && $previous->line !== null && $previous->line->styleKey() !== $item->line->styleKey()) {
-                $starts[$position] = true;
-            }
-
-            $previous = $item;
-        }
-
-        return $starts;
+        return [$kept, $starts];
     }
 
     /**
