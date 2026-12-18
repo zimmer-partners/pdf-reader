@@ -58,6 +58,46 @@ final class ProfileOrderingTest extends TestCase
         );
     }
 
+    public function testAPlainStageGivenBetweenAStageAndOneThatMustPrecedeItGoesAheadOfBoth(): void
+    {
+        // The pinned guarantee: the valid order that is smallest by the given positions. Only A waits (for B, given
+        // later), so the plain stage between them does not wait for A and goes first; it is not tied to A.
+        $profile = Profile::fromUnorderedStages('test', '1', [
+            new OrderedTestStageA(),
+            new FirstPlainStage(),
+            new OrderedTestStageB([], [OrderedTestStageA::class]),
+        ]);
+
+        self::assertSame([FirstPlainStage::class, OrderedTestStageB::class, OrderedTestStageA::class], $this->classNamesOf($profile));
+    }
+
+    public function testStagesThatWaitForNobodyKeepTheirGivenOrderWhateverElseMoves(): void
+    {
+        $profile = Profile::fromUnorderedStages('test', '1', [
+            new SecondPlainStage(),
+            new OrderedTestStageA([OrderedTestStageC::class]),
+            new FirstPlainStage(),
+            new OrderedTestStageC(),
+            new ThirdPlainStage(),
+        ]);
+
+        self::assertSame(
+            [SecondPlainStage::class, FirstPlainStage::class, OrderedTestStageC::class, OrderedTestStageA::class, ThirdPlainStage::class],
+            $this->classNamesOf($profile),
+        );
+    }
+
+    public function testNamesTheClassWhenTwoStagesOfOneClassNameTheirOwnClass(): void
+    {
+        try {
+            Profile::fromUnorderedStages('test', '1', [new OrderedTestStageA([OrderedTestStageA::class]), new OrderedTestStageA([OrderedTestStageA::class])]);
+            self::fail('Two stages that wait for each other must be refused.');
+        } catch (InvalidArgumentException $error) {
+            self::assertStringContainsString('2 stages of the class ' . OrderedTestStageA::class . ' name their own class', $error->getMessage());
+            self::assertStringNotContainsString(' -> ', $error->getMessage());
+        }
+    }
+
     public function testAConstraintThatNamesAStageOfTheChainIsMatchedBySubclasses(): void
     {
         $profile = Profile::fromUnorderedStages('test', '1', [
@@ -193,6 +233,22 @@ final class ProfileOrderingTest extends TestCase
 
         (new Profile('test', '1', [new FirstPlainStage(), new SecondPlainStage()]))
             ->withStageOrdered(new OrderedTestStageA([SecondPlainStage::class], [FirstPlainStage::class]));
+    }
+
+    public function testAStageWithoutConstraintsIsPlacedWhenAStageOfTheProfileNamesIt(): void
+    {
+        $profile = (new Profile('test', '1', [new FirstPlainStage(), new OrderedTestStageB([SecondPlainStage::class]), new ThirdPlainStage()]))
+            ->withStageOrdered(new SecondPlainStage());
+
+        self::assertSame([FirstPlainStage::class, SecondPlainStage::class, OrderedTestStageB::class, ThirdPlainStage::class], $this->classNamesOf($profile));
+    }
+
+    public function testAStageWithoutConstraintsGoesAheadOfTheStageThatNamesItAsItsSuccessor(): void
+    {
+        $profile = (new Profile('test', '1', [new FirstPlainStage(), new OrderedTestStageB([], [SecondPlainStage::class]), new ThirdPlainStage()]))
+            ->withStageOrdered(new SecondPlainStage());
+
+        self::assertSame([FirstPlainStage::class, OrderedTestStageB::class, SecondPlainStage::class, ThirdPlainStage::class], $this->classNamesOf($profile));
     }
 
     public function testRefusesAStageWithoutConstraints(): void

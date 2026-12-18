@@ -16,8 +16,9 @@ use PdfReader\Structure\StructureStage;
 final class StageOrder
 {
     /**
-     * A stable topological sort: of all stages whose predecessors are placed, the one given first goes next, so stages
-     * without constraints between them keep the order they were given in.
+     * A topological sort that gives the valid order smallest by the given positions: of all stages whose predecessors are
+     * placed, the one given first goes next. A stage that waits for a later-given one does not hold back the stages given
+     * in between, plain stages included (see Profile::fromUnorderedStages()).
      *
      * @param list<StructureStage> $stages
      *
@@ -57,17 +58,21 @@ final class StageOrder
      *
      * @param list<StructureStage> $stages
      *
-     * @throws InvalidArgumentException when the stage has no constraint, or its constraints and those of the chain cannot
-     *                                  all hold
+     * @throws InvalidArgumentException when the stage has no constraint and no stage of the chain names it, or its
+     *                                  constraints and those of the chain cannot all hold
      */
     public static function findPositionFor(StructureStage $newStage, array $stages): int
     {
-        if (!$newStage instanceof OrderedStage || ($newStage->runsAfter() === [] && $newStage->runsBefore() === [])) {
-            throw new InvalidArgumentException(sprintf('The stage %s has no constraint (OrderedStage::runsAfter() and runsBefore() are empty): use withStageInsertedBefore() or withStageInsertedAfter().', $newStage::class));
+        $runsAfter = [];
+        $runsBefore = [];
+
+        if ($newStage instanceof OrderedStage) {
+            self::assertAreStageClasses($newStage);
+            $runsAfter = $newStage->runsAfter();
+            $runsBefore = $newStage->runsBefore();
         }
 
-        self::assertAreStageClasses($newStage);
-
+        $isNamedByAStage = false;
         $lowestPosition = 0;
         $highestPosition = count($stages);
         $followsAStage = false;
@@ -75,8 +80,11 @@ final class StageOrder
         $firstStageToPrecede = null;
 
         foreach ($stages as $position => $stage) {
-            $mustPrecede = self::matchesOneOf($stage, $newStage->runsBefore()) || ($stage instanceof OrderedStage && self::matchesOneOf($newStage, $stage->runsAfter()));
-            $mustFollow = self::matchesOneOf($stage, $newStage->runsAfter()) || ($stage instanceof OrderedStage && self::matchesOneOf($newStage, $stage->runsBefore()));
+            $namesTheNewStageAsPredecessor = $stage instanceof OrderedStage && self::matchesOneOf($newStage, $stage->runsAfter());
+            $namesTheNewStageAsSuccessor = $stage instanceof OrderedStage && self::matchesOneOf($newStage, $stage->runsBefore());
+            $isNamedByAStage = $isNamedByAStage || $namesTheNewStageAsPredecessor || $namesTheNewStageAsSuccessor;
+            $mustPrecede = self::matchesOneOf($stage, $runsBefore) || $namesTheNewStageAsPredecessor;
+            $mustFollow = self::matchesOneOf($stage, $runsAfter) || $namesTheNewStageAsSuccessor;
 
             if ($mustFollow) {
                 $followsAStage = true;
@@ -88,6 +96,10 @@ final class StageOrder
                 $highestPosition = min($highestPosition, $position);
                 $firstStageToPrecede ??= $stage::class;
             }
+        }
+
+        if ($runsAfter === [] && $runsBefore === [] && !$isNamedByAStage) {
+            throw new InvalidArgumentException(sprintf('The stage %s has no constraint (OrderedStage::runsAfter() and runsBefore() are empty) and no stage of the profile names it: use withStageInsertedBefore() or withStageInsertedAfter().', $newStage::class));
         }
 
         if ($lowestPosition > $highestPosition) {
@@ -203,6 +215,10 @@ final class StageOrder
 
         $cycle = [...array_slice($cycle, $firstInTheChain), ...array_slice($cycle, 0, $firstInTheChain)];
         $names = array_map(static fn(int $index): string => $stages[$index]::class, [...$cycle, $cycle[0]]);
+
+        if (count(array_unique($names)) === 1) {
+            return sprintf('The stages cannot be ordered: %d stages of the class %s name their own class in a constraint, so each one must run before the others (a stage never constrains itself, but another stage of the same class matches).', count($cycle), $names[0]);
+        }
 
         return sprintf('The stages cannot be ordered, their constraints contradict each other (each stage must run before the next one): %s.', implode(' -> ', $names));
     }

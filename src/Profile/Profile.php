@@ -72,8 +72,10 @@ final readonly class Profile
 
     /**
      * A profile of stages in any order: the stages that say where they belong (OrderedStage) are sorted by their
-     * constraints, stages without constraints between them keep the order they were given in (a stable sort). Stages that
-     * are no OrderedStage have no constraint and only their given position.
+     * constraints. The result is the valid order that is smallest by the given positions: at each step, of all stages whose
+     * predecessors are placed, the one given first goes next. Stages that wait for nobody keep their given order, but a
+     * stage without constraints is tied to no neighbour: when B, given after A, must run before A, a plain stage given
+     * between A and B ends up before A (and before B), because only A waits. Stages that are no OrderedStage have no constraint and only their given position.
      *
      * @param list<StructureStage> $stages
      *
@@ -173,7 +175,8 @@ final readonly class Profile
      * The constraints of the stages already in the profile that name the new stage count, too. The other stages keep their
      * order, also where it does not follow their own constraints.
      *
-     * @throws InvalidArgumentException when the stage declares no constraint or the constraints cannot all hold
+     * @throws InvalidArgumentException when the stage declares no constraint and no stage of the profile names it, or the
+     *                                  constraints cannot all hold
      */
     public function withStageOrdered(StructureStage $newStage): self
     {
