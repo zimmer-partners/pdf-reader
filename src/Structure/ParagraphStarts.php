@@ -19,8 +19,8 @@ use PdfReader\Layout\LayoutLine;
  */
 final class ParagraphStarts
 {
-    /** A number of one or two digits and a capital letter at the start of a line: a numbered note or item. */
-    private const NUMBER_START_PATTERN = '/^(\d{1,2}) \p{Lu}/u';
+    /** From this many numbers in a row ("3", "4") a series of notes goes on at the next number, whatever the line above looks like. */
+    private const int MIN_NOTES_BEFORE_THE_NEXT_NUMBER_NEEDS_NO_OTHER_SIGN = 2;
     private const BULLET_START_PATTERN = '/^(?:[a-z]\)|[•–-])\s+\S/u';
     private const NUMERAL_START_PATTERN = '/^\d{1,2}[.)]\s+\S/u';
     private const SHORT_LINE_SHARE_OF_USUAL_WIDTH = 0.85;
@@ -56,9 +56,7 @@ final class ParagraphStarts
     {
         $starts = [];
         $previous = null;
-        $paragraphLeft = 0.0;
-        $paragraphStyleKey = '';
-        $paragraphNumber = null;
+        $paragraph = OpenParagraph::none();
 
         foreach ($items as $position => $item) {
             $line = $item->line;
@@ -69,11 +67,9 @@ final class ParagraphStarts
             }
 
             if ($previous === null || isset($forcedStarts[$position]) || $previous->quoted !== $item->quoted
-                || $this->startsAfter($previous, $item, $paragraphLeft, $paragraphStyleKey, $paragraphNumber)) {
+                || $this->startsAfter($previous, $item, $paragraph)) {
                 $starts[$position] = true;
-                $paragraphLeft = $line->left;
-                $paragraphStyleKey = $line->styleKey();
-                $paragraphNumber = preg_match(self::NUMBER_START_PATTERN, $line->text, $matches) === 1 ? (int) $matches[1] : null;
+                $paragraph = $paragraph->startedBy($line);
             }
 
             $previous = $item;
@@ -107,7 +103,7 @@ final class ParagraphStarts
         return $usual;
     }
 
-    private function startsAfter(FlowItem $previous, FlowItem $current, float $paragraphLeft, string $paragraphStyleKey, ?int $paragraphNumber): bool
+    private function startsAfter(FlowItem $previous, FlowItem $current, OpenParagraph $paragraph): bool
     {
         $before = $previous->line;
         $line = $current->line;
@@ -120,8 +116,9 @@ final class ParagraphStarts
         }
 
         // The next number of a series of notes ("4 Rahmenausgabe ...", then "5 Rahmenausgabe ...") starts its own paragraph,
-        // though the note before it ends without a full stop: chance does not number two paragraphs one after the other.
-        if ($paragraphNumber !== null && preg_match(self::NUMBER_START_PATTERN, $line->text, $matches) === 1 && (int) $matches[1] === $paragraphNumber + 1) {
+        // though the note before it ends without a full stop. One number is no series: a sentence can break before "2 Millionen",
+        // so the note above must have ended (a sentence end, a short line) or the series have two members already.
+        if ($paragraph->isFollowedBy($line) && ($endsSentence || $this->isShort($before, $current) || $paragraph->seriesLength >= self::MIN_NOTES_BEFORE_THE_NEXT_NUMBER_NEEDS_NO_OTHER_SIGN)) {
             return true;
         }
 
@@ -131,12 +128,12 @@ final class ParagraphStarts
         }
 
         // "12. März 2025" at the start of a line is a wrapped date, a numbered item follows a sentence end or is indented.
-        if (preg_match(self::NUMERAL_START_PATTERN, $line->text) === 1 && ($endsSentence || $line->left !== $paragraphLeft)) {
+        if (preg_match(self::NUMERAL_START_PATTERN, $line->text) === 1 && ($endsSentence || $line->left !== $paragraph->left)) {
             return true;
         }
 
         if ($previous->pageIndex !== $current->pageIndex) {
-            return $endsSentence || !in_array($line->styleKey(), [$before->styleKey(), $paragraphStyleKey], true);
+            return $endsSentence || !in_array($line->styleKey(), [$before->styleKey(), $paragraph->styleKey], true);
         }
 
         return $this->startsAfterOnTheSamePage($previous, $current, $endsSentence);
@@ -152,14 +149,23 @@ final class ParagraphStarts
             return true;
         }
 
-        $usualWidth = $this->usualWidths[$current->pageIndex] ?? 0.0;
-        $isShort = $usualWidth > 0.0 && $before->width() < self::SHORT_LINE_SHARE_OF_USUAL_WIDTH * $usualWidth;
+        $isShort = $this->isShort($before, $current);
 
         if ($this->pitches->isMoreThanALineApart($previous, $current) && ($endsSentence || $isShort)) {
             return true;
         }
 
         return $endsSentence && $isShort;
+    }
+
+    /**
+     * Whether the line is clearly shorter than a full line of the page of the line below it.
+     */
+    private function isShort(LayoutLine $line, FlowItem $below): bool
+    {
+        $usualWidth = $this->usualWidths[$below->pageIndex] ?? 0.0;
+
+        return $usualWidth > 0.0 && $line->width() < self::SHORT_LINE_SHARE_OF_USUAL_WIDTH * $usualWidth;
     }
 
     private static function isRowOfColumnHeadings(LayoutLine $line): bool

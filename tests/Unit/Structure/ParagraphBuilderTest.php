@@ -61,6 +61,58 @@ final class ParagraphBuilderTest extends TestCase
         self::assertSame(['3 Betragsperiode ab Juli 2023.', '4 Rahmenausgabenbewilligung 2023-2026/2029', '5 Rahmenausgabenbewilligung 2027-2030/2033', '6 Beitragssumme netto (inkl. Beitrag BL)'], $this->paragraphs($result));
     }
 
+    public function testTheNextNumberAfterAFullLineWithoutASentenceEndIsNoNote(): void
+    {
+        // The lines of a sentence that happens to break before a number: "... insgesamt" / "2 Millionen Franken ...".
+        $result = $this->build([
+            $this->full('1 Die Kosten betragen für das ganze Projekt insgesamt', 200.0),
+            $this->full('2 Millionen Franken und werden vom Kanton getragen', 214.0),
+        ]);
+
+        self::assertCount(1, $this->paragraphs($result));
+    }
+
+    public function testTheNextNumberAfterAShortLineStartsANote(): void
+    {
+        $result = $this->build([
+            $this->full('Die Beiträge werden wie folgt von den Gemeinden aufgebracht', 186.0),
+            $this->short('1 Beitrag des Bundes', 214.0),
+            $this->full('2 Beitrag des Kantons und der Gemeinden', 228.0),
+        ]);
+
+        self::assertCount(3, $this->paragraphs($result));
+    }
+
+    public function testTheNextNumberAfterASentenceEndStartsANote(): void
+    {
+        $result = $this->build([
+            $this->full('1 Die Kosten betragen für das ganze Projekt insgesamt 5.', 200.0),
+            $this->full('2 Millionen Franken und werden vom Kanton getragen', 214.0),
+        ]);
+
+        self::assertCount(2, $this->paragraphs($result));
+    }
+
+    public function testANumberThatIsNotTheNextOneStartsNothingAfterASentenceEnd(): void
+    {
+        $result = $this->build([
+            $this->full('1 Die Kosten betragen für das ganze Projekt insgesamt 5.', 200.0),
+            $this->full('3 Millionen Franken und werden vom Kanton getragen', 214.0),
+        ]);
+
+        self::assertCount(1, $this->paragraphs($result));
+    }
+
+    public function testTheNextNumberStartsNothingWhenNoCapitalLetterFollowsIt(): void
+    {
+        $result = $this->build([
+            $this->full('1 Die Kosten betragen für das ganze Projekt insgesamt 5.', 200.0),
+            $this->full('2 millionen Franken und werden vom Kanton getragen', 214.0),
+        ]);
+
+        self::assertCount(1, $this->paragraphs($result));
+    }
+
     public function testANumberThatDoesNotFollowTheNumberOfTheParagraphStartsNothing(): void
     {
         $result = $this->build([
