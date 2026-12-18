@@ -16,13 +16,25 @@ final class CorpusRun
 {
     private const WORKER_TIMEOUT_SECONDS = 900;
     private const WORKER_MEMORY_LIMIT = '1G';
+    private const CLASS_NAME_PATTERN = '/^\\\\?[A-Za-z_][A-Za-z0-9_]*(\\\\[A-Za-z_][A-Za-z0-9_]*)*$/D';
+    private const BOOTSTRAP_PATH_PATTERN = '#^(?!/)(?!-)(?!.*(^|/)\\.\\.(/|$))[A-Za-z0-9._/-]+$#D';
 
     public function __construct(
         private readonly CorpusStore $store,
         private readonly SourceTree $sources,
         private readonly ProcessRunner $runner,
         private readonly string $workerScript,
-    ) {}
+        private readonly ?string $profileClass = null,
+        private readonly ?string $bootstrapFile = null,
+    ) {
+        if ($profileClass !== null && preg_match(self::CLASS_NAME_PATTERN, $profileClass) !== 1) {
+            throw new \InvalidArgumentException(sprintf('--profile "%s" is no class name', $profileClass));
+        }
+
+        if ($bootstrapFile !== null && preg_match(self::BOOTSTRAP_PATH_PATTERN, $bootstrapFile) !== 1) {
+            throw new \InvalidArgumentException(sprintf('--bootstrap "%s" must be a path inside the repository (relative, no "..")', $bootstrapFile));
+        }
+    }
 
     /**
      * @return string the name of the snapshot, "<state>-<short commit>" ("HEAD-80bd9b4")
@@ -36,7 +48,7 @@ final class CorpusRun
         }
 
         $commit = $this->sources->resolve($ref);
-        $name = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '-', $ref), '-') . '-' . $commit;
+        $name = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '-', $ref), '-') . '-' . $commit . $this->profileSuffix();
         $directory = $this->store->snapshotDirectory($name);
         $this->store->makeDirectory($directory);
 
@@ -44,11 +56,11 @@ final class CorpusRun
             @unlink($old);
         }
 
-        $source = $this->sources->unpack($commit);
+        $source = $this->sources->unpack($commit, $this->bootstrapFile === null ? [] : [$this->bootstrapFile]);
 
         try {
             $this->runner->run(
-                [PHP_BINARY, '-d', 'memory_limit=' . self::WORKER_MEMORY_LIMIT, '-d', 'display_errors=stderr', '-f', $this->workerScript, '--', $source, $this->store->root, $directory],
+                [PHP_BINARY, '-d', 'memory_limit=' . self::WORKER_MEMORY_LIMIT, '-d', 'display_errors=stderr', '-f', $this->workerScript, '--', $source, $this->store->root, $directory, ...$this->profileArguments()],
                 '',
                 self::WORKER_TIMEOUT_SECONDS,
                 1_000_000,
@@ -65,10 +77,41 @@ final class CorpusRun
         }
 
         SnapshotSummary::fromSnapshotDirectory($directory)
-            ->withMeta(['label' => $ref . '@' . $commit, 'commit' => $commit, 'poppler' => $this->popplerVersion(), 'date' => date('c')])
+            ->withMeta([
+                'label' => $ref . '@' . $commit,
+                'commit' => $commit,
+                'poppler' => $this->popplerVersion(),
+                'date' => date('c'),
+                ...($this->profileClass === null ? [] : ['profile' => ltrim($this->profileClass, '\\')]),
+            ])
             ->save($directory);
 
         return $name;
+    }
+
+    /**
+     * The options of the worker that name the profile of the project (none for the standard profile).
+     *
+     * @return list<string>
+     */
+    private function profileArguments(): array
+    {
+        return [
+            ...($this->profileClass === null ? [] : ['--profile', $this->profileClass]),
+            ...($this->bootstrapFile === null ? [] : ['--bootstrap', $this->bootstrapFile]),
+        ];
+    }
+
+    /**
+     * Snapshots of one git state made with different profiles do not overwrite each other.
+     */
+    private function profileSuffix(): string
+    {
+        if ($this->profileClass === null) {
+            return '';
+        }
+
+        return '-profile-' . trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '-', ltrim($this->profileClass, '\\')), '-');
     }
 
     /**

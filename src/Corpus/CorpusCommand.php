@@ -19,8 +19,11 @@ use PdfReader\Poppler\ProcessRunner;
  *                                                uses no others and names any other field as an error)
  *   add ID LOCATION [--max-pages N] [--limits FILE]
  *                                                put a document into the manifest and fetch it
- *   run [BASE [HEAD]] [--accept KIND:ID ...]     compare two git states (default: latest tag against HEAD), each with its
- *                                                own standard reading
+ *   run [BASE [HEAD]] [--accept KIND:ID ...] [--profile CLASS] [--bootstrap FILE]
+ *                                                compare two git states (default: latest tag against HEAD), each with its
+ *                                                own standard reading, or with the profile of the project that
+ *                                                CLASS::profile() returns (a bootstrap file of the state may register
+ *                                                its autoloader)
  *   diff A B [--accept ...]                      compare two snapshots (names or directories)
  *   show ID [A B]                                the block differences of one document
  *   tables [A [B]] [--tables DIR]                measure the tables of a snapshot against the reference tables (default:
@@ -62,7 +65,7 @@ final class CorpusCommand
     private const OWN_OPTIONS = [
         'fetch' => ['limit', 'max-pages', 'limits'],
         'add' => ['max-pages', 'limits'],
-        'run' => ['accept'],
+        'run' => ['accept', 'profile', 'bootstrap'],
         'columns' => ['columns'],
         'pages' => ['pages'],
         'frames' => ['frames'],
@@ -124,7 +127,7 @@ final class CorpusCommand
 
     private function usage(): int
     {
-        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--accept KIND:ID ...], diff A B, show ID [A B], tables [A [B]] [--tables DIR], columns [A] [--columns FILE], pages [A] [--pages FILE], frames [A] [--frames FILE], cells [A] [--cells FILE]. Options: --manifest, --store, --sources, --worker, --project.');
+        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--accept KIND:ID ...] [--profile CLASS] [--bootstrap FILE], diff A B, show ID [A B], tables [A [B]] [--tables DIR], columns [A] [--columns FILE], pages [A] [--pages FILE], frames [A] [--frames FILE], cells [A] [--cells FILE]. Options: --manifest, --store, --sources, --worker, --project.');
 
         return 2;
     }
@@ -289,7 +292,7 @@ final class CorpusCommand
             throw new \InvalidArgumentException(sprintf('--worker "%s" is no file', $worker));
         }
 
-        $run = new CorpusRun($store, $sources, $runner, $worker);
+        $run = new CorpusRun($store, $sources, $runner, $worker, $arguments->option('profile'), $arguments->option('bootstrap'));
         $base = $arguments->words[0] ?? $sources->latestTag();
         $head = $arguments->words[1] ?? 'HEAD';
 

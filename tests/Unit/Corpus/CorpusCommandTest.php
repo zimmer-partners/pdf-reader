@@ -414,6 +414,19 @@ final class CorpusCommandTest extends TestCase
         self::assertStringContainsString('--worker', $errors);
     }
 
+    public function testRunRefusesAProfileThatIsNoClassNameAndOtherCommandsDoNotKnowTheOption(): void
+    {
+        [$status, , $errors] = $this->runCommand(['run', 'HEAD', 'HEAD', '--profile', 'My Profile']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('--profile', $errors);
+
+        [$status, , $errors] = $this->runCommand(['diff', 'a', 'a', '--bootstrap', 'x.php']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('Unknown option --bootstrap', $errors);
+    }
+
     public function testAddRefusesABadIdAndAMissingLocation(): void
     {
         foreach ([['add', '../x', 'loc-a'], ['add', 'two'], ['add']] as $arguments) {

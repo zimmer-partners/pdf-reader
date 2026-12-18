@@ -54,16 +54,19 @@ final class SourceTree
     }
 
     /**
+     * @param list<string> $furtherPaths files of the state (relative to the repository root) that are unpacked beside
+     *                                   `src/`, for example the bootstrap file of a project profile
+     *
      * @return string the temporary directory that holds `src/` of the state; remove it with remove()
      */
-    public function unpack(string $ref): string
+    public function unpack(string $ref, array $furtherPaths = []): string
     {
         $directory = self::temporaryDirectory() . '/' . self::DIRECTORY_PREFIX . bin2hex(random_bytes(6));
         $archive = $directory . '.tar';
         mkdir($directory, 0700);
 
         try {
-            $this->git(['archive', '--format=tar', '--output=' . $archive, $ref, 'src']);
+            $this->git(['archive', '--format=tar', '--output=' . $archive, $ref, 'src', ...$furtherPaths]);
             $this->runner->run(['tar', '-xf', $archive, '-C', $directory], '', self::GIT_TIMEOUT_SECONDS, 10_000);
         } catch (\Throwable $error) {
             $this->remove($directory);

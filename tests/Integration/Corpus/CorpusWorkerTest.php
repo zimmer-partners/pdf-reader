@@ -93,8 +93,56 @@ final class CorpusWorkerTest extends TestCase
         self::assertSame(2, $fourArgumentStatus, implode("\n", $fourArgumentOutput));
     }
 
-    private function runWorker(string $storeRoot, string $outputDirectory): void
+    public function testStructuresWithTheProfileOfAProjectThatItsBootstrapFileMakesLoadable(): void
     {
-        (new ProcessRunner())->run([PHP_BINARY, self::REPOSITORY . '/bin/corpus-structure', self::REPOSITORY, $storeRoot, $outputDirectory], '', 60, 100_000);
+        $store = new CorpusStore($this->root . '/store');
+        $store->writeFile($store->layoutPath('23.5123.01'), (string) file_get_contents(self::FIXTURES . '/layout/motion-23.5123.01.xml'));
+
+        $this->runWorker($this->root . '/store', $this->root . '/out', ['--bootstrap', 'tests/fixtures/corpus-profile/bootstrap.php', '--profile', 'FixtureProject\\NoTitleProfile']);
+        $this->runWorker($this->root . '/store', $this->root . '/standard');
+
+        $custom = (string) file_get_contents($this->root . '/out/23.5123.01.txt');
+        $standard = (string) file_get_contents($this->root . '/standard/23.5123.01.txt');
+        self::assertStringStartsWith('TITLE: Motion betreffend', $standard);
+        self::assertStringStartsWith('TITLE: (none)', $custom);
+        self::assertNotSame($standard, $custom);
+    }
+
+    /**
+     * @param list<string> $options
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('badProfileOptions')]
+    public function testRefusesAProfileThatCannotBeLoaded(array $options, string $message): void
+    {
+        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(self::REPOSITORY . '/bin/corpus-structure') . ' ' . escapeshellarg(self::REPOSITORY) . ' ' . escapeshellarg($this->root . '/store') . ' ' . escapeshellarg($this->root . '/out') . ' ' . implode(' ', array_map('escapeshellarg', $options)) . ' 2>&1', $output, $status);
+
+        self::assertSame(2, $status, implode("\n", $output));
+        self::assertStringContainsString($message, implode("\n", $output));
+    }
+
+    /**
+     * @return array<string, array{list<string>, string}>
+     */
+    public static function badProfileOptions(): array
+    {
+        $bootstrap = ['--bootstrap', 'tests/fixtures/corpus-profile/bootstrap.php'];
+
+        return [
+            'unknown class' => [[...$bootstrap, '--profile', 'FixtureProject\\Missing'], 'has no static method profile()'],
+            'class without bootstrap' => [['--profile', 'FixtureProject\\NoTitleProfile'], 'has no static method profile()'],
+            'wrong return type' => [[...$bootstrap, '--profile', 'FixtureProject\\NotAProfile'], 'must return a PdfReader'],
+            'missing bootstrap file' => [['--bootstrap', 'nothing.php'], 'is not part of this git state'],
+            'unknown option' => [['--profil', 'X'], 'Usage'],
+            'option without value' => [['--profile'], 'Usage'],
+            'option twice' => [['--profile', 'A', '--profile', 'B'], 'Usage'],
+        ];
+    }
+
+    /**
+     * @param list<string> $options
+     */
+    private function runWorker(string $storeRoot, string $outputDirectory, array $options = []): void
+    {
+        (new ProcessRunner())->run([PHP_BINARY, self::REPOSITORY . '/bin/corpus-structure', self::REPOSITORY, $storeRoot, $outputDirectory, ...$options], '', 60, 100_000);
     }
 }

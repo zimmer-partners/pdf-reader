@@ -11,7 +11,12 @@ declare(strict_types=1);
  * page numbers found and the header and footer lines that stay in the text, and `<id>.frames.json` with
  * the text frame of every page and whether header, footer and footnote text stands outside it.
  *
- *   php bin/corpus-structure <source root> <corpus directory> <output directory>
+ *   php bin/corpus-structure <source root> <corpus directory> <output directory> [--profile CLASS] [--bootstrap FILE]
+ *
+ * Without options the standard profile of the git state is used. `--profile CLASS` names a class of the project whose
+ * static method `profile()` returns the `Profile` to structure with (no interface is needed, so every git state can
+ * have one); `--bootstrap FILE` is a PHP file of the state, relative to the source root, that is required first and
+ * registers the autoloader of the project's classes.
  *
  * Every git state is structured with its own standard reading, the one of its layout reader and its standard profile:
  * the columns and page numbers are read as that state reads them (a state without the page number analysis or the text
@@ -36,8 +41,22 @@ use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
 use PdfReader\Structure\StructureDraft;
 
-if ($argc !== 4) {
-    fwrite(STDERR, "Usage: php bin/corpus-structure <source root> <corpus directory> <output directory>\n");
+$usage = "Usage: php bin/corpus-structure <source root> <corpus directory> <output directory> [--profile CLASS] [--bootstrap FILE]\n";
+$options = [];
+
+for ($index = 4; $index < $argc; $index += 2) {
+    $name = $argv[$index];
+
+    if (!in_array($name, ['--profile', '--bootstrap'], true) || !isset($argv[$index + 1]) || isset($options[$name])) {
+        fwrite(STDERR, $usage);
+        exit(2);
+    }
+
+    $options[$name] = $argv[$index + 1];
+}
+
+if ($argc < 4) {
+    fwrite(STDERR, $usage);
     exit(2);
 }
 
@@ -59,6 +78,35 @@ require __DIR__ . '/../src/Corpus/TableJsonFormatter.php';
 require __DIR__ . '/../src/Corpus/ColumnJsonFormatter.php';
 require __DIR__ . '/../src/Corpus/PagesJsonFormatter.php';
 require __DIR__ . '/../src/Corpus/FramesJsonFormatter.php';
+
+if (isset($options['--bootstrap'])) {
+    $bootstrap = $sourceRoot . '/' . $options['--bootstrap'];
+
+    if (!is_file($bootstrap)) {
+        fwrite(STDERR, 'The bootstrap file "' . $options['--bootstrap'] . "\" is not part of this git state.\n");
+        exit(2);
+    }
+
+    require $bootstrap;
+}
+
+$projectProfile = null;
+
+if (isset($options['--profile'])) {
+    $profileClass = $options['--profile'];
+
+    if (!class_exists($profileClass) || !is_callable([$profileClass, 'profile'])) {
+        fwrite(STDERR, 'The class "' . $profileClass . "\" has no static method profile() in this git state.\n");
+        exit(2);
+    }
+
+    $projectProfile = $profileClass::profile();
+
+    if (!$projectProfile instanceof Profile) {
+        fwrite(STDERR, $profileClass . "::profile() must return a PdfReader\\Profile\\Profile.\n");
+        exit(2);
+    }
+}
 
 $store = new CorpusStore($corpusRoot);
 
@@ -84,12 +132,14 @@ foreach ($store->recordedIds() as $id) {
             array_push($regions, ...(new SvgDrawingReader())->read((string) file_get_contents($file), $page - 1));
         }
 
-        $profile = Profile::standard();
+        $standardProfile = Profile::standard();
+        $profile = $projectProfile ?? $standardProfile;
         $document = DocumentStructurer::forProfile($profile)->structure($layout->withImages($images)->withVectorRegions($regions));
         $lines = [BlockLineFormatter::titleLine($document->title), ...array_map(BlockLineFormatter::line(...), $document->blocks)];
         $tables = TableJsonFormatter::json($document->blocks);
         $columns = $hasColumnAnalysis ? measureColumns($layoutXml) : null;
-        $pages = measurePages($layout, $profile);
+        // The page numbers are measured with the first stage of the standard profile, the one that removes them.
+        $pages = measurePages($layout, $standardProfile);
         $frames = measureFrames($layout, $layoutXml);
     } catch (\Throwable $error) {
         $tables = null;
