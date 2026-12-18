@@ -28,6 +28,7 @@ final class ParagraphStarts
     private const USUAL_WIDTH_PERCENTILE = 0.9;
     private const COLUMN_GAP_IN_FONT_SIZES = 3.0;
     private const MIN_RUNS_OF_A_ROW_WITH_A_NUMBER = 3;
+    private const LINES_LOOKED_AHEAD_FOR_A_ROW = 3;
     private const NUMBER_RUN_PATTERN = '/^\d+$/u';
     private const YEAR_PATTERN = '/^(?:19|20)\d{2}$/u';
     private const HYPHENATED_END_PATTERN = '/\p{L}-$/u';
@@ -71,7 +72,7 @@ final class ParagraphStarts
             }
 
             if ($previous === null || isset($forcedStarts[$position]) || $previous->quoted !== $item->quoted
-                || $this->startsAfter($previous, $item, $paragraph, $items[$position + 1] ?? null)) {
+                || $this->startsAfter($previous, $item, $paragraph, $this->findNextRowBelow($items, $position))) {
                 $starts[$position] = true;
                 $paragraph = $paragraph->startedBy($line);
             }
@@ -107,7 +108,7 @@ final class ParagraphStarts
         return $usual;
     }
 
-    private function startsAfter(FlowItem $previous, FlowItem $current, OpenParagraph $paragraph, ?FlowItem $following): bool
+    private function startsAfter(FlowItem $previous, FlowItem $current, OpenParagraph $paragraph, ?LayoutLine $nextRow): bool
     {
         $before = $previous->line;
         $line = $current->line;
@@ -137,7 +138,7 @@ final class ParagraphStarts
         }
 
         // An entry of a list of contents ("BVD-661   Mobilität   119") is complete with its number; the next line is another entry or text.
-        if (self::isARowEndingInANumber($before) && !$this->isTheWrappedLabelOfTheRow($previous, $current, $following)) {
+        if (self::isARowEndingInANumber($before) && !$this->isTheWrappedLabelOfTheRow($previous, $current, $nextRow)) {
             return true;
         }
 
@@ -194,12 +195,39 @@ final class ParagraphStarts
     }
 
     /**
+     * The next line below the one at the position that is a row with a value (a label and an amount), within the next few lines
+     * of its page: the rows of a table whose labels wrap are further apart than the lines of the page.
+     *
+     * @param array<int, FlowItem> $items
+     */
+    private function findNextRowBelow(array $items, int $position): ?LayoutLine
+    {
+        $page = $items[$position]->pageIndex;
+
+        for ($next = $position + 1; $next <= $position + self::LINES_LOOKED_AHEAD_FOR_A_ROW; ++$next) {
+            $line = ($items[$next] ?? null)?->line;
+
+            if ($line === null || $items[$next]->pageIndex !== $page) {
+                return null;
+            }
+
+            $segments = TableLine::segmentsOf($line);
+
+            if (array_any(array_slice($segments, 1), static fn(LayoutRun $segment): bool => AmountText::isNumberWithoutLetters($segment->text))) {
+                return $line;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Whether the line is the rest of the label of the row above it (the same evidence as TableDetector has): a row of an unread
      * table whose label wraps has its number on its first line. The line holds no value itself. The pitch of the rows is the
      * distance from the row to the next row below the line, when there is one (a row with a wrapped label is higher than
      * the lines of the page), else the pitch of the page.
      */
-    private function isTheWrappedLabelOfTheRow(FlowItem $previous, FlowItem $current, ?FlowItem $following): bool
+    private function isTheWrappedLabelOfTheRow(FlowItem $previous, FlowItem $current, ?LayoutLine $nextRow): bool
     {
         $line = $current->line;
         $row = $previous->line;
@@ -215,8 +243,7 @@ final class ParagraphStarts
             return false;
         }
 
-        $nextRow = $following?->line;
-        $rowPitch = $nextRow !== null && $following->pageIndex === $current->pageIndex && count(TableLine::segmentsOf($nextRow)) >= 2
+        $rowPitch = $nextRow !== null
             ? max($this->pitches->pitchFor($current), $nextRow->top - $row->top)
             : $this->pitches->pitchFor($current);
 
