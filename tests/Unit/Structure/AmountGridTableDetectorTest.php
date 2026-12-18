@@ -130,6 +130,76 @@ final class AmountGridTableDetectorTest extends TestCase
         self::assertSame(1, $table->rows[1]->cells[2]->colspan);
     }
 
+    public function testTheLinesOfATitleInOneDrawnCellAreOneCellWhereARuleCutsTheHeader(): void
+    {
+        // bs-budget 2027 p337: "noch nicht | ausgeschöpft" is one title over three columns, a rule across the last
+        // columns only runs below it; "Finanzrechtlicher | Status" is one cell, the rule does not reach its column.
+        $small = LayoutBuilder::BODY_SIZE - 2.0;
+        $table = $this->detectOne(
+            [
+                LayoutBuilder::lineWithRuns([$this->in(3, 'noch nicht')], 100.0, $small),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'in Franken'), $this->in(1, 'Finanzrechtlicher'), $this->in(3, 'ausgeschöpft')], 112.0, $small),
+                LayoutBuilder::lineWithRuns([$this->in(1, 'Status'), $this->in(2, 'Total'), $this->in(3, 'bis 2026'), $this->in(4, 'B 2027'), $this->in(5, 'ab 2028')], 135.0, $small),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Rathaus'), $this->in(1, 'geb'), $this->in(2, '1.0'), $this->in(3, '2.0'), $this->in(4, '3.0'), $this->in(5, '4.0')], 170.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Schule'), $this->in(1, 'neu'), $this->in(2, '1.5'), $this->in(3, '2.5'), $this->in(4, '3.5'), $this->in(5, '4.5')], 200.0),
+            ],
+            [[125.0, 2], [150.0, 0], [185.0, 0]],
+            [3 => [[125.0, 400.0]], 4 => [[125.0, 400.0]]],
+        );
+
+        self::assertCount(4, $table->rows);
+        self::assertTrue($table->rows[0]->header);
+        self::assertTrue($table->rows[1]->header);
+        self::assertFalse($table->rows[2]->header);
+        self::assertSame('in Franken', $table->rows[0]->cells[0]->text);
+        self::assertSame('Finanzrechtlicher Status', $table->rows[0]->cells[1]->text);
+        self::assertSame('noch nicht ausgeschöpft', $table->rows[0]->cells[3]->text);
+        self::assertSame(3, $table->rows[0]->cells[3]->colspan);
+        self::assertSame(['', 'Total', 'bis 2026', 'B 2027', 'ab 2028'], array_slice($this->textsOf($table->rows[1]), 1, 5));
+    }
+
+    public function testTwoHeaderLinesBetweenTwoRulesAreOneCellWhenNoRuleCutsThem(): void
+    {
+        // bs-budget 2027 p72: "Total Vorperiode" and "Globalkredit" stand in one drawn cell below the years.
+        $table = $this->detectOne(
+            [
+                LayoutBuilder::lineWithRuns([$this->in(1, '2026'), $this->in(2, '2027'), $this->in(3, '2028')], 100.0),
+                LayoutBuilder::lineWithRuns([$this->in(1, 'Total Vorperiode')], 130.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'in Franken'), $this->in(1, 'Globalkredit'), $this->in(2, 'Planung'), $this->in(3, 'Planung')], 144.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Personal'), $this->in(1, '18.0'), $this->in(2, '19.0'), $this->in(3, '20.0')], 180.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Sachaufwand'), $this->in(1, '24.0'), $this->in(2, '16.0'), $this->in(3, '17.0')], 210.0),
+            ],
+            [[115.0, 0], [160.0, 0], [195.0, 0]],
+        );
+
+        self::assertCount(4, $table->rows);
+        self::assertTrue($table->rows[0]->header);
+        self::assertTrue($table->rows[1]->header);
+        self::assertFalse($table->rows[2]->header);
+        self::assertSame(['in Franken', 'Total Vorperiode Globalkredit', 'Planung', 'Planung'], array_slice($this->textsOf($table->rows[1]), 0, 4));
+    }
+
+    public function testATitleThatReachesOverTheTwoPartsOfAColumnWithAGutterSpansBoth(): void
+    {
+        // bs-budget 2027 p337: "Finanzrechtlicher Status" stands over the status and the date of one drawn column.
+        $table = $this->detectOne(
+            [
+                LayoutBuilder::lineWithRuns([['Finanzrechtlicher', 101.0, 190.0], $this->in(2, 'Total')], 100.0, LayoutBuilder::BODY_SIZE - 2.0),
+                LayoutBuilder::lineWithRuns([['Status', 110.0, 140.0]], 115.0, LayoutBuilder::BODY_SIZE - 2.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Rathaus'), ['geb', 110.0, 130.0], ['04.11.2025', 150.0, 190.0], $this->in(2, '1.0')], 150.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Schule'), ['neu', 110.0, 130.0], ['11.05.2022', 150.0, 190.0], $this->in(2, '1.5')], 180.0),
+            ],
+            [[108.0, 2], [135.0, 0], [165.0, 0], [195.0, 0]],
+        );
+
+        self::assertTrue($table->rows[0]->header);
+        self::assertSame(1, count(array_filter($table->rows, static fn(TableRow $row): bool => $row->header)));
+        self::assertSame('Finanzrechtlicher Status', $table->rows[0]->cells[1]->text);
+        self::assertSame(2, $table->rows[0]->cells[1]->colspan);
+        self::assertSame('geb', $table->rows[1]->cells[1]->text);
+        self::assertSame('04.11.2025', $table->rows[1]->cells[2]->text);
+    }
+
     public function testTextsSideBySideWhereBordersAreNotDrawnKeepTheirColumns(): void
     {
         // A row of totals: no borders are drawn left of its first amount.

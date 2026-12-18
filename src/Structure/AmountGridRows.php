@@ -49,6 +49,9 @@ final readonly class AmountGridRows
     /** The line above a break inside a word fills its cell up to this many letters. */
     private const float MAX_ROOM_LEFT_IN_THE_LINE_IN_LETTERS = 1.4;
 
+    /** A title that spans the parts of a split column starts at the left edge of the first part, within this many pixels (the tolerance of the drawn rules). */
+    private const float MAX_OFFSET_OF_A_TITLE_FROM_THE_COLUMN_EDGE = 3.0;
+
     /** Digits and commas only: the numbers of the notes in a narrow margin column, "2,3" and ",4". */
     private const string NOTE_NUMBERS_PATTERN = '/^[\d,]+$/';
 
@@ -146,7 +149,7 @@ final readonly class AmountGridRows
             $last = $this->findCentreOf($stretch[array_key_last($stretch)]);
             $partialRules = array_values(array_filter($grid->rowRules, static fn(array $rule): bool => $rule['firstColumn'] > 0
                 && $rule['height'] > $first && $rule['height'] < $last));
-            $rowsOfStretch = $this->readRowsOfStretch($stretch, $partialRules, $grid);
+            $rowsOfStretch = $this->readRowsOfStretch($stretch, $partialRules, $grid, $isHeader);
             array_push($rows, ...$rowsOfStretch);
             $headerRows += $isHeader ? count($rowsOfStretch) : 0;
         }
@@ -169,14 +172,16 @@ final readonly class AmountGridRows
         $previousBand = 0;
         $isHeaderStretch = [];
         $headerLines = $this->findLinesOfAHeader($lines, $grid);
+        $isHeaderCutByRules = $this->isHeaderCutByRules($lines, $headerLines, $grid);
 
         foreach ($lines as $index => $line) {
             $band = count(array_filter($fullRules, fn(float $height): bool => $height < $this->findCentreOf($line)));
             $previous = $lines[$index - 1] ?? null;
+            $isInsideACutHeader = $isHeaderCutByRules && isset($headerLines[$index], $headerLines[$index - 1]);
             $startsStretch = $previous === null || $band !== $previousBand
-                || $this->findDrawnBorders($previous, $grid) !== $this->findDrawnBorders($line, $grid)
+                || (!$isInsideACutHeader && $this->findDrawnBorders($previous, $grid) !== $this->findDrawnBorders($line, $grid))
                 || ($band === 0 && $this->isBold($previous) && (!$this->isBold($line) || !$this->endsInAHyphen($previous)))
-                || (isset($headerLines[$index], $headerLines[$index - 1]) && !$this->endsInAHyphen($previous));
+                || (!$isHeaderCutByRules && $band === 0 && isset($headerLines[$index], $headerLines[$index - 1]) && !$this->endsInAHyphen($previous));
 
             if ($startsStretch) {
                 $stretches[] = [$line];
@@ -192,12 +197,32 @@ final readonly class AmountGridRows
     }
 
     /**
+     * Whether the drawn rules cut the header into its rows: a rule across only some of the columns runs between its lines
+     * (the lines of a title over columns and of the labels beside it then share a row, as the rule shows). Where none does,
+     * each line of the header above the first full rule is a row of its own.
+     *
+     * @param non-empty-list<LayoutLine> $lines
+     * @param array<int, true>           $headerLines the indexes of the lines of the header
+     */
+    private function isHeaderCutByRules(array $lines, array $headerLines, AmountGrid $grid): bool
+    {
+        if ($headerLines === []) {
+            return false;
+        }
+
+        $first = $this->findCentreOf($lines[array_key_first($headerLines)]);
+        $last = $this->findCentreOf($lines[array_key_last($headerLines)]);
+
+        return array_any($grid->rowRules, static fn(array $rule): bool => $rule['firstColumn'] > 0 && $rule['height'] > $first && $rule['height'] < $last);
+    }
+
+    /**
      * @param non-empty-list<LayoutLine>                     $lines
      * @param list<array{height: float, firstColumn: int}> $partialRules from top to bottom
      *
      * @return list<GridRow> the rows that the partial rules cut the stretch into
      */
-    private function readRowsOfStretch(array $lines, array $partialRules, AmountGrid $grid): array
+    private function readRowsOfStretch(array $lines, array $partialRules, AmountGrid $grid, bool $isHeader): array
     {
         $rows = [];
         $furtherRows = 0;
@@ -220,6 +245,7 @@ final readonly class AmountGridRows
             foreach ($line->runs as $index => $run) {
                 // Alone between drawn borders, a text is a title over them; texts side by side keep their columns.
                 [$first, $span] = $runsPerSpan[$spans[$index][0]] === 1 ? $spans[$index] : [$this->findColumnOf($run, $grid), 1];
+                [$first, $span] = ($isHeader ? $this->findSpanAcrossGutters($run, $grid) : null) ?? [$first, $span];
                 $row = 0;
 
                 foreach ($partialRules as $ruleIndex => $rule) {
@@ -279,6 +305,27 @@ final readonly class AmountGridRows
         $column = array_find_key($grid->columns, static fn(array $column): bool => $middle <= $column['right']);
 
         return $column ?? count($grid->columns) - 1;
+    }
+
+    /**
+     * @return ?array{int, int} the first column and the number of columns of a title that starts at the left edge of a
+     *                          part of a column that GridGutters split and reaches into the next part; null for any other text
+     */
+    private function findSpanAcrossGutters(LayoutRun $run, AmountGrid $grid): ?array
+    {
+        $first = array_find_key($grid->columns, static fn(array $column): bool => $run->left < $column['right']) ?? count($grid->columns) - 1;
+        $last = $first;
+
+        // A label set right-aligned over the second part is no title of both.
+        if ($run->left - $grid->columns[$first]['left'] > self::MAX_OFFSET_OF_A_TITLE_FROM_THE_COLUMN_EDGE) {
+            return null;
+        }
+
+        while (in_array($last, $grid->gutterBorders, true) && $run->right > $grid->columns[$last + 1]['left']) {
+            ++$last;
+        }
+
+        return $last > $first ? [$first, $last - $first + 1] : null;
     }
 
     /**

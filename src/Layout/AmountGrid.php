@@ -17,11 +17,14 @@ final readonly class AmountGrid
      *                                                                   column firstColumn to the right edge of the grid
      * @param list<list<array{float, float}>>                  $borders  the drawn stretches (top, bottom) of the border right
      *                                                                   of column i, for i from 0 to the last but one
+     * @param list<int>                                    $gutterBorders the borders that no rule draws but a gap between texts
+     *                                                                   makes (GridGutters): a title may stand across them
      */
     public function __construct(
         public array $columns,
         public array $rowRules,
         public array $borders,
+        public array $gutterBorders = [],
     ) {}
 
     /**
