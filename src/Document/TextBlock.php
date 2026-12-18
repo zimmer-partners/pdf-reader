@@ -275,46 +275,7 @@ final readonly class TextBlock
      */
     public function toArray(): array
     {
-        $data = ['kind' => $this->kind->value, 'text' => $this->text];
-
-        if ($this->kind === BlockKind::Custom) {
-            $data['customKind'] = $this->customKind;
-        }
-
-        if ($this->kind === BlockKind::Heading) {
-            $data['level'] = $this->level;
-            $data['anchor'] = $this->anchor;
-        }
-
-        if ($this->kind === BlockKind::TableOfContents) {
-            $data['entries'] = array_map(static fn(TocEntry $entry): array => $entry->toArray(), $this->entries);
-        }
-
-        if ($this->kind === BlockKind::ListItem) {
-            $data['marker'] = $this->marker;
-            $data['level'] = $this->level;
-        }
-
-        if ($this->kind === BlockKind::Footnote) {
-            $data['number'] = $this->number;
-            $data['marker'] = $this->marker;
-        }
-
-        if ($this->kind === BlockKind::Table) {
-            $data['rows'] = array_map(static fn(TableRow $row): array => $row->toArray(), $this->rows);
-
-            if ($this->rowHeaderColumn !== null) {
-                $data['rowHeaderColumn'] = $this->rowHeaderColumn;
-            }
-
-            if ($this->columnKinds !== []) {
-                $data['columnKinds'] = array_map(static fn(ColumnKind $kind): string => $kind->value, $this->columnKinds);
-            }
-        }
-
-        if ($this->kind === BlockKind::FigureHint || $this->kind === BlockKind::GraphicHint) {
-            $data['count'] = $this->count;
-        }
+        $data = ['kind' => $this->kind->value, 'text' => $this->text] + $this->dataOfTheKind();
 
         if ($this->kind !== BlockKind::Table && $this->kind !== BlockKind::FigureHint && $this->kind !== BlockKind::GraphicHint) {
             $data['spans'] = array_map(static fn(InlineSpan $span): array => $span->toArray(), $this->spans);
@@ -334,6 +295,43 @@ final readonly class TextBlock
 
         if ($this->printedPage !== null) {
             $data['printedPage'] = $this->printedPage;
+        }
+
+        return $data;
+    }
+
+    /**
+     * The entries of the raw data that only some kinds have, in the order the schema writes them.
+     *
+     * @return array<string, mixed>
+     */
+    private function dataOfTheKind(): array
+    {
+        return match ($this->kind) {
+            BlockKind::Custom => ['customKind' => $this->customKind],
+            BlockKind::Heading => ['level' => $this->level, 'anchor' => $this->anchor],
+            BlockKind::TableOfContents => ['entries' => array_map(static fn(TocEntry $entry): array => $entry->toArray(), $this->entries)],
+            BlockKind::ListItem => ['marker' => $this->marker, 'level' => $this->level],
+            BlockKind::Footnote => ['number' => $this->number, 'marker' => $this->marker],
+            BlockKind::Table => $this->tableData(),
+            BlockKind::FigureHint, BlockKind::GraphicHint => ['count' => $this->count],
+            BlockKind::Paragraph => [],
+        };
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function tableData(): array
+    {
+        $data = ['rows' => array_map(static fn(TableRow $row): array => $row->toArray(), $this->rows)];
+
+        if ($this->rowHeaderColumn !== null) {
+            $data['rowHeaderColumn'] = $this->rowHeaderColumn;
+        }
+
+        if ($this->columnKinds !== []) {
+            $data['columnKinds'] = array_map(static fn(ColumnKind $kind): string => $kind->value, $this->columnKinds);
         }
 
         return $data;
@@ -458,7 +456,7 @@ final readonly class TextBlock
      *
      * @param array<mixed> $data
      *
-     * @phpstan-assert-if-true array{pdfPage: int, count: int} $data
+     * @phpstan-assert-if-true array{pdfPage: int, count: int, ...} $data
      */
     private static function hasPageAndCount(array $data): bool
     {
