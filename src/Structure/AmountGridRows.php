@@ -55,7 +55,7 @@ final readonly class AmountGridRows
     /** ... and at least this share of the columns that its widest line holds. */
     private const float MIN_SHARE_OF_THE_COLUMNS_OF_A_STACKED_LINE = 0.5;
 
-    /** A title that spans the parts of a split column starts at the left edge of the first part, within this many pixels (the tolerance of the drawn rules). */
+    /** A title that spans the parts of a split column starts at the left edge of the first part and stops short of the right edge of the last, by more than this many pixels (the tolerance of the drawn rules). */
     private const float MAX_OFFSET_OF_A_TITLE_FROM_THE_COLUMN_EDGE = 3.0;
 
     /** Digits and commas only: the numbers of the notes in a narrow margin column, "2,3" and ",4". */
@@ -395,7 +395,7 @@ final readonly class AmountGridRows
         $first = array_find_key($grid->columns, static fn(array $column): bool => $run->left < $column['right']) ?? count($grid->columns) - 1;
         $last = $first;
 
-        // A label set right-aligned over the second part is no title of both.
+        // A label set right-aligned over the last part is no title of all.
         if ($run->left - $grid->columns[$first]['left'] > self::MAX_OFFSET_OF_A_TITLE_FROM_THE_COLUMN_EDGE) {
             return null;
         }
@@ -404,7 +404,12 @@ final readonly class AmountGridRows
             ++$last;
         }
 
-        return $last > $first ? [$first, $last - $first + 1] : null;
+        // A text that reaches the right edge of the column is right-aligned over its values (or fills the column), no title of the parts.
+        if ($last === $first || $grid->columns[$last]['right'] - $run->right <= self::MAX_OFFSET_OF_A_TITLE_FROM_THE_COLUMN_EDGE) {
+            return null;
+        }
+
+        return [$first, $last - $first + 1];
     }
 
     /**

@@ -240,6 +240,23 @@ final class AmountGridTableDetectorTest extends TestCase
         self::assertSame(['in Franken', '2023', '2026', '2028'], array_slice($this->textsOf($table->rows[1]), 0, 4));
     }
 
+    public function testATextThatFillsTheColumnToItsRightEdgeIsNoTitleOverTheParts(): void
+    {
+        // bl-afp 2027-2030 p71: "Budget" fills the column of 2027 up to its right edge; a gap in one row splits that column.
+        $table = $this->detectOne(
+            [
+                LayoutBuilder::lineWithRuns([['Budget', 101.0, 200.0]], 100.0, LayoutBuilder::BODY_SIZE - 2.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Saldo'), ['geb', 110.0, 130.0], ['04.11.2025', 150.0, 200.0]], 150.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Summe'), ['neu', 110.0, 130.0], ['11.05.2022', 150.0, 200.0]], 180.0),
+            ],
+            [[115.0, 0], [135.0, 0], [165.0, 0], [195.0, 0]],
+        );
+
+        self::assertTrue($table->rows[0]->header);
+        self::assertSame('Budget', $table->rows[0]->cells[2]->text, 'over the second part, where the dates stand');
+        self::assertSame(1, $table->rows[0]->cells[2]->colspan);
+    }
+
     public function testTextsSideBySideWhereBordersAreNotDrawnKeepTheirColumns(): void
     {
         // A row of totals: no borders are drawn left of its first amount.
