@@ -219,24 +219,10 @@ final readonly class MarkdownRenderer implements Renderer
         $definitions = [];
 
         foreach ($footnotes as $number => $footnote) {
-            $definitions[] = '[^' . $number . ']: ' . $this->indentContinuationLines($formatter->format($footnote->text, $footnote->spans));
+            $definitions[] = implode("\n", HangingIndent::lines('[^' . $number . ']: ', $formatter->format($footnote->text, $footnote->spans), self::FOOTNOTE_CONTINUATION_INDENTATION));
         }
 
         return implode("\n", $definitions);
-    }
-
-    /**
-     * Every line after the first is indented, so that a paragraph after a blank line stays in the definition; empty lines stay empty.
-     */
-    private function indentContinuationLines(string $text): string
-    {
-        $lines = explode("\n", $text);
-
-        foreach (array_slice(array_keys($lines), 1) as $position) {
-            $lines[$position] = $lines[$position] === '' ? '' : self::FOOTNOTE_CONTINUATION_INDENTATION . $lines[$position];
-        }
-
-        return implode("\n", $lines);
     }
 
     /**

@@ -53,7 +53,7 @@ final readonly class MarkdownListWriter
                 $lines[] = '';
             }
 
-            array_push($lines, ...$this->buildItemLines($indentation, $marker, $itemText));
+            array_push($lines, ...HangingIndent::lines($indentation . $marker, $itemText, indentsEmptyLines: true));
             $previousItemText = $itemText;
         }
 
@@ -63,23 +63,6 @@ final readonly class MarkdownListWriter
     private function isNumberedMarkerOtherThanOne(string $marker): bool
     {
         return preg_match(self::NUMBERED_MARKER_PATTERN, rtrim($marker)) === 1 && (int) $marker !== 1;
-    }
-
-    /**
-     * The first line carries the marker, the others stay inside the item, below the start of its text.
-     *
-     * @return non-empty-list<string>
-     */
-    private function buildItemLines(string $indentation, string $marker, string $itemText): array
-    {
-        $textLines = explode("\n", $itemText);
-        $lines = [$indentation . $marker . array_shift($textLines)];
-
-        foreach ($textLines as $textLine) {
-            $lines[] = $indentation . str_repeat(' ', strlen($marker)) . $textLine;
-        }
-
-        return $lines;
     }
 
     /**

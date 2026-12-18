@@ -218,6 +218,16 @@ final class MarkdownRendererTest extends TestCase
         self::assertSame("- a) x\n- b. y\n", $this->render($document));
     }
 
+    public function testAnEmptyLineInAListItemStaysIndentedAndOneInAFootnoteStaysEmpty(): void
+    {
+        $document = new Document(null, [
+            TextBlock::listItem('•', 1, "x\n\ny"),
+            TextBlock::footnote(1, '1', "a\n\nb"),
+        ]);
+
+        self::assertSame("- x\n  \n  y\n\n[^1]: a\n\n    b\n", $this->render($document));
+    }
+
     public function testAJumpOfSeveralLevelsOpensOneSublist(): void
     {
         $document = new Document(null, [TextBlock::listItem('•', 1, 'a'), TextBlock::listItem('•', 4, 'b'), TextBlock::listItem('•', 2, 'c')]);
