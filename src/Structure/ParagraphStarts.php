@@ -207,8 +207,8 @@ final class ParagraphStarts
 
         $segments = TableLine::segmentsOf($line);
 
-        return count($segments) === 1
-            && WrappedLabel::isBelowItsRow($segments[0], TableLine::row(0, $previous), $line->top - ($previous->line->top ?? 0.0), $this->pitches->pitchFor($current));
+        // The line may carry more on its right (a legend, the next cell of the row): its first segment is the label.
+        return WrappedLabel::isBelowItsRow($segments[0], TableLine::row(0, $previous), $line->top - ($previous->line->top ?? 0.0), $this->pitches->pitchFor($current));
     }
 
     private static function isRowOfColumnHeadings(LayoutLine $line): bool
