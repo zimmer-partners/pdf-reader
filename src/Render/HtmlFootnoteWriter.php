@@ -13,7 +13,10 @@ use PdfReader\Document\TextBlock;
  */
 final readonly class HtmlFootnoteWriter
 {
-    public function __construct(private string $classPrefix) {}
+    public function __construct(
+        private string $classPrefix,
+        private Labels $labels,
+    ) {}
 
     /**
      * All footnotes at the end of the text: where a marker leads without JavaScript, what print and copy see. The back
@@ -31,7 +34,7 @@ final readonly class HtmlFootnoteWriter
         foreach ($footnotes as $footnote) {
             $number = (int) $footnote->number;
             $backLink = $formatter->hasReferenced($number)
-                ? ' <a class="' . $this->classPrefix . 'fn-back" href="#fnref-' . $number . '" aria-label="Zurück zum Text">↩</a>'
+                ? ' <a class="' . $this->classPrefix . 'fn-back" href="#fnref-' . $number . '" aria-label="' . Html::escape($this->labels->backToText) . '">↩</a>'
                 : '';
 
             // The space inside the number keeps "1 Marti" apart when the text is copied or read aloud; the layout ignores it.
@@ -39,7 +42,7 @@ final readonly class HtmlFootnoteWriter
                 . '<span class="' . $this->classPrefix . 'fn-text">' . $formatter->format($footnote->text, $footnote->spans) . $backLink . '</span></li>';
         }
 
-        return '<section class="' . $this->classPrefix . 'footnotes" aria-labelledby="footnotes-title"><h2 id="footnotes-title">Fussnoten</h2>'
+        return '<section class="' . $this->classPrefix . 'footnotes" aria-labelledby="footnotes-title"><h2 id="footnotes-title">' . Html::escape($this->labels->footnotes) . '</h2>'
             . '<ol class="' . $this->classPrefix . 'footnote-list" role="list">' . $items . '</ol></section>';
     }
 }

@@ -36,27 +36,29 @@ final readonly class HtmlRenderer implements Renderer
     /**
      * @param ?string $pdfUrl      the address of the original PDF (empty counts as none); hints at figures and graphics link to its pages
      * @param string $classPrefix put before every CSS class; ids are never prefixed
+     * @param Labels $labels      the fixed texts of the HTML (German by default)
      */
     public function __construct(
         ?string $pdfUrl = null,
         private string $classPrefix = 'pdf-',
+        private Labels $labels = new Labels(),
     ) {
         if ($classPrefix !== '' && preg_match(self::SAFE_CLASS_PREFIX_PATTERN, $classPrefix) !== 1) {
             throw new InvalidArgumentException('The class prefix must be empty or start with a letter or underscore and contain only letters, digits, hyphens and underscores.');
         }
 
         $this->listWriter = new HtmlListWriter($classPrefix);
-        $this->tableWriter = new HtmlTableWriter($classPrefix);
-        $this->figureHintWriter = new HtmlFigureHintWriter($pdfUrl, $classPrefix);
-        $this->footnoteWriter = new HtmlFootnoteWriter($classPrefix);
-        $this->tableOfContentsWriter = new HtmlTableOfContentsWriter($classPrefix);
+        $this->tableWriter = new HtmlTableWriter($classPrefix, $labels);
+        $this->figureHintWriter = new HtmlFigureHintWriter($pdfUrl, $classPrefix, $labels);
+        $this->footnoteWriter = new HtmlFootnoteWriter($classPrefix, $labels);
+        $this->tableOfContentsWriter = new HtmlTableOfContentsWriter($classPrefix, $labels);
     }
 
     public function renderDocument(Document $document): string
     {
         $footnotes = FootnoteIndex::byNumber($document->blocks);
         $footnoteLabels = array_map(static fn(TextBlock $footnote): string => (string) $footnote->marker, $footnotes);
-        $formatter = new InlineTextFormatter($this->classPrefix, $footnoteLabels);
+        $formatter = new InlineTextFormatter($this->classPrefix, $footnoteLabels, $this->labels);
 
         $html = '';
         $outline = new HeadingOutline(0);

@@ -21,7 +21,10 @@ use PdfReader\Document\TextBlock;
  */
 final readonly class HtmlTableWriter
 {
-    public function __construct(private string $classPrefix) {}
+    public function __construct(
+        private string $classPrefix,
+        private Labels $labels,
+    ) {}
 
     /**
      * @param int $tableNumber the number of the table in the document, from 1
@@ -41,7 +44,7 @@ final readonly class HtmlTableWriter
             }
         }
 
-        return '<div class="' . $this->classPrefix . 'table-scroll" role="region" tabindex="0" aria-label="Tabelle ' . $tableNumber . '"><table class="' . $this->classPrefix . 'data-table">'
+        return '<div class="' . $this->classPrefix . 'table-scroll" role="region" tabindex="0" aria-label="' . Html::escape($this->labels->nameTable($tableNumber)) . '"><table class="' . $this->classPrefix . 'data-table">'
             . ($head === '' ? '' : '<thead>' . $head . '</thead>')
             . '<tbody>' . $body . '</tbody></table></div>';
     }

@@ -16,7 +16,10 @@ use PdfReader\Structure\HeadingNumber;
  */
 final readonly class HtmlTableOfContentsWriter
 {
-    public function __construct(private string $classPrefix) {}
+    public function __construct(
+        private string $classPrefix,
+        private Labels $labels,
+    ) {}
 
     public function buildNavigationOfEntries(TextBlock $tableOfContents): string
     {
@@ -33,7 +36,7 @@ final readonly class HtmlTableOfContentsWriter
 
         $lists .= str_repeat('</li></ul>', count($nesting->openLevels));
 
-        return '<nav class="' . $this->classPrefix . 'toc" aria-label="Inhalt"><p class="' . $this->classPrefix . 'toc-title">' . Html::escape($tableOfContents->text) . '</p>' . $lists . '</nav>';
+        return '<nav class="' . $this->classPrefix . 'toc" aria-label="' . Html::escape($this->labels->tableOfContents) . '"><p class="' . $this->classPrefix . 'toc-title">' . Html::escape($tableOfContents->text) . '</p>' . $lists . '</nav>';
     }
 
     /**

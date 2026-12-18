@@ -27,9 +27,11 @@ final readonly class MarkdownRenderer implements Renderer
 
     /**
      * @param ?string $pdfUrl the address of the original PDF (empty counts as none); hints at figures and graphics link to its pages
+     * @param Labels  $labels the fixed texts of the hints (German by default)
      */
     public function __construct(
         private ?string $pdfUrl = null,
+        private Labels $labels = new Labels(),
     ) {
         $this->listWriter = new MarkdownListWriter();
         $this->tableWriter = new MarkdownTableWriter();
@@ -208,7 +210,7 @@ final readonly class MarkdownRenderer implements Renderer
      */
     private function renderHint(TextBlock $block): string
     {
-        $italicText = '*' . HintText::describe($block) . '*';
+        $italicText = '*' . MarkdownText::escape(HintText::describe($block, $this->labels)) . '*';
 
         if ($this->pdfUrl === null || $this->pdfUrl === '') {
             return $italicText;

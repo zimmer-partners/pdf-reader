@@ -198,6 +198,29 @@ Some reports set short notes in a margin beside the text (a few words that name 
 
 HTML writes `<aside class="margin-note">…</aside>` (with spans and page anchors as for a paragraph), so the stylesheet decides how to show it, for example `aside.margin-note { float: right; width: 12em; font-size: .85em; }` or a block above the paragraph. Markdown writes a paragraph in italics (`*text*`, or `<em>text</em>` where the text holds a `*`). The JSON has `"kind": "custom", "customKind": "margin-note"`; a renderer of your own that knows no such kind should write it as a paragraph.
 
+## Labels
+
+The renderers write a few fixed texts besides the text of the document: the title of the footnote list ("Fussnoten"), the accessible names of the table of contents, of every table ("Tabelle 2"), of a footnote marker ("Fussnote 1") and of the link back to the text ("Zurück zum Text"), and the words of the hints at figures and graphics ("3 Abbildungen im PDF, Seite 17"). They are the values of `PdfReader\Render\Labels`, an immutable object that `HtmlRenderer`, `MarkdownRenderer` and `PlainTextRenderer` take as their last constructor argument. The default is German (`Labels::german()`); `Labels::english()` is the English set:
+
+```php
+use PdfReader\Render\HtmlRenderer;
+use PdfReader\Render\Labels;
+use PdfReader\Render\MarkdownRenderer;
+
+$html = new HtmlRenderer($pdfUrl, 'pdf-', Labels::english());
+$markdown = new MarkdownRenderer($pdfUrl, new Labels(figureSingular: 'Picture', figurePlural: 'Pictures'));
+```
+
+| Parameter | Meaning |
+| --- | --- |
+| `footnotes`, `backToText`, `tableOfContents` | the title of the footnote list, the name of the link back, the name of the table of contents |
+| `table` | the name of a table, with `{number}` for its number in the document |
+| `footnoteReference` | the name of a footnote marker, with `{label}` for the printed footnote number |
+| `figureSingular`, `figurePlural`, `graphicSingular`, `graphicPlural` | the nouns of a hint; the plural follows the count ("3 Abbildungen") or stands alone where a page has more than twelve |
+| `hintAtPdfPage` | the text of a hint, with `{subject}` ("3 Abbildungen") and `{page}` |
+
+A text is plain text: the renderers escape it for HTML or Markdown. An empty text, one with a line break or invalid UTF-8, or a template without its placeholder throws an `InvalidArgumentException`. The text of the document itself (headings, the title of a table of contents, cells) is never a label.
+
 ## Upgrading from 4.2.0
 
 Release 4.3.0 is a minor release: the public API, the standard profile version and `CacheKey::FORMAT_VERSION` are unchanged. The HTML of a table changes in one place: a header cell over a column of amounts, percentages or years carries the class `cell-right` (see "HTML tables"), so a stylesheet can align it with its numbers. Nothing else in the HTML or Markdown differs.

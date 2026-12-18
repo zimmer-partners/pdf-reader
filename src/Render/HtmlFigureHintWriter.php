@@ -19,6 +19,7 @@ final readonly class HtmlFigureHintWriter
     public function __construct(
         private ?string $pdfUrl,
         private string $classPrefix,
+        private Labels $labels,
     ) {}
 
     public function buildHintAtFigures(TextBlock $hint): string
@@ -42,7 +43,7 @@ final readonly class HtmlFigureHintWriter
     private function buildPlaceholder(TextBlock $block, string $icon): string
     {
         $page = (int) $block->pdfPage;
-        $text = HintText::describe($block);
+        $text = Html::escape(HintText::describe($block, $this->labels));
 
         $content = $icon . '<span class="' . $this->classPrefix . 'figure-placeholder-text">' . $text . '</span>';
 

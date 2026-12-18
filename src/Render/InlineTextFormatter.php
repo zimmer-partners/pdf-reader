@@ -27,6 +27,7 @@ final class InlineTextFormatter
     public function __construct(
         private readonly string $classPrefix,
         private readonly array $footnoteLabels = [],
+        private readonly Labels $labels = new Labels(),
     ) {}
 
     /**
@@ -98,7 +99,7 @@ final class InlineTextFormatter
         $label = Html::escape($this->footnoteLabels[$number]);
 
         // A screen reader says "Fussnote 1" instead of a lone "1" in the middle of the sentence.
-        return '<sup><a class="' . $this->classPrefix . 'fn-ref"' . $anchor . ' href="#fn-' . $number . '" aria-label="Fussnote ' . $label . '">' . $label . '</a></sup>';
+        return '<sup><a class="' . $this->classPrefix . 'fn-ref"' . $anchor . ' href="#fn-' . $number . '" aria-label="' . Html::escape($this->labels->nameFootnoteReference($this->footnoteLabels[$number])) . '">' . $label . '</a></sup>';
     }
 
     private function link(string $target, string $text): string

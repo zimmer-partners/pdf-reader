@@ -20,21 +20,23 @@ final class HintText
     /** Above this many figures or graphics on one page the hint does not count them. */
     private const MAX_COUNTED_FIGURES = 12;
 
-    public static function describe(TextBlock $hint): string
+    public static function describe(TextBlock $hint, Labels $labels): string
     {
         [$singular, $plural] = match ($hint->kind) {
-            BlockKind::FigureHint => ['Abbildung', 'Abbildungen'],
-            BlockKind::GraphicHint => ['Grafik', 'Grafiken'],
+            BlockKind::FigureHint => [$labels->figureSingular, $labels->figurePlural],
+            BlockKind::GraphicHint => [$labels->graphicSingular, $labels->graphicPlural],
             default => throw new InvalidArgumentException('Only a hint at figures or graphics has a hint text.'),
         };
 
         $page = (int) $hint->pdfPage;
         $count = (int) $hint->count;
 
-        return match (true) {
-            $count === 1 => $singular . ' im PDF, Seite ' . $page,
-            $count > self::MAX_COUNTED_FIGURES => $plural . ' im PDF, Seite ' . $page,
-            default => $count . ' ' . $plural . ' im PDF, Seite ' . $page,
+        $subject = match (true) {
+            $count === 1 => $singular,
+            $count > self::MAX_COUNTED_FIGURES => $plural,
+            default => $count . ' ' . $plural,
         };
+
+        return $labels->nameHintAtPdfPage($subject, $page);
     }
 }
