@@ -11,13 +11,10 @@ use PdfReader\Document\Document;
 use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
-use PdfReader\Document\TocEntry;
 use PdfReader\Layout\NumericShare;
 use PdfReader\Profile\Conventions;
 use PdfReader\Structure\AmountText;
-use PdfReader\Structure\HeadingNumber;
 use PdfReader\Structure\LabelCode;
-use PdfReader\Structure\ListMarker;
 use PdfReader\Structure\SentenceEnd;
 
 /**
@@ -28,6 +25,10 @@ final readonly class HtmlRenderer implements Renderer
 {
     /** A prefix goes into the class attributes unescaped, so only the characters of a plain class name are allowed. */
     private const SAFE_CLASS_PREFIX_PATTERN = '/^[A-Za-z_][A-Za-z0-9_-]*$/D';
+
+    private HtmlListWriter $listWriter;
+
+    private HtmlTableOfContentsWriter $tableOfContentsWriter;
 
     /**
      * @param ?string $pdfUrl      the address of the original PDF (empty counts as none); hints at figures and graphics link to its pages
@@ -40,6 +41,9 @@ final readonly class HtmlRenderer implements Renderer
         if ($classPrefix !== '' && preg_match(self::SAFE_CLASS_PREFIX_PATTERN, $classPrefix) !== 1) {
             throw new InvalidArgumentException('The class prefix must be empty or start with a letter or underscore and contain only letters, digits, hyphens and underscores.');
         }
+
+        $this->listWriter = new HtmlListWriter($classPrefix);
+        $this->tableOfContentsWriter = new HtmlTableOfContentsWriter($classPrefix);
     }
 
     public function renderDocument(Document $document): string
@@ -65,7 +69,7 @@ final readonly class HtmlRenderer implements Renderer
             $html .= implode('', array_map(static fn(string $anchor): string => '<a id="' . Html::escape($anchor) . '"></a>', $group->pageAnchors));
 
             if ($group->isList) {
-                $html .= $this->renderList($group->blocks, $formatter);
+                $html .= $this->listWriter->buildNestedListsOfItems($group->blocks, $formatter);
                 continue;
             }
 
@@ -93,7 +97,7 @@ final readonly class HtmlRenderer implements Renderer
     {
         return match ($block->kind) {
             BlockKind::Heading => $this->renderHeading($block, $headingLevel),
-            BlockKind::TableOfContents => $this->renderTableOfContents($block),
+            BlockKind::TableOfContents => $this->tableOfContentsWriter->buildNavigationOfEntries($block),
             BlockKind::Paragraph => '<p>' . $formatter->format($block->text, $block->spans) . '</p>',
             BlockKind::Custom => $block->customKind === TextBlock::MARGIN_NOTE
                 ? '<aside class="margin-note">' . $formatter->format($block->text, $block->spans) . '</aside>'
@@ -219,65 +223,6 @@ final readonly class HtmlRenderer implements Renderer
     }
 
     /**
-     * Consecutive list items as nested lists, built like the table of contents: a deeper item opens a list inside the
-     * item before it (a jump of several levels counts as one), a higher item closes the lists below its level. Bullets
-     * form a <ul>, numbers and letters an <ol>; when the kind changes on one level, a new list starts. The lists carry
-     * role="list" because WebKit drops the list semantics of a list without list-style.
-     *
-     * @param list<TextBlock> $items
-     */
-    private function renderList(array $items, InlineTextFormatter $formatter): string
-    {
-        // The level of the latest item and the tag of each open list, outermost list first.
-        $openLists = [];
-        $html = '';
-
-        foreach ($items as $item) {
-            $tag = $item->marker === ListMarker::BULLET ? 'ul' : 'ol';
-
-            if ($openLists === [] || $item->level > $openLists[array_key_last($openLists)]['level']) {
-                $html .= '<' . $tag . ' class="' . $this->classPrefix . 'list" role="list"><li>';
-                $openLists[] = ['level' => $item->level, 'tag' => $tag];
-            } else {
-                while (count($openLists) > 1 && $item->level <= $openLists[count($openLists) - 2]['level']) {
-                    $html .= '</li></' . array_pop($openLists)['tag'] . '>';
-                }
-
-                $innermost = array_key_last($openLists);
-
-                if ($openLists[$innermost]['tag'] === $tag) {
-                    $html .= '</li><li>';
-                } else {
-                    $html .= '</li></' . $openLists[$innermost]['tag'] . '><' . $tag . ' class="' . $this->classPrefix . 'list" role="list"><li>';
-                }
-
-                // A shallower item than the latest one in this list (not shallower than the list above) stays in this
-                // list: its level replaces the stored one in place, so that a following deeper item opens a sublist.
-                $openLists[$innermost] = ['level' => $item->level, 'tag' => $tag];
-            }
-
-            $html .= $this->renderListItemContent($item, $tag, $formatter);
-        }
-
-        while ($openLists !== []) {
-            $html .= '</li></' . array_pop($openLists)['tag'] . '>';
-        }
-
-        return $html;
-    }
-
-    /**
-     * The marker and the text in two columns for the hanging indent. A bullet is decoration, a number is content.
-     */
-    private function renderListItemContent(TextBlock $item, string $tag, InlineTextFormatter $formatter): string
-    {
-        $hidden = $tag === 'ul' ? ' aria-hidden="true"' : '';
-
-        return '<span class="' . $this->classPrefix . 'list-marker"' . $hidden . '>' . Html::escape((string) $item->marker) . '</span>'
-            . '<span class="' . $this->classPrefix . 'list-text">' . $formatter->format($item->text, $item->spans) . '</span>';
-    }
-
-    /**
      * All footnotes at the end of the text: where a marker leads without JavaScript, what print and copy see. The back
      * link appears only when a marker in the text points to the footnote.
      *
@@ -315,73 +260,6 @@ final readonly class HtmlRenderer implements Renderer
         $id = $block->anchor !== null ? ' id="' . Html::escape($block->anchor) . '"' : '';
 
         return '<' . $tag . $id . '>' . Html::escape($block->text) . '</' . $tag . '>';
-    }
-
-    /**
-     * The table of contents of the PDF as a nested list: a deeper entry opens a list inside the entry before it (a jump
-     * of several levels counts as one), a higher entry closes the lists below its level.
-     */
-    private function renderTableOfContents(TextBlock $block): string
-    {
-        // The PDF level of the latest entry in each open list, outermost list first.
-        $openListLevels = [];
-        $lists = '';
-
-        foreach ($block->entries as $entry) {
-            if ($openListLevels === [] || $entry->level > end($openListLevels)) {
-                $lists .= '<ul><li>';
-                $openListLevels[] = $entry->level;
-            } else {
-                while (count($openListLevels) > 1 && $entry->level <= $openListLevels[count($openListLevels) - 2]) {
-                    $lists .= '</li></ul>';
-                    array_pop($openListLevels);
-                }
-
-                $lists .= '</li><li>';
-                $openListLevels[array_key_last($openListLevels)] = $entry->level;
-            }
-
-            $lists .= $this->renderTableOfContentsEntry($entry);
-        }
-
-        $lists .= str_repeat('</li></ul>', count($openListLevels));
-
-        return '<nav class="' . $this->classPrefix . 'toc" aria-label="Inhalt"><p class="' . $this->classPrefix . 'toc-title">' . Html::escape($block->text) . '</p>' . $lists . '</nav>';
-    }
-
-    /**
-     * An entry whose heading was found links to its anchor, the others stay plain text. Both have the same inner
-     * structure, so that the titles of linked and plain entries line up.
-     */
-    private function renderTableOfContentsEntry(TocEntry $entry): string
-    {
-        $content = $this->renderTableOfContentsTitle($entry->title);
-
-        if ($entry->anchor === null) {
-            return '<span class="' . $this->classPrefix . 'toc-entry">' . $content . '</span>';
-        }
-
-        return '<a class="' . $this->classPrefix . 'toc-entry" href="#' . Html::escape($entry->anchor) . '">' . $content . '</a>';
-    }
-
-    /**
-     * A leading heading number ("2.2.1", "1.") and the words of the title get a span each: the number stays out of the
-     * link underline, and a title of several lines hangs next to the number instead of wrapping under it.
-     */
-    private function renderTableOfContentsTitle(string $title): string
-    {
-        $headingNumber = HeadingNumber::parse($title);
-
-        if ($headingNumber === null) {
-            return '<span class="' . $this->classPrefix . 'toc-text">' . Html::escape($title) . '</span>';
-        }
-
-        $trimmedTitle = trim($title);
-        $numberAsWritten = rtrim(substr($trimmedTitle, 0, strlen($trimmedTitle) - strlen($headingNumber->title)));
-
-        // The space keeps "2.2.1 Title" readable when the text is copied or read aloud; the layout ignores it.
-        return '<span class="' . $this->classPrefix . 'toc-number">' . Html::escape($numberAsWritten) . ' </span>'
-            . '<span class="' . $this->classPrefix . 'toc-text">' . Html::escape($headingNumber->title) . '</span>';
     }
 
     /**
