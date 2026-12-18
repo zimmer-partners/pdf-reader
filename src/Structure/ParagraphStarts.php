@@ -30,7 +30,7 @@ final class ParagraphStarts
     private const MIN_RUNS_OF_A_ROW_WITH_A_NUMBER = 3;
     private const LINES_LOOKED_AHEAD_FOR_A_ROW = 3;
     private const MIN_SEGMENTS_OF_A_ROW = 3;
-    private const PITCH_MARGIN_OF_A_WRAPPED_LABEL = 1.1;
+    private const PITCH_MARGIN_OF_A_WRAPPED_LABEL = 1.25;
     private const NUMBER_RUN_PATTERN = '/^\d+$/u';
     private const YEAR_PATTERN = '/^(?:19|20)\d{2}$/u';
     private const HYPHENATED_END_PATTERN = '/\p{L}-$/u';
