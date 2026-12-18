@@ -79,6 +79,8 @@ final class PublicApiTest extends TestCase
         'PdfReader\Render\Labels',
         // Cache
         'PdfReader\Cache\CacheKey',
+        'PdfReader\Cache\CachePurger',
+        'PdfReader\Cache\PurgeReport',
         'PdfReader\Cache\FileParseCache',
         'PdfReader\Cache\ParseCache',
         // Corpus extension points

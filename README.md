@@ -239,6 +239,21 @@ Not every renderer writes every text: the hint nouns and `hintAtPdfPage` are use
 
 A text is plain text: the renderers escape it for HTML or Markdown. An empty text, one with a line break or invalid UTF-8, or a template without its placeholder throws an `InvalidArgumentException`. The text of the document itself (headings, the title of a table of contents, cells) is never a label.
 
+## Cache and purging
+
+`FileParseCache` keeps one JSON file per key. Every entry starts with a clear text header (`cache`: the `CacheKey::FORMAT_VERSION` of the library that wrote it, the name and the version of the profile of the key) next to the `schemaVersion` of the document, because the file names are hashes. An entry without the header (written by a release before it) is a miss when looked up and is deleted.
+
+When the size limit is exceeded, a store first deletes the entries that no key of the current library reaches any more (older format, other schema version, no header, damaged) and only then the oldest of the others. Pass `currentProfiles: ['standard' => Profile::STANDARD_VERSION]` (the last constructor parameter) to let that pass also delete entries of an outdated version of the named profiles; a profile that is not named is never judged by its version.
+
+To clean a directory in one pass, for example from a cron job, use `CachePurger`:
+
+```php
+$report = (new CachePurger('/var/cache/pdf-reader'))->purgeOutdated(CacheKey::FORMAT_VERSION, ['standard' => $profile->version]);
+// $report->removedEntries, keptEntries, removedBytes, keptBytes
+```
+
+It looks only at regular files named like entries (64 hex characters and `.json`), never at links, temporary files of a write that is going on or other files. A file that vanishes meanwhile is ignored, and an entry that was rewritten between the check and the delete is kept.
+
 ## Upgrading from 4.2.0
 
 Release 4.3.0 is a minor release: the public API, the standard profile version and `CacheKey::FORMAT_VERSION` are unchanged. The HTML of a table changes in one place: a header cell over a column of amounts, percentages or years carries the class `cell-right` (see "HTML tables"), so a stylesheet can align it with its numbers. Nothing else in the HTML or Markdown differs.

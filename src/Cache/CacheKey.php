@@ -31,10 +31,17 @@ final readonly class CacheKey
     private const HASH_ALGORITHM = 'sha256';
 
     /**
+     * @param string|null $profileName    the profile the key was made for; kept in clear text in the cache entry, so a
+     *                                    purge can recognise outdated profile versions (null: unknown, never purged by it)
+     * @param string|null $profileVersion see $profileName
+     *
      * @throws InvalidArgumentException when the value is not a 64 character hex string
      */
-    public function __construct(public string $value)
-    {
+    public function __construct(
+        public string $value,
+        public ?string $profileName = null,
+        public ?string $profileVersion = null,
+    ) {
         if (preg_match(self::VALUE_PATTERN, $value) !== 1) {
             throw new InvalidArgumentException('A cache key is a 64 character hex string.');
         }
@@ -70,6 +77,6 @@ final readonly class CacheKey
             JSON_THROW_ON_ERROR,
         );
 
-        return new self(hash(self::HASH_ALGORITHM, $parts));
+        return new self(hash(self::HASH_ALGORITHM, $parts), $profile->name, $profile->version);
     }
 }

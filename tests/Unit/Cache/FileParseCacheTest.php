@@ -252,7 +252,7 @@ final class FileParseCacheTest extends TestCase
 
     public function testDeletesTheOldestEntriesWhenTheDirectoryGetsTooBig(): void
     {
-        $cache = $this->createCacheWithSizeLimit(1_000);
+        $cache = $this->createCacheWithSizeLimit(1_300);
         $bigDocument = new Document(str_repeat('x', 400), []);
 
         $cache->storeDocument($this->createKey('f'), $bigDocument);
@@ -303,10 +303,9 @@ final class FileParseCacheTest extends TestCase
 
     public function testKeepsAllEntriesWhenTheirSizeIsExactlyTheLimit(): void
     {
-        $entrySizeInBytes = strlen((string) json_encode(
-            (new Document('A', []))->toArray(),
-            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
-        ));
+        $this->createCache()->storeDocument($this->createKey('c'), new Document('A', []));
+        $entrySizeInBytes = (int) filesize($this->fileOf($this->createKey('c')));
+        unlink($this->fileOf($this->createKey('c')));
         $cache = $this->createCacheWithSizeLimit(2 * $entrySizeInBytes);
 
         $cache->storeDocument($this->createKey('a'), new Document('A', []));
@@ -329,7 +328,7 @@ final class FileParseCacheTest extends TestCase
 
     public function testLeavesFilesThatAreNoCacheEntriesAlone(): void
     {
-        $cache = new FileParseCache($this->directory, self::LIFETIME_IN_SECONDS, 100, static fn(): int => self::NOW);
+        $cache = new FileParseCache($this->directory, self::LIFETIME_IN_SECONDS, 300, static fn(): int => self::NOW);
         mkdir($this->directory, 0750, true);
         file_put_contents($this->directory . '/notes.json', str_repeat('x', 500));
 
@@ -358,7 +357,7 @@ final class FileParseCacheTest extends TestCase
     public function testDeletesTheOldestEntriesInADirectoryWhoseNameHasWildcardCharacters(): void
     {
         $this->directory .= '-[1]*?';
-        $cache = $this->createCacheWithSizeLimit(1_000);
+        $cache = $this->createCacheWithSizeLimit(1_300);
         $bigDocument = new Document(str_repeat('x', 400), []);
 
         $cache->storeDocument($this->createKey('f'), $bigDocument);
