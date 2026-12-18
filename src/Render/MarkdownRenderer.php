@@ -12,7 +12,6 @@ use PdfReader\Document\FootnoteMarker;
 use PdfReader\Document\InlineSpan;
 use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
-use PdfReader\Document\PageMarks;
 use PdfReader\Document\TextBlock;
 use PdfReader\Document\TocEntry;
 use PdfReader\Structure\ListMarker;
@@ -51,7 +50,7 @@ final readonly class MarkdownRenderer implements Renderer
 
     public function renderDocument(Document $document): string
     {
-        $footnotes = $this->collectFootnotesByNumber($document);
+        $footnotes = FootnoteIndex::byNumber($document->blocks);
         $formatter = new MarkdownInlineFormatter(array_fill_keys(array_keys($footnotes), true));
         $definitionFormatter = new MarkdownInlineFormatter([]);
 
@@ -59,24 +58,6 @@ final readonly class MarkdownRenderer implements Renderer
         $chunks[] = [$this->renderFootnoteDefinitions($footnotes, $definitionFormatter), false];
 
         return $this->joinChunks($chunks);
-    }
-
-    /**
-     * Of two footnotes with the same number the first wins, so that references stay unique.
-     *
-     * @return array<int, TextBlock>
-     */
-    private function collectFootnotesByNumber(Document $document): array
-    {
-        $footnotes = [];
-
-        foreach ($document->blocks as $block) {
-            if ($block->kind === BlockKind::Footnote && !isset($footnotes[(int) $block->number])) {
-                $footnotes[(int) $block->number] = $block;
-            }
-        }
-
-        return $footnotes;
     }
 
     /**
@@ -91,95 +72,31 @@ final readonly class MarkdownRenderer implements Renderer
     {
         $chunks = [];
         $slugsByAnchor = $this->buildSlugsByAnchor($blocks);
-        // The rendered level of the latest written heading (1 = #), 0 before the first one; a heading without text is not
-        // written and does not count.
-        $headingLevel = 0;
+        // A heading without text is not written and does not count for the levels.
+        $outline = new HeadingOutline(1);
 
-        $pageMarks = $this->pageMarksByBlock($blocks);
-
-        foreach ($this->groupConsecutiveListItems($blocks) as $blockOrList) {
-            $pageMark = '';
-            foreach (is_array($blockOrList) ? $blockOrList : [$blockOrList] as $block) {
-                $pageMark .= $pageMarks[spl_object_id($block)] ?? '';
-                unset($pageMarks[spl_object_id($block)]);
+        foreach (BlockGroups::of($blocks, false) as $group) {
+            if ($group->pageAnchors !== []) {
+                $chunks[] = [implode('', array_map(static fn(string $anchor): string => '<a id="' . $anchor . '"></a>', $group->pageAnchors)), $group->isQuoted];
             }
 
-            if ($pageMark !== '') {
-                $chunks[] = [$pageMark, (is_array($blockOrList) ? $blockOrList[0] : $blockOrList)->quoted];
-            }
-
-            if (is_array($blockOrList)) {
-                $chunks[] = [$this->renderList($blockOrList, $formatter), $blockOrList[0]->quoted];
+            if ($group->isList) {
+                $chunks[] = [$this->renderList($group->blocks, $formatter), $group->isQuoted];
                 continue;
             }
 
-            if ($blockOrList->kind === BlockKind::Heading && $this->buildPlainHeadingText($blockOrList->text) === '') {
+            $block = $group->blocks[0];
+
+            if ($block->kind === BlockKind::Heading && $this->buildPlainHeadingText($block->text) === '') {
                 $chunks[] = ['', false];
                 continue;
             }
 
-            if ($blockOrList->kind === BlockKind::Heading) {
-                $headingLevel = max(1, min($blockOrList->level, $headingLevel + 1));
-            }
-
-            $chunks[] = [$this->renderTextBlock($blockOrList, $headingLevel, $formatter, $slugsByAnchor), $blockOrList->quoted];
+            $headingLevel = $block->kind === BlockKind::Heading ? $outline->levelOf($block) : 0;
+            $chunks[] = [$this->renderTextBlock($block, $headingLevel, $formatter, $slugsByAnchor), $block->quoted];
         }
 
         return $chunks;
-    }
-
-    /**
-     * The anchor of the printed page that a block opens (an HTML anchor on a line of its own), by the object id of the block.
-     *
-     * @param list<TextBlock> $blocks
-     *
-     * @return array<int, string>
-     */
-    private function pageMarksByBlock(array $blocks): array
-    {
-        $anchors = [];
-
-        foreach (PageMarks::of($blocks) as $position => $page) {
-            $anchors[spl_object_id($blocks[$position])] = '<a id="' . PageMarks::anchorOf($page) . '"></a>';
-        }
-
-        return $anchors;
-    }
-
-    /**
-     * The blocks without footnotes, where consecutive list items with the same quote state are one list.
-     *
-     * @param list<TextBlock> $blocks
-     *
-     * @return list<TextBlock|non-empty-list<TextBlock>>
-     */
-    private function groupConsecutiveListItems(array $blocks): array
-    {
-        $groups = [];
-        $listItems = [];
-
-        foreach ($blocks as $block) {
-            if ($block->kind === BlockKind::Footnote) {
-                continue;
-            }
-
-            if ($listItems !== [] && ($block->kind !== BlockKind::ListItem || $listItems[0]->quoted !== $block->quoted)) {
-                $groups[] = $listItems;
-                $listItems = [];
-            }
-
-            if ($block->kind === BlockKind::ListItem) {
-                $listItems[] = $block;
-            } else {
-                $groups[] = $block;
-            }
-        }
-
-        if ($listItems !== []) {
-            $groups[] = $listItems;
-        }
-
-        return $groups;
     }
 
     /**
@@ -263,12 +180,11 @@ final readonly class MarkdownRenderer implements Renderer
         $title = $this->buildPlainHeadingText($block->text);
         $lines = $title === '' ? [] : ['**' . MarkdownText::escape($title) . '**', ''];
 
-        // The PDF level of the latest entry in each open list, outermost list first.
-        $openLevels = [];
+        $nesting = ListNesting::none();
 
         foreach ($block->entries as $entry) {
-            $openLevels = $this->trackOpenLevels($openLevels, $entry->level);
-            $lines[] = str_repeat('  ', count($openLevels) - 1) . '- ' . $this->renderTableOfContentsEntry($entry, $slugsByAnchor);
+            $nesting = $nesting->afterItemOfLevel($entry->level);
+            $lines[] = str_repeat('  ', count($nesting->openLevels) - 1) . '- ' . $this->renderTableOfContentsEntry($entry, $slugsByAnchor);
         }
 
         return implode("\n", $lines);
@@ -342,16 +258,17 @@ final readonly class MarkdownRenderer implements Renderer
      */
     private function renderList(array $items, MarkdownInlineFormatter $formatter): string
     {
-        // The level of the latest item of each open list, and the width of the marker of its latest item, outermost first.
-        $openLevels = [];
+        // The width of the marker of the latest item of each open list, outermost first.
+        $nesting = ListNesting::none();
         $markerWidths = [];
         $lines = [];
         $previousItemText = '';
 
         foreach ($items as $item) {
-            $openLevelCount = count($openLevels);
-            $openLevels = $this->trackOpenLevels($openLevels, $item->level);
-            $markerWidths = array_pad(array_slice($markerWidths, 0, count($openLevels)), count($openLevels), 0);
+            $openListCount = count($nesting->openLevels);
+            $nesting = $nesting->afterItemOfLevel($item->level);
+            $depth = count($nesting->openLevels);
+            $markerWidths = array_pad(array_slice($markerWidths, 0, $depth), $depth, 0);
 
             // The real marker is ASCII ("- ", "2. "), so its length in bytes is its width.
             $marker = $this->buildListMarker($item);
@@ -359,7 +276,7 @@ final readonly class MarkdownRenderer implements Renderer
             $itemText = $this->buildItemText($item, $formatter);
 
             $indentation = str_repeat(' ', array_sum(array_slice($markerWidths, 0, -1)));
-            $opensSublist = count($openLevels) > $openLevelCount && $openLevelCount > 0;
+            $opensSublist = $nesting->hasOpenedList && $openListCount > 0;
 
             // Only a list that starts with 1 may interrupt the text of the item above it; an item without text has none.
             if ($opensSublist && $previousItemText !== '' && $this->isNumberedMarkerOtherThanOne($marker)) {
@@ -376,32 +293,6 @@ final readonly class MarkdownRenderer implements Renderer
     private function isNumberedMarkerOtherThanOne(string $marker): bool
     {
         return preg_match(self::NUMBERED_MARKER_PATTERN, rtrim($marker)) === 1 && (int) $marker !== 1;
-    }
-
-    /**
-     * The open lists after an entry of the given level: a deeper level opens one more list (however many levels it
-     * jumps), the same or a shallower level closes the lists that are deeper than the entry and continues the list at
-     * its level.
-     *
-     * @param list<int> $openLevels the level of the latest entry of each open list, outermost first
-     *
-     * @return list<int>
-     */
-    private function trackOpenLevels(array $openLevels, int $level): array
-    {
-        if ($openLevels === [] || $level > $openLevels[array_key_last($openLevels)]) {
-            $openLevels[] = $level;
-
-            return $openLevels;
-        }
-
-        while (count($openLevels) > 1 && $level <= $openLevels[count($openLevels) - 2]) {
-            array_pop($openLevels);
-        }
-
-        $openLevels[array_key_last($openLevels)] = $level;
-
-        return $openLevels;
     }
 
     /**
