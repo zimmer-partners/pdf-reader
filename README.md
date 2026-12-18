@@ -286,6 +286,29 @@ $report = (new CachePurger('/var/cache/pdf-reader'))->purgeOutdated(CacheKey::FO
 
 It looks only at regular files named like entries (64 hex characters and `.json`), never at links, temporary files of a write that is going on or other files. A file that vanishes meanwhile is ignored, and an entry that was rewritten or replaced between the check and the delete (inode, size and age are compared again) is kept.
 
+## Upgrading from 4.3.0
+
+Release 4.4.0 is a minor release: the public API only grows (checked by `tests/Unit/PublicApiTest.php` and by comparing the signatures of all non-`@internal` classes of 4.3.0 and 4.4.0 with reflection: nothing is removed or changed, new parameters are optional). `Document::SCHEMA_VERSION` stays 2. The standard profile version is `32` (4.3.0: `27`) and `CacheKey::FORMAT_VERSION` is 37 (4.3.0: 32).
+
+**Cache.** Every cache entry written by 4.3.0 or earlier is a miss now and is deleted when it is looked up: entries carry a clear text header (see "Cache and purging"), and the profile version changed anyway. Nothing breaks; documents are parsed again once. A project that keeps entries of its own profile versions can clean the directory in one pass with `CachePurger`.
+
+**What readers of the output see:**
+
+- **Margin notes are blocks of their own.** Glosses set in a margin beside the text are no longer woven into the paragraphs. They are custom blocks of the kind `margin-note` (`TextBlock::MARGIN_NOTE`), placed before the paragraph they stand beside. HTML writes `<aside class="margin-note">…</aside>`, so a stylesheet needs a rule for `aside.margin-note` (for example `float: right; width: 12em; font-size: .85em;`); without one the note is a block before the paragraph. Markdown writes it as a paragraph in italics, JSON as `"kind": "custom", "customKind": "margin-note"`. A project with its own renderer that treats custom blocks as paragraphs shows them as paragraphs. See "Margin notes".
+- **Header cells with `colspan`** (in the model since 4.0.0) are set in more places: the header of a ruled grid is read by its rules, so a title over several columns, also over a column that was split into parts, is one cell with a `colspan` (HTML `<th scope="colgroup" colspan="n">`, see "HTML tables"), where it was cut into several rows before; a title that reaches the right edge of a split column is none.
+- **Further changes to tables:** two indicator codes of one series are a column of their own, a row of totals in a box below a grid is its last row, a part of a split column without any text is no column, a tab cut off by the page edge is dropped, and the next number of a series of notes (1, 2, 3 ...) starts a paragraph once the note above has ended. The numbers of the corpora differ: tables 39/39 references found, 36/39 shapes, exact rows 627/648; bl-afp has 825 instead of 833 tables and bs-budget 560 instead of 565 (the corpus tool's guardrail reports the drop; the reading of these tables was reviewed in the steps of the header and note-series changes), and 4 of 8 documents of the library corpus and 4 of 166 of bs-docs differ in paragraphs, tables or text.
+- `ColumnKind::holdsValues()` says whether a column holds values (amount, percent, year); the renderers use it for `cell-right`.
+
+**New classes (all public):**
+
+- `PlainTextRenderer`: the document as text without markup, see "Plain text".
+- `Labels`: the fixed texts of the renderers as a value object (`Labels::german()`, `Labels::english()`), the last constructor argument of the three renderers, see "Labels".
+- `CachePurger` and `PurgeReport`: delete the outdated entries of a cache directory in one pass; `FileParseCache` takes `currentProfiles`, see "Cache and purging".
+- `OrderedStage` with `Profile::fromUnorderedStages()` and `Profile::withStageOrdered()`: a stage declares what it runs before and after (`runsBefore()`, `runsAfter()`, class names) and the profile sorts the chain and reports cycles; the standard stages declare theirs. A stage that does not implement `OrderedStage` works as before, see "Ordering stages".
+- `bin/corpus run --profile CLASS --bootstrap FILE` compares two states of a project's own profile.
+
+Everything else of the release (the renderers split into writers, the text frame analysis split into three measures, the guideline refactors) is `@internal` and changes no output.
+
 ## Upgrading from 4.2.0
 
 Release 4.3.0 is a minor release: the public API, the standard profile version and `CacheKey::FORMAT_VERSION` are unchanged. The HTML of a table changes in one place: a header cell over a column of amounts, percentages or years carries the class `cell-right` (see "HTML tables"), so a stylesheet can align it with its numbers. Nothing else in the HTML or Markdown differs.
