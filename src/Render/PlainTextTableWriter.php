@@ -32,7 +32,7 @@ final readonly class PlainTextTableWriter
 
             $isLastOfLeadingHeader = $row->header && isset($table->rows[$position + 1]) && !$table->rows[$position + 1]->header;
             if ($isLastOfLeadingHeader && $this->isLeadingHeader($table, $position)) {
-                $lines[] = str_repeat('-', max(1, mb_strwidth(end($lines))));
+                $lines[] = str_repeat('-', max(1, $this->measureSpan($widths, 0, count($widths) - 1)));
             }
         }
 
@@ -48,7 +48,7 @@ final readonly class PlainTextTableWriter
 
         foreach ($table->rows as $row) {
             $texts[] = array_map(
-                static fn($cell): string => (string) preg_replace('/\s*\n\s*/u', self::LINE_BREAK_IN_CELL, trim($inline->format($cell->text, $cell->spans))),
+                static fn($cell): string => (string) preg_replace('/\s*\n\s*/u', self::LINE_BREAK_IN_CELL, trim(str_replace("\t", ' ', $inline->format($cell->text, $cell->spans)))),
                 $row->cells,
             );
         }
@@ -67,14 +67,14 @@ final readonly class PlainTextTableWriter
 
         foreach ($table->rows as $position => $row) {
             foreach ($row->cells as $column => $cell) {
-                $widths[$column] = max($widths[$column], $cell->colspan === 1 ? mb_strwidth($texts[$position][$column]) : 0);
+                $widths[$column] = max($widths[$column], $cell->colspan === 1 ? DisplayWidth::of($texts[$position][$column]) : 0);
             }
         }
 
         foreach ($table->rows as $position => $row) {
             foreach ($row->cells as $column => $cell) {
                 if ($cell->colspan > 1) {
-                    $widths = $this->widenLastCoveredColumn($widths, $column, $cell->colspan, mb_strwidth($texts[$position][$column]));
+                    $widths = $this->widenLastCoveredColumn($widths, $column, $cell->colspan, DisplayWidth::of($texts[$position][$column]));
                 }
             }
         }
@@ -100,7 +100,7 @@ final readonly class PlainTextTableWriter
      */
     private function measureSpan(array $widths, int $firstColumn, int $lastColumn): int
     {
-        return array_sum(array_slice($widths, $firstColumn, $lastColumn - $firstColumn + 1)) + mb_strlen(self::COLUMN_SEPARATOR) * ($lastColumn - $firstColumn);
+        return array_sum(array_slice($widths, $firstColumn, $lastColumn - $firstColumn + 1)) + strlen(self::COLUMN_SEPARATOR) * ($lastColumn - $firstColumn);
     }
 
     /**
@@ -121,7 +121,7 @@ final readonly class PlainTextTableWriter
 
             $coveredCount = $cell->colspan - 1;
             $lastColumn = min($column + $cell->colspan - 1, count($widths) - 1);
-            $padding = str_repeat(' ', max(0, $this->measureSpan($widths, $column, $lastColumn) - mb_strwidth($texts[$column])));
+            $padding = str_repeat(' ', max(0, $this->measureSpan($widths, $column, $lastColumn) - DisplayWidth::of($texts[$column])));
             $cells[] = $cell->alignment === CellAlignment::Right ? $padding . $texts[$column] : $texts[$column] . $padding;
         }
 

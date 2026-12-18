@@ -56,7 +56,7 @@ final readonly class PlainTextRenderer implements Renderer
         $chunks = [];
         $title = $document->title === null ? '' : PlainHeadingText::of($document->title);
         if ($title !== '') {
-            $chunks[] = [$title . "\n" . str_repeat('=', mb_strlen($title)), false];
+            $chunks[] = [$title . "\n" . str_repeat('=', DisplayWidth::of($title)), false];
         }
 
         $chunks = [...$chunks, ...$this->writeBlocksAsChunks($document->blocks, $inline)];
@@ -114,7 +114,7 @@ final readonly class PlainTextRenderer implements Renderer
 
     private function writeHeading(string $text, int $headingLevel): string
     {
-        return $headingLevel === self::FIRST_HEADING_LEVEL ? $text . "\n" . str_repeat('-', mb_strlen($text)) : $text;
+        return $headingLevel === self::FIRST_HEADING_LEVEL ? $text . "\n" . str_repeat('-', DisplayWidth::of($text)) : $text;
     }
 
     private function writeHint(TextBlock $hint): string
@@ -147,16 +147,10 @@ final readonly class PlainTextRenderer implements Renderer
             return '';
         }
 
-        $lines = [$this->labels->footnotes, str_repeat('-', mb_strlen($this->labels->footnotes)), ''];
+        $lines = [$this->labels->footnotes, str_repeat('-', DisplayWidth::of($this->labels->footnotes)), ''];
 
         foreach ($footnotes as $footnote) {
-            $start = '[' . $footnote->marker . '] ';
-            $textLines = explode("\n", $inline->format($footnote->text, $footnote->spans));
-            $lines[] = $start . array_shift($textLines);
-
-            foreach ($textLines as $textLine) {
-                $lines[] = $textLine === '' ? '' : str_repeat(' ', mb_strlen($start)) . $textLine;
-            }
+            array_push($lines, ...HangingIndent::lines('[' . $footnote->marker . '] ', $inline->format($footnote->text, $footnote->spans)));
         }
 
         return implode("\n", $lines);

@@ -126,6 +126,44 @@ final class PlainTextRendererTest extends TestCase
         self::assertSame("Text.\n\nFussnoten\n---------\n\n[1] Erste Zeile\n    zweite Zeile\n", $this->render($document));
     }
 
+    public function testTheColumnsAlignByDisplayWidthNotByCodePoints(): void
+    {
+        $document = new Document(null, [TextBlock::table([
+            new TableRow([new TableCell("Cafe\u{0301}"), new TableCell('1', CellAlignment::Right)]),
+            new TableRow([new TableCell("Tab\tz"), new TableCell('22', CellAlignment::Right)]),
+            new TableRow([new TableCell('Café'), new TableCell('333', CellAlignment::Right)]),
+        ])]);
+
+        self::assertSame("Café     1\nTab z   22\nCafé   333\n", str_replace("e\u{0301}", 'é', $this->render($document)));
+    }
+
+    public function testUnderlinesAreAsWideAsTheTextOnTheScreen(): void
+    {
+        $document = new Document('日本語', [TextBlock::heading("Cafe\u{0301}", 1, null)]);
+
+        self::assertSame("日本語\n======\n\nCafe\u{0301}\n----\n", $this->render($document));
+    }
+
+    public function testTheLineUnderTheHeaderIsAsWideAsTheTableEvenWhenTheLastHeaderCellsAreEmpty(): void
+    {
+        $document = new Document(null, [TextBlock::table([
+            new TableRow([new TableCell('Posten'), new TableCell('')], true),
+            new TableRow([new TableCell('Miete'), new TableCell('1 200', CellAlignment::Right)]),
+        ])]);
+
+        self::assertSame("Posten\n-------------\nMiete   1 200\n", $this->render($document));
+    }
+
+    public function testAnEmptyLineInAQuotedListItemAndInAFootnoteHasNoTrailingSpaces(): void
+    {
+        $document = new Document(null, [
+            TextBlock::listItem('•', 1, "x\n\ny")->asQuote(),
+            TextBlock::footnote(1, '1', "a\n\nb"),
+        ]);
+
+        self::assertSame("    • x\n\n      y\n\nFussnoten\n---------\n\n[1] a\n\n    b\n", $this->render($document));
+    }
+
     public function testWritesNoMarkupOfAnyFormat(): void
     {
         $document = Spans::document('T', [TextBlock::paragraph('Ein <b>Wort</b> & *Stern* mit [Klammern](x) und _Strich_.')]);

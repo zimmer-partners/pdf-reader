@@ -27,13 +27,7 @@ final readonly class PlainTextListWriter
         foreach ($items as $item) {
             $nesting = $nesting->afterItemOfLevel($item->level);
             $start = str_repeat(self::INDENTATION_PER_LEVEL, count($nesting->openLevels) - 1) . $item->marker . ' ';
-            $textLines = explode("\n", $inline->format($item->text, $item->spans));
-
-            $lines[] = $start . array_shift($textLines);
-
-            foreach ($textLines as $textLine) {
-                $lines[] = str_repeat(' ', mb_strlen($start)) . $textLine;
-            }
+            array_push($lines, ...HangingIndent::lines($start, $inline->format($item->text, $item->spans)));
         }
 
         return implode("\n", $lines);
