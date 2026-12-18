@@ -257,22 +257,31 @@ final readonly class AmountGridRows
 
     /**
      * Whether the lines of the header are labels of their own, each over most of the columns that the header names (the
-     * kind of column over its year: "Rechnung | Budget | Finanzplan" above "2023 | 2024 | 2025", bl-afp p71): then each line
-     * is a header row, drawn cell or not. Where only some columns have a second line, it wraps the label above or beside
-     * it ("noch nicht | ausgeschöpft", "Bu | 2027") and the lines of a drawn cell are one label.
+     * kind of column over its year: "Rechnung | Budget | Finanzplan" above "2023 | 2024 | 2025", bl-afp p71, the last line
+     * of years): then each line is a header row, drawn cell or not. Where only some columns have a second line, or the
+     * second line is no line of years, it wraps the label above or beside it ("noch nicht | ausgeschöpft", "Bu | 2027",
+     * "Headcount (FTE) | (FTE)") and the lines of a drawn cell are one label.
      *
      * @param non-empty-list<LayoutLine> $lines
      * @param array<int, true>           $headerLines the indexes of the lines of the header
      */
     private function isHeaderStacked(array $lines, array $headerLines, AmountGrid $grid): bool
     {
+        if (count($headerLines) < 2) {
+            return false;
+        }
+
         $columnsPerLine = array_map(
             fn(int $index): int => count(array_unique(array_map(fn(LayoutRun $run): int => $this->findColumnOf($run, $grid), $lines[$index]->runs))),
             array_keys($headerLines),
         );
 
-        return count($columnsPerLine) >= 2 && min($columnsPerLine) >= self::MIN_RUNS_OF_A_STACKED_LINE
-            && min($columnsPerLine) >= self::MIN_SHARE_OF_THE_COLUMNS_OF_A_STACKED_LINE * max($columnsPerLine);
+        $lastLine = $lines[array_key_last($headerLines)];
+        $yearsInTheLastLine = count(array_filter($lastLine->runs, static fn(LayoutRun $run): bool => preg_match(self::YEAR_PATTERN, $run->text) === 1));
+
+        return min($columnsPerLine) >= self::MIN_RUNS_OF_A_STACKED_LINE
+            && min($columnsPerLine) >= self::MIN_SHARE_OF_THE_COLUMNS_OF_A_STACKED_LINE * max($columnsPerLine)
+            && $yearsInTheLastLine >= self::MIN_SHARE_OF_THE_COLUMNS_OF_A_STACKED_LINE * count($lastLine->runs);
     }
 
     /**
