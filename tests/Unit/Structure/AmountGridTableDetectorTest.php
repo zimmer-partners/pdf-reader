@@ -200,6 +200,26 @@ final class AmountGridTableDetectorTest extends TestCase
         self::assertSame('04.11.2025', $table->rows[1]->cells[2]->text);
     }
 
+    public function testARowOfTotalsInABoxOfItsOwnBelowTheTableIsItsLastRow(): void
+    {
+        // bl-afp 2027-2030 p404: "Total" stands in a second box of one row with other columns below the Beteiligungsspiegel.
+        $lines = [
+            LayoutBuilder::lineWithRuns([$this->in(0, 'Aufwand'), $this->in(3, '3.0'), $this->in(5, '4.0')], 100.0),
+            LayoutBuilder::lineWithRuns([$this->in(0, 'Ertrag'), $this->in(3, '5.0'), $this->in(5, '6.0')], 130.0),
+            LayoutBuilder::lineWithRuns([['Total', 10.0, 90.0, true], ['8.0', 310.0, 390.0, true], ['10.0', 510.0, 590.0, true]], 420.0),
+        ];
+        $items = array_map(static fn(LayoutLine $line): FlowItem => FlowItem::ofLine($line, 0, LayoutBuilder::PAGE_HEIGHT), $lines);
+        $box = new Region(410.0, 440.0, [['left' => 0.0, 'right' => 1300.0]], RegionKind::AmountGrid, 0, 1, isRuledGrid: true, amountGrid: new AmountGrid([['left' => 0.0, 'right' => 1300.0]], [['height' => 415.0, 'firstColumn' => 0], ['height' => 435.0, 'firstColumn' => 0]], []));
+
+        $result = $this->stage()->apply(new StructureDraft($items, [], columnRegions: [[$this->region([[115.0, 0], [145.0, 0]], []), $box]]));
+
+        self::assertCount(1, $result->items);
+        $table = $result->items[0]->block;
+        self::assertNotNull($table);
+        self::assertCount(3, $table->rows);
+        self::assertSame(['Total', '', '', '8.0', '', '10.0'], array_slice($this->textsOf($table->rows[2]), 0, 6));
+    }
+
     public function testTextsSideBySideWhereBordersAreNotDrawnKeepTheirColumns(): void
     {
         // A row of totals: no borders are drawn left of its first amount.

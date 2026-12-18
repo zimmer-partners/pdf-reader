@@ -85,26 +85,71 @@ final readonly class AmountGridRows
         $tables = [];
 
         foreach ($draft->columnRegions as $pageIndex => $regions) {
-            foreach ($regions as $region) {
-                if ($region->kind === RegionKind::AmountGrid && $region->amountGrid !== null) {
-                    $positions = RegionLines::findPositionsInRegion($draft->items, $positionsByPage[$pageIndex] ?? [], $region);
-                    $table = $positions === [] ? null : $this->readTable($draft->items, $positions, $region->amountGrid);
+            $previous = null;
 
-                    if ($table !== null) {
-                        $tables[] = $table;
-                    }
+            foreach ($regions as $region) {
+                if ($region->kind !== RegionKind::AmountGrid || $region->amountGrid === null) {
+                    $previous = null;
+                    continue;
+                }
+
+                $positions = RegionLines::findPositionsInRegion($draft->items, $positionsByPage[$pageIndex] ?? [], $region);
+                $table = $positions === [] ? null : $this->readTable($draft->items, $positions, $region->amountGrid);
+
+                if ($table !== null) {
+                    $tables[] = $table;
+                    $previous = array_key_last($tables);
+                } elseif ($previous !== null && $positions !== []) {
+                    $tables[$previous] = $this->appendTotalRow($tables[$previous], $draft->items, $positions) ?? $tables[$previous];
                 }
             }
         }
 
-        return $tables;
+        return array_map(static fn(array $table): array => array_diff_key($table, ['grid' => true]), $tables);
+    }
+
+    /**
+     * The row of totals that a second box of its own draws right below a table ("Total" under the Beteiligungsspiegel of
+     * bl-afp, one row, other columns): its lines are read with the columns of the table above, so every value lands under
+     * its column. Only a row of values (two or more) that follows the table with no other item between.
+     *
+     * @param array{first: int, last: int, lines: non-empty-list<LayoutLine>, cells: non-empty-list<non-empty-list<TableCell>>, headerRows: int, grid: AmountGrid} $table
+     * @param list<FlowItem>      $items
+     * @param non-empty-list<int> $positions
+     *
+     * @return array{first: int, last: int, lines: non-empty-list<LayoutLine>, cells: non-empty-list<non-empty-list<TableCell>>, headerRows: int, grid: AmountGrid}|null
+     */
+    private function appendTotalRow(array $table, array $items, array $positions): ?array
+    {
+        if ($positions[0] !== $table['last'] + 1) {
+            return null;
+        }
+
+        $lines = array_map(static fn(int $position): LayoutLine => $items[$position]->line ?? throw new \LogicException('A line item has a line.'), $positions);
+        $isRowOfValues = count($lines) === 1 && count(array_filter($lines[0]->runs, $this->isRunOfValues(...))) >= self::MIN_VALUES_OF_A_ROW;
+
+        if (!$isRowOfValues) {
+            return null;
+        }
+
+        ['rows' => $rows] = $this->readRows($lines, $table['grid']);
+
+        if (count($rows) !== 1) {
+            return null;
+        }
+
+        $table['cells'] = [...$table['cells'], ...$this->buildCells($rows, 0, count($table['grid']->columns))];
+        $table['lines'] = [...$table['lines'], ...$lines];
+        $table['last'] = $positions[array_key_last($positions)];
+
+        return $table;
     }
 
     /**
      * @param list<FlowItem>      $items
      * @param non-empty-list<int> $positions
      *
-     * @return array{first: int, last: int, lines: non-empty-list<LayoutLine>, cells: non-empty-list<non-empty-list<TableCell>>, headerRows: int}|null
+     * @return array{first: int, last: int, lines: non-empty-list<LayoutLine>, cells: non-empty-list<non-empty-list<TableCell>>, headerRows: int, grid: AmountGrid}|null
      */
     private function readTable(array $items, array $positions, AmountGrid $drawnGrid): ?array
     {
@@ -129,6 +174,7 @@ final readonly class AmountGridRows
             'lines' => $lines,
             'cells' => $this->buildCells($rows, $headerRows, count($grid->columns)),
             'headerRows' => $headerRows,
+            'grid' => $grid,
         ];
     }
 
