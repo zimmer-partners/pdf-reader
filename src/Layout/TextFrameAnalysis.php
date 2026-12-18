@@ -169,8 +169,8 @@ final class TextFrameAnalysis
             $marks[] = new RunningRowMark(RowMeasure::topOf($reversedRows[$index]), RowMeasure::bottomOf($reversedRows[$index]), false, $this->isPageNumberRow($reversedRows[$index]));
         }
 
-        $pageNumberAtTheTop = $this->findPageNumberNearTheEdge($rows, $headerRowCount, $runningRows->isRepeatingFirstRow($rows[0]), true, $documentStyle, $pageIndex, $offsetsOfTheSequence);
-        $pageNumberAtTheBottom = $this->findPageNumberNearTheEdge($reversedRows, $footerRowCount, $runningRows->isRepeatingLastRow($reversedRows[0]), false, $documentStyle, $pageIndex, $offsetsOfTheSequence);
+        $pageNumberAtTheTop = $this->findPageNumberNearTheEdge($rows, $headerRowCount, $runningRows->isRepeatingFirstRow($rows[0]), FrameEdge::Top, $documentStyle, $pageIndex, $offsetsOfTheSequence);
+        $pageNumberAtTheBottom = $this->findPageNumberNearTheEdge($reversedRows, $footerRowCount, $runningRows->isRepeatingLastRow($reversedRows[0]), FrameEdge::Bottom, $documentStyle, $pageIndex, $offsetsOfTheSequence);
 
         if ($pageNumberAtTheTop !== null) {
             $marks[] = new RunningRowMark(RowMeasure::topOf($pageNumberAtTheTop), RowMeasure::bottomOf($pageNumberAtTheTop), true, true);
@@ -203,13 +203,13 @@ final class TextFrameAnalysis
      * @param non-empty-list<TextFragment> $row
      * @param non-empty-list<TextFragment> $rowBehind the row behind it, towards the text
      */
-    private function isPageNumberAtTheEdge(array $row, array $rowBehind, bool $isHeader): bool
+    private function isPageNumberAtTheEdge(array $row, array $rowBehind, FrameEdge $edge): bool
     {
         if (!$this->isPageNumberRow($row)) {
             return false;
         }
 
-        return $isHeader || !RowMeasure::continuesTheLineAbove($row, $rowBehind, RowMeasure::bottomOf($rowBehind) - RowMeasure::topOf($rowBehind));
+        return $edge === FrameEdge::Top || !RowMeasure::continuesTheLineAbove($row, $rowBehind, RowMeasure::bottomOf($rowBehind) - RowMeasure::topOf($rowBehind));
     }
 
     /**
@@ -225,7 +225,7 @@ final class TextFrameAnalysis
      *
      * @return ?non-empty-list<TextFragment>
      */
-    private function findPageNumberNearTheEdge(array $rowsFromTheEdge, int $runningRowCount, bool $outermostRowRepeats, bool $isHeader, ?BodyTextStyle $documentStyle, int $pageIndex, array $offsetsOfTheSequence): ?array
+    private function findPageNumberNearTheEdge(array $rowsFromTheEdge, int $runningRowCount, bool $outermostRowRepeats, FrameEdge $edge, ?BodyTextStyle $documentStyle, int $pageIndex, array $offsetsOfTheSequence): ?array
     {
         if ($runningRowCount > 0 && array_any(array_slice($rowsFromTheEdge, 0, $runningRowCount), fn(array $row): bool => $this->isPageNumberRow($row))) {
             return null;
@@ -235,7 +235,7 @@ final class TextFrameAnalysis
             $row = $rowsFromTheEdge[$place];
             $rowBehind = $rowsFromTheEdge[$place + 1];
 
-            $continuesTheLineAbove = !$isHeader && RowMeasure::continuesTheLineAbove($row, $rowBehind, RowMeasure::bottomOf($rowBehind) - RowMeasure::topOf($rowBehind));
+            $continuesTheLineAbove = $edge === FrameEdge::Bottom && RowMeasure::continuesTheLineAbove($row, $rowBehind, RowMeasure::bottomOf($rowBehind) - RowMeasure::topOf($rowBehind));
 
             if (!$this->isPageNumberRow($row) || $continuesTheLineAbove) {
                 continue;
@@ -272,8 +272,8 @@ final class TextFrameAnalysis
 
             $reversedRows = array_reverse($rows);
             $candidates = [
-                $this->findPageFormBehindALabel($rows, $this->countRunningRowsOf($rows, $runningRows->countRunningRowsAtTop($rows)), true, $documentStyle),
-                $this->findPageFormBehindALabel($reversedRows, $this->countRunningRowsOf($reversedRows, $runningRows->countRunningRowsAtBottom($rows)), false, $documentStyle),
+                $this->findPageFormBehindALabel($rows, $this->countRunningRowsOf($rows, $runningRows->countRunningRowsAtTop($rows)), FrameEdge::Top, $documentStyle),
+                $this->findPageFormBehindALabel($reversedRows, $this->countRunningRowsOf($reversedRows, $runningRows->countRunningRowsAtBottom($rows)), FrameEdge::Bottom, $documentStyle),
             ];
 
             foreach (array_filter($candidates) as $candidate) {
@@ -290,13 +290,13 @@ final class TextFrameAnalysis
      *
      * @return ?non-empty-list<TextFragment> the first page form behind the outermost rows that is set like a page number
      */
-    private function findPageFormBehindALabel(array $rowsFromTheEdge, int $runningRowCount, bool $isHeader, ?BodyTextStyle $documentStyle): ?array
+    private function findPageFormBehindALabel(array $rowsFromTheEdge, int $runningRowCount, FrameEdge $edge, ?BodyTextStyle $documentStyle): ?array
     {
         for ($place = max(1, $runningRowCount); $place < RunningRows::MAX_ROWS && isset($rowsFromTheEdge[$place + 1]); ++$place) {
             $row = $rowsFromTheEdge[$place];
             $rowBehind = $rowsFromTheEdge[$place + 1];
 
-            if (!$this->isPageNumberRow($row) || (!$isHeader && RowMeasure::continuesTheLineAbove($row, $rowBehind, RowMeasure::bottomOf($rowBehind) - RowMeasure::topOf($rowBehind)))) {
+            if (!$this->isPageNumberRow($row) || ($edge === FrameEdge::Bottom && RowMeasure::continuesTheLineAbove($row, $rowBehind, RowMeasure::bottomOf($rowBehind) - RowMeasure::topOf($rowBehind)))) {
                 continue;
             }
 
