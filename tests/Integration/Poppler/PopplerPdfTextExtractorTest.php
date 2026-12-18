@@ -277,7 +277,7 @@ final class PopplerPdfTextExtractorTest extends TestCase
 
     public function testReturnsAnEmptyScanInsteadOfThrowingWhenNoTemporaryFileCanBeCreated(): void
     {
-        $extractor = new PopplerPdfTextExtractor(temporaryDirectory: sys_get_temp_dir() . '/bsdocs-missing-directory');
+        $extractor = new PopplerPdfTextExtractor(temporaryDirectory: sys_get_temp_dir() . '/missing-directory');
 
         $scan = $extractor->extractVectorRegions($this->vectorBoxesPdf(), 2, TimeBudget::startingNow(30));
 
@@ -293,7 +293,7 @@ final class PopplerPdfTextExtractorTest extends TestCase
     {
         $this->expectException(TextExtractionFailedException::class);
 
-        (new PopplerPdfTextExtractor(temporaryDirectory: sys_get_temp_dir() . '/bsdocs-missing-directory'))->pageCount($this->vectorBoxesPdf());
+        (new PopplerPdfTextExtractor(temporaryDirectory: sys_get_temp_dir() . '/missing-directory'))->pageCount($this->vectorBoxesPdf());
     }
 
     public function testLeavesNoTemporaryFileBehindWhenScanningForGraphics(): void
