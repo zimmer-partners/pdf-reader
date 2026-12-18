@@ -17,7 +17,7 @@ final class HeadingOutline
     private int $latestLevel = 0;
 
     /**
-     * @param int $lowestLevel the level of the first heading of a document at the most (1 = the top level of the format)
+     * @param int $lowestLevel the level no heading goes below, the first one included (1 = the top level of the format)
      */
     public function __construct(private readonly int $lowestLevel) {}
 

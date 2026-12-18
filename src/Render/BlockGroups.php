@@ -10,7 +10,7 @@ use PdfReader\Document\TextBlock;
 
 /**
  * The order in which the renderers walk the blocks of a document: consecutive list items with the same quote state are
- * one group, every other block is a group of its own, and every group knows whether it is quoted and which printed pages
+ * one group, every other block (but a footnote, which the renderer writes at the end and which interrupts nothing) is a group of its own, and every group knows whether it is quoted and which printed pages
  * it opens. What the groups look like in a format (tags, markers, indentation) stays with the renderer.
  *
  * @internal Helper of the renderers, not part of the public API.
@@ -19,13 +19,10 @@ final class BlockGroups
 {
     /**
      * @param list<TextBlock> $blocks
-     * @param bool            $keepFootnotesAsGroups whether a footnote is a group of its own, which ends the list before it and
-     *                                               takes part in the quote state; otherwise footnotes are left out and
-     *                                               interrupt nothing (the renderer writes them at the end)
      *
      * @return list<BlockGroup>
      */
-    public static function of(array $blocks, bool $keepFootnotesAsGroups): array
+    public static function of(array $blocks): array
     {
         $pageMarks = PageMarks::of($blocks);
         $groups = [];
@@ -33,7 +30,7 @@ final class BlockGroups
         $listAnchors = [];
 
         foreach ($blocks as $position => $block) {
-            if ($block->kind === BlockKind::Footnote && !$keepFootnotesAsGroups) {
+            if ($block->kind === BlockKind::Footnote) {
                 continue;
             }
 

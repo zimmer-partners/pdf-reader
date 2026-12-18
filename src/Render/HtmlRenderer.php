@@ -8,11 +8,6 @@ use InvalidArgumentException;
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\Document;
 use PdfReader\Document\TextBlock;
-use PdfReader\Layout\NumericShare;
-use PdfReader\Profile\Conventions;
-use PdfReader\Structure\AmountText;
-use PdfReader\Structure\LabelCode;
-use PdfReader\Structure\SentenceEnd;
 
 /**
  * Writes the blocks of a document as an HTML fragment (no page frame, no title): headings, paragraphs, quotes, lists,
@@ -60,38 +55,37 @@ final readonly class HtmlRenderer implements Renderer
         $footnoteLabels = array_map(static fn(TextBlock $footnote): string => (string) $footnote->marker, $footnotes);
         $formatter = new InlineTextFormatter($this->classPrefix, $footnoteLabels, $this->labels);
 
+        return $this->buildBlocks($document->blocks, $formatter) . $this->footnoteWriter->buildFootnoteSection(array_values($footnotes), $formatter);
+    }
+
+    /**
+     * @param list<TextBlock> $blocks
+     */
+    private function buildBlocks(array $blocks, InlineTextFormatter $formatter): string
+    {
         $html = '';
-        $outline = new HeadingOutline(0);
+        $outline = new HeadingOutline(1);
         // The number of the latest table, so that every table region has a name of its own.
         $tableNumber = 0;
         // Consecutive quoted blocks (paragraphs and list items) stand in one <blockquote>.
         $isInsideAQuote = false;
 
-        foreach (BlockGroups::of($document->blocks, true) as $group) {
+        foreach (BlockGroups::of($blocks) as $group) {
             if ($group->isQuoted !== $isInsideAQuote) {
                 $html .= $group->isQuoted ? '<blockquote>' : '</blockquote>';
                 $isInsideAQuote = $group->isQuoted;
             }
 
             $html .= $this->buildPageAnchors($group);
-
-            if ($group->isList) {
-                $html .= $this->listWriter->buildNestedListsOfItems($group->blocks, $formatter);
-                continue;
-            }
-
             $block = $group->blocks[0];
 
-            if ($block->kind === BlockKind::Footnote) {
-                continue;
-            }
-
             $tableNumber += $block->kind === BlockKind::Table ? 1 : 0;
-            $headingLevel = $block->kind === BlockKind::Heading ? $outline->levelOf($block) : 0;
-            $html .= $this->buildSingleBlock($block, $headingLevel, $tableNumber, $formatter);
+            $html .= $group->isList
+                ? $this->listWriter->buildNestedListsOfItems($group->blocks, $formatter)
+                : $this->buildSingleBlock($block, $block->kind === BlockKind::Heading ? $outline->levelOf($block) : 0, $tableNumber, $formatter);
         }
 
-        return $html . ($isInsideAQuote ? '</blockquote>' : '') . $this->footnoteWriter->buildFootnoteSection(array_values($footnotes), $formatter);
+        return $html . ($isInsideAQuote ? '</blockquote>' : '');
     }
 
     /**

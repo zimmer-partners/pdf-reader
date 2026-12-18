@@ -871,6 +871,22 @@ final class HtmlRendererTest extends TestCase
     /**
      * @param list<TextBlock> $blocks
      */
+    public function testAFootnoteBetweenBlocksSplitsNeitherAListNorAQuote(): void
+    {
+        $html = $this->renderBlocks([
+            TextBlock::listItem('1.', 1, 'a'),
+            TextBlock::footnote(1, '1', 'n1'),
+            TextBlock::listItem('2.', 1, 'b'),
+            TextBlock::paragraph('Zitat A')->asQuote(),
+            TextBlock::footnote(2, '2', 'n2'),
+            TextBlock::paragraph('Zitat B')->asQuote(),
+        ]);
+
+        self::assertSame(1, substr_count($html, '<ol class="list"'));
+        self::assertSame(1, substr_count($html, '<blockquote>'));
+        self::assertStringContainsString('<p>Zitat A</p><p>Zitat B</p></blockquote>', $html);
+    }
+
     public function testAPageMarkIsAnAnchorBeforeTheFirstBlockOfAPrintedPage(): void
     {
         $document = new Document(null, [

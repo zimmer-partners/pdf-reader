@@ -63,7 +63,7 @@ final readonly class MarkdownRenderer implements Renderer
         // A heading without text is not written and does not count for the levels.
         $outline = new HeadingOutline(1);
 
-        foreach (BlockGroups::of($blocks, false) as $group) {
+        foreach (BlockGroups::of($blocks) as $group) {
             if ($group->pageAnchors !== []) {
                 $chunks[] = [implode('', array_map(static fn(string $anchor): string => '<a id="' . $anchor . '"></a>', $group->pageAnchors)), $group->isQuoted];
             }

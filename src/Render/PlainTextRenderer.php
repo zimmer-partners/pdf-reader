@@ -77,7 +77,7 @@ final readonly class PlainTextRenderer implements Renderer
         $chunks = [];
         $outline = new HeadingOutline(self::FIRST_HEADING_LEVEL);
 
-        foreach (BlockGroups::of($blocks, false) as $group) {
+        foreach (BlockGroups::of($blocks) as $group) {
             if ($group->isList) {
                 $chunks[] = [$this->listWriter->buildItemLines($group->blocks, $inline), $group->isQuoted];
                 continue;
