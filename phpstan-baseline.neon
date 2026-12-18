@@ -7,12 +7,6 @@ parameters:
 			path: src/Corpus/BlockLineFormatter.php
 
 		-
-			message: '#^Parameter \#2 \$indexes of method PdfReader\\Structure\\HeadingDetector\:\:joinedText\(\) expects non\-empty\-list\<int\>, list\<int\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Structure/HeadingDetector.php
-
-		-
 			message: '#^Method PdfReader\\Structure\\TableBuilder\:\:rows\(\) should return non\-empty\-list\<PdfReader\\Document\\TableRow\> but returns list\<PdfReader\\Document\\TableRow\>\.$#'
 			identifier: return.type
 			count: 1
@@ -29,12 +23,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: src/Structure/TableDetector.php
-
-		-
-			message: '#^Method PdfReader\\Structure\\TableOfContentsDetector\:\:indentationLevels\(\) should return array\<string, int\> but returns array\<int\|string, int\>\.$#'
-			identifier: return.type
-			count: 1
-			path: src/Structure/TableOfContentsDetector.php
 
 		-
 			message: '#^Parameter \#1 \$run of method PdfReader\\Structure\\TableOfContentsDetector\:\:blockOf\(\) expects non\-empty\-list\<PdfReader\\Structure\\FlowItem\>, list\<PdfReader\\Structure\\FlowItem\> given\.$#'

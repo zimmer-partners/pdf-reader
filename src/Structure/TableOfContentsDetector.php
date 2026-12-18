@@ -138,7 +138,7 @@ final class TableOfContentsDetector implements OrderedStage
      *
      * @param non-empty-list<FlowItem> $run
      *
-     * @return array<string, int> left position (as text) => level
+     * @return array<int|string, int> left position (as text; PHP turns a whole number into an int key) => level
      */
     private function indentationLevels(array $run): array
     {

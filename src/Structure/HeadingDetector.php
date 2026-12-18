@@ -698,7 +698,7 @@ final class HeadingDetector implements OrderedStage
      * @param array<int, int> $levels
      * @param array<int, int> $anchoredLevels
      *
-     * @return list<array{indexes: list<int>, level: int}>
+     * @return list<array{indexes: non-empty-list<int>, level: int}>
      */
     private function groupWrappedHeadings(StructureDraft $draft, array $levels, array $anchoredLevels): array
     {
