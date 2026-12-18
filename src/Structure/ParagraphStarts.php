@@ -29,6 +29,7 @@ final class ParagraphStarts
     private const COLUMN_GAP_IN_FONT_SIZES = 3.0;
     private const MIN_RUNS_OF_A_ROW_WITH_A_NUMBER = 3;
     private const LINES_LOOKED_AHEAD_FOR_A_ROW = 3;
+    private const MIN_SEGMENTS_OF_A_ROW = 3;
     private const NUMBER_RUN_PATTERN = '/^\d+$/u';
     private const YEAR_PATTERN = '/^(?:19|20)\d{2}$/u';
     private const HYPHENATED_END_PATTERN = '/\p{L}-$/u';
@@ -195,7 +196,7 @@ final class ParagraphStarts
     }
 
     /**
-     * The next line below the one at the position that is a row with a value (a label and an amount), within the next few lines
+     * The next line below the one at the position that is a row (at least three cells), within the next few lines
      * of its page: the rows of a table whose labels wrap are further apart than the lines of the page.
      *
      * @param array<int, FlowItem> $items
@@ -213,7 +214,7 @@ final class ParagraphStarts
 
             $segments = TableLine::segmentsOf($line);
 
-            if (array_any(array_slice($segments, 1), static fn(LayoutRun $segment): bool => AmountText::isNumberWithoutLetters($segment->text))) {
+            if (count($segments) >= self::MIN_SEGMENTS_OF_A_ROW) {
                 return $line;
             }
         }
