@@ -6,10 +6,7 @@ namespace PdfReader\Render;
 
 use InvalidArgumentException;
 use PdfReader\Document\BlockKind;
-use PdfReader\Document\CellAlignment;
 use PdfReader\Document\Document;
-use PdfReader\Document\TableCell;
-use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
 use PdfReader\Layout\NumericShare;
 use PdfReader\Profile\Conventions;
@@ -28,6 +25,8 @@ final readonly class HtmlRenderer implements Renderer
 
     private HtmlListWriter $listWriter;
 
+    private HtmlTableWriter $tableWriter;
+
     private HtmlTableOfContentsWriter $tableOfContentsWriter;
 
     /**
@@ -43,6 +42,7 @@ final readonly class HtmlRenderer implements Renderer
         }
 
         $this->listWriter = new HtmlListWriter($classPrefix);
+        $this->tableWriter = new HtmlTableWriter($classPrefix);
         $this->tableOfContentsWriter = new HtmlTableOfContentsWriter($classPrefix);
     }
 
@@ -102,102 +102,11 @@ final readonly class HtmlRenderer implements Renderer
             BlockKind::Custom => $block->customKind === TextBlock::MARGIN_NOTE
                 ? '<aside class="margin-note">' . $formatter->format($block->text, $block->spans) . '</aside>'
                 : '<p>' . $formatter->format($block->text, $block->spans) . '</p>',
-            BlockKind::Table => $this->renderTable($block, $tableNumber, $formatter),
+            BlockKind::Table => $this->tableWriter->buildScrollableTable($block, $tableNumber, $formatter),
             BlockKind::FigureHint => $this->renderPdfPlaceholder($block, $this->figureIcon()),
             BlockKind::GraphicHint => $this->renderPdfPlaceholder($block, $this->graphicIcon()),
             BlockKind::ListItem, BlockKind::Footnote => throw new \LogicException('list items and footnotes are rendered as groups'),
         };
-    }
-
-    /**
-     * A table in a region that scrolls sideways when the table is wider than the text column (the page itself never
-     * does); the region is focusable, so it scrolls with the keyboard, too, and named by its number ("Tabelle 2"). The
-     * header row goes into <thead>; the first cell of every other row labels it (a row header), unless it is empty.
-     * A table of texts (a synopsis, parallel texts in two languages, a box of challenges and measures) has no row headers
-     * (the model says so: rowHeaderColumn is null); a header cell with a colspan covers the cells after it. Line breaks in a cell become <br>. Alignment,
-     * emphasis and indentation are classes, the look lives in the stylesheet.
-     */
-    private function renderTable(TextBlock $block, int $tableNumber, InlineTextFormatter $formatter): string
-    {
-        $head = '';
-        $body = '';
-
-        foreach ($block->rows as $row) {
-            $rowHtml = '<tr>' . $this->renderRowCells($block, $row, $formatter) . '</tr>';
-
-            if ($row->header) {
-                $head .= $rowHtml;
-            } else {
-                $body .= $rowHtml;
-            }
-        }
-
-        return '<div class="' . $this->classPrefix . 'table-scroll" role="region" tabindex="0" aria-label="Tabelle ' . $tableNumber . '"><table class="' . $this->classPrefix . 'data-table">'
-            . ($head === '' ? '' : '<thead>' . $head . '</thead>')
-            . '<tbody>' . $body . '</tbody></table></div>';
-    }
-
-    /**
-     * The cells of one row; a cell that a colspan covers is not written, but still counts as a column.
-     */
-    private function renderRowCells(TextBlock $block, TableRow $row, InlineTextFormatter $formatter): string
-    {
-        $cells = '';
-        $covered = 0;
-
-        foreach ($row->cells as $column => $cell) {
-            if ($covered > 0) {
-                --$covered;
-
-                continue;
-            }
-
-            $covered = $cell->colspan - 1;
-            $cells .= $this->renderCell($block, $row, $column, $cell, $formatter);
-        }
-
-        return $cells;
-    }
-
-    private function renderCell(TextBlock $block, TableRow $row, int $column, TableCell $cell, InlineTextFormatter $formatter): string
-    {
-        $content = $this->renderCellContent($cell, $formatter);
-        $span = $cell->colspan > 1 ? ' colspan="' . $cell->colspan . '"' : '';
-
-        return match (true) {
-            $row->header && $cell->colspan > 1 => '<th scope="colgroup"' . $span . $this->cellClasses($cell) . '>' . $content . '</th>',
-            $row->header => '<th scope="col"' . $this->cellClasses($cell, $this->isHeaderOverValues($block, $column)) . '>' . $content . '</th>',
-            $column === $block->rowHeaderColumn && !$cell->isEmpty() => '<th scope="row"' . $this->cellClasses($cell) . '>' . $content . '</th>',
-            default => '<td' . $span . $this->cellClasses($cell) . '>' . $content . '</td>',
-        };
-    }
-
-    /**
-     * Amounts, percentages and years stand right-aligned in their cells, so their header does, too.
-     */
-    private function isHeaderOverValues(TextBlock $block, int $column): bool
-    {
-        return ($block->columnKinds[$column] ?? null)?->holdsValues() === true;
-    }
-
-    /**
-     * A cell holds its paragraphs and list items on lines of their own; the browser would run bare line breaks together.
-     */
-    private function renderCellContent(TableCell $cell, InlineTextFormatter $formatter): string
-    {
-        return str_replace("\n", '<br>', $formatter->format($cell->text, $cell->spans));
-    }
-
-    private function cellClasses(TableCell $cell, bool $shouldAlignRight = false): string
-    {
-        $classes = array_filter([
-            $cell->indent > 0 ? $this->classPrefix . 'indent-' . $cell->indent : '',
-            $shouldAlignRight || $cell->alignment === CellAlignment::Right ? $this->classPrefix . 'cell-right' : '',
-            $cell->bold ? $this->classPrefix . 'cell-bold' : '',
-            $cell->italic ? $this->classPrefix . 'cell-italic' : '',
-        ], static fn(string $class): bool => $class !== '');
-
-        return $classes === [] ? '' : ' class="' . implode(' ', $classes) . '"';
     }
 
     /**
