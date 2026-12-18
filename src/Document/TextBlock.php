@@ -178,7 +178,7 @@ final readonly class TextBlock
      */
     public static function paragraph(string $text, array $spans = []): self
     {
-        return new self(BlockKind::Paragraph, SymbolFontCharacters::remove($text), spans: $spans);
+        return new self(BlockKind::Paragraph, SymbolFontCharacters::removeFromText($text), spans: $spans);
     }
 
     /**
@@ -191,12 +191,12 @@ final readonly class TextBlock
      */
     public static function custom(string $customKind, string $text, array $spans = [], array $meta = []): self
     {
-        return new self(BlockKind::Custom, SymbolFontCharacters::remove($text), spans: $spans, customKind: $customKind, meta: $meta);
+        return new self(BlockKind::Custom, SymbolFontCharacters::removeFromText($text), spans: $spans, customKind: $customKind, meta: $meta);
     }
 
     public static function heading(string $text, int $level, ?string $anchor): self
     {
-        return new self(BlockKind::Heading, SymbolFontCharacters::remove($text), max(1, min(self::MAX_HEADING_LEVEL, $level)), $anchor);
+        return new self(BlockKind::Heading, SymbolFontCharacters::removeFromText($text), max(1, min(self::MAX_HEADING_LEVEL, $level)), $anchor);
     }
 
     /**
@@ -204,7 +204,7 @@ final readonly class TextBlock
      */
     public static function tableOfContents(string $title, array $entries): self
     {
-        return new self(BlockKind::TableOfContents, SymbolFontCharacters::remove($title), entries: $entries);
+        return new self(BlockKind::TableOfContents, SymbolFontCharacters::removeFromText($title), entries: $entries);
     }
 
     /**
@@ -212,7 +212,7 @@ final readonly class TextBlock
      */
     public static function listItem(string $marker, int $level, string $text, array $spans = []): self
     {
-        return new self(BlockKind::ListItem, SymbolFontCharacters::remove($text), max(1, min(self::MAX_LIST_LEVEL, $level)), marker: $marker, spans: $spans);
+        return new self(BlockKind::ListItem, SymbolFontCharacters::removeFromText($text), max(1, min(self::MAX_LIST_LEVEL, $level)), marker: $marker, spans: $spans);
     }
 
     /**
@@ -222,7 +222,7 @@ final readonly class TextBlock
      */
     public static function footnote(int $number, string $printedNumber, string $text, array $spans = []): self
     {
-        return new self(BlockKind::Footnote, SymbolFontCharacters::remove($text), marker: $printedNumber, number: $number, spans: $spans);
+        return new self(BlockKind::Footnote, SymbolFontCharacters::removeFromText($text), marker: $printedNumber, number: $number, spans: $spans);
     }
 
     /**
@@ -352,7 +352,7 @@ final readonly class TextBlock
 
         // toArray writes a text without symbol font characters and the spans are valid for that text only; a text that
         // still has some (data of a cache before schema 2) is cleaned when it has no spans, else refused.
-        if ($spans !== null && $spans !== [] && SymbolFontCharacters::remove($data['text']) !== $data['text']) {
+        if ($spans !== null && $spans !== [] && SymbolFontCharacters::removeFromText($data['text']) !== $data['text']) {
             return null;
         }
 

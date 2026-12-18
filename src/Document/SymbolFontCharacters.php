@@ -25,7 +25,7 @@ final class SymbolFontCharacters
      * The text without symbol font characters: at the start or the end they go with the spaces around them, between two
      * words they leave one space.
      */
-    public static function remove(string $text): string
+    public static function removeFromText(string $text): string
     {
         $withoutEdges = preg_replace(self::AT_THE_EDGES_PATTERN, '', $text);
 

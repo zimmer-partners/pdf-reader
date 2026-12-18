@@ -153,16 +153,16 @@ final class CellEmphasis
      */
     private static function withoutSymbolFontCharacters(string $text, array $spans): array
     {
-        if (SymbolFontCharacters::remove($text) === $text) {
+        if (SymbolFontCharacters::removeFromText($text) === $text) {
             return $spans;
         }
 
         $mapped = [];
-        $length = mb_strlen(SymbolFontCharacters::remove($text));
+        $length = mb_strlen(SymbolFontCharacters::removeFromText($text));
 
         foreach ($spans as [$start, $end, $kind]) {
-            $newStart = min($length, mb_strlen(SymbolFontCharacters::remove(mb_substr($text, 0, $start))));
-            $newEnd = min($length, mb_strlen(SymbolFontCharacters::remove(mb_substr($text, 0, $end))));
+            $newStart = min($length, mb_strlen(SymbolFontCharacters::removeFromText(mb_substr($text, 0, $start))));
+            $newEnd = min($length, mb_strlen(SymbolFontCharacters::removeFromText(mb_substr($text, 0, $end))));
 
             if ($newEnd > $newStart) {
                 $mapped[] = [$newStart, $newEnd, $kind];

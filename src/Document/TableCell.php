@@ -39,7 +39,7 @@ final readonly class TableCell
             throw new InvalidArgumentException('The colspan of a cell must be 1 or more.');
         }
 
-        $this->text = SymbolFontCharacters::remove($text);
+        $this->text = SymbolFontCharacters::removeFromText($text);
         $this->indent = max(0, min(self::MAX_INDENT, $indent));
 
         if (!InlineSpan::areValidFor($this->text, $spans)) {
@@ -100,7 +100,7 @@ final readonly class TableCell
         }
 
         // The spans are valid for the text as toArray wrote it, without symbol font characters: with such characters left they would not fit.
-        if ($spans !== [] && SymbolFontCharacters::remove($data['text']) !== $data['text']) {
+        if ($spans !== [] && SymbolFontCharacters::removeFromText($data['text']) !== $data['text']) {
             return null;
         }
 
