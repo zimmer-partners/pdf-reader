@@ -136,7 +136,7 @@ final class ParagraphStarts
         }
 
         // An entry of a list of contents ("BVD-661   Mobilität   119") is complete with its number; the next line is another entry or text.
-        if (self::isARowEndingInANumber($before)) {
+        if (self::isARowEndingInANumber($before) && !$this->isTheWrappedLabelOfTheRow($previous, $current)) {
             return true;
         }
 
@@ -190,6 +190,25 @@ final class ParagraphStarts
         $last = trim($line->runs[array_key_last($line->runs)]->text);
 
         return preg_match(self::NUMBER_RUN_PATTERN, $last) === 1 && preg_match(self::YEAR_PATTERN, $last) !== 1;
+    }
+
+    /**
+     * Whether the line is the rest of the label of the row above it (the same evidence as TableDetector has): a row of an unread
+     * table whose label wraps, the number of the row stands on its first line.
+     */
+    private function isTheWrappedLabelOfTheRow(FlowItem $previous, FlowItem $current): bool
+    {
+        $line = $current->line;
+        \assert($line !== null);
+
+        if ($previous->pageIndex !== $current->pageIndex) {
+            return false;
+        }
+
+        $segments = TableLine::segmentsOf($line);
+
+        return count($segments) === 1
+            && WrappedLabel::isBelowItsRow($segments[0], TableLine::row(0, $previous), $line->top - ($previous->line->top ?? 0.0), $this->pitches->pitchFor($current));
     }
 
     private static function isRowOfColumnHeadings(LayoutLine $line): bool
