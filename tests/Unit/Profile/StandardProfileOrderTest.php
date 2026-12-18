@@ -8,9 +8,11 @@ use PdfReader\Profile\Profile;
 use PdfReader\Structure\AmountGridTableDetector;
 use PdfReader\Structure\ExplainingListDetector;
 use PdfReader\Structure\FigureHintInserter;
+use PdfReader\Structure\FootnoteExtractor;
 use PdfReader\Structure\GroupedAmountListDetector;
 use PdfReader\Structure\QuoteDetector;
 use PdfReader\Structure\StructureStage;
+use PdfReader\Structure\TableOfContentsDetector;
 use PdfReader\Structure\TableDetector;
 use PdfReader\Structure\TextCellTableDetector;
 use PdfReader\Structure\TitleExtractor;
@@ -32,7 +34,8 @@ final class StandardProfileOrderTest extends TestCase
      * Pairs of stages with no constraint between them, because the order does not change the result. Each pair was
      * proved by a corpus run (bin/corpus-structure) with the two swapped, on the 8 documents of the library corpus and
      * the 166 of bs-docs: the text, tables and pages of every document were identical. The Quote detector was also moved
-     * past all six table and graphic stages at once, with the same result. Where an order matters, a stage declares it.
+     * past all six table and graphic stages at once, with the same result; the table of contents detector was moved to
+     * right in front of TableDetector, past the five stages between, with the same result. Where an order matters, a stage declares it.
      *
      * @var list<array{class-string<StructureStage>, class-string<StructureStage>}>
      */
@@ -46,6 +49,11 @@ final class StandardProfileOrderTest extends TestCase
         [TextCellTableDetector::class, GroupedAmountListDetector::class],
         [ExplainingListDetector::class, VectorFigureStage::class],
         [FigureHintInserter::class, TitleExtractor::class],
+        [FootnoteExtractor::class, TableOfContentsDetector::class],
+        [TableOfContentsDetector::class, QuoteDetector::class],
+        [TableOfContentsDetector::class, AmountGridTableDetector::class],
+        [TableOfContentsDetector::class, TextCellTableDetector::class],
+        [TableOfContentsDetector::class, GroupedAmountListDetector::class],
     ];
 
     public function testTheStandardStagesInTheirOwnOrderStayInThatOrder(): void

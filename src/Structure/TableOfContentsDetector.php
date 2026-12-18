@@ -34,9 +34,15 @@ final class TableOfContentsDetector implements OrderedStage
         return [HeadingDetector::class];
     }
 
+    /**
+     * The lines of a table of contents (a title and a page number) look like the rows of a table, so TableDetector, and
+     * everything after it, must see the block instead. Its order against the stages in front of TableDetector (footnotes,
+     * quotes, the readers of grids and text cells) is free: with the detector right in front of TableDetector the 8
+     * documents of the library corpus and the 166 of bs-docs are byte-identical (checked 2026-12-18).
+     */
     public function runsBefore(): array
     {
-        return [];
+        return [TableDetector::class];
     }
 
     public function apply(StructureDraft $draft): StructureDraft
