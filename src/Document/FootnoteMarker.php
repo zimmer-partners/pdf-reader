@@ -22,11 +22,16 @@ final class FootnoteMarker
      */
     private const BYTE_PATTERN = '/\xEE\x80\x80\d+\xEE\x80\x81(?:, \xEE\x80\x80\d+\xEE\x80\x81)*/';
 
+    /** A footnote number has one to three digits; more are an amount or a year. */
+    private const MIN_DIGITS_OF_A_NUMBER = 1;
+    private const MAX_DIGITS_OF_A_NUMBER = 3;
+    private const NUMBER_DIGITS = '\d{' . self::MIN_DIGITS_OF_A_NUMBER . ',' . self::MAX_DIGITS_OF_A_NUMBER . '}';
+
     /**
      * A footnote line starts with its number, as a marker or as plain digits followed by a space. Plain digits followed by a group of
      * three digits are an amount ("2 838 980"), unless the group is a cited page ("10 118. Geschäftsbericht").
      */
-    private const LEADING_NUMBER_PATTERN = '/^(?:\x{E000}(\d{1,3})\x{E001}|(\d{1,3})(?=\s)(?!\s\d{3}(?!\d)(?!\.\s*\p{L})))\s*(.*)$/us';
+    private const LEADING_NUMBER_PATTERN = '/^(?:\x{E000}(' . self::NUMBER_DIGITS . ')\x{E001}|(' . self::NUMBER_DIGITS . ')(?=\s)(?!\s\d{3}(?!\d)(?!\.\s*\p{L})))\s*(.*)$/us';
 
     public static function encode(int $number): string
     {
