@@ -58,7 +58,7 @@ final readonly class TableSemantics
                 array_map(
                     fn(TableCell $cell, int $column): TableCell => $row->header
                         ? $cell->withSemantics($this->colspanOf($block->rows, $index, $column), null)
-                        : $cell->withSemantics(1, $this->isValueColumn($kinds[$column]) ? $this->values->read($cell->text, $pointIsDecimal) : null),
+                        : $cell->withSemantics(1, $kinds[$column]->holdsValues() ? $this->values->read($cell->text, $pointIsDecimal) : null),
                     $row->cells,
                     array_keys($row->cells),
                 ),
@@ -80,18 +80,13 @@ final readonly class TableSemantics
     {
         foreach ($rows as $row) {
             foreach ($row->header ? [] : $row->cells as $column => $cell) {
-                if ($this->isValueColumn($kinds[$column]) && CellValueReader::hasDecimalPoint($cell->text)) {
+                if ($kinds[$column]->holdsValues() && CellValueReader::hasDecimalPoint($cell->text)) {
                     return true;
                 }
             }
         }
 
         return false;
-    }
-
-    private function isValueColumn(ColumnKind $kind): bool
-    {
-        return $kind === ColumnKind::Amount || $kind === ColumnKind::Percent || $kind === ColumnKind::Year;
     }
 
     /**
