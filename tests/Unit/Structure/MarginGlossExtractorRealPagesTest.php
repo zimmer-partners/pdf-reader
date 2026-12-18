@@ -138,6 +138,13 @@ final class MarginGlossExtractorRealPagesTest extends TestCase
         self::assertContains('Biosicherheit www.bs.ch/mikroorganismen-gvo-biosicherheit', $this->notesOf($this->blocksOf('bs-budget-2027-p206')));
     }
 
+    public function testASingleGlossFarFromTheTextIsANoteWhenItWraps(): void
+    {
+        self::assertSame(['Hundesteuer www.bs.ch/merkblatt-hundesteuer'], $this->notesOf($this->blocksOf('bs-budget-2027-p304-p306')));
+        self::assertSame(['Legislaturplan www.bs.ch/regierungsrat/legislaturplan'], $this->notesOf($this->blocksOf('bs-budget-2027-p36-p38')));
+        self::assertContains('Staatskanzlei www.bs.ch/regierungsrat/staatskanzlei', $this->notesOf($this->blocksOf('bs-budget-2027-p51-p53')));
+    }
+
     public function testALongLineOfAGlossThatGoesOnIsPartOfTheNote(): void
     {
         self::assertContains(

@@ -239,4 +239,7 @@ Cells read from the rendered pages of the documents in `tests/Corpus/manifest.ts
 | `layout/margin-glosses/bs-budget-2027-p222.xml` | same document, page 222: glosses beside a paragraph whose lines change their style (a bold lead-in "HAUPTEREIGNISSE" in the margin) |
 | `layout/margin-glosses/bs-budget-2027-p247.xml` | same document, page 247: a gloss beside a paragraph with a date ("12. Februar 2025") at a line start under a margin heading |
 | `layout/margin-glosses/bs-budget-2027-p331.xml` | same document, page 331: tags of the left margin, one to two lines, up to 155 px from the text (INFORMATIK, BILDUNG) |
+| `layout/margin-glosses/bs-budget-2027-p304-p306.xml` | same document, pages 304 and 306: one tag of two lines ("Hundesteuer / www.bs.ch/merkblatt-hundesteuer") 145 px from the text; page 304 gives the text edges |
+| `layout/margin-glosses/bs-budget-2027-p36-p38.xml` | same document, pages 36 and 38: one tag of two lines ("Legislaturplan / www.bs.ch/regierungsrat/legislaturplan") 138 px from the text |
+| `layout/margin-glosses/bs-budget-2027-p51-p53.xml` | same document, pages 51 and 53: tags of two lines beside the text of the Staatskanzlei |
 | `layout/margin-glosses/bs-budget-2027-p349.xml` | same document, page 349: a tag of three lines and the tag GERICHTE 148 px from the text |

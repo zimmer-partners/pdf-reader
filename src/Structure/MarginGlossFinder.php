@@ -84,9 +84,7 @@ final class MarginGlossFinder
             $isRightTable = $right === null || ($isRightTable && $right !== []);
             $isLeftTable = $leftNearTheText === null || ($isLeftTable && $leftNearTheText !== []);
             $onTheRight = $isRightTable ? [] : $right;
-            // The terms of a glossary or the labels of a form stand left of their text, too, but each in a line: a gloss of a
-            // report is set in a narrow column and wraps, mostly.
-            $onTheLeft = $isLeftTable || !$this->hasMostlyWrappedGlosses($leftNearTheText) ? [] : ($this->findOfSide($draft->items, $positions, $leftEdge, $regions, true) ?? []);
+            $onTheLeft = $isLeftTable ? [] : $this->findGlossesOfTheLeft($draft->items, $positions, $leftEdge, $regions, $leftNearTheText);
 
             array_push($glosses, ...($this->countLines($onTheLeft) > $this->countLines($onTheRight) ? $onTheLeft : $onTheRight));
         }
@@ -124,6 +122,25 @@ final class MarginGlossFinder
         }
 
         return array_map(fn(array $chain): MarginGloss => $this->buildGloss($items, $chain, $edge->side), $chains);
+    }
+
+    /**
+     * The terms of a glossary or the labels of a form stand left of their text, too, but each in a line: a gloss of a report is
+     * set in a narrow column and wraps, mostly. The page passes when more than half of the glosses wrap, near the text or
+     * with those of the gloss column far from it (one tag alone, a page of tags with a few that wrap).
+     *
+     * @param list<FlowItem>    $items
+     * @param list<int>         $positions
+     * @param list<Region>      $regions
+     * @param ?list<MarginGloss> $nearTheText the glosses of the page that stand near the text; null where they stand beside a table
+     *
+     * @return list<MarginGloss>
+     */
+    private function findGlossesOfTheLeft(array $items, array $positions, MarginEdge $edge, array $regions, ?array $nearTheText): array
+    {
+        $inTheColumn = $this->findOfSide($items, $positions, $edge, $regions, true) ?? [];
+
+        return $this->hasMostlyWrappedGlosses($nearTheText ?? []) || $this->hasMostlyWrappedGlosses($inTheColumn) ? $inTheColumn : [];
     }
 
     /**
@@ -322,14 +339,28 @@ final class MarginGlossFinder
             $line = $items[$position]->line;
             \assert($line !== null);
             $split = $this->isInTable($line, $regions) ? null : $this->splitAtTheEdge($line, $edge, false);
+            $isCandidate = $split !== null && !$this->hasAGapWithinTheGloss($split['gloss'], $line->height)
+                && $this->isCandidateOfTheColumn($split, isset($lefts[$position - 1]));
 
-            if ($split !== null && $split['body'] !== [] && mb_strlen(trim($this->textOf($split['body']))) >= self::MIN_CHARACTERS_BESIDE
-                && !$this->hasAGapWithinTheGloss($split['gloss'], $line->height) && $this->isShortNote($split['gloss'], true)) {
-                $lefts[] = $split['gloss'][0]->left;
+            if ($isCandidate) {
+                $lefts[$position] = $split['gloss'][0]->left;
             }
         }
 
-        return MarginEdge::findSharedLeftEdge($lefts);
+        return MarginEdge::findSharedLeftEdge(array_values($lefts));
+    }
+
+    /**
+     * @param array{gloss: list<LayoutRun>, body: list<LayoutRun>} $split
+     * @param bool                                                 $followsACandidate the line below the line of a candidate: no text needs to stand beside it
+     */
+    private function isCandidateOfTheColumn(array $split, bool $followsACandidate): bool
+    {
+        if ($split['body'] === []) {
+            return $followsACandidate && $this->isShortNote($split['gloss'], false);
+        }
+
+        return mb_strlen(trim($this->textOf($split['body']))) >= self::MIN_CHARACTERS_BESIDE && $this->isShortNote($split['gloss'], true);
     }
 
     /**

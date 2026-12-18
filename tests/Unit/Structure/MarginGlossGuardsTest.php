@@ -318,6 +318,15 @@ final class MarginGlossGuardsTest extends TestCase
         self::assertSame([], $this->notesOf($failing));
     }
 
+    public function testASingleGlossOfTheGlossColumnFarFromTheTextIsANoteWhenItWrapsAndNoneWhenItIsOneLine(): void
+    {
+        $wrapping = $this->page([4 => [['Hundesteuer', 30.0, 62.0]], 5 => [['merkblatt', 30.0, 60.0]]], 14, true);
+        $oneLine = $this->page([4 => [['Hundesteuer', 30.0, 62.0]], 9 => [['Merkblatt', 30.0, 60.0]]], 14, true);
+
+        self::assertSame(['margin-note: Hundesteuer merkblatt'], $this->notesOf($wrapping));
+        self::assertSame([], $this->notesOf($oneLine));
+    }
+
     public function testARunFarFromTheTextThatIsNotInTheGlossColumnIsAChartLabel(): void
     {
         $page = $this->page([
