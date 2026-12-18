@@ -30,6 +30,7 @@ final class ParagraphStarts
     private const MIN_RUNS_OF_A_ROW_WITH_A_NUMBER = 3;
     private const LINES_LOOKED_AHEAD_FOR_A_ROW = 3;
     private const MIN_SEGMENTS_OF_A_ROW = 3;
+    private const PITCH_MARGIN_OF_A_WRAPPED_LABEL = 1.1;
     private const NUMBER_RUN_PATTERN = '/^\d+$/u';
     private const YEAR_PATTERN = '/^(?:19|20)\d{2}$/u';
     private const HYPHENATED_END_PATTERN = '/\p{L}-$/u';
@@ -244,9 +245,10 @@ final class ParagraphStarts
             return false;
         }
 
-        $rowPitch = $nextRow !== null
-            ? max($this->pitches->pitchFor($current), $nextRow->top - $row->top)
-            : $this->pitches->pitchFor($current);
+        // Without a row below (the stages before may have taken it) the pitch of the page is all there is: the lines of a wrapped
+        // label are as far apart as the lines of the page, so the pitch gets a margin of its own.
+        $pitch = $this->pitches->pitchFor($current);
+        $rowPitch = $nextRow !== null ? max($pitch, $nextRow->top - $row->top) : self::PITCH_MARGIN_OF_A_WRAPPED_LABEL * $pitch;
 
         // The line may carry more on its right (a legend): its first segment is the label.
         return WrappedLabel::isBelowItsRow($segments[0], TableLine::row(0, $previous), $line->top - $row->top, $rowPitch);
