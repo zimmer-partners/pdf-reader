@@ -38,6 +38,38 @@ Problems that only cost a detail (an unreadable layout, a failing image list or 
 
 **Two steps.** `openPdf($bytes)` looks the PDF up in the cache and otherwise counts its pages (and refuses a PDF that is too long); it returns an `OpenedPdf` with `isCached()` and `pageCount`. `parseDocument()` on it converts. Use this when a page has to be sent between the two, for example a frame with a loading hint while a large document is converted. The time budget of the conversion starts in `openPdf`.
 
+## Ordering stages
+
+The order of the stages matters (footnotes before lists, tables before paragraphs, ...). `Profile::standard()` builds its chain in an explicit order. A project that adds a stage of its own need not know that order: the stage says where it belongs by implementing `PdfReader\Structure\OrderedStage`.
+
+```php
+use PdfReader\Structure\{OrderedStage, ParagraphBuilder, QuoteDetector, StructureDraft, TableDetector};
+
+final class SignatureDetector implements OrderedStage
+{
+    public function runsAfter(): array
+    {
+        return [TableDetector::class];   // the tables are read, the lines that are left are mine
+    }
+
+    public function runsBefore(): array
+    {
+        return [ParagraphBuilder::class];
+    }
+
+    public function apply(StructureDraft $draft): StructureDraft { /* ... */ }
+}
+
+$profile = Profile::standard()->withStageOrdered(new SignatureDetector())->withIdentity('mine', '1');
+```
+
+A constraint names a stage class; a stage of a subclass matches, too. A constraint that names a class that is not in the chain is ignored (it says "if that stage is there"), a name that is no stage class throws an `InvalidArgumentException`.
+
+- `withStageOrdered($stage)` puts the stage right behind the last stage it runs after, or, when it runs after none, right before the first stage it runs before (the end when its constraints name no stage of the profile). The constraints of the stages already in the profile that name the new stage count, too. A stage without any constraint is refused: use `withStageInsertedBefore()` or `withStageInsertedAfter()`. Constraints that cannot all hold throw.
+- `Profile::fromUnorderedStages($name, $version, $stages, $conventions)` sorts a list of stages by their constraints. The sort is stable: stages without a constraint between them keep the order they were given in, and stages that are no `OrderedStage` have only their given position. A cycle ("A runs before B runs before A") throws an `InvalidArgumentException` that names the stages of the cycle.
+
+All standard stages implement `OrderedStage`, so the standard stages given in any order are sorted into the standard order (except nine pairs whose order does not matter; `tests/Unit/Profile/StandardProfileOrderTest.php`). The constraints of a stage name the stages that must run before or after it, so they also say which phase a stage belongs to: there are no separate fixed phases. The profile version is not changed by any of this: a project that changes the stages of a profile gives it a new version (`withIdentity()`).
+
 ## Conventions
 
 `PdfReader\Profile\Conventions` holds the words and patterns of one language and one kind of document that the stages need. The defaults are those of the documents of the Grosser Rat Basel-Stadt (German, Swiss number format). A project that reads other documents passes its own values:
@@ -383,7 +415,7 @@ Release 2.0.0 is a major release because one public class is gone and the standa
 
 Semantic versioning (from release 1.0.0) covers every class, interface and enum that is **not** marked `@internal` in its class docblock; a marked type may change or go in any release. This is checked by `tests/Unit/PublicApiTest.php`: a new class in `src/` fails the test until it is either marked `@internal` or added to the public list there.
 
-- **Public**: the facade (`PdfReader`, `ReaderSettings`, `OpenedPdf`), the exceptions, the document model (`Document`, `TextBlock`, `BlockKind`, `TableRow`, `TableCell`, `CellAlignment`, `CellValue`, `ColumnKind`, `TocEntry`, `FootnoteMarker`, `InlineSpan`, `InlineSpanKind`), `Profile`, `Conventions`, `ReferenceRule`, the stage contract (`StructureStage`, `StructureDraft`, `FlowItem`, `FlowBounds` and the layout data `PdfLayout`, `LayoutPage`, `LayoutLine`, `LayoutRun`, `OutlineEntry`, `PageSize`, `PdfImage`, `VectorRegion`, `VectorRegionScan`), the stages themselves (a project names them in `Profile::withStageReplaced()` and the like), the poppler extractor (`PdfTextExtractor`, `PopplerPdfTextExtractor`, `PopplerLimits`, `TimeBudget`), the renderers (`Renderer`, `JsonRenderer`, `HtmlRenderer`, `MarkdownRenderer`, `PlainTextRenderer`, `Labels`), the cache (`ParseCache`, `FileParseCache`, `CacheKey`) and the corpus extension points (`CorpusCommand`, `PdfSource`, `FilePdfSource`, `UrlPdfSource`).
+- **Public**: the facade (`PdfReader`, `ReaderSettings`, `OpenedPdf`), the exceptions, the document model (`Document`, `TextBlock`, `BlockKind`, `TableRow`, `TableCell`, `CellAlignment`, `CellValue`, `ColumnKind`, `TocEntry`, `FootnoteMarker`, `InlineSpan`, `InlineSpanKind`), `Profile`, `Conventions`, `ReferenceRule`, the stage contract (`StructureStage`, `OrderedStage`, `StructureDraft`, `FlowItem`, `FlowBounds` and the layout data `PdfLayout`, `LayoutPage`, `LayoutLine`, `LayoutRun`, `OutlineEntry`, `PageSize`, `PdfImage`, `VectorRegion`, `VectorRegionScan`), the stages themselves (a project names them in `Profile::withStageReplaced()` and the like), the poppler extractor (`PdfTextExtractor`, `PopplerPdfTextExtractor`, `PopplerLimits`, `TimeBudget`), the renderers (`Renderer`, `JsonRenderer`, `HtmlRenderer`, `MarkdownRenderer`, `PlainTextRenderer`, `Labels`), the cache (`ParseCache`, `FileParseCache`, `CacheKey`) and the corpus extension points (`CorpusCommand`, `PdfSource`, `FilePdfSource`, `UrlPdfSource`).
 - **Internal**: the helpers of the stages (for example `LinePitches`, `ListMarker`, `TableBuilder`), the layout readers, the render helpers (`Html`, `InlineTokens`, the inline formatters), `InlineSpanBuilder`, `ProcessRunner`, `PdfConverter`, `DocumentStructurer` and the rest of the corpus tool. The stages are public, their helpers are not (one exception: `PageNumberRemover` is `@internal`, because it works on the `@internal` `PageNumberingScheme`; the profile names it, a project does not replace or build it). The page number scheme is carried by members that are not covered by semantic versioning either: `PdfLayout::$pageNumberingScheme` (and its constructor parameter), `StructureDraft::$pageNumberingScheme`, `FlowItem::$printedPage` and the `printedPage` parameters of `FlowItem::ofLine()` and `ofBlock()`. Do not use them; they may change in any release. The stages are public, their helpers are not: write a stage against `StructureStage`, `StructureDraft` and `FlowItem`, not against the helpers. Constructor parameters of an internal type (such as the readers of `PopplerPdfTextExtractor`) are test seams.
 - **Two version numbers that are not the release number**: `Document::SCHEMA_VERSION` is the version of the raw data (`toArray()` / the JSON of `JsonRenderer`); `CacheKey::FORMAT_VERSION` is the version of the cache format and of the heuristics behind it. Each changes on its own, a raised cache format version only empties the cache and breaks no code, and neither is the version of the library.
 
