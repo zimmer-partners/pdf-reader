@@ -63,7 +63,7 @@ final class CorpusRunProfileTest extends TestCase
         $name = $this->snapshotWith('Project\\MyProfile', 'composer.json', $store);
 
         $directory = $store->snapshotDirectory($name);
-        self::assertMatchesRegularExpression('/^HEAD-[0-9a-f]{7}-profile-Project-MyProfile$/', $name);
+        self::assertMatchesRegularExpression('/^HEAD-[0-9a-f]{7}-profile-Project-MyProfile-bootstrap-composer.json$/', $name);
         self::assertSame(['--profile', 'Project\\MyProfile', '--bootstrap', 'composer.json'], json_decode((string) file_get_contents($directory . '/arguments.json'), true));
         self::assertSame('yes', file_get_contents($directory . '/bootstrap-present.txt'));
         self::assertSame('Project\\MyProfile', json_decode((string) file_get_contents($directory . '/meta.json'), true)['profile']);

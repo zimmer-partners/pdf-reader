@@ -23,7 +23,9 @@ declare(strict_types=1);
  * frames writes no page files).
  *
  * The source root holds `src/` of the git state (SourceTree::unpack). The classes of that state do the work; only the
- * store and the formatter come from this checkout, because they do not depend on the state that is structured.
+ * store and the formatter come from this checkout, because they do not depend on the state that is structured. When
+ * `src/` of the state holds no classes of the library (a project that installs it through Composer), the library of this
+ * checkout is used for the state, so both states are read by the same library.
  */
 
 use PdfReader\Corpus\BlockLineFormatter;
@@ -62,9 +64,14 @@ if ($argc < 4) {
 
 [, $sourceRoot, $corpusRoot, $outputDirectory] = $argv;
 
-spl_autoload_register(static function (string $class) use ($sourceRoot): void {
+// A project that installs the library through Composer has no PdfReader classes in its own src/ (vendor/ is not part of a
+// git archive): then the library that runs this worker does the work for every state, so the comparison shows the
+// changes of the project's profile only.
+$libraryRoot = is_file($sourceRoot . '/src/Profile/Profile.php') ? $sourceRoot . '/src' : __DIR__ . '/../src';
+
+spl_autoload_register(static function (string $class) use ($libraryRoot): void {
     if (str_starts_with($class, 'PdfReader\\')) {
-        $file = $sourceRoot . '/src/' . str_replace('\\', '/', substr($class, strlen('PdfReader\\'))) . '.php';
+        $file = $libraryRoot . '/' . str_replace('\\', '/', substr($class, strlen('PdfReader\\'))) . '.php';
 
         if (is_file($file)) {
             require $file;

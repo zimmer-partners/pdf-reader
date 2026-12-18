@@ -103,15 +103,20 @@ final class CorpusRun
     }
 
     /**
-     * Snapshots of one git state made with different profiles do not overwrite each other.
+     * Snapshots of one git state made with different profiles or bootstraps do not overwrite each other (the same class
+     * can behave differently with another bootstrap).
      */
     private function profileSuffix(): string
     {
-        if ($this->profileClass === null) {
-            return '';
-        }
+        $profilePart = $this->profileClass === null ? '' : '-profile-' . self::fileNamePartOf(ltrim($this->profileClass, '\\'));
+        $bootstrapPart = $this->bootstrapFile === null ? '' : '-bootstrap-' . self::fileNamePartOf(preg_replace('/\.php$/', '', $this->bootstrapFile) ?? $this->bootstrapFile);
 
-        return '-profile-' . trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '-', ltrim($this->profileClass, '\\')), '-');
+        return $profilePart . $bootstrapPart;
+    }
+
+    private static function fileNamePartOf(string $text): string
+    {
+        return trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '-', $text), '-');
     }
 
     /**
