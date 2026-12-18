@@ -23,7 +23,15 @@ final readonly class BodyTextStyle
      */
     private const MIN_ROWS_IN_THE_DOCUMENT_STYLE_TO_OVERRULE_A_SMALLER_STYLE = 10;
 
+    /** A row is a heading (or a title) when its font is at least this many times as large as the body font (bvb p5: 36 pixels against 14). */
+    public const HEADING_SIZE_FACTOR = 1.25;
+
     public function __construct(public int $fontSizeInPixels) {}
+
+    public function headingSizeInPixels(): float
+    {
+        return self::HEADING_SIZE_FACTOR * $this->fontSizeInPixels;
+    }
 
     /**
      * @param ?self $documentStyle the style of the whole document, to overrule a quoted passage that is set smaller

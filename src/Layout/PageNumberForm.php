@@ -28,6 +28,14 @@ final readonly class PageNumberForm
     }
 
     /**
+     * @param non-empty-list<TextFragment> $row
+     */
+    public function isPageNumberRow(array $row): bool
+    {
+        return $this->read(RowMeasure::textOf($row)) !== null;
+    }
+
+    /**
      * @return array{number: int, count: int|null, isLabelled: bool}|null null when the text is no page number
      */
     public function read(string $text): ?array

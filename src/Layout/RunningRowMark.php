@@ -15,7 +15,7 @@ final readonly class RunningRowMark
     public function __construct(
         public float $top,
         public float $bottom,
-        public bool $isHeader,
+        public FrameEdge $edge,
         public bool $isPageNumber,
     ) {}
 

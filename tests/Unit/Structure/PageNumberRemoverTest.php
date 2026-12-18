@@ -232,7 +232,7 @@ final class PageNumberRemoverTest extends TestCase
             [[...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), $this->bare('7', 1201.0)], new PageNumbers()],
         ];
         $layoutPages = array_map(static fn(array $page) => LayoutBuilder::page($page[0]), $pages);
-        $marks = [[new RunningRowMark(1201.0, 1214.0, false, true)], []];
+        $marks = [[new RunningRowMark(1201.0, 1214.0, \PdfReader\Layout\FrameEdge::Bottom, true)], []];
         $layout = new PdfLayout($layoutPages, textFrames: TextFrames::ofPages([null, null], [], $marks));
 
         $texts = $this->texts((new PageNumberRemover())->apply(StructureDraft::fromLayout($layout)));

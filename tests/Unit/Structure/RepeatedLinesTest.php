@@ -40,7 +40,7 @@ final class RepeatedLinesTest extends TestCase
     public function testCountsALetterheadOnEveryPageWhereItIsARunningLineEvenOnAPageWithoutFrame(): void
     {
         $pages = array_map(static fn(int $number): \PdfReader\Layout\LayoutPage => LayoutBuilder::page([LayoutBuilder::line('Regierungsrat des Kantons', 91.0), LayoutBuilder::line('Text ' . $number, 300.0)]), [1, 2, 3]);
-        $marks = array_fill(0, 3, [new \PdfReader\Layout\RunningRowMark(91.0, 110.0, true, false)]);
+        $marks = array_fill(0, 3, [new \PdfReader\Layout\RunningRowMark(91.0, 110.0, \PdfReader\Layout\FrameEdge::Top, false)]);
         $layout = new PdfLayout($pages, textFrames: \PdfReader\Layout\TextFrames::ofPages([null, null, null], [], $marks));
 
         self::assertTrue(RepeatedLines::of(StructureDraft::fromLayout($layout))->includes('Regierungsrat des Kantons'));

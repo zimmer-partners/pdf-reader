@@ -63,7 +63,7 @@ final readonly class TextFrames
         $frame = $this->frameOfPage($pageIndex);
         $center = self::centerOf($lineTop, $lineHeight);
 
-        return ($frame !== null && $center < $frame->top) || $this->isRunningRow($pageIndex, $center, true);
+        return ($frame !== null && $center < $frame->top) || $this->isRunningRow($pageIndex, $center, FrameEdge::Top);
     }
 
     /**
@@ -74,7 +74,7 @@ final readonly class TextFrames
         $frame = $this->frameOfPage($pageIndex);
         $center = self::centerOf($lineTop, $lineHeight);
 
-        return ($frame !== null && $center > $frame->textBottom) || $this->isRunningRow($pageIndex, $center, false);
+        return ($frame !== null && $center > $frame->textBottom) || $this->isRunningRow($pageIndex, $center, FrameEdge::Bottom);
     }
 
     /**
@@ -87,9 +87,9 @@ final readonly class TextFrames
         return array_any($this->runningRowsOfPage[$pageIndex] ?? [], static fn(RunningRowMark $mark): bool => $mark->isPageNumber && $mark->contains($center));
     }
 
-    private function isRunningRow(int $pageIndex, float $center, bool $isHeader): bool
+    private function isRunningRow(int $pageIndex, float $center, FrameEdge $edge): bool
     {
-        return array_any($this->runningRowsOfPage[$pageIndex] ?? [], static fn(RunningRowMark $mark): bool => $mark->isHeader === $isHeader && $mark->contains($center));
+        return array_any($this->runningRowsOfPage[$pageIndex] ?? [], static fn(RunningRowMark $mark): bool => $mark->edge === $edge && $mark->contains($center));
     }
 
     /**
