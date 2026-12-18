@@ -9,7 +9,7 @@ use InvalidArgumentException;
 use PdfReader\Document\Document;
 
 /**
- * Keeps one JSON file per cache key (`<key>.json`, the content is `Document::toArray()`) in a directory the project
+ * Keeps one JSON file per cache key (`<key>.json`, the content is the header of CacheEntryHeader followed by `Document::toArray()`) in a directory the project
  * names. The project also decides how long an entry lives and how big the directory may get; nothing is hard-coded.
  *
  * - Files are written atomically (temporary file, then rename), so a reader never sees half a file.
@@ -29,13 +29,8 @@ final class FileParseCache implements ParseCache
 {
     private const DIRECTORY_PERMISSIONS = 0750;
     private const FILE_PERMISSIONS = 0640;
-    private const ENTRY_FILE_NAME_PATTERN = '/^[0-9a-f]{64}\.json$/D';
     private const TEMPORARY_FILE_PREFIX = 'tmp';
     private const LEFTOVER_TEMPORARY_FILE_LIFETIME_IN_SECONDS = 3600;
-    /**
-     * @internal The key of the header inside an entry.
-     */
-    public const HEADER_KEY = 'cache';
 
     private const JSON_FLAGS = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
 
@@ -46,9 +41,11 @@ final class FileParseCache implements ParseCache
      * @param int                        $maxTotalSizeInBytes the oldest entries are deleted when the directory is bigger
      * @param (Closure(): int)|null      $clock               seconds since the epoch, replaceable in tests
      * @param (Closure(string): void)|null $problemReporter   gets a message (never a path) for the first problem
-     * @param array<string, string>      $currentProfiles     the current version of each profile by name; when the size
-     *                                                        limit is exceeded, entries of the named profiles with
-     *                                                        another version are deleted first
+     * @param array<string, string|list<string>> $currentProfiles the current version of each profile by name, a list when
+     *                                                        a name has several (a profile with other conventions has
+     *                                                        its own version); when the size limit is exceeded, entries
+     *                                                        of the named profiles with none of these versions are
+     *                                                        deleted first. The entry that was just written never is
      *
      * @throws InvalidArgumentException when the lifetime or the size limit is not positive
      */
@@ -85,7 +82,7 @@ final class FileParseCache implements ParseCache
         $content = @file_get_contents($file);
         $data = $content === false ? null : json_decode($content, true);
         // An entry without the header was written by a release before it: a miss, deleted like a damaged one.
-        $document = is_array($data) && is_array($data[self::HEADER_KEY] ?? null) ? Document::fromArray($data) : null;
+        $document = is_array($data) && is_array($data[CacheEntryHeader::KEY] ?? null) ? Document::fromArray($data) : null;
 
         if ($document === null) {
             @unlink($file);
@@ -134,12 +131,8 @@ final class FileParseCache implements ParseCache
      */
     private function encodeDocumentWithinTheSizeLimit(CacheKey $key, Document $document): ?string
     {
-        $header = [
-            'formatVersion' => CacheKey::FORMAT_VERSION,
-            'profileName' => $key->profileName,
-            'profileVersion' => $key->profileVersion,
-        ];
-        $json = json_encode([self::HEADER_KEY => $header, ...$document->toArray()], self::JSON_FLAGS);
+        $header = new CacheEntryHeader(CacheKey::FORMAT_VERSION, $key->profileName, $key->profileVersion);
+        $json = json_encode([CacheEntryHeader::KEY => $header->toArray(), ...$document->toArray()], self::JSON_FLAGS);
 
         if ($json === false) {
             $this->reportProblemOnce('a document cannot be written as JSON');
@@ -230,7 +223,7 @@ final class FileParseCache implements ParseCache
     {
         if ($this->totalSizeOfTheEntries() > $this->maxTotalSizeInBytes) {
             // Outdated entries are never looked up again; they go before any entry that is still usable.
-            (new CachePurger($this->directory))->purgeOutdated(CacheKey::FORMAT_VERSION, $this->currentProfiles);
+            (new CachePurger($this->directory))->purgeOutdated(CacheKey::FORMAT_VERSION, $this->currentProfiles, $fileJustWritten);
         }
 
         $sizesInBytes = [];
@@ -277,7 +270,7 @@ final class FileParseCache implements ParseCache
     {
         $maxAgeInSeconds = min($this->lifetimeInSeconds, self::LEFTOVER_TEMPORARY_FILE_LIFETIME_IN_SECONDS);
 
-        foreach ($this->namesOfFilesInTheDirectory() as $name) {
+        foreach (CacheEntryFiles::namesIn($this->directory) as $name) {
             if (!str_starts_with($name, self::TEMPORARY_FILE_PREFIX)) {
                 continue;
             }
@@ -297,26 +290,7 @@ final class FileParseCache implements ParseCache
      */
     private function entryFilesInTheDirectory(): array
     {
-        $files = [];
-
-        foreach ($this->namesOfFilesInTheDirectory() as $name) {
-            if (preg_match(self::ENTRY_FILE_NAME_PATTERN, $name) === 1) {
-                $files[] = $this->directory . '/' . $name;
-            }
-        }
-
-        return $files;
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function namesOfFilesInTheDirectory(): array
-    {
-        // scandir() instead of glob(): a directory name may contain the characters [ * ? that glob() reads as patterns.
-        $names = @scandir($this->directory);
-
-        return $names === false ? [] : array_values(array_diff($names, ['.', '..']));
+        return CacheEntryFiles::in($this->directory);
     }
 
     private function createDirectoryUnlessItExists(): bool

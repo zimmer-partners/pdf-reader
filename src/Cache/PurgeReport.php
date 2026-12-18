@@ -11,9 +11,9 @@ namespace PdfReader\Cache;
 final readonly class PurgeReport
 {
     public function __construct(
-        public int $removedEntries,
-        public int $keptEntries,
-        public int $removedBytes,
-        public int $keptBytes,
+        public int $numberOfRemovedEntries,
+        public int $numberOfKeptEntries,
+        public int $removedSizeInBytes,
+        public int $keptSizeInBytes,
     ) {}
 }

@@ -37,10 +37,10 @@ final class CachePurgerTest extends TestCase
 
         $report = (new CachePurger($this->directory))->purgeOutdated(CacheKey::FORMAT_VERSION);
 
-        self::assertSame(1, $report->removedEntries);
-        self::assertSame(1, $report->keptEntries);
-        self::assertGreaterThan(0, $report->removedBytes);
-        self::assertGreaterThan(0, $report->keptBytes);
+        self::assertSame(1, $report->numberOfRemovedEntries);
+        self::assertSame(1, $report->numberOfKeptEntries);
+        self::assertGreaterThan(0, $report->removedSizeInBytes);
+        self::assertGreaterThan(0, $report->keptSizeInBytes);
         self::assertFileDoesNotExist($this->file('a'));
         self::assertFileExists($this->file('b'));
     }
@@ -53,8 +53,8 @@ final class CachePurgerTest extends TestCase
 
         $report = (new CachePurger($this->directory))->purgeOutdated(CacheKey::FORMAT_VERSION);
 
-        self::assertSame(3, $report->removedEntries);
-        self::assertSame(0, $report->keptEntries);
+        self::assertSame(3, $report->numberOfRemovedEntries);
+        self::assertSame(0, $report->numberOfKeptEntries);
     }
 
     public function testOutdatedProfileVersionsAreOnlyKnownWhenTheProjectNamesThem(): void
@@ -66,11 +66,11 @@ final class CachePurgerTest extends TestCase
         $purger = new CachePurger($this->directory);
 
         $withoutProfiles = $purger->purgeOutdated(CacheKey::FORMAT_VERSION);
-        self::assertSame(0, $withoutProfiles->removedEntries);
-        self::assertSame(4, $withoutProfiles->keptEntries);
+        self::assertSame(0, $withoutProfiles->numberOfRemovedEntries);
+        self::assertSame(4, $withoutProfiles->numberOfKeptEntries);
 
         $report = $purger->purgeOutdated(CacheKey::FORMAT_VERSION, ['standard' => '2']);
-        self::assertSame(1, $report->removedEntries);
+        self::assertSame(1, $report->numberOfRemovedEntries);
         self::assertFileDoesNotExist($this->file('a'));
         self::assertFileExists($this->file('b'));
         self::assertFileExists($this->file('c'));
@@ -89,8 +89,8 @@ final class CachePurgerTest extends TestCase
 
         $report = (new CachePurger($this->directory))->purgeOutdated(CacheKey::FORMAT_VERSION);
 
-        self::assertSame(0, $report->removedEntries);
-        self::assertSame(0, $report->keptEntries);
+        self::assertSame(0, $report->numberOfRemovedEntries);
+        self::assertSame(0, $report->numberOfKeptEntries);
         self::assertFileExists($this->directory . '/notes.txt');
         self::assertFileExists($this->directory . '/tmpAbC123');
         self::assertFileExists($this->directory . '/' . str_repeat('a', 64) . '.txt');
@@ -107,7 +107,7 @@ final class CachePurgerTest extends TestCase
     {
         $report = (new CachePurger($this->directory . '/missing'))->purgeOutdated(CacheKey::FORMAT_VERSION);
 
-        self::assertSame(0, $report->removedEntries + $report->keptEntries);
+        self::assertSame(0, $report->numberOfRemovedEntries + $report->numberOfKeptEntries);
     }
 
     public function testAnEntryThatVanishesBetweenTheListingAndTheReadIsIgnored(): void
@@ -121,8 +121,74 @@ final class CachePurgerTest extends TestCase
         $report = (new CachePurger($this->directory))->purgeOutdated(CacheKey::FORMAT_VERSION);
 
         chmod($this->file('b'), 0600);
-        self::assertSame(1, $report->removedEntries);
+        self::assertSame(1, $report->numberOfRemovedEntries);
         self::assertFileDoesNotExist($this->file('a'));
+    }
+
+    public function testAProfileMayHaveSeveralCurrentVersions(): void
+    {
+        $this->writeEntry('a', CacheKey::FORMAT_VERSION, 'standard', '32');
+        $this->writeEntry('b', CacheKey::FORMAT_VERSION, 'standard', '32+abc');
+        $this->writeEntry('c', CacheKey::FORMAT_VERSION, 'standard', '31');
+
+        $report = (new CachePurger($this->directory))->purgeOutdated(CacheKey::FORMAT_VERSION, ['standard' => ['32', '32+abc']]);
+
+        self::assertSame(1, $report->numberOfRemovedEntries);
+        self::assertFileExists($this->file('a'));
+        self::assertFileExists($this->file('b'));
+        self::assertFileDoesNotExist($this->file('c'));
+    }
+
+    public function testNeverDeletesTheEntryItIsToldToKeep(): void
+    {
+        $this->writeEntry('a', CacheKey::FORMAT_VERSION - 1, 'standard', '1');
+        $this->writeEntry('b', CacheKey::FORMAT_VERSION - 1, 'standard', '1');
+
+        $report = (new CachePurger($this->directory))->purgeOutdated(CacheKey::FORMAT_VERSION, [], $this->file('a'));
+
+        self::assertSame(1, $report->numberOfRemovedEntries);
+        self::assertSame(1, $report->numberOfKeptEntries);
+        self::assertFileExists($this->file('a'));
+        self::assertFileDoesNotExist($this->file('b'));
+    }
+
+    public function testTheSizeLimitNeverDeletesTheEntryJustWrittenWhenTheProjectNamesItsProfileByNameOnly(): void
+    {
+        // A project with its own conventions has the version "32+<fingerprint>" under the name "standard" and names the
+        // plain standard version: the entries it writes are "outdated" by that map and must still survive the sweep.
+        $this->writeEntry('a', CacheKey::FORMAT_VERSION, 'standard', '32+abc');
+        touch($this->file('a'), self::NOW - 10);
+        $limit = (int) filesize($this->file('a')) + 50;
+        $cache = new FileParseCache($this->directory, 100, $limit, static fn(): int => self::NOW, null, ['standard' => '32']);
+
+        $cache->storeDocument(new CacheKey(str_repeat('c', 64), 'standard', '32+abc'), new Document('New', []));
+
+        self::assertFileExists($this->file('c'));
+        self::assertNotNull($cache->findDocument(new CacheKey(str_repeat('c', 64), 'standard', '32+abc')));
+    }
+
+    public function testJudgesAnEntryByItsHeaderAloneWithoutDecodingTheBody(): void
+    {
+        $header = '{"cache":{"formatVersion":%d,"profileName":"standard","profileVersion":"1"},"schemaVersion":2,"title":null,"blocks":[ this is no json';
+        file_put_contents($this->file('a'), sprintf($header, CacheKey::FORMAT_VERSION));
+        file_put_contents($this->file('b'), sprintf($header, CacheKey::FORMAT_VERSION - 1));
+
+        $report = (new CachePurger($this->directory))->purgeOutdated(CacheKey::FORMAT_VERSION);
+
+        self::assertSame(1, $report->numberOfRemovedEntries);
+        self::assertFileExists($this->file('a'));
+        self::assertFileDoesNotExist($this->file('b'));
+    }
+
+    public function testReadsOnlyAShortPrefixOfAnEntry(): void
+    {
+        $this->writeEntry('a', CacheKey::FORMAT_VERSION, 'standard', '1');
+        file_put_contents($this->file('a'), str_repeat('x', 5_000_000), FILE_APPEND);
+
+        $report = (new CachePurger($this->directory))->purgeOutdated(CacheKey::FORMAT_VERSION);
+
+        self::assertSame(1, $report->numberOfKeptEntries);
+        self::assertGreaterThan(5_000_000, $report->keptSizeInBytes);
     }
 
     public function testTheCacheWritesTheHeaderWithTheKeysProfile(): void
