@@ -213,13 +213,69 @@ final class ParagraphBuilderTest extends TestCase
 
     public function testARowOfFarApartRunsThatEndsInAnAmountEndsTheParagraph(): void
     {
-        // gr-24.1391.01: "Universitätsspital Basel (USB)   1’042   1’457   6'288" is a row of a table that was not read.
+        // gr-24.1391.01: "Universitäre Psychiatrische Kliniken (UPK)   194   153   878" is a row of a table that was not read; the row
+        // below it is another row, not the rest of the label (it begins at the same edge with a label of its own and a value).
         $result = $this->build([
-            LayoutBuilder::lineWithRuns([['Universitäre Kliniken (UPK)', 94.0, 300.0], ['194', 500.0, 530.0], ['153', 600.0, 630.0], ['878', 700.0, 730.0]], 200.0),
-            LayoutBuilder::lineWithRuns([['Universitätsspital Basel (USB)', 94.0, 320.0], ['1’042', 500.0, 540.0], ['1’457', 600.0, 640.0], ['6288', 700.0, 740.0]], 219.0),
+            LayoutBuilder::lineWithRuns([['Universitäre Psychiatrische Kliniken (UPK)', 94.0, 380.0], ['194', 500.0, 530.0], ['153', 600.0, 630.0], ['878', 700.0, 730.0]], 200.0),
+            LayoutBuilder::lineWithRuns([['Universitätsspital Basel (USB)', 94.0, 320.0], ['1’042', 500.0, 540.0], ['1’457', 600.0, 640.0], ["6'288", 700.0, 740.0]], 219.0),
         ]);
 
-        self::assertCount(2, $this->paragraphs($result));
+        self::assertSame(['Universitäre Psychiatrische Kliniken (UPK) 194 153 878', "Universitätsspital Basel (USB) 1’042 1’457 6'288"], $this->paragraphs($result));
+    }
+
+    public function testARowEndsNoParagraphWithFewerThanThreeRuns(): void
+    {
+        $result = $this->build([
+            LayoutBuilder::lineWithRuns([['Zugang zu den Räumen der Verwaltung', 94.0, 400.0], ['120', 700.0, 730.0]], 200.0),
+            LayoutBuilder::lineWithRuns([['Zugang zu den Kellern der Verwaltung', 94.0, 400.0], ['80', 700.0, 730.0]], 219.0),
+        ]);
+
+        self::assertCount(1, $this->paragraphs($result));
+    }
+
+    public function testARowWithRunsCloseTogetherEndsNoParagraph(): void
+    {
+        // Three runs and a number at the end, but no gap of three font sizes: a sentence with a few fonts ("Seite 12").
+        $result = $this->build([
+            LayoutBuilder::lineWithRuns([['Ein Satz mit', 94.0, 200.0], ['verschiedenen', 204.0, 300.0, true], ['Schriften auf Seite', 304.0, 700.0], ['12', 704.0, 716.0]], 200.0),
+            LayoutBuilder::lineWithRuns([['und er geht weiter', 94.0, 330.0]], 219.0),
+        ]);
+
+        self::assertCount(1, $this->paragraphs($result));
+    }
+
+    public function testTheLabelThatWrapsBelowARowStaysInItsParagraph(): void
+    {
+        // bl-afp-2027-2030, page 154: "VAGS-Projekt «Trägerschaft und Finanzierung" wraps to "Primarschule»" (17 px below, the rows are 32 px apart).
+        $result = $this->build([
+            $this->projectRow('VAGS-Projekt «Trägerschaft und Finanzierung', 586.0, '1'),
+            LayoutBuilder::lineWithRuns([['Primarschule»', 86.0, 157.0]], 603.0, height: 14.0),
+            $this->projectRow('VAGS-Projekt «Zukunft Feuerwehr BL»', 618.0, '2'),
+        ]);
+
+        self::assertSame(['VAGS-Projekt «Trägerschaft und Finanzierung 2024 P P P 1 Primarschule»', 'VAGS-Projekt «Zukunft Feuerwehr BL» 2024 P P P 2'], $this->paragraphs($result));
+    }
+
+    public function testTheLabelThatWrapsBelowTheLastRowOfAPageStaysInItsParagraph(): void
+    {
+        // bl-afp-2027-2030, page 142: "A2 Feststellungen/Empfehlungen in den ... 100" and "Revisionsberichten" 15 px below, no row pitch to measure beside it.
+        $result = $this->build([
+            LayoutBuilder::lineWithRuns([['A2 Feststellungen/Empfehlungen in den', 85.0, 294.0], ['Anzahl', 371.0, 404.0], ['72', 454.0, 467.0], ['150', 513.0, 531.0], ['100', 578.0, 596.0], ['100', 640.0, 658.0]], 369.0, height: 14.0),
+            LayoutBuilder::lineWithRuns([['Revisionsberichten', 108.0, 203.0]], 384.0, height: 14.0),
+        ]);
+
+        self::assertCount(1, $this->paragraphs($result));
+    }
+
+    public function testTheCodeOfARowThatStandsBelowItsNameStaysInItsParagraph(): void
+    {
+        // bs-budget-2027, page 96: the entry "BVD-602" stands 8 px below the line with its name and page number.
+        $result = $this->build([
+            LayoutBuilder::lineWithRuns([['BAU- UND', 77.0, 134.0], ['Bau- und Gastgewerbeinspektorat', 334.0, 546.0], ['103', 782.0, 804.0]], 463.0, height: 13.0),
+            LayoutBuilder::lineWithRuns([['BVD-602', 285.0, 326.0]], 471.0, height: 10.0),
+        ]);
+
+        self::assertCount(1, $this->paragraphs($result));
     }
 
     public function testARowOfYearsIsNoEntryAndKeepsTheLineBelowItAsItsHeader(): void
@@ -438,6 +494,11 @@ final class ParagraphBuilderTest extends TestCase
         $layoutPages = array_map(static fn(array $lines): LayoutPage => LayoutBuilder::page($lines), $pages);
 
         return (new ParagraphBuilder(new LineJoiner()))->apply(StructureDraft::fromLayout(LayoutBuilder::layout($layoutPages)));
+    }
+
+    private function projectRow(string $label, float $top, string $reference): LayoutLine
+    {
+        return LayoutBuilder::lineWithRuns([[$label, 86.0, 312.0], ['2024', 352.0, 377.0], ['P', 658.0, 667.0], ['P', 705.0, 714.0], ['P', 758.0, 767.0], [$reference, 787.0, 793.0]], $top, height: 14.0);
     }
 
     /** A line that fills the column. */

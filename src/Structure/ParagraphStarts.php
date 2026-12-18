@@ -14,7 +14,9 @@ use PdfReader\Layout\LayoutRun;
  *
  * A line starts a paragraph when it follows a block, when it is quoted differently from the line above, or by the signs of
  * the layout: a bullet, a raised clause number, a numbered item after a sentence end or indented, a blank line, a
- * short line that ends a sentence, a style change over a page break.
+ * short line that ends a sentence, a style change over a page break, a row of far apart runs that ends in a number (an entry
+ * of a list of contents or a row of an unread table is complete with its number; the rest of its wrapped label and the code
+ * that stands a little below its name stay with it).
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
@@ -26,10 +28,20 @@ final class ParagraphStarts
     private const NUMERAL_START_PATTERN = '/^\d{1,2}[.)]\s+\S/u';
     private const SHORT_LINE_SHARE_OF_USUAL_WIDTH = 0.85;
     private const USUAL_WIDTH_PERCENTILE = 0.9;
+    /** Runs of a line are columns, not words of a sentence, when they stand this far apart (justified text has no gap that wide). */
     private const COLUMN_GAP_IN_FONT_SIZES = 3.0;
+    /** Code (or label), name and number of an entry: a line with fewer runs is a label with a number, not a row. */
     private const MIN_RUNS_OF_A_ROW_WITH_A_NUMBER = 3;
+    /** How many lines below a row are searched for the next row that gives the pitch of the rows (a label wraps onto up to two lines). */
     private const LINES_LOOKED_AHEAD_FOR_A_ROW = 3;
+    /** Cells of a line that is a row of a table, not a wrapped label with a legend. */
     private const MIN_SEGMENTS_OF_A_ROW = 3;
+    /** The code of an entry of a list of contents: "BVD-602", "PD-321", "JSD-501/3". */
+    private const ENTRY_CODE_PATTERN = '/^\p{Lu}{2,5}-\d{2,4}(?:\/\d+)?$/u';
+    /**
+     * Without a row below, the pitch of the page stands for the pitch of the rows; a wrapped line is as far from its row as the
+     * lines of the page are from each other (measured: 15 to 17 px against 15), and WrappedLabel asks for less than a pitch.
+     */
     private const PITCH_MARGIN_OF_A_WRAPPED_LABEL = 1.25;
     private const NUMBER_RUN_PATTERN = '/^\d+$/u';
     private const YEAR_PATTERN = '/^(?:19|20)\d{2}$/u';
@@ -240,6 +252,11 @@ final class ParagraphStarts
         }
 
         $segments = TableLine::segmentsOf($line);
+
+        // The code of an entry may stand a little below its name ("BVD-602" under "Bau- und Gastgewerbeinspektorat  103").
+        if (count($segments) === 1 && (preg_match(LabelCode::WHOLE_PATTERN, $segments[0]->text) === 1 || preg_match(self::ENTRY_CODE_PATTERN, $segments[0]->text) === 1)) {
+            return true;
+        }
 
         if (array_any(array_slice($segments, 1), static fn(LayoutRun $segment): bool => AmountText::isNumberWithoutLetters($segment->text))) {
             return false;

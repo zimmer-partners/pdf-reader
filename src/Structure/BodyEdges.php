@@ -6,11 +6,12 @@ namespace PdfReader\Structure;
 
 /**
  * The left and the right edge of the body text of a page: the outermost edges of its long runs. A page with fewer than
- * eight long runs (a page that is mostly a table, a chapter end) has no edges of its own. If it has at least three, and
- * their outer edges agree with the edges of the nearest page of the same parity within four pages (else of one of the
- * pages next to it) that agrees, it takes those: the pages of a bound report are set alike, the left and the right pages are
- * mirrored. A page whose few long runs do not agree is another kind of page (a list of persons in four columns) and
- * has none.
+ * eight long runs (a page that is mostly a table, a chapter end) has no edges of its own. If it has at least three, it takes the
+ * edges of the nearest page that has edges of its own and whose outer edges agree with those of its long runs (within four
+ * pixels): the pages of a bound report are set alike, the left and the right pages are mirrored, so the page of the same parity
+ * at a distance of two or four pages is tried first (both sides of a distance), then the pages next to it. A page of another kind
+ * at the nearest distance (a table page) is passed over. A page whose few long runs agree with none is another kind of page (a
+ * list of persons in four columns) and has none.
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
