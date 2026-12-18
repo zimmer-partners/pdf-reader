@@ -111,12 +111,17 @@ final readonly class GridGutters
         usort($stretches, static fn(array $a, array $b): int => $a[0] <=> $b[0]);
         $gaps = [];
         $end = null;
+        $columnLeft = $grid->columns[$column]['left'];
+        $partHoldsAText = false;
 
         foreach ($stretches as [$from, $to]) {
-            if ($end !== null && $from - $end >= $minGap) {
+            // A part that no text stands in (a text set over the margin before the column does not) is no column.
+            if ($end !== null && $from - $end >= $minGap && $partHoldsAText) {
                 $gaps[] = [$end, $from];
+                $partHoldsAText = false;
             }
 
+            $partHoldsAText = $partHoldsAText || ($from + $to) / 2 >= $columnLeft;
             $end = max($end ?? $to, $to);
         }
 

@@ -68,6 +68,23 @@ final class GridGuttersTest extends TestCase
         self::assertCount(4, GridGutters::split($this->grid(), $lines)->columns);
     }
 
+    public function testAPartWhoseOnlyTextLiesLeftOfItIsNoColumn(): void
+    {
+        // bl-afp 2027-2030 p438: "keine Abschreibung" is set over the margin before the third column and ends before it; the
+        // amounts stand at its right edge. The text is not in the column: its left part would be empty in every row.
+        $grid = new AmountGrid(
+            [['left' => 5.0, 'right' => 100.0], ['left' => 160.0, 'right' => 200.0], ['left' => 250.0, 'right' => 300.0]],
+            [['height' => 40.0, 'firstColumn' => 0], ['height' => 70.0, 'firstColumn' => 0], ['height' => 100.0, 'firstColumn' => 0]],
+            [[[0.0, 200.0]], [[0.0, 200.0]]],
+        );
+        $lines = [
+            $this->line(50.0, [['Grundstücke', 5.0, 60.0], ['keine Abschreibung', 95.0, 150.0]]),
+            $this->line(80.0, [['Gebäude', 5.0, 45.0], ['40', 185.0, 198.0], ['2.50', 270.0, 298.0]]),
+        ];
+
+        self::assertCount(3, GridGutters::split($grid, $lines)->columns);
+    }
+
     public function testAGapNarrowerThanAWordSpaceIsNoGutter(): void
     {
         $lines = [
