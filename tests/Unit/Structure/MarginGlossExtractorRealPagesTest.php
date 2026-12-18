@@ -93,6 +93,59 @@ final class MarginGlossExtractorRealPagesTest extends TestCase
         self::assertSame(['Total', '323.8', '305.7'], array_map(static fn($cell): string => $cell->text, array_slice($tables[0]->rows[array_key_last($tables[0]->rows)]->cells, 0, 3)));
     }
 
+    public function testGlossesOnTheLeftOfTheBudgetPlanOfBaselLandschaftAreNotesAndTheTextBesideThemStaysWhole(): void
+    {
+        $blocks = $this->blocksOf('bl-afp-2027-2030-p41-p43');
+        $notes = $this->notesOf($blocks);
+
+        self::assertCount(9, $notes);
+        self::assertStringStartsWith('Digitale Partizipationsformen; Aufbau kanto', $notes[0]);
+        self::assertContains('Interessen des Kantons im Metropolitanraum Basel aktiv vertreten', $notes);
+        self::assertContains('Assessmentcenter schliesst Lücke und entlastet Sozialhilfe', $notes);
+
+        $texts = array_map(static fn(TextBlock $block): string => $block->text, $blocks);
+        self::assertNotEmpty(array_filter($texts, static fn(string $text): bool => str_starts_with($text, 'Die im Kanton stimmberechtigten Personen sollen ihre politischen Rechte einfach, zeitgemäss')));
+    }
+
+    public function testAGlossWhoseSecondLineIsMostlyDigitsIsOneNote(): void
+    {
+        self::assertContains('Kantonsjubiläum 2032/33 «BL200»', $this->notesOf($this->blocksOf('bl-afp-2027-2030-p41-p43')));
+    }
+
+    public function testAPageWithFewLongRunsTakesTheEdgesOfThePageBesideIt(): void
+    {
+        self::assertContains('Finanzkommission prüft finanzrechtlichen Status aller Vorhaben', $this->notesOf($this->blocksOf('bs-fkom-budget-2027-p62-p63')));
+    }
+
+    public function testTheGlossOfTheLeftMarginOfTheBudgetOfBaselStadtIsANoteAndTheOrganisationChartIsNone(): void
+    {
+        self::assertSame([
+            'Gesundheitsdepartement www.bs.ch/gd',
+            'Legislaturziel 1.1 Massnahmenpaket: Fach- und Arbeitskräftemangel entgegenwirken',
+            'Umsetzung Pflegeinitiative www.bs.ch/gd/umsetzung-pflegeinitiative',
+        ], $this->notesOf($this->blocksOf('bs-budget-2027-p183-p184')));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function providePagesWithoutGlosses(): iterable
+    {
+        yield 'axis labels of charts (bl-afp p26)' => ['bl-afp-2027-2030-p26'];
+        yield 'a glossary of single lines (bl-afp p442)' => ['bl-afp-2027-2030-p442'];
+        yield 'a glossary table under its column headings (25.2044.01)' => ['gr-25.2044.01-p36-p37'];
+        yield 'a list of persons in four columns (bvb p9)' => ['gr-26.0720.01-bvb-gb-p9'];
+        yield 'labels of a form (bs-budget p28)' => ['bs-budget-2027-p28'];
+        yield 'the labels of a form (25.2064.01 p2)' => ['gr-25.2064.01-p2'];
+        yield 'table labels (26.0645.01 p21)' => ['gr-26.0645.01-p21'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('providePagesWithoutGlosses')]
+    public function testPagesThatOnlyLookLikeTheyHadGlossesHaveNone(string $fixture): void
+    {
+        self::assertSame([], $this->notesOf($this->blocksOf($fixture)));
+    }
+
     /**
      * @param list<TextBlock> $blocks
      *

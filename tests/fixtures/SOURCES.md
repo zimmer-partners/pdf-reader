@@ -224,3 +224,13 @@ Cells read from the rendered pages of the documents in `tests/Corpus/manifest.ts
 | `layout/margin-glosses/gr-26.5190.01-p38.xml` | 26.5190.01 (grosserrat.bs.ch), page 38: two glosses beside neighbouring bullets (the second starts 1.8 gloss line heights below the first) |
 | `layout/margin-glosses/bs-fkom-budget-2027-p50.xml` | report of the Finanzkommission on the budget 2027 (grosserrat.bs.ch), page 50: three glosses and a table of numbers that reaches into the right margin (its numbers are no glosses) |
 | `layout/margin-glosses/bs-budget-2027-p267-p273.xml` | budget 2027 of the canton Basel-Stadt (media.bs.ch), pages 267 and 273: the tab "GERICHTE" in the right margin and tables whose rows are not glosses (the counter case) |
+| `layout/margin-glosses/bl-afp-2027-2030-p41-p43.xml` | Aufgaben- und Finanzplan 2027-2030 of the canton Basel-Landschaft (basel-landschaft.ch), pages 41 to 43: glosses of up to seven lines in the LEFT margin beside the text, one of them "Kantonsjubiläum / 2032/33 «BL200»" |
+| `layout/margin-glosses/bl-afp-2027-2030-p26.xml` | same document, page 26: labels of the axes of charts that stand far from the text edge (counter case) |
+| `layout/margin-glosses/bl-afp-2027-2030-p442.xml` | same document, page 442: a glossary of single-line terms left of their text (counter case) |
+| `layout/margin-glosses/bs-fkom-budget-2027-p62-p63.xml` | report of the Finanzkommission on the budget 2027 (grosserrat.bs.ch), pages 62 and 63: page 63 has few long lines and takes the text edge of the page beside it |
+| `layout/margin-glosses/gr-25.2044.01-p36-p37.xml` | 25.2044.01 (grosserrat.bs.ch), pages 36 and 37: a glossary table with the header row "Begriff / Erläuterung" (counter case) |
+| `layout/margin-glosses/gr-26.0720.01-bvb-gb-p9.xml` | 26.0720.01, annual report of the Basler Verkehrs-Betriebe (grosserrat.bs.ch), page 9: a list of persons in four columns (counter case) |
+| `layout/margin-glosses/bs-budget-2027-p183-p184.xml` | budget 2027 of the canton Basel-Stadt (media.bs.ch), pages 183 and 184: a left-margin gloss with a web address and an organisation chart whose boxes are no glosses |
+| `layout/margin-glosses/bs-budget-2027-p28.xml` | same document, page 28: single-line labels left of their text (counter case) |
+| `layout/margin-glosses/gr-25.2064.01-p2.xml` | 25.2064.01 (grosserrat.bs.ch), page 2: the labels of a form (counter case) |
+| `layout/margin-glosses/gr-26.0645.01-p21.xml` | 26.0645.01 (grosserrat.bs.ch), page 21: table labels left of their rows (counter case) |

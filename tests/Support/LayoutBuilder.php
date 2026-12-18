@@ -37,14 +37,14 @@ final class LayoutBuilder
 
     /**
      * A line made of runs, as the reader builds it from the fragments of a row: each run is [text, left, right] or
-     * [text, left, right, bold, italic, isMarginReference, parts]. The text of the line is the texts of the runs separated by spaces.
+     * [text, left, right, bold, italic, isMarginReference, parts, fontSize]. The text of the line is the texts of the runs separated by spaces.
      *
-     * @param non-empty-list<array{0: string, 1: float, 2: float, 3?: bool, 4?: bool, 5?: bool, 6?: list<\PdfReader\Layout\EmphasisPart>}> $runs
+     * @param non-empty-list<array{0: string, 1: float, 2: float, 3?: bool, 4?: bool, 5?: bool, 6?: list<\PdfReader\Layout\EmphasisPart>, 7?: float}> $runs
      */
     public static function lineWithRuns(array $runs, float $top, float $size = self::BODY_SIZE, float $height = 15.0): LayoutLine
     {
         $layoutRuns = array_map(
-            static fn(array $run): LayoutRun => new LayoutRun($run[0], $run[1], $run[2], $run[3] ?? false, $run[4] ?? false, $run[5] ?? false, $run[6] ?? []),
+            static fn(array $run): LayoutRun => new LayoutRun($run[0], $run[1], $run[2], $run[3] ?? false, $run[4] ?? false, $run[5] ?? false, $run[6] ?? [], $run[7] ?? 0.0),
             $runs,
         );
         $allBold = array_filter($layoutRuns, static fn(LayoutRun $run): bool => !$run->bold) === [];

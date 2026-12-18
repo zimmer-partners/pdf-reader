@@ -107,7 +107,7 @@ final class MarginGlossFinder
 
         $chains = array_values(array_filter($chains, fn(array $chain): bool => !$this->isCutByOtherMarginLines($items, $positions, $chain, $chains, $side, $edge)));
         $chains = $this->withoutLongStacks($chains);
-        $chains = array_values(array_filter($chains, fn(array $chain): bool => count($chain) <= self::MAX_LINES && !$this->hasAFootnoteMarker($chain) && mb_strlen($this->textOfChain($chain)) <= self::MAX_GLOSS_CHARACTERS));
+        $chains = array_values(array_filter($chains, fn(array $chain): bool => !$this->hasAFootnoteMarker($chain) && mb_strlen($this->textOfChain($chain)) <= self::MAX_GLOSS_CHARACTERS));
 
         if (!$this->hasTwoLinesSharingAnEdge($chains)) {
             return [];
