@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Structure;
 
 use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\LayoutRun;
 
 /**
  * Says which lines of the flow start a paragraph, and measures the usual width of a line of a page. The one definition of
@@ -70,7 +71,7 @@ final class ParagraphStarts
             }
 
             if ($previous === null || isset($forcedStarts[$position]) || $previous->quoted !== $item->quoted
-                || $this->startsAfter($previous, $item, $paragraph)) {
+                || $this->startsAfter($previous, $item, $paragraph, $items[$position + 1] ?? null)) {
                 $starts[$position] = true;
                 $paragraph = $paragraph->startedBy($line);
             }
@@ -106,7 +107,7 @@ final class ParagraphStarts
         return $usual;
     }
 
-    private function startsAfter(FlowItem $previous, FlowItem $current, OpenParagraph $paragraph): bool
+    private function startsAfter(FlowItem $previous, FlowItem $current, OpenParagraph $paragraph, ?FlowItem $following): bool
     {
         $before = $previous->line;
         $line = $current->line;
@@ -136,7 +137,7 @@ final class ParagraphStarts
         }
 
         // An entry of a list of contents ("BVD-661   Mobilität   119") is complete with its number; the next line is another entry or text.
-        if (self::isARowEndingInANumber($before) && !$this->isTheWrappedLabelOfTheRow($previous, $current)) {
+        if (self::isARowEndingInANumber($before) && !$this->isTheWrappedLabelOfTheRow($previous, $current, $following)) {
             return true;
         }
 
@@ -194,12 +195,15 @@ final class ParagraphStarts
 
     /**
      * Whether the line is the rest of the label of the row above it (the same evidence as TableDetector has): a row of an unread
-     * table whose label wraps, the number of the row stands on its first line.
+     * table whose label wraps has its number on its first line. The line holds no value itself. The pitch of the rows is the
+     * distance from the row to the next row below the line, when there is one (a row with a wrapped label is higher than
+     * the lines of the page), else the pitch of the page.
      */
-    private function isTheWrappedLabelOfTheRow(FlowItem $previous, FlowItem $current): bool
+    private function isTheWrappedLabelOfTheRow(FlowItem $previous, FlowItem $current, ?FlowItem $following): bool
     {
         $line = $current->line;
-        \assert($line !== null);
+        $row = $previous->line;
+        \assert($line !== null && $row !== null);
 
         if ($previous->pageIndex !== $current->pageIndex) {
             return false;
@@ -207,8 +211,17 @@ final class ParagraphStarts
 
         $segments = TableLine::segmentsOf($line);
 
-        // The line may carry more on its right (a legend, the next cell of the row): its first segment is the label.
-        return WrappedLabel::isBelowItsRow($segments[0], TableLine::row(0, $previous), $line->top - ($previous->line->top ?? 0.0), $this->pitches->pitchFor($current));
+        if (array_any(array_slice($segments, 1), static fn(LayoutRun $segment): bool => AmountText::isNumberWithoutLetters($segment->text))) {
+            return false;
+        }
+
+        $nextRow = $following?->line;
+        $rowPitch = $nextRow !== null && $following->pageIndex === $current->pageIndex && count(TableLine::segmentsOf($nextRow)) >= 2
+            ? max($this->pitches->pitchFor($current), $nextRow->top - $row->top)
+            : $this->pitches->pitchFor($current);
+
+        // The line may carry more on its right (a legend): its first segment is the label.
+        return WrappedLabel::isBelowItsRow($segments[0], TableLine::row(0, $previous), $line->top - $row->top, $rowPitch);
     }
 
     private static function isRowOfColumnHeadings(LayoutLine $line): bool
