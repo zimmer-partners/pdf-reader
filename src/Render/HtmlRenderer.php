@@ -10,7 +10,6 @@ use PdfReader\Document\CellAlignment;
 use PdfReader\Document\Document;
 use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
-use PdfReader\Document\PageMarks;
 use PdfReader\Document\TextBlock;
 use PdfReader\Document\TocEntry;
 use PdfReader\Layout\NumericShare;
@@ -45,63 +44,43 @@ final readonly class HtmlRenderer implements Renderer
 
     public function renderDocument(Document $document): string
     {
-        // The footnotes by their number; of two with the same number (a damaged cache file) the first wins, so ids stay unique.
-        $footnotes = [];
-        $footnoteLabels = [];
-        foreach ($document->blocks as $block) {
-            if ($block->kind === BlockKind::Footnote && !isset($footnoteLabels[(int) $block->number])) {
-                $footnotes[] = $block;
-                $footnoteLabels[(int) $block->number] = (string) $block->marker;
-            }
-        }
+        $footnotes = FootnoteIndex::byNumber($document->blocks);
+        $footnoteLabels = array_map(static fn(TextBlock $footnote): string => (string) $footnote->marker, $footnotes);
         $formatter = new InlineTextFormatter($this->classPrefix, $footnoteLabels);
 
-        $blocks = '';
-        $listItems = [];
-        // The rendered level of the latest heading (1 = h2), 0 before the first one.
-        $headingLevel = 0;
+        $html = '';
+        $outline = new HeadingOutline(0);
         // The number of the latest table, so that every table region has a name of its own.
         $tableNumber = 0;
-
         // Consecutive quoted blocks (paragraphs and list items) stand in one <blockquote>.
         $isInsideAQuote = false;
-        $pageMarks = PageMarks::of($document->blocks);
 
-        foreach ($document->blocks as $position => $block) {
-            if ($block->quoted !== $isInsideAQuote) {
-                $blocks .= $this->renderList($listItems, $formatter) . ($block->quoted ? '<blockquote>' : '</blockquote>');
-                $listItems = [];
-                $isInsideAQuote = $block->quoted;
+        foreach (BlockGroups::of($document->blocks, true) as $group) {
+            if ($group->isQuoted !== $isInsideAQuote) {
+                $html .= $group->isQuoted ? '<blockquote>' : '</blockquote>';
+                $isInsideAQuote = $group->isQuoted;
             }
 
-            // The page mark of a list item stands before its list, which is written when the list ends.
-            $pageMark = isset($pageMarks[$position]) ? '<a id="' . Html::escape(PageMarks::anchorOf($pageMarks[$position])) . '"></a>' : '';
+            // The page mark of a list item stands before its list.
+            $html .= implode('', array_map(static fn(string $anchor): string => '<a id="' . Html::escape($anchor) . '"></a>', $group->pageAnchors));
 
-            if ($block->kind === BlockKind::ListItem) {
-                $blocks .= $pageMark;
-                $listItems[] = $block;
+            if ($group->isList) {
+                $html .= $this->renderList($group->blocks, $formatter);
                 continue;
             }
 
-            $blocks .= $this->renderList($listItems, $formatter) . $pageMark;
-            $listItems = [];
+            $block = $group->blocks[0];
 
             if ($block->kind === BlockKind::Footnote) {
                 continue;
             }
 
-            if ($block->kind === BlockKind::Heading) {
-                $headingLevel = min($block->level, $headingLevel + 1);
-            }
-
-            if ($block->kind === BlockKind::Table) {
-                ++$tableNumber;
-            }
-
-            $blocks .= $this->renderTextBlock($block, $headingLevel, $tableNumber, $formatter);
+            $tableNumber += $block->kind === BlockKind::Table ? 1 : 0;
+            $headingLevel = $block->kind === BlockKind::Heading ? $outline->levelOf($block) : 0;
+            $html .= $this->renderTextBlock($block, $headingLevel, $tableNumber, $formatter);
         }
 
-        return $blocks . $this->renderList($listItems, $formatter) . ($isInsideAQuote ? '</blockquote>' : '') . $this->renderFootnotes($footnotes, $formatter);
+        return $html . ($isInsideAQuote ? '</blockquote>' : '') . $this->renderFootnotes(array_values($footnotes), $formatter);
     }
 
     /**
