@@ -37,3 +37,4 @@ bl-p83-eigenkapital	bl-afp-2027-2030	83	1	Ruled grid without rules between the r
 bl-p71-mittelfristiger-ausgleich	bl-afp-2027-2030	71	2	Header band of two rows (kind of column over the year), a total row whose value stands under the first columns only (partial grid)
 bl-p255-fahrzeugwesen	bl-afp-2027-2030	255	1	Indicator codes in front of the labels, margin references in the last column, a label over two lines, shaded budget column
 bl-p168-indikatoren-soziales	bl-afp-2027-2030	168	1	Indicator codes, margin references of which two rows share the number 5 and one has none, ligature "fi" printed (the PDF loses it in "Mitfinanzierte")
+bs-p337-hochbauten	bs-budget-2027	337	2	Titles over several columns inside one drawn cell (two lines of "noch nicht ausgeschöpft", "Finanzrechtlicher Status" over two split columns), 47 rows, codes in the first column
