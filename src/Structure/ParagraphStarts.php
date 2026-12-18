@@ -19,6 +19,8 @@ use PdfReader\Layout\LayoutLine;
  */
 final class ParagraphStarts
 {
+    /** A number of one or two digits and a capital letter at the start of a line: a numbered note or item. */
+    private const NUMBER_START_PATTERN = '/^(\d{1,2}) \p{Lu}/u';
     private const BULLET_START_PATTERN = '/^(?:[a-z]\)|[•–-])\s+\S/u';
     private const NUMERAL_START_PATTERN = '/^\d{1,2}[.)]\s+\S/u';
     private const SHORT_LINE_SHARE_OF_USUAL_WIDTH = 0.85;
@@ -56,6 +58,7 @@ final class ParagraphStarts
         $previous = null;
         $paragraphLeft = 0.0;
         $paragraphStyleKey = '';
+        $paragraphNumber = null;
 
         foreach ($items as $position => $item) {
             $line = $item->line;
@@ -66,10 +69,11 @@ final class ParagraphStarts
             }
 
             if ($previous === null || isset($forcedStarts[$position]) || $previous->quoted !== $item->quoted
-                || $this->startsAfter($previous, $item, $paragraphLeft, $paragraphStyleKey)) {
+                || $this->startsAfter($previous, $item, $paragraphLeft, $paragraphStyleKey, $paragraphNumber)) {
                 $starts[$position] = true;
                 $paragraphLeft = $line->left;
                 $paragraphStyleKey = $line->styleKey();
+                $paragraphNumber = preg_match(self::NUMBER_START_PATTERN, $line->text, $matches) === 1 ? (int) $matches[1] : null;
             }
 
             $previous = $item;
@@ -103,7 +107,7 @@ final class ParagraphStarts
         return $usual;
     }
 
-    private function startsAfter(FlowItem $previous, FlowItem $current, float $paragraphLeft, string $paragraphStyleKey): bool
+    private function startsAfter(FlowItem $previous, FlowItem $current, float $paragraphLeft, string $paragraphStyleKey, ?int $paragraphNumber): bool
     {
         $before = $previous->line;
         $line = $current->line;
@@ -112,6 +116,12 @@ final class ParagraphStarts
         $endsSentence = SentenceEnd::isAt($before->text);
 
         if (preg_match(self::BULLET_START_PATTERN, $line->text) === 1) {
+            return true;
+        }
+
+        // The next number of a series of notes ("4 Rahmenausgabe ...", then "5 Rahmenausgabe ...") starts its own paragraph,
+        // though the note before it ends without a full stop: chance does not number two paragraphs one after the other.
+        if ($paragraphNumber !== null && preg_match(self::NUMBER_START_PATTERN, $line->text, $matches) === 1 && (int) $matches[1] === $paragraphNumber + 1) {
             return true;
         }
 

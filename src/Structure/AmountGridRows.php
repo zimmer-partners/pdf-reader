@@ -105,7 +105,13 @@ final readonly class AmountGridRows
             }
         }
 
-        return array_map(static fn(array $table): array => array_diff_key($table, ['grid' => true]), $tables);
+        return array_map(static fn(array $table): array => [
+            'first' => $table['first'],
+            'last' => $table['last'],
+            'lines' => $table['lines'],
+            'cells' => $table['cells'],
+            'headerRows' => $table['headerRows'],
+        ], $tables);
     }
 
     /**

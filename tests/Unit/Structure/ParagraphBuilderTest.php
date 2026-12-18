@@ -48,6 +48,29 @@ final class ParagraphBuilderTest extends TestCase
         yield 'after a hyphenated word' => ['Der Regierungsrat regelt in einer Verord-', "\u{E000}1\u{E001} nung das Weitere"];
     }
 
+    public function testTheNextNumberOfASeriesOfNotesStartsAParagraphWithoutAFullStop(): void
+    {
+        // bs-budget 2027 p354: the notes 4 to 9 stand one under the other and only the last ones end in a full stop.
+        $result = $this->build([
+            $this->full('3 Betragsperiode ab Juli 2023.', 200.0),
+            $this->full('4 Rahmenausgabenbewilligung 2023-2026/2029', 214.0),
+            $this->full('5 Rahmenausgabenbewilligung 2027-2030/2033', 228.0),
+            $this->full('6 Beitragssumme netto (inkl. Beitrag BL)', 242.0),
+        ]);
+
+        self::assertSame(['3 Betragsperiode ab Juli 2023.', '4 Rahmenausgabenbewilligung 2023-2026/2029', '5 Rahmenausgabenbewilligung 2027-2030/2033', '6 Beitragssumme netto (inkl. Beitrag BL)'], $this->paragraphs($result));
+    }
+
+    public function testANumberThatDoesNotFollowTheNumberOfTheParagraphStartsNothing(): void
+    {
+        $result = $this->build([
+            $this->full('Die Gemeinde zählt im Alter von', 200.0),
+            $this->full('3 Jahren schon viele Kinder', 214.0),
+        ]);
+
+        self::assertCount(1, $this->paragraphs($result));
+    }
+
     public function testABlankLineBetweenTwoLinesStartsANewParagraph(): void
     {
         $result = $this->build([
