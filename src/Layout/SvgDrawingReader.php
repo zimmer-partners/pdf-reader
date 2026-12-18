@@ -590,7 +590,7 @@ final class SvgDrawingReader
     }
 
     /**
-     * @return ?list<float> red, green and blue from 0 to 1; null for a paint that is no plain colour
+     * @return ?non-empty-list<float> red, green and blue from 0 to 1; null for a paint that is no plain colour
      */
     private function colourChannels(string $paint): ?array
     {

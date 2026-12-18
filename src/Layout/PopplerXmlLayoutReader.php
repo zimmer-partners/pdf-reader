@@ -504,7 +504,7 @@ final class PopplerXmlLayoutReader
             $previous = $fragment;
         }
 
-        $dominantStyle = (string) array_search(max($characterCountByStyle), $characterCountByStyle, true);
+        $dominantStyle = $this->dominantStyleOf($characterCountByStyle, $mainFragment);
         [$fontSize, $bold] = explode('|', $dominantStyle);
         $layoutRuns = array_map(
             fn(array $run): LayoutRun => new LayoutRun($run['text'], $run['left'], $run['right'], $run['bold'], $run['italic'], $run['isMarginReference'], EmphasisPart::mergedIfStyled($run['parts']), $this->mostFrequentSizeOf($run['charactersBySize'])),
@@ -574,22 +574,53 @@ final class PopplerXmlLayoutReader
     }
 
     /**
+     * The style (size and weight) with the most characters; the first one wins a tie. A row of nothing but markers has
+     * no counts, its main fragment gives the style.
+     *
+     * @param array<string, int> $characterCountByStyle
+     */
+    private function dominantStyleOf(array $characterCountByStyle, TextFragment $mainFragment): string
+    {
+        $dominantStyle = $this->styleKeyOf($mainFragment);
+        $mostCharacters = -1;
+
+        foreach ($characterCountByStyle as $style => $characters) {
+            if ($characters > $mostCharacters) {
+                $mostCharacters = $characters;
+                $dominantStyle = (string) $style;
+            }
+        }
+
+        return $dominantStyle;
+    }
+
+    /**
      * The first fragment of the height that carries the most characters of the row: the running text, not a marker.
      *
      * @param non-empty-list<TextFragment> $row
      */
     private function fragmentOfTheMainHeight(array $row): TextFragment
     {
-        $charactersByHeight = [];
-        $firstFragmentByHeight = [];
+        $byHeight = [];
 
         foreach ($row as $fragment) {
             $heightKey = (string) $fragment->height;
-            $charactersByHeight[$heightKey] = ($charactersByHeight[$heightKey] ?? 0) + mb_strlen($fragment->text);
-            $firstFragmentByHeight[$heightKey] ??= $fragment;
+            $byHeight[$heightKey] ??= ['characters' => 0, 'first' => $fragment];
+            $byHeight[$heightKey]['characters'] += mb_strlen($fragment->text);
         }
 
-        return $firstFragmentByHeight[(string) array_search(max($charactersByHeight), $charactersByHeight, true)];
+        $mainFragment = $row[0];
+        $mostCharacters = -1;
+
+        // The first height with the most characters wins a tie.
+        foreach ($byHeight as $height) {
+            if ($height['characters'] > $mostCharacters) {
+                $mostCharacters = $height['characters'];
+                $mainFragment = $height['first'];
+            }
+        }
+
+        return $mainFragment;
     }
 
     /**
