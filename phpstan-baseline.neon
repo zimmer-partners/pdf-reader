@@ -7,40 +7,10 @@ parameters:
 			path: src/Corpus/BlockLineFormatter.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>text" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: src/Structure/GraphicRegionFilter.php
-
-		-
 			message: '#^Parameter \#2 \$indexes of method PdfReader\\Structure\\HeadingDetector\:\:joinedText\(\) expects non\-empty\-list\<int\>, list\<int\> given\.$#'
 			identifier: argument.type
 			count: 1
 			path: src/Structure/HeadingDetector.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>text" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Structure/HeadingDetector.php
-
-		-
-			message: '#^Method PdfReader\\Structure\\LinePitches\:\:isABlankLineApart\(\) invoked with 3 parameters, 2 required\.$#'
-			identifier: arguments.count
-			count: 3
-			path: src/Structure/ListDetector.php
-
-		-
-			message: '#^Method PdfReader\\Structure\\ParagraphBuilder\:\:closeParagraph\(\) never assigns string to &\$paragraph so it can be removed from the by\-ref type\.$#'
-			identifier: parameterByRef.unusedType
-			count: 1
-			path: src/Structure/ParagraphBuilder.php
-
-		-
-			message: '#^Parameter \#1 \$array \(list\<PdfReader\\Structure\\FlowItem\>\) of array_values is already a list, call has no effect\.$#'
-			identifier: arrayValues.list
-			count: 1
-			path: src/Structure/StructureDraft.php
 
 		-
 			message: '#^Method PdfReader\\Structure\\TableBuilder\:\:rows\(\) should return non\-empty\-list\<PdfReader\\Document\\TableRow\> but returns list\<PdfReader\\Document\\TableRow\>\.$#'
@@ -73,12 +43,6 @@ parameters:
 			path: src/Structure/TableOfContentsDetector.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>left" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: src/Structure/TableOfContentsDetector.php
-
-		-
 			message: '#^Method PdfReader\\Structure\\TextReflower\:\:removeRunningHeadersAndFooters\(\) should return list\<list\<string\>\> but returns non\-empty\-list\<array\<int\<0, max\>, string\>\>\.$#'
 			identifier: return.type
 			count: 1
@@ -96,8 +60,3 @@ parameters:
 			count: 1
 			path: src/Structure/TextReflower.php
 
-		-
-			message: '#^Parameter \#1 \$items of method PdfReader\\Structure\\StructureDraft\:\:withItems\(\) expects list\<PdfReader\\Structure\\FlowItem\>, array\<int\<0, max\>, PdfReader\\Structure\\FlowItem\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Structure/TitleExtractor.php

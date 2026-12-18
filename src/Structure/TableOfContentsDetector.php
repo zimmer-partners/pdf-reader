@@ -146,7 +146,7 @@ final class TableOfContentsDetector implements OrderedStage
         $previousWasWrappedStart = false;
         foreach ($run as $item) {
             if (!$previousWasWrappedStart) {
-                $lefts[] = $item->line?->left ?? 0.0;
+                $lefts[] = $item->line->left ?? 0.0;
             }
             $previousWasWrappedStart = !$this->printedContents->isEntry($item);
         }

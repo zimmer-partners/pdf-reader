@@ -84,6 +84,7 @@ final class ParagraphBuilder implements OrderedStage
 
     /**
      * @param list<FlowItem> $items
+     * @param-out null       $paragraph the paragraph is written out and the text for the next one starts empty
      */
     private function closeParagraph(array &$items, ?string &$paragraph, int $pageIndex, ?int $printedPage, bool $isQuoted): void
     {

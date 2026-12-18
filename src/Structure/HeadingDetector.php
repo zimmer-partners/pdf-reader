@@ -443,7 +443,7 @@ final class HeadingDetector implements OrderedStage
      */
     private function breaksOffInRunningText(StructureDraft $draft, int $index): bool
     {
-        $text = $draft->items[$index]->line?->text ?? '';
+        $text = $draft->items[$index]->line->text ?? '';
 
         return preg_match(self::HYPHENATED_END_PATTERN, $text) === 1
             && !(isset($draft->items[$index + 1]) && $this->continuesHeading($draft, [$index], $index + 1));
@@ -684,7 +684,7 @@ final class HeadingDetector implements OrderedStage
     {
         $text = null;
         foreach ($indexes as $index) {
-            $lineText = $draft->items[$index]->line?->text ?? '';
+            $lineText = $draft->items[$index]->line->text ?? '';
             $text = $text === null ? $lineText : $this->lineJoiner->join($text, $lineText);
         }
 

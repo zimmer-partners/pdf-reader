@@ -216,7 +216,7 @@ final class GraphicRegionFilter
                 continue;
             }
 
-            $pageCharacters += mb_strlen($item->line?->text ?? $item->block?->readableText() ?? '');
+            $pageCharacters += mb_strlen($item->line->text ?? $item->block?->readableText() ?? '');
 
             if ($item->line === null || !self::holdsLine($region, $item->line, $bodyFontSize)) {
                 continue;
