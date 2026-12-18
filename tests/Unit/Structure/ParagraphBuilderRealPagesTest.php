@@ -76,6 +76,16 @@ final class ParagraphBuilderRealPagesTest extends TestCase
         self::assertNotEmpty(array_filter($texts, static fn(string $text): bool => str_starts_with($text, '2 Bei Vorliegen besonderer Umstände')));
     }
 
+    public function testTheLastEntryOfAListOfContentsDoesNotRunOverAPageBreakIntoTheTextOfTheNextPage(): void
+    {
+        // bs-budget-2027, PDF pages 94 to 98: the box "INHALT" of the BVD chapter ends page 96 with "BVD  Öffentlicher Verkehr (Globalbudget)  122"
+        // (code, name and page number far apart, no sentence end), the preface begins page 97.
+        $texts = $this->textsOf('bs-budget-2027-p94-p98', 'margin-glosses');
+
+        self::assertNotEmpty(array_filter($texts, static fn(string $text): bool => str_starts_with($text, 'BVD Öffentlicher Verkehr (Globalbudget) 122') && !str_contains($text, 'Im Juni')));
+        self::assertEmpty(array_filter($texts, static fn(string $text): bool => str_contains($text, '122 Im Juni') || str_contains($text, '122 3.3 Bau')));
+    }
+
     /**
      * @return list<string> the texts of the blocks
      */

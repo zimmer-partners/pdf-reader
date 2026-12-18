@@ -263,6 +263,22 @@ final class MarginGlossGuardsTest extends TestCase
         self::assertSame(2, $this->countNotes($this->extract($layout)));
     }
 
+    public function testAPageTakesTheEdgesOfTheNearestPageThatAgreesNotOfTheNearestOneThatHasEdges(): void
+    {
+        // Page 3 (few long runs, 664) has pages 1 and 5 at the same distance: page 1 is set to 600 (a table page), page 5 to 664.
+        // The edges of page 1 do not agree, so those of page 5 are taken (bs-budget-2027 PDF page 96 beside page 94 and 98).
+        $glossed = [0 => [['Erste Notiz', 692.0, 780.0]], 2 => [['Zweite Notiz', 692.0, 780.0]]];
+        $layout = LayoutBuilder::layout([
+            $this->pageOf($this->page([], 10), 600.0),
+            $this->pageOf($this->page([], 10), 600.0),
+            $this->pageOf($this->page($glossed, 3), 664.0),
+            $this->pageOf($this->page([], 10), 600.0),
+            $this->pageOf($this->page([], 10), 664.0),
+        ]);
+
+        self::assertSame(2, $this->countNotes($this->extract($layout)));
+    }
+
     public function testAGlossFarFromTheEdgeIsAChartLabel(): void
     {
         $near = $this->page([0 => [['Gleich daneben', 820.0, 900.0]], 4 => [['Auch daneben', 820.0, 900.0]]], 12);

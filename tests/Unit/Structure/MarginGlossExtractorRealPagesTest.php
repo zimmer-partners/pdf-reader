@@ -128,6 +128,13 @@ final class MarginGlossExtractorRealPagesTest extends TestCase
         ], $this->notesOf($this->blocksOf('bs-budget-2027-p183-p184')));
     }
 
+    public function testAChapterOpeningPageTakesTheEdgesOfThePageThatAgreesNotOfTheNearestOneWithEdges(): void
+    {
+        // bs-budget-2027, PDF pages 94 to 98: page 96 (the lead of the BVD chapter, seven long runs) has the table page 94 and the
+        // page 98 at the same distance; page 94 is set to other edges, so those of page 98 are taken and the gloss of the lead is a note.
+        self::assertContains('Bau-und Verkehrsdepartement www.bs.ch/bvd', $this->notesOf($this->blocksOf('bs-budget-2027-p94-p98')));
+    }
+
     public function testTheTagsOfTheLeftMarginFarFromTheTextAreNotesWhereOthersOfThePageWrap(): void
     {
         $tagsOf331 = $this->notesOf($this->blocksOf('bs-budget-2027-p331'));

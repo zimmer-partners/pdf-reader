@@ -8,7 +8,7 @@ namespace PdfReader\Structure;
  * The left and the right edge of the body text of a page: the outermost edges of its long runs. A page with fewer than
  * eight long runs (a page that is mostly a table, a chapter end) has no edges of its own. If it has at least three, and
  * their outer edges agree with the edges of the nearest page of the same parity within four pages (else of one of the
- * pages next to it), it takes those: the pages of a bound report are set alike, the left and the right pages are
+ * pages next to it) that agrees, it takes those: the pages of a bound report are set alike, the left and the right pages are
  * mirrored. A page whose few long runs do not agree is another kind of page (a list of persons in four columns) and
  * has none.
  *
@@ -45,9 +45,9 @@ final readonly class BodyEdges
 
         $all = $own;
         foreach ($extents as $pageIndex => $extent) {
-            $borrowed = isset($own[$pageIndex]) || $extent['count'] < self::MIN_LONG_RUNS_TO_BORROW_EDGES ? null : self::findOfNearestPage($own, $pageIndex);
+            $borrowed = isset($own[$pageIndex]) || $extent['count'] < self::MIN_LONG_RUNS_TO_BORROW_EDGES ? null : self::findOfNearestPageThatAgrees($own, $pageIndex, $extent['left'], $extent['right']);
 
-            if ($borrowed !== null && abs($borrowed->left - $extent['left']) <= self::BORROWED_EDGE_TOLERANCE_PIXELS && abs($borrowed->right - $extent['right']) <= self::BORROWED_EDGE_TOLERANCE_PIXELS) {
+            if ($borrowed !== null) {
                 $all[$pageIndex] = $borrowed;
             }
         }
@@ -81,15 +81,18 @@ final readonly class BodyEdges
     }
 
     /**
+     * The edges of the nearest page that has edges of its own and agrees with the few long runs of this page: a page on one
+     * side of the same distance can be a page of another kind (a table page), so the page on the other side is looked at, too.
+     *
      * @param array<int, self> $own the pages that have edges of their own
      */
-    private static function findOfNearestPage(array $own, int $pageIndex): ?self
+    private static function findOfNearestPageThatAgrees(array $own, int $pageIndex, float $left, float $right): ?self
     {
         foreach (self::DISTANCES_TO_BORROW_FROM as $distance) {
-            $found = $own[$pageIndex - $distance] ?? $own[$pageIndex + $distance] ?? null;
-
-            if ($found !== null) {
-                return $found;
+            foreach ([$own[$pageIndex - $distance] ?? null, $own[$pageIndex + $distance] ?? null] as $found) {
+                if ($found !== null && abs($found->left - $left) <= self::BORROWED_EDGE_TOLERANCE_PIXELS && abs($found->right - $right) <= self::BORROWED_EDGE_TOLERANCE_PIXELS) {
+                    return $found;
+                }
             }
         }
 

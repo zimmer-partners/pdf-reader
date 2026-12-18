@@ -26,6 +26,8 @@ final class ParagraphStarts
     private const SHORT_LINE_SHARE_OF_USUAL_WIDTH = 0.85;
     private const USUAL_WIDTH_PERCENTILE = 0.9;
     private const COLUMN_GAP_IN_FONT_SIZES = 3.0;
+    private const MIN_RUNS_OF_A_ROW_WITH_A_NUMBER = 3;
+    private const NUMBER_RUN_PATTERN = '/^\d+$/u';
     private const HYPHENATED_END_PATTERN = '/\p{L}-$/u';
 
     /**
@@ -132,6 +134,11 @@ final class ParagraphStarts
             return true;
         }
 
+        // An entry of a list of contents ("BVD-661   Mobilität   119") is complete with its number; the next line is another entry or text.
+        if (self::isARowEndingInANumber($before)) {
+            return true;
+        }
+
         if ($previous->pageIndex !== $current->pageIndex) {
             return $endsSentence || !in_array($line->styleKey(), [$before->styleKey(), $paragraph->styleKey], true);
         }
@@ -166,6 +173,17 @@ final class ParagraphStarts
         $usualWidth = $this->usualWidths[$below->pageIndex] ?? 0.0;
 
         return $usualWidth > 0.0 && $line->width() < self::SHORT_LINE_SHARE_OF_USUAL_WIDTH * $usualWidth;
+    }
+
+    /**
+     * Whether the line is cut into at least three runs, far apart, and ends in a run that is only a number: code, name and page
+     * number of an entry. A sentence has no such gaps, and justified text has no gap that wide.
+     */
+    private static function isARowEndingInANumber(LayoutLine $line): bool
+    {
+        return count($line->runs) >= self::MIN_RUNS_OF_A_ROW_WITH_A_NUMBER
+            && $line->largestGapBetweenRuns() > self::COLUMN_GAP_IN_FONT_SIZES * $line->fontSize
+            && preg_match(self::NUMBER_RUN_PATTERN, trim($line->runs[array_key_last($line->runs)]->text)) === 1;
     }
 
     private static function isRowOfColumnHeadings(LayoutLine $line): bool
