@@ -288,6 +288,8 @@ It looks only at regular files named like entries (64 hex characters and `.json`
 
 ## Upgrading from 4.3.0
 
+Release 4.4.1 changes the reading again (profile version 33, cache format 38): a contents box with entries that end in a page number is one paragraph per entry. Cache entries of 4.4.0 are misses.
+
 Release 4.4.0 is a minor release: the public API only grows (checked by `tests/Unit/PublicApiTest.php` and by comparing the signatures of all non-`@internal` classes of 4.3.0 and 4.4.0 with reflection: nothing is removed or changed, new parameters are optional). `Document::SCHEMA_VERSION` stays 2. The standard profile version is `32` (4.3.0: `27`) and `CacheKey::FORMAT_VERSION` is 37 (4.3.0: 32).
 
 **Cache.** Every cache entry written by 4.3.0 or earlier is a miss now and is deleted when it is looked up: entries carry a clear text header (see "Cache and purging"), and the profile version changed anyway. Nothing breaks; documents are parsed again once. A project that keeps entries of its own profile versions can clean the directory in one pass with `CachePurger`.
