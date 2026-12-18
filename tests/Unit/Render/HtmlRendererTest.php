@@ -871,6 +871,17 @@ final class HtmlRendererTest extends TestCase
     /**
      * @param list<TextBlock> $blocks
      */
+    public function testAHeadingWithoutTextIsNotWrittenAndCountsForNoLevel(): void
+    {
+        $html = $this->renderBlocks([
+            TextBlock::heading('A', 1, null),
+            TextBlock::heading("  \n ", 2, 'leer'),
+            TextBlock::heading('B', 3, null),
+        ]);
+
+        self::assertSame('<h2>A</h2><h3>B</h3>', $html);
+    }
+
     public function testAFootnoteBetweenBlocksSplitsNeitherAListNorAQuote(): void
     {
         $html = $this->renderBlocks([

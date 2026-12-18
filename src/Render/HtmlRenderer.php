@@ -79,6 +79,10 @@ final readonly class HtmlRenderer implements Renderer
             $html .= $this->buildPageAnchors($group);
             $block = $group->blocks[0];
 
+            if ($block->kind === BlockKind::Heading && PlainHeadingText::of($block->text) === '') {
+                continue;
+            }
+
             $tableNumber += $block->kind === BlockKind::Table ? 1 : 0;
             $html .= $group->isList
                 ? $this->listWriter->buildNestedListsOfItems($group->blocks, $formatter)
