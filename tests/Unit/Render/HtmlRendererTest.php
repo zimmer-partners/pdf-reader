@@ -426,14 +426,17 @@ final class HtmlRendererTest extends TestCase
         );
     }
 
-    public function testAHeaderOverSeveralColumnsStaysUnaligned(): void
+    public function testAHeaderOverSeveralColumnsStaysUnalignedAndALaterColumnKeepsItsOwnKind(): void
     {
         $html = $this->renderDocumentOf(new TextBlock(BlockKind::Table, '', rows: [
-            new TableRow([new TableCell('Ansatz'), new TableCell('Ausblick', colspan: 2), new TableCell('')], header: true),
-            new TableRow([new TableCell('Personal'), new TableCell('7.1', CellAlignment::Right), new TableCell('7.2', CellAlignment::Right)]),
-        ], rowHeaderColumn: 0, columnKinds: [ColumnKind::Text, ColumnKind::Amount, ColumnKind::Amount]));
+            new TableRow([new TableCell('Ansatz'), new TableCell('Ausblick', colspan: 2), new TableCell(''), new TableCell('Anteil')], header: true),
+            new TableRow([new TableCell('Personal'), new TableCell('7.1', CellAlignment::Right), new TableCell('7.2', CellAlignment::Right), new TableCell('5 %', CellAlignment::Right)]),
+        ], rowHeaderColumn: 0, columnKinds: [ColumnKind::Text, ColumnKind::Amount, ColumnKind::Amount, ColumnKind::Percent]));
 
-        self::assertStringContainsString('<th scope="colgroup" colspan="2">Ausblick</th>', $html);
+        self::assertStringContainsString(
+            '<thead><tr><th scope="col">Ansatz</th><th scope="colgroup" colspan="2">Ausblick</th><th scope="col" class="cell-right">Anteil</th></tr></thead>',
+            $html,
+        );
     }
 
     public function testATableWithoutHeaderRowHasNoHead(): void
