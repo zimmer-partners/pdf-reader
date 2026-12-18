@@ -76,7 +76,7 @@ final readonly class StructureDraft
     }
 
     /**
-     * @param list<FlowItem> $items
+     * @param array<int, FlowItem> $items a stage may pass an array with holes (after an unset); the draft keeps a list
      */
     public function withItems(array $items): self
     {
