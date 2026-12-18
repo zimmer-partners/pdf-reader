@@ -7,7 +7,6 @@ namespace PdfReader\Render;
 use LogicException;
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\Document;
-use PdfReader\Document\FootnoteMarker;
 use PdfReader\Document\TextBlock;
 use PdfReader\Document\TocEntry;
 
@@ -76,7 +75,7 @@ final readonly class MarkdownRenderer implements Renderer
 
             $block = $group->blocks[0];
 
-            if ($block->kind === BlockKind::Heading && $this->buildPlainHeadingText($block->text) === '') {
+            if ($block->kind === BlockKind::Heading && PlainHeadingText::of($block->text) === '') {
                 $chunks[] = ['', false];
                 continue;
             }
@@ -126,7 +125,7 @@ final readonly class MarkdownRenderer implements Renderer
      */
     private function renderHeading(string $text, int $headingLevel): string
     {
-        return str_repeat('#', $headingLevel) . ' ' . MarkdownText::escape($this->buildPlainHeadingText($text));
+        return str_repeat('#', $headingLevel) . ' ' . MarkdownText::escape(PlainHeadingText::of($text));
     }
 
     /**
@@ -148,7 +147,7 @@ final readonly class MarkdownRenderer implements Renderer
                 continue;
             }
 
-            $slug = $slugger->buildSlug($this->buildPlainHeadingText($block->text));
+            $slug = $slugger->buildSlug(PlainHeadingText::of($block->text));
 
             if ($block->anchor !== null && $slug !== '') {
                 $slugsByAnchor += [$block->anchor => $slug];
@@ -166,7 +165,7 @@ final readonly class MarkdownRenderer implements Renderer
      */
     private function renderTableOfContents(TextBlock $block, array $slugsByAnchor): string
     {
-        $title = $this->buildPlainHeadingText($block->text);
+        $title = PlainHeadingText::of($block->text);
         $lines = $title === '' ? [] : ['**' . MarkdownText::escape($title) . '**', ''];
 
         $nesting = ListNesting::none();
@@ -184,7 +183,7 @@ final readonly class MarkdownRenderer implements Renderer
      */
     private function renderTableOfContentsEntry(TocEntry $entry, array $slugsByAnchor): string
     {
-        $escapedTitle = MarkdownText::escape($this->buildPlainHeadingText($entry->title));
+        $escapedTitle = MarkdownText::escape(PlainHeadingText::of($entry->title));
 
         if ($entry->anchor === null) {
             return MarkdownText::protectLineStarts($escapedTitle);
@@ -193,16 +192,6 @@ final readonly class MarkdownRenderer implements Renderer
         $slugOfFoundHeading = $slugsByAnchor[$entry->anchor] ?? null;
 
         return $slugOfFoundHeading === null ? MarkdownText::protectLineStarts($escapedTitle) : '[' . $escapedTitle . '](#' . $slugOfFoundHeading . ')';
-    }
-
-    /**
-     * A heading is one line of plain text: runs of white space (and line breaks) become one space, footnote markers go.
-     */
-    private function buildPlainHeadingText(string $text): string
-    {
-        $withoutMarkers = FootnoteMarker::withoutLoneCharacters(FootnoteMarker::strip($text));
-
-        return trim((string) preg_replace('/\s+/u', ' ', $withoutMarkers));
     }
 
     /**
