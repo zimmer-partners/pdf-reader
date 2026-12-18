@@ -238,7 +238,7 @@ final class ParagraphBuilderTest extends TestCase
         // Three runs and a number at the end, but no gap of three font sizes: a sentence with a few fonts ("Seite 12").
         $result = $this->build([
             LayoutBuilder::lineWithRuns([['Ein Satz mit', 94.0, 200.0], ['verschiedenen', 204.0, 300.0, true], ['Schriften auf Seite', 304.0, 700.0], ['12', 704.0, 716.0]], 200.0),
-            LayoutBuilder::lineWithRuns([['und er geht weiter', 94.0, 330.0]], 219.0),
+            LayoutBuilder::lineWithRuns([['und er geht weiter', 140.0, 380.0]], 219.0),
         ]);
 
         self::assertCount(1, $this->paragraphs($result));
