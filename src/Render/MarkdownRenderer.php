@@ -6,12 +6,8 @@ namespace PdfReader\Render;
 
 use LogicException;
 use PdfReader\Document\BlockKind;
-use PdfReader\Document\CellAlignment;
 use PdfReader\Document\Document;
 use PdfReader\Document\FootnoteMarker;
-use PdfReader\Document\InlineSpan;
-use PdfReader\Document\TableCell;
-use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
 use PdfReader\Document\TocEntry;
 
@@ -25,27 +21,18 @@ final readonly class MarkdownRenderer implements Renderer
     /** Markdown needs this much indentation for a paragraph to stay inside a footnote definition. */
     private const FOOTNOTE_CONTINUATION_INDENTATION = '    ';
 
-    private const NO_BREAK_SPACE = "\u{00A0}";
+    private MarkdownListWriter $listWriter;
 
-    /** Markdown has no indentation inside a table cell, so a label is indented by no-break spaces. */
-    private const NO_BREAK_SPACES_PER_INDENT_LEVEL = 2;
-
-    private const LEFT_ALIGNED_DELIMITER = ' --- ';
-    private const RIGHT_ALIGNED_DELIMITER = ' ---: ';
-    private const EMPTY_HEADER_CELL = '   ';
-
-    /** White space of every kind, also the no-break space, at the start or the end of a text. */
-    private const OUTER_WHITE_SPACE_PATTERN = '/^[\s\p{Z}]+|[\s\p{Z}]+$/u';
+    private MarkdownTableWriter $tableWriter;
 
     /**
      * @param ?string $pdfUrl the address of the original PDF (empty counts as none); hints at figures and graphics link to its pages
      */
-    private MarkdownListWriter $listWriter;
-
     public function __construct(
         private ?string $pdfUrl = null,
     ) {
         $this->listWriter = new MarkdownListWriter();
+        $this->tableWriter = new MarkdownTableWriter();
     }
 
     public function renderDocument(Document $document): string
@@ -111,7 +98,7 @@ final readonly class MarkdownRenderer implements Renderer
             BlockKind::Custom => $block->customKind === TextBlock::MARGIN_NOTE ? $this->renderMarginNote($formatter->format($block->text, $block->spans)) : $formatter->format($block->text, $block->spans),
             BlockKind::FigureHint, BlockKind::GraphicHint => $this->renderHint($block),
             BlockKind::TableOfContents => $this->renderTableOfContents($block, $slugsByAnchor),
-            BlockKind::Table => $this->renderTable($block, $formatter),
+            BlockKind::Table => $this->tableWriter->buildTable($block, $formatter),
             BlockKind::ListItem => throw new LogicException('list items are rendered as groups'),
             BlockKind::Footnote => throw new LogicException('footnotes are written as definitions at the end'),
         };
@@ -245,167 +232,6 @@ final readonly class MarkdownRenderer implements Renderer
         }
 
         return implode("\n", $definitions);
-    }
-
-    /**
-     * A GFM table. Its header row is the first row when that is a header row, otherwise an empty one (GFM needs one);
-     * further header rows are written as body rows, because GFM has only one.
-     */
-    private function renderTable(TextBlock $block, MarkdownInlineFormatter $formatter): string
-    {
-        $firstRow = $block->rows[0];
-        $headerRow = $firstRow->header ? $firstRow : null;
-        $bodyRows = $headerRow === null ? $block->rows : array_slice($block->rows, 1);
-
-        $lines = [
-            $headerRow === null ? '|' . str_repeat(self::EMPTY_HEADER_CELL . '|', count($firstRow->cells)) : $this->renderTableRow($headerRow, $formatter),
-            $this->renderDelimiterRow($headerRow, $bodyRows),
-        ];
-
-        foreach ($bodyRows as $row) {
-            $lines[] = $this->renderTableRow($row, $formatter);
-        }
-
-        return implode("\n", $lines);
-    }
-
-    /**
-     * The row below the header: a column is right-aligned when its cells are.
-     *
-     * @param list<TableRow> $bodyRows
-     */
-    private function renderDelimiterRow(?TableRow $headerRow, array $bodyRows): string
-    {
-        $columnCount = count(($headerRow ?? $bodyRows[0])->cells);
-        $delimiters = [];
-
-        foreach (range(0, $columnCount - 1) as $position) {
-            $isRightAligned = $this->decideColumnAlignment($position, $headerRow, $bodyRows) === CellAlignment::Right;
-            $delimiters[] = $isRightAligned ? self::RIGHT_ALIGNED_DELIMITER : self::LEFT_ALIGNED_DELIMITER;
-        }
-
-        return '|' . implode('|', $delimiters) . '|';
-    }
-
-    /**
-     * The alignment of the first non-empty body cell of the column; without body cells the one of the header cell.
-     *
-     * @param list<TableRow> $bodyRows
-     */
-    private function decideColumnAlignment(int $position, ?TableRow $headerRow, array $bodyRows): CellAlignment
-    {
-        foreach ($bodyRows as $row) {
-            if ($this->trimOuterWhiteSpace($row->cells[$position]->text) !== '') {
-                return $row->cells[$position]->alignment;
-            }
-        }
-
-        return $headerRow === null ? CellAlignment::Left : $headerRow->cells[$position]->alignment;
-    }
-
-    private function renderTableRow(TableRow $row, MarkdownInlineFormatter $formatter): string
-    {
-        $cells = array_map(fn(TableCell $cell): string => $this->renderTableCell($cell, $formatter), $row->cells);
-
-        return '| ' . implode(' | ', $cells) . ' |';
-    }
-
-    /**
-     * Line breaks become <br>, bold and italic become emphasis around the trimmed text (nothing for a cell without
-     * visible text), the indent of a label becomes no-break spaces in front of it.
-     */
-    private function renderTableCell(TableCell $cell, MarkdownInlineFormatter $formatter): string
-    {
-        $lines = $this->visibleLinesOfCell($cell);
-
-        if ($lines === []) {
-            return '';
-        }
-
-        $hasSpans = array_filter($lines, static fn(array $line): bool => $line[1] !== []) !== [];
-        $lines = array_map(static fn(array $line): string => $formatter->format($line[0], $line[1]), $lines);
-        $content = implode('<br>', $lines);
-
-        // A text of nothing but placeholder characters has no visible content either; a marker is visible content.
-        if (!$hasSpans && str_replace('<br>', '', $content) === '') {
-            return '';
-        }
-
-        $emphasis = match (true) {
-            $cell->bold && $cell->italic => '***',
-            $cell->bold => '**',
-            $cell->italic => '*',
-            default => '',
-        };
-
-        return str_repeat(self::NO_BREAK_SPACE, self::NO_BREAK_SPACES_PER_INDENT_LEVEL * $cell->indent) . $emphasis . $content . $emphasis;
-    }
-
-    /**
-     * The lines of a cell with the spans that lie in them, each trimmed of outer white space; blank lines before the first
-     * and after the last visible one are dropped.
-     *
-     * @return list<array{string, list<InlineSpan>}>
-     */
-    private function visibleLinesOfCell(TableCell $cell): array
-    {
-        $parts = preg_split('/\r\n|\r|\n/', $cell->text, -1, PREG_SPLIT_OFFSET_CAPTURE);
-        $lines = [];
-
-        foreach ($parts === false ? [] : $parts as [$line, $byteOffset]) {
-            $start = mb_strlen(substr($cell->text, 0, $byteOffset));
-            $end = $start + mb_strlen($line);
-            $inLine = $this->spansWithin($cell->spans, $start, $end);
-            // White space right behind a marker (a zero-width span) belongs to the text: a marker was a character before.
-            $firstKept = $inLine === [] ? PHP_INT_MAX : min(array_map(static fn(InlineSpan $span): int => $span->start, $inLine));
-            $lastKept = $inLine === [] ? 0 : max(array_map(static fn(InlineSpan $span): int => $span->end, $inLine));
-            $skipped = min(preg_match('/^[\s\p{Z}]+/u', $line, $leading) === 1 ? mb_strlen($leading[0]) : 0, $firstKept);
-            $kept = mb_substr($line, $skipped);
-            $trailing = preg_match('/[\s\p{Z}]+$/u', $kept, $tail) === 1 ? mb_strlen($tail[0]) : 0;
-            $keptLength = max(mb_strlen($kept) - $trailing, $lastKept - $skipped);
-            $trimmed = mb_substr($kept, 0, $keptLength);
-            $lines[] = [$trimmed, $this->spansWithin($cell->spans, $start + $skipped, $start + $skipped + $keptLength)];
-        }
-
-        while ($lines !== [] && $lines[0][0] === '' && $lines[0][1] === []) {
-            array_shift($lines);
-        }
-        while ($lines !== [] && $lines[array_key_last($lines)][0] === '' && $lines[array_key_last($lines)][1] === []) {
-            array_pop($lines);
-        }
-
-        return $lines;
-    }
-
-    /**
-     * @param list<InlineSpan> $spans
-     *
-     * @return list<InlineSpan> the spans inside the range, moved so that the range starts at 0
-     */
-    private function spansWithin(array $spans, int $from, int $to): array
-    {
-        $inside = [];
-
-        foreach ($spans as $span) {
-            if ($span->kind->isEmphasis()) {
-                // Emphasis that goes over a line break is written on each of the lines.
-                $start = max($span->start, $from);
-                $end = min($span->end, $to);
-
-                if ($end > $start) {
-                    $inside[] = new InlineSpan($start - $from, $end - $from, $span->kind);
-                }
-            } elseif ($span->start >= $from && $span->end <= $to) {
-                $inside[] = new InlineSpan($span->start - $from, $span->end - $from, $span->kind, $span->target);
-            }
-        }
-
-        return $inside;
-    }
-
-    private function trimOuterWhiteSpace(string $text): string
-    {
-        return (string) preg_replace(self::OUTER_WHITE_SPACE_PATTERN, '', $text);
     }
 
     /**

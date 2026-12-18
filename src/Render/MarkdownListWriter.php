@@ -60,12 +60,10 @@ final readonly class MarkdownListWriter
         return implode("\n", $lines);
     }
 
-
     private function isNumberedMarkerOtherThanOne(string $marker): bool
     {
         return preg_match(self::NUMBERED_MARKER_PATTERN, rtrim($marker)) === 1 && (int) $marker !== 1;
     }
-
 
     /**
      * The first line carries the marker, the others stay inside the item, below the start of its text.
@@ -84,7 +82,6 @@ final readonly class MarkdownListWriter
         return $lines;
     }
 
-
     /**
      * A number with a full stop or parenthesis keeps its number ("2. ", "2) "), every other marker is a bullet ("- "). The
      * sublists are indented by the width of this real marker.
@@ -95,7 +92,6 @@ final readonly class MarkdownListWriter
 
         return preg_match(self::NUMBERED_MARKER_PATTERN, $printedMarker) === 1 ? $printedMarker . ' ' : '- ';
     }
-
 
     /**
      * A marker that is neither a bullet nor a number (a letter) is written as text in front of the item text, so that no
