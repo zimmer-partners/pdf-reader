@@ -9,6 +9,8 @@ declare(strict_types=1);
  *
  *   php tools/render-corpus.php <source root> <corpus directory> <output directory>
  *
+ * A state with the PlainTextRenderer also gets `<id>.txt` (checked against the Markdown by tools/check-plain-text.php).
+ *
  * The source root holds `src/` (for example `git archive 3.1.0 src | tar -x -C <directory>`). The reading is the one of
  * bin/corpus-structure. Document numbers ("23.5123.01") are linked to `/read/<number>`: a state before the spans gets
  * a ReferenceLinker for that, a newer state the same pattern through the conventions of its profile.
@@ -60,6 +62,7 @@ $linker = $hasReferenceLinker ? documentNumberLinker() : null;
 // A state before the spans takes the linker in its renderers, a newer one in the conventions of its profile.
 $htmlRenderer = rendererOf('PdfReader\\Render\\HtmlRenderer', $linker);
 $markdownRenderer = rendererOf('PdfReader\\Render\\MarkdownRenderer', $linker);
+$plainTextRenderer = class_exists('PdfReader\\Render\\PlainTextRenderer') ? new \PdfReader\Render\PlainTextRenderer() : null;
 $profile = $hasReferenceLinker
     ? Profile::standard()
     : Profile::standard(new Conventions(referencePattern: DOCUMENT_NUMBER_PATTERN, referenceUrlTemplate: '/read/{number}'));
@@ -69,13 +72,19 @@ foreach ($store->recordedIds() as $id) {
         $document = structure($store, $id, $profile);
         $html = $htmlRenderer->renderDocument($document);
         $markdown = $markdownRenderer->renderDocument($document);
+        $plainText = $plainTextRenderer?->renderDocument($document);
     } catch (\Throwable $error) {
         $html = 'FAILED: ' . $error::class . ': ' . str_replace(["\r", "\n"], ' ', $error->getMessage()) . "\n";
         $markdown = $html;
+        $plainText = $plainTextRenderer === null ? null : $html;
     }
 
     file_put_contents($outputDirectory . '/' . $id . '.html', $html);
     file_put_contents($outputDirectory . '/' . $id . '.md', $markdown);
+
+    if ($plainText !== null) {
+        file_put_contents($outputDirectory . '/' . $id . '.txt', $plainText);
+    }
 }
 
 /**

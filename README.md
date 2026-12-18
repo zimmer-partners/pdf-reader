@@ -13,7 +13,7 @@ use PdfReader\Cache\FileParseCache;
 use PdfReader\PdfReader;
 use PdfReader\Profile\Profile;
 use PdfReader\ReaderSettings;
-use PdfReader\Render\{HtmlRenderer, JsonRenderer, MarkdownRenderer};
+use PdfReader\Render\{HtmlRenderer, JsonRenderer, MarkdownRenderer, PlainTextRenderer};
 
 $cache = new FileParseCache('/var/cache/pdf-reader', lifetimeInSeconds: 86_400 * 365, maxTotalSizeInBytes: 200_000_000);
 $reader = new PdfReader(Profile::standard(), new ReaderSettings(maxPages: 100), $cache);
@@ -22,6 +22,7 @@ $document = $reader->parsePdfFile('/path/to/file.pdf');   // or parsePdf($bytes)
 $json = $reader->renderDocument($document, new JsonRenderer());
 $html = $reader->renderDocument($document, new HtmlRenderer());
 $markdown = $reader->renderDocument($document, new MarkdownRenderer());
+$plainText = $reader->renderDocument($document, new PlainTextRenderer());
 ```
 
 The cache is optional and keyed by the bytes of the PDF and the profile; only a `Document` is stored. A parse call throws:
@@ -198,6 +199,21 @@ Some reports set short notes in a margin beside the text (a few words that name 
 
 HTML writes `<aside class="margin-note">…</aside>` (with spans and page anchors as for a paragraph), so the stylesheet decides how to show it, for example `aside.margin-note { float: right; width: 12em; font-size: .85em; }` or a block above the paragraph. Markdown writes a paragraph in italics (`*text*`, or `<em>text</em>` where the text holds a `*`). The JSON has `"kind": "custom", "customKind": "margin-note"`; a renderer of your own that knows no such kind should write it as a paragraph.
 
+## Plain text
+
+`PlainTextRenderer` writes the document as text without any markup (no tags, no Markdown marks, no link syntax), for search indexes, summaries, e-mails and terminals. It takes the address of the PDF and the `Labels` like the Markdown renderer: `new PlainTextRenderer($pdfUrl, Labels::english())`. The rules, all of them:
+
+- The title of the document (if it has one) comes first, underlined with `=`. Blocks are separated by a blank line; one line feed ends the text; a document with nothing to write gives an empty string.
+- A heading of the first level is underlined with `-`; deeper headings are a line of their own without an underline. No level is skipped; a heading without text is not written.
+- A paragraph is its text: a link is its text only, bold and italic are dropped, a footnote marker is `[n]` with the footnote number as printed. A margin note and a block of an own kind are paragraphs.
+- A list item starts with its printed marker; a deeper item is indented by two spaces per level, the lines of an item that go on stand under its text.
+- A table is rows of aligned columns, two spaces between them, numbers right-aligned as in the PDF; the line breaks of a cell become ` / `; a line of hyphens separates the header rows from the rows below; a header cell with a `colspan` stands in its first column. The table of contents is its title and one line per entry, indented by level.
+- A hint at figures or graphics is `[Abbildung im PDF, Seite 17]` (the words are the `Labels`), followed by `[<pdf address>#page=17]` when there is an address.
+- A quoted block is indented by four spaces.
+- The footnotes come at the end, under the title of the footnote list (underlined with `-`): `[n] text`.
+
+Page anchors are HTML and Markdown things; the plain text has none.
+
 ## Labels
 
 The renderers write a few fixed texts besides the text of the document: the title of the footnote list ("Fussnoten"), the accessible names of the table of contents, of every table ("Tabelle 2"), of a footnote marker ("Fussnote 1") and of the link back to the text ("Zurück zum Text"), and the words of the hints at figures and graphics ("3 Abbildungen im PDF, Seite 17"). They are the values of `PdfReader\Render\Labels`, an immutable object that `HtmlRenderer`, `MarkdownRenderer` and `PlainTextRenderer` take as their last constructor argument. The default is German (`Labels::german()`); `Labels::english()` is the English set:
@@ -350,7 +366,7 @@ Release 2.0.0 is a major release because one public class is gone and the standa
 
 Semantic versioning (from release 1.0.0) covers every class, interface and enum that is **not** marked `@internal` in its class docblock; a marked type may change or go in any release. This is checked by `tests/Unit/PublicApiTest.php`: a new class in `src/` fails the test until it is either marked `@internal` or added to the public list there.
 
-- **Public**: the facade (`PdfReader`, `ReaderSettings`, `OpenedPdf`), the exceptions, the document model (`Document`, `TextBlock`, `BlockKind`, `TableRow`, `TableCell`, `CellAlignment`, `CellValue`, `ColumnKind`, `TocEntry`, `FootnoteMarker`, `InlineSpan`, `InlineSpanKind`), `Profile`, `Conventions`, `ReferenceRule`, the stage contract (`StructureStage`, `StructureDraft`, `FlowItem`, `FlowBounds` and the layout data `PdfLayout`, `LayoutPage`, `LayoutLine`, `LayoutRun`, `OutlineEntry`, `PageSize`, `PdfImage`, `VectorRegion`, `VectorRegionScan`), the stages themselves (a project names them in `Profile::withStageReplaced()` and the like), the poppler extractor (`PdfTextExtractor`, `PopplerPdfTextExtractor`, `PopplerLimits`, `TimeBudget`), the renderers (`Renderer`, `JsonRenderer`, `HtmlRenderer`, `MarkdownRenderer`), the cache (`ParseCache`, `FileParseCache`, `CacheKey`) and the corpus extension points (`CorpusCommand`, `PdfSource`, `FilePdfSource`, `UrlPdfSource`).
+- **Public**: the facade (`PdfReader`, `ReaderSettings`, `OpenedPdf`), the exceptions, the document model (`Document`, `TextBlock`, `BlockKind`, `TableRow`, `TableCell`, `CellAlignment`, `CellValue`, `ColumnKind`, `TocEntry`, `FootnoteMarker`, `InlineSpan`, `InlineSpanKind`), `Profile`, `Conventions`, `ReferenceRule`, the stage contract (`StructureStage`, `StructureDraft`, `FlowItem`, `FlowBounds` and the layout data `PdfLayout`, `LayoutPage`, `LayoutLine`, `LayoutRun`, `OutlineEntry`, `PageSize`, `PdfImage`, `VectorRegion`, `VectorRegionScan`), the stages themselves (a project names them in `Profile::withStageReplaced()` and the like), the poppler extractor (`PdfTextExtractor`, `PopplerPdfTextExtractor`, `PopplerLimits`, `TimeBudget`), the renderers (`Renderer`, `JsonRenderer`, `HtmlRenderer`, `MarkdownRenderer`, `PlainTextRenderer`, `Labels`), the cache (`ParseCache`, `FileParseCache`, `CacheKey`) and the corpus extension points (`CorpusCommand`, `PdfSource`, `FilePdfSource`, `UrlPdfSource`).
 - **Internal**: the helpers of the stages (for example `LinePitches`, `ListMarker`, `TableBuilder`), the layout readers, the render helpers (`Html`, `InlineTokens`, the inline formatters), `InlineSpanBuilder`, `ProcessRunner`, `PdfConverter`, `DocumentStructurer` and the rest of the corpus tool. The stages are public, their helpers are not (one exception: `PageNumberRemover` is `@internal`, because it works on the `@internal` `PageNumberingScheme`; the profile names it, a project does not replace or build it). The page number scheme is carried by members that are not covered by semantic versioning either: `PdfLayout::$pageNumberingScheme` (and its constructor parameter), `StructureDraft::$pageNumberingScheme`, `FlowItem::$printedPage` and the `printedPage` parameters of `FlowItem::ofLine()` and `ofBlock()`. Do not use them; they may change in any release. The stages are public, their helpers are not: write a stage against `StructureStage`, `StructureDraft` and `FlowItem`, not against the helpers. Constructor parameters of an internal type (such as the readers of `PopplerPdfTextExtractor`) are test seams.
 - **Two version numbers that are not the release number**: `Document::SCHEMA_VERSION` is the version of the raw data (`toArray()` / the JSON of `JsonRenderer`); `CacheKey::FORMAT_VERSION` is the version of the cache format and of the heuristics behind it. Each changes on its own, a raised cache format version only empties the cache and breaks no code, and neither is the version of the library.
 

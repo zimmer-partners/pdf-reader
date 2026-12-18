@@ -75,6 +75,7 @@ final class PublicApiTest extends TestCase
         'PdfReader\Render\JsonRenderer',
         'PdfReader\Render\HtmlRenderer',
         'PdfReader\Render\MarkdownRenderer',
+        'PdfReader\Render\PlainTextRenderer',
         'PdfReader\Render\Labels',
         // Cache
         'PdfReader\Cache\CacheKey',
