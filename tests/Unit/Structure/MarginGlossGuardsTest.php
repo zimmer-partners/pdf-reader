@@ -75,6 +75,17 @@ final class MarginGlossGuardsTest extends TestCase
         self::assertStringStartsWith('Ein neuer Absatz', $described[5]);
     }
 
+    public function testANoteStandsBetweenAHeadingAndTheParagraphItsFirstLineIsBeside(): void
+    {
+        $lines = $this->lines($this->page([1 => [['Betriebskosten erst im', 692.0, 800.0]], 2 => [['Vollbetrieb bezifferbar', 692.0, 800.0]]], 12));
+        $lines[0] = LayoutBuilder::lineWithRuns([['5.1.2 Unsichere Betriebskosten beim Museum', 128.0, 648.0, true]], 200.0, 17.0, 18.0);
+        $described = $this->describe($this->extract(LayoutBuilder::layout([LayoutBuilder::page($lines)])));
+
+        self::assertSame('5.1.2 Unsichere Betriebskosten beim Museum', $described[0]);
+        self::assertSame('margin-note: Betriebskosten erst im Vollbetrieb bezifferbar', $described[1]);
+        self::assertSame(self::BODY, $described[2]);
+    }
+
     public function testAnEightLineGlossIsTakenAndANineLineGlossStays(): void
     {
         $short = ['Das ist ein', 'Wort nach', 'dem andern', 'wie so oft', 'und mehr dazu', 'weiter geht', 'es nun hier', 'und endet'];

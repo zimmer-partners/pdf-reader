@@ -64,7 +64,31 @@ final class MarginGlossExtractor implements StructureStage
         $stripped = $draft->withItems(array_values($kept));
         $starts = ParagraphStarts::find($kept, LinePitches::of($stripped), ParagraphStarts::findUsualLineWidthPerPage($stripped->items));
 
-        return [$kept, $starts];
+        return [$kept, $starts + $this->findStartsByStyleChange($kept)];
+    }
+
+    /**
+     * The stages that find the headings run after this one, so a heading is a line here: the line after a line of another
+     * size or weight (a heading, a bold lead-in) starts a paragraph, which ParagraphStarts does not know within a page.
+     *
+     * @param array<int, FlowItem> $kept
+     *
+     * @return array<int, true>
+     */
+    private function findStartsByStyleChange(array $kept): array
+    {
+        $starts = [];
+        $previous = null;
+
+        foreach ($kept as $position => $item) {
+            if ($previous !== null && $item->line !== null && $previous->line !== null && $previous->line->styleKey() !== $item->line->styleKey()) {
+                $starts[$position] = true;
+            }
+
+            $previous = $item;
+        }
+
+        return $starts;
     }
 
     /**
