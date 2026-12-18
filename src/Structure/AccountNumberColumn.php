@@ -45,7 +45,7 @@ final class AccountNumberColumn
 
         $needed = $this->hasAccountHeader($rows) ? self::MIN_ROWS_WITH_ACCOUNT_NUMBER_UNDER_ACCOUNT_HEADER : self::MIN_ROWS_WITH_ACCOUNT_NUMBER;
 
-        if (count($rowsWithNumber) < $needed && !$this->isPairOfConsecutiveIndicators($rowsWithNumber)) {
+        if (count($rowsWithNumber) < $needed && !$this->isPairOfConsecutiveIndicators($rowsWithNumber, $rows)) {
             return $rows;
         }
 
@@ -55,13 +55,17 @@ final class AccountNumberColumn
     /**
      * Two rows are enough where their codes follow each other in one series ("A1" and "A2", as in the pairs of
      * indicators of bl-afp): chance does not number two labels that way. Two codes of different letters ("A1", "B1") or
-     * numbers that are no account numbers ("30", "31") stay a label with a number in front of it.
+     * numbers that are no account numbers ("30", "31") stay a label with a number in front of it. The pair must be all
+     * the value rows of the table: another row with values and no code ("Total") leaves two codes among labels.
      *
-     * @param array<int, TableRow> $rowsWithNumber
+     * @param array<int, TableRow>     $rowsWithNumber
+     * @param non-empty-list<TableRow> $rows
      */
-    private function isPairOfConsecutiveIndicators(array $rowsWithNumber): bool
+    private function isPairOfConsecutiveIndicators(array $rowsWithNumber, array $rows): bool
     {
-        if (count($rowsWithNumber) !== self::ROWS_OF_A_PAIR) {
+        $valueRows = array_filter($rows, fn(TableRow $row): bool => !$row->header && $this->hasValue($row));
+
+        if (count($rowsWithNumber) !== self::ROWS_OF_A_PAIR || count($valueRows) !== self::ROWS_OF_A_PAIR) {
             return false;
         }
 

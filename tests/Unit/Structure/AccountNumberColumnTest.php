@@ -8,6 +8,7 @@ use PdfReader\Document\CellAlignment;
 use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
 use PdfReader\Structure\AccountNumberColumn;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class AccountNumberColumnTest extends TestCase
@@ -164,6 +165,34 @@ final class AccountNumberColumnTest extends TestCase
             ['A1', 'Überwiesene Landratsvorlagen', '1.0'],
             ['A2', 'Beschwerden', '2.0'],
         ], $this->texts($rows));
+    }
+
+    /**
+     * @param list<string> $labels
+     */
+    #[DataProvider('provideTwoCodesOutOfASeries')]
+    public function testTwoCodesThatAreNoSeriesDoNotQualifyATable(array $labels): void
+    {
+        $rows = [$this->header('', 'Einheit'), $this->row($labels[0], '1.0'), $this->row($labels[1], '2.0')];
+
+        $this->assertSame($rows, $this->apply($rows));
+    }
+
+    /**
+     * @return iterable<string, array{list<string>}>
+     */
+    public static function provideTwoCodesOutOfASeries(): iterable
+    {
+        yield 'another letter' => [['A1 Betreute Mitarbeitende', 'B2 Erledigte Vorstösse']];
+        yield 'a gap in the numbers' => [['A1 Betreute Mitarbeitende', 'A3 Erledigte Vorstösse']];
+        yield 'backwards' => [['A2 Betreute Mitarbeitende', 'A1 Erledigte Vorstösse']];
+    }
+
+    public function testTwoCodesOfASeriesBesideAnotherRowWithValuesDoNotQualifyATable(): void
+    {
+        $rows = [$this->header('', 'Einheit'), $this->row('A1 Betreute Mitarbeitende', '1.0'), $this->row('A2 Erledigte Vorstösse', '2.0'), $this->row('Sauerstoff', '3.0')];
+
+        $this->assertSame($rows, $this->apply($rows));
     }
 
     public function testTwoNumbersOfOneSeriesAreNoAccountNumbersWithoutAThirdRow(): void
