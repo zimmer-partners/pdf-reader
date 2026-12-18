@@ -34,4 +34,14 @@ final readonly class AmountGrid
     {
         return array_any($this->borders[$column] ?? [], static fn(array $stretch): bool => $stretch[0] <= $height && $stretch[1] >= $height);
     }
+
+    /**
+     * The column that holds the middle of the run; a run right of the last column belongs to the last.
+     */
+    public function columnOf(LayoutRun $run): int
+    {
+        $middle = ($run->left + $run->right) / 2;
+
+        return array_find_key($this->columns, static fn(array $column): bool => $middle <= $column['right']) ?? count($this->columns) - 1;
+    }
 }
