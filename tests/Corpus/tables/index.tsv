@@ -7,10 +7,10 @@ bs-p120-kennzahlen	bs-budget-2027	120	2	Header of two lines, unit column, footno
 bs-p266-investitionsrechnung	bs-budget-2027	266	2	Header with Abweichung and Ausblick over several columns
 bs-p314-transferaufwand	bs-budget-2027	314	2	Long table with indented sub-rows of two levels
 bs-p318-entgelte	bs-budget-2027	318	2	Account numbers in the labels, total row, margin references
-fkom-p7-eckwerte	bs-fkom-budget-2027	7	2	Section rows without values, a label hyphenated over two lines, percent points (PP), empty cells, dashes
-fkom-p8-erfolgsrechnung	bs-fkom-budget-2027	8	2	Two-line header, two labels that run over two lines
+fkom-p7-eckwerte	bs-fkom-budget-2027	7	1	Section rows without values, a label hyphenated over two lines, percent points (PP), empty cells, dashes
+fkom-p8-erfolgsrechnung	bs-fkom-budget-2027	8	1	Two-line header, two labels that run over two lines
 fkom-p43-jsd-betrieb	bs-fkom-budget-2027	43	1	Small table of three rows; the table below it (Headcount) is not part of it
-fkom-p50-stellen-stawa	bs-fkom-budget-2027	50	2	Thirteen value columns, headers of two lines in the first two value columns, a dash for a missing value
+fkom-p50-stellen-stawa	bs-fkom-budget-2027	50	1	Thirteen value columns, headers of two lines in the first two value columns, a dash for a missing value
 bl-p8-gestufter-erfolgsausweis	bl-afp-2027-2030	8	2	Decimal comma, apostrophe as thousands separator, Abweichung over two columns
 bl-p8-selbstfinanzierung	bl-afp-2027-2030	8	2	Same header, plus signs in labels, a row with empty cells in the middle
 bl-p154-indikatoren	bl-afp-2027-2030	154	1	Id column, labels over two lines, the apostrophe numbers 132'600; the footnote column at the right is left out
