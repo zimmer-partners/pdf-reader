@@ -7,7 +7,7 @@ namespace PdfReader\Structure;
 use PdfReader\Layout\LayoutLine;
 
 /**
- * A gloss that MarginGlossExtractor found: its text and what the lines it stood in are without it.
+ * A gloss that MarginGlossFinder found: its text and what the lines it stood in are without it.
  *
  * @internal Helper of the structure stages, not part of the public API.
  */

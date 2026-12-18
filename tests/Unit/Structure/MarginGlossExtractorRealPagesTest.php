@@ -9,6 +9,7 @@ use PdfReader\Document\TextBlock;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
+use PdfReader\Structure\SentenceEnd;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -121,9 +122,28 @@ final class MarginGlossExtractorRealPagesTest extends TestCase
     {
         self::assertSame([
             'Gesundheitsdepartement www.bs.ch/gd',
+            'VORWORT',
             'Legislaturziel 1.1 Massnahmenpaket: Fach- und Arbeitskräftemangel entgegenwirken',
             'Umsetzung Pflegeinitiative www.bs.ch/gd/umsetzung-pflegeinitiative',
         ], $this->notesOf($this->blocksOf('bs-budget-2027-p183-p184')));
+    }
+
+    public function testTheTagsOfTheLeftMarginFarFromTheTextAreNotesWhereOthersOfThePageWrap(): void
+    {
+        $tagsOf331 = $this->notesOf($this->blocksOf('bs-budget-2027-p331'));
+
+        self::assertContains('INFORMATIK', $tagsOf331);
+        self::assertContains('BILDUNG', $tagsOf331);
+        self::assertContains('GERICHTE', $this->notesOf($this->blocksOf('bs-budget-2027-p349')));
+        self::assertContains('Biosicherheit www.bs.ch/mikroorganismen-gvo-biosicherheit', $this->notesOf($this->blocksOf('bs-budget-2027-p206')));
+    }
+
+    public function testALongLineOfAGlossThatGoesOnIsPartOfTheNote(): void
+    {
+        self::assertContains(
+            'Legislaturziel 2.1 Massnahmenpakete: Sicherheit im öffentlichen Raum erhöhen, Strafverfolgung starken und Justizvollzug modernisieren',
+            $this->notesOf($this->blocksOf('bs-budget-2027-p216')),
+        );
     }
 
     /**
@@ -144,6 +164,37 @@ final class MarginGlossExtractorRealPagesTest extends TestCase
     public function testPagesThatOnlyLookLikeTheyHadGlossesHaveNone(string $fixture): void
     {
         self::assertSame([], $this->notesOf($this->blocksOf($fixture)));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function providePagesWhereAStyleChangeInTheTextWasTakenForAParagraphStart(): iterable
+    {
+        yield 'a link of the margin set smaller, woven into the lines (p206)' => ['bs-budget-2027-p206'];
+        yield 'a word that is split by the margin text (p216)' => ['bs-budget-2027-p216'];
+        yield 'a bold lead-in set in the margin (p222)' => ['bs-budget-2027-p222'];
+        yield 'a date at a line start under a margin heading (p247)' => ['bs-budget-2027-p247'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('providePagesWhereAStyleChangeInTheTextWasTakenForAParagraphStart')]
+    public function testANoteNeverStandsInsideASentenceOfTheTextBesideIt(string $fixture): void
+    {
+        $blocks = $this->blocksOf($fixture);
+
+        foreach ($blocks as $position => $block) {
+            $before = $blocks[$position - 1] ?? null;
+            $after = $blocks[$position + 1] ?? null;
+
+            if ($block->customKind !== TextBlock::MARGIN_NOTE || $before === null || $after === null || $before->kind !== BlockKind::Paragraph || $after->kind !== BlockKind::Paragraph) {
+                continue;
+            }
+
+            $tearsASentence = !SentenceEnd::isAt($before->text) || preg_match('/\p{L}-$/u', $before->text) === 1;
+            self::assertFalse($tearsASentence, 'The note "' . $block->text . '" stands between "' . mb_substr($before->text, -40) . '" and "' . mb_substr($after->text, 0, 40) . '".');
+        }
+
+        self::assertNotSame([], $this->notesOf($blocks));
     }
 
     /**

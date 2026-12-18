@@ -234,3 +234,9 @@ Cells read from the rendered pages of the documents in `tests/Corpus/manifest.ts
 | `layout/margin-glosses/bs-budget-2027-p28.xml` | same document, page 28: single-line labels left of their text (counter case) |
 | `layout/margin-glosses/gr-25.2064.01-p2.xml` | 25.2064.01 (grosserrat.bs.ch), page 2: the labels of a form (counter case) |
 | `layout/margin-glosses/gr-26.0645.01-p21.xml` | 26.0645.01 (grosserrat.bs.ch), page 21: table labels left of their rows (counter case) |
+| `layout/margin-glosses/bs-budget-2027-p206.xml` | budget 2027 of the canton Basel-Stadt (media.bs.ch), page 206: glosses with a web address in the left margin (set smaller, far from the text), one of them woven into a line pair with a lead-in; a style change inside a paragraph |
+| `layout/margin-glosses/bs-budget-2027-p216.xml` | same document, page 216: a gloss of three lines ("... Strafverfolgung starken und Justizvollzug modernisieren") beside a paragraph with a word split at the line end |
+| `layout/margin-glosses/bs-budget-2027-p222.xml` | same document, page 222: glosses beside a paragraph whose lines change their style (a bold lead-in "HAUPTEREIGNISSE" in the margin) |
+| `layout/margin-glosses/bs-budget-2027-p247.xml` | same document, page 247: a gloss beside a paragraph with a date ("12. Februar 2025") at a line start under a margin heading |
+| `layout/margin-glosses/bs-budget-2027-p331.xml` | same document, page 331: tags of the left margin, one to two lines, up to 155 px from the text (INFORMATIK, BILDUNG) |
+| `layout/margin-glosses/bs-budget-2027-p349.xml` | same document, page 349: a tag of three lines and the tag GERICHTE 148 px from the text |

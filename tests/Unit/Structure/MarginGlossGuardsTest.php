@@ -298,6 +298,40 @@ final class MarginGlossGuardsTest extends TestCase
         self::assertSame(0, $this->countNotes($this->extract($half)));
     }
 
+    public function testOnAPageThatPassesTheTagsOfTheGlossColumnFarFromTheTextAreGlossesTooButOnAPageThatFailsTheyAreNot(): void
+    {
+        $passing = $this->page([
+            0 => [['Wohnraum für alle', 150.0, 240.0]],
+            1 => [['bezahlbar halten', 150.0, 230.0]],
+            5 => [['Verkehr', 30.0, 62.0]],
+            6 => [['sichern', 30.0, 60.0]],
+            10 => [['Bildung', 30.0, 62.0]],
+        ], 14, true);
+        $failing = $this->page([
+            0 => [['Wohnraum', 150.0, 240.0]],
+            5 => [['Verkehr', 30.0, 62.0]],
+            6 => [['sichern', 30.0, 60.0]],
+            10 => [['Bildung', 30.0, 62.0]],
+        ], 14, true);
+
+        self::assertSame(['margin-note: Wohnraum für alle bezahlbar halten', 'margin-note: Verkehr sichern', 'margin-note: Bildung'], $this->notesOf($passing));
+        self::assertSame([], $this->notesOf($failing));
+    }
+
+    public function testARunFarFromTheTextThatIsNotInTheGlossColumnIsAChartLabel(): void
+    {
+        $page = $this->page([
+            0 => [['Wohnraum für alle', 150.0, 240.0]],
+            1 => [['bezahlbar halten', 150.0, 230.0]],
+            5 => [['Verkehr', 20.0, 52.0]],
+            6 => [['sichern', 20.0, 50.0]],
+            10 => [['Bildung', 40.0, 72.0]],
+            11 => [['Kultur', 40.0, 70.0]],
+        ], 14, true);
+
+        self::assertSame(['margin-note: Wohnraum für alle bezahlbar halten', 'margin-note: Verkehr sichern'], $this->notesOf($page));
+    }
+
     public function testTheLinesBelowColumnHeadingsAndOfTheNextPageAreNoGlosses(): void
     {
         $headed = [
@@ -315,6 +349,68 @@ final class MarginGlossGuardsTest extends TestCase
 
         self::assertSame(0, $this->countNotes($this->extract($layout)));
         self::assertSame(2, $this->countNotes($this->extract($plain)));
+        self::assertSame(2, $this->countNotes($this->extract($later)));
+    }
+
+    public function testALineThatGoesOnAGlossMayHaveFortyFourCharactersAndTenWordsAndTheFirstLineMayNot(): void
+    {
+        $tail = [7 => [['Zweite Notiz', 692.0, 800.0]], 8 => [['dazu', 692.0, 780.0]]];
+        $long = $this->extract($this->page([2 => [['Strafverfolgung', 692.0, 800.0]], 3 => [['Strafverfolgung starken und Justizvollzug', 692.0, 900.0]]] + $tail, 14));
+        $max = $this->extract($this->page([2 => [['Strafverfolgung', 692.0, 800.0]], 3 => [[str_repeat('a', 21) . ' ' . str_repeat('b', 22), 692.0, 900.0]]] + $tail, 14));
+        $tenWords = $this->extract($this->page([2 => [['Strafverfolgung', 692.0, 800.0]], 3 => [['ab cd ef gh ij kl mn op qr st', 692.0, 900.0]]] + $tail, 14));
+        $elevenWords = $this->extract($this->page([2 => [['Strafverfolgung', 692.0, 800.0]], 3 => [['ab cd ef gh ij kl mn op qr st uv', 692.0, 900.0]]] + $tail, 14));
+        $longFirstLine = $this->extract($this->page([2 => [['Strafverfolgung starken und Justizvollzug', 692.0, 900.0]], 3 => [['dazu', 692.0, 780.0]]] + $tail, 14));
+
+        self::assertContains('margin-note: Strafverfolgung Strafverfolgung starken und Justizvollzug', $this->describe($long));
+        self::assertContains('margin-note: Strafverfolgung ' . str_repeat('a', 21) . ' ' . str_repeat('b', 22), $this->describe($max));
+        self::assertContains('margin-note: Strafverfolgung ab cd ef gh ij kl mn op qr st', $this->describe($tenWords));
+        // The line of eleven words is no gloss line: it cuts the chain above it, which is half a gloss then.
+        self::assertNotContains('margin-note: Strafverfolgung', $this->describe($elevenWords));
+        self::assertContains('margin-note: Zweite Notiz dazu', $this->describe($elevenWords));
+        self::assertNotContains('margin-note: Strafverfolgung starken und Justizvollzug dazu', $this->describe($longFirstLine));
+    }
+
+    public function testAMarginLineOfBoldWordsWithoutTextBesideItIsNoColumnHeadingRowOfATable(): void
+    {
+        $lines = [];
+        foreach (range(0, 13) as $index) {
+            $runs = [[self::BODY, 128.0, 664.0]];
+            if ($index === 3) {
+                $runs = [['TIPP', 692.0, 760.0, true]];
+            }
+            if ($index === 4) {
+                $runs[] = ['Erste Notiz', 692.0, 800.0];
+            }
+            if ($index === 5) {
+                $runs[] = ['dazu mehr', 692.0, 780.0];
+            }
+            if ($index === 9) {
+                $runs[] = ['Zweite Notiz', 692.0, 800.0];
+            }
+            if ($index === 10) {
+                $runs[] = ['dazu mehr', 692.0, 780.0];
+            }
+            $lines[] = LayoutBuilder::lineWithRuns($runs, 200.0 + $index * 19.0, 17.0, 18.0);
+        }
+        $described = $this->describe($this->extract(LayoutBuilder::layout([LayoutBuilder::page($lines)])));
+
+        self::assertContains('margin-note: Zweite Notiz dazu mehr', $described);
+    }
+
+    public function testTheLinesBelowColumnHeadingsOnTheRightAndOfTheNextPageAreNoGlosses(): void
+    {
+        $headed = [
+            0 => [['Begriff', 128.0, 200.0, true], ['Erläuterung', 692.0, 800.0, true]],
+            1 => [['Verkehrsrecht betreffend', 692.0, 804.0]],
+            2 => [['Tempo dreissig', 692.0, 804.0]],
+            6 => [['Strassenlärm sanieren', 692.0, 804.0]],
+            7 => [['und schützen', 692.0, 780.0]],
+        ];
+        $continued = [1 => [['Wohnraum für alle', 692.0, 804.0]], 2 => [['bezahlbar halten', 692.0, 780.0]], 6 => [['Verkehr neu denken', 692.0, 804.0]], 7 => [['und planen', 692.0, 770.0]]];
+        $layout = LayoutBuilder::layout([$this->pageOf($this->page($headed, 12), 664.0), $this->pageOf($this->page($continued, 12), 664.0)]);
+        $later = LayoutBuilder::layout([$this->pageOf($this->page($headed, 12), 664.0), $this->pageOf($this->page([], 12), 664.0), $this->pageOf($this->page($continued, 12), 664.0)]);
+
+        self::assertSame(0, $this->countNotes($this->extract($layout)));
         self::assertSame(2, $this->countNotes($this->extract($later)));
     }
 
@@ -481,6 +577,14 @@ final class MarginGlossGuardsTest extends TestCase
         $layout = $layout instanceof LayoutPage ? LayoutBuilder::layout([$layout]) : $layout;
 
         return (new MarginGlossExtractor(new LineJoiner()))->apply(StructureDraft::fromLayout($layout));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function notesOf(LayoutPage $page): array
+    {
+        return array_values(array_filter($this->describe($this->extract($page)), static fn(string $text): bool => str_starts_with($text, 'margin-note: ')));
     }
 
     private function countNotes(StructureDraft $draft): int
