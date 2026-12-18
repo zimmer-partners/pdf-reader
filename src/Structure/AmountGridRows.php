@@ -49,6 +49,12 @@ final readonly class AmountGridRows
     /** The line above a break inside a word fills its cell up to this many letters. */
     private const float MAX_ROOM_LEFT_IN_THE_LINE_IN_LETTERS = 1.4;
 
+    /** The lines of a stacked header (kind of column over its year) each hold labels over at least this many columns. */
+    private const int MIN_RUNS_OF_A_STACKED_LINE = 2;
+
+    /** ... and at least this share of the columns that its widest line holds. */
+    private const float MIN_SHARE_OF_THE_COLUMNS_OF_A_STACKED_LINE = 0.5;
+
     /** A title that spans the parts of a split column starts at the left edge of the first part, within this many pixels (the tolerance of the drawn rules). */
     private const float MAX_OFFSET_OF_A_TITLE_FROM_THE_COLUMN_EDGE = 3.0;
 
@@ -224,7 +230,8 @@ final readonly class AmountGridRows
         $previousBand = 0;
         $isHeaderStretch = [];
         $headerLines = $this->findLinesOfAHeader($lines, $grid);
-        $isHeaderCutByRules = $this->isHeaderCutByRules($lines, $headerLines, $grid);
+        $isHeaderStacked = $this->isHeaderStacked($lines, $headerLines, $grid);
+        $isHeaderCutByRules = !$isHeaderStacked && $this->isHeaderCutByRules($lines, $headerLines, $grid);
 
         foreach ($lines as $index => $line) {
             $band = count(array_filter($fullRules, fn(float $height): bool => $height < $this->findCentreOf($line)));
@@ -233,7 +240,7 @@ final readonly class AmountGridRows
             $startsStretch = $previous === null || $band !== $previousBand
                 || (!$isInsideACutHeader && $this->findDrawnBorders($previous, $grid) !== $this->findDrawnBorders($line, $grid))
                 || ($band === 0 && $this->isBold($previous) && (!$this->isBold($line) || !$this->endsInAHyphen($previous)))
-                || (!$isHeaderCutByRules && $band === 0 && isset($headerLines[$index], $headerLines[$index - 1]) && !$this->endsInAHyphen($previous));
+                || (($isHeaderStacked || (!$isHeaderCutByRules && $band === 0)) && isset($headerLines[$index], $headerLines[$index - 1]) && !$this->endsInAHyphen($previous));
 
             if ($startsStretch) {
                 $stretches[] = [$line];
@@ -246,6 +253,26 @@ final readonly class AmountGridRows
         }
 
         return array_map(static fn(array $stretch, bool $isHeader): array => ['lines' => $stretch, 'isHeader' => $isHeader], $stretches, $isHeaderStretch);
+    }
+
+    /**
+     * Whether the lines of the header are labels of their own, each over most of the columns that the header names (the
+     * kind of column over its year: "Rechnung | Budget | Finanzplan" above "2023 | 2024 | 2025", bl-afp p71): then each line
+     * is a header row, drawn cell or not. Where only some columns have a second line, it wraps the label above or beside
+     * it ("noch nicht | ausgeschöpft", "Bu | 2027") and the lines of a drawn cell are one label.
+     *
+     * @param non-empty-list<LayoutLine> $lines
+     * @param array<int, true>           $headerLines the indexes of the lines of the header
+     */
+    private function isHeaderStacked(array $lines, array $headerLines, AmountGrid $grid): bool
+    {
+        $columnsPerLine = array_map(
+            fn(int $index): int => count(array_unique(array_map(fn(LayoutRun $run): int => $this->findColumnOf($run, $grid), $lines[$index]->runs))),
+            array_keys($headerLines),
+        );
+
+        return count($columnsPerLine) >= 2 && min($columnsPerLine) >= self::MIN_RUNS_OF_A_STACKED_LINE
+            && min($columnsPerLine) >= self::MIN_SHARE_OF_THE_COLUMNS_OF_A_STACKED_LINE * max($columnsPerLine);
     }
 
     /**

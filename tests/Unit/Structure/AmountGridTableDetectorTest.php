@@ -220,6 +220,26 @@ final class AmountGridTableDetectorTest extends TestCase
         self::assertSame(['Total', '', '', '8.0', '', '10.0'], array_slice($this->textsOf($table->rows[2]), 0, 6));
     }
 
+    public function testTheKindOfColumnOverItsYearInOneDrawnCellAreTwoHeaderRows(): void
+    {
+        // bl-afp 2027-2030 p71: "Rechnung | Budget | Finanzplan" over "2023 | 2026 | 2028" in every column, rules above and below.
+        $table = $this->detectOne(
+            [
+                LayoutBuilder::lineWithRuns([$this->in(1, 'Rechnung'), $this->in(2, 'Budget'), $this->in(3, 'Finanzplan')], 120.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'in Franken'), $this->in(1, '2023'), $this->in(2, '2026'), $this->in(3, '2028')], 134.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Saldo'), $this->in(1, '3.0'), $this->in(2, '4.0'), $this->in(3, '5.0')], 175.0),
+                LayoutBuilder::lineWithRuns([$this->in(0, 'Summe'), $this->in(1, '6.0'), $this->in(2, '7.0'), $this->in(3, '8.0')], 205.0),
+            ],
+            [[105.0, 0], [155.0, 0], [190.0, 0], [220.0, 0]],
+        );
+
+        self::assertTrue($table->rows[0]->header);
+        self::assertTrue($table->rows[1]->header);
+        self::assertFalse($table->rows[2]->header);
+        self::assertSame(['', 'Rechnung', 'Budget', 'Finanzplan'], array_slice($this->textsOf($table->rows[0]), 0, 4));
+        self::assertSame(['in Franken', '2023', '2026', '2028'], array_slice($this->textsOf($table->rows[1]), 0, 4));
+    }
+
     public function testTextsSideBySideWhereBordersAreNotDrawnKeepTheirColumns(): void
     {
         // A row of totals: no borders are drawn left of its first amount.
