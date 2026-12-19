@@ -12,7 +12,7 @@ Die Bibliothek wurde an 46 PDFs ausserhalb des bisherigen Korpus geprüft: an de
 - **Am schwersten wiegt, dass Text unbemerkt verloren geht.** Im GAV fehlen die Lohntabellen ganz (6 Seiten). In einem Formular fehlt die Hälfte der Wörter. Die Bibliothek meldet in beiden Fällen nichts.
 - **Die Sprachabhängigkeit ist kleiner als befürchtet, aber vorhanden.** Sie zeigt sich bei Silbentrennung, Inhaltsverzeichnissen und Zahlenformaten.
 
-Mein Vorschlag in einem Satz: zuerst ein zweiter, allgemeiner Korpus mit einer automatischen Prüfung auf verlorenen Text und ein Umbau auf gemeinsame Messwerte, danach rund 15 klar abgegrenzte Verbesserungen (Abschnitt 6).
+Mein Vorschlag in einem Satz: zuerst ein zweiter, allgemeiner Korpus mit einer automatischen Prüfung auf verlorenen Text und ein Umbau auf gemeinsame Messwerte (pro Seite gemessen, zu Abschnitten zusammengefasst), danach rund 15 klar abgegrenzte Verbesserungen (Abschnitt 6).
 
 ## 2. Was geprüft wurde
 
@@ -177,10 +177,16 @@ Die Einzelverbesserungen unten lassen sich ohne dieses Fundament nicht sicher um
 - Für wenige Seiten pro Dokumentart eine von Hand geprüfte Referenz, wie heute bei den Tabellen.
 - Die privaten Beispiele (Verträge) gehören nicht ins Repository. Sie können lokal als dritter Korpus dienen.
 
-**F2. Ein Massblatt pro Dokument.**
+**F2. Ein gestuftes Massblatt: Seite, Abschnitt, Dokument.**
 - Einmal messen, überall verwenden: Schriftgrösse und Zeilenabstand des Fliesstexts, übliche Zeilenbreite, Ziffernbreite, Textrahmen, Spaltenmodell, Zahlenformat.
+- **Nicht ein Wert pro Dokument.** Zusammengesetzte Dokumente würden sonst scheitern, weil ein Mittelwert zu keinem Teil passt. Beispiele aus der Stichprobe: der GAV mit quer gesetztem Anhang, die Botschaft mit angehängtem Gesetzesentwurf, der Geschäftsbericht mit Jahresrechnung in kleiner Tabellenschrift, Folien mit Kapitel- und Inhaltsfolien. Deshalb vier Stufen:
+  1. **Gemessen wird pro Seite.** Jeder Wert trägt mit, auf wie vielen Zeilen er beruht.
+  2. **Abschnitte entstehen aus den Seiten.** Aufeinanderfolgende Seiten mit übereinstimmenden Werten bilden einen Abschnitt. Ein Wechsel von Seitenformat oder Ausrichtung, Fliesstextgrösse oder Spaltenmodell beginnt einen neuen. Der Abschnitt wird gemessen, nicht aus der Kapitelgliederung erraten.
+  3. **Abgefragt wird die feinste Stufe mit genug Belegen.** Eine Seite mit wenig Text (Titelseite, Tabellenseite, Folie mit drei Zeilen) übernimmt die Werte ihres Abschnitts, ein unklarer Abschnitt die des Dokuments.
+  4. **Bereiche innerhalb einer Seite** (Seitenleiste, Kasten, Tabelle) bekommen bei Bedarf später eine eigene Stufe darunter (zusammen mit Nr. 12).
+- **Ansätze dazu gibt es im Code schon,** jede Stufe macht es aber für sich. `DigitWidths` misst pro Seite. `BodyEdges` übernimmt bei zu wenig Text die Ränder der nächsten passenden Seite. Die Kopfzeilen-Erkennung sucht Wiederholungen über Seiten hinweg. Das Massblatt führt diese Logik an einer Stelle zusammen.
 - Die 28 absoluten Schwellenwerte und die Zeichengrenzen werden in diesen Einheiten ausgedrückt.
-- Das ist intern machbar, ohne die öffentliche Schnittstelle zu brechen. Für den bisherigen Korpus ändern sich die Ergebnisse kaum, weil die Werte dort gleich bleiben. Jede Abweichung wird wie bisher geprüft.
+- Das ist intern machbar, ohne die öffentliche Schnittstelle zu brechen. Für Dokumente aus einem Guss, also auch den bisherigen Korpus, fallen alle Seiten in einen Abschnitt, und die Ergebnisse ändern sich kaum. Jede Abweichung wird wie bisher geprüft.
 
 **F3. Sicherheitsnetz «nichts verlieren, im Zweifel Zeile für Zeile».**
 - Am Ende prüft die Bibliothek selbst, ob aller Text angekommen ist, und meldet Lücken.
@@ -217,7 +223,7 @@ Nutzen und Aufwand sind Schätzungen. «Risiko» meint die Gefahr für die Ergeb
 
 1. **F1** (Korpus und Verlustprüfung) und **Nr. 3** (melden). Damit wird alles Weitere messbar.
 2. **Nr. 1, 2, 5:** Text, der fehlt oder verstümmelt ist. Das sind die Fehler, die ein Leser nicht selbst ausgleichen kann.
-3. **F2** (Massblatt), zusammen mit **Nr. 14**.
+3. **F2** (gestuftes Massblatt), zusammen mit **Nr. 14**.
 4. **F3** (Sicherheitsnetz), danach **Nr. 13**.
 5. **Nr. 6, 7, 8, 9, 16:** abgegrenzte Lesefehler im Fliesstext.
 6. **Nr. 4** (Scans) als eigenes Vorhaben. Es öffnet eine grosse neue Dokumentklasse.
