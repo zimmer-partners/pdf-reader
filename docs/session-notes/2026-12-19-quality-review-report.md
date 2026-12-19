@@ -175,6 +175,8 @@ Vieles läuft schon über die einstellbaren «Konventionen». Fest im Code stehe
 
 Die meisten dieser Angaben lassen sich **am Dokument messen** statt vorgeben: Tausender- und Dezimalzeichen aus den Zahlen des Dokuments, das Wort vor der Seitenzahl aus der Wiederholung, ein Inhaltsverzeichnis aus seiner Form (Einträge mit Seitenzahl am rechten Rand). Für den Rest genügen kleine Wortlisten pro Sprache, die man wählen kann.
 
+Die zweite Runde (Amtsblätter, Protokolle) bestätigt das Bild: Dort scheitert die Erkennung an festen Formen statt an Messwerten. Eine Spalte wird am gemeinsamen Zeilenanfang erkannt, ein Fussnotenzeichen an seiner Schreibweise, eine Überschrift an Fettdruck allein.
+
 ### 5.3 Aufbau (Ziel 6)
 
 Der Ablauf heute: Layout lesen und vermessen, dann 16 Stufen in fester Reihenfolge, dann Verweise und Tabellenbedeutung. Fünf Stufen und mehrere Zusätze im Tabellenbau sind speziell für Finanzberichte (Kontonummern, Randziffern, Betragslisten).
@@ -194,8 +196,8 @@ Die Einzelverbesserungen unten lassen sich ohne dieses Fundament nicht sicher um
 **F1. Zweiter Korpus «Allgemein» mit eigener Messlatte.**
 - Die 64 öffentlichen Dokumente dieser Prüfung als Grundstock (Quellen sind festgehalten; unbestätigte Adressen sind vor der Aufnahme zu prüfen), getrennt vom bisherigen Korpus. Der bisherige bleibt unverändert der Massstab für bs-docs.
 - Eine automatische Prüfung pro Dokument, die ohne Handarbeit auskommt:
-  - **Verlorener Text:** Jedes Wort aus `pdftotext` muss in der Ausgabe vorkommen. Diese eine Zahl hätte die fehlenden Lohntabellen und das halbe Formular sofort gezeigt.
-  - **Verdächtige Formen:** Absätze aus einem Wort, wiederholte Zeilen am Seitenanfang, zerlegte Akzente.
+  - **Verlorener Text:** Jedes Wort aus `pdftotext` muss in der Ausgabe vorkommen. `pdftotext` liest auch den unsichtbaren Text eines Scans mit. Diese eine Zahl hätte die fehlenden Lohntabellen, das halbe Formular und das Protokoll mit 99 % Verlust sofort gezeigt.
+  - **Verdächtige Formen:** Absätze aus einem Wort, wiederholte Zeilen am Seitenanfang, zerlegte Akzente, gesperrte Buchstaben, Überschriften, die mit einem Trennstrich enden.
 - Für wenige Seiten pro Dokumentart eine von Hand geprüfte Referenz, wie heute bei den Tabellen.
 - Die privaten Beispiele (Verträge) gehören nicht ins Repository. Sie können lokal als dritter Korpus dienen.
 
@@ -212,7 +214,7 @@ Die Einzelverbesserungen unten lassen sich ohne dieses Fundament nicht sicher um
 
 **F3. Sicherheitsnetz «nichts verlieren, im Zweifel Zeile für Zeile».**
 - Am Ende prüft die Bibliothek selbst, ob aller Text angekommen ist, und meldet Lücken.
-- Wo eine Erkennung unsicher ist (Tabelle, Spalten, Formularbereich), gibt sie den Bereich zeilentreu aus: jede Zeile des Originals eine Zeile, in der Reihenfolge des Originals. Das ist weniger schön, aber lesbar. Es entspricht Ziel 4.
+- Wo eine Erkennung unsicher ist (Tabelle, Spalten, Formularbereich, Fussnoten unter zwei Spalten), gibt sie den Bereich zeilentreu aus: jede Zeile des Originals eine Zeile, in der Reihenfolge des Originals. Das ist weniger schön, aber lesbar. Es entspricht Ziel 4.
 
 Erst danach lohnt sich eine **grobe Einordnung der Seiten** (Fliesstext, Tabellenseite, Formular, Folie, Scan). Sie wählt, welche Stufen laufen. Die Finanzstufen werden so zu einem Paket, das nur auf passenden Seiten läuft. Die Grundlage dafür (Stufen nennen ihre Vorgänger und Nachfolger) ist seit 4.4.0 vorhanden. Eigene Profile pro Dokumentart, die ein Projekt von Hand wählt, halte ich nicht für nötig.
 
@@ -234,15 +236,15 @@ Nutzen und Aufwand sind Schätzungen. «Risiko» meint die Gefahr für die Ergeb
 | 10 | **Überschriften:** Ebenen aus Nummer und Schriftstufe, «Art. N» mit seinem Titel verbinden, keine Überschrift aus Zeilen mit Betrag oder in Tabellennähe, kein ganzer fetter Satz als Überschrift (Satzende, mehrere Zeilen), Farbe, Zentrierung und Unterstreichung als Merkmal, Dokumenttitel | hoch | gross | mittel |
 | 11 | **Inhaltsverzeichnis an der Form erkennen** (Einträge, Führungspunkte, Seitenzahl rechts), nicht am Titelwort | mittel | mittel | klein |
 | 12 | **Seitenleisten und Blöcke nebeneinander:** Spalten auch für Teilbereiche einer Seite | hoch | gross | mittel |
-| 19 | **Zwei Spalten mit Einzügen trennen** (Gesetzblätter): Die Spalte wird an der durchgehenden weissen Gasse erkannt, nicht am gemeinsamen Zeilenanfang. Fussnoten unter Spalten pro Spalte lesen | hoch | mittel | mittel |
-| 20 | **Fussnotenzeichen in weiteren Formen:** «(¹)» und «1)». Erkennung über die Entsprechung von Zeichen im Text und Note am Seitenfuss statt über eine feste Form | mittel | mittel | mittel |
-| 21 | **Fett und kursiv im Fliesstext bewahren** (heute nur in Tabellenzellen). Voraussetzung dafür, dass ein Projekt Redebeiträge und Beschlüsse auszeichnen kann | mittel | mittel | klein |
 | 13 | **Tabellen ohne Linien:** Führungspunkte als Spaltenlücke lesen. Misslingt die Tabelle, zeilentreu ausgeben (F3) | mittel | mittel | mittel |
 | 14 | **Zahlenformat am Dokument erkennen** (Komma oder Punkt als Dezimalzeichen) | mittel | klein | klein |
 | 15 | **Programmcode und Schrift fester Breite:** Zeilen und Einrückung erhalten, als eigener Block | mittel | mittel | klein |
 | 16 | **Hochgestellte Absatznummern** von Fussnotenzeichen unterscheiden (fortlaufend am Absatzanfang) | mittel | klein | mittel |
 | 17 | **Schrift von rechts nach links:** Zeilen in logische Reihenfolge bringen | nur für diese Sprachen | mittel | keines |
 | 18 | **Ausgabetexte:** Sprache der Beschriftungen am Dokument wählen oder neutral halten | klein | klein | keines |
+| 19 | **Zwei Spalten mit Einzügen trennen** (Gesetzblätter): Die Spalte wird an der durchgehenden weissen Gasse erkannt, nicht am gemeinsamen Zeilenanfang. Fussnoten unter Spalten pro Spalte lesen | hoch | mittel | mittel |
+| 20 | **Fussnotenzeichen in weiteren Formen:** «(¹)» und «1)». Erkennung über die Entsprechung von Zeichen im Text und Note am Seitenfuss statt über eine feste Form | mittel | mittel | mittel |
+| 21 | **Fett und kursiv im Fliesstext bewahren** (heute nur in Tabellenzellen). Voraussetzung dafür, dass ein Projekt Redebeiträge und Beschlüsse auszeichnen kann | mittel | mittel | klein |
 
 ### 6.3 Empfohlene Reihenfolge
 
