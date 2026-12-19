@@ -1,0 +1,12 @@
+file	url	description	language	pages	producer
+oj-gdpr-eng.pdf	https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:32016R0679 (unconfirmed: EUR-Lex bot challenge, not tried)	OJ L 119, 4.5.2016, Regulation (EU) 2016/679 (GDPR); modern OJ L layout, single column	en	88	PDFlib+PDI 8.0.5p2 / Arbortext 11
+oj-gdpr-deu.pdf	https://eur-lex.europa.eu/legal-content/DE/TXT/PDF/?uri=CELEX:32016R0679 (unconfirmed)	same, German (ABl. L 119)	de	88	PDFlib+PDI 8.0.5p2 / Arbortext 11
+c-eesc-gdpr-eng.pdf	https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:52012AE1303 (unconfirmed; OJ C 229, 31.7.2012, p. 90)	EESC opinion on the GDPR proposal, OJ C series, TWO COLUMNS below a full-width head	en	8	3-Heights PDF Producer 1.91 / Arbortext 10
+c-eesc-gdpr-deu.pdf	https://eur-lex.europa.eu/legal-content/DE/TXT/PDF/?uri=CELEX:52012AE1303 (unconfirmed)	same, German (ABl. C 229)	de	8	3-Heights PDF Producer 1.91 / Arbortext 10
+c-horiz-eng.pdf	https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:52011XC0114(04) (unconfirmed; OJ C 11, 14.1.2011, p. 1)	Commission guidelines on horizontal co-operation agreements, OJ C, single column with ToC and footnotes	en	72	3-Heights PDF Producer 1.91 / Arbortext 9
+jorf-20230930-p000.pdf	https://www.legifrance.gouv.fr (JORF n° 227 du 30 septembre 2023, complete issue; exact URL unconfirmed)	Journal officiel de la République française, complete issue (133 texts, sommaire)	fr	233	PDFlib+PDI 9.0.6 / Arbortext 11
+bgbl-2020-corona.pdf	https://www.bgbl.de/xaver/bgbl/start.xav?startbk=Bundesanzeiger_BGBl&jumpTo=bgbl120s1512.pdf (unconfirmed)	BGBl. I 2020 Nr. 31 S. 1512, Zweites Corona-Steuerhilfegesetz, TWO COLUMNS	de	5	PDFlib+PDI 7.0.5
+bgbl-2020-jstg.pdf	https://media.offenegesetze.de/bgbl1/2020/bgbl1_2020_65.pdf (confirmed by HEAD, same size)	BGBl. I 2020 Nr. 65 (Jahressteuergesetz 2020), OffeneGesetze.de copy, TWO COLUMNS	de	112	GPL Ghostscript 9.26
+bt-drs-16-1.pdf	https://dserver.bundestag.de/btd/16/000/1600001.pdf (confirmed by HEAD, same size)	Bundestag Drucksache 16/1, Antrag, single column	de	2	FrameMaker 6 / Normalizer
+bt-drs-19-25160.pdf	https://dserver.bundestag.de/btd/19/251/1925160.pdf (confirmed by HEAD, same size)	Bundestag Drucksache 19/25160, Beschlussempfehlung with two-column synopsis (Entwurf | Beschlüsse)	de	214	Switch 18.03
+oj-1995-dir46-eng.pdf	https://www.edps.europa.eu/sites/default/files/publication/dir_1995_46_en.pdf (downloaded 2026-12-20)	Directive 95/46/EC, consolidated (CONSLEG) version with ►B/►M markers, single column	en	25	EDPS
