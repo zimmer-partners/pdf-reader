@@ -2,6 +2,8 @@
 
 Auftrag: `docs/session-notes/2026-12-19-mz-quality-review.md`. Stand der Bibliothek: `develop` 01bdf68 (Release 4.4.1, Profil 33), poppler 26.10. Es wurde nichts am Code geändert.
 
+Zur Umsetzung dient die Roadmap `docs/superpowers/specs/2026-12-04-table-reading-roadmap-design.md` (Stufe 2, Teile 8 bis 20). Sie übernimmt die Vorschläge dieses Berichts und nennt bei jedem Teil die Nummern von hier.
+
 ## 1. Das Wichtigste in Kürze
 
 Die Bibliothek wurde an 69 PDFs ausserhalb des bisherigen Korpus geprüft: an den 5 abgelegten Beispielen und an 64 öffentlichen Dokumenten aus dem Internet (wissenschaftliche Texte, Gesetze in sechs Sprachen, Amtsblätter, Gemeindeprotokolle, Geschäftsberichte, Formulare, Folien, Briefe, Lebensläufe, Scans). Amtsblätter und Protokolle kamen am 2026-12-20 dazu.

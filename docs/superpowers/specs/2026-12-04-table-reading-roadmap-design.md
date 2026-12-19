@@ -1,6 +1,8 @@
 # pdf-reader: roadmap for reading tables and other PDF types
 
-Date: 2026-12-04. Status: decomposition agreed in the brainstorming of 2026-12-01 to 2026-12-04. Each part gets its own spec, plan and branch; part 1 is specified in `2026-12-04-foundations-design.md`.
+Date: 2026-12-04, extended 2026-12-20. Status: parts 1 to 7 are agreed (brainstorming of 2026-12-01 to 2026-12-04) and done up to release 4.4.1; parts 8 to 20 ("Stage 2: general documents", below) are **proposed** from the quality review of 2026-12-19/20 and not yet decided: each is confirmed in its own brainstorming before it is built. Each part gets its own spec, plan and branch; part 1 is specified in `2026-12-04-foundations-design.md`.
+
+This document is the one roadmap of the library: stage 1 (tables, parts 1 to 7), stage 2 (general documents, parts 8 to 20) and the open faults of the existing corpora (track B). The history of what was built stands in `CLAUDE.md`.
 
 ## Goal
 
@@ -69,7 +71,7 @@ Other documents of the corpus show more conventions: the appendix of the budget 
 | 4 | Page numbers and running headers | 2.0.0 | uses the page numbering scheme as the only reading (the old pattern reading is deleted, hence the major release); the page of a block is kept internally, not yet written out |
 | 5 | New table detection | major or minor by semver: the removal of the public `ColumnReading` makes it a major | **goal (decided 2026-12-08): `ColumnReading::Measured` becomes the standard and the old splitter is deleted at the end of this part, because the measured reading must read text-cell tables (synopses, goals and measures) at least as well as the splitter does; it is judged by review of all differences, not by equal results;** own stage in a new profile; uses the analysis, lines, fills and conventions; delivers today's grid model; **also** text frame, margin columns, body style, gaps and header/footer zones from the frame (they replace the fixed 12 % zone of part 4 and make a heading inside the text frame immune to the removal of running headers) |
 | 6 | Schema 2.0 | major (breaking change of the raw data format; `Document::SCHEMA_VERSION` 1 to 2, counted separately from the package version) | table semantics, number values, PDF page and printed page per block (page marks and anchors in HTML and Markdown, text references like "siehe Seite 16" become links by the printed page; decided 2026-12-08); JSON, HTML and Markdown; bs-docs follows; **removal of all old paths** (old splitter, old running header remover, switches like `ColumnReading`) |
-| 7 | Profile for financial reports | by semver at release | then round C: other kinds of tables (statistical yearbooks, annual reports, tenders) |
+| 7 | Small and sparse tables (decided 2026-12-16: no profile of its own, the standard profile reads them; spec `2026-12-16-part-7-small-and-sparse-tables-design.md`) | done, 4.2.0 to 4.4.1 | steps 7-1 to 7-4d: sparse columns, missing values, fused values and cells, ruled grids of amounts, header rows by drawn rules. Round C (other kinds of tables) is taken up by stage 2 below |
 
 Part 5 is built in three sub-parts, in this order (scope from `2026-12-10-text-frame-design.md`; version "by semver at release": a minor while the public API only grows, a major with the removal of the public `ColumnReading`):
 
@@ -97,3 +99,88 @@ Real cases that part 5 must cover; the same structures occur in many other place
 5. **A numbered heading that is bold only is a heading** (recorded 2026-12-13, part 5b-3): `26.1326.01` page 19, "3.3.3 Herausforderungen und Handlungsbedarf" (also 3.3.1, 3.3.2, 3.3.4) has the size of the body text and a font whose boldness pdftohtml does not report, so it is no heading. Proposed evidence: the printed table of contents lists number and title; the number gives the level.
 
 Weaknesses of 5b-1b noted on 2026-12-13 and left open: the one-line boxes of `26.1326.01` page 19 (VB1, VB3) stay text with their columns mixed; the line pitch measured on what the text cells leave joins the lines above such a box (left as it is, decided 2026-12-13); struck-through words are read as normal text (`24.1692.01` page 17, as before).
+
+## State after stage 1 (release 4.4.1, 2026-12-18)
+
+All parts 1 to 7 are done. Figures on the reference pages: tables 39/39 found, 36/39 shapes, exact rows 627/648 (96.8 %), 0 missing numbers; columns 35/35, cells 9/9, pages 53/53, frames 27/40. The open points of stage 1 are track B below.
+
+## Stage 2: general documents (proposed 2026-12-20)
+
+### Goal
+
+Read PDFs outside the two corpora in fitting quality (owner's brief `docs/session-notes/2026-12-19-mz-quality-review.md`): other typography and page geometry, other languages, and document kinds such as scans with an OCR layer, forms and slides, without watering down the reading of the bs-docs documents. **Where a structure is ambiguous, readability of the content goes before format.**
+
+### Evidence
+
+The quality review converted 69 PDFs outside the corpora (5 private samples, 64 public documents) and read sampled pages beside the page image and `pdftotext`. Report: `docs/session-notes/2026-12-19-quality-review-report.md` (German, for readers without knowledge of the code; its numbers "Nr. 1" to "Nr. 21" and "F1" to "F3" are named in the parts below). Detail per group with pages, quotes and what is verified or presumed: `docs/session-notes/2026-12-19-quality-review-findings/` (`A-samples`, `B-academic`, `C-legal`, `D-business`, `E-code-inventory`, `F-journals`, `G-minutes`, and `sources-*.tsv` with the URL of each public PDF; 13 URLs of the second round are marked unconfirmed). The downloaded PDFs are not in the repository.
+
+Findings that shape the plan:
+
+1. **The worst faults are missing concepts, not thresholds.** Text over a scan, rotated text, margin and line numbers, code, sidebars, columns with indents, footnote markers of other shapes.
+2. **Text is lost silently.** Rotated pages (6 pages of wage tables of the GAV), text replaced by a graphic hint (494 of 954 words of a form, a magazine page), an OCR layer hidden behind a few visible characters (99 % of a 39-page protocol). Nothing is reported.
+3. **A detection that fails makes the result worse than no attempt** (a table as word salad in one cell, rows glued into a paragraph). There is no readable middle way.
+4. **Fixed forms instead of measured evidence:** a column by its common line start, a footnote marker by its spelling, a heading by bold alone, a table of contents by its title word, hyphenation by a German word list.
+5. **Thresholds** (inventory `E-code-inventory.md`): about 311, of which about 69 absolute in pixels (37 harmless tolerances, 28 should scale, 4 should be measured). The same quantity is measured many times (body size in about 9 places, `LinePitches::of` in 9 stages, the usual line width in 4 ways). Slides, US Letter and 8 pt text showed no threshold fault in the sample: a risk, not the main problem.
+6. **Language:** French and Italian Swiss acts read as well as the German ones. Language shows in hyphenation, contents titles, number formats (English `26,041` gets the value 26.041), missing-value marks and the labels of the renderers.
+7. **Robust and fast:** no crash on 69 documents, about 0.1 s per page.
+
+### Decisions (proposed, to confirm)
+
+| Topic | Proposal |
+| --- | --- |
+| Second corpus | a corpus "general" of public documents beside the two existing ones, with its own measures; the existing corpora stay the measure for bs-docs. Private samples stay outside the repository (a local third store) |
+| First measure | **text completeness**: every word of `pdftotext` (which also reads invisible text) is in the output or reported as left out on purpose (running header, page number). It is checked on all three corpora and in the library itself at the end of a conversion |
+| Measures | one set of measures, computed once and read by all stages, **in levels: page, section, document** (decided with the owner 2026-12-20: not one value per document, composite documents would fail). Measured per page with its sample size; consecutive pages whose measures agree form a section (a change of page size or orientation, body size or column model starts a new one); a lookup takes the finest level with enough evidence, else the next coarser one. Regions inside a page (sidebar, box) are a further level later (part 18). The absolute thresholds that should scale and the character limits are expressed in these units |
+| Uncertain structure | a region whose structure is not certain is written **line-true**: one line of the original per line, in the order of the original. Never a guessed table, never text dropped |
+| Choosing stages | **open, conflicts with the decision "pre-analysis: yes for measuring, no for choosing" above.** The review proposes a kind per page (running text, table page, form, slide, scan) that says which stages run, so that the financial stages run only where they fit. Proposal that keeps the old decision in spirit: the kind is a *measured fact per page* that stages read to stand aside (local, not one global choice per document, and the `Profile` stays the explicit recipe); no automatic choice of profiles. To decide in the brainstorming of part 20, after parts 11 and 12 show how far measures and the line-true fallback carry |
+| Language | measure instead of word lists where the document shows it (decimal and thousands sign, the word beside a page number, a table of contents by its shape, hyphenation by the words of the document); small word lists per language stay in `Conventions` as an opt-in; the defaults of `Conventions` do not change for bs-docs without a corpus proof |
+| New document kinds | OCR layers: yes, a reading path of its own. Forms: yes, modestly (readable line by line, nothing lost; no field model). Slides: yes, small. Minutes, gazettes, letters, CVs, magazines: no kind of their own, they need the general parts. Timetables and right-to-left scripts: only on demand |
+| Public API | stage 2 is additive where it can be; measures arrive as `@internal` members of `PdfLayout` and `StructureDraft` (as the text frames did). A part that changes the raw data (code blocks, emphasis spans in running text are additive; a new `BlockKind` is not) names its version in its spec |
+| Proof | as before: corpus comparison before and after on all corpora, every difference reviewed; correctness is the measure, not unchanged output |
+
+### Parts
+
+Order by: what makes everything measurable first, then lost and garbled text (a reader cannot repair it), then the foundation the larger parts need, then bounded reading faults, then the large parts. "Review" names the numbers of the report.
+
+| # | Part | Review | Content | Depends on |
+| --- | --- | --- | --- | --- |
+| 8 | General corpus and text completeness | F1, Nr. 3 | corpus "general" from the 64 public documents (confirm the unconfirmed URLs first; add a two-column OJ L before 2014 and an A5 brochure if reachable); `bin/corpus` measure of lost words per document and of suspicious shapes (one-word paragraphs, repeated first lines of pages, split accents, letter-spaced words, headings ending in a hyphen); hand-checked reference pages per document kind; the silent fallback to the plain text path and every loss go to the problem reporter | none |
+| 9 | Nothing is lost | Nr. 1, 2 | rotated text is read (pages set at 90°: the wage tables of the GAV), a watermark excepted; a graphic region never swallows running text (prove the presumed cause in `VectorFigureStage` first: the Schwyz form, the magazine page) | 8 |
+| 10 | Characters | Nr. 5 | combine accents with their letter ("f¨ur"), resolve ligatures, overlapping bold fragments read once ("LLeitsätzeeitsätze", beside `DoubledText`), raised numbers marked (10⁹ is not 109), letter-spaced words joined ("b e s c h l i e s s t"), a soft hyphen at a line end is a hyphenation ("Aus schuss"), icon-font glyphs | 8 |
+| 11 | Measures per page, section and document | F2, Nr. 14 | the measures object (starting points: `BodyTextStyle`, `LinePitches`, `DigitWidths`, `TextFrames`, `BodyEdges`, `ParagraphStarts`' usual width) with the level lookup; the stages read it instead of measuring; the 28 scaling thresholds and the character limits in its units; number format (decimal and thousands sign) measured per document and read by the four fixed amount patterns and `CellValueReader` | 8 |
+| 12 | Line-true fallback and tables without rules | F3, Nr. 13 | a confidence for table, column and form regions and the line-true output where it is low; the plain text path line-true as well; dotted leaders read as a column gap; failed tables (timetable, IRS 1040 block, invoice lines) become readable lines. Unexplained and to trace first: the full-page ruled roll-call table of Zofingen p15 | 11 |
+| 13 | Columns with indents | Nr. 19 | two columns are told by the white lane between them, not by a common line start (Bundesgesetzblatt: grade 1; prove the presumed cause in `ColumnBandFinder` first); footnotes under two columns are read per column | 11 |
+| 14 | Page furniture | Nr. 6, 7 | running headers and footers with text beside a changing number ("Drucksache 20/6300 – 12 –", "Texte 10 sur 133", "Chapter K. Title", slide footers), page numbers of more than three digits (Bundesblatt), documents of fewer than three pages, a repeated title block stays on the first page; margin numbers and line numbers (court decisions, US bills) are a column of their own and leave the sentence; folio numbers | 11 |
+| 15 | Text flow | Nr. 8, 9, 16, 20 | hyphenation without a word list (a word is joined when the document also holds it unbroken, else the hyphen stays; web addresses stay whole); list markers by repetition at one indent ("·", drawn bullets, "(a)", "(i)"); raised paragraph numbers of acts are no footnote markers; footnote markers "(¹)" and "n)" by the match of marker and note (example 3 of part 5) | 11 |
+| 16 | OCR text layers | Nr. 4 | read invisible text (`pdftohtml -hidden`), heights from the line geometry (the OCR heights are about a third; `MAX_UNREADABLE_HEIGHT` drops them), words joined to lines before the column analysis, the "holds text" check per page (Payerne), style-based rules off. Three of five samples and three of twelve minutes are such scans | 8, 12 |
+| 17 | Headings and contents | Nr. 10, 11 | levels from number and type step; "Art. N" joined with its title; no heading from a row with an amount or beside a table, none from a whole bold sentence (decisions and vote results in minutes) or a speaker line at the level of the agenda items; colour, centring and underline as evidence; run-in headings; the document title; a table of contents by its shape (entries, leaders, page number at the right), wrapped entries | 11 |
+| 18 | Local columns and sidebars | Nr. 12 | columns for a part of a page (CV sidebar, letterhead, magazine box, signature block, form title block); text inside vector figures stays out of the body; measures per region | 11, 13 |
+| 19 | Emphasis and code | Nr. 21, 15 | bold and italic spans in running text (today only in cells), so that a project can mark speaker turns and decisions with custom kinds; monospaced blocks keep their lines and indentation (a block kind or a flag: schema question for the spec) | 15 |
+| 20 | Page kinds, forms, slides, languages | goal 5 and 6, Nr. 17, 18 | the decision on choosing stages (see decisions); forms line by line with check boxes and label/value pairs apart; slides: first large line is the title; the financial stages as a set that stands aside on other pages; labels of the renderers by document language or neutral; right-to-left lines in logical order (on demand) | 11, 12 |
+
+Not in stage 2 unless a project needs it: a field model of forms, timetables as tables, speaker-turn and decision block kinds in the library (a project profile can add them after part 19).
+
+### Rules for every part of stage 2
+
+- Start with the measure: the part first shows its fault as a figure on the general corpus (part 8), then changes the reading.
+- A presumed cause is proved on the page before a design is written (named above for parts 9, 12 and 13).
+- A shared rule (parts 14, 15, 17, 18) is the risk for bs-docs: the corpus comparison on both existing corpora decides, every difference is reviewed.
+- New constants are relative to the measures of part 11; a new absolute value in pixels needs a reason in its docblock.
+- No new German word in the code outside `Conventions` and `Labels`.
+
+## Track B: open faults of the existing corpora
+
+The list of 2026-12-18 (`docs/session-notes/2026-12-18-open-faults.md`, priorities Must to Want) stays valid and runs beside stage 2. Where a part of stage 2 covers a point, it is done there:
+
+| Open point | Taken up by |
+| --- | --- |
+| contents boxes of the chapter pages of bs-budget are paragraphs, not one table (a reader of ruled lists) | part 12 or its own step |
+| explaining lists of bl-afp that stay paragraphs (about 75), bl-afp p183 label rests, "F 2030 B", single rows of the reference tables | own steps (tables of amounts) |
+| footnotes "n)" (24.1692.01), marker lists and exponents in one fragment (bvb p24) | part 15 and part 10 |
+| margin notes on the left with single lines, tuned on two corpora | part 18 |
+| chart axes and labels as paragraphs or tables (bl-afp, bs-budget p22) | part 18 |
+| caption glued to its paragraph (26.5190.01) | part 17 |
+| frames right on 27/40 reference pages | part 11 |
+| long methods (`TableBuilder::buildWithPlacedRows`, `TableDetector`, `HeadingDetector`, `FootnoteExtractor`), PHPStan baseline of 8 | with the part that touches the class (parts 11, 15, 17) |
+| HTML of some pages not looked at in a browser | with the next release |
+
