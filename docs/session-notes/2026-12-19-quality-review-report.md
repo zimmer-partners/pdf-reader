@@ -2,7 +2,7 @@
 
 Auftrag: `docs/session-notes/2026-12-19-mz-quality-review.md`. Stand der Bibliothek: `develop` 01bdf68 (Release 4.4.1, Profil 33), poppler 26.10. Es wurde nichts am Code geändert.
 
-Zur Umsetzung dient die Roadmap `docs/superpowers/specs/2026-12-04-table-reading-roadmap-design.md` (Stufe 2, Teile 8 bis 20). Sie übernimmt die Vorschläge dieses Berichts und nennt bei jedem Teil die Nummern von hier.
+**Dieser Bericht ist das eine Dokument für die Umsetzung.** Die Abschnitte 1 bis 5 beschreiben, was geprüft und gefunden wurde. Abschnitt 6 schlägt die Verbesserungen vor, Abschnitt 7 ordnet sie zu einem Umsetzungsplan in 13 Teilen. Abschnitt 10 enthält technische Hinweise für die Sessions, die umsetzen. Umgesetzt ist noch nichts.
 
 ## 1. Das Wichtigste in Kürze
 
@@ -15,7 +15,7 @@ Die Bibliothek wurde an 69 PDFs ausserhalb des bisherigen Korpus geprüft: an de
 - **Zweispaltiger Satz mit Einzügen wird zeilenweise vermischt.** Das deutsche Bundesgesetzblatt ist dadurch unlesbar (Note 1).
 - **Die Sprachabhängigkeit ist kleiner als befürchtet, aber vorhanden.** Sie zeigt sich bei Silbentrennung, Inhaltsverzeichnissen und Zahlenformaten.
 
-Mein Vorschlag in einem Satz: zuerst ein zweiter, allgemeiner Korpus mit einer automatischen Prüfung auf verlorenen Text und ein Umbau auf gemeinsame Messwerte (pro Seite gemessen, zu Abschnitten zusammengefasst), danach 21 klar abgegrenzte Verbesserungen (Abschnitt 6).
+Mein Vorschlag in einem Satz: zuerst ein zweiter, allgemeiner Korpus mit einer automatischen Prüfung auf verlorenen Text und ein Umbau auf gemeinsame Messwerte (pro Seite gemessen, zu Abschnitten zusammengefasst), danach 21 klar abgegrenzte Verbesserungen (Abschnitt 6), geordnet zu 13 Teilen (Abschnitt 7).
 
 ## 2. Was geprüft wurde
 
@@ -218,7 +218,7 @@ Die Einzelverbesserungen unten lassen sich ohne dieses Fundament nicht sicher um
 - Am Ende prüft die Bibliothek selbst, ob aller Text angekommen ist, und meldet Lücken.
 - Wo eine Erkennung unsicher ist (Tabelle, Spalten, Formularbereich, Fussnoten unter zwei Spalten), gibt sie den Bereich zeilentreu aus: jede Zeile des Originals eine Zeile, in der Reihenfolge des Originals. Das ist weniger schön, aber lesbar. Es entspricht Ziel 4.
 
-Erst danach lohnt sich eine **grobe Einordnung der Seiten** (Fliesstext, Tabellenseite, Formular, Folie, Scan). Sie wählt, welche Stufen laufen. Die Finanzstufen werden so zu einem Paket, das nur auf passenden Seiten läuft. Die Grundlage dafür (Stufen nennen ihre Vorgänger und Nachfolger) ist seit 4.4.0 vorhanden. Eigene Profile pro Dokumentart, die ein Projekt von Hand wählt, halte ich nicht für nötig.
+Erst danach lohnt sich eine **grobe Einordnung der Seiten** (noch offen, siehe 7.2) (Fliesstext, Tabellenseite, Formular, Folie, Scan). Sie wählt, welche Stufen laufen. Die Finanzstufen werden so zu einem Paket, das nur auf passenden Seiten läuft. Die Grundlage dafür (Stufen nennen ihre Vorgänger und Nachfolger) ist seit 4.4.0 vorhanden. Eigene Profile pro Dokumentart, die ein Projekt von Hand wählt, halte ich nicht für nötig.
 
 ### 6.2 Einzelverbesserungen
 
@@ -248,18 +248,71 @@ Nutzen und Aufwand sind Schätzungen. «Risiko» meint die Gefahr für die Ergeb
 | 20 | **Fussnotenzeichen in weiteren Formen:** «(¹)» und «1)». Erkennung über die Entsprechung von Zeichen im Text und Note am Seitenfuss statt über eine feste Form | mittel | mittel | mittel |
 | 21 | **Fett und kursiv im Fliesstext bewahren** (heute nur in Tabellenzellen). Voraussetzung dafür, dass ein Projekt Redebeiträge und Beschlüsse auszeichnen kann | mittel | mittel | klein |
 
-### 6.3 Empfohlene Reihenfolge
+## 7. Umsetzungsplan
 
-1. **F1** (Korpus und Verlustprüfung) und **Nr. 3** (melden). Damit wird alles Weitere messbar.
-2. **Nr. 1, 2, 5:** Text, der fehlt oder verstümmelt ist. Das sind die Fehler, die ein Leser nicht selbst ausgleichen kann.
-3. **F2** (gestuftes Massblatt), zusammen mit **Nr. 14**.
-4. **F3** (Sicherheitsnetz), danach **Nr. 13**.
-5. **Nr. 6, 7, 8, 9, 16, 19, 20:** abgegrenzte Lesefehler im Fliesstext. Nr. 19 zuerst, weil sie ganze Dokumente unlesbar macht.
-6. **Nr. 4** (Scans) als eigenes Vorhaben. Es öffnet eine grosse neue Dokumentklasse.
-7. **Nr. 10, 11, 12:** die grossen Brocken, die das Massblatt voraussetzen.
-8. **Nr. 15, 17, 18, 21** nach Bedarf.
+Die bisherige Roadmap der Bibliothek (Tabellen, Teile 1 bis 7) ist mit Release 4.4.1 abgeschlossen. Die Teile hier setzen die Zählung fort (8 bis 20) und bilden die Stufe 2 «Allgemeine Dokumente». Jeder Teil wird einzeln umgesetzt: zuerst Brainstorming und Spezifikation, dann Plan, dann ein eigener Branch. Alle Teile sind Vorschläge. Fest entschieden ist bisher nur das gestufte Massblatt.
 
-## 7. Neue Dokumentarten (Ziel 5)
+### 7.1 Die Teile in ihrer Reihenfolge
+
+Die Reihenfolge folgt vier Überlegungen: zuerst das, was alles Weitere messbar macht. Dann Text, der fehlt oder verstümmelt ist, weil ein Leser das nicht selbst ausgleichen kann. Dann das Fundament, das die grösseren Teile brauchen. Zuletzt die grossen Teile.
+
+| Teil | Name | Enthält | Inhalt | Setzt voraus | Vorher zu klären |
+| --- | --- | --- | --- | --- | --- |
+| 8 | Allgemeiner Korpus und Verlustprüfung | F1, Nr. 3 | Korpus «Allgemein» aus den 64 öffentlichen Dokumenten. Messung verlorener Wörter und verdächtiger Formen pro Dokument. Von Hand geprüfte Referenzseiten pro Dokumentart. Der stille Rückfall und jeder Verlust werden gemeldet | nichts | Die 13 unbestätigten Quelladressen prüfen. Ein zweispaltiges EU-Amtsblatt L (vor 2014) und eine A5-Broschüre ergänzen, falls erreichbar |
+| 9 | Nichts geht verloren | Nr. 1, 2 | Gedrehter Text wird gelesen (quer gesetzte Seiten), Wasserzeichen ausgenommen. Eine erkannte Grafik verschluckt keinen Fliesstext | 8 | Ursache bei «Text unter Grafiken» nachweisen (Stipendienformular, Magazinseite) |
+| 10 | Zeichen | Nr. 5 | Akzente verbinden, Ligaturen auflösen, überlappenden fetten Text einmal lesen, hochgestellte Zahlen kennzeichnen, gesperrte Schrift zusammenziehen, weiche Trennstriche als Trennung lesen, Symbolschriften | 8 | keine |
+| 11 | Messwerte pro Seite, Abschnitt und Dokument | F2, Nr. 14 | Das gestufte Massblatt. Die Stufen der Erkennung lesen es, statt selbst zu messen. Die 28 mitwachsenden Schwellenwerte und die Zeichengrenzen in seinen Einheiten. Zahlenformat am Dokument gemessen | 8 | keine |
+| 12 | Zeilentreuer Rückfall und Tabellen ohne Linien | F3, Nr. 13 | Eine Einschätzung der Sicherheit für Tabellen, Spalten und Formularbereiche. Wo sie tief ist, zeilentreue Ausgabe. Der einfache Textweg ebenfalls zeilentreu. Führungspunkte als Spaltenlücke | 11 | Warum wird die ganzseitige Abstimmungstabelle von Zofingen nicht gelesen? |
+| 13 | Spalten mit Einzügen | Nr. 19 | Zwei Spalten an der weissen Gasse erkennen, nicht am gemeinsamen Zeilenanfang. Fussnoten unter zwei Spalten pro Spalte lesen | 11 | Vermutete Ursache am Bundesgesetzblatt nachweisen |
+| 14 | Seitenmobiliar | Nr. 6, 7 | Kopf- und Fusszeilen mit Text neben wechselnder Zahl, Seitenzahlen über drei Stellen, kurze Dokumente, Titelblock auf Seite 1 behalten. Rand- und Zeilennummern als eigene Spalte, Blattnummern | 11 | keine |
+| 15 | Textfluss | Nr. 8, 9, 16, 20 | Silbentrennung ohne Wortliste. Listenzeichen über die Wiederholung am gleichen Einzug. Hochgestellte Absatznummern sind keine Fussnotenzeichen. Fussnotenzeichen «(¹)» und «1)» über die Entsprechung von Zeichen und Note | 11 | keine |
+| 16 | Scans mit Texterkennung | Nr. 4 | Unsichtbaren Text einlesen, Höhen aus der Zeilengeometrie, Wörter zu Zeilen fügen, Prüfung «enthält Text» pro Seite, Stilregeln für Überschriften aus | 8, 12 | keine (Ursache nachgewiesen) |
+| 17 | Überschriften und Inhaltsverzeichnis | Nr. 10, 11 | Ebenen aus Nummer und Schriftstufe. «Art. N» mit Titel verbinden. Kein ganzer fetter Satz, keine Zeile mit Betrag als Überschrift. Farbe, Zentrierung, Unterstreichung als Merkmal. Dokumenttitel. Inhaltsverzeichnis an der Form | 11 | keine |
+| 18 | Seitenleisten und Spalten in Teilbereichen | Nr. 12 | Spalten für einen Teil der Seite (Lebenslauf, Briefkopf, Magazin, Unterschriftenblock). Text aus Abbildungen bleibt aus dem Fliesstext. Messwerte pro Bereich | 11, 13 | Vermutete Ursache nachweisen |
+| 19 | Hervorhebungen und Programmcode | Nr. 21, 15 | Fett und kursiv im Fliesstext. Blöcke in Schrift fester Breite behalten Zeilen und Einrückung | 15 | Braucht Programmcode eine neue Blockart? Das wäre eine Änderung des Datenformats |
+| 20 | Seitenarten, Formulare, Folien, Sprachen | Ziel 5 und 6, Nr. 17, 18 | Der Entscheid zur Einordnung der Seiten (7.2). Formulare zeilenweise mit getrennten Ankreuzfeldern. Folien: erste grosse Zeile ist der Titel. Die Finanzstufen als Paket, das auf anderen Seiten nichts tut. Ausgabetexte nach Sprache. Schrift von rechts nach links nur bei Bedarf | 11, 12 | Entscheid 7.2 |
+
+Nicht geplant, solange kein Projekt es braucht: ein Feldmodell für Formulare, Fahrpläne als Tabellen, eigene Blockarten für Redebeiträge und Beschlüsse in der Bibliothek (ein Projekt kann sie nach Teil 19 selbst auszeichnen).
+
+### 7.2 Entscheide
+
+| Thema | Stand | Inhalt |
+| --- | --- | --- |
+| Massblatt | **entschieden** (2026-12-20) | Gemessen wird pro Seite, Seiten bilden Abschnitte, abgefragt wird die feinste Stufe mit genug Belegen (6.1, F2) |
+| Zweiter Korpus | vorgeschlagen | Ein Korpus «Allgemein» neben den beiden bestehenden. Die bestehenden bleiben der Massstab für bs-docs. Private Beispiele bleiben ausserhalb des Repositorys |
+| Erste Messlatte | vorgeschlagen | Vollständigkeit des Texts: Jedes Wort aus `pdftotext` steht in der Ausgabe oder ist als absichtlich entfernt gemeldet (Kopfzeile, Seitenzahl) |
+| Unsichere Struktur | vorgeschlagen | Zeilentreue Ausgabe. Nie eine geratene Tabelle, nie verschluckter Text |
+| Sprache | vorgeschlagen | Am Dokument messen, wo es geht. Kleine Wortlisten pro Sprache bleiben wählbar. Die Vorgaben für bs-docs ändern sich nur mit Nachweis am Korpus |
+| Neue Dokumentarten | vorgeschlagen | Siehe Abschnitt 8 |
+| Öffentliche Schnittstelle | vorgeschlagen | Stufe 2 ergänzt nur, wo es geht. Ein Teil, der das Datenformat ändert, nennt seine Version in der Spezifikation |
+| **Einordnung der Seiten** | **offen** | Der Bericht schlägt vor, dass die Art einer Seite bestimmt, welche Stufen laufen. Das widerspricht einem Entscheid der bisherigen Roadmap: Die Voranalyse misst, sie wählt keine Stufen aus. Begründung damals: Eine falsche Wahl für ein ganzes Dokument scheitert still. Vermittlungsvorschlag: Die Seitenart ist eine gemessene Tatsache pro Seite. Einzelne Stufen lesen sie und tun auf unpassenden Seiten nichts. Ein Profil wird weiterhin nicht automatisch gewählt. Zu entscheiden bei Teil 20, wenn die Teile 11 und 12 zeigen, wie weit Messwerte und Rückfall tragen |
+
+### 7.3 Regeln für jeden Teil
+
+- **Zuerst messen.** Der Teil zeigt seinen Fehler zuerst als Zahl am allgemeinen Korpus (Teil 8) und ändert erst dann die Erkennung.
+- **Vermutete Ursachen nachweisen,** bevor ein Entwurf entsteht (Spalte «Vorher zu klären»).
+- **Gemeinsame Regeln sind das Risiko für bs-docs** (Teile 14, 15, 17, 18). Dort entscheidet der Vergleich auf beiden bestehenden Korpora, jede Abweichung wird geprüft.
+- **Neue Schwellenwerte sind relativ** zu den Messwerten aus Teil 11. Ein neuer absoluter Wert in Pixeln braucht eine Begründung.
+- **Keine neuen deutschen Wörter im Code** ausserhalb der einstellbaren Konventionen und Ausgabetexte.
+- **Richtigkeit ist das Mass,** nicht unveränderte Ausgabe (wie bisher).
+
+### 7.4 Offene Fehler der bisherigen Korpora
+
+Die Liste vom 2026-12-18 (`docs/session-notes/2026-12-18-open-faults.md`) gilt weiter. Sie läuft neben Stufe 2. Wo ein Teil einen Punkt abdeckt, wird er dort erledigt.
+
+| Offener Punkt | Erledigt mit |
+| --- | --- |
+| Inhaltskästen der Kapitelseiten im Budget BS sind Absätze, keine Tabelle | Teil 12 oder eigener Schritt |
+| Rund 75 erläuternde Listen im AFP BL bleiben Absätze, einzelne Zeilen der Referenztabellen weichen ab, «F 2030 B» bleibt eine Beschriftung | eigene Schritte (Betragstabellen) |
+| Fussnoten der Form «1)», Markerlisten und Exponenten in einem Textstück | Teile 15 und 10 |
+| Randnotizen links mit nur einer Zeile bleiben eingewoben | Teil 18 |
+| Achsen und Beschriftungen von Diagrammen als Absätze oder Tabellen | Teil 18 |
+| Bildlegende klebt am Absatz darunter | Teil 17 |
+| Textrahmen stimmen auf 27 von 40 Referenzseiten | Teil 11 |
+| Lange Methoden und 8 Einträge der PHPStan-Baseline | mit dem Teil, der die Klasse anfasst |
+| HTML einiger Seiten nicht im Browser angesehen | beim nächsten Release |
+
+## 8. Neue Dokumentarten (Ziel 5)
 
 | Art | Lohnt es sich? | Begründung |
 | --- | --- | --- |
@@ -274,10 +327,38 @@ Nutzen und Aufwand sind Schätzungen. «Risiko» meint die Gefahr für die Ergeb
 
 Die Gefahr für die bisherigen Dokumente liegt nicht in neuen Arten, sondern in Änderungen an gemeinsamen Regeln (Nr. 6, 8, 10, 12). Dort entscheidet wie bisher der Vergleich auf beiden Korpora.
 
-## 8. Offene Punkte dieser Prüfung
+## 9. Offene Punkte dieser Prüfung
 
 - Vermutete Ursachen sind vor der Umsetzung nachzuweisen, vor allem bei Nr. 2 (Text unter Grafiken), Nr. 12 (Seitenleisten) und Nr. 19 (Spalten mit Einzügen). Ungeklärt ist auch, warum die ganzseitige Abstimmungstabelle von Zofingen nicht gelesen wird.
 - Die absoluten Schwellenwerte wurden im Code gezählt, aber nicht gezielt mit sehr grosser oder sehr kleiner Schrift geprüft. Die wenigen Dokumente dieser Art zeigten keine Fehler.
 - Ein zweispaltiges EU-Amtsblatt der Reihe L (vor 2014) und A5-Broschüren fehlen in der Stichprobe.
 - Ein Befund der ersten Runde ist zu präzisieren: Kopfzeilen werden nicht generell schlecht entfernt. In den Protokollen und im EU-Amtsblatt gelingt es, in einem Fall zu eifrig. Es bleiben die Formen mit Text neben einer wechselnden Zahl.
 - Die Prüfung lief nur mit poppler 26.10. Der Host von bs-docs hat 20.11.
+
+## 10. Technische Hinweise für die Umsetzung
+
+Dieser Abschnitt richtet sich an die Sessions, die umsetzen. Er setzt Kenntnis des Codes voraus.
+
+**Belege.** Seiten, Zitate und der Vermerk «nachgewiesen» oder «vermutet» stehen pro Gruppe in `docs/session-notes/2026-12-19-quality-review-findings/`: `A-samples` (die fünf Beispiele), `B-academic`, `C-legal`, `D-business`, `F-journals`, `G-minutes` und `E-code-inventory` (alle Schwellenwerte mit Datei und Zeile, Sprachstellen, Aufbau der Kette). Die Adressen der öffentlichen PDFs stehen in `sources-*.tsv`.
+
+**Einheit.** `pdftohtml` läuft ohne `-zoom`, also mit Faktor 1,5: 1 Pixel = 1/108 Zoll = 0,667 Punkt.
+
+| Teil | Ansatzpunkte im Code |
+| --- | --- |
+| 8 | `src/Corpus`, `bin/corpus` (neuer Befehl neben `tables`, `frames`, `pages`); `tools/check-plain-text.php` als Vorbild für den Wortvergleich; `PdfConverter::structureWithLayout` gibt ohne Meldung `null` zurück; `ReaderSettings::$problemReporter` |
+| 9 | `PopplerXmlLayoutReader::isRotated` (verwirft gedrehte Textstücke, `pdftohtml` meldet sie mit `width="0"`); `VectorFigureStage` und `SvgDrawingReader` (vermutet) |
+| 10 | `PopplerXmlLayoutReader` (Zusammenfügen der Textstücke), `DoubledText` (kennt nur verdoppelte Zeichen, nicht überlappende Stücke), `SymbolFontCharacters`; weicher Trennstrich U+00AD, Trennstrich U+2010 |
+| 11 | Ausgangspunkte: `BodyTextStyle`, `LinePitches`, `DigitWidths`, `TextFrames`, `BodyEdges`, die übliche Breite in `ParagraphStarts`. Ablage als `@internal`-Feld von `PdfLayout` und `StructureDraft`, wie die Textrahmen. Riskanteste absolute Werte: `ColumnBandFinder` (`MIN_TEXT_COLUMN_WIDTH_OF_ROW` 200, `MIN_GUTTER_WIDTH` 12, Zeilenabstände 80/40/90), `TextCellMeasures::MIN_DISTANCE_BETWEEN_COLUMNS_IN_PIXELS` 150, `SideBySideTexts` und `SpreadGutterFinder` 12, `MeasuredRows::MAX_REFERENCE_WIDTH_IN_PIXELS` 25, `AmountGridFinder` 20. Zahlenformat: feste Muster in `ExplainingListLine`, `AmountList`, `DigitWidths`, `FusedCells`; `Conventions` hat kein Feld für das Dezimalzeichen; `CellValueReader` |
+| 12 | `TableDetector`, `TableBuilder` (verweigerte Kandidaten werden heute Absätze), `TextReflower` (einfacher Textweg, `pdftotext` ohne `-layout`) |
+| 13 | `ColumnBandFinder`, `ColumnAnalysis` (verlangt vermutlich einen gemeinsamen Zeilenanfang der rechten Spalte); `FootnoteRowFinder` für Noten unter zwei Spalten |
+| 14 | `PageNumberAnalysis`, `PageNumberRemover`, `RunningRowFinder`, `RepeatedLines`; `Conventions::$maxPageNumberDigits` 3; `RowMeasure` enthält `von|of` fest; Mindestzahl von 3 Seiten. `MarginGlossFinder` lehnt Zahlen ab (Randnummern) |
+| 15 | `LineJoiner::CONJUNCTIONS` (deutsche Liste) und die Regel «Kleinbuchstabe danach»; `ListDetector` (Zeichen •, –, -); `FootnoteExtractor`, `FootnoteMarker`, die Markererkennung in `PopplerXmlLayoutReader` |
+| 16 | `PopplerPdfTextExtractor` (Aufruf von `pdftohtml -xml -i` ohne `-hidden`); `PopplerXmlLayoutReader::MAX_UNREADABLE_HEIGHT` 5.0 (die Texterkennung meldet etwa ein Drittel der Höhe); `PdfConverter::MIN_TEXT_CHARACTERS` 20 gilt pro Dokument. Versuche dazu sind in `A-samples` beschrieben |
+| 17 | `HeadingDetector` (`MIN_STYLE_OCCURRENCES` 2), `HeadingOutline`, `TitleExtractor` (Grenzen 25/300 Zeichen), `TableOfContentsDetector`, `PrintedTableOfContents` (deutsche Titel fest), `Conventions::$contentsTitles`. Farbe wird heute nicht eingelesen |
+| 18 | `ColumnBandFinder`, `SideBySideTexts`, `RegionKind`, `MarginGlossFinder`; `VectorFigureStage` für Text in Abbildungen |
+| 19 | `EmphasisPart`, `CellEmphasis`, `InlineSpanBuilder` (heute nur Zellen); `LayoutRun::$parts`. Programmcode: Schriftname aus `pdftohtml`, `ParagraphBuilder` |
+| 20 | `OrderedStage`, `Profile::standard()`; die Finanzstufen `AmountGridTableDetector`, `GroupedAmountListDetector`, `ExplainingListDetector` und die Zusätze in `TableBuilder` (`AccountNumberColumn`, `MarginNumbers`, `FusedValues`); `Labels` (deutsch als Standard); `pdfinfo` meldet Formulare im Eintrag «Form» |
+
+**Weitere Sprachstellen ausserhalb der Konventionen** (für die Teile 11, 15 und 17): `und`/`oder` in `TableLine`, `n.a.` und `k.A.` in `MissingValueMark` und `TableHeader`, die Annahme «grossgeschriebenes Wort nach einer Nummer» in `AccountNumberColumn`, `LabelCode` und `OpenParagraph`, `[A-Z]` ohne Umlaute und Akzente, deutsche Umschrift in `AnchorGenerator`.
+
+**Die bisherige Roadmap** (`docs/superpowers/specs/2026-12-04-table-reading-roadmap-design.md`) bleibt als Geschichte der Teile 1 bis 7 bestehen und verweist für alles Weitere hierher.
