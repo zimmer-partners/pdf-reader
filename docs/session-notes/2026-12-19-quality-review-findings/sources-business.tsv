@@ -1,0 +1,20 @@
+file	url	description	pages	producer
+w9.pdf	https://www.irs.gov/pub/irs-pdf/fw9.pdf	US IRS Form W-9 (XFA/AcroForm, empty), US Letter, form page + 2-col instructions	6	Designer 6.5
+irs-f1040.pdf	https://www.irs.gov/pub/irs-pdf/f1040.pdf	US IRS Form 1040 2026 (XFA, empty), dense form with line numbers	2	Designer 6.5
+de-kindergeld-form.pdf	https://www.mettmann.de/web/formulare/kindergeld_antrag.pdf	German Antrag auf Kindergeld, flat printed form with boxes (AcroForm, empty)	3	Acrobat Distiller 4.05 for Windows
+ch-sz-stipendium-form.pdf	https://www.sz.ch/public/upload/assets/93379/Antrag_fuer_ein_Stipendium_Studiendarlehen.pdf?fp=1	Kanton Schwyz Stipendium application, LiveCycle form with field boxes	5	Acrobat Distiller 15.0 (Windows)
+gen-filled-acroform.pdf	(generated locally with work/gen/mkform.py)	Synthetic 1-page AcroForm with filled values: text field with and without appearance stream, checked box	1	
+invoice.pdf	https://slicedinvoices.com/pdf/wordpress-pdf-invoice-plugin-sample.pdf	Sample invoice (Sliced Invoices demo), PAID watermark	1	Mac OS X 10.10.4 Quartz PDFContext
+berkshire-2023.pdf	https://www.berkshirehathaway.com/letters/2023ltr.pdf	Berkshire Hathaway 2023 shareholder letter, English, dotted-leader tables of amounts	16	Acrobat Distiller 8.1.0 (Windows)
+rsm-ifrs-sme-ar.pdf	https://www.rsm.global/sites/default/files/media/PDF/RSM%20IFRS%20for%20SME%20Limited%20-%20Annual%20Report%20-%2031122023.pdf	RSM illustrative IFRS for SMEs financial statements 2023 (Word export), 1,234 and (1,234)	34	Adobe PDF Library 23.6.156
+ch-hochdorf-hy23.pdf	https://report.hochdorf.com/2023/hyr/downloads/de/Hochdorf_Halbjahresbericht_2023.pdf	HOCHDORF Holding AG half-year report 2023 (Swiss company, German + English statements)	27	RealObjects PDFreactor(R) 11.6.2 (14658), Serial No: 4369, Licensed for: mms solutions ag
+press-sika-de.pdf	https://www.sika.com/content/dam/dms/corporate/media/glo-de-medienmitteilung-geschaeftsjahr-2023-16022024.pdf	Sika AG press release full year 2023, German, Word export with letterhead	7	Microsoft® Word für Microsoft 365
+ch-sbb-timetable.pdf	https://www.fahrplanfelder.ch/fileadmin/fap_pdf_fields/2024/500.pdf	SBB timetable field 500 Basel-Olten 2024, dense table of times	18	PDFsharp 1.51.5185 (www.pdfsharp.com)
+slides-cs231n.pdf	http://cs231n.stanford.edu/slides/2017/cs231n_2017_lecture1.pdf	Stanford CS231n lecture 1 slides (Keynote export, 4:3 landscape)	48	Mac OS X 10.12.1 Quartz PDFContext
+manual-midea.pdf	https://cdn.shopify.com/s/files/1/1097/6538/files/52992_-_Midea_DSF55EA1_W_User_Manual.pdf	Midea water heater user manual, A5-ish, warnings, numbered steps, diagrams	20	3-Heights(TM) PDF Optimization Shell 5.9.1.5 (http://www.pdf-tools.com)
+rpi4-brief.pdf	https://datasheets.raspberrypi.com/rpi4/raspberry-pi-4-product-brief.pdf	Raspberry Pi 4 product brief / data sheet (Typst)	7	
+newsletter-nhcf.pdf	https://www.nhcf.org/wp-content/uploads/2024/12/PURPOSE-fall-winter-2024-Final.pdf	NH Charitable Foundation magazine Purpose fall/winter 2024, InDesign spreads, sidebars	9	Adobe PDF Library 17.0
+altacv.pdf	https://raw.githubusercontent.com/liantze/AltaCV/main/sample.pdf	AltaCV LaTeX CV template sample, two columns with sidebar, icon font	2	pdfTeX
+awesome-coverletter.pdf	https://raw.githubusercontent.com/posquit0/Awesome-CV/master/examples/coverletter.pdf	Awesome-CV cover letter sample (letter: letterhead, address, date, salutation, signature)	1	LuaTeX-1.22.0
+ocr-pricelist-1919.pdf	https://archive.org/download/hendersonswholes19pete_2/hendersonswholes19pete_2.pdf	Henderson wholesale seed price list 1919, scan with invisible OCR text layer (Internet Archive)	14	Internet Archive PDF 1.4.18; including mupdf and pymupdf/skimage
+scan-noocr-berkshire-p1.pdf	(generated: page 1 of berkshire-2023.pdf rendered at 150 dpi with pdftoppm, wrapped as PDF with sips)	Scan without any text layer	1	macOS Version 27.3 (Build 26C62) Quartz PDFContext

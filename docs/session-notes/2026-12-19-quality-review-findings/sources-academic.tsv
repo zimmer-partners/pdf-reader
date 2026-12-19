@@ -1,0 +1,10 @@
+file	url	description	pages	producer
+arxiv-attention.pdf	https://arxiv.org/pdf/1706.03762	Attention Is All You Need (NeurIPS, single column LaTeX, formulas, tables, references)	15	pdfTeX-1.40.25 / LaTeX with hyperref
+arxiv-resnet.pdf	https://arxiv.org/pdf/1512.03385	Deep Residual Learning (CVPR two-column LaTeX, tables, formulas)	12	pdfTeX-1.40.12 / LaTeX with hyperref package
+plos-one.pdf	https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0185809&type=printable	PLOS ONE article, insect biomass decline (publisher layout, figures, references)	21	PDFlib+PDI 8.0.2p1 (C++/Win64); modified using iTextSharp™ 5.5.3 ©2000-2014 iText Group NV (AGPL-version) / Arbortext Advanced Print Publisher 11.0.2857/W Unicode-x64
+rfc9110.pdf	https://www.rfc-editor.org/rfc/rfc9110.pdf	RFC 9110 HTTP Semantics (xml2rfc, long, monospace ABNF, numbered sections)	194	cairo 1.16.0 (https://cairographics.org) / xml2rfc 3.12.10
+thinkpython.pdf	https://greenteapress.com/thinkpython2/thinkpython2.pdf	Think Python 2e book (LaTeX, long, code listings, chapters)	244	pdfTeX-1.40.28 / LaTeX with hyperref
+un-hrc.pdf	https://documents.un.org/api/symbol/access?s=A/HRC/52/39&l=en&t=pdf	UN Human Rights Council report A/HRC/52/39 (Word, numbered paragraphs, footnotes)	22	Microsoft® Word for Microsoft 365 / Microsoft® Word for Microsoft 365
+de-skript-ulm.pdf	https://www.uni-ulm.de/fileadmin/website_uni_ulm/mawi.inst.zawa/lehre/1516bio/Skript.pdf	German lecture script Mathematik fuer Biologen, Uni Ulm (LaTeX, formulas, definitions)	51	MiKTeX pdfTeX-1.40.15 / TeX
+de-greifswald-hinweise.pdf	https://geschichte.uni-greifswald.de/storages/uni-greifswald/fakultaet/phil/geschichte/FSR/Hinweise_und_Richtlinien_fuer_Hausarbeiten_am_Historischen_Institut_AS.pdf	German history department guide to term papers, Uni Greifswald (Word, footnote examples)	8	Microsoft® Word 2016 / Microsoft® Word 2016
+de-jena-leitfaden.pdf	https://gw.uni-jena.de/phifakmedia/17975/ngg-leitfaden-hausarbeiten.pdf	German history guide to term papers, Uni Jena (Word via Distiller, citation examples)	11	Acrobat Distiller 11.0 (Windows) / PScript5.dll Version 5.2.2

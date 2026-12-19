@@ -1,0 +1,14 @@
+file	url	description	language	pages	producer
+fedlex-dsg-de.pdf	https://www.fedlex.admin.ch/filestore/fedlex.data.admin.ch/eli/cc/2022/491/20230901/de/pdf-a/fedlex-data-admin-ch-eli-cc-2022-491-20230901-de-pdf-a.pdf	Swiss Federal Act on Data Protection (SR 235.1), consolidated	de	32	Microsoft® Word 2016
+fedlex-dsg-fr.pdf	https://www.fedlex.admin.ch/filestore/fedlex.data.admin.ch/eli/cc/2022/491/20230901/fr/pdf-a/fedlex-data-admin-ch-eli-cc-2022-491-20230901-fr-pdf-a.pdf	Swiss Federal Act on Data Protection (RS 235.1), consolidated	fr	34	Microsoft® Word 2016
+fedlex-dsg-it.pdf	https://www.fedlex.admin.ch/filestore/fedlex.data.admin.ch/eli/cc/2022/491/20230901/it/pdf-a/fedlex-data-admin-ch-eli-cc-2022-491-20230901-it-pdf-a.pdf	Swiss Federal Act on Data Protection (RS 235.1), consolidated	it	32	Microsoft® Word 2016
+ff-fr.pdf	https://www.fedlex.admin.ch/filestore/fedlex.data.admin.ch/eli/fga/2017/2057/fr/pdf-a/fedlex-data-admin-ch-eli-fga-2017-2057-fr-pdf-a.pdf	Federal Council message 17.059 on the data protection act (FF 2017 6565)	fr	238	Microsoft® Word 2013; modified using iTextSharp™ 5.5.9-SNAPS
+ff-de.pdf	https://www.fedlex.admin.ch/filestore/fedlex.data.admin.ch/eli/fga/2017/2057/de/pdf-a/fedlex-data-admin-ch-eli-fga-2017-2057-de-pdf-a.pdf	Botschaft 17.059 zum Datenschutzgesetz (BBl 2017 6941)	de	252	Microsoft® Word 2013; modified using iTextSharp™ 5.5.9-SNAPS
+uk-act-2023-1.pdf	https://www.legislation.gov.uk/ukpga/2023/1/pdfs/ukpga_20230001_en.pdf	UK Finance Act 2023 (c. 1), as enacted	en	14	XEP 4.28.759
+us-a.pdf	https://www.govinfo.gov/content/pkg/BILLS-118s2is/pdf/BILLS-118s2is.pdf	US Senate bill S.2 (118th), introduced; line numbers in margin	en	2	Acrobat Distiller 24.0 (Windows); modified using iText® Core
+us-b.pdf	https://www.congress.gov/118/bills/hr1/BILLS-118hr1ih.pdf	US House bill H.R.1 (118th), Lower Energy Costs Act, introduced	en	175	Acrobat Distiller 22.0 (Windows); modified using iText® Core
+bt-drs.pdf	https://dserver.bundestag.de/btd/20/063/2006300.pdf	Bundestag Drucksache 20/6300, report on risk analysis in civil protection	de	28	axesWord
+bverfg.pdf	https://www.bundesverfassungsgericht.de/SharedDocs/Downloads/DE/2021/03/rs20210324_1bvr265618.pdf?__blob=publicationFile	German Federal Constitutional Court, climate decision 1 BvR 2656/18 (margin numbers)	de	106	Prince 11.4 (www.princexml.com)
+ge-pl13000.pdf	https://ge.ch/grandconseil/data/texte/PL13000.pdf	Geneva cantonal parliament bill PL 13000 (constitutional amendment, climate)	fr	10	Acrobat Distiller 21.0 (Windows)
+un-ru.pdf	https://documents.un.org/api/symbol/access?s=A/RES/70/1&l=ru&t=pdf	UN General Assembly resolution A/RES/70/1 (2030 Agenda)	ru	44	PDF Writer - bioPDF / http
+un-ar.pdf	https://documents.un.org/api/symbol/access?s=A/RES/70/1&l=ar&t=pdf	UN General Assembly resolution A/RES/70/1 (2030 Agenda)	ar	49	Microsoft® Word 2010
