@@ -306,6 +306,20 @@ final class WordsJsonFormatterTest extends TestCase
         self::assertSame(['name' => 'PageNumberRemover', 'lost' => 1, 'surplus' => 0, 'onPurpose' => 1, 'withReason' => 0], $data['steps'][1]);
     }
 
+    public function testAStepWhoseEntriesWouldRaiseTheLossKeepsItsPlainComparison(): void
+    {
+        // The state joins "Aus-" and "schuss" into "Ausschuss"; put back, the listed "Aus-" keeps "schuss" from reconciling.
+        $before = WordBag::fromTexts([1 => 'Aus- schuss tagt']);
+
+        $data = $this->decode(WordsJsonFormatter::json('layout', $before, [
+            ['name' => 'reading', 'words' => $before],
+            ['name' => 'PageNumberRemover', 'words' => WordBag::fromTexts([1 => 'Ausschuss tagt']), 'removed' => [self::entry(1, 'Aus-', 'running-header-or-footer', false)]],
+            ['name' => 'end', 'words' => WordBag::fromTexts([1 => 'Ausschuss tagt'])],
+        ], []));
+
+        self::assertSame(['name' => 'PageNumberRemover', 'lost' => 0, 'surplus' => 0, 'onPurpose' => 1, 'withReason' => 0], $data['steps'][1]);
+    }
+
     public function testAStepOfAListedDocumentKeepsTheSurplusOfItsOwnState(): void
     {
         // The second copy of a text drawn twice: pdftotext holds it once, the layout once and its entry once more.

@@ -110,6 +110,13 @@ final class WordScoreTest extends TestCase
         self::assertSame($steps[0], $score->steps[0]);
     }
 
+    public function testTheLossWithAReasonIsSortedByReason(): void
+    {
+        $score = WordScore::fromJson('doc', self::json(['listed' => true, 'lossWithReason' => ['text-of-a-graphic' => 4, 'rotated' => 2]]));
+
+        self::assertSame(['rotated', 'text-of-a-graphic'], array_keys($score?->lossWithReason ?? []));
+    }
+
     public function testAWronglyTypedListIsNoScore(): void
     {
         self::assertNull(WordScore::fromJson('doc', self::json(['listed' => 'yes'])));

@@ -160,7 +160,9 @@ final class WordsJsonFormatter
 
     /**
      * The steps of a listed document: `lost` is what a step loses with the words of its entries put back, `surplus` that
-     * of its own state, `onPurpose` and `withReason` the words of its rightful and of its loss entries.
+     * of its own state, `onPurpose` and `withReason` the words of its rightful and of its loss entries. Where putting the
+     * entries back would lose more than the state alone (a listed "Aus-" keeps "schuss" from reconciling a joined
+     * "Ausschuss"), the plain comparison's `lost` stands, as end to end.
      *
      * @param list<array{name: string, words: WordBag, removed?: list<ListedEntry>}> $states
      *
@@ -182,7 +184,7 @@ final class WordsJsonFormatter
                 : $comparison->compare($before, $state['words']->mergedWith($rightful)->mergedWith($losses));
             $steps[] = [
                 'name' => $state['name'],
-                'lost' => $withEntries->lost,
+                'lost' => min($difference->lost, $withEntries->lost),
                 'surplus' => $difference->surplus,
                 'onPurpose' => $rightful->total(),
                 'withReason' => $losses->total(),

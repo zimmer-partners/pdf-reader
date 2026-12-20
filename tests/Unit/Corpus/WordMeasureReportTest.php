@@ -232,6 +232,15 @@ final class WordMeasureReportTest extends TestCase
         self::assertStringContainsString('with reason: text the library lists as dropped with a known reason', $output);
     }
 
+    public function testTheLossWithAReasonIsRightAlignedAndTheWorstStepLeftAligned(): void
+    {
+        $output = (new WordMeasureReport())->render(['doc' => $this->score('doc', ['listed' => true, 'lossWithReason' => ['rotated' => 5]])], [], DocumentCatalogue::none(), []);
+
+        $lines = explode("\n", $output);
+        self::assertSame('document   path  words  lost  lost %  on purpose  with reason  split  surplus  worst step            1w  rep  acc  spc  hyp', $lines[0]);
+        self::assertSame('doc        L       200     5     2.5          10            5      1        2  PageNumberRemover 10   2    0    0    0    0', $lines[1]);
+    }
+
     public function testWithoutALossWithAReasonThereIsNoLineOfReasons(): void
     {
         $output = (new WordMeasureReport())->render(['a' => $this->score('a')], [], DocumentCatalogue::none(), []);

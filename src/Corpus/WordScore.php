@@ -241,6 +241,8 @@ final readonly class WordScore
             $read[(string) $reason] = $count;
         }
 
+        ksort($read, SORT_STRING);
+
         return $read;
     }
 
