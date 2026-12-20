@@ -27,7 +27,7 @@ final class HyphenEndedHeadings implements SuspiciousForm
         $places = [];
 
         foreach ($blocks as $block) {
-            if ($block['kind'] === self::KIND_OF_A_HEADING && preg_match(self::HYPHEN_AFTER_A_LETTER_PATTERN, trim($block['text'])) === 1) {
+            if ($block['kind'] === self::KIND_OF_A_HEADING && SuspiciousForms::isMatching(self::HYPHEN_AFTER_A_LETTER_PATTERN, trim($block['text']))) {
                 $places[] = SuspiciousForms::placeOf($block['page'], $block['text']);
             }
         }

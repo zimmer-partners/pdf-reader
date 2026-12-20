@@ -91,7 +91,7 @@ final class RepeatedPageLines implements SuspiciousForm
 
     private function isARunningLine(string $line, int $pagesOfTheLine, int $numberOfPages): bool
     {
-        return (int) preg_match_all(self::LETTER_PATTERN, $line) >= self::MIN_LETTERS
+        return count(SuspiciousForms::findMatches(self::LETTER_PATTERN, $line)) >= self::MIN_LETTERS
             && $pagesOfTheLine >= self::MIN_PAGES
             && $pagesOfTheLine >= self::MIN_SHARE_OF_PAGES * $numberOfPages;
     }
@@ -99,8 +99,8 @@ final class RepeatedPageLines implements SuspiciousForm
     /** The text with every run of digits as one sign and the spaces collapsed. */
     private function normalise(string $text): string
     {
-        $withoutNumbers = (string) preg_replace(self::DIGITS_PATTERN, self::SIGN_OF_A_NUMBER, $text);
+        $withoutNumbers = SuspiciousForms::replaceMatches(self::DIGITS_PATTERN, self::SIGN_OF_A_NUMBER, $text);
 
-        return trim((string) preg_replace(self::SPACES_PATTERN, ' ', $withoutNumbers));
+        return trim(SuspiciousForms::replaceMatches(self::SPACES_PATTERN, ' ', $withoutNumbers));
     }
 }

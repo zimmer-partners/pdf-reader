@@ -29,9 +29,7 @@ final class LooseAccents implements SuspiciousForm
                 continue;
             }
 
-            $count = (int) preg_match_all(self::LOOSE_ACCENT_PATTERN, $block['text']);
-
-            for ($i = 0; $i < $count; ++$i) {
+            foreach (SuspiciousForms::findMatches(self::LOOSE_ACCENT_PATTERN, $block['text']) as $accent) {
                 $places[] = SuspiciousForms::placeOf($block['page'], $block['text']);
             }
         }

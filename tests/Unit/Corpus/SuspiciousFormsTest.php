@@ -131,6 +131,66 @@ final class SuspiciousFormsTest extends TestCase
         self::assertSame([], $places);
     }
 
+    public function testALetterSpacedWordInCapitalsCounts(): void
+    {
+        self::assertCount(1, (new SpacedLetters())->placesIn([$this->record(1, 'heading', 'T A G E S O R D N U N G')]));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function provideRunsOfSingleLettersThatAreNoSpacedWord(): array
+    {
+        return [
+            'four letters of a formula' => ['x R x W'],
+            'letters of a formula with three different ones' => ['n n n n n X k X k'],
+            'the same letter five times' => ['i i i i i'],
+            'an enumeration of three' => ['Hallo a b c'],
+            'the last letter glued to a digit' => ['a b c d1'],
+            'an enumeration of four with an accent' => ["lettere b e c \u{00E8}"],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('provideRunsOfSingleLettersThatAreNoSpacedWord')]
+    public function testARunOfFewOrRepeatedLettersIsNoSpacedWord(string $text): void
+    {
+        self::assertSame([], (new SpacedLetters())->placesIn([$this->record(1, 'paragraph', $text)]));
+    }
+
+    public function testAVeryLongRunOfSpacedLettersIsOnePlace(): void
+    {
+        $run = implode(' ', str_split(str_repeat('abcdefghij', 10_000)));
+
+        self::assertCount(1, (new SpacedLetters())->placesIn([$this->record(1, 'paragraph', $run)]));
+    }
+
+    /** In a process of its own: a pattern compiled before with the JIT would ignore the limit. */
+    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+    public function testAFailingMatchIsAnErrorNotAZeroCount(): void
+    {
+        $messages = [];
+        $records = [$this->record(1, 'heading', "f\u{00A8}ur b e s c h l i e s s t Finanz-"), $this->record(2, 'heading', 'Seite 2')];
+        $backtrackLimit = (string) ini_get('pcre.backtrack_limit');
+        ini_set('pcre.jit', '0');
+        ini_set('pcre.backtrack_limit', '1');
+
+        foreach ([new SpacedLetters(), new LooseAccents(), new RepeatedPageLines(), new HyphenEndedHeadings()] as $form) {
+            try {
+                $form->placesIn($records);
+                $messages[$form->name()] = 'no error';
+            } catch (\RuntimeException $error) {
+                $messages[$form->name()] = $error->getMessage();
+            }
+        }
+
+        // PHPUnit itself needs the engine afterwards.
+        ini_set('pcre.backtrack_limit', $backtrackLimit);
+
+        foreach ($messages as $name => $message) {
+            self::assertStringContainsString('could not be looked for', $message, $name);
+        }
+    }
+
     public function testAHeadingThatEndsWithAHyphenCounts(): void
     {
         $places = (new HyphenEndedHeadings())->placesIn([
@@ -152,11 +212,22 @@ final class SuspiciousFormsTest extends TestCase
         self::assertSame([], $places);
     }
 
-    public function testThePlaceTextIsCut(): void
+    public function testThePlaceTextIsCutByCharactersAndMarked(): void
     {
-        $places = (new SingleWordParagraphs())->placesIn([$this->record(1, 'paragraph', str_repeat('a', 200))]);
+        $places = (new SingleWordParagraphs())->placesIn([
+            $this->record(1, 'paragraph', str_repeat("\u{00FC}", 200)),
+            $this->record(2, 'paragraph', str_repeat('a', SuspiciousForms::MAX_CHARACTERS_OF_A_PLACE)),
+        ]);
 
-        self::assertSame(SuspiciousForms::MAX_CHARACTERS_OF_A_PLACE, mb_strlen($places[0]['text']));
+        self::assertSame(str_repeat("\u{00FC}", SuspiciousForms::MAX_CHARACTERS_OF_A_PLACE) . ' ...', $places[0]['text']);
+        self::assertSame(str_repeat('a', SuspiciousForms::MAX_CHARACTERS_OF_A_PLACE), $places[1]['text'], 'a text of the length is not cut');
+    }
+
+    public function testAWideCharacterCountsAsOneCharacterOfThePlace(): void
+    {
+        $places = (new SingleWordParagraphs())->placesIn([$this->record(1, 'paragraph', str_repeat("\u{4E2D}", 60))]);
+
+        self::assertSame(str_repeat("\u{4E2D}", 60), $places[0]['text']);
     }
 
     public function testAllNamesTheFiveFormsInTheirOrder(): void
