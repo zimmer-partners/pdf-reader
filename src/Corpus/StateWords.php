@@ -112,6 +112,18 @@ final class StateWords
         return self::withPlaceholdersAsNumbers($text);
     }
 
+    /** The kind of a block as its string value ("paragraph"), empty when the block has none. */
+    public static function kindOfBlock(object $block): string
+    {
+        return self::kindOf(self::propertiesOf($block));
+    }
+
+    /** The PDF page of a block, 0 when it has none (the plain text path, or a state before schema 2). */
+    public static function pageOfBlock(object $block): int
+    {
+        return self::pdfPageOf($block) ?? self::UNKNOWN_PAGE;
+    }
+
     /** @param array<string, mixed> $properties */
     private static function textOfTable(array $properties): string
     {
