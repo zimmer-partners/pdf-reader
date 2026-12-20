@@ -177,7 +177,7 @@ Part 8a (general corpus and word measure) is done on `feature/general-corpus-wor
 	- Only use `git flow` commands
 	- Any new feature or bugfix is developed in an isolated feature or bugfix branch with an appropriate name
 	- High priority patches are developed in hotfix branches
-	- Claude commits in appropriate, human readable chunks and asks before a push
+	- Claude commits in appropriate, human readable chunks and may push without asking (decided 2026-12-20: branches, `develop`, and git flow releases with their tags, so that longer autonomous tasks can secure their intermediate states). A pushed release tag reaches no project by itself: bs-docs and Dossier require exact versions of this library
 	- Changes to CLAUDE.md, session notes and memory (docs only) may be committed directly on `develop`
 	- Configuration changes (for example `.gitattributes`, `composer.json`) go through a branch too; only docs commits (`Docs:`) go straight to `develop`
 	- **Exception to C1 (decided 2026-11-29):** no Git LFS. The test PDFs are small (the fixtures of bs-docs are 20 KB in total) and stay in plain git, so that contributors need no extra tool. No file over about 1 MB is committed; a larger file needs a new decision first (a check in the build fails for it)
