@@ -84,13 +84,23 @@ final class WordMeasureReportTest extends TestCase
         self::assertMatchesRegularExpression('/^total \(2\).*VectorFigureStage 5\s/m', $output);
     }
 
+    public function testTheLegendSaysWhenThePlainPathIsTaken(): void
+    {
+        $output = (new WordMeasureReport())->render(['a' => $this->score('a')], [], DocumentCatalogue::none(), []);
+
+        self::assertStringContainsString('P plain text path (the layout had too little text or could not be structured)', $output);
+    }
+
     public function testListsTheDocumentsNotMeasuredUnavailableSkippedAndNotTraced(): void
     {
         $scores = ['a' => $this->score('a', ['stagesTraced' => false])];
 
-        $output = (new WordMeasureReport())->render($scores, ['b', 'c'], DocumentCatalogue::none(), ['d'], ['e']);
+        $notMeasured = ['b' => WordMeasureReport::NO_TEXT_OF_PDFTOTEXT, 'c' => WordMeasureReport::NO_TEXT_OF_PDFTOTEXT, 'f' => WordMeasureReport::NO_WORD_MEASURE];
+
+        $output = (new WordMeasureReport())->render($scores, $notMeasured, DocumentCatalogue::none(), ['d'], ['e']);
 
         self::assertStringContainsString("not measured (no text of pdftotext; run fetch): b, c\n", $output);
+        self::assertStringContainsString("not measured (no word measure in this snapshot: written by an older worker or a project worker without the measure): f\n", $output);
         self::assertStringContainsString("unavailable (not loaded or not recorded): d\n", $output);
         self::assertStringContainsString("skipped (more pages than the page limit): e\n", $output);
         self::assertStringContainsString("stages not traced (the steps are reading and end only): a\n", $output);

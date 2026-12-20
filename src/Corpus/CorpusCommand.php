@@ -516,7 +516,7 @@ final class CorpusCommand
                 throw new \InvalidArgumentException('--document shows one document of one snapshot: "words [A] --document ID".');
             }
 
-            $this->say($report->renderDocument($this->wordScoreOf($document, $scorer->scores($this->snapshotDirectory($store, $names[0])), $names[0])));
+            $this->say($report->renderDocument($this->wordScoreOf($document, $scorer->scores($this->snapshotDirectory($store, $names[0])), $names[0], $store)));
 
             return 0;
         }
@@ -531,7 +531,13 @@ final class CorpusCommand
 
         $manifestPath = $this->manifestPath($arguments);
         [$unavailable, $skipped] = $this->documentsOfTheManifestNotRecorded($store, Manifest::fromFile($manifestPath));
-        $this->say($report->render($measured[0]['scores'], $measured[0]['notMeasured'], $this->catalogueBeside($manifestPath), $unavailable, $skipped));
+        $notMeasured = [];
+
+        foreach ($measured[0]['notMeasured'] as $id) {
+            $notMeasured[$id] = $this->reasonWhyNotMeasured($store, $id);
+        }
+
+        $this->say($report->render($measured[0]['scores'], $notMeasured, $this->catalogueBeside($manifestPath), $unavailable, $skipped));
 
         return 0;
     }
@@ -539,7 +545,7 @@ final class CorpusCommand
     /**
      * @param array{scores: array<string, WordScore>, notMeasured: list<string>} $measured
      */
-    private function wordScoreOf(string $id, array $measured, string $snapshotName): WordScore
+    private function wordScoreOf(string $id, array $measured, string $snapshotName, CorpusStore $store): WordScore
     {
         if (!CorpusStore::isDocumentId($id)) {
             throw new \InvalidArgumentException(CorpusStore::describeInvalidId($id));
@@ -552,10 +558,16 @@ final class CorpusCommand
         }
 
         if (in_array($id, $measured['notMeasured'], true)) {
-            throw new \InvalidArgumentException(sprintf('Document %s is not measured in snapshot %s: its recording has no text of pdftotext (run fetch, then run)', $id, $snapshotName));
+            throw new \InvalidArgumentException(sprintf('Document %s is not measured in snapshot %s: %s', $id, $snapshotName, $this->reasonWhyNotMeasured($store, $id)));
         }
 
         throw new \InvalidArgumentException(sprintf('Snapshot %s has no document %s', $snapshotName, $id));
+    }
+
+    /** @return WordMeasureReport::NO_* */
+    private function reasonWhyNotMeasured(CorpusStore $store, string $id): string
+    {
+        return is_file($store->textPath($id)) ? WordMeasureReport::NO_WORD_MEASURE : WordMeasureReport::NO_TEXT_OF_PDFTOTEXT;
     }
 
     /**

@@ -823,6 +823,24 @@ final class CorpusCommandTest extends TestCase
         self::assertStringContainsString('not measured (no text of pdftotext; run fetch): b', $output);
     }
 
+    public function testWordsNamesADocumentWithTheTextOfPdftotextButNoWordMeasureWithoutAdvisingFetch(): void
+    {
+        $this->makeSnapshot('one', ['a' => ['[PARAGRAPH] x'], 'b' => ['[PARAGRAPH] y']]);
+        $this->writeSnapshotWords('one', 'a');
+        mkdir($this->directory . '/store/poppler/b', 0700, true);
+        file_put_contents($this->directory . '/store/poppler/b/text.txt', "y\f");
+
+        [$status, $output] = $this->runCommand(['words', 'one']);
+        [$documentStatus, , $errors] = $this->runCommand(['words', 'one', '--document', 'b']);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('not measured (no word measure in this snapshot: written by an older worker or a project worker without the measure): b', $output);
+        self::assertStringNotContainsString('run fetch', $output);
+        self::assertSame(2, $documentStatus);
+        self::assertStringContainsString('no word measure', $errors);
+        self::assertStringNotContainsString('run fetch', $errors);
+    }
+
     public function testWordsTakesTheHeadOfTheLastRunAndTheCatalogueBesideTheManifest(): void
     {
         $this->makeSnapshot('base', ['a' => ['x']]);

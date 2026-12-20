@@ -6,7 +6,8 @@ namespace PdfReader\Corpus;
 
 /**
  * Reads the word measure of every document of a snapshot. The documents are the `<id>.txt` files; a document without a
- * readable `<id>.words.json` is not measured (its recording has no text of pdftotext: `fetch` adds it), never zero.
+ * readable `<id>.words.json` is not measured, never zero (its recording has no text of pdftotext, which `fetch` adds,
+ * or the snapshot was written by a worker without the measure).
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */

@@ -12,11 +12,17 @@ namespace PdfReader\Corpus;
  */
 final class WordMeasureReport
 {
+    /** Why a document is not measured: the store has no text of pdftotext for it. */
+    public const NO_TEXT_OF_PDFTOTEXT = 'no text of pdftotext; run fetch';
+
+    /** Why a document is not measured: the store has its text, but the snapshot has no readable words file. */
+    public const NO_WORD_MEASURE = 'no word measure in this snapshot: written by an older worker or a project worker without the measure';
+
     private const COLUMN_SEPARATOR = '  ';
     private const ARROW = ' -> ';
     private const NONE = '-';
     private const MAX_PAGES_SHOWN = 10;
-    private const PATH_LETTERS = ['layout' => 'L', 'plain' => 'P', 'no-text' => '-'];
+    private const PATH_LETTERS = [WordsJsonFormatter::PATH_LAYOUT => 'L', WordsJsonFormatter::PATH_PLAIN => 'P', WordsJsonFormatter::PATH_NO_TEXT => '-'];
 
     /** words, lost, lost %, on purpose, split, surplus, worst step and the five forms. */
     private const NUMBER_COLUMNS_AFTER_THE_PATH = 12;
@@ -30,9 +36,10 @@ final class WordMeasureReport
         'hyphen-ended-headings' => 'hyp',
     ];
 
-    private const LEGEND = "path: L layout, P plain text of pdftotext (the layout had no text), - no text.\n"
+    private const LEGEND = "path: L layout, P plain text path (the layout had too little text or could not be structured), - no text.\n"
         . "words: the words of pdftotext; lost: those the document does not hold (without those removed on purpose), lost % of the words;\n"
-        . "on purpose: page numbers and running headers that PageNumberRemover removes; split: words the document holds cut into 2 or 3 pieces;\n"
+        . "on purpose: page numbers and running headers that PageNumberRemover removes;\n"
+        . "split: words the document holds cut into pieces (two or three parts, or single letters of a spaced word);\n"
         . "surplus: words the document holds more often than pdftotext; worst step: the step that loses the most words, with their number
 (a step compares its state with the one before it, so its number can differ from lost; `end` is the finished document,
 on the plain path the whole reflow of the text of pdftotext).\n"
@@ -47,7 +54,7 @@ on the plain path the whole reflow of the text of pdftotext).\n"
 
     /**
      * @param array<array-key, WordScore> $scores      the measured documents
-     * @param list<string>                $notMeasured documents of the snapshot without a word measure
+     * @param array<string, self::NO_*>   $notMeasured documents of the snapshot without a word measure => why
      * @param list<string>                $unavailable documents of the manifest that are not recorded
      * @param list<string>                $skipped     documents of the manifest skipped for having too many pages
      */
@@ -174,15 +181,19 @@ on the plain path the whole reflow of the text of pdftotext).\n"
 
         $formCounts = array_map(static fn(string $name): int => $score->formCount($name), array_keys(self::FORM_ABBREVIATIONS));
 
-        return [$score->id, ...$kind, $path, ...$this->numberCells($score->words, $score->lost, $score->onPurpose, $score->split, $score->surplus), $this->worstStepOf([$score]), ...array_map('strval', $formCounts)];
+        $numbers = [(string) $score->words, (string) $score->lost, $this->formatPercent($score->lostShare()), (string) $score->onPurpose, (string) $score->split, (string) $score->surplus];
+
+        return [$score->id, ...$kind, $path, ...$numbers, $this->worstStepOf([$score]), ...array_map('strval', $formCounts)];
     }
 
     /**
      * @return list<string> words, lost, lost %, on purpose, split, surplus
      */
-    private function numberCells(int $words, int $lost, int $onPurpose, int $split, int $surplus): array
+    private function numberCellsOfASum(int $words, int $lost, int $onPurpose, int $split, int $surplus): array
     {
-        return [(string) $words, (string) $lost, $this->percent($lost, $words), (string) $onPurpose, (string) $split, (string) $surplus];
+        $lostShare = $words === 0 ? 0.0 : 100 * $lost / $words;
+
+        return [(string) $words, (string) $lost, $this->formatPercent($lostShare), (string) $onPurpose, (string) $split, (string) $surplus];
     }
 
     /**
@@ -220,7 +231,7 @@ on the plain path the whole reflow of the text of pdftotext).\n"
     {
         $sum = static fn(\Closure $number): int => array_sum(array_map($number, $scores));
         $formCounts = array_map(static fn(string $name): int => $sum(static fn(WordScore $score): int => $score->formCount($name)), array_keys(self::FORM_ABBREVIATIONS));
-        $numbers = $this->numberCells(
+        $numbers = $this->numberCellsOfASum(
             $sum(static fn(WordScore $score): int => $score->words),
             $sum(static fn(WordScore $score): int => $score->lost),
             $sum(static fn(WordScore $score): int => $score->onPurpose),
@@ -258,7 +269,7 @@ on the plain path the whole reflow of the text of pdftotext).\n"
 
     /**
      * @param array<array-key, WordScore> $scores
-     * @param list<string>                $notMeasured
+     * @param array<string, self::NO_*>   $notMeasured
      * @param list<string>                $unavailable
      * @param list<string>                $skipped
      */
@@ -268,8 +279,10 @@ on the plain path the whole reflow of the text of pdftotext).\n"
             static fn(WordScore $score): string => $score->id,
             array_filter($scores, $isListed),
         ));
+        $idsNotMeasuredFor = static fn(string $reason): array => array_map('strval', array_keys($notMeasured, $reason, true));
         $lists = [
-            'not measured (no text of pdftotext; run fetch)' => $notMeasured,
+            'not measured (' . self::NO_TEXT_OF_PDFTOTEXT . ')' => $idsNotMeasuredFor(self::NO_TEXT_OF_PDFTOTEXT),
+            'not measured (' . self::NO_WORD_MEASURE . ')' => $idsNotMeasuredFor(self::NO_WORD_MEASURE),
             'unavailable (not loaded or not recorded)' => $unavailable,
             'skipped (more pages than the page limit)' => $skipped,
             'no text (no numbers)' => $idsWhere(static fn(WordScore $score): bool => $score->path === WordsJsonFormatter::PATH_NO_TEXT),
@@ -357,13 +370,13 @@ on the plain path the whole reflow of the text of pdftotext).\n"
 
     private function documentNumbers(WordScore $score): string
     {
-        $traced = $score->path === 'layout' && !$score->stagesTraced ? ', stages not traced' : '';
+        $traced = $score->path === WordsJsonFormatter::PATH_LAYOUT && !$score->stagesTraced ? ', stages not traced' : '';
         $rows = [
             ['words of pdftotext', (string) $score->words, ''],
             ['found', (string) $score->found, ''],
             ['joined', (string) $score->joined, '(pieces of words that the document holds whole)'],
-            ['split', (string) $score->split, '(words that the document holds cut into 2 or 3 pieces)'],
-            ['lost', (string) $score->lost, '(' . $this->percent($score->lost, $score->words) . ' %)'],
+            ['split', (string) $score->split, '(words that the document holds cut into pieces: two or three parts, or single letters of a spaced word)'],
+            ['lost', (string) $score->lost, '(' . $this->formatPercent($score->lostShare()) . ' %)'],
             ['on purpose', (string) $score->onPurpose, '(page numbers and running headers)'],
             ['surplus', (string) $score->surplus, '(words that the document holds more often than pdftotext)'],
         ];
@@ -436,9 +449,9 @@ on the plain path the whole reflow of the text of pdftotext).\n"
         return $text;
     }
 
-    private function percent(int $part, int $whole): string
+    private function formatPercent(float $share): string
     {
-        return number_format($whole === 0 ? 0.0 : 100 * $part / $whole, 1, '.', '');
+        return number_format($share, 1, '.', '');
     }
 
     /**
