@@ -122,6 +122,40 @@ final class CorpusWorkerTest extends TestCase
         self::assertSame(['end'], array_column($words['steps'], 'name'));
     }
 
+    public function testMeasuresThePlainTextPathWhenTheReadLayoutHoldsTooLittleText(): void
+    {
+        // A scan whose text layer pdftohtml does not write: the layout holds one stamp, pdftotext the whole text.
+        $layout = <<<'XML'
+            <?xml version="1.0" encoding="UTF-8"?>
+            <!DOCTYPE pdf2xml SYSTEM "pdf2xml.dtd">
+            <pdf2xml producer="poppler" version="26.10.0">
+            <page number="1" position="absolute" top="0" left="0" height="1262" width="893">
+            	<fontspec id="0" size="17" family="ArialMT" color="#000000"/>
+            <text top="83" left="106" width="80" height="15" font="0">Annexe 1</text>
+            </page>
+            </pdf2xml>
+            XML;
+        $store = new CorpusStore($this->root . '/store');
+        $store->writeFile($store->layoutPath('scan'), $layout);
+        $store->writeFile($store->textPath('scan'), "Annexe 1\nDer Grosse Rat des Kantons tagt heute im Rathaus.\f");
+
+        $this->runWorker($this->root . '/store', $this->root . '/out');
+
+        self::assertStringStartsNotWith('FAILED', (string) file_get_contents($this->root . '/out/scan.txt'), 'the layout is read');
+        self::assertSame(['plain', 11, 0], [$this->wordsOf('scan')['path'], $this->wordsOf('scan')['words'], $this->wordsOf('scan')['lost']]);
+    }
+
+    public function testMeasuresTheLayoutPathWhenTheLayoutHoldsEnoughText(): void
+    {
+        $store = new CorpusStore($this->root . '/store');
+        $store->writeFile($store->layoutPath('23.5123.01'), (string) file_get_contents(self::FIXTURES . '/layout/motion-23.5123.01.xml'));
+        $store->writeFile($store->textPath('23.5123.01'), $this->plainTextOfTheLayout($store->layoutPath('23.5123.01')));
+
+        $this->runWorker($this->root . '/store', $this->root . '/out');
+
+        self::assertSame('layout', $this->wordsOf('23.5123.01')['path']);
+    }
+
     public function testReflowsThePlainTextWithTheConventionsOfTheProfile(): void
     {
         $store = new CorpusStore($this->root . '/store');

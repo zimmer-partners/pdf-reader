@@ -22,10 +22,11 @@ final class SpacedLetters implements SuspiciousForm
     public const MIN_DIFFERENT_LETTERS = 4;
 
     /**
-     * Single letters separated by one space, none glued to a letter or digit; the repetition is possessive, so a run of
-     * any length is matched without the engine keeping a way back for every letter.
+     * Two or more single letters separated by one space, none glued to a letter or digit (MIN_LETTERS is checked on the
+     * run); the repetition is possessive, so a run of any length is matched without the engine keeping a way back for
+     * every letter.
      */
-    private const SPACED_LETTERS_PATTERN = '/(?<![\p{L}\p{N}])\p{L}(?: \p{L}(?![\p{L}\p{N}])){4,}+/u';
+    private const SPACED_LETTERS_PATTERN = '/(?<![\p{L}\p{N}])\p{L}(?: \p{L}(?![\p{L}\p{N}]))++/u';
 
     private const LETTER_PATTERN = '/\p{L}/u';
 

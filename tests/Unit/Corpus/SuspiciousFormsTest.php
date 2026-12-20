@@ -114,7 +114,7 @@ final class SuspiciousFormsTest extends TestCase
         self::assertSame([], (new LooseAccents())->placesIn([$this->record(2, 'paragraph', 'a ^ b')]));
     }
 
-    public function testFourSingleLettersInARowCountOnce(): void
+    public function testARunOfSpacedLettersCountsOncePerBlock(): void
     {
         $places = (new SpacedLetters())->placesIn([$this->record(1, 'paragraph', 'Der Rat b e s c h l i e s s t :')]);
 
@@ -129,6 +129,19 @@ final class SuspiciousFormsTest extends TestCase
         ]);
 
         self::assertSame([], $places);
+    }
+
+    public function testFiveSpacedLettersCountFourDoNot(): void
+    {
+        self::assertCount(1, (new SpacedLetters())->placesIn([$this->record(1, 'paragraph', 'Wort a b c d e Wort')]));
+        self::assertSame([], (new SpacedLetters())->placesIn([$this->record(1, 'paragraph', 'Wort a b c d Wort')]));
+    }
+
+    public function testTheDifferentLettersOfARunAreCountedWithoutCase(): void
+    {
+        // Six letters, but only a, b and c: an upper and a lower case letter are the same letter.
+        self::assertSame([], (new SpacedLetters())->placesIn([$this->record(1, 'paragraph', 'a A b B c C')]));
+        self::assertCount(1, (new SpacedLetters())->placesIn([$this->record(1, 'paragraph', 'a A b B c D')]));
     }
 
     public function testALetterSpacedWordInCapitalsCounts(): void
