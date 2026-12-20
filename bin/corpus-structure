@@ -408,13 +408,36 @@ function writeWordsOf(string $text, ?object $layout, ?object $profile, ?object $
 
     if (hasEnoughText($text)) {
         // The recorded text goes in unchanged, with its form feeds, as PdfConverter passes the text of pdftotext.
-        $plainDocument = reflowerOf($profile)->reflow($text);
-        $states = [['name' => WordsJsonFormatter::STEP_OF_THE_END, 'words' => StateWords::ofDocument($plainDocument)]];
+        [$plainDocument, $end] = stateOfThePlainPath($text, reflowerOf($profile));
 
-        return WordsJsonFormatter::json(WordsJsonFormatter::PATH_PLAIN, $source, $states, SuspiciousForms::recordsOf($plainDocument));
+        return WordsJsonFormatter::json(WordsJsonFormatter::PATH_PLAIN, $source, [$end], SuspiciousForms::recordsOf($plainDocument));
     }
 
     return WordsJsonFormatter::json(WordsJsonFormatter::PATH_NO_TEXT, $source, [], []);
+}
+
+/**
+ * The document of the plain text path and its end state; the end state names the text the reflower removed when the
+ * state's reflower lists it (`reflowWithRemovedTexts`).
+ *
+ * @return array{object, array{name: string, words: \PdfReader\Completeness\WordBag, removed?: list<array{page: int, text: string, reason: string, isLoss: bool}>}}
+ */
+function stateOfThePlainPath(string $text, object $reflower): array
+{
+    if (!method_exists($reflower, 'reflowWithRemovedTexts')) {
+        $document = $reflower->reflow($text);
+
+        return [$document, ['name' => WordsJsonFormatter::STEP_OF_THE_END, 'words' => StateWords::ofDocument($document)]];
+    }
+
+    $result = $reflower->reflowWithRemovedTexts($text);
+    $document = $result->document;
+
+    return [$document, [
+        'name' => WordsJsonFormatter::STEP_OF_THE_END,
+        'words' => StateWords::ofDocument($document),
+        'removed' => StateWords::removedTextsOf($result) ?? [],
+    ]];
 }
 
 /**
@@ -422,11 +445,20 @@ function writeWordsOf(string $text, ?object $layout, ?object $profile, ?object $
  * cannot be run from outside (a state without the draft or the stages as this measure expects them), only the first and
  * the last.
  *
- * @return array{list<array{name: string, words: \PdfReader\Completeness\WordBag}>, bool} the states and whether the stages were traced
+ * The reading state names the text the layout reader removed when the layout lists it, a traced stage the text it
+ * removed (see StageTrace::run).
+ *
+ * @return array{list<array{name: string, words: \PdfReader\Completeness\WordBag, removed?: list<array{page: int, text: string, reason: string, isLoss: bool}>}>, bool} the states and whether the stages were traced
  */
 function statesOfTheLayoutPath(object $layout, object $profile, object $document): array
 {
     $reading = ['name' => WordsJsonFormatter::STEP_OF_READING, 'words' => StateWords::ofLayout($layout)];
+    $removedByTheReader = StateWords::removedTextsOf($layout);
+
+    if ($removedByTheReader !== null) {
+        $reading['removed'] = $removedByTheReader;
+    }
+
     $end = ['name' => WordsJsonFormatter::STEP_OF_THE_END, 'words' => StateWords::ofDocument($document)];
     $stages = get_object_vars($profile)['stages'] ?? null;
 

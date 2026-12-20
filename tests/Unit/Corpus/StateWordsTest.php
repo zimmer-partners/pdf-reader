@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Corpus;
 
+use PdfReader\Completeness\RemovalReason;
+use PdfReader\Completeness\RemovedText;
 use PdfReader\Completeness\WordBag;
 use PdfReader\Corpus\StateWords;
 use PdfReader\Document\Document;
@@ -217,6 +219,68 @@ final class StateWordsTest extends TestCase
         self::assertSame(1, $words->countOf('Statistik20'));
     }
 
+    public function testAnOldStateWithoutAListOfRemovedTextHasNone(): void
+    {
+        self::assertNull(StateWords::removedTextsOf(new \stdClass()));
+    }
+
+    public function testTheRemovedTextsAreReadFromTheirProperties(): void
+    {
+        $holder = (object) ['removedTexts' => [
+            (object) ['pdfPage' => 3, 'text' => 'Seite 3', 'reason' => $this->reason('page-number', false)],
+            (object) ['pdfPage' => 4, 'text' => 'Achse', 'reason' => $this->reason('text-of-a-graphic', true)],
+        ]];
+
+        self::assertSame([
+            ['page' => 3, 'text' => 'Seite 3', 'reason' => 'page-number', 'isLoss' => false],
+            ['page' => 4, 'text' => 'Achse', 'reason' => 'text-of-a-graphic', 'isLoss' => true],
+        ], StateWords::removedTextsOf($holder));
+    }
+
+    public function testAnEntryWithFieldsOfOtherTypesIsSkipped(): void
+    {
+        $holder = (object) ['removedTexts' => [
+            (object) ['pdfPage' => '3', 'text' => 'Seite 3', 'reason' => $this->reason('page-number', false)],
+            (object) ['pdfPage' => 3, 'text' => null, 'reason' => $this->reason('page-number', false)],
+            (object) ['pdfPage' => 3, 'text' => 'Seite 3', 'reason' => 'page-number'],
+            (object) ['pdfPage' => 3, 'text' => 'Seite 3', 'reason' => (object) ['value' => 'page-number']],
+            'not an object',
+            (object) ['pdfPage' => 5, 'text' => 'Kopf', 'reason' => $this->reason('running-header-or-footer', false)],
+        ]];
+
+        self::assertSame(
+            [['page' => 5, 'text' => 'Kopf', 'reason' => 'running-header-or-footer', 'isLoss' => false]],
+            StateWords::removedTextsOf($holder),
+        );
+    }
+
+    public function testTheRemovedTextsOfTheLibraryReadAsTheAnonymousOnes(): void
+    {
+        $holder = (object) ['removedTexts' => [
+            new RemovedText(2, 'Achse', RemovalReason::TextOfAGraphic),
+            new RemovedText(7, '7', RemovalReason::PageNumber),
+        ]];
+
+        self::assertSame([
+            ['page' => 2, 'text' => 'Achse', 'reason' => 'text-of-a-graphic', 'isLoss' => true],
+            ['page' => 7, 'text' => '7', 'reason' => 'page-number', 'isLoss' => false],
+        ], StateWords::removedTextsOf($holder));
+    }
+
+    public function testTheWordsOfRemovedTextsAreOnTheirPagesWithMarkersAsNumbers(): void
+    {
+        $words = StateWords::ofRemovedTexts([
+            ['page' => 2, 'text' => 'Seite 2', 'reason' => 'page-number', 'isLoss' => false],
+            ['page' => 2, 'text' => "Kopf\u{E000}3\u{E001} Bericht", 'reason' => 'running-header-or-footer', 'isLoss' => false],
+            ['page' => 5, 'text' => 'Seite 5', 'reason' => 'page-number', 'isLoss' => false],
+        ]);
+
+        self::assertSame(6, $words->total());
+        self::assertSame([2 => 1, 5 => 1], $words->pagesOf('Seite'));
+        self::assertSame([2 => 1], $words->pagesOf('Kopf3'));
+        self::assertSame([2 => 1], $words->pagesOf('Bericht'));
+    }
+
     /**
      * @param list<TextBlock> $blocks
      */
@@ -228,5 +292,18 @@ final class StateWordsTest extends TestCase
     private function line(string $text): LayoutLine
     {
         return new LayoutLine($text, 10.0, false, 100.0, 50.0, 400.0, 12.0);
+    }
+
+    /** A reason as the reader of a state would see it: a string value and isLoss(). */
+    private function reason(string $value, bool $isLoss): object
+    {
+        return new readonly class ($value, $isLoss) {
+            public function __construct(public string $value, private bool $loss) {}
+
+            public function isLoss(): bool
+            {
+                return $this->loss;
+            }
+        };
     }
 }

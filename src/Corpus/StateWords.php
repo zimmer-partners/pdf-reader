@@ -22,6 +22,11 @@ use PdfReader\Completeness\WordBag;
  * placeholder holds a printed number (an unclaimed marker becomes plain digits, headings and tables of contents lose
  * theirs, a margin gloss never has one). A number that two notes share, or that no note has, is written as it is.
  *
+ * The list of removed text of a state (`->removedTexts`, from the release that brought it) is read the same way: each
+ * entry as a listed entry, a plain array, so the measure never depends on the classes of the state.
+ *
+ * @phpstan-type ListedEntry array{page: int, text: string, reason: string, isLoss: bool}
+ *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 final class StateWords
@@ -58,6 +63,51 @@ final class StateWords
             foreach (self::listOf(self::propertiesOf($page), 'lines') as $line) {
                 $textsByPage[$index + 1][] = self::lineText($line);
             }
+        }
+
+        return self::bagOf($textsByPage);
+    }
+
+    /**
+     * The list of removed text of a layout, a draft or the result of the plain text path, null when the object has no
+     * such list (a state from before it). An entry is read from ->pdfPage (int), ->text (string) and ->reason (an object
+     * with the string ->value and isLoss(): bool); an entry of other types is skipped.
+     *
+     * @return list<ListedEntry>|null
+     */
+    public static function removedTextsOf(object $holder): ?array
+    {
+        $properties = self::propertiesOf($holder);
+
+        if (!array_key_exists('removedTexts', $properties)) {
+            return null;
+        }
+
+        $entries = [];
+
+        foreach (self::listOf($properties, 'removedTexts') as $removedText) {
+            $entry = self::listedEntryOf($removedText);
+
+            if ($entry !== null) {
+                $entries[] = $entry;
+            }
+        }
+
+        return $entries;
+    }
+
+    /**
+     * The words of listed entries on their pages, footnote placeholders written as their numbers (as the lines of a
+     * layout).
+     *
+     * @param list<ListedEntry> $entries
+     */
+    public static function ofRemovedTexts(array $entries): WordBag
+    {
+        $textsByPage = [];
+
+        foreach ($entries as $entry) {
+            $textsByPage[$entry['page']][] = self::withPlaceholdersAsNumbers($entry['text'], []);
         }
 
         return self::bagOf($textsByPage);
@@ -261,6 +311,28 @@ final class StateWords
         }
 
         return $text;
+    }
+
+    /** @return ListedEntry|null null when a field is missing or of another type */
+    private static function listedEntryOf(object $removedText): ?array
+    {
+        $properties = self::propertiesOf($removedText);
+        $page = $properties['pdfPage'] ?? null;
+        $text = $properties['text'] ?? null;
+        $reason = $properties['reason'] ?? null;
+
+        if (!is_int($page) || !is_string($text) || !is_object($reason) || !method_exists($reason, 'isLoss')) {
+            return null;
+        }
+
+        $value = self::propertiesOf($reason)['value'] ?? null;
+        $isLoss = $reason->isLoss();
+
+        if (!is_string($value) || !is_bool($isLoss)) {
+            return null;
+        }
+
+        return ['page' => $page, 'text' => $text, 'reason' => $value, 'isLoss' => $isLoss];
     }
 
     /** @param array<int, string> $markerByNumber */

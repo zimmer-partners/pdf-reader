@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Corpus;
 
+use PdfReader\Completeness\RemovalReason;
+use PdfReader\Completeness\RemovedText;
 use PdfReader\Completeness\WordComparison;
 use PdfReader\Corpus\StageTrace;
 use PdfReader\Corpus\StateWords;
@@ -76,6 +78,37 @@ final class StageTraceTest extends TestCase
         self::assertEquals([1 => ['Seite' => 1, '11' => 1, '16' => 1], 2 => ['Seite' => 1, '12' => 1, '16' => 1]], $difference->lostByPage);
     }
 
+    public function testEveryStageNamesTheRemovedTextsItAppended(): void
+    {
+        $draft = new StructureDraft([$this->item('eins')], [], removedTexts: [new RemovedText(1, 'Kopf', RemovalReason::RunningHeaderOrFooter)]);
+
+        $trace = StageTrace::run($draft, [new RemovesTwoTexts(), new KeepsTheDraft()]);
+
+        self::assertSame([
+            ['page' => 1, 'text' => '1', 'reason' => 'page-number', 'isLoss' => false],
+            ['page' => 2, 'text' => 'Achse', 'reason' => 'text-of-a-graphic', 'isLoss' => true],
+        ], $trace[0]['removed'] ?? null);
+        self::assertSame([], $trace[1]['removed'] ?? null);
+    }
+
+    public function testADraftWithoutAListOfRemovedTextGivesNoKeyRemoved(): void
+    {
+        $draft = new class {
+            /** @var list<object> */
+            public array $items = [];
+        };
+        $stage = new class {
+            public function apply(object $draft): object
+            {
+                return $draft;
+            }
+        };
+
+        $trace = StageTrace::run($draft, [$stage]);
+
+        self::assertArrayNotHasKey('removed', $trace[0]);
+    }
+
     private function item(string $text): FlowItem
     {
         return FlowItem::ofLine(new LayoutLine($text, 10.0, false, 100.0, 50.0, 400.0, 12.0), 0, 800.0);
@@ -95,5 +128,16 @@ final class KeepsTheDraft implements StructureStage
     public function apply(StructureDraft $draft): StructureDraft
     {
         return $draft;
+    }
+}
+
+final class RemovesTwoTexts implements StructureStage
+{
+    public function apply(StructureDraft $draft): StructureDraft
+    {
+        return $draft->withAddedRemovedTexts([
+            new RemovedText(1, '1', RemovalReason::PageNumber),
+            new RemovedText(2, 'Achse', RemovalReason::TextOfAGraphic),
+        ]);
     }
 }

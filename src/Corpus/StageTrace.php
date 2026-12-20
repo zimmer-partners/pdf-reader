@@ -11,7 +11,10 @@ use PdfReader\Completeness\WordBag;
  * measure can tell in which stage a word is lost.
  *
  * The worker of the corpus comparison loads this file against old git states: it takes the draft and the stages as
- * plain objects (a stage is anything with `apply(draft): draft`) and reads the drafts with `StateWords`.
+ * plain objects (a stage is anything with `apply(draft): draft`) and reads the drafts with `StateWords`. When the draft
+ * carries a list of removed text, every step also names the entries its stage appended (the list only grows).
+ *
+ * @phpstan-import-type ListedEntry from StateWords
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
@@ -28,9 +31,12 @@ final class StageTrace
      * @param object           $draft  the draft of the layout (StructureDraft::fromLayout of the state)
      * @param iterable<object> $stages objects with apply(draft): draft
      *
-     * @return list<array{name: string, words: WordBag}> the bag after every stage, in the order of the chain; the name is
-     *                                                   the short class name of the stage ('anonymous' for an
-     *                                                   anonymous class)
+     * @return list<array{name: string, words: WordBag, removed?: list<ListedEntry>}> the bag after every stage, in the
+     *                                                                                   order of the chain; the name is the
+     *                                                                                   short class name of the stage
+     *                                                                                   ('anonymous' for an anonymous
+     *                                                                                   class); removed only when the draft
+     *                                                                                   has a list of removed text
      *
      * @throws \InvalidArgumentException when a stage has no apply method or does not return a draft
      */
@@ -39,15 +45,25 @@ final class StageTrace
         $trace = [];
         $timesByName = [];
 
+        $removedBefore = StateWords::removedTextsOf($draft);
+
         foreach ($stages as $stage) {
             $draft = self::applyStage($stage, $draft);
             $name = self::shortNameOf($stage);
             $timesByName[$name] = ($timesByName[$name] ?? 0) + 1;
 
-            $trace[] = [
+            $step = [
                 'name' => $timesByName[$name] === 1 ? $name : $name . self::NUMBER_SIGN . $timesByName[$name],
                 'words' => StateWords::ofDraft($draft),
             ];
+            $removedAfter = StateWords::removedTextsOf($draft);
+
+            if ($removedAfter !== null) {
+                $step['removed'] = array_slice($removedAfter, count($removedBefore ?? []));
+            }
+
+            $trace[] = $step;
+            $removedBefore = $removedAfter;
         }
 
         return $trace;
