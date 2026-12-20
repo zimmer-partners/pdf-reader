@@ -198,6 +198,30 @@ final class TextReflowerTest extends TestCase
         self::assertEquals([new RemovedText(1, '23.5123.01', RemovalReason::DocumentNumberUnderTheTitle)], $numbers);
     }
 
+    public function testListsNoEntryForARunningLineWithoutAVisibleCharacter(): void
+    {
+        $pages = [];
+        foreach (['Schulen', 'Strassen', 'Parks'] as $subject) {
+            $pages[] = "\u{00A0}\nDer Bericht spricht über {$subject}.\nDie Zahlen zu {$subject} folgen später.";
+        }
+        $text = implode(self::PAGE_BREAK, $pages);
+
+        $result = (new TextReflower())->reflowWithRemovedTexts($text);
+
+        self::assertEquals((new TextReflower())->reflow($text), $result->document);
+        self::assertSame([], $result->removedTexts);
+    }
+
+    public function testListsTheDocumentNumberOnThePdfPageOfTheTitle(): void
+    {
+        $title = 'Motion betreffend Schaffung einer Fachstelle für die Kultur';
+
+        $result = (new TextReflower())->reflowWithRemovedTexts(self::PAGE_BREAK . $title . "\n23.5123.01\nText.");
+
+        self::assertSame($title, $result->document->title);
+        self::assertEquals([new RemovedText(2, '23.5123.01', RemovalReason::DocumentNumberUnderTheTitle)], $result->removedTexts);
+    }
+
     public function testListsNothingWhenNothingIsRemoved(): void
     {
         $result = (new TextReflower())->reflowWithRemovedTexts("Der Satz endet hier." . self::PAGE_BREAK . "Ein neuer Satz beginnt.");
