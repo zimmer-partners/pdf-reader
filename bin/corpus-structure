@@ -480,5 +480,11 @@ function reflowerOf(?object $profile): object
 
 function hasEnoughText(string $text): bool
 {
-    return mb_strlen((string) preg_replace('/[\s\f]+/u', '', $text)) >= MIN_TEXT_CHARACTERS;
+    $withoutSpace = preg_replace('/[\s\f]+/u', '', $text);
+
+    if ($withoutSpace === null) {
+        throw new \RuntimeException('The word measure could not count the characters of a text: ' . preg_last_error_msg());
+    }
+
+    return mb_strlen($withoutSpace) >= MIN_TEXT_CHARACTERS;
 }

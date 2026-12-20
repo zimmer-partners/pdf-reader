@@ -197,6 +197,19 @@ final class CorpusWorkerTest extends TestCase
         self::assertStringStartsWith('TITLE: Motion betreffend', (string) file_get_contents($this->root . '/out/23.5123.01.txt'), 'the other files are written');
     }
 
+    public function testAPlainTextThatCannotBeCountedFailsTheMeasure(): void
+    {
+        $store = new CorpusStore($this->root . '/store');
+        $store->writeFile($store->layoutPath('broken'), 'this is no layout');
+        $store->writeFile($store->textPath('broken'), "Der Grosse Rat des Kantons \xFF tagt heute.\f");
+
+        $this->runWorker($this->root . '/store', $this->root . '/out');
+
+        $words = $this->wordsOf('broken');
+        self::assertSame('failed', $words['path']);
+        self::assertStringContainsString('Malformed UTF-8', $words['error']);
+    }
+
     public function testMarksAMeasureWhoseStagesCannotBeTraced(): void
     {
         $store = new CorpusStore($this->root . '/store');

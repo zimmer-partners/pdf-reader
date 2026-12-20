@@ -272,11 +272,17 @@ final class StateWords
     /** @param array<int, string> $markerByNumber */
     private static function withPlaceholdersAsNumbers(string $text, array $markerByNumber): string
     {
-        return (string) preg_replace_callback(
+        $withNumbers = preg_replace_callback(
             self::PLACEHOLDER_PATTERN,
             static fn(array $match): string => self::printedMarkerOf($match[1], $markerByNumber),
             $text,
         );
+
+        if ($withNumbers === null) {
+            throw new \RuntimeException('The word measure could not write the footnote markers of a text: ' . preg_last_error_msg());
+        }
+
+        return $withNumbers;
     }
 
     /** @param array<int, string> $markerByNumber */

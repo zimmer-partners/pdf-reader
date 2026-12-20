@@ -36,6 +36,14 @@ final class StateWordsTest extends TestCase
         self::assertSame('Laut Statistik3 ist', StateWords::textOfBlock($block));
     }
 
+    public function testATextThatThePlaceholderPatternCannotReadIsAnErrorNotAnEmptyText(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Malformed UTF-8');
+
+        StateWords::textOfBlock((object) ['kind' => 'paragraph', 'text' => "Laut Statistik \xFF ist"]);
+    }
+
     public function testATableGivesTheTextsOfItsCellsWithTheirMarkers(): void
     {
         $block = TextBlock::table([
