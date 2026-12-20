@@ -8,6 +8,7 @@
         "ext-mbstring": "*"
     },
     "require-dev": {
+        "ext-intl": "*",
         "friendsofphp/php-cs-fixer": "^3.95",
         "phpstan/phpstan": "^2.3",
         "phpunit/phpunit": "^13.4"
