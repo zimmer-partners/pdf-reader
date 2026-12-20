@@ -111,6 +111,40 @@ final class PopplerXmlLayoutReaderRemovedTextTest extends TestCase
         self::assertSame(['Beschlossene Projekte', 'Zwischensumme'], $this->textsOf($layout->pages[0]->lines));
     }
 
+    public function testAFragmentOfOnlyFigureSpacesIsLeftOutWithoutAnEntry(): void
+    {
+        $layout = $this->reader->read($this->xml([self::TEXT_ON_THE_PAGE . '<text top="500" left="200" width="20" height="4" font="0">&#x2007;&#x2007;</text>']));
+
+        self::assertSame([], $layout->removedTexts);
+        self::assertSame(['Ein gewöhnlicher Satz.'], $this->textsOf($layout->pages[0]->lines));
+    }
+
+    public function testALeftOutFragmentOfOnlyFormatCharactersIsNotListedAndTheReadingDoesNotFail(): void
+    {
+        // A zero width space is no white space of the reader, so the fragment is read and left out as too small; the
+        // list must skip it instead of refusing it.
+        $layout = $this->reader->read($this->xml([self::TEXT_ON_THE_PAGE . '<text top="500" left="200" width="20" height="4" font="0">&#x200B;&#x200B;</text>']));
+
+        self::assertSame([], $layout->removedTexts);
+        self::assertSame(['Ein gewöhnlicher Satz.'], $this->textsOf($layout->pages[0]->lines));
+    }
+
+    public function testAPageWithoutSizeKeepsTextOffThePageAndListsOnlyRotatedText(): void
+    {
+        // Old test input has pages without a size: nothing lies outside them, but rotated text is still left out.
+        $xml = '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE pdf2xml SYSTEM "pdf2xml.dtd"><pdf2xml producer="poppler" version="26.10.0">'
+            . '<page number="1" position="absolute" top="0" left="0"><fontspec id="0" size="14" family="Arial"/>'
+            . self::TEXT_ON_THE_PAGE
+            . '<text top="300" left="2000" width="80" height="15" font="0">Daneben</text>'
+            . '<text top="600" left="50" width="1" height="12" font="0">Strasse</text>'
+            . '</page></pdf2xml>';
+
+        $layout = $this->reader->read($xml);
+
+        self::assertEquals([new RemovedText(1, 'Strasse', RemovalReason::Rotated)], $layout->removedTexts);
+        self::assertSame(['Ein gewöhnlicher Satz.', 'Daneben'], $this->textsOf($layout->pages[0]->lines));
+    }
+
     /**
      * @param list<LayoutLine> $lines
      *
