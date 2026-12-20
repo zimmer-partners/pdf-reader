@@ -112,7 +112,7 @@ Messages of the library itself (8b), hand-checked reference pages (8c), any chan
 - No cut between two digits (numbers cut or glued at a digit matched unrelated numbers by chance).
 - At most one part of a single character per cut ("f" + "ur" reconciles, "z" + "u" does not).
 - Words over 100 characters are not reconciled (the search for their cuts grows with the square of their length).
-- Letter-spaced words are reconciled page by page: their letters must be surplus on a page where the word is missing.
+- Letter-spaced words are reconciled page by page, the longest first: their letters must be surplus on a page where the word is missing.
 - `onPurpose` is computed through the comparison: lost against the document minus lost against the document plus the words removed on purpose.
 - `RunningHeaderRemover` counts as removing on purpose for the states before 2.0.0.
 - `lostCountByPage` is complete, `lostByPage` is capped per page (and in the number of pages listed).
