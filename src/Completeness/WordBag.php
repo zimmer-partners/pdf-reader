@@ -53,6 +53,44 @@ final readonly class WordBag
         return self::fromPages(array_map(WordSplitter::wordsOf(...), $textByPage));
     }
 
+    /**
+     * @param array<int, array<array-key, int>> $countsByPage page number => word => how often it occurs there (the shape
+     *                                                        of `WordDifference::$lostByPage`; counts below 1 are none)
+     */
+    public static function fromCountsByPage(array $countsByPage): self
+    {
+        $wordsByPage = [];
+
+        foreach ($countsByPage as $page => $counts) {
+            foreach ($counts as $word => $count) {
+                for ($i = 0; $i < $count; ++$i) {
+                    $wordsByPage[$page][] = (string) $word;
+                }
+            }
+        }
+
+        return self::fromPages($wordsByPage);
+    }
+
+    /** A bag of the words of this bag and the other one, each on its pages. */
+    public function mergedWith(self $other): self
+    {
+        $countByWord = $this->countByWord;
+        $pagesByWord = $this->pagesByWord;
+
+        foreach ($other->pagesByWord as $word => $pages) {
+            $countByWord[$word] = ($countByWord[$word] ?? 0) + $other->countByWord[$word];
+
+            foreach ($pages as $page => $count) {
+                $pagesByWord[$word][$page] = ($pagesByWord[$word][$page] ?? 0) + $count;
+            }
+
+            ksort($pagesByWord[$word]);
+        }
+
+        return new self($countByWord, $pagesByWord, $this->total + $other->total);
+    }
+
     public function countOf(string $word): int
     {
         return $this->countByWord[$word] ?? 0;

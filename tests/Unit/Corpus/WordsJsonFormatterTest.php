@@ -43,7 +43,7 @@ final class WordsJsonFormatterTest extends TestCase
 
         self::assertSame([1, 0], [$data['lost'], $data['onPurpose']]);
         self::assertSame(['2' => ['heute' => 1]], $data['lostByPage']);
-        self::assertSame(1, $data['lostWordsListed']);
+        self::assertSame(['2' => 1], $data['lostCountByPage']);
         self::assertSame(['name' => 'reading', 'lost' => 1, 'surplus' => 0], $data['steps'][0]);
     }
 
@@ -74,15 +74,44 @@ final class WordsJsonFormatterTest extends TestCase
         self::assertSame([], $data['steps']);
     }
 
-    public function testTheListOfLostWordsIsCapped(): void
+    public function testEveryPageWithLostWordsHasItsCompleteCount(): void
     {
-        $source = WordBag::fromPages([1 => array_fill(0, WordsJsonFormatter::MAX_LOST_WORDS_LISTED + 50, 'Lohn'), 2 => ['Stufe']]);
+        $source = WordBag::fromPages([1 => array_fill(0, 500, 'Lohn'), 2 => ['Stufe']]);
 
         $data = $this->decode(WordsJsonFormatter::json('layout', $source, [['name' => 'end', 'words' => WordBag::fromPages([])]], []));
 
-        self::assertSame(WordsJsonFormatter::MAX_LOST_WORDS_LISTED + 51, $data['lost']);
-        self::assertSame(WordsJsonFormatter::MAX_LOST_WORDS_LISTED, $data['lostWordsListed']);
-        self::assertSame(['1' => ['Lohn' => WordsJsonFormatter::MAX_LOST_WORDS_LISTED]], $data['lostByPage']);
+        self::assertSame(501, $data['lost']);
+        self::assertSame(['1' => 500, '2' => 1], $data['lostCountByPage']);
+        self::assertSame(['1' => ['Lohn' => 500], '2' => ['Stufe' => 1]], $data['lostByPage']);
+        self::assertArrayNotHasKey('lostWordsListed', $data);
+    }
+
+    public function testAPageListsOnlyItsMostFrequentLostWords(): void
+    {
+        $words = array_map(static fn(int $i): string => 'w' . $i, range(1, WordsJsonFormatter::MAX_LOST_WORDS_LISTED_PER_PAGE + 5));
+        $source = WordBag::fromPages([1 => [...$words, 'oft', 'oft']]);
+
+        $data = $this->decode(WordsJsonFormatter::json('layout', $source, [['name' => 'end', 'words' => WordBag::fromPages([])]], []));
+
+        self::assertCount(WordsJsonFormatter::MAX_LOST_WORDS_LISTED_PER_PAGE, $data['lostByPage']['1']);
+        self::assertSame('oft', array_key_first($data['lostByPage']['1']));
+        self::assertSame(WordsJsonFormatter::MAX_LOST_WORDS_LISTED_PER_PAGE + 7, $data['lostCountByPage']['1']);
+    }
+
+    public function testOnlyThePagesWithTheMostLostWordsListTheirWords(): void
+    {
+        $pages = [];
+
+        foreach (range(1, WordsJsonFormatter::MAX_PAGES_WITH_LISTED_WORDS + 1) as $page) {
+            $pages[$page] = $page === 7 ? ['a'] : ['a', 'b'];
+        }
+
+        $data = $this->decode(WordsJsonFormatter::json('layout', WordBag::fromPages($pages), [['name' => 'end', 'words' => WordBag::fromPages([])]], []));
+
+        self::assertCount(WordsJsonFormatter::MAX_PAGES_WITH_LISTED_WORDS, $data['lostByPage']);
+        self::assertArrayNotHasKey('7', $data['lostByPage']);
+        self::assertCount(WordsJsonFormatter::MAX_PAGES_WITH_LISTED_WORDS + 1, $data['lostCountByPage']);
+        self::assertSame(['1', '2'], array_slice(array_map('strval', array_keys($data['lostByPage'])), 0, 2));
     }
 
     public function testLostWordsAreSortedByCountThenName(): void
@@ -94,18 +123,59 @@ final class WordsJsonFormatterTest extends TestCase
         self::assertSame(['c', 'a', 'b'], array_keys($data['lostByPage']['1']));
     }
 
-    public function testOnPurposeLossesAreTakenOffThePagesInPageOrder(): void
+    public function testAWordRemovedOnPurposeStaysLostOnThePageWhereTheDocumentLacksIt(): void
     {
         $source = WordBag::fromTexts([1 => '7 Rat', 2 => '7']);
-        $afterRemover = WordBag::fromTexts([1 => 'Rat']);
 
         $data = $this->decode(WordsJsonFormatter::json('layout', $source, [
             ['name' => 'PageNumberRemover', 'words' => WordBag::fromTexts([1 => 'Rat', 2 => '7'])],
-            ['name' => 'end', 'words' => $afterRemover],
+            ['name' => 'end', 'words' => WordBag::fromTexts([1 => 'Rat'])],
         ], []));
 
         self::assertSame([1, 1], [$data['onPurpose'], $data['lost']]);
         self::assertSame(['2' => ['7' => 1]], $data['lostByPage']);
+    }
+
+    public function testARunningHeaderThatPdftotextGluedIsRemovedOnPurpose(): void
+    {
+        $source = WordBag::fromTexts([1 => 'Aufgabenund Finanzplan Text', 2 => 'Aufgabenund Finanzplan mehr']);
+        $reading = WordBag::fromTexts([1 => 'Aufgaben- und Finanzplan Text', 2 => 'Aufgaben- und Finanzplan mehr']);
+        $withoutHeaders = WordBag::fromTexts([1 => 'Text', 2 => 'mehr']);
+
+        $data = $this->decode(WordsJsonFormatter::json('layout', $source, [
+            ['name' => 'reading', 'words' => $reading],
+            ['name' => 'PageNumberRemover', 'words' => $withoutHeaders],
+            ['name' => 'end', 'words' => $withoutHeaders],
+        ], []));
+
+        self::assertSame([0, 4], [$data['lost'], $data['onPurpose']]);
+        self::assertSame([], $data['lostByPage']);
+        self::assertSame([], $data['lostCountByPage']);
+    }
+
+    public function testTheRunningHeaderRemoverOfOldStatesRemovesOnPurpose(): void
+    {
+        $source = WordBag::fromTexts([1 => 'Bericht Text', 2 => 'Bericht mehr']);
+        $withoutHeaders = WordBag::fromTexts([1 => 'Text', 2 => 'mehr']);
+
+        $data = $this->decode(WordsJsonFormatter::json('layout', $source, [
+            ['name' => 'RunningHeaderRemover', 'words' => $withoutHeaders],
+            ['name' => 'end', 'words' => $withoutHeaders],
+        ], []));
+
+        self::assertSame([0, 2], [$data['lost'], $data['onPurpose']]);
+    }
+
+    public function testAWordRemovedOnPurposeAndAddedLaterIsNotCountedTwice(): void
+    {
+        $source = WordBag::fromTexts([1 => 'Rat 7']);
+
+        $data = $this->decode(WordsJsonFormatter::json('layout', $source, [
+            ['name' => 'PageNumberRemover', 'words' => WordBag::fromTexts([1 => 'Rat'])],
+            ['name' => 'end', 'words' => $source],
+        ], []));
+
+        self::assertSame([2, 0, 0, 0], [$data['found'], $data['lost'], $data['onPurpose'], $data['surplus']]);
     }
 
     public function testWordsAndPagesOfDigitsAreObjectKeysAndAnEmptyListIsAnObject(): void
@@ -115,6 +185,7 @@ final class WordsJsonFormatterTest extends TestCase
 
         self::assertStringContainsString('"lostByPage": {' . "\n" . '        "0": {' . "\n" . '            "0": 1,', $lost);
         self::assertStringContainsString('"lostByPage": {},', $none);
+        self::assertStringContainsString('"lostCountByPage": {},', $none);
         self::assertStringContainsString('"places": []', $none);
         self::assertStringEndsWith("}\n", $none);
     }
