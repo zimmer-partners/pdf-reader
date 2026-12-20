@@ -40,6 +40,13 @@ final class WordSplitterTest extends TestCase
         self::assertSame(['f', 'ur'], WordSplitter::wordsOf("f\u{00A8}ur"));
     }
 
+    public function testALooseCircumflexOrCaronCutsTheWord(): void
+    {
+        // U+02C6 and U+02C7 are letters without a decomposition, so they are treated like the other loose accents.
+        self::assertSame(['H', 'otel'], WordSplitter::wordsOf("H\u{02C6}otel"));
+        self::assertSame(['H', 'otel'], WordSplitter::wordsOf("H\u{02C7}otel"));
+    }
+
     public function testKeepsCase(): void
     {
         self::assertSame(['Der', 'der'], WordSplitter::wordsOf('Der der'));
@@ -48,6 +55,18 @@ final class WordSplitterTest extends TestCase
     public function testInvalidUtf8GivesTheReadableWords(): void
     {
         self::assertSame(['abc', 'def'], WordSplitter::wordsOf("abc \xFF def"));
+    }
+
+    public function testInvalidUtf8SeparatesWordsWhateverTheSubstituteCharacter(): void
+    {
+        $previous = mb_substitute_character();
+        mb_substitute_character('none');
+
+        try {
+            self::assertSame(['abc', 'def'], WordSplitter::wordsOf("abc\xFFdef"));
+        } finally {
+            mb_substitute_character($previous);
+        }
     }
 
     public function testAnEmptyTextHasNoWords(): void

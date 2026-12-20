@@ -184,7 +184,7 @@ Algorithm:
 2. **Joined:** index the missing words by base form (base form => list of words with open counts). For every extra word, as long as it has open count: look for a cut of its base form into two parts, else three parts, that are all open missing base forms (the same part twice needs two open counts). On success lower the counts of the parts and of the extra word; `joined` grows by the number of parts.
 3. **Split:** the same the other way: index the extra words by base form; for every missing word with open count look for a cut of its base form into two or three open extra base forms. On success lower the counts; `split` grows by 1.
 4. What stays open in `missing` is `lostWords` (`lost` its sum), what stays in `extra` is `surplusWords`.
-5. **Pages:** for a word lost `k` times, the pages of the earlier bag are ordered by shortfall (`earlier count on the page − later count on the page`, largest first, ties by page number); each page takes at most its shortfall, a rest goes to the pages in the same order up to their earlier count.
+5. **Pages:** for a word lost `k` times, the pages of the earlier bag are ordered by shortfall (`earlier count on the page − later count on the page`, largest first, ties by page number); each page takes at most its shortfall (no rest is left: the positive shortfalls of a word add up to at least its lost count).
 
 `found + joined + split + lost === $earlier->total()` always holds; assert it in a test.
 

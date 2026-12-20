@@ -134,11 +134,60 @@ final class WordComparisonTest extends TestCase
         self::assertSame('2025', (string) array_key_first($difference->lostWords));
     }
 
-    public function testNumbersCutApartAreSplit(): void
+    public function testANumberCutApartIsNotReconciled(): void
     {
         $difference = (new WordComparison())->compare($this->bag('120000'), $this->bag('120 000'));
 
+        self::assertSame([0, 1, 2], [$difference->split, $difference->lost, $difference->surplus]);
+    }
+
+    public function testNumbersGluedTogetherAreNotReconciled(): void
+    {
+        $difference = (new WordComparison())->compare($this->bag('20 24'), $this->bag('2024'));
+
+        self::assertSame([0, 2, 1], [$difference->joined, $difference->lost, $difference->surplus]);
+    }
+
+    public function testUnrelatedNumbersDoNotMatchByChance(): void
+    {
+        $difference = (new WordComparison())->compare($this->bag('20 24 7 7'), $this->bag('2024 77'));
+
+        self::assertSame([0, 4, 2], [$difference->joined, $difference->lost, $difference->surplus]);
+    }
+
+    public function testADigitGluedToLettersIsReconciled(): void
+    {
+        $difference = (new WordComparison())->compare($this->bag('1 er'), $this->bag('1er'));
+
+        self::assertSame([2, 0, 0], [$difference->joined, $difference->lost, $difference->surplus]);
+    }
+
+    public function testAWordCutBeforeItsDigitIsReconciled(): void
+    {
+        $difference = (new WordComparison())->compare($this->bag('Statistik3'), $this->bag('Statistik 3'));
+
         self::assertSame([1, 0, 0], [$difference->split, $difference->lost, $difference->surplus]);
+    }
+
+    public function testAWordLongerThanTheLimitIsNotReconciled(): void
+    {
+        $tooLong = $this->wordOfLength(WordComparison::MAX_LENGTH_OF_A_RESHAPED_WORD + 1);
+        $difference = (new WordComparison())->compare($this->bag($tooLong), $this->bag(substr($tooLong, 0, 50) . ' ' . substr($tooLong, 50)));
+
+        self::assertSame([0, 1, 2], [$difference->split, $difference->lost, $difference->surplus]);
+    }
+
+    public function testAWordAsLongAsTheLimitIsReconciled(): void
+    {
+        $longest = $this->wordOfLength(WordComparison::MAX_LENGTH_OF_A_RESHAPED_WORD);
+        $difference = (new WordComparison())->compare($this->bag(substr($longest, 0, 50) . ' ' . substr($longest, 50)), $this->bag($longest));
+
+        self::assertSame([2, 0, 0], [$difference->joined, $difference->lost, $difference->surplus]);
+    }
+
+    private function wordOfLength(int $length): string
+    {
+        return substr(str_repeat('abcdefghij', intdiv($length, 10) + 1), 0, $length);
     }
 
     private function bag(string ...$pageTexts): WordBag

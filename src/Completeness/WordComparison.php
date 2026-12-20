@@ -10,6 +10,12 @@ namespace PdfReader\Completeness;
  * pieces ("für" to "f" and "ur" by a loose accent) is not lost: the pieces are matched by their base form (without
  * accents and marks), as long as the whole is cut into at most `MAX_PARTS_OF_A_RESHAPED_WORD` parts. Case counts.
  *
+ * A cut never lies between two digits: numbers are short and many, so a number cut or glued at a digit ("120 000",
+ * "2024") matches unrelated numbers of the document by chance and would hide a lost word (on unrelated documents most
+ * of the words reconciled by chance were such numbers). A cut between a digit and a letter ("Statistik" and "3") is
+ * kept. A whole word longer than `MAX_LENGTH_OF_A_RESHAPED_WORD` characters is not reconciled (it counts as lost or
+ * surplus), because the search for its cuts grows with the square of its length.
+ *
  * A lost word is put on the pages of the earlier state where the later state holds it less often.
  *
  * Uses no other class of the library but its own namespace: the corpus tool loads it against old git states.
@@ -19,6 +25,10 @@ namespace PdfReader\Completeness;
 final class WordComparison
 {
     public const MAX_PARTS_OF_A_RESHAPED_WORD = 3;
+
+    public const MAX_LENGTH_OF_A_RESHAPED_WORD = 100;
+
+    private const DIGIT_PATTERN = '/^\p{N}$/u';
 
     public function compare(WordBag $earlier, WordBag $later): WordDifference
     {
@@ -78,6 +88,10 @@ final class WordComparison
         foreach (array_keys($wholes) as $word) {
             $baseForm = WordSplitter::baseFormOf((string) $word);
 
+            if (mb_strlen($baseForm) > self::MAX_LENGTH_OF_A_RESHAPED_WORD) {
+                continue;
+            }
+
             while ($wholes[$word] > 0) {
                 $cut = $this->findCutIntoOpenPieces($baseForm, $piecesByBaseForm, $pieces);
 
@@ -98,7 +112,7 @@ final class WordComparison
     /**
      * @param array<array-key, int> $counts word => count
      *
-     * @return array<string, list<string>> base form => the words with it
+     * @return array<array-key, list<string>> base form => the words with it (a base form of digits is an int key)
      */
     private function indexWordsByBaseForm(array $counts): array
     {
@@ -114,7 +128,7 @@ final class WordComparison
     /**
      * The first cut of the base form into two, else three (up to the maximum) parts that are all open pieces.
      *
-     * @param array<string, list<string>> $piecesByBaseForm
+     * @param array<array-key, list<string>> $piecesByBaseForm
      * @param array<array-key, int>       $pieces           word => open count
      *
      * @return list<string>|null the base forms of the parts
@@ -134,9 +148,9 @@ final class WordComparison
 
     /**
      * The cuts of a text into the given number of non-empty parts of which each is an open piece (a part that occurs
-     * twice in a cut is checked for two open counts later).
+     * twice in a cut is checked for two open counts later), none of them between two digits.
      *
-     * @param array<string, list<string>> $piecesByBaseForm
+     * @param array<array-key, list<string>> $piecesByBaseForm
      * @param array<array-key, int>       $pieces           word => open count
      *
      * @return \Generator<list<string>>
@@ -154,6 +168,10 @@ final class WordComparison
         }
 
         for ($headLength = 1; $headLength <= $length - ($numberOfParts - 1); ++$headLength) {
+            if ($this->isBetweenTwoDigits($text, $headLength)) {
+                continue;
+            }
+
             $head = mb_substr($text, 0, $headLength);
 
             if ($this->countOpenPieces($head, $piecesByBaseForm, $pieces) === 0) {
@@ -166,9 +184,15 @@ final class WordComparison
         }
     }
 
+    private function isBetweenTwoDigits(string $text, int $position): bool
+    {
+        return preg_match(self::DIGIT_PATTERN, mb_substr($text, $position - 1, 1)) === 1
+            && preg_match(self::DIGIT_PATTERN, mb_substr($text, $position, 1)) === 1;
+    }
+
     /**
      * @param list<string>                $cut
-     * @param array<string, list<string>> $piecesByBaseForm
+     * @param array<array-key, list<string>> $piecesByBaseForm
      * @param array<array-key, int>       $pieces           word => open count
      */
     private function hasEnoughOpenPiecesFor(array $cut, array $piecesByBaseForm, array $pieces): bool
@@ -183,7 +207,7 @@ final class WordComparison
     }
 
     /**
-     * @param array<string, list<string>> $piecesByBaseForm
+     * @param array<array-key, list<string>> $piecesByBaseForm
      * @param array<array-key, int>       $pieces           word => open count
      */
     private function countOpenPieces(string $baseForm, array $piecesByBaseForm, array $pieces): int
@@ -199,7 +223,7 @@ final class WordComparison
 
     /**
      * @param list<string>                $cut
-     * @param array<string, list<string>> $piecesByBaseForm
+     * @param array<array-key, list<string>> $piecesByBaseForm
      * @param array<array-key, int>       $pieces           word => open count, lowered by one per part
      */
     private function takePiecesOfTheCut(array $cut, array $piecesByBaseForm, array &$pieces): void
@@ -239,8 +263,7 @@ final class WordComparison
 
     /**
      * The pages of the earlier state ordered by shortfall (its count there minus the later count there, largest first,
-     * then by page number) take the lost count, each up to its shortfall; a rest goes to them in the same order up to
-     * their earlier count.
+     * then by page number) take the lost count, each up to its shortfall.
      *
      * @return array<int, int> page => count, by page number
      */
@@ -260,12 +283,10 @@ final class WordComparison
         $taken = array_fill_keys($order, 0);
         $remaining = $count;
 
-        foreach ([$shortfalls, $earlierPages] as $capacities) {
-            foreach ($order as $page) {
-                $share = min($remaining, max(0, $capacities[$page] - $taken[$page]));
-                $taken[$page] += $share;
-                $remaining -= $share;
-            }
+        foreach ($order as $page) {
+            $share = min($remaining, max(0, $shortfalls[$page]));
+            $taken[$page] = $share;
+            $remaining -= $share;
         }
 
         $taken = array_filter($taken, static fn(int $countOnPage): bool => $countOnPage > 0);
