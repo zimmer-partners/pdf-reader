@@ -72,6 +72,29 @@ final class StateWordsTest extends TestCase
         self::assertSame('Inhalt Einleitung Finanzen', StateWords::textOfBlock($block));
     }
 
+    /**
+     * @return array<string, array{TextBlock}>
+     */
+    public static function provideBlocksOfEveryKind(): array
+    {
+        $table = TextBlock::table([new TableRow([new TableCell('Budget'), new TableCell('2027')], true), new TableRow([new TableCell('Total'), new TableCell('1 200')])]);
+
+        return [
+            'a paragraph with a footnote span' => [TextBlock::paragraph('Laut Statistik ist', [new InlineSpan(14, 14, InlineSpanKind::Footnote, '3')])],
+            'a table' => [$table],
+            'a table of contents' => [TextBlock::tableOfContents('Inhalt', [new TocEntry('Einleitung', 1, null)])],
+            'a list item' => [TextBlock::listItem('1.', 1, 'Erste Massnahme')],
+            'a footnote' => [TextBlock::footnote(12, '4', 'Siehe Bericht')],
+            'a figure hint' => [TextBlock::figureHint(3, 2)],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('provideBlocksOfEveryKind')]
+    public function testTheReadableTextOfABlockIsTheOneTheConverterCounts(TextBlock $block): void
+    {
+        self::assertSame($block->readableText(), StateWords::readableTextOfBlock($block));
+    }
+
     public function testThePlainTextHasOnePagePerFormFeedAndNoEmptyLastPage(): void
     {
         $words = StateWords::ofPlainText("a b\fc\f");

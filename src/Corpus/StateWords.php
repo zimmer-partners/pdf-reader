@@ -130,6 +130,29 @@ final class StateWords
     }
 
     /**
+     * The text of a block as the converter counts it to choose the reading path (`TextBlock::readableText()`): the text,
+     * for a table the texts of its cells; no markers of list items and notes, no titles of contents entries.
+     */
+    public static function readableTextOfBlock(object $block): string
+    {
+        $properties = self::propertiesOf($block);
+
+        if (self::kindOf($properties) !== 'table') {
+            return self::stringOf($properties, 'text');
+        }
+
+        $texts = [];
+
+        foreach (self::listOf($properties, 'rows') as $row) {
+            foreach (self::listOf(self::propertiesOf($row), 'cells') as $cell) {
+                $texts[] = self::stringOf(self::propertiesOf($cell), 'text');
+            }
+        }
+
+        return implode(' ', $texts);
+    }
+
+    /**
      * The printed marker of every note by its number in the document, from the footnote blocks among the given blocks;
      * a number that two notes share is left out, because its marker is not known.
      *

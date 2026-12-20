@@ -165,6 +165,9 @@ foreach ($store->recordedIds() as $id) {
     $document = null;
 
     try {
+        // The profile comes first: the plain text path reflows with its conventions, also when the layout cannot be read.
+        $standardProfile = Profile::standard();
+        $profile = $projectProfile ?? $standardProfile;
         $layoutXml = (string) file_get_contents($store->layoutPath($id));
         // A git state that does not read rules ignores the second argument.
         $layout = (new PopplerXmlLayoutReader())->read($layoutXml, static fn(array $pageIndexes): array|string => readRecordedRules($store, $id, $pageIndexes));
@@ -175,21 +178,22 @@ foreach ($store->recordedIds() as $id) {
             array_push($regions, ...(new SvgDrawingReader())->read((string) file_get_contents($file), $page - 1));
         }
 
-        $standardProfile = Profile::standard();
-        $profile = $projectProfile ?? $standardProfile;
         $structuredLayout = $layout->withImages($images)->withVectorRegions($regions);
         $document = DocumentStructurer::forProfile($profile)->structure($structuredLayout);
         $lines = [BlockLineFormatter::titleLine($document->title), ...array_map(BlockLineFormatter::line(...), $document->blocks)];
         $tables = TableJsonFormatter::json($document->blocks);
-        $columns = $hasColumnAnalysis ? measureColumns($layoutXml) : null;
-        // The page numbers are measured with the first stage of the standard profile, the one that removes them.
-        $pages = measurePages($layout, $standardProfile);
-        $frames = measureFrames($layout, $layoutXml);
     } catch (\Throwable $error) {
         $tables = null;
         $lines = ['FAILED: ' . $error::class . ': ' . str_replace(["\r", "\n"], ' ', $error->getMessage())];
         // The plain text path of PdfConverter takes over when the layout cannot be structured: measure that one.
         $document = null;
+    }
+
+    if ($document !== null) {
+        $columns = $hasColumnAnalysis ? measureColumns($layoutXml) : null;
+        // The page numbers are measured with the first stage of the standard profile, the one that removes them.
+        $pages = measurePagesUnlessFailing($layout, $standardProfile);
+        $frames = measureFrames($layout, $layoutXml);
     }
 
     $words = measureWords($store, $id, $structuredLayout, $profile, $document);
@@ -242,6 +246,16 @@ function readRecordedRules(CorpusStore $store, string $id, array $pageIndexes): 
     }
 
     return $rules;
+}
+
+/** An error in the measure of the page numbers costs the pages of the document, not the document (as for the frames). */
+function measurePagesUnlessFailing(object $layout, object $profile): ?string
+{
+    try {
+        return measurePages($layout, $profile);
+    } catch (\Throwable) {
+        return null;
+    }
 }
 
 /**
@@ -393,7 +407,7 @@ function writeWordsOf(string $text, ?object $layout, ?object $profile, ?object $
 
     if (hasEnoughText($text)) {
         // The recorded text goes in unchanged, with its form feeds, as PdfConverter passes the text of pdftotext.
-        $plainDocument = (new TextReflower())->reflow($text);
+        $plainDocument = reflowerOf($profile)->reflow($text);
         $states = [['name' => WordsJsonFormatter::STEP_OF_THE_END, 'words' => StateWords::ofDocument($plainDocument)]];
 
         return WordsJsonFormatter::json('plain', $source, $states, SuspiciousForms::recordsOf($plainDocument));
@@ -440,9 +454,27 @@ function textOfLayout(object $layout): string
     return implode(' ', $texts);
 }
 
+/** The text of the blocks as PdfConverter counts it to choose the path (`TextBlock::readableText()`). */
 function textOfDocument(object $document): string
 {
-    return implode(' ', array_map(StateWords::textOfBlock(...), $document->blocks));
+    return implode(' ', array_map(StateWords::readableTextOfBlock(...), $document->blocks));
+}
+
+/**
+ * The reflower of the plain text path as PdfConverter builds it, with the conventions of the profile; the default one of
+ * a state whose reflower takes no conventions, or when the profile is not known (the layout could not be read).
+ */
+function reflowerOf(?object $profile): object
+{
+    $conventions = $profile === null ? null : (get_object_vars($profile)['conventions'] ?? null);
+    $constructor = (new \ReflectionClass(TextReflower::class))->getConstructor();
+    $parameterNames = $constructor === null ? [] : array_map(static fn(\ReflectionParameter $parameter): string => $parameter->getName(), $constructor->getParameters());
+
+    if (!is_object($conventions) || !in_array('conventions', $parameterNames, true)) {
+        return new TextReflower();
+    }
+
+    return new TextReflower(conventions: $conventions);
 }
 
 function hasEnoughText(string $text): bool

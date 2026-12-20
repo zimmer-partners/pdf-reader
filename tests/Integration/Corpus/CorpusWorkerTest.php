@@ -122,6 +122,21 @@ final class CorpusWorkerTest extends TestCase
         self::assertSame(['end'], array_column($words['steps'], 'name'));
     }
 
+    public function testReflowsThePlainTextWithTheConventionsOfTheProfile(): void
+    {
+        $store = new CorpusStore($this->root . '/store');
+        $store->writeFile($store->layoutPath('broken'), 'this is no layout');
+        $store->writeFile($store->textPath('broken'), "Der Grosse Rat des Kantons tagt heute.\nPage 2\f");
+
+        $this->runWorker($this->root . '/store', $this->root . '/standard');
+        $this->runWorker($this->root . '/store', $this->root . '/out', ['--bootstrap', 'tests/fixtures/corpus-profile/bootstrap.php', '--profile', 'FixtureProject\\EnglishPagesProfile']);
+
+        $standard = json_decode((string) file_get_contents($this->root . '/standard/broken.words.json'), true);
+        self::assertIsArray($standard);
+        self::assertSame(['plain', 0], [$standard['path'], $standard['lost']], 'the German conventions keep "Page 2"');
+        self::assertSame(['plain', 2], [$this->wordsOf('broken')['path'], $this->wordsOf('broken')['lost']], 'the English page number is removed');
+    }
+
     public function testMeasuresNoTextWhenThereIsTooLittle(): void
     {
         $store = new CorpusStore($this->root . '/store');
@@ -159,6 +174,30 @@ final class CorpusWorkerTest extends TestCase
         $words = $this->wordsOf('fkom');
         self::assertSame(['layout', false], [$words['path'], $words['stagesTraced']]);
         self::assertSame(['reading', 'end'], array_column($words['steps'], 'name'));
+    }
+
+    public function testMeasuresTheWordsOfTheStructuredDocumentWhenThePageMeasureFails(): void
+    {
+        $state = $this->root . '/state';
+        mkdir($state, 0700, true);
+        exec('cp -R ' . escapeshellarg(self::REPOSITORY . '/src') . ' ' . escapeshellarg($state . '/src'));
+        // A state whose page numbering fails when the page measure asks for it, and only then.
+        $schemeFile = $state . '/src/Layout/PageNumberingScheme.php';
+        file_put_contents($schemeFile, str_replace(
+            "public function numbersOfPage(int \$pageIndex): PageNumbers\n    {\n",
+            "public function numbersOfPage(int \$pageIndex): PageNumbers\n    {\n        if (in_array('measurePages', array_column(debug_backtrace(), 'function'), true)) {\n            throw new \\LogicException('The page measure fails.');\n        }\n\n",
+            (string) file_get_contents($schemeFile),
+        ));
+        $store = new CorpusStore($this->root . '/store');
+        $store->writeFile($store->layoutPath('fkom'), $this->pageFixture('bs-fkom-budget-2027-p70-p76'));
+        $store->writeFile($store->textPath('fkom'), $this->plainTextOfTheLayout($store->layoutPath('fkom')));
+
+        (new ProcessRunner())->run([PHP_BINARY, self::REPOSITORY . '/bin/corpus-structure', $state, $this->root . '/store', $this->root . '/out'], '', 60, 100_000);
+
+        self::assertStringContainsString('The page measure fails', (string) file_get_contents($schemeFile), 'the state is patched');
+        self::assertFileDoesNotExist($this->root . '/out/fkom.pages.json');
+        self::assertStringStartsNotWith('FAILED', (string) file_get_contents($this->root . '/out/fkom.txt'));
+        self::assertSame(['layout', true], [$this->wordsOf('fkom')['path'], $this->wordsOf('fkom')['stagesTraced']]);
     }
 
     /** @return array<string, mixed> */
