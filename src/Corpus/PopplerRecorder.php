@@ -10,7 +10,7 @@ use PdfReader\Poppler\ProcessRunner;
 
 /**
  * Runs the poppler programs once for a PDF of the corpus and writes their raw output: the layout (`pdftohtml -xml`), the
- * list of images (`pdfimages -list`) and the drawing of every page (`pdftocairo -svg`), with the limits per call that
+ * list of images (`pdfimages -list`), the plain text (`pdftotext`) and the drawing of every page (`pdftocairo -svg`), with the limits per call that
  * the library uses. The layout is written last: a document counts as recorded when it is there. Every git state reads these
  * files with its own readers, so a change of a reader is part of what the comparison shows.
  *
@@ -42,7 +42,7 @@ final class PopplerRecorder implements PdfRecorder
     /**
      * @return self::RECORDED|self::SKIPPED
      *
-     * @throws TextExtractionFailedException when pdfinfo, pdftohtml or pdfimages fail
+     * @throws TextExtractionFailedException when pdfinfo, pdftohtml, pdfimages or pdftotext fail
      */
     public function record(string $id): string
     {
@@ -79,10 +79,22 @@ final class PopplerRecorder implements PdfRecorder
         }
 
         $this->store->writeFile($this->store->imagesPath($id), $images);
+        $this->recordText($id);
         $this->writeMeta($id, ['pages' => $pages, 'failedDrawings' => $failedPages, 'limits' => $this->limits->toArray()]);
         $this->store->writeFile($this->store->layoutPath($id), $layout);
 
         return self::RECORDED;
+    }
+
+    /**
+     * @throws TextExtractionFailedException when pdftotext fails
+     */
+    public function recordText(string $id): void
+    {
+        $this->assertTheProgramsAreInstalled();
+
+        $text = $this->runner->run(['pdftotext', '-enc', 'UTF-8', $this->store->pdfPath($id), '-'], '', $this->limits->pdftotextTimeoutSeconds, $this->limits->pdftotextMaxOutputBytes);
+        $this->store->writeFile($this->store->textPath($id), $text);
     }
 
     /**
@@ -97,7 +109,7 @@ final class PopplerRecorder implements PdfRecorder
 
     private function assertTheProgramsAreInstalled(): void
     {
-        foreach (['pdfinfo', 'pdftohtml', 'pdfimages', 'pdftocairo'] as $program) {
+        foreach (['pdfinfo', 'pdftohtml', 'pdfimages', 'pdftocairo', 'pdftotext'] as $program) {
             $isInstalled = false;
 
             foreach (explode(PATH_SEPARATOR, (string) getenv('PATH')) as $directory) {

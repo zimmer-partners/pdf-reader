@@ -13,10 +13,11 @@ use PdfReader\Poppler\ProcessRunner;
  *
  *   fetch [ID...] [--limit N] [--max-pages N] [--limits FILE]
  *                                                fetch the PDFs and record them (once per document; --limit counts
- *                                                downloads and recordings; --max-pages is at most 1000; --limits FILE
+ *                                                downloads and recordings; a recorded document without the text of
+ *                                                pdftotext gets it; --max-pages is at most 1000; --limits FILE
  *                                                is a JSON object of PopplerLimits values that replace the recorder's defaults;
- *                                                only the limits of pdfinfo, pdftohtml, pdfimages and pdftocairo, the recorder
- *                                                uses no others and names any other field as an error)
+ *                                                only the limits of pdfinfo, pdftohtml, pdfimages, pdftocairo and pdftotext,
+ *                                                the recorder uses no others and names any other field as an error)
  *   add ID LOCATION [--max-pages N] [--limits FILE]
  *                                                put a document into the manifest and fetch it
  *   run [BASE [HEAD]] [--accept KIND:ID ...] [--profile CLASS] [--bootstrap FILE]
@@ -146,6 +147,7 @@ final class CorpusCommand
 
         $worked = 0;
         $recorded = 0;
+        $textsAdded = 0;
         $skipped = 0;
         $problems = 0;
         $manifestChanged = false;
@@ -192,6 +194,21 @@ final class CorpusCommand
 
                     $outcome === PdfRecorder::RECORDED ? ++$recorded : ++$skipped;
                     ++$worked;
+
+                    // A recording writes its text itself.
+                    continue;
+                }
+
+                if (is_file($store->layoutPath($entry->id)) && !is_file($store->textPath($entry->id))) {
+                    try {
+                        $recorder->recordText($entry->id);
+                    } catch (\RuntimeException $error) {
+                        $this->say(sprintf("%-10s %s %s\n", 'failed', $entry->id, $error->getMessage()));
+                        ++$problems;
+                        continue;
+                    }
+
+                    ++$textsAdded;
                 }
             }
         } finally {
@@ -201,7 +218,7 @@ final class CorpusCommand
             }
         }
 
-        $this->say(sprintf("fetch: %d recorded, %d skipped (too many pages), %d problems; %d documents in the manifest\n", $recorded, $skipped, $problems, count($manifest->entries())));
+        $this->say(sprintf("fetch: %d recorded, %d texts added, %d skipped (too many pages), %d problems; %d documents in the manifest\n", $recorded, $textsAdded, $skipped, $problems, count($manifest->entries())));
 
         return $problems === 0 ? 0 : 1;
     }
@@ -234,12 +251,23 @@ final class CorpusCommand
         $limits = PopplerRecorder::defaultLimits()->withChangedLimits($changes);
 
         foreach (array_keys($changes) as $name) {
-            if (!str_starts_with((string) $name, 'pdfinfo') && !str_starts_with((string) $name, 'pdftohtml') && !str_starts_with((string) $name, 'pdfimages') && !str_starts_with((string) $name, 'pdftocairo')) {
-                throw new \InvalidArgumentException(sprintf('The corpus cannot use the limit %s (the recorder runs pdfinfo, pdftohtml, pdfimages and pdftocairo only, and the worker reads no drawings with limits).', $name));
+            if (!self::isALimitOfTheRecorder((string) $name)) {
+                throw new \InvalidArgumentException(sprintf('The corpus cannot use the limit %s (the recorder runs pdfinfo, pdftohtml, pdfimages, pdftocairo and pdftotext only, and the worker reads no drawings with limits).', $name));
             }
         }
 
         return $limits;
+    }
+
+    private static function isALimitOfTheRecorder(string $name): bool
+    {
+        foreach (['pdfinfo', 'pdftohtml', 'pdfimages', 'pdftocairo', 'pdftotext'] as $program) {
+            if (str_starts_with($name, $program)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function add(ArgumentList $arguments, CorpusStore $store): int

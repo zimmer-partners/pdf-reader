@@ -10,6 +10,7 @@ use PdfReader\Corpus\Manifest;
 use PdfReader\Corpus\PdfRecorder;
 use PdfReader\Corpus\PopplerRecorder;
 use PdfReader\Corpus\SnapshotSummary;
+use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Poppler\PopplerLimits;
 use PdfReader\Tests\Support\StubPdfRecorder;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -62,7 +63,7 @@ final class CorpusCommandTest extends TestCase
         self::assertSame(0, $status);
         self::assertStringContainsString('downloaded one', $output);
         self::assertStringContainsString('downloaded two', $output);
-        self::assertStringContainsString('fetch: 2 recorded, 0 skipped (too many pages), 0 problems; 2 documents in the manifest', $output);
+        self::assertStringContainsString('fetch: 2 recorded, 0 texts added, 0 skipped (too many pages), 0 problems; 2 documents in the manifest', $output);
         self::assertSame(['one', 'two'], $this->recorder->recordedIds);
         self::assertSame(self::PDF_A, file_get_contents($this->directory . '/store/pdf/one.pdf'));
         $manifest = Manifest::fromFile($this->directory . '/manifest.tsv');
@@ -84,6 +85,68 @@ final class CorpusCommandTest extends TestCase
         self::assertSame(0, $status);
         self::assertStringNotContainsString('downloaded', $output);
         self::assertSame([], $this->recorder->recordedIds);
+    }
+
+    public function testFetchOfANewDocumentLeavesTheTextToTheRecordingItself(): void
+    {
+        $this->writeManifest("one\tloc-a\n");
+
+        [$status, $output] = $this->runCommand(['fetch']);
+
+        self::assertSame(0, $status);
+        self::assertSame(['one'], $this->recorder->recordedIds);
+        self::assertSame([], $this->recorder->textIds, 'record() of the real recorder writes the text itself');
+        self::assertStringContainsString('fetch: 1 recorded, 0 texts added,', $output);
+    }
+
+    public function testFetchAddsTheTextOfARecordedDocumentWithoutOne(): void
+    {
+        $this->writeManifest("one\tloc-a\n");
+        $this->writeRecordedLayout('one');
+
+        [$status, $output] = $this->runCommand(['fetch']);
+
+        self::assertSame(0, $status);
+        self::assertSame([], $this->recorder->recordedIds);
+        self::assertSame(['one'], $this->recorder->textIds);
+        self::assertStringContainsString('fetch: 0 recorded, 1 texts added, 0 skipped (too many pages), 0 problems', $output);
+    }
+
+    public function testASecondFetchAddsNoText(): void
+    {
+        $this->writeManifest("one\tloc-a\n");
+        $this->writeRecordedLayout('one');
+        file_put_contents($this->directory . '/store/poppler/one/text.txt', "page\f");
+
+        [$status, $output] = $this->runCommand(['fetch']);
+
+        self::assertSame(0, $status);
+        self::assertSame([], $this->recorder->textIds);
+        self::assertStringContainsString('0 texts added', $output);
+    }
+
+    public function testATextThatCannotBeRecordedIsAProblem(): void
+    {
+        $this->writeManifest("one\tloc-a\n");
+        $this->writeRecordedLayout('one');
+        $this->recorder->textFailure = new TextExtractionFailedException('pdftotext broke');
+
+        [$status, $output] = $this->runCommand(['fetch']);
+
+        self::assertSame(1, $status);
+        self::assertStringContainsString('failed     one pdftotext broke', $output);
+        self::assertStringContainsString('0 texts added, 0 skipped (too many pages), 1 problems', $output);
+    }
+
+    public function testFetchAcceptsTheLimitsOfPdftotext(): void
+    {
+        $this->writeManifest("one\tloc-a\n");
+        file_put_contents($this->directory . '/limits.json', '{"pdftotextTimeoutSeconds": 90}');
+
+        [$status] = $this->runCommand(['fetch', '--limits', $this->directory . '/limits.json']);
+
+        self::assertSame(0, $status);
+        self::assertSame(90, $this->limitsAsked[0]->pdftotextTimeoutSeconds);
     }
 
     public function testFetchWorksOnNamedDocumentsAndStopsAtTheLimit(): void
@@ -155,7 +218,6 @@ final class CorpusCommandTest extends TestCase
             'unknown limit' => ['{"imagesBytes": 5}', 'There is no limit imagesBytes'],
             'text value' => ['{"pdfinfoTimeoutSeconds": "5"}', 'pdfinfoTimeoutSeconds must be a whole number'],
             'zero' => ['{"pdfinfoTimeoutSeconds": 0}', 'pdfinfoTimeoutSeconds must be positive'],
-            'pdftotext limit' => ['{"pdftotextTimeoutSeconds": 90}', 'The corpus cannot use the limit pdftotextTimeoutSeconds'],
             'drawing limit' => ['{"maxDrawnPathsPerPage": 9000}', 'The corpus cannot use the limit maxDrawnPathsPerPage'],
             'path data limit' => ['{"maxPathDataBytes": 9000}', 'The corpus cannot use the limit maxPathDataBytes'],
         ];
@@ -229,6 +291,8 @@ final class CorpusCommandTest extends TestCase
             {
                 throw new \LogicException('recorder broke');
             }
+
+            public function recordText(string $id): void {}
         };
 
         try {
@@ -719,6 +783,15 @@ final class CorpusCommandTest extends TestCase
         self::assertSame("one\tloc-a\n", file_get_contents($this->directory . '/manifest.tsv'));
         self::assertFileDoesNotExist($this->directory . '/store/pdf/two.pdf');
         self::assertSame([], $this->recorder->recordedIds);
+    }
+
+    /** What the real recorder leaves: the PDF and its layout (written last). */
+    private function writeRecordedLayout(string $id): void
+    {
+        mkdir($this->directory . '/store/pdf', 0700, true);
+        file_put_contents($this->directory . '/store/pdf/' . $id . '.pdf', self::PDF_A);
+        mkdir($this->directory . '/store/poppler/' . $id, 0700, true);
+        file_put_contents($this->directory . '/store/poppler/' . $id . '/layout.xml', '<pdf2xml/>');
     }
 
     private function writeManifest(string $content): void

@@ -30,6 +30,7 @@ final class CorpusStoreTest extends TestCase
         self::assertSame($this->root . '/poppler/26.5151.02/layout.xml', $store->layoutPath('26.5151.02'));
         self::assertSame($this->root . '/poppler/26.5151.02/images.txt', $store->imagesPath('26.5151.02'));
         self::assertSame($this->root . '/poppler/26.5151.02/meta.json', $store->metaPath('26.5151.02'));
+        self::assertSame($this->root . '/poppler/26.5151.02/text.txt', $store->textPath('26.5151.02'));
         self::assertSame($this->root . '/poppler/26.5151.02/page-3.svg', $store->svgPath('26.5151.02', 3));
         self::assertSame($this->root . '/snapshots/2.6.2-abc1234', $store->snapshotDirectory('2.6.2-abc1234'));
     }

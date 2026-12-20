@@ -8,7 +8,7 @@ namespace PdfReader\Corpus;
  * Where the corpus keeps its files: the paths below its root (default `var/corpus/`), and nothing else. Document ids and snapshot
  * names are checked, so no path can leave the directory.
  *
- * pdf/<id>.pdf, poppler/<id>/{layout.xml,images.txt,page-<n>.svg,meta.json}, snapshots/<name>/
+ * pdf/<id>.pdf, poppler/<id>/{layout.xml,images.txt,text.txt,page-<n>.svg,meta.json}, snapshots/<name>/
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
@@ -37,6 +37,12 @@ final readonly class CorpusStore
     public function imagesPath(string $id): string
     {
         return $this->recordingDirectory($id) . '/images.txt';
+    }
+
+    /** The plain text of pdftotext, pages separated by form feeds. */
+    public function textPath(string $id): string
+    {
+        return $this->recordingDirectory($id) . '/text.txt';
     }
 
     public function metaPath(string $id): string

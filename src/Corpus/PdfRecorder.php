@@ -22,4 +22,11 @@ interface PdfRecorder
      * @throws TextExtractionFailedException when a poppler program fails
      */
     public function record(string $id): string;
+
+    /**
+     * Writes the plain text of pdftotext, pages separated by form feeds.
+     *
+     * @throws TextExtractionFailedException when pdftotext fails
+     */
+    public function recordText(string $id): void;
 }
