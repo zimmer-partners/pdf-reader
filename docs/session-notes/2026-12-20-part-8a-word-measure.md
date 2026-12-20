@@ -115,6 +115,14 @@ Library by document: bl-afp 1911 (rotated map labels and chart axes 1579, `Vecto
 - bs-docs' own worker writes no words files yet.
 - `un-ar` dominates the sum of the kind `law` (15869 of its 16909 lost).
 
+Minor points of the last review (2026-12-20), not fixed:
+
+- Spaced words of equal length are matched in the order of their first occurrence, and the cuts are greedy in that order: a stage that only reorders blocks can move `lost` by one (17 of 20 000 fuzz cases). Break ties by the word itself.
+- The page rule of the spaced letters leaks through the cuts: `SingleLetterPool` is not lowered per page by what the cuts took, so a spaced word can in effect be spelled with a letter of another page.
+- States before 4.0.0 put every block on page 0, so their spaced words are never reconciled and count as lost; the same holds for a block that starts on the page before its spaced word. A base older than 4.0.0 therefore shows more lost words than the head.
+- A pdftotext text with an invalid byte fails the measure on the plain path (`hasEnoughText` of the worker throws), although `WordSplitter` tolerates such bytes.
+- "Not measured" has an imprecise reason for a document whose text pdftotext could not write (`textFailed` in `meta.json`; `fetch` does not retry it) and for a words file with broken JSON.
+
 ## Starting point of each part
 
 | part | number to start from |
