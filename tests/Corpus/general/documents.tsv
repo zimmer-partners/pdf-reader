@@ -1,0 +1,66 @@
+# Documents of the general corpus: id, kind, language (ISO 639-1), description. Kinds: law, government-report, official-journal, minutes, academic, annual-report, form, slides, letter-cv, scan, other.
+ag-obersiggenthal-er	minutes	de	Protokoll Einwohnerrat Obersiggenthal AG, 12 June 2025 (speaker turns "Name, Funktion: ...")
+ag-zofingen-er	minutes	de	Protokoll Einwohnerrat Zofingen AG, 17 March 2025 (bold speaker lines, roll-call vote table)
+altacv	letter-cv	en	AltaCV LaTeX CV template sample, two columns with sidebar, icon font
+arxiv-attention	academic	en	Attention Is All You Need (single column LaTeX, formulas, tables, references)
+arxiv-resnet	academic	en	Deep Residual Learning (CVPR two-column LaTeX, tables, formulas)
+at-stanton-prot	minutes	de	Protokoll Nr. 04/2025 Gemeinderat St. Anton am Arlberg, 15 April 2025 (centred and underlined headings)
+at-wien-gr	minutes	de	Einladung and Tagesordnung of the Wiener Gemeinderat, 25 June 2025 (council agenda)
+awesome-coverletter	letter-cv	en	Awesome-CV cover letter sample (letterhead, address, date, salutation, signature)
+berkshire-2023	annual-report	en	Berkshire Hathaway 2023 shareholder letter (dotted-leader tables of amounts)
+bgbl-2020-corona	official-journal	de	BGBl. I 2020 Nr. 31 S. 1512, Zweites Corona-Steuerhilfegesetz, two columns (loaded by hand)
+bgbl-2020-jstg	official-journal	de	BGBl. I 2020 Nr. 65, Jahressteuergesetz 2020 (OffeneGesetze.de copy), two columns
+bt-drs	government-report	de	Bundestag Drucksache 20/6300, report on risk analysis in civil protection
+bt-drs-16-1	government-report	de	Bundestag Drucksache 16/1, Antrag, single column
+bt-drs-19-25160	government-report	de	Bundestag Drucksache 19/25160, Beschlussempfehlung with two-column synopsis
+bverfg	law	de	Federal Constitutional Court, climate decision 1 BvR 2656/18 (margin numbers)
+c-eesc-gdpr-deu	official-journal	de	EESC opinion on the GDPR proposal, ABl. C 229, two columns below a full-width head
+c-eesc-gdpr-eng	official-journal	en	EESC opinion on the GDPR proposal, OJ C 229, two columns below a full-width head
+c-horiz-eng	official-journal	en	Commission guidelines on horizontal co-operation agreements, OJ C 11 2011, contents and footnotes
+ch-efk-whistleblowing	other	de	Swiss Federal Audit Office (EFK), brochure for federal staff on corruption prevention and whistleblowing, A5 pages (InDesign)
+ch-hochdorf-hy23	annual-report	de	HOCHDORF Holding AG half-year report 2023 (German, statements in German and English)
+ch-sbb-timetable	other	de	Swiss timetable field 500 Basel-Olten 2024, dense table of times
+ch-sz-stipendium-form	form	de	Kanton Schwyz application for a grant, form with field boxes
+de-budenheim-ns	minutes	de	Niederschrift Gemeinderat Budenheim, 9 April 2025; scan with invisible OCR text layer
+de-greifswald-hinweise	academic	de	Guide to term papers, history department Uni Greifswald (footnote examples)
+de-jena-leitfaden	academic	de	Guide to term papers, history Uni Jena (citation examples)
+de-karlsruhe-ns	minutes	de	Niederschrift of one agenda item (TOP 41), Gemeinderat Karlsruhe, 23 June 2026
+de-kindergeld-form	form	de	Antrag auf Kindergeld, flat printed form with boxes
+de-skript-ulm	academic	de	Lecture script Mathematik fuer Biologen, Uni Ulm (LaTeX, formulas)
+fedlex-dsg-de	law	de	Swiss Federal Act on Data Protection (SR 235.1), consolidated
+fedlex-dsg-fr	law	fr	Swiss Federal Act on Data Protection (RS 235.1), consolidated
+fedlex-dsg-it	law	it	Swiss Federal Act on Data Protection (RS 235.1), consolidated
+ff-de	government-report	de	Botschaft 17.059 zum Datenschutzgesetz (BBl 2017 6941)
+ff-fr	government-report	fr	Message 17.059 concernant la loi sur la protection des données (FF 2017 6565)
+ff-it	government-report	it	Messaggio 17.059 concernente la legge sulla protezione dei dati (FF 2017)
+ge-pl13000	law	fr	Geneva cantonal parliament bill PL 13000 (constitutional amendment, climate)
+invoice	other	en	Sample invoice of an invoicing plugin, PAID watermark
+irs-f1040	form	en	US IRS Form 1040 (empty), dense form with line numbers
+jorf-20230930-p000	official-journal	fr	Journal officiel de la République française n° 227, 30 September 2023, complete issue (unchanged official file, third-party host)
+manual-midea	other	en	Water heater user manual, small page size, warnings, numbered steps, diagrams
+newsletter-nhcf	other	en	Foundation magazine, InDesign spreads, sidebars
+ocr-pricelist-1919	scan	en	Wholesale seed price list 1919, scan with invisible OCR text layer (Internet Archive)
+oj-1995-dir46-eng	law	en	Directive 95/46/EC, consolidated version with change markers, single column
+oj-gdpr-deu	official-journal	de	ABl. L 119 2016, Verordnung (EU) 2016/679 (DSGVO), single column
+oj-gdpr-eng	official-journal	en	OJ L 119 2016, Regulation (EU) 2016/679 (GDPR), single column
+oj-l-2006-egtc-eng	official-journal	en	OJ L 210 2006, Regulation (EC) No 1082/2006 (EGTC), the two-column layout before 2014 (copy of the National Archives, legislation.gov.uk)
+plos-one	academic	en	PLOS ONE article on insect biomass decline (publisher layout, figures, references)
+press-sika-de	other	de	Press release full year 2023 of a Swiss company, Word export with letterhead
+rfc9110	academic	en	RFC 9110 HTTP Semantics (long, monospace ABNF, numbered sections)
+rpi4-brief	other	en	Raspberry Pi 4 product brief (data sheet)
+rsm-ifrs-sme-ar	annual-report	en	Illustrative IFRS for SMEs financial statements 2023, amounts as 1,234 and (1,234)
+slides-cs231n	slides	en	Stanford CS231n lecture 1 slides (Keynote export, 4:3 landscape)
+thinkpython	academic	en	Think Python 2e (LaTeX book, long, code listings)
+uk-act-2023-1	law	en	UK Finance Act 2023 (c. 1), as enacted
+uk-stbees-min	minutes	en	Draft minutes St Bees Parish Council, 17 March 2025
+un-ar	law	ar	UN General Assembly resolution A/RES/70/1 (2030 Agenda), Arabic
+un-hrc	government-report	en	UN Human Rights Council report A/HRC/52/39 (numbered paragraphs, footnotes)
+un-ru	law	ru	UN General Assembly resolution A/RES/70/1 (2030 Agenda), Russian
+us-a	law	en	US Senate bill S.2 (118th Congress), introduced; line numbers in the margin
+us-b	law	en	US House bill H.R.1 (118th Congress), introduced
+us-bedfordhts-min	minutes	en	Minutes regular council meeting City of Bedford Heights OH, 4 March 2025
+vd-payerne-pv	minutes	fr	Procès-verbal Conseil communal Payerne VD, 14 May 2025; scan with invisible OCR text layer, redacted
+vd-vucherens-pv	minutes	fr	Procès-verbal Conseil communal Vucherens VD, 14 June 2022
+w9	form	en	US IRS Form W-9 (empty), form page and two-column instructions
+zh-altikon-gv	minutes	de	Protokoll Gemeindeversammlung Altikon ZH, 26 June 2023
+zh-herrliberg-gv	minutes	de	Protokoll Gemeindeversammlung Herrliberg ZH, 4 December 2024; scan with invisible OCR text layer
