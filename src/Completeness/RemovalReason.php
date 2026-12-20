@@ -35,7 +35,8 @@ enum RemovalReason: string
     case TextOfAGraphic = 'text-of-a-graphic';
     /**
      * The number of the document under its title ("23.5123.01"): on the first page of the plain text path, or in the
-     * first paragraph that TitleExtractor takes as the title.
+     * first paragraph that TitleExtractor takes as the title. Removed rightly: the number identifies the document, it is
+     * metadata of the title, not reading text, and a project that needs it has it from its own source.
      */
     case DocumentNumberUnderTheTitle = 'document-number-under-the-title';
     /**

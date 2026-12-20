@@ -38,8 +38,9 @@ use PdfReader\Completeness\WordDifference;
  *
  * The bound of this definition: "on purpose" is a count per word, not per place. A word that is put back and that the
  * layout holds more often than pdftotext (a running header read twice) can offset a real loss of the same word
- * elsewhere in the document (measured without the list: at most 40 of the 40 423 words of the worst document). And
- * whatever is put back counts by definition, a heading the remover drops wrongly too; that shows only in its step.
+ * elsewhere in the document (measured without the list, where only the words of PageNumberRemover were put back: at
+ * most 40 of the 40 423 words of the worst document). With the list every listed word is put back on its page, so the
+ * bound can be wider; it is not measured again. And whatever is put back counts by definition, a heading the remover drops wrongly too; that shows only in its step.
  *
  * The worker of the corpus comparison loads this file against old git states: it uses only `PdfReader\Completeness`,
  * StateWords and the suspicious forms of this checkout.
