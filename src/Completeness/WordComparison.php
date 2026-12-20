@@ -16,6 +16,14 @@ namespace PdfReader\Completeness;
  * kept. A whole word longer than `MAX_LENGTH_OF_A_RESHAPED_WORD` characters is not reconciled (it counts as lost or
  * surplus), because the search for its cuts grows with the square of its length.
  *
+ * A letter-spaced word ("u n v e r ä n d e r t" for "unverändert") is cut into more parts than the rule allows: after
+ * the cuts are matched, a missing word of at least `MIN_LENGTH_OF_A_SPACED_WORD` letters whose base form is made up,
+ * letter by letter, of open surplus words of a single letter counts as split, and those letters are taken (each letter
+ * of the word needs an open one; "Rente" twice needs two "e" per word). Without it a heading set in spaced capitals or a
+ * spaced word of a table counted every time as lost and its letters as surplus (161 of the 193 lost words of one
+ * document of the general corpus). Only words of letters are matched so, for the reason of the digits above; shorter
+ * words are left to the cuts, which take them in up to three parts.
+ *
  * A lost word is put on the pages of the earlier state where the later state holds it less often.
  *
  * Uses no other class of the library but its own namespace: the corpus tool loads it against old git states.
@@ -28,6 +36,10 @@ final class WordComparison
 
     public const MAX_LENGTH_OF_A_RESHAPED_WORD = 100;
 
+    public const MIN_LENGTH_OF_A_SPACED_WORD = 4;
+
+    private const LETTERS_PATTERN = '/^\p{L}+$/u';
+
     private const DIGIT_PATTERN = '/^\p{N}$/u';
 
     public function compare(WordBag $earlier, WordBag $later): WordDifference
@@ -39,6 +51,7 @@ final class WordComparison
         // A longer later word is the whole, the missing earlier words are its pieces; a split is the other way round.
         $joined = $this->matchWholeWordsToTheirPieces($extra, $missing)['pieces'];
         $split = $this->matchWholeWordsToTheirPieces($missing, $extra)['wholes'];
+        $split += $this->matchLetterSpacedWordsToTheirLetters($missing, $extra);
 
         $lostWords = array_filter($missing, static fn(int $count): bool => $count > 0);
         $surplusWords = array_filter($extra, static fn(int $count): bool => $count > 0);
@@ -107,6 +120,43 @@ final class WordComparison
         }
 
         return ['wholes' => $matchedWholes, 'pieces' => $matchedPieces];
+    }
+
+    /**
+     * Takes every missing word that open surplus letters spell, letter by letter, off both counts.
+     *
+     * @param array<array-key, int> $missing word => open count, lowered for each match
+     * @param array<array-key, int> $extra   word => open count, lowered for each letter of a match
+     *
+     * @return int how many missing words were matched
+     */
+    private function matchLetterSpacedWordsToTheirLetters(array &$missing, array &$extra): int
+    {
+        $lettersByBaseForm = $this->indexWordsByBaseForm($extra);
+        $matched = 0;
+
+        foreach (array_keys($missing) as $word) {
+            $letters = $this->lettersOfASpacedWord(WordSplitter::baseFormOf((string) $word));
+
+            while ($letters !== null && $missing[$word] > 0 && $this->hasEnoughOpenPiecesFor($letters, $lettersByBaseForm, $extra)) {
+                $this->takePiecesOfTheCut($letters, $lettersByBaseForm, $extra);
+                --$missing[$word];
+                ++$matched;
+            }
+        }
+
+        return $matched;
+    }
+
+    /** @return list<string>|null the letters of a base form that may be spaced out, null for one that may not */
+    private function lettersOfASpacedWord(string $baseForm): ?array
+    {
+        $length = mb_strlen($baseForm);
+        $isSpaceable = $length >= self::MIN_LENGTH_OF_A_SPACED_WORD
+            && $length <= self::MAX_LENGTH_OF_A_RESHAPED_WORD
+            && preg_match(self::LETTERS_PATTERN, $baseForm) === 1;
+
+        return $isSpaceable ? mb_str_split($baseForm) : null;
     }
 
     /**

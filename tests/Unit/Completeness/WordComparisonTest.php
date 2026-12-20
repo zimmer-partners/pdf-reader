@@ -126,6 +126,45 @@ final class WordComparisonTest extends TestCase
         self::assertSame($earlier->total(), $difference->found + $difference->joined + $difference->split + $difference->lost);
     }
 
+    public function testEveryEarlierWordIsInExactlyOneNumberWithALetterSpacedWord(): void
+    {
+        $earlier = $this->bag("unver\u{00E4}ndert Lohn f\u{00FC}r Ausschuss", 'abc');
+        $later = $this->bag("u n v e r \u{00E4} n d e r t f\u{00A8}ur Aus schuss a b c x y");
+
+        $difference = (new WordComparison())->compare($earlier, $later);
+
+        self::assertSame($earlier->total(), $difference->found + $difference->joined + $difference->split + $difference->lost);
+    }
+
+    public function testALetterSpacedWordIsSplitNotLost(): void
+    {
+        $difference = (new WordComparison())->compare($this->bag("Text unver\u{00E4}ndert"), $this->bag("Text u n v e r \u{00E4} n d e r t"));
+
+        self::assertSame([1, 0, 1, 0, 0], [$difference->found, $difference->joined, $difference->split, $difference->lost, $difference->surplus]);
+    }
+
+    public function testALetterSpacedWordWithALetterMissingIsLostAndItsLettersStay(): void
+    {
+        $difference = (new WordComparison())->compare($this->bag("unver\u{00E4}ndert"), $this->bag("u n v e r \u{00E4} n d e r"));
+
+        self::assertSame([0, 1, 10], [$difference->split, $difference->lost, $difference->surplus]);
+        self::assertSame(["unver\u{00E4}ndert" => 1], $difference->lostWords);
+    }
+
+    public function testAWordOfThreeLettersSpacedIsReconciledByThePartsRule(): void
+    {
+        $difference = (new WordComparison())->compare($this->bag('abc'), $this->bag('a b c'));
+
+        self::assertSame([1, 0, 0], [$difference->split, $difference->lost, $difference->surplus]);
+    }
+
+    public function testEachLetterOfASpacedWordNeedsAnOpenLetter(): void
+    {
+        $difference = (new WordComparison())->compare($this->bag('Rente Rente'), $this->bag('R e n t e'));
+
+        self::assertSame([1, 1, 0], [$difference->split, $difference->lost, $difference->surplus]);
+    }
+
     public function testWordsOfDigitsKeepTheirText(): void
     {
         $difference = (new WordComparison())->compare($this->bag('2024 2025'), $this->bag('2024'));
