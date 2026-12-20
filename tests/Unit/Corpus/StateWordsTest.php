@@ -141,6 +141,51 @@ final class StateWordsTest extends TestCase
         self::assertSame([0 => 1], $words->pagesOf('Ohne'));
     }
 
+    public function testAFootnoteSpanOfADocumentIsWrittenAsThePrintedMarkerOfItsNote(): void
+    {
+        $words = $this->wordsOfDocument([
+            TextBlock::paragraph('Laut Statistik ist', [new InlineSpan(14, 14, InlineSpanKind::Footnote, '20')]),
+            TextBlock::footnote(20, '23', 'Siehe Bericht'),
+        ]);
+
+        self::assertSame(1, $words->countOf('Statistik23'));
+        self::assertSame(0, $words->countOf('Statistik20'));
+    }
+
+    public function testAPlaceholderOfADraftIsWrittenAsThePrintedMarkerOfItsNote(): void
+    {
+        $draft = new StructureDraft(
+            [
+                FlowItem::ofLine($this->line("Laut Statistik\u{E000}20\u{E001} ist"), 0, 800.0),
+                FlowItem::ofBlock(TextBlock::paragraph("Total\u{E000}20\u{E001}"), 0, 800.0),
+                FlowItem::ofBlock(TextBlock::footnote(20, '23', 'Siehe Bericht'), 0, 800.0),
+            ],
+            [],
+        );
+
+        $words = StateWords::ofDraft($draft);
+
+        self::assertSame([1, 1], [$words->countOf('Statistik23'), $words->countOf('Total23')]);
+    }
+
+    public function testWithoutAFootnoteBlockAMarkerKeepsItsNumber(): void
+    {
+        $draft = new StructureDraft([FlowItem::ofLine($this->line("Laut Statistik\u{E000}20\u{E001} ist"), 0, 800.0)], []);
+
+        self::assertSame(1, StateWords::ofDraft($draft)->countOf('Statistik20'));
+    }
+
+    public function testAMarkerOfANumberThatTwoNotesShareKeepsItsNumber(): void
+    {
+        $words = $this->wordsOfDocument([
+            TextBlock::paragraph('Laut Statistik ist', [new InlineSpan(14, 14, InlineSpanKind::Footnote, '20')]),
+            TextBlock::footnote(20, '23', 'Siehe Bericht'),
+            TextBlock::footnote(20, '24', 'Siehe Anhang'),
+        ]);
+
+        self::assertSame(1, $words->countOf('Statistik20'));
+    }
+
     /**
      * @param list<TextBlock> $blocks
      */

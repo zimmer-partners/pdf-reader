@@ -14,8 +14,13 @@ use PdfReader\Completeness\WordBag;
  * duck-typed (public properties through `get_object_vars`, kinds through their string value) and uses no class of the
  * library but `PdfReader\Completeness`. A property a state does not have counts as empty.
  *
- * A footnote marker is written as its number glued to the word before it ("Statistik3"), whether the state keeps it as
- * a zero-width span or as a placeholder in the text, so every state counts the same word.
+ * A footnote marker is written as its printed number glued to the word before it ("Statistik3"), whether the state keeps
+ * it as a zero-width span or as a placeholder in the text, so every state counts the same word as pdftotext. Once the
+ * footnote extractor ran, a span target or placeholder holds the number of the note in the whole document; the note's
+ * block holds both numbers (`number` and `marker`), so a draft or document writes the printed marker of the note with
+ * that number. Before the extractor there are no notes and a placeholder holds the printed number already; after it no
+ * placeholder holds a printed number (an unclaimed marker becomes plain digits, headings and tables of contents lose
+ * theirs, a margin gloss never has one). A number that two notes share, or that no note has, is written as it is.
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
@@ -63,8 +68,13 @@ final class StateWords
     {
         $properties = self::propertiesOf($draft);
         $textsByPage = self::titleTexts($properties);
+        $items = self::listOf($properties, 'items');
+        $markerByNumber = self::collectPrintedMarkersByNumber(array_values(array_filter(
+            array_map(static fn(object $item): mixed => self::propertiesOf($item)['block'] ?? null, $items),
+            is_object(...),
+        )));
 
-        foreach (self::listOf($properties, 'items') as $item) {
+        foreach ($items as $item) {
             $itemProperties = self::propertiesOf($item);
             $pageIndex = $itemProperties['pageIndex'] ?? null;
             $pageOfTheItem = is_int($pageIndex) ? $pageIndex + 1 : self::UNKNOWN_PAGE;
@@ -72,11 +82,11 @@ final class StateWords
             $block = $itemProperties['block'] ?? null;
 
             if (is_object($line)) {
-                $textsByPage[$pageOfTheItem][] = self::lineText($line);
+                $textsByPage[$pageOfTheItem][] = self::lineText($line, $markerByNumber);
             }
 
             if (is_object($block)) {
-                $textsByPage[self::pdfPageOf($block) ?? $pageOfTheItem][] = self::textOfBlock($block);
+                $textsByPage[self::pdfPageOf($block) ?? $pageOfTheItem][] = self::textOfBlock($block, $markerByNumber);
             }
         }
 
@@ -88,28 +98,70 @@ final class StateWords
     {
         $properties = self::propertiesOf($document);
         $textsByPage = self::titleTexts($properties);
+        $blocks = self::listOf($properties, 'blocks');
+        $markerByNumber = self::collectPrintedMarkersByNumber($blocks);
 
-        foreach (self::listOf($properties, 'blocks') as $block) {
-            $textsByPage[self::pdfPageOf($block) ?? self::UNKNOWN_PAGE][] = self::textOfBlock($block);
+        foreach ($blocks as $block) {
+            $textsByPage[self::pdfPageOf($block) ?? self::UNKNOWN_PAGE][] = self::textOfBlock($block, $markerByNumber);
         }
 
         return self::bagOf($textsByPage);
     }
 
-    /** The text of a block that came from the PDF, footnote markers written as their numbers. */
-    public static function textOfBlock(object $block): string
+    /**
+     * The text of a block that came from the PDF, footnote markers written as their numbers.
+     *
+     * @param array<int, string> $markerByNumber number of a note in the document => its printed marker; a marker whose
+     *                                           number is not in it is written as its number
+     */
+    public static function textOfBlock(object $block, array $markerByNumber = []): string
     {
         $properties = self::propertiesOf($block);
 
         $text = match (self::kindOf($properties)) {
             'figure-hint', 'graphic-hint' => '',
-            'table' => self::textOfTable($properties),
+            'table' => self::textOfTable($properties, $markerByNumber),
             'table-of-contents' => self::textOfTableOfContents($properties),
-            'list-item', 'footnote' => self::withMarker($properties),
-            default => self::textWithMarkers($properties),
+            'list-item', 'footnote' => self::withMarker($properties, $markerByNumber),
+            default => self::textWithMarkers($properties, $markerByNumber),
         };
 
-        return self::withPlaceholdersAsNumbers($text);
+        return self::withPlaceholdersAsNumbers($text, $markerByNumber);
+    }
+
+    /**
+     * The printed marker of every note by its number in the document, from the footnote blocks among the given blocks;
+     * a number that two notes share is left out, because its marker is not known.
+     *
+     * @param list<object> $blocks
+     *
+     * @return array<int, string> number => printed marker
+     */
+    private static function collectPrintedMarkersByNumber(array $blocks): array
+    {
+        $markerByNumber = [];
+        $sharedNumbers = [];
+
+        foreach ($blocks as $block) {
+            $properties = self::propertiesOf($block);
+            $number = $properties['number'] ?? null;
+            $marker = $properties['marker'] ?? null;
+
+            if (self::kindOf($properties) !== 'footnote' || !is_int($number) || !is_string($marker)) {
+                continue;
+            }
+
+            if (isset($markerByNumber[$number]) || isset($sharedNumbers[$number])) {
+                $sharedNumbers[$number] = true;
+                unset($markerByNumber[$number]);
+
+                continue;
+            }
+
+            $markerByNumber[$number] = $marker;
+        }
+
+        return $markerByNumber;
     }
 
     /** The kind of a block as its string value ("paragraph"), empty when the block has none. */
@@ -124,14 +176,17 @@ final class StateWords
         return self::pdfPageOf($block) ?? self::UNKNOWN_PAGE;
     }
 
-    /** @param array<string, mixed> $properties */
-    private static function textOfTable(array $properties): string
+    /**
+     * @param array<string, mixed> $properties
+     * @param array<int, string>   $markerByNumber
+     */
+    private static function textOfTable(array $properties, array $markerByNumber): string
     {
         $texts = [];
 
         foreach (self::listOf($properties, 'rows') as $row) {
             foreach (self::listOf(self::propertiesOf($row), 'cells') as $cell) {
-                $texts[] = self::textWithMarkers(self::propertiesOf($cell));
+                $texts[] = self::textWithMarkers(self::propertiesOf($cell), $markerByNumber);
             }
         }
 
@@ -150,21 +205,25 @@ final class StateWords
         return implode(' ', $texts);
     }
 
-    /** @param array<string, mixed> $properties */
-    private static function withMarker(array $properties): string
+    /**
+     * @param array<string, mixed> $properties
+     * @param array<int, string>   $markerByNumber
+     */
+    private static function withMarker(array $properties, array $markerByNumber): string
     {
         $marker = $properties['marker'] ?? null;
-        $text = self::textWithMarkers($properties);
+        $text = self::textWithMarkers($properties, $markerByNumber);
 
         return is_string($marker) ? $marker . ' ' . $text : $text;
     }
 
     /**
-     * The text with the target of every footnote span written at its place, from the last span to the first.
+     * The text with the printed marker of every footnote span written at its place, from the last span to the first.
      *
      * @param array<string, mixed> $properties
+     * @param array<int, string>   $markerByNumber
      */
-    private static function textWithMarkers(array $properties): string
+    private static function textWithMarkers(array $properties, array $markerByNumber): string
     {
         $text = self::stringOf($properties, 'text');
 
@@ -174,21 +233,37 @@ final class StateWords
             $target = $spanProperties['target'] ?? null;
 
             if (self::kindOf($spanProperties) === 'footnote' && is_int($start) && is_string($target)) {
-                $text = mb_substr($text, 0, $start) . $target . mb_substr($text, $start);
+                $text = mb_substr($text, 0, $start) . self::printedMarkerOf($target, $markerByNumber) . mb_substr($text, $start);
             }
         }
 
         return $text;
     }
 
-    private static function lineText(object $line): string
+    /** @param array<int, string> $markerByNumber */
+    private static function lineText(object $line, array $markerByNumber = []): string
     {
-        return self::withPlaceholdersAsNumbers(self::stringOf(self::propertiesOf($line), 'text'));
+        return self::withPlaceholdersAsNumbers(self::stringOf(self::propertiesOf($line), 'text'), $markerByNumber);
     }
 
-    private static function withPlaceholdersAsNumbers(string $text): string
+    /** @param array<int, string> $markerByNumber */
+    private static function withPlaceholdersAsNumbers(string $text, array $markerByNumber): string
     {
-        return (string) preg_replace(self::PLACEHOLDER_PATTERN, '$1', $text);
+        return (string) preg_replace_callback(
+            self::PLACEHOLDER_PATTERN,
+            static fn(array $match): string => self::printedMarkerOf($match[1], $markerByNumber),
+            $text,
+        );
+    }
+
+    /** @param array<int, string> $markerByNumber */
+    private static function printedMarkerOf(string $number, array $markerByNumber): string
+    {
+        if (!ctype_digit($number)) {
+            return $number;
+        }
+
+        return $markerByNumber[(int) $number] ?? $number;
     }
 
     /** The PDF page of a block when it has one (the property came with schema 2). */
