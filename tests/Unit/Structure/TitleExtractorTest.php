@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Structure;
 
+use PdfReader\Completeness\RemovedText;
 use PdfReader\Document\FootnoteMarker;
 use PdfReader\Profile\Conventions;
 use PdfReader\Structure\FlowItem;
@@ -82,6 +83,31 @@ final class TitleExtractorTest extends TestCase
         self::assertSame('Interpellation Nr. 142 betreffend privates Feuerwerk', $result->title);
     }
 
+    public function testListsTheNumberItDropsOnThePageOfTheParagraph(): void
+    {
+        $result = (new TitleExtractor())->apply(new StructureDraft([
+            FlowItem::ofBlock(TextBlock::paragraph('Interpellation Nr. 142 betreffend privates Feuerwerk 23.5001.01'), 2),
+            FlowItem::ofBlock(TextBlock::paragraph('Text.'), 2),
+        ], []));
+
+        self::assertSame(['3 document-number-under-the-title 23.5001.01'], $this->describeRemoved($result));
+    }
+
+    public function testListsTheMarkersOfTheTitleWithTheirPrintedNumbers(): void
+    {
+        $result = (new TitleExtractor())->apply(new StructureDraft([
+            FlowItem::ofBlock(TextBlock::paragraph('Interpellation Nr. 142 betreffend privates Feuerwerk' . FootnoteMarker::encode(1) . ' 23.5001.01'), 0),
+            FlowItem::ofBlock(TextBlock::footnote(1, '7', 'Eine Quelle.'), 0),
+        ], []));
+
+        self::assertSame(['1 document-number-under-the-title 23.5001.01', '1 footnote-marker-of-a-heading 7'], $this->describeRemoved($result));
+    }
+
+    public function testListsNothingWhenItLeavesTheDocumentAlone(): void
+    {
+        self::assertSame([], $this->extract(['Kurz 23.5001.01', 'Text.'])->removedTexts);
+    }
+
     public function testLeavesTheDocumentAloneWithoutANumber(): void
     {
         $result = $this->extract(['Ein erster Absatz ohne jede Nummer, der lang genug ist.', 'Text.']);
@@ -123,6 +149,12 @@ final class TitleExtractorTest extends TestCase
 
         self::assertNull($result->title);
         self::assertCount(2, $result->items);
+    }
+
+    /** @return list<string> */
+    private function describeRemoved(StructureDraft $draft): array
+    {
+        return array_map(static fn(RemovedText $text): string => $text->pdfPage . ' ' . $text->reason->value . ' ' . $text->text, $draft->removedTexts);
     }
 
     /**

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PdfReader\Structure;
 
+use PdfReader\Completeness\RemovalReason;
+use PdfReader\Completeness\RemovedText;
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\FootnoteMarker;
 use PdfReader\Profile\Conventions;
@@ -12,6 +14,8 @@ use PdfReader\Profile\Conventions;
  * The first paragraph of many documents (headings before it do not matter) is the title with the document number on
  * its first line ("Motion betreffend ... nach 23.5123.01 dem Vorbild ..."): it becomes the title, without the number.
  * Anything else leaves the document alone and the page uses the title of the Geschäft.
+ *
+ * The number and the footnote markers of the title are listed as removed text.
  */
 final class TitleExtractor implements OrderedStage
 {
@@ -24,7 +28,7 @@ final class TitleExtractor implements OrderedStage
     public function __construct(Conventions $conventions = new Conventions())
     {
         $number = $conventions->businessNumber();
-        $this->titlePattern = '/^(?<title>.+?)\s+' . $number . '(?:\s+(?<rest>.+))?$/us';
+        $this->titlePattern = '/^(?<title>.+?)\s+(?<numberOfTheTitle>' . $number . ')(?:\s+(?<rest>.+))?$/us';
         $this->anotherNumberPattern = '/^' . $number . '/u';
     }
 
@@ -68,9 +72,35 @@ final class TitleExtractor implements OrderedStage
         }
 
         $items = $draft->items;
+        $pdfPage = $draft->items[$position]->pageIndex + 1;
         unset($items[$position]);
 
-        return $draft->withItems($items)->withTitle($title);
+        return $draft
+            ->withItems($items)
+            ->withTitle($title)
+            ->withAddedRemovedTexts([
+                new RemovedText($pdfPage, $match['numberOfTheTitle'], RemovalReason::DocumentNumberUnderTheTitle),
+                ...StrippedMarkers::ofText($match['title'] . ' ' . $rest, $pdfPage, $this->printedNumbersOfNotes($draft)),
+            ]);
+    }
+
+    /**
+     * @return \Closure(int): string the printed number of the note with a number in the document (the number itself
+     *                               when no single note has it)
+     */
+    private function printedNumbersOfNotes(StructureDraft $draft): \Closure
+    {
+        $printed = [];
+
+        foreach ($draft->items as $item) {
+            $block = $item->block;
+
+            if ($block?->kind === BlockKind::Footnote && $block->number !== null && $block->marker !== null) {
+                $printed[$block->number] = $block->marker;
+            }
+        }
+
+        return static fn(int $number): string => $printed[$number] ?? (string) $number;
     }
 
     private function positionOfFirstParagraph(StructureDraft $draft): ?int

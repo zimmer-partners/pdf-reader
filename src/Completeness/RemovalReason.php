@@ -33,7 +33,10 @@ enum RemovalReason: string
     case ContentsPageNumber = 'contents-page-number';
     /** A label inside a detected graphic. */
     case TextOfAGraphic = 'text-of-a-graphic';
-    /** The number of the document under its title on the first page of the plain text path ("23.5123.01"). */
+    /**
+     * The number of the document under its title ("23.5123.01"): on the first page of the plain text path, or in the
+     * first paragraph that TitleExtractor takes as the title.
+     */
     case DocumentNumberUnderTheTitle = 'document-number-under-the-title';
     /**
      * The printed number of a footnote marker in a heading, a contents entry or the title: they show no markers, so the
