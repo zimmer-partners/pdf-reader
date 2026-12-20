@@ -43,7 +43,7 @@ final class WordMeasureReport
         . "words: the words of pdftotext; lost: those the document does not hold (without those removed on purpose), lost % of the words;\n"
         . "on purpose: text the library lists as removed rightly (page numbers, running headers, second copies, ...);\n"
         . "  for git states without the list, the words that PageNumberRemover removes;\n"
-        . "with reason: text the library lists as dropped with a known reason (rotated, too small, text of a graphic);\n"
+        . "with reason: text the library lists as dropped with a known reason (rotated, too small, text of a graphic, footnote markers of a heading);\n"
         . "split: words the document holds cut into pieces (two or three parts, or single letters of a spaced word);\n"
         . "surplus: words the document holds more often than pdftotext; worst step: the step that loses the most words, with their number
 (a step compares its state with the one before it, so its number can differ from lost; `end` is the finished document,
