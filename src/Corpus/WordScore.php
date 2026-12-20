@@ -17,6 +17,9 @@ final readonly class WordScore
     private const NUMBERS = ['words', 'found', 'joined', 'split', 'lost', 'onPurpose', 'surplus'];
 
     /**
+     * The constructor takes the numbers as they are, unchecked; `fromJson` (and `failed`) is the interface, which reads
+     * and checks a words file.
+     *
      * @param list<array{name: string, lost: int, surplus: int}>                                    $steps           every state against the one before it
      * @param array<int, int>                                                                       $lostCountByPage page => lost words (not on purpose), every page with a loss
      * @param array<int, array<array-key, int>>                                                     $lostByPage      page => word => count, the listed pages and words only (a word of digits is an int key: cast it with (string))

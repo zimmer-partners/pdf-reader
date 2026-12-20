@@ -403,7 +403,7 @@ function writeWordsOf(string $text, ?object $layout, ?object $profile, ?object $
     if ($layout !== null && $profile !== null && $document !== null && hasEnoughText(textOfLayout($layout)) && hasEnoughText(textOfDocument($document))) {
         [$states, $isTraced] = statesOfTheLayoutPath($layout, $profile, $document);
 
-        return WordsJsonFormatter::json('layout', $source, $states, SuspiciousForms::recordsOf($document), $isTraced);
+        return WordsJsonFormatter::json(WordsJsonFormatter::PATH_LAYOUT, $source, $states, SuspiciousForms::recordsOf($document), $isTraced);
     }
 
     if (hasEnoughText($text)) {
@@ -411,10 +411,10 @@ function writeWordsOf(string $text, ?object $layout, ?object $profile, ?object $
         $plainDocument = reflowerOf($profile)->reflow($text);
         $states = [['name' => WordsJsonFormatter::STEP_OF_THE_END, 'words' => StateWords::ofDocument($plainDocument)]];
 
-        return WordsJsonFormatter::json('plain', $source, $states, SuspiciousForms::recordsOf($plainDocument));
+        return WordsJsonFormatter::json(WordsJsonFormatter::PATH_PLAIN, $source, $states, SuspiciousForms::recordsOf($plainDocument));
     }
 
-    return WordsJsonFormatter::json('no-text', $source, [], []);
+    return WordsJsonFormatter::json(WordsJsonFormatter::PATH_NO_TEXT, $source, [], []);
 }
 
 /**
