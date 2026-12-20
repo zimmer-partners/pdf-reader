@@ -495,6 +495,7 @@ composer corpus -- cells [A] [--cells FILE]
 composer corpus -- columns [A] [--columns FILE]
 composer corpus -- pages [A] [--pages FILE]
 composer corpus -- frames [A] [--frames FILE]
+composer corpus -- words [A [B]] [--document ID]
 ```
 
 - `fetch` loads the PDFs of the manifest that are not in the store and records the poppler output of each once (`--limit` counts loads and recordings; `--max-pages` skips longer documents, default 60, at most 1000; `--limits FILE` is a JSON object of `PopplerLimits` values that replace the recorder's defaults). It writes the SHA-256 of a loaded PDF into the manifest. A stored PDF that no longer matches the SHA-256 is reported and kept.
@@ -510,7 +511,33 @@ composer corpus -- frames [A] [--frames FILE]
 - `pages [A] [--pages FILE]` scores the page numbers of a snapshot (the worker writes `<id>.pages.json` per document for every git state that has the page number analysis and the text frames, from release 2.1.0: the page numbers found and the header and footer lines that stay in the text, per page) against the hand-checked reference of pages (`tests/Corpus/pages.tsv`: document id, PDF page, expected, note; expected is the printed number, `-` for a page without one, or `a+b` for the two numbers of a double-page spread, with `-` for a half without a number: `-+1`, `2+-`, `-+-`; the analysis must then find no number on that half): per page expected and measured, the summary `pages right: n/N` and the count of header and footer lines left in the text per document.
 - `frames [A] [--frames FILE]` scores the text frames of a snapshot (the worker writes `<id>.frames.json` per document for every git state that has the text frames: per page the frame measured on the page itself in per mille of the page height (none for a page with little body text, which takes the frame of the document), and whether text stands in the header zone, in the footer zone and in a footnote area) against the hand-checked reference of frames (`tests/Corpus/frames.tsv`: document id, PDF page, frame, header, footer, footnotes, note; the frame is `top-bottom` in per mille of the page height, the top edge of the text and the bottom edge of the text including its footnotes, or `-` for a page without a frame of its own (cover, letter head, a page with little body text; the edges are then not compared); the three flags are `y` or `n`): per page expected and measured, wrong pages marked `*`, and the summary `pages right: n/N` with the number of right frames, headers, footers and footnote areas. Edges count as equal within 15 per mille of the page height (about one and a half body lines).
 
-Options of every command: `--manifest FILE` (default `tests/Corpus/manifest.tsv`), `--store DIR` (default `var/corpus`), `--sources FILE`, `--worker FILE`, `--project DIR` (the git repository whose states `run` compares, default the current directory).
+- `words [A [B]] [--document ID]` prints the word measure of a snapshot (default: the head of the last `run`): whether every word of the PDF reaches the document. With two snapshots it compares them document by document; with `--document ID` it shows one document with its steps, the pages that lose the most words and the places of the suspicious forms. See **Word measure** below.
+
+Options of every command: `--manifest FILE` (default `tests/Corpus/manifest.tsv`), `--store DIR` (default `var/corpus`), `--sources FILE`, `--worker FILE`, `--project DIR` (the git repository whose states `run` compares, default the current directory), `--corpus NAME` (short for the manifest `tests/Corpus/NAME/manifest.tsv` and the store `var/corpus-NAME`, not together with either; for example `--corpus general`, see `tests/Corpus/general/README.md`).
+
+**Word measure.** `fetch` also records the plain text of pdftotext (`<store>/poppler/<id>/text.txt`); a store recorded before it gets the text by running `fetch` once more (nothing is downloaded or recorded again, only the text is added; a document whose text pdftotext cannot write is noted as `textFailed` in its `meta.json` and not tried again until the key is deleted by hand). The worker of `run` then splits the text of pdftotext, the layout as read, the state after each stage of the profile and the finished document into words (letters and digits, without case and accents; the measure needs the PHP extension `intl`) and writes `<id>.words.json`. Per document:
+
+| Number | Meaning |
+| --- | --- |
+| words | the words of pdftotext, the reference |
+| found | words the document holds |
+| joined | pieces of words that pdftotext cuts and the document holds whole |
+| split | words that the document holds cut into 2 or 3 pieces |
+| lost | words the document does not hold, without those removed on purpose |
+| on purpose | page numbers and running headers that `PageNumberRemover` removes |
+| surplus | words the document holds more often than pdftotext (a surplus can hide a loss of the same word elsewhere) |
+
+`found + joined + split + lost + on purpose = words`. The steps are `reading` (the layout of pdftohtml as the reader reads it), one per stage and `end` (the finished document; on the plain text path, when the layout has no text, the whole reflow); each step compares its state with the one before it, so a word that one step loses can come back later and the number of a step is approximate. The path is `L` (layout), `P` (plain text of pdftotext), `-` (no text) or a failed measure, named with its error. Five suspicious forms are counted in the finished document: `1w` paragraphs of one word, `rep` lines repeated on many pages, `acc` loose accents, `spc` words set in spaced letters, `hyp` headings that end in a hyphen.
+
+```
+document                kind           path   words  lost  lost %  on purpose  split  surplus  worst step              1w  rep  acc  spc  hyp
+ch-sz-stipendium-form   form           L        954   505    52.9          12      0        0  VectorFigureStage 508    1    0    0    0    0
+fedlex-dsg-de           law            L       8759     1     0.0         158      1        1  FootnoteExtractor 1      1    0    0    0    0
+```
+
+(two lines of `--corpus general`; the report also sums per kind when the manifest has a `documents.tsv` beside it, and ends with the legend.)
+
+The measure is a guardrail of `run` and `diff` too (kind `words`): a document that loses more words than before fails the run, accepted for one call with `--accept words:ID`. Documents whose path changed, whose stages could not be traced, that have no text or whose measure failed are not compared and are named. Text that the reading drops on purpose (drawn twice, a tab cut by the page edge, rotated text) shows as lost at `reading`; page numbers of contents entries show as lost at `TableOfContentsDetector`.
 
 **Library corpus.** `tests/Corpus/manifest.tsv` lists the public documents of the table work (financial reports, a CV, documents with columns) with their addresses. Large ones need raised recorder limits: `composer corpus -- fetch --max-pages 500 --limits tests/Corpus/limits.json`. Then `composer corpus -- run` structures them, and `composer corpus -- tables` measures the 20 reference tables in `tests/Corpus/tables/` against the head snapshot. Only limits that the recorder uses are accepted in `--limits` (the four poppler programs; not pdftotext or the drawing reader).
 
