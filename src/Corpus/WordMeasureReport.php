@@ -31,7 +31,8 @@ final class WordMeasureReport
         . "words: the words of pdftotext; lost: those the document does not hold (without those removed on purpose), lost % of the words;\n"
         . "on purpose: page numbers and running headers that PageNumberRemover removes; split: words the document holds cut into 2 or 3 pieces;\n"
         . "surplus: words the document holds more often than pdftotext; worst step: the step that loses the most words, with their number
-(a step compares its state with the one before it, so its number can differ from lost).\n"
+(a step compares its state with the one before it, so its number can differ from lost; `end` is the finished document,
+on the plain path the whole reflow of the text of pdftotext).\n"
         . "Suspicious forms: 1w single-word paragraphs, rep repeated page lines, acc loose accents, spc spaced letters, hyp headings ending in a hyphen.\n";
 
     private const KNOWN_BLUR = "Known blur of the measure: text that the reading drops on purpose (drawn twice, a tab cut off by the page edge, rotated text) shows as lost at `reading`.\n"
@@ -203,8 +204,8 @@ final class WordMeasureReport
     }
 
     /**
-     * The step that loses the most words over all the documents, with that number, leaving out the stages that remove
-     * words on purpose; the first of equals in the order of the chain.
+     * The step that loses the most words over the documents that lose words in the end, with that number, leaving out
+     * the stages that remove words on purpose; the first of equals in the order of the chain.
      *
      * @param list<WordScore> $scores
      */
@@ -212,7 +213,7 @@ final class WordMeasureReport
     {
         $lostByStep = [];
 
-        foreach ($scores as $score) {
+        foreach (array_filter($scores, static fn(WordScore $score): bool => $score->lost > 0) as $score) {
             foreach ($score->steps as $step) {
                 if (!in_array($step['name'], WordsJsonFormatter::STAGES_THAT_REMOVE_ON_PURPOSE, true)) {
                     $lostByStep[$step['name']] = ($lostByStep[$step['name']] ?? 0) + $step['lost'];

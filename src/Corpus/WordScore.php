@@ -86,10 +86,15 @@ final readonly class WordScore
     /**
      * The step that lost the most words, leaving out the stages that remove words on purpose; the first of equals.
      *
-     * @return string|null null when no other step lost a word
+     * @return string|null null when no other step lost a word, or when the document lost no word in the end (a step can
+     *                     lose a word that a later step brings back)
      */
     public function worstStep(): ?string
     {
+        if ($this->lost === 0) {
+            return null;
+        }
+
         $worst = null;
         $mostLost = 0;
 

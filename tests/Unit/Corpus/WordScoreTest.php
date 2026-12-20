@@ -82,6 +82,11 @@ final class WordScoreTest extends TestCase
         self::assertNull(WordScore::fromJson('doc', self::json(['steps' => $steps]))?->worstStep());
     }
 
+    public function testADocumentThatLosesNothingInTheEndHasNoWorstStep(): void
+    {
+        self::assertNull(WordScore::fromJson('doc', self::json(['lost' => 0]))?->worstStep());
+    }
+
     public function testAFormThatTheFileDoesNotNameCountsZero(): void
     {
         self::assertSame(0, WordScore::fromJson('doc', self::json())?->formCount('spaced-letters'));

@@ -71,6 +71,19 @@ final class WordMeasureReportTest extends TestCase
         self::assertMatchesRegularExpression('/^total \(2\).*VectorFigureStage 9\s/m', $output);
     }
 
+    public function testADocumentThatLosesNothingEndToEndHasNoWorstStepAndAddsNoneToTheSums(): void
+    {
+        // A step can lose a word that a later step brings back; with nothing lost in the end no step is to blame.
+        $comesBack = [['name' => 'reading', 'lost' => 26, 'surplus' => 0], ['name' => 'ParagraphBuilder', 'lost' => 0, 'surplus' => 26]];
+        $loses = [['name' => 'reading', 'lost' => 0, 'surplus' => 0], ['name' => 'VectorFigureStage', 'lost' => 5, 'surplus' => 0]];
+        $scores = ['a' => $this->score('a', ['lost' => 0, 'steps' => $comesBack]), 'b' => $this->score('b', ['steps' => $loses])];
+
+        $output = (new WordMeasureReport())->render($scores, [], DocumentCatalogue::none(), []);
+
+        self::assertMatchesRegularExpression('/^a\s+L\s+200\s+0\s+0\.0\s+10\s+1\s+2\s+-\s/m', $output);
+        self::assertMatchesRegularExpression('/^total \(2\).*VectorFigureStage 5\s/m', $output);
+    }
+
     public function testListsTheDocumentsNotMeasuredUnavailableSkippedAndNotTraced(): void
     {
         $scores = ['a' => $this->score('a', ['stagesTraced' => false])];
