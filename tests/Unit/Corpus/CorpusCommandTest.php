@@ -785,6 +785,106 @@ final class CorpusCommandTest extends TestCase
         self::assertStringContainsString('doc.tables.json is no table list', $errors);
     }
 
+    public function testWordsPrintsALinePerMeasuredDocumentOfANamedSnapshot(): void
+    {
+        $this->makeSnapshot('one', ['a' => ['[PARAGRAPH] x'], 'b' => ['[PARAGRAPH] y']]);
+        $this->writeSnapshotWords('one', 'a');
+
+        [$status, $output] = $this->runCommand(['words', 'one']);
+
+        self::assertSame(0, $status);
+        self::assertMatchesRegularExpression('/^a\s+L\s+200\s+5\s+2\.5/m', $output);
+        self::assertStringContainsString('not measured (no text of pdftotext; run fetch): b', $output);
+    }
+
+    public function testWordsTakesTheHeadOfTheLastRunAndTheCatalogueBesideTheManifest(): void
+    {
+        $this->makeSnapshot('base', ['a' => ['x']]);
+        $this->makeSnapshot('head', ['a' => ['x']]);
+        $this->writeSnapshotWords('head', 'a');
+        file_put_contents($this->directory . '/store/last-run.txt', "base\nhead\n");
+        file_put_contents($this->directory . '/documents.tsv', "a\tlaw\tde\tA law\n");
+
+        [$status, $output] = $this->runCommand(['words']);
+
+        self::assertSame(0, $status);
+        self::assertMatchesRegularExpression('/^a\s+law\s+L\s+200/m', $output);
+        self::assertMatchesRegularExpression('/^law \(1\)\s+200/m', $output);
+    }
+
+    public function testWordsNamesTheDocumentsOfTheManifestThatAreNotRecordedOrSkipped(): void
+    {
+        $this->writeManifest("a\tloc-a\nmissing\tloc-b\nlong\tloc-b\n");
+        $this->makeSnapshot('one', ['a' => ['x']]);
+        $this->writeSnapshotWords('one', 'a');
+        $this->writeRecordedLayout('a');
+        mkdir($this->directory . '/store/poppler/long', 0700, true);
+        file_put_contents($this->directory . '/store/poppler/long/meta.json', json_encode(['skipped' => '900 pages, more than 60', 'maxPages' => 60]));
+
+        [, $output] = $this->runCommand(['words', 'one']);
+
+        self::assertStringContainsString('unavailable (not loaded or not recorded): missing', $output);
+        self::assertStringContainsString('skipped (more pages than the page limit): long', $output);
+    }
+
+    public function testWordsComparesTwoSnapshots(): void
+    {
+        $this->makeSnapshot('one', ['a' => ['x']]);
+        $this->makeSnapshot('two', ['a' => ['x']]);
+        $this->writeSnapshotWords('one', 'a');
+        $this->writeSnapshotWords('two', 'a', ['lost' => 8]);
+
+        [$status, $output] = $this->runCommand(['words', 'one', 'two']);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('a  lost 5 -> 8', $output);
+        self::assertStringContainsString('0 of 1 documents unchanged', $output);
+    }
+
+    public function testWordsShowsOneDocument(): void
+    {
+        $this->makeSnapshot('one', ['a' => ['x']]);
+        $this->writeSnapshotWords('one', 'a');
+
+        [$status, $output] = $this->runCommand(['words', 'one', '--document', 'a']);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('a: layout path', $output);
+        self::assertStringContainsString('VectorFigureStage', $output);
+    }
+
+    public function testWordsRefusesADocumentWithTwoSnapshotsAnUnknownOrUnmeasuredDocumentAndThreeSnapshots(): void
+    {
+        $this->makeSnapshot('one', ['a' => ['x'], 'b' => ['y']]);
+        $this->makeSnapshot('two', ['a' => ['x']]);
+        $this->writeSnapshotWords('one', 'a');
+        $this->writeSnapshotWords('two', 'a');
+
+        $calls = [
+            ['words', 'one', 'two', '--document', 'a'],
+            ['words', 'one', '--document', 'nope'],
+            ['words', 'one', '--document', 'b'],
+            ['words', 'one', '--document', '../a'],
+            ['words', 'one', 'two', 'one'],
+        ];
+
+        foreach ($calls as $arguments) {
+            [$status, , $errors] = $this->runCommand($arguments);
+            self::assertSame(2, $status, implode(' ', $arguments));
+            self::assertNotSame('', $errors);
+        }
+    }
+
+    public function testOnlyWordsKnowsTheDocumentOption(): void
+    {
+        $this->makeSnapshot('one', ['a' => ['x']]);
+
+        [$status, , $errors] = $this->runCommand(['tables', 'one', '--document', 'a']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('Unknown option --document', $errors);
+    }
+
     public function testAddWithBadLimitsChangesNothing(): void
     {
         $this->writeManifest("one\tloc-a\n");
@@ -871,6 +971,16 @@ final class CorpusCommandTest extends TestCase
         }
 
         file_put_contents($store->snapshotDirectory($name) . '/' . $id . '.pages.json', json_encode(['pages' => $numbered]) . "\n");
+    }
+
+    /**
+     * @param array<string, mixed> $changes fields of the words file that differ from WordScoreTest::json()
+     */
+    private function writeSnapshotWords(string $name, string $id, array $changes = []): void
+    {
+        $store = new CorpusStore($this->directory . '/store');
+
+        file_put_contents($store->snapshotDirectory($name) . '/' . $id . '.words.json', WordScoreTest::json($changes));
     }
 
     /**

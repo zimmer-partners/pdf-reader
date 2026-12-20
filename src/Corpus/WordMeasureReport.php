@@ -1,0 +1,447 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Corpus;
+
+/**
+ * The printed word measure (`bin/corpus words`): a line per document of a snapshot with sums per kind and in total, the
+ * documents that changed between two snapshots, or one document with its steps, pages and suspicious forms.
+ *
+ * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
+ */
+final class WordMeasureReport
+{
+    private const COLUMN_SEPARATOR = '  ';
+    private const ARROW = ' -> ';
+    private const NONE = '-';
+    private const MAX_PAGES_SHOWN = 10;
+    private const PATH_LETTERS = ['layout' => 'L', 'plain' => 'P', 'no-text' => '-'];
+
+    /** The suspicious forms in the order of SuspiciousForms::all(), with their column header. */
+    private const FORM_ABBREVIATIONS = [
+        'single-word-paragraphs' => '1w',
+        'repeated-page-lines' => 'rep',
+        'loose-accents' => 'acc',
+        'spaced-letters' => 'spc',
+        'hyphen-ended-headings' => 'hyp',
+    ];
+
+    private const LEGEND = "path: L layout, P plain text of pdftotext (the layout had no text), - no text.\n"
+        . "words: the words of pdftotext; lost: those the document does not hold (without those removed on purpose), lost % of the words;\n"
+        . "on purpose: page numbers and running headers that PageNumberRemover removes; split: words the document holds cut into 2 or 3 pieces;\n"
+        . "surplus: words the document holds more often than pdftotext; worst step: the step that loses the most words, with their number
+(a step compares its state with the one before it, so its number can differ from lost).\n"
+        . "Suspicious forms: 1w single-word paragraphs, rep repeated page lines, acc loose accents, spc spaced letters, hyp headings ending in a hyphen.\n";
+
+    private const KNOWN_BLUR = "Known blur of the measure: text that the reading drops on purpose (drawn twice, a tab cut off by the page edge, rotated text) shows as lost at `reading`.\n"
+        . "pdftotext cuts some words differently, most of which the reconciliation absorbs.\n"
+        . "A word that the output holds more often than the PDF's text can hide a loss of the same word elsewhere in the document.\n"
+        . "Page numbers of contents entries are dropped by design and show as lost at `TableOfContentsDetector`.\n";
+
+    /**
+     * @param array<array-key, WordScore> $scores      the measured documents
+     * @param list<string>                $notMeasured documents of the snapshot without a word measure
+     * @param list<string>                $unavailable documents of the manifest that are not recorded
+     * @param list<string>                $skipped     documents of the manifest skipped for having too many pages
+     */
+    public function render(array $scores, array $notMeasured, DocumentCatalogue $catalogue, array $unavailable, array $skipped = []): string
+    {
+        $sorted = $this->sortByKindThenId($scores, $catalogue);
+        $withKind = $catalogue->hasKinds();
+        $header = $this->tableHeader($withKind);
+        $documentRows = array_map(fn(WordScore $score): array => $this->documentRow($score, $catalogue, $withKind), $sorted);
+        $sumRows = $this->sumRows($sorted, $catalogue, $withKind);
+        $widths = $this->columnWidths([$header, ...$documentRows, ...$sumRows]);
+        $rightAligned = $this->rightAlignedColumns($withKind);
+
+        return $this->alignedLines([$header, ...$documentRows], $widths, $rightAligned)
+            . "\n" . $this->alignedLines($sumRows, $widths, $rightAligned)
+            . "\n" . self::LEGEND
+            . "\n" . $this->listsOfDocuments($sorted, $notMeasured, $unavailable, $skipped)
+            . "\n" . self::KNOWN_BLUR;
+    }
+
+    /**
+     * @param array<array-key, WordScore> $base the scores of the first snapshot
+     * @param array<array-key, WordScore> $head the scores of the second snapshot
+     */
+    public function renderComparison(string $baseName, string $headName, array $base, array $head): string
+    {
+        $baseById = $this->byId($base);
+        $headById = $this->byId($head);
+        $common = array_values(array_intersect(array_keys($baseById), array_keys($headById)));
+        $width = $common === [] ? 0 : max(array_map(strlen(...), $common));
+        $text = sprintf("word measure %s -> %s\n", $baseName, $headName);
+        $unchanged = 0;
+
+        foreach ($common as $id) {
+            $changes = $this->changesOf($baseById[$id], $headById[$id]);
+
+            if ($changes === []) {
+                ++$unchanged;
+                continue;
+            }
+
+            $text .= str_pad($id, $width) . self::COLUMN_SEPARATOR . implode(self::COLUMN_SEPARATOR, $changes) . "\n";
+        }
+
+        $onlyOne = array_values(array_diff(array_keys($baseById + $headById), $common));
+        $text .= $this->totalOfComparison($common, $baseById, $headById);
+        $text .= sprintf("%d of %d documents unchanged\n", $unchanged, count($common));
+
+        return $onlyOne === [] ? $text : $text . 'measured in one snapshot only: ' . implode(', ', $onlyOne) . "\n";
+    }
+
+    public function renderDocument(WordScore $score): string
+    {
+        return $this->documentNumbers($score)
+            . "\n" . $this->documentSteps($score)
+            . "\n" . $this->documentPages($score)
+            . "\n" . $this->documentForms($score);
+    }
+
+    /**
+     * @param array<array-key, WordScore> $scores
+     *
+     * @return list<WordScore>
+     */
+    private function sortByKindThenId(array $scores, DocumentCatalogue $catalogue): array
+    {
+        $sorted = array_values($scores);
+        // A document the catalogue does not know goes last ("~" sorts after the letters of the kinds).
+        $kindOf = static fn(WordScore $score): string => $catalogue->kindOf($score->id) ?? '~';
+        usort($sorted, static fn(WordScore $a, WordScore $b): int => [$kindOf($a), $a->id] <=> [$kindOf($b), $b->id]);
+
+        return $sorted;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function tableHeader(bool $withKind): array
+    {
+        $kind = $withKind ? ['kind'] : [];
+
+        return ['document', ...$kind, 'path', 'words', 'lost', 'lost %', 'on purpose', 'split', 'surplus', 'worst step', ...array_values(self::FORM_ABBREVIATIONS)];
+    }
+
+    /**
+     * @return array<int, true> the columns of numbers
+     */
+    private function rightAlignedColumns(bool $withKind): array
+    {
+        $first = $withKind ? 3 : 2;
+        $numbers = [...range($first, $first + 5), ...range($first + 7, $first + 11)];
+
+        return array_fill_keys($numbers, true);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function documentRow(WordScore $score, DocumentCatalogue $catalogue, bool $withKind): array
+    {
+        $kind = $withKind ? [$catalogue->kindOf($score->id) ?? self::NONE] : [];
+        $formCounts = array_map(static fn(string $name): int => $score->formCount($name), array_keys(self::FORM_ABBREVIATIONS));
+
+        return [$score->id, ...$kind, self::PATH_LETTERS[$score->path] ?? $score->path, ...$this->numberCells($score->words, $score->lost, $score->onPurpose, $score->split, $score->surplus), $this->worstStepOf([$score]), ...array_map('strval', $formCounts)];
+    }
+
+    /**
+     * @return list<string> words, lost, lost %, on purpose, split, surplus
+     */
+    private function numberCells(int $words, int $lost, int $onPurpose, int $split, int $surplus): array
+    {
+        return [(string) $words, (string) $lost, $this->percent($lost, $words), (string) $onPurpose, (string) $split, (string) $surplus];
+    }
+
+    /**
+     * @param list<WordScore> $sorted
+     *
+     * @return list<list<string>> a row per kind (when the catalogue knows kinds) and the total
+     */
+    private function sumRows(array $sorted, DocumentCatalogue $catalogue, bool $withKind): array
+    {
+        $rows = [];
+
+        if ($withKind) {
+            $byKind = [];
+
+            foreach ($sorted as $score) {
+                $byKind[$catalogue->kindOf($score->id) ?? self::NONE][] = $score;
+            }
+
+            foreach ($byKind as $kind => $scores) {
+                $rows[] = $this->sumRow(sprintf('%s (%d)', $kind, count($scores)), $scores, $withKind);
+            }
+        }
+
+        $rows[] = $this->sumRow(sprintf('total (%d)', count($sorted)), $sorted, $withKind);
+
+        return $rows;
+    }
+
+    /**
+     * @param list<WordScore> $scores
+     *
+     * @return list<string>
+     */
+    private function sumRow(string $label, array $scores, bool $withKind): array
+    {
+        $sum = static fn(\Closure $number): int => array_sum(array_map($number, $scores));
+        $formCounts = array_map(static fn(string $name): int => $sum(static fn(WordScore $score): int => $score->formCount($name)), array_keys(self::FORM_ABBREVIATIONS));
+        $numbers = $this->numberCells(
+            $sum(static fn(WordScore $score): int => $score->words),
+            $sum(static fn(WordScore $score): int => $score->lost),
+            $sum(static fn(WordScore $score): int => $score->onPurpose),
+            $sum(static fn(WordScore $score): int => $score->split),
+            $sum(static fn(WordScore $score): int => $score->surplus),
+        );
+
+        return [$label, ...($withKind ? [''] : []), '', ...$numbers, $this->worstStepOf($scores), ...array_map('strval', $formCounts)];
+    }
+
+    /**
+     * The step that loses the most words over all the documents, with that number, leaving out the stages that remove
+     * words on purpose; the first of equals in the order of the chain.
+     *
+     * @param list<WordScore> $scores
+     */
+    private function worstStepOf(array $scores): string
+    {
+        $lostByStep = [];
+
+        foreach ($scores as $score) {
+            foreach ($score->steps as $step) {
+                if (!in_array($step['name'], WordsJsonFormatter::STAGES_THAT_REMOVE_ON_PURPOSE, true)) {
+                    $lostByStep[$step['name']] = ($lostByStep[$step['name']] ?? 0) + $step['lost'];
+                }
+            }
+        }
+
+        $lostByStep = array_filter($lostByStep);
+        arsort($lostByStep);
+        $worst = array_key_first($lostByStep);
+
+        return $worst === null ? self::NONE : $worst . ' ' . $lostByStep[$worst];
+    }
+
+    /**
+     * @param list<WordScore> $sorted
+     * @param list<string>    $notMeasured
+     * @param list<string>    $unavailable
+     * @param list<string>    $skipped
+     */
+    private function listsOfDocuments(array $sorted, array $notMeasured, array $unavailable, array $skipped): string
+    {
+        $notTraced = array_map(static fn(WordScore $score): string => $score->id, array_filter($sorted, static fn(WordScore $score): bool => $score->path === 'layout' && !$score->stagesTraced));
+        $lists = [
+            'not measured (no text of pdftotext; run fetch)' => $notMeasured,
+            'unavailable (not loaded or not recorded)' => $unavailable,
+            'skipped (more pages than the page limit)' => $skipped,
+            'stages not traced (the steps are reading and end only)' => array_values($notTraced),
+        ];
+        $text = sprintf("%d documents measured\n", count($sorted));
+
+        foreach ($lists as $label => $ids) {
+            if ($ids !== []) {
+                $text .= $label . ': ' . implode(', ', $ids) . "\n";
+            }
+        }
+
+        return $text;
+    }
+
+    /**
+     * @return list<string> the changed numbers as "name a -> b"
+     */
+    private function changesOf(WordScore $before, WordScore $after): array
+    {
+        $pairs = [
+            'path' => [$before->path, $after->path],
+            'lost' => [$before->lost, $after->lost],
+            'on purpose' => [$before->onPurpose, $after->onPurpose],
+            'split' => [$before->split, $after->split],
+            'surplus' => [$before->surplus, $after->surplus],
+        ];
+
+        foreach (self::FORM_ABBREVIATIONS as $name => $abbreviation) {
+            $pairs[$abbreviation] = [$before->formCount($name), $after->formCount($name)];
+        }
+
+        $changes = [];
+
+        foreach ($pairs as $label => [$old, $new]) {
+            if ($old !== $new) {
+                $changes[] = $label . ' ' . $old . self::ARROW . $new;
+            }
+        }
+
+        return $changes;
+    }
+
+    /**
+     * @param list<string>             $common
+     * @param array<string, WordScore> $base
+     * @param array<string, WordScore> $head
+     */
+    private function totalOfComparison(array $common, array $base, array $head): string
+    {
+        $sum = static function (array $scores, string $field) use ($common): int {
+            return array_sum(array_map(static fn(string $id): int => $scores[$id]->{$field}, $common));
+        };
+        $parts = [];
+
+        foreach (['lost' => 'lost', 'on purpose' => 'onPurpose', 'split' => 'split', 'surplus' => 'surplus'] as $label => $field) {
+            $parts[] = $label . ' ' . $sum($base, $field) . self::ARROW . $sum($head, $field);
+        }
+
+        return sprintf("total of %d documents: %s\n", count($common), implode(', ', $parts));
+    }
+
+    /**
+     * @param array<array-key, WordScore> $scores
+     *
+     * @return array<string, WordScore>
+     */
+    private function byId(array $scores): array
+    {
+        $byId = [];
+
+        foreach ($scores as $score) {
+            $byId[$score->id] = $score;
+        }
+
+        return $byId;
+    }
+
+    private function documentNumbers(WordScore $score): string
+    {
+        $traced = $score->path === 'layout' && !$score->stagesTraced ? ', stages not traced' : '';
+        $rows = [
+            ['words of pdftotext', (string) $score->words, ''],
+            ['found', (string) $score->found, ''],
+            ['joined', (string) $score->joined, '(pieces of words that the document holds whole)'],
+            ['split', (string) $score->split, '(words that the document holds cut into 2 or 3 pieces)'],
+            ['lost', (string) $score->lost, '(' . $this->percent($score->lost, $score->words) . ' %)'],
+            ['on purpose', (string) $score->onPurpose, '(page numbers and running headers)'],
+            ['surplus', (string) $score->surplus, '(words that the document holds more often than pdftotext)'],
+        ];
+
+        return sprintf("%s: %s path%s\n", $score->id, $score->path, $traced) . $this->alignedLines($rows, $this->columnWidths($rows), [1 => true]);
+    }
+
+    private function documentSteps(WordScore $score): string
+    {
+        $rows = [['  step', 'lost', 'surplus', '']];
+
+        foreach ($score->steps as $step) {
+            $onPurpose = in_array($step['name'], WordsJsonFormatter::STAGES_THAT_REMOVE_ON_PURPOSE, true) ? 'on purpose' : '';
+            $rows[] = ['  ' . $step['name'], (string) $step['lost'], (string) $step['surplus'], $onPurpose];
+        }
+
+        return "steps (each state against the one before it; a word that one step loses can come back in a later one):\n"
+            . $this->alignedLines($rows, $this->columnWidths($rows), [1 => true, 2 => true]);
+    }
+
+    private function documentPages(WordScore $score): string
+    {
+        if ($score->lostCountByPage === []) {
+            return "no page loses words\n";
+        }
+
+        $counts = $score->lostCountByPage;
+        $pages = array_keys($counts);
+        usort($pages, static fn(int $a, int $b): int => [$counts[$b], $a] <=> [$counts[$a], $b]);
+        $rows = [['  page', 'lost', 'words']];
+
+        foreach (array_slice($pages, 0, self::MAX_PAGES_SHOWN) as $page) {
+            $rows[] = ['  ' . $page, (string) $counts[$page], $this->listedWords($score->lostByPage[$page] ?? null, $counts[$page])];
+        }
+
+        return sprintf("pages with the most lost words (%d pages lose words; without those removed on purpose):\n", count($pages))
+            . $this->alignedLines($rows, $this->columnWidths($rows), [0 => true, 1 => true]);
+    }
+
+    /**
+     * @param array<array-key, int>|null $words word => count, the most frequent first
+     */
+    private function listedWords(?array $words, int $lost): string
+    {
+        if ($words === null) {
+            return '(words not listed)';
+        }
+
+        $listed = [];
+
+        foreach ($words as $word => $count) {
+            $listed[] = $count === 1 ? (string) $word : $word . '×' . $count;
+        }
+
+        return implode(' ', $listed) . (array_sum($words) < $lost ? ' …' : '');
+    }
+
+    private function documentForms(WordScore $score): string
+    {
+        $text = "suspicious forms:\n";
+
+        foreach (array_keys(self::FORM_ABBREVIATIONS) as $name) {
+            $text .= sprintf("  %s: %d\n", $name, $score->formCount($name));
+
+            foreach ($score->forms[$name]['places'] ?? [] as $place) {
+                $text .= sprintf("    page %d: %s\n", $place['page'], $place['text']);
+            }
+        }
+
+        return $text;
+    }
+
+    private function percent(int $part, int $whole): string
+    {
+        return number_format($whole === 0 ? 0.0 : 100 * $part / $whole, 1, '.', '');
+    }
+
+    /**
+     * @param list<list<string>> $rows
+     *
+     * @return array<int, int> the widest cell of every column
+     */
+    private function columnWidths(array $rows): array
+    {
+        $widths = [];
+
+        foreach ($rows as $row) {
+            foreach ($row as $column => $cell) {
+                $widths[$column] = max($widths[$column] ?? 0, mb_strwidth($cell));
+            }
+        }
+
+        return $widths;
+    }
+
+    /**
+     * Lines of cells padded to the widths, numbers to the right, columns separated by two spaces, no trailing spaces.
+     *
+     * @param list<list<string>> $rows
+     * @param array<int, int>    $widths
+     * @param array<int, true>   $rightAligned
+     */
+    private function alignedLines(array $rows, array $widths, array $rightAligned): string
+    {
+        $text = '';
+
+        foreach ($rows as $row) {
+            $cells = [];
+
+            foreach ($row as $column => $cell) {
+                $padding = str_repeat(' ', max(0, $widths[$column] - mb_strwidth($cell)));
+                $cells[] = isset($rightAligned[$column]) ? $padding . $cell : $cell . $padding;
+            }
+
+            $text .= rtrim(implode(self::COLUMN_SEPARATOR, $cells)) . "\n";
+        }
+
+        return $text;
+    }
+}

@@ -1,0 +1,167 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Corpus;
+
+use PdfReader\Corpus\DocumentCatalogue;
+use PdfReader\Corpus\WordMeasureReport;
+use PdfReader\Corpus\WordScore;
+use PHPUnit\Framework\TestCase;
+
+final class WordMeasureReportTest extends TestCase
+{
+    private string $catalogueFile;
+
+    protected function setUp(): void
+    {
+        $this->catalogueFile = sys_get_temp_dir() . '/pdfreader-report-catalogue-' . bin2hex(random_bytes(4)) . '.tsv';
+    }
+
+    protected function tearDown(): void
+    {
+        @unlink($this->catalogueFile);
+    }
+
+    public function testRendersALinePerDocumentWithItsNumbersAndATotal(): void
+    {
+        $output = (new WordMeasureReport())->render(['doc' => $this->score('doc')], [], DocumentCatalogue::none(), []);
+
+        $lines = explode("\n", $output);
+        self::assertMatchesRegularExpression('/^document\s+path\s+words\s+lost\s+lost %\s+on purpose\s+split\s+surplus\s+worst step\s+1w\s+rep\s+acc\s+spc\s+hyp$/', $lines[0]);
+        self::assertMatchesRegularExpression('/^doc\s+L\s+200\s+5\s+2\.5\s+10\s+1\s+2\s+VectorFigureStage 4\s+2\s+0\s+0\s+0\s+0$/', $lines[1]);
+        self::assertMatchesRegularExpression('/^total \(1\)\s+200\s+5\s+2\.5\s+10\s+1\s+2\s+VectorFigureStage 4\s+2\s+0\s+0\s+0\s+0$/m', $output);
+        self::assertStringContainsString("1 documents measured\n", $output);
+    }
+
+    public function testNumbersAreRightAlignedUnderTheirHeader(): void
+    {
+        $scores = ['a' => $this->score('a', ['words' => 9]), 'b' => $this->score('b', ['words' => 12345])];
+
+        $lines = explode("\n", (new WordMeasureReport())->render($scores, [], DocumentCatalogue::none(), []));
+
+        $end = strpos($lines[0], 'words') + strlen('words');
+        self::assertSame('9', substr($lines[1], $end - 1, 1));
+        self::assertSame('12345', substr($lines[2], $end - 5, 5));
+    }
+
+    public function testDocumentsAreSortedByKindThenIdAndSummedPerKind(): void
+    {
+        file_put_contents($this->catalogueFile, "z\tlaw\tde\na\tminutes\tfr\nm\tlaw\ten\n");
+        $scores = ['a' => $this->score('a'), 'm' => $this->score('m', ['lost' => 7]), 'z' => $this->score('z', ['lost' => 3])];
+
+        $output = (new WordMeasureReport())->render($scores, [], DocumentCatalogue::fromFile($this->catalogueFile), []);
+
+        $ids = array_map(static fn(string $line): string => strtok($line, ' ') ?: '', array_slice(explode("\n", $output), 1, 3));
+        self::assertSame(['m', 'z', 'a'], $ids);
+        self::assertMatchesRegularExpression('/^m\s+law\s+L\s+200\s+7/m', $output);
+        self::assertMatchesRegularExpression('/^law \(2\)\s+400\s+10\s+2\.5\s/m', $output);
+        self::assertMatchesRegularExpression('/^minutes \(1\)\s+200\s+5\s/m', $output);
+        self::assertMatchesRegularExpression('/^total \(3\)\s+600\s+15\s+2\.5\s/m', $output);
+    }
+
+    public function testTheSumsNameTheStepThatLosesMostOverTheirDocuments(): void
+    {
+        $readingLoses = [['name' => 'reading', 'lost' => 6, 'surplus' => 0], ['name' => 'VectorFigureStage', 'lost' => 4, 'surplus' => 0]];
+        $figuresLose = [['name' => 'reading', 'lost' => 0, 'surplus' => 0], ['name' => 'VectorFigureStage', 'lost' => 5, 'surplus' => 0]];
+        $scores = ['a' => $this->score('a', ['steps' => $readingLoses]), 'b' => $this->score('b', ['steps' => $figuresLose])];
+
+        $output = (new WordMeasureReport())->render($scores, [], DocumentCatalogue::none(), []);
+
+        self::assertMatchesRegularExpression('/^total \(2\).*VectorFigureStage 9\s/m', $output);
+    }
+
+    public function testListsTheDocumentsNotMeasuredUnavailableSkippedAndNotTraced(): void
+    {
+        $scores = ['a' => $this->score('a', ['stagesTraced' => false])];
+
+        $output = (new WordMeasureReport())->render($scores, ['b', 'c'], DocumentCatalogue::none(), ['d'], ['e']);
+
+        self::assertStringContainsString("not measured (no text of pdftotext; run fetch): b, c\n", $output);
+        self::assertStringContainsString("unavailable (not loaded or not recorded): d\n", $output);
+        self::assertStringContainsString("skipped (more pages than the page limit): e\n", $output);
+        self::assertStringContainsString("stages not traced (the steps are reading and end only): a\n", $output);
+    }
+
+    public function testExplainsTheColumnsAndTheKnownBlurOfTheMeasure(): void
+    {
+        $output = (new WordMeasureReport())->render(['a' => $this->score('a')], [], DocumentCatalogue::none(), []);
+
+        self::assertStringContainsString('1w single-word paragraphs', $output);
+        self::assertStringContainsString('drawn twice', $output);
+        self::assertStringContainsString('pdftotext cuts some words differently', $output);
+        self::assertStringContainsString('can hide a loss of the same word', $output);
+        self::assertStringContainsString('TableOfContentsDetector', $output);
+    }
+
+    public function testAComparisonListsOnlyTheDocumentsThatChangeAndATotal(): void
+    {
+        $base = ['a' => $this->score('a'), 'b' => $this->score('b'), 'gone' => $this->score('gone')];
+        $head = ['a' => $this->score('a', ['lost' => 9, 'path' => 'plain']), 'b' => $this->score('b')];
+
+        $output = (new WordMeasureReport())->renderComparison('one', 'two', $base, $head);
+
+        self::assertStringContainsString('a  path layout -> plain  lost 5 -> 9', $output);
+        self::assertStringNotContainsString("\nb ", $output);
+        self::assertStringContainsString('total of 2 documents: lost 10 -> 14, on purpose 20 -> 20, split 2 -> 2, surplus 4 -> 4', $output);
+        self::assertStringContainsString('1 of 2 documents unchanged', $output);
+        self::assertStringContainsString('measured in one snapshot only: gone', $output);
+    }
+
+    public function testAComparisonNamesAChangedFormByItsAbbreviation(): void
+    {
+        $forms = ['single-word-paragraphs' => ['count' => 5, 'places' => []]];
+
+        $output = (new WordMeasureReport())->renderComparison('one', 'two', ['a' => $this->score('a')], ['a' => $this->score('a', ['forms' => $forms])]);
+
+        self::assertStringContainsString('a  1w 2 -> 5', $output);
+    }
+
+    public function testADocumentShowsItsNumbersStepsPagesAndForms(): void
+    {
+        $output = (new WordMeasureReport())->renderDocument($this->score('doc'));
+
+        self::assertStringContainsString('doc: layout path', $output);
+        self::assertMatchesRegularExpression('/^lost\s+5\s+\(2\.5 %\)$/m', $output);
+        self::assertMatchesRegularExpression('/^\s+PageNumberRemover\s+10\s+0\s+on purpose$/m', $output);
+        self::assertMatchesRegularExpression('/^\s+VectorFigureStage\s+4\s+0$/m', $output);
+        self::assertMatchesRegularExpression('/^\s+3\s+4\s+2024×3 Lohn$/m', $output);
+        self::assertMatchesRegularExpression('/^\s+7\s+1\s+Stufe$/m', $output);
+        self::assertStringContainsString('single-word-paragraphs: 2', $output);
+        self::assertStringContainsString('page 4: Annexe', $output);
+    }
+
+    public function testADocumentShowsTheTenPagesThatLoseMostInTheOrderOfTheirLoss(): void
+    {
+        $counts = [];
+
+        foreach (range(1, 12) as $page) {
+            $counts[(string) $page] = $page;
+        }
+
+        $output = (new WordMeasureReport())->renderDocument($this->score('doc', ['lostCountByPage' => $counts, 'lostByPage' => ['12' => ['Lohn' => 12]]]));
+
+        preg_match_all('/^\s+(\d+)\s+(\d+)(?:\s+(.*))?$/m', substr($output, (int) strpos($output, 'pages')), $matches);
+        self::assertSame(['12', '11', '10', '9', '8', '7', '6', '5', '4', '3'], array_slice($matches[1], 0, 10));
+        self::assertStringContainsString('12 pages lose words', $output);
+        self::assertMatchesRegularExpression('/^\s+11\s+11\s+\(words not listed\)$/m', $output);
+    }
+
+    public function testADocumentThatLosesNothingSaysSo(): void
+    {
+        $output = (new WordMeasureReport())->renderDocument($this->score('doc', ['lost' => 0, 'lostCountByPage' => [], 'lostByPage' => []]));
+
+        self::assertStringContainsString('no page loses words', $output);
+    }
+
+    /**
+     * @param array<string, mixed> $changes
+     */
+    private function score(string $id, array $changes = []): WordScore
+    {
+        $score = WordScore::fromJson($id, WordScoreTest::json($changes));
+        self::assertNotNull($score);
+
+        return $score;
+    }
+}

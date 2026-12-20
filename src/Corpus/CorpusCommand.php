@@ -43,6 +43,11 @@ use PdfReader\Poppler\ProcessRunner;
  *                                                of text cell tables (default: tests/Corpus/textcells.tsv; head of the last
  *                                                run): per page the rows and columns of the table and whether every cell starts
  *                                                with the words of the reference; pages that must have no table are checked too
+ *   words [A [B]] [--document ID]                the word measure of a snapshot (default: head of the last run): per document
+ *                                                the words of pdftotext, how many the document lost, removed on purpose, split
+ *                                                and holds in surplus, the step that loses most and five suspicious forms, with
+ *                                                sums per kind of documents.tsv beside the manifest; two names: the documents
+ *                                                that changed; --document: one document with its steps, pages and forms
  *
  * Options of every command: --manifest FILE, --store DIR, --sources FILE, --worker FILE, --project DIR.
  *
@@ -74,7 +79,9 @@ final class CorpusCommand
         'diff' => ['accept'],
         'show' => [],
         'tables' => ['tables'],
+        'words' => ['document'],
     ];
+    private const CATALOGUE_FILE = 'documents.tsv';
 
     /**
      * The recorder factory is a test seam (PdfRecorder is @internal) and not covered by semantic versioning.
@@ -117,6 +124,7 @@ final class CorpusCommand
                 'pages' => $this->measurePages($parsed, $store),
                 'frames' => $this->measureFrames($parsed, $store),
                 'cells' => $this->measureTextCells($parsed, $store),
+                'words' => $this->measureWords($parsed, $store),
                 default => $this->usage(),
             };
         } catch (\InvalidArgumentException|\RuntimeException $error) {
@@ -128,7 +136,7 @@ final class CorpusCommand
 
     private function usage(): int
     {
-        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--accept KIND:ID ...] [--profile CLASS] [--bootstrap FILE], diff A B, show ID [A B], tables [A [B]] [--tables DIR], columns [A] [--columns FILE], pages [A] [--pages FILE], frames [A] [--frames FILE], cells [A] [--cells FILE]. Options: --manifest, --store, --sources, --worker, --project.');
+        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--accept KIND:ID ...] [--profile CLASS] [--bootstrap FILE], diff A B, show ID [A B], tables [A [B]] [--tables DIR], columns [A] [--columns FILE], pages [A] [--pages FILE], frames [A] [--frames FILE], cells [A] [--cells FILE], words [A [B]] [--document ID]. Options: --manifest, --store, --sources, --worker, --project.');
 
         return 2;
     }
@@ -394,7 +402,7 @@ final class CorpusCommand
 
     private function measureTables(ArgumentList $arguments, CorpusStore $store): int
     {
-        $names = $this->tableSnapshotNames($arguments, $store);
+        $names = $this->snapshotNamesOrHeadOfTheLastRun($arguments, $store, 'tables');
         $references = ReferenceTableSet::fromDirectory($arguments->option('tables') ?? self::DEFAULT_TABLES);
         $measure = new SnapshotTableScorer();
         $report = new TableMeasureReport();
@@ -413,7 +421,7 @@ final class CorpusCommand
             throw new \InvalidArgumentException('Name at most one snapshot: "columns [A]".');
         }
 
-        $names = $arguments->words === [] ? $this->tableSnapshotNames($arguments, $store) : $arguments->words;
+        $names = $arguments->words === [] ? $this->snapshotNamesOrHeadOfTheLastRun($arguments, $store, $arguments->command) : $arguments->words;
         $references = ColumnReferenceSet::fromFile($arguments->option('columns') ?? self::DEFAULT_COLUMNS);
         $scorer = new SnapshotColumnScorer();
         $directory = $this->snapshotDirectory($store, $names[0]);
@@ -430,7 +438,7 @@ final class CorpusCommand
             throw new \InvalidArgumentException('Name at most one snapshot: "pages [A]".');
         }
 
-        $names = $arguments->words === [] ? $this->tableSnapshotNames($arguments, $store) : $arguments->words;
+        $names = $arguments->words === [] ? $this->snapshotNamesOrHeadOfTheLastRun($arguments, $store, $arguments->command) : $arguments->words;
         $references = PageReferenceSet::fromFile($arguments->option('pages') ?? self::DEFAULT_PAGES);
         $scorer = new SnapshotPageScorer();
         $directory = $this->snapshotDirectory($store, $names[0]);
@@ -447,7 +455,7 @@ final class CorpusCommand
             throw new \InvalidArgumentException('Name at most one snapshot: "frames [A]".');
         }
 
-        $names = $arguments->words === [] ? $this->tableSnapshotNames($arguments, $store) : $arguments->words;
+        $names = $arguments->words === [] ? $this->snapshotNamesOrHeadOfTheLastRun($arguments, $store, $arguments->command) : $arguments->words;
         $references = FrameReferenceSet::fromFile($arguments->option('frames') ?? self::DEFAULT_FRAMES);
         $directory = $this->snapshotDirectory($store, $names[0]);
 
@@ -462,7 +470,7 @@ final class CorpusCommand
             throw new \InvalidArgumentException('Name at most one snapshot: "cells [A]".');
         }
 
-        $names = $arguments->words === [] ? $this->tableSnapshotNames($arguments, $store) : $arguments->words;
+        $names = $arguments->words === [] ? $this->snapshotNamesOrHeadOfTheLastRun($arguments, $store, $arguments->command) : $arguments->words;
         $references = TextCellReferenceSet::fromFile($arguments->option('cells') ?? self::DEFAULT_CELLS);
         $directory = $this->snapshotDirectory($store, $names[0]);
 
@@ -471,13 +479,102 @@ final class CorpusCommand
         return 0;
     }
 
+    private function measureWords(ArgumentList $arguments, CorpusStore $store): int
+    {
+        $names = $this->snapshotNamesOrHeadOfTheLastRun($arguments, $store, 'words');
+        $document = $arguments->option('document');
+        $scorer = new SnapshotWordScorer();
+        $report = new WordMeasureReport();
+
+        if ($document !== null) {
+            if (count($names) !== 1) {
+                throw new \InvalidArgumentException('--document shows one document of one snapshot: "words [A] --document ID".');
+            }
+
+            $this->say($report->renderDocument($this->wordScoreOf($document, $scorer->scores($this->snapshotDirectory($store, $names[0])), $names[0])));
+
+            return 0;
+        }
+
+        $measured = array_map(fn(string $name): array => $scorer->scores($this->snapshotDirectory($store, $name)), $names);
+
+        if (count($measured) === 2) {
+            $this->say($report->renderComparison($names[0], $names[1], $measured[0]['scores'], $measured[1]['scores']));
+
+            return 0;
+        }
+
+        $manifestPath = $this->manifestPath($arguments);
+        [$unavailable, $skipped] = $this->documentsOfTheManifestNotRecorded($store, Manifest::fromFile($manifestPath));
+        $this->say($report->render($measured[0]['scores'], $measured[0]['notMeasured'], $this->catalogueBeside($manifestPath), $unavailable, $skipped));
+
+        return 0;
+    }
+
     /**
-     * @return list<string> one or two snapshot names
+     * @param array{scores: array<string, WordScore>, notMeasured: list<string>} $measured
      */
-    private function tableSnapshotNames(ArgumentList $arguments, CorpusStore $store): array
+    private function wordScoreOf(string $id, array $measured, string $snapshotName): WordScore
+    {
+        if (!CorpusStore::isDocumentId($id)) {
+            throw new \InvalidArgumentException(CorpusStore::describeInvalidId($id));
+        }
+
+        foreach ($measured['scores'] as $score) {
+            if ($score->id === $id) {
+                return $score;
+            }
+        }
+
+        if (in_array($id, $measured['notMeasured'], true)) {
+            throw new \InvalidArgumentException(sprintf('Document %s is not measured in snapshot %s: its recording has no text of pdftotext (run fetch, then run)', $id, $snapshotName));
+        }
+
+        throw new \InvalidArgumentException(sprintf('Snapshot %s has no document %s', $snapshotName, $id));
+    }
+
+    /**
+     * @return array{list<string>, list<string>} the documents that are not recorded (not loaded or the recording failed),
+     *                                           and those skipped for having more pages than the limit
+     */
+    private function documentsOfTheManifestNotRecorded(CorpusStore $store, Manifest $manifest): array
+    {
+        $unavailable = [];
+        $skipped = [];
+
+        foreach (array_keys($manifest->entries()) as $id) {
+            $id = (string) $id;
+
+            if (is_file($store->layoutPath($id))) {
+                continue;
+            }
+
+            $meta = json_decode((string) @file_get_contents($store->metaPath($id)), true);
+
+            if (is_array($meta) && isset($meta['skipped'])) {
+                $skipped[] = $id;
+            } else {
+                $unavailable[] = $id;
+            }
+        }
+
+        return [$unavailable, $skipped];
+    }
+
+    private function catalogueBeside(string $manifestPath): DocumentCatalogue
+    {
+        $file = dirname($manifestPath) . '/' . self::CATALOGUE_FILE;
+
+        return is_file($file) ? DocumentCatalogue::fromFile($file) : DocumentCatalogue::none();
+    }
+
+    /**
+     * @return list<string> one or two snapshot names: those named, else the head of the last run
+     */
+    private function snapshotNamesOrHeadOfTheLastRun(ArgumentList $arguments, CorpusStore $store, string $command): array
     {
         if (count($arguments->words) > 2) {
-            throw new \InvalidArgumentException('Name at most two snapshots: "tables [A [B]]".');
+            throw new \InvalidArgumentException(sprintf('Name at most two snapshots: "%s [A [B]]".', $command));
         }
 
         if ($arguments->words !== []) {
@@ -487,7 +584,7 @@ final class CorpusCommand
         $last = @file($store->root . '/last-run.txt', FILE_IGNORE_NEW_LINES);
 
         if ($last === false || count($last) < 2) {
-            throw new \InvalidArgumentException('There is no run yet; name a snapshot: "tables A"');
+            throw new \InvalidArgumentException(sprintf('There is no run yet; name a snapshot: "%s A"', $command));
         }
 
         return [$last[1]];
