@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Structure;
 
 use PdfReader\Tests\Support\LayoutBuilder;
+use PdfReader\Completeness\RemovedText;
 use PdfReader\Document\FootnoteMarker;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Structure\FlowItem;
@@ -821,6 +822,32 @@ final class FootnoteExtractorTest extends TestCase
 
         self::assertEquals(TextBlock::heading('Studien', 2, 'section-studien'), $result->items[0]->block);
         self::assertSame('Studien', $result->items[1]->block?->entries[0]->title);
+    }
+
+    public function testListsTheMarkersThatHeadingsAndContentsEntriesLose(): void
+    {
+        $draft = new StructureDraft([
+            FlowItem::ofBlock(TextBlock::heading('Studien' . FootnoteMarker::encode(217), 2, 'section-studien'), 0),
+            FlowItem::ofBlock(TextBlock::tableOfContents('Inhalt', [new TocEntry('Quellen' . FootnoteMarker::encode(2) . FootnoteMarker::encode(3), 1, null)]), 1),
+            FlowItem::ofLine($this->body('Ein Text.', 200.0), 1, LayoutBuilder::PAGE_HEIGHT),
+        ], []);
+
+        $result = (new FootnoteExtractor(new LineJoiner()))->apply($draft);
+
+        self::assertSame(
+            ['1 footnote-marker-of-a-heading 217', '2 footnote-marker-of-a-heading 2', '2 footnote-marker-of-a-heading 3'],
+            array_map(static fn(RemovedText $text): string => $text->pdfPage . ' ' . $text->reason->value . ' ' . $text->text, $result->removedTexts),
+        );
+    }
+
+    public function testListsNothingForHeadingsWithoutMarkers(): void
+    {
+        $draft = new StructureDraft([
+            FlowItem::ofBlock(TextBlock::heading('Studien', 2, 'section-studien'), 0),
+            FlowItem::ofLine($this->body('Ein Text' . FootnoteMarker::encode(1) . ' ohne Note.', 200.0), 0, LayoutBuilder::PAGE_HEIGHT),
+        ], []);
+
+        self::assertSame([], (new FootnoteExtractor(new LineJoiner()))->apply($draft)->removedTexts);
     }
 
     public function testADraftWithoutLinesStaysAsItIs(): void

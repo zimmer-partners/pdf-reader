@@ -67,6 +67,7 @@ final class RemovedTextTest extends TestCase
         yield 'contents page number' => [RemovalReason::ContentsPageNumber, false];
         yield 'text of a graphic' => [RemovalReason::TextOfAGraphic, true];
         yield 'document number under the title' => [RemovalReason::DocumentNumberUnderTheTitle, false];
+        yield 'footnote marker of a heading' => [RemovalReason::FootnoteMarkerOfAHeading, true];
     }
 
     #[DataProvider('reasons')]

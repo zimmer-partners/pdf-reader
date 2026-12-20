@@ -35,12 +35,17 @@ enum RemovalReason: string
     case TextOfAGraphic = 'text-of-a-graphic';
     /** The number of the document under its title on the first page of the plain text path ("23.5123.01"). */
     case DocumentNumberUnderTheTitle = 'document-number-under-the-title';
+    /**
+     * The printed number of a footnote marker in a heading, a contents entry or the title: they show no markers, so the
+     * reader does not see that the note belongs there (the note itself stays).
+     */
+    case FootnoteMarkerOfAHeading = 'footnote-marker-of-a-heading';
 
     /** Whether a reader misses the text (a loss with a reason) rather than the text not belonging to the reading. */
     public function isLoss(): bool
     {
         return match ($this) {
-            self::Rotated, self::UnreadablySmall, self::TextOfAGraphic => true,
+            self::Rotated, self::UnreadablySmall, self::TextOfAGraphic, self::FootnoteMarkerOfAHeading => true,
             default => false,
         };
     }

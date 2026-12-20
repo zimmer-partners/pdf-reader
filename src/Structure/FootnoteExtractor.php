@@ -30,7 +30,8 @@ use PdfReader\Document\TocEntry;
  * Numbers may start again on every page, so the footnotes are numbered through the whole document in the order they
  * stand in the PDF and the markers are rewritten to that number. A marker without a footnote becomes its plain number
  * again (as before part B), a footnote without a marker stays text. A footnote that continues on the next page is not
- * joined (known limit).
+ * joined (known limit). Headings and tables of contents show no markers: the markers they lose are listed as removed
+ * text (StrippedMarkers).
  *
  * Must run before ListDetector: markers are only rewritten inside lines, headings and tables of contents, not inside
  * list items.
@@ -79,9 +80,13 @@ final class FootnoteExtractor implements OrderedStage
         [$kept, $footnotes] = $this->takeFootnotesAtTheFoot($draft, $bodySize, $bodySizeByPage, $markersByPage);
         [$kept, $footnotes, $claimedMarkers] = $this->takeFootnotesAwayFromTheFoot($kept, $footnotes, $bodySize, $bodySizeByPage, $markersByPage);
 
+        // Headings and contents entries show no markers: their markers are listed as removed text.
+        $strippedMarkers = array_merge([], ...array_map(StrippedMarkers::ofHeading(...), array_values($kept)));
+
         return $draft
             ->withItems($this->withFootnotesAtTheEnd($kept, $footnotes, $claimedMarkers))
-            ->withLinesOfFootnotes($this->linesOfFootnotes($footnotes));
+            ->withLinesOfFootnotes($this->linesOfFootnotes($footnotes))
+            ->withAddedRemovedTexts($strippedMarkers);
     }
 
     /**
