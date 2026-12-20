@@ -163,6 +163,34 @@ final class PopplerRecorderTest extends TestCase
         self::assertSame(PopplerRecorder::popplerVersion(), $meta['textPoppler']);
     }
 
+    public function testATextAddedLaterRemovesAnOldFailureFromTheMetaFile(): void
+    {
+        $store = new CorpusStore($this->root);
+        mkdir(\dirname($store->metaPath('26.5151.02')), 0700, true);
+        file_put_contents($store->metaPath('26.5151.02'), json_encode(['poppler' => '20.11.0', 'textFailed' => 'pdftotext broke']));
+
+        (new PopplerRecorder(new ProcessRunner(), $store))->recordText('26.5151.02');
+
+        self::assertNull($store->textFailureOf('26.5151.02'));
+        self::assertFileExists($store->textPath('26.5151.02'));
+    }
+
+    public function testATextThatFailsLaterIsNamedInTheMetaFile(): void
+    {
+        $store = new CorpusStore($this->root);
+        mkdir(\dirname($store->metaPath('26.5151.02')), 0700, true);
+        file_put_contents($store->metaPath('26.5151.02'), json_encode(['poppler' => '20.11.0', 'pages' => 2]));
+
+        try {
+            (new PopplerRecorder($this->runnerFailingOn('pdftotext'), $store))->recordText('26.5151.02');
+            self::fail('the failure of pdftotext is thrown');
+        } catch (TextExtractionFailedException $error) {
+            self::assertSame('pdftotext broke', $error->getMessage());
+        }
+
+        self::assertSame('pdftotext broke', $store->textFailureOf('26.5151.02'));
+    }
+
     public function testATextAddedLaterLeavesAMissingOrUnreadableMetaFileAlone(): void
     {
         $store = new CorpusStore($this->root);

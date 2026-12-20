@@ -138,6 +138,32 @@ final class CorpusCommandTest extends TestCase
         self::assertStringContainsString('0 texts added, 0 skipped (too many pages), 1 problems', $output);
     }
 
+    public function testARecordingWhoseTextFailedIsNamedAndAProblem(): void
+    {
+        $this->writeManifest("one\tloc-a\n");
+        $this->recorder->store = new CorpusStore($this->directory . '/store');
+        $this->recorder->textFailureWhenRecorded = 'pdftotext broke';
+
+        [$status, $output] = $this->runCommand(['fetch']);
+
+        self::assertSame(1, $status);
+        self::assertStringContainsString('text failed one pdftotext broke', $output);
+        self::assertStringContainsString('fetch: 1 recorded, 0 texts added, 0 skipped (too many pages), 1 problems', $output);
+    }
+
+    public function testATextThatFailedBeforeIsNotTriedAgain(): void
+    {
+        $this->writeManifest("one\tloc-a\n");
+        $this->writeRecordedLayout('one');
+        file_put_contents($this->directory . '/store/poppler/one/meta.json', json_encode(['textFailed' => 'pdftotext broke']));
+
+        [$status, $output] = $this->runCommand(['fetch']);
+
+        self::assertSame(0, $status, $output);
+        self::assertSame([], $this->recorder->textIds);
+        self::assertStringContainsString('0 texts added', $output);
+    }
+
     public function testFetchAcceptsTheLimitsOfPdftotext(): void
     {
         $this->writeManifest("one\tloc-a\n");

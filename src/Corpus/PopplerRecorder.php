@@ -101,15 +101,25 @@ final class PopplerRecorder implements PdfRecorder
 
     /**
      * Adds the text to a document recorded before and names the poppler version of the text in its `meta.json`
-     * (`textPoppler`, it may differ from the version of the recording); a missing or unreadable meta file is left alone.
+     * (`textPoppler`, it may differ from the version of the recording) and removes a failure named there before. When
+     * pdftotext fails, the failure is named there instead (`textFailed`), so `fetch` does not try it again. A missing or
+     * unreadable meta file is left alone.
      *
      * @throws TextExtractionFailedException when pdftotext fails
      */
     public function recordText(string $id): void
     {
         $this->assertTheProgramsAreInstalled();
-        $this->writeText($id);
-        $this->addTextPopplerVersionToMeta($id);
+
+        try {
+            $this->writeText($id);
+        } catch (TextExtractionFailedException $error) {
+            $this->changeMeta($id, ['textFailed' => $error->getMessage()]);
+
+            throw $error;
+        }
+
+        $this->changeMeta($id, ['textPoppler' => self::popplerVersion(), 'textFailed' => null]);
     }
 
     /**
@@ -160,7 +170,13 @@ final class PopplerRecorder implements PdfRecorder
         $this->store->writeFile($this->store->textPath($id), $text);
     }
 
-    private function addTextPopplerVersionToMeta(string $id): void
+    /**
+     * Sets the given fields of the meta file of a document (a null value removes the field); a missing or unreadable meta
+     * file is left alone.
+     *
+     * @param array<string, mixed> $changes
+     */
+    private function changeMeta(string $id, array $changes): void
     {
         $path = $this->store->metaPath($id);
         $content = is_file($path) ? @file_get_contents($path) : false;
@@ -170,7 +186,7 @@ final class PopplerRecorder implements PdfRecorder
             return;
         }
 
-        $meta['textPoppler'] = self::popplerVersion();
+        $meta = array_filter([...$meta, ...$changes], static fn(mixed $value): bool => $value !== null);
         $this->store->writeFile($path, json_encode($meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
     }
 

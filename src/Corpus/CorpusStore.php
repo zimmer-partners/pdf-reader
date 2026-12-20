@@ -145,6 +145,18 @@ final readonly class CorpusStore
     }
 
     /**
+     * Why pdftotext failed for a document, as its `meta.json` names it (`textFailed`); null when it names no failure or
+     * there is no readable meta file.
+     */
+    public function textFailureOf(string $id): ?string
+    {
+        $meta = json_decode((string) @file_get_contents($this->metaPath($id)), true);
+        $failure = is_array($meta) ? $meta['textFailed'] ?? null : null;
+
+        return is_string($failure) ? $failure : null;
+    }
+
+    /**
      * Writes through a temporary file and renames it: a process that is killed leaves no half file under the final name.
      */
     public function writeFile(string $path, string $content): void

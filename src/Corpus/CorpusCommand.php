@@ -14,7 +14,9 @@ use PdfReader\Poppler\ProcessRunner;
  *   fetch [ID...] [--limit N] [--max-pages N] [--limits FILE]
  *                                                fetch the PDFs and record them (once per document; --limit counts
  *                                                downloads, recordings and added texts; a recorded document without the text of
- *                                                pdftotext gets it; --max-pages is at most 1000; --limits FILE
+ *                                                pdftotext gets it, unless pdftotext failed for it before: its meta.json
+ *                                                names the failure (textFailed), delete that key by hand to try again;
+ *                                                --max-pages is at most 1000; --limits FILE
  *                                                is a JSON object of PopplerLimits values that replace the recorder's defaults;
  *                                                only the limits of pdfinfo, pdftohtml, pdfimages, pdftocairo and pdftotext,
  *                                                the recorder uses no others and names any other field as an error)
@@ -213,12 +215,18 @@ final class CorpusCommand
 
                     $outcome === PdfRecorder::RECORDED ? ++$recorded : ++$skipped;
                     ++$worked;
+                    // A recording writes its text itself; when pdftotext failed, its meta file says why.
+                    $textFailure = $outcome === PdfRecorder::RECORDED ? $store->textFailureOf($entry->id) : null;
 
-                    // A recording writes its text itself.
+                    if ($textFailure !== null) {
+                        $this->say(sprintf("text failed %s %s\n", $entry->id, $textFailure));
+                        ++$problems;
+                    }
+
                     continue;
                 }
 
-                if (is_file($store->layoutPath($entry->id)) && !is_file($store->textPath($entry->id))) {
+                if ($this->needsItsText($store, $entry->id)) {
                     $this->addTextOfARecordedDocument($recorder, $entry->id) ? ++$textsAdded : ++$problems;
                     ++$worked;
                 }
@@ -233,6 +241,12 @@ final class CorpusCommand
         $this->say(sprintf("fetch: %d recorded, %d texts added, %d skipped (too many pages), %d problems; %d documents in the manifest\n", $recorded, $textsAdded, $skipped, $problems, count($manifest->entries())));
 
         return $problems === 0 ? 0 : 1;
+    }
+
+    /** A recorded document without the text of pdftotext, unless pdftotext failed for it before (named in its meta file). */
+    private function needsItsText(CorpusStore $store, string $id): bool
+    {
+        return is_file($store->layoutPath($id)) && !is_file($store->textPath($id)) && $store->textFailureOf($id) === null;
     }
 
     /**

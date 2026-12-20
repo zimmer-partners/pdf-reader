@@ -91,6 +91,19 @@ final class CorpusStoreTest extends TestCase
         self::assertFalse($store->isRecorded('24.5311.02', 60));
     }
 
+    public function testNamesTheFailureOfTheTextOfARecording(): void
+    {
+        $store = new CorpusStore($this->root);
+        $store->makeDirectory($store->recordingDirectory('a'));
+        $store->makeDirectory($store->recordingDirectory('b'));
+        file_put_contents($store->metaPath('a'), json_encode(['pages' => 2, 'textFailed' => 'pdftotext broke']));
+        file_put_contents($store->metaPath('b'), json_encode(['pages' => 2]));
+
+        self::assertSame('pdftotext broke', $store->textFailureOf('a'));
+        self::assertNull($store->textFailureOf('b'));
+        self::assertNull($store->textFailureOf('c'), 'no meta file');
+    }
+
     public function testTellsADocumentIdFromOtherText(): void
     {
         foreach (['26.5151.02', 'contract_1', 'a-b.c', str_repeat('a', 80)] as $id) {

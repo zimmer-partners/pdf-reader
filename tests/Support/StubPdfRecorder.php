@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Support;
 
+use PdfReader\Corpus\CorpusStore;
 use PdfReader\Corpus\PdfRecorder;
 
 /**
@@ -21,9 +22,18 @@ final class StubPdfRecorder implements PdfRecorder
     /** Thrown by recordText when set. */
     public ?\RuntimeException $textFailure = null;
 
+    /** When set with a store, record() names this failure of pdftotext in the meta file, as the real recorder does. */
+    public ?string $textFailureWhenRecorded = null;
+
+    public ?CorpusStore $store = null;
+
     public function record(string $id): string
     {
         $this->recordedIds[] = $id;
+
+        if ($this->textFailureWhenRecorded !== null && $this->store !== null) {
+            $this->store->writeFile($this->store->metaPath($id), (string) json_encode(['textFailed' => $this->textFailureWhenRecorded]));
+        }
 
         return self::RECORDED;
     }
