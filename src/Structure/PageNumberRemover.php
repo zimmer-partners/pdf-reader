@@ -69,7 +69,10 @@ final class PageNumberRemover implements OrderedStage
         $kept = [];
         $removed = [];
         foreach ($draft->items as $position => $item) {
-            $reason = $this->findReasonForRemoving($draft, $item, $markedLines[$position] ?? null, $restKeys, $repeatedLines, $zone);
+            $mark = $markedLines[$position] ?? null;
+            $reason = $mark === null
+                ? $this->findReasonForRemovingAnUnmarkedLine($item, $repeatedLines, $zone)
+                : $this->findReasonForRemovingAMarkedLine($draft, $item, $mark, $restKeys);
 
             if ($reason === null) {
                 $kept[] = $item;
@@ -86,20 +89,24 @@ final class PageNumberRemover implements OrderedStage
     }
 
     /**
-     * Why the item leaves the flow, null when it stays.
+     * Why a line that holds a page number mark leaves the flow, null when it stays.
      *
      * @param array<int, array<string, array<string, true>>> $restKeys
      */
-    private function findReasonForRemoving(StructureDraft $draft, FlowItem $item, ?PageNumberMark $mark, array $restKeys, RepeatedLines $repeatedLines, ZoneOfLine $zone): ?RemovalReason
+    private function findReasonForRemovingAMarkedLine(StructureDraft $draft, FlowItem $item, PageNumberMark $mark, array $restKeys): ?RemovalReason
     {
-        if ($mark !== null) {
-            return match (true) {
-                $this->isOnlyMarks($draft, $item), $this->isMarkTheWholeLine($item, $mark) => RemovalReason::PageNumber,
-                $this->isRemovedWithItsMark($draft, $item, $mark, $restKeys) => RemovalReason::RunningHeaderOrFooter,
-                default => null,
-            };
-        }
+        return match (true) {
+            $this->isOnlyMarks($draft, $item), $this->isMarkTheWholeLine($item, $mark) => RemovalReason::PageNumber,
+            $this->isRemovedWithItsMark($draft, $item, $mark, $restKeys) => RemovalReason::RunningHeaderOrFooter,
+            default => null,
+        };
+    }
 
+    /**
+     * Why an item without a page number mark leaves the flow, null when it stays.
+     */
+    private function findReasonForRemovingAnUnmarkedLine(FlowItem $item, RepeatedLines $repeatedLines, ZoneOfLine $zone): ?RemovalReason
+    {
         if ($zone->isRunningPageNumber($item)) {
             return RemovalReason::PageNumber;
         }
@@ -260,7 +267,7 @@ final class PageNumberRemover implements OrderedStage
     }
 
     /**
-     * The mark covers its line from end to end: the line is the bare page number.
+     * The mark covers its line from end to end: the line is nothing but the fragment of the page number (bare or labelled).
      */
     private function isMarkTheWholeLine(FlowItem $item, PageNumberMark $mark): bool
     {
