@@ -38,6 +38,20 @@ final class StageTraceTest extends TestCase
         self::assertSame(['KeepsTheDraft', 'DropsTheFirstItem', 'KeepsTheDraft#2'], array_column($trace, 'name'));
     }
 
+    public function testAnAnonymousStageIsNamedAnonymous(): void
+    {
+        $stage = new class implements StructureStage {
+            public function apply(StructureDraft $draft): StructureDraft
+            {
+                return $draft;
+            }
+        };
+
+        $trace = StageTrace::run(new StructureDraft([], []), [$stage, $stage]);
+
+        self::assertSame(['anonymous', 'anonymous#2'], array_column($trace, 'name'));
+    }
+
     public function testAStageWithoutApplyIsRefused(): void
     {
         $this->expectException(\InvalidArgumentException::class);

@@ -13,7 +13,7 @@ use PdfReader\Poppler\ProcessRunner;
  *
  *   fetch [ID...] [--limit N] [--max-pages N] [--limits FILE]
  *                                                fetch the PDFs and record them (once per document; --limit counts
- *                                                downloads and recordings; a recorded document without the text of
+ *                                                downloads, recordings and added texts; a recorded document without the text of
  *                                                pdftotext gets it; --max-pages is at most 1000; --limits FILE
  *                                                is a JSON object of PopplerLimits values that replace the recorder's defaults;
  *                                                only the limits of pdfinfo, pdftohtml, pdfimages, pdftocairo and pdftotext,
@@ -200,15 +200,8 @@ final class CorpusCommand
                 }
 
                 if (is_file($store->layoutPath($entry->id)) && !is_file($store->textPath($entry->id))) {
-                    try {
-                        $recorder->recordText($entry->id);
-                    } catch (\RuntimeException $error) {
-                        $this->say(sprintf("%-10s %s %s\n", 'failed', $entry->id, $error->getMessage()));
-                        ++$problems;
-                        continue;
-                    }
-
-                    ++$textsAdded;
+                    $this->addTextOfARecordedDocument($recorder, $entry->id) ? ++$textsAdded : ++$problems;
+                    ++$worked;
                 }
             }
         } finally {
@@ -221,6 +214,24 @@ final class CorpusCommand
         $this->say(sprintf("fetch: %d recorded, %d texts added, %d skipped (too many pages), %d problems; %d documents in the manifest\n", $recorded, $textsAdded, $skipped, $problems, count($manifest->entries())));
 
         return $problems === 0 ? 0 : 1;
+    }
+
+    /**
+     * Adds the text of pdftotext to a document recorded before there was one.
+     *
+     * @return bool false when pdftotext failed (named on the output)
+     */
+    private function addTextOfARecordedDocument(PdfRecorder $recorder, string $id): bool
+    {
+        try {
+            $recorder->recordText($id);
+        } catch (\RuntimeException $error) {
+            $this->say(sprintf("%-10s %s %s\n", 'failed', $id, $error->getMessage()));
+
+            return false;
+        }
+
+        return true;
     }
 
     /**
@@ -261,7 +272,7 @@ final class CorpusCommand
 
     private static function isALimitOfTheRecorder(string $name): bool
     {
-        foreach (['pdfinfo', 'pdftohtml', 'pdfimages', 'pdftocairo', 'pdftotext'] as $program) {
+        foreach (PopplerRecorder::PROGRAMS as $program) {
             if (str_starts_with($name, $program)) {
                 return true;
             }

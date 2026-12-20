@@ -19,12 +19,18 @@ final class StageTrace
 {
     private const NUMBER_SIGN = '#';
 
+    /** The name of a stage of an anonymous class (its class name holds a NUL byte and the path of its file). */
+    private const NAME_OF_AN_ANONYMOUS_STAGE = 'anonymous';
+
+    private const MARK_OF_AN_ANONYMOUS_CLASS = '@anonymous';
+
     /**
      * @param object           $draft  the draft of the layout (StructureDraft::fromLayout of the state)
      * @param iterable<object> $stages objects with apply(draft): draft
      *
      * @return list<array{name: string, words: WordBag}> the bag after every stage, in the order of the chain; the name is
-     *                                                   the short class name of the stage
+     *                                                   the short class name of the stage ('anonymous' for an
+     *                                                   anonymous class)
      *
      * @throws \InvalidArgumentException when a stage has no apply method or does not return a draft
      */
@@ -62,9 +68,13 @@ final class StageTrace
         return $result;
     }
 
-    /** The part of the class name after the last backslash. */
+    /** The part of the class name after the last backslash; an anonymous class is 'anonymous'. */
     private static function shortNameOf(object $stage): string
     {
+        if (str_contains($stage::class, self::MARK_OF_AN_ANONYMOUS_CLASS)) {
+            return self::NAME_OF_AN_ANONYMOUS_STAGE;
+        }
+
         $position = strrpos($stage::class, '\\');
 
         return $position === false ? $stage::class : substr($stage::class, $position + 1);

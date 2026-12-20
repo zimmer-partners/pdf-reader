@@ -12,12 +12,17 @@ use PdfReader\Poppler\ProcessRunner;
  * Runs the poppler programs once for a PDF of the corpus and writes their raw output: the layout (`pdftohtml -xml`), the
  * list of images (`pdfimages -list`), the plain text (`pdftotext`) and the drawing of every page (`pdftocairo -svg`), with the limits per call that
  * the library uses. The layout is written last: a document counts as recorded when it is there. Every git state reads these
- * files with its own readers, so a change of a reader is part of what the comparison shows.
+ * files with its own readers, so a change of a reader is part of what the comparison shows. A failing pdftotext does not
+ * fail the recording: the text is left out and `meta.json` names the failure (`textFailed`), since the text only serves
+ * the word measure.
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 final class PopplerRecorder implements PdfRecorder
 {
+    /** The poppler programs the recorder runs; each must be installed. */
+    public const PROGRAMS = ['pdfinfo', 'pdftohtml', 'pdfimages', 'pdftocairo', 'pdftotext'];
+
     private const LAYOUT_TIMEOUT_SECONDS = 60;
 
     private readonly PopplerLimits $limits;
@@ -42,7 +47,7 @@ final class PopplerRecorder implements PdfRecorder
     /**
      * @return self::RECORDED|self::SKIPPED
      *
-     * @throws TextExtractionFailedException when pdfinfo, pdftohtml, pdfimages or pdftotext fail
+     * @throws TextExtractionFailedException when pdfinfo, pdftohtml or pdfimages fail
      */
     public function record(string $id): string
     {
@@ -79,22 +84,32 @@ final class PopplerRecorder implements PdfRecorder
         }
 
         $this->store->writeFile($this->store->imagesPath($id), $images);
-        $this->recordText($id);
-        $this->writeMeta($id, ['pages' => $pages, 'failedDrawings' => $failedPages, 'limits' => $this->limits->toArray()]);
+        $facts = ['pages' => $pages, 'failedDrawings' => $failedPages, 'limits' => $this->limits->toArray()];
+
+        try {
+            $this->writeText($id);
+        } catch (TextExtractionFailedException $error) {
+            @unlink($this->store->textPath($id));
+            $facts['textFailed'] = $error->getMessage();
+        }
+
+        $this->writeMeta($id, $facts);
         $this->store->writeFile($this->store->layoutPath($id), $layout);
 
         return self::RECORDED;
     }
 
     /**
+     * Adds the text to a document recorded before and names the poppler version of the text in its `meta.json`
+     * (`textPoppler`, it may differ from the version of the recording); a missing or unreadable meta file is left alone.
+     *
      * @throws TextExtractionFailedException when pdftotext fails
      */
     public function recordText(string $id): void
     {
         $this->assertTheProgramsAreInstalled();
-
-        $text = $this->runner->run(['pdftotext', '-enc', 'UTF-8', $this->store->pdfPath($id), '-'], '', $this->limits->pdftotextTimeoutSeconds, $this->limits->pdftotextMaxOutputBytes);
-        $this->store->writeFile($this->store->textPath($id), $text);
+        $this->writeText($id);
+        $this->addTextPopplerVersionToMeta($id);
     }
 
     /**
@@ -109,7 +124,7 @@ final class PopplerRecorder implements PdfRecorder
 
     private function assertTheProgramsAreInstalled(): void
     {
-        foreach (['pdfinfo', 'pdftohtml', 'pdfimages', 'pdftocairo', 'pdftotext'] as $program) {
+        foreach (self::PROGRAMS as $program) {
             $isInstalled = false;
 
             foreach (explode(PATH_SEPARATOR, (string) getenv('PATH')) as $directory) {
@@ -134,6 +149,29 @@ final class PopplerRecorder implements PdfRecorder
         }
 
         return (int) $match[1];
+    }
+
+    /**
+     * @throws TextExtractionFailedException when pdftotext fails
+     */
+    private function writeText(string $id): void
+    {
+        $text = $this->runner->run(['pdftotext', '-enc', 'UTF-8', $this->store->pdfPath($id), '-'], '', $this->limits->pdftotextTimeoutSeconds, $this->limits->pdftotextMaxOutputBytes);
+        $this->store->writeFile($this->store->textPath($id), $text);
+    }
+
+    private function addTextPopplerVersionToMeta(string $id): void
+    {
+        $path = $this->store->metaPath($id);
+        $content = is_file($path) ? @file_get_contents($path) : false;
+        $meta = $content === false ? null : json_decode($content, true);
+
+        if (!is_array($meta) || array_is_list($meta)) {
+            return;
+        }
+
+        $meta['textPoppler'] = self::popplerVersion();
+        $this->store->writeFile($path, json_encode($meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
     }
 
     /**

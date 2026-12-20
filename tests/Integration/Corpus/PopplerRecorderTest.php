@@ -22,7 +22,7 @@ final class PopplerRecorderTest extends TestCase
 
     protected function setUp(): void
     {
-        foreach (['pdfinfo', 'pdftohtml', 'pdfimages', 'pdftocairo'] as $program) {
+        foreach (PopplerRecorder::PROGRAMS as $program) {
             exec('command -v ' . $program . ' 2>/dev/null', $output, $status);
             if ($status !== 0) {
                 self::markTestSkipped($program . ' is not installed');
@@ -92,7 +92,7 @@ final class PopplerRecorderTest extends TestCase
         (new PopplerRecorder($runner, $store, 60, $limits))->record('26.5151.02');
 
         self::assertSame(
-            [['pdfinfo', 11, 1_101], ['pdftohtml', 22, 2_202], ['pdfimages', 33, 3_303], ['pdftocairo', 44, 4_404]],
+            [['pdfinfo', 11, 1_101], ['pdftohtml', 22, 2_202], ['pdfimages', 33, 3_303], ['pdftocairo', 44, 4_404], ['pdftotext', $limits->pdftotextTimeoutSeconds, $limits->pdftotextMaxOutputBytes]],
             $runner->calls,
         );
         $meta = json_decode((string) file_get_contents($store->metaPath('26.5151.02')), true);
@@ -123,5 +123,72 @@ final class PopplerRecorderTest extends TestCase
     public function testNamesThePopplerVersion(): void
     {
         self::assertMatchesRegularExpression('/^\d+\.\d+/', PopplerRecorder::popplerVersion());
+    }
+
+    public function testRecordsThePlainTextWithOneFormFeedPerPage(): void
+    {
+        $store = new CorpusStore($this->root);
+
+        (new PopplerRecorder(new ProcessRunner(), $store))->record('26.5151.02');
+
+        self::assertSame(2, substr_count((string) file_get_contents($store->textPath('26.5151.02')), "\f"));
+    }
+
+    public function testAFailingPdftotextLeavesTheTextOutAndNamesItInTheMetaFile(): void
+    {
+        $store = new CorpusStore($this->root);
+        mkdir(\dirname($store->textPath('26.5151.02')), 0700, true);
+        file_put_contents($store->textPath('26.5151.02'), "stale\f");
+
+        $result = (new PopplerRecorder($this->runnerFailingOn('pdftotext'), $store))->record('26.5151.02');
+
+        self::assertSame(PopplerRecorder::RECORDED, $result);
+        self::assertFileExists($store->layoutPath('26.5151.02'));
+        self::assertFileDoesNotExist($store->textPath('26.5151.02'));
+        $meta = json_decode((string) file_get_contents($store->metaPath('26.5151.02')), true);
+        self::assertSame('pdftotext broke', $meta['textFailed']);
+    }
+
+    public function testATextAddedLaterNamesItsPopplerVersionInTheMetaFile(): void
+    {
+        $store = new CorpusStore($this->root);
+        mkdir(\dirname($store->metaPath('26.5151.02')), 0700, true);
+        file_put_contents($store->metaPath('26.5151.02'), json_encode(['poppler' => '20.11.0', 'pages' => 2]));
+
+        (new PopplerRecorder(new ProcessRunner(), $store))->recordText('26.5151.02');
+
+        $meta = json_decode((string) file_get_contents($store->metaPath('26.5151.02')), true);
+        self::assertSame('20.11.0', $meta['poppler']);
+        self::assertSame(2, $meta['pages']);
+        self::assertSame(PopplerRecorder::popplerVersion(), $meta['textPoppler']);
+    }
+
+    public function testATextAddedLaterLeavesAMissingOrUnreadableMetaFileAlone(): void
+    {
+        $store = new CorpusStore($this->root);
+        $recorder = new PopplerRecorder(new ProcessRunner(), $store);
+
+        $recorder->recordText('26.5151.02');
+        self::assertFileDoesNotExist($store->metaPath('26.5151.02'));
+
+        file_put_contents($store->metaPath('26.5151.02'), 'no json');
+        $recorder->recordText('26.5151.02');
+        self::assertSame('no json', file_get_contents($store->metaPath('26.5151.02')));
+    }
+
+    private function runnerFailingOn(string $failingProgram): ProcessRunner
+    {
+        return new class ($failingProgram) extends ProcessRunner {
+            public function __construct(private readonly string $failingProgram) {}
+
+            public function run(array $command, string $input, int $timeoutSeconds, int $maxOutputBytes): string
+            {
+                if ($command[0] === $this->failingProgram) {
+                    throw new TextExtractionFailedException($this->failingProgram . ' broke');
+                }
+
+                return parent::run($command, $input, $timeoutSeconds, $maxOutputBytes);
+            }
+        };
     }
 }

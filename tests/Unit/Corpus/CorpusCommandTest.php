@@ -161,6 +161,20 @@ final class CorpusCommandTest extends TestCase
         self::assertSame(['one'], $this->recorder->recordedIds, 'two was done before; one download counts as the limit');
     }
 
+    public function testATextAddedCountsTowardTheLimit(): void
+    {
+        $this->writeManifest("one\tloc-a\ntwo\tloc-b\n");
+        $this->writeRecordedLayout('one');
+        file_put_contents($this->directory . '/store/pdf/two.pdf', self::PDF_B);
+        mkdir($this->directory . '/store/poppler/two', 0700, true);
+        file_put_contents($this->directory . '/store/poppler/two/layout.xml', '<pdf2xml/>');
+
+        [, $output] = $this->runCommand(['fetch', '--limit', '1']);
+
+        self::assertSame(['one'], $this->recorder->textIds);
+        self::assertStringContainsString('1 texts added', $output);
+    }
+
     public function testFetchExitsWith1AndNamesADocumentThatCannotBeLoaded(): void
     {
         $this->writeManifest("one\tloc-a\nbroken\tloc-bad\nlost\tloc-unknown\n");
