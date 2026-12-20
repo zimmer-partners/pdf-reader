@@ -41,7 +41,9 @@ on the plain path the whole reflow of the text of pdftotext).\n"
     private const KNOWN_BLUR = "Known blur of the measure: text that the reading drops on purpose (drawn twice, a tab cut off by the page edge, rotated text) shows as lost at `reading`.\n"
         . "pdftotext cuts some words differently, most of which the reconciliation absorbs.\n"
         . "A word that the output holds more often than the PDF's text can hide a loss of the same word elsewhere in the document.\n"
-        . "Page numbers of contents entries are dropped by design and show as lost at `TableOfContentsDetector`.\n";
+        . "Page numbers of contents entries are dropped by design and show as lost at `TableOfContentsDetector`.\n"
+        . "Steps compare whole states word by word, so the numbers of a step are approximate: the same hyphenated word can show as lost in one step and as surplus in the next.\n"
+        . "The form repeated-page-lines needs the page of every block and is always 0 for git states before 4.0.0.\n";
 
     /**
      * @param array<array-key, WordScore> $scores      the measured documents

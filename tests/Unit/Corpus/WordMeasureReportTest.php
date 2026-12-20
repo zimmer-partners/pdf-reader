@@ -144,6 +144,8 @@ final class WordMeasureReportTest extends TestCase
         self::assertStringContainsString('pdftotext cuts some words differently', $output);
         self::assertStringContainsString('can hide a loss of the same word', $output);
         self::assertStringContainsString('TableOfContentsDetector', $output);
+        self::assertStringContainsString('the numbers of a step are approximate', $output);
+        self::assertStringContainsString('repeated-page-lines needs the page of every block and is always 0 for git states before 4.0.0', $output);
     }
 
     public function testAComparisonListsOnlyTheDocumentsThatChangeAndATotal(): void
