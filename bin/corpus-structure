@@ -11,6 +11,14 @@ declare(strict_types=1);
  * page numbers found and the header and footer lines that stay in the text, and `<id>.frames.json` with
  * the text frame of every page and whether header, footer and footnote text stands outside it.
  *
+ * For every document whose plain text of pdftotext is recorded (`text.txt`, see `fetch`) it also writes
+ * `<id>.words.json`, the word measure: the words of pdftotext compared with the state of the layout as it was read
+ * ('reading'), with the draft after every stage of the profile (traced from outside, stage by stage) and with the
+ * finished document ('end'), and the places of the suspicious forms. The path mirrors PdfConverter: the layout when it
+ * and the structured document hold enough text, else the plain text through the state's TextReflower, else no text.
+ * A state that cannot be traced stage by stage (its draft or stages cannot be run from outside) gets 'reading' and
+ * 'end' only and `stagesTraced` false. An error of the measure costs the words file of the document, nothing else.
+ *
  *   php bin/corpus-structure <source root> <corpus directory> <output directory> [--profile CLASS] [--bootstrap FILE]
  *
  * Without options the standard profile of the git state is used. `--profile CLASS` names a class of the project whose
@@ -33,7 +41,11 @@ use PdfReader\Corpus\ColumnJsonFormatter;
 use PdfReader\Corpus\CorpusStore;
 use PdfReader\Corpus\FramesJsonFormatter;
 use PdfReader\Corpus\PagesJsonFormatter;
+use PdfReader\Corpus\StageTrace;
+use PdfReader\Corpus\StateWords;
+use PdfReader\Corpus\SuspiciousForms;
 use PdfReader\Corpus\TableJsonFormatter;
+use PdfReader\Corpus\WordsJsonFormatter;
 use PdfReader\Layout\ColumnAnalysis;
 use PdfReader\Layout\FragmentRows;
 use PdfReader\Layout\PdfImageListReader;
@@ -42,6 +54,7 @@ use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
 use PdfReader\Structure\StructureDraft;
+use PdfReader\Structure\TextReflower;
 
 $usage = "Usage: php bin/corpus-structure <source root> <corpus directory> <output directory> [--profile CLASS] [--bootstrap FILE]\n";
 $options = [];
@@ -85,6 +98,25 @@ require __DIR__ . '/../src/Corpus/TableJsonFormatter.php';
 require __DIR__ . '/../src/Corpus/ColumnJsonFormatter.php';
 require __DIR__ . '/../src/Corpus/PagesJsonFormatter.php';
 require __DIR__ . '/../src/Corpus/FramesJsonFormatter.php';
+// The word measure, in the order of its dependencies (an interface before its classes). These classes use nothing of
+// the state but what they read duck-typed, so they come from this checkout for every state.
+require __DIR__ . '/../src/Completeness/WordSplitter.php';
+require __DIR__ . '/../src/Completeness/WordBag.php';
+require __DIR__ . '/../src/Completeness/WordDifference.php';
+require __DIR__ . '/../src/Completeness/WordComparison.php';
+require __DIR__ . '/../src/Corpus/StateWords.php';
+require __DIR__ . '/../src/Corpus/StageTrace.php';
+require __DIR__ . '/../src/Corpus/SuspiciousForm.php';
+require __DIR__ . '/../src/Corpus/SingleWordParagraphs.php';
+require __DIR__ . '/../src/Corpus/RepeatedPageLines.php';
+require __DIR__ . '/../src/Corpus/LooseAccents.php';
+require __DIR__ . '/../src/Corpus/SpacedLetters.php';
+require __DIR__ . '/../src/Corpus/HyphenEndedHeadings.php';
+require __DIR__ . '/../src/Corpus/SuspiciousForms.php';
+require __DIR__ . '/../src/Corpus/WordsJsonFormatter.php';
+
+/** The least text, without whitespace, that is a document: the same as PdfConverter::MIN_TEXT_CHARACTERS. */
+const MIN_TEXT_CHARACTERS = 20;
 
 if (isset($options['--bootstrap'])) {
     $bootstrap = $sourceRoot . '/' . $options['--bootstrap'];
@@ -127,6 +159,9 @@ foreach ($store->recordedIds() as $id) {
     $columns = null;
     $pages = null;
     $frames = null;
+    $structuredLayout = null;
+    $profile = null;
+    $document = null;
 
     try {
         $layoutXml = (string) file_get_contents($store->layoutPath($id));
@@ -141,7 +176,8 @@ foreach ($store->recordedIds() as $id) {
 
         $standardProfile = Profile::standard();
         $profile = $projectProfile ?? $standardProfile;
-        $document = DocumentStructurer::forProfile($profile)->structure($layout->withImages($images)->withVectorRegions($regions));
+        $structuredLayout = $layout->withImages($images)->withVectorRegions($regions);
+        $document = DocumentStructurer::forProfile($profile)->structure($structuredLayout);
         $lines = [BlockLineFormatter::titleLine($document->title), ...array_map(BlockLineFormatter::line(...), $document->blocks)];
         $tables = TableJsonFormatter::json($document->blocks);
         $columns = $hasColumnAnalysis ? measureColumns($layoutXml) : null;
@@ -151,7 +187,11 @@ foreach ($store->recordedIds() as $id) {
     } catch (\Throwable $error) {
         $tables = null;
         $lines = ['FAILED: ' . $error::class . ': ' . str_replace(["\r", "\n"], ' ', $error->getMessage())];
+        // The plain text path of PdfConverter takes over when the layout cannot be structured: measure that one.
+        $document = null;
     }
+
+    $words = measureWords($store, $id, $structuredLayout, $profile, $document);
 
     file_put_contents($outputDirectory . '/' . $id . '.txt', implode("\n", $lines) . "\n");
 
@@ -169,6 +209,10 @@ foreach ($store->recordedIds() as $id) {
 
     if ($frames !== null) {
         file_put_contents($outputDirectory . '/' . $id . '.frames.json', $frames);
+    }
+
+    if ($words !== null) {
+        file_put_contents($outputDirectory . '/' . $id . '.words.json', $words);
     }
 }
 
@@ -309,4 +353,92 @@ function measureColumns(string $layoutXml): ?string
     } catch (\Throwable) {
         return null;
     }
+}
+
+/**
+ * The word measure of a document, null when the plain text of pdftotext is not recorded (run fetch) or the measure
+ * failed.
+ */
+function measureWords(CorpusStore $store, string $id, ?object $layout, ?object $profile, ?object $document): ?string
+{
+    if (!is_file($store->textPath($id))) {
+        return null;
+    }
+
+    try {
+        return writeWordsOf((string) file_get_contents($store->textPath($id)), $layout, $profile, $document);
+    } catch (\Throwable) {
+        // The measure only looks at the reading: its error costs the words file of the document, not its other files.
+        return null;
+    }
+}
+
+/** The words file of a document on the path PdfConverter takes: the layout, else the plain text, else no text. */
+function writeWordsOf(string $text, ?object $layout, ?object $profile, ?object $document): string
+{
+    $source = StateWords::ofPlainText($text);
+
+    if ($layout !== null && $profile !== null && $document !== null && hasEnoughText(textOfLayout($layout)) && hasEnoughText(textOfDocument($document))) {
+        [$states, $isTraced] = statesOfTheLayoutPath($layout, $profile, $document);
+
+        return WordsJsonFormatter::json('layout', $source, $states, SuspiciousForms::recordsOf($document), $isTraced);
+    }
+
+    if (hasEnoughText($text)) {
+        // The recorded text goes in unchanged, with its form feeds, as PdfConverter passes the text of pdftotext.
+        $plainDocument = (new TextReflower())->reflow($text);
+        $states = [['name' => WordsJsonFormatter::STEP_OF_THE_END, 'words' => StateWords::ofDocument($plainDocument)]];
+
+        return WordsJsonFormatter::json('plain', $source, $states, SuspiciousForms::recordsOf($plainDocument));
+    }
+
+    return WordsJsonFormatter::json('no-text', $source, [], []);
+}
+
+/**
+ * The states of the layout path: the layout as read, the draft after every stage and the document. When the stages
+ * cannot be run from outside (a state without the draft or the stages as this measure expects them), only the first and
+ * the last.
+ *
+ * @return array{list<array{name: string, words: \PdfReader\Completeness\WordBag}>, bool} the states and whether the stages were traced
+ */
+function statesOfTheLayoutPath(object $layout, object $profile, object $document): array
+{
+    $reading = ['name' => WordsJsonFormatter::STEP_OF_READING, 'words' => StateWords::ofLayout($layout)];
+    $end = ['name' => WordsJsonFormatter::STEP_OF_THE_END, 'words' => StateWords::ofDocument($document)];
+    $stages = get_object_vars($profile)['stages'] ?? null;
+
+    if (!is_iterable($stages) || !method_exists(StructureDraft::class, 'fromLayout')) {
+        return [[$reading, $end], false];
+    }
+
+    try {
+        return [[$reading, ...StageTrace::run(StructureDraft::fromLayout($layout), $stages), $end], true];
+    } catch (\Throwable) {
+        // A stage that fails when run from outside costs the steps of the stages, not the end-to-end measure.
+        return [[$reading, $end], false];
+    }
+}
+
+function textOfLayout(object $layout): string
+{
+    $texts = [];
+
+    foreach ($layout->pages as $page) {
+        foreach ($page->lines as $line) {
+            $texts[] = $line->text;
+        }
+    }
+
+    return implode(' ', $texts);
+}
+
+function textOfDocument(object $document): string
+{
+    return implode(' ', array_map(StateWords::textOfBlock(...), $document->blocks));
+}
+
+function hasEnoughText(string $text): bool
+{
+    return mb_strlen((string) preg_replace('/[\s\f]+/u', '', $text)) >= MIN_TEXT_CHARACTERS;
 }

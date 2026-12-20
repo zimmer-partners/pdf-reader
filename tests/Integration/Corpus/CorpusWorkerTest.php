@@ -81,6 +81,81 @@ final class CorpusWorkerTest extends TestCase
         self::assertFileDoesNotExist($this->root . '/out/broken.columns.json');
     }
 
+    public function testWritesTheWordMeasureOfALayoutWithEveryStage(): void
+    {
+        $store = new CorpusStore($this->root . '/store');
+        $store->writeFile($store->layoutPath('fkom'), $this->pageFixture('bs-fkom-budget-2027-p70-p76'));
+        $store->writeFile($store->textPath('fkom'), $this->plainTextOfTheLayout($store->layoutPath('fkom')));
+
+        $this->runWorker($this->root . '/store', $this->root . '/out');
+
+        $words = $this->wordsOf('fkom');
+        $steps = array_column($words['steps'], 'name');
+        self::assertSame(['layout', true], [$words['path'], $words['stagesTraced']]);
+        self::assertSame(['reading', 'PageNumberRemover'], array_slice($steps, 0, 2));
+        self::assertSame('end', $steps[count($steps) - 1]);
+        self::assertGreaterThan(0, $words['onPurpose'], 'the page numbers are dropped on purpose');
+        self::assertSame($words['words'], $words['found'] + $words['joined'] + $words['split'] + $words['lost'] + $words['onPurpose']);
+    }
+
+    public function testMeasuresNoWordsWithoutTheRecordedText(): void
+    {
+        $store = new CorpusStore($this->root . '/store');
+        $store->writeFile($store->layoutPath('23.5123.01'), (string) file_get_contents(self::FIXTURES . '/layout/motion-23.5123.01.xml'));
+
+        $this->runWorker($this->root . '/store', $this->root . '/out');
+
+        self::assertFileExists($this->root . '/out/23.5123.01.txt');
+        self::assertFileDoesNotExist($this->root . '/out/23.5123.01.words.json');
+    }
+
+    public function testMeasuresTheWordsOfThePlainTextPathWhenTheLayoutCannotBeStructured(): void
+    {
+        $store = new CorpusStore($this->root . '/store');
+        $store->writeFile($store->layoutPath('broken'), 'this is no layout');
+        $store->writeFile($store->textPath('broken'), "Der Grosse Rat des Kantons tagt heute.\fUnd morgen wieder im Rathaus.\f");
+
+        $this->runWorker($this->root . '/store', $this->root . '/out');
+
+        $words = $this->wordsOf('broken');
+        self::assertSame(['plain', 12, 0], [$words['path'], $words['words'], $words['lost']]);
+        self::assertSame(['end'], array_column($words['steps'], 'name'));
+    }
+
+    public function testMeasuresNoTextWhenThereIsTooLittle(): void
+    {
+        $store = new CorpusStore($this->root . '/store');
+        $store->writeFile($store->layoutPath('scan'), 'this is no layout');
+        $store->writeFile($store->textPath('scan'), "Seite 1\f");
+
+        $this->runWorker($this->root . '/store', $this->root . '/out');
+
+        $words = $this->wordsOf('scan');
+        self::assertSame(['no-text', 2, 2, []], [$words['path'], $words['words'], $words['lost'], $words['steps']]);
+    }
+
+    /** @return array<string, mixed> */
+    private function wordsOf(string $id): array
+    {
+        $words = json_decode((string) file_get_contents($this->root . '/out/' . $id . '.words.json'), true);
+        self::assertIsArray($words);
+
+        return $words;
+    }
+
+    /** The texts of the lines of a recorded layout, one page per form feed: a stand-in for the output of pdftotext. */
+    private function plainTextOfTheLayout(string $layoutPath): string
+    {
+        $layout = (new \PdfReader\Layout\PopplerXmlLayoutReader())->read((string) file_get_contents($layoutPath));
+        $text = '';
+
+        foreach ($layout->pages as $page) {
+            $text .= implode("\n", array_map(static fn($line): string => $line->text, $page->lines)) . "\f";
+        }
+
+        return $text;
+    }
+
     public function testRefusesAWrongNumberOfArguments(): void
     {
         exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(self::REPOSITORY . '/bin/corpus-structure') . ' one 2>&1', $output, $status);

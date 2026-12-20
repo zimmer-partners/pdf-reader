@@ -52,7 +52,7 @@ final class CorpusRun
         $directory = $this->store->snapshotDirectory($name);
         $this->store->makeDirectory($directory);
 
-        foreach ([...(glob($directory . '/*.txt') ?: []), ...(glob($directory . '/*.tables.json') ?: []), ...(glob($directory . '/*.columns.json') ?: []), ...(glob($directory . '/*.pages.json') ?: []), ...(glob($directory . '/*.frames.json') ?: []), $directory . '/summary.tsv', $directory . '/meta.json'] as $old) {
+        foreach ([...(glob($directory . '/*.txt') ?: []), ...(glob($directory . '/*.tables.json') ?: []), ...(glob($directory . '/*.columns.json') ?: []), ...(glob($directory . '/*.pages.json') ?: []), ...(glob($directory . '/*.frames.json') ?: []), ...(glob($directory . '/*.words.json') ?: []), $directory . '/summary.tsv', $directory . '/meta.json'] as $old) {
             @unlink($old);
         }
 
