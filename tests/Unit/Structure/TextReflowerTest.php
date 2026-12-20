@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Structure;
 
+use PdfReader\Completeness\RemovalReason;
+use PdfReader\Completeness\RemovedText;
 use PdfReader\Tests\Support\Fixtures;
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\TextBlock;
@@ -155,6 +157,60 @@ final class TextReflowerTest extends TestCase
         self::assertSame($title, $reflower->reflow($title . "\nAB-17\nText.")->title);
         self::assertNull($reflower->reflow($title . "\n23.5123.01\nText.")->title);
         self::assertNull($reflower->reflow($title . "\n2024/123 und mehr\nText.")->title);
+    }
+
+    public function testListsThePageNumbersAndRunningLinesItRemovesOnTheirPdfPages(): void
+    {
+        // The sentences differ in a word, not only in the page number: else they would repeat as a running footer.
+        $page = static fn(int $number, string $subject): string => "Bericht des Regierungsrates\nEin ganz gewöhnlicher Satz über {$subject}.\nSeite {$number}";
+        // The second page is empty: the PDF pages of the others are 1, 3 and 4.
+        $text = $page(1, 'Schulen') . self::PAGE_BREAK . self::PAGE_BREAK . $page(3, 'Strassen') . self::PAGE_BREAK . $page(4, 'Parks') . self::PAGE_BREAK;
+
+        $result = (new TextReflower())->reflowWithRemovedTexts($text);
+
+        self::assertEquals((new TextReflower())->reflow($text), $result->document);
+        self::assertSame(['Ein ganz gewöhnlicher Satz über Schulen.', 'Ein ganz gewöhnlicher Satz über Strassen.', 'Ein ganz gewöhnlicher Satz über Parks.'], array_map(static fn(TextBlock $block): string => $block->text, $result->document->blocks));
+        self::assertEquals([
+            new RemovedText(1, 'Seite 1', RemovalReason::PageNumber),
+            new RemovedText(3, 'Seite 3', RemovalReason::PageNumber),
+            new RemovedText(4, 'Seite 4', RemovalReason::PageNumber),
+            new RemovedText(1, 'Bericht des Regierungsrates', RemovalReason::RunningHeaderOrFooter),
+            new RemovedText(3, 'Bericht des Regierungsrates', RemovalReason::RunningHeaderOrFooter),
+            new RemovedText(4, 'Bericht des Regierungsrates', RemovalReason::RunningHeaderOrFooter),
+        ], $result->removedTexts);
+    }
+
+    public function testListsTheDocumentNumberUnderTheTitleButNotTheTitle(): void
+    {
+        $title = 'Motion betreffend Schaffung einer Fachstelle für die Kultur';
+
+        $result = (new TextReflower())->reflowWithRemovedTexts($title . "\n23.5123.01\nText.");
+
+        self::assertSame($title, $result->document->title);
+        self::assertEquals([new RemovedText(1, '23.5123.01', RemovalReason::DocumentNumberUnderTheTitle)], $result->removedTexts);
+    }
+
+    public function testListsTheDocumentNumberOfTheMotionOnItsFirstPage(): void
+    {
+        $removed = (new TextReflower())->reflowWithRemovedTexts(Fixtures::text('motion-23.5123.01.txt'))->removedTexts;
+        $numbers = array_values(array_filter($removed, static fn(RemovedText $entry): bool => $entry->reason === RemovalReason::DocumentNumberUnderTheTitle));
+
+        self::assertEquals([new RemovedText(1, '23.5123.01', RemovalReason::DocumentNumberUnderTheTitle)], $numbers);
+    }
+
+    public function testListsNothingWhenNothingIsRemoved(): void
+    {
+        $result = (new TextReflower())->reflowWithRemovedTexts("Der Satz endet hier." . self::PAGE_BREAK . "Ein neuer Satz beginnt.");
+
+        self::assertSame([], $result->removedTexts);
+    }
+
+    public function testListsNothingForAnEmptyText(): void
+    {
+        $result = (new TextReflower())->reflowWithRemovedTexts(self::PAGE_BREAK);
+
+        self::assertEquals((new TextReflower())->reflow(self::PAGE_BREAK), $result->document);
+        self::assertSame([], $result->removedTexts);
     }
 
     public function testRemovesPageNumbersAtTheStartAndEndOfAPage(): void

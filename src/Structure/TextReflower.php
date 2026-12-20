@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PdfReader\Structure;
 
+use PdfReader\Completeness\RemovalReason;
+use PdfReader\Completeness\RemovedText;
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\Document;
 use PdfReader\Document\TextBlock;
@@ -54,16 +56,33 @@ final class TextReflower
 
     public function reflow(string $rawText): Document
     {
-        $pages = $this->splitIntoPages($rawText);
+        return $this->reflowWithRemovedTexts($rawText)->document;
+    }
+
+    /**
+     * Reflows the text as reflow() does and lists the text it removes on the way, each on its PDF page (the position
+     * of the page in the text of pdftotext, counted from 1, empty pages included).
+     */
+    public function reflowWithRemovedTexts(string $rawText): ReflowedText
+    {
+        [$pages, $pdfPages] = $this->splitIntoPages($rawText);
 
         if ($pages === []) {
-            return new Document(null, []);
+            return new ReflowedText(new Document(null, []), []);
         }
 
-        [$title, $pages] = $this->takeTitleFromTheFirstPage($pages);
-        $pages = $this->removePageNumbers($pages);
-        $pages = $this->removeRunningHeadersAndFooters($pages);
+        [$title, $pages, $removedNumber] = $this->takeTitleFromTheFirstPage($pages, $pdfPages[0]);
+        [$pages, $removedPageNumbers] = $this->removePageNumbers($pages, $pdfPages);
+        [$pages, $removedRunningLines] = $this->removeRunningHeadersAndFooters($pages, $pdfPages);
 
+        return new ReflowedText($this->documentOfPages($title, $pages), [...$removedNumber, ...$removedPageNumbers, ...$removedRunningLines]);
+    }
+
+    /**
+     * @param list<list<string>> $pages
+     */
+    private function documentOfPages(?string $title, array $pages): Document
+    {
         $paragraphs = [];
         foreach ($pages as $lines) {
             $pageParagraphs = $this->paragraphsOfPage($lines);
@@ -84,13 +103,15 @@ final class TextReflower
     }
 
     /**
-     * @return list<list<string>> the trimmed lines of every page that has any text; blank lines stay as ''
+     * @return array{0: list<list<string>>, 1: list<int>} the trimmed lines of every page that has any text (blank
+     *                                                    lines stay as ''), and beside them the PDF page of each
      */
     private function splitIntoPages(string $rawText): array
     {
         $pages = [];
+        $pdfPages = [];
 
-        foreach (explode("\f", str_replace(["\r\n", "\r"], "\n", $rawText)) as $pageText) {
+        foreach (explode("\f", str_replace(["\r\n", "\r"], "\n", $rawText)) as $pageIndex => $pageText) {
             $lines = array_map(static fn(string $line): string => trim($line), explode("\n", $pageText));
 
             while ($lines !== [] && $lines[0] === '') {
@@ -102,22 +123,24 @@ final class TextReflower
 
             if ($lines !== []) {
                 $pages[] = $lines;
+                $pdfPages[] = $pageIndex + 1;
             }
         }
 
-        return $pages;
+        return [$pages, $pdfPages];
     }
 
     /**
      * The first block of the first page is the title when it is followed, with at most one blank line between,
      * by a line that only holds the document number ("Motion betreffend ...", blank, "23.5123.01"). The title
-     * lines and the number line are taken out of the text.
+     * lines and the number line are taken out of the text; the number line is listed as removed (the title lines are
+     * kept as the title of the document).
      *
      * @param list<list<string>> $pages
      *
-     * @return array{0: ?string, 1: list<list<string>>}
+     * @return array{0: ?string, 1: list<list<string>>, 2: list<RemovedText>}
      */
-    private function takeTitleFromTheFirstPage(array $pages): array
+    private function takeTitleFromTheFirstPage(array $pages, int $pdfPage): array
     {
         $lines = $pages[0];
 
@@ -148,24 +171,26 @@ final class TextReflower
         $title = implode(' ', $titleLines);
 
         if ($numberLine === null || count($titleLines) > self::MAX_TITLE_LINES || mb_strlen($title) < self::MIN_TITLE_LENGTH || mb_strlen($title) > self::MAX_TITLE_LENGTH) {
-            return [null, $pages];
+            return [null, $pages, []];
         }
 
-        for ($index = 0; $index <= $numberLine; ++$index) {
-            $lines[$index] = '';
-        }
-        $pages[0] = $lines;
+        $removed = [new RemovedText($pdfPage, $lines[$numberLine], RemovalReason::DocumentNumberUnderTheTitle)];
 
-        return [$title, $pages];
+        $pages[0] = self::withBlankLines($lines, range(0, $numberLine));
+
+        return [$title, $pages, $removed];
     }
 
     /**
      * @param list<list<string>> $pages
+     * @param list<int>          $pdfPages the PDF page of each page
      *
-     * @return list<list<string>>
+     * @return array{0: list<list<string>>, 1: list<RemovedText>}
      */
-    private function removePageNumbers(array $pages): array
+    private function removePageNumbers(array $pages, array $pdfPages): array
     {
+        $removed = [];
+
         foreach ($pages as $pageIndex => $lines) {
             $filled = array_keys(array_filter($lines, static fn(string $line): bool => $line !== ''));
 
@@ -173,16 +198,18 @@ final class TextReflower
                 continue;
             }
 
-            $edges = [$filled[0], $filled[array_key_last($filled)]];
+            $numberEdges = array_values(array_filter(
+                [$filled[0], $filled[array_key_last($filled)]],
+                fn(int $edge): bool => preg_match($this->pageNumberPattern, $lines[$edge]) === 1,
+            ));
+            foreach ($numberEdges as $edge) {
+                $removed[] = new RemovedText($pdfPages[$pageIndex], $lines[$edge], RemovalReason::PageNumber);
+            }
 
-            $pages[$pageIndex] = array_map(
-                fn(string $line, int $index): string => in_array($index, $edges, true) && preg_match($this->pageNumberPattern, $line) === 1 ? '' : $line,
-                $lines,
-                array_keys($lines),
-            );
+            $pages[$pageIndex] = self::withBlankLines($lines, $numberEdges);
         }
 
-        return $pages;
+        return [$pages, $removed];
     }
 
     /**
@@ -190,15 +217,16 @@ final class TextReflower
      * header or footer.
      *
      * @param list<list<string>> $pages
+     * @param list<int>          $pdfPages the PDF page of each page
      *
-     * @return list<list<string>>
+     * @return array{0: list<list<string>>, 1: list<RemovedText>}
      */
-    private function removeRunningHeadersAndFooters(array $pages): array
+    private function removeRunningHeadersAndFooters(array $pages, array $pdfPages): array
     {
         $pageCount = count($pages);
 
         if ($pageCount < 3) {
-            return $pages;
+            return [$pages, []];
         }
 
         $threshold = max(2, (int) ceil($pageCount / 2));
@@ -216,21 +244,42 @@ final class TextReflower
             $closers[$closingKey] = ($closers[$closingKey] ?? 0) + 1;
         }
 
+        $removed = [];
         foreach ($pages as $pageIndex => $lines) {
             $filled = array_keys(array_filter($lines, static fn(string $line): bool => $line !== ''));
             if (count($filled) < 2) {
                 continue;
             }
-            if (($openers[$this->repetitionKey($lines[$filled[0]])] ?? 0) >= $threshold) {
-                $lines[$filled[0]] = '';
+            $opening = $filled[0];
+            $closing = $filled[array_key_last($filled)];
+            $repeatedEdges = array_filter([
+                $opening => ($openers[$this->repetitionKey($lines[$opening])] ?? 0) >= $threshold,
+                $closing => ($closers[$this->repetitionKey($lines[$closing])] ?? 0) >= $threshold,
+            ]);
+            foreach (array_keys($repeatedEdges) as $edge) {
+                if (RemovedText::holdsAVisibleCharacter($lines[$edge])) {
+                    $removed[] = new RemovedText($pdfPages[$pageIndex], $lines[$edge], RemovalReason::RunningHeaderOrFooter);
+                }
             }
-            if (($closers[$this->repetitionKey($lines[$filled[array_key_last($filled)]])] ?? 0) >= $threshold) {
-                $lines[$filled[array_key_last($filled)]] = '';
-            }
-            $pages[$pageIndex] = $lines;
+            $pages[$pageIndex] = self::withBlankLines($lines, array_keys($repeatedEdges));
         }
 
-        return $pages;
+        return [$pages, $removed];
+    }
+
+    /**
+     * @param list<string> $lines
+     * @param list<int>    $indexes the lines to blank
+     *
+     * @return list<string>
+     */
+    private static function withBlankLines(array $lines, array $indexes): array
+    {
+        return array_map(
+            static fn(string $line, int $index): string => in_array($index, $indexes, true) ? '' : $line,
+            $lines,
+            array_keys($lines),
+        );
     }
 
     /**

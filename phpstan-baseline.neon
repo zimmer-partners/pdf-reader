@@ -31,18 +31,6 @@ parameters:
 			path: src/Structure/TableOfContentsDetector.php
 
 		-
-			message: '#^Method PdfReader\\Structure\\TextReflower\:\:removeRunningHeadersAndFooters\(\) should return list\<list\<string\>\> but returns non\-empty\-list\<array\<int\<0, max\>, string\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: src/Structure/TextReflower.php
-
-		-
-			message: '#^Method PdfReader\\Structure\\TextReflower\:\:takeTitleFromTheFirstPage\(\) should return array\{string\|null, list\<list\<string\>\>\} but returns array\{non\-falsy\-string, non\-empty\-list\<array\<int\<0, max\>, string\>\>\}\.$#'
-			identifier: return.type
-			count: 1
-			path: src/Structure/TextReflower.php
-
-		-
 			message: '#^Strict comparison using \!\=\= between null and null will always evaluate to false\.$#'
 			identifier: notIdentical.alwaysFalse
 			count: 1
