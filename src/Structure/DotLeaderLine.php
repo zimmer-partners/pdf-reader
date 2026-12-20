@@ -12,7 +12,7 @@ namespace PdfReader\Structure;
  */
 final class DotLeaderLine
 {
-    private const LEADER_AND_PAGE_PATTERN = '/\s*\.{2,}\s*\d{1,4}\s*$/u';
+    private const LEADER_AND_PAGE_PATTERN = '/\s*\.{2,}\s*(?<page>\d{1,4})\s*$/u';
 
     public static function isEntry(string $text): bool
     {
@@ -22,5 +22,13 @@ final class DotLeaderLine
     public static function withoutLeaderAndPage(string $text): string
     {
         return trim((string) preg_replace(self::LEADER_AND_PAGE_PATTERN, '', $text));
+    }
+
+    /**
+     * The page number behind the leader, null for a line that is no entry.
+     */
+    public static function pageNumberOf(string $text): ?string
+    {
+        return preg_match(self::LEADER_AND_PAGE_PATTERN, $text, $match) === 1 ? $match['page'] : null;
     }
 }

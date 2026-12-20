@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PdfReader\Structure;
 
+use PdfReader\Completeness\RemovalReason;
+use PdfReader\Completeness\RemovedText;
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\TextBlock;
 use PdfReader\Document\TocEntry;
@@ -69,6 +71,7 @@ final class TableOfContentsDetector implements OrderedStage
         $count = count($draft->items);
         $runEnds = $this->printedContents->findRuns($draft->items);
         $position = 0;
+        $removed = [];
 
         while ($position < $count) {
             if (!isset($runEnds[$position])) {
@@ -79,10 +82,33 @@ final class TableOfContentsDetector implements OrderedStage
 
             $run = array_slice($draft->items, $position, $runEnds[$position] - $position);
             $items[] = $this->blockOf($run, $this->takeTitle($items), $anchorsByKey, $anchorsByNumber);
+            array_push($removed, ...$this->listPageNumbersOfEntries($run));
             $position = $runEnds[$position];
         }
 
-        return $draft->withItems($items);
+        return $draft->withItems($items)->withAddedRemovedTexts($removed);
+    }
+
+    /**
+     * The page numbers behind the leaders of the entry lines of a run: the block keeps the titles only.
+     *
+     * @param list<FlowItem> $run
+     *
+     * @return list<RemovedText>
+     */
+    private function listPageNumbersOfEntries(array $run): array
+    {
+        $pageNumbers = [];
+
+        foreach ($run as $item) {
+            $pageNumber = $this->printedContents->isEntry($item) ? DotLeaderLine::pageNumberOf($item->line->text ?? '') : null;
+
+            if ($pageNumber !== null) {
+                $pageNumbers[] = new RemovedText($item->pageIndex + 1, $pageNumber, RemovalReason::ContentsPageNumber);
+            }
+        }
+
+        return $pageNumbers;
     }
 
     /**

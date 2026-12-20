@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PdfReader\Structure;
 
+use PdfReader\Completeness\RemovalReason;
+use PdfReader\Completeness\RemovedText;
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\CellAlignment;
 use PdfReader\Document\TableCell;
@@ -137,7 +139,30 @@ final class VectorFigureStage implements OrderedStage
             }
         }
 
-        return $draft->withItems(GraphicHintJoiner::join($kept))->withGraphicsWithoutText($withoutText);
+        return $draft->withItems(GraphicHintJoiner::join($kept))->withGraphicsWithoutText($withoutText)->withAddedRemovedTexts($this->listRemovedTexts($items, $removed));
+    }
+
+    /**
+     * The texts of the items that leave the flow, in the order of the flow.
+     *
+     * @param list<FlowItem>   $items
+     * @param array<int, true> $removed positions of the items that leave the flow
+     *
+     * @return list<RemovedText>
+     */
+    private function listRemovedTexts(array $items, array $removed): array
+    {
+        $removedTexts = [];
+
+        foreach ($items as $position => $item) {
+            $removedText = isset($removed[$position]) ? RemovedFlowItem::of($item, RemovalReason::TextOfAGraphic) : null;
+
+            if ($removedText !== null) {
+                $removedTexts[] = $removedText;
+            }
+        }
+
+        return $removedTexts;
     }
 
     /**

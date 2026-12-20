@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Structure;
 
+use PdfReader\Completeness\RemovedText;
 use PdfReader\Tests\Support\LayoutBuilder;
 use PdfReader\Document\BlockKind;
 use PdfReader\Layout\LayoutLine;
@@ -227,6 +228,34 @@ final class TableOfContentsDetectorTest extends TestCase
 
         self::assertCount(3, $result->items);
         self::assertNull($result->items[0]->block);
+    }
+
+    public function testListsThePageNumberOfEveryEntryLineOnThePageOfItsLine(): void
+    {
+        $draft = new StructureDraft([
+            $this->entry('Einleitung', 1, 1000.0, 94.0, 1),
+            $this->entry('Hintergrund', 2, 1030.0, 94.0, 1),
+            FlowItem::ofLine(new LayoutLine('2. Anzug Jo Vergeat und Konsorten betreffend', 11.0, false, 100.0, 94.0, 807.0, 15.0), 2, 1262.0),
+            $this->entry('Erdbebenübungen Basel-Stadt', 13, 120.0, 128.0, 2),
+            $this->entry('Anhang', 14, 140.0, 94.0, 2),
+        ], []);
+
+        $removed = (new TableOfContentsDetector())->apply($draft)->removedTexts;
+
+        self::assertSame(
+            ['2 contents-page-number 1', '2 contents-page-number 2', '3 contents-page-number 13', '3 contents-page-number 14'],
+            array_map(static fn(RemovedText $text): string => $text->pdfPage . ' ' . $text->reason->value . ' ' . $text->text, $removed),
+        );
+    }
+
+    public function testListsNothingWhenNoTableOfContentsIsFound(): void
+    {
+        $draft = new StructureDraft([
+            $this->entry('Einleitung', 1, 100.0, 94.0),
+            $this->entry('Hintergrund', 2, 120.0, 94.0),
+        ], []);
+
+        self::assertSame([], (new TableOfContentsDetector())->apply($draft)->removedTexts);
     }
 
     private function entry(string $title, int $page, float $top, float $left, int $pageIndex = 1): FlowItem

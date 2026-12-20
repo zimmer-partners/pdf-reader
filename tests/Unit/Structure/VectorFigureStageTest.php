@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Structure;
 
+use PdfReader\Completeness\RemovedText;
 use PdfReader\Tests\Support\LayoutBuilder;
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\CellAlignment;
@@ -334,6 +335,41 @@ final class VectorFigureStageTest extends TestCase
         self::assertSame($draft, (new VectorFigureStage())->apply($draft));
     }
 
+    public function testListsTheLabelsAndAFalseTableOfAGraphicInTheOrderOfTheFlow(): void
+    {
+        $result = $this->apply([
+            $this->lineItem(LayoutBuilder::line('Das Projekt wird so organisiert:', 400.0)),
+            $this->lineItem($this->label('Lenkungsausschuss', 457.0, 452.0)),
+            $this->tableItem(new FlowBounds(668.0, 309.0, 700.0, 663.0)),
+            $this->lineItem($this->label('Szenografie', 707.0, 188.0)),
+            $this->lineItem(LayoutBuilder::line('5. Termine', 854.0, bold: true)),
+        ], [$this->region(445.0, 165.0, 804.0, 682.0)]);
+
+        self::assertSame(
+            ['1 text-of-a-graphic Lenkungsausschuss', '1 text-of-a-graphic Phasen von Entwurfsplanung Januar 2026', '1 text-of-a-graphic Szenografie'],
+            $this->removedTexts($result),
+        );
+    }
+
+    public function testListsTheLabelsOnARasterImage(): void
+    {
+        $result = $this->apply([
+            $this->lineItem(LayoutBuilder::line('Im Zuge der Entwicklung des Quartiers von', 400.0), 2),
+            $this->lineItem($this->label('Neue Wohnwelt', 457.0, 452.0), 2),
+            $this->lineItem($this->label('Schulen', 560.0, 600.0), 2),
+            $this->lineItem(LayoutBuilder::line('Analyse der markanten Quartierstrukturen', 820.0), 2),
+        ], [$this->region(445.0, 165.0, 804.0, 682.0, 2, rasterOnly: true)]);
+
+        self::assertSame(['3 text-of-a-graphic Neue Wohnwelt', '3 text-of-a-graphic Schulen'], $this->removedTexts($result));
+    }
+
+    public function testListsNothingForAGraphicWithoutText(): void
+    {
+        $result = $this->apply([$this->lineItem(LayoutBuilder::line('Text neben dem Bild', 300.0))], [$this->region(445.0, 165.0, 804.0, 682.0)]);
+
+        self::assertSame([], $result->removedTexts);
+    }
+
     /**
      * @param list<FlowItem>     $items
      * @param list<VectorRegion> $regions
@@ -378,5 +414,13 @@ final class VectorFigureStageTest extends TestCase
             $item->block?->kind === BlockKind::GraphicHint => sprintf('graphic %d ×%d', $item->block->pdfPage, $item->block->count),
             default => $item->block?->kind->value ?? '',
         }, $draft->items);
+    }
+
+    /**
+     * @return list<string> "<page> <reason> <text>" of every entry of the list of removed text
+     */
+    private function removedTexts(StructureDraft $draft): array
+    {
+        return array_map(static fn(RemovedText $removed): string => $removed->pdfPage . ' ' . $removed->reason->value . ' ' . $removed->text, $draft->removedTexts);
     }
 }

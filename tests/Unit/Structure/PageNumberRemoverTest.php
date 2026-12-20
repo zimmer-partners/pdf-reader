@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Structure;
 
+use PdfReader\Completeness\RemovedText;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\PageNumberMark;
 use PdfReader\Layout\PageNumbers;
@@ -251,6 +252,61 @@ final class PageNumberRemoverTest extends TestCase
         self::assertContains('Regierungsrat des Kantons Basel-Stadt', $this->texts($this->remove($pages, frameTop: null)));
     }
 
+    public function testListsTheLinesOfMarkedPageNumbersAsPageNumbers(): void
+    {
+        $pages = [];
+        foreach ([1, 2] as $number) {
+            $pages[] = [[...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), $this->bare((string) $number, self::FOOT)], $this->numbers($number, [$this->mark($number, self::FOOT, 94.0, 110.0)])];
+        }
+
+        self::assertSame(['1 page-number 1', '2 page-number 2'], $this->removedTexts($this->remove($pages)));
+    }
+
+    public function testListsALineOfMarksOnlyAsAPageNumber(): void
+    {
+        $footer = LayoutBuilder::lineWithRuns([['10', 94.0, 110.0], ['11', 900.0, 916.0]], self::FOOT, height: 13.0);
+        $numbers = new PageNumbers([$this->mark(10, self::FOOT, 94.0, 110.0), $this->mark(11, self::FOOT, 900.0, 916.0)], [10, 11], 0, [], 600.0);
+
+        self::assertSame(['1 page-number 10 11'], $this->removedTexts($this->remove([[[...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), $footer], $numbers]])));
+    }
+
+    public function testListsALoneNumberThatTheTextFrameFoundAsAPageNumber(): void
+    {
+        $pages = [LayoutBuilder::page([...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), $this->bare('2', 1201.0)])];
+        $marks = [[new RunningRowMark(1201.0, 1214.0, \PdfReader\Layout\FrameEdge::Bottom, true)]];
+        $layout = new PdfLayout($pages, textFrames: TextFrames::ofPages([null], [], $marks));
+
+        self::assertSame(['1 page-number 2'], $this->removedTexts((new PageNumberRemover())->apply(StructureDraft::fromLayout($layout))));
+    }
+
+    public function testListsARunningHeaderWithItsNumberAndAFooterNoteAsRunningHeaderOrFooter(): void
+    {
+        $header = $this->removedTexts($this->remove($this->headerPages(['Positionen', 'Positionen', 'Positionen'])));
+        $footer = LayoutBuilder::lineWithRuns([['Publiziert am 3. Mai', 94.0, 500.0], ['Seite 1/8', 700.0, 760.0]], self::FOOT, height: 13.0);
+        $note = $this->removedTexts($this->remove([[[...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), $footer], $this->numbers(1, [$this->mark(1, self::FOOT, 700.0, 760.0, labelled: true)])]]));
+
+        self::assertSame(['1 running-header-or-footer Positionen 301', '2 running-header-or-footer Positionen 302', '3 running-header-or-footer Positionen 303'], $header);
+        self::assertSame(['1 running-header-or-footer Publiziert am 3. Mai Seite 1/8'], $note);
+    }
+
+    public function testListsALineThatRepeatsInTheZoneAsRunningHeaderOrFooter(): void
+    {
+        $pages = [];
+        foreach ([true, true, true, false] as $hasHeader) {
+            $lines = $hasHeader ? [LayoutBuilder::line('Regierungsrat', 75.0, bold: true)] : [];
+            $pages[] = [[...$lines, ...LayoutBuilder::bodyLines(['Fliesstext hier'], 300.0)], new PageNumbers()];
+        }
+
+        self::assertSame(['1 running-header-or-footer Regierungsrat', '2 running-header-or-footer Regierungsrat', '3 running-header-or-footer Regierungsrat'], $this->removedTexts($this->remove($pages)));
+    }
+
+    public function testListsNothingWhenNothingIsRemoved(): void
+    {
+        $pages = [[[...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), $this->bare('7', self::FOOT)], new PageNumbers([], [2], 0)]];
+
+        self::assertSame([], $this->remove($pages)->removedTexts);
+    }
+
     /**
      * @param list<string> $titles
      *
@@ -304,5 +360,13 @@ final class PageNumberRemoverTest extends TestCase
     private function texts(StructureDraft $draft): array
     {
         return array_map(static fn($item): string => $item->line?->text ?? '', $draft->items);
+    }
+
+    /**
+     * @return list<string> "<page> <reason> <text>" of every entry of the list of removed text
+     */
+    private function removedTexts(StructureDraft $draft): array
+    {
+        return array_map(static fn(RemovedText $removed): string => $removed->pdfPage . ' ' . $removed->reason->value . ' ' . $removed->text, $draft->removedTexts);
     }
 }

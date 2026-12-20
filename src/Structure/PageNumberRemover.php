@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader\Structure;
 
+use PdfReader\Completeness\RemovalReason;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\PageNumberMark;
 use PdfReader\Layout\PageNumberZone;
@@ -66,25 +67,48 @@ final class PageNumberRemover implements OrderedStage
         $zone = ZoneOfLine::of($draft);
 
         $kept = [];
+        $removed = [];
         foreach ($draft->items as $position => $item) {
-            if (isset($markedLines[$position]) && $this->isOnlyMarks($draft, $item)) {
+            $reason = $this->findReasonForRemoving($draft, $item, $markedLines[$position] ?? null, $restKeys, $repeatedLines, $zone);
+
+            if ($reason === null) {
+                $kept[] = $item;
                 continue;
             }
 
-            if (isset($markedLines[$position])) {
-                if ($this->isRemovedWithItsMark($draft, $item, $markedLines[$position], $restKeys)) {
-                    continue;
-                }
-            } elseif ($zone->isRunningPageNumber($item)) {
-                continue;
-            } elseif ($item->line !== null && $zone->contains($item) && $repeatedLines->includes($item->line->text) && (!$this->carriesBareNumber($item->line) || $repeatedLines->includesExactly($item->line->text))) {
-                continue;
+            $entry = RemovedFlowItem::of($item, $reason);
+            if ($entry !== null) {
+                $removed[] = $entry;
             }
-
-            $kept[] = $item;
         }
 
-        return $draft->withItems($kept);
+        return $draft->withItems($kept)->withAddedRemovedTexts($removed);
+    }
+
+    /**
+     * Why the item leaves the flow, null when it stays.
+     *
+     * @param array<int, array<string, array<string, true>>> $restKeys
+     */
+    private function findReasonForRemoving(StructureDraft $draft, FlowItem $item, ?PageNumberMark $mark, array $restKeys, RepeatedLines $repeatedLines, ZoneOfLine $zone): ?RemovalReason
+    {
+        if ($mark !== null) {
+            return match (true) {
+                $this->isOnlyMarks($draft, $item), $this->isMarkTheWholeLine($item, $mark) => RemovalReason::PageNumber,
+                $this->isRemovedWithItsMark($draft, $item, $mark, $restKeys) => RemovalReason::RunningHeaderOrFooter,
+                default => null,
+            };
+        }
+
+        if ($zone->isRunningPageNumber($item)) {
+            return RemovalReason::PageNumber;
+        }
+
+        $line = $item->line;
+        $isRepeatedInTheZone = $line !== null && $zone->contains($item) && $repeatedLines->includes($line->text)
+            && (!$this->carriesBareNumber($line) || $repeatedLines->includesExactly($line->text));
+
+        return $isRepeatedInTheZone ? RemovalReason::RunningHeaderOrFooter : null;
     }
 
     /**
@@ -222,9 +246,7 @@ final class PageNumberRemover implements OrderedStage
             return false;
         }
 
-        $isBare = $mark->left <= $line->left + self::POSITION_TOLERANCE_PX && $mark->right >= $line->right - self::POSITION_TOLERANCE_PX;
-
-        if ($isBare) {
+        if ($this->isMarkTheWholeLine($item, $mark)) {
             return true;
         }
 
@@ -235,6 +257,16 @@ final class PageNumberRemover implements OrderedStage
         }
 
         return $this->isRunningHeader($draft, $item, $mark, $restKeys);
+    }
+
+    /**
+     * The mark covers its line from end to end: the line is the bare page number.
+     */
+    private function isMarkTheWholeLine(FlowItem $item, PageNumberMark $mark): bool
+    {
+        $line = $item->line;
+
+        return $line !== null && $mark->left <= $line->left + self::POSITION_TOLERANCE_PX && $mark->right >= $line->right - self::POSITION_TOLERANCE_PX;
     }
 
     /**
