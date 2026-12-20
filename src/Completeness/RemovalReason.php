@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Completeness;
+
+/**
+ * Why the reading left a text out. A reason is either a rightful removal (the text does not belong to the reading text:
+ * page furniture, a second copy, text nobody sees) or a loss with a known reason (a reader misses the text; it is
+ * dropped on purpose today because the library cannot read it well).
+ *
+ * @internal Part of the list of removed text, not part of the public API.
+ */
+enum RemovalReason: string
+{
+    /** A text drawn a second time on the same spot (a shadow, a heavier look): the second copy. */
+    case DrawnTwice = 'drawn-twice';
+    /** A text whose characters were written twice ("ZZwwiisscchheenn"), as it was drawn; the reading writes it once. */
+    case WrittenTwice = 'written-twice';
+    /** A text that lies outside the page. */
+    case OutsideThePage = 'outside-the-page';
+    /** A chapter tab at the outer edge of the page that the edge cuts off. */
+    case TabCutByThePageEdge = 'tab-cut-by-the-page-edge';
+    /** Rotated text (letters about one pixel wide). */
+    case Rotated = 'rotated';
+    /** Text of at most 5 px height. */
+    case UnreadablySmall = 'unreadably-small';
+    /** A page number. */
+    case PageNumber = 'page-number';
+    /** A running header or footer, with or without its page number. */
+    case RunningHeaderOrFooter = 'running-header-or-footer';
+    /** The page number behind an entry of a printed table of contents. */
+    case ContentsPageNumber = 'contents-page-number';
+    /** A label inside a detected graphic. */
+    case TextOfAGraphic = 'text-of-a-graphic';
+    /** The number of the document under its title on the first page of the plain text path ("23.5123.01"). */
+    case DocumentNumberUnderTheTitle = 'document-number-under-the-title';
+
+    /** Whether a reader misses the text (a loss with a reason) rather than the text not belonging to the reading. */
+    public function isLoss(): bool
+    {
+        return match ($this) {
+            self::Rotated, self::UnreadablySmall, self::TextOfAGraphic => true,
+            default => false,
+        };
+    }
+}
