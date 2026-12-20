@@ -53,6 +53,15 @@ on the plain path the whole reflow of the text of pdftotext).\n"
         . "The form repeated-page-lines needs the page of every block and is always 0 for git states before 4.0.0.\n";
 
     /**
+     * The one line that `run` prints before the worker starts when the word measure cannot work, null when it can. The
+     * worker runs with the same PHP, so the extensions of this process are those of the worker.
+     */
+    public static function noticeOfAMissingExtension(bool $isIntlLoaded): ?string
+    {
+        return $isIntlLoaded ? null : "word measure skipped: the PHP extension intl is missing (every words file of this run names that error)\n";
+    }
+
+    /**
      * @param array<array-key, WordScore> $scores      the measured documents
      * @param array<string, self::NO_*>   $notMeasured documents of the snapshot without a word measure => why
      * @param list<string>                $unavailable documents of the manifest that are not recorded

@@ -84,6 +84,12 @@ final class WordMeasureReportTest extends TestCase
         self::assertMatchesRegularExpression('/^total \(2\).*VectorFigureStage 5\s/m', $output);
     }
 
+    public function testAMissingIntlExtensionIsNamedOnceAndALoadedOneNotAtAll(): void
+    {
+        self::assertSame("word measure skipped: the PHP extension intl is missing (every words file of this run names that error)\n", WordMeasureReport::noticeOfAMissingExtension(false));
+        self::assertNull(WordMeasureReport::noticeOfAMissingExtension(true));
+    }
+
     public function testTheLegendSaysWhenThePlainPathIsTaken(): void
     {
         $output = (new WordMeasureReport())->render(['a' => $this->score('a')], [], DocumentCatalogue::none(), []);

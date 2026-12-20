@@ -368,6 +368,7 @@ final class CorpusCommand
         $base = $arguments->words[0] ?? $sources->latestTag();
         $head = $arguments->words[1] ?? 'HEAD';
 
+        $this->say(WordMeasureReport::noticeOfAMissingExtension(extension_loaded('intl')) ?? '');
         $this->say(sprintf("structuring the corpus with %s and %s ...\n", $base, $head));
         $baseName = $run->snapshot($base);
         $headName = $run->snapshot($head);

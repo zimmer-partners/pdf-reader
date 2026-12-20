@@ -17,7 +17,8 @@
         "bin/corpus"
     ],
     "suggest": {
-        "ext-curl": "Needed by the URL loader of the corpus tool"
+        "ext-curl": "Needed by the URL loader of the corpus tool",
+        "ext-intl": "Needed by the word measure of the corpus tool"
     },
     "autoload": {
         "psr-4": {
