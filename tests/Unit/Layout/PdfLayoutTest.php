@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Layout;
 
+use PdfReader\Completeness\RemovalReason;
+use PdfReader\Completeness\RemovedText;
 use PdfReader\Layout\LayoutPage;
 use PdfReader\Layout\PageNumberingScheme;
 use PdfReader\Layout\PdfImage;
@@ -97,5 +99,13 @@ final class PdfLayoutTest extends TestCase
         self::assertSame([$region], $both->vectorRegions);
         self::assertSame([$image], $both->images);
         self::assertSame([$image], $layout->withImages([$image])->withVectorRegions([$region])->images);
+    }
+
+    public function testKeepsTheRemovedTextsThroughImagesAndVectorRegions(): void
+    {
+        $removed = [new RemovedText(1, 'Seite 1', RemovalReason::PageNumber)];
+        $layout = new PdfLayout([new LayoutPage(800.0, [], 600.0)], removedTexts: $removed);
+
+        self::assertSame($removed, $layout->withImages([])->withVectorRegions([])->removedTexts);
     }
 }

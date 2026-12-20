@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PdfReader\Layout;
 
+use PdfReader\Completeness\RemovedText;
+
 /**
  * What poppler tells about a PDF: the lines of every page and the bookmarks (pdftohtml), the images (pdfimages) and the
  * areas of vector graphics (pdftocairo), the last two added with withImages() and withVectorRegions() because they come
@@ -22,9 +24,10 @@ final readonly class PdfLayout
      * @param list<PdfImage>     $images
      * @param list<VectorRegion> $vectorRegions
      * @param list<list<Region>> $columnRegions by page index; empty for a layout without column analysis (built by hand)
+     * @param list<RemovedText>  $removedTexts the texts the reader left out, in reading order of the pages
      *
-     * @internal the parameters and the properties $pageNumberingScheme, $textFrames, $columnRegions and
-     *           $ruledLinesShortfall expose @internal types: they are not covered by semantic versioning
+     * @internal the parameters and the properties $pageNumberingScheme, $textFrames, $columnRegions,
+     *           $ruledLinesShortfall and $removedTexts expose @internal types: they are not covered by semantic versioning
      */
     public function __construct(
         public array $pages,
@@ -35,6 +38,7 @@ final readonly class PdfLayout
         public ?TextFrames $textFrames = null,
         public array $columnRegions = [],
         public ?RulesShortfall $ruledLinesShortfall = null,
+        public array $removedTexts = [],
     ) {}
 
     /**
@@ -42,7 +46,7 @@ final readonly class PdfLayout
      */
     public function withImages(array $images): self
     {
-        return new self($this->pages, $this->outline, $images, $this->vectorRegions, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->ruledLinesShortfall);
+        return new self($this->pages, $this->outline, $images, $this->vectorRegions, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->ruledLinesShortfall, $this->removedTexts);
     }
 
     /**
@@ -60,6 +64,6 @@ final readonly class PdfLayout
                 && abs($region->pageHeight - $page->height) <= PageRules::MAX_SHARE_OF_HEIGHT_DIFFERENCE_TO_THE_TEXT * $page->height;
         }));
 
-        return new self($this->pages, $this->outline, $this->images, $matching, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->ruledLinesShortfall);
+        return new self($this->pages, $this->outline, $this->images, $matching, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->ruledLinesShortfall, $this->removedTexts);
     }
 }

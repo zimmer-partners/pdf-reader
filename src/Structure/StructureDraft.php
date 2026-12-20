@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader\Structure;
 
+use PdfReader\Completeness\RemovedText;
 use PdfReader\Layout\OutlineEntry;
 use PdfReader\Layout\LayoutPage;
 use PdfReader\Layout\PageNumberingScheme;
@@ -22,7 +23,8 @@ use PdfReader\Layout\VectorRegion;
  * the layout (null for a layout that was built by hand) is there for the stages that remove page numbers; the column regions
  * of the layout (empty for a layout that was built by hand) are there for the stages that read tables of text cells. The
  * lines that those tables, the explaining lists and the footnotes took are kept: they still tell how the page is set, which
- * ParagraphBuilder measures.
+ * ParagraphBuilder measures. The texts that the reader and the stages left out are listed with their reason (RemovedText);
+ * a stage that drops text adds its entries.
  */
 final readonly class StructureDraft
 {
@@ -37,9 +39,11 @@ final readonly class StructureDraft
      * @param list<FlowItem>     $linesOfTextCellTables the line items that the tables of text cells replaced, in flow order
      * @param list<FlowItem>     $linesOfExplainingLists the line items that explaining lists replaced, in flow order
      * @param list<FlowItem>     $linesOfFootnotes the line items of the notes that FootnoteExtractor took (the first line and the continuation lines), in flow order
+     * @param list<RemovedText>  $removedTexts the texts the reader and the stages left out, in the order they were left out
      *
      * @internal the parameters and the properties $pageNumberingScheme, $textFrames and $columnRegions expose an @internal
-     *           type, and $linesOfTextCellTables, $linesOfExplainingLists and $linesOfFootnotes serve one stage: they are not covered by semantic versioning
+     *           type, and $linesOfTextCellTables, $linesOfExplainingLists and $linesOfFootnotes serve one stage, and $removedTexts
+     *           exposes an @internal type: they are not covered by semantic versioning
      */
     public function __construct(
         public array $items,
@@ -56,6 +60,7 @@ final readonly class StructureDraft
         public array $linesOfTextCellTables = [],
         public array $linesOfExplainingLists = [],
         public array $linesOfFootnotes = [],
+        public array $removedTexts = [],
     ) {}
 
     public static function fromLayout(PdfLayout $layout): self
@@ -72,7 +77,7 @@ final readonly class StructureDraft
 
         $pageSizes = array_map(static fn(LayoutPage $page): PageSize => $page->size(), $layout->pages);
 
-        return new self($items, $layout->outline, null, count($layout->pages), $layout->images, $pageSizes, $layout->vectorRegions, [], $layout->pageNumberingScheme, $layout->textFrames, $layout->columnRegions);
+        return new self($items, $layout->outline, null, count($layout->pages), $layout->images, $pageSizes, $layout->vectorRegions, [], $layout->pageNumberingScheme, $layout->textFrames, $layout->columnRegions, [], [], [], $layout->removedTexts);
     }
 
     /**
@@ -80,12 +85,12 @@ final readonly class StructureDraft
      */
     public function withItems(array $items): self
     {
-        return new self(array_values($items), $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->linesOfTextCellTables, $this->linesOfExplainingLists, $this->linesOfFootnotes);
+        return new self(array_values($items), $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->linesOfTextCellTables, $this->linesOfExplainingLists, $this->linesOfFootnotes, $this->removedTexts);
     }
 
     public function withTitle(?string $title): self
     {
-        return new self($this->items, $this->outline, $title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->linesOfTextCellTables, $this->linesOfExplainingLists, $this->linesOfFootnotes);
+        return new self($this->items, $this->outline, $title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->linesOfTextCellTables, $this->linesOfExplainingLists, $this->linesOfFootnotes, $this->removedTexts);
     }
 
     /**
@@ -95,7 +100,7 @@ final readonly class StructureDraft
      */
     public function withLinesOfTextCellTables(array $linesOfTextCellTables): self
     {
-        return new self($this->items, $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $linesOfTextCellTables, $this->linesOfExplainingLists, $this->linesOfFootnotes);
+        return new self($this->items, $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $linesOfTextCellTables, $this->linesOfExplainingLists, $this->linesOfFootnotes, $this->removedTexts);
     }
 
     /**
@@ -105,7 +110,7 @@ final readonly class StructureDraft
      */
     public function withLinesOfExplainingLists(array $linesOfExplainingLists): self
     {
-        return new self($this->items, $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->linesOfTextCellTables, $linesOfExplainingLists, $this->linesOfFootnotes);
+        return new self($this->items, $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->linesOfTextCellTables, $linesOfExplainingLists, $this->linesOfFootnotes, $this->removedTexts);
     }
 
     /**
@@ -115,7 +120,7 @@ final readonly class StructureDraft
      */
     public function withLinesOfFootnotes(array $linesOfFootnotes): self
     {
-        return new self($this->items, $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->linesOfTextCellTables, $this->linesOfExplainingLists, $linesOfFootnotes);
+        return new self($this->items, $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->linesOfTextCellTables, $this->linesOfExplainingLists, $linesOfFootnotes, $this->removedTexts);
     }
 
     /**
@@ -123,6 +128,16 @@ final readonly class StructureDraft
      */
     public function withGraphicsWithoutText(array $graphicsWithoutText): self
     {
-        return new self($this->items, $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->linesOfTextCellTables, $this->linesOfExplainingLists, $this->linesOfFootnotes);
+        return new self($this->items, $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->linesOfTextCellTables, $this->linesOfExplainingLists, $this->linesOfFootnotes, $this->removedTexts);
+    }
+
+    /**
+     * @internal not covered by semantic versioning
+     *
+     * @param list<RemovedText> $removedTexts texts a stage left out, appended after those of the draft
+     */
+    public function withAddedRemovedTexts(array $removedTexts): self
+    {
+        return new self($this->items, $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->linesOfTextCellTables, $this->linesOfExplainingLists, $this->linesOfFootnotes, [...$this->removedTexts, ...$removedTexts]);
     }
 }

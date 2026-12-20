@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Structure;
 
+use PdfReader\Completeness\RemovalReason;
+use PdfReader\Completeness\RemovedText;
+use PdfReader\Layout\LayoutPage;
 use PdfReader\Layout\PageNumbers;
 use PdfReader\Layout\PageNumberingScheme;
 use PdfReader\Layout\PdfLayout;
@@ -70,5 +73,29 @@ final class StructureDraftTest extends TestCase
     public function testALayoutWithoutColumnRegionsGivesADraftWithoutThem(): void
     {
         self::assertSame([], StructureDraft::fromLayout(LayoutBuilder::layout([LayoutBuilder::page([])]))->columnRegions);
+    }
+
+    public function testTakesTheRemovedTextsOfTheLayout(): void
+    {
+        $removed = [new RemovedText(1, 'gedreht', RemovalReason::Rotated)];
+        $draft = StructureDraft::fromLayout(new PdfLayout([new LayoutPage(800.0, [], 600.0)], removedTexts: $removed));
+
+        self::assertSame($removed, $draft->removedTexts);
+    }
+
+    public function testAddsRemovedTextsAfterThoseItHasAndKeepsThemThroughEveryChange(): void
+    {
+        $first = new RemovedText(1, 'gedreht', RemovalReason::Rotated);
+        $second = new RemovedText(2, '- 2 -', RemovalReason::PageNumber);
+        $draft = StructureDraft::fromLayout(new PdfLayout([new LayoutPage(800.0, [], 600.0)], removedTexts: [$first]))
+            ->withAddedRemovedTexts([$second])
+            ->withItems([])
+            ->withTitle('T')
+            ->withLinesOfTextCellTables([])
+            ->withLinesOfExplainingLists([])
+            ->withLinesOfFootnotes([])
+            ->withGraphicsWithoutText([]);
+
+        self::assertSame([$first, $second], $draft->removedTexts);
     }
 }
