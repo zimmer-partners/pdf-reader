@@ -23,21 +23,32 @@ final class StrippedMarkers
      *
      * @return list<RemovedText>
      */
-    public static function ofHeading(FlowItem $item): array
+    public static function ofHeadingOrContents(FlowItem $item): array
     {
-        $block = $item->block;
-        $texts = match ($block?->kind) {
-            BlockKind::Heading => [$block->text],
-            BlockKind::TableOfContents => array_map(static fn(TocEntry $entry): string => $entry->title, $block->entries),
-            default => [],
-        };
         $removed = [];
 
-        foreach ($texts as $text) {
+        foreach (self::textsOfHeadingOrContents($item) as $text) {
             array_push($removed, ...self::ofText($text, $item->pageIndex + 1));
         }
 
         return $removed;
+    }
+
+    /**
+     * The texts that can carry markers of a heading (its text) or of a table of contents (the titles of its entries);
+     * none for an item of another kind.
+     *
+     * @return list<string>
+     */
+    public static function textsOfHeadingOrContents(FlowItem $item): array
+    {
+        $block = $item->block;
+
+        return match ($block?->kind) {
+            BlockKind::Heading => [$block->text],
+            BlockKind::TableOfContents => array_map(static fn(TocEntry $entry): string => $entry->title, $block->entries),
+            default => [],
+        };
     }
 
     /**

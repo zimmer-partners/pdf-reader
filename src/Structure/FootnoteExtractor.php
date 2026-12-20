@@ -81,7 +81,7 @@ final class FootnoteExtractor implements OrderedStage
         [$kept, $footnotes, $claimedMarkers] = $this->takeFootnotesAwayFromTheFoot($kept, $footnotes, $bodySize, $bodySizeByPage, $markersByPage);
 
         // Headings and contents entries show no markers: their markers are listed as removed text.
-        $strippedMarkers = array_merge([], ...array_map(StrippedMarkers::ofHeading(...), array_values($kept)));
+        $strippedMarkers = array_merge([], ...array_map(StrippedMarkers::ofHeadingOrContents(...), array_values($kept)));
 
         return $draft
             ->withItems($this->withFootnotesAtTheEnd($kept, $footnotes, $claimedMarkers))
@@ -553,11 +553,7 @@ final class FootnoteExtractor implements OrderedStage
             return [$item->line->text];
         }
 
-        return match ($item->block?->kind) {
-            BlockKind::Heading => [$item->block->text],
-            BlockKind::TableOfContents => array_map(static fn(TocEntry $entry): string => $entry->title, $item->block->entries),
-            default => [],
-        };
+        return StrippedMarkers::textsOfHeadingOrContents($item);
     }
 
     /**
