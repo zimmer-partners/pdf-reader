@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PdfReader\Structure;
 
+use PdfReader\Completeness\RemovalReason;
+use PdfReader\Completeness\RemovedText;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Document\TextBlock;
 
@@ -28,7 +30,8 @@ use PdfReader\Document\TextBlock;
  *
  * Which items stay: bullets always; numbers and letters only in runs of at least two items of the same style and
  * indentation that count up by one from 1 (or a), so that dates ("11. Juni 1979") and single numbered lines stay
- * text. Items that do not stay remain lines for ParagraphBuilder.
+ * text. Items that do not stay remain lines for ParagraphBuilder. Every bullet shows as "•": a bullet written as a
+ * letter (the small "o") is listed as removed text.
  *
  * An item whose marker line is part of a quote (QuoteDetector) is a quoted item; it ends where the quote ends.
  *
@@ -97,6 +100,7 @@ final class ListDetector implements OrderedStage
         }
 
         $items = [];
+        $removedTexts = [];
         $skipUntil = -1;
 
         foreach ($draft->items as $position => $item) {
@@ -108,6 +112,12 @@ final class ListDetector implements OrderedStage
                 [$candidate, $level] = $itemsByFirstPosition[$position];
                 $block = TextBlock::listItem($candidate->marker->label, $level, $candidate->text);
                 $items[] = FlowItem::ofBlock($item->quoted ? $block->asQuote() : $block, $candidate->pageIndex, printedPage: $item->printedPage);
+                $letter = $candidate->marker->letterOfTheBullet;
+
+                if ($letter !== null) {
+                    $removedTexts[] = new RemovedText($candidate->pageIndex + 1, $letter, RemovalReason::BulletWrittenAsALetter);
+                }
+
                 $skipUntil = $candidate->lastPosition;
                 continue;
             }
@@ -115,7 +125,7 @@ final class ListDetector implements OrderedStage
             $items[] = $item;
         }
 
-        return $draft->withItems($items);
+        return $draft->withItems($items)->withAddedRemovedTexts($removedTexts);
     }
 
     /**

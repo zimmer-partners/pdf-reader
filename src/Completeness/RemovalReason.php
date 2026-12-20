@@ -43,6 +43,8 @@ enum RemovalReason: string
      * reader does not see that the note belongs there (the note itself stays).
      */
     case FootnoteMarkerOfAHeading = 'footnote-marker-of-a-heading';
+    /** A bullet written as a letter (the small "o" of Word): the list item shows its bullet instead. */
+    case BulletWrittenAsALetter = 'bullet-written-as-a-letter';
 
     /** Whether a reader misses the text (a loss with a reason) rather than the text not belonging to the reading. */
     public function isLoss(): bool

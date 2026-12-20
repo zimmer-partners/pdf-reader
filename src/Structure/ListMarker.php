@@ -30,16 +30,18 @@ final readonly class ListMarker
     private const SMALL_O_BULLET = 'o';
 
     /**
-     * @param string $label    the marker as shown: "•" for every bullet, otherwise as written ("1.", "a)")
-     * @param string $style    markers of one style count up together: "bullet", "number.", "number)", "letter." or "letter)"
-     * @param ?int   $ordinal  the position the marker stands for (1 for "1." and "a)"), null for bullets
-     * @param string $text     the text after the marker
+     * @param string  $label             the marker as shown: "•" for every bullet, otherwise as written ("1.", "a)")
+     * @param string  $style             markers of one style count up together: "bullet", "number.", "number)", "letter." or "letter)"
+     * @param ?int    $ordinal           the position the marker stands for (1 for "1." and "a)"), null for bullets
+     * @param string  $text              the text after the marker
+     * @param ?string $letterOfTheBullet the letter that a bullet is written as (the small "o"), which the label replaces
      */
     private function __construct(
         public string $label,
         public string $style,
         public ?int $ordinal,
         public string $text,
+        public ?string $letterOfTheBullet = null,
     ) {}
 
     public static function parse(string $line): ?self
@@ -73,7 +75,7 @@ final readonly class ListMarker
 
         $text = implode(' ', array_map(static fn(LayoutRun $run): string => $run->text, array_slice($line->runs, 1)));
 
-        return trim($text) === '' ? null : new self(self::BULLET, 'bullet', null, trim($text));
+        return trim($text) === '' ? null : new self(self::BULLET, 'bullet', null, trim($text), trim($line->runs[0]->text));
     }
 
     /**

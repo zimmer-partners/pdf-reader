@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Structure;
 
 use PdfReader\Tests\Support\LayoutBuilder;
+use PdfReader\Completeness\RemovedText;
 use PdfReader\Document\BlockKind;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Structure\FlowItem;
@@ -410,6 +411,24 @@ final class ListDetectorTest extends TestCase
             '1 • [... bisherige Buchstaben a–g]',
             '1 • h) die Informatikkommission (IK).',
         ], $this->describe($result));
+    }
+
+    public function testListsTheSmallOOfEveryBulletOnItsPage(): void
+    {
+        $result = $this->detectPages([
+            [$this->at('Seite eins.', 900.0, 106.0)],
+            [
+                $this->at('Ständige Sachkommissionen sind:', 900.0, 106.0),
+                LayoutBuilder::lineWithRuns([['o', 106.0, 117.0], ['[... bisherige Buchstaben a–g]', 159.0, 341.0]], 917.0),
+                LayoutBuilder::lineWithRuns([['o', 106.0, 117.0], ['h) die Informatikkommission (IK).', 159.0, 360.0]], 940.0),
+                $this->at('– Ein Strich ist ein Zeichen, kein Buchstabe', 970.0, 106.0),
+            ],
+        ]);
+
+        self::assertSame(
+            ['2 bullet-written-as-a-letter o', '2 bullet-written-as-a-letter o'],
+            array_map(static fn(RemovedText $text): string => $text->pdfPage . ' ' . $text->reason->value . ' ' . $text->text, $result->removedTexts),
+        );
     }
 
     public function testTheTextBelowTheTitleOfTheLastItemStaysInTheItem(): void
