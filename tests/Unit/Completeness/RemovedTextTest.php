@@ -34,6 +34,18 @@ final class RemovedTextTest extends TestCase
         new RemovedText(1, " \n", RemovalReason::Rotated);
     }
 
+    public function testRefusesATextOfNoBreakSpacesOnly(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        new RemovedText(1, "\u{00A0}\u{2007} \u{00A0}", RemovalReason::Rotated);
+    }
+
+    public function testKeepsATextWithAVisibleCharacterBetweenNoBreakSpaces(): void
+    {
+        self::assertSame("\u{00A0}x\u{00A0}", new RemovedText(1, "\u{00A0}x\u{00A0}", RemovalReason::Rotated)->text);
+    }
+
     /** @return iterable<string, array{RemovalReason, bool}> */
     public static function reasons(): iterable
     {
@@ -58,6 +70,11 @@ final class RemovedTextTest extends TestCase
 
     public function testEveryReasonIsCovered(): void
     {
-        self::assertCount(count(RemovalReason::cases()), iterator_to_array(self::reasons()));
+        $covered = array_map(static fn(array $case): string => $case[0]->value, iterator_to_array(self::reasons(), false));
+        $existing = array_map(static fn(RemovalReason $reason): string => $reason->value, RemovalReason::cases());
+        sort($covered);
+        sort($existing);
+
+        self::assertSame($existing, $covered);
     }
 }

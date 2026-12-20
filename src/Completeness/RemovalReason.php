@@ -19,11 +19,11 @@ enum RemovalReason: string
     case WrittenTwice = 'written-twice';
     /** A text that lies outside the page. */
     case OutsideThePage = 'outside-the-page';
-    /** A chapter tab at the outer edge of the page that the edge cuts off. */
+    /** A chapter tab at the right edge of the page that the edge cuts off. */
     case TabCutByThePageEdge = 'tab-cut-by-the-page-edge';
     /** Rotated text (letters about one pixel wide). */
     case Rotated = 'rotated';
-    /** Text of at most 5 px height. */
+    /** Text too small to read (the limit is the layout reader's). */
     case UnreadablySmall = 'unreadably-small';
     /** A page number. */
     case PageNumber = 'page-number';
