@@ -34,6 +34,37 @@ final class WordGuardrailTest extends TestCase
         self::assertSame([], WordGuardrail::violations(['a' => $this->score('a', 1)], []));
     }
 
+    public function testAMeasureThatFailsInTheHeadIsAViolation(): void
+    {
+        $failed = WordScore::fromJson('a', '{"path": "failed", "error": "RuntimeException: boom"}');
+        self::assertNotNull($failed);
+
+        $violations = WordGuardrail::violations(['a' => $this->score('a', 5)], ['a' => $failed]);
+
+        self::assertCount(1, $violations);
+        self::assertSame(['words', 'a', 'the word measure failed: RuntimeException: boom'], [$violations[0]->kind, $violations[0]->id, $violations[0]->detail]);
+    }
+
+    public function testAMeasureMissingInTheHeadIsAViolation(): void
+    {
+        $violations = WordGuardrail::violations(['a' => $this->score('a', 5), 'b' => $this->score('b', 5)], ['b' => $this->score('b', 5)], ['a']);
+
+        self::assertCount(1, $violations);
+        self::assertSame(['words', 'a', 'no word measure in the head snapshot'], [$violations[0]->kind, $violations[0]->id, $violations[0]->detail]);
+    }
+
+    public function testAMeasureLostInTheHeadIsNoViolationWhenTheBaseHasNoNumbers(): void
+    {
+        $failed = WordScore::fromJson('a', '{"path": "failed", "error": "RuntimeException: boom"}');
+        self::assertNotNull($failed);
+        $noText = $this->score('a', 2, ['path' => 'no-text']);
+
+        self::assertSame([], WordGuardrail::violations(['a' => $failed], ['a' => $failed]), 'failed on both sides');
+        self::assertSame([], WordGuardrail::violations(['a' => $noText], ['a' => $failed]), 'no text in the base');
+        self::assertSame([], WordGuardrail::violations([], [], ['a']), 'measured on neither side');
+        self::assertSame([], WordGuardrail::violations(['a' => $failed], [], ['a']), 'failed in the base, missing in the head');
+    }
+
     public function testWithoutAWorstStepTheViolationSaysSo(): void
     {
         $steps = [['name' => 'reading', 'lost' => 0, 'surplus' => 0]];

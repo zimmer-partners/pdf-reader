@@ -927,6 +927,20 @@ final class CorpusCommandTest extends TestCase
         self::assertStringContainsString('guardrails: ok (1 accepted)', $acceptedOutput);
     }
 
+    public function testDiffExitsWith1WhenTheHeadHasNoWordMeasureOfAMeasuredDocument(): void
+    {
+        $this->makeSnapshot('a', ['doc' => ['[PARAGRAPH] x']]);
+        $this->makeSnapshot('b', ['doc' => ['[PARAGRAPH] x']]);
+        $this->writeSnapshotWords('a', 'doc');
+
+        [$status, $output] = $this->runCommand(['diff', 'a', 'b']);
+        self::assertSame(1, $status);
+        self::assertStringContainsString('words doc: no word measure in the head snapshot', $output);
+
+        [$accepted] = $this->runCommand(['diff', 'a', 'b', '--accept', 'words:doc']);
+        self::assertSame(0, $accepted);
+    }
+
     public function testDiffNamesADocumentWhoseReadingPathChanged(): void
     {
         $this->makeSnapshot('a', ['doc' => ['[PARAGRAPH] x']]);

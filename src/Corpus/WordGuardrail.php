@@ -6,13 +6,16 @@ namespace PdfReader\Corpus;
 
 /**
  * The guardrail of the word measure: a document whose lost words rise against the base is a violation of the kind
- * `words` (words removed on purpose do not count; split and surplus words and the suspicious forms raise nothing). A
- * document measured in one snapshot only is no violation: the report names the documents not measured.
+ * `words` (words removed on purpose do not count; split and surplus words and the suspicious forms raise nothing).
  *
  * Only documents whose numbers mean the same on both sides are compared: the same reading path, the stages traced on
  * both sides (without the trace nothing is known to be removed on purpose, so the page numbers count as lost), numbers
  * on both sides (no document without text, no failed measure). A changed reading path is named as such, every other
  * document that is not compared with its reason.
+ *
+ * A measure that the head loses would switch the guardrail off silently: a document with numbers in the base whose
+ * measure failed in the head, or that has no readable words file there, is a violation too. A document measured on
+ * neither side, or only in the head, gives nothing.
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
@@ -28,16 +31,25 @@ final class WordGuardrail
     /**
      * @param array<array-key, WordScore> $baseScores
      * @param array<array-key, WordScore> $headScores
+     * @param list<string>                $notMeasuredInTheHead documents of the head snapshot without a readable words file
      *
      * @return list<Violation>
      */
-    public static function violations(array $baseScores, array $headScores): array
+    public static function violations(array $baseScores, array $headScores, array $notMeasuredInTheHead = []): array
     {
         $violations = [];
 
         foreach (self::pairsMeasuredInBoth($baseScores, $headScores) as [$base, $head]) {
-            if (self::reasonWhyNotComparable($base, $head) === null && $head->lost > $base->lost) {
+            if ($base->hasNumbers() && $head->path === WordsJsonFormatter::PATH_FAILED) {
+                $violations[] = new Violation(self::KIND, $head->id, 'the word measure failed: ' . ($head->error ?? ''));
+            } elseif (self::reasonWhyNotComparable($base, $head) === null && $head->lost > $base->lost) {
                 $violations[] = new Violation(self::KIND, $head->id, sprintf('lost words %d -> %d (worst step: %s)', $base->lost, $head->lost, $head->worstStep() ?? 'none'));
+            }
+        }
+
+        foreach ($baseScores as $base) {
+            if ($base->hasNumbers() && in_array($base->id, $notMeasuredInTheHead, true)) {
+                $violations[] = new Violation(self::KIND, $base->id, 'no word measure in the head snapshot');
             }
         }
 

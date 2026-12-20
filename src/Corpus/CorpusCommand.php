@@ -644,8 +644,9 @@ final class CorpusCommand
         $head = SnapshotSummary::load($headDirectory);
         $scorer = new SnapshotWordScorer();
         $baseWords = $scorer->scores($baseDirectory)['scores'];
-        $headWords = $scorer->scores($headDirectory)['scores'];
-        $result = (new SnapshotComparison())->compare($base, $head, $accepted, WordGuardrail::violations($baseWords, $headWords));
+        $headMeasure = $scorer->scores($headDirectory);
+        $headWords = $headMeasure['scores'];
+        $result = (new SnapshotComparison())->compare($base, $head, $accepted, WordGuardrail::violations($baseWords, $headWords, $headMeasure['notMeasured']));
 
         $this->say((new SnapshotReport())->render($base, $head, $result));
 
