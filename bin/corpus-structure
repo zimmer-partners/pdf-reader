@@ -17,7 +17,9 @@ declare(strict_types=1);
  * finished document ('end'), and the places of the suspicious forms. The path mirrors PdfConverter: the layout when it
  * and the structured document hold enough text, else the plain text through the state's TextReflower, else no text.
  * A state that cannot be traced stage by stage (its draft or stages cannot be run from outside) gets 'reading' and
- * 'end' only and `stagesTraced` false. An error of the measure costs the numbers of the document, nothing else: its words
+ * 'end' only and `stagesTraced` false. When the git state has the list of removed text, the states carry the text the
+ * library lists as removed (key 'removed': of the reader in 'reading', of each stage in its step, of the reflower in
+ * 'end' on the plain path). An error of the measure costs the numbers of the document, nothing else: its words
  * file names the error (`path` 'failed').
  *
  *   php bin/corpus-structure <source root> <corpus directory> <output directory> [--profile CLASS] [--bootstrap FILE]
@@ -420,7 +422,8 @@ function writeWordsOf(string $text, ?object $layout, ?object $profile, ?object $
  * The document of the plain text path and its end state; the end state names the text the reflower removed when the
  * state's reflower lists it (`reflowWithRemovedTexts`).
  *
- * @return array{object, array{name: string, words: \PdfReader\Completeness\WordBag, removed?: list<array{page: int, text: string, reason: string, isLoss: bool}>}}
+ * @return array{object, array{name: string, words: \PdfReader\Completeness\WordBag, removed?: list<array<string, mixed>>}} the
+ *         document and the end state; removed holds listed entries, see StateWords::removedTextsOf
  */
 function stateOfThePlainPath(string $text, object $reflower): array
 {
@@ -448,7 +451,8 @@ function stateOfThePlainPath(string $text, object $reflower): array
  * The reading state names the text the layout reader removed when the layout lists it, a traced stage the text it
  * removed (see StageTrace::run).
  *
- * @return array{list<array{name: string, words: \PdfReader\Completeness\WordBag, removed?: list<array{page: int, text: string, reason: string, isLoss: bool}>}>, bool} the states and whether the stages were traced
+ * @return array{list<array{name: string, words: \PdfReader\Completeness\WordBag, removed?: list<array<string, mixed>>}>, bool} the
+ *         states and whether the stages were traced; removed holds listed entries, see StateWords::removedTextsOf
  */
 function statesOfTheLayoutPath(object $layout, object $profile, object $document): array
 {

@@ -91,6 +91,16 @@ final class StageTraceTest extends TestCase
         self::assertSame([], $trace[1]['removed'] ?? null);
     }
 
+    public function testAStageThatReplacesTheListOfRemovedTextIsRefused(): void
+    {
+        $draft = new StructureDraft([$this->item('eins')], [], removedTexts: [new RemovedText(1, 'Kopf', RemovalReason::RunningHeaderOrFooter)]);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('ReplacesTheRemovedTexts');
+
+        StageTrace::run($draft, [new ReplacesTheRemovedTexts()]);
+    }
+
     public function testADraftWithoutAListOfRemovedTextGivesNoKeyRemoved(): void
     {
         $draft = new class {
@@ -139,5 +149,13 @@ final class RemovesTwoTexts implements StructureStage
             new RemovedText(1, '1', RemovalReason::PageNumber),
             new RemovedText(2, 'Achse', RemovalReason::TextOfAGraphic),
         ]);
+    }
+}
+
+final class ReplacesTheRemovedTexts implements StructureStage
+{
+    public function apply(StructureDraft $draft): StructureDraft
+    {
+        return new StructureDraft($draft->items, $draft->outline, removedTexts: [new RemovedText(1, 'Kopf', RemovalReason::RunningHeaderOrFooter)]);
     }
 }

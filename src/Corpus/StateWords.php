@@ -321,7 +321,7 @@ final class StateWords
         $text = $properties['text'] ?? null;
         $reason = $properties['reason'] ?? null;
 
-        if (!is_int($page) || !is_string($text) || !is_object($reason) || !method_exists($reason, 'isLoss')) {
+        if (!is_int($page) || !is_string($text) || !is_object($reason) || !is_callable([$reason, 'isLoss'])) {
             return null;
         }
 

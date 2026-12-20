@@ -12,7 +12,8 @@ use PdfReader\Completeness\WordBag;
  *
  * The worker of the corpus comparison loads this file against old git states: it takes the draft and the stages as
  * plain objects (a stage is anything with `apply(draft): draft`) and reads the drafts with `StateWords`. When the draft
- * carries a list of removed text, every step also names the entries its stage appended (the list only grows).
+ * carries a list of removed text, every step also names the entries its stage appended; a stage may only append to the
+ * list, one that replaces it or loses entries of it is refused like a stage that fails.
  *
  * @phpstan-import-type ListedEntry from StateWords
  *
@@ -38,16 +39,16 @@ final class StageTrace
      *                                                                                   class); removed only when the draft
      *                                                                                   has a list of removed text
      *
-     * @throws \InvalidArgumentException when a stage has no apply method or does not return a draft
+     * @throws \InvalidArgumentException when a stage has no apply method, does not return a draft or replaces the list
+     *                                   of removed text
      */
     public static function run(object $draft, iterable $stages): array
     {
         $trace = [];
         $timesByName = [];
 
-        $removedBefore = StateWords::removedTextsOf($draft);
-
         foreach ($stages as $stage) {
+            $removedBefore = self::removedTextsOf($draft);
             $draft = self::applyStage($stage, $draft);
             $name = self::shortNameOf($stage);
             $timesByName[$name] = ($timesByName[$name] ?? 0) + 1;
@@ -56,17 +57,50 @@ final class StageTrace
                 'name' => $timesByName[$name] === 1 ? $name : $name . self::NUMBER_SIGN . $timesByName[$name],
                 'words' => StateWords::ofDraft($draft),
             ];
-            $removedAfter = StateWords::removedTextsOf($draft);
+            $removedAfter = self::removedTextsOf($draft);
 
             if ($removedAfter !== null) {
-                $step['removed'] = array_slice($removedAfter, count($removedBefore ?? []));
+                $step['removed'] = self::entriesAppendedBy($stage, $removedBefore ?? [], $removedAfter);
             }
 
             $trace[] = $step;
-            $removedBefore = $removedAfter;
         }
 
         return $trace;
+    }
+
+    /** @return list<mixed>|null the raw list of removed text of a draft, null when it has none */
+    private static function removedTextsOf(object $draft): ?array
+    {
+        $properties = get_object_vars($draft);
+
+        if (!array_key_exists('removedTexts', $properties)) {
+            return null;
+        }
+
+        return is_array($properties['removedTexts']) ? array_values($properties['removedTexts']) : [];
+    }
+
+    /**
+     * The listed entries a stage appended to the list of removed text.
+     *
+     * @param list<mixed> $before the list before the stage
+     * @param list<mixed> $after  the list after it
+     *
+     * @return list<ListedEntry>
+     *
+     * @throws \InvalidArgumentException when the list after the stage does not begin with the entries before it (the
+     *                                   stage replaced the list or lost entries of it)
+     */
+    private static function entriesAppendedBy(object $stage, array $before, array $after): array
+    {
+        foreach ($before as $index => $entry) {
+            if (!array_key_exists($index, $after) || $after[$index] !== $entry) {
+                throw new \InvalidArgumentException(sprintf('The stage %s replaced the list of removed text instead of appending to it.', $stage::class));
+            }
+        }
+
+        return StateWords::removedTextsOf((object) ['removedTexts' => array_slice($after, count($before))]) ?? [];
     }
 
     private static function applyStage(object $stage, object $draft): object
