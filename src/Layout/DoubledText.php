@@ -29,32 +29,39 @@ final class DoubledText
      * @param list<TextFragment> $fragments
      * @param list<string>       $rawTexts  their texts as written, with the spaces
      *
-     * @return array{list<TextFragment>, list<string>} the fragments with every doubled text written once, and their texts
+     * @return array{list<TextFragment>, list<string>, list<string>} the fragments with every doubled text written once,
+     *                                                                their texts, and the doubled texts as they were drawn
+     *                                                                (the pieces of a chain joined, white space runs as one
+     *                                                                space, trimmed)
      */
     public static function writeOnce(array $fragments, array $rawTexts): array
     {
         $indexes = array_keys(array_filter($fragments, static fn(TextFragment $fragment): bool => self::hasPairs($fragment->text)));
 
         if ($indexes === []) {
-            return [$fragments, $rawTexts];
+            return [$fragments, $rawTexts, []];
         }
 
         usort($indexes, static fn(int $first, int $second): int => [round($fragments[$first]->top), $fragments[$first]->left] <=> [round($fragments[$second]->top), $fragments[$second]->left]);
 
         $replaced = [];
         $dropped = [];
+        $doubledTexts = [];
 
         foreach (self::groupIntoChains($indexes, $fragments) as $chain) {
-            $once = self::halve(implode('', array_map(static fn(int $index): string => $rawTexts[$index], $chain)));
+            $drawn = implode('', array_map(static fn(int $index): string => $rawTexts[$index], $chain));
+            $once = self::halve($drawn);
 
             if ($once === null) {
                 continue;
             }
 
+            $doubledTexts[] = self::withSingleSpaces($drawn);
+
             $first = $fragments[$chain[0]];
             $last = $fragments[$chain[count($chain) - 1]];
             $replaced[$chain[0]] = [
-                new TextFragment(trim((string) preg_replace('/[\s\x{00A0}]+/u', ' ', $once)), $first->spaceBefore, $last->spaceAfter, $first->top, min(array_map(static fn(int $index): float => $fragments[$index]->left, $chain)), max(array_map(static fn(int $index): float => $fragments[$index]->right, $chain)), $first->height, $first->fontSize, $first->bold, $first->italic, $first->isMarginReference, $first->isDrawnTwice),
+                new TextFragment(self::withSingleSpaces($once), $first->spaceBefore, $last->spaceAfter, $first->top, min(array_map(static fn(int $index): float => $fragments[$index]->left, $chain)), max(array_map(static fn(int $index): float => $fragments[$index]->right, $chain)), $first->height, $first->fontSize, $first->bold, $first->italic, $first->isMarginReference, $first->isDrawnTwice),
                 $once,
             ];
             array_push($dropped, ...array_slice($chain, 1));
@@ -71,7 +78,12 @@ final class DoubledText
             [$outFragments[], $outTexts[]] = $replaced[$index] ?? [$fragment, $rawTexts[$index]];
         }
 
-        return [$outFragments, $outTexts];
+        return [$outFragments, $outTexts, $doubledTexts];
+    }
+
+    private static function withSingleSpaces(string $text): string
+    {
+        return trim((string) preg_replace('/[\s\x{00A0}]+/u', ' ', $text));
     }
 
     /**
