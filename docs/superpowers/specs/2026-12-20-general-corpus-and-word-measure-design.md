@@ -68,7 +68,7 @@ On the plain text path there are only the states 1 and 4 and the document is mar
 1. paragraphs of a single word;
 2. the same line on many pages: the first or last block of a page equals, with its digits replaced, that of at least three pages and at least a fifth of the pages;
 3. a free-standing accent before a letter ("f¨ur");
-4. spaced-out letters: at least four single letters in a row ("b e s c h l i e s s t");
+4. spaced-out letters: at least five single letters in a row, at least four of them different ("b e s c h l i e s s t");
 5. a heading that ends with a hyphen.
 
 **Snapshot.** The worker writes `<id>.words.json` per document and state: the numbers per step, the lost words per page (capped; the numbers are always complete), the counters, the reading path.
@@ -106,3 +106,15 @@ On the plain text path there are only the states 1 and 4 and the document is mar
 ## Not part of 8a
 
 Messages of the library itself (8b), hand-checked reference pages (8c), any change of the reading.
+
+## Changes during the implementation
+
+- No cut between two digits (numbers cut or glued at a digit matched unrelated numbers by chance).
+- At most one part of a single character per cut ("f" + "ur" reconciles, "z" + "u" does not).
+- Words over 100 characters are not reconciled (the search for their cuts grows with the square of their length).
+- Letter-spaced words are reconciled page by page: their letters must be surplus on a page where the word is missing.
+- `onPurpose` is computed through the comparison: lost against the document minus lost against the document plus the words removed on purpose.
+- `RunningHeaderRemover` counts as removing on purpose for the states before 2.0.0.
+- `lostCountByPage` is complete, `lostByPage` is capped per page (and in the number of pages listed).
+- A failed measure writes a words file with `path: failed` and its error.
+- The guardrail compares only documents with the same path and stages traced on both sides, and reports a measure that fails or vanishes in the head.

@@ -522,7 +522,7 @@ Options of every command: `--manifest FILE` (default `tests/Corpus/manifest.tsv`
 | words | the words of pdftotext, the reference |
 | found | words the document holds |
 | joined | pieces of words that pdftotext cuts and the document holds whole |
-| split | words that the document holds cut into 2 or 3 pieces |
+| split | words that the document holds cut into pieces (two or three parts, or single letters of a spaced word) |
 | lost | words the document does not hold, without those removed on purpose |
 | on purpose | page numbers and running headers that `PageNumberRemover` removes |
 | surplus | words the document holds more often than pdftotext (a surplus can hide a loss of the same word elsewhere) |
