@@ -123,6 +123,36 @@ final class WordsJsonFormatterTest extends TestCase
         self::assertSame(['c', 'a', 'b'], array_keys($data['lostByPage']['1']));
     }
 
+    public function testLostWordsOfDigitsAndLettersHaveOneOrderWhateverTheirInputOrder(): void
+    {
+        $orders = [];
+
+        foreach (['2 10 1a 9 1e3 1000', '1000 1e3 9 1a 10 2'] as $text) {
+            $data = $this->decode(WordsJsonFormatter::json('layout', WordBag::fromTexts([1 => $text]), [['name' => 'end', 'words' => WordBag::fromPages([])]], []));
+            $orders[] = array_map(strval(...), array_keys($data['lostByPage']['1']));
+        }
+
+        self::assertSame(['10', '1000', '1a', '1e3', '2', '9'], $orders[0]);
+        self::assertSame($orders[0], $orders[1]);
+    }
+
+    public function testEveryWordOfPdftotextIsInExactlyOneNumberWhenARemovedWordWasPartOfAJoinedOne(): void
+    {
+        // The document glues the removed "Seite" to "Rat": put back, "Seite" no longer reconciles "SeiteRat", so the
+        // comparison with the words put back would lose "Rat". The plain comparison stands then, and nothing is on purpose.
+        $source = WordBag::fromTexts([1 => 'Seite Rat']);
+
+        $data = $this->decode(WordsJsonFormatter::json('layout', $source, [
+            ['name' => 'reading', 'words' => $source],
+            ['name' => 'PageNumberRemover', 'words' => WordBag::fromTexts([1 => 'Rat'])],
+            ['name' => 'end', 'words' => WordBag::fromTexts([1 => 'SeiteRat'])],
+        ], []));
+
+        self::assertSame([0, 2, 0, 0, 0], [$data['found'], $data['joined'], $data['split'], $data['lost'], $data['onPurpose']]);
+        self::assertSame($data['words'], $data['found'] + $data['joined'] + $data['split'] + $data['lost'] + $data['onPurpose']);
+        self::assertSame([], $data['lostByPage']);
+    }
+
     public function testAWordRemovedOnPurposeStaysLostOnThePageWhereTheDocumentLacksIt(): void
     {
         $source = WordBag::fromTexts([1 => '7 Rat', 2 => '7']);

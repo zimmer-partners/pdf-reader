@@ -16,8 +16,16 @@ use PdfReader\Completeness\WordComparison;
  * stage, are put back into the document for a second comparison: what that comparison still misses is `lost` (and the
  * lost words by page), what it finds beyond the first is `onPurpose`. So a running header that pdftotext glued
  * ("Aufgabenund") and the layout cut ("Aufgaben- und") is on purpose, too: its pieces are matched as a split word.
- * `found`, `joined`, `split` and `surplus` are those of the document itself. The steps compare every state with the one
- * before it, so a word that a stage drops and a later one brings back shows in the steps but not end to end.
+ * `found`, `joined`, `split` and `surplus` are those of the document itself, so `found + joined + split + lost +
+ * onPurpose` is `words`: where putting the removed words back would lose more than the document alone (a removed word
+ * that the document glued to its neighbour no longer reconciles the glued word), the plain comparison stands and
+ * `onPurpose` is 0. The steps compare every state with the one before it, so a word that a stage drops and a later one
+ * brings back shows in the steps but not end to end.
+ *
+ * The bound of this definition: "on purpose" is a count per word, not per place. A word that the remover drops and that
+ * the layout holds more often than pdftotext (a running header read twice) can offset a real loss of the same word
+ * elsewhere in the document (measured: at most 40 of the 40 423 words of the worst document). And whatever the remover
+ * drops is on purpose by definition, a heading it drops wrongly too; that shows only in its step.
  *
  * The worker of the corpus comparison loads this file against old git states: it uses only `PdfReader\Completeness`
  * and the suspicious forms of this checkout.
@@ -73,7 +81,10 @@ final class WordsJsonFormatter
         $comparison = new WordComparison();
         $lastWords = $states === [] ? WordBag::fromPages([]) : $states[count($states) - 1]['words'];
         $end = $comparison->compare($source, $lastWords);
-        $withoutLossesOnPurpose = $comparison->compare($source, $lastWords->mergedWith(self::collectWordsRemovedOnPurpose($source, $states)));
+        $withWordsPutBack = $comparison->compare($source, $lastWords->mergedWith(self::collectWordsRemovedOnPurpose($source, $states)));
+        // Put back, a removed word can stop reconciling a word that the document glued it to: then the plain comparison
+        // stands and nothing counts as on purpose, so every word of pdftotext stays in exactly one number.
+        $withoutLossesOnPurpose = $withWordsPutBack->lost <= $end->lost ? $withWordsPutBack : $end;
         $lostByPage = $withoutLossesOnPurpose->lostByPage;
 
         $data = [
@@ -84,7 +95,7 @@ final class WordsJsonFormatter
             'joined' => $end->joined,
             'split' => $end->split,
             'lost' => $withoutLossesOnPurpose->lost,
-            'onPurpose' => max(0, $end->lost - $withoutLossesOnPurpose->lost),
+            'onPurpose' => $end->lost - $withoutLossesOnPurpose->lost,
             'surplus' => $end->surplus,
             'steps' => self::compareEveryStepWithTheOneBefore($source, $states),
             'lostCountByPage' => self::countLostWordsByPage($lostByPage),
@@ -182,7 +193,8 @@ final class WordsJsonFormatter
 
         foreach ($listedPages as $page) {
             $words = $lostByPage[$page];
-            uksort($words, static fn(int|string $a, int|string $b): int => [$words[$b], (string) $a] <=> [$words[$a], (string) $b]);
+            // strcmp, not <=>: words of digits are int keys, and <=> on mixed numeric texts is no order ("10" < "1a" < "9").
+            uksort($words, static fn(int|string $a, int|string $b): int => $words[$b] <=> $words[$a] ?: strcmp((string) $a, (string) $b));
             $byPage[$page] = (object) array_slice($words, 0, self::MAX_LOST_WORDS_LISTED_PER_PAGE, true);
         }
 
