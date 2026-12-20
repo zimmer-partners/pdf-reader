@@ -885,6 +885,69 @@ final class CorpusCommandTest extends TestCase
         self::assertStringContainsString('Unknown option --document', $errors);
     }
 
+    public function testDiffExitsWith1WhenADocumentLosesMoreWordsAndAcceptsItOnRequest(): void
+    {
+        $this->makeSnapshot('a', ['doc' => ['[PARAGRAPH] x']]);
+        $this->makeSnapshot('b', ['doc' => ['[PARAGRAPH] x']]);
+        $this->writeSnapshotWords('a', 'doc');
+        $this->writeSnapshotWords('b', 'doc', ['lost' => 9]);
+
+        [$status, $output] = $this->runCommand(['diff', 'a', 'b']);
+        self::assertSame(1, $status);
+        self::assertStringContainsString('words doc: lost words 5 -> 9 (worst step: VectorFigureStage)', $output);
+
+        [$accepted, $acceptedOutput] = $this->runCommand(['diff', 'a', 'b', '--accept', 'words:doc']);
+        self::assertSame(0, $accepted);
+        self::assertStringContainsString('guardrails: ok (1 accepted)', $acceptedOutput);
+    }
+
+    public function testDiffNamesADocumentWhoseReadingPathChanged(): void
+    {
+        $this->makeSnapshot('a', ['doc' => ['[PARAGRAPH] x']]);
+        $this->makeSnapshot('b', ['doc' => ['[PARAGRAPH] x']]);
+        $this->writeSnapshotWords('a', 'doc');
+        $this->writeSnapshotWords('b', 'doc', ['path' => 'plain']);
+
+        [$status, $output] = $this->runCommand(['diff', 'a', 'b']);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('reading path changed: doc: layout -> plain', $output);
+    }
+
+    public function testTheCorpusOptionReadsTheManifestOfTheNamedCorpusAndWritesItsOwnStore(): void
+    {
+        mkdir($this->directory . '/tests/Corpus/general', 0700, true);
+        file_put_contents($this->directory . '/tests/Corpus/general/manifest.tsv', "one\tloc-a\n");
+        $workingDirectory = getcwd();
+        chdir($this->directory);
+
+        try {
+            [$status, $output] = $this->runCommandWithOnly(['fetch', '--corpus', 'general', '--sources', $this->directory . '/sources.php']);
+        } finally {
+            chdir((string) $workingDirectory);
+        }
+
+        self::assertSame(0, $status, $output);
+        self::assertSame(self::PDF_A, file_get_contents($this->directory . '/var/corpus-general/pdf/one.pdf'));
+        self::assertSame(hash('sha256', self::PDF_A), Manifest::fromFile($this->directory . '/tests/Corpus/general/manifest.tsv')->find('one')?->sha256);
+    }
+
+    public function testTheCorpusOptionRefusesAManifestOrStoreBesideItABadNameAndAMissingCorpus(): void
+    {
+        $calls = [
+            [['fetch', '--corpus', 'general', '--store', 'x'], '--store'],
+            [['fetch', '--corpus', 'general', '--manifest', 'x.tsv'], '--manifest'],
+            [['fetch', '--corpus', '../general'], 'no corpus name'],
+            [['fetch', '--corpus', 'nowhere-' . bin2hex(random_bytes(4))], 'no manifest'],
+        ];
+
+        foreach ($calls as [$arguments, $message]) {
+            [$status, , $errors] = $this->runCommandWithOnly($arguments);
+            self::assertSame(2, $status, implode(' ', $arguments));
+            self::assertStringContainsString($message, $errors);
+        }
+    }
+
     public function testAddWithBadLimitsChangesNothing(): void
     {
         $this->writeManifest("one\tloc-a\n");
@@ -996,6 +1059,24 @@ final class CorpusCommandTest extends TestCase
 
         file_put_contents($directory . '/index.tsv', implode("\t", [$tableId, $documentId, '1', '0', 'a test table']) . "\n", FILE_APPEND);
         file_put_contents($directory . '/' . $tableId . '.csv', $csv);
+    }
+
+    /**
+     * Runs the command with the given arguments only: no manifest, store or sources of the test directory.
+     *
+     * @param list<string> $arguments
+     *
+     * @return array{int, string, string} exit code, standard output, error output
+     */
+    private function runCommandWithOnly(array $arguments): array
+    {
+        $output = fopen('php://memory', 'w+');
+        $errors = fopen('php://memory', 'w+');
+        $status = (new CorpusCommand($output, $errors, fn(): PdfRecorder => $this->recorder))->run($arguments);
+        rewind($output);
+        rewind($errors);
+
+        return [$status, (string) stream_get_contents($output), (string) stream_get_contents($errors)];
     }
 
     /**

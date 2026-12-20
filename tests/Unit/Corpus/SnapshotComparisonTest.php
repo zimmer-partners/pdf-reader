@@ -7,6 +7,7 @@ namespace PdfReader\Tests\Unit\Corpus;
 use PdfReader\Corpus\DocumentCounts;
 use PdfReader\Corpus\SnapshotComparison;
 use PdfReader\Corpus\SnapshotSummary;
+use PdfReader\Corpus\Violation;
 use PHPUnit\Framework\TestCase;
 
 final class SnapshotComparisonTest extends TestCase
@@ -33,6 +34,18 @@ final class SnapshotComparisonTest extends TestCase
         self::assertSame('26.5151.02', $result->changes[0]->id);
         self::assertSame(['headings' => 4, 'footnotes' => 13], $result->changes[0]->deltas);
         self::assertSame([], $result->violations, 'headings and footnotes are no guardrail');
+    }
+
+    public function testAFurtherViolationIsReportedAndCanBeAccepted(): void
+    {
+        $summary = new SnapshotSummary(['a' => $this->counts(['paragraphs' => 5])]);
+        $further = [new Violation('words', 'a', 'lost words 5 -> 9 (worst step: reading)')];
+
+        $reported = (new SnapshotComparison())->compare($summary, $summary, [], $further);
+        $accepted = (new SnapshotComparison())->compare($summary, $summary, ['words' => ['a']], $further);
+
+        self::assertSame($further, $reported->violations);
+        self::assertSame([[], 1], [$accepted->violations, $accepted->accepted]);
     }
 
     public function testAChangedNumberOfTablesIsAViolation(): void

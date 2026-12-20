@@ -7,7 +7,7 @@ namespace PdfReader\Corpus;
 /**
  * Compares two snapshots document by document and applies the guardrails: a change of the number of tables, of figure
  * or graphic hints, a loss of text above both limits, and a document that cannot be structured any more or has no
- * blocks left. A violation is accepted for one kind and one document at a time.
+ * blocks left. Violations found elsewhere (the lost words of WordGuardrail) are passed in. A violation is accepted for one kind and one document at a time.
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
@@ -18,9 +18,11 @@ final class SnapshotComparison
     public const MIN_TEXT_LOSS_CHARACTERS = 200;
 
     /**
-     * @param array<string, list<string>> $accepted the ids of the documents per kind of violation
+     * @param array<string, list<string>> $accepted          the ids of the documents per kind of violation
+     * @param list<Violation>             $furtherViolations violations found outside the counts (the lost words), accepted
+     *                                                       the same way
      */
-    public function compare(SnapshotSummary $base, SnapshotSummary $head, array $accepted = []): ComparisonResult
+    public function compare(SnapshotSummary $base, SnapshotSummary $head, array $accepted = [], array $furtherViolations = []): ComparisonResult
     {
         $ids = array_values(array_unique([...array_keys($base->documents), ...array_keys($head->documents)]));
         usort($ids, strnatcmp(...));
@@ -28,7 +30,6 @@ final class SnapshotComparison
         $unchanged = 0;
         $changes = [];
         $violations = [];
-        $acceptedCount = 0;
         $onlyInHead = [];
 
         foreach ($ids as $id) {
@@ -52,16 +53,14 @@ final class SnapshotComparison
                 }
             }
 
-            foreach ($found as $violation) {
-                if (in_array($id, $accepted[$violation->kind] ?? [], true)) {
-                    ++$acceptedCount;
-                } else {
-                    $violations[] = $violation;
-                }
-            }
+            $violations = [...$violations, ...$found];
         }
 
-        return new ComparisonResult($unchanged, $changes, $violations, $acceptedCount, $onlyInHead);
+        $violations = [...$violations, ...$furtherViolations];
+        $notAccepted = array_values(array_filter($violations, static fn(Violation $violation): bool => !in_array($violation->id, $accepted[$violation->kind] ?? [], true)));
+        $acceptedCount = count($violations) - count($notAccepted);
+
+        return new ComparisonResult($unchanged, $changes, $notAccepted, $acceptedCount, $onlyInHead);
     }
 
     /**

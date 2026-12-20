@@ -49,11 +49,15 @@ use PdfReader\Poppler\ProcessRunner;
  *                                                sums per kind of documents.tsv beside the manifest; two names: the documents
  *                                                that changed; --document: one document with its steps, pages and forms
  *
- * Options of every command: --manifest FILE, --store DIR, --sources FILE, --worker FILE, --project DIR.
+ * Options of every command: --manifest FILE, --store DIR, --sources FILE, --worker FILE, --project DIR, --corpus NAME
+ * (short for --manifest tests/Corpus/NAME/manifest.tsv --store var/corpus-NAME; not together with either).
  *
  * Guardrails (exit code 1): the number of tables or of figure or graphic hints of a document changed, a document lost
- * text, a document cannot be structured any more. A wanted change is accepted for one call: --accept tables:ID (kinds:
- * tables, hints, text, broken). Uncommitted changes are not part of a git state: commit first. Exit code 2: a bad call.
+ * text, a document cannot be structured any more, a document lost more words of pdftotext than before (words removed on
+ * purpose do not count; a document measured in one snapshot only is no violation). A wanted change is accepted for one
+ * call: --accept tables:ID (kinds: tables, hints, text, broken, words). A document whose reading path changed (layout,
+ * plain text, no text) is named after the report. Uncommitted changes are not part of a git state: commit first. Exit
+ * code 2: a bad call.
  */
 final class CorpusCommand
 {
@@ -67,7 +71,11 @@ final class CorpusCommand
     private const DEFAULT_FRAMES = 'tests/Corpus/frames.tsv';
     private const DEFAULT_CELLS = 'tests/Corpus/textcells.tsv';
     private const MAX_CHANGE_LINES_SHOWN = 200;
-    private const GLOBAL_OPTIONS = ['manifest', 'store', 'sources', 'worker', 'project'];
+    private const GLOBAL_OPTIONS = ['manifest', 'store', 'sources', 'worker', 'project', 'corpus'];
+    private const CORPUS_NAME_PATTERN = '/^[a-z0-9-]+$/D';
+    private const CORPUS_MANIFEST = 'tests/Corpus/%s/manifest.tsv';
+    private const CORPUS_STORE = 'var/corpus-%s';
+    private const ACCEPT_PATTERN = '/^(tables|hints|text|broken|words):(.+)$/D';
     private const OWN_OPTIONS = [
         'fetch' => ['limit', 'max-pages', 'limits'],
         'add' => ['max-pages', 'limits'],
@@ -111,7 +119,8 @@ final class CorpusCommand
                 $parsed->assertOnlyOptions([...self::GLOBAL_OPTIONS, ...$ownOptions]);
             }
 
-            $store = new CorpusStore($parsed->option('store') ?? self::DEFAULT_STORE);
+            $corpus = $this->checkedCorpusName($parsed);
+            $store = new CorpusStore($parsed->option('store') ?? ($corpus === null ? self::DEFAULT_STORE : sprintf(self::CORPUS_STORE, $corpus)));
 
             return match ($parsed->command) {
                 'fetch' => $this->fetch($parsed, $store, $this->manifestPath($parsed), $parsed->words),
@@ -136,7 +145,7 @@ final class CorpusCommand
 
     private function usage(): int
     {
-        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--accept KIND:ID ...] [--profile CLASS] [--bootstrap FILE], diff A B, show ID [A B], tables [A [B]] [--tables DIR], columns [A] [--columns FILE], pages [A] [--pages FILE], frames [A] [--frames FILE], cells [A] [--cells FILE], words [A [B]] [--document ID]. Options: --manifest, --store, --sources, --worker, --project.');
+        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--accept KIND:ID ...] [--profile CLASS] [--bootstrap FILE], diff A B, show ID [A B], tables [A [B]] [--tables DIR], columns [A] [--columns FILE], pages [A] [--pages FILE], frames [A] [--frames FILE], cells [A] [--cells FILE], words [A [B]] [--document ID]. Options: --manifest, --store, --sources, --worker, --project, --corpus NAME.');
 
         return 2;
     }
@@ -606,10 +615,10 @@ final class CorpusCommand
         $accepted = [];
 
         foreach ($arguments->optionValues('accept') as $value) {
-            $isValid = preg_match('/^(tables|hints|text|broken):(.+)$/D', $value, $match) === 1 && CorpusStore::isDocumentId($match[2]);
+            $isValid = preg_match(self::ACCEPT_PATTERN, $value, $match) === 1 && CorpusStore::isDocumentId($match[2]);
 
             if (!$isValid) {
-                throw new \InvalidArgumentException(sprintf('--accept needs KIND:ID with a kind of tables, hints, text or broken, not "%s"', $value));
+                throw new \InvalidArgumentException(sprintf('--accept needs KIND:ID with a kind of tables, hints, text, broken or words, not "%s"', $value));
             }
 
             $accepted[$match[1]][] = $match[2];
@@ -617,16 +626,55 @@ final class CorpusCommand
 
         $base = SnapshotSummary::load($baseDirectory);
         $head = SnapshotSummary::load($headDirectory);
-        $result = (new SnapshotComparison())->compare($base, $head, $accepted);
+        $scorer = new SnapshotWordScorer();
+        $baseWords = $scorer->scores($baseDirectory)['scores'];
+        $headWords = $scorer->scores($headDirectory)['scores'];
+        $result = (new SnapshotComparison())->compare($base, $head, $accepted, WordGuardrail::violations($baseWords, $headWords));
 
         $this->say((new SnapshotReport())->render($base, $head, $result));
+
+        foreach (WordGuardrail::pathChanges($baseWords, $headWords) as $change) {
+            $this->say('reading path changed: ' . $change . "\n");
+        }
 
         return $result->isClean() ? 0 : 1;
     }
 
     private function manifestPath(ArgumentList $arguments): string
     {
-        return $arguments->option('manifest') ?? self::DEFAULT_MANIFEST;
+        $corpus = $arguments->option('corpus');
+
+        return $arguments->option('manifest') ?? ($corpus === null ? self::DEFAULT_MANIFEST : sprintf(self::CORPUS_MANIFEST, $corpus));
+    }
+
+    /**
+     * The name of --corpus, checked: a plain name whose manifest exists, given without --manifest and --store.
+     *
+     * @throws \InvalidArgumentException for a bad name, a corpus without manifest or a conflicting option
+     */
+    private function checkedCorpusName(ArgumentList $arguments): ?string
+    {
+        $corpus = $arguments->option('corpus');
+
+        if ($corpus === null) {
+            return null;
+        }
+
+        foreach (['manifest', 'store'] as $option) {
+            if ($arguments->option($option) !== null) {
+                throw new \InvalidArgumentException(sprintf('--corpus names the manifest and the store itself; leave out --%s', $option));
+            }
+        }
+
+        if (preg_match(self::CORPUS_NAME_PATTERN, $corpus) !== 1) {
+            throw new \InvalidArgumentException(sprintf('"%s" is no corpus name: use lowercase letters, digits and dashes', $corpus));
+        }
+
+        if (!is_file(sprintf(self::CORPUS_MANIFEST, $corpus))) {
+            throw new \InvalidArgumentException(sprintf('There is no manifest %s: run the tool in the directory of the project', sprintf(self::CORPUS_MANIFEST, $corpus)));
+        }
+
+        return $corpus;
     }
 
     /**
