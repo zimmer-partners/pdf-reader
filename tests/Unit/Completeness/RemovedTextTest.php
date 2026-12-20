@@ -41,6 +41,13 @@ final class RemovedTextTest extends TestCase
         new RemovedText(1, "\u{00A0}\u{2007} \u{00A0}", RemovalReason::Rotated);
     }
 
+    public function testRefusesATextOfFormatCharactersOnly(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        new RemovedText(1, "\u{200B}\u{FEFF}", RemovalReason::Rotated);
+    }
+
     public function testKeepsATextWithAVisibleCharacterBetweenNoBreakSpaces(): void
     {
         self::assertSame("\u{00A0}x\u{00A0}", new RemovedText(1, "\u{00A0}x\u{00A0}", RemovalReason::Rotated)->text);

@@ -13,7 +13,7 @@ final readonly class RemovedText
 {
     /**
      * @throws \InvalidArgumentException when the page is before the first or the text holds no character other than
-     *                                   white space (Unicode spaces such as U+00A0 count as white space)
+     *                                   white space or format characters (U+00A0, U+200B, U+FEFF and their like)
      */
     public function __construct(public int $pdfPage, public string $text, public RemovalReason $reason)
     {
@@ -26,9 +26,12 @@ final readonly class RemovedText
         }
     }
 
-    /** Whether a text holds a character that is no white space; a no-break space or another Unicode space is none. */
+    /**
+     * Whether a text holds a visible character: one that is no white space (a no-break space or another Unicode space is
+     * white space) and no control or format character (U+200B, U+FEFF).
+     */
     public static function holdsAVisibleCharacter(string $text): bool
     {
-        return preg_match('/[^\s\p{Z}]/u', $text) === 1;
+        return preg_match('/[^\s\p{Z}\p{C}]/u', $text) === 1;
     }
 }
