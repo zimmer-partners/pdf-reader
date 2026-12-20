@@ -94,8 +94,10 @@ final class CorpusWorkerTest extends TestCase
         self::assertSame(['layout', true], [$words['path'], $words['stagesTraced']]);
         self::assertSame(['reading', 'PageNumberRemover'], array_slice($steps, 0, 2));
         self::assertSame('end', $steps[count($steps) - 1]);
-        self::assertGreaterThan(0, $words['onPurpose'], 'the page numbers are dropped on purpose');
-        self::assertSame($words['words'], $words['found'] + $words['joined'] + $words['split'] + $words['lost'] + $words['onPurpose']);
+        self::assertTrue($words['listed'], 'the state of this checkout lists the text it removes');
+        self::assertGreaterThan(0, $words['onPurpose'], 'the page numbers are listed as removed rightly');
+        self::assertGreaterThan(0, $words['steps'][1]['onPurpose'], 'PageNumberRemover lists the page numbers');
+        self::assertSame($words['words'], $words['found'] + $words['joined'] + $words['split'] + $words['lost'] + $words['onPurpose'] + array_sum($words['lossWithReason']));
     }
 
     public function testMeasuresNoWordsWithoutTheRecordedText(): void
@@ -168,7 +170,9 @@ final class CorpusWorkerTest extends TestCase
         $standard = json_decode((string) file_get_contents($this->root . '/standard/broken.words.json'), true);
         self::assertIsArray($standard);
         self::assertSame(['plain', 0], [$standard['path'], $standard['lost']], 'the German conventions keep "Page 2"');
-        self::assertSame(['plain', 2], [$this->wordsOf('broken')['path'], $this->wordsOf('broken')['lost']], 'the English page number is removed');
+        $english = $this->wordsOf('broken');
+        self::assertSame(['plain', true, 0, 2], [$english['path'], $english['listed'], $english['lost'], $english['onPurpose']], 'the English page number is listed as removed rightly');
+        self::assertSame(['name' => 'end', 'lost' => 0, 'surplus' => 0, 'onPurpose' => 2, 'withReason' => 0], $english['steps'][0]);
     }
 
     public function testMeasuresNoTextWhenThereIsTooLittle(): void
@@ -221,6 +225,7 @@ final class CorpusWorkerTest extends TestCase
         $words = $this->wordsOf('fkom');
         self::assertSame(['layout', false], [$words['path'], $words['stagesTraced']]);
         self::assertSame(['reading', 'end'], array_column($words['steps'], 'name'));
+        self::assertTrue($words['listed'], 'the reader lists its entries even when the stages are not traced');
     }
 
     public function testMeasuresTheWordsOfTheStructuredDocumentWhenThePageMeasureFails(): void

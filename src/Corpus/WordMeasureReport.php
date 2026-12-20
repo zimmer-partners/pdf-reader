@@ -24,8 +24,11 @@ final class WordMeasureReport
     private const MAX_PAGES_SHOWN = 10;
     private const PATH_LETTERS = [WordsJsonFormatter::PATH_LAYOUT => 'L', WordsJsonFormatter::PATH_PLAIN => 'P', WordsJsonFormatter::PATH_NO_TEXT => '-'];
 
-    /** words, lost, lost %, on purpose, split, surplus, worst step and the five forms. */
-    private const NUMBER_COLUMNS_AFTER_THE_PATH = 12;
+    /** words, lost, lost %, on purpose, with reason, split, surplus, worst step and the five forms. */
+    private const NUMBER_COLUMNS_AFTER_THE_PATH = 13;
+
+    /** The columns of numbers after the path that come before the worst step: words to surplus. */
+    private const NUMBERS_BEFORE_THE_WORST_STEP = 7;
 
     /** The suspicious forms in the order of SuspiciousForms::all(), with their column header. */
     private const FORM_ABBREVIATIONS = [
@@ -38,17 +41,20 @@ final class WordMeasureReport
 
     private const LEGEND = "path: L layout, P plain text path (the layout had too little text or could not be structured), - no text.\n"
         . "words: the words of pdftotext; lost: those the document does not hold (without those removed on purpose), lost % of the words;\n"
-        . "on purpose: page numbers and running headers that PageNumberRemover removes;\n"
+        . "on purpose: text the library lists as removed rightly (page numbers, running headers, second copies, ...);\n"
+        . "  for git states without the list, the words that PageNumberRemover removes;\n"
+        . "with reason: text the library lists as dropped with a known reason (rotated, too small, text of a graphic);\n"
         . "split: words the document holds cut into pieces (two or three parts, or single letters of a spaced word);\n"
         . "surplus: words the document holds more often than pdftotext; worst step: the step that loses the most words, with their number
 (a step compares its state with the one before it, so its number can differ from lost; `end` is the finished document,
 on the plain path the whole reflow of the text of pdftotext).\n"
         . "Suspicious forms: 1w single-word paragraphs, rep repeated page lines, acc loose accents, spc spaced letters, hyp headings ending in a hyphen.\n";
 
-    private const KNOWN_BLUR = "Known blur of the measure: text that the reading drops on purpose (drawn twice, a tab cut off by the page edge, rotated text) shows as lost at `reading`.\n"
+    private const KNOWN_BLUR = "Known blur of the measure: for git states without the list of removed text, text that the reading drops on purpose (drawn twice, a tab cut off by the page edge, rotated text) shows as lost at `reading`.\n"
         . "pdftotext cuts some words differently, most of which the reconciliation absorbs.\n"
         . "A word that the output holds more often than the PDF's text can hide a loss of the same word elsewhere in the document.\n"
-        . "Page numbers of contents entries are dropped by design and show as lost at `TableOfContentsDetector`.\n"
+        . "For git states without the list, page numbers of contents entries are dropped by design and show as lost at `TableOfContentsDetector`.\n"
+        . "For a listed git state whose stages could not be traced, only the reader's list is known: what the stages remove counts as lost.\n"
         . "Steps compare whole states word by word, so the numbers of a step are approximate: the same hyphenated word can show as lost in one step and as surplus in the next.\n"
         . "The form repeated-page-lines needs the page of every block and is always 0 for git states before 4.0.0.\n";
 
@@ -80,6 +86,7 @@ on the plain path the whole reflow of the text of pdftotext).\n"
 
         return $this->alignedLines([$header, ...$documentRows], $widths, $rightAligned)
             . "\n" . $this->alignedLines($sumRows, $widths, $rightAligned)
+            . $this->lineOfTheLossWithAReason($withNumbers)
             . "\n" . self::LEGEND
             . "\n" . $this->listsOfDocuments($scores, $notMeasured, $unavailable, $skipped)
             . "\n" . self::KNOWN_BLUR;
@@ -162,7 +169,7 @@ on the plain path the whole reflow of the text of pdftotext).\n"
     {
         $kind = $withKind ? ['kind'] : [];
 
-        return ['document', ...$kind, 'path', 'words', 'lost', 'lost %', 'on purpose', 'split', 'surplus', 'worst step', ...array_values(self::FORM_ABBREVIATIONS)];
+        return ['document', ...$kind, 'path', 'words', 'lost', 'lost %', 'on purpose', 'with reason', 'split', 'surplus', 'worst step', ...array_values(self::FORM_ABBREVIATIONS)];
     }
 
     /**
@@ -171,7 +178,8 @@ on the plain path the whole reflow of the text of pdftotext).\n"
     private function rightAlignedColumns(bool $withKind): array
     {
         $first = $withKind ? 3 : 2;
-        $numbers = [...range($first, $first + 5), ...range($first + 7, $first + 11)];
+        $worstStep = $first + self::NUMBERS_BEFORE_THE_WORST_STEP;
+        $numbers = [...range($first, $worstStep - 1), ...range($worstStep + 1, $first + self::NUMBER_COLUMNS_AFTER_THE_PATH - 1)];
 
         return array_fill_keys($numbers, true);
     }
@@ -190,19 +198,57 @@ on the plain path the whole reflow of the text of pdftotext).\n"
 
         $formCounts = array_map(static fn(string $name): int => $score->formCount($name), array_keys(self::FORM_ABBREVIATIONS));
 
-        $numbers = [(string) $score->words, (string) $score->lost, $this->formatPercent($score->lostShare()), (string) $score->onPurpose, (string) $score->split, (string) $score->surplus];
+        $numbers = [(string) $score->words, (string) $score->lost, $this->formatPercent($score->lostShare()), (string) $score->onPurpose, (string) $score->lossWithReasonTotal(), (string) $score->split, (string) $score->surplus];
 
         return [$score->id, ...$kind, $path, ...$numbers, $this->worstStepOf([$score]), ...array_map('strval', $formCounts)];
     }
 
     /**
-     * @return list<string> words, lost, lost %, on purpose, split, surplus
+     * @param list<WordScore> $scores
+     *
+     * @return list<string> words, lost, lost %, on purpose, with reason, split, surplus, summed over the scores
      */
-    private function numberCellsOfASum(int $words, int $lost, int $onPurpose, int $split, int $surplus): array
+    private function numberCellsOfASum(array $scores): array
     {
+        $sum = static fn(\Closure $number): int => array_sum(array_map($number, $scores));
+        $words = $sum(static fn(WordScore $score): int => $score->words);
+        $lost = $sum(static fn(WordScore $score): int => $score->lost);
         $lostShare = $words === 0 ? 0.0 : 100 * $lost / $words;
+        $others = array_map($sum, [
+            static fn(WordScore $score): int => $score->onPurpose,
+            static fn(WordScore $score): int => $score->lossWithReasonTotal(),
+            static fn(WordScore $score): int => $score->split,
+            static fn(WordScore $score): int => $score->surplus,
+        ]);
 
-        return [(string) $words, (string) $lost, $this->formatPercent($lostShare), (string) $onPurpose, (string) $split, (string) $surplus];
+        return [(string) $words, (string) $lost, $this->formatPercent($lostShare), ...array_map('strval', $others)];
+    }
+
+    /**
+     * The line below the sums that names the loss with a reason per reason over the documents, empty when there is none.
+     *
+     * @param list<WordScore> $scores the documents with numbers
+     */
+    private function lineOfTheLossWithAReason(array $scores): string
+    {
+        $byReason = [];
+
+        foreach ($scores as $score) {
+            foreach ($score->lossWithReason as $reason => $count) {
+                $byReason[$reason] = ($byReason[$reason] ?? 0) + $count;
+            }
+        }
+
+        $byReason = array_filter($byReason);
+
+        if ($byReason === []) {
+            return '';
+        }
+
+        ksort($byReason, SORT_STRING);
+        $parts = array_map(static fn(string $reason, int $count): string => $reason . ' ' . $count, array_keys($byReason), $byReason);
+
+        return 'loss with a reason: ' . implode(', ', $parts) . "\n";
     }
 
     /**
@@ -240,20 +286,15 @@ on the plain path the whole reflow of the text of pdftotext).\n"
     {
         $sum = static fn(\Closure $number): int => array_sum(array_map($number, $scores));
         $formCounts = array_map(static fn(string $name): int => $sum(static fn(WordScore $score): int => $score->formCount($name)), array_keys(self::FORM_ABBREVIATIONS));
-        $numbers = $this->numberCellsOfASum(
-            $sum(static fn(WordScore $score): int => $score->words),
-            $sum(static fn(WordScore $score): int => $score->lost),
-            $sum(static fn(WordScore $score): int => $score->onPurpose),
-            $sum(static fn(WordScore $score): int => $score->split),
-            $sum(static fn(WordScore $score): int => $score->surplus),
-        );
+        $numbers = $this->numberCellsOfASum($scores);
 
         return [$label, ...($withKind ? [''] : []), '', ...$numbers, $this->worstStepOf($scores), ...array_map('strval', $formCounts)];
     }
 
     /**
      * The step that loses the most words over the documents that lose words in the end, with that number, leaving out
-     * the stages that remove words on purpose; the first of equals in the order of the chain.
+     * the stages that remove words on purpose in documents without the list (WordScore::isStepRemovingOnPurpose); the
+     * first of equals in the order of the chain.
      *
      * @param list<WordScore> $scores
      */
@@ -263,7 +304,7 @@ on the plain path the whole reflow of the text of pdftotext).\n"
 
         foreach (array_filter($scores, static fn(WordScore $score): bool => $score->lost > 0) as $score) {
             foreach ($score->steps as $step) {
-                if (!in_array($step['name'], WordsJsonFormatter::STAGES_THAT_REMOVE_ON_PURPOSE, true)) {
+                if (!$score->isStepRemovingOnPurpose($step['name'])) {
                     $lostByStep[$step['name']] = ($lostByStep[$step['name']] ?? 0) + $step['lost'];
                 }
             }
@@ -323,6 +364,7 @@ on the plain path the whole reflow of the text of pdftotext).\n"
             'path' => [$before->path, $after->path],
             'lost' => [$before->lost, $after->lost],
             'on purpose' => [$before->onPurpose, $after->onPurpose],
+            'with reason' => [$before->lossWithReasonTotal(), $after->lossWithReasonTotal()],
             'split' => [$before->split, $after->split],
             'surplus' => [$before->surplus, $after->surplus],
         ];
@@ -349,13 +391,18 @@ on the plain path the whole reflow of the text of pdftotext).\n"
      */
     private function totalOfComparison(array $common, array $base, array $head): string
     {
-        $sum = static function (array $scores, string $field) use ($common): int {
-            return array_sum(array_map(static fn(string $id): int => $scores[$id]->{$field}, $common));
-        };
+        $numbers = [
+            'lost' => static fn(WordScore $score): int => $score->lost,
+            'on purpose' => static fn(WordScore $score): int => $score->onPurpose,
+            'with reason' => static fn(WordScore $score): int => $score->lossWithReasonTotal(),
+            'split' => static fn(WordScore $score): int => $score->split,
+            'surplus' => static fn(WordScore $score): int => $score->surplus,
+        ];
+        $sum = static fn(array $scores, \Closure $number): int => array_sum(array_map(static fn(string $id): int => $number($scores[$id]), $common));
         $parts = [];
 
-        foreach (['lost' => 'lost', 'on purpose' => 'onPurpose', 'split' => 'split', 'surplus' => 'surplus'] as $label => $field) {
-            $parts[] = $label . ' ' . $sum($base, $field) . self::ARROW . $sum($head, $field);
+        foreach ($numbers as $label => $number) {
+            $parts[] = $label . ' ' . $sum($base, $number) . self::ARROW . $sum($head, $number);
         }
 
         return sprintf("total of %d documents: %s\n", count($common), implode(', ', $parts));
@@ -386,24 +433,63 @@ on the plain path the whole reflow of the text of pdftotext).\n"
             ['joined', (string) $score->joined, '(pieces of words that the document holds whole)'],
             ['split', (string) $score->split, '(words that the document holds cut into pieces: two or three parts, or single letters of a spaced word)'],
             ['lost', (string) $score->lost, '(' . $this->formatPercent($score->lostShare()) . ' %)'],
-            ['on purpose', (string) $score->onPurpose, '(page numbers and running headers)'],
+            ['on purpose', (string) $score->onPurpose, $score->listed ? '(text the library lists as removed rightly)' : '(page numbers and running headers)'],
+            ['with reason', (string) $score->lossWithReasonTotal(), '(text the library lists as dropped with a known reason)'],
+            ...$this->rowsOfTheLossWithAReason($score),
             ['surplus', (string) $score->surplus, '(words that the document holds more often than pdftotext)'],
         ];
 
         return sprintf("%s: %s path%s\n", $score->id, $score->path, $traced) . $this->alignedLines($rows, $this->columnWidths($rows), [1 => true]);
     }
 
+    /**
+     * @return list<list<string>> a row per reason of the loss with a reason, indented
+     */
+    private function rowsOfTheLossWithAReason(WordScore $score): array
+    {
+        return array_map(
+            static fn(string $reason, int $count): array => ['  ' . $reason, (string) $count, ''],
+            array_keys($score->lossWithReason),
+            array_values($score->lossWithReason),
+        );
+    }
+
     private function documentSteps(WordScore $score): string
     {
-        $rows = [['  step', 'lost', 'surplus', '']];
+        $rows = $score->listed ? $this->rowsOfListedSteps($score) : $this->rowsOfUnlistedSteps($score);
+        $rightAligned = array_fill_keys(range(1, count($rows[0]) - 1), true);
+
+        return "steps (each state against the one before it; a word that one step loses can come back in a later one):\n"
+            . $this->alignedLines($rows, $this->columnWidths($rows), $rightAligned);
+    }
+
+    /**
+     * @return non-empty-list<list<string>> the header and a row per step with the words of its entries
+     */
+    private function rowsOfListedSteps(WordScore $score): array
+    {
+        $rows = [['  step', 'lost', 'surplus', 'on purpose', 'with reason']];
 
         foreach ($score->steps as $step) {
-            $onPurpose = in_array($step['name'], WordsJsonFormatter::STAGES_THAT_REMOVE_ON_PURPOSE, true) ? 'on purpose' : '';
+            $rows[] = ['  ' . $step['name'], (string) $step['lost'], (string) $step['surplus'], (string) ($step['onPurpose'] ?? 0), (string) ($step['withReason'] ?? 0)];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @return non-empty-list<list<string>> the header and a row per step, the stages that remove on purpose marked
+     */
+    private function rowsOfUnlistedSteps(WordScore $score): array
+    {
+        $rows = [['  step', 'lost', 'surplus']];
+
+        foreach ($score->steps as $step) {
+            $onPurpose = $score->isStepRemovingOnPurpose($step['name']) ? 'on purpose' : '';
             $rows[] = ['  ' . $step['name'], (string) $step['lost'], (string) $step['surplus'], $onPurpose];
         }
 
-        return "steps (each state against the one before it; a word that one step loses can come back in a later one):\n"
-            . $this->alignedLines($rows, $this->columnWidths($rows), [1 => true, 2 => true]);
+        return $rows;
     }
 
     private function documentPages(WordScore $score): string

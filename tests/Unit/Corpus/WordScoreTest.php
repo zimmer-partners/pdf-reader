@@ -87,6 +87,41 @@ final class WordScoreTest extends TestCase
         self::assertNull(WordScore::fromJson('doc', self::json(['lost' => 0]))?->worstStep());
     }
 
+    public function testAFileWithoutTheListReadsAsNotListed(): void
+    {
+        $score = WordScore::fromJson('doc', self::json());
+
+        self::assertNotNull($score);
+        self::assertSame([false, [], 0], [$score->listed, $score->lossWithReason, $score->lossWithReasonTotal()]);
+        self::assertArrayNotHasKey('onPurpose', $score->steps[0]);
+    }
+
+    public function testReadsTheListAndTheLossWithAReasonPerReasonAndStep(): void
+    {
+        $steps = [
+            ['name' => 'reading', 'lost' => 1, 'surplus' => 0, 'onPurpose' => 3, 'withReason' => 2],
+            ['name' => 'end', 'lost' => 0, 'surplus' => 2, 'onPurpose' => 0, 'withReason' => 0],
+        ];
+
+        $score = WordScore::fromJson('doc', self::json(['listed' => true, 'lossWithReason' => ['rotated' => 2, 'text-of-a-graphic' => 4], 'steps' => $steps]));
+
+        self::assertNotNull($score);
+        self::assertSame([true, ['rotated' => 2, 'text-of-a-graphic' => 4], 6], [$score->listed, $score->lossWithReason, $score->lossWithReasonTotal()]);
+        self::assertSame($steps[0], $score->steps[0]);
+    }
+
+    public function testAWronglyTypedListIsNoScore(): void
+    {
+        self::assertNull(WordScore::fromJson('doc', self::json(['listed' => 'yes'])));
+        self::assertNull(WordScore::fromJson('doc', self::json(['lossWithReason' => ['rotated' => 'many']])));
+        self::assertNull(WordScore::fromJson('doc', self::json(['steps' => [['name' => 'reading', 'lost' => 1, 'surplus' => 0, 'onPurpose' => 'x']]])));
+    }
+
+    public function testInAListedDocumentTheStagesThatRemovedOnPurposeBeforeTheListCanBeTheWorstStep(): void
+    {
+        self::assertSame('PageNumberRemover', WordScore::fromJson('doc', self::json(['listed' => true]))?->worstStep());
+    }
+
     public function testAFormThatTheFileDoesNotNameCountsZero(): void
     {
         self::assertSame(0, WordScore::fromJson('doc', self::json())?->formCount('spaced-letters'));

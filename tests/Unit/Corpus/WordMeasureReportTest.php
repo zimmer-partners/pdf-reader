@@ -28,9 +28,9 @@ final class WordMeasureReportTest extends TestCase
         $output = (new WordMeasureReport())->render(['doc' => $this->score('doc')], [], DocumentCatalogue::none(), []);
 
         $lines = explode("\n", $output);
-        self::assertMatchesRegularExpression('/^document\s+path\s+words\s+lost\s+lost %\s+on purpose\s+split\s+surplus\s+worst step\s+1w\s+rep\s+acc\s+spc\s+hyp$/', $lines[0]);
-        self::assertMatchesRegularExpression('/^doc\s+L\s+200\s+5\s+2\.5\s+10\s+1\s+2\s+VectorFigureStage 4\s+2\s+0\s+0\s+0\s+0$/', $lines[1]);
-        self::assertMatchesRegularExpression('/^total \(1\)\s+200\s+5\s+2\.5\s+10\s+1\s+2\s+VectorFigureStage 4\s+2\s+0\s+0\s+0\s+0$/m', $output);
+        self::assertMatchesRegularExpression('/^document\s+path\s+words\s+lost\s+lost %\s+on purpose\s+with reason\s+split\s+surplus\s+worst step\s+1w\s+rep\s+acc\s+spc\s+hyp$/', $lines[0]);
+        self::assertMatchesRegularExpression('/^doc\s+L\s+200\s+5\s+2\.5\s+10\s+0\s+1\s+2\s+VectorFigureStage 4\s+2\s+0\s+0\s+0\s+0$/', $lines[1]);
+        self::assertMatchesRegularExpression('/^total \(1\)\s+200\s+5\s+2\.5\s+10\s+0\s+1\s+2\s+VectorFigureStage 4\s+2\s+0\s+0\s+0\s+0$/m', $output);
         self::assertStringContainsString("1 documents measured\n", $output);
     }
 
@@ -80,7 +80,7 @@ final class WordMeasureReportTest extends TestCase
 
         $output = (new WordMeasureReport())->render($scores, [], DocumentCatalogue::none(), []);
 
-        self::assertMatchesRegularExpression('/^a\s+L\s+200\s+0\s+0\.0\s+10\s+1\s+2\s+-\s/m', $output);
+        self::assertMatchesRegularExpression('/^a\s+L\s+200\s+0\s+0\.0\s+10\s+0\s+1\s+2\s+-\s/m', $output);
         self::assertMatchesRegularExpression('/^total \(2\).*VectorFigureStage 5\s/m', $output);
     }
 
@@ -131,7 +131,7 @@ final class WordMeasureReportTest extends TestCase
 
         $output = (new WordMeasureReport())->render($scores, [], DocumentCatalogue::none(), []);
 
-        self::assertMatchesRegularExpression('/^scan\s+-\s+-\s+-\s+-\s+-\s+-\s+-\s+-\s+-\s+-\s+-\s+-\s+-$/m', $output);
+        self::assertMatchesRegularExpression('/^scan\s+-\s+-\s+-\s+-\s+-\s+-\s+-\s+-\s+-\s+-\s+-\s+-\s+-\s+-$/m', $output);
         self::assertMatchesRegularExpression('/^total \(1\)\s+200\s+5\s/m', $output);
         self::assertStringContainsString("1 documents measured\n", $output);
         self::assertStringContainsString("no text (no numbers): scan\n", $output);
@@ -173,7 +173,7 @@ final class WordMeasureReportTest extends TestCase
 
         self::assertStringContainsString('a  lost 5 -> 9  split 1 -> 3', $output);
         self::assertStringNotContainsString("\nb ", $output);
-        self::assertStringContainsString('total of 2 documents: lost 10 -> 14, on purpose 20 -> 20, split 2 -> 4, surplus 4 -> 4', $output);
+        self::assertStringContainsString('total of 2 documents: lost 10 -> 14, on purpose 20 -> 20, with reason 0 -> 0, split 2 -> 4, surplus 4 -> 4', $output);
         self::assertStringContainsString('1 of 2 documents unchanged', $output);
         self::assertStringContainsString('measured in one snapshot only: gone', $output);
     }
@@ -215,6 +215,62 @@ final class WordMeasureReportTest extends TestCase
         self::assertSame(['12', '11', '10', '9', '8', '7', '6', '5', '4', '3'], array_slice($matches[1], 0, 10));
         self::assertStringContainsString('12 pages lose words', $output);
         self::assertMatchesRegularExpression('/^\s+11\s+11\s+\(words not listed\)$/m', $output);
+    }
+
+    public function testAListedDocumentShowsItsLossWithAReasonInAColumnTheSumsAndALinePerReason(): void
+    {
+        $scores = [
+            'a' => $this->score('a', ['listed' => true, 'lossWithReason' => ['text-of-a-graphic' => 4, 'rotated' => 1]]),
+            'b' => $this->score('b', ['listed' => true, 'lossWithReason' => ['rotated' => 2]]),
+        ];
+
+        $output = (new WordMeasureReport())->render($scores, [], DocumentCatalogue::none(), []);
+
+        self::assertMatchesRegularExpression('/^a\s+L\s+200\s+5\s+2\.5\s+10\s+5\s+1\s+2\s/m', $output);
+        self::assertMatchesRegularExpression('/^total \(2\)\s+400\s+10\s+2\.5\s+20\s+7\s+2\s+4\s/m', $output);
+        self::assertStringContainsString("\nloss with a reason: rotated 3, text-of-a-graphic 4\n", $output);
+        self::assertStringContainsString('with reason: text the library lists as dropped with a known reason', $output);
+    }
+
+    public function testWithoutALossWithAReasonThereIsNoLineOfReasons(): void
+    {
+        $output = (new WordMeasureReport())->render(['a' => $this->score('a')], [], DocumentCatalogue::none(), []);
+
+        self::assertStringNotContainsString('loss with a reason:', $output);
+    }
+
+    public function testTheSumsOfListedDocumentsCanNameThePageNumberRemoverAsTheWorstStep(): void
+    {
+        $output = (new WordMeasureReport())->render(['a' => $this->score('a', ['listed' => true])], [], DocumentCatalogue::none(), []);
+
+        self::assertMatchesRegularExpression('/^total \(1\).*PageNumberRemover 10\s/m', $output);
+    }
+
+    public function testAListedDocumentShowsItsLossWithAReasonPerReasonAndTheEntriesOfEachStep(): void
+    {
+        $steps = [
+            ['name' => 'reading', 'lost' => 1, 'surplus' => 0, 'onPurpose' => 3, 'withReason' => 2],
+            ['name' => 'PageNumberRemover', 'lost' => 0, 'surplus' => 0, 'onPurpose' => 10, 'withReason' => 0],
+        ];
+
+        $output = (new WordMeasureReport())->renderDocument($this->score('doc', ['listed' => true, 'steps' => $steps, 'lossWithReason' => ['rotated' => 2, 'text-of-a-graphic' => 4]]));
+
+        self::assertMatchesRegularExpression('/^with reason\s+6\s+\(text the library lists as dropped with a known reason\)$/m', $output);
+        self::assertMatchesRegularExpression('/^\s+rotated\s+2$/m', $output);
+        self::assertMatchesRegularExpression('/^\s+text-of-a-graphic\s+4$/m', $output);
+        self::assertMatchesRegularExpression('/^\s+step\s+lost\s+surplus\s+on purpose\s+with reason$/m', $output);
+        self::assertMatchesRegularExpression('/^\s+reading\s+1\s+0\s+3\s+2$/m', $output);
+        self::assertMatchesRegularExpression('/^\s+PageNumberRemover\s+0\s+0\s+10\s+0$/m', $output);
+    }
+
+    public function testAComparisonListsAChangeOfTheLossWithAReason(): void
+    {
+        $head = ['a' => $this->score('a', ['listed' => true, 'lost' => 2, 'lossWithReason' => ['rotated' => 3]])];
+
+        $output = (new WordMeasureReport())->renderComparison('one', 'two', ['a' => $this->score('a')], $head);
+
+        self::assertStringContainsString('a  lost 5 -> 2  with reason 0 -> 3', $output);
+        self::assertStringContainsString('total of 1 documents: lost 5 -> 2, on purpose 10 -> 10, with reason 0 -> 3,', $output);
     }
 
     public function testADocumentWhoseMeasureFailedShowsItsError(): void

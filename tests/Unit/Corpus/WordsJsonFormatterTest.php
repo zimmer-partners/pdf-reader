@@ -208,6 +208,118 @@ final class WordsJsonFormatterTest extends TestCase
         self::assertSame([2, 0, 0, 0], [$data['found'], $data['lost'], $data['onPurpose'], $data['surplus']]);
     }
 
+    public function testAnUnlistedDocumentIsMarkedSoAndHasNoLossWithAReason(): void
+    {
+        $source = WordBag::fromTexts([1 => 'Der Rat 1']);
+
+        $json = WordsJsonFormatter::json('layout', $source, [
+            ['name' => 'PageNumberRemover', 'words' => WordBag::fromTexts([1 => 'Der Rat'])],
+            ['name' => 'end', 'words' => WordBag::fromTexts([1 => 'Der Rat'])],
+        ], []);
+        $data = $this->decode($json);
+
+        self::assertSame([false, [], 1, 0], [$data['listed'], $data['lossWithReason'], $data['onPurpose'], $data['lost']]);
+        self::assertStringContainsString('"lossWithReason": {},', $json);
+        self::assertSame(['name' => 'PageNumberRemover', 'lost' => 1, 'surplus' => 0], $data['steps'][0]);
+    }
+
+    public function testAListedDocumentPutsBackItsRightfulEntriesAndCountsItsLossesPerReason(): void
+    {
+        $source = WordBag::fromTexts([1 => 'Der Rat 7', 2 => 'Strasse tagt']);
+        $reading = WordBag::fromTexts([1 => 'Der Rat', 2 => 'tagt']);
+
+        $data = $this->decode(WordsJsonFormatter::json('layout', $source, [
+            ['name' => 'reading', 'words' => $reading, 'removed' => [
+                self::entry(1, '7', 'page-number', false),
+                self::entry(2, 'Strasse', 'rotated', true),
+            ]],
+            ['name' => 'end', 'words' => $reading],
+        ], []));
+
+        self::assertSame([true, 0, 1, ['rotated' => 1]], [$data['listed'], $data['lost'], $data['onPurpose'], $data['lossWithReason']]);
+        self::assertSame(['name' => 'reading', 'lost' => 0, 'surplus' => 0, 'onPurpose' => 1, 'withReason' => 1], $data['steps'][0]);
+        self::assertSame(['name' => 'end', 'lost' => 0, 'surplus' => 0, 'onPurpose' => 0, 'withReason' => 0], $data['steps'][1]);
+        self::assertSame([], $data['lostByPage']);
+        self::assertSame($data['words'], self::sumOfTheNumbers($data));
+    }
+
+    public function testLossesWithAReasonAreCountedInTheOrderOfTheirReasons(): void
+    {
+        $source = WordBag::fromTexts([1 => 'Achse Strasse winzig Rat']);
+        $reading = WordBag::fromTexts([1 => 'Rat']);
+
+        $data = $this->decode(WordsJsonFormatter::json('layout', $source, [
+            ['name' => 'reading', 'words' => $reading, 'removed' => [
+                self::entry(1, 'winzig', 'unreadably-small', true),
+                self::entry(1, 'Achse Strasse', 'text-of-a-graphic', true),
+            ]],
+            ['name' => 'end', 'words' => $reading],
+        ], []));
+
+        self::assertSame(['text-of-a-graphic' => 2, 'unreadably-small' => 1], $data['lossWithReason']);
+        self::assertSame(['text-of-a-graphic', 'unreadably-small'], array_keys($data['lossWithReason']));
+        self::assertSame([0, 0], [$data['lost'], $data['onPurpose']]);
+        self::assertSame($data['words'], self::sumOfTheNumbers($data));
+    }
+
+    public function testAListedRightfulWordThatWouldRaiseTheLossIsNotOnPurpose(): void
+    {
+        // As in the unlisted case: put back, "Seite" no longer reconciles "SeiteRat" and "Rat" would be lost.
+        $source = WordBag::fromTexts([1 => 'Seite Rat']);
+
+        $data = $this->decode(WordsJsonFormatter::json('layout', $source, [
+            ['name' => 'reading', 'words' => $source],
+            ['name' => 'PageNumberRemover', 'words' => WordBag::fromTexts([1 => 'Rat']), 'removed' => [self::entry(1, 'Seite', 'running-header-or-footer', false)]],
+            ['name' => 'end', 'words' => WordBag::fromTexts([1 => 'SeiteRat'])],
+        ], []));
+
+        self::assertSame([0, 2, 0, 0, 0, []], [$data['found'], $data['joined'], $data['split'], $data['lost'], $data['onPurpose'], $data['lossWithReason']]);
+        self::assertSame($data['words'], self::sumOfTheNumbers($data));
+    }
+
+    public function testAListedLossThatWouldRaiseTheLossIsCountedAsNoLossWithAReason(): void
+    {
+        $source = WordBag::fromTexts([1 => 'Seite Rat']);
+
+        $data = $this->decode(WordsJsonFormatter::json('layout', $source, [
+            ['name' => 'reading', 'words' => WordBag::fromTexts([1 => 'Rat']), 'removed' => [self::entry(1, 'Seite', 'rotated', true)]],
+            ['name' => 'end', 'words' => WordBag::fromTexts([1 => 'SeiteRat'])],
+        ], []));
+
+        self::assertSame([0, 0, []], [$data['lost'], $data['onPurpose'], $data['lossWithReason']]);
+        self::assertSame($data['words'], self::sumOfTheNumbers($data));
+    }
+
+    public function testInAListedDocumentThePageNumberRemoverRemovesNothingOnPurposeWithoutAnEntry(): void
+    {
+        $source = WordBag::fromTexts([1 => 'Der Rat 7', 2 => 'tagt 8']);
+        $withoutNumbers = WordBag::fromTexts([1 => 'Der Rat', 2 => 'tagt']);
+
+        $data = $this->decode(WordsJsonFormatter::json('layout', $source, [
+            ['name' => 'reading', 'words' => $source, 'removed' => []],
+            ['name' => 'PageNumberRemover', 'words' => $withoutNumbers, 'removed' => [self::entry(1, '7', 'page-number', false)]],
+            ['name' => 'end', 'words' => $withoutNumbers],
+        ], []));
+
+        self::assertSame([true, 1, 1], [$data['listed'], $data['lost'], $data['onPurpose']]);
+        self::assertSame(['2' => ['8' => 1]], $data['lostByPage']);
+        self::assertSame(['name' => 'PageNumberRemover', 'lost' => 1, 'surplus' => 0, 'onPurpose' => 1, 'withReason' => 0], $data['steps'][1]);
+    }
+
+    public function testAStepOfAListedDocumentKeepsTheSurplusOfItsOwnState(): void
+    {
+        // The second copy of a text drawn twice: pdftotext holds it once, the layout once and its entry once more.
+        $source = WordBag::fromTexts([1 => 'Rat']);
+
+        $data = $this->decode(WordsJsonFormatter::json('layout', $source, [
+            ['name' => 'reading', 'words' => $source, 'removed' => [self::entry(1, 'Rat', 'drawn-twice', false)]],
+            ['name' => 'end', 'words' => $source],
+        ], []));
+
+        self::assertSame(['name' => 'reading', 'lost' => 0, 'surplus' => 0, 'onPurpose' => 1, 'withReason' => 0], $data['steps'][0]);
+        self::assertSame([1, 0, 0, 0], [$data['found'], $data['lost'], $data['onPurpose'], $data['surplus']]);
+    }
+
     public function testWordsAndPagesOfDigitsAreObjectKeysAndAnEmptyListIsAnObject(): void
     {
         $lost = WordsJsonFormatter::json('layout', WordBag::fromPages([0 => ['0', '1']]), [['name' => 'end', 'words' => WordBag::fromPages([])]], []);
@@ -244,6 +356,20 @@ final class WordsJsonFormatterTest extends TestCase
         $data = $this->decode(WordsJsonFormatter::jsonOfAFailedMeasure(new \RuntimeException("The word measure needs\nthe PHP extension intl.")));
 
         self::assertSame(['path' => 'failed', 'error' => 'RuntimeException: The word measure needs the PHP extension intl.'], $data);
+    }
+
+    /** @return array{page: int, text: string, reason: string, isLoss: bool} */
+    private static function entry(int $page, string $text, string $reason, bool $isLoss): array
+    {
+        return ['page' => $page, 'text' => $text, 'reason' => $reason, 'isLoss' => $isLoss];
+    }
+
+    /** @param array<string, mixed> $data */
+    private static function sumOfTheNumbers(array $data): int
+    {
+        self::assertIsArray($data['lossWithReason']);
+
+        return $data['found'] + $data['joined'] + $data['split'] + $data['lost'] + $data['onPurpose'] + array_sum($data['lossWithReason']);
     }
 
     /** @return array<string, mixed> */

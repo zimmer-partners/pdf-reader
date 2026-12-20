@@ -16,14 +16,19 @@ final readonly class WordScore
     private const PERCENT = 100;
     private const NUMBERS = ['words', 'found', 'joined', 'split', 'lost', 'onPurpose', 'surplus'];
 
+    /** The numbers that a step of a listed document names besides `lost` and `surplus`. */
+    private const LISTED_STEP_NUMBERS = ['onPurpose', 'withReason'];
+
     /**
      * The constructor takes the numbers as they are, unchecked; `fromJson` (and `failed`) is the interface, which reads
      * and checks a words file.
      *
-     * @param list<array{name: string, lost: int, surplus: int}>                                    $steps           every state against the one before it
+     * @param list<array{name: string, lost: int, surplus: int, onPurpose?: int, withReason?: int}> $steps           every state against the one before it (a listed document also names the words of the entries of each step)
      * @param array<int, int>                                                                       $lostCountByPage page => lost words (not on purpose), every page with a loss
      * @param array<int, array<array-key, int>>                                                     $lostByPage      page => word => count, the listed pages and words only (a word of digits is an int key: cast it with (string))
      * @param array<string, array{count: int, places: list<array{page: int, text: string}>}>        $forms           by the name of the form
+     * @param bool                                                                                  $listed          whether the git state lists the text it removes
+     * @param array<string, int>                                                                    $lossWithReason  reason => words lost with that reason, sorted by reason
      */
     public function __construct(
         public string $id,
@@ -40,13 +45,15 @@ final readonly class WordScore
         public array $lostCountByPage,
         public array $lostByPage,
         public array $forms,
+        public bool $listed = false,
+        public array $lossWithReason = [],
         public ?string $error = null,
     ) {}
 
     /** A document whose measure failed with the given error ("RuntimeException: ..."): it has no numbers. */
     public static function failed(string $id, string $error): self
     {
-        return new self($id, WordsJsonFormatter::PATH_FAILED, false, 0, 0, 0, 0, 0, 0, 0, [], [], [], [], $error);
+        return new self($id, WordsJsonFormatter::PATH_FAILED, false, 0, 0, 0, 0, 0, 0, 0, [], [], [], [], error: $error);
     }
 
     /**
@@ -73,8 +80,10 @@ final readonly class WordScore
         $lostCountByPage = self::readCountsByPage($data['lostCountByPage'] ?? null);
         $lostByPage = self::readWordsByPage($data['lostByPage'] ?? null);
         $forms = self::readForms($data['forms'] ?? null);
+        $isListed = $data['listed'] ?? false;
+        $lossWithReason = self::readLossWithReason($data['lossWithReason'] ?? []);
 
-        if ($numbers === null || $steps === null || $lostCountByPage === null || $lostByPage === null || $forms === null) {
+        if ($numbers === null || $steps === null || $lostCountByPage === null || $lostByPage === null || $forms === null || !is_bool($isListed) || $lossWithReason === null) {
             return null;
         }
 
@@ -93,6 +102,8 @@ final readonly class WordScore
             $lostCountByPage,
             $lostByPage,
             $forms,
+            $isListed,
+            $lossWithReason,
         );
     }
 
@@ -108,8 +119,24 @@ final readonly class WordScore
         return $this->words === 0 ? 0.0 : self::PERCENT * $this->lost / $this->words;
     }
 
+    /** The words lost with a known reason, over all reasons. */
+    public function lossWithReasonTotal(): int
+    {
+        return array_sum($this->lossWithReason);
+    }
+
     /**
-     * The step that lost the most words, leaving out the stages that remove words on purpose; the first of equals.
+     * Whether a step's losses are meant by its name: in a document without the list, the stages of
+     * STAGES_THAT_REMOVE_ON_PURPOSE; in a listed document none (the list names what is removed on purpose).
+     */
+    public function isStepRemovingOnPurpose(string $name): bool
+    {
+        return !$this->listed && in_array($name, WordsJsonFormatter::STAGES_THAT_REMOVE_ON_PURPOSE, true);
+    }
+
+    /**
+     * The step that lost the most words, leaving out the stages that remove words on purpose (only in a document without
+     * the list, see isStepRemovingOnPurpose); the first of equals.
      *
      * @return string|null null when no other step lost a word, or when the document lost no word in the end (a step can
      *                     lose a word that a later step brings back)
@@ -124,7 +151,7 @@ final readonly class WordScore
         $mostLost = 0;
 
         foreach ($this->steps as $step) {
-            if ($step['lost'] > $mostLost && !in_array($step['name'], WordsJsonFormatter::STAGES_THAT_REMOVE_ON_PURPOSE, true)) {
+            if ($step['lost'] > $mostLost && !$this->isStepRemovingOnPurpose($step['name'])) {
                 $worst = $step['name'];
                 $mostLost = $step['lost'];
             }
@@ -160,7 +187,7 @@ final readonly class WordScore
     }
 
     /**
-     * @return list<array{name: string, lost: int, surplus: int}>|null
+     * @return list<array{name: string, lost: int, surplus: int, onPurpose?: int, withReason?: int}>|null
      */
     private static function readSteps(mixed $steps): ?array
     {
@@ -175,7 +202,43 @@ final readonly class WordScore
                 return null;
             }
 
-            $read[] = ['name' => $step['name'], 'lost' => $step['lost'], 'surplus' => $step['surplus']];
+            $readStep = ['name' => $step['name'], 'lost' => $step['lost'], 'surplus' => $step['surplus']];
+
+            foreach (self::LISTED_STEP_NUMBERS as $name) {
+                if (!array_key_exists($name, $step)) {
+                    continue;
+                }
+
+                if (!is_int($step[$name])) {
+                    return null;
+                }
+
+                $readStep[$name] = $step[$name];
+            }
+
+            $read[] = $readStep;
+        }
+
+        return $read;
+    }
+
+    /**
+     * @return array<string, int>|null reason => count
+     */
+    private static function readLossWithReason(mixed $counts): ?array
+    {
+        if (!is_array($counts)) {
+            return null;
+        }
+
+        $read = [];
+
+        foreach ($counts as $reason => $count) {
+            if (!is_int($count)) {
+                return null;
+            }
+
+            $read[(string) $reason] = $count;
         }
 
         return $read;
