@@ -89,4 +89,24 @@ final class WordSplitterTest extends TestCase
     {
         self::assertSame('Rat', WordSplitter::baseFormOf('Rat'));
     }
+
+    /** In a process of its own: a pattern compiled before with the JIT would ignore the limit. */
+    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+    public function testAFailingSplitIsAnErrorNotAnEmptyText(): void
+    {
+        $jit = (string) ini_get('pcre.jit');
+        $backtrackLimit = (string) ini_get('pcre.backtrack_limit');
+        ini_set('pcre.jit', '0');
+        ini_set('pcre.backtrack_limit', '1');
+
+        try {
+            $this->expectException(\RuntimeException::class);
+            $this->expectExceptionMessage('could not split a text into words');
+
+            WordSplitter::wordsOf('Der Rat tagt');
+        } finally {
+            ini_set('pcre.jit', $jit);
+            ini_set('pcre.backtrack_limit', $backtrackLimit);
+        }
+    }
 }

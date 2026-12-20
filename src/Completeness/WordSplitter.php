@@ -40,7 +40,9 @@ final class WordSplitter
         $withAccentsApart = strtr(self::withValidUtf8($text), self::LOOSE_ACCENT_LETTERS);
         $normalised = str_replace(self::SOFT_HYPHEN, '', self::normalise($withAccentsApart, \Normalizer::FORM_KC));
 
-        preg_match_all(self::WORD_PATTERN, $normalised, $matches);
+        if (preg_match_all(self::WORD_PATTERN, $normalised, $matches) === false) {
+            throw new \RuntimeException('The word measure could not split a text into words: ' . preg_last_error_msg());
+        }
 
         return $matches[0];
     }
@@ -48,7 +50,13 @@ final class WordSplitter
     /** The word without its accents and marks ("für" -> "fur"), to recognise a word that was cut or joined. */
     public static function baseFormOf(string $word): string
     {
-        return (string) preg_replace(self::MARK_PATTERN, '', self::normalise(self::withValidUtf8($word), \Normalizer::FORM_KD));
+        $baseForm = preg_replace(self::MARK_PATTERN, '', self::normalise(self::withValidUtf8($word), \Normalizer::FORM_KD));
+
+        if ($baseForm === null) {
+            throw new \RuntimeException('The word measure could not remove the marks of a word: ' . preg_last_error_msg());
+        }
+
+        return $baseForm;
     }
 
     /** The text with every broken byte sequence replaced by U+FFFD, so the readable rest is measured. */

@@ -53,6 +53,34 @@ final class WordGuardrailTest extends TestCase
         self::assertSame(['a: layout -> plain'], $changes);
     }
 
+    public function testDocumentsThatCannotBeComparedAreNoViolation(): void
+    {
+        $failed = WordScore::fromJson('a', '{"path": "failed", "error": "RuntimeException: boom"}');
+        self::assertNotNull($failed);
+        $pairs = [
+            'stages not traced in the head' => [$this->score('a', 1), $this->score('a', 9, ['stagesTraced' => false])],
+            'stages not traced in the base' => [$this->score('a', 1, ['stagesTraced' => false]), $this->score('a', 9)],
+            'path changed' => [$this->score('a', 1), $this->score('a', 9, ['path' => 'plain'])],
+            'no text' => [$this->score('a', 1, ['path' => 'no-text']), $this->score('a', 9, ['path' => 'no-text'])],
+            'measure failed' => [$failed, $this->score('a', 9)],
+        ];
+
+        foreach ($pairs as $case => [$base, $head]) {
+            self::assertSame([], WordGuardrail::violations(['a' => $base], ['a' => $head]), $case);
+        }
+    }
+
+    public function testDocumentsThatCannotBeComparedOnTheSamePathAreNamedWithTheReason(): void
+    {
+        $failed = WordScore::fromJson('d', '{"path": "failed", "error": "RuntimeException: boom"}');
+        self::assertNotNull($failed);
+        $base = ['a' => $this->score('a', 1), 'b' => $this->score('b', 1), 'c' => $this->score('c', 1, ['path' => 'no-text']), 'd' => $this->score('d', 1), 'e' => $this->score('e', 1)];
+        $head = ['a' => $this->score('a', 1, ['stagesTraced' => false]), 'b' => $this->score('b', 1, ['path' => 'plain']), 'c' => $this->score('c', 1, ['path' => 'no-text']), 'd' => $failed, 'e' => $this->score('e', 1)];
+
+        self::assertSame(['a (stages not traced)', 'c (no text)', 'd (measure failed)'], WordGuardrail::notCompared($base, $head));
+        self::assertSame(['b: layout -> plain'], WordGuardrail::pathChanges($base, $head));
+    }
+
     /**
      * @param array<string, mixed> $changes
      */

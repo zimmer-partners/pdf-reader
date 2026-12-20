@@ -134,6 +134,33 @@ final class CorpusWorkerTest extends TestCase
         self::assertSame(['no-text', 2, 2, []], [$words['path'], $words['words'], $words['lost'], $words['steps']]);
     }
 
+    public function testWritesTheErrorOfAMeasureThatFailed(): void
+    {
+        $store = new CorpusStore($this->root . '/store');
+        $store->writeFile($store->layoutPath('23.5123.01'), (string) file_get_contents(self::FIXTURES . '/layout/motion-23.5123.01.xml'));
+        $store->writeFile($store->textPath('23.5123.01'), "Motion betreffend\f");
+        chmod($store->textPath('23.5123.01'), 0000);
+
+        $this->runWorker($this->root . '/store', $this->root . '/out');
+
+        chmod($store->textPath('23.5123.01'), 0600);
+        self::assertSame(['path' => 'failed', 'error' => 'RuntimeException: The recorded text of pdftotext cannot be read.'], $this->wordsOf('23.5123.01'));
+        self::assertStringStartsWith('TITLE: Motion betreffend', (string) file_get_contents($this->root . '/out/23.5123.01.txt'), 'the other files are written');
+    }
+
+    public function testMarksAMeasureWhoseStagesCannotBeTraced(): void
+    {
+        $store = new CorpusStore($this->root . '/store');
+        $store->writeFile($store->layoutPath('fkom'), $this->pageFixture('bs-fkom-budget-2027-p70-p76'));
+        $store->writeFile($store->textPath('fkom'), $this->plainTextOfTheLayout($store->layoutPath('fkom')));
+
+        $this->runWorker($this->root . '/store', $this->root . '/out', ['--bootstrap', 'tests/fixtures/corpus-profile/bootstrap.php', '--profile', 'FixtureProject\\UntraceableProfile']);
+
+        $words = $this->wordsOf('fkom');
+        self::assertSame(['layout', false], [$words['path'], $words['stagesTraced']]);
+        self::assertSame(['reading', 'end'], array_column($words['steps'], 'name'));
+    }
+
     /** @return array<string, mixed> */
     private function wordsOf(string $id): array
     {

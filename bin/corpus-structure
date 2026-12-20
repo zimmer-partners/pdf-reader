@@ -17,7 +17,8 @@ declare(strict_types=1);
  * finished document ('end'), and the places of the suspicious forms. The path mirrors PdfConverter: the layout when it
  * and the structured document hold enough text, else the plain text through the state's TextReflower, else no text.
  * A state that cannot be traced stage by stage (its draft or stages cannot be run from outside) gets 'reading' and
- * 'end' only and `stagesTraced` false. An error of the measure costs the words file of the document, nothing else.
+ * 'end' only and `stagesTraced` false. An error of the measure costs the numbers of the document, nothing else: its words
+ * file names the error (`path` 'failed').
  *
  *   php bin/corpus-structure <source root> <corpus directory> <output directory> [--profile CLASS] [--bootstrap FILE]
  *
@@ -356,8 +357,8 @@ function measureColumns(string $layoutXml): ?string
 }
 
 /**
- * The word measure of a document, null when the plain text of pdftotext is not recorded (run fetch) or the measure
- * failed.
+ * The word measure of a document, null when the plain text of pdftotext is not recorded (run fetch). When the measure
+ * fails, the file names the error (the report lists the document as "measure failed").
  */
 function measureWords(CorpusStore $store, string $id, ?object $layout, ?object $profile, ?object $document): ?string
 {
@@ -366,10 +367,16 @@ function measureWords(CorpusStore $store, string $id, ?object $layout, ?object $
     }
 
     try {
-        return writeWordsOf((string) file_get_contents($store->textPath($id)), $layout, $profile, $document);
-    } catch (\Throwable) {
-        // The measure only looks at the reading: its error costs the words file of the document, not its other files.
-        return null;
+        $text = @file_get_contents($store->textPath($id));
+
+        if ($text === false) {
+            throw new \RuntimeException('The recorded text of pdftotext cannot be read.');
+        }
+
+        return writeWordsOf($text, $layout, $profile, $document);
+    } catch (\Throwable $error) {
+        // The measure only looks at the reading: its error costs the numbers of the document, not its other files.
+        return WordsJsonFormatter::jsonOfAFailedMeasure($error);
     }
 }
 

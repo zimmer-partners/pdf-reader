@@ -209,6 +209,13 @@ final class WordsJsonFormatterTest extends TestCase
         self::assertSame(['layout', false], [$data['path'], $data['stagesTraced']]);
     }
 
+    public function testAFailedMeasureNamesTheClassAndMessageOfItsError(): void
+    {
+        $data = $this->decode(WordsJsonFormatter::jsonOfAFailedMeasure(new \RuntimeException("The word measure needs\nthe PHP extension intl.")));
+
+        self::assertSame(['path' => 'failed', 'error' => 'RuntimeException: The word measure needs the PHP extension intl.'], $data);
+    }
+
     /** @return array<string, mixed> */
     private function decode(string $json): array
     {

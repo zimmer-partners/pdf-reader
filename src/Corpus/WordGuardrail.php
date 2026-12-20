@@ -7,14 +7,23 @@ namespace PdfReader\Corpus;
 /**
  * The guardrail of the word measure: a document whose lost words rise against the base is a violation of the kind
  * `words` (words removed on purpose do not count; split and surplus words and the suspicious forms raise nothing). A
- * document measured in one snapshot only is no violation: the report names the documents not measured. A changed
- * reading path is no violation, but it is named.
+ * document measured in one snapshot only is no violation: the report names the documents not measured.
+ *
+ * Only documents whose numbers mean the same on both sides are compared: the same reading path, the stages traced on
+ * both sides (without the trace nothing is known to be removed on purpose, so the page numbers count as lost), numbers
+ * on both sides (no document without text, no failed measure). A changed reading path is named as such, every other
+ * document that is not compared with its reason.
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 final class WordGuardrail
 {
     public const KIND = 'words';
+
+    public const REASON_MEASURE_FAILED = 'measure failed';
+    public const REASON_PATH_CHANGED = 'path changed';
+    public const REASON_NO_TEXT = 'no text';
+    public const REASON_STAGES_NOT_TRACED = 'stages not traced';
 
     /**
      * @param array<array-key, WordScore> $baseScores
@@ -27,12 +36,50 @@ final class WordGuardrail
         $violations = [];
 
         foreach (self::pairsMeasuredInBoth($baseScores, $headScores) as [$base, $head]) {
-            if ($head->lost > $base->lost) {
+            if (self::reasonWhyNotComparable($base, $head) === null && $head->lost > $base->lost) {
                 $violations[] = new Violation(self::KIND, $head->id, sprintf('lost words %d -> %d (worst step: %s)', $base->lost, $head->lost, $head->worstStep() ?? 'none'));
             }
         }
 
         return $violations;
+    }
+
+    /**
+     * Why the numbers of a document cannot be compared between two snapshots, null when they can.
+     *
+     * @return self::REASON_*|null
+     */
+    public static function reasonWhyNotComparable(WordScore $base, WordScore $head): ?string
+    {
+        return match (true) {
+            $base->path === WordsJsonFormatter::PATH_FAILED, $head->path === WordsJsonFormatter::PATH_FAILED => self::REASON_MEASURE_FAILED,
+            $base->path !== $head->path => self::REASON_PATH_CHANGED,
+            !$head->hasNumbers() => self::REASON_NO_TEXT,
+            !$base->stagesTraced, !$head->stagesTraced => self::REASON_STAGES_NOT_TRACED,
+            default => null,
+        };
+    }
+
+    /**
+     * @param array<array-key, WordScore> $baseScores
+     * @param array<array-key, WordScore> $headScores
+     *
+     * @return list<string> "id (reason)" for every document measured in both that is not compared, but for a changed
+     *                      reading path (see pathChanges)
+     */
+    public static function notCompared(array $baseScores, array $headScores): array
+    {
+        $names = [];
+
+        foreach (self::pairsMeasuredInBoth($baseScores, $headScores) as [$base, $head]) {
+            $reason = self::reasonWhyNotComparable($base, $head);
+
+            if ($reason !== null && $reason !== self::REASON_PATH_CHANGED) {
+                $names[] = sprintf('%s (%s)', $head->id, $reason);
+            }
+        }
+
+        return $names;
     }
 
     /**
@@ -46,7 +93,7 @@ final class WordGuardrail
         $changes = [];
 
         foreach (self::pairsMeasuredInBoth($baseScores, $headScores) as [$base, $head]) {
-            if ($head->path !== $base->path) {
+            if (self::reasonWhyNotComparable($base, $head) === self::REASON_PATH_CHANGED) {
                 $changes[] = sprintf('%s: %s -> %s', $head->id, $base->path, $head->path);
             }
         }

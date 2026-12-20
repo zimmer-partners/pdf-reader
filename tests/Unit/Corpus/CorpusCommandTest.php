@@ -914,6 +914,19 @@ final class CorpusCommandTest extends TestCase
         self::assertStringContainsString('reading path changed: doc: layout -> plain', $output);
     }
 
+    public function testDiffNamesADocumentWhoseStagesWereNotTracedAndRaisesNoViolationForIt(): void
+    {
+        $this->makeSnapshot('a', ['doc' => ['[PARAGRAPH] x']]);
+        $this->makeSnapshot('b', ['doc' => ['[PARAGRAPH] x']]);
+        $this->writeSnapshotWords('a', 'doc');
+        $this->writeSnapshotWords('b', 'doc', ['lost' => 90, 'stagesTraced' => false]);
+
+        [$status, $output] = $this->runCommand(['diff', 'a', 'b']);
+
+        self::assertSame(0, $status, $output);
+        self::assertStringContainsString('not compared: doc (stages not traced)', $output);
+    }
+
     public function testTheCorpusOptionReadsTheManifestOfTheNamedCorpusAndWritesItsOwnStore(): void
     {
         mkdir($this->directory . '/tests/Corpus/general', 0700, true);

@@ -92,6 +92,27 @@ final class WordScoreTest extends TestCase
         self::assertSame(0, WordScore::fromJson('doc', self::json())?->formCount('spaced-letters'));
     }
 
+    public function testAFailedMeasureIsReadWithItsErrorAndHasNoNumbers(): void
+    {
+        $score = WordScore::fromJson('doc', '{"path": "failed", "error": "RuntimeException: boom"}');
+
+        self::assertNotNull($score);
+        self::assertSame(['failed', 'RuntimeException: boom', false], [$score->path, $score->error, $score->hasNumbers()]);
+        self::assertNull($score->worstStep());
+    }
+
+    public function testAFailedMeasureWithoutAnErrorIsNoScore(): void
+    {
+        self::assertNull(WordScore::fromJson('doc', '{"path": "failed"}'));
+    }
+
+    public function testADocumentWithoutTextHasNoNumbersAndOneWithTextHas(): void
+    {
+        self::assertFalse(WordScore::fromJson('doc', self::json(['path' => 'no-text']))?->hasNumbers());
+        self::assertTrue(WordScore::fromJson('doc', self::json(['path' => 'plain']))?->hasNumbers());
+        self::assertNull(WordScore::fromJson('doc', self::json())?->error);
+    }
+
     public function testAFileThatIsNoWordMeasureGivesNoScore(): void
     {
         self::assertNull(WordScore::fromJson('doc', '{broken'));

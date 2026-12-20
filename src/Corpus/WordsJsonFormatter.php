@@ -46,6 +46,18 @@ final class WordsJsonFormatter
     /** The name of the state of the finished document. */
     public const STEP_OF_THE_END = 'end';
 
+    /** The document was read from its layout. */
+    public const PATH_LAYOUT = 'layout';
+
+    /** The document was read from the plain text of pdftotext (the layout had too little text or could not be structured). */
+    public const PATH_PLAIN = 'plain';
+
+    /** The document holds too little text to be read: it has no numbers. */
+    public const PATH_NO_TEXT = 'no-text';
+
+    /** The measure itself failed: the file holds the error only. */
+    public const PATH_FAILED = 'failed';
+
     /**
      * @param string                                             $path         'layout', 'plain' or 'no-text'
      * @param WordBag                                            $source       the words of pdftotext
@@ -78,6 +90,20 @@ final class WordsJsonFormatter
             'lostCountByPage' => self::countLostWordsByPage($lostByPage),
             'lostByPage' => self::listMostFrequentLostWordsByPage($lostByPage),
             'forms' => self::findForms($records),
+        ];
+
+        return json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) . "\n";
+    }
+
+    /**
+     * The words file of a document whose measure failed: the class and message of the error on one line, no numbers, so
+     * the report names the document instead of leaving it out silently.
+     */
+    public static function jsonOfAFailedMeasure(\Throwable $error): string
+    {
+        $data = [
+            'path' => self::PATH_FAILED,
+            'error' => $error::class . ': ' . str_replace(["\r\n", "\r", "\n"], ' ', $error->getMessage()),
         ];
 
         return json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) . "\n";

@@ -6,7 +6,8 @@ namespace PdfReader\Corpus;
 
 /**
  * The word measure of one document of a snapshot, as `<id>.words.json` holds it (see WordsJsonFormatter): what became of
- * the words of pdftotext, the steps that lost them, the pages and the suspicious forms.
+ * the words of pdftotext, the steps that lost them, the pages and the suspicious forms. A document without text and one
+ * whose measure failed (path `failed`, with its error) have no numbers: they are named, never summed.
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
@@ -36,7 +37,14 @@ final readonly class WordScore
         public array $lostCountByPage,
         public array $lostByPage,
         public array $forms,
+        public ?string $error = null,
     ) {}
+
+    /** A document whose measure failed with the given error ("RuntimeException: ..."): it has no numbers. */
+    public static function failed(string $id, string $error): self
+    {
+        return new self($id, WordsJsonFormatter::PATH_FAILED, false, 0, 0, 0, 0, 0, 0, 0, [], [], [], [], $error);
+    }
 
     /**
      * @return self|null null when the text is no word measure (broken JSON, a missing or wrongly typed field)
@@ -45,7 +53,15 @@ final readonly class WordScore
     {
         $data = json_decode($json, true);
 
-        if (!is_array($data) || !is_string($data['path'] ?? null) || !is_bool($data['stagesTraced'] ?? null)) {
+        if (!is_array($data) || !is_string($data['path'] ?? null)) {
+            return null;
+        }
+
+        if ($data['path'] === WordsJsonFormatter::PATH_FAILED) {
+            return is_string($data['error'] ?? null) ? self::failed($id, $data['error']) : null;
+        }
+
+        if (!is_bool($data['stagesTraced'] ?? null)) {
             return null;
         }
 
@@ -75,6 +91,12 @@ final readonly class WordScore
             $lostByPage,
             $forms,
         );
+    }
+
+    /** Whether the document has numbers to show and to sum: not when it has no text or its measure failed. */
+    public function hasNumbers(): bool
+    {
+        return $this->path !== WordsJsonFormatter::PATH_NO_TEXT && $this->path !== WordsJsonFormatter::PATH_FAILED;
     }
 
     /** The lost words (not on purpose) in percent of the words of pdftotext; 0.0 for a document without words. */

@@ -96,6 +96,45 @@ final class WordMeasureReportTest extends TestCase
         self::assertStringContainsString("stages not traced (the steps are reading and end only): a\n", $output);
     }
 
+    public function testAFailedMeasureIsListedWithItsErrorAndHasNoRowAndNoShareOfTheSums(): void
+    {
+        $failed = WordScore::fromJson('broken', '{"path": "failed", "error": "RuntimeException: The word measure needs the PHP extension intl."}');
+        self::assertNotNull($failed);
+
+        $output = (new WordMeasureReport())->render(['a' => $this->score('a'), 'broken' => $failed], [], DocumentCatalogue::none(), []);
+
+        self::assertStringContainsString("measure failed: broken (RuntimeException: The word measure needs the PHP extension intl.)\n", $output);
+        self::assertDoesNotMatchRegularExpression('/^broken\s/m', $output);
+        self::assertMatchesRegularExpression('/^total \(1\)\s+200\s+5\s/m', $output);
+        self::assertStringContainsString("1 documents measured\n", $output);
+    }
+
+    public function testADocumentWithoutTextShowsNoNumbersAndHasNoShareOfTheSums(): void
+    {
+        $scores = ['a' => $this->score('a'), 'scan' => $this->score('scan', ['path' => 'no-text', 'words' => 2, 'lost' => 2])];
+
+        $output = (new WordMeasureReport())->render($scores, [], DocumentCatalogue::none(), []);
+
+        self::assertMatchesRegularExpression('/^scan\s+-\s+-\s+-\s+-\s+-\s+-\s+-\s+-\s+-\s+-\s+-\s+-\s+-$/m', $output);
+        self::assertMatchesRegularExpression('/^total \(1\)\s+200\s+5\s/m', $output);
+        self::assertStringContainsString("1 documents measured\n", $output);
+        self::assertStringContainsString("no text (no numbers): scan\n", $output);
+    }
+
+    public function testAComparisonLeavesDocumentsThatCannotBeComparedOutOfTheTotal(): void
+    {
+        $base = ['a' => $this->score('a'), 'b' => $this->score('b'), 'c' => $this->score('c')];
+        $head = ['a' => $this->score('a', ['lost' => 9]), 'b' => $this->score('b', ['lost' => 50, 'stagesTraced' => false]), 'c' => $this->score('c', ['lost' => 70, 'path' => 'plain'])];
+
+        $output = (new WordMeasureReport())->renderComparison('one', 'two', $base, $head);
+
+        self::assertStringContainsString('total of 1 documents: lost 5 -> 9,', $output);
+        self::assertStringContainsString('b  not compared (stages not traced)', $output);
+        self::assertStringContainsString('c  path layout -> plain', $output);
+        self::assertStringContainsString('2 documents not compared (path changed, stages not traced, no text or measure failed)', $output);
+        self::assertStringContainsString('0 of 1 documents unchanged', $output);
+    }
+
     public function testExplainsTheColumnsAndTheKnownBlurOfTheMeasure(): void
     {
         $output = (new WordMeasureReport())->render(['a' => $this->score('a')], [], DocumentCatalogue::none(), []);
@@ -110,13 +149,13 @@ final class WordMeasureReportTest extends TestCase
     public function testAComparisonListsOnlyTheDocumentsThatChangeAndATotal(): void
     {
         $base = ['a' => $this->score('a'), 'b' => $this->score('b'), 'gone' => $this->score('gone')];
-        $head = ['a' => $this->score('a', ['lost' => 9, 'path' => 'plain']), 'b' => $this->score('b')];
+        $head = ['a' => $this->score('a', ['lost' => 9, 'split' => 3]), 'b' => $this->score('b')];
 
         $output = (new WordMeasureReport())->renderComparison('one', 'two', $base, $head);
 
-        self::assertStringContainsString('a  path layout -> plain  lost 5 -> 9', $output);
+        self::assertStringContainsString('a  lost 5 -> 9  split 1 -> 3', $output);
         self::assertStringNotContainsString("\nb ", $output);
-        self::assertStringContainsString('total of 2 documents: lost 10 -> 14, on purpose 20 -> 20, split 2 -> 2, surplus 4 -> 4', $output);
+        self::assertStringContainsString('total of 2 documents: lost 10 -> 14, on purpose 20 -> 20, split 2 -> 4, surplus 4 -> 4', $output);
         self::assertStringContainsString('1 of 2 documents unchanged', $output);
         self::assertStringContainsString('measured in one snapshot only: gone', $output);
     }
@@ -158,6 +197,14 @@ final class WordMeasureReportTest extends TestCase
         self::assertSame(['12', '11', '10', '9', '8', '7', '6', '5', '4', '3'], array_slice($matches[1], 0, 10));
         self::assertStringContainsString('12 pages lose words', $output);
         self::assertMatchesRegularExpression('/^\s+11\s+11\s+\(words not listed\)$/m', $output);
+    }
+
+    public function testADocumentWhoseMeasureFailedShowsItsError(): void
+    {
+        $failed = WordScore::fromJson('doc', '{"path": "failed", "error": "RuntimeException: boom"}');
+        self::assertNotNull($failed);
+
+        self::assertSame("doc: measure failed (RuntimeException: boom)\n", (new WordMeasureReport())->renderDocument($failed));
     }
 
     public function testADocumentThatLosesNothingSaysSo(): void

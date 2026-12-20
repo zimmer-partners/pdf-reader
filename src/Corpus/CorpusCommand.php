@@ -55,8 +55,10 @@ use PdfReader\Poppler\ProcessRunner;
  * Guardrails (exit code 1): the number of tables or of figure or graphic hints of a document changed, a document lost
  * text, a document cannot be structured any more, a document lost more words of pdftotext than before (words removed on
  * purpose do not count; a document measured in one snapshot only is no violation). A wanted change is accepted for one
- * call: --accept tables:ID (kinds: tables, hints, text, broken, words). A document whose reading path changed (layout,
- * plain text, no text) is named after the report. Uncommitted changes are not part of a git state: commit first. Exit
+ * call: --accept tables:ID (kinds: tables, hints, text, broken, words). The lost words are compared only where both
+ * snapshots read a document on the same path with its stages traced: a document whose reading path changed (layout,
+ * plain text, no text) or that is not compared for another reason (stages not traced, no text, measure failed) is named
+ * after the report. Uncommitted changes are not part of a git state: commit first. Exit
  * code 2: a bad call.
  */
 final class CorpusCommand
@@ -635,6 +637,10 @@ final class CorpusCommand
 
         foreach (WordGuardrail::pathChanges($baseWords, $headWords) as $change) {
             $this->say('reading path changed: ' . $change . "\n");
+        }
+
+        foreach (WordGuardrail::notCompared($baseWords, $headWords) as $document) {
+            $this->say('not compared: ' . $document . "\n");
         }
 
         return $result->isClean() ? 0 : 1;

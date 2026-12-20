@@ -18,6 +18,9 @@ final class WordMeasureReport
     private const MAX_PAGES_SHOWN = 10;
     private const PATH_LETTERS = ['layout' => 'L', 'plain' => 'P', 'no-text' => '-'];
 
+    /** words, lost, lost %, on purpose, split, surplus, worst step and the five forms. */
+    private const NUMBER_COLUMNS_AFTER_THE_PATH = 12;
+
     /** The suspicious forms in the order of SuspiciousForms::all(), with their column header. */
     private const FORM_ABBREVIATIONS = [
         'single-word-paragraphs' => '1w',
@@ -48,22 +51,26 @@ on the plain path the whole reflow of the text of pdftotext).\n"
      */
     public function render(array $scores, array $notMeasured, DocumentCatalogue $catalogue, array $unavailable, array $skipped = []): string
     {
-        $sorted = $this->sortByKindThenId($scores, $catalogue);
+        $sorted = $this->sortByKindThenId(array_filter($scores, static fn(WordScore $score): bool => $score->path !== WordsJsonFormatter::PATH_FAILED), $catalogue);
+        $withNumbers = array_values(array_filter($sorted, static fn(WordScore $score): bool => $score->hasNumbers()));
         $withKind = $catalogue->hasKinds();
         $header = $this->tableHeader($withKind);
         $documentRows = array_map(fn(WordScore $score): array => $this->documentRow($score, $catalogue, $withKind), $sorted);
-        $sumRows = $this->sumRows($sorted, $catalogue, $withKind);
+        $sumRows = $this->sumRows($withNumbers, $catalogue, $withKind);
         $widths = $this->columnWidths([$header, ...$documentRows, ...$sumRows]);
         $rightAligned = $this->rightAlignedColumns($withKind);
 
         return $this->alignedLines([$header, ...$documentRows], $widths, $rightAligned)
             . "\n" . $this->alignedLines($sumRows, $widths, $rightAligned)
             . "\n" . self::LEGEND
-            . "\n" . $this->listsOfDocuments($sorted, $notMeasured, $unavailable, $skipped)
+            . "\n" . $this->listsOfDocuments($scores, $notMeasured, $unavailable, $skipped)
             . "\n" . self::KNOWN_BLUR;
     }
 
     /**
+     * Only documents whose numbers can be compared (WordGuardrail::reasonWhyNotComparable) are counted and summed; the
+     * others are named with their reason.
+     *
      * @param array<array-key, WordScore> $base the scores of the first snapshot
      * @param array<array-key, WordScore> $head the scores of the second snapshot
      */
@@ -74,28 +81,41 @@ on the plain path the whole reflow of the text of pdftotext).\n"
         $common = array_values(array_intersect(array_keys($baseById), array_keys($headById)));
         $width = $common === [] ? 0 : max(array_map(strlen(...), $common));
         $text = sprintf("word measure %s -> %s\n", $baseName, $headName);
-        $unchanged = 0;
+        $comparable = [];
 
         foreach ($common as $id) {
+            $reason = WordGuardrail::reasonWhyNotComparable($baseById[$id], $headById[$id]);
             $changes = $this->changesOf($baseById[$id], $headById[$id]);
 
-            if ($changes === []) {
-                ++$unchanged;
-                continue;
+            if ($reason === null) {
+                $comparable[] = $id;
+            } elseif ($reason !== WordGuardrail::REASON_PATH_CHANGED) {
+                $changes = [sprintf('not compared (%s)', $reason)];
             }
 
-            $text .= str_pad($id, $width) . self::COLUMN_SEPARATOR . implode(self::COLUMN_SEPARATOR, $changes) . "\n";
+            if ($changes !== []) {
+                $text .= str_pad($id, $width) . self::COLUMN_SEPARATOR . implode(self::COLUMN_SEPARATOR, $changes) . "\n";
+            }
         }
 
+        $unchanged = count(array_filter($comparable, fn(string $id): bool => $this->changesOf($baseById[$id], $headById[$id]) === []));
         $onlyOne = array_values(array_diff(array_keys($baseById + $headById), $common));
-        $text .= $this->totalOfComparison($common, $baseById, $headById);
-        $text .= sprintf("%d of %d documents unchanged\n", $unchanged, count($common));
+        $text .= $this->totalOfComparison($comparable, $baseById, $headById);
+        $text .= sprintf("%d of %d documents unchanged\n", $unchanged, count($comparable));
+
+        if (count($common) > count($comparable)) {
+            $text .= sprintf("%d documents not compared (path changed, stages not traced, no text or measure failed)\n", count($common) - count($comparable));
+        }
 
         return $onlyOne === [] ? $text : $text . 'measured in one snapshot only: ' . implode(', ', $onlyOne) . "\n";
     }
 
     public function renderDocument(WordScore $score): string
     {
+        if ($score->path === WordsJsonFormatter::PATH_FAILED) {
+            return sprintf("%s: measure failed (%s)\n", $score->id, $score->error ?? '');
+        }
+
         return $this->documentNumbers($score)
             . "\n" . $this->documentSteps($score)
             . "\n" . $this->documentPages($score)
@@ -144,9 +164,15 @@ on the plain path the whole reflow of the text of pdftotext).\n"
     private function documentRow(WordScore $score, DocumentCatalogue $catalogue, bool $withKind): array
     {
         $kind = $withKind ? [$catalogue->kindOf($score->id) ?? self::NONE] : [];
+        $path = self::PATH_LETTERS[$score->path] ?? $score->path;
+
+        if (!$score->hasNumbers()) {
+            return [$score->id, ...$kind, $path, ...array_fill(0, self::NUMBER_COLUMNS_AFTER_THE_PATH, self::NONE)];
+        }
+
         $formCounts = array_map(static fn(string $name): int => $score->formCount($name), array_keys(self::FORM_ABBREVIATIONS));
 
-        return [$score->id, ...$kind, self::PATH_LETTERS[$score->path] ?? $score->path, ...$this->numberCells($score->words, $score->lost, $score->onPurpose, $score->split, $score->surplus), $this->worstStepOf([$score]), ...array_map('strval', $formCounts)];
+        return [$score->id, ...$kind, $path, ...$this->numberCells($score->words, $score->lost, $score->onPurpose, $score->split, $score->surplus), $this->worstStepOf([$score]), ...array_map('strval', $formCounts)];
     }
 
     /**
@@ -229,25 +255,35 @@ on the plain path the whole reflow of the text of pdftotext).\n"
     }
 
     /**
-     * @param list<WordScore> $sorted
-     * @param list<string>    $notMeasured
-     * @param list<string>    $unavailable
-     * @param list<string>    $skipped
+     * @param array<array-key, WordScore> $scores
+     * @param list<string>                $notMeasured
+     * @param list<string>                $unavailable
+     * @param list<string>                $skipped
      */
-    private function listsOfDocuments(array $sorted, array $notMeasured, array $unavailable, array $skipped): string
+    private function listsOfDocuments(array $scores, array $notMeasured, array $unavailable, array $skipped): string
     {
-        $notTraced = array_map(static fn(WordScore $score): string => $score->id, array_filter($sorted, static fn(WordScore $score): bool => $score->path === 'layout' && !$score->stagesTraced));
+        $idsWhere = static fn(\Closure $isListed): array => array_values(array_map(
+            static fn(WordScore $score): string => $score->id,
+            array_filter($scores, $isListed),
+        ));
         $lists = [
             'not measured (no text of pdftotext; run fetch)' => $notMeasured,
             'unavailable (not loaded or not recorded)' => $unavailable,
             'skipped (more pages than the page limit)' => $skipped,
-            'stages not traced (the steps are reading and end only)' => array_values($notTraced),
+            'no text (no numbers)' => $idsWhere(static fn(WordScore $score): bool => $score->path === WordsJsonFormatter::PATH_NO_TEXT),
+            'stages not traced (the steps are reading and end only)' => $idsWhere(static fn(WordScore $score): bool => $score->path === WordsJsonFormatter::PATH_LAYOUT && !$score->stagesTraced),
         ];
-        $text = sprintf("%d documents measured\n", count($sorted));
+        $text = sprintf("%d documents measured\n", count(array_filter($scores, static fn(WordScore $score): bool => $score->hasNumbers())));
 
         foreach ($lists as $label => $ids) {
             if ($ids !== []) {
                 $text .= $label . ': ' . implode(', ', $ids) . "\n";
+            }
+        }
+
+        foreach ($scores as $score) {
+            if ($score->path === WordsJsonFormatter::PATH_FAILED) {
+                $text .= sprintf("measure failed: %s (%s)\n", $score->id, $score->error ?? '');
             }
         }
 
