@@ -103,8 +103,10 @@ final class TableOfContentsDetector implements OrderedStage
         foreach ($run as $item) {
             $pageNumber = $item->line === null ? null : DotLeaderLine::pageNumberOf($item->line->text);
 
-            if ($pageNumber !== null) {
-                $pageNumbers[] = new RemovedText($item->pageIndex + 1, $pageNumber, RemovalReason::ContentsPageNumber);
+            $removedText = $pageNumber === null ? null : RemovedText::tryToList($item->pageIndex + 1, $pageNumber, RemovalReason::ContentsPageNumber);
+
+            if ($removedText !== null) {
+                $pageNumbers[] = $removedText;
             }
         }
 

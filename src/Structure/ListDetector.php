@@ -113,9 +113,10 @@ final class ListDetector implements OrderedStage
                 $block = TextBlock::listItem($candidate->marker->label, $level, $candidate->text);
                 $items[] = FlowItem::ofBlock($item->quoted ? $block->asQuote() : $block, $candidate->pageIndex, printedPage: $item->printedPage);
                 $letter = $candidate->marker->letterOfTheBullet;
+                $removedText = $letter === null ? null : RemovedText::tryToList($candidate->pageIndex + 1, $letter, RemovalReason::BulletWrittenAsALetter);
 
-                if ($letter !== null) {
-                    $removedTexts[] = new RemovedText($candidate->pageIndex + 1, $letter, RemovalReason::BulletWrittenAsALetter);
+                if ($removedText !== null) {
+                    $removedTexts[] = $removedText;
                 }
 
                 $skipUntil = $candidate->lastPosition;

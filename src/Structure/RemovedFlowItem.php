@@ -22,10 +22,6 @@ final class RemovedFlowItem
     {
         $text = $item->line->text ?? $item->block?->readableText();
 
-        if ($text === null || !RemovedText::holdsAVisibleCharacter($text)) {
-            return null;
-        }
-
-        return new RemovedText($item->pageIndex + 1, $text, $reason);
+        return $text === null ? null : RemovedText::tryToList($item->pageIndex + 1, $text, $reason);
     }
 }

@@ -53,6 +53,25 @@ final class RemovedTextTest extends TestCase
         self::assertSame("\u{00A0}x\u{00A0}", new RemovedText(1, "\u{00A0}x\u{00A0}", RemovalReason::Rotated)->text);
     }
 
+    public function testTriesToListAText(): void
+    {
+        $text = RemovedText::tryToList(3, '23.5001.01', RemovalReason::DocumentNumberUnderTheTitle);
+
+        self::assertNotNull($text);
+        self::assertSame([3, '23.5001.01', RemovalReason::DocumentNumberUnderTheTitle], [$text->pdfPage, $text->text, $text->reason]);
+    }
+
+    public function testListsNoTextWithoutAVisibleCharacter(): void
+    {
+        self::assertNull(RemovedText::tryToList(1, "\u{200B}", RemovalReason::DocumentNumberUnderTheTitle));
+        self::assertNull(RemovedText::tryToList(1, '', RemovalReason::FootnoteMarkerOfAHeading));
+    }
+
+    public function testListsNoTextOnAPageBeforeTheFirst(): void
+    {
+        self::assertNull(RemovedText::tryToList(0, 'Text', RemovalReason::PageNumber));
+    }
+
     /** @return iterable<string, array{RemovalReason, bool}> */
     public static function reasons(): iterable
     {

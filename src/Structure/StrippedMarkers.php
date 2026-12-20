@@ -51,7 +51,11 @@ final class StrippedMarkers
 
         FootnoteMarker::replace($text, static function (int $number) use (&$removed, $pdfPage, $printedNumberOf): string {
             $printed = $printedNumberOf === null ? (string) $number : $printedNumberOf($number);
-            $removed[] = new RemovedText($pdfPage, $printed, RemovalReason::FootnoteMarkerOfAHeading);
+            $removedText = RemovedText::tryToList($pdfPage, $printed, RemovalReason::FootnoteMarkerOfAHeading);
+
+            if ($removedText !== null) {
+                $removed[] = $removedText;
+            }
 
             return '';
         });

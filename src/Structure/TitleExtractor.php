@@ -79,10 +79,10 @@ final class TitleExtractor implements OrderedStage
         return $draft
             ->withItems($items)
             ->withTitle($title)
-            ->withAddedRemovedTexts([
-                new RemovedText($pdfPage, $this->numberBetween($first->text, $match), RemovalReason::DocumentNumberUnderTheTitle),
+            ->withAddedRemovedTexts(array_values(array_filter([
+                RemovedText::tryToList($pdfPage, $this->numberBetween($first->text, $match), RemovalReason::DocumentNumberUnderTheTitle),
                 ...StrippedMarkers::ofText($titlePart . ' ' . $rest, $pdfPage, $this->printedNumbersOfNotes($draft)),
-            ]);
+            ])));
     }
 
     /**

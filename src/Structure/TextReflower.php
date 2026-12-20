@@ -174,7 +174,7 @@ final class TextReflower
             return [null, $pages, []];
         }
 
-        $removed = [new RemovedText($pdfPage, $lines[$numberLine], RemovalReason::DocumentNumberUnderTheTitle)];
+        $removed = array_filter([RemovedText::tryToList($pdfPage, $lines[$numberLine], RemovalReason::DocumentNumberUnderTheTitle)]);
 
         $pages[0] = self::withBlankLines($lines, range(0, $numberLine));
 
@@ -203,13 +203,13 @@ final class TextReflower
                 fn(int $edge): bool => preg_match($this->pageNumberPattern, $lines[$edge]) === 1,
             ));
             foreach ($numberEdges as $edge) {
-                $removed[] = new RemovedText($pdfPages[$pageIndex], $lines[$edge], RemovalReason::PageNumber);
+                $removed[] = RemovedText::tryToList($pdfPages[$pageIndex], $lines[$edge], RemovalReason::PageNumber);
             }
 
             $pages[$pageIndex] = self::withBlankLines($lines, $numberEdges);
         }
 
-        return [$pages, $removed];
+        return [$pages, array_values(array_filter($removed))];
     }
 
     /**
@@ -257,14 +257,12 @@ final class TextReflower
                 $closing => ($closers[$this->repetitionKey($lines[$closing])] ?? 0) >= $threshold,
             ]);
             foreach (array_keys($repeatedEdges) as $edge) {
-                if (RemovedText::holdsAVisibleCharacter($lines[$edge])) {
-                    $removed[] = new RemovedText($pdfPages[$pageIndex], $lines[$edge], RemovalReason::RunningHeaderOrFooter);
-                }
+                $removed[] = RemovedText::tryToList($pdfPages[$pageIndex], $lines[$edge], RemovalReason::RunningHeaderOrFooter);
             }
             $pages[$pageIndex] = self::withBlankLines($lines, array_keys($repeatedEdges));
         }
 
-        return [$pages, $removed];
+        return [$pages, array_values(array_filter($removed))];
     }
 
     /**

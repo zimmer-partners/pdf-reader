@@ -27,6 +27,15 @@ final readonly class RemovedText
     }
 
     /**
+     * The entry of a text, or null for a text without a visible character or a page before the first: the list never
+     * makes a conversion fail, so every place that removes text lists it through this factory.
+     */
+    public static function tryToList(int $pdfPage, string $text, RemovalReason $reason): ?self
+    {
+        return $pdfPage >= 1 && self::holdsAVisibleCharacter($text) ? new self($pdfPage, $text, $reason) : null;
+    }
+
+    /**
      * Whether a text holds a visible character: one that is no white space (a no-break space or another Unicode space is
      * white space) and no control or format character (U+200B, U+FEFF).
      */

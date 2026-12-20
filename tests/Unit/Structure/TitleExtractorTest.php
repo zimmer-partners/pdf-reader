@@ -120,6 +120,26 @@ final class TitleExtractorTest extends TestCase
         self::assertSame(['1 document-number-under-the-title 23.5001.01'], $this->describeRemoved($result));
     }
 
+    public function testListsNoNumberThatHoldsNoVisibleCharacter(): void
+    {
+        $conventions = new Conventions(businessNumberPattern: "\x{200B}");
+
+        $result = $this->extract(["Motion betreffend Velowege in der ganzen Stadt \u{200B} und mehr", 'Text.'], $conventions);
+
+        self::assertSame('Motion betreffend Velowege in der ganzen Stadt und mehr', $result->title);
+        self::assertSame([], $result->removedTexts);
+    }
+
+    public function testListsNoMarkerWhoseNoteHasAnEmptyPrintedNumber(): void
+    {
+        $result = (new TitleExtractor())->apply(new StructureDraft([
+            FlowItem::ofBlock(TextBlock::paragraph('Interpellation Nr. 142 betreffend privates Feuerwerk' . FootnoteMarker::encode(1) . ' 23.5001.01'), 0),
+            FlowItem::ofBlock(TextBlock::footnote(1, '', 'Eine Quelle.'), 0),
+        ], []));
+
+        self::assertSame(['1 document-number-under-the-title 23.5001.01'], $this->describeRemoved($result));
+    }
+
     public function testListsNothingWhenItLeavesTheDocumentAlone(): void
     {
         self::assertSame([], $this->extract(['Kurz 23.5001.01', 'Text.'])->removedTexts);

@@ -400,8 +400,10 @@ final class PopplerXmlLayoutReader
      */
     private static function addRemovedText(array &$removedTexts, int $pdfPage, string $text, RemovalReason $reason): void
     {
-        if (RemovedText::holdsAVisibleCharacter($text)) {
-            $removedTexts[] = new RemovedText($pdfPage, $text, $reason);
+        $removedText = RemovedText::tryToList($pdfPage, $text, $reason);
+
+        if ($removedText !== null) {
+            $removedTexts[] = $removedText;
         }
     }
 
