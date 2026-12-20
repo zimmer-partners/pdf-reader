@@ -103,6 +103,23 @@ final class TitleExtractorTest extends TestCase
         self::assertSame(['1 document-number-under-the-title 23.5001.01', '1 footnote-marker-of-a-heading 7'], $this->describeRemoved($result));
     }
 
+    public function testListsTheNumberOfAProjectPatternWithAnAlternationAndAGroupOfAnyName(): void
+    {
+        $conventions = new Conventions(businessNumberPattern: '(?<numberOfTheTitle>\d{4}\/\d{3})|\d{2}\.\d{4}');
+
+        $result = $this->extract(['Motion betreffend Velowege in Basel 2024/123 Anzug von Jo Beispiel und Konsorten', 'Text.'], $conventions);
+
+        self::assertSame('Motion betreffend Velowege in Basel Anzug von Jo Beispiel und Konsorten', $result->title);
+        self::assertSame(['1 document-number-under-the-title 2024/123'], $this->describeRemoved($result));
+    }
+
+    public function testListsTheNumberAtTheEndOfTheParagraph(): void
+    {
+        $result = $this->extract(['Interpellation Nr. 142 betreffend privates Feuerwerk 23.5001.01', 'Text.']);
+
+        self::assertSame(['1 document-number-under-the-title 23.5001.01'], $this->describeRemoved($result));
+    }
+
     public function testListsNothingWhenItLeavesTheDocumentAlone(): void
     {
         self::assertSame([], $this->extract(['Kurz 23.5001.01', 'Text.'])->removedTexts);

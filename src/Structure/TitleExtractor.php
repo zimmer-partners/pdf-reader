@@ -28,7 +28,7 @@ final class TitleExtractor implements OrderedStage
     public function __construct(Conventions $conventions = new Conventions())
     {
         $number = $conventions->businessNumber();
-        $this->titlePattern = '/^(?<title>.+?)\s+(?<numberOfTheTitle>' . $number . ')(?:\s+(?<rest>.+))?$/us';
+        $this->titlePattern = '/^(?<title>.+?)\s+' . $number . '(?:\s+(?<rest>.+))?$/us';
         $this->anotherNumberPattern = '/^' . $number . '/u';
     }
 
@@ -54,18 +54,19 @@ final class TitleExtractor implements OrderedStage
             return $draft;
         }
 
-        if (preg_match($this->titlePattern, $first->text, $match) !== 1) {
+        if (preg_match($this->titlePattern, $first->text, $match, PREG_OFFSET_CAPTURE) !== 1) {
             return $draft;
         }
 
-        $rest = $match['rest'] ?? '';
+        $titlePart = $match['title'][0];
+        $rest = $match['rest'][0] ?? '';
 
         if (preg_match($this->anotherNumberPattern, $rest) === 1) {
             return $draft;
         }
 
         // The title is plain text in the page head: a footnote marker would show as a stray character there.
-        $title = FootnoteMarker::strip(trim($match['title'] . ' ' . $rest));
+        $title = FootnoteMarker::strip(trim($titlePart . ' ' . $rest));
 
         if (mb_strlen($title) < self::MIN_TITLE_LENGTH) {
             return $draft;
@@ -79,9 +80,24 @@ final class TitleExtractor implements OrderedStage
             ->withItems($items)
             ->withTitle($title)
             ->withAddedRemovedTexts([
-                new RemovedText($pdfPage, $match['numberOfTheTitle'], RemovalReason::DocumentNumberUnderTheTitle),
-                ...StrippedMarkers::ofText($match['title'] . ' ' . $rest, $pdfPage, $this->printedNumbersOfNotes($draft)),
+                new RemovedText($pdfPage, $this->numberBetween($first->text, $match), RemovalReason::DocumentNumberUnderTheTitle),
+                ...StrippedMarkers::ofText($titlePart . ' ' . $rest, $pdfPage, $this->printedNumbersOfNotes($draft)),
             ]);
+    }
+
+    /**
+     * The number of the document: the text between the title and the rest (the end of the paragraph when there is no
+     * rest). Read from the offsets of the match, so the business number pattern of the project may use any group.
+     *
+     * @param array<array-key, array{string|null, int}> $match the match of the title pattern with offsets
+     */
+    private function numberBetween(string $text, array $match): string
+    {
+        $titleEnd = $match['title'][1] + strlen((string) $match['title'][0]);
+        $restStart = isset($match['rest']) && $match['rest'][1] >= 0 ? $match['rest'][1] : strlen($text);
+
+        // The white space around the number is that of the pattern (\s in Unicode mode, a no-break space too).
+        return (string) preg_replace('/^\s+|\s+$/u', '', substr($text, $titleEnd, $restStart - $titleEnd));
     }
 
     /**
