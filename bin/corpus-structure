@@ -104,6 +104,7 @@ require __DIR__ . '/../src/Corpus/FramesJsonFormatter.php';
 require __DIR__ . '/../src/Completeness/WordSplitter.php';
 require __DIR__ . '/../src/Completeness/WordBag.php';
 require __DIR__ . '/../src/Completeness/WordDifference.php';
+require __DIR__ . '/../src/Completeness/SingleLetterPool.php';
 require __DIR__ . '/../src/Completeness/WordComparison.php';
 require __DIR__ . '/../src/Corpus/StateWords.php';
 require __DIR__ . '/../src/Corpus/StageTrace.php';

@@ -18,7 +18,7 @@ final readonly class WordDifference
     /**
      * @param int                                   $found        earlier words that the later state holds as they are
      * @param int                                   $joined       earlier words that are part of a longer word of the later state
-     * @param int                                   $split        earlier words that the later state holds cut into two or three words
+     * @param int                                   $split        earlier words that the later state holds cut into pieces (two or three parts, or single letters of a spaced word)
      * @param int                                   $lost         earlier words that the later state does not hold
      * @param int                                   $surplus      later words that the earlier state does not hold
      * @param array<array-key, int>                 $lostWords    word => how often it is lost

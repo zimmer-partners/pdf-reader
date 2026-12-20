@@ -151,11 +151,99 @@ final class WordComparisonTest extends TestCase
         self::assertSame(["unver\u{00E4}ndert" => 1], $difference->lostWords);
     }
 
-    public function testAWordOfThreeLettersSpacedIsReconciledByThePartsRule(): void
+    public function testAWordOfThreeLettersSpacedIsLost(): void
     {
+        // Single letters only: the cuts allow one part of a single character, and the spaced rule needs four letters.
         $difference = (new WordComparison())->compare($this->bag('abc'), $this->bag('a b c'));
 
-        self::assertSame([1, 0, 0], [$difference->split, $difference->lost, $difference->surplus]);
+        self::assertSame([0, 1, 3], [$difference->split, $difference->lost, $difference->surplus]);
+    }
+
+    public function testAWordOfTwoSingleLettersIsNotReconciled(): void
+    {
+        $split = (new WordComparison())->compare($this->bag('zu'), $this->bag('z u'));
+        $joined = (new WordComparison())->compare($this->bag('z u'), $this->bag('zu'));
+
+        self::assertSame([0, 1, 2], [$split->split, $split->lost, $split->surplus]);
+        self::assertSame([0, 2, 1], [$joined->joined, $joined->lost, $joined->surplus]);
+    }
+
+    public function testACutWithOneSingleCharacterIsReconciled(): void
+    {
+        $difference = (new WordComparison())->compare($this->bag('abcd'), $this->bag('a bc d'));
+        $one = (new WordComparison())->compare($this->bag('abcd'), $this->bag('a bcd'));
+
+        self::assertSame([0, 1, 3], [$difference->split, $difference->lost, $difference->surplus]);
+        self::assertSame([1, 0, 0], [$one->split, $one->lost, $one->surplus]);
+    }
+
+    public function testASpacedWordOfThreeLettersIsNotReconciledOneOfFourIs(): void
+    {
+        $three = (new WordComparison())->compare($this->bag('Rat'), $this->bag('R a t'));
+        $four = (new WordComparison())->compare($this->bag('Rate'), $this->bag('R a t e'));
+
+        self::assertSame([0, 1, 3], [$three->split, $three->lost, $three->surplus]);
+        self::assertSame([1, 0, 0], [$four->split, $four->lost, $four->surplus]);
+    }
+
+    public function testASpacedNumberIsNotReconciledByItsDigits(): void
+    {
+        $difference = (new WordComparison())->compare($this->bag('1234'), $this->bag('1 2 3 4'));
+
+        self::assertSame([0, 1, 4], [$difference->split, $difference->lost, $difference->surplus]);
+    }
+
+    public function testASpacedWordWhoseLettersStandOnItsPageIsSplit(): void
+    {
+        $difference = (new WordComparison())->compare($this->bag('Text', 'Rente'), $this->bag('Text', 'R e n t e'));
+
+        self::assertSame([1, 0, 1, 0, 0], [$difference->found, $difference->joined, $difference->split, $difference->lost, $difference->surplus]);
+    }
+
+    public function testASpacedWordWhoseLettersStandOnAnotherPageIsLost(): void
+    {
+        $difference = (new WordComparison())->compare($this->bag('Rente', 'Text'), $this->bag('', 'Text R e n t e'));
+
+        self::assertSame([0, 1, 5], [$difference->split, $difference->lost, $difference->surplus]);
+        self::assertSame([1 => ['Rente' => 1]], $difference->lostByPage);
+    }
+
+    public function testASpacedWordOnAnUnknownPageTakesOnlyLettersOfAnUnknownPage(): void
+    {
+        $earlier = WordBag::fromPages([0 => ['Rente'], 1 => ['Rente']]);
+        $later = WordBag::fromPages([0 => ['R', 'e', 'n', 't', 'e'], 2 => ['R', 'e', 'n', 't', 'e']]);
+
+        $difference = (new WordComparison())->compare($earlier, $later);
+
+        self::assertSame([1, 1, 5], [$difference->split, $difference->lost, $difference->surplus]);
+        self::assertSame([1 => ['Rente' => 1]], $difference->lostByPage);
+    }
+
+    public function testTwoSpacedWordsOnTwoPagesTakeTheLettersOfTheirOwnPage(): void
+    {
+        $difference = (new WordComparison())->compare($this->bag('rente', 'ernte'), $this->bag('r e n t e', 'e r n t e x'));
+
+        self::assertSame([2, 0, 1], [$difference->split, $difference->lost, $difference->surplus]);
+        self::assertSame(['x' => 1], $difference->surplusWords);
+    }
+
+    public function testASpacedWordIsLostOnThePageWhoseLettersAreMissing(): void
+    {
+        $difference = (new WordComparison())->compare($this->bag('rente', 'rente'), $this->bag('r e n t e', 'r e n t'));
+
+        self::assertSame([1, 1, 4], [$difference->split, $difference->lost, $difference->surplus]);
+        self::assertSame([2 => ['rente' => 1]], $difference->lostByPage);
+    }
+
+    public function testEveryEarlierWordIsInExactlyOneNumberWithSpacedWordsOnSeveralPages(): void
+    {
+        $earlier = $this->bag('Rente Lohn', "unver\u{00E4}ndert Rente", 'Rente');
+        $later = $this->bag('R e n t e', "u n v e r a n d e r t Lohn", 'R e n t e R e n t e');
+
+        $difference = (new WordComparison())->compare($earlier, $later);
+
+        self::assertSame($earlier->total(), $difference->found + $difference->joined + $difference->split + $difference->lost);
+        self::assertSame([3, 1, 5], [$difference->split, $difference->lost, $difference->surplus]);
     }
 
     public function testEachLetterOfASpacedWordNeedsAnOpenLetter(): void
