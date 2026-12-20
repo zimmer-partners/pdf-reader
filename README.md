@@ -533,9 +533,9 @@ Options of every command: `--manifest FILE` (default `tests/Corpus/manifest.tsv`
 The library keeps a list of the text it removes (PDF page, text, reason), and the measure counts with it. A reason is either a rightful removal, counted as `on purpose` (page numbers, running headers and footers, the second copy of a text drawn or written twice, text outside the page, chapter tabs cut by the page edge, page numbers of contents entries, the document number under the title, the letter of a Word bullet), or a loss with a reason, counted as `with reason` and named per reason in the line `loss with a reason: ...` below the sums (rotated text, unreadably small text, text of a graphic, footnote markers of a heading). A git state without the list (written before it was added) keeps the old rule: only the words that `PageNumberRemover` removes count as on purpose.
 
 ```
-document                kind           path   words  lost  lost %  on purpose  split  surplus  worst step              1w  rep  acc  spc  hyp
-ch-sz-stipendium-form   form           L        954   505    52.9          12      0        0  VectorFigureStage 508    1    0    0    0    0
-fedlex-dsg-de           law            L       8759     1     0.0         158      1        1  FootnoteExtractor 1      1    0    0    0    0
+document                kind               path    words   lost  lost %  on purpose  with reason  split  surplus  worst step              1w  rep  acc  spc  hyp
+ch-sz-stipendium-form   form               L         954      0     0.0          16          501      0        0  -                        1    0    0    0    0
+fedlex-dsg-de           law                L       8759      0     0.0         158            1      1        1  -                        1    0    0    0    0
 ```
 
 (two lines of `--corpus general`; the report also sums per kind when the manifest has a `documents.tsv` beside it, and ends with the legend.)
