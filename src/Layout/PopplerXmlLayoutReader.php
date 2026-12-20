@@ -357,7 +357,7 @@ final class PopplerXmlLayoutReader
                     continue;
                 }
 
-                $reason = $this->reasonForLeavingOut($fragment, $page);
+                $reason = $this->findReasonForLeavingOut($fragment, $page);
 
                 if ($reason !== null) {
                     self::addRemovedText($removedTexts, $pdfPage, $fragment->text, $reason);
@@ -411,13 +411,13 @@ final class PopplerXmlLayoutReader
      * Why a fragment is left out, or null when it is read. Rotated text is named first: pdftohtml places it far
      * outside the page, and it is lost there because it is rotated, not because it does not belong to the page.
      */
-    private function reasonForLeavingOut(TextFragment $fragment, \DOMElement $page): ?RemovalReason
+    private function findReasonForLeavingOut(TextFragment $fragment, \DOMElement $page): ?RemovalReason
     {
         if ($this->isRotated($fragment)) {
             return RemovalReason::Rotated;
         }
 
-        $reasonOutside = $this->reasonForLyingOutside($fragment, $page);
+        $reasonOutside = $this->findReasonForLyingOutside($fragment, $page);
 
         if ($reasonOutside !== null) {
             return $reasonOutside;
@@ -452,7 +452,7 @@ final class PopplerXmlLayoutReader
      * abbreviation, set sideways in the margin): in the text of the page it would stand inside a sentence or a table row.
      * A page without a size (the width is 0 in old test input) keeps everything.
      */
-    private function reasonForLyingOutside(TextFragment $fragment, \DOMElement $page): ?RemovalReason
+    private function findReasonForLyingOutside(TextFragment $fragment, \DOMElement $page): ?RemovalReason
     {
         $width = (float) $page->getAttribute('width');
         $height = (float) $page->getAttribute('height');
