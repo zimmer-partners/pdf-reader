@@ -28,6 +28,24 @@ final class WordGuardrailTest extends TestCase
         self::assertSame([], WordGuardrail::violations(['a' => $this->score('a', 5)], ['a' => $this->score('a', 5, ['onPurpose' => 90])]));
     }
 
+    public function testWhenBothAreListedMoreTextLostWithAReasonIsAViolation(): void
+    {
+        $base = $this->score('a', 5, ['listed' => true, 'lossWithReason' => ['rotated' => 2]]);
+        $head = $this->score('a', 5, ['listed' => true, 'lossWithReason' => ['rotated' => 2, 'text-of-a-graphic' => 3]]);
+
+        $violations = WordGuardrail::violations(['a' => $base], ['a' => $head]);
+
+        self::assertCount(1, $violations);
+        self::assertSame('lost words and words lost with a reason 7 -> 10 (worst step: PageNumberRemover)', $violations[0]->detail);
+    }
+
+    public function testWhenTheBaseIsNotListedOnlyTheLostWordsCount(): void
+    {
+        $head = $this->score('a', 5, ['listed' => true, 'lossWithReason' => ['rotated' => 40]]);
+
+        self::assertSame([], WordGuardrail::violations(['a' => $this->score('a', 5)], ['a' => $head]));
+    }
+
     public function testADocumentMeasuredOnOneSideOnlyIsNoViolation(): void
     {
         self::assertSame([], WordGuardrail::violations([], ['a' => $this->score('a', 9)]));

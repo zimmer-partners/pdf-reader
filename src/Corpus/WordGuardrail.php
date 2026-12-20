@@ -6,7 +6,10 @@ namespace PdfReader\Corpus;
 
 /**
  * The guardrail of the word measure: a document whose lost words rise against the base is a violation of the kind
- * `words` (words removed on purpose do not count; split and surplus words and the suspicious forms raise nothing).
+ * `words` (words removed on purpose do not count; split and surplus words and the suspicious forms raise nothing). When
+ * both sides list the text they remove, the measure is the sum of the lost words and the words lost with a reason, so a
+ * change that drops more text with a known reason is a violation too; when one side does not list, only the lost words
+ * count (the list moves words out of `lost` by itself).
  *
  * Only documents whose numbers mean the same on both sides are compared: the same reading path, the stages traced on
  * both sides (without the trace nothing is known to be removed on purpose, so the page numbers count as lost), numbers
@@ -42,8 +45,8 @@ final class WordGuardrail
         foreach (self::pairsMeasuredInBoth($baseScores, $headScores) as [$base, $head]) {
             if ($base->hasNumbers() && $head->path === WordsJsonFormatter::PATH_FAILED) {
                 $violations[] = new Violation(self::KIND, $head->id, 'the word measure failed: ' . ($head->error ?? ''));
-            } elseif (self::reasonWhyNotComparable($base, $head) === null && $head->lost > $base->lost) {
-                $violations[] = new Violation(self::KIND, $head->id, sprintf('lost words %d -> %d (worst step: %s)', $base->lost, $head->lost, $head->worstStep() ?? 'none'));
+            } elseif (self::reasonWhyNotComparable($base, $head) === null) {
+                $violations = [...$violations, ...self::violationsOfARise($base, $head)];
             }
         }
 
@@ -54,6 +57,23 @@ final class WordGuardrail
         }
 
         return $violations;
+    }
+
+    /**
+     * @return list<Violation> the violation when the lost words (and, both sides listed, the words lost with a reason) rise
+     */
+    private static function violationsOfARise(WordScore $base, WordScore $head): array
+    {
+        $areBothListed = $base->listed && $head->listed;
+        $label = $areBothListed ? 'lost words and words lost with a reason' : 'lost words';
+        $baseCount = $base->lost + ($areBothListed ? $base->lossWithReasonTotal() : 0);
+        $headCount = $head->lost + ($areBothListed ? $head->lossWithReasonTotal() : 0);
+
+        if ($headCount <= $baseCount) {
+            return [];
+        }
+
+        return [new Violation(self::KIND, $head->id, sprintf('%s %d -> %d (worst step: %s)', $label, $baseCount, $headCount, $head->worstStep() ?? 'none'))];
     }
 
     /**
