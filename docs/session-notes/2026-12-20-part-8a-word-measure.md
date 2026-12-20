@@ -102,6 +102,7 @@ Library by document: bl-afp 1911 (rotated map labels and chart axes 1579, `Vecto
 - The measure needs `ext-intl`.
 - Chance reconciliation remains, smaller: a cut may hold one part of a single character, and a spaced word takes the open single letters of its own page. Measured on four pairs of unrelated documents (the pdftotext words of one against those of the other), 2.3 % to 3.7 % of the unmatched words still count as joined or split (before the final review fixes 3.2 % to 12.5 %).
 - A spaced word of three letters or fewer ("D e r", "D i e" of a signature) is not reconciled and counts as lost with its letters as surplus (bgbl-2020-corona p5, bgbl-2020-jstg p43).
+- The measure counts words, not their order: text read in the wrong order counts as found. bgbl-2020-corona page 1 weaves its two columns line by line into one paragraph (the opening formula, the end of § 7 Absatz 2 of the right column and the contents "I n h a l t s ü b e r s i c h t" with its twelve articles), yet loses only 8 of 3203 words (0.2 %); only the counter `spaced-letters` pointed at it, by chance. Interleaved columns need a measure of order (part 9 or 8c).
 
 ## Open for 8b
 
@@ -114,6 +115,7 @@ Library by document: bl-afp 1911 (rotated map labels and chart axes 1579, `Vecto
 - The measure doubles the worker's peak memory on the largest document (about 594 MB of a 1 G limit).
 - bs-docs' own worker writes no words files yet.
 - `un-ar` dominates the sum of the kind `law` (15869 of its 16909 lost).
+- bgbl.de builds `bgbl-2020-corona` anew for every download, so its checksum changes each time; the manifest pins the copy of 2026-12-20 (the second download; text identical to the first, layout differs only in the width of the footer stamp, word numbers identical).
 
 Minor points of the last review (2026-12-20), not fixed:
 
