@@ -219,6 +219,15 @@ final class WordComparisonTest extends TestCase
         self::assertSame([1 => ['Rente' => 1]], $difference->lostByPage);
     }
 
+    public function testALongerSpacedWordTakesItsLettersBeforeAShorterOneThatTheyAlsoSpell(): void
+    {
+        // A running header word "rate" missing on the page would otherwise take the letters of the spaced "Gerate".
+        $difference = (new WordComparison())->compare($this->bag('rate Gerate'), $this->bag('G e r a t e'));
+
+        self::assertSame([1, 1, 0], [$difference->split, $difference->lost, $difference->surplus]);
+        self::assertSame(['rate' => 1], $difference->lostWords);
+    }
+
     public function testTwoSpacedWordsOnTwoPagesTakeTheLettersOfTheirOwnPage(): void
     {
         $difference = (new WordComparison())->compare($this->bag('rente', 'ernte'), $this->bag('r e n t e', 'e r n t e x'));

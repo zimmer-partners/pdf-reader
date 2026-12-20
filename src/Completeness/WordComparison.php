@@ -25,12 +25,13 @@ namespace PdfReader\Completeness;
  * A letter-spaced word ("u n v e r ä n d e r t" for "unverändert") is cut into more parts than the rule allows: after
  * the cuts are matched, a missing word of at least `MIN_LENGTH_OF_A_SPACED_WORD` letters whose base form is made up,
  * letter by letter, of open surplus words of a single letter counts as split, and those letters are taken (each letter
- * of the word needs an open one; "Rente" twice needs two "e" per word). The letters must stand on a page where the word
- * is missing (the earlier state holds it there more often than the later one) and be surplus on that same page, so the
- * letters of a signature block on page 5 do not explain a word missing on page 1 (page 0, unknown, matches only page 0).
- * Without it a heading set in spaced capitals or a spaced word of a table counted every time as lost and its letters as
- * surplus (161 of the 193 lost words of one document of the general corpus). Only words of letters are matched so, for
- * the reason of the digits above; shorter words are lost.
+ * of the word needs an open one; "Rente" twice needs two "e" per word). Without it a heading set in spaced capitals or
+ * a spaced word of a table counted every time as lost and its letters as surplus (161 of the 193 lost words of one
+ * document of the general corpus). Only words of letters are matched so, for the reason of the digits above; shorter
+ * words are lost. The letters must stand on a page where the word is missing (the earlier state holds it there more
+ * often than the later one) and be surplus on that same page, so the letters of a signature block on page 5 do not
+ * explain a word missing on page 1 (page 0, unknown, matches only page 0). The longest missing words take their letters
+ * first, so a short word missing on the page (of a running header) does not take the letters of a long spaced one.
  *
  * A lost word is put on the pages of the earlier state where the later state holds it less often, less the words that
  * the spaced letters of a page reconciled.
@@ -148,13 +149,7 @@ final class WordComparison
         $pool = SingleLetterPool::ofSurplusWords($extra, $earlier, $later);
         $reconciledByPage = [];
 
-        foreach (array_keys($missing) as $word) {
-            $letters = $this->lettersOfASpacedWord(WordSplitter::baseFormOf((string) $word));
-
-            if ($letters === null) {
-                continue;
-            }
-
+        foreach ($this->collectSpaceableWordsLongestFirst($missing) as $word => $letters) {
             foreach ($this->shortfallsByPage((string) $word, $earlier, $later) as $page => $shortfall) {
                 for ($i = 0; $i < $shortfall && $missing[$word] > 0 && $pool->canSpellOnPage($letters, $page); ++$i) {
                     $pool->takeOnPage($letters, $page);
@@ -167,6 +162,33 @@ final class WordComparison
         $extra = array_replace($extra, $pool->openCounts());
 
         return $reconciledByPage;
+    }
+
+    /**
+     * The missing words that may be spaced out with their letters, the longest first (then in their order): a long word
+     * spelled by the letters of a page is less likely chance than a short one, so a short missing word of the page
+     * ("Bonn" of a running header) does not take the letters of a long spaced one ("B u n d e s m i n i s t e r").
+     *
+     * @param array<array-key, int> $missing word => open count
+     *
+     * @return array<array-key, list<string>> word => the base forms of its letters
+     */
+    private function collectSpaceableWordsLongestFirst(array $missing): array
+    {
+        $lettersByWord = [];
+
+        foreach ($missing as $word => $count) {
+            $letters = $count > 0 ? $this->lettersOfASpacedWord(WordSplitter::baseFormOf((string) $word)) : null;
+
+            if ($letters !== null) {
+                $lettersByWord[$word] = $letters;
+            }
+        }
+
+        // uasort is stable: words of the same length keep their order.
+        uasort($lettersByWord, static fn(array $a, array $b): int => \count($b) <=> \count($a));
+
+        return $lettersByWord;
     }
 
     /** @return list<string>|null the letters of a base form that may be spaced out, null for one that may not */
