@@ -14,7 +14,7 @@ namespace PdfReader\Corpus;
 final class SnapshotWordScorer
 {
     private const TEXT_SUFFIX = '.txt';
-    private const WORDS_SUFFIX = '.words.json';
+    public const WORDS_SUFFIX = '.words.json';
 
     /**
      * @return array{scores: array<string, WordScore>, notMeasured: list<string>} both in the natural order of the ids

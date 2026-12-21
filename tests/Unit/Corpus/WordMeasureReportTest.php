@@ -97,6 +97,14 @@ final class WordMeasureReportTest extends TestCase
         self::assertStringContainsString('P plain text path (the layout had too little text or could not be structured)', $output);
     }
 
+    public function testTheFailureOfPdftotextIsNamedOnOneLine(): void
+    {
+        self::assertSame(
+            'pdftotext failed: Syntax Error: broken xref; fetch does not try it again until textFailed is deleted from its meta.json',
+            WordMeasureReport::reasonOfAFailedText("  Syntax Error:\n\t broken xref \n"),
+        );
+    }
+
     public function testListsTheDocumentsNotMeasuredUnavailableSkippedAndNotTraced(): void
     {
         $scores = ['a' => $this->score('a', ['stagesTraced' => false])];

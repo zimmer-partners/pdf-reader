@@ -20,17 +20,19 @@ final class WordMeasureReport
 
     /**
      * Why a document is not measured: pdftotext failed for it when it was recorded (`textFailed` of its `meta.json`),
-     * and `fetch` does not try such a document again by itself.
+     * and `fetch` does not try such a document again by itself. The message is put on one line.
      */
     public static function reasonOfAFailedText(string $failure): string
     {
-        return sprintf('pdftotext failed: %s; fetch does not try it again until textFailed is deleted from its meta.json', $failure);
+        $oneLine = (string) preg_replace('/\s+/', ' ', trim($failure));
+
+        return sprintf('pdftotext failed: %s; fetch does not try it again until textFailed is deleted from its meta.json', $oneLine);
     }
 
-    /** Why a document is not measured: the snapshot has its words file, but the file is no valid JSON. */
+    /** Why a document is not measured: the snapshot has its words file, but it holds no readable word measure. */
     public static function reasonOfAnUnreadableWordsFile(string $fileName): string
     {
-        return sprintf('words file unreadable: %s is no valid JSON', $fileName);
+        return sprintf('words file unreadable: %s is no readable word measure', $fileName);
     }
 
     private const COLUMN_SEPARATOR = '  ';
@@ -84,7 +86,7 @@ on the plain path the whole reflow of the text of pdftotext).\n"
 
     /**
      * @param array<array-key, WordScore> $scores      the measured documents
-     * @param array<string, string>      $notMeasured documents of the snapshot without a word measure => why
+     * @param array<string, string>       $notMeasured documents of the snapshot without a word measure => why
      * @param list<string>                $unavailable documents of the manifest that are not recorded
      * @param list<string>                $skipped     documents of the manifest skipped for having too many pages
      */
@@ -334,7 +336,7 @@ on the plain path the whole reflow of the text of pdftotext).\n"
 
     /**
      * @param array<array-key, WordScore> $scores
-     * @param array<string, string>      $notMeasured documents => why, one line per reason in the order of the documents
+     * @param array<string, string>       $notMeasured documents => why, one line per reason in the order of the documents
      * @param list<string>                $unavailable
      * @param list<string>                $skipped
      */

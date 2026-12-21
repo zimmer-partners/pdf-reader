@@ -533,9 +533,10 @@ final class CorpusCommand
         $manifestPath = $this->manifestPath($arguments);
         [$unavailable, $skipped] = $this->documentsOfTheManifestNotRecorded($store, Manifest::fromFile($manifestPath));
         $notMeasured = [];
+        $snapshotDirectory = $this->snapshotDirectory($store, $names[0]);
 
         foreach ($measured[0]['notMeasured'] as $id) {
-            $notMeasured[$id] = $this->reasonWhyNotMeasured($store, $this->snapshotDirectory($store, $names[0]), $id);
+            $notMeasured[$id] = $this->reasonWhyNotMeasured($store, $snapshotDirectory, $id);
         }
 
         $this->say($report->render($measured[0]['scores'], $notMeasured, $this->catalogueBeside($manifestPath), $unavailable, $skipped));
@@ -567,7 +568,8 @@ final class CorpusCommand
 
     /**
      * Why a document of a snapshot has no word measure, checked in this order: pdftotext failed when it was recorded, the
-     * store has no text of pdftotext, the words file is there but no valid JSON, else the snapshot was written without it.
+     * store has no text of pdftotext, the words file is there but holds no readable word measure, else the snapshot was
+     * written without it.
      */
     private function reasonWhyNotMeasured(CorpusStore $store, string $snapshotDirectory, string $id): string
     {
@@ -581,10 +583,10 @@ final class CorpusCommand
             return WordMeasureReport::NO_TEXT_OF_PDFTOTEXT;
         }
 
-        $wordsFileName = $id . '.words.json';
+        $wordsFileName = $id . SnapshotWordScorer::WORDS_SUFFIX;
         $json = @file_get_contents($snapshotDirectory . '/' . $wordsFileName);
 
-        if ($json !== false && !json_validate($json)) {
+        if ($json !== false && WordScore::fromJson($id, $json) === null) {
             return WordMeasureReport::reasonOfAnUnreadableWordsFile($wordsFileName);
         }
 

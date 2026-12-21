@@ -869,7 +869,22 @@ final class CorpusCommandTest extends TestCase
         [$status, $output] = $this->runCommand(['words', 'one']);
 
         self::assertSame(0, $status);
-        self::assertStringContainsString('not measured (words file unreadable: b.words.json is no valid JSON): b', $output);
+        self::assertStringContainsString('not measured (words file unreadable: b.words.json is no readable word measure): b', $output);
+        self::assertStringNotContainsString('older worker', $output);
+    }
+
+    public function testWordsNamesAWordsFileOfValidJsonThatHoldsNoWordMeasure(): void
+    {
+        $this->makeSnapshot('one', ['a' => ['[PARAGRAPH] x'], 'b' => ['[PARAGRAPH] y']]);
+        $this->writeSnapshotWords('one', 'a');
+        $store = new CorpusStore($this->directory . '/store');
+        $store->writeFile($store->textPath('b'), "y\f");
+        file_put_contents($store->snapshotDirectory('one') . '/b.words.json', '{}');
+
+        [$status, $output] = $this->runCommand(['words', 'one']);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('not measured (words file unreadable: b.words.json is no readable word measure): b', $output);
         self::assertStringNotContainsString('older worker', $output);
     }
 
