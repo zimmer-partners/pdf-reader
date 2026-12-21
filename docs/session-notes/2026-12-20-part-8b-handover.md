@@ -26,3 +26,13 @@ Plans 1 and 2 are done (`docs/session-notes/2026-12-20-part-8b-1-removed-text.md
 ```
 Part 8b umsetzen gemäss docs/session-notes/2026-12-20-part-8b-handover.md: Plan 3 (Prüfung und Bericht) schreiben und selbständig ausführen, Opus implementiert, Fable reviewt. Stand von Plan 2: docs/session-notes/2026-12-21-part-8b-2-scan-pages.md.
 ```
+
+## State after plan 3 (2026-12-21)
+
+Plans 1 to 3 are merged into `develop` and pushed (the open points of plan 2 closed on `bugfix/scan-page-open-points`; plan 3 on `feature/reading-report`, note `docs/session-notes/2026-12-21-part-8b-3-reading-report.md`, plan with its "Result" `docs/superpowers/plans/2026-12-21-reading-report.md`). Next is release 4.5.0: README "Upgrading from 4.4.1" is written; before the tag the comparison runs once on the host with poppler 20.11 (spec section 4), then `git flow release`, then group D, then the overview of the master plan before part 9. The remote branch `feature/reading-report` is still on GitHub (git flow deleted only the local one).
+
+Line to paste after /clear:
+
+```
+Release 4.5.0 vorbereiten gemäss docs/session-notes/2026-12-20-part-8b-handover.md (Abschnitt "State after plan 3"): Vergleich auf dem Host mit poppler 20.11, dann Release mit git flow; danach Gruppe D. Stand: docs/session-notes/2026-12-21-part-8b-3-reading-report.md.
+```
