@@ -438,6 +438,17 @@ final class ParagraphBuilderTest extends TestCase
         self::assertSame(['Der Absatz beginnt unten in der linken Spalte und geht oben in der rechten Spalte weiter.'], $this->paragraphs($result));
     }
 
+    public function testALineOfAnotherStyleThatStartsAFewPixelsHigherInTheSameRowGoesOnTheParagraph(): void
+    {
+        // A larger piece of the same row (a symbol from another font) starts higher, but overlaps the line before: no new column.
+        $result = $this->build([
+            LayoutBuilder::line('Der Absatz geht in derselben Zeile mit einem Zeichen', 300.0, left: 94.0, right: 600.0, height: 15.0),
+            LayoutBuilder::line('weiter', 297.0, size: 20.0, left: 610.0, right: 700.0, height: 20.0),
+        ]);
+
+        self::assertSame(['Der Absatz geht in derselben Zeile mit einem Zeichen weiter'], $this->paragraphs($result));
+    }
+
     public function testBlocksSplitParagraphsAndPassThrough(): void
     {
         $heading = FlowItem::ofBlock(TextBlock::heading('Begründung', 1, 'section-begruendung'), 0);
