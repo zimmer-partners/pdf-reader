@@ -129,3 +129,23 @@ Task 4 (`bin/corpus words --corpus=general` on `HEAD-220f820`): `un-ar` and `un-
 ### Task 5
 
 The worker's peak memory (`memory_get_peak_usage(true)` printed at shutdown through `auto_prepend_file`, not committed) on a scratch store that holds only bl-afp, with the classes of f0d6d11 as the state: 411 MB before (the worker of f0d6d11), 195 MB after (d4c4922). `StageTrace::run` yields its steps, `WordsJsonFormatter::json` compares each as it comes and keeps only the bag before and the last bag (and the listed entries); `WordMeasure` measures again without the stages when a stage fails while traced. Byte identity: the worker of f0d6d11 and that of d4c4922, both on the classes of f0d6d11, write identical snapshot directories (all files, words files included) on the library corpus (8), general (65), private (5) and bs-docs (166); `run develop HEAD` reports 0 changed on all four, and the words files of the new snapshot `HEAD-d4c4922` equal those of the old worker.
+
+### Task 6
+
+`StepFold` compares consecutive states with `PageWordMatching`; `StateWords::ofDraft` gives the words of long blocks through `DocumentWords::wordsOfLongBlocksInTheFlow` (shared with `ofDocument`, which is unchanged). `run develop HEAD` (27e2f8e) reports 0 changed documents on the library corpus (8), general (65), private (5) and bs-docs (166). The end-to-end numbers of every words file (all keys but `steps`) are identical to `HEAD-d4c4922`; only the steps change.
+
+Step that loses most (the worst step of the total row of `bin/corpus words`, before -> after) and the summed `lost` of the steps that change (out-of-scope documents left out):
+
+| corpus | worst step | steps that change |
+|---|---|---|
+| library | reading 313 -> reading 238 | ParagraphBuilder 71 -> 51, TableDetector 4 -> 0 |
+| general (63) | reading 1441 -> reading 1212 | ParagraphBuilder 500 -> 395, TextCellTableDetector 91 -> 0, ListDetector 17 -> 13 |
+| general law row | reading 159 -> reading 150 | |
+| private | - -> - | reading 17 -> 4 |
+| bs-docs | reading 253 -> reading 234 | ParagraphBuilder 69 -> 112, TextCellTableDetector 8 -> 0 |
+
+The rise of ParagraphBuilder in bs-docs (28 documents change, 16 up) was read on 23.5392.02 (0 -> 6): the lost words are the pieces of words hyphenated at a line end ("Pro-" / "zent", "ei-" / "nem", "wer-" / "den") that the builder joins inside a paragraph that runs over two or more page breaks. `PageWordMatching` takes only whole words from a long block (step 5), not reshaped ones, so such a join counts as a loss in the step; end to end the document is compared the same way. A limit of the page matching, not of the stage.
+
+Run time of the worker on bl-afp alone (scratch store, state f0d6d11): about 13 s before, 15 to 17 s after (two runs each); peak memory 195 MB -> 217 MB.
+
+Point 7 of group D (`SingleLetterPool` not lowered per page): `earlier p1 {Bergs, Rast}; later p1 {Berg, s, R, a, t}, p9 {s}` through `StepFold` gives `lost 1` now (`StepFoldTest::testAWordCutIntoLettersIsNotReconciledByALetterOfAFarPage`; 0 with the whole comparison): closed for the steps.
