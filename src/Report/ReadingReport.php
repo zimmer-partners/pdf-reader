@@ -24,7 +24,9 @@ final readonly class ReadingReport
      * @param UncheckedCause|null $uncheckedCause why the words were not checked; null when they were
      *
      * @throws \InvalidArgumentException when the report holds both or neither of a word check and a cause, a fallback
-     *                                   cause on the layout path or none on the plain path
+     *                                   cause on the layout path or none on the plain path, no page, plain text pages
+     *                                   outside 1 to pageCount, twice or not ascending, or not every page on the plain
+     *                                   path
      */
     public function __construct(
         public ReadingPath $path,
@@ -41,6 +43,18 @@ final readonly class ReadingReport
         if (($path === ReadingPath::PlainText) !== ($fallbackCause !== null)) {
             throw new \InvalidArgumentException('A reading report names a fallback cause exactly when the document was read from the plain text.');
         }
+
+        if ($pageCount < 1) {
+            throw new \InvalidArgumentException('A reading report is of a PDF of at least one page.');
+        }
+
+        if (!self::areAscendingPagesFrom1To($plainTextPages, $pageCount)) {
+            throw new \InvalidArgumentException('The plain text pages of a reading report are pages of the PDF, each once, ascending.');
+        }
+
+        if ($path === ReadingPath::PlainText && $plainTextPages !== range(1, $pageCount)) {
+            throw new \InvalidArgumentException('A reading report of the plain text path names every page as read from the plain text.');
+        }
     }
 
     /** How the PDF page (counted from 1) was read. */
@@ -51,5 +65,21 @@ final readonly class ReadingReport
         }
 
         return ReadingPath::Layout;
+    }
+
+    /** @param list<int> $pages */
+    private static function areAscendingPagesFrom1To(array $pages, int $pageCount): bool
+    {
+        $previous = 0;
+
+        foreach ($pages as $page) {
+            if ($page <= $previous || $page > $pageCount) {
+                return false;
+            }
+
+            $previous = $page;
+        }
+
+        return true;
     }
 }

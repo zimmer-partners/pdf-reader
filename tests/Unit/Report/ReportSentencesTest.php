@@ -55,10 +55,10 @@ final class ReportSentencesTest extends TestCase
     public function testNamesTheLossAndTheFivePagesThatLostMost(): void
     {
         $pages = [new PageLoss(2, 1, [], ['a']), ...array_map(static fn(int $page): PageLoss => new PageLoss($page, 10, ['rotated' => 60], []), range(30, 35))];
-        $wordCheck = new WordCheck(1000, 588, 0, ['rotated' => 360], 52, $pages);
+        $wordCheck = new WordCheck(1000, 579, 0, ['rotated' => 360], 61, $pages);
         $report = new ReadingReport(ReadingPath::Layout, null, 40, [], $wordCheck, null);
 
-        self::assertSame(['412 words of the plain text are missing from the document (52 without a known reason), most on pages 30 to 34.'], ReportSentences::of($report, self::checked($report)));
+        self::assertSame(['421 words of the plain text are missing from the document (61 without a known reason), most on pages 30 to 34.'], ReportSentences::of($report, self::checked($report)));
     }
 
     public function testNamesOneLostWord(): void

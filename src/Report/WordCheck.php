@@ -27,6 +27,9 @@ final readonly class WordCheck
      *                                              footnote-marker-of-a-heading (see the README)
      * @param int                $lostWithoutReason the words lost with no entry in the list of removed text
      * @param list<PageLoss>     $pagesWithLoss     every page with a lost word, by page
+     *
+     * @throws \InvalidArgumentException when a count is negative, the words are not found + removedRightly + lost(), the
+     *                                   pages are not ascending or their losses do not add up to the totals
      */
     public function __construct(
         public int $words,
@@ -35,11 +38,64 @@ final readonly class WordCheck
         public array $lostWithReason,
         public int $lostWithoutReason,
         public array $pagesWithLoss,
-    ) {}
+    ) {
+        if (min([$words, $found, $removedRightly, $lostWithoutReason, ...$lostWithReason]) < 0) {
+            throw new \InvalidArgumentException('The words of a word check are not negative.');
+        }
+
+        if ($words !== $found + $removedRightly + $this->lost()) {
+            throw new \InvalidArgumentException('The words of a word check are those found, removed rightly and lost.');
+        }
+
+        if (!self::areAscendingPages($pagesWithLoss)) {
+            throw new \InvalidArgumentException('The pages with loss of a word check are ascending, each once.');
+        }
+
+        if (!$this->isTheSumOfItsPages()) {
+            throw new \InvalidArgumentException('The lost words of a word check are the sums of those of its pages.');
+        }
+    }
 
     /** The words of the plain text missing from the document, with or without a reason. */
     public function lost(): int
     {
         return $this->lostWithoutReason + array_sum($this->lostWithReason);
+    }
+
+    /** @param list<PageLoss> $pages */
+    private static function areAscendingPages(array $pages): bool
+    {
+        $previous = 0;
+
+        foreach ($pages as $page) {
+            if ($page->pdfPage <= $previous) {
+                return false;
+            }
+
+            $previous = $page->pdfPage;
+        }
+
+        return true;
+    }
+
+    private function isTheSumOfItsPages(): bool
+    {
+        $withoutReason = 0;
+        $withReason = [];
+
+        foreach ($this->pagesWithLoss as $page) {
+            $withoutReason += $page->lostWithoutReason;
+
+            foreach ($page->lostWithReason as $reason => $count) {
+                $withReason[$reason] = ($withReason[$reason] ?? 0) + $count;
+            }
+        }
+
+        $totals = array_filter($this->lostWithReason);
+        $withReason = array_filter($withReason);
+        ksort($totals);
+        ksort($withReason);
+
+        return $withoutReason === $this->lostWithoutReason && $withReason === $totals;
     }
 }
