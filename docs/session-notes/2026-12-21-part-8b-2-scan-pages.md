@@ -27,10 +27,10 @@ On 5499 pages of the four corpora, the share of the pdftotext characters that th
 
 - The scan text is as plain as the plain path: OCR errors stay ("Ändemng", "tuenn"), paragraphs break at hyphenated line ends, a footnote at the foot of a scan page swallows the start of the next page (22.0834.02 p21/p22 "4 Botsch;ft … auch tuenn diese"), contents lines become loose paragraphs. Reading scans well is part 17.
 - 26.0555.01 p22 (a scanned map whose OCR layer is noise) keeps its figure hint and loses its 160 characters of noise, as before.
-- A paragraph of the layout without a sentence end before a run of scan pages may be continued by the structurer on the page after the run (it does not know the pages were emptied); no case in the corpora.
-- Vector regions of scan pages are kept, so a graphic hint beside the scan text is possible; no case in the corpora.
+- Closed on `bugfix/scan-page-open-points` (2026-12-21): a paragraph, list item, italic quote, contents run or two-column margin table no longer continues over an emptied scan page (`PdfLayout::$emptiedPageIndexes`, `EmptiedPages`; `CacheKey::FORMAT_VERSION` 40; no corpus case, proved by unit tests, the four corpora unchanged).
+- Vector regions of scan pages are kept on purpose: measured on the four corpora, no graphic hint stands on a scan page (only three private scanned forms have regions there, frames the size of the page, without a hint); said in the docblock of `withoutTheContentOfPages()`.
 - Scan blocks get no page reference links and no `printedPage` (no page anchors).
-- The catches around finding and inserting the scan pages have no test (no seam to make them fail).
+- Closed: the catches around finding and inserting the scan pages are tested through the `@internal` seam `ScanPageReading` (`PlainTextOfScanPages`): reported, the layout document delivered, the reading not marked incomplete (a fault of own code is the same on every reading; a fix of such a fault must raise `CacheKey::FORMAT_VERSION`).
 - The extra time of pdftotext per conversion is measured in plan 3.
 
 ## Next
