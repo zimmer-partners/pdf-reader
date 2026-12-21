@@ -99,4 +99,29 @@ Measured: bl-afp alone, worker peak 441 MB with the measure and 157 MB without; 
 
 ## Result
 
-(filled in during execution)
+### Tasks 3 and 4
+
+Before: the snapshot `HEAD-2eacdbc` (fresh `run develop HEAD` on all four corpora). After task 3: `HEAD-220f820`; `run develop HEAD` reported 0 changed documents on the library corpus (8), bs-docs (166), the general corpus (65) and the private samples (5). Sums of the words files (found, joined, split, lost, on purpose, with reason):
+
+| corpus | words | found | joined | split | lost | on purpose | with reason |
+|---|---|---|---|---|---|---|---|
+| library before | 398127 | 390046 | 379 | 285 | 394 | 4730 | 2293 |
+| library after | 398127 | 390046 | 379 | 285 | 394 | 4730 | 2293 |
+| general before | 1269839 | 1228846 | 1872 | 2273 | 17939 | 16080 | 2829 |
+| general after | 1269839 | 1228846 | 1875 | 2270 | 17944 | 16076 | 2828 |
+| private before | 11809 | 11172 | 88 | 3 | 0 | 41 | 505 |
+| private after | 11809 | 11172 | 88 | 3 | 0 | 41 | 505 |
+| bs-docs before | 454729 | 439006 | 568 | 293 | 596 | 11634 | 2632 |
+| bs-docs after | 454729 | 439006 | 568 | 293 | 595 | 11634 | 2633 |
+
+The totals of four documents move (lost, on purpose and with reason also count with `WordComparison` through the account): `c-eesc-gdpr-deu` lost 17 -> 16, on purpose 86 -> 87; `oj-gdpr-eng` split 42 -> 41, lost 126 -> 127; `un-ar` joined 366 -> 369, split 44 -> 42, lost 16335 -> 16340, on purpose 249 -> 244, with reason 4 -> 3; `26.0939.01` lost 103 -> 102, with reason 1425 -> 1426. The words files of 6 (library), 17 (general), 1 (private) and 25 (bs-docs) documents differ, most only in the order of the lost words and in the numbers of single steps; the worst step of the general row `government-report` turns from `ParagraphBuilder 443` to `reading 302`.
+
+Task 4 (`bin/corpus words --corpus=general` on `HEAD-220f820`): `un-ar` and `un-ru` are marked `out`. On `HEAD-2eacdbc` the law row was 168923 words, 16515 lost (9.8 %), 6885 on purpose, 896 with reason, 266 split, 15088 surplus.
+
+| row | words | lost | lost % | on purpose | with reason | split | surplus | worst step |
+|---|---|---|---|---|---|---|---|---|
+| law (11) before (same snapshot; sum of the two rows below) | 168923 | 16520 | 9.8 | 6880 | 895 | 264 | 15092 | |
+| law (9) after | 133142 | 178 | 0.1 | 5776 | 892 | 222 | 1032 | reading 159 |
+| out of scope (2) | 35781 | 16342 | 45.7 | 1104 | 3 | 42 | 14060 | reading 15918 |
+| total (65) before (same snapshot) | 1269839 | 17944 | 1.4 | 16076 | 2828 | 2270 | 16762 | |
+| total (63) after | 1234058 | 1602 | 0.1 | 14972 | 2825 | 2228 | 2702 | reading 1441 |
