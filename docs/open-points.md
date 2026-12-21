@@ -123,7 +123,6 @@ Content: report §7.1 row 20.
 
 ## Not assigned
 
-- `ProcessRunner` ends only its direct child at the time limit: a corpus worker that starts the real worker one level deeper (bs-docs started the library worker so) survives it. bs-docs works around it with `pcntl_exec`. (source: bs-docs session of 2026-12-21, switch to 4.5.0)
 Amount tables and earlier faults:
 
 - About 75 explaining lists of bl-afp stay paragraphs (p165, p315; bs-budget p319). Counting their numbers would turn footnotes with markers in the margin into tables (bs-budget p340, p358). The report names "steps of their own on amount tables" as the target. (source: report §7.4, `2026-12-18-open-faults.md`)
