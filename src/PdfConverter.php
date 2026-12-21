@@ -16,6 +16,11 @@ use PdfReader\Poppler\PdfTextExtractor;
 use PdfReader\Poppler\ProcessRunner;
 use PdfReader\Poppler\TimeBudget;
 use PdfReader\Profile\Profile;
+use PdfReader\Report\ConversionFacts;
+use PdfReader\Report\FallbackCause;
+use PdfReader\Report\ReadingCheck;
+use PdfReader\Report\ReportSentences;
+use PdfReader\Report\WordCheckOutcome;
 use PdfReader\Structure\DocumentStructurer;
 use PdfReader\Structure\DocumentWithRemovedTexts;
 use PdfReader\Structure\InlineSpanBuilder;
@@ -40,6 +45,11 @@ use PdfReader\Structure\TextReflower;
  * ReaderSettings) and never fails the conversion. Details that cost only a hint or the structure are reported to the
  * problem reporter of the settings.
  *
+ * When a reading reporter or a problem reporter is set, every conversion that produced a document is reported at its
+ * end (ReadingReport: the path and why, the pages that got the plain text, the words of pdftotext missing from the
+ * document, see ReadingCheck); the reading reporter gets the report, the problem reporter its sentences
+ * (ReportSentences). The report never changes the document and never fails the conversion.
+ *
  * @internal moved from the web view of bs-docs; use PdfReader
  */
 final class PdfConverter
@@ -58,20 +68,26 @@ final class PdfConverter
 
     private readonly ScanPageReading $scanPageReading;
 
+    private readonly ReadingCheck $readingCheck;
+
     /**
      * @param ScanPageReading|null $scanPageReading the steps of the scan pages; null for PlainTextOfScanPages with the
      *                                              conventions of the profile (tests pass one that fails)
+     * @param ReadingCheck|null    $readingCheck    the check of the words for the reading report (tests pass one whose
+     *                                              intl is missing or whose account fails)
      */
     public function __construct(
         Profile $profile,
         private readonly PdfTextExtractor $extractor,
         private readonly ReaderSettings $settings,
         ?ScanPageReading $scanPageReading = null,
+        ?ReadingCheck $readingCheck = null,
     ) {
         $this->structurer = DocumentStructurer::forProfile($profile);
         $this->reflower = new TextReflower(conventions: $profile->conventions);
         $this->spanBuilder = new InlineSpanBuilder($profile->conventions);
         $this->scanPageReading = $scanPageReading ?? PlainTextOfScanPages::forConventions($profile->conventions);
+        $this->readingCheck = $readingCheck ?? new ReadingCheck();
     }
 
     /**
@@ -86,24 +102,28 @@ final class PdfConverter
      */
     public function convert(string $pdf, int $pageCount, TimeBudget $budget, ?\Closure $onIncompleteReading = null): Document
     {
-        return $this->convertWithRemovedTexts($pdf, $pageCount, $budget, $onIncompleteReading)->document;
+        $facts = $this->convertAndCollectTheFacts($pdf, $pageCount, $budget, $onIncompleteReading);
+        $this->reportTheReadingIfAnyoneListens($facts, $pageCount, $budget);
+
+        return $facts->document->document;
     }
 
     /**
-     * Converts as convert() does and keeps the list of removed text of the path taken.
+     * Converts as convert() describes and collects what the reading report needs: the path, the fallback cause, the
+     * plain text, the scan pages that got it and the list of removed text.
      *
      * @param (\Closure(): void)|null $onIncompleteReading
      *
      * @throws TextExtractionFailedException when a poppler step fails or the budget is used up
      * @throws NoTextException               when the PDF holds too little text
      */
-    private function convertWithRemovedTexts(string $pdf, int $pageCount, TimeBudget $budget, ?\Closure $onIncompleteReading): DocumentWithRemovedTexts
+    private function convertAndCollectTheFacts(string $pdf, int $pageCount, TimeBudget $budget, ?\Closure $onIncompleteReading): ConversionFacts
     {
         $budget->ensureTimeLeftFor('reading the layout');
         $layout = $this->readLayout($pdf, $budget, $onIncompleteReading);
 
         if ($layout === null) {
-            return $this->reflowThePlainText($pdf, $budget, null);
+            return $this->reflowThePlainText($pdf, $budget, null, FallbackCause::LayoutNotRead);
         }
 
         // The images are listed before pdftotext, so that a slow pdftotext cannot cost the figure hints. The images of
@@ -113,11 +133,42 @@ final class PdfConverter
         [$layout, $scanPages] = $this->withoutTheScanPages($layout, $plainText);
         $document = $this->structure($this->withVectorRegions($layout, $pdf, $pageCount));
 
-        if ($document === null) {
-            return $this->reflowThePlainText($pdf, $budget, $plainText);
+        if ($document instanceof FallbackCause) {
+            return $this->reflowThePlainText($pdf, $budget, $plainText, $document);
         }
 
-        return $this->withTheScanPages($document, $scanPages);
+        [$document, $pagesThatGotThePlainText] = $this->withTheScanPages($document, $scanPages);
+
+        return ConversionFacts::ofTheLayout($document, $plainText, $pagesThatGotThePlainText);
+    }
+
+    /**
+     * Hands the reading report to the reading reporter and its sentences to the problem reporter, when either is set.
+     * The check never changes the document and never fails the conversion: a fault while building the report is
+     * UncheckedCause::CheckFailed.
+     */
+    private function reportTheReadingIfAnyoneListens(ConversionFacts $facts, int $pageCount, TimeBudget $budget): void
+    {
+        if ($this->settings->readingReporter === null && $this->settings->problemReporter === null) {
+            return;
+        }
+
+        try {
+            $outcome = $this->readingCheck->check($facts->plainText, $facts->document->document, $facts->document->removedTexts, $budget->remainingSeconds() > 0);
+            $report = $facts->reportWith($outcome, $pageCount);
+        } catch (\Throwable $error) {
+            // The report must never cost the document: its fault is reported as a failed check.
+            $outcome = WordCheckOutcome::failed($error);
+            $report = $facts->reportWith($outcome, $pageCount);
+        }
+
+        if ($this->settings->readingReporter !== null) {
+            ($this->settings->readingReporter)($report);
+        }
+
+        foreach (ReportSentences::of($report, $outcome->failure) as $sentence) {
+            $this->report($sentence);
+        }
     }
 
     /**
@@ -218,11 +269,12 @@ final class PdfConverter
     }
 
     /**
-     * The document that follows the structure of the PDF, or null when the plain text path has to be used: the layout
-     * could not be structured (reported), or it holds too little text to trust (a scan: the plain path reads its text
-     * layer, or refuses it with NoTextException when it has none).
+     * The document that follows the structure of the PDF, or why the plain text path has to be used: the layout could
+     * not be structured (reported), or it holds too little text to trust (a scan: the plain path reads its text layer,
+     * or refuses it with NoTextException when it has none; also a layout that has too little text left once its scan
+     * pages are taken out).
      */
-    private function structure(PdfLayout $layout): ?DocumentWithRemovedTexts
+    private function structure(PdfLayout $layout): DocumentWithRemovedTexts|FallbackCause
     {
         try {
             $structured = $this->structurer->structureWithRemovedTexts($layout);
@@ -230,28 +282,31 @@ final class PdfConverter
             // A fault in one stage must never cost the reader the document: the plain path still works.
             $this->report(sprintf('Structuring failed, using the plain text: %s: %s', $error::class, $error->getMessage()));
 
-            return null;
+            return FallbackCause::StructuringFailed;
         }
 
         $blockTexts = array_map(static fn(TextBlock $block): string => $block->readableText(), $structured->document->blocks);
 
-        return $this->hasEnoughText(implode(' ', $blockTexts)) ? $structured : null;
+        return $this->hasEnoughText(implode(' ', $blockTexts)) ? $structured : FallbackCause::TooLittleTextInTheLayout;
     }
 
     /**
-     * The structured document with the plain text of its scan pages. A fault there costs only the scan pages, never
-     * the document of the layout and its list of removed text; it is reported. It lies in our own code and is the same on every reading, so the
-     * reading is not marked incomplete and the document may be kept. Because the document is cached, a later fix of such
-     * a fault must raise CacheKey::FORMAT_VERSION.
+     * The structured document with the plain text of its scan pages, and the pages that got it. A fault there costs
+     * only the scan pages, never the document of the layout and its list of removed text; it is reported, and no page
+     * got the plain text. It lies in our own code and is the same on every reading, so the reading is not marked
+     * incomplete and the document may be kept. Because the document is cached, a later fix of such a fault must raise
+     * CacheKey::FORMAT_VERSION.
+     *
+     * @return array{DocumentWithRemovedTexts, list<int>}
      */
-    private function withTheScanPages(DocumentWithRemovedTexts $document, ScanPages $scanPages): DocumentWithRemovedTexts
+    private function withTheScanPages(DocumentWithRemovedTexts $document, ScanPages $scanPages): array
     {
         try {
-            return $this->scanPageReading->withTheScanPages($document, $scanPages);
+            return [$this->scanPageReading->withTheScanPages($document, $scanPages), $scanPages->pdfPages()];
         } catch (\Throwable $error) {
             $this->report(sprintf('The plain text of the scan pages could not be put in, they stay empty: %s: %s', $error::class, $error->getMessage()));
 
-            return $document;
+            return [$document, []];
         }
     }
 
@@ -261,7 +316,7 @@ final class PdfConverter
      * @throws TextExtractionFailedException when pdftotext fails or the budget is used up
      * @throws NoTextException               when the text is too short
      */
-    private function reflowThePlainText(string $pdf, TimeBudget $budget, ?string $plainText): DocumentWithRemovedTexts
+    private function reflowThePlainText(string $pdf, TimeBudget $budget, ?string $plainText, FallbackCause $cause): ConversionFacts
     {
         if ($plainText === null) {
             $budget->ensureTimeLeftFor('extracting the plain text');
@@ -274,7 +329,9 @@ final class PdfConverter
 
         $reflowed = $this->reflower->reflowWithRemovedTexts($plainText);
 
-        return new DocumentWithRemovedTexts($this->spanBuilder->document($reflowed->document), $reflowed->removedTexts);
+        $document = new DocumentWithRemovedTexts($this->spanBuilder->document($reflowed->document), $reflowed->removedTexts);
+
+        return ConversionFacts::ofThePlainText($document, $plainText, $cause);
     }
 
     /**

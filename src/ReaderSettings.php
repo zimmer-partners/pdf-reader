@@ -6,6 +6,7 @@ namespace PdfReader;
 
 use InvalidArgumentException;
 use PdfReader\Poppler\PopplerLimits;
+use PdfReader\Report\ReadingReport;
 
 /**
  * The limits and hooks of a PdfReader.
@@ -27,6 +28,11 @@ final readonly class ReaderSettings
      *                                                               The cache key ignores them: a reader with lower limits can cache a
      *                                                               poorer document that a reader with raised limits then gets, so readers
      *                                                               that share a cache directory should share their limits
+     * @param (\Closure(ReadingReport): void)|null $readingReporter gets the reading report of every conversion that produced a
+     *                                                               document (the path, the pages read from the plain text, the
+     *                                                               words of pdftotext missing from the document); never for a
+     *                                                               document of the cache. The word check runs only when this or
+     *                                                               the problem reporter is set
      *
      * @throws InvalidArgumentException when a limit is not positive
      */
@@ -38,6 +44,7 @@ final readonly class ReaderSettings
         public ?\Closure $problemReporter = null,
         public ?\Closure $clock = null,
         public PopplerLimits $popplerLimits = new PopplerLimits(),
+        public ?\Closure $readingReporter = null,
     ) {
         $limits = [
             'maxPages' => $maxPages,

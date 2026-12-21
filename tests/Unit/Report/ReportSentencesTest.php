@@ -1,0 +1,83 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Report;
+
+use PdfReader\Report\FallbackCause;
+use PdfReader\Report\PageLoss;
+use PdfReader\Report\ReadingPath;
+use PdfReader\Report\ReadingReport;
+use PdfReader\Report\ReportSentences;
+use PdfReader\Report\UncheckedCause;
+use PdfReader\Report\WordCheck;
+use PHPUnit\Framework\TestCase;
+
+final class ReportSentencesTest extends TestCase
+{
+    public function testWritesOnePageAsAPage(): void
+    {
+        self::assertSame('Page 9', ReportSentences::pagesAsRanges([9]));
+    }
+
+    public function testWritesARunOfThreeOrMorePagesAsARange(): void
+    {
+        self::assertSame('Pages 9 to 11', ReportSentences::pagesAsRanges([11, 9, 10]));
+    }
+
+    public function testWritesTwoNeighbouringPagesAsTwoPages(): void
+    {
+        self::assertSame('Pages 9 and 10', ReportSentences::pagesAsRanges([9, 10]));
+    }
+
+    public function testListsPagesAndRangesWithTheLastAfterAnd(): void
+    {
+        self::assertSame('Pages 9, 11 and 18 to 20', ReportSentences::pagesAsRanges([18, 9, 19, 11, 20]));
+    }
+
+    public function testNamesTheScanPagesOfTheLayoutPath(): void
+    {
+        $report = new ReadingReport(ReadingPath::Layout, null, 40, [...range(18, 33), 40], self::checkWithoutLoss(), null);
+
+        self::assertSame(['Pages 18 to 33 and 40 had no text layer the layout could read; they got the plain text.'], ReportSentences::of($report, null));
+    }
+
+    public function testNamesTheSilentFallbackOnly(): void
+    {
+        $tooLittleText = new ReadingReport(ReadingPath::PlainText, FallbackCause::TooLittleTextInTheLayout, 2, [1, 2], self::checkWithoutLoss(), null);
+        $layoutNotRead = new ReadingReport(ReadingPath::PlainText, FallbackCause::LayoutNotRead, 2, [1, 2], self::checkWithoutLoss(), null);
+
+        self::assertSame(['The layout holds too little text, the document was read from the plain text.'], ReportSentences::of($tooLittleText, null));
+        self::assertSame([], ReportSentences::of($layoutNotRead, null), 'the conversion reports it already');
+    }
+
+    public function testNamesTheLossAndTheFivePagesThatLostMost(): void
+    {
+        $pages = [new PageLoss(2, 1, [], ['a']), ...array_map(static fn(int $page): PageLoss => new PageLoss($page, 10, ['rotated' => 60], []), range(30, 35))];
+        $wordCheck = new WordCheck(1000, 588, 0, ['rotated' => 360], 52, $pages);
+        $report = new ReadingReport(ReadingPath::Layout, null, 40, [], $wordCheck, null);
+
+        self::assertSame(['412 words of the plain text are missing from the document (52 without a known reason), most on pages 30 to 34.'], ReportSentences::of($report, null));
+    }
+
+    public function testNamesOneLostWord(): void
+    {
+        $report = new ReadingReport(ReadingPath::Layout, null, 3, [], new WordCheck(10, 9, 0, [], 1, [new PageLoss(3, 1, [], ['Wort'])]), null);
+
+        self::assertSame(['1 word of the plain text is missing from the document (1 without a known reason), most on page 3.'], ReportSentences::of($report, null));
+    }
+
+    public function testNamesAFailedCheckButNoOtherCause(): void
+    {
+        $failed = new ReadingReport(ReadingPath::Layout, null, 3, [], null, UncheckedCause::CheckFailed);
+        $intlMissing = new ReadingReport(ReadingPath::Layout, null, 3, [], null, UncheckedCause::IntlMissing);
+
+        self::assertSame(['The words could not be checked: LogicException: odd'], ReportSentences::of($failed, new \LogicException('odd')));
+        self::assertSame([], ReportSentences::of($intlMissing, null));
+    }
+
+    private static function checkWithoutLoss(): WordCheck
+    {
+        return new WordCheck(10, 10, 0, [], 0, []);
+    }
+}

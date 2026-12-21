@@ -21,6 +21,8 @@ use PdfReader\Profile\Profile;
 use PdfReader\ReaderSettings;
 use PdfReader\Render\HtmlRenderer;
 use PdfReader\Render\JsonRenderer;
+use PdfReader\Report\ReadingPath;
+use PdfReader\Report\ReadingReport;
 use PdfReader\Tests\Support\ArrayParseCache;
 use PdfReader\Tests\Support\FakePdfTextExtractor;
 use PHPUnit\Framework\TestCase;
@@ -122,6 +124,49 @@ final class PdfReaderTest extends TestCase
         self::assertNull($opened->pageCount);
         self::assertSame($first->toArray(), $opened->parseDocument()->toArray());
         self::assertSame([], $secondExtractor->calls);
+    }
+
+    public function testReportsTheReadingOfAConversionOnce(): void
+    {
+        $reports = [];
+        $settings = new ReaderSettings(readingReporter: static function (ReadingReport $report) use (&$reports): void {
+            $reports[] = $report;
+        });
+
+        (new PdfReader(Profile::standard(), $settings, new ArrayParseCache(), $this->extractor()))->parsePdf(self::PDF);
+
+        self::assertCount(1, $reports);
+        self::assertSame(ReadingPath::Layout, $reports[0]->path);
+    }
+
+    public function testGivesNoReportForADocumentOfTheCache(): void
+    {
+        $cache = new ArrayParseCache();
+        (new PdfReader(Profile::standard(), new ReaderSettings(), $cache, $this->extractor()))->parsePdf(self::PDF);
+        $reports = [];
+        $settings = new ReaderSettings(readingReporter: static function (ReadingReport $report) use (&$reports): void {
+            $reports[] = $report;
+        });
+
+        (new PdfReader(Profile::standard(), $settings, $cache, $this->extractor()))->parsePdf(self::PDF);
+
+        self::assertSame([], $reports);
+    }
+
+    public function testGivesNoReportForAPdfWithoutText(): void
+    {
+        $reports = [];
+        $settings = new ReaderSettings(readingReporter: static function (ReadingReport $report) use (&$reports): void {
+            $reports[] = $report;
+        });
+        $extractor = new FakePdfTextExtractor(rawText: '1', failures: ['extractLayout' => new TextExtractionFailedException('no layout')]);
+
+        try {
+            (new PdfReader(Profile::standard(), $settings, null, $extractor))->parsePdf(self::PDF);
+            self::fail('A PDF without text must be refused.');
+        } catch (NoTextException) {
+            self::assertSame([], $reports);
+        }
     }
 
     public function testAnotherProfileVersionDoesNotSeeTheEntry(): void

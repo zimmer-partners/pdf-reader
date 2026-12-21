@@ -23,6 +23,11 @@ use PdfReader\Profile\Conventions;
 use PdfReader\Profile\Profile;
 use PdfReader\ReaderSettings;
 use PdfReader\Completeness\ScanPages;
+use PdfReader\Report\FallbackCause;
+use PdfReader\Report\ReadingCheck;
+use PdfReader\Report\ReadingPath;
+use PdfReader\Report\ReadingReport;
+use PdfReader\Report\UncheckedCause;
 use PdfReader\Structure\DocumentStructurer;
 use PdfReader\Structure\DocumentWithRemovedTexts;
 use PdfReader\Structure\PlainTextOfScanPages;
@@ -43,6 +48,9 @@ final class PdfConverterTest extends TestCase
 
     /** @var list<string> */
     private array $problems = [];
+
+    /** @var list<ReadingReport> */
+    private array $reports = [];
 
     private float $now = 0.0;
 
@@ -149,7 +157,7 @@ final class PdfConverterTest extends TestCase
         $document = $this->convert($extractor);
 
         self::assertNotSame([], $document->blocks);
-        self::assertSame([], $this->problems);
+        self::assertSame(['The layout holds too little text, the document was read from the plain text.'], $this->problems);
     }
 
     public function testATableCountsAsTextOfTheLayout(): void
@@ -164,10 +172,10 @@ final class PdfConverterTest extends TestCase
 
         self::assertSame(BlockKind::Table, $document->blocks[0]->kind);
         self::assertNotContains('Ein Titel', self::textsOf($document->blocks), 'the document is built from the layout, not the plain text');
-        self::assertSame([], $this->problems);
+        self::assertNotContains('The layout holds too little text, the document was read from the plain text.', $this->problems);
     }
 
-    public function testFallsBackQuietlyWhenTheLayoutHoldsTooLittleTextApartFromSpaces(): void
+    public function testFallsBackWhenTheLayoutHoldsTooLittleTextApartFromSpaces(): void
     {
         $layout = LayoutBuilder::layout([LayoutBuilder::page(LayoutBuilder::bodyLines(['a b c d e f g h i j k l m'], 140.0))]);
         $extractor = new FakePdfTextExtractor(rawText: self::PLAIN_TEXT, layout: $layout);
@@ -176,10 +184,10 @@ final class PdfConverterTest extends TestCase
 
         self::assertContains('extractText', $extractor->calls, 'spaces do not count as text, so the plain text is used');
         self::assertSame('Ein Titel', $document->blocks[0]->text);
-        self::assertSame([], $this->problems);
+        self::assertSame(['The layout holds too little text, the document was read from the plain text.'], $this->problems);
     }
 
-    public function testFallsBackQuietlyWhenTheLayoutHasNoText(): void
+    public function testFallsBackWhenTheLayoutHasNoText(): void
     {
         $extractor = new FakePdfTextExtractor(rawText: self::PLAIN_TEXT, layout: new PdfLayout([]));
 
@@ -187,7 +195,7 @@ final class PdfConverterTest extends TestCase
 
         self::assertNotSame([], $document->blocks);
         self::assertSame(['extractLayout', 'extractImages', 'extractText'], $extractor->calls);
-        self::assertSame([], $this->problems);
+        self::assertSame(['The layout holds too little text, the document was read from the plain text.'], $this->problems);
     }
 
     public function testRefusesAPlainTextWithTooLittleText(): void
@@ -373,7 +381,7 @@ final class PdfConverterTest extends TestCase
         );
         self::assertSame(2, $document->blocks[array_key_last($document->blocks)]->pdfPage);
         self::assertSame(['extractLayout', 'extractImages', 'extractText', 'extractVectorRegions'], $extractor->calls);
-        self::assertSame([], $this->problems);
+        self::assertSame(['Page 2 had no text layer the layout could read; it got the plain text.'], $this->problems);
     }
 
     public function testAddsNothingWhenThePlainTextHoldsNoMoreThanTheLayout(): void
@@ -544,7 +552,10 @@ final class PdfConverterTest extends TestCase
         );
 
         self::assertSame(DocumentStructurer::forProfile(Profile::standard())->structure($layout)->toArray(), $document->toArray(), 'the scan page stays empty');
-        self::assertSame(['The scan pages could not be found, they stay empty: RuntimeException: odd'], $this->problems);
+        self::assertSame([
+            'The scan pages could not be found, they stay empty: RuntimeException: odd',
+            '16 words of the plain text are missing from the document (16 without a known reason), most on page 2.',
+        ], $this->problems, 'the words of the scan page are missing');
         self::assertSame(0, $incompleteReadings, 'a fault of the own code is the same on every reading, so the document is kept');
     }
 
@@ -574,7 +585,10 @@ final class PdfConverterTest extends TestCase
             'the document of the emptied layout: the scan page stays empty, its stamp is gone',
         );
         self::assertStringNotContainsString('Annexe 1', implode(' ', self::textsOf($document->blocks)));
-        self::assertSame(['The plain text of the scan pages could not be put in, they stay empty: RuntimeException: odd'], $this->problems);
+        self::assertSame([
+            'The plain text of the scan pages could not be put in, they stay empty: RuntimeException: odd',
+            '18 words of the plain text are missing from the document (18 without a known reason), most on page 2.',
+        ], $this->problems, 'the words of the scan page and its stamp are missing');
         self::assertSame(0, $incompleteReadings, 'a fault of the own code is the same on every reading, so the document is kept');
     }
 
@@ -641,13 +655,156 @@ final class PdfConverterTest extends TestCase
         };
     }
 
+    public function testReportsALayoutDocumentWithTheCheckOfItsWords(): void
+    {
+        $this->convert(new FakePdfTextExtractor(rawText: self::FIRST_PAGE_TEXT, layout: self::layoutWithAnEmptySecondPage()));
+
+        $report = $this->onlyReport();
+        self::assertSame(ReadingPath::Layout, $report->path);
+        self::assertNull($report->fallbackCause);
+        self::assertSame([], $report->plainTextPages);
+        self::assertSame(2, $report->pageCount);
+        self::assertNull($report->uncheckedCause);
+        self::assertSame(23, $report->wordCheck?->words);
+        self::assertSame(0, $report->wordCheck->lost());
+    }
+
+    public function testReportsTheScanPagesAsReadFromThePlainTextWithoutALoss(): void
+    {
+        $this->convert(new FakePdfTextExtractor(rawText: self::FIRST_PAGE_TEXT . "\f" . self::SCAN_PAGE_TEXT, layout: self::layoutWithAnEmptySecondPage()));
+
+        $report = $this->onlyReport();
+        self::assertSame([2], $report->plainTextPages);
+        self::assertSame([ReadingPath::Layout, ReadingPath::PlainText], [$report->pathOfPage(1), $report->pathOfPage(2)]);
+        self::assertSame(0, $report->wordCheck?->lost());
+    }
+
+    public function testReportsAThinLayoutAsReadFromThePlainText(): void
+    {
+        $scanLayout = LayoutBuilder::layout([LayoutBuilder::page([LayoutBuilder::line('1', 100.0)])]);
+
+        $this->convert(new FakePdfTextExtractor(rawText: self::PLAIN_TEXT, layout: $scanLayout));
+
+        $report = $this->onlyReport();
+        self::assertSame(ReadingPath::PlainText, $report->path);
+        self::assertSame(FallbackCause::TooLittleTextInTheLayout, $report->fallbackCause);
+        self::assertSame([1, 2], $report->plainTextPages);
+        self::assertSame(0, $report->wordCheck?->lost());
+    }
+
+    public function testReportsALayoutThatCannotBeRead(): void
+    {
+        $this->convert(new FakePdfTextExtractor(rawText: self::PLAIN_TEXT, failures: ['extractLayout' => new TextExtractionFailedException('pdftohtml failed')]));
+
+        self::assertSame(FallbackCause::LayoutNotRead, $this->onlyReport()->fallbackCause);
+        self::assertSame(['The layout could not be read, using the plain text: pdftohtml failed'], $this->problems, 'no second sentence');
+    }
+
+    public function testReportsAStructurerThatThrows(): void
+    {
+        $failingStage = new class implements StructureStage {
+            public function apply(StructureDraft $draft): StructureDraft
+            {
+                throw new \LogicException('stage broke');
+            }
+        };
+
+        $this->convert(new FakePdfTextExtractor(rawText: self::PLAIN_TEXT, layout: $this->motionLayout()), new Profile('failing', '1', [$failingStage]));
+
+        self::assertSame(FallbackCause::StructuringFailed, $this->onlyReport()->fallbackCause);
+    }
+
+    public function testReportsThePlainTextThatCouldNotBeReadBesideTheLayoutWithoutASecondSentence(): void
+    {
+        $this->convert(new FakePdfTextExtractor(layout: $this->motionLayout(), failures: ['extractText' => new TextExtractionFailedException('pdftotext failed')]));
+
+        self::assertSame(UncheckedCause::PlainTextNotRead, $this->onlyReport()->uncheckedCause);
+        self::assertCount(1, $this->problems);
+    }
+
+    public function testReportsNoTimeLeftForTheCheck(): void
+    {
+        $extractor = new FakePdfTextExtractor(rawText: self::FIRST_PAGE_TEXT, layout: $this->motionLayout(), afterCall: function (string $method): void {
+            if ($method === 'extractVectorRegions') {
+                $this->now = 45.0;
+            }
+        });
+
+        $this->convert($extractor);
+
+        self::assertSame(UncheckedCause::NoTimeLeft, $this->onlyReport()->uncheckedCause);
+    }
+
+    public function testReportsAFailedCheckAndKeepsTheDocument(): void
+    {
+        $layout = $this->motionLayout();
+        $failingCheck = new ReadingCheck(accountOfTheWords: static fn(): never => throw new \RuntimeException('odd'));
+
+        $document = $this->convert(new FakePdfTextExtractor(rawText: self::FIRST_PAGE_TEXT, layout: $layout), readingCheck: $failingCheck);
+
+        self::assertSame(DocumentStructurer::forProfile(Profile::standard())->structure($layout)->toArray(), $document->toArray());
+        self::assertSame(UncheckedCause::CheckFailed, $this->onlyReport()->uncheckedCause);
+        self::assertSame(['The words could not be checked: RuntimeException: odd'], $this->problems);
+    }
+
+    public function testReportsTheLostWordsToTheProblemReporter(): void
+    {
+        $this->convert(new FakePdfTextExtractor(rawText: self::FIRST_PAGE_TEXT . 'Ein Wort mehr', layout: self::layoutWithAnEmptySecondPage()));
+
+        self::assertSame(['3 words of the plain text are missing from the document (3 without a known reason), most on page 1.'], $this->problems);
+        self::assertSame(['Ein', 'Wort', 'mehr'], $this->onlyReport()->wordCheck?->pagesWithLoss[0]->examples, 'ties in byte order');
+    }
+
+    public function testChecksNothingWithoutAReporter(): void
+    {
+        $intlQuestions = 0;
+        $check = new ReadingCheck(isIntlLoaded: static function () use (&$intlQuestions): bool {
+            ++$intlQuestions;
+
+            return true;
+        });
+        $converter = new PdfConverter(Profile::standard(), new FakePdfTextExtractor(rawText: self::FIRST_PAGE_TEXT, layout: $this->motionLayout()), new ReaderSettings(), null, $check);
+
+        $converter->convert('pdf bytes', 2, TimeBudget::startingNow(45, fn(): float => $this->now));
+
+        self::assertSame(0, $intlQuestions);
+    }
+
+    public function testChecksForTheProblemReporterAlone(): void
+    {
+        $intlQuestions = 0;
+        $check = new ReadingCheck(isIntlLoaded: static function () use (&$intlQuestions): bool {
+            ++$intlQuestions;
+
+            return false;
+        });
+        $settings = new ReaderSettings(problemReporter: static fn(string $message): null => null);
+        $converter = new PdfConverter(Profile::standard(), new FakePdfTextExtractor(rawText: self::FIRST_PAGE_TEXT, layout: $this->motionLayout()), $settings, null, $check);
+
+        $converter->convert('pdf bytes', 2, TimeBudget::startingNow(45, fn(): float => $this->now));
+
+        self::assertSame(1, $intlQuestions);
+    }
+
+    private function onlyReport(): ReadingReport
+    {
+        self::assertCount(1, $this->reports);
+
+        return $this->reports[0];
+    }
+
     /**
      * @param (\Closure(): void)|null $onIncompleteReading
      */
-    private function convert(FakePdfTextExtractor $extractor, ?Profile $profile = null, ?\Closure $onIncompleteReading = null, ?ScanPageReading $scanPageReading = null): Document
-    {
+    private function convert(
+        FakePdfTextExtractor $extractor,
+        ?Profile $profile = null,
+        ?\Closure $onIncompleteReading = null,
+        ?ScanPageReading $scanPageReading = null,
+        ?ReadingCheck $readingCheck = null,
+    ): Document {
         $budget = TimeBudget::startingNow(45, fn(): float => $this->now);
-        $converter = new PdfConverter($profile ?? Profile::standard(), $extractor, $this->settings(), $scanPageReading);
+        $converter = new PdfConverter($profile ?? Profile::standard(), $extractor, $this->settings(), $scanPageReading, $readingCheck);
 
         return $converter->convert('pdf bytes', 2, $budget, $onIncompleteReading);
     }
@@ -659,6 +816,9 @@ final class PdfConverterTest extends TestCase
                 $this->problems[] = $message;
             },
             clock: fn(): float => $this->now,
+            readingReporter: function (ReadingReport $report): void {
+                $this->reports[] = $report;
+            },
         );
     }
 
