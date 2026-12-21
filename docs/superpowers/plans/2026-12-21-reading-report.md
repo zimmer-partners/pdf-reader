@@ -406,13 +406,13 @@ among those the fewest on a neighbour (so a shortage stays on its page). On ff-f
 pages back (each page between held its own one in the block of the page before), so no bound on the length of such
 a chain was kept (a bound of two steps left general at 18689, of four at 18012, none at 17904).
 
-Totals (before -> after):
+Totals (before -> after; "after" is f1986c5, after the review fixes below):
 
 | corpus | words | found | joined | split | removed rightly | lost with reason | lost without reason |
 |---|---|---|---|---|---|---|---|
-| library (8) | 398127 | 390071 -> 390031 | 369 -> 379 | 273 -> 286 | 4854 -> 4729 | 2164 -> 2293 | 396 -> 409 |
-| bs-docs (166) | 454729 | 439053 -> 438984 | 556 -> 570 | 276 -> 296 | 11629 -> 11635 | 2615 -> 2632 | 600 -> 612 |
-| general (65) | 1269839 | 1229203 -> 1228830 | 2189 -> 1914 | 2236 -> 2280 | 16099 -> 16082 | 2828 -> 2829 | 17284 -> 17904 |
+| library (8) | 398127 | 390071 -> 390031 | 369 -> 379 | 273 -> 285 | 4854 -> 4729 | 2164 -> 2293 | 396 -> 410 |
+| bs-docs (166) | 454729 | 439053 -> 438984 | 556 -> 568 | 276 -> 293 | 11629 -> 11634 | 2615 -> 2632 | 600 -> 618 |
+| general (65) | 1269839 | 1229203 -> 1228830 | 2189 -> 1872 | 2236 -> 2273 | 16099 -> 16080 | 2828 -> 2829 | 17284 -> 17955 |
 | private (5) | 11809 | 11173 -> 11172 | 86 -> 88 | 3 -> 3 | 41 -> 41 | 498 -> 505 | 8 -> 0 |
 
 Removed rightly and lost with reason move against each other in the library (bl-afp 1056 -> 950 and 1765 -> 1861):
@@ -423,20 +423,32 @@ The ten documents with the largest change of `lost` (without reason):
 
 | document | lost | why |
 |---|---|---|
-| un-ar (general) | 15868 -> 16298 | Arabic: pdftotext and the layout cut the words into different pieces; the pieces reconciled with pieces anywhere in the document before, now only on the neighbouring pages (chance matches, the document is out of scope) |
+| un-ar (general) | 15868 -> 16335 | Arabic: pdftotext and the layout cut the words into different pieces; the pieces reconciled with pieces anywhere in the document before, now only on the neighbouring pages (chance matches, the document is out of scope) |
 | oj-gdpr-deu (general) | 119 -> 177 | letter pieces of words ("Absch", "nbe", "Lö") of pages 39 to 47 reconciled with pieces of other pages before |
 | de-skript-ulm (general) | 324 -> 374 | decomposed umlauts ("f" + "ur" of "für") and formula letters ("x2", "q", "0") now reconcile only on their own and the neighbouring pages; on some pages fewer are lost, on others more (page 41: 14 "f") |
 | oj-gdpr-eng (general) | 91 -> 126 | as oj-gdpr-deu: letter pieces ("Sec", "ti", "on") of pages 39 to 53 |
-| us-b (general) | 0 -> 35 | a paragraph of the line-numbered bill text starts on page 89 and runs over two page breaks; its words of page 91 are two pages away (block far from its page; also `au4`, `Sec8`: footnote-like line numbers glued to words, matched by chance before) |
+| us-b (general) | 0 -> 38 | a paragraph of the line-numbered bill text starts on page 89 and runs over two page breaks; its words of page 91 are two pages away (block far from its page; also `au4`, `Sec8`: footnote-like line numbers glued to words, matched by chance before) |
 | 25.2044.01 (bs-docs) | 14 -> 35 | the caption "Abb. 6" of page 13 is glued into a paragraph that starts on page 11 (captions of pages 12 and 13 joined to it): two pages away |
 | bl-afp-2027-2030 (library) | 40 -> 52 | header markers "2" of the ruled grids of pages 402 to 410 and a few glued words ("Aufgabenund") no longer find a twin elsewhere; "Eigenkapital" of pages 402 to 404 is found now |
-| c-eesc-gdpr-deu (general) | 27 -> 15 | better: hyphen pieces ("Anwendungs-" "bereich") reconcile on their page, where before the pieces were taken by chance by other pages |
+| c-eesc-gdpr-deu (general) | 27 -> 17 | better: hyphen pieces ("Anwendungs-" "bereich") reconcile on their page, where before the pieces were taken by chance by other pages |
 | bverfg (general) | 145 -> 154 | pages 1 to 3 (head notes) and 8 lose a few long words that matched twins on other pages before, pages 14 to 41 find a few more; not read further |
 | bt-drs-19-25160 (general) | 22 -> 13 | better: words hyphenated at a page break ("Änderungs-gesetzes") reconcile on the neighbouring page |
 
 Next by size: gav-personalverleih (private) 8 -> 0 (split initial letters "D ie", "efiniert" reconcile on their page).
 No document got clearly worse by a fault of the matcher after `NearPageMatching`; the documents that lose more lose
 words of blocks two or more pages away from their start page or chance matches of pieces.
+
+After the review (f1986c5): step 4 had let the missing words of page n+1 meet the later words of page n-1 (two pages
+apart). It now compares page n alone with the later pages n-1 to n+1 and page 0, then pages n and n+1 together with the
+later pages n, n+1 and page 0. Against 984b3c1 this lost 1 more word in the library (bs-fkom), 6 in bs-docs
+(23.5392.02 +2, 24.1692.01 +2, two documents +1) and 51 in the general corpus (un-ar +37, ff-it +4, us-b +3, c-eesc +2),
+all pieces that had been reconciled two pages apart; the private samples are unchanged. The guards of the matching
+(`FlowBounds`, closed forms, `ReshapeCandidates` for page 0) change no number (differential tests). Times measured with
+the reviewer's scripts: a word "0" 300 times on 400 pages 20.1 s -> 0.19 s; 1000 synthetic pages x 400 words 1.15 s ->
+0.60 s; plain path of 1000 pages with 10 000 open words on page 0 15.1 s -> 0.21 s; bl-afp against itself 0.32 s ->
+0.07 s, with every 15th word dropped 0.42 s -> 0.28 s, as plain path 0.54 s -> 0.22 s (same lost counts). Peak memory
+of bl-afp: the bag of its 196 401 words takes 13 MB (31 MB peak while splitting the text), one comparison 36 MB more;
+the 80 MB of the script are several bags at once.
 
 ### Tasks 4 to 7: the report of the conversion (2026-12-21)
 
