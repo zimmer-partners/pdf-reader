@@ -841,6 +841,38 @@ final class CorpusCommandTest extends TestCase
         self::assertStringNotContainsString('run fetch', $errors);
     }
 
+    public function testWordsNamesTheFailureOfPdftotextAndHowFetchCanTryItAgain(): void
+    {
+        $this->makeSnapshot('one', ['a' => ['[PARAGRAPH] x'], 'b' => ['[PARAGRAPH] y']]);
+        $this->writeSnapshotWords('one', 'a');
+        $store = new CorpusStore($this->directory . '/store');
+        $store->writeFile($store->metaPath('b'), json_encode(['pages' => 1, 'textFailed' => 'pdftotext timed out'], JSON_THROW_ON_ERROR));
+
+        [$status, $output] = $this->runCommand(['words', 'one']);
+        [$documentStatus, , $errors] = $this->runCommand(['words', 'one', '--document', 'b']);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('not measured (pdftotext failed: pdftotext timed out; fetch does not try it again until textFailed is deleted from its meta.json): b', $output);
+        self::assertStringNotContainsString('run fetch', $output);
+        self::assertSame(2, $documentStatus);
+        self::assertStringContainsString('pdftotext failed: pdftotext timed out', $errors);
+    }
+
+    public function testWordsNamesAWordsFileThatIsNoReadableJson(): void
+    {
+        $this->makeSnapshot('one', ['a' => ['[PARAGRAPH] x'], 'b' => ['[PARAGRAPH] y']]);
+        $this->writeSnapshotWords('one', 'a');
+        $store = new CorpusStore($this->directory . '/store');
+        $store->writeFile($store->textPath('b'), "y\f");
+        file_put_contents($store->snapshotDirectory('one') . '/b.words.json', '{broken');
+
+        [$status, $output] = $this->runCommand(['words', 'one']);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('not measured (words file unreadable: b.words.json is no valid JSON): b', $output);
+        self::assertStringNotContainsString('older worker', $output);
+    }
+
     public function testWordsTakesTheHeadOfTheLastRunAndTheCatalogueBesideTheManifest(): void
     {
         $this->makeSnapshot('base', ['a' => ['x']]);

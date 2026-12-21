@@ -535,7 +535,7 @@ final class CorpusCommand
         $notMeasured = [];
 
         foreach ($measured[0]['notMeasured'] as $id) {
-            $notMeasured[$id] = $this->reasonWhyNotMeasured($store, $id);
+            $notMeasured[$id] = $this->reasonWhyNotMeasured($store, $this->snapshotDirectory($store, $names[0]), $id);
         }
 
         $this->say($report->render($measured[0]['scores'], $notMeasured, $this->catalogueBeside($manifestPath), $unavailable, $skipped));
@@ -559,16 +559,36 @@ final class CorpusCommand
         }
 
         if (in_array($id, $measured['notMeasured'], true)) {
-            throw new \InvalidArgumentException(sprintf('Document %s is not measured in snapshot %s: %s', $id, $snapshotName, $this->reasonWhyNotMeasured($store, $id)));
+            throw new \InvalidArgumentException(sprintf('Document %s is not measured in snapshot %s: %s', $id, $snapshotName, $this->reasonWhyNotMeasured($store, $this->snapshotDirectory($store, $snapshotName), $id)));
         }
 
         throw new \InvalidArgumentException(sprintf('Snapshot %s has no document %s', $snapshotName, $id));
     }
 
-    /** @return WordMeasureReport::NO_* */
-    private function reasonWhyNotMeasured(CorpusStore $store, string $id): string
+    /**
+     * Why a document of a snapshot has no word measure, checked in this order: pdftotext failed when it was recorded, the
+     * store has no text of pdftotext, the words file is there but no valid JSON, else the snapshot was written without it.
+     */
+    private function reasonWhyNotMeasured(CorpusStore $store, string $snapshotDirectory, string $id): string
     {
-        return is_file($store->textPath($id)) ? WordMeasureReport::NO_WORD_MEASURE : WordMeasureReport::NO_TEXT_OF_PDFTOTEXT;
+        $textFailure = $store->textFailureOf($id);
+
+        if ($textFailure !== null) {
+            return WordMeasureReport::reasonOfAFailedText($textFailure);
+        }
+
+        if (!is_file($store->textPath($id))) {
+            return WordMeasureReport::NO_TEXT_OF_PDFTOTEXT;
+        }
+
+        $wordsFileName = $id . '.words.json';
+        $json = @file_get_contents($snapshotDirectory . '/' . $wordsFileName);
+
+        if ($json !== false && !json_validate($json)) {
+            return WordMeasureReport::reasonOfAnUnreadableWordsFile($wordsFileName);
+        }
+
+        return WordMeasureReport::NO_WORD_MEASURE;
     }
 
     /**

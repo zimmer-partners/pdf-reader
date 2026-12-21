@@ -18,6 +18,21 @@ final class WordMeasureReport
     /** Why a document is not measured: the store has its text, but the snapshot has no readable words file. */
     public const NO_WORD_MEASURE = 'no word measure in this snapshot: written by an older worker or a project worker without the measure';
 
+    /**
+     * Why a document is not measured: pdftotext failed for it when it was recorded (`textFailed` of its `meta.json`),
+     * and `fetch` does not try such a document again by itself.
+     */
+    public static function reasonOfAFailedText(string $failure): string
+    {
+        return sprintf('pdftotext failed: %s; fetch does not try it again until textFailed is deleted from its meta.json', $failure);
+    }
+
+    /** Why a document is not measured: the snapshot has its words file, but the file is no valid JSON. */
+    public static function reasonOfAnUnreadableWordsFile(string $fileName): string
+    {
+        return sprintf('words file unreadable: %s is no valid JSON', $fileName);
+    }
+
     private const COLUMN_SEPARATOR = '  ';
     private const ARROW = ' -> ';
     private const NONE = '-';
@@ -69,7 +84,7 @@ on the plain path the whole reflow of the text of pdftotext).\n"
 
     /**
      * @param array<array-key, WordScore> $scores      the measured documents
-     * @param array<string, self::NO_*>   $notMeasured documents of the snapshot without a word measure => why
+     * @param array<string, string>      $notMeasured documents of the snapshot without a word measure => why
      * @param list<string>                $unavailable documents of the manifest that are not recorded
      * @param list<string>                $skipped     documents of the manifest skipped for having too many pages
      */
@@ -319,7 +334,7 @@ on the plain path the whole reflow of the text of pdftotext).\n"
 
     /**
      * @param array<array-key, WordScore> $scores
-     * @param array<string, self::NO_*>   $notMeasured
+     * @param array<string, string>      $notMeasured documents => why, one line per reason in the order of the documents
      * @param list<string>                $unavailable
      * @param list<string>                $skipped
      */
@@ -329,10 +344,13 @@ on the plain path the whole reflow of the text of pdftotext).\n"
             static fn(WordScore $score): string => $score->id,
             array_filter($scores, $isListed),
         ));
-        $idsNotMeasuredFor = static fn(string $reason): array => array_map('strval', array_keys($notMeasured, $reason, true));
-        $lists = [
-            'not measured (' . self::NO_TEXT_OF_PDFTOTEXT . ')' => $idsNotMeasuredFor(self::NO_TEXT_OF_PDFTOTEXT),
-            'not measured (' . self::NO_WORD_MEASURE . ')' => $idsNotMeasuredFor(self::NO_WORD_MEASURE),
+        $lists = [];
+
+        foreach ($notMeasured as $id => $reason) {
+            $lists['not measured (' . $reason . ')'][] = (string) $id;
+        }
+
+        $lists += [
             'unavailable (not loaded or not recorded)' => $unavailable,
             'skipped (more pages than the page limit)' => $skipped,
             'no text (no numbers)' => $idsWhere(static fn(WordScore $score): bool => $score->path === WordsJsonFormatter::PATH_NO_TEXT),
