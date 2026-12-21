@@ -124,6 +124,51 @@ final class PageNumberRemoverTest extends TestCase
         self::assertContains('Anderes Kapitel 304', $this->texts($this->remove($pages)));
     }
 
+    public function testKeepsAHeaderWhoseTitleStandsInTheFooterZoneWhereTheOtherTitlesStandInTheHeaderZone(): void
+    {
+        // Only the zone of the mark differs: row, edges and style are those of the header titles.
+        $header = LayoutBuilder::lineWithRuns([['Viertes Kapitel', 94.0, 500.0, false, false, false, [], 10.0], ['304', 700.0, 730.0]], self::HEAD, height: 13.0);
+
+        self::assertContains('Viertes Kapitel 304', $this->texts($this->remove($this->pagesWithAFourthTitle($header, $this->mark(304, self::HEAD, 700.0, 730.0, PageNumberZone::Footer)))));
+    }
+
+    public function testKeepsAHeaderWhoseNumberStandsInFrontWhereTheOtherNumbersStandBehindTheirTitles(): void
+    {
+        $header = LayoutBuilder::lineWithRuns([['304', 50.0, 80.0], ['Viertes Kapitel', 94.0, 500.0, false, false, false, [], 10.0]], self::HEAD, height: 13.0);
+
+        self::assertContains('304 Viertes Kapitel', $this->texts($this->remove($this->pagesWithAFourthTitle($header, $this->mark(304, self::HEAD, 50.0, 80.0, PageNumberZone::Header)))));
+    }
+
+    public function testKeepsAHeaderWhoseTitleStandsOneRowLowerInTheSameZone(): void
+    {
+        $top = self::HEAD + 20.0;
+        $header = LayoutBuilder::lineWithRuns([['Viertes Kapitel', 94.0, 500.0, false, false, false, [], 10.0], ['304', 700.0, 730.0]], $top, height: 13.0);
+
+        self::assertContains('Viertes Kapitel 304', $this->texts($this->remove($this->pagesWithAFourthTitle($header, $this->mark(304, $top, 700.0, 730.0, PageNumberZone::Header)))));
+    }
+
+    public function testKeepsAHeaderWhoseTitleDiffersFromTheOtherTitlesInWeightOnly(): void
+    {
+        $header = LayoutBuilder::lineWithRuns([['Viertes Kapitel', 94.0, 500.0, true, false, false, [], 10.0], ['304', 700.0, 730.0]], self::HEAD, height: 13.0);
+
+        self::assertContains('Viertes Kapitel 304', $this->texts($this->remove($this->pagesWithAFourthTitle($header, $this->mark(304, self::HEAD, 700.0, 730.0, PageNumberZone::Header)))));
+    }
+
+    public function testKeepsAHeaderWhoseTitleDiffersFromTheOtherTitlesInSizeOnly(): void
+    {
+        $header = LayoutBuilder::lineWithRuns([['Viertes Kapitel', 94.0, 500.0, false, false, false, [], 24.0], ['304', 700.0, 730.0]], self::HEAD, height: 13.0);
+
+        self::assertContains('Viertes Kapitel 304', $this->texts($this->remove($this->pagesWithAFourthTitle($header, $this->mark(304, self::HEAD, 700.0, 730.0, PageNumberZone::Header)))));
+    }
+
+    public function testRemovesAFourthHeaderSetInThePlaceAndStyleOfTheOtherTitles(): void
+    {
+        // The counterpart of the five tests above: the same fourth page with nothing changed goes.
+        $header = LayoutBuilder::lineWithRuns([['Viertes Kapitel', 94.0, 500.0, false, false, false, [], 10.0], ['304', 700.0, 730.0]], self::HEAD, height: 13.0);
+
+        self::assertNotContains('Viertes Kapitel 304', $this->texts($this->remove($this->pagesWithAFourthTitle($header, $this->mark(304, self::HEAD, 700.0, 730.0, PageNumberZone::Header)))));
+    }
+
     public function testKeepsAHeaderWhoseTitleStandsInThePlaceOfTheTitleOfOnlyOneOtherPage(): void
     {
         $pages = $this->headerPages(['Anderes Kapitel', 'Weiteres Kapitel']);
@@ -385,6 +430,15 @@ final class PageNumberRemoverTest extends TestCase
         self::assertSame(['bericht.indd 2 19.08.2026 14:19:34'], $this->texts($this->remove($pages)));
     }
 
+    public function testKeepsALineInTheFormOfASlugInsideTheFrameThatSticksOutOfItsSideByARoundingError(): void
+    {
+        // The frame runs from 94 to 700 px; the measured edges are rounded, so 3 px beyond the left side is still inside.
+        $line = LayoutBuilder::line('bericht.indd 2 19.08.2026 14:19:34', 300.0, left: 91.0, right: 600.0);
+        $pages = [[[$line], new PageNumbers()]];
+
+        self::assertSame(['bericht.indd 2 19.08.2026 14:19:34'], $this->texts($this->remove($pages)));
+    }
+
     public function testKeepsALineBelowTheFrameThatNamesAFileWithoutTheDateAndTimeOfASlug(): void
     {
         $line = LayoutBuilder::line('Vorlage: bericht.indd 2', 1230.0, size: 9.0, height: 12.0);
@@ -421,6 +475,25 @@ final class PageNumberRemoverTest extends TestCase
             $header = LayoutBuilder::lineWithRuns([[$title, 94.0, 500.0], [(string) $number, 700.0, 730.0]], self::HEAD, height: 13.0);
             $pages[] = [[$header, ...LayoutBuilder::bodyLines(['Fliesstext'], 300.0)], $this->numbers($number, [$this->mark($number, self::HEAD, 700.0, 730.0, PageNumberZone::Header)])];
         }
+
+        return $pages;
+    }
+
+    /**
+     * Three pages whose different titles stand in one place and style (10 pt, regular, number behind) and a fourth page
+     * with the given header line and mark.
+     *
+     * @return list<array{list<LayoutLine>, PageNumbers}>
+     */
+    private function pagesWithAFourthTitle(LayoutLine $header, PageNumberMark $mark): array
+    {
+        $pages = [];
+        foreach (['Anderes Kapitel', 'Weiteres Kapitel', 'Letztes Kapitel'] as $index => $title) {
+            $number = 301 + $index;
+            $line = LayoutBuilder::lineWithRuns([[$title, 94.0, 500.0, false, false, false, [], 10.0], [(string) $number, 700.0, 730.0]], self::HEAD, height: 13.0);
+            $pages[] = [[$line, ...LayoutBuilder::bodyLines(['Fliesstext'], 300.0)], $this->numbers($number, [$this->mark($number, self::HEAD, 700.0, 730.0, PageNumberZone::Header)])];
+        }
+        $pages[] = [[$header, ...LayoutBuilder::bodyLines(['Fliesstext'], 300.0)], $this->numbers(304, [$mark])];
 
         return $pages;
     }
