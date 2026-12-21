@@ -111,6 +111,64 @@ final class PageWordMatchingTest extends TestCase
         self::assertSame([0, 1, 1, 2], [$difference->found, $difference->split, $difference->lost, $difference->surplus]);
     }
 
+    public function testAWholeWordIsNotSplitIntoPiecesTwoPagesBefore(): void
+    {
+        // "Ausschuss" of page 3 and the pieces "Aus" and "schuss" of page 1 are two pages apart.
+        $difference = (new PageWordMatching())->compare(WordBag::fromTexts([1 => 'a', 2 => 'x', 3 => 'Ausschuss']), WordBag::fromTexts([1 => 'a Aus schuss', 2 => 'x']));
+
+        self::assertSame([0, 1, 2], [$difference->split, $difference->lost, $difference->surplus]);
+    }
+
+    public function testPiecesAreNotJoinedIntoAWholeTwoPagesBefore(): void
+    {
+        $difference = (new PageWordMatching())->compare(WordBag::fromTexts([1 => 'a', 2 => 'x', 3 => 'Aus schuss']), WordBag::fromTexts([1 => 'a Ausschuss', 2 => 'x']));
+
+        self::assertSame([0, 2, 1], [$difference->joined, $difference->lost, $difference->surplus]);
+    }
+
+    public function testAWholeWordIsSplitIntoPiecesOnThePageAfter(): void
+    {
+        $difference = (new PageWordMatching())->compare(WordBag::fromTexts([1 => 'Ausschuss']), WordBag::fromTexts([2 => 'Aus schuss']));
+
+        self::assertSame([1, 0], [$difference->split, $difference->lost]);
+    }
+
+    public function testAWholeWordIsSplitIntoPiecesOnThePageBefore(): void
+    {
+        $difference = (new PageWordMatching())->compare(WordBag::fromTexts([2 => 'Ausschuss']), WordBag::fromTexts([1 => 'Aus schuss']));
+
+        self::assertSame([1, 0], [$difference->split, $difference->lost]);
+    }
+
+    public function testAWholeWordIsSplitIntoPiecesOfABlockWithoutPage(): void
+    {
+        $difference = (new PageWordMatching())->compare(WordBag::fromTexts([3 => 'Ausschuss']), WordBag::fromTexts([0 => 'Aus schuss']));
+
+        self::assertSame([1, 0], [$difference->split, $difference->lost]);
+    }
+
+    public function testPiecesAreJoinedIntoAWholeOfABlockWithoutPage(): void
+    {
+        $difference = (new PageWordMatching())->compare(WordBag::fromTexts([2 => 'Aus schuss']), WordBag::fromTexts([0 => 'Ausschuss Fremd']));
+
+        self::assertSame([2, 0, 1], [$difference->joined, $difference->lost, $difference->surplus]);
+    }
+
+    public function testAWordIsSpelledWithTheLettersOfABlockWithoutPage(): void
+    {
+        // The plain path: every word is on page 0, so the letters must count on the page of the missing word.
+        $difference = (new PageWordMatching())->compare(WordBag::fromTexts([4 => 'Rente']), WordBag::fromTexts([0 => 'R e n t e']));
+
+        self::assertSame([1, 0, 0], [$difference->split, $difference->lost, $difference->surplus]);
+    }
+
+    public function testAReshapedWordWithoutPageIsReconciledWithAnyPage(): void
+    {
+        $difference = (new PageWordMatching())->compare(WordBag::fromTexts([0 => 'Ausschuss']), WordBag::fromTexts([5 => 'Aus schuss']));
+
+        self::assertSame([1, 0], [$difference->split, $difference->lost]);
+    }
+
     public function testAWordWithoutPageMayBeFoundOnAnyPage(): void
     {
         $difference = (new PageWordMatching())->compare(WordBag::fromTexts([0 => 'Fern']), WordBag::fromTexts([9 => 'Fern']));

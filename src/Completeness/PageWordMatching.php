@@ -18,18 +18,17 @@ namespace PdfReader\Completeness;
  *    one of its own neighbour instead (`NearPageMatching` finds, for each word, the matching of steps 1 and 2 that matches
  *    the most words with the fewest on a neighbour, and says why a greedy order of taking does not do);
  * 3. from page 0 of the later state (a block without page; on the plain path every word);
- * 4. then, page by page in ascending order, the reshaped words: `WordComparison::compare()` gets the open missing words
- *    of pages n and n+1 as the earlier bag (on their own pages) and the open surplus words of the later pages n-1, n and
- *    n+1 (on their own pages) plus those of page 0 (put on page n) as the later bag. Its `lostByPage` are the open
- *    missing words of n and n+1 afterwards; the surplus it used (its input less its `surplusWords`) is taken from the
- *    later pages in the order n, n-1, n+1, 0. Its `joined` and `split` add up. So single letters and short pieces only
- *    reconcile words of the same or the neighbouring page, and a word hyphenated over a page break ("Aus-" on n,
- *    "schuss" on n+1, "Ausschuss" on n) is joined.
+ * 4. then, page by page in ascending order, the reshaped words, with `WordComparison::compare()` so that a word only
+ *    meets the later words of its own page, of its neighbours and of page 0: first the open missing words of page n
+ *    alone against the open later words of the pages n, n-1 and n+1 and of page 0; then, where both still miss words,
+ *    the open missing words of pages n and n+1 together against the later pages n and n+1 and page 0 (both are within
+ *    one page of both, so a word hyphenated over a page break, "Aus-" on n and "schuss" on n+1, is joined with a
+ *    "Ausschuss" on n or n+1). The later words of page 0 are put on page n, so the letters of a word spaced out on the
+ *    plain path spell a word missing on page n. Its `lostByPage` are the open missing words afterwards; the surplus it
+ *    used (its input less its `surplusWords`) is taken from the later pages in the order given, page 0 last. Its
+ *    `joined` and `split` add up.
  *
- * Steps 1 to 3 run for every page before the next step starts. After them a later word of page n-1 that the earlier
- * pages n and n+1 still miss can only be one that page n+1 is too far to take (step 2 would have matched it with page
- * n), so that word is left out of the later bag of step 4 with all its count and `WordComparison` cannot find it as it
- * is.
+ * Steps 1 to 3 run for every page before the next step starts.
  *
  * An earlier word on page 0 (only in tests) may be taken from any page in step 3, and in step 4 it is compared with all
  * open later words, put on page 0.
@@ -51,6 +50,9 @@ final class PageWordMatching
     /** @var array<int, array<array-key, int>> page of the later state => word => open count */
     private array $open = [];
 
+    /** @var array<array-key, int> the open later words of page 0 that step 4 may use (ReshapeCandidates) */
+    private array $candidatesOfTheUnknownPage = [];
+
     private int $joined = 0;
 
     private int $split = 0;
@@ -63,10 +65,27 @@ final class PageWordMatching
         $this->split = 0;
 
         $found = $this->takeFromTheNearPages() + $this->takeFromTheUnknownPage();
+        $this->candidatesOfTheUnknownPage = ReshapeCandidates::among($this->wordsStillMissing(), $this->open[self::UNKNOWN_PAGE] ?? []);
         $this->reconcileReshapedWordsPageByPage();
         $this->reconcileReshapedWordsOfTheUnknownPage();
 
         return $this->differenceWith($found, $earlier->total());
+    }
+
+    /** @return list<array-key> the words that any earlier page still misses */
+    private function wordsStillMissing(): array
+    {
+        $words = [];
+
+        foreach ($this->missing as $counts) {
+            foreach ($counts as $word => $count) {
+                if ($count > 0) {
+                    $words[$word] = true;
+                }
+            }
+        }
+
+        return array_keys($words);
     }
 
     /** @return array<int, array<array-key, int>> page => word => count, by page number */
@@ -186,10 +205,12 @@ final class PageWordMatching
         }
 
         for ($page = min($pages); $page <= max($pages); ++$page) {
-            $earlierPages = [$page, $page + 1];
+            if ($this->countMissingOn([$page]) > 0) {
+                $this->reconcile([$page], $this->offers([$page, $page - 1, $page + 1], [$page]), $page);
+            }
 
-            if ($this->countMissingOn($earlierPages) > 0) {
-                $this->reconcile($earlierPages, $this->contributionsAround($page), $page);
+            if ($this->countMissingOn([$page]) > 0 && $this->countMissingOn([$page + 1]) > 0) {
+                $this->reconcile([$page, $page + 1], $this->offers([$page, $page + 1], [$page, $page + 1]), $page);
             }
         }
     }
@@ -202,23 +223,28 @@ final class PageWordMatching
     }
 
     /**
-     * The open later words that step 4 offers page n, by the later page they stand on, in the order the used ones are
-     * taken: n, n-1 (less the words the earlier pages n and n+1 still miss), n+1, then page 0.
+     * The open later words of the given pages and of page 0, in the order the used ones are taken (page 0 last), each
+     * without the words that the earlier pages still miss as they are (all of their count: one left would be found as
+     * it is by `WordComparison`, which steps 1 to 3 did not do on purpose).
+     *
+     * @param list<int> $laterPages
+     * @param list<int> $earlierPages
      *
      * @return array<int, array<array-key, int>> later page => word => count
      */
-    private function contributionsAround(int $page): array
+    private function offers(array $laterPages, array $earlierPages): array
     {
-        $contributions = [$page => $this->open[$page] ?? []];
+        $offers = [];
 
-        if ($page - 1 !== self::UNKNOWN_PAGE) {
-            $contributions[$page - 1] = $this->withoutTheWordsMissingOn($this->open[$page - 1] ?? [], [$page, $page + 1]);
+        foreach ([...$laterPages, self::UNKNOWN_PAGE] as $laterPage) {
+            if ($laterPage >= self::UNKNOWN_PAGE && !isset($offers[$laterPage])) {
+                $open = $this->open[$laterPage] ?? [];
+                $usable = $laterPage === self::UNKNOWN_PAGE ? array_intersect_key($open, $this->candidatesOfTheUnknownPage) : $open;
+                $offers[$laterPage] = $this->withoutTheWordsMissingOn($usable, $earlierPages);
+            }
         }
 
-        $contributions[$page + 1] = $this->open[$page + 1] ?? [];
-        $contributions[self::UNKNOWN_PAGE] = $this->open[self::UNKNOWN_PAGE] ?? [];
-
-        return $contributions;
+        return $offers;
     }
 
     /**
@@ -344,7 +370,16 @@ final class PageWordMatching
             ));
         }
 
-        return new WordDifference($found, $this->joined, $this->split, $lost, array_sum($surplusWords), $lostWords, $surplusWords, $lostByPage);
+        return new WordDifference(
+            $found,
+            $this->joined,
+            $this->split,
+            $lost,
+            array_sum($surplusWords),
+            $lostWords,
+            $surplusWords,
+            $lostByPage,
+        );
     }
 
     /**
