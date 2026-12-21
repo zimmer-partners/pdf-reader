@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Structure;
 
+use PdfReader\Completeness\RemovalReason;
+use PdfReader\Completeness\RemovedText;
+use PdfReader\Layout\FrameEdge;
+use PdfReader\Layout\RunningRowMark;
+use PdfReader\Layout\TextFrames;
+use PdfReader\Structure\PageNumberRemover;
 use PdfReader\Tests\Support\LayoutBuilder;
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\CellAlignment;
@@ -170,6 +176,24 @@ final class DocumentStructurerTest extends TestCase
         $result = (new DocumentStructurer([]))->structure(LayoutBuilder::layout([LayoutBuilder::page(LayoutBuilder::bodyLines(['Zeile']))]));
 
         self::assertSame([], $result->blocks);
+    }
+
+    public function testStructuresWithTheEntriesOfTheLayoutFollowedByThoseOfTheStages(): void
+    {
+        $pageNumber = LayoutBuilder::line('2', 1201.0, left: 94.0, right: 110.0, height: 13.0);
+        $marks = [[new RunningRowMark(1201.0, 1214.0, FrameEdge::Bottom, true)]];
+        $entryOfTheReader = new RemovedText(1, 'Schatten', RemovalReason::DrawnTwice);
+        $layout = new PdfLayout(
+            [LayoutBuilder::page([...LayoutBuilder::bodyLines(['Der Bericht steht auf dieser Seite.'], 300.0), $pageNumber])],
+            textFrames: TextFrames::ofPages([null], [], $marks),
+            removedTexts: [$entryOfTheReader],
+        );
+        $structurer = new DocumentStructurer([new PageNumberRemover()]);
+
+        $result = $structurer->structureWithRemovedTexts($layout);
+
+        self::assertEquals($structurer->structure($layout), $result->document);
+        self::assertEquals([$entryOfTheReader, new RemovedText(1, '2', RemovalReason::PageNumber)], $result->removedTexts);
     }
 
     /**

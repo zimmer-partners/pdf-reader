@@ -33,10 +33,10 @@ final readonly class ScanPageInsertion
     /**
      * The document with the blocks of the scan pages, and the text their reflow removed (page numbers, running lines).
      */
-    public function insertInto(Document $document, ScanPages $scanPages): ReflowedText
+    public function insertInto(Document $document, ScanPages $scanPages): DocumentWithRemovedTexts
     {
         if ($scanPages->isEmpty()) {
-            return new ReflowedText($document, []);
+            return new DocumentWithRemovedTexts($document, []);
         }
 
         $blocks = $document->blocks;
@@ -48,7 +48,7 @@ final readonly class ScanPageInsertion
             $removedTexts = [...$removedTexts, ...$reflowed->removedTexts];
         }
 
-        return new ReflowedText(new Document($document->title, $blocks), $removedTexts);
+        return new DocumentWithRemovedTexts(new Document($document->title, $blocks), $removedTexts);
     }
 
     /**

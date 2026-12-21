@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace PdfReader\Structure;
 
 use PdfReader\Completeness\ScanPages;
-use PdfReader\Document\Document;
 use PdfReader\Layout\PdfLayout;
 
 /**
@@ -27,7 +26,8 @@ interface ScanPageReading
     public function withoutTheScanPages(PdfLayout $layout, string $plainText): array;
 
     /**
-     * The structured document with the plain text of its scan pages.
+     * The structured document with the plain text of its scan pages, and its list of removed text followed by the
+     * entries of the reflow of the scan pages (page numbers, running lines).
      */
-    public function withTheScanPages(Document $document, ScanPages $scanPages): Document;
+    public function withTheScanPages(DocumentWithRemovedTexts $document, ScanPages $scanPages): DocumentWithRemovedTexts;
 }

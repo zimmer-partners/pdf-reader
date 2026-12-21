@@ -17,6 +17,7 @@ use PdfReader\Poppler\ProcessRunner;
 use PdfReader\Poppler\TimeBudget;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
+use PdfReader\Structure\DocumentWithRemovedTexts;
 use PdfReader\Structure\InlineSpanBuilder;
 use PdfReader\Structure\PlainTextOfScanPages;
 use PdfReader\Structure\ScanPageReading;
@@ -84,6 +85,19 @@ final class PdfConverter
      * @throws NoTextException               when the PDF holds too little text
      */
     public function convert(string $pdf, int $pageCount, TimeBudget $budget, ?\Closure $onIncompleteReading = null): Document
+    {
+        return $this->convertWithRemovedTexts($pdf, $pageCount, $budget, $onIncompleteReading)->document;
+    }
+
+    /**
+     * Converts as convert() does and keeps the list of removed text of the path taken.
+     *
+     * @param (\Closure(): void)|null $onIncompleteReading
+     *
+     * @throws TextExtractionFailedException when a poppler step fails or the budget is used up
+     * @throws NoTextException               when the PDF holds too little text
+     */
+    private function convertWithRemovedTexts(string $pdf, int $pageCount, TimeBudget $budget, ?\Closure $onIncompleteReading): DocumentWithRemovedTexts
     {
         $budget->ensureTimeLeftFor('reading the layout');
         $layout = $this->readLayout($pdf, $budget, $onIncompleteReading);
@@ -208,10 +222,10 @@ final class PdfConverter
      * could not be structured (reported), or it holds too little text to trust (a scan: the plain path reads its text
      * layer, or refuses it with NoTextException when it has none).
      */
-    private function structure(PdfLayout $layout): ?Document
+    private function structure(PdfLayout $layout): ?DocumentWithRemovedTexts
     {
         try {
-            $document = $this->structurer->structure($layout);
+            $structured = $this->structurer->structureWithRemovedTexts($layout);
         } catch (\Throwable $error) {
             // A fault in one stage must never cost the reader the document: the plain path still works.
             $this->report(sprintf('Structuring failed, using the plain text: %s: %s', $error::class, $error->getMessage()));
@@ -219,18 +233,18 @@ final class PdfConverter
             return null;
         }
 
-        $blockTexts = array_map(static fn(TextBlock $block): string => $block->readableText(), $document->blocks);
+        $blockTexts = array_map(static fn(TextBlock $block): string => $block->readableText(), $structured->document->blocks);
 
-        return $this->hasEnoughText(implode(' ', $blockTexts)) ? $document : null;
+        return $this->hasEnoughText(implode(' ', $blockTexts)) ? $structured : null;
     }
 
     /**
      * The structured document with the plain text of its scan pages. A fault there costs only the scan pages, never
-     * the document of the layout; it is reported. It lies in our own code and is the same on every reading, so the
+     * the document of the layout and its list of removed text; it is reported. It lies in our own code and is the same on every reading, so the
      * reading is not marked incomplete and the document may be kept. Because the document is cached, a later fix of such
      * a fault must raise CacheKey::FORMAT_VERSION.
      */
-    private function withTheScanPages(Document $document, ScanPages $scanPages): Document
+    private function withTheScanPages(DocumentWithRemovedTexts $document, ScanPages $scanPages): DocumentWithRemovedTexts
     {
         try {
             return $this->scanPageReading->withTheScanPages($document, $scanPages);
@@ -247,7 +261,7 @@ final class PdfConverter
      * @throws TextExtractionFailedException when pdftotext fails or the budget is used up
      * @throws NoTextException               when the text is too short
      */
-    private function reflowThePlainText(string $pdf, TimeBudget $budget, ?string $plainText): Document
+    private function reflowThePlainText(string $pdf, TimeBudget $budget, ?string $plainText): DocumentWithRemovedTexts
     {
         if ($plainText === null) {
             $budget->ensureTimeLeftFor('extracting the plain text');
@@ -258,7 +272,9 @@ final class PdfConverter
             throw new NoTextException();
         }
 
-        return $this->spanBuilder->document($this->reflower->reflow($plainText));
+        $reflowed = $this->reflower->reflowWithRemovedTexts($plainText);
+
+        return new DocumentWithRemovedTexts($this->spanBuilder->document($reflowed->document), $reflowed->removedTexts);
     }
 
     /**

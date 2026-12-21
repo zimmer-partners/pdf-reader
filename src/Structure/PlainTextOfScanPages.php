@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace PdfReader\Structure;
 
 use PdfReader\Completeness\ScanPages;
-use PdfReader\Document\Document;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Profile\Conventions;
 
@@ -31,8 +30,10 @@ final readonly class PlainTextOfScanPages implements ScanPageReading
         return [$layout->withoutTheContentOfPages($scanPages->pdfPages()), $scanPages];
     }
 
-    public function withTheScanPages(Document $document, ScanPages $scanPages): Document
+    public function withTheScanPages(DocumentWithRemovedTexts $document, ScanPages $scanPages): DocumentWithRemovedTexts
     {
-        return $this->insertion->insertInto($document, $scanPages)->document;
+        $inserted = $this->insertion->insertInto($document->document, $scanPages);
+
+        return new DocumentWithRemovedTexts($inserted->document, [...$document->removedTexts, ...$inserted->removedTexts]);
     }
 }

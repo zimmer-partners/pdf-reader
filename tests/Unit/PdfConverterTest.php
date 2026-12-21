@@ -24,6 +24,7 @@ use PdfReader\Profile\Profile;
 use PdfReader\ReaderSettings;
 use PdfReader\Completeness\ScanPages;
 use PdfReader\Structure\DocumentStructurer;
+use PdfReader\Structure\DocumentWithRemovedTexts;
 use PdfReader\Structure\PlainTextOfScanPages;
 use PdfReader\Structure\ScanPageReading;
 use PdfReader\Structure\StructureDraft;
@@ -629,7 +630,7 @@ final class PdfConverterTest extends TestCase
                 return $this->reading->withoutTheScanPages($layout, $plainText);
             }
 
-            public function withTheScanPages(Document $document, ScanPages $scanPages): Document
+            public function withTheScanPages(DocumentWithRemovedTexts $document, ScanPages $scanPages): DocumentWithRemovedTexts
             {
                 if ($this->failingStep === 'withTheScanPages') {
                     throw new \RuntimeException('odd');

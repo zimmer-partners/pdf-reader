@@ -65,12 +65,12 @@ final class TextReflower
      * Reflows the text as reflow() does and lists the text it removes on the way, each on its PDF page (the position
      * of the page in the text of pdftotext, counted from 1, empty pages included).
      */
-    public function reflowWithRemovedTexts(string $rawText): ReflowedText
+    public function reflowWithRemovedTexts(string $rawText): DocumentWithRemovedTexts
     {
         [$pages, $pdfPages] = $this->splitIntoPages($rawText);
 
         if ($pages === []) {
-            return new ReflowedText(new Document(null, []), []);
+            return new DocumentWithRemovedTexts(new Document(null, []), []);
         }
 
         [$title, $pages, $removedNumber] = $this->takeTitleFromTheFirstPage($pages, $pdfPages[0]);
@@ -79,7 +79,7 @@ final class TextReflower
 
         $blocks = $this->classify($this->paragraphsOfPages($pages, $pdfPages));
 
-        return new ReflowedText(new Document($title, $blocks), [...$removedNumber, ...$removedPageNumbers, ...$removedRunningLines]);
+        return new DocumentWithRemovedTexts(new Document($title, $blocks), [...$removedNumber, ...$removedPageNumbers, ...$removedRunningLines]);
     }
 
     /**
@@ -90,7 +90,7 @@ final class TextReflower
      *
      * @param array<int, string> $textsByPdfPage the text of pdftotext of each page, by PDF page from 1, ascending
      */
-    public function reflowPages(array $textsByPdfPage): ReflowedText
+    public function reflowPages(array $textsByPdfPage): DocumentWithRemovedTexts
     {
         $pages = [];
         $pdfPages = [];
@@ -112,7 +112,7 @@ final class TextReflower
             $paragraphs,
         );
 
-        return new ReflowedText(new Document(null, $blocks), [...$removedPageNumbers, ...$removedRunningLines]);
+        return new DocumentWithRemovedTexts(new Document(null, $blocks), [...$removedPageNumbers, ...$removedRunningLines]);
     }
 
     /**

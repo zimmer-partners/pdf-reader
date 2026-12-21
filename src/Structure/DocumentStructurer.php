@@ -36,6 +36,15 @@ final class DocumentStructurer
 
     public function structure(PdfLayout $layout): Document
     {
+        return $this->structureWithRemovedTexts($layout)->document;
+    }
+
+    /**
+     * Structures the layout as structure() does and keeps the list of removed text: the entries of the layout reader,
+     * followed by those the stages appended, in the order of the removals.
+     */
+    public function structureWithRemovedTexts(PdfLayout $layout): DocumentWithRemovedTexts
+    {
         $draft = StructureDraft::fromLayout($layout);
 
         foreach ($this->stages as $stage) {
@@ -51,7 +60,9 @@ final class DocumentStructurer
             }
         }
 
-        return $this->tableSemantics->document($this->pageReferences->document($this->spanBuilder->document(new Document($draft->title, $blocks))));
+        $document = $this->tableSemantics->document($this->pageReferences->document($this->spanBuilder->document(new Document($draft->title, $blocks))));
+
+        return new DocumentWithRemovedTexts($document, $draft->removedTexts);
     }
 
     private function onlyNumberOfPage(PdfLayout $layout, int $pageIndex): ?int
