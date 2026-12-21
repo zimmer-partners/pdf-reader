@@ -21,8 +21,8 @@ Rules:
 
 Content: report §7.1 row 9 (rotated text, text under graphics).
 
+- Reference pages (the former 8c, moved here 2026-12-21 by the owner): before the design, pick and check by hand the reference pages of the kinds of documents this part changes, chosen by the numbers of the word measure. (source: `2026-12-20-general-corpus-and-word-measure-design.md`) decided 2026-12-21
 - Before part 9: write one overview of the master plan (done, current, next, in plain words). Let the owner decide its form first. (source: `2026-12-20-part-8b-handover.md` "State after plan 3", owner's request of 2026-12-21)
-- Before part 9: do 8c (hand-checked reference pages for each kind of document) or move it into the parts 9 to 16 that need it. (source: `2026-12-20-general-corpus-and-word-measure-design.md`, owner's request of 2026-12-21)
 - Prove the cause of "text under graphics" before the design: `ch-sz-stipendium-form` and the magazine page. (source: report §7.1, §9)
 - `gav-personalverleih` (private sample) loses its rotated wage tables on pages 30 to 35 (506 words, 469 of them in rotated pieces). (source: `2026-12-20-part-8a-word-measure.md` finding 1)
 - `ch-sz-stipendium-form` loses 505 words (52.9 %) at `VectorFigureStage`, because the form's text over its boxes is taken as a graphic. This is also part 20's starting number. (source: `2026-12-20-part-8a-word-measure.md` finding 2)
@@ -35,6 +35,7 @@ Content: report §7.1 row 9 (rotated text, text under graphics).
 
 Content: report §7.1 row 10.
 
+- Reference pages (the former 8c, moved here 2026-12-21 by the owner): before the design, pick and check by hand the reference pages of the kinds of documents this part changes, chosen by the numbers of the word measure. (source: `2026-12-20-general-corpus-and-word-measure-design.md`) decided 2026-12-21
 - bverfg p1, p2: bold text drawn twice comes in pieces cut at different places, so it is glued ("LLeitsätze", about 160 words). (source: `2026-12-20-part-8b-1-removed-text.md`, `2026-12-20-part-8a-word-measure.md`)
 - de-skript-ulm: umlauts arrive as separate pieces ("f¨" + "ur"; 323 words), and formula subscripts too. (source: `2026-12-20-part-8b-1-removed-text.md`)
 - Letter-spaced words stay apart: bt-drs-19-25160 (204), c-eesc-gdpr-deu and -eng (55, 46), bgbl-2020-jstg (31); oj-gdpr-deu headings. (source: `2026-12-20-part-8a-word-measure.md`)
@@ -45,6 +46,7 @@ Content: report §7.1 row 10.
 
 Content: report §7.1 row 11.
 
+- Reference pages (the former 8c, moved here 2026-12-21 by the owner): before the design, pick and check by hand the reference pages of the kinds of documents this part changes, chosen by the numbers of the word measure. (source: `2026-12-20-general-corpus-and-word-measure-design.md`) decided 2026-12-21
 - The text frames are right on only 27 of 40 reference pages. (source: report §7.4)
 - The absolute thresholds were counted but never tested with very large or very small type. (source: report §9)
 
@@ -52,6 +54,7 @@ Content: report §7.1 row 11.
 
 Content: report §7.1 row 12.
 
+- Reference pages (the former 8c, moved here 2026-12-21 by the owner): before the design, pick and check by hand the reference pages of the kinds of documents this part changes, chosen by the numbers of the word measure. (source: `2026-12-20-general-corpus-and-word-measure-design.md`) decided 2026-12-21
 - Find out why the full-page vote table with rules of Zofingen is not read (it becomes one paragraph). (source: report §7.1, §9)
 - The contents boxes of the chapter pages of bs-budget (p96 and 10 more) are one paragraph per entry, not one table. The target is "part 12 or a step of its own". (source: report §7.4, `2026-12-18-open-faults.md` "Must")
 - The plain path and the scan pages break paragraphs at hyphenated line ends and turn contents lines into loose paragraphs (22.0834.02). (source: `2026-12-21-part-8b-2-scan-pages.md` "Open", `2026-12-21-part-8b-2-open-points.md`)
@@ -61,6 +64,7 @@ Content: report §7.1 row 12.
 
 Content: report §7.1 row 13.
 
+- Reference pages (the former 8c, moved here 2026-12-21 by the owner): before the design, pick and check by hand the reference pages of the kinds of documents this part changes, chosen by the numbers of the word measure. (source: `2026-12-20-general-corpus-and-word-measure-design.md`) decided 2026-12-21
 - Before the design, prove the suspected cause on the Bundesgesetzblatt: the right column must share a common line start. (source: report §7.1, §9)
 - bgbl-2020-corona p1 weaves its two columns into one paragraph, line by line. The word measure does not see this (0.2 % lost). (source: `2026-12-20-part-8a-word-measure.md` "Known blur")
 - ff-de and ff-it lose words in `ParagraphBuilder` (443 among the government reports; ff-de 205, ff-it 113). The cause is not yet proved. (source: `2026-12-20-part-8a-word-measure.md`)
@@ -70,6 +74,7 @@ Content: report §7.1 row 13.
 
 Content: report §7.1 row 14.
 
+- Reference pages (the former 8c, moved here 2026-12-21 by the owner): before the design, pick and check by hand the reference pages of the kinds of documents this part changes, chosen by the numbers of the word measure. (source: `2026-12-20-general-corpus-and-word-measure-design.md`) decided 2026-12-21
 - rpi4-brief: the footers "Overview 1" to "Safety warnings 4" stay, the titles change weight (two regular, two bold), so neither text nor place-and-style repeats on two other pages. (source: fix of the running header by place, 2026-12-21)
 - Lines repeated at the page top are still counted: 741 in the general corpus (jorf-20230930-p000 224, rfc9110 171, bt-drs-19-25160 159, bgbl-2020-jstg 105). (source: `2026-12-20-part-8a-word-measure.md`)
 
@@ -77,6 +82,7 @@ Content: report §7.1 row 14.
 
 Content: report §7.1 row 15.
 
+- Reference pages (the former 8c, moved here 2026-12-21 by the owner): before the design, pick and check by hand the reference pages of the kinds of documents this part changes, chosen by the numbers of the word measure. (source: `2026-12-20-general-corpus-and-word-measure-design.md`) decided 2026-12-21
 - bl-afp p3: the contents tiles ("S 129" in 16 px above "BKB" in 14 px, one tile per department, seven side by side) are one paragraph per line; the tile is not read as one entry ("S 129 BKB"). Before 6616742 each code was joined with the page reference of the next tile ("BKB S 147"), which was wrong; the column rule cannot pair them, since the reference stands above its code in the same column. (source: Fable review of 6616742, 2026-12-21)
 - Footnote markers of the forms "1)" (24.1692.01) and "(¹)" (EU Official Journal) are not read. (source: report §7.4, §4.10)
 - Words are lost in `ParagraphBuilder` at hyphenated line ends: library 117, bs-docs 82, bgbl-2020-jstg 186, ff-de 205. Headings that end in a hyphen: 41 general, 43 bs-docs. (source: `2026-12-20-part-8a-word-measure.md`)
@@ -87,6 +93,7 @@ Content: report §7.1 row 15.
 
 Content: report §7.1 row 16.
 
+- Reference pages (the former 8c, moved here 2026-12-21 by the owner): before the design, pick and check by hand the reference pages of the kinds of documents this part changes, chosen by the numbers of the word measure. (source: `2026-12-20-general-corpus-and-word-measure-design.md`) decided 2026-12-21
 - 26.5190.01: the caption "Abb. 2" is glued to the paragraph below it where a margin note stands beside that paragraph. (source: report §7.4, `2026-12-18-open-faults.md`)
 
 ## Part 17: Scans with OCR
