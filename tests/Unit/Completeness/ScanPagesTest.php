@@ -47,6 +47,29 @@ final class ScanPagesTest extends TestCase
         self::assertSame([1], ScanPages::find(self::layoutOfPages([null]), str_repeat('a', 20))->pdfPages());
     }
 
+    public function testAPageOfOcrNoiseIsNoScanPage(): void
+    {
+        $noise = str_repeat("^ \u{2022} -^y, <g ~ \u{2022}\n", 16);
+
+        self::assertSame(160, mb_strlen((string) preg_replace('/\s+/u', '', $noise)));
+        self::assertTrue(ScanPages::find(self::layoutOfPages([null]), $noise)->isEmpty());
+    }
+
+    public function testAPageWithATenthOfItsCharactersInWordsIsAScanPage(): void
+    {
+        self::assertSame([1], ScanPages::find(self::layoutOfPages([null]), 'Abschrifts ' . str_repeat('. ', 90))->pdfPages());
+    }
+
+    public function testAPageWithLessThanATenthOfItsCharactersInWordsIsNoScanPage(): void
+    {
+        self::assertTrue(ScanPages::find(self::layoutOfPages([null]), 'Abschrift ' . str_repeat('. ', 91))->isEmpty());
+    }
+
+    public function testLettersOfShortRunsDoNotCountAsWords(): void
+    {
+        self::assertTrue(ScanPages::find(self::layoutOfPages([null]), str_repeat('ab. ', 40))->isEmpty());
+    }
+
     public function testCountsCharactersWithoutWhiteSpace(): void
     {
         self::assertTrue(ScanPages::find(self::layoutOfPages([null]), "a b c d e f g h i j\n k l m n o p q r s")->isEmpty());

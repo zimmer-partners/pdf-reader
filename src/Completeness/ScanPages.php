@@ -13,6 +13,10 @@ use PdfReader\Layout\PdfLayout;
  * text layer). Measured on the 5499 pages of the four corpora (2026-12-21): ordinary pages hold at least 0.81 of the
  * characters of pdftotext in the layout, scan pages at most 0.015 (a stamp beside the scan); nothing lies between.
  *
+ * The text of pdftotext must also read as words: the OCR layer of a scanned map or picture is noise ("^", "•", "-^y,",
+ * "<g") and would become paragraphs of rubbish. A page counts only when enough of its characters stand in words
+ * (MIN_SHARE_OF_CHARACTERS_IN_WORDS).
+ *
  * Page i of the layout (index from 0) is PDF page i + 1 and the i-th text between the form feeds of pdftotext. Only
  * pages of the layout count: pdftotext may run longer when the layout was cut by a limit. Characters are counted
  * without white space.
@@ -26,6 +30,16 @@ final readonly class ScanPages
 
     /** Below this share of the characters of pdftotext in the layout, the layout did not read the page. */
     private const MAX_SHARE_READ_BY_THE_LAYOUT = 0.1;
+
+    /**
+     * The least share of the characters of pdftotext that stand in runs of at least three letters (WORD_PATTERN).
+     * Measured on every candidate scan page of the four corpora (2026-12-21): pages of OCR noise (bs-docs 26.0555.01
+     * p22, vd-payerne-pv p18, p19, p27, p31) 0.00 to 0.03, real OCR pages 0.25 (a contents page with dot leaders,
+     * 26.1546.01 p2) and higher, most 0.42 to 0.9.
+     */
+    private const MIN_SHARE_OF_CHARACTERS_IN_WORDS = 0.1;
+
+    private const WORD_PATTERN = '/\p{L}{3,}/u';
 
     private const PAGE_BREAK = "\f";
 
@@ -54,7 +68,7 @@ final readonly class ScanPages
             $layoutCharacters = array_sum(array_map(static fn(LayoutLine $line): int => self::countCharacters($line->text), $page->lines))
                 + ($removedCharactersByPdfPage[$pdfPage] ?? 0);
 
-            if (self::isUnreadByTheLayout($layoutCharacters, $plainCharacters)) {
+            if (self::isUnreadByTheLayout($layoutCharacters, $plainCharacters) && self::readsAsWords($plainTexts[$pageIndex], $plainCharacters)) {
                 $scanTexts[$pdfPage] = $plainTexts[$pageIndex];
             }
         }
@@ -97,6 +111,14 @@ final readonly class ScanPages
     {
         return $plainCharacters >= self::MIN_CHARACTERS_OF_THE_PLAIN_TEXT
             && $layoutCharacters < self::MAX_SHARE_READ_BY_THE_LAYOUT * $plainCharacters;
+    }
+
+    private static function readsAsWords(string $plainText, int $plainCharacters): bool
+    {
+        preg_match_all(self::WORD_PATTERN, $plainText, $words);
+        $characters = array_sum(array_map(mb_strlen(...), $words[0]));
+
+        return $characters >= self::MIN_SHARE_OF_CHARACTERS_IN_WORDS * $plainCharacters;
     }
 
     /**
