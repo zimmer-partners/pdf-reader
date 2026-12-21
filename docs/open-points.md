@@ -106,7 +106,6 @@ Content: report §7.1 row 17.
 Content: report §7.1 row 18.
 
 - Before the design, prove the suspected cause: the column analysis expects columns that run over most of the page. (source: report §7.1, §9)
-- bs-budget printed p14: the margin note "WEITERHIN HOHES INVESTITIONSNIVEAU" stays woven into the paragraph below the chart ("WEITERHIN HOHES Im Jahr 2027 ... Investitionsniveau INVESTITIONSNIVEAU ist"). (source: browser look before 4.5.0, 2026-12-21)
 - Left margin notes on a page where every note has only one line stay woven into the text (bs-budget). (source: report §7.4, `2026-12-18-open-faults.md`)
 - Chart axes and labels become paragraphs: bl-afp charts before p100 ("100 90 95 83 ..."), and the lower chart of p34 as a table. (source: report §7.4, `2026-12-18-open-faults.md`)
 - bs-budget p22: a waterfall chart stays one table with empty columns. (source: `2026-12-18-open-faults.md`, report §7.4 "charts as tables")
@@ -135,6 +134,7 @@ Amount tables and earlier faults:
 - bl-afp p183: three rests of the tax table ("Säule", "Vorjahre", "Personen") are torn off their rows, because of the indent of the 8-digit account number. (source: `2026-12-18-open-faults.md`)
 - zh p1: the overview is read as paragraphs (9 of 24 rows). Its marker line is as large as the note, and a law has the same shape. (source: `2026-12-18-open-faults.md`)
 - The rules for left margin notes are tuned on two corpora only; a glossary with wrapped labels would be read as notes. (source: `2026-12-18-open-faults.md`)
+- A margin must be narrower than the body text, measured to the outermost text of the page on its side; a stray text far out (a label at the page edge) would make a real margin a column. No case in the four corpora. (source: `bugfix/browser-and-byte-faults`, 2026-12-21)
 - bs-budget p242: the unit column lands in the label, because poppler fuses the "%" into the label's piece of text. Step 7-4d had dropped this point. (source: `2026-12-18-open-faults.md`)
 - bl-afp p258: a Gantt chart is not read as a table; only the figure hint stays. Step 7-4d had dropped this point. (source: `2026-12-18-open-faults.md`)
 - bl-afp p410, p201, p251: a second code or a year range at the end of a label cannot be told from "2025-2028" by geometry. (source: `2026-12-18-open-faults.md`)
