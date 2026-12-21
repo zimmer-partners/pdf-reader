@@ -524,3 +524,19 @@ Asked before the merge: a check must never cost a conversion. Measured on bl-afp
 | zh | 10 -> 14 MB | 10 -> 12 MB |
 
 Guard (`8d46cb3`): `ReadingCheck::estimateMemoryOfTheCheckInBytes()` is 4 MB + 60 bytes per byte of plain text (`MEMORY_OF_THE_CHECK_PER_BYTE_OF_PLAIN_TEXT`, `BASE_MEMORY_OF_THE_CHECK_IN_BYTES`; measured on 244 documents of the four corpora: at most 39 bytes per byte for Latin documents over 100 kB, 78 for the Arabic un-ar, largest rest over 60 bytes per byte 3.6 MB). The check is skipped as `UncheckedCause::NotEnoughMemory` when `memory_limit` (from `ini_parse_quantity`, -1 unlimited) less `memory_get_usage(true)` is smaller; the problem reporter gets "The words were not checked: too little memory left (needs about N MB)." Deviation: the memory in use is `memory_get_usage(true)` (what the process holds and the limit counts), not `memory_get_usage()`; `ReportSentences::of()` takes the `WordCheckOutcome` instead of the failure alone (it needs the estimate); the estimate is made after `gc_mem_caches()`. Proof: with `-d memory_limit=128M` bl-afp and bs-budget convert through the recorded extractor with a problem reporter and skip the check (needs about 81 and 56 MB), zh is checked; with 256M all three are checked; `tools/check-reading-report.php` 0 differ on 8, 166, 65, 5; `bin/corpus run develop HEAD` 0 changed on all four corpora.
+
+### After the final Fable review (2026-12-21)
+
+Nine points, none blocking, all closed:
+
+1. A reading reporter that throws costs not the document: `PdfConverter` catches it and tells the problem reporter "The reading reporter failed: <class>: <message>"; the document is returned and cached (`PdfReaderTest`). The problem reporter is called as before, unguarded (`ReaderSettings`, README).
+2. The memory estimate is 4 MB + 80 bytes per byte of plain text (un-ar needs 78); docblock and README say that it is an estimate from Latin texts and one Arabic text, no guarantee. With 128 MB bl-afp needs about 106 MB and bs-budget 73 MB, both skip the check and convert.
+3. `ReadingCheck::check()` runs its guards inside its try, so a throwing `memoryInUseInBytes` is `CheckFailed`; a report that cannot be built is `ConversionFacts::reportOfAFailedCheck()` (no word check, no plain text pages on the layout path, every page on the plain path, page count at least 1), which cannot throw. Pinned by a scan page beyond the page count.
+4. `ReadingReport`, `WordCheck` and `PageLoss` refuse inconsistent values (`InvalidArgumentException`); `PageLoss::MAX_EXAMPLES` is new and public. The proof tool still gives 0 differ on the four corpora, so every real report is consistent.
+5. `ReportValuesTest` pins the string values of `ReadingPath`, `FallbackCause`, `UncheckedCause` and parses the README table of reasons against `RemovalReason::cases()` and `isLoss()`.
+6. README: the memory sentence and the reporter sentence in the list of sentences, a budget used up before pdftotext is `PlainTextNotRead`, the reading reporter is called before the document is cached.
+7. Time: `NoTimeLeft` also when less time is left than `estimateSecondsOfTheCheck()`, 8 microseconds per byte of plain text (measured on 244 documents: at most 1.1 for Latin documents over 50 kB, bl-afp 0.6, un-ar 6.4). `check()` takes the seconds left instead of a boolean. The budget counts whole seconds, so a small document needs one second left as before.
+8. `ReadingCheck` is `final` again; `tools/check-reading-report.php` times it from the `isIntlLoaded` closure (the first step of the check) to the reading reporter (only the building of the report lies between). Its constants are private; tests go through the estimate methods.
+9. `ReadingCheck::memoryLimitInBytesOf()` is tested for -1, 0, 128M, a byte count and a non-quantity.
+
+Proof: `composer check` green (3210 tests), proof tool 0 differ on 8, 166, 65, 5, `bin/corpus run develop HEAD` 0 changed on all four corpora.
