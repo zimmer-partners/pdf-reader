@@ -37,6 +37,8 @@ declare(strict_types=1);
  * Scan pages get the plain text as in PdfConverter (for states that have ScanPageInsertion and documents whose text of
  * pdftotext is recorded): their content is taken out of the layout before structuring and the reflowed text of
  * pdftotext is put into the document after it; the words file counts the text that reflow removed in the step 'end'.
+ * As in PdfConverter, the vector regions of the recorded drawings are added after the scan pages are taken out, and only
+ * when the layout left holds enough text; otherwise the drawings are not read.
  *
  * The snapshot shows the path PdfConverter takes (chosen once, by WordMeasure): the document of the layout, else the
  * reflowed plain text of pdftotext (when the layout, also once its scan pages are out, holds too little text or cannot
@@ -194,14 +196,9 @@ foreach ($store->recordedIds() as $id) {
         // A git state that does not read rules ignores the second argument.
         $layout = (new PopplerXmlLayoutReader())->read($layoutXml, static fn(array $pageIndexes): array|string => readRecordedRules($store, $id, $pageIndexes));
         $images = is_file($store->imagesPath($id)) ? (new PdfImageListReader())->read((string) file_get_contents($store->imagesPath($id))) : [];
-        $regions = [];
-
-        foreach ($store->svgPages($id) as $page => $file) {
-            array_push($regions, ...(new SvgDrawingReader())->read((string) file_get_contents($file), $page - 1));
-        }
-
-        $wholeLayout = $layout->withImages($images)->withVectorRegions($regions);
-        [$structuredLayout, $scanPages] = withoutTheScanPages($store, $id, $wholeLayout);
+        // As in PdfConverter: the scan pages are emptied first, then the vector regions are added to what is left.
+        [$layoutWithoutTheScanPages, $scanPages] = withoutTheScanPages($store, $id, $layout->withImages($images));
+        $structuredLayout = withVectorRegions($store, $id, $layoutWithoutTheScanPages);
         $layoutDocument = DocumentStructurer::forProfile($profile)->structure($structuredLayout);
         $layoutReading = readScanPagesInto($id, $layoutDocument, $scanPages, $profile);
         $failure = null;
@@ -288,6 +285,39 @@ function readRecordedRules(CorpusStore $store, string $id, array $pageIndexes): 
     }
 
     return $rules;
+}
+
+/**
+ * The layout with the vector regions of the recorded drawings of its pages, unless it holds too little text to have any
+ * worth a hint: then, as in PdfConverter, the drawings are not read at all (the count is that of WordMeasure).
+ */
+function withVectorRegions(CorpusStore $store, string $id, object $layout): object
+{
+    if (!layoutHasEnoughText($layout)) {
+        return $layout;
+    }
+
+    $regions = [];
+
+    foreach ($store->svgPages($id) as $page => $file) {
+        array_push($regions, ...(new SvgDrawingReader())->read((string) file_get_contents($file), $page - 1));
+    }
+
+    return $layout->withVectorRegions($regions);
+}
+
+/** Whether the texts of the lines of the layout are enough for a document, counted as PdfConverter counts them. */
+function layoutHasEnoughText(object $layout): bool
+{
+    $lineTexts = [];
+
+    foreach ($layout->pages as $page) {
+        foreach ($page->lines as $line) {
+            $lineTexts[] = $line->text;
+        }
+    }
+
+    return WordMeasure::hasEnoughText(implode(' ', $lineTexts));
 }
 
 /** The class and message of an error on one line. */

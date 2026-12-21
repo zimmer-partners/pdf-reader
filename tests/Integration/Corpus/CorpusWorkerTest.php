@@ -42,6 +42,18 @@ final class CorpusWorkerTest extends TestCase
         </pdf2xml>
         XML;
 
+    /** A scanned page whose layout holds only a stamp of more than 20 characters: enough text, until the scan page is out. */
+    private const LONG_STAMP_LAYOUT = <<<'XML'
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE pdf2xml SYSTEM "pdf2xml.dtd">
+        <pdf2xml producer="poppler" version="26.10.0">
+        <page number="1" position="absolute" top="0" left="0" height="1262" width="893">
+        	<fontspec id="0" size="17" family="ArialMT" color="#000000"/>
+        <text top="83" left="106" width="400" height="15" font="0">Eingang Staatskanzlei 12.03.2025</text>
+        </page>
+        </pdf2xml>
+        XML;
+
     private string $root;
 
     protected function setUp(): void
@@ -163,6 +175,51 @@ final class CorpusWorkerTest extends TestCase
         self::assertFileDoesNotExist($this->root . '/out/scan.tables.json', 'the plain path has no tables');
         self::assertFileExists($this->root . '/out/scan.columns.json', 'the measures of the layout stay');
         self::assertSame(['plain', 11, 0], [$this->wordsOf('scan')['path'], $this->wordsOf('scan')['words'], $this->wordsOf('scan')['lost']]);
+    }
+
+    public function testReadsNoDrawingOfALayoutThatHoldsTooLittleText(): void
+    {
+        // As PdfConverter: a layout with too little text gets no vector regions, so its drawings are never read. A damaged
+        // drawing shows it: read, it would throw and make the layout fail, and the measures of the layout would be lost.
+        $store = new CorpusStore($this->root . '/store');
+        $store->writeFile($store->layoutPath('scan'), self::STAMP_LAYOUT);
+        $store->writeFile($store->textPath('scan'), "Annexe 1\nDer Grosse Rat des Kantons tagt heute im Rathaus.\f");
+        $store->writeFile($store->svgPath('scan', 1), 'this is no drawing');
+
+        $errorOutput = $this->runWorkerAndReadItsErrors($this->root . '/store', $this->root . '/out');
+
+        self::assertStringNotContainsString('the layout could not be structured', $errorOutput);
+        self::assertFileExists($this->root . '/out/scan.columns.json', 'the layout was read without its drawing');
+        self::assertSame('plain', $this->wordsOf('scan')['path']);
+    }
+
+    public function testReadsNoDrawingOfALayoutThatHoldsTooLittleTextOnceItsScanPagesAreOut(): void
+    {
+        // The layout holds a stamp of more than 20 characters, pdftotext the text of the page: a scan page, emptied first.
+        $store = new CorpusStore($this->root . '/store');
+        $store->writeFile($store->layoutPath('scan'), self::LONG_STAMP_LAYOUT);
+        $store->writeFile($store->textPath('scan'), str_repeat("Der Grosse Rat des Kantons tagt heute im Rathaus.\n", 12) . "\f");
+        $store->writeFile($store->svgPath('scan', 1), 'this is no drawing');
+
+        $errorOutput = $this->runWorkerAndReadItsErrors($this->root . '/store', $this->root . '/out');
+
+        self::assertStringNotContainsString('the layout could not be structured', $errorOutput);
+        self::assertFileExists($this->root . '/out/scan.columns.json', 'the layout was read without its drawing');
+        self::assertSame('plain', $this->wordsOf('scan')['path']);
+    }
+
+    public function testKeepsTheGraphicsOfALayoutThatHoldsEnoughText(): void
+    {
+        $store = new CorpusStore($this->root . '/store');
+        $store->writeFile($store->layoutPath('ratschlag'), (string) file_get_contents(self::FIXTURES . '/layout/ratschlag-25.0711.01-pages-11-12.xml'));
+        $store->writeFile($store->svgPath('ratschlag', 1), (string) file_get_contents(self::FIXTURES . '/svg/ratschlag-25.0711.01-page-11.svg'));
+        $store->writeFile($store->svgPath('ratschlag', 2), (string) file_get_contents(self::FIXTURES . '/svg/ratschlag-25.0711.01-page-12.svg'));
+        $store->writeFile($store->textPath('ratschlag'), $this->plainTextOfTheLayout($store->layoutPath('ratschlag')));
+
+        $this->runWorker($this->root . '/store', $this->root . '/out');
+
+        self::assertStringContainsString('[GRAPHIC-HINT p1 n1]', (string) file_get_contents($this->root . '/out/ratschlag.txt'), 'the organigram of page 11');
+        self::assertSame('layout', $this->wordsOf('ratschlag')['path']);
     }
 
     public function testWritesTheReflowedPlainTextWhenTheLayoutCannotBeStructured(): void
@@ -419,5 +476,14 @@ final class CorpusWorkerTest extends TestCase
     private function runWorker(string $storeRoot, string $outputDirectory, array $options = []): void
     {
         (new ProcessRunner())->run([PHP_BINARY, self::REPOSITORY . '/bin/corpus-structure', self::REPOSITORY, $storeRoot, $outputDirectory, ...$options], '', 60, 100_000);
+    }
+
+    /** Runs the worker with the source of this checkout and returns what it wrote to the error output. */
+    private function runWorkerAndReadItsErrors(string $storeRoot, string $outputDirectory): string
+    {
+        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(self::REPOSITORY . '/bin/corpus-structure') . ' ' . escapeshellarg(self::REPOSITORY) . ' ' . escapeshellarg($storeRoot) . ' ' . escapeshellarg($outputDirectory) . ' 2>&1 >/dev/null', $errorOutput, $status);
+        self::assertSame(0, $status);
+
+        return implode("\n", $errorOutput);
     }
 }
