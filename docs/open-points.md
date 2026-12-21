@@ -20,16 +20,8 @@ Rules:
 
 ## Group D (care of the corpus tool)
 
-- On the plain path the corpus snapshot still shows the layout's text and tables, while the words file measures the plain path. (source: `2026-12-20-loss-report-design.md` "Not part of 8b", `2026-12-20-part-8a-word-measure.md` "Open for 8b") decided 2026-12-20
-- bs-docs' own corpus worker writes no words files. (source: `2026-12-20-loss-report-design.md` "Not part of 8b") decided 2026-12-20
-- `un-ar` (Arabic, out of scope) makes up most of the lost words of the kind `law` (15869 of 16909) and hides the other law documents. (source: `2026-12-20-loss-report-design.md` "Not part of 8b") decided 2026-12-20
-- The word measure doubles the worker's peak memory on the largest document (about 594 MB of a 1 GB limit). (source: `2026-12-20-loss-report-design.md` "Not part of 8b", `2026-12-20-part-8a-word-measure.md`) decided 2026-12-20
-- The steps of the word measure (`bin/corpus words`, "the step that loses most") still compare whole states, not page by page, so a word that moves between pages within a step is not seen there. The step numbers are approximate. (source: `2026-12-20-part-8b-handover.md` "Decided by the owner" item 2, `2026-12-21-part-8b-3-reading-report.md`) decided 2026-12-21
-- Minor point 1 of the last 8a review: spaced words of equal length are matched in order of first occurrence, so a stage that only reorders blocks can move `lost` by one. Break ties by the word itself. (check whether still open) (source: `2026-12-20-part-8a-word-measure.md` "Minor points") decided 2026-12-20
-- Minor point 2: `SingleLetterPool` is not lowered per page by what the cuts took, so a spaced word can be spelled with a letter from another page. (check whether still open) (source: `2026-12-20-part-8a-word-measure.md` "Minor points") decided 2026-12-20
-- Minor point 3: git states before 4.0.0 put every block on page 0, so their spaced words are never reconciled. A base older than 4.0.0 shows more lost words than the head. (source: `2026-12-20-part-8a-word-measure.md` "Minor points") decided 2026-12-20
-- Minor point 4: a pdftotext text with an invalid byte fails the measure on the plain path (`hasEnoughText` of the worker throws), although `WordSplitter` accepts such bytes. (check whether still open) (source: `2026-12-20-part-8a-word-measure.md` "Minor points") decided 2026-12-20
-- Minor point 5: "not measured" gives a vague reason when pdftotext could not write the text (`textFailed`; `fetch` does not retry it) and when a words file holds broken JSON. (source: `2026-12-20-part-8a-word-measure.md` "Minor points") decided 2026-12-20
+- bs-docs' own corpus worker writes no words files. It can switch to `bin/corpus run --profile CLASS --bootstrap FILE` of the library or call `PdfReader\Corpus\WordMeasure` (`@internal`, from the feature `corpus-tool-care`). (source: `2026-12-20-loss-report-design.md` "Not part of 8b", `2026-12-21-corpus-tool-care.md`) decided 2026-12-20
+- The corpus worker adds the vector regions of every document, while `PdfConverter` skips them for a layout with too little text; no corpus document is affected. (source: review of task 2 of `2026-12-21-corpus-tool-care.md`)
 
 ## Part 9: Nothing is lost
 
@@ -148,6 +140,8 @@ Amount tables and earlier faults:
 
 Code and repository:
 
+- `PdfConverter::hasEnoughText` reads a pdftotext text with an invalid UTF-8 byte as no text (`preg_replace` with `/u` fails), so such a PDF throws `NoTextException`; `mb_scrub` the text first. No document of the corpora has such a byte; the corpus tool mirrors the converter. (source: scoping of group D, `2026-12-21-corpus-tool-care.md`)
+
 - Long methods (`TableBuilder::buildWithPlacedRows` with seven parameters and about 110 lines; long methods of `TableDetector`, `HeadingDetector`, `FootnoteExtractor`) and the 8 entries of the PHPStan baseline. They are to be fixed by whichever part touches the class. (source: report §7.4, `2026-12-18-open-faults.md`)
 - `ParagraphStarts::find` strips the grid from its result by a map, not with a value object. (source: `2026-12-18-open-faults.md`)
 - Early commits carry their trailers in the subject line. (source: `2026-12-18-open-faults.md`)
@@ -158,6 +152,7 @@ Reading report and list of removed text:
 
 - Once the word check runs, it has no time limit of its own. `NoTimeLeft` only says that the budget was used up before it started. (source: `2026-12-21-part-8b-3-reading-report.md` "Open")
 - The time and memory estimates of the check are measured on Latin texts and one Arabic text. A text with far more distinct words per byte could need more than the guard allows. (source: `2026-12-21-part-8b-3-reading-report.md` "Memory of the check", "Final Fable review")
+- In the steps of the word measure a word hyphenated at a line end and joined by `ParagraphBuilder` inside a block over two or more page breaks counts as lost at that step (bs-docs `ParagraphBuilder` 112 lost, 16 documents, e.g. 23.5392.02). (source: `2026-12-21-corpus-tool-care.md` Result, task 6)
 - Words of a block that runs over page breaks are still lost in four cases: a piece of a hyphenated word at a break inside such a block, a block longer than three pages, the last block of a document, and the table numbers of bvb p13 that page 11 used. (source: `2026-12-21-part-8b-3-reading-report.md` "Open")
 - `InlineSpanBuilder::withoutMarkers` strips markers of headings and contents without an entry in the list of removed text (in a profile without `FootnoteExtractor`, and on its error path). (source: `2026-12-20-part-8b-1-removed-text.md` "Open")
 - `RemovedFlowItem::of` lists a block by `readableText()`: a contents block only by its title, a list item without its marker. (source: `2026-12-20-part-8b-1-removed-text.md` "Open")
