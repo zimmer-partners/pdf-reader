@@ -135,6 +135,17 @@ final class MarginGlossExtractorRealPagesTest extends TestCase
         self::assertContains('Bau-und Verkehrsdepartement www.bs.ch/bvd', $this->notesOf($this->blocksOf('bs-budget-2027-p94-p98')));
     }
 
+    public function testTheTitleAndTheCaptionOfAChartDoNotMoveTheEdgeOfTheText(): void
+    {
+        // bs-budget-2027, PDF page 16: the chart title (48 characters) stands far left of the text, the gloss beside the text
+        // below the chart stood inside the edge that the title had moved and was woven into the paragraph.
+        $blocks = $this->blocksOf('bs-budget-2027-p14-p16');
+
+        self::assertContains('WEITERHIN HOHES INVESTITIONSNIVEAU', $this->notesOf($blocks));
+        $texts = array_map(static fn(TextBlock $block): string => $block->text, $blocks);
+        self::assertNotEmpty(array_filter($texts, static fn(string $text): bool => str_starts_with($text, 'Im Jahr 2027 sind Investitionen von 513 Mio. Franken geplant. Das Investitionsniveau ist nach wie vor hoch.') && str_ends_with($text, 'selbst finanzieren.')));
+    }
+
     public function testTheTagsOfTheLeftMarginFarFromTheTextAreNotesWhereOthersOfThePageWrap(): void
     {
         $tagsOf331 = $this->notesOf($this->blocksOf('bs-budget-2027-p331'));

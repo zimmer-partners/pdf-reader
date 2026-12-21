@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace PdfReader\Structure;
 
+use PdfReader\Layout\LayoutRun;
+
 /**
- * The left and the right edge of the body text of a page: the outermost edges of its long runs. A page with fewer than
- * eight long runs (a page that is mostly a table, a chapter end) has no edges of its own. If it has at least three, it takes the
+ * The left and the right edge of the body text of a page: the outermost edges of its long runs that share their left edge
+ * with another long run (the lines of the body text start at one edge; the title or the caption of a chart stands alone and
+ * would move the edge beyond a gloss beside the text). A page with fewer than eight long runs (a page that is mostly a table,
+ * a chapter end) or none that share a left edge has no edges of its own. If it has at least three, it takes the
  * edges of the nearest page that has edges of its own and whose outer edges agree with those of its long runs (within four
  * pixels): the pages of a bound report are set alike, the left and the right pages are mirrored, so the page of the same parity
  * at a distance of two or four pages is tried first (both sides of a distance), then the pages next to it. A page of another kind
@@ -20,6 +24,7 @@ final readonly class BodyEdges
     private const MIN_CHARACTERS_OF_A_LONG_RUN = 45;
     private const MIN_LONG_RUNS_OF_A_PAGE = 8;
     private const MIN_LONG_RUNS_TO_BORROW_EDGES = 3;
+    private const SHARED_LEFT_EDGE_TOLERANCE_PIXELS = 3.0;
     private const BORROWED_EDGE_TOLERANCE_PIXELS = 4.0;
     /** The distances to the pages whose edges are taken, nearest first: the same parity before the other. */
     private const DISTANCES_TO_BORROW_FROM = [2, 4, 1, 3];
@@ -39,7 +44,7 @@ final readonly class BodyEdges
         foreach ($positionsByPage as $pageIndex => $positions) {
             $extents[$pageIndex] = self::measure($items, $positions);
 
-            if ($extents[$pageIndex]['count'] >= self::MIN_LONG_RUNS_OF_A_PAGE) {
+            if ($extents[$pageIndex]['count'] >= self::MIN_LONG_RUNS_OF_A_PAGE && $extents[$pageIndex]['left'] !== INF) {
                 $own[$pageIndex] = new self($extents[$pageIndex]['left'], $extents[$pageIndex]['right']);
             }
         }
@@ -60,25 +65,46 @@ final readonly class BodyEdges
      * @param list<FlowItem> $items
      * @param list<int>      $positions
      *
-     * @return array{count: int, left: float, right: float} the number of long runs and their outermost edges
+     * @return array{count: int, left: float, right: float} the number of long runs and the outermost edges of those that share
+     *                                                    their left edge with another one (INF and -INF where none does)
      */
     private static function measure(array $items, array $positions): array
     {
-        $left = INF;
-        $right = -INF;
-        $count = 0;
+        $longRuns = [];
 
         foreach ($positions as $position) {
             foreach ($items[$position]->line->runs ?? [] as $run) {
                 if (mb_strlen(trim($run->text)) >= self::MIN_CHARACTERS_OF_A_LONG_RUN) {
-                    ++$count;
-                    $left = min($left, $run->left);
-                    $right = max($right, $run->right);
+                    $longRuns[] = $run;
                 }
             }
         }
 
-        return ['count' => $count, 'left' => $left, 'right' => $right];
+        $left = INF;
+        $right = -INF;
+
+        foreach ($longRuns as $index => $run) {
+            if (self::sharesItsLeftEdge($longRuns, $index)) {
+                $left = min($left, $run->left);
+                $right = max($right, $run->right);
+            }
+        }
+
+        return ['count' => count($longRuns), 'left' => $left, 'right' => $right];
+    }
+
+    /**
+     * @param list<LayoutRun> $runs
+     */
+    private static function sharesItsLeftEdge(array $runs, int $index): bool
+    {
+        foreach ($runs as $other => $run) {
+            if ($other !== $index && abs($run->left - $runs[$index]->left) <= self::SHARED_LEFT_EDGE_TOLERANCE_PIXELS) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
