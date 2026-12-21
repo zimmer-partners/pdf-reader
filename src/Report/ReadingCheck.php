@@ -60,6 +60,10 @@ readonly class ReadingCheck
             return WordCheckOutcome::unchecked(UncheckedCause::NoTimeLeft);
         }
 
+        // The memory manager keeps the pages that the structuring freed in its caches; the bags of the check need other
+        // sizes and took new chunks of the limit (bl-afp: a real peak of 182 MB instead of 128 MB).
+        gc_mem_caches();
+
         try {
             return WordCheckOutcome::checked($this->checkTheWords($plainText, $document, $removedTexts));
         } catch (\Throwable $failure) {
