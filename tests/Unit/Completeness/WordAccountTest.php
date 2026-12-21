@@ -113,4 +113,19 @@ final class WordAccountTest extends TestCase
         self::assertSame([2 => ['rotated' => 1]], $account->lostWithReasonByPage);
         self::assertSame([1 => ['schuss' => 1]], $account->lostWithoutReasonByPage);
     }
+
+    public function testTheExcessOfTheFallsIsTakenOffThePageWithTheLargestFallFirst(): void
+    {
+        // Putting the words back costs page 1 "schuss" (-1) and gives page 2 one word, page 3 two: the reason counts 2,
+        // and the excess of 1 comes off page 3, the page with the largest fall.
+        $account = WordAccount::of(
+            WordBag::fromTexts([1 => 'Aus schuss', 2 => 'Achse', 3 => 'Linie Kreis']),
+            WordBag::fromTexts([1 => 'Ausschuss']),
+            WordBag::fromPages([]),
+            ['rotated' => WordBag::fromTexts([1 => 'Aus', 2 => 'Achse', 3 => 'Linie Kreis'])],
+        );
+
+        self::assertSame(['rotated' => 2], $account->lostWithReason);
+        self::assertSame([2 => ['rotated' => 1], 3 => ['rotated' => 1]], $account->lostWithReasonByPage);
+    }
 }

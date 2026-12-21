@@ -14,8 +14,9 @@ use PdfReader\Completeness\WordComparison;
  *
  * The end-to-end numbers compare the words of pdftotext with the document page by page (`WordAccount` with
  * `PageWordMatching`: a word counts as arrived only on its page, the page before or after, or in a block without page).
- * `found`, `joined`, `split` and `surplus` are those of the document itself. How the words the document lacks are told apart depends on whether the git state lists
- * the text it removes (`listed`: at least one state carries the key `removed`).
+ * `found`, `joined`, `split` and `surplus` are those of the document itself. How the words the document lacks are told
+ * apart depends on whether the git state lists the text it removes (`listed`: at least one state carries the key
+ * `removed`).
  *
  * A listed document puts back the words of the text the library lists as removed rightly (page numbers, running headers,
  * second copies, ...), of all states, each on its page: the fall of `lost` is `onPurpose`. Then it puts back the words
@@ -37,11 +38,16 @@ use PdfReader\Completeness\WordComparison;
  * a listed document a step compares with the words of its own entries put back and names their totals (`onPurpose`,
  * `withReason`).
  *
+ * The steps still compare whole states (`WordComparison`), not page by page: a word of a block that stands two or more
+ * pages from its page in the PDF (a paragraph over two page breaks, a caption glued to a paragraph pages before) is lost
+ * end to end, while no step shows the loss.
+ *
  * The bound of this definition: "on purpose" is a count per word, not per place. A word that is put back and that the
  * layout holds more often than pdftotext (a running header read twice) can offset a real loss of the same word
  * elsewhere in the document (measured without the list, where only the words of PageNumberRemover were put back: at
  * most 40 of the 40 423 words of the worst document). With the list every listed word is put back on its page, so the
- * bound can be wider; it is not measured again. And whatever is put back counts by definition, a heading the remover drops wrongly too; that shows only in its step.
+ * bound can be wider; it is not measured again. And whatever is put back counts by definition, a heading the remover
+ * drops wrongly too; that shows only in its step.
  *
  * The worker of the corpus comparison loads this file against old git states: it uses only `PdfReader\Completeness`,
  * StateWords and the suspicious forms of this checkout.

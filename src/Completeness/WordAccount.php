@@ -77,7 +77,18 @@ final readonly class WordAccount
 
         ksort($lostWithReasonByPage);
         $last = $current['difference'];
-        $account = new self($source->total(), $first->found, $first->joined, $first->split, $first->surplus, $removedRightly, $lostWithReason, $lostWithReasonByPage, $last->lost, $last->lostByPage);
+        $account = new self(
+            $source->total(),
+            $first->found,
+            $first->joined,
+            $first->split,
+            $first->surplus,
+            $removedRightly,
+            $lostWithReason,
+            $lostWithReasonByPage,
+            $last->lost,
+            $last->lostByPage,
+        );
         $account->assertEveryWordIsCountedOnce();
 
         return $account;
