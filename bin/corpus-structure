@@ -33,12 +33,17 @@ declare(strict_types=1);
  * the columns and page numbers are read as that state reads them (a state without the page number analysis or the text
  * frames writes no page files).
  *
+ * Scan pages get the plain text as in PdfConverter (for states that have ScanPageInsertion and documents whose text of
+ * pdftotext is recorded): their content is taken out of the layout before structuring and the reflowed text of
+ * pdftotext is put into the document after it; the words file counts the text that reflow removed in the step 'end'.
+ *
  * The source root holds `src/` of the git state (SourceTree::unpack). The classes of that state do the work; only the
  * store and the formatter come from this checkout, because they do not depend on the state that is structured. When
  * `src/` of the state holds no classes of the library (a project that installs it through Composer), the library of this
  * checkout is used for the state, so both states are read by the same library.
  */
 
+use PdfReader\Completeness\ScanPages;
 use PdfReader\Corpus\BlockLineFormatter;
 use PdfReader\Corpus\ColumnJsonFormatter;
 use PdfReader\Corpus\CorpusStore;
@@ -56,6 +61,8 @@ use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
+use PdfReader\Structure\InlineSpanBuilder;
+use PdfReader\Structure\ScanPageInsertion;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Structure\TextReflower;
 
@@ -166,6 +173,7 @@ foreach ($store->recordedIds() as $id) {
     $structuredLayout = null;
     $profile = null;
     $document = null;
+    $layoutReading = null;
 
     try {
         // The profile comes first: the plain text path reflows with its conventions, also when the layout cannot be read.
@@ -181,8 +189,16 @@ foreach ($store->recordedIds() as $id) {
             array_push($regions, ...(new SvgDrawingReader())->read((string) file_get_contents($file), $page - 1));
         }
 
+        $scanPages = scanPagesOf($store, $id, $layout);
         $structuredLayout = $layout->withImages($images)->withVectorRegions($regions);
-        $document = DocumentStructurer::forProfile($profile)->structure($structuredLayout);
+
+        if ($scanPages !== null) {
+            $structuredLayout = $structuredLayout->withoutTheContentOfPages($scanPages->pdfPages());
+        }
+
+        $layoutDocument = DocumentStructurer::forProfile($profile)->structure($structuredLayout);
+        $layoutReading = readScanPagesInto($layoutDocument, $scanPages, $profile);
+        $document = $layoutReading['document'];
         $lines = [BlockLineFormatter::titleLine($document->title), ...array_map(BlockLineFormatter::line(...), $document->blocks)];
         $tables = TableJsonFormatter::json($document->blocks);
     } catch (\Throwable $error) {
@@ -190,6 +206,7 @@ foreach ($store->recordedIds() as $id) {
         $lines = ['FAILED: ' . $error::class . ': ' . str_replace(["\r", "\n"], ' ', $error->getMessage())];
         // The plain text path of PdfConverter takes over when the layout cannot be structured: measure that one.
         $document = null;
+        $layoutReading = null;
     }
 
     if ($document !== null) {
@@ -199,7 +216,7 @@ foreach ($store->recordedIds() as $id) {
         $frames = measureFrames($layout, $layoutXml);
     }
 
-    $words = measureWords($store, $id, $structuredLayout, $profile, $document);
+    $words = measureWords($store->textPath($id), $structuredLayout, $profile, $layoutReading);
 
     file_put_contents($outputDirectory . '/' . $id . '.txt', implode("\n", $lines) . "\n");
 
@@ -249,6 +266,39 @@ function readRecordedRules(CorpusStore $store, string $id, array $pageIndexes): 
     }
 
     return $rules;
+}
+
+/**
+ * The scan pages of a document as PdfConverter finds them: none when the text of pdftotext is not recorded; null for a
+ * git state that does not read scan pages.
+ */
+function scanPagesOf(CorpusStore $store, string $id, object $layout): ?object
+{
+    if (!class_exists(ScanPageInsertion::class)) {
+        return null;
+    }
+
+    $text = is_file($store->textPath($id)) ? @file_get_contents($store->textPath($id)) : false;
+
+    return $text === false ? ScanPages::none() : ScanPages::find($layout, $text);
+}
+
+/**
+ * The reading of the layout path: the document structured from the layout ('structured', the one whose text decides the
+ * path), the finished document with the plain text of the scan pages ('document') and the text that reflow removed
+ * ('removed', null for a git state that does not read scan pages).
+ *
+ * @return array{structured: object, document: object, removed: list<array<string, mixed>>|null}
+ */
+function readScanPagesInto(object $layoutDocument, ?object $scanPages, object $profile): array
+{
+    if ($scanPages === null) {
+        return ['structured' => $layoutDocument, 'document' => $layoutDocument, 'removed' => null];
+    }
+
+    $insertion = (new ScanPageInsertion(reflowerOf($profile), new InlineSpanBuilder($profile->conventions)))->insertInto($layoutDocument, $scanPages);
+
+    return ['structured' => $layoutDocument, 'document' => $insertion->document, 'removed' => StateWords::removedTextsOf($insertion) ?? []];
 }
 
 /** An error in the measure of the page numbers costs the pages of the document, not the document (as for the frames). */
@@ -376,36 +426,43 @@ function measureColumns(string $layoutXml): ?string
 /**
  * The word measure of a document, null when the plain text of pdftotext is not recorded (run fetch). When the measure
  * fails, the file names the error (the report lists the document as "measure failed").
+ *
+ * @param object|null                                                                         $layout        the layout as structured (without the content of scan pages)
+ * @param array{structured: object, document: object, removed: list<array<string, mixed>>|null}|null $layoutReading see readScanPagesInto, null when the layout could not be structured
  */
-function measureWords(CorpusStore $store, string $id, ?object $layout, ?object $profile, ?object $document): ?string
+function measureWords(string $textPath, ?object $layout, ?object $profile, ?array $layoutReading): ?string
 {
-    if (!is_file($store->textPath($id))) {
+    if (!is_file($textPath)) {
         return null;
     }
 
     try {
-        $text = @file_get_contents($store->textPath($id));
+        $text = @file_get_contents($textPath);
 
         if ($text === false) {
             throw new \RuntimeException('The recorded text of pdftotext cannot be read.');
         }
 
-        return writeWordsOf($text, $layout, $profile, $document);
+        return writeWordsOf($text, $layout, $profile, $layoutReading);
     } catch (\Throwable $error) {
         // The measure only looks at the reading: its error costs the numbers of the document, not its other files.
         return WordsJsonFormatter::jsonOfAFailedMeasure($error);
     }
 }
 
-/** The words file of a document on the path PdfConverter takes: the layout, else the plain text, else no text. */
-function writeWordsOf(string $text, ?object $layout, ?object $profile, ?object $document): string
+/**
+ * The words file of a document on the path PdfConverter takes: the layout, else the plain text, else no text.
+ *
+ * @param array{structured: object, document: object, removed: list<array<string, mixed>>|null}|null $layoutReading
+ */
+function writeWordsOf(string $text, ?object $layout, ?object $profile, ?array $layoutReading): string
 {
     $source = StateWords::ofPlainText($text);
 
-    if ($layout !== null && $profile !== null && $document !== null && hasEnoughText(textOfLayout($layout)) && hasEnoughText(textOfDocument($document))) {
-        [$states, $isTraced] = statesOfTheLayoutPath($layout, $profile, $document);
+    if ($layout !== null && $profile !== null && $layoutReading !== null && hasEnoughText(textOfLayout($layout)) && hasEnoughText(textOfDocument($layoutReading['structured']))) {
+        [$states, $isTraced] = statesOfTheLayoutPath($layout, $profile, $layoutReading);
 
-        return WordsJsonFormatter::json(WordsJsonFormatter::PATH_LAYOUT, $source, $states, SuspiciousForms::recordsOf($document), $isTraced);
+        return WordsJsonFormatter::json(WordsJsonFormatter::PATH_LAYOUT, $source, $states, SuspiciousForms::recordsOf($layoutReading['document']), $isTraced);
     }
 
     if (hasEnoughText($text)) {
@@ -449,12 +506,14 @@ function stateOfThePlainPath(string $text, object $reflower): array
  * the last.
  *
  * The reading state names the text the layout reader removed when the layout lists it, a traced stage the text it
- * removed (see StageTrace::run).
+ * removed (see StageTrace::run), the end state the text the reflow of the scan pages removed.
+ *
+ * @param array{structured: object, document: object, removed: list<array<string, mixed>>|null} $layoutReading
  *
  * @return array{list<array{name: string, words: \PdfReader\Completeness\WordBag, removed?: list<array<string, mixed>>}>, bool} the
  *         states and whether the stages were traced; removed holds listed entries, see StateWords::removedTextsOf
  */
-function statesOfTheLayoutPath(object $layout, object $profile, object $document): array
+function statesOfTheLayoutPath(object $layout, object $profile, array $layoutReading): array
 {
     $reading = ['name' => WordsJsonFormatter::STEP_OF_READING, 'words' => StateWords::ofLayout($layout)];
     $removedByTheReader = StateWords::removedTextsOf($layout);
@@ -463,7 +522,11 @@ function statesOfTheLayoutPath(object $layout, object $profile, object $document
         $reading['removed'] = $removedByTheReader;
     }
 
-    $end = ['name' => WordsJsonFormatter::STEP_OF_THE_END, 'words' => StateWords::ofDocument($document)];
+    $end = ['name' => WordsJsonFormatter::STEP_OF_THE_END, 'words' => StateWords::ofDocument($layoutReading['document'])];
+
+    if ($layoutReading['removed'] !== null) {
+        $end['removed'] = $layoutReading['removed'];
+    }
     $stages = get_object_vars($profile)['stages'] ?? null;
 
     if (!is_iterable($stages) || !method_exists(StructureDraft::class, 'fromLayout')) {

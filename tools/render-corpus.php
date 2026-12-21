@@ -14,12 +14,15 @@ declare(strict_types=1);
  *
  * The source root holds `src/` (for example `git archive 3.1.0 src | tar -x -C <directory>`). The reading is the one of
  * bin/corpus-structure. Document numbers ("23.5123.01") are linked to `/read/<number>`: a state before the spans gets
- * a ReferenceLinker for that, a newer state the same pattern through the conventions of its profile.
+ * a ReferenceLinker for that, a newer state the same pattern through the conventions of its profile. Scan pages get the
+ * plain text of the recorded `text.txt` as in PdfConverter (states that have ScanPageInsertion); the layout path only.
  */
 
+use PdfReader\Completeness\ScanPages;
 use PdfReader\Corpus\CorpusStore;
 use PdfReader\Document\Document;
 use PdfReader\Layout\PdfImageListReader;
+use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\PageRules;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\RulesShortfall;
@@ -28,6 +31,9 @@ use PdfReader\Profile\Conventions;
 use PdfReader\Profile\Profile;
 use PdfReader\Render\Renderer;
 use PdfReader\Structure\DocumentStructurer;
+use PdfReader\Structure\InlineSpanBuilder;
+use PdfReader\Structure\ScanPageInsertion;
+use PdfReader\Structure\TextReflower;
 
 $arguments = $_SERVER['argv'] ?? [];
 
@@ -132,7 +138,27 @@ function structure(CorpusStore $store, string $id, Profile $profile): Document
         array_push($regions, ...(new SvgDrawingReader())->read((string) file_get_contents($file), $page - 1));
     }
 
-    return DocumentStructurer::forProfile($profile)->structure($layout->withImages($images)->withVectorRegions($regions));
+    $layout = $layout->withImages($images)->withVectorRegions($regions);
+
+    if (!class_exists(ScanPageInsertion::class)) {
+        return DocumentStructurer::forProfile($profile)->structure($layout);
+    }
+
+    $scanPages = scanPagesOf($store, $id, $layout);
+    $document = DocumentStructurer::forProfile($profile)->structure($layout->withoutTheContentOfPages($scanPages->pdfPages()));
+    $insertion = new ScanPageInsertion(new TextReflower(conventions: $profile->conventions), new InlineSpanBuilder($profile->conventions));
+
+    return $insertion->insertInto($document, $scanPages)->document;
+}
+
+/**
+ * The scan pages of a document as PdfConverter finds them; none when the text of pdftotext is not recorded.
+ */
+function scanPagesOf(CorpusStore $store, string $id, PdfLayout $layout): ScanPages
+{
+    $text = is_file($store->textPath($id)) ? @file_get_contents($store->textPath($id)) : false;
+
+    return $text === false ? ScanPages::none() : ScanPages::find($layout, $text);
 }
 
 /**
