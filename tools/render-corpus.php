@@ -15,12 +15,15 @@ declare(strict_types=1);
  * The source root holds `src/` (for example `git archive 3.1.0 src | tar -x -C <directory>`). The reading is the one of
  * bin/corpus-structure. Document numbers ("23.5123.01") are linked to `/read/<number>`: a state before the spans gets
  * a ReferenceLinker for that, a newer state the same pattern through the conventions of its profile. Scan pages get the
- * plain text of the recorded `text.txt` as in PdfConverter (states that have ScanPageInsertion); the layout path only.
+ * plain text of the recorded `text.txt` as in PdfConverter (states that have ScanPageInsertion); the layout path only:
+ * where the layout without the scan pages holds too little text (PdfConverter reads the plain path then), the document
+ * of the whole layout is rendered, as before scan pages were read.
  */
 
 use PdfReader\Completeness\ScanPages;
 use PdfReader\Corpus\CorpusStore;
 use PdfReader\Document\Document;
+use PdfReader\Document\TextBlock;
 use PdfReader\Layout\PdfImageListReader;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\PageRules;
@@ -57,6 +60,9 @@ spl_autoload_register(static function (string $class) use ($sourceRoot): void {
 require __DIR__ . '/../src/Corpus/CorpusStore.php';
 
 const DOCUMENT_NUMBER_PATTERN = '(?<![\w.\/-])\d{2}\.\d{4}\.\d{2}(?![\w\/-]|\.\d)';
+
+/** The least text, without whitespace, that is a document: the same as PdfConverter::MIN_TEXT_CHARACTERS. */
+const MIN_TEXT_CHARACTERS = 20;
 
 $store = new CorpusStore($corpusRoot);
 
@@ -145,10 +151,30 @@ function structure(CorpusStore $store, string $id, Profile $profile): Document
     }
 
     $scanPages = scanPagesOf($store, $id, $layout);
+
+    if ($scanPages->isEmpty()) {
+        return DocumentStructurer::forProfile($profile)->structure($layout);
+    }
+
     $document = DocumentStructurer::forProfile($profile)->structure($layout->withoutTheContentOfPages($scanPages->pdfPages()));
+
+    if (!hasEnoughText($document)) {
+        // PdfConverter reads such a document on the plain path as a whole; this tool renders the layout path only, so it
+        // shows the document of the whole layout, as before scan pages were read.
+        return DocumentStructurer::forProfile($profile)->structure($layout);
+    }
+
     $insertion = new ScanPageInsertion(new TextReflower(conventions: $profile->conventions), new InlineSpanBuilder($profile->conventions));
 
     return $insertion->insertInto($document, $scanPages)->document;
+}
+
+/** Whether the document holds the least text of a document, as PdfConverter counts it (20 characters without space). */
+function hasEnoughText(Document $document): bool
+{
+    $text = implode(' ', array_map(static fn(TextBlock $block): string => $block->readableText(), $document->blocks));
+
+    return mb_strlen((string) preg_replace('/[\s\f]+/u', '', $text)) >= MIN_TEXT_CHARACTERS;
 }
 
 /**

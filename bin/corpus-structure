@@ -36,6 +36,9 @@ declare(strict_types=1);
  * Scan pages get the plain text as in PdfConverter (for states that have ScanPageInsertion and documents whose text of
  * pdftotext is recorded): their content is taken out of the layout before structuring and the reflowed text of
  * pdftotext is put into the document after it; the words file counts the text that reflow removed in the step 'end'.
+ * When the layout without the scan pages holds too little text, PdfConverter reads the document on the plain path as a
+ * whole: the snapshot shows the document of the whole layout then, as before scan pages were read, and the words file
+ * measures the plain path (see readScanPagesInto).
  *
  * The source root holds `src/` of the git state (SourceTree::unpack). The classes of that state do the work; only the
  * store and the formatter come from this checkout, because they do not depend on the state that is structured. When
@@ -190,14 +193,10 @@ foreach ($store->recordedIds() as $id) {
         }
 
         $scanPages = scanPagesOf($store, $id, $layout);
-        $structuredLayout = $layout->withImages($images)->withVectorRegions($regions);
-
-        if ($scanPages !== null) {
-            $structuredLayout = $structuredLayout->withoutTheContentOfPages($scanPages->pdfPages());
-        }
-
+        $wholeLayout = $layout->withImages($images)->withVectorRegions($regions);
+        $structuredLayout = $scanPages === null ? $wholeLayout : $wholeLayout->withoutTheContentOfPages($scanPages->pdfPages());
         $layoutDocument = DocumentStructurer::forProfile($profile)->structure($structuredLayout);
-        $layoutReading = readScanPagesInto($layoutDocument, $scanPages, $profile);
+        $layoutReading = readScanPagesInto($layoutDocument, $scanPages, $profile, $wholeLayout);
         $document = $layoutReading['document'];
         $lines = [BlockLineFormatter::titleLine($document->title), ...array_map(BlockLineFormatter::line(...), $document->blocks)];
         $tables = TableJsonFormatter::json($document->blocks);
@@ -288,12 +287,20 @@ function scanPagesOf(CorpusStore $store, string $id, object $layout): ?object
  * path), the finished document with the plain text of the scan pages ('document') and the text that reflow removed
  * ('removed', null for a git state that does not read scan pages).
  *
+ * When the layout without the scan pages holds too little text, PdfConverter reads the whole document on the plain path
+ * and inserts nothing. The snapshot then shows the document of the whole layout, as before scan pages were read (the
+ * layout is structured once more, only for such documents); the words file takes the plain path by 'structured'.
+ *
  * @return array{structured: object, document: object, removed: list<array<string, mixed>>|null}
  */
-function readScanPagesInto(object $layoutDocument, ?object $scanPages, object $profile): array
+function readScanPagesInto(object $layoutDocument, ?object $scanPages, object $profile, object $wholeLayout): array
 {
     if ($scanPages === null) {
         return ['structured' => $layoutDocument, 'document' => $layoutDocument, 'removed' => null];
+    }
+
+    if (!$scanPages->isEmpty() && !hasEnoughText(textOfDocument($layoutDocument))) {
+        return ['structured' => $layoutDocument, 'document' => DocumentStructurer::forProfile($profile)->structure($wholeLayout), 'removed' => null];
     }
 
     $insertion = (new ScanPageInsertion(reflowerOf($profile), new InlineSpanBuilder($profile->conventions)))->insertInto($layoutDocument, $scanPages);
