@@ -437,3 +437,33 @@ The ten documents with the largest change of `lost` (without reason):
 Next by size: gav-personalverleih (private) 8 -> 0 (split initial letters "D ie", "efiniert" reconcile on their page).
 No document got clearly worse by a fault of the matcher after `NearPageMatching`; the documents that lose more lose
 words of blocks two or more pages away from their start page or chance matches of pieces.
+
+### Tasks 4 to 7: the report of the conversion (2026-12-21)
+
+The reading did not change: after Task 4 (47646e0) and after Task 7 (246d9f3), `php bin/corpus run develop HEAD`
+reports 0 changed documents on the library corpus (8), bs-docs (166), the general corpus (65) and the private samples
+(5), guardrails ok. The corpus worker has its own pipeline, so these runs prove the structuring, not the converter
+(Task 8 runs the converter on the corpora).
+
+Deviations from the plan, following the code:
+
+- Task 4: `ScanPageInsertion::insertInto()` still takes a `Document`; `PlainTextOfScanPages::withTheScanPages()`
+  appends the entries of the reflow to those of the given `DocumentWithRemovedTexts`. `bin/corpus-structure` and
+  `tools/render-corpus.php` needed no change: they never name the class (they read `->document` and the list through
+  `StateWords::removedTextsOf`, duck typed), so old git states run as before.
+- Task 6: `ReadingCheck::check()` returns `WordCheckOutcome` (`@internal`: the word check, or the cause and, for
+  `CheckFailed`, the fault for the caller), the small result object the plan allowed. The fault is injected through a
+  second constructor closure `accountOfTheWords` (default `WordAccount::of`).
+- Task 7: `PdfConverter` takes an optional `?ReadingCheck` (the test seam for intl missing and a failing check).
+  `ConversionFacts` lives in `PdfReader\Report` and builds the report (`reportWith()`; on the plain path the plain
+  text pages are `1 .. pageCount`). `structure()` returns the `FallbackCause` instead of null, `withTheScanPages()`
+  returns the pages that got the plain text (none when putting them in failed).
+- `TooLittleTextInTheLayout` covers both silent fallbacks: a layout that holds too little text as a whole (a scan
+  whose text layer pdftohtml does not see) and a layout that holds too little once its scan pages are taken out (plan
+  2). Both end in the same test of `structure()`; the docblock of the case says so.
+- `ReportSentences`: a run of three or more pages is a range ("Pages 9 to 11"), two neighbouring pages are two pages
+  ("Pages 9 and 10"); one page or word is singular ("Page 9 had ...; it got the plain text.", "1 word of the plain
+  text is missing ...").
+- The existing tests of `PdfConverterTest` that set a problem reporter now see the new sentences where they apply: the
+  silent fallback (three tests; the two named "FallsBackQuietly..." are renamed "FallsBack..."), the scan page sentence,
+  and the loss sentence where a fault leaves the scan page empty (16 and 18 words, the words of the scan page).
