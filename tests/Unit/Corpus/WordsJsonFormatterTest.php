@@ -384,6 +384,47 @@ final class WordsJsonFormatterTest extends TestCase
         self::assertSame(['path' => 'failed', 'error' => 'RuntimeException: The word measure needs the PHP extension intl.'], $data);
     }
 
+    public function testStepsGivenOneByOneWriteTheSameFileAsTheSameStepsInAList(): void
+    {
+        $source = WordBag::fromTexts([1 => 'Der Rat 1 Strasse', 2 => 'tagt 2 heute']);
+        $states = [
+            ['name' => 'reading', 'words' => WordBag::fromTexts([1 => 'Der Rat 1', 2 => 'tagt 2 heute']), 'removed' => [self::entry(1, 'Strasse', 'rotated', true)]],
+            ['name' => 'PageNumberRemover', 'words' => WordBag::fromTexts([1 => 'Der Rat', 2 => 'tagt heute']), 'removed' => [self::entry(1, '1', 'page-number', false)]],
+            ['name' => 'ParagraphBuilder', 'words' => WordBag::fromTexts([1 => 'Der Rat', 2 => 'tagt'])],
+            ['name' => 'end', 'words' => WordBag::fromTexts([1 => 'Der Rat', 2 => 'tagt'])],
+        ];
+        $unlisted = array_map(static fn(array $state): array => ['name' => $state['name'], 'words' => $state['words']], $states);
+
+        foreach ([$states, $unlisted] as $list) {
+            $oneByOne = (static function () use ($list): \Generator {
+                yield from $list;
+            })();
+
+            self::assertSame(WordsJsonFormatter::json('layout', $source, $list, []), WordsJsonFormatter::json('layout', $source, $oneByOne, []));
+        }
+    }
+
+    public function testKeepsNoBagOfAStepTwoStepsBeforeTheStepItCompares(): void
+    {
+        $source = WordBag::fromTexts([1 => 'Der Rat tagt']);
+        $bagOfTheFirstStep = null;
+        $isTheFirstBagGoneAfterTheThirdStep = null;
+        $steps = (static function () use (&$bagOfTheFirstStep, &$isTheFirstBagGoneAfterTheThirdStep): \Generator {
+            $first = WordBag::fromTexts([1 => 'Der Rat tagt']);
+            $bagOfTheFirstStep = \WeakReference::create($first);
+            yield ['name' => 'reading', 'words' => $first, 'removed' => []];
+            unset($first);
+            yield ['name' => 'PageNumberRemover', 'words' => WordBag::fromTexts([1 => 'Der Rat']), 'removed' => [self::entry(1, 'tagt', 'page-number', false)]];
+            yield ['name' => 'ParagraphBuilder', 'words' => WordBag::fromTexts([1 => 'Der Rat'])];
+            $isTheFirstBagGoneAfterTheThirdStep = $bagOfTheFirstStep->get() === null;
+            yield ['name' => 'end', 'words' => WordBag::fromTexts([1 => 'Der Rat'])];
+        })();
+
+        WordsJsonFormatter::json('layout', $source, $steps, []);
+
+        self::assertTrue($isTheFirstBagGoneAfterTheThirdStep);
+    }
+
     /** @return array{page: int, text: string, reason: string, isLoss: bool} */
     private static function entry(int $page, string $text, string $reason, bool $isLoss): array
     {

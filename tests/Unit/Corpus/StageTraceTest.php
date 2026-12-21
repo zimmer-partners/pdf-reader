@@ -23,7 +23,7 @@ final class StageTraceTest extends TestCase
     {
         $draft = new StructureDraft([$this->item('eins'), $this->item('zwei'), $this->item('drei')], []);
 
-        $trace = StageTrace::run($draft, [new DropsTheFirstItem(), new KeepsTheDraft()]);
+        $trace = self::traceOf($draft, [new DropsTheFirstItem(), new KeepsTheDraft()]);
 
         self::assertSame(['DropsTheFirstItem', 'KeepsTheDraft'], array_column($trace, 'name'));
         self::assertSame(2, $trace[0]['words']->total());
@@ -35,7 +35,7 @@ final class StageTraceTest extends TestCase
     {
         $draft = new StructureDraft([$this->item('eins')], []);
 
-        $trace = StageTrace::run($draft, [new KeepsTheDraft(), new DropsTheFirstItem(), new KeepsTheDraft()]);
+        $trace = self::traceOf($draft, [new KeepsTheDraft(), new DropsTheFirstItem(), new KeepsTheDraft()]);
 
         self::assertSame(['KeepsTheDraft', 'DropsTheFirstItem', 'KeepsTheDraft#2'], array_column($trace, 'name'));
     }
@@ -49,16 +49,38 @@ final class StageTraceTest extends TestCase
             }
         };
 
-        $trace = StageTrace::run(new StructureDraft([], []), [$stage, $stage]);
+        $trace = self::traceOf(new StructureDraft([], []), [$stage, $stage]);
 
         self::assertSame(['anonymous', 'anonymous#2'], array_column($trace, 'name'));
+    }
+
+    public function testGivesEveryStepBeforeItRunsTheNextStage(): void
+    {
+        $applied = new \ArrayObject();
+        $stage = new class ($applied) implements StructureStage {
+            /** @param \ArrayObject<int, string> $applied */
+            public function __construct(private readonly \ArrayObject $applied) {}
+
+            public function apply(StructureDraft $draft): StructureDraft
+            {
+                $this->applied->append('applied');
+
+                return $draft;
+            }
+        };
+
+        $trace = StageTrace::run(new StructureDraft([], []), [$stage, $stage, $stage]);
+
+        self::assertInstanceOf(\Generator::class, $trace);
+        self::assertSame('anonymous', $trace->current()['name']);
+        self::assertCount(1, $applied);
     }
 
     public function testAStageWithoutApplyIsRefused(): void
     {
         $this->expectException(\InvalidArgumentException::class);
 
-        StageTrace::run(new StructureDraft([], []), [new \stdClass()]);
+        self::traceOf(new StructureDraft([], []), [new \stdClass()]);
     }
 
     /**
@@ -69,7 +91,7 @@ final class StageTraceTest extends TestCase
     {
         $layout = (new PopplerXmlLayoutReader())->read((string) file_get_contents(__DIR__ . '/../../fixtures/layout/ratschlag-25.0711.01-pages-11-12.xml'));
 
-        $trace = StageTrace::run(StructureDraft::fromLayout($layout), Profile::standard()->stages);
+        $trace = self::traceOf(StructureDraft::fromLayout($layout), Profile::standard()->stages);
         $difference = (new WordComparison())->compare(StateWords::ofLayout($layout), $trace[0]['words']);
 
         self::assertSame('PageNumberRemover', $trace[0]['name']);
@@ -82,7 +104,7 @@ final class StageTraceTest extends TestCase
     {
         $draft = new StructureDraft([$this->item('eins')], [], removedTexts: [new RemovedText(1, 'Kopf', RemovalReason::RunningHeaderOrFooter)]);
 
-        $trace = StageTrace::run($draft, [new RemovesTwoTexts(), new KeepsTheDraft()]);
+        $trace = self::traceOf($draft, [new RemovesTwoTexts(), new KeepsTheDraft()]);
 
         self::assertSame([
             ['page' => 1, 'text' => '1', 'reason' => 'page-number', 'isLoss' => false],
@@ -98,7 +120,7 @@ final class StageTraceTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('ReplacesTheRemovedTexts');
 
-        StageTrace::run($draft, [new ReplacesTheRemovedTexts()]);
+        self::traceOf($draft, [new ReplacesTheRemovedTexts()]);
     }
 
     public function testADraftWithoutAListOfRemovedTextGivesNoKeyRemoved(): void
@@ -114,9 +136,19 @@ final class StageTraceTest extends TestCase
             }
         };
 
-        $trace = StageTrace::run($draft, [$stage]);
+        $trace = self::traceOf($draft, [$stage]);
 
         self::assertArrayNotHasKey('removed', $trace[0]);
+    }
+
+    /**
+     * @param iterable<object> $stages
+     *
+     * @return list<array{name: string, words: \PdfReader\Completeness\WordBag, removed?: list<array{page: int, text: string, reason: string, isLoss: bool}>}>
+     */
+    private static function traceOf(object $draft, iterable $stages): array
+    {
+        return iterator_to_array(StageTrace::run($draft, $stages), false);
     }
 
     private function item(string $text): FlowItem

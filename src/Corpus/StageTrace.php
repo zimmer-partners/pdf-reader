@@ -7,7 +7,7 @@ namespace PdfReader\Corpus;
 use PdfReader\Completeness\WordBag;
 
 /**
- * Runs the stages of a profile one by one from outside and keeps the words of the draft after every stage, so the word
+ * Runs the stages of a profile one by one from outside and gives the words of the draft after every stage, so the word
  * measure can tell in which stage a word is lost.
  *
  * The worker of the corpus comparison loads this file against old git states: it takes the draft and the stages as
@@ -32,19 +32,16 @@ final class StageTrace
      * @param object           $draft  the draft of the layout (StructureDraft::fromLayout of the state)
      * @param iterable<object> $stages objects with apply(draft): draft
      *
-     * @return list<array{name: string, words: WordBag, removed?: list<ListedEntry>}> the bag after every stage, in the
-     *                                                                                   order of the chain; the name is the
-     *                                                                                   short class name of the stage
-     *                                                                                   ('anonymous' for an anonymous
-     *                                                                                   class); removed only when the draft
-     *                                                                                   has a list of removed text
+     * @return \Generator<int, array{name: string, words: WordBag, removed?: list<ListedEntry>}, mixed, void> the bag
+     *         after every stage, in the order of the chain, each given before the next stage runs (the bags of a long
+     *         document are large, so the caller keeps only those it still needs); the name is the short class name of
+     *         the stage ('anonymous' for an anonymous class); removed only when the draft has a list of removed text
      *
-     * @throws \InvalidArgumentException when a stage has no apply method, does not return a draft or replaces the list
-     *                                   of removed text
+     * @throws \InvalidArgumentException while the steps are taken, when a stage has no apply method, does not return a
+     *                                   draft or replaces the list of removed text
      */
-    public static function run(object $draft, iterable $stages): array
+    public static function run(object $draft, iterable $stages): \Generator
     {
-        $trace = [];
         $timesByName = [];
 
         foreach ($stages as $stage) {
@@ -63,10 +60,8 @@ final class StageTrace
                 $step['removed'] = self::entriesAppendedBy($stage, $removedBefore ?? [], $removedAfter);
             }
 
-            $trace[] = $step;
+            yield $step;
         }
-
-        return $trace;
     }
 
     /** @return list<mixed>|null the raw list of removed text of a draft, null when it has none */

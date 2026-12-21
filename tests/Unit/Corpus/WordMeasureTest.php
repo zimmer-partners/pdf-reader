@@ -10,6 +10,9 @@ use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
+use PdfReader\Structure\ParagraphBuilder;
+use PdfReader\Structure\StructureDraft;
+use PdfReader\Structure\StructureStage;
 use PHPUnit\Framework\TestCase;
 
 final class WordMeasureTest extends TestCase
@@ -104,6 +107,26 @@ final class WordMeasureTest extends TestCase
 
         self::assertSame('layout', $this->wordsOf($measure)['path']);
         self::assertSame($reading['document'], $measure['document']);
+    }
+
+    public function testAStageThatFailsWhenRunFromOutsideCostsTheStepsOfTheStagesOnly(): void
+    {
+        $layout = (new PopplerXmlLayoutReader())->read((string) file_get_contents(self::FIXTURES . '/layout/motion-23.5123.01.xml'));
+        $reading = $this->readingOf($layout);
+        file_put_contents($this->textPath, $this->plainTextOf($layout));
+        $failing = new class implements StructureStage {
+            public function apply(StructureDraft $draft): StructureDraft
+            {
+                throw new \RuntimeException('The stage fails.');
+            }
+        };
+        $profile = Profile::standard()->withStageInsertedAfter(ParagraphBuilder::class, $failing);
+
+        $words = $this->wordsOf((new WordMeasure())->ofDocument($this->textPath, $layout, $profile, $reading));
+
+        self::assertFalse($words['stagesTraced']);
+        self::assertSame(['reading', 'end'], array_column($words['steps'], 'name'));
+        self::assertSame($words['words'], $words['found'] + $words['joined'] + $words['split'] + $words['lost'] + $words['onPurpose'] + array_sum($words['lossWithReason']));
     }
 
     public function testGivesTheDocumentOfThePlainPathItsLinkSpansAsPdfConverterDoes(): void

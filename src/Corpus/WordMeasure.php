@@ -43,11 +43,11 @@ final class WordMeasure
     /** The least text, without whitespace, that is a document: the same as PdfConverter::MIN_TEXT_CHARACTERS. */
     private const MIN_TEXT_CHARACTERS = 20;
 
-    /** @var \Closure(string, WordBag, list<State>, list<array{page: int, kind: string, text: string}>, bool): string */
+    /** @var \Closure(string, WordBag, iterable<State>, list<array{page: int, kind: string, text: string}>, bool): string */
     private readonly \Closure $wordsFile;
 
     /**
-     * @param (\Closure(string, WordBag, list<State>, list<array{page: int, kind: string, text: string}>, bool): string)|null $wordsFile
+     * @param (\Closure(string, WordBag, iterable<State>, list<array{page: int, kind: string, text: string}>, bool): string)|null $wordsFile
      *        writes the words file (WordsJsonFormatter::json; a seam for tests)
      */
     public function __construct(?\Closure $wordsFile = null)
@@ -159,9 +159,23 @@ final class WordMeasure
             throw new \LogicException('The layout path is measured with its layout and profile.');
         }
 
-        [$states, $isTraced] = self::statesOfTheLayoutPath($layout, $profile, $layoutReading);
+        $source = StateWords::ofPlainText($text);
+        $records = SuspiciousForms::recordsOf($layoutReading['document']);
+        $stages = get_object_vars($profile)['stages'] ?? null;
 
-        return ($this->wordsFile)(WordsJsonFormatter::PATH_LAYOUT, StateWords::ofPlainText($text), $states, SuspiciousForms::recordsOf($layoutReading['document']), $isTraced);
+        if (!is_iterable($stages) || !$layout instanceof PdfLayout || !(new \ReflectionClass(StructureDraft::class))->hasMethod('fromLayout')) {
+            return ($this->wordsFile)(WordsJsonFormatter::PATH_LAYOUT, $source, self::untracedStatesOfTheLayoutPath($layout, $layoutReading), $records, false);
+        }
+
+        $tracedStates = self::tracedStatesOfTheLayoutPath($layout, $stages, $layoutReading);
+        $words = ($this->wordsFile)(WordsJsonFormatter::PATH_LAYOUT, $source, $tracedStates, $records, true);
+
+        if ($tracedStates->valid() || $tracedStates->getReturn() === true) {
+            return $words;
+        }
+
+        // A stage that fails when run from outside costs the steps of the stages, not the end-to-end measure.
+        return ($this->wordsFile)(WordsJsonFormatter::PATH_LAYOUT, $source, self::untracedStatesOfTheLayoutPath($layout, $layoutReading), $records, false);
     }
 
     /**
@@ -219,19 +233,50 @@ final class WordMeasure
     }
 
     /**
-     * The states of the layout path: the layout as read, the draft after every stage and the document. When the stages
-     * cannot be run from outside (a state without the draft or the stages as this measure expects them), only the first and
-     * the last.
+     * The states of the layout path, given one by one as the words file takes them: the layout as read, the draft after
+     * every stage and the document. The reading state names the text the layout reader removed when the layout lists it,
+     * a traced stage the text it removed (see StageTrace::run), the end state the text the reflow of the scan pages
+     * removed.
      *
-     * The reading state names the text the layout reader removed when the layout lists it, a traced stage the text it
-     * removed (see StageTrace::run), the end state the text the reflow of the scan pages removed.
+     * @param iterable<object> $stages
+     * @param LayoutReading    $layoutReading
+     *
+     * @return \Generator<int, State, mixed, bool> returns false when a stage failed when run from outside: then the
+     *                                             states stop after the last stage that was traced, without 'end'
+     */
+    private static function tracedStatesOfTheLayoutPath(PdfLayout $layout, iterable $stages, array $layoutReading): \Generator
+    {
+        yield self::readingStateOf($layout);
+
+        try {
+            foreach (StageTrace::run(StructureDraft::fromLayout($layout), $stages) as $step) {
+                yield $step;
+            }
+        } catch (\Throwable) {
+            // Reported to the caller by the return value: it measures the document again without the stages.
+            return false;
+        }
+
+        yield self::endStateOf($layoutReading);
+
+        return true;
+    }
+
+    /**
+     * The states of the layout path when its stages cannot be traced (a state without the draft or the stages as this
+     * measure expects them, or a stage that fails when run from outside): the layout as read and the document.
      *
      * @param LayoutReading $layoutReading
      *
-     * @return array{list<State>, bool} the states and whether the stages were traced; removed holds listed entries, see
-     *                                  StateWords::removedTextsOf
+     * @return list<State>
      */
-    private static function statesOfTheLayoutPath(object $layout, object $profile, array $layoutReading): array
+    private static function untracedStatesOfTheLayoutPath(object $layout, array $layoutReading): array
+    {
+        return [self::readingStateOf($layout), self::endStateOf($layoutReading)];
+    }
+
+    /** @return State the layout as read, with the text the layout reader removed when the layout lists it */
+    private static function readingStateOf(object $layout): array
     {
         $reading = ['name' => WordsJsonFormatter::STEP_OF_READING, 'words' => StateWords::ofLayout($layout)];
         $removedByTheReader = StateWords::removedTextsOf($layout);
@@ -240,23 +285,23 @@ final class WordMeasure
             $reading['removed'] = $removedByTheReader;
         }
 
+        return $reading;
+    }
+
+    /**
+     * @param LayoutReading $layoutReading
+     *
+     * @return State the document, with the text the reflow of the scan pages removed when it is listed
+     */
+    private static function endStateOf(array $layoutReading): array
+    {
         $end = ['name' => WordsJsonFormatter::STEP_OF_THE_END, 'words' => StateWords::ofDocument($layoutReading['document'])];
 
         if ($layoutReading['removed'] !== null) {
             $end['removed'] = $layoutReading['removed'];
         }
-        $stages = get_object_vars($profile)['stages'] ?? null;
 
-        if (!is_iterable($stages) || !$layout instanceof PdfLayout || !(new \ReflectionClass(StructureDraft::class))->hasMethod('fromLayout')) {
-            return [[$reading, $end], false];
-        }
-
-        try {
-            return [[$reading, ...StageTrace::run(StructureDraft::fromLayout($layout), $stages), $end], true];
-        } catch (\Throwable) {
-            // A stage that fails when run from outside costs the steps of the stages, not the end-to-end measure.
-            return [[$reading, $end], false];
-        }
+        return $end;
     }
 
     /** @return list<object> the objects of a list property of a state's object, in their order */
