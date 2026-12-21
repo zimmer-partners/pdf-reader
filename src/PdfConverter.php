@@ -19,6 +19,7 @@ use PdfReader\Profile\Profile;
 use PdfReader\Report\ConversionFacts;
 use PdfReader\Report\FallbackCause;
 use PdfReader\Report\ReadingCheck;
+use PdfReader\Report\ReadingReport;
 use PdfReader\Report\ReportSentences;
 use PdfReader\Report\WordCheckOutcome;
 use PdfReader\Structure\DocumentStructurer;
@@ -48,7 +49,9 @@ use PdfReader\Structure\TextReflower;
  * When a reading reporter or a problem reporter is set, every conversion that produced a document is reported at its
  * end (ReadingReport: the path and why, the pages that got the plain text, the words of pdftotext missing from the
  * document, see ReadingCheck); the reading reporter gets the report, the problem reporter its sentences
- * (ReportSentences). The report never changes the document and never fails the conversion.
+ * (ReportSentences). The report never changes the document; a fault of the check, of the report or of the reading
+ * reporter does not fail the conversion (the problem reporter is called as it is, and a check that ran out of memory
+ * would end the process: ReadingCheck skips it when its estimate does not fit).
  *
  * @internal moved from the web view of bs-docs; use PdfReader
  */
@@ -144,8 +147,9 @@ final class PdfConverter
 
     /**
      * Hands the reading report to the reading reporter and its sentences to the problem reporter, when either is set.
-     * The check never changes the document and never fails the conversion: a fault while building the report is
-     * UncheckedCause::CheckFailed.
+     * The check never changes the document: a fault of the check, or of the report built from it, is
+     * UncheckedCause::CheckFailed, and a reading reporter that throws is reported to the problem reporter.
+     * The problem reporter itself is not guarded, as everywhere in the conversion.
      */
     private function reportTheReadingIfAnyoneListens(ConversionFacts $facts, int $pageCount, TimeBudget $budget): void
     {
@@ -153,21 +157,34 @@ final class PdfConverter
             return;
         }
 
+        $outcome = $this->readingCheck->check($facts->plainText, $facts->document->document, $facts->document->removedTexts, $budget->remainingSeconds());
+
         try {
-            $outcome = $this->readingCheck->check($facts->plainText, $facts->document->document, $facts->document->removedTexts, $budget->remainingSeconds() > 0);
             $report = $facts->reportWith($outcome, $pageCount);
         } catch (\Throwable $error) {
             // The report must never cost the document: its fault is reported as a failed check.
             $outcome = WordCheckOutcome::failed($error);
-            $report = $facts->reportWith($outcome, $pageCount);
+            $report = $facts->reportOfAFailedCheck($pageCount);
         }
 
-        if ($this->settings->readingReporter !== null) {
-            ($this->settings->readingReporter)($report);
-        }
+        $this->handToTheReadingReporter($report);
 
         foreach (ReportSentences::of($report, $outcome) as $sentence) {
             $this->report($sentence);
+        }
+    }
+
+    private function handToTheReadingReporter(ReadingReport $report): void
+    {
+        if ($this->settings->readingReporter === null) {
+            return;
+        }
+
+        try {
+            ($this->settings->readingReporter)($report);
+        } catch (\Throwable $error) {
+            // A fault of the project's reporter must not cost the document; the problem reporter hears of it.
+            $this->report(sprintf('The reading reporter failed: %s: %s', $error::class, $error->getMessage()));
         }
     }
 

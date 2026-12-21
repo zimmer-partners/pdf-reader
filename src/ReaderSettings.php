@@ -22,6 +22,8 @@ final readonly class ReaderSettings
      *                                                               document whose search ran out of time is cached as it is, with fewer graphic hints
      * @param int                           $maxPdfBytes             parsePdfFile refuses a larger file
      * @param (\Closure(string): void)|null $problemReporter         gets one message per problem that cost a detail, never a path
+     *                                                               (also the sentences of the reading report); it is called as it
+     *                                                               is: an exception it throws ends the conversion
      * @param (\Closure(): float)|null      $clock                   seconds since the epoch, replaceable in tests
      * @param PopplerLimits                 $popplerLimits           the resource limits of the poppler programs; PdfReader builds its
      *                                                               extractor from them when it gets none
@@ -32,7 +34,9 @@ final readonly class ReaderSettings
      *                                                               document (the path, the pages read from the plain text, the
      *                                                               words of pdftotext missing from the document); never for a
      *                                                               document of the cache. The word check runs only when this or
-     *                                                               the problem reporter is set
+     *                                                               the problem reporter is set. It is called before the document
+     *                                                               is cached; an exception it throws costs not the document, it
+     *                                                               goes to the problem reporter ("The reading reporter failed: ...")
      *
      * @throws InvalidArgumentException when a limit is not positive
      */

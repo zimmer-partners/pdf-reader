@@ -759,6 +759,62 @@ final class PdfConverterTest extends TestCase
         self::assertSame(['The words were not checked: too little memory left (needs about 5 MB).'], $this->problems);
     }
 
+    public function testAFaultOfTheMemoryGuardIsAFailedCheckAndKeepsTheDocument(): void
+    {
+        $layout = $this->motionLayout();
+        $check = new ReadingCheck(memoryInUseInBytes: static fn(): never => throw new \RuntimeException('no memory figure'));
+
+        $document = $this->convert(new FakePdfTextExtractor(rawText: self::FIRST_PAGE_TEXT, layout: $layout), readingCheck: $check);
+
+        self::assertSame(DocumentStructurer::forProfile(Profile::standard())->structure($layout)->toArray(), $document->toArray());
+        self::assertSame(UncheckedCause::CheckFailed, $this->onlyReport()->uncheckedCause);
+        self::assertSame(['The words could not be checked: RuntimeException: no memory figure'], $this->problems);
+    }
+
+    public function testAReportThatCannotBeBuiltIsAFailedCheckWithoutItsFaultyPages(): void
+    {
+        $extractor = new FakePdfTextExtractor(rawText: self::FIRST_PAGE_TEXT . "\f" . self::SCAN_PAGE_TEXT, layout: self::layoutWithAnEmptySecondPage());
+        $converter = new PdfConverter(Profile::standard(), $extractor, $this->settings());
+
+        $document = $converter->convert('pdf bytes', 1, TimeBudget::startingNow(45, fn(): float => $this->now));
+
+        self::assertNotSame([], $document->blocks);
+        $report = $this->onlyReport();
+        self::assertSame(UncheckedCause::CheckFailed, $report->uncheckedCause);
+        self::assertSame([], $report->plainTextPages, 'scan page 2 lies beyond the one page of the PDF');
+        self::assertCount(1, $this->problems);
+        self::assertStringStartsWith('The words could not be checked: InvalidArgumentException: ', $this->problems[0]);
+    }
+
+    public function testAReadingReporterThatThrowsCostsNotTheDocument(): void
+    {
+        $layout = $this->motionLayout();
+        $settings = new ReaderSettings(
+            problemReporter: function (string $message): void {
+                $this->problems[] = $message;
+            },
+            readingReporter: static fn(ReadingReport $report): never => throw new \LogicException('reporter broke'),
+        );
+        $converter = new PdfConverter(Profile::standard(), new FakePdfTextExtractor(rawText: self::FIRST_PAGE_TEXT, layout: $layout), $settings);
+
+        $document = $converter->convert('pdf bytes', 2, TimeBudget::startingNow(45));
+
+        self::assertSame(DocumentStructurer::forProfile(Profile::standard())->structure($layout)->toArray(), $document->toArray());
+        self::assertContains('The reading reporter failed: LogicException: reporter broke', $this->problems);
+    }
+
+    public function testAProblemReporterThatThrowsStillEndsTheConversion(): void
+    {
+        $settings = new ReaderSettings(
+            problemReporter: static fn(string $message): never => throw new \LogicException('problem reporter broke'),
+        );
+        $converter = new PdfConverter(Profile::standard(), new FakePdfTextExtractor(rawText: self::FIRST_PAGE_TEXT . 'Ein Wort mehr', layout: self::layoutWithAnEmptySecondPage()), $settings);
+
+        $this->expectExceptionMessage('problem reporter broke');
+
+        $converter->convert('pdf bytes', 2, TimeBudget::startingNow(45));
+    }
+
     public function testReportsTheLostWordsToTheProblemReporter(): void
     {
         $this->convert(new FakePdfTextExtractor(rawText: self::FIRST_PAGE_TEXT . 'Ein Wort mehr', layout: self::layoutWithAnEmptySecondPage()));

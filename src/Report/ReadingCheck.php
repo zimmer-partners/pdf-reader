@@ -15,24 +15,28 @@ use PdfReader\Document\Document;
  * the corpus tool (DocumentWords, WordAccount): the words of the entries removed rightly are put back first, then the
  * words of each loss reason; what is still missing is lost without a reason.
  *
- * Not final: tools/check-reading-report.php times check() in a subclass.
- *
  * @internal Part of the conversion (the reading report), not part of the public API.
  */
-readonly class ReadingCheck
+final readonly class ReadingCheck
 {
     /**
      * The memory the check needs on top of the conversion, per byte of the plain text and as a base. Measured on the four
      * corpora (2026-12-21, 244 documents, the peak of memory_get_usage() during the check less the use before it): at
-     * most 39 bytes per byte on the documents of Latin script over 100 kB (bl-afp 38.7, bs-budget 37.9), 78 on the
-     * Arabic document of the general corpus; 60 with a base of 4 MB covers every document (the largest rest, 3.6 MB,
-     * is that of the Arabic one) and leaves about half again as much as the large Latin documents need.
+     * most 39 bytes per byte on the documents of Latin script over 100 kB (bl-afp 38.7, bs-budget 37.9), 78 on the one
+     * Arabic document of the general corpus (un-ar). 80 with a base of 4 MB covers every measured document. It is an
+     * estimate from Latin texts and one Arabic text, not a guarantee: a text of other words could need more.
      */
-    public const MEMORY_OF_THE_CHECK_PER_BYTE_OF_PLAIN_TEXT = 60;
+    private const MEMORY_OF_THE_CHECK_PER_BYTE_OF_PLAIN_TEXT = 80;
 
-    public const BASE_MEMORY_OF_THE_CHECK_IN_BYTES = 4 * 1024 * 1024;
+    private const BASE_MEMORY_OF_THE_CHECK_IN_BYTES = 4 * 1024 * 1024;
 
-    private const MAX_EXAMPLES_PER_PAGE = 5;
+    /**
+     * The time the check needs per byte of the plain text, in seconds. Measured on the same 244 documents without
+     * poppler (2026-12-21, on the developer machine): at most 1.1 microseconds per byte on the documents of Latin script
+     * over 50 kB (bl-afp 0.6: 0.79 s for 1.3 MB), 6.4 on the Arabic un-ar (1.33 s for 0.2 MB); 8 leaves a margin above
+     * un-ar. An estimate like the memory one; a slower machine needs more.
+     */
+    private const SECONDS_OF_THE_CHECK_PER_BYTE_OF_PLAIN_TEXT = 8e-6;
 
     private \Closure $isIntlLoaded;
 
@@ -58,8 +62,14 @@ readonly class ReadingCheck
     ) {
         $this->isIntlLoaded = $isIntlLoaded ?? static fn(): bool => extension_loaded('intl');
         $this->accountOfTheWords = $accountOfTheWords ?? WordAccount::of(...);
-        $this->memoryLimitInBytes = $memoryLimitInBytes ?? self::readMemoryLimitInBytes(...);
+        $this->memoryLimitInBytes = $memoryLimitInBytes ?? static fn(): ?int => self::memoryLimitInBytesOf((string) ini_get('memory_limit'));
         $this->memoryInUseInBytes = $memoryInUseInBytes ?? static fn(): int => memory_get_usage(true);
+    }
+
+    /** The seconds the check of this plain text needs, estimated (see SECONDS_OF_THE_CHECK_PER_BYTE_OF_PLAIN_TEXT). */
+    public static function estimateSecondsOfTheCheck(string $plainText): float
+    {
+        return self::SECONDS_OF_THE_CHECK_PER_BYTE_OF_PLAIN_TEXT * strlen($plainText);
     }
 
     /** The memory the check of this plain text needs, estimated (see MEMORY_OF_THE_CHECK_PER_BYTE_OF_PLAIN_TEXT). */
@@ -70,13 +80,37 @@ readonly class ReadingCheck
 
     /**
      * The word check of a finished conversion, or why there is none. The causes in this order: intl missing, the plain
-     * text not read, no time left, too little memory left. Never throws: a fault of the check is UncheckedCause::CheckFailed with the fault, for
-     * the caller to report.
+     * text not read, less time left than the check needs (NoTimeLeft), less memory left than it needs (NotEnoughMemory).
+     * Never throws: a fault of the check or of its guards is UncheckedCause::CheckFailed with the fault, for the caller
+     * to report.
      *
      * @param string|null       $plainText    the text of pdftotext, null when it could not be read
      * @param list<RemovedText> $removedTexts every entry of the conversion
+     * @param float             $secondsLeft  the time left in the budget of the conversion
      */
-    public function check(?string $plainText, Document $document, array $removedTexts, bool $hasTimeLeft): WordCheckOutcome
+    public function check(?string $plainText, Document $document, array $removedTexts, float $secondsLeft): WordCheckOutcome
+    {
+        try {
+            return $this->checkUnlessACauseStandsAgainstIt($plainText, $document, $removedTexts, $secondsLeft);
+        } catch (\Throwable $failure) {
+            // The check must never cost the document: its fault is reported by the caller, the document stays.
+            return WordCheckOutcome::failed($failure);
+        }
+    }
+
+    /** The memory_limit setting of PHP in bytes; null when it is unlimited (-1), 0 (PHP accepts no such limit) or no quantity. */
+    public static function memoryLimitInBytesOf(string $setting): ?int
+    {
+        // A setting that is no quantity reads as 0 with a warning, which the @ keeps out of the conversion's output.
+        $limit = @ini_parse_quantity($setting);
+
+        return $limit > 0 ? $limit : null;
+    }
+
+    /**
+     * @param list<RemovedText> $removedTexts
+     */
+    private function checkUnlessACauseStandsAgainstIt(?string $plainText, Document $document, array $removedTexts, float $secondsLeft): WordCheckOutcome
     {
         if (!($this->isIntlLoaded)()) {
             return WordCheckOutcome::unchecked(UncheckedCause::IntlMissing);
@@ -86,7 +120,7 @@ readonly class ReadingCheck
             return WordCheckOutcome::unchecked(UncheckedCause::PlainTextNotRead);
         }
 
-        if (!$hasTimeLeft) {
+        if ($secondsLeft <= 0 || $secondsLeft < self::estimateSecondsOfTheCheck($plainText)) {
             return WordCheckOutcome::unchecked(UncheckedCause::NoTimeLeft);
         }
 
@@ -99,12 +133,7 @@ readonly class ReadingCheck
             return WordCheckOutcome::withoutEnoughMemory($neededMemoryInBytes);
         }
 
-        try {
-            return WordCheckOutcome::checked($this->checkTheWords($plainText, $document, $removedTexts));
-        } catch (\Throwable $failure) {
-            // The check must never cost the document: its fault is reported by the caller, the document stays.
-            return WordCheckOutcome::failed($failure);
-        }
+        return WordCheckOutcome::checked($this->checkTheWords($plainText, $document, $removedTexts));
     }
 
     /** A check that runs out of memory ends the process (a fatal error, no exception): it must not start then. */
@@ -113,15 +142,6 @@ readonly class ReadingCheck
         $limit = ($this->memoryLimitInBytes)();
 
         return $limit === null || $limit - ($this->memoryInUseInBytes)() >= $neededMemoryInBytes;
-    }
-
-    /** The `memory_limit` of PHP in bytes, null when it is unlimited (-1) or not a quantity. */
-    private static function readMemoryLimitInBytes(): ?int
-    {
-        // A setting that is no quantity reads as 0 (with a warning, which the @ keeps out of the conversion's output).
-        $limit = @ini_parse_quantity((string) ini_get('memory_limit'));
-
-        return $limit > 0 ? $limit : null;
     }
 
     /**
@@ -203,6 +223,6 @@ readonly class ReadingCheck
         // strcmp, not <=>: words of digits are int keys, and <=> on mixed numeric texts is no order.
         uksort($countByWord, static fn(int|string $a, int|string $b): int => $countByWord[$b] <=> $countByWord[$a] ?: strcmp((string) $a, (string) $b));
 
-        return array_map(strval(...), array_slice(array_keys(array_filter($countByWord, static fn(int $count): bool => $count > 0)), 0, self::MAX_EXAMPLES_PER_PAGE));
+        return array_map(strval(...), array_slice(array_keys(array_filter($countByWord, static fn(int $count): bool => $count > 0)), 0, PageLoss::MAX_EXAMPLES));
     }
 }

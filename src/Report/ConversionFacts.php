@@ -49,6 +49,21 @@ final readonly class ConversionFacts
     {
         $plainTextPages = $this->path === ReadingPath::PlainText ? range(1, max(1, $pageCount)) : $this->plainTextPages;
 
-        return new ReadingReport($this->path, $this->fallbackCause, $pageCount, $plainTextPages, $outcome->wordCheck, $outcome->uncheckedCause);
+        return new ReadingReport($this->path, $this->fallbackCause, max(1, $pageCount), $plainTextPages, $outcome->wordCheck, $outcome->uncheckedCause);
+    }
+
+    /**
+     * The report of a check whose report could not be built: no word check and on the layout path no plain text pages
+     * (they may be the fault, a scan page beyond the page count). Cannot throw: the path and the fallback cause agree by
+     * the factories of these facts, the page count is at least 1 and the plain path names every page.
+     *
+     * @param int $pageCount the pages of the PDF
+     */
+    public function reportOfAFailedCheck(int $pageCount): ReadingReport
+    {
+        $pageCount = max(1, $pageCount);
+        $plainTextPages = $this->path === ReadingPath::PlainText ? range(1, $pageCount) : [];
+
+        return new ReadingReport($this->path, $this->fallbackCause, $pageCount, $plainTextPages, null, UncheckedCause::CheckFailed);
     }
 }

@@ -139,6 +139,18 @@ final class PdfReaderTest extends TestCase
         self::assertSame(ReadingPath::Layout, $reports[0]->path);
     }
 
+    public function testCachesTheDocumentWhenTheReadingReporterThrows(): void
+    {
+        $cache = new ArrayParseCache();
+        $settings = new ReaderSettings(readingReporter: static fn(ReadingReport $report): never => throw new \LogicException('reporter broke'));
+
+        $document = (new PdfReader(Profile::standard(), $settings, $cache, $this->extractor()))->parsePdf(self::PDF);
+        $opened = (new PdfReader(Profile::standard(), new ReaderSettings(), $cache, $this->extractor()))->openPdf(self::PDF);
+
+        self::assertTrue($opened->isCached());
+        self::assertSame($document->toArray(), $opened->parseDocument()->toArray());
+    }
+
     public function testGivesNoReportForADocumentOfTheCache(): void
     {
         $cache = new ArrayParseCache();

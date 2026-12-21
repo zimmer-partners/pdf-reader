@@ -10,7 +10,7 @@ declare(strict_types=1);
  *   - the path (layout or plain text; a document without text gives no report),
  *   - words, found (found + joined + split of the words file), removed rightly (onPurpose), lost with reason by reason
  *     (lossWithReason), lost without reason (lost) and the lost words without reason by page (lostCountByPage).
- * It prints one line per difference and a summary `<n> documents, <m> differ`, then the time of ReadingCheck::check()
+ * It prints one line per difference and a summary `<n> documents, <m> differ`, then the time of ReadingCheck::check() and the report
  * per document (median, 95th percentile, maximum) and its share of the conversion. The recorded extractor reads files,
  * so the conversion time here holds no poppler time (meta.json does not record it): the share is of the conversion
  * without poppler.
@@ -24,7 +24,6 @@ use PdfReader\Corpus\CorpusStore;
 use PdfReader\Corpus\RecordedPdfTextExtractor;
 use PdfReader\Corpus\WordScore;
 use PdfReader\Corpus\WordsJsonFormatter;
-use PdfReader\Document\Document;
 use PdfReader\Exception\NoTextException;
 use PdfReader\PdfConverter;
 use PdfReader\Poppler\TimeBudget;
@@ -33,7 +32,6 @@ use PdfReader\ReaderSettings;
 use PdfReader\Report\ReadingCheck;
 use PdfReader\Report\ReadingPath;
 use PdfReader\Report\ReadingReport;
-use PdfReader\Report\WordCheckOutcome;
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -55,21 +53,13 @@ if (count($arguments) !== 3 || !is_dir($arguments[1]) || !is_dir($arguments[2]))
 $store = new CorpusStore(rtrim($storeRoot, '/'));
 $profile = Profile::standard();
 $lastCheck = new TimeOfTheLastCheck();
-$timedCheck = new readonly class ($lastCheck) extends ReadingCheck {
-    public function __construct(private TimeOfTheLastCheck $lastCheck)
-    {
-        parent::__construct();
-    }
+// The check starts with its question for intl and ends right before the reading reporter gets the report (only the
+// building of the report lies between), so these two seams time it without a subclass.
+$timedCheck = new ReadingCheck(isIntlLoaded: static function () use ($lastCheck): bool {
+    $lastCheck->start();
 
-    public function check(?string $plainText, Document $document, array $removedTexts, bool $hasTimeLeft): WordCheckOutcome
-    {
-        $start = hrtime(true);
-        $outcome = parent::check($plainText, $document, $removedTexts, $hasTimeLeft);
-        $this->lastCheck->record((hrtime(true) - $start) / NANOSECONDS_PER_SECOND);
-
-        return $outcome;
-    }
-};
+    return extension_loaded('intl');
+});
 
 $checked = 0;
 $differing = 0;
@@ -91,7 +81,8 @@ foreach ($store->recordedIds() as $id) {
     }
 
     $reports = [];
-    $settings = new ReaderSettings(readingReporter: static function (ReadingReport $report) use (&$reports): void {
+    $settings = new ReaderSettings(readingReporter: static function (ReadingReport $report) use (&$reports, $lastCheck): void {
+        $lastCheck->stop();
         $reports[] = $report;
     });
     $extractor = new RecordedPdfTextExtractor($store, $id, $profile->conventions);
@@ -237,9 +228,19 @@ final class TimeOfTheLastCheck
 {
     private ?float $seconds = null;
 
-    public function record(float $seconds): void
+    private ?int $startedAt = null;
+
+    public function start(): void
     {
-        $this->seconds = $seconds;
+        $this->startedAt = hrtime(true);
+    }
+
+    public function stop(): void
+    {
+        if ($this->startedAt !== null) {
+            $this->seconds = (hrtime(true) - $this->startedAt) / NANOSECONDS_PER_SECOND;
+            $this->startedAt = null;
+        }
     }
 
     /** The seconds of the check since the last call; null when no check ran. */
