@@ -386,3 +386,54 @@ The check never changes the document and never throws out of `convert()` (wrap t
 ## Result
 
 (Filled in during execution: Task 3 step 6, Task 8 step 5.)
+
+### Task 3: the words counted page by page (2026-12-21)
+
+The reading did not change: `php bin/corpus run develop HEAD` reports 0 changed documents on the library corpus (8),
+bs-docs (166), the general corpus (65) and the private samples (5), guardrails ok. Since the worker computes the words
+file of every git state with the counting of the running checkout, "before" was computed with the worker of `develop`
+(a628d3b) itself over the same stores (snapshot `develop-oldcount`), "after" is HEAD 984b3c1.
+
+Deviation from the rule of Task 2: steps 1 and 2 as written (own page first, then page before, then page after, each
+page in turn) cost the general corpus 3827 words against the whole-document comparison (lost 17284 -> 21111; ff-fr
+alone 18 -> 673, us-b 0 -> 517, ff-it 85 -> 550, ff-de 85 -> 501). Read on ff-fr: a paragraph that starts on page 213
+holds the words of page 214; page 214 took the words that the paragraph starting on it holds for page 215, so page
+215 found nothing on page 214 while the words of page 214 stood open on page 213. Taking the page before first instead
+(a maximum matching) moved every shortage to the last page of the document (oj-1995-dir46-eng lost its "of" and "the"
+on page 25, and the words glued to them on page 3, "freedomsof", were no longer joined). `NearPageMatching` (new,
+`@internal`) matches each word by dynamic programming over the pages: as many words as the neighbouring pages allow,
+among those the fewest on a neighbour (so a shortage stays on its page). On ff-fr page 96 the "préposé" stood four
+pages back (each page between held its own one in the block of the page before), so no bound on the length of such
+a chain was kept (a bound of two steps left general at 18689, of four at 18012, none at 17904).
+
+Totals (before -> after):
+
+| corpus | words | found | joined | split | removed rightly | lost with reason | lost without reason |
+|---|---|---|---|---|---|---|---|
+| library (8) | 398127 | 390071 -> 390031 | 369 -> 379 | 273 -> 286 | 4854 -> 4729 | 2164 -> 2293 | 396 -> 409 |
+| bs-docs (166) | 454729 | 439053 -> 438984 | 556 -> 570 | 276 -> 296 | 11629 -> 11635 | 2615 -> 2632 | 600 -> 612 |
+| general (65) | 1269839 | 1229203 -> 1228830 | 2189 -> 1914 | 2236 -> 2280 | 16099 -> 16082 | 2828 -> 2829 | 17284 -> 17904 |
+| private (5) | 11809 | 11173 -> 11172 | 86 -> 88 | 3 -> 3 | 41 -> 41 | 498 -> 505 | 8 -> 0 |
+
+Removed rightly and lost with reason move against each other in the library (bl-afp 1056 -> 950 and 1765 -> 1861):
+the words of an entry are put back on their page now, so a rightful entry no longer accounts for a loss elsewhere in
+the document, and the loss entry of that page takes it.
+
+The ten documents with the largest change of `lost` (without reason):
+
+| document | lost | why |
+|---|---|---|
+| un-ar (general) | 15868 -> 16298 | Arabic: pdftotext and the layout cut the words into different pieces; the pieces reconciled with pieces anywhere in the document before, now only on the neighbouring pages (chance matches, the document is out of scope) |
+| oj-gdpr-deu (general) | 119 -> 177 | letter pieces of words ("Absch", "nbe", "Lö") of pages 39 to 47 reconciled with pieces of other pages before |
+| de-skript-ulm (general) | 324 -> 374 | decomposed umlauts ("f" + "ur" of "für") and formula letters ("x2", "q", "0") now reconcile only on their own and the neighbouring pages; on some pages fewer are lost, on others more (page 41: 14 "f") |
+| oj-gdpr-eng (general) | 91 -> 126 | as oj-gdpr-deu: letter pieces ("Sec", "ti", "on") of pages 39 to 53 |
+| us-b (general) | 0 -> 35 | a paragraph of the line-numbered bill text starts on page 89 and runs over two page breaks; its words of page 91 are two pages away (block far from its page; also `au4`, `Sec8`: footnote-like line numbers glued to words, matched by chance before) |
+| 25.2044.01 (bs-docs) | 14 -> 35 | the caption "Abb. 6" of page 13 is glued into a paragraph that starts on page 11 (captions of pages 12 and 13 joined to it): two pages away |
+| bl-afp-2027-2030 (library) | 40 -> 52 | header markers "2" of the ruled grids of pages 402 to 410 and a few glued words ("Aufgabenund") no longer find a twin elsewhere; "Eigenkapital" of pages 402 to 404 is found now |
+| c-eesc-gdpr-deu (general) | 27 -> 15 | better: hyphen pieces ("Anwendungs-" "bereich") reconcile on their page, where before the pieces were taken by chance by other pages |
+| bverfg (general) | 145 -> 154 | pages 1 to 3 (head notes) and 8 lose a few long words that matched twins on other pages before, pages 14 to 41 find a few more; not read further |
+| bt-drs-19-25160 (general) | 22 -> 13 | better: words hyphenated at a page break ("Änderungs-gesetzes") reconcile on the neighbouring page |
+
+Next by size: gav-personalverleih (private) 8 -> 0 (split initial letters "D ie", "efiniert" reconcile on their page).
+No document got clearly worse by a fault of the matcher after `NearPageMatching`; the documents that lose more lose
+words of blocks two or more pages away from their start page or chance matches of pieces.
