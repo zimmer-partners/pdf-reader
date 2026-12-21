@@ -540,3 +540,77 @@ Nine points, none blocking, all closed:
 9. `ReadingCheck::memoryLimitInBytesOf()` is tested for -1, 0, 128M, a byte count and a non-quantity.
 
 Proof: `composer check` green (3210 tests), proof tool 0 differ on 8, 166, 65, 5, `bin/corpus run develop HEAD` 0 changed on all four corpora.
+
+### Open points closed before 4.5.0 (2026-12-21)
+
+On `bugfix/reading-report-open-points`; commits 180342d (long blocks), 9cf5115 (bound of the work), 34bdb1a (refactor).
+
+**Words of a block over two or more page breaks.** Measured first (all four corpora, the real conversion on the
+recorded poppler output): the lost words (without reason) that stand on a page two or more pages after the start page of
+a block that holds them, up to the page of the next block: library 26 words (bs-budget p5 and p7: the paragraph of the
+contents of pages 5 to 7; bvb p13: 10 table numbers that the block of page 11 holds, but its own page used them), bs-docs
+32 (25.2044.01 p13: the caption "Abb. 6" glued into a paragraph of page 11; 26.0720.01 the same bvb table; 26.5190.02 p5
+"Einleitende Bemerkungen"), general 16 (us-b p91, a bill paragraph from page 89), private 0. Blocks that run over two or
+more page breaks: 13, 9, 10 and 1; every word found stood exactly two pages after the start; the longer ones (3 pages:
+bs-fkom p70, 26.0939.01 p16; 6: 26.5190.01 p48; 7: gav-personalverleih p29) are followed by pages without text of the
+layout (images, maps, rotated tables).
+
+Built: `DocumentWords::ofDocument()` gives the bag the words of its long blocks (`WordBag::wordsOfLongBlocks()`, start
+page => page of the next block => word => count; `mergedWith()` keeps them, so the account keeps them when it puts words
+back). The next block is the next in reading order that has a page and is no footnote and no hint (the hint inserter
+puts a hint after the first block of the next page; scan page blocks stand in page order). The last block and a block
+whose next block stands on an earlier page get none. `PageWordMatching` has a step 5 after the reshaped words: a whole
+word still missing on page n is taken from the words of a long block that start on page n-2 down to
+n-`MAX_PAGES_A_BLOCK_RUNS_ON` (3) and run on at least to page n, as often as the block holds it and as it is still open
+on the start page. Only words that are lost otherwise are taken, and nothing another step used, so no word can be lost
+that was not lost before. The bound 3: every measured case is 2; 3 allows a paragraph over three page breaks and keeps a
+contents list or a paragraph glued over many pages from taking words of pages far away. No public field: the span is
+derived inside the count, so the conversion and the corpus tool count the same.
+
+Words before (HEAD-d189122) -> after (HEAD-9cf5115; HEAD-34bdb1a has byte-identical words files):
+
+| corpus | words | found + joined + split | removed rightly | lost with reason | lost without reason |
+|---|---|---|---|---|---|
+| library (8) | 398127 | 390695 -> 390710 | 4729 -> 4730 | 2293 | 410 -> 394 |
+| bs-docs (166) | 454729 | 439845 -> 439867 | 11634 | 2632 | 618 -> 596 |
+| general (65) | 1269839 | 1232975 -> 1232991 | 16080 | 2829 | 17955 -> 17939 |
+| private (5) | 11809 | 11263 | 41 | 505 | 0 |
+
+Every document that changed (four of 244, no other number changed, no page lost a word more):
+
+| document | lost | why |
+|---|---|---|
+| 25.2044.01 (bs-docs) | 35 -> 15 | p13 -20: the caption "Abb. 6" glued into the paragraph that starts on page 11 |
+| bs-budget-2027 (library) | 174 -> 158 | p7 -15, p5 -1: the contents of pages 5 to 7 read as one paragraph of page 5 (and its title of page 3); one word more is removed rightly, as the found word frees a rightful one |
+| us-b (general) | 38 -> 22 | p91 -16: the last page of the bill paragraph that starts on page 89 |
+| 26.5190.02 (bs-docs) | 2 -> 0 | p5 -2: "Einleitende Bemerkungen" in the block that starts on page 3 |
+
+The bvb table numbers of page 13 (26.0720.01 and its library copy) stay lost: the block of page 11 holds them, but those
+words of page 11 are matched on their own page.
+
+**Bound of the work of one word.** Measured (every word of every comparison of the check, the four corpora): the dynamic
+programming of `NearPageMatching` takes at most 99 009 steps for one word (general; library 22 737, bs-docs 2 367,
+private 83; a step is a pair of flows into and out of a page, summed over the pages), about 10 ms. The alternating case
+(300 on each of 1000 pages, short in the result on the odd pages and in pdftotext on the even ones) takes about 90
+million, 9 s. `MAX_STEPS_OF_A_WORD` is 200 000 (twice the largest measured). Above it the word is matched in one pass:
+each page on itself first, then what is left over the break to the next page as far as that page holds a surplus of the
+other state (so its own matches are never cut); every word is counted once (`found + missing` and `found + open` are the
+two counts), it may find fewer on neighbours, never more. The count of the steps needs no flow lists. Tests: the
+differential test against `UnguardedNearPageMatching` (20 000 random cases, all below the bound by construction, which
+the test asserts) still passes; the alternating case of 1000 pages x 300 takes under 2 s (measured 0.00 s) and finds
+every word; an alternating case of 30 pages x 120 above the bound finds as many as the full dynamic programming; on 20
+random cases of 60 pages up to 200 every word is counted once and the fallback never finds more.
+
+Proof: `composer check` green (3226 tests). `php bin/corpus run develop HEAD` at 9cf5115 and again at 34bdb1a: 0 changed
+of 8, 166, 65, 5, guardrails ok. `php -d memory_limit=4G tools/check-reading-report.php <store>
+<store>/snapshots/HEAD-34bdb1a`:
+
+| corpus | documents | differ | check: median | 95th percentile | maximum | share without poppler: median / 95th / max |
+|---|---|---|---|---|---|---|
+| library | 8 | 0 | 0.048 s | 0.876 s | 0.876 s (bl-afp) | 7.3 % / 22.0 % / 22.0 % |
+| bs-docs | 166 | 0 | 0.004 s | 0.048 s | 0.085 s (26.5190.01) | 6.8 % / 13.1 % / 70.1 % |
+| general | 65 | 0 | 0.015 s | 0.368 s | 1.393 s (un-ar) | 8.3 % / 55.5 % / 71.9 % |
+| private | 5 | 0 | 0.003 s | 0.036 s | 0.036 s (gav-personalverleih) | 24.6 % / 46.7 % / 46.7 % |
+
+The times are a little above those of Task 8 (bl-afp 0.78 s, un-ar 1.34 s); the same tool on the code before these
+commits gave bl-afp 0.93 s on the same machine in the same hour, so the difference is the machine, not the change.
