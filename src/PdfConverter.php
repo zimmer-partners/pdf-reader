@@ -40,6 +40,10 @@ use PdfReader\Structure\TextReflower;
  */
 final class PdfConverter
 {
+    /**
+     * The least text of a document, in characters without white space. ScanPages takes the same amount as the least
+     * text of a scan page (MIN_CHARACTERS_OF_THE_PLAIN_TEXT): change both together.
+     */
     private const MIN_TEXT_CHARACTERS = 20;
 
     private readonly DocumentStructurer $structurer;

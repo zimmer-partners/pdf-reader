@@ -25,7 +25,10 @@ use PdfReader\Layout\PdfLayout;
  */
 final readonly class ScanPages
 {
-    /** The least text of a page that can be a scan page: the least text of a document (PdfConverter). */
+    /**
+     * The least text of a page that can be a scan page, in characters without white space: the same amount as the
+     * least text of a document in PdfConverter (MIN_TEXT_CHARACTERS, 20).
+     */
     private const MIN_CHARACTERS_OF_THE_PLAIN_TEXT = 20;
 
     /** Below this share of the characters of pdftotext in the layout, the layout did not read the page. */

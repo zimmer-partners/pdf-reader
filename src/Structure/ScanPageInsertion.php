@@ -16,6 +16,14 @@ use PdfReader\Document\TextBlock;
  * later page; when there is none, after the last block that is no footnote (footnotes stay at the end). Blocks without
  * a page are passed over in the search for the place. The title of the document stays.
  *
+ * The blocks of the scan pages get the spans of the plain text path (InlineSpanBuilder): no page reference links, as on
+ * the plain path. Vector regions of scan pages are kept in the layout (PdfLayout::withoutTheContentOfPages), so a
+ * graphic hint of a scan page is possible.
+ *
+ * The structurer does not know that the scan pages were emptied: a paragraph of the layout that has no sentence end
+ * before a run of scan pages may be continued on the page after the run, and the scan blocks then stand after the
+ * whole paragraph. Neither corpus has such a case (every run in them stands after a sentence end or at the end).
+ *
  * @internal Part of the conversion, not part of the public API.
  */
 final readonly class ScanPageInsertion
