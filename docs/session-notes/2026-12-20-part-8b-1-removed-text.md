@@ -29,7 +29,7 @@ Faults, not fixed (no entry, a stage loses text it should keep):
 - bverfg p1, p2 (about 160 words, reading): bold text drawn twice in pieces cut at different places; neither `findLayerBelow` nor `DoubledText` applies, the pieces are glued ("LLeitsätze").
 - de-skript-ulm (323, reading): umlauts as separate fragments ("f¨" + "ur"), formula subscripts.
 - bs-docs 26.0939.01 p17, p18 (101, reading): map labels cut into pieces.
-- `TextReflower::paragraphsOfPage` drops a marker-only line ("1.", "a)", "–") at the end of a page or before another marker-only line (found by a fuzz of the review; private rahmenvereinbarung p2 "5.").
+- `TextReflower::paragraphsOfPage` drops a marker-only line ("1.", "a)", "–") at the end of a page or before another marker-only line (found by a fuzz of the review; private rahmenvereinbarung p2 "5."). Fixed 2026-12-21 on `bugfix/plain-path-marker-lines`.
 - bs-docs 25.1737.01 p3: clause paragraphs read as headings, so their raised clause numbers are stripped as markers (listed as loss).
 
 Blur of the measure:
