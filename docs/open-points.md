@@ -87,6 +87,7 @@ Content: report §7.1 row 15.
 - Footnote markers of the forms "1)" (24.1692.01) and "(¹)" (EU Official Journal) are not read. (source: report §7.4, §4.10)
 - Words are lost in `ParagraphBuilder` at hyphenated line ends: library 117, bs-docs 82, bgbl-2020-jstg 186, ff-de 205. Headings that end in a hyphen: 41 general, 43 bs-docs. (source: `2026-12-20-part-8a-word-measure.md`)
 - 25.1737.01 p3: clause paragraphs are read as headings, so their raised clause numbers are stripped as markers and listed as lost. (source: `2026-12-20-part-8b-1-removed-text.md`)
+- bs-budget PDF p18, p22, p23 (the placed tables "Abweichungen ..."): the bold title and the smaller unit line "In Mio. Franken belastend entlastend" below it are mostly one paragraph (on p18 they were apart only while the printer's slug of 9 px set the body size of the page, removed 2026-12-21). (source: fix of the printer's slug, 2026-12-21)
 
 ## Part 16: Headings and table of contents
 
