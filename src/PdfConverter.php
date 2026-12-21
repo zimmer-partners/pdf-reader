@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader;
 
+use PdfReader\Completeness\ScanPages;
 use PdfReader\Document\Document;
 use PdfReader\Document\TextBlock;
 use PdfReader\Exception\NoTextException;
@@ -16,6 +17,7 @@ use PdfReader\Poppler\TimeBudget;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
 use PdfReader\Structure\InlineSpanBuilder;
+use PdfReader\Structure\ScanPageInsertion;
 use PdfReader\Structure\TextReflower;
 
 /**
@@ -23,6 +25,11 @@ use PdfReader\Structure\TextReflower;
  * lists, paragraphs, figure hints); when the layout cannot be read or structured, or holds too little text, the plain
  * text is extracted and reflowed instead. Without the list of images the document has no figure hints, without the
  * vector graphics no graphic hints.
+ *
+ * pdftotext runs in every conversion. A page whose text pdftotext reads and the layout does not (a scan with an
+ * invisible text layer, see ScanPages) is taken out of the layout and gets its reflowed plain text at its place
+ * (ScanPageInsertion); a layout that holds too little text without those pages takes the plain path as a whole. When
+ * the plain text cannot be read beside the layout, the document is built from the layout alone.
  *
  * All poppler steps of one conversion share a time budget: no step gets more than is left, and when nothing is left
  * the conversion fails without starting the next step. The search for vector graphics has a budget of its own (see
@@ -41,6 +48,8 @@ final class PdfConverter
 
     private readonly InlineSpanBuilder $spanBuilder;
 
+    private readonly ScanPageInsertion $scanPageInsertion;
+
     public function __construct(
         Profile $profile,
         private readonly PdfTextExtractor $extractor,
@@ -49,6 +58,7 @@ final class PdfConverter
         $this->structurer = DocumentStructurer::forProfile($profile);
         $this->reflower = new TextReflower(conventions: $profile->conventions);
         $this->spanBuilder = new InlineSpanBuilder($profile->conventions);
+        $this->scanPageInsertion = new ScanPageInsertion($this->reflower, $this->spanBuilder);
     }
 
     /**
@@ -63,30 +73,30 @@ final class PdfConverter
     public function convert(string $pdf, int $pageCount, TimeBudget $budget, ?\Closure $onIncompleteReading = null): Document
     {
         $budget->ensureTimeLeftFor('reading the layout');
-        $reflowed = $this->structureWithLayout($pdf, $pageCount, $budget, $onIncompleteReading);
+        $layout = $this->readLayout($pdf, $budget, $onIncompleteReading);
 
-        if ($reflowed === null) {
-            $budget->ensureTimeLeftFor('extracting the plain text');
-            $rawText = $this->extractor->extractText($pdf, $budget);
-
-            if (!$this->hasEnoughText($rawText)) {
-                throw new NoTextException();
-            }
-
-            $reflowed = $this->spanBuilder->document($this->reflower->reflow($rawText));
+        if ($layout === null) {
+            return $this->reflowThePlainText($pdf, $budget, null);
         }
 
-        return $reflowed;
+        $plainText = $this->plainTextBesideTheLayout($pdf, $budget);
+        $scanPages = $plainText === null ? ScanPages::none() : ScanPages::find($layout, $plainText);
+        $layout = $layout->withImages($this->imagesOf($pdf, $budget))->withoutTheContentOfPages($scanPages->pdfPages());
+        $document = $this->structure($this->withVectorRegions($layout, $pdf, $pageCount));
+
+        if ($document === null) {
+            return $this->reflowThePlainText($pdf, $budget, $plainText);
+        }
+
+        return $this->withTheScanPages($document, $scanPages);
     }
 
     /**
-     * The document that follows the structure of the PDF, or null when the plain text path has to be used: the layout
-     * could not be read or structured (both reported), or it holds too little text to trust (a scan, which the plain
-     * path then refuses with NoTextException).
+     * The layout of the PDF, or null when it cannot be read (reported; the plain text path has to be used).
      *
      * @param (\Closure(): void)|null $onIncompleteReading
      */
-    private function structureWithLayout(string $pdf, int $pageCount, TimeBudget $budget, ?\Closure $onIncompleteReading): ?Document
+    private function readLayout(string $pdf, TimeBudget $budget, ?\Closure $onIncompleteReading): ?PdfLayout
     {
         try {
             $layout = $this->extractor->extractLayout($pdf, $budget);
@@ -104,15 +114,49 @@ final class PdfConverter
             }
         }
 
-        $layout = $layout->withImages($this->imagesOf($pdf, $budget));
+        return $layout;
+    }
 
-        if ($this->layoutHasEnoughText($layout)) {
-            // If the structuring below throws, the time of this scan is wasted: the plain text has no graphic hints.
-            $layout = $layout->withVectorRegions($this->vectorRegionsOf($pdf, $pageCount));
+    /**
+     * The text of pdftotext beside a layout that could be read, to find the pages whose text layer the layout missed.
+     * When it cannot be read or no time is left for it, the conversion goes on without scan pages; the reason is
+     * reported.
+     */
+    private function plainTextBesideTheLayout(string $pdf, TimeBudget $budget): ?string
+    {
+        try {
+            $budget->ensureTimeLeftFor('extracting the plain text');
+
+            return $this->extractor->extractText($pdf, $budget);
+        } catch (TextExtractionFailedException $error) {
+            $this->report(sprintf('The plain text could not be read, pages whose text layer the layout missed stay empty: %s', $error->getMessage()));
+
+            return null;
+        }
+    }
+
+    /**
+     * The layout with its vector graphics, unless it holds too little text to have any worth a hint.
+     */
+    private function withVectorRegions(PdfLayout $layout, string $pdf, int $pageCount): PdfLayout
+    {
+        if (!$this->layoutHasEnoughText($layout)) {
+            return $layout;
         }
 
+        // If the structuring after this throws, the time of this scan is wasted: the plain text has no graphic hints.
+        return $layout->withVectorRegions($this->vectorRegionsOf($pdf, $pageCount));
+    }
+
+    /**
+     * The document that follows the structure of the PDF, or null when the plain text path has to be used: the layout
+     * could not be structured (reported), or it holds too little text to trust (a scan, which the plain path then
+     * refuses with NoTextException).
+     */
+    private function structure(PdfLayout $layout): ?Document
+    {
         try {
-            $reflowed = $this->structurer->structure($layout);
+            $document = $this->structurer->structure($layout);
         } catch (\Throwable $error) {
             // A fault in one stage must never cost the reader the document: the plain path still works.
             $this->report(sprintf('Structuring failed, using the plain text: %s: %s', $error::class, $error->getMessage()));
@@ -120,9 +164,44 @@ final class PdfConverter
             return null;
         }
 
-        $blockTexts = array_map(static fn(TextBlock $block): string => $block->readableText(), $reflowed->blocks);
+        $blockTexts = array_map(static fn(TextBlock $block): string => $block->readableText(), $document->blocks);
 
-        return $this->hasEnoughText(implode(' ', $blockTexts)) ? $reflowed : null;
+        return $this->hasEnoughText(implode(' ', $blockTexts)) ? $document : null;
+    }
+
+    /**
+     * The structured document with the plain text of its scan pages. A fault there costs only the scan pages, never
+     * the document of the layout; it is reported.
+     */
+    private function withTheScanPages(Document $document, ScanPages $scanPages): Document
+    {
+        try {
+            return $this->scanPageInsertion->insertInto($document, $scanPages)->document;
+        } catch (\Throwable $error) {
+            $this->report(sprintf('The plain text of the scan pages could not be put in, they stay empty: %s: %s', $error::class, $error->getMessage()));
+
+            return $document;
+        }
+    }
+
+    /**
+     * The document reflowed from the plain text: the text read beside the layout, else extracted now.
+     *
+     * @throws TextExtractionFailedException when pdftotext fails or the budget is used up
+     * @throws NoTextException               when the text is too short
+     */
+    private function reflowThePlainText(string $pdf, TimeBudget $budget, ?string $plainText): Document
+    {
+        if ($plainText === null) {
+            $budget->ensureTimeLeftFor('extracting the plain text');
+            $plainText = $this->extractor->extractText($pdf, $budget);
+        }
+
+        if (!$this->hasEnoughText($plainText)) {
+            throw new NoTextException();
+        }
+
+        return $this->spanBuilder->document($this->reflower->reflow($plainText));
     }
 
     /**

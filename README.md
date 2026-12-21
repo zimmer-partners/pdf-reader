@@ -32,7 +32,9 @@ The cache is optional and keyed by the bytes of the PDF and the profile; only a 
 - `PdfReader\Exception\TextExtractionFailedException` when a poppler program fails or the time budget is used up
 - `PdfReader\Exception\PdfFileNotReadableException` (`parsePdfFile` only) when the file is missing, unreadable or larger than `ReaderSettings::$maxPdfBytes`
 
-Problems that only cost a detail (an unreadable layout, a failing image list or vector scan) do not stop the parse; they go to `ReaderSettings::$problemReporter`, one message each, never with a path.
+**Scan pages.** pdftotext runs in every conversion, beside the layout of pdftohtml. A page whose text pdftotext reads and the layout does not (a scan with an invisible text layer: the layout, with the text it removed on purpose, holds less than a tenth of the characters of pdftotext there, and pdftotext at least 20) gets the reflowed plain text of that page at its place: each run of consecutive scan pages is reflowed as one text (a paragraph goes on over a page break of the scan), its blocks stand before the first block of a later page and carry `pdfPage`, but no `printedPage`. A document whose layout holds too little text once those pages are taken out (only stamps beside the scans) takes the plain text path as a whole. When pdftotext fails beside a layout that could be read, the document is built from the layout alone and the problem is reported.
+
+Problems that only cost a detail (an unreadable layout, a failing image list or vector scan, a plain text that cannot be read beside the layout) do not stop the parse; they go to `ReaderSettings::$problemReporter`, one message each, never with a path.
 
 **Limits of the poppler programs.** `ReaderSettings::$popplerLimits` (a `PdfReader\Poppler\PopplerLimits`) holds the time and output limit of each poppler program and the limits of the drawing reader (paths per page, bytes of one path). The defaults are the values of release 1.0.0. A large document (hundreds of pages, a long image list) needs raised limits, for example `new ReaderSettings(popplerLimits: new PopplerLimits(pdftohtmlMaxOutputBytes: 20_000_000))`. The cache key does not contain the limits; readers with different limits should not share a cache directory.
 
@@ -452,7 +454,7 @@ Semantic versioning (from release 1.0.0) covers every class, interface and enum 
 | --- | --- |
 | PHP `^8.4` | language level of the code |
 | PHP extension `mbstring` | text handling of the layout and the heuristics |
-| poppler `pdftotext` | plain text, fallback when the layout cannot be read |
+| poppler `pdftotext` | plain text: the fallback when the layout cannot be read, and the text of scan pages whose text layer the layout misses |
 | poppler `pdfinfo` | page count and size of a document |
 | poppler `pdftohtml` | the layout (lines, positions, font sizes) as XML, the basis of all heuristics |
 | poppler `pdfimages` | position and number of raster images (hints at figures) |
