@@ -348,6 +348,50 @@ final class PageNumberRemoverTest extends TestCase
         self::assertSame(['1 running-header-or-footer Regierungsrat', '2 running-header-or-footer Regierungsrat', '3 running-header-or-footer Regierungsrat'], $this->removedTexts($this->remove($pages)));
     }
 
+    public function testRemovesThePrintersSlugOfAPlacedPageBelowTheFrame(): void
+    {
+        // bs-budget-2027 PDF page 18: a placed InDesign page keeps its slug line, 1230 px down a page of 1262 px.
+        $slug = LayoutBuilder::lineWithRuns([['tabelle_wichtigste_abweichungen_bb_27.indd 2', 16.0, 194.0], ['19.08.2026 14:19:34', 802.0, 877.0]], 1230.0, size: 9.0, height: 12.0);
+        $pages = [[[...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), $slug], new PageNumbers()]];
+
+        $draft = $this->remove($pages);
+
+        self::assertSame(['Fliesstext'], $this->texts($draft));
+        self::assertSame(['1 printers-slug tabelle_wichtigste_abweichungen_bb_27.indd 2 19.08.2026 14:19:34'], $this->removedTexts($draft));
+    }
+
+    public function testRemovesAPrintersSlugAboveTheFrameInOtherFormsOfDateAndTime(): void
+    {
+        $slug = LayoutBuilder::line('Umschlag Budget 2027.qxp 08/19/2026 2:19 PM Page 3', 40.0, size: 9.0, height: 12.0);
+        $pages = [[[$slug, ...LayoutBuilder::bodyLines(['Fliesstext'], 300.0)], new PageNumbers()]];
+
+        self::assertSame(['Fliesstext'], $this->texts($this->remove($pages)));
+    }
+
+    public function testKeepsALineInTheFormOfASlugInsideTheFrame(): void
+    {
+        $line = LayoutBuilder::line('bericht.indd 2 19.08.2026 14:19:34', 300.0);
+        $pages = [[[$line], new PageNumbers()]];
+
+        self::assertSame(['bericht.indd 2 19.08.2026 14:19:34'], $this->texts($this->remove($pages)));
+    }
+
+    public function testKeepsALineBelowTheFrameThatNamesAFileWithoutTheDateAndTimeOfASlug(): void
+    {
+        $line = LayoutBuilder::line('Vorlage: bericht.indd 2', 1230.0, size: 9.0, height: 12.0);
+        $pages = [[[...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), $line], new PageNumbers()]];
+
+        self::assertSame(['Fliesstext', 'Vorlage: bericht.indd 2'], $this->texts($this->remove($pages)));
+    }
+
+    public function testKeepsALineBelowTheFrameWithADateAndTimeButNoFileOfALayoutProgram(): void
+    {
+        $line = LayoutBuilder::line('Stand 19.08.2026 14:19', 1230.0, size: 9.0, height: 12.0);
+        $pages = [[[...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), $line], new PageNumbers()]];
+
+        self::assertSame(['Fliesstext', 'Stand 19.08.2026 14:19'], $this->texts($this->remove($pages)));
+    }
+
     public function testListsNothingWhenNothingIsRemoved(): void
     {
         $pages = [[[...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), $this->bare('7', self::FOOT)], new PageNumbers([], [2], 0)]];

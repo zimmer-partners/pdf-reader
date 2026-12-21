@@ -46,6 +46,11 @@ enum RemovalReason: string
     case FootnoteMarkerOfAHeading = 'footnote-marker-of-a-heading';
     /** A bullet written as a letter (the small "o" of Word): the list item shows its bullet instead. */
     case BulletWrittenAsALetter = 'bullet-written-as-a-letter';
+    /**
+     * The slug a layout program prints beside the trim area of a page (file name, page, date and time of the output),
+     * left on the page by a page placed into it: a mark of the printer, no reading text.
+     */
+    case PrintersSlug = 'printers-slug';
 
     /** Whether a reader misses the text (a loss with a reason) rather than the text not belonging to the reading. */
     public function isLoss(): bool

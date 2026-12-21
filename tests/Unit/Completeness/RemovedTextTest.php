@@ -88,6 +88,7 @@ final class RemovedTextTest extends TestCase
         yield 'document number under the title' => [RemovalReason::DocumentNumberUnderTheTitle, false];
         yield 'footnote marker of a heading' => [RemovalReason::FootnoteMarkerOfAHeading, true];
         yield 'bullet written as a letter' => [RemovalReason::BulletWrittenAsALetter, false];
+        yield 'printers slug' => [RemovalReason::PrintersSlug, false];
     }
 
     #[DataProvider('reasons')]
