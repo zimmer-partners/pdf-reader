@@ -17,7 +17,6 @@ Rules:
 - Run the corpus comparison once on the host with poppler 20.11 before the tag. (source: `2026-12-20-loss-report-design.md` §4, `2026-12-20-part-8b-handover.md` "State after plan 3", report §7.2) decided 2026-12-20
 - On the host, measure the extra time that pdftotext (from plan 2) and the word check add to each conversion. (source: `2026-12-20-part-8b-handover.md` "Decided by the owner" item 3, `2026-12-21-part-8b-3-reading-report.md` "Open") decided 2026-12-21
 - Add the extra time per conversion to the README. Today it gives the cost of the check without poppler, but not the cost of pdftotext. (source: `2026-12-20-loss-report-design.md` §4 item 3)
-- Look at the HTML of changed pages in a browser: bl-afp p40, bs-budget p14 and the contents box of the BVD chapter (bs-budget p96). Several releases went out without this. (source: report §7.4 "beim nächsten Release", `2026-12-18-open-faults.md`)
 
 ## Group D (care of the corpus tool)
 
@@ -85,6 +84,8 @@ Content: report §7.1 row 13.
 
 Content: report §7.1 row 14.
 
+- bs-budget printed p13: the running header "1.2 Zusammenfassung 13" stays as a paragraph at the page top. (source: browser look before 4.5.0, 2026-12-21)
+- bs-budget printed p16: the printer's slug "tabelle_wichtigste_abweichungen_bb_27.indd 2 19.08.2026 14:19:34" is a paragraph below the table. (source: browser look before 4.5.0, 2026-12-21)
 - Lines repeated at the page top are still counted: 741 in the general corpus (jorf-20230930-p000 224, rfc9110 171, bt-drs-19-25160 159, bgbl-2020-jstg 105). (source: `2026-12-20-part-8a-word-measure.md`)
 
 ## Part 15: Text flow
@@ -112,6 +113,7 @@ Content: report §7.1 row 17.
 Content: report §7.1 row 18.
 
 - Before the design, prove the suspected cause: the column analysis expects columns that run over most of the page. (source: report §7.1, §9)
+- bs-budget printed p14: the margin note "WEITERHIN HOHES INVESTITIONSNIVEAU" stays woven into the paragraph below the chart ("WEITERHIN HOHES Im Jahr 2027 ... Investitionsniveau INVESTITIONSNIVEAU ist"). (source: browser look before 4.5.0, 2026-12-21)
 - Left margin notes on a page where every note has only one line stay woven into the text (bs-budget). (source: report §7.4, `2026-12-18-open-faults.md`)
 - Chart axes and labels become paragraphs: bl-afp charts before p100 ("100 90 95 83 ..."), and the lower chart of p34 as a table. (source: report §7.4, `2026-12-18-open-faults.md`)
 - bs-budget p22: a waterfall chart stays one table with empty columns. (source: `2026-12-18-open-faults.md`, report §7.4 "charts as tables")
