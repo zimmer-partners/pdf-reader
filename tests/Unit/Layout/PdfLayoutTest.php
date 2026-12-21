@@ -6,6 +6,7 @@ namespace PdfReader\Tests\Unit\Layout;
 
 use PdfReader\Completeness\RemovalReason;
 use PdfReader\Completeness\RemovedText;
+use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutPage;
 use PdfReader\Layout\PageNumberingScheme;
 use PdfReader\Layout\PdfImage;
@@ -107,5 +108,78 @@ final class PdfLayoutTest extends TestCase
         $layout = new PdfLayout([new LayoutPage(800.0, [], 600.0)], removedTexts: $removed);
 
         self::assertSame($removed, $layout->withImages([])->withVectorRegions([])->removedTexts);
+    }
+
+    public function testTakesTheLinesOfTheGivenPagesOut(): void
+    {
+        $layout = self::layoutOfTwoPages()->withoutTheContentOfPages([2]);
+
+        self::assertCount(1, $layout->pages[0]->lines);
+        self::assertSame([], $layout->pages[1]->lines);
+    }
+
+    public function testKeepsThePagesAndTheirSizes(): void
+    {
+        $layout = self::layoutOfTwoPages()->withoutTheContentOfPages([2]);
+
+        self::assertCount(2, $layout->pages);
+        self::assertSame(1262.0, $layout->pages[1]->height);
+        self::assertSame(892.0, $layout->pages[1]->width);
+    }
+
+    public function testTakesTheImagesOfTheGivenPagesOut(): void
+    {
+        $layout = self::layoutOfTwoPages()->withoutTheContentOfPages([2]);
+
+        self::assertSame([1], array_map(static fn(PdfImage $image): int => $image->page, $layout->images));
+    }
+
+    public function testEmptiesTheColumnRegionsOfTheGivenPages(): void
+    {
+        $original = self::layoutOfTwoPages();
+        $layout = $original->withoutTheContentOfPages([2]);
+
+        self::assertSame($original->columnRegions[0], $layout->columnRegions[0]);
+        self::assertSame([], $layout->columnRegions[1]);
+    }
+
+    public function testTakesTheRemovedTextsOfTheGivenPagesOut(): void
+    {
+        $layout = self::layoutOfTwoPages()->withoutTheContentOfPages([2]);
+
+        self::assertSame([1], array_map(static fn(RemovedText $removed): int => $removed->pdfPage, $layout->removedTexts));
+    }
+
+    public function testKeepsTheVectorRegionsAndTheOtherFindings(): void
+    {
+        $original = self::layoutOfTwoPages();
+        $layout = $original->withoutTheContentOfPages([2]);
+
+        self::assertSame($original->vectorRegions, $layout->vectorRegions);
+        self::assertSame($original->pageNumberingScheme, $layout->pageNumberingScheme);
+        self::assertSame($original->textFrames, $layout->textFrames);
+    }
+
+    public function testGivesTheSameLayoutForNoPages(): void
+    {
+        $layout = self::layoutOfTwoPages();
+
+        self::assertSame($layout, $layout->withoutTheContentOfPages([]));
+    }
+
+    private static function layoutOfTwoPages(): PdfLayout
+    {
+        $line = static fn(string $text): LayoutLine => new LayoutLine($text, 10.0, false, 100.0, 50.0, 500.0, 12.0);
+        $region = static fn(): Region => new Region(100.0, 200.0, [['left' => 10.0, 'right' => 90.0]], RegionKind::Single, 0, 1);
+
+        return new PdfLayout(
+            [new LayoutPage(1262.0, [$line('Text der ersten Seite')], 892.0), new LayoutPage(1262.0, [$line('Annexe 1')], 892.0)],
+            images: [new PdfImage(1, 600, 400, 150, 150, 65), new PdfImage(2, 2480, 3508, 300, 300, 66)],
+            vectorRegions: [new VectorRegion(1, 445.0, 165.0, 804.0, 682.0, 20, 1262.0)],
+            pageNumberingScheme: new PageNumberingScheme([], []),
+            textFrames: TextFrames::ofPages([]),
+            columnRegions: [[$region()], [$region()]],
+            removedTexts: [new RemovedText(1, 'Seite 1', RemovalReason::PageNumber), new RemovedText(2, 'Seite 2', RemovalReason::PageNumber)],
+        );
     }
 }

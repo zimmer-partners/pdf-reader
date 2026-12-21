@@ -66,4 +66,37 @@ final readonly class PdfLayout
 
         return new self($this->pages, $this->outline, $this->images, $matching, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->ruledLinesShortfall, $this->removedTexts);
     }
+
+    /**
+     * The same layout with nothing on the given pages: no lines, no images, no column regions and no entries of the list
+     * of removed text there. The pages themselves stay (with their size), so page indexes do not move. Used for scan
+     * pages, whose text comes from pdftotext instead; the image of a scan page is the page itself, so it gives no hint.
+     * Vector regions, outline, page numbering scheme, text frames and the rules shortfall stay.
+     *
+     * @param list<int> $pdfPages from 1
+     *
+     * @internal
+     */
+    public function withoutTheContentOfPages(array $pdfPages): self
+    {
+        if ($pdfPages === []) {
+            return $this;
+        }
+
+        $isEmptied = static fn(int $pdfPage): bool => in_array($pdfPage, $pdfPages, true);
+        $pages = array_map(
+            static fn(LayoutPage $page, int $pageIndex): LayoutPage => $isEmptied($pageIndex + 1) ? new LayoutPage($page->height, [], $page->width) : $page,
+            $this->pages,
+            array_keys($this->pages),
+        );
+        $columnRegions = array_map(
+            static fn(array $regions, int $pageIndex): array => $isEmptied($pageIndex + 1) ? [] : $regions,
+            $this->columnRegions,
+            array_keys($this->columnRegions),
+        );
+        $images = array_values(array_filter($this->images, static fn(PdfImage $image): bool => !$isEmptied($image->page)));
+        $removedTexts = array_values(array_filter($this->removedTexts, static fn(RemovedText $removed): bool => !$isEmptied($removed->pdfPage)));
+
+        return new self($pages, $this->outline, $images, $this->vectorRegions, $this->pageNumberingScheme, $this->textFrames, $columnRegions, $this->ruledLinesShortfall, $removedTexts);
+    }
 }
