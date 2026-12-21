@@ -40,6 +40,52 @@ Problems that only cost a detail (an unreadable layout, a failing image list or 
 
 **Two steps.** `openPdf($bytes)` looks the PDF up in the cache and otherwise counts its pages (and refuses a PDF that is too long); it returns an `OpenedPdf` with `isCached()` and `pageCount`. `parseDocument()` on it converts. Use this when a page has to be sent between the two, for example a frame with a loading hint while a large document is converted. The time budget of the conversion starts in `openPdf`.
 
+## Reading report
+
+Every conversion can say what it did not deliver as its layout would. Set `ReaderSettings::$readingReporter` (a `\Closure(ReadingReport): void`, the last constructor parameter) and it gets a `PdfReader\Report\ReadingReport` once per conversion that produced a document:
+
+```php
+use PdfReader\Report\ReadingPath;
+use PdfReader\Report\ReadingReport;
+
+$settings = new ReaderSettings(readingReporter: static function (ReadingReport $report): void {
+    if ($report->path === ReadingPath::PlainText) {
+        // the whole document was read from the plain text, $report->fallbackCause says why
+    }
+    $lostShare = $report->wordCheck === null ? null : $report->wordCheck->lost() / max(1, $report->wordCheck->words);
+});
+```
+
+- `path` (`ReadingPath::Layout` or `PlainText`) and `fallbackCause` (`FallbackCause`: `LayoutNotRead`, `StructuringFailed`, or `TooLittleTextInTheLayout`, which is a scan whose text layer pdftohtml does not see, also a layout that holds too little text once its scan pages are taken out). A document read from the plain text has paragraphs and a guess at headings and lists, but no tables and no footnotes.
+- `pageCount` and `plainTextPages`: the PDF pages (from 1) whose text came from pdftotext, the scan pages on the layout path (see "Scan pages" above), every page on the plain path; `pathOfPage($pdfPage)` tells it for one page.
+- `wordCheck` (`WordCheck`) or `uncheckedCause` (`UncheckedCause`), never both: the words of pdftotext counted against the document page by page. `words` of pdftotext; `found` in the document (also where it joins two words into one or splits one); `removedRightly`, the words of text that does not belong to the reading text; `lostWithReason` by reason and `lostWithoutReason`; `lost()` is both; `pagesWithLoss` lists every page with a lost word (`PageLoss`: `pdfPage`, `lostWithoutReason`, `lostWithReason` by reason, up to five `examples` of the words lost without a reason, the most frequent first). `words = found + removedRightly + lost()`.
+
+The reasons of the list of removed text (the keys of `lostWithReason`; the rightful ones only count in `removedRightly`):
+
+| Reason | Kind | Text |
+| --- | --- | --- |
+| `drawn-twice` | rightly | the second copy of a text drawn twice on the same spot (a shadow, a heavier look) |
+| `written-twice` | rightly | a text whose characters were written twice ("ZZwwiisscchheenn"), read once |
+| `outside-the-page` | rightly | text that lies outside the page |
+| `tab-cut-by-the-page-edge` | rightly | a chapter tab that the right edge of the page cuts off |
+| `page-number` | rightly | a page number |
+| `running-header-or-footer` | rightly | a running header or footer |
+| `contents-page-number` | rightly | the page number behind an entry of a printed table of contents |
+| `document-number-under-the-title` | rightly | the number of the document under its title |
+| `bullet-written-as-a-letter` | rightly | a bullet written as a letter (the "o" of Word); the list item shows its bullet |
+| `rotated` | loss | rotated text (the library does not read it yet) |
+| `unreadably-small` | loss | text too small to read |
+| `text-of-a-graphic` | loss | a label inside a detected graphic (the graphic hint stands in its place) |
+| `footnote-marker-of-a-heading` | loss | the number of a footnote marker in a heading, a contents entry or the title (they show no markers) |
+
+What a project may show its readers: that the document, or which pages of it, were read from the plain text, and the share of the words that are missing with the pages they are missing on. A loss with a reason is a known limit of the library; a loss without a reason may be a fault of the library worth reporting (with the document and the examples).
+
+The same goes to `ReaderSettings::$problemReporter` as sentences: "The layout holds too little text, the document was read from the plain text." (the other fallbacks were reported already), "Pages 18 to 33 and 40 had no text layer the layout could read; they got the plain text.", "412 words of the plain text are missing from the document (12 without a known reason), most on pages 30 to 35." and, when the check itself failed, "The words could not be checked: ...".
+
+The check runs only when a reading reporter or a problem reporter is set. It never changes the document and never fails the conversion. It needs the PHP extension `intl` (else `UncheckedCause::IntlMissing`), the plain text of pdftotext (`PlainTextNotRead`) and time left in the budget of the conversion (`NoTimeLeft`); a fault of the check is `CheckFailed`. Its cost, measured on the corpora without poppler: a median of 3 to 42 ms per document by corpus, up to 0.8 s for a document of 446 pages (bl-afp) and 1.3 s for the Arabic one of the general corpus; the peak memory of a conversion of a few hundred pages grows by about three quarters (bl-afp, 446 pages: 120 MB without the check, 210 MB with it), so raise `memory_limit` for such documents. A document answered from the cache gives no report, nor does a refused one (`NoTextException`, `TooManyPagesException`, `TextExtractionFailedException`).
+
+The corpus tool counts the same way (`bin/corpus words`); `tools/check-reading-report.php <store> <snapshot directory>` proves on a corpus that the reports of the conversion equal its words files.
+
 ## Ordering stages
 
 The order of the stages matters (footnotes before lists, tables before paragraphs, ...). `Profile::standard()` builds its chain in an explicit order. A project that adds a stage of its own need not know that order: the stage says where it belongs by implementing `PdfReader\Structure\OrderedStage`.
@@ -288,6 +334,12 @@ $report = (new CachePurger('/var/cache/pdf-reader'))->purgeOutdated(CacheKey::FO
 
 It looks only at regular files named like entries (64 hex characters and `.json`), never at links, temporary files of a write that is going on or other files. A file that vanishes meanwhile is ignored, and an entry that was rewritten or replaced between the check and the delete (inode, size and age are compared again) is kept.
 
+## Upgrading from 4.4.1
+
+The public API only grows: the namespace `PdfReader\Report` (`ReadingReport`, `ReadingPath`, `FallbackCause`, `UncheckedCause`, `WordCheck`, `PageLoss`) and the last parameter `ReaderSettings::$readingReporter`, see "Reading report". The reading is unchanged.
+
+The problem reporter gets new sentences when it is set: the fallback to the plain text of a layout with too little text (silent before), the scan pages that got the plain text, and the words of pdftotext missing from the document. Because the problem reporter alone also starts the word check, a project that sets one pays the time and the memory of the check (see "Reading report"); install `ext-intl` for it, without it the check is skipped.
+
 ## Upgrading from 4.3.0
 
 Release 4.4.1 changes the reading again (profile version 33, cache format 38): a contents box with entries that end in a page number is one paragraph per entry. Cache entries of 4.4.0 are misses.
@@ -442,7 +494,7 @@ Release 2.0.0 is a major release because one public class is gone and the standa
 
 Semantic versioning (from release 1.0.0) covers every class, interface and enum that is **not** marked `@internal` in its class docblock; a marked type may change or go in any release. This is checked by `tests/Unit/PublicApiTest.php`: a new class in `src/` fails the test until it is either marked `@internal` or added to the public list there.
 
-- **Public**: the facade (`PdfReader`, `ReaderSettings`, `OpenedPdf`), the exceptions, the document model (`Document`, `TextBlock`, `BlockKind`, `TableRow`, `TableCell`, `CellAlignment`, `CellValue`, `ColumnKind`, `TocEntry`, `FootnoteMarker`, `InlineSpan`, `InlineSpanKind`), `Profile`, `Conventions`, `ReferenceRule`, the stage contract (`StructureStage`, `OrderedStage`, `StructureDraft`, `FlowItem`, `FlowBounds` and the layout data `PdfLayout`, `LayoutPage`, `LayoutLine`, `LayoutRun`, `OutlineEntry`, `PageSize`, `PdfImage`, `VectorRegion`, `VectorRegionScan`), the stages themselves (a project names them in `Profile::withStageReplaced()` and the like), the poppler extractor (`PdfTextExtractor`, `PopplerPdfTextExtractor`, `PopplerLimits`, `TimeBudget`), the renderers (`Renderer`, `JsonRenderer`, `HtmlRenderer`, `MarkdownRenderer`, `PlainTextRenderer`, `Labels`), the cache (`ParseCache`, `FileParseCache`, `CacheKey`, `CachePurger`, `PurgeReport`) and the corpus extension points (`CorpusCommand`, `PdfSource`, `FilePdfSource`, `UrlPdfSource`).
+- **Public**: the facade (`PdfReader`, `ReaderSettings`, `OpenedPdf`), the exceptions, the document model (`Document`, `TextBlock`, `BlockKind`, `TableRow`, `TableCell`, `CellAlignment`, `CellValue`, `ColumnKind`, `TocEntry`, `FootnoteMarker`, `InlineSpan`, `InlineSpanKind`), `Profile`, `Conventions`, `ReferenceRule`, the stage contract (`StructureStage`, `OrderedStage`, `StructureDraft`, `FlowItem`, `FlowBounds` and the layout data `PdfLayout`, `LayoutPage`, `LayoutLine`, `LayoutRun`, `OutlineEntry`, `PageSize`, `PdfImage`, `VectorRegion`, `VectorRegionScan`), the stages themselves (a project names them in `Profile::withStageReplaced()` and the like), the poppler extractor (`PdfTextExtractor`, `PopplerPdfTextExtractor`, `PopplerLimits`, `TimeBudget`), the renderers (`Renderer`, `JsonRenderer`, `HtmlRenderer`, `MarkdownRenderer`, `PlainTextRenderer`, `Labels`), the reading report (`ReadingReport`, `ReadingPath`, `FallbackCause`, `UncheckedCause`, `WordCheck`, `PageLoss`), the cache (`ParseCache`, `FileParseCache`, `CacheKey`, `CachePurger`, `PurgeReport`) and the corpus extension points (`CorpusCommand`, `PdfSource`, `FilePdfSource`, `UrlPdfSource`).
 - **Internal**: the helpers of the stages (for example `LinePitches`, `ListMarker`, `TableBuilder`), the layout readers, the render helpers (`Html`, `InlineTokens`, the inline formatters), `InlineSpanBuilder`, `ProcessRunner`, `PdfConverter`, `DocumentStructurer` and the rest of the corpus tool. The stages are public, their helpers are not (one exception: `PageNumberRemover` is `@internal`, because it works on the `@internal` `PageNumberingScheme`; the profile names it, a project does not replace or build it). The page number scheme is carried by members that are not covered by semantic versioning either: `PdfLayout::$pageNumberingScheme` (and its constructor parameter), `StructureDraft::$pageNumberingScheme`, `FlowItem::$printedPage` and the `printedPage` parameters of `FlowItem::ofLine()` and `ofBlock()`; so are the pages that the scan page reading emptied, `PdfLayout::$emptiedPageIndexes` (and its constructor parameter) and `StructureDraft::$emptiedPageIndexes`. Do not use them; they may change in any release. The stages are public, their helpers are not: write a stage against `StructureStage`, `StructureDraft` and `FlowItem`, not against the helpers. Constructor parameters of an internal type (such as the readers of `PopplerPdfTextExtractor`) are test seams.
 - **Two version numbers that are not the release number**: `Document::SCHEMA_VERSION` is the version of the raw data (`toArray()` / the JSON of `JsonRenderer`); `CacheKey::FORMAT_VERSION` is the version of the cache format and of the heuristics behind it. Each changes on its own, a raised cache format version only empties the cache and breaks no code, and neither is the version of the library.
 
@@ -454,6 +506,7 @@ Semantic versioning (from release 1.0.0) covers every class, interface and enum 
 | --- | --- |
 | PHP `^8.4` | language level of the code |
 | PHP extension `mbstring` | text handling of the layout and the heuristics |
+| PHP extension `intl` (optional) | the word check of the reading report and the word measure of the corpus tool; without it the check is skipped |
 | poppler `pdftotext` | plain text: the fallback when the layout cannot be read, and the text of scan pages whose text layer the layout misses |
 | poppler `pdfinfo` | page count and size of a document |
 | poppler `pdftohtml` | the layout (lines, positions, font sizes) as XML, the basis of all heuristics |
@@ -462,7 +515,7 @@ Semantic versioning (from release 1.0.0) covers every class, interface and enum 
 
 The poppler tools have to be installed on the machine and found in the `PATH`; the library does not ship them. Results differ between poppler versions (sizes and line breaks of long documents): pin the version per environment and compare with the corpus tool after an update.
 
-There are no Composer dependencies besides PHP and the extension.
+There are no Composer dependencies besides PHP and the extensions.
 
 ### Development
 
