@@ -73,6 +73,11 @@ final readonly class PdfLayout
      * pages, whose text comes from pdftotext instead; the image of a scan page is the page itself, so it gives no hint.
      * Vector regions, outline, page numbering scheme, text frames and the rules shortfall stay.
      *
+     * The vector regions of an emptied page stay on purpose, so a graphic hint beside the scan text is possible in
+     * principle. The measure of the four corpora (2026-12-21) found none: vector regions on scan pages stand only in
+     * three private documents, each nearly the size of the page (the frames of a scanned form), and give no hint. No
+     * rule drops them without such a case.
+     *
      * @param list<int> $pdfPages from 1
      *
      * @internal
