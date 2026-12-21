@@ -9,7 +9,7 @@ namespace PdfReader\Completeness;
  * word measure compares, in the conversion and in the corpus tool alike, so both count the same way.
  *
  * The worker of the corpus comparison loads this file against old git states, so it reads every object duck-typed
- * (public properties through `get_object_vars`, kinds through their string value) and uses no class of the library but
+ * (public properties read one by one, kinds through their string value) and uses no class of the library but
  * its own namespace `PdfReader\Completeness` (as `WordComparison`). A property a state does not have counts as empty.
  *
  * A footnote marker is written as its printed number glued to the word before it ("Statistik3"), whether the state keeps
@@ -26,6 +26,9 @@ final class DocumentWords
     private const PLACEHOLDER_PATTERN = '/\x{E000}(\d+)\x{E001}/u';
     private const UNKNOWN_PAGE = 0;
     private const PAGE_OF_THE_TITLE = 1;
+
+    /** Every property of a document, block, row, cell, contents entry, span or line that the measure reads. */
+    private const READ_PROPERTIES = ['blocks', 'title', 'kind', 'text', 'rows', 'cells', 'entries', 'spans', 'marker', 'number', 'pdfPage', 'start', 'target'];
 
     /** The pages of the pdftotext output (split at form feeds; an empty last piece is no page). */
     public static function ofPlainText(string $text): WordBag
@@ -292,10 +295,27 @@ final class DocumentWords
         return WordBag::fromTexts(array_map(static fn(array $texts): string => implode("\n", $texts), $textsByPage));
     }
 
-    /** @return array<string, mixed> the public properties */
+    /**
+     * The public properties the measure reads (READ_PROPERTIES), those an object has and that are not null. Each is read
+     * on its own, not with get_object_vars(): that function leaves a table of all properties on every object it reads,
+     * for as long as the object lives (27 MB on the 446 pages of bl-afp, while the conversion holds its document). A
+     * property that is not public or not initialised reads as missing, as get_object_vars() leaves it out.
+     *
+     * @return array<string, mixed>
+     */
     private static function propertiesOf(object $object): array
     {
-        return get_object_vars($object);
+        $properties = [];
+
+        foreach (self::READ_PROPERTIES as $name) {
+            $value = $object->{$name} ?? null;
+
+            if ($value !== null) {
+                $properties[$name] = $value;
+            }
+        }
+
+        return $properties;
     }
 
     /** @param array<string, mixed> $properties */

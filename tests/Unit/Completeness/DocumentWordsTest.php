@@ -17,6 +17,23 @@ use PHPUnit\Framework\TestCase;
 
 final class DocumentWordsTest extends TestCase
 {
+    public function testCountingADocumentLeavesNoMemoryBehindOnItsBlocks(): void
+    {
+        $blocks = [];
+        foreach (range(1, 5000) as $index) {
+            $blocks[] = TextBlock::paragraph('Ein Absatz der Seite ' . $index . '.')->onPage($index, null);
+            $blocks[] = TextBlock::table([new TableRow([new TableCell('Konto'), new TableCell((string) $index)])])->onPage($index, null);
+        }
+        $document = new Document('Bericht', $blocks);
+        $before = memory_get_usage();
+
+        DocumentWords::ofDocument($document);
+
+        // get_object_vars() leaves a table of properties on every object it reads, which costs a large document tens of
+        // megabytes for as long as the document lives (bl-afp: 27 MB).
+        self::assertLessThan(1024 * 1024, memory_get_usage() - $before, 'the blocks kept 19 MB with get_object_vars()');
+    }
+
     public function testAFootnoteSpanIsWrittenAsItsNumberWithoutASpace(): void
     {
         $block = TextBlock::paragraph('Laut Statistik ist', [new InlineSpan(14, 14, InlineSpanKind::Footnote, '3')]);
