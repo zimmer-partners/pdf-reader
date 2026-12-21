@@ -36,11 +36,11 @@ Branch `feature/reading-report`. Spec `docs/superpowers/specs/2026-12-20-loss-re
 | general | 0.013 s | 0.324 s | 1.336 s (un-ar) | 7.0 % / 50.9 % / 71.4 % |
 | private | 0.003 s | 0.034 s | 0.034 s | 18.1 % / 38.5 % / 38.5 % |
 
-`meta.json` records no poppler times, so the share is of the conversion without poppler; with poppler it is smaller. Peak memory with and without the check: bl-afp 120 -> 210 MB, bs-budget 92 -> 154 MB, zh 10 -> 14 MB.
+`meta.json` records no poppler times, so the share is of the conversion without poppler; with poppler it is smaller. Peak memory with and without the check (memory the process took from the system): bl-afp 120 -> 210 MB, bs-budget 92 -> 154 MB, zh 10 -> 14 MB before the fixes below; 120 -> 128 MB, 92 -> 92 MB (94 with 4 GB of limit), 10 -> 12 MB after them.
 
 ## Open
 
-- **Memory**: the check raises the peak memory of a large document by about three quarters; with the default `memory_limit` of 128 MB, bl-afp converts without the check and dies with it (a fatal error, which no catch turns into `CheckFailed`). The default page limit is 100; a project that sets a problem reporter (bs-docs does) runs the check on every conversion. A guard (skip the check, say a new `UncheckedCause`, when the memory left is short, or count with smaller bags) is not built.
+- **Memory** (closed, see "Memory of the check" below): with the default `memory_limit` of 128 MB, bl-afp died in the check before; now the check is skipped there (`NotEnoughMemory`) and the conversion succeeds.
 - **Time**: the check has no time limit of its own; `NoTimeLeft` only says the budget was used up before it. The extra time of pdftotext per conversion (plan 2) is still not measured on the host.
 - **`FlowBounds` alternating worst case**: a word whose counts alternate between the two states from page to page (short in the document on one page, in pdftotext on the next) keeps both bounds open, so the dynamic programming of `NearPageMatching` can again try many flows over every break; no corpus has such a case and nothing guards it.
 - **Steps of the word measure**: `bin/corpus words` counts the end-to-end numbers page by page, but the steps (which stage loses most) still compare whole states, so a word that moves between pages within a step is not seen there.
@@ -50,3 +50,20 @@ Branch `feature/reading-report`. Spec `docs/superpowers/specs/2026-12-20-loss-re
 ## Next
 
 Release 4.5.0 (only after an explicit yes for the push), then the overview of the master plan before part 9.
+
+## Memory of the check
+
+Measured on bl-afp (446 pages, plain text 1.3 MB) with `memory_get_usage()` around each part: at the start of the check the conversion holds 31 MB (the document, the removed texts, the plain text; `gc_collect_cycles()` frees nothing, layout and draft are gone). The bag of the plain text took 13 MB, the bag of the document 41 MB, of which 27 MB stayed on the blocks: `get_object_vars()` leaves a table of all properties on every object it reads, for as long as the object lives. Each comparison of `PageWordMatching` peaked at 35 MB above its bags, half of it a second copy of both bags by word (`pagesByWordOf`). The memory the process took from the system grew more than the use: the memory manager kept the pages the structuring freed for other sizes.
+
+Fixes, no number changed (proof tool 0 differ on 8, 166, 65, 5; corpus runs 0 changed):
+
+- `DocumentWords` reads the properties it needs one by one (`READ_PROPERTIES`), no `get_object_vars()`: -27 MB that lived as long as the document.
+- `PageWordMatching` reads the pages of a word from the bags, no second copy by word: check peak 102 -> 81 MB above zero.
+- `ReadingCheck` calls `gc_mem_caches()` before it counts: the real peak of bl-afp 182 -> 128 MB.
+- `WordAccount` was left as it is: it keeps the first comparison (a few hundred kB) and the current one; the peak is in one comparison, not in the account.
+
+Real peaks (`memory_get_peak_usage(true)`) without -> with the check: bl-afp 120 -> 128 MB, bs-budget 92 -> 92 MB (94 MB when the check runs), zh 10 -> 12 MB.
+
+Guard: `ReadingCheck::estimateMemoryOfTheCheckInBytes()` = 4 MB + 60 bytes per byte of plain text, measured on 244 documents of the four corpora (peak of `memory_get_usage()` during the check less the use before it): Latin documents over 100 kB need at most 39 bytes per byte (bl-afp 38.7, bs-budget 37.9), the Arabic un-ar 78; 60 with 4 MB covers all (largest rest 3.6 MB, un-ar). The check is skipped when `memory_limit` less `memory_get_usage(true)` is smaller (`UncheckedCause::NotEnoughMemory`, sentence "The words were not checked: too little memory left (needs about N MB)."). With `memory_limit=128M`: bl-afp and bs-budget convert and skip the check (needs about 81 and 56 MB), zh is checked; with 256M bl-afp and bs-budget are checked.
+
+Open: the estimate is linear in the size of the plain text and measured on these corpora; a document whose words fall into far more distinct words per byte (another script) could need more than 60 bytes per byte (un-ar needed 78 with only 0.2 MB of plain text, covered by the 4 MB base). The check is still not cut at its own time limit.

@@ -512,3 +512,15 @@ Deviations:
   classes of an old git state, which has no `RecordedPdfTextExtractor`; the class has its own copy for the running
   checkout.
 - No document differed, so no reading had to be aligned.
+
+### After Task 9: memory of the check (2026-12-21)
+
+Asked before the merge: a check must never cost a conversion. Measured on bl-afp: the conversion holds 31 MB when the check starts (layout, draft and images are out of scope already; `gc_collect_cycles()` freed nothing, so nothing of the conversion is released on purpose). The extra came from three places: `get_object_vars()` in `DocumentWords` left 27 MB of property tables on the blocks of the document, `PageWordMatching` held a second copy of both bags by word (21 MB at the peak), and the memory manager kept freed pages so the real peak grew by 62 MB for a use peak of 15 MB. Fixed in `37d254f` (properties read one by one, a test pins that counting leaves under 1 MB on 10000 blocks, 19 MB before), `a48d57e` (pages of a word read from the bags) and `1c85bec` (`gc_mem_caches()` before the check). `WordAccount` keeps the first and the current comparison as before: the first is a few hundred kB, the peak lies inside one comparison. Real peaks (`memory_get_peak_usage(true)`, recorded extractor) without -> with the check:
+
+| document | before | after |
+|---|---|---|
+| bl-afp (446 pages) | 120 -> 210 MB | 120 -> 128 MB |
+| bs-budget (368 pages) | 92 -> 154 MB | 92 -> 92 MB |
+| zh | 10 -> 14 MB | 10 -> 12 MB |
+
+Guard (`8d46cb3`): `ReadingCheck::estimateMemoryOfTheCheckInBytes()` is 4 MB + 60 bytes per byte of plain text (`MEMORY_OF_THE_CHECK_PER_BYTE_OF_PLAIN_TEXT`, `BASE_MEMORY_OF_THE_CHECK_IN_BYTES`; measured on 244 documents of the four corpora: at most 39 bytes per byte for Latin documents over 100 kB, 78 for the Arabic un-ar, largest rest over 60 bytes per byte 3.6 MB). The check is skipped as `UncheckedCause::NotEnoughMemory` when `memory_limit` (from `ini_parse_quantity`, -1 unlimited) less `memory_get_usage(true)` is smaller; the problem reporter gets "The words were not checked: too little memory left (needs about N MB)." Deviation: the memory in use is `memory_get_usage(true)` (what the process holds and the limit counts), not `memory_get_usage()`; `ReportSentences::of()` takes the `WordCheckOutcome` instead of the failure alone (it needs the estimate); the estimate is made after `gc_mem_caches()`. Proof: with `-d memory_limit=128M` bl-afp and bs-budget convert through the recorded extractor with a problem reporter and skip the check (needs about 81 and 56 MB), zh is checked; with 256M all three are checked; `tools/check-reading-report.php` 0 differ on 8, 166, 65, 5; `bin/corpus run develop HEAD` 0 changed on all four corpora.
