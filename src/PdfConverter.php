@@ -226,7 +226,7 @@ final class PdfConverter
         try {
             $budget->ensureTimeLeftFor('extracting the plain text');
 
-            return $this->extractor->extractText($pdf, $budget);
+            return $this->readablePlainText($pdf, $budget);
         } catch (TextExtractionFailedException $error) {
             $this->report(sprintf('The plain text could not be read, pages whose text layer the layout missed stay empty: %s', $error->getMessage()));
 
@@ -337,7 +337,7 @@ final class PdfConverter
     {
         if ($plainText === null) {
             $budget->ensureTimeLeftFor('extracting the plain text');
-            $plainText = $this->extractor->extractText($pdf, $budget);
+            $plainText = $this->readablePlainText($pdf, $budget);
         }
 
         if (!$this->hasEnoughText($plainText)) {
@@ -411,6 +411,17 @@ final class PdfConverter
         }
 
         return $this->hasEnoughText(implode(' ', $lineTexts));
+    }
+
+    /**
+     * The text of pdftotext as valid UTF-8: an invalid byte becomes a question mark, so that every pattern of the count,
+     * the reflow, the scan pages and the check of the words reads the same text (a pattern with `/u` fails on such a byte).
+     *
+     * @throws TextExtractionFailedException when pdftotext fails or the budget is used up
+     */
+    private function readablePlainText(string $pdf, TimeBudget $budget): string
+    {
+        return mb_scrub($this->extractor->extractText($pdf, $budget), 'UTF-8');
     }
 
     /**

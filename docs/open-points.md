@@ -140,8 +140,6 @@ Amount tables and earlier faults:
 
 Code and repository:
 
-- `PdfConverter::hasEnoughText` reads a pdftotext text with an invalid UTF-8 byte as no text (`preg_replace` with `/u` fails), so such a PDF throws `NoTextException`; `mb_scrub` the text first. No document of the corpora has such a byte; the corpus tool mirrors the converter. (source: scoping of group D, `2026-12-21-corpus-tool-care.md`)
-
 - Long methods (`TableBuilder::buildWithPlacedRows` with seven parameters and about 110 lines; long methods of `TableDetector`, `HeadingDetector`, `FootnoteExtractor`) and the 8 entries of the PHPStan baseline. They are to be fixed by whichever part touches the class. (source: report §7.4, `2026-12-18-open-faults.md`)
 - `ParagraphStarts::find` strips the grid from its result by a map, not with a value object. (source: `2026-12-18-open-faults.md`)
 - Early commits carry their trailers in the subject line. (source: `2026-12-18-open-faults.md`)

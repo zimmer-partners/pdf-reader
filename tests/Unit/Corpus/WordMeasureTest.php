@@ -88,14 +88,14 @@ final class WordMeasureTest extends TestCase
         self::assertNull($measure['document']);
     }
 
-    public function testTakesAPlainTextWithAnInvalidByteForNoTextAsPdfConverterDoes(): void
+    public function testReadsAPlainTextWithAnInvalidByteOnThePlainPathAsPdfConverterDoes(): void
     {
         file_put_contents($this->textPath, "Der Grosse Rat des Kantons \xFF tagt heute im Rathaus.\f");
 
         $measure = (new WordMeasure())->ofDocument($this->textPath, null, Profile::standard(), null);
 
-        self::assertSame('no-text', $this->wordsOf($measure)['path']);
-        self::assertNull($measure['document']);
+        self::assertSame('plain', $this->wordsOf($measure)['path']);
+        self::assertNotNull($measure['document']);
     }
 
     public function testKeepsTheLayoutPathOfAGoodLayoutWhenThePlainTextHasAnInvalidByte(): void

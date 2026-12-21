@@ -231,7 +231,7 @@ final class CorpusWorkerTest extends TestCase
         self::assertStringStartsWith('TITLE: Motion betreffend', (string) file_get_contents($this->root . '/out/23.5123.01.txt'), 'the other files are written');
     }
 
-    public function testAPlainTextWithAnInvalidByteIsNoTextAsInTheConverter(): void
+    public function testAPlainTextWithAnInvalidByteIsReadOnThePlainPathAsInTheConverter(): void
     {
         $store = new CorpusStore($this->root . '/store');
         $store->writeFile($store->layoutPath('broken'), 'this is no layout');
@@ -239,8 +239,8 @@ final class CorpusWorkerTest extends TestCase
 
         $this->runWorker($this->root . '/store', $this->root . '/out');
 
-        self::assertSame('no-text', $this->wordsOf('broken')['path']);
-        self::assertStringStartsWith('FAILED: ', (string) file_get_contents($this->root . '/out/broken.txt'));
+        self::assertSame('plain', $this->wordsOf('broken')['path']);
+        self::assertStringContainsString('Der Grosse Rat des Kantons ? tagt heute.', (string) file_get_contents($this->root . '/out/broken.txt'));
     }
 
     public function testWritesAFailedLineWhenTheLayoutAndThePlainTextHoldTooLittleText(): void

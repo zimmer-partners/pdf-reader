@@ -178,13 +178,14 @@ function hasEnoughText(Document $document): bool
 }
 
 /**
- * The scan pages of a document as PdfConverter finds them; none when the text of pdftotext is not recorded.
+ * The scan pages of a document as PdfConverter finds them (an invalid byte of the text becomes a question mark, as
+ * there); none when the text of pdftotext is not recorded.
  */
 function scanPagesOf(CorpusStore $store, string $id, PdfLayout $layout): ScanPages
 {
     $text = is_file($store->textPath($id)) ? @file_get_contents($store->textPath($id)) : false;
 
-    return $text === false ? ScanPages::none() : ScanPages::find($layout, $text);
+    return $text === false ? ScanPages::none() : ScanPages::find($layout, mb_scrub($text, 'UTF-8'));
 }
 
 /**

@@ -669,6 +669,30 @@ final class PdfConverterTest extends TestCase
         self::assertSame(0, $report->wordCheck->lost());
     }
 
+    public function testReadsAPlainTextWithAnInvalidByteOnThePlainPath(): void
+    {
+        $extractor = new FakePdfTextExtractor(
+            rawText: "Ein Titel\n\nDies ist ein Absatz \xFF mit genug Text, damit er als Dokument gilt.\n",
+            failures: ['extractLayout' => new TextExtractionFailedException('pdftohtml failed')],
+        );
+
+        $document = $this->convert($extractor);
+
+        self::assertSame(['Ein Titel', 'Dies ist ein Absatz ? mit genug Text, damit er als Dokument gilt.'], self::textsOf($document->blocks));
+        self::assertSame(ReadingPath::PlainText, $this->onlyReport()->path);
+    }
+
+    public function testGivesAScanPageThePlainTextEvenWhenThePlainTextHasAnInvalidByte(): void
+    {
+        $this->convert(new FakePdfTextExtractor(rawText: self::FIRST_PAGE_TEXT . "\f" . self::SCAN_PAGE_TEXT . "\xFF", layout: self::layoutWithAnEmptySecondPage()));
+
+        $report = $this->onlyReport();
+        self::assertSame(ReadingPath::Layout, $report->path);
+        self::assertSame([2], $report->plainTextPages);
+        self::assertNull($report->uncheckedCause);
+        self::assertSame(0, $report->wordCheck?->lost());
+    }
+
     public function testReportsTheScanPagesAsReadFromThePlainTextWithoutALoss(): void
     {
         $this->convert(new FakePdfTextExtractor(rawText: self::FIRST_PAGE_TEXT . "\f" . self::SCAN_PAGE_TEXT, layout: self::layoutWithAnEmptySecondPage()));

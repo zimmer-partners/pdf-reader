@@ -80,6 +80,9 @@ final class WordMeasure
             return ['words' => WordsJsonFormatter::jsonOfAFailedMeasure(new \RuntimeException('The recorded text of pdftotext cannot be read.')), 'document' => $layoutDocument, 'error' => null];
         }
 
+        // An invalid byte becomes a question mark, as PdfConverter makes the text of pdftotext valid UTF-8.
+        $text = mb_scrub($text, 'UTF-8');
+
         if ($layoutReading !== null && self::hasEnoughText(self::textOfDocument($layoutReading['structured']))) {
             return [
                 'words' => self::unlessFailing(fn(): string => $this->wordsOfTheLayoutPath($text, $layout, $profile, $layoutReading)),
@@ -97,13 +100,11 @@ final class WordMeasure
 
     /**
      * Whether a text holds enough characters, without whitespace, to be a document, as PdfConverter::hasEnoughText counts
-     * them: a text that the pattern cannot read (an invalid UTF-8 byte) counts as no text there, so here too.
+     * them. Like the converter, it counts a text that is valid UTF-8 (the recorded text is scrubbed when it is read).
      */
     public static function hasEnoughText(string $text): bool
     {
-        $withoutSpace = preg_replace('/[\s\f]+/u', '', $text);
-
-        return $withoutSpace !== null && mb_strlen($withoutSpace) >= self::MIN_TEXT_CHARACTERS;
+        return mb_strlen((string) preg_replace('/[\s\f]+/u', '', mb_scrub($text, 'UTF-8'))) >= self::MIN_TEXT_CHARACTERS;
     }
 
     /** The text of the blocks as PdfConverter counts it to choose the path (`TextBlock::readableText()`). */

@@ -316,7 +316,8 @@ function withoutTheScanPages(CorpusStore $store, string $id, object $layout): ar
     }
 
     try {
-        $scanPages = ScanPages::find($layout, $text);
+        // As in PdfConverter, an invalid byte of the text becomes a question mark.
+        $scanPages = ScanPages::find($layout, mb_scrub($text, 'UTF-8'));
 
         return [$layout->withoutTheContentOfPages($scanPages->pdfPages()), $scanPages];
     } catch (\Throwable $error) {
