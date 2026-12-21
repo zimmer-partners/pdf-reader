@@ -79,27 +79,50 @@ final class TextReflower
     }
 
     /**
+     * A marker line that ends a page without its text ("5." at the foot, the text at the top of the next page) goes
+     * before the first text line of the next page with text, as if it stood there; that item starts a paragraph of
+     * its own and is not joined to the paragraph above the page break.
+     *
      * @param list<list<string>> $pages
      */
     private function documentOfPages(?string $title, array $pages): Document
     {
         $paragraphs = [];
+        $carriedMarker = null;
         foreach ($pages as $lines) {
-            $pageParagraphs = $this->paragraphsOfPage($lines);
+            [$pageParagraphs, $trailingMarker] = $this->paragraphsOfPage($lines, $carriedMarker);
 
-            if ($paragraphs !== [] && $pageParagraphs !== [] && $this->continuesOverPageBreak($paragraphs[array_key_last($paragraphs)], $pageParagraphs[0])) {
-                $last = array_key_last($paragraphs);
-                $paragraphs[$last] = [
-                    'text' => $this->lineJoiner->join($paragraphs[$last]['text'], $pageParagraphs[0]['text']),
-                    'lines' => $paragraphs[$last]['lines'] + $pageParagraphs[0]['lines'],
-                ];
-                array_shift($pageParagraphs);
-            }
-
-            array_push($paragraphs, ...$pageParagraphs);
+            $paragraphs = $carriedMarker === null
+                ? $this->joinedOverThePageBreak($paragraphs, $pageParagraphs)
+                : [...$paragraphs, ...$pageParagraphs];
+            $carriedMarker = $trailingMarker;
         }
 
-        return new Document($title, $this->classify($paragraphs));
+        return new Document($title, $this->classify(self::withParagraph($paragraphs, self::markerParagraph($carriedMarker))));
+    }
+
+    /**
+     * Appends the paragraphs of a page; the first is joined to the last paragraph before it when it continues it over
+     * the page break.
+     *
+     * @param list<array{text: string, lines: int}> $paragraphs     the paragraphs of the pages before
+     * @param list<array{text: string, lines: int}> $pageParagraphs
+     *
+     * @return list<array{text: string, lines: int}>
+     */
+    private function joinedOverThePageBreak(array $paragraphs, array $pageParagraphs): array
+    {
+        if ($paragraphs === [] || $pageParagraphs === [] || !$this->continuesOverPageBreak($paragraphs[array_key_last($paragraphs)], $pageParagraphs[0])) {
+            return [...$paragraphs, ...$pageParagraphs];
+        }
+
+        $last = array_key_last($paragraphs);
+        $paragraphs[$last] = [
+            'text' => $this->lineJoiner->join($paragraphs[$last]['text'], $pageParagraphs[0]['text']),
+            'lines' => $paragraphs[$last]['lines'] + $pageParagraphs[0]['lines'],
+        ];
+
+        return [...$paragraphs, ...array_slice($pageParagraphs, 1)];
     }
 
     /**
@@ -289,68 +312,105 @@ final class TextReflower
     }
 
     /**
-     * @param list<string> $lines
+     * A line that is only a list marker goes before the next text line, also after a blank line. A marker line
+     * followed by another marker line is a paragraph of its own.
      *
-     * @return list<array{text: string, lines: int}>
+     * @param list<string> $lines
+     * @param ?string      $carriedMarker the marker line that ended the page before without its text
+     *
+     * @return array{0: list<array{text: string, lines: int}>, 1: ?string} the paragraphs of the page and the marker
+     *                                                                     line that ends it without a text line after it
      */
-    private function paragraphsOfPage(array $lines): array
+    private function paragraphsOfPage(array $lines, ?string $carriedMarker): array
     {
         $usualWidth = $this->usualLineWidth($lines);
         $paragraphs = [];
         $current = null;
-        $currentLines = 0;
-        $pendingMarker = null;
+        $pendingMarker = $carriedMarker;
 
-        $flush = static function () use (&$paragraphs, &$current, &$currentLines): void {
-            if ($current !== null) {
-                $paragraphs[] = ['text' => $current, 'lines' => $currentLines];
-            }
-            $current = null;
-            $currentLines = 0;
-        };
-
-        $lineCount = count($lines);
         foreach ($lines as $position => $line) {
-            if ($line === '') {
-                $flush();
-                continue;
+            $isMarker = preg_match(self::LIST_MARKER_ONLY_PATTERN, $line) === 1;
+            if ($line === '' || $isMarker) {
+                $paragraphs = self::withParagraph($paragraphs, $current);
+                $current = null;
             }
-
-            if (preg_match(self::LIST_MARKER_ONLY_PATTERN, $line) === 1) {
-                $flush();
+            if ($isMarker) {
+                $paragraphs = self::withParagraph($paragraphs, self::markerParagraph($pendingMarker));
                 $pendingMarker = $line;
+            }
+            if ($line === '' || $isMarker) {
                 continue;
             }
 
             if ($pendingMarker !== null) {
-                $current = $pendingMarker . ' ' . $line;
-                $currentLines = 1;
+                $current = ['text' => $pendingMarker . ' ' . $line, 'lines' => 1];
                 $pendingMarker = null;
-            } elseif ($current !== null && preg_match(self::LIST_ITEM_START_PATTERN, $line) === 1) {
-                $flush();
-                $current = $line;
-                $currentLines = 1;
-            } elseif ($current === null) {
-                $current = $line;
-                $currentLines = 1;
             } else {
-                $current = $this->lineJoiner->join($current, $line);
-                ++$currentLines;
+                [$paragraphs, $current] = $this->withTextLine($paragraphs, $current, $line);
             }
 
-            $endsSentence = preg_match(self::SENTENCE_END_PATTERN, $line) === 1;
-            $endedEarly = $endsSentence && $this->endedBeforeTheLineWasFull($line, $lines[$position + 1] ?? '', $usualWidth);
-            $endsParagraph = $endedEarly;
-            $nextStartsListItem = $position + 1 < $lineCount && preg_match(self::LIST_ITEM_START_PATTERN, $lines[$position + 1]) === 1;
-
-            if ($endsParagraph || $nextStartsListItem) {
-                $flush();
+            if ($this->endsParagraphAt($lines, $position, $usualWidth)) {
+                $paragraphs = self::withParagraph($paragraphs, $current);
+                $current = null;
             }
         }
 
-        $flush();
+        return [self::withParagraph($paragraphs, $current), $pendingMarker];
+    }
 
-        return $paragraphs;
+    /**
+     * Adds a text line to the open paragraph, or starts a paragraph with it (a list item ends the open one).
+     *
+     * @param list<array{text: string, lines: int}> $paragraphs
+     * @param ?array{text: string, lines: int}      $current
+     *
+     * @return array{0: list<array{text: string, lines: int}>, 1: array{text: string, lines: int}} the paragraphs and the open one
+     */
+    private function withTextLine(array $paragraphs, ?array $current, string $line): array
+    {
+        if ($current === null) {
+            return [$paragraphs, ['text' => $line, 'lines' => 1]];
+        }
+
+        if (preg_match(self::LIST_ITEM_START_PATTERN, $line) === 1) {
+            return [[...$paragraphs, $current], ['text' => $line, 'lines' => 1]];
+        }
+
+        return [$paragraphs, ['text' => $this->lineJoiner->join($current['text'], $line), 'lines' => $current['lines'] + 1]];
+    }
+
+    /**
+     * A paragraph ends after a line that ends a sentence before the line was full, and before a list item.
+     *
+     * @param list<string> $lines
+     */
+    private function endsParagraphAt(array $lines, int $position, float $usualWidth): bool
+    {
+        $line = $lines[$position];
+        $nextLine = $lines[$position + 1] ?? null;
+        $endedEarly = preg_match(self::SENTENCE_END_PATTERN, $line) === 1
+            && $this->endedBeforeTheLineWasFull($line, $nextLine ?? '', $usualWidth);
+
+        return $endedEarly || ($nextLine !== null && preg_match(self::LIST_ITEM_START_PATTERN, $nextLine) === 1);
+    }
+
+    /**
+     * @param list<array{text: string, lines: int}> $paragraphs
+     * @param ?array{text: string, lines: int}      $paragraph
+     *
+     * @return list<array{text: string, lines: int}>
+     */
+    private static function withParagraph(array $paragraphs, ?array $paragraph): array
+    {
+        return $paragraph === null ? $paragraphs : [...$paragraphs, $paragraph];
+    }
+
+    /**
+     * @return ?array{text: string, lines: int} the marker line as a paragraph of its own
+     */
+    private static function markerParagraph(?string $marker): ?array
+    {
+        return $marker === null ? null : ['text' => $marker, 'lines' => 1];
     }
 
     /**

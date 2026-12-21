@@ -279,6 +279,52 @@ final class TextReflowerTest extends TestCase
         self::assertSame(['Der Satz endet hier.', 'Ein neuer Satz beginnt.'], $this->reflowToTexts($text));
     }
 
+    public function testKeepsAMarkerLineThatIsFollowedByAnotherMarkerLineAsAParagraph(): void
+    {
+        $text = "Die Anträge lauten wie folgt.\n\n1.\n2.\nDer zweite Antrag wird angenommen.";
+
+        self::assertSame(['Die Anträge lauten wie folgt.', '1.', '2. Der zweite Antrag wird angenommen.'], $this->reflowToTexts($text));
+    }
+
+    public function testPutsAMarkerLineAfterABlankLineBeforeTheNextTextLine(): void
+    {
+        $text = "Die Anträge lauten wie folgt.\n\n5.\n\nDer fünfte Antrag wird angenommen.";
+
+        self::assertSame(['Die Anträge lauten wie folgt.', '5. Der fünfte Antrag wird angenommen.'], $this->reflowToTexts($text));
+    }
+
+    public function testPutsAMarkerLineAtThePageEndBeforeTheFirstTextLineOfTheNextPage(): void
+    {
+        $text = "Die Anträge lauten wie folgt.\n5." . self::PAGE_BREAK . "Text oben auf der nächsten Seite.";
+
+        self::assertSame(['Die Anträge lauten wie folgt.', '5. Text oben auf der nächsten Seite.'], $this->reflowToTexts($text));
+    }
+
+    public function testDoesNotJoinTheItemOfAMarkerFromThePageBeforeToTheParagraphAboveIt(): void
+    {
+        $text = "Der Absatz hat zwei Zeilen und endet am Ende der\nersten Seite ohne einen Punkt\n-" . self::PAGE_BREAK . "weiter oben auf der nächsten Seite.";
+
+        self::assertSame([
+            'Der Absatz hat zwei Zeilen und endet am Ende der ersten Seite ohne einen Punkt',
+            '- weiter oben auf der nächsten Seite.',
+        ], $this->reflowToTexts($text));
+    }
+
+    public function testKeepsAMarkerLineAtTheEndOfTheLastPageAsAParagraph(): void
+    {
+        $text = "Die Anträge lauten wie folgt." . self::PAGE_BREAK . "Der erste Antrag wird angenommen.\n5.";
+
+        self::assertSame(['Die Anträge lauten wie folgt.', 'Der erste Antrag wird angenommen.', '5.'], $this->reflowToTexts($text));
+    }
+
+    public function testAnItemWhoseMarkerStoodOnThePageBeforeIsNoHeading(): void
+    {
+        $blocks = (new TextReflower())->reflow("Die Anträge lauten wie folgt.\n5." . self::PAGE_BREAK . "Text oben\n\nDer Regierungsrat beantragt dem Grossen Rat die Abschreibung des Anzugs.")->blocks;
+
+        self::assertSame('5. Text oben', $blocks[1]->text);
+        self::assertSame(BlockKind::Paragraph, $blocks[1]->kind);
+    }
+
     public function testMarksAShortLineWithoutSentenceEndAsAHeading(): void
     {
         $blocks = (new TextReflower())->reflow("Begründung\n\nDer Regierungsrat hat den Anzug geprüft und beantragt dem Grossen Rat die Abschreibung.\n")->blocks;

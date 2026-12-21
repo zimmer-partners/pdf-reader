@@ -30,9 +30,3 @@ parameters:
 			count: 1
 			path: src/Structure/TableOfContentsDetector.php
 
-		-
-			message: '#^Strict comparison using \!\=\= between null and null will always evaluate to false\.$#'
-			identifier: notIdentical.alwaysFalse
-			count: 1
-			path: src/Structure/TextReflower.php
-
