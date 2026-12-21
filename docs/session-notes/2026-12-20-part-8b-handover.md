@@ -21,6 +21,8 @@ Group D (care of the corpus tool) is a small plan of its own after these, withou
 
 ## Line to paste after /clear
 
+Plans 1 and 2 are done (`docs/session-notes/2026-12-20-part-8b-1-removed-text.md`, `docs/session-notes/2026-12-21-part-8b-2-scan-pages.md`). Next is plan 3:
+
 ```
-Part 8b umsetzen gemäss docs/session-notes/2026-12-20-part-8b-handover.md: Plan 1 (Liste des entfernten Texts) schreiben und selbständig ausführen, Opus implementiert, Fable reviewt.
+Part 8b umsetzen gemäss docs/session-notes/2026-12-20-part-8b-handover.md: Plan 3 (Prüfung und Bericht) schreiben und selbständig ausführen, Opus implementiert, Fable reviewt. Stand von Plan 2: docs/session-notes/2026-12-21-part-8b-2-scan-pages.md.
 ```
