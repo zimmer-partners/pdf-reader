@@ -64,7 +64,7 @@ final class PageWordMatching
         $this->joined = 0;
         $this->split = 0;
 
-        $found = $this->takeFromTheNearPages() + $this->takeFromTheUnknownPage();
+        $found = $this->takeFromTheNearPages($earlier, $later) + $this->takeFromTheUnknownPage();
         $this->candidatesOfTheUnknownPage = ReshapeCandidates::among($this->wordsStillMissing(), $this->open[self::UNKNOWN_PAGE] ?? []);
         $this->reconcileReshapedWordsPageByPage();
         $this->reconcileReshapedWordsOfTheUnknownPage();
@@ -107,17 +107,20 @@ final class PageWordMatching
     /**
      * Steps 1 and 2: every word that the earlier state holds on pages from 1 is matched with the later pages from 1 by
      * `NearPageMatching`; an earlier word without page takes from the unknown later page.
+     *
+     * The pages of a word are read from the bags, not from a copy of the open counts by word: taking from the unknown
+     * page touches only page 0, so the counts from page 1 are still those of the bags, and a second copy of both bags
+     * cost a large document (bl-afp) many megabytes at the peak of the check.
      */
-    private function takeFromTheNearPages(): int
+    private function takeFromTheNearPages(WordBag $earlier, WordBag $later): int
     {
         $taken = $this->take(self::UNKNOWN_PAGE, self::UNKNOWN_PAGE);
-        $earlierByWord = self::pagesByWordOf($this->missing);
-        $laterByWord = self::pagesByWordOf($this->open);
 
-        foreach ($earlierByWord as $word => $earlierPages) {
-            $laterPages = $laterByWord[$word] ?? [];
+        foreach (array_keys($earlier->counts()) as $word) {
+            $earlierPages = self::pagesFromTheFirst($earlier->pagesOf((string) $word));
+            $laterPages = self::pagesFromTheFirst($later->pagesOf((string) $word));
 
-            if ($laterPages === []) {
+            if ($earlierPages === [] || $laterPages === []) {
                 continue;
             }
 
@@ -137,27 +140,15 @@ final class PageWordMatching
     }
 
     /**
-     * @param array<int, array<array-key, int>> $countsByPage page => word => count
+     * @param array<int, int> $countByPage page => count of a word, by page number
      *
-     * @return array<array-key, array<int, int>> word => page => count, pages from 1 with a count above 0
+     * @return array<int, int> the pages from 1 with a count above 0
      */
-    private static function pagesByWordOf(array $countsByPage): array
+    private static function pagesFromTheFirst(array $countByPage): array
     {
-        $pagesByWord = [];
+        unset($countByPage[self::UNKNOWN_PAGE]);
 
-        foreach ($countsByPage as $page => $counts) {
-            if ($page === self::UNKNOWN_PAGE) {
-                continue;
-            }
-
-            foreach ($counts as $word => $count) {
-                if ($count > 0) {
-                    $pagesByWord[$word][$page] = $count;
-                }
-            }
-        }
-
-        return $pagesByWord;
+        return array_filter($countByPage, static fn(int $count): bool => $count > 0);
     }
 
     /** Takes from the unknown later page; an earlier word without page also from any later page, ascending. */
