@@ -83,6 +83,7 @@ Content: report §7.1 row 14.
 
 Content: report §7.1 row 15.
 
+- bl-afp p3: the contents tiles ("S 129" in 16 px above "BKB" in 14 px, one tile per department, seven side by side) are one paragraph per line; the tile is not read as one entry ("S 129 BKB"). Before 6616742 each code was joined with the page reference of the next tile ("BKB S 147"), which was wrong; the column rule cannot pair them, since the reference stands above its code in the same column. (source: Fable review of 6616742, 2026-12-21)
 - Footnote markers of the forms "1)" (24.1692.01) and "(¹)" (EU Official Journal) are not read. (source: report §7.4, §4.10)
 - Words are lost in `ParagraphBuilder` at hyphenated line ends: library 117, bs-docs 82, bgbl-2020-jstg 186, ff-de 205. Headings that end in a hyphen: 41 general, 43 bs-docs. (source: `2026-12-20-part-8a-word-measure.md`)
 - 25.1737.01 p3: clause paragraphs are read as headings, so their raised clause numbers are stripped as markers and listed as lost. (source: `2026-12-20-part-8b-1-removed-text.md`)
