@@ -23,6 +23,7 @@ final class ReaderSettingsTest extends TestCase
         self::assertNull($settings->problemReporter);
         self::assertNull($settings->clock);
         self::assertEquals(new PopplerLimits(), $settings->popplerLimits);
+        self::assertNull($settings->readingReporter);
     }
 
     /**
