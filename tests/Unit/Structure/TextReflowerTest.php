@@ -363,7 +363,8 @@ final class TextReflowerTest extends TestCase
 
     public function testCarriesAMarkerLineOverAPageWithoutText(): void
     {
-        $text = "Text eins.\n5." . self::PAGE_BREAK . "\n\n" . self::PAGE_BREAK . "Text oben.";
+        // The middle page holds only two page numbers, which are removed before the paragraphs are built.
+        $text = "Text eins.\n5." . self::PAGE_BREAK . "7\n8" . self::PAGE_BREAK . "Text oben.";
 
         self::assertSame(['Text eins.', '5. Text oben.'], $this->reflowToTexts($text));
     }
