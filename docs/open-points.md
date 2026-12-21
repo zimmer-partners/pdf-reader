@@ -107,6 +107,7 @@ Content: report §7.1 row 18.
 
 - Before the design, prove the suspected cause: the column analysis expects columns that run over most of the page. (source: report §7.1, §9)
 - Left margin notes on a page where every note has only one line stay woven into the text (bs-budget). (source: report §7.4, `2026-12-18-open-faults.md`)
+- `BodyEdges` takes any left edge that two long runs share, so the caption of a chart in two long lines moves the edges of the body text. A rule found by count alone is not safe: "only left edges with at least half the long runs of the most common one" was tried (2026-12-21) and found six more notes of bs-budget ("Legislaturziel ..." on the right, "GLOBALKREDIT BESCHLUSSANTRAG"), but lost the note "ZWECKGEBUNDENES BETRIEBSERGEBNIS" of p19 (two flush lines above many bullet lines), took table labels of the overlaid p23 and "ja nein" boxes of de-kindergeld-form and irs-f1040 for notes. (source: Fable review of `bugfix/browser-and-byte-faults`, 2026-12-21)
 - Chart axes and labels become paragraphs: bl-afp charts before p100 ("100 90 95 83 ..."), and the lower chart of p34 as a table. (source: report §7.4, `2026-12-18-open-faults.md`)
 - bs-budget p22: a waterfall chart stays one table with empty columns. (source: `2026-12-18-open-faults.md`, report §7.4 "charts as tables")
 - zp-lebenslauf: rotated chart labels in its sidebar are lost (49 words). (source: `2026-12-20-part-8a-word-measure.md`)
