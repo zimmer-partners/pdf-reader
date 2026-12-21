@@ -13,10 +13,10 @@ use PdfReader\Layout\LayoutRun;
  * paragraph a gloss stands beside with it, so that a note never tears a paragraph that the builder keeps whole.
  *
  * A line starts a paragraph when it follows a block, when it is quoted differently from the line above, or by the signs of
- * the layout: a bullet, a raised clause number, a numbered item after a sentence end or indented, a blank line, a
- * short line that ends a sentence, a style change over a page break or into the next column of a page, a row of far apart runs that ends in a number (an entry
- * of a list of contents or a row of an unread table is complete with its number; the rest of its wrapped label and the code
- * that stands a little below its name stay with it).
+ * the layout: a bullet, a raised clause number, a numbered item after a sentence end or indented, a blank line, a short
+ * line that ends a sentence, a style change over a page break or into the next column of a page, a row of far apart runs
+ * that ends in a number (an entry of a list of contents or a row of an unread table is complete with its number; the rest
+ * of its wrapped label and the code that stands a little below its name stay with it).
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
