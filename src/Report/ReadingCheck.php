@@ -15,9 +15,11 @@ use PdfReader\Document\Document;
  * the corpus tool (DocumentWords, WordAccount): the words of the entries removed rightly are put back first, then the
  * words of each loss reason; what is still missing is lost without a reason.
  *
+ * Not final: tools/check-reading-report.php times check() in a subclass.
+ *
  * @internal Part of the conversion (the reading report), not part of the public API.
  */
-final readonly class ReadingCheck
+readonly class ReadingCheck
 {
     private const MAX_EXAMPLES_PER_PAGE = 5;
 
