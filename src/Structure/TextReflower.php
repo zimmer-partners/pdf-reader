@@ -329,16 +329,13 @@ final class TextReflower
         $pendingMarker = $carriedMarker;
 
         foreach ($lines as $position => $line) {
-            $isMarker = preg_match(self::LIST_MARKER_ONLY_PATTERN, $line) === 1;
-            if ($line === '' || $isMarker) {
+            if ($line === '' || preg_match(self::LIST_MARKER_ONLY_PATTERN, $line) === 1) {
                 $paragraphs = self::withParagraph($paragraphs, $current);
                 $current = null;
-            }
-            if ($isMarker) {
-                $paragraphs = self::withParagraph($paragraphs, self::markerParagraph($pendingMarker));
-                $pendingMarker = $line;
-            }
-            if ($line === '' || $isMarker) {
+                if ($line !== '') {
+                    $paragraphs = self::withParagraph($paragraphs, self::markerParagraph($pendingMarker));
+                    $pendingMarker = $line;
+                }
                 continue;
             }
 
@@ -464,7 +461,8 @@ final class TextReflower
 
         return $previousIsRunningText
             && preg_match(self::SENTENCE_END_PATTERN, $previous['text']) !== 1
-            && preg_match(self::LIST_ITEM_START_PATTERN, $next['text']) !== 1;
+            && preg_match(self::LIST_ITEM_START_PATTERN, $next['text']) !== 1
+            && preg_match(self::LIST_MARKER_ONLY_PATTERN, $next['text']) !== 1;
     }
 
     /**
@@ -476,9 +474,14 @@ final class TextReflower
     {
         $blocks = [];
 
+        // A lone marker line is no heading and no following text of one.
+        $texts = array_map(static fn(array $paragraph): string => $paragraph['text'], $paragraphs);
+        $isMarker = array_map(static fn(string $text): bool => preg_match(self::LIST_MARKER_ONLY_PATTERN, $text) === 1, $texts);
+
         foreach ($paragraphs as $index => $paragraph) {
-            $following = $paragraphs[$index + 1]['text'] ?? null;
-            $isHeading = $paragraph['lines'] === 1
+            $following = self::followingText($texts, $isMarker, $index);
+            $isHeading = !$isMarker[$index]
+                && $paragraph['lines'] === 1
                 && mb_strlen($paragraph['text']) <= self::MAX_HEADING_LENGTH
                 && preg_match(self::SENTENCE_END_PATTERN, $paragraph['text']) !== 1
                 && preg_match($this->numberOnlyPattern, $paragraph['text']) !== 1
@@ -491,5 +494,22 @@ final class TextReflower
         }
 
         return $blocks;
+    }
+
+    /**
+     * @param list<string> $texts    the texts of the paragraphs
+     * @param list<bool>   $isMarker whether each paragraph is a lone marker line
+     *
+     * @return ?string the text of the next paragraph after the one at the index that is no lone marker line
+     */
+    private static function followingText(array $texts, array $isMarker, int $index): ?string
+    {
+        for ($next = $index + 1; $next < count($texts); ++$next) {
+            if (!$isMarker[$next]) {
+                return $texts[$next];
+            }
+        }
+
+        return null;
     }
 }
