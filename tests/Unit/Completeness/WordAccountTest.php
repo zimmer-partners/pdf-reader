@@ -128,4 +128,13 @@ final class WordAccountTest extends TestCase
         self::assertSame(['rotated' => 2], $account->lostWithReason);
         self::assertSame([2 => ['rotated' => 1], 3 => ['rotated' => 1]], $account->lostWithReasonByPage);
     }
+
+    public function testTheWordsOfALongBlockStayFoundWhenWordsArePutBack(): void
+    {
+        $document = WordBag::fromTexts([1 => 'Anfang Ende', 3 => 'Danach'])->withWordsOfLongBlocks([1 => [3 => ['Anfang' => 1, 'Ende' => 1]]]);
+
+        $account = WordAccount::of(WordBag::fromTexts([1 => 'Anfang 12', 3 => 'Ende Danach']), $document, WordBag::fromTexts([1 => '12']), []);
+
+        self::assertSame([3, 1, 0], [$account->found, $account->removedRightly, $account->lostWithoutReason]);
+    }
 }

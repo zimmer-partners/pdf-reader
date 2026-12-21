@@ -192,4 +192,74 @@ final class PageWordMatchingTest extends TestCase
 
         self::assertSame($earlier->total(), $difference->found + $difference->joined + $difference->split + $difference->lost);
     }
+
+    public function testFindsAWordOfABlockThatStartedTwoPagesBefore(): void
+    {
+        // A paragraph that starts on page 1 runs over two page breaks; the next block starts on page 3.
+        $later = WordBag::fromTexts([1 => 'Anfang Mitte Ende', 3 => 'Danach'])->withWordsOfLongBlocks([1 => [3 => ['Anfang' => 1, 'Mitte' => 1, 'Ende' => 1]]]);
+
+        $difference = (new PageWordMatching())->compare(WordBag::fromTexts([1 => 'Anfang', 2 => 'Mitte', 3 => 'Ende Danach']), $later);
+
+        self::assertSame([4, 0, 0], [$difference->found, $difference->lost, $difference->surplus]);
+    }
+
+    public function testDoesNotFindTheWordOfAnotherBlockOfTheStartPage(): void
+    {
+        $later = WordBag::fromTexts([1 => 'Titel Anfang Ende', 3 => 'Danach'])->withWordsOfLongBlocks([1 => [3 => ['Anfang' => 1]]]);
+
+        $difference = (new PageWordMatching())->compare(WordBag::fromTexts([1 => 'Anfang', 3 => 'Titel Danach']), $later);
+
+        self::assertSame(1, $difference->lost);
+        self::assertSame([3 => ['Titel' => 1]], $difference->lostByPage);
+    }
+
+    public function testTakesAWordOfALongBlockAtMostAsOftenAsTheBlockHoldsIt(): void
+    {
+        $later = WordBag::fromTexts([1 => 'der der der'])->withWordsOfLongBlocks([1 => [3 => ['der' => 1]]]);
+
+        $difference = (new PageWordMatching())->compare(WordBag::fromTexts([1 => '', 3 => 'der der der']), $later);
+
+        // Page 2 is the neighbour of page 1 but holds no word; page 3 takes one "der" through the block.
+        self::assertSame([1, 2], [$difference->found, $difference->lost]);
+    }
+
+    public function testDoesNotFindAWordOfALongBlockBeyondThePageOfTheNextBlock(): void
+    {
+        $later = WordBag::fromTexts([1 => 'Ende'])->withWordsOfLongBlocks([1 => [3 => ['Ende' => 1]]]);
+
+        $difference = (new PageWordMatching())->compare(WordBag::fromTexts([1 => '', 4 => 'Ende']), $later);
+
+        self::assertSame(1, $difference->lost);
+    }
+
+    public function testALongBlockReachesNoFurtherThanTheBoundOfPages(): void
+    {
+        $bound = PageWordMatching::MAX_PAGES_A_BLOCK_RUNS_ON;
+        $later = WordBag::fromTexts([1 => 'nah fern'])->withWordsOfLongBlocks([1 => [20 => ['nah' => 1, 'fern' => 1]]]);
+
+        $difference = (new PageWordMatching())->compare(WordBag::fromTexts([1 + $bound => 'nah', 2 + $bound => 'fern']), $later);
+
+        self::assertSame([1, 1], [$difference->found, $difference->lost]);
+        self::assertSame([2 + $bound => ['fern' => 1]], $difference->lostByPage);
+    }
+
+    public function testAWordOfALongBlockIsNoMatchForAReshapedWord(): void
+    {
+        // Only whole words are taken over the span of a block; the pieces of a hyphenated word stay lost.
+        $later = WordBag::fromTexts([1 => 'Ausschuss'])->withWordsOfLongBlocks([1 => [3 => ['Ausschuss' => 1]]]);
+
+        $difference = (new PageWordMatching())->compare(WordBag::fromTexts([1 => '', 3 => 'Aus- schuss']), $later);
+
+        self::assertSame([0, 2], [$difference->found, $difference->lost]);
+    }
+
+    public function testEveryWordStaysInExactlyOneNumberWithLongBlocks(): void
+    {
+        $earlier = WordBag::fromTexts([1 => 'Der Aus- Antrag', 2 => 'schuss Rat', 3 => 'Rat Antrag 2024', 5 => 'fern']);
+        $later = WordBag::fromTexts([1 => 'Der Ausschuss Antrag Rat Antrag 2024', 4 => 'Rat'])->withWordsOfLongBlocks([1 => [4 => ['Antrag' => 2, 'Rat' => 1, 2024 => 1]]]);
+        $difference = (new PageWordMatching())->compare($earlier, $later);
+
+        self::assertSame($earlier->total(), $difference->found + $difference->joined + $difference->split + $difference->lost);
+        self::assertSame([5 => ['fern' => 1]], $difference->lostByPage);
+    }
 }

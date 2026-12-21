@@ -85,4 +85,21 @@ final class WordBagTest extends TestCase
         self::assertSame(1, $bag->countOf('2024'));
         self::assertSame(0, $bag->countOf('b'));
     }
+
+    public function testABagHoldsTheWordsOfItsLongBlocksByTheirStartAndLastPage(): void
+    {
+        $bag = WordBag::fromTexts([3 => 'Lang Text'])->withWordsOfLongBlocks([3 => [6 => ['Lang' => 1, 'Text' => 1]]]);
+
+        self::assertSame([3 => [6 => ['Lang' => 1, 'Text' => 1]]], $bag->wordsOfLongBlocks());
+        self::assertSame([], WordBag::fromTexts([3 => 'Lang'])->wordsOfLongBlocks());
+    }
+
+    public function testAMergedBagKeepsTheWordsOfTheLongBlocksOfBoth(): void
+    {
+        $bag = WordBag::fromTexts([3 => 'Lang 2024'])->withWordsOfLongBlocks([3 => [6 => ['Lang' => 1, 2024 => 1]]]);
+        $other = WordBag::fromTexts([3 => 'Lang'])->withWordsOfLongBlocks([3 => [6 => ['Lang' => 1], 5 => ['Lang' => 1]]]);
+
+        self::assertSame([3 => [6 => ['Lang' => 2, 2024 => 1], 5 => ['Lang' => 1]]], $bag->mergedWith($other)->wordsOfLongBlocks());
+        self::assertSame([3 => [6 => ['Lang' => 1, 2024 => 1]]], $bag->mergedWith(WordBag::fromPages([1 => ['a']]))->wordsOfLongBlocks());
+    }
 }

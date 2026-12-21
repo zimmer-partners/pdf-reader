@@ -27,6 +27,12 @@ final class DocumentWords
     private const UNKNOWN_PAGE = 0;
     private const PAGE_OF_THE_TITLE = 1;
 
+    /** The kinds of blocks that stand apart from the reading order of the pages: they say nowhere where a block ends. */
+    private const KINDS_OUTSIDE_THE_FLOW = ['footnote', 'figure-hint', 'graphic-hint'];
+
+    /** How many page breaks a block runs over at least to be a long block (one is covered by the neighbouring pages). */
+    private const PAGE_BREAKS_OF_A_LONG_BLOCK = 2;
+
     /** Every property of a document, block, row, cell, contents entry, span or line that the measure reads. */
     private const READ_PROPERTIES = ['blocks', 'title', 'kind', 'text', 'rows', 'cells', 'entries', 'spans', 'marker', 'number', 'pdfPage', 'start', 'target'];
 
@@ -48,18 +54,29 @@ final class DocumentWords
         return WordBag::fromTexts($textByPage);
     }
 
-    /** The title and the blocks of a finished document (->title, ->blocks[]); a block without page is on page 0. */
+    /**
+     * The title and the blocks of a finished document (->title, ->blocks[]); a block without page is on page 0.
+     *
+     * A block counts on its start page. A block that runs over two or more page breaks (a long paragraph, a caption glued
+     * into a paragraph that starts pages before) is told by the next block in reading order that carries a page and is
+     * no footnote and no hint (footnotes stand apart from the flow, and the hint inserter puts a hint after the first
+     * block of the next page): when that block starts two or more pages later, the words of the block are also given as
+     * words of a long block up to that page (`WordBag::wordsOfLongBlocks()`). The last such block has no next block to
+     * say where it ends and gets none; neither does a block whose next block starts on an earlier page.
+     */
     public static function ofDocument(object $document): WordBag
     {
         $textsByPage = self::titleTextsOf($document);
         $blocks = self::listOf(self::propertiesOf($document), 'blocks');
         $markerByNumber = self::collectPrintedMarkersByNumber($blocks);
+        $textsOfBlocks = [];
 
-        foreach ($blocks as $block) {
-            $textsByPage[self::pageOfBlock($block)][] = self::textOfBlock($block, $markerByNumber);
+        foreach ($blocks as $index => $block) {
+            $textsOfBlocks[$index] = self::textOfBlock($block, $markerByNumber);
+            $textsByPage[self::pageOfBlock($block)][] = $textsOfBlocks[$index];
         }
 
-        return self::bagOf($textsByPage);
+        return self::bagOf($textsByPage)->withWordsOfLongBlocks(self::wordsOfLongBlocks($blocks, $textsOfBlocks));
     }
 
     /**
@@ -201,6 +218,36 @@ final class DocumentWords
         }
 
         return $withNumbers;
+    }
+
+    /**
+     * @param list<object>       $blocks
+     * @param array<int, string> $textsOfBlocks index of a block => its text
+     *
+     * @return array<int, array<int, array<array-key, int>>> start page => the page of the next block => word => count
+     */
+    private static function wordsOfLongBlocks(array $blocks, array $textsOfBlocks): array
+    {
+        $words = [];
+        $previous = null;
+
+        foreach ($blocks as $index => $block) {
+            $page = self::pdfPageOf($block);
+
+            if ($page === null || in_array(self::kindOfBlock($block), self::KINDS_OUTSIDE_THE_FLOW, true)) {
+                continue;
+            }
+
+            if ($previous !== null && $page >= $previous['page'] + self::PAGE_BREAKS_OF_A_LONG_BLOCK) {
+                foreach (WordSplitter::wordsOf($textsOfBlocks[$previous['index']]) as $word) {
+                    $words[$previous['page']][$page][$word] = ($words[$previous['page']][$page][$word] ?? 0) + 1;
+                }
+            }
+
+            $previous = ['index' => $index, 'page' => $page];
+        }
+
+        return $words;
     }
 
     /**

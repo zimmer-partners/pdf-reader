@@ -11,6 +11,11 @@ namespace PdfReader\Completeness;
  * PHP turns a numeric string key into an int: a word of digits ("2024") is an int key in the arrays this class
  * returns, so callers cast a key with (string). Lookups by a string work either way.
  *
+ * A bag of a finished document also holds the words of its long blocks (`wordsOfLongBlocks()`): a block that runs over
+ * two or more page breaks counts on its start page, but its words may stand on every page up to the page of the next
+ * block, so the page matching may find them there. They are no words of their own (the total does not count them),
+ * only a bound on where the words of the start page may also stand.
+ *
  * Uses no other class of the library but `WordSplitter`: the corpus tool loads it against old git states.
  *
  * @internal Used by the corpus tool; becomes part of the conversion in part 8b.
@@ -21,11 +26,13 @@ final readonly class WordBag
      * @param array<array-key, int>            $countByWord word => how often it occurs (a word of digits is an int key)
      * @param array<array-key, array<int, int>> $pagesByWord word => page => how often it occurs on that page
      * @param int                              $total       number of words
+     * @param array<int, array<int, array<array-key, int>>> $wordsOfLongBlocks start page => last page => word => count
      */
     private function __construct(
         private array $countByWord,
         private array $pagesByWord,
         private int $total,
+        private array $wordsOfLongBlocks = [],
     ) {}
 
     /** @param array<int, list<string>> $wordsByPage page number (1-based; 0 when unknown) => its words */
@@ -72,7 +79,30 @@ final readonly class WordBag
         return self::fromPages($wordsByPage);
     }
 
-    /** A bag of the words of this bag and the other one, each on its pages. */
+    /**
+     * The same bag with the words of its long blocks (blocks that run over two or more page breaks).
+     *
+     * @param array<int, array<int, array<array-key, int>>> $wordsOfLongBlocks start page => the page of the next block
+     *                                                                         => word => count; the words must stand on
+     *                                                                         the start page of the bag
+     */
+    public function withWordsOfLongBlocks(array $wordsOfLongBlocks): self
+    {
+        return new self($this->countByWord, $this->pagesByWord, $this->total, $wordsOfLongBlocks);
+    }
+
+    /**
+     * The words of the long blocks of a document: a block that starts on a page and runs on up to the page of the next
+     * block, two or more pages later.
+     *
+     * @return array<int, array<int, array<array-key, int>>> start page => last page => word => count
+     */
+    public function wordsOfLongBlocks(): array
+    {
+        return $this->wordsOfLongBlocks;
+    }
+
+    /** A bag of the words of this bag and the other one, each on its pages, with the long blocks of both. */
     public function mergedWith(self $other): self
     {
         $countByWord = $this->countByWord;
@@ -88,7 +118,26 @@ final readonly class WordBag
             ksort($pagesByWord[$word]);
         }
 
-        return new self($countByWord, $pagesByWord, $this->total + $other->total);
+        return new self($countByWord, $pagesByWord, $this->total + $other->total, self::mergedLongBlocks($this->wordsOfLongBlocks, $other->wordsOfLongBlocks));
+    }
+
+    /**
+     * @param array<int, array<int, array<array-key, int>>> $one
+     * @param array<int, array<int, array<array-key, int>>> $other
+     *
+     * @return array<int, array<int, array<array-key, int>>>
+     */
+    private static function mergedLongBlocks(array $one, array $other): array
+    {
+        foreach ($other as $start => $byLastPage) {
+            foreach ($byLastPage as $last => $counts) {
+                foreach ($counts as $word => $count) {
+                    $one[$start][$last][$word] = ($one[$start][$last][$word] ?? 0) + $count;
+                }
+            }
+        }
+
+        return $one;
     }
 
     public function countOf(string $word): int

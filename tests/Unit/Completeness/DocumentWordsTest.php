@@ -165,6 +165,42 @@ final class DocumentWordsTest extends TestCase
         self::assertSame(1, $words->countOf('Statistik20'));
     }
 
+    public function testABlockHoldsItsWordsUpToThePageOfTheNextBlockThatIsNoNoteAndNoHint(): void
+    {
+        $words = $this->wordsOfDocument([
+            TextBlock::paragraph('Ein langer Absatz')->onPage(3, null),
+            TextBlock::footnote(1, '1', 'Eine Note')->onPage(4, null),
+            TextBlock::figureHint(2, 1),
+            TextBlock::paragraph('Danach')->onPage(6, null),
+        ]);
+
+        self::assertSame([3 => [6 => ['Ein' => 1, 'langer' => 1, 'Absatz' => 1]]], $words->wordsOfLongBlocks());
+    }
+
+    public function testABlockFollowedOnItsOwnOrTheNextPageIsNoLongBlock(): void
+    {
+        $words = $this->wordsOfDocument([
+            TextBlock::paragraph('Erster')->onPage(3, null),
+            TextBlock::paragraph('Zweiter')->onPage(3, null),
+            TextBlock::paragraph('Dritter')->onPage(4, null),
+            TextBlock::paragraph('Ohne Seite'),
+            TextBlock::paragraph('Vierter')->onPage(4, null),
+        ]);
+
+        self::assertSame([], $words->wordsOfLongBlocks());
+    }
+
+    public function testTheLastBlockAndABlockBeforeAnEarlierPageAreNoLongBlocks(): void
+    {
+        // The last block has no next block that says where it ends; a next block on an earlier page is out of order.
+        $words = $this->wordsOfDocument([
+            TextBlock::paragraph('Später')->onPage(5, null),
+            TextBlock::paragraph('Früher')->onPage(2, null),
+        ]);
+
+        self::assertSame([], $words->wordsOfLongBlocks());
+    }
+
     /**
      * @param list<TextBlock> $blocks
      */

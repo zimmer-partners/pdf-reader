@@ -28,12 +28,19 @@ namespace PdfReader\Completeness;
  *    used (its input less its `surplusWords`) is taken from the later pages in the order given, page 0 last. Its
  *    `joined` and `split` add up.
  *
+ * 5. last, the words of a long block (`WordBag::wordsOfLongBlocks()`: a block that runs over two or more page breaks,
+ *    up to the page of the next block) that are still open on its start page: a word still missing on a page two or
+ *    more pages after the start, up to the page of the next block and at most MAX_PAGES_A_BLOCK_RUNS_ON pages after
+ *    the start, is taken from them, the block that starts nearest first, as often as the block holds it. Only whole
+ *    words are taken, and only after step 4, so this step finds words that would be lost otherwise and never takes a
+ *    word that another step used: no word is lost that was not lost without it.
+ *
  * Steps 1 to 3 run for every page before the next step starts.
  *
  * An earlier word on page 0 (only in tests) may be taken from any page in step 3, and in step 4 it is compared with all
  * open later words, put on page 0.
  *
- * `found` counts the words taken in steps 1 to 3; `found + joined + split + lost` is the total of the earlier bag (a
+ * `found` counts the words taken in steps 1 to 3 and 5; `found + joined + split + lost` is the total of the earlier bag (a
  * `\LogicException` otherwise, so a fault of the matcher never shifts the numbers silently).
  *
  * Uses no other class of the library but its own namespace: the corpus tool loads it against old git states.
@@ -42,6 +49,17 @@ namespace PdfReader\Completeness;
  */
 final class PageWordMatching
 {
+    /**
+     * The most pages after its start page that a word of a long block may stand on. Measured on the four corpora
+     * (2026-12-21; 74 words of 6 documents were lost because of it, e.g. a caption glued into a paragraph two pages
+     * before, the last page of a bill paragraph over two page breaks): every such word stood two pages after the start.
+     * The longer blocks (up to seven pages before the next block) were all followed by pages without text of the layout
+     * (images, rotated tables, empty pages), where a word found would be found by chance. Three pages allow a paragraph
+     * over three page breaks and keep a contents list or a paragraph glued over many pages from taking the words of
+     * pages far from it.
+     */
+    public const MAX_PAGES_A_BLOCK_RUNS_ON = 3;
+
     private const UNKNOWN_PAGE = 0;
 
     /** @var array<int, array<array-key, int>> page of the earlier state => word => open count */
@@ -49,6 +67,9 @@ final class PageWordMatching
 
     /** @var array<int, array<array-key, int>> page of the later state => word => open count */
     private array $open = [];
+
+    /** @var array<int, array<int, array<array-key, int>>> start page => last page => word => count step 5 may still take */
+    private array $openWordsOfLongBlocks = [];
 
     /** @var array<array-key, int> the open later words of page 0 that step 4 may use (ReshapeCandidates) */
     private array $candidatesOfTheUnknownPage = [];
@@ -61,6 +82,7 @@ final class PageWordMatching
     {
         $this->missing = self::countsByPageOf($earlier);
         $this->open = self::countsByPageOf($later);
+        $this->openWordsOfLongBlocks = $later->wordsOfLongBlocks();
         $this->joined = 0;
         $this->split = 0;
 
@@ -68,6 +90,7 @@ final class PageWordMatching
         $this->candidatesOfTheUnknownPage = ReshapeCandidates::among($this->wordsStillMissing(), $this->open[self::UNKNOWN_PAGE] ?? []);
         $this->reconcileReshapedWordsPageByPage();
         $this->reconcileReshapedWordsOfTheUnknownPage();
+        $found += $this->takeFromTheLongBlocks();
 
         return $this->differenceWith($found, $earlier->total());
     }
@@ -163,6 +186,48 @@ final class PageWordMatching
         if (isset($this->missing[self::UNKNOWN_PAGE])) {
             foreach (array_keys($this->open) as $laterPage) {
                 $taken += $this->take(self::UNKNOWN_PAGE, $laterPage);
+            }
+        }
+
+        return $taken;
+    }
+
+    /** Step 5: takes the missing words of every page from the long blocks that run on to it; returns how many. */
+    private function takeFromTheLongBlocks(): int
+    {
+        $taken = 0;
+
+        foreach (array_keys($this->missing) as $page) {
+            if ($page === self::UNKNOWN_PAGE) {
+                continue;
+            }
+
+            // The neighbouring page is steps 1 and 2; the block that starts nearest comes first.
+            for ($start = $page - 2; $start >= $page - self::MAX_PAGES_A_BLOCK_RUNS_ON; --$start) {
+                foreach (array_keys($this->openWordsOfLongBlocks[$start] ?? []) as $lastPage) {
+                    if ($lastPage >= $page) {
+                        $taken += $this->takeFromALongBlock($page, $start, $lastPage);
+                    }
+                }
+            }
+        }
+
+        return $taken;
+    }
+
+    /** Takes the words the page misses that the long block still holds open on its start page; returns how many. */
+    private function takeFromALongBlock(int $earlierPage, int $start, int $lastPage): int
+    {
+        $taken = 0;
+
+        foreach ($this->missing[$earlierPage] as $word => $count) {
+            $share = min($count, $this->open[$start][$word] ?? 0, $this->openWordsOfLongBlocks[$start][$lastPage][$word] ?? 0);
+
+            if ($share > 0) {
+                $this->missing[$earlierPage][$word] -= $share;
+                $this->open[$start][$word] -= $share;
+                $this->openWordsOfLongBlocks[$start][$lastPage][$word] -= $share;
+                $taken += $share;
             }
         }
 

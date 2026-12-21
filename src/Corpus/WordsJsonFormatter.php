@@ -13,7 +13,8 @@ use PdfReader\Completeness\WordComparison;
  * which step lost how many, the lost words by page and the places of the suspicious forms.
  *
  * The end-to-end numbers compare the words of pdftotext with the document page by page (`WordAccount` with
- * `PageWordMatching`: a word counts as arrived only on its page, the page before or after, or in a block without page).
+ * `PageWordMatching`: a word counts as arrived only on its page, the page before or after, in a block without page, or in
+ * a block that starts up to three pages before and runs on to its page).
  * `found`, `joined`, `split` and `surplus` are those of the document itself. How the words the document lacks are told
  * apart depends on whether the git state lists the text it removes (`listed`: at least one state carries the key
  * `removed`).
@@ -38,9 +39,8 @@ use PdfReader\Completeness\WordComparison;
  * a listed document a step compares with the words of its own entries put back and names their totals (`onPurpose`,
  * `withReason`).
  *
- * The steps still compare whole states (`WordComparison`), not page by page: a word of a block that stands two or more
- * pages from its page in the PDF (a paragraph over two page breaks, a caption glued to a paragraph pages before) is lost
- * end to end, while no step shows the loss.
+ * The steps still compare whole states (`WordComparison`), not page by page: a word that a step moves to a block far
+ * from its page in the PDF is lost end to end, while no step shows the loss.
  *
  * The bound of this definition: "on purpose" is a count per word, not per place. A word that is put back and that the
  * layout holds more often than pdftotext (a running header read twice) can offset a real loss of the same word
