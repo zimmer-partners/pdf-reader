@@ -76,7 +76,6 @@ Content: report §7.1 row 13.
 
 Content: report §7.1 row 14.
 
-- bvb (gr-26.0720.01) p28: with the running header gone, the PwC footer note of the left half runs on into the heading "Verantwortlichkeiten des Verwaltungsrats für die Jahresrechnung" at the top of the right half (8 px note, 13 px heading; before, the header line stood between them). (source: fix of the running header by place, 2026-12-21)
 - rpi4-brief: the footers "Overview 1" to "Safety warnings 4" stay, the titles change weight (two regular, two bold), so neither text nor place-and-style repeats on two other pages. (source: fix of the running header by place, 2026-12-21)
 - Lines repeated at the page top are still counted: 741 in the general corpus (jorf-20230930-p000 224, rfc9110 171, bt-drs-19-25160 159, bgbl-2020-jstg 105). (source: `2026-12-20-part-8a-word-measure.md`)
 
