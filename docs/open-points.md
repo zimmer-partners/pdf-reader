@@ -16,7 +16,7 @@ Rules:
 
 - Run the corpus comparison once on the host with poppler 20.11 before the tag. (source: `2026-12-20-loss-report-design.md` §4, `2026-12-20-part-8b-handover.md` "State after plan 3", report §7.2) decided 2026-12-20
 - On the host, measure the extra time that pdftotext (from plan 2) and the word check add to each conversion. (source: `2026-12-20-part-8b-handover.md` "Decided by the owner" item 3, `2026-12-21-part-8b-3-reading-report.md` "Open") decided 2026-12-21
-- Add the extra time per conversion to the README. Today it gives the cost of the check without poppler, but not the cost of pdftotext. (source: `2026-12-20-loss-report-design.md` §4 item 3)
+- The README ("Scan pages") gives the cost of pdftotext and the word check measured on the developer machine (poppler 26.10: median 4 ms per page, 2 % of a conversion, at most 1.1 s; the check below the scatter). Add the host figures there after the host measure. (source: `2026-12-20-loss-report-design.md` §4 item 3)
 
 ## Group D (care of the corpus tool)
 
