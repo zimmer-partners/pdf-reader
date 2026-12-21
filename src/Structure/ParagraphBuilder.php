@@ -48,7 +48,7 @@ final class ParagraphBuilder implements OrderedStage
         $takenLines = [...$this->findTakenLinesOfPagesThatAreMostlyTables($draft), ...$draft->linesOfExplainingLists];
         $pitches = LinePitches::of($draft, $takenLines, $draft->linesOfFootnotes);
         $usualWidths = ParagraphStarts::findUsualLineWidthPerPage([...$draft->items, ...$takenLines, ...$draft->linesOfFootnotes]);
-        $starts = ParagraphStarts::find($draft->items, $pitches, $usualWidths);
+        $starts = ParagraphStarts::find($draft->items, $pitches, $usualWidths, emptiedPages: $draft->emptiedPages());
 
         $items = [];
         $paragraph = null;

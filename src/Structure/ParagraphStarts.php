@@ -50,19 +50,21 @@ final class ParagraphStarts
     /**
      * @param array<int, float> $usualWidths page index => the width of a typical full line
      */
-    private function __construct(private readonly LinePitches $pitches, private readonly array $usualWidths) {}
+    private function __construct(private readonly LinePitches $pitches, private readonly array $usualWidths, private readonly EmptiedPages $emptiedPages) {}
 
     /**
      * @param array<int, FlowItem> $items        the flow in order; the keys are kept (the result names them)
      * @param array<int, float>    $usualWidths  page index => the width of a typical full line
      * @param array<int, true>     $forcedStarts the keys of lines that start a paragraph for a reason of the caller (the
      *                                           paragraph that goes on from them is measured from them)
+     * @param EmptiedPages         $emptiedPages the scan pages whose content was taken out of the layout: their text
+     *                                           stands between, so no paragraph goes on over them
      *
      * @return array<int, true> the keys of the items that are lines and start a paragraph
      */
-    public static function find(array $items, LinePitches $pitches, array $usualWidths, array $forcedStarts = []): array
+    public static function find(array $items, LinePitches $pitches, array $usualWidths, array $forcedStarts = [], EmptiedPages $emptiedPages = new EmptiedPages()): array
     {
-        return new self($pitches, $usualWidths)->findIn($items, $forcedStarts);
+        return new self($pitches, $usualWidths, $emptiedPages)->findIn($items, $forcedStarts);
     }
 
     /**
@@ -157,6 +159,10 @@ final class ParagraphStarts
         }
 
         if ($previous->pageIndex !== $current->pageIndex) {
+            if ($this->emptiedPages->standsBetween($previous, $current)) {
+                return true;
+            }
+
             return $endsSentence || !in_array($line->styleKey(), [$before->styleKey(), $paragraph->styleKey], true);
         }
 

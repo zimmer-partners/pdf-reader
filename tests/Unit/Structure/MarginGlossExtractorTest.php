@@ -95,6 +95,26 @@ final class MarginGlossExtractorTest extends TestCase
         self::assertSame(11, array_search(true, array_map(static fn($item): bool => $item->pageIndex === 1, $result->items), true));
     }
 
+    public function testAGlossAtTheTopOfThePageAfterAnEmptiedScanPageStandsBeforeItsOwnLine(): void
+    {
+        $body = static fn(float $top): \PdfReader\Layout\LayoutLine => LayoutBuilder::lineWithRuns([['Ein Satz Text, der fast bis zum rechten Rand der Seite reicht und geht', 128.0, 664.0]], $top, 17.0, 18.0);
+        $glossed = static fn(float $top, string $gloss): \PdfReader\Layout\LayoutLine => LayoutBuilder::lineWithRuns([['erwarteten höheren Zahlungen des Steueramts an andere Betreibungsämter', 128.0, 664.0], [$gloss, 726.0, 807.0]], $top, 17.0, 18.0);
+        $layout = LayoutBuilder::layout([
+            LayoutBuilder::page([LayoutBuilder::lineWithRuns([['Das Ende des Absatzes davor.', 128.0, 300.0]], 200.0, 17.0, 18.0), $body(219.0), $body(238.0), $body(257.0), $body(276.0), $body(295.0), $body(314.0), $body(333.0), $body(352.0), $body(371.0)]),
+            LayoutBuilder::page([LayoutBuilder::lineWithRuns([['Annexe 1', 128.0, 200.0]], 200.0, 17.0, 18.0)]),
+            LayoutBuilder::page([$glossed(200.0, 'Leicht höhere'), $glossed(219.0, 'Abschreibungen'), $body(238.0), $body(257.0), $body(276.0), $body(295.0), $body(314.0), $body(333.0)]),
+        ])->withoutTheContentOfPages([2]);
+
+        $result = $this->extract($layout);
+        $notes = array_values(array_filter($result->items, static fn(FlowItem $item): bool => $item->block?->kind === BlockKind::Custom));
+        $positionOfTheNote = array_search(true, array_map(static fn(FlowItem $item): bool => $item->block?->kind === BlockKind::Custom, $result->items), true);
+
+        self::assertCount(1, $notes);
+        self::assertSame('Leicht höhere Abschreibungen', $notes[0]->block?->text);
+        self::assertSame(2, $notes[0]->pageIndex, 'the paragraph of page 1 does not go on over the scan page');
+        self::assertSame(10, $positionOfTheNote, 'the note stands before the first line of page 3, not before the paragraph of page 1');
+    }
+
     public function testAGlossWithANumberAndAWordIsTakenButANumberAloneIsNot(): void
     {
         $result = $this->extract($this->bodyPage([

@@ -87,7 +87,7 @@ final class ListDetector implements OrderedStage
 
         /** @var array<int, array{ListItemCandidate, int}> $itemsByFirstPosition */
         $itemsByFirstPosition = [];
-        foreach ($this->lists($this->candidates($draft->items, $pitches, $rightEdges)) as $list) {
+        foreach ($this->lists($this->candidates($draft, $pitches, $rightEdges)) as $list) {
             $kept = $this->withoutStrayOrderedItems($list);
 
             foreach ($this->indentationRanks($kept) as $index => $rank) {
@@ -153,13 +153,13 @@ final class ListDetector implements OrderedStage
     }
 
     /**
-     * @param list<FlowItem>    $items
      * @param array<int, float> $rightEdges
      *
      * @return list<ListItemCandidate>
      */
-    private function candidates(array $items, LinePitches $pitches, array $rightEdges): array
+    private function candidates(StructureDraft $draft, LinePitches $pitches, array $rightEdges): array
     {
+        $items = $draft->items;
         $candidates = [];
         $isInList = false;
         $position = 0;
@@ -175,7 +175,7 @@ final class ListDetector implements OrderedStage
                 continue;
             }
 
-            $candidate = $this->candidateAt($items, $position, $marker, $pitches, $rightEdges);
+            $candidate = $this->candidateAt($draft, $position, $marker, $pitches, $rightEdges);
             $candidates[] = $candidate;
             $isInList = true;
             $position = $candidate->lastPosition + 1;
@@ -218,11 +218,15 @@ final class ListDetector implements OrderedStage
     }
 
     /**
-     * @param list<FlowItem>    $items
+     * The item that the marker line at the position begins, with the lines that go on with it (never over an emptied
+     * scan page: its text comes in later).
+     *
      * @param array<int, float> $rightEdges
      */
-    private function candidateAt(array $items, int $position, ListMarker $marker, LinePitches $pitches, array $rightEdges): ListItemCandidate
+    private function candidateAt(StructureDraft $draft, int $position, ListMarker $marker, LinePitches $pitches, array $rightEdges): ListItemCandidate
     {
+        $items = $draft->items;
+        $emptiedPages = $draft->emptiedPages();
         $markerItem = $items[$position];
         $markerLine = $markerItem->line;
         \assert($markerLine !== null);
@@ -236,6 +240,7 @@ final class ListDetector implements OrderedStage
             $line = $items[$next]->line;
 
             if ($line === null || ListMarker::ofLine($line) !== null || $items[$next]->quoted !== $markerItem->quoted
+                || $emptiedPages->standsBetween($items[$lastPosition], $items[$next])
                 || !$this->continuesItem($items[$lastPosition], $items[$next], $markerLine->left, $textLeft, $hasHangingIndent, $pitches)
                 || $this->standsBelowTheEndOfTheList($items, $next, $pitches, $rightEdges)) {
                 break;

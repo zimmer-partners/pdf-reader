@@ -8,6 +8,7 @@ use PdfReader\Tests\Support\LayoutBuilder;
 use PdfReader\Completeness\RemovedText;
 use PdfReader\Document\BlockKind;
 use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\PdfLayout;
 use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\LineJoiner;
 use PdfReader\Structure\ListDetector;
@@ -296,6 +297,31 @@ final class ListDetectorTest extends TestCase
                 $this->at('Ein neuer Absatz.', 139.0, 94.0),
             ],
         ]);
+
+        self::assertSame([
+            'Folgendes gilt:',
+            '1 • Ein Punkt, der unten auf der Seite beginnt und weitergeht über die Seitengrenze hinweg.',
+            'Ein neuer Absatz.',
+        ], $this->describe($result));
+    }
+
+    public function testAnItemDoesNotContinueOverAnEmptiedScanPage(): void
+    {
+        $layout = $this->layoutOfAnItemOverThreePages()->withoutTheContentOfPages([2]);
+
+        $result = (new ListDetector(new LineJoiner()))->apply(StructureDraft::fromLayout($layout));
+
+        self::assertSame([
+            'Folgendes gilt:',
+            '1 • Ein Punkt, der unten auf der Seite beginnt und weitergeht über die',
+            'Seitengrenze hinweg.',
+            'Ein neuer Absatz.',
+        ], $this->describe($result));
+    }
+
+    public function testAnItemContinuesOverAnEmptyPageThatIsNoScanPage(): void
+    {
+        $result = (new ListDetector(new LineJoiner()))->apply(StructureDraft::fromLayout($this->layoutOfAnItemOverThreePages()));
 
         self::assertSame([
             'Folgendes gilt:',
@@ -657,6 +683,25 @@ final class ListDetectorTest extends TestCase
         $layout = LayoutBuilder::layout(array_map(static fn(array $lines) => LayoutBuilder::page($lines), $pages));
 
         return (new ListDetector(new LineJoiner()))->apply(StructureDraft::fromLayout($layout));
+    }
+
+    /**
+     * An item that begins at the foot of page 1 and goes on on page 3; page 2 holds a stamp only.
+     */
+    private function layoutOfAnItemOverThreePages(): PdfLayout
+    {
+        return LayoutBuilder::layout([
+            LayoutBuilder::page([
+                $this->at('Folgendes gilt:', 1050.0, 94.0),
+                $this->at('– Ein Punkt, der unten auf der Seite beginnt und', 1069.0, 94.0),
+                $this->at('weitergeht über die', 1088.0, 115.0),
+            ]),
+            LayoutBuilder::page([]),
+            LayoutBuilder::page([
+                $this->at('Seitengrenze hinweg.', 120.0, 115.0),
+                $this->at('Ein neuer Absatz.', 139.0, 94.0),
+            ]),
+        ]);
     }
 
     /**

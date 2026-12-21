@@ -80,7 +80,7 @@ final class MarginGlossExtractor implements OrderedStage
         $stripped = $draft->withItems(array_values($kept));
         $pageEdges = BodyEdges::ofPages($draft->items, RegionLines::collectPositionsByPage($draft->items));
         $leadIns = StyleChangeStarts::find($kept, $pageEdges);
-        $starts = ParagraphStarts::find($kept, LinePitches::of($stripped), ParagraphStarts::findUsualLineWidthPerPage($stripped->items), $leadIns);
+        $starts = ParagraphStarts::find($kept, LinePitches::of($stripped), ParagraphStarts::findUsualLineWidthPerPage($stripped->items), $leadIns, $draft->emptiedPages());
 
         return [$kept, $starts];
     }

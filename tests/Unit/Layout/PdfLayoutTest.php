@@ -183,6 +183,16 @@ final class PdfLayoutTest extends TestCase
         self::assertSame($shortfall, $layout->ruledLinesShortfall);
     }
 
+    public function testNamesTheEmptiedPagesAndKeepsThemThroughTheOtherChanges(): void
+    {
+        $layout = self::layoutOfTwoPages();
+
+        self::assertSame([], $layout->emptiedPageIndexes);
+        self::assertSame([1], $layout->withoutTheContentOfPages([2])->emptiedPageIndexes);
+        self::assertSame([1], $layout->withoutTheContentOfPages([2])->withImages([])->withVectorRegions([])->emptiedPageIndexes);
+        self::assertSame([0, 1], $layout->withoutTheContentOfPages([2])->withoutTheContentOfPages([1])->emptiedPageIndexes);
+    }
+
     public function testGivesTheSameLayoutForNoPages(): void
     {
         $layout = self::layoutOfTwoPages();

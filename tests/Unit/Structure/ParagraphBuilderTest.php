@@ -377,6 +377,31 @@ final class ParagraphBuilderTest extends TestCase
         self::assertSame(['Der Absatz beginnt unten auf der Seite und geht oben auf der nächsten Seite weiter.'], $this->paragraphs($result));
     }
 
+    public function testAParagraphDoesNotContinueOverAnEmptiedScanPage(): void
+    {
+        $pages = [
+            [$this->full('Der Absatz beginnt unten auf der Seite und', 1100.0)],
+            [LayoutBuilder::line('Annexe 1', 100.0)],
+            [$this->full('geht nicht über den Scan hinweg weiter', 120.0)],
+        ];
+        $layout = LayoutBuilder::layout(array_map(static fn(array $lines): LayoutPage => LayoutBuilder::page($lines), $pages))->withoutTheContentOfPages([2]);
+
+        $result = (new ParagraphBuilder(new LineJoiner()))->apply(StructureDraft::fromLayout($layout));
+
+        self::assertSame(['Der Absatz beginnt unten auf der Seite und', 'geht nicht über den Scan hinweg weiter'], $this->paragraphs($result));
+    }
+
+    public function testAParagraphContinuesOverAnEmptyPageThatIsNoScanPage(): void
+    {
+        $result = $this->buildPages([
+            [$this->full('Der Absatz beginnt unten auf der Seite und', 1100.0)],
+            [],
+            [$this->full('geht nach einer leeren Seite weiter.', 120.0)],
+        ]);
+
+        self::assertSame(['Der Absatz beginnt unten auf der Seite und geht nach einer leeren Seite weiter.'], $this->paragraphs($result));
+    }
+
     public function testAPageBreakAfterASentenceEndsTheParagraph(): void
     {
         $result = $this->buildPages([

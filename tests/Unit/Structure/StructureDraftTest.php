@@ -75,6 +75,22 @@ final class StructureDraftTest extends TestCase
         self::assertSame([], StructureDraft::fromLayout(LayoutBuilder::layout([LayoutBuilder::page([])]))->columnRegions);
     }
 
+    public function testTheEmptiedPagesOfTheLayoutSurviveFromLayoutAndEveryChange(): void
+    {
+        $layout = new PdfLayout([new LayoutPage(800.0, [], 600.0), new LayoutPage(800.0, [], 600.0)]);
+        $draft = StructureDraft::fromLayout($layout->withoutTheContentOfPages([2]))
+            ->withAddedRemovedTexts([])
+            ->withItems([])
+            ->withTitle('T')
+            ->withLinesOfTextCellTables([])
+            ->withLinesOfExplainingLists([])
+            ->withLinesOfFootnotes([])
+            ->withGraphicsWithoutText([]);
+
+        self::assertSame([1], $draft->emptiedPageIndexes);
+        self::assertSame([], StructureDraft::fromLayout($layout)->emptiedPageIndexes);
+    }
+
     public function testTakesTheRemovedTextsOfTheLayout(): void
     {
         $removed = [new RemovedText(1, 'gedreht', RemovalReason::Rotated)];

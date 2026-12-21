@@ -25,9 +25,12 @@ final readonly class PdfLayout
      * @param list<VectorRegion> $vectorRegions
      * @param list<list<Region>> $columnRegions by page index; empty for a layout without column analysis (built by hand)
      * @param list<RemovedText>  $removedTexts the texts the reader left out, in reading order of the pages
+     * @param list<int>          $emptiedPageIndexes the pages whose content withoutTheContentOfPages() took out (scan pages),
+     *                                               by page index from 0, ascending; a paragraph does not go on over them
      *
      * @internal the parameters and the properties $pageNumberingScheme, $textFrames, $columnRegions,
-     *           $ruledLinesShortfall and $removedTexts expose @internal types: they are not covered by semantic versioning
+     *           $ruledLinesShortfall, $removedTexts and $emptiedPageIndexes expose @internal types or meanings: they are
+     *           not covered by semantic versioning
      */
     public function __construct(
         public array $pages,
@@ -39,6 +42,7 @@ final readonly class PdfLayout
         public array $columnRegions = [],
         public ?RulesShortfall $ruledLinesShortfall = null,
         public array $removedTexts = [],
+        public array $emptiedPageIndexes = [],
     ) {}
 
     /**
@@ -46,7 +50,7 @@ final readonly class PdfLayout
      */
     public function withImages(array $images): self
     {
-        return new self($this->pages, $this->outline, $images, $this->vectorRegions, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->ruledLinesShortfall, $this->removedTexts);
+        return new self($this->pages, $this->outline, $images, $this->vectorRegions, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->ruledLinesShortfall, $this->removedTexts, $this->emptiedPageIndexes);
     }
 
     /**
@@ -64,14 +68,15 @@ final readonly class PdfLayout
                 && abs($region->pageHeight - $page->height) <= PageRules::MAX_SHARE_OF_HEIGHT_DIFFERENCE_TO_THE_TEXT * $page->height;
         }));
 
-        return new self($this->pages, $this->outline, $this->images, $matching, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->ruledLinesShortfall, $this->removedTexts);
+        return new self($this->pages, $this->outline, $this->images, $matching, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->ruledLinesShortfall, $this->removedTexts, $this->emptiedPageIndexes);
     }
 
     /**
      * The same layout with nothing on the given pages: no lines, no images, no column regions and no entries of the list
      * of removed text there. The pages themselves stay (with their size), so page indexes do not move. Used for scan
      * pages, whose text comes from pdftotext instead; the image of a scan page is the page itself, so it gives no hint.
-     * Vector regions, outline, page numbering scheme, text frames and the rules shortfall stay.
+     * Vector regions, outline, page numbering scheme, text frames and the rules shortfall stay. The pages are named in
+     * $emptiedPageIndexes, so that the structure stages know that text stood there (a paragraph does not go on over them).
      *
      * The vector regions of an emptied page stay on purpose, so a graphic hint beside the scan text is possible in
      * principle. The measure of the four corpora (2026-12-21) found none: vector regions on scan pages stand only in
@@ -101,7 +106,9 @@ final readonly class PdfLayout
         );
         $images = array_values(array_filter($this->images, static fn(PdfImage $image): bool => !$isEmptied($image->page)));
         $removedTexts = array_values(array_filter($this->removedTexts, static fn(RemovedText $removed): bool => !$isEmptied($removed->pdfPage)));
+        $emptiedPageIndexes = array_values(array_unique([...$this->emptiedPageIndexes, ...array_map(static fn(int $pdfPage): int => $pdfPage - 1, $pdfPages)]));
+        sort($emptiedPageIndexes);
 
-        return new self($pages, $this->outline, $images, $this->vectorRegions, $this->pageNumberingScheme, $this->textFrames, $columnRegions, $this->ruledLinesShortfall, $removedTexts);
+        return new self($pages, $this->outline, $images, $this->vectorRegions, $this->pageNumberingScheme, $this->textFrames, $columnRegions, $this->ruledLinesShortfall, $removedTexts, $emptiedPageIndexes);
     }
 }

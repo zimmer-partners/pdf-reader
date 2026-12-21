@@ -242,7 +242,8 @@ final class QuoteDetector implements OrderedStage
     }
 
     /**
-     * The next italic line follows directly, without a blank line, or goes on at the top of the next page.
+     * The next italic line follows directly, without a blank line, or goes on at the top of the next page (not over an
+     * emptied scan page).
      */
     private function continuesTheGroup(StructureDraft $draft, int $lastOfTheGroup, int $position, LinePitches $pitches): bool
     {
@@ -255,7 +256,7 @@ final class QuoteDetector implements OrderedStage
         \assert($previous->line !== null && $current->line !== null);
 
         if ($previous->pageIndex !== $current->pageIndex) {
-            return !SentenceEnd::isAt($previous->line->text);
+            return !SentenceEnd::isAt($previous->line->text) && !$draft->emptiedPages()->standsBetween($previous, $current);
         }
 
         $distance = $current->line->top - $previous->line->top;

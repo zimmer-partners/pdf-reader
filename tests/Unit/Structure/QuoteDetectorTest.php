@@ -6,6 +6,7 @@ namespace PdfReader\Tests\Unit\Structure;
 
 use PdfReader\Tests\Support\LayoutBuilder;
 use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\PdfLayout;
 use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\QuoteDetector;
 use PdfReader\Structure\StructureDraft;
@@ -270,6 +271,40 @@ final class QuoteDetectorTest extends TestCase
 
         self::assertSame([false, false, true, false, true], $this->quoted($result));
         self::assertSame($heading, $result->items[3]);
+    }
+
+    public function testAQuoteInItalicsDoesNotContinueOverAnEmptiedScanPage(): void
+    {
+        $layout = self::layoutOfAQuestionOverThreePages()->withoutTheContentOfPages([2]);
+
+        $result = (new QuoteDetector())->apply(StructureDraft::fromLayout($layout));
+
+        self::assertSame([false, false, true, false, false, false], $this->quoted($result));
+    }
+
+    public function testAQuoteInItalicsContinuesOverAnEmptyPageThatIsNoScanPage(): void
+    {
+        $result = (new QuoteDetector())->apply(StructureDraft::fromLayout(self::layoutOfAQuestionOverThreePages()));
+
+        self::assertSame([false, false, true, true, false, false], $this->quoted($result));
+    }
+
+    /**
+     * A numbered question in italics at the foot of page 1 that goes on on page 3; page 2 holds a stamp only.
+     */
+    private static function layoutOfAQuestionOverThreePages(): PdfLayout
+    {
+        return LayoutBuilder::layout([
+            LayoutBuilder::page([
+                ...LayoutBuilder::bodyLines(self::BODY, 1000.0),
+                LayoutBuilder::lineWithRuns([['1.', 94.0, 112.0], ['Ob auf folgenden Velorouten die Sicherheit durch die Markierung von Randlinien und', 136.0, 808.0, false, true]], 1080.0),
+            ]),
+            LayoutBuilder::page([]),
+            LayoutBuilder::page([
+                LayoutBuilder::lineWithRuns([['Installation einer Beleuchtung verbessert werden kann:', 136.0, 503.0, false, true]], 120.0),
+                ...LayoutBuilder::bodyLines(self::BODY, 160.0),
+            ]),
+        ]);
     }
 
     /**
