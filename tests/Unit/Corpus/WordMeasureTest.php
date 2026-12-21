@@ -84,6 +84,16 @@ final class WordMeasureTest extends TestCase
         self::assertNull($measure['document']);
     }
 
+    public function testTakesAPlainTextWithAnInvalidByteForNoTextAsPdfConverterDoes(): void
+    {
+        file_put_contents($this->textPath, "Der Grosse Rat des Kantons \xFF tagt heute im Rathaus.\f");
+
+        $measure = WordMeasure::ofDocument($this->textPath, null, Profile::standard(), null);
+
+        self::assertSame('no-text', $this->wordsOf($measure)['path']);
+        self::assertNull($measure['document']);
+    }
+
     public function testMeasuresNothingWithoutTheRecordedTextAndKeepsTheLayoutDocument(): void
     {
         $layout = (new PopplerXmlLayoutReader())->read((string) file_get_contents(self::FIXTURES . '/layout/motion-23.5123.01.xml'));

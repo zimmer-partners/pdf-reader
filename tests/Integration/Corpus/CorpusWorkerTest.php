@@ -16,6 +16,18 @@ final class CorpusWorkerTest extends TestCase
     private const REPOSITORY = __DIR__ . '/../../..';
     private const FIXTURES = __DIR__ . '/../../fixtures';
 
+    /** A scan whose text layer pdftohtml does not write: the layout holds one stamp. */
+    private const STAMP_LAYOUT = <<<'XML'
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE pdf2xml SYSTEM "pdf2xml.dtd">
+        <pdf2xml producer="poppler" version="26.10.0">
+        <page number="1" position="absolute" top="0" left="0" height="1262" width="893">
+        	<fontspec id="0" size="17" family="ArialMT" color="#000000"/>
+        <text top="83" left="106" width="80" height="15" font="0">Annexe 1</text>
+        </page>
+        </pdf2xml>
+        XML;
+
     private string $root;
 
     protected function setUp(): void
@@ -127,24 +139,28 @@ final class CorpusWorkerTest extends TestCase
     public function testMeasuresThePlainTextPathWhenTheReadLayoutHoldsTooLittleText(): void
     {
         // A scan whose text layer pdftohtml does not write: the layout holds one stamp, pdftotext the whole text.
-        $layout = <<<'XML'
-            <?xml version="1.0" encoding="UTF-8"?>
-            <!DOCTYPE pdf2xml SYSTEM "pdf2xml.dtd">
-            <pdf2xml producer="poppler" version="26.10.0">
-            <page number="1" position="absolute" top="0" left="0" height="1262" width="893">
-            	<fontspec id="0" size="17" family="ArialMT" color="#000000"/>
-            <text top="83" left="106" width="80" height="15" font="0">Annexe 1</text>
-            </page>
-            </pdf2xml>
-            XML;
         $store = new CorpusStore($this->root . '/store');
-        $store->writeFile($store->layoutPath('scan'), $layout);
+        $store->writeFile($store->layoutPath('scan'), self::STAMP_LAYOUT);
         $store->writeFile($store->textPath('scan'), "Annexe 1\nDer Grosse Rat des Kantons tagt heute im Rathaus.\f");
 
         $this->runWorker($this->root . '/store', $this->root . '/out');
 
-        self::assertStringStartsNotWith('FAILED', (string) file_get_contents($this->root . '/out/scan.txt'), 'the layout is read');
+        self::assertSame("TITLE: (none)\n[PARAGRAPH] Annexe 1 Der Grosse Rat des Kantons tagt heute im Rathaus.\n", (string) file_get_contents($this->root . '/out/scan.txt'), 'the snapshot shows the reflowed plain text, as PdfConverter reads it');
+        self::assertFileDoesNotExist($this->root . '/out/scan.tables.json', 'the plain path has no tables');
+        self::assertFileExists($this->root . '/out/scan.columns.json', 'the measures of the layout stay');
         self::assertSame(['plain', 11, 0], [$this->wordsOf('scan')['path'], $this->wordsOf('scan')['words'], $this->wordsOf('scan')['lost']]);
+    }
+
+    public function testWritesTheReflowedPlainTextWhenTheLayoutCannotBeStructured(): void
+    {
+        $store = new CorpusStore($this->root . '/store');
+        $store->writeFile($store->layoutPath('broken'), 'this is no layout');
+        $store->writeFile($store->textPath('broken'), "Der Grosse Rat des Kantons tagt heute im Rathaus.\f");
+
+        $this->runWorker($this->root . '/store', $this->root . '/out');
+
+        self::assertSame("TITLE: (none)\n[PARAGRAPH] Der Grosse Rat des Kantons tagt heute im Rathaus.\n", (string) file_get_contents($this->root . '/out/broken.txt'));
+        self::assertFileDoesNotExist($this->root . '/out/broken.tables.json');
     }
 
     public function testMeasuresTheLayoutPathWhenTheLayoutHoldsEnoughText(): void
@@ -201,7 +217,7 @@ final class CorpusWorkerTest extends TestCase
         self::assertStringStartsWith('TITLE: Motion betreffend', (string) file_get_contents($this->root . '/out/23.5123.01.txt'), 'the other files are written');
     }
 
-    public function testAPlainTextThatCannotBeCountedFailsTheMeasure(): void
+    public function testAPlainTextWithAnInvalidByteIsNoTextAsInTheConverter(): void
     {
         $store = new CorpusStore($this->root . '/store');
         $store->writeFile($store->layoutPath('broken'), 'this is no layout');
@@ -209,9 +225,21 @@ final class CorpusWorkerTest extends TestCase
 
         $this->runWorker($this->root . '/store', $this->root . '/out');
 
-        $words = $this->wordsOf('broken');
-        self::assertSame('failed', $words['path']);
-        self::assertStringContainsString('Malformed UTF-8', $words['error']);
+        self::assertSame('no-text', $this->wordsOf('broken')['path']);
+        self::assertStringStartsWith('FAILED: ', (string) file_get_contents($this->root . '/out/broken.txt'));
+    }
+
+    public function testWritesAFailedLineWhenTheLayoutAndThePlainTextHoldTooLittleText(): void
+    {
+        $store = new CorpusStore($this->root . '/store');
+        $store->writeFile($store->layoutPath('stamp'), self::STAMP_LAYOUT);
+        $store->writeFile($store->textPath('stamp'), "Annexe 1\f");
+
+        $this->runWorker($this->root . '/store', $this->root . '/out');
+
+        self::assertSame('no-text', $this->wordsOf('stamp')['path']);
+        self::assertSame("FAILED: PdfReader\\Exception\\NoTextException: The PDF holds too little text, it is probably a scan.\n", (string) file_get_contents($this->root . '/out/stamp.txt'), 'PdfConverter refuses the document');
+        self::assertFileDoesNotExist($this->root . '/out/stamp.tables.json');
     }
 
     public function testMarksAMeasureWhoseStagesCannotBeTraced(): void

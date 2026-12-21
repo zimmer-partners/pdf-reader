@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace PdfReader\Corpus;
 
+use PdfReader\Document\Document;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Profile\Conventions;
+use PdfReader\Structure\InlineSpanBuilder;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Structure\TextReflower;
 
@@ -20,7 +22,7 @@ use PdfReader\Structure\TextReflower;
  * the error (`path` 'failed').
  *
  * The worker loads this file against old git states, so it reads the objects of the state duck-typed, as StateWords
- * does; the classes it names (Conventions, PdfLayout, StructureDraft, TextReflower) are those of the state.
+ * does; the classes it names (Conventions, Document, InlineSpanBuilder, PdfLayout, StructureDraft, TextReflower) are those of the state.
  *
  * @phpstan-import-type ListedEntry from StateWords
  *
@@ -65,16 +67,15 @@ final class WordMeasure
         }
     }
 
-    /** Whether a text holds enough characters, without whitespace, to be a document (PdfConverter::hasEnoughText). */
+    /**
+     * Whether a text holds enough characters, without whitespace, to be a document, as PdfConverter::hasEnoughText counts
+     * them: a text that the pattern cannot read (an invalid UTF-8 byte) counts as no text there, so here too.
+     */
     public static function hasEnoughText(string $text): bool
     {
         $withoutSpace = preg_replace('/[\s\f]+/u', '', $text);
 
-        if ($withoutSpace === null) {
-            throw new \RuntimeException('The word measure could not count the characters of a text: ' . preg_last_error_msg());
-        }
-
-        return mb_strlen($withoutSpace) >= self::MIN_TEXT_CHARACTERS;
+        return $withoutSpace !== null && mb_strlen($withoutSpace) >= self::MIN_TEXT_CHARACTERS;
     }
 
     /** The text of the blocks as PdfConverter counts it to choose the path (`TextBlock::readableText()`). */
@@ -122,7 +123,7 @@ final class WordMeasure
             // The recorded text goes in unchanged, with its form feeds, as PdfConverter passes the text of pdftotext.
             [$plainDocument, $end] = self::stateOfThePlainPath($text, self::reflowerOf($profile));
 
-            return ['words' => WordsJsonFormatter::json(WordsJsonFormatter::PATH_PLAIN, $source, [$end], SuspiciousForms::recordsOf($plainDocument)), 'document' => $plainDocument];
+            return ['words' => WordsJsonFormatter::json(WordsJsonFormatter::PATH_PLAIN, $source, [$end], SuspiciousForms::recordsOf($plainDocument)), 'document' => self::withSpans($plainDocument, $profile)];
         }
 
         return ['words' => WordsJsonFormatter::json(WordsJsonFormatter::PATH_NO_TEXT, $source, [], []), 'document' => null];
@@ -150,6 +151,21 @@ final class WordMeasure
             'words' => StateWords::ofDocument($document),
             'removed' => StateWords::removedTextsOf($result) ?? [],
         ]];
+    }
+
+    /**
+     * The document of the plain path with its inline spans, as PdfConverter builds it; unchanged for a state without the
+     * span builder or a profile without conventions.
+     */
+    private static function withSpans(object $document, ?object $profile): object
+    {
+        $conventions = $profile === null ? null : (get_object_vars($profile)['conventions'] ?? null);
+
+        if (!$document instanceof Document || !$conventions instanceof Conventions || !class_exists(InlineSpanBuilder::class)) {
+            return $document;
+        }
+
+        return (new InlineSpanBuilder($conventions))->document($document);
     }
 
     /**
