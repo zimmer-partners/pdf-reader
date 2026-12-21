@@ -368,6 +368,15 @@ final class PageNumberRemoverTest extends TestCase
         self::assertSame(['Fliesstext'], $this->texts($this->remove($pages)));
     }
 
+    public function testRemovesAPrintersSlugInsideTheHeightOfTheFrameThatReachesOutOfItsSides(): void
+    {
+        // bs-budget-2027 PDF page 23: the placed page ends above the foot of the page, its slug stands at 1119 px, beside the frame (94 to 700).
+        $slug = LayoutBuilder::lineWithRuns([['tabelle_wichtigste_abweichungen_bb_27.indd 3', 15.0, 193.0], ['20.08.2026 09:03:06', 802.0, 877.0]], 1000.0, size: 9.0, height: 12.0);
+        $pages = [[[...LayoutBuilder::bodyLines(['Fliesstext'], 300.0), $slug], new PageNumbers()]];
+
+        self::assertSame(['Fliesstext'], $this->texts($this->remove($pages)));
+    }
+
     public function testKeepsALineInTheFormOfASlugInsideTheFrame(): void
     {
         $line = LayoutBuilder::line('bericht.indd 2 19.08.2026 14:19:34', 300.0);

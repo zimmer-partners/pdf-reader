@@ -10,7 +10,7 @@ namespace PdfReader\Structure;
  * placed into another page keeps the slug of its own file, so it can stand on the page of the document.
  *
  * The form alone is no proof (a text may name a file and a time); the caller also needs the place: outside the text
- * frame, in the header or footer zone of the page.
+ * frame (a slug runs across the trim width of the placed page, so it reaches beyond the sides of the text).
  *
  * @internal Helper of PageNumberRemover, not part of the public API.
  */

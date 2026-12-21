@@ -14,6 +14,9 @@ use PdfReader\Layout\TextFrames;
  */
 final readonly class ZoneOfLine
 {
+    /** A line that reaches this far beyond a side of the frame is outside it (the measured edges are rounded). */
+    private const SIDE_TOLERANCE_PIXELS = 4.0;
+
     private function __construct(private ?TextFrames $textFrames) {}
 
     public static function of(StructureDraft $draft): self
@@ -38,6 +41,21 @@ final readonly class ZoneOfLine
         $line = $item->line;
 
         return $line !== null && $this->textFrames?->isInFooterZone($item->pageIndex, $line->top, $line->height) === true;
+    }
+
+    /**
+     * The line stands outside the text frame of its page: in the header or footer zone, or reaching out of a side of the
+     * frame by more than a rounding error.
+     */
+    public function isOutsideTheFrame(FlowItem $item): bool
+    {
+        $line = $item->line;
+        $frame = $this->textFrames?->frameOfPage($item->pageIndex);
+        if ($line === null || $frame === null) {
+            return false;
+        }
+
+        return $this->contains($item) || $line->left < $frame->left - self::SIDE_TOLERANCE_PIXELS || $line->right > $frame->right + self::SIDE_TOLERANCE_PIXELS;
     }
 
     /**
