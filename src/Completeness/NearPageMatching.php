@@ -30,6 +30,13 @@ namespace PdfReader\Completeness;
  * break are bounded by `FlowBounds` (a word "0" 300 times on each of 400 pages took 20 s without them, 0.2 s with them).
  * A differential test against the matching without guards pins that they change nothing.
  *
+ * The bounds leave one case open: a word short in the result on one page and in pdftotext on the next, page after page,
+ * keeps a bound open over every break, so the work grows with the square of its count on each page. Above
+ * MAX_STEPS_OF_A_WORD the word is matched by a fallback in one pass over the pages: each page matches on itself first,
+ * and what is left goes over the break to the next page only as far as that page holds a surplus of the other state.
+ * It counts every word once as the dynamic programming does (`found + missing` is the earlier count, `found + open` the
+ * later one) and may find fewer on the neighbouring pages, never more; below the bound the result is exact.
+ *
  * Uses no other class of the library: the corpus tool loads it against old git states.
  *
  * @internal Used by PageWordMatching.
@@ -37,6 +44,16 @@ namespace PdfReader\Completeness;
 final readonly class NearPageMatching
 {
     private const COST_OF_A_NEIGHBOUR = 1;
+
+    /**
+     * The most steps (pairs of flows into and out of a page, summed over the pages) the dynamic programming may take for
+     * one word; above it the word is matched by the fallback (`flowsTakingOnlyTheSurplusOfTheNextPage`). Measured on the
+     * four corpora (2026-12-21, every word of every comparison of the reading check): at most 99 009 steps (general
+     * corpus; library 22 737, bs-docs 2 367, private 83), about 10 ms; twice that. A word that alternates between the
+     * states from page to page (short in the result on one page, in pdftotext on the next) with 300 words on each of
+     * 1000 pages would take about 90 million steps, about 9 s.
+     */
+    public const MAX_STEPS_OF_A_WORD = 200_000;
 
     /**
      * @param array<int, int> $earlier       page => count of the word in the earlier state
@@ -68,8 +85,71 @@ final readonly class NearPageMatching
 
         // The count of matches decides first.
         $matching = new self($earlier, $later, (array_sum($earlier) + 1) * self::COST_OF_A_NEIGHBOUR);
+        $flows = $matching->stepsOfTheBestFlows($pages) > self::MAX_STEPS_OF_A_WORD
+            ? $matching->flowsTakingOnlyTheSurplusOfTheNextPage($pages)
+            : $matching->bestFlowsOverThePageBreaks($pages);
 
-        return self::resultOf($pages, $matching->bestFlowsOverThePageBreaks($pages), $earlier, $later);
+        return self::resultOf($pages, $flows, $earlier, $later);
+    }
+
+    /**
+     * How many pairs of flows (into a page, out of it) the dynamic programming tries: the product of the numbers of
+     * possible flows over the breaks before and after each page.
+     *
+     * @param list<int> $pages
+     */
+    private function stepsOfTheBestFlows(array $pages): int
+    {
+        $steps = 0;
+        $flowsIn = 1;
+        $bounds = new FlowBounds();
+
+        foreach ($pages as $index => $page) {
+            $bounds = $bounds->after($this->earlier[$page] ?? 0, $this->later[$page] ?? 0, ($pages[$index - 1] ?? null) === $page - 1);
+            $flowsOut = count($this->possibleFlows($page, $pages[$index + 1] ?? null, $bounds));
+            $steps += $flowsIn * $flowsOut;
+            $flowsIn = $flowsOut;
+        }
+
+        return $steps;
+    }
+
+    /**
+     * The fallback when the best flows would cost more than MAX_STEPS_OF_A_WORD: page by page, the words of a page are
+     * matched on the page itself first (after what the break before it took); what is left goes over the break after it
+     * only as far as the next page holds more of the other state than of its own (its surplus), so the next page's own
+     * matches are never cut. Every word is counted once as with the best flows (found on its page or a neighbour, or
+     * missing and open); it may find fewer words on neighbours than the best flows, never more.
+     *
+     * @param list<int> $pages
+     *
+     * @return list<int> the flow over the break after each page
+     */
+    private function flowsTakingOnlyTheSurplusOfTheNextPage(array $pages): array
+    {
+        $flows = [];
+        $in = 0;
+
+        foreach ($pages as $index => $page) {
+            $next = $pages[$index + 1] ?? null;
+            $earlierLeft = ($this->earlier[$page] ?? 0) - max(0, -$in);
+            $laterLeft = ($this->later[$page] ?? 0) - max(0, $in);
+            $onTheOwnPage = min($earlierLeft, $laterLeft);
+            $out = 0;
+
+            if ($next === $page + 1) {
+                $nextEarlier = $this->earlier[$next] ?? 0;
+                $nextLater = $this->later[$next] ?? 0;
+                $forward = min($earlierLeft - $onTheOwnPage, max(0, $nextLater - $nextEarlier));
+                $backward = min($laterLeft - $onTheOwnPage, max(0, $nextEarlier - $nextLater));
+                $out = $forward > 0 ? $forward : -$backward;
+            }
+
+            $flows[] = $out;
+            $in = $out;
+        }
+
+        return $flows;
     }
 
     /**
