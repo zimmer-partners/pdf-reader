@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader\Corpus;
 
+use PdfReader\Completeness\WordBag;
 use PdfReader\Document\Document;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Profile\Conventions;
@@ -12,22 +13,28 @@ use PdfReader\Structure\StructureDraft;
 use PdfReader\Structure\TextReflower;
 
 /**
- * The word measure of one document for the worker of the corpus comparison, and the document of the path it measures.
+ * The path PdfConverter takes for one document, chosen for the worker of the corpus comparison, with its document and
+ * its word measure.
  *
- * The words of pdftotext are compared with the state of the layout as it was read ('reading'), with the draft after
- * every stage of the profile (traced from outside, stage by stage) and with the finished document ('end'). The path
- * mirrors PdfConverter: the layout when it and the structured document hold enough text, else the plain text through
- * the state's TextReflower, else no text. A state that cannot be traced stage by stage gets 'reading' and 'end' only and
- * `stagesTraced` false. An error of the measure costs the numbers of the document, nothing else: its words file names
- * the error (`path` 'failed').
+ * The path mirrors PdfConverter: the layout when the document structured from it holds enough text, else the plain text
+ * through the state's TextReflower (the document gets its inline spans, as in the converter), else no text (the
+ * converter refuses the document). The path and its document are chosen first; the words are measured after it, so an
+ * error of the measure costs the numbers of the document, never its path: the words file then names the error (`path`
+ * 'failed').
+ *
+ * The measure compares the words of pdftotext with the state of the layout as it was read ('reading'), with the draft
+ * after every stage of the profile (traced from outside, stage by stage) and with the finished document ('end'). A state
+ * that cannot be traced stage by stage gets 'reading' and 'end' only and `stagesTraced` false.
  *
  * The worker loads this file against old git states, so it reads the objects of the state duck-typed, as StateWords
- * does; the classes it names (Conventions, Document, InlineSpanBuilder, PdfLayout, StructureDraft, TextReflower) are those of the state.
+ * does; the classes it names (Conventions, Document, InlineSpanBuilder, PdfLayout, StructureDraft, TextReflower) are
+ * those of the state.
  *
  * @phpstan-import-type ListedEntry from StateWords
  *
  * @phpstan-type LayoutReading array{structured: object, document: object, removed: list<ListedEntry>|null}
- * @phpstan-type State array{name: string, words: \PdfReader\Completeness\WordBag, removed?: list<ListedEntry>}
+ * @phpstan-type State array{name: string, words: WordBag, removed?: list<ListedEntry>}
+ * @phpstan-type Measure array{words: ?string, document: ?object, error: ?\Throwable}
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
@@ -36,35 +43,56 @@ final class WordMeasure
     /** The least text, without whitespace, that is a document: the same as PdfConverter::MIN_TEXT_CHARACTERS. */
     private const MIN_TEXT_CHARACTERS = 20;
 
+    /** @var \Closure(string, WordBag, list<State>, list<array{page: int, kind: string, text: string}>, bool): string */
+    private readonly \Closure $wordsFile;
+
     /**
-     * The words file of a document (null when the plain text of pdftotext is not recorded: run fetch) and the document of
-     * the path the measure took (null when there is none).
+     * @param (\Closure(string, WordBag, list<State>, list<array{page: int, kind: string, text: string}>, bool): string)|null $wordsFile
+     *        writes the words file (WordsJsonFormatter::json; a seam for tests)
+     */
+    public function __construct(?\Closure $wordsFile = null)
+    {
+        $this->wordsFile = $wordsFile ?? WordsJsonFormatter::json(...);
+    }
+
+    /**
+     * The words file of a document (null when the plain text of pdftotext is not recorded: run fetch), the document of the
+     * path PdfConverter takes and, when there is none although the plain text path was taken, the error of the reflow.
+     * Without the recorded text, or when it cannot be read, the path cannot be chosen: the document is the one of the
+     * layout (as PdfConverter delivers it when pdftotext fails beside a layout).
      *
      * @param object|null        $layout        the layout as structured (without the content of scan pages)
      * @param LayoutReading|null $layoutReading the reading of the layout path, null when the layout could not be structured
      *
-     * @return array{words: ?string, document: ?object}
+     * @return Measure
      */
-    public static function ofDocument(string $textPath, ?object $layout, ?object $profile, ?array $layoutReading): array
+    public function ofDocument(string $textPath, ?object $layout, ?object $profile, ?array $layoutReading): array
     {
         $layoutDocument = $layoutReading['document'] ?? null;
 
         if (!is_file($textPath)) {
-            return ['words' => null, 'document' => $layoutDocument];
+            return ['words' => null, 'document' => $layoutDocument, 'error' => null];
         }
 
-        try {
-            $text = @file_get_contents($textPath);
+        $text = @file_get_contents($textPath);
 
-            if ($text === false) {
-                throw new \RuntimeException('The recorded text of pdftotext cannot be read.');
-            }
-
-            return self::ofText($text, $layout, $profile, $layoutReading);
-        } catch (\Throwable $error) {
-            // The measure only looks at the reading: its error costs the numbers of the document, not its other files.
-            return ['words' => WordsJsonFormatter::jsonOfAFailedMeasure($error), 'document' => $layoutDocument];
+        if ($text === false) {
+            return ['words' => WordsJsonFormatter::jsonOfAFailedMeasure(new \RuntimeException('The recorded text of pdftotext cannot be read.')), 'document' => $layoutDocument, 'error' => null];
         }
+
+        if ($layoutReading !== null && self::hasEnoughText(self::textOfDocument($layoutReading['structured']))) {
+            return [
+                'words' => self::unlessFailing(fn(): string => $this->wordsOfTheLayoutPath($text, $layout, $profile, $layoutReading)),
+                'document' => $layoutReading['document'],
+                'error' => null,
+            ];
+        }
+
+        if (!self::hasEnoughText($text)) {
+            return ['words' => self::unlessFailing(fn(): string => ($this->wordsFile)(WordsJsonFormatter::PATH_NO_TEXT, StateWords::ofPlainText($text), [], [], true)), 'document' => null, 'error' => null];
+        }
+
+        return $this->ofThePlainPath($text, $profile);
     }
 
     /**
@@ -102,31 +130,53 @@ final class WordMeasure
     }
 
     /**
-     * The words file of a document on the path PdfConverter takes: the layout, else the plain text, else no text.
+     * The document of the plain text path, reflowed and with its spans as PdfConverter builds it, and its words file. A
+     * reflow that fails leaves no document (PdfConverter would fail too) and names its error.
      *
-     * @param LayoutReading|null $layoutReading
-     *
-     * @return array{words: string, document: ?object}
+     * @return Measure
      */
-    private static function ofText(string $text, ?object $layout, ?object $profile, ?array $layoutReading): array
+    private function ofThePlainPath(string $text, ?object $profile): array
     {
-        $source = StateWords::ofPlainText($text);
-
-        if ($layout !== null && $profile !== null && $layoutReading !== null && self::hasEnoughText(self::textOfLayout($layout)) && self::hasEnoughText(self::textOfDocument($layoutReading['structured']))) {
-            [$states, $isTraced] = self::statesOfTheLayoutPath($layout, $profile, $layoutReading);
-            $document = $layoutReading['document'];
-
-            return ['words' => WordsJsonFormatter::json(WordsJsonFormatter::PATH_LAYOUT, $source, $states, SuspiciousForms::recordsOf($document), $isTraced), 'document' => $document];
-        }
-
-        if (self::hasEnoughText($text)) {
+        try {
             // The recorded text goes in unchanged, with its form feeds, as PdfConverter passes the text of pdftotext.
             [$plainDocument, $end] = self::stateOfThePlainPath($text, self::reflowerOf($profile));
-
-            return ['words' => WordsJsonFormatter::json(WordsJsonFormatter::PATH_PLAIN, $source, [$end], SuspiciousForms::recordsOf($plainDocument)), 'document' => self::withSpans($plainDocument, $profile)];
+            $document = self::withSpans($plainDocument, $profile);
+        } catch (\Throwable $error) {
+            return ['words' => WordsJsonFormatter::jsonOfAFailedMeasure($error), 'document' => null, 'error' => $error];
         }
 
-        return ['words' => WordsJsonFormatter::json(WordsJsonFormatter::PATH_NO_TEXT, $source, [], []), 'document' => null];
+        return [
+            'words' => self::unlessFailing(fn(): string => ($this->wordsFile)(WordsJsonFormatter::PATH_PLAIN, StateWords::ofPlainText($text), [$end], SuspiciousForms::recordsOf($plainDocument), true)),
+            'document' => $document,
+            'error' => null,
+        ];
+    }
+
+    /** @param LayoutReading $layoutReading */
+    private function wordsOfTheLayoutPath(string $text, ?object $layout, ?object $profile, array $layoutReading): string
+    {
+        if ($layout === null || $profile === null) {
+            throw new \LogicException('The layout path is measured with its layout and profile.');
+        }
+
+        [$states, $isTraced] = self::statesOfTheLayoutPath($layout, $profile, $layoutReading);
+
+        return ($this->wordsFile)(WordsJsonFormatter::PATH_LAYOUT, StateWords::ofPlainText($text), $states, SuspiciousForms::recordsOf($layoutReading['document']), $isTraced);
+    }
+
+    /**
+     * The words file the measure writes, or the file that names its error: the measure only looks at the reading, so its
+     * error costs the numbers of the document, not its path or its other files.
+     *
+     * @param \Closure(): string $measure
+     */
+    private static function unlessFailing(\Closure $measure): string
+    {
+        try {
+            return $measure();
+        } catch (\Throwable $error) {
+            return WordsJsonFormatter::jsonOfAFailedMeasure($error);
+        }
     }
 
     /**
@@ -207,19 +257,6 @@ final class WordMeasure
             // A stage that fails when run from outside costs the steps of the stages, not the end-to-end measure.
             return [[$reading, $end], false];
         }
-    }
-
-    private static function textOfLayout(object $layout): string
-    {
-        $texts = [];
-
-        foreach (self::objectsOf($layout, 'pages') as $page) {
-            foreach (self::objectsOf($page, 'lines') as $line) {
-                $texts[] = (string) (get_object_vars($line)['text'] ?? '');
-            }
-        }
-
-        return implode(' ', $texts);
     }
 
     /** @return list<object> the objects of a list property of a state's object, in their order */

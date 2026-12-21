@@ -28,6 +28,20 @@ final class CorpusWorkerTest extends TestCase
         </pdf2xml>
         XML;
 
+    /** A page of text and a second page whose text layer pdftohtml does not write. */
+    private const LAYOUT_WITH_AN_EMPTY_SECOND_PAGE = <<<'XML'
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE pdf2xml SYSTEM "pdf2xml.dtd">
+        <pdf2xml producer="poppler" version="26.10.0">
+        <page number="1" position="absolute" top="0" left="0" height="1262" width="893">
+        	<fontspec id="0" size="17" family="ArialMT" color="#000000"/>
+        <text top="300" left="106" width="500" height="15" font="0">Der Grosse Rat des Kantons tagt heute im Rathaus.</text>
+        </page>
+        <page number="2" position="absolute" top="0" left="0" height="1262" width="893">
+        </page>
+        </pdf2xml>
+        XML;
+
     private string $root;
 
     protected function setUp(): void
@@ -278,6 +292,46 @@ final class CorpusWorkerTest extends TestCase
         self::assertFileDoesNotExist($this->root . '/out/fkom.pages.json');
         self::assertStringStartsNotWith('FAILED', (string) file_get_contents($this->root . '/out/fkom.txt'));
         self::assertSame(['layout', true], [$this->wordsOf('fkom')['path'], $this->wordsOf('fkom')['stagesTraced']]);
+    }
+
+    public function testNamesTheErrorOfTheLayoutWhenThePlainTextPathTakesOver(): void
+    {
+        $store = new CorpusStore($this->root . '/store');
+        $store->writeFile($store->layoutPath('broken'), 'this is no layout');
+        $store->writeFile($store->textPath('broken'), "Der Grosse Rat des Kantons tagt heute im Rathaus.\f");
+
+        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(self::REPOSITORY . '/bin/corpus-structure') . ' ' . escapeshellarg(self::REPOSITORY) . ' ' . escapeshellarg($this->root . '/store') . ' ' . escapeshellarg($this->root . '/out') . ' 2>&1 >/dev/null', $errorOutput, $status);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('broken: the layout could not be structured, the plain text path takes over: PdfReader\\Exception\\TextExtractionFailedException', implode("\n", $errorOutput));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function failingScanPageSteps(): iterable
+    {
+        yield 'finding the scan pages' => ['/src/Completeness/ScanPages.php', "public static function find(PdfLayout \$layout, string \$plainText): self\n    {\n", 'ScanPages fail.'];
+        yield 'inserting their text' => ['/src/Structure/ScanPageInsertion.php', "public function insertInto(Document \$document, ScanPages \$scanPages): DocumentWithRemovedTexts\n    {\n", 'The insertion fails.'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('failingScanPageSteps')]
+    public function testKeepsTheDocumentOfTheLayoutWhenItsScanPagesFail(string $file, string $opening, string $message): void
+    {
+        $state = $this->root . '/state';
+        mkdir($state, 0700, true);
+        exec('cp -R ' . escapeshellarg(self::REPOSITORY . '/src') . ' ' . escapeshellarg($state . '/src'));
+        $source = (string) file_get_contents($state . $file);
+        file_put_contents($state . $file, str_replace($opening, $opening . "        throw new \\LogicException('" . $message . "');\n", $source));
+        $store = new CorpusStore($this->root . '/store');
+        $store->writeFile($store->layoutPath('scan'), self::LAYOUT_WITH_AN_EMPTY_SECOND_PAGE);
+        $store->writeFile($store->textPath('scan'), "Der Grosse Rat des Kantons tagt heute im Rathaus.\fDie zweite Seite ist ein Scan mit vielen Worten darauf.\f");
+
+        (new ProcessRunner())->run([PHP_BINARY, self::REPOSITORY . '/bin/corpus-structure', $state, $this->root . '/store', $this->root . '/out'], '', 60, 100_000);
+
+        self::assertStringContainsString($message, (string) file_get_contents($state . $file), 'the state is patched');
+        self::assertSame("TITLE: (none)\n[PARAGRAPH] Der Grosse Rat des Kantons tagt heute im Rathaus.\n", (string) file_get_contents($this->root . '/out/scan.txt'), 'the layout document without the scan page, as PdfConverter delivers it');
+        self::assertSame('layout', $this->wordsOf('scan')['path']);
     }
 
     /** @return array<string, mixed> */

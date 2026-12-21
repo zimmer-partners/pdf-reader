@@ -42,7 +42,9 @@ declare(strict_types=1);
  * reflowed plain text of pdftotext (when the layout, also once its scan pages are out, holds too little text or cannot
  * be structured; no `<id>.tables.json` then), else a line `FAILED: ...` (the converter refuses the document). Without
  * the recorded text the path cannot be chosen and the snapshot shows the layout. The column, page and frame files are
- * written for every document whose layout could be structured.
+ * written for every document whose layout could be structured. As in PdfConverter, a fault in finding the scan pages or
+ * in putting their text in costs only the scan pages. Such a fault, and the error of a layout that could not be
+ * structured when the plain text path takes over, is written to STDERR with the id of the document.
  *
  * The source root holds `src/` of the git state (SourceTree::unpack). The classes of that state do the work; only the
  * store and the formatter come from this checkout, because they do not depend on the state that is structured. When
@@ -197,11 +199,10 @@ foreach ($store->recordedIds() as $id) {
             array_push($regions, ...(new SvgDrawingReader())->read((string) file_get_contents($file), $page - 1));
         }
 
-        $scanPages = scanPagesOf($store, $id, $layout);
         $wholeLayout = $layout->withImages($images)->withVectorRegions($regions);
-        $structuredLayout = $scanPages === null ? $wholeLayout : $wholeLayout->withoutTheContentOfPages($scanPages->pdfPages());
+        [$structuredLayout, $scanPages] = withoutTheScanPages($store, $id, $wholeLayout);
         $layoutDocument = DocumentStructurer::forProfile($profile)->structure($structuredLayout);
-        $layoutReading = readScanPagesInto($layoutDocument, $scanPages, $profile);
+        $layoutReading = readScanPagesInto($id, $layoutDocument, $scanPages, $profile);
         $failure = null;
     } catch (\Throwable $error) {
         // The plain text path of PdfConverter takes over when the layout cannot be structured.
@@ -217,19 +218,25 @@ foreach ($store->recordedIds() as $id) {
     }
 
     // The path PdfConverter takes: the layout, else the plain text, else none (it refuses the document).
-    ['words' => $words, 'document' => $document] = WordMeasure::ofDocument($store->textPath($id), $structuredLayout, $profile, $layoutReading);
+    $measure = (new WordMeasure())->ofDocument($store->textPath($id), $structuredLayout, $profile, $layoutReading);
+    $words = $measure['words'];
+    $document = $measure['document'];
     $tables = null;
 
-    try {
-        if ($document === null) {
-            throw $failure ?? new NoTextException();
+    if ($document === null) {
+        $lines = ['FAILED: ' . errorText($measure['error'] ?? $failure ?? new NoTextException())];
+    } else {
+        if ($failure !== null) {
+            fwrite(STDERR, $id . ': the layout could not be structured, the plain text path takes over: ' . errorText($failure) . "\n");
         }
 
-        $lines = [BlockLineFormatter::titleLine($document->title), ...array_map(BlockLineFormatter::line(...), $document->blocks)];
-        // Only the layout path reads tables.
-        $tables = $document === ($layoutReading['document'] ?? null) ? TableJsonFormatter::json($document->blocks) : null;
-    } catch (\Throwable $error) {
-        $lines = ['FAILED: ' . $error::class . ': ' . str_replace(["\r", "\n"], ' ', $error->getMessage())];
+        try {
+            $lines = [BlockLineFormatter::titleLine($document->title), ...array_map(BlockLineFormatter::line(...), $document->blocks)];
+            // Only the layout path reads tables.
+            $tables = $document === ($layoutReading['document'] ?? null) ? TableJsonFormatter::json($document->blocks) : null;
+        } catch (\Throwable $error) {
+            $lines = ['FAILED: ' . errorText($error)];
+        }
     }
 
     file_put_contents($outputDirectory . '/' . $id . '.txt', implode("\n", $lines) . "\n");
@@ -282,19 +289,40 @@ function readRecordedRules(CorpusStore $store, string $id, array $pageIndexes): 
     return $rules;
 }
 
+/** The class and message of an error on one line. */
+function errorText(\Throwable $error): string
+{
+    return $error::class . ': ' . str_replace(["\r", "\n"], ' ', $error->getMessage());
+}
+
 /**
- * The scan pages of a document as PdfConverter finds them: none when the text of pdftotext is not recorded; null for a
- * git state that does not read scan pages.
+ * The layout without the content of its scan pages, and the scan pages, as PdfConverter finds them: none when the text
+ * of pdftotext is not recorded; null for a git state that does not read scan pages. As in PdfConverter, a fault in
+ * finding or emptying them costs only the scan pages (the whole layout and none), never the document.
+ *
+ * @return array{object, object|null}
  */
-function scanPagesOf(CorpusStore $store, string $id, object $layout): ?object
+function withoutTheScanPages(CorpusStore $store, string $id, object $layout): array
 {
     if (!class_exists(ScanPageInsertion::class)) {
-        return null;
+        return [$layout, null];
     }
 
     $text = is_file($store->textPath($id)) ? @file_get_contents($store->textPath($id)) : false;
 
-    return $text === false ? ScanPages::none() : ScanPages::find($layout, $text);
+    if ($text === false) {
+        return [$layout, ScanPages::none()];
+    }
+
+    try {
+        $scanPages = ScanPages::find($layout, $text);
+
+        return [$layout->withoutTheContentOfPages($scanPages->pdfPages()), $scanPages];
+    } catch (\Throwable $error) {
+        fwrite(STDERR, $id . ': the scan pages could not be found, they stay empty: ' . errorText($error) . "\n");
+
+        return [$layout, ScanPages::none()];
+    }
 }
 
 /**
@@ -305,15 +333,23 @@ function scanPagesOf(CorpusStore $store, string $id, object $layout): ?object
  * When the layout without the scan pages holds too little text, PdfConverter reads the whole document on the plain path
  * and inserts nothing: WordMeasure takes the plain path by 'structured', so nothing is inserted here either.
  *
- * @return array{structured: object, document: object, removed: list<array<string, mixed>>|null}
+ * @return array{structured: object, document: object, removed: list<array<string, mixed>>|null} the LayoutReading of WordMeasure
  */
-function readScanPagesInto(object $layoutDocument, ?object $scanPages, object $profile): array
+function readScanPagesInto(string $id, object $layoutDocument, ?object $scanPages, object $profile): array
 {
     if ($scanPages === null || (!$scanPages->isEmpty() && !WordMeasure::hasEnoughText(WordMeasure::textOfDocument($layoutDocument)))) {
         return ['structured' => $layoutDocument, 'document' => $layoutDocument, 'removed' => null];
     }
 
-    $insertion = (new ScanPageInsertion(WordMeasure::reflowerOf($profile), new InlineSpanBuilder($profile->conventions)))->insertInto($layoutDocument, $scanPages);
+    try {
+        $insertion = (new ScanPageInsertion(WordMeasure::reflowerOf($profile), new InlineSpanBuilder($profile->conventions)))->insertInto($layoutDocument, $scanPages);
+    } catch (\Throwable $error) {
+        // As in PdfConverter, a fault here costs only the scan pages: the document of the layout stays, nothing was reflowed.
+        fwrite(STDERR, $id . ': the plain text of the scan pages could not be put in, they stay empty: ' . errorText($error) . "\n");
+
+        return ['structured' => $layoutDocument, 'document' => $layoutDocument, 'removed' => []];
+    }
+
 
     return ['structured' => $layoutDocument, 'document' => $insertion->document, 'removed' => StateWords::removedTextsOf($insertion) ?? []];
 }

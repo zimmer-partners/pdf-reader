@@ -47,7 +47,7 @@ final class WordMeasureTest extends TestCase
         $reading = $this->readingOf($layout);
         file_put_contents($this->textPath, $this->plainTextOf($layout));
 
-        $measure = WordMeasure::ofDocument($this->textPath, $layout, Profile::standard(), $reading);
+        $measure = (new WordMeasure())->ofDocument($this->textPath, $layout, Profile::standard(), $reading);
 
         self::assertSame('layout', $this->wordsOf($measure)['path']);
         self::assertSame($reading['document'], $measure['document']);
@@ -58,7 +58,7 @@ final class WordMeasureTest extends TestCase
         $layout = (new PopplerXmlLayoutReader())->read(self::STAMP_LAYOUT);
         file_put_contents($this->textPath, "Annexe 1\nDer Grosse Rat des Kantons tagt heute im Rathaus.\f");
 
-        $measure = WordMeasure::ofDocument($this->textPath, $layout, Profile::standard(), $this->readingOf($layout));
+        $measure = (new WordMeasure())->ofDocument($this->textPath, $layout, Profile::standard(), $this->readingOf($layout));
 
         self::assertSame(['plain', 11, 0], [$this->wordsOf($measure)['path'], $this->wordsOf($measure)['words'], $this->wordsOf($measure)['lost']]);
         self::assertStringContainsString('Rathaus', $this->textOf($measure['document']), 'the document of the plain path');
@@ -68,7 +68,7 @@ final class WordMeasureTest extends TestCase
     {
         file_put_contents($this->textPath, "Der Grosse Rat des Kantons tagt heute.\fUnd morgen wieder im Rathaus.\f");
 
-        $measure = WordMeasure::ofDocument($this->textPath, null, Profile::standard(), null);
+        $measure = (new WordMeasure())->ofDocument($this->textPath, null, Profile::standard(), null);
 
         self::assertSame(['plain', 12, 0], [$this->wordsOf($measure)['path'], $this->wordsOf($measure)['words'], $this->wordsOf($measure)['lost']]);
         self::assertStringContainsString('morgen', $this->textOf($measure['document']));
@@ -78,7 +78,7 @@ final class WordMeasureTest extends TestCase
     {
         file_put_contents($this->textPath, "Seite 1\f");
 
-        $measure = WordMeasure::ofDocument($this->textPath, null, Profile::standard(), null);
+        $measure = (new WordMeasure())->ofDocument($this->textPath, null, Profile::standard(), null);
 
         self::assertSame('no-text', $this->wordsOf($measure)['path']);
         self::assertNull($measure['document']);
@@ -88,10 +88,43 @@ final class WordMeasureTest extends TestCase
     {
         file_put_contents($this->textPath, "Der Grosse Rat des Kantons \xFF tagt heute im Rathaus.\f");
 
-        $measure = WordMeasure::ofDocument($this->textPath, null, Profile::standard(), null);
+        $measure = (new WordMeasure())->ofDocument($this->textPath, null, Profile::standard(), null);
 
         self::assertSame('no-text', $this->wordsOf($measure)['path']);
         self::assertNull($measure['document']);
+    }
+
+    public function testKeepsTheLayoutPathOfAGoodLayoutWhenThePlainTextHasAnInvalidByte(): void
+    {
+        $layout = (new PopplerXmlLayoutReader())->read((string) file_get_contents(self::FIXTURES . '/layout/motion-23.5123.01.xml'));
+        $reading = $this->readingOf($layout);
+        file_put_contents($this->textPath, $this->plainTextOf($layout) . "\xFF\f");
+
+        $measure = (new WordMeasure())->ofDocument($this->textPath, $layout, Profile::standard(), $reading);
+
+        self::assertSame('layout', $this->wordsOf($measure)['path']);
+        self::assertSame($reading['document'], $measure['document']);
+    }
+
+    public function testGivesTheDocumentOfThePlainPathItsLinkSpansAsPdfConverterDoes(): void
+    {
+        file_put_contents($this->textPath, "Alle Unterlagen stehen auf https://www.grosserrat.bs.ch bereit.\f");
+
+        $document = (new WordMeasure())->ofDocument($this->textPath, null, Profile::standard(), null)['document'];
+
+        self::assertInstanceOf(Document::class, $document);
+        self::assertSame(['url'], array_map(static fn($span): string => $span->kind->value, $document->blocks[0]->spans));
+    }
+
+    public function testAMeasureThatFailsKeepsTheDocumentOfThePlainPath(): void
+    {
+        file_put_contents($this->textPath, "Der Grosse Rat des Kantons tagt heute im Rathaus.\f");
+        $failingFormatter = static fn(): string => throw new \RuntimeException('The measure fails.');
+
+        $measure = (new WordMeasure($failingFormatter))->ofDocument($this->textPath, null, Profile::standard(), null);
+
+        self::assertSame(['path' => 'failed', 'error' => 'RuntimeException: The measure fails.'], $this->wordsOf($measure));
+        self::assertStringContainsString('Rathaus', $this->textOf($measure['document']), 'the path is chosen before the words are measured');
     }
 
     public function testMeasuresNothingWithoutTheRecordedTextAndKeepsTheLayoutDocument(): void
@@ -99,7 +132,7 @@ final class WordMeasureTest extends TestCase
         $layout = (new PopplerXmlLayoutReader())->read((string) file_get_contents(self::FIXTURES . '/layout/motion-23.5123.01.xml'));
         $reading = $this->readingOf($layout);
 
-        $measure = WordMeasure::ofDocument($this->textPath, $layout, Profile::standard(), $reading);
+        $measure = (new WordMeasure())->ofDocument($this->textPath, $layout, Profile::standard(), $reading);
 
         self::assertNull($measure['words']);
         self::assertSame($reading['document'], $measure['document']);
@@ -125,7 +158,7 @@ final class WordMeasureTest extends TestCase
     }
 
     /**
-     * @param array{words: ?string, document: ?object} $measure
+     * @param array{words: ?string, document: ?object, error: ?\Throwable} $measure
      *
      * @return array<string, mixed>
      */
