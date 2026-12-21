@@ -42,6 +42,15 @@ final class PageWordMatchingTest extends TestCase
         self::assertSame([2, 0, 1], [$difference->found, $difference->lost, $difference->surplus]);
     }
 
+    public function testMatchesAsManyWordsAsTheNeighbouringPagesAllow(): void
+    {
+        // A paragraph that starts on page 1 holds the "de" of page 2, one that starts on page 2 the "de" of page 3. Taking
+        // the "de" of page 2 for page 2 first would leave page 3 without one and page 1 with a surplus one.
+        $difference = (new PageWordMatching())->compare(WordBag::fromTexts([1 => 'a', 2 => 'de', 3 => 'de']), WordBag::fromTexts([1 => 'a de', 2 => 'de']));
+
+        self::assertSame([3, 0, 0], [$difference->found, $difference->lost, $difference->surplus]);
+    }
+
     public function testFindsWordsOfABlockWithoutPage(): void
     {
         $difference = (new PageWordMatching())->compare(WordBag::fromTexts([1 => 'Erster', 7 => 'Siebter']), WordBag::fromTexts([0 => 'Erster Siebter']));

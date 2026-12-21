@@ -118,6 +118,7 @@ require __DIR__ . '/../src/Completeness/WordBag.php';
 require __DIR__ . '/../src/Completeness/WordDifference.php';
 require __DIR__ . '/../src/Completeness/SingleLetterPool.php';
 require __DIR__ . '/../src/Completeness/WordComparison.php';
+require __DIR__ . '/../src/Completeness/NearPageMatching.php';
 require __DIR__ . '/../src/Completeness/PageWordMatching.php';
 require __DIR__ . '/../src/Completeness/DocumentWords.php';
 require __DIR__ . '/../src/Completeness/WordAccount.php';

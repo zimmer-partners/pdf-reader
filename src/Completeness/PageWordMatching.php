@@ -13,8 +13,10 @@ namespace PdfReader\Completeness;
  * A word missing on page n of the earlier state is taken, in this order:
  *
  * 1. from the same page of the later state;
- * 2. from the page before, then the page after (a paragraph that runs over a page break stands on its first page; a
- *    heading carried to the next page);
+ * 2. from the page before or the page after (a paragraph that runs over a page break stands on its first page; a
+ *    heading carried to the next page), also where the neighbour holds the word for its own page and that page takes
+ *    one of its own neighbour instead (`NearPageMatching` finds, for each word, the matching of steps 1 and 2 that matches
+ *    the most words with the fewest on a neighbour, and says why a greedy order of taking does not do);
  * 3. from page 0 of the later state (a block without page; on the plain path every word);
  * 4. then, page by page in ascending order, the reshaped words: `WordComparison::compare()` gets the open missing words
  *    of pages n and n+1 as the earlier bag (on their own pages) and the open surplus words of the later pages n-1, n and
@@ -25,8 +27,9 @@ namespace PdfReader\Completeness;
  *    "schuss" on n+1, "Ausschuss" on n) is joined.
  *
  * Steps 1 to 3 run for every page before the next step starts. After them a later word of page n-1 that the earlier
- * pages n and n+1 still miss can only be a word of page n+1 (two pages away: step 2 would have taken it for page n), so
- * that word is left out of the later bag of step 4 with all its count and `WordComparison` cannot find it as it is.
+ * pages n and n+1 still miss can only be one that page n+1 is too far to take (step 2 would have matched it with page
+ * n), so that word is left out of the later bag of step 4 with all its count and `WordComparison` cannot find it as it
+ * is.
  *
  * An earlier word on page 0 (only in tests) may be taken from any page in step 3, and in step 4 it is compared with all
  * open later words, put on page 0.
@@ -59,7 +62,7 @@ final class PageWordMatching
         $this->joined = 0;
         $this->split = 0;
 
-        $found = $this->takeFromTheSamePage() + $this->takeFromTheNeighbouringPages() + $this->takeFromTheUnknownPage();
+        $found = $this->takeFromTheNearPages() + $this->takeFromTheUnknownPage();
         $this->reconcileReshapedWordsPageByPage();
         $this->reconcileReshapedWordsOfTheUnknownPage();
 
@@ -82,34 +85,60 @@ final class PageWordMatching
         return $countsByPage;
     }
 
-    private function takeFromTheSamePage(): int
+    /**
+     * Steps 1 and 2: every word that the earlier state holds on pages from 1 is matched with the later pages from 1 by
+     * `NearPageMatching`; an earlier word without page takes from the unknown later page.
+     */
+    private function takeFromTheNearPages(): int
     {
-        $taken = 0;
+        $taken = $this->take(self::UNKNOWN_PAGE, self::UNKNOWN_PAGE);
+        $earlierByWord = self::pagesByWordOf($this->missing);
+        $laterByWord = self::pagesByWordOf($this->open);
 
-        foreach (array_keys($this->missing) as $page) {
-            $taken += $this->take($page, $page);
+        foreach ($earlierByWord as $word => $earlierPages) {
+            $laterPages = $laterByWord[$word] ?? [];
+
+            if ($laterPages === []) {
+                continue;
+            }
+
+            $matching = NearPageMatching::match($earlierPages, $laterPages);
+            $taken += $matching['found'];
+
+            foreach ($earlierPages as $page => $count) {
+                $this->missing[$page][$word] = $matching['missing'][$page] ?? 0;
+            }
+
+            foreach ($laterPages as $page => $count) {
+                $this->open[$page][$word] = $matching['open'][$page] ?? 0;
+            }
         }
 
         return $taken;
     }
 
-    private function takeFromTheNeighbouringPages(): int
+    /**
+     * @param array<int, array<array-key, int>> $countsByPage page => word => count
+     *
+     * @return array<array-key, array<int, int>> word => page => count, pages from 1 with a count above 0
+     */
+    private static function pagesByWordOf(array $countsByPage): array
     {
-        $taken = 0;
+        $pagesByWord = [];
 
-        foreach (array_keys($this->missing) as $page) {
+        foreach ($countsByPage as $page => $counts) {
             if ($page === self::UNKNOWN_PAGE) {
                 continue;
             }
 
-            foreach ([$page - 1, $page + 1] as $neighbour) {
-                if ($neighbour !== self::UNKNOWN_PAGE) {
-                    $taken += $this->take($page, $neighbour);
+            foreach ($counts as $word => $count) {
+                if ($count > 0) {
+                    $pagesByWord[$word][$page] = $count;
                 }
             }
         }
 
-        return $taken;
+        return $pagesByWord;
     }
 
     /** Takes from the unknown later page; an earlier word without page also from any later page, ascending. */
