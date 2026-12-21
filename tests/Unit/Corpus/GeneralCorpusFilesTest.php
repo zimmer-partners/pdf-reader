@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Corpus;
 
+use PdfReader\Corpus\DocumentCatalogue;
 use PdfReader\Corpus\Manifest;
 use PHPUnit\Framework\TestCase;
 
@@ -59,6 +60,15 @@ final class GeneralCorpusFilesTest extends TestCase
         foreach (self::LANGUAGES_OF_THE_READING as $language) {
             self::assertArrayHasKey($language, $languages, $language);
         }
+    }
+
+    public function testTheDocumentsInScriptsOtherThanLatinAreOutOfScope(): void
+    {
+        $catalogue = DocumentCatalogue::fromFile(self::DIRECTORY . '/documents.tsv');
+
+        self::assertTrue($catalogue->isOutOfScope('un-ar'));
+        self::assertTrue($catalogue->isOutOfScope('un-ru'));
+        self::assertFalse($catalogue->isOutOfScope('un-hrc'));
     }
 
     private function manifest(): Manifest

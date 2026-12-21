@@ -60,6 +60,20 @@ final class WordMeasureReportTest extends TestCase
         self::assertMatchesRegularExpression('/^total \(3\)\s+600\s+15\s+2\.5\s/m', $output);
     }
 
+    public function testADocumentOutOfScopeIsSummedApartFromItsKindAndTheTotal(): void
+    {
+        file_put_contents($this->catalogueFile, "m\tlaw\ten\tA law\nz\tlaw\tar\tA law in Arabic\tout\na\tminutes\tfr\n");
+        $scores = ['a' => $this->score('a'), 'm' => $this->score('m', ['lost' => 7]), 'z' => $this->score('z', ['lost' => 90, 'lossWithReason' => ['rotated' => 4]])];
+
+        $output = (new WordMeasureReport())->render($scores, [], DocumentCatalogue::fromFile($this->catalogueFile), []);
+
+        self::assertMatchesRegularExpression('/^z\s+law\s+L\s+200\s+90/m', $output);
+        self::assertMatchesRegularExpression('/^law \(1\)\s+200\s+7\s/m', $output);
+        self::assertMatchesRegularExpression('/^total \(2\)\s+400\s+12\s/m', $output);
+        self::assertMatchesRegularExpression('/^out of scope \(1\)\s+200\s+90\s+45\.0\s+10\s+4\s/m', $output);
+        self::assertStringNotContainsString('loss with a reason:', $output);
+    }
+
     public function testTheSumsNameTheStepThatLosesMostOverTheirDocuments(): void
     {
         $readingLoses = [['name' => 'reading', 'lost' => 6, 'surplus' => 0], ['name' => 'VectorFigureStage', 'lost' => 4, 'surplus' => 0]];

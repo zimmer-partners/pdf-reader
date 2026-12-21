@@ -1,4 +1,4 @@
-# Documents of the general corpus: id, kind, language (ISO 639-1), description. Kinds: law, government-report, official-journal, minutes, academic, annual-report, form, slides, letter-cv, scan, other.
+# Documents of the general corpus: id, kind, language (ISO 639-1), description, scope (empty, or "out" for a document the library does not cover: a script other than Latin; summed apart by the word measure). Kinds: law, government-report, official-journal, minutes, academic, annual-report, form, slides, letter-cv, scan, other.
 ag-obersiggenthal-er	minutes	de	Protokoll Einwohnerrat Obersiggenthal AG, 12 June 2025 (speaker turns "Name, Funktion: ...")
 ag-zofingen-er	minutes	de	Protokoll Einwohnerrat Zofingen AG, 17 March 2025 (bold speaker lines, roll-call vote table)
 altacv	letter-cv	en	AltaCV LaTeX CV template sample, two columns with sidebar, icon font
@@ -53,9 +53,9 @@ slides-cs231n	slides	en	Stanford CS231n lecture 1 slides (Keynote export, 4:3 la
 thinkpython	academic	en	Think Python 2e (LaTeX book, long, code listings)
 uk-act-2023-1	law	en	UK Finance Act 2023 (c. 1), as enacted
 uk-stbees-min	minutes	en	Draft minutes St Bees Parish Council, 17 March 2025
-un-ar	law	ar	UN General Assembly resolution A/RES/70/1 (2030 Agenda), Arabic
+un-ar	law	ar	UN General Assembly resolution A/RES/70/1 (2030 Agenda), Arabic	out
 un-hrc	government-report	en	UN Human Rights Council report A/HRC/52/39 (numbered paragraphs, footnotes)
-un-ru	law	ru	UN General Assembly resolution A/RES/70/1 (2030 Agenda), Russian
+un-ru	law	ru	UN General Assembly resolution A/RES/70/1 (2030 Agenda), Russian	out
 us-a	law	en	US Senate bill S.2 (118th Congress), introduced; line numbers in the margin
 us-b	law	en	US House bill H.R.1 (118th Congress), introduced
 us-bedfordhts-min	minutes	en	Minutes regular council meeting City of Bedford Heights OH, 4 March 2025

@@ -34,6 +34,29 @@ final class DocumentCatalogueTest extends TestCase
         self::assertTrue($catalogue->hasKinds());
     }
 
+    public function testReadsTheMarkOfADocumentOutOfScope(): void
+    {
+        file_put_contents($this->file, "un-ar\tlaw\tar\tUN resolution, Arabic\tout\nff-it\tlaw\tit\tFoglio federale\t\nbt\tlaw\tde\n");
+
+        $catalogue = DocumentCatalogue::fromFile($this->file);
+
+        self::assertTrue($catalogue->isOutOfScope('un-ar'));
+        self::assertFalse($catalogue->isOutOfScope('ff-it'));
+        self::assertFalse($catalogue->isOutOfScope('bt'));
+        self::assertFalse($catalogue->isOutOfScope('unknown'));
+        self::assertSame('law', $catalogue->kindOf('un-ar'));
+    }
+
+    public function testAnUnknownScopeIsRefusedWithItsLine(): void
+    {
+        file_put_contents($this->file, "a\tlaw\tde\tA law\tmaybe\n");
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('line 1');
+
+        DocumentCatalogue::fromFile($this->file);
+    }
+
     public function testADocumentThatIsNotListedHasNoKind(): void
     {
         file_put_contents($this->file, "a\tlaw\tde\n");

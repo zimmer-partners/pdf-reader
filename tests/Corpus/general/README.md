@@ -5,7 +5,7 @@ A corpus of 65 public PDF documents of many kinds and languages: laws, governmen
 ## Files
 
 - `manifest.tsv`: id, address, SHA-256 of the PDF (the format of every corpus manifest). Written by `bin/corpus`; comments are not kept, so everything said about a document stands here.
-- `documents.tsv`: id, kind, language (ISO 639-1), description. Kinds, exactly: `law`, `government-report`, `official-journal`, `minutes`, `academic`, `annual-report`, `form`, `slides`, `letter-cv`, `scan`, `other`. The kind says what a document is, not how it was made: the scanned minutes (Herrliberg, Payerne, Budenheim) are `minutes`; `scan` is a scan that is nothing else of the list.
+- `documents.tsv`: id, kind, language (ISO 639-1), description, scope. The scope is empty, or `out` for a document the library does not cover (`un-ar` and `un-ru`: the library covers Latin scripts only); the word measure lists such a document but sums it in its own row `out of scope (n)`, not in its kind and not in the total. Kinds, exactly: `law`, `government-report`, `official-journal`, `minutes`, `academic`, `annual-report`, `form`, `slides`, `letter-cv`, `scan`, `other`. The kind says what a document is, not how it was made: the scanned minutes (Herrliberg, Payerne, Budenheim) are `minutes`; `scan` is a scan that is nothing else of the list.
 
 Only the addresses are in the repository. The PDFs and the recordings lie in `var/corpus-general/` (ignored through `/var/`).
 

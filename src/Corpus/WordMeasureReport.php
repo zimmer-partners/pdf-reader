@@ -94,16 +94,18 @@ on the plain path the whole reflow of the text of pdftotext).\n"
     {
         $sorted = $this->sortByKindThenId(array_filter($scores, static fn(WordScore $score): bool => $score->path !== WordsJsonFormatter::PATH_FAILED), $catalogue);
         $withNumbers = array_values(array_filter($sorted, static fn(WordScore $score): bool => $score->hasNumbers()));
+        $outOfScope = array_values(array_filter($withNumbers, static fn(WordScore $score): bool => $catalogue->isOutOfScope($score->id)));
+        $inScope = array_values(array_filter($withNumbers, static fn(WordScore $score): bool => !$catalogue->isOutOfScope($score->id)));
         $withKind = $catalogue->hasKinds();
         $header = $this->tableHeader($withKind);
         $documentRows = array_map(fn(WordScore $score): array => $this->documentRow($score, $catalogue, $withKind), $sorted);
-        $sumRows = $this->sumRows($withNumbers, $catalogue, $withKind);
+        $sumRows = $this->sumRows($inScope, $outOfScope, $catalogue, $withKind);
         $widths = $this->columnWidths([$header, ...$documentRows, ...$sumRows]);
         $rightAligned = $this->rightAlignedColumns($withKind);
 
         return $this->alignedLines([$header, ...$documentRows], $widths, $rightAligned)
             . "\n" . $this->alignedLines($sumRows, $widths, $rightAligned)
-            . $this->lineOfTheLossWithAReason($withNumbers)
+            . $this->lineOfTheLossWithAReason($inScope)
             . "\n" . self::LEGEND
             . "\n" . $this->listsOfDocuments($scores, $notMeasured, $unavailable, $skipped)
             . "\n" . self::KNOWN_BLUR;
@@ -269,11 +271,16 @@ on the plain path the whole reflow of the text of pdftotext).\n"
     }
 
     /**
-     * @param list<WordScore> $sorted
+     * The documents out of scope (DocumentCatalogue::isOutOfScope) are in no row of a kind and not in the total, so a
+     * document the library does not cover does not hide the others; their own row follows the total.
      *
-     * @return list<list<string>> a row per kind (when the catalogue knows kinds) and the total
+     * @param list<WordScore> $sorted     the documents in scope
+     * @param list<WordScore> $outOfScope the documents out of scope
+     *
+     * @return list<list<string>> a row per kind (when the catalogue knows kinds), the total and the row of the documents
+     *                            out of scope (when there are any)
      */
-    private function sumRows(array $sorted, DocumentCatalogue $catalogue, bool $withKind): array
+    private function sumRows(array $sorted, array $outOfScope, DocumentCatalogue $catalogue, bool $withKind): array
     {
         $rows = [];
 
@@ -290,6 +297,10 @@ on the plain path the whole reflow of the text of pdftotext).\n"
         }
 
         $rows[] = $this->sumRow(sprintf('total (%d)', count($sorted)), $sorted, $withKind);
+
+        if ($outOfScope !== []) {
+            $rows[] = $this->sumRow(sprintf('out of scope (%d)', count($outOfScope)), $outOfScope, $withKind);
+        }
 
         return $rows;
     }
