@@ -106,7 +106,8 @@ final readonly class NearPageMatching
 
         foreach ($pages as $index => $page) {
             $bounds = $bounds->after($this->earlier[$page] ?? 0, $this->later[$page] ?? 0, ($pages[$index - 1] ?? null) === $page - 1);
-            $flowsOut = count($this->possibleFlows($page, $pages[$index + 1] ?? null, $bounds));
+            [$forward, $backward] = $this->largestFlows($page, $pages[$index + 1] ?? null, $bounds);
+            $flowsOut = 1 + $forward + $backward;
             $steps += $flowsIn * $flowsOut;
             $flowsIn = $flowsOut;
         }
@@ -214,12 +215,7 @@ final readonly class NearPageMatching
      */
     private function possibleFlows(int $page, ?int $next, FlowBounds $bounds): array
     {
-        if ($next !== $page + 1) {
-            return [0];
-        }
-
-        $forward = min($this->earlier[$page] ?? 0, $this->later[$next] ?? 0, $bounds->forward);
-        $backward = min($this->later[$page] ?? 0, $this->earlier[$next] ?? 0, $bounds->backward);
+        [$forward, $backward] = $this->largestFlows($page, $next, $bounds);
         $flows = [0];
 
         for ($flow = 1; $flow <= max($forward, $backward); ++$flow) {
@@ -233,6 +229,24 @@ final readonly class NearPageMatching
         }
 
         return $flows;
+    }
+
+    /**
+     * The largest flow forward and backward over the break after the page: no more than the two pages hold and no more
+     * than the bounds of the break allow; none after a page whose next page is not its neighbour.
+     *
+     * @return array{int, int}
+     */
+    private function largestFlows(int $page, ?int $next, FlowBounds $bounds): array
+    {
+        if ($next !== $page + 1) {
+            return [0, 0];
+        }
+
+        return [
+            min($this->earlier[$page] ?? 0, $this->later[$next] ?? 0, $bounds->forward),
+            min($this->later[$page] ?? 0, $this->earlier[$next] ?? 0, $bounds->backward),
+        ];
     }
 
     /**
