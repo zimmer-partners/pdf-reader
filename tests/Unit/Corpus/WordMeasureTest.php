@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Corpus;
 
+use PdfReader\Completeness\WordBag;
 use PdfReader\Corpus\WordMeasure;
 use PdfReader\Document\Document;
 use PdfReader\Layout\PdfLayout;
@@ -127,6 +128,37 @@ final class WordMeasureTest extends TestCase
         self::assertFalse($words['stagesTraced']);
         self::assertSame(['reading', 'end'], array_column($words['steps'], 'name'));
         self::assertSame($words['words'], $words['found'] + $words['joined'] + $words['split'] + $words['lost'] + $words['onPurpose'] + array_sum($words['lossWithReason']));
+    }
+
+    public function testAStageThatFailsWhenRunFromOutsideIsMeasuredAgainWithTwoStates(): void
+    {
+        $layout = (new PopplerXmlLayoutReader())->read((string) file_get_contents(self::FIXTURES . '/layout/motion-23.5123.01.xml'));
+        file_put_contents($this->textPath, $this->plainTextOf($layout));
+        $failing = new class implements StructureStage {
+            public function apply(StructureDraft $draft): StructureDraft
+            {
+                throw new \RuntimeException('The stage fails.');
+            }
+        };
+        $calls = [];
+        $recordingFormatter = static function (string $path, WordBag $source, iterable $states, array $records, bool $stagesTraced) use (&$calls): string {
+            $names = [];
+
+            foreach ($states as $state) {
+                $names[] = $state['name'];
+            }
+
+            $calls[] = ['names' => $names, 'stagesTraced' => $stagesTraced];
+
+            return 'words of call ' . count($calls);
+        };
+
+        $measure = (new WordMeasure($recordingFormatter))->ofDocument($this->textPath, $layout, Profile::standard()->withStageInsertedAfter(ParagraphBuilder::class, $failing), $this->readingOf($layout));
+
+        self::assertCount(2, $calls);
+        self::assertTrue($calls[0]['stagesTraced']);
+        self::assertSame(['names' => ['reading', 'end'], 'stagesTraced' => false], $calls[1]);
+        self::assertSame('words of call 2', $measure['words']);
     }
 
     public function testGivesTheDocumentOfThePlainPathItsLinkSpansAsPdfConverterDoes(): void

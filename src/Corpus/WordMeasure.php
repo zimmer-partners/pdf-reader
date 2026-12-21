@@ -174,7 +174,8 @@ final class WordMeasure
             return $words;
         }
 
-        // A stage that fails when run from outside costs the steps of the stages, not the end-to-end measure.
+        // A stage that fails when run from outside costs the steps of the stages, not the end-to-end measure: the words
+        // file of the states up to the failure is discarded and the document is measured again without the stages.
         return ($this->wordsFile)(WordsJsonFormatter::PATH_LAYOUT, $source, self::untracedStatesOfTheLayoutPath($layout, $layoutReading), $records, false);
     }
 

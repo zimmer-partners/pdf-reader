@@ -137,6 +137,7 @@ require __DIR__ . '/../src/Corpus/LooseAccents.php';
 require __DIR__ . '/../src/Corpus/SpacedLetters.php';
 require __DIR__ . '/../src/Corpus/HyphenEndedHeadings.php';
 require __DIR__ . '/../src/Corpus/SuspiciousForms.php';
+require __DIR__ . '/../src/Corpus/StepFold.php';
 require __DIR__ . '/../src/Corpus/WordsJsonFormatter.php';
 require __DIR__ . '/../src/Corpus/WordMeasure.php';
 

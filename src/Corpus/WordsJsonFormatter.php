@@ -6,8 +6,6 @@ namespace PdfReader\Corpus;
 
 use PdfReader\Completeness\WordAccount;
 use PdfReader\Completeness\WordBag;
-use PdfReader\Completeness\WordComparison;
-use PdfReader\Completeness\WordDifference;
 
 /**
  * Writes `<id>.words.json` of the corpus snapshot: what became of the words of pdftotext in the structured document,
@@ -107,16 +105,21 @@ final class WordsJsonFormatter
      */
     public static function json(string $path, WordBag $source, iterable $states, array $records, bool $stagesTraced = true): string
     {
-        $steps = self::compareEveryStepWithTheOneBefore($source, $states);
-        $account = $steps['isListed']
-            ? self::accountWithTheList($source, $steps['lastWords'], $steps['entries'])
-            : WordAccount::of($source, $steps['lastWords'], $steps['wordsRemovedOnPurpose'], []);
+        $steps = new StepFold($source);
+
+        foreach ($states as $state) {
+            $steps->add($state);
+        }
+
+        $account = $steps->isListed
+            ? self::accountWithTheList($source, $steps->lastWords, $steps->entries)
+            : WordAccount::of($source, $steps->lastWords, $steps->wordsRemovedOnPurpose, []);
         $lostByPage = $account->lostWithoutReasonByPage;
 
         $data = [
             'path' => $path,
             'stagesTraced' => $stagesTraced,
-            'listed' => $steps['isListed'],
+            'listed' => $steps->isListed,
             'words' => $account->words,
             'found' => $account->found,
             'joined' => $account->joined,
@@ -125,7 +128,7 @@ final class WordsJsonFormatter
             'onPurpose' => $account->removedRightly,
             'lossWithReason' => (object) $account->lostWithReason,
             'surplus' => $account->surplus,
-            'steps' => $steps['isListed'] ? $steps['listedRows'] : $steps['plainRows'],
+            'steps' => $steps->rows(),
             'lostCountByPage' => self::countLostWordsByPage($lostByPage),
             'lostByPage' => self::listMostFrequentLostWordsByPage($lostByPage),
             'forms' => self::findForms($records),
@@ -149,74 +152,6 @@ final class WordsJsonFormatter
     }
 
     /**
-     * Compares every state with the one before it as the states come. A document is listed when at least one state
-     * carries the key `removed`; its rows are the listed ones (`listedRows`), else the plain ones (`plainRows`): both are
-     * kept, because that is known only after the last state.
-     *
-     * The rows of a listed document: `lost` is what a step loses with the words of its entries put back, `surplus` that
-     * of its own state, `onPurpose` and `withReason` the words of its rightful and of its loss entries. Where putting the
-     * entries back would lose more than the state alone (a listed "Aus-" keeps "schuss" from reconciling a joined
-     * "Ausschuss"), the plain comparison's `lost` stands, as end to end.
-     *
-     * @param iterable<array{name: string, words: WordBag, removed?: list<ListedEntry>}> $states
-     *
-     * @return array{isListed: bool, lastWords: WordBag, entries: list<ListedEntry>, wordsRemovedOnPurpose: WordBag, plainRows: list<array{name: string, lost: int, surplus: int}>, listedRows: list<array{name: string, lost: int, surplus: int, onPurpose: int, withReason: int}>}
-     *         `entries` are the listed entries of all states in their order, `wordsRemovedOnPurpose` the words that the
-     *         stages named in STAGES_THAT_REMOVE_ON_PURPOSE lost, each on its page of the state before it
-     */
-    private static function compareEveryStepWithTheOneBefore(WordBag $source, iterable $states): array
-    {
-        $comparison = new WordComparison();
-        $steps = ['isListed' => false, 'lastWords' => WordBag::fromPages([]), 'entries' => [], 'wordsRemovedOnPurpose' => WordBag::fromPages([]), 'plainRows' => [], 'listedRows' => []];
-        $before = $source;
-
-        foreach ($states as $state) {
-            $difference = $comparison->compare($before, $state['words']);
-            $steps['plainRows'][] = ['name' => $state['name'], 'lost' => $difference->lost, 'surplus' => $difference->surplus];
-            $steps['listedRows'][] = self::listedRowOf($comparison, $before, $state, $difference);
-
-            if (in_array($state['name'], self::STAGES_THAT_REMOVE_ON_PURPOSE, true)) {
-                $steps['wordsRemovedOnPurpose'] = $steps['wordsRemovedOnPurpose']->mergedWith(WordBag::fromCountsByPage($difference->lostByPage));
-            }
-
-            if (array_key_exists('removed', $state)) {
-                $steps['isListed'] = true;
-                array_push($steps['entries'], ...$state['removed']);
-            }
-
-            $before = $state['words'];
-            $steps['lastWords'] = $state['words'];
-        }
-
-        return $steps;
-    }
-
-    /**
-     * The row of a step of a listed document (see compareEveryStepWithTheOneBefore).
-     *
-     * @param array{name: string, words: WordBag, removed?: list<ListedEntry>} $state
-     *
-     * @return array{name: string, lost: int, surplus: int, onPurpose: int, withReason: int}
-     */
-    private static function listedRowOf(WordComparison $comparison, WordBag $before, array $state, WordDifference $difference): array
-    {
-        $entries = $state['removed'] ?? [];
-        $rightful = StateWords::ofRemovedTexts(self::entriesOfTheKind($entries, false));
-        $losses = StateWords::ofRemovedTexts(self::entriesOfTheKind($entries, true));
-        $withEntries = $rightful->total() + $losses->total() === 0
-            ? $difference
-            : $comparison->compare($before, $state['words']->mergedWith($rightful)->mergedWith($losses));
-
-        return [
-            'name' => $state['name'],
-            'lost' => min($difference->lost, $withEntries->lost),
-            'surplus' => $difference->surplus,
-            'onPurpose' => $rightful->total(),
-            'withReason' => $losses->total(),
-        ];
-    }
-
-    /**
      * The end-to-end account of a listed document: the words of the rightful entries of all states are put back, then
      * the words of each loss reason (WordAccount).
      *
@@ -226,17 +161,7 @@ final class WordsJsonFormatter
     {
         $lossByReason = array_map(StateWords::ofRemovedTexts(...), self::lossEntriesByReason($entries));
 
-        return WordAccount::of($source, $lastWords, StateWords::ofRemovedTexts(self::entriesOfTheKind($entries, false)), $lossByReason);
-    }
-
-    /**
-     * @param list<ListedEntry> $entries
-     *
-     * @return list<ListedEntry> the loss entries when $isLoss, else the rightful ones
-     */
-    private static function entriesOfTheKind(array $entries, bool $isLoss): array
-    {
-        return array_values(array_filter($entries, static fn(array $entry): bool => $entry['isLoss'] === $isLoss));
+        return WordAccount::of($source, $lastWords, StateWords::ofRemovedTexts(StepFold::entriesOfTheKind($entries, false)), $lossByReason);
     }
 
     /**
@@ -248,7 +173,7 @@ final class WordsJsonFormatter
     {
         $byReason = [];
 
-        foreach (self::entriesOfTheKind($entries, true) as $entry) {
+        foreach (StepFold::entriesOfTheKind($entries, true) as $entry) {
             $byReason[$entry['reason']][] = $entry;
         }
 
