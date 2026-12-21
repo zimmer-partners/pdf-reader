@@ -29,7 +29,7 @@ Part 8b umsetzen gemäss docs/session-notes/2026-12-20-part-8b-handover.md: Plan
 
 ## State after plan 3 (2026-12-21)
 
-Plans 1 to 3 are merged into `develop` and pushed (the open points of plan 2 closed on `bugfix/scan-page-open-points`; plan 3 on `feature/reading-report`, note `docs/session-notes/2026-12-21-part-8b-3-reading-report.md`, plan with its "Result" `docs/superpowers/plans/2026-12-21-reading-report.md`). Next is release 4.5.0: README "Upgrading from 4.4.1" is written; before the tag the comparison runs once on the host with poppler 20.11 (spec section 4), then `git flow release`, then group D, then the overview of the master plan before part 9. The remote branch `feature/reading-report` is still on GitHub (git flow deleted only the local one).
+Plans 1 to 3 are merged into `develop` and pushed (the open points of plan 2 closed on `bugfix/scan-page-open-points`; plan 3 on `feature/reading-report`, note `docs/session-notes/2026-12-21-part-8b-3-reading-report.md`, plan with its "Result" `docs/superpowers/plans/2026-12-21-reading-report.md`). Next is release 4.5.0: README "Upgrading from 4.4.1" is written; before the tag the comparison runs once on the host with poppler 20.11 (spec section 4), then `git flow release`, then group D, then the overview of the master plan before part 9.
 
 Line to paste after /clear:
 
