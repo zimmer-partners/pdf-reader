@@ -422,6 +422,75 @@ final class TextReflowerTest extends TestCase
         self::assertSame([], $text->blocks);
     }
 
+    public function testReflowsGivenPagesWithTheStartPageOfEveryBlock(): void
+    {
+        $result = (new TextReflower())->reflowPages([
+            18 => "Gutachten zur Frage der Kompetenz\n\nDer Kanton darf die Lohngleichheit regeln, wenn das\nBundesrecht",
+            19 => "keine abschliessende Regelung trifft. Das ist hier\nder Fall.\n\nZweiter Abschnitt mit einem eigenen Satz, der hier endet.",
+        ]);
+
+        $blocks = $result->document->blocks;
+        self::assertNull($result->document->title, 'pages inside a document give no title');
+        self::assertSame([18, 18, 19], array_map(static fn(TextBlock $block): ?int => $block->pdfPage, $blocks));
+        self::assertStringEndsWith('der Fall.', $blocks[1]->text, 'the paragraph runs over the page break and keeps its start page');
+        self::assertNull($blocks[0]->printedPage);
+    }
+
+    public function testListsThePageNumbersOfGivenPagesOnTheirPdfPage(): void
+    {
+        $result = (new TextReflower())->reflowPages([
+            20 => "3\nEin Satz auf der Seite, der hier zu Ende geht.\nNoch eine Zeile.",
+            21 => "4\nWeiterer Text auf der nächsten Seite.\nUnd noch eine.",
+        ]);
+
+        self::assertEquals(
+            [RemovedText::tryToList(20, '3', RemovalReason::PageNumber), RemovedText::tryToList(21, '4', RemovalReason::PageNumber)],
+            $result->removedTexts,
+        );
+    }
+
+    public function testTakesNoTitleFromTheFirstGivenPage(): void
+    {
+        $result = (new TextReflower())->reflowPages([5 => Fixtures::text('motion-23.5123.01.txt')]);
+
+        self::assertNull($result->document->title);
+        self::assertStringStartsWith('Motion betreffend', $result->document->blocks[0]->text);
+    }
+
+    public function testGivesAnItemWhoseMarkerEndsAGivenPageThePageOfItsMarker(): void
+    {
+        $result = (new TextReflower())->reflowPages([
+            3 => "Ein Satz, der auf dieser Seite zu Ende geht.\n\n5.",
+            4 => "Der Text des fünften Punktes steht auf der nächsten Seite.",
+        ]);
+
+        $blocks = $result->document->blocks;
+        self::assertStringStartsWith('5. Der Text', $blocks[1]->text);
+        self::assertSame([3, 3], array_map(static fn(TextBlock $block): ?int => $block->pdfPage, $blocks));
+    }
+
+    public function testSkipsAGivenPageWithoutText(): void
+    {
+        $result = (new TextReflower())->reflowPages([7 => " \n\n", 8 => "Ein Satz auf der achten Seite."]);
+
+        self::assertSame([8], array_map(static fn(TextBlock $block): ?int => $block->pdfPage, $result->document->blocks));
+    }
+
+    public function testGivesNothingForGivenPagesWithoutText(): void
+    {
+        $result = (new TextReflower())->reflowPages([]);
+
+        self::assertSame([], $result->document->blocks);
+        self::assertSame([], $result->removedTexts);
+    }
+
+    public function testTheWholeTextKeepsItsBlocksWithoutPages(): void
+    {
+        $document = (new TextReflower())->reflow("Ein Absatz." . self::PAGE_BREAK . "Noch ein Absatz.");
+
+        self::assertSame([null, null], array_map(static fn(TextBlock $block): ?int => $block->pdfPage, $document->blocks));
+    }
+
     /**
      * @return list<string>
      */

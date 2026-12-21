@@ -18,6 +18,8 @@ use PdfReader\Profile\Conventions;
  * and footnotes are not reconstructed.
  *
  * @internal Fallback of the conversion (plain text without layout), used by PdfReader, not part of the public API.
+ *
+ * @phpstan-type Paragraph array{text: string, lines: int, pdfPage: int}
  */
 final class TextReflower
 {
@@ -75,7 +77,42 @@ final class TextReflower
         [$pages, $removedPageNumbers] = $this->removePageNumbers($pages, $pdfPages);
         [$pages, $removedRunningLines] = $this->removeRunningHeadersAndFooters($pages, $pdfPages);
 
-        return new ReflowedText($this->documentOfPages($title, $pages), [...$removedNumber, ...$removedPageNumbers, ...$removedRunningLines]);
+        $blocks = $this->classify($this->paragraphsOfPages($pages, $pdfPages));
+
+        return new ReflowedText(new Document($title, $blocks), [...$removedNumber, ...$removedPageNumbers, ...$removedRunningLines]);
+    }
+
+    /**
+     * Reflows some pages that lie inside a document (the scan pages among pages the layout reads) as
+     * reflowWithRemovedTexts() does, with two differences: no title is taken from the first page, and every block
+     * carries the PDF page it starts on (a paragraph joined over a page break keeps the page it started on). Page
+     * numbers and running lines are removed and listed on their PDF pages.
+     *
+     * @param array<int, string> $textsByPdfPage the text of pdftotext of each page, by PDF page from 1, ascending
+     */
+    public function reflowPages(array $textsByPdfPage): ReflowedText
+    {
+        $pages = [];
+        $pdfPages = [];
+        foreach ($textsByPdfPage as $pdfPage => $pageText) {
+            $lines = self::trimmedLinesOf(self::withUnixLineBreaks($pageText));
+            if ($lines !== []) {
+                $pages[] = $lines;
+                $pdfPages[] = $pdfPage;
+            }
+        }
+
+        [$pages, $removedPageNumbers] = $this->removePageNumbers($pages, $pdfPages);
+        [$pages, $removedRunningLines] = $this->removeRunningHeadersAndFooters($pages, $pdfPages);
+
+        $paragraphs = $this->paragraphsOfPages($pages, $pdfPages);
+        $blocks = array_map(
+            static fn(TextBlock $block, array $paragraph): TextBlock => $block->onPage($paragraph['pdfPage'], null),
+            $this->classify($paragraphs),
+            $paragraphs,
+        );
+
+        return new ReflowedText(new Document(null, $blocks), [...$removedPageNumbers, ...$removedRunningLines]);
     }
 
     /**
@@ -84,13 +121,16 @@ final class TextReflower
      * its own and is not joined to the paragraph above the page break.
      *
      * @param list<list<string>> $pages
+     * @param list<int>          $pdfPages the PDF page of each page
+     *
+     * @return list<Paragraph>
      */
-    private function documentOfPages(?string $title, array $pages): Document
+    private function paragraphsOfPages(array $pages, array $pdfPages): array
     {
         $paragraphs = [];
         $carriedMarker = null;
-        foreach ($pages as $lines) {
-            [$pageParagraphs, $trailingMarker] = $this->paragraphsOfPage($lines, $carriedMarker);
+        foreach ($pages as $pageIndex => $lines) {
+            [$pageParagraphs, $trailingMarker] = $this->paragraphsOfPage($lines, $pdfPages[$pageIndex], $carriedMarker);
 
             $paragraphs = $carriedMarker === null
                 ? $this->joinedOverThePageBreak($paragraphs, $pageParagraphs)
@@ -98,17 +138,17 @@ final class TextReflower
             $carriedMarker = $trailingMarker;
         }
 
-        return new Document($title, $this->classify(self::withParagraph($paragraphs, self::markerParagraph($carriedMarker))));
+        return self::withParagraph($paragraphs, $carriedMarker);
     }
 
     /**
      * Appends the paragraphs of a page; the first is joined to the last paragraph before it when it continues it over
-     * the page break.
+     * the page break (the joined paragraph keeps the page it started on).
      *
-     * @param list<array{text: string, lines: int}> $paragraphs     the paragraphs of the pages before
-     * @param list<array{text: string, lines: int}> $pageParagraphs
+     * @param list<Paragraph> $paragraphs     the paragraphs of the pages before
+     * @param list<Paragraph> $pageParagraphs
      *
-     * @return list<array{text: string, lines: int}>
+     * @return list<Paragraph>
      */
     private function joinedOverThePageBreak(array $paragraphs, array $pageParagraphs): array
     {
@@ -120,6 +160,7 @@ final class TextReflower
         $paragraphs[$last] = [
             'text' => $this->lineJoiner->join($paragraphs[$last]['text'], $pageParagraphs[0]['text']),
             'lines' => $paragraphs[$last]['lines'] + $pageParagraphs[0]['lines'],
+            'pdfPage' => $paragraphs[$last]['pdfPage'],
         ];
 
         return [...$paragraphs, ...array_slice($pageParagraphs, 1)];
@@ -134,15 +175,8 @@ final class TextReflower
         $pages = [];
         $pdfPages = [];
 
-        foreach (explode("\f", str_replace(["\r\n", "\r"], "\n", $rawText)) as $pageIndex => $pageText) {
-            $lines = array_map(static fn(string $line): string => trim($line), explode("\n", $pageText));
-
-            while ($lines !== [] && $lines[0] === '') {
-                array_shift($lines);
-            }
-            while ($lines !== [] && $lines[array_key_last($lines)] === '') {
-                array_pop($lines);
-            }
+        foreach (explode("\f", self::withUnixLineBreaks($rawText)) as $pageIndex => $pageText) {
+            $lines = self::trimmedLinesOf($pageText);
 
             if ($lines !== []) {
                 $pages[] = $lines;
@@ -151,6 +185,29 @@ final class TextReflower
         }
 
         return [$pages, $pdfPages];
+    }
+
+    private static function withUnixLineBreaks(string $text): string
+    {
+        return str_replace(["\r\n", "\r"], "\n", $text);
+    }
+
+    /**
+     * @return list<string> the trimmed lines of the text of one page, without the blank lines at both ends (blank
+     *                      lines inside stay as '')
+     */
+    private static function trimmedLinesOf(string $pageText): array
+    {
+        $lines = array_map(static fn(string $line): string => trim($line), explode("\n", $pageText));
+
+        while ($lines !== [] && $lines[0] === '') {
+            array_shift($lines);
+        }
+        while ($lines !== [] && $lines[array_key_last($lines)] === '') {
+            array_pop($lines);
+        }
+
+        return $lines;
     }
 
     /**
@@ -313,15 +370,15 @@ final class TextReflower
 
     /**
      * A line that is only a list marker goes before the next text line, also after a blank line. A marker line
-     * followed by another marker line is a paragraph of its own.
+     * followed by another marker line is a paragraph of its own. An item starts on the page of its marker.
      *
-     * @param list<string> $lines
-     * @param ?string      $carriedMarker the marker line that ended the page before without its text
+     * @param list<string>   $lines
+     * @param ?Paragraph     $carriedMarker the marker line that ended the page before without its text
      *
-     * @return array{0: list<array{text: string, lines: int}>, 1: ?string} the paragraphs of the page and the marker
-     *                                                                     line that ends it without a text line after it
+     * @return array{0: list<Paragraph>, 1: ?Paragraph} the paragraphs of the page and the marker line that ends it
+     *                                                  without a text line after it
      */
-    private function paragraphsOfPage(array $lines, ?string $carriedMarker): array
+    private function paragraphsOfPage(array $lines, int $pdfPage, ?array $carriedMarker): array
     {
         $usualWidth = $this->usualLineWidth($lines);
         $paragraphs = [];
@@ -333,17 +390,17 @@ final class TextReflower
                 $paragraphs = self::withParagraph($paragraphs, $current);
                 $current = null;
                 if ($line !== '') {
-                    $paragraphs = self::withParagraph($paragraphs, self::markerParagraph($pendingMarker));
-                    $pendingMarker = $line;
+                    $paragraphs = self::withParagraph($paragraphs, $pendingMarker);
+                    $pendingMarker = ['text' => $line, 'lines' => 1, 'pdfPage' => $pdfPage];
                 }
                 continue;
             }
 
             if ($pendingMarker !== null) {
-                $current = ['text' => $pendingMarker . ' ' . $line, 'lines' => 1];
+                $current = ['text' => $pendingMarker['text'] . ' ' . $line, 'lines' => 1, 'pdfPage' => $pendingMarker['pdfPage']];
                 $pendingMarker = null;
             } else {
-                [$paragraphs, $current] = $this->withTextLine($paragraphs, $current, $line);
+                [$paragraphs, $current] = $this->withTextLine($paragraphs, $current, $line, $pdfPage);
             }
 
             if ($this->endsParagraphAt($lines, $position, $usualWidth)) {
@@ -356,24 +413,25 @@ final class TextReflower
     }
 
     /**
-     * Adds a text line to the open paragraph, or starts a paragraph with it (a list item ends the open one).
+     * Adds a text line to the open paragraph, or starts a paragraph with it on the given page (a list item ends the
+     * open one).
      *
-     * @param list<array{text: string, lines: int}> $paragraphs
-     * @param ?array{text: string, lines: int}      $current
+     * @param list<Paragraph> $paragraphs
+     * @param ?Paragraph      $current
      *
-     * @return array{0: list<array{text: string, lines: int}>, 1: array{text: string, lines: int}} the paragraphs and the open one
+     * @return array{0: list<Paragraph>, 1: Paragraph} the paragraphs and the open one
      */
-    private function withTextLine(array $paragraphs, ?array $current, string $line): array
+    private function withTextLine(array $paragraphs, ?array $current, string $line, int $pdfPage): array
     {
         if ($current === null) {
-            return [$paragraphs, ['text' => $line, 'lines' => 1]];
+            return [$paragraphs, ['text' => $line, 'lines' => 1, 'pdfPage' => $pdfPage]];
         }
 
         if (preg_match(self::LIST_ITEM_START_PATTERN, $line) === 1) {
-            return [[...$paragraphs, $current], ['text' => $line, 'lines' => 1]];
+            return [[...$paragraphs, $current], ['text' => $line, 'lines' => 1, 'pdfPage' => $pdfPage]];
         }
 
-        return [$paragraphs, ['text' => $this->lineJoiner->join($current['text'], $line), 'lines' => $current['lines'] + 1]];
+        return [$paragraphs, ['text' => $this->lineJoiner->join($current['text'], $line), 'lines' => $current['lines'] + 1, 'pdfPage' => $current['pdfPage']]];
     }
 
     /**
@@ -392,22 +450,14 @@ final class TextReflower
     }
 
     /**
-     * @param list<array{text: string, lines: int}> $paragraphs
-     * @param ?array{text: string, lines: int}      $paragraph
+     * @param list<Paragraph> $paragraphs
+     * @param ?Paragraph      $paragraph
      *
-     * @return list<array{text: string, lines: int}>
+     * @return list<Paragraph>
      */
     private static function withParagraph(array $paragraphs, ?array $paragraph): array
     {
         return $paragraph === null ? $paragraphs : [...$paragraphs, $paragraph];
-    }
-
-    /**
-     * @return ?array{text: string, lines: int} the marker line as a paragraph of its own
-     */
-    private static function markerParagraph(?string $marker): ?array
-    {
-        return $marker === null ? null : ['text' => $marker, 'lines' => 1];
     }
 
     /**
@@ -450,8 +500,8 @@ final class TextReflower
     /**
      * A paragraph that stops without a sentence end at the bottom of a page continues at the top of the next one.
      *
-     * @param array{text: string, lines: int} $previous
-     * @param array{text: string, lines: int} $next
+     * @param Paragraph $previous
+     * @param Paragraph $next
      */
     private function continuesOverPageBreak(array $previous, array $next): bool
     {
@@ -466,9 +516,9 @@ final class TextReflower
     }
 
     /**
-     * @param list<array{text: string, lines: int}> $paragraphs
+     * @param list<Paragraph> $paragraphs
      *
-     * @return list<TextBlock>
+     * @return list<TextBlock> one block per paragraph, in their order
      */
     private function classify(array $paragraphs): array
     {
