@@ -90,13 +90,15 @@ final class MarginGlossFinder
             $regions = $draft->columnRegions[$pageIndex] ?? [];
             $rightEdge = new MarginEdge(MarginSide::Right, $edges[$pageIndex]->right);
             $leftEdge = new MarginEdge(MarginSide::Left, $edges[$pageIndex]->left);
-            $right = $this->isAMargin($draft->items, $positions, $rightEdge, $edges[$pageIndex]) ? $this->findOfSide($draft->items, $positions, $rightEdge, $regions, false) : [];
-            $leftNearTheText = $this->isAMargin($draft->items, $positions, $leftEdge, $edges[$pageIndex]) ? $this->findOfSide($draft->items, $positions, $leftEdge, $regions, false) : [];
+            $isRightAMargin = $this->isAMargin($draft->items, $positions, $rightEdge, $edges[$pageIndex]);
+            $isLeftAMargin = $this->isAMargin($draft->items, $positions, $leftEdge, $edges[$pageIndex]);
+            $right = $isRightAMargin ? $this->findOfSide($draft->items, $positions, $rightEdge, $regions, false) : [];
+            $leftNearTheText = $isLeftAMargin ? $this->findOfSide($draft->items, $positions, $leftEdge, $regions, false) : [];
             // A table of two columns goes on over the page break: the next page, if it has chains, is part of it.
             $isRightTable = $right === null || ($isRightTable && $right !== []);
             $isLeftTable = $leftNearTheText === null || ($isLeftTable && $leftNearTheText !== []);
             $onTheRight = $isRightTable ? [] : $right;
-            $onTheLeft = $isLeftTable || !$this->isAMargin($draft->items, $positions, $leftEdge, $edges[$pageIndex]) ? [] : $this->findGlossesOfTheLeft($draft->items, $positions, $leftEdge, $regions, $leftNearTheText);
+            $onTheLeft = $isLeftTable || !$isLeftAMargin ? [] : $this->findGlossesOfTheLeft($draft->items, $positions, $leftEdge, $regions, $leftNearTheText);
 
             array_push($glosses, ...($this->countLines($onTheLeft) > $this->countLines($onTheRight) ? $onTheLeft : $onTheRight));
         }

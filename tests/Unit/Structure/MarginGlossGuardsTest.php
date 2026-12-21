@@ -115,6 +115,17 @@ final class MarginGlossGuardsTest extends TestCase
         self::assertSame(2, $this->countNotes($this->extract($far)));
     }
 
+    public function testTheSpaceBesideTheBodyTextIsNoMarginWhenItIsWiderThanTheBodyText(): void
+    {
+        // A chart set in the right half of the page beside text in the left half: its titles stand where glosses would.
+        $glosses = [0 => [['Weit genug weg', 692.0, 790.0]], 3 => [['Auch weit genug', 692.0, 790.0]]];
+        $column = $this->page([...$glosses, 10 => [['Abbildung 3: Entwicklung der Ausgaben der Gemeinden seit dem Jahr 2010', 692.0, 1250.0]]], 12);
+        $margin = $this->page([...$glosses, 10 => [['Abbildung 3: Entwicklung der Ausgaben der Gemeinden seit dem Jahr 2010', 692.0, 1150.0]]], 12);
+
+        self::assertSame(0, $this->countNotes($this->extract($column)));
+        self::assertSame(1, $this->countNotes($this->extract($margin)));
+    }
+
     public function testAGlossHasAtMostSixWordsAndFortyCharacters(): void
     {
         $words = $this->page([0 => [['Die so ist es an ja ob', 692.0, 804.0]], 3 => [['Die so ist es an ja ob', 692.0, 804.0]]], 12);
