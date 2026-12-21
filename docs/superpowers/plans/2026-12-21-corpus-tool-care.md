@@ -125,3 +125,7 @@ Task 4 (`bin/corpus words --corpus=general` on `HEAD-220f820`): `un-ar` and `un-
 | out of scope (2) | 35781 | 16342 | 45.7 | 1104 | 3 | 42 | 14060 | reading 15918 |
 | total (65) before (same snapshot) | 1269839 | 17944 | 1.4 | 16076 | 2828 | 2270 | 16762 | |
 | total (63) after | 1234058 | 1602 | 0.1 | 14972 | 2825 | 2228 | 2702 | reading 1441 |
+
+### Task 5
+
+The worker's peak memory (`memory_get_peak_usage(true)` printed at shutdown through `auto_prepend_file`, not committed) on a scratch store that holds only bl-afp, with the classes of f0d6d11 as the state: 411 MB before (the worker of f0d6d11), 195 MB after (d4c4922). `StageTrace::run` yields its steps, `WordsJsonFormatter::json` compares each as it comes and keeps only the bag before and the last bag (and the listed entries); `WordMeasure` measures again without the stages when a stage fails while traced. Byte identity: the worker of f0d6d11 and that of d4c4922, both on the classes of f0d6d11, write identical snapshot directories (all files, words files included) on the library corpus (8), general (65), private (5) and bs-docs (166); `run develop HEAD` reports 0 changed on all four, and the words files of the new snapshot `HEAD-d4c4922` equal those of the old worker.
