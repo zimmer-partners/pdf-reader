@@ -14,7 +14,7 @@ use PdfReader\Layout\LayoutRun;
  *
  * A line starts a paragraph when it follows a block, when it is quoted differently from the line above, or by the signs of
  * the layout: a bullet, a raised clause number, a numbered item after a sentence end or indented, a blank line, a
- * short line that ends a sentence, a style change over a page break, a row of far apart runs that ends in a number (an entry
+ * short line that ends a sentence, a style change over a page break or into the next column of a page, a row of far apart runs that ends in a number (an entry
  * of a list of contents or a row of an unread table is complete with its number; the rest of its wrapped label and the code
  * that stands a little below its name stay with it).
  *
@@ -158,12 +158,21 @@ final class ParagraphStarts
             return true;
         }
 
+        $isSetLikeTheParagraph = in_array($line->styleKey(), [$before->styleKey(), $paragraph->styleKey], true);
+
         if ($previous->pageIndex !== $current->pageIndex) {
             if ($this->emptiedPages->standsBetween($previous, $current)) {
                 return true;
             }
 
-            return $endsSentence || !in_array($line->styleKey(), [$before->styleKey(), $paragraph->styleKey], true);
+            return $endsSentence || !$isSetLikeTheParagraph;
+        }
+
+        // The flow goes up into the next column of the page (the line stands wholly above the one before): as over a page
+        // break, only into a line set like the paragraph. A sentence end alone ends nothing here ("nach Art." / "728a OR"), as
+        // on the same page.
+        if ($line->top + $line->height <= $before->top && !$isSetLikeTheParagraph) {
+            return true;
         }
 
         return $this->startsAfterOnTheSamePage($previous, $current, $endsSentence);

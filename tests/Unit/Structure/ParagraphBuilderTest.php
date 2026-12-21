@@ -412,6 +412,32 @@ final class ParagraphBuilderTest extends TestCase
         self::assertCount(2, $this->paragraphs($result));
     }
 
+    public function testAParagraphDoesNotContinueFromTheFootOfAColumnIntoALineOfAnotherStyleAtTheTopOfTheNext(): void
+    {
+        // gr-26.0720.01-bvb-gb PDF page 28: the note of the auditor in 8 px at the foot of the left half, the heading in
+        // 13 px at the top of the right half.
+        $result = $this->build([
+            LayoutBuilder::line('PricewaterhouseCoopers AG ist Mitglied des globalen PwC-Netzwerks, einem Netzwerk von', 1132.0, size: 8.0, left: 277.0, right: 699.0, height: 11.0),
+            LayoutBuilder::line('voneinander unabhängigen Gesellschaften', 1141.0, size: 8.0, left: 277.0, right: 431.0, height: 11.0),
+            LayoutBuilder::line('Verantwortlichkeiten des Verwaltungsrats für die Jahresrechnung', 177.0, size: 13.0, bold: true, left: 1034.0, right: 1446.0, height: 19.0),
+        ]);
+
+        self::assertSame([
+            'PricewaterhouseCoopers AG ist Mitglied des globalen PwC-Netzwerks, einem Netzwerk von voneinander unabhängigen Gesellschaften',
+            'Verantwortlichkeiten des Verwaltungsrats für die Jahresrechnung',
+        ], $this->paragraphs($result));
+    }
+
+    public function testAParagraphContinuesFromTheFootOfAColumnIntoALineOfItsStyleAtTheTopOfTheNext(): void
+    {
+        $result = $this->build([
+            LayoutBuilder::line('Der Absatz beginnt unten in der linken Spalte und', 1100.0, left: 94.0, right: 700.0),
+            LayoutBuilder::line('geht oben in der rechten Spalte weiter.', 120.0, left: 800.0, right: 1406.0),
+        ]);
+
+        self::assertSame(['Der Absatz beginnt unten in der linken Spalte und geht oben in der rechten Spalte weiter.'], $this->paragraphs($result));
+    }
+
     public function testBlocksSplitParagraphsAndPassThrough(): void
     {
         $heading = FlowItem::ofBlock(TextBlock::heading('Begründung', 1, 'section-begruendung'), 0);

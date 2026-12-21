@@ -12,7 +12,8 @@ use PdfReader\Document\TextBlock;
  * ends a sentence or is clearly short (a title line such as "B. Begründung"), but not between two full lines of one
  * sentence (a note in the margin can shift a line by a few pixels); a list marker starts a new paragraph (a number only
  * after a sentence end or colon, or when indented); a clearly short line that ends a sentence ends its paragraph. A
- * paragraph that stops without a sentence end at the foot of a page continues on the next page, but only into a line set
+ * paragraph that stops without a sentence end at the foot of a page (or of a column) continues on the next page (or at the
+ * top of the next column), but only into a line set
  * like it (the size and weight of its last or of its first line: a note in the margin in a smaller size may come last on
  * a page), not into a heading or the column headings of a table. Any bold line cut into columns far apart (column headings,
  * but also a bold row of a table or a title beside its number) also ends at a blank line measured by its own height: such a
