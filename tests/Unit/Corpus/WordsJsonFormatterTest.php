@@ -220,6 +220,22 @@ final class WordsJsonFormatterTest extends TestCase
         self::assertSame([2, 0, 0, 0], [$data['found'], $data['lost'], $data['onPurpose'], $data['surplus']]);
     }
 
+    public function testAnUnlistedDocumentTakesTheWordsOfThePageNumberRemoverFromTheWholeComparison(): void
+    {
+        // The remover's step loses "Haus" page by page (moved to page 40), but on purpose are only the page numbers, as
+        // for the git states without the list before the steps were compared page by page.
+        $source = WordBag::fromTexts([2 => 'Das Haus 2', 40 => 'Ende 40']);
+
+        $data = $this->decode(WordsJsonFormatter::json('layout', $source, [
+            ['name' => 'reading', 'words' => $source],
+            ['name' => 'PageNumberRemover', 'words' => WordBag::fromTexts([2 => 'Das', 40 => 'Ende Haus'])],
+            ['name' => 'end', 'words' => WordBag::fromTexts([2 => 'Das', 40 => 'Ende Haus'])],
+        ], []));
+
+        self::assertSame([false, 1, 2], [$data['listed'], $data['lost'], $data['onPurpose']]);
+        self::assertSame(['name' => 'PageNumberRemover', 'lost' => 3, 'surplus' => 1], $data['steps'][1]);
+    }
+
     public function testAnUnlistedDocumentIsMarkedSoAndHasNoLossWithAReason(): void
     {
         $source = WordBag::fromTexts([1 => 'Der Rat 1']);

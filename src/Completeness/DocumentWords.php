@@ -78,13 +78,24 @@ final class DocumentWords
             $textsByPage[self::pageOfBlock($block)][] = $textsOfBlocks[$index];
         }
 
-        $flow = array_map(
-            static fn(object $block, string $text): array => ['page' => self::pdfPageOf($block), 'kind' => self::kindOfBlock($block), 'text' => $text],
-            $blocks,
-            $textsOfBlocks,
-        );
+        $bag = self::bagOf($textsByPage);
 
-        return self::bagOf($textsByPage)->withWordsOfLongBlocks(self::wordsOfLongBlocksInTheFlow($flow));
+        return $bag->withWordsOfLongBlocks(self::wordsOfLongBlocksInTheFlow(self::flowOfBlocks($blocks, $textsOfBlocks)));
+    }
+
+    /**
+     * The blocks of a document as the flow of wordsOfLongBlocksInTheFlow, one by one (no list of them is kept).
+     *
+     * @param list<object>       $blocks
+     * @param array<int, string> $textsOfBlocks index of a block => its text
+     *
+     * @return \Generator<int, array{page: ?int, kind: string, text: string, isLine: bool}, mixed, void>
+     */
+    private static function flowOfBlocks(array $blocks, array $textsOfBlocks): \Generator
+    {
+        foreach ($blocks as $index => $block) {
+            yield ['page' => self::pdfPageOf($block), 'kind' => self::kindOfBlock($block), 'text' => $textsOfBlocks[$index], 'isLine' => false];
+        }
     }
 
     /**
@@ -229,16 +240,19 @@ final class DocumentWords
     }
 
     /**
-     * The words of the long blocks of a flow (see ofDocument): a block whose next block in the flow that carries a page
+     * The words of the long blocks of a flow (see ofDocument): a block whose next entry in the flow that carries a page
      * and is no footnote and no hint starts two or more pages later. The flow is the blocks of a document, or the lines and
-     * blocks of a draft (StateWords::ofDraft), in reading order; an entry without page is skipped.
+     * blocks of a draft (StateWords::ofDraft), in reading order; an entry without page is skipped. A line never runs on
+     * over a page break, so it is no long block itself, but it ends the block before it.
      *
-     * @param list<array{page: ?int, kind: string, text: string}> $flow the entries in reading order: page, kind of the block
-     *                                                                   (empty for a line) and text
+     * @param iterable<array{page: ?int, kind: string, text: string, isLine: bool}> $flow the entries in reading order:
+     *                                                                                    page, kind of the block (empty
+     *                                                                                    for a line), text and whether
+     *                                                                                    it is a line of a draft
      *
      * @return array<int, array<int, array<array-key, int>>> start page => the page of the next block => word => count
      */
-    public static function wordsOfLongBlocksInTheFlow(array $flow): array
+    public static function wordsOfLongBlocksInTheFlow(iterable $flow): array
     {
         $words = [];
         $previous = null;
@@ -256,7 +270,7 @@ final class DocumentWords
                 }
             }
 
-            $previous = ['page' => $page, 'text' => $entry['text']];
+            $previous = $entry['isLine'] ? null : ['page' => $page, 'text' => $entry['text']];
         }
 
         return $words;

@@ -162,7 +162,7 @@ final class WordsJsonFormatter
     {
         $lossByReason = array_map(StateWords::ofRemovedTexts(...), self::lossEntriesByReason($entries));
 
-        return WordAccount::of($source, $lastWords, StateWords::ofRemovedTexts(StepFold::entriesOfTheKind($entries, false)), $lossByReason);
+        return WordAccount::of($source, $lastWords, StateWords::ofRemovedTexts(StateWords::entriesOfTheKind($entries, false)), $lossByReason);
     }
 
     /**
@@ -174,7 +174,7 @@ final class WordsJsonFormatter
     {
         $byReason = [];
 
-        foreach (StepFold::entriesOfTheKind($entries, true) as $entry) {
+        foreach (StateWords::entriesOfTheKind($entries, true) as $entry) {
             $byReason[$entry['reason']][] = $entry;
         }
 

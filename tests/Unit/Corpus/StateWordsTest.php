@@ -94,6 +94,17 @@ final class StateWordsTest extends TestCase
         self::assertSame([2 => [4 => ['Der' => 1, 'Rat' => 1, 'tagt' => 1, 'heute' => 1]]], StateWords::ofDraft($draft)->wordsOfLongBlocks());
     }
 
+    public function testALineOfADraftRunsOnToNoPageButEndsTheBlockBeforeIt(): void
+    {
+        $draft = new StructureDraft([
+            FlowItem::ofBlock(TextBlock::paragraph('Der Rat'), 1, 800.0),
+            FlowItem::ofLine($this->line('Zeile vor der Lücke'), 2, 800.0),
+            FlowItem::ofBlock(TextBlock::paragraph('Nach den Bildern'), 7, 800.0),
+        ], []);
+
+        self::assertSame([], StateWords::ofDraft($draft)->wordsOfLongBlocks());
+    }
+
     public function testAParagraphOfADraftOverTwoPageBreaksLosesNoWordAgainstItsLines(): void
     {
         $lines = new StructureDraft([

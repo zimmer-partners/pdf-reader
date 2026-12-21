@@ -75,6 +75,7 @@ on the plain path the whole reflow of the text of pdftotext).\n"
         . "For git states without the list, page numbers of contents entries are dropped by design and show as lost at `TableOfContentsDetector`.\n"
         . "For a listed git state whose stages could not be traced, only the reader's list is known: what the stages remove counts as lost.\n"
         . "Steps compare each state with the one before it page by page; a word that one step loses can come back in a later one, so the steps need not add up to lost.\n"
+        . "A loss at ParagraphBuilder can be an artefact of the matching: the pieces of a word hyphenated at a line end, joined inside a block over two or more page breaks.\n"
         . "The form repeated-page-lines needs the page of every block and is always 0 for git states before 4.0.0.\n";
 
     /**

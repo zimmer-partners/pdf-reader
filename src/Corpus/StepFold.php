@@ -4,15 +4,16 @@ declare(strict_types=1);
 
 namespace PdfReader\Corpus;
 
-use PdfReader\Completeness\WordBag;
 use PdfReader\Completeness\PageWordMatching;
+use PdfReader\Completeness\WordBag;
+use PdfReader\Completeness\WordComparison;
 use PdfReader\Completeness\WordDifference;
 
 /**
- * Compares every state of the word measure with the one before it as the states come, page by page (`PageWordMatching`:
- * a word counts as kept only on its page, a neighbouring page, page 0 or in a long block that runs on to it), and keeps of their bags only the
- * one before and the last (with the listed entries, which are small): a long document does not hold the bag of every
- * stage at once.
+ * Compares every state of the word measure with the one before it as the states come, page by page
+ * (`PageWordMatching`: a word counts as kept only on its page, a neighbouring page, page 0 or in a long block that runs
+ * on to it). Of the bags of the states it keeps only the one before and the last (with the listed entries, which are
+ * small), so a long document does not hold the bag of every stage at once.
  *
  * A document is listed when at least one state carries the key `removed`; that is known only after the last state, so
  * the rows of both kinds are kept and `rows()` gives the right ones. The rows of a listed document: `lost` is what a
@@ -20,6 +21,11 @@ use PdfReader\Completeness\WordDifference;
  * words of its rightful and of its loss entries. Where putting the entries back would lose more than the state alone (a
  * listed "Aus-" keeps "schuss" from reconciling a joined "Ausschuss"), the plain comparison's `lost` stands, as end to
  * end.
+ *
+ * The words removed on purpose of a document without the list (the stages named in
+ * WordsJsonFormatter::STAGES_THAT_REMOVE_ON_PURPOSE) still come from the comparison of whole states (`WordComparison`),
+ * as before the steps were compared page by page, so the end-to-end numbers of the old git states stay as they were: a
+ * word that the remover's state holds on a far page is no word removed on purpose.
  *
  * The worker of the corpus comparison loads this file against old git states: it uses only `PdfReader\Completeness`
  * and StateWords of this checkout.
@@ -44,8 +50,8 @@ final class StepFold
     public private(set) array $entries = [];
 
     /**
-     * The words that the stages named in WordsJsonFormatter::STAGES_THAT_REMOVE_ON_PURPOSE lost, each on its page of the
-     * state before it.
+     * The words that the stages named in WordsJsonFormatter::STAGES_THAT_REMOVE_ON_PURPOSE lost, compared as whole
+     * states (`WordComparison`), each on its page of the state before it.
      */
     public private(set) WordBag $wordsRemovedOnPurpose;
 
@@ -59,6 +65,8 @@ final class StepFold
 
     private readonly PageWordMatching $comparison;
 
+    private readonly WordComparison $wholeComparison;
+
     /** @param WordBag $source the words of pdftotext, the state before the first */
     public function __construct(WordBag $source)
     {
@@ -66,6 +74,7 @@ final class StepFold
         $this->lastWords = WordBag::fromPages([]);
         $this->wordsRemovedOnPurpose = WordBag::fromPages([]);
         $this->comparison = new PageWordMatching();
+        $this->wholeComparison = new WordComparison();
     }
 
     /** @param State $state the next state */
@@ -76,7 +85,8 @@ final class StepFold
         $this->listedRows[] = $this->listedRowOf($state, $difference);
 
         if (in_array($state['name'], WordsJsonFormatter::STAGES_THAT_REMOVE_ON_PURPOSE, true)) {
-            $this->wordsRemovedOnPurpose = $this->wordsRemovedOnPurpose->mergedWith(WordBag::fromCountsByPage($difference->lostByPage));
+            $lostByPage = $this->wholeComparison->compare($this->before, $state['words'])->lostByPage;
+            $this->wordsRemovedOnPurpose = $this->wordsRemovedOnPurpose->mergedWith(WordBag::fromCountsByPage($lostByPage));
         }
 
         if (array_key_exists('removed', $state)) {
@@ -95,16 +105,6 @@ final class StepFold
     }
 
     /**
-     * @param list<ListedEntry> $entries
-     *
-     * @return list<ListedEntry> the loss entries when $isLoss, else the rightful ones
-     */
-    public static function entriesOfTheKind(array $entries, bool $isLoss): array
-    {
-        return array_values(array_filter($entries, static fn(array $entry): bool => $entry['isLoss'] === $isLoss));
-    }
-
-    /**
      * @param State $state
      *
      * @return ListedRow
@@ -112,8 +112,8 @@ final class StepFold
     private function listedRowOf(array $state, WordDifference $difference): array
     {
         $entries = $state['removed'] ?? [];
-        $rightful = StateWords::ofRemovedTexts(self::entriesOfTheKind($entries, false));
-        $losses = StateWords::ofRemovedTexts(self::entriesOfTheKind($entries, true));
+        $rightful = StateWords::ofRemovedTexts(StateWords::entriesOfTheKind($entries, false));
+        $losses = StateWords::ofRemovedTexts(StateWords::entriesOfTheKind($entries, true));
         $withEntries = $rightful->total() + $losses->total() === 0
             ? $difference
             : $this->comparison->compare($this->before, $state['words']->mergedWith($rightful)->mergedWith($losses));

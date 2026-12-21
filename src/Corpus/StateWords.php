@@ -103,11 +103,22 @@ final class StateWords
     }
 
     /**
+     * @param list<ListedEntry> $entries
+     *
+     * @return list<ListedEntry> the loss entries when $isLoss, else the rightful ones
+     */
+    public static function entriesOfTheKind(array $entries, bool $isLoss): array
+    {
+        return array_values(array_filter($entries, static fn(array $entry): bool => $entry['isLoss'] === $isLoss));
+    }
+
+    /**
      * The lines and blocks of the items of a draft and its title (->items[] with ->line, ->block, ->pageIndex; ->title).
      *
      * A block that runs over two or more page breaks gives the words of a long block, as in a finished document
      * (`DocumentWords::wordsOfLongBlocksInTheFlow`, with the lines and blocks of the items as the flow), so a step that
-     * joins lines into such a block loses none of their words.
+     * joins lines into such a block loses none of their words. A line is no long block (it never runs on over a page
+     * break), but it ends the span of the block before it.
      */
     public static function ofDraft(object $draft): WordBag
     {
@@ -131,18 +142,21 @@ final class StateWords
             if (is_object($line)) {
                 $text = DocumentWords::lineText($line, $markerByNumber);
                 $textsByPage[$pageOfTheItem][] = $text;
-                $flow[] = ['page' => self::knownPageOrNull($pageOfTheItem), 'kind' => '', 'text' => $text];
+                $flow[] = ['page' => self::knownPageOrNull($pageOfTheItem), 'kind' => '', 'text' => $text, 'isLine' => true];
             }
 
             if (is_object($block)) {
                 $page = DocumentWords::pdfPageOf($block) ?? $pageOfTheItem;
                 $text = DocumentWords::textOfBlock($block, $markerByNumber);
                 $textsByPage[$page][] = $text;
-                $flow[] = ['page' => self::knownPageOrNull($page), 'kind' => DocumentWords::kindOfBlock($block), 'text' => $text];
+                $flow[] = ['page' => self::knownPageOrNull($page), 'kind' => DocumentWords::kindOfBlock($block), 'text' => $text, 'isLine' => false];
             }
         }
 
-        return self::bagOf($textsByPage)->withWordsOfLongBlocks(DocumentWords::wordsOfLongBlocksInTheFlow($flow));
+        $wordsOfLongBlocks = DocumentWords::wordsOfLongBlocksInTheFlow($flow);
+        unset($flow);
+
+        return self::bagOf($textsByPage)->withWordsOfLongBlocks($wordsOfLongBlocks);
     }
 
     /** The page, null for the unknown page 0 (an entry without page is no part of the flow of long blocks). */

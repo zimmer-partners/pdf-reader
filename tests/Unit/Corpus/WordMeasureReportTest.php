@@ -185,6 +185,7 @@ final class WordMeasureReportTest extends TestCase
         self::assertStringContainsString('can hide a loss of the same word', $output);
         self::assertStringContainsString('TableOfContentsDetector', $output);
         self::assertStringContainsString('Steps compare each state with the one before it page by page', $output);
+        self::assertStringContainsString('A loss at ParagraphBuilder can be an artefact of the matching', $output);
         self::assertStringContainsString('repeated-page-lines needs the page of every block and is always 0 for git states before 4.0.0', $output);
     }
 
