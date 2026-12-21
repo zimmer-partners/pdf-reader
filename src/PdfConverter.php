@@ -166,7 +166,7 @@ final class PdfConverter
             ($this->settings->readingReporter)($report);
         }
 
-        foreach (ReportSentences::of($report, $outcome->failure) as $sentence) {
+        foreach (ReportSentences::of($report, $outcome) as $sentence) {
             $this->report($sentence);
         }
     }

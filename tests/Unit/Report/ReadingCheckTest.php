@@ -37,6 +37,44 @@ final class ReadingCheckTest extends TestCase
         self::assertSame(UncheckedCause::NoTimeLeft, (new ReadingCheck())->check(self::SENTENCE, self::documentOf(1), [], false)->uncheckedCause);
     }
 
+    public function testEstimatesTheMemoryOfTheCheckFromThePlainText(): void
+    {
+        self::assertSame(ReadingCheck::BASE_MEMORY_OF_THE_CHECK_IN_BYTES + 1000 * ReadingCheck::MEMORY_OF_THE_CHECK_PER_BYTE_OF_PLAIN_TEXT, ReadingCheck::estimateMemoryOfTheCheckInBytes(str_repeat('a', 1000)));
+    }
+
+    public function testSkipsTheCheckWhenLessMemoryIsLeftThanItNeeds(): void
+    {
+        $needed = ReadingCheck::estimateMemoryOfTheCheckInBytes(self::SENTENCE);
+        $check = new ReadingCheck(memoryLimitInBytes: static fn(): int => 100_000_000, memoryInUseInBytes: static fn(): int => 100_000_000 - $needed + 1);
+
+        $outcome = $check->check(self::SENTENCE, self::documentOf(1), [], true);
+
+        self::assertSame(UncheckedCause::NotEnoughMemory, $outcome->uncheckedCause);
+        self::assertSame($needed, $outcome->neededMemoryInBytes);
+    }
+
+    public function testRunsTheCheckWhenAsMuchMemoryIsLeftAsItNeeds(): void
+    {
+        $needed = ReadingCheck::estimateMemoryOfTheCheckInBytes(self::SENTENCE);
+        $check = new ReadingCheck(memoryLimitInBytes: static fn(): int => 100_000_000, memoryInUseInBytes: static fn(): int => 100_000_000 - $needed);
+
+        self::assertNotNull($check->check(self::SENTENCE, self::documentOf(1), [], true)->wordCheck);
+    }
+
+    public function testRunsTheCheckWithoutAMemoryLimit(): void
+    {
+        $check = new ReadingCheck(memoryLimitInBytes: static fn(): ?int => null, memoryInUseInBytes: static fn(): int => PHP_INT_MAX);
+
+        self::assertNotNull($check->check(self::SENTENCE, self::documentOf(1), [], true)->wordCheck);
+    }
+
+    public function testNoTimeLeftComesBeforeTooLittleMemory(): void
+    {
+        $check = new ReadingCheck(memoryLimitInBytes: static fn(): int => 1, memoryInUseInBytes: static fn(): int => 1);
+
+        self::assertSame(UncheckedCause::NoTimeLeft, $check->check(self::SENTENCE, self::documentOf(1), [], false)->uncheckedCause);
+    }
+
     public function testAFaultOfTheCheckIsACauseWithTheFault(): void
     {
         $check = new ReadingCheck(accountOfTheWords: static fn(): never => throw new \RuntimeException('odd'));

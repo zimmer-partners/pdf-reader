@@ -6,9 +6,9 @@ namespace PdfReader\Report;
 
 /**
  * The sentences of a reading report for the problem reporter: the silent fallback to the plain text, the scan pages
- * that got the plain text, the words that are missing, and a check that failed. The other fallbacks and the plain
- * text that could not be read are reported by the conversion itself, so they get no second sentence here; nor does
- * intl missing (it would repeat on every document) or no time left.
+ * that got the plain text, the words that are missing, a check that failed and a check skipped for want of memory.
+ * The other fallbacks and the plain text that could not be read are reported by the conversion itself, so they get no
+ * second sentence here; nor does intl missing (it would repeat on every document) or no time left.
  *
  * Pages are written as ranges: "Page 9", "Pages 9 and 10", "Pages 9, 11 and 18 to 20" (a run of three or more pages
  * is a range).
@@ -21,10 +21,12 @@ final class ReportSentences
 
     private const MIN_PAGES_OF_A_RANGE = 3;
 
+    private const BYTES_PER_MEGABYTE = 1024 * 1024;
+
     /**
      * @return list<string>
      */
-    public static function of(ReadingReport $report, ?\Throwable $failureOfTheCheck): array
+    public static function of(ReadingReport $report, WordCheckOutcome $outcome): array
     {
         $sentences = [];
 
@@ -40,8 +42,12 @@ final class ReportSentences
             $sentences[] = self::sentenceOfTheLoss($report->wordCheck);
         }
 
-        if ($failureOfTheCheck !== null) {
-            $sentences[] = sprintf('The words could not be checked: %s: %s', $failureOfTheCheck::class, $failureOfTheCheck->getMessage());
+        if ($outcome->failure !== null) {
+            $sentences[] = sprintf('The words could not be checked: %s: %s', $outcome->failure::class, $outcome->failure->getMessage());
+        }
+
+        if ($outcome->neededMemoryInBytes !== null) {
+            $sentences[] = sprintf('The words were not checked: too little memory left (needs about %d MB).', (int) ceil($outcome->neededMemoryInBytes / self::BYTES_PER_MEGABYTE));
         }
 
         return $sentences;

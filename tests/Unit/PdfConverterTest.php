@@ -747,6 +747,18 @@ final class PdfConverterTest extends TestCase
         self::assertSame(['The words could not be checked: RuntimeException: odd'], $this->problems);
     }
 
+    public function testSkipsTheCheckWhenTooLittleMemoryIsLeftAndKeepsTheDocument(): void
+    {
+        $layout = $this->motionLayout();
+        $check = new ReadingCheck(memoryLimitInBytes: static fn(): int => 1024 * 1024, memoryInUseInBytes: static fn(): int => 1024 * 1024);
+
+        $document = $this->convert(new FakePdfTextExtractor(rawText: self::FIRST_PAGE_TEXT, layout: $layout), readingCheck: $check);
+
+        self::assertSame(DocumentStructurer::forProfile(Profile::standard())->structure($layout)->toArray(), $document->toArray());
+        self::assertSame(UncheckedCause::NotEnoughMemory, $this->onlyReport()->uncheckedCause);
+        self::assertSame(['The words were not checked: too little memory left (needs about 5 MB).'], $this->problems);
+    }
+
     public function testReportsTheLostWordsToTheProblemReporter(): void
     {
         $this->convert(new FakePdfTextExtractor(rawText: self::FIRST_PAGE_TEXT . 'Ein Wort mehr', layout: self::layoutWithAnEmptySecondPage()));

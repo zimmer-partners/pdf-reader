@@ -15,6 +15,11 @@ enum UncheckedCause: string
     case PlainTextNotRead = 'plain-text-not-read';
     /** The time budget of the conversion was used up before the check. */
     case NoTimeLeft = 'no-time-left';
+    /**
+     * Less memory is left under `memory_limit` than the check would need (estimated from the size of the plain text): it
+     * is skipped, so that it never costs the conversion.
+     */
+    case NotEnoughMemory = 'not-enough-memory';
     /** The check itself failed (reported to the problem reporter); the document is not affected. */
     case CheckFailed = 'check-failed';
 }

@@ -21,26 +21,56 @@ use PdfReader\Document\Document;
  */
 readonly class ReadingCheck
 {
+    /**
+     * The memory the check needs on top of the conversion, per byte of the plain text and as a base. Measured on the four
+     * corpora (2026-12-21, 244 documents, the peak of memory_get_usage() during the check less the use before it): at
+     * most 39 bytes per byte on the documents of Latin script over 100 kB (bl-afp 38.7, bs-budget 37.9), 78 on the
+     * Arabic document of the general corpus; 60 with a base of 4 MB covers every document (the largest rest, 3.6 MB,
+     * is that of the Arabic one) and leaves about half again as much as the large Latin documents need.
+     */
+    public const MEMORY_OF_THE_CHECK_PER_BYTE_OF_PLAIN_TEXT = 60;
+
+    public const BASE_MEMORY_OF_THE_CHECK_IN_BYTES = 4 * 1024 * 1024;
+
     private const MAX_EXAMPLES_PER_PAGE = 5;
 
     private \Closure $isIntlLoaded;
 
     private \Closure $accountOfTheWords;
 
+    private \Closure $memoryLimitInBytes;
+
+    private \Closure $memoryInUseInBytes;
+
     /**
      * @param (\Closure(): bool)|null $isIntlLoaded replaceable in tests; default `extension_loaded('intl')`
      * @param (\Closure(WordBag, WordBag, WordBag, array<string, WordBag>): WordAccount)|null $accountOfTheWords
      *        replaceable in tests (to make the check fail); default WordAccount::of
+     * @param (\Closure(): ?int)|null $memoryLimitInBytes replaceable in tests; default `memory_limit`, null when unlimited
+     * @param (\Closure(): int)|null  $memoryInUseInBytes replaceable in tests; default `memory_get_usage(true)`, the memory
+     *                                                   the process holds (the limit counts it, not only what is in use)
      */
-    public function __construct(?\Closure $isIntlLoaded = null, ?\Closure $accountOfTheWords = null)
-    {
+    public function __construct(
+        ?\Closure $isIntlLoaded = null,
+        ?\Closure $accountOfTheWords = null,
+        ?\Closure $memoryLimitInBytes = null,
+        ?\Closure $memoryInUseInBytes = null,
+    ) {
         $this->isIntlLoaded = $isIntlLoaded ?? static fn(): bool => extension_loaded('intl');
         $this->accountOfTheWords = $accountOfTheWords ?? WordAccount::of(...);
+        $this->memoryLimitInBytes = $memoryLimitInBytes ?? self::readMemoryLimitInBytes(...);
+        $this->memoryInUseInBytes = $memoryInUseInBytes ?? static fn(): int => memory_get_usage(true);
+    }
+
+    /** The memory the check of this plain text needs, estimated (see MEMORY_OF_THE_CHECK_PER_BYTE_OF_PLAIN_TEXT). */
+    public static function estimateMemoryOfTheCheckInBytes(string $plainText): int
+    {
+        return self::BASE_MEMORY_OF_THE_CHECK_IN_BYTES + self::MEMORY_OF_THE_CHECK_PER_BYTE_OF_PLAIN_TEXT * strlen($plainText);
     }
 
     /**
      * The word check of a finished conversion, or why there is none. The causes in this order: intl missing, the plain
-     * text not read, no time left. Never throws: a fault of the check is UncheckedCause::CheckFailed with the fault, for
+     * text not read, no time left, too little memory left. Never throws: a fault of the check is UncheckedCause::CheckFailed with the fault, for
      * the caller to report.
      *
      * @param string|null       $plainText    the text of pdftotext, null when it could not be read
@@ -63,6 +93,11 @@ readonly class ReadingCheck
         // The memory manager keeps the pages that the structuring freed in its caches; the bags of the check need other
         // sizes and took new chunks of the limit (bl-afp: a real peak of 182 MB instead of 128 MB).
         gc_mem_caches();
+        $neededMemoryInBytes = self::estimateMemoryOfTheCheckInBytes($plainText);
+
+        if (!$this->hasMemoryLeftFor($neededMemoryInBytes)) {
+            return WordCheckOutcome::withoutEnoughMemory($neededMemoryInBytes);
+        }
 
         try {
             return WordCheckOutcome::checked($this->checkTheWords($plainText, $document, $removedTexts));
@@ -70,6 +105,23 @@ readonly class ReadingCheck
             // The check must never cost the document: its fault is reported by the caller, the document stays.
             return WordCheckOutcome::failed($failure);
         }
+    }
+
+    /** A check that runs out of memory ends the process (a fatal error, no exception): it must not start then. */
+    private function hasMemoryLeftFor(int $neededMemoryInBytes): bool
+    {
+        $limit = ($this->memoryLimitInBytes)();
+
+        return $limit === null || $limit - ($this->memoryInUseInBytes)() >= $neededMemoryInBytes;
+    }
+
+    /** The `memory_limit` of PHP in bytes, null when it is unlimited (-1) or not a quantity. */
+    private static function readMemoryLimitInBytes(): ?int
+    {
+        // A setting that is no quantity reads as 0 (with a warning, which the @ keeps out of the conversion's output).
+        $limit = @ini_parse_quantity((string) ini_get('memory_limit'));
+
+        return $limit > 0 ? $limit : null;
     }
 
     /**
