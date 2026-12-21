@@ -289,7 +289,8 @@ function readRecordedRules(CorpusStore $store, string $id, array $pageIndexes): 
 
 /**
  * The layout with the vector regions of the recorded drawings of its pages, unless it holds too little text to have any
- * worth a hint: then, as in PdfConverter, the drawings are not read at all (the count is that of WordMeasure).
+ * worth a hint: then, as in PdfConverter, the drawings are not read at all (the count is that of WordMeasure). As in
+ * PdfConverter, a drawing that cannot be read costs only the graphic hints (reported), never the layout.
  */
 function withVectorRegions(CorpusStore $store, string $id, object $layout): object
 {
@@ -299,8 +300,14 @@ function withVectorRegions(CorpusStore $store, string $id, object $layout): obje
 
     $regions = [];
 
-    foreach ($store->svgPages($id) as $page => $file) {
-        array_push($regions, ...(new SvgDrawingReader())->read((string) file_get_contents($file), $page - 1));
+    try {
+        foreach ($store->svgPages($id) as $page => $file) {
+            array_push($regions, ...(new SvgDrawingReader())->read((string) file_get_contents($file), $page - 1));
+        }
+    } catch (\Throwable $error) {
+        fwrite(STDERR, $id . ': the vector graphics could not be detected, no graphic hints: ' . errorText($error) . "\n");
+
+        return $layout;
     }
 
     return $layout->withVectorRegions($regions);

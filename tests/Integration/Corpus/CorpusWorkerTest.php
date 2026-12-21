@@ -177,10 +177,10 @@ final class CorpusWorkerTest extends TestCase
         self::assertSame(['plain', 11, 0], [$this->wordsOf('scan')['path'], $this->wordsOf('scan')['words'], $this->wordsOf('scan')['lost']]);
     }
 
-    public function testReadsNoDrawingOfALayoutThatHoldsTooLittleText(): void
+    public function testSkipsTheDrawingsOfALayoutWithTooLittleText(): void
     {
         // As PdfConverter: a layout with too little text gets no vector regions, so its drawings are never read. A damaged
-        // drawing shows it: read, it would throw and make the layout fail, and the measures of the layout would be lost.
+        // drawing shows it: read, it would be reported as a drawing that could not be read.
         $store = new CorpusStore($this->root . '/store');
         $store->writeFile($store->layoutPath('scan'), self::STAMP_LAYOUT);
         $store->writeFile($store->textPath('scan'), "Annexe 1\nDer Grosse Rat des Kantons tagt heute im Rathaus.\f");
@@ -188,12 +188,12 @@ final class CorpusWorkerTest extends TestCase
 
         $errorOutput = $this->runWorkerAndReadItsErrors($this->root . '/store', $this->root . '/out');
 
+        self::assertStringNotContainsString('the vector graphics could not be detected', $errorOutput, 'the drawing was not read');
         self::assertStringNotContainsString('the layout could not be structured', $errorOutput);
-        self::assertFileExists($this->root . '/out/scan.columns.json', 'the layout was read without its drawing');
         self::assertSame('plain', $this->wordsOf('scan')['path']);
     }
 
-    public function testReadsNoDrawingOfALayoutThatHoldsTooLittleTextOnceItsScanPagesAreOut(): void
+    public function testSkipsTheDrawingsOfALayoutWithTooLittleTextWithoutItsScanPages(): void
     {
         // The layout holds a stamp of more than 20 characters, pdftotext the text of the page: a scan page, emptied first.
         $store = new CorpusStore($this->root . '/store');
@@ -203,8 +203,8 @@ final class CorpusWorkerTest extends TestCase
 
         $errorOutput = $this->runWorkerAndReadItsErrors($this->root . '/store', $this->root . '/out');
 
+        self::assertStringNotContainsString('the vector graphics could not be detected', $errorOutput, 'the drawing was not read');
         self::assertStringNotContainsString('the layout could not be structured', $errorOutput);
-        self::assertFileExists($this->root . '/out/scan.columns.json', 'the layout was read without its drawing');
         self::assertSame('plain', $this->wordsOf('scan')['path']);
     }
 
@@ -219,6 +219,22 @@ final class CorpusWorkerTest extends TestCase
         $this->runWorker($this->root . '/store', $this->root . '/out');
 
         self::assertStringContainsString('[GRAPHIC-HINT p1 n1]', (string) file_get_contents($this->root . '/out/ratschlag.txt'), 'the organigram of page 11');
+        self::assertSame('layout', $this->wordsOf('ratschlag')['path']);
+    }
+
+    public function testKeepsTheLayoutWithoutGraphicsWhenADrawingCannotBeRead(): void
+    {
+        // As PdfConverter: a drawing that cannot be read costs the graphic hints, never the layout.
+        $store = new CorpusStore($this->root . '/store');
+        $store->writeFile($store->layoutPath('ratschlag'), (string) file_get_contents(self::FIXTURES . '/layout/ratschlag-25.0711.01-pages-11-12.xml'));
+        $store->writeFile($store->svgPath('ratschlag', 1), 'this is no drawing');
+        $store->writeFile($store->svgPath('ratschlag', 2), (string) file_get_contents(self::FIXTURES . '/svg/ratschlag-25.0711.01-page-12.svg'));
+        $store->writeFile($store->textPath('ratschlag'), $this->plainTextOfTheLayout($store->layoutPath('ratschlag')));
+
+        $errorOutput = $this->runWorkerAndReadItsErrors($this->root . '/store', $this->root . '/out');
+
+        self::assertStringContainsString('ratschlag: the vector graphics could not be detected, no graphic hints: PdfReader\\Exception\\TextExtractionFailedException: The SVG of the page is damaged', $errorOutput);
+        self::assertStringNotContainsString('GRAPHIC-HINT', (string) file_get_contents($this->root . '/out/ratschlag.txt'));
         self::assertSame('layout', $this->wordsOf('ratschlag')['path']);
     }
 
@@ -357,10 +373,9 @@ final class CorpusWorkerTest extends TestCase
         $store->writeFile($store->layoutPath('broken'), 'this is no layout');
         $store->writeFile($store->textPath('broken'), "Der Grosse Rat des Kantons tagt heute im Rathaus.\f");
 
-        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(self::REPOSITORY . '/bin/corpus-structure') . ' ' . escapeshellarg(self::REPOSITORY) . ' ' . escapeshellarg($this->root . '/store') . ' ' . escapeshellarg($this->root . '/out') . ' 2>&1 >/dev/null', $errorOutput, $status);
+        $errorOutput = $this->runWorkerAndReadItsErrors($this->root . '/store', $this->root . '/out');
 
-        self::assertSame(0, $status);
-        self::assertStringContainsString('broken: the layout could not be structured, the plain text path takes over: PdfReader\\Exception\\TextExtractionFailedException', implode("\n", $errorOutput));
+        self::assertStringContainsString('broken: the layout could not be structured, the plain text path takes over: PdfReader\\Exception\\TextExtractionFailedException', $errorOutput);
     }
 
     /**
@@ -481,9 +496,7 @@ final class CorpusWorkerTest extends TestCase
     /** Runs the worker with the source of this checkout and returns what it wrote to the error output. */
     private function runWorkerAndReadItsErrors(string $storeRoot, string $outputDirectory): string
     {
-        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(self::REPOSITORY . '/bin/corpus-structure') . ' ' . escapeshellarg(self::REPOSITORY) . ' ' . escapeshellarg($storeRoot) . ' ' . escapeshellarg($outputDirectory) . ' 2>&1 >/dev/null', $errorOutput, $status);
-        self::assertSame(0, $status);
-
-        return implode("\n", $errorOutput);
+        // ProcessRunner returns the standard output only: the shell turns the error output into it and drops the rest.
+        return (new ProcessRunner())->run(['/bin/sh', '-c', 'exec "$0" "$@" 2>&1 >/dev/null', PHP_BINARY, self::REPOSITORY . '/bin/corpus-structure', self::REPOSITORY, $storeRoot, $outputDirectory], '', 60, 100_000);
     }
 }
