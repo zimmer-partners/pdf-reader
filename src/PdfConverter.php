@@ -13,6 +13,7 @@ use PdfReader\Layout\PdfImage;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\VectorRegion;
 use PdfReader\Poppler\PdfTextExtractor;
+use PdfReader\Poppler\ProcessRunner;
 use PdfReader\Poppler\TimeBudget;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
@@ -31,8 +32,9 @@ use PdfReader\Structure\TextReflower;
  * (ScanPageInsertion); a layout that holds too little text without those pages takes the plain path as a whole. When
  * the plain text cannot be read beside the layout, the document is built from the layout alone.
  *
- * All poppler steps of one conversion share a time budget: no step gets more than is left, and when nothing is left
- * the conversion fails without starting the next step. The search for vector graphics has a budget of its own (see
+ * All poppler steps of one conversion share a time budget: no step gets more than is left. When nothing is left, the
+ * layout step and the plain path fail the conversion; the image list and the plain text beside the layout are
+ * skipped and reported. The search for vector graphics has a budget of its own (see
  * ReaderSettings) and never fails the conversion. Details that cost only a hint or the structure are reported to the
  * problem reporter of the settings.
  *
@@ -69,7 +71,8 @@ final class PdfConverter
      * Reads and structures the layout, or else the plain text, within what is left of the budget.
      *
      * @param (\Closure(): void)|null $onIncompleteReading called when the document lacks a part of the reading that another
-     *                                                    run may get (the drawn rules), so that it is not kept
+     *                                                    run may get (the drawn rules, the plain text beside the
+     *                                                    layout), so that it is not kept
      *
      * @throws TextExtractionFailedException when a poppler step fails or the budget is used up
      * @throws NoTextException               when the PDF holds too little text
@@ -83,9 +86,11 @@ final class PdfConverter
             return $this->reflowThePlainText($pdf, $budget, null);
         }
 
-        $plainText = $this->plainTextBesideTheLayout($pdf, $budget);
-        $scanPages = $plainText === null ? ScanPages::none() : ScanPages::find($layout, $plainText);
-        $layout = $layout->withImages($this->imagesOf($pdf, $budget))->withoutTheContentOfPages($scanPages->pdfPages());
+        // The images are listed before pdftotext, so that a slow pdftotext cannot cost the figure hints. The images of
+        // scan pages are dropped with their content, so the emptying comes after both.
+        $layout = $layout->withImages($this->imagesOf($pdf, $budget));
+        $plainText = $this->plainTextBesideTheLayout($pdf, $budget, $onIncompleteReading);
+        [$layout, $scanPages] = $this->withoutTheScanPages($layout, $plainText);
         $document = $this->structure($this->withVectorRegions($layout, $pdf, $pageCount));
 
         if ($document === null) {
@@ -124,9 +129,11 @@ final class PdfConverter
     /**
      * The text of pdftotext beside a layout that could be read, to find the pages whose text layer the layout missed.
      * When it cannot be read or no time is left for it, the conversion goes on without scan pages; the reason is
-     * reported.
+     * reported, and the document is not kept unless the failure is the same on every reading (the output limit).
+     *
+     * @param (\Closure(): void)|null $onIncompleteReading
      */
-    private function plainTextBesideTheLayout(string $pdf, TimeBudget $budget): ?string
+    private function plainTextBesideTheLayout(string $pdf, TimeBudget $budget, ?\Closure $onIncompleteReading): ?string
     {
         try {
             $budget->ensureTimeLeftFor('extracting the plain text');
@@ -135,7 +142,45 @@ final class PdfConverter
         } catch (TextExtractionFailedException $error) {
             $this->report(sprintf('The plain text could not be read, pages whose text layer the layout missed stay empty: %s', $error->getMessage()));
 
+            if ($error->getCode() !== ProcessRunner::TOO_MUCH_OUTPUT_CODE && $onIncompleteReading !== null) {
+                $onIncompleteReading();
+            }
+
             return null;
+        } catch (\Throwable $error) {
+            // An unexpected fault beside the layout must only cost the scan pages, never the structured layout.
+            $this->report(sprintf('The plain text could not be read, pages whose text layer the layout missed stay empty: %s: %s', $error::class, $error->getMessage()));
+
+            if ($onIncompleteReading !== null) {
+                $onIncompleteReading();
+            }
+
+            return null;
+        }
+    }
+
+    /**
+     * The layout without the content of its scan pages, and the scan pages. Finding and emptying are one step: a page
+     * gets its plain text only when its content left the layout, so a fault in either costs only the scan pages (the
+     * unchanged layout and none; reported), never the document and never a page read twice.
+     *
+     * @return array{PdfLayout, ScanPages}
+     */
+    private function withoutTheScanPages(PdfLayout $layout, ?string $plainText): array
+    {
+        if ($plainText === null) {
+            return [$layout, ScanPages::none()];
+        }
+
+        try {
+            $scanPages = ScanPages::find($layout, $plainText);
+
+            return [$layout->withoutTheContentOfPages($scanPages->pdfPages()), $scanPages];
+        } catch (\Throwable $error) {
+            // No test reaches this guard: ScanPages and PdfLayout offer no seam to make them fail.
+            $this->report(sprintf('The scan pages could not be found, they stay empty: %s: %s', $error::class, $error->getMessage()));
+
+            return [$layout, ScanPages::none()];
         }
     }
 
@@ -154,8 +199,8 @@ final class PdfConverter
 
     /**
      * The document that follows the structure of the PDF, or null when the plain text path has to be used: the layout
-     * could not be structured (reported), or it holds too little text to trust (a scan, which the plain path then
-     * refuses with NoTextException).
+     * could not be structured (reported), or it holds too little text to trust (a scan: the plain path reads its text
+     * layer, or refuses it with NoTextException when it has none).
      */
     private function structure(PdfLayout $layout): ?Document
     {

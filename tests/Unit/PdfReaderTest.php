@@ -90,6 +90,17 @@ final class PdfReaderTest extends TestCase
         self::assertCount(1, $cache->documents);
     }
 
+    public function testDoesNotStoreADocumentWhosePlainTextBesideTheLayoutFailed(): void
+    {
+        $cache = new ArrayParseCache();
+        $extractor = new FakePdfTextExtractor(layout: $this->motionLayout(), failures: ['extractText' => new TextExtractionFailedException('pdftotext timed out')]);
+
+        $document = (new PdfReader(Profile::standard(), new ReaderSettings(), $cache, $extractor))->parsePdf(self::PDF);
+
+        self::assertNotSame([], $document->blocks, 'the document of the layout is answered');
+        self::assertSame([], $cache->documents, 'the next reading may get the scan pages');
+    }
+
     private function parseWithRulesShortfall(RulesShortfall $shortfall, ArrayParseCache $cache): Document
     {
         $layout = $this->motionLayout();

@@ -17,6 +17,7 @@ use PdfReader\Layout\RulesShortfall;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\VectorRegionScan;
 use PdfReader\PdfConverter;
+use PdfReader\Poppler\ProcessRunner;
 use PdfReader\Poppler\TimeBudget;
 use PdfReader\Profile\Conventions;
 use PdfReader\Profile\Profile;
@@ -51,7 +52,7 @@ final class PdfConverterTest extends TestCase
 
         self::assertSame($expected->toArray(), $document->toArray());
         self::assertNotNull($document->title);
-        self::assertSame(['extractLayout', 'extractText', 'extractImages', 'extractVectorRegions'], $extractor->calls);
+        self::assertSame(['extractLayout', 'extractImages', 'extractText', 'extractVectorRegions'], $extractor->calls);
         self::assertSame([], $this->problems);
     }
 
@@ -72,7 +73,7 @@ final class PdfConverterTest extends TestCase
 
         $this->convert($extractor);
 
-        self::assertSame(['extractLayout', 'extractText', 'extractImages'], $extractor->calls);
+        self::assertSame(['extractLayout', 'extractImages', 'extractText'], $extractor->calls);
     }
 
     public function testFallsBackToThePlainTextAndReportsAnUnreadableLayout(): void
@@ -181,7 +182,7 @@ final class PdfConverterTest extends TestCase
         $document = $this->convert($extractor);
 
         self::assertNotSame([], $document->blocks);
-        self::assertSame(['extractLayout', 'extractText', 'extractImages'], $extractor->calls);
+        self::assertSame(['extractLayout', 'extractImages', 'extractText'], $extractor->calls);
         self::assertSame([], $this->problems);
     }
 
@@ -312,8 +313,8 @@ final class PdfConverterTest extends TestCase
 
         self::assertSame(['extractLayout', 'extractVectorRegions'], $extractor->calls, 'neither the plain text nor the images are started');
         self::assertCount(2, $this->problems);
-        self::assertStringContainsString('The plain text could not be read', $this->problems[0]);
-        self::assertStringContainsString('Images could not be listed', $this->problems[1]);
+        self::assertStringContainsString('Images could not be listed', $this->problems[0]);
+        self::assertStringContainsString('The plain text could not be read', $this->problems[1]);
     }
 
     public function testGivesTheConversionBudgetToEveryPopplerStepOfTheLayoutPath(): void
@@ -367,7 +368,7 @@ final class PdfConverterTest extends TestCase
             self::textsOf($document->blocks),
         );
         self::assertSame(2, $document->blocks[array_key_last($document->blocks)]->pdfPage);
-        self::assertSame(['extractLayout', 'extractText', 'extractImages', 'extractVectorRegions'], $extractor->calls);
+        self::assertSame(['extractLayout', 'extractImages', 'extractText', 'extractVectorRegions'], $extractor->calls);
         self::assertSame([], $this->problems);
     }
 
@@ -405,7 +406,7 @@ final class PdfConverterTest extends TestCase
 
         self::assertStringContainsString('Gemeindehauses', implode(' ', self::textsOf($document->blocks)));
         self::assertSame([null], array_values(array_unique(array_map(static fn(TextBlock $block): ?int => $block->pdfPage, $document->blocks))));
-        self::assertSame(['extractLayout', 'extractText', 'extractImages'], $extractor->calls, 'the text is extracted once, and a layout of scans is not searched for graphics');
+        self::assertSame(['extractLayout', 'extractImages', 'extractText'], $extractor->calls, 'the text is extracted once, and a layout of scans is not searched for graphics');
     }
 
     public function testBuildsTheLayoutDocumentAndReportsWhenThePlainTextBesideItFails(): void
@@ -430,6 +431,114 @@ final class PdfConverterTest extends TestCase
         self::assertSame(1, count(array_keys($extractor->calls, 'extractText', true)));
     }
 
+    public function testDoesNotKeepTheDocumentWhenThePlainTextBesideTheLayoutFails(): void
+    {
+        $extractor = new FakePdfTextExtractor(layout: $this->motionLayout(), failures: ['extractText' => new TextExtractionFailedException('pdftotext failed')]);
+        $incompleteReadings = 0;
+
+        $this->convert($extractor, onIncompleteReading: static function () use (&$incompleteReadings): void {
+            ++$incompleteReadings;
+        });
+
+        self::assertSame(1, $incompleteReadings, 'another run may read the plain text and the scan pages');
+    }
+
+    public function testKeepsTheDocumentWhenThePlainTextBesideTheLayoutIsTooLongOnEveryReading(): void
+    {
+        $tooMuch = new TextExtractionFailedException('pdftotext wrote more than 1 bytes', ProcessRunner::TOO_MUCH_OUTPUT_CODE);
+        $extractor = new FakePdfTextExtractor(layout: $this->motionLayout(), failures: ['extractText' => $tooMuch]);
+        $incompleteReadings = 0;
+
+        $this->convert($extractor, onIncompleteReading: static function () use (&$incompleteReadings): void {
+            ++$incompleteReadings;
+        });
+
+        self::assertSame(0, $incompleteReadings, 'the output limit is hit on every reading');
+        self::assertCount(1, $this->problems);
+    }
+
+    public function testDoesNotKeepTheDocumentWhenNoTimeIsLeftForThePlainTextBesideTheLayout(): void
+    {
+        $extractor = new FakePdfTextExtractor(
+            layout: $this->motionLayout(),
+            afterCall: function (string $method): void {
+                if ($method === 'extractImages') {
+                    $this->now = 46.0;
+                }
+            },
+        );
+        $incompleteReadings = 0;
+
+        $this->convert($extractor, onIncompleteReading: static function () use (&$incompleteReadings): void {
+            ++$incompleteReadings;
+        });
+
+        self::assertNotContains('extractText', $extractor->calls);
+        self::assertSame(1, $incompleteReadings);
+    }
+
+    public function testKeepsTheDocumentWhenThePlainTextBesideTheLayoutIsRead(): void
+    {
+        $extractor = new FakePdfTextExtractor(rawText: self::FIRST_PAGE_TEXT . "\f" . self::SCAN_PAGE_TEXT, layout: self::layoutWithAnEmptySecondPage());
+        $incompleteReadings = 0;
+
+        $this->convert($extractor, onIncompleteReading: static function () use (&$incompleteReadings): void {
+            ++$incompleteReadings;
+        });
+
+        self::assertSame(0, $incompleteReadings);
+    }
+
+    public function testBuildsTheLayoutDocumentWhenThePlainTextBesideItThrowsSomethingUnexpected(): void
+    {
+        $layout = $this->motionLayout();
+        $extractor = new FakePdfTextExtractor(layout: $layout, failures: ['extractText' => new \RuntimeException('odd')]);
+        $incompleteReadings = 0;
+
+        $document = $this->convert($extractor, onIncompleteReading: static function () use (&$incompleteReadings): void {
+            ++$incompleteReadings;
+        });
+
+        self::assertSame(DocumentStructurer::forProfile(Profile::standard())->structure($layout)->toArray(), $document->toArray());
+        self::assertSame(['The plain text could not be read, pages whose text layer the layout missed stay empty: RuntimeException: odd'], $this->problems);
+        self::assertSame(1, $incompleteReadings);
+    }
+
+    public function testTakesTheStampOffAScanPageAndGivesItThePlainTextOnce(): void
+    {
+        $layout = LayoutBuilder::layout([
+            LayoutBuilder::page(LayoutBuilder::bodyLines([
+                'Der erste Absatz steht auf der ersten Seite und hat einen Satz,',
+                'der über zwei Zeilen geht und hier mit einem Punkt endet.',
+            ])),
+            LayoutBuilder::page([LayoutBuilder::line('Annexe 1', 100.0)]),
+        ]);
+        $scanText = "Annexe 1\n\nDer Gemeinderat hat an seiner Sitzung die folgenden Geschäfte behandelt und einstimmig beschlossen.\n";
+        $extractor = new FakePdfTextExtractor(rawText: self::FIRST_PAGE_TEXT . "\f" . $scanText, layout: $layout);
+
+        $document = $this->convert($extractor);
+
+        $texts = self::textsOf($document->blocks);
+        $scanBlocks = array_values(array_filter($document->blocks, static fn(TextBlock $block): bool => str_contains($block->text, 'Gemeinderat')));
+        self::assertCount(1, $scanBlocks, 'the paragraph of the scan page stands once');
+        self::assertSame(2, $scanBlocks[0]->pdfPage);
+        self::assertSame(1, substr_count(implode("\n", $texts), 'Annexe 1'), 'the stamp of the layout is gone, only the plain text names it');
+    }
+
+    public function testFailsWhenThePlainTextFailsBesideAThinLayoutAndAgainOnThePlainPath(): void
+    {
+        $scanLayout = LayoutBuilder::layout([LayoutBuilder::page([LayoutBuilder::line('1', 100.0)])]);
+        $extractor = new FakePdfTextExtractor(layout: $scanLayout, failures: ['extractText' => new TextExtractionFailedException('pdftotext failed')]);
+
+        try {
+            $this->convert($extractor);
+            self::fail('Without a layout worth keeping and without plain text there is no document.');
+        } catch (TextExtractionFailedException $error) {
+            self::assertSame('pdftotext failed', $error->getMessage());
+            self::assertSame(2, count(array_keys($extractor->calls, 'extractText', true)));
+        }
+    }
+
     private static function layoutWithAnEmptySecondPage(): PdfLayout
     {
         return LayoutBuilder::layout([
@@ -451,12 +560,15 @@ final class PdfConverterTest extends TestCase
         return array_map(static fn(TextBlock $block): string => $block->text, $blocks);
     }
 
-    private function convert(FakePdfTextExtractor $extractor, ?Profile $profile = null): Document
+    /**
+     * @param (\Closure(): void)|null $onIncompleteReading
+     */
+    private function convert(FakePdfTextExtractor $extractor, ?Profile $profile = null, ?\Closure $onIncompleteReading = null): Document
     {
         $budget = TimeBudget::startingNow(45, fn(): float => $this->now);
         $converter = new PdfConverter($profile ?? Profile::standard(), $extractor, $this->settings());
 
-        return $converter->convert('pdf bytes', 2, $budget);
+        return $converter->convert('pdf bytes', 2, $budget, $onIncompleteReading);
     }
 
     private function settings(): ReaderSettings
