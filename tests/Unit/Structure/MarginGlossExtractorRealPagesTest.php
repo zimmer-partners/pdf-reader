@@ -146,6 +146,26 @@ final class MarginGlossExtractorRealPagesTest extends TestCase
         self::assertNotEmpty(array_filter($texts, static fn(string $text): bool => str_starts_with($text, 'Im Jahr 2027 sind Investitionen von 513 Mio. Franken geplant. Das Investitionsniveau ist nach wie vor hoch.') && str_ends_with($text, 'selbst finanzieren.')));
     }
 
+    public function testABoldRowOfTotalsAboveAGlossIsNoRowOfColumnHeadingsAndTheGlossesOfTheNextPagesAreNotes(): void
+    {
+        // bs-budget-2027, PDF pages 327 to 331: the bold row "Total 256.3 0.0 256.3" of the table of the largest projects stood
+        // above the gloss "BUSSYSTEM 2027" and was taken for the heading row of a table of two columns, which then went on over
+        // the four pages after it, so none of their glosses was a note ("BUSSYSTEM 2027" itself is a single gloss of one line on
+        // the left, which stays woven).
+        $notes = $this->notesOf($this->blocksOf('bs-budget-2027-p327-p331'));
+
+        foreach (['RAHMENAUSGABEN ERHALTUNG GLEISANLAGEN', 'STADTENTWICKLUNG UND ALLMENDINFRASTRUKTUR', 'INFORMATIK', 'BILDUNG'] as $note) {
+            self::assertContains($note, $notes);
+        }
+    }
+
+    public function testTheTitlesOfChartsInAColumnBesideTheTextAreNoNotes(): void
+    {
+        // bl-afp-2027-2030, PDF page 30: the charts fill the left half of the page beside the text of the right half; the
+        // space left of the text is wider than the text, so it is no margin.
+        self::assertSame([], $this->notesOf($this->blocksOf('bl-afp-2027-2030-p30')));
+    }
+
     public function testTheTagsOfTheLeftMarginFarFromTheTextAreNotesWhereOthersOfThePageWrap(): void
     {
         $tagsOf331 = $this->notesOf($this->blocksOf('bs-budget-2027-p331'));

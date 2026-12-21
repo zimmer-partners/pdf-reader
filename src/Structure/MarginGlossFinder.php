@@ -16,6 +16,8 @@ use PdfReader\Layout\RegionKind;
  *
  * A page has glosses on one side (right of the body text, or left of it: bound reports set them on the outer margin) when
  *  - its body text has edges (BodyEdges: of its own, or of a page beside it);
+ *  - the space from the edge to the outermost text of the page on that side is narrower than the body text (a wider one is
+ *    a column of the page, charts beside text set in its other half);
  *  - runs stand beyond the edge, a good half line height away from it and not more than ten line heights (a chart label
  *    far from the text is no gloss), of at most six words and forty characters, that
  *    are no numbers (the first line of a gloss has a word of three letters, and fewer than half
@@ -86,14 +88,15 @@ final class MarginGlossFinder
             }
 
             $regions = $draft->columnRegions[$pageIndex] ?? [];
-            $right = $this->findOfSide($draft->items, $positions, new MarginEdge(MarginSide::Right, $edges[$pageIndex]->right), $regions, false);
+            $rightEdge = new MarginEdge(MarginSide::Right, $edges[$pageIndex]->right);
             $leftEdge = new MarginEdge(MarginSide::Left, $edges[$pageIndex]->left);
-            $leftNearTheText = $this->findOfSide($draft->items, $positions, $leftEdge, $regions, false);
+            $right = $this->isAMargin($draft->items, $positions, $rightEdge, $edges[$pageIndex]) ? $this->findOfSide($draft->items, $positions, $rightEdge, $regions, false) : [];
+            $leftNearTheText = $this->isAMargin($draft->items, $positions, $leftEdge, $edges[$pageIndex]) ? $this->findOfSide($draft->items, $positions, $leftEdge, $regions, false) : [];
             // A table of two columns goes on over the page break: the next page, if it has chains, is part of it.
             $isRightTable = $right === null || ($isRightTable && $right !== []);
             $isLeftTable = $leftNearTheText === null || ($isLeftTable && $leftNearTheText !== []);
             $onTheRight = $isRightTable ? [] : $right;
-            $onTheLeft = $isLeftTable ? [] : $this->findGlossesOfTheLeft($draft->items, $positions, $leftEdge, $regions, $leftNearTheText);
+            $onTheLeft = $isLeftTable || !$this->isAMargin($draft->items, $positions, $leftEdge, $edges[$pageIndex]) ? [] : $this->findGlossesOfTheLeft($draft->items, $positions, $leftEdge, $regions, $leftNearTheText);
 
             array_push($glosses, ...($this->countLines($onTheLeft) > $this->countLines($onTheRight) ? $onTheLeft : $onTheRight));
         }
@@ -131,6 +134,27 @@ final class MarginGlossFinder
         }
 
         return array_map(fn(array $chain): MarginGloss => $this->buildGloss($items, $chain, $edge->side), $chains);
+    }
+
+    /**
+     * Whether the space beside the body text, from its edge to the outermost text of the page on that side, is narrower than
+     * the body text: a margin is. A wider space is a column of the page (charts beside text set in the other half), and the
+     * titles of its charts are no glosses.
+     *
+     * @param list<FlowItem> $items
+     * @param list<int>      $positions the positions of the line items of the page
+     */
+    private function isAMargin(array $items, array $positions, MarginEdge $edge, BodyEdges $body): bool
+    {
+        $outermost = $edge->position;
+
+        foreach ($positions as $position) {
+            foreach ($items[$position]->line->runs ?? [] as $run) {
+                $outermost = $edge->side === MarginSide::Left ? min($outermost, $run->left) : max($outermost, $run->right);
+            }
+        }
+
+        return abs($outermost - $edge->position) < $body->right - $body->left;
     }
 
     /**
@@ -172,7 +196,8 @@ final class MarginGlossFinder
 
     /**
      * Whether the line above the chain is the heading row of a table of two columns ("Begriff  Erläuterung", bold, a word or
-     * three in the column of the glosses and in the column of the text): the lines below are its first column, not glosses.
+     * three in the column of the glosses and in the column of the text, a word of letters there: a bold row of totals, "Total
+     * 256.3 0.0 256.3", is none): the lines below are its first column, not glosses.
      * So are those of the pages that follow with chains on that side (the table goes on over the page break, not over an
      * emptied scan page).
      *
@@ -187,6 +212,7 @@ final class MarginGlossFinder
         $split = $line === null ? null : $this->splitAtTheEdge($line, $edge, false);
 
         return $line !== null && $line->bold && $split !== null && $split['body'] !== []
+            && preg_match(self::WORD_PATTERN, $this->textOf($split['body'])) === 1
             && preg_match_all('/\S+/u', $this->textOf($split['gloss'])) <= self::MAX_WORDS_OF_A_COLUMN_HEADING
             && preg_match_all('/\S+/u', $this->textOf($split['body'])) <= self::MAX_WORDS_OF_A_COLUMN_HEADING;
     }

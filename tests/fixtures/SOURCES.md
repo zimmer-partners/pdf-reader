@@ -225,6 +225,7 @@ Cells read from the rendered pages of the documents in `tests/Corpus/manifest.ts
 | `layout/margin-glosses/bs-fkom-budget-2027-p50.xml` | report of the Finanzkommission on the budget 2027 (grosserrat.bs.ch), page 50: three glosses and a table of numbers that reaches into the right margin (its numbers are no glosses) |
 | `layout/margin-glosses/bs-budget-2027-p267-p273.xml` | budget 2027 of the canton Basel-Stadt (media.bs.ch), pages 267 and 273: the tab "GERICHTE" in the right margin and tables whose rows are not glosses (the counter case) |
 | `layout/margin-glosses/bl-afp-2027-2030-p41-p43.xml` | Aufgaben- und Finanzplan 2027-2030 of the canton Basel-Landschaft (basel-landschaft.ch), pages 41 to 43: glosses of up to seven lines in the LEFT margin beside the text, one of them "Kantonsjubiläum / 2032/33 «BL200»" |
+| `layout/margin-glosses/bl-afp-2027-2030-p30.xml` | same document, page 30: three charts with their titles fill the left half of the page beside the text of the right half |
 | `layout/margin-glosses/bl-afp-2027-2030-p26.xml` | same document, page 26: labels of the axes of charts that stand far from the text edge (counter case) |
 | `layout/margin-glosses/bl-afp-2027-2030-p442.xml` | same document, page 442: a glossary of single-line terms left of their text (counter case) |
 | `layout/margin-glosses/bs-fkom-budget-2027-p62-p63.xml` | report of the Finanzkommission on the budget 2027 (grosserrat.bs.ch), pages 62 and 63: page 63 has few long lines and takes the text edge of the page beside it |
@@ -243,5 +244,6 @@ Cells read from the rendered pages of the documents in `tests/Corpus/manifest.ts
 | `layout/margin-glosses/bs-budget-2027-p304-p306.xml` | same document, pages 304 and 306: one tag of two lines ("Hundesteuer / www.bs.ch/merkblatt-hundesteuer") 145 px from the text; page 304 gives the text edges |
 | `layout/margin-glosses/bs-budget-2027-p36-p38.xml` | same document, pages 36 and 38: one tag of two lines ("Legislaturplan / www.bs.ch/regierungsrat/legislaturplan") 138 px from the text |
 | `layout/margin-glosses/bs-budget-2027-p14-p16.xml` | same document, PDF pages 14 to 16: page 16 holds a chart whose title (48 characters) stands far left of the text and the gloss "WEITERHIN HOHES / INVESTITIONSNIVEAU" left of the text below the chart; page 14 is there for the edges |
+| `layout/margin-glosses/bs-budget-2027-p327-p331.xml` | same document, PDF pages 327 to 331: a table of the largest projects ends in a bold row "Total 256.3 0.0 256.3" above the gloss "BUSSYSTEM 2027"; the four pages after it carry left glosses of two lines beside the text (pages 328 to 331) |
 | `layout/margin-glosses/bs-budget-2027-p51-p53.xml` | same document, pages 51 and 53: tags of two lines beside the text of the Staatskanzlei |
 | `layout/margin-glosses/bs-budget-2027-p349.xml` | same document, page 349: a tag of three lines and the tag GERICHTE 148 px from the text |
