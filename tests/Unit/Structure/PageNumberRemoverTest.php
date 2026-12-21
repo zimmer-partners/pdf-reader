@@ -73,14 +73,62 @@ final class PageNumberRemoverTest extends TestCase
         self::assertSame(['Fliesstext', 'Fliesstext', 'Fliesstext', 'Fliesstext'], $this->texts($this->remove($pages)));
     }
 
-    public function testKeepsAHeaderWhoseTitleDoesNotRecurOnTwoOtherPages(): void
+    public function testRemovesAHeaderWhoseTitleStandsAloneButInThePlaceOfTheTitlesOfOtherPages(): void
     {
+        // bs-budget-2027 printed p13: "1.2 Zusammenfassung 13" is the only odd page of its chapter, its title stands where
+        // "1.3 Erfolgsrechnung" stands on the odd pages after it.
         $pages = $this->headerPages(['Nichtzweckgebundene Positionen', 'Nichtzweckgebundene Positionen', 'Anderes Kapitel', 'Weiteres Kapitel']);
 
-        $texts = $this->texts($this->remove($pages));
+        self::assertSame(['Fliesstext', 'Fliesstext', 'Fliesstext', 'Fliesstext'], $this->texts($this->remove($pages)));
+    }
 
-        self::assertContains('Nichtzweckgebundene Positionen 301', $texts);
-        self::assertContains('Anderes Kapitel 303', $texts);
+    public function testRemovesAHeaderWhoseTitleSharesOnlyOneEdgeWithTheTitlesOfOtherPages(): void
+    {
+        // A title that ends beside the number (right-aligned) or starts at the same place (left-aligned): its other edge moves with its length.
+        $pages = [];
+        foreach (['Editorial', 'Interview mit der Direktorin', 'Jahresrückblick'] as $index => $title) {
+            $number = 301 + $index;
+            $header = LayoutBuilder::lineWithRuns([[$title, 500.0 - 10.0 * mb_strlen($title), 690.0], [(string) $number, 700.0, 730.0]], self::HEAD, height: 13.0);
+            $pages[] = [[$header, ...LayoutBuilder::bodyLines(['Fliesstext'], 300.0)], $this->numbers($number, [$this->mark($number, self::HEAD, 700.0, 730.0, PageNumberZone::Header)])];
+        }
+
+        self::assertSame(['Fliesstext', 'Fliesstext', 'Fliesstext'], $this->texts($this->remove($pages)));
+    }
+
+    public function testRemovesAHeaderWhoseTitleStandsTwoPixelsBesideThePlaceOfTheTitlesOfOtherPages(): void
+    {
+        // gr-26.0720.01-bvb-gb: "Linienstatistik" starts at 173 px, the titles of the other left pages at 171 px.
+        $pages = $this->headerPages(['Anderes Kapitel', 'Weiteres Kapitel', 'Letztes Kapitel']);
+        $pages[2][0][0] = LayoutBuilder::lineWithRuns([['Letztes Kapitel', 96.0, 400.0], ['303', 700.0, 730.0]], self::HEAD, height: 13.0);
+
+        self::assertNotContains('Letztes Kapitel 303', $this->texts($this->remove($pages)));
+    }
+
+    public function testKeepsAHeaderWhoseTitleNeitherRecursNorStandsInThePlaceOfOtherTitles(): void
+    {
+        $pages = $this->headerPages(['Nichtzweckgebundene Positionen', 'Nichtzweckgebundene Positionen', 'Nichtzweckgebundene Positionen', 'Anderes Kapitel']);
+        $pages[3][0][0] = LayoutBuilder::lineWithRuns([['Anderes Kapitel', 200.0, 600.0], ['304', 700.0, 730.0]], self::HEAD, height: 13.0);
+
+        self::assertContains('Anderes Kapitel 304', $this->texts($this->remove($pages)));
+    }
+
+    public function testKeepsAHeaderWhoseTitleStandsInThePlaceOfOtherTitlesButIsSetInAnotherStyle(): void
+    {
+        // A chapter title in large bold type beside its page number is no running title of the size of the others.
+        $pages = $this->headerPages(['Nichtzweckgebundene Positionen', 'Nichtzweckgebundene Positionen', 'Nichtzweckgebundene Positionen', 'Anderes Kapitel']);
+        $pages[3][0][0] = LayoutBuilder::lineWithRuns([['Anderes Kapitel', 94.0, 500.0, true, false, false, [], 24.0], ['304', 700.0, 730.0]], self::HEAD, height: 13.0);
+        foreach ([0, 1, 2] as $index) {
+            $pages[$index][0][0] = LayoutBuilder::lineWithRuns([['Nichtzweckgebundene Positionen', 94.0, 500.0, false, false, false, [], 10.0], [(string) (301 + $index), 700.0, 730.0]], self::HEAD, height: 13.0);
+        }
+
+        self::assertContains('Anderes Kapitel 304', $this->texts($this->remove($pages)));
+    }
+
+    public function testKeepsAHeaderWhoseTitleStandsInThePlaceOfTheTitleOfOnlyOneOtherPage(): void
+    {
+        $pages = $this->headerPages(['Anderes Kapitel', 'Weiteres Kapitel']);
+
+        self::assertContains('Anderes Kapitel 301', $this->texts($this->remove($pages)));
     }
 
     public function testKeepsAHeaderWhoseNumberIsNotTheExpectedNumberOfItsPage(): void

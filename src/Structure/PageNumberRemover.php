@@ -6,6 +6,7 @@ namespace PdfReader\Structure;
 
 use PdfReader\Completeness\RemovalReason;
 use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\LayoutRun;
 use PdfReader\Layout\PageNumberMark;
 use PdfReader\Layout\PageNumberZone;
 use PdfReader\Profile\Conventions;
@@ -19,8 +20,10 @@ use PdfReader\Profile\Conventions;
  *  - the mark is labelled ("Seite 1/8"), stands at the end of a line in the footer and the rest of the line is a note
  *    ("Publiziert am ... auf: grosserrat.bs.ch Seite 1/8"): the note is part of the footer and goes with it;
  *  - the mark stands at an end of a longer line (a running header with its page number and a title that changes per
- *    chapter), the number is the expected number of the page and the rest of the line (digits ignored) recurs in the
- *    same zone on at least two other pages of the section. Otherwise the line stays.
+ *    chapter), the number is the expected number of the page and, on at least two other pages of the section, the rest
+ *    of the line (digits ignored) recurs in the same zone or the rest of a marked line stands in its place and style
+ *    (MarkedLineRest: a chapter of a single odd page has its title once, in the place of the titles of the other
+ *    chapters). Otherwise the line stays.
  *
  * A number that no mark names is never taken for a page number: a line that carries a bare number at one end and no
  * mark (a table of contents entry in the foot of a page) stays, unless the same text, number included, stands on enough
@@ -62,7 +65,7 @@ final class PageNumberRemover implements OrderedStage
     public function apply(StructureDraft $draft): StructureDraft
     {
         $markedLines = $this->findMarkedLines($draft);
-        $restKeys = $this->collectRestKeys($draft, $markedLines);
+        $linesWithARepeatedRest = $this->findMarkedLinesWithARestRepeatedInTheSection($draft, $markedLines);
         $repeatedLines = RepeatedLines::of($draft);
         $zone = ZoneOfLine::of($draft);
 
@@ -72,7 +75,7 @@ final class PageNumberRemover implements OrderedStage
             $mark = $markedLines[$position] ?? null;
             $reason = $mark === null
                 ? $this->findReasonForRemovingAnUnmarkedLine($item, $repeatedLines, $zone)
-                : $this->findReasonForRemovingAMarkedLine($draft, $item, $mark, $restKeys);
+                : $this->findReasonForRemovingAMarkedLine($draft, $item, $mark, isset($linesWithARepeatedRest[$position]));
 
             if ($reason === null) {
                 $kept[] = $item;
@@ -90,14 +93,12 @@ final class PageNumberRemover implements OrderedStage
 
     /**
      * Why a line that holds a page number mark leaves the flow, null when it stays.
-     *
-     * @param array<int, array<string, array<string, true>>> $restKeys
      */
-    private function findReasonForRemovingAMarkedLine(StructureDraft $draft, FlowItem $item, PageNumberMark $mark, array $restKeys): ?RemovalReason
+    private function findReasonForRemovingAMarkedLine(StructureDraft $draft, FlowItem $item, PageNumberMark $mark, bool $isRestRepeated): ?RemovalReason
     {
         return match (true) {
             $this->isOnlyMarks($draft, $item), $this->isMarkTheWholeLine($item, $mark) => RemovalReason::PageNumber,
-            $this->isRemovedWithItsMark($draft, $item, $mark, $restKeys) => RemovalReason::RunningHeaderOrFooter,
+            $this->isRemovedWithItsMark($draft, $item, $mark, $isRestRepeated) => RemovalReason::RunningHeaderOrFooter,
             default => null,
         };
     }
@@ -242,10 +243,7 @@ final class PageNumberRemover implements OrderedStage
         return $keys;
     }
 
-    /**
-     * @param array<int, array<string, array<string, true>>> $restKeys
-     */
-    private function isRemovedWithItsMark(StructureDraft $draft, FlowItem $item, PageNumberMark $mark, array $restKeys): bool
+    private function isRemovedWithItsMark(StructureDraft $draft, FlowItem $item, PageNumberMark $mark, bool $isRestRepeated): bool
     {
         $line = $item->line;
 
@@ -263,7 +261,7 @@ final class PageNumberRemover implements OrderedStage
             return true;
         }
 
-        return $this->isRunningHeader($draft, $item, $mark, $restKeys);
+        return $isRestRepeated && $this->isRunningHeader($draft, $item, $mark);
     }
 
     /**
@@ -277,37 +275,94 @@ final class PageNumberRemover implements OrderedStage
     }
 
     /**
-     * @param array<int, array<string, array<string, true>>> $restKeys
+     * The mark stands at an end of its line and names the expected number of a page of a section (the rest of the line is
+     * judged by findMarkedLinesWithARestRepeatedInTheSection).
      */
-    private function isRunningHeader(StructureDraft $draft, FlowItem $item, PageNumberMark $mark, array $restKeys): bool
+    private function isRunningHeader(StructureDraft $draft, FlowItem $item, PageNumberMark $mark): bool
     {
         $line = $item->line;
-        $pageNumberingScheme = $draft->pageNumberingScheme;
-        $numbers = $pageNumberingScheme?->numbersOfPage($item->pageIndex);
+        $numbers = $draft->pageNumberingScheme?->numbersOfPage($item->pageIndex);
         $isAtAnEnd = $line !== null && ($mark->right >= $line->right - self::POSITION_TOLERANCE_PX || $mark->left <= $line->left + self::POSITION_TOLERANCE_PX);
 
-        if ($line === null || $pageNumberingScheme === null || $numbers === null || !$isAtAnEnd || !in_array($mark->number, $numbers->expectedNumbers, true)) {
-            return false;
-        }
+        return $isAtAnEnd && $numbers !== null && $numbers->sectionIndex !== null && in_array($mark->number, $numbers->expectedNumbers, true);
+    }
 
-        $rest = $this->findRestOfLine($line, $mark);
+    /**
+     * The marked lines whose rest (the runs beside the mark) recurs on at least two other pages of the same section: as
+     * text in the same zone, or as the rest of a marked line in the same place and style.
+     *
+     * @param array<int, PageNumberMark> $markedLines
+     *
+     * @return array<int, true> position of the item => true
+     */
+    private function findMarkedLinesWithARestRepeatedInTheSection(StructureDraft $draft, array $markedLines): array
+    {
+        $restKeys = $this->collectRestKeys($draft, $markedLines);
+        $restsOfMarkedLines = $this->collectRestsOfMarkedLines($draft, $markedLines);
+        $found = [];
 
-        if ($rest === null || trim($rest) === '') {
-            return false;
-        }
+        foreach ($restsOfMarkedLines as $position => $rest) {
+            $pageIndex = $rest->pageIndex;
+            $key = RepeatedLines::keyOf($rest->text);
+            $zone = $markedLines[$position]->zone->value;
+            $pagesWithTheRest = [];
 
-        $key = RepeatedLines::keyOf($rest);
-        $pagesWithTheRest = 0;
+            foreach ($restKeys as $otherPageIndex => $keysOfZones) {
+                if (isset($keysOfZones[$zone][$key])) {
+                    $pagesWithTheRest[$otherPageIndex] = true;
+                }
+            }
 
-        foreach ($restKeys as $pageIndex => $keysOfZones) {
-            if ($pageIndex !== $item->pageIndex
-                && $pageNumberingScheme->numbersOfPage($pageIndex)->sectionIndex === $numbers->sectionIndex
-                && isset($keysOfZones[$mark->zone->value][$key])) {
-                ++$pagesWithTheRest;
+            foreach ($restsOfMarkedLines as $other) {
+                if ($rest->standsInThePlaceOf($other)) {
+                    $pagesWithTheRest[$other->pageIndex] = true;
+                }
+            }
+
+            if ($this->countOtherPagesOfTheSection($draft, $pageIndex, array_keys($pagesWithTheRest)) >= self::MIN_OTHER_PAGES_WITH_THE_REST) {
+                $found[$position] = true;
             }
         }
 
-        return $numbers->sectionIndex !== null && $pagesWithTheRest >= self::MIN_OTHER_PAGES_WITH_THE_REST;
+        return $found;
+    }
+
+    /**
+     * @param list<int> $pageIndexes
+     */
+    private function countOtherPagesOfTheSection(StructureDraft $draft, int $pageIndex, array $pageIndexes): int
+    {
+        $sectionIndex = $draft->pageNumberingScheme?->numbersOfPage($pageIndex)->sectionIndex;
+
+        return count(array_filter(
+            $pageIndexes,
+            static fn(int $other): bool => $other !== $pageIndex && $draft->pageNumberingScheme?->numbersOfPage($other)->sectionIndex === $sectionIndex,
+        ));
+    }
+
+    /**
+     * The rest of every marked line that has one (runs beside the mark, not only the mark).
+     *
+     * @param array<int, PageNumberMark> $markedLines
+     *
+     * @return array<int, MarkedLineRest> position of the item => its rest
+     */
+    private function collectRestsOfMarkedLines(StructureDraft $draft, array $markedLines): array
+    {
+        $rests = [];
+
+        foreach ($markedLines as $position => $mark) {
+            $item = $draft->items[$position];
+            $runs = $item->line === null ? null : $this->findRunsOfTheRest($item->line, $mark);
+
+            $rest = $runs === null || $runs === [] ? null : MarkedLineRest::of($item->pageIndex, $mark, $runs);
+
+            if ($rest !== null && trim($rest->text) !== '') {
+                $rests[$position] = $rest;
+            }
+        }
+
+        return $rests;
     }
 
     /**
@@ -316,6 +371,23 @@ final class PageNumberRemover implements OrderedStage
      */
     private function findRestOfLine(LayoutLine $line, PageNumberMark $mark): ?string
     {
+        $runs = $this->findRunsOfTheRest($line, $mark);
+
+        return $runs === null ? null : implode(' ', array_map(static fn(LayoutRun $run): string => $run->text, $runs));
+    }
+
+    /**
+     * The runs that lie beside the mark; null when the runs cannot be told from the mark (a run that reaches over it, or
+     * a line without runs).
+     *
+     * @return ?list<LayoutRun>
+     */
+    private function findRunsOfTheRest(LayoutLine $line, PageNumberMark $mark): ?array
+    {
+        if ($line->runs === []) {
+            return null;
+        }
+
         $rest = [];
 
         foreach ($line->runs as $run) {
@@ -330,10 +402,10 @@ final class PageNumberRemover implements OrderedStage
                 return null;
             }
 
-            $rest[] = $run->text;
+            $rest[] = $run;
         }
 
-        return $line->runs === [] ? null : implode(' ', $rest);
+        return $rest;
     }
 
     /**
