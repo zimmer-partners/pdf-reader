@@ -8,7 +8,8 @@ use PdfReader\Layout\LayoutLine;
 
 /**
  * The tables of contents printed in the PDF: runs of lines with a title, dot leaders and a page number, at least three
- * entries each. A title too long for one line goes on in the line with the leader.
+ * entries each. A title too long for one line goes on in the line with the leader. A run goes on over a page break, but
+ * not over an emptied scan page (EmptiedPages).
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
@@ -29,7 +30,7 @@ final class PrintedTableOfContents
      *
      * @return array<int, int> position of the first line of a table of contents => position after its last line
      */
-    public function findRuns(array $items): array
+    public function findRuns(array $items, EmptiedPages $emptiedPages = new EmptiedPages()): array
     {
         $runs = [];
         $count = count($items);
@@ -42,7 +43,8 @@ final class PrintedTableOfContents
             }
 
             $end = $position;
-            while ($end < $count && ($this->isEntry($items[$end]) || ($end > $position && $this->startsAWrappedEntry($items, $end)))) {
+            while ($end < $count && !($end > $position && $emptiedPages->standsBetween($items[$end - 1], $items[$end]))
+                && ($this->isEntry($items[$end]) || ($end > $position && $this->startsAWrappedEntry($items, $end)))) {
                 ++$end;
             }
 

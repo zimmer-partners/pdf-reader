@@ -98,7 +98,7 @@ final class HeadingDetector implements OrderedStage
             $regionsByPage[$region->pageIndex][] = $region;
         }
 
-        $contentsRuns = $this->printedContents->findRuns($draft->items);
+        $contentsRuns = $this->printedContents->findRuns($draft->items, $draft->emptiedPages());
         $positionsInContents = [];
         foreach ($contentsRuns as $start => $end) {
             $positionsInContents += array_fill($start, $end - $start, true);

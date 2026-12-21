@@ -169,6 +169,23 @@ final class TableOfContentsDetectorTest extends TestCase
         self::assertCount(4, $this->tableOfContentsOf($result)->entries);
     }
 
+    public function testARunEndsBeforeAnEmptiedScanPage(): void
+    {
+        $result = (new TableOfContentsDetector())->apply($this->contentsOverThreePages([1]));
+
+        $blocks = array_map(static fn(FlowItem $item): ?TextBlock => $item->block, $result->items);
+        self::assertSame([BlockKind::TableOfContents, BlockKind::TableOfContents], array_map(static fn(?TextBlock $block): ?BlockKind => $block?->kind, $blocks));
+        self::assertSame([3, 3], array_map(static fn(?TextBlock $block): int => count($block->entries ?? []), $blocks));
+    }
+
+    public function testARunGoesOnOverAnEmptyPageThatIsNoScanPage(): void
+    {
+        $result = (new TableOfContentsDetector())->apply($this->contentsOverThreePages([]));
+
+        self::assertCount(1, $result->items);
+        self::assertCount(6, $this->tableOfContentsOf($result)->entries);
+    }
+
     public function testJoinsAnEntryThatWrapsOverTwoLines(): void
     {
         $draft = new StructureDraft([
@@ -256,6 +273,23 @@ final class TableOfContentsDetectorTest extends TestCase
         ], []);
 
         self::assertSame([], (new TableOfContentsDetector())->apply($draft)->removedTexts);
+    }
+
+    /**
+     * Three entries at the foot of page 1 and three at the top of page 3; page 2 has no lines.
+     *
+     * @param list<int> $emptiedPageIndexes
+     */
+    private function contentsOverThreePages(array $emptiedPageIndexes): StructureDraft
+    {
+        return new StructureDraft([
+            $this->entry('Einleitung', 1, 1000.0, 94.0, 0),
+            $this->entry('Hintergrund', 2, 1030.0, 94.0, 0),
+            $this->entry('Auftrag', 3, 1060.0, 94.0, 0),
+            $this->entry('Schluss', 5, 100.0, 94.0, 2),
+            $this->entry('Anhang', 6, 130.0, 94.0, 2),
+            $this->entry('Beilagen', 7, 160.0, 94.0, 2),
+        ], [], emptiedPageIndexes: $emptiedPageIndexes);
     }
 
     private function entry(string $title, int $page, float $top, float $left, int $pageIndex = 1): FlowItem

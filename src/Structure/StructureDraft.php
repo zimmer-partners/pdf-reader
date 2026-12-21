@@ -41,11 +41,16 @@ final readonly class StructureDraft
      * @param list<FlowItem>     $linesOfFootnotes the line items of the notes that FootnoteExtractor took (the first line and the continuation lines), in flow order
      * @param list<RemovedText>  $removedTexts the texts the reader and the stages left out, in the order they were left out
      * @param list<int>          $emptiedPageIndexes the scan pages whose content was taken out of the layout, by page index
-     *                                               (PdfLayout::$emptiedPageIndexes); a paragraph does not go on over them
+     *                                               (PdfLayout::$emptiedPageIndexes), read through emptiedPages(): no
+     *                                               paragraph (ParagraphStarts, from ParagraphBuilder and
+     *                                               MarginGlossExtractor), list item (ListDetector), quote (QuoteDetector),
+     *                                               table of contents (PrintedTableOfContents, from TableOfContentsDetector
+     *                                               and HeadingDetector) or two-column table in the margin
+     *                                               (MarginGlossFinder) goes on over them
      *
      * @internal the parameters and the properties $pageNumberingScheme, $textFrames and $columnRegions expose an @internal
      *           type, and $linesOfTextCellTables, $linesOfExplainingLists and $linesOfFootnotes serve one stage, and $removedTexts
-     *           exposes an @internal type, $emptiedPageIndexes serves the paragraph starts: they are not covered by
+     *           exposes an @internal type, $emptiedPageIndexes serves the stages named above: they are not covered by
      *           semantic versioning
      */
     public function __construct(

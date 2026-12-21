@@ -68,11 +68,20 @@ final class MarginGlossFinder
         $glosses = [];
         $isRightTable = false;
         $isLeftTable = false;
+        $emptiedPages = $draft->emptiedPages();
+        $previousPageIndex = -1;
 
         foreach ($positionsByPage as $pageIndex => $positions) {
-            if (!isset($edges[$pageIndex])) {
+            // A table of two columns does not go on over an emptied scan page: its text comes in later.
+            $isAfterAScanPage = $emptiedPages->standsBetweenPages($previousPageIndex, $pageIndex);
+            $previousPageIndex = $pageIndex;
+
+            if ($isAfterAScanPage || !isset($edges[$pageIndex])) {
                 $isRightTable = false;
                 $isLeftTable = false;
+            }
+
+            if (!isset($edges[$pageIndex])) {
                 continue;
             }
 
@@ -164,7 +173,8 @@ final class MarginGlossFinder
     /**
      * Whether the line above the chain is the heading row of a table of two columns ("Begriff  Erläuterung", bold, a word or
      * three in the column of the glosses and in the column of the text): the lines below are its first column, not glosses.
-     * So are those of the pages that follow with chains on that side (the table goes on over the page break).
+     * So are those of the pages that follow with chains on that side (the table goes on over the page break, not over an
+     * emptied scan page).
      *
      * @param list<FlowItem>                        $items
      * @param list<int>                             $positions the positions of the line items of the page

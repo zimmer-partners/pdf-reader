@@ -195,6 +195,7 @@ final class QuoteDetector implements OrderedStage
         $group = [];
         $italicCharacters = 0;
         $allCharacters = 0;
+        $emptiedPages = $draft->emptiedPages();
 
         foreach ($draft->items as $position => $item) {
             $line = $item->line;
@@ -205,7 +206,9 @@ final class QuoteDetector implements OrderedStage
                 $italicCharacters += $isItalic ? mb_strlen($line->text) : 0;
             }
 
-            if ($isItalic && $group !== [] && $this->continuesTheGroup($draft, $group[array_key_last($group)], $position, $pitches)) {
+            $lastOfTheGroup = $group === [] ? null : $group[array_key_last($group)];
+
+            if ($isItalic && $lastOfTheGroup === $position - 1 && $this->continuesTheGroup($draft->items[$lastOfTheGroup], $item, $pitches, $emptiedPages)) {
                 $group[] = $position;
                 continue;
             }
@@ -242,21 +245,15 @@ final class QuoteDetector implements OrderedStage
     }
 
     /**
-     * The next italic line follows directly, without a blank line, or goes on at the top of the next page (not over an
-     * emptied scan page).
+     * The next italic line, which follows the last line of the group in the flow, goes on with it without a blank line,
+     * or at the top of the next page (not over an emptied scan page).
      */
-    private function continuesTheGroup(StructureDraft $draft, int $lastOfTheGroup, int $position, LinePitches $pitches): bool
+    private function continuesTheGroup(FlowItem $previous, FlowItem $current, LinePitches $pitches, EmptiedPages $emptiedPages): bool
     {
-        if ($position !== $lastOfTheGroup + 1) {
-            return false;
-        }
-
-        $previous = $draft->items[$lastOfTheGroup];
-        $current = $draft->items[$position];
         \assert($previous->line !== null && $current->line !== null);
 
         if ($previous->pageIndex !== $current->pageIndex) {
-            return !SentenceEnd::isAt($previous->line->text) && !$draft->emptiedPages()->standsBetween($previous, $current);
+            return !SentenceEnd::isAt($previous->line->text) && !$emptiedPages->standsBetween($previous, $current);
         }
 
         $distance = $current->line->top - $previous->line->top;

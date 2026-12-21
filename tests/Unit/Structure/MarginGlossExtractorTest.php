@@ -115,6 +115,23 @@ final class MarginGlossExtractorTest extends TestCase
         self::assertSame(10, $positionOfTheNote, 'the note stands before the first line of page 3, not before the paragraph of page 1');
     }
 
+    public function testAGlossAtTheTopOfThePageAfterAnEmptyPageStandsBeforeTheParagraphOfThePageBefore(): void
+    {
+        $body = static fn(float $top): \PdfReader\Layout\LayoutLine => LayoutBuilder::lineWithRuns([['Ein Satz Text, der fast bis zum rechten Rand der Seite reicht und geht', 128.0, 664.0]], $top, 17.0, 18.0);
+        $glossed = static fn(float $top, string $gloss): \PdfReader\Layout\LayoutLine => LayoutBuilder::lineWithRuns([['erwarteten höheren Zahlungen des Steueramts an andere Betreibungsämter', 128.0, 664.0], [$gloss, 726.0, 807.0]], $top, 17.0, 18.0);
+        $layout = LayoutBuilder::layout([
+            LayoutBuilder::page([LayoutBuilder::lineWithRuns([['Das Ende des Absatzes davor.', 128.0, 300.0]], 200.0, 17.0, 18.0), $body(219.0), $body(238.0), $body(257.0), $body(276.0), $body(295.0), $body(314.0), $body(333.0), $body(352.0), $body(371.0)]),
+            LayoutBuilder::page([]),
+            LayoutBuilder::page([$glossed(200.0, 'Leicht höhere'), $glossed(219.0, 'Abschreibungen'), $body(238.0), $body(257.0), $body(276.0), $body(295.0), $body(314.0), $body(333.0)]),
+        ]);
+
+        $result = $this->extract($layout);
+        $note = $result->items[1];
+
+        self::assertSame('Leicht höhere Abschreibungen', $note->block?->text);
+        self::assertSame(0, $note->pageIndex, 'the paragraph of page 1 goes on over the empty page');
+    }
+
     public function testAGlossWithANumberAndAWordIsTakenButANumberAloneIsNot(): void
     {
         $result = $this->extract($this->bodyPage([

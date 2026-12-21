@@ -549,8 +549,14 @@ final class PdfConverterTest extends TestCase
 
     public function testKeepsTheLayoutDocumentAndReportsWhenPuttingInTheScanPagesThrows(): void
     {
-        $layout = self::layoutWithAnEmptySecondPage();
-        $extractor = new FakePdfTextExtractor(rawText: self::FIRST_PAGE_TEXT . "\f" . self::SCAN_PAGE_TEXT, layout: $layout);
+        $layout = LayoutBuilder::layout([
+            LayoutBuilder::page(LayoutBuilder::bodyLines([
+                'Der erste Absatz steht auf der ersten Seite und hat einen Satz,',
+                'der über zwei Zeilen geht und hier mit einem Punkt endet.',
+            ])),
+            LayoutBuilder::page([LayoutBuilder::line('Annexe 1', 100.0)]),
+        ]);
+        $extractor = new FakePdfTextExtractor(rawText: self::FIRST_PAGE_TEXT . "\f" . "Annexe 1\n\n" . self::SCAN_PAGE_TEXT, layout: $layout);
         $incompleteReadings = 0;
 
         $document = $this->convert(
@@ -561,7 +567,12 @@ final class PdfConverterTest extends TestCase
             scanPageReading: self::scanPageReadingThatThrowsIn('withTheScanPages'),
         );
 
-        self::assertSame(DocumentStructurer::forProfile(Profile::standard())->structure($layout)->toArray(), $document->toArray(), 'the scan page stays empty');
+        self::assertSame(
+            DocumentStructurer::forProfile(Profile::standard())->structure($layout->withoutTheContentOfPages([2]))->toArray(),
+            $document->toArray(),
+            'the document of the emptied layout: the scan page stays empty, its stamp is gone',
+        );
+        self::assertStringNotContainsString('Annexe 1', implode(' ', self::textsOf($document->blocks)));
         self::assertSame(['The plain text of the scan pages could not be put in, they stay empty: RuntimeException: odd'], $this->problems);
         self::assertSame(0, $incompleteReadings, 'a fault of the own code is the same on every reading, so the document is kept');
     }

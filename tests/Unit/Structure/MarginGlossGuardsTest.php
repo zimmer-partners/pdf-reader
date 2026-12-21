@@ -439,6 +439,22 @@ final class MarginGlossGuardsTest extends TestCase
         self::assertSame(2, $this->countNotes($this->extract($later)));
     }
 
+    public function testATableOfTwoColumnsDoesNotGoOnOverAnEmptiedScanPage(): void
+    {
+        $headed = [
+            0 => [['Begriff', 128.0, 200.0, true], ['Erläuterung', 692.0, 800.0, true]],
+            1 => [['Verkehrsrecht betreffend', 692.0, 804.0]],
+            2 => [['Tempo dreissig', 692.0, 804.0]],
+        ];
+        $continued = [1 => [['Wohnraum für alle', 692.0, 804.0]], 2 => [['bezahlbar halten', 692.0, 780.0]], 6 => [['Verkehr neu denken', 692.0, 804.0]], 7 => [['und planen', 692.0, 770.0]]];
+        $stamp = LayoutBuilder::page([LayoutBuilder::lineWithRuns([['Annexe 1', 128.0, 200.0]], 200.0, 17.0, 18.0)]);
+        $overAScan = LayoutBuilder::layout([$this->page($headed, 12), $stamp, $this->page($continued, 12)])->withoutTheContentOfPages([2]);
+        $overAnEmptyPage = LayoutBuilder::layout([$this->page($headed, 12), LayoutBuilder::page([]), $this->page($continued, 12)]);
+
+        self::assertSame(2, $this->countNotes($this->extract($overAScan)), 'the table ends before the scan page');
+        self::assertSame(0, $this->countNotes($this->extract($overAnEmptyPage)), 'an empty page does not end the table');
+    }
+
     public function testAMarginTextOfMoreThanEightLinesIsNoGlossAndNoPieceOfItIs(): void
     {
         $sidebar = [];

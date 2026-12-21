@@ -69,7 +69,7 @@ final class TableOfContentsDetector implements OrderedStage
 
         $items = [];
         $count = count($draft->items);
-        $runEnds = $this->printedContents->findRuns($draft->items);
+        $runEnds = $this->printedContents->findRuns($draft->items, $draft->emptiedPages());
         $position = 0;
         $removed = [];
 

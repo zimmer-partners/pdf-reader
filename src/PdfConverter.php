@@ -19,7 +19,6 @@ use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
 use PdfReader\Structure\InlineSpanBuilder;
 use PdfReader\Structure\PlainTextOfScanPages;
-use PdfReader\Structure\ScanPageInsertion;
 use PdfReader\Structure\ScanPageReading;
 use PdfReader\Structure\TextReflower;
 
@@ -71,7 +70,7 @@ final class PdfConverter
         $this->structurer = DocumentStructurer::forProfile($profile);
         $this->reflower = new TextReflower(conventions: $profile->conventions);
         $this->spanBuilder = new InlineSpanBuilder($profile->conventions);
-        $this->scanPageReading = $scanPageReading ?? new PlainTextOfScanPages(new ScanPageInsertion($this->reflower, $this->spanBuilder));
+        $this->scanPageReading = $scanPageReading ?? PlainTextOfScanPages::forConventions($profile->conventions);
     }
 
     /**
@@ -171,7 +170,8 @@ final class PdfConverter
      * gets its plain text only when its content left the layout, so a fault in either costs only the scan pages (the
      * unchanged layout and none; reported), never the document and never a page read twice. Such a fault lies in our
      * own code and is the same on every reading, so the reading is not marked incomplete and the document may be kept;
-     * only a failure that another run may not have (pdftotext failing, no time left) keeps it out of the cache.
+     * only a failure that another run may not have (pdftotext failing, no time left) keeps it out of the cache. Because
+     * the document is cached, a later fix of such a fault must raise CacheKey::FORMAT_VERSION.
      *
      * @return array{PdfLayout, ScanPages}
      */
@@ -227,7 +227,8 @@ final class PdfConverter
     /**
      * The structured document with the plain text of its scan pages. A fault there costs only the scan pages, never
      * the document of the layout; it is reported. It lies in our own code and is the same on every reading, so the
-     * reading is not marked incomplete and the document may be kept.
+     * reading is not marked incomplete and the document may be kept. Because the document is cached, a later fix of such
+     * a fault must raise CacheKey::FORMAT_VERSION.
      */
     private function withTheScanPages(Document $document, ScanPages $scanPages): Document
     {
