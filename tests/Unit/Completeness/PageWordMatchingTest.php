@@ -94,6 +94,14 @@ final class PageWordMatchingTest extends TestCase
         self::assertSame([3 => ['Antrag' => 1]], $difference->lostByPage);
     }
 
+    public function testAWordTwoPagesAwayIsNoMatchInTheReshapedStepWhenThePageBeforeHoldsItMoreOften(): void
+    {
+        // Page 1 holds "Antrag" twice, page 3 misses it once: none of the two may stand in for it.
+        $difference = (new PageWordMatching())->compare(WordBag::fromTexts([1 => '', 2 => 'Ausschuss', 3 => 'Antrag']), WordBag::fromTexts([1 => 'Antrag Antrag', 2 => 'Aus schuss']));
+
+        self::assertSame([0, 1, 1, 2], [$difference->found, $difference->split, $difference->lost, $difference->surplus]);
+    }
+
     public function testAWordWithoutPageMayBeFoundOnAnyPage(): void
     {
         $difference = (new PageWordMatching())->compare(WordBag::fromTexts([0 => 'Fern']), WordBag::fromTexts([9 => 'Fern']));

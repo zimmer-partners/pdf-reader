@@ -26,7 +26,7 @@ namespace PdfReader\Completeness;
  *
  * Steps 1 to 3 run for every page before the next step starts. After them a later word of page n-1 that the earlier
  * pages n and n+1 still miss can only be a word of page n+1 (two pages away: step 2 would have taken it for page n), so
- * it is left out of the later bag of step 4 and `WordComparison` cannot find it as it is.
+ * that word is left out of the later bag of step 4 with all its count and `WordComparison` cannot find it as it is.
  *
  * An earlier word on page 0 (only in tests) may be taken from any page in step 3, and in step 4 it is compared with all
  * open later words, put on page 0.
@@ -268,14 +268,15 @@ final class PageWordMatching
      * @param array<array-key, int> $counts word => count
      * @param list<int>             $pages
      *
-     * @return array<array-key, int> the counts less the words the earlier pages still miss
+     * @return array<array-key, int> the counts without every word the earlier pages still miss (all of its count: one
+     *                               left would be found as it is by `WordComparison`)
      */
     private function withoutTheWordsMissingOn(array $counts, array $pages): array
     {
         foreach ($pages as $page) {
             foreach ($this->missing[$page] ?? [] as $word => $count) {
-                if (isset($counts[$word])) {
-                    $counts[$word] = max(0, $counts[$word] - $count);
+                if ($count > 0) {
+                    unset($counts[$word]);
                 }
             }
         }
