@@ -14,7 +14,7 @@ use PdfReader\Completeness\WordComparison;
  *
  * The end-to-end numbers compare the words of pdftotext with the document page by page (`WordAccount` with
  * `PageWordMatching`: a word counts as arrived only on its page, the page before or after, in a block without page, or in
- * a block that starts up to three pages before and runs on to its page).
+ * a block that starts up to `PageWordMatching::MAX_PAGES_A_BLOCK_RUNS_ON` pages before and runs on to its page).
  * `found`, `joined`, `split` and `surplus` are those of the document itself. How the words the document lacks are told
  * apart depends on whether the git state lists the text it removes (`listed`: at least one state carries the key
  * `removed`).

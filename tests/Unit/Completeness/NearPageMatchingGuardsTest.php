@@ -76,10 +76,12 @@ final class NearPageMatchingGuardsTest extends TestCase
 
     public function testTheFallbackAboveTheBoundFindsWhatTheDynamicProgrammingFindsOnAlternatingCounts(): void
     {
-        // 30 pages of about 120: about 440 000 steps, above the bound.
+        // 30 pages of about 120: about 401 000 steps, above the bound.
         [$earlier, $later] = $this->alternatingCounts(30, 120);
         $later[7] = 50;
         $earlier[12] = 3;
+
+        self::assertGreaterThan(NearPageMatching::MAX_STEPS_OF_A_WORD, NearPageMatching::stepsOf($earlier, $later));
 
         $result = NearPageMatching::match($earlier, $later);
 

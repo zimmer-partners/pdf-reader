@@ -93,6 +93,25 @@ final readonly class NearPageMatching
     }
 
     /**
+     * How many steps the dynamic programming would take for the word (as `match()` counts them against
+     * MAX_STEPS_OF_A_WORD; 0 where one state is nowhere short of the other).
+     *
+     * @param array<int, int> $earlier page => count of the word in the earlier state (pages from 1)
+     * @param array<int, int> $later   page => count of the word in the later state (pages from 1)
+     */
+    public static function stepsOf(array $earlier, array $later): int
+    {
+        $pages = array_keys($earlier + $later);
+        sort($pages);
+
+        if (self::isOneStateNowhereShort($pages, $earlier, $later)) {
+            return 0;
+        }
+
+        return (new self($earlier, $later, 0))->stepsOfTheBestFlows($pages);
+    }
+
+    /**
      * How many pairs of flows (into a page, out of it) the dynamic programming tries: the product of the numbers of
      * possible flows over the breaks before and after each page.
      *

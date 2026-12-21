@@ -62,7 +62,9 @@ final class DocumentWords
      * no footnote and no hint (footnotes stand apart from the flow, and the hint inserter puts a hint after the first
      * block of the next page): when that block starts two or more pages later, the words of the block are also given as
      * words of a long block up to that page (`WordBag::wordsOfLongBlocks()`). The last such block has no next block to
-     * say where it ends and gets none; neither does a block whose next block starts on an earlier page.
+     * say where it ends and gets none; neither does a block whose next block starts on an earlier page (out of order:
+     * today only hints, which are left out). A block before a gap of pages without blocks (pages of images) runs on to the
+     * next block, although it may end before the gap.
      */
     public static function ofDocument(object $document): WordBag
     {
@@ -229,7 +231,8 @@ final class DocumentWords
     private static function wordsOfLongBlocks(array $blocks, array $textsOfBlocks): array
     {
         $words = [];
-        $previous = null;
+        $previousIndex = null;
+        $previousPage = 0;
 
         foreach ($blocks as $index => $block) {
             $page = self::pdfPageOf($block);
@@ -238,13 +241,14 @@ final class DocumentWords
                 continue;
             }
 
-            if ($previous !== null && $page >= $previous['page'] + self::PAGE_BREAKS_OF_A_LONG_BLOCK) {
-                foreach (WordSplitter::wordsOf($textsOfBlocks[$previous['index']]) as $word) {
-                    $words[$previous['page']][$page][$word] = ($words[$previous['page']][$page][$word] ?? 0) + 1;
+            if ($previousIndex !== null && $page >= $previousPage + self::PAGE_BREAKS_OF_A_LONG_BLOCK) {
+                foreach (WordSplitter::wordsOf($textsOfBlocks[$previousIndex]) as $word) {
+                    $words[$previousPage][$page][$word] = ($words[$previousPage][$page][$word] ?? 0) + 1;
                 }
             }
 
-            $previous = ['index' => $index, 'page' => $page];
+            $previousIndex = $index;
+            $previousPage = $page;
         }
 
         return $words;

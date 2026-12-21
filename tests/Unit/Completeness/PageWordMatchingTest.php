@@ -262,4 +262,25 @@ final class PageWordMatchingTest extends TestCase
         self::assertSame($earlier->total(), $difference->found + $difference->joined + $difference->split + $difference->lost);
         self::assertSame([5 => ['fern' => 1]], $difference->lostByPage);
     }
+
+    public function testTakesAWordOfALongBlockOnlyWhileItIsStillOpenOnTheStartPage(): void
+    {
+        // Page 1 matches its "Zahl" itself; the block's allowance of one "Zahl" is no word of its own.
+        $later = WordBag::fromTexts([1 => 'Zahl'])->withWordsOfLongBlocks([1 => [3 => ['Zahl' => 1]]]);
+
+        $difference = (new PageWordMatching())->compare(WordBag::fromTexts([1 => 'Zahl', 3 => 'Zahl']), $later);
+
+        self::assertSame([1, 1], [$difference->found, $difference->lost]);
+    }
+
+    public function testAPageTakesFirstFromTheLongBlockThatNoLaterPageCanUse(): void
+    {
+        // Page 4 can take from the blocks of pages 1 and 2, page 5 only from that of page 2: page 4 takes from page 1.
+        $later = WordBag::fromTexts([1 => 'Wort', 2 => 'Wort', 5 => 'Danach'])
+            ->withWordsOfLongBlocks([1 => [5 => ['Wort' => 1]], 2 => [5 => ['Wort' => 1]]]);
+
+        $difference = (new PageWordMatching())->compare(WordBag::fromTexts([4 => 'Wort', 5 => 'Wort Danach']), $later);
+
+        self::assertSame([3, 0], [$difference->found, $difference->lost]);
+    }
 }

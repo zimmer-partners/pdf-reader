@@ -31,9 +31,17 @@ namespace PdfReader\Completeness;
  * 5. last, the words of a long block (`WordBag::wordsOfLongBlocks()`: a block that runs over two or more page breaks,
  *    up to the page of the next block) that are still open on its start page: a word still missing on a page two or
  *    more pages after the start, up to the page of the next block and at most MAX_PAGES_A_BLOCK_RUNS_ON pages after
- *    the start, is taken from them, the block that starts nearest first, as often as the block holds it. Only whole
- *    words are taken, and only after step 4, so this step finds words that would be lost otherwise and never takes a
- *    word that another step used: no word is lost that was not lost without it.
+ *    the start, is taken from them, as often as the block holds it. The pages go in ascending order, and a page takes
+ *    first from the block that can serve no page after it soonest (the smallest of its start plus the bound and the
+ *    page of its next block, then the earlier start), so a block that a later page can still use is kept for it. Only
+ *    whole words are taken, and only after step 4, so this step finds words that would be lost otherwise and never
+ *    takes a word that another step used: no word is lost that was not lost without it.
+ *
+ *    What a block allows is a count per word, not its own instances: the later words of the start page are one count
+ *    per word, so a word put back on the start page (the account puts back removed text) or the same word of another
+ *    block of that page can be taken as long as the long block holds the word as often. A block followed by a gap of
+ *    pages without blocks (pages of images) runs on to the next block although it may end before the gap, and the
+ *    bound does not stop a chance match two pages away. These are the limits of a span told by the next block.
  *
  * Steps 1 to 3 run for every page before the next step starts.
  *
@@ -68,7 +76,10 @@ final class PageWordMatching
     /** @var array<int, array<array-key, int>> page of the later state => word => open count */
     private array $open = [];
 
-    /** @var array<int, array<int, array<array-key, int>>> start page => last page => word => count step 5 may still take */
+    /**
+     * @var array<int, array<int, array<array-key, int>>> start page => page of the next block => word => count step 5 may
+     *                                                    still take
+     */
     private array $openWordsOfLongBlocks = [];
 
     /** @var array<array-key, int> the open later words of page 0 that step 4 may use (ReshapeCandidates) */
@@ -202,31 +213,50 @@ final class PageWordMatching
                 continue;
             }
 
-            // The neighbouring page is steps 1 and 2; the block that starts nearest comes first.
-            for ($start = $page - 2; $start >= $page - self::MAX_PAGES_A_BLOCK_RUNS_ON; --$start) {
-                foreach (array_keys($this->openWordsOfLongBlocks[$start] ?? []) as $lastPage) {
-                    if ($lastPage >= $page) {
-                        $taken += $this->takeFromALongBlock($page, $start, $lastPage);
-                    }
-                }
+            foreach ($this->longBlocksReaching($page) as [$start, $pageOfTheNextBlock]) {
+                $taken += $this->takeFromALongBlock($page, $start, $pageOfTheNextBlock);
             }
         }
 
         return $taken;
     }
 
+    /**
+     * The long blocks that run on to the page, two or more and at most MAX_PAGES_A_BLOCK_RUNS_ON pages after their start
+     * (the neighbouring page is steps 1 and 2), the one that can serve no later page soonest first.
+     *
+     * @return list<array{int, int}> start page and page of the next block of each
+     */
+    private function longBlocksReaching(int $page): array
+    {
+        $blocks = [];
+
+        for ($start = $page - self::MAX_PAGES_A_BLOCK_RUNS_ON; $start <= $page - 2; ++$start) {
+            foreach (array_keys($this->openWordsOfLongBlocks[$start] ?? []) as $pageOfTheNextBlock) {
+                if ($pageOfTheNextBlock >= $page) {
+                    $blocks[] = [$start, $pageOfTheNextBlock];
+                }
+            }
+        }
+
+        usort($blocks, static fn(array $one, array $other): int => [min($one[0] + self::MAX_PAGES_A_BLOCK_RUNS_ON, $one[1]), $one[0]]
+            <=> [min($other[0] + self::MAX_PAGES_A_BLOCK_RUNS_ON, $other[1]), $other[0]]);
+
+        return $blocks;
+    }
+
     /** Takes the words the page misses that the long block still holds open on its start page; returns how many. */
-    private function takeFromALongBlock(int $earlierPage, int $start, int $lastPage): int
+    private function takeFromALongBlock(int $earlierPage, int $start, int $pageOfTheNextBlock): int
     {
         $taken = 0;
 
         foreach ($this->missing[$earlierPage] as $word => $count) {
-            $share = min($count, $this->open[$start][$word] ?? 0, $this->openWordsOfLongBlocks[$start][$lastPage][$word] ?? 0);
+            $share = min($count, $this->open[$start][$word] ?? 0, $this->openWordsOfLongBlocks[$start][$pageOfTheNextBlock][$word] ?? 0);
 
             if ($share > 0) {
                 $this->missing[$earlierPage][$word] -= $share;
                 $this->open[$start][$word] -= $share;
-                $this->openWordsOfLongBlocks[$start][$lastPage][$word] -= $share;
+                $this->openWordsOfLongBlocks[$start][$pageOfTheNextBlock][$word] -= $share;
                 $taken += $share;
             }
         }

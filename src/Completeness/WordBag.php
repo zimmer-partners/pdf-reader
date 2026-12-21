@@ -26,7 +26,7 @@ final readonly class WordBag
      * @param array<array-key, int>            $countByWord word => how often it occurs (a word of digits is an int key)
      * @param array<array-key, array<int, int>> $pagesByWord word => page => how often it occurs on that page
      * @param int                              $total       number of words
-     * @param array<int, array<int, array<array-key, int>>> $wordsOfLongBlocks start page => last page => word => count
+     * @param array<int, array<int, array<array-key, int>>> $wordsOfLongBlocks start page => page of the next block => word => count
      */
     private function __construct(
         private array $countByWord,
@@ -95,7 +95,7 @@ final readonly class WordBag
      * The words of the long blocks of a document: a block that starts on a page and runs on up to the page of the next
      * block, two or more pages later.
      *
-     * @return array<int, array<int, array<array-key, int>>> start page => last page => word => count
+     * @return array<int, array<int, array<array-key, int>>> start page => page of the next block => word => count
      */
     public function wordsOfLongBlocks(): array
     {
@@ -129,10 +129,10 @@ final readonly class WordBag
      */
     private static function mergedLongBlocks(array $one, array $other): array
     {
-        foreach ($other as $start => $byLastPage) {
-            foreach ($byLastPage as $last => $counts) {
+        foreach ($other as $start => $byPageOfTheNextBlock) {
+            foreach ($byPageOfTheNextBlock as $pageOfTheNextBlock => $counts) {
                 foreach ($counts as $word => $count) {
-                    $one[$start][$last][$word] = ($one[$start][$last][$word] ?? 0) + $count;
+                    $one[$start][$pageOfTheNextBlock][$word] = ($one[$start][$pageOfTheNextBlock][$word] ?? 0) + $count;
                 }
             }
         }
