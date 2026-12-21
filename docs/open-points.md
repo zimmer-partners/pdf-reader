@@ -12,12 +12,6 @@ Rules:
 - The content of each part of the plan (parts 9 to 20) is in report §7.1 and §10. This file lists only what must not be lost beside it: open questions to settle first, and faults that a source puts into that part.
 - "(check whether still open)" marks a point that later work may have closed without saying so.
 
-## Release 4.5.0
-
-- Run the corpus comparison once on the host with poppler 20.11 before the tag. (source: `2026-12-20-loss-report-design.md` §4, `2026-12-20-part-8b-handover.md` "State after plan 3", report §7.2) decided 2026-12-20
-- On the host, measure the extra time that pdftotext (from plan 2) and the word check add to each conversion. (source: `2026-12-20-part-8b-handover.md` "Decided by the owner" item 3, `2026-12-21-part-8b-3-reading-report.md` "Open") decided 2026-12-21
-- The README ("Scan pages") gives the cost of pdftotext and the word check measured on the developer machine (poppler 26.10: median 4 ms per page, 2 % of a conversion, at most 1.1 s; the check below the scatter). Add the host figures there after the host measure. (source: `2026-12-20-loss-report-design.md` §4 item 3)
-
 ## Group D (care of the corpus tool)
 
 - bs-docs' own corpus worker writes no words files. It can switch to `bin/corpus run --profile CLASS --bootstrap FILE` of the library or call `PdfReader\Corpus\WordMeasure` (`@internal`, from the feature `corpus-tool-care`). (source: `2026-12-20-loss-report-design.md` "Not part of 8b", `2026-12-21-corpus-tool-care.md`) decided 2026-12-20
