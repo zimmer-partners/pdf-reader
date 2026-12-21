@@ -8,11 +8,13 @@ use PdfReader\Completeness\RemovalReason;
 use PdfReader\Completeness\RemovedText;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutPage;
+use PdfReader\Layout\OutlineEntry;
 use PdfReader\Layout\PageNumberingScheme;
 use PdfReader\Layout\PdfImage;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\Region;
 use PdfReader\Layout\RegionKind;
+use PdfReader\Layout\RulesShortfall;
 use PdfReader\Layout\TextFrames;
 use PdfReader\Layout\VectorRegion;
 use PHPUnit\Framework\TestCase;
@@ -158,6 +160,27 @@ final class PdfLayoutTest extends TestCase
         self::assertSame($original->vectorRegions, $layout->vectorRegions);
         self::assertSame($original->pageNumberingScheme, $layout->pageNumberingScheme);
         self::assertSame($original->textFrames, $layout->textFrames);
+    }
+
+    public function testEmptiesAMiddlePageAndKeepsThePagesAroundItTheOutlineAndTheRulesShortfall(): void
+    {
+        $line = static fn(string $text): LayoutLine => new LayoutLine($text, 10.0, false, 100.0, 50.0, 500.0, 12.0);
+        $pages = [
+            new LayoutPage(1262.0, [$line('Text der ersten Seite')], 892.0),
+            new LayoutPage(1262.0, [$line('Annexe 1')], 892.0),
+            new LayoutPage(1262.0, [$line('Text der dritten Seite')], 892.0),
+        ];
+        $outline = [new OutlineEntry('Bericht', 1, 1), new OutlineEntry('Anhang', 2, 1)];
+        $shortfall = RulesShortfall::onEveryReading('the drawing of page 2 is too large');
+        $original = new PdfLayout($pages, $outline, ruledLinesShortfall: $shortfall);
+
+        $layout = $original->withoutTheContentOfPages([2]);
+
+        self::assertSame($pages[0], $layout->pages[0]);
+        self::assertSame([], $layout->pages[1]->lines);
+        self::assertSame($pages[2], $layout->pages[2]);
+        self::assertSame($outline, $layout->outline);
+        self::assertSame($shortfall, $layout->ruledLinesShortfall);
     }
 
     public function testGivesTheSameLayoutForNoPages(): void

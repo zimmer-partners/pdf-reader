@@ -449,6 +449,22 @@ final class TextReflowerTest extends TestCase
         );
     }
 
+    public function testListsTheRunningHeaderOfGivenPagesOnTheirPdfPages(): void
+    {
+        $result = (new TextReflower())->reflowPages([
+            7 => "Protokoll der Sitzung\nDer Rat berät über die Schulen.\nEin zweiter Satz dazu.",
+            8 => "Protokoll der Sitzung\nDer Rat berät über die Strassen.\nEin dritter Satz dazu.",
+            9 => "Protokoll der Sitzung\nDer Rat berät über die Parks.\nEin vierter Satz dazu.",
+        ]);
+
+        self::assertEquals([
+            RemovedText::tryToList(7, 'Protokoll der Sitzung', RemovalReason::RunningHeaderOrFooter),
+            RemovedText::tryToList(8, 'Protokoll der Sitzung', RemovalReason::RunningHeaderOrFooter),
+            RemovedText::tryToList(9, 'Protokoll der Sitzung', RemovalReason::RunningHeaderOrFooter),
+        ], $result->removedTexts);
+        self::assertSame([7, 8, 9], array_map(static fn(TextBlock $block): ?int => $block->pdfPage, $result->document->blocks));
+    }
+
     public function testTakesNoTitleFromTheFirstGivenPage(): void
     {
         $result = (new TextReflower())->reflowPages([5 => Fixtures::text('motion-23.5123.01.txt')]);

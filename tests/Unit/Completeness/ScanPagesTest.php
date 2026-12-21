@@ -70,6 +70,30 @@ final class ScanPagesTest extends TestCase
         self::assertTrue(ScanPages::find(self::layoutOfPages([null]), str_repeat('ab. ', 40))->isEmpty());
     }
 
+    public function testAPageWhoseLayoutHoldsLessThanATenthOfThePlainTextIsAScanPage(): void
+    {
+        $plainText = str_repeat('Abschrifte ', 10);
+
+        self::assertSame([1], ScanPages::find(self::layoutOfPages(['Abschrift']), $plainText)->pdfPages());
+    }
+
+    public function testAPageWhoseLayoutHoldsATenthOfThePlainTextIsNoScanPage(): void
+    {
+        $plainText = str_repeat('Abschrifte ', 10);
+
+        self::assertTrue(ScanPages::find(self::layoutOfPages(['Abschrifte']), $plainText)->isEmpty());
+    }
+
+    public function testCountsTheLinesAndTheRemovedTextOfAPageTogether(): void
+    {
+        $layout = new PdfLayout(
+            [new LayoutPage(842.0, [new LayoutLine('Seite', 10.0, false, 100.0, 50.0, 500.0, 12.0)], 595.0)],
+            removedTexts: [new RemovedText(1, 'Notiz', RemovalReason::Rotated)],
+        );
+
+        self::assertTrue(ScanPages::find($layout, str_repeat('Abschrifte ', 10))->isEmpty());
+    }
+
     public function testCountsCharactersWithoutWhiteSpace(): void
     {
         self::assertTrue(ScanPages::find(self::layoutOfPages([null]), "a b c d e f g h i j\n k l m n o p q r s")->isEmpty());
