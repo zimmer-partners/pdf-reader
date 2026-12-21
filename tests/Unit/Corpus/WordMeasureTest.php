@@ -1,0 +1,136 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Corpus;
+
+use PdfReader\Corpus\WordMeasure;
+use PdfReader\Document\Document;
+use PdfReader\Layout\PdfLayout;
+use PdfReader\Layout\PopplerXmlLayoutReader;
+use PdfReader\Profile\Profile;
+use PdfReader\Structure\DocumentStructurer;
+use PHPUnit\Framework\TestCase;
+
+final class WordMeasureTest extends TestCase
+{
+    private const FIXTURES = __DIR__ . '/../../fixtures';
+
+    private const STAMP_LAYOUT = <<<'XML'
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE pdf2xml SYSTEM "pdf2xml.dtd">
+        <pdf2xml producer="poppler" version="26.10.0">
+        <page number="1" position="absolute" top="0" left="0" height="1262" width="893">
+        	<fontspec id="0" size="17" family="ArialMT" color="#000000"/>
+        <text top="83" left="106" width="80" height="15" font="0">Annexe 1</text>
+        </page>
+        </pdf2xml>
+        XML;
+
+    private string $textPath;
+
+    protected function setUp(): void
+    {
+        $this->textPath = sys_get_temp_dir() . '/pdfreader-word-measure-' . bin2hex(random_bytes(4)) . '.txt';
+    }
+
+    protected function tearDown(): void
+    {
+        if (is_file($this->textPath)) {
+            unlink($this->textPath);
+        }
+    }
+
+    public function testMeasuresTheLayoutPathAndGivesItsDocument(): void
+    {
+        $layout = (new PopplerXmlLayoutReader())->read((string) file_get_contents(self::FIXTURES . '/layout/motion-23.5123.01.xml'));
+        $reading = $this->readingOf($layout);
+        file_put_contents($this->textPath, $this->plainTextOf($layout));
+
+        $measure = WordMeasure::ofDocument($this->textPath, $layout, Profile::standard(), $reading);
+
+        self::assertSame('layout', $this->wordsOf($measure)['path']);
+        self::assertSame($reading['document'], $measure['document']);
+    }
+
+    public function testTakesThePlainPathWhenTheLayoutHoldsTooLittleText(): void
+    {
+        $layout = (new PopplerXmlLayoutReader())->read(self::STAMP_LAYOUT);
+        file_put_contents($this->textPath, "Annexe 1\nDer Grosse Rat des Kantons tagt heute im Rathaus.\f");
+
+        $measure = WordMeasure::ofDocument($this->textPath, $layout, Profile::standard(), $this->readingOf($layout));
+
+        self::assertSame(['plain', 11, 0], [$this->wordsOf($measure)['path'], $this->wordsOf($measure)['words'], $this->wordsOf($measure)['lost']]);
+        self::assertStringContainsString('Rathaus', $this->textOf($measure['document']), 'the document of the plain path');
+    }
+
+    public function testTakesThePlainPathWhenTheLayoutCouldNotBeStructured(): void
+    {
+        file_put_contents($this->textPath, "Der Grosse Rat des Kantons tagt heute.\fUnd morgen wieder im Rathaus.\f");
+
+        $measure = WordMeasure::ofDocument($this->textPath, null, Profile::standard(), null);
+
+        self::assertSame(['plain', 12, 0], [$this->wordsOf($measure)['path'], $this->wordsOf($measure)['words'], $this->wordsOf($measure)['lost']]);
+        self::assertStringContainsString('morgen', $this->textOf($measure['document']));
+    }
+
+    public function testHasNoDocumentWhenThereIsTooLittleText(): void
+    {
+        file_put_contents($this->textPath, "Seite 1\f");
+
+        $measure = WordMeasure::ofDocument($this->textPath, null, Profile::standard(), null);
+
+        self::assertSame('no-text', $this->wordsOf($measure)['path']);
+        self::assertNull($measure['document']);
+    }
+
+    public function testMeasuresNothingWithoutTheRecordedTextAndKeepsTheLayoutDocument(): void
+    {
+        $layout = (new PopplerXmlLayoutReader())->read((string) file_get_contents(self::FIXTURES . '/layout/motion-23.5123.01.xml'));
+        $reading = $this->readingOf($layout);
+
+        $measure = WordMeasure::ofDocument($this->textPath, $layout, Profile::standard(), $reading);
+
+        self::assertNull($measure['words']);
+        self::assertSame($reading['document'], $measure['document']);
+    }
+
+    /** @return array{structured: Document, document: Document, removed: null} */
+    private function readingOf(PdfLayout $layout): array
+    {
+        $document = DocumentStructurer::forProfile(Profile::standard())->structure($layout);
+
+        return ['structured' => $document, 'document' => $document, 'removed' => null];
+    }
+
+    private function plainTextOf(PdfLayout $layout): string
+    {
+        $text = '';
+
+        foreach ($layout->pages as $page) {
+            $text .= implode("\n", array_map(static fn($line): string => $line->text, $page->lines)) . "\f";
+        }
+
+        return $text;
+    }
+
+    /**
+     * @param array{words: ?string, document: ?object} $measure
+     *
+     * @return array<string, mixed>
+     */
+    private function wordsOf(array $measure): array
+    {
+        $words = json_decode((string) $measure['words'], true);
+        self::assertIsArray($words);
+
+        return $words;
+    }
+
+    private function textOf(?object $document): string
+    {
+        self::assertInstanceOf(Document::class, $document);
+
+        return implode(' ', array_map(static fn($block): string => $block->text, $document->blocks));
+    }
+}

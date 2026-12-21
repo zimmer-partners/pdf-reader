@@ -52,11 +52,9 @@ use PdfReader\Corpus\ColumnJsonFormatter;
 use PdfReader\Corpus\CorpusStore;
 use PdfReader\Corpus\FramesJsonFormatter;
 use PdfReader\Corpus\PagesJsonFormatter;
-use PdfReader\Corpus\StageTrace;
 use PdfReader\Corpus\StateWords;
-use PdfReader\Corpus\SuspiciousForms;
 use PdfReader\Corpus\TableJsonFormatter;
-use PdfReader\Corpus\WordsJsonFormatter;
+use PdfReader\Corpus\WordMeasure;
 use PdfReader\Layout\ColumnAnalysis;
 use PdfReader\Layout\FragmentRows;
 use PdfReader\Layout\PdfImageListReader;
@@ -67,7 +65,6 @@ use PdfReader\Structure\DocumentStructurer;
 use PdfReader\Structure\InlineSpanBuilder;
 use PdfReader\Structure\ScanPageInsertion;
 use PdfReader\Structure\StructureDraft;
-use PdfReader\Structure\TextReflower;
 
 $usage = "Usage: php bin/corpus-structure <source root> <corpus directory> <output directory> [--profile CLASS] [--bootstrap FILE]\n";
 $options = [];
@@ -134,9 +131,7 @@ require __DIR__ . '/../src/Corpus/SpacedLetters.php';
 require __DIR__ . '/../src/Corpus/HyphenEndedHeadings.php';
 require __DIR__ . '/../src/Corpus/SuspiciousForms.php';
 require __DIR__ . '/../src/Corpus/WordsJsonFormatter.php';
-
-/** The least text, without whitespace, that is a document: the same as PdfConverter::MIN_TEXT_CHARACTERS. */
-const MIN_TEXT_CHARACTERS = 20;
+require __DIR__ . '/../src/Corpus/WordMeasure.php';
 
 if (isset($options['--bootstrap'])) {
     $bootstrap = $sourceRoot . '/' . $options['--bootstrap'];
@@ -221,7 +216,7 @@ foreach ($store->recordedIds() as $id) {
         $frames = measureFrames($layout, $layoutXml);
     }
 
-    $words = measureWords($store->textPath($id), $structuredLayout, $profile, $layoutReading);
+    $words = WordMeasure::ofDocument($store->textPath($id), $structuredLayout, $profile, $layoutReading)['words'];
 
     file_put_contents($outputDirectory . '/' . $id . '.txt', implode("\n", $lines) . "\n");
 
@@ -305,11 +300,11 @@ function readScanPagesInto(object $layoutDocument, ?object $scanPages, object $p
         return ['structured' => $layoutDocument, 'document' => $layoutDocument, 'removed' => null];
     }
 
-    if (!$scanPages->isEmpty() && !hasEnoughText(textOfDocument($layoutDocument))) {
+    if (!$scanPages->isEmpty() && !WordMeasure::hasEnoughText(WordMeasure::textOfDocument($layoutDocument))) {
         return ['structured' => $layoutDocument, 'document' => DocumentStructurer::forProfile($profile)->structure($wholeLayout), 'removed' => null];
     }
 
-    $insertion = (new ScanPageInsertion(reflowerOf($profile), new InlineSpanBuilder($profile->conventions)))->insertInto($layoutDocument, $scanPages);
+    $insertion = (new ScanPageInsertion(WordMeasure::reflowerOf($profile), new InlineSpanBuilder($profile->conventions)))->insertInto($layoutDocument, $scanPages);
 
     return ['structured' => $layoutDocument, 'document' => $insertion->document, 'removed' => StateWords::removedTextsOf($insertion) ?? []];
 }
@@ -434,169 +429,4 @@ function measureColumns(string $layoutXml): ?string
     } catch (\Throwable) {
         return null;
     }
-}
-
-/**
- * The word measure of a document, null when the plain text of pdftotext is not recorded (run fetch). When the measure
- * fails, the file names the error (the report lists the document as "measure failed").
- *
- * @param object|null                                                                         $layout        the layout as structured (without the content of scan pages)
- * @param array{structured: object, document: object, removed: list<array<string, mixed>>|null}|null $layoutReading see readScanPagesInto, null when the layout could not be structured
- */
-function measureWords(string $textPath, ?object $layout, ?object $profile, ?array $layoutReading): ?string
-{
-    if (!is_file($textPath)) {
-        return null;
-    }
-
-    try {
-        $text = @file_get_contents($textPath);
-
-        if ($text === false) {
-            throw new \RuntimeException('The recorded text of pdftotext cannot be read.');
-        }
-
-        return writeWordsOf($text, $layout, $profile, $layoutReading);
-    } catch (\Throwable $error) {
-        // The measure only looks at the reading: its error costs the numbers of the document, not its other files.
-        return WordsJsonFormatter::jsonOfAFailedMeasure($error);
-    }
-}
-
-/**
- * The words file of a document on the path PdfConverter takes: the layout, else the plain text, else no text.
- *
- * @param array{structured: object, document: object, removed: list<array<string, mixed>>|null}|null $layoutReading
- */
-function writeWordsOf(string $text, ?object $layout, ?object $profile, ?array $layoutReading): string
-{
-    $source = StateWords::ofPlainText($text);
-
-    if ($layout !== null && $profile !== null && $layoutReading !== null && hasEnoughText(textOfLayout($layout)) && hasEnoughText(textOfDocument($layoutReading['structured']))) {
-        [$states, $isTraced] = statesOfTheLayoutPath($layout, $profile, $layoutReading);
-
-        return WordsJsonFormatter::json(WordsJsonFormatter::PATH_LAYOUT, $source, $states, SuspiciousForms::recordsOf($layoutReading['document']), $isTraced);
-    }
-
-    if (hasEnoughText($text)) {
-        // The recorded text goes in unchanged, with its form feeds, as PdfConverter passes the text of pdftotext.
-        [$plainDocument, $end] = stateOfThePlainPath($text, reflowerOf($profile));
-
-        return WordsJsonFormatter::json(WordsJsonFormatter::PATH_PLAIN, $source, [$end], SuspiciousForms::recordsOf($plainDocument));
-    }
-
-    return WordsJsonFormatter::json(WordsJsonFormatter::PATH_NO_TEXT, $source, [], []);
-}
-
-/**
- * The document of the plain text path and its end state; the end state names the text the reflower removed when the
- * state's reflower lists it (`reflowWithRemovedTexts`).
- *
- * @return array{object, array{name: string, words: \PdfReader\Completeness\WordBag, removed?: list<array<string, mixed>>}} the
- *         document and the end state; removed holds listed entries, see StateWords::removedTextsOf
- */
-function stateOfThePlainPath(string $text, object $reflower): array
-{
-    if (!method_exists($reflower, 'reflowWithRemovedTexts')) {
-        $document = $reflower->reflow($text);
-
-        return [$document, ['name' => WordsJsonFormatter::STEP_OF_THE_END, 'words' => StateWords::ofDocument($document)]];
-    }
-
-    $result = $reflower->reflowWithRemovedTexts($text);
-    $document = $result->document;
-
-    return [$document, [
-        'name' => WordsJsonFormatter::STEP_OF_THE_END,
-        'words' => StateWords::ofDocument($document),
-        'removed' => StateWords::removedTextsOf($result) ?? [],
-    ]];
-}
-
-/**
- * The states of the layout path: the layout as read, the draft after every stage and the document. When the stages
- * cannot be run from outside (a state without the draft or the stages as this measure expects them), only the first and
- * the last.
- *
- * The reading state names the text the layout reader removed when the layout lists it, a traced stage the text it
- * removed (see StageTrace::run), the end state the text the reflow of the scan pages removed.
- *
- * @param array{structured: object, document: object, removed: list<array<string, mixed>>|null} $layoutReading
- *
- * @return array{list<array{name: string, words: \PdfReader\Completeness\WordBag, removed?: list<array<string, mixed>>}>, bool} the
- *         states and whether the stages were traced; removed holds listed entries, see StateWords::removedTextsOf
- */
-function statesOfTheLayoutPath(object $layout, object $profile, array $layoutReading): array
-{
-    $reading = ['name' => WordsJsonFormatter::STEP_OF_READING, 'words' => StateWords::ofLayout($layout)];
-    $removedByTheReader = StateWords::removedTextsOf($layout);
-
-    if ($removedByTheReader !== null) {
-        $reading['removed'] = $removedByTheReader;
-    }
-
-    $end = ['name' => WordsJsonFormatter::STEP_OF_THE_END, 'words' => StateWords::ofDocument($layoutReading['document'])];
-
-    if ($layoutReading['removed'] !== null) {
-        $end['removed'] = $layoutReading['removed'];
-    }
-    $stages = get_object_vars($profile)['stages'] ?? null;
-
-    if (!is_iterable($stages) || !method_exists(StructureDraft::class, 'fromLayout')) {
-        return [[$reading, $end], false];
-    }
-
-    try {
-        return [[$reading, ...StageTrace::run(StructureDraft::fromLayout($layout), $stages), $end], true];
-    } catch (\Throwable) {
-        // A stage that fails when run from outside costs the steps of the stages, not the end-to-end measure.
-        return [[$reading, $end], false];
-    }
-}
-
-function textOfLayout(object $layout): string
-{
-    $texts = [];
-
-    foreach ($layout->pages as $page) {
-        foreach ($page->lines as $line) {
-            $texts[] = $line->text;
-        }
-    }
-
-    return implode(' ', $texts);
-}
-
-/** The text of the blocks as PdfConverter counts it to choose the path (`TextBlock::readableText()`). */
-function textOfDocument(object $document): string
-{
-    return implode(' ', array_map(StateWords::readableTextOfBlock(...), $document->blocks));
-}
-
-/**
- * The reflower of the plain text path as PdfConverter builds it, with the conventions of the profile; the default one of
- * a state whose reflower takes no conventions, or when the profile is not known (the layout could not be read).
- */
-function reflowerOf(?object $profile): object
-{
-    $conventions = $profile === null ? null : (get_object_vars($profile)['conventions'] ?? null);
-    $constructor = (new \ReflectionClass(TextReflower::class))->getConstructor();
-    $parameterNames = $constructor === null ? [] : array_map(static fn(\ReflectionParameter $parameter): string => $parameter->getName(), $constructor->getParameters());
-
-    if (!is_object($conventions) || !in_array('conventions', $parameterNames, true)) {
-        return new TextReflower();
-    }
-
-    return new TextReflower(conventions: $conventions);
-}
-
-function hasEnoughText(string $text): bool
-{
-    $withoutSpace = preg_replace('/[\s\f]+/u', '', $text);
-
-    if ($withoutSpace === null) {
-        throw new \RuntimeException('The word measure could not count the characters of a text: ' . preg_last_error_msg());
-    }
-
-    return mb_strlen($withoutSpace) >= MIN_TEXT_CHARACTERS;
 }
