@@ -22,7 +22,10 @@ use PdfReader\Poppler\TimeBudget;
 use PdfReader\Profile\Conventions;
 use PdfReader\Profile\Profile;
 use PdfReader\ReaderSettings;
+use PdfReader\Completeness\ScanPages;
 use PdfReader\Structure\DocumentStructurer;
+use PdfReader\Structure\PlainTextOfScanPages;
+use PdfReader\Structure\ScanPageReading;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Structure\StructureStage;
 use PdfReader\Tests\Support\FakePdfTextExtractor;
@@ -525,6 +528,44 @@ final class PdfConverterTest extends TestCase
         self::assertSame(1, substr_count(implode("\n", $texts), 'Annexe 1'), 'the stamp of the layout is gone, only the plain text names it');
     }
 
+    public function testKeepsTheLayoutDocumentAndReportsWhenFindingTheScanPagesThrows(): void
+    {
+        $layout = self::layoutWithAnEmptySecondPage();
+        $extractor = new FakePdfTextExtractor(rawText: self::FIRST_PAGE_TEXT . "\f" . self::SCAN_PAGE_TEXT, layout: $layout);
+        $incompleteReadings = 0;
+
+        $document = $this->convert(
+            $extractor,
+            onIncompleteReading: static function () use (&$incompleteReadings): void {
+                ++$incompleteReadings;
+            },
+            scanPageReading: self::scanPageReadingThatThrowsIn('withoutTheScanPages'),
+        );
+
+        self::assertSame(DocumentStructurer::forProfile(Profile::standard())->structure($layout)->toArray(), $document->toArray(), 'the scan page stays empty');
+        self::assertSame(['The scan pages could not be found, they stay empty: RuntimeException: odd'], $this->problems);
+        self::assertSame(0, $incompleteReadings, 'a fault of the own code is the same on every reading, so the document is kept');
+    }
+
+    public function testKeepsTheLayoutDocumentAndReportsWhenPuttingInTheScanPagesThrows(): void
+    {
+        $layout = self::layoutWithAnEmptySecondPage();
+        $extractor = new FakePdfTextExtractor(rawText: self::FIRST_PAGE_TEXT . "\f" . self::SCAN_PAGE_TEXT, layout: $layout);
+        $incompleteReadings = 0;
+
+        $document = $this->convert(
+            $extractor,
+            onIncompleteReading: static function () use (&$incompleteReadings): void {
+                ++$incompleteReadings;
+            },
+            scanPageReading: self::scanPageReadingThatThrowsIn('withTheScanPages'),
+        );
+
+        self::assertSame(DocumentStructurer::forProfile(Profile::standard())->structure($layout)->toArray(), $document->toArray(), 'the scan page stays empty');
+        self::assertSame(['The plain text of the scan pages could not be put in, they stay empty: RuntimeException: odd'], $this->problems);
+        self::assertSame(0, $incompleteReadings, 'a fault of the own code is the same on every reading, so the document is kept');
+    }
+
     public function testFailsWhenThePlainTextFailsBesideAThinLayoutAndAgainOnThePlainPath(): void
     {
         $scanLayout = LayoutBuilder::layout([LayoutBuilder::page([LayoutBuilder::line('1', 100.0)])]);
@@ -561,12 +602,40 @@ final class PdfConverterTest extends TestCase
     }
 
     /**
+     * The scan page reading of the standard profile, except that the given step throws.
+     */
+    private static function scanPageReadingThatThrowsIn(string $failingStep): ScanPageReading
+    {
+        return new readonly class ($failingStep, PlainTextOfScanPages::forConventions(new Conventions())) implements ScanPageReading {
+            public function __construct(private string $failingStep, private ScanPageReading $reading) {}
+
+            public function withoutTheScanPages(PdfLayout $layout, string $plainText): array
+            {
+                if ($this->failingStep === 'withoutTheScanPages') {
+                    throw new \RuntimeException('odd');
+                }
+
+                return $this->reading->withoutTheScanPages($layout, $plainText);
+            }
+
+            public function withTheScanPages(Document $document, ScanPages $scanPages): Document
+            {
+                if ($this->failingStep === 'withTheScanPages') {
+                    throw new \RuntimeException('odd');
+                }
+
+                return $this->reading->withTheScanPages($document, $scanPages);
+            }
+        };
+    }
+
+    /**
      * @param (\Closure(): void)|null $onIncompleteReading
      */
-    private function convert(FakePdfTextExtractor $extractor, ?Profile $profile = null, ?\Closure $onIncompleteReading = null): Document
+    private function convert(FakePdfTextExtractor $extractor, ?Profile $profile = null, ?\Closure $onIncompleteReading = null, ?ScanPageReading $scanPageReading = null): Document
     {
         $budget = TimeBudget::startingNow(45, fn(): float => $this->now);
-        $converter = new PdfConverter($profile ?? Profile::standard(), $extractor, $this->settings());
+        $converter = new PdfConverter($profile ?? Profile::standard(), $extractor, $this->settings(), $scanPageReading);
 
         return $converter->convert('pdf bytes', 2, $budget, $onIncompleteReading);
     }

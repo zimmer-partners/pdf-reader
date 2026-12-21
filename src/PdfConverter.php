@@ -18,7 +18,9 @@ use PdfReader\Poppler\TimeBudget;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
 use PdfReader\Structure\InlineSpanBuilder;
+use PdfReader\Structure\PlainTextOfScanPages;
 use PdfReader\Structure\ScanPageInsertion;
+use PdfReader\Structure\ScanPageReading;
 use PdfReader\Structure\TextReflower;
 
 /**
@@ -54,17 +56,22 @@ final class PdfConverter
 
     private readonly InlineSpanBuilder $spanBuilder;
 
-    private readonly ScanPageInsertion $scanPageInsertion;
+    private readonly ScanPageReading $scanPageReading;
 
+    /**
+     * @param ScanPageReading|null $scanPageReading the steps of the scan pages; null for PlainTextOfScanPages with the
+     *                                              conventions of the profile (tests pass one that fails)
+     */
     public function __construct(
         Profile $profile,
         private readonly PdfTextExtractor $extractor,
         private readonly ReaderSettings $settings,
+        ?ScanPageReading $scanPageReading = null,
     ) {
         $this->structurer = DocumentStructurer::forProfile($profile);
         $this->reflower = new TextReflower(conventions: $profile->conventions);
         $this->spanBuilder = new InlineSpanBuilder($profile->conventions);
-        $this->scanPageInsertion = new ScanPageInsertion($this->reflower, $this->spanBuilder);
+        $this->scanPageReading = $scanPageReading ?? new PlainTextOfScanPages(new ScanPageInsertion($this->reflower, $this->spanBuilder));
     }
 
     /**
@@ -162,7 +169,9 @@ final class PdfConverter
     /**
      * The layout without the content of its scan pages, and the scan pages. Finding and emptying are one step: a page
      * gets its plain text only when its content left the layout, so a fault in either costs only the scan pages (the
-     * unchanged layout and none; reported), never the document and never a page read twice.
+     * unchanged layout and none; reported), never the document and never a page read twice. Such a fault lies in our
+     * own code and is the same on every reading, so the reading is not marked incomplete and the document may be kept;
+     * only a failure that another run may not have (pdftotext failing, no time left) keeps it out of the cache.
      *
      * @return array{PdfLayout, ScanPages}
      */
@@ -173,11 +182,8 @@ final class PdfConverter
         }
 
         try {
-            $scanPages = ScanPages::find($layout, $plainText);
-
-            return [$layout->withoutTheContentOfPages($scanPages->pdfPages()), $scanPages];
+            return $this->scanPageReading->withoutTheScanPages($layout, $plainText);
         } catch (\Throwable $error) {
-            // No test reaches this guard: ScanPages and PdfLayout offer no seam to make them fail.
             $this->report(sprintf('The scan pages could not be found, they stay empty: %s: %s', $error::class, $error->getMessage()));
 
             return [$layout, ScanPages::none()];
@@ -220,12 +226,13 @@ final class PdfConverter
 
     /**
      * The structured document with the plain text of its scan pages. A fault there costs only the scan pages, never
-     * the document of the layout; it is reported.
+     * the document of the layout; it is reported. It lies in our own code and is the same on every reading, so the
+     * reading is not marked incomplete and the document may be kept.
      */
     private function withTheScanPages(Document $document, ScanPages $scanPages): Document
     {
         try {
-            return $this->scanPageInsertion->insertInto($document, $scanPages)->document;
+            return $this->scanPageReading->withTheScanPages($document, $scanPages);
         } catch (\Throwable $error) {
             $this->report(sprintf('The plain text of the scan pages could not be put in, they stay empty: %s: %s', $error::class, $error->getMessage()));
 
