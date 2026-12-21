@@ -33,6 +33,9 @@ namespace PdfReader\Completeness;
  * explain a word missing on page 1 (page 0, unknown, matches only page 0). The longest missing words take their letters
  * first, so a short word missing on the page (of a running header) does not take the letters of a long spaced one.
  *
+ * Words are matched in the order of the words (byte order), never in the order the document holds them, so the same two
+ * bags give the same difference however they were filled.
+ *
  * A lost word is put on the pages of the earlier state where the later state holds it less often, less the words that
  * the spaced letters of a page reconciled.
  *
@@ -56,8 +59,10 @@ final class WordComparison
 
     public function compare(WordBag $earlier, WordBag $later): WordDifference
     {
-        $missing = $this->countWordsMoreOftenIn($earlier, $later);
-        $extra = $this->countWordsMoreOftenIn($later, $earlier);
+        // In the order of the words, not of the document: which whole takes which pieces, and which spaced word takes
+        // the letters of a page, must not depend on the order the document holds them in.
+        $missing = self::inWordOrder($this->countWordsMoreOftenIn($earlier, $later));
+        $extra = self::inWordOrder($this->countWordsMoreOftenIn($later, $earlier));
         $found = $earlier->total() - array_sum($missing);
 
         // A longer later word is the whole, the missing earlier words are its pieces; a split is the other way round.
@@ -79,6 +84,18 @@ final class WordComparison
             $surplusWords,
             $this->assignLostWordsToPages($lostWords, $earlier, $later, $reconciledByPage),
         );
+    }
+
+    /**
+     * @param array<array-key, int> $counts word => count
+     *
+     * @return array<array-key, int> the same counts, ordered by the word (byte order; a word of digits is an int key)
+     */
+    private static function inWordOrder(array $counts): array
+    {
+        uksort($counts, static fn(int|string $one, int|string $other): int => strcmp((string) $one, (string) $other));
+
+        return $counts;
     }
 
     /** @return array<array-key, int> word => how much more often it occurs in the first bag than in the second */
@@ -165,7 +182,7 @@ final class WordComparison
     }
 
     /**
-     * The missing words that may be spaced out with their letters, the longest first (then in their order): a long word
+     * The missing words that may be spaced out with their letters, the longest first (then by the word): a long word
      * spelled by the letters of a page is less likely chance than a short one, so a short missing word of the page
      * ("Bonn" of a running header) does not take the letters of a long spaced one ("B u n d e s m i n i s t e r").
      *
@@ -185,8 +202,11 @@ final class WordComparison
             }
         }
 
-        // uasort is stable: words of the same length keep their order.
-        uasort($lettersByWord, static fn(array $a, array $b): int => \count($b) <=> \count($a));
+        uksort(
+            $lettersByWord,
+            static fn(int|string $one, int|string $other): int => \count($lettersByWord[$other]) <=> \count($lettersByWord[$one])
+                ?: strcmp((string) $one, (string) $other),
+        );
 
         return $lettersByWord;
     }

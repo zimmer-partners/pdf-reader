@@ -321,6 +321,16 @@ final class WordComparisonTest extends TestCase
         self::assertSame([2, 0, 0], [$difference->joined, $difference->lost, $difference->surplus]);
     }
 
+    public function testTheOrderOfTheWordsDoesNotChangeTheResult(): void
+    {
+        // Three spaced words of one length compete for the same letters: who takes them first must not depend on the
+        // order the document holds them in (abcd first leaves 2 lost, abef and cdgh first only 1).
+        $one = (new WordComparison())->compare($this->bag('abcd abef cdgh', 'Rat'), $this->bag('a b c d e f g h', 'R at'));
+        $other = (new WordComparison())->compare($this->bag('cdgh abef abcd', 'Rat'), $this->bag('h g f e d c b a', 'at R'));
+
+        self::assertSame(get_object_vars($one), get_object_vars($other));
+    }
+
     private function wordOfLength(int $length): string
     {
         return substr(str_repeat('abcdefghij', intdiv($length, 10) + 1), 0, $length);
