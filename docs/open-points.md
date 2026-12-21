@@ -15,7 +15,6 @@ Rules:
 ## Group D (care of the corpus tool)
 
 - bs-docs' own corpus worker writes no words files. It can switch to `bin/corpus run --profile CLASS --bootstrap FILE` of the library or call `PdfReader\Corpus\WordMeasure` (`@internal`, from the feature `corpus-tool-care`). (source: `2026-12-20-loss-report-design.md` "Not part of 8b", `2026-12-21-corpus-tool-care.md`) decided 2026-12-20
-- The corpus worker adds the vector regions of every document, while `PdfConverter` skips them for a layout with too little text; no corpus document is affected. (source: review of task 2 of `2026-12-21-corpus-tool-care.md`)
 
 ## Part 9: Nothing is lost
 
