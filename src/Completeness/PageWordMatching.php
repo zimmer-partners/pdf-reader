@@ -1,0 +1,359 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Completeness;
+
+/**
+ * Compares the words of an earlier state of a document (the words of pdftotext, pages from 1) with those of a later one
+ * (the result; page 0 is the unknown page, the blocks of the plain path) page by page, so a word only counts as arrived
+ * when it arrived on its page or near it. `WordComparison` compares the whole documents as multisets: a word lost on
+ * page 3 is matched by the same word anywhere else, and short pieces reconcile words across the whole document.
+ *
+ * A word missing on page n of the earlier state is taken, in this order:
+ *
+ * 1. from the same page of the later state;
+ * 2. from the page before, then the page after (a paragraph that runs over a page break stands on its first page; a
+ *    heading carried to the next page);
+ * 3. from page 0 of the later state (a block without page; on the plain path every word);
+ * 4. then, page by page in ascending order, the reshaped words: `WordComparison::compare()` gets the open missing words
+ *    of pages n and n+1 as the earlier bag (on their own pages) and the open surplus words of the later pages n-1, n and
+ *    n+1 (on their own pages) plus those of page 0 (put on page n) as the later bag. Its `lostByPage` are the open
+ *    missing words of n and n+1 afterwards; the surplus it used (its input less its `surplusWords`) is taken from the
+ *    later pages in the order n, n-1, n+1, 0. Its `joined` and `split` add up. So single letters and short pieces only
+ *    reconcile words of the same or the neighbouring page, and a word hyphenated over a page break ("Aus-" on n,
+ *    "schuss" on n+1, "Ausschuss" on n) is joined.
+ *
+ * Steps 1 to 3 run for every page before the next step starts. After them a later word of page n-1 that the earlier
+ * pages n and n+1 still miss can only be a word of page n+1 (two pages away: step 2 would have taken it for page n), so
+ * it is left out of the later bag of step 4 and `WordComparison` cannot find it as it is.
+ *
+ * An earlier word on page 0 (only in tests) may be taken from any page in step 3, and in step 4 it is compared with all
+ * open later words, put on page 0.
+ *
+ * `found` counts the words taken in steps 1 to 3; `found + joined + split + lost` is the total of the earlier bag (a
+ * `\LogicException` otherwise, so a fault of the matcher never shifts the numbers silently).
+ *
+ * Uses no other class of the library but its own namespace: the corpus tool loads it against old git states.
+ *
+ * @internal Used by the word account of the conversion and the corpus tool.
+ */
+final class PageWordMatching
+{
+    private const UNKNOWN_PAGE = 0;
+
+    /** @var array<int, array<array-key, int>> page of the earlier state => word => open count */
+    private array $missing = [];
+
+    /** @var array<int, array<array-key, int>> page of the later state => word => open count */
+    private array $open = [];
+
+    private int $joined = 0;
+
+    private int $split = 0;
+
+    public function compare(WordBag $earlier, WordBag $later): WordDifference
+    {
+        $this->missing = self::countsByPageOf($earlier);
+        $this->open = self::countsByPageOf($later);
+        $this->joined = 0;
+        $this->split = 0;
+
+        $found = $this->takeFromTheSamePage() + $this->takeFromTheNeighbouringPages() + $this->takeFromTheUnknownPage();
+        $this->reconcileReshapedWordsPageByPage();
+        $this->reconcileReshapedWordsOfTheUnknownPage();
+
+        return $this->differenceWith($found, $earlier->total());
+    }
+
+    /** @return array<int, array<array-key, int>> page => word => count, by page number */
+    private static function countsByPageOf(WordBag $bag): array
+    {
+        $countsByPage = [];
+
+        foreach (array_keys($bag->counts()) as $word) {
+            foreach ($bag->pagesOf((string) $word) as $page => $count) {
+                $countsByPage[$page][$word] = $count;
+            }
+        }
+
+        ksort($countsByPage);
+
+        return $countsByPage;
+    }
+
+    private function takeFromTheSamePage(): int
+    {
+        $taken = 0;
+
+        foreach (array_keys($this->missing) as $page) {
+            $taken += $this->take($page, $page);
+        }
+
+        return $taken;
+    }
+
+    private function takeFromTheNeighbouringPages(): int
+    {
+        $taken = 0;
+
+        foreach (array_keys($this->missing) as $page) {
+            if ($page === self::UNKNOWN_PAGE) {
+                continue;
+            }
+
+            foreach ([$page - 1, $page + 1] as $neighbour) {
+                if ($neighbour !== self::UNKNOWN_PAGE) {
+                    $taken += $this->take($page, $neighbour);
+                }
+            }
+        }
+
+        return $taken;
+    }
+
+    /** Takes from the unknown later page; an earlier word without page also from any later page, ascending. */
+    private function takeFromTheUnknownPage(): int
+    {
+        $taken = 0;
+
+        foreach (array_keys($this->missing) as $page) {
+            $taken += $this->take($page, self::UNKNOWN_PAGE);
+        }
+
+        if (isset($this->missing[self::UNKNOWN_PAGE])) {
+            foreach (array_keys($this->open) as $laterPage) {
+                $taken += $this->take(self::UNKNOWN_PAGE, $laterPage);
+            }
+        }
+
+        return $taken;
+    }
+
+    /** Takes the open later words of a page that the earlier page misses; returns how many. */
+    private function take(int $earlierPage, int $laterPage): int
+    {
+        $taken = 0;
+
+        foreach ($this->missing[$earlierPage] ?? [] as $word => $count) {
+            $share = min($count, $this->open[$laterPage][$word] ?? 0);
+
+            if ($share > 0) {
+                $this->missing[$earlierPage][$word] -= $share;
+                $this->open[$laterPage][$word] -= $share;
+                $taken += $share;
+            }
+        }
+
+        return $taken;
+    }
+
+    private function reconcileReshapedWordsPageByPage(): void
+    {
+        $pages = array_filter(array_keys($this->missing), static fn(int $page): bool => $page !== self::UNKNOWN_PAGE);
+
+        if ($pages === []) {
+            return;
+        }
+
+        for ($page = min($pages); $page <= max($pages); ++$page) {
+            $earlierPages = [$page, $page + 1];
+
+            if ($this->countMissingOn($earlierPages) > 0) {
+                $this->reconcile($earlierPages, $this->contributionsAround($page), $page);
+            }
+        }
+    }
+
+    private function reconcileReshapedWordsOfTheUnknownPage(): void
+    {
+        if ($this->countMissingOn([self::UNKNOWN_PAGE]) > 0) {
+            $this->reconcile([self::UNKNOWN_PAGE], $this->open, self::UNKNOWN_PAGE);
+        }
+    }
+
+    /**
+     * The open later words that step 4 offers page n, by the later page they stand on, in the order the used ones are
+     * taken: n, n-1 (less the words the earlier pages n and n+1 still miss), n+1, then page 0.
+     *
+     * @return array<int, array<array-key, int>> later page => word => count
+     */
+    private function contributionsAround(int $page): array
+    {
+        $contributions = [$page => $this->open[$page] ?? []];
+
+        if ($page - 1 !== self::UNKNOWN_PAGE) {
+            $contributions[$page - 1] = $this->withoutTheWordsMissingOn($this->open[$page - 1] ?? [], [$page, $page + 1]);
+        }
+
+        $contributions[$page + 1] = $this->open[$page + 1] ?? [];
+        $contributions[self::UNKNOWN_PAGE] = $this->open[self::UNKNOWN_PAGE] ?? [];
+
+        return $contributions;
+    }
+
+    /**
+     * Compares the open missing words of the earlier pages with the later words offered and takes the result over: the
+     * lost words stay open on their pages, the used surplus is taken from the offered pages in their order.
+     *
+     * @param list<int>                         $earlierPages
+     * @param array<int, array<array-key, int>> $contributions later page => word => count, in the order of taking
+     * @param int                               $page          the page the words of page 0 are put on
+     */
+    private function reconcile(array $earlierPages, array $contributions, int $page): void
+    {
+        $missing = [];
+
+        foreach ($earlierPages as $earlierPage) {
+            $missing[$earlierPage] = $this->missing[$earlierPage] ?? [];
+        }
+
+        $later = self::bagOfTheContributions($contributions, $page);
+        $difference = (new WordComparison())->compare(WordBag::fromCountsByPage($missing), $later);
+        $this->joined += $difference->joined;
+        $this->split += $difference->split;
+
+        foreach ($earlierPages as $earlierPage) {
+            if (isset($this->missing[$earlierPage])) {
+                $this->missing[$earlierPage] = $difference->lostByPage[$earlierPage] ?? [];
+            }
+        }
+
+        $this->takeUsedSurplus($later->counts(), $difference->surplusWords, $contributions);
+    }
+
+    /**
+     * The later bag of the offered words: each on its page, the words of page 0 on the given page (on the unknown page
+     * itself every offered word stands on page 0).
+     *
+     * @param array<int, array<array-key, int>> $contributions
+     */
+    private static function bagOfTheContributions(array $contributions, int $page): WordBag
+    {
+        $countsByPage = [];
+
+        foreach ($contributions as $laterPage => $counts) {
+            $onPage = $laterPage === self::UNKNOWN_PAGE || $page === self::UNKNOWN_PAGE ? $page : $laterPage;
+
+            foreach ($counts as $word => $count) {
+                $countsByPage[$onPage][$word] = ($countsByPage[$onPage][$word] ?? 0) + $count;
+            }
+        }
+
+        return WordBag::fromCountsByPage($countsByPage);
+    }
+
+    /**
+     * @param array<array-key, int>             $input         word => count of the later bag
+     * @param array<array-key, int>             $surplus       word => count it left over
+     * @param array<int, array<array-key, int>> $contributions later page => word => count offered, in the order of taking
+     */
+    private function takeUsedSurplus(array $input, array $surplus, array $contributions): void
+    {
+        foreach ($input as $word => $count) {
+            $used = $count - ($surplus[$word] ?? 0);
+
+            foreach ($contributions as $laterPage => $counts) {
+                $share = min($used, $counts[$word] ?? 0);
+
+                if ($share > 0) {
+                    $this->open[$laterPage][$word] -= $share;
+                    $used -= $share;
+                }
+            }
+        }
+    }
+
+    /**
+     * @param array<array-key, int> $counts word => count
+     * @param list<int>             $pages
+     *
+     * @return array<array-key, int> the counts less the words the earlier pages still miss
+     */
+    private function withoutTheWordsMissingOn(array $counts, array $pages): array
+    {
+        foreach ($pages as $page) {
+            foreach ($this->missing[$page] ?? [] as $word => $count) {
+                if (isset($counts[$word])) {
+                    $counts[$word] = max(0, $counts[$word] - $count);
+                }
+            }
+        }
+
+        return $counts;
+    }
+
+    /** @param list<int> $pages */
+    private function countMissingOn(array $pages): int
+    {
+        $count = 0;
+
+        foreach ($pages as $page) {
+            $count += array_sum($this->missing[$page] ?? []);
+        }
+
+        return $count;
+    }
+
+    private function differenceWith(int $found, int $total): WordDifference
+    {
+        $lostByPage = self::withoutEmptyCounts($this->missing);
+        $surplusByPage = self::withoutEmptyCounts($this->open);
+        $lostWords = self::summedOverPages($lostByPage);
+        $surplusWords = self::summedOverPages($surplusByPage);
+        $lost = array_sum($lostWords);
+
+        if ($found + $this->joined + $this->split + $lost !== $total) {
+            throw new \LogicException(sprintf(
+                'The page matching of words counted %d found, %d joined, %d split and %d lost of %d words.',
+                $found,
+                $this->joined,
+                $this->split,
+                $lost,
+                $total,
+            ));
+        }
+
+        return new WordDifference($found, $this->joined, $this->split, $lost, array_sum($surplusWords), $lostWords, $surplusWords, $lostByPage);
+    }
+
+    /**
+     * @param array<int, array<array-key, int>> $countsByPage
+     *
+     * @return array<int, array<array-key, int>> without counts below 1 and without empty pages, by page number
+     */
+    private static function withoutEmptyCounts(array $countsByPage): array
+    {
+        $result = [];
+
+        foreach ($countsByPage as $page => $counts) {
+            $counts = array_filter($counts, static fn(int $count): bool => $count > 0);
+
+            if ($counts !== []) {
+                $result[$page] = $counts;
+            }
+        }
+
+        ksort($result);
+
+        return $result;
+    }
+
+    /**
+     * @param array<int, array<array-key, int>> $countsByPage
+     *
+     * @return array<array-key, int> word => count over all pages
+     */
+    private static function summedOverPages(array $countsByPage): array
+    {
+        $sums = [];
+
+        foreach ($countsByPage as $counts) {
+            foreach ($counts as $word => $count) {
+                $sums[$word] = ($sums[$word] ?? 0) + $count;
+            }
+        }
+
+        return $sums;
+    }
+}
