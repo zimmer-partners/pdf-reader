@@ -25,15 +25,29 @@ namespace PdfReader\Completeness;
  * (an earlier word of n matched on n+1 and one of n+1 matched on n would be better matched on their own pages), so the
  * state at each page break is one signed number, the words of the earlier page before the break matched after it
  * (positive) or the other way round (negative). A match is worth more than all neighbour matches of the word can cost,
- * so the count comes first; ties go to the smaller flow over the page break.
+ * so the count comes first; ties go to the smaller flow over the page break. Two guards keep the result and save the
+ * work: where one state is nowhere short of the other, every page matches on its own page alone; and the flows over a
+ * break are bounded by `FlowBounds` (a word "0" 300 times on each of 400 pages took 20 s without them, 0.2 s with them).
+ * A differential test against the matching without guards pins that they change nothing.
  *
  * Uses no other class of the library: the corpus tool loads it against old git states.
  *
  * @internal Used by PageWordMatching.
  */
-final class NearPageMatching
+final readonly class NearPageMatching
 {
     private const COST_OF_A_NEIGHBOUR = 1;
+
+    /**
+     * @param array<int, int> $earlier       page => count of the word in the earlier state
+     * @param array<int, int> $later         page => count of the word in the later state
+     * @param int             $worthOfAMatch more than all neighbour matches of the word together can cost
+     */
+    private function __construct(
+        private array $earlier,
+        private array $later,
+        private int $worthOfAMatch,
+    ) {}
 
     /**
      * @param array<int, int> $earlier page => count of the word in the earlier state (pages from 1)
@@ -46,33 +60,58 @@ final class NearPageMatching
     {
         $pages = array_keys($earlier + $later);
         sort($pages);
-        // More than all neighbour matches together can cost: the count of matches decides first.
-        $worthOfAMatch = (array_sum($earlier) + 1) * self::COST_OF_A_NEIGHBOUR;
-        $flows = self::bestFlowsOverThePageBreaks($pages, $earlier, $later, $worthOfAMatch);
 
-        return self::resultOf($pages, $flows, $earlier, $later);
+        if (self::isOneStateNowhereShort($pages, $earlier, $later)) {
+            // Every page matches on its own page alone: no flow over a page break can match more.
+            return self::resultOf($pages, array_fill(0, count($pages), 0), $earlier, $later);
+        }
+
+        // The count of matches decides first.
+        $matching = new self($earlier, $later, (array_sum($earlier) + 1) * self::COST_OF_A_NEIGHBOUR);
+
+        return self::resultOf($pages, $matching->bestFlowsOverThePageBreaks($pages), $earlier, $later);
     }
 
     /**
+     * Whether on every page the earlier state holds the word at most as often as the later one, or on every page at
+     * least as often.
+     *
      * @param list<int>       $pages
      * @param array<int, int> $earlier
      * @param array<int, int> $later
+     */
+    private static function isOneStateNowhereShort(array $pages, array $earlier, array $later): bool
+    {
+        $earlierShort = false;
+        $laterShort = false;
+
+        foreach ($pages as $page) {
+            $earlierShort = $earlierShort || ($earlier[$page] ?? 0) < ($later[$page] ?? 0);
+            $laterShort = $laterShort || ($later[$page] ?? 0) < ($earlier[$page] ?? 0);
+        }
+
+        return !$earlierShort || !$laterShort;
+    }
+
+    /**
+     * @param list<int> $pages
      *
      * @return list<int> the flow over the break after each page (0 after a page whose next page is not its neighbour)
      */
-    private static function bestFlowsOverThePageBreaks(array $pages, array $earlier, array $later, int $worthOfAMatch): array
+    private function bestFlowsOverThePageBreaks(array $pages): array
     {
         $values = [0 => 0];
         $choices = [];
+        $bounds = new FlowBounds();
 
         foreach ($pages as $index => $page) {
-            $next = $pages[$index + 1] ?? null;
-            $outgoing = self::possibleFlows($page, $next, $earlier, $later);
+            $bounds = $bounds->after($this->earlier[$page] ?? 0, $this->later[$page] ?? 0, ($pages[$index - 1] ?? null) === $page - 1);
+            $outgoing = $this->possibleFlows($page, $pages[$index + 1] ?? null, $bounds);
             $nextValues = [];
 
             foreach ($outgoing as $out) {
                 foreach ($values as $in => $value) {
-                    $gain = self::gainOfThePage([$earlier[$page] ?? 0, $later[$page] ?? 0], $in, $out, $worthOfAMatch);
+                    $gain = $this->gainOfThePage($page, $in, $out);
 
                     if ($gain !== null && (!isset($nextValues[$out]) || $value + $gain > $nextValues[$out])) {
                         $nextValues[$out] = $value + $gain;
@@ -88,21 +127,19 @@ final class NearPageMatching
     }
 
     /**
-     * The flows over the break after the page, the smallest first.
-     *
-     * @param array<int, int> $earlier
-     * @param array<int, int> $later
+     * The flows over the break after the page, the smallest first: no more than the two pages hold and no more than
+     * the bounds of the break allow.
      *
      * @return list<int>
      */
-    private static function possibleFlows(int $page, ?int $next, array $earlier, array $later): array
+    private function possibleFlows(int $page, ?int $next, FlowBounds $bounds): array
     {
         if ($next !== $page + 1) {
             return [0];
         }
 
-        $forward = min($earlier[$page] ?? 0, $later[$next] ?? 0);
-        $backward = min($later[$page] ?? 0, $earlier[$next] ?? 0);
+        $forward = min($this->earlier[$page] ?? 0, $this->later[$next] ?? 0, $bounds->forward);
+        $backward = min($this->later[$page] ?? 0, $this->earlier[$next] ?? 0, $bounds->backward);
         $flows = [0];
 
         for ($flow = 1; $flow <= max($forward, $backward); ++$flow) {
@@ -122,10 +159,10 @@ final class NearPageMatching
      * The worth of a page given the flows over the breaks before and after it, null when they ask for more words than
      * the page has. A flow is counted at the break after its page.
      */
-    /** @param array{int, int} $counts the count of the word on the page in the earlier and in the later state */
-    private static function gainOfThePage(array $counts, int $in, int $out, int $worthOfAMatch): ?int
+    private function gainOfThePage(int $page, int $in, int $out): ?int
     {
-        [$earlierCount, $laterCount] = $counts;
+        $earlierCount = $this->earlier[$page] ?? 0;
+        $laterCount = $this->later[$page] ?? 0;
         $earlierUsed = max(0, $out) + max(0, -$in);
         $laterUsed = max(0, $in) + max(0, -$out);
 
@@ -135,9 +172,8 @@ final class NearPageMatching
 
         $onTheOwnPage = min($earlierCount - $earlierUsed, $laterCount - $laterUsed);
 
-        return $worthOfAMatch * $onTheOwnPage + ($worthOfAMatch - self::COST_OF_A_NEIGHBOUR) * abs($out);
+        return $this->worthOfAMatch * $onTheOwnPage + ($this->worthOfAMatch - self::COST_OF_A_NEIGHBOUR) * abs($out);
     }
-
     /**
      * @param array<int, array<int, int>> $choices index of a page => flow after it => the flow before it that led there
      *
