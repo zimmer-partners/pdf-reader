@@ -36,3 +36,9 @@ Line to paste after /clear:
 ```
 Release 4.5.0 vorbereiten gemäss docs/session-notes/2026-12-20-part-8b-handover.md (Abschnitt "State after plan 3"): Vergleich auf dem Host mit poppler 20.11, dann Release mit git flow; danach Gruppe D. Stand: docs/session-notes/2026-12-21-part-8b-3-reading-report.md.
 ```
+
+## Decided by the owner (2026-12-21), before the release
+
+1. Close now, on `bugfix/reading-report-open-points`: (a) words of a block that runs over two or more page breaks (or a caption glued into an earlier paragraph) count as lost; a block counts for every page it spans, not only its start page; (b) a hard bound on the work of `NearPageMatching` for the alternating worst case of `FlowBounds`.
+2. Group D gets: the steps of the word measure (`bin/corpus words`, "the step that loses most") still compare whole states, not page by page.
+3. The release step does: measure the extra time of pdftotext per conversion (plan 2) and of the check on the host with poppler 20.11, beside the host comparison.
