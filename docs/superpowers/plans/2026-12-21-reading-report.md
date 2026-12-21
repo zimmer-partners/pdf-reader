@@ -479,3 +479,36 @@ Deviations from the plan, following the code:
 - The existing tests of `PdfConverterTest` that set a problem reporter now see the new sentences where they apply: the
   silent fallback (three tests; the two named "FallsBackQuietly..." are renamed "FallsBack..."), the scan page sentence,
   and the loss sentence where a fault leaves the scan page empty (16 and 18 words, the words of the scan page).
+
+### Task 8: proof on the corpora and the time of the check (2026-12-21)
+
+After a fresh `php bin/corpus run develop HEAD` at d9e0c7b on the four corpora (0 changed each, guardrails ok),
+`php tools/check-reading-report.php <store> <store>/snapshots/HEAD-d9e0c7b` runs the real `PdfConverter` with the
+recorded poppler output (`RecordedPdfTextExtractor`) and compares each report with the words file of the snapshot
+(path, words, found + joined + split, removed rightly, lost with reason by reason, lost without reason and its pages):
+
+| corpus | documents | differ | check: median | 95th percentile | maximum | share of the conversion without poppler: median / 95th / max |
+|---|---|---|---|---|---|---|
+| library | 8 | 0 | 0.042 s | 0.782 s | 0.782 s (bl-afp) | 7.5 % / 17.8 % / 17.8 % |
+| bs-docs | 166 | 0 | 0.003 s | 0.041 s | 0.073 s (26.5190.01) | 5.6 % / 7.8 % / 59.6 % |
+| general | 65 | 0 | 0.013 s | 0.324 s | 1.336 s (un-ar) | 7.0 % / 50.9 % / 71.4 % |
+| private | 5 | 0 | 0.003 s | 0.034 s | 0.034 s (gav-personalverleih) | 18.1 % / 38.5 % / 38.5 % |
+
+The same proof against the snapshots of f1986c5 (before Task 8, the same counting) also gave 0 differ on all four.
+`meta.json` records no poppler times, so the share is of the conversion without poppler (structuring and check);
+against a real conversion, where poppler takes seconds, it is smaller.
+
+Memory: the check holds the bags of both texts and the comparisons. Peak memory of the conversion with the recorded
+extractor, without and with a reading reporter: bl-afp (446 pages) 120 -> 210 MB, bs-budget 92 -> 154 MB, zh 10 ->
+14 MB. With PHP's default `memory_limit` of 128 MB the tool dies on bl-afp; it is run with `-d memory_limit=4G`.
+A conversion that fits its limit without the check can exceed it with the check (a fatal error, not a caught fault).
+
+Deviations:
+
+- The tool calls `PdfConverter` directly, not `PdfReader`: `PdfReader` builds its converter itself, and the time of
+  `ReadingCheck::check()` is taken by a subclass injected through the converter's `?ReadingCheck` seam
+  (`ReadingCheck` is no longer `final`; its docblock says why). No page limit and a budget of one hour apply.
+- `readRecordedRules` stays in `tools/render-corpus.php` (and `tools/table-semantics.php`): those tools load the
+  classes of an old git state, which has no `RecordedPdfTextExtractor`; the class has its own copy for the running
+  checkout.
+- No document differed, so no reading had to be aligned.
