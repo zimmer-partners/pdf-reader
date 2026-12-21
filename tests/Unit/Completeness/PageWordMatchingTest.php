@@ -10,6 +10,14 @@ use PHPUnit\Framework\TestCase;
 
 final class PageWordMatchingTest extends TestCase
 {
+    public function testTheOrderOfTheWordsDoesNotChangeTheResult(): void
+    {
+        $one = (new PageWordMatching())->compare(WordBag::fromTexts([1 => 'Zug Antrag Bern', 2 => 'Rat Wahl']), WordBag::fromTexts([1 => 'Tisch Bank', 2 => 'Rat']));
+        $other = (new PageWordMatching())->compare(WordBag::fromTexts([1 => 'Bern Antrag Zug', 2 => 'Wahl Rat']), WordBag::fromTexts([1 => 'Bank Tisch', 2 => 'Rat']));
+
+        self::assertSame(get_object_vars($one), get_object_vars($other));
+    }
+
     public function testFindsAWordOnItsOwnPage(): void
     {
         $difference = (new PageWordMatching())->compare(WordBag::fromTexts([1 => 'Antrag Kommission']), WordBag::fromTexts([1 => 'Antrag Kommission']));

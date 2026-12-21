@@ -331,6 +331,15 @@ final class WordComparisonTest extends TestCase
         self::assertSame(get_object_vars($one), get_object_vars($other));
     }
 
+    public function testTwoWholesThatCompeteForOnePieceGiveTheSameResultInEitherOrder(): void
+    {
+        // "anbau" and "bauteil" both need the one "bau": which whole takes it must not depend on the order.
+        $one = (new WordComparison())->compare($this->bag('an bau teil'), $this->bag('anbau bauteil'));
+        $other = (new WordComparison())->compare($this->bag('teil bau an'), $this->bag('bauteil anbau'));
+
+        self::assertSame(get_object_vars($one), get_object_vars($other));
+    }
+
     private function wordOfLength(int $length): string
     {
         return substr(str_repeat('abcdefghij', intdiv($length, 10) + 1), 0, $length);

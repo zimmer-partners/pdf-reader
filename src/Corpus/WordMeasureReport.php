@@ -39,6 +39,7 @@ final class WordMeasureReport
     private const ARROW = ' -> ';
     private const NONE = '-';
     private const MAX_PAGES_SHOWN = 10;
+    private const OUT_OF_SCOPE_MARK = ', out of scope';
     private const PATH_LETTERS = [WordsJsonFormatter::PATH_LAYOUT => 'L', WordsJsonFormatter::PATH_PLAIN => 'P', WordsJsonFormatter::PATH_NO_TEXT => '-'];
 
     /** words, lost, lost %, on purpose, with reason, split, surplus, worst step and the five forms. */
@@ -65,6 +66,7 @@ final class WordMeasureReport
         . "surplus: words the document holds more often than pdftotext; worst step: the step that loses the most words, with their number
 (a step compares its state with the one before it, so its number can differ from lost; `end` is the finished document,
 on the plain path the whole reflow of the text of pdftotext).\n"
+        . "out of scope (n): the documents the catalogue marks as not covered by the library (a script other than Latin); they are in no row of a kind, not in the total and not in the line of the loss with a reason.\n"
         . "Suspicious forms: 1w single-word paragraphs, rep repeated page lines, acc loose accents, spc spaced letters, hyp headings ending in a hyphen.\n";
 
     private const KNOWN_BLUR = "Known blur of the measure: for git states without the list of removed text, text that the reading drops on purpose (drawn twice, a tab cut off by the page edge, rotated text) shows as lost at `reading`.\n"
@@ -208,7 +210,7 @@ on the plain path the whole reflow of the text of pdftotext).\n"
      */
     private function documentRow(WordScore $score, DocumentCatalogue $catalogue, bool $withKind): array
     {
-        $kind = $withKind ? [$catalogue->kindOf($score->id) ?? self::NONE] : [];
+        $kind = $withKind ? [$this->kindCell($score->id, $catalogue)] : [];
         $path = self::PATH_LETTERS[$score->path] ?? $score->path;
 
         if (!$score->hasNumbers()) {
@@ -220,6 +222,13 @@ on the plain path the whole reflow of the text of pdftotext).\n"
         $numbers = [(string) $score->words, (string) $score->lost, $this->formatPercent($score->lostShare()), (string) $score->onPurpose, (string) $score->lossWithReasonTotal(), (string) $score->split, (string) $score->surplus];
 
         return [$score->id, ...$kind, $path, ...$numbers, $this->worstStepOf([$score]), ...array_map('strval', $formCounts)];
+    }
+
+    private function kindCell(string $id, DocumentCatalogue $catalogue): string
+    {
+        $kind = $catalogue->kindOf($id) ?? self::NONE;
+
+        return $catalogue->isOutOfScope($id) ? $kind . self::OUT_OF_SCOPE_MARK : $kind;
     }
 
     /**

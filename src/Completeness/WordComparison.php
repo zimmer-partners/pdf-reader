@@ -93,7 +93,7 @@ final class WordComparison
      */
     private static function inWordOrder(array $counts): array
     {
-        uksort($counts, static fn(int|string $one, int|string $other): int => strcmp((string) $one, (string) $other));
+        ksort($counts, SORT_STRING);
 
         return $counts;
     }

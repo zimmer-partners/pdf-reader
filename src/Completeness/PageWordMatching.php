@@ -439,10 +439,11 @@ final class PageWordMatching
 
     private function differenceWith(int $found, int $total): WordDifference
     {
-        $lostByPage = self::withoutEmptyCounts($this->missing);
+        // In the order of the words, as WordComparison gives them, not in the order the matching took them.
+        $lostByPage = array_map(self::inWordOrder(...), self::withoutEmptyCounts($this->missing));
         $surplusByPage = self::withoutEmptyCounts($this->open);
-        $lostWords = self::summedOverPages($lostByPage);
-        $surplusWords = self::summedOverPages($surplusByPage);
+        $lostWords = self::inWordOrder(self::summedOverPages($lostByPage));
+        $surplusWords = self::inWordOrder(self::summedOverPages($surplusByPage));
         $lost = array_sum($lostWords);
 
         if ($found + $this->joined + $this->split + $lost !== $total) {
@@ -466,6 +467,18 @@ final class PageWordMatching
             $surplusWords,
             $lostByPage,
         );
+    }
+
+    /**
+     * @param array<array-key, int> $counts word => count
+     *
+     * @return array<array-key, int> the same counts, ordered by the word (byte order)
+     */
+    private static function inWordOrder(array $counts): array
+    {
+        ksort($counts, SORT_STRING);
+
+        return $counts;
     }
 
     /**

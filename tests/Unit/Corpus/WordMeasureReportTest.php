@@ -67,7 +67,9 @@ final class WordMeasureReportTest extends TestCase
 
         $output = (new WordMeasureReport())->render($scores, [], DocumentCatalogue::fromFile($this->catalogueFile), []);
 
-        self::assertMatchesRegularExpression('/^z\s+law\s+L\s+200\s+90/m', $output);
+        self::assertMatchesRegularExpression('/^z\s+law, out of scope\s+L\s+200\s+90/m', $output);
+        self::assertMatchesRegularExpression('/^m\s+law\s+L\s+200\s+7/m', $output);
+        self::assertStringContainsString('out of scope (n): ', $output);
         self::assertMatchesRegularExpression('/^law \(1\)\s+200\s+7\s/m', $output);
         self::assertMatchesRegularExpression('/^total \(2\)\s+400\s+12\s/m', $output);
         self::assertMatchesRegularExpression('/^out of scope \(1\)\s+200\s+90\s+45\.0\s+10\s+4\s/m', $output);
