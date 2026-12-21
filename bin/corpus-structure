@@ -120,6 +120,7 @@ require __DIR__ . '/../src/Completeness/SingleLetterPool.php';
 require __DIR__ . '/../src/Completeness/WordComparison.php';
 require __DIR__ . '/../src/Completeness/PageWordMatching.php';
 require __DIR__ . '/../src/Completeness/DocumentWords.php';
+require __DIR__ . '/../src/Completeness/WordAccount.php';
 require __DIR__ . '/../src/Corpus/StateWords.php';
 require __DIR__ . '/../src/Corpus/StageTrace.php';
 require __DIR__ . '/../src/Corpus/SuspiciousForm.php';

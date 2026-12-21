@@ -47,6 +47,18 @@ final class WordsJsonFormatterTest extends TestCase
         self::assertSame(['name' => 'reading', 'lost' => 1, 'surplus' => 0], $data['steps'][0]);
     }
 
+    public function testEndToEndAWordIsOnlyFoundOnItsPageOrANeighbour(): void
+    {
+        // Page matching: "Anhang" of page 1 is not found in the "Anhang" of page 5, so it is lost on page 1 and surplus.
+        $source = WordBag::fromTexts([1 => 'Der Rat Anhang', 5 => 'tagt']);
+        $end = WordBag::fromTexts([1 => 'Der Rat', 5 => 'tagt Anhang']);
+
+        $data = $this->decode(WordsJsonFormatter::json('layout', $source, [['name' => 'end', 'words' => $end]], []));
+
+        self::assertSame([3, 1, 1], [$data['found'], $data['lost'], $data['surplus']]);
+        self::assertSame(['1' => ['Anhang' => 1]], $data['lostByPage']);
+    }
+
     public function testAWordLostInAStageAndBackLaterIsOnlyInTheSteps(): void
     {
         $source = WordBag::fromTexts([1 => 'Der Rat tagt']);

@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace PdfReader\Corpus;
 
+use PdfReader\Completeness\WordAccount;
 use PdfReader\Completeness\WordBag;
 use PdfReader\Completeness\WordComparison;
-use PdfReader\Completeness\WordDifference;
 
 /**
  * Writes `<id>.words.json` of the corpus snapshot: what became of the words of pdftotext in the structured document,
  * which step lost how many, the lost words by page and the places of the suspicious forms.
  *
- * The end-to-end numbers compare the words of pdftotext with the document. `found`, `joined`, `split` and `surplus` are
- * those of the document itself. How the words the document lacks are told apart depends on whether the git state lists
+ * The end-to-end numbers compare the words of pdftotext with the document page by page (`WordAccount` with
+ * `PageWordMatching`: a word counts as arrived only on its page, the page before or after, or in a block without page).
+ * `found`, `joined`, `split` and `surplus` are those of the document itself. How the words the document lacks are told apart depends on whether the git state lists
  * the text it removes (`listed`: at least one state carries the key `removed`).
  *
  * A listed document puts back the words of the text the library lists as removed rightly (page numbers, running headers,
@@ -97,25 +98,24 @@ final class WordsJsonFormatter
     public static function json(string $path, WordBag $source, array $states, array $records, bool $stagesTraced = true): string
     {
         $lastWords = $states === [] ? WordBag::fromPages([]) : $states[count($states) - 1]['words'];
-        $end = (new WordComparison())->compare($source, $lastWords);
         $isListed = self::isAnyStateListed($states);
         $account = $isListed
-            ? self::accountWithTheList($source, $lastWords, $end, $states)
-            : self::accountWithTheStagesThatRemoveOnPurpose($source, $lastWords, $end, $states);
-        $lostByPage = $account['last']->lostByPage;
+            ? self::accountWithTheList($source, $lastWords, $states)
+            : WordAccount::of($source, $lastWords, self::collectWordsRemovedOnPurpose($source, $states), []);
+        $lostByPage = $account->lostWithoutReasonByPage;
 
         $data = [
             'path' => $path,
             'stagesTraced' => $stagesTraced,
             'listed' => $isListed,
-            'words' => $source->total(),
-            'found' => $end->found,
-            'joined' => $end->joined,
-            'split' => $end->split,
-            'lost' => $account['last']->lost,
-            'onPurpose' => $account['onPurpose'],
-            'lossWithReason' => (object) $account['lossWithReason'],
-            'surplus' => $end->surplus,
+            'words' => $account->words,
+            'found' => $account->found,
+            'joined' => $account->joined,
+            'split' => $account->split,
+            'lost' => $account->lostWithoutReason,
+            'onPurpose' => $account->removedRightly,
+            'lossWithReason' => (object) $account->lostWithReason,
+            'surplus' => $account->surplus,
             'steps' => $isListed ? self::compareEveryListedStepWithTheOneBefore($source, $states) : self::compareEveryStepWithTheOneBefore($source, $states),
             'lostCountByPage' => self::countLostWordsByPage($lostByPage),
             'lostByPage' => self::listMostFrequentLostWordsByPage($lostByPage),
@@ -211,69 +211,17 @@ final class WordsJsonFormatter
     }
 
     /**
-     * The end-to-end account of a document without the list: the words the stages of STAGES_THAT_REMOVE_ON_PURPOSE
-     * dropped are put back.
+     * The end-to-end account of a listed document: the words of the rightful entries of all states are put back, then
+     * the words of each loss reason (WordAccount).
      *
      * @param list<array{name: string, words: WordBag, removed?: list<ListedEntry>}> $states
-     *
-     * @return array{last: WordDifference, onPurpose: int, lossWithReason: array<string, int>}
      */
-    private static function accountWithTheStagesThatRemoveOnPurpose(WordBag $source, WordBag $lastWords, WordDifference $end, array $states): array
-    {
-        $putBack = self::putWordsBack($source, $lastWords, $end, self::collectWordsRemovedOnPurpose($source, $states));
-
-        return ['last' => $putBack['difference'], 'onPurpose' => $putBack['fall'], 'lossWithReason' => []];
-    }
-
-    /**
-     * The end-to-end account of a listed document: first the words of the rightful entries of all states are put back
-     * (their fall of `lost` is `onPurpose`), then the words of each loss reason in the order of the reason names, each on
-     * top of what was put back before (its fall is its loss with a reason).
-     *
-     * @param list<array{name: string, words: WordBag, removed?: list<ListedEntry>}> $states
-     *
-     * @return array{last: WordDifference, onPurpose: int, lossWithReason: array<string, int>}
-     */
-    private static function accountWithTheList(WordBag $source, WordBag $lastWords, WordDifference $end, array $states): array
+    private static function accountWithTheList(WordBag $source, WordBag $lastWords, array $states): WordAccount
     {
         $entries = array_merge(...array_map(static fn(array $state): array => $state['removed'] ?? [], $states));
-        $rightful = self::putWordsBack($source, $lastWords, $end, StateWords::ofRemovedTexts(self::entriesOfTheKind($entries, false)));
-        $current = $rightful;
-        $lossWithReason = [];
+        $lossByReason = array_map(StateWords::ofRemovedTexts(...), self::lossEntriesByReason($entries));
 
-        foreach (self::lossEntriesByReason($entries) as $reason => $entriesOfTheReason) {
-            $current = self::putWordsBack($source, $current['words'], $current['difference'], StateWords::ofRemovedTexts($entriesOfTheReason));
-
-            if ($current['fall'] > 0) {
-                $lossWithReason[$reason] = $current['fall'];
-            }
-        }
-
-        return ['last' => $current['difference'], 'onPurpose' => $rightful['fall'], 'lossWithReason' => $lossWithReason];
-    }
-
-    /**
-     * Compares the source with the words put back into the document. Where putting them back would lose more than
-     * before (a removed word that the document glued to its neighbour no longer reconciles the glued word), the
-     * comparison before stands and the fall is 0, so every word of pdftotext stays in exactly one number.
-     *
-     * @return array{words: WordBag, difference: WordDifference, fall: int} the words compared, their comparison and how
-     *                                                                      many lost words the words put back account for
-     */
-    private static function putWordsBack(WordBag $source, WordBag $document, WordDifference $before, WordBag $wordsToPutBack): array
-    {
-        if ($wordsToPutBack->total() === 0) {
-            return ['words' => $document, 'difference' => $before, 'fall' => 0];
-        }
-
-        $withWordsPutBack = $document->mergedWith($wordsToPutBack);
-        $after = (new WordComparison())->compare($source, $withWordsPutBack);
-
-        if ($after->lost > $before->lost) {
-            return ['words' => $document, 'difference' => $before, 'fall' => 0];
-        }
-
-        return ['words' => $withWordsPutBack, 'difference' => $after, 'fall' => $before->lost - $after->lost];
+        return WordAccount::of($source, $lastWords, StateWords::ofRemovedTexts(self::entriesOfTheKind($entries, false)), $lossByReason);
     }
 
     /**
