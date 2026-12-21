@@ -614,3 +614,10 @@ of 8, 166, 65, 5, guardrails ok. `php -d memory_limit=4G tools/check-reading-rep
 
 The times are a little above those of Task 8 (bl-afp 0.78 s, un-ar 1.34 s); the same tool on the code before these
 commits gave bl-afp 0.93 s on the same machine in the same hour, so the difference is the machine, not the change.
+
+After the Fable review (4b631cc): a page takes first from the long block whose reach ends soonest (start plus the bound,
+or the page of its next block), not from the nearest one, which could leave a later page without the block an earlier
+page took; the guard of the open words of the start page and this order are pinned by tests that fail without them, the
+30-page test asserts that it is above the bound (401 307 steps); docblocks name the limits (the allowance is a count per
+word, a block before a gap of pages runs on to the next block, out-of-order blocks are only hints and left out). Words
+files of all four corpora byte-identical to 34bdb1a, corpus runs 0 changed, proof tool 0 differ on 8, 166, 65, 5.
