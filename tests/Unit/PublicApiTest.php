@@ -78,6 +78,13 @@ final class PublicApiTest extends TestCase
         'PdfReader\Render\MarkdownRenderer',
         'PdfReader\Render\PlainTextRenderer',
         'PdfReader\Render\Labels',
+        // Reading report
+        'PdfReader\Report\FallbackCause',
+        'PdfReader\Report\PageLoss',
+        'PdfReader\Report\ReadingPath',
+        'PdfReader\Report\ReadingReport',
+        'PdfReader\Report\UncheckedCause',
+        'PdfReader\Report\WordCheck',
         // Cache
         'PdfReader\Cache\CacheKey',
         'PdfReader\Cache\CachePurger',
