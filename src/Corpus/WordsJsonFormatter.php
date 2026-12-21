@@ -38,8 +38,9 @@ use PdfReader\Completeness\WordBag;
  * a listed document a step compares with the words of its own entries put back and names their totals (`onPurpose`,
  * `withReason`).
  *
- * The steps still compare whole states (`WordComparison`), not page by page: a word that a step moves to a block far
- * from its page in the PDF is lost end to end, while no step shows the loss.
+ * The steps compare page by page (`PageWordMatching`, see StepFold), as end to end: a word that a step moves to a block
+ * far from its page in the PDF is lost in that step. The words of a block of a draft that runs over two or more page
+ * breaks count as the words of a long block, as in the document (StateWords::ofDraft).
  *
  * The bound of this definition: "on purpose" is a count per word, not per place. A word that is put back and that the
  * layout holds more often than pdftotext (a running header read twice) can offset a real loss of the same word

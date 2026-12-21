@@ -102,7 +102,13 @@ final class StateWords
         return self::bagOf($textsByPage);
     }
 
-    /** The lines and blocks of the items of a draft and its title (->items[] with ->line, ->block, ->pageIndex; ->title). */
+    /**
+     * The lines and blocks of the items of a draft and its title (->items[] with ->line, ->block, ->pageIndex; ->title).
+     *
+     * A block that runs over two or more page breaks gives the words of a long block, as in a finished document
+     * (`DocumentWords::wordsOfLongBlocksInTheFlow`, with the lines and blocks of the items as the flow), so a step that
+     * joins lines into such a block loses none of their words.
+     */
     public static function ofDraft(object $draft): WordBag
     {
         $properties = self::propertiesOf($draft);
@@ -113,6 +119,8 @@ final class StateWords
             is_object(...),
         )));
 
+        $flow = [];
+
         foreach ($items as $item) {
             $itemProperties = self::propertiesOf($item);
             $pageIndex = $itemProperties['pageIndex'] ?? null;
@@ -121,15 +129,26 @@ final class StateWords
             $block = $itemProperties['block'] ?? null;
 
             if (is_object($line)) {
-                $textsByPage[$pageOfTheItem][] = DocumentWords::lineText($line, $markerByNumber);
+                $text = DocumentWords::lineText($line, $markerByNumber);
+                $textsByPage[$pageOfTheItem][] = $text;
+                $flow[] = ['page' => self::knownPageOrNull($pageOfTheItem), 'kind' => '', 'text' => $text];
             }
 
             if (is_object($block)) {
-                $textsByPage[DocumentWords::pdfPageOf($block) ?? $pageOfTheItem][] = DocumentWords::textOfBlock($block, $markerByNumber);
+                $page = DocumentWords::pdfPageOf($block) ?? $pageOfTheItem;
+                $text = DocumentWords::textOfBlock($block, $markerByNumber);
+                $textsByPage[$page][] = $text;
+                $flow[] = ['page' => self::knownPageOrNull($page), 'kind' => DocumentWords::kindOfBlock($block), 'text' => $text];
             }
         }
 
-        return self::bagOf($textsByPage);
+        return self::bagOf($textsByPage)->withWordsOfLongBlocks(DocumentWords::wordsOfLongBlocksInTheFlow($flow));
+    }
+
+    /** The page, null for the unknown page 0 (an entry without page is no part of the flow of long blocks). */
+    private static function knownPageOrNull(int $page): ?int
+    {
+        return $page === self::UNKNOWN_PAGE ? null : $page;
     }
 
     /** The title and the blocks of a finished document (->title, ->blocks[]). */

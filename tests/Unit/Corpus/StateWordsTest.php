@@ -9,6 +9,7 @@ use PdfReader\Completeness\RemovalReason;
 use PdfReader\Completeness\RemovedText;
 use PdfReader\Completeness\WordBag;
 use PdfReader\Corpus\StateWords;
+use PdfReader\Corpus\StepFold;
 use PdfReader\Document\Document;
 use PdfReader\Document\InlineSpan;
 use PdfReader\Document\InlineSpanKind;
@@ -80,6 +81,36 @@ final class StateWordsTest extends TestCase
         self::assertSame([1 => 1], $words->pagesOf('Zeile'));
         self::assertSame([2 => 1], $words->pagesOf('Absatz'));
         self::assertSame([1 => 1], $words->pagesOf('Titel'));
+    }
+
+    public function testABlockOfADraftOverTwoPageBreaksGivesTheWordsOfALongBlockAsADocumentDoes(): void
+    {
+        $draft = new StructureDraft([
+            FlowItem::ofBlock(TextBlock::paragraph('Der Rat tagt heute'), 1, 800.0),
+            FlowItem::ofLine($this->line('Fortsetzung'), 3, 800.0),
+            FlowItem::ofBlock(TextBlock::footnote(1, '1', 'Notiz'), 5, 800.0),
+        ], []);
+
+        self::assertSame([2 => [4 => ['Der' => 1, 'Rat' => 1, 'tagt' => 1, 'heute' => 1]]], StateWords::ofDraft($draft)->wordsOfLongBlocks());
+    }
+
+    public function testAParagraphOfADraftOverTwoPageBreaksLosesNoWordAgainstItsLines(): void
+    {
+        $lines = new StructureDraft([
+            FlowItem::ofLine($this->line('Der Rat'), 1, 800.0),
+            FlowItem::ofLine($this->line('tagt'), 2, 800.0),
+            FlowItem::ofLine($this->line('heute'), 3, 800.0),
+            FlowItem::ofLine($this->line('Ende'), 4, 800.0),
+        ], []);
+        $paragraph = new StructureDraft([
+            FlowItem::ofBlock(TextBlock::paragraph('Der Rat tagt heute'), 1, 800.0),
+            FlowItem::ofLine($this->line('Ende'), 4, 800.0),
+        ], []);
+        $steps = new StepFold(StateWords::ofDraft($lines));
+
+        $steps->add(['name' => 'ParagraphBuilder', 'words' => StateWords::ofDraft($paragraph)]);
+
+        self::assertSame([['name' => 'ParagraphBuilder', 'lost' => 0, 'surplus' => 0]], $steps->rows());
     }
 
     public function testABlockOfADraftIsOnItsPdfPageWhenItHasOne(): void

@@ -39,4 +39,24 @@ final class StepFoldTest extends TestCase
         self::assertFalse($steps->isListed);
         self::assertSame([['name' => 'PageNumberRemover', 'lost' => 1, 'surplus' => 0]], $steps->rows());
     }
+
+    public function testAStageThatMovesAWordFarFromItsPageLosesIt(): void
+    {
+        $steps = new StepFold(WordBag::fromTexts([2 => 'Das Haus', 40 => 'Ende']));
+
+        $steps->add(['name' => 'reading', 'words' => WordBag::fromTexts([2 => 'Das Haus', 40 => 'Ende'])]);
+        $steps->add(['name' => 'TableDetector', 'words' => WordBag::fromTexts([2 => 'Das', 40 => 'Ende Haus'])]);
+
+        self::assertSame(['name' => 'TableDetector', 'lost' => 1, 'surplus' => 1], $steps->rows()[1]);
+    }
+
+    public function testAWordCutIntoLettersIsNotReconciledByALetterOfAFarPage(): void
+    {
+        // Point 7 of the open points: "Rast" spaced out on page 1 needs the "s" that "Berg s" takes; the "s" of page 9 is too far.
+        $steps = new StepFold(WordBag::fromTexts([1 => 'Bergs Rast']));
+
+        $steps->add(['name' => 'reading', 'words' => WordBag::fromTexts([1 => 'Berg s R a t', 9 => 's'])]);
+
+        self::assertSame(1, $steps->rows()[0]['lost']);
+    }
 }

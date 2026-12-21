@@ -74,7 +74,7 @@ on the plain path the whole reflow of the text of pdftotext).\n"
         . "A word that the output holds more often than the PDF's text can hide a loss of the same word elsewhere in the document.\n"
         . "For git states without the list, page numbers of contents entries are dropped by design and show as lost at `TableOfContentsDetector`.\n"
         . "For a listed git state whose stages could not be traced, only the reader's list is known: what the stages remove counts as lost.\n"
-        . "Steps compare whole states word by word, so the numbers of a step are approximate: the same hyphenated word can show as lost in one step and as surplus in the next.\n"
+        . "Steps compare each state with the one before it page by page; a word that one step loses can come back in a later one, so the steps need not add up to lost.\n"
         . "The form repeated-page-lines needs the page of every block and is always 0 for git states before 4.0.0.\n";
 
     /**

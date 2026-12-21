@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace PdfReader\Corpus;
 
 use PdfReader\Completeness\WordBag;
-use PdfReader\Completeness\WordComparison;
+use PdfReader\Completeness\PageWordMatching;
 use PdfReader\Completeness\WordDifference;
 
 /**
- * Compares every state of the word measure with the one before it as the states come, and keeps of their bags only the
+ * Compares every state of the word measure with the one before it as the states come, page by page (`PageWordMatching`:
+ * a word counts as kept only on its page, a neighbouring page, page 0 or in a long block that runs on to it), and keeps of their bags only the
  * one before and the last (with the listed entries, which are small): a long document does not hold the bag of every
  * stage at once.
  *
@@ -56,7 +57,7 @@ final class StepFold
 
     private WordBag $before;
 
-    private readonly WordComparison $comparison;
+    private readonly PageWordMatching $comparison;
 
     /** @param WordBag $source the words of pdftotext, the state before the first */
     public function __construct(WordBag $source)
@@ -64,7 +65,7 @@ final class StepFold
         $this->before = $source;
         $this->lastWords = WordBag::fromPages([]);
         $this->wordsRemovedOnPurpose = WordBag::fromPages([]);
-        $this->comparison = new WordComparison();
+        $this->comparison = new PageWordMatching();
     }
 
     /** @param State $state the next state */

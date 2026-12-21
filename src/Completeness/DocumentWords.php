@@ -78,7 +78,13 @@ final class DocumentWords
             $textsByPage[self::pageOfBlock($block)][] = $textsOfBlocks[$index];
         }
 
-        return self::bagOf($textsByPage)->withWordsOfLongBlocks(self::wordsOfLongBlocks($blocks, $textsOfBlocks));
+        $flow = array_map(
+            static fn(object $block, string $text): array => ['page' => self::pdfPageOf($block), 'kind' => self::kindOfBlock($block), 'text' => $text],
+            $blocks,
+            $textsOfBlocks,
+        );
+
+        return self::bagOf($textsByPage)->withWordsOfLongBlocks(self::wordsOfLongBlocksInTheFlow($flow));
     }
 
     /**
@@ -223,32 +229,34 @@ final class DocumentWords
     }
 
     /**
-     * @param list<object>       $blocks
-     * @param array<int, string> $textsOfBlocks index of a block => its text
+     * The words of the long blocks of a flow (see ofDocument): a block whose next block in the flow that carries a page
+     * and is no footnote and no hint starts two or more pages later. The flow is the blocks of a document, or the lines and
+     * blocks of a draft (StateWords::ofDraft), in reading order; an entry without page is skipped.
+     *
+     * @param list<array{page: ?int, kind: string, text: string}> $flow the entries in reading order: page, kind of the block
+     *                                                                   (empty for a line) and text
      *
      * @return array<int, array<int, array<array-key, int>>> start page => the page of the next block => word => count
      */
-    private static function wordsOfLongBlocks(array $blocks, array $textsOfBlocks): array
+    public static function wordsOfLongBlocksInTheFlow(array $flow): array
     {
         $words = [];
-        $previousIndex = null;
-        $previousPage = 0;
+        $previous = null;
 
-        foreach ($blocks as $index => $block) {
-            $page = self::pdfPageOf($block);
+        foreach ($flow as $entry) {
+            $page = $entry['page'];
 
-            if ($page === null || in_array(self::kindOfBlock($block), self::KINDS_OUTSIDE_THE_FLOW, true)) {
+            if ($page === null || in_array($entry['kind'], self::KINDS_OUTSIDE_THE_FLOW, true)) {
                 continue;
             }
 
-            if ($previousIndex !== null && $page >= $previousPage + self::PAGE_BREAKS_OF_A_LONG_BLOCK) {
-                foreach (WordSplitter::wordsOf($textsOfBlocks[$previousIndex]) as $word) {
-                    $words[$previousPage][$page][$word] = ($words[$previousPage][$page][$word] ?? 0) + 1;
+            if ($previous !== null && $page >= $previous['page'] + self::PAGE_BREAKS_OF_A_LONG_BLOCK) {
+                foreach (WordSplitter::wordsOf($previous['text']) as $word) {
+                    $words[$previous['page']][$page][$word] = ($words[$previous['page']][$page][$word] ?? 0) + 1;
                 }
             }
 
-            $previousIndex = $index;
-            $previousPage = $page;
+            $previous = ['page' => $page, 'text' => $entry['text']];
         }
 
         return $words;
