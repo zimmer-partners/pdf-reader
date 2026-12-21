@@ -29,8 +29,7 @@ use PdfReader\Profile\Conventions;
  * mark (a table of contents entry in the foot of a page) stays, unless the same text, number included, stands on enough
  * pages (a header "Anhang 2"). A line outside the text frame (in a zone, or reaching out of a side of the frame) that
  * has the form of a printer's slug (PrintersSlug: the layout file, its page, date and time of the output, left by a page
- * placed into the page) goes as well. Every other line in a zone
- * goes by the repetition rule of RepeatedLines.
+ * placed into the page) goes as well. Every other line in a zone goes by the repetition rule of RepeatedLines.
  *
  * @internal Stage of the standard profile; the class is not part of the public API.
  */

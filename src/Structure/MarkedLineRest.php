@@ -27,6 +27,9 @@ final readonly class MarkedLineRest
     /** Font sizes of one style on different pages differ by rounding only: this much (points). */
     private const FONT_SIZE_TOLERANCE = 0.5;
 
+    /**
+     * Ten parameters (A6): the constructor is private, of() is the interface and measures them from the mark and the runs.
+     */
     private function __construct(
         public int $pageIndex,
         public string $text,
