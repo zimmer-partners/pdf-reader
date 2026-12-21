@@ -12,10 +12,6 @@ Rules:
 - The content of each part of the plan (parts 9 to 20) is in report §7.1 and §10. This file lists only what must not be lost beside it: open questions to settle first, and faults that a source puts into that part.
 - "(check whether still open)" marks a point that later work may have closed without saying so.
 
-## Group D (care of the corpus tool)
-
-- bs-docs' own corpus worker writes no words files. It can switch to `bin/corpus run --profile CLASS --bootstrap FILE` of the library or call `PdfReader\Corpus\WordMeasure` (`@internal`, from the feature `corpus-tool-care`). (source: `2026-12-20-loss-report-design.md` "Not part of 8b", `2026-12-21-corpus-tool-care.md`) decided 2026-12-20
-
 ## Part 9: Nothing is lost
 
 Content: report §7.1 row 9 (rotated text, text under graphics).
@@ -127,6 +123,7 @@ Content: report §7.1 row 20.
 
 ## Not assigned
 
+- `ProcessRunner` ends only its direct child at the time limit: a corpus worker that starts the real worker one level deeper (bs-docs started the library worker so) survives it. bs-docs works around it with `pcntl_exec`. (source: bs-docs session of 2026-12-21, switch to 4.5.0)
 Amount tables and earlier faults:
 
 - About 75 explaining lists of bl-afp stay paragraphs (p165, p315; bs-budget p319). Counting their numbers would turn footnotes with markers in the margin into tables (bs-budget p340, p358). The report names "steps of their own on amount tables" as the target. (source: report §7.4, `2026-12-18-open-faults.md`)
