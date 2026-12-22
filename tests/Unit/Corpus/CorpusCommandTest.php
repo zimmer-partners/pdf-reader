@@ -471,6 +471,62 @@ final class CorpusCommandTest extends TestCase
         self::assertStringContainsString('Unknown option --cells', $errors);
     }
 
+    public function testLossesMeasuresANamedSnapshotAgainstTheReference(): void
+    {
+        $this->makeSnapshot('one', ['doc' => ['x']]);
+        $store = new CorpusStore($this->directory . '/store');
+        file_put_contents($store->snapshotDirectory('one') . '/doc.words.json', WordScoreTest::json([
+            'listed' => true,
+            'lossWithReasonByPage' => ['3' => ['rotated' => 27]],
+            'lostCountByPage' => [],
+        ]));
+        file_put_contents($this->directory . '/reference.tsv', "# header\ndoc\t3\tdiagram\t27\t0\tlabels\ndoc\t4\tform\t0\t0\tread\nother\t1\tform\t0\t0\tno file\n");
+
+        [$status, $output] = $this->runCommand(['losses', 'one', '--losses', $this->directory . '/reference.tsv']);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('summary: pages right: 2/2; form 1/1, diagram 1/1; not measured: 1 (other 1)', $output);
+    }
+
+    public function testLossesTakesTheReferenceBesideTheManifestByDefault(): void
+    {
+        $this->makeSnapshot('one', ['doc' => ['x']]);
+        $store = new CorpusStore($this->directory . '/store');
+        file_put_contents($store->snapshotDirectory('one') . '/doc.words.json', WordScoreTest::json(['listed' => true, 'lossWithReasonByPage' => [], 'lostCountByPage' => []]));
+        file_put_contents($this->directory . '/losses.tsv', "doc\t1\tform\t0\t0\tread\n");
+
+        [$status, $output] = $this->runCommand(['losses', 'one']);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('summary: pages right: 1/1; form 1/1', $output);
+    }
+
+    public function testLossesWithoutAReferenceFileIsABadCall(): void
+    {
+        $this->makeSnapshot('one', ['doc' => ['x']]);
+
+        [$status, , $errors] = $this->runCommand(['losses', 'one']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('the reference of losses cannot be read at', $errors);
+    }
+
+    public function testLossesTakesAtMostOneSnapshot(): void
+    {
+        [$status, , $errors] = $this->runCommand(['losses', 'one', 'two']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('Name at most one snapshot: "losses [A]".', $errors);
+    }
+
+    public function testOnlyLossesKnowsTheLossesOption(): void
+    {
+        [$status, , $errors] = $this->runCommand(['diff', 'a', 'a', '--losses', 'tests/Corpus/losses.tsv']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('Unknown option --losses', $errors);
+    }
+
     public function testPagesWithoutPageFilesIsABadCall(): void
     {
         $this->makeSnapshot('one', ['doc' => ['x']]);

@@ -15,6 +15,7 @@ Only the addresses are in the repository. The PDFs and the recordings lie in `va
 php bin/corpus fetch --corpus general --max-pages 1000   # load and record every document (once)
 php bin/corpus run --corpus general [BASE [HEAD]]        # structure two git states and compare them
 php bin/corpus words --corpus general                    # the word measure of the last run
+php bin/corpus losses --corpus general                   # the reference pages of losses of the last run (tests/Corpus/general/losses.tsv)
 ```
 
 `--corpus general` is short for `--manifest tests/Corpus/general/manifest.tsv --store var/corpus-general`.

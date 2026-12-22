@@ -45,6 +45,10 @@ use PdfReader\Poppler\ProcessRunner;
  *                                                of text cell tables (default: tests/Corpus/textcells.tsv; head of the last
  *                                                run): per page the rows and columns of the table and whether every cell starts
  *                                                with the words of the reference; pages that must have no table are checked too
+ *   losses [A] [--losses FILE]                   measure what a snapshot leaves out on the reference pages of losses: per
+ *                                                page the words out with a reason of part 9 (rotated, text of a graphic)
+ *                                                and the words lost without a reason, against the reference (default:
+ *                                                losses.tsv beside the manifest; head of the last run)
  *   words [A [B]] [--document ID]                the word measure of a snapshot (default: head of the last run): per document
  *                                                the words of pdftotext, how many the document lost, removed on purpose, split
  *                                                and holds in surplus, the step that loses most and five suspicious forms, with
@@ -88,12 +92,14 @@ final class CorpusCommand
         'pages' => ['pages'],
         'frames' => ['frames'],
         'cells' => ['cells'],
+        'losses' => ['losses'],
         'diff' => ['accept'],
         'show' => [],
         'tables' => ['tables'],
         'words' => ['document'],
     ];
     private const CATALOGUE_FILE = 'documents.tsv';
+    private const LOSSES_FILE = 'losses.tsv';
 
     /**
      * The recorder factory is a test seam (PdfRecorder is @internal) and not covered by semantic versioning.
@@ -137,6 +143,7 @@ final class CorpusCommand
                 'pages' => $this->measurePages($parsed, $store),
                 'frames' => $this->measureFrames($parsed, $store),
                 'cells' => $this->measureTextCells($parsed, $store),
+                'losses' => $this->measureLosses($parsed, $store),
                 'words' => $this->measureWords($parsed, $store),
                 default => $this->usage(),
             };
@@ -149,7 +156,7 @@ final class CorpusCommand
 
     private function usage(): int
     {
-        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--accept KIND:ID ...] [--profile CLASS] [--bootstrap FILE], diff A B, show ID [A B], tables [A [B]] [--tables DIR], columns [A] [--columns FILE], pages [A] [--pages FILE], frames [A] [--frames FILE], cells [A] [--cells FILE], words [A [B]] [--document ID]. Options: --manifest, --store, --sources, --worker, --project, --corpus NAME.');
+        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--accept KIND:ID ...] [--profile CLASS] [--bootstrap FILE], diff A B, show ID [A B], tables [A [B]] [--tables DIR], columns [A] [--columns FILE], pages [A] [--pages FILE], frames [A] [--frames FILE], cells [A] [--cells FILE], losses [A] [--losses FILE], words [A [B]] [--document ID]. Options: --manifest, --store, --sources, --worker, --project, --corpus NAME.');
 
         return 2;
     }
@@ -486,6 +493,21 @@ final class CorpusCommand
         $directory = $this->snapshotDirectory($store, $names[0]);
 
         $this->say((new FrameMeasureReport())->render((new SnapshotFrameScorer())->scores($directory, $references)));
+
+        return 0;
+    }
+
+    private function measureLosses(ArgumentList $arguments, CorpusStore $store): int
+    {
+        if (count($arguments->words) > 1) {
+            throw new \InvalidArgumentException('Name at most one snapshot: "losses [A]".');
+        }
+
+        $names = $arguments->words === [] ? $this->snapshotNamesOrHeadOfTheLastRun($arguments, $store, $arguments->command) : $arguments->words;
+        $references = LossReferenceSet::fromFile($arguments->option('losses') ?? dirname($this->manifestPath($arguments)) . '/' . self::LOSSES_FILE);
+        $directory = $this->snapshotDirectory($store, $names[0]);
+
+        $this->say((new LossMeasureReport())->render((new SnapshotLossScorer())->scores($directory, $references)));
 
         return 0;
     }
