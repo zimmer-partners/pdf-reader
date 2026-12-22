@@ -465,6 +465,34 @@ final class WordsJsonFormatterTest extends TestCase
         ], $data['removedTextsByPage']);
     }
 
+    public function testTheEntriesOfSeveralStatesStandByPageNumberTogetherAndTheirReasonsInByteOrder(): void
+    {
+        $source = WordBag::fromTexts([2 => 'Rat Strasse', 10 => 'tagt winzig Achse']);
+        $end = WordBag::fromTexts([2 => 'Rat', 10 => 'tagt']);
+
+        $data = $this->decode(WordsJsonFormatter::json('layout', $source, [
+            ['name' => 'reading', 'words' => WordBag::fromTexts([2 => 'Rat', 10 => 'tagt Achse']), 'removed' => [
+                self::entry(10, 'winzig', 'unreadably-small', true),
+                self::entry(2, 'Strasse', 'rotated', true),
+            ]],
+            ['name' => 'VectorFigureStage', 'words' => $end, 'removed' => [self::entry(10, 'Achse', 'text-of-a-graphic', true)]],
+            ['name' => 'end', 'words' => $end],
+        ], []));
+
+        // assertSame on arrays compares the order of the keys, too.
+        self::assertSame([
+            2 => ['rotated' => 1],
+            10 => ['text-of-a-graphic' => 1, 'unreadably-small' => 1],
+        ], $data['lossWithReasonByPage']);
+        self::assertSame([
+            2 => [['reason' => 'rotated', 'isLoss' => true, 'text' => 'Strasse']],
+            10 => [
+                ['reason' => 'unreadably-small', 'isLoss' => true, 'text' => 'winzig'],
+                ['reason' => 'text-of-a-graphic', 'isLoss' => true, 'text' => 'Achse'],
+            ],
+        ], $data['removedTextsByPage']);
+    }
+
     public function testAListedDocumentWithoutRemovedTextWritesEmptyObjects(): void
     {
         $words = WordBag::fromTexts([1 => 'Der Rat']);

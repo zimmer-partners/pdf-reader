@@ -47,6 +47,17 @@ final class SnapshotLossScorerTest extends TestCase
         self::assertSame([true, true, true, true, true], array_map(static fn(LossScore $score): bool => $score->isMeasured, $scores));
     }
 
+    public function testAPageWithFewerWordsOutThanExpectedIsWrong(): void
+    {
+        $this->writeWords('doc', ['lossWithReasonByPage' => [], 'lostCountByPage' => []]);
+
+        $scores = (new SnapshotLossScorer())->scores($this->directory, [new LossReference('doc', 3, 'diagram', 27, 0, 'the labels entered the document')]);
+
+        self::assertTrue($scores[0]->isMeasured);
+        self::assertSame(0, $scores[0]->measuredWordsOut);
+        self::assertFalse($scores[0]->isRight);
+    }
+
     public function testADocumentWithoutAWordsFileIsNotMeasured(): void
     {
         $scores = (new SnapshotLossScorer())->scores($this->directory, [new LossReference('doc', 3, 'diagram', 27, 0, '')]);
@@ -60,6 +71,15 @@ final class SnapshotLossScorerTest extends TestCase
     public function testAWordsFileWithoutTheLossPerPageIsNotMeasured(): void
     {
         $this->writeWords('doc', ['lostCountByPage' => []]);
+
+        $scores = (new SnapshotLossScorer())->scores($this->directory, [new LossReference('doc', 3, 'form', 0, 0, '')]);
+
+        self::assertFalse($scores[0]->isMeasured);
+    }
+
+    public function testAWordsFileOfBrokenJsonIsNotMeasured(): void
+    {
+        file_put_contents($this->directory . '/doc.words.json', '{"path": "layout",');
 
         $scores = (new SnapshotLossScorer())->scores($this->directory, [new LossReference('doc', 3, 'form', 0, 0, '')]);
 
