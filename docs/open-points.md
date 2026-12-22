@@ -17,7 +17,6 @@ Rules:
 Content: report §7.1 row 9 (rotated text, text under graphics).
 
 - Reference pages (the former 8c, moved here 2026-12-21 by the owner): before the design, pick and check by hand the reference pages of the kinds of documents this part changes, chosen by the numbers of the word measure. (source: `2026-12-20-general-corpus-and-word-measure-design.md`) decided 2026-12-21
-- Before part 9: write one overview of the master plan (done, current, next, in plain words). Let the owner decide its form first. (source: `2026-12-20-part-8b-handover.md` "State after plan 3", owner's request of 2026-12-21)
 - Prove the cause of "text under graphics" before the design: `ch-sz-stipendium-form` and the magazine page. (source: report §7.1, §9)
 - `gav-personalverleih` (private sample) loses its rotated wage tables on pages 30 to 35 (506 words, 469 of them in rotated pieces). (source: `2026-12-20-part-8a-word-measure.md` finding 1)
 - `ch-sz-stipendium-form` loses 505 words (52.9 %) at `VectorFigureStage`, because the form's text over its boxes is taken as a graphic. This is also part 20's starting number. (source: `2026-12-20-part-8a-word-measure.md` finding 2)
