@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Corpus;
 
 use PdfReader\Corpus\LossReferenceSet;
+use PdfReader\Corpus\Manifest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -94,5 +95,34 @@ final class LossReferenceSetTest extends TestCase
         $this->expectExceptionMessage('the reference of losses cannot be read at');
 
         LossReferenceSet::fromFile($this->file);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, int}>
+     */
+    public static function committedReferences(): iterable
+    {
+        $corpus = __DIR__ . '/../../Corpus';
+
+        yield 'library' => [$corpus . '/losses.tsv', $corpus . '/manifest.tsv', 12];
+        yield 'general' => [$corpus . '/general/losses.tsv', $corpus . '/general/manifest.tsv', 25];
+    }
+
+    #[DataProvider('committedReferences')]
+    public function testACommittedReferenceLoadsAndBelongsToItsManifest(string $file, string $manifestFile, int $leastPages): void
+    {
+        $references = LossReferenceSet::fromFile($file);
+        $manifest = Manifest::fromFile($manifestFile);
+
+        self::assertGreaterThanOrEqual($leastPages, count($references));
+
+        foreach ($references as $reference) {
+            self::assertTrue($manifest->has($reference->documentId), $reference->documentId . ' is not in the manifest');
+        }
+    }
+
+    public function testTheReferenceOfBsDocsLoads(): void
+    {
+        self::assertGreaterThanOrEqual(8, count(LossReferenceSet::fromFile(__DIR__ . '/../../Corpus/losses-bsdocs.tsv')));
     }
 }
