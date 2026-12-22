@@ -122,7 +122,7 @@ A number per step that says on how many reference pages the right text is in the
 ### The measure
 
 - `WordAccount` already counts the loss with a reason per page (`$lostWithReasonByPage`). `WordsJsonFormatter` writes it into the words file as `lossWithReasonByPage` (page, then reason, then count), beside the `lostCountByPage` of the loss without a reason. States without the list of removed text write none.
-- The worker also writes the list of removed text of a document as `<id>.removed.json` (page, reason, whether it is a loss, text), for states that have the list. It is what a person reads when a reference page is checked by hand, and what the reviews of 9B and 9C read.
+- The words file also names the list of removed text per page as `removedTextsByPage` (page, then every entry with its reason, whether it is a loss, and its text), for states that have the list. It is what a person reads when a reference page is checked by hand, and what the reviews of 9B and 9C read.
 
 ### The reference
 
@@ -169,13 +169,13 @@ Words that are present do not show that a turned page is read as a table. Two of
 `bin/corpus losses [A] [--losses FILE]` reads the words files of a snapshot (the last run by default) and the reference, and reports:
 
 - pages right of all pages, in total and per case;
-- for every wrong page: document, page, case, expected and measured words out, measured loss without a reason.
+- a line for every reference page with its case, the expected and the measured words out and the loss without a reason; a wrong page is marked.
 
 It follows the existing commands `frames`, `pages` and `cells`: `LossReference` (a row), `LossReferenceSet` (reads and validates the file: unknown case, page not a number, a row twice), `LossScore`, `SnapshotLossScorer`, `LossMeasureReport`, all `@internal` in `PdfReader\Corpus`. A reference page of a document that the snapshot does not hold or did not measure is reported as not measured, not as wrong. With `--corpus general` and with `--manifest`/`--store` the default reference is the `losses.tsv` beside the manifest; the library corpus takes `tests/Corpus/losses.tsv`.
 
 ### Tests
 
-Unit tests for the reference set (reading, the three refusals), the scorer (right, wrong by words out, wrong by loss without a reason, not measured), the report, and the two new outputs of the worker (the words file with `lossWithReasonByPage`, the removed file; none of both for a state without the list).
+Unit tests for the reference set (reading, the three refusals), the scorer (right, wrong by words out, wrong by loss without a reason, not measured), the report, and the two new keys of the words file (`lossWithReasonByPage`, `removedTextsByPage`; none of both for a state without the list).
 
 ### Proof at the end of 9A
 
@@ -188,6 +188,11 @@ Unit tests for the reference set (reading, the three refusals), the scorer (righ
 - Any change of the reading.
 - A measure of the reading order (an open point of its own in `docs/open-points.md`).
 - A guardrail on the reference pages in `bin/corpus run`: the figures are read at the end of each step, as with frames and cells.
+
+### Changes during the implementation
+
+- The list of removed text stands in the words file (`removedTextsByPage`), not in a file `<id>.removed.json` of its own: the measure reads the states of a document once, and one file per document is enough (decided when the plan was written, 2026-12-22).
+- Plan: `docs/superpowers/plans/2026-12-22-part-9a-reference-pages.md`.
 
 ## Sketch of 9B and 9C
 
