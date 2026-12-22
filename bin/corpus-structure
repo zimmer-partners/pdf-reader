@@ -20,8 +20,9 @@ declare(strict_types=1);
  * A state that cannot be traced stage by stage (its draft or stages cannot be run from outside) gets 'reading' and
  * 'end' only and `stagesTraced` false. When the git state has the list of removed text, the states carry the text the
  * library lists as removed (key 'removed': of the reader in 'reading', of each stage in its step, of the reflower in
- * 'end' on the plain path). An error of the measure costs the numbers of the document, nothing else: its words
- * file names the error (`path` 'failed').
+ * 'end' on the plain path). For such a state the words file also names the loss with a reason and the removed texts per
+ * page (`lossWithReasonByPage`, `removedTextsByPage`). An error of the measure costs the numbers of the document,
+ * nothing else: its words file names the error (`path` 'failed').
  *
  *   php bin/corpus-structure <source root> <corpus directory> <output directory> [--profile CLASS] [--bootstrap FILE]
  *

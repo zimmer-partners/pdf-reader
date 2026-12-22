@@ -124,6 +124,32 @@ final class WordScoreTest extends TestCase
         self::assertNull(WordScore::fromJson('doc', self::json(['steps' => [['name' => 'reading', 'lost' => 1, 'surplus' => 0, 'onPurpose' => 'x']]])));
     }
 
+    public function testReadsTheLossWithAReasonPerPage(): void
+    {
+        $score = WordScore::fromJson('doc', self::json(['listed' => true, 'lossWithReasonByPage' => [
+            '12' => ['text-of-a-graphic' => 2, 'rotated' => 1],
+            '3' => ['rotated' => 5],
+        ]]));
+
+        self::assertNotNull($score);
+        self::assertSame([3 => ['rotated' => 5], 12 => ['rotated' => 1, 'text-of-a-graphic' => 2]], $score->lossWithReasonByPage);
+    }
+
+    public function testAFileWithoutTheLossPerPageHasNone(): void
+    {
+        $score = WordScore::fromJson('doc', self::json(['listed' => true]));
+
+        self::assertNotNull($score);
+        self::assertNull($score->lossWithReasonByPage);
+    }
+
+    public function testAWronglyTypedLossPerPageIsNoScore(): void
+    {
+        self::assertNull(WordScore::fromJson('doc', self::json(['lossWithReasonByPage' => ['3' => 'many']])));
+        self::assertNull(WordScore::fromJson('doc', self::json(['lossWithReasonByPage' => ['three' => ['rotated' => 1]]])));
+        self::assertNull(WordScore::fromJson('doc', self::json(['lossWithReasonByPage' => 'none'])));
+    }
+
     public function testInAListedDocumentTheStagesThatRemovedOnPurposeBeforeTheListCanBeTheWorstStep(): void
     {
         self::assertSame('PageNumberRemover', WordScore::fromJson('doc', self::json(['listed' => true]))?->worstStep());

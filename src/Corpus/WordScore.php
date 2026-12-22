@@ -23,12 +23,13 @@ final readonly class WordScore
      * The constructor takes the numbers as they are, unchecked; `fromJson` (and `failed`) is the interface, which reads
      * and checks a words file.
      *
-     * @param list<array{name: string, lost: int, surplus: int, onPurpose?: int, withReason?: int}> $steps           every state against the one before it (a listed document also names the words of the entries of each step)
-     * @param array<int, int>                                                                       $lostCountByPage page => lost words (not on purpose), every page with a loss
-     * @param array<int, array<array-key, int>>                                                     $lostByPage      page => word => count, the listed pages and words only (a word of digits is an int key: cast it with (string))
-     * @param array<string, array{count: int, places: list<array{page: int, text: string}>}>        $forms           by the name of the form
-     * @param bool                                                                                  $listed          whether the git state lists the text it removes
-     * @param array<string, int>                                                                    $lossWithReason  reason => words lost with that reason, sorted by reason
+     * @param list<array{name: string, lost: int, surplus: int, onPurpose?: int, withReason?: int}> $steps                every state against the one before it (a listed document also names the words of the entries of each step)
+     * @param array<int, int>                                                                       $lostCountByPage      page => lost words (not on purpose), every page with a loss
+     * @param array<int, array<array-key, int>>                                                     $lostByPage           page => word => count, the listed pages and words only (a word of digits is an int key: cast it with (string))
+     * @param array<string, array{count: int, places: list<array{page: int, text: string}>}>        $forms                by the name of the form
+     * @param bool                                                                                  $listed               whether the git state lists the text it removes
+     * @param array<string, int>                                                                    $lossWithReason       reason => words lost with that reason, sorted by reason
+     * @param array<int, array<string, int>>|null                                                   $lossWithReasonByPage page => reason => words lost with that reason, by page number; null when the words file names none (a state without the list, or a snapshot written before the file had it)
      */
     public function __construct(
         public string $id,
@@ -48,6 +49,7 @@ final readonly class WordScore
         public bool $listed = false,
         public array $lossWithReason = [],
         public ?string $error = null,
+        public ?array $lossWithReasonByPage = null,
     ) {}
 
     /** A document whose measure failed with the given error ("RuntimeException: ..."): it has no numbers. */
@@ -82,8 +84,10 @@ final readonly class WordScore
         $forms = self::readForms($data['forms'] ?? null);
         $isListed = $data['listed'] ?? false;
         $lossWithReason = self::readLossWithReason($data['lossWithReason'] ?? []);
+        $hasLossByPage = array_key_exists('lossWithReasonByPage', $data);
+        $lossWithReasonByPage = $hasLossByPage ? self::readLossWithReasonByPage($data['lossWithReasonByPage']) : [];
 
-        if ($numbers === null || $steps === null || $lostCountByPage === null || $lostByPage === null || $forms === null || !is_bool($isListed) || $lossWithReason === null) {
+        if ($numbers === null || $steps === null || $lostCountByPage === null || $lostByPage === null || $forms === null || !is_bool($isListed) || $lossWithReason === null || $lossWithReasonByPage === null) {
             return null;
         }
 
@@ -104,6 +108,7 @@ final readonly class WordScore
             $forms,
             $isListed,
             $lossWithReason,
+            lossWithReasonByPage: $hasLossByPage ? $lossWithReasonByPage : null,
         );
     }
 
@@ -242,6 +247,33 @@ final readonly class WordScore
         }
 
         ksort($read, SORT_STRING);
+
+        return $read;
+    }
+
+    /**
+     * @return array<int, array<string, int>>|null page => reason => words, by page number; null when wrongly typed
+     */
+    private static function readLossWithReasonByPage(mixed $pages): ?array
+    {
+        if (!is_array($pages)) {
+            return null;
+        }
+
+        $read = [];
+
+        foreach ($pages as $page => $counts) {
+            $byReason = self::readLossWithReason($counts);
+
+            // json_decode turns a key of digits into an int; any other key is no page.
+            if (!is_int($page) || $byReason === null) {
+                return null;
+            }
+
+            $read[$page] = $byReason;
+        }
+
+        ksort($read);
 
         return $read;
     }

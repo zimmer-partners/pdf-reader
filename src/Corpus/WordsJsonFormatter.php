@@ -26,6 +26,10 @@ use PdfReader\Completeness\WordBag;
  * For a listed state whose stages could not be traced only the reader's entries are known, so what the stages remove
  * counts as lost.
  *
+ * A listed document also names `lossWithReasonByPage` (page, then reason, then the words lost with that reason on the
+ * page; the pages of a reason add up to its count in `lossWithReason`) and `removedTextsByPage` (page, then every listed
+ * entry of all states with its reason, whether it is a loss, and its text). A state without the list has neither key.
+ *
  * A document without the list (a git state from before it) puts back the words that a stage named in
  * STAGES_THAT_REMOVE_ON_PURPOSE dropped (page numbers, running headers), each on its page of the state before that
  * stage: the fall of `lost` is `onPurpose`, and `lossWithReason` is empty. So a running header that pdftotext glued
@@ -135,6 +139,11 @@ final class WordsJsonFormatter
             'forms' => self::findForms($records),
         ];
 
+        if ($steps->isListed) {
+            $data['lossWithReasonByPage'] = self::lossWithReasonByPage($account->lostWithReasonByPage);
+            $data['removedTextsByPage'] = self::listRemovedTextsByPage($steps->entries);
+        }
+
         return json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) . "\n";
     }
 
@@ -181,6 +190,48 @@ final class WordsJsonFormatter
         ksort($byReason, SORT_STRING);
 
         return $byReason;
+    }
+
+    /**
+     * The words lost with a reason on every page that lost some, by page number and reason, as JSON objects.
+     *
+     * @param array<int, array<string, int>> $lossByPage page => reason => words
+     */
+    private static function lossWithReasonByPage(array $lossByPage): object
+    {
+        $pages = [];
+
+        foreach ($lossByPage as $page => $byReason) {
+            $counted = array_filter($byReason, static fn(int $count): bool => $count > 0);
+
+            if ($counted !== []) {
+                ksort($counted, SORT_STRING);
+                $pages[$page] = (object) $counted;
+            }
+        }
+
+        ksort($pages);
+
+        return (object) $pages;
+    }
+
+    /**
+     * Every listed entry of all states by its page, in the order the states listed them: what a person reads beside the
+     * page to see what was removed there. Not capped (a long report lists a few thousand entries).
+     *
+     * @param list<ListedEntry> $entries
+     */
+    private static function listRemovedTextsByPage(array $entries): object
+    {
+        $pages = [];
+
+        foreach ($entries as $entry) {
+            $pages[$entry['page']][] = ['reason' => $entry['reason'], 'isLoss' => $entry['isLoss'], 'text' => $entry['text']];
+        }
+
+        ksort($pages);
+
+        return (object) $pages;
     }
 
     /**

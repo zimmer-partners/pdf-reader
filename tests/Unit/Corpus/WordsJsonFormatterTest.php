@@ -441,6 +441,53 @@ final class WordsJsonFormatterTest extends TestCase
         self::assertTrue($isTheFirstBagGoneAfterTheThirdStep);
     }
 
+    public function testAListedDocumentNamesItsLossWithAReasonAndItsRemovedTextsPerPage(): void
+    {
+        $source = WordBag::fromTexts([1 => 'Der Rat 7', 2 => 'Strasse tagt quer']);
+        $reading = WordBag::fromTexts([1 => 'Der Rat', 2 => 'tagt']);
+
+        $data = $this->decode(WordsJsonFormatter::json('layout', $source, [
+            ['name' => 'reading', 'words' => $reading, 'removed' => [
+                self::entry(1, '7', 'page-number', false),
+                self::entry(2, 'Strasse', 'rotated', true),
+                self::entry(2, 'quer', 'text-of-a-graphic', true),
+            ]],
+            ['name' => 'end', 'words' => $reading],
+        ], []));
+
+        self::assertSame([2 => ['rotated' => 1, 'text-of-a-graphic' => 1]], $data['lossWithReasonByPage']);
+        self::assertSame([
+            1 => [['reason' => 'page-number', 'isLoss' => false, 'text' => '7']],
+            2 => [
+                ['reason' => 'rotated', 'isLoss' => true, 'text' => 'Strasse'],
+                ['reason' => 'text-of-a-graphic', 'isLoss' => true, 'text' => 'quer'],
+            ],
+        ], $data['removedTextsByPage']);
+    }
+
+    public function testAListedDocumentWithoutRemovedTextWritesEmptyObjects(): void
+    {
+        $words = WordBag::fromTexts([1 => 'Der Rat']);
+
+        $json = WordsJsonFormatter::json('layout', $words, [
+            ['name' => 'reading', 'words' => $words, 'removed' => []],
+            ['name' => 'end', 'words' => $words],
+        ], []);
+
+        self::assertStringContainsString('"lossWithReasonByPage": {}', $json);
+        self::assertStringContainsString('"removedTextsByPage": {}', $json);
+    }
+
+    public function testAStateWithoutTheListNamesNoLossPerPage(): void
+    {
+        $words = WordBag::fromTexts([1 => 'Der Rat']);
+
+        $data = $this->decode(WordsJsonFormatter::json('layout', $words, [['name' => 'end', 'words' => $words]], []));
+
+        self::assertArrayNotHasKey('lossWithReasonByPage', $data);
+        self::assertArrayNotHasKey('removedTextsByPage', $data);
+    }
+
     /** @return array{page: int, text: string, reason: string, isLoss: bool} */
     private static function entry(int $page, string $text, string $reason, bool $isLoss): array
     {
