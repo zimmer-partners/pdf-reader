@@ -6,7 +6,8 @@ namespace PdfReader\Corpus;
 
 /**
  * The result of the measure of losses for one reference page: the words of the page that are out as rotated text or text
- * of a graphic and those lost without a reason, both null when the document of the page was not measured (then it is never right).
+ * of a graphic and those lost without a reason, both null when the document of the page was not measured (then it is
+ * never right).
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */

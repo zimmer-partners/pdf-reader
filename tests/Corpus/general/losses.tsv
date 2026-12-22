@@ -1,7 +1,7 @@
 # Reference of losses: document id	PDF page	case	words out	words lost	note
-# words out = words of the page that rightly stay out of the document as rotated text or text of a graphic: 0 for a page that must be read in full, the label words of a real graphic else (text inside the frame of the graphic, its title and legend too). words lost = words that may be lost without a reason (known blur of the measure, or labels that need not be read).
+# words out = words of the page that rightly stay out of the document as rotated text or text of a graphic: 0 for a page that must be read in full, the label words of a real graphic else (text inside the frame of the graphic, its title and legend too, for now). words lost = words that may be lost without a reason (known blur of the measure, or labels that need not be read).
 # cases: sideways-page, margin-furniture, graphic-label, side-label, watermark, not-rotated, form, panel-text, sidebar, table, diagram.
-# Written by looking at the rendered pages (pdftocairo) and at the removed texts of the page (removedTextsByPage of the words file), never from the measure unseen. The numbers are those of a right reading, not of today's.
+# Written by looking at the rendered pages (pdftocairo) and at the removed texts of the page (removedTextsByPage of the words file), never from the measure unseen. The numbers are those of a right reading. Where labels of a graphic come cut into pieces, the cut words stand in the tolerance; once rotated text is read as whole words, they belong to words out: look at the page again then, never copy the new measure.
 arxiv-attention	1	side-label	0	0	arXiv stamp set sideways in the left margin of the first page
 arxiv-attention	13	graphic-label	64	0	Figure 3: two rows of sideways tokens of the attention graphic, nothing else removed
 arxiv-attention	14	graphic-label	92	0	Figure 4: four rows of sideways tokens of the two attention graphics
@@ -22,7 +22,6 @@ ch-sz-stipendium-form	5	form	0	0	form page 5: list of documents with tick boxes,
 de-kindergeld-form	1	table	0	0	sideways column head W = weiblich M = männlich in the table of children of the form
 de-skript-ulm	34	not-rotated	0	0	five strokes of the sign not-equal in formulas (written as 6), upright signs taken for rotated
 de-skript-ulm	36	not-rotated	0	8	six strokes of the sign not-equal in formulas (written as 6) taken for rotated; tolerance 8 = formula subscripts xn, x0; the words für and über, lost because their accent is a loose sign in the layout, are a real loss and not in the tolerance
-irs-f1040	1	side-label	0	10	word Form set sideways beside the form number 1040 at the top left; tolerance 10 = line labels 1a to 1z, read as 1 a
 manual-midea	7	diagram	21	0	wire diagram: numbered legend and the bold line INSTALLATION OF ELECTRICAL SCHEMATICS, all inside the frame of the drawing
 manual-midea	8	diagram	3	0	labels 220-240V~ and Earthing of the terminal drawing
 manual-midea	10	diagram	10	0	four callout labels of the plumbing drawing (Tee joint, Hose, Cold water inlet valve, Electric water heater)

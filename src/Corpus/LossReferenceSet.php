@@ -8,7 +8,8 @@ namespace PdfReader\Corpus;
  * Loads the reference of losses: a tab separated file with `#` comment lines and one line per page (document id, PDF
  * page, case, words out, words lost, note). "Words out" is how many words of the page rightly stay out of the document
  * as rotated text or text of a graphic (0 for a page that must be read in full, the number of label words for a page
- * with a real graphic); "words lost" is how many may be lost without a reason. A page stands once.
+ * with a real graphic); "words lost" is how many may be lost without a reason (blur of the measure, or labels that
+ * need not be read). A page stands once.
  *
  * The cases: a page set sideways, rotated margin furniture, a rotated label of a graphic, a single rotated label beside
  * the text, a watermark, upright text taken for rotated, a form, body text on a background panel, a sidebar on a tint,

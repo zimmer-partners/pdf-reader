@@ -48,12 +48,14 @@ final class LossReferenceSetTest extends TestCase
     public static function malformedLines(): iterable
     {
         yield 'too few fields' => ["doc\t3\tdiagram\t27\t0\n", 'needs 6 fields'];
+        yield 'a tab in the note' => ["doc\t3\tdiagram\t27\t0\tnote\tmore\n", 'needs 6 fields'];
         yield 'no document id' => ["do c\t3\tdiagram\t27\t0\tnote\n", 'is no document id'];
         yield 'page zero' => ["doc\t0\tdiagram\t27\t0\tnote\n", 'the page must be a whole number above 0'];
         yield 'a page of letters' => ["doc\tx\tdiagram\t27\t0\tnote\n", 'the page must be a whole number above 0'];
         yield 'a page with a letter behind its number' => ["doc\t3a\tdiagram\t27\t0\tnote\n", 'the page must be a whole number above 0'];
         yield 'unknown case' => ["doc\t3\tpicture\t27\t0\tnote\n", '"picture" is no case'];
         yield 'words out no number' => ["doc\t3\tdiagram\tmany\t0\tnote\n", 'the words out must be a whole number'];
+        yield 'words out with a unit' => ["doc\t3\tdiagram\t27x\t0\tnote\n", 'the words out must be a whole number'];
         yield 'words lost negative' => ["doc\t3\tdiagram\t27\t-1\tnote\n", 'the words lost must be a whole number'];
         yield 'a page twice' => ["doc\t3\tdiagram\t27\t0\tnote\ndoc\t3\tform\t0\t0\tnote\n", 'page 3 of "doc" stands twice'];
     }
