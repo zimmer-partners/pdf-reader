@@ -1,6 +1,6 @@
 # Quality improvement roadmap
 
-Stage 2 of the library ("general documents"): parts 8 to 20, which carry out the improvements proposed by the quality review. The table roadmap (parts 1 to 7) is finished with release 4.4.1.
+All parts of the library's plan. Stage 1, the table roadmap (parts 1 to 7, `docs/superpowers/specs/2026-12-04-table-reading-roadmap-design.md`), is finished with release 4.4.1; its parts list their steps instead of improvements of the review. Stage 2 ("general documents") is parts 8 to 20, which carry out the improvements proposed by the quality review.
 
 Sources: the report `docs/session-notes/2026-12-19-quality-review-report.md` (German) with the proposals in §6, the parts in §7.1, the decisions in §7.2 and the technical notes per part in §10. What is still open within a part stands in `docs/open-points.md`. The content of each part is fixed in its own brainstorming.
 
@@ -8,6 +8,13 @@ Sources: the report `docs/session-notes/2026-12-19-quality-review-report.md` (Ge
 
 | Part | Name | Improvements | Needs | Status |
 | --- | --- | --- | --- | --- |
+| 1 | Foundations | - Poppler limits<br>- Table measure | – | done, release 1.1.0 |
+| 2 | Conventions | - Number format<br>- Page words | 1 | done, release 1.2.0 |
+| 3 | Layout analysis | - Column analysis<br>- Column reference | 2 | done, release 1.3.0 |
+| 4 | Page numbers and running headers | - Page numbering<br>- Running headers | 3 | done, release 2.0.0 |
+| 5 | New table detection | - 5a: Text frame<br>- 5b: Synopsis tables<br>- 5c: Numeric tables | 4 | done, releases 3.0.0 and 3.1.0 |
+| 6 | Schema 2.0 | - 6a: Inline spans<br>- 6b: Page marks<br>- 6c: Table semantics<br>- 6d: Custom kinds | 5 | done, release 4.0.0 (4.1.0: reference rules) |
+| 7 | Small and sparse tables | - 7-1: Sparse columns<br>- 7-2: Missing values<br>- 7-3: Fused values<br>- 7-4: Ruled grids | 6 | done, releases 4.2.0 to 4.4.1 |
 | 8 | General corpus and loss check | - F1: Loss measure<br>- 3: Loss report | – | done, release 4.5.0 (8a word measure, 8b list of removed text, scan pages and reading report); the reference pages of 8c moved into parts 9 to 16 |
 | 9 | Nothing is lost | - 1: Rotated text<br>- 2: Covered text | 8 | next |
 | 10 | Characters | - 5: Repaired characters | 8 | open |
@@ -55,7 +62,7 @@ F1 to F3 are the foundation (report §6.1), 1 to 21 the single improvements (rep
 
 ## Count
 
-- Parts: 1 of 13 done (8), 12 open (9 to 20).
+- Parts: 8 of 20 done (1 to 8), 12 open (9 to 20).
 - Improvements: 24 (F1 to F3 and 1 to 21). Done: 2 (F1, 3; the reference pages of F1 are carried by parts 9 to 16). Begun: 4 (F3, 4, 18, 21). Open: 17. Not planned: 1 (17).
 
 ## Rules for every part
