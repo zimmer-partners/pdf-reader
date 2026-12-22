@@ -4,6 +4,8 @@ All parts of the library's plan. Stage 1, the table roadmap (parts 1 to 7, `docs
 
 Sources: the report `docs/session-notes/2026-12-19-quality-review-report.md` (German) with the proposals in §6, the parts in §7.1, the decisions in §7.2 and the technical notes per part in §10. What is still open within a part stands in `docs/open-points.md`. The content of each part is fixed in its own brainstorming.
 
+Units of work from part 9 on are named `<part>-<step>-<sub-step>-<further>`: part as a number, step as a Latin capital letter, sub-step as a Cyrillic lower-case letter (а, б, в, ...), further division as a Latin lower-case letter, for example `9-A-б-c` (rule in `CLAUDE.md`).
+
 ## The parts
 
 | Part | Name | Improvements | Needs | Release | Status |
