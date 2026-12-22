@@ -4,7 +4,7 @@ Alle Teile des Plans der Bibliothek. Stufe 1, die Tabellen-Roadmap (Teile 1 bis 
 
 Quellen: der Bericht `docs/session-notes/2026-12-19-quality-review-report.md` (Deutsch) mit den Vorschlägen in §6, den Teilen in §7.1, den Entscheiden in §7.2 und den technischen Hinweisen pro Teil in §10. Was innerhalb eines Teils noch offen ist, steht in `docs/open-points.md`. Der Inhalt jedes Teils wird in seinem eigenen Brainstorming festgelegt.
 
-Arbeitseinheiten ab Teil 9 heissen `<Teil><Schritt><Unterschritt>-<weitere Zergliederung>`: der Teil als Zahl, der Schritt als lateinischer Grossbuchstabe, der Unterschritt als lateinischer Kleinbuchstabe, die weitere Zergliederung als Name eines griechischen Buchstabens (`alpha`, `beta`, `gamma`, ...) nach einem Bindestrich, zum Beispiel `9Ab-gamma` (Regel in `CLAUDE.md`).
+Arbeitseinheiten ab Teil 9 heissen `<Teil><Schritt><Unterschritt>.<weitere Zergliederung>`: der Teil als Zahl, der Schritt als lateinischer Grossbuchstabe, der Unterschritt als lateinischer Kleinbuchstabe, die weitere Zergliederung als Name eines griechischen Buchstabens (`alpha`, `beta`, `gamma`, ...) nach einem Punkt, zum Beispiel `9Ab.gamma` (Regel in `CLAUDE.md`).
 
 ## Die Teile
 
