@@ -46,7 +46,7 @@ use PdfReader\Poppler\ProcessRunner;
  *                                                run): per page the rows and columns of the table and whether every cell starts
  *                                                with the words of the reference; pages that must have no table are checked too
  *   losses [A] [--losses FILE]                   measure what a snapshot leaves out on the reference pages of losses: per
- *                                                page the words out with a reason of part 9 (rotated, text of a graphic)
+ *                                                page the words out as rotated text or text of a graphic
  *                                                and the words lost without a reason, against the reference (default:
  *                                                losses.tsv beside the manifest; head of the last run)
  *   words [A [B]] [--document ID]                the word measure of a snapshot (default: head of the last run): per document

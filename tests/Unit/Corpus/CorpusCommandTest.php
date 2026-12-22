@@ -501,6 +501,22 @@ final class CorpusCommandTest extends TestCase
         self::assertStringContainsString('summary: pages right: 1/1; form 1/1', $output);
     }
 
+    public function testLossesWithoutANameTakesTheHeadOfTheLastRun(): void
+    {
+        $this->makeSnapshot('base', ['doc' => ['x']]);
+        $this->makeSnapshot('head', ['doc' => ['x']]);
+        $store = new CorpusStore($this->directory . '/store');
+        file_put_contents($store->snapshotDirectory('base') . '/doc.words.json', WordScoreTest::json(['listed' => true, 'lossWithReasonByPage' => ['1' => ['rotated' => 5]], 'lostCountByPage' => []]));
+        file_put_contents($store->snapshotDirectory('head') . '/doc.words.json', WordScoreTest::json(['listed' => true, 'lossWithReasonByPage' => [], 'lostCountByPage' => []]));
+        file_put_contents($this->directory . '/store/last-run.txt', "base\nhead\n");
+        file_put_contents($this->directory . '/losses.tsv', "doc\t1\tform\t0\t0\tread\n");
+
+        [$status, $output] = $this->runCommand(['losses']);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('summary: pages right: 1/1; form 1/1', $output);
+    }
+
     public function testLossesWithoutAReferenceFileIsABadCall(): void
     {
         $this->makeSnapshot('one', ['doc' => ['x']]);

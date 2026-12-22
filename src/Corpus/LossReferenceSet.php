@@ -7,12 +7,12 @@ namespace PdfReader\Corpus;
 /**
  * Loads the reference of losses: a tab separated file with `#` comment lines and one line per page (document id, PDF
  * page, case, words out, words lost, note). "Words out" is how many words of the page rightly stay out of the document
- * with a reason of part 9 (0 for a page that must be read in full, the number of label words for a page with a real
- * graphic); "words lost" is how many may be lost without a reason. A page stands once.
+ * as rotated text or text of a graphic (0 for a page that must be read in full, the number of label words for a page
+ * with a real graphic); "words lost" is how many may be lost without a reason. A page stands once.
  *
  * The cases: a page set sideways, rotated margin furniture, a rotated label of a graphic, a single rotated label beside
  * the text, a watermark, upright text taken for rotated, a form, body text on a background panel, a sidebar on a tint,
- * the labels of a diagram.
+ * a table whose cells were taken for a graphic or whose turned column heads are missing, the labels of a diagram.
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
@@ -20,7 +20,7 @@ final class LossReferenceSet
 {
     public const array CASES = [
         'sideways-page', 'margin-furniture', 'graphic-label', 'side-label', 'watermark',
-        'not-rotated', 'form', 'panel-text', 'sidebar', 'diagram',
+        'not-rotated', 'form', 'panel-text', 'sidebar', 'table', 'diagram',
     ];
 
     private const int FIELDS = 6;

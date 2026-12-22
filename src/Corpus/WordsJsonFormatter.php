@@ -193,22 +193,14 @@ final class WordsJsonFormatter
     }
 
     /**
-     * The words lost with a reason on every page that lost some, by page number and reason, as JSON objects.
+     * The words lost with a reason on every page that lost some, by page and reason, as JSON objects.
      *
-     * @param array<int, array<string, int>> $lossByPage page => reason => words, only counts above 0 (WordAccount)
+     * @param array<int, array<string, int>> $lossByPage page => reason => words, only counts above 0, sorted by page and
+     *                                                   by reason (WordAccount)
      */
     private static function countLossWithReasonByPage(array $lossByPage): object
     {
-        $pages = [];
-
-        foreach ($lossByPage as $page => $byReason) {
-            ksort($byReason, SORT_STRING);
-            $pages[$page] = (object) $byReason;
-        }
-
-        ksort($pages);
-
-        return (object) $pages;
+        return (object) array_map(static fn(array $byReason): object => (object) $byReason, $lossByPage);
     }
 
     /**

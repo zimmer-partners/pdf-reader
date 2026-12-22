@@ -6,8 +6,8 @@ namespace PdfReader\Corpus;
 
 /**
  * Reads the `<id>.words.json` files of a snapshot and scores the reference pages of losses against them. A page is
- * right when the words lost on it with a reason of part 9 are exactly the words that rightly stay out, and it loses
- * no more words without a reason than the reference allows: so a page whose words merely vanish is not right.
+ * right when the words lost on it as rotated text or text of a graphic are exactly the words that rightly stay out, and
+ * it loses no more words without a reason than the reference allows: so a page whose words merely vanish is not right.
  *
  * A page whose document has no readable words file, no numbers, or no loss per page (a state without the list of
  * removed text, a snapshot from before the words file named it) is not measured, never wrong.
@@ -16,7 +16,7 @@ namespace PdfReader\Corpus;
  */
 final class SnapshotLossScorer
 {
-    /** The reasons of the list of removed text that part 9 is about (`RemovalReason`). */
+    /** The reasons of the list of removed text that count as words out (`RemovalReason`). */
     public const array REASONS = ['rotated', 'text-of-a-graphic'];
 
     /**
