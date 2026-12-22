@@ -57,6 +57,6 @@ final class SnapshotLossScorer
         $wordsOut = array_sum(array_map(static fn(string $reason): int => $byReason[$reason] ?? 0, self::REASONS));
         $wordsLost = $words->lostCountByPage[$reference->pdfPage] ?? 0;
 
-        return new LossScore($reference, $wordsOut, $wordsLost, true, $wordsOut === $reference->wordsOut && $wordsLost <= $reference->wordsLost);
+        return LossScore::measured($reference, $wordsOut, $wordsLost, $wordsOut === $reference->wordsOut && $wordsLost <= $reference->wordsLost);
     }
 }

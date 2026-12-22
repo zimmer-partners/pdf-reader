@@ -14,9 +14,9 @@ final class LossMeasureReportTest extends TestCase
     public function testPrintsALinePerPageAndCountsThePagesRightPerCase(): void
     {
         $scores = [
-            new LossScore(new LossReference('doc-a', 30, 'sideways-page', 0, 0, ''), 120, 0, true, false),
-            new LossScore(new LossReference('doc-b', 3, 'diagram', 27, 0, ''), 27, 0, true, true),
-            new LossScore(new LossReference('doc-b', 4, 'diagram', 27, 1, ''), 27, 3, true, false),
+            LossScore::measured(new LossReference('doc-a', 30, 'sideways-page', 0, 0, ''), 120, 0, false),
+            LossScore::measured(new LossReference('doc-b', 3, 'diagram', 27, 0, ''), 27, 0, true),
+            LossScore::measured(new LossReference('doc-b', 4, 'diagram', 27, 1, ''), 27, 3, false),
             LossScore::notMeasured(new LossReference('doc-c', 1, 'form', 0, 0, '')),
         ];
 
@@ -35,7 +35,7 @@ final class LossMeasureReportTest extends TestCase
 
     public function testWithoutPagesNotMeasuredTheSummaryEndsAfterTheCases(): void
     {
-        $scores = [new LossScore(new LossReference('doc', 2, 'form', 0, 0, ''), 0, 0, true, true)];
+        $scores = [LossScore::measured(new LossReference('doc', 2, 'form', 0, 0, ''), 0, 0, true)];
 
         self::assertStringEndsWith("summary: pages right: 1/1; form 1/1\n", (new LossMeasureReport())->render($scores));
     }
@@ -43,8 +43,8 @@ final class LossMeasureReportTest extends TestCase
     public function testTheCasesOfTheSummaryStandInTheirOwnOrderNotInThatOfThePages(): void
     {
         $scores = [
-            new LossScore(new LossReference('doc', 2, 'diagram', 5, 0, ''), 5, 0, true, true),
-            new LossScore(new LossReference('doc', 3, 'sideways-page', 0, 0, ''), 0, 0, true, true),
+            LossScore::measured(new LossReference('doc', 2, 'diagram', 5, 0, ''), 5, 0, true),
+            LossScore::measured(new LossReference('doc', 3, 'sideways-page', 0, 0, ''), 0, 0, true),
         ];
 
         self::assertStringEndsWith("summary: pages right: 2/2; sideways-page 1/1, diagram 1/1\n", (new LossMeasureReport())->render($scores));

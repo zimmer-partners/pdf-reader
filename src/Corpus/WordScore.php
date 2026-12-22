@@ -84,11 +84,19 @@ final readonly class WordScore
         $forms = self::readForms($data['forms'] ?? null);
         $isListed = $data['listed'] ?? false;
         $lossWithReason = self::readLossWithReason($data['lossWithReason'] ?? []);
-        $hasLossByPage = array_key_exists('lossWithReasonByPage', $data);
-        $lossWithReasonByPage = $hasLossByPage ? self::readLossWithReasonByPage($data['lossWithReasonByPage']) : [];
 
-        if ($numbers === null || $steps === null || $lostCountByPage === null || $lostByPage === null || $forms === null || !is_bool($isListed) || $lossWithReason === null || $lossWithReasonByPage === null) {
+        if ($numbers === null || $steps === null || $lostCountByPage === null || $lostByPage === null || $forms === null || !is_bool($isListed) || $lossWithReason === null) {
             return null;
+        }
+
+        $lossWithReasonByPage = null;
+
+        if (array_key_exists('lossWithReasonByPage', $data)) {
+            $lossWithReasonByPage = self::readLossWithReasonByPage($data['lossWithReasonByPage']);
+
+            if ($lossWithReasonByPage === null) {
+                return null;
+            }
         }
 
         return new self(
@@ -108,7 +116,7 @@ final readonly class WordScore
             $forms,
             $isListed,
             $lossWithReason,
-            lossWithReasonByPage: $hasLossByPage ? $lossWithReasonByPage : null,
+            lossWithReasonByPage: $lossWithReasonByPage,
         );
     }
 

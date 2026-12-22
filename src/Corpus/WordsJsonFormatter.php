@@ -140,7 +140,7 @@ final class WordsJsonFormatter
         ];
 
         if ($steps->isListed) {
-            $data['lossWithReasonByPage'] = self::lossWithReasonByPage($account->lostWithReasonByPage);
+            $data['lossWithReasonByPage'] = self::countLossWithReasonByPage($account->lostWithReasonByPage);
             $data['removedTextsByPage'] = self::listRemovedTextsByPage($steps->entries);
         }
 
@@ -195,19 +195,15 @@ final class WordsJsonFormatter
     /**
      * The words lost with a reason on every page that lost some, by page number and reason, as JSON objects.
      *
-     * @param array<int, array<string, int>> $lossByPage page => reason => words
+     * @param array<int, array<string, int>> $lossByPage page => reason => words, only counts above 0 (WordAccount)
      */
-    private static function lossWithReasonByPage(array $lossByPage): object
+    private static function countLossWithReasonByPage(array $lossByPage): object
     {
         $pages = [];
 
         foreach ($lossByPage as $page => $byReason) {
-            $counted = array_filter($byReason, static fn(int $count): bool => $count > 0);
-
-            if ($counted !== []) {
-                ksort($counted, SORT_STRING);
-                $pages[$page] = (object) $counted;
-            }
+            ksort($byReason, SORT_STRING);
+            $pages[$page] = (object) $byReason;
         }
 
         ksort($pages);
