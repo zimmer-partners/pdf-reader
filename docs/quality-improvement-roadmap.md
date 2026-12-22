@@ -1,72 +1,72 @@
-# Quality improvement roadmap
+# Roadmap der Qualitätsverbesserungen
 
-All parts of the library's plan. Stage 1, the table roadmap (parts 1 to 7, `docs/superpowers/specs/2026-12-04-table-reading-roadmap-design.md`), is finished with release 4.4.1; its parts carry no improvements of the review. Stage 2 ("general documents") is parts 8 to 20, which carry out the improvements proposed by the quality review.
+Alle Teile des Plans der Bibliothek. Stufe 1, die Tabellen-Roadmap (Teile 1 bis 7, `docs/superpowers/specs/2026-12-04-table-reading-roadmap-design.md`), ist mit Release 4.4.1 abgeschlossen; ihre Teile bringen keine Verbesserungen der Prüfung. Stufe 2 («Allgemeine Dokumente») sind die Teile 8 bis 20, die die von der Qualitätsprüfung vorgeschlagenen Verbesserungen umsetzen.
 
-Sources: the report `docs/session-notes/2026-12-19-quality-review-report.md` (German) with the proposals in §6, the parts in §7.1, the decisions in §7.2 and the technical notes per part in §10. What is still open within a part stands in `docs/open-points.md`. The content of each part is fixed in its own brainstorming.
+Quellen: der Bericht `docs/session-notes/2026-12-19-quality-review-report.md` (Deutsch) mit den Vorschlägen in §6, den Teilen in §7.1, den Entscheiden in §7.2 und den technischen Hinweisen pro Teil in §10. Was innerhalb eines Teils noch offen ist, steht in `docs/open-points.md`. Der Inhalt jedes Teils wird in seinem eigenen Brainstorming festgelegt.
 
-Units of work from part 9 on are named `<part><step><sub-step>-<further>`: part as a number, step as a Latin capital letter, sub-step as a Latin lower-case letter, further division as a Greek letter name (`alpha`, `beta`, `gamma`, ...) after a hyphen, for example `9Ab-gamma` (rule in `CLAUDE.md`).
+Arbeitseinheiten ab Teil 9 heissen `<Teil><Schritt><Unterschritt>-<weitere Zergliederung>`: der Teil als Zahl, der Schritt als lateinischer Grossbuchstabe, der Unterschritt als lateinischer Kleinbuchstabe, die weitere Zergliederung als Name eines griechischen Buchstabens (`alpha`, `beta`, `gamma`, ...) nach einem Bindestrich, zum Beispiel `9Ab-gamma` (Regel in `CLAUDE.md`).
 
-## The parts
+## Die Teile
 
-| Part | Name | Improvements | Needs | Release | Status |
+| Teil | Name | Verbesserungen | Setzt voraus | Release | Stand |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Foundations | – | – | 1.1.0 | done |
-| 2 | Conventions | – | 1 | 1.2.0 | done |
-| 3 | Layout analysis | – | 2 | 1.3.0 | done |
-| 4 | Page numbers and running headers | – | 3 | 2.0.0 | done |
-| 5 | New table detection | – | 4 | 3.1.0 | done |
-| 6 | Schema 2.0 | – | 5 | 4.0.0 | done |
-| 7 | Small and sparse tables | – | 6 | 4.4.1 | done |
-| 8 | General corpus and loss check | F1, 3 | – | 4.5.0 | done |
-| 9 | Nothing is lost | 1, 2 | 8 | – | ongoing |
-| 10 | Characters | 5 | 8 | – | open |
-| 11 | Measures per page, section and document | F2, 14 | 8 | – | open |
-| 12 | Line-true fallback and tables without rules | F3, 13 | 11 | – | open |
-| 13 | Columns with indents | 19 | 11 | – | open |
-| 14 | Page furniture | 6, 7 | 11 | – | open |
-| 15 | Text flow | 8, 9, 16, 20 | 11 | – | open |
-| 16 | Headings and table of contents | 10, 11 | 11 | – | open |
-| 17 | Scans with OCR | 4 | 8, 12 | – | open |
-| 18 | Sidebars and columns in parts of a page | 12 | 11, 13 | – | open |
-| 19 | Emphasis and program code | 21, 15 | 15 | – | open |
-| 20 | Page kinds, forms, slides, languages | 18 | 11, 12 | – | open |
+| 1 | Grundlagen | – | – | 1.1.0 | fertig |
+| 2 | Konventionen | – | 1 | 1.2.0 | fertig |
+| 3 | Layoutanalyse | – | 2 | 1.3.0 | fertig |
+| 4 | Seitenzahlen und Kopfzeilen | – | 3 | 2.0.0 | fertig |
+| 5 | Neue Tabellenerkennung | – | 4 | 3.1.0 | fertig |
+| 6 | Schema 2.0 | – | 5 | 4.0.0 | fertig |
+| 7 | Kleine und dünn besetzte Tabellen | – | 6 | 4.4.1 | fertig |
+| 8 | Allgemeiner Korpus und Verlustprüfung | F1, 3 | – | 4.5.0 | fertig |
+| 9 | Nichts geht verloren | 1, 2 | 8 | – | läuft |
+| 10 | Zeichen | 5 | 8 | – | offen |
+| 11 | Messwerte pro Seite, Abschnitt und Dokument | F2, 14 | 8 | – | offen |
+| 12 | Zeilentreuer Rückfall und Tabellen ohne Linien | F3, 13 | 11 | – | offen |
+| 13 | Spalten mit Einzügen | 19 | 11 | – | offen |
+| 14 | Seitenmobiliar | 6, 7 | 11 | – | offen |
+| 15 | Textfluss | 8, 9, 16, 20 | 11 | – | offen |
+| 16 | Überschriften und Inhaltsverzeichnis | 10, 11 | 11 | – | offen |
+| 17 | Scans mit Texterkennung | 4 | 8, 12 | – | offen |
+| 18 | Seitenleisten und Spalten in Teilbereichen | 12 | 11, 13 | – | offen |
+| 19 | Hervorhebungen und Programmcode | 21, 15 | 15 | – | offen |
+| 20 | Seitenarten, Formulare, Folien, Sprachen | 18 | 11, 12 | – | offen |
 
-## The improvements
+## Die Verbesserungen
 
-F1 to F3 are the foundation (report §6.1), 1 to 21 the single improvements (report §6.2). "Version" is the release that brought the improvement, or its first piece where it is still ongoing.
+F1 bis F3 sind das Fundament (Bericht §6.1), 1 bis 21 die Einzelverbesserungen (Bericht §6.2). «Version» ist das Release, das die Verbesserung brachte, oder ihr erstes Stück, wo sie noch läuft.
 
-| No. | Improvement | Part | Version | Status |
+| Nr. | Verbesserung | Teil | Version | Stand |
 | --- | --- | --- | --- | --- |
-| F1 | Second corpus "general" with its own measure (lost words, suspicious forms; the reference pages are carried by parts 9 to 16) | 8 | 4.5.0 | done |
-| F2 | Measures per page, section and document | 11 | – | open |
-| F3 | Safety net: report the loss (part 8), line-true output where a structure is uncertain (part 12) | 8, 12 | 4.5.0 | ongoing |
-| 1 | Read rotated text instead of dropping it, watermarks excepted | 9 | – | ongoing |
-| 2 | A detected graphic swallows no running text | 9 | – | ongoing |
-| 3 | Report the fallback and the losses | 8 | 4.5.0 | done |
-| 4 | Read scans with OCR: invisible text, heights from line geometry, words into lines, "holds text" per page, a line-true plain path (scan pages get the plain text since part 8) | 17 | 4.5.0 | ongoing |
-| 5 | Repair characters: accents, ligatures, overlapping bold text, raised numbers, letter spacing, soft hyphens, symbol fonts | 10 | – | open |
-| 6 | Running headers and footers with text beside a changing number, page numbers over three digits, short documents, title block on page 1 | 14 | – | open |
-| 7 | Margin and line numbers as a column of their own | 14 | – | open |
-| 8 | Hyphenation without a word list | 15 | – | open |
-| 9 | More list markers, found by repetition at the same indent | 15 | – | open |
-| 10 | Headings: levels from number and type size, "Art. N" with its title, no sentence or amount as heading, colour, centring, underline, document title | 16 | – | open |
-| 11 | Table of contents recognised by its form | 16 | – | open |
-| 12 | Sidebars and blocks side by side: columns for parts of a page | 18 | – | open |
-| 13 | Tables without rules: leader dots as a column gap, else line-true | 12 | – | open |
-| 14 | Number format measured on the document (decimal comma or point) | 11 | – | open |
-| 15 | Program code and monospaced text keep lines and indents | 19 | – | open |
-| 16 | Raised paragraph numbers are no footnote markers | 15 | – | open |
-| 17 | Right-to-left scripts in logical order (not planned: other scripts are out of scope) | – | – | open |
-| 18 | Output texts in the language of the document, or neutral (`Labels` since 4.4.0) | 20 | 4.4.0 | ongoing |
-| 19 | Two columns with indents split at the white gutter; footnotes per column | 13 | – | open |
-| 20 | Footnote markers "(¹)" and "1)", found by marker and note matching | 15 | – | open |
-| 21 | Bold and italic in running text (in table cells since 4.0.0) | 19 | 4.0.0 | ongoing |
+| F1 | Zweiter Korpus «Allgemein» mit eigener Messlatte (verlorene Wörter, verdächtige Formen; die Referenzseiten tragen die Teile 9 bis 16) | 8 | 4.5.0 | fertig |
+| F2 | Messwerte pro Seite, Abschnitt und Dokument | 11 | – | offen |
+| F3 | Sicherheitsnetz: Verlust melden (Teil 8), zeilentreue Ausgabe, wo eine Struktur unsicher ist (Teil 12) | 8, 12 | 4.5.0 | läuft |
+| 1 | Gedrehten Text lesen statt wegwerfen, Wasserzeichen ausgenommen | 9 | – | läuft |
+| 2 | Eine erkannte Grafik verschluckt keinen Fliesstext | 9 | – | läuft |
+| 3 | Rückfall und Verluste melden | 8 | 4.5.0 | fertig |
+| 4 | Scans mit Texterkennung lesen: unsichtbarer Text, Höhen aus der Zeilengeometrie, Wörter zu Zeilen, «enthält Text» pro Seite, ein zeilentreuer einfacher Textweg (Scan-Seiten bekommen seit Teil 8 den einfachen Text) | 17 | 4.5.0 | läuft |
+| 5 | Zeichen reparieren: Akzente, Ligaturen, überlappender fetter Text, hochgestellte Zahlen, gesperrte Schrift, weiche Trennstriche, Symbolschriften | 10 | – | offen |
+| 6 | Kopf- und Fusszeilen mit Text neben wechselnder Zahl, Seitenzahlen über drei Stellen, kurze Dokumente, Titelblock auf Seite 1 | 14 | – | offen |
+| 7 | Rand- und Zeilennummern als eigene Spalte | 14 | – | offen |
+| 8 | Silbentrennung ohne Wortliste | 15 | – | offen |
+| 9 | Mehr Listenzeichen, erkannt über die Wiederholung am gleichen Einzug | 15 | – | offen |
+| 10 | Überschriften: Ebenen aus Nummer und Schriftstufe, «Art. N» mit seinem Titel, kein Satz und kein Betrag als Überschrift, Farbe, Zentrierung, Unterstreichung, Dokumenttitel | 16 | – | offen |
+| 11 | Inhaltsverzeichnis an seiner Form erkannt | 16 | – | offen |
+| 12 | Seitenleisten und Blöcke nebeneinander: Spalten für Teilbereiche einer Seite | 18 | – | offen |
+| 13 | Tabellen ohne Linien: Führungspunkte als Spaltenlücke, sonst zeilentreu | 12 | – | offen |
+| 14 | Zahlenformat am Dokument gemessen (Dezimalkomma oder -punkt) | 11 | – | offen |
+| 15 | Programmcode und Schrift fester Breite behalten Zeilen und Einrückung | 19 | – | offen |
+| 16 | Hochgestellte Absatznummern sind keine Fussnotenzeichen | 15 | – | offen |
+| 17 | Schrift von rechts nach links in logischer Reihenfolge (nicht geplant: andere Schriften gehören nicht dazu) | – | – | offen |
+| 18 | Ausgabetexte in der Sprache des Dokuments oder neutral (`Labels` seit 4.4.0) | 20 | 4.4.0 | läuft |
+| 19 | Zwei Spalten mit Einzügen an der weissen Gasse trennen; Fussnoten pro Spalte | 13 | – | offen |
+| 20 | Fussnotenzeichen «(¹)» und «1)», erkannt über die Entsprechung von Zeichen und Note | 15 | – | offen |
+| 21 | Fett und kursiv im Fliesstext (in Tabellenzellen seit 4.0.0) | 19 | 4.0.0 | läuft |
 
-## Count
+## Zählung
 
-- Parts: 8 of 20 done (1 to 8), 1 ongoing (9), 11 open (10 to 20).
-- Improvements: 24 (F1 to F3 and 1 to 21). Done: 2 (F1, 3). Ongoing: 6 (F3, 1, 2, 4, 18, 21). Open: 16, of which 17 is not planned.
+- Teile: 8 von 20 fertig (1 bis 8), 1 läuft (9), 11 offen (10 bis 20).
+- Verbesserungen: 24 (F1 bis F3 und 1 bis 21). Fertig: 2 (F1, 3). Laufend: 6 (F3, 1, 2, 4, 18, 21). Offen: 16, davon ist 17 nicht geplant.
 
-## Rules for every part
+## Regeln für jeden Teil
 
-Report §7.3: measure first on the general corpus, prove a suspected cause before the design, new thresholds relative to the measures of part 11, no new German words in the code, correctness is the measure, breaking changes are collected for 5.0.0, the corpus comparison runs on the host with poppler 20.11 before every release.
+Bericht §7.3: zuerst am allgemeinen Korpus messen, eine vermutete Ursache vor dem Entwurf nachweisen, neue Schwellenwerte relativ zu den Messwerten aus Teil 11, keine neuen deutschen Wörter im Code, Richtigkeit ist das Mass, brechende Änderungen werden für 5.0.0 gesammelt, vor jedem Release läuft der Korpusvergleich auf dem Host mit poppler 20.11.
