@@ -3,7 +3,7 @@
 ## Where we stand
 
 - Part 9 is designed: `docs/superpowers/specs/2026-12-22-part-9-nothing-is-lost-design.md` (agreed with the owner on 2026-12-22). It holds the decisions per case, what was measured, the two proved causes of the text under graphics, the split into the steps `9A`, `9Ba`, `9Bb`, `9Bc`, `9Ca`, `9Cb`, the design of `9A` and a sketch of the later steps.
-- The plan of `9A` is written: `docs/superpowers/plans/2026-12-22-part-9a-reference-pages.md` (nine tasks). Nothing of it is built; no branch exists yet.
+- The plan of `9A` is written: `docs/superpowers/plans/2026-12-22-part-9a-reference-pages.md` (nine sub-steps, `9Aa` to `9Ai`). Nothing of it is built; no branch exists yet.
 - Nothing in the library changed in the brainstorming. Profile 34 and `CacheKey::FORMAT_VERSION` 41 as in 4.5.0.
 
 ## Decisions to keep in mind
@@ -16,10 +16,10 @@
 
 ## What the brainstorming did not do
 
-- The store of bs-docs was not measured for part 9 (rotated text, text of a graphic). Task 6 of the plan runs it, task 7 picks its reference pages.
-- No document with a watermark is in the corpora (task 7, step 4, looks for one).
-- The throwaway scripts of the measure (rotated fragments per page from `layout.xml`; the graphic regions of a page with the lines they take) were not kept. The spec holds their findings; the words file gets `removedTextsByPage` in task 1, which replaces the second one for the hand check.
+- The store of bs-docs was not measured for part 9 (rotated text, text of a graphic). `9Af` of the plan runs it, `9Ag` picks its reference pages.
+- No document with a watermark is in the corpora (`9Ag-delta` looks for one).
+- The throwaway scripts of the measure (rotated fragments per page from `layout.xml`; the graphic regions of a page with the lines they take) were not kept. The spec holds their findings; the words file gets `removedTextsByPage` in `9Aa`, which replaces the second one for the hand check.
 
 ## Next step
 
-Execute the plan of `9A` with `superpowers:subagent-driven-development`: branch `feature/loss-reference-pages`, tasks 1 to 5 by subagents (`opus`, `medium`), the check of the reference pages (task 7) and the reviews by `fable`, `high`. Name the unit `9A` in every message to the owner. At the end: the result into the plan, the session note, `docs/open-points.md` and `CLAUDE.md`, then the handover for `9Ba`.
+Execute the plan of `9A` with `superpowers:subagent-driven-development`: branch `feature/loss-reference-pages`, `9Aa` to `9Ae` by subagents (`opus`, `medium`), the check of the reference pages (`9Ag`) and the reviews by `fable`, `high`. Name the unit by its full name (`9Aa`, `9Ag-delta`) in every message to the owner. At the end: the result into the plan, the session note, `docs/open-points.md` and `CLAUDE.md`, then the handover for `9Ba`.
