@@ -16,9 +16,14 @@ Rules:
 
 Content: report §7.1 row 9 (rotated text, text under graphics). Decisions, split into steps (`9A`, `9Ba` to `9Bc`, `9Ca`, `9Cb`) and the design of `9A`: `docs/superpowers/specs/2026-12-22-part-9-nothing-is-lost-design.md`.
 
-- `9A`: reference pages (the former 8c, moved here 2026-12-21 by the owner): about 60 pages of the cases this part changes, checked by hand, with the measure per page and the command `bin/corpus losses`; the cases and the pages are listed in the spec. (source: `2026-12-22-part-9-nothing-is-lost-design.md`)
-- `9A`: the store of bs-docs is not yet measured for this part (rotated text, text of a graphic); its reference pages are chosen after that. (source: `2026-12-22-part-9-nothing-is-lost-design.md`)
-- `9A`: no document with a watermark is in the corpora; look for a public one. (source: `2026-12-22-part-9-nothing-is-lost-design.md`)
+- Starting figures of `bin/corpus losses` (2026-12-22): 34 of 80 reference pages right; sideways pages 0/6, margin furniture 0/8, side labels 0/5, not rotated 2/6, forms 1/5, panel text 0/5, sidebar 0/1, tables 0/9, labels of graphics 11/11, diagrams 20/24; reference tables of the sideways pages 0/2. (source: `2026-12-22-part-9a-reference-pages.md`)
+- `9Ba`: seven reference rows carry labels cut into pieces in their tolerance (bl-afp p18, p20, bs-budget p32, zp-lebenslauf p3, arxiv-resnet p1, 26.0939.01 p17, p18). When rotated text is read as whole words, look at the pages again and rewrite the rows, never from the new measure. (source: `2026-12-22-part-9a-reference-pages.md`)
+- `9Bb`: the text layer of `gav-personalverleih` pp. 31, 33 and 35 also holds the table of the facing page outside the page edge; it must not be read. (source: `2026-12-22-part-9a-reference-pages.md`)
+- `9Bc`: turned column heads of a table beside upright rows (bl-afp p137, de-kindergeld-form p1, 26.1326.01 pp. 18 and 21) and turned row heads (25.0711.01 p17) are not in the sketch of the step. (source: `2026-12-22-part-9a-reference-pages.md`)
+- `9Bc`: no document with a watermark is in the corpora (four IRS drafts looked at, none slanted; candidates left: the manual of the LaTeX package draftwatermark, FAA drafts); until one is found, the case rests on a unit test. (source: `2026-12-22-part-9a-reference-pages.md`)
+- `9Ba` to `9Bc`: the measure of losses counts text that is wrongly "removed rightly" as read, and does not see garbage that enters the text (icon names of `awesome-coverletter`); such cases need unit tests and a look at the page, or the scorer must also bound the rightful entries. (source: `2026-12-22-part-9a-reference-pages.md`)
+- `9C`: `VectorFigureStage` takes the cells of tables with tinted rows, colour boxes or data bars (gr-23.5237.03-synopse p24, 24.1391.01 p8, 24.1692.01 p45, 26.1326.01 pp. 18 and 21, bs-budget p23). (source: `2026-12-22-part-9a-reference-pages.md`)
+- `9Cb`: only one page of the corpora loses the text of a sidebar on a tint (newsletter-nhcf p3), so the rule rests on one page; look for more before the design. (source: `2026-12-22-part-9a-reference-pages.md`)
 - `gav-personalverleih` (private sample) loses its rotated wage tables on pages 30 to 35 (506 words, 469 of them in rotated pieces). (source: `2026-12-20-part-8a-word-measure.md` finding 1)
 - `ch-sz-stipendium-form` loses 505 words (52.9 %) at `VectorFigureStage`, because the form's text over its boxes is taken as a graphic. This is also part 20's starting number. (source: `2026-12-20-part-8a-word-measure.md` finding 2)
 - `newsletter-nhcf` p5: a full page of text over a photo is taken as a graphic (748 words). (source: `2026-12-20-part-8a-word-measure.md`)
@@ -161,6 +166,9 @@ Reading report and list of removed text:
 Word measure:
 
 - Hand-checked reference pages for each kind of document (8c) are not made. See part 9, "before part 9". (source: `2026-12-20-general-corpus-and-word-measure-design.md`)
+- The page of a loss with a reason can be a neighbour of the page of its entry (30 pairs of page and reason in the four snapshots), so a change on one page can move the count of the next in `bin/corpus losses`. (source: `2026-12-22-part-9a-reference-pages.md`)
+- `bin/corpus losses` counts a row 0/0 on a page the document does not have as right; the words file does not name the number of pages. (source: `2026-12-22-part-9a-reference-pages.md`)
+- Six measure reports each have their own copy of `alignedLines`, and the `*ReferenceSet` classes and the `measure...` methods of `CorpusCommand` share a copied skeleton (rule A7). (source: `2026-12-22-part-9a-reference-pages.md`)
 - No measure checks reading order, so interleaved columns count as found. "Part 9 or 8c" was suggested and is not decided. (source: `2026-12-20-part-8a-word-measure.md` "Known blur", `2026-12-20-loss-report-design.md` "Not part of 8b")
 - Where pdftotext cuts a word differently (line ends, formulas, spaced headings), the word shows as lost with a surplus beside it. (source: `2026-12-20-part-8a-word-measure.md` "Known blur")
 - A surplus of a word can hide a loss of the same word elsewhere in the document. (source: `2026-12-20-part-8a-word-measure.md` "Known blur")

@@ -193,6 +193,12 @@ Unit tests for the reference set (reading, the three refusals), the scorer (righ
 
 - The list of removed text stands in the words file (`removedTextsByPage`), not in a file `<id>.removed.json` of its own: the measure reads the states of a document once, and one file per document is enough (decided when the plan was written, 2026-12-22).
 - Plan: `docs/superpowers/plans/2026-12-22-part-9a-reference-pages.md`.
+- An eleventh case `table`: a table whose cells a graphic took, or whose turned column heads are missing. It must be read (words out 0). Nine pages show it.
+- Words out of a watermark is 0, not its words: it is removed rightly, so it is no loss with a reason (the plan said otherwise).
+- Text inside the drawn frame of a graphic, its title and legend too, counts as words out for now; text outside the frame must be read. Part 18 decides about it.
+- "Words lost" also allows labels of a graphic that need not be read (cut into pieces by pdftohtml).
+- 80 pages instead of about 60. Against the list "The pages": bl-afp p137 is no Gantt chart but two ruled tables (`table`); newsletter-nhcf pp. 4, 7 and 8 lose text on photographs (`panel-text`), only p3 a sidebar; `irs-f1040` p1 and `ch-hochdorf-hy23` have no row (the loss of the first is counted on page 2, the second has no rotated entry any more).
+- No watermark document was found; the case rests on a unit test in 9Bc.
 
 ## Sketch of 9B and 9C
 

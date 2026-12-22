@@ -56,7 +56,7 @@ The four corpora and their options, used in `9Af` to `9Ai`:
 - Modify: `bin/corpus-structure` (docblock only, the paragraph on `<id>.words.json`)
 - Test: `tests/Unit/Corpus/WordsJsonFormatterTest.php`, `tests/Unit/Corpus/WordScoreTest.php`
 
-- [ ] **9Aa.alpha: write the failing tests of the formatter**
+- [x] **9Aa.alpha: write the failing tests of the formatter**
 
 Add to `WordsJsonFormatterTest` (it has the helpers `entry()` and `decode()`):
 
@@ -109,12 +109,12 @@ Add to `WordsJsonFormatterTest` (it has the helpers `entry()` and `decode()`):
     }
 ```
 
-- [ ] **9Aa.beta: run them and see them fail**
+- [x] **9Aa.beta: run them and see them fail**
 
 Run: `vendor/bin/phpunit tests/Unit/Corpus/WordsJsonFormatterTest.php --filter 'PerPage|EmptyObjects'`
 Expected: 3 tests, the first two fail with "Undefined array key" or a failed string assertion; the third passes already (it pins that an unlisted state stays as it is).
 
-- [ ] **9Aa.gamma: implement in `WordsJsonFormatter`**
+- [x] **9Aa.gamma: implement in `WordsJsonFormatter`**
 
 In `json()`, after the `$data = [...]` array and before the `return`:
 
@@ -175,12 +175,12 @@ Add to the class docblock, after the paragraph that explains `lossWithReason`: "
 
 Add one sentence to the paragraph on `<id>.words.json` in the docblock of `bin/corpus-structure`: "For such a state the words file also names the loss with a reason and the removed texts per page (`lossWithReasonByPage`, `removedTextsByPage`)."
 
-- [ ] **9Aa.delta: run the formatter tests**
+- [x] **9Aa.delta: run the formatter tests**
 
 Run: `vendor/bin/phpunit tests/Unit/Corpus/WordsJsonFormatterTest.php`
 Expected: all pass.
 
-- [ ] **9Aa.epsilon: write the failing tests of `WordScore`**
+- [x] **9Aa.epsilon: write the failing tests of `WordScore`**
 
 Add to `WordScoreTest` (its `json()` takes changes of the default file):
 
@@ -215,7 +215,7 @@ Add to `WordScoreTest` (its `json()` takes changes of the default file):
 Run: `vendor/bin/phpunit tests/Unit/Corpus/WordScoreTest.php --filter LossPerPage`
 Expected: FAIL ("Undefined property" and a score where null is expected).
 
-- [ ] **9Aa.zeta: implement in `WordScore`**
+- [x] **9Aa.zeta: implement in `WordScore`**
 
 Constructor: add as the last parameter, after `$error` (so that no positional caller moves):
 
@@ -265,12 +265,12 @@ New private method:
     }
 ```
 
-- [ ] **9Aa.eta: run the tests and the check**
+- [x] **9Aa.eta: run the tests and the check**
 
 Run: `vendor/bin/phpunit tests/Unit/Corpus` then `composer check`
 Expected: all pass, check green.
 
-- [ ] **9Aa.theta: commit**
+- [x] **9Aa.theta: commit**
 
 ```bash
 git add src/Corpus/WordsJsonFormatter.php src/Corpus/WordScore.php bin/corpus-structure tests/Unit/Corpus/WordsJsonFormatterTest.php tests/Unit/Corpus/WordScoreTest.php
@@ -287,7 +287,7 @@ git commit -m "Feat: name the loss with a reason and the removed text per page i
 
 A reference file is tab separated with `#` comment lines and one line per page: document id, PDF page, case, words out, words lost, note.
 
-- [ ] **9Ab.alpha: write the failing test**
+- [x] **9Ab.alpha: write the failing test**
 
 Create `tests/Unit/Corpus/LossReferenceSetTest.php`:
 
@@ -370,12 +370,12 @@ final class LossReferenceSetTest extends TestCase
 }
 ```
 
-- [ ] **9Ab.beta: run it and see it fail**
+- [x] **9Ab.beta: run it and see it fail**
 
 Run: `vendor/bin/phpunit tests/Unit/Corpus/LossReferenceSetTest.php`
 Expected: FAIL, class `PdfReader\Corpus\LossReferenceSet` not found.
 
-- [ ] **9Ab.gamma: implement**
+- [x] **9Ab.gamma: implement**
 
 Create `src/Corpus/LossReference.php`:
 
@@ -522,12 +522,12 @@ final class LossReferenceSet
 }
 ```
 
-- [ ] **9Ab.delta: run the test and the check**
+- [x] **9Ab.delta: run the test and the check**
 
 Run: `vendor/bin/phpunit tests/Unit/Corpus/LossReferenceSetTest.php` then `composer check`
 Expected: PASS (9 tests), check green. `tests/Unit/PublicApiTest.php` passes because both classes are `@internal`.
 
-- [ ] **9Ab.epsilon: commit**
+- [x] **9Ab.epsilon: commit**
 
 ```bash
 git add src/Corpus/LossReference.php src/Corpus/LossReferenceSet.php tests/Unit/Corpus/LossReferenceSetTest.php
@@ -544,7 +544,7 @@ git commit -m "Feat: read the reference of losses per page"
 
 A page is right when the words lost on it with the reasons `rotated` and `text-of-a-graphic` equal "words out" and the words lost without a reason are at most "words lost". A page is not measured (neither right nor wrong) when its document has no readable words file, no numbers (no text, failed measure), or no loss per page (a state without the list of removed text, or a snapshot written before `9Aa`).
 
-- [ ] **9Ac.alpha: write the failing test**
+- [x] **9Ac.alpha: write the failing test**
 
 Create `tests/Unit/Corpus/SnapshotLossScorerTest.php`:
 
@@ -635,12 +635,12 @@ final class SnapshotLossScorerTest extends TestCase
 }
 ```
 
-- [ ] **9Ac.beta: run it and see it fail**
+- [x] **9Ac.beta: run it and see it fail**
 
 Run: `vendor/bin/phpunit tests/Unit/Corpus/SnapshotLossScorerTest.php`
 Expected: FAIL, class `PdfReader\Corpus\SnapshotLossScorer` not found.
 
-- [ ] **9Ac.gamma: implement**
+- [x] **9Ac.gamma: implement**
 
 Create `src/Corpus/LossScore.php`:
 
@@ -741,12 +741,12 @@ final class SnapshotLossScorer
 }
 ```
 
-- [ ] **9Ac.delta: run the test and the check**
+- [x] **9Ac.delta: run the test and the check**
 
 Run: `vendor/bin/phpunit tests/Unit/Corpus/SnapshotLossScorerTest.php` then `composer check`
 Expected: PASS (4 tests), check green.
 
-- [ ] **9Ac.epsilon: commit**
+- [x] **9Ac.epsilon: commit**
 
 ```bash
 git add src/Corpus/LossScore.php src/Corpus/SnapshotLossScorer.php tests/Unit/Corpus/SnapshotLossScorerTest.php
@@ -763,7 +763,7 @@ git commit -m "Feat: score the reference pages of losses against a snapshot"
 
 The report prints a line per reference page (a wrong page is marked ` *`, a page not measured says so) and a summary: pages right of the measured pages, the same per case in the order of `LossReferenceSet::CASES` (only cases that have pages), and the pages not measured.
 
-- [ ] **9Ad.alpha: write the failing test**
+- [x] **9Ad.alpha: write the failing test**
 
 Create `tests/Unit/Corpus/LossMeasureReportTest.php`:
 
@@ -817,12 +817,12 @@ final class LossMeasureReportTest extends TestCase
 }
 ```
 
-- [ ] **9Ad.beta: run it and see it fail**
+- [x] **9Ad.beta: run it and see it fail**
 
 Run: `vendor/bin/phpunit tests/Unit/Corpus/LossMeasureReportTest.php`
 Expected: FAIL, class `PdfReader\Corpus\LossMeasureReport` not found.
 
-- [ ] **9Ad.gamma: implement**
+- [x] **9Ad.gamma: implement**
 
 Create `src/Corpus/LossMeasureReport.php`:
 
@@ -950,12 +950,12 @@ final class LossMeasureReport
 
 `alignedLines` is the same as in `FrameMeasureReport`, `PageMeasureReport` and the other reports of the tool, each of which has its own copy. Keep the copy; do not refactor the other reports in this plan.
 
-- [ ] **9Ad.delta: run the test and the check**
+- [x] **9Ad.delta: run the test and the check**
 
 Run: `vendor/bin/phpunit tests/Unit/Corpus/LossMeasureReportTest.php` then `composer check`
 Expected: PASS (3 tests), check green. If the first test fails only in column widths, the expected text of the test is what counts: the columns are padded to the widest cell, two spaces apart, the last column is not padded.
 
-- [ ] **9Ad.epsilon: commit**
+- [x] **9Ad.epsilon: commit**
 
 ```bash
 git add src/Corpus/LossMeasureReport.php tests/Unit/Corpus/LossMeasureReportTest.php
@@ -973,7 +973,7 @@ git commit -m "Feat: report the pages right of the reference of losses"
 
 `bin/corpus losses [A] [--losses FILE]` measures a snapshot (default: the head of the last run) against the reference of losses. The default reference is the file `losses.tsv` beside the manifest: `tests/Corpus/losses.tsv` for the library corpus, `tests/Corpus/general/losses.tsv` with `--corpus general`, the file beside the manifest named with `--manifest`.
 
-- [ ] **9Ae.alpha: write the failing tests**
+- [x] **9Ae.alpha: write the failing tests**
 
 Add to `CorpusCommandTest` (it has `makeSnapshot()`, `runCommand()`, which passes `--manifest <dir>/manifest.tsv --store <dir>/store`, and `$this->directory`):
 
@@ -1037,12 +1037,12 @@ Add to `CorpusCommandTest` (it has `makeSnapshot()`, `runCommand()`, which passe
 
 `losses` only takes the directory of the manifest path for its default reference and never reads the manifest itself, so the tests need no manifest file.
 
-- [ ] **9Ae.beta: run them and see them fail**
+- [x] **9Ae.beta: run them and see them fail**
 
 Run: `vendor/bin/phpunit tests/Unit/Corpus/CorpusCommandTest.php --filter Losses`
 Expected: FAIL (exit code 2 with the usage line, because the command is unknown).
 
-- [ ] **9Ae.gamma: implement**
+- [x] **9Ae.gamma: implement**
 
 In `CorpusCommand`:
 
@@ -1084,12 +1084,12 @@ In `tests/Corpus/general/README.md`, section "Commands", add to the code block:
 php bin/corpus losses --corpus general                   # the reference pages of losses of the last run (tests/Corpus/general/losses.tsv)
 ```
 
-- [ ] **9Ae.delta: run the tests and the check**
+- [x] **9Ae.delta: run the tests and the check**
 
 Run: `vendor/bin/phpunit tests/Unit/Corpus/CorpusCommandTest.php` then `composer check`
 Expected: all pass, check green.
 
-- [ ] **9Ae.epsilon: commit**
+- [x] **9Ae.epsilon: commit**
 
 ```bash
 git add src/Corpus/CorpusCommand.php tests/Unit/Corpus/CorpusCommandTest.php tests/Corpus/general/README.md
@@ -1102,7 +1102,7 @@ git commit -m "Feat: add the command losses to the corpus tool"
 
 No code. The words files of the snapshots written so far have no loss per page; a run of the branch writes them.
 
-- [ ] **9Af.alpha: run the four corpora**
+- [x] **9Af.alpha: run the four corpora**
 
 Each as a call of its own, from the repository root:
 
@@ -1115,13 +1115,13 @@ php bin/corpus run develop HEAD --store ../bs-docs/var/corpus
 
 Expected for each: 0 changed documents (8, 65, 5, 166), no violation. The worker script and the classes of `src/Corpus` are those of the branch for both states, so the head snapshot carries the new keys (`losses` reads the head of the last run). If the run on the store of bs-docs is refused by the permission check of the session, do not work around it: stop there, say so to the owner, and go on with the other three corpora (`9Ag` then leaves `tests/Corpus/losses-bsdocs.tsv` out and the open point stays in `docs/open-points.md`).
 
-- [ ] **9Af.beta: check the new keys and the sums**
+- [x] **9Af.beta: check the new keys and the sums**
 
 Run a throwaway script (scratch directory, not committed) over the head snapshot of every store: for every `*.words.json` with `listed` true, `lossWithReasonByPage` and `removedTextsByPage` exist, and for every reason the counts of the pages add up to its count in `lossWithReason`.
 
 Expected: no document fails the check. A document that fails is a fault of `9Aa` (or of `WordAccount`): stop and find the cause before going on.
 
-- [ ] **9Af.gamma: record the starting numbers of the word measure**
+- [x] **9Af.gamma: record the starting numbers of the word measure**
 
 `php bin/corpus words` with the options of each corpus; note the totals of "lost" and "with reason" per corpus for the session note of `9Ai`. They must equal the numbers of the spec for the three corpora measured there (library: rotated 1969, graphic 321; general: 1230 and 1463; private: rotated 504).
 
@@ -1148,7 +1148,7 @@ The head of every reference file:
 # Written by looking at the rendered pages (pdftocairo) and at the removed texts of the page (removedTextsByPage of the words file), never from the measure unseen.
 ```
 
-- [ ] **9Ag.alpha: list the candidate pages of every corpus**
+- [x] **9Ag.alpha: list the candidate pages of every corpus**
 
 A throwaway script over the head snapshots: per document and page the words out by reason (`lossWithReasonByPage`), sorted by count. The candidates named by the spec (section "The pages"):
 
@@ -1157,11 +1157,11 @@ A throwaway script over the head snapshots: per document and page the words out 
 - bs-docs: the ten pages with the most words out, from at least six documents, `26.0939.01` (map labels) among them.
 - private: `gav-personalverleih` pp. 30 to 35 (sideways pages).
 
-- [ ] **9Ag.beta: render the pages**
+- [x] **9Ag.beta: render the pages**
 
 `pdftocairo -png -r 80 -f N -l N <store>/pdf/<id>.pdf <scratch>/<id>-N` for every candidate page, into the scratch directory. (The message "Fontconfig error: No writable cache directories" is harmless.)
 
-- [ ] **9Ag.gamma: check every page and write its row**
+- [x] **9Ag.gamma: check every page and write its row**
 
 For each page, look at the image and read its entries in `removedTextsByPage` (reasons `rotated` and `text-of-a-graphic`):
 
@@ -1173,11 +1173,11 @@ For each page, look at the image and read its entries in `removedTextsByPage` (r
 
 A page that turns out to be no clear case of anything is left out, and a clearer page of the same document or case is taken. The aim is about 60 pages over the four files, every case but `watermark` with at least two documents where the corpora hold them.
 
-- [ ] **9Ag.delta: a watermark**
+- [x] **9Ag.delta: a watermark**
 
 Search for a public PDF with a diagonal watermark over its text ("DRAFT", "ENTWURF", "COPY"; a government or standards body that publishes drafts is a likely source). If one is found: add it to the general corpus (`php bin/corpus add ID URL --corpus general --max-pages 1000`, a row in `tests/Corpus/general/documents.tsv`, a line in the README section "Added" with the reason, the count 65 in the README and in `GeneralCorpusFilesTest` raised), run it (`php bin/corpus run develop HEAD --corpus general`), and give one of its pages a row of the case `watermark` (the words of the watermark are "words out"). If none is found within about ten candidates: leave the case without a page and keep the open point in `docs/open-points.md`; the spec of 9Bc then rests the case on a unit test.
 
-- [ ] **9Ag.epsilon: pin the committed references by a test**
+- [x] **9Ag.epsilon: pin the committed references by a test**
 
 Add to `LossReferenceSetTest`:
 
@@ -1214,7 +1214,7 @@ Add to `LossReferenceSetTest`:
 
 with `use PdfReader\Corpus\Manifest;`. (The manifest of bs-docs and the private files are not in this repository, so they are not checked against a manifest here.) If the store of bs-docs could not be run in `9Af`, leave out `losses-bsdocs.tsv` and its test.
 
-- [ ] **9Ag.zeta: run the measure**
+- [x] **9Ag.zeta: run the measure**
 
 ```bash
 php bin/corpus losses
@@ -1225,11 +1225,11 @@ php bin/corpus losses --manifest docs/private-artefacts/quality-review-samples/m
 
 Expected: no page "not measured". Pages of the cases `graphic-label` and `diagram` are right today (their words are out and must stay out); pages of the cases `sideways-page`, `margin-furniture`, `side-label`, `not-rotated`, `form`, `panel-text`, `sidebar` are wrong today. A page that deviates from this expectation is looked at again: either its row or its case is wrong, or it shows something the spec did not see; in the second case it goes into the session note.
 
-- [ ] **9Ag.eta: second look**
+- [x] **9Ag.eta: second look**
 
 A second reader (a subagent, `fable`, `high`, given this task's rules, the reference files and the scratch directory of the page images, not the first reader's reasons) checks every row against its page image and its removed texts and reports the rows it would write differently. Settle each difference on the page; fix the rows.
 
-- [ ] **9Ag.theta: commit**
+- [x] **9Ag.theta: commit**
 
 In the README of the general corpus, section "Files", add: "`losses.tsv`: the reference pages of losses (document id, PDF page, case, words out, words lost, note), read by `bin/corpus losses`; see its head lines."
 
@@ -1261,19 +1261,19 @@ No code. Private: the two files are committed in the submodule only.
 **Files:**
 - Create (private submodule): `docs/private-artefacts/quality-review-samples/tables/` with two reference tables
 
-- [ ] **9Ah.alpha: learn the format**
+- [x] **9Ah.alpha: learn the format**
 
 Read `src/Corpus/ReferenceTableSet.php`, `src/Corpus/ReferenceTable.php` and two files of `tests/Corpus/tables/` (one small, one with header rows): the file name carries the document id and the page, the content is the grid of cells.
 
-- [ ] **9Ah.beta: choose the two pages**
+- [x] **9Ah.beta: choose the two pages**
 
 Of `gav-personalverleih` pp. 30 to 35: the page with the fewest rows and the page with the most columns (render all six; `pdftotext -layout -f N -l N` of the PDF gives the page upright as text to copy the cells from).
 
-- [ ] **9Ah.gamma: write the two tables by hand**
+- [x] **9Ah.gamma: write the two tables by hand**
 
 From the rendered page, cell by cell, header rows marked as the format asks. Compare every number with the page image, not only with the text of `pdftotext`.
 
-- [ ] **9Ah.delta: measure**
+- [x] **9Ah.delta: measure**
 
 ```bash
 php bin/corpus tables --tables docs/private-artefacts/quality-review-samples/tables --manifest docs/private-artefacts/quality-review-samples/manifest.tsv --store var/corpus-private
@@ -1281,7 +1281,7 @@ php bin/corpus tables --tables docs/private-artefacts/quality-review-samples/tab
 
 Expected: 0/2 tables found (the pages are dropped today). The command reads both files without an error.
 
-- [ ] **9Ah.epsilon: commit in the submodule and take the commit here**
+- [x] **9Ah.epsilon: commit in the submodule and take the commit here**
 
 As in `9Ag.theta`: add and commit `quality-review-samples/tables` in `docs/private-artefacts` (`Test: add reference tables of two sideways pages`), push there, then commit the submodule pointer here (`Chore: take the reference tables of the sideways pages`).
 
@@ -1289,18 +1289,18 @@ As in `9Ag.theta`: add and commit `quality-review-samples/tables` in `docs/priva
 
 ### Task 9Ai: proof, notes, finish
 
-- [ ] **9Ai.alpha: proof**
+- [x] **9Ai.alpha: proof**
 
 - `composer check`: green.
 - `php bin/corpus run develop HEAD` with the options of each of the four corpora: 0 changed documents.
 - `php bin/corpus losses` with the options of each corpus (`9Ag.zeta`): note "pages right n/m" in total and per case.
 - `php bin/corpus tables` of `9Ah`: 0/2.
 
-- [ ] **9Ai.beta: review**
+- [x] **9Ai.beta: review**
 
 A code review of the branch against `develop` (subagent, `fable`, `high`): the five new classes, the two changed ones, the tests; whether a guard is pinned by a test that fails without it. Fix what it finds; `composer check` again.
 
-- [ ] **9Ai.gamma: write the result**
+- [x] **9Ai.gamma: write the result**
 
 - Append a section "Result" to this plan: the starting figures (pages right per corpus and case, the two reference tables), the number of reference pages per corpus and case, whether a watermark document was found, and anything the reference check showed that the spec did not know.
 - `docs/session-notes/2026-12-22-part-9a-reference-pages.md`: the same figures, how to run the measure, the findings.
@@ -1311,6 +1311,18 @@ A code review of the branch against `develop` (subagent, `fable`, `high`): the f
 
 Commit: `Docs: record the result of 9A`.
 
-- [ ] **9Ai.delta: finish the branch**
+- [x] **9Ai.delta: finish the branch**
 
 `git flow feature finish loss-reference-pages` (a call of its own), then `git push` (a call of its own). Then write the handover for 9Ba (`docs/session-notes/2026-12-22-part-9ba-handover.md`: the next step is the brainstorming of 9Ba with its own measure first; point to the spec, the reference files and the sketch of 9B), commit it on `develop` (`Docs:`), push, and ask the owner for a `/clear`.
+
+## Result (2026-12-22)
+
+Done as planned; figures and findings in `docs/session-notes/2026-12-22-part-9a-reference-pages.md`, open points in `docs/open-points.md`, deviations in the spec under "Changes during the implementation".
+
+- `bin/corpus run develop HEAD`: 0 of 8, 65, 5 and 166 documents changed.
+- `bin/corpus losses`: library 10/21, general 16/39, bs-docs 8/14, private 0/6, together 34/80 pages right.
+- Reference tables of `gav-personalverleih` pp. 30 and 33: 0/2 found. Page 30 has four value columns; page 33 was taken instead of the page with the fewest rows (all six have the same rows), because its text layer also holds the table of the facing page.
+- Every listed words file has the two new keys, and the pages of a reason add up to its count.
+- The second look changed 6 of 83 rows; the final review dropped one more row that could not show its case.
+- `9Ag.delta`: no watermark document found (four candidates looked at, the download of further ones was denied by the permission check).
+- Beyond the plan: the case `table`, the README of the library (command and keys), `LossScore` with named constructors only.
