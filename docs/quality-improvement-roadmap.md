@@ -31,39 +31,39 @@ Sources: the report `docs/session-notes/2026-12-19-quality-review-report.md` (Ge
 
 ## The improvements
 
-F1 to F3 are the foundation (report §6.1), 1 to 21 the single improvements (report §6.2).
+F1 to F3 are the foundation (report §6.1), 1 to 21 the single improvements (report §6.2). "Version" is the release that brought the improvement, or its first piece where it is still ongoing.
 
-| No. | Improvement | Part | Status |
-| --- | --- | --- | --- |
-| F1 | Second corpus "general" with its own measure (lost words, suspicious forms, reference pages) | 8 | done (reference pages: parts 9 to 16) |
-| F2 | Measures per page, section and document | 11 | open |
-| F3 | Safety net: report the loss, line-true output where a structure is uncertain | 8, 12 | reporting done (8b); line-true output open (12) |
-| 1 | Read rotated text instead of dropping it, watermarks excepted | 9 | open |
-| 2 | A detected graphic swallows no running text | 9 | open |
-| 3 | Report the fallback and the losses | 8 | done |
-| 4 | Read scans with OCR: invisible text, heights from line geometry, words into lines, "holds text" per page, a line-true plain path | 17 | begun (scan pages, 8b) |
-| 5 | Repair characters: accents, ligatures, overlapping bold text, raised numbers, letter spacing, soft hyphens, symbol fonts | 10 | open |
-| 6 | Running headers and footers with text beside a changing number, page numbers over three digits, short documents, title block on page 1 | 14 | open |
-| 7 | Margin and line numbers as a column of their own | 14 | open |
-| 8 | Hyphenation without a word list | 15 | open |
-| 9 | More list markers, found by repetition at the same indent | 15 | open |
-| 10 | Headings: levels from number and type size, "Art. N" with its title, no sentence or amount as heading, colour, centring, underline, document title | 16 | open |
-| 11 | Table of contents recognised by its form | 16 | open |
-| 12 | Sidebars and blocks side by side: columns for parts of a page | 18 | open |
-| 13 | Tables without rules: leader dots as a column gap, else line-true | 12 | open |
-| 14 | Number format measured on the document (decimal comma or point) | 11 | open |
-| 15 | Program code and monospaced text keep lines and indents | 19 | open |
-| 16 | Raised paragraph numbers are no footnote markers | 15 | open |
-| 17 | Right-to-left scripts in logical order | – | not planned (other scripts are out of scope) |
-| 18 | Output texts in the language of the document, or neutral | 20 | begun (`Labels`, 4.4.0) |
-| 19 | Two columns with indents split at the white gutter; footnotes per column | 13 | open |
-| 20 | Footnote markers "(¹)" and "1)", found by marker and note matching | 15 | open |
-| 21 | Bold and italic in running text | 19 | begun (in table cells, 6c-2) |
+| No. | Improvement | Part | Version | Status |
+| --- | --- | --- | --- | --- |
+| F1 | Second corpus "general" with its own measure (lost words, suspicious forms; the reference pages are carried by parts 9 to 16) | 8 | 4.5.0 | done |
+| F2 | Measures per page, section and document | 11 | – | open |
+| F3 | Safety net: report the loss (part 8), line-true output where a structure is uncertain (part 12) | 8, 12 | 4.5.0 | ongoing |
+| 1 | Read rotated text instead of dropping it, watermarks excepted | 9 | – | ongoing |
+| 2 | A detected graphic swallows no running text | 9 | – | ongoing |
+| 3 | Report the fallback and the losses | 8 | 4.5.0 | done |
+| 4 | Read scans with OCR: invisible text, heights from line geometry, words into lines, "holds text" per page, a line-true plain path (scan pages get the plain text since part 8) | 17 | 4.5.0 | ongoing |
+| 5 | Repair characters: accents, ligatures, overlapping bold text, raised numbers, letter spacing, soft hyphens, symbol fonts | 10 | – | open |
+| 6 | Running headers and footers with text beside a changing number, page numbers over three digits, short documents, title block on page 1 | 14 | – | open |
+| 7 | Margin and line numbers as a column of their own | 14 | – | open |
+| 8 | Hyphenation without a word list | 15 | – | open |
+| 9 | More list markers, found by repetition at the same indent | 15 | – | open |
+| 10 | Headings: levels from number and type size, "Art. N" with its title, no sentence or amount as heading, colour, centring, underline, document title | 16 | – | open |
+| 11 | Table of contents recognised by its form | 16 | – | open |
+| 12 | Sidebars and blocks side by side: columns for parts of a page | 18 | – | open |
+| 13 | Tables without rules: leader dots as a column gap, else line-true | 12 | – | open |
+| 14 | Number format measured on the document (decimal comma or point) | 11 | – | open |
+| 15 | Program code and monospaced text keep lines and indents | 19 | – | open |
+| 16 | Raised paragraph numbers are no footnote markers | 15 | – | open |
+| 17 | Right-to-left scripts in logical order (not planned: other scripts are out of scope) | – | – | open |
+| 18 | Output texts in the language of the document, or neutral (`Labels` since 4.4.0) | 20 | 4.4.0 | ongoing |
+| 19 | Two columns with indents split at the white gutter; footnotes per column | 13 | – | open |
+| 20 | Footnote markers "(¹)" and "1)", found by marker and note matching | 15 | – | open |
+| 21 | Bold and italic in running text (in table cells since 4.0.0) | 19 | 4.0.0 | ongoing |
 
 ## Count
 
-- Parts: 8 of 20 done (1 to 8), 12 open (9 to 20).
-- Improvements: 24 (F1 to F3 and 1 to 21). Done: 2 (F1, 3; the reference pages of F1 are carried by parts 9 to 16). Begun: 4 (F3, 4, 18, 21). Open: 17. Not planned: 1 (17).
+- Parts: 8 of 20 done (1 to 8), 1 ongoing (9), 11 open (10 to 20).
+- Improvements: 24 (F1 to F3 and 1 to 21). Done: 2 (F1, 3). Ongoing: 6 (F3, 1, 2, 4, 18, 21). Open: 16, of which 17 is not planned.
 
 ## Rules for every part
 
