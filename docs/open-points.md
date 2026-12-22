@@ -14,10 +14,11 @@ Rules:
 
 ## Part 9: Nothing is lost
 
-Content: report §7.1 row 9 (rotated text, text under graphics).
+Content: report §7.1 row 9 (rotated text, text under graphics). Decisions, split into steps (`9A`, `9Ba` to `9Bc`, `9Ca`, `9Cb`) and the design of `9A`: `docs/superpowers/specs/2026-12-22-part-9-nothing-is-lost-design.md`.
 
-- Reference pages (the former 8c, moved here 2026-12-21 by the owner): before the design, pick and check by hand the reference pages of the kinds of documents this part changes, chosen by the numbers of the word measure. (source: `2026-12-20-general-corpus-and-word-measure-design.md`) decided 2026-12-21
-- Prove the cause of "text under graphics" before the design: `ch-sz-stipendium-form` and the magazine page. (source: report §7.1, §9)
+- `9A`: reference pages (the former 8c, moved here 2026-12-21 by the owner): about 60 pages of the cases this part changes, checked by hand, with the measure per page and the command `bin/corpus losses`; the cases and the pages are listed in the spec. (source: `2026-12-22-part-9-nothing-is-lost-design.md`)
+- `9A`: the store of bs-docs is not yet measured for this part (rotated text, text of a graphic); its reference pages are chosen after that. (source: `2026-12-22-part-9-nothing-is-lost-design.md`)
+- `9A`: no document with a watermark is in the corpora; look for a public one. (source: `2026-12-22-part-9-nothing-is-lost-design.md`)
 - `gav-personalverleih` (private sample) loses its rotated wage tables on pages 30 to 35 (506 words, 469 of them in rotated pieces). (source: `2026-12-20-part-8a-word-measure.md` finding 1)
 - `ch-sz-stipendium-form` loses 505 words (52.9 %) at `VectorFigureStage`, because the form's text over its boxes is taken as a graphic. This is also part 20's starting number. (source: `2026-12-20-part-8a-word-measure.md` finding 2)
 - `newsletter-nhcf` p5: a full page of text over a photo is taken as a graphic (748 words). (source: `2026-12-20-part-8a-word-measure.md`)
