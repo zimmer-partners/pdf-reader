@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Corpus;
+
+/**
+ * The result of the measure of losses for one reference page: the words of the page that are out with a reason of part 9
+ * and those lost without a reason, both null when the document of the page was not measured.
+ *
+ * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
+ */
+final readonly class LossScore
+{
+    public function __construct(
+        public LossReference $reference,
+        public ?int $measuredWordsOut,
+        public ?int $measuredWordsLost,
+        public bool $isMeasured,
+        public bool $isRight,
+    ) {}
+
+    public static function notMeasured(LossReference $reference): self
+    {
+        return new self($reference, null, null, false, false);
+    }
+}
