@@ -6,21 +6,21 @@ Sources: the report `docs/session-notes/2026-12-19-quality-review-report.md` (Ge
 
 ## The parts
 
-| Part | Name | Improvements of the review | Needs | Status |
+| Part | Name | Improvements | Needs | Status |
 | --- | --- | --- | --- | --- |
-| 8 | General corpus and loss check | F1, 3 | – | done, release 4.5.0 (8a word measure, 8b list of removed text, scan pages and reading report); the reference pages of 8c moved into parts 9 to 16 |
-| 9 | Nothing is lost | 1, 2 | 8 | next |
-| 10 | Characters | 5 | 8 | open |
-| 11 | Measures per page, section and document | F2, 14 | 8 | open |
-| 12 | Line-true fallback and tables without rules | F3, 13 | 11 | open |
-| 13 | Columns with indents | 19 | 11 | open |
-| 14 | Page furniture | 6, 7 | 11 | open |
-| 15 | Text flow | 8, 9, 16, 20 | 11 | open |
-| 16 | Headings and table of contents | 10, 11 | 11 | open |
-| 17 | Scans with OCR | 4 | 8, 12 | open; begun in 8b (scan pages get the plain text of pdftotext) |
-| 18 | Sidebars and columns in parts of a page | 12 | 11, 13 | open |
-| 19 | Emphasis and program code | 21, 15 | 15 | open; begun in 6c-2 (bold and italic inside table cells) |
-| 20 | Page kinds, forms, slides, languages | 18 (and goals 5 and 6 of the review) | 11, 12 | open; begun with `Labels` (4.4.0); the decision on page kinds is made here |
+| 8 | General corpus and loss check | - F1: Loss measure<br>- 3: Loss report | – | done, release 4.5.0 (8a word measure, 8b list of removed text, scan pages and reading report); the reference pages of 8c moved into parts 9 to 16 |
+| 9 | Nothing is lost | - 1: Rotated text<br>- 2: Covered text | 8 | next |
+| 10 | Characters | - 5: Repaired characters | 8 | open |
+| 11 | Measures per page, section and document | - F2: Measures per page<br>- 14: Number format | 8 | open |
+| 12 | Line-true fallback and tables without rules | - F3: Line-true fallback<br>- 13: Unruled tables | 11 | open |
+| 13 | Columns with indents | - 19: Indented columns | 11 | open |
+| 14 | Page furniture | - 6: Running headers<br>- 7: Margin numbers | 11 | open |
+| 15 | Text flow | - 8: Hyphenated words<br>- 9: List markers<br>- 16: Paragraph numbers<br>- 20: Footnote markers | 11 | open |
+| 16 | Headings and table of contents | - 10: Heading recognition<br>- 11: Contents tables | 11 | open |
+| 17 | Scans with OCR | - 4: OCR scans | 8, 12 | open; begun in 8b (scan pages get the plain text of pdftotext) |
+| 18 | Sidebars and columns in parts of a page | - 12: Sidebars, blocks | 11, 13 | open |
+| 19 | Emphasis and program code | - 21: Running emphasis<br>- 15: Program code | 15 | open; begun in 6c-2 (bold and italic inside table cells) |
+| 20 | Page kinds, forms, slides, languages | - 18: Output language<br>- Goals 5, 6: Forms, slides | 11, 12 | open; begun with `Labels` (4.4.0); the decision on page kinds is made here |
 
 ## The improvements
 
