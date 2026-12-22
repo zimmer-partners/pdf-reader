@@ -1,6 +1,6 @@
 # A – Five sample PDFs (GAV, three GdPicture files, Crystal Reports sheet)
 
-Sources: `/Users/Moritz/Sites/pdf-reader/docs/session-notes/2026-12-19-mz-quality-review/`. Library output in
+Sources: `docs/private-artefacts/quality-review-samples/` (private submodule; until 2026-12-22 the ignored folder `docs/session-notes/2026-12-19-mz-quality-review/`). Library output in
 `out/samples/`; my experiments in `out/samples2-hidden/`, `out/samples2-hidden-novec/` and `out/samples2-hidden-x3/`
 (scripts and page images in `A/`). Personal data are not quoted here: the GdPicture files and the data sheet hold
 names, addresses and contract or registration numbers of private persons.

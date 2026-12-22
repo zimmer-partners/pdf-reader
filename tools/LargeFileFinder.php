@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace PdfReader\Tools;
 
 /**
- * Finds files that are larger than the limit. The repository has no Git LFS, so a large file must never be committed:
- * it would stay in the history for good.
+ * Finds files that are larger than the limit. A large file outside Git LFS must never be committed: it would stay in the
+ * history for good (the build check leaves out the files that `.gitattributes` keeps in LFS).
  */
 final readonly class LargeFileFinder
 {

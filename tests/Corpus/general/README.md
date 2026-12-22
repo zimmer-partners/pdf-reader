@@ -77,12 +77,12 @@ The rule: German, English, French and Italian each have at least one document of
 
 ## Private samples
 
-Documents that may not be published (the samples of the owner in the ignored folder `docs/session-notes/2026-12-19-mz-quality-review/`) are run with a manifest of their own in that folder and a store of their own:
+Documents that may not be published are kept in the private repository `zimmer-partners/pdf-reader-artefacts`, a submodule at `docs/private-artefacts` (only those with access get it: `git submodule update --init`). The samples of the quality review stand in `docs/private-artefacts/quality-review-samples/` and are run with a manifest of their own in that folder and a store of their own:
 
 ```sh
-php bin/corpus fetch --manifest docs/session-notes/2026-12-19-mz-quality-review/manifest.tsv --store var/corpus-private --max-pages 1000
-php bin/corpus run --manifest docs/session-notes/2026-12-19-mz-quality-review/manifest.tsv --store var/corpus-private
-php bin/corpus words --manifest docs/session-notes/2026-12-19-mz-quality-review/manifest.tsv --store var/corpus-private
+php bin/corpus fetch --manifest docs/private-artefacts/quality-review-samples/manifest.tsv --store var/corpus-private --max-pages 1000
+php bin/corpus run --manifest docs/private-artefacts/quality-review-samples/manifest.tsv --store var/corpus-private
+php bin/corpus words --manifest docs/private-artefacts/quality-review-samples/manifest.tsv --store var/corpus-private
 ```
 
-Nothing of them is in the repository.
+Nothing of them is in this public repository, only the address of the submodule.

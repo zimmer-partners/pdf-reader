@@ -25,4 +25,4 @@ Bietet sich ein grössere Umstrukturierung an, um die einzelnen Verbesserungen u
 
 ## Daten
 
-Im Verzeichnis `./2026-12-19-mz-quality-review/` sind ein paar Beispiel anderer PDFs abgelegt. Die Analyse soll aber auch selbständig beliebige Internetquellen miteinbeziehen.
+Im Verzeichnis `./2026-12-19-mz-quality-review/` (seit 2026-12-22 im privaten Submodul unter `docs/private-artefacts/quality-review-samples/`) sind ein paar Beispiel anderer PDFs abgelegt. Die Analyse soll aber auch selbständig beliebige Internetquellen miteinbeziehen.

@@ -19,15 +19,27 @@ $trackedPaths = array_values(array_filter(
     static fn(string $path): bool => $path !== '',
 ));
 
-$largeFiles = (new LargeFileFinder($baseDirectory))->findFilesOverTheLimit($trackedPaths);
+$largeFiles = array_values(array_filter(
+    (new LargeFileFinder($baseDirectory))->findFilesOverTheLimit($trackedPaths),
+    static fn(string $path): bool => !isKeptInGitLfs($baseDirectory, $path),
+));
 
 if ($largeFiles === []) {
-    echo "No committed file is larger than about 1 MB.\n";
+    echo "No committed file outside Git LFS is larger than about 1 MB.\n";
     exit(0);
 }
 
-fwrite(STDERR, "These files are larger than about 1 MB. There is no Git LFS in this repository: decide first how to keep them.\n");
+fwrite(STDERR, "These files are larger than about 1 MB and not kept in Git LFS: add their type to the LFS rules of .gitattributes or decide first how to keep them.\n");
 foreach ($largeFiles as $largeFile) {
     fwrite(STDERR, '  ' . $largeFile . "\n");
 }
 exit(1);
+
+function isKeptInGitLfs(string $baseDirectory, string $path): bool
+{
+    $attribute = shell_exec(
+        'git -C ' . escapeshellarg($baseDirectory) . ' check-attr filter -- ' . escapeshellarg($path),
+    );
+
+    return is_string($attribute) && str_ends_with(trim($attribute), ': filter: lfs');
+}

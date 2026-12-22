@@ -1,0 +1,4 @@
+[submodule "docs/private-artefacts"]
+	path = docs/private-artefacts
+	url = git@github.com:zimmer-partners/pdf-reader-artefacts.git
+	branch = develop
