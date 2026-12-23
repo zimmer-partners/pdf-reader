@@ -198,7 +198,7 @@ Unit tests for the reference set (reading, the three refusals), the scorer (righ
 - Text inside the drawn frame of a graphic, its title and legend too, counts as words out for now; text outside the frame must be read. Part 18 decides about it.
 - "Words lost" also allows labels of a graphic that need not be read (cut into pieces by pdftohtml).
 - 80 pages instead of about 60. Against the list "The pages": bl-afp p137 is no Gantt chart but two ruled tables (`table`); newsletter-nhcf pp. 4, 7 and 8 lose text on photographs (`panel-text`), only p3 a sidebar; `irs-f1040` p1 and `ch-hochdorf-hy23` have no row (the loss of the first is counted on page 2, the second has no rotated entry any more).
-- No watermark document was found; the case rests on a unit test in 9Bc.
+- Watermarks: none was found in public documents; two private samples were added on 2026-12-23. They show that slanted text has a width in pdftohtml and that watermarks can be level, which the decision "text at another angle" does not cover; both are open points of 9Ba and 9Bc.
 
 ## Sketch of 9B and 9C
 

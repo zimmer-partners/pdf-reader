@@ -69,4 +69,13 @@ Words lost (rotated / text of a graphic / without a reason): library 1969 / 321 
 
 ## Watermark
 
-No page. Four drafts of IRS forms were looked at: their "DRAFT" stamps stand in the margins, turned by a quarter, none is slanted. The download of further candidates (the manual of the LaTeX package draftwatermark on CTAN, drafts of the FAA) was denied by the permission check of the session and was not worked around. Until a document is found, the case rests on a unit test in `9Bc`.
+Before the merge no page was found: four drafts of IRS forms carry their "DRAFT" stamps in the margins, turned by a quarter, and the download of further candidates was denied by the permission check of the session and was not worked around.
+
+Added on 2026-12-23: two private samples of the owner, `wasserzeichen` (three pages: a slanted word, a level word, a drawn symbol) and `transcript-cas` (a level word over the title). Findings:
+
+- **Every watermark set as text stands in the document today.** The slanted and the level word of `wasserzeichen` are headings in the middle of a paragraph, the word of `transcript-cas` is glued to the title. The drawn symbol leaves nothing in the text and no hint.
+- **Slanted text has a width in pdftohtml** (625 px at about 25 degrees), so "no width" does not find it. pdftotext cuts the slanted word into twelve pieces, each with a box of its own that stands higher than the one before.
+- **Two of the three words are level**, so an angle does not find them. What sets them apart: a pale grey, a size several times that of the body, and a place under the lines of the text.
+- **The measure sees only the slanted word** (12 lost words, the pieces of pdftotext). The two level words count as found, although they must not be in the text. Only page 1 of `wasserzeichen` therefore has a reference row (0/0); rows for the others would be right today and could not show their case.
+
+With this row the reference has 81 pages: 34 right, private 0/7.
