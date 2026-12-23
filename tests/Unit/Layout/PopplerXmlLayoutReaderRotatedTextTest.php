@@ -217,6 +217,21 @@ final class PopplerXmlLayoutReaderRotatedTextTest extends TestCase
         yield 'turned column heads, a tab and specks' => ['bl-afp-2027-2030-page-137'];
     }
 
+    public function testAFaultInMatchingTheWordBoxesCostsOnlyThoseOfItsPage(): void
+    {
+        $contentsOfPages = [self::SENTENCE . self::LABEL, self::SENTENCE . self::LABEL];
+        // The words of this line are no words: comparing the label with them breaks.
+        $brokenBoxes = new PageWordBoxes([new BoxedLine(400.0, 600.0, 440.0, 612.0, ['Haus'])]);
+        $layout = $this->reader->read($this->xml($contentsOfPages), null, $this->answer([0 => $brokenBoxes, 1 => $this->boxesOfTheLabel()]));
+
+        self::assertSame([0], array_keys($layout->wordBoxShortfalls));
+        self::assertStringStartsWith('TypeError: ', $layout->wordBoxShortfalls[0]->reason);
+        self::assertTrue($layout->wordBoxShortfalls[0]->isSameOnEveryReading);
+        self::assertSame([1], array_keys($layout->rotatedWords));
+        self::assertEquals($this->reader->read($this->xml($contentsOfPages))->pages, $layout->pages);
+        self::assertEquals([new RemovedText(1, 'Strasse', RemovalReason::Rotated), new RemovedText(2, 'Strasse', RemovalReason::Rotated)], $layout->removedTexts);
+    }
+
     public function testAPageWithoutAnyAnswerIsReadAsWithoutWordBoxes(): void
     {
         $layout = $this->reader->read($this->xml([self::SENTENCE . self::LABEL]), null, static fn(): WordBoxScan => new WordBoxScan([], []));

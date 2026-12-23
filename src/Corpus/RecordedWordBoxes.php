@@ -21,6 +21,9 @@ final readonly class RecordedWordBoxes
     /** The word boxes are the third argument of the layout reader: layout, drawn rules, word boxes. */
     private const int PARAMETERS_OF_A_READER_WITH_WORD_BOXES = 3;
 
+    private const string NOT_RECORDED = 'no word boxes are recorded, see fetch';
+    private const string UNREADABLE_RECORDING = 'the recorded word boxes cannot be read';
+
     public function __construct(private CorpusStore $store, private string $id) {}
 
     /**
@@ -47,7 +50,7 @@ final readonly class RecordedWordBoxes
             $xhtml = is_file($path) ? @file_get_contents($path) : false;
 
             if ($xhtml === false) {
-                $shortfalls[$pageIndex] = WordBoxShortfall::onEveryReading(sprintf('no word boxes of page %d are recorded', $pageIndex + 1));
+                $shortfalls[$pageIndex] = WordBoxShortfall::onEveryReading(self::NOT_RECORDED);
 
                 continue;
             }
@@ -55,7 +58,7 @@ final readonly class RecordedWordBoxes
             $boxesOfThePage = $reader->readPages($xhtml, $pageIndex)[$pageIndex] ?? null;
 
             if ($boxesOfThePage === null) {
-                $shortfalls[$pageIndex] = WordBoxShortfall::onEveryReading(sprintf('the recorded word boxes of page %d cannot be read', $pageIndex + 1));
+                $shortfalls[$pageIndex] = WordBoxShortfall::onEveryReading(self::UNREADABLE_RECORDING);
             } else {
                 $boxes[$pageIndex] = $boxesOfThePage;
             }
@@ -65,17 +68,25 @@ final readonly class RecordedWordBoxes
     }
 
     /**
-     * One line when the layout was read without the word boxes of some pages, so that a store that was not fetched again
+     * One line for each reason why pages were read without their word boxes, so that a store that was not fetched again
      * is noticed; empty when no page lacks them. A layout of an old git state names no such pages.
      *
      * @param object{wordBoxShortfalls?: array<int, WordBoxShortfall>} $layout the PdfLayout of the git state
      */
     public static function noticeOfMissingPages(string $id, object $layout): string
     {
-        $pageNumbers = array_map(static fn(int $pageIndex): int => $pageIndex + 1, array_keys($layout->wordBoxShortfalls ?? []));
+        $pageNumbersByReason = [];
 
-        return $pageNumbers === []
-            ? ''
-            : sprintf("%s: no readable word boxes are recorded for page %s, read without them (see fetch)\n", $id, implode(', ', $pageNumbers));
+        foreach ($layout->wordBoxShortfalls ?? [] as $pageIndex => $shortfall) {
+            $pageNumbersByReason[$shortfall->reason][] = $pageIndex + 1;
+        }
+
+        $lines = array_map(
+            static fn(string $reason, array $pageNumbers): string => sprintf("%s: read without the word boxes of page %s (%s)\n", $id, implode(', ', $pageNumbers), $reason),
+            array_keys($pageNumbersByReason),
+            $pageNumbersByReason,
+        );
+
+        return implode('', $lines);
     }
 }

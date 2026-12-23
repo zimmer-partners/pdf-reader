@@ -58,7 +58,7 @@ final class CorpusCommandRunTest extends TestCase
         [$status, $output] = $this->command(['run', 'HEAD', 'HEAD', '--store', $this->root, '--project', __DIR__ . '/../../..']);
 
         self::assertSame(0, $status, $output);
-        self::assertSame(2, substr_count($output, "messages of the worker for HEAD:\nskript: no readable word boxes are recorded for page 1, read without them (see fetch)\n"), $output);
+        self::assertSame(2, substr_count($output, "messages of the worker for HEAD:\nskript: read without the word boxes of page 1 (no word boxes are recorded, see fetch)\n"), $output);
     }
 
     public function testShowsWhatAWorkerOfAProjectPrintsAndGoesOn(): void

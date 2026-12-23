@@ -85,8 +85,8 @@ final class PopplerXmlLayoutReader
     {
         [$drawnPages, $outline] = $this->readDocument($xml);
         $wordBoxes = $this->readWordBoxesOf($drawnPages, $readWordBoxes);
-        $wordBoxShortfalls = $wordBoxes->shortfallsByPageIndex;
-        $narrowTexts = $this->findNarrowTexts($drawnPages, $wordBoxes->boxesByPageIndex);
+        [$narrowTexts, $matchingShortfalls] = $this->findNarrowTexts($drawnPages, $wordBoxes->boxesByPageIndex);
+        $wordBoxShortfalls = $wordBoxes->shortfallsByPageIndex + $matchingShortfalls;
         [$fragmentPages, $removedTexts] = $this->selectReadableFragments($drawnPages, $narrowTexts);
         $rotatedWords = array_filter(array_map(static fn(NarrowTextOfPage $narrowText): array => $narrowText->rotatedWords, $narrowTexts));
         // The analyses below need the memory.
@@ -280,8 +280,9 @@ final class PopplerXmlLayoutReader
     public function readFragments(string $xml): array
     {
         [$drawnPages] = $this->readDocument($xml);
+        [$narrowTexts] = $this->findNarrowTexts($drawnPages, []);
 
-        return $this->selectReadableFragments($drawnPages, $this->findNarrowTexts($drawnPages, []))[0];
+        return $this->selectReadableFragments($drawnPages, $narrowTexts)[0];
     }
 
     /**
@@ -377,15 +378,26 @@ final class PopplerXmlLayoutReader
      * @param list<DrawnPage>           $drawnPages
      * @param array<int, PageWordBoxes> $boxesByPageIndex
      *
-     * @return list<NarrowTextOfPage>
+     * @return array{list<NarrowTextOfPage>, array<int, WordBoxShortfall>} by page index: what becomes of the narrow
+     *                                                                     fragments, and why the word boxes of a page
+     *                                                                     could not be used
      */
     private function findNarrowTexts(array $drawnPages, array $boxesByPageIndex): array
     {
-        return array_map(
-            static fn(DrawnPage $drawnPage, int $pageIndex): NarrowTextOfPage => NarrowTextOfPage::of($drawnPage->page, $boxesByPageIndex[$pageIndex] ?? null),
-            $drawnPages,
-            array_keys($drawnPages),
-        );
+        $narrowTexts = [];
+        $shortfalls = [];
+
+        foreach ($drawnPages as $pageIndex => $drawnPage) {
+            try {
+                $narrowTexts[] = NarrowTextOfPage::of($drawnPage->page, $boxesByPageIndex[$pageIndex] ?? null);
+            } catch (\Throwable $error) {
+                // An unexpected fault beside the layout must only cost the word boxes of its page, never the conversion.
+                $narrowTexts[] = NarrowTextOfPage::of($drawnPage->page, null);
+                $shortfalls[$pageIndex] = WordBoxShortfall::onEveryReading($error::class . ': ' . $error->getMessage());
+            }
+        }
+
+        return [$narrowTexts, $shortfalls];
     }
 
     /**

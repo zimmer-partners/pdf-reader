@@ -84,7 +84,7 @@ final class RecordedPdfTextExtractorTest extends TestCase
         $layout = $this->extractor()->extractLayout('ignored');
 
         self::assertSame([], $layout->rotatedWords);
-        self::assertEquals([0 => WordBoxShortfall::onEveryReading('no word boxes of page 1 are recorded')], $layout->wordBoxShortfalls);
+        self::assertEquals([0 => WordBoxShortfall::onEveryReading('no word boxes are recorded, see fetch')], $layout->wordBoxShortfalls);
     }
 
     public function testRecordedWordBoxesThatCannotBeReadAreAShortfallOfEveryReading(): void
@@ -94,7 +94,7 @@ final class RecordedPdfTextExtractorTest extends TestCase
 
         $layout = $this->extractor()->extractLayout('ignored');
 
-        self::assertEquals([0 => WordBoxShortfall::onEveryReading('the recorded word boxes of page 1 cannot be read')], $layout->wordBoxShortfalls);
+        self::assertEquals([0 => WordBoxShortfall::onEveryReading('the recorded word boxes cannot be read')], $layout->wordBoxShortfalls);
     }
 
     public function testServesTheRecordedPlainText(): void
