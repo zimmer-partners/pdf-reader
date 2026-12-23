@@ -25,7 +25,7 @@ enum RemovalReason: string
     case Rotated = 'rotated';
     /** Upright text squeezed into a width far too small for it: the name of a glyph, drawn as an icon. */
     case SqueezedText = 'squeezed-text';
-    /** Text too small to read (the limit is the layout reader's). */
+    /** Text too small to read (the limit is the layout reader's), or an upright sign without any extent, which shows nothing. */
     case UnreadablySmall = 'unreadably-small';
     /** A page number. */
     case PageNumber = 'page-number';

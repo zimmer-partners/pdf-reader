@@ -46,7 +46,7 @@ final class RotatedTextMatcher
         $squeezed = [];
 
         foreach ($this->selectFragmentsInNoneOf($rotatedLines, $narrowFragments) as $index => $fragment) {
-            if ($fragment->hasNoWidth() && array_any($uprightWords, fn(BoxedWord $word): bool => $this->isACharacterOf($fragment, $word))) {
+            if (array_any($uprightWords, fn(BoxedWord $word): bool => $this->isACharacterOf($fragment, $word))) {
                 $upright[] = $index;
             } elseif ($this->startsOutside($fragment, $pageWidth, $pageHeight)) {
                 $outside[] = $index;
@@ -343,11 +343,14 @@ final class RotatedTextMatcher
     }
 
     /**
-     * An upright character without a width stands at the upper edge of its word, as upright text does in pdftohtml.
+     * An upright character without a width stands at the upper edge of its word, as upright text does in pdftohtml. Its
+     * width is exactly 0: upright text never runs back, so a negative width is none of it.
      */
     private function isACharacterOf(TextFragment $fragment, BoxedWord $uprightWord): bool
     {
-        return $this->liesAcross($fragment->left, $uprightWord) && abs($fragment->top - $uprightWord->top) <= self::TOLERANCE_IN_PIXELS;
+        return $fragment->right === $fragment->left
+            && $this->liesAcross($fragment->left, $uprightWord)
+            && abs($fragment->top - $uprightWord->top) <= self::TOLERANCE_IN_PIXELS;
     }
 
     /**

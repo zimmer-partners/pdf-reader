@@ -104,6 +104,36 @@ final class PopplerXmlLayoutReaderRotatedTextTest extends TestCase
         self::assertEquals(array_fill(0, 2, new RemovedText(1, 't', RemovalReason::UnreadablySmall)), $specks);
     }
 
+    #[DataProvider('charactersWithoutAnExtent')]
+    public function testReadsAnUprightCharacterWithoutAWidthOnlyWhenItIsNoBareSign(string $character, bool $isRead): void
+    {
+        // The places of 26.5293.01, page 1 (grosserrat.bs.ch), where the page shows no "_" in the word.
+        $layout = $this->reader->read(
+            $this->xml([
+                '<text top="423" left="120" width="386" height="18" font="0">Mischungen aus gefährlichen Chemikalie</text>'
+                . "<text top=\"423\" left=\"506\" width=\"0\" height=\"18\" font=\"0\">$character</text>"
+                . '<text top="423" left="506" width="258" height="18" font="0">n wie Dihydrogensulfat </text>',
+            ]),
+            null,
+            $this->answer([0 => new PageWordBoxes([$this->lineOfOneWord("Chemikalie{$character}n", 432.1, 423.2, 514.5, 441.5)])]),
+        );
+
+        self::assertSame(['Mischungen aus gefährlichen Chemikalie' . ($isRead ? $character : '') . 'n wie Dihydrogensulfat'], $this->textsOf($layout));
+        self::assertEquals($isRead ? [] : [new RemovedText(1, $character, RemovalReason::UnreadablySmall)], $layout->removedTexts);
+    }
+
+    /**
+     * @return iterable<string, array{string, bool}> the character and whether it is read
+     */
+    public static function charactersWithoutAnExtent(): iterable
+    {
+        yield 'the "_" of the page' => ['_', false];
+        yield 'a punctuation mark' => ['.', false];
+        yield 'a letter' => ['x', true];
+        yield 'a digit' => ['6', true];
+        yield 'a combining mark' => ["\u{0308}", true];
+    }
+
     #[DataProvider('narrowTextsInNoRotatedLine')]
     public function testListsANarrowTextInNoRotatedLineWithItsReason(string $narrowText, string $text, RemovalReason $reason): void
     {
@@ -121,6 +151,7 @@ final class PopplerXmlLayoutReaderRotatedTextTest extends TestCase
     public static function narrowTextsInNoRotatedLine(): iterable
     {
         yield 'a text on the page that pdftotext does not place' => ['<text top="600" left="50" width="0" height="12" font="0">Gasse</text>', 'Gasse', RemovalReason::Rotated];
+        yield 'a character with a negative width at the upper edge of a word' => ['<text top="299" left="440" width="-40" height="12" font="0">6</text>', '6', RemovalReason::Rotated];
         yield 'the name of a glyph over its word' => ['<text top="298" left="401" width="11" height="20" font="0">HOUSE-CHIMNEY</text>', 'HOUSE-CHIMNEY', RemovalReason::SqueezedText];
     }
 

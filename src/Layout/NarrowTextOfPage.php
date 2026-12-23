@@ -16,6 +16,12 @@ use PdfReader\Completeness\RemovalReason;
 final readonly class NarrowTextOfPage
 {
     /**
+     * An upright character without a width is read when it is a letter, a digit or a combining mark. Any other sign shows
+     * nothing without an extent: 26.5293.01, page 1, holds an "_" inside a word that the page does not show.
+     */
+    private const string READABLE_WITHOUT_A_WIDTH = '/[\p{L}\p{N}\p{M}]/u';
+
+    /**
      * @param array<int, RemovalReason> $reasonsForLeavingOut by the index of the fragment on the page
      * @param array<int, int>           $piecesOfRotatedLines the indexes of the fragments on the page, as keys
      * @param list<RotatedWord>         $rotatedWords         line by line in reading order; empty without word boxes
@@ -39,8 +45,9 @@ final readonly class NarrowTextOfPage
         }
 
         $indexesOnThePage = array_keys($narrowFragments);
-        $rotatedText = new RotatedTextMatcher()->match($boxes, array_values($narrowFragments), $page->width, $page->height);
-        $reasons = self::findReasons($rotatedText);
+        $narrowFragments = array_values($narrowFragments);
+        $rotatedText = new RotatedTextMatcher()->match($boxes, $narrowFragments, $page->width, $page->height);
+        $reasons = self::findReasons($rotatedText, $narrowFragments);
         $piecesOfRotatedLines = array_diff_key($indexesOnThePage, $reasons, array_flip($rotatedText->uprightFragmentIndexes));
         $reasonsOnThePage = [];
 
@@ -52,13 +59,21 @@ final readonly class NarrowTextOfPage
     }
 
     /**
+     * @param list<TextFragment> $narrowFragments
+     *
      * @return array<int, RemovalReason> by the index among the narrow fragments
      */
-    private static function findReasons(RotatedTextOfPage $rotatedText): array
+    private static function findReasons(RotatedTextOfPage $rotatedText, array $narrowFragments): array
     {
+        $signsWithoutAnExtent = array_filter(
+            $rotatedText->uprightFragmentIndexes,
+            static fn(int $index): bool => preg_match(self::READABLE_WITHOUT_A_WIDTH, $narrowFragments[$index]->text) !== 1,
+        );
+
         return array_fill_keys($rotatedText->outsideFragmentIndexes, RemovalReason::OutsideThePage)
             + array_fill_keys($rotatedText->unplacedFragmentIndexes, RemovalReason::Rotated)
-            + array_fill_keys($rotatedText->squeezedFragmentIndexes, RemovalReason::SqueezedText);
+            + array_fill_keys($rotatedText->squeezedFragmentIndexes, RemovalReason::SqueezedText)
+            + array_fill_keys($signsWithoutAnExtent, RemovalReason::UnreadablySmall);
     }
 
     /**
@@ -70,7 +85,7 @@ final readonly class NarrowTextOfPage
     }
 
     /**
-     * Null for a fragment that is wide enough, for an upright character without a width and for a piece of a rotated line.
+     * Null for a fragment that is wide enough, for an upright character read without a width and for a piece of a rotated line.
      */
     public function findReasonForLeavingOut(int $fragmentIndex): ?RemovalReason
     {

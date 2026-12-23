@@ -78,7 +78,7 @@ The reasons of the list of removed text (the keys of `lostWithReason`; the right
 | `printers-slug` | rightly | the slug of a layout program (file, page, date and time of the output) outside the text frame, left by a page placed into the page |
 | `squeezed-text` | rightly | upright text squeezed into a width far too small for its letters (the name of an icon in an icon font) |
 | `rotated` | loss | rotated text (the library does not read it yet) |
-| `unreadably-small` | loss | text too small to read |
+| `unreadably-small` | loss | text too small to read, or a sign that the PDF gives no width (it shows nothing) |
 | `text-of-a-graphic` | loss | a label inside a detected graphic (the graphic hint stands in its place) |
 | `footnote-marker-of-a-heading` | loss | the number of a footnote marker in a heading, a contents entry or the title (they show no markers) |
 

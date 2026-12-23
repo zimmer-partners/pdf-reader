@@ -43,7 +43,10 @@ final class DigitWidthsTest extends TestCase
     public function testAnUprightDigitWithoutAWidthTellsNothing(): void
     {
         // de-skript-ulm, page 7: the stroke of a "not equal" sign, which pdftohtml writes as a "6" without a width.
-        $digitWidths = DigitWidths::measure([$this->fragment(0.0, 15.0), $this->fragment(0.0, 14.0), $this->fragment(31.0, 14.0)], ['6', '6', ' 25.00']);
+        $digitWidths = DigitWidths::measure(
+            [$this->fragment(0.0, 15.0), $this->fragment(0.0, 14.0), $this->fragment(0.0, 14.0), $this->fragment(31.0, 14.0)],
+            ['6', '6', '6', ' 25.00'],
+        );
 
         self::assertNull($digitWidths->forFragment($this->fragment(159.0, 15.0)));
         self::assertEqualsWithDelta(31.0 / 5.0, $digitWidths->forFragment($this->fragment(159.0, 14.0)), 0.001);
