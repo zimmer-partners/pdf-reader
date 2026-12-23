@@ -188,7 +188,6 @@ Code and repository:
 - `ParagraphStarts::find` strips the grid from its result by a map, not with a value object. (source: `2026-12-18-open-faults.md`)
 - Early commits carry their trailers in the subject line. (source: `2026-12-18-open-faults.md`)
 - `src/Corpus/NarrowFragments.php` holds a copy of the white space pattern of `TextFragment::WHITE_SPACE_CHARACTER`. (source: `2026-12-23-part-9bb-sideways-pages.md`)
-- `composer check` does not run `composer test:integration`, so a fault that only the integration tests see stays unnoticed there (it happened in `9Bb.eta`). (source: `2026-12-23-part-9bb-sideways-pages.md`)
 - bs-docs needs a README and release notes for the new library version. (source: `2026-12-18-open-faults.md`)
 - Decide on new kinds of documents. The report proposes them in §8; they are not decided. (source: report §7.2)
 

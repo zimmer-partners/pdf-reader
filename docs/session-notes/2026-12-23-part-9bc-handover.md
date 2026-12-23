@@ -22,7 +22,7 @@ Commands: note of `9A` (`docs/session-notes/2026-12-22-part-9a-reference-pages.m
 
 ## Keep in mind
 
-- `composer check` does not run `composer test:integration`; run both. In `9Bb` a fault was seen only by the integration tests and the corpus run.
+- `composer check` runs the integration tests too (since 2026-12-24); in `9Bb` a fault was seen only by them and the corpus run.
 - The private samples: no text of them enters this repository; tests need made-up pages (`tests/Support/MadeUpSidewaysSheet.php` builds a sheet with word boxes), reports name numbers and shapes only.
 - The turn of `9Bb` leaves out a rotated line that upright fragments cover; rotated text beside upright text must do the same.
 - The turned "5" at the left edge of bl-afp pp. 405 to 436 is invisible on the page and must not become a margin note.

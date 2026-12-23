@@ -539,7 +539,7 @@ Commands (all through Composer):
 | `composer check:style` / `composer fix:style` | formatting with PHP-CS-Fixer (check / fix) |
 | `composer check:analyse` | PHPStan, level 8, with a baseline for the code moved from bs-docs |
 | `composer check:file-sizes` | fails for a committed file over about 1 MB that is not kept in Git LFS |
-| `composer check` | all of the above |
+| `composer check` | style, analysis, the unit tests, the integration tests and the file sizes, in this order (so it needs the poppler programs) |
 
 ### Corpus tool (`bin/corpus`)
 

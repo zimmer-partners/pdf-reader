@@ -48,6 +48,7 @@
             "@check:style",
             "@check:analyse",
             "@test",
+            "@test:integration",
             "@check:file-sizes"
         ],
         "corpus": "@php bin/corpus",
