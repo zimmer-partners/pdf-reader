@@ -80,7 +80,9 @@ final class PopplerXmlLayoutReader
      */
     public function read(string $xml, ?\Closure $readRules = null, ?\Closure $readWordBoxes = null): PdfLayout
     {
-        [$fragmentPages, $outline, $removedTexts] = $this->readDocument($xml);
+        [$drawnPages, $outline] = $this->readDocument($xml);
+        [$fragmentPages, $removedTexts] = $this->selectReadableFragments($drawnPages);
+        unset($drawnPages);
         $regionsOfPages = new ColumnAnalysis($this->conventions)->analyse($fragmentPages);
         $shortfall = null;
         $rulesOfPages = [];
@@ -269,12 +271,13 @@ final class PopplerXmlLayoutReader
      */
     public function readFragments(string $xml): array
     {
-        return $this->readDocument($xml)[0];
+        [$drawnPages] = $this->readDocument($xml);
+
+        return $this->selectReadableFragments($drawnPages)[0];
     }
 
     /**
-     * @return array{list<PageFragments>, list<OutlineEntry>, list<RemovedText>} the fragments of the pages, the outline,
-     *                                                                         and the texts left out, page by page
+     * @return array{list<DrawnPage>, list<OutlineEntry>}
      *
      * @throws TextExtractionFailedException when the XML cannot be read
      */
@@ -294,7 +297,6 @@ final class PopplerXmlLayoutReader
         $fontSizes = [];
         $pages = [];
         $outline = [];
-        $removedTexts = [];
 
         foreach ($root->childNodes as $node) {
             if (!$node instanceof \DOMElement) {
@@ -302,28 +304,22 @@ final class PopplerXmlLayoutReader
             }
 
             if ($node->nodeName === 'page') {
-                [$pages[], $removedOfPage] = $this->readPageFragments($node, $fontSizes, count($pages) + 1);
-                array_push($removedTexts, ...$removedOfPage);
+                $pages[] = $this->readPage($node, $fontSizes);
             } elseif ($node->nodeName === 'outline') {
                 array_push($outline, ...$this->readOutline($node, 1));
             }
         }
 
-        return [$pages, $outline, $removedTexts];
+        return [$pages, $outline];
     }
 
     /**
      * @param array<string, float> $fontSizes the sizes of the fonts seen so far, by font id (ids are global in the document)
-     * @param int                  $pdfPage   the number of the page in the PDF, counted from 1
-     *
-     * @return array{PageFragments, list<RemovedText>} the fragments of the page and the texts left out
      */
-    private function readPageFragments(\DOMElement $page, array &$fontSizes, int $pdfPage): array
+    private function readPage(\DOMElement $page, array &$fontSizes): DrawnPage
     {
         $fragments = [];
-        $indexesByText = [];
         $rawTexts = [];
-        $removedTexts = [];
 
         foreach ($page->childNodes as $child) {
             if (!$child instanceof \DOMElement) {
@@ -335,27 +331,68 @@ final class PopplerXmlLayoutReader
             } elseif ($child->nodeName === 'text') {
                 $fragment = $this->readFragment($child, $fontSizes);
 
-                if ($fragment === null) {
-                    continue;
-                }
-
-                $reason = $this->findReasonForLeavingOut($fragment, $page);
-
-                if ($reason !== null) {
-                    self::addRemovedText($removedTexts, $pdfPage, $fragment->text, $reason);
-                } else {
-                    $layerBelow = $this->findLayerBelow($fragment, $fragments, $indexesByText[$fragment->text] ?? []);
-
-                    if ($layerBelow !== null) {
-                        array_splice($fragments, $layerBelow, 1, [$fragments[$layerBelow]->asDrawnTwice()]);
-                        self::addRemovedText($removedTexts, $pdfPage, $fragment->text, RemovalReason::DrawnTwice);
-                    } else {
-                        $indexesByText[$fragment->text][] = count($fragments);
-                        $fragments[] = $fragment;
-                        $rawTexts[] = $child->textContent;
-                    }
+                if ($fragment !== null) {
+                    $fragments[] = $fragment;
+                    $rawTexts[] = $child->textContent;
                 }
             }
+        }
+
+        return new DrawnPage(new PageFragments((float) $page->getAttribute('width'), (float) $page->getAttribute('height'), $fragments), $rawTexts);
+    }
+
+    /**
+     * @param list<DrawnPage> $drawnPages
+     *
+     * @return array{list<PageFragments>, list<RemovedText>} the fragments of the pages and the texts left out, page by page
+     */
+    private function selectReadableFragments(array $drawnPages): array
+    {
+        $pages = [];
+        $removedTexts = [];
+
+        foreach ($drawnPages as $pageIndex => $drawnPage) {
+            [$pages[], $removedOfPage] = $this->selectReadableFragmentsOfPage($drawnPage, $pageIndex + 1);
+            array_push($removedTexts, ...$removedOfPage);
+        }
+
+        return [$pages, $removedTexts];
+    }
+
+    /**
+     * @param int $pdfPage the number of the page in the PDF, counted from 1
+     *
+     * @return array{PageFragments, list<RemovedText>} the fragments of the page and the texts left out
+     */
+    private function selectReadableFragmentsOfPage(DrawnPage $drawnPage, int $pdfPage): array
+    {
+        $page = $drawnPage->page;
+        $fragments = [];
+        $indexesByText = [];
+        $rawTexts = [];
+        $removedTexts = [];
+
+        foreach ($page->fragments as $index => $fragment) {
+            $reason = $this->findReasonForLeavingOut($fragment, $page);
+
+            if ($reason !== null) {
+                self::addRemovedText($removedTexts, $pdfPage, $fragment->text, $reason);
+
+                continue;
+            }
+
+            $layerBelow = $this->findLayerBelow($fragment, $fragments, $indexesByText[$fragment->text] ?? []);
+
+            if ($layerBelow !== null) {
+                array_splice($fragments, $layerBelow, 1, [$fragments[$layerBelow]->asDrawnTwice()]);
+                self::addRemovedText($removedTexts, $pdfPage, $fragment->text, RemovalReason::DrawnTwice);
+
+                continue;
+            }
+
+            $indexesByText[$fragment->text][] = count($fragments);
+            $fragments[] = $fragment;
+            $rawTexts[] = $drawnPage->rawTexts[$index];
         }
 
         [$fragments, $rawTexts, $doubledTexts] = DoubledText::writeOnce($fragments, $rawTexts);
@@ -364,6 +401,17 @@ final class PopplerXmlLayoutReader
             self::addRemovedText($removedTexts, $pdfPage, $doubledText, RemovalReason::WrittenTwice);
         }
 
+        return [new PageFragments($page->width, $page->height, $this->splitFusedCells($fragments, $rawTexts)), $removedTexts];
+    }
+
+    /**
+     * @param list<TextFragment> $fragments
+     * @param list<string>       $rawTexts  the texts of the fragments, at the same indexes, with their spaces
+     *
+     * @return list<TextFragment>
+     */
+    private function splitFusedCells(array $fragments, array $rawTexts): array
+    {
         $fusedCells = new FusedCells(new AmountText($this->conventions));
         $digitWidths = DigitWidths::measure($fragments, $rawTexts);
         $cells = [];
@@ -372,7 +420,7 @@ final class PopplerXmlLayoutReader
             array_push($cells, ...$fusedCells->of($rawTexts[$index], $fragment, $digitWidths->forFragment($fragment)));
         }
 
-        return [new PageFragments((float) $page->getAttribute('width'), (float) $page->getAttribute('height'), $cells), $removedTexts];
+        return $cells;
     }
 
     /**
@@ -394,7 +442,7 @@ final class PopplerXmlLayoutReader
      * outside the page, and it is lost there because it is rotated, not because it does not belong to the page. The
      * width alone does not tell the name of a glyph from rotated text, so both count as rotated, as a loss.
      */
-    private function findReasonForLeavingOut(TextFragment $fragment, \DOMElement $page): ?RemovalReason
+    private function findReasonForLeavingOut(TextFragment $fragment, PageFragments $page): ?RemovalReason
     {
         if ($fragment->isFarTooNarrow()) {
             return RemovalReason::Rotated;
@@ -435,20 +483,17 @@ final class PopplerXmlLayoutReader
      * abbreviation, set sideways in the margin): in the text of the page it would stand inside a sentence or a table row.
      * A page without a size (the width is 0 in old test input) keeps everything.
      */
-    private function findReasonForLyingOutside(TextFragment $fragment, \DOMElement $page): ?RemovalReason
+    private function findReasonForLyingOutside(TextFragment $fragment, PageFragments $page): ?RemovalReason
     {
-        $width = (float) $page->getAttribute('width');
-        $height = (float) $page->getAttribute('height');
-
-        if ($width <= 0.0 || $height <= 0.0) {
+        if ($page->width <= 0.0 || $page->height <= 0.0) {
             return null;
         }
 
-        if ($fragment->right <= 0.0 || $fragment->left >= $width || $fragment->top + $fragment->height <= 0.0 || $fragment->top >= $height) {
+        if ($fragment->right <= 0.0 || $fragment->left >= $page->width || $fragment->top + $fragment->height <= 0.0 || $fragment->top >= $page->height) {
             return RemovalReason::OutsideThePage;
         }
 
-        $isATabCutByTheRightEdge = $fragment->left >= self::MIN_SHARE_OF_THE_WIDTH_FOR_A_TAB_AT_THE_EDGE * $width && $fragment->right > $width;
+        $isATabCutByTheRightEdge = $fragment->left >= self::MIN_SHARE_OF_THE_WIDTH_FOR_A_TAB_AT_THE_EDGE * $page->width && $fragment->right > $page->width;
 
         return $isATabCutByTheRightEdge ? RemovalReason::TabCutByThePageEdge : null;
     }
