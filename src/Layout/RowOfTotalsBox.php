@@ -28,7 +28,7 @@ final class RowOfTotalsBox
             && $box->rowCount === 1
             && self::isClosed($box)
             && self::standsOnTheBordersOf($gridAbove, $box, $rules)
-            && !self::holdsOnlyYears(FragmentRows::of($page->fragments)[$box->firstRow]);
+            && !self::holdsOnlyYears(self::findTextsIn($box, $rules, $page));
     }
 
     private static function isClosed(Region $box): bool
@@ -84,9 +84,23 @@ final class RowOfTotalsBox
     }
 
     /**
-     * Years alone are the header of a next table.
+     * @return list<TextFragment> without what stands beside the box at its height
+     */
+    private static function findTextsIn(Region $box, MergedRules $rules, PageFragments $page): array
+    {
+        $edges = self::findEdges($box, $rules);
+
+        return array_values(array_filter(
+            FragmentRows::of($page->fragments)[$box->firstRow],
+            static fn(TextFragment $fragment): bool => GridGeometry::findColumnAt(($fragment->left + $fragment->right) / 2, $edges) !== null,
+        ));
+    }
+
+    /**
+     * Years alone are the header of a next table. Known weakness: a genuine row of totals whose values all look like years
+     * is refused.
      *
-     * @param non-empty-list<TextFragment> $row
+     * @param list<TextFragment> $row
      */
     private static function holdsOnlyYears(array $row): bool
     {

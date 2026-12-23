@@ -307,6 +307,31 @@ final class AmountGridFinderTest extends TestCase
         self::assertCount(2, $this->findBelowATable($page));
     }
 
+    /**
+     * @return iterable<string, array{float, int}>
+     */
+    public static function leftRulesOfTheBox(): iterable
+    {
+        yield 'three pixels right of the edge of the grid' => [103.0, 2];
+        yield 'four pixels right of it' => [104.0, 1];
+    }
+
+    /**
+     * The table has no rule at its left edge: MergedRules would join a rule there with that of the box to one position.
+     */
+    #[DataProvider('leftRulesOfTheBox')]
+    public function testTheLeftRuleOfTheBoxMayStandThreePixelsOffTheEdgeOfAGridWithoutOne(float $leftRuleOfTheBox, int $expectedGrids): void
+    {
+        $page = new MadeUpTableWithABoxBelow([self::lineOfTotals()], MadeUpTableWithABoxBelow::box([$leftRuleOfTheBox, 300.0, 460.0, 620.0, 780.0]));
+        $rules = $page->rules();
+        $withoutTheLeftRuleOfTheTable = array_values(array_filter($rules->lines, static fn(RuledLine $line): bool => $line->isHorizontal
+            || $line->position !== MadeUpTableWithABoxBelow::COLUMN_RULES[0]));
+        $regions = new AmountGridFinder()->findAll($page->page(), new PageRules($rules->pageHeight, $withoutTheLeftRuleOfTheTable));
+
+        self::assertSame(4, $regions[0]->rowCount ?? 0, 'the grid of the table is found');
+        self::assertCount($expectedGrids, $regions);
+    }
+
     #[DataProvider('rulesOutsideTheBox')]
     public function testARuleOutsideTheBoxOfOneRowDoesNotMatter(RuledLine $outside): void
     {
@@ -328,6 +353,27 @@ final class AmountGridFinderTest extends TestCase
     public function testAYearAmongTheValuesOfABoxOfOneRowIsAnAmount(): void
     {
         self::assertCount(2, $this->findBelowATable(MadeUpTableWithABoxBelow::withOneLine(['Omega', '2026', '14486.50', '15060.50'])));
+    }
+
+    /**
+     * @return iterable<string, array{float}>
+     */
+    public static function placesBesideTheBox(): iterable
+    {
+        yield 'left of it' => [60.0];
+        yield 'right of it' => [800.0];
+    }
+
+    #[DataProvider('placesBesideTheBox')]
+    public function testANumberBesideABoxOfYearsMakesItNoRowOfTotals(float $left): void
+    {
+        $table = MadeUpTableWithABoxBelow::withOneLine(['Omega', '2026', '2027', '2028']);
+        $page = $table->page();
+        $number = new TextFragment('17', false, false, MadeUpTableWithABoxBelow::LINE_TOP, $left, $left + 14.0, 18.0, 13.0, false);
+        $regions = new AmountGridFinder()->findAll(new PageFragments($page->width, $page->height, [...$page->fragments, $number]), $table->rules());
+
+        self::assertCount(1, $regions);
+        self::assertSame(4, $regions[0]->rowCount);
     }
 
     public function testASecondBoxOfOneRowBelowTheFirstIsNoGrid(): void
