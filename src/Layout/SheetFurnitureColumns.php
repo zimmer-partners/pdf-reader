@@ -7,17 +7,22 @@ namespace PdfReader\Layout;
 /**
  * Says where the upright fragments of a sheet set sideways stand across the turned page.
  *
- * The middle of a fragment keeps its share of the width. Fragments that share a row on the sheet keep at least their gap
- * there, else two words would be read as one on a narrower page; fragments that overlap on the sheet stay as they are to
- * each other. A row that would end beyond the right edge or start left of the page is moved onto it.
+ * The middle of a fragment keeps its share of the width. Fragments that share a row on the sheet are pushed apart where
+ * they would come too close on a narrower page, else two words would be read as one; fragments that overlap on the sheet
+ * stay as they are to each other. A row that would end beyond the right edge or start left of the page is moved onto it.
  *
- * Accepted limit: a row wider than the page starts at the left edge and runs over the right one. As the gaps never
- * shrink, that also holds for a row whose fragments stand in the two outer corners of a wide sheet.
+ * Accepted limit: a row wider than the page starts at the left edge and runs over the right one.
  *
  * @internal Helper of SheetFurniture, not part of the public API.
  */
 final class SheetFurnitureColumns
 {
+    /**
+     * The gap kept between two fragments of a row, in heights of the one before, unless their gap on the sheet is smaller.
+     * Chosen and not measured: well above the 2 px below which the reader writes two fragments together.
+     */
+    public const float MIN_GAP_IN_A_ROW_IN_HEIGHTS = 1.0;
+
     /**
      * @param list<TextFragment> $fragments with their place on the sheet
      *
@@ -64,9 +69,6 @@ final class SheetFurnitureColumns
     }
 
     /**
-     * A gap is kept when a fragment moves at least as far to the right as the ones before it, an overlap when it moves
-     * exactly as far.
-     *
      * @param non-empty-array<int, TextFragment> $row
      *
      * @return non-empty-array<int, float>
@@ -76,24 +78,34 @@ final class SheetFurnitureColumns
         uasort($row, static fn(TextFragment $a, TextFragment $b): int => $a->left <=> $b->left);
 
         $leftEdges = [];
-        $offset = -INF;
-        $rightOnTheSheet = -INF;
-        $rightOnThePage = -INF;
+        $furthest = $row[array_key_first($row)];
+        $offset = self::findOffsetOfTheMiddle($furthest, $turn);
 
         foreach ($row as $index => $fragment) {
-            if ($fragment->left >= $rightOnTheSheet) {
-                $offset = max($offset, self::findOffsetOfTheMiddle($fragment, $turn));
+            // A fragment that overlaps the furthest one moves exactly as far as that one.
+            if ($fragment->left >= $furthest->right) {
+                $offset = max(self::findOffsetOfTheMiddle($fragment, $turn), $offset + self::findOffsetToKeepTheGap($furthest, $fragment));
             }
 
             $leftEdges[$index] = $fragment->left + $offset;
-            $rightOnTheSheet = max($rightOnTheSheet, $fragment->right);
-            $rightOnThePage = max($rightOnThePage, $fragment->right + $offset);
+            $furthest = $fragment->right > $furthest->right ? $fragment : $furthest;
         }
 
         $start = min($leftEdges);
-        $startOnThePage = max(0.0, min($start, $turn->pageWidth() - ($rightOnThePage - $start)));
+        $width = $furthest->right + $offset - $start;
+        $startOnThePage = max(0.0, min($start, $turn->pageWidth() - $width));
 
         return array_map(static fn(float $left): float => $left + ($startOnThePage - $start), $leftEdges);
+    }
+
+    /**
+     * How far a fragment may come closer to the one before it, as an offset of 0 or less.
+     */
+    private static function findOffsetToKeepTheGap(TextFragment $previous, TextFragment $next): float
+    {
+        $gapOnTheSheet = $next->left - $previous->right;
+
+        return min(0.0, self::MIN_GAP_IN_A_ROW_IN_HEIGHTS * $previous->height - $gapOnTheSheet);
     }
 
     private static function findOffsetOfTheMiddle(TextFragment $fragment, PageTurn $turn): float

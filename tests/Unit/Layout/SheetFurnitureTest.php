@@ -72,11 +72,26 @@ final class SheetFurnitureTest extends TestCase
         self::assertSame([70.5, 805.5], self::leftEdgesOf($placed));
     }
 
+    public function testKeepsNoMoreThanOneHeightOfTheFragmentBeforeBetweenFragmentsPushedApart(): void
+    {
+        $placed = self::placeOnANarrowerPage([self::number(top: 20.0, left: 100.0), self::number(top: 24.0, left: 164.0, height: 12.0)]);
+
+        self::assertCount(2, $placed);
+        self::assertEqualsWithDelta(28.0, $placed[1]->left - $placed[0]->right, 0.001);
+    }
+
+    public function testKeepsFragmentsInTheOuterCornersOfAWideSheetOnThePage(): void
+    {
+        $placed = self::placeOnANarrowerPage([self::number(top: 20.0, left: 78.0), self::number(top: 20.0, left: 678.0)]);
+
+        self::assertEqualsWithDelta([48.0, 448.0], self::leftEdgesOf($placed), 0.001);
+    }
+
     public function testMovesARowThatEndsBeyondTheRightEdgeBackOntoThePage(): void
     {
-        $placed = self::placeOnANarrowerPage([self::number(top: 20.0, left: 840.0), self::number(top: 20.0, left: 870.0)]);
+        $placed = self::placeOnANarrowerPage([self::number(top: 20.0, left: 810.0), self::number(top: 20.0, left: 870.0)]);
 
-        self::assertEqualsWithDelta([546.0, 576.0], self::leftEdgesOf($placed), 0.001);
+        self::assertEqualsWithDelta([524.0, 576.0], self::leftEdgesOf($placed), 0.001);
     }
 
     public function testStartsARowWiderThanThePageAtTheLeftEdge(): void
