@@ -49,6 +49,8 @@ Rotated text is dropped at reading because `pdftohtml` gives it no extent: a fra
 - Cost: one page takes 0.03 to 0.09 s and 36 to 63 kB (largest page of the corpora 464 kB); the fixed cost of a call is about its one-page time. `bl-afp` whole: 1.2 s and 28 MB; one call per page for 158 pages: 13 s. `-f`/`-l` work.
 - Host (poppler 20.11): `26.1326.01` p18 gives the same 483 words and the same 25 fragments without width as 26.10 (the output is 78 bytes shorter). The full comparison is part of the release.
 
+- A watermark made of a graphic (private sample `wasserzeichen`, pages 10 to 12, added by the owner on 2026-12-23; pages 7 to 9 hold a drawn symbol): the pages read as six paragraphs each, as the pages before, with no fragment without width, no image in the list of `pdfimages` and no hint. Such a watermark leaves nothing in the text and is no concern of `9Ba`. The owner expects it to be more frequent than an icon font, so the rule for glyph names stays as small as it is here and gets no further work.
+
 ## Approaches
 
 1. **The further call only for the pages that need it, in page ranges** (chosen). Cost only where rotated text stands; 24 of 244 documents call at all. Does not see slanted text.
