@@ -216,3 +216,13 @@ Commands: `docs/session-notes/2026-12-22-part-9a-reference-pages.md`, section "H
 - The bound of 0.8 rests on six pages of one document.
 - The header rows of the turned wage tables are not marked as header rows: part 21 (already in `docs/open-points.md`).
 - Before the next release: on the poppler of the host (20.11) the word boxes of the sideways pages must give the same fragments (already an open point of `9Ba`).
+
+## Changed during the build
+
+The text above is the design as approved. Where the code differs, this section counts (details: "Result" of `docs/superpowers/plans/2026-12-23-part-9bb-sideways-pages.md`).
+
+- **Space at a cut** ("Fragments from the rotated words"): a turned fragment has `spaceAfter` true only when it is cut from the next one by a change of style alone (the gap is below the join bound), not at every cut; a cut by distance sets no flag.
+- **The upright rest**: fragments of one sheet row keep a gap and stay on the page, fragments written together move as one block, and a half that would reach into the turned text also tries the other side and the free band between the turned text and the other half. Upright text that stays inside the turned text gets space flags and is a run of its own.
+- **Where the upright rest is judged** ("List of removed text"): on the sheet only. The checks of the turned page see the turned text alone, and the placed upright fragments are merged in afterwards.
+- **Row of totals**: taken only below a real grid (more than one row), and a box of nothing but years is refused.
+- **Text outside the page** ("Which page is set sideways"): that the rotated words hold none was measured, the code does not make sure of it. Words with boxes beyond the edge stay out of the turned page, but they count into the share of the sheet.

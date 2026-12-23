@@ -75,7 +75,7 @@ Rules (spec, "Fragments from the rotated words"):
 - Words of one `lineIndex` in reading order; a word joins the fragment of the word before while the gap along the line is below 1.0 × the thickness of that word's box (its extent across the line) and font size, bold and italic are equal.
 - Text: the words joined by single spaces, U+00AD removed; a word that is empty then is dropped.
 - Box: the box around the words, turned by `PageTurn::turnBox()`; `height` is the turned box's height, `fontSize`, `bold`, `italic` come from the style. A word without a style takes that of the nearest word of its line that has one, else the most frequent style of the given words.
-- A fragment that another fragment of the same line follows has `spaceAfter` true; every other space flag is false.
+- A fragment cut by a change of style alone (the next fragment of the line starts below the join bound) has `spaceAfter` true; every other space flag is false, also at a cut by distance (changed during the build, see "Result").
 - Words of the other direction than `$turn->direction` are `wordsLeftOut`.
 - A line all of whose words are covered by an upright fragment (the middle of the word lies in the box of the fragment) is `wordsLeftOut` as well: its text is read upright already.
 - The fragments are ordered by the top of their turned box, then by its left edge.
@@ -119,7 +119,7 @@ Rules (spec, "The upright text of the sheet"):
 
 **Interfaces:**
 - Consumes: everything of `9Bb.alpha` to `9Bb.epsilon`.
-- Produces: `TurnedPage(DrawnPage $page, PageTurn $turn, list<RotatedWord> $wordsLeftOut)`; `SidewaysPageTurner::turn(DrawnPage $sheet, array $readableUprightFragments, array $rotatedWords): ?TurnedPage` (null for a sheet that is not set sideways; the `DrawnPage` holds the turned fragments and the placed upright ones, its raw texts are the texts of the fragments, its size is swapped); `NarrowTextOfPage::ofATurnedPage(array $wordsLeftOut): self` (no reasons, no pieces, the given rotated words); the layout of `PopplerXmlLayoutReader::read()` has `pageTurns` and `pagesNotTurned`.
+- Produces: `TurnedPage(DrawnPage $page, PageTurn $turn, list<RotatedWord> $wordsLeftOut)` (as built it also carries `$uprightFragments`, the placed upright rest, apart from the turned text; see "Result"); `SidewaysPageTurner::turn(DrawnPage $sheet, array $readableUprightFragments, array $rotatedWords): ?TurnedPage` (null for a sheet that is not set sideways; the `DrawnPage` holds the turned fragments and the placed upright ones, its raw texts are the texts of the fragments, its size is swapped); `NarrowTextOfPage::ofATurnedPage(array $wordsLeftOut): self` (no reasons, no pieces, the given rotated words); the layout of `PopplerXmlLayoutReader::read()` has `pageTurns` and `pagesNotTurned`.
 - `MadeUpSidewaysSheet` (test support): built from an upright page (cells with text, box, style; rules; an upright page number on the sheet), it gives the `pdftohtml` XML of the sheet (rotated fragments with `width="0"`, placed as `RotatedLine` expects them: `left` the base line, the text starting 0.8 of the height below `top`), its `PageWordBoxes` and its `PageRules`, for both directions. Its own test: `RotatedTextMatcher::match()` on its output gives every word back, rotated the right way and with its style.
 
 The flow in `read()` (spec, "Where it happens"), after `findNarrowTexts()` and before `selectReadableFragments()`:
@@ -192,4 +192,47 @@ This task has three gates; stop and report at each.
 
 ## Result
 
-(written in `9Bb.iota`)
+The tasks `9Bb.alpha` to `9Bb.iota` are done (2026-12-23, branch `feature/sideways-pages`; the checkboxes above are not ticked one by one). Session note: `docs/session-notes/2026-12-23-part-9bb-sideways-pages.md`. Open points: `docs/open-points.md`.
+
+### What there is now
+
+A page set sideways (at least 0.8 of its characters in rotated words that run the same way) is turned upright in the layout reader and read by the whole pipeline: its rotated words become fragments, the upright rest keeps its place on the sheet, width and height are swapped, the drawn rules and graphic regions are turned too. A closed box of one row directly below a drawn grid, on the borders of that grid, is the last row of its table. A page that cannot be turned is read as before and named to the problem reporter.
+
+Standard profile version 36, `CacheKey::FORMAT_VERSION` 43, schema 2, public API unchanged. New `@internal` classes in `PdfReader\Layout`: `PageTurn`, `SidewaysSheet`, `TurnedText`, `TurnedTextBuilder`, `SheetFurniture`, `SheetFurnitureColumns`, `FurnitureAmongTurnedText`, `TurnedPage`, `SheetTurner`, `SidewaysPageTurner`, `ReadablePage`, `RowOfTotalsBox`.
+
+### Figures (at 0eddfb3 against develop bd6ceec, poppler 26.10)
+
+| Measure | Result |
+| --- | --- |
+| `bin/corpus run develop HEAD` | library 0 of 8, general 0 of 65, bs-docs 0 of 166 documents changed; private 1 of 8 (`gav-personalverleih`: headings +7, paragraphs +1, tables +6; the guardrail names its tables 8 -> 14, the intended change) |
+| `bin/corpus losses` | 43 of 86 pages right (37 before; library 10/21, general 19/39, bs-docs 8/14, private 6/12); `sideways-page` 6/6 (0/6 before) |
+| list of removed text, pp. 30 to 35 | one `page-number` per page, 134 `outside-the-page` on pp. 31, 33, 35 (the table of the facing page), no `rotated` |
+| private reference tables | 2/2 found, 2/2 shapes, 14/14 exact rows (0/2 found before; 12/14 and 0/2 shapes after the turn alone) |
+| library and bs-docs | unchanged: tables 39/39 found, 36/39 shapes, 627/648 rows, 0 missing numbers; cells 9/9 (235/235); ruled tables 9/9 (448/448); columns 35/35; pages 53/53; frames 27/40 |
+| `tools/check-reading-report.php`, private store | 0 of 8 differ |
+| tests | `composer check` green (3786 tests), `composer test:integration` green (133) |
+
+The spike of the spec expected 7 missing numbers on the reference tables after the turn alone; 0 were measured. The difference is not explained and has no effect at 14/14.
+
+The six pages were read beside their rendered pages: each holds a heading (p30 also a bold first line as a heading and a line of text) and a table of 7 rows and 5 or 4 columns with every label and amount in its cell and the row of totals last. The printed pages are 30 to 35 and `PageNumberAnalysis` marks all six.
+
+### The row of totals (`9Bb.theta`)
+
+Measure first: of the 585 tables of drawn amount grids in the four stores the evidence takes bl-afp p404 (read before through the path for wide boxes) and the six sideways pages, nothing else. Short of one piece of evidence: nine pages of bs-fkom (a second table of two lines with the same column rules) and bl-afp p436 (a grey band closes its box, not two rules). Built in `AmountGridFinder` with `RowOfTotalsBox`: a closed box of one row directly below a real grid (more than one row), every vertical rule inside the box on a border of that grid, closed above and below by a rule, not only years, needs one value per column; `AmountGridRows::appendTotalRow()` is unchanged and judges the rest (next item, gap of 3 line heights, two values). Gate of the owner: 6 tables better, 0 the same, 0 worse, no other document of the four stores changed. The task is kept.
+
+### Browser look
+
+The HTML of pp. 30 and 31 was looked at in Safari: heading, paragraph, heading, table, amounts in their columns, row of totals last. The header rows are not marked, the label over the value columns stands over the first of them only and the amounts are not right-aligned (part 21).
+
+### Decisions during the build
+
+1. The test value for the lower half of the sheet in `9Bb.delta` was corrected (550/564 instead of 560/574): the number of the plan contradicted its own rule for a half without room.
+2. `SidewaysPageTurner::turn()` is an instance method behind the `@internal` interface `SheetTurner`, so a test can inject a turner that fails.
+3. `spaceAfter` of a turned fragment is true only at a cut by a change of style alone (gap below the join bound), not at a cut by distance.
+4. The white space of word boxes is normalised as the reader normalises its fragments (tabs, thin spaces; 58 such words in the recorded word boxes).
+5. The upright rest: fragments of one sheet row keep the smaller of their gap on the sheet and one height, and each is clamped to the page on its own; fragments that the reader would write together move as one block; a half shrinks its gap to 0 before it leaves its side, then tries the other side beyond the other half, then the band between the turned text and the other half, then stays; furniture that stays inside the turned text gets space flags, so that it is a run of its own.
+6. The placed upright fragments are judged on the sheet only (`TurnedPage::$uprightFragments`, merged by `ReadablePage::asTurnOf()`); the second selection sees the turned text alone.
+7. A page emptied as a scan page is not named in the sentence about pages not turned.
+8. An answer of `$readRules` that is no array is taken as before. The first form of `readRulesOf()` threw on it and `zp-lebenslauf` lost its layout; only the corpus run and the integration tests saw it.
+9. The row of totals is taken only below a real grid, and a box of nothing but years is refused.
+10. That the rotated words hold no text outside the page is a measurement, not a property of the code: words with boxes beyond the edge are kept out by the second selection (pinned by a test), but they count into the share of `SidewaysSheet::findTurn()`.
