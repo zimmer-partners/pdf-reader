@@ -147,13 +147,15 @@ final class PopplerXmlLayoutReader
      * @param \Closure(non-empty-list<int>): (array<int, PageRules>|RulesShortfall) $readRules   answers in positions of the sheets
      * @param array<int, PageTurn>                                                   $pageTurns
      *
-     * @return array<int, PageRules>|RulesShortfall the rules in positions of the pages, a turned one included
+     * @return array<int, PageRules>|RulesShortfall the rules in positions of the pages, a turned one included; any other
+     *                                              answer that is no array (a plain reason, null) as it came: read()
+     *                                              takes it as no rules, so it never costs the layout
      */
-    private function readRulesOf(array $pageIndexes, \Closure $readRules, array $pageTurns): array|RulesShortfall
+    private function readRulesOf(array $pageIndexes, \Closure $readRules, array $pageTurns): mixed
     {
         $rules = $readRules($pageIndexes);
 
-        if ($rules instanceof RulesShortfall) {
+        if (!is_array($rules)) {
             return $rules;
         }
 

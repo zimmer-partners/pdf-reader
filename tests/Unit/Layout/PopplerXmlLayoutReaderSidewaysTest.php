@@ -233,6 +233,49 @@ final class PopplerXmlLayoutReaderSidewaysTest extends TestCase
         yield 'a drawing at another scale' => [[0 => self::sidewaysSheet(TextDirection::QuarterTurnLeft)->rules(1.1 * MadeUpSidewaysSheet::SHEET_HEIGHT)]];
     }
 
+    /**
+     * The worker of a project may still answer with the plain reason why there are no rules, or with nothing.
+     */
+    #[DataProvider('answersThatAreNoRules')]
+    public function testTakesAnAnswerThatIsNoArrayAsNoRules(DrawnPage $page, ?PageWordBoxes $boxes, ?string $answer): void
+    {
+        $calls = 0;
+        $read = static function (mixed $rules) use (&$calls, $page, $boxes): PdfLayout {
+            return new PopplerXmlLayoutReader()->read(
+                MadeUpSidewaysSheet::xmlOf([$page]),
+                static function () use (&$calls, $rules): mixed {
+                    ++$calls;
+
+                    return $rules;
+                },
+                static fn(): WordBoxScan => new WordBoxScan($boxes === null ? [] : [0 => $boxes], []),
+            );
+        };
+        $layout = $read($answer);
+
+        self::assertSame(1, $calls, 'the page asks for its rules');
+        self::assertEquals($read([]), $layout);
+        self::assertSame($boxes === null ? [] : [0], array_keys($layout->pageTurns));
+        self::assertSame(self::ROWS_OF_THE_PAGE, array_slice(self::textsOfRuns($layout), -count(self::ROWS_OF_THE_PAGE)));
+        self::assertSame(0, self::countAmountGrids($layout));
+    }
+
+    /**
+     * @return iterable<string, array{DrawnPage, PageWordBoxes|null, string|null}>
+     */
+    public static function answersThatAreNoRules(): iterable
+    {
+        // The number is the tenth amount of the page: only a page with that many asks for its rules.
+        $cells = [self::cell('31', 105.0, 119.0, 10.0), ...self::cells()];
+        $uprightPage = new DrawnPage(new PageFragments(MadeUpSidewaysSheet::SHEET_HEIGHT, MadeUpSidewaysSheet::SHEET_WIDTH, $cells), array_map(static fn(TextFragment $cell): string => $cell->text, $cells));
+        $sheet = self::sidewaysSheet(TextDirection::QuarterTurnLeft);
+
+        yield 'a reason, no page turned' => [$uprightPage, null, 'no drawing of page 1'];
+        yield 'null, no page turned' => [$uprightPage, null, null];
+        yield 'a reason, a sideways sheet' => [$sheet->drawnPage(), $sheet->wordBoxes(), 'no drawing of page 1'];
+        yield 'null, a sideways sheet' => [$sheet->drawnPage(), $sheet->wordBoxes(), null];
+    }
+
     public function testTurnsTheRulesOfThePageAfterADrawnGridToo(): void
     {
         $sheet = self::sheetWithAGridOfText(['Alpha beta gamma delta epsilon zeta', 'Eta theta iota kappa lambda mu nu', 'Xi omicron pi rho sigma tau upsilon', 'Phi chi psi omega alpha beta gamma']);
