@@ -17,12 +17,12 @@ final readonly class NarrowTextOfPage
 {
     /**
      * @param array<int, RemovalReason> $reasonsForLeavingOut by the index of the fragment on the page
-     * @param array<int, true>          $isInARotatedLine     by the index of the fragment on the page
+     * @param array<int, int>           $piecesOfRotatedLines the indexes of the fragments on the page, as keys
      * @param list<RotatedWord>         $rotatedWords         line by line in reading order; empty without word boxes
      */
     private function __construct(
         private array $reasonsForLeavingOut,
-        private array $isInARotatedLine = [],
+        private array $piecesOfRotatedLines = [],
         public array $rotatedWords = [],
     ) {}
 
@@ -38,16 +38,27 @@ final readonly class NarrowTextOfPage
             return new self(array_map(static fn(): RemovalReason => RemovalReason::Rotated, $narrowFragments));
         }
 
-        $rotatedText = new RotatedTextMatcher()->match($boxes, array_values($narrowFragments), $page->width, $page->height);
         $indexesOnThePage = array_keys($narrowFragments);
-        $findIndexesOnThePage = static fn(array $indexes): array => array_map(static fn(int $index): int => $indexesOnThePage[$index], $indexes);
-        $reasons = array_fill_keys($findIndexesOnThePage($rotatedText->outsideFragmentIndexes), RemovalReason::OutsideThePage)
-            + array_fill_keys($findIndexesOnThePage($rotatedText->unplacedFragmentIndexes), RemovalReason::Rotated)
-            + array_fill_keys($findIndexesOnThePage($rotatedText->squeezedFragmentIndexes), RemovalReason::SqueezedText);
-        $uprightFragments = array_flip($findIndexesOnThePage($rotatedText->uprightFragmentIndexes));
-        $fragmentsInRotatedLines = array_diff_key($narrowFragments, $reasons, $uprightFragments);
+        $rotatedText = new RotatedTextMatcher()->match($boxes, array_values($narrowFragments), $page->width, $page->height);
+        $reasons = self::findReasons($rotatedText);
+        $piecesOfRotatedLines = array_diff_key($indexesOnThePage, $reasons, array_flip($rotatedText->uprightFragmentIndexes));
+        $reasonsOnThePage = [];
 
-        return new self($reasons, array_map(static fn(): true => true, $fragmentsInRotatedLines), $rotatedText->words);
+        foreach ($reasons as $index => $reason) {
+            $reasonsOnThePage[$indexesOnThePage[$index]] = $reason;
+        }
+
+        return new self($reasonsOnThePage, array_flip($piecesOfRotatedLines), $rotatedText->words);
+    }
+
+    /**
+     * @return array<int, RemovalReason> by the index among the narrow fragments
+     */
+    private static function findReasons(RotatedTextOfPage $rotatedText): array
+    {
+        return array_fill_keys($rotatedText->outsideFragmentIndexes, RemovalReason::OutsideThePage)
+            + array_fill_keys($rotatedText->unplacedFragmentIndexes, RemovalReason::Rotated)
+            + array_fill_keys($rotatedText->squeezedFragmentIndexes, RemovalReason::SqueezedText);
     }
 
     /**
@@ -55,7 +66,7 @@ final readonly class NarrowTextOfPage
      */
     public function isInARotatedLine(int $fragmentIndex): bool
     {
-        return isset($this->isInARotatedLine[$fragmentIndex]);
+        return isset($this->piecesOfRotatedLines[$fragmentIndex]);
     }
 
     /**

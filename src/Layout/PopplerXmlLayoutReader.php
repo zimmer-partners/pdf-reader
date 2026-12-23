@@ -399,23 +399,40 @@ final class PopplerXmlLayoutReader
     }
 
     /**
-     * An upright character without a width is read at its own place among the others, as if it had one.
-     *
      * @param int $pdfPage the number of the page in the PDF, counted from 1
      *
      * @return array{PageFragments, list<RemovedText>} the fragments of the page and the texts left out
      */
     private function selectReadableFragmentsOfPage(DrawnPage $drawnPage, NarrowTextOfPage $narrowText, int $pdfPage): array
     {
-        $page = $drawnPage->page;
-        $fragments = [];
-        $indexesByText = [];
-        $rawTexts = [];
         $removedTexts = [];
 
         foreach ($narrowText->textsOfRotatedLines() as $textOfALine) {
             self::addRemovedText($removedTexts, $pdfPage, $textOfALine, RemovalReason::Rotated);
         }
+
+        $readablePage = $this->leaveOutUnreadableFragments($drawnPage, $narrowText, $pdfPage, $removedTexts);
+        [$fragments, $rawTexts, $doubledTexts] = DoubledText::writeOnce($readablePage->page->fragments, $readablePage->rawTexts);
+
+        foreach ($doubledTexts as $doubledText) {
+            self::addRemovedText($removedTexts, $pdfPage, $doubledText, RemovalReason::WrittenTwice);
+        }
+
+        return [new PageFragments($drawnPage->page->width, $drawnPage->page->height, $this->splitFusedCells($fragments, $rawTexts)), $removedTexts];
+    }
+
+    /**
+     * The page without second layers and without the fragments that have a reason to be left out. An upright character
+     * without a width stays at its own place among the others, as if it had one.
+     *
+     * @param list<RemovedText> $removedTexts gets an entry for every fragment left out but the pieces of rotated lines
+     */
+    private function leaveOutUnreadableFragments(DrawnPage $drawnPage, NarrowTextOfPage $narrowText, int $pdfPage, array &$removedTexts): DrawnPage
+    {
+        $page = $drawnPage->page;
+        $fragments = [];
+        $indexesByText = [];
+        $rawTexts = [];
 
         foreach ($page->fragments as $index => $fragment) {
             if ($narrowText->isInARotatedLine($index)) {
@@ -423,18 +440,15 @@ final class PopplerXmlLayoutReader
             }
 
             $reason = $narrowText->findReasonForLeavingOut($index) ?? $this->findReasonForLeavingOut($fragment, $page);
-
-            if ($reason !== null) {
-                self::addRemovedText($removedTexts, $pdfPage, $fragment->text, $reason);
-
-                continue;
-            }
-
-            $layerBelow = $this->findLayerBelow($fragment, $fragments, $indexesByText[$fragment->text] ?? []);
+            $layerBelow = $reason === null ? $this->findLayerBelow($fragment, $fragments, $indexesByText[$fragment->text] ?? []) : null;
 
             if ($layerBelow !== null) {
                 array_splice($fragments, $layerBelow, 1, [$fragments[$layerBelow]->asDrawnTwice()]);
-                self::addRemovedText($removedTexts, $pdfPage, $fragment->text, RemovalReason::DrawnTwice);
+                $reason = RemovalReason::DrawnTwice;
+            }
+
+            if ($reason !== null) {
+                self::addRemovedText($removedTexts, $pdfPage, $fragment->text, $reason);
 
                 continue;
             }
@@ -444,13 +458,7 @@ final class PopplerXmlLayoutReader
             $rawTexts[] = $drawnPage->rawTexts[$index];
         }
 
-        [$fragments, $rawTexts, $doubledTexts] = DoubledText::writeOnce($fragments, $rawTexts);
-
-        foreach ($doubledTexts as $doubledText) {
-            self::addRemovedText($removedTexts, $pdfPage, $doubledText, RemovalReason::WrittenTwice);
-        }
-
-        return [new PageFragments($page->width, $page->height, $this->splitFusedCells($fragments, $rawTexts)), $removedTexts];
+        return new DrawnPage(new PageFragments($page->width, $page->height, $fragments), $rawTexts);
     }
 
     /**
