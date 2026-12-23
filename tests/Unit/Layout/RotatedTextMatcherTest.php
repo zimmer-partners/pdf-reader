@@ -323,7 +323,7 @@ final class RotatedTextMatcherTest extends TestCase
     {
         $operatorOverItsLimit = $this->line($this->word('∑', 100, 100, 118, 116), $this->word('i=1', 102, 118, 116, 126));
 
-        self::assertSame([], $this->match([$operatorOverItsLimit], [$this->fragment('HOUSE-CHIMNEY', 102, 87, 16, width: 11)])->words);
+        self::assertEquals(new RotatedTextOfPage([], [], [], [0], []), $this->match([$operatorOverItsLimit], [$this->fragment('HOUSE-CHIMNEY', 102, 87, 16, width: 11)]));
     }
 
     public function testReadsALineWithASmallerRaisedWordWhenAFragmentConfirmsIt(): void
@@ -521,6 +521,42 @@ final class RotatedTextMatcherTest extends TestCase
         self::assertEquals(new RotatedTextOfPage([], [], [], [0], []), $this->match([$line], [$this->fragment('GERICHTE second line', 285, 137, 17, width: 15)]));
     }
 
+    /**
+     * @param list<BoxedLine> $lines
+     */
+    #[DataProvider('joinedTextsThatStartInAShortTurnedWord')]
+    public function testDoesNotTakeAJoinedTextThatStartsInAShortTurnedWordForSqueezed(array $lines, TextFragment $fragment): void
+    {
+        $text = $this->match($lines, [$fragment]);
+
+        self::assertSame([], $text->squeezedFragmentIndexes);
+        self::assertSame([0], $text->unplacedFragmentIndexes);
+    }
+
+    /**
+     * The first word is no longer than its letters are high, so its box fits into the height of the fragment.
+     *
+     * @return iterable<string, array{list<BoxedLine>, TextFragment}>
+     */
+    public static function joinedTextsThatStartInAShortTurnedWord(): iterable
+    {
+        $shortWord = self::line(new BoxedWord('in', 287.1, 739.0, 303.7, 750.0));
+        $lineWithARaisedNumber = self::line(new BoxedWord('a', 100.0, 192.0, 114.0, 200.0), new BoxedWord('text', 100.0, 165.0, 114.0, 188.0), new BoxedWord('1', 100.0, 158.0, 108.0, 162.0));
+
+        yield 'beside a line of several words' => [
+            [$shortWord, self::line(new BoxedWord('second', 302.1, 690.0, 318.7, 750.0), new BoxedWord('line', 302.1, 650.0, 318.7, 684.0))],
+            self::fragment('in second line', 300, 737, 17, width: 15),
+        ];
+        yield 'beside a line of one long word' => [
+            [$shortWord, self::line(new BoxedWord('Bruttolohnanteilen', 302.1, 600.0, 318.7, 750.0))],
+            self::fragment('in Bruttolohnanteilen', 300, 737, 17, width: 15),
+        ];
+        yield 'in a line of several words that do not share its edges' => [
+            [$lineWithARaisedNumber, self::line(new BoxedWord('second', 115.0, 150.0, 129.0, 200.0), new BoxedWord('line', 115.0, 118.0, 129.0, 145.0))],
+            self::fragment('a text1 second line', 111, 189, 14, width: 15),
+        ];
+    }
+
     #[DataProvider('fragmentsInNoLine')]
     public function testTellsWhereAFragmentInNoLineStands(TextFragment $fragment, RotatedTextOfPage $expected): void
     {
@@ -542,6 +578,7 @@ final class RotatedTextMatcherTest extends TestCase
         yield 'far too narrow and on no word' => [self::fragment('HOUSE-CHIMNEY', 300, 300, 20, width: 11), new RotatedTextOfPage([], [], [], [0], [])];
         yield 'far too narrow, an upright word begins above it' => [self::fragment('HOUSE-CHIMNEY', 110, 102, 20, width: 11), new RotatedTextOfPage([], [], [], [0], [])];
         yield 'far too narrow, an upright word ends below it' => [self::fragment('HOUSE-CHIMNEY', 110, 94, 20, width: 11), new RotatedTextOfPage([], [], [], [0], [])];
+        yield 'far too narrow, starts before an upright word of its height' => [self::fragment('HOUSE-CHIMNEY', 95, 98, 20, width: 11), new RotatedTextOfPage([], [], [], [0], [])];
         yield 'far too narrow, beside an upright word of its height' => [self::fragment('HOUSE-CHIMNEY', 132, 98, 20, width: 11), new RotatedTextOfPage([], [], [], [0], [])];
         yield 'squeezed over an upright word' => [self::fragment('HOUSE-CHIMNEY', 110, 98, 20, width: 11), new RotatedTextOfPage([], [], [], [], [0])];
         yield 'squeezed and outside the page' => [self::fragment('HOUSE-CHIMNEY', 901, 300, 20, width: 11), new RotatedTextOfPage([], [], [0], [], [])];

@@ -352,12 +352,15 @@ final class RotatedTextMatcher
 
     /**
      * The name of a glyph has the width of the sign it names. The sign is set at least as large as the text beside it, so
-     * the word lies within the height of the fragment: on page 1 of awesome-coverletter the fragments reach from 107 to
-     * 127 pixels, their words from 114.8 to 126.7. A turned word is longer than its letters are high and does not fit.
+     * the word lies within the height of the fragment, and the whole width of the fragment lies in the word: on page 1 of
+     * awesome-coverletter the fragments reach from 107 to 127 pixels, their words from 114.8 to 126.7, and the first
+     * fragment stands at 587 to 598 pixels in a word from 586.9 to 688.0. Turned lines that pdftohtml joined do not fit:
+     * a long turned word is higher than the fragment, and behind a short one the fragment reaches into the next line.
      */
     private function isSqueezedOver(TextFragment $fragment, BoxedWord $uprightWord): bool
     {
         return $this->liesAcross($fragment->left, $uprightWord)
+            && $this->liesAcross($fragment->right, $uprightWord)
             && $uprightWord->top >= $fragment->top - self::TOLERANCE_IN_PIXELS
             && $uprightWord->bottom <= $fragment->top + $fragment->height + self::TOLERANCE_IN_PIXELS;
     }

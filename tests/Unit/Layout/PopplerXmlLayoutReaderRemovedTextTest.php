@@ -65,6 +65,13 @@ final class PopplerXmlLayoutReaderRemovedTextTest extends TestCase
         yield 'de-skript-ulm, page 43' => ['..', 5, 21];
     }
 
+    public function testListsNarrowUprightTextOutsideThePageAsOutsideThePage(): void
+    {
+        $layout = $this->reader->read($this->xml([self::TEXT_ON_THE_PAGE . '<text top="300" left="2007" width="11" height="22" font="0">I.I.</text>']));
+
+        self::assertEquals([new RemovedText(1, 'I.I.', RemovalReason::OutsideThePage)], $layout->removedTexts);
+    }
+
     #[DataProvider('textsWithoutRoomForTheirLetters')]
     public function testListsATextWithoutRoomForItsLettersAsRotated(string $text, int $width, int $height): void
     {
@@ -80,6 +87,7 @@ final class PopplerXmlLayoutReaderRemovedTextTest extends TestCase
     public static function textsWithoutRoomForTheirLetters(): iterable
     {
         yield 'no width' => ['Strasse', 0, 12];
+        yield 'neither a width nor a height' => ['Strasse', 0, 0];
         yield 'a negative width' => ['Strasse', -3, 12];
         yield 'awesome-coverletter, page 1: the name of a glyph' => ['HOUSE-CHIMNEY', 11, 20];
         yield 'two rotated lines joined to one' => ['Die erste Zeile einer Tabelle und ihre zweite', 18, 18];
