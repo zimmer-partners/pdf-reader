@@ -13,6 +13,7 @@ use PdfReader\Completeness\RemovedText;
  * Why the drawn rules of the pages could not be read, null when they were not needed or were read.
  * The column regions (per page the regions of the column analysis, a page of a spread has those of both halves) come from the
  * layout reader and are empty for a layout that was built by hand.
+ * A page whose text is set sideways on its sheet stands here turned upright, with its turned size; $pageTurns says how.
  */
 final readonly class PdfLayout
 {
@@ -22,7 +23,9 @@ final readonly class PdfLayout
      * @param list<LayoutPage>   $pages
      * @param list<OutlineEntry> $outline
      * @param list<PdfImage>     $images
-     * @param list<VectorRegion> $vectorRegions
+     * @param list<VectorRegion> $vectorRegions in the positions of the pages, on a turned page turned already;
+     *                                          withVectorRegions() takes positions of the sheet instead, so the regions of
+     *                                          a layout given back to it would be turned twice
      * @param list<list<Region>> $columnRegions by page index; empty for a layout without column analysis (built by hand)
      * @param list<RemovedText>  $removedTexts the texts the reader left out, in reading order of the pages
      * @param list<int>          $emptiedPageIndexes the pages whose content withoutTheContentOfPages() took out (scan pages),

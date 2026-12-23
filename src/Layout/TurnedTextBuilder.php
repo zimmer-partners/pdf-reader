@@ -8,7 +8,7 @@ namespace PdfReader\Layout;
  * Builds the fragments that pdftohtml would have written for a sheet set sideways if its text were upright.
  *
  * A fragment has the box around its words, turned upright and not rounded, and the style of its words. When none of the
- * given words has a style, its font size is the height of its turned box, and it is neither bold nor italic.
+ * given words with text has a style, its font size is the height of its turned box, and it is neither bold nor italic.
  *
  * @internal Helper of the layout reader, not part of the public API.
  */
