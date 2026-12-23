@@ -37,9 +37,12 @@ final class CorpusRun
     }
 
     /**
+     * @param (\Closure(string): void)|null $showMessages gets what the worker printed, only when it printed something;
+     *                                                    also when the worker left out a document
+     *
      * @return string the name of the snapshot, "<state>-<short commit>" ("HEAD-80bd9b4")
      */
-    public function snapshot(string $ref): string
+    public function snapshot(string $ref, ?\Closure $showMessages = null): string
     {
         $ids = $this->store->recordedIds();
 
@@ -59,7 +62,7 @@ final class CorpusRun
         $source = $this->sources->unpack($commit, $this->bootstrapFile === null ? [] : [$this->bootstrapFile]);
 
         try {
-            $this->runner->run(
+            $messages = $this->runner->run(
                 [PHP_BINARY, '-d', 'memory_limit=' . self::WORKER_MEMORY_LIMIT, '-d', 'display_errors=stderr', '-f', $this->workerScript, '--', $source, $this->store->root, $directory, ...$this->profileArguments()],
                 '',
                 self::WORKER_TIMEOUT_SECONDS,
@@ -67,6 +70,10 @@ final class CorpusRun
             );
         } finally {
             $this->sources->remove($source);
+        }
+
+        if ($showMessages !== null && trim($messages) !== '') {
+            $showMessages($messages);
         }
 
         $written = array_map(static fn(string $file): string => basename($file, '.txt'), glob($directory . '/*.txt') ?: []);

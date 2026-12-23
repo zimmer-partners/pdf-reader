@@ -28,7 +28,7 @@ use PdfReader\Poppler\ProcessRunner;
  *                                                compare two git states (default: latest tag against HEAD), each with its
  *                                                own standard reading, or with the profile of the project that
  *                                                CLASS::profile() returns (a bootstrap file of the state may register
- *                                                its autoloader)
+ *                                                its autoloader); what the worker prints is shown for each state
  *   diff A B [--accept ...]                      compare two snapshots (names or directories)
  *   show ID [A B]                                the block differences of one document
  *   tables [A [B]] [--tables DIR]                measure the tables of a snapshot against the reference tables (default:
@@ -414,11 +414,16 @@ final class CorpusCommand
 
         $this->say(WordMeasureReport::noticeOfAMissingExtension(extension_loaded('intl')) ?? '');
         $this->say(sprintf("structuring the corpus with %s and %s ...\n", $base, $head));
-        $baseName = $run->snapshot($base);
-        $headName = $run->snapshot($head);
+        $baseName = $run->snapshot($base, fn(string $messages) => $this->sayMessagesOfTheWorker($base, $messages));
+        $headName = $run->snapshot($head, fn(string $messages) => $this->sayMessagesOfTheWorker($head, $messages));
         file_put_contents($store->root . '/last-run.txt', $baseName . "\n" . $headName . "\n");
 
         return $this->compareAndPrint($store->snapshotDirectory($baseName), $store->snapshotDirectory($headName), $arguments);
+    }
+
+    private function sayMessagesOfTheWorker(string $ref, string $messages): void
+    {
+        $this->say(sprintf("messages of the worker for %s:\n%s\n", $ref, rtrim($messages)));
     }
 
     private function diff(ArgumentList $arguments, CorpusStore $store): int

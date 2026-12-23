@@ -113,9 +113,9 @@ final class CorpusWorkerTest extends TestCase
 
         $store->writeFile($store->wordBoxesPath('with', 1), (string) file_get_contents($fixture . '.bbox.xhtml'));
 
-        $errorOutput = $this->runWorkerAndReadItsErrors($this->root . '/store', $this->root . '/out');
+        $messages = $this->runWorkerAndReadItsMessages($this->root . '/store', $this->root . '/out');
 
-        self::assertSame("without: no readable word boxes are recorded for page 1, read without them (see fetch)\n", $errorOutput);
+        self::assertSame("without: no readable word boxes are recorded for page 1, read without them (see fetch)\n", $messages);
         // The stroke of the "not equal" sign, which poppler writes as "6", has no width: only the word boxes show it upright.
         self::assertStringNotContainsString('6=', str_replace(' ', '', (string) file_get_contents($this->root . '/out/without.txt')));
         self::assertStringContainsString('6=', str_replace(' ', '', (string) file_get_contents($this->root . '/out/with.txt')));
@@ -205,10 +205,10 @@ final class CorpusWorkerTest extends TestCase
         $store->writeFile($store->textPath('scan'), "Annexe 1\nDer Grosse Rat des Kantons tagt heute im Rathaus.\f");
         $store->writeFile($store->svgPath('scan', 1), 'this is no drawing');
 
-        $errorOutput = $this->runWorkerAndReadItsErrors($this->root . '/store', $this->root . '/out');
+        $messages = $this->runWorkerAndReadItsMessages($this->root . '/store', $this->root . '/out');
 
-        self::assertStringNotContainsString('the vector graphics could not be detected', $errorOutput, 'the drawing was not read');
-        self::assertStringNotContainsString('the layout could not be structured', $errorOutput);
+        self::assertStringNotContainsString('the vector graphics could not be detected', $messages, 'the drawing was not read');
+        self::assertStringNotContainsString('the layout could not be structured', $messages);
         self::assertSame('plain', $this->wordsOf('scan')['path']);
     }
 
@@ -220,10 +220,10 @@ final class CorpusWorkerTest extends TestCase
         $store->writeFile($store->textPath('scan'), str_repeat("Der Grosse Rat des Kantons tagt heute im Rathaus.\n", 12) . "\f");
         $store->writeFile($store->svgPath('scan', 1), 'this is no drawing');
 
-        $errorOutput = $this->runWorkerAndReadItsErrors($this->root . '/store', $this->root . '/out');
+        $messages = $this->runWorkerAndReadItsMessages($this->root . '/store', $this->root . '/out');
 
-        self::assertStringNotContainsString('the vector graphics could not be detected', $errorOutput, 'the drawing was not read');
-        self::assertStringNotContainsString('the layout could not be structured', $errorOutput);
+        self::assertStringNotContainsString('the vector graphics could not be detected', $messages, 'the drawing was not read');
+        self::assertStringNotContainsString('the layout could not be structured', $messages);
         self::assertSame('plain', $this->wordsOf('scan')['path']);
     }
 
@@ -250,9 +250,9 @@ final class CorpusWorkerTest extends TestCase
         $store->writeFile($store->svgPath('ratschlag', 2), (string) file_get_contents(self::FIXTURES . '/svg/ratschlag-25.0711.01-page-12.svg'));
         $store->writeFile($store->textPath('ratschlag'), $this->plainTextOfTheLayout($store->layoutPath('ratschlag')));
 
-        $errorOutput = $this->runWorkerAndReadItsErrors($this->root . '/store', $this->root . '/out');
+        $messages = $this->runWorkerAndReadItsMessages($this->root . '/store', $this->root . '/out');
 
-        self::assertStringContainsString('ratschlag: the vector graphics could not be detected, no graphic hints: PdfReader\\Exception\\TextExtractionFailedException: The SVG of the page is damaged', $errorOutput);
+        self::assertStringContainsString('ratschlag: the vector graphics could not be detected, no graphic hints: PdfReader\\Exception\\TextExtractionFailedException: The SVG of the page is damaged', $messages);
         self::assertStringNotContainsString('GRAPHIC-HINT', (string) file_get_contents($this->root . '/out/ratschlag.txt'));
         self::assertSame('layout', $this->wordsOf('ratschlag')['path']);
     }
@@ -392,9 +392,9 @@ final class CorpusWorkerTest extends TestCase
         $store->writeFile($store->layoutPath('broken'), 'this is no layout');
         $store->writeFile($store->textPath('broken'), "Der Grosse Rat des Kantons tagt heute im Rathaus.\f");
 
-        $errorOutput = $this->runWorkerAndReadItsErrors($this->root . '/store', $this->root . '/out');
+        $messages = $this->runWorkerAndReadItsMessages($this->root . '/store', $this->root . '/out');
 
-        self::assertStringContainsString('broken: the layout could not be structured, the plain text path takes over: PdfReader\\Exception\\TextExtractionFailedException', $errorOutput);
+        self::assertStringContainsString('broken: the layout could not be structured, the plain text path takes over: PdfReader\\Exception\\TextExtractionFailedException', $messages);
     }
 
     /**
@@ -418,9 +418,10 @@ final class CorpusWorkerTest extends TestCase
         $store->writeFile($store->layoutPath('scan'), self::LAYOUT_WITH_AN_EMPTY_SECOND_PAGE);
         $store->writeFile($store->textPath('scan'), "Der Grosse Rat des Kantons tagt heute im Rathaus.\fDie zweite Seite ist ein Scan mit vielen Worten darauf.\f");
 
-        (new ProcessRunner())->run([PHP_BINARY, self::REPOSITORY . '/bin/corpus-structure', $state, $this->root . '/store', $this->root . '/out'], '', 60, 100_000);
+        $messages = (new ProcessRunner())->run([PHP_BINARY, self::REPOSITORY . '/bin/corpus-structure', $state, $this->root . '/store', $this->root . '/out'], '', 60, 100_000);
 
         self::assertStringContainsString($message, (string) file_get_contents($state . $file), 'the state is patched');
+        self::assertMatchesRegularExpression('/^scan: the .*scan pages could not be .*they stay empty: LogicException: ' . preg_quote($message, '/') . '$/D', rtrim($messages));
         self::assertSame("TITLE: (none)\n[PARAGRAPH] Der Grosse Rat des Kantons tagt heute im Rathaus.\n", (string) file_get_contents($this->root . '/out/scan.txt'), 'the layout document without the scan page, as PdfConverter delivers it');
         self::assertSame('layout', $this->wordsOf('scan')['path']);
     }
@@ -512,10 +513,9 @@ final class CorpusWorkerTest extends TestCase
         (new ProcessRunner())->run([PHP_BINARY, self::REPOSITORY . '/bin/corpus-structure', self::REPOSITORY, $storeRoot, $outputDirectory, ...$options], '', 60, 100_000);
     }
 
-    /** Runs the worker with the source of this checkout and returns what it wrote to the error output. */
-    private function runWorkerAndReadItsErrors(string $storeRoot, string $outputDirectory): string
+    /** Runs the worker with the source of this checkout and returns the messages it printed, the ones `run` shows. */
+    private function runWorkerAndReadItsMessages(string $storeRoot, string $outputDirectory): string
     {
-        // ProcessRunner returns the standard output only: the shell turns the error output into it and drops the rest.
-        return (new ProcessRunner())->run(['/bin/sh', '-c', 'exec "$0" "$@" 2>&1 >/dev/null', PHP_BINARY, self::REPOSITORY . '/bin/corpus-structure', self::REPOSITORY, $storeRoot, $outputDirectory], '', 60, 100_000);
+        return (new ProcessRunner())->run([PHP_BINARY, self::REPOSITORY . '/bin/corpus-structure', self::REPOSITORY, $storeRoot, $outputDirectory], '', 60, 100_000);
     }
 }

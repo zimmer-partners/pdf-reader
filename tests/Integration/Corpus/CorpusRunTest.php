@@ -71,6 +71,27 @@ final class CorpusRunTest extends TestCase
         $run->snapshot('HEAD');
     }
 
+    public function testHandsOnTheMessagesOfAWorkerThatDidNotWriteEveryDocument(): void
+    {
+        $store = new CorpusStore($this->root);
+        $store->writeFile($store->layoutPath('doc'), '<pdf2xml/>');
+        file_put_contents($this->root . '/worker.php', "<?php\necho \"doc: skipped\\n\";\n");
+        $runner = new ProcessRunner();
+        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $runner, $this->root . '/worker.php');
+        $messages = [];
+
+        try {
+            $run->snapshot('HEAD', static function (string $text) use (&$messages): void {
+                $messages[] = $text;
+            });
+            self::fail('The document is missing.');
+        } catch (\RuntimeException $error) {
+            self::assertStringContainsString('The worker did not write doc', $error->getMessage());
+        }
+
+        self::assertSame(["doc: skipped\n"], $messages);
+    }
+
     public function testStructuresTheRecordedDocumentsWithAGitStateAndWritesTheSummary(): void
     {
         $store = new CorpusStore($this->root);

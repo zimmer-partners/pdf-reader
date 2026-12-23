@@ -42,11 +42,36 @@ final class CorpusCommandRunTest extends TestCase
         self::assertStringContainsString('1 documents', $output);
         self::assertStringContainsString('unchanged: 1 documents', $output);
         self::assertStringContainsString('guardrails: ok', $output);
+        self::assertStringNotContainsString('messages of the worker', $output, 'a worker without messages');
 
         [$showStatus, $showOutput] = $this->command(['show', 'motion', '--store', $this->root]);
 
         self::assertSame(0, $showStatus);
         self::assertStringContainsString('motion: 0 changed lines', $showOutput);
+    }
+
+    public function testNamesThePagesReadWithoutRecordedWordBoxesForEachState(): void
+    {
+        $store = new CorpusStore($this->root);
+        $store->writeFile($store->layoutPath('skript'), (string) file_get_contents(__DIR__ . '/../../fixtures/word-boxes/de-skript-ulm-page-7.xml'));
+
+        [$status, $output] = $this->command(['run', 'HEAD', 'HEAD', '--store', $this->root, '--project', __DIR__ . '/../../..']);
+
+        self::assertSame(0, $status, $output);
+        self::assertSame(2, substr_count($output, "messages of the worker for HEAD:\nskript: no readable word boxes are recorded for page 1, read without them (see fetch)\n"), $output);
+    }
+
+    public function testShowsWhatAWorkerOfAProjectPrintsAndGoesOn(): void
+    {
+        $store = new CorpusStore($this->root);
+        $store->writeFile($store->layoutPath('doc'), '<pdf2xml/>');
+        file_put_contents($this->root . '/worker.php', "<?php\necho '100 % done';\nfile_put_contents(\$argv[3] . '/doc.txt', \"TITLE: (none)\\n[PARAGRAPH] x\\n\");\n");
+
+        [$status, $output] = $this->command(['run', 'HEAD', 'HEAD', '--store', $this->root, '--project', __DIR__ . '/../../..', '--worker', $this->root . '/worker.php']);
+
+        self::assertSame(0, $status, $output);
+        self::assertSame(2, substr_count($output, "messages of the worker for HEAD:\n100 % done\n"), $output);
+        self::assertStringContainsString('unchanged: 1 documents', $output);
     }
 
     /**
