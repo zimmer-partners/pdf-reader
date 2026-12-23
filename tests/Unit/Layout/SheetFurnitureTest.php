@@ -74,10 +74,10 @@ final class SheetFurnitureTest extends TestCase
 
     public function testKeepsNoMoreThanOneHeightOfTheFragmentBeforeBetweenFragmentsPushedApart(): void
     {
-        $placed = self::placeOnANarrowerPage([self::number(top: 20.0, left: 100.0), self::number(top: 24.0, left: 164.0, height: 12.0)]);
+        $placed = self::placeOnANarrowerPage([self::number(top: 20.0, left: 100.0, height: 20.0), self::number(top: 24.0, left: 164.0, height: 12.0)]);
 
         self::assertCount(2, $placed);
-        self::assertEqualsWithDelta(28.0, $placed[1]->left - $placed[0]->right, 0.001);
+        self::assertEqualsWithDelta(20.0, $placed[1]->left - $placed[0]->right, 0.001);
     }
 
     public function testKeepsFragmentsInTheOuterCornersOfAWideSheetOnThePage(): void
@@ -92,6 +92,46 @@ final class SheetFurnitureTest extends TestCase
         $placed = self::placeOnANarrowerPage([self::number(top: 20.0, left: 810.0), self::number(top: 20.0, left: 870.0)]);
 
         self::assertEqualsWithDelta([524.0, 576.0], self::leftEdgesOf($placed), 0.001);
+    }
+
+    public function testMovesOnlyTheFragmentsThatWouldLeaveThePage(): void
+    {
+        $placed = SheetFurniture::place(
+            [self::number(top: 20.0, left: 10.0, width: 440.0), self::number(top: 20.0, left: 1200.0, width: 16.0)],
+            new PageTurn(TextDirection::QuarterTurnLeft, 1262.0, 892.0),
+            self::turnedText(100.0, 800.0),
+        );
+
+        self::assertEqualsWithDelta([0.0, 1208.0 / 1262.0 * 892.0 - 8.0], self::leftEdgesOf($placed), 0.001);
+    }
+
+    public function testLetsFragmentsGiveWayToOneThatIsMovedBackFromTheRightEdge(): void
+    {
+        $placed = self::placeOnANarrowerPage([
+            self::number(top: 20.0, left: 10.0),
+            self::number(top: 20.0, left: 520.0),
+            self::number(top: 20.0, left: 560.0, width: 330.0),
+        ]);
+
+        self::assertEqualsWithDelta([2.667, 230.0, 270.0], self::leftEdgesOf($placed), 0.001);
+    }
+
+    public function testLetsFragmentsGiveWayToOneThatIsMovedToTheLeftEdge(): void
+    {
+        $placed = self::placeOnANarrowerPage([
+            self::number(top: 20.0, left: 10.0, width: 330.0),
+            self::number(top: 20.0, left: 356.0),
+            self::number(top: 20.0, left: 800.0),
+        ]);
+
+        self::assertEqualsWithDelta([0.0, 346.0, 529.333], self::leftEdgesOf($placed), 0.001);
+    }
+
+    public function testPlacesARowThatJustFitsFromEdgeToEdge(): void
+    {
+        $placed = self::placeOnANarrowerPage([self::number(top: 20.0, left: 10.0, width: 300.0), self::number(top: 20.0, left: 500.0, width: 272.0)]);
+
+        self::assertEqualsWithDelta([0.0, 328.0], self::leftEdgesOf($placed), 0.001);
     }
 
     public function testStartsARowWiderThanThePageAtTheLeftEdge(): void
