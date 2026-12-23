@@ -1,6 +1,6 @@
 # pdf-reader: step 9Bb, pages set sideways
 
-Date: 2026-12-23. Status: approach agreed with the owner on 2026-12-23; a builder check corrected the place of the upright rest, the space at a change of style and the turn of an emptied page; this document awaits approval. Part: `docs/superpowers/specs/2026-12-22-part-9-nothing-is-lost-design.md`. Handover: `docs/session-notes/2026-12-23-part-9bb-handover.md`. Builds on `9Ba`: `docs/superpowers/specs/2026-12-23-part-9ba-rotated-text-geometry-design.md`. Open points: `docs/open-points.md`, section "Part 9".
+Date: 2026-12-23. Status: approach agreed with the owner on 2026-12-23; a builder check corrected the place of the upright rest, the space at a change of style and the turn of an emptied page; approved by the owner on 2026-12-23. Part: `docs/superpowers/specs/2026-12-22-part-9-nothing-is-lost-design.md`. Handover: `docs/session-notes/2026-12-23-part-9bb-handover.md`. Builds on `9Ba`: `docs/superpowers/specs/2026-12-23-part-9ba-rotated-text-geometry-design.md`. Open points: `docs/open-points.md`, section "Part 9".
 
 ## Intent
 
