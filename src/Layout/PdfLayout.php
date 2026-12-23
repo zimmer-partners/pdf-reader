@@ -28,12 +28,15 @@ final readonly class PdfLayout
      * @param list<int>          $emptiedPageIndexes the pages whose content withoutTheContentOfPages() took out (scan pages),
      *                                               by page index from 0, ascending; a paragraph does not go on over them
      * @param array<int, non-empty-list<RotatedWord>> $rotatedWords the words that run up or down, by page index, line by line
-     *                                                              in reading order; the lines of the pages do not hold them
+     *                                                              in reading order; the lines of the pages do not hold them.
+     *                                                              Of a turned page only the words that it does not hold, in
+     *                                                              pixels of its sheet and in no fixed order
      * @param array<int, WordBoxShortfall> $wordBoxShortfalls why the word boxes of a page with rotated text are missing, by
      *                                                        page index
      * @param array<int, PageTurn> $pageTurns how the pages whose text is set sideways on their sheet were turned upright,
      *                                        by page index; the page has its turned size already
-     * @param array<int, string>   $pagesNotTurned why a page whose text is set sideways was not turned, by page index
+     * @param array<int, string>   $pagesNotTurned the fault that kept a page with rotated text from being turned, by page
+     *                                             index; the fault can come before it is known whether the text is set sideways
      *
      * @internal the parameters and the properties $pageNumberingScheme, $textFrames, $columnRegions,
      *           $ruledLinesShortfall, $removedTexts, $emptiedPageIndexes, $rotatedWords, $wordBoxShortfalls,
