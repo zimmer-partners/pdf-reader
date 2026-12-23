@@ -134,6 +134,21 @@ final class PopplerXmlLayoutReaderRotatedTextTest extends TestCase
         yield 'a combining mark' => ["\u{0308}", true];
     }
 
+    public function testListsATextOfSeveralLettersWithoutAWidthOverAnUprightLineAsRotated(): void
+    {
+        $layout = $this->reader->read(
+            $this->xml([
+                '<text top="300" left="100" width="300" height="15" font="0">Entwicklung der Ergebnisse</text>'
+                . '<text top="300" left="250" width="0" height="15" font="0">Umsatz in Mio.</text>',
+            ]),
+            null,
+            $this->answer([0 => new PageWordBoxes([$this->lineOfOneWord('Entwicklung', 100.0, 300.0, 260.0, 315.0)])]),
+        );
+
+        self::assertSame(['Entwicklung der Ergebnisse'], $this->textsOf($layout));
+        self::assertEquals([new RemovedText(1, 'Umsatz in Mio.', RemovalReason::Rotated)], $layout->removedTexts);
+    }
+
     #[DataProvider('narrowTextsInNoRotatedLine')]
     public function testListsANarrowTextInNoRotatedLineWithItsReason(string $narrowText, string $text, RemovalReason $reason): void
     {

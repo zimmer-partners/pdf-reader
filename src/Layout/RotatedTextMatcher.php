@@ -32,6 +32,9 @@ final class RotatedTextMatcher
      */
     private const float MAX_DISTANCE_OF_JOINED_STARTS_IN_HEIGHTS = 0.5;
 
+    /** One character as it is seen: a letter together with its combining marks. */
+    private const string SINGLE_CHARACTER = '/^\X$/Du';
+
     /**
      * @param list<TextFragment> $narrowFragments the fragments of the page that are far too narrow (TextFragment::isFarTooNarrow()), their texts trimmed and not blank
      */
@@ -344,13 +347,15 @@ final class RotatedTextMatcher
 
     /**
      * An upright character without a width stands at the upper edge of its word, as upright text does in pdftohtml. Its
-     * width is exactly 0: upright text never runs back, so a negative width is none of it.
+     * width is exactly 0: upright text never runs back, so a negative width is none of it. In the recorded corpora every
+     * such fragment is a single character; several letters without a width have no place in an upright line.
      */
     private function isACharacterOf(TextFragment $fragment, BoxedWord $uprightWord): bool
     {
         return $fragment->right === $fragment->left
             && $this->liesAcross($fragment->left, $uprightWord)
-            && abs($fragment->top - $uprightWord->top) <= self::TOLERANCE_IN_PIXELS;
+            && abs($fragment->top - $uprightWord->top) <= self::TOLERANCE_IN_PIXELS
+            && preg_match(self::SINGLE_CHARACTER, $fragment->text) === 1;
     }
 
     /**

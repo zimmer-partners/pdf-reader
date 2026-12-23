@@ -574,6 +574,8 @@ final class RotatedTextMatcherTest extends TestCase
         yield 'below the page' => [self::fragment('facing page', 300, 1190, 14), new RotatedTextOfPage([], [], [0], [], [])];
         yield 'on the page' => [self::fragment('nowhere', 300, 300, 14), new RotatedTextOfPage([], [], [], [0], [])];
         yield 'inside an upright word' => [self::fragment('x', 115, 100, 16), new RotatedTextOfPage([], [0], [], [], [])];
+        yield 'a letter with combining marks inside an upright word' => [self::fragment("a\u{0323}\u{0302}", 115, 100, 16), new RotatedTextOfPage([], [0], [], [], [])];
+        yield 'several letters inside an upright word' => [self::fragment('Umsatz in Mio.', 115, 100, 16), new RotatedTextOfPage([], [], [], [0], [])];
         yield 'with a negative width inside an upright word' => [self::fragment('x', 115, 100, 16, width: -10), new RotatedTextOfPage([], [], [], [0], [])];
         yield 'as high as an upright word but beside it' => [self::fragment('x', 132, 100, 16), new RotatedTextOfPage([], [], [], [0], [])];
         yield 'far too narrow and on no word' => [self::fragment('HOUSE-CHIMNEY', 300, 300, 20, width: 11), new RotatedTextOfPage([], [], [], [0], [])];
