@@ -12,6 +12,7 @@ use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Layout\PdfImage;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\VectorRegion;
+use PdfReader\Layout\WordBoxShortfall;
 use PdfReader\Poppler\PdfTextExtractor;
 use PdfReader\Poppler\ProcessRunner;
 use PdfReader\Poppler\TimeBudget;
@@ -97,8 +98,8 @@ final class PdfConverter
      * Reads and structures the layout, or else the plain text, within what is left of the budget.
      *
      * @param (\Closure(): void)|null $onIncompleteReading called when the document lacks a part of the reading that another
-     *                                                    run may get (the drawn rules, the plain text beside the
-     *                                                    layout), so that it is not kept
+     *                                                    run may get (the drawn rules, the word boxes of a page,
+     *                                                    the plain text beside the layout), so that it is not kept
      *
      * @throws TextExtractionFailedException when a poppler step fails or the budget is used up
      * @throws NoTextException               when the PDF holds too little text
@@ -134,6 +135,8 @@ final class PdfConverter
         $layout = $layout->withImages($this->imagesOf($pdf, $budget));
         $plainText = $this->plainTextBesideTheLayout($pdf, $budget, $onIncompleteReading);
         [$layout, $scanPages] = $this->withoutTheScanPages($layout, $plainText);
+        // After the emptying: the text of a scan page comes from pdftotext, so its word boxes do not matter.
+        $this->reportMissingWordBoxes($layout->wordBoxShortfalls, $onIncompleteReading);
         $document = $this->structure($this->withVectorRegions($layout, $pdf, $pageCount));
 
         if ($document instanceof FallbackCause) {
@@ -212,6 +215,49 @@ final class PdfConverter
         }
 
         return $layout;
+    }
+
+    /**
+     * Reports the pages whose word boxes are missing in one sentence. The document is kept only when every one of them is
+     * missing on every reading.
+     *
+     * @param array<int, WordBoxShortfall> $shortfalls by page index
+     * @param (\Closure(): void)|null      $onIncompleteReading
+     */
+    private function reportMissingWordBoxes(array $shortfalls, ?\Closure $onIncompleteReading): void
+    {
+        if ($shortfalls === []) {
+            return;
+        }
+
+        $this->report(sprintf('The word boxes of some pages are missing, the place of rotated text on them is not known: %s', self::pagesPerReason($shortfalls)));
+
+        $mayBeReadNextTime = array_any($shortfalls, static fn(WordBoxShortfall $shortfall): bool => !$shortfall->isSameOnEveryReading);
+
+        if ($mayBeReadNextTime && $onIncompleteReading !== null) {
+            $onIncompleteReading();
+        }
+    }
+
+    /**
+     * "pages 1 and 8 (reason); pages 2 to 5 (other reason)". The pages after a failed call were not tried, so the
+     * sentence says why their word boxes are missing, not that each of them failed.
+     *
+     * @param array<int, WordBoxShortfall> $shortfalls by page index
+     */
+    private static function pagesPerReason(array $shortfalls): string
+    {
+        $pdfPagesByReason = [];
+        foreach ($shortfalls as $pageIndex => $shortfall) {
+            $pdfPagesByReason[$shortfall->reason][] = $pageIndex + 1;
+        }
+
+        $parts = [];
+        foreach ($pdfPagesByReason as $reason => $pdfPages) {
+            $parts[] = sprintf('%s (%s)', lcfirst(ReportSentences::pagesAsRanges($pdfPages)), $reason);
+        }
+
+        return implode('; ', $parts);
     }
 
     /**

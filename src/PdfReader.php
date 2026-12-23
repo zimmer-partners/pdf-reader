@@ -24,7 +24,8 @@ use PdfReader\Render\Renderer;
  * Only a Document is cached, keyed by the bytes of the PDF and the profile. A refused PDF (too many pages, no text) or
  * a failed conversion is not remembered: a project that wants to remember "too long" or "scan" keeps its own note.
  * A document whose drawn rules were not read in time or because a program failed is answered but not cached either: the
- * next call may read them. Rules that no reading gets (a drawing over a limit, a damaged one) do not keep it out.
+ * next call may read them. Rules that no reading gets (a drawing over a limit, a damaged one) do not keep it out. The
+ * same holds for the word boxes of a page with rotated text, and for the plain text beside the layout.
  */
 final readonly class PdfReader
 {

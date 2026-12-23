@@ -13,6 +13,7 @@ use PdfReader\Exception\TooManyPagesException;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\RulesShortfall;
 use PdfReader\Layout\PopplerXmlLayoutReader;
+use PdfReader\Layout\WordBoxShortfall;
 use PdfReader\PdfReader;
 use PdfReader\Poppler\PopplerLimits;
 use PdfReader\Poppler\PopplerPdfTextExtractor;
@@ -92,6 +93,28 @@ final class PdfReaderTest extends TestCase
         self::assertCount(1, $cache->documents);
     }
 
+    public function testDoesNotStoreADocumentWithAPageWhoseWordBoxesAnotherReadingMayGet(): void
+    {
+        $cache = new ArrayParseCache();
+
+        $document = $this->parseWithWordBoxShortfalls([
+            0 => WordBoxShortfall::onEveryReading('pdftotext wrote too much'),
+            1 => WordBoxShortfall::ofThisReading('pdftotext timed out after 60 seconds'),
+        ], $cache);
+
+        self::assertNotSame([], $document->blocks, 'the document is answered');
+        self::assertSame([], $cache->documents, 'the next reading may get the word boxes');
+    }
+
+    public function testStoresADocumentWhoseMissingWordBoxesCanNeverBeRead(): void
+    {
+        $cache = new ArrayParseCache();
+
+        $this->parseWithWordBoxShortfalls([0 => WordBoxShortfall::onEveryReading('pdftotext wrote too much')], $cache);
+
+        self::assertCount(1, $cache->documents);
+    }
+
     public function testDoesNotStoreADocumentWhosePlainTextBesideTheLayoutFailed(): void
     {
         $cache = new ArrayParseCache();
@@ -107,6 +130,17 @@ final class PdfReaderTest extends TestCase
     {
         $layout = $this->motionLayout();
         $extractor = new FakePdfTextExtractor(layout: new PdfLayout($layout->pages, $layout->outline, ruledLinesShortfall: $shortfall));
+
+        return (new PdfReader(Profile::standard(), new ReaderSettings(), $cache, $extractor))->parsePdf(self::PDF);
+    }
+
+    /**
+     * @param array<int, WordBoxShortfall> $shortfalls by page index
+     */
+    private function parseWithWordBoxShortfalls(array $shortfalls, ArrayParseCache $cache): Document
+    {
+        $layout = $this->motionLayout();
+        $extractor = new FakePdfTextExtractor(layout: new PdfLayout($layout->pages, $layout->outline, wordBoxShortfalls: $shortfalls));
 
         return (new PdfReader(Profile::standard(), new ReaderSettings(), $cache, $extractor))->parsePdf(self::PDF);
     }
