@@ -36,6 +36,14 @@ final readonly class AmountGridHeaderLines
     public function __construct(private TableHeader $header) {}
 
     /**
+     * Whether the text is a year and nothing else.
+     */
+    public static function isYear(string $text): bool
+    {
+        return preg_match(self::YEAR_ONLY_PATTERN, $text) === 1;
+    }
+
+    /**
      * Whether the first line is a title of the box that the table stands in ("Investitionsrechnung" above the header), no
      * row of it: it stands alone in the first column and a header follows.
      *
@@ -142,7 +150,7 @@ final readonly class AmountGridHeaderLines
 
     private function isLineOfLabels(LayoutLine $line): bool
     {
-        return $line->runs !== [] && array_all($line->runs, fn(LayoutRun $run): bool => (!$this->header->isValue($run->text) && ($run->bold || preg_match(self::LABEL_PATTERN, $run->text) === 1)) || preg_match(self::YEAR_ONLY_PATTERN, $run->text) === 1);
+        return $line->runs !== [] && array_all($line->runs, fn(LayoutRun $run): bool => (!$this->header->isValue($run->text) && ($run->bold || preg_match(self::LABEL_PATTERN, $run->text) === 1)) || self::isYear($run->text));
     }
 
     private function centreOf(LayoutLine $line): float

@@ -11,7 +11,7 @@ use PdfReader\Document\FootnoteMarker;
  * columns, at least two of them columns of values, each wide enough for an amount (the narrow ones of a time axis make a chart), horizontal rules separate its rows, and
  * after cutting the text at the rules no cell holds two values beside each other. A title that stands alone in its row
  * runs over the borders under its band (they are painted over there).
- * A closed box of one row right below such a grid, drawn with its column rules, is a grid too: the row of totals.
+ * A closed box of one row right below such a grid, drawn on its borders, is a grid too: the row of totals (RowOfTotalsBox).
  * Such a grid gives the cells; on any other page the reading stays as it is. The caller does not ask for pages that are
  * double-page spreads.
  *
@@ -29,8 +29,9 @@ final class AmountGridFinder
     private const int MIN_COLUMNS_OF_VALUES = 2;
     /** A column holds values when at least this share of the texts in its cells is nothing but values. */
     private const float MIN_SHARE_OF_VALUES_IN_A_COLUMN_OF_VALUES = 0.6;
+    /** One value alone is no evidence of a column of values. */
     private const int MIN_VALUES_IN_A_COLUMN_OF_VALUES = 2;
-    /** The same for a row of totals in a box of its own, which has one line (measured on six pages of one private sample). */
+    /** A row of totals in a box of its own (RowOfTotalsBox) has one line; the rule rests on six pages of one private sample. */
     private const int MIN_VALUES_IN_A_COLUMN_OF_A_ROW_OF_TOTALS = 1;
     private const int MIN_ROW_RULES = 2;
     /** The vertical rules of one grid share their top and bottom within this. */
@@ -464,7 +465,7 @@ final class AmountGridFinder
         $rows = FragmentRows::of(GridCellFragments::cut($page, [$region], $rules)->fragments);
 
         if (count($region->columns) < self::MIN_COLUMNS_OF_A_WIDE_GRID) {
-            $minValues = $this->isBoxOfOneRowBelowAGrid($region, $rules, $grids) ? self::MIN_VALUES_IN_A_COLUMN_OF_A_ROW_OF_TOTALS : self::MIN_VALUES_IN_A_COLUMN_OF_VALUES;
+            $minValues = RowOfTotalsBox::isBelowAGrid($region, $grids, $this->mergeRules($rules), $page) ? self::MIN_VALUES_IN_A_COLUMN_OF_A_ROW_OF_TOTALS : self::MIN_VALUES_IN_A_COLUMN_OF_VALUES;
 
             if (!$this->holdsColumnsOfValues($rows, $region, $minValues)) {
                 return false;
@@ -482,32 +483,6 @@ final class AmountGridFinder
         }
 
         return true;
-    }
-
-    /**
-     * Whether the region is a closed box of one row, the next row of the page below a grid, whose column rules are second
-     * stretches of rules of that grid: the box of its row of totals (AmountGridRows::appendTotalRow()).
-     *
-     * @param list<Region> $grids those found before: the tallest rules come first, so a grid comes before its box
-     */
-    private function isBoxOfOneRowBelowAGrid(Region $box, PageRules $rules, array $grids): bool
-    {
-        $gridAbove = array_find($grids, static fn(Region $grid): bool => $grid->firstRow + $grid->rowCount === $box->firstRow);
-        $centre = ($box->top + $box->bottom) / 2;
-        $isClosed = array_any($box->rowBoundaries, static fn(float $height): bool => $height < $centre)
-            && array_any($box->rowBoundaries, static fn(float $height): bool => $height > $centre);
-
-        if ($gridAbove === null || $box->rowCount !== 1 || !$isClosed) {
-            return false;
-        }
-
-        $runsBetween = static fn(array $vertical, float $top, float $bottom): bool => array_any(
-            $vertical['stretches'],
-            static fn(array $stretch): bool => $stretch[0] <= $bottom && $stretch[1] >= $top,
-        );
-        $rulesOfTheBox = array_filter($this->mergeRules($rules)->verticals, static fn(array $vertical): bool => $runsBetween($vertical, $centre, $centre));
-
-        return array_all($rulesOfTheBox, static fn(array $vertical): bool => $runsBetween($vertical, $gridAbove->top, $gridAbove->bottom));
     }
 
     private function mergeRules(PageRules $rules): MergedRules

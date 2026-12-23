@@ -22,7 +22,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The appendix "Ausgabenbewilligungen" of the Aufgaben- und Finanzplan 2027-2030 of Basel-Landschaft, page 406: a
- * complete grid of 13 columns, with its drawn rules and variants of them.
+ * complete grid of 13 columns, with its drawn rules and variants of them; further pages with narrower grids; and made-up
+ * pages with a box of one row below a grid (MadeUpTableWithABoxBelow).
  */
 final class AmountGridFinderTest extends TestCase
 {
@@ -299,6 +300,47 @@ final class AmountGridFinderTest extends TestCase
         self::assertCount(2, $this->findBelowATable($page));
     }
 
+    public function testAColumnRuleOfTheBoxMayStandThreePixelsOff(): void
+    {
+        $page = new MadeUpTableWithABoxBelow([self::lineOfTotals()], MadeUpTableWithABoxBelow::box([100.0, 300.0, 463.0, 620.0, 780.0]));
+
+        self::assertCount(2, $this->findBelowATable($page));
+    }
+
+    #[DataProvider('rulesOutsideTheBox')]
+    public function testARuleOutsideTheBoxOfOneRowDoesNotMatter(RuledLine $outside): void
+    {
+        $page = new MadeUpTableWithABoxBelow([self::lineOfTotals()], [...MadeUpTableWithABoxBelow::box(MadeUpTableWithABoxBelow::COLUMN_RULES), $outside]);
+
+        self::assertCount(2, $this->findBelowATable($page));
+    }
+
+    /**
+     * @return iterable<string, array{RuledLine}>
+     */
+    public static function rulesOutsideTheBox(): iterable
+    {
+        yield 'right of it' => [new RuledLine(false, 860.0, 280.0, 360.0)];
+        yield 'left of it' => [new RuledLine(false, 30.0, 280.0, 360.0)];
+        yield 'below it' => [new RuledLine(false, 380.0, 330.0, 400.0)];
+    }
+
+    public function testAYearAmongTheValuesOfABoxOfOneRowIsAnAmount(): void
+    {
+        self::assertCount(2, $this->findBelowATable(MadeUpTableWithABoxBelow::withOneLine(['Omega', '2026', '14486.50', '15060.50'])));
+    }
+
+    public function testASecondBoxOfOneRowBelowTheFirstIsNoGrid(): void
+    {
+        $columnRules = MadeUpTableWithABoxBelow::COLUMN_RULES;
+        $page = new MadeUpTableWithABoxBelow(
+            [self::lineOfTotals(), [336.0, ['Sigma', '17.25', '18.50', '19.75']]],
+            [...MadeUpTableWithABoxBelow::box($columnRules), ...MadeUpTableWithABoxBelow::box($columnRules, 330.0, 360.0)],
+        );
+
+        self::assertCount(2, $this->findBelowATable($page), 'the grid and the first box');
+    }
+
     #[DataProvider('pagesWithoutARowOfTotalsInABox')]
     public function testWhatStandsBelowAGridOtherwiseIsNoGrid(MadeUpTableWithABoxBelow $page): void
     {
@@ -316,7 +358,17 @@ final class AmountGridFinderTest extends TestCase
 
         yield 'no drawn box' => [new MadeUpTableWithABoxBelow([$totals], [])];
         yield 'one column rule of the box stands elsewhere' => [new MadeUpTableWithABoxBelow([$totals], MadeUpTableWithABoxBelow::box([100.0, 300.0, 490.0, 620.0, 780.0]))];
-        yield 'the left edge of the box stands elsewhere' => [new MadeUpTableWithABoxBelow([$totals], [...$box, ...MadeUpTableWithABoxBelow::columnRules([60.0]), MadeUpTableWithABoxBelow::rowRule(270.0, 60.0), MadeUpTableWithABoxBelow::rowRule(300.0, 60.0)])];
+        yield 'a column rule of the box stands 6 pixels off' => [new MadeUpTableWithABoxBelow([$totals], MadeUpTableWithABoxBelow::box([100.0, 300.0, 466.0, 620.0, 780.0]))];
+        yield 'the left edge of the box stands elsewhere' => [new MadeUpTableWithABoxBelow([$totals], [
+            ...MadeUpTableWithABoxBelow::columnRules([60.0, 300.0, 460.0, 620.0, 780.0]),
+            MadeUpTableWithABoxBelow::rowRule(270.0, 60.0),
+            MadeUpTableWithABoxBelow::rowRule(300.0, 60.0),
+        ])];
+        yield 'a column rule of the box goes on a rule beside the grid that is no border of it' => [new MadeUpTableWithABoxBelow([$totals], [
+            ...MadeUpTableWithABoxBelow::box([100.0, 300.0, 380.0, 460.0, 620.0, 780.0]),
+            new RuledLine(false, 380.0, 60.0, 160.0),
+        ])];
+        yield 'nothing but years as values' => [new MadeUpTableWithABoxBelow([[MadeUpTableWithABoxBelow::LINE_TOP, ['Omega', '2026', '2027', '2028']]], $box)];
         yield 'two lines in the box' => [new MadeUpTableWithABoxBelow([$totals, [296.0, ['Sigma', '', '', '']]], MadeUpTableWithABoxBelow::box($columnRules, bottom: 320.0))];
         yield 'a line between the grid and the box' => [new MadeUpTableWithABoxBelow([$totals, [246.0, ['Sigma', '', '', '']]], $box)];
         yield 'no rule above the line' => [new MadeUpTableWithABoxBelow([$totals], [
