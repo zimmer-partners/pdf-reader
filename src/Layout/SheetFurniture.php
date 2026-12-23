@@ -10,8 +10,15 @@ namespace PdfReader\Layout;
  * finds the number where the upright pages have theirs.
  *
  * The fragments of the upper half of the sheet keep their distance to the upper edge, those of the lower half their
- * distance to the lower edge. A half that comes too near to the turned text moves away from it as a whole, or to the
- * other side of the text when its own side has no room.
+ * distance to the lower edge. A half that comes too near to the turned text moves as a whole, to the first of these
+ * places that has room:
+ * 1. on its own side, with the full gap to the text;
+ * 2. on its own side at the edge of the page, with a smaller gap, because a header should stay a header;
+ * 3. on the other side of the text, beyond the half that stands there, with the full gap;
+ * 4. between the text and that half, with the full gap to the text.
+ * Without room anywhere it stays where it is, even where a turned text that fills the page stands: no word is lost.
+ *
+ * SheetFurnitureColumns says where the fragments stand across the page.
  *
  * @internal Helper of the layout reader, not part of the public API.
  */
@@ -33,9 +40,10 @@ final class SheetFurniture
     {
         $upperHalf = [];
         $lowerHalf = [];
+        $leftEdges = SheetFurnitureColumns::findLeftEdges($uprightFragments, $turn);
 
         foreach ($uprightFragments as $index => $fragment) {
-            $left = self::findLeftOnThePage($fragment, $turn);
+            $left = $leftEdges[$index];
 
             if ($fragment->centerHeight() < $turn->sheetHeight / 2) {
                 $upperHalf[$index] = self::copyTo($fragment, $left, $fragment->top);
@@ -55,18 +63,6 @@ final class SheetFurniture
     }
 
     /**
-     * The middle keeps its share of the width.
-     */
-    private static function findLeftOnThePage(TextFragment $fragment, PageTurn $turn): float
-    {
-        $middleOnTheSheet = ($fragment->left + $fragment->right) / 2;
-
-        return $middleOnTheSheet / $turn->sheetWidth * $turn->pageWidth() - ($fragment->right - $fragment->left) / 2;
-    }
-
-    /**
-     * A half without room on either side stays where it is, and the other half does not move over it.
-     *
      * @param array<int, TextFragment>     $upperHalf
      * @param array<int, TextFragment>     $lowerHalf
      * @param non-empty-list<TextFragment> $turnedFragments
@@ -78,73 +74,157 @@ final class SheetFurniture
         $topOfText = min(array_map(self::topOf(...), $turnedFragments));
         $bottomOfText = max(array_map(self::bottomOf(...), $turnedFragments));
 
-        $upperHalfAboveText = self::moveAboveIfRoom($upperHalf, $topOfText);
-        $lowerHalfBelowText = self::moveBelowIfRoom($lowerHalf, $bottomOfText, $pageHeight);
-
-        $lowestBottom = max([$bottomOfText, ...array_map(self::bottomOf(...), $lowerHalfBelowText ?? $lowerHalf)]);
-        $placedUpperHalf = $upperHalfAboveText ?? self::moveBelowIfRoom($upperHalf, $lowestBottom, $pageHeight) ?? $upperHalf;
-
-        $highestTop = min([$topOfText, ...array_map(self::topOf(...), $placedUpperHalf)]);
-        $placedLowerHalf = $lowerHalfBelowText ?? self::moveAboveIfRoom($lowerHalf, $highestTop) ?? $lowerHalf;
+        $lowerHalfBelowText = $lowerHalf === [] ? [] : self::keepBelowTextIfRoom($lowerHalf, $bottomOfText, $pageHeight);
+        $placedUpperHalf = $upperHalf === [] ? [] : (self::keepAboveTextIfRoom($upperHalf, $topOfText)
+            ?? self::moveToTheLowerSide($upperHalf, $lowerHalfBelowText ?? $lowerHalf, $bottomOfText, $pageHeight));
+        $placedLowerHalf = $lowerHalf === [] ? [] : ($lowerHalfBelowText
+            ?? self::moveToTheUpperSide($lowerHalf, $placedUpperHalf, $topOfText));
 
         return [$placedUpperHalf, $placedLowerHalf];
     }
 
     /**
-     * Moves the fragments up together, only as far as the gap needs it.
+     * Moves the upper half up as far as the full gap needs it, but not beyond the edge of the page.
      *
-     * @param array<int, TextFragment> $fragments
+     * @param non-empty-array<int, TextFragment> $upperHalf
      *
-     * @return array<int, TextFragment>|null null when a fragment would start above the page
+     * @return non-empty-array<int, TextFragment>|null null when it reaches into the turned text even at the edge
      */
-    private static function moveAboveIfRoom(array $fragments, float $limit): ?array
+    private static function keepAboveTextIfRoom(array $upperHalf, float $topOfText): ?array
     {
-        if ($fragments === []) {
-            return [];
-        }
+        $offsetToTheEdge = min(0.0, -min(array_map(self::topOf(...), $upperHalf)));
+        $offset = max($offsetToTheEdge, self::findOffsetAbove($upperHalf, $topOfText));
 
-        [$bottomOfNearest, $heightOfNearest] = max(array_map(static fn(TextFragment $fragment): array => [self::bottomOf($fragment), $fragment->height], $fragments));
-        $offset = $limit - self::MIN_GAP_TO_THE_TURNED_TEXT_IN_HEIGHTS * $heightOfNearest - $bottomOfNearest;
-
-        if ($offset >= 0.0) {
-            return $fragments;
-        }
-
-        $newTop = min(array_map(self::topOf(...), $fragments)) + $offset;
-
-        return $newTop < 0.0 ? null : self::moveVertically($fragments, $offset);
+        return self::bottomOf(self::findLowest($upperHalf)) + $offset > $topOfText ? null : self::moveVertically($upperHalf, $offset);
     }
 
     /**
-     * Moves the fragments down together, only as far as the gap needs it.
+     * Moves the lower half down as far as the full gap needs it, but not beyond the edge of the page.
      *
-     * @param array<int, TextFragment> $fragments
+     * @param non-empty-array<int, TextFragment> $lowerHalf
      *
-     * @return array<int, TextFragment>|null null when a fragment would end below the page
+     * @return non-empty-array<int, TextFragment>|null null when it reaches into the turned text even at the edge
      */
-    private static function moveBelowIfRoom(array $fragments, float $limit, float $pageHeight): ?array
+    private static function keepBelowTextIfRoom(array $lowerHalf, float $bottomOfText, float $pageHeight): ?array
     {
-        if ($fragments === []) {
-            return [];
-        }
+        $offsetToTheEdge = max(0.0, $pageHeight - max(array_map(self::bottomOf(...), $lowerHalf)));
+        $offset = min($offsetToTheEdge, self::findOffsetBelow($lowerHalf, $bottomOfText));
 
-        // The negative height lets the higher one of two fragments with the same top decide.
-        [$topOfNearest, $negativeHeightOfNearest] = min(array_map(static fn(TextFragment $fragment): array => [$fragment->top, -$fragment->height], $fragments));
-        $offset = $limit + self::MIN_GAP_TO_THE_TURNED_TEXT_IN_HEIGHTS * -$negativeHeightOfNearest - $topOfNearest;
-
-        if ($offset <= 0.0) {
-            return $fragments;
-        }
-
-        $newBottom = max(array_map(self::bottomOf(...), $fragments)) + $offset;
-
-        return $newBottom > $pageHeight ? null : self::moveVertically($fragments, $offset);
+        return self::findHighest($lowerHalf)->top + $offset < $bottomOfText ? null : self::moveVertically($lowerHalf, $offset);
     }
 
     /**
-     * @param array<int, TextFragment> $fragments
+     * Beyond the lower half, else between the turned text and the lower half, else the upper half stays.
      *
-     * @return array<int, TextFragment>
+     * @param non-empty-array<int, TextFragment> $upperHalf
+     * @param array<int, TextFragment>           $lowerHalf
+     *
+     * @return non-empty-array<int, TextFragment>
+     */
+    private static function moveToTheLowerSide(array $upperHalf, array $lowerHalf, float $bottomOfText, float $pageHeight): array
+    {
+        $bottomOfLowerHalf = max([$bottomOfText, ...array_map(self::bottomOf(...), $lowerHalf)]);
+        $topOfLowerHalf = min([$pageHeight, ...array_map(self::topOf(...), $lowerHalf)]);
+
+        return self::moveBelowIfRoom($upperHalf, $bottomOfLowerHalf, $pageHeight)
+            ?? self::moveBelowIfRoom($upperHalf, $bottomOfText, $topOfLowerHalf)
+            ?? $upperHalf;
+    }
+
+    /**
+     * Beyond the upper half, else between the upper half and the turned text, else the lower half stays.
+     *
+     * @param non-empty-array<int, TextFragment> $lowerHalf
+     * @param array<int, TextFragment>           $upperHalf
+     *
+     * @return non-empty-array<int, TextFragment>
+     */
+    private static function moveToTheUpperSide(array $lowerHalf, array $upperHalf, float $topOfText): array
+    {
+        $topOfUpperHalf = min([$topOfText, ...array_map(self::topOf(...), $upperHalf)]);
+        $bottomOfUpperHalf = max([0.0, ...array_map(self::bottomOf(...), $upperHalf)]);
+
+        return self::moveAboveIfRoom($lowerHalf, $topOfUpperHalf, 0.0)
+            ?? self::moveAboveIfRoom($lowerHalf, $topOfText, $bottomOfUpperHalf)
+            ?? $lowerHalf;
+    }
+
+    /**
+     * @param non-empty-array<int, TextFragment> $fragments
+     *
+     * @return non-empty-array<int, TextFragment>|null null when a fragment would start above the highest top allowed
+     */
+    private static function moveAboveIfRoom(array $fragments, float $limit, float $highestTopAllowed): ?array
+    {
+        $movedFragments = self::moveVertically($fragments, self::findOffsetAbove($fragments, $limit));
+
+        return min(array_map(self::topOf(...), $movedFragments)) < $highestTopAllowed ? null : $movedFragments;
+    }
+
+    /**
+     * @param non-empty-array<int, TextFragment> $fragments
+     *
+     * @return non-empty-array<int, TextFragment>|null null when a fragment would end below the lowest bottom allowed
+     */
+    private static function moveBelowIfRoom(array $fragments, float $limit, float $lowestBottomAllowed): ?array
+    {
+        $movedFragments = self::moveVertically($fragments, self::findOffsetBelow($fragments, $limit));
+
+        return max(array_map(self::bottomOf(...), $movedFragments)) > $lowestBottomAllowed ? null : $movedFragments;
+    }
+
+    /**
+     * How far the fragments have to move for the full gap above a limit, 0 when they keep it already.
+     *
+     * @param non-empty-array<int, TextFragment> $fragments
+     */
+    private static function findOffsetAbove(array $fragments, float $limit): float
+    {
+        $nearest = self::findLowest($fragments);
+
+        return min(0.0, $limit - self::MIN_GAP_TO_THE_TURNED_TEXT_IN_HEIGHTS * $nearest->height - self::bottomOf($nearest));
+    }
+
+    /**
+     * How far the fragments have to move for the full gap below a limit, 0 when they keep it already.
+     *
+     * @param non-empty-array<int, TextFragment> $fragments
+     */
+    private static function findOffsetBelow(array $fragments, float $limit): float
+    {
+        $nearest = self::findHighest($fragments);
+
+        return max(0.0, $limit + self::MIN_GAP_TO_THE_TURNED_TEXT_IN_HEIGHTS * $nearest->height - $nearest->top);
+    }
+
+    /**
+     * @param non-empty-array<int, TextFragment> $fragments
+     *
+     * @return TextFragment the one that ends lowest, the taller one of two that end together
+     */
+    private static function findLowest(array $fragments): TextFragment
+    {
+        usort($fragments, static fn(TextFragment $a, TextFragment $b): int => [self::bottomOf($b), $b->height] <=> [self::bottomOf($a), $a->height]);
+
+        return $fragments[0];
+    }
+
+    /**
+     * @param non-empty-array<int, TextFragment> $fragments
+     *
+     * @return TextFragment the one that starts highest, the taller one of two that start together
+     */
+    private static function findHighest(array $fragments): TextFragment
+    {
+        usort($fragments, static fn(TextFragment $a, TextFragment $b): int => [$a->top, $b->height] <=> [$b->top, $a->height]);
+
+        return $fragments[0];
+    }
+
+    /**
+     * @param non-empty-array<int, TextFragment> $fragments
+     *
+     * @return non-empty-array<int, TextFragment>
      */
     private static function moveVertically(array $fragments, float $offset): array
     {

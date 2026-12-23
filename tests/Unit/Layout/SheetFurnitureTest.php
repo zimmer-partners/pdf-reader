@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Layout;
 
+use PdfReader\Layout\FragmentRows;
 use PdfReader\Layout\PageTurn;
 use PdfReader\Layout\SheetFurniture;
 use PdfReader\Layout\TextDirection;
@@ -55,16 +56,82 @@ final class SheetFurnitureTest extends TestCase
         self::assertSame([$middleOnThePage - 12.0, $middleOnThePage + 12.0], [$placed[0]->left, $placed[0]->right]);
     }
 
-    public function testKeepsTwoNumbersSideBySideInOrderOnANarrowerPage(): void
+    public function testKeepsTheGapBetweenFragmentsSideBySideOnANarrowerPage(): void
     {
-        $placed = SheetFurniture::place(
-            [self::number(top: 20.0, left: 100.0), self::number(top: 20.0, left: 130.0)],
-            new PageTurn(TextDirection::QuarterTurnLeft, 900.0, 600.0),
-            self::turnedText(100.0, 800.0),
-        );
+        $placed = self::placeOnANarrowerPage([self::number(top: 20.0, left: 130.0), self::number(top: 24.0, left: 100.0)]);
 
         self::assertCount(2, $placed);
-        self::assertEqualsWithDelta([62.667, 82.667], [$placed[0]->left, $placed[1]->left], 0.001);
+        self::assertEqualsWithDelta(112.0 / 900.0 * 600.0, ($placed[1]->left + $placed[1]->right) / 2, 0.001);
+        self::assertEqualsWithDelta(6.0, $placed[0]->left - $placed[1]->right, 0.001);
+    }
+
+    public function testKeepsTheSharesOfTheWidthOfFragmentsSideBySideOnAWiderPage(): void
+    {
+        $placed = self::place([self::number(top: 20.0, left: 43.0), self::number(top: 20.0, left: 533.0)], []);
+
+        self::assertSame([70.5, 805.5], self::leftEdgesOf($placed));
+    }
+
+    public function testMovesARowThatEndsBeyondTheRightEdgeBackOntoThePage(): void
+    {
+        $placed = self::placeOnANarrowerPage([self::number(top: 20.0, left: 840.0), self::number(top: 20.0, left: 870.0)]);
+
+        self::assertEqualsWithDelta([546.0, 576.0], self::leftEdgesOf($placed), 0.001);
+    }
+
+    public function testStartsARowWiderThanThePageAtTheLeftEdge(): void
+    {
+        $placed = self::placeOnANarrowerPage([self::number(top: 20.0, left: 50.0, width: 400.0), self::number(top: 20.0, left: 460.0, width: 400.0)]);
+
+        self::assertEqualsWithDelta([0.0, 410.0], self::leftEdgesOf($placed), 0.001);
+    }
+
+    public function testDoesNotStartARowLeftOfThePage(): void
+    {
+        self::assertSame([0.0], self::leftEdgesOf(self::placeOnANarrowerPage([self::number(top: 20.0, left: 10.0, width: 300.0)])));
+    }
+
+    public function testTakesLinesBesideATallFragmentForOneRow(): void
+    {
+        $placed = self::placeOnANarrowerPage([
+            self::number(top: 12.0, left: 130.0, height: 12.0),
+            self::number(top: 40.0, left: 160.0, height: 12.0),
+            self::number(top: 10.0, left: 100.0, height: 60.0),
+        ]);
+
+        self::assertEqualsWithDelta([92.667, 122.667, 62.667], self::leftEdgesOf($placed), 0.001);
+    }
+
+    public function testDoesNotPushAFragmentOfAnotherRow(): void
+    {
+        $placed = self::placeOnANarrowerPage([self::number(top: 20.0, left: 78.0), self::number(top: 48.0, left: 108.0)]);
+
+        self::assertEqualsWithDelta([48.0, 68.0], self::leftEdgesOf($placed), 0.001);
+    }
+
+    public function testDoesNotWidenAnOverlapOfTheSheet(): void
+    {
+        $placed = self::place([self::number(top: 20.0, left: 100.0), self::number(top: 20.0, left: 120.0)], []);
+
+        self::assertSame([156.0, 176.0], self::leftEdgesOf($placed));
+    }
+
+    public function testMovesEverythingThatAWideFragmentOverlapsWithIt(): void
+    {
+        $placed = self::place([
+            self::number(top: 20.0, left: 100.0, width: 100.0),
+            self::number(top: 20.0, left: 120.0),
+            self::number(top: 20.0, left: 150.0),
+        ], []);
+
+        self::assertSame([175.0, 195.0, 225.0], self::leftEdgesOf($placed));
+    }
+
+    public function testMeasuresTheEndOfARowByTheFragmentThatReachesFurthest(): void
+    {
+        $placed = self::placeOnANarrowerPage([self::number(top: 20.0, left: 780.0, width: 100.0), self::number(top: 20.0, left: 790.0)]);
+
+        self::assertEqualsWithDelta([500.0, 510.0], self::leftEdgesOf($placed), 0.001);
     }
 
     public function testMovesTheLinesOfAHalfTogetherAndKeepsTheOrderGiven(): void
@@ -94,9 +161,47 @@ final class SheetFurnitureTest extends TestCase
         self::assertSame([435.0, 136.0], self::placeAndReadTops($fragments, []));
     }
 
+    /**
+     * @return iterable<string, array{float, float}>
+     */
+    public static function provideStartsOfTheTurnedText(): iterable
+    {
+        yield 'the full gap does not fit' => [41.0, 0.0];
+        yield 'no gap is left' => [28.0, 0.0];
+        yield 'the number does not fit' => [27.0, 414.0];
+    }
+
+    #[DataProvider('provideStartsOfTheTurnedText')]
+    public function testShrinksTheGapBeforeTheUpperHalfLeavesItsSide(float $topOfText, float $expectedTop): void
+    {
+        self::assertSame([$expectedTop], self::placeAndReadTops([self::number(top: 20.0)], self::turnedText($topOfText, 400.0)));
+    }
+
+    /**
+     * @return iterable<string, array{float, float}>
+     */
+    public static function provideEndsOfTheTurnedText(): iterable
+    {
+        yield 'the full gap does not fit' => [559.0, 572.0];
+        yield 'no gap is left' => [572.0, 572.0];
+        yield 'the number does not fit' => [573.0, 158.0];
+    }
+
+    #[DataProvider('provideEndsOfTheTurnedText')]
+    public function testShrinksTheGapBeforeTheLowerHalfLeavesItsSide(float $bottomOfText, float $expectedTop): void
+    {
+        self::assertSame([$expectedTop], self::placeAndReadTops([self::number(top: 850.0)], self::turnedText(200.0, $bottomOfText)));
+    }
+
+    public function testDoesNotMoveAHalfTowardsTheTurnedTextToBringItOntoThePage(): void
+    {
+        self::assertSame([-2.0], self::placeAndReadTops([self::number(top: -2.0)], self::turnedText(27.0, 400.0)));
+        self::assertSame([574.0], self::placeAndReadTops([self::number(top: 874.0)], self::turnedText(200.0, 573.0)));
+    }
+
     public function testPutsTheUpperHalfBelowATurnedTextWithoutRoomAbove(): void
     {
-        self::assertSame([414.0], self::placeAndReadTops([self::number(top: 20.0)], self::turnedText(5.0, 400.0)));
+        self::assertSame([414.0], self::placeAndReadTops([self::number(top: 20.0)], self::turnedText(20.0, 400.0)));
     }
 
     public function testPutsTheLowerHalfAboveATurnedTextWithoutRoomBelow(): void
@@ -118,18 +223,75 @@ final class SheetFurnitureTest extends TestCase
         self::assertSame([200.0, 158.0], self::placeAndReadTops($fragments, self::turnedText(300.0, 595.0)));
     }
 
-    public function testKeepsTheSheetDistanceWhereTheOtherHalfTakesTheRoom(): void
+    public function testPutsTheUpperHalfBetweenTheTurnedTextAndTheLowerHalf(): void
     {
         $fragments = [self::number(top: 20.0), self::number(top: 850.0)];
 
-        self::assertSame([20.0, 550.0], self::placeAndReadTops($fragments, self::turnedText(5.0, 400.0)));
+        self::assertSame([414.0, 550.0], self::placeAndReadTops($fragments, self::turnedText(5.0, 400.0)));
     }
 
-    public function testPutsNoHalfOverAnotherOneThatFoundNoRoom(): void
+    public function testPutsTheLowerHalfBetweenTheUpperHalfAndTheTurnedText(): void
+    {
+        $fragments = [self::number(top: 20.0), self::number(top: 850.0)];
+
+        self::assertSame([20.0, 158.0], self::placeAndReadTops($fragments, self::turnedText(200.0, 595.0)));
+    }
+
+    /**
+     * @return iterable<string, array{float, float}>
+     */
+    public static function provideStartsOfTheLowerHalf(): iterable
+    {
+        yield 'it just fits' => [742.0, 414.0];
+        yield 'one pixel is missing' => [741.0, 20.0];
+    }
+
+    #[DataProvider('provideStartsOfTheLowerHalf')]
+    public function testUsesTheBandBesideTheOtherHalfOnlyWhereItFits(float $topOfLowerHalf, float $expectedTop): void
+    {
+        $fragments = [self::number(top: 20.0), self::number(top: $topOfLowerHalf), self::number(top: 850.0)];
+
+        self::assertSame([$expectedTop, $topOfLowerHalf - 300.0, 550.0], self::placeAndReadTops($fragments, self::turnedText(5.0, 400.0)));
+    }
+
+    /**
+     * @return iterable<string, array{float, float}>
+     */
+    public static function provideTurnedTextsWithRoom(): iterable
+    {
+        yield 'above and below' => [43.0, 509.0];
+        yield 'above without the full gap' => [28.0, 509.0];
+        yield 'between the text and the lower half' => [5.0, 400.0];
+    }
+
+    #[DataProvider('provideTurnedTextsWithRoom')]
+    public function testJoinsNoRowOfTheTurnedText(float $topOfText, float $bottomOfText): void
+    {
+        $turnedLines = array_map(
+            static fn(float $top): TextFragment => new TextFragment('alpha', false, false, $top, 100.0, 400.0, 12.0, 11.0, false),
+            range($topOfText, $bottomOfText - 12.0, 13.0),
+        );
+        $furniture = self::place([self::number(top: 20.0), self::number(top: 850.0)], $turnedLines);
+        $rowsOfFurniture = array_filter(
+            FragmentRows::of([...$turnedLines, ...$furniture]),
+            static fn(array $row): bool => array_any($row, static fn(TextFragment $fragment): bool => $fragment->text === '12'),
+        );
+
+        self::assertSame([1, 1], array_values(array_map(count(...), $rowsOfFurniture)));
+    }
+
+    public function testPutsNoUpperHalfOverALowerHalfThatFoundNoRoom(): void
     {
         $fragments = [self::number(top: 20.0, height: 10.0), self::number(top: 872.0)];
 
-        self::assertSame([20.0, 572.0], self::placeAndReadTops($fragments, self::turnedText(5.0, 560.0)));
+        self::assertSame([20.0, 572.0], self::placeAndReadTops($fragments, self::turnedText(5.0, 580.0)));
+    }
+
+    public function testPutsNoLowerHalfOverAnUpperHalfThatFoundNoRoom(): void
+    {
+        $fragments = [self::number(top: 0.0), self::number(top: 850.0, height: 8.0)];
+
+        self::assertSame([0.0, 550.0], self::placeAndReadTops($fragments, self::turnedText(15.0, 595.0)));
     }
 
     public function testKeepsTheSheetDistancesWhereTheTurnedTextFillsThePage(): void
@@ -187,9 +349,29 @@ final class SheetFurnitureTest extends TestCase
         return array_map(static fn(TextFragment $fragment): float => $fragment->top, self::place($uprightFragments, $turnedFragments));
     }
 
-    private static function number(float $top, float $left = 43.0, float $height = 28.0): TextFragment
+    /**
+     * @param list<TextFragment> $uprightFragments of a sheet of 900 x 600 px, whose page has 600 x 900 px
+     *
+     * @return list<TextFragment>
+     */
+    private static function placeOnANarrowerPage(array $uprightFragments): array
     {
-        return new TextFragment('12', false, false, $top, $left, $left + 24.0, $height, 17.0, false);
+        return SheetFurniture::place($uprightFragments, new PageTurn(TextDirection::QuarterTurnLeft, 900.0, 600.0), self::turnedText(100.0, 800.0));
+    }
+
+    /**
+     * @param list<TextFragment> $fragments
+     *
+     * @return list<float>
+     */
+    private static function leftEdgesOf(array $fragments): array
+    {
+        return array_map(static fn(TextFragment $fragment): float => $fragment->left, $fragments);
+    }
+
+    private static function number(float $top, float $left = 43.0, float $height = 28.0, float $width = 24.0): TextFragment
+    {
+        return new TextFragment('12', false, false, $top, $left, $left + $width, $height, 17.0, false);
     }
 
     /**
