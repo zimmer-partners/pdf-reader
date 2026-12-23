@@ -27,7 +27,8 @@ final readonly class DigitWidths
         $samples = [];
 
         foreach ($fragments as $index => $fragment) {
-            if (preg_match(self::ONE_NUMBER, $rawTexts[$index]) === 1) {
+            // An upright character that pdftohtml gives no width (a stroke of TeX read as "6") tells nothing.
+            if (!$fragment->hasNoWidth() && preg_match(self::ONE_NUMBER, $rawTexts[$index]) === 1) {
                 $samples[self::styleOf($fragment)][] = ($fragment->right - $fragment->left) / FusedCells::widthInDigits($rawTexts[$index]);
             }
         }

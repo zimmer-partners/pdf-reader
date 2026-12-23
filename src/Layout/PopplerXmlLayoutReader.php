@@ -71,18 +71,26 @@ final class PopplerXmlLayoutReader
      * $readRules gets their page indexes, once, and only when there is at least one; and once more for the pages after a
      * drawn grid that it did not get, whose box at the top may go on the grid.
      *
+     * $readWordBoxes gets the indexes of the pages whose rotated text needs the word boxes of pdftotext (RotatedTextPages),
+     * once, and only when there is at least one. A page without word boxes is read as it is without this closure.
+     *
      * @param (\Closure(non-empty-list<int>): (array<int, PageRules>|RulesShortfall))|null $readRules the rules by page index, or
      *                                                                                  why there are none (all or nothing)
      * @param (\Closure(non-empty-list<int>): WordBoxScan)|null $readWordBoxes the word boxes of the pages with the given
-     *                                                                         indexes; accepted, but not used yet
+     *                                                                         indexes
      *
      * @throws TextExtractionFailedException when the XML cannot be read
      */
     public function read(string $xml, ?\Closure $readRules = null, ?\Closure $readWordBoxes = null): PdfLayout
     {
         [$drawnPages, $outline] = $this->readDocument($xml);
-        [$fragmentPages, $removedTexts] = $this->selectReadableFragments($drawnPages);
-        unset($drawnPages);
+        $wordBoxes = $this->readWordBoxesOf($drawnPages, $readWordBoxes);
+        $wordBoxShortfalls = $wordBoxes->shortfallsByPageIndex;
+        $narrowTexts = $this->findNarrowTexts($drawnPages, $wordBoxes->boxesByPageIndex);
+        [$fragmentPages, $removedTexts] = $this->selectReadableFragments($drawnPages, $narrowTexts);
+        $rotatedWords = array_filter(array_map(static fn(NarrowTextOfPage $narrowText): array => $narrowText->rotatedWords, $narrowTexts));
+        // The analyses below need the memory.
+        unset($drawnPages, $wordBoxes, $narrowTexts);
         $regionsOfPages = new ColumnAnalysis($this->conventions)->analyse($fragmentPages);
         $shortfall = null;
         $rulesOfPages = [];
@@ -119,7 +127,7 @@ final class PopplerXmlLayoutReader
         $textFrames = new TextFrameAnalysis($this->conventions)->analyse($fragmentPages);
         $pageNumberingScheme = new PageNumberAnalysis($this->conventions)->analyse($fragmentPages, $textFrames);
 
-        return new PdfLayout($pages, $outline, pageNumberingScheme: $pageNumberingScheme, textFrames: $textFrames, columnRegions: $regionsOfPages, ruledLinesShortfall: $shortfall, removedTexts: $removedTexts);
+        return new PdfLayout($pages, $outline, pageNumberingScheme: $pageNumberingScheme, textFrames: $textFrames, columnRegions: $regionsOfPages, ruledLinesShortfall: $shortfall, removedTexts: $removedTexts, rotatedWords: $rotatedWords, wordBoxShortfalls: $wordBoxShortfalls);
     }
 
     /**
@@ -263,7 +271,7 @@ final class PopplerXmlLayoutReader
     }
 
     /**
-     * The fragments of each page in the order of the document, before the lines are built.
+     * The fragments of each page in the order of the document, before the lines are built, read without word boxes.
      *
      * @return list<PageFragments>
      *
@@ -273,7 +281,7 @@ final class PopplerXmlLayoutReader
     {
         [$drawnPages] = $this->readDocument($xml);
 
-        return $this->selectReadableFragments($drawnPages)[0];
+        return $this->selectReadableFragments($drawnPages, $this->findNarrowTexts($drawnPages, []))[0];
     }
 
     /**
@@ -342,17 +350,48 @@ final class PopplerXmlLayoutReader
     }
 
     /**
-     * @param list<DrawnPage> $drawnPages
+     * @param list<DrawnPage>                                   $drawnPages
+     * @param (\Closure(non-empty-list<int>): WordBoxScan)|null $readWordBoxes
+     */
+    private function readWordBoxesOf(array $drawnPages, ?\Closure $readWordBoxes): WordBoxScan
+    {
+        if ($readWordBoxes === null) {
+            return new WordBoxScan([], []);
+        }
+
+        $pageIndexes = RotatedTextPages::find(array_map(static fn(DrawnPage $drawnPage): PageFragments => $drawnPage->page, $drawnPages));
+
+        return $pageIndexes === [] ? new WordBoxScan([], []) : $readWordBoxes($pageIndexes);
+    }
+
+    /**
+     * @param list<DrawnPage>           $drawnPages
+     * @param array<int, PageWordBoxes> $boxesByPageIndex
+     *
+     * @return list<NarrowTextOfPage>
+     */
+    private function findNarrowTexts(array $drawnPages, array $boxesByPageIndex): array
+    {
+        return array_map(
+            static fn(DrawnPage $drawnPage, int $pageIndex): NarrowTextOfPage => NarrowTextOfPage::of($drawnPage->page, $boxesByPageIndex[$pageIndex] ?? null),
+            $drawnPages,
+            array_keys($drawnPages),
+        );
+    }
+
+    /**
+     * @param list<DrawnPage>        $drawnPages
+     * @param list<NarrowTextOfPage> $narrowTexts by page index
      *
      * @return array{list<PageFragments>, list<RemovedText>} the fragments of the pages and the texts left out, page by page
      */
-    private function selectReadableFragments(array $drawnPages): array
+    private function selectReadableFragments(array $drawnPages, array $narrowTexts): array
     {
         $pages = [];
         $removedTexts = [];
 
         foreach ($drawnPages as $pageIndex => $drawnPage) {
-            [$pages[], $removedOfPage] = $this->selectReadableFragmentsOfPage($drawnPage, $pageIndex + 1);
+            [$pages[], $removedOfPage] = $this->selectReadableFragmentsOfPage($drawnPage, $narrowTexts[$pageIndex], $pageIndex + 1);
             array_push($removedTexts, ...$removedOfPage);
         }
 
@@ -360,11 +399,13 @@ final class PopplerXmlLayoutReader
     }
 
     /**
+     * An upright character without a width is read at its own place among the others, as if it had one.
+     *
      * @param int $pdfPage the number of the page in the PDF, counted from 1
      *
      * @return array{PageFragments, list<RemovedText>} the fragments of the page and the texts left out
      */
-    private function selectReadableFragmentsOfPage(DrawnPage $drawnPage, int $pdfPage): array
+    private function selectReadableFragmentsOfPage(DrawnPage $drawnPage, NarrowTextOfPage $narrowText, int $pdfPage): array
     {
         $page = $drawnPage->page;
         $fragments = [];
@@ -372,8 +413,16 @@ final class PopplerXmlLayoutReader
         $rawTexts = [];
         $removedTexts = [];
 
+        foreach ($narrowText->textsOfRotatedLines() as $textOfALine) {
+            self::addRemovedText($removedTexts, $pdfPage, $textOfALine, RemovalReason::Rotated);
+        }
+
         foreach ($page->fragments as $index => $fragment) {
-            $reason = $this->findReasonForLeavingOut($fragment, $page);
+            if ($narrowText->isInARotatedLine($index)) {
+                continue;
+            }
+
+            $reason = $narrowText->findReasonForLeavingOut($index) ?? $this->findReasonForLeavingOut($fragment, $page);
 
             if ($reason !== null) {
                 self::addRemovedText($removedTexts, $pdfPage, $fragment->text, $reason);
@@ -438,16 +487,12 @@ final class PopplerXmlLayoutReader
     }
 
     /**
-     * Why a fragment is left out, or null when it is read. Rotated text is named first: pdftohtml places it far
-     * outside the page, and it is lost there because it is rotated, not because it does not belong to the page. The
-     * width alone does not tell the name of a glyph from rotated text, so both count as rotated, as a loss.
+     * Why upright text is left out, or null when it is read. Rotated text is named before (NarrowTextOfPage): pdftohtml
+     * places it far outside the page, and it is lost there because it is rotated, not because it does not belong to the
+     * page.
      */
     private function findReasonForLeavingOut(TextFragment $fragment, PageFragments $page): ?RemovalReason
     {
-        if ($fragment->isFarTooNarrow()) {
-            return RemovalReason::Rotated;
-        }
-
         $reasonOutside = $this->findReasonForLyingOutside($fragment, $page);
 
         if ($reasonOutside !== null) {

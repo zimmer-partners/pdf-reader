@@ -12,6 +12,8 @@ use PdfReader\Layout\PageNumberingScheme;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\Region;
 use PdfReader\Layout\RegionKind;
+use PdfReader\Layout\RotatedWord;
+use PdfReader\Layout\TextDirection;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Tests\Support\LayoutBuilder;
 use PHPUnit\Framework\TestCase;
@@ -89,6 +91,21 @@ final class StructureDraftTest extends TestCase
 
         self::assertSame([1], $draft->emptiedPageIndexes);
         self::assertSame([], StructureDraft::fromLayout($layout)->emptiedPageIndexes);
+    }
+
+    public function testTheRotatedWordsOfTheLayoutSurviveFromLayoutAndEveryChange(): void
+    {
+        $rotatedWords = [0 => [new RotatedWord('Kapitel', 40.0, 270.0, 52.0, 310.0, TextDirection::QuarterTurnLeft, 0, null)]];
+        $draft = StructureDraft::fromLayout(new PdfLayout([new LayoutPage(800.0, [], 600.0)], rotatedWords: $rotatedWords))
+            ->withAddedRemovedTexts([])
+            ->withItems([])
+            ->withTitle('T')
+            ->withLinesOfTextCellTables([])
+            ->withLinesOfExplainingLists([])
+            ->withLinesOfFootnotes([])
+            ->withGraphicsWithoutText([]);
+
+        self::assertSame($rotatedWords, $draft->rotatedWords);
     }
 
     public function testTakesTheRemovedTextsOfTheLayout(): void

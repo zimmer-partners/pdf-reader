@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Integration\Poppler;
 
 use PdfReader\Exception\TextExtractionFailedException;
+use PdfReader\Layout\RotatedWord;
 use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Layout\VectorRegion;
-use PdfReader\Layout\WordBoxScan;
 use PdfReader\Layout\WordBoxShortfall;
 use PdfReader\Profile\Conventions;
 use PdfReader\Poppler\PopplerLimits;
@@ -224,34 +224,37 @@ final class PopplerPdfTextExtractorTest extends TestCase
         self::assertSame([], $extractor->extractImages($this->motionPdf(), $budget));
     }
 
-    public function testReadsTheWordBoxesOfAPageWithASideLabel(): void
+    public function testTheLayoutHoldsTheRotatedWordsOfASideLabel(): void
     {
-        $scan = $this->readWordBoxesOfTheSideLabelPage(new PopplerPdfTextExtractor(), TimeBudget::startingNow(45));
+        $layout = (new PopplerPdfTextExtractor())->extractLayout($this->sideLabelPdf(), TimeBudget::startingNow(45));
 
-        self::assertSame([], $scan->shortfallsByPageIndex);
-        self::assertSame([0], array_keys($scan->boxesByPageIndex));
-        $texts = array_map(
-            static fn($line): string => implode(' ', array_map(static fn($word): string => $word->text, $line->words)),
-            $scan->boxesByPageIndex[0]->lines,
+        self::assertSame([], $layout->wordBoxShortfalls);
+        self::assertSame([0], array_keys($layout->rotatedWords));
+        self::assertSame(
+            ['Print', 'or', 'type.', 'See', 'Specific', 'Instructions', 'on', 'page', '3.'],
+            array_map(static fn(RotatedWord $word): string => $word->text, $layout->rotatedWords[0]),
         );
-        self::assertContains('See Specific Instructions on page 3.', $texts);
     }
 
-    public function testAUsedUpBudgetIsAShortfallOfTheWordBoxesWithoutACall(): void
+    public function testABudgetUsedUpBeforeTheWordBoxesCostsOnlyThem(): void
     {
-        $scan = $this->readWordBoxesOfTheSideLabelPage(new PopplerPdfTextExtractor(), TimeBudget::startingNow(45, $this->clockThatJumps(45.0)));
+        // The clock is read when the budget starts and for the limit of pdftohtml, before the word boxes need it.
+        $budget = TimeBudget::startingNow(45, $this->clockThatJumps(45.0, readingsBefore: 2));
+        $layout = (new PopplerPdfTextExtractor())->extractLayout($this->sideLabelPdf(), $budget);
 
         self::assertEquals(
             [0 => WordBoxShortfall::ofThisReading('The time budget of 45 seconds for the conversion is used up before the word boxes')],
-            $scan->shortfallsByPageIndex,
+            $layout->wordBoxShortfalls,
         );
+        self::assertNotSame([], $layout->pages[0]->lines);
     }
 
     public function testWordBoxesOverTheLimitOfTheTextAreAShortfallOnEveryReading(): void
     {
-        $scan = $this->readWordBoxesOfTheSideLabelPage(new PopplerPdfTextExtractor(maxTextBytes: 1_000), null);
+        $layout = (new PopplerPdfTextExtractor(maxTextBytes: 1_000))->extractLayout($this->sideLabelPdf());
 
-        self::assertEquals([0 => WordBoxShortfall::onEveryReading('pdftotext wrote more than 1000 bytes')], $scan->shortfallsByPageIndex);
+        self::assertEquals([0 => WordBoxShortfall::onEveryReading('pdftotext wrote more than 1000 bytes')], $layout->wordBoxShortfalls);
+        self::assertNotSame([], $layout->pages[0]->lines);
     }
 
     public function testFindsTheGraphicOfADrawnPage(): void
@@ -362,25 +365,23 @@ final class PopplerPdfTextExtractorTest extends TestCase
     }
 
     /**
-     * The collector as extractLayout() hands it to the layout reader; the layout itself does not show the word boxes.
-     */
-    private function readWordBoxesOfTheSideLabelPage(PopplerPdfTextExtractor $extractor, ?TimeBudget $budget): WordBoxScan
-    {
-        return (new \ReflectionMethod($extractor, 'wordBoxCollector'))->invoke($extractor, self::SIDE_LABEL_PDF, $budget)->collect([0]);
-    }
-
-    /**
-     * A clock that stands at 0 when the budget starts and has moved on by $seconds afterwards.
+     * A clock that stands at 0 for its first readings (the first one starts the budget) and has moved on by $seconds
+     * afterwards.
      *
      * @return \Closure(): float
      */
-    private function clockThatJumps(float $seconds): \Closure
+    private function clockThatJumps(float $seconds, int $readingsBefore = 1): \Closure
     {
-        $calls = 0;
+        $readings = 0;
 
-        return static function () use (&$calls, $seconds): float {
-            return $calls++ === 0 ? 0.0 : $seconds;
+        return static function () use (&$readings, $seconds, $readingsBefore): float {
+            return $readings++ < $readingsBefore ? 0.0 : $seconds;
         };
+    }
+
+    private function sideLabelPdf(): string
+    {
+        return (string) file_get_contents(self::SIDE_LABEL_PDF);
     }
 
     private function motionPdf(): string

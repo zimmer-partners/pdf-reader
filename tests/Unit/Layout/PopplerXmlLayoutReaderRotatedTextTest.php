@@ -1,0 +1,290 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Layout;
+
+use PdfReader\Completeness\RemovalReason;
+use PdfReader\Completeness\RemovedText;
+use PdfReader\Layout\BoxedLine;
+use PdfReader\Layout\BoxedWord;
+use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\LayoutRun;
+use PdfReader\Layout\PageWordBoxes;
+use PdfReader\Layout\PdfLayout;
+use PdfReader\Layout\PopplerXmlLayoutReader;
+use PdfReader\Layout\RotatedWord;
+use PdfReader\Layout\TextDirection;
+use PdfReader\Layout\WordBoxReader;
+use PdfReader\Layout\WordBoxScan;
+use PdfReader\Layout\WordBoxShortfall;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * What the layout reader makes of text that is far too narrow for its letters, with and without the word boxes of
+ * pdftotext. Everything else on the page is read the same either way.
+ */
+final class PopplerXmlLayoutReaderRotatedTextTest extends TestCase
+{
+    private const string SENTENCE = '<text top="100" left="50" width="200" height="15" font="0">Ein gewöhnlicher Satz.</text>';
+
+    /** A label that runs from the bottom up, and the box that pdftotext gives it. */
+    private const string LABEL = '<text top="300" left="50" width="0" height="12" font="0">Strasse</text>';
+    private const array BOX_OF_THE_LABEL = [40.0, 270.0, 52.0, 309.6];
+
+    private PopplerXmlLayoutReader $reader;
+
+    protected function setUp(): void
+    {
+        $this->reader = new PopplerXmlLayoutReader();
+    }
+
+    public function testTheLayoutHoldsTheRotatedWordsOfAPage(): void
+    {
+        $words = $this->readRecordedPage('w9-page-1')->rotatedWords;
+
+        self::assertSame([0], array_keys($words));
+        self::assertSame(
+            ['Print', 'or', 'type.', 'See', 'Specific', 'Instructions', 'on', 'page', '3.'],
+            array_map(static fn(RotatedWord $word): string => $word->text, $words[0]),
+        );
+        self::assertSame(TextDirection::QuarterTurnLeft, $words[0][0]->direction);
+        self::assertTrue($words[0][4]->style?->isItalic);
+    }
+
+    public function testRotatedWordsDoNotChangeTheLinesOfThePage(): void
+    {
+        self::assertEquals($this->reader->read($this->recordedXml('w9-page-1'))->pages, $this->readRecordedPage('w9-page-1')->pages);
+    }
+
+    public function testListsRotatedTextLineByLineOnAPageWithWordBoxes(): void
+    {
+        self::assertEquals(
+            [new RemovedText(1, 'Print or type.', RemovalReason::Rotated), new RemovedText(1, 'See Specific Instructions on page 3.', RemovalReason::Rotated)],
+            $this->readRecordedPage('w9-page-1')->removedTexts,
+        );
+    }
+
+    public function testListsRotatedTextFragmentByFragmentWithoutWordBoxes(): void
+    {
+        self::assertEquals(
+            [
+                new RemovedText(1, 'Print or type.', RemovalReason::Rotated),
+                new RemovedText(1, 'See', RemovalReason::Rotated),
+                new RemovedText(1, 'Specific Instructions', RemovalReason::Rotated),
+                new RemovedText(1, 'on page 3.', RemovalReason::Rotated),
+            ],
+            $this->reader->read($this->recordedXml('w9-page-1'))->removedTexts,
+        );
+    }
+
+    public function testReadsAnUprightCharacterWithoutAWidthInItsLine(): void
+    {
+        // The stroke of a "not equal" sign, which pdftohtml and pdftotext write as "6".
+        $layout = $this->readRecordedPage('de-skript-ulm-page-7');
+        $textsWithoutBoxes = $this->textsOf($this->reader->read($this->recordedXml('de-skript-ulm-page-7')));
+        $texts = $this->textsOf($layout);
+        $changedLines = array_keys(array_diff_assoc($texts, $textsWithoutBoxes));
+
+        self::assertCount(count($textsWithoutBoxes), $texts);
+        self::assertCount(1, $changedLines);
+        self::assertSame($textsWithoutBoxes[$changedLines[0]], (string) preg_replace('/6 ?(?==)/u', '', $texts[$changedLines[0]]));
+        self::assertNotContains(RemovalReason::Rotated, $this->reasonsOf($layout));
+        self::assertSame([], $layout->rotatedWords);
+    }
+
+    public function testListsInvisibleSpecksOfUprightTextAsUnreadablySmall(): void
+    {
+        $specks = array_values(array_filter(
+            $this->readRecordedPage('bl-afp-2027-2030-page-137')->removedTexts,
+            static fn(RemovedText $removed): bool => $removed->text === 't',
+        ));
+
+        self::assertEquals(array_fill(0, 2, new RemovedText(1, 't', RemovalReason::UnreadablySmall)), $specks);
+    }
+
+    #[DataProvider('narrowTextsInNoRotatedLine')]
+    public function testListsANarrowTextInNoRotatedLineWithItsReason(string $narrowText, string $text, RemovalReason $reason): void
+    {
+        $boxes = new PageWordBoxes([$this->lineOfOneWord('Haus', 400.0, 299.0, 440.0, 311.0)]);
+        $layout = $this->reader->read($this->xml([self::SENTENCE . $narrowText]), null, $this->answer([0 => $boxes]));
+
+        self::assertEquals([new RemovedText(1, $text, $reason)], $layout->removedTexts);
+        self::assertSame(['Ein gewöhnlicher Satz.'], $this->textsOf($layout));
+        self::assertSame([], $layout->rotatedWords);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, RemovalReason}> the text element, its text and why it is left out
+     */
+    public static function narrowTextsInNoRotatedLine(): iterable
+    {
+        yield 'a text on the page that pdftotext does not place' => ['<text top="600" left="50" width="0" height="12" font="0">Gasse</text>', 'Gasse', RemovalReason::Rotated];
+        yield 'the name of a glyph over its word' => ['<text top="298" left="401" width="11" height="20" font="0">HOUSE-CHIMNEY</text>', 'HOUSE-CHIMNEY', RemovalReason::SqueezedText];
+    }
+
+    public function testListsRotatedTextOfAnotherPageAsOutsideThePage(): void
+    {
+        $layout = $this->reader->read(
+            $this->xml([self::SENTENCE . self::LABEL . '<text top="300" left="-30" width="0" height="12" font="0">Gasse</text>']),
+            null,
+            $this->answer([0 => $this->boxesOfTheLabel()]),
+        );
+
+        self::assertEquals([new RemovedText(1, 'Strasse', RemovalReason::Rotated), new RemovedText(1, 'Gasse', RemovalReason::OutsideThePage)], $layout->removedTexts);
+    }
+
+    public function testAnUprightCharacterWithoutAWidthTakesItsOwnPlaceAmongTheFragments(): void
+    {
+        // Of two layers in one place the first one is read, so the second one is the copy although only it has a width.
+        $layout = $this->reader->read(
+            $this->xml(['<text top="300" left="400" width="0" height="12" font="0">6</text><text top="300" left="400" width="8" height="12" font="0">6</text>']),
+            null,
+            $this->answer([0 => new PageWordBoxes([$this->lineOfOneWord('6', 400.0, 300.0, 408.0, 312.0)])]),
+        );
+
+        self::assertEquals([new RemovedText(1, '6', RemovalReason::DrawnTwice)], $layout->removedTexts);
+        self::assertSame([[400.0, 400.0]], array_map(static fn(LayoutRun $run): array => [$run->left, $run->right], $layout->pages[0]->lines[0]->runs));
+    }
+
+    #[DataProvider('recordedPages')]
+    public function testAShortfallLeavesTheReadingAsItIsWithoutWordBoxes(string $name): void
+    {
+        $shortfall = WordBoxShortfall::ofThisReading('pdftotext timed out');
+        $withoutBoxes = $this->reader->read($this->recordedXml($name));
+        $layout = $this->reader->read($this->recordedXml($name), null, static fn(): WordBoxScan => new WordBoxScan([], [0 => $shortfall]));
+
+        self::assertSame([0 => $shortfall], $layout->wordBoxShortfalls);
+        self::assertEquals($withoutBoxes->pages, $layout->pages);
+        self::assertEquals($withoutBoxes->removedTexts, $layout->removedTexts);
+        self::assertSame([], $layout->rotatedWords);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function recordedPages(): iterable
+    {
+        yield 'a side label' => ['w9-page-1'];
+        yield 'an upright character without a width' => ['de-skript-ulm-page-7'];
+        yield 'turned column heads, a tab and specks' => ['bl-afp-2027-2030-page-137'];
+    }
+
+    public function testAPageWithoutAnyAnswerIsReadAsWithoutWordBoxes(): void
+    {
+        $layout = $this->reader->read($this->xml([self::SENTENCE . self::LABEL]), null, static fn(): WordBoxScan => new WordBoxScan([], []));
+
+        self::assertEquals($this->reader->read($this->xml([self::SENTENCE . self::LABEL])), $layout);
+    }
+
+    public function testAsksOnceForThePagesThatNeedTheWordBoxesAndKeepsTheWordsByPage(): void
+    {
+        $askedPages = [];
+        $shortfall = WordBoxShortfall::onEveryReading('pdftotext wrote more than 8000000 bytes');
+        $layout = $this->reader->read(
+            $this->xml([self::SENTENCE, self::SENTENCE . self::LABEL, self::SENTENCE, self::LABEL]),
+            null,
+            function (array $pageIndexes) use (&$askedPages, $shortfall): WordBoxScan {
+                $askedPages[] = $pageIndexes;
+
+                return new WordBoxScan([1 => $this->boxesOfTheLabel()], [3 => $shortfall]);
+            },
+        );
+
+        self::assertSame([[1, 3]], $askedPages);
+        self::assertSame([1], array_keys($layout->rotatedWords));
+        self::assertSame([3 => $shortfall], $layout->wordBoxShortfalls);
+        self::assertEquals([new RemovedText(2, 'Strasse', RemovalReason::Rotated), new RemovedText(4, 'Strasse', RemovalReason::Rotated)], $layout->removedTexts);
+    }
+
+    /**
+     * @param list<string> $contentsOfPages
+     */
+    #[DataProvider('documentsThatNeedNoWordBoxes')]
+    public function testNeverAsksForWordBoxesThatNoPageNeeds(array $contentsOfPages): void
+    {
+        $layout = $this->reader->read($this->xml($contentsOfPages), null, static fn(): never => self::fail('no page needs word boxes'));
+
+        self::assertSame([], $layout->rotatedWords);
+        self::assertSame([], $layout->wordBoxShortfalls);
+    }
+
+    /**
+     * @return iterable<string, array{list<string>}>
+     */
+    public static function documentsThatNeedNoWordBoxes(): iterable
+    {
+        yield 'only upright text with a width' => [[self::SENTENCE, self::SENTENCE]];
+        yield 'the same tab in the margin of three pages' => [array_fill(0, 3, self::SENTENCE . self::LABEL)];
+    }
+
+    private function readRecordedPage(string $name): PdfLayout
+    {
+        $boxes = new WordBoxReader()->readPages((string) file_get_contents(self::fixturePath($name) . '.bbox.xhtml'), 0);
+
+        return $this->reader->read($this->recordedXml($name), null, $this->answer($boxes));
+    }
+
+    private function recordedXml(string $name): string
+    {
+        return (string) file_get_contents(self::fixturePath($name) . '.xml');
+    }
+
+    private static function fixturePath(string $name): string
+    {
+        return __DIR__ . '/../../fixtures/word-boxes/' . $name;
+    }
+
+    /**
+     * @param array<int, PageWordBoxes> $boxesByPageIndex
+     *
+     * @return \Closure(): WordBoxScan
+     */
+    private function answer(array $boxesByPageIndex): \Closure
+    {
+        return static fn(): WordBoxScan => new WordBoxScan($boxesByPageIndex, []);
+    }
+
+    private function boxesOfTheLabel(): PageWordBoxes
+    {
+        return new PageWordBoxes([$this->lineOfOneWord('Strasse', ...self::BOX_OF_THE_LABEL)]);
+    }
+
+    private function lineOfOneWord(string $text, float $left, float $top, float $right, float $bottom): BoxedLine
+    {
+        return new BoxedLine($left, $top, $right, $bottom, [new BoxedWord($text, $left, $top, $right, $bottom)]);
+    }
+
+    /**
+     * @return list<string> the lines of the first page
+     */
+    private function textsOf(PdfLayout $layout): array
+    {
+        return array_map(static fn(LayoutLine $line): string => $line->text, $layout->pages[0]->lines);
+    }
+
+    /**
+     * @return list<RemovalReason>
+     */
+    private function reasonsOf(PdfLayout $layout): array
+    {
+        return array_map(static fn(RemovedText $removed): RemovalReason => $removed->reason, $layout->removedTexts);
+    }
+
+    /**
+     * @param list<string> $contentsOfPages the text elements of each page; every page has the font 0
+     */
+    private function xml(array $contentsOfPages): string
+    {
+        $pages = '';
+
+        foreach ($contentsOfPages as $index => $content) {
+            $pages .= '<page number="' . ($index + 1) . '" position="absolute" top="0" left="0" height="1262" width="892">'
+                . ($index === 0 ? '<fontspec id="0" size="14" family="Arial"/>' : '') . $content . '</page>';
+        }
+
+        return '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE pdf2xml SYSTEM "pdf2xml.dtd"><pdf2xml producer="poppler" version="26.10.0">'
+            . $pages . '</pdf2xml>';
+    }
+}

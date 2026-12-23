@@ -14,9 +14,12 @@ use PdfReader\Layout\PdfImage;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\Region;
 use PdfReader\Layout\RegionKind;
+use PdfReader\Layout\RotatedWord;
 use PdfReader\Layout\RulesShortfall;
+use PdfReader\Layout\TextDirection;
 use PdfReader\Layout\TextFrames;
 use PdfReader\Layout\VectorRegion;
+use PdfReader\Layout\WordBoxShortfall;
 use PHPUnit\Framework\TestCase;
 
 final class PdfLayoutTest extends TestCase
@@ -193,6 +196,25 @@ final class PdfLayoutTest extends TestCase
         self::assertSame([0, 1], $layout->withoutTheContentOfPages([2])->withoutTheContentOfPages([1])->emptiedPageIndexes);
     }
 
+    public function testKeepsTheRotatedWordsAndTheWordBoxShortfallsThroughImagesAndVectorRegions(): void
+    {
+        $original = self::layoutOfTwoPages();
+        $layout = $original->withImages([])->withVectorRegions([]);
+
+        self::assertCount(2, $layout->rotatedWords);
+        self::assertSame($original->rotatedWords, $layout->rotatedWords);
+        self::assertSame($original->wordBoxShortfalls, $layout->wordBoxShortfalls);
+    }
+
+    public function testTakesTheRotatedWordsAndTheWordBoxShortfallsOfTheGivenPagesOut(): void
+    {
+        $original = self::layoutOfTwoPages();
+        $layout = $original->withoutTheContentOfPages([1]);
+
+        self::assertSame([1 => $original->rotatedWords[1]], $layout->rotatedWords);
+        self::assertSame([1 => $original->wordBoxShortfalls[1]], $layout->wordBoxShortfalls);
+    }
+
     public function testGivesTheSameLayoutForNoPages(): void
     {
         $layout = self::layoutOfTwoPages();
@@ -204,6 +226,8 @@ final class PdfLayoutTest extends TestCase
     {
         $line = static fn(string $text): LayoutLine => new LayoutLine($text, 10.0, false, 100.0, 50.0, 500.0, 12.0);
         $region = static fn(): Region => new Region(100.0, 200.0, [['left' => 10.0, 'right' => 90.0]], RegionKind::Single, 0, 1);
+        $rotatedWord = static fn(string $text): RotatedWord => new RotatedWord($text, 40.0, 270.0, 52.0, 310.0, TextDirection::QuarterTurnLeft, 0, null);
+        $shortfall = WordBoxShortfall::onEveryReading('the word boxes of pdftotext cannot be read');
 
         return new PdfLayout(
             [new LayoutPage(1262.0, [$line('Text der ersten Seite')], 892.0), new LayoutPage(1262.0, [$line('Annexe 1')], 892.0)],
@@ -213,6 +237,8 @@ final class PdfLayoutTest extends TestCase
             textFrames: TextFrames::ofPages([]),
             columnRegions: [[$region()], [$region()]],
             removedTexts: [new RemovedText(1, 'Seite 1', RemovalReason::PageNumber), new RemovedText(2, 'Seite 2', RemovalReason::PageNumber)],
+            rotatedWords: [[$rotatedWord('Kapitel')], [$rotatedWord('Anhang')]],
+            wordBoxShortfalls: [$shortfall, $shortfall],
         );
     }
 }
