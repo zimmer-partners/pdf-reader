@@ -22,6 +22,8 @@ Standard profile version 35, `CacheKey::FORMAT_VERSION` 42. No public API change
 - Tables, cells, columns, pages and frames unchanged.
 - The calls take 1.6 s of 21 s on the largest document (87 pages, 31 calls).
 
+The private sample `wasserzeichen` was still the nine-page file in these runs. It was fetched again with its twelve pages after the merge: 0 of 8 private documents changed against b9544d6, the reference pages as before.
+
 ## Decisions during the build
 
 - A fragment with a width can be rotated: `pdftohtml` joins two rotated lines to one fragment of 18 px for 89 characters (decided by the owner).

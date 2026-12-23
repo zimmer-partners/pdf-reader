@@ -50,7 +50,7 @@ Content: report §7.1 row 10.
 
 - Reference pages (the former 8c, moved here 2026-12-21 by the owner): before the design, pick and check by hand the reference pages of the kinds of documents this part changes, chosen by the numbers of the word measure. (source: `2026-12-20-general-corpus-and-word-measure-design.md`) decided 2026-12-21
 - bverfg p1, p2: bold text drawn twice comes in pieces cut at different places, so it is glued ("LLeitsätze", about 160 words). (source: `2026-12-20-part-8b-1-removed-text.md`, `2026-12-20-part-8a-word-measure.md`)
-- bverfg pp. 14, 47, 62, 104: the bold heading "I." is read since `9Ba`, but doubled and as a paragraph ("I.I."). (source: `2026-12-23-part-9ba-rotated-text-geometry.md`)
+- bverfg pp. 14, 47, 62, 104: the bold heading "I." is read since `9Ba`, but doubled and as a paragraph ("I.I."); the page and pdftotext have a single "I.", pdftohtml writes the bold text twice. "IV." and "V." come out the same way ("IVIV..", "VV.."), also before `9Ba`. (source: `2026-12-23-part-9ba-rotated-text-geometry.md`)
 - de-skript-ulm: the stroke of the sign for not equal is read since `9Ba` as "6" ("x 6= 0"), as the font names it. (source: `2026-12-23-part-9ba-rotated-text-geometry.md`)
 - de-skript-ulm: umlauts arrive as separate pieces ("f¨" + "ur"; 323 words), and formula subscripts too. (source: `2026-12-20-part-8b-1-removed-text.md`)
 - Letter-spaced words stay apart: bt-drs-19-25160 (204), c-eesc-gdpr-deu and -eng (55, 46), bgbl-2020-jstg (31); oj-gdpr-deu headings. (source: `2026-12-20-part-8a-word-measure.md`)
