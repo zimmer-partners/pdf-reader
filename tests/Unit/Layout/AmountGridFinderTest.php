@@ -16,6 +16,8 @@ use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Layout\TextFragment;
 use PdfReader\Layout\VectorRegion;
 use PdfReader\Tests\Support\LayoutFixture;
+use PdfReader\Tests\Support\MadeUpTableWithABoxBelow;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -278,6 +280,84 @@ final class AmountGridFinderTest extends TestCase
             || ($fragment->left > 598.0 && $fragment->right < 679.0)));
 
         self::assertCount(13, new AmountGridFinder()->findAll(new PageFragments($page->width, $page->height, $kept), $this->rules())[0]->columns);
+    }
+
+    public function testAClosedBoxOfOneRowWithTheColumnRulesOfTheGridAboveIsAGridToo(): void
+    {
+        $regions = $this->findBelowATable(MadeUpTableWithABoxBelow::withOneLine(['Omega', '13930.75', '14486.50', '15060.50']));
+
+        self::assertCount(2, $regions);
+        self::assertSame(1, $regions[1]->rowCount);
+        self::assertSame(array_column($regions[0]->columns, 'right'), array_column($regions[1]->columns, 'right'));
+    }
+
+    public function testShortStrokesInTheBoxOfOneRowAreNoColumnRules(): void
+    {
+        $stroke = new RuledLine(false, 250.0, 280.0, 290.0);
+        $page = new MadeUpTableWithABoxBelow([self::lineOfTotals()], [...MadeUpTableWithABoxBelow::box(MadeUpTableWithABoxBelow::COLUMN_RULES), $stroke]);
+
+        self::assertCount(2, $this->findBelowATable($page));
+    }
+
+    #[DataProvider('pagesWithoutARowOfTotalsInABox')]
+    public function testWhatStandsBelowAGridOtherwiseIsNoGrid(MadeUpTableWithABoxBelow $page): void
+    {
+        self::assertCount(1, $this->findBelowATable($page));
+    }
+
+    /**
+     * @return iterable<string, array{MadeUpTableWithABoxBelow}>
+     */
+    public static function pagesWithoutARowOfTotalsInABox(): iterable
+    {
+        $columnRules = MadeUpTableWithABoxBelow::COLUMN_RULES;
+        $box = MadeUpTableWithABoxBelow::box($columnRules);
+        $totals = self::lineOfTotals();
+
+        yield 'no drawn box' => [new MadeUpTableWithABoxBelow([$totals], [])];
+        yield 'one column rule of the box stands elsewhere' => [new MadeUpTableWithABoxBelow([$totals], MadeUpTableWithABoxBelow::box([100.0, 300.0, 490.0, 620.0, 780.0]))];
+        yield 'the left edge of the box stands elsewhere' => [new MadeUpTableWithABoxBelow([$totals], [...$box, ...MadeUpTableWithABoxBelow::columnRules([60.0]), MadeUpTableWithABoxBelow::rowRule(270.0, 60.0), MadeUpTableWithABoxBelow::rowRule(300.0, 60.0)])];
+        yield 'two lines in the box' => [new MadeUpTableWithABoxBelow([$totals, [296.0, ['Sigma', '', '', '']]], MadeUpTableWithABoxBelow::box($columnRules, bottom: 320.0))];
+        yield 'a line between the grid and the box' => [new MadeUpTableWithABoxBelow([$totals, [246.0, ['Sigma', '', '', '']]], $box)];
+        yield 'no rule above the line' => [new MadeUpTableWithABoxBelow([$totals], [
+            ...MadeUpTableWithABoxBelow::columnRules($columnRules, bottom: 310.0),
+            MadeUpTableWithABoxBelow::rowRule(300.0),
+            MadeUpTableWithABoxBelow::rowRule(310.0),
+        ])];
+        yield 'the rule below the line starts in the second column' => [new MadeUpTableWithABoxBelow([$totals], [
+            ...MadeUpTableWithABoxBelow::columnRules($columnRules),
+            MadeUpTableWithABoxBelow::rowRule(270.0),
+            MadeUpTableWithABoxBelow::rowRule(300.0, 300.0),
+        ])];
+        yield 'one value' => [new MadeUpTableWithABoxBelow([[MadeUpTableWithABoxBelow::LINE_TOP, ['Omega', '13930.75', 'Sigma', 'Tau']]], $box)];
+    }
+
+    public function testABoxOfOneRowWithoutAGridAboveIsNoGrid(): void
+    {
+        $page = new MadeUpTableWithABoxBelow([self::lineOfTotals()], MadeUpTableWithABoxBelow::box(MadeUpTableWithABoxBelow::COLUMN_RULES));
+        $rules = $page->rules();
+        $rulesOfTheBox = array_values(array_filter($rules->lines, static fn(RuledLine $line): bool => ($line->isHorizontal ? $line->position : $line->start) > MadeUpTableWithABoxBelow::TABLE_BOTTOM));
+
+        self::assertSame([], new AmountGridFinder()->findAll($page->page(), new PageRules($rules->pageHeight, $rulesOfTheBox)));
+    }
+
+    /**
+     * @return array{float, list<string>} a line at the height of the usual box
+     */
+    private static function lineOfTotals(): array
+    {
+        return [MadeUpTableWithABoxBelow::LINE_TOP, ['Omega', '13930.75', '14486.50', '15060.50']];
+    }
+
+    /**
+     * @return list<Region> the grids of the page, the first one always the one of the table
+     */
+    private function findBelowATable(MadeUpTableWithABoxBelow $page): array
+    {
+        $regions = new AmountGridFinder()->findAll($page->page(), $page->rules());
+        self::assertSame(4, $regions[0]->rowCount ?? 0, 'the grid of the table is found on every page');
+
+        return $regions;
     }
 
     private function rulesOfPage8(): PageRules

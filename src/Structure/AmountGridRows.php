@@ -114,7 +114,7 @@ final readonly class AmountGridRows
 
     /**
      * The row of totals that a second box of its own draws right below a table ("Total" under the Beteiligungsspiegel of
-     * bl-afp, one row, other columns): its lines are read with the columns of the table above, so every value lands under
+     * bl-afp, one row, other columns; or a box with the column rules of the table, see AmountGridFinder): its lines are read with the columns of the table above, so every value lands under
      * its column. Only a row of values (two or more) that follows the table with no other item between and stands within a few lines of it.
      *
      * @param array{first: int, last: int, lines: non-empty-list<LayoutLine>, cells: non-empty-list<non-empty-list<TableCell>>, headerRows: int, grid: AmountGrid} $table
