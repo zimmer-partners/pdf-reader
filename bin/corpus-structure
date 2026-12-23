@@ -77,7 +77,6 @@ use PdfReader\Layout\ColumnAnalysis;
 use PdfReader\Layout\FragmentRows;
 use PdfReader\Layout\PdfImageListReader;
 use PdfReader\Layout\PopplerXmlLayoutReader;
-use PdfReader\Layout\RulesShortfall;
 use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
@@ -206,7 +205,7 @@ foreach ($store->recordedIds() as $id) {
         $layoutXml = (string) file_get_contents($store->layoutPath($id));
         $recordedWordBoxes = RecordedWordBoxes::isUnderstoodByTheLayoutReader() ? [(new RecordedWordBoxes($store, $id))->read(...)] : [];
         // A git state that does not read rules ignores the second argument.
-        $layout = (new PopplerXmlLayoutReader())->read($layoutXml, static fn(array $pageIndexes): array|string|RulesShortfall => readRecordedRules($store, $id, $pageIndexes), ...$recordedWordBoxes);
+        $layout = (new PopplerXmlLayoutReader())->read($layoutXml, static fn(array $pageIndexes): array|string => readRecordedRules($store, $id, $pageIndexes), ...$recordedWordBoxes);
         fwrite(STDOUT, RecordedWordBoxes::noticeOfMissingPages($id, $layout));
         fwrite(STDOUT, RecordedWordBoxes::noticeOfPagesNotTurned($id, $layout));
         $images = is_file($store->imagesPath($id)) ? (new PdfImageListReader())->read((string) file_get_contents($store->imagesPath($id))) : [];
@@ -279,32 +278,26 @@ foreach ($store->recordedIds() as $id) {
  *
  * @param list<int> $pageIndexes
  *
- * @return array<int, \PdfReader\Layout\PageRules>|string|RulesShortfall the rules by page index, or why there are none
+ * @return array<int, \PdfReader\Layout\PageRules>|string the rules by page index, or why there are none
  */
-function readRecordedRules(CorpusStore $store, string $id, array $pageIndexes): array|string|RulesShortfall
+function readRecordedRules(CorpusStore $store, string $id, array $pageIndexes): array|string
 {
     $files = $store->svgPages($id);
     $rules = [];
 
     foreach ($pageIndexes as $pageIndex) {
         if (!isset($files[$pageIndex + 1])) {
-            return shortfallOfTheRules('no drawing of page ' . ($pageIndex + 1));
+            return 'no drawing of page ' . ($pageIndex + 1);
         }
 
         try {
             $rules[$pageIndex] = (new SvgDrawingReader())->readRuledLines((string) file_get_contents($files[$pageIndex + 1]));
         } catch (\PdfReader\Exception\TextExtractionFailedException $error) {
-            return shortfallOfTheRules('page ' . ($pageIndex + 1) . ': ' . $error->getMessage());
+            return 'page ' . ($pageIndex + 1) . ': ' . $error->getMessage();
         }
     }
 
     return $rules;
-}
-
-/** Why there are no drawn rules, in the form the layout reader of the git state takes: an old one takes the plain reason. */
-function shortfallOfTheRules(string $reason): string|RulesShortfall
-{
-    return class_exists(RulesShortfall::class) ? RulesShortfall::onEveryReading($reason) : $reason;
 }
 
 /**
