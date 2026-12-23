@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Layout;
 
 use PdfReader\Layout\PageFragments;
+use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\RotatedTextPages;
 use PdfReader\Layout\TextFragment;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -43,7 +44,7 @@ final class RotatedTextPagesTest extends TestCase
     public static function provideFragmentsThatNeedNoWordBoxes(): iterable
     {
         yield 'a width that fits the letters' => [self::fragment('I.I.', left: 400.0, width: 11.0)];
-        yield 'unreadably small' => [self::fragment('x', left: 400.0, height: 5.0)];
+        yield 'unreadably small' => [self::fragment('x', left: 400.0, height: PopplerXmlLayoutReader::MAX_UNREADABLE_HEIGHT)];
         yield 'left of the page' => [self::fragment('Termine', left: -1.0)];
         yield 'right of the page' => [self::fragment('Termine', left: 901.0)];
         yield 'above the page' => [self::fragment('Termine', left: 400.0, top: -20.0)];
@@ -63,15 +64,27 @@ final class RotatedTextPagesTest extends TestCase
     {
         yield 'left edge' => [self::fragment('Termine', left: 0.0)];
         yield 'right edge' => [self::fragment('Termine', left: 900.0)];
+        yield 'over the left edge' => [self::fragment('GITHUB-SQUARE', left: -4.0, width: 9.0)];
+        yield 'over the right edge' => [self::fragment('GITHUB-SQUARE', left: 895.0, width: 9.0)];
         yield 'upper edge' => [self::fragment('Termine', left: 400.0, top: -19.0)];
         yield 'lower edge' => [self::fragment('Termine', left: 400.0, top: 1199.0)];
-        yield 'just high enough to be read' => [self::fragment('x', left: 400.0, height: 6.0)];
+        yield 'just high enough to be read' => [self::fragment('x', left: 400.0, height: PopplerXmlLayoutReader::MAX_UNREADABLE_HEIGHT + 1.0)];
     }
 
     #[DataProvider('provideFragmentsAtTheEdgesOfThePage')]
     public function testNamesThePageOfAFragmentJustInsideTheBounds(TextFragment $fragment): void
     {
         self::assertSame([0], RotatedTextPages::find([self::page($fragment)]));
+    }
+
+    public function testNamesThePageOfAFragmentWithANegativeWidth(): void
+    {
+        self::assertSame([0], RotatedTextPages::find([self::page(self::fragment('Termine', left: 400.0, width: -18.0))]));
+    }
+
+    public function testKeepsEveryFragmentOfAPageWithoutAHeight(): void
+    {
+        self::assertSame([0], RotatedTextPages::find([new PageFragments(self::PAGE_WIDTH, 0.0, [self::fragment('Termine', left: 400.0)])]));
     }
 
     public function testKeepsEveryFragmentOfAPageWithoutASize(): void
@@ -119,6 +132,7 @@ final class RotatedTextPagesTest extends TestCase
         yield 'in the middle' => [self::fragment('Termine', left: 400.0)];
         yield 'just left of the right margin' => [self::fragment('Termine', left: 809.0)];
         yield 'just right of the left margin' => [self::fragment('Termine', left: 91.0)];
+        yield 'over the start of the right margin' => [self::fragment('GITHUB-SQUARE', left: 805.0, width: 9.0)];
         yield 'over the end of the left margin' => [self::fragment('GITHUB-SQUARE', left: 85.0, width: 9.0)];
     }
 

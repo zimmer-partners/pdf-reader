@@ -8,23 +8,28 @@ namespace PdfReader\Layout;
  * Finds the pages whose rotated text needs the word boxes of pdftotext. Every call costs time, so a page is named only
  * when it holds a readable fragment that is far too narrow for its letters (`TextFragment::isFarTooNarrow()`) and is
  * more than furniture that stands in the margin of many pages, such as the tab of a department or the line of a printer.
+ * A fragment with a negative width names its page like one without a width: pdftohtml may give one to rotated lines that
+ * it joined.
  *
  * @internal Helper of the layout reader, not part of the public API.
  */
 final class RotatedTextPages
 {
-    /** The same text at the same place of the margin is furniture from this number of pages on. */
+    /**
+     * The same text at the same place of the margin is furniture from this number of pages on. Measured on the line of
+     * the printer of us-b (175 pages) and the side tabs of bl-afp-2027-2030 and bs-budget-2027.
+     */
     private const int MIN_PAGES_OF_REPEATED_FURNITURE = 3;
 
     /**
      * Furniture stands in this share of the page width at the left or right edge: the side tabs of bl-afp-2027-2030 and
-     * bs-budget-2027 and the line of the printer of us-b do. Labels of charts repeat too, but in the middle of the page
-     * (bl-afp-2027-2030, pages 18 to 38).
+     * bs-budget-2027 and the line of the printer of us-b stand within 0.04. Labels of charts repeat too, but in the
+     * middle of the page (bl-afp-2027-2030, pages 18 to 38).
      */
     private const float SHARE_OF_THE_WIDTH_OF_THE_OUTER_MARGIN = 0.1;
 
     /**
-     * @param list<PageFragments> $pages all pages of one document
+     * @param list<PageFragments> $pages all pages of one document, the texts of their fragments trimmed and not blank
      *
      * @return list<int> the indexes of the pages, ascending
      */
@@ -37,7 +42,7 @@ final class RotatedTextPages
         foreach ($pages as $pageIndex => $page) {
             $needsWordBoxes = array_any(
                 $narrowFragmentsOfPage[$pageIndex],
-                static fn(TextFragment $fragment): bool => !isset($furniture[self::findTextAndPlaceInTheMargin($fragment, $page) ?? '']),
+                static fn(TextFragment $fragment): bool => !self::isFurniture($fragment, $page, $furniture),
             );
 
             if ($needsWordBoxes) {
@@ -73,10 +78,8 @@ final class RotatedTextPages
 
         foreach ($narrowFragmentsOfPage as $pageIndex => $fragments) {
             foreach ($fragments as $fragment) {
-                $textAndPlace = self::findTextAndPlaceInTheMargin($fragment, $pages[$pageIndex]);
-
-                if ($textAndPlace !== null) {
-                    $pagesByTextAndPlace[$textAndPlace][$pageIndex] = true;
+                if (self::isInTheOuterMargin($fragment, $pages[$pageIndex])) {
+                    $pagesByTextAndPlace[self::keyOfTextAndPlace($fragment)][$pageIndex] = true;
                 }
             }
         }
@@ -85,16 +88,26 @@ final class RotatedTextPages
     }
 
     /**
-     * pdftohtml writes whole pixels, so the same place has the same numbers on every page.
-     *
-     * @return ?string null when the fragment does not stand in the outer margin of its page
+     * @param array<string, non-empty-array<int, true>> $furniture the furniture of the document, by its text and place
      */
-    private static function findTextAndPlaceInTheMargin(TextFragment $fragment, PageFragments $page): ?string
+    private static function isFurniture(TextFragment $fragment, PageFragments $page, array $furniture): bool
+    {
+        return self::isInTheOuterMargin($fragment, $page) && isset($furniture[self::keyOfTextAndPlace($fragment)]);
+    }
+
+    /**
+     * pdftohtml writes whole pixels, so the same place has the same numbers on every page.
+     */
+    private static function keyOfTextAndPlace(TextFragment $fragment): string
+    {
+        return $fragment->left . ' ' . $fragment->top . ' ' . $fragment->text;
+    }
+
+    private static function isInTheOuterMargin(TextFragment $fragment, PageFragments $page): bool
     {
         $marginWidth = self::SHARE_OF_THE_WIDTH_OF_THE_OUTER_MARGIN * $page->width;
-        $isInTheMargin = $page->width > 0.0 && ($fragment->right <= $marginWidth || $fragment->left >= $page->width - $marginWidth);
 
-        return $isInTheMargin ? $fragment->left . ' ' . $fragment->top . ' ' . $fragment->text : null;
+        return $page->width > 0.0 && ($fragment->right <= $marginWidth || $fragment->left >= $page->width - $marginWidth);
     }
 
     /**
