@@ -100,7 +100,7 @@ final class WordBoxCollector
                 : WordBoxShortfall::ofThisReading($error->getMessage());
         } catch (\Throwable $error) {
             // An unexpected fault beside the layout must only cost the word boxes, never the conversion.
-            return WordBoxShortfall::ofThisReading($error::class . ': ' . $error->getMessage());
+            return WordBoxShortfall::ofThisReading(WordBoxShortfall::reasonOfAnUnexpectedFault($error));
         }
 
         return $boxes === [] ? WordBoxShortfall::onEveryReading(self::UNREADABLE_ANSWER) : $boxes;

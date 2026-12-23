@@ -26,4 +26,13 @@ final readonly class WordBoxShortfall
     {
         return new self($reason, false);
     }
+
+    /**
+     * The reason for a fault that nobody expected: only its class, because its message can hold the path of a file, and
+     * the reason reaches the problem reporter. The name of an anonymous class holds one too; get_debug_type() leaves it out.
+     */
+    public static function reasonOfAnUnexpectedFault(\Throwable $error): string
+    {
+        return 'unexpected ' . get_debug_type($error);
+    }
 }

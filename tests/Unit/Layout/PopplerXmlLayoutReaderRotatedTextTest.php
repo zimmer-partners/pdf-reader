@@ -225,7 +225,7 @@ final class PopplerXmlLayoutReaderRotatedTextTest extends TestCase
         $layout = $this->reader->read($this->xml($contentsOfPages), null, $this->answer([0 => $brokenBoxes, 1 => $this->boxesOfTheLabel()]));
 
         self::assertSame([0], array_keys($layout->wordBoxShortfalls));
-        self::assertStringStartsWith('TypeError: ', $layout->wordBoxShortfalls[0]->reason);
+        self::assertSame('unexpected TypeError', $layout->wordBoxShortfalls[0]->reason);
         self::assertTrue($layout->wordBoxShortfalls[0]->isSameOnEveryReading);
         self::assertSame([1], array_keys($layout->rotatedWords));
         self::assertEquals($this->reader->read($this->xml($contentsOfPages))->pages, $layout->pages);

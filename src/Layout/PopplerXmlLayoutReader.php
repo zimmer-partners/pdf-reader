@@ -393,7 +393,7 @@ final class PopplerXmlLayoutReader
             } catch (\Throwable $error) {
                 // An unexpected fault beside the layout must only cost the word boxes of its page, never the conversion.
                 $narrowTexts[] = NarrowTextOfPage::of($drawnPage->page, null);
-                $shortfalls[$pageIndex] = WordBoxShortfall::onEveryReading($error::class . ': ' . $error->getMessage());
+                $shortfalls[$pageIndex] = WordBoxShortfall::onEveryReading(WordBoxShortfall::reasonOfAnUnexpectedFault($error));
             }
         }
 

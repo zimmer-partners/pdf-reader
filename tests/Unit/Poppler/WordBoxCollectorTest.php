@@ -93,12 +93,12 @@ final class WordBoxCollectorTest extends TestCase
     public function testAnUnexpectedErrorIsAShortfallOfThisReadingAndDoesNotLeaveTheCollector(): void
     {
         $scan = $this->collect([0, 10, 20], fn(int $first, int $last): string => $first === 11
-            ? throw new \RuntimeException('something else broke')
+            ? throw new \TypeError('Argument #1 must be of type int, called in /srv/app/src/Reader.php on line 12')
             : $this->answer($first, $last));
 
         self::assertSame([[1, 1], [11, 11]], $this->calls, 'no call after the failed one');
         self::assertSame([0 => 'page1'], $this->wordsByPageIndex($scan));
-        $shortfall = WordBoxShortfall::ofThisReading('RuntimeException: something else broke');
+        $shortfall = WordBoxShortfall::ofThisReading('unexpected TypeError');
         self::assertEquals([10 => $shortfall, 20 => $shortfall], $scan->shortfallsByPageIndex);
     }
 
