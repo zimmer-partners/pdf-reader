@@ -182,6 +182,54 @@ final class SheetFurnitureTest extends TestCase
         self::assertSame([175.0, 195.0, 225.0], self::leftEdgesOf($placed));
     }
 
+    /**
+     * A word in small capitals: a large first letter and, half a pixel behind it, the smaller rest.
+     */
+    public function testKeepsTheGapOfAWordInTwoFragments(): void
+    {
+        $word = [self::number(top: 20.0, left: 100.0, width: 8.0), self::number(top: 24.0, left: 108.5, height: 22.0, width: 40.0)];
+        $nextWord = self::number(top: 20.0, left: 160.0);
+        [$first, $rest, $next] = self::place([...$word, $nextWord], []);
+
+        self::assertSame([152.0, 160.5], [$first->left, $rest->left]);
+        self::assertSame(246.0, $next->left);
+
+        [$first, $rest] = self::placeOnANarrowerPage($word);
+
+        self::assertEqualsWithDelta(0.5, $rest->left - $first->right, 0.001);
+    }
+
+    public function testKeepsAWordTogetherWhoseFirstFragmentReachesOverALineAboveItsRest(): void
+    {
+        $placed = self::place([
+            self::number(top: 20.0, left: 100.0, width: 10.0),
+            self::number(top: 10.0, left: 102.0, height: 12.0, width: 2.0),
+            self::number(top: 24.0, left: 111.0, height: 22.0, width: 40.0),
+        ], []);
+
+        self::assertSame([152.5, 154.5, 163.5], self::leftEdgesOf($placed));
+    }
+
+    /**
+     * @return iterable<string, array{bool, bool}>
+     */
+    public static function provideSpacesBetweenTouchingFragments(): iterable
+    {
+        yield 'behind the first' => [true, false];
+        yield 'before the second' => [false, true];
+    }
+
+    #[DataProvider('provideSpacesBetweenTouchingFragments')]
+    public function testPlacesTouchingWordsWithASpaceBetweenThemApart(bool $hasSpaceAfterTheFirst, bool $hasSpaceBeforeTheSecond): void
+    {
+        $placed = self::place([
+            new TextFragment('alpha', false, $hasSpaceAfterTheFirst, 20.0, 100.0, 108.0, 28.0, 17.0, false),
+            new TextFragment('beta', $hasSpaceBeforeTheSecond, false, 20.0, 108.5, 148.5, 28.0, 17.0, false),
+        ], []);
+
+        self::assertSame([152.0, 172.75], self::leftEdgesOf($placed));
+    }
+
     public function testMeasuresTheEndOfARowByTheFragmentThatReachesFurthest(): void
     {
         $placed = self::placeOnANarrowerPage([self::number(top: 20.0, left: 780.0, width: 100.0), self::number(top: 20.0, left: 790.0)]);
@@ -380,6 +428,61 @@ final class SheetFurnitureTest extends TestCase
             new TextFragment('12', true, true, 1.0, 70.5, 94.5, 28.0, 17.0, true, true, true, true),
             new TextFragment('alpha', false, false, 1.0, 70.5, 94.5, 28.0, 17.0, false),
         ], self::place([$fragment, $fragmentWithoutFlags], self::turnedText(43.0, 509.0)));
+    }
+
+    /**
+     * @return iterable<string, array{float, float}>
+     */
+    public static function provideTurnedTextsThatLeaveNoRoom(): iterable
+    {
+        yield 'the upper half stays' => [20.0, 20.0];
+        yield 'the lower half stays' => [850.0, 550.0];
+    }
+
+    #[DataProvider('provideTurnedTextsThatLeaveNoRoom')]
+    public function testPutsSpacesAroundEveryWordThatStaysAmongTheTurnedText(float $topOnTheSheet, float $topOnThePage): void
+    {
+        $placed = self::place([
+            self::number(top: $topOnTheSheet, left: 100.0, width: 8.0),
+            self::number(top: $topOnTheSheet, left: 108.5, width: 40.0),
+            self::number(top: $topOnTheSheet, left: 300.0),
+        ], self::turnedText(0.0, 600.0));
+
+        self::assertSame([$topOnThePage, $topOnThePage, $topOnThePage], array_map(static fn(TextFragment $fragment): float => $fragment->top, $placed));
+        self::assertSame([[true, false], [false, true], [true, true]], self::spacesOf($placed));
+    }
+
+    public function testPutsNoSpacesAroundTextThatStaysOutsideTheTurnedText(): void
+    {
+        $fragments = [self::number(top: 5.0, height: 10.0), self::number(top: 420.0)];
+
+        self::assertSame([[false, false], [true, true]], self::spacesOf(self::place($fragments, self::turnedText(40.0, 580.0))));
+    }
+
+    public function testPutsSpacesWhereATurnedTextStartsInsideAWord(): void
+    {
+        $word = [self::number(top: 20.0, left: 100.0, width: 80.0), self::number(top: 20.0, left: 180.5, width: 40.0)];
+        $turnedFragments = [...self::turnedText(0.0, 600.0), new TextFragment('gamma', false, false, 28.0, 200.0, 230.0, 12.0, 11.0, false)];
+
+        self::assertSame([[true, true], [true, true]], self::spacesOf(self::place($word, $turnedFragments)));
+    }
+
+    #[DataProvider('provideTurnedTextsWithRoom')]
+    public function testPutsNoSpacesAroundTextThatFoundItsPlace(float $topOfText, float $bottomOfText): void
+    {
+        $placed = self::place([self::number(top: 20.0), self::number(top: 850.0)], self::turnedText($topOfText, $bottomOfText));
+
+        self::assertSame([[false, false], [false, false]], self::spacesOf($placed));
+    }
+
+    /**
+     * @param list<TextFragment> $fragments
+     *
+     * @return list<array{bool, bool}> whether a space stands before and behind each of them
+     */
+    private static function spacesOf(array $fragments): array
+    {
+        return array_map(static fn(TextFragment $fragment): array => [$fragment->spaceBefore, $fragment->spaceAfter], $fragments);
     }
 
     /**

@@ -15,10 +15,15 @@ namespace PdfReader\Layout;
  * 1. on its own side, with the full gap to the text;
  * 2. on its own side at the edge of the page, with a smaller gap, because a header should stay a header;
  * 3. on the other side of the text, beyond the half that stands there, with the full gap;
- * 4. between the text and that half, with the full gap to the text.
+ * 4. between the text and that half, with the full gap to the text; no gap to that half is needed.
  * Without room anywhere it stays where it is, even where a turned text that fills the page stands: no word is lost.
  *
- * SheetFurnitureColumns says where the fragments stand across the page.
+ * SheetFurnitureColumns says where the fragments stand across the page. FurnitureAmongTurnedText keeps a half that stays
+ * from being written together with the turned text.
+ *
+ * Accepted limits of a half that stays: its text can stand in a row of the turned text, as a run of its own (but a small
+ * raised number is taken for a footnote marker there, like any other), and two upright lines across the middle of the
+ * sheet can swap their order on a page wider than the sheet.
  *
  * @internal Helper of the layout reader, not part of the public API.
  */
@@ -59,7 +64,9 @@ final class SheetFurniture
         $placedFragments = $upperHalf + $lowerHalf;
         ksort($placedFragments);
 
-        return array_values($placedFragments);
+        return $turnedFragments === []
+            ? array_values($placedFragments)
+            : FurnitureAmongTurnedText::keepApart(array_values($placedFragments), $turnedFragments);
     }
 
     /**

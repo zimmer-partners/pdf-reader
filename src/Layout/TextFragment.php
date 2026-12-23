@@ -59,6 +59,14 @@ final readonly class TextFragment
     }
 
     /**
+     * The same fragment with or without a space before and behind its text.
+     */
+    public function withSpaces(bool $before, bool $after): self
+    {
+        return new self($this->text, $before, $after, $this->top, $this->left, $this->right, $this->height, $this->fontSize, $this->bold, $this->italic, $this->isMarginReference, $this->isDrawnTwice);
+    }
+
+    /**
      * pdftohtml gives no width to rotated text and to a few upright characters.
      */
     public function hasNoWidth(): bool

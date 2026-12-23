@@ -144,6 +144,33 @@ final class PopplerXmlLayoutReaderSidewaysTest extends TestCase
         self::assertEquals([new RemovedText(1, 'Omega', RemovalReason::OutsideThePage), new RemovedText(1, '7777.00', RemovalReason::OutsideThePage)], $layout->removedTexts);
     }
 
+    public function testKeepsAWordOfTheHeaderInTwoFragmentsAsOneWord(): void
+    {
+        $header = [
+            self::cell('O', 100.0, 108.0, 20.0),
+            new TextFragment('MEGA', false, false, 22.0, 108.5, 140.0, 12.0, 9.0, false),
+            self::cell('Sigma', 150.0, 185.0, 20.0),
+        ];
+        $sheet = new MadeUpSidewaysSheet(TextDirection::QuarterTurnLeft, self::cells(), self::ruledLines(), $header);
+        $layout = $this->read([$sheet->drawnPage()], [0 => $sheet->wordBoxes()], [0 => $sheet->rules()]);
+
+        self::assertSame([['OMEGA', 'Sigma'], ...self::ROWS_OF_THE_PAGE], self::textsOfRuns($layout));
+    }
+
+    /**
+     * The line in the middle of the sheet belongs to the upper half with the number, which then has room nowhere.
+     */
+    public function testUprightTextAmongTheTurnedTextIsARunOfItsOwn(): void
+    {
+        $uprightTexts = [self::numberInTheCorner(TextDirection::QuarterTurnLeft, '31'), self::cell('Sigma tau', 300.0, 363.0, 600.0)];
+        $turnedText = 'Epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho';
+        $sheet = new MadeUpSidewaysSheet(TextDirection::QuarterTurnLeft, [...self::cells(), self::cell($turnedText, 105.0, 600.0, 600.0)], self::ruledLines(), $uprightTexts);
+        $layout = $this->read([$sheet->drawnPage()], [0 => $sheet->wordBoxes()], [0 => $sheet->rules()]);
+
+        self::assertSame([['31'], ...self::ROWS_OF_THE_PAGE, [$turnedText, 'Sigma tau']], self::textsOfRuns($layout));
+        self::assertSame([], $layout->removedTexts);
+    }
+
     public function testListsWhatStaysOutOfATurnedPageOnce(): void
     {
         $sheet = new MadeUpSidewaysSheet(
