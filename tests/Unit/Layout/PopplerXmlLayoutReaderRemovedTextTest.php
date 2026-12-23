@@ -8,6 +8,7 @@ use PdfReader\Completeness\RemovalReason;
 use PdfReader\Completeness\RemovedText;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\PopplerXmlLayoutReader;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -43,6 +44,45 @@ final class PopplerXmlLayoutReaderRemovedTextTest extends TestCase
         $layout = $this->reader->read($this->xml([self::TEXT_ON_THE_PAGE . '<text top="300" left="2007" width="1" height="12" font="0">Strassenname</text>']));
 
         self::assertEquals([new RemovedText(1, 'Strassenname', RemovalReason::Rotated)], $layout->removedTexts);
+    }
+
+    #[DataProvider('narrowUprightTexts')]
+    public function testReadsNarrowUprightText(string $text, int $width, int $height): void
+    {
+        $layout = $this->reader->read($this->xml([self::TEXT_ON_THE_PAGE . "<text top=\"300\" left=\"50\" width=\"$width\" height=\"$height\" font=\"0\">$text</text>"]));
+
+        self::assertSame(['Ein gewöhnlicher Satz.', $text], $this->textsOf($layout->pages[0]->lines));
+        self::assertSame([], $layout->removedTexts);
+    }
+
+    /**
+     * @return iterable<string, array{string, int, int}> the text with its width and height in pixels
+     */
+    public static function narrowUprightTexts(): iterable
+    {
+        yield 'bverfg, page 14' => ['I.I.', 11, 22];
+        yield 'berkshire-2023, page 10: the slash of a fraction' => ['⁄', 3, 23];
+        yield 'de-skript-ulm, page 43' => ['..', 5, 21];
+    }
+
+    #[DataProvider('textsWithoutRoomForTheirLetters')]
+    public function testListsATextWithoutRoomForItsLettersAsRotated(string $text, int $width, int $height): void
+    {
+        $layout = $this->reader->read($this->xml([self::TEXT_ON_THE_PAGE . "<text top=\"300\" left=\"50\" width=\"$width\" height=\"$height\" font=\"0\">$text</text>"]));
+
+        self::assertSame(['Ein gewöhnlicher Satz.'], $this->textsOf($layout->pages[0]->lines));
+        self::assertEquals([new RemovedText(1, $text, RemovalReason::Rotated)], $layout->removedTexts);
+    }
+
+    /**
+     * @return iterable<string, array{string, int, int}> the text with its width and height in pixels
+     */
+    public static function textsWithoutRoomForTheirLetters(): iterable
+    {
+        yield 'no width' => ['Strasse', 0, 12];
+        yield 'a negative width' => ['Strasse', -3, 12];
+        yield 'awesome-coverletter, page 1: the name of a glyph' => ['HOUSE-CHIMNEY', 11, 20];
+        yield 'two rotated lines joined to one' => ['Die erste Zeile einer Tabelle und ihre zweite', 18, 18];
     }
 
     public function testListsTheSecondCopyOfATextDrawnTwice(): void

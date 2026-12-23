@@ -80,6 +80,7 @@ final class RemovedTextTest extends TestCase
         yield 'outside the page' => [RemovalReason::OutsideThePage, false];
         yield 'tab cut by the page edge' => [RemovalReason::TabCutByThePageEdge, false];
         yield 'rotated' => [RemovalReason::Rotated, true];
+        yield 'squeezed text' => [RemovalReason::SqueezedText, false];
         yield 'unreadably small' => [RemovalReason::UnreadablySmall, true];
         yield 'page number' => [RemovalReason::PageNumber, false];
         yield 'running header or footer' => [RemovalReason::RunningHeaderOrFooter, false];

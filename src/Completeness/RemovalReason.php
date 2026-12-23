@@ -21,8 +21,10 @@ enum RemovalReason: string
     case OutsideThePage = 'outside-the-page';
     /** A chapter tab at the right edge of the page that the edge cuts off. */
     case TabCutByThePageEdge = 'tab-cut-by-the-page-edge';
-    /** Rotated text (letters about one pixel wide). */
+    /** Rotated text (without a width, or with one far too small for its letters). */
     case Rotated = 'rotated';
+    /** Upright text squeezed into a width far too small for it: the name of a glyph, drawn as an icon. */
+    case SqueezedText = 'squeezed-text';
     /** Text too small to read (the limit is the layout reader's). */
     case UnreadablySmall = 'unreadably-small';
     /** A page number. */

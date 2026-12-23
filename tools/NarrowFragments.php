@@ -10,7 +10,8 @@ use PdfReader\Layout\TextFragment;
 
 /**
  * Reads the fragments that `pdftohtml -xml` gives no width or one far too small for their letters: rotated text, a few
- * upright characters and the names of glyphs. The layout reader leaves them out. As there, a text is trimmed, its spaces at the ends are only noted, and a blank one is no fragment.
+ * upright characters and the names of glyphs. The layout reader leaves them out. As there, a text is trimmed, its spaces
+ * at the ends are only noted, and a blank one is no fragment.
  */
 final class NarrowFragments
 {

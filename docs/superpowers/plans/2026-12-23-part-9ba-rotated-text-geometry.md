@@ -181,3 +181,21 @@ Words with a style per private page: 82, 72, 60, 63, 60, 63, all of them. The wo
 
 Seen beside the rendered pages (`pdftocairo`) after the first run: directions and bold or italic are right on `w9` p1, `zp-lebenslauf` p3, `bl-afp` pp. 34, 137, `newsletter-nhcf` p6, `26.1326.01` p11 and `26.0939.01` p17; the rotated lines of the three public stores are the same since, but for the slanted street name. The turned "5" at the left edge of `bl-afp` p405 (as on the 32 landscape pages 405 to 436) is not visible on the rendered page.
 
+### `9Ba.gamma`, point 1: how narrow upright text is (2026-12-23, poppler 26.10)
+
+The fragments with a width that the rule before this step (0.15) took for rotated, by the share width / (height x letters):
+
+| Share | Text | Place | Read now |
+| --- | --- | --- | --- |
+| 0.011 | two rotated lines joined to one (9 fragments, 3 of them outside the page) | `gav-personalverleih` | no, `rotated` |
+| 0.035, 0.042, 0.056 | the glyph names "GITHUB-SQUARE", "HOUSE-CHIMNEY", "LINKEDIN" | `awesome-coverletter` p1 | no, `rotated` until `9Ba.zeta` |
+| 0.081 to 0.150 | 60 fragments in Arabic | `un-ar` (out of scope) | yes |
+| 0.119 | ".." | `de-skript-ulm` p43 | yes |
+| 0.122 | a zero-width space and "." | `25.0711.01` p22 | yes |
+| 0.125 | "I.I." | `bverfg` pp. 14, 47, 62, 104 | yes |
+| 0.125 to 0.136 | "fein", "eld", "ing", "1/2", "/15"; "5/4", "32" (pieces of slanted labels, `9Bc` decides) | `26.0939.01` pp. 17, 18 | yes |
+| 0.130 | "⁄" | `berkshire-2023` pp. 10, 11, 15 | yes |
+
+The bound is 0.08 (`TextFragment::isFarTooNarrow()`): the geometric middle of 0.056 and 0.119 is 0.082. The layout reader has no word boxes before `9Ba.zeta`, so it lists every far too narrow fragment as `rotated`; the reason `squeezed-text` exists and gets its texts there.
+
+The matcher calls a fragment with a width squeezed when its left edge lies across an upright word and the box of that word lies within the height of the fragment (1 px): on `awesome-coverletter` p1 the fragments reach from 107 to 127 px, their words from 114.8 to 126.7. Everything else on the page stays unplaced. Counted again: 3 squeezed there; `gav-personalverleih` 400 of 400 words with a style, none squeezed.

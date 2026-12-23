@@ -42,9 +42,6 @@ final class PopplerXmlLayoutReader
     /** The length symbols that carry an exponent, as a word of their own (the end of "Gremium" is no unit). */
     private const UNIT_SYMBOL_PATTERN = '/(?<!\p{L})(?:km|cm|dm|mm|m)$/u';
 
-    /** A letter is wider than this share of the height of its fragment; rotated text is far below it. */
-    private const MIN_LETTER_WIDTH_SHARE = 0.15;
-
     /** Text that starts in the outer tenth of the page and runs over its right edge is a tab at the edge, cut off by the page. */
     private const float MIN_SHARE_OF_THE_WIDTH_FOR_A_TAB_AT_THE_EDGE = 0.9;
 
@@ -392,11 +389,12 @@ final class PopplerXmlLayoutReader
 
     /**
      * Why a fragment is left out, or null when it is read. Rotated text is named first: pdftohtml places it far
-     * outside the page, and it is lost there because it is rotated, not because it does not belong to the page.
+     * outside the page, and it is lost there because it is rotated, not because it does not belong to the page. The
+     * width alone does not tell the name of a glyph from rotated text, so both count as rotated, as a loss.
      */
     private function findReasonForLeavingOut(TextFragment $fragment, \DOMElement $page): ?RemovalReason
     {
-        if ($this->isRotated($fragment)) {
+        if ($fragment->isFarTooNarrow()) {
             return RemovalReason::Rotated;
         }
 
@@ -451,15 +449,6 @@ final class PopplerXmlLayoutReader
         $isATabCutByTheRightEdge = $fragment->left >= self::MIN_SHARE_OF_THE_WIDTH_FOR_A_TAB_AT_THE_EDGE * $width && $fragment->right > $width;
 
         return $isATabCutByTheRightEdge ? RemovalReason::TabCutByThePageEdge : null;
-    }
-
-    /**
-     * Rotated text (street names on a map) comes as letters about one pixel wide: a normal letter is at least a
-     * fifth of its height wide.
-     */
-    private function isRotated(TextFragment $fragment): bool
-    {
-        return $fragment->height > 0.0 && ($fragment->right - $fragment->left) < self::MIN_LETTER_WIDTH_SHARE * $fragment->height * mb_strlen($fragment->text);
     }
 
     /**
