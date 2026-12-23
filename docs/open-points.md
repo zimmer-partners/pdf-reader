@@ -21,8 +21,14 @@ Content: report §7.1 row 9 (rotated text, text under graphics). Decisions, spli
 - `9Bc`: text turned by 180 degrees looks upright in the word boxes; no sample in the corpora. (source: spec of `9Ba`)
 - `9Bc`: the turned "5" at the left edge of bl-afp pp. 405 to 436 is in the list of rotated words but invisible on the rendered page; it must not become a margin note. (source: `2026-12-23-part-9ba-rotated-text-geometry.md`)
 - `9Bb`/`9Bc`: two rotated lines of one word each that pdftohtml joins to one fragment are not recognised (no case in the corpora); a page with thousands of rotated lines of one word is slow (3600 made-up lines 8 s; real pages 0.2 s). (source: `2026-12-23-part-9ba-rotated-text-geometry.md`)
-- Next release: compare the word boxes and the rotated words on the poppler of the host (20.11) with those of 26.10, before anything reads rotated text into the document there. (source: `2026-12-23-part-9ba-rotated-text-geometry.md`)
-- Corpus tool: `bin/corpus run` drops the messages of a worker that ends without an error, so pages without recorded word boxes are not named there; a store records no poppler version for its word boxes when they were fetched later than the rest. (source: `2026-12-23-part-9ba-rotated-text-geometry.md`)
+- Next release: compare the word boxes and the rotated words on the poppler of the host (20.11) with those of 26.10, before anything reads rotated text into the document there; run `fetch` on the store of the host first, else its pages are read without word boxes. (source: `2026-12-23-part-9ba-rotated-text-geometry.md`)
+- `9Bc`: pages with margin furniture only are not asked for word boxes, so their side tabs have no rotated words in the layout (bl-afp 176 pages, bs-budget 165, us-b 175); deciding on repeated margin text needs another start. (source: `2026-12-23-part-9ba-rotated-text-geometry.md`)
+- `9Bb`: a rotated text that starts beyond the edge of the page and runs into it is listed as `outside-the-page` (rightly) and could hide a loss; no case in the stores. (source: `2026-12-23-part-9ba-rotated-text-geometry.md`)
+- `9Bb`: a line of two upright words above each other with equal edges counts as rotated and is read as upright text at the same time (made-up case); do not turn a line whose words upright fragments cover. (source: `2026-12-23-part-9ba-rotated-text-geometry.md`)
+- `9Bc`: two short rotated lines of about 8 to 13 letters that pdftohtml joins to one fragment lie above the bound of 0.08 and would be read as upright text (estimated, no case in the stores). (source: `2026-12-23-part-9ba-rotated-text-geometry.md`)
+- `9Bc`: an icon set smaller than the text of its name is listed as a loss instead of `squeezed-text`. (source: `2026-12-23-part-9ba-rotated-text-geometry.md`)
+- bs-docs: its own corpus worker must pass the recorded word boxes to the layout reader when it takes the next release, else it does not test rotated text. (source: `2026-12-23-part-9ba-rotated-text-geometry.md`)
+- Corpus tool: the library, general and private stores do not record the poppler version of their word boxes (fetched before `fetch` noted it; all 26.10). (source: `2026-12-23-part-9ba-rotated-text-geometry.md`)
 - `9Bb`: the text layer of `gav-personalverleih` pp. 31, 33 and 35 also holds the table of the facing page outside the page edge; it must not be read. (source: `2026-12-22-part-9a-reference-pages.md`)
 - `9Bc`: turned column heads of a table beside upright rows (bl-afp p137, de-kindergeld-form p1, 26.1326.01 pp. 18 and 21) and turned row heads (25.0711.01 p17) are not in the sketch of the step. (source: `2026-12-22-part-9a-reference-pages.md`)
 - `9Bc`: a watermark that is a pixel image has no sample yet. (source: spec of `9Ba`, "Measured")
@@ -139,6 +145,7 @@ Content: report §7.1 row 20.
 
 Amount tables and earlier faults:
 
+- Messages to the problem reporter are built from class and message of an unexpected fault (`PdfConverter`, `ReportSentences`), and the message of a TypeError can hold a file path, which the README rules out; the word boxes name only the class since `9Ba`. (source: `2026-12-23-part-9ba-rotated-text-geometry.md`)
 - About 75 explaining lists of bl-afp stay paragraphs (p165, p315; bs-budget p319). Counting their numbers would turn footnotes with markers in the margin into tables (bs-budget p340, p358). The report names "steps of their own on amount tables" as the target. (source: report §7.4, `2026-12-18-open-faults.md`)
 - In each of these reference tables one row differs (fusion or wrap): bl p141 transfer, bs p80 exhibitions, bl p431, bl p168, zh p3, zh p9. The target is as above. (source: report §7.4, `2026-12-18-open-faults.md`)
 - In 46 tables of bl-afp "F 2030 B" stays one header label, because no margin column takes the letter. The target is as above. (source: report §7.4, `2026-12-18-open-faults.md`)

@@ -218,17 +218,25 @@ One guardrail violation, `words un-ar` (16343 to 16349 with a reason or without)
 
 **Reference of losses**: 37 of 86 pages right (34 before): library 10/21, general 19/39, bs-docs 8/14, private 0/12. The rows of the seven pages with labels cut into pieces were counted again on the rendered pages; `not-rotated` 5/6 (2/6 before), the one left (`de-skript-ulm` p36) loses "für" and "über" to loose accents (part 10). On p17 and p18 of `26.0939.01` only labels set at a slant are still in pieces. No glyph name stands in the text of `awesome-coverletter`.
 
-**Rotated words** (`tools/rotated-words.php`, recorded files): every one of the 3897 words has a style (library 2158, general 1237, bs-docs 102, private 400), no page without word boxes.
+**Rotated words in the layout** (`PdfLayout::$rotatedWords`, real reader and real `pdftotext`): 2462 words on 137 pages (library 1598, general 362, bs-docs 102, private 400), each with a direction and a style. The reader asks for the word boxes of 156 pages (`RotatedTextPages`); the other 19 hold only narrow upright signs, squeezed glyph names or nothing visible.
 
-**Time of the calls** (real `pdftotext`, median of three runs, beside the time of the whole layout reading with the drawn rules):
+**Pages with margin furniture only are not asked** (by design, see the spec): their side tabs and printer's lines (`bl-afp` 176 pages, `bs-budget` 165, `us-b` 175) have no rotated words in the layout, only `rotated` entries, fragment by fragment, in the list of removed text. `9Bc` has to start from that.
 
-| Document | Pages asked | Calls | Layout reading |
-| --- | --: | --: | --: |
-| `bl-afp-2027-2030` | 263 | 1.86 s | 21.4 s |
-| `bs-budget-2027` | 180 | 1.71 s | 19.2 s |
-| `us-b` | 175 | 0.58 s | 6.4 s |
-| `gav-personalverleih` | 6 | 0.02 s | 1.0 s |
+`tools/rotated-words.php` counts more: every recorded page with a fragment that is far too narrow (672 pages), the furniture included. There, too, every one of the 3897 words has a style and no page is without word boxes.
 
-No shortfall. A budget of its own is not needed: the calls run within the budget of the conversion. Peak memory of the layout reading: `bl-afp` 83 MB, `bs-budget` 62 MB (with the PDF itself, 10 and 4 MB).
+**Time of the calls** (real `pdftotext`, the pages the reader asks for):
 
-**Unchanged figures**: tables 39/39 found, 36/39 shapes, 627/648 rows, 0 missing; cells 9/9 (235/235) and bs-docs 9/9 (448/448); columns 35/35; pages 53/53; frames 27/40. `composer check` (3562 tests) and `composer test:integration` (130 tests) are green.
+| Document | Pages asked | Calls | Time | Whole layout reading |
+| --- | --: | --: | --: | --: |
+| `bl-afp-2027-2030` | 87 | 31 | 1.6 s | 21.4 s |
+| `bs-budget-2027` | 15 | 7 | 0.4 s | 19.2 s |
+| `us-b` | 0 | 0 | 0 s | 6.4 s |
+| `gav-personalverleih` | 6 | 1 | 0.06 s | 1.0 s |
+
+No shortfall. A budget of its own is not needed: the calls run within the budget of the conversion. Asking for all 263 recorded pages of `bl-afp` would take 1.9 s. Peak memory of the layout reading: `bl-afp` 83 MB, `bs-budget` 62 MB (with the PDF itself, 10 and 4 MB).
+
+**Unchanged figures**: tables 39/39 found, 36/39 shapes, 627/648 rows, 0 missing; cells 9/9 (235/235) and bs-docs 9/9 (448/448); columns 35/35; pages 53/53; frames 27/40. `composer check` and `composer test:integration` are green.
+
+### `9Ba.iota`, point 7: the review of the whole branch (2026-12-23)
+
+Fable found no fault of the reading on the four stores. Fixed: a text of several letters without a width could be read as an upright character (no case in the stores); `bin/corpus run` now shows the messages of its workers, so pages read without word boxes are named; a fault in the matching costs the rotated words of its page, never the conversion; the reason of such a fault holds no path. Corrected: this record had named the counts of the tool as those of the layout. The rest stands in `docs/open-points.md`.

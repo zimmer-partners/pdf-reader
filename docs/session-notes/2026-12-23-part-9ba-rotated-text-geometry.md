@@ -4,7 +4,8 @@ Spec: `docs/superpowers/specs/2026-12-23-part-9ba-rotated-text-geometry-design.m
 
 ## What there is now
 
-- The layout reader names the pages with text that is far too narrow for its letters, asks `pdftotext -bbox-layout` for their word boxes (`WordBoxCollector`, ranges of at most 40 pages) and matches boxes and fragments of `pdftohtml` (`RotatedTextMatcher`). `PdfLayout::$rotatedWords` holds each rotated word with its box, direction, line and style; `StructureDraft` carries them on.
+- The layout reader names the pages with text that is far too narrow for its letters, asks `pdftotext -bbox-layout` for their word boxes (`WordBoxCollector`, ranges of at most 40 pages) and matches boxes and fragments of `pdftohtml` (`RotatedTextMatcher`). `PdfLayout::$rotatedWords` holds the rotated words of these pages with box, direction, line and style; `StructureDraft` carries them on.
+- **Pages with margin furniture only are not asked** (side tabs, printer's lines: `bl-afp` 176 pages, `bs-budget` 165, `us-b` 175). They have no rotated words in the layout, only `rotated` entries in the list of removed text. `9Bc` has to start from that.
 - **Rotated text itself still stays out of the document.** `9Bb` (sideways pages) and `9Bc` (rotated text beside upright text) read it.
 - Narrow upright text that was taken for rotated is read now: fraction slashes, "I.", "..", a full stop, the stroke of "not equal".
 - Names of glyphs squeezed into the width of an icon are listed as `squeezed-text`, removed rightly.
@@ -15,11 +16,11 @@ Standard profile version 35, `CacheKey::FORMAT_VERSION` 42. No public API change
 
 ## Figures
 
-- Every one of the 3897 rotated words of the four stores has a style and a direction (400 of 400 on the private sideways pages, 95 % were required).
+- 2462 rotated words on 137 pages of the four stores, each with a style and a direction (400 of 400 on the private sideways pages, 95 % were required).
 - 5 of 247 documents change, each by text that was missing before.
 - `bin/corpus losses`: 37 of 86 pages right (34 before).
 - Tables, cells, columns, pages and frames unchanged.
-- The calls take 1.9 s of 21 s on the largest document.
+- The calls take 1.6 s of 21 s on the largest document (87 pages, 31 calls).
 
 ## Decisions during the build
 
