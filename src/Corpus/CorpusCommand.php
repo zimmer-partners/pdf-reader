@@ -241,15 +241,11 @@ final class CorpusCommand
                     continue;
                 }
 
-                if ($this->needsItsText($store, $entry->id)) {
-                    $this->tryToRecord($entry->id, $recorder->recordText(...)) ? ++$textsAdded : ++$problems;
-                    ++$worked;
-                }
-
-                if ($this->needsItsWordBoxes($store, $entry->id)) {
-                    $this->tryToRecord($entry->id, $recorder->recordWordBoxes(...)) ? ++$searchedForWordBoxes : ++$problems;
-                    ++$worked;
-                }
+                $added = $this->addMissingOutputs($recorder, $store, $entry->id);
+                $textsAdded += $added['texts'];
+                $searchedForWordBoxes += $added['searchedForWordBoxes'];
+                $problems += $added['problems'];
+                $worked += array_sum($added);
             }
         } finally {
             // Also when the loop stops with an exception: the hashes of the documents loaded so far are not lost.
@@ -261,6 +257,26 @@ final class CorpusCommand
         $this->say(sprintf("fetch: %d recorded, %d texts added, %d searched for pages that need word boxes, %d skipped (too many pages), %d problems; %d documents in the manifest\n", $recorded, $textsAdded, $searchedForWordBoxes, $skipped, $problems, count($manifest->entries())));
 
         return $problems === 0 ? 0 : 1;
+    }
+
+    /**
+     * Adds to a document recorded before what a recording did not hold then: the text and the word boxes of pdftotext.
+     *
+     * @return array{texts: int, searchedForWordBoxes: int, problems: int} what was tried, each in one of the numbers
+     */
+    private function addMissingOutputs(PdfRecorder $recorder, CorpusStore $store, string $id): array
+    {
+        $added = ['texts' => 0, 'searchedForWordBoxes' => 0, 'problems' => 0];
+
+        if ($this->needsItsText($store, $id)) {
+            ++$added[$this->tryToRecord($id, $recorder->recordText(...)) ? 'texts' : 'problems'];
+        }
+
+        if ($this->needsItsWordBoxes($store, $id)) {
+            ++$added[$this->tryToRecord($id, $recorder->recordWordBoxes(...)) ? 'searchedForWordBoxes' : 'problems'];
+        }
+
+        return $added;
     }
 
     /** A recorded document without the text of pdftotext, unless pdftotext failed for it before (named in its meta file). */
