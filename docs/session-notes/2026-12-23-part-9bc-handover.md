@@ -15,7 +15,7 @@ To measure first:
 
 1. The reference pages of `bin/corpus losses` that `9Bc` must turn right: margin furniture 0/8, side labels 0/5, watermarks 0/6, tables with turned column or row heads (part of tables 0/9); labels of graphics 11/11 and not rotated 5/6 must stay.
 2. Pages with margin furniture only are not asked for word boxes today (bl-afp 176 pages, bs-budget 165, us-b 175), so their side tabs have no rotated words in the layout: what deciding on repeated margin text needs instead.
-3. Slanted text has a width in pdftohtml and is read as upright pieces; level watermarks are not covered by "text at another angle". Both need a sign of their own, and the level ones a decision of the owner (see the open points).
+3. Slanted text has a width in pdftohtml and is read as upright pieces; level watermarks are not covered by "text at another angle". Both need a sign of their own. Decided by the owner on 2026-12-24: pale, very large text under the body text is removed as a watermark too, also when it is level; which measures tell it from a large heading is to be measured.
 4. Whether a sheet with upright body text and a sideways table or block exists in the corpora (below the bound of 0.8 of `9Bb`; none known).
 
 Commands: note of `9A` (`docs/session-notes/2026-12-22-part-9a-reference-pages.md`), section "How to run it".
