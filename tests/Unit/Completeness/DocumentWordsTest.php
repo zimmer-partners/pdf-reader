@@ -19,12 +19,9 @@ final class DocumentWordsTest extends TestCase
 {
     public function testCountingADocumentLeavesNoMemoryBehindOnItsBlocks(): void
     {
-        $blocks = [];
-        foreach (range(1, 5000) as $index) {
-            $blocks[] = TextBlock::paragraph('Ein Absatz der Seite ' . $index . '.')->onPage($index, null);
-            $blocks[] = TextBlock::table([new TableRow([new TableCell('Konto'), new TableCell((string) $index)])])->onPage($index, null);
-        }
-        $document = new Document('Bericht', $blocks);
+        $document = $this->documentOfManyBlocks();
+        // The first count of a process also loads classes and can grow a table of PHP itself (1.3 MB); no block keeps that.
+        DocumentWords::ofDocument($this->documentOfManyBlocks());
         $before = memory_get_usage();
 
         DocumentWords::ofDocument($document);
@@ -207,5 +204,17 @@ final class DocumentWordsTest extends TestCase
     private function wordsOfDocument(array $blocks): WordBag
     {
         return DocumentWords::ofDocument(new Document(null, $blocks));
+    }
+
+    private function documentOfManyBlocks(): Document
+    {
+        $blocks = [];
+
+        foreach (range(1, 5000) as $index) {
+            $blocks[] = TextBlock::paragraph('Ein Absatz der Seite ' . $index . '.')->onPage($index, null);
+            $blocks[] = TextBlock::table([new TableRow([new TableCell('Konto'), new TableCell((string) $index)])])->onPage($index, null);
+        }
+
+        return new Document('Bericht', $blocks);
     }
 }
