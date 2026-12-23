@@ -230,34 +230,13 @@ final class PdfConverter
             return;
         }
 
-        $this->report(sprintf('The word boxes of some pages are missing, the place of rotated text on them is not known: %s', self::pagesPerReason($shortfalls)));
+        $this->report(ReportSentences::sentenceOfTheMissingWordBoxes($shortfalls));
 
         $mayBeReadNextTime = array_any($shortfalls, static fn(WordBoxShortfall $shortfall): bool => !$shortfall->isSameOnEveryReading);
 
         if ($mayBeReadNextTime && $onIncompleteReading !== null) {
             $onIncompleteReading();
         }
-    }
-
-    /**
-     * "pages 1 and 8 (reason); pages 2 to 5 (other reason)". The pages after a failed call were not tried, so the
-     * sentence says why their word boxes are missing, not that each of them failed.
-     *
-     * @param array<int, WordBoxShortfall> $shortfalls by page index
-     */
-    private static function pagesPerReason(array $shortfalls): string
-    {
-        $pdfPagesByReason = [];
-        foreach ($shortfalls as $pageIndex => $shortfall) {
-            $pdfPagesByReason[$shortfall->reason][] = $pageIndex + 1;
-        }
-
-        $parts = [];
-        foreach ($pdfPagesByReason as $reason => $pdfPages) {
-            $parts[] = sprintf('%s (%s)', lcfirst(ReportSentences::pagesAsRanges($pdfPages)), $reason);
-        }
-
-        return implode('; ', $parts);
     }
 
     /**

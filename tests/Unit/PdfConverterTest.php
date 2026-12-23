@@ -287,7 +287,7 @@ final class PdfConverterTest extends TestCase
 
         $this->convert(new FakePdfTextExtractor(layout: self::withWordBoxShortfalls($this->motionLayout(), [1 => $timedOut, 3 => $timedOut, 4 => $timedOut, 5 => $timedOut])));
 
-        self::assertSame(['The word boxes of some pages are missing, the place of rotated text on them is not known: pages 2 and 4 to 6 (pdftotext timed out after 60 seconds)'], $this->problems);
+        self::assertSame(['The word boxes are missing and the place of rotated text is not known on pages 2 and 4 to 6 (pdftotext timed out after 60 seconds)'], $this->problems);
     }
 
     public function testNamesThePagesWithoutWordBoxesPerReason(): void
@@ -297,7 +297,7 @@ final class PdfConverterTest extends TestCase
 
         $this->convert(new FakePdfTextExtractor(layout: self::withWordBoxShortfalls($this->motionLayout(), [0 => $tooLong, 1 => $timedOut, 2 => $timedOut, 7 => $tooLong])));
 
-        self::assertSame(['The word boxes of some pages are missing, the place of rotated text on them is not known: pages 1 and 8 (pdftotext wrote too much); pages 2 and 3 (pdftotext timed out after 60 seconds)'], $this->problems);
+        self::assertSame(['The word boxes are missing and the place of rotated text is not known on pages 1 and 8 (pdftotext wrote too much); pages 2 and 3 (pdftotext timed out after 60 seconds)'], $this->problems);
     }
 
     public function testReportsNothingWhenNoWordBoxesAreMissing(): void
@@ -307,9 +307,25 @@ final class PdfConverterTest extends TestCase
         self::assertSame([], $this->problems);
     }
 
-    public function testNeitherReportsNorCountsMissingWordBoxesOfAScanPage(): void
+    public function testReportsWordBoxesMissingOnEveryReadingAndKeepsTheDocument(): void
     {
-        $layout = self::withWordBoxShortfalls(self::layoutWithAnEmptySecondPage(), [1 => WordBoxShortfall::ofThisReading('pdftotext failed')]);
+        $layout = self::withWordBoxShortfalls($this->motionLayout(), [0 => WordBoxShortfall::onEveryReading('pdftotext wrote too much')]);
+        $incompleteReadings = 0;
+
+        $this->convert(new FakePdfTextExtractor(layout: $layout), onIncompleteReading: static function () use (&$incompleteReadings): void {
+            ++$incompleteReadings;
+        });
+
+        self::assertSame(['The word boxes are missing and the place of rotated text is not known on page 1 (pdftotext wrote too much)'], $this->problems);
+        self::assertSame(0, $incompleteReadings, 'another reading gets no word boxes either');
+    }
+
+    public function testLeavesTheScanPagesOutOfTheMissingWordBoxes(): void
+    {
+        $layout = self::withWordBoxShortfalls(self::layoutWithAnEmptySecondPage(), [
+            0 => WordBoxShortfall::ofThisReading('pdftotext failed'),
+            1 => WordBoxShortfall::ofThisReading('pdftotext failed'),
+        ]);
         $incompleteReadings = 0;
 
         $this->convert(
@@ -319,8 +335,11 @@ final class PdfConverterTest extends TestCase
             },
         );
 
-        self::assertSame(['Page 2 had no text layer the layout could read; it got the plain text.'], $this->problems);
-        self::assertSame(0, $incompleteReadings, 'the text of the scan page comes from pdftotext anyway');
+        self::assertSame([
+            'The word boxes are missing and the place of rotated text is not known on page 1 (pdftotext failed)',
+            'Page 2 had no text layer the layout could read; it got the plain text.',
+        ], $this->problems, 'the text of the scan page comes from pdftotext anyway');
+        self::assertSame(1, $incompleteReadings);
     }
 
     public function testReportsAndCountsMissingWordBoxesAlsoWhenTheDocumentTakesThePlainPath(): void
@@ -337,7 +356,7 @@ final class PdfConverterTest extends TestCase
         );
 
         self::assertSame(ReadingPath::PlainText, $this->onlyReport()->path);
-        self::assertSame('The word boxes of some pages are missing, the place of rotated text on them is not known: page 1 (pdftotext failed)', $this->problems[0]);
+        self::assertSame('The word boxes are missing and the place of rotated text is not known on page 1 (pdftotext failed)', $this->problems[0]);
         self::assertSame(1, $incompleteReadings);
     }
 

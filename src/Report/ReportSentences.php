@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace PdfReader\Report;
 
+use PdfReader\Layout\WordBoxShortfall;
+
 /**
  * The sentences of a reading report for the problem reporter: the silent fallback to the plain text, the scan pages
  * that got the plain text, the words that are missing, a check that failed and a check skipped for want of memory.
  * The other fallbacks and the plain text that could not be read are reported by the conversion itself, so they get no
  * second sentence here; nor does intl missing (it would repeat on every document) or no time left.
+ * The sentence of the missing word boxes is no part of a reading report: the conversion asks for it on its own.
  *
  * Pages are written as ranges: "Page 9", "Pages 9 and 10", "Pages 9, 11 and 18 to 20" (a run of three or more pages
  * is a range).
@@ -51,6 +54,27 @@ final class ReportSentences
         }
 
         return $sentences;
+    }
+
+    /**
+     * The pages are named per reason: "... on pages 1 and 8 (reason); pages 2 to 5 (other reason)". The pages after a
+     * failed call were not tried, so the sentence says why their word boxes are missing, not that each of them failed.
+     *
+     * @param non-empty-array<int, WordBoxShortfall> $shortfalls by page index from 0
+     */
+    public static function sentenceOfTheMissingWordBoxes(array $shortfalls): string
+    {
+        $pdfPagesByReason = [];
+        foreach ($shortfalls as $pageIndex => $shortfall) {
+            $pdfPagesByReason[$shortfall->reason][] = $pageIndex + 1;
+        }
+
+        $parts = [];
+        foreach ($pdfPagesByReason as $reason => $pdfPages) {
+            $parts[] = sprintf('%s (%s)', lcfirst(self::pagesAsRanges($pdfPages)), $reason);
+        }
+
+        return 'The word boxes are missing and the place of rotated text is not known on ' . implode('; ', $parts);
     }
 
     /**
