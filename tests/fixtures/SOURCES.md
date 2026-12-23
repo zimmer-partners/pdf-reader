@@ -247,3 +247,11 @@ Cells read from the rendered pages of the documents in `tests/Corpus/manifest.ts
 | `layout/margin-glosses/bs-budget-2027-p327-p331.xml` | same document, PDF pages 327 to 331: a table of the largest projects ends in a bold row "Total 256.3 0.0 256.3" above the gloss "BUSSYSTEM 2027"; the four pages after it carry left glosses of two lines beside the text (pages 328 to 331) |
 | `layout/margin-glosses/bs-budget-2027-p51-p53.xml` | same document, pages 51 and 53: tags of two lines beside the text of the Staatskanzlei |
 | `layout/margin-glosses/bs-budget-2027-p349.xml` | same document, page 349: a tag of three lines and the tag GERICHTE 148 px from the text |
+
+## Word boxes (`word-boxes/`)
+
+Single pages as `pdftotext -bbox-layout -f <page> -l <page> <file> -` writes them, unchanged; poppler 26.10. The documents are public and stand in `tests/Corpus/general/manifest.tsv`.
+
+| File | Source |
+|---|---|
+| `word-boxes/w9-page-1.bbox.xhtml` | `w9`, Form W-9 of the IRS (https://www.irs.gov/pub/irs-pdf/fw9.pdf), page 1: a side label that runs from the bottom up beside upright text |
