@@ -31,7 +31,7 @@ final class SidewaysPageTurnerTest extends TestCase
         $turnedPage = self::turn(new MadeUpSidewaysSheet($direction, $cells, uprightTexts: [self::pageNumber()]));
 
         self::assertNotNull($turnedPage);
-        $fragments = array_slice($turnedPage->page->page->fragments, 1);
+        $fragments = $turnedPage->page->page->fragments;
         self::assertSame(self::textsOf($cells), self::textsOf($fragments));
 
         foreach ($cells as $index => $cell) {
@@ -54,7 +54,9 @@ final class SidewaysPageTurnerTest extends TestCase
         $turnedPage = self::turn(new MadeUpSidewaysSheet(TextDirection::QuarterTurnLeft, self::cells(), uprightTexts: [self::pageNumber()]));
 
         self::assertNotNull($turnedPage);
-        [$number, $firstLine] = $turnedPage->page->page->fragments;
+        self::assertCount(1, $turnedPage->uprightFragments);
+        $number = $turnedPage->uprightFragments[0];
+        $firstLine = $turnedPage->page->page->fragments[0];
         self::assertSame('31', $number->text);
         self::assertLessThan($firstLine->top, $number->top + $number->height);
     }

@@ -16,7 +16,7 @@ final readonly class ReadablePage
 {
     /**
      * @param PageFragments     $page                the fragments that are read
-     * @param list<RotatedWord> $rotatedWords        the words of the rotated lines that are left out, line by line
+     * @param list<RotatedWord> $rotatedWords        the words of the rotated lines that are left out, in pixels of the sheet
      * @param list<RemovedText> $removedRotatedLines one entry for each of these lines
      * @param list<RemovedText> $otherRemovedTexts   the entries of the fragments left out
      * @param PageTurn|null     $turn                how the page was turned, null for a page that stands as on its sheet
@@ -40,12 +40,23 @@ final readonly class ReadablePage
     }
 
     /**
-     * The same page as the turn of a sheet. The texts left out on the sheet stay left out, but its rotated lines are read
-     * now, except those that this page names itself.
+     * This page, which holds the turned text alone, completed by what was read on its sheet: the upright texts are put in,
+     * whatever their place is. The texts left out on the sheet stay left out, but its rotated lines are read now, except
+     * those that this page names itself.
      */
-    public function asTurnOf(self $sheet, PageTurn $turn): self
+    public function asTurnOf(self $sheet, TurnedPage $turnedPage): self
     {
-        return new self($this->page, $this->rotatedWords, $this->removedRotatedLines, [...$sheet->otherRemovedTexts, ...$this->otherRemovedTexts], $turn);
+        $fragments = [...$turnedPage->uprightFragments, ...$this->page->fragments];
+        // Later steps rely on an order close to the reading order.
+        usort($fragments, static fn(TextFragment $a, TextFragment $b): int => [$a->top, $a->left] <=> [$b->top, $b->left]);
+
+        return new self(
+            new PageFragments($this->page->width, $this->page->height, $fragments),
+            $this->rotatedWords,
+            $this->removedRotatedLines,
+            [...$sheet->otherRemovedTexts, ...$this->otherRemovedTexts],
+            $turnedPage->turn,
+        );
     }
 
     /**

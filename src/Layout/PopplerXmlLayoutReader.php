@@ -451,8 +451,9 @@ final class PopplerXmlLayoutReader
     }
 
     /**
-     * The turned page takes the same way as any page, with its own size. The sheet was selected before: its upright
-     * fragments are judged by their place there, and they are not listed a second time.
+     * The turned text takes the same way as the text of any page, with the size of the turned page. The upright texts of
+     * the sheet were judged there, by their place on it. They are not judged again, so none of them is left out here, even
+     * when it stands beyond the edge of the turned page.
      */
     private function turnSheetIfSetSideways(DrawnPage $drawnPage, ReadablePage $sheet, int $pageIndex): ReadablePage
     {
@@ -468,7 +469,7 @@ final class PopplerXmlLayoutReader
             }
 
             return $this->selectReadableFragmentsOfPage($turnedPage->page, NarrowTextOfPage::ofATurnedPage($turnedPage->wordsLeftOut), $pageIndex + 1)
-                ->asTurnOf($sheet, $turnedPage->turn);
+                ->asTurnOf($sheet, $turnedPage);
         } catch (\Throwable $error) {
             // A fault in the turn must only cost the turn of its page, never the conversion.
             return $sheet->withReasonNotTurned(WordBoxShortfall::reasonOfAnUnexpectedFault($error));

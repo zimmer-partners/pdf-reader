@@ -37,12 +37,16 @@ final readonly class MadeUpSidewaysSheet
      * @param list<TextFragment> $cells        the texts of the upright page, which is as wide as the sheet is high
      * @param list<RuledLine>    $ruledLines   the drawn lines of the upright page
      * @param list<TextFragment> $uprightTexts the texts that stand upright on the sheet, with their place there
+     * @param float              $sheetWidth   the height of the upright page
+     * @param float              $sheetHeight  the width of the upright page
      */
     public function __construct(
         private TextDirection $direction,
         private array $cells,
         private array $ruledLines = [],
         private array $uprightTexts = [],
+        private float $sheetWidth = self::SHEET_WIDTH,
+        private float $sheetHeight = self::SHEET_HEIGHT,
     ) {}
 
     /**
@@ -53,7 +57,7 @@ final readonly class MadeUpSidewaysSheet
         $fragments = [...$this->uprightTexts, ...array_map($this->turnToTheSheet(...), $this->cells)];
 
         return new DrawnPage(
-            new PageFragments(self::SHEET_WIDTH, self::SHEET_HEIGHT, $fragments),
+            new PageFragments($this->sheetWidth, $this->sheetHeight, $fragments),
             array_map(static fn(TextFragment $fragment): string => $fragment->text, $fragments),
         );
     }
@@ -67,11 +71,11 @@ final readonly class MadeUpSidewaysSheet
     }
 
     /**
-     * @param float $heightOfDrawing another height than that of the sheet for a drawing at another scale
+     * @param float|null $heightOfDrawing another height than that of the sheet for a drawing at another scale
      */
-    public function rules(float $heightOfDrawing = self::SHEET_HEIGHT): PageRules
+    public function rules(?float $heightOfDrawing = null): PageRules
     {
-        return new PageRules($heightOfDrawing, array_map(function (RuledLine $line): RuledLine {
+        return new PageRules($heightOfDrawing ?? $this->sheetHeight, array_map(function (RuledLine $line): RuledLine {
             [$left, $top, $right, $bottom] = $line->isHorizontal
                 ? $this->placeOnTheSheet($line->start, $line->position, $line->end, $line->position)
                 : $this->placeOnTheSheet($line->position, $line->start, $line->position, $line->end);
@@ -136,8 +140,8 @@ final readonly class MadeUpSidewaysSheet
     private function placeOnTheSheet(float $left, float $top, float $right, float $bottom): array
     {
         return $this->direction === TextDirection::QuarterTurnLeft
-            ? [$top, self::SHEET_HEIGHT - $right, $bottom, self::SHEET_HEIGHT - $left]
-            : [self::SHEET_WIDTH - $bottom, $left, self::SHEET_WIDTH - $top, $right];
+            ? [$top, $this->sheetHeight - $right, $bottom, $this->sheetHeight - $left]
+            : [$this->sheetWidth - $bottom, $left, $this->sheetWidth - $top, $right];
     }
 
     /**

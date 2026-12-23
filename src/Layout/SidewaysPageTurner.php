@@ -21,12 +21,10 @@ final class SidewaysPageTurner implements SheetTurner
         }
 
         $turnedText = TurnedTextBuilder::build($rotatedWords, $turn, $readableUprightFragments);
-        $fragments = [...SheetFurniture::place($readableUprightFragments, $turn, $turnedText->fragments), ...$turnedText->fragments];
-        // Later steps rely on an order close to the reading order.
-        usort($fragments, static fn(TextFragment $a, TextFragment $b): int => [$a->top, $a->left] <=> [$b->top, $b->left]);
-        $texts = array_map(static fn(TextFragment $fragment): string => $fragment->text, $fragments);
-        $page = new PageFragments($turn->pageWidth(), $turn->pageHeight(), $fragments);
+        $uprightFragments = SheetFurniture::place($readableUprightFragments, $turn, $turnedText->fragments);
+        $texts = array_map(static fn(TextFragment $fragment): string => $fragment->text, $turnedText->fragments);
+        $page = new PageFragments($turn->pageWidth(), $turn->pageHeight(), $turnedText->fragments);
 
-        return new TurnedPage(new DrawnPage($page, $texts), $turn, $turnedText->wordsLeftOut);
+        return new TurnedPage(new DrawnPage($page, $texts), $turn, $turnedText->wordsLeftOut, $uprightFragments);
     }
 }

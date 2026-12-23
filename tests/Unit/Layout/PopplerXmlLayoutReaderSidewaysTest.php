@@ -15,6 +15,7 @@ use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutRun;
 use PdfReader\Layout\PageFragments;
 use PdfReader\Layout\PageRules;
+use PdfReader\Layout\PageTurn;
 use PdfReader\Layout\PageWordBoxes;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\PopplerXmlLayoutReader;
@@ -106,11 +107,24 @@ final class PopplerXmlLayoutReaderSidewaysTest extends TestCase
         self::assertSame([[], []], [$layout->pageTurns, $layout->pagesNotTurned]);
     }
 
+    public function testAPageOfRotatedLabelsWithAnUprightCaptionIsReadAsWithoutATurner(): void
+    {
+        // 160 of 258 characters are rotated, all the same way: the shape of a page that is a figure with its caption.
+        $labels = array_map(static fn(int $index): TextFragment => self::cell('gamma', 100.0 + 90.0 * ($index % 8), 135.0 + 90.0 * ($index % 8), 100.0 + 40.0 * intdiv($index, 8)), range(0, 31));
+        $caption = 'Epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi';
+        $sheet = new MadeUpSidewaysSheet(TextDirection::QuarterTurnLeft, $labels, uprightTexts: [self::cell($caption, 100.0, 520.0, 900.0), self::cell($caption, 100.0, 520.0, 920.0)]);
+        $layout = $this->read([$sheet->drawnPage()], [0 => $sheet->wordBoxes()]);
+
+        self::assertCount(32, $layout->rotatedWords[0]);
+        self::assertSame([[$caption], [$caption]], self::textsOfRuns($layout));
+        self::assertEquals($this->read([$sheet->drawnPage()], [0 => $sheet->wordBoxes()], turner: self::turnerThatAnswers(null)), $layout);
+    }
+
     public function testASidewaysSheetWithoutWordBoxesStaysAsItIs(): void
     {
         $sheet = self::sidewaysSheet(TextDirection::QuarterTurnLeft);
         $shortfall = WordBoxShortfall::ofThisReading('pdftotext timed out');
-        $layout = new PopplerXmlLayoutReader()->read(MadeUpSidewaysSheet::xmlOf([$sheet->drawnPage()]), null, static fn(): WordBoxScan => new WordBoxScan([], [0 => $shortfall]));
+        $layout = new PopplerXmlLayoutReader(sheetTurner: self::turnerThatThrows())->read(MadeUpSidewaysSheet::xmlOf([$sheet->drawnPage()]), null, static fn(): WordBoxScan => new WordBoxScan([], [0 => $shortfall]));
         $withoutTheQuestion = $this->read([$sheet->drawnPage()]);
 
         self::assertSame([['31']], self::textsOfRuns($layout));
@@ -150,6 +164,36 @@ final class PopplerXmlLayoutReaderSidewaysTest extends TestCase
             ],
             $layout->removedTexts,
         );
+    }
+
+    public function testKeepsAnUprightRowThatIsWiderThanTheTurnedPage(): void
+    {
+        $sheet = self::wideSheet([self::cell('Rho', 10.0, 450.0, 20.0), self::cell('Sigma', 470.0, 850.0, 20.0), self::cell('Tau', 870.0, 1250.0, 20.0)]);
+        $layout = $this->read([$sheet->drawnPage()], [0 => $sheet->wordBoxes()], [0 => $sheet->rules()]);
+
+        self::assertSame([0], array_keys($layout->pageTurns));
+        self::assertSame([['Rho', 'Sigma', 'Tau'], ...self::ROWS_OF_THE_PAGE], self::textsOfRuns($layout));
+        self::assertSame([], $layout->removedTexts);
+    }
+
+    public function testKeepsAnUprightTextThatStandsLowerThanTheTurnedPageEnds(): void
+    {
+        $uprightTexts = [self::cell('31', 43.0, 59.0, 20.0), self::cell('Sigma', 100.0, 135.0, 560.0)];
+        $sheet = new MadeUpSidewaysSheet(TextDirection::QuarterTurnLeft, self::cells(), self::ruledLines(), $uprightTexts, sheetWidth: 500.0);
+        $layout = $this->read([$sheet->drawnPage()], [0 => $sheet->wordBoxes()], [0 => $sheet->rules()]);
+
+        self::assertSame(500.0, $layout->pages[0]->height);
+        self::assertSame([['31'], ...self::ROWS_OF_THE_PAGE, ['Sigma']], self::textsOfRuns($layout));
+        self::assertSame([], $layout->removedTexts);
+    }
+
+    public function testRemovesATabCutByTheEdgeOfTheSheetFromTheTurnedPage(): void
+    {
+        $sheet = self::wideSheet([self::cell('31', 43.0, 59.0, 20.0), self::cell('Sigma', 1200.0, 1290.0, 400.0)]);
+        $layout = $this->read([$sheet->drawnPage()], [0 => $sheet->wordBoxes()], [0 => $sheet->rules()]);
+
+        self::assertSame([['31'], ...self::ROWS_OF_THE_PAGE], self::textsOfRuns($layout));
+        self::assertEquals([new RemovedText(1, 'Sigma', RemovalReason::TabCutByThePageEdge)], $layout->removedTexts);
     }
 
     public function testWordsOfTheOtherDirectionStayRotatedWordsOfTheTurnedPage(): void
@@ -210,13 +254,14 @@ final class PopplerXmlLayoutReaderSidewaysTest extends TestCase
         self::assertSame([true], array_map(static fn(Region $region): bool => $region->continuesGridAbove, $layout->columnRegions[1]));
     }
 
-    public function testAFaultInTheTurnCostsOnlyTheTurnOfItsPage(): void
+    #[DataProvider('turnersWithAFault')]
+    public function testAFaultInTheTurnCostsOnlyTheTurnOfItsPage(SheetTurner $turner, string $reason): void
     {
         $sheet = self::sidewaysSheet(TextDirection::QuarterTurnLeft);
         $drawnPages = [self::uprightPage('30'), $sheet->drawnPage(), self::uprightPage('32')];
-        $layout = $this->read($drawnPages, [1 => $sheet->wordBoxes()], [1 => $sheet->rules()], self::turnerThatThrows());
+        $layout = $this->read($drawnPages, [1 => $sheet->wordBoxes()], [1 => $sheet->rules()], $turner);
 
-        self::assertSame([1 => 'unexpected RuntimeException'], $layout->pagesNotTurned);
+        self::assertSame([1 => $reason], $layout->pagesNotTurned);
         self::assertSame([], $layout->pageTurns);
         self::assertEquals($this->read($drawnPages)->pages, $layout->pages);
         self::assertSame([1], array_keys($layout->rotatedWords));
@@ -224,6 +269,20 @@ final class PopplerXmlLayoutReaderSidewaysTest extends TestCase
             array_map(static fn(string $text): RemovedText => new RemovedText(2, $text, RemovalReason::Rotated), array_merge(...self::ROWS_OF_THE_PAGE)),
             $layout->removedTexts,
         );
+    }
+
+    /**
+     * @return iterable<string, array{SheetTurner, string}>
+     */
+    public static function turnersWithAFault(): iterable
+    {
+        $turn = new PageTurn(TextDirection::QuarterTurnLeft, MadeUpSidewaysSheet::SHEET_WIDTH, MadeUpSidewaysSheet::SHEET_HEIGHT);
+        $noFragments = ['no fragment', 'no fragment'];
+        $page = static fn(array $fragments): DrawnPage => new DrawnPage(new PageFragments($turn->pageWidth(), $turn->pageHeight(), $fragments), ['', '']);
+
+        yield 'in the turner' => [self::turnerThatThrows(), 'unexpected RuntimeException'];
+        yield 'in reading the turned text' => [self::turnerThatAnswers(new TurnedPage($page($noFragments), $turn, [], [])), 'unexpected TypeError'];
+        yield 'in putting the upright text in' => [self::turnerThatAnswers(new TurnedPage($page([]), $turn, [], $noFragments)), 'unexpected TypeError'];
     }
 
     public function testADocumentWithoutRotatedTextNeverReachesTheTurner(): void
@@ -266,6 +325,28 @@ final class PopplerXmlLayoutReaderSidewaysTest extends TestCase
                 throw new \RuntimeException('made-up fault');
             }
         };
+    }
+
+    private static function turnerThatAnswers(?TurnedPage $answer): SheetTurner
+    {
+        return new readonly class ($answer) implements SheetTurner {
+            public function __construct(private ?TurnedPage $answer) {}
+
+            public function turn(DrawnPage $sheet, array $readableUprightFragments, array $rotatedWords): ?TurnedPage
+            {
+                return $this->answer;
+            }
+        };
+    }
+
+    /**
+     * A sheet wider than high, so that the turned page is narrower than the sheet.
+     *
+     * @param list<TextFragment> $uprightTexts
+     */
+    private static function wideSheet(array $uprightTexts): MadeUpSidewaysSheet
+    {
+        return new MadeUpSidewaysSheet(TextDirection::QuarterTurnLeft, self::cells(), self::ruledLines(), $uprightTexts, MadeUpSidewaysSheet::SHEET_HEIGHT, MadeUpSidewaysSheet::SHEET_WIDTH);
     }
 
     private static function sidewaysSheet(TextDirection $direction): MadeUpSidewaysSheet
