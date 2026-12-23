@@ -89,7 +89,7 @@ With the word boxes of a page:
 
 Without word boxes (furniture pages, a shortfall): a fragment without width, or with a negative one, is `rotated`, as today.
 
-A fragment with a width is never rotated. One far too narrow for its letters, below a share between the measured 0.056 and 0.12 of height times letters, is squeezed text (the glyph name of an icon) and removed rightly, with a new reason. The plan's first task measures the 9 private and 8 bs-docs false detections and the 60 of `un-ar` against that bound before it is fixed.
+A fragment with a width is not rotated, with one exception (see "Decided during the build"). One far too narrow for its letters, below a share between the measured 0.056 and 0.12 of height times letters, is squeezed text (the glyph name of an icon) and removed rightly, with a new reason. The plan's first task measures the 9 private and 8 bs-docs false detections and the 60 of `un-ar` against that bound before it is fixed.
 
 ### What the layout holds
 
@@ -121,6 +121,13 @@ Standard profile version 35, `CacheKey::FORMAT_VERSION` 42. Public API unchanged
 - **The early measure is a gate.** On the six sideways pages every word that `pdftotext` reports in a rotated line must have its box and direction, and at least 95 % a style. Below that, improving the matching is part of `9Ba` (for example a fragment that runs across two cells gives its style to both lines), not left to `9Bb`.
 - **A shortfall is per page**, unlike the drawn rules: the pages that were read keep their word boxes, a page without them is read as today. A call that failed or ran out of time leaves the document uncached; a single page over the output limit, damaged XHTML and (in the corpus tool) a page that was not recorded are the same on every reading: reported, and the document is cached.
 - **The bound of squeezed text has a stop condition.** If a false detection that is no glyph name falls below the bound, or one with a width turns out to be truly rotated, the task stops and the owner decides; no second sign is invented on the way.
+
+## Decided during the build (2026-12-23)
+
+- **A fragment with a width can be rotated (decided by the owner).** On the six sideways pages of `gav-personalverleih` `pdftohtml` delivers the two header lines as one fragment of 89 characters with a width of 18 px at a height of 18 px: the way from the base line of the first line to that of the second. A fragment that is far too narrow for its letters (below the bound of squeezed text) and starts in a line of several words that runs up or down is rotated; it gives its style to every line of that direction whose base line it crosses. It never confirms a line of one word. In the four stores this concerns these six fragments only.
+- **The bound of squeezed text is 0.08** of height times letters. Measured: the rotated double lines 0.011, glyph names 0.035 to 0.056, upright text from 0.119 on (`un-ar`, out of scope, from 0.081 on). Pieces of labels set at a slant (0.122 to 0.136 on `26.0939.01` pp. 17 and 18) are above it and are read like the other slanted labels of that map today; `9Bc` decides about slanted text.
+- **Squeezed text needs the word boxes.** Only they tell a glyph name from a rotated double line. A page with a fragment that is far too narrow therefore gets the call too (one public document), and without word boxes such a fragment is listed as `rotated`, as today, never as removed rightly.
+- **A line of several words** that runs up or down is rotated when its words share the two edges of the line, or when a fragment confirms it. Word order alone also took a street name set at a slant and would take an operator over its limits.
 
 ## Left to the builder
 
