@@ -178,7 +178,7 @@ final class CorpusCommand
         $worked = 0;
         $recorded = 0;
         $textsAdded = 0;
-        $documentsWithAddedWordBoxes = 0;
+        $searchedForWordBoxes = 0;
         $skipped = 0;
         $problems = 0;
         $manifestChanged = false;
@@ -247,7 +247,7 @@ final class CorpusCommand
                 }
 
                 if ($this->needsItsWordBoxes($store, $entry->id)) {
-                    $this->tryToRecord($entry->id, $recorder->recordWordBoxes(...)) ? ++$documentsWithAddedWordBoxes : ++$problems;
+                    $this->tryToRecord($entry->id, $recorder->recordWordBoxes(...)) ? ++$searchedForWordBoxes : ++$problems;
                     ++$worked;
                 }
             }
@@ -258,7 +258,7 @@ final class CorpusCommand
             }
         }
 
-        $this->say(sprintf("fetch: %d recorded, %d texts added, word boxes added to %d, %d skipped (too many pages), %d problems; %d documents in the manifest\n", $recorded, $textsAdded, $documentsWithAddedWordBoxes, $skipped, $problems, count($manifest->entries())));
+        $this->say(sprintf("fetch: %d recorded, %d texts added, %d searched for pages that need word boxes, %d skipped (too many pages), %d problems; %d documents in the manifest\n", $recorded, $textsAdded, $searchedForWordBoxes, $skipped, $problems, count($manifest->entries())));
 
         return $problems === 0 ? 0 : 1;
     }

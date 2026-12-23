@@ -63,7 +63,7 @@ final class CorpusCommandTest extends TestCase
         self::assertSame(0, $status);
         self::assertStringContainsString('downloaded one', $output);
         self::assertStringContainsString('downloaded two', $output);
-        self::assertStringContainsString('fetch: 2 recorded, 0 texts added, word boxes added to 0, 0 skipped (too many pages), 0 problems; 2 documents in the manifest', $output);
+        self::assertStringContainsString('fetch: 2 recorded, 0 texts added, 0 searched for pages that need word boxes, 0 skipped (too many pages), 0 problems; 2 documents in the manifest', $output);
         self::assertSame(['one', 'two'], $this->recorder->recordedIds);
         self::assertSame(self::PDF_A, file_get_contents($this->directory . '/store/pdf/one.pdf'));
         $manifest = Manifest::fromFile($this->directory . '/manifest.tsv');
@@ -109,7 +109,7 @@ final class CorpusCommandTest extends TestCase
         self::assertSame(0, $status);
         self::assertSame([], $this->recorder->recordedIds);
         self::assertSame(['one'], $this->recorder->textIds);
-        self::assertStringContainsString('fetch: 0 recorded, 1 texts added, word boxes added to 1, 0 skipped (too many pages), 0 problems', $output);
+        self::assertStringContainsString('fetch: 0 recorded, 1 texts added, 1 searched for pages that need word boxes, 0 skipped (too many pages), 0 problems', $output);
     }
 
     public function testASecondFetchAddsNoText(): void
@@ -135,7 +135,7 @@ final class CorpusCommandTest extends TestCase
 
         self::assertSame(1, $status);
         self::assertStringContainsString('failed     one pdftotext broke', $output);
-        self::assertStringContainsString('0 texts added, word boxes added to 1, 0 skipped (too many pages), 1 problems', $output);
+        self::assertStringContainsString('0 texts added, 1 searched for pages that need word boxes, 0 skipped (too many pages), 1 problems', $output);
     }
 
     public function testARecordingWhoseTextFailedIsNamedAndAProblem(): void
@@ -148,7 +148,7 @@ final class CorpusCommandTest extends TestCase
 
         self::assertSame(1, $status);
         self::assertStringContainsString('text failed one pdftotext broke', $output);
-        self::assertStringContainsString('fetch: 1 recorded, 0 texts added, word boxes added to 0, 0 skipped (too many pages), 1 problems', $output);
+        self::assertStringContainsString('fetch: 1 recorded, 0 texts added, 0 searched for pages that need word boxes, 0 skipped (too many pages), 1 problems', $output);
     }
 
     public function testATextThatFailedBeforeIsNotTriedAgain(): void
@@ -174,7 +174,7 @@ final class CorpusCommandTest extends TestCase
 
         self::assertSame(0, $status);
         self::assertSame(['one'], $this->recorder->wordBoxesIds);
-        self::assertStringContainsString('fetch: 1 recorded, 0 texts added, word boxes added to 0,', $output);
+        self::assertStringContainsString('fetch: 1 recorded, 0 texts added, 0 searched for pages that need word boxes,', $output);
     }
 
     public function testFetchAddsTheWordBoxesOfADocumentRecordedBefore(): void
@@ -188,7 +188,7 @@ final class CorpusCommandTest extends TestCase
         self::assertSame(0, $status);
         self::assertSame([], $this->recorder->recordedIds);
         self::assertSame(['one'], $this->recorder->wordBoxesIds);
-        self::assertStringContainsString('fetch: 0 recorded, 0 texts added, word boxes added to 1,', $output);
+        self::assertStringContainsString('fetch: 0 recorded, 0 texts added, 1 searched for pages that need word boxes,', $output);
     }
 
     public function testASecondFetchAddsNoWordBoxes(): void
@@ -221,7 +221,7 @@ final class CorpusCommandTest extends TestCase
 
         self::assertSame(1, $status);
         self::assertStringContainsString('failed     one no word boxes of page 3: pdftotext broke', $output);
-        self::assertStringContainsString('word boxes added to 0, 0 skipped (too many pages), 1 problems', $output);
+        self::assertStringContainsString('0 searched for pages that need word boxes, 0 skipped (too many pages), 1 problems', $output);
     }
 
     public function testWordBoxesAddedCountTowardTheLimit(): void

@@ -126,8 +126,10 @@ final class PopplerRecorder implements PdfRecorder
     }
 
     /**
-     * Writes one file per page that needs word boxes and notes in the `meta.json` that this was done (`wordBoxes`), so
-     * `fetch` does it once. A page that pdftotext fails for gets no file and is named there (`wordBoxesFailed`).
+     * Writes one file per page that needs word boxes and notes in the `meta.json` that this was done (`wordBoxes`) and with
+     * which poppler version (`wordBoxesPoppler`, it may differ from the version of the recording), so `fetch` does it
+     * once. A page that pdftotext fails for gets no file and is named there (`wordBoxesFailed`). A missing or unreadable
+     * meta file is written anew with these notes only, else every `fetch` would record the word boxes again.
      */
     public function recordWordBoxes(string $id): void
     {
@@ -147,7 +149,11 @@ final class PopplerRecorder implements PdfRecorder
             }
         }
 
-        $this->changeMeta($id, ['wordBoxes' => true, 'wordBoxesFailed' => $failures === [] ? null : $failures]);
+        $this->writeChangedMeta($id, $this->readMeta($id) ?? [], [
+            'wordBoxes' => true,
+            'wordBoxesPoppler' => self::popplerVersion(),
+            'wordBoxesFailed' => $failures === [] ? null : $failures,
+        ]);
 
         if ($failures !== []) {
             throw new TextExtractionFailedException('no word boxes of ' . implode(', ', $failures));
@@ -233,16 +239,33 @@ final class PopplerRecorder implements PdfRecorder
      */
     private function changeMeta(string $id, array $changes): void
     {
+        $meta = $this->readMeta($id);
+
+        if ($meta !== null) {
+            $this->writeChangedMeta($id, $meta, $changes);
+        }
+    }
+
+    /**
+     * @return array<mixed>|null null when the meta file is missing or holds no JSON object with a field
+     */
+    private function readMeta(string $id): ?array
+    {
         $path = $this->store->metaPath($id);
         $content = is_file($path) ? @file_get_contents($path) : false;
         $meta = $content === false ? null : json_decode($content, true);
 
-        if (!is_array($meta) || array_is_list($meta)) {
-            return;
-        }
+        return is_array($meta) && !array_is_list($meta) ? $meta : null;
+    }
 
-        $meta = array_filter([...$meta, ...$changes], static fn(mixed $value): bool => $value !== null);
-        $this->store->writeFile($path, json_encode($meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
+    /**
+     * @param array<mixed>         $meta
+     * @param array<string, mixed> $changes a null value removes the field
+     */
+    private function writeChangedMeta(string $id, array $meta, array $changes): void
+    {
+        $changedMeta = array_filter([...$meta, ...$changes], static fn(mixed $value): bool => $value !== null);
+        $this->store->writeFile($this->store->metaPath($id), json_encode($changedMeta, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
     }
 
     /**

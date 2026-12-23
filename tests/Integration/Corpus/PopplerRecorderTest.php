@@ -10,6 +10,7 @@ use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Layout\WordBoxReader;
 use PdfReader\Poppler\PopplerLimits;
 use PdfReader\Poppler\ProcessRunner;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -228,7 +229,7 @@ final class PopplerRecorderTest extends TestCase
         );
         self::assertSame([[44, 4_404], [44, 4_404]], $runner->limits);
         self::assertTrue($store->hasRecordedWordBoxes('26.5151.02'));
-        self::assertSame(['pages' => 4, 'wordBoxes' => true], json_decode((string) file_get_contents($store->metaPath('26.5151.02')), true));
+        self::assertSame(['pages' => 4, 'wordBoxes' => true, 'wordBoxesPoppler' => PopplerRecorder::popplerVersion()], json_decode((string) file_get_contents($store->metaPath('26.5151.02')), true));
     }
 
     public function testAPageWhoseWordBoxesFailIsNamedAndTheOthersAreRecorded(): void
@@ -259,6 +260,30 @@ final class PopplerRecorderTest extends TestCase
         (new PopplerRecorder($this->runnerOfWordBoxes(), $store))->recordWordBoxes('26.5151.02');
 
         self::assertArrayNotHasKey('wordBoxesFailed', json_decode((string) file_get_contents($store->metaPath('26.5151.02')), true));
+    }
+
+    #[DataProvider('metaFilesThatCannotBeRead')]
+    public function testNotesTheWordBoxesOfARecordingWithoutAReadableMetaFile(?string $content): void
+    {
+        $store = new CorpusStore($this->root);
+        $this->writeRecordingWithNarrowTexts($store);
+        unlink($store->metaPath('26.5151.02'));
+
+        if ($content !== null) {
+            file_put_contents($store->metaPath('26.5151.02'), $content);
+        }
+
+        (new PopplerRecorder($this->runnerOfWordBoxes(), $store))->recordWordBoxes('26.5151.02');
+
+        self::assertTrue($store->hasRecordedWordBoxes('26.5151.02'), 'fetch does not record them again');
+    }
+
+    /**
+     * @return array<string, array{?string}>
+     */
+    public static function metaFilesThatCannotBeRead(): array
+    {
+        return ['none' => [null], 'no JSON' => ['no json']];
     }
 
     public function testANewRecordingLeavesNoWordBoxesOfTheOldPdf(): void

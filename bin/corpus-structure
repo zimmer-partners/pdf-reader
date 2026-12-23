@@ -42,7 +42,8 @@ declare(strict_types=1);
  * when the layout left holds enough text; otherwise the drawings are not read.
  *
  * The word boxes of the pages with rotated text are the recorded ones (`words-<page>.xhtml`, see `fetch`), for a state
- * whose layout reader asks for them; a page without a recording is read without them.
+ * whose layout reader asks for them; a page without a recording is read without them and
+ * named on STDERR.
  *
  * The snapshot shows the path PdfConverter takes (chosen once, by WordMeasure): the document of the layout, else the
  * reflowed plain text of pdftotext (when the layout, also once its scan pages are out, holds too little text or cannot
@@ -202,6 +203,7 @@ foreach ($store->recordedIds() as $id) {
         $recordedWordBoxes = RecordedWordBoxes::isUnderstoodByTheLayoutReader() ? [(new RecordedWordBoxes($store, $id))->read(...)] : [];
         // A git state that does not read rules ignores the second argument.
         $layout = (new PopplerXmlLayoutReader())->read($layoutXml, static fn(array $pageIndexes): array|string => readRecordedRules($store, $id, $pageIndexes), ...$recordedWordBoxes);
+        RecordedWordBoxes::reportMissingPages($id, $layout);
         $images = is_file($store->imagesPath($id)) ? (new PdfImageListReader())->read((string) file_get_contents($store->imagesPath($id))) : [];
         // As in PdfConverter: the scan pages are emptied first, then the vector regions are added to what is left.
         [$layoutWithoutTheScanPages, $scanPages] = withoutTheScanPages($store, $id, $layout->withImages($images));

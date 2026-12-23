@@ -14,6 +14,7 @@ declare(strict_types=1);
  */
 
 use PdfReader\Corpus\CorpusStore;
+use PdfReader\Corpus\RecordedWordBoxes;
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\ColumnKind;
 use PdfReader\Document\Document;
@@ -46,6 +47,7 @@ spl_autoload_register(static function (string $class) use ($sourceRoot): void {
 });
 
 require __DIR__ . '/../src/Corpus/CorpusStore.php';
+require __DIR__ . '/../src/Corpus/RecordedWordBoxes.php';
 
 $store = new CorpusStore($corpusRoot);
 
@@ -91,8 +93,10 @@ function dumpTables(Document $document): string
 function structure(CorpusStore $store, string $id, Profile $profile): Document
 {
     $layoutXml = (string) file_get_contents($store->layoutPath($id));
+    $recordedWordBoxes = RecordedWordBoxes::isUnderstoodByTheLayoutReader() ? [(new RecordedWordBoxes($store, $id))->read(...)] : [];
     // A git state that does not read rules ignores the second argument.
-    $layout = (new PopplerXmlLayoutReader())->read($layoutXml, static fn(array $pageIndexes): array|RulesShortfall => readRecordedRules($store, $id, $pageIndexes));
+    $layout = (new PopplerXmlLayoutReader())->read($layoutXml, static fn(array $pageIndexes): array|RulesShortfall => readRecordedRules($store, $id, $pageIndexes), ...$recordedWordBoxes);
+    RecordedWordBoxes::reportMissingPages($id, $layout);
     $images = is_file($store->imagesPath($id)) ? (new PdfImageListReader())->read((string) file_get_contents($store->imagesPath($id))) : [];
     $regions = [];
 

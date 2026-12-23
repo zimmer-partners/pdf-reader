@@ -63,4 +63,19 @@ final readonly class RecordedWordBoxes
 
         return new WordBoxScan($boxes, $shortfalls);
     }
+
+    /**
+     * Writes one line to the error output when the layout was read without the word boxes of some pages, so that a store
+     * that was not fetched again is noticed. A layout of an old git state names no such pages.
+     *
+     * @param object{wordBoxShortfalls?: array<int, WordBoxShortfall>} $layout the PdfLayout of the git state
+     */
+    public static function reportMissingPages(string $id, object $layout): void
+    {
+        $pageNumbers = array_map(static fn(int $pageIndex): int => $pageIndex + 1, array_keys($layout->wordBoxShortfalls ?? []));
+
+        if ($pageNumbers !== []) {
+            fwrite(STDERR, sprintf("%s: no readable word boxes are recorded for page %s, read without them (see fetch)\n", $id, implode(', ', $pageNumbers)));
+        }
+    }
 }

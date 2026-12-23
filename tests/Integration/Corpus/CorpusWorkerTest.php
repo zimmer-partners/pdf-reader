@@ -113,8 +113,9 @@ final class CorpusWorkerTest extends TestCase
 
         $store->writeFile($store->wordBoxesPath('with', 1), (string) file_get_contents($fixture . '.bbox.xhtml'));
 
-        $this->runWorker($this->root . '/store', $this->root . '/out');
+        $errorOutput = $this->runWorkerAndReadItsErrors($this->root . '/store', $this->root . '/out');
 
+        self::assertSame("without: no readable word boxes are recorded for page 1, read without them (see fetch)\n", $errorOutput);
         // The stroke of the "not equal" sign, which poppler writes as "6", has no width: only the word boxes show it upright.
         self::assertStringNotContainsString('6=', str_replace(' ', '', (string) file_get_contents($this->root . '/out/without.txt')));
         self::assertStringContainsString('6=', str_replace(' ', '', (string) file_get_contents($this->root . '/out/with.txt')));

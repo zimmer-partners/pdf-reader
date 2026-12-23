@@ -141,6 +141,7 @@ function structure(CorpusStore $store, string $id, Profile $profile): Document
     $recordedWordBoxes = RecordedWordBoxes::isUnderstoodByTheLayoutReader() ? [(new RecordedWordBoxes($store, $id))->read(...)] : [];
     // A git state that does not read rules ignores the second argument.
     $layout = (new PopplerXmlLayoutReader())->read($layoutXml, static fn(array $pageIndexes): array|RulesShortfall => readRecordedRules($store, $id, $pageIndexes), ...$recordedWordBoxes);
+    RecordedWordBoxes::reportMissingPages($id, $layout);
     $images = is_file($store->imagesPath($id)) ? (new PdfImageListReader())->read((string) file_get_contents($store->imagesPath($id))) : [];
     $regions = [];
 
