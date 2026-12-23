@@ -19,6 +19,7 @@ Arbeitseinheiten ab Teil 9 heissen `<Teil><Schritt><Unterschritt>.<weitere Zergl
 | 7 | Kleine und dünn besetzte Tabellen | – | 6 | 4.4.1 | fertig |
 | 8 | Allgemeiner Korpus und Verlustprüfung | F1, 3 | – | 4.5.0 | fertig |
 | 9 | Nichts geht verloren | 1, 2 | 8 | – | läuft |
+| 21 | Kopfzeilen von Tabellen | 22 | 9 | – | offen |
 | 10 | Zeichen | 5 | 8 | – | offen |
 | 11 | Messwerte pro Seite, Abschnitt und Dokument | F2, 14 | 8 | – | offen |
 | 12 | Zeilentreuer Rückfall und Tabellen ohne Linien | F3, 13 | 11 | – | offen |
@@ -30,9 +31,8 @@ Arbeitseinheiten ab Teil 9 heissen `<Teil><Schritt><Unterschritt>.<weitere Zergl
 | 18 | Seitenleisten und Spalten in Teilbereichen | 12 | 11, 13 | – | offen |
 | 19 | Hervorhebungen und Programmcode | 21, 15 | 15 | – | offen |
 | 20 | Seitenarten, Formulare, Folien, Sprachen | 18 | 11, 12 | – | offen |
-| 21 | Kopfzeilen von Tabellen | 22 | 9 | – | offen |
 
-Die Nummer eines Teils sagt nichts über die Reihenfolge; die gibt die Spalte «Setzt voraus». Teil 21 ist direkt nach Teil 9 an der Reihe, vor Teil 10: Er braucht die getönten Flächen der Seitenzeichnung, die Teil 9 (Schritt `9C`) lesen lernt, und die Tabellen der Rechtstexte haben Vorrang.
+Die Nummer eines Teils sagt nichts über die Reihenfolge; die gibt die Spalte «Setzt voraus». Teil 21 steht in der Tabelle unter Teil 9, weil er direkt nach ihm an der Reihe ist, vor Teil 10; seine Nummer behält er, damit kein bestehender Verweis auf die Teile 10 bis 20 falsch wird (entschieden 2026-12-23): Er braucht die getönten Flächen der Seitenzeichnung, die Teil 9 (Schritt `9C`) lesen lernt, und die Tabellen der Rechtstexte haben Vorrang.
 
 ## Die Verbesserungen
 
