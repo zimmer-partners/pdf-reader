@@ -8,7 +8,7 @@ namespace PdfReader\Corpus;
  * Where the corpus keeps its files: the paths below its root (default `var/corpus/`), and nothing else. Document ids and snapshot
  * names are checked, so no path can leave the directory.
  *
- * pdf/<id>.pdf, poppler/<id>/{layout.xml,images.txt,text.txt,page-<n>.svg,meta.json}, snapshots/<name>/
+ * pdf/<id>.pdf, poppler/<id>/{layout.xml,images.txt,text.txt,page-<n>.svg,words-<n>.xhtml,meta.json}, snapshots/<name>/
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
@@ -55,6 +55,12 @@ final readonly class CorpusStore
         return $this->recordingDirectory($id) . '/page-' . $page . '.svg';
     }
 
+    /** The word boxes that pdftotext writes for a page (from 1) with text that pdftohtml makes far too narrow. */
+    public function wordBoxesPath(string $id, int $page): string
+    {
+        return $this->recordingDirectory($id) . '/words-' . $page . '.xhtml';
+    }
+
     public function snapshotDirectory(string $name): string
     {
         if (preg_match(self::NAME_PATTERN, $name) !== 1 || $name === '.' || $name === '..') {
@@ -89,17 +95,15 @@ final readonly class CorpusStore
      */
     public function svgPages(string $id): array
     {
-        $pages = [];
+        return $this->recordedPages($id, 'page', 'svg');
+    }
 
-        foreach (glob($this->recordingDirectory($id) . '/page-*.svg') ?: [] as $file) {
-            if (preg_match('/page-(\d+)\.svg$/', $file, $match) === 1) {
-                $pages[(int) $match[1]] = $file;
-            }
-        }
-
-        ksort($pages);
-
-        return $pages;
+    /**
+     * @return array<int, string> page number (from 1) => path of its word boxes, in page order
+     */
+    public function wordBoxesPages(string $id): array
+    {
+        return $this->recordedPages($id, 'words', 'xhtml');
     }
 
     /**
@@ -139,9 +143,9 @@ final readonly class CorpusStore
             return true;
         }
 
-        $meta = json_decode((string) @file_get_contents($this->metaPath($id)), true);
+        $meta = $this->readMeta($id);
 
-        return is_array($meta) && isset($meta['skipped']) && is_int($meta['maxPages'] ?? null) && $meta['maxPages'] >= $maxPages;
+        return isset($meta['skipped']) && is_int($meta['maxPages'] ?? null) && $meta['maxPages'] >= $maxPages;
     }
 
     /**
@@ -150,10 +154,28 @@ final readonly class CorpusStore
      */
     public function textFailureOf(string $id): ?string
     {
-        $meta = json_decode((string) @file_get_contents($this->metaPath($id)), true);
-        $failure = is_array($meta) ? $meta['textFailed'] ?? null : null;
+        $failure = $this->readMeta($id)['textFailed'] ?? null;
 
         return is_string($failure) ? $failure : null;
+    }
+
+    /**
+     * Whether the word boxes of a document were recorded (`wordBoxes` of its `meta.json`), also when no page needs them or
+     * pdftotext failed for some.
+     */
+    public function hasRecordedWordBoxes(string $id): bool
+    {
+        return ($this->readMeta($id)['wordBoxes'] ?? null) === true;
+    }
+
+    /**
+     * @return array<mixed> empty when there is no readable meta file
+     */
+    private function readMeta(string $id): array
+    {
+        $meta = json_decode((string) @file_get_contents($this->metaPath($id)), true);
+
+        return is_array($meta) ? $meta : [];
     }
 
     /**
@@ -172,6 +194,24 @@ final readonly class CorpusStore
         if (!is_dir($path)) {
             mkdir($path, 0700, true);
         }
+    }
+
+    /**
+     * @return array<int, string> page number (from 1) => path of its file `<prefix>-<page>.<extension>`, in page order
+     */
+    private function recordedPages(string $id, string $prefix, string $extension): array
+    {
+        $pages = [];
+
+        foreach (glob($this->recordingDirectory($id) . '/' . $prefix . '-*.' . $extension) ?: [] as $file) {
+            if (preg_match('/-(\d+)\.' . $extension . '$/', $file, $match) === 1) {
+                $pages[(int) $match[1]] = $file;
+            }
+        }
+
+        ksort($pages);
+
+        return $pages;
     }
 
     private static function checkedId(string $id): string

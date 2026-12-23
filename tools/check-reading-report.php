@@ -5,7 +5,7 @@ declare(strict_types=1);
 
 /**
  * The proof of the reading report on a corpus: runs the real conversion (PdfConverter with the recorded poppler output
- * of the store, RecordedPdfTextExtractor) for every recorded document and compares its report with the words file of a
+ * of the store, with its word boxes, RecordedPdfTextExtractor) for every recorded document and compares its report with the words file of a
  * snapshot of bin/corpus (`<snapshot directory>/<id>.words.json`):
  *   - the path (layout or plain text; a document without text gives no report),
  *   - words, found (found + joined + split of the words file), removed rightly (onPurpose), lost with reason by reason

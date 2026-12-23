@@ -19,7 +19,7 @@ use PdfReader\Profile\Conventions;
 /**
  * Serves the recorded poppler output of one document of a corpus store as an extractor, so that the real conversion
  * (PdfConverter) runs on a corpus without poppler: the page count of `meta.json`, the layout of `layout.xml` with the
- * drawn rules of the recorded `page-N.svg`, the plain text of `text.txt`, the images of `images.txt` and the vector
+ * drawn rules of the recorded `page-N.svg` and the word boxes of the recorded `words-N.xhtml`, the plain text of `text.txt`, the images of `images.txt` and the vector
  * regions of the recorded drawings. The PDF argument is ignored. It reads as bin/corpus-structure does, so both read the
  * same layout.
  *
@@ -66,7 +66,7 @@ final readonly class RecordedPdfTextExtractor implements PdfTextExtractor
             throw new TextExtractionFailedException(sprintf('No layout of %s is recorded.', $this->id));
         }
 
-        return (new PopplerXmlLayoutReader($this->conventions))->read($xml, $this->readRecordedRules(...));
+        return (new PopplerXmlLayoutReader($this->conventions))->read($xml, $this->readRecordedRules(...), new RecordedWordBoxes($this->store, $this->id)->read(...));
     }
 
     public function extractImages(string $pdf, ?TimeBudget $budget = null): array

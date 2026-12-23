@@ -32,6 +32,7 @@ final class CorpusStoreTest extends TestCase
         self::assertSame($this->root . '/poppler/26.5151.02/meta.json', $store->metaPath('26.5151.02'));
         self::assertSame($this->root . '/poppler/26.5151.02/text.txt', $store->textPath('26.5151.02'));
         self::assertSame($this->root . '/poppler/26.5151.02/page-3.svg', $store->svgPath('26.5151.02', 3));
+        self::assertSame($this->root . '/poppler/26.5151.02/words-3.xhtml', $store->wordBoxesPath('26.5151.02', 3));
         self::assertSame($this->root . '/snapshots/2.6.2-abc1234', $store->snapshotDirectory('2.6.2-abc1234'));
     }
 
@@ -61,6 +62,27 @@ final class CorpusStoreTest extends TestCase
 
         self::assertSame(['26.5151.02'], $store->recordedIds(), 'only documents with a layout count');
         self::assertSame([2 => $store->svgPath('26.5151.02', 2), 10 => $store->svgPath('26.5151.02', 10)], $store->svgPages('26.5151.02'));
+    }
+
+    public function testListsThePagesWithRecordedWordBoxesInPageOrder(): void
+    {
+        $store = new CorpusStore($this->root);
+        $store->writeFile($store->wordBoxesPath('26.5151.02', 10), '<html/>');
+        $store->writeFile($store->wordBoxesPath('26.5151.02', 2), '<html/>');
+        $store->writeFile($store->svgPath('26.5151.02', 3), '<svg/>');
+
+        self::assertSame([2 => $store->wordBoxesPath('26.5151.02', 2), 10 => $store->wordBoxesPath('26.5151.02', 10)], $store->wordBoxesPages('26.5151.02'));
+    }
+
+    public function testKnowsWhetherTheWordBoxesOfARecordingWereRecorded(): void
+    {
+        $store = new CorpusStore($this->root);
+        $store->writeFile($store->metaPath('a'), (string) json_encode(['pages' => 2, 'wordBoxes' => true]));
+        $store->writeFile($store->metaPath('b'), (string) json_encode(['pages' => 2]));
+
+        self::assertTrue($store->hasRecordedWordBoxes('a'));
+        self::assertFalse($store->hasRecordedWordBoxes('b'));
+        self::assertFalse($store->hasRecordedWordBoxes('c'), 'no meta file');
     }
 
     public function testWritesAFileInOneStepAndMakesTheDirectory(): void

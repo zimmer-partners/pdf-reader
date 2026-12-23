@@ -7,6 +7,7 @@ namespace PdfReader\Tests\Integration\Corpus;
 use PdfReader\Corpus\CorpusStore;
 use PdfReader\Corpus\PopplerRecorder;
 use PdfReader\Exception\TextExtractionFailedException;
+use PdfReader\Layout\WordBoxReader;
 use PdfReader\Poppler\PopplerLimits;
 use PdfReader\Poppler\ProcessRunner;
 use PHPUnit\Framework\TestCase;
@@ -17,6 +18,8 @@ use PHPUnit\Framework\TestCase;
 final class PopplerRecorderTest extends TestCase
 {
     private const VECTOR_BOXES_PDF = __DIR__ . '/../../fixtures/pdf/vector-boxes.pdf';
+
+    private const PDF_WITH_A_SIDE_LABEL = __DIR__ . '/../../fixtures/pdf/w9-page-1.pdf';
 
     private string $root;
 
@@ -202,6 +205,134 @@ final class PopplerRecorderTest extends TestCase
         file_put_contents($store->metaPath('26.5151.02'), 'no json');
         $recorder->recordText('26.5151.02');
         self::assertSame('no json', file_get_contents($store->metaPath('26.5151.02')));
+    }
+
+    public function testRecordsTheWordBoxesOfEveryPageWithATextFarTooNarrowAndOfNoOther(): void
+    {
+        $store = new CorpusStore($this->root);
+        $this->writeRecordingWithNarrowTexts($store);
+        $runner = $this->runnerOfWordBoxes();
+
+        $limits = new PopplerLimits(pdftotextTimeoutSeconds: 44, pdftotextMaxOutputBytes: 4_404);
+
+        (new PopplerRecorder($runner, $store, 60, $limits))->recordWordBoxes('26.5151.02');
+
+        self::assertSame([2, 3], array_keys($store->wordBoxesPages('26.5151.02')));
+        self::assertSame('<html>page 2</html>', file_get_contents($store->wordBoxesPath('26.5151.02', 2)));
+        self::assertSame(
+            [
+                ['pdftotext', '-bbox-layout', '-enc', 'UTF-8', '-f', '2', '-l', '2', $store->pdfPath('26.5151.02'), '-'],
+                ['pdftotext', '-bbox-layout', '-enc', 'UTF-8', '-f', '3', '-l', '3', $store->pdfPath('26.5151.02'), '-'],
+            ],
+            $runner->commands,
+        );
+        self::assertSame([[44, 4_404], [44, 4_404]], $runner->limits);
+        self::assertTrue($store->hasRecordedWordBoxes('26.5151.02'));
+        self::assertSame(['pages' => 4, 'wordBoxes' => true], json_decode((string) file_get_contents($store->metaPath('26.5151.02')), true));
+    }
+
+    public function testAPageWhoseWordBoxesFailIsNamedAndTheOthersAreRecorded(): void
+    {
+        $store = new CorpusStore($this->root);
+        $this->writeRecordingWithNarrowTexts($store);
+        $store->writeFile($store->wordBoxesPath('26.5151.02', 2), 'stale');
+
+        try {
+            (new PopplerRecorder($this->runnerOfWordBoxes(failingPage: '2'), $store))->recordWordBoxes('26.5151.02');
+            self::fail('the failure of pdftotext is thrown');
+        } catch (TextExtractionFailedException $error) {
+            self::assertSame('no word boxes of page 2: pdftotext broke', $error->getMessage());
+        }
+
+        self::assertSame([3], array_keys($store->wordBoxesPages('26.5151.02')));
+        self::assertTrue($store->hasRecordedWordBoxes('26.5151.02'), 'fetch does not try it again');
+        $meta = json_decode((string) file_get_contents($store->metaPath('26.5151.02')), true);
+        self::assertSame(['page 2: pdftotext broke'], $meta['wordBoxesFailed']);
+    }
+
+    public function testWordBoxesRecordedAgainRemoveAnOldFailureFromTheMetaFile(): void
+    {
+        $store = new CorpusStore($this->root);
+        $this->writeRecordingWithNarrowTexts($store);
+        $store->writeFile($store->metaPath('26.5151.02'), (string) json_encode(['pages' => 4, 'wordBoxesFailed' => ['page 2: pdftotext broke']]));
+
+        (new PopplerRecorder($this->runnerOfWordBoxes(), $store))->recordWordBoxes('26.5151.02');
+
+        self::assertArrayNotHasKey('wordBoxesFailed', json_decode((string) file_get_contents($store->metaPath('26.5151.02')), true));
+    }
+
+    public function testANewRecordingLeavesNoWordBoxesOfTheOldPdf(): void
+    {
+        $store = new CorpusStore($this->root);
+        $this->writeRecordingWithNarrowTexts($store);
+        (new PopplerRecorder($this->runnerOfWordBoxes(), $store))->recordWordBoxes('26.5151.02');
+
+        (new PopplerRecorder(new ProcessRunner(), $store))->record('26.5151.02');
+
+        self::assertSame([], $store->wordBoxesPages('26.5151.02'));
+        self::assertFalse($store->hasRecordedWordBoxes('26.5151.02'), 'fetch records them anew');
+    }
+
+    public function testRecordsWordBoxesThatTheReaderReads(): void
+    {
+        $store = new CorpusStore($this->root);
+        copy(self::PDF_WITH_A_SIDE_LABEL, $store->pdfPath('w9'));
+        $recorder = new PopplerRecorder(new ProcessRunner(), $store);
+
+        $recorder->record('w9');
+        $recorder->recordWordBoxes('w9');
+
+        $boxes = new WordBoxReader()->readPages((string) file_get_contents($store->wordBoxesPath('w9', 1)), 0);
+        self::assertSame([0], array_keys($boxes));
+        self::assertNotSame([], $boxes[0]->lines);
+    }
+
+    /** Page 2 holds a text without a width, page 3 one far too narrow for its letters, page 4 a blank one without a width. */
+    private function writeRecordingWithNarrowTexts(CorpusStore $store): void
+    {
+        $textsByPage = [
+            1 => '<text top="100" left="50" width="200" height="15" font="0">Ein gewöhnlicher Satz.</text>',
+            2 => '<text top="300" left="50" width="0" height="12" font="0">Strasse</text>',
+            3 => '<text top="100" left="50" width="9" height="20" font="0">GITHUB-SQUARE</text>',
+            4 => '<text top="300" left="50" width="0" height="12" font="0"> </text>',
+        ];
+        $pages = '';
+
+        foreach ($textsByPage as $page => $text) {
+            $pages .= "<page number=\"$page\" position=\"absolute\" top=\"0\" left=\"0\" height=\"1262\" width=\"893\"><fontspec id=\"0\" size=\"12\" family=\"Arial\" color=\"#000000\"/>$text</page>";
+        }
+
+        $store->writeFile($store->layoutPath('26.5151.02'), "<pdf2xml>$pages</pdf2xml>");
+        $store->writeFile($store->metaPath('26.5151.02'), (string) json_encode(['pages' => 4]));
+    }
+
+    /**
+     * @return ProcessRunner&object{commands: list<list<string>>, limits: list<array{int, int}>}
+     */
+    private function runnerOfWordBoxes(?string $failingPage = null): ProcessRunner
+    {
+        return new class ($failingPage) extends ProcessRunner {
+            /** @var list<list<string>> */
+            public array $commands = [];
+
+            /** @var list<array{int, int}> */
+            public array $limits = [];
+
+            public function __construct(private readonly ?string $failingPage) {}
+
+            public function run(array $command, string $input, int $timeoutSeconds, int $maxOutputBytes): string
+            {
+                $this->commands[] = $command;
+                $this->limits[] = [$timeoutSeconds, $maxOutputBytes];
+                $page = $command[5];
+
+                if ($page === $this->failingPage) {
+                    throw new TextExtractionFailedException('pdftotext broke');
+                }
+
+                return "<html>page $page</html>";
+            }
+        };
     }
 
     private function runnerFailingOn(string $failingProgram): ProcessRunner

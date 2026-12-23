@@ -8,7 +8,9 @@ use PdfReader\Corpus\CorpusStore;
 use PdfReader\Corpus\RecordedPdfTextExtractor;
 use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Layout\PopplerXmlLayoutReader;
+use PdfReader\Layout\RotatedWord;
 use PdfReader\Layout\SvgDrawingReader;
+use PdfReader\Layout\WordBoxShortfall;
 use PdfReader\Poppler\TimeBudget;
 use PHPUnit\Framework\TestCase;
 
@@ -19,6 +21,9 @@ final class RecordedPdfTextExtractorTest extends TestCase
     private const LAYOUT_FIXTURE = __DIR__ . '/../../fixtures/layout/anfrage-24.5111.02-pages-1-2.xml';
 
     private const DRAWING_FIXTURE = __DIR__ . '/../../fixtures/svg/anfrage-24.5111.02-page-2.svg';
+
+    /** A page with a side label that runs from the bottom up. */
+    private const WORD_BOX_FIXTURE = __DIR__ . '/../../fixtures/word-boxes/w9-page-1';
 
     private string $root;
 
@@ -55,6 +60,41 @@ final class RecordedPdfTextExtractorTest extends TestCase
         $expected = (new PopplerXmlLayoutReader())->read((string) file_get_contents(self::LAYOUT_FIXTURE));
 
         self::assertEquals($expected->pages, $this->extractor()->extractLayout('ignored')->pages);
+        self::assertSame([], $this->extractor()->extractLayout('ignored')->wordBoxShortfalls, 'no page needs word boxes');
+    }
+
+    public function testReadsTheRotatedWordsOfARecordedPage(): void
+    {
+        $this->recordLayoutOfW9();
+        $this->store->writeFile($this->store->wordBoxesPath(self::ID, 1), (string) file_get_contents(self::WORD_BOX_FIXTURE . '.bbox.xhtml'));
+
+        $layout = $this->extractor()->extractLayout('ignored');
+
+        self::assertSame(
+            ['Print', 'or', 'type.', 'See', 'Specific', 'Instructions', 'on', 'page', '3.'],
+            array_map(static fn(RotatedWord $word): string => $word->text, $layout->rotatedWords[0]),
+        );
+        self::assertSame([], $layout->wordBoxShortfalls);
+    }
+
+    public function testAPageWithoutRecordedWordBoxesIsAShortfallOfEveryReading(): void
+    {
+        $this->recordLayoutOfW9();
+
+        $layout = $this->extractor()->extractLayout('ignored');
+
+        self::assertSame([], $layout->rotatedWords);
+        self::assertEquals([0 => WordBoxShortfall::onEveryReading('no word boxes of page 1 are recorded')], $layout->wordBoxShortfalls);
+    }
+
+    public function testRecordedWordBoxesThatCannotBeReadAreAShortfallOfEveryReading(): void
+    {
+        $this->recordLayoutOfW9();
+        $this->store->writeFile($this->store->wordBoxesPath(self::ID, 1), 'no xhtml');
+
+        $layout = $this->extractor()->extractLayout('ignored');
+
+        self::assertEquals([0 => WordBoxShortfall::onEveryReading('the recorded word boxes of page 1 cannot be read')], $layout->wordBoxShortfalls);
     }
 
     public function testServesTheRecordedPlainText(): void
@@ -94,6 +134,11 @@ final class RecordedPdfTextExtractorTest extends TestCase
 
         self::assertTrue($scan->isComplete());
         self::assertEquals((new SvgDrawingReader())->read((string) file_get_contents(self::DRAWING_FIXTURE), 1), $scan->regions);
+    }
+
+    private function recordLayoutOfW9(): void
+    {
+        $this->store->writeFile($this->store->layoutPath(self::ID), (string) file_get_contents(self::WORD_BOX_FIXTURE . '.xml'));
     }
 
     private function extractor(): RecordedPdfTextExtractor

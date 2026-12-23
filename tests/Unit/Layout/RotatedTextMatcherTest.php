@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Layout;
 
+use PdfReader\Corpus\NarrowFragments;
 use PdfReader\Layout\BoxedLine;
 use PdfReader\Layout\BoxedWord;
 use PdfReader\Layout\PageFragments;
@@ -15,7 +16,6 @@ use PdfReader\Layout\RotatedWordStyle;
 use PdfReader\Layout\TextDirection;
 use PdfReader\Layout\TextFragment;
 use PdfReader\Layout\WordBoxReader;
-use PdfReader\Tools\NarrowFragments;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

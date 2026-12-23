@@ -13,9 +13,11 @@ use PdfReader\Poppler\ProcessRunner;
  *
  *   fetch [ID...] [--limit N] [--max-pages N] [--limits FILE]
  *                                                fetch the PDFs and record them (once per document; --limit counts
- *                                                downloads, recordings and added texts; a recorded document without the text of
+ *                                                downloads, recordings, added texts and added word boxes; a recorded document without the text of
  *                                                pdftotext gets it, unless pdftotext failed for it before: its meta.json
  *                                                names the failure (textFailed), delete that key by hand to try again;
+ *                                                in the same way it gets the word boxes of its pages with rotated text,
+ *                                                noted as wordBoxes, pages that failed as wordBoxesFailed;
  *                                                --max-pages is at most 1000; --limits FILE
  *                                                is a JSON object of PopplerLimits values that replace the recorder's defaults;
  *                                                only the limits of pdfinfo, pdftohtml, pdfimages, pdftocairo and pdftotext,
@@ -176,6 +178,7 @@ final class CorpusCommand
         $worked = 0;
         $recorded = 0;
         $textsAdded = 0;
+        $documentsWithAddedWordBoxes = 0;
         $skipped = 0;
         $problems = 0;
         $manifestChanged = false;
@@ -230,11 +233,21 @@ final class CorpusCommand
                         ++$problems;
                     }
 
+                    // They are part of the recording, so they are not counted on their own.
+                    if ($this->needsItsWordBoxes($store, $entry->id) && !$this->tryToRecord($entry->id, $recorder->recordWordBoxes(...))) {
+                        ++$problems;
+                    }
+
                     continue;
                 }
 
                 if ($this->needsItsText($store, $entry->id)) {
-                    $this->addTextOfARecordedDocument($recorder, $entry->id) ? ++$textsAdded : ++$problems;
+                    $this->tryToRecord($entry->id, $recorder->recordText(...)) ? ++$textsAdded : ++$problems;
+                    ++$worked;
+                }
+
+                if ($this->needsItsWordBoxes($store, $entry->id)) {
+                    $this->tryToRecord($entry->id, $recorder->recordWordBoxes(...)) ? ++$documentsWithAddedWordBoxes : ++$problems;
                     ++$worked;
                 }
             }
@@ -245,7 +258,7 @@ final class CorpusCommand
             }
         }
 
-        $this->say(sprintf("fetch: %d recorded, %d texts added, %d skipped (too many pages), %d problems; %d documents in the manifest\n", $recorded, $textsAdded, $skipped, $problems, count($manifest->entries())));
+        $this->say(sprintf("fetch: %d recorded, %d texts added, word boxes added to %d, %d skipped (too many pages), %d problems; %d documents in the manifest\n", $recorded, $textsAdded, $documentsWithAddedWordBoxes, $skipped, $problems, count($manifest->entries())));
 
         return $problems === 0 ? 0 : 1;
     }
@@ -256,15 +269,23 @@ final class CorpusCommand
         return is_file($store->layoutPath($id)) && !is_file($store->textPath($id)) && $store->textFailureOf($id) === null;
     }
 
+    /** A document with a layout whose word boxes were not recorded yet: recorded a moment ago, or before there were any. */
+    private function needsItsWordBoxes(CorpusStore $store, string $id): bool
+    {
+        return is_file($store->layoutPath($id)) && !$store->hasRecordedWordBoxes($id);
+    }
+
     /**
-     * Adds the text of pdftotext to a document recorded before there was one.
+     * Adds an output of poppler to a recorded document.
      *
-     * @return bool false when pdftotext failed (named on the output)
+     * @param \Closure(string): void $record gets the id of the document
+     *
+     * @return bool false when poppler failed (named on the output)
      */
-    private function addTextOfARecordedDocument(PdfRecorder $recorder, string $id): bool
+    private function tryToRecord(string $id, \Closure $record): bool
     {
         try {
-            $recorder->recordText($id);
+            $record($id);
         } catch (\RuntimeException $error) {
             $this->say(sprintf("%-10s %s %s\n", 'failed', $id, $error->getMessage()));
 

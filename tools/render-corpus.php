@@ -17,11 +17,13 @@ declare(strict_types=1);
  * a ReferenceLinker for that, a newer state the same pattern through the conventions of its profile. Scan pages get the
  * plain text of the recorded `text.txt` as in PdfConverter (states that have ScanPageInsertion); the layout path only:
  * where the layout without the scan pages holds too little text (PdfConverter reads the plain path then), the document
- * of the whole layout is rendered, as before scan pages were read.
+ * of the whole layout is rendered, as before scan pages were read. A state whose layout reader asks for word boxes gets the
+ * recorded ones.
  */
 
 use PdfReader\Completeness\ScanPages;
 use PdfReader\Corpus\CorpusStore;
+use PdfReader\Corpus\RecordedWordBoxes;
 use PdfReader\Document\Document;
 use PdfReader\Document\TextBlock;
 use PdfReader\Layout\PdfImageListReader;
@@ -58,6 +60,7 @@ spl_autoload_register(static function (string $class) use ($sourceRoot): void {
 });
 
 require __DIR__ . '/../src/Corpus/CorpusStore.php';
+require __DIR__ . '/../src/Corpus/RecordedWordBoxes.php';
 
 const DOCUMENT_NUMBER_PATTERN = '(?<![\w.\/-])\d{2}\.\d{4}\.\d{2}(?![\w\/-]|\.\d)';
 
@@ -135,8 +138,9 @@ function documentNumberLinker(): object
 function structure(CorpusStore $store, string $id, Profile $profile): Document
 {
     $layoutXml = (string) file_get_contents($store->layoutPath($id));
+    $recordedWordBoxes = RecordedWordBoxes::isUnderstoodByTheLayoutReader() ? [(new RecordedWordBoxes($store, $id))->read(...)] : [];
     // A git state that does not read rules ignores the second argument.
-    $layout = (new PopplerXmlLayoutReader())->read($layoutXml, static fn(array $pageIndexes): array|RulesShortfall => readRecordedRules($store, $id, $pageIndexes));
+    $layout = (new PopplerXmlLayoutReader())->read($layoutXml, static fn(array $pageIndexes): array|RulesShortfall => readRecordedRules($store, $id, $pageIndexes), ...$recordedWordBoxes);
     $images = is_file($store->imagesPath($id)) ? (new PdfImageListReader())->read((string) file_get_contents($store->imagesPath($id))) : [];
     $regions = [];
 

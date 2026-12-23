@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PdfReader\Tools;
+namespace PdfReader\Corpus;
 
 use PdfReader\Layout\PageFragments;
 use PdfReader\Layout\PopplerXml;
@@ -11,7 +11,10 @@ use PdfReader\Layout\TextFragment;
 /**
  * Reads the fragments that `pdftohtml -xml` gives no width or one far too small for their letters: rotated text, a few
  * upright characters and the names of glyphs. The layout reader leaves them out. As there, a text is trimmed, its spaces
- * at the ends are only noted, and a blank one is no fragment.
+ * at the ends are only noted, and a blank one is no fragment. The pages with such a fragment are the ones that a corpus
+ * records the word boxes of: the layout reader asks for some of them, never for another one.
+ *
+ * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 final class NarrowFragments
 {
@@ -19,6 +22,8 @@ final class NarrowFragments
 
     /**
      * @return list<PageFragments> every page in the order of the document, also one without such a fragment
+     *
+     * @throws \RuntimeException when the XML cannot be read
      */
     public static function readPages(string $layoutXml): array
     {

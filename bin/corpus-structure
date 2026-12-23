@@ -41,6 +41,9 @@ declare(strict_types=1);
  * As in PdfConverter, the vector regions of the recorded drawings are added after the scan pages are taken out, and only
  * when the layout left holds enough text; otherwise the drawings are not read.
  *
+ * The word boxes of the pages with rotated text are the recorded ones (`words-<page>.xhtml`, see `fetch`), for a state
+ * whose layout reader asks for them; a page without a recording is read without them.
+ *
  * The snapshot shows the path PdfConverter takes (chosen once, by WordMeasure): the document of the layout, else the
  * reflowed plain text of pdftotext (when the layout, also once its scan pages are out, holds too little text or cannot
  * be structured; no `<id>.tables.json` then), else a line `FAILED: ...` (the converter refuses the document). Without
@@ -61,6 +64,7 @@ use PdfReader\Corpus\ColumnJsonFormatter;
 use PdfReader\Corpus\CorpusStore;
 use PdfReader\Corpus\FramesJsonFormatter;
 use PdfReader\Corpus\PagesJsonFormatter;
+use PdfReader\Corpus\RecordedWordBoxes;
 use PdfReader\Corpus\StateWords;
 use PdfReader\Corpus\TableJsonFormatter;
 use PdfReader\Corpus\WordMeasure;
@@ -113,6 +117,7 @@ spl_autoload_register(static function (string $class) use ($libraryRoot): void {
 });
 
 require __DIR__ . '/../src/Corpus/CorpusStore.php';
+require __DIR__ . '/../src/Corpus/RecordedWordBoxes.php';
 require __DIR__ . '/../src/Corpus/BlockLineFormatter.php';
 require __DIR__ . '/../src/Corpus/TableJsonFormatter.php';
 require __DIR__ . '/../src/Corpus/ColumnJsonFormatter.php';
@@ -194,8 +199,9 @@ foreach ($store->recordedIds() as $id) {
         $standardProfile = Profile::standard();
         $profile = $projectProfile ?? $standardProfile;
         $layoutXml = (string) file_get_contents($store->layoutPath($id));
+        $recordedWordBoxes = RecordedWordBoxes::isUnderstoodByTheLayoutReader() ? [(new RecordedWordBoxes($store, $id))->read(...)] : [];
         // A git state that does not read rules ignores the second argument.
-        $layout = (new PopplerXmlLayoutReader())->read($layoutXml, static fn(array $pageIndexes): array|string => readRecordedRules($store, $id, $pageIndexes));
+        $layout = (new PopplerXmlLayoutReader())->read($layoutXml, static fn(array $pageIndexes): array|string => readRecordedRules($store, $id, $pageIndexes), ...$recordedWordBoxes);
         $images = is_file($store->imagesPath($id)) ? (new PdfImageListReader())->read((string) file_get_contents($store->imagesPath($id))) : [];
         // As in PdfConverter: the scan pages are emptied first, then the vector regions are added to what is left.
         [$layoutWithoutTheScanPages, $scanPages] = withoutTheScanPages($store, $id, $layout->withImages($images));
@@ -456,6 +462,10 @@ function measurePages(object $layout, object $profile): ?string
  * The frame measure of a document: for every page the text frame measured on the page itself (null for a page with little
  * body text) in per mille of the page height and whether a row of text stands in the header zone, in the footer zone and in a footnote area. Null when the layout has no
  * text frames (the state has none).
+ *
+ * The rows are those of readFragments(), which reads without word boxes. So an upright character without a width, such as
+ * the stroke of a "not equal" sign in de-skript-ulm, stands in the layout and in its frames but in no row here; the
+ * columns (measureColumns) are measured without it, too.
  */
 /** An error in the measure of the frames costs the frames of the document, not the document (as for the columns). */
 function measureFrames(object $layout, string $layoutXml): ?string

@@ -29,4 +29,13 @@ interface PdfRecorder
      * @throws TextExtractionFailedException when pdftotext fails
      */
     public function recordText(string $id): void;
+
+    /**
+     * Writes the word boxes of pdftotext for every page of the recorded layout with a text that is far too narrow for its
+     * letters: the pages that the layout reader may ask for.
+     *
+     * @throws TextExtractionFailedException when pdftotext fails for a page; the other pages are recorded all the same
+     * @throws \RuntimeException when the recorded layout cannot be read
+     */
+    public function recordWordBoxes(string $id): void;
 }

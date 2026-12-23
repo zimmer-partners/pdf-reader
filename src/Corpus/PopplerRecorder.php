@@ -14,7 +14,8 @@ use PdfReader\Poppler\ProcessRunner;
  * the library uses. The layout is written last: a document counts as recorded when it is there. Every git state reads these
  * files with its own readers, so a change of a reader is part of what the comparison shows. A failing pdftotext does not
  * fail the recording: the text is left out and `meta.json` names the failure (`textFailed`), since the text only serves
- * the word measure.
+ * the word measure. The word boxes of the pages with rotated text (`pdftotext -bbox-layout`) are recorded in a step of
+ * their own, because the layout says which pages have some.
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
@@ -57,6 +58,8 @@ final class PopplerRecorder implements PdfRecorder
         $directory = $this->store->recordingDirectory($id);
         $this->store->makeDirectory($directory);
         @unlink($this->store->layoutPath($id));
+        // They belong to the old layout; the new meta file no longer names them, so `fetch` records them anew.
+        $this->removeWordBoxes($id);
 
         $pages = $this->pageCount($pdf);
 
@@ -123,6 +126,35 @@ final class PopplerRecorder implements PdfRecorder
     }
 
     /**
+     * Writes one file per page that needs word boxes and notes in the `meta.json` that this was done (`wordBoxes`), so
+     * `fetch` does it once. A page that pdftotext fails for gets no file and is named there (`wordBoxesFailed`).
+     */
+    public function recordWordBoxes(string $id): void
+    {
+        $this->assertTheProgramsAreInstalled();
+        $this->removeWordBoxes($id);
+        $failures = [];
+
+        foreach (NarrowFragments::readPages((string) file_get_contents($this->store->layoutPath($id))) as $pageIndex => $page) {
+            if ($page->fragments === []) {
+                continue;
+            }
+
+            try {
+                $this->writeWordBoxes($id, $pageIndex + 1);
+            } catch (TextExtractionFailedException $error) {
+                $failures[] = sprintf('page %d: %s', $pageIndex + 1, $error->getMessage());
+            }
+        }
+
+        $this->changeMeta($id, ['wordBoxes' => true, 'wordBoxesFailed' => $failures === [] ? null : $failures]);
+
+        if ($failures !== []) {
+            throw new TextExtractionFailedException('no word boxes of ' . implode(', ', $failures));
+        }
+    }
+
+    /**
      * The version of the poppler programs, from `pdftohtml -v` (which writes it to the error output), e.g. "26.10.0".
      */
     public static function popplerVersion(): string
@@ -168,6 +200,29 @@ final class PopplerRecorder implements PdfRecorder
     {
         $text = $this->runner->run(['pdftotext', '-enc', 'UTF-8', $this->store->pdfPath($id), '-'], '', $this->limits->pdftotextTimeoutSeconds, $this->limits->pdftotextMaxOutputBytes);
         $this->store->writeFile($this->store->textPath($id), $text);
+    }
+
+    /**
+     * @param int $page counted from 1
+     *
+     * @throws TextExtractionFailedException when pdftotext fails
+     */
+    private function writeWordBoxes(string $id, int $page): void
+    {
+        $xhtml = $this->runner->run(
+            ['pdftotext', '-bbox-layout', '-enc', 'UTF-8', '-f', (string) $page, '-l', (string) $page, $this->store->pdfPath($id), '-'],
+            '',
+            $this->limits->pdftotextTimeoutSeconds,
+            $this->limits->pdftotextMaxOutputBytes,
+        );
+        $this->store->writeFile($this->store->wordBoxesPath($id, $page), $xhtml);
+    }
+
+    private function removeWordBoxes(string $id): void
+    {
+        foreach ($this->store->wordBoxesPages($id) as $file) {
+            @unlink($file);
+        }
     }
 
     /**

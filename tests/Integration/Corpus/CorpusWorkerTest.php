@@ -102,6 +102,24 @@ final class CorpusWorkerTest extends TestCase
         self::assertSame(0, $status, implode("\n", $output));
     }
 
+    public function testReadsThePagesWithTheirRecordedWordBoxes(): void
+    {
+        $store = new CorpusStore($this->root . '/store');
+        $fixture = self::FIXTURES . '/word-boxes/de-skript-ulm-page-7';
+
+        foreach (['without', 'with'] as $id) {
+            $store->writeFile($store->layoutPath($id), (string) file_get_contents($fixture . '.xml'));
+        }
+
+        $store->writeFile($store->wordBoxesPath('with', 1), (string) file_get_contents($fixture . '.bbox.xhtml'));
+
+        $this->runWorker($this->root . '/store', $this->root . '/out');
+
+        // The stroke of the "not equal" sign, which poppler writes as "6", has no width: only the word boxes show it upright.
+        self::assertStringNotContainsString('6=', str_replace(' ', '', (string) file_get_contents($this->root . '/out/without.txt')));
+        self::assertStringContainsString('6=', str_replace(' ', '', (string) file_get_contents($this->root . '/out/with.txt')));
+    }
+
     private function pageFixture(string $name): string
     {
         return (string) file_get_contents(self::FIXTURES . '/layout/pages/' . $name . '.xml');

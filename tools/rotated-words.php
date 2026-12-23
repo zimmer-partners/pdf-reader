@@ -4,8 +4,8 @@
 declare(strict_types=1);
 
 /**
- * The proof of the rotated words on a corpus: for every recorded document it asks pdftotext for the word boxes of each
- * page that holds a far too narrow fragment, matches both (RotatedTextMatcher) and prints numbers per page and in all.
+ * The proof of the rotated words on a corpus: for every recorded document it takes the word boxes of each page that holds
+ * a far too narrow fragment, the recorded ones or else those that pdftotext writes now, matches both (RotatedTextMatcher) and prints numbers per page and in all.
  * No text of a document is printed, so it can run on private documents.
  *
  *   php tools/rotated-words.php <store> [--document ID]
@@ -26,8 +26,8 @@ declare(strict_types=1);
  */
 
 use PdfReader\Corpus\CorpusStore;
+use PdfReader\Corpus\NarrowFragments;
 use PdfReader\Layout\WordBoxReader;
-use PdfReader\Tools\NarrowFragments;
 use PdfReader\Tools\RotatedWordCount;
 
 require __DIR__ . '/../vendor/autoload.php';
@@ -57,7 +57,7 @@ foreach ($isForOneDocument ? [$arguments[2]] : $store->recordedIds() as $id) {
             continue;
         }
 
-        $boxes = new WordBoxReader()->readPages(readWordBoxes($store->pdfPath($id), $pageIndex + 1), $pageIndex)[$pageIndex] ?? null;
+        $boxes = new WordBoxReader()->readPages(readWordBoxes($store, $id, $pageIndex + 1), $pageIndex)[$pageIndex] ?? null;
 
         if ($boxes === null) {
             ++$pagesWithoutBoxes;
@@ -79,13 +79,19 @@ foreach ($isForOneDocument ? [$arguments[2]] : $store->recordedIds() as $id) {
 
 printf("store all %s\n%d pages without word boxes\n", $countOfTheStore->toText(), $pagesWithoutBoxes);
 
-function readWordBoxes(string $pdfFile, int $pageNumber): string
+function readWordBoxes(CorpusStore $store, string $id, int $pageNumber): string
 {
+    $recording = $store->wordBoxesPath($id, $pageNumber);
+
+    if (is_file($recording)) {
+        return (string) file_get_contents($recording);
+    }
+
     $page = (string) $pageNumber;
 
     try {
         return new \PdfReader\Poppler\ProcessRunner()->run(
-            ['pdftotext', '-bbox-layout', '-enc', 'UTF-8', '-f', $page, '-l', $page, $pdfFile, '-'],
+            ['pdftotext', '-bbox-layout', '-enc', 'UTF-8', '-f', $page, '-l', $page, $store->pdfPath($id), '-'],
             '',
             TIME_LIMIT_PER_PAGE_IN_SECONDS,
             MAX_OUTPUT_BYTES_PER_PAGE,
