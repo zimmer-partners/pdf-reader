@@ -25,14 +25,6 @@ use PdfReader\Structure\AmountText;
  */
 final class PopplerXmlLayoutReader
 {
-    /** Whitespace including the non-breaking space. */
-    private const WHITESPACE_CHARACTER = '[\s\x{00A0}]';
-
-    private const WHITESPACE_RUN = '/' . self::WHITESPACE_CHARACTER . '+/u';
-
-    /** Fragments closer than this and without a space between them are written together ("Studien" + "gang"). */
-    private const GLUE_GAP_PIXELS = 2.0;
-
     /** A footnote marker is lower than this share of the height that carries most characters of its row (8 beside 10 pixels is one). */
     private const MARKER_HEIGHT_SHARE = 0.85;
 
@@ -640,7 +632,7 @@ final class PopplerXmlLayoutReader
     private function readFragment(\DOMElement $element, array $fontSizes): ?TextFragment
     {
         $raw = $element->textContent;
-        $text = trim((string) preg_replace(self::WHITESPACE_RUN, ' ', $raw));
+        $text = trim((string) preg_replace(TextFragment::WHITE_SPACE_RUN, ' ', $raw));
 
         if ($text === '') {
             return null;
@@ -650,8 +642,8 @@ final class PopplerXmlLayoutReader
 
         return new TextFragment(
             $text,
-            preg_match('/^' . self::WHITESPACE_CHARACTER . '/u', $raw) === 1,
-            preg_match('/' . self::WHITESPACE_CHARACTER . '$/u', $raw) === 1,
+            preg_match('/^' . TextFragment::WHITE_SPACE_CHARACTER . '/u', $raw) === 1,
+            preg_match('/' . TextFragment::WHITE_SPACE_CHARACTER . '$/u', $raw) === 1,
             (float) $element->getAttribute('top'),
             $left,
             $left + (float) $element->getAttribute('width'),
@@ -690,7 +682,7 @@ final class PopplerXmlLayoutReader
             $piece = $isMarker ? $this->encodedMarkers($fragment->text) : $fragment->text;
 
             // A marker belongs to the word before it, even when pdftohtml leaves a gap.
-            if ($previous === null || (!$isMarker && ($fragment->isMarginReference || !$this->touch($previous, $fragment) || $this->liesBeyondABorder($previous, $fragment, $cells)))) {
+            if ($previous === null || (!$isMarker && ($fragment->isMarginReference || !$previous->isWrittenTogetherWith($fragment) || $this->liesBeyondABorder($previous, $fragment, $cells)))) {
                 $runs[] = ['text' => $piece, 'left' => $fragment->left, 'right' => $fragment->right, 'bold' => $fragment->bold, 'italic' => $fragment->italic, 'isMarginReference' => $fragment->isMarginReference, 'parts' => [new EmphasisPart($piece, $fragment->bold, $fragment->italic)], 'charactersBySize' => []];
             } else {
                 $last = array_key_last($runs);
@@ -859,7 +851,7 @@ final class PopplerXmlLayoutReader
     {
         $beside = array_filter($row, static fn(TextFragment $other): bool => $other !== $fragment
             && $other->left < $fragment->left
-            && $other->right >= $fragment->left - self::GLUE_GAP_PIXELS
+            && $other->right >= $fragment->left - TextFragment::GLUE_GAP_IN_PIXELS
             && $other->height > $fragment->height);
 
         if ($beside === []) {
@@ -915,13 +907,6 @@ final class PopplerXmlLayoutReader
         return $fragment->fontSize . '|' . ($fragment->bold ? 1 : 0);
     }
 
-    private function touch(TextFragment $previous, TextFragment $next): bool
-    {
-        return !$previous->spaceAfter
-            && !$next->spaceBefore
-            && $next->left - $previous->right < self::GLUE_GAP_PIXELS;
-    }
-
     /**
      * @return list<OutlineEntry>
      */
@@ -935,7 +920,7 @@ final class PopplerXmlLayoutReader
             }
 
             if ($child->nodeName === 'item' && $child->hasAttribute('page')) {
-                $title = trim((string) preg_replace(self::WHITESPACE_RUN, ' ', $child->textContent));
+                $title = trim((string) preg_replace(TextFragment::WHITE_SPACE_RUN, ' ', $child->textContent));
                 $entries[] = new OutlineEntry($title, (int) $child->getAttribute('page'), $depth);
             } elseif ($child->nodeName === 'outline') {
                 array_push($entries, ...$this->readOutline($child, $depth + 1));

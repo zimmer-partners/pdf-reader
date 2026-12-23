@@ -18,6 +18,15 @@ final readonly class TextFragment
      */
     private const float MIN_LETTER_WIDTH_IN_HEIGHTS = 0.08;
 
+    /** Fragments closer than this and without a space between them are written together ("Studien" + "gang"). */
+    public const float GLUE_GAP_IN_PIXELS = 2.0;
+
+    /** White space including the non-breaking space. */
+    public const string WHITE_SPACE_CHARACTER = '[\s\x{00A0}]';
+
+    /** What becomes a single space in the text of a fragment. */
+    public const string WHITE_SPACE_RUN = '/' . self::WHITE_SPACE_CHARACTER . '+/u';
+
     public function __construct(
         public string $text,
         public bool $spaceBefore,
@@ -64,6 +73,16 @@ final readonly class TextFragment
     public function isFarTooNarrow(): bool
     {
         return $this->hasNoWidth() || $this->right - $this->left < self::MIN_LETTER_WIDTH_IN_HEIGHTS * $this->height * mb_strlen($this->text);
+    }
+
+    /**
+     * Whether the reader writes the next fragment of the same row right behind this one, without a space.
+     */
+    public function isWrittenTogetherWith(self $next): bool
+    {
+        return !$this->spaceAfter
+            && !$next->spaceBefore
+            && $next->left - $this->right < self::GLUE_GAP_IN_PIXELS;
     }
 
     public function centerHeight(): float

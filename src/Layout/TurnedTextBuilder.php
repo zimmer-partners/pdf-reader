@@ -23,9 +23,6 @@ final class TurnedTextBuilder
 
     private const string SOFT_HYPHEN = "\u{00AD}";
 
-    /** Has to agree with the white space that PopplerXmlLayoutReader joins in the text of an upright fragment. */
-    private const string WHITE_SPACE_RUN = '/[\s\x{00A0}]+/u';
-
     /**
      * @param list<RotatedWord>  $rotatedWords     line by line in reading order
      * @param list<TextFragment> $uprightFragments the upright fragments of the sheet
@@ -163,7 +160,7 @@ final class TurnedTextBuilder
 
         foreach ($words as $word) {
             $textWithoutSoftHyphens = str_replace(self::SOFT_HYPHEN, '', $word->text);
-            $text = trim((string) preg_replace(self::WHITE_SPACE_RUN, ' ', $textWithoutSoftHyphens));
+            $text = trim((string) preg_replace(TextFragment::WHITE_SPACE_RUN, ' ', $textWithoutSoftHyphens));
 
             if ($text !== '') {
                 $readableWords[] = self::copyWord($word, $text, $word->style);
