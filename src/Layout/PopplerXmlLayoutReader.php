@@ -352,6 +352,8 @@ final class PopplerXmlLayoutReader
     /**
      * @param list<DrawnPage>                                   $drawnPages
      * @param (\Closure(non-empty-list<int>): WordBoxScan)|null $readWordBoxes
+     *
+     * @return WordBoxScan the answer for the asked pages only: a recorded one can hold more
      */
     private function readWordBoxesOf(array $drawnPages, ?\Closure $readWordBoxes): WordBoxScan
     {
@@ -361,7 +363,14 @@ final class PopplerXmlLayoutReader
 
         $pageIndexes = RotatedTextPages::find(array_map(static fn(DrawnPage $drawnPage): PageFragments => $drawnPage->page, $drawnPages));
 
-        return $pageIndexes === [] ? new WordBoxScan([], []) : $readWordBoxes($pageIndexes);
+        if ($pageIndexes === []) {
+            return new WordBoxScan([], []);
+        }
+
+        $answer = $readWordBoxes($pageIndexes);
+        $askedPages = array_flip($pageIndexes);
+
+        return new WordBoxScan(array_intersect_key($answer->boxesByPageIndex, $askedPages), array_intersect_key($answer->shortfallsByPageIndex, $askedPages));
     }
 
     /**

@@ -229,6 +229,15 @@ final class PopplerXmlLayoutReaderRotatedTextTest extends TestCase
         self::assertEquals([new RemovedText(2, 'Strasse', RemovalReason::Rotated), new RemovedText(4, 'Strasse', RemovalReason::Rotated)], $layout->removedTexts);
     }
 
+    public function testUsesNoAnswerForAPageItDidNotAskFor(): void
+    {
+        // The tab stands on three pages, so its pages are not asked for; a recorded answer can hold them all the same.
+        $contentsOfPages = [...array_fill(0, 3, self::SENTENCE . self::LABEL), self::SENTENCE . '<text top="600" left="400" width="0" height="12" font="0">Gasse</text>'];
+        $answer = new WordBoxScan([0 => $this->boxesOfTheLabel()], [1 => WordBoxShortfall::onEveryReading('not recorded')]);
+
+        self::assertEquals($this->reader->read($this->xml($contentsOfPages)), $this->reader->read($this->xml($contentsOfPages), null, static fn(): WordBoxScan => $answer));
+    }
+
     /**
      * @param list<string> $contentsOfPages
      */
