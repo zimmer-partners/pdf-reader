@@ -73,10 +73,12 @@ final class PopplerXmlLayoutReader
      *
      * @param (\Closure(non-empty-list<int>): (array<int, PageRules>|RulesShortfall))|null $readRules the rules by page index, or
      *                                                                                  why there are none (all or nothing)
+     * @param (\Closure(non-empty-list<int>): WordBoxScan)|null $readWordBoxes the word boxes of the pages with the given
+     *                                                                         indexes; accepted, but not used yet
      *
      * @throws TextExtractionFailedException when the XML cannot be read
      */
-    public function read(string $xml, ?\Closure $readRules = null): PdfLayout
+    public function read(string $xml, ?\Closure $readRules = null, ?\Closure $readWordBoxes = null): PdfLayout
     {
         [$fragmentPages, $outline, $removedTexts] = $this->readDocument($xml);
         $regionsOfPages = new ColumnAnalysis($this->conventions)->analyse($fragmentPages);

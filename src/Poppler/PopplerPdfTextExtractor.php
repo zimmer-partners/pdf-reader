@@ -11,15 +11,18 @@ use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\RulesShortfall;
 use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Layout\VectorRegionScan;
+use PdfReader\Layout\WordBoxReader;
+use PdfReader\Layout\WordBoxScan;
 use PdfReader\Profile\Conventions;
 
 /**
  * Reads PDFs with the poppler programs pdfinfo (page count), pdftotext (text), pdftohtml (layout), pdfimages (list of
  * the images) and pdftocairo (drawings of the pages, for the vector graphics), all installed on the host.
  *
- * The PDF reaches pdftotext through a pipe, so no file is written for the text. The other programs need a file, which
- * is created with mode 0600 in the system's temporary directory and removed again in every case. `pdfimages -list`
- * only lists the images and `pdftocairo -svg … -` writes the drawing to its standard output: no image file is written.
+ * The PDF reaches pdftotext through a pipe, so no file is written for the text. The other programs, and pdftotext when it
+ * writes the word boxes for the layout, need a file, which is created with mode 0600 in the system's temporary directory
+ * and removed again in every case. `pdfimages -list` only lists the images and `pdftocairo -svg … -` writes the drawing
+ * to its standard output: no image file is written.
  */
 final class PopplerPdfTextExtractor implements PdfTextExtractor
 {
@@ -126,7 +129,7 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
                 $collector ??= $this->rulesCollector($file, $budget);
 
                 return $collector->collect($pageIndexes);
-            });
+            }, fn(array $pageIndexes): WordBoxScan => $this->wordBoxCollector($file, $budget)->collect($pageIndexes));
         });
     }
 
@@ -139,6 +142,20 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
             TimeBudget::startingNow(self::RULED_LINES_BUDGET_SECONDS),
             $budget,
         );
+    }
+
+    private function wordBoxCollector(string $file, ?TimeBudget $budget): WordBoxCollector
+    {
+        return new WordBoxCollector(new WordBoxReader(), function (int $firstPage, int $lastPage) use ($file, $budget): string {
+            $budget?->ensureTimeLeftFor('the word boxes');
+
+            return $this->processRunner->run(
+                [$this->pdftotextProgram, '-bbox-layout', '-enc', 'UTF-8', '-f', (string) $firstPage, '-l', (string) $lastPage, $file, '-'],
+                '',
+                $this->limitWithin($budget, $this->timeoutSeconds),
+                $this->maxTextBytes,
+            );
+        });
     }
 
     private function drawPage(string $file, int $page, int $timeLimitSeconds): string

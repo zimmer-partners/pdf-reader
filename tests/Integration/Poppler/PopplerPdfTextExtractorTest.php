@@ -7,6 +7,8 @@ namespace PdfReader\Tests\Integration\Poppler;
 use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Layout\VectorRegion;
+use PdfReader\Layout\WordBoxScan;
+use PdfReader\Layout\WordBoxShortfall;
 use PdfReader\Profile\Conventions;
 use PdfReader\Poppler\PopplerLimits;
 use PdfReader\Poppler\PopplerPdfTextExtractor;
@@ -20,6 +22,8 @@ use PHPUnit\Framework\TestCase;
 final class PopplerPdfTextExtractorTest extends TestCase
 {
     private const MOTION_PDF = __DIR__ . '/../../fixtures/pdf/motion-23.5123.01.pdf';
+    /** One page with a side label that runs from the bottom up. */
+    private const SIDE_LABEL_PDF = __DIR__ . '/../../fixtures/pdf/w9-page-1.pdf';
     /** Two pages without text: four boxes joined by lines on page 1, three thin rules on page 2. */
     private const VECTOR_BOXES_PDF = __DIR__ . '/../../fixtures/pdf/vector-boxes.pdf';
 
@@ -220,6 +224,36 @@ final class PopplerPdfTextExtractorTest extends TestCase
         self::assertSame([], $extractor->extractImages($this->motionPdf(), $budget));
     }
 
+    public function testReadsTheWordBoxesOfAPageWithASideLabel(): void
+    {
+        $scan = $this->readWordBoxesOfTheSideLabelPage(new PopplerPdfTextExtractor(), TimeBudget::startingNow(45));
+
+        self::assertSame([], $scan->shortfallsByPageIndex);
+        self::assertSame([0], array_keys($scan->boxesByPageIndex));
+        $texts = array_map(
+            static fn($line): string => implode(' ', array_map(static fn($word): string => $word->text, $line->words)),
+            $scan->boxesByPageIndex[0]->lines,
+        );
+        self::assertContains('See Specific Instructions on page 3.', $texts);
+    }
+
+    public function testAUsedUpBudgetIsAShortfallOfTheWordBoxesWithoutACall(): void
+    {
+        $scan = $this->readWordBoxesOfTheSideLabelPage(new PopplerPdfTextExtractor(), TimeBudget::startingNow(45, $this->clockThatJumps(45.0)));
+
+        self::assertEquals(
+            [0 => WordBoxShortfall::ofThisReading('The time budget of 45 seconds for the conversion is used up before the word boxes')],
+            $scan->shortfallsByPageIndex,
+        );
+    }
+
+    public function testWordBoxesOverTheLimitOfTheTextAreAShortfallOnEveryReading(): void
+    {
+        $scan = $this->readWordBoxesOfTheSideLabelPage(new PopplerPdfTextExtractor(maxTextBytes: 1_000), null);
+
+        self::assertEquals([0 => WordBoxShortfall::onEveryReading('pdftotext wrote more than 1000 bytes')], $scan->shortfallsByPageIndex);
+    }
+
     public function testFindsTheGraphicOfADrawnPage(): void
     {
         $scan = (new PopplerPdfTextExtractor())->extractVectorRegions($this->vectorBoxesPdf(), 2, TimeBudget::startingNow(30));
@@ -325,6 +359,14 @@ final class PopplerPdfTextExtractorTest extends TestCase
         $this->expectExceptionMessage('timed out after 0 seconds');
 
         (new PopplerPdfTextExtractor())->{$step}($this->motionPdf(), $usedUpBudget);
+    }
+
+    /**
+     * The collector as extractLayout() hands it to the layout reader; the layout itself does not show the word boxes.
+     */
+    private function readWordBoxesOfTheSideLabelPage(PopplerPdfTextExtractor $extractor, ?TimeBudget $budget): WordBoxScan
+    {
+        return (new \ReflectionMethod($extractor, 'wordBoxCollector'))->invoke($extractor, self::SIDE_LABEL_PDF, $budget)->collect([0]);
     }
 
     /**
