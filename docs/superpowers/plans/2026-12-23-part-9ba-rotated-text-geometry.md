@@ -155,25 +155,29 @@ The decision about a fragment without width moves behind the parsing of all page
 
 ### `9Ba.beta`, point 5: the gate (2026-12-23, poppler 26.10)
 
-`php tools/rotated-words.php <store>`, pages with a fragment without width:
+**The gate is reached: all 400 words of the private pages have a style, 95 % were required.** The first run reached 340 of 400 (85.0 %): `pdftohtml` joins the two lines at the head of each page (10 words) to one fragment with a width of 18 px for 89 characters, and a fragment with a width did not reach the matcher; the spec ("Decided during the build") now lets it in.
+
+`php tools/rotated-words.php <store>`, pages with a fragment that is far too narrow for its letters:
 
 | | library | general | bs-docs | private (`gav-personalverleih` pp. 30 to 35) |
 | --- | --: | --: | --: | --: |
-| fragments without width | 2760 | 580 | 451 | 427 |
-| rotated words (all with a direction) | 2158 | 1237 | 104 | 400 |
+| far too narrow fragments | 2760 | 583 | 451 | 436 |
+| of them with a width, several rotated lines joined to one | 0 | 0 | 0 | 6 |
+| rotated words (all with a direction) | 2158 | 1237 | 102 | 400 |
 | of them made of a fragment (lost by `pdftotext`) | 3 | 0 | 0 | 0 |
-| with a style | 2158 (100 %) | 1237 (100 %) | 102 (98.1 %) | **340 (85.0 %)** |
-| style of a fragment that starts in the word | 2053 | 507 | 102 | 265 |
-| style of a fragment before it in the line | 102 | 730 | 0 | 75 |
+| with a style | 2158 (100 %) | 1237 (100 %) | 102 (100 %) | **400 (100 %)** |
+| style of a fragment that starts in the word | 2053 | 507 | 102 | 277 |
+| style of a fragment before it in the line | 102 | 730 | 0 | 123 |
 | style of the nearest fragment of the line | 0 | 0 | 0 | 0 |
-| no style (no fragment in the line) | 0 | 0 | 2 | 60 |
-| words of the first two rows of styles whose text agrees with the fragment | 2155 | 1237 | 102 | 340 |
-| lines turned left / right | 1926 / 64 | 484 / 0 | 92 / 2 | 196 / 0 |
-| fragments upright / outside / unplaced | 72 / 1 / 0 | 31 / 0 / 0 | 2 / 0 / 0 | 0 / 131 / 0 |
+| no style (no fragment in the line) | 0 | 0 | 0 | 0 |
+| words of the first two rows of styles whose text agrees with the fragment | 2155 | 1237 | 102 | 400 |
+| lines turned left / right | 1926 / 64 | 484 / 0 | 91 / 2 | 196 / 0 |
+| `against`: base line on the other side | 0 | 0 | 0 | 0 |
+| `missed`: words above each other in a line that is not rotated | 0 | 2 | 2 | 0 |
+| `tall`: a tall line of one word that is not rotated | 0 | 0 | 0 | 0 |
+| fragments upright / outside / unplaced / squeezed | 72 / 1 / 0 / 0 | 31 / 0 / 0 / 3 | 2 / 0 / 0 / 0 | 0 / 134 / 0 / 0 |
 
-**The gate is not reached: 340 of 400 words (85.0 %) have a style, 95 % are required.** Per page 72 of 82, 62 of 72, 50 of 60, 53 of 63, 50 of 60, 53 of 63. All 60 words without a style stand in the same two lines at the head of each page (7 and 3 words). `pdftohtml` delivers both lines as one fragment of 89 characters **with a width**: 18 px at a height of 18 px, the way from the base line of the first line to that of the second. The spec says that a fragment with a width is never rotated, so it does not reach the matcher. Its share width / (height × letters) is 0.011, below every glyph name (0.035 to 0.056), so the rule of `9Ba.gamma` would remove it as squeezed text, rightly, and hide a real loss. This is the stop condition of `9Ba.gamma` point 1.
+Words with a style per private page: 82, 72, 60, 63, 60, 63, all of them. The words counted as `missed` are rightly not rotated: a piece of a large brace with the full stop behind it (`de-skript-ulm` p49) and two words of a street name set at a slant of about 60 degrees (`26.0939.01` p17), which the first run took for turned. The three squeezed fragments are the names of glyphs on `awesome-coverletter` p1.
 
-A rule that would reach 400 of 400: a fragment with a width whose share is below the bound of `9Ba.gamma` and that starts in a line of several words that runs up or down is rotated, and styles every line of that direction whose base line lies between its left and its right edge. Of all fragments with a width that today's rule flags in the four stores it takes only these six (three more of the kind lie outside the page); the glyph names lie on upright words. Without its second half, 382 of 400 (95.5 %) have a style.
-
-Seen beside the rendered pages (`pdftocairo`): directions and bold or italic are right on `w9` p1, `zp-lebenslauf` p3, `bl-afp` pp. 34, 137, `newsletter-nhcf` p6, `26.1326.01` p11 and `26.0939.01` p17, with one false line: two words of a street name set at a slant of about 60 degrees on the map of `26.0939.01` p17 count as turned left, without a style (the 2 words above). The turned "5" at the left edge of `bl-afp` p405 (as on the 32 landscape pages 405 to 436) is not visible on the rendered page.
+Seen beside the rendered pages (`pdftocairo`) after the first run: directions and bold or italic are right on `w9` p1, `zp-lebenslauf` p3, `bl-afp` pp. 34, 137, `newsletter-nhcf` p6, `26.1326.01` p11 and `26.0939.01` p17; the rotated lines of the three public stores are the same since, but for the slanted street name. The turned "5" at the left edge of `bl-afp` p405 (as on the 32 landscape pages 405 to 436) is not visible on the rendered page.
 
