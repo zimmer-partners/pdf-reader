@@ -31,10 +31,14 @@ final readonly class PdfLayout
      *                                                              in reading order; the lines of the pages do not hold them
      * @param array<int, WordBoxShortfall> $wordBoxShortfalls why the word boxes of a page with rotated text are missing, by
      *                                                        page index
+     * @param array<int, PageTurn> $pageTurns how the pages whose text is set sideways on their sheet were turned upright,
+     *                                        by page index; the page has its turned size already
+     * @param array<int, string>   $pagesNotTurned why a page whose text is set sideways was not turned, by page index
      *
      * @internal the parameters and the properties $pageNumberingScheme, $textFrames, $columnRegions,
-     *           $ruledLinesShortfall, $removedTexts, $emptiedPageIndexes, $rotatedWords and $wordBoxShortfalls expose
-     *           @internal types or meanings: they are not covered by semantic versioning
+     *           $ruledLinesShortfall, $removedTexts, $emptiedPageIndexes, $rotatedWords, $wordBoxShortfalls,
+     *           $pageTurns and $pagesNotTurned expose @internal types or meanings: they are not covered by semantic
+     *           versioning
      */
     public function __construct(
         public array $pages,
@@ -49,6 +53,8 @@ final readonly class PdfLayout
         public array $emptiedPageIndexes = [],
         public array $rotatedWords = [],
         public array $wordBoxShortfalls = [],
+        public array $pageTurns = [],
+        public array $pagesNotTurned = [],
     ) {}
 
     /**
@@ -56,34 +62,41 @@ final readonly class PdfLayout
      */
     public function withImages(array $images): self
     {
-        return new self($this->pages, $this->outline, $images, $this->vectorRegions, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->ruledLinesShortfall, $this->removedTexts, $this->emptiedPageIndexes, $this->rotatedWords, $this->wordBoxShortfalls);
+        return new self($this->pages, $this->outline, $images, $this->vectorRegions, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->ruledLinesShortfall, $this->removedTexts, $this->emptiedPageIndexes, $this->rotatedWords, $this->wordBoxShortfalls, $this->pageTurns, $this->pagesNotTurned);
     }
 
     /**
      * Keeps the regions that lie on a page of the layout drawn at the same scale as its text: positions of a drawing
      * and of the text can only be compared when the page heights agree (within 2 %).
+     * A drawing shows the sheet as it is, so the regions of a turned page are turned like its text first.
      *
-     * @param list<VectorRegion> $vectorRegions
+     * @param list<VectorRegion> $vectorRegions in the positions of the sheet
      */
     public function withVectorRegions(array $vectorRegions): self
     {
-        $matching = array_values(array_filter($vectorRegions, function (VectorRegion $region): bool {
+        $regionsOnThePages = array_map(function (VectorRegion $region): VectorRegion {
+            $turn = $this->pageTurns[$region->pageIndex] ?? null;
+
+            return $turn === null ? $region : $turn->turnRegion($region);
+        }, $vectorRegions);
+        $matching = array_values(array_filter($regionsOnThePages, function (VectorRegion $region): bool {
             $page = $this->pages[$region->pageIndex] ?? null;
 
             return $page !== null && $page->height > 0.0
                 && abs($region->pageHeight - $page->height) <= PageRules::MAX_SHARE_OF_HEIGHT_DIFFERENCE_TO_THE_TEXT * $page->height;
         }));
 
-        return new self($this->pages, $this->outline, $this->images, $matching, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->ruledLinesShortfall, $this->removedTexts, $this->emptiedPageIndexes, $this->rotatedWords, $this->wordBoxShortfalls);
+        return new self($this->pages, $this->outline, $this->images, $matching, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->ruledLinesShortfall, $this->removedTexts, $this->emptiedPageIndexes, $this->rotatedWords, $this->wordBoxShortfalls, $this->pageTurns, $this->pagesNotTurned);
     }
 
     /**
      * The same layout with nothing on the given pages: no lines, no images, no column regions, no rotated words, no word
      * box shortfall and no entries of the list of removed text there. The pages themselves stay (with their size), so page
      * indexes do not move. Used for scan pages, whose text comes from pdftotext instead; the image of a scan page is the
-     * page itself, so it gives no hint. Vector regions, outline, page numbering scheme, text frames and the rules
-     * shortfall stay. The pages are named in $emptiedPageIndexes, so that the structure stages know that text stood there
-     * (a paragraph does not go on over them).
+     * page itself, so it gives no hint. Vector regions, outline, page numbering scheme, text frames, the rules
+     * shortfall and the turns of the pages (done or failed) stay: an emptied page keeps its turned size, so regions added
+     * later are still turned. The pages are named in $emptiedPageIndexes, so that the structure stages know that text
+     * stood there (a paragraph does not go on over them).
      *
      * The vector regions of an emptied page stay on purpose, so a graphic hint beside the scan text is possible in
      * principle. The measure of the four corpora (2026-12-21) found none: vector regions on scan pages stand only in
@@ -118,6 +131,6 @@ final readonly class PdfLayout
         $emptiedPageIndexes = array_values(array_unique([...$this->emptiedPageIndexes, ...array_map(static fn(int $pdfPage): int => $pdfPage - 1, $pdfPages)]));
         sort($emptiedPageIndexes);
 
-        return new self($pages, $this->outline, $images, $this->vectorRegions, $this->pageNumberingScheme, $this->textFrames, $columnRegions, $this->ruledLinesShortfall, $removedTexts, $emptiedPageIndexes, $rotatedWords, $wordBoxShortfalls);
+        return new self($pages, $this->outline, $images, $this->vectorRegions, $this->pageNumberingScheme, $this->textFrames, $columnRegions, $this->ruledLinesShortfall, $removedTexts, $emptiedPageIndexes, $rotatedWords, $wordBoxShortfalls, $this->pageTurns, $this->pagesNotTurned);
     }
 }

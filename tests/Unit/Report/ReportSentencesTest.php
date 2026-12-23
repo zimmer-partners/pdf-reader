@@ -87,6 +87,22 @@ final class ReportSentencesTest extends TestCase
         );
     }
 
+    public function testNamesThePageThatCouldNotBeTurned(): void
+    {
+        self::assertSame(
+            'The text is set sideways and could not be turned, so it is missing on page 30 (unexpected LogicException)',
+            ReportSentences::sentenceOfThePagesNotTurned([29 => 'unexpected LogicException']),
+        );
+    }
+
+    public function testNamesThePagesThatCouldNotBeTurnedPerReason(): void
+    {
+        self::assertSame(
+            'The text is set sideways and could not be turned, so it is missing on page 30 (unexpected LogicException); pages 31 and 32 (unexpected TypeError)',
+            ReportSentences::sentenceOfThePagesNotTurned([29 => 'unexpected LogicException', 30 => 'unexpected TypeError', 31 => 'unexpected TypeError']),
+        );
+    }
+
     private static function checked(ReadingReport $report): WordCheckOutcome
     {
         self::assertNotNull($report->wordCheck);

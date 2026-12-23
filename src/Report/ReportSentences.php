@@ -11,7 +11,8 @@ use PdfReader\Layout\WordBoxShortfall;
  * that got the plain text, the words that are missing, a check that failed and a check skipped for want of memory.
  * The other fallbacks and the plain text that could not be read are reported by the conversion itself, so they get no
  * second sentence here; nor does intl missing (it would repeat on every document) or no time left.
- * The sentence of the missing word boxes is no part of a reading report: the conversion asks for it on its own.
+ * The sentences of the missing word boxes and of the pages not turned are no part of a reading report: the conversion
+ * asks for them on its own.
  *
  * Pages are written as ranges: "Page 9", "Pages 9 and 10", "Pages 9, 11 and 18 to 20" (a run of three or more pages
  * is a range).
@@ -64,17 +65,19 @@ final class ReportSentences
      */
     public static function sentenceOfTheMissingWordBoxes(array $shortfalls): string
     {
-        $pdfPagesByReason = [];
-        foreach ($shortfalls as $pageIndex => $shortfall) {
-            $pdfPagesByReason[$shortfall->reason][] = $pageIndex + 1;
-        }
+        $reasonsByPageIndex = array_map(static fn(WordBoxShortfall $shortfall): string => $shortfall->reason, $shortfalls);
 
-        $parts = [];
-        foreach ($pdfPagesByReason as $reason => $pdfPages) {
-            $parts[] = sprintf('%s (%s)', lcfirst(self::pagesAsRanges($pdfPages)), $reason);
-        }
+        return 'The word boxes are missing and the place of rotated text is not known on ' . self::pagesPerReason($reasonsByPageIndex);
+    }
 
-        return 'The word boxes are missing and the place of rotated text is not known on ' . implode('; ', $parts);
+    /**
+     * The pages are named per reason, as in the sentence of the missing word boxes.
+     *
+     * @param non-empty-array<int, string> $reasonsByPageIndex by page index from 0
+     */
+    public static function sentenceOfThePagesNotTurned(array $reasonsByPageIndex): string
+    {
+        return 'The text is set sideways and could not be turned, so it is missing on ' . self::pagesPerReason($reasonsByPageIndex);
     }
 
     /**
@@ -92,6 +95,26 @@ final class ReportSentences
         $isOnePage = count($pages) === 1;
 
         return ($isOnePage ? 'Page ' : 'Pages ') . $listed;
+    }
+
+    /**
+     * "pages 1 and 8 (reason); pages 2 to 5 (other reason)".
+     *
+     * @param non-empty-array<int, string> $reasonsByPageIndex by page index from 0
+     */
+    private static function pagesPerReason(array $reasonsByPageIndex): string
+    {
+        $pdfPagesByReason = [];
+        foreach ($reasonsByPageIndex as $pageIndex => $reason) {
+            $pdfPagesByReason[$reason][] = $pageIndex + 1;
+        }
+
+        $parts = [];
+        foreach ($pdfPagesByReason as $reason => $pdfPages) {
+            $parts[] = sprintf('%s (%s)', lcfirst(self::pagesAsRanges($pdfPages)), $reason);
+        }
+
+        return implode('; ', $parts);
     }
 
     /**

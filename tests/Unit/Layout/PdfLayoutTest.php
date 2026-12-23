@@ -10,6 +10,7 @@ use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutPage;
 use PdfReader\Layout\OutlineEntry;
 use PdfReader\Layout\PageNumberingScheme;
+use PdfReader\Layout\PageTurn;
 use PdfReader\Layout\PdfImage;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\Region;
@@ -215,11 +216,61 @@ final class PdfLayoutTest extends TestCase
         self::assertSame([1 => $original->wordBoxShortfalls[1]], $layout->wordBoxShortfalls);
     }
 
+    public function testKeepsTheTurnsOfThePagesThroughImagesAndVectorRegions(): void
+    {
+        $original = self::layoutOfTwoPages();
+        $layout = $original->withImages([])->withVectorRegions([]);
+
+        self::assertCount(1, $layout->pageTurns);
+        self::assertSame($original->pageTurns, $layout->pageTurns);
+        self::assertSame([1 => 'unexpected LogicException'], $layout->pagesNotTurned);
+    }
+
+    public function testKeepsTheTurnsOfThePagesWhoseContentIsTakenOut(): void
+    {
+        $original = self::layoutOfTwoPages();
+        $layout = $original->withoutTheContentOfPages([1, 2]);
+
+        self::assertSame($original->pageTurns, $layout->pageTurns);
+        self::assertSame([1 => 'unexpected LogicException'], $layout->pagesNotTurned);
+    }
+
+    public function testTurnsTheRegionsOfATurnedPage(): void
+    {
+        $regionOnTheSheet = new VectorRegion(0, top: 200.0, left: 50.0, bottom: 500.0, right: 150.0, pathCount: 20, pageHeight: 900.0);
+
+        $regions = self::layoutOfATurnedAndAnUprightPage()->withVectorRegions([$regionOnTheSheet])->vectorRegions;
+
+        self::assertEquals([new VectorRegion(0, top: 50.0, left: 400.0, bottom: 150.0, right: 700.0, pathCount: 20, pageHeight: 600.0)], $regions);
+    }
+
+    public function testLeavesOutRegionsOfATurnedPageDrawnAtAnotherScaleThanItsSheet(): void
+    {
+        $region = new VectorRegion(0, top: 200.0, left: 50.0, bottom: 500.0, right: 150.0, pathCount: 20, pageHeight: 990.0);
+
+        self::assertSame([], self::layoutOfATurnedAndAnUprightPage()->withVectorRegions([$region])->vectorRegions);
+    }
+
+    public function testDoesNotTurnTheRegionsOfAPageWithoutATurn(): void
+    {
+        $region = new VectorRegion(1, top: 200.0, left: 50.0, bottom: 500.0, right: 150.0, pathCount: 20, pageHeight: 900.0);
+
+        self::assertSame([$region], self::layoutOfATurnedAndAnUprightPage()->withVectorRegions([$region])->vectorRegions);
+    }
+
     public function testGivesTheSameLayoutForNoPages(): void
     {
         $layout = self::layoutOfTwoPages();
 
         self::assertSame($layout, $layout->withoutTheContentOfPages([]));
+    }
+
+    private static function layoutOfATurnedAndAnUprightPage(): PdfLayout
+    {
+        return new PdfLayout(
+            [new LayoutPage(600.0, [], 900.0), new LayoutPage(900.0, [], 600.0)],
+            pageTurns: [new PageTurn(TextDirection::QuarterTurnLeft, 600.0, 900.0)],
+        );
     }
 
     private static function layoutOfTwoPages(): PdfLayout
@@ -239,6 +290,8 @@ final class PdfLayoutTest extends TestCase
             removedTexts: [new RemovedText(1, 'Seite 1', RemovalReason::PageNumber), new RemovedText(2, 'Seite 2', RemovalReason::PageNumber)],
             rotatedWords: [[$rotatedWord('Kapitel')], [$rotatedWord('Anhang')]],
             wordBoxShortfalls: [$shortfall, $shortfall],
+            pageTurns: [new PageTurn(TextDirection::QuarterTurnLeft, 1262.0, 892.0)],
+            pagesNotTurned: [1 => 'unexpected LogicException'],
         );
     }
 }
