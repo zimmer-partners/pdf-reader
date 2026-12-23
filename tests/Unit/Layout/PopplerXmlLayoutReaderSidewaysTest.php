@@ -144,6 +144,21 @@ final class PopplerXmlLayoutReaderSidewaysTest extends TestCase
         self::assertEquals([new RemovedText(1, 'Omega', RemovalReason::OutsideThePage), new RemovedText(1, '7777.00', RemovalReason::OutsideThePage)], $layout->removedTexts);
     }
 
+    public function testWordsBeyondTheEdgeOfTheSheetStayOutOfTheTurnedPageToo(): void
+    {
+        $sheet = new MadeUpSidewaysSheet(
+            TextDirection::QuarterTurnLeft,
+            [...self::cells(), self::cell('Omega', 600.0, 640.0, 950.0), self::cell('7777.00', 300.0, 350.0, 965.0)],
+            self::ruledLines(),
+            [self::numberInTheCorner(TextDirection::QuarterTurnLeft, '31')],
+        );
+        $layout = $this->read([$sheet->drawnPage()], [0 => $sheet->wordBoxes()], [0 => $sheet->rules()]);
+
+        self::assertSame([['31'], ...self::ROWS_OF_THE_PAGE], self::textsOfRuns($layout));
+        self::assertEquals([new RemovedText(1, 'Omega', RemovalReason::OutsideThePage), new RemovedText(1, '7777.00', RemovalReason::OutsideThePage)], $layout->removedTexts);
+        self::assertSame([], $layout->rotatedWords);
+    }
+
     public function testKeepsAWordOfTheHeaderInTwoFragmentsAsOneWord(): void
     {
         $header = [
