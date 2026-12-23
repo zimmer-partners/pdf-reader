@@ -56,15 +56,52 @@ final class PageTurnTest extends TestCase
         self::assertSame($expected, self::turn($direction)->turnBox(100.0, 200.0, 130.0, 500.0));
     }
 
-    public function testABoxTurnedLeftAndThenRightIsTheBoxAgain(): void
+    /**
+     * @return iterable<string, array{TextDirection, TextDirection}>
+     */
+    public static function provideOppositeDirections(): iterable
     {
-        $left = self::turn(TextDirection::QuarterTurnLeft);
-        $right = new PageTurn(TextDirection::QuarterTurnRight, $left->pageWidth(), $left->pageHeight());
+        yield 'left, then right' => [TextDirection::QuarterTurnLeft, TextDirection::QuarterTurnRight];
+        yield 'right, then left' => [TextDirection::QuarterTurnRight, TextDirection::QuarterTurnLeft];
+    }
+
+    #[DataProvider('provideOppositeDirections')]
+    public function testABoxTurnedThereAndBackIsTheBoxAgain(TextDirection $there, TextDirection $back): void
+    {
+        $turn = self::turn($there);
+        $turnBack = new PageTurn($back, $turn->pageWidth(), $turn->pageHeight());
 
         self::assertSame(
             [100.0, 200.0, 130.0, 500.0],
-            $right->turnBox(...$left->turnBox(100.0, 200.0, 130.0, 500.0)),
+            $turnBack->turnBox(...$turn->turnBox(100.0, 200.0, 130.0, 500.0)),
         );
+    }
+
+    /**
+     * @return iterable<string, array{float}>
+     */
+    public static function provideLengthsThatAreNoSize(): iterable
+    {
+        yield 'zero' => [0.0];
+        yield 'negative' => [-1.0];
+        yield 'not a number' => [NAN];
+        yield 'infinite' => [INF];
+    }
+
+    #[DataProvider('provideLengthsThatAreNoSize')]
+    public function testRefusesASheetWithoutAWidth(float $width): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        new PageTurn(TextDirection::QuarterTurnLeft, $width, self::SHEET_HEIGHT);
+    }
+
+    #[DataProvider('provideLengthsThatAreNoSize')]
+    public function testRefusesASheetWithoutAHeight(float $height): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        new PageTurn(TextDirection::QuarterTurnLeft, self::SHEET_WIDTH, $height);
     }
 
     /**
@@ -127,8 +164,8 @@ final class PageTurnTest extends TestCase
     {
         $turn = self::turn($direction);
 
-        self::assertEqualsWithDelta($expected, $turn->turnRules(new PageRules($drawingHeight, []))->pageHeight, 0.001);
-        self::assertEqualsWithDelta($expected, $turn->turnRegion(self::region($drawingHeight))->pageHeight, 0.001);
+        self::assertSame($expected, $turn->turnRules(new PageRules($drawingHeight, []))->pageHeight);
+        self::assertSame($expected, $turn->turnRegion(self::region($drawingHeight))->pageHeight);
     }
 
     /**
@@ -149,7 +186,7 @@ final class PageTurnTest extends TestCase
     #[DataProvider('provideTurnedRegions')]
     public function testTurnsTheBoxOfARegionAndKeepsWhatItIs(TextDirection $direction, VectorRegion $expected): void
     {
-        self::assertEqualsWithDelta($expected, self::turn($direction)->turnRegion(self::region()), 0.001);
+        self::assertEquals($expected, self::turn($direction)->turnRegion(self::region()));
     }
 
     private static function turn(TextDirection $direction): PageTurn

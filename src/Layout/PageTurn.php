@@ -10,7 +10,7 @@ namespace PdfReader\Layout;
  * or of the turned page once they are turned.
  *
  * The direction is the one of the text on the sheet. TextDirection knows the two quarter turns only, so every direction
- * is a valid turn.
+ * is a valid turn. A sheet without a size is refused here, so that no turn fails later.
  *
  * @internal Helper of the layout reader, not part of the public API.
  */
@@ -20,7 +20,15 @@ final readonly class PageTurn
         public TextDirection $direction,
         public float $sheetWidth,
         public float $sheetHeight,
-    ) {}
+    ) {
+        if (!self::isASize($sheetWidth) || !self::isASize($sheetHeight)) {
+            throw new \InvalidArgumentException(sprintf(
+                'A sheet to turn has a finite width and height above 0, not %F x %F.',
+                $sheetWidth,
+                $sheetHeight,
+            ));
+        }
+    }
 
     public function pageWidth(): float
     {
@@ -91,5 +99,10 @@ final readonly class PageTurn
     private function turnedHeightOfDrawing(float $drawingHeight): float
     {
         return $drawingHeight * $this->sheetWidth / $this->sheetHeight;
+    }
+
+    private static function isASize(float $length): bool
+    {
+        return is_finite($length) && $length > 0.0;
     }
 }
