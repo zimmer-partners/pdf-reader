@@ -151,7 +151,7 @@ The decision about a fragment without width moves behind the parsing of all page
 
 ## Result
 
-(filled in by `9Ba.beta` point 5, `9Ba.gamma` point 1 and `9Ba.iota`)
+All tasks are built; the measures of the gate and of the bound stand first, the proof of `9Ba.iota` last.
 
 ### `9Ba.beta`, point 5: the gate (2026-12-23, poppler 26.10)
 
@@ -199,3 +199,36 @@ The fragments with a width that the rule before this step (0.15) took for rotate
 The bound is 0.08 (`TextFragment::isFarTooNarrow()`): the geometric middle of 0.056 and 0.119 is 0.082. The layout reader has no word boxes before `9Ba.zeta`, so it lists every far too narrow fragment as `rotated`; the reason `squeezed-text` exists and gets its texts there.
 
 The matcher calls a fragment with a width squeezed when its whole width lies in an upright word and the box of that word lies within the height of the fragment (1 px): on `awesome-coverletter` p1 the fragments reach from 107 to 127 px, their words from 114.8 to 126.7, and they stand at 587 to 598, 711 to 720 and 785 to 794 px in words from 586.9 to 688.0, 710.8 to 761.8 and 784.6 to 835.6. Everything else on the page stays unplaced. Counted again: 3 squeezed there; `gav-personalverleih` 400 of 400 words with a style, none squeezed.
+
+### `9Ba.iota`: the proof (2026-12-23, poppler 26.10, develop b9544d6 against 29c3459)
+
+**Documents.** `bin/corpus run develop HEAD`: library 0 of 8 changed, private 0 of 8, general 4 of 65, bs-docs 1 of 166. Every change was read, those of `bverfg` and `25.0711.01` beside the rendered page:
+
+| Document | What came in | Judgement |
+| --- | --- | --- |
+| `berkshire-2023` | three fraction slashes ("1⁄3" instead of "1 3") | right |
+| `bverfg` | the heading "I." of four pages, as a paragraph "I.I." | the text was lost before; doubled and no heading is the known fault of bold text drawn twice (part 10) |
+| `de-skript-ulm` | the stroke of the sign for not equal, as "6" ("x 6= 0" instead of "x = 0"), and ".." | the sentence no longer says the opposite; the font names the stroke "6" (part 10); on two lines of page-wide formulas the "6" stands apart from its "=" |
+| `un-ar` | 60 pieces in Arabic | out of scope |
+| `25.0711.01` | the full stop at the end of a sentence (p22) | right |
+
+One guardrail violation, `words un-ar` (16343 to 16349 with a reason or without), out of scope. `26.0939.01` keeps its document: the slanted pieces read now lie inside the map.
+
+**Words lost without a reason**: library 386 to 239, general 17944 to 17950 (`un-ar` +9, `arxiv-resnet` -2, `newsletter-nhcf` -1), bs-docs 594 to 557. The numbers over the bars of bs-budget and the labels of the network maps are listed as whole words now instead of pieces (bs-budget 158 to 21, 26.0939.01 102 to 73).
+
+**Reference of losses**: 37 of 86 pages right (34 before): library 10/21, general 19/39, bs-docs 8/14, private 0/12. The rows of the seven pages with labels cut into pieces were counted again on the rendered pages; `not-rotated` 5/6 (2/6 before), the one left (`de-skript-ulm` p36) loses "für" and "über" to loose accents (part 10). On p17 and p18 of `26.0939.01` only labels set at a slant are still in pieces. No glyph name stands in the text of `awesome-coverletter`.
+
+**Rotated words** (`tools/rotated-words.php`, recorded files): every one of the 3897 words has a style (library 2158, general 1237, bs-docs 102, private 400), no page without word boxes.
+
+**Time of the calls** (real `pdftotext`, median of three runs, beside the time of the whole layout reading with the drawn rules):
+
+| Document | Pages asked | Calls | Layout reading |
+| --- | --: | --: | --: |
+| `bl-afp-2027-2030` | 263 | 1.86 s | 21.4 s |
+| `bs-budget-2027` | 180 | 1.71 s | 19.2 s |
+| `us-b` | 175 | 0.58 s | 6.4 s |
+| `gav-personalverleih` | 6 | 0.02 s | 1.0 s |
+
+No shortfall. A budget of its own is not needed: the calls run within the budget of the conversion. Peak memory of the layout reading: `bl-afp` 83 MB, `bs-budget` 62 MB (with the PDF itself, 10 and 4 MB).
+
+**Unchanged figures**: tables 39/39 found, 36/39 shapes, 627/648 rows, 0 missing; cells 9/9 (235/235) and bs-docs 9/9 (448/448); columns 35/35; pages 53/53; frames 27/40. `composer check` (3562 tests) and `composer test:integration` (130 tests) are green.
