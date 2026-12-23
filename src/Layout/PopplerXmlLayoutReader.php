@@ -281,26 +281,14 @@ final class PopplerXmlLayoutReader
      */
     private function readDocument(string $xml): array
     {
-        $cleaned = $this->withoutInvalidCharacters($xml);
+        $document = PopplerXml::loadDocument($xml);
+        $root = $document?->documentElement;
 
-        if (trim($cleaned) === '') {
+        if ($document === null || $root === null || $root->nodeName !== 'pdf2xml') {
             throw new TextExtractionFailedException('pdftohtml did not produce readable XML');
         }
 
-        $document = new \DOMDocument();
-        $previousErrorHandling = libxml_use_internal_errors(true);
-        $loaded = $document->loadXML($cleaned, LIBXML_NONET);
-        libxml_clear_errors();
-        libxml_use_internal_errors($previousErrorHandling);
-
-        $root = $document->documentElement;
-
-        if (!$loaded || $root === null || $root->nodeName !== 'pdf2xml') {
-            throw new TextExtractionFailedException('pdftohtml did not produce readable XML');
-        }
-
-        // Real pdftohtml output only references pdf2xml.dtd; own entity definitions would allow expansion attacks.
-        if (trim((string) $document->doctype?->internalSubset) !== '') {
+        if (PopplerXml::hasOwnEntityDefinitions($document)) {
             throw new TextExtractionFailedException('pdftohtml produced XML with its own entity definitions');
         }
 
@@ -323,11 +311,6 @@ final class PopplerXmlLayoutReader
         }
 
         return [$pages, $outline, $removedTexts];
-    }
-
-    private function withoutInvalidCharacters(string $xml): string
-    {
-        return (string) preg_replace('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u', '', mb_scrub($xml));
     }
 
     /**
