@@ -9,7 +9,7 @@ Rules:
 - Every session adds the open points it leaves to this file before a `/clear`.
 - Plans, specs and handovers link to this file. They do not copy points from it.
 - Sources are files in `docs/session-notes/` and `docs/superpowers/specs/`, named without their folder. "report" means `2026-12-19-quality-review-report.md` (German), with the section number.
-- The content of each part of the plan (parts 9 to 20) is in report §7.1 and §10. This file lists only what must not be lost beside it: open questions to settle first, and faults that a source puts into that part.
+- The content of each part of the plan (parts 9 to 20) is in report §7.1 and §10; part 21 was added by the owner on 2026-12-23 and has only its section here. This file lists only what must not be lost beside it: open questions to settle first, and faults that a source puts into that part.
 - "(check whether still open)" marks a point that later work may have closed without saying so.
 
 ## Part 9: Nothing is lost
@@ -140,6 +140,18 @@ Content: report §7.1 row 19.
 Content: report §7.1 row 20.
 
 - Decide whether the measured kind of a page (text, table page, form, slide) may decide which stages run. The decision was put off to this part; nothing before it may depend on it. (source: report §7.2) decided 2026-12-20
+
+## Part 21: Header rows of tables
+
+Content: decided by the owner on 2026-12-23, no part of the quality review. The header rows of a table are recognised by a tinted area behind them and by a bold first row; the size of the type is no good evidence in general. Its turn is right after part 9 (it needs the fills of the page drawing that `9C` learns to read). Overview: `docs/quality-improvement-roadmap.md`.
+
+- Before the design: reference tables with their header rows marked by hand, chosen from the four corpora, and a measure of how many header rows of today are found by which sign (bold, smaller type, years), so that a sign can be weakened or dropped without losing headers. `bin/corpus tables` does not compare header flags today. (decided 2026-12-23)
+- The wage tables of `gav-personalverleih` pp. 30 to 35 (private sample, set sideways, read since `9Bb`): the two header rows are not marked. The header is regular, set larger than the body (18 and 15 against 14), has no years, and its second line holds amounts; the header cells stand on a tint. (source: `2026-12-23-part-9bb-sideways-pages-design.md`)
+- A header that is neither bold, smaller nor with years is not marked (zh p1). (source: step 5c-5 in `CLAUDE.md`)
+- A tint is not only a sign of a header: on the wage tables the column of labels and the label of the row of totals are tinted too, and finance tables tint rows of totals and groups. To measure: what sets the tint of a header apart (the first rows of the table, another tint than the body, across the columns of values). (source: `2026-12-23-part-9bb-sideways-pages-design.md`)
+- The fills of the page drawing are thrown away at reading today: `SvgDrawingReader` takes white and very light tints for the shading of cells and reads no drawing from them (`isBackgroundTint`). What `9C` decides about tinted panels and tinted table rows is the base of this part. (source: `2026-12-23-part-9bb-sideways-pages-design.md`)
+- The two readers of headers go by the same three signs and must change together: `TableHeader` (tables without a drawn grid) and `AmountGridHeaderLines` (ruled grids of amounts, "smaller than the body" among its signs). (source: `2026-12-23-part-9bb-sideways-pages-design.md`)
+- Markdown writes further header rows as body rows. (source: step 5c-5 in `CLAUDE.md`; check whether still open)
 
 ## Not assigned
 

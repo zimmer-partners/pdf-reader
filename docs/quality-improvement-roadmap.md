@@ -1,6 +1,6 @@
 # Roadmap der Qualitätsverbesserungen
 
-Alle Teile des Plans der Bibliothek. Stufe 1, die Tabellen-Roadmap (Teile 1 bis 7, `docs/superpowers/specs/2026-12-04-table-reading-roadmap-design.md`), ist mit Release 4.4.1 abgeschlossen; ihre Teile bringen keine Verbesserungen der Prüfung. Stufe 2 («Allgemeine Dokumente») sind die Teile 8 bis 20, die die von der Qualitätsprüfung vorgeschlagenen Verbesserungen umsetzen.
+Alle Teile des Plans der Bibliothek. Stufe 1, die Tabellen-Roadmap (Teile 1 bis 7, `docs/superpowers/specs/2026-12-04-table-reading-roadmap-design.md`), ist mit Release 4.4.1 abgeschlossen; ihre Teile bringen keine Verbesserungen der Prüfung. Stufe 2 («Allgemeine Dokumente») sind die Teile 8 bis 20, die die von der Qualitätsprüfung vorgeschlagenen Verbesserungen umsetzen, und Teil 21, den der Eigentümer am 2026-12-23 eingeplant hat.
 
 Quellen: der Bericht `docs/session-notes/2026-12-19-quality-review-report.md` (Deutsch) mit den Vorschlägen in §6, den Teilen in §7.1, den Entscheiden in §7.2 und den technischen Hinweisen pro Teil in §10. Was innerhalb eines Teils noch offen ist, steht in `docs/open-points.md`. Der Inhalt jedes Teils wird in seinem eigenen Brainstorming festgelegt.
 
@@ -30,10 +30,13 @@ Arbeitseinheiten ab Teil 9 heissen `<Teil><Schritt><Unterschritt>.<weitere Zergl
 | 18 | Seitenleisten und Spalten in Teilbereichen | 12 | 11, 13 | – | offen |
 | 19 | Hervorhebungen und Programmcode | 21, 15 | 15 | – | offen |
 | 20 | Seitenarten, Formulare, Folien, Sprachen | 18 | 11, 12 | – | offen |
+| 21 | Kopfzeilen von Tabellen | 22 | 9 | – | offen |
+
+Die Nummer eines Teils sagt nichts über die Reihenfolge; die gibt die Spalte «Setzt voraus». Teil 21 ist direkt nach Teil 9 an der Reihe, vor Teil 10: Er braucht die getönten Flächen der Seitenzeichnung, die Teil 9 (Schritt `9C`) lesen lernt, und die Tabellen der Rechtstexte haben Vorrang.
 
 ## Die Verbesserungen
 
-F1 bis F3 sind das Fundament (Bericht §6.1), 1 bis 21 die Einzelverbesserungen (Bericht §6.2). «Version» ist das Release, das die Verbesserung brachte, oder ihr erstes Stück, wo sie noch läuft.
+F1 bis F3 sind das Fundament (Bericht §6.1), 1 bis 21 die Einzelverbesserungen (Bericht §6.2), 22 kam später dazu. «Version» ist das Release, das die Verbesserung brachte, oder ihr erstes Stück, wo sie noch läuft.
 
 | Nr. | Verbesserung | Teil | Version | Stand |
 | --- | --- | --- | --- | --- |
@@ -61,11 +64,12 @@ F1 bis F3 sind das Fundament (Bericht §6.1), 1 bis 21 die Einzelverbesserungen 
 | 19 | Zwei Spalten mit Einzügen an der weissen Gasse trennen; Fussnoten pro Spalte | 13 | – | offen |
 | 20 | Fussnotenzeichen «(¹)» und «1)», erkannt über die Entsprechung von Zeichen und Note | 15 | – | offen |
 | 21 | Fett und kursiv im Fliesstext (in Tabellenzellen seit 4.0.0) | 19 | 4.0.0 | läuft |
+| 22 | Kopfzeilen von Tabellen an getönter Fläche und fetter erster Zeile erkennen statt an der Schriftgrösse (nicht aus der Prüfung; vom Eigentümer am 2026-12-23 eingeplant) | 21 | – | offen |
 
 ## Zählung
 
-- Teile: 8 von 20 fertig (1 bis 8), 1 läuft (9), 11 offen (10 bis 20).
-- Verbesserungen: 24 (F1 bis F3 und 1 bis 21). Fertig: 2 (F1, 3). Laufend: 6 (F3, 1, 2, 4, 18, 21). Offen: 16, davon ist 17 nicht geplant.
+- Teile: 8 von 21 fertig (1 bis 8), 1 läuft (9), 12 offen (10 bis 21).
+- Verbesserungen: 25 (F1 bis F3 und 1 bis 22). Fertig: 2 (F1, 3). Laufend: 6 (F3, 1, 2, 4, 18, 21). Offen: 17, davon ist 17 nicht geplant.
 
 ## Regeln für jeden Teil
 

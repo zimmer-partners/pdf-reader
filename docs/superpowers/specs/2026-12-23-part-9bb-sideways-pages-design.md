@@ -21,7 +21,7 @@ A wage table is of use only with the link between row and amount, and legal text
 - Rotated text beside upright text (side labels, labels of graphics, margin furniture, turned column heads, watermarks): `9Bc`.
 - A sideways table that shares its sheet with upright body text. No such page is in the four corpora; such a page is not turned (see "Which page is set sideways") and stays as it is today until `9Bc`.
 - Text turned by 180 degrees and slanted text.
-- Marking the header rows of the turned tables. They are neither bold nor smaller nor years, which is a known weakness of the upright reading as well (zh p1); it stays an open point.
+- Marking the header rows of the turned tables. Their header is regular, set larger than the body and has no years, so none of the three signs of a header applies; an upright table set like that is read the same way (zh p1). The owner decided on 2026-12-23 that header rows get a part of their own, part 21, which goes by tinted areas and a bold first row and not by the size of the type (`docs/quality-improvement-roadmap.md`, `docs/open-points.md`).
 - A change of what `pdfPage` and `printedPage` mean. A hint at a figure or graphic still names the PDF page.
 
 ## Anti-goals
@@ -73,7 +73,7 @@ Calibration on upright text (all 137 pages of the four stores that have recorded
   - *Kept at its place on the sheet* (same distance to the upper edge, same share of the width, above the turned text). `PageNumberAnalysis` marks all six pages as it marks their neighbours (header, left and right in turn), the number is removed as a page number, the first line of p30 is a heading, the printed pages are 30 to 35, and nothing else changes.
 - **The row of totals stands in a drawn box of its own** below the table (one row, the column rules of the table go on in it). `AmountGridFinder` takes a box for a grid of amounts only when at least two columns hold two values each (`MIN_VALUES_IN_A_COLUMN_OF_VALUES`), unless it has 12 columns; a box of one row never does. So the box is a region of kind `Table` (pp. 30, 31) or `Single` (pp. 32 to 35), `AmountGridRows::appendTotalRow` (built for bl-afp p404, a box of more than 12 columns) is never asked, and the row is a paragraph. This is a weakness of the upright reading, not of the turn. The drawing holds the evidence on all six pages: the vertical rules of the box are second stretches of the grid's own column rules (the same x, a gap of about 30 px between the stretches), two horizontal rules close the box, it holds one line of text, and it stands 2.1 line heights below the last line of the table.
 - **The table of the facing page is already out.** The 134 fragments of pp. 31, 33 and 35 outside the page edge are listed as `outside-the-page` by `9Ba`; none of them is among the rotated words.
-- The header rows of the turned tables are not marked as header (see non-goals).
+- The header rows of the turned tables are not marked as header (see non-goals; part 21).
 
 ## Approaches
 
@@ -214,5 +214,5 @@ Commands: `docs/session-notes/2026-12-22-part-9a-reference-pages.md`, section "H
 - `9Bc`: a sheet with upright body text and a sideways table or block is not turned (no case in the corpora).
 - A page whose only text is one rotated side label, and a full-page figure whose rotated labels far outweigh its upright caption, are turned (no case; no word is lost).
 - The bound of 0.8 rests on six pages of one document.
-- The header rows of the turned wage tables are not marked as header rows.
+- The header rows of the turned wage tables are not marked as header rows: part 21 (already in `docs/open-points.md`).
 - Before the next release: on the poppler of the host (20.11) the word boxes of the sideways pages must give the same fragments (already an open point of `9Ba`).
