@@ -420,8 +420,8 @@ final class PopplerXmlLayoutReader
             self::addRemovedText($removedTexts, $pdfPage, $textOfALine, RemovalReason::Rotated);
         }
 
-        $readablePage = $this->leaveOutUnreadableFragments($drawnPage, $narrowText, $pdfPage, $removedTexts);
-        [$fragments, $rawTexts, $doubledTexts] = DoubledText::writeOnce($readablePage->page->fragments, $readablePage->rawTexts);
+        [$readableFragments, $readableRawTexts] = $this->leaveOutUnreadableFragments($drawnPage, $narrowText, $pdfPage, $removedTexts);
+        [$fragments, $rawTexts, $doubledTexts] = DoubledText::writeOnce($readableFragments, $readableRawTexts);
 
         foreach ($doubledTexts as $doubledText) {
             self::addRemovedText($removedTexts, $pdfPage, $doubledText, RemovalReason::WrittenTwice);
@@ -431,12 +431,14 @@ final class PopplerXmlLayoutReader
     }
 
     /**
-     * The page without second layers and without the fragments that have a reason to be left out. An upright character
-     * without a width stays at its own place among the others, as if it had one.
+     * The fragments of the page without second layers and without those that have a reason to be left out. An upright
+     * character without a width stays at its own place among the others, as if it had one.
      *
      * @param list<RemovedText> $removedTexts gets an entry for every fragment left out but the pieces of rotated lines
+     *
+     * @return array{list<TextFragment>, list<string>} the fragments and their texts as written, at the same indexes
      */
-    private function leaveOutUnreadableFragments(DrawnPage $drawnPage, NarrowTextOfPage $narrowText, int $pdfPage, array &$removedTexts): DrawnPage
+    private function leaveOutUnreadableFragments(DrawnPage $drawnPage, NarrowTextOfPage $narrowText, int $pdfPage, array &$removedTexts): array
     {
         $page = $drawnPage->page;
         $fragments = [];
@@ -467,7 +469,7 @@ final class PopplerXmlLayoutReader
             $rawTexts[] = $drawnPage->rawTexts[$index];
         }
 
-        return new DrawnPage(new PageFragments($page->width, $page->height, $fragments), $rawTexts);
+        return [$fragments, $rawTexts];
     }
 
     /**
