@@ -319,6 +319,13 @@ final class RotatedTextMatcherTest extends TestCase
         yield 'numbers above each other that end at one edge' => [[new BoxedWord('10', 100, 100, 112, 110), new BoxedWord('5', 106, 112, 112, 122)]];
     }
 
+    public function testDoesNotTurnALineWhoseWordsDoNotShareItsEdgesAtAFragmentWithAWidth(): void
+    {
+        $operatorOverItsLimit = $this->line($this->word('∑', 100, 100, 118, 116), $this->word('i=1', 102, 118, 116, 126));
+
+        self::assertSame([], $this->match([$operatorOverItsLimit], [$this->fragment('HOUSE-CHIMNEY', 102, 87, 16, width: 11)])->words);
+    }
+
     public function testReadsALineWithASmallerRaisedWordWhenAFragmentConfirmsIt(): void
     {
         $line = $this->line($this->word('text', 100, 180, 114, 200), $this->word('1', 100, 174, 108, 178));
@@ -421,6 +428,19 @@ final class RotatedTextMatcherTest extends TestCase
         self::assertSame(['First', 'header', 'second', 'line'], $this->textsOf($text->words));
         self::assertSame([$direction], $this->directionsOf($text->words));
         self::assertSame([true, true, true, true], array_map(static fn(RotatedWord $word): ?bool => $word->style?->isBold, $text->words));
+        self::assertSame([], $text->unplacedFragmentIndexes);
+    }
+
+    public function testDoesNotTakeAJoinedTextThatStartsInALineOfOneWordForSqueezed(): void
+    {
+        // The fragment starts in the turned "GERICHTE" and crosses the base line of the line of two words beside it.
+        $lineOfOneWord = $this->line($this->word('GERICHTE', 287.1, 690.0, 303.7, 750.0));
+        $lineOfTwoWords = $this->line($this->word('second', 302.1, 690.0, 318.7, 750.0), $this->word('line', 302.1, 650.0, 318.7, 684.0));
+
+        $text = $this->match([$lineOfOneWord, $lineOfTwoWords], [$this->fragment('GERICHTE second line', 300, 737, 17, width: 15)]);
+
+        self::assertSame(['second', 'line'], $this->textsOf($text->words));
+        self::assertSame([0], $text->unplacedFragmentIndexes);
         self::assertSame([], $text->squeezedFragmentIndexes);
     }
 
@@ -462,6 +482,8 @@ final class RotatedTextMatcherTest extends TestCase
         yield 'turned left, the next line on the right' => [self::line(new BoxedWord('third', 314.0, 706.0, 330.6, 750.0), new BoxedWord('line', 314.0, 640.0, 330.6, 700.0)), ...$left];
         yield 'turned left, the line before on the left' => [self::line(new BoxedWord('other', 283.0, 706.0, 299.6, 750.0), new BoxedWord('line', 283.0, 640.0, 299.6, 700.0)), ...$left];
         yield 'turned left, a line farther up' => [self::line(new BoxedWord('other', 302.1, 500.0, 318.7, 540.0), new BoxedWord('line', 302.1, 460.0, 318.7, 494.0)), ...$left];
+        yield 'turned left, a line that starts 0.7 heights farther up' => [self::line(new BoxedWord('other', 302.1, 694.7, 318.7, 738.7), new BoxedWord('line', 302.1, 654.7, 318.7, 688.7)), ...$left];
+        yield 'turned left, a line that ends 0.7 heights farther down' => [self::line(new BoxedWord('other', 302.1, 802.5, 318.7, 842.5), new BoxedWord('line', 302.1, 762.5, 318.7, 796.5)), ...$left];
         yield 'turned left, a line that runs down' => [self::line(new BoxedWord('other', 302.1, 740.0, 318.7, 780.0), new BoxedWord('line', 302.1, 786.0, 318.7, 820.0)), ...$left];
         yield 'turned right, the next line on the right' => [self::line(new BoxedWord('third', 311.3, 150.0, 327.9, 194.0), new BoxedWord('line', 311.3, 200.0, 327.9, 260.0)), ...$right];
         yield 'turned right, the line before on the left' => [self::line(new BoxedWord('other', 270.0, 150.0, 286.6, 194.0), new BoxedWord('line', 270.0, 200.0, 286.6, 260.0)), ...$right];
@@ -471,7 +493,7 @@ final class RotatedTextMatcherTest extends TestCase
     {
         $line = $this->line($this->word('GERICHTE', 876.2, 724.1, 885.9, 777.4));
 
-        self::assertEquals(new RotatedTextOfPage([], [], [], [], [0]), $this->match([$line], [$this->fragment('GERICHTE', 884, 770, 10, width: 1)]));
+        self::assertEquals(new RotatedTextOfPage([], [], [], [0], []), $this->match([$line], [$this->fragment('GERICHTE', 884, 770, 10, width: 1)]));
     }
 
     public function testKeepsAFragmentWithAWidthOutOfALineOfOneWord(): void
@@ -481,7 +503,22 @@ final class RotatedTextMatcherTest extends TestCase
         $text = $this->match([$line], [$this->fragment('GERICHTE', 884, 770, 10), $this->fragment('GERICHTE', 884, 770, 10, width: 1)]);
 
         self::assertSame(['GERICHTE'], $this->textsOf($text->words));
-        self::assertSame([1], $text->squeezedFragmentIndexes);
+        self::assertSame([1], $text->unplacedFragmentIndexes);
+    }
+
+    public function testTakesTheNameOfAGlyphThatIsLargerThanTheTextBesideItForSqueezed(): void
+    {
+        // awesome-coverletter, page 1: the icon before the address of the homepage.
+        $line = $this->line($this->word('homepage: www.posquit0.com', 586.9, 114.8, 688.0, 126.7));
+
+        self::assertEquals(new RotatedTextOfPage([], [], [], [], [0]), $this->match([$line], [$this->fragment('HOUSE-CHIMNEY', 587, 107, 20, width: 11)]));
+    }
+
+    public function testDoesNotTakeATextThatStartsInAWordTurnedToTheRightForSqueezed(): void
+    {
+        $line = $this->line($this->word('GERICHTE', 281.3, 150.0, 297.9, 210.0));
+
+        self::assertEquals(new RotatedTextOfPage([], [], [], [0], []), $this->match([$line], [$this->fragment('GERICHTE second line', 285, 137, 17, width: 15)]));
     }
 
     #[DataProvider('fragmentsInNoLine')]
@@ -502,8 +539,11 @@ final class RotatedTextMatcherTest extends TestCase
         yield 'on the page' => [self::fragment('nowhere', 300, 300, 14), new RotatedTextOfPage([], [], [], [0], [])];
         yield 'inside an upright word' => [self::fragment('x', 115, 100, 16), new RotatedTextOfPage([], [0], [], [], [])];
         yield 'as high as an upright word but beside it' => [self::fragment('x', 132, 100, 16), new RotatedTextOfPage([], [], [], [0], [])];
-        yield 'awesome-coverletter, page 1: the name of a glyph, squeezed into the width of a sign' => [self::fragment('HOUSE-CHIMNEY', 300, 300, 20, width: 11), new RotatedTextOfPage([], [], [], [], [0])];
-        yield 'squeezed over an upright word' => [self::fragment('HOUSE-CHIMNEY', 110, 100, 20, width: 11), new RotatedTextOfPage([], [], [], [], [0])];
+        yield 'far too narrow and on no word' => [self::fragment('HOUSE-CHIMNEY', 300, 300, 20, width: 11), new RotatedTextOfPage([], [], [], [0], [])];
+        yield 'far too narrow, an upright word begins above it' => [self::fragment('HOUSE-CHIMNEY', 110, 102, 20, width: 11), new RotatedTextOfPage([], [], [], [0], [])];
+        yield 'far too narrow, an upright word ends below it' => [self::fragment('HOUSE-CHIMNEY', 110, 94, 20, width: 11), new RotatedTextOfPage([], [], [], [0], [])];
+        yield 'far too narrow, beside an upright word of its height' => [self::fragment('HOUSE-CHIMNEY', 132, 98, 20, width: 11), new RotatedTextOfPage([], [], [], [0], [])];
+        yield 'squeezed over an upright word' => [self::fragment('HOUSE-CHIMNEY', 110, 98, 20, width: 11), new RotatedTextOfPage([], [], [], [], [0])];
         yield 'squeezed and outside the page' => [self::fragment('HOUSE-CHIMNEY', 901, 300, 20, width: 11), new RotatedTextOfPage([], [], [0], [], [])];
         yield 'lower than an upright word begins' => [self::fragment('x', 115, 104, 16), new RotatedTextOfPage([], [], [], [0], [])];
     }

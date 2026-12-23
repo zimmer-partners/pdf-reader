@@ -25,7 +25,11 @@ final class RotatedTextMatcher
     private const float MIN_THICKNESS_IN_HEIGHTS = 0.7;
     private const float MAX_THICKNESS_IN_HEIGHTS = 1.3;
 
-    /** pdftohtml joins two lines to one fragment only when their starts lie at most half a height apart (poppler 26.10). */
+    /**
+     * pdftohtml joins two lines to one fragment only when their starts lie at most about half the height of the fragment
+     * apart. Measured with poppler 26.10 on pages made for this purpose, because the corpora hold too few such lines:
+     * starts 0.44 heights apart are joined, starts 0.53 heights apart are not.
+     */
     private const float MAX_DISTANCE_OF_JOINED_STARTS_IN_HEIGHTS = 0.5;
 
     /**
@@ -34,21 +38,22 @@ final class RotatedTextMatcher
     public function match(PageWordBoxes $boxes, array $narrowFragments, float $pageWidth, float $pageHeight): RotatedTextOfPage
     {
         $rotatedLines = $this->findRotatedLines($boxes, $narrowFragments);
-        $uprightLines = array_values(array_diff_key($boxes->lines, array_flip(array_map(static fn(RotatedLine $line): int => $line->index, $rotatedLines))));
+        $uprightLines = array_diff_key($boxes->lines, array_flip(array_map(static fn(RotatedLine $line): int => $line->index, $rotatedLines)));
+        $uprightWords = array_merge(...array_values(array_map(static fn(BoxedLine $line): array => $line->words, $uprightLines)));
         $upright = [];
         $outside = [];
         $unplaced = [];
         $squeezed = [];
 
         foreach ($this->selectFragmentsInNoneOf($rotatedLines, $narrowFragments) as $index => $fragment) {
-            if ($fragment->hasNoWidth() && $this->isUpright($fragment, $uprightLines)) {
+            if ($fragment->hasNoWidth() && array_any($uprightWords, fn(BoxedWord $word): bool => $this->isACharacterOf($fragment, $word))) {
                 $upright[] = $index;
             } elseif ($this->startsOutside($fragment, $pageWidth, $pageHeight)) {
                 $outside[] = $index;
-            } elseif ($fragment->hasNoWidth()) {
-                $unplaced[] = $index;
-            } else {
+            } elseif (!$fragment->hasNoWidth() && array_any($uprightWords, fn(BoxedWord $word): bool => $this->isSqueezedOver($fragment, $word))) {
                 $squeezed[] = $index;
+            } else {
+                $unplaced[] = $index;
             }
         }
 
@@ -67,8 +72,8 @@ final class RotatedTextMatcher
      */
     public function findRotatedLines(PageWordBoxes $boxes, array $narrowFragments): array
     {
-        $directions = $this->findDirectionsOfLinesOfSeveralWords($boxes->lines, $narrowFragments);
         $fragmentsWithoutWidth = array_filter($narrowFragments, static fn(TextFragment $fragment): bool => $fragment->hasNoWidth());
+        $directions = $this->findDirectionsOfLinesOfSeveralWords($boxes->lines, $fragmentsWithoutWidth);
         $turnedWords = $this->findTurnedWords($boxes->lines, $directions, $fragmentsWithoutWidth);
 
         foreach ($turnedWords as $fragmentIndex => $lineIndex) {
@@ -119,10 +124,11 @@ final class RotatedTextMatcher
     /**
      * Several words show the direction by their order. That they really run up or down is sure when all of them are as
      * thick as the line, or when a fragment starts where a line of this direction does (a small raised word is thinner).
-     * Slanted text and signs above each other (a sum over its lower limit) are neither.
+     * Slanted text and signs above each other (a sum over its lower limit) are neither. A fragment with a width is no
+     * such sign, because it can be the name of a glyph.
      *
-     * @param list<BoxedLine>    $lines
-     * @param list<TextFragment> $fragments
+     * @param list<BoxedLine>          $lines
+     * @param array<int, TextFragment> $fragments those without a width
      *
      * @return array<int, TextDirection> by the index of the line
      */
@@ -293,9 +299,10 @@ final class RotatedTextMatcher
     }
 
     /**
-     * The rotated lines that pdftohtml joined in a fragment with a width: their starts lie beside each other, and the
-     * fragment reaches from the base line of the first to that of the last. The first has several words, because such a
-     * fragment is no proof that a line of one word is turned.
+     * The rotated lines that pdftohtml joined in a fragment with a width: the fragment reaches from the base line of the
+     * first to that of the last, and its start lies within the extent of each line along the text, or little outside it.
+     * It need not lie beside the start of the line: a line can begin before the fragment does. The first line has several
+     * words, because such a fragment is no proof that a line of one word is turned.
      *
      * @param list<BoxedLine>           $lines
      * @param array<int, TextDirection> $directions the directions of the rotated lines, by the index of the line
@@ -307,7 +314,7 @@ final class RotatedTextMatcher
         $crossed = array_filter(
             $directions,
             fn(TextDirection $direction, int $index): bool => $this->crossesTheBaseLineOf($lines[$index], $direction, $fragment)
-                && $this->startsBesideAPlaceOf($lines[$index], $direction, $fragment),
+                && $this->startsWithinTheExtentOf($lines[$index], $direction, $fragment),
             ARRAY_FILTER_USE_BOTH,
         );
         $directionOfTheFirst = array_find($crossed, fn(TextDirection $direction, int $index): bool => count($lines[$index]->words) > 1 && $this->liesAcross($fragment->left, $lines[$index]));
@@ -315,7 +322,7 @@ final class RotatedTextMatcher
         return $directionOfTheFirst === null ? [] : array_keys($crossed, $directionOfTheFirst, true);
     }
 
-    private function startsBesideAPlaceOf(BoxedLine $line, TextDirection $direction, TextFragment $fragment): bool
+    private function startsWithinTheExtentOf(BoxedLine $line, TextDirection $direction, TextFragment $fragment): bool
     {
         $position = $direction->positionAlong(RotatedLine::startOf($fragment));
         $overshoot = max($direction->startOf($line) - $position, $position - $direction->endOf($line));
@@ -337,20 +344,22 @@ final class RotatedTextMatcher
 
     /**
      * An upright character without a width stands at the upper edge of its word, as upright text does in pdftohtml.
-     *
-     * @param list<BoxedLine> $uprightLines
      */
-    private function isUpright(TextFragment $fragment, array $uprightLines): bool
+    private function isACharacterOf(TextFragment $fragment, BoxedWord $uprightWord): bool
     {
-        foreach ($uprightLines as $line) {
-            foreach ($line->words as $word) {
-                if ($this->liesAcross($fragment->left, $word) && abs($fragment->top - $word->top) <= self::TOLERANCE_IN_PIXELS) {
-                    return true;
-                }
-            }
-        }
+        return $this->liesAcross($fragment->left, $uprightWord) && abs($fragment->top - $uprightWord->top) <= self::TOLERANCE_IN_PIXELS;
+    }
 
-        return false;
+    /**
+     * The name of a glyph has the width of the sign it names. The sign is set at least as large as the text beside it, so
+     * the word lies within the height of the fragment: on page 1 of awesome-coverletter the fragments reach from 107 to
+     * 127 pixels, their words from 114.8 to 126.7. A turned word is longer than its letters are high and does not fit.
+     */
+    private function isSqueezedOver(TextFragment $fragment, BoxedWord $uprightWord): bool
+    {
+        return $this->liesAcross($fragment->left, $uprightWord)
+            && $uprightWord->top >= $fragment->top - self::TOLERANCE_IN_PIXELS
+            && $uprightWord->bottom <= $fragment->top + $fragment->height + self::TOLERANCE_IN_PIXELS;
     }
 
     /**
