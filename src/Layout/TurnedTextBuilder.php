@@ -23,13 +23,16 @@ final class TurnedTextBuilder
 
     private const string SOFT_HYPHEN = "\u{00AD}";
 
+    /** Has to agree with the white space that PopplerXmlLayoutReader joins in the text of an upright fragment. */
+    private const string WHITE_SPACE_RUN = '/[\s\x{00A0}]+/u';
+
     /**
      * @param list<RotatedWord>  $rotatedWords     line by line in reading order
      * @param list<TextFragment> $uprightFragments the upright fragments of the sheet
      */
     public static function build(array $rotatedWords, PageTurn $turn, array $uprightFragments): TurnedText
     {
-        $mostFrequentStyle = self::findMostFrequentStyle($rotatedWords);
+        $mostFrequentStyle = self::findMostFrequentStyle(self::normaliseTexts($rotatedWords));
         $fragments = [];
         $wordsLeftOut = array_values(array_filter($rotatedWords, static fn(RotatedWord $word): bool => $word->direction !== $turn->direction));
         $wordsToTurn = array_filter($rotatedWords, static fn(RotatedWord $word): bool => $word->direction === $turn->direction);
@@ -41,8 +44,8 @@ final class TurnedTextBuilder
                 continue;
             }
 
-            $readableWords = self::removeSoftHyphens(self::fillInMissingStyles($wordsOfLine, $mostFrequentStyle));
-            array_push($fragments, ...self::buildFragmentsOfLine($readableWords, $turn));
+            $wordsWithStyle = self::fillInMissingStyles(self::normaliseTexts($wordsOfLine), $mostFrequentStyle);
+            array_push($fragments, ...self::buildFragmentsOfLine($wordsWithStyle, $turn));
         }
 
         usort($fragments, static fn(TextFragment $a, TextFragment $b): int => [$a->top, $a->left] <=> [$b->top, $b->left]);
@@ -113,9 +116,9 @@ final class TurnedTextBuilder
     }
 
     /**
-     * @param non-empty-list<RotatedWord> $wordsOfLine
+     * @param list<RotatedWord> $wordsOfLine
      *
-     * @return non-empty-list<RotatedWord>
+     * @return list<RotatedWord>
      */
     private static function fillInMissingStyles(array $wordsOfLine, ?RotatedWordStyle $mostFrequentStyle): array
     {
@@ -128,7 +131,7 @@ final class TurnedTextBuilder
     }
 
     /**
-     * @param non-empty-list<RotatedWord> $wordsOfLine
+     * @param list<RotatedWord> $wordsOfLine
      */
     private static function findNearestStyle(RotatedWord $word, array $wordsOfLine): ?RotatedWordStyle
     {
@@ -148,16 +151,19 @@ final class TurnedTextBuilder
     }
 
     /**
+     * Removes soft hyphens and writes white space as in the text of an upright fragment: single spaces, none at the ends.
+     *
      * @param list<RotatedWord> $words
      *
-     * @return list<RotatedWord> without the words that hold nothing else
+     * @return list<RotatedWord> without the words that hold no other text
      */
-    private static function removeSoftHyphens(array $words): array
+    private static function normaliseTexts(array $words): array
     {
         $readableWords = [];
 
         foreach ($words as $word) {
-            $text = str_replace(self::SOFT_HYPHEN, '', $word->text);
+            $textWithoutSoftHyphens = str_replace(self::SOFT_HYPHEN, '', $word->text);
+            $text = trim((string) preg_replace(self::WHITE_SPACE_RUN, ' ', $textWithoutSoftHyphens));
 
             if ($text !== '') {
                 $readableWords[] = self::copyWord($word, $text, $word->style);
@@ -179,33 +185,37 @@ final class TurnedTextBuilder
      */
     private static function buildFragmentsOfLine(array $words, PageTurn $turn): array
     {
-        $groups = [];
+        $fragments = [];
+        $wordsOfFragment = [];
 
         foreach ($words as $index => $word) {
-            if ($index > 0 && self::belongTogether($words[$index - 1], $word)) {
-                $groups[array_key_last($groups)][] = $word;
-            } else {
-                $groups[] = [$word];
+            $wordsOfFragment[] = $word;
+            $next = $words[$index + 1] ?? null;
+            $isNextClose = $next !== null && self::isCloseBehind($word, $next);
+
+            if ($next !== null && $isNextClose && self::haveSameStyle($word, $next)) {
+                continue;
             }
+
+            $fragments[] = self::buildFragment($wordsOfFragment, $turn, $isNextClose);
+            $wordsOfFragment = [];
         }
 
-        $lastIndex = count($groups) - 1;
-
-        return array_map(
-            static fn(array $group, int $index): TextFragment => self::buildFragment($group, $turn, $index < $lastIndex),
-            $groups,
-            array_keys($groups),
-        );
+        return $fragments;
     }
 
-    private static function belongTogether(RotatedWord $previous, RotatedWord $next): bool
+    private static function isCloseBehind(RotatedWord $previous, RotatedWord $next): bool
     {
         $thickness = $previous->right - $previous->left;
 
-        return self::measureGap($previous, $next) < self::MAX_GAP_IN_A_FRAGMENT_IN_THICKNESSES * $thickness
-            && $previous->style?->fontSize === $next->style?->fontSize
-            && $previous->style?->isBold === $next->style?->isBold
-            && $previous->style?->isItalic === $next->style?->isItalic;
+        return self::measureGap($previous, $next) < self::MAX_GAP_IN_A_FRAGMENT_IN_THICKNESSES * $thickness;
+    }
+
+    private static function haveSameStyle(RotatedWord $word, RotatedWord $otherWord): bool
+    {
+        return $word->style?->fontSize === $otherWord->style?->fontSize
+            && $word->style?->isBold === $otherWord->style?->isBold
+            && $word->style?->isItalic === $otherWord->style?->isItalic;
     }
 
     /**
@@ -217,9 +227,12 @@ final class TurnedTextBuilder
     }
 
     /**
+     * A fragment cut off from the next one by a change of style alone ends with a space, as pdftohtml writes it there:
+     * the reader would write two fragments that nearly touch together. At a wide gap nothing can be written together.
+     *
      * @param non-empty-list<RotatedWord> $words
      */
-    private static function buildFragment(array $words, PageTurn $turn, bool $isFollowedInItsLine): TextFragment
+    private static function buildFragment(array $words, PageTurn $turn, bool $isCutByStyleAlone): TextFragment
     {
         [$left, $top, $right, $bottom] = $turn->turnBox(
             min(array_map(static fn(RotatedWord $word): float => $word->left, $words)),
@@ -232,8 +245,7 @@ final class TurnedTextBuilder
         return new TextFragment(
             text: implode(' ', array_map(static fn(RotatedWord $word): string => $word->text, $words)),
             spaceBefore: false,
-            // Without the space, two fragments that nearly touch would be written together.
-            spaceAfter: $isFollowedInItsLine,
+            spaceAfter: $isCutByStyleAlone,
             top: $top,
             left: $left,
             right: $right,

@@ -38,9 +38,29 @@ final class TurnedTextBuilderTest extends TestCase
         ])->fragments;
 
         self::assertEquals([
-            self::fragment('alpha', left: 540.0, right: 600.0, hasSpaceAfter: true),
+            self::fragment('alpha', left: 540.0, right: 600.0),
             self::fragment('beta', left: 612.0, right: 652.0),
         ], $fragments);
+    }
+
+    public function testCutsWordsThatStandOneThicknessApartOnAPageReadFromTheTopDown(): void
+    {
+        $words = [
+            self::word('alpha', top: 300.0, bottom: 360.0, direction: TextDirection::QuarterTurnRight),
+            self::word('beta', top: 372.0, bottom: 412.0, direction: TextDirection::QuarterTurnRight),
+        ];
+
+        self::assertSame(['alpha', 'beta'], self::textsOf(self::build($words, direction: TextDirection::QuarterTurnRight)));
+    }
+
+    public function testSetsNoSpaceAtAChangeOfStyleBehindAWideGap(): void
+    {
+        $fragments = self::build([
+            self::word('alpha', top: 300.0, bottom: 360.0),
+            self::word('beta', top: 248.0, bottom: 288.0, style: self::boldStyle()),
+        ])->fragments;
+
+        self::assertSame([false, false], array_map(static fn(TextFragment $fragment): bool => $fragment->spaceAfter, $fragments));
     }
 
     public function testMeasuresTheGapInThicknessesOfTheWordBefore(): void
@@ -88,9 +108,52 @@ final class TurnedTextBuilderTest extends TestCase
         self::assertSame([], $text->wordsLeftOut);
     }
 
-    public function testBuildsNothingFromALineOfSoftHyphens(): void
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideWhiteSpace(): iterable
     {
-        self::assertEquals(new TurnedText([], []), self::build([self::word("\u{00AD}", top: 300.0, bottom: 303.0)]));
+        yield 'a tab inside' => ["al\tpha", 'al pha beta'];
+        yield 'several spaces inside' => ["al \u{00A0}\u{2003}pha", 'al pha beta'];
+        yield 'a space at the end' => ['alpha ', 'alpha beta'];
+        yield 'a no-break space at the start' => ["\u{00A0}alpha", 'alpha beta'];
+        yield 'spaces around a soft hyphen' => ["al \u{00AD} pha", 'al pha beta'];
+    }
+
+    #[DataProvider('provideWhiteSpace')]
+    public function testWritesWhiteSpaceAsOneSpace(string $word, string $expectedText): void
+    {
+        $text = self::build([self::word($word, top: 300.0, bottom: 360.0), self::word('beta', top: 257.0, bottom: 297.0)]);
+
+        self::assertSame([$expectedText], self::textsOf($text));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideWordsWithoutText(): iterable
+    {
+        yield 'a soft hyphen' => ["\u{00AD}"];
+        yield 'a tab' => ["\t"];
+        yield 'a no-break space' => ["\u{00A0}"];
+        yield 'a soft hyphen between spaces' => [" \u{00AD} "];
+    }
+
+    #[DataProvider('provideWordsWithoutText')]
+    public function testBuildsNothingFromAWordWithoutText(string $word): void
+    {
+        self::assertEquals(new TurnedText([], []), self::build([self::word($word, top: 300.0, bottom: 303.0)]));
+    }
+
+    #[DataProvider('provideWordsWithoutText')]
+    public function testTakesNoStyleFromAWordWithoutText(string $word): void
+    {
+        $fragments = self::build([
+            self::word('alpha', top: 300.0, bottom: 360.0, style: null),
+            self::word($word, top: 295.0, bottom: 298.0, style: self::boldStyle()),
+        ])->fragments;
+
+        self::assertEquals([self::fragment('alpha', left: 540.0, right: 600.0, style: new RotatedWordStyle(12.0, false, false))], $fragments);
     }
 
     public function testBuildsTheBoxAroundWordsOfDifferentThickness(): void
