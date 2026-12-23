@@ -250,8 +250,12 @@ Cells read from the rendered pages of the documents in `tests/Corpus/manifest.ts
 
 ## Word boxes (`word-boxes/`)
 
-Single pages as `pdftotext -bbox-layout -f <page> -l <page> <file> -` writes them, unchanged; poppler 26.10. The documents are public and stand in `tests/Corpus/general/manifest.tsv`.
+Single pages as `pdftotext -bbox-layout -f <page> -l <page> <file> -` writes them (`.bbox.xhtml`) and the same page as `pdftohtml -xml -i -stdout -f <page> -l <page> <file>` writes it (`.xml`), both unchanged; poppler 26.10. The documents are public and stand in `tests/Corpus/manifest.tsv` and `tests/Corpus/general/manifest.tsv`.
 
 | File | Source |
 |---|---|
-| `word-boxes/w9-page-1.bbox.xhtml` | `w9`, Form W-9 of the IRS (https://www.irs.gov/pub/irs-pdf/fw9.pdf), page 1: a side label that runs from the bottom up beside upright text |
+| `word-boxes/w9-page-1.bbox.xhtml`, `.xml` | `w9`, Form W-9 of the IRS (https://www.irs.gov/pub/irs-pdf/fw9.pdf), page 1: a side label that runs from the bottom up beside upright text |
+| `word-boxes/zp-lebenslauf-page-3.bbox.xhtml`, `.xml` | `zp-lebenslauf`, CV of the author (zimmer.partners), page 3: labels of bar charts that run from the top down; pdftotext loses the ligature "ﬃ" of "Office" and "Affinity" |
+| `word-boxes/bl-afp-2027-2030-page-137.bbox.xhtml`, `.xml` | `bl-afp-2027-2030`, Aufgaben- und Finanzplan 2027-2030 of the canton Basel-Landschaft (bl-api.webcloud7.ch), page 137: a side tab drawn twice, turned column heads, two invisible specks of upright text without a width |
+| `word-boxes/de-kindergeld-form-page-1.bbox.xhtml`, `.xml` | `de-kindergeld-form`, application form for child benefit (www.mettmann.de), page 1, not filled in: a side note whose second line holds a fragment that starts with a space |
+| `word-boxes/de-skript-ulm-page-7.bbox.xhtml`, `.xml` | `de-skript-ulm`, lecture notes of the university of Ulm (www.uni-ulm.de), page 7: the stroke of a "not equal" sign, an upright character without a width |

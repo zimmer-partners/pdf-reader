@@ -1,0 +1,339 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pdf2xml SYSTEM "pdf2xml.dtd">
+
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="1" position="absolute" top="0" left="0" height="1263" width="892">
+	<fontspec id="0" size="23" family="Arial,Bold" color="#000000"/>
+	<fontspec id="1" size="15" family="MetaNormalLF" color="#000000"/>
+	<fontspec id="2" size="14" family="Arial" color="#000000"/>
+	<fontspec id="3" size="15" family="Arial" color="#000000"/>
+	<fontspec id="4" size="19" family="Arial" color="#000000"/>
+	<fontspec id="5" size="13" family="Arial,Bold" color="#000000"/>
+	<fontspec id="6" size="10" family="Arial" color="#000000"/>
+	<fontspec id="7" size="14" family="Arial,Bold" color="#000000"/>
+	<fontspec id="8" size="14" family="MetaNormalLF" color="#000000"/>
+	<fontspec id="9" size="8" family="Arial" color="#000000"/>
+	<fontspec id="10" size="9" family="Arial" color="#000000"/>
+	<fontspec id="11" size="12" family="Arial" color="#000000"/>
+	<fontspec id="12" size="17" family="Arial" color="#000000"/>
+	<fontspec id="13" size="13" family="Arial" color="#000000"/>
+	<fontspec id="14" size="10" family="Arial,Italic" color="#000000"/>
+	<fontspec id="15" size="9" family="Arial" color="#000000"/>
+	<fontspec id="16" size="12" family="Arial,Bold" color="#000000"/>
+<text top="60" left="82" width="242" height="21" font="0"><b>Antrag auf Kindergeld </b></text>
+<text top="42" left="352" width="3" height="15" font="1"> </text>
+<text top="134" left="89" width="87" height="12" font="2">Kindergeld-Nr.</text>
+<text top="132" left="176" width="3" height="15" font="1"> </text>
+<text top="131" left="199" width="3" height="15" font="1"> </text>
+<text top="132" left="207" width="4" height="14" font="3"> </text>
+<text top="131" left="222" width="3" height="15" font="1"> </text>
+<text top="132" left="231" width="4" height="14" font="3"> </text>
+<text top="131" left="245" width="3" height="15" font="1"> </text>
+<text top="132" left="254" width="4" height="14" font="3"> </text>
+<text top="131" left="271" width="5" height="18" font="4">/</text>
+<text top="131" left="292" width="3" height="15" font="1"> </text>
+<text top="132" left="301" width="4" height="14" font="3"> </text>
+<text top="131" left="316" width="3" height="15" font="1"> </text>
+<text top="132" left="324" width="4" height="14" font="3"> </text>
+<text top="131" left="339" width="3" height="15" font="1"> </text>
+<text top="132" left="348" width="4" height="14" font="3"> </text>
+<text top="131" left="362" width="3" height="15" font="1"> </text>
+<text top="131" left="386" width="3" height="15" font="1"> </text>
+<text top="131" left="409" width="3" height="15" font="1"> </text>
+<text top="131" left="434" width="4" height="12" font="2"> </text>
+<text top="120" left="562" width="298" height="12" font="5"><b>Beachten Sie bitte das anhängende Hinweisblatt </b></text>
+<text top="135" left="562" width="294" height="12" font="5"><b>und das Merkblatt über Kindergeld. Bitte ver-</b></text>
+<text top="150" left="562" width="294" height="12" font="5"><b>wenden Sie Druckbuchstaben beim Ausfüllen.</b></text>
+<text top="164" left="81" width="3" height="10" font="6"> </text>
+<text top="180" left="88" width="149" height="12" font="7"><b>1 Antragsteller(in): </b></text>
+<text top="194" left="81" width="3" height="10" font="6"> </text>
+<text top="209" left="86" width="31" height="10" font="6">Name </text>
+<text top="207" left="643" width="3" height="10" font="6"> </text>
+<text top="209" left="663" width="23" height="10" font="6">Titel </text>
+<text top="223" left="86" width="35" height="14" font="8">         </text>
+<text top="224" left="126" width="4" height="12" font="2"> </text>
+<text top="226" left="643" width="3" height="10" font="6"> </text>
+<text top="223" left="663" width="35" height="14" font="8">         </text>
+<text top="224" left="702" width="4" height="12" font="2"> </text>
+<text top="240" left="81" width="2" height="7" font="9"> </text>
+<text top="249" left="86" width="45" height="10" font="6">Vorname </text>
+<text top="247" left="485" width="3" height="10" font="6"> </text>
+<text top="247" left="506" width="219" height="10" font="6">Ggf. Geburtsname und Name aus früherer Ehe </text>
+<text top="263" left="86" width="35" height="14" font="8">         </text>
+<text top="264" left="126" width="4" height="12" font="2"> </text>
+<text top="266" left="485" width="3" height="10" font="6"> </text>
+<text top="263" left="506" width="35" height="14" font="8">         </text>
+<text top="264" left="546" width="4" height="12" font="2"> </text>
+<text top="280" left="81" width="2" height="7" font="9"> </text>
+<text top="292" left="108" width="69" height="10" font="6">Geburtsdatum </text>
+<text top="292" left="206" width="3" height="10" font="6"> </text>
+<text top="292" left="249" width="55" height="10" font="6">Geschlecht </text>
+<text top="292" left="333" width="3" height="10" font="6"> </text>
+<text top="292" left="354" width="95" height="10" font="6">Staatsangehörigkeit </text>
+<text top="292" left="643" width="3" height="10" font="6"> </text>
+<text top="292" left="663" width="189" height="10" font="6">Telefonisch tagsüber erreichbar unter Nr.</text>
+<text top="306" left="206" width="3" height="10" font="6"> </text>
+<text top="306" left="333" width="3" height="10" font="6"> </text>
+<text top="306" left="643" width="3" height="10" font="6"> </text>
+<text top="309" left="92" width="21" height="10" font="6">Tag </text>
+<text top="322" left="93" width="11" height="14" font="8">   </text>
+<text top="325" left="108" width="3" height="10" font="6"> </text>
+<text top="309" left="126" width="32" height="10" font="6">Monat </text>
+<text top="322" left="133" width="11" height="14" font="8">   </text>
+<text top="325" left="148" width="3" height="10" font="6"> </text>
+<text top="309" left="171" width="23" height="10" font="6">Jahr </text>
+<text top="322" left="165" width="27" height="14" font="8">       </text>
+<text top="325" left="196" width="3" height="10" font="6"> </text>
+<text top="319" left="206" width="3" height="10" font="6"> </text>
+<text top="314" left="228" width="3" height="14" font="8"> </text>
+<text top="315" left="236" width="4" height="12" font="2"> </text>
+<text top="312" left="250" width="65" height="10" font="6">W =  weiblich </text>
+<text top="323" left="250" width="72" height="10" font="6">M =  männlich </text>
+<text top="319" left="333" width="3" height="10" font="6"> </text>
+<text top="314" left="354" width="35" height="14" font="8">         </text>
+<text top="315" left="394" width="4" height="12" font="2"> </text>
+<text top="319" left="643" width="3" height="10" font="6"> </text>
+<text top="314" left="663" width="35" height="14" font="8">         </text>
+<text top="315" left="703" width="4" height="12" font="2"> </text>
+<text top="341" left="81" width="3" height="8" font="10"> </text>
+<text top="361" left="255" width="3" height="11" font="11"> </text>
+<text top="363" left="269" width="22" height="11" font="11">seit </text>
+<text top="361" left="318" width="35" height="14" font="8">         </text>
+<text top="362" left="358" width="4" height="12" font="2"> </text>
+<text top="358" left="388" width="5" height="15" font="12"> </text>
+<text top="361" left="417" width="63" height="11" font="11"> verheiratet </text>
+<text top="361" left="519" width="57" height="11" font="11"> verwitwet </text>
+<text top="361" left="614" width="68" height="11" font="11"> geschieden </text>
+<text top="361" left="721" width="134" height="11" font="11"> dauernd getrennt lebend</text>
+<text top="364" left="81" width="89" height="12" font="2">Familienstand:</text>
+<text top="365" left="169" width="3" height="11" font="11"> </text>
+<text top="365" left="202" width="32" height="11" font="11"> ledig </text>
+<text top="385" left="81" width="2" height="7" font="9"> </text>
+<text top="398" left="88" width="11" height="12" font="7"><b>2 </b></text>
+<text top="398" left="112" width="319" height="12" font="7"><b>Ehegatte des Antragstellers / der Antragstellerin: </b></text>
+<text top="414" left="81" width="2" height="7" font="9"> </text>
+<text top="425" left="86" width="224" height="10" font="6">Name, wenn abweichend vom Namen unter    1   </text>
+<text top="439" left="86" width="35" height="14" font="8">         </text>
+<text top="440" left="126" width="4" height="12" font="2"> </text>
+<text top="456" left="81" width="2" height="7" font="9"> </text>
+<text top="465" left="86" width="45" height="10" font="6">Vorname </text>
+<text top="464" left="485" width="3" height="10" font="6"> </text>
+<text top="464" left="506" width="219" height="10" font="6">Ggf. Geburtsname und Name aus früherer Ehe </text>
+<text top="479" left="86" width="35" height="14" font="8">         </text>
+<text top="480" left="126" width="4" height="12" font="2"> </text>
+<text top="479" left="485" width="3" height="10" font="6"> </text>
+<text top="479" left="506" width="35" height="14" font="8">         </text>
+<text top="480" left="546" width="4" height="12" font="2"> </text>
+<text top="496" left="81" width="2" height="7" font="9"> </text>
+<text top="508" left="108" width="130" height="10" font="6">Geburtsdatum  </text>
+<text top="508" left="227" width="124" height="10" font="6">Staatsangehörigkeit </text>
+<text top="523" left="206" width="3" height="10" font="6"> </text>
+<text top="525" left="92" width="21" height="10" font="6">Tag </text>
+<text top="538" left="93" width="11" height="14" font="8">   </text>
+<text top="542" left="108" width="3" height="10" font="6"> </text>
+<text top="525" left="126" width="32" height="10" font="6">Monat </text>
+<text top="538" left="133" width="11" height="14" font="8">   </text>
+<text top="542" left="148" width="3" height="10" font="6"> </text>
+<text top="525" left="170" width="23" height="10" font="6">Jahr </text>
+<text top="538" left="165" width="27" height="14" font="8">       </text>
+<text top="542" left="196" width="3" height="10" font="6"> </text>
+<text top="535" left="206" width="3" height="10" font="6"> </text>
+<text top="531" left="227" width="35" height="14" font="8">         </text>
+<text top="532" left="267" width="4" height="12" font="2"> </text>
+<text top="557" left="81" width="3" height="8" font="10"> </text>
+<text top="572" left="88" width="11" height="12" font="7"><b>3 </b></text>
+<text top="572" left="112" width="460" height="12" font="7"><b>Anschrift des Antragstellers / der Antragstellerin und Bankverbindung: </b></text>
+<text top="587" left="81" width="3" height="8" font="10"> </text>
+<text top="597" left="86" width="128" height="10" font="6">Straße/Platz, Hausnummer </text>
+<text top="612" left="86" width="35" height="14" font="8">         </text>
+<text top="613" left="126" width="4" height="12" font="2"> </text>
+<text top="629" left="81" width="2" height="7" font="9"> </text>
+<text top="637" left="86" width="186" height="10" font="6">Postleitzahl Wohnort </text>
+<text top="652" left="86" width="35" height="14" font="8">         </text>
+<text top="653" left="126" width="4" height="12" font="2"> </text>
+<text top="652" left="186" width="35" height="14" font="8">         </text>
+<text top="653" left="225" width="4" height="12" font="2"> </text>
+<text top="668" left="81" width="2" height="7" font="9"> </text>
+<text top="677" left="86" width="74" height="10" font="6">Konto-Nummer </text>
+<text top="677" left="286" width="3" height="10" font="6"> </text>
+<text top="677" left="311" width="261" height="10" font="6">bei (Name der Bank, Sparkasse - ggf. auch Zweigstelle) </text>
+<text top="677" left="668" width="3" height="10" font="6"> </text>
+<text top="677" left="703" width="59" height="10" font="6">Bankleitzahl </text>
+<text top="692" left="87" width="3" height="14" font="8"> </text>
+<text top="692" left="95" width="4" height="12" font="2"> </text>
+<text top="692" left="107" width="3" height="14" font="8"> </text>
+<text top="692" left="115" width="4" height="12" font="2"> </text>
+<text top="692" left="127" width="3" height="14" font="8"> </text>
+<text top="692" left="135" width="4" height="12" font="2"> </text>
+<text top="692" left="147" width="3" height="14" font="8"> </text>
+<text top="692" left="155" width="4" height="12" font="2"> </text>
+<text top="692" left="167" width="3" height="14" font="8"> </text>
+<text top="692" left="174" width="4" height="12" font="2"> </text>
+<text top="692" left="187" width="3" height="14" font="8"> </text>
+<text top="692" left="194" width="4" height="12" font="2"> </text>
+<text top="692" left="206" width="3" height="14" font="8"> </text>
+<text top="692" left="214" width="4" height="12" font="2"> </text>
+<text top="692" left="226" width="3" height="14" font="8"> </text>
+<text top="692" left="234" width="4" height="12" font="2"> </text>
+<text top="692" left="246" width="3" height="14" font="8"> </text>
+<text top="692" left="254" width="4" height="12" font="2"> </text>
+<text top="692" left="266" width="3" height="14" font="8"> </text>
+<text top="689" left="286" width="3" height="10" font="6"> </text>
+<text top="692" left="311" width="35" height="14" font="8">         </text>
+<text top="692" left="351" width="4" height="12" font="2"> </text>
+<text top="689" left="668" width="3" height="10" font="6"> </text>
+<text top="692" left="703" width="3" height="14" font="8"> </text>
+<text top="692" left="711" width="4" height="12" font="2"> </text>
+<text top="692" left="723" width="3" height="14" font="8"> </text>
+<text top="692" left="731" width="4" height="12" font="2"> </text>
+<text top="692" left="743" width="3" height="14" font="8"> </text>
+<text top="692" left="763" width="3" height="14" font="8"> </text>
+<text top="692" left="783" width="3" height="14" font="8"> </text>
+<text top="692" left="803" width="3" height="14" font="8"> </text>
+<text top="692" left="823" width="3" height="14" font="8"> </text>
+<text top="692" left="843" width="3" height="14" font="8"> </text>
+<text top="711" left="81" width="2" height="7" font="9"> </text>
+<text top="723" left="86" width="107" height="12" font="13">Kontoinhaber(in) ist </text>
+<text top="724" left="311" width="3" height="10" font="6"> </text>
+<text top="742" left="311" width="79" height="10" font="6">Name, Vorname </text>
+<text top="744" left="105" width="4" height="12" font="2"> </text>
+<text top="745" left="107" width="148" height="12" font="13">Antragsteller(in) wie unter    </text>
+<text top="745" left="255" width="7" height="12" font="5"><b>1</b></text>
+<text top="745" left="261" width="9" height="12" font="13">   </text>
+<text top="765" left="105" width="4" height="12" font="2"> </text>
+<text top="765" left="107" width="166" height="12" font="13">nicht Antragsteller(in), sondern:</text>
+<text top="767" left="273" width="3" height="10" font="6"> </text>
+<text top="759" left="311" width="35" height="14" font="8">         </text>
+<text top="760" left="351" width="4" height="12" font="2"> </text>
+<text top="780" left="81" width="2" height="7" font="9"> </text>
+<text top="794" left="88" width="88" height="12" font="7"><b>4 Kinder: </b></text>
+<text top="811" left="81" width="2" height="7" font="9"> </text>
+<text top="824" left="652" width="165" height="10" font="6">nur bei über 18 Jahre alten Kindern:</text>
+<text top="824" left="817" width="3" height="10" font="14"><i> </i></text>
+<text top="839" left="171" width="48" height="10" font="6">Vorname, </text>
+<text top="853" left="107" width="176" height="10" font="6">Name nur, wenn abweichend von    1   </text>
+<text top="832" left="315" width="86" height="10" font="6">Geburtsdatum und</text>
+<text top="844" left="331" width="55" height="10" font="6">Geschlecht </text>
+<text top="867" left="86" width="3" height="10" font="6"> </text>
+<text top="871" left="314" width="57" height="10" font="6">Tag Monat</text>
+<text top="871" left="381" width="30" height="10" font="6">Jahr </text>
+<text top="872" left="423" width="0" height="8" font="15">W = we</text>
+<text top="842" left="423" width="0" height="8" font="15">ib</text>
+<text top="835" left="423" width="0" height="8" font="15">lich</text>
+<text top="822" left="423" width="0" height="8" font="15"> </text>
+<text top="872" left="434" width="0" height="8" font="15">M =</text>
+<text top="857" left="434" width="0" height="8" font="15"> männl</text>
+<text top="830" left="434" width="0" height="8" font="15">ic</text>
+<text top="824" left="434" width="0" height="8" font="15">h </text>
+<text top="835" left="455" width="147" height="10" font="6">Kindschaftsverhältnis (eigenes, </text>
+<text top="847" left="467" width="124" height="10" font="6">Kind des Ehegatten [Stief- </text>
+<text top="859" left="462" width="134" height="10" font="6">kind], Pflegekind, Enkelkind) </text>
+<text top="852" left="627" width="46" height="10" font="6">Familien- </text>
+<text top="862" left="636" width="28" height="10" font="6">stand </text>
+<text top="852" left="697" width="151" height="10" font="6">In Schul- oder Berufsausbildung </text>
+<text top="862" left="743" width="59" height="10" font="6">von ... bis ... </text>
+<text top="891" left="86" width="35" height="14" font="8">         </text>
+<text top="892" left="126" width="4" height="12" font="2"> </text>
+<text top="891" left="315" width="11" height="14" font="8">   </text>
+<text top="892" left="331" width="4" height="12" font="2"> </text>
+<text top="891" left="349" width="11" height="14" font="8">   </text>
+<text top="892" left="365" width="4" height="12" font="2"> </text>
+<text top="891" left="375" width="27" height="14" font="8">       </text>
+<text top="891" left="422" width="3" height="14" font="8"> </text>
+<text top="892" left="430" width="4" height="12" font="2"> </text>
+<text top="891" left="448" width="35" height="14" font="8">         </text>
+<text top="892" left="487" width="4" height="12" font="2"> </text>
+<text top="891" left="629" width="35" height="14" font="8">         </text>
+<text top="892" left="668" width="4" height="12" font="2"> </text>
+<text top="891" left="690" width="35" height="14" font="8">         </text>
+<text top="892" left="730" width="4" height="12" font="2"> </text>
+<text top="919" left="86" width="35" height="14" font="8">         </text>
+<text top="920" left="126" width="4" height="12" font="2"> </text>
+<text top="919" left="315" width="11" height="14" font="8">   </text>
+<text top="920" left="331" width="4" height="12" font="2"> </text>
+<text top="919" left="349" width="11" height="14" font="8">   </text>
+<text top="920" left="365" width="4" height="12" font="2"> </text>
+<text top="919" left="375" width="27" height="14" font="8">       </text>
+<text top="919" left="422" width="3" height="14" font="8"> </text>
+<text top="920" left="430" width="4" height="12" font="2"> </text>
+<text top="919" left="448" width="35" height="14" font="8">         </text>
+<text top="920" left="487" width="4" height="12" font="2"> </text>
+<text top="919" left="629" width="35" height="14" font="8">         </text>
+<text top="920" left="668" width="4" height="12" font="2"> </text>
+<text top="919" left="690" width="35" height="14" font="8">         </text>
+<text top="920" left="730" width="4" height="12" font="2"> </text>
+<text top="947" left="86" width="35" height="14" font="8">         </text>
+<text top="948" left="126" width="4" height="12" font="2"> </text>
+<text top="947" left="315" width="11" height="14" font="8">   </text>
+<text top="948" left="331" width="4" height="12" font="2"> </text>
+<text top="947" left="349" width="11" height="14" font="8">   </text>
+<text top="948" left="365" width="4" height="12" font="2"> </text>
+<text top="947" left="375" width="27" height="14" font="8">       </text>
+<text top="947" left="422" width="3" height="14" font="8"> </text>
+<text top="948" left="430" width="4" height="12" font="2"> </text>
+<text top="947" left="448" width="35" height="14" font="8">         </text>
+<text top="948" left="487" width="4" height="12" font="2"> </text>
+<text top="947" left="629" width="35" height="14" font="8">         </text>
+<text top="948" left="668" width="4" height="12" font="2"> </text>
+<text top="947" left="690" width="35" height="14" font="8">         </text>
+<text top="948" left="730" width="4" height="12" font="2"> </text>
+<text top="975" left="86" width="35" height="14" font="8">         </text>
+<text top="976" left="126" width="4" height="12" font="2"> </text>
+<text top="975" left="315" width="11" height="14" font="8">   </text>
+<text top="976" left="331" width="4" height="12" font="2"> </text>
+<text top="975" left="349" width="11" height="14" font="8">   </text>
+<text top="976" left="365" width="4" height="12" font="2"> </text>
+<text top="975" left="375" width="27" height="14" font="8">       </text>
+<text top="975" left="422" width="3" height="14" font="8"> </text>
+<text top="976" left="430" width="4" height="12" font="2"> </text>
+<text top="975" left="448" width="35" height="14" font="8">         </text>
+<text top="976" left="487" width="4" height="12" font="2"> </text>
+<text top="975" left="629" width="35" height="14" font="8">         </text>
+<text top="976" left="668" width="4" height="12" font="2"> </text>
+<text top="975" left="690" width="35" height="14" font="8">         </text>
+<text top="976" left="730" width="4" height="12" font="2"> </text>
+<text top="1002" left="86" width="35" height="14" font="8">         </text>
+<text top="1003" left="126" width="4" height="12" font="2"> </text>
+<text top="1002" left="315" width="11" height="14" font="8">   </text>
+<text top="1003" left="331" width="4" height="12" font="2"> </text>
+<text top="1002" left="349" width="11" height="14" font="8">   </text>
+<text top="1003" left="365" width="4" height="12" font="2"> </text>
+<text top="1002" left="375" width="27" height="14" font="8">       </text>
+<text top="1002" left="422" width="3" height="14" font="8"> </text>
+<text top="1003" left="430" width="4" height="12" font="2"> </text>
+<text top="1002" left="448" width="35" height="14" font="8">         </text>
+<text top="1003" left="487" width="4" height="12" font="2"> </text>
+<text top="1002" left="629" width="35" height="14" font="8">         </text>
+<text top="1003" left="668" width="4" height="12" font="2"> </text>
+<text top="1002" left="690" width="35" height="14" font="8">         </text>
+<text top="1003" left="730" width="4" height="12" font="2"> </text>
+<text top="1030" left="86" width="35" height="14" font="8">         </text>
+<text top="1031" left="126" width="4" height="12" font="2"> </text>
+<text top="1030" left="315" width="11" height="14" font="8">   </text>
+<text top="1031" left="331" width="4" height="12" font="2"> </text>
+<text top="1030" left="349" width="11" height="14" font="8">   </text>
+<text top="1031" left="365" width="4" height="12" font="2"> </text>
+<text top="1030" left="375" width="27" height="14" font="8">       </text>
+<text top="1030" left="422" width="3" height="14" font="8"> </text>
+<text top="1031" left="430" width="4" height="12" font="2"> </text>
+<text top="1030" left="448" width="35" height="14" font="8">         </text>
+<text top="1031" left="487" width="4" height="12" font="2"> </text>
+<text top="1030" left="629" width="35" height="14" font="8">         </text>
+<text top="1031" left="668" width="4" height="12" font="2"> </text>
+<text top="1030" left="690" width="35" height="14" font="8">         </text>
+<text top="1031" left="730" width="4" height="12" font="2"> </text>
+<text top="1062" left="86" width="58" height="11" font="16"><b>Wenn Sie </b></text>
+<text top="1077" left="86" width="755" height="11" font="11">- eigene Kinder, mit deren anderem Elternteil Sie nicht verheiratet sind bzw. von dem Sie dauernd getrennt leben oder geschieden sind, oder </text>
+<text top="1093" left="86" width="550" height="11" font="11">- Kinder des Ehegatten (Stiefkinder), Pflegekinder oder Enkelkinder eingetragen haben, bitte angeben: </text>
+<text top="1112" left="117" width="100" height="10" font="6">Vorname des Kindes </text>
+<text top="1112" left="358" width="395" height="10" font="6">Name, Vorname, Geburtsdatum und Anschrift des anderen Elternteils bzw. der Eltern </text>
+<text top="1129" left="86" width="35" height="14" font="8">         </text>
+<text top="1130" left="126" width="4" height="12" font="2"> </text>
+<text top="1129" left="256" width="35" height="14" font="8">         </text>
+<text top="1130" left="296" width="4" height="12" font="2"> </text>
+<text top="1153" left="86" width="35" height="14" font="8">         </text>
+<text top="1154" left="126" width="4" height="12" font="2"> </text>
+<text top="1153" left="256" width="35" height="14" font="8">         </text>
+<text top="1154" left="296" width="4" height="12" font="2"> </text>
+</page>
+</pdf2xml>

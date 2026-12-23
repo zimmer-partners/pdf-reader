@@ -1,0 +1,77 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tools;
+
+use PdfReader\Layout\PageFragments;
+use PdfReader\Layout\PopplerXml;
+use PdfReader\Layout\TextFragment;
+
+/**
+ * Reads the fragments that `pdftohtml -xml` gives no width: rotated text and a few upright characters. The layout reader
+ * leaves them out. As there, a text is trimmed, its spaces at the ends are only noted, and a blank one is no fragment.
+ */
+final class FragmentsWithoutWidth
+{
+    private const string WHITESPACE = '[\s\x{00A0}]';
+
+    /**
+     * @return list<PageFragments> every page in the order of the document, also one without such a fragment
+     */
+    public static function readPages(string $layoutXml): array
+    {
+        $document = PopplerXml::loadDocument($layoutXml);
+
+        if ($document === null || PopplerXml::hasOwnEntityDefinitions($document)) {
+            throw new \RuntimeException('The XML of the layout cannot be read');
+        }
+
+        $fontSizes = [];
+        $pages = [];
+
+        foreach ($document->getElementsByTagName('page') as $page) {
+            foreach ($page->getElementsByTagName('fontspec') as $font) {
+                $fontSizes[$font->getAttribute('id')] = (float) $font->getAttribute('size');
+            }
+
+            $pages[] = new PageFragments((float) $page->getAttribute('width'), (float) $page->getAttribute('height'), self::readFragments($page, $fontSizes));
+        }
+
+        return $pages;
+    }
+
+    /**
+     * @param array<string, float> $fontSizes by font id
+     *
+     * @return list<TextFragment>
+     */
+    private static function readFragments(\DOMElement $page, array $fontSizes): array
+    {
+        $fragments = [];
+
+        foreach ($page->getElementsByTagName('text') as $element) {
+            $text = trim((string) preg_replace('/' . self::WHITESPACE . '+/u', ' ', $element->textContent));
+
+            if ($text === '' || (float) $element->getAttribute('width') !== 0.0) {
+                continue;
+            }
+
+            $left = (float) $element->getAttribute('left');
+            $fragments[] = new TextFragment(
+                $text,
+                spaceBefore: preg_match('/^' . self::WHITESPACE . '/u', $element->textContent) === 1,
+                spaceAfter: preg_match('/' . self::WHITESPACE . '$/u', $element->textContent) === 1,
+                top: (float) $element->getAttribute('top'),
+                left: $left,
+                right: $left,
+                height: (float) $element->getAttribute('height'),
+                fontSize: $fontSizes[$element->getAttribute('font')] ?? 0.0,
+                bold: $element->getElementsByTagName('b')->length > 0,
+                italic: $element->getElementsByTagName('i')->length > 0,
+            );
+        }
+
+        return $fragments;
+    }
+}

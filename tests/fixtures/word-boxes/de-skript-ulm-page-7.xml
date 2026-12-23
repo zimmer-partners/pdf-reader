@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pdf2xml SYSTEM "pdf2xml.dtd">
+
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="7" position="absolute" top="0" left="0" height="1262" width="892">
+	<fontspec id="0" size="22" family="ZTNHLE+CMBX12" color="#000000"/>
+	<fontspec id="1" size="16" family="SLFOEF+CMR10" color="#000000"/>
+	<fontspec id="2" size="16" family="WGJXBI+MSBM10" color="#000000"/>
+	<fontspec id="3" size="16" family="VEGGSG+CMSY10" color="#000000"/>
+	<fontspec id="4" size="12" family="ZKMRPZ+CMR8" color="#000000"/>
+	<fontspec id="5" size="16" family="JKLSNF+CMMI10" color="#000000"/>
+<text top="144" left="95" width="31" height="19" font="0">1.2</text>
+<text top="144" left="150" width="315" height="19" font="0">Die Menge der reellen Zahlen</text>
+<text top="192" left="95" width="19" height="15" font="1">F¨</text>
+<text top="192" left="106" width="388" height="15" font="1">ur den Zahlenaufbau gelten die folgenden Inklusionen:</text>
+<text top="230" left="378" width="12" height="13" font="2">N</text>
+<text top="226" left="394" width="13" height="15" font="3">⊂</text>
+<text top="230" left="411" width="12" height="13" font="2">N</text>
+<text top="232" left="423" width="6" height="11" font="4">0</text>
+<text top="226" left="435" width="13" height="15" font="3">⊂</text>
+<text top="230" left="452" width="11" height="13" font="2">Z</text>
+<text top="226" left="467" width="13" height="15" font="3">⊂</text>
+<text top="230" left="485" width="13" height="13" font="2">Q</text>
+<text top="226" left="502" width="13" height="15" font="3">⊂</text>
+<text top="230" left="519" width="12" height="13" font="2">R</text>
+<text top="226" left="531" width="5" height="15" font="5">.</text>
+<text top="261" left="95" width="76" height="15" font="1">Dabei gilt:</text>
+<text top="281" left="95" width="113" height="15" font="1">Menge der nat¨</text>
+<text top="281" left="199" width="115" height="15" font="1">urlichen Zahlen:</text>
+<text top="305" left="399" width="12" height="13" font="2">N</text>
+<text top="302" left="415" width="13" height="15" font="1">=</text>
+<text top="301" left="433" width="8" height="15" font="3">{</text>
+<text top="302" left="441" width="8" height="15" font="1">1</text>
+<text top="302" left="449" width="5" height="15" font="5">,</text>
+<text top="302" left="456" width="8" height="15" font="1">2</text>
+<text top="302" left="464" width="5" height="15" font="5">,</text>
+<text top="302" left="472" width="8" height="15" font="1">3</text>
+<text top="302" left="480" width="26" height="15" font="5">, . . .</text>
+<text top="301" left="506" width="8" height="15" font="3">}</text>
+<text top="331" left="95" width="38" height="15" font="1">sowie</text>
+<text top="355" left="347" width="12" height="13" font="2">N</text>
+<text top="356" left="359" width="6" height="11" font="4">0</text>
+<text top="351" left="371" width="13" height="15" font="1">=</text>
+<text top="350" left="388" width="8" height="15" font="3">{</text>
+<text top="351" left="396" width="8" height="15" font="1">0</text>
+<text top="351" left="404" width="5" height="15" font="5">,</text>
+<text top="351" left="412" width="8" height="15" font="1">1</text>
+<text top="351" left="420" width="5" height="15" font="5">,</text>
+<text top="351" left="427" width="8" height="15" font="1">2</text>
+<text top="351" left="435" width="5" height="15" font="5">,</text>
+<text top="351" left="442" width="8" height="15" font="1">3</text>
+<text top="351" left="451" width="26" height="15" font="5">, . . .</text>
+<text top="350" left="477" width="8" height="15" font="3">}</text>
+<text top="351" left="490" width="13" height="15" font="1">=</text>
+<text top="355" left="507" width="12" height="13" font="2">N</text>
+<text top="350" left="522" width="23" height="15" font="3">∪ {</text>
+<text top="351" left="545" width="8" height="15" font="1">0</text>
+<text top="350" left="553" width="8" height="15" font="3">}</text>
+<text top="351" left="562" width="5" height="15" font="5">.</text>
+<text top="380" left="95" width="77" height="15" font="1">Die Menge</text>
+<text top="384" left="177" width="12" height="13" font="2">N</text>
+<text top="380" left="195" width="461" height="15" font="1">ist abgeschlossen bzgl. der Addition und der Multiplikation, d.h.</text>
+<text top="413" left="254" width="9" height="15" font="3">∀</text>
+<text top="414" left="263" width="31" height="15" font="5">n, m</text>
+<text top="413" left="299" width="11" height="15" font="3">∈</text>
+<text top="418" left="315" width="12" height="13" font="2">N</text>
+<text top="414" left="332" width="6" height="15" font="1">(</text>
+<text top="418" left="338" width="12" height="13" font="2">N</text>
+<text top="420" left="350" width="6" height="11" font="4">0</text>
+<text top="414" left="357" width="35" height="15" font="1">) gilt</text>
+<text top="414" left="398" width="10" height="15" font="5">n</text>
+<text top="414" left="412" width="13" height="15" font="1">+</text>
+<text top="414" left="428" width="14" height="15" font="5">m</text>
+<text top="413" left="447" width="11" height="15" font="3">∈</text>
+<text top="418" left="462" width="12" height="13" font="2">N</text>
+<text top="414" left="480" width="6" height="15" font="1">(</text>
+<text top="418" left="486" width="12" height="13" font="2">N</text>
+<text top="420" left="498" width="6" height="11" font="4">0</text>
+<text top="414" left="505" width="39" height="15" font="1">) und</text>
+<text top="414" left="550" width="10" height="15" font="5">n</text>
+<text top="413" left="563" width="5" height="15" font="3">·</text>
+<text top="414" left="571" width="14" height="15" font="5">m</text>
+<text top="413" left="590" width="11" height="15" font="3">∈</text>
+<text top="418" left="606" width="12" height="13" font="2">N</text>
+<text top="414" left="623" width="6" height="15" font="1">(</text>
+<text top="418" left="629" width="12" height="13" font="2">N</text>
+<text top="420" left="641" width="6" height="11" font="4">0</text>
+<text top="414" left="648" width="6" height="15" font="1">)</text>
+<text top="414" left="655" width="5" height="15" font="5">.</text>
+<text top="449" left="95" width="40" height="15" font="1">Aber:</text>
+<text top="453" left="141" width="12" height="13" font="2">N</text>
+<text top="449" left="158" width="6" height="15" font="1">(</text>
+<text top="453" left="164" width="12" height="13" font="2">N</text>
+<text top="454" left="176" width="6" height="11" font="4">0</text>
+<text top="449" left="183" width="314" height="15" font="1">) ist nicht abgeschlossen bzgl. der Differenz:</text>
+<text top="484" left="380" width="8" height="15" font="1">3</text>
+<text top="483" left="392" width="13" height="15" font="3">−</text>
+<text top="484" left="409" width="25" height="15" font="1">5 =</text>
+<text top="483" left="439" width="13" height="15" font="3">−</text>
+<text top="484" left="451" width="8" height="15" font="1">2</text>
+<text top="483" left="464" width="11" height="15" font="3">6∈</text>
+<text top="487" left="479" width="12" height="13" font="2">N</text>
+<text top="484" left="497" width="6" height="15" font="1">(</text>
+<text top="487" left="503" width="12" height="13" font="2">N</text>
+<text top="489" left="515" width="6" height="11" font="4">0</text>
+<text top="484" left="522" width="6" height="15" font="1">)</text>
+<text top="484" left="528" width="5" height="15" font="5">.</text>
+<text top="526" left="95" width="188" height="15" font="1">Menge der ganzen Zahlen:</text>
+<text top="550" left="355" width="11" height="13" font="2">Z</text>
+<text top="547" left="371" width="13" height="15" font="1">=</text>
+<text top="546" left="388" width="8" height="15" font="3">{</text>
+<text top="547" left="396" width="8" height="15" font="1">0</text>
+<text top="547" left="404" width="5" height="15" font="5">,</text>
+<text top="546" left="412" width="13" height="15" font="3">−</text>
+<text top="547" left="424" width="8" height="15" font="1">1</text>
+<text top="547" left="433" width="5" height="15" font="5">,</text>
+<text top="546" left="440" width="13" height="15" font="3">−</text>
+<text top="547" left="453" width="8" height="15" font="1">2</text>
+<text top="547" left="461" width="5" height="15" font="5">,</text>
+<text top="546" left="468" width="13" height="15" font="3">−</text>
+<text top="547" left="481" width="8" height="15" font="1">3</text>
+<text top="547" left="489" width="26" height="15" font="5">, . . .</text>
+<text top="546" left="515" width="23" height="15" font="3">} ∪</text>
+<text top="550" left="542" width="12" height="13" font="2">N</text>
+<text top="547" left="553" width="5" height="15" font="5">.</text>
+<text top="576" left="95" width="77" height="15" font="1">Die Menge</text>
+<text top="579" left="177" width="11" height="13" font="2">Z</text>
+<text top="576" left="194" width="556" height="15" font="1">ist abgeschlossen bzgl. der Addition, Subtraktion und der Multiplikation, d.h.</text>
+<text top="609" left="270" width="9" height="15" font="3">∀</text>
+<text top="610" left="279" width="31" height="15" font="5">n, m</text>
+<text top="609" left="315" width="11" height="15" font="3">∈</text>
+<text top="614" left="331" width="11" height="13" font="2">Z</text>
+<text top="610" left="347" width="24" height="15" font="1">gilt</text>
+<text top="610" left="376" width="10" height="15" font="5">n</text>
+<text top="610" left="390" width="13" height="15" font="1">+</text>
+<text top="610" left="406" width="14" height="15" font="5">m</text>
+<text top="609" left="425" width="11" height="15" font="3">∈</text>
+<text top="614" left="440" width="11" height="13" font="2">Z</text>
+<text top="610" left="451" width="17" height="15" font="5">, n</text>
+<text top="609" left="472" width="13" height="15" font="3">−</text>
+<text top="610" left="488" width="14" height="15" font="5">m</text>
+<text top="609" left="507" width="11" height="15" font="3">∈</text>
+<text top="614" left="523" width="11" height="13" font="2">Z</text>
+<text top="610" left="539" width="27" height="15" font="1">und</text>
+<text top="610" left="572" width="10" height="15" font="5">n</text>
+<text top="609" left="585" width="5" height="15" font="3">·</text>
+<text top="610" left="593" width="14" height="15" font="5">m</text>
+<text top="609" left="612" width="11" height="15" font="3">∈</text>
+<text top="614" left="628" width="11" height="13" font="2">Z</text>
+<text top="610" left="639" width="5" height="15" font="5">.</text>
+<text top="645" left="95" width="40" height="15" font="1">Aber:</text>
+<text top="648" left="141" width="11" height="13" font="2">Z</text>
+<text top="645" left="157" width="297" height="15" font="1">ist nicht abgeschlossen bzgl. der Division:</text>
+<text top="685" left="350" width="8" height="15" font="1">3</text>
+<text top="684" left="363" width="11" height="15" font="3">∈</text>
+<text top="689" left="378" width="11" height="13" font="2">Z</text>
+<text top="685" left="395" width="41" height="15" font="1">und 5</text>
+<text top="684" left="440" width="11" height="15" font="3">∈</text>
+<text top="689" left="456" width="11" height="13" font="2">Z</text>
+<text top="685" left="466" width="5" height="15" font="5">,</text>
+<text top="685" left="479" width="31" height="15" font="1">aber</text>
+<text top="674" left="518" width="8" height="15" font="1">3</text>
+<text top="696" left="518" width="8" height="15" font="1">5</text>
+<text top="684" left="532" width="11" height="15" font="3">6∈</text>
+<text top="689" left="548" width="11" height="13" font="2">Z</text>
+<text top="685" left="559" width="5" height="15" font="5">.</text>
+<text top="732" left="95" width="211" height="15" font="1">Menge der rationalen Zahlen:</text>
+<text top="776" left="338" width="13" height="13" font="2">Q</text>
+<text top="772" left="355" width="13" height="15" font="1">=</text>
+<text top="771" left="372" width="8" height="15" font="3">{</text>
+<text top="772" left="380" width="9" height="15" font="5">x</text>
+<text top="772" left="391" width="5" height="15" font="1">:</text>
+<text top="772" left="401" width="9" height="15" font="5">x</text>
+<text top="772" left="415" width="13" height="15" font="1">=</text>
+<text top="761" left="434" width="14" height="15" font="5">m</text>
+<text top="783" left="437" width="10" height="15" font="5">n</text>
+<text top="772" left="451" width="27" height="15" font="5">, m</text>
+<text top="771" left="482" width="11" height="15" font="3">∈</text>
+<text top="776" left="498" width="11" height="13" font="2">Z</text>
+<text top="772" left="509" width="23" height="15" font="5">, n</text>
+<text top="771" left="536" width="11" height="15" font="3">∈</text>
+<text top="776" left="551" width="12" height="13" font="2">N</text>
+<text top="771" left="563" width="8" height="15" font="3">}</text>
+<text top="772" left="571" width="5" height="15" font="5">.</text>
+<text top="810" left="95" width="19" height="15" font="1">F¨</text>
+<text top="810" left="106" width="16" height="15" font="1">ur</text>
+<text top="810" left="127" width="7" height="15" font="5">q</text>
+<text top="816" left="134" width="6" height="11" font="4">1</text>
+<text top="810" left="141" width="15" height="15" font="5">, q</text>
+<text top="816" left="156" width="6" height="11" font="4">2</text>
+<text top="810" left="168" width="11" height="15" font="3">∈</text>
+<text top="814" left="183" width="13" height="13" font="2">Q</text>
+<text top="810" left="201" width="61" height="15" font="1">gilt jetzt</text>
+<text top="847" left="280" width="7" height="15" font="5">q</text>
+<text top="853" left="288" width="6" height="11" font="4">1</text>
+<text top="847" left="299" width="13" height="15" font="3">±</text>
+<text top="847" left="315" width="7" height="15" font="5">q</text>
+<text top="853" left="322" width="6" height="11" font="4">2</text>
+<text top="847" left="334" width="11" height="15" font="3">∈</text>
+<text top="851" left="349" width="13" height="13" font="2">Q</text>
+<text top="847" left="362" width="20" height="15" font="5">, q</text>
+<text top="853" left="382" width="6" height="11" font="4">1</text>
+<text top="847" left="393" width="5" height="15" font="3">·</text>
+<text top="847" left="401" width="7" height="15" font="5">q</text>
+<text top="853" left="408" width="6" height="11" font="4">2</text>
+<text top="847" left="420" width="11" height="15" font="3">∈</text>
+<text top="851" left="435" width="13" height="13" font="2">Q</text>
+<text top="847" left="454" width="27" height="15" font="1">und</text>
+<text top="836" left="488" width="7" height="15" font="5">q</text>
+<text top="842" left="495" width="6" height="11" font="4">1</text>
+<text top="859" left="488" width="7" height="15" font="5">q</text>
+<text top="864" left="495" width="6" height="11" font="4">2</text>
+<text top="847" left="509" width="11" height="15" font="3">∈</text>
+<text top="851" left="524" width="13" height="13" font="2">Q</text>
+<text top="847" left="537" width="5" height="15" font="5">,</text>
+<text top="847" left="550" width="29" height="15" font="1">falls</text>
+<text top="847" left="584" width="7" height="15" font="5">q</text>
+<text top="853" left="591" width="6" height="11" font="4">2</text>
+<text top="847" left="603" width="0" height="15" font="3">6</text>
+<text top="847" left="603" width="25" height="15" font="1">= 0</text>
+<text top="847" left="628" width="5" height="15" font="5">.</text>
+<text top="889" left="95" width="54" height="15" font="1">Also ist</text>
+<text top="893" left="155" width="13" height="13" font="2">Q</text>
+<text top="889" left="173" width="151" height="15" font="1">abgeschlossen gegen¨</text>
+<text top="889" left="316" width="235" height="15" font="1">uber den vier Grundrechenarten.</text>
+<text top="938" left="95" width="60" height="15" font="1">Hinweis:</text>
+<text top="958" left="95" width="389" height="15" font="1">Die Menge der rationalen Zahlen ist dennoch zu klein!</text>
+<text top="979" left="95" width="723" height="15" font="1">Will man jedem Punkt auf der Zahlengeraden eine Zahl zuordnen, so reichen die obigen Zahlenmengen</text>
+<text top="999" left="95" width="69" height="15" font="1">nicht aus.</text>
+<text top="1027" left="95" width="62" height="15" font="1">1.6 Satz:</text>
+<text top="1052" left="95" width="86" height="15" font="1">Es gibt kein</text>
+<text top="1052" left="186" width="9" height="15" font="5">x</text>
+<text top="1051" left="200" width="11" height="15" font="3">∈</text>
+<text top="1056" left="216" width="13" height="13" font="2">Q</text>
+<text top="1052" left="234" width="25" height="15" font="1">mit</text>
+<text top="1052" left="264" width="9" height="15" font="5">x</text>
+<text top="1049" left="273" width="6" height="11" font="4">2</text>
+<text top="1052" left="285" width="13" height="15" font="1">=</text>
+<text top="1052" left="302" width="9" height="15" font="5">x</text>
+<text top="1051" left="315" width="5" height="15" font="3">·</text>
+<text top="1052" left="323" width="9" height="15" font="5">x</text>
+<text top="1052" left="337" width="30" height="15" font="1">= 2.</text>
+<text top="1101" left="95" width="284" height="15" font="1">Beweis: (indirekt, ”tertium non datur”)</text>
+<text top="1121" left="95" width="41" height="15" font="1">Hilfs¨</text>
+<text top="1121" left="128" width="83" height="15" font="1">uberlegung:</text>
+<text top="1141" left="95" width="41" height="15" font="1">Es sei</text>
+<text top="1141" left="142" width="8" height="15" font="5">p</text>
+<text top="1141" left="155" width="11" height="15" font="3">∈</text>
+<text top="1145" left="170" width="12" height="13" font="2">N</text>
+<text top="1141" left="188" width="27" height="15" font="1">und</text>
+<text top="1141" left="220" width="8" height="15" font="5">p</text>
+<text top="1139" left="228" width="6" height="11" font="4">2</text>
+<text top="1141" left="241" width="155" height="15" font="1">eine gerade Zahl, also</text>
+<text top="1141" left="401" width="8" height="15" font="5">p</text>
+<text top="1141" left="414" width="13" height="15" font="3">≥</text>
+<text top="1141" left="431" width="118" height="15" font="1">2. Dann ist auch</text>
+<text top="1141" left="555" width="8" height="15" font="5">p</text>
+<text top="1141" left="569" width="122" height="15" font="1">eine gerade Zahl.</text>
+<text top="1186" left="453" width="8" height="15" font="1">7</text>
+</page>
+</pdf2xml>

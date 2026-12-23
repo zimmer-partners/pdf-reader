@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pdf2xml SYSTEM "pdf2xml.dtd">
+
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="1" position="absolute" top="0" left="0" height="1187" width="917">
+	<fontspec id="0" size="11" family="OKAJSW+HelveticaNeueLTStd" color="#000000"/>
+	<fontspec id="1" size="36" family="ZKUMQA+HelveticaNeueLTStd-BlkCn" color="#000000"/>
+	<fontspec id="2" size="21" family="MCXSQA+ITCFranklinGothicStd-Demi" color="#000000"/>
+	<fontspec id="3" size="12" family="MBEHQA+HelveticaNeueLTStd-Bd" color="#000000"/>
+	<fontspec id="4" size="12" family="PVUZGU+HelveticaNeueLTStd-BdIt" color="#000000"/>
+	<fontspec id="5" size="14" family="MBEHQA+HelveticaNeueLTStd-Bd" color="#000000"/>
+	<fontspec id="6" size="12" family="OKAJSW+HelveticaNeueLTStd" color="#000000"/>
+	<fontspec id="7" size="12" family="FEOMWO+HelveticaNeueLTStd-It" color="#000000"/>
+	<fontspec id="8" size="12" family="MBEHQA+HelveticaNeueLTStd-Bd" color="#000000"/>
+	<fontspec id="9" size="12" family="OKAJSW+HelveticaNeueLTStd" color="#000000"/>
+	<fontspec id="10" size="12" family="PVUZGU+HelveticaNeueLTStd-BdIt" color="#000000"/>
+	<fontspec id="11" size="11" family="MBEHQA+HelveticaNeueLTStd-Bd" color="#000000"/>
+	<fontspec id="12" size="11" family="FEOMWO+HelveticaNeueLTStd-It" color="#000000"/>
+	<fontspec id="13" size="15" family="MBEHQA+HelveticaNeueLTStd-Bd" color="#ffffff"/>
+	<fontspec id="14" size="15" family="MBEHQA+HelveticaNeueLTStd-Bd" color="#000000"/>
+	<fontspec id="15" size="11" family="MBEHQA+HelveticaNeueLTStd-Bd" color="#000080"/>
+	<fontspec id="16" size="21" family="MBEHQA+HelveticaNeueLTStd-Bd" color="#000000"/>
+	<fontspec id="17" size="18" family="MBEHQA+HelveticaNeueLTStd-Bd" color="#000000"/>
+<text top="70" left="54" width="30" height="12" font="0">Form  </text>
+<text top="45" left="84" width="60" height="43" font="1"><b>W-9</b></text>
+<text top="84" left="54" width="85" height="12" font="0">(Rev. March 2024)</text>
+<text top="53" left="359" width="207" height="25" font="2">Request for Taxpayer </text>
+<text top="76" left="276" width="366" height="25" font="2">Identification Number and Certification</text>
+<text top="99" left="54" width="131" height="12" font="0">Department of the Treasury  </text>
+<text top="111" left="54" width="116" height="12" font="0">Internal Revenue Service </text>
+<text top="105" left="258" width="35" height="14" font="3"><b>Go to </b></text>
+<text top="105" left="293" width="126" height="14" font="4"><i><b>www.irs.gov/FormW9 </b></i></text>
+<text top="105" left="419" width="241" height="14" font="3"><b>for instructions and the latest information.</b></text>
+<text top="65" left="745" width="111" height="16" font="5"><b>Give form to the  </b></text>
+<text top="81" left="745" width="116" height="16" font="5"><b>requester. Do not </b></text>
+<text top="98" left="745" width="102" height="16" font="5"><b>send to the IRS.</b></text>
+<text top="127" left="54" width="101" height="14" font="3"><b>Before you begin.</b></text>
+<text top="128" left="155" width="296" height="14" font="6"> For guidance related to the purpose of Form W-9, see </text>
+<text top="128" left="450" width="90" height="14" font="7"><i>Purpose of Form</i></text>
+<text top="128" left="540" width="42" height="14" font="6">, below.</text>
+<text top="358" left="64" width="0" height="14" font="8"><b>Print or type. </b></text>
+<text top="423" left="78" width="0" height="14" font="9">See</text>
+<text top="402" left="78" width="0" height="14" font="8"><b> </b></text>
+<text top="398" left="78" width="0" height="14" font="10"><i><b>Specific Instructions</b></i></text>
+<text top="281" left="78" width="0" height="14" font="8"><b> </b></text>
+<text top="278" left="78" width="0" height="14" font="9">on page 3.</text>
+<text top="146" left="92" width="6" height="13" font="11"><b>1</b></text>
+<text top="146" left="98" width="764" height="12" font="0">    Name of entity/individual. An entry is required. (For a sole proprietor or disregarded entity, enter the owner’s name on line 1, and enter the business/disregarded </text>
+<text top="159" left="110" width="111" height="12" font="0">entity’s name on line 2.)</text>
+<text top="200" left="92" width="6" height="13" font="11"><b>2</b></text>
+<text top="200" left="98" width="313" height="12" font="0">    Business name/disregarded entity name, if different from above.</text>
+<text top="236" left="92" width="12" height="13" font="11"><b>3a</b></text>
+<text top="236" left="104" width="562" height="12" font="0">  Check the appropriate box for federal tax classification of the entity/individual whose name is entered on line 1. Check </text>
+<text top="249" left="110" width="22" height="12" font="0">only </text>
+<text top="248" left="133" width="19" height="13" font="11"><b>one</b></text>
+<text top="249" left="151" width="143" height="12" font="0"> of the following seven boxes. </text>
+<text top="270" left="130" width="117" height="12" font="0">Individual/sole proprietor</text>
+<text top="270" left="290" width="65" height="12" font="0">C corporation</text>
+<text top="270" left="398" width="64" height="12" font="0">S corporation</text>
+<text top="270" left="506" width="54" height="12" font="0">Partnership</text>
+<text top="270" left="604" width="56" height="12" font="0">Trust/estate</text>
+<text top="291" left="130" width="411" height="12" font="0">LLC. Enter the tax classification (C = C corporation, S = S corporation, P = Partnership) </text>
+<text top="291" left="558" width="3" height="12" font="0">.</text>
+<text top="291" left="576" width="3" height="12" font="0">.</text>
+<text top="291" left="594" width="3" height="12" font="0">.</text>
+<text top="291" left="612" width="3" height="12" font="0">.</text>
+<text top="305" left="130" width="27" height="13" font="11"><b>Note:</b></text>
+<text top="306" left="156" width="478" height="12" font="0"> Check the “LLC” box above and, in the entry space, enter the appropriate code (C, S, or P) for the tax </text>
+<text top="317" left="130" width="539" height="12" font="0">classification of the LLC, unless it is a disregarded entity. A disregarded entity should instead check the appropriate </text>
+<text top="329" left="130" width="191" height="12" font="0">box for the tax classification of its owner.</text>
+<text top="345" left="130" width="111" height="12" font="0">Other (see instructions) </text>
+<text top="370" left="92" width="12" height="13" font="11"><b>3b</b></text>
+<text top="370" left="105" width="550" height="12" font="0"> If on line 3a you checked “Partnership” or “Trust/estate,” or checked “LLC” and entered “P” as its tax classification, </text>
+<text top="382" left="110" width="544" height="12" font="0">and you are providing this form to a partnership, trust, or estate in which you have an ownership interest, check </text>
+<text top="395" left="110" width="397" height="12" font="0">this box if you have any foreign partners, owners, or beneficiaries. See instructions  .</text>
+<text top="395" left="522" width="3" height="12" font="0">.</text>
+<text top="395" left="540" width="3" height="12" font="0">.</text>
+<text top="395" left="558" width="3" height="12" font="0">.</text>
+<text top="395" left="576" width="3" height="12" font="0">.</text>
+<text top="395" left="594" width="3" height="12" font="0">.</text>
+<text top="395" left="612" width="3" height="12" font="0">.</text>
+<text top="395" left="630" width="3" height="12" font="0">.</text>
+<text top="395" left="648" width="3" height="12" font="0">.</text>
+<text top="237" left="686" width="6" height="13" font="11"><b>4</b></text>
+<text top="237" left="692" width="162" height="12" font="0">  Exemptions (codes apply only to </text>
+<text top="250" left="698" width="148" height="12" font="0">certain entities, not individuals; </text>
+<text top="263" left="698" width="130" height="12" font="0">see instructions on page 3):</text>
+<text top="289" left="686" width="123" height="12" font="0">Exempt payee code (if any)</text>
+<text top="316" left="686" width="178" height="12" font="0">Exemption from Foreign Account Tax </text>
+<text top="329" left="686" width="165" height="12" font="0">Compliance Act (FATCA) reporting </text>
+<text top="342" left="684" width="60" height="12" font="0"> code (if any)</text>
+<text top="376" left="697" width="153" height="12" font="12"><i>(Applies to accounts maintained </i></text>
+<text top="389" left="710" width="124" height="12" font="12"><i>outside the United States.)</i></text>
+<text top="416" left="92" width="6" height="13" font="11"><b>5</b></text>
+<text top="416" left="98" width="312" height="12" font="0">    Address (number, street, and apt. or suite no.). See instructions.</text>
+<text top="452" left="92" width="6" height="13" font="11"><b>6</b></text>
+<text top="452" left="98" width="128" height="12" font="0">    City, state, and ZIP code</text>
+<text top="416" left="589" width="193" height="12" font="0">Requester’s name and address (optional)</text>
+<text top="488" left="92" width="6" height="13" font="11"><b>7</b></text>
+<text top="488" left="98" width="188" height="12" font="0">    List account number(s) here (optional)</text>
+<text top="521" left="62" width="38" height="18" font="13"><b>Part I</b></text>
+<text top="521" left="130" width="263" height="18" font="14"><b>Taxpayer Identification Number (TIN)</b></text>
+<text top="546" left="54" width="549" height="14" font="6">Enter your TIN in the appropriate box. The TIN provided must match the name given on line 1 to avoid </text>
+<text top="560" left="54" width="552" height="14" font="6">backup withholding. For individuals, this is generally your social security number (SSN). However, for a </text>
+<text top="574" left="54" width="524" height="14" font="6">resident alien, sole proprietor, or disregarded entity, see the instructions for Part I, later. For other </text>
+<text top="589" left="54" width="475" height="14" font="6">entities, it is your employer identification number (EIN). If you do not have a number, see </text>
+<text top="589" left="529" width="72" height="14" font="7"><i>How to get a </i></text>
+<text top="603" left="54" width="19" height="14" font="7"><i>TIN</i></text>
+<text top="603" left="73" width="33" height="14" font="6">, later.</text>
+<text top="627" left="54" width="34" height="14" font="3"><b>Note: </b></text>
+<text top="628" left="88" width="429" height="14" font="6">If the account is in more than one name, see the instructions for line 1. See also </text>
+<text top="627" left="517" width="89" height="14" font="7"><i>What Name and </i></text>
+<text top="642" left="54" width="169" height="14" font="7"><i>Number To Give the Requester </i></text>
+<text top="642" left="223" width="220" height="14" font="6">for guidelines on whose number to enter.</text>
+<text top="540" left="632" width="115" height="13" font="11"><b>Social security number</b></text>
+<text top="568" left="699" width="6" height="14" font="3"><b>–</b></text>
+<text top="568" left="764" width="6" height="14" font="3"><b>–</b></text>
+<text top="593" left="626" width="13" height="16" font="5"><b>or</b></text>
+<text top="612" left="632" width="157" height="13" font="11"><b>Employer identification number</b></text>
+<text top="612" left="789" width="3" height="13" font="15"><b> </b></text>
+<text top="640" left="677" width="6" height="14" font="3"><b>–</b></text>
+<text top="665" left="60" width="43" height="18" font="13"><b>Part II</b></text>
+<text top="665" left="130" width="88" height="18" font="14"><b>Certification</b></text>
+<text top="687" left="54" width="212" height="14" font="6">Under penalties of perjury, I certify that:</text>
+<text top="705" left="54" width="713" height="14" font="6">1. The number shown on this form is my correct taxpayer identification number (or I am waiting for a number to be issued to me); and</text>
+<text top="721" left="54" width="790" height="14" font="6">2. I am not subject to backup withholding because (a) I am exempt from backup withholding, or (b) I have not been notified by the Internal Revenue </text>
+<text top="736" left="68" width="794" height="14" font="6">Service (IRS) that I am subject to backup withholding as a result of a failure to report all interest or dividends, or (c) the IRS has notified me that I am </text>
+<text top="750" left="68" width="242" height="14" font="6">no longer subject to backup withholding; and</text>
+<text top="768" left="54" width="335" height="14" font="6">3. I am a U.S. citizen or other U.S. person (defined below); and</text>
+<text top="786" left="54" width="594" height="14" font="6">4. The FATCA code(s) entered on this form (if any) indicating that I am exempt from FATCA reporting is correct.</text>
+<text top="805" left="54" width="142" height="14" font="3"><b>Certification instructions. </b></text>
+<text top="805" left="196" width="564" height="14" font="6">You must cross out item 2 above if you have been notified by the IRS that you are currently subject to backup</text>
+<text top="805" left="761" width="3" height="14" font="3"><b> </b></text>
+<text top="805" left="764" width="63" height="14" font="6">withholding </text>
+<text top="820" left="54" width="666" height="14" font="6">because you have failed to report all interest and dividends on your tax return. For real estate transactions, item 2 does not apply.</text>
+<text top="819" left="720" width="3" height="14" font="3"><b> </b></text>
+<text top="820" left="723" width="143" height="14" font="6">For mortgage interest paid, </text>
+<text top="834" left="54" width="567" height="14" font="6">acquisition or abandonment of secured property, cancellation of debt, contributions to an individual retirement</text>
+<text top="834" left="621" width="3" height="14" font="3"><b> </b></text>
+<text top="834" left="624" width="232" height="14" font="6">arrangement (IRA), and, generally, payments </text>
+<text top="848" left="54" width="474" height="14" font="6">other than interest and dividends, you are not required to sign the certification, but you must</text>
+<text top="848" left="528" width="3" height="14" font="3"><b> </b></text>
+<text top="848" left="532" width="316" height="14" font="6">provide your correct TIN. See the instructions for Part II, later.</text>
+<text top="865" left="54" width="36" height="18" font="14"><b>Sign </b></text>
+<text top="880" left="54" width="34" height="18" font="14"><b>Here</b></text>
+<text top="871" left="114" width="64" height="13" font="11"><b>Signature of </b></text>
+<text top="884" left="114" width="58" height="13" font="11"><b>U.S. person</b></text>
+<text top="884" left="578" width="24" height="13" font="11"><b>Date</b></text>
+<text top="910" left="54" width="203" height="25" font="16"><b>General Instructions</b></text>
+<text top="939" left="54" width="377" height="14" font="6">Section references are to the Internal Revenue Code unless otherwise </text>
+<text top="953" left="54" width="34" height="14" font="6">noted.</text>
+<text top="970" left="54" width="121" height="14" font="3"><b>Future developments</b></text>
+<text top="971" left="175" width="258" height="14" font="6">. For the latest information about developments </text>
+<text top="984" left="54" width="368" height="14" font="6">related to Form W-9 and its instructions, such as legislation enacted </text>
+<text top="998" left="54" width="173" height="14" font="6">after they were published, go to </text>
+<text top="998" left="227" width="116" height="14" font="7"><i>www.irs.gov/FormW9</i></text>
+<text top="998" left="343" width="3" height="14" font="6">.</text>
+<text top="1018" left="54" width="102" height="21" font="17"><b>What’s New</b></text>
+<text top="1044" left="54" width="389" height="14" font="6">Line 3a has been modified to clarify how a disregarded entity completes </text>
+<text top="1058" left="54" width="332" height="14" font="6">this line. An LLC that is a disregarded entity should check the </text>
+<text top="1071" left="54" width="359" height="14" font="6">appropriate box for the tax classification of its owner. Otherwise, it </text>
+<text top="1085" left="54" width="382" height="14" font="6">should check the “LLC” box and enter its appropriate tax classification.</text>
+<text top="912" left="487" width="352" height="14" font="6">New line 3b has been added to this form. A flow-through entity is </text>
+<text top="926" left="475" width="366" height="14" font="6">required to complete this line to indicate that it has direct or indirect </text>
+<text top="939" left="475" width="391" height="14" font="6">foreign partners, owners, or beneficiaries when it provides the Form W-9 </text>
+<text top="953" left="475" width="390" height="14" font="6">to another flow-through entity in which it has an ownership interest. This </text>
+<text top="966" left="475" width="366" height="14" font="6">change is intended to provide a flow-through entity with information </text>
+<text top="980" left="475" width="335" height="14" font="6">regarding the status of its indirect foreign partners, owners, or </text>
+<text top="993" left="475" width="318" height="14" font="6">beneficiaries, so that it can satisfy any applicable reporting </text>
+<text top="1007" left="475" width="377" height="14" font="6">requirements. For example, a partnership that has any indirect foreign </text>
+<text top="1020" left="475" width="382" height="14" font="6">partners may be required to complete Schedules K-2 and K-3. See the </text>
+<text top="1034" left="475" width="345" height="14" font="6">Partnership Instructions for Schedules K-2 and K-3 (Form 1065).</text>
+<text top="1054" left="475" width="144" height="21" font="17"><b>Purpose of Form</b></text>
+<text top="1080" left="475" width="371" height="14" font="6">An individual or entity (Form W-9 requester) who is required to file an </text>
+<text top="1094" left="475" width="359" height="14" font="6">information return with the IRS is giving you this form because they</text>
+<text top="1121" left="355" width="77" height="12" font="0">Cat. No. 10231X</text>
+<text top="1121" left="742" width="27" height="12" font="0">Form </text>
+<text top="1117" left="770" width="29" height="18" font="14"><b>W-9</b></text>
+<text top="1121" left="798" width="66" height="12" font="0"> (Rev. 3-2024)</text>
+</page>
+</pdf2xml>
