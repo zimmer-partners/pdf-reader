@@ -60,8 +60,12 @@ final class PopplerXmlLayoutReader
     /**
      * @param Conventions $conventions what an amount is (the thousands separators of the profile) and how a page number
      *                                 is written; the column analysis and the page number analysis use them
+     * @param SheetTurner $sheetTurner @internal turns the pages set sideways; only a test gives another one
      */
-    public function __construct(private readonly Conventions $conventions = new Conventions()) {}
+    public function __construct(
+        private readonly Conventions $conventions = new Conventions(),
+        private readonly SheetTurner $sheetTurner = new SidewaysPageTurner(),
+    ) {}
 
     /**
      * The columns of every page and of the whole document are measured (ColumnAnalysis) before the lines are built.
@@ -73,6 +77,9 @@ final class PopplerXmlLayoutReader
      *
      * $readWordBoxes gets the indexes of the pages whose rotated text needs the word boxes of pdftotext (RotatedTextPages),
      * once, and only when there is at least one. A page without word boxes is read as it is without this closure.
+     *
+     * A page whose text is set sideways on its sheet is turned upright before anything is measured (SidewaysPageTurner).
+     * Both closures answer in positions of the sheet all the same.
      *
      * @param (\Closure(non-empty-list<int>): (array<int, PageRules>|RulesShortfall))|null $readRules the rules by page index, or
      *                                                                                  why there are none (all or nothing)
@@ -87,24 +94,29 @@ final class PopplerXmlLayoutReader
         $wordBoxes = $this->readWordBoxesOf($drawnPages, $readWordBoxes);
         [$narrowTexts, $matchingShortfalls] = $this->findNarrowTexts($drawnPages, $wordBoxes->boxesByPageIndex);
         $wordBoxShortfalls = $wordBoxes->shortfallsByPageIndex + $matchingShortfalls;
-        [$fragmentPages, $removedTexts] = $this->selectReadableFragments($drawnPages, $narrowTexts);
-        $rotatedWords = array_filter(array_map(static fn(NarrowTextOfPage $narrowText): array => $narrowText->rotatedWords, $narrowTexts));
+        $sheets = $this->selectReadableFragments($drawnPages, $narrowTexts);
+        $readablePages = array_map($this->turnSheetIfSetSideways(...), $drawnPages, $sheets, array_keys($drawnPages));
+        $fragmentPages = array_map(static fn(ReadablePage $page): PageFragments => $page->page, $readablePages);
+        $removedTexts = array_merge(...array_map(static fn(ReadablePage $page): array => $page->removedTexts(), $readablePages));
+        $rotatedWords = array_filter(array_map(static fn(ReadablePage $page): array => $page->rotatedWords, $readablePages));
+        $pageTurns = array_filter(array_map(static fn(ReadablePage $page): ?PageTurn => $page->turn, $readablePages));
+        $pagesNotTurned = array_filter(array_map(static fn(ReadablePage $page): ?string => $page->reasonNotTurned, $readablePages));
         // The analyses below need the memory.
-        unset($drawnPages, $wordBoxes, $narrowTexts);
+        unset($drawnPages, $wordBoxes, $narrowTexts, $sheets, $readablePages);
         $regionsOfPages = new ColumnAnalysis($this->conventions)->analyse($fragmentPages);
         $shortfall = null;
         $rulesOfPages = [];
         $candidatePages = $this->findPagesThatNeedRules($fragmentPages, $regionsOfPages);
 
         if ($readRules !== null && $candidatePages !== []) {
-            $rules = $readRules($candidatePages);
+            $rules = $this->readRulesOf($candidatePages, $readRules, $pageTurns);
             $shortfall = $rules instanceof RulesShortfall ? $rules : null;
             $rulesOfPages = is_array($rules) ? $rules : [];
             $refinedRegions = $this->refineByRules($fragmentPages, $regionsOfPages, $rulesOfPages);
             $followingPages = $this->findUndrawnPagesAfterGrids($refinedRegions, $rulesOfPages);
 
             if ($shortfall === null && $followingPages !== []) {
-                $rules = $readRules($followingPages);
+                $rules = $this->readRulesOf($followingPages, $readRules, $pageTurns);
                 $shortfall = $rules instanceof RulesShortfall ? $rules : null;
                 $rulesOfPages = is_array($rules) ? $rulesOfPages + $rules : [];
             }
@@ -127,7 +139,29 @@ final class PopplerXmlLayoutReader
         $textFrames = new TextFrameAnalysis($this->conventions)->analyse($fragmentPages);
         $pageNumberingScheme = new PageNumberAnalysis($this->conventions)->analyse($fragmentPages, $textFrames);
 
-        return new PdfLayout($pages, $outline, pageNumberingScheme: $pageNumberingScheme, textFrames: $textFrames, columnRegions: $regionsOfPages, ruledLinesShortfall: $shortfall, removedTexts: $removedTexts, rotatedWords: $rotatedWords, wordBoxShortfalls: $wordBoxShortfalls);
+        return new PdfLayout($pages, $outline, pageNumberingScheme: $pageNumberingScheme, textFrames: $textFrames, columnRegions: $regionsOfPages, ruledLinesShortfall: $shortfall, removedTexts: $removedTexts, rotatedWords: $rotatedWords, wordBoxShortfalls: $wordBoxShortfalls, pageTurns: $pageTurns, pagesNotTurned: $pagesNotTurned);
+    }
+
+    /**
+     * @param non-empty-list<int>                                                    $pageIndexes
+     * @param \Closure(non-empty-list<int>): (array<int, PageRules>|RulesShortfall) $readRules   answers in positions of the sheets
+     * @param array<int, PageTurn>                                                   $pageTurns
+     *
+     * @return array<int, PageRules>|RulesShortfall the rules in positions of the pages, a turned one included
+     */
+    private function readRulesOf(array $pageIndexes, \Closure $readRules, array $pageTurns): array|RulesShortfall
+    {
+        $rules = $readRules($pageIndexes);
+
+        if ($rules instanceof RulesShortfall) {
+            return $rules;
+        }
+
+        foreach (array_intersect_key($pageTurns, $rules) as $pageIndex => $turn) {
+            $rules[$pageIndex] = $turn->turnRules($rules[$pageIndex]);
+        }
+
+        return $rules;
     }
 
     /**
@@ -282,7 +316,7 @@ final class PopplerXmlLayoutReader
         [$drawnPages] = $this->readDocument($xml);
         [$narrowTexts] = $this->findNarrowTexts($drawnPages, []);
 
-        return $this->selectReadableFragments($drawnPages, $narrowTexts)[0];
+        return array_map(static fn(ReadablePage $page): PageFragments => $page->page, $this->selectReadableFragments($drawnPages, $narrowTexts));
     }
 
     /**
@@ -404,32 +438,53 @@ final class PopplerXmlLayoutReader
      * @param list<DrawnPage>        $drawnPages
      * @param list<NarrowTextOfPage> $narrowTexts by page index
      *
-     * @return array{list<PageFragments>, list<RemovedText>} the fragments of the pages and the texts left out, page by page
+     * @return list<ReadablePage> the pages as they stand on their sheets
      */
     private function selectReadableFragments(array $drawnPages, array $narrowTexts): array
     {
-        $pages = [];
-        $removedTexts = [];
+        return array_map(
+            fn(DrawnPage $drawnPage, NarrowTextOfPage $narrowText, int $pageIndex): ReadablePage => $this->selectReadableFragmentsOfPage($drawnPage, $narrowText, $pageIndex + 1),
+            $drawnPages,
+            $narrowTexts,
+            array_keys($drawnPages),
+        );
+    }
 
-        foreach ($drawnPages as $pageIndex => $drawnPage) {
-            [$pages[], $removedOfPage] = $this->selectReadableFragmentsOfPage($drawnPage, $narrowTexts[$pageIndex], $pageIndex + 1);
-            array_push($removedTexts, ...$removedOfPage);
+    /**
+     * The turned page takes the same way as any page, with its own size. The sheet was selected before: its upright
+     * fragments are judged by their place there, and they are not listed a second time.
+     */
+    private function turnSheetIfSetSideways(DrawnPage $drawnPage, ReadablePage $sheet, int $pageIndex): ReadablePage
+    {
+        if ($sheet->rotatedWords === []) {
+            return $sheet;
         }
 
-        return [$pages, $removedTexts];
+        try {
+            $turnedPage = $this->sheetTurner->turn($drawnPage, $sheet->page->fragments, $sheet->rotatedWords);
+
+            if ($turnedPage === null) {
+                return $sheet;
+            }
+
+            return $this->selectReadableFragmentsOfPage($turnedPage->page, NarrowTextOfPage::ofATurnedPage($turnedPage->wordsLeftOut), $pageIndex + 1)
+                ->asTurnOf($sheet, $turnedPage->turn);
+        } catch (\Throwable $error) {
+            // A fault in the turn must only cost the turn of its page, never the conversion.
+            return $sheet->withReasonNotTurned(WordBoxShortfall::reasonOfAnUnexpectedFault($error));
+        }
     }
 
     /**
      * @param int $pdfPage the number of the page in the PDF, counted from 1
-     *
-     * @return array{PageFragments, list<RemovedText>} the fragments of the page and the texts left out
      */
-    private function selectReadableFragmentsOfPage(DrawnPage $drawnPage, NarrowTextOfPage $narrowText, int $pdfPage): array
+    private function selectReadableFragmentsOfPage(DrawnPage $drawnPage, NarrowTextOfPage $narrowText, int $pdfPage): ReadablePage
     {
+        $removedRotatedLines = [];
         $removedTexts = [];
 
         foreach ($narrowText->textsOfRotatedLines() as $textOfALine) {
-            self::addRemovedText($removedTexts, $pdfPage, $textOfALine, RemovalReason::Rotated);
+            self::addRemovedText($removedRotatedLines, $pdfPage, $textOfALine, RemovalReason::Rotated);
         }
 
         [$readableFragments, $readableRawTexts] = $this->leaveOutUnreadableFragments($drawnPage, $narrowText, $pdfPage, $removedTexts);
@@ -439,7 +494,9 @@ final class PopplerXmlLayoutReader
             self::addRemovedText($removedTexts, $pdfPage, $doubledText, RemovalReason::WrittenTwice);
         }
 
-        return [new PageFragments($drawnPage->page->width, $drawnPage->page->height, $this->splitFusedCells($fragments, $rawTexts)), $removedTexts];
+        $page = new PageFragments($drawnPage->page->width, $drawnPage->page->height, $this->splitFusedCells($fragments, $rawTexts));
+
+        return new ReadablePage($page, $narrowText->rotatedWords, $removedRotatedLines, $removedTexts);
     }
 
     /**

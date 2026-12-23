@@ -59,6 +59,16 @@ final readonly class NarrowTextOfPage
     }
 
     /**
+     * A page turned upright holds the rotated words of its sheet as fragments, so none of its fragments is judged as narrow.
+     *
+     * @param list<RotatedWord> $wordsLeftOut the rotated words that became no fragment, line by line
+     */
+    public static function ofATurnedPage(array $wordsLeftOut): self
+    {
+        return new self([], [], $wordsLeftOut);
+    }
+
+    /**
      * @param list<TextFragment> $narrowFragments
      *
      * @return array<int, RemovalReason> by the index among the narrow fragments
