@@ -15,7 +15,7 @@ use PdfReader\Layout\RotatedWordStyle;
 use PdfReader\Layout\TextDirection;
 use PdfReader\Layout\TextFragment;
 use PdfReader\Layout\WordBoxReader;
-use PdfReader\Tools\FragmentsWithoutWidth;
+use PdfReader\Tools\NarrowFragments;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -103,7 +103,7 @@ final class RotatedTextMatcherTest extends TestCase
 
     public function testTakesTheStrokeOfAFormulaForUprightText(): void
     {
-        self::assertEquals(new RotatedTextOfPage([], [0], [], []), $this->matchRecordedPage('de-skript-ulm-page-7'));
+        self::assertEquals(new RotatedTextOfPage([], [0], [], [], []), $this->matchRecordedPage('de-skript-ulm-page-7'));
     }
 
     public function testStylesTheWordBehindTheSpaceThatAFragmentStartsWith(): void
@@ -138,7 +138,7 @@ final class RotatedTextMatcherTest extends TestCase
     {
         $text = $this->match([$this->line($this->word('II.', 100, 100, 108, 116))], []);
 
-        self::assertEquals(new RotatedTextOfPage([], [], [], []), $text);
+        self::assertEquals(new RotatedTextOfPage([], [], [], [], []), $text);
     }
 
     public function testReadsTheDirectionOfALineOfOneWordFromThePlaceOfItsFragment(): void
@@ -410,6 +410,80 @@ final class RotatedTextMatcherTest extends TestCase
         self::assertTrue($text->words[0]->style?->isBold);
     }
 
+    /**
+     * @param array{BoxedLine, BoxedLine} $lines
+     */
+    #[DataProvider('linesThatPdftohtmlJoins')]
+    public function testStylesBothLinesOfATextThatPdftohtmlJoins(array $lines, TextFragment $fragment, TextDirection $direction): void
+    {
+        $text = $this->match($lines, [$fragment]);
+
+        self::assertSame(['First', 'header', 'second', 'line'], $this->textsOf($text->words));
+        self::assertSame([$direction], $this->directionsOf($text->words));
+        self::assertSame([true, true, true, true], array_map(static fn(RotatedWord $word): ?bool => $word->style?->isBold, $text->words));
+        self::assertSame([], $text->squeezedFragmentIndexes);
+    }
+
+    /**
+     * Two lines of 12 points, 10 points apart: pdftohtml joins them to one fragment from the base line of the one to the
+     * base line of the other (the places are those of poppler 26.10 for a page made for this purpose).
+     *
+     * @return iterable<string, array{array{BoxedLine, BoxedLine}, TextFragment, TextDirection}>
+     */
+    public static function linesThatPdftohtmlJoins(): iterable
+    {
+        $upperLeft = self::line(new BoxedWord('First', 287.1, 706.0, 303.7, 750.0), new BoxedWord('header', 287.1, 640.0, 303.7, 700.0));
+        $lowerLeft = self::line(new BoxedWord('second', 302.1, 690.0, 318.7, 750.0), new BoxedWord('line', 302.1, 650.0, 318.7, 684.0));
+        $lowerLeftFartherOut = self::line(new BoxedWord('second', 302.1, 696.0, 318.7, 756.0), new BoxedWord('line', 302.1, 656.0, 318.7, 690.0));
+        $upperRight = self::line(new BoxedWord('First', 296.3, 150.0, 312.9, 194.0), new BoxedWord('header', 296.3, 200.0, 312.9, 260.0));
+        $lowerRight = self::line(new BoxedWord('second', 281.3, 150.0, 297.9, 210.0), new BoxedWord('line', 281.3, 216.0, 297.9, 250.0));
+
+        yield 'turned left' => [[$upperLeft, $lowerLeft], self::fragment('First header second line', 300, 737, 17, bold: true, width: 15), TextDirection::QuarterTurnLeft];
+        yield 'turned left, the second line starts before the first' => [[$upperLeft, $lowerLeftFartherOut], self::fragment('First header second line', 300, 737, 23, bold: true, width: 15), TextDirection::QuarterTurnLeft];
+        yield 'turned right, the second line drawn first' => [[$upperRight, $lowerRight], self::fragment('second line First header', 285, 137, 17, bold: true, width: 15), TextDirection::QuarterTurnRight];
+    }
+
+    #[DataProvider('linesThatAJoinedTextDoesNotCross')]
+    public function testDoesNotStyleALineThatAJoinedTextDoesNotCross(BoxedLine $line, BoxedLine $joined, TextFragment $fragment): void
+    {
+        $text = $this->match([$line, $joined], [$fragment]);
+
+        self::assertSame([null, null, true, true], array_map(static fn(RotatedWord $word): ?bool => $word->style?->isBold, $text->words));
+    }
+
+    /**
+     * @return iterable<string, array{BoxedLine, BoxedLine, TextFragment}>
+     */
+    public static function linesThatAJoinedTextDoesNotCross(): iterable
+    {
+        $left = [self::line(new BoxedWord('First', 287.1, 706.0, 303.7, 750.0), new BoxedWord('header', 287.1, 640.0, 303.7, 700.0)), self::fragment('First header second line', 300, 737, 17, bold: true, width: 15)];
+        $right = [self::line(new BoxedWord('second', 281.3, 150.0, 297.9, 210.0), new BoxedWord('line', 281.3, 216.0, 297.9, 250.0)), self::fragment('second line First header', 285, 137, 17, bold: true, width: 15)];
+
+        yield 'turned left, the next line on the right' => [self::line(new BoxedWord('third', 314.0, 706.0, 330.6, 750.0), new BoxedWord('line', 314.0, 640.0, 330.6, 700.0)), ...$left];
+        yield 'turned left, the line before on the left' => [self::line(new BoxedWord('other', 283.0, 706.0, 299.6, 750.0), new BoxedWord('line', 283.0, 640.0, 299.6, 700.0)), ...$left];
+        yield 'turned left, a line farther up' => [self::line(new BoxedWord('other', 302.1, 500.0, 318.7, 540.0), new BoxedWord('line', 302.1, 460.0, 318.7, 494.0)), ...$left];
+        yield 'turned left, a line that runs down' => [self::line(new BoxedWord('other', 302.1, 740.0, 318.7, 780.0), new BoxedWord('line', 302.1, 786.0, 318.7, 820.0)), ...$left];
+        yield 'turned right, the next line on the right' => [self::line(new BoxedWord('third', 311.3, 150.0, 327.9, 194.0), new BoxedWord('line', 311.3, 200.0, 327.9, 260.0)), ...$right];
+        yield 'turned right, the line before on the left' => [self::line(new BoxedWord('other', 270.0, 150.0, 286.6, 194.0), new BoxedWord('line', 270.0, 200.0, 286.6, 260.0)), ...$right];
+    }
+
+    public function testDoesNotTurnAWordOfOneLineAtAFragmentWithAWidth(): void
+    {
+        $line = $this->line($this->word('GERICHTE', 876.2, 724.1, 885.9, 777.4));
+
+        self::assertEquals(new RotatedTextOfPage([], [], [], [], [0]), $this->match([$line], [$this->fragment('GERICHTE', 884, 770, 10, width: 1)]));
+    }
+
+    public function testKeepsAFragmentWithAWidthOutOfALineOfOneWord(): void
+    {
+        $line = $this->line($this->word('GERICHTE', 876.2, 724.1, 885.9, 777.4));
+
+        $text = $this->match([$line], [$this->fragment('GERICHTE', 884, 770, 10), $this->fragment('GERICHTE', 884, 770, 10, width: 1)]);
+
+        self::assertSame(['GERICHTE'], $this->textsOf($text->words));
+        self::assertSame([1], $text->squeezedFragmentIndexes);
+    }
+
     #[DataProvider('fragmentsInNoLine')]
     public function testTellsWhereAFragmentInNoLineStands(TextFragment $fragment, RotatedTextOfPage $expected): void
     {
@@ -421,28 +495,31 @@ final class RotatedTextMatcherTest extends TestCase
      */
     public static function fragmentsInNoLine(): iterable
     {
-        yield 'left of the page' => [self::fragment('facing page', -40, 300, 14), new RotatedTextOfPage([], [], [0], [])];
-        yield 'right of the page' => [self::fragment('facing page', 901, 300, 14), new RotatedTextOfPage([], [], [0], [])];
-        yield 'above the page' => [self::fragment('facing page', 300, -20, 14), new RotatedTextOfPage([], [], [0], [])];
-        yield 'below the page' => [self::fragment('facing page', 300, 1190, 14), new RotatedTextOfPage([], [], [0], [])];
-        yield 'on the page' => [self::fragment('nowhere', 300, 300, 14), new RotatedTextOfPage([], [], [], [0])];
-        yield 'inside an upright word' => [self::fragment('x', 115, 100, 16), new RotatedTextOfPage([], [0], [], [])];
-        yield 'as high as an upright word but beside it' => [self::fragment('x', 132, 100, 16), new RotatedTextOfPage([], [], [], [0])];
-        yield 'lower than an upright word begins' => [self::fragment('x', 115, 104, 16), new RotatedTextOfPage([], [], [], [0])];
+        yield 'left of the page' => [self::fragment('facing page', -40, 300, 14), new RotatedTextOfPage([], [], [0], [], [])];
+        yield 'right of the page' => [self::fragment('facing page', 901, 300, 14), new RotatedTextOfPage([], [], [0], [], [])];
+        yield 'above the page' => [self::fragment('facing page', 300, -20, 14), new RotatedTextOfPage([], [], [0], [], [])];
+        yield 'below the page' => [self::fragment('facing page', 300, 1190, 14), new RotatedTextOfPage([], [], [0], [], [])];
+        yield 'on the page' => [self::fragment('nowhere', 300, 300, 14), new RotatedTextOfPage([], [], [], [0], [])];
+        yield 'inside an upright word' => [self::fragment('x', 115, 100, 16), new RotatedTextOfPage([], [0], [], [], [])];
+        yield 'as high as an upright word but beside it' => [self::fragment('x', 132, 100, 16), new RotatedTextOfPage([], [], [], [0], [])];
+        yield 'awesome-coverletter, page 1: the name of a glyph, squeezed into the width of a sign' => [self::fragment('HOUSE-CHIMNEY', 300, 300, 20, width: 11), new RotatedTextOfPage([], [], [], [], [0])];
+        yield 'squeezed over an upright word' => [self::fragment('HOUSE-CHIMNEY', 110, 100, 20, width: 11), new RotatedTextOfPage([], [], [], [], [0])];
+        yield 'squeezed and outside the page' => [self::fragment('HOUSE-CHIMNEY', 901, 300, 20, width: 11), new RotatedTextOfPage([], [], [0], [], [])];
+        yield 'lower than an upright word begins' => [self::fragment('x', 115, 104, 16), new RotatedTextOfPage([], [], [], [0], [])];
     }
 
     public function testTakesACharacterOfAnUprightWordForUprightAlsoWhereItStandsOutsideThePage(): void
     {
         $text = $this->match([$this->line($this->word('text', 880, 100, 930, 116))], [$this->fragment('x', 905, 100, 16)]);
 
-        self::assertEquals(new RotatedTextOfPage([], [0], [], []), $text);
+        self::assertEquals(new RotatedTextOfPage([], [0], [], [], []), $text);
     }
 
     #[DataProvider('recordedPages')]
     public function testGivesEveryFragmentOnePlaceAtMost(string $page): void
     {
         $text = $this->matchRecordedPage($page);
-        $placed = [...$text->uprightFragmentIndexes, ...$text->outsideFragmentIndexes, ...$text->unplacedFragmentIndexes];
+        $placed = [...$text->uprightFragmentIndexes, ...$text->outsideFragmentIndexes, ...$text->unplacedFragmentIndexes, ...$text->squeezedFragmentIndexes];
 
         self::assertSame($placed, array_values(array_unique($placed)));
         self::assertSame([], $text->unplacedFragmentIndexes);
@@ -469,7 +546,7 @@ final class RotatedTextMatcherTest extends TestCase
 
     private function recordedFragments(string $name): PageFragments
     {
-        return FragmentsWithoutWidth::readPages((string) file_get_contents(self::fixturePath($name) . '.xml'))[0];
+        return NarrowFragments::readPages((string) file_get_contents(self::fixturePath($name) . '.xml'))[0];
     }
 
     private static function fixturePath(string $name): string
@@ -504,9 +581,9 @@ final class RotatedTextMatcherTest extends TestCase
         return new BoxedWord($text, $left, $top, $right, $bottom);
     }
 
-    private static function fragment(string $text, float $left, float $top, float $height, bool $bold = false, bool $spaceBefore = false): TextFragment
+    private static function fragment(string $text, float $left, float $top, float $height, bool $bold = false, bool $spaceBefore = false, float $width = 0.0): TextFragment
     {
-        return new TextFragment($text, $spaceBefore, false, $top, $left, $left, $height, 12.0, $bold);
+        return new TextFragment($text, $spaceBefore, false, $top, $left, $left + $width, $height, 12.0, $bold);
     }
 
     /**

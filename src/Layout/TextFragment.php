@@ -11,6 +11,13 @@ namespace PdfReader\Layout;
  */
 final readonly class TextFragment
 {
+    /**
+     * A width below this share of the height for each letter is no width of upright text. In the recorded corpora, without
+     * the Arabic of un-ar, upright text has at least 0.119 (".." of de-skript-ulm, page 43) and slanted labels 0.122;
+     * the names of glyphs have at most 0.056 (awesome-coverletter, page 1) and two rotated lines joined to one 0.011.
+     */
+    private const float MIN_LETTER_WIDTH_IN_HEIGHTS = 0.08;
+
     public function __construct(
         public string $text,
         public bool $spaceBefore,
@@ -40,6 +47,23 @@ final readonly class TextFragment
     public function asDrawnTwice(): self
     {
         return new self($this->text, $this->spaceBefore, $this->spaceAfter, $this->top, $this->left, $this->right, $this->height, $this->fontSize, $this->bold, $this->italic, $this->isMarginReference, true);
+    }
+
+    /**
+     * pdftohtml gives no width to rotated text and to a few upright characters.
+     */
+    public function hasNoWidth(): bool
+    {
+        return $this->right <= $this->left;
+    }
+
+    /**
+     * Whether the letters cannot stand beside each other in the width: the fragment has none, holds two rotated lines
+     * joined to one, or a text behind a single sign (the name of a glyph).
+     */
+    public function isFarTooNarrow(): bool
+    {
+        return $this->hasNoWidth() || $this->right - $this->left < self::MIN_LETTER_WIDTH_IN_HEIGHTS * $this->height * mb_strlen($this->text);
     }
 
     public function centerHeight(): float

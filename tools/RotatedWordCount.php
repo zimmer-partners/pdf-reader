@@ -19,7 +19,7 @@ use PdfReader\Layout\TextFragment;
  */
 final readonly class RotatedWordCount
 {
-    public const array NAMES = ['fragments', 'words', 'lost', 'styled', 'in', 'before', 'near', 'none', 'agree', 'left', 'right', 'against', 'missed', 'tall', 'upright', 'outside', 'unplaced'];
+    public const array NAMES = ['fragments', 'joined', 'words', 'lost', 'styled', 'in', 'before', 'near', 'none', 'agree', 'left', 'right', 'against', 'missed', 'tall', 'upright', 'outside', 'unplaced', 'squeezed'];
 
     private const int MIN_CHARACTERS_OF_A_TALL_WORD = 3;
     private const float MIN_HEIGHT_OF_A_TALL_WORD_IN_WIDTHS = 1.5;
@@ -47,6 +47,8 @@ final readonly class RotatedWordCount
             'upright' => count($text->uprightFragmentIndexes),
             'outside' => count($text->outsideFragmentIndexes),
             'unplaced' => count($text->unplacedFragmentIndexes),
+            'squeezed' => count($text->squeezedFragmentIndexes),
+            'joined' => self::countJoinedFragments($lines),
         ]);
 
         foreach ($lines as $line) {
@@ -76,6 +78,24 @@ final readonly class RotatedWordCount
     public function toText(): string
     {
         return implode(' ', $this->numbers);
+    }
+
+    /**
+     * @param list<RotatedLine> $lines
+     */
+    private static function countJoinedFragments(array $lines): int
+    {
+        $ids = [];
+
+        foreach ($lines as $line) {
+            foreach ($line->fragments as $fragment) {
+                if (!$fragment->hasNoWidth()) {
+                    $ids[spl_object_id($fragment)] = true;
+                }
+            }
+        }
+
+        return count($ids);
     }
 
     private static function ofLine(RotatedLine $line): self
@@ -125,7 +145,8 @@ final readonly class RotatedWordCount
     {
         $fragment = $line->fragments[0] ?? null;
 
-        if ($fragment === null) {
+        // A fragment with a width starts at the base line of the first of its lines only.
+        if ($fragment === null || !$fragment->hasNoWidth()) {
             return false;
         }
 

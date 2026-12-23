@@ -6,7 +6,8 @@ namespace PdfReader\Layout;
 
 /**
  * Brings the two reports of poppler about rotated text together: pdftotext knows the words and their boxes, pdftohtml
- * delivers fragments without a width that know the style. All places are in pixels of the layout.
+ * delivers fragments that know the style, but have no width or one far too small for their letters. All places are in
+ * pixels of the layout.
  *
  * @internal Helper of the layout reader, not part of the public API.
  */
@@ -24,51 +25,54 @@ final class RotatedTextMatcher
     private const float MIN_THICKNESS_IN_HEIGHTS = 0.7;
     private const float MAX_THICKNESS_IN_HEIGHTS = 1.3;
 
+    /** pdftohtml joins two lines to one fragment only when their starts lie at most half a height apart (poppler 26.10). */
+    private const float MAX_DISTANCE_OF_JOINED_STARTS_IN_HEIGHTS = 0.5;
+
     /**
-     * @param list<TextFragment> $fragmentsWithoutWidth the fragments of the page that pdftohtml gives no width, their texts trimmed and not blank
+     * @param list<TextFragment> $narrowFragments the fragments of the page that are far too narrow (TextFragment::isFarTooNarrow()), their texts trimmed and not blank
      */
-    public function match(PageWordBoxes $boxes, array $fragmentsWithoutWidth, float $pageWidth, float $pageHeight): RotatedTextOfPage
+    public function match(PageWordBoxes $boxes, array $narrowFragments, float $pageWidth, float $pageHeight): RotatedTextOfPage
     {
-        $rotatedLines = $this->findRotatedLines($boxes, $fragmentsWithoutWidth);
+        $rotatedLines = $this->findRotatedLines($boxes, $narrowFragments);
         $uprightLines = array_values(array_diff_key($boxes->lines, array_flip(array_map(static fn(RotatedLine $line): int => $line->index, $rotatedLines))));
-        $isInARotatedLine = $this->idsOfTheFragmentsIn($rotatedLines);
         $upright = [];
         $outside = [];
         $unplaced = [];
+        $squeezed = [];
 
-        foreach ($fragmentsWithoutWidth as $index => $fragment) {
-            if (isset($isInARotatedLine[spl_object_id($fragment)])) {
-                continue;
-            }
-
-            if ($this->isUpright($fragment, $uprightLines)) {
+        foreach ($this->selectFragmentsInNoneOf($rotatedLines, $narrowFragments) as $index => $fragment) {
+            if ($fragment->hasNoWidth() && $this->isUpright($fragment, $uprightLines)) {
                 $upright[] = $index;
             } elseif ($this->startsOutside($fragment, $pageWidth, $pageHeight)) {
                 $outside[] = $index;
-            } else {
+            } elseif ($fragment->hasNoWidth()) {
                 $unplaced[] = $index;
+            } else {
+                $squeezed[] = $index;
             }
         }
 
         $words = array_merge(...array_map(static fn(RotatedLine $line): array => $line->words(), $rotatedLines));
 
-        return new RotatedTextOfPage($words, $upright, $outside, $unplaced);
+        return new RotatedTextOfPage($words, $upright, $outside, $unplaced, $squeezed);
     }
 
     /**
-     * The lines that run up or down, each with the fragments that start in it; a fragment belongs to one line at most.
+     * The lines that run up or down, each with the fragments that start in it. A fragment without a width belongs to one
+     * line at most, one with a width to all lines that pdftohtml joined in it.
      *
-     * @param list<TextFragment> $fragmentsWithoutWidth
+     * @param list<TextFragment> $narrowFragments
      *
      * @return list<RotatedLine> in the order of the page
      */
-    public function findRotatedLines(PageWordBoxes $boxes, array $fragmentsWithoutWidth): array
+    public function findRotatedLines(PageWordBoxes $boxes, array $narrowFragments): array
     {
-        $directions = $this->findDirectionsOfLinesOfSeveralWords($boxes->lines, $fragmentsWithoutWidth);
-        $lineIndexesByFragment = $this->findTurnedWords($boxes->lines, $directions, $fragmentsWithoutWidth);
+        $directions = $this->findDirectionsOfLinesOfSeveralWords($boxes->lines, $narrowFragments);
+        $fragmentsWithoutWidth = array_filter($narrowFragments, static fn(TextFragment $fragment): bool => $fragment->hasNoWidth());
+        $turnedWords = $this->findTurnedWords($boxes->lines, $directions, $fragmentsWithoutWidth);
 
-        foreach ($lineIndexesByFragment as $fragmentIndex => $lineIndex) {
-            $direction = $this->findDirectionByTheStartOf($fragmentsWithoutWidth[$fragmentIndex], $boxes->lines[$lineIndex]);
+        foreach ($turnedWords as $fragmentIndex => $lineIndex) {
+            $direction = $this->findDirectionByTheStartOf($narrowFragments[$fragmentIndex], $boxes->lines[$lineIndex]);
 
             if ($direction !== null) {
                 $directions[$lineIndex] ??= $direction;
@@ -76,21 +80,40 @@ final class RotatedTextMatcher
         }
 
         ksort($directions);
-        $fragmentsByLine = [];
-
-        foreach ($fragmentsWithoutWidth as $fragmentIndex => $fragment) {
-            $lineIndex = $lineIndexesByFragment[$fragmentIndex] ?? $this->findIndexOfTheLineAt($fragment, $boxes->lines, $directions);
-
-            if ($lineIndex !== null) {
-                $fragmentsByLine[$lineIndex][] = $fragment;
-            }
-        }
+        $fragmentsByLine = $this->groupFragmentsByLine($narrowFragments, $turnedWords, $boxes->lines, $directions);
 
         return array_map(
             static fn(int $index, TextDirection $direction): RotatedLine => new RotatedLine($index, $boxes->lines[$index], $direction, $fragmentsByLine[$index] ?? []),
             array_keys($directions),
             array_values($directions),
         );
+    }
+
+    /**
+     * @param list<TextFragment>        $narrowFragments
+     * @param array<int, int>           $turnedWords the index of the line of one word that a fragment turns, by the index of the fragment
+     * @param list<BoxedLine>           $lines
+     * @param array<int, TextDirection> $directions  the directions of the rotated lines, by the index of the line
+     *
+     * @return array<int, list<TextFragment>> by the index of the line
+     */
+    private function groupFragmentsByLine(array $narrowFragments, array $turnedWords, array $lines, array $directions): array
+    {
+        $fragmentsByLine = [];
+
+        foreach ($narrowFragments as $fragmentIndex => $fragment) {
+            $lineIndexes = match (true) {
+                isset($turnedWords[$fragmentIndex]) => [$turnedWords[$fragmentIndex]],
+                $fragment->hasNoWidth() => $this->findIndexOfTheLineAt($fragment, $lines, $directions),
+                default => $this->findIndexesOfTheLinesJoinedIn($fragment, $lines, $directions),
+            };
+
+            foreach ($lineIndexes as $lineIndex) {
+                $fragmentsByLine[$lineIndex][] = $fragment;
+            }
+        }
+
+        return $fragmentsByLine;
     }
 
     /**
@@ -151,7 +174,7 @@ final class RotatedTextMatcher
      *
      * @param list<BoxedLine>           $lines
      * @param array<int, TextDirection> $directions the directions of the rotated lines of several words, by the index of the line
-     * @param list<TextFragment>        $fragments
+     * @param array<int, TextFragment>  $fragments  those without a width, by their index
      *
      * @return array<int, int> the index of the line by the index of the fragment
      */
@@ -246,8 +269,10 @@ final class RotatedTextMatcher
      *
      * @param list<BoxedLine>           $lines
      * @param array<int, TextDirection> $directions the directions of the rotated lines, by the index of the line
+     *
+     * @return list<int> one index or none
      */
-    private function findIndexOfTheLineAt(TextFragment $fragment, array $lines, array $directions): ?int
+    private function findIndexOfTheLineAt(TextFragment $fragment, array $lines, array $directions): array
     {
         $overshoots = [];
 
@@ -264,7 +289,50 @@ final class RotatedTextMatcher
 
         asort($overshoots);
 
-        return array_key_first($overshoots);
+        return array_slice(array_keys($overshoots), 0, 1);
+    }
+
+    /**
+     * The rotated lines that pdftohtml joined in a fragment with a width: their starts lie beside each other, and the
+     * fragment reaches from the base line of the first to that of the last. The first has several words, because such a
+     * fragment is no proof that a line of one word is turned.
+     *
+     * @param list<BoxedLine>           $lines
+     * @param array<int, TextDirection> $directions the directions of the rotated lines, by the index of the line
+     *
+     * @return list<int> the indexes of the lines
+     */
+    private function findIndexesOfTheLinesJoinedIn(TextFragment $fragment, array $lines, array $directions): array
+    {
+        $crossed = array_filter(
+            $directions,
+            fn(TextDirection $direction, int $index): bool => $this->crossesTheBaseLineOf($lines[$index], $direction, $fragment)
+                && $this->startsBesideAPlaceOf($lines[$index], $direction, $fragment),
+            ARRAY_FILTER_USE_BOTH,
+        );
+        $directionOfTheFirst = array_find($crossed, fn(TextDirection $direction, int $index): bool => count($lines[$index]->words) > 1 && $this->liesAcross($fragment->left, $lines[$index]));
+
+        return $directionOfTheFirst === null ? [] : array_keys($crossed, $directionOfTheFirst, true);
+    }
+
+    private function startsBesideAPlaceOf(BoxedLine $line, TextDirection $direction, TextFragment $fragment): bool
+    {
+        $position = $direction->positionAlong(RotatedLine::startOf($fragment));
+        $overshoot = max($direction->startOf($line) - $position, $position - $direction->endOf($line));
+
+        return $overshoot <= self::MAX_DISTANCE_OF_JOINED_STARTS_IN_HEIGHTS * $fragment->height;
+    }
+
+    /**
+     * The base line lies in the right half of a line turned to the left and in the left half of one turned to the right.
+     */
+    private function crossesTheBaseLineOf(BoxedLine $line, TextDirection $direction, TextFragment $fragment): bool
+    {
+        $middle = ($line->left + $line->right) / 2;
+
+        return $direction === TextDirection::QuarterTurnLeft
+            ? $fragment->right >= $middle && $fragment->left <= $line->right
+            : $fragment->right >= $line->left && $fragment->left <= $middle;
     }
 
     /**
@@ -286,21 +354,22 @@ final class RotatedTextMatcher
     }
 
     /**
-     * @param list<RotatedLine> $lines
+     * @param list<RotatedLine>  $lines
+     * @param list<TextFragment> $fragments
      *
-     * @return array<int, true> by the id of the fragment object
+     * @return array<int, TextFragment> by their index
      */
-    private function idsOfTheFragmentsIn(array $lines): array
+    private function selectFragmentsInNoneOf(array $lines, array $fragments): array
     {
-        $ids = [];
+        $isInALine = [];
 
         foreach ($lines as $line) {
             foreach ($line->fragments as $fragment) {
-                $ids[spl_object_id($fragment)] = true;
+                $isInALine[spl_object_id($fragment)] = true;
             }
         }
 
-        return $ids;
+        return array_filter($fragments, static fn(TextFragment $fragment): bool => !isset($isInALine[spl_object_id($fragment)]));
     }
 
     private function startsOutside(TextFragment $fragment, float $pageWidth, float $pageHeight): bool

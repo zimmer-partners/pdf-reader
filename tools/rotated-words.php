@@ -5,13 +5,14 @@ declare(strict_types=1);
 
 /**
  * The proof of the rotated words on a corpus: for every recorded document it asks pdftotext for the word boxes of each
- * page that holds a fragment without a width, matches both (RotatedTextMatcher) and prints numbers per page and in all.
+ * page that holds a far too narrow fragment, matches both (RotatedTextMatcher) and prints numbers per page and in all.
  * No text of a document is printed, so it can run on private documents.
  *
  *   php tools/rotated-words.php <store> [--document ID]
  *
  * The columns, where a line is a line of pdftotext that runs up or down:
- *   fragments    fragments without a width
+ *   fragments    fragments without a width or with one far too small for their letters
+ *   joined       fragments with a width that hold several rotated lines
  *   words        rotated words, `lost` of them made of a fragment because pdftotext has no word for it
  *   styled       words with a style, by where it comes from: `in` a fragment that starts in the word, `before` one that
  *                runs into it, `near` the nearest of the line; `none` are the words of lines without a fragment
@@ -21,12 +22,12 @@ declare(strict_types=1);
  *   missed       words of pdftotext in lines of several words above each other without a rotated word
  *   tall         lines of one word of three or more characters, at least as tall as 1.5 times their width, taken for
  *                upright: a rotated word without a fragment would be among them
- *   upright, outside, unplaced  the fragments that belong to no rotated line
+ *   upright, outside, unplaced, squeezed  the fragments that belong to no rotated line
  */
 
 use PdfReader\Corpus\CorpusStore;
 use PdfReader\Layout\WordBoxReader;
-use PdfReader\Tools\FragmentsWithoutWidth;
+use PdfReader\Tools\NarrowFragments;
 use PdfReader\Tools\RotatedWordCount;
 
 require __DIR__ . '/../vendor/autoload.php';
@@ -51,7 +52,7 @@ echo 'document page ' . implode(' ', RotatedWordCount::NAMES) . "\n";
 foreach ($isForOneDocument ? [$arguments[2]] : $store->recordedIds() as $id) {
     $countOfTheDocument = new RotatedWordCount();
 
-    foreach (FragmentsWithoutWidth::readPages((string) file_get_contents($store->layoutPath($id))) as $pageIndex => $page) {
+    foreach (NarrowFragments::readPages((string) file_get_contents($store->layoutPath($id))) as $pageIndex => $page) {
         if ($page->fragments === []) {
             continue;
         }

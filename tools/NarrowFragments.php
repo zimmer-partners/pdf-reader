@@ -9,10 +9,10 @@ use PdfReader\Layout\PopplerXml;
 use PdfReader\Layout\TextFragment;
 
 /**
- * Reads the fragments that `pdftohtml -xml` gives no width: rotated text and a few upright characters. The layout reader
- * leaves them out. As there, a text is trimmed, its spaces at the ends are only noted, and a blank one is no fragment.
+ * Reads the fragments that `pdftohtml -xml` gives no width or one far too small for their letters: rotated text, a few
+ * upright characters and the names of glyphs. The layout reader leaves them out. As there, a text is trimmed, its spaces at the ends are only noted, and a blank one is no fragment.
  */
-final class FragmentsWithoutWidth
+final class NarrowFragments
 {
     private const string WHITESPACE = '[\s\x{00A0}]';
 
@@ -53,23 +53,27 @@ final class FragmentsWithoutWidth
         foreach ($page->getElementsByTagName('text') as $element) {
             $text = trim((string) preg_replace('/' . self::WHITESPACE . '+/u', ' ', $element->textContent));
 
-            if ($text === '' || (float) $element->getAttribute('width') !== 0.0) {
+            if ($text === '') {
                 continue;
             }
 
             $left = (float) $element->getAttribute('left');
-            $fragments[] = new TextFragment(
+            $fragment = new TextFragment(
                 $text,
                 spaceBefore: preg_match('/^' . self::WHITESPACE . '/u', $element->textContent) === 1,
                 spaceAfter: preg_match('/' . self::WHITESPACE . '$/u', $element->textContent) === 1,
                 top: (float) $element->getAttribute('top'),
                 left: $left,
-                right: $left,
+                right: $left + (float) $element->getAttribute('width'),
                 height: (float) $element->getAttribute('height'),
                 fontSize: $fontSizes[$element->getAttribute('font')] ?? 0.0,
                 bold: $element->getElementsByTagName('b')->length > 0,
                 italic: $element->getElementsByTagName('i')->length > 0,
             );
+
+            if ($fragment->isFarTooNarrow()) {
+                $fragments[] = $fragment;
+            }
         }
 
         return $fragments;

@@ -10,7 +10,8 @@ namespace PdfReader\Layout;
  * fragments and a fragment several words.
  *
  * pdftohtml gives a fragment of rotated text no direction and no extent: its left edge is the base line, and the text
- * starts a fixed share of the height below its upper edge, whichever way it runs.
+ * starts a fixed share of the height below its upper edge, whichever way it runs. Lines close beside each other it can
+ * join to one fragment, which then reaches from the base line of the first to that of the last.
  *
  * @internal Helper of the layout reader, not part of the public API.
  */
@@ -48,7 +49,7 @@ final readonly class RotatedLine
 
     /**
      * @param int                $index     the index of the line among the lines of the page
-     * @param list<TextFragment> $fragments the fragments without a width that start in the line, in any order
+     * @param list<TextFragment> $fragments the far too narrow fragments that start in the line or cross it, in any order
      */
     public function __construct(
         public int $index,
@@ -62,7 +63,7 @@ final readonly class RotatedLine
     }
 
     /**
-     * The height of the page at which the text of a fragment without a width starts.
+     * The height of the page at which the text of a rotated fragment starts.
      */
     public static function startOf(TextFragment $fragment): float
     {
@@ -103,7 +104,8 @@ final readonly class RotatedLine
         ), $this->line->words);
 
         foreach ($this->fragments as $index => $fragment) {
-            if ($this->wordsOfFragments[$index] === null) {
+            // A fragment with a width holds the text of several lines, so its text has no place in one of them.
+            if ($this->wordsOfFragments[$index] === null && $fragment->hasNoWidth()) {
                 $words[] = $this->wordOfALostText($fragment);
             }
         }
