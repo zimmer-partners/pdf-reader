@@ -75,14 +75,35 @@ final readonly class RecordedWordBoxes
      */
     public static function noticeOfMissingPages(string $id, object $layout): string
     {
+        $reasons = array_map(static fn(WordBoxShortfall $shortfall): string => $shortfall->reason, $layout->wordBoxShortfalls ?? []);
+
+        return self::noticePerReason($id . ': read without the word boxes of page', $reasons);
+    }
+
+    /**
+     * One line for each fault that kept pages with rotated text from being turned upright; empty when there is none. A
+     * layout of an old git state names no such pages.
+     *
+     * @param object{pagesNotTurned?: array<int, string>} $layout the PdfLayout of the git state
+     */
+    public static function noticeOfPagesNotTurned(string $id, object $layout): string
+    {
+        return self::noticePerReason($id . ': could not turn page', $layout->pagesNotTurned ?? []);
+    }
+
+    /**
+     * @param array<int, string> $reasonsByPageIndex by page index from 0
+     */
+    private static function noticePerReason(string $opening, array $reasonsByPageIndex): string
+    {
         $pageNumbersByReason = [];
 
-        foreach ($layout->wordBoxShortfalls ?? [] as $pageIndex => $shortfall) {
-            $pageNumbersByReason[$shortfall->reason][] = $pageIndex + 1;
+        foreach ($reasonsByPageIndex as $pageIndex => $reason) {
+            $pageNumbersByReason[$reason][] = $pageIndex + 1;
         }
 
         $lines = array_map(
-            static fn(string $reason, array $pageNumbers): string => sprintf("%s: read without the word boxes of page %s (%s)\n", $id, implode(', ', $pageNumbers), $reason),
+            static fn(string $reason, array $pageNumbers): string => sprintf("%s %s (%s)\n", $opening, implode(', ', $pageNumbers), $reason),
             array_keys($pageNumbersByReason),
             $pageNumbersByReason,
         );

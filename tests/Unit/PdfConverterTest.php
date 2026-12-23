@@ -360,6 +360,48 @@ final class PdfConverterTest extends TestCase
         self::assertSame(1, $incompleteReadings);
     }
 
+    public function testReportsThePagesThatCouldNotBeTurnedAndKeepsTheDocument(): void
+    {
+        $layout = self::withPagesNotTurned($this->motionLayout(), [0 => 'unexpected TypeError']);
+        $incompleteReadings = 0;
+
+        $document = $this->convert(new FakePdfTextExtractor(layout: $layout), onIncompleteReading: static function () use (&$incompleteReadings): void {
+            ++$incompleteReadings;
+        });
+
+        self::assertEquals($this->convert(new FakePdfTextExtractor(layout: $this->motionLayout())), $document);
+        self::assertSame(['The text is set sideways and could not be turned, so it is missing on page 1 (unexpected TypeError)'], $this->problems);
+        self::assertSame(0, $incompleteReadings, 'the fault is the same on every reading');
+    }
+
+    public function testReportsNothingWhenEveryPageCouldBeTurned(): void
+    {
+        $this->convert(new FakePdfTextExtractor(layout: self::withPagesNotTurned($this->motionLayout(), [])));
+
+        self::assertSame([], $this->problems);
+    }
+
+    public function testLeavesTheScanPagesOutOfThePagesThatCouldNotBeTurned(): void
+    {
+        $layout = self::withPagesNotTurned(self::layoutWithAnEmptySecondPage(), [0 => 'unexpected TypeError', 1 => 'unexpected TypeError']);
+
+        $this->convert(new FakePdfTextExtractor(rawText: self::FIRST_PAGE_TEXT . "\f" . self::SCAN_PAGE_TEXT, layout: $layout));
+
+        self::assertSame([
+            'The text is set sideways and could not be turned, so it is missing on page 1 (unexpected TypeError)',
+            'Page 2 had no text layer the layout could read; it got the plain text.',
+        ], $this->problems, 'the text of the scan page comes from pdftotext anyway');
+    }
+
+    public function testSaysNothingOfPagesNotTurnedWhenAllOfThemAreScanPages(): void
+    {
+        $layout = self::withPagesNotTurned(self::layoutWithAnEmptySecondPage(), [1 => 'unexpected TypeError']);
+
+        $this->convert(new FakePdfTextExtractor(rawText: self::FIRST_PAGE_TEXT . "\f" . self::SCAN_PAGE_TEXT, layout: $layout));
+
+        self::assertSame(['Page 2 had no text layer the layout could read; it got the plain text.'], $this->problems);
+    }
+
     public function testStartsNoStepWhenTheBudgetIsUsedUp(): void
     {
         $extractor = new FakePdfTextExtractor(layout: $this->motionLayout());
@@ -692,6 +734,14 @@ final class PdfConverterTest extends TestCase
     private static function withWordBoxShortfalls(PdfLayout $layout, array $shortfalls): PdfLayout
     {
         return new PdfLayout($layout->pages, $layout->outline, wordBoxShortfalls: $shortfalls);
+    }
+
+    /**
+     * @param array<int, string> $reasons by page index
+     */
+    private static function withPagesNotTurned(PdfLayout $layout, array $reasons): PdfLayout
+    {
+        return new PdfLayout($layout->pages, $layout->outline, pagesNotTurned: $reasons);
     }
 
     private static function layoutWithAnEmptySecondPage(): PdfLayout

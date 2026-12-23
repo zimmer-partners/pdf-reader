@@ -137,6 +137,7 @@ final class PdfConverter
         [$layout, $scanPages] = $this->withoutTheScanPages($layout, $plainText);
         // After the emptying: the text of a scan page comes from pdftotext, so its word boxes do not matter.
         $this->reportMissingWordBoxes($layout->wordBoxShortfalls, $onIncompleteReading);
+        $this->reportPagesNotTurned($layout);
         $document = $this->structure($this->withVectorRegions($layout, $pdf, $pageCount));
 
         if ($document instanceof FallbackCause) {
@@ -236,6 +237,20 @@ final class PdfConverter
 
         if ($mayBeReadNextTime && $onIncompleteReading !== null) {
             $onIncompleteReading();
+        }
+    }
+
+    /**
+     * Reports the pages set sideways that could not be turned in one sentence. A scan page is not named: its text comes
+     * from pdftotext. Such a fault lies in our own code and is the same on every reading, so the document may be kept;
+     * because it is cached, a later fix of such a fault must raise CacheKey::FORMAT_VERSION.
+     */
+    private function reportPagesNotTurned(PdfLayout $layout): void
+    {
+        $reasonsByPageIndex = array_diff_key($layout->pagesNotTurned, array_flip($layout->emptiedPageIndexes));
+
+        if ($reasonsByPageIndex !== []) {
+            $this->report(ReportSentences::sentenceOfThePagesNotTurned($reasonsByPageIndex));
         }
     }
 

@@ -115,6 +115,17 @@ final class PdfReaderTest extends TestCase
         self::assertCount(1, $cache->documents);
     }
 
+    public function testStoresADocumentWithAPageThatCouldNotBeTurned(): void
+    {
+        $cache = new ArrayParseCache();
+        $layout = $this->motionLayout();
+        $extractor = new FakePdfTextExtractor(layout: new PdfLayout($layout->pages, $layout->outline, pagesNotTurned: [0 => 'unexpected TypeError']));
+
+        (new PdfReader(Profile::standard(), new ReaderSettings(), $cache, $extractor))->parsePdf(self::PDF);
+
+        self::assertCount(1, $cache->documents, 'the fault is the same on every reading');
+    }
+
     public function testDoesNotStoreADocumentWhosePlainTextBesideTheLayoutFailed(): void
     {
         $cache = new ArrayParseCache();
