@@ -34,6 +34,14 @@ final class WordBoxCollectorTest extends TestCase
         self::assertSame([0 => 'page1', 4 => 'page5', 13 => 'page14'], $this->wordsByPageIndex($scan));
     }
 
+    public function testSortsTheAskedPagesAndReadsEachOnce(): void
+    {
+        $scan = $this->collect([9, 0, 1, 9]);
+
+        self::assertSame([[1, 2], [10, 10]], $this->calls);
+        self::assertSame([0 => 'page1', 1 => 'page2', 9 => 'page10'], $this->wordsByPageIndex($scan));
+    }
+
     public function testReadsAtMostFortyPagesInOneCall(): void
     {
         $scan = $this->collect(range(0, 99));
@@ -80,6 +88,18 @@ final class WordBoxCollectorTest extends TestCase
         self::assertSame([0 => 'page1'], $this->wordsByPageIndex($scan));
         $shortfall = WordBoxShortfall::ofThisReading('pdftotext timed out');
         self::assertEquals([10 => $shortfall, 11 => $shortfall, 20 => $shortfall], $scan->shortfallsByPageIndex);
+    }
+
+    public function testAnUnexpectedErrorIsAShortfallOfThisReadingAndDoesNotLeaveTheCollector(): void
+    {
+        $scan = $this->collect([0, 10, 20], fn(int $first, int $last): string => $first === 11
+            ? throw new \RuntimeException('something else broke')
+            : $this->answer($first, $last));
+
+        self::assertSame([[1, 1], [11, 11]], $this->calls, 'no call after the failed one');
+        self::assertSame([0 => 'page1'], $this->wordsByPageIndex($scan));
+        $shortfall = WordBoxShortfall::ofThisReading('RuntimeException: something else broke');
+        self::assertEquals([10 => $shortfall, 20 => $shortfall], $scan->shortfallsByPageIndex);
     }
 
     public function testAFailedCallAfterAHalvingKeepsTheHalfThatWasRead(): void

@@ -21,7 +21,7 @@ All real fixtures are recorded from public documents of the Grosser Rat Basel-St
 | `images/anfrage-24.5111.02-list.txt`, `images/ratschlag-25.0711.01-list.txt` | image lists of those two documents |
 | `corpus/worker-motion-23.5123.01.txt` | expected output of `bin/corpus-structure` for the layout `layout/motion-23.5123.01.xml` (one line per block); recorded with the worker itself and checked by reading it against the motion |
 | `pdf/motion-23.5123.01.pdf` | the motion 23.5123.01 itself (2 pages) |
-| `pdf/w9-page-1.pdf` | page 1 of Form W-9 of the IRS (https://www.irs.gov/pub/irs-pdf/fw9.pdf), cut out with `pdfseparate`: a side label that runs from the bottom up beside upright text |
+| `pdf/w9-page-1.pdf` | page 1 of Form W-9 (Rev. March 2024) of the IRS (https://www.irs.gov/pub/irs-pdf/fw9.pdf), `w9` in `tests/Corpus/general/manifest.tsv`, cut out with `pdfseparate`: a side label that runs from the bottom up beside upright text |
 | `pdf/vector-boxes.pdf` | **artificial**: a hand-written minimal PDF with two pages of drawn boxes, made for the vector graphics tests (bs-docs commit 882ec00); not a real document |
 
 The text files are the raw output of pdftotext and belong to the tests of the pdftotext fallback (TextReflower).

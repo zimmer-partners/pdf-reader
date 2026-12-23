@@ -21,8 +21,9 @@ use PdfReader\Layout\WordBoxShortfall;
 final class WordBoxCollector
 {
     /**
-     * Pages from the first to the last one of a call. A page of the corpora has 36 to 63 kB of word boxes, so a call of
-     * this length writes at most about 2.5 MB, far below the output limit of 8 MB; a range of larger pages is halved.
+     * Pages from the first to the last one of a call. A page of the corpora usually has 36 to 63 kB of word boxes, so a
+     * call of this length usually writes at most about 2.5 MB, far below the output limit of 8 MB. The largest page has
+     * 464 kB; a range of such pages over the limit is halved.
      */
     private const int MAX_PAGES_PER_CALL = 40;
 
@@ -44,13 +45,15 @@ final class WordBoxCollector
     ) {}
 
     /**
-     * @param list<int> $pageIndexes the pages from 0, in ascending order
+     * @param list<int> $pageIndexes the pages from 0, in any order
      */
     public function collect(array $pageIndexes): WordBoxScan
     {
         $boxes = [];
         $shortfalls = [];
-        $openRanges = $this->groupIntoRanges($pageIndexes);
+        $sortedPageIndexes = array_unique($pageIndexes);
+        sort($sortedPageIndexes);
+        $openRanges = $this->groupIntoRanges($sortedPageIndexes);
 
         while ($openRanges !== []) {
             $range = array_shift($openRanges);
@@ -90,13 +93,15 @@ final class WordBoxCollector
     {
         try {
             $xhtml = ($this->runPdftotext)($range[0] + 1, $range[array_key_last($range)] + 1);
+            $boxes = $this->reader->readPages($xhtml, $range[0]);
         } catch (TextExtractionFailedException $error) {
             return $error->getCode() === ProcessRunner::TOO_MUCH_OUTPUT_CODE
                 ? WordBoxShortfall::onEveryReading($error->getMessage())
                 : WordBoxShortfall::ofThisReading($error->getMessage());
+        } catch (\Throwable $error) {
+            // An unexpected fault beside the layout must only cost the word boxes, never the conversion.
+            return WordBoxShortfall::ofThisReading($error::class . ': ' . $error->getMessage());
         }
-
-        $boxes = $this->reader->readPages($xhtml, $range[0]);
 
         return $boxes === [] ? WordBoxShortfall::onEveryReading(self::UNREADABLE_ANSWER) : $boxes;
     }
