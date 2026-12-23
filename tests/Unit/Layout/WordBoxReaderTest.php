@@ -68,6 +68,23 @@ final class WordBoxReaderTest extends TestCase
         self::assertSame([['text']], array_map($this->textsOf(...), $pages[0]->lines));
     }
 
+    public function testLeavesOutALineWithoutWordsWhateverItsBoxSays(): void
+    {
+        $pages = $this->reader->readPages($this->document($this->page('<line></line>' . $this->line($this->word('text')))), 0);
+
+        self::assertSame([['text']], array_map($this->textsOf(...), $pages[0]->lines));
+    }
+
+    public function testLeavesOutAWordWithoutText(): void
+    {
+        // A character that XML does not allow is removed before the text is read.
+        $lines = $this->line($this->word("\x01") . $this->word('text')) . $this->line($this->word("\x01") . $this->word(''));
+
+        $pages = $this->reader->readPages($this->document($this->page($lines)), 0);
+
+        self::assertSame([['text']], array_map($this->textsOf(...), $pages[0]->lines));
+    }
+
     public function testKeepsAPageWithoutText(): void
     {
         self::assertEquals([7 => new PageWordBoxes([])], $this->reader->readPages($this->document($this->page('')), 7));

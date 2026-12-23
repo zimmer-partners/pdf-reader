@@ -12,6 +12,8 @@ namespace PdfReader\Layout;
 final class PopplerXml
 {
     /**
+     * The caller must check hasOwnEntityDefinitions() before it reads a text of the document.
+     *
      * @return \DOMDocument|null null when the text is no well-formed XML
      */
     public static function loadDocument(string $xml): ?\DOMDocument
