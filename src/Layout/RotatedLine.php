@@ -16,16 +16,25 @@ namespace PdfReader\Layout;
  */
 final readonly class RotatedLine
 {
-    /** Where the text of a fragment starts, as a share of its height from its upper edge (0.73 to 0.87 on real pages). */
+    /**
+     * Where the text of a fragment starts, as a share of its height from its upper edge. In the public corpora letters of
+     * 14 pixels and more start at most 0.1 heights away from it (arxiv-attention, page 13).
+     */
     private const float START_SHARE_OF_THE_HEIGHT = 0.8;
 
     /** How far the start of a fragment lies from the edge of its word at most, as a share of the height of the fragment. */
     private const float MAX_DISTANCE_ALONG_IN_HEIGHTS = 0.15;
 
-    /** pdftohtml cuts the place and the height to whole pixels, which moves the start of small text by up to 1.9 pixels. */
+    /**
+     * pdftohtml cuts the place and the height to whole pixels, which moves the start of small text by up to 1.9 pixels
+     * (bs-budget-2027, pages 31 and 32).
+     */
     private const float MIN_TOLERANCE_ALONG_IN_PIXELS = 2.0;
 
-    /** The length of the space that a fragment can start with, as a share of its height (0.20 to 0.31 on real pages). */
+    /**
+     * The length of the space that a fragment can start with, as a share of its height: 0.25 to 0.35 in the public
+     * corpora (26.0939.01, pages 17 and 18, and de-kindergeld-form, page 1).
+     */
     private const float SPACE_LENGTH_IN_HEIGHTS = 0.3;
 
     /** The length of a letter that has no box of its own, as a share of the height of its fragment. */
@@ -33,6 +42,9 @@ final readonly class RotatedLine
 
     /** @var list<TextFragment> in reading order */
     public array $fragments;
+
+    /** @var list<BoxedWord|null> the word that each fragment starts with or goes on with, null when pdftotext has none */
+    private array $wordsOfFragments;
 
     /**
      * @param int                $index     the index of the line among the lines of the page
@@ -46,6 +58,7 @@ final readonly class RotatedLine
     ) {
         usort($fragments, fn(TextFragment $a, TextFragment $b): int => $this->positionOf($a) <=> $this->positionOf($b));
         $this->fragments = $fragments;
+        $this->wordsOfFragments = array_map($this->findWordAtTheStartOf(...), $fragments);
     }
 
     /**
@@ -89,13 +102,13 @@ final readonly class RotatedLine
             $this->findStyleOf($word),
         ), $this->line->words);
 
-        foreach ($this->fragments as $fragment) {
-            if ($this->findWordAtTheStartOf($fragment) === null) {
+        foreach ($this->fragments as $index => $fragment) {
+            if ($this->wordsOfFragments[$index] === null) {
                 $words[] = $this->wordOfALostText($fragment);
             }
         }
 
-        usort($words, fn(RotatedWord $a, RotatedWord $b): int => $this->startOfBox($a) <=> $this->startOfBox($b));
+        usort($words, fn(RotatedWord $a, RotatedWord $b): int => $this->direction->startOf($a) <=> $this->direction->startOf($b));
 
         return $words;
     }
@@ -105,7 +118,7 @@ final readonly class RotatedLine
      */
     public function findFragmentStartingIn(BoxedWord $word): ?TextFragment
     {
-        return array_find($this->fragments, fn(TextFragment $fragment): bool => $this->findWordAtTheStartOf($fragment) === $word);
+        return array_find($this->fragments, fn(TextFragment $fragment, int $index): bool => $this->wordsOfFragments[$index] === $word);
     }
 
     /**
@@ -113,15 +126,20 @@ final readonly class RotatedLine
      */
     public function findLastFragmentBefore(BoxedWord $word): ?TextFragment
     {
-        return array_find(array_reverse($this->fragments), fn(TextFragment $fragment): bool => $this->positionOf($fragment) < $this->startOfBox($word));
+        return array_find(array_reverse($this->fragments), fn(TextFragment $fragment): bool => $this->positionOf($fragment) < $this->direction->startOf($word));
     }
 
     private function findStyleOf(BoxedWord $word): ?RotatedWordStyle
     {
-        // Without a fragment inside or before the word all of them start behind it, and the first is the nearest.
-        $fragment = $this->findFragmentStartingIn($word) ?? $this->findLastFragmentBefore($word) ?? $this->fragments[0] ?? null;
+        if ($this->fragments === []) {
+            return null;
+        }
 
-        return $fragment === null ? null : self::styleOf($fragment);
+        $fragmentInTheWord = $this->findFragmentStartingIn($word);
+        $fragmentRunningIntoTheWord = $this->findLastFragmentBefore($word);
+        $nearestFragmentBehindTheWord = $this->fragments[0];
+
+        return self::styleOf($fragmentInTheWord ?? $fragmentRunningIntoTheWord ?? $nearestFragmentBehindTheWord);
     }
 
     /**
@@ -134,14 +152,14 @@ final readonly class RotatedLine
     {
         $start = $this->positionOf($fragment);
         $tolerance = self::toleranceAlongOf($fragment);
-        $nextWord = array_find($this->line->words, fn(BoxedWord $word): bool => $this->startOfBox($word) >= $start - $tolerance);
-        $startsWithTheNextWord = $nextWord !== null && ($fragment->spaceBefore || $this->startOfBox($nextWord) <= $start + $tolerance);
+        $nextWord = array_find($this->line->words, fn(BoxedWord $word): bool => $this->direction->startOf($word) >= $start - $tolerance);
+        $startsWithTheNextWord = $nextWord !== null && $this->direction->startOf($nextWord) <= $start + self::toleranceBeforeTheBoxOf($fragment);
 
         if ($startsWithTheNextWord) {
             return $nextWord;
         }
 
-        return array_find($this->line->words, fn(BoxedWord $word): bool => $this->startOfBox($word) <= $start && $this->goesOnWith($fragment, $word));
+        return array_find($this->line->words, fn(BoxedWord $word): bool => $this->direction->startOf($word) <= $start && $this->goesOnWith($fragment, $word));
     }
 
     /**
@@ -151,7 +169,7 @@ final readonly class RotatedLine
      */
     private function goesOnWith(TextFragment $fragment, BoxedWord $word): bool
     {
-        $distanceToTheEnd = $this->endOfBox($word) - $this->positionOf($fragment);
+        $distanceToTheEnd = $this->direction->endOf($word) - $this->positionOf($fragment);
         $tolerance = self::toleranceAlongOf($fragment);
 
         return $distanceToTheEnd > $tolerance
@@ -187,15 +205,5 @@ final readonly class RotatedLine
     private function positionOf(TextFragment $fragment): float
     {
         return $this->direction->positionAlong(self::startOf($fragment));
-    }
-
-    private function startOfBox(BoxedWord|RotatedWord $word): float
-    {
-        return min($this->direction->positionAlong($word->top), $this->direction->positionAlong($word->bottom));
-    }
-
-    private function endOfBox(BoxedWord $word): float
-    {
-        return max($this->direction->positionAlong($word->top), $this->direction->positionAlong($word->bottom));
     }
 }

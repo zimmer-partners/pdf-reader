@@ -49,7 +49,7 @@ final class PopplerXmlLayoutReader
     private const float MIN_SHARE_OF_THE_WIDTH_FOR_A_TAB_AT_THE_EDGE = 0.9;
 
     /** Text this high (pixels at zoom 1.5, about 3 points) or lower is the lettering of a drawing, nobody reads it. */
-    private const MAX_UNREADABLE_HEIGHT = 5.0;
+    public const float MAX_UNREADABLE_HEIGHT = 5.0;
 
     /** The same text at most this far to the side and up or down is drawn twice, not written twice. */
     private const MAX_SHIFT_OF_A_SECOND_LAYER_PIXELS = 2.0;

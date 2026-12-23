@@ -26,4 +26,20 @@ enum TextDirection
     {
         return $this === self::QuarterTurnLeft ? -$y : $y;
     }
+
+    /**
+     * Where the text of a box starts on its way.
+     */
+    public function startOf(BoxedLine|BoxedWord|RotatedWord $box): float
+    {
+        return min($this->positionAlong($box->top), $this->positionAlong($box->bottom));
+    }
+
+    /**
+     * Where the text of a box ends on its way.
+     */
+    public function endOf(BoxedLine|BoxedWord|RotatedWord $box): float
+    {
+        return max($this->positionAlong($box->top), $this->positionAlong($box->bottom));
+    }
 }

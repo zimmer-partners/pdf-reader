@@ -158,6 +158,7 @@ final class RotatedTextMatcherTest extends TestCase
         $text = $this->match([$this->line($upright), $this->line($turned)], [$fragment]);
 
         self::assertSame([1], $this->lineIndexesOf($text->words));
+        self::assertNotNull($text->words[0]->style);
     }
 
     /**
@@ -168,7 +169,66 @@ final class RotatedTextMatcherTest extends TestCase
     public static function uprightWordsBesideATurnedOne(): iterable
     {
         yield 'page 23, a digit' => [new BoxedWord('1', 883.4, 178.8, 889.1, 188.5), new BoxedWord('1', 876.1, 173.9, 885.7, 179.6), self::fragment('1', 884, 172, 10)];
+        yield 'the same page with a number as wide as the turned line is thick' => [new BoxedWord('10', 883.4, 178.8, 894.8, 188.5), new BoxedWord('10', 876.1, 168.2, 885.7, 179.6), self::fragment('10', 884, 172, 10)];
         yield 'page 265, a word cut by the edge of the page' => [new BoxedWord('GERIC', 867.1, 767.2, 899.8, 776.9), new BoxedWord('GERICHTE', 876.2, 724.1, 885.9, 777.4), self::fragment('GERICHTE', 884, 770, 10)];
+    }
+
+    #[DataProvider('uprightLinesUnderTheStartOfATurnedText')]
+    public function testDoesNotTurnAnUprightLineThatIsNotAsThickAsTheFragmentIsHigh(BoxedLine $line, TextFragment $fragment): void
+    {
+        self::assertSame([], $this->match([$line], [$fragment])->words);
+    }
+
+    /**
+     * The upright layers of the side tabs of bs-budget-2027, as if pdftotext had no word for the turned layer.
+     *
+     * @return iterable<string, array{BoxedLine, TextFragment}>
+     */
+    public static function uprightLinesUnderTheStartOfATurnedText(): iterable
+    {
+        yield 'narrower' => [self::line(new BoxedWord('1', 883.4, 178.8, 889.1, 188.5)), self::fragment('1', 884, 172, 10)];
+        yield 'wider' => [self::line(new BoxedWord('GERIC', 867.1, 767.2, 899.8, 778.4)), self::fragment('GERICHTE', 884, 770, 10)];
+        yield 'as thick, but of two words beside each other' => [self::line(new BoxedWord('1', 883.4, 178.8, 888.4, 188.5), new BoxedWord('0', 889.8, 178.8, 894.8, 188.5)), self::fragment('10', 884, 172, 10)];
+    }
+
+    public function testDoesNotTurnAnUprightWordAtTheStartOfATurnedLineOfSeveralWords(): void
+    {
+        $upright = $this->line($this->word('10', 883.4, 178.8, 894.8, 188.5));
+        $turned = $this->line($this->word('10', 876.1, 168.2, 885.7, 179.6), $this->word('GERICHTE', 876.1, 110.0, 885.7, 165.4));
+
+        $text = $this->match([$upright, $turned], [$this->fragment('10 GERICHTE', 884, 172, 10)]);
+
+        self::assertSame(['10', 'GERICHTE'], $this->textsOf($text->words));
+    }
+
+    public function testDoesNotTurnAnUprightWordBesideATurnedOneThatIsDrawnTwiceInOnePlace(): void
+    {
+        $upright = $this->line($this->word('10', 883.4, 178.8, 894.8, 188.5));
+        $turned = $this->line($this->word('10', 876.1, 168.2, 885.7, 179.6));
+
+        $text = $this->match([$upright, $turned], [$this->fragment('10', 884, 172, 10), $this->fragment('10', 884, 172, 10)]);
+
+        self::assertSame([1], $this->lineIndexesOf($text->words));
+    }
+
+    public function testReadsBothLayersOfATabWhoseFragmentsAreNearestToTheSameLayer(): void
+    {
+        $front = $this->line($this->word('BKB', 834.9, 209.0, 875.6, 266.6));
+        $back = $this->line($this->word('BKB', 836.4, 209.3, 877.1, 266.9));
+
+        $text = $this->match([$front, $back], [$this->fragment('BKB', 867, 234.6, 40), $this->fragment('BKB', 868, 234.6, 40)]);
+
+        self::assertSame([0, 1], $this->lineIndexesOf($text->words));
+        self::assertNotNull($text->words[0]->style);
+        self::assertNotNull($text->words[1]->style);
+    }
+
+    public function testDoesNotTurnAWordAtAnUnreadablySmallSpeck(): void
+    {
+        $word = $this->line($this->word('x', 100, 100, 104, 104));
+
+        self::assertSame([], $this->match([$word], [$this->fragment('x', 101, 97, 4)])->words);
+        self::assertCount(1, $this->match([$word], [$this->fragment('x', 101, 96, 5.1)])->words);
     }
 
     public function testReadsSmallTurnedNumbersInSpiteOfTheRoundedPlacesOfTheirFragments(): void
@@ -231,12 +291,96 @@ final class RotatedTextMatcherTest extends TestCase
         ], $text->words);
     }
 
-    public function testDoesNotTurnALineWhoseWordsStandBesideEachOther(): void
+    public function testReadsALineThatRunsDownWithoutAFragment(): void
     {
-        // de-skript-ulm, page 49: a piece of a large brace and the full stop behind it, which stands higher.
-        $line = $this->line($this->word("\u{F8EC}", 136.2, 202.0, 150.5, 212.5), $this->word('.', 152.3, 185.6, 156.8, 200.1));
+        $text = $this->match([$this->line($this->word('two', 100, 140, 114, 160), $this->word('words', 100, 164, 114, 200))], []);
 
-        self::assertSame([], $this->match([$line], [])->words);
+        self::assertSame(['two', 'words'], $this->textsOf($text->words));
+        self::assertSame([TextDirection::QuarterTurnRight], $this->directionsOf($text->words));
+    }
+
+    /**
+     * @param non-empty-list<BoxedWord> $words
+     */
+    #[DataProvider('linesThatOnlySeemToRunUpOrDown')]
+    public function testDoesNotTurnALineWhoseWordsDoNotShareItsEdges(array $words): void
+    {
+        self::assertSame([], $this->match([$this->line(...$words)], [])->words);
+    }
+
+    /**
+     * @return iterable<string, array{non-empty-list<BoxedWord>}>
+     */
+    public static function linesThatOnlySeemToRunUpOrDown(): iterable
+    {
+        yield 'de-skript-ulm, page 49: a piece of a large brace and the full stop behind it, which stands higher' => [[new BoxedWord("\u{F8EC}", 136.2, 202.0, 150.5, 212.5), new BoxedWord('.', 152.3, 185.6, 156.8, 200.1)]];
+        yield '26.0939.01, page 17: a slanted street name' => [[new BoxedWord('g', 493.9, 902.8, 502.4, 905.0), new BoxedWord('Gu', 495.5, 897.1, 505.7, 902.3)]];
+        yield 'an operator over its lower limit' => [[new BoxedWord('∑', 100, 100, 118, 116), new BoxedWord('i=1', 102, 118, 116, 126)]];
+        yield 'numbers above each other that end at one edge' => [[new BoxedWord('10', 100, 100, 112, 110), new BoxedWord('5', 106, 112, 112, 122)]];
+    }
+
+    public function testReadsALineWithASmallerRaisedWordWhenAFragmentConfirmsIt(): void
+    {
+        $line = $this->line($this->word('text', 100, 180, 114, 200), $this->word('1', 100, 174, 108, 178));
+
+        $text = $this->match([$line], [$this->fragment('text', 111, 189, 14)]);
+
+        self::assertSame(['text', '1'], $this->textsOf($text->words));
+    }
+
+    public function testDoesNotReadALineByAFragmentThatStandsBesideIt(): void
+    {
+        $line = $this->line($this->word('text', 100, 180, 114, 200), $this->word('1', 100, 174, 108, 178));
+
+        self::assertSame([], $this->match([$line], [$this->fragment('text', 211, 189, 14)])->words);
+    }
+
+    public function testDoesNotReadALineAgainstTheDirectionOfItsFragment(): void
+    {
+        // The words run down, the fragment starts at the lower edge, as text that runs up does.
+        $line = $this->line($this->word('text', 100, 100, 114, 120), $this->word('1', 100, 124, 108, 130));
+
+        self::assertSame([], $this->match([$line], [$this->fragment('text', 111, 119, 14)])->words);
+    }
+
+    public function testKeepsATextFarBeforeTheNextWordAsALostTextInSpiteOfItsSpace(): void
+    {
+        $line = $this->line($this->word('of', 100, 180, 114, 200), $this->word('ice', 100, 100, 114, 120));
+
+        $text = $this->match([$line], [$this->fragment('of', 111, 189, 14), $this->fragment('f', 111, 158.8, 14, spaceBefore: true)]);
+
+        self::assertSame(['of', 'f', 'ice'], $this->textsOf($text->words));
+    }
+
+    public function testGivesAFragmentToTheLineItStartsInAndNotToTheOneThatEndsThere(): void
+    {
+        $before = $this->line($this->word('a', 100, 180, 114, 200), $this->word('b', 100, 160, 114, 176));
+        $after = $this->line($this->word('c', 100, 140, 114, 160.5), $this->word('d', 100, 120, 114, 136));
+
+        $text = $this->match([$before, $after], [$this->fragment('a b', 111, 189, 14), $this->fragment('c d', 111, 147.8, 14, bold: true)]);
+
+        self::assertSame([false, false, true, true], array_map(static fn(RotatedWord $word): ?bool => $word->style?->isBold, $text->words));
+    }
+
+    public function testKeepsAFragmentBeforeTheStartOfALineOutOfIt(): void
+    {
+        $line = $this->line($this->word('two', 100, 180, 114, 200), $this->word('words', 100, 140, 114, 176));
+
+        $text = $this->match([$line], [$this->fragment('x', 111, 194, 14)]);
+
+        self::assertSame([0], $text->unplacedFragmentIndexes);
+        self::assertNull($text->words[0]->style);
+    }
+
+    public function testMakesNoLostTextOfAFragmentBehindTheEndOfALine(): void
+    {
+        $line = $this->line($this->word('two', 100, 180, 114, 200), $this->word('words', 100, 140, 114, 176));
+
+        // The fragment starts 5 pixels behind the end of the line, farther than its tolerance without the space.
+        $text = $this->match([$line], [$this->fragment('two words', 111, 188.8, 14), $this->fragment('x', 111, 123.8, 14, spaceBefore: true)]);
+
+        self::assertSame(['two', 'words'], $this->textsOf($text->words));
+        self::assertSame([1], $text->unplacedFragmentIndexes);
     }
 
     public function testStylesAWordByTheFirstOfTheFragmentsThatStartInIt(): void
@@ -283,7 +427,15 @@ final class RotatedTextMatcherTest extends TestCase
         yield 'below the page' => [self::fragment('facing page', 300, 1190, 14), new RotatedTextOfPage([], [], [0], [])];
         yield 'on the page' => [self::fragment('nowhere', 300, 300, 14), new RotatedTextOfPage([], [], [], [0])];
         yield 'inside an upright word' => [self::fragment('x', 115, 100, 16), new RotatedTextOfPage([], [0], [], [])];
+        yield 'as high as an upright word but beside it' => [self::fragment('x', 132, 100, 16), new RotatedTextOfPage([], [], [], [0])];
         yield 'lower than an upright word begins' => [self::fragment('x', 115, 104, 16), new RotatedTextOfPage([], [], [], [0])];
+    }
+
+    public function testTakesACharacterOfAnUprightWordForUprightAlsoWhereItStandsOutsideThePage(): void
+    {
+        $text = $this->match([$this->line($this->word('text', 880, 100, 930, 116))], [$this->fragment('x', 905, 100, 16)]);
+
+        self::assertEquals(new RotatedTextOfPage([], [0], [], []), $text);
     }
 
     #[DataProvider('recordedPages')]
@@ -334,7 +486,7 @@ final class RotatedTextMatcherTest extends TestCase
         return new RotatedTextMatcher()->match(new PageWordBoxes($lines), $fragments, self::PAGE_WIDTH, self::PAGE_HEIGHT);
     }
 
-    private function line(BoxedWord $firstWord, BoxedWord ...$furtherWords): BoxedLine
+    private static function line(BoxedWord $firstWord, BoxedWord ...$furtherWords): BoxedLine
     {
         $words = [$firstWord, ...array_values($furtherWords)];
 

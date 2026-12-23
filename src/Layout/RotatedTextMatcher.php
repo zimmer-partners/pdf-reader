@@ -16,27 +16,28 @@ final class RotatedTextMatcher
     private const float TOLERANCE_IN_PIXELS = 1.0;
 
     /**
-     * A rotated line is as thick as its letters are high (0.9 to 1.1 times the height of its fragment on real pages).
-     * Of the boxes that a fragment only seems to turn, upright digits beside it reach 0.57 and an upright word 3.27.
+     * A rotated line is as thick as its letters are high: 0.94 to 1.08 times the height of its fragment in the lines of
+     * one word of the public corpora (both ends in bs-budget-2027, pages 236 and 31). The band leaves room for other
+     * fonts. It keeps out boxes that a fragment only seems to turn; on the tabs of bs-budget-2027 an upright digit has
+     * 0.57 (page 23) and an upright word 3.27 (page 265).
      */
     private const float MIN_THICKNESS_IN_HEIGHTS = 0.7;
-    private const float MAX_THICKNESS_IN_HEIGHTS = 1.5;
+    private const float MAX_THICKNESS_IN_HEIGHTS = 1.3;
 
     /**
-     * @param list<TextFragment> $fragmentsWithoutWidth the fragments of the page that pdftohtml gives no width
+     * @param list<TextFragment> $fragmentsWithoutWidth the fragments of the page that pdftohtml gives no width, their texts trimmed and not blank
      */
     public function match(PageWordBoxes $boxes, array $fragmentsWithoutWidth, float $pageWidth, float $pageHeight): RotatedTextOfPage
     {
         $rotatedLines = $this->findRotatedLines($boxes, $fragmentsWithoutWidth);
-        $indexesOfRotatedLines = array_map(static fn(RotatedLine $line): int => $line->index, $rotatedLines);
-        $uprightLines = array_values(array_diff_key($boxes->lines, array_flip($indexesOfRotatedLines)));
-        $fragmentsInRotatedLines = array_merge(...array_map(static fn(RotatedLine $line): array => $line->fragments, $rotatedLines));
+        $uprightLines = array_values(array_diff_key($boxes->lines, array_flip(array_map(static fn(RotatedLine $line): int => $line->index, $rotatedLines))));
+        $isInARotatedLine = $this->idsOfTheFragmentsIn($rotatedLines);
         $upright = [];
         $outside = [];
         $unplaced = [];
 
         foreach ($fragmentsWithoutWidth as $index => $fragment) {
-            if (in_array($fragment, $fragmentsInRotatedLines, true)) {
+            if (isset($isInARotatedLine[spl_object_id($fragment)])) {
                 continue;
             }
 
@@ -63,15 +64,22 @@ final class RotatedTextMatcher
      */
     public function findRotatedLines(PageWordBoxes $boxes, array $fragmentsWithoutWidth): array
     {
-        $directions = array_filter(
-            array_map(fn(BoxedLine $line): ?TextDirection => $this->findDirection($line, $fragmentsWithoutWidth), $boxes->lines),
-            static fn(?TextDirection $direction): bool => $direction !== null,
-        );
-        $linesThatRunUpOrDown = array_intersect_key($boxes->lines, $directions);
+        $directions = $this->findDirectionsOfLinesOfSeveralWords($boxes->lines, $fragmentsWithoutWidth);
+        $lineIndexesByFragment = $this->findTurnedWords($boxes->lines, $directions, $fragmentsWithoutWidth);
+
+        foreach ($lineIndexesByFragment as $fragmentIndex => $lineIndex) {
+            $direction = $this->findDirectionByTheStartOf($fragmentsWithoutWidth[$fragmentIndex], $boxes->lines[$lineIndex]);
+
+            if ($direction !== null) {
+                $directions[$lineIndex] ??= $direction;
+            }
+        }
+
+        ksort($directions);
         $fragmentsByLine = [];
 
-        foreach ($fragmentsWithoutWidth as $fragment) {
-            $lineIndex = $this->findIndexOfTheLineAt($fragment, $linesThatRunUpOrDown);
+        foreach ($fragmentsWithoutWidth as $fragmentIndex => $fragment) {
+            $lineIndex = $lineIndexesByFragment[$fragmentIndex] ?? $this->findIndexOfTheLineAt($fragment, $boxes->lines, $directions);
 
             if ($lineIndex !== null) {
                 $fragmentsByLine[$lineIndex][] = $fragment;
@@ -86,45 +94,120 @@ final class RotatedTextMatcher
     }
 
     /**
-     * Several words show the direction by their order. One word shows it only together with its fragment, because the
-     * shape of its box is no sign: "II." is taller than wide and a turned "1" is wider than tall.
+     * Several words show the direction by their order. That they really run up or down is sure when all of them are as
+     * thick as the line, or when a fragment starts where a line of this direction does (a small raised word is thinner).
+     * Slanted text and signs above each other (a sum over its lower limit) are neither.
      *
-     * @param list<TextFragment> $fragmentsWithoutWidth
+     * @param list<BoxedLine>    $lines
+     * @param list<TextFragment> $fragments
+     *
+     * @return array<int, TextDirection> by the index of the line
      */
-    private function findDirection(BoxedLine $line, array $fragmentsWithoutWidth): ?TextDirection
+    private function findDirectionsOfLinesOfSeveralWords(array $lines, array $fragments): array
     {
-        if (count($line->words) > 1) {
-            return $this->findDirectionOfTheWords($line);
-        }
+        $directions = [];
 
-        foreach ($fragmentsWithoutWidth as $fragment) {
-            $direction = $this->findDirectionByTheStartOf($fragment, $line);
+        foreach ($lines as $index => $line) {
+            $direction = count($line->words) > 1 ? $this->findDirectionOfTheWords($line) : null;
 
-            if ($direction !== null) {
-                return $direction;
+            if ($direction === null) {
+                continue;
+            }
+
+            if ($this->areAllWordsAsThickAs($line) || array_any($fragments, fn(TextFragment $fragment): bool => $this->findDirectionByTheStartOf($fragment, $line) === $direction)) {
+                $directions[$index] = $direction;
             }
         }
 
-        return null;
+        return $directions;
     }
 
-    /**
-     * The words of a rotated line stand above each other. Words that also stand beside each other are upright, with one
-     * of them set high (a full stop behind a piece of a large brace).
-     */
     private function findDirectionOfTheWords(BoxedLine $line): ?TextDirection
     {
         $first = $line->words[0];
         $last = $line->words[count($line->words) - 1];
         $wayDown = ($last->top + $last->bottom - $first->top - $first->bottom) / 2;
         $wayAcross = ($last->left + $last->right - $first->left - $first->right) / 2;
-        $areBesideEachOther = $first->right <= $last->left || $last->right <= $first->left;
 
-        if ($areBesideEachOther || abs($wayDown) <= abs($wayAcross)) {
+        if (abs($wayDown) <= abs($wayAcross)) {
             return null;
         }
 
         return $wayDown < 0 ? TextDirection::QuarterTurnLeft : TextDirection::QuarterTurnRight;
+    }
+
+    private function areAllWordsAsThickAs(BoxedLine $line): bool
+    {
+        return array_all(
+            $line->words,
+            static fn(BoxedWord $word): bool => $word->left - $line->left <= self::TOLERANCE_IN_PIXELS && $line->right - $word->right <= self::TOLERANCE_IN_PIXELS,
+        );
+    }
+
+    /**
+     * The lines of one word that a fragment shows to be turned. The word alone does not show it, because the shape of its
+     * box is no sign: "II." is taller than wide and a turned "1" is wider than tall. A fragment turns only the word whose
+     * start it meets best, because upright text can stand over the start of a turned one.
+     *
+     * @param list<BoxedLine>           $lines
+     * @param array<int, TextDirection> $directions the directions of the rotated lines of several words, by the index of the line
+     * @param list<TextFragment>        $fragments
+     *
+     * @return array<int, int> the index of the line by the index of the fragment
+     */
+    private function findTurnedWords(array $lines, array $directions, array $fragments): array
+    {
+        $lineIndexes = [];
+        $hasAFragment = [];
+
+        foreach ($fragments as $fragmentIndex => $fragment) {
+            $distances = $this->measureDistancesToTheStartsNear($fragment, $lines, $directions);
+            $nearest = array_key_first($distances);
+
+            if ($nearest === null || isset($directions[$nearest])) {
+                continue;
+            }
+
+            // Of a text drawn twice a little beside itself, both fragments can be nearest to the same layer.
+            $direction = $this->findDirectionByTheStartOf($fragment, $lines[$nearest]);
+            $layerWithoutAFragment = array_find_key(
+                $distances,
+                fn(float $distance, int $index): bool => !isset($hasAFragment[$index]) && $this->findDirectionByTheStartOf($fragment, $lines[$index]) === $direction,
+            );
+            $lineIndex = $layerWithoutAFragment ?? $nearest;
+            $lineIndexes[$fragmentIndex] = $lineIndex;
+            $hasAFragment[$lineIndex] = true;
+        }
+
+        return $lineIndexes;
+    }
+
+    /**
+     * How far a fragment lies from the starts of the words it can begin with, along the text.
+     *
+     * @param list<BoxedLine>           $lines
+     * @param array<int, TextDirection> $directions the directions of the rotated lines of several words, by the index of the line
+     *
+     * @return array<int, float> by the index of the line, the nearest first
+     */
+    private function measureDistancesToTheStartsNear(TextFragment $fragment, array $lines, array $directions): array
+    {
+        $distances = [];
+
+        foreach ($lines as $index => $line) {
+            $direction = $directions[$index] ?? (count($line->words) === 1 ? $this->findDirectionByTheStartOf($fragment, $line) : null);
+
+            if ($direction === null || !$this->liesAcross($fragment->left, $line)) {
+                continue;
+            }
+
+            $start = $direction->positionAlong(RotatedLine::startOf($fragment));
+            $distances[$index] = min(array_map(static fn(BoxedWord $word): float => abs($start - $direction->startOf($word)), $line->words));
+        }
+
+        asort($distances);
+
+        return $distances;
     }
 
     /**
@@ -133,45 +216,55 @@ final class RotatedTextMatcher
      */
     private function findDirectionByTheStartOf(TextFragment $fragment, BoxedLine $line): ?TextDirection
     {
-        $thickness = $line->right - $line->left;
-        $hasTheHeightOfTheFragment = $thickness >= self::MIN_THICKNESS_IN_HEIGHTS * $fragment->height && $thickness <= self::MAX_THICKNESS_IN_HEIGHTS * $fragment->height;
-
-        if (!$hasTheHeightOfTheFragment || !$this->liesAcross($fragment->left, $line)) {
+        if (!$this->isAsHighAsTheLineIsThick($fragment, $line) || !$this->liesAcross($fragment->left, $line)) {
             return null;
         }
 
         $isBaseLineNearTheRightEdge = $line->right - $fragment->left < $fragment->left - $line->left;
         $direction = $isBaseLineNearTheRightEdge ? TextDirection::QuarterTurnLeft : TextDirection::QuarterTurnRight;
-        $startOfTheLine = $isBaseLineNearTheRightEdge ? $line->bottom : $line->top;
-        $wayIntoTheLine = $direction->positionAlong(RotatedLine::startOf($fragment)) - $direction->positionAlong($startOfTheLine);
+        $wayIntoTheLine = $direction->positionAlong(RotatedLine::startOf($fragment)) - $direction->startOf($line);
         $startsWithTheLine = $wayIntoTheLine >= -RotatedLine::toleranceBeforeTheBoxOf($fragment) && $wayIntoTheLine <= RotatedLine::toleranceAlongOf($fragment);
 
         return $startsWithTheLine ? $direction : null;
     }
 
     /**
-     * Where two lines overlap (a tab drawn twice, a little beside itself), the fragment belongs to the one that it
-     * overshoots the least.
-     *
-     * @param array<int, BoxedLine> $lines the lines that run up or down, by their index on the page
+     * The tolerances along the text are wider than an unreadably small speck is high, so its place shows nothing.
      */
-    private function findIndexOfTheLineAt(TextFragment $fragment, array $lines): ?int
+    private function isAsHighAsTheLineIsThick(TextFragment $fragment, BoxedLine $line): bool
     {
-        $start = RotatedLine::startOf($fragment);
-        $indexOfTheNearest = null;
-        $smallestDistance = RotatedLine::toleranceBeforeTheBoxOf($fragment);
+        $thickness = $line->right - $line->left;
 
-        foreach ($lines as $index => $line) {
-            $distance = max($line->top - $start, $start - $line->bottom, 0.0);
-            $isNearer = $indexOfTheNearest === null ? $distance <= $smallestDistance : $distance < $smallestDistance;
+        return $fragment->height > PopplerXmlLayoutReader::MAX_UNREADABLE_HEIGHT
+            && $thickness >= self::MIN_THICKNESS_IN_HEIGHTS * $fragment->height
+            && $thickness <= self::MAX_THICKNESS_IN_HEIGHTS * $fragment->height;
+    }
 
-            if ($isNearer && $this->liesAcross($fragment->left, $line)) {
-                $indexOfTheNearest = $index;
-                $smallestDistance = $distance;
+    /**
+     * The rotated line that a fragment starts in, or nearly so. Where two lines overlap (a tab drawn twice, a little
+     * beside itself), it is the one that the fragment overshoots the least.
+     *
+     * @param list<BoxedLine>           $lines
+     * @param array<int, TextDirection> $directions the directions of the rotated lines, by the index of the line
+     */
+    private function findIndexOfTheLineAt(TextFragment $fragment, array $lines, array $directions): ?int
+    {
+        $overshoots = [];
+
+        foreach ($directions as $index => $direction) {
+            $position = $direction->positionAlong(RotatedLine::startOf($fragment));
+            $wayBeforeTheStart = $direction->startOf($lines[$index]) - $position;
+            $wayBehindTheEnd = $position - $direction->endOf($lines[$index]);
+            $startsInTheLine = $wayBeforeTheStart <= RotatedLine::toleranceBeforeTheBoxOf($fragment) && $wayBehindTheEnd <= RotatedLine::toleranceAlongOf($fragment);
+
+            if ($startsInTheLine && $this->liesAcross($fragment->left, $lines[$index])) {
+                $overshoots[$index] = max($wayBeforeTheStart, $wayBehindTheEnd, 0.0);
             }
         }
 
-        return $indexOfTheNearest;
+        asort($overshoots);
+
+        return array_key_first($overshoots);
     }
 
     /**
@@ -190,6 +283,24 @@ final class RotatedTextMatcher
         }
 
         return false;
+    }
+
+    /**
+     * @param list<RotatedLine> $lines
+     *
+     * @return array<int, true> by the id of the fragment object
+     */
+    private function idsOfTheFragmentsIn(array $lines): array
+    {
+        $ids = [];
+
+        foreach ($lines as $line) {
+            foreach ($line->fragments as $fragment) {
+                $ids[spl_object_id($fragment)] = true;
+            }
+        }
+
+        return $ids;
     }
 
     private function startsOutside(TextFragment $fragment, float $pageWidth, float $pageHeight): bool
