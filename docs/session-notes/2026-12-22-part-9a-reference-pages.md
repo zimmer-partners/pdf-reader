@@ -71,12 +71,13 @@ Words lost (rotated / text of a graphic / without a reason): library 1969 / 321 
 
 Before the merge no page was found: four drafts of IRS forms carry their "DRAFT" stamps in the margins, turned by a quarter, and the download of further candidates was denied by the permission check of the session and was not worked around.
 
-Added on 2026-12-23: two private samples of the owner, `wasserzeichen` (nine pages, three each with a slanted word, a level word and a drawn symbol) and `transcript-cas` (a level word over the title). Findings:
+Added on 2026-12-23: three private samples of the owner, `wasserzeichen` (nine pages, three each with a slanted word, a level word and a drawn symbol) `wasserzeichen-word` (the same pages exported to Word and from there to PDF) and `transcript-cas` (a level word over the title). Findings:
 
 - **Every watermark set as text stands in the document today.** The slanted and the level word of `wasserzeichen` are headings in the middle of a paragraph, the word of `transcript-cas` is glued to the title. The drawn symbol leaves nothing in the text and no hint.
 - **Slanted text has a width in pdftohtml** (625 px at about 25 degrees), so "no width" does not find it. pdftotext cuts the slanted word into twelve pieces, each with a box of its own that stands higher than the one before.
-- **Two of the three words are level**, so an angle does not find them. What sets them apart: a pale grey, a size several times that of the body, and a place under the lines of the text.
-- **The measure sees only the slanted word** (12 lost words a page, the pieces of pdftotext). The level words count as found, although they must not be in the text. Only pages 1 to 3 of `wasserzeichen` therefore have reference rows (0/0); rows for the others would be right today and could not show their case.
+- **The program decides how the slanted word is cut.** In `wasserzeichen` pdftohtml reports one text, in `wasserzeichen-word` five ("Wa", "sse", "rze", "ich", "en"), each about 65 px higher than the one before and each a heading of its own that tears the paragraphs apart. The level word of that file is glued to the end of a body line. A rule must recognise the rising chain of pieces, not one long text.
+- **Level words are as frequent as slanted ones in the samples**, and an angle does not find them. What sets them apart: a pale grey, a size several times that of the body, and a place under the lines of the text.
+- **The measure sees only the slanted word** (12 lost words a page, the pieces of pdftotext). The level words count as found, although they must not be in the text. Only pages 1 to 3 of `wasserzeichen` and of `wasserzeichen-word` (13 lost words a page) therefore have reference rows (0/0); rows for the others would be right today and could not show their case.
 - **Each watermark of `wasserzeichen` stands at the same place on its three pages**, so repetition can be a sign. The body text is the same on all nine pages too, so repetition alone must not decide: it would take the body as well. `transcript-cas` has one page, so repetition cannot be a condition either.
 
-With these rows the reference has 83 pages: 34 right, private 0/9.
+With these rows the reference has 86 pages: 34 right, private 0/12.

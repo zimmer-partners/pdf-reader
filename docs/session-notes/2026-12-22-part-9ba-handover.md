@@ -2,7 +2,7 @@
 
 ## Where we stand
 
-- `9A` is done and merged into `develop`: 83 hand-checked reference pages (three added on 2026-12-23), `bin/corpus losses`, two reference tables of sideways pages. Figures, findings and limits: `docs/session-notes/2026-12-22-part-9a-reference-pages.md`.
+- `9A` is done and merged into `develop`: 86 hand-checked reference pages (six added on 2026-12-23), `bin/corpus losses`, two reference tables of sideways pages. Figures, findings and limits: `docs/session-notes/2026-12-22-part-9a-reference-pages.md`.
 - Design of the part: `docs/superpowers/specs/2026-12-22-part-9-nothing-is-lost-design.md` (decisions per case, "How poppler reports rotated text", "Limits", sketch of 9B, "Changes during the implementation").
 - Open points: `docs/open-points.md`, section "Part 9".
 - Profile 34, `CacheKey::FORMAT_VERSION` 41, as in 4.5.0. Nothing of `9Ba` is designed or built.
@@ -14,7 +14,7 @@ Brainstorming of `9Ba` (Fable, `high`), with its own measure first. The sketch: 
 To measure first:
 
 1. Which pages of the four corpora need the further call, once repeated margin furniture is left out, and what it costs in time and output (limit 8 MB). Propose a higher limit to the owner only if the measure asks for one.
-2. Whether "no width" separates rotated from upright fragments on all four corpora. Mind the invisible specks of bl-afp p137 (0.3 pt wide, upright), the icon names of `awesome-coverletter` (they must not enter the text) and the signs of `de-skript-ulm`. It does not find slanted text, which has a width (private sample `wasserzeichen` pp. 1 to 3; note of `9A`, section "Watermark").
+2. Whether "no width" separates rotated from upright fragments on all four corpora. Mind the invisible specks of bl-afp p137 (0.3 pt wide, upright), the icon names of `awesome-coverletter` (they must not enter the text) and the signs of `de-skript-ulm`. It does not find slanted text, which has a width (private samples `wasserzeichen` pp. 1 to 3 as one text, `wasserzeichen-word` pp. 1 to 3 as five rising pieces; note of `9A`, section "Watermark").
 3. How the words of the boxes match the pieces of `pdftohtml`, which carry the style.
 
 ## Keep in mind
