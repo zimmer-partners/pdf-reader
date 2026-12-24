@@ -1,6 +1,6 @@
 # pdf-reader: step 9Bc, rotated text beside upright text
 
-Date: 2026-12-24. Status: approach agreed with the owner on 2026-12-24; a builder check moved the reading of the labels from the stage of the margin notes to a stage of its own after the graphics, fixed who lists what, and set the sideways pages apart; awaits the approval of this document. Part: `docs/superpowers/specs/2026-12-22-part-9-nothing-is-lost-design.md`. Handover: `docs/session-notes/2026-12-23-part-9bc-handover.md`. Builds on `9Ba` (`docs/superpowers/specs/2026-12-23-part-9ba-rotated-text-geometry-design.md`) and `9Bb` (`docs/superpowers/specs/2026-12-23-part-9bb-sideways-pages-design.md`).
+Date: 2026-12-24. Status: approach agreed with the owner on 2026-12-24; a builder check moved the reading of the labels from the stage of the margin notes to a stage of its own after the graphics, fixed who lists what, and set the sideways pages apart; approved by the owner on 2026-12-24. Plan: `docs/superpowers/plans/2026-12-24-part-9bc-rotated-text-beside-upright-text.md`. Part: `docs/superpowers/specs/2026-12-22-part-9-nothing-is-lost-design.md`. Handover: `docs/session-notes/2026-12-23-part-9bc-handover.md`. Builds on `9Ba` (`docs/superpowers/specs/2026-12-23-part-9ba-rotated-text-geometry-design.md`) and `9Bb` (`docs/superpowers/specs/2026-12-23-part-9bb-sideways-pages-design.md`).
 
 ## Intent
 
@@ -72,7 +72,7 @@ pdftotext cuts a slanted watermark into pieces of one or two letters (100 such t
 
 ### 3. Rotated lines that are no furniture
 
-The candidate rules of the design below, applied to every rotated line of the upright pages (lines of `PdfLayout::$rotatedWords`). The regions of this measure are all that `SvgDrawingReader` finds, not only the ones the stages accept as graphics, and the margin was measured by the outermost upright lines; so the figures show that the rules separate the kinds, and the first task of the plan measures them again with the graphics of the design before any fixture is fixed:
+The candidate rules of the design below, applied to every rotated line of the upright pages (lines of `PdfLayout::$rotatedWords`). The regions of this measure are all that `SvgDrawingReader` finds, not only the ones the stages accept as graphics, and the margin was measured by the outermost upright lines; so the figures show that the rules separate the kinds, and the plan measures them again with the graphics of the design before the new stage enters the profile:
 
 | Result | library | general | bs-docs | what |
 | --- | --: | --: | --: | --- |
@@ -151,7 +151,7 @@ A watermark is upright text for pdftohtml, so this rule is independent of the ro
 
 ### Rotated labels (a stage of its own)
 
-The draft carries the rotated words of the pages that are not turned and that are no furniture. On a turned page the words that the turn left out are listed by the reader as today and are not looked at again.
+The draft carries the rotated words of the pages that are not turned and that are no furniture. On a turned page the words that the turn left out are listed by the reader as today and are not looked at again; so are all rotated lines of a sheet set sideways that could not be turned.
 
 A new stage reads them page by page. It runs after `VectorFigureStage` (so after all table stages) and before `ListDetector` and `ParagraphBuilder`, and declares so as an `OrderedStage`. It is part of the standard profile.
 
@@ -218,11 +218,11 @@ Test first. Unit tests on made-up fragments and words for every rule and every g
 - sideways sheets: a rotated running header at one place on three sheets is turned and not removed as furniture;
 - tables: a label at the height of a table row stands before the table, and the table is read as without it.
 
-Real pages as fixtures (public documents only): w9 p1, arxiv-attention p1, 25.0711.01 p17, newsletter-nhcf p6, bl-afp p18 (labels and a source line stay out), bl-afp p137 (heads stay out, the tab is furniture), bs-budget p39 (the single tab). Watermarks are tested on made-up pages; no text of the private samples enters the repository.
+Real pages as fixtures (public documents only): w9 p1, arxiv-attention p1, 25.0711.01 p17, newsletter-nhcf p6, bl-afp p18 (labels and a source line stay out), bl-afp p137 (heads stay out). The tab of bl-afp p137 and the single tab of bs-budget p39 need the other pages of their documents; they are tested on made-up pages with the measured values and proved on the corpus. Watermarks are tested on made-up pages; no text of the private samples enters the repository.
 
 ## Proof
 
-- The first task measures section 3 again with the graphics of the design and writes the result into the plan; a kind of label that changes sides against section 3 is reported to the owner before the build goes on.
+- Before the new stage enters the profile, a task measures section 3 again with the graphics of the design and writes the result into the plan; a kind of label that changes sides against section 3 is reported to the owner before the build goes on.
 - `bin/corpus run develop HEAD` on the four stores; every changed document is read beside its pages.
 - `bin/corpus losses`: margin furniture 8/8, side labels 5/5, watermarks 6/6; sideways pages 6/6, labels of graphics 11/11 and not rotated 5/6 as before. The reference row of arxiv-resnet p1 is judged again on the page (its two axis titles are read now, by the decision on labels at no detected graphic). bl-afp p137 and de-kindergeld-form p1 stay wrong (part 21).
 - The level watermarks are not seen by that measure. For the 13 private pages the proof counts the blocks that changed and checks by script that each watermark entry of the list is absent from the blocks of its page; numbers and shapes only.
@@ -234,7 +234,7 @@ Real pages as fixtures (public documents only): w9 p1, arxiv-attention p1, 25.07
 - The class names, the name of the new stage, and how the five furniture rules are split between the choice of pages and the listing.
 - Where a fragment keeps its colour (`TextFragment` has twelve parameters already).
 - The bounds inside the measured gaps, each with its measure in the docblock.
-- How the 12 or 13 pieces that pdftotext makes of a slanted watermark come to count as removed rightly. The first task of the plan measures it; if the word account cannot match them to the entry, the plan asks the owner before the measure is changed.
+- How the 12 or 13 pieces that pdftotext makes of a slanted watermark come to count as removed rightly. The task of the watermarks measures it; if the word account cannot match them to the entry, the plan asks the owner before the measure is changed.
 - The exact measure of "left of or right of all upright text".
 
 ## Open points that this step leaves (to add to `docs/open-points.md` at its end)
