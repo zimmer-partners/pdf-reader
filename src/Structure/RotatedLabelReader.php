@@ -14,9 +14,10 @@ use PdfReader\Document\TextBlock;
  * (RotatedLabelJudge) becomes a margin note, every other one is listed as lost.
  *
  * A note stands before the item that lies at the height of the upper edge of its label or begins right below it, the
- * horizontally nearest one when there are several; without such an item before the first item of the page below that height, else after the last item of
- * the page. It never stands inside a paragraph (ParagraphStarts, the definition ParagraphBuilder uses): where a place lies
- * in one, the note goes before the paragraph, over a page break too. No upright line changes.
+ * horizontally nearest one when there are several; without such an item before the first item of the page below that
+ * height, else after the last item of the page. It never stands inside a paragraph (ParagraphStarts, the definition
+ * ParagraphBuilder uses): where a place lies in one, the note goes before the paragraph, over a page break too. No upright
+ * line changes.
  *
  * Runs after every table stage, when the tables have their box, after VectorFigureStage, when the graphics are decided, and
  * after QuoteDetector; before the stages that turn lines into lists and paragraphs.

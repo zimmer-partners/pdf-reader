@@ -47,10 +47,13 @@ final class RotatedLabelReaderRealPagesTest extends TestCase
         self::assertCount(1, $this->notesOf($result));
         self::assertSame('Attention Is All You Need', $result->document->blocks[$position - 1]->text);
         self::assertStringStartsWith('Ashish Vaswani', $result->document->blocks[$position + 1]->text);
+        self::assertSame([], $this->rotatedTextsOf($result));
     }
 
     /**
      * "Kantonal" stands half a letter height beside the graphic of a map, in the margin; "National" beside a raster image.
+     * Both stand in the middle of their band and not at its beginning, so their notes are known to stand at a wrong place,
+     * which is not asserted.
      */
     public function testTheSectionLabelsInTheMarginAreNotesInTheirOrder(): void
     {
@@ -64,6 +67,8 @@ final class RotatedLabelReaderRealPagesTest extends TestCase
 
     /**
      * The drawing of the page is larger than the library reads, so the page is read without it, as in the corpus.
+     * No place is asserted: the page is a spread, and the note "Zoey Knox / NHPR" is known to stand in an article of its
+     * other half.
      */
     public function testTheSixPhotoCreditsOfAPageAreNotes(): void
     {

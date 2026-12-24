@@ -114,13 +114,27 @@ final class WordMeasureTest extends TestCase
         self::assertSame($reading['document'], $measure['document']);
     }
 
+    /**
+     * The nine words of the hint beside the form are no words of the layout: the step of the reader brings them back.
+     */
+    public function testAReadRotatedLabelIsLostInTheReadingAndComesBackWithItsStage(): void
+    {
+        $layout = $this->layoutOfAPageWithARotatedLabel();
+        $profile = Profile::standard();
+
+        $words = $this->wordsOf((new WordMeasure())->ofDocument($this->textPath, $layout, $profile, $this->readingOf($layout, $profile)));
+        $steps = array_column($words['steps'], null, 'name');
+
+        self::assertTrue($words['stagesTraced']);
+        self::assertSame(['name' => 'reading', 'lost' => 9, 'surplus' => 0, 'onPurpose' => 0, 'withReason' => 0], $steps['reading']);
+        self::assertSame(['name' => 'RotatedLabelReader', 'lost' => 0, 'surplus' => 9, 'onPurpose' => 0, 'withReason' => 0], $steps['RotatedLabelReader']);
+        self::assertSame(0, $words['lost']);
+        self::assertArrayNotHasKey('rotated', $words['lossWithReason']);
+    }
+
     public function testCountsTheRotatedLinesThatNoStageTookAsLostWithTheirReason(): void
     {
-        $page = self::FIXTURES . '/word-boxes/w9-page-1';
-        $boxes = new WordBoxScan(new WordBoxReader()->readPages((string) file_get_contents($page . '.bbox.xhtml'), 0), []);
-        $layout = new PopplerXmlLayoutReader()->read((string) file_get_contents($page . '.xml'), null, static fn(): WordBoxScan => $boxes);
-        file_put_contents($this->textPath, implode("\n", RotatedWord::textsOfLines($layout->rotatedWords[0])) . "\n" . $this->plainTextOf($layout));
-
+        $layout = $this->layoutOfAPageWithARotatedLabel();
         $profileWithoutTheReader = Profile::standard()->withoutStage(RotatedLabelReader::class);
 
         $words = $this->wordsOf((new WordMeasure())->ofDocument($this->textPath, $layout, $profileWithoutTheReader, $this->readingOf($layout, $profileWithoutTheReader)));
@@ -224,6 +238,19 @@ final class WordMeasureTest extends TestCase
         $document = DocumentStructurer::forProfile($profile ?? Profile::standard())->structure($layout);
 
         return ['structured' => $document, 'document' => $document, 'removed' => null];
+    }
+
+    /**
+     * The first page of w9, and its text written to the text file, the rotated lines first.
+     */
+    private function layoutOfAPageWithARotatedLabel(): PdfLayout
+    {
+        $page = self::FIXTURES . '/word-boxes/w9-page-1';
+        $boxes = new WordBoxScan(new WordBoxReader()->readPages((string) file_get_contents($page . '.bbox.xhtml'), 0), []);
+        $layout = new PopplerXmlLayoutReader()->read((string) file_get_contents($page . '.xml'), null, static fn(): WordBoxScan => $boxes);
+        file_put_contents($this->textPath, implode("\n", RotatedWord::textsOfLines($layout->rotatedWords[0])) . "\n" . $this->plainTextOf($layout));
+
+        return $layout;
     }
 
     private function plainTextOf(PdfLayout $layout): string
