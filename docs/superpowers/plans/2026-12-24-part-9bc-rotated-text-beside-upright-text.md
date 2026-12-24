@@ -176,7 +176,7 @@ This task has a gate of the owner; stop and report there.
 **Files:** Modify `CLAUDE.md` (section "State"), `docs/open-points.md`, `docs/quality-improvement-roadmap.md`, this plan (section "Result"); create `docs/session-notes/2026-12-24-part-9bc-rotated-text-beside-upright-text.md`.
 
 - [ ] 1. Write the result into this plan and the session note: what there is now, the figures of `9Bc.beta`, `9Bc.gamma`, `9Bc.theta` and `9Bc.iota`, decisions during the build.
-- [ ] 2. `docs/open-points.md`: remove the points that `9Bc` closed, update the figures of `bin/corpus losses`, add the points the spec lists under "Open points that this step leaves" and "Known weaknesses", the turned column heads for part 21 (44 pages), and whatever the build left open.
+- [ ] 2. `docs/open-points.md`: remove the points that `9Bc` closed, update the figures of `bin/corpus losses`, add the points the spec lists under "Open points that this step leaves" and "Known weaknesses", and whatever the build left open.
 - [ ] 3. `CLAUDE.md`: replace the section "State" (what is on `develop`, versions, next step, figures), add no status paragraph; the result itself stands in the session note; `docs/quality-improvement-roadmap.md`: the state of part 9.
 - [ ] 4. `composer check`; commit `Docs: record the result of 9Bc`.
 - [ ] 5. Whole-branch review (Fable, `high`) against the spec and this plan; fix what it finds, each fix test first.

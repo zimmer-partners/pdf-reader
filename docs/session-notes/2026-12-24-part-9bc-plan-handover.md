@@ -10,6 +10,7 @@ Date: 2026-12-24. State: `develop`, nothing built. The design of `9Bc` is approv
 
 ## How to work
 
+- Before the branch: go once through `docs/open-points.md` for points that touch the same classes, cause or pages as `9Bc` (new rule in `CLAUDE.md`, made after this plan was written; points were added to the list on 2026-12-24). Name the ones that fit to the owner; do not widen the plan silently.
 - Skill `superpowers:subagent-driven-development`. The main session runs on Opus `high`; it briefs, integrates and commits. Implementation by Opus subagents (`medium`; `high` for `9Bc.delta`, `9Bc.eta`, `9Bc.theta`), each task reviewed by a Fable subagent (`high`), no forks.
 - Start with `git flow feature start rotated-text-beside-upright-text` (the call standing alone).
 - Name every unit by its full name to the owner (`9Bc.beta`, point 3).

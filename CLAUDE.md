@@ -9,7 +9,7 @@ The library was extracted from the web view of the app bs-docs (https://github.c
 - **Released:** 4.5.0 (2026-12-21). Public API and raw data follow semantic versioning; `tests/Unit/PublicApiTest.php` pins the public set, everything else is `@internal`.
 - **On `develop`:** `9A`, `9Ba` and `9Bb` of part 9 "Nothing is lost". Standard profile version 36, `CacheKey::FORMAT_VERSION` 43, schema 2.
 - **Next:** build `9Bc` (rotated text beside upright text) from `docs/superpowers/plans/2026-12-24-part-9bc-rotated-text-beside-upright-text.md`; handover `docs/session-notes/2026-12-24-part-9bc-plan-handover.md`. Then `9Ca`, `9Cb`, then part 21 (header rows of tables), then part 10.
-- **Figures to hold:** tables 39/39 found, 36/39 shapes, exact rows 627/648, 0 missing numbers (private 2/2, 14/14); columns 35/35; cells 9/9 (235/235); ruled tables of bs-docs 9/9 (448/448); pages 53/53; frames 27/40; `bin/corpus losses` 43/86 pages.
+- **Figures to hold:** tables 39/39 found, 36/39 shapes, exact rows 627/648, 0 missing numbers (private 2/2, 14/14); columns 35/35; cells 9/9 (235/235); ruled tables of bs-docs 9/9 (448/448); pages 53/53; frames 27/40; `bin/corpus losses`: first point of part 9 in `docs/open-points.md`.
 
 ## Where things are
 
@@ -26,17 +26,17 @@ Each piece of information has one home. This file holds only the state of today 
 | Use of the library and its corpus tool, upgrade notes | `README.md` |
 | Coding guidelines (A1 to C4) | `docs/coding-guidelines.md` |
 
-Read them when the task needs them; before a stage or a reader is changed, search `docs/history.md` and the session notes for its class name.
+Read them when the task needs them; before a stage or a reader is changed, search `docs/history.md` and the session notes for its class name. Before the design of a part, read section 7.3 (rules for every part: measure first, prove the suspected cause) and section 10 of the report.
 
 ## Package
 
 - Composer package: `zimmer.partners/pdf-reader`, namespace `PdfReader\`
-- PHP ^8.4, `ext-curl` is not needed, `ext-mbstring` is; poppler tools (`pdftotext`, `pdfinfo`, `pdftohtml`, `pdfimages`, `pdftocairo`) must be installed on the machine
+- PHP ^8.4, `ext-mbstring` is needed, `ext-intl` for the word check of the reading report and the word measure; poppler tools (`pdftotext`, `pdfinfo`, `pdftohtml`, `pdfimages`, `pdftocairo`) must be installed on the machine
 - Results depend on the poppler version (the bs-docs host runs 20.11, the developer machine 26.10); the library must say so in its documentation
 
 ## Design
 
-- **Purpose:** public documents of many kinds turned into readable text. German, French, Italian and English must read well; other languages in Latin script as far as measuring the document itself allows; other scripts are out of scope. No German words in the code outside `Conventions` and `Labels`
+- **Purpose:** public documents of many kinds turned into readable text. German, French, Italian and English must read well; other languages in Latin script as far as measuring the document itself allows; other scripts are out of scope. No new words of a language in the code outside `Conventions` and `Labels` (the old places: report, section 10)
 - **Heuristics are stages** (`StructureStage`), and a **profile** is an ordered list of them. The order matters; a stage declares it (`OrderedStage`: `runsAfter()`, `runsBefore()`), and `StandardProfileOrderTest` proves it for the standard profile
 - **No page kind chooses the stages.** Whether a measured page kind may do so is decided at part 20; nothing before may depend on it
 - **Output is a renderer:** JSON (raw data with a schema version), HTML, GitHub Flavored Markdown, plain text
@@ -48,18 +48,20 @@ Read them when the task needs them; before a stage or a reader is changed, searc
 ## Proving a change
 
 - Four corpora: library (`var/corpus`, 8 documents), general (`--corpus general`, 65), bs-docs (`--store ../bs-docs/var/corpus`, 166), private samples (`var/corpus-private`, 8; numbers and shapes only in public files)
-- `bin/corpus run develop HEAD` first; `tables`, `cells`, `columns`, `pages`, `frames`, `words` and `losses` read the last run
+- `composer check` (style, PHPStan, unit and integration tests, file sizes) is green before code is committed
+- Every guard of a heuristic has a test that fails without the guard (take it out once to see it)
+- `bin/corpus run develop HEAD` first (it compares committed states only); `tables`, `cells`, `columns`, `pages`, `frames`, `words` and `losses` read the last run. The exact calls per corpus: `docs/session-notes/2026-12-22-part-9a-reference-pages.md`, "How to run it"
 - `bin/corpus diff` does not see list levels, header flags or a label that moved to another column: compare the snapshot files with `cmp`, or two states with `tools/render-corpus.php` and `diff -rq`
 - Every changed document is read beside its page, and a few pages are looked at in a browser: several faults showed only there
 - A changed reading raises `Profile::STANDARD_VERSION` and `CacheKey::FORMAT_VERSION`
 - Before a release the corpora are compared on the host with poppler 20.11
 - The corpus worker of a project must pass the drawn rules and the word boxes to `PopplerXmlLayoutReader::read()`, else it does not test ruled tables and rotated text
 
-## Tried and dropped (do not build again without new evidence)
+## Tried or measured and dropped (do not build again without new evidence)
 
 - Shortening a refused table candidate at the line that does not fit: it cut real tables in the middle (step 5c-4)
 - A list of German function words to join words cut at a cell edge: no evidence independent of the language tells a cut word from a whole one (release 4.2.0)
-- Counting the margin numbers of row lines to find more explaining lists: it turns footnotes into tables (step 5c-7b)
+- Counting the margin numbers of row lines to find more explaining lists: it would turn footnotes into tables (step 5c-7b)
 - Telling an exponent or a marker list inside one piece of text ("Gebäude1, 2", "CO2") from digits: poppler gives no geometry for it (step 5c-10)
 
 ## Rules
@@ -70,8 +72,8 @@ Read them when the task needs them; before a stage or a reader is changed, searc
 	- **Before a spec:** go through `docs/open-points.md` for points with this part as their target and for points that touch the same classes, the same cause or the same pages. The spec names each hit and either takes it in or puts it off in one sentence. Before the plan, look once more for points added since
 	- **What is taken in** belongs to the subject and gets a task and a commit of its own, so the corpus comparison still shows which change caused which difference. Anything else stays in the list
 	- **A closed point** is removed in the same branch, and the commit names what closed it. Before every `/clear` the session adds the points it leaves
-- **Record of a step (decided 2026-12-24):** the result goes into the session note of the step. In this file the section "State" is replaced, never extended: no status paragraphs. A lesson that applies to every later task goes into "Proving a change" or "Tried and dropped", in one line. This file stays under 20,000 characters
-- **Correctness is the measure (decided 2026-12-08):** semantic and structural correctness and consistency of the result are the measure of every change. Results that stay the same across releases are explicitly not a goal; byte-identical corpus runs only show what changed, they do not justify keeping a reading that is wrong. A new reading becomes the standard as soon as the review of its differences (all of them, read by Opus) shows it is better; the old path stays only where the public API (semantic versioning) forces it and is deleted in the next major version
+- **Record of a step (decided 2026-12-24):** the result goes into the session note of the step. In this file the section "State" is replaced, never extended: no status paragraphs. A lesson that applies to every later task goes into "Proving a change" or "Tried or measured and dropped", in one line. This file stays under 20,000 characters
+- **Correctness is the measure (decided 2026-12-08):** semantic and structural correctness and consistency of the result are the measure of every change. Results that stay the same across releases are explicitly not a goal; byte-identical corpus runs only show what changed, they do not justify keeping a reading that is wrong. A new reading becomes the standard as soon as the review of its differences (all of them, read by a review subagent, model as below) shows it is better; the old path stays only where the public API (semantic versioning) forces it and is deleted in the next major version
 	- **Comparison with the old splitter (decided 2026-12-08):** whenever a reading is compared with the old column splitter (or any other old path), the better semantics, structure and consistency of the result weigh more than agreement with the splitter; where the splitter and the new reading differ, decide by what the document means, not by which one equals the old output
 - All code follows `docs/coding-guidelines.md` (rules A1 to C4); commit messages have the form `Prefix: imperative` (`Feat:`, `Fix:`, `Refactor:`, `Test:`, `Docs:`, `Chore:`)
 	- **Exception to A11 and A13 (decided 2026-11-29):** test fixtures and the corpus use real documents, not artificial ones, because the heuristics can only be proved on real layouts. Only publicly available documents are used, and the source of each fixture is recorded next to it
