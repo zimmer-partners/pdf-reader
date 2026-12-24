@@ -240,6 +240,31 @@ final class PopplerXmlLayoutReaderRemovedTextTest extends TestCase
         );
     }
 
+    /**
+     * @return iterable<string, array{string, list<RemovedText>}> the attributes of the font of the large word
+     */
+    public static function provideFontsWithAnOpacity(): iterable
+    {
+        $watermark = [new RemovedText(1, 'ENTWURF', RemovalReason::Watermark)];
+
+        yield 'invoice: black, nearly transparent' => ['color="#000000" opacity="0.066667"', $watermark];
+        yield 'black, hardly transparent' => ['color="#000000" opacity="0.9"', []];
+        yield 'white, nearly transparent' => ['color="#ffffff" opacity="0.066667"', []];
+        yield 'fully transparent' => ['color="#000000" opacity="0"', []];
+        yield 'pale without an opacity that is a number' => ['color="#d5d5d5" opacity="none"', $watermark];
+    }
+
+    /**
+     * @param list<RemovedText> $expectedRemovedTexts
+     */
+    #[DataProvider('provideFontsWithAnOpacity')]
+    public function testJudgesAWatermarkByTheColourThatItsOpacityLeaves(string $attributes, array $expectedRemovedTexts): void
+    {
+        $layout = $this->reader->read($this->xml([str_replace('color="#d5d5d5"', $attributes, self::PAGE_WITH_A_WATERMARK)]));
+
+        self::assertEquals($expectedRemovedTexts, $layout->removedTexts);
+    }
+
     public function testReadsTheFragmentsWithoutTheWatermark(): void
     {
         $fragments = $this->reader->readFragments($this->xml([self::PAGE_WITH_A_WATERMARK]))[0]->fragments;

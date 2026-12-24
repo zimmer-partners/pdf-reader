@@ -359,7 +359,7 @@ final class PopplerXmlLayoutReader
 
     /**
      * @param array<string, float>   $fontSizes   the sizes of the fonts seen so far, by font id (ids are global in the document)
-     * @param array<string, ?string> $fontColours their colours as written, null for a font without one
+     * @param array<string, ?string> $fontColours their colours as they appear on white paper, null for a font without one
      */
     private function readPage(\DOMElement $page, array &$fontSizes, array &$fontColours): DrawnPage
     {
@@ -374,7 +374,7 @@ final class PopplerXmlLayoutReader
 
             if ($child->nodeName === 'fontspec') {
                 $fontSizes[$child->getAttribute('id')] = (float) $child->getAttribute('size');
-                $fontColours[$child->getAttribute('id')] = $child->hasAttribute('color') ? $child->getAttribute('color') : null;
+                $fontColours[$child->getAttribute('id')] = FontColour::onWhitePaper($child->getAttribute('color'), $child->getAttribute('opacity'));
             } elseif ($child->nodeName === 'text') {
                 $fragment = $this->readFragment($child, $fontSizes);
 

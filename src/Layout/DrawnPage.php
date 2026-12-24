@@ -14,7 +14,8 @@ final readonly class DrawnPage
 {
     /**
      * @param list<string>     $rawTexts         the texts of the fragments as written, with the spaces, at the same indexes
-     * @param list<?string>    $fontColours      the colours of their fonts as pdftohtml writes them ("#d5d5d5"), at the
+     * @param list<?string>    $fontColours      the colours of their fonts as they appear on white paper ("#d5d5d5",
+     *                                           mixed with white by the opacity of the font, see FontColour), at the
      *                                           same indexes, null for a font without one; empty for a page turned upright
      * @param array<int, true> $watermarkIndexes the indexes of the fragments that are watermarks (Watermarks)
      */

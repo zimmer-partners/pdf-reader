@@ -9,6 +9,10 @@ namespace PdfReader\Layout;
  * pdftohtml gives a slanted text a width like a level one, in one piece or in several rising ones; each piece is judged
  * by itself.
  *
+ * The colour is the one that appears on white paper, so black letters set nearly transparent are pale ("invoice" of the
+ * general corpus: black with an opacity of 0.067, a brightness of 0.93, 13.8 times as large as the body). White letters
+ * stay white at any opacity, and fully transparent ones count as white: both are out of this rule.
+ *
  * The measures stand in the spec of step 9Bc, "Measured", section 2: the watermarks of 13 pages against 623 other large
  * texts of 33 public documents. No single sign separates the two, the three together do.
  *
@@ -30,12 +34,9 @@ final class Watermarks
 
     /**
      * White (1.0) is no watermark: nobody sees it on white paper, and on a dark ground it is a heading (9 cases in the
-     * public documents). The palest watermark has 0.84.
+     * public documents). The palest watermark has 0.84 by its colour and 0.93 by its opacity (invoice).
      */
     private const float MAX_BRIGHTNESS = 0.95;
-
-    /** The colour of a font as pdftohtml writes it: red, green and blue. */
-    private const string COLOUR_PATTERN = '/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i';
 
     /**
      * A large, pale text is a watermark when smaller text lies over it, or when the same text in the same size is such a
@@ -146,7 +147,7 @@ final class Watermarks
      */
     private static function measureBrightness(?string $colour): ?float
     {
-        if ($colour === null || preg_match(self::COLOUR_PATTERN, $colour, $parts) !== 1) {
+        if ($colour === null || preg_match(FontColour::PATTERN, $colour, $parts) !== 1) {
             return null;
         }
 
