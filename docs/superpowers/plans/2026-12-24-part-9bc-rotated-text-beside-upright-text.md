@@ -184,7 +184,11 @@ This task has a gate of the owner; stop and report there.
 
 ## Result
 
-(`9Bc.kappa` adds the figures of the other tasks)
+Built as planned, with the changes in the section "Changed during the build" of the spec. Decisions, figures and what the reviews found: `docs/session-notes/2026-12-24-part-9bc-rotated-text-beside-upright-text.md`.
+
+- `9Bc.beta`: 0 documents changed; margin furniture 8/8. The labels of graphics fell from 11/11 to 9/11 (bs-budget pp. 26 and 330), a blur of the measure with a known cause; the references stay.
+- `9Bc.gamma`: of the public documents only `invoice` changed (its nearly transparent watermark); 25 of 25 watermark entries of the 13 private pages are gone from the blocks; watermarks 6/6.
+- `9Bc.iota`: 12 documents changed: the ten the plan names, `invoice` (opacity) and `irs-f1040` ("Form"), both known before the run; `losses` 62 of 86; all other measures unchanged.
 
 ### 9Bc.theta: the measure
 

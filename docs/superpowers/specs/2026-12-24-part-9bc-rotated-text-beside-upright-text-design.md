@@ -193,6 +193,14 @@ A stage may only append to the list (`StageTrace` of the corpus tool refuses a s
 - `PdfReader\Completeness\RemovalReason`: `MarginFurniture` and `Watermark`, both no loss.
 - `bin/corpus-structure` and `tools/render-corpus.php`: the end step of the list; nothing else, they read through the layout reader and the profile.
 
+## Changed during the build (2026-12-24 to 2026-12-25)
+
+- **Watermarks:** brightness is that of the letters as they appear on white paper, the colour mixed with white by the `opacity` of the font (owner). Where the watermark is the most text of its page, the proof by another page is enough without the sign of the size. The word account counts the letters of a slanted watermark as removed rightly when they spell exactly the watermarks of the page (owner).
+- **Labels:** rule 4 does not hold when a raster image stands nearer than the nearest vector graphic (owner). The stage declares that it runs after `VectorFigureStage`, `ExplainingListDetector` and `QuoteDetector`. An item that begins at most 1.5 letter heights below the upper edge of a label stands at its height.
+- **Furniture:** a furniture piece of a rotated line that stays belongs to the line and is not listed.
+- The 34 lines of "Measured", section 3, are 32 notes, not 30. Read beyond them: five labels at charts whose region counts as the decoration of a table (bl-afp pp. 28, 32, 36, 38, arxiv-resnet p5; noted for part 18 by the owner) and "Form" of irs-f1040 p1, which is right.
+- Result and figures: `docs/session-notes/2026-12-24-part-9bc-rotated-text-beside-upright-text.md`.
+
 ## Known weaknesses (accepted)
 
 - Section labels in the margin that stand at the same place on 3 pages or more would be removed as furniture. Running headers are judged the same way.
