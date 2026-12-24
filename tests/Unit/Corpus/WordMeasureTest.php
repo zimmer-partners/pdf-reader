@@ -15,6 +15,7 @@ use PdfReader\Layout\WordBoxScan;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
 use PdfReader\Structure\ParagraphBuilder;
+use PdfReader\Structure\RotatedLabelReader;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Structure\StructureStage;
 use PHPUnit\Framework\TestCase;
@@ -120,7 +121,9 @@ final class WordMeasureTest extends TestCase
         $layout = new PopplerXmlLayoutReader()->read((string) file_get_contents($page . '.xml'), null, static fn(): WordBoxScan => $boxes);
         file_put_contents($this->textPath, implode("\n", RotatedWord::textsOfLines($layout->rotatedWords[0])) . "\n" . $this->plainTextOf($layout));
 
-        $words = $this->wordsOf((new WordMeasure())->ofDocument($this->textPath, $layout, Profile::standard(), $this->readingOf($layout)));
+        $profileWithoutTheReader = Profile::standard()->withoutStage(RotatedLabelReader::class);
+
+        $words = $this->wordsOf((new WordMeasure())->ofDocument($this->textPath, $layout, $profileWithoutTheReader, $this->readingOf($layout, $profileWithoutTheReader)));
         $entries = [
             ['reason' => 'rotated', 'isLoss' => true, 'text' => 'Print or type.'],
             ['reason' => 'rotated', 'isLoss' => true, 'text' => 'See Specific Instructions on page 3.'],
@@ -216,9 +219,9 @@ final class WordMeasureTest extends TestCase
     }
 
     /** @return array{structured: Document, document: Document, removed: null} */
-    private function readingOf(PdfLayout $layout): array
+    private function readingOf(PdfLayout $layout, ?Profile $profile = null): array
     {
-        $document = DocumentStructurer::forProfile(Profile::standard())->structure($layout);
+        $document = DocumentStructurer::forProfile($profile ?? Profile::standard())->structure($layout);
 
         return ['structured' => $document, 'document' => $document, 'removed' => null];
     }

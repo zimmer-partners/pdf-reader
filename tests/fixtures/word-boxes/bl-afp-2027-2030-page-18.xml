@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pdf2xml SYSTEM "pdf2xml.dtd">
+
+<pdf2xml producer="poppler" version="26.10.0">
+ link to page 2 <page number="18" position="absolute" top="0" left="0" height="1262" width="892">
+	<fontspec id="0" size="12" family="KMIQVY+OCRFOT" color="#ed1b24"/>
+	<fontspec id="1" size="17" family="KMIQVY+OCRFOT" color="#ed1b24"/>
+	<fontspec id="2" size="14" family="KMIQVY+OCRFOT" color="#ed1b24"/>
+	<fontspec id="3" size="14" family="KMIQVY+UniversLTPro-65Bold" color="#231f20"/>
+	<fontspec id="4" size="14" family="KMIQVY+UniversLTPro-45Light" color="#231f20"/>
+	<fontspec id="5" size="9" family="KMIQVY+UniversLTPro-45Light" color="#231f20"/>
+	<fontspec id="6" size="11" family="KMIQVY+UniversLTPro-65Bold" color="#231f20"/>
+	<fontspec id="7" size="11" family="KMIQVY+UniversLTPro-45Light" color="#231f20"/>
+	<fontspec id="8" size="8" family="KMIQVY+UniversLTPro-45Light" color="#231f20"/>
+	<fontspec id="9" size="8" family="KMIQVY+UniversLTPro-65Bold" color="#231f20"/>
+	<fontspec id="10" size="6" family="KMIQVY+UniversLTPro-45Light" color="#231f20"/>
+<text top="1217" left="85" width="15" height="14" font="0">16</text>
+<text top="68" left="85" width="394" height="19" font="1">LFP 1 – STEUERBELASTUNG UND KOSTENUMFELD</text>
+<text top="96" left="85" width="5" height="16" font="2"> </text>
+<text top="115" left="85" width="140" height="16" font="2">BENCHMARK-ANALYSE</text>
+<text top="151" left="468" width="49" height="18" font="3"><b>Stärken</b></text>
+<text top="173" left="468" width="313" height="17" font="4">–  Der Kanton Basel-Landschaft ist insbesondere für </text>
+<text top="191" left="480" width="327" height="17" font="4">Familien mit tieferen Einkommen und den Mittelstand </text>
+<text top="208" left="480" width="291" height="17" font="4">als Wohnort attraktiv. Bis zu einem Bruttoarbeits-</text>
+<text top="225" left="480" width="315" height="17" font="4">einkommen von 65'000 Franken zahlen Familien mit </text>
+<text top="242" left="480" width="248" height="17" font="4">zwei Kindern keine Einkommenssteuern. </text>
+<text top="266" left="468" width="330" height="17" font="4">–  Der Kanton Basel-Landschaft weist eine zunehmend </text>
+<text top="283" left="480" width="309" height="17" font="4">attraktiver werdende Steuerbelastung für Unterneh-</text>
+<text top="300" left="480" width="53" height="17" font="4">men auf.</text>
+<text top="348" left="468" width="146" height="18" font="3"><b>Entwicklungspotenzial</b></text>
+<text top="370" left="468" width="320" height="17" font="4">–  Alleinstehende, gutverdienende Personen werden  </text>
+<text top="387" left="480" width="300" height="17" font="4">im Kanton Basel-Landschaft überdurchschnittlich  </text>
+<text top="404" left="480" width="98" height="17" font="4">hoch besteuert. </text>
+<text top="428" left="468" width="309" height="17" font="4">–  10 Prozent der steuerpflichtigen Personen zahlen </text>
+<text top="445" left="480" width="259" height="17" font="4">knapp 50 Prozent der Einkommenssteuern.</text>
+<text top="469" left="468" width="331" height="17" font="4">–  Handlungsbedarf besteht im Bereich der juristischen </text>
+<text top="486" left="480" width="325" height="17" font="4">Personen vorab bei jenen, die der OECD-Mindesteuer </text>
+<text top="503" left="480" width="316" height="17" font="4">unterliegen. Darüber hinaus vor allem bei der Steuer-</text>
+<text top="521" left="480" width="305" height="17" font="4">belastung von gutverdienenden und vermögenden </text>
+<text top="538" left="480" width="130" height="17" font="4">natürlichen Personen.</text>
+<text top="752" left="96" width="13" height="11" font="5">0,0</text>
+<text top="716" left="96" width="13" height="11" font="5">5,0</text>
+<text top="681" left="91" width="17" height="11" font="5">10,0</text>
+<text top="646" left="91" width="17" height="11" font="5">15,0</text>
+<text top="610" left="91" width="18" height="11" font="5">20,0</text>
+<text top="575" left="91" width="18" height="11" font="5">25,0</text>
+<text top="539" left="91" width="18" height="11" font="5">30,0</text>
+<text top="501" left="85" width="344" height="14" font="6"><b>Gesamtsteuerbelastung Doppelverdiener verheiratet mit 2 Kindern  </b></text>
+<text top="514" left="85" width="300" height="14" font="6"><b>in den Kantonshauptorten 2025 (Einkommen 250 Tsd. CHF), </b></text>
+<text top="514" left="385" width="47" height="14" font="7">in Prozent</text>
+<text top="773" left="136" width="0" height="10" font="8">ZG</text>
+<text top="772" left="147" width="0" height="10" font="8">SZ</text>
+<text top="770" left="158" width="0" height="10" font="8">AI</text>
+<text top="777" left="168" width="0" height="10" font="8">OW</text>
+<text top="774" left="179" width="0" height="10" font="8">UR</text>
+<text top="777" left="190" width="0" height="10" font="8">NW</text>
+<text top="773" left="200" width="0" height="10" font="8">SH</text>
+<text top="773" left="211" width="0" height="10" font="8">LU</text>
+<text top="773" left="221" width="0" height="10" font="8">ZH</text>
+<text top="773" left="232" width="0" height="10" font="8">GL</text>
+<text top="774" left="243" width="0" height="10" font="8">AG</text>
+<text top="774" left="253" width="0" height="10" font="8">GR</text>
+<text top="773" left="264" width="0" height="10" font="8">TG</text>
+<text top="769" left="275" width="0" height="10" font="8">TI</text>
+<text top="772" left="285" width="0" height="10" font="8">VS</text>
+<text top="773" left="296" width="0" height="10" font="8">GE</text>
+<text top="773" left="306" width="0" height="10" font="8">BS</text>
+<text top="773" left="317" width="0" height="10" font="8">SG</text>
+<text top="773" left="328" width="0" height="10" font="8">AR</text>
+<text top="774" left="338" width="0" height="10" font="8">SO</text>
+<text top="772" left="349" width="0" height="10" font="8">JU</text>
+<text top="772" left="360" width="0" height="10" font="8">FR</text>
+<text top="773" left="370" width="0" height="10" font="8">VD</text>
+<text top="773" left="381" width="0" height="10" font="8">BE</text>
+<text top="772" left="391" width="0" height="11" font="9"><b>BL</b></text>
+<text top="773" left="402" width="0" height="10" font="8">NE</text>
+<text top="754" left="425" width="0" height="8" font="10">Quel</text>
+<text top="741" left="425" width="0" height="8" font="10">le: </text>
+<text top="733" left="425" width="0" height="8" font="10">Eidgenössische Steuerv</text>
+<text top="670" left="425" width="0" height="8" font="10">erw</text>
+<text top="660" left="425" width="0" height="8" font="10">al</text>
+<text top="656" left="425" width="0" height="8" font="10">tung</text>
+<text top="1101" left="96" width="13" height="11" font="5">0,0</text>
+<text top="1066" left="96" width="13" height="11" font="5">0,5</text>
+<text top="1030" left="96" width="13" height="11" font="5">1,0</text>
+<text top="995" left="96" width="13" height="11" font="5">1,5</text>
+<text top="959" left="96" width="13" height="11" font="5">2,0</text>
+<text top="924" left="96" width="13" height="11" font="5">2,5</text>
+<text top="888" left="96" width="13" height="11" font="5">3,0</text>
+<text top="850" left="85" width="344" height="14" font="6"><b>Gesamtsteuerbelastung Doppelverdiener verheiratet mit 2 Kindern  </b></text>
+<text top="863" left="85" width="297" height="14" font="6"><b>in den Kantonshauptorten 2025 (Einkommen 60 Tsd. CHF), </b></text>
+<text top="864" left="382" width="47" height="14" font="7">in Prozent</text>
+<text top="1121" left="136" width="0" height="11" font="9"><b>BL</b></text>
+<text top="1122" left="147" width="0" height="10" font="8">BS</text>
+<text top="1123" left="158" width="0" height="10" font="8">GR</text>
+<text top="1123" left="168" width="0" height="10" font="8">SG</text>
+<text top="1121" left="179" width="0" height="10" font="8">SZ</text>
+<text top="1122" left="190" width="0" height="10" font="8">ZG</text>
+<text top="1123" left="200" width="0" height="10" font="8">GE</text>
+<text top="1122" left="211" width="0" height="10" font="8">VS</text>
+<text top="1118" left="221" width="0" height="10" font="8">TI</text>
+<text top="1122" left="232" width="0" height="10" font="8">LU</text>
+<text top="1123" left="243" width="0" height="10" font="8">VD</text>
+<text top="1122" left="253" width="0" height="10" font="8">TG</text>
+<text top="1123" left="264" width="0" height="10" font="8">SH</text>
+<text top="1122" left="275" width="0" height="10" font="8">ZH</text>
+<text top="1126" left="285" width="0" height="10" font="8">NW</text>
+<text top="1123" left="296" width="0" height="10" font="8">NE</text>
+<text top="1123" left="306" width="0" height="10" font="8">UR</text>
+<text top="1123" left="317" width="0" height="10" font="8">AG</text>
+<text top="1123" left="328" width="0" height="10" font="8">SO</text>
+<text top="1122" left="338" width="0" height="10" font="8">JU</text>
+<text top="1122" left="349" width="0" height="10" font="8">GL</text>
+<text top="1122" left="360" width="0" height="10" font="8">FR</text>
+<text top="1126" left="370" width="0" height="10" font="8">OW</text>
+<text top="1123" left="381" width="0" height="10" font="8">AR</text>
+<text top="1119" left="391" width="0" height="10" font="8">AI</text>
+<text top="1122" left="402" width="0" height="10" font="8">BE</text>
+<text top="1103" left="425" width="0" height="8" font="10">Quel</text>
+<text top="1090" left="425" width="0" height="8" font="10">le: </text>
+<text top="1082" left="425" width="0" height="8" font="10">Eidgenössische Steuerv</text>
+<text top="1019" left="425" width="0" height="8" font="10">erw</text>
+<text top="1009" left="425" width="0" height="8" font="10">al</text>
+<text top="1005" left="425" width="0" height="8" font="10">tung</text>
+<text top="403" left="96" width="13" height="11" font="5">0,0</text>
+<text top="367" left="96" width="13" height="11" font="5">5,0</text>
+<text top="332" left="91" width="17" height="11" font="5">10,0</text>
+<text top="296" left="91" width="17" height="11" font="5">15,0</text>
+<text top="261" left="91" width="18" height="11" font="5">20,0</text>
+<text top="226" left="91" width="18" height="11" font="5">25,0</text>
+<text top="190" left="91" width="18" height="11" font="5">30,0</text>
+<text top="152" left="85" width="252" height="14" font="6"><b>Steuerbelastung der juristischen Personen in den </b></text>
+<text top="165" left="85" width="128" height="14" font="6"><b> Kantonshauptorten  2021, </b></text>
+<text top="165" left="216" width="47" height="14" font="7">in Prozent</text>
+<text top="427" left="136" width="0" height="10" font="8">NW</text>
+<text top="424" left="147" width="0" height="10" font="8">ZG</text>
+<text top="425" left="158" width="0" height="10" font="8">UR</text>
+<text top="421" left="168" width="0" height="10" font="8">AI</text>
+<text top="428" left="179" width="0" height="10" font="8">OW</text>
+<text top="424" left="190" width="0" height="10" font="8">TG</text>
+<text top="424" left="200" width="0" height="10" font="8">AR</text>
+<text top="424" left="211" width="0" height="10" font="8">VD</text>
+<text top="424" left="221" width="0" height="10" font="8">SH</text>
+<text top="423" left="232" width="0" height="10" font="8">SZ</text>
+<text top="423" left="243" width="0" height="10" font="8">FR</text>
+<text top="424" left="253" width="0" height="10" font="8">BS</text>
+<text top="424" left="264" width="0" height="10" font="8">LU</text>
+<text top="424" left="275" width="0" height="10" font="8">SG</text>
+<text top="424" left="285" width="0" height="10" font="8">GL</text>
+<text top="425" left="296" width="0" height="10" font="8">AG</text>
+<text top="425" left="306" width="0" height="10" font="8">SO</text>
+<text top="423" left="317" width="0" height="10" font="8">VS</text>
+<text top="424" left="328" width="0" height="10" font="8">GE</text>
+<text top="423" left="338" width="0" height="11" font="9"><b>BL</b></text>
+<text top="423" left="349" width="0" height="10" font="8">JU</text>
+<text top="424" left="360" width="0" height="10" font="8">BE</text>
+<text top="425" left="370" width="0" height="10" font="8">GR</text>
+<text top="424" left="381" width="0" height="10" font="8">NE</text>
+<text top="420" left="391" width="0" height="10" font="8">TI</text>
+<text top="424" left="402" width="0" height="10" font="8">ZH</text>
+<text top="405" left="425" width="0" height="8" font="10">Quel</text>
+<text top="392" left="425" width="0" height="8" font="10">le: </text>
+<text top="384" left="425" width="0" height="8" font="10">Eidgenössische Steuerv</text>
+<text top="321" left="425" width="0" height="8" font="10">erw</text>
+<text top="311" left="425" width="0" height="8" font="10">al</text>
+<text top="307" left="425" width="0" height="8" font="10">tung</text>
+</page>
+<outline>
+<item page="2">Inhaltsverzeichnis</item>
+<item page="4">Vorwort des Regierungsrats</item>
+<item page="9">I. Anträge </item>
+<item page="10">II. Dekret über den Steuerfuss</item>
+<item page="11">Aufgaben- und Finanzplan 2027-2030</item>
+<outline>
+<item page="13">1 Langfristplanung</item>
+<item page="41">2 Mittelfristplanung</item>
+<item page="66">3 Finanzstrategie</item>
+<item page="75">4 Informationen zum AFP 2027-2030</item>
+<item page="76">5 Budget 2027 und Finanzplanjahre 2028-2030</item>
+<item page="90">6 Rahmenbedingungen für die Planung</item>
+<item page="94">7 Erläuterungen zur Erfolgsrechnung</item>
+<item page="100">8 Erläuterungen zum Personal</item>
+<item page="104">9 Erläuterungen zur Investitionsrechnung</item>
+<item page="112">10 Chancen und Gefahren</item>
+</outline>
+<item page="129">Aufgaben- und Finanzplan 2027-2030 im Detail</item>
+<outline>
+<item page="131">Besondere Kantonale Behörden</item>
+<item page="149">Finanz- und Kirchendirektion</item>
+<item page="193">Volkswirtschafts- und Gesundheitsdirektion</item>
+<item page="241">Bau- und Umweltschutzdirektion</item>
+<item page="291">Sicherheitsdirektion</item>
+<item page="331">Bildungs-, Kultur- und Sportdirektion</item>
+<item page="389">Gerichte</item>
+</outline>
+<item page="397">Anhang zum Aufgaben- und Finanzplan 2027-2030</item>
+<outline>
+<item page="398">1 Konsolidierter Aufgaben- und Finanzplan 2027-2030</item>
+<item page="401">2 Funktionale Gliederung</item>
+<item page="402">3 Beteiligungsspiegel</item>
+<item page="405">4 Ausgabenbewilligungen der Erfolgsrechnung</item>
+<item page="420">5 Detailliertes Investitionsprogramm 2027-2036</item>
+<item page="439">6 Erläuterungen zur Rechnungslegung</item>
+<item page="442">7 Glossar</item>
+</outline>
+</outline>
+</pdf2xml>

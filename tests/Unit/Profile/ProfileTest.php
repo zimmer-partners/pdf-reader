@@ -21,6 +21,7 @@ use PdfReader\Structure\PageNumberRemover;
 use PdfReader\Structure\MarginGlossExtractor;
 use PdfReader\Structure\ParagraphBuilder;
 use PdfReader\Structure\QuoteDetector;
+use PdfReader\Structure\RotatedLabelReader;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Structure\StructureStage;
 use PdfReader\Structure\TableDetector;
@@ -48,6 +49,7 @@ final class ProfileTest extends TestCase
             TableDetector::class,
             ExplainingListDetector::class,
             VectorFigureStage::class,
+            RotatedLabelReader::class,
             ListDetector::class,
             ParagraphBuilder::class,
             FigureHintInserter::class,

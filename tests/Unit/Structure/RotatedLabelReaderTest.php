@@ -275,7 +275,7 @@ final class RotatedLabelReaderTest extends TestCase
 
     public function testStandsAfterEveryTableStageAndTheQuotesAndBeforeListsAndParagraphsWhateverTheGivenOrder(): void
     {
-        $stages = [...Profile::standard()->stages, self::reader()];
+        $stages = Profile::standard()->stages;
         $randomizer = new Randomizer(new Mt19937(20261218));
 
         for ($shuffle = 0; $shuffle < self::NUMBER_OF_SHUFFLES; ++$shuffle) {

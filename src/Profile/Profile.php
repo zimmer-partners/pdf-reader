@@ -20,6 +20,7 @@ use PdfReader\Structure\MarginGlossExtractor;
 use PdfReader\Structure\PageNumberRemover;
 use PdfReader\Structure\ParagraphBuilder;
 use PdfReader\Structure\QuoteDetector;
+use PdfReader\Structure\RotatedLabelReader;
 use PdfReader\Structure\StructureStage;
 use PdfReader\Structure\TableBuilder;
 use PdfReader\Structure\TableDetector;
@@ -100,7 +101,9 @@ final readonly class Profile
      * ListDetector, so that the lines of a table never become list items or paragraphs. ExplainingListDetector runs
      * after TableDetector, because it reads the margin numbers of the finished tables. VectorFigureStage runs after
      * TableDetector, whose tables carry their box (a table decides over the drawing around it), and before ListDetector
-     * and ParagraphBuilder, so that the labels of a graphic never become list items or paragraphs. FigureHintInserter
+     * and ParagraphBuilder, so that the labels of a graphic never become list items or paragraphs. RotatedLabelReader runs
+     * right after it: it needs the finished tables and the graphics to tell a turned label that is read from one that stays
+     * out, and it places its notes between the lines before lists and paragraphs are built. FigureHintInserter
      * needs the finished blocks and their pages (it also places the hints of graphics without text), and TitleExtractor
      * the first paragraph.
      *
@@ -129,6 +132,7 @@ final readonly class Profile
             new TableDetector(new TableBuilder($lineJoiner, $conventions)),
             new ExplainingListDetector(new ExplainingListFinder(new AmountText($conventions))),
             new VectorFigureStage($conventions),
+            new RotatedLabelReader($lineJoiner),
             new ListDetector($lineJoiner),
             new ParagraphBuilder($lineJoiner),
             new FigureHintInserter(new FigureFilter()),

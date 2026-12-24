@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pdf2xml SYSTEM "pdf2xml.dtd">
+
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="17" position="absolute" top="0" left="0" height="1262" width="892">
+	<fontspec id="0" size="14" family="AAAAAA+DejaVuSans" color="#ffffff"/>
+	<fontspec id="1" size="27" family="BAAAAA+DejaVuSans" color="#1875b9"/>
+	<fontspec id="2" size="8" family="BAAAAA+DejaVuSans" color="#202529"/>
+	<fontspec id="3" size="7" family="AAAAAA+DejaVuSans" color="#231f20"/>
+	<fontspec id="4" size="30" family="AAAAAA+DejaVuSans" color="#ffffff"/>
+	<fontspec id="5" size="20" family="BAAAAA+DejaVuSans" color="#202529"/>
+	<fontspec id="6" size="20" family="AAAAAA+DejaVuSans" color="#ffffff"/>
+	<fontspec id="7" size="9" family="BAAAAA+DejaVuSans" color="#202529"/>
+	<fontspec id="8" size="9" family="BAAAAA+DejaVuSans" color="#0d6efd"/>
+	<fontspec id="9" size="15" family="BAAAAA+DejaVuSans" color="#202529"/>
+	<fontspec id="10" size="7" family="BAAAAA+DejaVuSans" color="#202529"/>
+	<fontspec id="11" size="9" family="BAAAAA+DejaVuSans" color="#ffffff"/>
+	<fontspec id="12" size="8" family="BAAAAA+DejaVuSans" color="#ffffff"/>
+<text top="83" left="45" width="137" height="16" font="0"><b>Erdbebenszenario</b></text>
+<text top="113" left="68" width="326" height="31" font="1">Erdbeben bei Basel (BS)</text>
+<text top="1145" left="76" width="236" height="9" font="2">Alle Angaben ohne Gewähr und vorbehaltlich Änderungen</text>
+<text top="1145" left="423" width="109" height="9" font="2">Mit der Unterstützung von:</text>
+<text top="1155" left="703" width="152" height="8" font="3"><b>Bundesamt für Bevölkerungsschutz BA</b></text>
+<text top="1135" left="703" width="113" height="8" font="3"><b>Bundesamt für Umwelt BAFU</b></text>
+<text top="24" left="70" width="45" height="35" font="4"><b>BS</b></text>
+<text top="159" left="77" width="202" height="24" font="5">Magnitude 6.0 [Mw]</text>
+<text top="160" left="470" width="145" height="24" font="5">Gefahrenstufe</text>
+<text top="160" left="769" width="14" height="24" font="6"><b>5</b></text>
+<text top="205" left="77" width="376" height="11" font="7">Dieses  Szenario  zeigt  ein  Erdbeben  in  Frankreich  (F),  dessen  Epizentrum</text>
+<text top="219" left="77" width="376" height="11" font="7">ungefähr  10  km  westlich  von  Basel  (BS)  liegt.  Dieses  Erdbeben  würde  in  der</text>
+<text top="233" left="77" width="376" height="11" font="7">ganzen Schweiz verspürt werden. Mässige bis starke Schäden wären bei einem</text>
+<text top="248" left="77" width="376" height="11" font="7">Erdbeben  dieser  Stärke  in  weiten  Gebieten  im  Umkreis  des  Epizentrums  zu</text>
+<text top="261" left="77" width="376" height="11" font="7">erwarten. Im statistischen Durchschnitt ist alle 650 Jahre mit einem Beben der</text>
+<text top="276" left="77" width="364" height="11" font="7">Magnitude 6 in einem Umkreis von 50 km um dieses Epizentrum zu rechnen.</text>
+<text top="205" left="470" width="42" height="11" font="7">Lokalzeit</text>
+<text top="205" left="670" width="3" height="11" font="7">-</text>
+<text top="223" left="470" width="32" height="11" font="7">Datum</text>
+<text top="223" left="670" width="3" height="11" font="7">-</text>
+<text top="242" left="470" width="69" height="11" font="7">Herdtiefe [km]</text>
+<text top="242" left="670" width="6" height="11" font="7">8</text>
+<text top="261" left="470" width="76" height="11" font="7">Magnitude [Mw]</text>
+<text top="261" left="670" width="15" height="11" font="7">6.0</text>
+<text top="279" left="470" width="56" height="11" font="7">Auswertung</text>
+<text top="279" left="670" width="59" height="11" font="7">automatisch</text>
+<text top="298" left="470" width="108" height="11" font="7">Schweizer Koordinaten</text>
+<text top="298" left="670" width="104" height="11" font="7">2'601'489 / 1'265'664</text>
+<text top="318" left="470" width="104" height="11" font="7">Weitere Ereignisdaten</text>
+<text top="318" left="670" width="19" height="11" font="8"><a href="http://seismo.ethz.ch/">Link</a></text>
+<text top="273" left="61" width="0" height="24" font="5">Überblick</text>
+<text top="346" left="77" width="193" height="17" font="9">Geschätzte Auswirkungen</text>
+<text top="369" left="77" width="376" height="11" font="7">Die  geschätzten  Auswirkungen  werden  in  Intensitäten  beschrieben.  Die</text>
+<text top="383" left="77" width="376" height="11" font="7">Intensität beschreibt die Stärke eines Erdbebens basierend auf dem Ausmass</text>
+<text top="398" left="77" width="324" height="11" font="7">der Auswirkungen und der subjektiven Wahrnehmung von Personen.</text>
+<text top="346" left="470" width="240" height="17" font="9">Anzahl Todesopfer im Kanton BS</text>
+<text top="369" left="470" width="355" height="11" font="7">Die Anzahl Todesopfer liegt mit grosser Wahrscheinlichkeit im eingefärbten</text>
+<text top="383" left="470" width="39" height="11" font="7">Bereich.</text>
+<text top="494" left="470" width="281" height="17" font="9">Anzahl Schutzsuchende im Kanton BS</text>
+<text top="517" left="470" width="317" height="11" font="7">Die Anzahl Schutzsuchende liegt mit grosser Wahrscheinlichkeit im</text>
+<text top="531" left="470" width="102" height="11" font="7">eingefärbten Bereich.</text>
+<text top="642" left="470" width="289" height="17" font="9">Kosten Gebäudeschäden im Kanton BS</text>
+<text top="665" left="470" width="346" height="11" font="7">Die Kosten für Gebäudeschäden liegen mit grosser Wahrscheinlichkeit im</text>
+<text top="679" left="470" width="102" height="11" font="7">eingefärbten Bereich.</text>
+<text top="583" left="61" width="0" height="24" font="5">National</text>
+<text top="447" left="474" width="22" height="9" font="2">keine</text>
+<text top="447" left="550" width="5" height="9" font="2">5</text>
+<text top="447" left="618" width="10" height="9" font="2">50</text>
+<text top="447" left="686" width="15" height="9" font="2">500</text>
+<text top="447" left="753" width="23" height="9" font="2">5'000</text>
+<text top="595" left="474" width="22" height="9" font="2">keine</text>
+<text top="595" left="547" width="10" height="9" font="2">50</text>
+<text top="595" left="615" width="15" height="9" font="2">500</text>
+<text top="595" left="683" width="23" height="9" font="2">5'000</text>
+<text top="595" left="751" width="28" height="9" font="2">50'000</text>
+<text top="742" left="474" width="22" height="9" font="2">keine</text>
+<text top="742" left="537" width="29" height="9" font="2">10 Mio.</text>
+<text top="742" left="606" width="35" height="9" font="2">100 Mio.</text>
+<text top="742" left="682" width="24" height="9" font="2">1 Mia.</text>
+<text top="742" left="750" width="30" height="9" font="2">10 Mia.</text>
+<text top="789" left="77" width="121" height="17" font="9">Anzahl Verletzte</text>
+<text top="812" left="77" width="376" height="11" font="7">Die  Anzahl  verletzter  Personen  in  den  Gemeinden  des  Kantons  BS  liegt  mit</text>
+<text top="826" left="77" width="246" height="11" font="7">grosser Wahrscheinlichkeit im eingefärbten Bereich.</text>
+<text top="1105" left="307" width="11" height="8" font="10">0-5</text>
+<text top="1105" left="328" width="15" height="8" font="10">6-50</text>
+<text top="1105" left="353" width="91" height="8" font="10">51-500 501-5'000 5'000</text>
+<text top="789" left="470" width="230" height="17" font="9">Ausmass der Gebäudeschäden</text>
+<text top="812" left="470" width="377" height="11" font="7">Das  Ausmass  mässiger  bis  sehr  starker  Schäden  an  Gebäuden  in  den</text>
+<text top="826" left="470" width="377" height="11" font="7">Gemeinden  des  Kantons  BS  liegt  mit  grosser  Wahrscheinlichkeit  im</text>
+<text top="840" left="470" width="377" height="11" font="7">eingefärbten  Bereich.  Die  Prozentangabe  entspricht  dem  mittleren  Anteil  der</text>
+<text top="854" left="470" width="112" height="11" font="7">beschädigten Gebäude.</text>
+<text top="1105" left="609" width="19" height="8" font="10">&lt; 1%</text>
+<text top="1105" left="659" width="22" height="8" font="10">1-10%</text>
+<text top="1105" left="711" width="26" height="8" font="10">11-25%</text>
+<text top="1105" left="760" width="26" height="8" font="10">26-50%</text>
+<text top="1105" left="808" width="30" height="8" font="10">51-100%</text>
+<text top="980" left="61" width="0" height="24" font="5">K</text>
+<text top="967" left="61" width="0" height="24" font="5">antonal</text>
+<text top="1188" left="255" width="383" height="11" font="11">Was tun nach einem Erdbeben?<a href="http://www.seismo.ethz.ch/de/earthquakes/what-to-do/"> www.seismo.ethz.ch/de/earthquakes/what-to-do/</a></text>
+<text top="1201" left="255" width="338" height="9" font="12">Weitere Informationen unter <a href="http://www.seismo.ethz.ch/">www.seismo.ethz.ch </a>und<a href="https://lage.naz.ch/eld2/login"> https://lage.naz.ch/eld2/login</a></text>
+</page>
+<outline>
+<item page="3">1.  Begehren</item>
+<item page="3">2. Hintergrund</item>
+<outline>
+<item page="3">2.1 Ausgangslage</item>
+<item page="4">2.2 Sensibilisierung für Katastrophenvorsorge – eine Herausforderung</item>
+<outline>
+<item page="4">2.2.1 Stellenwert und Ziel der Sensibilisierung</item>
+<item page="4">2.2.2 Herausforderungen in der Sensibilisierung</item>
+<item page="5">2.2.3 Empfehlungen für eine wirksame Sensibilisierung</item>
+</outline>
+<item page="5">2.3 Vergleich von verschiedenen Sensibilisierungsmassnahmen</item>
+<outline>
+<item page="5">2.3.1 ShakeOut-Day</item>
+<item page="6">2.3.2 Das Projekt seismo@school</item>
+<item page="6">2.3.3 Informationskampagnen und traditionelle Bildungsmassnahmen</item>
+<item page="6">2.3.4 Erdbebensimulator</item>
+</outline>
+<item page="7">2.4 Schlussfolgerung</item>
+<item page="8">2.5 Bestehende ähnliche Projekte</item>
+<outline>
+<item page="8">2.5.1 Museum focusTerra an der ETH Zürich</item>
+<item page="8">2.5.2 Pädagogisches Zentrum für Erdbebenprävention in Sion</item>
+</outline>
+</outline>
+<item page="9">3. Projektbeschreibung</item>
+<outline>
+<item page="9">3.1 Projektidee</item>
+<item page="9">3.2 Ziele und Zielgruppen</item>
+<item page="9">3.3 Machbarkeit und Umsetzung</item>
+<item page="10">3.4 Betrieb</item>
+<item page="10">3.5 Integration in Dauerausstellungsformat</item>
+</outline>
+<item page="11">4. Projektorganisation für den Bau</item>
+<item page="11">5. Termine</item>
+<item page="12">6. Finanzielle Auswirkungen</item>
+<item page="13">7.  Anzug Jo Vergeat und Konsorten betreffend Erdbebenübungen Basel-Stadt</item>
+<item page="15">8. Prüfungen</item>
+<item page="15">9. Antrag</item>
+<item page="17">Beilage 1_2_SED Erdbebenszenarien BS</item>
+<item page="21">Beilage 1_3_Konzept Erdbebensimulator</item>
+</outline>
+</pdf2xml>

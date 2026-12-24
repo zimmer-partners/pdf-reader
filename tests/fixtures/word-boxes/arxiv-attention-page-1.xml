@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pdf2xml SYSTEM "pdf2xml.dtd">
+
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="1" position="absolute" top="0" left="0" height="1188" width="918">
+	<fontspec id="0" size="18" family="AECCXO+NimbusRomNo9L-Regu" color="#ff0000"/>
+	<fontspec id="1" size="26" family="RCUMTF+NimbusRomNo9L-Medi" color="#000000"/>
+	<fontspec id="2" size="15" family="RCUMTF+NimbusRomNo9L-Medi" color="#000000"/>
+	<fontspec id="3" size="10" family="HPHIWG+CMSY7" color="#000000"/>
+	<fontspec id="4" size="15" family="AECCXO+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="5" size="15" family="XEXHSJ+SFTT1000" color="#000000"/>
+	<fontspec id="6" size="18" family="RCUMTF+NimbusRomNo9L-Medi" color="#000000"/>
+	<fontspec id="7" size="9" family="EHCAGL+CMSY6" color="#000000"/>
+	<fontspec id="8" size="13" family="AECCXO+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="9" size="30" family="Times" color="#7f7f7f"/>
+<text top="111" left="187" width="544" height="16" font="0">Provided proper attribution is provided, Google hereby grants permission to</text>
+<text top="132" left="186" width="545" height="16" font="0">reproduce the tables and figures in this paper solely for use in journalistic or</text>
+<text top="153" left="401" width="118" height="16" font="0">scholarly works.</text>
+<text top="225" left="317" width="283" height="23" font="1">Attention Is All You Need</text>
+<text top="354" left="199" width="100" height="13" font="2">Ashish Vaswani</text>
+<text top="351" left="300" width="6" height="10" font="3">∗</text>
+<text top="370" left="209" width="81" height="13" font="4">Google Brain</text>
+<text top="388" left="175" width="149" height="12" font="5">avaswani@google.com</text>
+<text top="354" left="359" width="93" height="13" font="2">Noam Shazeer</text>
+<text top="351" left="451" width="6" height="10" font="3">∗</text>
+<text top="370" left="364" width="81" height="13" font="4">Google Brain</text>
+<text top="388" left="346" width="118" height="12" font="5">noam@google.com</text>
+<text top="354" left="508" width="81" height="13" font="2">Niki Parmar</text>
+<text top="351" left="589" width="6" height="10" font="3">∗</text>
+<text top="370" left="497" width="103" height="13" font="4">Google Research</text>
+<text top="388" left="486" width="126" height="12" font="5">nikip@google.com</text>
+<text top="354" left="636" width="103" height="13" font="2">Jakob Uszkoreit</text>
+<text top="351" left="740" width="6" height="10" font="3">∗</text>
+<text top="370" left="637" width="103" height="13" font="4">Google Research</text>
+<text top="388" left="633" width="110" height="12" font="5">usz@google.com</text>
+<text top="429" left="216" width="73" height="13" font="2">Llion Jones</text>
+<text top="426" left="290" width="6" height="10" font="3">∗</text>
+<text top="445" left="202" width="103" height="13" font="4">Google Research</text>
+<text top="463" left="190" width="126" height="12" font="5">llion@google.com</text>
+<text top="429" left="373" width="106" height="13" font="2">Aidan N. Gomez</text>
+<text top="426" left="479" width="16" height="10" font="3">∗ †</text>
+<text top="445" left="367" width="129" height="13" font="4">University of Toronto</text>
+<text top="463" left="353" width="157" height="12" font="5">aidan@cs.toronto.edu</text>
+<text top="429" left="591" width="93" height="13" font="2">Łukasz Kaiser</text>
+<text top="426" left="684" width="6" height="10" font="3">∗</text>
+<text top="445" left="597" width="81" height="13" font="4">Google Brain</text>
+<text top="463" left="547" width="180" height="12" font="5">lukaszkaiser@google.com</text>
+<text top="504" left="403" width="101" height="13" font="2">Illia Polosukhin</text>
+<text top="501" left="504" width="16" height="10" font="3">∗ ‡</text>
+<text top="521" left="357" width="204" height="12" font="5">illia.polosukhin@gmail.com</text>
+<text top="580" left="426" width="67" height="16" font="6">Abstract</text>
+<text top="621" left="215" width="487" height="13" font="4">The dominant sequence transduction models are based on complex recurrent or</text>
+<text top="638" left="216" width="486" height="13" font="4">convolutional neural networks that include an encoder and a decoder. The best</text>
+<text top="654" left="216" width="486" height="13" font="4">performing models also connect the encoder and decoder through an attention</text>
+<text top="670" left="216" width="488" height="13" font="4">mechanism. We propose a new simple network architecture, the Transformer,</text>
+<text top="687" left="216" width="486" height="13" font="4">based solely on attention mechanisms, dispensing with recurrence and convolutions</text>
+<text top="703" left="216" width="486" height="13" font="4">entirely. Experiments on two machine translation tasks show these models to</text>
+<text top="719" left="216" width="487" height="13" font="4">be superior in quality while being more parallelizable and requiring significantly</text>
+<text top="736" left="216" width="489" height="13" font="4">less time to train. Our model achieves 28.4 BLEU on the WMT 2014 English-</text>
+<text top="752" left="216" width="486" height="13" font="4">to-German translation task, improving over the existing best results, including</text>
+<text top="769" left="216" width="488" height="13" font="4">ensembles, by over 2 BLEU. On the WMT 2014 English-to-French translation task,</text>
+<text top="785" left="216" width="487" height="13" font="4">our model establishes a new single-model state-of-the-art BLEU score of 41.8 after</text>
+<text top="801" left="216" width="486" height="13" font="4">training for 3.5 days on eight GPUs, a small fraction of the training costs of the</text>
+<text top="818" left="216" width="486" height="13" font="4">best models from the literature. We show that the Transformer generalizes well to</text>
+<text top="834" left="216" width="486" height="13" font="4">other tasks by applying it successfully to English constituency parsing both with</text>
+<text top="850" left="216" width="184" height="13" font="4">large and limited training data.</text>
+<text top="896" left="180" width="6" height="8" font="7">∗</text>
+<text top="900" left="186" width="570" height="12" font="8">Equal contribution. Listing order is random. Jakob proposed replacing RNNs with self-attention and started</text>
+<text top="915" left="162" width="594" height="12" font="8">the effort to evaluate this idea. Ashish, with Illia, designed and implemented the first Transformer models and</text>
+<text top="930" left="162" width="594" height="12" font="8">has been crucially involved in every aspect of this work. Noam proposed scaled dot-product attention, multi-head</text>
+<text top="944" left="162" width="594" height="12" font="8">attention and the parameter-free position representation and became the other person involved in nearly every</text>
+<text top="959" left="162" width="594" height="12" font="8">detail. Niki designed, implemented, tuned and evaluated countless model variants in our original codebase and</text>
+<text top="974" left="162" width="594" height="12" font="8">tensor2tensor. Llion also experimented with novel model variants, was responsible for our initial codebase, and</text>
+<text top="989" left="162" width="594" height="12" font="8">efficient inference and visualizations. Lukasz and Aidan spent countless long days designing various parts of and</text>
+<text top="1004" left="162" width="594" height="12" font="8">implementing tensor2tensor, replacing our earlier codebase, greatly improving results and massively accelerating</text>
+<text top="1019" left="162" width="69" height="12" font="8">our research.</text>
+<text top="1032" left="180" width="5" height="8" font="7">†</text>
+<text top="1036" left="186" width="215" height="12" font="8">Work performed while at Google Brain.</text>
+<text top="1049" left="180" width="5" height="8" font="7">‡</text>
+<text top="1052" left="186" width="234" height="12" font="8">Work performed while at Google Research.</text>
+<text top="1101" left="162" width="528" height="12" font="8">31st Conference on Neural Information Processing Systems (NIPS 2017), Long Beach, CA, USA.</text>
+<text top="812" left="48" width="0" height="27" font="9">arXiv:1706.03762v7  [cs.CL]  2 Aug 2023</text>
+</page>
+<outline>
+<item page="2">Introduction</item>
+<item page="2">Background</item>
+<item page="2">Model Architecture</item>
+<outline>
+<item page="3">Encoder and Decoder Stacks</item>
+<item page="3">Attention</item>
+<outline>
+<item page="4">Scaled Dot-Product Attention</item>
+<item page="4">Multi-Head Attention</item>
+<item page="5">Applications of Attention in our Model</item>
+</outline>
+<item page="5">Position-wise Feed-Forward Networks</item>
+<item page="5">Embeddings and Softmax</item>
+<item page="6">Positional Encoding</item>
+</outline>
+<item page="6">Why Self-Attention</item>
+<item page="7">Training</item>
+<outline>
+<item page="7">Training Data and Batching</item>
+<item page="7">Hardware and Schedule</item>
+<item page="7">Optimizer</item>
+<item page="7">Regularization</item>
+</outline>
+<item page="8">Results</item>
+<outline>
+<item page="8">Machine Translation</item>
+<item page="8">Model Variations</item>
+<item page="9">English Constituency Parsing</item>
+</outline>
+<item page="10">Conclusion</item>
+</outline>
+</pdf2xml>

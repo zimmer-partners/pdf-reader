@@ -251,7 +251,7 @@ Cells read from the rendered pages of the documents in `tests/Corpus/manifest.ts
 
 ## Word boxes (`word-boxes/`)
 
-Single pages as `pdftotext -bbox-layout -f <page> -l <page> <file> -` writes them (`.bbox.xhtml`) and the same page as `pdftohtml -xml -i -stdout -f <page> -l <page> <file>` writes it (`.xml`), both unchanged; poppler 26.10. The documents are public and stand in `tests/Corpus/manifest.tsv` and `tests/Corpus/general/manifest.tsv`.
+Single pages as `pdftotext -bbox-layout -f <page> -l <page> <file> -` writes them (`.bbox.xhtml`) and the same page as `pdftohtml -xml -i -stdout -f <page> -l <page> <file>` writes it (`.xml`), both unchanged; poppler 26.10. The documents are public and stand in `tests/Corpus/manifest.tsv` and `tests/Corpus/general/manifest.tsv` (25.0711.01 in the store of bs-docs).
 
 | File | Source |
 |---|---|
@@ -260,3 +260,16 @@ Single pages as `pdftotext -bbox-layout -f <page> -l <page> <file> -` writes the
 | `word-boxes/bl-afp-2027-2030-page-137.bbox.xhtml`, `.xml` | `bl-afp-2027-2030`, Aufgaben- und Finanzplan 2027-2030 of the canton Basel-Landschaft (bl-api.webcloud7.ch), page 137: a side tab drawn twice, turned column heads, two invisible specks of upright text without a width |
 | `word-boxes/de-kindergeld-form-page-1.bbox.xhtml`, `.xml` | `de-kindergeld-form`, application form for child benefit (www.mettmann.de), page 1, not filled in: a side note whose second line holds a fragment that starts with a space |
 | `word-boxes/de-skript-ulm-page-7.bbox.xhtml`, `.xml` | `de-skript-ulm`, lecture notes of the university of Ulm (www.uni-ulm.de), page 7: the stroke of a "not equal" sign, an upright character without a width |
+| `word-boxes/arxiv-attention-page-1.bbox.xhtml`, `.xml` | `arxiv-attention`, "Attention Is All You Need" (https://arxiv.org/abs/1706.03762), page 1: the stamp of arXiv in the left margin |
+| `word-boxes/gr-25.0711.01-page-17.bbox.xhtml`, `.xml` | 25.0711.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100410/000000410143.pdf), page 17: three section labels in the left margin, beside a raster image and a map |
+| `word-boxes/newsletter-nhcf-page-6.bbox.xhtml`, `.xml` | `newsletter-nhcf`, newsletter of the New Hampshire Charitable Foundation, page 6: six photo credits; its drawing is larger than the library reads |
+| `word-boxes/bl-afp-2027-2030-page-18.bbox.xhtml`, `.xml` | `bl-afp-2027-2030` (see above), page 18: three bar charts with canton codes under the bars and a source line beside each |
+
+Drawings of these pages (`pdftocairo -svg`, poppler 26.10; the glyphs are removed, the graphics and rules that the library reads from them are those of the recorded drawings):
+
+| File | Source |
+|---|---|
+| `svg/w9-page-1.svg` | `w9`, page 1 |
+| `svg/arxiv-attention-page-1.svg` | `arxiv-attention`, page 1 |
+| `svg/gr-25.0711.01-page-17.svg` | 25.0711.01, page 17; the data of the images is removed and the path data rounded to one decimal, to stay under 1 MB |
+| `svg/bl-afp-2027-2030-page-18.svg`, `svg/bl-afp-2027-2030-page-137.svg` | `bl-afp-2027-2030`, pages 18 and 137 |
