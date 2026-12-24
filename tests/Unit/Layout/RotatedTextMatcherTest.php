@@ -103,7 +103,7 @@ final class RotatedTextMatcherTest extends TestCase
 
     public function testTakesTheStrokeOfAFormulaForUprightText(): void
     {
-        self::assertEquals(new RotatedTextOfPage([], [0], [], [], []), $this->matchRecordedPage('de-skript-ulm-page-7'));
+        self::assertEquals(new RotatedTextOfPage([], [0], [], [], [], []), $this->matchRecordedPage('de-skript-ulm-page-7'));
     }
 
     public function testStylesTheWordBehindTheSpaceThatAFragmentStartsWith(): void
@@ -138,7 +138,7 @@ final class RotatedTextMatcherTest extends TestCase
     {
         $text = $this->match([$this->line($this->word('II.', 100, 100, 108, 116))], []);
 
-        self::assertEquals(new RotatedTextOfPage([], [], [], [], []), $text);
+        self::assertEquals(new RotatedTextOfPage([], [], [], [], [], []), $text);
     }
 
     public function testReadsTheDirectionOfALineOfOneWordFromThePlaceOfItsFragment(): void
@@ -323,7 +323,7 @@ final class RotatedTextMatcherTest extends TestCase
     {
         $operatorOverItsLimit = $this->line($this->word('∑', 100, 100, 118, 116), $this->word('i=1', 102, 118, 116, 126));
 
-        self::assertEquals(new RotatedTextOfPage([], [], [], [0], []), $this->match([$operatorOverItsLimit], [$this->fragment('HOUSE-CHIMNEY', 102, 87, 16, width: 11)]));
+        self::assertEquals(new RotatedTextOfPage([], [], [], [0], [], []), $this->match([$operatorOverItsLimit], [$this->fragment('HOUSE-CHIMNEY', 102, 87, 16, width: 11)]));
     }
 
     public function testReadsALineWithASmallerRaisedWordWhenAFragmentConfirmsIt(): void
@@ -429,6 +429,25 @@ final class RotatedTextMatcherTest extends TestCase
         self::assertSame([$direction], $this->directionsOf($text->words));
         self::assertSame([true, true, true, true], array_map(static fn(RotatedWord $word): ?bool => $word->style?->isBold, $text->words));
         self::assertSame([], $text->unplacedFragmentIndexes);
+        self::assertSame([[0, 1]], $text->lineIndexesOfFragments);
+    }
+
+    public function testNamesTheLineOfEveryFragmentThatIsAPieceOfOne(): void
+    {
+        $upright = $this->line($this->word('text', 100, 100, 130, 116));
+        $label = $this->line($this->word('Alpha', 102, 200, 116, 240), $this->word('beta', 102, 160, 116, 195));
+        $tab = $this->line($this->word('Gamma', 302, 200, 316, 240));
+
+        $text = $this->match([$upright, $label, $tab], [
+            $this->fragment('nowhere', 500, 300, 14),
+            $this->fragment('Gamma', 313, 229, 14),
+            $this->fragment('beta', 113, 184, 14),
+            $this->fragment('Alpha', 113, 229, 14),
+        ]);
+
+        self::assertSame([1 => [2], 2 => [1], 3 => [1]], $text->lineIndexesOfFragments);
+        self::assertSame([1, 1, 2], array_map(static fn(RotatedWord $word): int => $word->lineIndex, $text->words));
+        self::assertSame([0], $text->unplacedFragmentIndexes);
     }
 
     public function testDoesNotTakeAJoinedTextThatStartsInALineOfOneWordForSqueezed(): void
@@ -493,7 +512,7 @@ final class RotatedTextMatcherTest extends TestCase
     {
         $line = $this->line($this->word('GERICHTE', 876.2, 724.1, 885.9, 777.4));
 
-        self::assertEquals(new RotatedTextOfPage([], [], [], [0], []), $this->match([$line], [$this->fragment('GERICHTE', 884, 770, 10, width: 1)]));
+        self::assertEquals(new RotatedTextOfPage([], [], [], [0], [], []), $this->match([$line], [$this->fragment('GERICHTE', 884, 770, 10, width: 1)]));
     }
 
     public function testKeepsAFragmentWithAWidthOutOfALineOfOneWord(): void
@@ -511,14 +530,14 @@ final class RotatedTextMatcherTest extends TestCase
         // awesome-coverletter, page 1: the icon before the address of the homepage.
         $line = $this->line($this->word('homepage: www.posquit0.com', 586.9, 114.8, 688.0, 126.7));
 
-        self::assertEquals(new RotatedTextOfPage([], [], [], [], [0]), $this->match([$line], [$this->fragment('HOUSE-CHIMNEY', 587, 107, 20, width: 11)]));
+        self::assertEquals(new RotatedTextOfPage([], [], [], [], [0], []), $this->match([$line], [$this->fragment('HOUSE-CHIMNEY', 587, 107, 20, width: 11)]));
     }
 
     public function testDoesNotTakeATextThatStartsInAWordTurnedToTheRightForSqueezed(): void
     {
         $line = $this->line($this->word('GERICHTE', 281.3, 150.0, 297.9, 210.0));
 
-        self::assertEquals(new RotatedTextOfPage([], [], [], [0], []), $this->match([$line], [$this->fragment('GERICHTE second line', 285, 137, 17, width: 15)]));
+        self::assertEquals(new RotatedTextOfPage([], [], [], [0], [], []), $this->match([$line], [$this->fragment('GERICHTE second line', 285, 137, 17, width: 15)]));
     }
 
     /**
@@ -568,40 +587,47 @@ final class RotatedTextMatcherTest extends TestCase
      */
     public static function fragmentsInNoLine(): iterable
     {
-        yield 'left of the page' => [self::fragment('facing page', -40, 300, 14), new RotatedTextOfPage([], [], [0], [], [])];
-        yield 'right of the page' => [self::fragment('facing page', 901, 300, 14), new RotatedTextOfPage([], [], [0], [], [])];
-        yield 'above the page' => [self::fragment('facing page', 300, -20, 14), new RotatedTextOfPage([], [], [0], [], [])];
-        yield 'below the page' => [self::fragment('facing page', 300, 1190, 14), new RotatedTextOfPage([], [], [0], [], [])];
-        yield 'on the page' => [self::fragment('nowhere', 300, 300, 14), new RotatedTextOfPage([], [], [], [0], [])];
-        yield 'inside an upright word' => [self::fragment('x', 115, 100, 16), new RotatedTextOfPage([], [0], [], [], [])];
-        yield 'a letter with combining marks inside an upright word' => [self::fragment("a\u{0323}\u{0302}", 115, 100, 16), new RotatedTextOfPage([], [0], [], [], [])];
-        yield 'several letters inside an upright word' => [self::fragment('Umsatz in Mio.', 115, 100, 16), new RotatedTextOfPage([], [], [], [0], [])];
-        yield 'with a negative width inside an upright word' => [self::fragment('x', 115, 100, 16, width: -10), new RotatedTextOfPage([], [], [], [0], [])];
-        yield 'as high as an upright word but beside it' => [self::fragment('x', 132, 100, 16), new RotatedTextOfPage([], [], [], [0], [])];
-        yield 'far too narrow and on no word' => [self::fragment('HOUSE-CHIMNEY', 300, 300, 20, width: 11), new RotatedTextOfPage([], [], [], [0], [])];
-        yield 'far too narrow, an upright word begins above it' => [self::fragment('HOUSE-CHIMNEY', 110, 102, 20, width: 11), new RotatedTextOfPage([], [], [], [0], [])];
-        yield 'far too narrow, an upright word ends below it' => [self::fragment('HOUSE-CHIMNEY', 110, 94, 20, width: 11), new RotatedTextOfPage([], [], [], [0], [])];
-        yield 'far too narrow, starts before an upright word of its height' => [self::fragment('HOUSE-CHIMNEY', 95, 98, 20, width: 11), new RotatedTextOfPage([], [], [], [0], [])];
-        yield 'far too narrow, beside an upright word of its height' => [self::fragment('HOUSE-CHIMNEY', 132, 98, 20, width: 11), new RotatedTextOfPage([], [], [], [0], [])];
-        yield 'squeezed over an upright word' => [self::fragment('HOUSE-CHIMNEY', 110, 98, 20, width: 11), new RotatedTextOfPage([], [], [], [], [0])];
-        yield 'squeezed and outside the page' => [self::fragment('HOUSE-CHIMNEY', 901, 300, 20, width: 11), new RotatedTextOfPage([], [], [0], [], [])];
-        yield 'lower than an upright word begins' => [self::fragment('x', 115, 104, 16), new RotatedTextOfPage([], [], [], [0], [])];
+        yield 'left of the page' => [self::fragment('facing page', -40, 300, 14), new RotatedTextOfPage([], [], [0], [], [], [])];
+        yield 'right of the page' => [self::fragment('facing page', 901, 300, 14), new RotatedTextOfPage([], [], [0], [], [], [])];
+        yield 'above the page' => [self::fragment('facing page', 300, -20, 14), new RotatedTextOfPage([], [], [0], [], [], [])];
+        yield 'below the page' => [self::fragment('facing page', 300, 1190, 14), new RotatedTextOfPage([], [], [0], [], [], [])];
+        yield 'on the page' => [self::fragment('nowhere', 300, 300, 14), new RotatedTextOfPage([], [], [], [0], [], [])];
+        yield 'inside an upright word' => [self::fragment('x', 115, 100, 16), new RotatedTextOfPage([], [0], [], [], [], [])];
+        yield 'a letter with combining marks inside an upright word' => [self::fragment("a\u{0323}\u{0302}", 115, 100, 16), new RotatedTextOfPage([], [0], [], [], [], [])];
+        yield 'several letters inside an upright word' => [self::fragment('Umsatz in Mio.', 115, 100, 16), new RotatedTextOfPage([], [], [], [0], [], [])];
+        yield 'with a negative width inside an upright word' => [self::fragment('x', 115, 100, 16, width: -10), new RotatedTextOfPage([], [], [], [0], [], [])];
+        yield 'as high as an upright word but beside it' => [self::fragment('x', 132, 100, 16), new RotatedTextOfPage([], [], [], [0], [], [])];
+        yield 'far too narrow and on no word' => [self::fragment('HOUSE-CHIMNEY', 300, 300, 20, width: 11), new RotatedTextOfPage([], [], [], [0], [], [])];
+        yield 'far too narrow, an upright word begins above it' => [self::fragment('HOUSE-CHIMNEY', 110, 102, 20, width: 11), new RotatedTextOfPage([], [], [], [0], [], [])];
+        yield 'far too narrow, an upright word ends below it' => [self::fragment('HOUSE-CHIMNEY', 110, 94, 20, width: 11), new RotatedTextOfPage([], [], [], [0], [], [])];
+        yield 'far too narrow, starts before an upright word of its height' => [self::fragment('HOUSE-CHIMNEY', 95, 98, 20, width: 11), new RotatedTextOfPage([], [], [], [0], [], [])];
+        yield 'far too narrow, beside an upright word of its height' => [self::fragment('HOUSE-CHIMNEY', 132, 98, 20, width: 11), new RotatedTextOfPage([], [], [], [0], [], [])];
+        yield 'squeezed over an upright word' => [self::fragment('HOUSE-CHIMNEY', 110, 98, 20, width: 11), new RotatedTextOfPage([], [], [], [], [0], [])];
+        yield 'squeezed and outside the page' => [self::fragment('HOUSE-CHIMNEY', 901, 300, 20, width: 11), new RotatedTextOfPage([], [], [0], [], [], [])];
+        yield 'lower than an upright word begins' => [self::fragment('x', 115, 104, 16), new RotatedTextOfPage([], [], [], [0], [], [])];
     }
 
     public function testTakesACharacterOfAnUprightWordForUprightAlsoWhereItStandsOutsideThePage(): void
     {
         $text = $this->match([$this->line($this->word('text', 880, 100, 930, 116))], [$this->fragment('x', 905, 100, 16)]);
 
-        self::assertEquals(new RotatedTextOfPage([], [0], [], [], []), $text);
+        self::assertEquals(new RotatedTextOfPage([], [0], [], [], [], []), $text);
     }
 
     #[DataProvider('recordedPages')]
-    public function testGivesEveryFragmentOnePlaceAtMost(string $page): void
+    public function testGivesEveryFragmentOnePlace(string $page): void
     {
         $text = $this->matchRecordedPage($page);
-        $placed = [...$text->uprightFragmentIndexes, ...$text->outsideFragmentIndexes, ...$text->unplacedFragmentIndexes, ...$text->squeezedFragmentIndexes];
+        $placed = [
+            ...$text->uprightFragmentIndexes,
+            ...$text->outsideFragmentIndexes,
+            ...$text->unplacedFragmentIndexes,
+            ...$text->squeezedFragmentIndexes,
+            ...array_keys($text->lineIndexesOfFragments),
+        ];
+        sort($placed);
 
-        self::assertSame($placed, array_values(array_unique($placed)));
+        self::assertSame(array_keys($this->recordedFragments($page)->fragments), $placed);
         self::assertSame([], $text->unplacedFragmentIndexes);
         self::assertSame([], $text->outsideFragmentIndexes);
     }

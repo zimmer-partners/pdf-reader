@@ -12,6 +12,7 @@ use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
 use PdfReader\Layout\DrawnPage;
 use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\LayoutPage;
 use PdfReader\Layout\LayoutRun;
 use PdfReader\Layout\PageFragments;
 use PdfReader\Layout\PageRules;
@@ -370,6 +371,36 @@ final class PopplerXmlLayoutReaderSidewaysTest extends TestCase
         yield 'in putting the upright text in' => [self::turnerThatAnswers(new TurnedPage($page([]), $turn, [], $noFragments)), 'unexpected TypeError'];
     }
 
+    public function testARunningHeaderOfSidewaysSheetsIsTurnedWithTheirText(): void
+    {
+        $sheet = self::sheetWithARunningHeader();
+        $layout = $this->read(array_fill(0, 3, $sheet->drawnPage()), array_fill(0, 3, $sheet->wordBoxes()));
+
+        self::assertSame([0, 1, 2], array_keys($layout->pageTurns));
+        self::assertSame(array_fill(0, 3, 'Omega'), array_map(static fn(LayoutPage $page): string => $page->lines[0]->text, $layout->pages));
+        self::assertSame([], $layout->removedTexts);
+        self::assertSame([], $layout->rotatedWords);
+    }
+
+    public function testTheSameHeaderIsMarginFurnitureOnSheetsThatStandAsTheyAre(): void
+    {
+        $sheet = self::sheetWithARunningHeader();
+        $layout = $this->read(array_fill(0, 3, $sheet->drawnPage()), array_fill(0, 3, $sheet->wordBoxes()), turner: self::turnerThatAnswers(null));
+
+        self::assertCount(3, self::reasonsFor('Omega', $layout));
+        self::assertSame([RemovalReason::MarginFurniture], array_values(array_unique(self::reasonsFor('Omega', $layout), SORT_REGULAR)));
+    }
+
+    public function testTakesNoFurnitureOutOfASheetThatCouldNotBeTurned(): void
+    {
+        $sheet = self::sheetWithARunningHeader();
+        $layout = $this->read(array_fill(0, 3, $sheet->drawnPage()), array_fill(0, 3, $sheet->wordBoxes()), turner: self::turnerThatThrows());
+
+        self::assertSame([0, 1, 2], array_keys($layout->pagesNotTurned));
+        self::assertSame(array_fill(0, 3, RemovalReason::Rotated), self::reasonsFor('Omega', $layout));
+        self::assertSame('Omega', $layout->rotatedWords[0][0]->text);
+    }
+
     public function testADocumentWithoutRotatedTextNeverReachesTheTurner(): void
     {
         $drawnPages = [self::uprightPage('30'), self::uprightPage('31')];
@@ -437,6 +468,25 @@ final class PopplerXmlLayoutReaderSidewaysTest extends TestCase
     private static function sidewaysSheet(TextDirection $direction): MadeUpSidewaysSheet
     {
         return new MadeUpSidewaysSheet($direction, self::cells(), self::ruledLines(), [self::numberInTheCorner($direction, '31')]);
+    }
+
+    /**
+     * The header stands in the outer margin of the sheet, above the text of the page.
+     */
+    private static function sheetWithARunningHeader(): MadeUpSidewaysSheet
+    {
+        return new MadeUpSidewaysSheet(TextDirection::QuarterTurnLeft, [self::cell('Omega', 600.0, 640.0, 10.0), ...self::cells()]);
+    }
+
+    /**
+     * @return list<RemovalReason>
+     */
+    private static function reasonsFor(string $text, PdfLayout $layout): array
+    {
+        return array_values(array_map(
+            static fn(RemovedText $removed): RemovalReason => $removed->reason,
+            array_filter($layout->removedTexts, static fn(RemovedText $removed): bool => $removed->text === $text),
+        ));
     }
 
     /**

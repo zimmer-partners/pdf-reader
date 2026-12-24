@@ -43,12 +43,13 @@ final class RotatedTextMatcher
         $rotatedLines = $this->findRotatedLines($boxes, $narrowFragments);
         $uprightLines = array_diff_key($boxes->lines, array_flip(array_map(static fn(RotatedLine $line): int => $line->index, $rotatedLines)));
         $uprightWords = array_merge(...array_values(array_map(static fn(BoxedLine $line): array => $line->words, $uprightLines)));
+        $lineIndexesOfFragments = $this->findLineIndexesOf($narrowFragments, $rotatedLines);
         $upright = [];
         $outside = [];
         $unplaced = [];
         $squeezed = [];
 
-        foreach ($this->selectFragmentsInNoneOf($rotatedLines, $narrowFragments) as $index => $fragment) {
+        foreach (array_diff_key($narrowFragments, $lineIndexesOfFragments) as $index => $fragment) {
             if (array_any($uprightWords, fn(BoxedWord $word): bool => $this->isACharacterOf($fragment, $word))) {
                 $upright[] = $index;
             } elseif ($this->startsOutside($fragment, $pageWidth, $pageHeight)) {
@@ -62,7 +63,7 @@ final class RotatedTextMatcher
 
         $words = array_merge(...array_map(static fn(RotatedLine $line): array => $line->words(), $rotatedLines));
 
-        return new RotatedTextOfPage($words, $upright, $outside, $unplaced, $squeezed);
+        return new RotatedTextOfPage($words, $upright, $outside, $unplaced, $squeezed, $lineIndexesOfFragments);
     }
 
     /**
@@ -374,22 +375,23 @@ final class RotatedTextMatcher
     }
 
     /**
-     * @param list<RotatedLine>  $lines
      * @param list<TextFragment> $fragments
+     * @param list<RotatedLine>  $lines
      *
-     * @return array<int, TextFragment> by their index
+     * @return array<int, list<int>> the indexes of the lines that a fragment is a piece of, by the index of the fragment;
+     *                               a fragment in none of them is missing
      */
-    private function selectFragmentsInNoneOf(array $lines, array $fragments): array
+    private function findLineIndexesOf(array $fragments, array $lines): array
     {
-        $isInALine = [];
+        $lineIndexesByObjectId = [];
 
         foreach ($lines as $line) {
             foreach ($line->fragments as $fragment) {
-                $isInALine[spl_object_id($fragment)] = true;
+                $lineIndexesByObjectId[spl_object_id($fragment)][] = $line->index;
             }
         }
 
-        return array_filter($fragments, static fn(TextFragment $fragment): bool => !isset($isInALine[spl_object_id($fragment)]));
+        return array_filter(array_map(static fn(TextFragment $fragment): array => $lineIndexesByObjectId[spl_object_id($fragment)] ?? [], $fragments));
     }
 
     private function startsOutside(TextFragment $fragment, float $pageWidth, float $pageHeight): bool

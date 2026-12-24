@@ -83,18 +83,20 @@ final class PopplerXmlLayoutReader
     public function read(string $xml, ?\Closure $readRules = null, ?\Closure $readWordBoxes = null): PdfLayout
     {
         [$drawnPages, $outline] = $this->readDocument($xml);
-        $wordBoxes = $this->readWordBoxesOf($drawnPages, $readWordBoxes);
+        $furniture = MarginFurniture::find(array_map(static fn(DrawnPage $drawnPage): PageFragments => $drawnPage->page, $drawnPages));
+        $wordBoxes = $this->readWordBoxesOf($drawnPages, $furniture, $readWordBoxes);
         [$narrowTexts, $matchingShortfalls] = $this->findNarrowTexts($drawnPages, $wordBoxes->boxesByPageIndex);
         $wordBoxShortfalls = $wordBoxes->shortfallsByPageIndex + $matchingShortfalls;
         $sheets = $this->selectReadableFragments($drawnPages, $narrowTexts);
-        $readablePages = array_map($this->turnSheetIfSetSideways(...), $drawnPages, $sheets, array_keys($drawnPages));
+        $pagesWithFurniture = array_map($this->turnSheetIfSetSideways(...), $drawnPages, $sheets, array_keys($drawnPages));
+        $readablePages = $this->leaveOutMarginFurniture($pagesWithFurniture, $drawnPages, $narrowTexts, $furniture);
         $fragmentPages = array_map(static fn(ReadablePage $page): PageFragments => $page->page, $readablePages);
         $removedTexts = array_merge(...array_map(static fn(ReadablePage $page): array => $page->removedTexts(), $readablePages));
         $rotatedWords = array_filter(array_map(static fn(ReadablePage $page): array => $page->rotatedWords, $readablePages));
         $pageTurns = array_filter(array_map(static fn(ReadablePage $page): ?PageTurn => $page->turn, $readablePages));
         $pagesNotTurned = array_filter(array_map(static fn(ReadablePage $page): ?string => $page->reasonNotTurned, $readablePages));
         // The analyses below need the memory.
-        unset($drawnPages, $wordBoxes, $narrowTexts, $sheets, $readablePages);
+        unset($drawnPages, $furniture, $wordBoxes, $narrowTexts, $sheets, $pagesWithFurniture, $readablePages);
         $regionsOfPages = new ColumnAnalysis($this->conventions)->analyse($fragmentPages);
         $shortfall = null;
         $rulesOfPages = [];
@@ -384,13 +386,13 @@ final class PopplerXmlLayoutReader
      *
      * @return WordBoxScan the answer for the asked pages only: a recorded one can hold more
      */
-    private function readWordBoxesOf(array $drawnPages, ?\Closure $readWordBoxes): WordBoxScan
+    private function readWordBoxesOf(array $drawnPages, MarginFurniture $furniture, ?\Closure $readWordBoxes): WordBoxScan
     {
         if ($readWordBoxes === null) {
             return new WordBoxScan([], []);
         }
 
-        $pageIndexes = RotatedTextPages::find(array_map(static fn(DrawnPage $drawnPage): PageFragments => $drawnPage->page, $drawnPages));
+        $pageIndexes = RotatedTextPages::find(array_map(static fn(DrawnPage $drawnPage): PageFragments => $drawnPage->page, $drawnPages), $furniture);
 
         if ($pageIndexes === []) {
             return new WordBoxScan([], []);
@@ -468,6 +470,30 @@ final class PopplerXmlLayoutReader
             // A fault in the turn must only cost the turn of its page, never the conversion.
             return $sheet->withReasonNotTurned(WordBoxShortfall::reasonOfAnUnexpectedFault($error));
         }
+    }
+
+    /**
+     * Only a page that stands as on its sheet loses the furniture of its margin: on a sheet set sideways the running header
+     * and the page number stand there, and they belong to the turned page. So the page is read once more without it, after
+     * the turn is decided.
+     *
+     * @param list<ReadablePage>     $pages       with their furniture
+     * @param list<DrawnPage>        $drawnPages  by page index
+     * @param list<NarrowTextOfPage> $narrowTexts by page index
+     *
+     * @return list<ReadablePage>
+     */
+    private function leaveOutMarginFurniture(array $pages, array $drawnPages, array $narrowTexts, MarginFurniture $furniture): array
+    {
+        foreach ($pages as $pageIndex => $page) {
+            $reasons = $furniture->reasonsOfPage($pageIndex);
+
+            if ($reasons !== [] && $page->turn === null && $page->reasonNotTurned === null) {
+                $pages[$pageIndex] = $this->selectReadableFragmentsOfPage($drawnPages[$pageIndex], $narrowTexts[$pageIndex]->withMarginFurniture($reasons), $pageIndex + 1);
+            }
+        }
+
+        return $pages;
     }
 
     /**

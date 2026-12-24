@@ -33,6 +33,10 @@ final class PopplerXmlLayoutReaderRotatedTextTest extends TestCase
     private const string LABEL = '<text top="300" left="50" width="0" height="12" font="0">Strasse</text>';
     private const array BOX_OF_THE_LABEL = [40.0, 270.0, 52.0, 309.6];
 
+    /** A tab in the right margin, furniture when it stands on three pages, and the box that pdftotext gives it. */
+    private const string TAB = '<text top="700" left="860" width="0" height="12" font="0">BKB</text>';
+    private const array BOX_OF_THE_TAB = [850.0, 680.0, 862.0, 709.6];
+
     private PopplerXmlLayoutReader $reader;
 
     protected function setUp(): void
@@ -288,6 +292,85 @@ final class PopplerXmlLayoutReaderRotatedTextTest extends TestCase
     {
         yield 'only upright text with a width' => [[self::SENTENCE, self::SENTENCE]];
         yield 'the same tab in the margin of three pages' => [array_fill(0, 3, self::SENTENCE . self::LABEL)];
+    }
+
+    public function testListsATabOnPagesThatAreNotAskedForAsMarginFurniture(): void
+    {
+        $contentsOfPages = array_fill(0, 3, self::SENTENCE . self::TAB);
+        $layout = $this->reader->read($this->xml($contentsOfPages), null, static fn(): never => self::fail('no page needs word boxes'));
+
+        self::assertEquals($this->tabsAsMarginFurniture(), $layout->removedTexts);
+        self::assertEquals($layout, $this->reader->read($this->xml($contentsOfPages)));
+    }
+
+    public function testATabBesideASideLabelLeavesTheRotatedWordsOfItsPage(): void
+    {
+        $boxes = new PageWordBoxes([$this->lineOfOneWord('BKB', ...self::BOX_OF_THE_TAB), ...$this->boxesOfTheLabel()->lines]);
+        $layout = $this->reader->read($this->xml($this->pagesWithATabAndALabelOnTheFirst()), null, $this->answer([0 => $boxes]));
+
+        self::assertSame([0], array_keys($layout->rotatedWords));
+        self::assertSame(['Strasse'], array_map(static fn(RotatedWord $word): string => $word->text, $layout->rotatedWords[0]));
+        self::assertEquals(
+            [new RemovedText(1, 'Strasse', RemovalReason::Rotated), ...$this->tabsAsMarginFurniture()],
+            $layout->removedTexts,
+        );
+        self::assertSame(['Ein gewöhnlicher Satz.'], $this->textsOf($layout));
+    }
+
+    public function testListsATabFromTheFragmentsAloneWhereTheWordBoxesOfThePageAreMissing(): void
+    {
+        $shortfall = WordBoxShortfall::ofThisReading('pdftotext timed out');
+        $askedPages = [];
+        $layout = $this->reader->read(
+            $this->xml($this->pagesWithATabAndALabelOnTheFirst()),
+            null,
+            static function (array $pageIndexes) use (&$askedPages, $shortfall): WordBoxScan {
+                $askedPages[] = $pageIndexes;
+
+                return new WordBoxScan([], [0 => $shortfall]);
+            },
+        );
+
+        self::assertSame([[0]], $askedPages);
+        self::assertEqualsCanonicalizing([new RemovedText(1, 'Strasse', RemovalReason::Rotated), ...$this->tabsAsMarginFurniture()], $layout->removedTexts);
+        self::assertSame([], $layout->rotatedWords);
+        self::assertSame([0 => $shortfall], $layout->wordBoxShortfalls);
+    }
+
+    public function testListsTurnedNumbersThatRiseFromPageToPageAsPageNumbers(): void
+    {
+        $contentsOfPages = array_map(static fn(int $number): string => self::SENTENCE . "<text top=\"300\" left=\"50\" width=\"0\" height=\"12\" font=\"0\">$number</text>", [5, 6, 7]);
+
+        self::assertEquals(
+            [new RemovedText(1, '5', RemovalReason::PageNumber), new RemovedText(2, '6', RemovalReason::PageNumber), new RemovedText(3, '7', RemovalReason::PageNumber)],
+            $this->reader->read($this->xml($contentsOfPages))->removedTexts,
+        );
+    }
+
+    public function testKeepsARotatedLineOfWhichOnlyAPieceIsFurniture(): void
+    {
+        // The tab "BKB" goes on with a bold piece, which is no furniture, on the first page.
+        $line = new BoxedLine(850.0, 640.0, 862.0, 709.6, [new BoxedWord('BKB', 850.0, 680.0, 862.0, 709.6), new BoxedWord('Anhang', 850.0, 640.0, 862.0, 676.0)]);
+        $pages = [self::SENTENCE . self::TAB . '<text top="666" left="860" width="0" height="12" font="0"><b>Anhang</b></text>', self::SENTENCE . self::TAB, self::SENTENCE . self::TAB];
+        $layout = $this->reader->read($this->xml($pages), null, $this->answer([0 => new PageWordBoxes([$line])]));
+
+        self::assertSame(['BKB', 'Anhang'], array_map(static fn(RotatedWord $word): string => $word->text, $layout->rotatedWords[0]));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function pagesWithATabAndALabelOnTheFirst(): array
+    {
+        return [self::SENTENCE . self::TAB . self::LABEL, self::SENTENCE . self::TAB, self::SENTENCE . self::TAB];
+    }
+
+    /**
+     * @return list<RemovedText> the tab on each of three pages
+     */
+    private function tabsAsMarginFurniture(): array
+    {
+        return array_map(static fn(int $page): RemovedText => new RemovedText($page, 'BKB', RemovalReason::MarginFurniture), [1, 2, 3]);
     }
 
     private function readRecordedPage(string $name): PdfLayout

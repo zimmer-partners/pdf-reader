@@ -23,12 +23,12 @@ final readonly class NarrowTextOfPage
 
     /**
      * @param array<int, RemovalReason> $reasonsForLeavingOut by the index of the fragment on the page
-     * @param array<int, int>           $piecesOfRotatedLines the indexes of the fragments on the page, as keys
+     * @param array<int, list<int>>     $lineIndexesOfPieces  the rotated lines that a fragment is a piece of, by the index of the fragment on the page
      * @param list<RotatedWord>         $rotatedWords         line by line in reading order; empty without word boxes
      */
     private function __construct(
         private array $reasonsForLeavingOut,
-        private array $piecesOfRotatedLines = [],
+        private array $lineIndexesOfPieces = [],
         public array $rotatedWords = [],
     ) {}
 
@@ -47,15 +47,18 @@ final readonly class NarrowTextOfPage
         $indexesOnThePage = array_keys($narrowFragments);
         $narrowFragments = array_values($narrowFragments);
         $rotatedText = new RotatedTextMatcher()->match($boxes, $narrowFragments, $page->width, $page->height);
-        $reasons = self::findReasons($rotatedText, $narrowFragments);
-        $piecesOfRotatedLines = array_diff_key($indexesOnThePage, $reasons, array_flip($rotatedText->uprightFragmentIndexes));
         $reasonsOnThePage = [];
+        $lineIndexesOfPieces = [];
 
-        foreach ($reasons as $index => $reason) {
+        foreach (self::findReasons($rotatedText, $narrowFragments) as $index => $reason) {
             $reasonsOnThePage[$indexesOnThePage[$index]] = $reason;
         }
 
-        return new self($reasonsOnThePage, array_flip($piecesOfRotatedLines), $rotatedText->words);
+        foreach ($rotatedText->lineIndexesOfFragments as $index => $lineIndexes) {
+            $lineIndexesOfPieces[$indexesOnThePage[$index]] = $lineIndexes;
+        }
+
+        return new self($reasonsOnThePage, $lineIndexesOfPieces, $rotatedText->words);
     }
 
     /**
@@ -66,6 +69,25 @@ final readonly class NarrowTextOfPage
     public static function ofATurnedPage(array $wordsLeftOut): self
     {
         return new self([], [], $wordsLeftOut);
+    }
+
+    /**
+     * The same page with the furniture of its margin left out: the fragments get their reason and are no pieces of rotated
+     * lines any more. A line made of furniture alone leaves the rotated words, one with another piece stays whole.
+     *
+     * @param array<int, RemovalReason> $reasonsByFragmentIndex why a fragment is furniture, by its index on the page
+     */
+    public function withMarginFurniture(array $reasonsByFragmentIndex): self
+    {
+        $lineIndexesOfOtherPieces = array_diff_key($this->lineIndexesOfPieces, $reasonsByFragmentIndex);
+        $linesWithFurniture = array_merge(...array_intersect_key($this->lineIndexesOfPieces, $reasonsByFragmentIndex));
+        $linesOfFurniture = array_diff($linesWithFurniture, array_merge(...$lineIndexesOfOtherPieces));
+
+        return new self(
+            array_replace($this->reasonsForLeavingOut, $reasonsByFragmentIndex),
+            $lineIndexesOfOtherPieces,
+            array_values(array_filter($this->rotatedWords, static fn(RotatedWord $word): bool => !in_array($word->lineIndex, $linesOfFurniture, true))),
+        );
     }
 
     /**
@@ -91,7 +113,7 @@ final readonly class NarrowTextOfPage
      */
     public function isInARotatedLine(int $fragmentIndex): bool
     {
-        return isset($this->piecesOfRotatedLines[$fragmentIndex]);
+        return isset($this->lineIndexesOfPieces[$fragmentIndex]);
     }
 
     /**
