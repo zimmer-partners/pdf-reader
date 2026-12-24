@@ -15,16 +15,25 @@ use PdfReader\Layout\PageNumbers;
 use PdfReader\Layout\RotatedWord;
 use PdfReader\Layout\TextDirection;
 use PdfReader\Profile\Profile;
+use PdfReader\Structure\AmountGridTableDetector;
+use PdfReader\Structure\ExplainingListDetector;
 use PdfReader\Structure\FlowBounds;
 use PdfReader\Structure\FlowItem;
+use PdfReader\Structure\GroupedAmountListDetector;
 use PdfReader\Structure\LineJoiner;
 use PdfReader\Structure\ListDetector;
 use PdfReader\Structure\ParagraphBuilder;
+use PdfReader\Structure\QuoteDetector;
 use PdfReader\Structure\RotatedLabelReader;
 use PdfReader\Structure\StructureDraft;
+use PdfReader\Structure\StructureStage;
+use PdfReader\Structure\TableDetector;
+use PdfReader\Structure\TextCellTableDetector;
 use PdfReader\Structure\VectorFigureStage;
 use PdfReader\Tests\Support\LayoutBuilder;
 use PHPUnit\Framework\TestCase;
+use Random\Engine\Mt19937;
+use Random\Randomizer;
 
 /**
  * Made-up pages. The body text runs from 94 to 694, its lines are 15 high and 19 apart; the labels stand in the margin at
@@ -32,6 +41,20 @@ use PHPUnit\Framework\TestCase;
  */
 final class RotatedLabelReaderTest extends TestCase
 {
+    /** As in StandardProfileOrderTest. */
+    private const NUMBER_OF_SHUFFLES = 500;
+
+    /** Every stage that takes tables or graphics out of the lines, and the one that marks the quotes. */
+    private const STAGES_BEFORE = [
+        QuoteDetector::class,
+        AmountGridTableDetector::class,
+        TextCellTableDetector::class,
+        GroupedAmountListDetector::class,
+        TableDetector::class,
+        ExplainingListDetector::class,
+        VectorFigureStage::class,
+    ];
+
     public function testANoteBesideTheThirdLineOfAParagraphStandsBeforeTheParagraph(): void
     {
         $items = self::twoParagraphs();
@@ -225,14 +248,23 @@ final class RotatedLabelReaderTest extends TestCase
         self::assertSame($draft, self::reader()->apply($draft));
     }
 
-    public function testRunsAfterTheGraphicsAreDecidedAndBeforeListsAndParagraphsAreBuilt(): void
+    public function testStandsAfterEveryTableStageAndTheQuotesAndBeforeListsAndParagraphsWhateverTheGivenOrder(): void
     {
-        $stages = Profile::standard()->withStageOrdered(self::reader())->stages;
-        $classes = array_map(static fn(object $stage): string => $stage::class, $stages);
+        $stages = [...Profile::standard()->stages, self::reader()];
+        $randomizer = new Randomizer(new Mt19937(20261218));
 
-        self::assertSame([VectorFigureStage::class, RotatedLabelReader::class, ListDetector::class], array_slice($classes, (int) array_search(VectorFigureStage::class, $classes, true), 3));
-        self::assertSame([VectorFigureStage::class], self::reader()->runsAfter());
-        self::assertSame([ListDetector::class, ParagraphBuilder::class], self::reader()->runsBefore());
+        for ($shuffle = 0; $shuffle < self::NUMBER_OF_SHUFFLES; ++$shuffle) {
+            $sorted = Profile::fromUnorderedStages('test', '1', $randomizer->shuffleArray($stages))->stages;
+            $positions = array_flip(array_map(static fn(StructureStage $stage): string => $stage::class, $sorted));
+
+            foreach (self::STAGES_BEFORE as $stage) {
+                self::assertLessThan($positions[RotatedLabelReader::class], $positions[$stage], sprintf('%s must run before the labels are read (shuffle %d)', $stage, $shuffle));
+            }
+
+            foreach ([ListDetector::class, ParagraphBuilder::class] as $stage) {
+                self::assertGreaterThan($positions[RotatedLabelReader::class], $positions[$stage], sprintf('%s must run after the labels are read (shuffle %d)', $stage, $shuffle));
+            }
+        }
     }
 
     /**

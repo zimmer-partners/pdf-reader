@@ -17,7 +17,7 @@ use PdfReader\Layout\VectorRegion;
  */
 final readonly class RotatedLabelJudge
 {
-    /** Not measured: the smallest share with which a label lies more inside the graphic than outside. */
+    /** Decided, not measured: rule 1 of the spec ("at least half of its box inside a graphic"). */
     private const MIN_SHARE_OF_A_LABEL_INSIDE_A_GRAPHIC = 0.5;
 
     /** No label that is to be read has more than two lines (the form hint of w9 p1, the two heads of de-kindergeld-form p1). */
@@ -34,7 +34,8 @@ final readonly class RotatedLabelJudge
 
     /**
      * The share of the items of a page whose outer edge is left aside on each side: a running header or a page number that
-     * stands further out than the text does not move the margin (5th and 95th percentile of the edges).
+     * stands further out than the text does not move the margin (5th and 95th percentile of the edges). Set by the plan of
+     * step 9Bc, not measured yet: its task 9Bc.theta does.
      */
     private const SHARE_OF_OUTERMOST_EDGES_LEFT_ASIDE = 0.05;
 

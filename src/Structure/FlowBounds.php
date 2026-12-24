@@ -7,7 +7,8 @@ namespace PdfReader\Structure;
 use PdfReader\Layout\LayoutLine;
 
 /**
- * Where an item of the flow lies on its page, in pdftohtml pixels: a line, or a block made of lines (a table).
+ * Where an item of the flow lies on its page, in pdftohtml pixels: a line, or a block made of lines (a table, a heading, a
+ * table of contents) or a graphic.
  */
 final readonly class FlowBounds
 {
