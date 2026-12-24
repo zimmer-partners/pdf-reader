@@ -48,6 +48,7 @@ final class MarginNotePlacing
      */
     public static function insert(array $itemsByPosition, array $notesBefore, array $notesAfter = []): array
     {
+        // The union of the keys: a note may stand at a position without an item, taken out or after the last one.
         $positions = array_keys($itemsByPosition + $notesBefore + $notesAfter);
         sort($positions);
 

@@ -16,7 +16,8 @@ final readonly class ReadablePage
 {
     /**
      * @param PageFragments     $page                the fragments that are read
-     * @param list<RotatedWord> $rotatedWords        the words of the rotated lines that are left out, in pixels of the sheet
+     * @param list<RotatedWord> $rotatedWords        the words of the rotated lines that are no part of the page, in pixels of
+     *                                               the sheet; on an upright page they are handed on to the structuring
      * @param list<RemovedText> $removedRotatedLines one entry for each of these lines; removedTexts() names them only when
      *                                               the page is not upright
      * @param list<RemovedText> $otherRemovedTexts   the entries of the fragments left out

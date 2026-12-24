@@ -22,7 +22,9 @@ namespace PdfReader\Completeness;
  * letters of a page count as removed rightly when all of them together have exactly the letters of the watermarks removed
  * on that page (without accents; case counts), all of them or none. A watermark whose word pdftotext writes whole on the
  * page (a level one) is accounted for already and takes no part: of each word only as many as the page has more often as
- * a watermark than in pdftotext. So the letters stay lost where the text of the page holds the same word.
+ * a watermark than in pdftotext. So the letters stay lost where the text of the page holds the same word. They also stay
+ * lost where the comparison took some of them already, because it joined a few pieces to a word of the result or matched
+ * one to a spare letter of the document: what is left no longer spells the watermark.
  *
  * The fall of a reason per page is the lost words of the page before less after. A page where it is negative (putting
  * the words back cost that page a word) counts 0; the words this adds to the other pages over the total fall are taken

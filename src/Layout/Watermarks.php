@@ -21,8 +21,8 @@ namespace PdfReader\Layout;
 final class Watermarks
 {
     /**
-     * How many times as large as the body of its page. Watermarks have 4.8 to 7.2, the largest headings of the samples
-     * with watermarks 3.5; the bound lies in the gap between 3.5 and 4.8.
+     * How many times as large as the body of its page. Watermarks have 4.8 to 7.2, the largest headings of the
+     * private samples with watermarks 3.5; the bound lies in the gap between 3.5 and 4.8.
      */
     private const float MIN_SIZE_AGAINST_THE_BODY = 4.0;
 
@@ -37,6 +37,14 @@ final class Watermarks
      * public documents). The palest watermark has 0.84 by its colour and 0.93 by its opacity (invoice).
      */
     private const float MAX_BRIGHTNESS = 0.95;
+
+    /** How much red, green and blue add to the brightness: the weights of the luma (ITU-R BT.601), together 1. */
+    private const float WEIGHT_OF_RED = 0.299;
+    private const float WEIGHT_OF_GREEN = 0.587;
+    private const float WEIGHT_OF_BLUE = 0.114;
+
+    /** The value of a part of a colour at its brightest. */
+    private const int FULL_PART = 255;
 
     /**
      * A large, pale text is a watermark when smaller text lies over it, or when the same text in the same size is such a
@@ -151,7 +159,9 @@ final class Watermarks
             return null;
         }
 
-        return (0.299 * hexdec($parts[1]) + 0.587 * hexdec($parts[2]) + 0.114 * hexdec($parts[3])) / 255;
+        $weightedSum = self::WEIGHT_OF_RED * hexdec($parts[1]) + self::WEIGHT_OF_GREEN * hexdec($parts[2]) + self::WEIGHT_OF_BLUE * hexdec($parts[3]);
+
+        return $weightedSum / self::FULL_PART;
     }
 
     /**

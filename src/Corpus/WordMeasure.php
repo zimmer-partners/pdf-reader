@@ -170,7 +170,9 @@ final class WordMeasure
             return ($this->wordsFile)(WordsJsonFormatter::PATH_LAYOUT, $source, self::untracedStatesOfTheLayoutPath($layout, $layoutReading), $records, false);
         }
 
-        // As DocumentStructurer of the state does; a state from before the end step lists the rotated lines in its reader.
+        // As DocumentStructurer of the state does. The class is missing only in git states before the end step (before task
+        // 9Bc.delta), whose reader lists the rotated lines: no unit test reaches that case, the corpus runs against such a
+        // state prove it.
         $stagesAndEndStep = class_exists(UnreadRotatedText::class) ? [...$stages, new UnreadRotatedText()] : $stages;
         $tracedStates = self::tracedStatesOfTheLayoutPath($layout, $stagesAndEndStep, $layoutReading);
         $words = ($this->wordsFile)(WordsJsonFormatter::PATH_LAYOUT, $source, $tracedStates, $records, true);

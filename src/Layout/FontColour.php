@@ -32,7 +32,8 @@ final class FontColour
             return null;
         }
 
-        $shareOfTheColour = is_numeric($opacity) && $opacity >= 0.0 && $opacity <= 1.0 ? (float) $opacity : 1.0;
+        $isAnOpacity = is_numeric($opacity) && $opacity >= 0.0 && $opacity <= 1.0;
+        $shareOfTheColour = $isAnOpacity ? (float) $opacity : 1.0;
         $mixWithWhite = static fn(string $part): int => (int) round(self::WHITE - $shareOfTheColour * (self::WHITE - (int) hexdec($part)));
 
         return vsprintf('#%02x%02x%02x', array_map($mixWithWhite, array_slice($parts, 1)));

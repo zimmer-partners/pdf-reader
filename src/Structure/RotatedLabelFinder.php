@@ -56,6 +56,8 @@ final readonly class RotatedLabelFinder
     }
 
     /**
+     * A turned line runs up or down the page, so its extent across is the thickness of the line: its letter height.
+     *
      * @param non-empty-list<RotatedWord> $words of one line
      */
     private static function buildLine(int $pageIndex, array $words): RotatedLabel

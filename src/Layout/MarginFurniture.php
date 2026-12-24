@@ -125,8 +125,9 @@ final readonly class MarginFurniture
             ? self::PAGES_OF_A_DOCUMENT_WITH_FURNITURE_ON_EVERY_PAGE
             : self::MIN_PAGES_OF_REPEATED_FURNITURE;
         $repeatedFragments = array_filter($fragmentsByTextAndPlace, static fn(array $fragmentOfPage): bool => count($fragmentOfPage) >= $minPages);
+        $fragmentsOfEachFurniture = array_values(array_map(array_values(...), $repeatedFragments));
 
-        return array_merge(...array_values(array_map(array_values(...), $repeatedFragments)));
+        return array_merge(...$fragmentsOfEachFurniture);
     }
 
     /**
@@ -168,7 +169,9 @@ final readonly class MarginFurniture
             $previousPageIndex = $pageIndex;
         }
 
-        return array_replace([], ...array_filter($runs, static fn(array $run): bool => count($run) >= self::MIN_PAGES_OF_A_RUN_OF_NUMBERS));
+        $longRuns = array_filter($runs, static fn(array $run): bool => count($run) >= self::MIN_PAGES_OF_A_RUN_OF_NUMBERS);
+
+        return array_replace([], ...$longRuns);
     }
 
     /**

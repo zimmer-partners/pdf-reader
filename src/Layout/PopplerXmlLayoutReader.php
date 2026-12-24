@@ -550,9 +550,8 @@ final class PopplerXmlLayoutReader
                 continue;
             }
 
-            $reason = $drawnPage->isWatermark($index)
-                ? RemovalReason::Watermark
-                : $narrowText->findReasonForLeavingOut($index) ?? $this->findReasonForLeavingOut($fragment, $page);
+            $reasonOfOtherText = $narrowText->findReasonForLeavingOut($index) ?? $this->findReasonForLeavingOut($fragment, $page);
+            $reason = $drawnPage->isWatermark($index) ? RemovalReason::Watermark : $reasonOfOtherText;
             $layerBelow = $reason === null ? $this->findLayerBelow($fragment, $fragments, $indexesByText[$fragment->text] ?? []) : null;
 
             if ($layerBelow !== null) {

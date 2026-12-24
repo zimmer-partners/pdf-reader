@@ -25,7 +25,8 @@ use PdfReader\Completeness\WordBag;
  * misses is `lost` (and the lost words by page), but for the letters of a slanted watermark, which are `onPurpose`, too
  * (WordAccount); a step counts them as lost. A stage that drops text without an entry loses it, whatever its name.
  * For a listed state whose stages could not be traced only the reader's entries are known, so what the stages remove
- * counts as lost.
+ * counts as lost, and so do the rotated lines that the reader hands on to the stages and that none reads: they are lost
+ * without a reason there.
  *
  * A listed document also names `lossWithReasonByPage` (page, then reason, then the words lost with that reason on the
  * page; the pages of a reason add up to its count in `lossWithReason`) and `removedTextsByPage` (page, then every listed
