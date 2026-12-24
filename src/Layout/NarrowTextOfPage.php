@@ -9,7 +9,7 @@ use PdfReader\Completeness\RemovalReason;
 /**
  * What becomes of the fragments of a page that are far too narrow for their letters (TextFragment::isFarTooNarrow()).
  * The word boxes of pdftotext tell rotated text, which the page then knows word by word, from upright text. Without them
- * every such fragment counts as rotated.
+ * every such fragment counts as rotated, unless it is furniture of the margin (withMarginFurniture()).
  *
  * @internal Helper of the layout reader, not part of the public API.
  */
@@ -72,20 +72,33 @@ final readonly class NarrowTextOfPage
     }
 
     /**
-     * The same page with the furniture of its margin left out: the fragments get their reason and are no pieces of rotated
-     * lines any more. A line made of furniture alone leaves the rotated words, one with another piece stays whole.
+     * The same page with the furniture of its margin left out. The rules of the furniture decide from the fragments of
+     * pdftohtml alone, so furniture wins over every verdict of the word boxes, also over "upright". The one exception is a
+     * piece of a rotated line that stays because another piece of it is no furniture: its text is in the rotated words, so
+     * it stays a piece and gets no reason. A line made of furniture alone leaves the rotated words.
      *
      * @param array<int, RemovalReason> $reasonsByFragmentIndex why a fragment is furniture, by its index on the page
      */
     public function withMarginFurniture(array $reasonsByFragmentIndex): self
     {
-        $lineIndexesOfOtherPieces = array_diff_key($this->lineIndexesOfPieces, $reasonsByFragmentIndex);
-        $linesWithFurniture = array_merge(...array_intersect_key($this->lineIndexesOfPieces, $reasonsByFragmentIndex));
-        $linesOfFurniture = array_diff($linesWithFurniture, array_merge(...$lineIndexesOfOtherPieces));
+        $reasonsLeft = $reasonsByFragmentIndex;
+
+        // A fragment that stays keeps all the lines joined in it, and with them their other pieces.
+        do {
+            $reasons = $reasonsLeft;
+            $stayingLines = array_merge(...array_diff_key($this->lineIndexesOfPieces, $reasons));
+            $reasonsLeft = array_filter(
+                $reasons,
+                fn(int $index): bool => array_intersect($this->lineIndexesOfPieces[$index] ?? [], $stayingLines) === [],
+                ARRAY_FILTER_USE_KEY,
+            );
+        } while (count($reasonsLeft) < count($reasons));
+
+        $linesOfFurniture = array_merge(...array_intersect_key($this->lineIndexesOfPieces, $reasons));
 
         return new self(
-            array_replace($this->reasonsForLeavingOut, $reasonsByFragmentIndex),
-            $lineIndexesOfOtherPieces,
+            array_replace($this->reasonsForLeavingOut, $reasons),
+            array_diff_key($this->lineIndexesOfPieces, $reasons),
             array_values(array_filter($this->rotatedWords, static fn(RotatedWord $word): bool => !in_array($word->lineIndex, $linesOfFurniture, true))),
         );
     }

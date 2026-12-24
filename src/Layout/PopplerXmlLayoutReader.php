@@ -83,8 +83,9 @@ final class PopplerXmlLayoutReader
     public function read(string $xml, ?\Closure $readRules = null, ?\Closure $readWordBoxes = null): PdfLayout
     {
         [$drawnPages, $outline] = $this->readDocument($xml);
-        $furniture = MarginFurniture::find(array_map(static fn(DrawnPage $drawnPage): PageFragments => $drawnPage->page, $drawnPages));
-        $wordBoxes = $this->readWordBoxesOf($drawnPages, $furniture, $readWordBoxes);
+        $sheetPages = array_map(static fn(DrawnPage $drawnPage): PageFragments => $drawnPage->page, $drawnPages);
+        $furniture = MarginFurniture::find($sheetPages);
+        $wordBoxes = $this->readWordBoxesOf($sheetPages, $furniture, $readWordBoxes);
         [$narrowTexts, $matchingShortfalls] = $this->findNarrowTexts($drawnPages, $wordBoxes->boxesByPageIndex);
         $wordBoxShortfalls = $wordBoxes->shortfallsByPageIndex + $matchingShortfalls;
         $sheets = $this->selectReadableFragments($drawnPages, $narrowTexts);
@@ -96,7 +97,7 @@ final class PopplerXmlLayoutReader
         $pageTurns = array_filter(array_map(static fn(ReadablePage $page): ?PageTurn => $page->turn, $readablePages));
         $pagesNotTurned = array_filter(array_map(static fn(ReadablePage $page): ?string => $page->reasonNotTurned, $readablePages));
         // The analyses below need the memory.
-        unset($drawnPages, $furniture, $wordBoxes, $narrowTexts, $sheets, $pagesWithFurniture, $readablePages);
+        unset($drawnPages, $sheetPages, $furniture, $wordBoxes, $narrowTexts, $sheets, $pagesWithFurniture, $readablePages);
         $regionsOfPages = new ColumnAnalysis($this->conventions)->analyse($fragmentPages);
         $shortfall = null;
         $rulesOfPages = [];
@@ -381,18 +382,18 @@ final class PopplerXmlLayoutReader
     }
 
     /**
-     * @param list<DrawnPage>                                   $drawnPages
+     * @param list<PageFragments>                               $pages         all pages with all their fragments
      * @param (\Closure(non-empty-list<int>): WordBoxScan)|null $readWordBoxes
      *
      * @return WordBoxScan the answer for the asked pages only: a recorded one can hold more
      */
-    private function readWordBoxesOf(array $drawnPages, MarginFurniture $furniture, ?\Closure $readWordBoxes): WordBoxScan
+    private function readWordBoxesOf(array $pages, MarginFurniture $furniture, ?\Closure $readWordBoxes): WordBoxScan
     {
         if ($readWordBoxes === null) {
             return new WordBoxScan([], []);
         }
 
-        $pageIndexes = RotatedTextPages::find(array_map(static fn(DrawnPage $drawnPage): PageFragments => $drawnPage->page, $drawnPages), $furniture);
+        $pageIndexes = RotatedTextPages::find($pages, $furniture);
 
         if ($pageIndexes === []) {
             return new WordBoxScan([], []);

@@ -332,7 +332,8 @@ final class PopplerXmlLayoutReaderRotatedTextTest extends TestCase
         );
 
         self::assertSame([[0]], $askedPages);
-        self::assertEqualsCanonicalizing([new RemovedText(1, 'Strasse', RemovalReason::Rotated), ...$this->tabsAsMarginFurniture()], $layout->removedTexts);
+        [$tabOnTheFirstPage, $tabOnTheSecondPage, $tabOnTheThirdPage] = $this->tabsAsMarginFurniture();
+        self::assertEquals([$tabOnTheFirstPage, new RemovedText(1, 'Strasse', RemovalReason::Rotated), $tabOnTheSecondPage, $tabOnTheThirdPage], $layout->removedTexts);
         self::assertSame([], $layout->rotatedWords);
         self::assertSame([0 => $shortfall], $layout->wordBoxShortfalls);
     }
@@ -355,6 +356,53 @@ final class PopplerXmlLayoutReaderRotatedTextTest extends TestCase
         $layout = $this->reader->read($this->xml($pages), null, $this->answer([0 => new PageWordBoxes([$line])]));
 
         self::assertSame(['BKB', 'Anhang'], array_map(static fn(RotatedWord $word): string => $word->text, $layout->rotatedWords[0]));
+        self::assertEquals(
+            [new RemovedText(1, 'BKB Anhang', RemovalReason::Rotated), new RemovedText(2, 'BKB', RemovalReason::MarginFurniture), new RemovedText(3, 'BKB', RemovalReason::MarginFurniture)],
+            $layout->removedTexts,
+        );
+    }
+
+    public function testKeepsEveryRotatedLineThatFurnitureJoinsWithAStayingOne(): void
+    {
+        // Furniture: one fragment that holds the starts of both lines, and the end of the second line. The bold end of
+        // the first line, on the first page only, is none.
+        $firstLine = new BoxedLine(47.1, 640.0, 63.7, 750.0, [new BoxedWord('First', 47.1, 706.0, 63.7, 750.0), new BoxedWord('header', 47.1, 640.0, 63.7, 700.0)]);
+        $secondLine = new BoxedLine(62.1, 650.0, 78.7, 750.0, [new BoxedWord('second', 62.1, 690.0, 78.7, 750.0), new BoxedWord('line', 62.1, 650.0, 78.7, 684.0)]);
+        $furniture = '<text top="737" left="60" width="15" height="17" font="0">First second</text><text top="670" left="75" width="0" height="17" font="0">line</text>';
+        $pages = [self::SENTENCE . $furniture . '<text top="686" left="60" width="0" height="17" font="0"><b>header</b></text>', self::SENTENCE . $furniture, self::SENTENCE . $furniture];
+        $layout = $this->reader->read($this->xml($pages), null, $this->answer([0 => new PageWordBoxes([$firstLine, $secondLine])]));
+
+        self::assertSame(['First', 'header', 'second', 'line'], array_map(static fn(RotatedWord $word): string => $word->text, $layout->rotatedWords[0]));
+        self::assertEquals(
+            [
+                new RemovedText(1, 'First header', RemovalReason::Rotated),
+                new RemovedText(1, 'second line', RemovalReason::Rotated),
+                new RemovedText(2, 'First second', RemovalReason::MarginFurniture),
+                new RemovedText(2, 'line', RemovalReason::MarginFurniture),
+                new RemovedText(3, 'First second', RemovalReason::MarginFurniture),
+                new RemovedText(3, 'line', RemovalReason::MarginFurniture),
+            ],
+            $layout->removedTexts,
+        );
+    }
+
+    public function testFurnitureWinsOverTheWordBoxesThatTakeItForUprightText(): void
+    {
+        $number = '<text top="300" left="60" width="0" height="12" font="0">6</text>';
+        $textThatNeedsTheBoxes = '<text top="600" left="400" width="0" height="12" font="0">Gasse</text>';
+        $boxes = new PageWordBoxes([$this->lineOfOneWord('a6b', 52.0, 300.0, 70.0, 312.0)]);
+        $layout = $this->reader->read($this->xml([self::SENTENCE . $number . $textThatNeedsTheBoxes, self::SENTENCE . $number, self::SENTENCE . $number]), null, $this->answer([0 => $boxes]));
+
+        self::assertSame(['Ein gewöhnlicher Satz.'], $this->textsOf($layout));
+        self::assertEquals(
+            [
+                new RemovedText(1, '6', RemovalReason::MarginFurniture),
+                new RemovedText(1, 'Gasse', RemovalReason::Rotated),
+                new RemovedText(2, '6', RemovalReason::MarginFurniture),
+                new RemovedText(3, '6', RemovalReason::MarginFurniture),
+            ],
+            $layout->removedTexts,
+        );
     }
 
     /**

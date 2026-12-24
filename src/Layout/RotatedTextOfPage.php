@@ -13,12 +13,12 @@ namespace PdfReader\Layout;
 final readonly class RotatedTextOfPage
 {
     /**
-     * @param list<RotatedWord> $words                    line by line in reading order
-     * @param list<int>         $uprightFragmentIndexes  upright characters that the PDF gives no width
-     * @param list<int>         $outsideFragmentIndexes  text that starts outside the page
-     * @param list<int>         $unplacedFragmentIndexes text on the page that belongs to no word of pdftotext: neither to a rotated line nor to an upright word
-     * @param list<int>         $squeezedFragmentIndexes text that stands on an upright word, squeezed into a width far too small for it (the name of a glyph)
-     * @param array<int, list<int>> $lineIndexesOfFragments the `lineIndex` of each rotated line that a fragment is a piece of, by the index of the fragment
+     * @param list<RotatedWord>     $words                   line by line in reading order
+     * @param list<int>             $uprightFragmentIndexes  upright characters that the PDF gives no width
+     * @param list<int>             $outsideFragmentIndexes  text that starts outside the page
+     * @param list<int>             $unplacedFragmentIndexes text on the page that belongs to no word of pdftotext: neither to a rotated line nor to an upright word
+     * @param list<int>             $squeezedFragmentIndexes text that stands on an upright word, squeezed into a width far too small for it (the name of a glyph)
+     * @param array<int, list<int>> $lineIndexesOfFragments  the `lineIndex` of each rotated line that a fragment is a piece of, by the index of the fragment
      */
     public function __construct(
         public array $words,
