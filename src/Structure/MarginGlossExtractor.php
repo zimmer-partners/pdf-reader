@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace PdfReader\Structure;
 
-use PdfReader\Document\TextBlock;
-
 /**
  * Takes the glosses out of the text: short notes in the margin beside the body text, on its right or, in bound reports, on
  * its left. MarginGlossFinder says what a gloss is; the stage cuts the gloss runs off their lines, joins the lines of one
- * gloss and puts it, as a custom block of the kind TextBlock::MARGIN_NOTE, before the paragraph it stands beside.
+ * gloss and puts it, as a margin note (MarginNotePlacing), before the paragraph it stands beside.
  *
  * The block goes before the first line of the paragraph the gloss begins beside, over a page break too (the note then takes
  * the page of that line, so the order of the pages holds). Where that paragraph starts is decided by ParagraphStarts, the
@@ -51,18 +49,7 @@ final class MarginGlossExtractor implements OrderedStage
         [$kept, $starts] = $this->measureParagraphStarts($draft, $glosses);
         $notesBefore = $this->placeNotes($draft->items, $glosses, $starts);
 
-        $items = [];
-        foreach ($draft->items as $position => $item) {
-            foreach ($notesBefore[$position] ?? [] as $note) {
-                $items[] = $note;
-            }
-
-            if (isset($kept[$position])) {
-                $items[] = $kept[$position];
-            }
-        }
-
-        return $draft->withItems($items);
+        return $draft->withItems(MarginNotePlacing::insert($kept, $notesBefore));
     }
 
     /**
@@ -120,25 +107,10 @@ final class MarginGlossExtractor implements OrderedStage
         $notesBefore = [];
 
         foreach ($glosses as $gloss) {
-            $start = $this->findParagraphStart($gloss->firstPosition, $starts);
-            $atStart = $items[$start];
-            $notesBefore[$start][] = FlowItem::ofBlock(TextBlock::custom(TextBlock::MARGIN_NOTE, $gloss->text), $atStart->pageIndex, $atStart->pageHeight, null, $atStart->printedPage);
+            $start = MarginNotePlacing::findParagraphStart($gloss->firstPosition, $starts);
+            $notesBefore[$start][] = MarginNotePlacing::noteAt($items[$start], $gloss->text);
         }
 
         return $notesBefore;
-    }
-
-    /**
-     * @param array<int, true> $starts
-     */
-    private function findParagraphStart(int $firstPosition, array $starts): int
-    {
-        for ($position = $firstPosition; $position >= 0; --$position) {
-            if (isset($starts[$position])) {
-                return $position;
-            }
-        }
-
-        return $firstPosition;
     }
 }
