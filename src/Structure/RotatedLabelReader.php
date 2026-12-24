@@ -27,11 +27,12 @@ final class RotatedLabelReader implements OrderedStage
 {
     /**
      * An item that begins this little below the upper edge of a label still stands at its height: a turned word and the line
-     * beside it rarely share their upper edge. Measured on the 38 labels read in the corpora (task 9Bc.theta): from 0.2 letter
+     * beside it rarely share their upper edge. Measured on the 39 labels read in the corpora (task 9Bc.theta): from 0.2 letter
      * heights on the two axis titles of arxiv-resnet p8 go to their own axis, from 0.9 on the turned heads of
-     * de-kindergeld-form p1 to their table head; from 2.1 on two labels go to a wrong place.
+     * de-kindergeld-form p1 to their table head; from 2.1 on two labels go to a wrong place. The bound lies in the middle of
+     * the gap between 0.9 and 2.0.
      */
-    private const MAX_START_BELOW_THE_UPPER_EDGE_IN_LETTER_HEIGHTS = 1.0;
+    private const MAX_START_BELOW_THE_UPPER_EDGE_IN_LETTER_HEIGHTS = 1.5;
 
     private readonly RotatedLabelJudge $judge;
 

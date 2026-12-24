@@ -127,27 +127,32 @@ final class RotatedLabelReaderTest extends TestCase
     }
 
     /**
-     * The label has letters 10 high and begins at 300, at the height of the line of the right column. The line beside it
-     * starts a paragraph of its own.
+     * The label begins at 300, at the height of the line of the right column. The line beside it starts a paragraph of its
+     * own.
      *
      * @param list<string> $expected
      */
     #[DataProvider('provideTopsOfTheLineBeside')]
-    public function testAnItemThatBeginsRightBelowTheUpperEdgeOfTheLabelStandsAtItsHeight(float $topOfTheLineBeside, array $expected): void
+    public function testAnItemThatBeginsRightBelowTheUpperEdgeOfTheLabelStandsAtItsHeight(float $letterHeight, float $topOfTheLineBeside, array $expected): void
     {
         $items = [self::line('Rechts.', 295.0, 410.0, 694.0), self::line('– Achse', $topOfTheLineBeside, 94.0, 380.0)];
 
-        self::assertSame($expected, self::describe(self::read($items, [[self::word('Anteil', top: 300.0)]])));
+        self::assertSame($expected, self::describe(self::read($items, [[self::word('Anteil', top: 300.0, letterHeight: $letterHeight)]])));
     }
 
     /**
-     * @return iterable<string, array{float, list<string>}>
+     * @return iterable<string, array{float, float, list<string>}> the letter height of the label, the top of the line beside it and the flow
      */
     public static function provideTopsOfTheLineBeside(): iterable
     {
-        yield 'one pixel below' => [301.0, ['Rechts.', 'note 1: Anteil', '– Achse']];
-        yield 'one letter height below' => [310.0, ['Rechts.', 'note 1: Anteil', '– Achse']];
-        yield 'further below' => [311.0, ['note 1: Anteil', 'Rechts.', '– Achse']];
+        $atItsHeight = ['Rechts.', 'note 1: Anteil', '– Achse'];
+        $tooFarBelow = ['note 1: Anteil', 'Rechts.', '– Achse'];
+
+        yield 'one pixel below' => [10.0, 301.0, $atItsHeight];
+        yield 'one and a half letter heights below' => [10.0, 315.0, $atItsHeight];
+        yield 'further below' => [10.0, 316.0, $tooFarBelow];
+        yield 'one and a half letter heights below a label in small letters' => [6.0, 309.0, $atItsHeight];
+        yield 'further below a label in small letters' => [6.0, 310.0, $tooFarBelow];
     }
 
     public function testTheItemsOfOtherPagesAreNoPlaceForANote(): void
@@ -343,8 +348,8 @@ final class RotatedLabelReaderTest extends TestCase
         }, $draft->items);
     }
 
-    private static function word(string $text, int $lineIndex = 0, float $left = 40.0, float $top = 250.0, float $bottom = 350.0): RotatedWord
+    private static function word(string $text, int $lineIndex = 0, float $left = 40.0, float $top = 250.0, float $bottom = 350.0, float $letterHeight = 10.0): RotatedWord
     {
-        return new RotatedWord($text, $left, $top, $left + 10.0, $bottom, TextDirection::QuarterTurnLeft, $lineIndex, null);
+        return new RotatedWord($text, $left, $top, $left + $letterHeight, $bottom, TextDirection::QuarterTurnLeft, $lineIndex, null);
     }
 }
