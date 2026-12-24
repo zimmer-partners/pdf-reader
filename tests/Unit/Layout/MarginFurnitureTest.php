@@ -170,6 +170,24 @@ final class MarginFurnitureTest extends TestCase
         ]);
     }
 
+    public function testCountsATextThatOnlyStartsWithTheNumberForNoPageOfARun(): void
+    {
+        self::assertFurniture([[], [], []], [
+            self::page(self::fragment('5', left: 14.0)),
+            self::page(self::fragment('6a', left: 14.0)),
+            self::page(self::fragment('7', left: 14.0)),
+        ]);
+    }
+
+    public function testNamesNoTextThatOnlyStartsWithTheNumberBesideARun(): void
+    {
+        self::assertFurniture([[0], [0], [0]], [
+            self::page(self::fragment('5', left: 14.0)),
+            self::page(self::fragment('6', left: 14.0), self::fragment('6a', left: 850.0)),
+            self::page(self::fragment('7', left: 14.0)),
+        ]);
+    }
+
     public function testKeepsANumberThatIsATabAsMarginFurniture(): void
     {
         $tab = self::fragment('6', left: 884.0);

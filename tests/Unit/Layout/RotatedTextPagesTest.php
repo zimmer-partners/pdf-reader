@@ -118,6 +118,12 @@ final class RotatedTextPagesTest extends TestCase
         self::assertSame([0, 1], RotatedTextPages::find([self::page($marginText), self::page($marginText), self::page()]));
     }
 
+    #[DataProvider('provideFurnitureOfTheMargin')]
+    public function testNamesNoPageForFurnitureOnBothPagesOfADocumentOfTwo(TextFragment $furniture): void
+    {
+        self::assertSame([], RotatedTextPages::find([self::page($furniture), self::page($furniture)]));
+    }
+
     public function testCountsAMarginTextDrawnTwiceOnAPageOnce(): void
     {
         $tab = self::fragment('BKB', left: 850.0);
