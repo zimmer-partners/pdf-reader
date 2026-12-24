@@ -26,6 +26,7 @@ use PdfReader\Layout\RotatedWord;
 use PdfReader\Layout\RuledLine;
 use PdfReader\Layout\RulesShortfall;
 use PdfReader\Layout\SheetTurner;
+use PdfReader\Layout\SidewaysPageTurner;
 use PdfReader\Layout\TextDirection;
 use PdfReader\Layout\TextFragment;
 use PdfReader\Layout\TurnedPage;
@@ -371,6 +372,40 @@ final class PopplerXmlLayoutReaderSidewaysTest extends TestCase
         yield 'in putting the upright text in' => [self::turnerThatAnswers(new TurnedPage($page([]), $turn, [], $noFragments)), 'unexpected TypeError'];
     }
 
+    /**
+     * The three ways a rotated line can stay out of a document: a label beside upright text, which no stage reads here, a
+     * line of the other direction on a turned page, and every line of a sheet that could not be turned.
+     */
+    public function testEveryRotatedLineThatNoStageReadsIsListedOnce(): void
+    {
+        $pageWithALabel = new MadeUpSidewaysSheet(
+            TextDirection::QuarterTurnLeft,
+            [self::cell('Alpha Beta', 100.0, 220.0, 42.0)],
+            uprightTexts: [self::cell('Epsilon zeta eta theta iota', 300.0, 500.0, 200.0)],
+        );
+        $sheet = self::sidewaysSheet(TextDirection::QuarterTurnLeft);
+        $lineOfTheOtherWay = new MadeUpSidewaysSheet(TextDirection::QuarterTurnRight, [self::cell('Sigma tau', 600.0, 660.0, 100.0)]);
+        $sheetWithALineOfTheOtherWay = self::withFragments($sheet->drawnPage(), $lineOfTheOtherWay->drawnPage()->page->fragments);
+        $boxesWithALineOfTheOtherWay = new PageWordBoxes([...$sheet->wordBoxes()->lines, ...$lineOfTheOtherWay->wordBoxes()->lines]);
+        $layout = $this->read(
+            [$pageWithALabel->drawnPage(), $sheetWithALineOfTheOtherWay, $sheet->drawnPage()],
+            [$pageWithALabel->wordBoxes(), $boxesWithALineOfTheOtherWay, $sheet->wordBoxes()],
+            turner: self::turnerThatThrowsWithoutTheWord('Sigma'),
+        );
+
+        $result = new DocumentStructurer([])->structureWithRemovedTexts($layout);
+
+        self::assertSame([[1], [2]], [array_keys($layout->pageTurns), array_keys($layout->pagesNotTurned)]);
+        self::assertEquals(
+            [
+                new RemovedText(2, 'Sigma tau', RemovalReason::Rotated),
+                ...array_map(static fn(string $text): RemovedText => new RemovedText(3, $text, RemovalReason::Rotated), array_merge(...self::ROWS_OF_THE_PAGE)),
+                new RemovedText(1, 'Alpha Beta', RemovalReason::Rotated),
+            ],
+            $result->removedTexts,
+        );
+    }
+
     public function testARunningHeaderOfSidewaysSheetsIsTurnedWithTheirText(): void
     {
         $sheet = self::sheetWithARunningHeader();
@@ -453,6 +488,27 @@ final class PopplerXmlLayoutReaderSidewaysTest extends TestCase
             public function turn(DrawnPage $sheet, array $readableUprightFragments, array $rotatedWords): ?TurnedPage
             {
                 throw new \RuntimeException('made-up fault');
+            }
+        };
+    }
+
+    /**
+     * Turns as the reader does, but fails for a sideways sheet that lacks the word.
+     */
+    private static function turnerThatThrowsWithoutTheWord(string $word): SheetTurner
+    {
+        return new readonly class ($word) implements SheetTurner {
+            public function __construct(private string $word) {}
+
+            public function turn(DrawnPage $sheet, array $readableUprightFragments, array $rotatedWords): ?TurnedPage
+            {
+                $turnedPage = new SidewaysPageTurner()->turn($sheet, $readableUprightFragments, $rotatedWords);
+
+                if ($turnedPage !== null && !in_array($this->word, array_column($rotatedWords, 'text'), true)) {
+                    throw new \RuntimeException('made-up fault');
+                }
+
+                return $turnedPage;
             }
         };
     }

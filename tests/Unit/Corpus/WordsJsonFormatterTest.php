@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Corpus;
 
+use PdfReader\Completeness\RemovalReason;
 use PdfReader\Completeness\WordBag;
 use PdfReader\Corpus\WordsJsonFormatter;
 use PHPUnit\Framework\TestCase;
@@ -278,7 +279,7 @@ final class WordsJsonFormatterTest extends TestCase
 
         $data = $this->decode(WordsJsonFormatter::json('layout', $source, [
             ['name' => 'reading', 'words' => $reading, 'removed' => [
-                self::entry(1, 'ENTWURF', 'watermark', false),
+                self::entry(1, 'ENTWURF', RemovalReason::Watermark->value, false),
                 self::entry(2, 'KOPIE', 'margin-furniture', false),
             ]],
             ['name' => 'end', 'words' => $reading],

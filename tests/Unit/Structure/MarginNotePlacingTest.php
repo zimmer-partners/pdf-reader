@@ -23,6 +23,11 @@ final class MarginNotePlacingTest extends TestCase
         self::assertSame(3, MarginNotePlacing::findParagraphStart(3, [0 => true, 3 => true]));
     }
 
+    public function testFindsTheParagraphThatStartsAtTheFirstPosition(): void
+    {
+        self::assertSame(0, MarginNotePlacing::findParagraphStart(2, [0 => true, 3 => true]));
+    }
+
     public function testKeepsThePositionWhenNoParagraphStartsAtOrBeforeIt(): void
     {
         self::assertSame(2, MarginNotePlacing::findParagraphStart(2, [4 => true]));

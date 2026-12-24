@@ -57,6 +57,7 @@ final class WatermarksTest extends TestCase
         yield 'nearly white (brightness 0.96)' => [self::word('#f5f5f5')];
         yield 'of a strong blue, whose brightness is 0.11' => [self::word('#0000ff')];
         yield 'only 2.5 times as large as the body' => [self::word(fontSize: 30.0)];
+        yield '3.5 times as large as the body, as the largest measured heading' => [self::word(fontSize: 42.0)];
         yield 'without a colour' => [self::word(null)];
         yield 'with a colour in another notation' => [self::word('d5d5d5')];
         yield 'without a width' => [[self::fragment('ENTWURF', 200.0, 400.0, 200.0, height: 70.0, fontSize: 60.0), self::PALE]];
@@ -70,6 +71,11 @@ final class WatermarksTest extends TestCase
     public function testLeavesALargeTextWithoutTheSignsWhereItStands(array $largeText): void
     {
         self::assertWatermarks([[]], [self::page($largeText, self::bodyLine(430.0), self::bodyLine(600.0))]);
+    }
+
+    public function testFindsAWordOf4Point8TimesTheBodyAsTheSmallestMeasuredWatermark(): void
+    {
+        self::assertWatermarks([[0]], [self::page(self::word(fontSize: 57.6), self::bodyLine(430.0), self::bodyLine(600.0))]);
     }
 
     /**

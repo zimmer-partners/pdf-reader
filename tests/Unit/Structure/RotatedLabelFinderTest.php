@@ -116,6 +116,32 @@ final class RotatedLabelFinderTest extends TestCase
     }
 
     /**
+     * @param non-empty-list<float> $heightsOfLines
+     */
+    #[DataProvider('provideLetterHeightsOfTheLines')]
+    public function testTheLetterHeightOfALabelIsTheMedianOfItsLines(array $heightsOfLines, float $expectedHeight): void
+    {
+        $words = [];
+        $left = 40.0;
+
+        foreach ($heightsOfLines as $lineIndex => $height) {
+            $words[] = self::word('line', $lineIndex, left: $left, right: $left + $height);
+            $left += $height + 2.0;
+        }
+
+        self::assertSame([$expectedHeight], array_column(self::find($words), 'letterHeight'));
+    }
+
+    /**
+     * @return iterable<string, array{non-empty-list<float>, float}>
+     */
+    public static function provideLetterHeightsOfTheLines(): iterable
+    {
+        yield 'the middle one of three' => [[10.0, 12.0, 16.0], 12.0];
+        yield 'the mean of two' => [[10.0, 12.0], 11.0];
+    }
+
+    /**
      * @param list<int> $order
      */
     #[DataProvider('provideOrdersOfThreeLines')]

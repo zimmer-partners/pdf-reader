@@ -345,6 +345,20 @@ final class PopplerXmlLayoutReaderRotatedTextTest extends TestCase
         );
     }
 
+    public function testARunOfTurnedPageNumbersStaysOutOfTheRotatedWordsOfAPageWithWordBoxes(): void
+    {
+        $contentsOfPages = array_map(static fn(int $number): string => self::SENTENCE . "<text top=\"700\" left=\"860\" width=\"0\" height=\"12\" font=\"0\">$number</text>", [5, 6, 7]);
+        $contentsOfPages[0] .= self::LABEL;
+        $boxes = new PageWordBoxes([$this->lineOfOneWord('5', 850.0, 703.0, 862.0, 709.6), ...$this->boxesOfTheLabel()->lines]);
+        $layout = $this->reader->read($this->xml($contentsOfPages), null, $this->answer([0 => $boxes]));
+
+        self::assertSame([['Strasse']], array_map(RotatedWord::textsOfLines(...), $layout->rotatedWords));
+        self::assertEquals(
+            [new RemovedText(1, '5', RemovalReason::PageNumber), new RemovedText(2, '6', RemovalReason::PageNumber), new RemovedText(3, '7', RemovalReason::PageNumber)],
+            $layout->removedTexts,
+        );
+    }
+
     public function testKeepsARotatedLineOfWhichOnlyAPieceIsFurniture(): void
     {
         // The tab "BKB" goes on with a bold piece, which is no furniture, on the first page.
