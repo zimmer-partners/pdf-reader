@@ -162,6 +162,33 @@ final class RotatedLabelGuardsTest extends TestCase
         self::assertSame([RotatedLabelVerdict::Read], self::verdicts([self::word('Foto: Keystone')], [self::region(left: 320.0, rasterOnly: true)]));
     }
 
+    /**
+     * @param list<VectorRegion> $graphics
+     */
+    #[DataProvider('provideGraphicsBesideAPhotoCredit')]
+    public function testALabelIsTheCreditOfARasterImageThatStandsNearerThanTheVectorGraphic(array $graphics, RotatedLabelVerdict $expected): void
+    {
+        self::assertSame([$expected], self::verdicts([self::word('Foto: Keystone')], $graphics));
+    }
+
+    /**
+     * The label stands from 300 to 310; every vector graphic is near enough to take it.
+     *
+     * @return iterable<string, array{list<VectorRegion>, RotatedLabelVerdict}>
+     */
+    public static function provideGraphicsBesideAPhotoCredit(): iterable
+    {
+        $tintedColumn = self::region(left: 340.0);
+        $touchingPhoto = self::region(left: 100.0, right: 300.0, rasterOnly: true);
+
+        yield 'the raster image nearer' => [[$tintedColumn, $touchingPhoto], RotatedLabelVerdict::Read];
+        yield 'the vector graphic nearer' => [[$tintedColumn, self::region(left: 100.0, right: 260.0, rasterOnly: true)], RotatedLabelVerdict::BesideAGraphic];
+        yield 'both equally near' => [[$tintedColumn, self::region(left: 100.0, right: 270.0, rasterOnly: true)], RotatedLabelVerdict::BesideAGraphic];
+        yield 'a second vector graphic nearer than the raster image' => [[$tintedColumn, self::region(left: 100.0, right: 290.0, rasterOnly: true), self::region(left: 315.0)], RotatedLabelVerdict::BesideAGraphic];
+        yield 'no raster image' => [[$tintedColumn], RotatedLabelVerdict::BesideAGraphic];
+        yield 'the raster image on another page' => [[$tintedColumn, self::region(left: 100.0, right: 300.0, pageIndex: 1, rasterOnly: true)], RotatedLabelVerdict::BesideAGraphic];
+    }
+
     public function testTheDecorationOfATableIsNoGraphic(): void
     {
         $rows = [new TableRow([new TableCell('Phase'), new TableCell('Termin')]), new TableRow([new TableCell('Planung'), new TableCell('Januar')])];

@@ -81,7 +81,7 @@ final readonly class RotatedLabelJudge
             count($label->textsOfLines) >= self::MIN_LINES_OF_A_STACK,
             array_any($labelsOfThePage, static fn(RotatedLabel $other): bool => $other !== $label && self::standInARow($label, $other)) => RotatedLabelVerdict::InARowOfLabels,
             !self::isInTheMargin($label, $textEdges)
-                && array_any($graphicsOfThePage, static fn(VectorRegion $graphic): bool => self::standsBeside($label, $graphic)) => RotatedLabelVerdict::BesideAGraphic,
+                && self::standsBesideAVectorGraphic($label, $graphicsOfThePage) => RotatedLabelVerdict::BesideAGraphic,
             default => RotatedLabelVerdict::Read,
         };
     }
@@ -98,14 +98,39 @@ final readonly class RotatedLabelJudge
     }
 
     /**
-     * A raster image is a photo or a plan: the label beside it is its credit, which is read.
+     * A raster image is a photo or a plan: the label beside it is its credit, which is read, also when a vector graphic
+     * stands near but further away (newsletter-nhcf p3: the credit touches its photo, a tinted column stands 2.5 letter
+     * heights away).
+     *
+     * @param list<VectorRegion> $graphicsOfThePage
      */
-    private static function standsBeside(RotatedLabel $label, VectorRegion $graphic): bool
+    private static function standsBesideAVectorGraphic(RotatedLabel $label, array $graphicsOfThePage): bool
+    {
+        $distanceToAVectorGraphic = INF;
+        $distanceToARasterImage = INF;
+
+        foreach ($graphicsOfThePage as $graphic) {
+            $distance = self::measureDistance($label, $graphic);
+
+            if ($graphic->rasterOnly) {
+                $distanceToARasterImage = min($distanceToARasterImage, $distance);
+            } else {
+                $distanceToAVectorGraphic = min($distanceToAVectorGraphic, $distance);
+            }
+        }
+
+        return $distanceToAVectorGraphic <= self::MAX_DISTANCE_BESIDE_A_GRAPHIC_IN_LETTER_HEIGHTS * $label->letterHeight
+            && $distanceToAVectorGraphic <= $distanceToARasterImage;
+    }
+
+    /**
+     * From box to box, across the page and along it.
+     */
+    private static function measureDistance(RotatedLabel $label, VectorRegion $graphic): float
     {
         $gapAlongThePage = max(0.0, $graphic->top - $label->bottom, $label->top - $graphic->bottom);
-        $distance = hypot($label->sidewaysGapTo($graphic->left, $graphic->right), $gapAlongThePage);
 
-        return !$graphic->rasterOnly && $distance <= self::MAX_DISTANCE_BESIDE_A_GRAPHIC_IN_LETTER_HEIGHTS * $label->letterHeight;
+        return hypot($label->sidewaysGapTo($graphic->left, $graphic->right), $gapAlongThePage);
     }
 
     /**
