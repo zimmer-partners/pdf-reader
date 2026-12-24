@@ -13,8 +13,8 @@ use PdfReader\Document\TextBlock;
  * Reads the rotated text beside the upright text of a page: a label that belongs to no graphic and to no row of labels
  * (RotatedLabelJudge) becomes a margin note, every other one is listed as lost.
  *
- * A note stands before the item that lies at the height of the upper edge of its label, the horizontally nearest one when
- * there are several; without such an item before the first item of the page below that height, else after the last item of
+ * A note stands before the item that lies at the height of the upper edge of its label or begins right below it, the
+ * horizontally nearest one when there are several; without such an item before the first item of the page below that height, else after the last item of
  * the page. It never stands inside a paragraph (ParagraphStarts, the definition ParagraphBuilder uses): where a place lies
  * in one, the note goes before the paragraph, over a page break too. No upright line changes.
  *
@@ -25,6 +25,14 @@ use PdfReader\Document\TextBlock;
  */
 final class RotatedLabelReader implements OrderedStage
 {
+    /**
+     * An item that begins this little below the upper edge of a label still stands at its height: a turned word and the line
+     * beside it rarely share their upper edge. Measured on the 38 labels read in the corpora (task 9Bc.theta): from 0.2 letter
+     * heights on the two axis titles of arxiv-resnet p8 go to their own axis, from 0.9 on the turned heads of
+     * de-kindergeld-form p1 to their table head; from 2.1 on two labels go to a wrong place.
+     */
+    private const MAX_START_BELOW_THE_UPPER_EDGE_IN_LETTER_HEIGHTS = 1.0;
+
     private readonly RotatedLabelJudge $judge;
 
     public function __construct(LineJoiner $lineJoiner)
@@ -128,6 +136,7 @@ final class RotatedLabelReader implements OrderedStage
         $nearest = null;
         $smallestDistance = INF;
         $firstBelow = null;
+        $lowestTop = $label->top + self::MAX_START_BELOW_THE_UPPER_EDGE_IN_LETTER_HEIGHTS * $label->letterHeight;
 
         foreach ($items as $position => $item) {
             $bounds = $item->pageIndex === $label->pageIndex ? $item->bounds() : null;
@@ -136,7 +145,7 @@ final class RotatedLabelReader implements OrderedStage
                 continue;
             }
 
-            if ($bounds->top > $label->top) {
+            if ($bounds->top > $lowestTop) {
                 $firstBelow ??= $position;
                 continue;
             }

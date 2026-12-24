@@ -31,6 +31,7 @@ use PdfReader\Structure\TableDetector;
 use PdfReader\Structure\TextCellTableDetector;
 use PdfReader\Structure\VectorFigureStage;
 use PdfReader\Tests\Support\LayoutBuilder;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
@@ -123,6 +124,30 @@ final class RotatedLabelReaderTest extends TestCase
 
         self::assertSame(['Spalte links', 'endet hier.', 'note 1: Rand', 'Spalte rechts'], self::describe(self::read($items, [[self::word('Rand', left: 710.0, top: 205.0)]])));
         self::assertSame(['note 1: Rand', 'Spalte links', 'endet hier.', 'Spalte rechts'], self::describe(self::read($items, [[self::word('Rand', left: 40.0, top: 205.0)]])));
+    }
+
+    /**
+     * The label has letters 10 high and begins at 300, at the height of the line of the right column. The line beside it
+     * starts a paragraph of its own.
+     *
+     * @param list<string> $expected
+     */
+    #[DataProvider('provideTopsOfTheLineBeside')]
+    public function testAnItemThatBeginsRightBelowTheUpperEdgeOfTheLabelStandsAtItsHeight(float $topOfTheLineBeside, array $expected): void
+    {
+        $items = [self::line('Rechts.', 295.0, 410.0, 694.0), self::line('– Achse', $topOfTheLineBeside, 94.0, 380.0)];
+
+        self::assertSame($expected, self::describe(self::read($items, [[self::word('Anteil', top: 300.0)]])));
+    }
+
+    /**
+     * @return iterable<string, array{float, list<string>}>
+     */
+    public static function provideTopsOfTheLineBeside(): iterable
+    {
+        yield 'one pixel below' => [301.0, ['Rechts.', 'note 1: Anteil', '– Achse']];
+        yield 'one letter height below' => [310.0, ['Rechts.', 'note 1: Anteil', '– Achse']];
+        yield 'further below' => [311.0, ['note 1: Anteil', 'Rechts.', '– Achse']];
     }
 
     public function testTheItemsOfOtherPagesAreNoPlaceForANote(): void

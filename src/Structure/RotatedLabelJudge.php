@@ -10,8 +10,8 @@ use PdfReader\Layout\VectorRegion;
  * Finds the rotated labels of a draft and says of each whether it is read or why it stays out: what labels a graphic stays
  * out as the upright labels of the graphic do, and so do the values on bars and the turned heads of a table.
  *
- * The bounds are measured on 247 documents (spec of step 9Bc, "Measured", section 3), with all regions of the drawings and
- * not only those that VectorFigureStage takes as graphics.
+ * The bounds are measured on 247 documents (spec of step 9Bc, "Measured", section 3) and were measured again with the
+ * graphics that VectorFigureStage takes (task 9Bc.theta).
  *
  * @internal Helper of RotatedLabelReader, not part of the public API.
  */
@@ -23,19 +23,23 @@ final readonly class RotatedLabelJudge
     /** No label that is to be read has more than two lines (the form hint of w9 p1, the two heads of de-kindergeld-form p1). */
     private const MIN_LINES_OF_A_STACK = 3;
 
-    /** The turned heads of one table stand up to 6 letter heights apart, photo credits that start at one height 32 or more. */
+    /**
+     * The turned heads of one table stand up to 6 letter heights apart, 3.5 from the nearest one; photo credits that start at
+     * one height stand 29.6 or more apart (newsletter-nhcf p6).
+     */
     private const MAX_DISTANCE_IN_A_ROW_IN_LETTER_HEIGHTS = 12.0;
 
     /**
-     * Axis titles and source lines stand 1.6 to 3.5 letter heights beside the region of their chart; the nearest source line
+     * Axis titles and source lines stand 0.9 to 3.1 letter heights beside the graphic of their chart; the nearest source line
      * of a chart that is found only in part stands 7.9 away.
      */
     private const MAX_DISTANCE_BESIDE_A_GRAPHIC_IN_LETTER_HEIGHTS = 5.0;
 
     /**
      * The share of the items of a page whose outer edge is left aside on each side: a running header or a page number that
-     * stands further out than the text does not move the margin (5th and 95th percentile of the edges). Set by the plan of
-     * step 9Bc, not measured yet: its task 9Bc.theta does.
+     * stands further out than the text does not move the margin (5th and 95th percentile of the edges). The verdicts are the
+     * same from 2.5 to 16.6 %: below, one line further left moves the margin of 25.0711.01 pp. 17 and 19 beyond the section
+     * label "Kantonal"; above, two source lines at the charts of bl-afp p28 count as in the margin.
      */
     private const SHARE_OF_OUTERMOST_EDGES_LEFT_ASIDE = 0.05;
 
