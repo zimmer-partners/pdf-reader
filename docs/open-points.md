@@ -1,12 +1,13 @@
 # Open points
 
-The one list of what is still open in the library (started 2026-12-21, decided by the owner). Open points used to sit in the "Open" sections of many session notes and in the long status paragraphs of `CLAUDE.md`. Several got lost after a `/clear` or quietly grew smaller. This file is where they live now.
+The one list of what is still open in the library (started 2026-12-21, decided by the owner). Open points used to sit in the "Open" sections of many session notes and in the long status paragraphs of `CLAUDE.md` (since 2026-12-24 in `docs/history.md`; the points of those paragraphs that were missing here were added on that day). Several got lost after a `/clear` or quietly grew smaller. This file is where they live now.
 
 Rules:
 
 - One bullet per point: what is open, in one sentence, with an example document and page where one is known. Then its source, and the date when the owner decided where it belongs.
 - A point is removed when it is closed. The commit message that removes it names the commit or note that closed it.
 - Every session adds the open points it leaves to this file before a `/clear`.
+- Before a spec is written, this file is searched for points of the same part, the same classes, the same cause or the same pages (rule in `CLAUDE.md`). The spec takes each one in or puts it off.
 - Plans, specs and handovers link to this file. They do not copy points from it.
 - Sources are files in `docs/session-notes/` and `docs/superpowers/specs/`, named without their folder. "report" means `2026-12-19-quality-review-report.md` (German), with the section number.
 - The content of each part of the plan (parts 9 to 20) is in report §7.1 and §10; part 21 was added by the owner on 2026-12-23 and has only its section here. This file lists only what must not be lost beside it: open questions to settle first, and faults that a source puts into that part.
@@ -67,7 +68,7 @@ Content: report §7.1 row 10.
 - de-skript-ulm: the stroke of the sign for not equal is read since `9Ba` as "6" ("x 6= 0"), as the font names it. (source: `2026-12-23-part-9ba-rotated-text-geometry.md`)
 - de-skript-ulm: umlauts arrive as separate pieces ("f¨" + "ur"; 323 words), and formula subscripts too. (source: `2026-12-20-part-8b-1-removed-text.md`)
 - Letter-spaced words stay apart: bt-drs-19-25160 (204), c-eesc-gdpr-deu and -eng (55, 46), bgbl-2020-jstg (31); oj-gdpr-deu headings. (source: `2026-12-20-part-8a-word-measure.md`)
-- zh: the second text layer is drawn twice (82 words at reading); 5c-3 says that on p2 the layer 13 px higher stays doubled. (check whether still open) (source: `2026-12-20-part-8a-word-measure.md` "Starting point of each part")
+- zh: the second text layer is drawn twice (82 words at reading); on p2 the layer 13 px higher stays doubled, so whole paragraphs stand twice, line by line (seen 2026-12-24). (source: `2026-12-20-part-8a-word-measure.md` "Starting point of each part")
 - bvb p24 "Gebäude1, 2" and "CO2": a marker list and an exponent in one piece of text cannot be told apart (together with part 15). (source: report §7.4, `2026-12-18-open-faults.md`)
 
 ## Part 11: Measures per page, section and document
@@ -77,6 +78,7 @@ Content: report §7.1 row 11.
 - Reference pages (the former 8c, moved here 2026-12-21 by the owner): before the design, pick and check by hand the reference pages of the kinds of documents this part changes, chosen by the numbers of the word measure. (source: `2026-12-20-general-corpus-and-word-measure-design.md`) decided 2026-12-21
 - The text frames are right on only 27 of 40 reference pages. (source: report §7.4)
 - The absolute thresholds were counted but never tested with very large or very small type. (source: report §9)
+- `ParagraphBuilder` measures the line pitch with the lines of taken footnotes; the eight other places that call `LinePitches::of()` measure without them (seen 2026-12-24). (source: step 5c-9 in `docs/history.md`)
 
 ## Part 12: Line-true fallback and tables without rules
 
@@ -84,6 +86,10 @@ Content: report §7.1 row 12.
 
 - Reference pages (the former 8c, moved here 2026-12-21 by the owner): before the design, pick and check by hand the reference pages of the kinds of documents this part changes, chosen by the numbers of the word measure. (source: `2026-12-20-general-corpus-and-word-measure-design.md`) decided 2026-12-21
 - Find out why the full-page vote table with rules of Zofingen is not read (it becomes one paragraph). (source: report §7.1, §9)
+- 26.1326.01 p28: the table of goals and indicators stays paragraphs, only a piece of its header is a table (seen 2026-12-24). (source: part 5b-4 in `docs/history.md`)
+- bvb p20 (PDF page): the small table of note 2 stays paragraphs, while notes 1 and 3 to 8 beside it are tables. (source: check of the old points on 2026-12-24)
+- 23.5237.03 p13, lower box: two versions of a law side by side stay woven, because a list marker is set out over the rule between them (seen 2026-12-24). (source: "Columns beside a rule" in `docs/history.md`)
+- A cell cut by a page break is joined only where no header row is repeated, and over three pages only where the third is drawn anyway (26.1326.01, a second table; check whether still open). (source: "Cells cut by a page break" and step 7-4b in `docs/history.md`)
 - The contents boxes of the chapter pages of bs-budget (p96 and 10 more) are one paragraph per entry, not one table. The target is "part 12 or a step of its own". (source: report §7.4, `2026-12-18-open-faults.md` "Must")
 - The plain path and the scan pages break paragraphs at hyphenated line ends and turn contents lines into loose paragraphs (22.0834.02). (source: `2026-12-21-part-8b-2-scan-pages.md` "Open", `2026-12-21-part-8b-2-open-points.md`)
 - Documents on the plain path are full of one-word paragraphs: `ocr-pricelist-1919` 533, `zh-herrliberg-gv` 166, private `rahmenvereinbarung` 1935 and `einschreibebogen` 234. (source: `2026-12-20-part-8a-word-measure.md`)
@@ -104,6 +110,9 @@ Content: report §7.1 row 14.
 
 - Reference pages (the former 8c, moved here 2026-12-21 by the owner): before the design, pick and check by hand the reference pages of the kinds of documents this part changes, chosen by the numbers of the word measure. (source: `2026-12-20-general-corpus-and-word-measure-design.md`) decided 2026-12-21
 - rpi4-brief: the footers "Overview 1" to "Safety warnings 4" stay, the titles change weight (two regular, two bold), so neither text nor place-and-style repeats on two other pages. (source: fix of the running header by place, 2026-12-21)
+- zh pp. 3, 5, 9: the tables have no header row, because `PageNumberRemover` takes their column titles for a running header (seen 2026-12-24). (source: step 5c-7a in `docs/history.md`)
+- A chapter title page with its number in one line stays whole; sections of fewer than three numbered pages have no page numbering scheme; of two overlaid page numbers the covered one is chosen by drawing order. (check whether still open) (source: part 4 in `docs/history.md`)
+- A page number at the left edge under a footnote without a sentence end is taken as the last line of the footnote. (check whether still open) (source: part 5a in `docs/history.md`)
 - Lines repeated at the page top are still counted: 741 in the general corpus (jorf-20230930-p000 224, rfc9110 171, bt-drs-19-25160 159, bgbl-2020-jstg 105). (source: `2026-12-20-part-8a-word-measure.md`)
 
 ## Part 15: Text flow
@@ -115,6 +124,7 @@ Content: report §7.1 row 15.
 - Footnote markers of the forms "1)" (24.1692.01) and "(¹)" (EU Official Journal) are not read. (source: report §7.4, §4.10)
 - Words are lost in `ParagraphBuilder` at hyphenated line ends: library 117, bs-docs 82, bgbl-2020-jstg 186, ff-de 205. Headings that end in a hyphen: 41 general, 43 bs-docs. (source: `2026-12-20-part-8a-word-measure.md`)
 - 25.1737.01 p3: clause paragraphs are read as headings, so their raised clause numbers are stripped as markers and listed as lost. (source: `2026-12-20-part-8b-1-removed-text.md`)
+- Notes without a marker that the reader finds stay paragraphs: bs-budget PDF p358 "1 Mit dem Sommercasino ..." (seen 2026-12-24); p340, p354 and p363 were named with it (check whether still open). (source: step 5c-8 in `docs/history.md`)
 - bs-budget PDF p18, p22, p23 (the placed tables "Abweichungen ..."): the bold title and the smaller unit line "In Mio. Franken belastend entlastend" below it are mostly one paragraph (on p18 they were apart only while the printer's slug of 9 px set the body size of the page, removed 2026-12-21). (source: fix of the printer's slug, 2026-12-21)
 
 ## Part 16: Headings and table of contents
@@ -123,6 +133,7 @@ Content: report §7.1 row 16.
 
 - Reference pages (the former 8c, moved here 2026-12-21 by the owner): before the design, pick and check by hand the reference pages of the kinds of documents this part changes, chosen by the numbers of the word measure. (source: `2026-12-20-general-corpus-and-word-measure-design.md`) decided 2026-12-21
 - 26.5190.01: the caption "Abb. 2" is glued to the paragraph below it where a margin note stands beside that paragraph. (source: report §7.4, `2026-12-18-open-faults.md`)
+- 26.0321.01 p7 (and 26.0331.01 p7): the heading "Beilagen" is a paragraph, because no other line of the document has its style (`MIN_STYLE_OCCURRENCES`; seen 2026-12-24 on 26.0321.01). (source: step 7-4b in `docs/history.md`)
 
 ## Part 17: Scans with OCR
 
@@ -139,8 +150,9 @@ Content: report §7.1 row 18.
 - `BodyEdges` takes any left edge that two long runs share, so the caption of a chart in two long lines moves the edges of the body text. A rule found by count alone is not safe: "only left edges with at least half the long runs of the most common one" was tried (2026-12-21) and found six more notes of bs-budget ("Legislaturziel ..." on the right, "GLOBALKREDIT BESCHLUSSANTRAG"), but lost the note "ZWECKGEBUNDENES BETRIEBSERGEBNIS" of p19 (two flush lines above many bullet lines), took table labels of the overlaid p23 and "ja nein" boxes of de-kindergeld-form and irs-f1040 for notes. (source: Fable review of `bugfix/browser-and-byte-faults`, 2026-12-21)
 - Chart axes and labels become paragraphs: bl-afp charts before p100 ("100 90 95 83 ..."), and the lower chart of p34 as a table. (source: report §7.4, `2026-12-18-open-faults.md`)
 - bs-budget p22: a waterfall chart stays one table with empty columns. (source: `2026-12-18-open-faults.md`, report §7.4 "charts as tables")
+- A margin note in the middle of a paragraph stands before the whole paragraph, so it may be read away from its place; "VORWORT" beside a table of contents stands before the table. (check whether still open) (source: "Margin glosses" and "Second review of the margin glosses" in `docs/history.md`)
 - zp-lebenslauf: rotated chart labels in its sidebar are lost (49 words). (source: `2026-12-20-part-8a-word-measure.md`)
-- 26.0939.01 p17, p18: map labels are cut into pieces at reading (101 words). The source gives "parts 9, 10, 18" for three faults together, so the part is not certain. (source: `2026-12-20-part-8b-1-removed-text.md`, `CLAUDE.md` plan 1 paragraph)
+- 26.0939.01 p17, p18: map labels are cut into pieces at reading (101 words). The source gives "parts 9, 10, 18" for three faults together, so the part is not certain. (source: `2026-12-20-part-8b-1-removed-text.md`, `docs/history.md`, "Part 8b plan 1")
 
 ## Part 19: Emphasis and program code
 
@@ -160,11 +172,14 @@ Content: decided by the owner on 2026-12-23, no part of the quality review. The 
 
 - Before the design: reference tables with their header rows marked by hand, chosen from the four corpora, and a measure of how many header rows of today are found by which sign (bold, smaller type, years), so that a sign can be weakened or dropped without losing headers. `bin/corpus tables` does not compare header flags today. (decided 2026-12-23)
 - The wage tables of `gav-personalverleih` pp. 30 to 35 (private sample, set sideways, read since `9Bb`): the two header rows are not marked, all columns of the six tables are of kind `text` without cell values, and the label over the value columns stands over the first of them only. The header is regular, set larger than the body (18 and 15 against 14), has no years, and its second line holds amounts; the header cells stand on a tint. (source: `2026-12-23-part-9bb-sideways-pages-design.md`, `2026-12-23-part-9bb-sideways-pages.md`)
-- A header that is neither bold, smaller nor with years is not marked (zh p1). (source: step 5c-5 in `CLAUDE.md`)
+- A header that is neither bold, smaller nor with years is not marked (zh p1). (source: step 5c-5 in `docs/history.md`)
 - A tint is not only a sign of a header: on the wage tables the column of labels and the label of the row of totals are tinted too, and finance tables tint rows of totals and groups. To measure: what sets the tint of a header apart (the first rows of the table, another tint than the body, across the columns of values). (source: `2026-12-23-part-9bb-sideways-pages-design.md`)
 - The fills of the page drawing are thrown away at reading today: `SvgDrawingReader` takes white and very light tints for the shading of cells and reads no drawing from them (`isBackgroundTint`). What `9C` decides about tinted panels and tinted table rows is the base of this part. (source: `2026-12-23-part-9bb-sideways-pages-design.md`)
 - The two readers of headers go by the same three signs and must change together: `TableHeader` (tables without a drawn grid) and `AmountGridHeaderLines` (ruled grids of amounts, "smaller than the body" among its signs). (source: `2026-12-23-part-9bb-sideways-pages-design.md`)
-- Markdown writes further header rows as body rows. (source: step 5c-5 in `CLAUDE.md`; check whether still open)
+- Markdown writes further header rows as body rows, because GFM has only one header row (still so on 2026-12-24, by design of `MarkdownTableWriter`). (source: step 5c-5 in `docs/history.md`)
+- bs-fkom p45: the first line of a header of two lines ("Veränderung") stays outside the table as a paragraph (seen 2026-12-24). (source: step 5c-5 in `docs/history.md`)
+- bs-budget printed p340: the project number, not the name beside it, is the row header of the investment tables (`rowHeaderColumn` 0; seen 2026-12-24); the same was seen with BKP numbers. (source: release 4.0.0 in `docs/history.md`)
+- bs-budget p80: the goal tables start below their header rows (label over an empty column) and split a wrapped label. (check whether still open) (source: step 7-2 in `docs/history.md`)
 - Turned column heads of a table beside upright rows and turned row heads (44 pages: 41 of bl-afp, among them p137, de-kindergeld-form p1, 26.1326.01 pp. 18 and 21) belong to this part (decided by the owner on 2026-12-24); the tables of bl-afp they belong to are mostly not read with their upright header row either. Until then `9Bc` leaves them out as a counted loss (`rotated`); a single turned head, or two that touch, is read as a margin note (de-kindergeld-form p1). (source: `2026-12-24-part-9bc-rotated-text-beside-upright-text-design.md`, "Measured")
 
 ## Not assigned
@@ -176,6 +191,9 @@ Amount tables and earlier faults:
 - In each of these reference tables one row differs (fusion or wrap): bl p141 transfer, bs p80 exhibitions, bl p431, bl p168, zh p3, zh p9. The target is as above. (source: report §7.4, `2026-12-18-open-faults.md`)
 - In 46 tables of bl-afp "F 2030 B" stays one header label, because no margin column takes the letter. The target is as above. (source: report §7.4, `2026-12-18-open-faults.md`)
 - bl-afp p183: three rests of the tax table ("Säule", "Vorjahre", "Personen") are torn off their rows, because of the indent of the 8-digit account number. (source: `2026-12-18-open-faults.md`)
+- bl-afp p183 (PDF page): the table of indicators and most rows of the income statement are paragraphs, not only the three rests above (seen 2026-12-24). (source: step 7-3 in `docs/history.md`)
+- 26.0543.01: a label wrapped above the line that holds its values is two table rows. (check whether still open) (source: release 4.1.0 in `docs/history.md`)
+- A word cut at the edge of a cell of a ruled grid keeps a space, since no evidence independent of the language tells it from a whole word. (source: release 4.2.0 in `docs/history.md`)
 - zh p1: the overview is read as paragraphs (9 of 24 rows). Its marker line is as large as the note, and a law has the same shape. (source: `2026-12-18-open-faults.md`)
 - The rules for left margin notes are tuned on two corpora only; a glossary with wrapped labels would be read as notes. (source: `2026-12-18-open-faults.md`)
 - A margin must be narrower than the body text, measured to the outermost text of the page on its side; a stray text far out (a label at the page edge) would make a real margin a column. No case in the four corpora. (source: `bugfix/browser-and-byte-faults`, 2026-12-21)
@@ -187,6 +205,8 @@ Code and repository:
 
 - Long methods (`TableBuilder::buildWithPlacedRows` with seven parameters and about 110 lines; long methods of `TableDetector`, `HeadingDetector`, `FootnoteExtractor`) and the 8 entries of the PHPStan baseline. They are to be fixed by whichever part touches the class. (source: report §7.4, `2026-12-18-open-faults.md`)
 - `ParagraphStarts::find` strips the grid from its result by a map, not with a value object. (source: `2026-12-18-open-faults.md`)
+- `Conventions::$referencePattern` accepts what `ReferenceRule` refuses (`\Q`, `\K`, `(*`); to be made strict with 5.0.0. (check whether still open) (source: release 4.1.0 in `docs/history.md`)
+- The anchor of a printed page that starts inside a list stands before the whole list. (check whether still open) (source: part 6b in `docs/history.md`)
 - Early commits carry their trailers in the subject line. (source: `2026-12-18-open-faults.md`)
 - `src/Corpus/NarrowFragments.php` holds a copy of the white space pattern of `TextFragment::WHITE_SPACE_CHARACTER`. (source: `2026-12-23-part-9bb-sideways-pages.md`)
 - bs-docs needs a README and release notes for the new library version. (source: `2026-12-18-open-faults.md`)
@@ -196,6 +216,7 @@ Corpus tool (care of the corpus tool):
 
 - The frame and column measures of the corpus worker read without word boxes and turns (`readFragments()`), so they describe the sheet, not the turned page; `.frames.json` and `.columns.json` of a turned page mix two pages (no reference holds a sideways page). (source: `2026-12-23-part-9bb-sideways-pages.md`)
 - The corpus worker answers missing drawn rules with a string where `PdfConverter` answers a `RulesShortfall`; an answer that is no array to the second call leaves refined regions without rules (as before `9Bb`). (source: `2026-12-23-part-9bb-sideways-pages.md`)
+- `bin/corpus diff` does not count a change of list levels only, of header flags or of the column of a label. (source: part 4 and step 5c-5 in `docs/history.md`)
 
 Reading report and list of removed text:
 
