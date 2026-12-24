@@ -53,6 +53,38 @@ final class ParagraphStarts
     private function __construct(private readonly LinePitches $pitches, private readonly array $usualWidths, private readonly EmptiedPages $emptiedPages) {}
 
     /**
+     * The starts among the items of a draft whose tables and notes are taken out, as ParagraphBuilder builds the paragraphs.
+     *
+     * Where tables of text cells took most of the lines of a page (a synopsis), its line pitch and usual width are measured
+     * with those lines, too: the few lines left above it would otherwise be measured against each other. The lines of
+     * explaining lists are running text and always count, however few they are; so do those of the footnotes (the lines
+     * that the notes took), which count like the lines left in the draft. They also count in the usual width of a page: on a
+     * page with few text lines and wide notes, narrower text lines can look short (no case in the corpora).
+     *
+     * @return array<int, true> the positions of the items that are lines and start a paragraph
+     */
+    public static function ofDraft(StructureDraft $draft): array
+    {
+        $takenLines = [...self::findTakenLinesOfPagesThatAreMostlyTables($draft), ...$draft->linesOfExplainingLists];
+        $pitches = LinePitches::of($draft, $takenLines, $draft->linesOfFootnotes);
+        $usualWidths = self::findUsualLineWidthPerPage([...$draft->items, ...$takenLines, ...$draft->linesOfFootnotes]);
+
+        return self::find($draft->items, $pitches, $usualWidths, emptiedPages: $draft->emptiedPages());
+    }
+
+    /**
+     * @return list<FlowItem> the lines that tables of text cells took, of the pages where they took more lines than are left
+     */
+    private static function findTakenLinesOfPagesThatAreMostlyTables(StructureDraft $draft): array
+    {
+        $lines = array_filter($draft->items, static fn(FlowItem $item): bool => $item->line !== null);
+        $left = array_count_values(array_map(static fn(FlowItem $item): int => $item->pageIndex, $lines));
+        $taken = array_count_values(array_map(static fn(FlowItem $item): int => $item->pageIndex, $draft->linesOfTextCellTables));
+
+        return array_values(array_filter($draft->linesOfTextCellTables, static fn(FlowItem $item): bool => $taken[$item->pageIndex] > ($left[$item->pageIndex] ?? 0)));
+    }
+
+    /**
      * @param array<int, FlowItem> $items        the flow in order; the keys are kept (the result names them)
      * @param array<int, float>    $usualWidths  page index => the width of a typical full line
      * @param array<int, true>     $forcedStarts the keys of lines that start a paragraph for a reason of the caller (the

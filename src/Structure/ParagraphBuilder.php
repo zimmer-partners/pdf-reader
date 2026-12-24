@@ -20,12 +20,6 @@ use PdfReader\Document\TextBlock;
  * quote starts or ends (QuoteDetector marks its lines) a paragraph ends, too; the lines of a quote make quoted
  * paragraphs. A line that begins with a raised small number (the clause of a law) starts a paragraph, unless a word is
  * hyphenated before it.
- *
- * Where tables of text cells took most of the lines of a page (a synopsis), its line pitch and usual width are measured
- * with those lines, too: the few lines left above it would otherwise be measured against each other. The lines of
- * explaining lists are running text and always count, however few they are; so do those of the footnotes (the lines
- * that the notes took), which count like the lines left in the draft. They also count in the usual width of a page: on a
- * page with few text lines and wide notes, narrower text lines can look short (no case in the corpora).
  */
 final class ParagraphBuilder implements OrderedStage
 {
@@ -46,10 +40,7 @@ final class ParagraphBuilder implements OrderedStage
 
     public function apply(StructureDraft $draft): StructureDraft
     {
-        $takenLines = [...$this->findTakenLinesOfPagesThatAreMostlyTables($draft), ...$draft->linesOfExplainingLists];
-        $pitches = LinePitches::of($draft, $takenLines, $draft->linesOfFootnotes);
-        $usualWidths = ParagraphStarts::findUsualLineWidthPerPage([...$draft->items, ...$takenLines, ...$draft->linesOfFootnotes]);
-        $starts = ParagraphStarts::find($draft->items, $pitches, $usualWidths, emptiedPages: $draft->emptiedPages());
+        $starts = ParagraphStarts::ofDraft($draft);
 
         $items = [];
         $paragraph = null;
@@ -95,17 +86,5 @@ final class ParagraphBuilder implements OrderedStage
         }
 
         $paragraph = null;
-    }
-
-    /**
-     * @return list<FlowItem> the lines that tables of text cells took, of the pages where they took more lines than are left
-     */
-    private function findTakenLinesOfPagesThatAreMostlyTables(StructureDraft $draft): array
-    {
-        $lines = array_filter($draft->items, static fn(FlowItem $item): bool => $item->line !== null);
-        $left = array_count_values(array_map(static fn(FlowItem $item): int => $item->pageIndex, $lines));
-        $taken = array_count_values(array_map(static fn(FlowItem $item): int => $item->pageIndex, $draft->linesOfTextCellTables));
-
-        return array_values(array_filter($draft->linesOfTextCellTables, static fn(FlowItem $item): bool => $taken[$item->pageIndex] > ($left[$item->pageIndex] ?? 0)));
     }
 }
