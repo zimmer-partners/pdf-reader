@@ -158,7 +158,25 @@ final class TableOfContentsDetector implements OrderedStage
             );
         }
 
-        return FlowItem::ofBlock(TextBlock::tableOfContents($title, $entries), $run[0]->pageIndex, printedPage: $run[0]->printedPage);
+        return FlowItem::ofBlock(TextBlock::tableOfContents($title, $entries), $run[0]->pageIndex, bounds: $this->boundsOnTheFirstPage($run), printedPage: $run[0]->printedPage);
+    }
+
+    /**
+     * The block belongs to the page of its first entry, so its box covers the entries of that page alone.
+     *
+     * @param non-empty-list<FlowItem> $run
+     */
+    private function boundsOnTheFirstPage(array $run): ?FlowBounds
+    {
+        $lines = [];
+
+        foreach ($run as $item) {
+            if ($item->line !== null && $item->pageIndex === $run[0]->pageIndex) {
+                $lines[] = $item->line;
+            }
+        }
+
+        return $lines === [] ? null : FlowBounds::around($lines);
     }
 
     /**

@@ -9,6 +9,7 @@ use PdfReader\Tests\Support\LayoutBuilder;
 use PdfReader\Document\BlockKind;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Profile\Conventions;
+use PdfReader\Structure\FlowBounds;
 use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Structure\TableOfContentsDetector;
@@ -41,6 +42,21 @@ final class TableOfContentsDetectorTest extends TestCase
             array_map(static fn($entry): array => [$entry->title, $entry->level, $entry->anchor], $blocks[0]->entries),
         );
         self::assertSame('section-1', $blocks[1]->anchor, 'the heading in the text stays');
+    }
+
+    public function testTheBlockKeepsTheBoxOfTheEntriesOfItsFirstPage(): void
+    {
+        $draft = new StructureDraft([
+            $this->entry('1. Begehren', 3, 164.0, 128.0),
+            $this->entry('2. Hintergrund', 3, 193.0, 94.0),
+            $this->entry('3. Kosten', 4, 60.0, 50.0, 2),
+            $this->entry('4. Antrag', 5, 80.0, 50.0, 2),
+        ], []);
+
+        $result = (new TableOfContentsDetector())->apply($draft);
+
+        self::assertCount(1, $result->items);
+        self::assertEquals(new FlowBounds(164.0, 94.0, 208.0, 807.0), $result->items[0]->bounds());
     }
 
     public function testLinksAnEntryByItsNumberWhenTheTitlesDiffer(): void

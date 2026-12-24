@@ -658,7 +658,10 @@ final class HeadingDetector implements OrderedStage
         foreach ($groups as $group) {
             $text = $this->joinedText($draft, $group['indexes']);
             $first = $group['indexes'][0];
-            $headingAt[$first] = FlowItem::ofBlock(TextBlock::heading($text, $group['level'], $anchors->anchorFor($text)), $draft->items[$first]->pageIndex, $draft->items[$first]->pageHeight, printedPage: $draft->items[$first]->printedPage);
+            $firstItem = $draft->items[$first];
+            $lines = array_values(array_filter(array_map(static fn(int $index): ?LayoutLine => $draft->items[$index]->line, $group['indexes'])));
+            $bounds = $lines === [] ? null : FlowBounds::around($lines);
+            $headingAt[$first] = FlowItem::ofBlock(TextBlock::heading($text, $group['level'], $anchors->anchorFor($text)), $firstItem->pageIndex, $firstItem->pageHeight, $bounds, $firstItem->printedPage);
 
             foreach (array_slice($group['indexes'], 1) as $index) {
                 $swallowed[$index] = true;

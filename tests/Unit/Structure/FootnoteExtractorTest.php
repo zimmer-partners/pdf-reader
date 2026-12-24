@@ -8,6 +8,7 @@ use PdfReader\Tests\Support\LayoutBuilder;
 use PdfReader\Completeness\RemovedText;
 use PdfReader\Document\FootnoteMarker;
 use PdfReader\Layout\LayoutLine;
+use PdfReader\Structure\FlowBounds;
 use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\FootnoteExtractor;
 use PdfReader\Structure\LineJoiner;
@@ -822,6 +823,21 @@ final class FootnoteExtractorTest extends TestCase
 
         self::assertEquals(TextBlock::heading('Studien', 2, 'section-studien'), $result->items[0]->block);
         self::assertSame('Studien', $result->items[1]->block?->entries[0]->title);
+    }
+
+    public function testHeadingsAndTablesOfContentsKeepTheirBoxes(): void
+    {
+        $boxOfTheHeading = new FlowBounds(100.0, 94.0, 120.0, 400.0);
+        $boxOfTheContents = new FlowBounds(140.0, 94.0, 180.0, 807.0);
+        $draft = new StructureDraft([
+            FlowItem::ofBlock(TextBlock::heading('Studien', 2, 'section-studien'), 0, LayoutBuilder::PAGE_HEIGHT, $boxOfTheHeading),
+            FlowItem::ofBlock(TextBlock::tableOfContents('Inhalt', [new TocEntry('Studien', 1, null)]), 0, LayoutBuilder::PAGE_HEIGHT, $boxOfTheContents),
+            FlowItem::ofLine($this->body('Ein Text.', 200.0), 0, LayoutBuilder::PAGE_HEIGHT),
+        ], []);
+
+        $result = (new FootnoteExtractor(new LineJoiner()))->apply($draft);
+
+        self::assertSame([$boxOfTheHeading, $boxOfTheContents], [$result->items[0]->bounds(), $result->items[1]->bounds()]);
     }
 
     public function testListsTheMarkersThatHeadingsAndContentsEntriesLose(): void

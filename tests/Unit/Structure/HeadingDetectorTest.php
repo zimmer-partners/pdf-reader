@@ -13,6 +13,7 @@ use PdfReader\Layout\Region;
 use PdfReader\Layout\RegionKind;
 use PdfReader\Layout\VectorRegion;
 use PdfReader\Profile\Conventions;
+use PdfReader\Structure\FlowBounds;
 use PdfReader\Structure\HeadingDetector;
 use PdfReader\Structure\StructureDraft;
 use PHPUnit\Framework\TestCase;
@@ -388,6 +389,18 @@ final class HeadingDetectorTest extends TestCase
         ]);
 
         self::assertSame(['Begründung', 'Antrag'], array_column($this->headings($result), 0));
+    }
+
+    public function testAHeadingKeepsTheBoxAroundItsLines(): void
+    {
+        $draft = $this->detect([
+            LayoutBuilder::line('1. Bericht über die Verwaltung', 100.0, 16.0, bold: true, left: 90.0, right: 500.0, height: 20.0),
+            LayoutBuilder::line('und die Gerichte', 122.0, 16.0, bold: true, left: 110.0, right: 520.0, height: 20.0),
+            ...LayoutBuilder::bodyLines(array_fill(0, 12, 'Ein Satz Text, der die Schrift des Fliesstextes zeigt.')),
+        ]);
+
+        self::assertSame('1. Bericht über die Verwaltung und die Gerichte', $draft->items[0]->block?->text);
+        self::assertEquals(new FlowBounds(100.0, 90.0, 142.0, 520.0), $draft->items[0]->bounds());
     }
 
     public function testAHeadingWrappedAtAHyphenatedWordStaysOneHeading(): void

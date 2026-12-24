@@ -10,7 +10,7 @@ use PdfReader\Document\TextBlock;
 
 /**
  * One element of the document while the stages work: either a line that is not yet understood, or a finished block.
- * A block made of lines can keep their box (a table, for VectorFigureStage). A line can be marked as part of a quote
+ * A block made of lines can keep their box (a table, a heading, a table of contents). A line can be marked as part of a quote
  * (QuoteDetector); the blocks built from such lines are quoted blocks.
  *
  * The item knows the page of the PDF it came from (pageIndex) and, from the page numbering scheme of the document, the
