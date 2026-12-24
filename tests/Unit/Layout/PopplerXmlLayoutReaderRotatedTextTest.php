@@ -219,7 +219,8 @@ final class PopplerXmlLayoutReaderRotatedTextTest extends TestCase
 
     public function testAFaultInMatchingTheWordBoxesCostsOnlyThoseOfItsPage(): void
     {
-        $contentsOfPages = [self::SENTENCE . self::LABEL, self::SENTENCE . self::LABEL];
+        // On every page of a document of two the label would be furniture of the margin.
+        $contentsOfPages = [self::SENTENCE . self::LABEL, self::SENTENCE . self::LABEL, self::SENTENCE];
         // The words of this line are no words: comparing the label with them breaks.
         $brokenBoxes = new PageWordBoxes([new BoxedLine(400.0, 600.0, 440.0, 612.0, ['Haus'])]);
         $layout = $this->reader->read($this->xml($contentsOfPages), null, $this->answer([0 => $brokenBoxes, 1 => $this->boxesOfTheLabel()]));

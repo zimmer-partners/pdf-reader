@@ -76,6 +76,8 @@ The reasons of the list of removed text (the keys of `lostWithReason`; the right
 | `document-number-under-the-title` | rightly | the number of the document under its title |
 | `bullet-written-as-a-letter` | rightly | a bullet written as a letter (the "o" of Word); the list item shows its bullet |
 | `printers-slug` | rightly | the slug of a layout program (file, page, date and time of the output) outside the text frame, left by a page placed into the page |
+| `margin-furniture` | rightly | rotated text that repeats in the margin (the tab of a department or a chapter, the line of a printer) |
+| `watermark` | rightly | a watermark set as text: large, pale text under the text of the page |
 | `squeezed-text` | rightly | upright text squeezed into a width far too small for its letters (the name of an icon in an icon font) |
 | `rotated` | loss | rotated text beside upright text (the library does not read it yet; a page set sideways throughout is turned and read) |
 | `unreadably-small` | loss | text too small to read, or a sign that the PDF gives no width (it shows nothing) |

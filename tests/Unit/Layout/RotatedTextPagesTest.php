@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Layout;
 
+use PdfReader\Layout\MarginFurniture;
 use PdfReader\Layout\PageFragments;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\RotatedTextPages;
@@ -112,16 +113,50 @@ final class RotatedTextPagesTest extends TestCase
     }
 
     #[DataProvider('provideFurnitureOfTheMargin')]
-    public function testNamesBothPagesOfAMarginTextOnTwoPages(TextFragment $marginText): void
+    public function testNamesBothPagesOfAMarginTextOnTwoPagesOfThree(TextFragment $marginText): void
     {
-        self::assertSame([0, 1], RotatedTextPages::find([self::page($marginText), self::page($marginText)]));
+        self::assertSame([0, 1], RotatedTextPages::find([self::page($marginText), self::page($marginText), self::page()]));
     }
 
     public function testCountsAMarginTextDrawnTwiceOnAPageOnce(): void
     {
         $tab = self::fragment('BKB', left: 850.0);
 
-        self::assertSame([0, 1], RotatedTextPages::find([self::page($tab, $tab), self::page($tab, $tab)]));
+        self::assertSame([0, 1], RotatedTextPages::find([self::page($tab, $tab), self::page($tab, $tab), self::page()]));
+    }
+
+    /**
+     * @return iterable<string, array{TextFragment}>
+     */
+    public static function provideFurnitureOfOnePage(): iterable
+    {
+        yield 'the text of a tab off its place' => [self::fragment('BKB', left: 844.0)];
+        yield 'another text on the base line of the tabs' => [self::fragment('BVD', left: 850.0, top: 700.0)];
+    }
+
+    #[DataProvider('provideFurnitureOfOnePage')]
+    public function testNamesNoPageForFurnitureKnownFromOtherPages(TextFragment $furniture): void
+    {
+        $tab = self::fragment('BKB', left: 850.0);
+
+        self::assertSame([], RotatedTextPages::find([self::page($tab), self::page($tab), self::page($tab), self::page($furniture)]));
+    }
+
+    public function testNamesNoPageForPageNumbersOfTheMargin(): void
+    {
+        self::assertSame([], RotatedTextPages::find([
+            self::page(self::fragment('5', left: 14.0)),
+            self::page(self::fragment('6', left: 20.0)),
+            self::page(self::fragment('7', left: 14.0)),
+        ]));
+    }
+
+    public function testTakesTheFurnitureThatIsKnownAlready(): void
+    {
+        $tab = self::page(self::fragment('BKB', left: 850.0));
+        $furniture = MarginFurniture::find([$tab, $tab, $tab]);
+
+        self::assertSame([], RotatedTextPages::find([$tab], $furniture));
     }
 
     /**

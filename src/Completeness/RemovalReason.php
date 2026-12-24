@@ -53,6 +53,10 @@ enum RemovalReason: string
      * left on the page by a page placed into it: a mark of the printer, no reading text.
      */
     case PrintersSlug = 'printers-slug';
+    /** Rotated text that repeats in the margin: the tab of a department or a chapter, the line of the printer. */
+    case MarginFurniture = 'margin-furniture';
+    /** Large, pale text under the text of the page. */
+    case Watermark = 'watermark';
 
     /** Whether a reader misses the text (a loss with a reason) rather than the text not belonging to the reading. */
     public function isLoss(): bool

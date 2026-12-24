@@ -90,6 +90,8 @@ final class RemovedTextTest extends TestCase
         yield 'footnote marker of a heading' => [RemovalReason::FootnoteMarkerOfAHeading, true];
         yield 'bullet written as a letter' => [RemovalReason::BulletWrittenAsALetter, false];
         yield 'printers slug' => [RemovalReason::PrintersSlug, false];
+        yield 'margin furniture' => [RemovalReason::MarginFurniture, false];
+        yield 'watermark' => [RemovalReason::Watermark, false];
     }
 
     #[DataProvider('reasons')]
