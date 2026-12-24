@@ -142,12 +142,6 @@ final readonly class NarrowTextOfPage
      */
     public function textsOfRotatedLines(): array
     {
-        $wordsByLine = [];
-
-        foreach ($this->rotatedWords as $word) {
-            $wordsByLine[$word->lineIndex][] = $word->text;
-        }
-
-        return array_map(static fn(array $words): string => implode(' ', $words), array_values($wordsByLine));
+        return RotatedWord::textsOfLines($this->rotatedWords);
     }
 }

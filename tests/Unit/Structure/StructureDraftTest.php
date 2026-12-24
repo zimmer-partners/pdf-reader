@@ -12,6 +12,7 @@ use PdfReader\Layout\PageNumberingScheme;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\Region;
 use PdfReader\Layout\RegionKind;
+use PdfReader\Layout\PageTurn;
 use PdfReader\Layout\RotatedWord;
 use PdfReader\Layout\TextDirection;
 use PdfReader\Structure\StructureDraft;
@@ -106,6 +107,31 @@ final class StructureDraftTest extends TestCase
             ->withGraphicsWithoutText([]);
 
         self::assertSame($rotatedWords, $draft->rotatedWords);
+    }
+
+    public function testTakesNoRotatedWordsOfAPageThatWasTurnedOrCouldNotBeTurned(): void
+    {
+        $word = static fn(string $text): RotatedWord => new RotatedWord($text, 40.0, 270.0, 52.0, 310.0, TextDirection::QuarterTurnLeft, 0, null);
+        $page = new LayoutPage(800.0, [], 600.0);
+        $draft = StructureDraft::fromLayout(new PdfLayout(
+            [$page, $page, $page],
+            rotatedWords: [[$word('Kapitel')], [$word('Anhang')], [$word('Notiz')]],
+            pageTurns: [new PageTurn(TextDirection::QuarterTurnLeft, 800.0, 600.0)],
+            pagesNotTurned: [1 => 'unexpected LogicException'],
+        ));
+
+        self::assertEquals([2 => [$word('Notiz')]], $draft->rotatedWords);
+    }
+
+    public function testReplacesTheRotatedWordsAlone(): void
+    {
+        $word = new RotatedWord('Kapitel', 40.0, 270.0, 52.0, 310.0, TextDirection::QuarterTurnLeft, 0, null);
+        $removed = [new RemovedText(1, 'gedreht', RemovalReason::Rotated)];
+        $draft = StructureDraft::fromLayout(new PdfLayout([new LayoutPage(800.0, [], 600.0)], removedTexts: $removed, emptiedPageIndexes: [0]));
+        $changed = $draft->withTitle('T')->withRotatedWords([0 => [$word]]);
+
+        self::assertSame([0 => [$word]], $changed->rotatedWords);
+        self::assertEquals($draft->withTitle('T'), $changed->withRotatedWords([]));
     }
 
     public function testTakesTheRemovedTextsOfTheLayout(): void

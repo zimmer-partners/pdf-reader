@@ -27,7 +27,8 @@ final readonly class PdfLayout
      *                                          withVectorRegions() takes positions of the sheet instead, so the regions of
      *                                          a layout given back to it would be turned twice
      * @param list<list<Region>> $columnRegions by page index; empty for a layout without column analysis (built by hand)
-     * @param list<RemovedText>  $removedTexts the texts the reader left out, in reading order of the pages
+     * @param list<RemovedText>  $removedTexts the texts the reader left out, in reading order of the pages, but for the
+     *                                         rotated lines that rotatedWordsOfUprightPages() holds
      * @param list<int>          $emptiedPageIndexes the pages whose content withoutTheContentOfPages() took out (scan pages),
      *                                               by page index from 0, ascending; a paragraph does not go on over them
      * @param array<int, non-empty-list<RotatedWord>> $rotatedWords the words that run up or down, by page index, line by line
@@ -62,6 +63,19 @@ final readonly class PdfLayout
         public array $pageTurns = [],
         public array $pagesNotTurned = [],
     ) {}
+
+    /**
+     * The rotated words that the structuring still has to read or to list as removed. Those of a page that was turned, or
+     * that could not be turned, are listed in $removedTexts already.
+     *
+     * @return array<int, non-empty-list<RotatedWord>> by page index
+     *
+     * @internal
+     */
+    public function rotatedWordsOfUprightPages(): array
+    {
+        return array_diff_key($this->rotatedWords, $this->pageTurns, $this->pagesNotTurned);
+    }
 
     /**
      * @param list<PdfImage> $images

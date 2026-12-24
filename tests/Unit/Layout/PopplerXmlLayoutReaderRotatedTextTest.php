@@ -62,12 +62,12 @@ final class PopplerXmlLayoutReaderRotatedTextTest extends TestCase
         self::assertEquals($this->reader->read($this->recordedXml('w9-page-1'))->pages, $this->readRecordedPage('w9-page-1')->pages);
     }
 
-    public function testListsRotatedTextLineByLineOnAPageWithWordBoxes(): void
+    public function testListsNoRotatedLineThatItHandsOnAsWords(): void
     {
-        self::assertEquals(
-            [new RemovedText(1, 'Print or type.', RemovalReason::Rotated), new RemovedText(1, 'See Specific Instructions on page 3.', RemovalReason::Rotated)],
-            $this->readRecordedPage('w9-page-1')->removedTexts,
-        );
+        $layout = $this->readRecordedPage('w9-page-1');
+
+        self::assertSame(['Print or type.', 'See Specific Instructions on page 3.'], RotatedWord::textsOfLines($layout->rotatedWords[0]));
+        self::assertSame([], $layout->removedTexts);
     }
 
     public function testListsRotatedTextFragmentByFragmentWithoutWordBoxes(): void
@@ -182,7 +182,7 @@ final class PopplerXmlLayoutReaderRotatedTextTest extends TestCase
             $this->answer([0 => $this->boxesOfTheLabel()]),
         );
 
-        self::assertEquals([new RemovedText(1, 'Strasse', RemovalReason::Rotated), new RemovedText(1, 'Gasse', RemovalReason::OutsideThePage)], $layout->removedTexts);
+        self::assertEquals([new RemovedText(1, 'Gasse', RemovalReason::OutsideThePage)], $layout->removedTexts);
     }
 
     public function testAnUprightCharacterWithoutAWidthTakesItsOwnPlaceAmongTheFragments(): void
@@ -234,7 +234,7 @@ final class PopplerXmlLayoutReaderRotatedTextTest extends TestCase
         self::assertTrue($layout->wordBoxShortfalls[0]->isSameOnEveryReading);
         self::assertSame([1], array_keys($layout->rotatedWords));
         self::assertEquals($this->reader->read($this->xml($contentsOfPages))->pages, $layout->pages);
-        self::assertEquals([new RemovedText(1, 'Strasse', RemovalReason::Rotated), new RemovedText(2, 'Strasse', RemovalReason::Rotated)], $layout->removedTexts);
+        self::assertEquals([new RemovedText(1, 'Strasse', RemovalReason::Rotated)], $layout->removedTexts);
     }
 
     public function testAPageWithoutAnyAnswerIsReadAsWithoutWordBoxes(): void
@@ -261,7 +261,7 @@ final class PopplerXmlLayoutReaderRotatedTextTest extends TestCase
         self::assertSame([[1, 3]], $askedPages);
         self::assertSame([1], array_keys($layout->rotatedWords));
         self::assertSame([3 => $shortfall], $layout->wordBoxShortfalls);
-        self::assertEquals([new RemovedText(2, 'Strasse', RemovalReason::Rotated), new RemovedText(4, 'Strasse', RemovalReason::Rotated)], $layout->removedTexts);
+        self::assertEquals([new RemovedText(4, 'Strasse', RemovalReason::Rotated)], $layout->removedTexts);
     }
 
     public function testUsesNoAnswerForAPageItDidNotAskFor(): void
@@ -310,10 +310,7 @@ final class PopplerXmlLayoutReaderRotatedTextTest extends TestCase
 
         self::assertSame([0], array_keys($layout->rotatedWords));
         self::assertSame(['Strasse'], array_map(static fn(RotatedWord $word): string => $word->text, $layout->rotatedWords[0]));
-        self::assertEquals(
-            [new RemovedText(1, 'Strasse', RemovalReason::Rotated), ...$this->tabsAsMarginFurniture()],
-            $layout->removedTexts,
-        );
+        self::assertEquals($this->tabsAsMarginFurniture(), $layout->removedTexts);
         self::assertSame(['Ein gewöhnlicher Satz.'], $this->textsOf($layout));
     }
 
@@ -355,9 +352,9 @@ final class PopplerXmlLayoutReaderRotatedTextTest extends TestCase
         $pages = [self::SENTENCE . self::TAB . '<text top="666" left="860" width="0" height="12" font="0"><b>Anhang</b></text>', self::SENTENCE . self::TAB, self::SENTENCE . self::TAB];
         $layout = $this->reader->read($this->xml($pages), null, $this->answer([0 => new PageWordBoxes([$line])]));
 
-        self::assertSame(['BKB', 'Anhang'], array_map(static fn(RotatedWord $word): string => $word->text, $layout->rotatedWords[0]));
+        self::assertSame(['BKB Anhang'], RotatedWord::textsOfLines($layout->rotatedWords[0]));
         self::assertEquals(
-            [new RemovedText(1, 'BKB Anhang', RemovalReason::Rotated), new RemovedText(2, 'BKB', RemovalReason::MarginFurniture), new RemovedText(3, 'BKB', RemovalReason::MarginFurniture)],
+            [new RemovedText(2, 'BKB', RemovalReason::MarginFurniture), new RemovedText(3, 'BKB', RemovalReason::MarginFurniture)],
             $layout->removedTexts,
         );
     }
@@ -372,11 +369,9 @@ final class PopplerXmlLayoutReaderRotatedTextTest extends TestCase
         $pages = [self::SENTENCE . $furniture . '<text top="686" left="60" width="0" height="17" font="0"><b>header</b></text>', self::SENTENCE . $furniture, self::SENTENCE . $furniture];
         $layout = $this->reader->read($this->xml($pages), null, $this->answer([0 => new PageWordBoxes([$firstLine, $secondLine])]));
 
-        self::assertSame(['First', 'header', 'second', 'line'], array_map(static fn(RotatedWord $word): string => $word->text, $layout->rotatedWords[0]));
+        self::assertSame(['First header', 'second line'], RotatedWord::textsOfLines($layout->rotatedWords[0]));
         self::assertEquals(
             [
-                new RemovedText(1, 'First header', RemovalReason::Rotated),
-                new RemovedText(1, 'second line', RemovalReason::Rotated),
                 new RemovedText(2, 'First second', RemovalReason::MarginFurniture),
                 new RemovedText(2, 'line', RemovalReason::MarginFurniture),
                 new RemovedText(3, 'First second', RemovalReason::MarginFurniture),

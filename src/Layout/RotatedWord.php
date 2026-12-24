@@ -25,4 +25,20 @@ final readonly class RotatedWord
         public int $lineIndex,
         public ?RotatedWordStyle $style,
     ) {}
+
+    /**
+     * @param list<self> $words of one page
+     *
+     * @return list<string> the words of each line, joined by a space; lines and words in the order of the words
+     */
+    public static function textsOfLines(array $words): array
+    {
+        $textsByLine = [];
+
+        foreach ($words as $word) {
+            $textsByLine[$word->lineIndex][] = $word->text;
+        }
+
+        return array_map(static fn(array $texts): string => implode(' ', $texts), array_values($textsByLine));
+    }
 }

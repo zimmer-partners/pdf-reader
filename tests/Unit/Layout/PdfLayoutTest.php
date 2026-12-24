@@ -216,6 +216,20 @@ final class PdfLayoutTest extends TestCase
         self::assertSame([1 => $original->wordBoxShortfalls[1]], $layout->wordBoxShortfalls);
     }
 
+    public function testGivesTheRotatedWordsOfThePagesThatStandAsOnTheirSheets(): void
+    {
+        $word = static fn(string $text): RotatedWord => new RotatedWord($text, 40.0, 270.0, 52.0, 310.0, TextDirection::QuarterTurnLeft, 0, null);
+        $page = new LayoutPage(900.0, [], 600.0);
+        $layout = new PdfLayout(
+            [$page, $page, $page, $page],
+            rotatedWords: [0 => [$word('Kapitel')], 1 => [$word('Anhang')], 3 => [$word('Notiz')]],
+            pageTurns: [new PageTurn(TextDirection::QuarterTurnLeft, 600.0, 900.0)],
+            pagesNotTurned: [1 => 'unexpected LogicException'],
+        );
+
+        self::assertEquals([3 => [$word('Notiz')]], $layout->rotatedWordsOfUprightPages());
+    }
+
     public function testKeepsTheTurnsOfThePagesThroughImagesAndVectorRegions(): void
     {
         $original = self::layoutOfTwoPages();

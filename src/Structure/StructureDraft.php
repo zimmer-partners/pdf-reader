@@ -48,8 +48,10 @@ final readonly class StructureDraft
      *                                               table of contents (PrintedTableOfContents, from TableOfContentsDetector
      *                                               and HeadingDetector) or two-column table in the margin
      *                                               (MarginGlossFinder) goes on over them
-     * @param array<int, non-empty-list<RotatedWord>> $rotatedWords the words that run up or down (PdfLayout::$rotatedWords),
-     *                                                              by page index; no item holds them and no stage reads them
+     * @param array<int, non-empty-list<RotatedWord>> $rotatedWords the words that run up or down on the upright pages
+     *                                                              (PdfLayout::rotatedWordsOfUprightPages()) and that no
+     *                                                              stage took yet, by page index; no item holds them, and
+     *                                                              UnreadRotatedText lists those left after the last stage
      *
      * @internal the parameters and the properties $pageNumberingScheme, $textFrames and $columnRegions expose an @internal
      *           type, and $linesOfTextCellTables, $linesOfExplainingLists and $linesOfFootnotes serve one stage, and $removedTexts
@@ -90,7 +92,7 @@ final readonly class StructureDraft
 
         $pageSizes = array_map(static fn(LayoutPage $page): PageSize => $page->size(), $layout->pages);
 
-        return new self($items, $layout->outline, null, count($layout->pages), $layout->images, $pageSizes, $layout->vectorRegions, [], $layout->pageNumberingScheme, $layout->textFrames, $layout->columnRegions, [], [], [], $layout->removedTexts, $layout->emptiedPageIndexes, $layout->rotatedWords);
+        return new self($items, $layout->outline, null, count($layout->pages), $layout->images, $pageSizes, $layout->vectorRegions, [], $layout->pageNumberingScheme, $layout->textFrames, $layout->columnRegions, [], [], [], $layout->removedTexts, $layout->emptiedPageIndexes, $layout->rotatedWordsOfUprightPages());
     }
 
     /**
@@ -160,5 +162,15 @@ final readonly class StructureDraft
     public function withAddedRemovedTexts(array $removedTexts): self
     {
         return new self($this->items, $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->linesOfTextCellTables, $this->linesOfExplainingLists, $this->linesOfFootnotes, [...$this->removedTexts, ...$removedTexts], $this->emptiedPageIndexes, $this->rotatedWords);
+    }
+
+    /**
+     * @internal not covered by semantic versioning
+     *
+     * @param array<int, non-empty-list<RotatedWord>> $rotatedWords those that are still not read, by page index
+     */
+    public function withRotatedWords(array $rotatedWords): self
+    {
+        return new self($this->items, $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->linesOfTextCellTables, $this->linesOfExplainingLists, $this->linesOfFootnotes, $this->removedTexts, $this->emptiedPageIndexes, $rotatedWords);
     }
 }

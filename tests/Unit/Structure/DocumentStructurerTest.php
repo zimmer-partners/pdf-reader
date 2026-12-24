@@ -7,7 +7,9 @@ namespace PdfReader\Tests\Unit\Structure;
 use PdfReader\Completeness\RemovalReason;
 use PdfReader\Completeness\RemovedText;
 use PdfReader\Layout\FrameEdge;
+use PdfReader\Layout\RotatedWord;
 use PdfReader\Layout\RunningRowMark;
+use PdfReader\Layout\TextDirection;
 use PdfReader\Layout\TextFrames;
 use PdfReader\Structure\PageNumberRemover;
 use PdfReader\Tests\Support\LayoutBuilder;
@@ -194,6 +196,21 @@ final class DocumentStructurerTest extends TestCase
 
         self::assertEquals($structurer->structure($layout), $result->document);
         self::assertEquals([$entryOfTheReader, new RemovedText(1, '2', RemovalReason::PageNumber)], $result->removedTexts);
+    }
+
+    public function testListsTheRotatedLinesThatNoStageTookAfterTheEntriesOfTheStages(): void
+    {
+        $words = [
+            new RotatedWord('Seitlicher', 40.0, 270.0, 52.0, 310.0, TextDirection::QuarterTurnLeft, 0, null),
+            new RotatedWord('Vermerk', 40.0, 230.0, 52.0, 266.0, TextDirection::QuarterTurnLeft, 0, null),
+        ];
+        $layout = new PdfLayout([LayoutBuilder::page(LayoutBuilder::bodyLines(['Der Bericht steht auf dieser Seite.']))], rotatedWords: [$words]);
+        $entryOfAStage = new RemovedText(1, '2', RemovalReason::PageNumber);
+        $stage = $this->stage(new \ArrayObject(), 'removes', static fn(StructureDraft $draft): StructureDraft => $draft->withAddedRemovedTexts([$entryOfAStage]));
+        $entryOfTheLabel = new RemovedText(1, 'Seitlicher Vermerk', RemovalReason::Rotated);
+
+        self::assertEquals([$entryOfTheLabel], new DocumentStructurer([])->structureWithRemovedTexts($layout)->removedTexts);
+        self::assertEquals([$entryOfAStage, $entryOfTheLabel], new DocumentStructurer([$stage])->structureWithRemovedTexts($layout)->removedTexts);
     }
 
     /**

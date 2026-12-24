@@ -9,6 +9,9 @@ use PdfReader\Corpus\WordMeasure;
 use PdfReader\Document\Document;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\PopplerXmlLayoutReader;
+use PdfReader\Layout\RotatedWord;
+use PdfReader\Layout\WordBoxReader;
+use PdfReader\Layout\WordBoxScan;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
 use PdfReader\Structure\ParagraphBuilder;
@@ -108,6 +111,25 @@ final class WordMeasureTest extends TestCase
 
         self::assertSame('layout', $this->wordsOf($measure)['path']);
         self::assertSame($reading['document'], $measure['document']);
+    }
+
+    public function testCountsTheRotatedLinesThatNoStageTookAsLostWithTheirReason(): void
+    {
+        $page = self::FIXTURES . '/word-boxes/w9-page-1';
+        $boxes = new WordBoxScan(new WordBoxReader()->readPages((string) file_get_contents($page . '.bbox.xhtml'), 0), []);
+        $layout = new PopplerXmlLayoutReader()->read((string) file_get_contents($page . '.xml'), null, static fn(): WordBoxScan => $boxes);
+        file_put_contents($this->textPath, implode("\n", RotatedWord::textsOfLines($layout->rotatedWords[0])) . "\n" . $this->plainTextOf($layout));
+
+        $words = $this->wordsOf((new WordMeasure())->ofDocument($this->textPath, $layout, Profile::standard(), $this->readingOf($layout)));
+        $entries = [
+            ['reason' => 'rotated', 'isLoss' => true, 'text' => 'Print or type.'],
+            ['reason' => 'rotated', 'isLoss' => true, 'text' => 'See Specific Instructions on page 3.'],
+        ];
+
+        self::assertTrue($words['stagesTraced']);
+        self::assertSame(['UnreadRotatedText', 'end'], array_slice(array_column($words['steps'], 'name'), -2));
+        self::assertSame([0, 9], [$words['lost'], $words['lossWithReason']['rotated'] ?? 0]);
+        self::assertSame($entries, array_values(array_filter($words['removedTextsByPage'][1], static fn(array $entry): bool => $entry['reason'] === 'rotated')));
     }
 
     public function testAStageThatFailsWhenRunFromOutsideCostsTheStepsOfTheStagesOnly(): void

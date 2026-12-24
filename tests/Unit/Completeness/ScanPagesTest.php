@@ -9,7 +9,10 @@ use PdfReader\Completeness\RemovedText;
 use PdfReader\Completeness\ScanPages;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutPage;
+use PdfReader\Layout\PageTurn;
 use PdfReader\Layout\PdfLayout;
+use PdfReader\Layout\RotatedWord;
+use PdfReader\Layout\TextDirection;
 use PHPUnit\Framework\TestCase;
 
 final class ScanPagesTest extends TestCase
@@ -121,6 +124,41 @@ final class ScanPagesTest extends TestCase
         self::assertSame([2], ScanPages::find($layout, $rotated . self::PAGE_BREAK . $rotated)->pdfPages());
     }
 
+    public function testAPageWithLittleUprightTextAndMuchRotatedTextIsNoScanPage(): void
+    {
+        // The shape of a page that is a figure with rotated labels (arxiv-attention, page 14).
+        $upright = str_repeat('Bild', 5);
+        $words = array_map(static fn(int $lineIndex): RotatedWord => self::rotatedWord('Aufschrift', $lineIndex), range(1, 40));
+        $plainText = $upright . "\n" . implode("\n", array_map(static fn(RotatedWord $word): string => $word->text, $words));
+        $page = new LayoutPage(842.0, [new LayoutLine($upright, 10.0, false, 100.0, 50.0, 500.0, 12.0)], 595.0);
+
+        self::assertSame(420, mb_strlen(str_replace("\n", '', $plainText)));
+        self::assertTrue(ScanPages::find(new PdfLayout([$page], rotatedWords: [$words]), $plainText)->isEmpty());
+        self::assertSame([1], ScanPages::find(new PdfLayout([$page]), $plainText)->pdfPages());
+    }
+
+    public function testTheRotatedWordsOfAnotherPageDoNotCount(): void
+    {
+        $page = new LayoutPage(842.0, [], 595.0);
+        $layout = new PdfLayout([$page, $page], rotatedWords: [1 => [self::rotatedWord('Aufschrift', 0)]]);
+        $plainText = str_repeat('Aufschrift ', 10);
+
+        self::assertSame([1], ScanPages::find($layout, $plainText . self::PAGE_BREAK . $plainText)->pdfPages());
+    }
+
+    public function testCountsTheRotatedWordsThatATurnLeftOutOnce(): void
+    {
+        // They stand in the list of removed text already: 6 of 100 characters, not 12.
+        $layout = new PdfLayout(
+            [new LayoutPage(842.0, [], 595.0)],
+            removedTexts: [new RemovedText(1, 'Notiz.', RemovalReason::Rotated)],
+            rotatedWords: [[self::rotatedWord('Notiz.', 0)]],
+            pageTurns: [new PageTurn(TextDirection::QuarterTurnLeft, 842.0, 595.0)],
+        );
+
+        self::assertSame([1], ScanPages::find($layout, str_repeat('Abschrifte ', 10))->pdfPages());
+    }
+
     public function testPagesOfPdftotextBeyondThoseOfTheLayoutAreNoScanPages(): void
     {
         $text = 'Der Bericht steht auf der ersten Seite und hat genug Zeichen.';
@@ -153,6 +191,11 @@ final class ScanPagesTest extends TestCase
         self::assertTrue(ScanPages::none()->isEmpty());
         self::assertSame([], ScanPages::none()->pdfPages());
         self::assertSame([], ScanPages::none()->runs());
+    }
+
+    private static function rotatedWord(string $text, int $lineIndex): RotatedWord
+    {
+        return new RotatedWord($text, 40.0, 270.0, 52.0, 310.0, TextDirection::QuarterTurnLeft, $lineIndex, null);
     }
 
     /**

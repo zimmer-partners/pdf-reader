@@ -103,7 +103,7 @@ final class PopplerXmlLayoutReaderSidewaysTest extends TestCase
         $layout = $this->read([$sheet->drawnPage()], [0 => $sheet->wordBoxes()]);
 
         self::assertEquals($this->read([$sheet->drawnPage()])->pages, $layout->pages);
-        self::assertEquals([new RemovedText(1, 'Alpha Beta', RemovalReason::Rotated)], $layout->removedTexts);
+        self::assertSame([], $layout->removedTexts);
         self::assertSame(['Alpha', 'Beta'], array_map(static fn(RotatedWord $word): string => $word->text, $layout->rotatedWords[0]));
         self::assertSame([[], []], [$layout->pageTurns, $layout->pagesNotTurned]);
     }

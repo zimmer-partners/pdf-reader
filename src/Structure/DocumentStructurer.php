@@ -41,7 +41,7 @@ final class DocumentStructurer
 
     /**
      * Structures the layout as structure() does and keeps the list of removed text: the entries of the layout reader,
-     * followed by those the stages appended, in the order of the removals.
+     * followed by those the stages appended, in the order of the removals, and last the rotated lines that no stage took.
      */
     public function structureWithRemovedTexts(PdfLayout $layout): DocumentWithRemovedTexts
     {
@@ -50,6 +50,8 @@ final class DocumentStructurer
         foreach ($this->stages as $stage) {
             $draft = $stage->apply($draft);
         }
+
+        $draft = new UnreadRotatedText()->apply($draft);
 
         $blocks = [];
         foreach ($draft->items as $item) {

@@ -11,6 +11,7 @@ use PdfReader\Profile\Conventions;
 use PdfReader\Structure\InlineSpanBuilder;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Structure\TextReflower;
+use PdfReader\Structure\UnreadRotatedText;
 
 /**
  * The path PdfConverter takes for one document, chosen for the worker of the corpus comparison, with its document and
@@ -24,11 +25,12 @@ use PdfReader\Structure\TextReflower;
  *
  * The measure compares the words of pdftotext with the state of the layout as it was read ('reading'), with the draft
  * after every stage of the profile (traced from outside, stage by stage) and with the finished document ('end'). A state
- * that cannot be traced stage by stage gets 'reading' and 'end' only and `stagesTraced` false.
+ * that lists its unread rotated text at the end of the structuring (UnreadRotatedText) gets that step after its stages. A
+ * state that cannot be traced stage by stage gets 'reading' and 'end' only and `stagesTraced` false.
  *
  * The worker loads this file against old git states, so it reads the objects of the state duck-typed, as StateWords
- * does; the classes it names (Conventions, Document, InlineSpanBuilder, PdfLayout, StructureDraft, TextReflower) are
- * those of the state.
+ * does; the classes it names (Conventions, Document, InlineSpanBuilder, PdfLayout, StructureDraft, TextReflower,
+ * UnreadRotatedText) are those of the state.
  *
  * @phpstan-import-type ListedEntry from StateWords
  *
@@ -168,7 +170,9 @@ final class WordMeasure
             return ($this->wordsFile)(WordsJsonFormatter::PATH_LAYOUT, $source, self::untracedStatesOfTheLayoutPath($layout, $layoutReading), $records, false);
         }
 
-        $tracedStates = self::tracedStatesOfTheLayoutPath($layout, $stages, $layoutReading);
+        // As DocumentStructurer of the state does; a state from before the end step lists the rotated lines in its reader.
+        $stagesAndEndStep = class_exists(UnreadRotatedText::class) ? [...$stages, new UnreadRotatedText()] : $stages;
+        $tracedStates = self::tracedStatesOfTheLayoutPath($layout, $stagesAndEndStep, $layoutReading);
         $words = ($this->wordsFile)(WordsJsonFormatter::PATH_LAYOUT, $source, $tracedStates, $records, true);
 
         if ($tracedStates->valid() || $tracedStates->getReturn() === true) {

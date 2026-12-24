@@ -6,12 +6,14 @@ namespace PdfReader\Completeness;
 
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\PdfLayout;
+use PdfReader\Layout\RotatedWord;
 
 /**
  * The pages whose text layer the layout reading did not see: pdftotext holds a clear amount of text on them and the
- * layout, together with the text the reader listed as removed on that page, almost none (a scan with an invisible
- * text layer). Measured on the 5499 pages of the four corpora (2026-12-21): ordinary pages hold at least 0.81 of the
- * characters of pdftotext in the layout, scan pages at most 0.015 (a stamp beside the scan); nothing lies between.
+ * layout, together with the text the reader listed as removed on that page and the rotated words it hands on to the
+ * structuring, almost none (a scan with an invisible text layer). Measured on the 5499 pages of the four corpora
+ * (2026-12-21): ordinary pages hold at least 0.81 of the characters of pdftotext in the layout, scan pages at most
+ * 0.015 (a stamp beside the scan); nothing lies between.
  *
  * The text of pdftotext must also read as words: the OCR layer of a scanned map or picture is noise ("^", "•", "-^y,",
  * "<g") and would become paragraphs of rubbish. A page counts only when enough of its characters stand in words
@@ -63,13 +65,15 @@ final readonly class ScanPages
     {
         $plainTexts = explode(self::PAGE_BREAK, str_replace(["\r\n", "\r"], "\n", $plainText));
         $removedCharactersByPdfPage = self::countRemovedCharactersByPdfPage($layout->removedTexts);
+        $rotatedWordsByPageIndex = $layout->rotatedWordsOfUprightPages();
 
         $scanTexts = [];
         foreach ($layout->pages as $pageIndex => $page) {
             $pdfPage = $pageIndex + 1;
             $plainCharacters = self::countCharacters($plainTexts[$pageIndex] ?? '');
             $layoutCharacters = array_sum(array_map(static fn(LayoutLine $line): int => self::countCharacters($line->text), $page->lines))
-                + ($removedCharactersByPdfPage[$pdfPage] ?? 0);
+                + ($removedCharactersByPdfPage[$pdfPage] ?? 0)
+                + array_sum(array_map(static fn(RotatedWord $word): int => self::countCharacters($word->text), $rotatedWordsByPageIndex[$pageIndex] ?? []));
 
             if (self::isUnreadByTheLayout($layoutCharacters, $plainCharacters) && self::readsAsWords($plainTexts[$pageIndex], $plainCharacters)) {
                 $scanTexts[$pdfPage] = $plainTexts[$pageIndex];

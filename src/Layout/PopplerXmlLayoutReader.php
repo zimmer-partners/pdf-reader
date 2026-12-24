@@ -497,7 +497,7 @@ final class PopplerXmlLayoutReader
         foreach ($pages as $pageIndex => $page) {
             $reasons = $furniture->reasonsOfPage($pageIndex);
 
-            if ($reasons !== [] && $page->turn === null && $page->reasonNotTurned === null) {
+            if ($reasons !== [] && $page->isUpright()) {
                 $pages[$pageIndex] = $this->selectReadableFragmentsOfPage($drawnPages[$pageIndex], $narrowTexts[$pageIndex]->withMarginFurniture($reasons), $pageIndex + 1);
             }
         }

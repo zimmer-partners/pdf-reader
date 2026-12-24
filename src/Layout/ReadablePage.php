@@ -17,7 +17,8 @@ final readonly class ReadablePage
     /**
      * @param PageFragments     $page                the fragments that are read
      * @param list<RotatedWord> $rotatedWords        the words of the rotated lines that are left out, in pixels of the sheet
-     * @param list<RemovedText> $removedRotatedLines one entry for each of these lines
+     * @param list<RemovedText> $removedRotatedLines one entry for each of these lines; removedTexts() names them only when
+     *                                               the page is not upright
      * @param list<RemovedText> $otherRemovedTexts   the entries of the fragments left out
      * @param PageTurn|null     $turn                how the page was turned, null for a page that stands as on its sheet
      * @param string|null       $reasonNotTurned     the fault that kept the sheet from being turned
@@ -32,11 +33,22 @@ final readonly class ReadablePage
     ) {}
 
     /**
+     * The rotated lines of an upright page are not named here: their words go on to the structuring, which lists those that
+     * it does not read (UnreadRotatedText).
+     *
      * @return list<RemovedText>
      */
     public function removedTexts(): array
     {
-        return [...$this->removedRotatedLines, ...$this->otherRemovedTexts];
+        return $this->isUpright() ? $this->otherRemovedTexts : [...$this->removedRotatedLines, ...$this->otherRemovedTexts];
+    }
+
+    /**
+     * Whether the text of the page is set upright on its sheet: the page was not turned, and no fault kept it from that.
+     */
+    public function isUpright(): bool
+    {
+        return $this->turn === null && $this->reasonNotTurned === null;
     }
 
     /**
