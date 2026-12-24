@@ -15,6 +15,7 @@ use PdfReader\Layout\RegionKind;
 use PdfReader\Layout\PageTurn;
 use PdfReader\Layout\RotatedWord;
 use PdfReader\Layout\TextDirection;
+use PdfReader\Layout\VectorRegion;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Tests\Support\LayoutBuilder;
 use PHPUnit\Framework\TestCase;
@@ -132,6 +133,26 @@ final class StructureDraftTest extends TestCase
 
         self::assertSame([0 => [$word]], $changed->rotatedWords);
         self::assertEquals($draft->withTitle('T'), $changed->withRotatedWords([]));
+    }
+
+    public function testTheAcceptedGraphicsSurviveEveryChange(): void
+    {
+        $graphics = [new VectorRegion(0, 100.0, 100.0, 300.0, 400.0, 12, 800.0)];
+        $draft = StructureDraft::fromLayout(new PdfLayout([new LayoutPage(800.0, [], 600.0)]));
+
+        $changed = $draft->withAcceptedGraphics($graphics)
+            ->withAddedRemovedTexts([])
+            ->withItems([])
+            ->withTitle('T')
+            ->withLinesOfTextCellTables([])
+            ->withLinesOfExplainingLists([])
+            ->withLinesOfFootnotes([])
+            ->withGraphicsWithoutText([])
+            ->withRotatedWords([]);
+
+        self::assertSame([], $draft->acceptedGraphics);
+        self::assertSame($graphics, $changed->acceptedGraphics);
+        self::assertEquals($draft->withTitle('T'), $changed->withAcceptedGraphics([]));
     }
 
     public function testTakesTheRemovedTextsOfTheLayout(): void

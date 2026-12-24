@@ -35,6 +35,9 @@ use PdfReader\Profile\Conventions;
  * A raster-only region (a plan that is an image, SvgDrawingReader) only takes its labels out of the flow (GraphicRegionFilter
  * decides which lines are labels) and gets no hint: the figure filter counts the image already.
  *
+ * Every region it takes as a graphic, with or without text, raster or not, is handed on in StructureDraft::$acceptedGraphics:
+ * RotatedLabelReader leaves out the rotated labels of those.
+ *
  * Runs after TableDetector (tables carry their box) and before ListDetector and ParagraphBuilder, which never see the
  * removed lines.
  */
@@ -82,6 +85,8 @@ final class VectorFigureStage implements OrderedStage
 
         /** @var array<int, list<VectorRegion>> $acceptedByPage page index => the regions that got a hint */
         $acceptedByPage = [];
+        /** @var list<VectorRegion> $acceptedGraphics every region that is a graphic, the parts of another one too */
+        $acceptedGraphics = [];
 
         foreach ($this->largestFirst(GraphicRegionFilter::withoutRegionsOfText($draft, $this->amountText)) as $region) {
             $positionsOnPage = $this->positionsOnPage($items, $region->pageIndex);
@@ -89,6 +94,8 @@ final class VectorFigureStage implements OrderedStage
             if ($this->isDecorationOfATable($region, $items, $positionsOnPage) || $this->holdsATableOfValues($region, $items, $positionsOnPage, $bodyFontSize)) {
                 continue;
             }
+
+            $acceptedGraphics[] = $region;
 
             $inside = array_values(array_filter(
                 $positionsOnPage,
@@ -126,6 +133,8 @@ final class VectorFigureStage implements OrderedStage
                 new FlowBounds($region->top, $region->left, $region->bottom, $region->right),
             );
         }
+
+        $draft = $draft->withAcceptedGraphics($acceptedGraphics);
 
         if ($hintsBefore === [] && $removed === []) {
             return $withoutText === [] ? $draft : $draft->withGraphicsWithoutText($withoutText);

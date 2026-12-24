@@ -370,6 +370,47 @@ final class VectorFigureStageTest extends TestCase
         self::assertSame([], $result->removedTexts);
     }
 
+    public function testHandsOnTheRegionsItTookAsGraphics(): void
+    {
+        $chart = $this->region(100.0, 165.0, 400.0, 682.0);
+        $drawingWithoutText = $this->region(450.0, 165.0, 640.0, 682.0);
+        $photo = $this->region(700.0, 165.0, 800.0, 682.0, rasterOnly: true);
+        $tintedTable = $this->region(991.0, 102.0, 1031.0, 769.0);
+
+        $result = $this->apply([
+            $this->lineItem($this->label('Anteil der Kantone', 200.0, 300.0)),
+            $this->tableItem(new FlowBounds(991.0, 102.0, 1031.0, 769.0)),
+        ], [$tintedTable, $photo, $drawingWithoutText, $chart]);
+
+        self::assertSame([$chart, $drawingWithoutText, $photo], $result->acceptedGraphics);
+    }
+
+    public function testHandsOnAGraphicThatChangesNothingInTheFlow(): void
+    {
+        $photo = $this->region(445.0, 165.0, 804.0, 682.0, rasterOnly: true);
+
+        self::assertSame([$photo], $this->apply([$this->lineItem(LayoutBuilder::line('Text neben dem Bild', 300.0))], [$photo])->acceptedGraphics);
+    }
+
+    public function testHandsOnAPartOfAGraphicToo(): void
+    {
+        $graphic = $this->region(450.0, 150.0, 600.0, 500.0);
+        $overlappingPart = $this->region(550.0, 300.0, 700.0, 600.0);
+
+        self::assertSame([$graphic, $overlappingPart], $this->apply([$this->lineItem($this->label('Box', 500.0, 200.0))], [$graphic, $overlappingPart])->acceptedGraphics);
+    }
+
+    public function testARegionThatHoldsATableOfValuesIsNoAcceptedGraphic(): void
+    {
+        $rows = array_map(
+            static fn(string $label): TableRow => new TableRow([new TableCell($label), new TableCell('0.70', CellAlignment::Right), new TableCell('-4.94', CellAlignment::Right)]),
+            ['Ebenrain', 'Hochbauamt', 'Summe'],
+        );
+        $table = FlowItem::ofBlock(TextBlock::table($rows), 0, LayoutBuilder::PAGE_HEIGHT, new FlowBounds(445.0, 165.0, 560.0, 682.0));
+
+        self::assertSame([], $this->apply([$table], [$this->region(445.0, 165.0, 804.0, 682.0)])->acceptedGraphics);
+    }
+
     /**
      * @param list<FlowItem>     $items
      * @param list<VectorRegion> $regions
