@@ -271,6 +271,24 @@ final class WordsJsonFormatterTest extends TestCase
         self::assertSame($data['words'], self::sumOfTheNumbers($data));
     }
 
+    public function testTheLettersOfASlantedWatermarkAreOnPurposeAndThoseOfAnotherReasonAreLost(): void
+    {
+        $source = WordBag::fromTexts([1 => 'Der Rat E N T W U R F', 2 => 'tagt K O P I E']);
+        $reading = WordBag::fromTexts([1 => 'Der Rat', 2 => 'tagt']);
+
+        $data = $this->decode(WordsJsonFormatter::json('layout', $source, [
+            ['name' => 'reading', 'words' => $reading, 'removed' => [
+                self::entry(1, 'ENTWURF', 'watermark', false),
+                self::entry(2, 'KOPIE', 'margin-furniture', false),
+            ]],
+            ['name' => 'end', 'words' => $reading],
+        ], []));
+
+        self::assertSame([7, 5], [$data['onPurpose'], $data['lost']]);
+        self::assertSame(['2' => 5], $data['lostCountByPage']);
+        self::assertSame($data['words'], self::sumOfTheNumbers($data));
+    }
+
     public function testLossesWithAReasonAreCountedInTheOrderOfTheirReasons(): void
     {
         $source = WordBag::fromTexts([1 => 'Achse Strasse winzig Rat']);

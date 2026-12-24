@@ -146,6 +146,25 @@ final class ReadingCheckTest extends TestCase
         self::assertSame(0, $wordCheck->lost());
     }
 
+    public function testTheLettersOfASlantedWatermarkAreRemovedRightly(): void
+    {
+        $plainText = self::SENTENCE . "\nE N T W U R F";
+
+        $wordCheck = $this->wordCheckOf($plainText, self::documentOf(1), [new RemovedText(1, 'ENTWURF', RemovalReason::Watermark)]);
+
+        self::assertSame([7, 0], [$wordCheck->removedRightly, $wordCheck->lost()]);
+        self::assertSame([], $wordCheck->pagesWithLoss);
+    }
+
+    public function testTheLettersOfAnotherRightfulRemovalStayLost(): void
+    {
+        $plainText = self::SENTENCE . "\nE N T W U R F";
+
+        $wordCheck = $this->wordCheckOf($plainText, self::documentOf(1), [new RemovedText(1, 'ENTWURF', RemovalReason::MarginFurniture)]);
+
+        self::assertSame([0, 7], [$wordCheck->removedRightly, $wordCheck->lostWithoutReason]);
+    }
+
     public function testARotatedLineListedAsLossIsLostWithItsReasonOnItsPage(): void
     {
         $plainText = self::SENTENCE . self::PAGE_BREAK . self::SENTENCE . "\nSeitlicher Vermerk";

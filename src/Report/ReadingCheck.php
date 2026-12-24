@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Report;
 
 use PdfReader\Completeness\DocumentWords;
+use PdfReader\Completeness\RemovalReason;
 use PdfReader\Completeness\RemovedText;
 use PdfReader\Completeness\WordAccount;
 use PdfReader\Completeness\WordBag;
@@ -48,7 +49,7 @@ final readonly class ReadingCheck
 
     /**
      * @param (\Closure(): bool)|null $isIntlLoaded replaceable in tests; default `extension_loaded('intl')`
-     * @param (\Closure(WordBag, WordBag, WordBag, array<string, WordBag>): WordAccount)|null $accountOfTheWords
+     * @param (\Closure(WordBag, WordBag, WordBag, array<string, WordBag>, WordBag): WordAccount)|null $accountOfTheWords
      *        replaceable in tests (to make the check fail); default WordAccount::of
      * @param (\Closure(): ?int)|null $memoryLimitInBytes replaceable in tests; default `memory_limit`, null when unlimited
      * @param (\Closure(): int)|null  $memoryInUseInBytes replaceable in tests; default `memory_get_usage(true)`, the memory
@@ -150,6 +151,7 @@ final readonly class ReadingCheck
     private function checkTheWords(string $plainText, Document $document, array $removedTexts): WordCheck
     {
         $rightful = array_values(array_filter($removedTexts, static fn(RemovedText $removed): bool => !$removed->reason->isLoss()));
+        $watermarks = array_values(array_filter($removedTexts, static fn(RemovedText $removed): bool => $removed->reason === RemovalReason::Watermark));
         $lossesByReason = [];
 
         foreach ($removedTexts as $removed) {
@@ -164,6 +166,7 @@ final readonly class ReadingCheck
             DocumentWords::ofDocument($document),
             self::bagOf($rightful),
             array_map(self::bagOf(...), $lossesByReason),
+            self::bagOf($watermarks),
         );
 
         return new WordCheck(

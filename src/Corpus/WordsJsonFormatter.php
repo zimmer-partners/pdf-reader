@@ -22,7 +22,8 @@ use PdfReader\Completeness\WordBag;
  * second copies, ...), of all states, each on its page: the fall of `lost` is `onPurpose`. Then it puts back the words
  * of each reason of a loss with a reason (rotated text, text of a graphic, ...), in the order of the reason names and on
  * top of what was put back before: the fall is that reason's count in `lossWithReason`. What the last comparison still
- * misses is `lost` (and the lost words by page). A stage that drops text without an entry loses it, whatever its name.
+ * misses is `lost` (and the lost words by page), but for the letters of a slanted watermark, which are `onPurpose`, too
+ * (WordAccount); a step counts them as lost. A stage that drops text without an entry loses it, whatever its name.
  * For a listed state whose stages could not be traced only the reader's entries are known, so what the stages remove
  * counts as lost.
  *
@@ -94,6 +95,9 @@ final class WordsJsonFormatter
     /** The measure itself failed: the file holds the error only. */
     public const PATH_FAILED = 'failed';
 
+    /** The value of RemovalReason::Watermark; an old git state that the worker measures may not have the case. */
+    private const string REASON_OF_A_WATERMARK = 'watermark';
+
     /**
      * The states are taken one by one and compared as they come: of their bags only the one before and the last are kept
      * (with their listed entries, which are small), so a long document does not hold the bag of every stage at once.
@@ -163,7 +167,7 @@ final class WordsJsonFormatter
 
     /**
      * The end-to-end account of a listed document: the words of the rightful entries of all states are put back, then
-     * the words of each loss reason (WordAccount).
+     * the words of each loss reason, last the letters of the slanted watermarks (WordAccount).
      *
      * @param list<ListedEntry> $entries the listed entries of all states
      */
@@ -171,7 +175,10 @@ final class WordsJsonFormatter
     {
         $lossByReason = array_map(StateWords::ofRemovedTexts(...), self::lossEntriesByReason($entries));
 
-        return WordAccount::of($source, $lastWords, StateWords::ofRemovedTexts(StateWords::entriesOfTheKind($entries, false)), $lossByReason);
+        $rightfulEntries = StateWords::entriesOfTheKind($entries, false);
+        $watermarks = array_values(array_filter($rightfulEntries, static fn(array $entry): bool => $entry['reason'] === self::REASON_OF_A_WATERMARK));
+
+        return WordAccount::of($source, $lastWords, StateWords::ofRemovedTexts($rightfulEntries), $lossByReason, StateWords::ofRemovedTexts($watermarks));
     }
 
     /**

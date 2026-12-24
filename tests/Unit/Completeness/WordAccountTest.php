@@ -6,6 +6,7 @@ namespace PdfReader\Tests\Unit\Completeness;
 
 use PdfReader\Completeness\WordAccount;
 use PdfReader\Completeness\WordBag;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class WordAccountTest extends TestCase
@@ -136,5 +137,99 @@ final class WordAccountTest extends TestCase
         $account = WordAccount::of(WordBag::fromTexts([1 => 'Anfang 12', 3 => 'Ende Danach']), $document, WordBag::fromTexts([1 => '12']), []);
 
         self::assertSame([3, 1, 0], [$account->found, $account->removedRightly, $account->lostWithoutReason]);
+    }
+
+    public function testTheLettersThatSpellTheWatermarksOfTheirPageAreRemovedRightly(): void
+    {
+        $account = self::accountWithWatermarks([3 => 'Text EN T W U R F', 4 => 'Text'], [3 => 'ENTWURF']);
+
+        self::assertSame([8, 2, 6, 0], [$account->words, $account->found, $account->removedRightly, $account->lostWithoutReason]);
+        self::assertSame([], $account->lostWithoutReasonByPage);
+    }
+
+    public function testTheLettersOfAllPiecesOfAWatermarkAreTakenTogether(): void
+    {
+        $account = self::accountWithWatermarks([3 => 'Text F R U W T N E'], [3 => 'EN TWU RF']);
+
+        self::assertSame([7, 0], [$account->removedRightly, $account->lostWithoutReason]);
+    }
+
+    public function testTheLettersAreComparedWithoutTheirAccents(): void
+    {
+        $account = self::accountWithWatermarks([3 => 'Text U N G U L T I G'], [3 => 'UNGÜLTIG']);
+
+        self::assertSame([8, 0], [$account->removedRightly, $account->lostWithoutReason]);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, int}> the plain text of the page, its watermarks and its lost words
+     */
+    public static function provideLettersThatDoNotSpellTheWatermarks(): iterable
+    {
+        yield 'one letter more' => ['Text E N T W U R F X', 'ENTWURF', 8];
+        yield 'one letter twice' => ['Text E N T W U R F F', 'ENTWURF', 8];
+        yield 'one letter less' => ['Text E N T W U R', 'ENTWURF', 6];
+        yield 'another case' => ['Text e n t w u r f', 'ENTWURF', 7];
+        yield 'a piece of three letters' => ['Text ENT W U R F', 'ENTWURF', 5];
+        yield 'letters of a watermark that pdftotext writes whole' => ['Text ENTWURF E N T W U R F', 'ENTWURF', 7];
+    }
+
+    #[DataProvider('provideLettersThatDoNotSpellTheWatermarks')]
+    public function testLettersThatDoNotSpellTheWatermarksExactlyStayLostTogether(string $plainText, string $watermarks, int $expectedLostWords): void
+    {
+        $account = self::accountWithWatermarks([3 => $plainText], [3 => $watermarks]);
+
+        self::assertSame($expectedLostWords, $account->lostWithoutReason);
+        self::assertSame($expectedLostWords, array_sum($account->lostWithoutReasonByPage[3]));
+    }
+
+    public function testALevelWatermarkBesideASlantedOneTakesNoPartInTheLetters(): void
+    {
+        $account = self::accountWithWatermarks([3 => 'Text KOPIE E N T W U R F'], [3 => 'KOPIE ENTWURF']);
+
+        self::assertSame([8, 0], [$account->removedRightly, $account->lostWithoutReason]);
+    }
+
+    public function testTheSameWatermarkLevelAndSlantedOnOnePageIsCountedOnceEach(): void
+    {
+        $account = self::accountWithWatermarks([3 => 'Text ENTWURF E N T W U R F'], [3 => 'ENTWURF ENTWURF']);
+
+        self::assertSame([8, 0], [$account->removedRightly, $account->lostWithoutReason]);
+    }
+
+    public function testALongerLostWordBesideTheLettersStaysLost(): void
+    {
+        $account = self::accountWithWatermarks([3 => 'Text E N T W U R F Fussnote'], [3 => 'ENTWURF']);
+
+        self::assertSame([7, 1], [$account->removedRightly, $account->lostWithoutReason]);
+        self::assertSame([3 => ['Fussnote' => 1]], $account->lostWithoutReasonByPage);
+    }
+
+    public function testTheLettersCountOnlyOnThePageOfTheirWatermark(): void
+    {
+        $account = self::accountWithWatermarks([3 => 'Text E N T W U R F', 4 => 'Text E N T W U R F'], [3 => 'ENTWURF']);
+
+        self::assertSame([7, 7], [$account->removedRightly, $account->lostWithoutReason]);
+        self::assertSame([4], array_keys($account->lostWithoutReasonByPage));
+    }
+
+    public function testTheLettersOfAnotherRightfulRemovalStayLost(): void
+    {
+        $account = WordAccount::of(WordBag::fromTexts([3 => 'Text E N T W U R F']), WordBag::fromTexts([3 => 'Text']), WordBag::fromTexts([3 => 'ENTWURF']), []);
+
+        self::assertSame([0, 7], [$account->removedRightly, $account->lostWithoutReason]);
+    }
+
+    /**
+     * An account whose document holds the word "Text" of each page and whose removed text is the watermarks alone.
+     *
+     * @param array<int, string> $plainTexts by page
+     * @param array<int, string> $watermarks by page
+     */
+    private static function accountWithWatermarks(array $plainTexts, array $watermarks): WordAccount
+    {
+        $watermarkWords = WordBag::fromTexts($watermarks);
+
+        return WordAccount::of(WordBag::fromTexts($plainTexts), WordBag::fromTexts(array_map(static fn(): string => 'Text', $plainTexts)), $watermarkWords, [], $watermarkWords);
     }
 }
