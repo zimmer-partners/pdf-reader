@@ -401,6 +401,20 @@ final class PopplerXmlLayoutReaderSidewaysTest extends TestCase
         self::assertSame('Omega', $layout->rotatedWords[0][0]->text);
     }
 
+    public function testAWatermarkOfASidewaysSheetStaysOutOfTheTurnedPage(): void
+    {
+        $watermark = new TextFragment('ENTWURF', false, false, 400.0, 200.0, 600.0, 80.0, 90.0, false);
+        $sheet = new MadeUpSidewaysSheet(TextDirection::QuarterTurnLeft, self::cells(), self::ruledLines(), [$watermark, self::numberInTheCorner(TextDirection::QuarterTurnLeft, '31')]);
+        $uprightPage = new DrawnPage(new PageFragments(MadeUpSidewaysSheet::SHEET_WIDTH, MadeUpSidewaysSheet::SHEET_HEIGHT, [$watermark, self::cell('Epsilon zeta eta theta iota', 300.0, 500.0, 430.0)]), ['ENTWURF', 'Epsilon zeta eta theta iota']);
+        $xml = str_replace('size="90"', 'size="90" color="#d5d5d5"', MadeUpSidewaysSheet::xmlOf([$uprightPage, $sheet->drawnPage()]));
+
+        $layout = new PopplerXmlLayoutReader()->read($xml, null, static fn(): WordBoxScan => new WordBoxScan([1 => $sheet->wordBoxes()], []));
+
+        self::assertSame([1], array_keys($layout->pageTurns));
+        self::assertEquals([new RemovedText(1, 'ENTWURF', RemovalReason::Watermark), new RemovedText(2, 'ENTWURF', RemovalReason::Watermark)], $layout->removedTexts);
+        self::assertStringNotContainsString('ENTWURF', implode(' ', array_map(static fn(LayoutLine $line): string => $line->text, $layout->pages[1]->lines)));
+    }
+
     public function testADocumentWithoutRotatedTextNeverReachesTheTurner(): void
     {
         $drawnPages = [self::uprightPage('30'), self::uprightPage('31')];

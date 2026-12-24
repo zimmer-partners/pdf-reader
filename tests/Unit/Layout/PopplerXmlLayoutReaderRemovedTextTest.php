@@ -18,6 +18,19 @@ final class PopplerXmlLayoutReaderRemovedTextTest extends TestCase
 {
     private const string TEXT_ON_THE_PAGE = '<text top="100" left="50" width="200" height="15" font="0">Ein gewöhnlicher Satz.</text>';
 
+    /** The font 1 is large and pale; the watermark lies under the second and the third line. */
+    private const string PAGE_WITH_A_WATERMARK = '<fontspec id="1" size="70" family="Arial" color="#d5d5d5"/>'
+        . '<text top="200" left="50" width="700" height="17" font="0">Die erste Zeile steht über dem grossen Wort und</text>'
+        . '<text top="222" left="200" width="400" height="80" font="1">ENTWURF</text>'
+        . '<text top="230" left="50" width="700" height="17" font="0">die zweite Zeile läuft quer über seine Buchstaben,</text>'
+        . '<text top="260" left="50" width="700" height="17" font="0">die dritte Zeile auch.</text>';
+
+    private const array LINES_ACROSS_THE_WATERMARK = [
+        'Die erste Zeile steht über dem grossen Wort und',
+        'die zweite Zeile läuft quer über seine Buchstaben,',
+        'die dritte Zeile auch.',
+    ];
+
     private PopplerXmlLayoutReader $reader;
 
     protected function setUp(): void
@@ -191,6 +204,47 @@ final class PopplerXmlLayoutReaderRemovedTextTest extends TestCase
 
         self::assertEquals([new RemovedText(1, 'Strasse', RemovalReason::Rotated)], $layout->removedTexts);
         self::assertSame(['Ein gewöhnlicher Satz.', 'Daneben'], $this->textsOf($layout->pages[0]->lines));
+    }
+
+    public function testListsAWatermarkAndReadsTheLinesAcrossItWhole(): void
+    {
+        $layout = $this->reader->read($this->xml([self::PAGE_WITH_A_WATERMARK]));
+
+        self::assertEquals([new RemovedText(1, 'ENTWURF', RemovalReason::Watermark)], $layout->removedTexts);
+        self::assertSame(self::LINES_ACROSS_THE_WATERMARK, $this->textsOf($layout->pages[0]->lines));
+    }
+
+    public function testFindsTheWatermarkBehindFragmentsThatAreNotRead(): void
+    {
+        // White space alone is no fragment, and the text outside the page is a fragment that is left out.
+        $layout = $this->reader->read($this->xml([
+            '<text top="90" left="50" width="20" height="15" font="0">  </text>'
+            . '<text top="300" left="1000" width="80" height="15" font="0">Daneben</text>'
+            . self::PAGE_WITH_A_WATERMARK,
+        ]));
+
+        self::assertEquals(
+            [new RemovedText(1, 'Daneben', RemovalReason::OutsideThePage), new RemovedText(1, 'ENTWURF', RemovalReason::Watermark)],
+            $layout->removedTexts,
+        );
+        self::assertSame(self::LINES_ACROSS_THE_WATERMARK, $this->textsOf($layout->pages[0]->lines));
+    }
+
+    public function testListsAWatermarkBeyondTheEdgeOfThePageAsAWatermark(): void
+    {
+        $layout = $this->reader->read($this->xml([self::PAGE_WITH_A_WATERMARK, '<text top="-90" left="200" width="400" height="80" font="1">ENTWURF</text>' . self::TEXT_ON_THE_PAGE]));
+
+        self::assertEquals(
+            [new RemovedText(1, 'ENTWURF', RemovalReason::Watermark), new RemovedText(2, 'ENTWURF', RemovalReason::Watermark)],
+            $layout->removedTexts,
+        );
+    }
+
+    public function testReadsTheFragmentsWithoutTheWatermark(): void
+    {
+        $fragments = $this->reader->readFragments($this->xml([self::PAGE_WITH_A_WATERMARK]))[0]->fragments;
+
+        self::assertNotContains('ENTWURF', array_column($fragments, 'text'));
     }
 
     /**

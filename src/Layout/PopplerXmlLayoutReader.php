@@ -317,7 +317,7 @@ final class PopplerXmlLayoutReader
     }
 
     /**
-     * @return array{list<DrawnPage>, list<OutlineEntry>}
+     * @return array{list<DrawnPage>, list<OutlineEntry>} the pages with their watermarks marked
      *
      * @throws TextExtractionFailedException when the XML cannot be read
      */
@@ -335,6 +335,7 @@ final class PopplerXmlLayoutReader
         }
 
         $fontSizes = [];
+        $fontColours = [];
         $pages = [];
         $outline = [];
 
@@ -344,22 +345,27 @@ final class PopplerXmlLayoutReader
             }
 
             if ($node->nodeName === 'page') {
-                $pages[] = $this->readPage($node, $fontSizes);
+                $pages[] = $this->readPage($node, $fontSizes, $fontColours);
             } elseif ($node->nodeName === 'outline') {
                 array_push($outline, ...$this->readOutline($node, 1));
             }
         }
 
+        $watermarksOfPages = Watermarks::findIndexes($pages);
+        $pages = array_map(static fn(DrawnPage $page, array $watermarks): DrawnPage => $page->withWatermarks($watermarks), $pages, $watermarksOfPages);
+
         return [$pages, $outline];
     }
 
     /**
-     * @param array<string, float> $fontSizes the sizes of the fonts seen so far, by font id (ids are global in the document)
+     * @param array<string, float>   $fontSizes   the sizes of the fonts seen so far, by font id (ids are global in the document)
+     * @param array<string, ?string> $fontColours their colours as written, null for a font without one
      */
-    private function readPage(\DOMElement $page, array &$fontSizes): DrawnPage
+    private function readPage(\DOMElement $page, array &$fontSizes, array &$fontColours): DrawnPage
     {
         $fragments = [];
         $rawTexts = [];
+        $coloursOfFragments = [];
 
         foreach ($page->childNodes as $child) {
             if (!$child instanceof \DOMElement) {
@@ -368,17 +374,19 @@ final class PopplerXmlLayoutReader
 
             if ($child->nodeName === 'fontspec') {
                 $fontSizes[$child->getAttribute('id')] = (float) $child->getAttribute('size');
+                $fontColours[$child->getAttribute('id')] = $child->hasAttribute('color') ? $child->getAttribute('color') : null;
             } elseif ($child->nodeName === 'text') {
                 $fragment = $this->readFragment($child, $fontSizes);
 
                 if ($fragment !== null) {
                     $fragments[] = $fragment;
                     $rawTexts[] = $child->textContent;
+                    $coloursOfFragments[] = $fontColours[$child->getAttribute('font')] ?? null;
                 }
             }
         }
 
-        return new DrawnPage(new PageFragments((float) $page->getAttribute('width'), (float) $page->getAttribute('height'), $fragments), $rawTexts);
+        return new DrawnPage(new PageFragments((float) $page->getAttribute('width'), (float) $page->getAttribute('height'), $fragments), $rawTexts, $coloursOfFragments);
     }
 
     /**
@@ -523,7 +531,8 @@ final class PopplerXmlLayoutReader
 
     /**
      * The fragments of the page without second layers and without those that have a reason to be left out. An upright
-     * character without a width stays at its own place among the others, as if it had one.
+     * character without a width stays at its own place among the others, as if it had one. A watermark is listed as one
+     * whatever else would keep it out, unless it is a piece of a rotated line, which is listed by its words.
      *
      * @param list<RemovedText> $removedTexts gets an entry for every fragment left out but the pieces of rotated lines
      *
@@ -541,7 +550,9 @@ final class PopplerXmlLayoutReader
                 continue;
             }
 
-            $reason = $narrowText->findReasonForLeavingOut($index) ?? $this->findReasonForLeavingOut($fragment, $page);
+            $reason = $drawnPage->isWatermark($index)
+                ? RemovalReason::Watermark
+                : $narrowText->findReasonForLeavingOut($index) ?? $this->findReasonForLeavingOut($fragment, $page);
             $layerBelow = $reason === null ? $this->findLayerBelow($fragment, $fragments, $indexesByText[$fragment->text] ?? []) : null;
 
             if ($layerBelow !== null) {
