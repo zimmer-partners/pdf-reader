@@ -184,4 +184,23 @@ This task has a gate of the owner; stop and report there.
 
 ## Result
 
-(written in `9Bc.theta` and `9Bc.kappa`)
+(`9Bc.kappa` adds the figures of the other tasks)
+
+### 9Bc.theta: the measure
+
+Labels per verdict on the four stores, with the graphics that `VectorFigureStage` accepts and the two changes below:
+
+| Store | inside a graphic | no letter | row of labels | beside a graphic | read |
+| --- | --: | --: | --: | --: | --: |
+| library | 111 | 169 | 179 | 24 | 10 |
+| general | 12 | 0 | 0 | 4 | 17 |
+| bs-docs | 52 | 0 | 6 | 0 | 12 |
+| private | 0 | 0 | 0 | 0 | 0 |
+
+- **All expected notes are read. They are 32, not 30**: the 34 lines of section 3 of the spec make 32 labels. No turned column head of bl-afp is read.
+- **Read beyond section 3:** five labels at charts (the source lines of bl-afp pp. 28, 32, 36 and the upper one of p38, the axis title «error (%)» of arxiv-resnet p5) and «Form» of irs-f1040 p1, which is text of the form and rightly read. Cause of all six: tables cover at least 60 % of the region, so `VectorFigureStage` takes it for the decoration of a table; at the five charts these are wrong tables made of the axis values. No bound repairs it. **Decided by the owner (2026-12-24): the five stay read and are noted for part 18.**
+- **Taken in (owner, 2026-12-24):** verdict 4 does not hold when a raster image stands nearer than the nearest vector graphic. One label changes: the photo credit of newsletter-nhcf p3 is read.
+- **Taken in (main session):** an item that begins at most one letter height below the upper edge of a label stands at its height. Three notes move, all to the better (arxiv-resnet p8 twice, de-kindergeld-form p1); free gap 0.9 to 2.0.
+- **No bound moved.** Free gaps: outermost edges 2.5 to 16.6 % (5), distance in a row 3.5 to 29.6 letter heights (12), distance to a graphic 3.1 to 7.9 (5).
+- **Misplaced and left open:** «National» and «Kantonal» of 25.0711.01 pp. 17 and 19 (set in the middle of a band), «Zoey Knox» of newsletter-nhcf p6 (placed in an article of the other half of the spread).
+- No label also stands in its document as upright text; the stage changes no other block of the 13 documents with rotated words.
