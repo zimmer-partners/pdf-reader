@@ -141,7 +141,7 @@ final class RotatedLabelReader implements OrderedStage
                 continue;
             }
 
-            $distance = max(0.0, $bounds->left - $label->right, $label->left - $bounds->right);
+            $distance = $label->sidewaysGapTo($bounds->left, $bounds->right);
 
             if ($bounds->bottom >= $label->top && $distance < $smallestDistance) {
                 $nearest = $position;

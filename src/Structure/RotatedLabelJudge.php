@@ -93,10 +93,8 @@ final readonly class RotatedLabelJudge
 
     private static function standInARow(RotatedLabel $label, RotatedLabel $other): bool
     {
-        $distance = self::gapBetween($label->left, $label->right, $other->left, $other->right);
-
         return $label->startsOrEndsAtTheHeightOf($other)
-            && $distance <= self::MAX_DISTANCE_IN_A_ROW_IN_LETTER_HEIGHTS * min($label->letterHeight, $other->letterHeight);
+            && $label->sidewaysGapTo($other->left, $other->right) <= self::MAX_DISTANCE_IN_A_ROW_IN_LETTER_HEIGHTS * min($label->letterHeight, $other->letterHeight);
     }
 
     /**
@@ -104,20 +102,10 @@ final readonly class RotatedLabelJudge
      */
     private static function standsBeside(RotatedLabel $label, VectorRegion $graphic): bool
     {
-        $distance = hypot(
-            self::gapBetween($label->left, $label->right, $graphic->left, $graphic->right),
-            self::gapBetween($label->top, $label->bottom, $graphic->top, $graphic->bottom),
-        );
+        $gapAlongThePage = max(0.0, $graphic->top - $label->bottom, $label->top - $graphic->bottom);
+        $distance = hypot($label->sidewaysGapTo($graphic->left, $graphic->right), $gapAlongThePage);
 
         return !$graphic->rasterOnly && $distance <= self::MAX_DISTANCE_BESIDE_A_GRAPHIC_IN_LETTER_HEIGHTS * $label->letterHeight;
-    }
-
-    /**
-     * @return float 0 when the two stretches touch or overlap
-     */
-    private static function gapBetween(float $firstStart, float $firstEnd, float $secondStart, float $secondEnd): float
-    {
-        return max(0.0, max($firstStart, $secondStart) - min($firstEnd, $secondEnd));
     }
 
     /**

@@ -112,13 +112,12 @@ final readonly class RotatedLabelFinder
      */
     private static function belongTogether(RotatedLabel $line, RotatedLabel $other): bool
     {
-        $gapAcrossTheRun = max($line->left, $other->left) - min($line->right, $other->right);
         $overlapAlongTheRun = min($line->bottom, $other->bottom) - max($line->top, $other->top);
         $smallerLetterHeight = min($line->letterHeight, $other->letterHeight);
 
         return $line->direction === $other->direction
             && $overlapAlongTheRun > 0.0
-            && $gapAcrossTheRun <= self::MAX_GAP_BETWEEN_LINES_IN_LETTER_HEIGHTS * $smallerLetterHeight;
+            && $line->sidewaysGapTo($other->left, $other->right) <= self::MAX_GAP_BETWEEN_LINES_IN_LETTER_HEIGHTS * $smallerLetterHeight;
     }
 
     /**

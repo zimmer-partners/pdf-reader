@@ -43,4 +43,14 @@ final readonly class RotatedLabel
 
         return abs($this->bottom - $other->bottom) <= $tolerance || abs($this->top - $other->top) <= $tolerance;
     }
+
+    /**
+     * How far the label stands beside a box, across the page.
+     *
+     * @return float 0 when the two touch or overlap in width
+     */
+    public function sidewaysGapTo(float $left, float $right): float
+    {
+        return max(0.0, $left - $this->right, $this->left - $right);
+    }
 }
