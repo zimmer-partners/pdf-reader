@@ -77,6 +77,8 @@ Added:
 
 The rule: German, English, French and Italian each have at least one document of the kinds `law`, `government-report`, `official-journal` or `minutes` (German 18, English 11, French 6, Italian 2). The Arabic and the Russian resolution stay: they show a regression in other scripts at no cost (scripts other than Latin are out of scope for the reading itself).
 
+The four forms stay for the same reason: forms are neither recognised nor converted (decided by the owner on 2026-12-25), so the words a form loses as text of a graphic are no target and its pages are no reference pages of `losses.tsv`, but a change that breaks their reading still shows in the comparison.
+
 ## Private samples
 
 Documents that may not be published are kept in the private repository `zimmer-partners/pdf-reader-artefacts`, a submodule at `docs/private-artefacts` (only those with access get it: `git submodule update --init`). The samples of the quality review stand in `docs/private-artefacts/quality-review-samples/` and are run with a manifest of their own in that folder and a store of their own:
