@@ -89,8 +89,8 @@ final class GridGeometry
     /**
      * Whether a picture or a chart stands in a cell of the grid. A region of nothing but background shapes does not count:
      * the tint of a cell is no picture in it. Whether text stands on the shapes is not asked, because a tinted cell may be
-     * empty. Known limit: a placed image grouped with filled shapes and a chart of nothing but filled rectangles are such
-     * regions too, so they do not refuse the grid either.
+     * empty. Known limit: a placed image grouped with filled rectangles and a chart of nothing but filled rectangles are
+     * such regions too, so they do not refuse the grid either.
      *
      * @param list<VectorRegion>    $graphics
      * @param non-empty-list<float> $edges    of the columns of the grid, from left to right

@@ -175,6 +175,7 @@ The fixtures named `gr-…` are extracts of these public PDFs (the same addresse
 | --- | --- |
 | 21.1729.02 | https://grosserrat.bs.ch/dokumente/100403/000000403523.pdf |
 | 23.5237.03 (synopsis) | https://grosserrat.bs.ch/dokumente/100409/000000409075.pdf |
+| 24.1391.01 | https://grosserrat.bs.ch/dokumente/100412/000000412317.pdf |
 | 24.1692.01 | https://grosserrat.bs.ch/dokumente/100413/000000413031.pdf |
 | 26.0508.01 | https://grosserrat.bs.ch/dokumente/100412/000000412308.pdf |
 | 26.0720.01 (bvb-gb) | https://grosserrat.bs.ch/dokumente/100412/000000412721.pdf |

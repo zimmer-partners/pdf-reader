@@ -459,8 +459,8 @@ final class SvgDrawingReader
      * Whether a filled path is made of several thin rectangles and nothing else, like the borders of the cells of a table
      * row: its box is as large as the row, but nothing is drawn inside it. A path with a part that PathSegments leaves out
      * is not known well enough to say so. A single thin rectangle needs no answer here, its box is thin itself; one beside
-     * a stray point keeps its box. Such a path is no shape, and its pieces shorter than the least length of a rule (3 pt,
-     * ruledLineOf()) are no ruled lines either: they are left out altogether.
+     * a stray point keeps its box. A path of nothing but thin rectangles is no shape, and its pieces shorter than the least
+     * length of a rule (3 pt, ruledLineOf()) are no ruled lines either: they are left out altogether.
      *
      * @param array{float, float, float, float, float, float} $matrix
      */
