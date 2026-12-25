@@ -554,12 +554,12 @@ final class CorpusCommandTest extends TestCase
             'lossWithReasonByPage' => ['3' => ['rotated' => 27]],
             'lostCountByPage' => [],
         ]));
-        file_put_contents($this->directory . '/reference.tsv', "# header\ndoc\t3\tdiagram\t27\t0\tlabels\ndoc\t4\tform\t0\t0\tread\nother\t1\tform\t0\t0\tno file\n");
+        file_put_contents($this->directory . '/reference.tsv', "# header\ndoc\t3\tdiagram\t27\t0\tlabels\ndoc\t4\tpanel-text\t0\t0\tread\nother\t1\tpanel-text\t0\t0\tno file\n");
 
         [$status, $output] = $this->runCommand(['losses', 'one', '--losses', $this->directory . '/reference.tsv']);
 
         self::assertSame(0, $status);
-        self::assertStringContainsString('summary: pages right: 2/2; form 1/1, diagram 1/1; not measured: 1 (other 1)', $output);
+        self::assertStringContainsString('summary: pages right: 2/2; panel-text 1/1, diagram 1/1; not measured: 1 (other 1)', $output);
     }
 
     public function testLossesTakesTheReferenceBesideTheManifestByDefault(): void
@@ -567,12 +567,12 @@ final class CorpusCommandTest extends TestCase
         $this->makeSnapshot('one', ['doc' => ['x']]);
         $store = new CorpusStore($this->directory . '/store');
         file_put_contents($store->snapshotDirectory('one') . '/doc.words.json', WordScoreTest::json(['listed' => true, 'lossWithReasonByPage' => [], 'lostCountByPage' => []]));
-        file_put_contents($this->directory . '/losses.tsv', "doc\t1\tform\t0\t0\tread\n");
+        file_put_contents($this->directory . '/losses.tsv', "doc\t1\tpanel-text\t0\t0\tread\n");
 
         [$status, $output] = $this->runCommand(['losses', 'one']);
 
         self::assertSame(0, $status);
-        self::assertStringContainsString('summary: pages right: 1/1; form 1/1', $output);
+        self::assertStringContainsString('summary: pages right: 1/1; panel-text 1/1', $output);
     }
 
     public function testLossesWithoutANameTakesTheHeadOfTheLastRun(): void
@@ -583,12 +583,12 @@ final class CorpusCommandTest extends TestCase
         file_put_contents($store->snapshotDirectory('base') . '/doc.words.json', WordScoreTest::json(['listed' => true, 'lossWithReasonByPage' => ['1' => ['rotated' => 5]], 'lostCountByPage' => []]));
         file_put_contents($store->snapshotDirectory('head') . '/doc.words.json', WordScoreTest::json(['listed' => true, 'lossWithReasonByPage' => [], 'lostCountByPage' => []]));
         file_put_contents($this->directory . '/store/last-run.txt', "base\nhead\n");
-        file_put_contents($this->directory . '/losses.tsv', "doc\t1\tform\t0\t0\tread\n");
+        file_put_contents($this->directory . '/losses.tsv', "doc\t1\tpanel-text\t0\t0\tread\n");
 
         [$status, $output] = $this->runCommand(['losses']);
 
         self::assertSame(0, $status);
-        self::assertStringContainsString('summary: pages right: 1/1; form 1/1', $output);
+        self::assertStringContainsString('summary: pages right: 1/1; panel-text 1/1', $output);
     }
 
     public function testLossesWithoutAReferenceFileIsABadCall(): void

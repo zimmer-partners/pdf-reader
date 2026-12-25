@@ -35,9 +35,30 @@ final class LossMeasureReportTest extends TestCase
 
     public function testWithoutPagesNotMeasuredTheSummaryEndsAfterTheCases(): void
     {
-        $scores = [LossScore::measured(new LossReference('doc', 2, 'form', 0, 0, ''), 0, 0, true)];
+        $scores = [LossScore::measured(new LossReference('doc', 2, 'diagram', 0, 0, ''), 0, 0, true)];
 
-        self::assertStringEndsWith("summary: pages right: 1/1; form 1/1\n", (new LossMeasureReport())->render($scores));
+        self::assertStringEndsWith("summary: pages right: 1/1; diagram 1/1\n", (new LossMeasureReport())->render($scores));
+    }
+
+    public function testAPageOfAnObservedCaseIsMarkedButCountsForNoFigureOfThePagesRight(): void
+    {
+        $scores = [
+            LossScore::measured(new LossReference('doc', 1, 'form', 0, 0, ''), 132, 0, false),
+            LossScore::measured(new LossReference('doc', 2, 'diagram', 5, 0, ''), 5, 0, true),
+            LossScore::measured(new LossReference('doc', 4, 'form', 0, 0, ''), 0, 0, true),
+        ];
+
+        $text = (new LossMeasureReport())->render($scores);
+
+        self::assertStringContainsString("doc       1     form     out 0     out 132 *\n", $text);
+        self::assertStringEndsWith("summary: pages right: 1/1; diagram 1/1; observed, no target: form 1/2\n", $text);
+    }
+
+    public function testWithObservedPagesOnlyNoPageIsCountedAsRight(): void
+    {
+        $scores = [LossScore::measured(new LossReference('doc', 4, 'form', 0, 0, ''), 0, 0, true)];
+
+        self::assertStringEndsWith("summary: pages right: 0/0; observed, no target: form 1/1\n", (new LossMeasureReport())->render($scores));
     }
 
     public function testTheCasesOfTheSummaryStandInTheirOwnOrderNotInThatOfThePages(): void

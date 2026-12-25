@@ -15,6 +15,9 @@ namespace PdfReader\Corpus;
  * the text, a watermark, upright text taken for rotated, a form, body text on a background panel, a sidebar on a tint,
  * a table whose cells were taken for a graphic or whose turned column heads are missing, the labels of a diagram.
  *
+ * The pages of an observed case are measured and shown, but they are no target: the library does nothing for them, so
+ * they count for no figure of the pages right (forms are neither recognised nor converted).
+ *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 final class LossReferenceSet
@@ -23,6 +26,7 @@ final class LossReferenceSet
         'sideways-page', 'margin-furniture', 'graphic-label', 'side-label', 'watermark',
         'not-rotated', 'form', 'panel-text', 'sidebar', 'table', 'diagram',
     ];
+    public const array OBSERVED_CASES = ['form'];
 
     private const int FIELDS = 6;
     private const string FILE_NAME = 'the reference of losses';

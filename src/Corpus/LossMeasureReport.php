@@ -6,7 +6,8 @@ namespace PdfReader\Corpus;
 
 /**
  * The printed result of the measure of losses: a line per reference page and a summary with the pages right in total
- * and per case. A page that was not measured counts for no figure and is named at the end.
+ * and per case. The pages of an observed case (LossReferenceSet::OBSERVED_CASES) stand apart in the summary and count
+ * for no figure of the pages right. A page that was not measured counts for no figure and is named at the end.
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
@@ -16,6 +17,7 @@ final class LossMeasureReport
     private const array HEADER = ['document', 'page', 'case', 'expected', 'measured'];
     private const string WRONG_MARK = ' *';
     private const string NOT_MEASURED = 'not measured';
+    private const string OBSERVED = 'observed, no target';
 
     /**
      * @param list<LossScore> $scores
@@ -57,19 +59,31 @@ final class LossMeasureReport
     private function summaryOf(array $scores): string
     {
         $measured = array_values(array_filter($scores, static fn(LossScore $score): bool => $score->isMeasured));
-        $parts = [sprintf('pages right: %s', $this->rightOf($measured))];
+        $targets = array_values(array_filter($measured, fn(LossScore $score): bool => !$this->isObserved($score)));
+        $parts = [sprintf('pages right: %s', $this->rightOf($targets))];
         $cases = [];
+        $observedCases = [];
 
         foreach (LossReferenceSet::CASES as $case) {
             $ofTheCase = array_values(array_filter($measured, static fn(LossScore $score): bool => $score->reference->case === $case));
 
-            if ($ofTheCase !== []) {
+            if ($ofTheCase === []) {
+                continue;
+            }
+
+            if (in_array($case, LossReferenceSet::OBSERVED_CASES, true)) {
+                $observedCases[] = sprintf('%s %s', $case, $this->rightOf($ofTheCase));
+            } else {
                 $cases[] = sprintf('%s %s', $case, $this->rightOf($ofTheCase));
             }
         }
 
         if ($cases !== []) {
             $parts[] = implode(', ', $cases);
+        }
+
+        if ($observedCases !== []) {
+            $parts[] = sprintf('%s: %s', self::OBSERVED, implode(', ', $observedCases));
         }
 
         $notMeasured = array_values(array_filter($scores, static fn(LossScore $score): bool => !$score->isMeasured));
@@ -80,6 +94,11 @@ final class LossMeasureReport
         }
 
         return 'summary: ' . implode('; ', $parts) . "\n";
+    }
+
+    private function isObserved(LossScore $score): bool
+    {
+        return in_array($score->reference->case, LossReferenceSet::OBSERVED_CASES, true);
     }
 
     /**
