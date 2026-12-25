@@ -77,7 +77,7 @@ Added:
 
 The rule: German, English, French and Italian each have at least one document of the kinds `law`, `government-report`, `official-journal` or `minutes` (German 18, English 11, French 6, Italian 2). The Arabic and the Russian resolution stay: they show a regression in other scripts at no cost (scripts other than Latin are out of scope for the reading itself).
 
-The four forms stay for the same reason: forms are neither recognised nor converted (decided by the owner on 2026-12-25), so the words a form loses as text of a graphic are no target and its pages are no reference pages of `losses.tsv`, but a change that breaks their reading still shows in the comparison.
+The four forms stay and are observed: forms are neither recognised nor converted (decided by the owner on 2026-12-25), so the words a form loses as text of a graphic are no target and no step is planned for them. What another change makes better or worse on a form is still shown: by the comparison, by the word measure, and for the five pages of `ch-sz-stipendium-form` by `losses.tsv`, where the case `form` stands apart as "observed, no target" and counts for no figure of the pages right.
 
 ## Private samples
 
