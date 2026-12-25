@@ -25,6 +25,11 @@ use PdfReader\Layout\VectorRegion;
  * these amounts stand in columns (at least 2 right edges that 3 lines share): the rows of a table in a shaded box, also when
  * the tables do not take them (TableBuilder refused them). The numbers of a map or a chart stand anywhere.
  *
+ * A region is what the text stands on, not a graphic, when it consists of nothing but background shapes (a photograph with
+ * a panel, the tinted cells of a table) and at least 90 % of the characters inside it stand on them. The labels of a bar
+ * chart made of rectangles stand beside the bars. Headings and tables made of the lines of the region count as its text, so
+ * the stage that asks later finds the same text as the one that asked first.
+ *
  * Not decided here: the decoration of a table (the tables that TableDetector finds later cover the region); that check
  * stays in VectorFigureStage.
  *
@@ -46,6 +51,13 @@ final class GraphicRegionFilter
     public const MIN_COLUMNS_OF_VALUES_OF_A_TABLE = 2;
     public const MIN_AMOUNTS_OF_A_ROW_OF_VALUES = 2;
     public const WORD_PATTERN = '/\p{L}{2,}/u';
+
+    /**
+     * Chosen in step 9Cb, not measured: the corpora hold only regions with 100 % of their text on the backgrounds and
+     * regions far below (0 to 5 %, and figures with one other shape). Strict on purpose: where the bound fails, the text is
+     * listed as lost as before, while a loose bound lets the labels of a chart into the text unlisted.
+     */
+    public const MIN_SHARE_OF_TEXT_ON_BACKGROUNDS = 0.9;
 
     /**
      * Whether the line lies at least 70 % inside the region; a line without height or width (nothing to measure a share
@@ -104,7 +116,8 @@ final class GraphicRegionFilter
     }
 
     /**
-     * @return list<VectorRegion> the regions of the draft that hold neither running text nor rows of values
+     * @return list<VectorRegion> the regions of the draft that hold neither running text nor rows of values and are not
+     *                            the background of their text
      */
     public static function withoutRegionsOfText(StructureDraft $draft, AmountText $amountText): array
     {
@@ -112,9 +125,131 @@ final class GraphicRegionFilter
 
         return array_values(array_filter(
             $draft->vectorRegions,
-            static fn(VectorRegion $region): bool => !self::holdsRunningText($region, $draft->items, $bodyFontSize)
+            static fn(VectorRegion $region): bool => !self::standsUnderText($region, $draft->items, $bodyFontSize)
+                && !self::holdsRunningText($region, $draft->items, $bodyFontSize)
                 && !self::holdsRowsOfValues($region, $draft->items, $bodyFontSize, $amountText),
         ));
+    }
+
+    /**
+     * Whether the region is nothing but the background of the text inside it. A region without text is not: it stays a
+     * graphic without text and keeps its hint.
+     *
+     * @param list<FlowItem> $items
+     */
+    public static function standsUnderText(VectorRegion $region, array $items, float $bodyFontSize): bool
+    {
+        if ($region->backgroundBoxes === []) {
+            return false;
+        }
+
+        $charactersInside = 0;
+        $charactersOnBackgrounds = 0;
+
+        foreach ($items as $item) {
+            $box = $item->bounds();
+
+            if ($box === null || $item->pageIndex !== $region->pageIndex || !self::holdsLineOrBlock($region, $item, $box, $bodyFontSize)) {
+                continue;
+            }
+
+            $characters = mb_strlen($item->line->text ?? $item->block?->readableText() ?? '');
+            $charactersInside += $characters;
+            $charactersOnBackgrounds += self::standsOnBackgrounds($box, $region->backgroundBoxes) ? $characters : 0;
+        }
+
+        return $charactersInside > 0 && $charactersOnBackgrounds >= self::MIN_SHARE_OF_TEXT_ON_BACKGROUNDS * $charactersInside;
+    }
+
+    private static function holdsLineOrBlock(VectorRegion $region, FlowItem $item, FlowBounds $box, float $bodyFontSize): bool
+    {
+        return $item->line !== null
+            ? self::holdsLine($region, $item->line, $bodyFontSize)
+            : $region->shareInside($box->top, $box->left, $box->bottom, $box->right) >= self::MIN_LINE_SHARE_INSIDE;
+    }
+
+    /**
+     * Whether the backgrounds taken together cover at least 70 % of the box (a line may lie across several tinted cells);
+     * a box without area counts when its centre lies on one of them.
+     *
+     * @param list<array{top: float, left: float, bottom: float, right: float}> $backgroundBoxes
+     */
+    private static function standsOnBackgrounds(FlowBounds $box, array $backgroundBoxes): bool
+    {
+        if ($box->area() <= 0.0) {
+            $centreTop = ($box->top + $box->bottom) / 2;
+            $centreLeft = ($box->left + $box->right) / 2;
+
+            return array_any(
+                $backgroundBoxes,
+                static fn(array $background): bool => $centreTop >= $background['top'] && $centreTop <= $background['bottom']
+                    && $centreLeft >= $background['left'] && $centreLeft <= $background['right'],
+            );
+        }
+
+        return self::measureCoveredArea($box, $backgroundBoxes) >= self::MIN_LINE_SHARE_INSIDE * $box->area();
+    }
+
+    /**
+     * The area of the box that the backgrounds cover, each spot counted once: the tinted cells of a table are often drawn
+     * twice. Between two neighbouring left or right edges the same backgrounds lie side by side over the whole width, so
+     * there the covered area is that width times their merged heights.
+     *
+     * @param list<array{top: float, left: float, bottom: float, right: float}> $backgroundBoxes
+     */
+    private static function measureCoveredArea(FlowBounds $box, array $backgroundBoxes): float
+    {
+        $parts = self::cutBackgroundsToBox($box, $backgroundBoxes);
+        $edges = [...array_column($parts, 'left'), ...array_column($parts, 'right')];
+        sort($edges);
+        $coveredArea = 0.0;
+
+        foreach (array_slice($edges, 1) as $index => $right) {
+            $left = $edges[$index];
+
+            if ($right > $left) {
+                $spanning = array_values(array_filter($parts, static fn(array $part): bool => $part['left'] <= $left && $part['right'] >= $right));
+                $coveredArea += ($right - $left) * self::measureMergedHeight($spanning);
+            }
+        }
+
+        return $coveredArea;
+    }
+
+    /**
+     * @param list<array{top: float, left: float, bottom: float, right: float}> $backgroundBoxes
+     *
+     * @return list<array{top: float, left: float, bottom: float, right: float}> the parts of the backgrounds inside the box
+     */
+    private static function cutBackgroundsToBox(FlowBounds $box, array $backgroundBoxes): array
+    {
+        $parts = array_map(static fn(array $background): array => [
+            'top' => max($box->top, $background['top']),
+            'left' => max($box->left, $background['left']),
+            'bottom' => min($box->bottom, $background['bottom']),
+            'right' => min($box->right, $background['right']),
+        ], $backgroundBoxes);
+
+        return array_values(array_filter($parts, static fn(array $part): bool => $part['bottom'] > $part['top'] && $part['right'] > $part['left']));
+    }
+
+    /**
+     * The height that the parts cover together, where they overlap counted once.
+     *
+     * @param list<array{top: float, left: float, bottom: float, right: float}> $parts
+     */
+    private static function measureMergedHeight(array $parts): float
+    {
+        usort($parts, static fn(array $first, array $second): int => $first['top'] <=> $second['top']);
+        $mergedHeight = 0.0;
+        $coveredTo = -INF;
+
+        foreach ($parts as $part) {
+            $mergedHeight += max(0.0, $part['bottom'] - max($coveredTo, $part['top']));
+            $coveredTo = max($coveredTo, $part['bottom']);
+        }
+
+        return $mergedHeight;
     }
 
     /**

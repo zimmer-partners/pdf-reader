@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1224pt" height="792pt" viewBox="0 0 1224 792">
+<defs>
+<g>
+</g>
+<clipPath id="clip-0">
+<path clip-rule="nonzero" d="M 236.160156 0 L 816 0 L 816 45 L 236.160156 45 Z M 0 45 L 816 45 L 816 176.46875 L 0 176.46875 Z M 0 45 "/>
+</clipPath>
+<image id="source-5" x="0" y="0" width="2268" height="1263" xlink:href="data:image/png;base64,AAAA"/>
+<clipPath id="clip-1">
+<path clip-rule="nonzero" d="M 0 176.46875 L 212.949219 176.46875 L 212.949219 350 L 0 350 Z M 0 176.46875 "/>
+</clipPath>
+<image id="source-8" x="0" y="0" width="593" height="484" xlink:href="data:image/png;base64,AAAA"/>
+<clipPath id="clip-2">
+<path clip-rule="nonzero" d="M 213 176.46875 L 426 176.46875 L 426 350 L 213 350 Z M 213 176.46875 "/>
+</clipPath>
+<image id="source-11" x="0" y="0" width="594" height="484" xlink:href="data:image/png;base64,AAAA"/>
+<clipPath id="clip-3">
+<path clip-rule="nonzero" d="M 426 176.46875 L 639 176.46875 L 639 350 L 426 350 Z M 426 176.46875 "/>
+</clipPath>
+<image id="source-14" x="0" y="0" width="593" height="484" xlink:href="data:image/png;base64,AAAA"/>
+<clipPath id="clip-4">
+<path clip-rule="nonzero" d="M 639 176.46875 L 816 176.46875 L 816 384.996094 L 639 384.996094 Z M 639 176.46875 "/>
+</clipPath>
+<image id="source-17" x="0" y="0" width="495" height="581" xlink:href="data:image/png;base64,AAAA"/>
+<clipPath id="clip-5">
+<path clip-rule="nonzero" d="M 0 350 L 390 350 L 390 454.246094 L 0 454.246094 Z M 0 350 "/>
+</clipPath>
+<image id="source-20" x="0" y="0" width="1086" height="291" xlink:href="data:image/png;base64,AAAA"/>
+<clipPath id="clip-6">
+<path clip-rule="nonzero" d="M 390 350 L 639 350 L 639 454.246094 L 390 454.246094 Z M 390 350 "/>
+</clipPath>
+<image id="source-23" x="0" y="0" width="692" height="291" xlink:href="data:image/png;base64,AAAA"/>
+<clipPath id="clip-7">
+<path clip-rule="nonzero" d="M 639 385 L 816 385 L 816 454.246094 L 639 454.246094 Z M 639 385 "/>
+</clipPath>
+<image id="source-26" x="0" y="0" width="495" height="195" xlink:href="data:image/png;base64,AAAA"/>
+<image id="source-29" x="0" y="0" width="658" height="126" xlink:href="data:image/png;base64,AAAA"/>
+</defs>
+<path fill-rule="nonzero" fill="rgb(87.826538%, 92.134094%, 91.888428%)" fill-opacity="1" d="M 838.085938 747 L 1179 747 L 1179 542.160156 L 838.085938 542.160156 Z M 838.085938 747 "/>
+<path fill-rule="nonzero" fill="rgb(87.059021%, 86.824036%, 86.882019%)" fill-opacity="1" d="M 0 454.246094 L 816.089844 454.246094 L 816.089844 0 L 0 0 Z M 0 454.246094 "/>
+<g clip-path="url(#clip-0)">
+<use xlink:href="#source-5" transform="matrix(0.359975, 0, 0, 0.359878, -0.178135, -0.15741)"/>
+</g>
+<g clip-path="url(#clip-1)">
+<use xlink:href="#source-8" transform="matrix(0.359745, 0, 0, 0.359983, -0.378632, 176.079346)"/>
+</g>
+<g clip-path="url(#clip-2)">
+<use xlink:href="#source-11" transform="matrix(0.359477, 0, 0, 0.359983, 212.549103, 176.079346)"/>
+</g>
+<g clip-path="url(#clip-3)">
+<use xlink:href="#source-14" transform="matrix(0.359745, 0, 0, 0.359983, 425.677338, 176.079346)"/>
+</g>
+<g clip-path="url(#clip-4)">
+<use xlink:href="#source-17" transform="matrix(0.359274, 0, 0, 0.359583, 638.605103, 176.079346)"/>
+</g>
+<g clip-path="url(#clip-5)">
+<use xlink:href="#source-20" transform="matrix(0.359824, 0, 0, 0.359654, -0.378633, 349.910187)"/>
+</g>
+<g clip-path="url(#clip-6)">
+<use xlink:href="#source-23" transform="matrix(0.359851, 0, 0, 0.359654, 389.988892, 349.910187)"/>
+</g>
+<g clip-path="url(#clip-7)">
+<use xlink:href="#source-26" transform="matrix(0.359274, 0, 0, 0.358838, 638.605103, 384.596161)"/>
+</g>
+<use xlink:href="#source-29" transform="matrix(0.359554, 0, 0, 0.359621, -0.178135, -0.15741)"/>
+<path fill-rule="nonzero" fill="rgb(41.691589%, 66.319275%, 67.437744%)" fill-opacity="1" d="M 838.085938 185.039062 L 841.191406 185.039062 L 841.191406 61.199219 L 838.085938 61.199219 Z M 838.085938 185.039062 "/>
+</svg>

@@ -606,6 +606,22 @@ final class HeadingDetectorTest extends TestCase
         self::assertSame('Lenkungsausschuss', $result->items[3]->line?->text, 'they stay lines for VectorFigureStage');
     }
 
+    public function testAHeadlineOnABackgroundCanBeAHeading(): void
+    {
+        // The numbered heading above the region teaches the level of the style.
+        $lines = [
+            LayoutBuilder::line('4. Projektorganisation', 100.0, size: 21.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+            LayoutBuilder::line('Lenkungsausschuss', 457.0, size: 21.0, bold: true, left: 452.0, right: 600.0),
+        ];
+        $background = ['top' => 445.0, 'left' => 165.0, 'bottom' => 804.0, 'right' => 682.0];
+        $regionOfABackground = new VectorRegion(0, 445.0, 165.0, 804.0, 682.0, 20, LayoutBuilder::PAGE_HEIGHT, backgroundBoxes: [$background]);
+        $regionOfAGraphic = new VectorRegion(0, 445.0, 165.0, 804.0, 682.0, 20, LayoutBuilder::PAGE_HEIGHT, backgroundBoxes: []);
+
+        self::assertSame(['4. Projektorganisation', 'Lenkungsausschuss'], array_column($this->headings($this->detect($lines, vectorRegions: [$regionOfABackground])), 0));
+        self::assertSame(['4. Projektorganisation'], array_column($this->headings($this->detect($lines, vectorRegions: [$regionOfAGraphic])), 0), 'in a graphic the same line is a label');
+    }
+
     public function testAHeadingInsideARegionOfRunningTextIsStillAHeading(): void
     {
         $lines = [LayoutBuilder::line('1. Einleitung', 150.0, size: 16.0, bold: true, left: 94.0, right: 300.0)];

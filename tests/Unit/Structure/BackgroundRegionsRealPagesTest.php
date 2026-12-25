@@ -25,11 +25,69 @@ final class BackgroundRegionsRealPagesTest extends TestCase
     public function testTheRowsUnderTheColourBoxesOfATableAreRead(): void
     {
         $document = $this->read('gr-26.1326.01-p11-p12', ['gr-26.1326.01-page-11.svg', 'gr-26.1326.01-page-12.svg']);
-        $text = implode("\n", array_map(static fn(TextBlock $block): string => $block->readableText(), $document->blocks));
+        $text = $this->readText($document);
 
         self::assertStringContainsString('VM1: Der Fahrzeugpark des Kantons ist 2030 fast vollständig emissionsfrei.', $text);
         self::assertStringContainsString('MVM1-3: Erarbeitung und Umsetzung Mobilitätsmanagementkonzept', $text);
-        self::assertNotContains(BlockKind::GraphicHint, array_map(static fn(TextBlock $block): BlockKind => $block->kind, $document->blocks));
+        self::assertSame(0, $this->countGraphicHints($document));
+    }
+
+    public function testTheHeadlineOnAPhotographIsRead(): void
+    {
+        $document = $this->read('newsletter-nhcf-p8', ['newsletter-nhcf-page-8.svg']);
+        $text = $this->readText($document);
+
+        self::assertStringContainsString('GIVING WITH PURPOSE', $text);
+        self::assertStringContainsString('‘YOU DON’T HAVE TO', $text);
+        self::assertStringContainsString('BE A ROCKEFELLER’', $text);
+        self::assertSame(0, $this->countGraphicHints($document));
+    }
+
+    public function testTheSentenceInTheTintedCellsOfASynopsisIsRead(): void
+    {
+        $document = $this->read('gr-23.5237.03-synopse-p24', ['gr-23.5237.03-synopse-page-24.svg']);
+
+        self::assertStringContainsString('(Stand 1. März 2024) wird wie folgt geändert:', $this->readText($document));
+        self::assertSame(0, $this->countGraphicHints($document));
+    }
+
+    public function testTheTintedRowsOfATableAreRead(): void
+    {
+        $document = $this->read('gr-24.1391.01-p8', ['gr-24.1391.01-page-8.svg']);
+        $text = $this->readText($document);
+
+        self::assertStringContainsString('Phasenziele und', $text, 'the head band');
+        self::assertStringContainsString('Machbarkeitsstudie', $text, 'a tinted row');
+        self::assertSame(0, $this->countGraphicHints($document));
+    }
+
+    public function testTheLabelsOfABarChartOfRectanglesStayOut(): void
+    {
+        $document = $this->read('bl-afp-2027-2030-p76', ['bl-afp-2027-2030-page-76.svg']);
+        $paragraphs = array_map(
+            static fn(TextBlock $block): string => $block->text,
+            array_filter($document->blocks, static fn(TextBlock $block): bool => $block->kind === BlockKind::Paragraph),
+        );
+
+        self::assertSame(1, $this->countGraphicHints($document));
+        self::assertNotContains('20 –15', $paragraphs);
+        self::assertStringNotContainsString('–10 41', implode("\n", $paragraphs));
+    }
+
+    /**
+     * The text of all blocks with every run of white space as one space: a sentence reads the same whether it stands in a
+     * paragraph or in a cell of a table.
+     */
+    private function readText(Document $document): string
+    {
+        $texts = array_map(static fn(TextBlock $block): string => $block->readableText(), $document->blocks);
+
+        return (string) preg_replace('/\s+/u', ' ', implode(' ', $texts));
+    }
+
+    private function countGraphicHints(Document $document): int
+    {
+        return count(array_filter($document->blocks, static fn(TextBlock $block): bool => $block->kind === BlockKind::GraphicHint));
     }
 
     /**

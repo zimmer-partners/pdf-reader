@@ -411,6 +411,42 @@ final class VectorFigureStageTest extends TestCase
         self::assertSame([], $this->apply([$table], [$this->region(445.0, 165.0, 804.0, 682.0)])->acceptedGraphics);
     }
 
+    public function testTextOnABackgroundStaysAndGetsNoHint(): void
+    {
+        $result = $this->apply([
+            $this->lineItem($this->label('Lenkungsausschuss', 457.0, 452.0)),
+            $this->lineItem($this->label('Co-Projektleitung', 543.0, 456.0)),
+            $this->lineItem($this->label('Szenografie', 707.0, 188.0)),
+        ], [$this->regionOfABackground()]);
+
+        self::assertSame(['Lenkungsausschuss', 'Co-Projektleitung', 'Szenografie'], $this->describe($result));
+        self::assertSame([], $result->removedTexts);
+        self::assertSame([], $result->acceptedGraphics);
+        self::assertSame([], $result->graphicsWithoutText);
+    }
+
+    public function testHeadingsMadeOfTheLinesOnABackgroundDoNotLeaveAGraphicWithoutText(): void
+    {
+        // newsletter-nhcf, page 8: HeadingDetector refuses the region and makes headings of its lines, so no line is left in it.
+        $result = $this->apply([
+            $this->headingItem($this->label('Lenkungsausschuss', 457.0, 452.0)),
+            $this->headingItem($this->label('Co-Projektleitung', 543.0, 456.0)),
+            $this->headingItem($this->label('Szenografie', 707.0, 188.0)),
+        ], [$this->regionOfABackground()]);
+
+        self::assertSame([], $result->graphicsWithoutText);
+        self::assertSame([], $result->acceptedGraphics);
+    }
+
+    public function testARegionOfBackgroundsWithoutTextKeepsItsHint(): void
+    {
+        $region = $this->regionOfABackground();
+
+        $result = $this->apply([$this->lineItem(LayoutBuilder::line('Text neben dem Bild', 300.0))], [$region]);
+
+        self::assertSame([$region], $result->graphicsWithoutText);
+    }
+
     /**
      * @param list<FlowItem>     $items
      * @param list<VectorRegion> $regions
@@ -440,9 +476,28 @@ final class VectorFigureStageTest extends TestCase
         return FlowItem::ofBlock(TextBlock::table($rows), 0, LayoutBuilder::PAGE_HEIGHT, $bounds);
     }
 
-    private function region(float $top, float $left, float $bottom, float $right, int $pageIndex = 0, int $shapeCount = 20, bool $rasterOnly = false): VectorRegion
+    /**
+     * The heading that HeadingDetector makes of a line: it keeps the box of the line.
+     */
+    private function headingItem(LayoutLine $line): FlowItem
     {
-        return new VectorRegion($pageIndex, $top, $left, $bottom, $right, $shapeCount, LayoutBuilder::PAGE_HEIGHT, $rasterOnly);
+        return FlowItem::ofBlock(TextBlock::heading($line->text, 1, null), 0, LayoutBuilder::PAGE_HEIGHT, FlowBounds::ofLine($line));
+    }
+
+    /**
+     * @param list<array{top: float, left: float, bottom: float, right: float}> $backgroundBoxes
+     */
+    private function region(float $top, float $left, float $bottom, float $right, int $pageIndex = 0, int $shapeCount = 20, bool $rasterOnly = false, array $backgroundBoxes = []): VectorRegion
+    {
+        return new VectorRegion($pageIndex, $top, $left, $bottom, $right, $shapeCount, LayoutBuilder::PAGE_HEIGHT, $rasterOnly, $backgroundBoxes);
+    }
+
+    /**
+     * The region of the organigram, with one background over all of it.
+     */
+    private function regionOfABackground(): VectorRegion
+    {
+        return $this->region(445.0, 165.0, 804.0, 682.0, backgroundBoxes: [['top' => 445.0, 'left' => 165.0, 'bottom' => 804.0, 'right' => 682.0]]);
     }
 
     /**
