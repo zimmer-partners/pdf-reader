@@ -87,6 +87,10 @@ final class GridGeometry
     }
 
     /**
+     * Whether a picture or a chart stands in a cell of the grid. A region of nothing but background shapes does not count:
+     * the tint of a cell is no picture in it. Whether text stands on the shapes is not asked, because a tinted cell may be
+     * empty.
+     *
      * @param list<VectorRegion>    $graphics
      * @param non-empty-list<float> $edges    of the columns of the grid, from left to right
      */
@@ -96,7 +100,8 @@ final class GridGeometry
         $right = $edges[count($edges) - 1];
         $gridArea = ($right - $left) * ($bottom - $top);
 
-        return array_any($graphics, static fn(VectorRegion $graphic): bool => $graphic->area() < self::MIN_SHARE_OF_THE_GRID_COVERED_BY_A_BACKGROUND * $gridArea
+        return array_any($graphics, static fn(VectorRegion $graphic): bool => $graphic->backgroundBoxes === []
+            && $graphic->area() < self::MIN_SHARE_OF_THE_GRID_COVERED_BY_A_BACKGROUND * $gridArea
             && $graphic->overlapWith($top, $left, $bottom, $right) >= self::MIN_SHARE_OF_A_GRAPHIC_INSIDE_ITS_GRID * $graphic->area());
     }
 }

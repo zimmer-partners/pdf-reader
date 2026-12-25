@@ -6,6 +6,8 @@ namespace PdfReader\Tests\Unit\Structure;
 
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\Document;
+use PdfReader\Document\TableCell;
+use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
 use PdfReader\Layout\PageRules;
 use PdfReader\Layout\PopplerXmlLayoutReader;
@@ -61,6 +63,33 @@ final class BackgroundRegionsRealPagesTest extends TestCase
         self::assertSame(0, $this->countGraphicHints($document));
     }
 
+    public function testATableWithATintedHeadBandIsReadAsATable(): void
+    {
+        $document = $this->read('gr-24.1391.01-p8', ['gr-24.1391.01-page-8.svg']);
+        $tables = $this->readTables($document);
+        $headings = array_filter($document->blocks, static fn(TextBlock $block): bool => $block->kind === BlockKind::Heading);
+
+        self::assertCount(1, $tables);
+        self::assertSame([4, 4, 4, 4, 4], array_map(count(...), $tables[0]));
+        self::assertSame(['Phasen', 'Teilphasen'], array_slice($tables[0][0], 0, 2));
+        self::assertStringStartsWith('Phasenziele und Kostengenauigkeit', $tables[0][0][2]);
+        self::assertStringStartsWith('Bsp.: USB K2 Phase 1 Turm', $tables[0][0][3]);
+        self::assertSame('32.6', $tables[0][4][3]);
+        self::assertFalse(array_any($headings, static fn(TextBlock $block): bool => str_starts_with($block->text, 'Bsp.:')), 'a head cell is no heading');
+        self::assertSame(0, $this->countGraphicHints($document));
+    }
+
+    public function testATableWithTintedCellsDrawnTwiceIsReadAsATable(): void
+    {
+        $document = $this->read('gr-23.5237.03-synopse-p24', ['gr-23.5237.03-synopse-page-24.svg']);
+        $tables = $this->readTables($document);
+
+        self::assertCount(1, $tables);
+        self::assertSame([2, 2, 2, 2, 2, 2, 2], array_map(count(...), $tables[0]));
+        self::assertSame(['Geltendes Recht', 'Version Ratschlag = Antrag der WAK'], $tables[0][0]);
+        self::assertSame(0, $this->countGraphicHints($document));
+    }
+
     public function testTheLabelsOfABarChartOfRectanglesStayOut(): void
     {
         $document = $this->read('bl-afp-2027-2030-p76', ['bl-afp-2027-2030-page-76.svg']);
@@ -83,6 +112,22 @@ final class BackgroundRegionsRealPagesTest extends TestCase
         $texts = array_map(static fn(TextBlock $block): string => $block->readableText(), $document->blocks);
 
         return (string) preg_replace('/\s+/u', ' ', implode(' ', $texts));
+    }
+
+    /**
+     * @return list<list<list<string>>> the texts of the cells by table and row
+     */
+    private function readTables(Document $document): array
+    {
+        $tables = array_filter($document->blocks, static fn(TextBlock $block): bool => $block->kind === BlockKind::Table);
+
+        return array_values(array_map(
+            static fn(TextBlock $table): array => array_map(
+                static fn(TableRow $row): array => array_map(static fn(TableCell $cell): string => $cell->text, $row->cells),
+                $table->rows,
+            ),
+            $tables,
+        ));
     }
 
     private function countGraphicHints(Document $document): int
