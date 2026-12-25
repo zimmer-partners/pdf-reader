@@ -18,7 +18,7 @@ Arbeitseinheiten ab Teil 9 heissen `<Teil><Schritt><Unterschritt>.<weitere Zergl
 | 6 | Schema 2.0 | – | 5 | 4.0.0 | fertig |
 | 7 | Kleine und dünn besetzte Tabellen | – | 6 | 4.4.1 | fertig |
 | 8 | Allgemeiner Korpus und Verlustprüfung | F1, 3 | – | 4.5.0 | fertig |
-| 9 | Nichts geht verloren | 1, 2 | 8 | – | läuft |
+| 9 | Nichts geht verloren | 1, 2 | 8 | 4.6.0 (steht aus) | fertig |
 | 21 | Kopfzeilen von Tabellen | 22 | 9 | – | offen |
 | 10 | Zeichen | 5 | 8 | – | offen |
 | 11 | Messwerte pro Seite, Abschnitt und Dokument | F2, 14 | 8 | – | offen |
@@ -32,7 +32,7 @@ Arbeitseinheiten ab Teil 9 heissen `<Teil><Schritt><Unterschritt>.<weitere Zergl
 | 19 | Hervorhebungen und Programmcode | 21, 15 | 15 | – | offen |
 | 20 | Seitenarten, Folien, Sprachen | 18 | 11, 12 | – | offen |
 
-Die Nummer eines Teils sagt nichts über die Reihenfolge; die gibt die Spalte «Setzt voraus». Teil 21 steht in der Tabelle unter Teil 9, weil er direkt nach ihm an der Reihe ist, vor Teil 10; seine Nummer behält er, damit kein bestehender Verweis auf die Teile 10 bis 20 falsch wird (entschieden 2026-12-23): Er braucht die getönten Flächen der Seitenzeichnung, die Teil 9 (Schritt `9Cb`) lesen lernt, und die Tabellen der Rechtstexte haben Vorrang.
+Die Nummer eines Teils sagt nichts über die Reihenfolge; die gibt die Spalte «Setzt voraus». Teil 21 steht in der Tabelle unter Teil 9, weil er direkt nach ihm an der Reihe ist, vor Teil 10; seine Nummer behält er, damit kein bestehender Verweis auf die Teile 10 bis 20 falsch wird (entschieden 2026-12-23): Er braucht die getönten Flächen der Seitenzeichnung, und die Tabellen der Rechtstexte haben Vorrang. Von Schritt `9Cb` bekommt er den Begriff der Hintergrundform und ihre Rechtecke an der Region (`VectorRegion::$backgroundBoxes`); gelinierte Tabellen mit getönten Zellen werden seither als Tabellen gelesen. Weisse und sehr helle Tönungen liest die Seitenzeichnung weiterhin nicht, die muss Teil 21 selbst lesen.
 
 ## Verworfen
 
@@ -59,8 +59,8 @@ F1 bis F3 sind das Fundament (Bericht §6.1), 1 bis 21 die Einzelverbesserungen 
 | F1 | Zweiter Korpus «Allgemein» mit eigener Messlatte (verlorene Wörter, verdächtige Formen; die Referenzseiten tragen die Teile 9 bis 16) | 8 | 4.5.0 | fertig |
 | F2 | Messwerte pro Seite, Abschnitt und Dokument | 11 | – | offen |
 | F3 | Sicherheitsnetz: Verlust melden (Teil 8), zeilentreue Ausgabe, wo eine Struktur unsicher ist (Teil 12) | 8, 12 | 4.5.0 | läuft |
-| 1 | Gedrehten Text lesen statt wegwerfen, Wasserzeichen ausgenommen | 9 | – | läuft |
-| 2 | Eine erkannte Grafik verschluckt keinen Fliesstext | 9 | – | läuft |
+| 1 | Gedrehten Text lesen statt wegwerfen, Wasserzeichen ausgenommen | 9 | 4.6.0 (steht aus) | fertig |
+| 2 | Eine erkannte Grafik verschluckt keinen Fliesstext (Text auf Fotos, Tafeln und getönten Zellen seit `9Cb`; Seitenleisten als Randnotizen: Teil 18) | 9 | 4.6.0 (steht aus) | fertig |
 | 3 | Rückfall und Verluste melden | 8 | 4.5.0 | fertig |
 | 4 | Scans mit Texterkennung lesen: unsichtbarer Text, Höhen aus der Zeilengeometrie, Wörter zu Zeilen, «enthält Text» pro Seite, ein zeilentreuer einfacher Textweg (Scan-Seiten bekommen seit Teil 8 den einfachen Text) | 17 | 4.5.0 | läuft |
 | 5 | Zeichen reparieren: Akzente, Ligaturen, überlappender fetter Text, hochgestellte Zahlen, gesperrte Schrift, weiche Trennstriche, Symbolschriften | 10 | – | offen |
@@ -84,8 +84,8 @@ F1 bis F3 sind das Fundament (Bericht §6.1), 1 bis 21 die Einzelverbesserungen 
 
 ## Zählung
 
-- Teile: 8 von 21 fertig (1 bis 8), 1 läuft (9), 12 offen (10 bis 21).
-- Verbesserungen: 25 (F1 bis F3 und 1 bis 22). Fertig: 2 (F1, 3). Laufend: 6 (F3, 1, 2, 4, 18, 21). Offen: 17, davon ist 17 nicht geplant.
+- Teile: 9 von 21 fertig (1 bis 9; Teil 9 auf `develop`, Release 4.6.0 steht aus), 12 offen (10 bis 21). Als Nächstes Teil 21.
+- Verbesserungen: 25 (F1 bis F3 und 1 bis 22). Fertig: 4 (F1, 1, 2, 3). Laufend: 4 (F3, 4, 18, 21). Offen: 17, davon ist 17 nicht geplant.
 
 ## Regeln für jeden Teil
 

@@ -4,6 +4,8 @@ Date: 2026-12-22. Status: agreed in the brainstorming of 2026-12-22. Content of 
 
 Changed on 2026-12-25: the owner dropped step `9Ca` after its measure, forms are not converted (`docs/session-notes/2026-12-25-part-9ca-forms-dropped.md`). What this document says about forms below is the state of 2026-12-22 and no goal any more; the forms of the corpus are only observed, and part 9 ends with `9Cb`.
 
+Changed on 2026-12-25 (second note): step `9Cb` is done and with it the part (`docs/session-notes/2026-12-25-part-9cb-backgrounds.md`, design `docs/superpowers/specs/2026-12-25-part-9cb-backgrounds-design.md`). It builds only "nothing is lost": a region of nothing but background shapes under its text is no graphic, and its text is read where it stands. The sketch of `9Cb` below also made the text of a panel beside the body a sidebar of margin notes; the owner put that off to part 18 (way 1 of the brainstorming), because its measure found a sidebar on a tint in one document of the corpora only (three pages) and the place of a sidebar in the flow is the question of part 18.
+
 ## Problem
 
 Two kinds of text leave a document without a trace in its blocks:

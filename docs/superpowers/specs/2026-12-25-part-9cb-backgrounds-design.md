@@ -210,6 +210,14 @@ Points this step leaves, to be added: the sidebars of `newsletter-nhcf` woven in
 - How the covered share of a line is computed. It must be exact for boxes that overlap (the tinted cells of the synopses are drawn twice), not sampled.
 - The order of the three refusals in `withoutRegionsOfText()`.
 
+## Changed during the build
+
+- **A shape under a slanted matrix is no background shape** (call of the session, `9Cb.beta`). The fill share is asked only when the matrix of the path keeps a rectangle upright (b = c = 0, or a = d = 0 for a quarter turn); under any other matrix the upright box is larger than the shape. Strict on purpose; the only filled paths of the corpora it meets are four of `altacv` p1. An image placed with `<use>` under such a matrix still counts.
+- **The centre decides for a block without area too** (final review). "The rule" names it for a line; a heading made of a line without height was held by no region, so the two stages that ask could disagree.
+- **The borders of a table row**: a path with a curve is left early, and a path beside a part of very many points stays a shape (review of `9Cb.alpha`).
+- The figures of `losses` estimated in "Measured", point 8, were measured as estimated: 70 of 81.
+- Found by the reviews and not built, in `docs/open-points.md`: a block is judged by its one box, so `HeadingDetector` and `VectorFigureStage` can disagree once lines have become a table; an organigram of solid boxes with connectors and an image with a few filled marks let labels into the text. Both are limits of this rule, with no case in the 247 documents, and wait for a decision of the owner.
+
 ## Calls of the session, not decided by the owner
 
 - The bounds: 95 % of the box for a background shape, 90 % of the text on the backgrounds.
