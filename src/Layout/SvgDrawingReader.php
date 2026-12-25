@@ -32,9 +32,10 @@ use PdfReader\Exception\TextExtractionFailedException;
  * graphic.
  *
  * A background shape is a shape a text may stand on: a placed image, or a path with a visible fill whose outline fills
- * at least 95 % of its own box (a panel, the tint of a table cell; also the bar of a chart). A graphic of nothing but
- * background shapes carries their boxes, as far as they can be seen; a connector between them does not end this. A
- * graphic of nothing but images is told by its own mark and carries none.
+ * at least 95 % of its own box (a panel, the tint of a table cell; also the bar of a chart). A path under a slanted
+ * matrix is none: the upright box around it is larger than the shape, and text beside it would seem to stand on it. A
+ * graphic of nothing but background shapes carries their boxes, as far as they can be seen; a connector between them
+ * does not end this. A graphic of nothing but images is told by its own mark and carries none.
  *
  * The work stays bounded on pathological input: no network and no external DTD (LIBXML_NONET, no LIBXML_DTDLOAD); an
  * SVG with a DOCTYPE or entity references is refused, because pdftocairo writes none and own entity definitions would
@@ -62,7 +63,11 @@ final class SvgDrawingReader
     private const MAX_CONNECTOR_PAGE_SHARE = 0.25;
     private const MIN_GRAPHIC_SIDE_POINTS = 72.0;
     private const MIN_GRAPHIC_PATHS = 4;
-    /** A rectangle, also one with rounded corners, fills this much of its box; an ellipse or a triangle does not. */
+    /**
+     * Chosen in step 9Cb on the recorded drawings of the four corpora (poppler 26.10): 6849 filled shapes fill their box
+     * fully, 158 fill 95 to 100 % and 1768 fill 85 to 95 % (near-rectangles of maps and charts), so the bound lies where
+     * few shapes are. A rectangle with rounded corners stays above it, an ellipse comes to about 90 %.
+     */
     private const MIN_SHARE_OF_ITS_BOX_A_BACKGROUND_FILLS = 0.95;
     private const DEFAULT_MAX_DRAWN_PATHS_PER_PAGE = 5000;
     private const DEFAULT_MAX_PATH_DATA_BYTES = 1_000_000;
@@ -430,9 +435,23 @@ final class SvgDrawingReader
         $box = $this->transformed($box, $matrix)->widenedBy($halfStroke * $this->scaleOf($matrix));
 
         $shape = new DrawingBox($box->left, $box->top, $box->right, $box->bottom, isStrokedOnly: !$paint['paintsFill']);
-        $isBackground = $paint['paintsFill'] && PathOutline::shareOfBoxFilled($pathData) >= self::MIN_SHARE_OF_ITS_BOX_A_BACKGROUND_FILLS;
+        $isBackground = $paint['paintsFill']
+            && $this->keepsRectanglesUpright($matrix)
+            && PathOutline::shareOfBoxFilled($pathData) >= self::MIN_SHARE_OF_ITS_BOX_A_BACKGROUND_FILLS;
 
         return $isBackground ? $shape->asBackground() : $shape;
+    }
+
+    /**
+     * Whether the matrix only scales, flips, moves or turns by a quarter, so that the box of a rectangle is the rectangle.
+     *
+     * @param array{float, float, float, float, float, float} $matrix
+     */
+    private function keepsRectanglesUpright(array $matrix): bool
+    {
+        [$a, $b, $c, $d] = $matrix;
+
+        return ($b === 0.0 && $c === 0.0) || ($a === 0.0 && $d === 0.0);
     }
 
     /**

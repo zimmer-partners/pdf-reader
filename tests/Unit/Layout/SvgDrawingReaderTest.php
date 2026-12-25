@@ -8,6 +8,7 @@ use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Layout\RuledLine;
 use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Layout\VectorRegion;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -500,6 +501,43 @@ final class SvgDrawingReaderTest extends TestCase
 
         self::assertCount(1, $regions);
         self::assertEqualsCanonicalizing($this->pixelBoxesOfFourBoxes(100, 100), $regions[0]->backgroundBoxes);
+    }
+
+    public function testASquareUnderASlantedMatrixIsNoBackground(): void
+    {
+        // A square of 40 pt that stands on its corner: the box around it is twice as large as the square.
+        $diamond = '<path fill="rgb(20%, 40%, 60%)" d="' . $this->rectangleData(0, 0, 40, 40) . '" transform="matrix(0.707107, 0.707107, -0.707107, 0.707107, 216, 100)"/>';
+
+        $regions = (new SvgDrawingReader())->read($this->svg($this->fourBoxes(100, 100) . $diamond), 0);
+
+        self::assertCount(1, $regions);
+        self::assertSame(5, $regions[0]->pathCount);
+        self::assertSame([], $regions[0]->backgroundBoxes);
+    }
+
+    /**
+     * @return iterable<string, array{string}> a matrix that places a rectangle of 20 x 10 pt at the origin on the square
+     *         of 40 pt whose upper left corner is at 188, 100
+     */
+    public static function provideMatricesThatKeepARectangleUpright(): iterable
+    {
+        yield 'scaled and moved' => ['matrix(2, 0, 0, 4, 188, 100)'];
+        yield 'flipped as pdftocairo does' => ['matrix(2, 0, 0, -4, 188, 140)'];
+        yield 'a quarter turn' => ['matrix(0, 2, -4, 0, 228, 100)'];
+    }
+
+    #[DataProvider('provideMatricesThatKeepARectangleUpright')]
+    public function testARectangleThatItsMatrixKeepsUprightIsABackground(string $matrix): void
+    {
+        $placed = '<path fill="rgb(20%, 40%, 60%)" d="' . $this->rectangleData(0, 0, 20, 10) . '" transform="' . $matrix . '"/>';
+
+        $regions = (new SvgDrawingReader())->read($this->svg($this->fourBoxes(100, 100) . $placed), 0);
+
+        self::assertCount(1, $regions);
+        self::assertEqualsCanonicalizing(
+            [...$this->pixelBoxesOfFourBoxes(100, 100), $this->pixelBox(188, 100, 40, 40)],
+            $regions[0]->backgroundBoxes,
+        );
     }
 
     public function testTheTintedCellsOfARealTableAreBackgrounds(): void

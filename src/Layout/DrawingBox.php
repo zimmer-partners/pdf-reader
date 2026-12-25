@@ -74,7 +74,8 @@ final readonly class DrawingBox
 
     /**
      * The part of the box that lies inside the other box (a clip region); null when they do not overlap. What is left of
-     * a background shape is one too.
+     * a background shape is one too. Meant for a single shape: a joined box would lose the list of its background shapes
+     * and become one background as large as the group.
      */
     public function intersectedWith(self $other): ?self
     {
