@@ -8,7 +8,7 @@ The library was extracted from the web view of the app bs-docs (https://github.c
 
 - **Released:** 4.5.0 (2026-12-21). Public API and raw data follow semantic versioning; `tests/Unit/PublicApiTest.php` pins the public set, everything else is `@internal`.
 - **On `develop`:** `9A`, `9Ba`, `9Bb` and `9Bc` of part 9 "Nothing is lost". Standard profile version 37, `CacheKey::FORMAT_VERSION` 44, schema 2.
-- **Next:** `9Ca` (the boxes of a form are no graphic), then `9Cb` (background panels, sidebars on a tint): spec of the part `docs/superpowers/specs/2026-12-22-part-9-nothing-is-lost-design.md`, design and plan still to be written. Then part 21 (header rows of tables), then part 10. State of the reader: `docs/session-notes/2026-12-24-part-9bc-rotated-text-beside-upright-text.md`.
+- **Next:** `9Ca` (the boxes of a form are no graphic), then `9Cb` (background panels, sidebars on a tint): spec of the part `docs/superpowers/specs/2026-12-22-part-9-nothing-is-lost-design.md`, design and plan still to be written, handover `docs/session-notes/2026-12-25-part-9ca-handover.md`. Then part 21 (header rows of tables), then part 10. State of the reader: `docs/session-notes/2026-12-24-part-9bc-rotated-text-beside-upright-text.md`.
 - **Figures to hold:** tables 39/39 found, 36/39 shapes, exact rows 627/648, 0 missing numbers (private 2/2, 14/14); columns 35/35; cells 9/9 (235/235); ruled tables of bs-docs 9/9 (448/448); pages 53/53; frames 27/40; `bin/corpus losses`: first point of part 9 in `docs/open-points.md`.
 
 ## Where things are
