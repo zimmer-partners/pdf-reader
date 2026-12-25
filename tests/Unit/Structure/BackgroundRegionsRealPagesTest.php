@@ -99,6 +99,7 @@ final class BackgroundRegionsRealPagesTest extends TestCase
         );
 
         self::assertSame(1, $this->countGraphicHints($document));
+        self::assertSame([], $this->readTables($document));
         self::assertNotContains('20 –15', $paragraphs);
         self::assertStringNotContainsString('–10 41', implode("\n", $paragraphs));
     }
