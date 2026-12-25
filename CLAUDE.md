@@ -8,7 +8,7 @@ The library was extracted from the web view of the app bs-docs (https://github.c
 
 - **Released:** 4.5.0 (2026-12-21). Public API and raw data follow semantic versioning; `tests/Unit/PublicApiTest.php` pins the public set, everything else is `@internal`.
 - **On `develop`:** `9A`, `9Ba`, `9Bb` and `9Bc` of part 9 "Nothing is lost". Standard profile version 37, `CacheKey::FORMAT_VERSION` 44, schema 2.
-- **Next:** `9Ca` (the boxes of a form are no graphic), then `9Cb` (background panels, sidebars on a tint): spec of the part `docs/superpowers/specs/2026-12-22-part-9-nothing-is-lost-design.md`, design and plan still to be written, handover `docs/session-notes/2026-12-25-part-9ca-handover.md`. Then part 21 (header rows of tables), then part 10. State of the reader: `docs/session-notes/2026-12-24-part-9bc-rotated-text-beside-upright-text.md`.
+- **Next:** `9Cb` (background panels, sidebars on a tint, tinted table cells), the last step of part 9: spec of the part `docs/superpowers/specs/2026-12-22-part-9-nothing-is-lost-design.md`, design and plan still to be written, handover `docs/session-notes/2026-12-25-part-9cb-handover.md`. `9Ca` (forms) was measured and dropped. Then release 4.6.0, part 21 (header rows of tables), then part 10. State of the reader: `docs/session-notes/2026-12-24-part-9bc-rotated-text-beside-upright-text.md`.
 - **Figures to hold:** tables 39/39 found, 36/39 shapes, exact rows 627/648, 0 missing numbers (private 2/2, 14/14); columns 35/35; cells 9/9 (235/235); ruled tables of bs-docs 9/9 (448/448); pages 53/53; frames 27/40; `bin/corpus losses`: first point of part 9 in `docs/open-points.md`.
 
 ## Where things are
@@ -62,6 +62,7 @@ Read them when the task needs them; before a stage or a reader is changed, searc
 - Shortening a refused table candidate at the line that does not fit: it cut real tables in the middle (step 5c-4)
 - A list of German function words to join words cut at a cell edge: no evidence independent of the language tells a cut word from a whole one (release 4.2.0)
 - Counting the margin numbers of row lines to find more explaining lists: it would turn footnotes into tables (step 5c-7b)
+- Recognising or converting forms (step `9Ca`, part 20): dropped by the owner on 2026-12-25 after the measure; a form with drawn fields is taken as a graphic and its text is reported as lost (`docs/session-notes/2026-12-25-part-9ca-forms-dropped.md`)
 - Telling an exponent or a marker list inside one piece of text ("Gebäude1, 2", "CO2") from digits: poppler gives no geometry for it (step 5c-10)
 
 ## Rules

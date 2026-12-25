@@ -16,9 +16,9 @@ Rules:
 
 ## Part 9: Nothing is lost
 
-Content: report §7.1 row 9 (rotated text, text under graphics). Decisions, split into steps (`9A`, `9Ba` to `9Bc`, `9Ca`, `9Cb`) and the design of `9A`: `docs/superpowers/specs/2026-12-22-part-9-nothing-is-lost-design.md`.
+Content: report §7.1 row 9 (rotated text, text under graphics). Decisions, split into steps (`9A`, `9Ba` to `9Bc`, `9Cb`) and the design of `9A`: `docs/superpowers/specs/2026-12-22-part-9-nothing-is-lost-design.md`. Step `9Ca` (forms) was measured and dropped on 2026-12-25: `docs/session-notes/2026-12-25-part-9ca-forms-dropped.md`.
 
-- Figures of `bin/corpus losses` since `9Bc` (2026-12-25): 62 of 86 reference pages right (43 after `9Bb`, 37 after `9Ba`, 34 before part 9); sideways pages 6/6, watermarks 6/6, margin furniture 8/8, side labels 5/5, not rotated 5/6, forms 1/5, panel text 0/5, sidebar 0/1, tables 1/9, labels of graphics 8/11, diagrams 22/24. (source: `2026-12-24-part-9bc-rotated-text-beside-upright-text.md`)
+- Figures of `bin/corpus losses` since `9Bc` (2026-12-25): 61 of 81 reference pages right; sideways pages 6/6, watermarks 6/6, margin furniture 8/8, side labels 5/5, not rotated 5/6, panel text 0/5, sidebar 0/1, tables 1/9, labels of graphics 8/11, diagrams 22/24. With the five form pages, which were taken out when forms were dropped, it was 62 of 86 (43 after `9Bb`, 37 after `9Ba`, 34 before part 9). (source: `2026-12-24-part-9bc-rotated-text-beside-upright-text.md`, `2026-12-25-part-9ca-forms-dropped.md`)
 - Part 9: slanted text that is no watermark has a width in pdftohtml and is read as upright pieces (labels of 26.0939.01 pp. 17 and 18, on a map); the word boxes alone do not name the angle. The watermarks are closed by `9Bc`. (source: `2026-12-22-part-9a-reference-pages.md`, section "Watermark", and spec of `9Ba`)
 - Part 9: text turned by 180 degrees looks upright in the word boxes; no sample in the corpora. (source: spec of `9Ba`)
 - Part 9: two rotated lines of one word each that pdftohtml joins to one fragment are not recognised (no case in the corpora); a page with thousands of rotated lines of one word is slow (3600 made-up lines 8 s; real pages 0.2 s; grouping and judging the labels adds 2.9 s since `9Bc`). (source: `2026-12-23-part-9ba-rotated-text-geometry.md`)
@@ -57,9 +57,10 @@ Content: report §7.1 row 9 (rotated text, text under graphics). Decisions, spli
 - Part 9: a watermark that is a pixel image has no sample yet. (source: spec of `9Ba`, "Measured")
 - Part 9: the measure of losses does not see a level watermark that enters the text (it counts as found); the reference would need words that must not stand in the document. (source: `2026-12-22-part-9a-reference-pages.md`, section "Watermark")
 - `9Ba` to `9Bc`: the measure of losses counts text that is wrongly "removed rightly" as read, and does not see garbage that enters the text (icon names of `awesome-coverletter`); such cases need unit tests and a look at the page, or the scorer must also bound the rightful entries. (source: `2026-12-22-part-9a-reference-pages.md`)
-- `9C`: `VectorFigureStage` takes the cells of tables with tinted rows, colour boxes or data bars (gr-23.5237.03-synopse p24, 24.1391.01 p8, 24.1692.01 p45, 26.1326.01 pp. 18 and 21, bs-budget p23). (source: `2026-12-22-part-9a-reference-pages.md`)
+- `9Cb`: `VectorFigureStage` takes the cells of tables with tinted rows (gr-23.5237.03-synopse p24, 24.1391.01 pp. 8 and 9, 24.1692.01 p45): filled rectangles under text, the same cause as a panel that carries text. Colour boxes (26.1326.01 pp. 11, 18, 21 and 22) and data bars (bs-budget p23) are a third cause, filled rectangles without text and other shapes spread over the table; measure with `9Cb` whether its rule covers them or they need a point of their own. (source: `2026-12-22-part-9a-reference-pages.md`, `2026-12-25-part-9ca-forms-dropped.md`)
+- `9Cb`: `SvgDrawingReader` counts the stroke of text drawn with a stroke (bold made by outlining the letters) as drawn shapes, about 1030 paths in the four stores. It changes no page today but those of the form, yet it adds shapes to a tint that carries such text (the deadline box of `ch-sz-stipendium-form` p1: 2 filled rectangles and 12 outlines), and the sketch of `9Cb` counts shapes. Measure before the design whether the outlines must be left out; how to tell them from a drawing, what failed, and that poppler 20.11 is unchecked: the note. (source: `2026-12-25-part-9ca-forms-dropped.md`)
+- `9Cb`: an idea of the owner (2026-12-25) to weigh in the brainstorming: text in a box that is no table could be read as a section of its own (kept together, perhaps marked as a box). The blocks are flat today; a mark in `meta` or a custom block is additive, a nesting block would be a change of the schema for 5.0.0. (source: `2026-12-25-part-9ca-forms-dropped.md`)
 - `9Cb`: only one page of the corpora loses the text of a sidebar on a tint (newsletter-nhcf p3), so the rule rests on one page; look for more before the design. (source: `2026-12-22-part-9a-reference-pages.md`)
-- `ch-sz-stipendium-form` loses 505 words (52.9 %) at `VectorFigureStage`, because the form's text over its boxes is taken as a graphic. This is also part 20's starting number. (source: `2026-12-20-part-8a-word-measure.md` finding 2)
 - `newsletter-nhcf` p5: a full page of text over a photo is taken as a graphic (748 words). (source: `2026-12-20-part-8a-word-measure.md`)
 - `slides-cs231n`: the text in the slides' diagrams is dropped by `VectorFigureStage` (112 words). This is also part 20's starting number. (source: `2026-12-20-part-8a-word-measure.md`)
 - `VectorFigureStage` drops the text of charts and figures in bs-docs (about 2460 words, listed as "text of a graphic"). (source: `2026-12-20-part-8b-1-removed-text.md`)
@@ -94,6 +95,7 @@ Content: report §7.1 row 12.
 
 - Reference pages (the former 8c, moved here 2026-12-21 by the owner): before the design, pick and check by hand the reference pages of the kinds of documents this part changes, chosen by the numbers of the word measure. (source: `2026-12-20-general-corpus-and-word-measure-design.md`) decided 2026-12-21
 - Find out why the full-page vote table with rules of Zofingen is not read (it becomes one paragraph). (source: report §7.1, §9)
+- Tables with rules between their rows only are read line by line and not by their drawn rows (21.1729.02 p12, two tables: of the upper one the first four questions are a table with every wrapped question cut into two rows, the last three one paragraph; the lower one stays paragraphs and lists). `TableDetector` ends the candidate at a line whose column gap is below 1.2 line heights, and with a smaller gap `TableBuilder::hasAColumnOfRunningText` refuses the whole table, because the wrapped lines of a cell look like running text. The page draws every row rule in two pieces that meet at the column border, so rows and columns stand in the drawing. The owner decided on 2026-12-25 that such tables belong to the work on reading tables. (source: `2026-12-25-part-9ca-forms-dropped.md`)
 - 26.1326.01 p28: the table of goals and indicators stays paragraphs, only a piece of its header is a table (seen 2026-12-24). (source: part 5b-4 in `docs/history.md`)
 - bvb p20 (PDF page): the small table of note 2 stays paragraphs, while notes 1 and 3 to 8 beside it are tables. (source: check of the old points on 2026-12-24)
 - 23.5237.03 p13, lower box: two versions of a law side by side stay woven, because a list marker is set out over the rule between them (seen 2026-12-24). (source: "Columns beside a rule" in `docs/history.md`)
@@ -176,11 +178,11 @@ Content: report §7.1 row 19.
 
 - Decide whether program code needs a new block kind. That would change the data format and wait for 5.0.0. (source: report §7.1, §7.3)
 
-## Part 20: Page kinds, forms, slides, languages
+## Part 20: Page kinds, slides, languages
 
-Content: report §7.1 row 20.
+Content: report §7.1 row 20, without forms: they are neither recognised nor converted (decided by the owner on 2026-12-25, `docs/session-notes/2026-12-25-part-9ca-forms-dropped.md`).
 
-- Decide whether the measured kind of a page (text, table page, form, slide) may decide which stages run. The decision was put off to this part; nothing before it may depend on it. (source: report §7.2) decided 2026-12-20
+- Decide whether the measured kind of a page (text, table page, slide) may decide which stages run. The decision was put off to this part; nothing before it may depend on it. (source: report §7.2) decided 2026-12-20
 
 ## Part 21: Header rows of tables
 

@@ -30,9 +30,21 @@ Arbeitseinheiten ab Teil 9 heissen `<Teil><Schritt><Unterschritt>.<weitere Zergl
 | 17 | Scans mit Texterkennung | 4 | 8, 12 | – | offen |
 | 18 | Seitenleisten und Spalten in Teilbereichen | 12 | 11, 13 | – | offen |
 | 19 | Hervorhebungen und Programmcode | 21, 15 | 15 | – | offen |
-| 20 | Seitenarten, Formulare, Folien, Sprachen | 18 | 11, 12 | – | offen |
+| 20 | Seitenarten, Folien, Sprachen | 18 | 11, 12 | – | offen |
 
-Die Nummer eines Teils sagt nichts über die Reihenfolge; die gibt die Spalte «Setzt voraus». Teil 21 steht in der Tabelle unter Teil 9, weil er direkt nach ihm an der Reihe ist, vor Teil 10; seine Nummer behält er, damit kein bestehender Verweis auf die Teile 10 bis 20 falsch wird (entschieden 2026-12-23): Er braucht die getönten Flächen der Seitenzeichnung, die Teil 9 (Schritt `9C`) lesen lernt, und die Tabellen der Rechtstexte haben Vorrang.
+Die Nummer eines Teils sagt nichts über die Reihenfolge; die gibt die Spalte «Setzt voraus». Teil 21 steht in der Tabelle unter Teil 9, weil er direkt nach ihm an der Reihe ist, vor Teil 10; seine Nummer behält er, damit kein bestehender Verweis auf die Teile 10 bis 20 falsch wird (entschieden 2026-12-23): Er braucht die getönten Flächen der Seitenzeichnung, die Teil 9 (Schritt `9Cb`) lesen lernt, und die Tabellen der Rechtstexte haben Vorrang.
+
+## Verworfen
+
+Formulare werden nicht erkannt und nicht umgewandelt (Entscheid des Eigentümers vom 2026-12-25). Ein Formular, dessen Text als Grafik gilt, ist verschmerzbar: Es entsteht nichts Falsches, der fehlende Text wird gemeldet, und betroffen ist eines von 247 Dokumenten der Korpora. Die Messung und die fertig vermessene Regel stehen in `docs/session-notes/2026-12-25-part-9ca-forms-dropped.md`.
+
+| Einheit | Was entfällt |
+| --- | --- |
+| Schritt `9Ca` von Teil 9 | «Die Kästen eines Formulars sind keine Grafik»: nach der Messung verworfen, nichts gebaut. Teil 9 endet mit `9Cb` |
+| Teil 20 | «Formulare zeilenweise mit getrennten Ankreuzfeldern» und die Seitenart «Formular». Der Teil hiess bis dahin «Seitenarten, Formulare, Folien, Sprachen» |
+| Teil 12 | Die Einschätzung der Sicherheit für «Formularbereiche»; Tabellen und Spalten bleiben |
+
+Schon vorher nicht geplant war ein Feldmodell für Formulare (Bericht §7.1).
 
 ## Die Verbesserungen
 

@@ -2,6 +2,8 @@
 
 Date: 2026-12-22. Status: agreed in the brainstorming of 2026-12-22. Content of the part: report `docs/session-notes/2026-12-19-quality-review-report.md` §7.1 row 9 (improvements 1 and 2). This document fixes the decisions of the whole part, its split into steps, and the design of step 9A. Steps 9B and 9C get a spec and a plan of their own when their turn comes; each starts with its own measure.
 
+Changed on 2026-12-25: the owner dropped step `9Ca` after its measure, forms are not converted (`docs/session-notes/2026-12-25-part-9ca-forms-dropped.md`). What this document says about forms below is the state of 2026-12-22 and no goal any more; part 9 ends with `9Cb`.
+
 ## Problem
 
 Two kinds of text leave a document without a trace in its blocks:
@@ -97,7 +99,7 @@ One page takes 0.04 s and about 40 kB. Time is no concern against the conversion
 | `9Ba` | Geometry of rotated text from `pdftotext -bbox-layout`, recorded by the corpus tool; narrow upright fragments are no longer rotated | yes (the false detections) |
 | `9Bb` | Pages set sideways are turned (text, drawn rules, graphic regions, images) and read by the pipeline | yes |
 | `9Bc` | Rotated text beside upright text: page furniture, labels of a graphic, margin notes, watermarks | yes |
-| `9Ca` | The boxes of a form are no graphic | yes |
+| `9Ca` | The boxes of a form are no graphic (dropped on 2026-12-25, nothing built) | – |
 | `9Cb` | A background panel with body text is no graphic; a sidebar on a tint becomes margin notes | yes |
 
 Order: 9A, then 9B, then 9C. 9C does not depend on 9B; 9B goes first because legal texts have priority. The rule that tells a graphic from content (9C) is fixed only when the reference pages of 9A show what separates them.
@@ -207,7 +209,7 @@ Not a design; each step fixes its own after its measure.
 - **9Ba.** The layout reader names the pages with rotated fragments (`width="0"`) that are not repeated margin furniture. The extractor asks `pdftotext -bbox-layout` for those pages only; the corpus tool records the answer beside `layout.xml`, so that old stores get it by one more `fetch`. A fragment is rotated when `pdftohtml` reports no width, not when its letters are narrow.
 - **9Bb.** A page whose text is rotated by one quarter turn almost throughout is turned in the layout: the words of the boxes become fragments with the style of their `pdftohtml` fragment, and the drawn rules, graphic regions and images of the page are turned with them. Everything after the layout reader sees an upright page. The measure is the six reference pages and the two reference tables.
 - **9Bc.** On an upright page: repeated rotated text outside the text frame is page furniture; rotated text inside a graphic region is a label of it; a single rotated line beside the body is a margin note; text at another angle is a watermark.
-- **9Ca.** A region made of many boxes that each hold or neighbour a short text is a form, no graphic.
+- **9Ca.** A region made of many boxes that each hold or neighbour a short text is a form, no graphic. (Dropped on 2026-12-25.)
 - **9Cb.** A region made of few large filled shapes is a background. Its text is body text when the panel carries the main text of the page, a sidebar (margin notes) when it stands beside it. Where the border lies is measured on the reference pages.
 
 ## Release
