@@ -147,9 +147,14 @@ final class GraphicRegionFilter
         $charactersOnBackgrounds = 0;
 
         foreach ($items as $item) {
+            // Asked first: bounds() builds a box for every item, and most items of a document stand on another page.
+            if ($item->pageIndex !== $region->pageIndex) {
+                continue;
+            }
+
             $box = $item->bounds();
 
-            if ($box === null || $item->pageIndex !== $region->pageIndex || !self::holdsLineOrBlock($region, $item, $box, $bodyFontSize)) {
+            if ($box === null || !self::holdsLineOrBlock($region, $item, $box, $bodyFontSize)) {
                 continue;
             }
 
