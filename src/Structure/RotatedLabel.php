@@ -14,7 +14,7 @@ use PdfReader\Layout\TextDirection;
 final readonly class RotatedLabel
 {
     /** Labels of one row start at the same height within half a letter height (spec of step 9Bc, "Measured", section 3). */
-    private const MAX_DIFFERENCE_OF_ONE_HEIGHT_IN_LETTER_HEIGHTS = 0.5;
+    private const float MAX_DIFFERENCE_OF_ONE_HEIGHT_IN_LETTER_HEIGHTS = 0.5;
 
     /**
      * @param string                 $text         the lines joined, a word hyphenated at the end of a line closed up

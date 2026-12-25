@@ -32,7 +32,7 @@ final class RotatedLabelReader implements OrderedStage
      * de-kindergeld-form p1 to their table head; from 2.1 on two labels go to a wrong place. The bound lies in the middle of
      * the gap between 0.9 and 2.0.
      */
-    private const MAX_START_BELOW_THE_UPPER_EDGE_IN_LETTER_HEIGHTS = 1.5;
+    private const float MAX_START_BELOW_THE_UPPER_EDGE_IN_LETTER_HEIGHTS = 1.5;
 
     private readonly RotatedLabelJudge $judge;
 

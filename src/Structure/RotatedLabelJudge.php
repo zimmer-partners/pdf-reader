@@ -18,22 +18,22 @@ use PdfReader\Layout\VectorRegion;
 final readonly class RotatedLabelJudge
 {
     /** Decided, not measured: rule 1 of the spec ("at least half of its box inside a graphic"). */
-    private const MIN_SHARE_OF_A_LABEL_INSIDE_A_GRAPHIC = 0.5;
+    private const float MIN_SHARE_OF_A_LABEL_INSIDE_A_GRAPHIC = 0.5;
 
     /** No label that is to be read has more than two lines (the form hint of w9 p1, the two heads of de-kindergeld-form p1). */
-    private const MIN_LINES_OF_A_STACK = 3;
+    private const int MIN_LINES_OF_A_STACK = 3;
 
     /**
      * The turned heads of one table stand up to 6 letter heights apart, 3.5 from the nearest one; photo credits that start at
      * one height stand 29.6 or more apart (newsletter-nhcf p6).
      */
-    private const MAX_DISTANCE_IN_A_ROW_IN_LETTER_HEIGHTS = 12.0;
+    private const float MAX_DISTANCE_IN_A_ROW_IN_LETTER_HEIGHTS = 12.0;
 
     /**
      * Axis titles and source lines stand 0.9 to 3.1 letter heights beside the graphic of their chart; the nearest source line
      * of a chart that is found only in part stands 7.9 away.
      */
-    private const MAX_DISTANCE_BESIDE_A_GRAPHIC_IN_LETTER_HEIGHTS = 5.0;
+    private const float MAX_DISTANCE_BESIDE_A_GRAPHIC_IN_LETTER_HEIGHTS = 5.0;
 
     /**
      * The share of the items of a page whose outer edge is left aside on each side: a running header or a page number that
@@ -41,7 +41,9 @@ final readonly class RotatedLabelJudge
      * same from 2.5 to 16.6 %: below, one line further left moves the margin of 25.0711.01 pp. 17 and 19 beyond the section
      * label "Kantonal"; above, two source lines at the charts of bl-afp p28 count as in the margin.
      */
-    private const SHARE_OF_OUTERMOST_EDGES_LEFT_ASIDE = 0.05;
+    private const float SHARE_OF_OUTERMOST_EDGES_LEFT_ASIDE = 0.05;
+
+    private const string LETTER_PATTERN = '/\p{L}/u';
 
     private RotatedLabelFinder $finder;
 
@@ -82,7 +84,7 @@ final readonly class RotatedLabelJudge
     {
         return match (true) {
             array_any($graphicsOfThePage, static fn(VectorRegion $graphic): bool => self::liesInside($label, $graphic)) => RotatedLabelVerdict::InsideAGraphic,
-            preg_match('/\p{L}/u', $label->text) !== 1 => RotatedLabelVerdict::WithoutALetter,
+            preg_match(self::LETTER_PATTERN, $label->text) !== 1 => RotatedLabelVerdict::WithoutALetter,
             count($label->textsOfLines) >= self::MIN_LINES_OF_A_STACK,
             array_any($labelsOfThePage, static fn(RotatedLabel $other): bool => $other !== $label && self::standInARow($label, $other)) => RotatedLabelVerdict::InARowOfLabels,
             !self::isInTheMargin($label, $textEdges)

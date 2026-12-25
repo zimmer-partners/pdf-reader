@@ -20,7 +20,7 @@ final readonly class RotatedLabelFinder
      * The widest gap between two lines of one label, in letter heights (spec of step 9Bc, "Labels"; the two lines of the
      * form hint of w9 p1 are such a label, "Measured", section 3).
      */
-    private const MAX_GAP_BETWEEN_LINES_IN_LETTER_HEIGHTS = 1.0;
+    private const float MAX_GAP_BETWEEN_LINES_IN_LETTER_HEIGHTS = 1.0;
 
     public function __construct(private LineJoiner $lineJoiner) {}
 
