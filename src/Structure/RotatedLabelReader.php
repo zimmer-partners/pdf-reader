@@ -6,7 +6,6 @@ namespace PdfReader\Structure;
 
 use PdfReader\Completeness\RemovalReason;
 use PdfReader\Completeness\RemovedText;
-use PdfReader\Document\BlockKind;
 use PdfReader\Document\TextBlock;
 
 /**
@@ -110,11 +109,13 @@ final class RotatedLabelReader implements OrderedStage
      */
     private static function placeNotes(StructureDraft $draft, array $labels): array
     {
+        $positionsByPage = PositionsByPage::of($draft->items);
         $starts = $labels === [] ? [] : ParagraphStarts::ofDraft($draft);
         $labelsByPosition = [];
 
         foreach ($labels as $label) {
-            $position = self::findPositionBesideOrBelow($draft->items, $label) ?? self::findEndOfPage($draft->items, $label->pageIndex);
+            $position = self::findPositionBesideOrBelow($draft->items, $positionsByPage->onPage($label->pageIndex), $label)
+                ?? $positionsByPage->endOfPage($label->pageIndex);
             $isInAParagraph = isset($draft->items[$position]) && $draft->items[$position]->line !== null;
             $labelsByPosition[$isInAParagraph ? MarginNotePlacing::findParagraphStart($position, $starts) : $position][] = $label;
         }
@@ -132,16 +133,17 @@ final class RotatedLabelReader implements OrderedStage
 
     /**
      * @param list<FlowItem> $items
+     * @param list<int>      $positionsOnPage
      */
-    private static function findPositionBesideOrBelow(array $items, RotatedLabel $label): ?int
+    private static function findPositionBesideOrBelow(array $items, array $positionsOnPage, RotatedLabel $label): ?int
     {
         $nearest = null;
         $smallestDistance = INF;
         $firstBelow = null;
         $lowestTop = $label->top + self::MAX_START_BELOW_THE_UPPER_EDGE_IN_LETTER_HEIGHTS * $label->letterHeight;
 
-        foreach ($items as $position => $item) {
-            $bounds = $item->pageIndex === $label->pageIndex ? $item->bounds() : null;
+        foreach ($positionsOnPage as $position) {
+            $bounds = $items[$position]->bounds();
 
             if ($bounds === null) {
                 continue;
@@ -161,22 +163,6 @@ final class RotatedLabelReader implements OrderedStage
         }
 
         return $nearest ?? $firstBelow;
-    }
-
-    /**
-     * The position after the last item of the page; for a page without items the one after the pages before it, where the
-     * first later page begins. The footnotes at the end of the flow are no items of their page.
-     *
-     * @param list<FlowItem> $items
-     */
-    private static function findEndOfPage(array $items, int $pageIndex): int
-    {
-        $lastPosition = array_find_key(
-            array_reverse($items, true),
-            static fn(FlowItem $item): bool => $item->pageIndex <= $pageIndex && $item->block?->kind !== BlockKind::Footnote,
-        );
-
-        return $lastPosition === null ? 0 : $lastPosition + 1;
     }
 
     /**

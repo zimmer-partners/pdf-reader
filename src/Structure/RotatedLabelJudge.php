@@ -55,6 +55,7 @@ final readonly class RotatedLabelJudge
      */
     public function judge(StructureDraft $draft): array
     {
+        $positionsByPage = PositionsByPage::of($draft->items);
         $wordsByPageIndex = $draft->rotatedWords;
         ksort($wordsByPageIndex);
         $judged = [];
@@ -62,7 +63,7 @@ final readonly class RotatedLabelJudge
         foreach ($wordsByPageIndex as $pageIndex => $words) {
             $labels = $this->finder->findOnPage($pageIndex, $words);
             $graphics = array_values(array_filter($draft->acceptedGraphics, static fn(VectorRegion $graphic): bool => $graphic->pageIndex === $pageIndex));
-            $textEdges = self::measureTextEdges($draft->items, $pageIndex);
+            $textEdges = self::measureTextEdges($draft->items, $positionsByPage->onPage($pageIndex));
 
             foreach ($labels as $label) {
                 $judged[] = [$label, self::findVerdict($label, $labels, $graphics, $textEdges)];
@@ -147,16 +148,17 @@ final readonly class RotatedLabelJudge
 
     /**
      * @param list<FlowItem> $items
+     * @param list<int>      $positionsOnPage
      *
      * @return array{left: float, right: float}|null null for a page without an item that has a box
      */
-    private static function measureTextEdges(array $items, int $pageIndex): ?array
+    private static function measureTextEdges(array $items, array $positionsOnPage): ?array
     {
         $leftEdges = [];
         $rightEdges = [];
 
-        foreach ($items as $item) {
-            $bounds = $item->pageIndex === $pageIndex ? $item->bounds() : null;
+        foreach ($positionsOnPage as $position) {
+            $bounds = $items[$position]->bounds();
 
             if ($bounds !== null) {
                 $leftEdges[] = $bounds->left;

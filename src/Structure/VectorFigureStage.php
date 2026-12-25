@@ -75,6 +75,7 @@ final class VectorFigureStage implements OrderedStage
         }
 
         $items = $draft->items;
+        $positionsByPage = PositionsByPage::of($items);
         $bodyFontSize = GraphicRegionFilter::bodyFontSize($items);
         /** @var array<int, true> $removed positions of the items that leave the flow */
         $removed = [];
@@ -89,7 +90,7 @@ final class VectorFigureStage implements OrderedStage
         $acceptedGraphics = [];
 
         foreach ($this->largestFirst(GraphicRegionFilter::withoutRegionsOfText($draft, $this->amountText)) as $region) {
-            $positionsOnPage = $this->positionsOnPage($items, $region->pageIndex);
+            $positionsOnPage = $positionsByPage->onPage($region->pageIndex);
 
             if ($this->isDecorationOfATable($region, $items, $positionsOnPage) || $this->holdsATableOfValues($region, $items, $positionsOnPage, $bodyFontSize)) {
                 continue;
@@ -205,24 +206,6 @@ final class VectorFigureStage implements OrderedStage
         }
 
         return false;
-    }
-
-    /**
-     * @param list<FlowItem> $items
-     *
-     * @return list<int> positions of the items of the page, footnotes left out
-     */
-    private function positionsOnPage(array $items, int $pageIndex): array
-    {
-        $positions = [];
-
-        foreach ($items as $position => $item) {
-            if ($item->pageIndex === $pageIndex && $item->block?->kind !== BlockKind::Footnote) {
-                $positions[] = $position;
-            }
-        }
-
-        return $positions;
     }
 
     /**
