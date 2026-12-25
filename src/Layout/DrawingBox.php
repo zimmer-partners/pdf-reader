@@ -9,10 +9,17 @@ namespace PdfReader\Layout;
  * count counts the shapes of a graphic; a connector (a thin stroked line) links shapes but counts as none. The box of a
  * raster image is an image box; a joined box is an image box when all of its parts are.
  *
+ * A background shape is an area that only lies under other things: a placed image or a filled path that is as good as a
+ * rectangle (SvgDrawingReader decides). A joined box knows the background shapes it is made of as long as all of its
+ * parts are some; one other shape among them, and it may be a drawing.
+ *
  * @internal Helper of the vector graphics reader, not part of the public API.
  */
 final readonly class DrawingBox
 {
+    /**
+     * @param ?list<DrawingBox> $backgrounds the background shapes the box is made of; null when one of its shapes is none
+     */
     public function __construct(
         public float $left,
         public float $top,
@@ -21,7 +28,18 @@ final readonly class DrawingBox
         public int $pathCount = 1,
         public bool $isStrokedOnly = false,
         public bool $isImage = false,
+        public ?array $backgrounds = null,
     ) {}
+
+    /**
+     * The same box as one background shape.
+     */
+    public function asBackground(): self
+    {
+        $background = new self($this->left, $this->top, $this->right, $this->bottom);
+
+        return new self($this->left, $this->top, $this->right, $this->bottom, $this->pathCount, $this->isStrokedOnly, $this->isImage, [$background]);
+    }
 
     /**
      * The same box as a connector: it links the shapes it touches but is no shape of its own.
@@ -55,7 +73,8 @@ final readonly class DrawingBox
     }
 
     /**
-     * The part of the box that lies inside the other box (a clip region); null when they do not overlap.
+     * The part of the box that lies inside the other box (a clip region); null when they do not overlap. What is left of
+     * a background shape is one too.
      */
     public function intersectedWith(self $other): ?self
     {
@@ -64,7 +83,13 @@ final readonly class DrawingBox
         $right = min($this->right, $other->right);
         $bottom = min($this->bottom, $other->bottom);
 
-        return $right > $left && $bottom > $top ? new self($left, $top, $right, $bottom, $this->pathCount, $this->isStrokedOnly, $this->isImage) : null;
+        if ($right <= $left || $bottom <= $top) {
+            return null;
+        }
+
+        $visiblePart = new self($left, $top, $right, $bottom, $this->pathCount, $this->isStrokedOnly, $this->isImage);
+
+        return $this->backgrounds === null ? $visiblePart : $visiblePart->asBackground();
     }
 
     /**
@@ -86,6 +111,7 @@ final readonly class DrawingBox
             $this->pathCount + $other->pathCount,
             false,
             $this->isImage && $other->isImage,
+            $this->backgrounds === null || $other->backgrounds === null ? null : [...$this->backgrounds, ...$other->backgrounds],
         );
     }
 }

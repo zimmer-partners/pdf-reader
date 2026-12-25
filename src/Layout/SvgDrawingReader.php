@@ -31,6 +31,11 @@ use PdfReader\Exception\TextExtractionFailedException;
  * overlap or lie at most 6 pt apart; a group of at least four shapes that is at least one inch wide and high is a
  * graphic.
  *
+ * A background shape is a shape a text may stand on: a placed image, or a path with a visible fill whose outline fills
+ * at least 95 % of its own box (a panel, the tint of a table cell; also the bar of a chart). A graphic of nothing but
+ * background shapes carries their boxes, as far as they can be seen; a connector between them does not end this. A
+ * graphic of nothing but images is told by its own mark and carries none.
+ *
  * The work stays bounded on pathological input: no network and no external DTD (LIBXML_NONET, no LIBXML_DTDLOAD); an
  * SVG with a DOCTYPE or entity references is refused, because pdftocairo writes none and own entity definitions would
  * allow expansion attacks; libxml refuses nesting deeper than 256 elements; path data over 1 MB (by default) is
@@ -57,6 +62,8 @@ final class SvgDrawingReader
     private const MAX_CONNECTOR_PAGE_SHARE = 0.25;
     private const MIN_GRAPHIC_SIDE_POINTS = 72.0;
     private const MIN_GRAPHIC_PATHS = 4;
+    /** A rectangle, also one with rounded corners, fills this much of its box; an ellipse or a triangle does not. */
+    private const MIN_SHARE_OF_ITS_BOX_A_BACKGROUND_FILLS = 0.95;
     private const DEFAULT_MAX_DRAWN_PATHS_PER_PAGE = 5000;
     private const DEFAULT_MAX_PATH_DATA_BYTES = 1_000_000;
     /** A filled shape or a stroke this thin or thinner is a ruled line (table borders, separators, underlines). */
@@ -100,7 +107,7 @@ final class SvgDrawingReader
         );
         usort($graphics, static fn(DrawingBox $a, DrawingBox $b): int => [$a->top, $a->left] <=> [$b->top, $b->left]);
 
-        return array_map(static fn(DrawingBox $group): VectorRegion => new VectorRegion(
+        return array_map(fn(DrawingBox $group): VectorRegion => new VectorRegion(
             $pageIndex,
             $group->top * self::PIXELS_PER_POINT,
             $group->left * self::PIXELS_PER_POINT,
@@ -109,7 +116,26 @@ final class SvgDrawingReader
             $group->pathCount,
             $pageHeight * self::PIXELS_PER_POINT,
             $group->isImage,
+            $this->backgroundBoxesOf($group),
         ), $graphics);
+    }
+
+    /**
+     * @return list<array{top: float, left: float, bottom: float, right: float}> in pdftohtml pixels; empty for a group
+     *         with a shape that is no background, and for one of nothing but images, which has a rule of its own
+     */
+    private function backgroundBoxesOf(DrawingBox $group): array
+    {
+        if ($group->isImage) {
+            return [];
+        }
+
+        return array_map(static fn(DrawingBox $background): array => [
+            'top' => $background->top * self::PIXELS_PER_POINT,
+            'left' => $background->left * self::PIXELS_PER_POINT,
+            'bottom' => $background->bottom * self::PIXELS_PER_POINT,
+            'right' => $background->right * self::PIXELS_PER_POINT,
+        ], $group->backgrounds ?? []);
     }
 
     /**
@@ -292,7 +318,9 @@ final class SvgDrawingReader
 
         $box = $this->transformed($area, $matrix);
 
-        return $this->visibleThrough(new DrawingBox($box->left, $box->top, $box->right, $box->bottom, isImage: true), $openGroups);
+        $image = new DrawingBox($box->left, $box->top, $box->right, $box->bottom, isImage: true);
+
+        return $this->visibleThrough($image->asBackground(), $openGroups);
     }
 
     /**
@@ -374,7 +402,8 @@ final class SvgDrawingReader
     }
 
     /**
-     * The box of a painted path; a path painted only with a stroke is marked as such (a connector when it is thin).
+     * The box of a painted path; a path painted only with a stroke is marked as such (a connector when it is thin), and
+     * so is a background shape.
      * Null for a path that cannot be seen or read, and for one that draws nothing but ruled lines.
      */
     private function boxOfPath(\XMLReader $reader): ?DrawingBox
@@ -400,7 +429,10 @@ final class SvgDrawingReader
         $halfStroke = ($paint['strokeWidth'] ?? 0.0) / 2;
         $box = $this->transformed($box, $matrix)->widenedBy($halfStroke * $this->scaleOf($matrix));
 
-        return new DrawingBox($box->left, $box->top, $box->right, $box->bottom, isStrokedOnly: !$paint['paintsFill']);
+        $shape = new DrawingBox($box->left, $box->top, $box->right, $box->bottom, isStrokedOnly: !$paint['paintsFill']);
+        $isBackground = $paint['paintsFill'] && PathOutline::shareOfBoxFilled($pathData) >= self::MIN_SHARE_OF_ITS_BOX_A_BACKGROUND_FILLS;
+
+        return $isBackground ? $shape->asBackground() : $shape;
     }
 
     /**

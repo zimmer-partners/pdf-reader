@@ -89,7 +89,20 @@ final readonly class PageTurn
             pathCount: $region->pathCount,
             pageHeight: $this->turnedHeightOfDrawing($region->pageHeight),
             rasterOnly: $region->rasterOnly,
+            backgroundBoxes: array_map($this->turnBackgroundBox(...), $region->backgroundBoxes),
         );
+    }
+
+    /**
+     * @param array{top: float, left: float, bottom: float, right: float} $box
+     *
+     * @return array{top: float, left: float, bottom: float, right: float}
+     */
+    private function turnBackgroundBox(array $box): array
+    {
+        [$left, $top, $right, $bottom] = $this->turnBox($box['left'], $box['top'], $box['right'], $box['bottom']);
+
+        return ['top' => $top, 'left' => $left, 'bottom' => $bottom, 'right' => $right];
     }
 
     /**

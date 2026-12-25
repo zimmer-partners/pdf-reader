@@ -47,4 +47,9 @@ final class VectorRegionTest extends TestCase
         self::assertEqualsWithDelta(50.0 * 50.0, $region->overlapWith(250.0, 0.0, 400.0, 150.0), 0.001);
         self::assertSame(0.0, $region->overlapWith(300.0, 100.0, 400.0, 500.0), 'touching is no overlap');
     }
+
+    public function testCarriesNoBackgroundBoxesUnlessTheyAreGiven(): void
+    {
+        self::assertSame([], (new VectorRegion(0, 100.0, 100.0, 300.0, 500.0, 4, 1262.0))->backgroundBoxes);
+    }
 }

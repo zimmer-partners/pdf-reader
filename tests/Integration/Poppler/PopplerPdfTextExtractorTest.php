@@ -264,7 +264,9 @@ final class PopplerPdfTextExtractorTest extends TestCase
         self::assertTrue($scan->isComplete());
         self::assertSame(2, $scan->scannedPageCount);
         self::assertCount(1, $scan->regions, 'the rules of page 2 are no graphic');
-        self::assertEqualsWithDelta(new VectorRegion(0, 273.2, 149.8, 513.0, 569.3, 4, 1262.8), $scan->regions[0], 1.0);
+        $backgroundBoxes = $scan->regions[0]->backgroundBoxes;
+        self::assertCount(4, $backgroundBoxes, 'the four boxes are filled rectangles');
+        self::assertEqualsWithDelta(new VectorRegion(0, 273.2, 149.8, 513.0, 569.3, 4, 1262.8, backgroundBoxes: $backgroundBoxes), $scan->regions[0], 1.0);
     }
 
     public function testFindsNoGraphicInTheMotion(): void

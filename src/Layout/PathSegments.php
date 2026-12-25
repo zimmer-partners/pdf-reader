@@ -20,7 +20,7 @@ final class PathSegments
     public const COMMAND_OR_NUMBER_PATTERN = '/[A-Za-z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/';
 
     /** A letter that is no command of a path of straight lines and curves (e and E belong to numbers). */
-    private const OTHER_COMMAND_PATTERN = '/(?![MLCQZeE])[A-Za-z]/';
+    public const OTHER_COMMAND_PATTERN = '/(?![MLCQZeE])[A-Za-z]/';
     private const MAX_POINTS_PER_SUBPATH = 1000;
 
     /**

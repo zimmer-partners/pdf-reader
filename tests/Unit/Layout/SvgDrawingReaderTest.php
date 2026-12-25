@@ -137,7 +137,7 @@ final class SvgDrawingReaderTest extends TestCase
             $this->box(100, 100, 40, 40) . $this->box(144, 100, 40, 40) . $this->box(100, 144, 40, 40) . $this->box(144, 144, 40, 40),
         ), 2);
 
-        self::assertEquals([new VectorRegion(2, 150.0, 150.0, 276.0, 276.0, 4, self::PAGE_HEIGHT_PIXELS)], $regions);
+        self::assertEquals([new VectorRegion(2, 150.0, 150.0, 276.0, 276.0, 4, self::PAGE_HEIGHT_PIXELS)], $this->withoutBackgroundBoxes($regions));
     }
 
     public function testThreeBoxesAreNoGraphic(): void
@@ -268,7 +268,7 @@ final class SvgDrawingReaderTest extends TestCase
 
         $regions = (new SvgDrawingReader())->read($this->svg($columnRule . $this->fourBoxes(100, 100)), 0);
 
-        self::assertEquals([new VectorRegion(0, 150.0, 150.0, 276.0, 276.0, 4, self::PAGE_HEIGHT_PIXELS)], $regions);
+        self::assertEquals([new VectorRegion(0, 150.0, 150.0, 276.0, 276.0, 4, self::PAGE_HEIGHT_PIXELS)], $this->withoutBackgroundBoxes($regions));
     }
 
     public function testALongHairlineDoesNotJoinTheShapesItTouches(): void
@@ -360,7 +360,7 @@ final class SvgDrawingReaderTest extends TestCase
 
         $regions = (new SvgDrawingReader())->read($this->svg($mapTiles, $defs), 0);
 
-        self::assertEquals([new VectorRegion(0, 150.0, 150.0, 300.0, 300.0, 4, self::PAGE_HEIGHT_PIXELS)], $regions);
+        self::assertEquals([new VectorRegion(0, 150.0, 150.0, 300.0, 300.0, 4, self::PAGE_HEIGHT_PIXELS)], $this->withoutBackgroundBoxes($regions));
     }
 
     public function testAClipPathInANestedGroupOfTheDefinitionsIsFound(): void
@@ -372,21 +372,21 @@ final class SvgDrawingReaderTest extends TestCase
 
         $regions = (new SvgDrawingReader())->read($this->svg($mapTiles, $defs), 0);
 
-        self::assertEquals([new VectorRegion(0, 150.0, 150.0, 300.0, 300.0, 4, self::PAGE_HEIGHT_PIXELS)], $regions);
+        self::assertEquals([new VectorRegion(0, 150.0, 150.0, 300.0, 300.0, 4, self::PAGE_HEIGHT_PIXELS)], $this->withoutBackgroundBoxes($regions));
     }
 
     public function testTheRegionIsThePointsTimesOnePointFiveOnALandscapePage(): void
     {
         $regions = (new SvgDrawingReader())->read($this->svg($this->fourBoxes(123.25, 77.5), '', '0 0 842 595'), 3);
 
-        self::assertEquals([new VectorRegion(3, 116.25, 184.875, 242.25, 310.875, 4, 892.5)], $regions);
+        self::assertEquals([new VectorRegion(3, 116.25, 184.875, 242.25, 310.875, 4, 892.5)], $this->withoutBackgroundBoxes($regions));
     }
 
     public function testTheRegionIsThePointsTimesOnePointFiveOnAPageOfOddSize(): void
     {
         $regions = (new SvgDrawingReader())->read($this->svg($this->fourBoxes(123.25, 77.5), '', '0 0 500.5 700.25'), 0);
 
-        self::assertEquals([new VectorRegion(0, 116.25, 184.875, 242.25, 310.875, 4, 1050.375)], $regions);
+        self::assertEquals([new VectorRegion(0, 116.25, 184.875, 242.25, 310.875, 4, 1050.375)], $this->withoutBackgroundBoxes($regions));
     }
 
     public function testANestedSvgDoesNotChangeThePageSize(): void
@@ -397,6 +397,136 @@ final class SvgDrawingReaderTest extends TestCase
 
         self::assertEqualsWithDelta(self::PAGE_HEIGHT_PIXELS, $regions[0]->pageHeight, 0.01);
         self::assertSame(150.0, $regions[0]->top);
+    }
+
+    public function testARegionOfNothingButFilledRectanglesCarriesTheirBoxes(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->svg($this->fourBoxes(100, 100)), 0);
+
+        self::assertCount(1, $regions);
+        self::assertFalse($regions[0]->rasterOnly);
+        self::assertEqualsCanonicalizing($this->pixelBoxesOfFourBoxes(100, 100), $regions[0]->backgroundBoxes);
+    }
+
+    public function testOneTriangleAmongTheRectanglesEndsIt(): void
+    {
+        $triangle = '<path fill="rgb(20%, 40%, 60%)" fill-opacity="1" d="M 188 100 L 228 100 L 188 140 Z M 188 100 "/>';
+
+        $regions = (new SvgDrawingReader())->read($this->svg($this->fourBoxes(100, 100) . $triangle), 0);
+
+        self::assertCount(1, $regions);
+        self::assertSame(5, $regions[0]->pathCount);
+        self::assertSame([], $regions[0]->backgroundBoxes);
+    }
+
+    public function testAnOutlinedBoxAmongTheRectanglesEndsIt(): void
+    {
+        $outlinedBox = '<path fill="none" stroke-width="1" stroke="rgb(0%, 0%, 0%)" d="' . $this->rectangleData(188, 100, 40, 40) . '"/>';
+
+        $regions = (new SvgDrawingReader())->read($this->svg($this->fourBoxes(100, 100) . $outlinedBox), 0);
+
+        self::assertCount(1, $regions);
+        self::assertSame(5, $regions[0]->pathCount);
+        self::assertSame([], $regions[0]->backgroundBoxes);
+    }
+
+    public function testAConnectorBetweenTheRectanglesDoesNotEndIt(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->svg(
+            $this->fourBoxes(100, 100) . $this->strokedLine(184, 120, 284, 120) . $this->fourBoxes(284, 100),
+        ), 0);
+
+        self::assertCount(1, $regions);
+        self::assertEqualsCanonicalizing(
+            [...$this->pixelBoxesOfFourBoxes(100, 100), ...$this->pixelBoxesOfFourBoxes(284, 100)],
+            $regions[0]->backgroundBoxes,
+        );
+    }
+
+    public function testImagesAndFilledPanelsTogetherAreBackgrounds(): void
+    {
+        // A page of a magazine: a photograph of 200 x 150 pt under two panels, and a second one of 100 x 150 pt beside it.
+        $regions = (new SvgDrawingReader())->read($this->svg(
+            $this->imageUse('source-7', 100, 100, 0.5) . $this->box(110, 110, 80, 20) . $this->box(110, 200, 120, 40)
+            . $this->imageUse('source-8', 302, 100, 0.5),
+            $this->imageDefinition('source-7', 400, 300) . $this->imageDefinition('source-8', 200, 300),
+        ), 0);
+
+        self::assertCount(1, $regions);
+        self::assertFalse($regions[0]->rasterOnly);
+        self::assertEqualsCanonicalizing([
+            $this->pixelBox(100, 100, 200, 150),
+            $this->pixelBox(110, 110, 80, 20),
+            $this->pixelBox(110, 200, 120, 40),
+            $this->pixelBox(302, 100, 100, 150),
+        ], $regions[0]->backgroundBoxes);
+    }
+
+    public function testARegionOfNothingButImagesCarriesNoBoxes(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->svg(
+            $this->imageUse('source-7', 304.0, 462.0, 0.5),
+            $this->imageDefinition('source-7', 505, 294),
+        ), 27);
+
+        self::assertCount(1, $regions);
+        self::assertTrue($regions[0]->rasterOnly);
+        self::assertSame([], $regions[0]->backgroundBoxes);
+    }
+
+    public function testABackgroundCutByAClipPathHandsOnWhatCanBeSeen(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->svg(
+            '<g clip-path="url(#clip-0)">' . $this->box(188, 100, 80, 40) . '</g>' . $this->fourBoxes(100, 100),
+            '<clipPath id="clip-0"><rect x="188" y="100" width="40" height="40"/></clipPath>',
+        ), 0);
+
+        self::assertCount(1, $regions);
+        self::assertEqualsCanonicalizing(
+            [...$this->pixelBoxesOfFourBoxes(100, 100), $this->pixelBox(188, 100, 40, 40)],
+            $regions[0]->backgroundBoxes,
+        );
+    }
+
+    public function testABackgroundPaintedThroughTheStyleAttributeIsOne(): void
+    {
+        $styled = str_replace(
+            'fill="rgb(20%, 40%, 60%)" fill-opacity="1"',
+            'style="fill:rgb(20%,40%,60%);fill-opacity:1;stroke:none;"',
+            $this->fourBoxes(100, 100),
+        );
+
+        $regions = (new SvgDrawingReader())->read($this->svg($styled), 0);
+
+        self::assertCount(1, $regions);
+        self::assertEqualsCanonicalizing($this->pixelBoxesOfFourBoxes(100, 100), $regions[0]->backgroundBoxes);
+    }
+
+    public function testTheTintedCellsOfARealTableAreBackgrounds(): void
+    {
+        $svg = $this->fixture('gr-24.1391.01-page-8.svg');
+
+        $regions = (new SvgDrawingReader())->read($svg, 0);
+
+        self::assertSame([14, 20], array_column($regions, 'pathCount'));
+        self::assertSame([14, 20], $this->backgroundCounts($regions));
+        self::assertEquals($regions, (new SvgDrawingReader())->readRuledLines($svg)->graphics);
+    }
+
+    public function testTheBarsOfAChartOfNothingButRectanglesAreBackgroundsToo(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->fixture('bl-afp-2027-2030-page-18.svg'), 17);
+
+        self::assertSame([26, 26, 19], array_column($regions, 'pathCount'));
+        self::assertSame([26, 26, 19], $this->backgroundCounts($regions));
+    }
+
+    public function testTheBoxesOfAnOrganigramAreNoBackgrounds(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->fixture('ratschlag-25.0711.01-page-11.svg'), 10);
+
+        self::assertSame([20], array_column($regions, 'pathCount'));
+        self::assertSame([], $regions[0]->backgroundBoxes);
     }
 
     public function testTheGlyphsInTheDefinitionsAreNoDrawing(): void
@@ -513,6 +643,62 @@ final class SvgDrawingReaderTest extends TestCase
         $bottom = $top + $height;
 
         return sprintf('<path fill-rule="evenodd" fill="rgb(20%%, 40%%, 60%%)" fill-opacity="1" d="M %1$s %2$s L %3$s %2$s L %3$s %4$s L %1$s %4$s Z M %1$s %2$s "/>', $left, $top, $right, $bottom);
+    }
+
+    /**
+     * The regions as they are placed on the page, for a test that asks for nothing else.
+     *
+     * @param list<VectorRegion> $regions
+     *
+     * @return list<VectorRegion>
+     */
+    private function withoutBackgroundBoxes(array $regions): array
+    {
+        return array_map(static fn(VectorRegion $region): VectorRegion => new VectorRegion(
+            $region->pageIndex,
+            $region->top,
+            $region->left,
+            $region->bottom,
+            $region->right,
+            $region->pathCount,
+            $region->pageHeight,
+            $region->rasterOnly,
+        ), $regions);
+    }
+
+    /**
+     * @param list<VectorRegion> $regions
+     *
+     * @return list<int>
+     */
+    private function backgroundCounts(array $regions): array
+    {
+        return array_map(static fn(VectorRegion $region): int => count($region->backgroundBoxes), $regions);
+    }
+
+    /**
+     * The boxes of fourBoxes() as a region carries them.
+     *
+     * @return list<array{top: float, left: float, bottom: float, right: float}>
+     */
+    private function pixelBoxesOfFourBoxes(float $left, float $top): array
+    {
+        return [
+            $this->pixelBox($left, $top, 40, 40),
+            $this->pixelBox($left + 44, $top, 40, 40),
+            $this->pixelBox($left, $top + 44, 40, 40),
+            $this->pixelBox($left + 44, $top + 44, 40, 40),
+        ];
+    }
+
+    /**
+     * A box given in page points as a region carries it, in pixels.
+     *
+     * @return array{top: float, left: float, bottom: float, right: float}
+     */
+    private function pixelBox(float $left, float $top, float $width, float $height): array
+    {
+        return ['top' => $top * 1.5, 'left' => $left * 1.5, 'bottom' => ($top + $height) * 1.5, 'right' => ($left + $width) * 1.5];
     }
 
     /**

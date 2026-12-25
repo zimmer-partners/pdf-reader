@@ -59,6 +59,7 @@ Single pages cut out of the recorded `pdftohtml -xml` layouts of the corpus (`te
 | `layout/columns/bl-afp-2027-2030-p160.xml` | Aufgaben- und Finanzplan 2027-2030 of the canton Basel-Landschaft, page 160: a table of projects (name, year, status marks) without rules |
 | `layout/columns/gr-26.5225.02-p2.xml`, `-p5.xml`, `svg/gr-26.5225.02-page-2.svg`, `-page-5.svg` | 26.5225.02 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100413/000000413102.pdf), pages 2 and 5: ruled tables with a narrow column, texts of two cells written as one fragment; the glyphs are removed from the drawings; poppler 26.10 |
 | `layout/columns/gr-25.0711.01-p18.xml`, `svg/gr-25.0711.01-page-18.svg` | 25.0711.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100410/000000410143.pdf), page 18: drawn boxes of two columns of paragraphs and lists; the glyphs and images are removed from the drawing; poppler 26.10 |
+| `svg/gr-24.1391.01-page-8.svg` | 24.1391.01 of the Grosser Rat (grosserrat.bs.ch), page 8: a ruled table with a head row on a dark band and two tinted rows; the tints are filled rectangles, two regions of 14 and 20 shapes; the glyphs are removed from the drawing; poppler 26.10 |
 | `layout/columns/zh-budgetentwurf-2027-p1.xml` | Budgetentwurf 2027 of the canton Zurich (zh.ch), page 1: a table of amounts with a space as thousands separator, cells of neighbouring columns written as one text with two spaces between them, and texts drawn twice in one place |
 
 ## Pages of the right margin of tables (`layout/margins/`)

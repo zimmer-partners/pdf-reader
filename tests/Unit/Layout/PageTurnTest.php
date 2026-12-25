@@ -189,6 +189,41 @@ final class PageTurnTest extends TestCase
         self::assertEquals($expected, self::turn($direction)->turnRegion(self::region()));
     }
 
+    /**
+     * @return iterable<string, array{TextDirection, list<array{top: float, left: float, bottom: float, right: float}>}>
+     */
+    public static function provideTurnedBackgroundBoxes(): iterable
+    {
+        yield 'text read from the bottom up' => [
+            TextDirection::QuarterTurnLeft,
+            [
+                ['top' => 100.0, 'left' => 900.0, 'bottom' => 300.0, 'right' => 1000.0],
+                ['top' => 150.0, 'left' => 700.0, 'bottom' => 250.0, 'right' => 880.0],
+            ],
+        ];
+        yield 'text read from the top down' => [
+            TextDirection::QuarterTurnRight,
+            [
+                ['top' => 600.0, 'left' => 200.0, 'bottom' => 800.0, 'right' => 300.0],
+                ['top' => 650.0, 'left' => 320.0, 'bottom' => 750.0, 'right' => 500.0],
+            ],
+        ];
+    }
+
+    /**
+     * @param list<array{top: float, left: float, bottom: float, right: float}> $expected
+     */
+    #[DataProvider('provideTurnedBackgroundBoxes')]
+    public function testTurnsTheBackgroundBoxesOfARegionWithIt(TextDirection $direction, array $expected): void
+    {
+        $region = new VectorRegion(4, top: 200.0, left: 100.0, bottom: 500.0, right: 300.0, pathCount: 2, pageHeight: 1200.0, backgroundBoxes: [
+            ['top' => 200.0, 'left' => 100.0, 'bottom' => 300.0, 'right' => 300.0],
+            ['top' => 320.0, 'left' => 150.0, 'bottom' => 500.0, 'right' => 250.0],
+        ]);
+
+        self::assertSame($expected, (new PageTurn($direction, 900.0, 1200.0))->turnRegion($region)->backgroundBoxes);
+    }
+
     private static function turn(TextDirection $direction): PageTurn
     {
         return new PageTurn($direction, self::SHEET_WIDTH, self::SHEET_HEIGHT);
