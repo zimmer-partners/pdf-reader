@@ -20,14 +20,16 @@ use PdfReader\Exception\TextExtractionFailedException;
  * neither), is skipped. The paint comes from the attributes or from the style attribute (older cairo versions); a path
  * without a fill counts as filled black (the SVG default; pdftocairo always writes one).
  *
- * Not drawn: paints that are white or a very light tint (cell shadings, backgrounds of text boxes) or nearly transparent
- * (under 25 % opacity). Ignored as no part of a graphic: paths that cover at least 90 % of the page in both directions
- * (frames, backgrounds) and thin filled rules (the smaller side of the box under 2.5 pt: table borders, separators,
- * underlines). A thin line drawn with a stroke (a connector of an organigram, an axis) links the shapes it touches but
- * counts as none and does not widen the box of the group; it is a connector only when it is at most 150 pt (or a
- * quarter of the page side) long and touches at least two shapes, so a column rule or a hairline over half the page
- * joins nothing. The rest is joined into groups of paths whose boxes overlap or lie at most 6 pt apart; a group of at
- * least four shapes that is at least one inch wide and high is a graphic.
+ * Not drawn: paints that are white or a very light tint (cell shadings, backgrounds of text boxes) or nearly
+ * transparent (under 25 % opacity). Ignored as no part of a graphic: paths that cover at least 90 % of the page in both
+ * directions (frames, backgrounds) and thin filled rules (the smaller side of the box under 2.5 pt: table borders,
+ * separators, underlines). The borders of the cells of a table row may be one filled path of several thin rectangles;
+ * such a path draws ruled lines and is no shape as large as the row. A thin line drawn with a stroke (a connector of an
+ * organigram, an axis) links the shapes it touches but counts as none and does not widen the box of the group; it is a
+ * connector only when it is at most 150 pt (or a quarter of the page side) long and touches at least two shapes, so a
+ * column rule or a hairline over half the page joins nothing. The rest is joined into groups of paths whose boxes
+ * overlap or lie at most 6 pt apart; a group of at least four shapes that is at least one inch wide and high is a
+ * graphic.
  *
  * The work stays bounded on pathological input: no network and no external DTD (LIBXML_NONET, no LIBXML_DTDLOAD); an
  * SVG with a DOCTYPE or entity references is refused, because pdftocairo writes none and own entity definitions would
@@ -373,6 +375,7 @@ final class SvgDrawingReader
 
     /**
      * The box of a painted path; a path painted only with a stroke is marked as such (a connector when it is thin).
+     * Null for a path that cannot be seen or read, and for one that draws nothing but ruled lines.
      */
     private function boxOfPath(\XMLReader $reader): ?DrawingBox
     {
@@ -382,10 +385,17 @@ final class SvgDrawingReader
             return null;
         }
 
-        $box = $this->boxOfPathData((string) $reader->getAttribute('d'));
+        $pathData = (string) $reader->getAttribute('d');
+        $box = $this->boxOfPathData($pathData);
         $matrix = $this->matrixOf($reader->getAttribute('transform'));
 
         if ($box === null || $matrix === null) {
+            return null;
+        }
+
+        $hasStroke = $paint['strokeWidth'] !== null;
+
+        if (!$hasStroke && $this->drawsOnlyRules($pathData, $matrix)) {
             return null;
         }
 
@@ -393,6 +403,32 @@ final class SvgDrawingReader
         $box = $this->transformed($box, $matrix)->widenedBy($halfStroke * $this->scaleOf($matrix));
 
         return new DrawingBox($box->left, $box->top, $box->right, $box->bottom, isStrokedOnly: !$paint['paintsFill']);
+    }
+
+    /**
+     * Whether a filled path is made of several thin rectangles and nothing else, like the borders of the cells of a table
+     * row: its box is as large as the row, but nothing is drawn inside it. A path with a part that PathSegments leaves out
+     * is not known well enough to say so. A single thin rectangle needs no answer here, its box is thin itself; one beside
+     * a stray point keeps its box.
+     *
+     * @param array{float, float, float, float, float, float} $matrix
+     */
+    private function drawsOnlyRules(string $pathData, array $matrix): bool
+    {
+        $subpaths = PathSegments::of($pathData);
+        $subpathCount = 0;
+
+        foreach ($subpaths as $subpath) {
+            $box = $this->transformed($this->boxAround($subpath['points']), $matrix);
+
+            if (min($box->width(), $box->height()) >= self::MAX_RULE_THICKNESS_POINTS) {
+                return false;
+            }
+
+            ++$subpathCount;
+        }
+
+        return $subpathCount >= 2 && $subpaths->getReturn() === 0;
     }
 
     /**

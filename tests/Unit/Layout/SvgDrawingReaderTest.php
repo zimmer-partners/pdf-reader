@@ -177,6 +177,61 @@ final class SvgDrawingReaderTest extends TestCase
         self::assertSame([], (new SvgDrawingReader())->read($this->svg($grid), 0));
     }
 
+    public function testTheBordersOfTableRowsDrawnAsOneFilledPathEachAreNoGraphic(): void
+    {
+        self::assertSame([], (new SvgDrawingReader())->read($this->svg($this->fourRowBorders()), 0));
+    }
+
+    public function testTheBordersOfTableRowsPaintedThroughTheStyleAttributeAreNoGraphicEither(): void
+    {
+        $rows = $this->fourRowBorders(paint: 'style="fill:rgb(0%,0%,0%);fill-opacity:1;stroke:none;"');
+
+        self::assertSame([], (new SvgDrawingReader())->read($this->svg($rows), 0));
+    }
+
+    public function testAPathOfBordersWithOneThickPartStaysAShape(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->svg($this->fourRowBorders($this->rectangleData(150, 110, 10, 10))), 0);
+
+        self::assertCount(1, $regions);
+        self::assertSame(4, $regions[0]->pathCount);
+    }
+
+    public function testThinRectanglesWithAStrokeStayAShape(): void
+    {
+        $rows = $this->fourRowBorders(paint: 'fill="rgb(0%, 0%, 0%)" fill-opacity="1" stroke="rgb(100%, 100%, 100%)" stroke-width="0.5"');
+
+        self::assertCount(1, (new SvgDrawingReader())->read($this->svg($rows), 0));
+    }
+
+    public function testThinRectanglesBesideACurvedPartStayAShape(): void
+    {
+        $rows = $this->fourRowBorders('M 150 110 C 160 110 170 120 170 130 L 150 130 Z ');
+
+        self::assertCount(1, (new SvgDrawingReader())->read($this->svg($rows), 0));
+    }
+
+    public function testOneThinRectangleWithAStrayPointStaysAShape(): void
+    {
+        $paths = '';
+
+        foreach (range(0, 3) as $row) {
+            $paths .= '<path fill="rgb(0%, 0%, 0%)" d="' . $this->rectangleData(100, 100 + 40 * $row, 0.48, 40) . 'M 300 140 "/>';
+        }
+
+        self::assertCount(1, (new SvgDrawingReader())->read($this->svg($paths), 0));
+    }
+
+    public function testTheRowBordersOfARealTableAreNoGraphicAndStayRules(): void
+    {
+        $svg = $this->fixture('gr-26.1326.01-page-11.svg');
+        $rules = (new SvgDrawingReader())->readRuledLines($svg);
+
+        self::assertSame([], (new SvgDrawingReader())->read($svg, 10));
+        self::assertSame([], $rules->graphics);
+        self::assertCount(54, $rules->lines);
+    }
+
     public function testThinStrokedLinesConnectTheBoxesOfAGraphicWithoutCountingAsShapes(): void
     {
         $leftPair = $this->box(100, 100, 50, 40) . $this->box(100, 144, 50, 40);
@@ -442,6 +497,35 @@ final class SvgDrawingReaderTest extends TestCase
         $bottom = $top + $height;
 
         return sprintf('<path fill-rule="evenodd" fill="rgb(20%%, 40%%, 60%%)" fill-opacity="1" d="M %1$s %2$s L %3$s %2$s L %3$s %4$s L %1$s %4$s Z M %1$s %2$s "/>', $left, $top, $right, $bottom);
+    }
+
+    /**
+     * The borders of four table rows under each other, together 200 by 160 pt.
+     */
+    private function fourRowBorders(string $more = '', string $paint = 'fill="rgb(0%, 0%, 0%)" fill-opacity="1"'): string
+    {
+        return implode('', array_map(fn(int $row): string => $this->rowBorders(100, 100 + 40 * $row, 200, 40, $more, $paint), range(0, 3)));
+    }
+
+    /**
+     * The borders of the cells of one table row as 26.1326.01 draws them: one path of thin rectangles (0.48 pt), the left
+     * and the right border of a row $width wide and $height high, and whatever $more adds to the path data.
+     */
+    private function rowBorders(float $left, float $top, float $width, float $height, string $more = '', string $paint = 'fill="rgb(0%, 0%, 0%)" fill-opacity="1"'): string
+    {
+        $borders = $this->rectangleData($left, $top, 0.48, $height) . $this->rectangleData($left + $width - 0.48, $top, 0.48, $height);
+
+        return '<path ' . $paint . ' d="' . $borders . $more . '"/>';
+    }
+
+    /**
+     * A filled rectangle in the path data of pdftocairo, with the lone move-to it writes after the Z.
+     */
+    private function rectangleData(float $left, float $top, float $width, float $height): string
+    {
+        [$right, $bottom] = [$left + $width, $top + $height];
+
+        return "M {$left} {$top} L {$right} {$top} L {$right} {$bottom} L {$left} {$bottom} Z M {$left} {$top} ";
     }
 
     /**
