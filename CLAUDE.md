@@ -62,7 +62,7 @@ Read them when the task needs them; before a stage or a reader is changed, searc
 - Shortening a refused table candidate at the line that does not fit: it cut real tables in the middle (step 5c-4)
 - A list of German function words to join words cut at a cell edge: no evidence independent of the language tells a cut word from a whole one (release 4.2.0)
 - Counting the margin numbers of row lines to find more explaining lists: it would turn footnotes into tables (step 5c-7b)
-- Recognising or converting forms (step `9Ca`, part 20): dropped by the owner on 2026-12-25 after the measure; a form with drawn fields is taken as a graphic and its text is reported as lost (`docs/session-notes/2026-12-25-part-9ca-forms-dropped.md`)
+- Recognising or converting forms (step `9Ca`, part 20): dropped by the owner on 2026-12-25 after the measure; a form with drawn fields is taken as a graphic and its text is reported as lost. The forms of the corpus are observed, no target: what another change does to them is shown and weighed, but justifies no step (`docs/session-notes/2026-12-25-part-9ca-forms-dropped.md`)
 - Telling an exponent or a marker list inside one piece of text ("Gebäude1, 2", "CO2") from digits: poppler gives no geometry for it (step 5c-10)
 
 ## Rules

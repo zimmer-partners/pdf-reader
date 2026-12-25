@@ -36,7 +36,11 @@ Die Nummer eines Teils sagt nichts über die Reihenfolge; die gibt die Spalte «
 
 ## Verworfen
 
-Formulare werden nicht erkannt und nicht umgewandelt (Entscheid des Eigentümers vom 2026-12-25). Ein Formular, dessen Text als Grafik gilt, ist verschmerzbar: Es entsteht nichts Falsches, der fehlende Text wird gemeldet, und betroffen ist eines von 247 Dokumenten der Korpora. Die Messung und die fertig vermessene Regel stehen in `docs/session-notes/2026-12-25-part-9ca-forms-dropped.md`.
+Formulare: keine eigene Erkennung und Umwandlung (Entscheid des Eigentümers vom 2026-12-25). Sie bleiben im Korpus und werden beobachtet: Was andere Verbesserungen an ihnen nebenbei besser oder schlechter machen, wird ausgewiesen. Daraus entsteht kein Ziel und kein eigener Schritt.
+
+Beobachtet heisst: Der Korpusvergleich zeigt jede Änderung an den vier Formularen, die Wortmessung zählt ihre fehlenden Wörter, und die Verlustmessung führt die fünf Seiten des Stipendienformulars auf einer eigenen Zeile («observed, no target»), die nicht zu den richtigen Seiten zählt. Eine Verschlechterung an einem Formular wird in der Prüfung abgewogen wie jede andere Änderung, hält eine Änderung aber nicht allein auf.
+
+Ein Formular, dessen Text als Grafik gilt, ist verschmerzbar: Es entsteht nichts Falsches, der fehlende Text wird gemeldet, und betroffen ist eines von 247 Dokumenten der Korpora. Die Messung und die fertig vermessene Regel stehen in `docs/session-notes/2026-12-25-part-9ca-forms-dropped.md`.
 
 | Einheit | Was entfällt |
 | --- | --- |

@@ -18,7 +18,7 @@ Rules:
 
 Content: report §7.1 row 9 (rotated text, text under graphics). Decisions, split into steps (`9A`, `9Ba` to `9Bc`, `9Cb`) and the design of `9A`: `docs/superpowers/specs/2026-12-22-part-9-nothing-is-lost-design.md`. Step `9Ca` (forms) was measured and dropped on 2026-12-25: `docs/session-notes/2026-12-25-part-9ca-forms-dropped.md`.
 
-- Figures of `bin/corpus losses` since `9Bc` (2026-12-25): 61 of 81 reference pages right; sideways pages 6/6, watermarks 6/6, margin furniture 8/8, side labels 5/5, not rotated 5/6, panel text 0/5, sidebar 0/1, tables 1/9, labels of graphics 8/11, diagrams 22/24. With the five form pages, which were taken out when forms were dropped, it was 62 of 86 (43 after `9Bb`, 37 after `9Ba`, 34 before part 9). (source: `2026-12-24-part-9bc-rotated-text-beside-upright-text.md`, `2026-12-25-part-9ca-forms-dropped.md`)
+- Figures of `bin/corpus losses` since `9Bc` (2026-12-25): 61 of 81 reference pages right; sideways pages 6/6, watermarks 6/6, margin furniture 8/8, side labels 5/5, not rotated 5/6, panel text 0/5, sidebar 0/1, tables 1/9, labels of graphics 8/11, diagrams 22/24. The five form pages are observed and no target since forms were dropped: `losses` names them apart (form 1/5) and counts them for no figure. With them it was 62 of 86 (43 after `9Bb`, 37 after `9Ba`, 34 before part 9). (source: `2026-12-24-part-9bc-rotated-text-beside-upright-text.md`, `2026-12-25-part-9ca-forms-dropped.md`)
 - Part 9: slanted text that is no watermark has a width in pdftohtml and is read as upright pieces (labels of 26.0939.01 pp. 17 and 18, on a map); the word boxes alone do not name the angle. The watermarks are closed by `9Bc`. (source: `2026-12-22-part-9a-reference-pages.md`, section "Watermark", and spec of `9Ba`)
 - Part 9: text turned by 180 degrees looks upright in the word boxes; no sample in the corpora. (source: spec of `9Ba`)
 - Part 9: two rotated lines of one word each that pdftohtml joins to one fragment are not recognised (no case in the corpora); a page with thousands of rotated lines of one word is slow (3600 made-up lines 8 s; real pages 0.2 s; grouping and judging the labels adds 2.9 s since `9Bc`). (source: `2026-12-23-part-9ba-rotated-text-geometry.md`)
@@ -180,7 +180,7 @@ Content: report §7.1 row 19.
 
 ## Part 20: Page kinds, slides, languages
 
-Content: report §7.1 row 20, without forms: they are neither recognised nor converted (decided by the owner on 2026-12-25, `docs/session-notes/2026-12-25-part-9ca-forms-dropped.md`).
+Content: report §7.1 row 20, without forms: they are neither recognised nor converted, only observed in the corpus; what another change does to them is shown and makes no goal and no step (decided by the owner on 2026-12-25, `docs/session-notes/2026-12-25-part-9ca-forms-dropped.md`).
 
 - Decide whether the measured kind of a page (text, table page, slide) may decide which stages run. The decision was put off to this part; nothing before it may depend on it. (source: report §7.2) decided 2026-12-20
 

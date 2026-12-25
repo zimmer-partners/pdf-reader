@@ -2,7 +2,7 @@
 
 Date: 2026-12-22. Status: agreed in the brainstorming of 2026-12-22. Content of the part: report `docs/session-notes/2026-12-19-quality-review-report.md` §7.1 row 9 (improvements 1 and 2). This document fixes the decisions of the whole part, its split into steps, and the design of step 9A. Steps 9B and 9C get a spec and a plan of their own when their turn comes; each starts with its own measure.
 
-Changed on 2026-12-25: the owner dropped step `9Ca` after its measure, forms are not converted (`docs/session-notes/2026-12-25-part-9ca-forms-dropped.md`). What this document says about forms below is the state of 2026-12-22 and no goal any more; part 9 ends with `9Cb`.
+Changed on 2026-12-25: the owner dropped step `9Ca` after its measure, forms are not converted (`docs/session-notes/2026-12-25-part-9ca-forms-dropped.md`). What this document says about forms below is the state of 2026-12-22 and no goal any more; the forms of the corpus are only observed, and part 9 ends with `9Cb`.
 
 ## Problem
 

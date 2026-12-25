@@ -10,12 +10,14 @@ Reasons:
 - The fault sits in forms with drawn field boxes only: one of the 247 documents of the four corpora, none of the 166 of bs-docs.
 - The rule that would turn it right rests on that one document.
 
+**Observed, no target** (settled with the owner the same day). The forms stay in the corpus and are observed: what other improvements make better or worse on them as a side effect is shown. No goal and no step of their own comes from that. Three things hold: nothing is built for forms; no result on a form is a figure to reach; a form that gets worse is shown and weighed in the review like any other change, but does not stop a change alone.
+
 Nothing was built. This note keeps what the measure found, so that a later project that needs forms starts from it. The scripts of the measure were throwaway copies of the readers and are not kept; the definitions below are enough to write them again.
 
 ## What stays as it is
 
 - `ch-sz-stipendium-form` loses 505 of its 954 words at `VectorFigureStage` (pp. 1, 2, 3 and 5; p4 is read in full). The words are listed as text of a graphic.
-- The four forms stay in the general corpus (`ch-sz-stipendium-form`, `de-kindergeld-form`, `irs-f1040`, `w9`), so that a change of a stage that breaks them shows in the corpus comparison. Their five reference pages of the case `form` were taken out of `tests/Corpus/general/losses.tsv`: they asked for a reading that is no goal any more.
+- The four forms stay in the general corpus (`ch-sz-stipendium-form`, `de-kindergeld-form`, `irs-f1040`, `w9`), so that every change of their reading shows in the corpus comparison and in the word measure. The five reference pages of `ch-sz-stipendium-form` stay in `tests/Corpus/general/losses.tsv` with the case `form`, which is observed (`LossReferenceSet::OBSERVED_CASES`): `bin/corpus losses` measures and marks them, names them apart in the summary (`observed, no target: form 1/5`) and counts them for no figure of the pages right. Their expected numbers are still those of a right reading (0 words out).
 - What `9Bc` built for forms stays: the side hints of `w9` and `irs-f1040` are margin notes.
 
 ## The measure
