@@ -69,16 +69,30 @@ final class GraphicRegionFilter
             return false;
         }
 
-        $box = FlowBounds::ofLine($line);
+        return self::holdsBox($region, FlowBounds::ofLine($line));
+    }
 
+    /**
+     * The same measure for a line and for a block made of lines, so a heading is held like the line it was made of.
+     */
+    private static function holdsBox(VectorRegion $region, FlowBounds $box): bool
+    {
         if ($box->area() <= 0.0) {
-            $centreTop = ($box->top + $box->bottom) / 2;
-            $centreLeft = ($box->left + $box->right) / 2;
-
-            return $centreTop >= $region->top && $centreTop <= $region->bottom && $centreLeft >= $region->left && $centreLeft <= $region->right;
+            return self::hasItsCentreInside($box, $region->top, $region->left, $region->bottom, $region->right);
         }
 
         return $region->shareInside($box->top, $box->left, $box->bottom, $box->right) >= self::MIN_LINE_SHARE_INSIDE;
+    }
+
+    /**
+     * Whether the centre of the box lies between the given edges: the answer for a box without area, which has no share.
+     */
+    private static function hasItsCentreInside(FlowBounds $box, float $top, float $left, float $bottom, float $right): bool
+    {
+        $centreTop = ($box->top + $box->bottom) / 2;
+        $centreLeft = ($box->left + $box->right) / 2;
+
+        return $centreTop >= $top && $centreTop <= $bottom && $centreLeft >= $left && $centreLeft <= $right;
     }
 
     /**
@@ -170,7 +184,7 @@ final class GraphicRegionFilter
     {
         return $item->line !== null
             ? self::holdsLine($region, $item->line, $bodyFontSize)
-            : $region->shareInside($box->top, $box->left, $box->bottom, $box->right) >= self::MIN_LINE_SHARE_INSIDE;
+            : self::holdsBox($region, $box);
     }
 
     /**
@@ -182,13 +196,9 @@ final class GraphicRegionFilter
     private static function standsOnBackgrounds(FlowBounds $box, array $backgroundBoxes): bool
     {
         if ($box->area() <= 0.0) {
-            $centreTop = ($box->top + $box->bottom) / 2;
-            $centreLeft = ($box->left + $box->right) / 2;
-
             return array_any(
                 $backgroundBoxes,
-                static fn(array $background): bool => $centreTop >= $background['top'] && $centreTop <= $background['bottom']
-                    && $centreLeft >= $background['left'] && $centreLeft <= $background['right'],
+                static fn(array $background): bool => self::hasItsCentreInside($box, $background['top'], $background['left'], $background['bottom'], $background['right']),
             );
         }
 

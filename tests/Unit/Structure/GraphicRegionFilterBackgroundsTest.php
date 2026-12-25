@@ -153,6 +153,20 @@ final class GraphicRegionFilterBackgroundsTest extends TestCase
         self::assertFalse($this->standsUnderText($leftHalf, [$this->line('Nullzeile', 500.0, 500.0, 600.0, height: 0.0)]));
     }
 
+    public function testABlockWithoutHeightIsHeldByItsCentre(): void
+    {
+        $heading = $this->block(TextBlock::heading('Be a Rockefeller', 1, null), new FlowBounds(500.0, 100.0, 500.0, 400.0));
+
+        self::assertTrue($this->standsUnderText([self::WHOLE_REGION], [$heading]));
+    }
+
+    public function testABlockWithoutHeightOutsideTheRegionDoesNotCount(): void
+    {
+        $longHeading = $this->block(TextBlock::heading(str_repeat('Fliesstext ', 20), 1, null), new FlowBounds(300.0, 100.0, 300.0, 400.0));
+
+        self::assertTrue($this->standsUnderText([self::WHOLE_REGION], [...$this->threeLinesInTheRegion(), $longHeading]));
+    }
+
     /**
      * @param list<array{top: float, left: float, bottom: float, right: float}> $backgroundBoxes
      * @param list<FlowItem>                                                    $items
