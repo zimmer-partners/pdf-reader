@@ -22,10 +22,10 @@ use PdfReader\Profile\Conventions;
  * (rules, shadings) and stays without effect, and so is a region that holds a table of values (at least 2 columns of
  * amounts, one of them with 3 values), whose other rows may be read as no table. Otherwise the lines that lie at least 70 % inside it and the tables that
  * lie at least 80 % inside it (captions that lined up like a table) leave the flow, and a GraphicHint block takes the
- * place of the first of them. A region with running text or with rows of values (GraphicRegionFilter) is refused as a graphic, a region inside
- * an accepted one (or an empty one that overlaps it) is part of it and gets no hint of its own. Hints that end up next
- * to each other on the same page become one hint with their count. Footnotes at the end of the flow are no place for a
- * hint.
+ * place of the first of them. A region with running text or with rows of values, or one of nothing but background shapes
+ * that its text stands on (GraphicRegionFilter), is refused as a graphic, a region inside an accepted one (or an empty
+ * one that overlaps it) is part of it and gets no hint of its own. Hints that end up next to each other on the same page
+ * become one hint with their count. Footnotes at the end of the flow are no place for a hint.
  *
  * A region without any text gets no hint here: a hint in the line flow would split a paragraph that goes on over a page
  * break or beside the graphic. The stage hands these regions on in StructureDraft::$graphicsWithoutText, and

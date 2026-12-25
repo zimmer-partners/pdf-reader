@@ -17,7 +17,8 @@ final class PathOutline
 {
     /**
      * The area of the largest subpath, every subpath taken as closed, divided by the area of the box around all points
-     * of the path data. 0 for a box without area and for path data with another command than M, L, C, Q or Z.
+     * of the path data. 0 for a box without area and for path data with another command than M, L, C, Q or Z. More than 1
+     * is possible for an outline traced more than once; the caller only asks whether the share reaches its bound.
      */
     public static function shareOfBoxFilled(string $pathData): float
     {

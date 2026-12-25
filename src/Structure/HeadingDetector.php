@@ -39,9 +39,10 @@ use PdfReader\Profile\Conventions;
  *
  * Lines inside a vector graphic (GraphicRegionFilter::holdsLine()) are left alone: the labels of an organigram are no
  * headings and do not count for the body style; VectorFigureStage removes them later. Only regions that pass the checks
- * on the lines alone count (no running text inside, GraphicRegionFilter). Known limit: a region that VectorFigureStage
- * refuses later as the decoration of a table is not known yet here (the tables come after this stage); it is rare
- * because pale fills are no longer drawn.
+ * on the lines alone count (GraphicRegionFilter): a region with running text or with rows of values, or one of nothing
+ * but background shapes that its text stands on, does not. Known limit: a region that VectorFigureStage refuses later as
+ * the decoration of a table is not known yet here (the tables come after this stage); it is rare because pale fills are
+ * no longer drawn.
  */
 final class HeadingDetector implements OrderedStage
 {

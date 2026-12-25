@@ -17,7 +17,8 @@ final readonly class VectorRegion
 {
     /**
      * @param list<array{top: float, left: float, bottom: float, right: float}> $backgroundBoxes the boxes of the shapes
-     *        when all of them are background shapes, else empty
+     *        when all of them are background shapes, else empty; a raster-only region carries none (SvgDrawingReader never
+     *        builds one with both)
      */
     public function __construct(
         public int $pageIndex,
