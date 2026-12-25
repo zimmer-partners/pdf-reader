@@ -44,7 +44,8 @@ By the main session:
 ## What the reviews found and what was fixed
 
 - `9Bc.alpha`: two guards of the run of numbers without a test. `9Bc.beta`: a furniture piece of a line that stays was listed although its text was handed on. `9Bc.eta`: the declared order above. `9Bc.theta`: three README sentences said the opposite of the new standard profile.
-- The spec's list of notes adds up to 32 labels, not 30.
+- Whole branch: a watermark turned by a quarter in the middle of the page is read as a note on every page (no sample, open point); scans over all items of the document for every page with labels; README sentences on the internal stages.
+- The spec's list of notes adds up to 32 labels, not 30. Its 898 narrow margin fragments are 894 by the count of `9Bc.alpha`; the cause of the difference is not known, all but the one outside the page are named.
 - A measure by the colour of the font misses transparent text; a measure by the lists of removed text missed that the regions of five charts are refused as decoration of tables. The second measure with the real stage (`9Bc.theta`, before the profile) found both kinds of surprise in time.
 
 ## How to run the proof

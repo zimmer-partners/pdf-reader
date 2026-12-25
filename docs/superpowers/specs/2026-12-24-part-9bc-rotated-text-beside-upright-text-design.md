@@ -207,6 +207,7 @@ A stage may only append to the list (`StageTrace` of the corpus tool refuses a s
 - A single turned column head, or two that touch, cannot be told from a note and is read as one (de-kindergeld-form p1; «Scope» alone on 26.1326.01 pp. 23 and 24 if its region is no graphic). Part 21 moves them into their tables.
 - The axis title of a chart that the library does not find is read as a note (arxiv-resnet pp. 1 and 8), and so is the source line of a chart found only in part (bl-afp, six lines). The upright labels of such charts stand in the text as paragraphs already. Part 18 ends both.
 - A watermark that no text lies over, on the only page that carries it, stays in the text. So does a watermark of a document read on the plain text path or of a scan page.
+- Rotated text at the same place of many pages outside the outer tenth of the width, such as a watermark turned by a quarter, is read as a note on every page (found by the review of the branch). No case in 247 documents.
 - A pale coloured heading far larger than the body, with a caption set over it, would be removed as a watermark. No case in 247 documents.
 - A label of two rotated lines of one word each that pdftohtml joins to one fragment is still not recognised (open since `9Ba`).
 
