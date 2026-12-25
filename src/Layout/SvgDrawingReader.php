@@ -393,13 +393,11 @@ final class SvgDrawingReader
             return null;
         }
 
-        $hasStroke = $paint['strokeWidth'] !== null;
-
-        if (!$hasStroke && $this->drawsOnlyRules($pathData, $matrix)) {
+        if ($paint['strokeWidth'] === null && $this->drawsOnlyRules($pathData, $matrix)) {
             return null;
         }
 
-        $halfStroke = $paint['strokeWidth'] === null ? 0.0 : $paint['strokeWidth'] / 2;
+        $halfStroke = ($paint['strokeWidth'] ?? 0.0) / 2;
         $box = $this->transformed($box, $matrix)->widenedBy($halfStroke * $this->scaleOf($matrix));
 
         return new DrawingBox($box->left, $box->top, $box->right, $box->bottom, isStrokedOnly: !$paint['paintsFill']);
@@ -415,6 +413,11 @@ final class SvgDrawingReader
      */
     private function drawsOnlyRules(string $pathData, array $matrix): bool
     {
+        if (strpbrk($pathData, 'CQ') !== false) {
+            // A curve is always left out: the answer is known without splitting the outline of a map or a letter.
+            return false;
+        }
+
         $subpaths = PathSegments::of($pathData);
         $subpathCount = 0;
 

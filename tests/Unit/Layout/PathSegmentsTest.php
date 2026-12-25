@@ -24,7 +24,15 @@ final class PathSegmentsTest extends TestCase
     {
         self::assertSame(
             ['subpaths' => 1, 'leftOut' => 1],
-            $this->countSubpaths('M 0 0 L 10 0 L 10 1 L 0 1 Z M 20 0 C 25 0 30 5 30 10 L 20 10 Z '),
+            $this->countSubpaths('M 0 0 L 10 0 L 10 1 L 0 1 Z M 20 0 C 25 0 30 5 30 10 L 20 10 Z M 20 0 '),
+        );
+    }
+
+    public function testCountsEveryLeftOutSubpathWhereverItStands(): void
+    {
+        self::assertSame(
+            ['subpaths' => 1, 'leftOut' => 2],
+            $this->countSubpaths('M 20 0 C 25 0 30 5 30 10 Z M 0 0 L 10 0 L 10 1 L 0 1 Z M 40 0 Q 45 0 50 10 Z'),
         );
     }
 

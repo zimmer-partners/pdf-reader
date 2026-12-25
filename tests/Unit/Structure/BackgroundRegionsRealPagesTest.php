@@ -34,10 +34,13 @@ final class BackgroundRegionsRealPagesTest extends TestCase
 
     /**
      * @param string       $layout   file name in tests/fixtures/layout/columns without the extension
-     * @param list<string> $drawings file names in tests/fixtures/svg, by page index
+     * @param list<string> $drawings file names in tests/fixtures/svg, by page index, one for every page of the layout
      */
     private function read(string $layout, array $drawings): Document
     {
+        $layoutXml = (string) file_get_contents(self::FIXTURES . '/layout/columns/' . $layout . '.xml');
+        self::assertSame(substr_count($layoutXml, '<page '), count($drawings), 'every page of ' . $layout . ' needs its drawing');
+
         $drawingReader = new SvgDrawingReader();
         $svgs = array_map(static fn(string $name): string => (string) file_get_contents(self::FIXTURES . '/svg/' . $name), $drawings);
         $regions = [];
@@ -47,7 +50,7 @@ final class BackgroundRegionsRealPagesTest extends TestCase
         }
 
         $pages = (new PopplerXmlLayoutReader())->read(
-            (string) file_get_contents(self::FIXTURES . '/layout/columns/' . $layout . '.xml'),
+            $layoutXml,
             /**
              * @param list<int> $pageIndexes
              *

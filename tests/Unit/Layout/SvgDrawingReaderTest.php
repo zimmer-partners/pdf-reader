@@ -206,9 +206,25 @@ final class SvgDrawingReaderTest extends TestCase
 
     public function testThinRectanglesBesideACurvedPartStayAShape(): void
     {
-        $rows = $this->fourRowBorders('M 150 110 C 160 110 170 120 170 130 L 150 130 Z ');
+        $rows = $this->fourRowBorders('M 150 110 C 160 110 170 120 170 130 L 150 130 Z M 150 110 ');
 
         self::assertCount(1, (new SvgDrawingReader())->read($this->svg($rows), 0));
+    }
+
+    public function testThinRectanglesBesideAPartOfVeryManyPointsStayAShape(): void
+    {
+        $zigzag = implode(' ', array_map(static fn(int $index): string => 'L ' . ($index % 2 === 0 ? '150 110' : '170 130'), range(1, 1001)));
+        $rows = $this->fourRowBorders('M 150 110 ' . $zigzag . ' Z M 150 110 ');
+
+        self::assertCount(1, (new SvgDrawingReader())->read($this->svg($rows), 0));
+    }
+
+    public function testRectanglesThatAreThinOnlyBeforeTheirTransformStayAShape(): void
+    {
+        $paint = 'fill="rgb(0%, 0%, 0%)" transform="matrix(6, 0, 0, 6, 0, 0)"';
+        $rows = implode('', array_map(fn(int $row): string => $this->rowBorders(10, 10 + 10 * $row, 40, 10, paint: $paint), range(0, 3)));
+
+        self::assertCount(1, (new SvgDrawingReader())->read($this->svg($rows), 0), 'borders of 0.48 pt are drawn 2.88 pt thick');
     }
 
     public function testOneThinRectangleWithAStrayPointStaysAShape(): void
