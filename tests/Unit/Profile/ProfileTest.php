@@ -104,16 +104,16 @@ final class ProfileTest extends TestCase
         $profile = Profile::standard();
 
         self::assertSame('standard', $profile->name);
-        self::assertSame('37', $profile->version);
+        self::assertSame('38', $profile->version);
     }
 
     public function testTheStandardProfileCarriesTheDefaultConventionsAndKeepsItsVersion(): void
     {
         $profile = Profile::standard();
 
-        self::assertSame('37', $profile->version);
+        self::assertSame('38', $profile->version);
         self::assertEquals(new Conventions(), $profile->conventions);
-        self::assertSame('37', Profile::standard(new Conventions())->version);
+        self::assertSame('38', Profile::standard(new Conventions())->version);
     }
 
     public function testOtherConventionsGiveTheStandardProfileAVersionOfTheirOwn(): void
@@ -121,7 +121,7 @@ final class ProfileTest extends TestCase
         $english = Profile::standard(new Conventions(pageWord: 'Page'));
         $swedish = Profile::standard(new Conventions(pageWord: 'Sida'));
 
-        self::assertStringStartsWith('37+', $english->version);
+        self::assertStringStartsWith('38+', $english->version);
         self::assertNotSame($english->version, $swedish->version);
         self::assertNotSame(Profile::standard()->version, $english->version);
     }
