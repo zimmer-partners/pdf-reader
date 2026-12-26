@@ -355,20 +355,21 @@ It looks only at regular files named like entries (64 hex characters and `.json`
 
 ## Upgrading from 4.5.0
 
-Release 4.6.0 is a minor release: the public API only grows (checked by `tests/Unit/PublicApiTest.php` and by comparing the signatures of all non-`@internal` classes of 4.5.0 and 4.6.0 with reflection). `Document::SCHEMA_VERSION` stays 2. The standard profile version is `39` (4.5.0: `34`) and `CacheKey::FORMAT_VERSION` is 46 (4.5.0: 41), so every cache entry of 4.5.0 is a miss and its document is parsed again once.
+Release 4.6.0 is a minor release: the public API only grows (checked by `tests/Unit/PublicApiTest.php` and by comparing the signatures of all non-`@internal` classes of 4.5.0 and 4.6.0 with reflection). `Document::SCHEMA_VERSION` stays 2. The standard profile version is `40` (4.5.0: `34`) and `CacheKey::FORMAT_VERSION` is 47 (4.5.0: 41), so every cache entry of 4.5.0 is a miss and its document is parsed again once.
 
 **What readers of the output see:** text that release 4.5.0 left out is now in the document.
 
 - **Pages set sideways are read.** A page whose text stands turned by a quarter throughout, such as a wide table, is turned upright and read like any other page, see "Rotated text" under "Usage".
 - **Rotated labels are margin notes.** A rotated label beside the text (a form hint, a section label, a photo credit) becomes a block of the kind `margin-note`, so documents that had no margin notes may have some now. A stylesheet needs a rule for `aside.margin-note`, see "Margin notes", which also says how a project leaves the notes out (`withoutStage(RotatedLabelReader::class)`).
-- **Text on photographs, dark panels and tinted cells is read.** A drawing that is nothing but the background of its text is no graphic any more: its graphic hint goes, and its text becomes headings, paragraphs or a table.
+- **Text on photographs, dark panels and tinted cells is read.** A drawing that is nothing but the background of its text is no graphic any more: its graphic hint goes, and its text becomes headings, paragraphs or a table. An organigram of filled boxes joined by lines keeps its hint, the labels on an image with a few small marks leave the text as they do without the marks, and a drawing is judged once, so a page is no longer read in part.
 - **More tables.** A ruled table keeps its grid when its cells are tinted, and a ruled grid with narrow columns beside a drawn rule is a table of text when its cells hold text. Among them are wide project plans of 25 and more columns: a page that shows tables should let them scroll sideways.
 - **Watermarks set as text are removed** (large, pale text under the text of the page), where they stood in the document as headings or inside paragraphs.
 
 **What a project may have to change:**
 
 - The list of removed text has three new reasons, all rightful: `margin-furniture`, `watermark` and `squeezed-text`, see "Reading report". They count in `removedRightly`; a project that translates the reasons one by one adds them.
-- `VectorRegion` has a new public property `$backgroundBoxes` (the last constructor parameter, optional). A project that builds or copies `VectorRegion` objects itself must carry it, else text on backgrounds stays out as before. A region serialized by an older version cannot be read.
+- `VectorRegion` has a new public property `$backgroundBoxes` (an optional constructor parameter). A project that builds or copies `VectorRegion` objects itself must carry it, else text on backgrounds stays out as before. A second new optional property, `$isJoinedByConnectors` (the constructor parameter after it), is carried the same way, else the labels of an organigram of filled boxes enter the text. A region serialized by an older version cannot be read.
+- `VectorRegion::$rasterOnly` is now also true for a large image with nothing but small filled marks on or beside it; `$pathCount` counts the marks too, so it may be larger than the number of images.
 - `pdftotext` runs again for a document with rotated text (`-bbox-layout`, one or more calls, only for the pages that need it and within the time of the conversion). When it fails, the page is read without the places of its rotated text and the problem reporter gets one sentence.
 - A project with its own corpus worker passes the recorded word boxes, as well as the drawn rules, to `PopplerXmlLayoutReader::read()`, else the worker does not test rotated text (`bin/corpus-structure` shows how). Run `fetch` once on an older store: it adds the word boxes.
 
