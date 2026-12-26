@@ -6,14 +6,15 @@ namespace PdfReader\Corpus;
 
 /**
  * Runs several external programs at once, but never more than allowed: no shell, no input, and for each one a time limit
- * and a limit for the amount of output. The first failure ends all the others.
+ * and a limit for the amount of output. The first failure ends all the others. Only the programs themselves are ended, not
+ * further programs that they have started.
  *
  * One loop watches all processes through non-blocking pipes. A process that has closed its outputs is asked whether it
  * has ended and not waited for, because waiting would block the loop and with it every time limit.
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  *
- * @phpstan-type RunningWorker array{call: WorkerCall, process: resource, openPipes: array<int, resource>, output: string, errors: string, deadline: float}
+ * @phpstan-type RunningWorker array{call: WorkerCall, process: resource, openPipes: array<int, resource>, output: string, errors: string, deadlineNanoseconds: int}
  */
 final class WorkerPool
 {
@@ -26,6 +27,7 @@ final class WorkerPool
     private const WAIT_FOR_END_MICROSECONDS = 2_000;
     /** SIGKILL, whose constant exists only with ext-pcntl. */
     private const KILL_SIGNAL = 9;
+    private const NANOSECONDS_PER_SECOND = 1_000_000_000;
 
     /** @var array<int, RunningWorker> by the position of the call; a process in it has not been reaped yet */
     private array $runningWorkers = [];
@@ -41,14 +43,20 @@ final class WorkerPool
     }
 
     /**
-     * @param list<WorkerCall> $calls started in this order
+     * @param array<int, WorkerCall> $calls a list (anything else is refused), started in this order
      *
      * @return list<string> the standard output of each call, in the order of the calls
      *
+     * @throws \InvalidArgumentException when the calls are no list
      * @throws \RuntimeException for the first call that fails; every other process has ended by then
      */
     public function run(array $calls): array
     {
+        // The calls are started by their position: with a gap in the keys the loop would never end.
+        if (!array_is_list($calls)) {
+            throw new \InvalidArgumentException('The calls must be a list');
+        }
+
         $outputs = [];
         $nextPosition = 0;
 
@@ -60,7 +68,7 @@ final class WorkerPool
                 }
 
                 $this->readAvailableOutput();
-                $outputs += $this->removeEndedWorkers();
+                $outputs += $this->collectOutputsOfEndedWorkers();
                 $this->assertNoWorkerIsOutOfTime();
             }
         } finally {
@@ -78,10 +86,11 @@ final class WorkerPool
     private function startWorker(int $position, WorkerCall $call): void
     {
         $descriptors = [0 => ['file', '/dev/null', 'r'], self::STANDARD_OUTPUT => ['pipe', 'w'], self::STANDARD_ERROR => ['pipe', 'w']];
+        error_clear_last();
         $process = @proc_open($call->command, $descriptors, $pipes);
 
         if (!is_resource($process)) {
-            throw new \RuntimeException(sprintf('%s: cannot start %s', $call->label, $call->command[0]));
+            throw new \RuntimeException(sprintf('%s: cannot start %s: %s', $call->label, $call->command[0], self::causeOfLastError()));
         }
 
         foreach ($pipes as $pipe) {
@@ -94,7 +103,8 @@ final class WorkerPool
             'openPipes' => $pipes,
             'output' => '',
             'errors' => '',
-            'deadline' => microtime(true) + $call->timeoutSeconds,
+            // Not the wall clock: when that is set anew, every worker would seem to be out of time.
+            'deadlineNanoseconds' => hrtime(true) + $call->timeoutSeconds * self::NANOSECONDS_PER_SECOND,
         ];
     }
 
@@ -136,9 +146,10 @@ final class WorkerPool
 
         $toWrite = null;
         $except = null;
+        error_clear_last();
 
         if (@stream_select($readyPipes, $toWrite, $except, 0, $waitMicroseconds) === false) {
-            throw new \RuntimeException('Waiting for the output of the workers failed');
+            throw new \RuntimeException('Waiting for the output of the workers failed: ' . self::causeOfLastError());
         }
 
         return $readyPipes;
@@ -176,11 +187,13 @@ final class WorkerPool
     }
 
     /**
-     * @return array<int, string> the outputs of the workers that have ended, by the position of their call
+     * Takes the workers that have ended out of the running ones.
+     *
+     * @return array<int, string> their outputs, by the position of the call
      *
      * @throws \RuntimeException when one of them failed
      */
-    private function removeEndedWorkers(): array
+    private function collectOutputsOfEndedWorkers(): array
     {
         $outputs = [];
 
@@ -199,6 +212,10 @@ final class WorkerPool
             unset($this->runningWorkers[$position]);
             proc_close($worker['process']);
 
+            if ($status['signaled']) {
+                throw new \RuntimeException(sprintf('%s was ended by signal %d: %s', $worker['call']->label, $status['termsig'], trim($worker['errors'])));
+            }
+
             if ($status['exitcode'] !== 0) {
                 throw new \RuntimeException(sprintf('%s exited with %d: %s', $worker['call']->label, $status['exitcode'], trim($worker['errors'])));
             }
@@ -214,13 +231,18 @@ final class WorkerPool
      */
     private function assertNoWorkerIsOutOfTime(): void
     {
-        $now = microtime(true);
+        $nowNanoseconds = hrtime(true);
 
         foreach ($this->runningWorkers as $worker) {
-            if ($now >= $worker['deadline']) {
+            if ($nowNanoseconds >= $worker['deadlineNanoseconds']) {
                 throw new \RuntimeException(sprintf('%s timed out after %d seconds', $worker['call']->label, $worker['call']->timeoutSeconds));
             }
         }
+    }
+
+    private static function causeOfLastError(): string
+    {
+        return error_get_last()['message'] ?? 'unknown cause';
     }
 
     /**

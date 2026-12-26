@@ -6,6 +6,7 @@ namespace PdfReader\Tests\Integration\Corpus;
 
 use PdfReader\Corpus\WorkerCall;
 use PdfReader\Corpus\WorkerPool;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -92,6 +93,7 @@ final class WorkerPoolTest extends TestCase
         self::assertTrue($outputs[1] === str_repeat('b', 300_000), 'the second output is whole and not mixed');
     }
 
+    #[RequiresPhpExtension('posix')]
     public function testNamesTheCallThatFailsAndEndsTheOthers(): void
     {
         $started = microtime(true);
@@ -117,6 +119,7 @@ final class WorkerPoolTest extends TestCase
         self::assertStringEndsWith('exited with 1: ' . str_repeat('e', 2000), $message);
     }
 
+    #[RequiresPhpExtension('posix')]
     public function testEndsTheOthersWhenACallCannotBeStarted(): void
     {
         $started = microtime(true);
@@ -134,6 +137,35 @@ final class WorkerPoolTest extends TestCase
         }
     }
 
+    #[RequiresPhpExtension('posix')]
+    public function testEndsTheOthersWhenAProgramDoesNotExist(): void
+    {
+        $started = microtime(true);
+
+        $message = $this->messageOfTheFailure(new WorkerPool(2), [
+            $this->call('sleeping document', self::TELL_PROCESS_ID_AND_SLEEP),
+            $this->call('short document', 'waitForFiles(__DIR__ . "/sleeper.id", 1);'),
+            new WorkerCall('missing program', [$this->root . '/no-such-program'], self::GENEROUS_TIMEOUT_SECONDS, self::GENEROUS_OUTPUT_BYTES),
+        ]);
+
+        self::assertLessThan(self::LONGEST_WAIT_FOR_THE_END_SECONDS, microtime(true) - $started);
+        // Where PHP starts programs with posix_spawn(), proc_open() itself fails and gives the cause. Where it forks,
+        // only the child notices that the program is missing, and ends with 127.
+        self::assertMatchesRegularExpression('/^missing program(: cannot start .+no-such-program: .+| exited with 127: .*)$/s', $message);
+        $this->assertTheSleeperHasEnded();
+    }
+
+    #[RequiresPhpExtension('posix')]
+    public function testNamesTheSignalThatEndedACall(): void
+    {
+        $message = $this->messageOfTheFailure(new WorkerPool(1), [
+            $this->call('killed document', 'posix_kill(getmypid(), 9); sleep(30);'),
+        ]);
+
+        self::assertStringContainsString('killed document was ended by signal 9', $message);
+    }
+
+    #[RequiresPhpExtension('posix')]
     public function testEndsACallThatRunsOutOfTime(): void
     {
         $message = $this->messageOfTheFailure(new WorkerPool(1), [
@@ -145,6 +177,7 @@ final class WorkerPoolTest extends TestCase
         $this->assertTheSleeperHasEnded();
     }
 
+    #[RequiresPhpExtension('posix')]
     public function testEndsACallThatClosesItsOutputAndGoesOn(): void
     {
         $message = $this->messageOfTheFailure(new WorkerPool(1), [
@@ -166,6 +199,7 @@ final class WorkerPoolTest extends TestCase
         self::assertSame(['long', 'short'], $outputs);
     }
 
+    #[RequiresPhpExtension('posix')]
     public function testEndsACallThatWritesTooMuch(): void
     {
         $message = $this->messageOfTheFailure(new WorkerPool(1), [
@@ -177,9 +211,26 @@ final class WorkerPoolTest extends TestCase
         $this->assertTheSleeperHasEnded();
     }
 
+    public function testAcceptsAnOutputAsLongAsTheLimit(): void
+    {
+        $outputs = (new WorkerPool(1))->run([
+            $this->call('document', 'echo str_repeat("x", 1000);', maxOutputBytes: 1000),
+        ]);
+
+        self::assertSame([str_repeat('x', 1000)], $outputs);
+    }
+
     public function testNoCallsGiveNoOutputs(): void
     {
         self::assertSame([], (new WorkerPool(4))->run([]));
+    }
+
+    public function testRefusesCallsThatAreNoList(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('list');
+
+        (new WorkerPool(1))->run([1 => $this->call('document', 'echo "text";')]);
     }
 
     public function testRefusesAPoolWithoutProcesses(): void
