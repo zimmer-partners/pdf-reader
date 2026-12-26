@@ -353,6 +353,27 @@ $report = (new CachePurger('/var/cache/pdf-reader'))->purgeOutdated(CacheKey::FO
 
 It looks only at regular files named like entries (64 hex characters and `.json`), never at links, temporary files of a write that is going on or other files. A file that vanishes meanwhile is ignored, and an entry that was rewritten or replaced between the check and the delete (inode, size and age are compared again) is kept.
 
+## Upgrading from 4.5.0
+
+Release 4.6.0 is a minor release: the public API only grows (checked by `tests/Unit/PublicApiTest.php` and by comparing the signatures of all non-`@internal` classes of 4.5.0 and 4.6.0 with reflection). `Document::SCHEMA_VERSION` stays 2. The standard profile version is `39` (4.5.0: `34`) and `CacheKey::FORMAT_VERSION` is 46 (4.5.0: 41), so every cache entry of 4.5.0 is a miss and its document is parsed again once.
+
+**What readers of the output see:** text that release 4.5.0 left out is now in the document.
+
+- **Pages set sideways are read.** A page whose text stands turned by a quarter throughout, such as a wide table, is turned upright and read like any other page, see "Rotated text" under "Usage".
+- **Rotated labels are margin notes.** A rotated label beside the text (a form hint, a section label, a photo credit) becomes a block of the kind `margin-note`, so documents that had no margin notes may have some now. A stylesheet needs a rule for `aside.margin-note`, see "Margin notes", which also says how a project leaves the notes out (`withoutStage(RotatedLabelReader::class)`).
+- **Text on photographs, dark panels and tinted cells is read.** A drawing that is nothing but the background of its text is no graphic any more: its graphic hint goes, and its text becomes headings, paragraphs or a table.
+- **More tables.** A ruled table keeps its grid when its cells are tinted, and a ruled grid with narrow columns beside a drawn rule is a table of text when its cells hold text. Among them are wide project plans of 25 and more columns: a page that shows tables should let them scroll sideways.
+- **Watermarks set as text are removed** (large, pale text under the text of the page), where they stood in the document as headings or inside paragraphs.
+
+**What a project may have to change:**
+
+- The list of removed text has three new reasons, all rightful: `margin-furniture`, `watermark` and `squeezed-text`, see "Reading report". They count in `removedRightly`; a project that translates the reasons one by one adds them.
+- `VectorRegion` has a new public property `$backgroundBoxes` (the last constructor parameter, optional). A project that builds or copies `VectorRegion` objects itself must carry it, else text on backgrounds stays out as before. A region serialized by an older version cannot be read.
+- `pdftotext` runs again for a document with rotated text (`-bbox-layout`, one or more calls, only for the pages that need it and within the time of the conversion). When it fails, the page is read without the places of its rotated text and the problem reporter gets one sentence.
+- A project with its own corpus worker passes the recorded word boxes, as well as the drawn rules, to `PopplerXmlLayoutReader::read()`, else the worker does not test rotated text (`bin/corpus-structure` shows how). Run `fetch` once on an older store: it adds the word boxes.
+
+Compared on the host of bs-docs with poppler 20.11 (166 documents of its corpus): the same ten documents change against 4.5.0 as with poppler 26.10, with the same figures; the words left out with a reason fall from 2630 to 2173, those lost without one from 522 to 475. Between the two poppler versions the reading of 4.6.0 differs in the same seven documents as that of 4.5.0.
+
 ## Upgrading from 4.4.1
 
 The public API only grows: the namespace `PdfReader\Report` (`ReadingReport`, `ReadingPath`, `FallbackCause`, `UncheckedCause`, `WordCheck`, `PageLoss`) and the last parameter `ReaderSettings::$readingReporter`, see "Reading report". The reading changes in four points (profile version 34, cache format 41). First, a running header with its page number whose title stands only once in its section is removed when it stands in the place and style of the titles of other pages (see "Page numbers"). Second, more margin notes are found: the edge of the body text is measured on the lines that share their left edge (the title of a chart beside it no longer moves it), a bold row of totals above a note is no heading row of a table of two columns, and a space beside the text that is wider than the text is a column of the page, no margin (see "Margin notes"; bl-afp and bs-budget differ in the library corpus, no document of bs-docs). Third, the slug of a layout program that a placed page leaves outside the text frame ("tabelle.indd 2 19.08.2026 14:19:34": file, page, date and time) is removed and listed as `printers-slug`. Fourth, a paragraph at the foot of a column goes on at the top of the next column of the page only into a line set like it, as over a page break (a note in small print no longer runs into the heading of the next column; captions of figures and tables part from the text beside them).
