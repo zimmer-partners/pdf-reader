@@ -47,7 +47,8 @@ final class TextCellContinuationTest extends TestCase
         $result = $this->detect('26.1326.01', 11, 12);
 
         $tables = array_values(array_filter($result->items, static fn(FlowItem $item): bool => $item->block?->kind === BlockKind::Table));
-        $rows = $tables[1]->block?->rows ?? [];
+        // The first table of page 11 is the grid of goals, the second the box above this one.
+        $rows = $tables[2]->block?->rows ?? [];
         self::assertStringContainsString('(25.0427), der sich zurzeit in parlamentarischer Beratung befindet.', $rows[1]->cells[0]->text);
         self::assertStringEndsWith('Mobilitätsmanagementkonzepts.', $rows[1]->cells[0]->text);
         self::assertSame('• Keiner.', $rows[1]->cells[1]->text);

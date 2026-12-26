@@ -134,9 +134,34 @@ final class RuleSeparatedColumnsTest extends TestCase
     }
 
     /**
-     * Columns closer than paragraphs need (150 pixels) are left to the reading of amount tables.
+     * The distance of the columns does not decide: these start 130 pixels apart, closer than paragraphs need elsewhere.
      */
-    public function testColumnsCloserThanParagraphsNeedAreNoCellsBesideARule(): void
+    public function testParagraphsOnTheSameRowsInCloseColumnsBesideARuleAreCells(): void
+    {
+        $refined = $this->refineTwoCloseColumns('ein Satz im Absatz');
+
+        self::assertSame([RegionKind::TextCells], array_map(static fn(Region $region): RegionKind => $region->kind, $refined));
+        self::assertTrue($refined[0]->isRuledGrid);
+        self::assertSame([100.0, 230.0], array_column($refined[0]->columns, 'left'));
+    }
+
+    /**
+     * What the columns hold decides: amounts are left to the reading of amount tables.
+     */
+    public function testAmountsInCloseColumnsBesideARuleStayAsTheyAre(): void
+    {
+        $refined = $this->refineTwoCloseColumns('1’250’000');
+
+        self::assertSame([RegionKind::Single], array_map(static fn(Region $region): RegionKind => $region->kind, $refined));
+        self::assertFalse($refined[0]->isRuledGrid);
+    }
+
+    /**
+     * Six paragraphs of four lines in each of two columns that start 130 pixels apart, with a rule between them.
+     *
+     * @return list<Region>
+     */
+    private function refineTwoCloseColumns(string $rightText): array
     {
         $tops = [];
 
@@ -144,11 +169,11 @@ final class RuleSeparatedColumnsTest extends TestCase
             array_push($tops, ...array_map(static fn(int $line): float => 120.0 + 85.0 * $paragraph + 17.0 * $line, [0, 1, 2, 3]));
         }
 
-        $page = new PageFragments(600.0, 892.0, [...$this->linesAt(100.0, $tops, 110.0), ...$this->linesAt(230.0, $tops, 110.0)]);
+        $page = new PageFragments(600.0, 892.0, [...$this->linesAt(100.0, $tops, 110.0), ...$this->linesAt(230.0, $tops, 110.0, $rightText)]);
         $rules = new PageRules(892.0, [new RuledLine(false, 220.0, 115.0, 780.0)]);
         $regions = [new Region(120.0, 615.0, [['left' => 100.0, 'right' => 340.0]], RegionKind::Single, 0, count($tops))];
 
-        self::assertEquals($regions, (new RuledGridRefiner())->refine($page, $regions, $rules));
+        return (new RuledGridRefiner())->refine($page, $regions, $rules);
     }
 
     /**
@@ -156,9 +181,9 @@ final class RuleSeparatedColumnsTest extends TestCase
      *
      * @return list<TextFragment>
      */
-    private function linesAt(float $left, array $tops, float $width = 180.0): array
+    private function linesAt(float $left, array $tops, float $width = 180.0, string $text = 'ein Satz im Absatz'): array
     {
-        return array_map(static fn(float $top): TextFragment => new TextFragment('ein Satz im Absatz', false, false, $top, $left, $left + $width, 15.0, 11.0, false, false), $tops);
+        return array_map(static fn(float $top): TextFragment => new TextFragment($text, false, false, $top, $left, $left + $width, 15.0, 11.0, false, false), $tops);
     }
 
     /**

@@ -10,7 +10,10 @@ use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
 use PdfReader\Layout\PageRules;
+use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\PopplerXmlLayoutReader;
+use PdfReader\Layout\Region;
+use PdfReader\Layout\RegionKind;
 use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
@@ -32,6 +35,30 @@ final class BackgroundRegionsRealPagesTest extends TestCase
         self::assertStringContainsString('VM1: Der Fahrzeugpark des Kantons ist 2030 fast vollständig emissionsfrei.', $text);
         self::assertStringContainsString('MVM1-3: Erarbeitung und Umsetzung Mobilitätsmanagementkonzept', $text);
         self::assertSame(0, $this->countGraphicHints($document));
+    }
+
+    /**
+     * 26.1326.01, page 11: the goals and measures in a drawn grid of four columns, the first two (Scope, goal or measure)
+     * about 50 pixels wide. The turned heads of these two are left out, so their cells in the head row are empty.
+     */
+    public function testARuledGridWithNarrowColumnsIsReadAsATable(): void
+    {
+        $layout = $this->readLayout('gr-26.1326.01-p11-p12', ['gr-26.1326.01-page-11.svg', 'gr-26.1326.01-page-12.svg']);
+        $grids = array_filter($layout->columnRegions[0], static fn(Region $region): bool => $region->isRuledGrid && count($region->columns) === 4);
+        $document = $this->structure($layout);
+
+        self::assertSame([RegionKind::TextCells], array_values(array_map(static fn(Region $region): RegionKind => $region->kind, $grids)));
+        self::assertSame(
+            [
+                ['', '', 'Titel', 'Beurteilung'],
+                ['1', 'Z', 'VM1: Der Fahrzeugpark des Kantons ist 2030 fast vollständig emissionsfrei. Wo technisch möglich, werden lokal emissionsfreie Fahrzeuge beschafft.', ''],
+                ['3', 'Z', 'VM2: Der MIV-Anteil auf dem Arbeitsweg der Kantonsmitarbeitenden beschränkt sich 2030 auf 10 %.', 'k.A.'],
+                ['3', 'Z', 'VM3: Die Benutzung von Personenwagen für Dienstreisen ist auf das notwendige Minimum beschränkt.', 'k.A.'],
+                ['1&3', 'M', 'MVM1-3: Erarbeitung und Umsetzung Mobilitätsmanagementkonzept', ''],
+            ],
+            $this->readTables($document)[0],
+        );
+        self::assertStringNotContainsString('beschränkt k.A. sich', $this->readText($document));
     }
 
     public function testTheHeadlineOnAPhotographIsRead(): void
@@ -142,6 +169,20 @@ final class BackgroundRegionsRealPagesTest extends TestCase
      */
     private function read(string $layout, array $drawings): Document
     {
+        return $this->structure($this->readLayout($layout, $drawings));
+    }
+
+    private function structure(PdfLayout $layout): Document
+    {
+        return DocumentStructurer::forProfile(Profile::standard())->structure($layout);
+    }
+
+    /**
+     * @param string       $layout   as in read()
+     * @param list<string> $drawings as in read()
+     */
+    private function readLayout(string $layout, array $drawings): PdfLayout
+    {
         $layoutXml = (string) file_get_contents(self::FIXTURES . '/layout/columns/' . $layout . '.xml');
         self::assertSame(substr_count($layoutXml, '<page '), count($drawings), 'every page of ' . $layout . ' needs its drawing');
 
@@ -171,6 +212,6 @@ final class BackgroundRegionsRealPagesTest extends TestCase
             },
         );
 
-        return DocumentStructurer::forProfile(Profile::standard())->structure($pages->withVectorRegions($regions));
+        return $pages->withVectorRegions($regions);
     }
 }

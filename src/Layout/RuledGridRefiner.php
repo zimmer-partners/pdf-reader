@@ -16,7 +16,8 @@ use PdfReader\Profile\Conventions;
  * table or when the paragraphs beside it start on the same rows (texts side by side in two languages, a synopsis): see
  * areCellsOfText(). Such a grid takes all rows within the rule, of any region but an amount table. Rows of text columns
  * are meant to be among them: the German and French agreement of 26.0645.01, pages 41 to 48, is read by the column
- * analysis as columns and is a table of paragraph pairs (the only document of the two corpora where this happens).
+ * analysis as columns and is a table of paragraph pairs (the only document of the two corpora where this happens). How
+ * close its columns lie does not matter: what they hold decides.
  *
  * A box at the top of the next page with the column rules of the last grid of a page is marked (markContinuationOfGrid):
  * a cell that the page break cut goes on in it.
@@ -30,9 +31,10 @@ use PdfReader\Profile\Conventions;
  * A region has a grid when in every gutter a vertical rule covers at least 0.6 of its height, and along that rule at
  * least two horizontal rules cross every column of the grid. It stays as it is when no row of the grid holds text in
  * two columns, or when a piece of text of the grid spans a rule (two cells that pdftohtml wrote as one fragment) or lies
- * outside it. A grid whose columns lie closer than paragraphs need may hold such a piece: GridCellFragments cuts it at
- * the rule, and the reading of text cells decides whether the grid is a table of text or goes to the reading of amount
- * tables. The thresholds are chosen on the library corpus and the documents of bs-docs only.
+ * outside it. Only a grid found from a candidate region whose columns lie closer than paragraphs need may hold such a
+ * piece: GridCellFragments cuts it at the rule, and the reading of text cells decides whether the grid is a table of text
+ * or goes to the reading of amount tables. The thresholds are chosen on the library corpus and the documents of bs-docs
+ * only.
  *
  * Pages that are double-page spreads are not refined: the reading of the tables skips their halves.
  *
@@ -199,7 +201,8 @@ final class RuledGridRefiner
 
     /**
      * A grid along the vertical rules from $top to $bottom that needs no band of the column analysis: its columns are
-     * those the rules separate, its rows all rows of the page within that height (none of an amount table).
+     * those the rules separate, however close they lie, its rows all rows of the page within that height (none of an
+     * amount table).
      *
      * @param list<Region>                       $regions  of the page
      * @param list<non-empty-list<TextFragment>> $rows     the rows of the page
@@ -220,7 +223,7 @@ final class RuledGridRefiner
         $edges = $this->findColumnEdges($rules, $top, $bottom, $fragments);
         $columns = GridGeometry::buildColumns($edges, $fragments);
 
-        if (count($columns) < 2 || $this->isDataGrid($columns) || GridGeometry::holdsAGraphic($graphics, $edges, $top, $bottom) || $this->holdsTextAcrossRules($edges, $fragments)) {
+        if (count($columns) < 2 || GridGeometry::holdsAGraphic($graphics, $edges, $top, $bottom) || $this->holdsTextAcrossRules($edges, $fragments)) {
             return null;
         }
 
