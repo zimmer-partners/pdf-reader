@@ -208,7 +208,7 @@ Points this step leaves, to be added: an organigram of filled boxes whose labels
 - A mark is measured by the inch the reader already uses; an image with one or two marks becomes a region, which it is not today.
 - The order of the tasks (connectors before the first answer), from point 4.
 - One raise of the versions for the step, in a commit of its own, as in `9Cb`.
-- `9F` keeps its name and gets no place in the order after the release; the owner places it.
+- `9F` keeps its name. Its place was left to the owner, who set it on 2026-12-26: right after release 4.6.0, before part 21.
 - The limit of the first guard (labels that form a table over 60 % of the region or more) is left as it is and listed as an open point; lifting it with the mark of `9Ea` would turn the tinted tables of `bs-budget-2027` into graphics.
 
 ## Appendix: the made-up pages

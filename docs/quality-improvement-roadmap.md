@@ -18,7 +18,7 @@ Arbeitseinheiten ab Teil 9 heissen `<Teil><Schritt><Unterschritt>.<weitere Zergl
 | 6 | Schema 2.0 | – | 5 | 4.0.0 | fertig |
 | 7 | Kleine und dünn besetzte Tabellen | – | 6 | 4.4.1 | fertig |
 | 8 | Allgemeiner Korpus und Verlustprüfung | F1, 3 | – | 4.5.0 | fertig |
-| 9 | Nichts geht verloren | 1, 2 | 8 | 4.6.0 (steht aus) | läuft (`9E`; `9F` nach dem Release) |
+| 9 | Nichts geht verloren | 1, 2 | 8 | 4.6.0 (steht aus) | läuft (`9E`; `9F` nach dem Release, vor Teil 21) |
 | 21 | Gezeichnete Tabellen und ihre Kopfzeilen | 22 | 9 | – | offen |
 | 10 | Zeichen | 5 | 8 | – | offen |
 | 11 | Messwerte pro Seite, Abschnitt und Dokument | F2, 14 | 8 | – | offen |
@@ -32,7 +32,7 @@ Arbeitseinheiten ab Teil 9 heissen `<Teil><Schritt><Unterschritt>.<weitere Zergl
 | 19 | Hervorhebungen und Programmcode | 21, 15 | 15 | – | offen |
 | 20 | Seitenarten, Folien, Sprachen | 18 | 11, 12 | – | offen |
 
-Die Nummer eines Teils sagt nichts über die Reihenfolge; die gibt die Spalte «Setzt voraus». Teil 21 steht in der Tabelle unter Teil 9, weil er direkt nach ihm an der Reihe ist, vor Teil 10; seine Nummer behält er, damit kein bestehender Verweis auf die Teile 10 bis 20 falsch wird (entschieden 2026-12-23): Er braucht die getönten Flächen der Seitenzeichnung, und die Tabellen der Rechtstexte haben Vorrang. Von Schritt `9Cb` bekommt er den Begriff der Hintergrundform und ihre Rechtecke an der Region (`VectorRegion::$backgroundBoxes`); gelinierte Tabellen mit getönten Zellen werden seither als Tabellen gelesen. Weisse und sehr helle Tönungen liest die Seitenzeichnung weiterhin nicht, die muss Teil 21 selbst lesen.
+Die Nummer eines Teils sagt nichts über die Reihenfolge; die gibt die Spalte «Setzt voraus». Schritt `9F` (breite Abbildungen bekommen ihren Hinweis) kommt direkt nach dem Release 4.6.0 und vor Teil 21 (entschieden 2026-12-26): Er schliesst Teil 9 ab, ist vermessen und hängt nicht von Teil 21 ab; zeigt die Messung zu seinem Beginn, dass er grösser ist als ein Schritt, entscheidet der Eigentümer, ob er hinter Teil 21 rückt. Teil 21 steht in der Tabelle unter Teil 9, weil er direkt nach ihm an der Reihe ist, vor Teil 10; seine Nummer behält er, damit kein bestehender Verweis auf die Teile 10 bis 20 falsch wird (entschieden 2026-12-23): Er braucht die getönten Flächen der Seitenzeichnung, und die Tabellen der Rechtstexte haben Vorrang. Von Schritt `9Cb` bekommt er den Begriff der Hintergrundform und ihre Rechtecke an der Region (`VectorRegion::$backgroundBoxes`); gelinierte Tabellen mit getönten Zellen werden seither als Tabellen gelesen. Weisse und sehr helle Tönungen liest die Seitenzeichnung weiterhin nicht, die muss Teil 21 selbst lesen.
 
 ## Verworfen
 

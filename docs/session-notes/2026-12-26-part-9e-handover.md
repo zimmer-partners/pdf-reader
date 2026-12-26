@@ -5,7 +5,7 @@
 - `develop` at `9ada49f`: profile 39, `CacheKey::FORMAT_VERSION` 46, no release since 4.5.0. No code of `9E` is written.
 - The design of `9E` is approved by the owner (2026-12-26): `docs/superpowers/specs/2026-12-26-part-9e-limits-of-the-background-rule-design.md`. The plan: `docs/superpowers/plans/2026-12-26-part-9e-limits-of-the-background-rule.md`, tasks `9Ea` to `9Ed`.
 - Branch `feature/limits-of-the-background-rule` exists and holds one commit, `Test: add the pages for step 9E`: `9Ea.alpha` is done. The four real pages read like their recorded pages (regions and rules compared); `composer check` was green with them.
-- `9F` (wide figures get their hint) is put off by the owner to a step of its own after release 4.6.0 that judges an image by its place on the page. Its place in the order after the release (before or after part 21) is open and the owner's to decide: `docs/open-points.md`, part 9.
+- `9F` (wide figures get their hint) is put off by the owner to a step of its own after release 4.6.0 that judges an image by its place on the page. It comes right after the release, before part 21 (decided by the owner on 2026-12-26; if the measure at its start shows that it is larger than one step, the owner is told and may move it behind part 21): `docs/open-points.md`, part 9.
 
 ## Next step
 
