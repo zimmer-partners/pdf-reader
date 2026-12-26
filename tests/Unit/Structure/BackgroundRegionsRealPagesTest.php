@@ -61,6 +61,21 @@ final class BackgroundRegionsRealPagesTest extends TestCase
         self::assertStringNotContainsString('beschränkt k.A. sich', $this->readText($document));
     }
 
+    /**
+     * bs-fkom-budget-2027, page 9: signed amounts in a narrow column beside their labels. The PDF sets a space after the
+     * minus sign of the amounts below ten ("– 5.5") and none after that of the others ("–12.0").
+     */
+    public function testTheMinusSignOfAnAmountInARuledGridIsNoBullet(): void
+    {
+        $layoutXml = (string) file_get_contents(self::FIXTURES . '/layout/frames/bs-fkom-budget-2027-p8-p14.xml');
+        $document = $this->structure($this->readLayoutXml($layoutXml, [1 => 'bs-fkom-budget-2027-page-9.svg']));
+        $table = array_find($this->readTables($document), static fn(array $rows): bool => in_array('Anzahl Schülerinnen und Schüler', $rows[0], true)) ?? [];
+
+        self::assertContains(['– 5.5', 'Stabilität und Betrieb IT-Infrastruktur'], $table);
+        self::assertContains(['–12.0', 'Anzahl Schülerinnen und Schüler'], $table);
+        self::assertSame([], array_filter(array_merge(...$table), static fn(string $text): bool => str_starts_with($text, '•')));
+    }
+
     public function testTheHeadlineOnAPhotographIsRead(): void
     {
         $document = $this->read('newsletter-nhcf-p8', ['newsletter-nhcf-page-8.svg']);
@@ -186,6 +201,15 @@ final class BackgroundRegionsRealPagesTest extends TestCase
         $layoutXml = (string) file_get_contents(self::FIXTURES . '/layout/columns/' . $layout . '.xml');
         self::assertSame(substr_count($layoutXml, '<page '), count($drawings), 'every page of ' . $layout . ' needs its drawing');
 
+        return $this->readLayoutXml($layoutXml, $drawings);
+    }
+
+    /**
+     * @param array<int, string> $drawings file names in tests/fixtures/svg by page index; a page without one is read
+     *                                     without rules
+     */
+    private function readLayoutXml(string $layoutXml, array $drawings): PdfLayout
+    {
         $drawingReader = new SvgDrawingReader();
         $svgs = array_map(static fn(string $name): string => (string) file_get_contents(self::FIXTURES . '/svg/' . $name), $drawings);
         $regions = [];
@@ -204,7 +228,7 @@ final class BackgroundRegionsRealPagesTest extends TestCase
             static function (array $pageIndexes) use ($drawingReader, $svgs): array {
                 $rules = [];
 
-                foreach ($pageIndexes as $pageIndex) {
+                foreach (array_intersect($pageIndexes, array_keys($svgs)) as $pageIndex) {
                     $rules[$pageIndex] = $drawingReader->readRuledLines($svgs[$pageIndex]);
                 }
 

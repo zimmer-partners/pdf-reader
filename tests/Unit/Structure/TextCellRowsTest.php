@@ -228,6 +228,44 @@ final class TextCellRowsTest extends TestCase
         self::assertSame('• Die Prozesse', $rows[1][1]->text);
     }
 
+    /**
+     * bs-fkom-budget-2027, page 9, sets "– 5.5" with a space after the sign.
+     */
+    public function testADashBeforeANumberInACellIsItsSignAndStartsNoParagraph(): void
+    {
+        $lines = [
+            $this->twoColumnLine(['– 5.5', 100.0], ['Veränderung zum Vorjahr', 400.0], 100.0),
+            LayoutBuilder::lineWithRuns([['– 1.7 %', 400.0, 480.0]], 117.0),
+        ];
+
+        $rows = $this->rows->cutLinesIntoRowsOfCells($lines, [100.0, 400.0], isRuledGrid: true);
+
+        self::assertSame(['– 5.5', 'Veränderung zum Vorjahr – 1.7 %'], array_column($rows[0] ?? [], 'text'));
+    }
+
+    public function testADashBeforeWordsAndADotBeforeANumberAreBulletsInACell(): void
+    {
+        $lines = [
+            $this->twoColumnLine(['– Die Flotte', 100.0], ['• 2030', 400.0], 100.0),
+            $this->twoColumnLine(['– 2 Fahrzeuge', 100.0], ['• 2035', 400.0], 117.0),
+        ];
+
+        $rows = $this->rows->cutLinesIntoRowsOfCells($lines, [100.0, 400.0], isRuledGrid: true);
+
+        self::assertSame(["• Die Flotte\n• 2 Fahrzeuge", "• 2030\n• 2035"], array_column($rows[0] ?? [], 'text'));
+    }
+
+    public function testSignedNumbersAreNoBulletListThatRefusesARegionWithoutAGrid(): void
+    {
+        $linesWithCellsOnTheLeft = fn(string $first, string $second): array => [
+            $this->twoColumnLine([$first, 100.0], ['Sozialhilfe', 400.0], 100.0),
+            $this->twoColumnLine([$second, 100.0], ['Tagesstrukturen', 400.0], 150.0),
+        ];
+
+        self::assertCount(2, $this->rows->cutLinesIntoRowsOfCells($linesWithCellsOnTheLeft('– 5.5', '– 5.1'), [100.0, 400.0], [130.0]) ?? []);
+        self::assertNull($this->rows->cutLinesIntoRowsOfCells($linesWithCellsOnTheLeft('– Leistungen', '– Betreuung'), [100.0, 400.0], [130.0]));
+    }
+
     public function testADrawnGridOfAmountsWithNarrowColumnsIsStillRefused(): void
     {
         $lines = [];

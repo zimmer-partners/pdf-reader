@@ -24,7 +24,8 @@ use PdfReader\Layout\LayoutRun;
  * rows, between two lines of the cell (the other column fills it), starts a new paragraph of the cell, separated by "\n".
  * A column without lines in a row gives an empty cell.
  *
- * A bullet starts a new paragraph of its cell (only a ruled grid holds bullet lists).
+ * A bullet starts a new paragraph of its cell (only a ruled grid holds bullet lists). A dash before a number without
+ * letters is its sign and no bullet ("– 5.5").
  *
  * The region is refused (null) and stays as it is read today when
  * - a run starts left of the first column or spans the gutter to the next column (the page is no table), or two
@@ -58,6 +59,7 @@ final class TextCellRows
     private const MIN_PITCH_IN_LINE_HEIGHTS = 0.6;
     private const SAME_PITCH_TOLERANCE = 1.5;
     private const string SMALL_LETTER_PATTERN = '/^\p{Ll}/u';
+    private const string LEADING_DASH_PATTERN = '/^[–-]/u';
     private const float MAX_SHARE_OF_VALUE_CELLS_IN_A_TABLE_OF_TEXT = 0.4; // tuned on the drawn grids of the corpus only
 
     public function __construct(private readonly LineJoiner $lineJoiner) {}
@@ -487,6 +489,23 @@ final class TextCellRows
     }
 
     /**
+     * The bullet that a line of a cell starts with. A dash before a number without letters is the sign of the number
+     * ("– 5.5", set with a space) and no bullet.
+     */
+    private function findBulletOf(string $lineText): ?ListMarker
+    {
+        $marker = ListMarker::parse($lineText);
+
+        if ($marker?->style !== 'bullet') {
+            return null;
+        }
+
+        $isSignOfANumber = preg_match(self::LEADING_DASH_PATTERN, $lineText) === 1 && AmountText::isNumberWithoutLetters($marker->text);
+
+        return $isSignOfANumber ? null : $marker;
+    }
+
+    /**
      * @param list<array<int, list<array{top: float, height: float, runs: list<LayoutRun>}>>> $rows
      */
     private function hasBulletList(array $rows): bool
@@ -494,7 +513,7 @@ final class TextCellRows
         foreach ($rows as $row) {
             foreach ($row as $cellLines) {
                 foreach ($cellLines as $cellLine) {
-                    if (ListMarker::parse($this->textOf($cellLine['runs']))?->style === 'bullet') {
+                    if ($this->findBulletOf($this->textOf($cellLine['runs'])) !== null) {
                         return true;
                     }
                 }
@@ -552,12 +571,12 @@ final class TextCellRows
 
         foreach ($cellLines as $cellLine) {
             $lineText = $this->textOf($cellLine['runs']);
-            $marker = ListMarker::parse($lineText);
+            $bullet = $this->findBulletOf($lineText);
             // A bullet of a symbol font is written as "•": the document model would drop it, and the line break with it.
-            $lineText = $marker?->style === 'bullet' ? ListMarker::BULLET . ' ' . $marker->text : $lineText;
+            $lineText = $bullet !== null ? ListMarker::BULLET . ' ' . $bullet->text : $lineText;
             $isNewParagraph = $previousTop !== null
                 && (($this->isParagraphGap($this->distanceBelow($previousTop, $previousHeight, $cellLine['top'], $cellLine['height']), $pitch, $cellLine['height'])
-                    && !$this->isSentenceGoingOn($previousLineText, $lineText)) || $marker?->style === 'bullet');
+                    && !$this->isSentenceGoingOn($previousLineText, $lineText)) || $bullet !== null);
             $text = match (true) {
                 $previousTop === null => $lineText,
                 $isNewParagraph => $text . "\n" . $lineText,
