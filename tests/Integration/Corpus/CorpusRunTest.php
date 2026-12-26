@@ -49,7 +49,7 @@ final class CorpusRunTest extends TestCase
     public function testRefusesAnEmptyCorpus(): void
     {
         $runner = new ProcessRunner();
-        $run = new CorpusRun(new CorpusStore($this->root), new SourceTree($runner, self::REPOSITORY), $runner, self::REPOSITORY . '/bin/corpus-structure');
+        $run = new CorpusRun(new CorpusStore($this->root), new SourceTree($runner, self::REPOSITORY), self::REPOSITORY . '/bin/corpus-structure');
 
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('fetch');
@@ -63,7 +63,7 @@ final class CorpusRunTest extends TestCase
         $runner = new ProcessRunner();
         (new PopplerRecorder($runner, $store))->record('23.5123.01');
         file_put_contents($this->root . '/worker.php', "<?php // a worker that stops without writing anything\n");
-        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $runner, $this->root . '/worker.php');
+        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $this->root . '/worker.php');
 
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('23.5123.01');
@@ -77,7 +77,7 @@ final class CorpusRunTest extends TestCase
         $store->writeFile($store->layoutPath('doc'), '<pdf2xml/>');
         file_put_contents($this->root . '/worker.php', "<?php\necho \"doc: skipped\\n\";\n");
         $runner = new ProcessRunner();
-        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $runner, $this->root . '/worker.php');
+        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $this->root . '/worker.php');
         $messages = [];
 
         try {
@@ -97,7 +97,7 @@ final class CorpusRunTest extends TestCase
         $store = new CorpusStore($this->root);
         $runner = new ProcessRunner();
         (new PopplerRecorder($runner, $store))->record('23.5123.01');
-        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $runner, self::REPOSITORY . '/bin/corpus-structure');
+        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), self::REPOSITORY . '/bin/corpus-structure');
 
         $name = $run->snapshot('HEAD');
 
@@ -120,7 +120,7 @@ final class CorpusRunTest extends TestCase
         $store->writeFile($store->layoutPath('doc'), '<pdf2xml/>');
         file_put_contents($this->root . '/-v.php', "<?php\nfile_put_contents(\$argv[3] . '/doc.txt', \"TITLE: (none)\\n[PARAGRAPH] x\\n\");\n");
         $runner = new ProcessRunner();
-        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $runner, '-v.php');
+        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), '-v.php');
         $previous = getcwd();
         chdir($this->root);
 
@@ -139,7 +139,7 @@ final class CorpusRunTest extends TestCase
         $store->writeFile($store->layoutPath('doc'), '<pdf2xml/>');
         file_put_contents($this->root . '/worker.php', "<?php\nfile_put_contents(\$argv[3] . '/doc.txt', \"TITLE: (none)\\n\");\n");
         $runner = new ProcessRunner();
-        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $runner, $this->root . '/worker.php');
+        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $this->root . '/worker.php');
         $name = $run->snapshot('HEAD');
         file_put_contents($store->snapshotDirectory($name) . '/doc.columns.json', '{}');
 
@@ -154,7 +154,7 @@ final class CorpusRunTest extends TestCase
         $store->writeFile($store->layoutPath('doc'), '<pdf2xml/>');
         file_put_contents($this->root . '/worker.php', "<?php\nfile_put_contents(\$argv[3] . '/doc.txt', \"TITLE: (none)\\n\");\n");
         $runner = new ProcessRunner();
-        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $runner, $this->root . '/worker.php');
+        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $this->root . '/worker.php');
         $name = $run->snapshot('HEAD');
         file_put_contents($store->snapshotDirectory($name) . '/doc.pages.json', '{}');
 
@@ -169,7 +169,7 @@ final class CorpusRunTest extends TestCase
         $store->writeFile($store->layoutPath('doc'), '<pdf2xml/>');
         file_put_contents($this->root . '/worker.php', "<?php\nfile_put_contents(\$argv[3] . '/doc.txt', \"TITLE: (none)\\n\");\n");
         $runner = new ProcessRunner();
-        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $runner, $this->root . '/worker.php');
+        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $this->root . '/worker.php');
         $name = $run->snapshot('HEAD');
         file_put_contents($store->snapshotDirectory($name) . '/doc.frames.json', '{}');
 
@@ -184,7 +184,7 @@ final class CorpusRunTest extends TestCase
         $store->writeFile($store->layoutPath('doc'), '<pdf2xml/>');
         file_put_contents($this->root . '/worker.php', "<?php\nfile_put_contents(\$argv[3] . '/doc.txt', \"TITLE: (none)\\n\");\n");
         $runner = new ProcessRunner();
-        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $runner, $this->root . '/worker.php');
+        $run = new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $this->root . '/worker.php');
         $name = $run->snapshot('HEAD');
         file_put_contents($store->snapshotDirectory($name) . '/doc.words.json', '{}');
 

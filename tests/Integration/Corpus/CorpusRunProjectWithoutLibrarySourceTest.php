@@ -69,6 +69,6 @@ final class CorpusRunProjectWithoutLibrarySourceTest extends TestCase
     {
         $runner = new ProcessRunner();
 
-        return (new CorpusRun(new CorpusStore($this->root . '/store'), new SourceTree($runner, $this->root . '/project'), $runner, self::LIBRARY . '/bin/corpus-structure', 'FixtureProject\\NoTitleProfile', $bootstrap))->snapshot('HEAD');
+        return (new CorpusRun(new CorpusStore($this->root . '/store'), new SourceTree($runner, $this->root . '/project'), self::LIBRARY . '/bin/corpus-structure', 'FixtureProject\\NoTitleProfile', $bootstrap))->snapshot('HEAD');
     }
 }

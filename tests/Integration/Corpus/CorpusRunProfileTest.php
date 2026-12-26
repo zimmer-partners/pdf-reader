@@ -97,6 +97,6 @@ final class CorpusRunProfileTest extends TestCase
     {
         $runner = new ProcessRunner();
 
-        return (new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $runner, $this->root . '/worker.php', $profile, $bootstrap))->snapshot('HEAD');
+        return (new CorpusRun($store, new SourceTree($runner, self::REPOSITORY), $this->root . '/worker.php', $profile, $bootstrap))->snapshot('HEAD');
     }
 }

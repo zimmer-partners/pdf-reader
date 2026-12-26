@@ -408,7 +408,7 @@ final class CorpusCommand
             throw new \InvalidArgumentException(sprintf('--worker "%s" is no file', $worker));
         }
 
-        $run = new CorpusRun($store, $sources, $runner, $worker, $arguments->option('profile'), $arguments->option('bootstrap'));
+        $run = new CorpusRun($store, $sources, $worker, $arguments->option('profile'), $arguments->option('bootstrap'));
         $base = $arguments->words[0] ?? $sources->latestTag();
         $head = $arguments->words[1] ?? 'HEAD';
 
