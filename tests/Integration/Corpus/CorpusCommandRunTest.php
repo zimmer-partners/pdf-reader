@@ -74,6 +74,68 @@ final class CorpusCommandRunTest extends TestCase
         self::assertStringContainsString('unchanged: 1 documents', $output);
     }
 
+    public function testRunsWithOneProcess(): void
+    {
+        $this->writeLayouts(['one', 'two']);
+        $log = $this->root . '/stores.log';
+        $this->writeWorker(sprintf('file_put_contents(%s, $argv[2] . "\n", FILE_APPEND);', var_export($log, true)));
+
+        [$status, $output] = $this->command(['run', 'HEAD', 'HEAD', '--jobs', '1', '--store', $this->root, '--project', __DIR__ . '/../../..', '--worker', $this->root . '/worker.php']);
+
+        self::assertSame(0, $status, $output);
+        self::assertSame($this->root . "\n", file_get_contents($log), 'one worker, which gets the store itself');
+    }
+
+    /**
+     * Every worker waits until four of them have started, so the run can only end well with four at the same time.
+     */
+    public function testRunsFourProcessesAtOnceByDefault(): void
+    {
+        $this->writeLayouts(['one', 'two', 'three', 'four']);
+        mkdir($this->root . '/started');
+        $this->writeWorker(sprintf(<<<'PHP'
+            $started = %s;
+            touch($started . '/' . getmypid());
+            $giveUpAt = microtime(true) + 5;
+            while (count(glob($started . '/*')) < 4) {
+                if (microtime(true) > $giveUpAt) {
+                    fwrite(STDERR, 'fewer than four workers at once');
+                    exit(1);
+                }
+                usleep(5000);
+            }
+            PHP, var_export($this->root . '/started', true)));
+
+        [$status, $output] = $this->command(['run', 'HEAD', 'HEAD', '--store', $this->root, '--project', __DIR__ . '/../../..', '--worker', $this->root . '/worker.php']);
+
+        self::assertSame(0, $status, $output);
+        self::assertStringContainsString('unchanged: 4 documents', $output);
+    }
+
+    /**
+     * @param list<string> $ids
+     */
+    private function writeLayouts(array $ids): void
+    {
+        $store = new CorpusStore($this->root);
+
+        foreach ($ids as $id) {
+            $store->writeFile($store->layoutPath($id), '<pdf2xml/>');
+        }
+    }
+
+    /**
+     * A worker that runs the given code and then writes one paragraph for every document of the store it gets.
+     */
+    private function writeWorker(string $code): void
+    {
+        file_put_contents($this->root . '/worker.php', "<?php\n" . $code . "\n" . <<<'PHP'
+            foreach (glob($argv[2] . '/poppler/*') as $document) {
+                file_put_contents($argv[3] . '/' . basename($document) . '.txt', "TITLE: (none)\n[PARAGRAPH] x\n");
+            }
+            PHP);
+    }
+
     /**
      * @param list<string> $arguments
      *

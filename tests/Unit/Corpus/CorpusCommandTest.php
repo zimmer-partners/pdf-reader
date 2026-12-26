@@ -677,6 +677,60 @@ final class CorpusCommandTest extends TestCase
         self::assertStringContainsString('Unknown option --bootstrap', $errors);
     }
 
+    /**
+     * @return array<string, array{list<string>}>
+     */
+    public static function provideBadNumbersOfJobs(): array
+    {
+        return [
+            'none' => [['--jobs', '0']],
+            'one more than allowed' => [['--jobs', '33']],
+            'negative' => [['--jobs', '-1']],
+            'negative after an equals sign' => [['--jobs=-1']],
+            'a word' => [['--jobs', 'two']],
+            'a fraction' => [['--jobs', '2.5']],
+            'empty' => [['--jobs=']],
+            'more digits than an integer holds' => [['--jobs', str_repeat('9', 40)]],
+            // 2^64 + 4: must not come out as 4 through an overflow.
+            'an integer that overflows to an allowed number' => [['--jobs', '18446744073709551620']],
+        ];
+    }
+
+    /**
+     * The worker and the project do not exist either: the number is checked before both, so this test needs no git.
+     *
+     * @param list<string> $jobs
+     */
+    #[DataProvider('provideBadNumbersOfJobs')]
+    public function testABadNumberOfJobsIsABadCallBeforeAnythingElseIsLookedAt(array $jobs): void
+    {
+        $missing = $this->directory . '/nothing';
+
+        [$status, $output, $errors] = $this->runCommand(['run', 'HEAD', 'HEAD', ...$jobs, '--worker', $missing, '--project', $missing]);
+
+        self::assertSame(2, $status);
+        self::assertSame('', $output);
+        self::assertStringContainsString('Option --jobs needs a whole number from 1 to 32', $errors);
+    }
+
+    public function testTheSmallestAndTheLargestNumberOfJobsAreAccepted(): void
+    {
+        foreach (['1', '32'] as $jobs) {
+            [, , $errors] = $this->runCommand(['run', 'HEAD', 'HEAD', '--jobs', $jobs, '--worker', $this->directory . '/nothing.php']);
+
+            self::assertStringContainsString('--worker', $errors, 'the next check after the number of jobs');
+            self::assertStringNotContainsString('--jobs', $errors);
+        }
+    }
+
+    public function testOnlyRunKnowsTheJobsOption(): void
+    {
+        [$status, , $errors] = $this->runCommand(['diff', 'a', 'b', '--jobs', '2']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('Unknown option --jobs', $errors);
+    }
+
     public function testAddRefusesABadIdAndAMissingLocation(): void
     {
         foreach ([['add', '../x', 'loc-a'], ['add', 'two'], ['add']] as $arguments) {

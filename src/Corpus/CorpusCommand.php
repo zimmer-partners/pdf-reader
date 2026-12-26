@@ -24,11 +24,14 @@ use PdfReader\Poppler\ProcessRunner;
  *                                                the recorder uses no others and names any other field as an error)
  *   add ID LOCATION [--max-pages N] [--limits FILE]
  *                                                put a document into the manifest and fetch it
- *   run [BASE [HEAD]] [--accept KIND:ID ...] [--profile CLASS] [--bootstrap FILE]
+ *   run [BASE [HEAD]] [--accept KIND:ID ...] [--profile CLASS] [--bootstrap FILE] [--jobs N]
  *                                                compare two git states (default: latest tag against HEAD), each with its
  *                                                own standard reading, or with the profile of the project that
  *                                                CLASS::profile() returns (a bootstrap file of the state may register
- *                                                its autoloader); what the worker prints is shown for each state
+ *                                                its autoloader); what the worker prints is shown for each state;
+ *                                                --jobs N structures up to N documents at the same time (1 to 32,
+ *                                                default 4), each with a worker of its own; with --jobs 1 one worker
+ *                                                per state gets the whole store
  *   diff A B [--accept ...]                      compare two snapshots (names or directories)
  *   show ID [A B]                                the block differences of one document
  *   tables [A [B]] [--tables DIR]                measure the tables of a snapshot against the reference tables (default:
@@ -75,6 +78,9 @@ final class CorpusCommand
     private const DEFAULT_STORE = 'var/corpus';
     private const DEFAULT_MAX_PAGES = 60;
     private const LIMIT_OF_MAX_PAGES = 1000;
+    /** Eight bring little more and take every core of a developer machine. */
+    private const DEFAULT_JOBS = 4;
+    private const MAX_JOBS = 32;
     private const DEFAULT_TABLES = 'tests/Corpus/tables';
     private const DEFAULT_COLUMNS = 'tests/Corpus/columns.tsv';
     private const DEFAULT_PAGES = 'tests/Corpus/pages.tsv';
@@ -89,7 +95,7 @@ final class CorpusCommand
     private const OWN_OPTIONS = [
         'fetch' => ['limit', 'max-pages', 'limits'],
         'add' => ['max-pages', 'limits'],
-        'run' => ['accept', 'profile', 'bootstrap'],
+        'run' => ['accept', 'profile', 'bootstrap', 'jobs'],
         'columns' => ['columns'],
         'pages' => ['pages'],
         'frames' => ['frames'],
@@ -158,7 +164,7 @@ final class CorpusCommand
 
     private function usage(): int
     {
-        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--accept KIND:ID ...] [--profile CLASS] [--bootstrap FILE], diff A B, show ID [A B], tables [A [B]] [--tables DIR], columns [A] [--columns FILE], pages [A] [--pages FILE], frames [A] [--frames FILE], cells [A] [--cells FILE], losses [A] [--losses FILE], words [A [B]] [--document ID]. Options: --manifest, --store, --sources, --worker, --project, --corpus NAME.');
+        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--accept KIND:ID ...] [--profile CLASS] [--bootstrap FILE] [--jobs N], diff A B, show ID [A B], tables [A [B]] [--tables DIR], columns [A] [--columns FILE], pages [A] [--pages FILE], frames [A] [--frames FILE], cells [A] [--cells FILE], losses [A] [--losses FILE], words [A [B]] [--document ID]. Options: --manifest, --store, --sources, --worker, --project, --corpus NAME.');
 
         return 2;
     }
@@ -400,6 +406,7 @@ final class CorpusCommand
 
     private function compareStates(ArgumentList $arguments, CorpusStore $store): int
     {
+        $jobs = $this->numberOfJobs($arguments);
         $runner = new ProcessRunner();
         $sources = new SourceTree($runner, $arguments->option('project') ?? '.');
         $worker = $arguments->option('worker') ?? __DIR__ . '/../../bin/corpus-structure';
@@ -408,17 +415,37 @@ final class CorpusCommand
             throw new \InvalidArgumentException(sprintf('--worker "%s" is no file', $worker));
         }
 
-        $run = new CorpusRun($store, $sources, $worker, $arguments->option('profile'), $arguments->option('bootstrap'));
+        $run = new CorpusRun($store, $sources, $worker, $arguments->option('profile'), $arguments->option('bootstrap'), $jobs);
         $base = $arguments->words[0] ?? $sources->latestTag();
         $head = $arguments->words[1] ?? 'HEAD';
 
         $this->say(WordMeasureReport::noticeOfAMissingExtension(extension_loaded('intl')) ?? '');
         $this->say(sprintf("structuring the corpus with %s and %s ...\n", $base, $head));
-        $baseName = $run->snapshot($base, fn(string $messages) => $this->sayMessagesOfTheWorker($base, $messages));
-        $headName = $run->snapshot($head, fn(string $messages) => $this->sayMessagesOfTheWorker($head, $messages));
+        [$baseName, $headName] = $run->snapshots([$base, $head], $this->sayMessagesOfTheWorker(...));
         file_put_contents($store->root . '/last-run.txt', $baseName . "\n" . $headName . "\n");
 
         return $this->compareAndPrint($store->snapshotDirectory($baseName), $store->snapshotDirectory($headName), $arguments);
+    }
+
+    /**
+     * @throws \InvalidArgumentException when the value is no whole number in the allowed range
+     */
+    private function numberOfJobs(ArgumentList $arguments): int
+    {
+        $value = $arguments->option('jobs');
+
+        if ($value === null) {
+            return self::DEFAULT_JOBS;
+        }
+
+        // Not intOption(): every bad value, whatever is wrong with it, gets the one message that names the range.
+        $jobs = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => self::MAX_JOBS]]);
+
+        if ($jobs === false) {
+            throw new \InvalidArgumentException(sprintf('Option --jobs needs a whole number from 1 to %d', self::MAX_JOBS));
+        }
+
+        return $jobs;
     }
 
     private function sayMessagesOfTheWorker(string $ref, string $messages): void
