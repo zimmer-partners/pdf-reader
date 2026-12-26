@@ -12,6 +12,11 @@ namespace PdfReader\Layout;
  * A region may be no graphic but what a text stands on: a photograph with a panel, the tinted cells of a table. When
  * every shape of the region is such a background shape (a placed image, or a filled shape as good as a rectangle), the
  * region carries their boxes. One other shape among them, or a region of images only, and it carries none.
+ *
+ * The shapes of a region may hang together only through connectors, thin lines that bridge the gaps between them: the
+ * filled boxes of an organigram. The region is then marked and keeps its background boxes. The mark keeps the region from
+ * being taken for the background of its text (GraphicRegionFilter); the ruled grids do not ask it, because one of the
+ * rules of a table with tinted bands may bridge a gap too.
  */
 final readonly class VectorRegion
 {
@@ -19,6 +24,8 @@ final readonly class VectorRegion
      * @param list<array{top: float, left: float, bottom: float, right: float}> $backgroundBoxes the boxes of the shapes
      *        when all of them are background shapes, else empty; a raster-only region carries none (SvgDrawingReader never
      *        builds one with both)
+     * @param bool $isJoinedByConnectors whether at least one connector bridges a gap between shapes of the region that do
+     *        not lie close enough together to be one region without it
      */
     public function __construct(
         public int $pageIndex,
@@ -30,6 +37,7 @@ final readonly class VectorRegion
         public float $pageHeight,
         public bool $rasterOnly = false,
         public array $backgroundBoxes = [],
+        public bool $isJoinedByConnectors = false,
     ) {}
 
     public function width(): float

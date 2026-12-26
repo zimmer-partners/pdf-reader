@@ -224,6 +224,15 @@ final class PageTurnTest extends TestCase
         self::assertSame($expected, (new PageTurn($direction, 900.0, 1200.0))->turnRegion($region)->backgroundBoxes);
     }
 
+    #[DataProvider('provideDirections')]
+    public function testARegionJoinedByConnectorsStaysMarkedWhenItsPageIsTurned(TextDirection $direction): void
+    {
+        $joinedRegion = new VectorRegion(4, top: 200.0, left: 100.0, bottom: 500.0, right: 300.0, pathCount: 7, pageHeight: self::SHEET_HEIGHT, isJoinedByConnectors: true);
+
+        self::assertTrue(self::turn($direction)->turnRegion($joinedRegion)->isJoinedByConnectors);
+        self::assertFalse(self::turn($direction)->turnRegion(self::region())->isJoinedByConnectors);
+    }
+
     private static function turn(TextDirection $direction): PageTurn
     {
         return new PageTurn($direction, self::SHEET_WIDTH, self::SHEET_HEIGHT);

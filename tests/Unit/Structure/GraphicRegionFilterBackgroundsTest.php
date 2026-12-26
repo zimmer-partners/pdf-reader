@@ -33,6 +33,12 @@ final class GraphicRegionFilterBackgroundsTest extends TestCase
         self::assertFalse($this->standsUnderText([], $this->threeLinesInTheRegion()));
     }
 
+    public function testARegionJoinedByConnectorsNeverStandsUnderText(): void
+    {
+        self::assertTrue($this->standsUnderText([self::WHOLE_REGION], $this->threeLinesInTheRegion()));
+        self::assertFalse($this->standsUnderText([self::WHOLE_REGION], $this->threeLinesInTheRegion(), isJoinedByConnectors: true));
+    }
+
     public function testLabelsBesideTheBarsOfAChartDoNotStandOnThem(): void
     {
         $bars = array_map(
@@ -171,17 +177,17 @@ final class GraphicRegionFilterBackgroundsTest extends TestCase
      * @param list<array{top: float, left: float, bottom: float, right: float}> $backgroundBoxes
      * @param list<FlowItem>                                                    $items
      */
-    private function standsUnderText(array $backgroundBoxes, array $items): bool
+    private function standsUnderText(array $backgroundBoxes, array $items, bool $isJoinedByConnectors = false): bool
     {
-        return GraphicRegionFilter::standsUnderText($this->region($backgroundBoxes), $items, LayoutBuilder::BODY_SIZE);
+        return GraphicRegionFilter::standsUnderText($this->region($backgroundBoxes, $isJoinedByConnectors), $items, LayoutBuilder::BODY_SIZE);
     }
 
     /**
      * @param list<array{top: float, left: float, bottom: float, right: float}> $backgroundBoxes
      */
-    private function region(array $backgroundBoxes): VectorRegion
+    private function region(array $backgroundBoxes, bool $isJoinedByConnectors = false): VectorRegion
     {
-        return new VectorRegion(0, 400.0, 90.0, 700.0, 700.0, 4, LayoutBuilder::PAGE_HEIGHT, backgroundBoxes: $backgroundBoxes);
+        return new VectorRegion(0, 400.0, 90.0, 700.0, 700.0, 4, LayoutBuilder::PAGE_HEIGHT, backgroundBoxes: $backgroundBoxes, isJoinedByConnectors: $isJoinedByConnectors);
     }
 
     /**

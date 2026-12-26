@@ -13,6 +13,10 @@ namespace PdfReader\Layout;
  * rectangle (SvgDrawingReader decides). A joined box knows the background shapes it is made of as long as all of its
  * parts are some; one other shape among them, and it may be a drawing.
  *
+ * A finished group may be joined by a connector: some of its shapes lie too far apart to belong together by themselves,
+ * and only a connector that bridges the gap makes them one group. This is said of the group as a whole, so a copy or a
+ * part of a box does not carry it. The mark is for the reading of the text only; the ruled grids do not ask it.
+ *
  * @internal Helper of the vector graphics reader, not part of the public API.
  */
 final readonly class DrawingBox
@@ -29,6 +33,7 @@ final readonly class DrawingBox
         public bool $isStrokedOnly = false,
         public bool $isImage = false,
         public ?array $backgrounds = null,
+        public bool $isJoinedByConnector = false,
     ) {}
 
     /**
@@ -47,6 +52,14 @@ final readonly class DrawingBox
     public function asConnector(): self
     {
         return new self($this->left, $this->top, $this->right, $this->bottom, 0, $this->isStrokedOnly, $this->isImage);
+    }
+
+    /**
+     * The same box as a finished group that only a connector holds together. Asked last: every other copy drops the mark.
+     */
+    public function asJoinedByConnector(): self
+    {
+        return new self($this->left, $this->top, $this->right, $this->bottom, $this->pathCount, $this->isStrokedOnly, $this->isImage, $this->backgrounds, true);
     }
 
     public function width(): float

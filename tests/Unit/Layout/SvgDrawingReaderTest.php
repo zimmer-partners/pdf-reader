@@ -444,6 +444,101 @@ final class SvgDrawingReaderTest extends TestCase
         );
     }
 
+    public function testBoxesThatHangTogetherOnlyThroughAConnectorAreMarked(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->svg(
+            $this->fourBoxes(100, 100) . $this->strokedLine(184, 120, 284, 120) . $this->fourBoxes(284, 100),
+        ), 0);
+
+        self::assertCount(1, $regions);
+        self::assertTrue($regions[0]->isJoinedByConnectors);
+        self::assertSame([8], $this->backgroundCounts($regions));
+    }
+
+    public function testAConnectorBetweenBoxesThatLieCloseAnywayDoesNotMark(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->svg($this->fourBoxes(100, 100) . $this->strokedLine(120, 120, 164, 120)), 0);
+
+        self::assertCount(1, $regions);
+        self::assertFalse($regions[0]->isJoinedByConnectors);
+    }
+
+    public function testOneBridgingConnectorAmongOthersMarksTheGroup(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->svg(
+            $this->fourBoxes(100, 100) . $this->strokedLine(184, 120, 284, 120) . $this->fourBoxes(284, 100)
+            . $this->strokedLine(120, 120, 164, 120),
+        ), 0);
+
+        self::assertCount(1, $regions);
+        self::assertTrue($regions[0]->isJoinedByConnectors);
+    }
+
+    public function testAConnectorAcrossThreeShapesOfTwoGroupsBridges(): void
+    {
+        // The line starts on the left box of the upper pair, crosses the right one and ends on the other group.
+        $regions = (new SvgDrawingReader())->read($this->svg(
+            $this->fourBoxes(100, 100) . $this->strokedLine(138, 120, 284, 120) . $this->fourBoxes(284, 100),
+        ), 0);
+
+        self::assertCount(1, $regions);
+        self::assertTrue($regions[0]->isJoinedByConnectors);
+    }
+
+    public function testAConnectorThatTouchesOneShapeMarksNothing(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->svg($this->fourBoxes(100, 100) . $this->strokedLine(184, 120, 230, 120)), 0);
+
+        self::assertCount(1, $regions);
+        self::assertFalse($regions[0]->isJoinedByConnectors);
+    }
+
+    public function testAGroupWithoutAConnectorIsNotMarked(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->svg($this->fourBoxes(100, 100)), 0);
+
+        self::assertCount(1, $regions);
+        self::assertFalse($regions[0]->isJoinedByConnectors);
+    }
+
+    public function testABridgingConnectorMarksNoOtherGroupOfThePage(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->svg(
+            $this->fourBoxes(100, 100) . $this->strokedLine(184, 120, 284, 120) . $this->fourBoxes(284, 100)
+            . $this->fourBoxes(100, 400),
+        ), 0);
+
+        self::assertSame([true, false], array_column($regions, 'isJoinedByConnectors'));
+    }
+
+    public function testTheRulesOfATintedPageBridgeNothing(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->fixture('gr-26.0720.01-bvb-gb-page-18.svg'), 0);
+
+        self::assertSame([4], $this->backgroundCounts($regions));
+        self::assertFalse($regions[0]->isJoinedByConnectors);
+    }
+
+    public function testATableWithTintedBandsKeepsItsBoxesAndIsMarked(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->fixture('bs-budget-2027-page-17.svg'), 0);
+
+        self::assertSame([11], $this->backgroundCounts($regions));
+        self::assertTrue($regions[0]->isJoinedByConnectors);
+    }
+
+    /**
+     * A made-up page: seven filled boxes as a tree with six connectors.
+     */
+    public function testAnOrganigramOfFilledBoxesIsMarked(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->fixture('made-up-organigram-tree.svg'), 0);
+
+        self::assertSame([7], array_column($regions, 'pathCount'));
+        self::assertSame([7], $this->backgroundCounts($regions));
+        self::assertTrue($regions[0]->isJoinedByConnectors);
+    }
+
     public function testImagesAndFilledPanelsTogetherAreBackgrounds(): void
     {
         // A page of a magazine: a photograph of 200 x 150 pt under two panels, and a second one of 100 x 150 pt beside it.

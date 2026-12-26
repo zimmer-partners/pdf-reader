@@ -22,7 +22,9 @@ use PHPUnit\Framework\TestCase;
 /**
  * Real pages with their drawings through the layout reader and the standard profile (tests/fixtures/layout and
  * tests/fixtures/svg): the text on colour boxes and tints is text of the document and not of a graphic. The class also
- * holds real pages with ruled grids of narrow columns, which need the same path from the drawing to the document.
+ * holds real pages with ruled grids of narrow columns, which need the same path from the drawing to the document, and
+ * made-up pages of step 9E, for shapes of a page that no document of the corpora shows; each is said to be made up at
+ * its test.
  */
 final class BackgroundRegionsRealPagesTest extends TestCase
 {
@@ -145,6 +147,47 @@ final class BackgroundRegionsRealPagesTest extends TestCase
         self::assertSame([], $this->readTables($document));
         self::assertNotContains('20 –15', $paragraphs);
         self::assertStringNotContainsString('–10 41', implode("\n", $paragraphs));
+    }
+
+    /**
+     * A made-up page: seven filled boxes as a tree, joined by six connectors, between paragraphs.
+     */
+    public function testAnOrganigramOfFilledBoxesJoinedByConnectorsIsAGraphic(): void
+    {
+        $document = $this->read('made-up-organigram-tree', ['made-up-organigram-tree.svg']);
+        $text = $this->readText($document);
+
+        self::assertSame(1, $this->countGraphicHints($document));
+        self::assertStringNotContainsString('Leitung Dienststelle', $text);
+        self::assertStringNotContainsString('Fachbereich Hochbau', $text);
+        self::assertStringContainsString('Die Fachbereiche werden jährlich überprüft.', $text);
+    }
+
+    public function testTextOnATintedPageWithRuledTablesStaysRead(): void
+    {
+        $document = $this->read('gr-26.0720.01-bvb-gb-p18', ['gr-26.0720.01-bvb-gb-page-18.svg']);
+
+        self::assertSame(0, $this->countGraphicHints($document));
+        self::assertStringContainsString('Die Buchführung und Rechnungslegung erfolgt in Schweizer Franken (CHF).', $this->readText($document));
+    }
+
+    public function testATableWithTintedBandsAndABridgingRuleStaysATable(): void
+    {
+        $document = $this->read('bs-budget-2027-p17', ['bs-budget-2027-page-17.svg']);
+
+        self::assertSame(0, $this->countGraphicHints($document));
+        self::assertSame(
+            [[
+                ['in Mio. Franken', '2025', '2026', '2027', 'Abweichungen', ''],
+                ['', 'Rechnung', 'Budget', 'Budget', 'B27/B26', ''],
+                ['Betriebsaufwand', '-5’190.4', '-5’719.2', '-6’057.1', '-337.9', '-5.9%'],
+                ['Betriebsertrag', '4’841.9', '5’438.7', '5’799.9', '361.2', '6.6%'],
+                ['Betriebsergebnis', '-348.5', '-280.5', '-257.2', '23.2', '8.3%'],
+                ['Finanzergebnis', '360.4', '281.1', '300.4', '19.3', '6.9%'],
+                ['Gesamtergebnis', '11.9', '0.6', '43.2', '42.5', '>100.0%'],
+            ]],
+            $this->readTables($document),
+        );
     }
 
     /**

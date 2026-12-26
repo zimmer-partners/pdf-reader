@@ -90,6 +90,7 @@ final readonly class PageTurn
             pageHeight: $this->turnedHeightOfDrawing($region->pageHeight),
             rasterOnly: $region->rasterOnly,
             backgroundBoxes: array_map($this->turnBackgroundBox(...), $region->backgroundBoxes),
+            isJoinedByConnectors: $region->isJoinedByConnectors,
         );
     }
 

@@ -28,7 +28,9 @@ use PdfReader\Layout\VectorRegion;
  * A region is what the text stands on, not a graphic, when it consists of nothing but background shapes (a photograph with
  * a panel, the tinted cells of a table) and at least 90 % of the characters inside it stand on them. The labels of a bar
  * chart made of rectangles stand beside the bars. Headings and tables made of the lines of the region count as its text, so
- * the stage that asks later finds the same text as the one that asked first.
+ * the stage that asks later finds the same text as the one that asked first. Shapes that hang together only through
+ * connectors are never such a background: they are the boxes of an organigram, and their text is its labels. Only this
+ * check asks for that mark; the ruled grids (GridGeometry) do not, since a rule may bridge two tinted bands of a table.
  *
  * Not decided here: the decoration of a table (the tables that TableDetector finds later cover the region); that check
  * stays in VectorFigureStage.
@@ -147,13 +149,13 @@ final class GraphicRegionFilter
 
     /**
      * Whether the region is nothing but the background of the text inside it. A region without text is not: it stays a
-     * graphic without text and keeps its hint.
+     * graphic without text and keeps its hint. Nor is one that only connectors hold together.
      *
      * @param list<FlowItem> $items
      */
     public static function standsUnderText(VectorRegion $region, array $items, float $bodyFontSize): bool
     {
-        if ($region->backgroundBoxes === []) {
+        if ($region->backgroundBoxes === [] || $region->isJoinedByConnectors) {
             return false;
         }
 

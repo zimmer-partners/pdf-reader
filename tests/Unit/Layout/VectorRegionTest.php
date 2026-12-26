@@ -52,4 +52,9 @@ final class VectorRegionTest extends TestCase
     {
         self::assertSame([], (new VectorRegion(0, 100.0, 100.0, 300.0, 500.0, 4, 1262.0))->backgroundBoxes);
     }
+
+    public function testIsNotJoinedByConnectorsUnlessItIsSaid(): void
+    {
+        self::assertFalse((new VectorRegion(0, 100.0, 100.0, 300.0, 500.0, 4, 1262.0))->isJoinedByConnectors);
+    }
 }

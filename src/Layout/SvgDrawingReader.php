@@ -38,6 +38,11 @@ use PdfReader\Exception\TextExtractionFailedException;
  * shapes carries their boxes, as far as they can be seen; a connector between them does not end this. A graphic of
  * nothing but images is told by its own mark and carries none.
  *
+ * A connector bridges when the shapes it touches did not all belong to one group before the connectors were applied. A
+ * graphic with at least one bridging connector is marked as joined by connectors (the filled boxes of an organigram) and
+ * keeps its background boxes. The mark is for the reading of the text only: a rule of a table with tinted bands may
+ * bridge too, so the ruled grids do not ask it.
+ *
  * The work stays bounded on pathological input: no network and no external DTD (LIBXML_NONET, no LIBXML_DTDLOAD); an
  * SVG with a DOCTYPE or entity references is refused, because pdftocairo writes none and own entity definitions would
  * allow expansion attacks; libxml refuses nesting deeper than 256 elements; path data over 1 MB (by default) is
@@ -123,6 +128,7 @@ final class SvgDrawingReader
             $pageHeight * self::PIXELS_PER_POINT,
             $group->isImage,
             $this->backgroundBoxesOf($group),
+            $group->isJoinedByConnector,
         ), $graphics);
     }
 
@@ -833,8 +839,8 @@ final class SvgDrawingReader
     /**
      * Joins shapes that overlap or lie close together, also through others (a chain of shapes is one group), and the
      * shapes a connector touches. A connector that touches fewer than two shapes is ignored; no connector widens the
-     * box of a group. The shapes are sorted by their left edge, so each is only compared with the shapes that start
-     * before its right edge.
+     * box of a group. A group that took in a connector between shapes of different groups is marked as joined by it. The
+     * shapes are sorted by their left edge, so each is only compared with the shapes that start before its right edge.
      *
      * @param list<DrawingBox> $shapes
      * @param list<DrawingBox> $connectors
@@ -863,6 +869,9 @@ final class SvgDrawingReader
             }
         }
 
+        $groupByNearness = array_map($find, array_keys($shapes));
+        $bridgedShapes = [];
+
         foreach ($connectors as $connector) {
             $touched = [];
             foreach ($shapes as $index => $shape) {
@@ -875,6 +884,12 @@ final class SvgDrawingReader
             }
 
             if (count($touched) >= 2) {
+                $touchedGroups = array_unique(array_map(static fn(int $index): int => $groupByNearness[$index], $touched));
+
+                if (count($touchedGroups) > 1) {
+                    $bridgedShapes[] = $touched[0];
+                }
+
                 foreach ($touched as $index) {
                     $groupOf[$find($index)] = $find($touched[0]);
                 }
@@ -885,6 +900,11 @@ final class SvgDrawingReader
         foreach ($shapes as $index => $shape) {
             $root = $find($index);
             $groups[$root] = isset($groups[$root]) ? $groups[$root]->joinedWith($shape) : $shape;
+        }
+
+        // Last, because joining two boxes gives one without the mark.
+        foreach (array_unique(array_map($find, $bridgedShapes)) as $root) {
+            $groups[$root] = $groups[$root]->asJoinedByConnector();
         }
 
         return array_values($groups);

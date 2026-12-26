@@ -28,6 +28,15 @@ final class GridGeometryTest extends TestCase
         self::assertFalse($this->holdsAGraphic([$this->buildRegion(backgroundBoxes: [self::HEAD_BAND])]));
     }
 
+    /**
+     * One rule of a table with tinted bands may bridge the gap between two of them, so the bands of the table hang together
+     * through it (272 regions of bs-budget-2027). They stay backgrounds, and the table keeps its grid.
+     */
+    public function testBackgroundsJoinedByARuleOfTheTableAreNoGraphicInTheGrid(): void
+    {
+        self::assertFalse($this->holdsAGraphic([$this->buildRegion(backgroundBoxes: [self::HEAD_BAND], isJoinedByConnectors: true)]));
+    }
+
     public function testARasterImageInsideTheGridStaysAGraphicInIt(): void
     {
         self::assertTrue($this->holdsAGraphic([$this->buildRegion(rasterOnly: true)]));
@@ -49,7 +58,7 @@ final class GridGeometryTest extends TestCase
     /**
      * @param list<array{top: float, left: float, bottom: float, right: float}> $backgroundBoxes
      */
-    private function buildRegion(bool $rasterOnly = false, array $backgroundBoxes = []): VectorRegion
+    private function buildRegion(bool $rasterOnly = false, array $backgroundBoxes = [], bool $isJoinedByConnectors = false): VectorRegion
     {
         return new VectorRegion(
             pageIndex: 0,
@@ -61,6 +70,7 @@ final class GridGeometryTest extends TestCase
             pageHeight: 1262.0,
             rasterOnly: $rasterOnly,
             backgroundBoxes: $backgroundBoxes,
+            isJoinedByConnectors: $isJoinedByConnectors,
         );
     }
 }
