@@ -6,6 +6,7 @@ namespace PdfReader\Tests\Integration\Corpus;
 
 use PdfReader\Corpus\CorpusCommand;
 use PdfReader\Corpus\CorpusStore;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -87,29 +88,57 @@ final class CorpusCommandRunTest extends TestCase
     }
 
     /**
-     * Every worker waits until four of them have started, so the run can only end well with four at the same time.
+     * @return array<string, array{list<string>, int}>
      */
-    public function testRunsFourProcessesAtOnceByDefault(): void
+    public static function provideNumbersOfProcesses(): array
     {
-        $this->writeLayouts(['one', 'two', 'three', 'four']);
-        mkdir($this->root . '/started');
-        $this->writeWorker(sprintf(<<<'PHP'
-            $started = %s;
-            touch($started . '/' . getmypid());
-            $giveUpAt = microtime(true) + 5;
-            while (count(glob($started . '/*')) < 4) {
-                if (microtime(true) > $giveUpAt) {
-                    fwrite(STDERR, 'fewer than four workers at once');
-                    exit(1);
-                }
-                usleep(5000);
-            }
-            PHP, var_export($this->root . '/started', true)));
+        return [
+            'the default' => [[], 4],
+            'two' => [['--jobs', '2'], 2],
+        ];
+    }
 
-        [$status, $output] = $this->command(['run', 'HEAD', 'HEAD', '--store', $this->root, '--project', __DIR__ . '/../../..', '--worker', $this->root . '/worker.php']);
+    /**
+     * Every worker notes its start and its end in one file. The first ones go on only when the expected number has
+     * started, so a busy machine makes the test slower but does not make it fail; the pause leaves time to one too many.
+     *
+     * @param list<string> $jobs
+     */
+    #[DataProvider('provideNumbersOfProcesses')]
+    public function testRunsNoMoreProcessesThanAllowedAndAsManyAsAllowed(array $jobs, int $expectedProcesses): void
+    {
+        $this->writeLayouts(['one', 'two', 'three', 'four', 'five', 'six']);
+        $log = $this->root . '/changes.log';
+        $this->writeWorker(sprintf(<<<'PHP'
+            $log = %s;
+            file_put_contents($log, '+', FILE_APPEND);
+            for ($attempt = 0; $attempt < 1000 && substr_count(file_get_contents($log), '+') < %d; $attempt++) {
+                usleep(10_000);
+            }
+            usleep(150_000);
+            file_put_contents($log, '-', FILE_APPEND);
+            PHP, var_export($log, true), $expectedProcesses));
+
+        [$status, $output] = $this->command(['run', 'HEAD', 'HEAD', ...$jobs, '--store', $this->root, '--project', __DIR__ . '/../../..', '--worker', $this->root . '/worker.php']);
 
         self::assertSame(0, $status, $output);
-        self::assertStringContainsString('unchanged: 4 documents', $output);
+        self::assertSame($expectedProcesses, self::largestNumberOfProcessesAtOnce((string) file_get_contents($log)));
+    }
+
+    /**
+     * @param string $changes "+" for every start and "-" for every end, in the order in which they happened
+     */
+    private static function largestNumberOfProcessesAtOnce(string $changes): int
+    {
+        $running = 0;
+        $largest = 0;
+
+        foreach (str_split($changes) as $change) {
+            $running += $change === '+' ? 1 : -1;
+            $largest = max($largest, $running);
+        }
+
+        return $largest;
     }
 
     /**
