@@ -15,7 +15,6 @@ use PdfReader\Poppler\ProcessRunner;
  */
 final class SourceTree
 {
-    private const DIRECTORY_PREFIX = 'pdfreader-corpus-';
     private const GIT_TIMEOUT_SECONDS = 60;
 
     public function __construct(
@@ -61,9 +60,8 @@ final class SourceTree
      */
     public function unpack(string $ref, array $furtherPaths = []): string
     {
-        $directory = self::temporaryDirectory() . '/' . self::DIRECTORY_PREFIX . bin2hex(random_bytes(6));
+        $directory = TemporaryDirectory::create();
         $archive = $directory . '.tar';
-        mkdir($directory, 0700);
 
         try {
             $this->git(['archive', '--format=tar', '--output=' . $archive, $ref, 'src', ...$furtherPaths]);
@@ -83,26 +81,7 @@ final class SourceTree
      */
     public function remove(string $directory): void
     {
-        if (!is_dir($directory)) {
-            return;
-        }
-
-        if (realpath(dirname($directory)) !== self::temporaryDirectory() || !str_starts_with(basename($directory), self::DIRECTORY_PREFIX)) {
-            throw new \LogicException('Only directories made by unpack() are removed');
-        }
-
-        $items = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST);
-
-        foreach ($items as $item) {
-            $item->isDir() && !$item->isLink() ? rmdir($item->getPathname()) : unlink($item->getPathname());
-        }
-
-        rmdir($directory);
-    }
-
-    private static function temporaryDirectory(): string
-    {
-        return realpath(sys_get_temp_dir()) ?: sys_get_temp_dir();
+        TemporaryDirectory::remove($directory);
     }
 
     /**
