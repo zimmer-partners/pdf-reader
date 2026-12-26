@@ -80,7 +80,7 @@ F1 bis F3 sind das Fundament (Bericht §6.1), 1 bis 21 die Einzelverbesserungen 
 | 19 | Zwei Spalten mit Einzügen an der weissen Gasse trennen; Fussnoten pro Spalte | 13 | – | offen |
 | 20 | Fussnotenzeichen «(¹)» und «1)», erkannt über die Entsprechung von Zeichen und Note | 15 | – | offen |
 | 21 | Fett und kursiv im Fliesstext (in Tabellenzellen seit 4.0.0) | 19 | 4.0.0 | läuft |
-| 22 | Kopfzeilen von Tabellen an getönter Fläche und fetter erster Zeile erkennen statt an der Schriftgrösse (nicht aus der Prüfung; vom Eigentümer am 2026-12-23 eingeplant) | 21 | – | offen |
+| 22 | Kopfzeilen von Tabellen an getönter Fläche und fetter erster Zeile erkennen statt an der Schriftgrösse (nicht aus der Prüfung; vom Eigentümer am 2026-12-23 eingeplant). Am 2026-12-26 erweitert: Linien oder rechteckige Flächen verschiedener Hintergrundfarbe entscheiden, dass etwas eine Tabelle ist; der Inhalt nur, wie eine Zelle gelesen wird | 21 | – | offen |
 
 ## Zählung
 

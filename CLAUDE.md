@@ -38,7 +38,7 @@ Read them when the task needs them; before a stage or a reader is changed, searc
 
 - **Purpose:** public documents of many kinds turned into readable text. German, French, Italian and English must read well; other languages in Latin script as far as measuring the document itself allows; other scripts are out of scope. No new words of a language in the code outside `Conventions` and `Labels` (the old places: report, section 10)
 - **Heuristics are stages** (`StructureStage`), and a **profile** is an ordered list of them. The order matters; a stage declares it (`OrderedStage`: `runsAfter()`, `runsBefore()`), and `StandardProfileOrderTest` proves it for the standard profile
-- **The kind of a column or a table does not depend on its measures** (decided 2026-12-26): if on anything, on what its cells hold. The places where a width still decides are an open point (`docs/open-points.md`, "Not assigned")
+- **The kind of a column or a table does not depend on its measures** (decided 2026-12-26): if on anything, on what its cells hold. For drawn tables: lines, or rectangular areas of different background colours, decide that something is a table; what the cells hold decides only how a cell is read. Part 21 builds it (`docs/open-points.md`, part 21); the heuristics that find tables by content where nothing is drawn stay
 - **No page kind chooses the stages.** Whether a measured page kind may do so is decided at part 20; nothing before may depend on it
 - **Output is a renderer:** JSON (raw data with a schema version), HTML, GitHub Flavored Markdown, plain text
 - **Blocks:** eight fixed `BlockKind`s and `Custom` with a name of its own; any block may carry `meta`. Text is plain text plus `spans` (links, footnotes, page references, emphasis in table cells)
