@@ -1,5 +1,7 @@
 # Handover: step 9G, the corpus tool runs its work in parallel (2026-12-26)
 
+> Done on 2026-12-26 as step `9Ga`: `2026-12-26-part-9ga-parallel-corpus-run.md`. What it left out stands as `9Gb` and `9Gc` in `docs/open-points.md`, "Corpus tool".
+
 Wish of the owner (2026-12-26): `bin/corpus run` shall use several processes, so that a comparison takes less time. It comes before the comparisons and the release of 4.6.0; the session recommended the same. No design and no code exist yet.
 
 ## Why before the release

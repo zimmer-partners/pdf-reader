@@ -18,7 +18,7 @@ Arbeitseinheiten ab Teil 9 heissen `<Teil><Schritt><Unterschritt>.<weitere Zergl
 | 6 | Schema 2.0 | – | 5 | 4.0.0 | fertig |
 | 7 | Kleine und dünn besetzte Tabellen | – | 6 | 4.4.1 | fertig |
 | 8 | Allgemeiner Korpus und Verlustprüfung | F1, 3 | – | 4.5.0 | fertig |
-| 9 | Nichts geht verloren | 1, 2 | 8 | 4.6.0 (steht aus) | auf `develop` bis `9E`; `9G` (Korpuswerkzeug parallel) vor dem Release; `9F` nach dem Release, vor Teil 21 |
+| 9 | Nichts geht verloren | 1, 2 | 8 | 4.6.0 (steht aus) | auf `develop` bis `9E`, dazu `9Ga` (Korpuswerkzeug parallel); nach dem Release `9Gc`, dann `9F`, vor Teil 21; über `9Gb` entscheidet der Eigentümer |
 | 21 | Gezeichnete Tabellen und ihre Kopfzeilen | 22 | 9 | – | offen |
 | 10 | Zeichen | 5 | 8 | – | offen |
 | 11 | Messwerte pro Seite, Abschnitt und Dokument | F2, 14 | 8 | – | offen |
