@@ -276,6 +276,7 @@ Collected for the major 5.0.0 (breaking changes):
 
 Corpus tool (care of the corpus tool):
 
+- `9G`, before release 4.6.0 (decided by the owner on 2026-12-26; if it proves larger than one small step, the release goes first): `bin/corpus run` makes its two snapshots one after the other, each with one worker for all documents; it shall use several processes. What was seen, what to settle and the proof: `2026-12-26-part-9g-parallel-corpus-handover.md`.
 - The frame and column measures of the corpus worker read without word boxes and turns (`readFragments()`), so they describe the sheet, not the turned page; `.frames.json` and `.columns.json` of a turned page mix two pages (no reference holds a sideways page). (source: `2026-12-23-part-9bb-sideways-pages.md`)
 - The corpus worker answers missing drawn rules with a string where `PdfConverter` answers a `RulesShortfall`; an answer that is no array to the second call leaves refined regions without rules (as before `9Bb`). (source: `2026-12-23-part-9bb-sideways-pages.md`)
 - `bin/corpus diff` does not count a change of list levels only, of header flags or of the column of a label. (source: part 4 and step 5c-5 in `docs/history.md`)
