@@ -14,8 +14,9 @@ namespace PdfReader\Layout;
  * region carries their boxes. One other shape among them, or a raster-only region, and it carries none. A region is
  * raster-only when it holds nothing but images, or a large image with small filled marks (SvgDrawingReader).
  *
- * The shapes of a region may hang together only through connectors, thin lines that bridge the gaps between them: the
- * filled boxes of an organigram. The region is then marked and keeps its background boxes. The mark keeps the region from
+ * Some shapes of a region may belong to it only through a connector, a thin line that bridges the gap to the others: the
+ * filled boxes of an organigram. One such connector is enough to mark the region; it keeps the background boxes it has (a
+ * raster-only region has none). The mark keeps the region from
  * being taken for the background of its text (GraphicRegionFilter); the ruled grids do not ask it, because one of the
  * rules of a table with tinted bands may bridge a gap too.
  */
