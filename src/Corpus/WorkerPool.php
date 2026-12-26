@@ -18,6 +18,7 @@ namespace PdfReader\Corpus;
  */
 final class WorkerPool
 {
+    private const STANDARD_INPUT = 0;
     private const STANDARD_OUTPUT = 1;
     private const STANDARD_ERROR = 2;
     private const CHUNK_BYTES = 65536;
@@ -85,13 +86,17 @@ final class WorkerPool
      */
     private function startWorker(int $position, WorkerCall $call): void
     {
-        $descriptors = [0 => ['file', '/dev/null', 'r'], self::STANDARD_OUTPUT => ['pipe', 'w'], self::STANDARD_ERROR => ['pipe', 'w']];
+        $descriptors = [self::STANDARD_INPUT => ['pipe', 'r'], self::STANDARD_OUTPUT => ['pipe', 'w'], self::STANDARD_ERROR => ['pipe', 'w']];
         error_clear_last();
         $process = @proc_open($call->command, $descriptors, $pipes);
 
         if (!is_resource($process)) {
             throw new \RuntimeException(sprintf('%s: cannot start %s: %s', $call->label, $call->command[0], self::causeOfLastError()));
         }
+
+        // Closed at once, a worker that reads its input finds the end of it. PHP may not open /dev/null under open_basedir.
+        fclose($pipes[self::STANDARD_INPUT]);
+        unset($pipes[self::STANDARD_INPUT]);
 
         foreach ($pipes as $pipe) {
             stream_set_blocking($pipe, false);

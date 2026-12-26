@@ -220,6 +220,38 @@ final class WorkerPoolTest extends TestCase
         self::assertSame([str_repeat('x', 1000)], $outputs);
     }
 
+    public function testACallThatReadsItsInputFindsTheEndOfItAtOnce(): void
+    {
+        $outputs = (new WorkerPool(1))->run([
+            $this->call('reading document', 'echo strlen(stream_get_contents(STDIN)), " bytes read";', timeoutSeconds: 5),
+        ]);
+
+        self::assertSame(['0 bytes read'], $outputs);
+    }
+
+    /**
+     * The limit of a running process can only be narrowed, so the pool runs in a process of its own.
+     */
+    public function testStartsCallsWherePhpMayOpenOnlySomeDirectories(): void
+    {
+        $sources = dirname(__DIR__, 3) . '/src/Corpus';
+        $worker = $this->call('document', 'echo "started";');
+        $script = $this->root . '/pool.php';
+        file_put_contents($script, sprintf(
+            '<?php require %s; require %s; echo (new %s(1))->run([new %s("document", %s, 30, 1000)])[0];',
+            var_export($sources . '/WorkerCall.php', true),
+            var_export($sources . '/WorkerPool.php', true),
+            WorkerPool::class,
+            WorkerCall::class,
+            var_export($worker->command, true),
+        ));
+        $command = [PHP_BINARY, '-n', '-d', 'display_errors=1', '-d', 'open_basedir=' . $this->root . PATH_SEPARATOR . $sources, '-f', $script];
+
+        exec(implode(' ', array_map(escapeshellarg(...), $command)) . ' 2>&1', $lines, $status);
+
+        self::assertSame([0, 'started'], [$status, implode("\n", $lines)]);
+    }
+
     public function testNoCallsGiveNoOutputs(): void
     {
         self::assertSame([], (new WorkerPool(4))->run([]));
