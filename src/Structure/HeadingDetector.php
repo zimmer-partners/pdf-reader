@@ -40,9 +40,10 @@ use PdfReader\Profile\Conventions;
  * Lines inside a vector graphic (GraphicRegionFilter::holdsLine()) are left alone: the labels of an organigram are no
  * headings and do not count for the body style; VectorFigureStage removes them later. Only regions that pass the checks
  * on the lines alone count (GraphicRegionFilter): a region with running text or with rows of values, or one of nothing
- * but background shapes that its text stands on, does not. Known limit: a region that VectorFigureStage refuses later as
- * the decoration of a table is not known yet here (the tables come after this stage); it is rare because pale fills are
- * no longer drawn.
+ * but background shapes that its text stands on, does not. A region is judged once, in the standard profile by this
+ * stage: the draft it returns carries the answer for the later stages, also when it finds no heading. Known limit: a
+ * region that VectorFigureStage refuses later as the decoration of a table is not known yet here (the tables come after
+ * this stage); it is rare because pale fills are no longer drawn.
  */
 final class HeadingDetector implements OrderedStage
 {
@@ -93,9 +94,12 @@ final class HeadingDetector implements OrderedStage
 
     public function apply(StructureDraft $draft): StructureDraft
     {
+        $draft = GraphicRegionFilter::judgeRegionsUnlessAlreadyJudged($draft, $this->amountText);
+        \assert($draft->regionsJudgedAsGraphics !== null);
+
         $bodyFontSize = GraphicRegionFilter::bodyFontSize($draft->items);
         $regionsByPage = [];
-        foreach (GraphicRegionFilter::withoutRegionsOfText($draft, $this->amountText) as $region) {
+        foreach ($draft->regionsJudgedAsGraphics as $region) {
             $regionsByPage[$region->pageIndex][] = $region;
         }
 

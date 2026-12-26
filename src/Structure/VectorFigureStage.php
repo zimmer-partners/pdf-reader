@@ -27,6 +27,11 @@ use PdfReader\Profile\Conventions;
  * one that overlaps it) is part of it and gets no hint of its own. Hints that end up next to each other on the same page
  * become one hint with their count. Footnotes at the end of the flow are no place for a hint.
  *
+ * Whether a region is refused for its text is judged once, by the first stage that asks GraphicRegionFilter: in the
+ * standard profile that is HeadingDetector, and this stage takes the answer from the draft although the lines may have
+ * become tables since. In a profile without HeadingDetector it judges the regions itself. The checks on the tables (the
+ * decoration of a table, a table of values) are its own and see the tables as they are now.
+ *
  * A region without any text gets no hint here: a hint in the line flow would split a paragraph that goes on over a page
  * break or beside the graphic. The stage hands these regions on in StructureDraft::$graphicsWithoutText, and
  * FigureHintInserter puts their hint after ParagraphBuilder. The page height of a region needs no check against the
@@ -74,6 +79,9 @@ final class VectorFigureStage implements OrderedStage
             return $draft;
         }
 
+        $draft = GraphicRegionFilter::judgeRegionsUnlessAlreadyJudged($draft, $this->amountText);
+        \assert($draft->regionsJudgedAsGraphics !== null);
+
         $items = $draft->items;
         $positionsByPage = PositionsByPage::of($items);
         $bodyFontSize = GraphicRegionFilter::bodyFontSize($items);
@@ -89,7 +97,7 @@ final class VectorFigureStage implements OrderedStage
         /** @var list<VectorRegion> $acceptedGraphics every region that is a graphic, the parts of another one too */
         $acceptedGraphics = [];
 
-        foreach ($this->largestFirst(GraphicRegionFilter::withoutRegionsOfText($draft, $this->amountText)) as $region) {
+        foreach ($this->largestFirst($draft->regionsJudgedAsGraphics) as $region) {
             $positionsOnPage = $positionsByPage->onPage($region->pageIndex);
 
             if ($this->isDecorationOfATable($region, $items, $positionsOnPage) || $this->holdsATableOfValues($region, $items, $positionsOnPage, $bodyFontSize)) {
@@ -228,8 +236,10 @@ final class VectorFigureStage implements OrderedStage
     }
 
     /**
-     * The rows of a table of amounts are data and never leave the text for a hint. GraphicRegionFilter sees only lines,
-     * so it misses the rows that the tables have taken.
+     * The rows of a table of amounts are data and never leave the text for a hint. The cells show more tables than the
+     * lines that GraphicRegionFilter judges: there the amounts must end the line and stand in two columns of 3 lines each,
+     * here one long column beside a short one is enough. In a profile whose first asking stage runs after the tables were
+     * made, the filter does not see the rows that they have taken at all.
      *
      * @param list<FlowItem> $items
      * @param list<int>      $positionsOnPage

@@ -7,15 +7,20 @@ namespace PdfReader\Tests\Unit\Structure;
 use PdfReader\Completeness\RemovalReason;
 use PdfReader\Completeness\RemovedText;
 use PdfReader\Layout\LayoutPage;
+use PdfReader\Layout\OutlineEntry;
 use PdfReader\Layout\PageNumbers;
 use PdfReader\Layout\PageNumberingScheme;
+use PdfReader\Layout\PageSize;
+use PdfReader\Layout\PdfImage;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\Region;
 use PdfReader\Layout\RegionKind;
 use PdfReader\Layout\PageTurn;
 use PdfReader\Layout\RotatedWord;
 use PdfReader\Layout\TextDirection;
+use PdfReader\Layout\TextFrames;
 use PdfReader\Layout\VectorRegion;
+use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Tests\Support\LayoutBuilder;
 use PHPUnit\Framework\TestCase;
@@ -155,6 +160,39 @@ final class StructureDraftTest extends TestCase
         self::assertEquals($draft->withTitle('T'), $changed->withAcceptedGraphics([]));
     }
 
+    public function testNobodyHasJudgedTheRegionsOfAFreshDraft(): void
+    {
+        $region = new VectorRegion(0, 100.0, 100.0, 300.0, 400.0, 12, 800.0);
+        $layout = new PdfLayout([new LayoutPage(800.0, [], 600.0)], vectorRegions: [$region]);
+
+        self::assertNull(StructureDraft::fromLayout($layout)->regionsJudgedAsGraphics);
+    }
+
+    public function testTheJudgedRegionsSurviveEveryChange(): void
+    {
+        $region = new VectorRegion(0, 100.0, 100.0, 300.0, 400.0, 12, 800.0);
+        $draft = StructureDraft::fromLayout(new PdfLayout([new LayoutPage(800.0, [], 600.0)]));
+
+        self::assertSame([$region], $this->changeEverythingButTheJudgedRegions($draft->withRegionsJudgedAsGraphics([$region]))->regionsJudgedAsGraphics);
+        self::assertSame([], $this->changeEverythingButTheJudgedRegions($draft->withRegionsJudgedAsGraphics([]))->regionsJudgedAsGraphics, 'an empty list is an answer');
+        self::assertNull($this->changeEverythingButTheJudgedRegions($draft)->regionsJudgedAsGraphics, 'no change is an answer');
+    }
+
+    public function testStoringTheJudgedRegionsChangesNothingElse(): void
+    {
+        $draft = $this->draftWithEveryValueSet();
+        $values = get_object_vars($draft);
+
+        foreach (get_object_vars(new StructureDraft([], [])) as $name => $default) {
+            self::assertNotSame($default, $values[$name], $name . ' needs a value of its own, else its loss is not seen');
+        }
+
+        $judged = [new VectorRegion(0, 700.0, 100.0, 780.0, 400.0, 12, 800.0)];
+
+        self::assertSame(['regionsJudgedAsGraphics' => $judged] + $values, ['regionsJudgedAsGraphics' => $judged] + get_object_vars($draft->withRegionsJudgedAsGraphics($judged)));
+        self::assertSame($judged, $draft->withRegionsJudgedAsGraphics($judged)->regionsJudgedAsGraphics);
+    }
+
     public function testTakesTheRemovedTextsOfTheLayout(): void
     {
         $removed = [new RemovedText(1, 'gedreht', RemovalReason::Rotated)];
@@ -177,5 +215,52 @@ final class StructureDraftTest extends TestCase
             ->withGraphicsWithoutText([]);
 
         self::assertSame([$first, $second], $draft->removedTexts);
+    }
+
+    private function draftWithEveryValueSet(): StructureDraft
+    {
+        $item = static fn(string $text): FlowItem => FlowItem::ofLine(LayoutBuilder::line($text, 300.0), 0, 800.0);
+        $region = static fn(float $top): VectorRegion => new VectorRegion(0, $top, 100.0, $top + 80.0, 400.0, 12, 800.0);
+
+        return new StructureDraft(
+            items: [$item('Text')],
+            outline: [new OutlineEntry('Einleitung', 1, 1)],
+            title: 'T',
+            pageCount: 3,
+            images: [new PdfImage(1, 50, 50, 150, 150, 1)],
+            pageSizes: [new PageSize(8.27, 11.69)],
+            vectorRegions: [$region(400.0)],
+            graphicsWithoutText: [$region(500.0)],
+            pageNumberingScheme: new PageNumberingScheme([], []),
+            textFrames: TextFrames::ofPages([null]),
+            columnRegions: [[new Region(100.0, 200.0, [['left' => 10.0, 'right' => 90.0]], RegionKind::TextCells, 0, 3)]],
+            linesOfTextCellTables: [$item('Zelle')],
+            linesOfExplainingLists: [$item('Erklärung')],
+            linesOfFootnotes: [$item('Fussnote')],
+            removedTexts: [new RemovedText(1, 'gedreht', RemovalReason::Rotated)],
+            emptiedPageIndexes: [2],
+            rotatedWords: [0 => [new RotatedWord('Kapitel', 40.0, 270.0, 52.0, 310.0, TextDirection::QuarterTurnLeft, 0, null)]],
+            acceptedGraphics: [$region(600.0)],
+            regionsJudgedAsGraphics: [],
+        );
+    }
+
+    /**
+     * The draft through every other with…() method, each with a value of its own.
+     */
+    private function changeEverythingButTheJudgedRegions(StructureDraft $draft): StructureDraft
+    {
+        $item = static fn(string $text): FlowItem => FlowItem::ofLine(LayoutBuilder::line($text, 300.0), 0, 800.0);
+        $graphic = static fn(float $top): VectorRegion => new VectorRegion(0, $top, 100.0, $top + 100.0, 400.0, 12, 800.0);
+
+        return $draft->withItems([$item('Text')])
+            ->withTitle('T')
+            ->withLinesOfTextCellTables([$item('Zelle')])
+            ->withLinesOfExplainingLists([$item('Erklärung')])
+            ->withLinesOfFootnotes([$item('Fussnote')])
+            ->withGraphicsWithoutText([$graphic(400.0)])
+            ->withAddedRemovedTexts([new RemovedText(1, 'gedreht', RemovalReason::Rotated)])
+            ->withRotatedWords([0 => [new RotatedWord('Kapitel', 40.0, 270.0, 52.0, 310.0, TextDirection::QuarterTurnLeft, 0, null)]])
+            ->withAcceptedGraphics([$graphic(600.0)]);
     }
 }

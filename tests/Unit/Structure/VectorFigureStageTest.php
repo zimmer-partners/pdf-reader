@@ -427,7 +427,8 @@ final class VectorFigureStageTest extends TestCase
 
     public function testHeadingsMadeOfTheLinesOnABackgroundDoNotLeaveAGraphicWithoutText(): void
     {
-        // newsletter-nhcf, page 8: HeadingDetector refuses the region and makes headings of its lines, so no line is left in it.
+        // A profile whose first asking stage runs after the headings were made: no line is left in the region. In the standard
+        // profile HeadingDetector judges such a region before it makes headings of its lines (newsletter-nhcf, page 8).
         $result = $this->apply([
             $this->headingItem($this->label('Lenkungsausschuss', 457.0, 452.0)),
             $this->headingItem($this->label('Co-Projektleitung', 543.0, 456.0)),
@@ -447,13 +448,62 @@ final class VectorFigureStageTest extends TestCase
         self::assertSame([$region], $result->graphicsWithoutText);
     }
 
-    /**
-     * @param list<FlowItem>     $items
-     * @param list<VectorRegion> $regions
-     */
-    private function apply(array $items, array $regions): StructureDraft
+    public function testLeavesARegionAloneThatWasJudgedAsText(): void
     {
-        return (new VectorFigureStage())->apply(new StructureDraft($items, [], vectorRegions: $regions));
+        $items = $this->threeLabels();
+
+        $result = $this->apply($items, [$this->region(445.0, 165.0, 804.0, 682.0)], []);
+
+        self::assertSame($items, $result->items);
+        self::assertSame([], $result->removedTexts);
+        self::assertSame([], $result->graphicsWithoutText);
+        self::assertSame([], $result->acceptedGraphics);
+        self::assertSame([], $result->regionsJudgedAsGraphics);
+    }
+
+    public function testTakesARegionThatWasJudgedAsAGraphicAlthoughItsTextStandsOnIt(): void
+    {
+        $region = $this->regionOfABackground();
+
+        $result = $this->apply($this->threeLabels(), [$region], [$region]);
+
+        self::assertSame(['graphic 1 ×1'], $this->describe($result));
+        self::assertSame(['1 text-of-a-graphic Lenkungsausschuss', '1 text-of-a-graphic Co-Projektleitung', '1 text-of-a-graphic Szenografie'], $this->removedTexts($result));
+        self::assertSame([$region], $result->regionsJudgedAsGraphics);
+    }
+
+    public function testJudgesItselfWhenNobodyHasAsked(): void
+    {
+        $region = $this->region(445.0, 165.0, 804.0, 682.0);
+
+        $result = $this->apply($this->threeLabels(), [$region]);
+
+        self::assertSame(['graphic 1 ×1'], $this->describe($result));
+        self::assertSame([$region], $result->regionsJudgedAsGraphics);
+    }
+
+    /**
+     * @param list<FlowItem>      $items
+     * @param list<VectorRegion>  $regions
+     * @param ?list<VectorRegion> $regionsJudgedAsGraphics the answer of an earlier stage; null when none has asked
+     */
+    private function apply(array $items, array $regions, ?array $regionsJudgedAsGraphics = null): StructureDraft
+    {
+        $draft = new StructureDraft($items, [], vectorRegions: $regions);
+
+        return (new VectorFigureStage())->apply($regionsJudgedAsGraphics === null ? $draft : $draft->withRegionsJudgedAsGraphics($regionsJudgedAsGraphics));
+    }
+
+    /**
+     * @return list<FlowItem>
+     */
+    private function threeLabels(): array
+    {
+        return [
+            $this->lineItem($this->label('Lenkungsausschuss', 457.0, 452.0)),
+            $this->lineItem($this->label('Co-Projektleitung', 543.0, 456.0)),
+            $this->lineItem($this->label('Szenografie', 707.0, 188.0)),
+        ];
     }
 
     private function lineItem(LayoutLine $line, int $pageIndex = 0): FlowItem

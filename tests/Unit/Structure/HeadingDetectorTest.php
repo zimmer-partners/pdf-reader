@@ -622,6 +622,57 @@ final class HeadingDetectorTest extends TestCase
         self::assertSame(['4. Projektorganisation'], array_column($this->headings($this->detect($lines, vectorRegions: [$regionOfAGraphic])), 0), 'in a graphic the same line is a label');
     }
 
+    public function testStoresWhichRegionsItJudgedAsGraphics(): void
+    {
+        $region = new VectorRegion(0, 445.0, 165.0, 804.0, 682.0, 20, LayoutBuilder::PAGE_HEIGHT);
+        $lines = [...LayoutBuilder::bodyLines(self::BODY, 140.0), LayoutBuilder::line('Lenkungsausschuss', 457.0, left: 452.0, right: 600.0)];
+
+        $result = $this->detect($lines, vectorRegions: [$region]);
+
+        self::assertSame([], $this->headings($result));
+        self::assertSame([$region], $result->regionsJudgedAsGraphics);
+    }
+
+    public function testStoresItsAnswerForADocumentWithNothingButLabels(): void
+    {
+        $region = new VectorRegion(0, 445.0, 165.0, 804.0, 682.0, 20, LayoutBuilder::PAGE_HEIGHT);
+
+        $result = $this->detect([LayoutBuilder::line('Lenkungsausschuss', 457.0, left: 452.0, right: 600.0)], vectorRegions: [$region]);
+
+        self::assertSame([$region], $result->regionsJudgedAsGraphics, 'no line is left to look for headings in');
+    }
+
+    public function testTakesAnAnswerThatIsAlreadyStored(): void
+    {
+        $lines = [
+            LayoutBuilder::line('4. Projektorganisation', 100.0, size: 21.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+            LayoutBuilder::line('Lenkungsausschuss', 457.0, size: 21.0, bold: true, left: 452.0, right: 600.0),
+        ];
+        $regionOfAGraphic = new VectorRegion(0, 445.0, 165.0, 804.0, 682.0, 20, LayoutBuilder::PAGE_HEIGHT, backgroundBoxes: []);
+
+        $result = $this->detect($lines, vectorRegions: [$regionOfAGraphic], regionsJudgedAsGraphics: []);
+
+        self::assertSame(['4. Projektorganisation', 'Lenkungsausschuss'], array_column($this->headings($result), 0));
+        self::assertSame([], $result->regionsJudgedAsGraphics);
+    }
+
+    public function testALineInARegionThatWasJudgedAsAGraphicIsNoHeadingAlthoughItStandsOnABackground(): void
+    {
+        $lines = [
+            LayoutBuilder::line('4. Projektorganisation', 100.0, size: 21.0, bold: true),
+            ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+            LayoutBuilder::line('Lenkungsausschuss', 457.0, size: 21.0, bold: true, left: 452.0, right: 600.0),
+        ];
+        $background = ['top' => 445.0, 'left' => 165.0, 'bottom' => 804.0, 'right' => 682.0];
+        $regionOfABackground = new VectorRegion(0, 445.0, 165.0, 804.0, 682.0, 20, LayoutBuilder::PAGE_HEIGHT, backgroundBoxes: [$background]);
+
+        $result = $this->detect($lines, vectorRegions: [$regionOfABackground], regionsJudgedAsGraphics: [$regionOfABackground]);
+
+        self::assertSame(['4. Projektorganisation'], array_column($this->headings($result), 0));
+        self::assertSame([$regionOfABackground], $result->regionsJudgedAsGraphics);
+    }
+
     public function testAHeadingInsideARegionOfRunningTextIsStillAHeading(): void
     {
         $lines = [LayoutBuilder::line('1. Einleitung', 150.0, size: 16.0, bold: true, left: 94.0, right: 300.0)];
@@ -896,15 +947,16 @@ final class HeadingDetectorTest extends TestCase
     }
 
     /**
-     * @param list<LayoutLine>   $lines
-     * @param list<OutlineEntry> $outline
-     * @param list<VectorRegion> $vectorRegions
+     * @param list<LayoutLine>    $lines
+     * @param list<OutlineEntry>  $outline
+     * @param list<VectorRegion>  $vectorRegions
+     * @param ?list<VectorRegion> $regionsJudgedAsGraphics the answer of an earlier stage; null when none has asked
      */
-    private function detect(array $lines, array $outline = [], array $vectorRegions = []): StructureDraft
+    private function detect(array $lines, array $outline = [], array $vectorRegions = [], ?array $regionsJudgedAsGraphics = null): StructureDraft
     {
         $draft = StructureDraft::fromLayout(LayoutBuilder::layout([LayoutBuilder::page($lines)], $outline)->withVectorRegions($vectorRegions));
 
-        return (new HeadingDetector())->apply($draft);
+        return (new HeadingDetector())->apply($regionsJudgedAsGraphics === null ? $draft : $draft->withRegionsJudgedAsGraphics($regionsJudgedAsGraphics));
     }
 
     /**

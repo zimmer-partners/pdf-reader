@@ -217,6 +217,35 @@ final class BackgroundRegionsRealPagesTest extends TestCase
     }
 
     /**
+     * ch-sz-stipendium-form, page 3: the region of the form is running text while its lines are lines, and a graphic once
+     * some of them have become a table.
+     */
+    public function testAFormPageJudgedAsTextIsReadWhole(): void
+    {
+        $document = $this->read('ch-sz-stipendium-form-p3', ['ch-sz-stipendium-form-page-3.svg']);
+        $text = $this->readText($document);
+
+        self::assertSame(0, $this->countGraphicHints($document));
+        self::assertStringContainsString('Waren Sie früher während mindestens zwei Jahren ununterbrochen erwerbstätig', $text);
+        self::assertStringContainsString('Sozialversicherungs-Nr. 756.', $text);
+        self::assertSame(['Lernendenlohn / Praktikumslohn (gemäss Vertrag)', 'Fr. (pro Jahr)'], $this->readTables($document)[0][0] ?? []);
+    }
+
+    /**
+     * A made-up page: ten filled boxes in rows and columns, joined by nine connectors, between paragraphs. Its labels stand
+     * on the boxes, so without the mark of the connectors the first answer would be text, and it would hold.
+     */
+    public function testAnOrganigramInRowsAndColumnsKeepsItsHint(): void
+    {
+        $document = $this->read('made-up-organigram-rows', ['made-up-organigram-rows.svg']);
+        $text = $this->readText($document);
+
+        self::assertSame(1, $this->countGraphicHints($document));
+        self::assertStringNotContainsString('Leitung Dienststelle', $text);
+        self::assertStringNotContainsString('Abteilung Betrieb', $text);
+    }
+
+    /**
      * The text of all blocks with every run of white space as one space: a sentence reads the same whether it stands in a
      * paragraph or in a cell of a table.
      */

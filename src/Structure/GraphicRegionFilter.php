@@ -11,9 +11,12 @@ use PdfReader\Layout\VectorRegion;
 
 /**
  * The checks on a vector region that need nothing but the text around it: which lines belong to it, and whether it holds
- * far more text than a drawing normally does (running text between a few rules). HeadingDetector (which runs before the
- * tables exist) and VectorFigureStage ask the same questions here, so a line is only kept out of the headings when the
- * stage really takes it out of the text.
+ * far more text than a drawing normally does (running text between a few rules).
+ *
+ * A region is judged once: the first stage that asks (judgeRegionsUnlessAlreadyJudged()) stores the answer in the draft,
+ * and every later one takes it, whatever the stages between have made of the lines. In the standard profile
+ * HeadingDetector asks first, while every line is still a line, and VectorFigureStage takes its answer: no region is text
+ * for the headings and a graphic for the hints. Without HeadingDetector, VectorFigureStage is the first.
  *
  * A region is running text, not a graphic, when the lines inside it
  * - are more than 12 per shape, or cover more than half of its area, or
@@ -27,10 +30,10 @@ use PdfReader\Layout\VectorRegion;
  *
  * A region is what the text stands on, not a graphic, when it consists of nothing but background shapes (a photograph with
  * a panel, the tinted cells of a table) and at least 90 % of the characters inside it stand on them. The labels of a bar
- * chart made of rectangles stand beside the bars. Headings and tables made of the lines of the region count as its text, so
- * the stage that asks later finds the same text as the one that asked first. Shapes that hang together only through
- * connectors are never such a background: they are the boxes of an organigram, and their text is its labels. Only this
- * check asks for that mark; the ruled grids (GridGeometry) do not, since a rule may bridge two tinted bands of a table.
+ * chart made of rectangles stand beside the bars. Headings and tables made of the lines of the region count as its text,
+ * for a profile whose first asking stage runs after they were made. Shapes that hang together only through connectors are
+ * never such a background: they are the boxes of an organigram, and their text is its labels. Only this check asks for
+ * that mark; the ruled grids (GridGeometry) do not, since a rule may bridge two tinted bands of a table.
  *
  * Not decided here: the decoration of a table (the tables that TableDetector finds later cover the region); that check
  * stays in VectorFigureStage.
@@ -132,6 +135,19 @@ final class GraphicRegionFilter
     }
 
     /**
+     * The draft with the answer which of its regions are graphics (StructureDraft::$regionsJudgedAsGraphics): the draft
+     * itself when it carries one already, also when that is the empty list.
+     */
+    public static function judgeRegionsUnlessAlreadyJudged(StructureDraft $draft, AmountText $amountText): StructureDraft
+    {
+        return $draft->regionsJudgedAsGraphics !== null
+            ? $draft
+            : $draft->withRegionsJudgedAsGraphics(self::withoutRegionsOfText($draft, $amountText));
+    }
+
+    /**
+     * A stage never asks here but through judgeRegionsUnlessAlreadyJudged(), else a region is judged twice.
+     *
      * @return list<VectorRegion> the regions of the draft that hold neither running text nor rows of values and are not
      *                            the background of their text
      */
