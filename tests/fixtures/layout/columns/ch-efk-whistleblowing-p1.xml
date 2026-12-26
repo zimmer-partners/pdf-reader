@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pdf2xml SYSTEM "pdf2xml.dtd">
+
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="1" position="absolute" top="0" left="0" height="892" width="629">
+	<fontspec id="0" size="32" family="QMMPFM+FrutigerLTCom" color="#ffffff"/>
+	<fontspec id="1" size="32" family="QMMPFM+FrutigerLTCom" color="#b01319"/>
+	<fontspec id="2" size="27" family="PTEENO+FrutigerLTCom-Light" color="#ffffff"/>
+<text top="512" left="62" width="333" height="37" font="0"><b>Korruptionsprävention</b></text>
+<text top="548" left="62" width="298" height="37" font="0"><b>und Whistleblowing</b></text>
+<text top="512" left="62" width="333" height="37" font="1"><b>Korruptionsprävention</b></text>
+<text top="548" left="62" width="298" height="37" font="1"><b>und Whistleblowing</b></text>
+<text top="607" left="62" width="242" height="32" font="2">Hinschauen, handeln,</text>
+<text top="639" left="62" width="294" height="32" font="2">informieren und reagieren</text>
+</page>
+</pdf2xml>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pdf2xml SYSTEM "pdf2xml.dtd">
+
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="1" position="absolute" top="0" left="0" height="1263" width="892">
+	<fontspec id="0" size="24" family="Helvetica" color="#000000"/>
+	<fontspec id="1" size="17" family="Helvetica" color="#000000"/>
+	<fontspec id="2" size="12" family="Helvetica" color="#000000"/>
+<text top="91" left="105" width="357" height="22" font="0"><b>Situationsplan der Schulanlage</b></text>
+<text top="141" left="105" width="669" height="15" font="1">Die Schulanlage liegt zwischen der Bahnhofstrasse und dem Mühlebach. Der Plan zeigt die</text>
+<text top="164" left="105" width="680" height="15" font="1">Gebäude und die Aussenräume, wie sie nach dem Umbau im Sommer 2026 genutzt werden.</text>
+<text top="309" left="221" width="67" height="11" font="2">Schulhaus A</text>
+<text top="332" left="558" width="50" height="11" font="2">Turnhalle</text>
+<text top="489" left="543" width="66" height="11" font="2">Pausenplatz</text>
+<text top="546" left="524" width="81" height="11" font="2">Velounterstand</text>
+<text top="234" left="479" width="73" height="11" font="2">Eingang Nord</text>
+<text top="512" left="198" width="59" height="11" font="2">Sportwiese</text>
+<text top="636" left="105" width="658" height="15" font="1">Der Pausenplatz bleibt während der Bauzeit offen. Die Zufahrt für Lieferungen erfolgt über</text>
+<text top="659" left="105" width="715" height="15" font="1">den Eingang Nord; Velos werden im neuen Unterstand an der Südseite abgestellt. Die Sportwiese</text>
+<text top="681" left="105" width="648" height="15" font="1">steht den Vereinen der Gemeinde an den Abenden und am Wochenende zur Verfügung.</text>
+</page>
+</pdf2xml>

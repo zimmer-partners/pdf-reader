@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pdf2xml SYSTEM "pdf2xml.dtd">
+
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="1" position="absolute" top="0" left="0" height="1263" width="892">
+	<fontspec id="0" size="24" family="Helvetica" color="#000000"/>
+	<fontspec id="1" size="17" family="Helvetica" color="#000000"/>
+	<fontspec id="2" size="14" family="Helvetica" color="#000000"/>
+<text top="91" left="105" width="333" height="22" font="0"><b>Organisation der Dienststelle</b></text>
+<text top="141" left="105" width="651" height="15" font="1">Die Dienststelle gliedert sich in zwei Abteilungen. Jede Abteilung führt ihre Fachbereiche,</text>
+<text top="164" left="105" width="679" height="15" font="1">die ihre Aufgaben selbständig wahrnehmen und der Abteilungsleitung regelmässig berichten.</text>
+<text top="186" left="105" width="574" height="15" font="1">Die folgende Darstellung zeigt den Aufbau, wie er seit dem 1. Januar 2026 gilt.</text>
+<text top="277" left="120" width="118" height="12" font="2">Leitung Dienststelle</text>
+<text top="352" left="120" width="110" height="12" font="2">Abteilung Planung</text>
+<text top="352" left="356" width="103" height="12" font="2">Abteilung Betrieb</text>
+<text top="352" left="591" width="116" height="12" font="2">Abteilung Finanzen</text>
+<text top="427" left="120" width="125" height="12" font="2">Fachbereich Verkehr</text>
+<text top="427" left="356" width="133" height="12" font="2">Fachbereich Unterhalt</text>
+<text top="427" left="591" width="185" height="12" font="2">Fachbereich Rechnungswesen</text>
+<text top="502" left="120" width="114" height="12" font="2">Fachbereich Raum</text>
+<text top="502" left="356" width="128" height="12" font="2">Fachbereich Werkhof</text>
+<text top="502" left="591" width="143" height="12" font="2">Fachbereich Controlling</text>
+<text top="576" left="105" width="670" height="15" font="1">Die Fachbereiche werden jährlich überprüft. Änderungen am Aufbau beschliesst die Leitung</text>
+<text top="599" left="105" width="663" height="15" font="1">der Dienststelle nach Anhörung der betroffenen Abteilungen und teilt sie dem Departement</text>
+<text top="621" left="105" width="470" height="15" font="1">bis Ende Oktober mit. Der nächste Bericht erscheint im Frühling.</text>
+</page>
+</pdf2xml>
