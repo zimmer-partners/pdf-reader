@@ -138,7 +138,7 @@ final class RuleSeparatedColumnsTest extends TestCase
      */
     public function testParagraphsOnTheSameRowsInCloseColumnsBesideARuleAreCells(): void
     {
-        $refined = $this->refineTwoCloseColumns('ein Satz im Absatz');
+        [, $refined] = $this->refineTwoCloseColumns('ein Satz im Absatz');
 
         self::assertSame([RegionKind::TextCells], array_map(static fn(Region $region): RegionKind => $region->kind, $refined));
         self::assertTrue($refined[0]->isRuledGrid);
@@ -150,16 +150,15 @@ final class RuleSeparatedColumnsTest extends TestCase
      */
     public function testAmountsInCloseColumnsBesideARuleStayAsTheyAre(): void
     {
-        $refined = $this->refineTwoCloseColumns('1’250’000');
+        [$regions, $refined] = $this->refineTwoCloseColumns('1’250’000');
 
-        self::assertSame([RegionKind::Single], array_map(static fn(Region $region): RegionKind => $region->kind, $refined));
-        self::assertFalse($refined[0]->isRuledGrid);
+        self::assertEquals($regions, $refined);
     }
 
     /**
      * Six paragraphs of four lines in each of two columns that start 130 pixels apart, with a rule between them.
      *
-     * @return list<Region>
+     * @return array{list<Region>, list<Region>} the regions before and after the refiner
      */
     private function refineTwoCloseColumns(string $rightText): array
     {
@@ -173,7 +172,7 @@ final class RuleSeparatedColumnsTest extends TestCase
         $rules = new PageRules(892.0, [new RuledLine(false, 220.0, 115.0, 780.0)]);
         $regions = [new Region(120.0, 615.0, [['left' => 100.0, 'right' => 340.0]], RegionKind::Single, 0, count($tops))];
 
-        return (new RuledGridRefiner())->refine($page, $regions, $rules);
+        return [$regions, (new RuledGridRefiner())->refine($page, $regions, $rules)];
     }
 
     /**

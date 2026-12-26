@@ -20,8 +20,9 @@ use PdfReader\Structure\DocumentStructurer;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Real pages with their drawings through the layout reader and the standard profile (tests/fixtures/layout/columns and
- * tests/fixtures/svg): the text on colour boxes and tints is text of the document and not of a graphic.
+ * Real pages with their drawings through the layout reader and the standard profile (tests/fixtures/layout and
+ * tests/fixtures/svg): the text on colour boxes and tints is text of the document and not of a graphic. The class also
+ * holds real pages with ruled grids of narrow columns, which need the same path from the drawing to the document.
  */
 final class BackgroundRegionsRealPagesTest extends TestCase
 {
