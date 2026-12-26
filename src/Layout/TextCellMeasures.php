@@ -19,8 +19,13 @@ final class TextCellMeasures
     public const PARAGRAPH_GAP_FACTOR = 1.5;
 
     /**
-     * Paragraphs need room: a table of text cells has columns at least this far apart. The columns of the synopses are 365
-     * pixels apart, the 11 columns of a table of stops 70; closer columns are a data grid, which is no table of text cells.
+     * Paragraphs need room: without a drawn grid, a table of text cells has columns at least this far apart (TextCellRows),
+     * and a page is worth drawing for text beside text only where both sides are this wide (TextBesideText). The columns
+     * of the synopses are 365 pixels apart, the 11 columns of a table of stops 70.
+     *
+     * In a drawn grid it does not decide whether the columns are cells of text: what they hold decides (26.1326.01, page
+     * 11, has columns 35 and 56 pixels apart). Closer columns only ask for more there: TextCellRows then looks at the
+     * share of numbers, and a grid of a candidate region may hold text across a rule (RuledGridRefiner::isDataGrid()).
      */
     public const MIN_DISTANCE_BETWEEN_COLUMNS_IN_PIXELS = 150.0;
 
