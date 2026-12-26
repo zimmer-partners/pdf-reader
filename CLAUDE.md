@@ -4,10 +4,10 @@ A PHP library that reads a PDF with poppler and turns it into structured blocks 
 
 The library was extracted from the web view of the app bs-docs (https://github.com/zimmer-partners/bs-docs), which parses the PDFs of https://grosserrat.bs.ch and is its first user.
 
-## State (2026-12-25)
+## State (2026-12-26)
 
 - **Released:** 4.5.0 (2026-12-21). Public API and raw data follow semantic versioning; `tests/Unit/PublicApiTest.php` pins the public set, everything else is `@internal`.
-- **On `develop`:** part 9 "Nothing is lost", complete (`9A`, `9Ba` to `9Bc`, `9Cb`). Standard profile version 38, `CacheKey::FORMAT_VERSION` 45, schema 2. Result of `9Cb`: `docs/session-notes/2026-12-25-part-9cb-backgrounds.md`.
+- **On `develop`:** part 9 "Nothing is lost", complete (`9A`, `9Ba` to `9Bc`, `9Cb`), and step `9D` (a ruled grid with narrow columns is a table of text). Standard profile version 39, `CacheKey::FORMAT_VERSION` 46, schema 2. Results: `docs/session-notes/2026-12-25-part-9cb-backgrounds.md`, `docs/session-notes/2026-12-26-part-9d-grids-with-narrow-columns.md`.
 - **Next:** release 4.6.0 with the comparison on the host (poppler 20.11) and the README section "Upgrading from 4.5.0": handover `docs/session-notes/2026-12-25-release-4.6.0-handover.md`. Two limits of the rule of `9Cb` wait for a decision of the owner (first points "for the owner to decide" of part 9 in `docs/open-points.md`). Then part 21 (header rows of tables), then part 10.
 - **Figures to hold:** tables 39/39 found, 36/39 shapes, exact rows 627/648, 0 missing numbers (private 2/2, 14/14); columns 35/35; cells 9/9 (235/235); ruled tables of bs-docs 9/9 (448/448); pages 53/53; frames 27/40; `bin/corpus losses`: first point of part 9 in `docs/open-points.md`.
 
@@ -38,6 +38,7 @@ Read them when the task needs them; before a stage or a reader is changed, searc
 
 - **Purpose:** public documents of many kinds turned into readable text. German, French, Italian and English must read well; other languages in Latin script as far as measuring the document itself allows; other scripts are out of scope. No new words of a language in the code outside `Conventions` and `Labels` (the old places: report, section 10)
 - **Heuristics are stages** (`StructureStage`), and a **profile** is an ordered list of them. The order matters; a stage declares it (`OrderedStage`: `runsAfter()`, `runsBefore()`), and `StandardProfileOrderTest` proves it for the standard profile
+- **The kind of a column or a table does not depend on its measures** (decided 2026-12-26): if on anything, on what its cells hold. The places where a width still decides are an open point (`docs/open-points.md`, "Not assigned")
 - **No page kind chooses the stages.** Whether a measured page kind may do so is decided at part 20; nothing before may depend on it
 - **Output is a renderer:** JSON (raw data with a schema version), HTML, GitHub Flavored Markdown, plain text
 - **Blocks:** eight fixed `BlockKind`s and `Custom` with a name of its own; any block may carry `meta`. Text is plain text plus `spans` (links, footnotes, page references, emphasis in table cells)

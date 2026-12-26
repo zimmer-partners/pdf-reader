@@ -44,7 +44,7 @@ Ein Formular, dessen Text als Grafik gilt, ist verschmerzbar: Es entsteht nichts
 
 | Einheit | Was entfällt |
 | --- | --- |
-| Schritt `9Ca` von Teil 9 | «Die Kästen eines Formulars sind keine Grafik»: nach der Messung verworfen, nichts gebaut. Teil 9 endet mit `9Cb` |
+| Schritt `9Ca` von Teil 9 | «Die Kästen eines Formulars sind keine Grafik»: nach der Messung verworfen, nichts gebaut. Teil 9 endete mit `9Cb`; am 26.12.2026 kam `9D` dazu (ein liniertes Raster mit schmalen Spalten ist eine Texttabelle), nachdem der Blick auf 26.1326.01 im Browser die Ursache gezeigt hatte |
 | Teil 20 | «Formulare zeilenweise mit getrennten Ankreuzfeldern» und die Seitenart «Formular». Der Teil hiess bis dahin «Seitenarten, Formulare, Folien, Sprachen» |
 | Teil 12 | Die Einschätzung der Sicherheit für «Formularbereiche»; Tabellen und Spalten bleiben |
 
