@@ -247,12 +247,12 @@ final class TextCellRowsTest extends TestCase
     {
         $lines = [
             $this->twoColumnLine(['– Die Flotte', 100.0], ['• 2030', 400.0], 100.0),
-            $this->twoColumnLine(['– 2 Fahrzeuge', 100.0], ['• 2035', 400.0], 117.0),
+            $this->twoColumnLine(['– Die Ladestationen', 100.0], ['• 2035', 400.0], 117.0),
         ];
 
         $rows = $this->rows->cutLinesIntoRowsOfCells($lines, [100.0, 400.0], isRuledGrid: true);
 
-        self::assertSame(["• Die Flotte\n• 2 Fahrzeuge", "• 2030\n• 2035"], array_column($rows[0] ?? [], 'text'));
+        self::assertSame(["• Die Flotte\n• Die Ladestationen", "• 2030\n• 2035"], array_column($rows[0] ?? [], 'text'));
     }
 
     public function testSignedNumbersAreNoBulletListThatRefusesARegionWithoutAGrid(): void
