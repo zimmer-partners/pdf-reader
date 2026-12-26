@@ -850,63 +850,141 @@ final class SvgDrawingReader
     private function groups(array $shapes, array $connectors): array
     {
         usort($shapes, static fn(DrawingBox $a, DrawingBox $b): int => $a->left <=> $b->left);
+
+        $groupByNearness = $this->joinShapesByNearness($shapes);
+        [$groupOf, $bridgedShapes] = $this->joinGroupsThroughConnectors($shapes, $connectors, $groupByNearness);
+
+        return $this->buildFinishedGroups($shapes, $groupOf, $bridgedShapes);
+    }
+
+    /**
+     * @param list<DrawingBox> $shapes sorted by their left edge
+     *
+     * @return array<int, int> the group of every shape, named by the index of one of its shapes
+     */
+    private function joinShapesByNearness(array $shapes): array
+    {
         $groupOf = array_keys($shapes);
-        $find = static function (int $index) use (&$groupOf): int {
-            while ($groupOf[$index] !== $index) {
-                $groupOf[$index] = $groupOf[$groupOf[$index]];
-                $index = $groupOf[$index];
-            }
-
-            return $index;
-        };
-
         $count = count($shapes);
+
         foreach ($shapes as $first => $shape) {
             for ($second = $first + 1; $second < $count && $shapes[$second]->left - self::JOIN_DISTANCE_POINTS <= $shape->right; ++$second) {
                 if ($shape->isNear($shapes[$second], self::JOIN_DISTANCE_POINTS)) {
-                    $groupOf[$find($second)] = $find($first);
+                    $groupOf[self::findRoot($groupOf, $second)] = self::findRoot($groupOf, $first);
                 }
             }
         }
 
-        $groupByNearness = array_map($find, array_keys($shapes));
+        return self::resolveRoots($groupOf);
+    }
+
+    /**
+     * @param list<DrawingBox> $shapes          sorted by their left edge
+     * @param list<DrawingBox> $connectors
+     * @param array<int, int>  $groupByNearness the group of every shape before the connectors are applied
+     *
+     * @return array{array<int, int>, list<int>} the group of every shape afterwards, and for every connector that bridges
+     *                                           one of the shapes it touches
+     */
+    private function joinGroupsThroughConnectors(array $shapes, array $connectors, array $groupByNearness): array
+    {
+        $groupOf = $groupByNearness;
         $bridgedShapes = [];
 
         foreach ($connectors as $connector) {
-            $touched = [];
-            foreach ($shapes as $index => $shape) {
-                if ($shape->left - self::JOIN_DISTANCE_POINTS > $connector->right) {
-                    break;
-                }
-                if ($connector->isNear($shape, self::JOIN_DISTANCE_POINTS)) {
-                    $touched[] = $index;
-                }
+            $touched = $this->findTouchedShapes($connector, $shapes);
+
+            if (count($touched) < 2) {
+                continue;
             }
 
-            if (count($touched) >= 2) {
-                $touchedGroups = array_unique(array_map(static fn(int $index): int => $groupByNearness[$index], $touched));
+            $touchedGroups = array_unique(array_map(static fn(int $index): int => $groupByNearness[$index], $touched));
 
-                if (count($touchedGroups) > 1) {
-                    $bridgedShapes[] = $touched[0];
-                }
+            if (count($touchedGroups) > 1) {
+                $bridgedShapes[] = $touched[0];
+            }
 
-                foreach ($touched as $index) {
-                    $groupOf[$find($index)] = $find($touched[0]);
-                }
+            foreach ($touched as $index) {
+                $groupOf[self::findRoot($groupOf, $index)] = self::findRoot($groupOf, $touched[0]);
             }
         }
 
-        $groups = [];
+        return [self::resolveRoots($groupOf), $bridgedShapes];
+    }
+
+    /**
+     * @param list<DrawingBox> $shapes sorted by their left edge, so the search ends at the first that starts behind the
+     *                                 connector
+     *
+     * @return list<int> the indexes of the shapes the connector touches
+     */
+    private function findTouchedShapes(DrawingBox $connector, array $shapes): array
+    {
+        $touched = [];
+
         foreach ($shapes as $index => $shape) {
-            $root = $find($index);
-            $groups[$root] = isset($groups[$root]) ? $groups[$root]->joinedWith($shape) : $shape;
+            if ($shape->left - self::JOIN_DISTANCE_POINTS > $connector->right) {
+                break;
+            }
+
+            if ($connector->isNear($shape, self::JOIN_DISTANCE_POINTS)) {
+                $touched[] = $index;
+            }
+        }
+
+        return $touched;
+    }
+
+    /**
+     * @param list<DrawingBox> $shapes
+     * @param array<int, int>  $groupOf       the group of every shape
+     * @param list<int>        $bridgedShapes one shape of every connector that bridges
+     *
+     * @return list<DrawingBox>
+     */
+    private function buildFinishedGroups(array $shapes, array $groupOf, array $bridgedShapes): array
+    {
+        $groups = [];
+
+        foreach ($shapes as $index => $shape) {
+            $group = $groupOf[$index];
+            $groups[$group] = isset($groups[$group]) ? $groups[$group]->joinedWith($shape) : $shape;
         }
 
         // Last, because joining two boxes gives one without the mark.
-        foreach (array_unique(array_map($find, $bridgedShapes)) as $root) {
-            $groups[$root] = $groups[$root]->asJoinedByConnector();
+        foreach ($bridgedShapes as $index) {
+            $groups[$groupOf[$index]] = $groups[$groupOf[$index]]->asJoinedByConnector();
         }
 
         return array_values($groups);
+    }
+
+    /**
+     * Follows the links from a shape to the one that names its group, and shortens them on the way.
+     *
+     * @param array<int, int> $groupOf the shape each shape is linked to; one that is linked to itself names a group
+     */
+    private static function findRoot(array &$groupOf, int $index): int
+    {
+        while ($groupOf[$index] !== $index) {
+            $groupOf[$index] = $groupOf[$groupOf[$index]];
+            $index = $groupOf[$index];
+        }
+
+        return $index;
+    }
+
+    /**
+     * @param array<int, int> $groupOf as in findRoot()
+     *
+     * @return array<int, int> the same groups with every shape linked to the one that names its group
+     */
+    private static function resolveRoots(array $groupOf): array
+    {
+        foreach (array_keys($groupOf) as $index) {
+            $groupOf[$index] = self::findRoot($groupOf, $index);
+        }
+
+        return $groupOf;
     }
 }
