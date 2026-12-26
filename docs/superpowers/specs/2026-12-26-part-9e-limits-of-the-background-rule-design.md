@@ -202,6 +202,14 @@ Points this step leaves, to be added: an organigram of filled boxes whose labels
 - How a later stage tells "no answer yet" from "no region is a graphic".
 - Whether `GraphicRegionFilter` or the stages write the answer into the draft, as long as every stage that asks goes the same way.
 
+## Changed during the build
+
+- `9Eb`: an image with marks needs at least one image that is itself an inch (`MIN_GRAPHIC_SIDE_POINTS`) wide and high. "At least one image" alone turned a table of tinted cells with a pictogram, and an organigram with a small portrait, into an image. The condition "at least one other shape" fell away: it changes no region.
+- "An image with one or two marks is a region too" therefore holds for an image of an inch or more in both directions.
+- "Always the same way round" ("Measured", point 1) is a measure of the 734 regions of the corpora. The code allows the other way round (footnotes, the body size on an image): `docs/open-points.md`, part 9.
+- `SvgDrawingReader::groups()` was split into named steps in a `Refactor:` commit between `9Ea` and `9Eb`; the facts of a finished group are set in `buildFinishedGroups()`.
+- Rulings and what the reviews found: `docs/session-notes/2026-12-26-part-9e-limits-of-the-background-rule.md`.
+
 ## Calls of the session, not decided by the owner
 
 - The guard for connectors sits in the rule for text and leaves the ruled grids alone (measured, point 3).

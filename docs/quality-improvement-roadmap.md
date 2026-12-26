@@ -18,7 +18,7 @@ Arbeitseinheiten ab Teil 9 heissen `<Teil><Schritt><Unterschritt>.<weitere Zergl
 | 6 | Schema 2.0 | – | 5 | 4.0.0 | fertig |
 | 7 | Kleine und dünn besetzte Tabellen | – | 6 | 4.4.1 | fertig |
 | 8 | Allgemeiner Korpus und Verlustprüfung | F1, 3 | – | 4.5.0 | fertig |
-| 9 | Nichts geht verloren | 1, 2 | 8 | 4.6.0 (steht aus) | läuft (`9E`; `9F` nach dem Release, vor Teil 21) |
+| 9 | Nichts geht verloren | 1, 2 | 8 | 4.6.0 (steht aus) | auf `develop` bis `9E`; `9F` nach dem Release, vor Teil 21 |
 | 21 | Gezeichnete Tabellen und ihre Kopfzeilen | 22 | 9 | – | offen |
 | 10 | Zeichen | 5 | 8 | – | offen |
 | 11 | Messwerte pro Seite, Abschnitt und Dokument | F2, 14 | 8 | – | offen |
@@ -44,7 +44,7 @@ Ein Formular, dessen Text als Grafik gilt, ist verschmerzbar: Es entsteht nichts
 
 | Einheit | Was entfällt |
 | --- | --- |
-| Schritt `9Ca` von Teil 9 | «Die Kästen eines Formulars sind keine Grafik»: nach der Messung verworfen, nichts gebaut. Teil 9 endete mit `9Cb`; am 26.12.2026 kam `9D` dazu (ein liniertes Raster mit schmalen Spalten ist eine Texttabelle), nachdem der Blick auf 26.1326.01 im Browser die Ursache gezeigt hatte |
+| Schritt `9Ca` von Teil 9 | «Die Kästen eines Formulars sind keine Grafik»: nach der Messung verworfen, nichts gebaut. Teil 9 endete mit `9Cb`; am 26.12.2026 kam `9D` dazu (ein liniertes Raster mit schmalen Spalten ist eine Texttabelle), nachdem der Blick auf 26.1326.01 im Browser die Ursache gezeigt hatte, und `9E` (die Grenzen der Regel von `9Cb` sind abgesichert) |
 | Teil 20 | «Formulare zeilenweise mit getrennten Ankreuzfeldern» und die Seitenart «Formular». Der Teil hiess bis dahin «Seitenarten, Formulare, Folien, Sprachen» |
 | Teil 12 | Die Einschätzung der Sicherheit für «Formularbereiche»; Tabellen und Spalten bleiben |
 
