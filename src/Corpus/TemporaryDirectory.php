@@ -17,11 +17,16 @@ final class TemporaryDirectory
 
     /**
      * @return string the path of a new, empty folder; remove it with remove()
+     *
+     * @throws \RuntimeException when it cannot be made
      */
     public static function create(): string
     {
         $directory = self::parentDirectory() . '/' . self::NAME_PREFIX . bin2hex(random_bytes(self::RANDOM_NAME_BYTES));
-        mkdir($directory, 0700);
+
+        if (!@mkdir($directory, 0700)) {
+            throw new \RuntimeException(sprintf('Cannot make the temporary folder "%s": %s', $directory, error_get_last()['message'] ?? 'unknown reason'));
+        }
 
         return $directory;
     }

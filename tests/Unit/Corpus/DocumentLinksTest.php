@@ -6,6 +6,7 @@ namespace PdfReader\Tests\Unit\Corpus;
 
 use PdfReader\Corpus\CorpusStore;
 use PdfReader\Corpus\DocumentLinks;
+use PdfReader\Poppler\ProcessRunner;
 use PHPUnit\Framework\TestCase;
 
 final class DocumentLinksTest extends TestCase
@@ -106,8 +107,39 @@ final class DocumentLinksTest extends TestCase
         mkdir($folderOfB . '/poppler/b', 0700, true);
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('--jobs 1');
+        $this->expectExceptionMessageMatches('/File exists.*--jobs 1/');
 
         $this->links->rootFor('b');
+    }
+
+    public function testRefusesADocumentThatIsNotRecorded(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('it does not exist');
+
+        $this->links->rootFor('missing');
+    }
+
+    public function testNamesTheWayOutWherePhpMayNotMakeLinks(): void
+    {
+        // A function can only be switched off when PHP starts.
+        $script = $this->root . '/links.php';
+        file_put_contents($script, <<<'PHP'
+            <?php
+            require $argv[1];
+            $links = new PdfReader\Corpus\DocumentLinks(new PdfReader\Corpus\CorpusStore($argv[2]));
+            try {
+                $links->rootFor('b');
+            } catch (RuntimeException $error) {
+                echo $error->getMessage();
+            } finally {
+                $links->remove();
+            }
+            PHP);
+
+        $output = (new ProcessRunner())->run([PHP_BINARY, '-d', 'disable_functions=symlink', $script, __DIR__ . '/../../../vendor/autoload.php', $this->root], '', 30, 10_000);
+
+        self::assertStringContainsString('symlink() is not available', $output);
+        self::assertStringContainsString('--jobs 1', $output);
     }
 }

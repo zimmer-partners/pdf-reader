@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Corpus;
 
 use PdfReader\Corpus\TemporaryDirectory;
+use PdfReader\Poppler\ProcessRunner;
 use PHPUnit\Framework\TestCase;
 
 final class TemporaryDirectoryTest extends TestCase
@@ -39,6 +40,26 @@ final class TemporaryDirectoryTest extends TestCase
 
         self::assertDirectoryDoesNotExist($first);
         self::assertDirectoryDoesNotExist($second);
+    }
+
+    public function testNamesAFolderThatCannotBeMade(): void
+    {
+        // PHP takes the temporary folder as a setting at the start; this one does not exist.
+        $script = $this->foreign . '/create.php';
+        file_put_contents($script, <<<'PHP'
+            <?php
+            require $argv[1];
+            try {
+                PdfReader\Corpus\TemporaryDirectory::create();
+            } catch (RuntimeException $error) {
+                echo $error->getMessage();
+            }
+            PHP);
+
+        $output = (new ProcessRunner())->run([PHP_BINARY, '-d', 'sys_temp_dir=' . $this->foreign . '/missing', $script, __DIR__ . '/../../../vendor/autoload.php'], '', 30, 10_000);
+
+        self::assertStringStartsWith('Cannot make the temporary folder', $output);
+        self::assertStringContainsString('No such file or directory', $output);
     }
 
     public function testRemovingAFolderThatIsGoneIsNoError(): void

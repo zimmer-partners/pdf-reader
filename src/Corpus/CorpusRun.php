@@ -87,15 +87,14 @@ final class CorpusRun
         }
 
         $names = [];
-        $refsByName = [];
         $planned = [];
 
         foreach ($refs as $ref) {
             $commit = $this->sources->resolve($ref);
             $name = self::fileNamePartOf($ref) . '-' . $commit . $this->profileSuffix();
             $names[] = $name;
-            $refsByName[$name][] = $ref;
-            $planned[$name] = ['name' => $name, 'commit' => $commit, 'refs' => $refsByName[$name]];
+            $earlierRefs = $planned[$name]['refs'] ?? [];
+            $planned[$name] = ['name' => $name, 'commit' => $commit, 'refs' => [...$earlierRefs, $ref]];
         }
 
         $groups = $this->maxProcesses === 1 ? array_chunk($planned, 1) : [array_values($planned)];
@@ -122,17 +121,29 @@ final class CorpusRun
 
         $messagesOfSnapshots = $this->structureWithUnpackedSources($group, $ids);
 
+        // All messages first: a document missing in one state must not hide what the workers of the next one said.
         foreach ($group as $index => $snapshot) {
-            $messages = $messagesOfSnapshots[$index];
+            $this->showMessagesPerRef($snapshot['refs'], $messagesOfSnapshots[$index], $showMessages);
+        }
 
-            if ($showMessages !== null && trim($messages) !== '') {
-                foreach ($snapshot['refs'] as $ref) {
-                    $showMessages($ref, $messages);
-                }
-            }
-
+        foreach ($group as $snapshot) {
             $this->assertEveryDocumentIsWritten($snapshot['name'], $ids);
             $this->saveSummary($snapshot);
+        }
+    }
+
+    /**
+     * @param non-empty-list<string> $refs
+     * @param (\Closure(string, string): void)|null $showMessages
+     */
+    private function showMessagesPerRef(array $refs, string $messages, ?\Closure $showMessages): void
+    {
+        if ($showMessages === null || trim($messages) === '') {
+            return;
+        }
+
+        foreach ($refs as $ref) {
+            $showMessages($ref, $messages);
         }
     }
 
@@ -174,11 +185,13 @@ final class CorpusRun
                 ? $this->structureWholeStore($group, $sourceDirectories)
                 : $this->structureSingleDocuments($group, $sourceDirectories, $ids, $links);
         } finally {
-            foreach ($sourceDirectories as $sourceDirectory) {
-                $this->sources->remove($sourceDirectory);
+            try {
+                foreach ($sourceDirectories as $sourceDirectory) {
+                    $this->sources->remove($sourceDirectory);
+                }
+            } finally {
+                $links->remove();
             }
-
-            $links->remove();
         }
     }
 

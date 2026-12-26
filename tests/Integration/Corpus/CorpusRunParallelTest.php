@@ -112,6 +112,35 @@ final class CorpusRunParallelTest extends TestCase
         );
     }
 
+    public function testKeepsTheStatesApart(): void
+    {
+        $repository = $this->repositoryWithTwoStates();
+        $this->useWorker(<<<'PHP'
+            $state = file_get_contents($source . '/src/state.txt');
+            foreach ($ids as $id) {
+                file_put_contents("$output/$id.txt", "TITLE: $state\n");
+                echo "$id: $state\n";
+            }
+            PHP);
+
+        [$filesOfOneProcess, $messagesOfOneProcess] = $this->snapshotsOfOldAndNew($repository, 1);
+        [$filesOfThreeProcesses, $messagesOfThreeProcesses] = $this->snapshotsOfOldAndNew($repository, 3);
+
+        foreach (['old' => 'text of old', 'new' => 'text of new'] as $ref => $text) {
+            foreach (['a', 'b2', 'b10'] as $id) {
+                self::assertSame("TITLE: $text\n", $filesOfThreeProcesses[$ref][$id . '.txt']);
+            }
+        }
+
+        self::assertSame(
+            [['old', "a: text of old\nb2: text of old\nb10: text of old\n"], ['new', "a: text of new\nb2: text of new\nb10: text of new\n"]],
+            $messagesOfThreeProcesses,
+        );
+        self::assertSame($filesOfOneProcess, $filesOfThreeProcesses);
+        // One worker sees the documents in alphabetical order, so only its lines can be compared.
+        self::assertSame($this->linesPerState($messagesOfOneProcess), $this->linesPerState($messagesOfThreeProcesses));
+    }
+
     public function testAddsNoLineBreakForAWorkerWithoutAMessage(): void
     {
         $this->useWorker(self::WRITE_DOCUMENTS . "echo \$ids === ['b2'] ? \"b2: seen\\n\" : '';");
@@ -231,6 +260,46 @@ final class CorpusRunParallelTest extends TestCase
         self::assertSame(["a: seen\nb2: seen\nb10: seen\n"], $messages);
     }
 
+    public function testShowsTheMessagesOfAllStatesWhenADocumentOfTheFirstIsMissing(): void
+    {
+        $this->useWorker(<<<'PHP'
+            $state = file_get_contents($source . '/src/state.txt');
+            echo $ids[0], ': ', $state;
+            if ($ids === ['b2'] && $state === 'text of old') {
+                exit(0);
+            }
+            PHP . self::WRITE_DOCUMENTS);
+        $refsWithMessages = [];
+
+        try {
+            $this->corpusRun(3, $this->repositoryWithTwoStates())->snapshots(['old', 'new'], static function (string $ref) use (&$refsWithMessages): void {
+                $refsWithMessages[] = $ref;
+            });
+            self::fail('A document is missing.');
+        } catch (\RuntimeException $error) {
+            self::assertStringContainsString('did not write b2', $error->getMessage());
+        }
+
+        self::assertSame(['old', 'new'], $refsWithMessages);
+    }
+
+    public function testRemovesTheLinksAlsoWhenASourceCannotBeRemoved(): void
+    {
+        // The folder of the source becomes a link, which the tool refuses to remove.
+        $this->useWorker(<<<'PHP'
+            if ($ids === ['a']) {
+                rename($source, __DIR__ . '/moved');
+                symlink(__DIR__ . '/moved', $source);
+                writeLog(basename($source));
+            }
+            PHP . self::WRITE_DOCUMENTS);
+
+        $output = $this->runWithATemporaryFolderOfItsOwn();
+
+        self::assertStringContainsString('failed: Only directories made by create() are removed', $output);
+        self::assertSame($this->takeLog(), $this->entriesOf($this->root . '/temporary'));
+    }
+
     public function testRefusesANumberOfProcessesBelowOne(): void
     {
         $this->expectException(\InvalidArgumentException::class);
@@ -243,9 +312,9 @@ final class CorpusRunParallelTest extends TestCase
         file_put_contents($this->root . '/worker.php', self::WORKER_START . $code);
     }
 
-    private function corpusRun(int $maxProcesses): CorpusRun
+    private function corpusRun(int $maxProcesses, string $repository = self::REPOSITORY): CorpusRun
     {
-        return new CorpusRun($this->store, new SourceTree(new ProcessRunner(), self::REPOSITORY), $this->root . '/worker.php', maxProcesses: $maxProcesses);
+        return new CorpusRun($this->store, new SourceTree(new ProcessRunner(), $repository), $this->root . '/worker.php', maxProcesses: $maxProcesses);
     }
 
     /**
@@ -279,7 +348,7 @@ final class CorpusRunParallelTest extends TestCase
             try {
                 $run->snapshot('HEAD');
                 echo 'done';
-            } catch (RuntimeException $error) {
+            } catch (Throwable $error) {
                 echo 'failed: ', $error->getMessage();
             }
             PHP);
@@ -290,6 +359,64 @@ final class CorpusRunParallelTest extends TestCase
             60,
             10_000,
         );
+    }
+
+    /**
+     * @return string the root of a repository whose tags "old" and "new" differ in src/state.txt
+     */
+    private function repositoryWithTwoStates(): string
+    {
+        $repository = $this->root . '/repository';
+        mkdir($repository . '/src', 0700, true);
+        $this->git($repository, ['init', '-q']);
+
+        foreach (['old', 'new'] as $tag) {
+            file_put_contents($repository . '/src/state.txt', 'text of ' . $tag);
+            $this->git($repository, ['add', '-A']);
+            $this->git($repository, ['-c', 'user.email=test@example.org', '-c', 'user.name=Test', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', $tag]);
+            $this->git($repository, ['-c', 'tag.gpgsign=false', 'tag', $tag]);
+        }
+
+        return $repository;
+    }
+
+    /**
+     * @param list<string> $arguments
+     */
+    private function git(string $repository, array $arguments): void
+    {
+        (new ProcessRunner())->run(['git', '-C', $repository, ...$arguments], '', 20, 10_000);
+    }
+
+    /**
+     * @return array{array<string, array<string, string>>, list<array{string, string}>} the files per state, and the
+     *                                                                                 messages in the order shown
+     */
+    private function snapshotsOfOldAndNew(string $repository, int $maxProcesses): array
+    {
+        $messages = [];
+        $names = $this->corpusRun($maxProcesses, $repository)->snapshots(['old', 'new'], static function (string $ref, string $text) use (&$messages): void {
+            $messages[] = [$ref, $text];
+        });
+
+        return [['old' => $this->filesOfSnapshot($names[0]), 'new' => $this->filesOfSnapshot($names[1])], $messages];
+    }
+
+    /**
+     * @param list<array{string, string}> $messages
+     *
+     * @return array<string, list<string>> state => its lines, sorted
+     */
+    private function linesPerState(array $messages): array
+    {
+        $lines = [];
+
+        foreach ($messages as [$ref, $text]) {
+            $lines[$ref] = explode("\n", trim($text));
+            sort($lines[$ref]);
+        }
+
+        return $lines;
     }
 
     /**

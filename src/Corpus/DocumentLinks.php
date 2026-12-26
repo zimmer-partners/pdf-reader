@@ -51,9 +51,11 @@ final class DocumentLinks
     {
         $this->directory ??= TemporaryDirectory::create();
         $linkedStore = new CorpusStore($this->directory . '/' . $id);
+        $linkedStore->makeDirectory(dirname($linkedStore->recordingDirectory($id)));
         $this->link($this->store->recordingDirectory($id), $linkedStore->recordingDirectory($id));
 
         if (is_file($this->store->pdfPath($id))) {
+            $linkedStore->makeDirectory(dirname($linkedStore->pdfPath($id)));
             $this->link($this->store->pdfPath($id), $linkedStore->pdfPath($id));
         }
 
@@ -65,12 +67,25 @@ final class DocumentLinks
      */
     private function link(string $target, string $link): void
     {
-        $this->store->makeDirectory(dirname($link));
+        // A host can switch the function off.
+        if (!function_exists('symlink')) {
+            throw self::failureToLink($target, 'symlink() is not available');
+        }
+
         // A relative target would be looked up from the folder of the link, not from the working directory.
         $absoluteTarget = realpath($target);
 
-        if ($absoluteTarget === false || !@symlink($absoluteTarget, $link)) {
-            throw new \RuntimeException(sprintf('Cannot make a link to "%s", which several processes need; use --jobs 1.', $target));
+        if ($absoluteTarget === false) {
+            throw self::failureToLink($target, 'it does not exist');
         }
+
+        if (!@symlink($absoluteTarget, $link)) {
+            throw self::failureToLink($target, error_get_last()['message'] ?? 'unknown reason');
+        }
+    }
+
+    private static function failureToLink(string $target, string $reason): \RuntimeException
+    {
+        return new \RuntimeException(sprintf('Cannot make a link to "%s" (%s). Several processes need it; use --jobs 1.', $target, $reason));
     }
 }
