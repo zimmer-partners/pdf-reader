@@ -207,6 +207,7 @@ Points this step leaves, to be added: an organigram of filled boxes whose labels
 - `9Eb`: an image with marks needs at least one image that is itself an inch (`MIN_GRAPHIC_SIDE_POINTS`) wide and high. "At least one image" alone turned a table of tinted cells with a pictogram, and an organigram with a small portrait, into an image. The condition "at least one other shape" fell away: it changes no region.
 - "An image with one or two marks is a region too" therefore holds for an image of an inch or more in both directions.
 - "Always the same way round" ("Measured", point 1) is a measure of the 734 regions of the corpora. The code allows the other way round (footnotes, the body size on an image): `docs/open-points.md`, part 9.
+- The anti-goal "a panel … that is read today is taken as a graphic" holds for every page of the corpora, not for every page that can be drawn: panels with a few sentences each that short lines join are a graphic (made-up pages of the branch review; ruling 5 of the session note, `docs/open-points.md`, part 9).
 - `SvgDrawingReader::groups()` was split into named steps in a `Refactor:` commit between `9Ea` and `9Eb`; the facts of a finished group are set in `buildFinishedGroups()`.
 - Rulings and what the reviews found: `docs/session-notes/2026-12-26-part-9e-limits-of-the-background-rule.md`.
 
