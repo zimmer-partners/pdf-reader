@@ -1,6 +1,6 @@
 # pdf-reader: step 9E, the limits of the rule for backgrounds
 
-Date: 2026-12-26. Status: the three ways were shown to the owner on example pages and agreed on 2026-12-26; a builder check found one limit of the first guard, places the design had not named and the need to write the made-up pages down, all taken in; the document awaits approval. Part: `docs/superpowers/specs/2026-12-22-part-9-nothing-is-lost-design.md`. The rule it amends: `docs/superpowers/specs/2026-12-25-part-9cb-backgrounds-design.md` and `docs/session-notes/2026-12-25-part-9cb-backgrounds.md`, "Rulings" 2 and 3. Handover: `docs/session-notes/2026-12-25-release-4.6.0-handover.md`.
+Date: 2026-12-26. Status: the three ways were shown to the owner on example pages and agreed on 2026-12-26; a builder check found one limit of the first guard, places the design had not named and the need to write the made-up pages down, all taken in; approved by the owner on 2026-12-26. Plan: `docs/superpowers/plans/2026-12-26-part-9e-limits-of-the-background-rule.md`. Part: `docs/superpowers/specs/2026-12-22-part-9-nothing-is-lost-design.md`. The rule it amends: `docs/superpowers/specs/2026-12-25-part-9cb-backgrounds-design.md` and `docs/session-notes/2026-12-25-part-9cb-backgrounds.md`, "Rulings" 2 and 3. Handover: `docs/session-notes/2026-12-25-release-4.6.0-handover.md`.
 
 ## Intent
 
