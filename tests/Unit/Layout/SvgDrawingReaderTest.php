@@ -121,11 +121,12 @@ final class SvgDrawingReaderTest extends TestCase
 
     public function testImagesAndDrawnShapesTogetherAreNoRasterRegion(): void
     {
-        $regions = (new SvgDrawingReader())->read($this->svg(
-            $this->imageUse('source-7', 100.0, 100.0, 0.5)
-            . $this->box(100, 252, 30, 30) . $this->box(135, 252, 30, 30) . $this->box(170, 252, 30, 30) . $this->box(205, 252, 30, 30),
-            $this->imageDefinition('source-7', 400, 300),
-        ), 0);
+        $outlinedBoxes = implode('', array_map(
+            fn(int $left): string => '<path fill="none" stroke-width="1" stroke="rgb(0%, 0%, 0%)" d="' . $this->rectangleData($left, 252, 30, 30) . '"/>',
+            [100, 135, 170, 205],
+        ));
+
+        $regions = $this->readImageWith($outlinedBoxes);
 
         self::assertCount(1, $regions);
         self::assertFalse($regions[0]->rasterOnly);
@@ -570,6 +571,173 @@ final class SvgDrawingReaderTest extends TestCase
         self::assertSame([], $regions[0]->backgroundBoxes);
     }
 
+    public function testAnImageWithThreeSmallMarksIsReadLikeTheImageAlone(): void
+    {
+        $regions = $this->readImageWith($this->box(110, 110, 6, 6) . $this->box(150, 160, 6, 6) . $this->box(200, 200, 6, 6));
+
+        self::assertCount(1, $regions);
+        self::assertTrue($regions[0]->rasterOnly);
+        self::assertSame([], $regions[0]->backgroundBoxes);
+        self::assertSame(4, $regions[0]->pathCount);
+    }
+
+    public function testAnImageWithOneMarkIsARegion(): void
+    {
+        $regions = $this->readImageWith($this->box(110, 110, 6, 6));
+
+        self::assertCount(1, $regions);
+        self::assertTrue($regions[0]->rasterOnly);
+        self::assertSame(2, $regions[0]->pathCount);
+    }
+
+    public function testAShapeOfAnInchInOneDirectionIsNoMark(): void
+    {
+        $twoMarks = $this->box(110, 110, 6, 6) . $this->box(150, 110, 6, 6);
+
+        $withAWideShape = $this->readImageWith($twoMarks . $this->box(110, 130, 72, 6));
+        $withAHighShape = $this->readImageWith($twoMarks . $this->box(110, 130, 6, 72));
+        $withAShapeUnderAnInch = $this->readImageWith($twoMarks . $this->box(110, 130, 71.9, 71.9));
+
+        self::assertSame([false], array_column($withAWideShape, 'rasterOnly'));
+        self::assertSame([4], $this->backgroundCounts($withAWideShape));
+        self::assertSame([false], array_column($withAHighShape, 'rasterOnly'));
+        self::assertSame([4], $this->backgroundCounts($withAHighShape));
+        self::assertSame([true], array_column($withAShapeUnderAnInch, 'rasterOnly'));
+    }
+
+    public function testAMarkBesideAShapeThatIsNoBackgroundIsADrawing(): void
+    {
+        $outlinedBox = '<path fill="none" stroke-width="1" stroke="rgb(0%, 0%, 0%)" d="' . $this->rectangleData(110, 130, 40, 40) . '"/>';
+
+        $regions = $this->readImageWith($this->box(110, 110, 6, 6) . $this->box(150, 110, 6, 6) . $outlinedBox);
+
+        self::assertCount(1, $regions);
+        self::assertFalse($regions[0]->rasterOnly);
+        self::assertSame([], $regions[0]->backgroundBoxes);
+    }
+
+    public function testFourFilledBoxesUnderAnInchBelowAnImageAreMarks(): void
+    {
+        // The reach of the rule: a mark may be much larger than the swatch of a legend.
+        $regions = $this->readImageWith($this->box(100, 252, 30, 30) . $this->box(135, 252, 30, 30) . $this->box(170, 252, 30, 30) . $this->box(205, 252, 30, 30));
+
+        self::assertCount(1, $regions);
+        self::assertTrue($regions[0]->rasterOnly);
+        self::assertSame(5, $regions[0]->pathCount);
+    }
+
+    public function testAShapeIsMeasuredByItsVisiblePartToBeAMark(): void
+    {
+        // A panel of 300 x 200 pt, of which the clip path shows 60 x 40 pt.
+        $regions = (new SvgDrawingReader())->read($this->svg(
+            $this->imageUse('source-7', 100, 100, 0.5) . '<g clip-path="url(#clip-0)">' . $this->box(110, 110, 300, 200) . '</g>',
+            $this->imageDefinition('source-7', 400, 300) . '<clipPath id="clip-0"><rect x="110" y="110" width="60" height="40"/></clipPath>',
+        ), 0);
+
+        self::assertCount(1, $regions);
+        self::assertTrue($regions[0]->rasterOnly);
+        self::assertSame(2, $regions[0]->pathCount);
+    }
+
+    public function testAPictogramInATintedCellLeavesTheTableABackground(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->svg(
+            $this->tintedCells() . $this->imageUse('source-7', 102, 102, 0.5),
+            $this->imageDefinition('source-7', 28, 28),
+        ), 0);
+
+        self::assertSame([49], $this->backgroundCounts($regions));
+        self::assertFalse($regions[0]->rasterOnly);
+    }
+
+    public function testTwoLogosAtTheEndsOfATableDoNotCountAsOneLargeImage(): void
+    {
+        // Each logo is 14 x 14 pt; a box around both would be as large as the table.
+        $regions = (new SvgDrawingReader())->read($this->svg(
+            $this->tintedCells() . $this->imageUse('source-7', 102, 102, 0.5) . $this->imageUse('source-7', 330, 322, 0.5),
+            $this->imageDefinition('source-7', 28, 28),
+        ), 0);
+
+        self::assertSame([50], $this->backgroundCounts($regions));
+        self::assertFalse($regions[0]->rasterOnly);
+    }
+
+    public function testASmallPortraitOnABoxOfAnOrganigramLeavesItsBoxesAndItsMark(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->svg(
+            $this->fourBoxes(100, 100) . $this->strokedLine(184, 120, 284, 120) . $this->fourBoxes(284, 100) . $this->imageUse('source-7', 105, 105, 0.5),
+            $this->imageDefinition('source-7', 60, 60),
+        ), 0);
+
+        self::assertSame([9], $this->backgroundCounts($regions));
+        self::assertFalse($regions[0]->rasterOnly);
+        self::assertTrue($regions[0]->isJoinedByConnectors);
+    }
+
+    public function testAMarkMakesNoRegionOfAnImageUnderAnInchInOneDirection(): void
+    {
+        // Image and mark together are 75 pt wide or high, the image alone is 60 pt.
+        $highImage = $this->imageUse('source-7', 100, 100, 0.5) . $this->box(166, 110, 9, 9);
+        $wideImage = $this->imageUse('source-8', 100, 100, 0.5) . $this->box(110, 166, 9, 9);
+        $definitions = $this->imageDefinition('source-7', 120, 300) . $this->imageDefinition('source-8', 300, 120);
+
+        self::assertSame([], (new SvgDrawingReader())->read($this->svg($highImage, $definitions), 0));
+        self::assertSame([], (new SvgDrawingReader())->read($this->svg($wideImage, $definitions), 0));
+    }
+
+    public function testAnImageOfExactlyAnInchWithAMarkIsARegion(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->svg(
+            $this->imageUse('source-7', 100, 100, 0.5) . $this->box(110, 110, 6, 6),
+            $this->imageDefinition('source-7', 144, 144),
+        ), 0);
+
+        self::assertCount(1, $regions);
+        self::assertTrue($regions[0]->rasterOnly);
+    }
+
+    public function testASmallImageWithMarksIsNoRegion(): void
+    {
+        // The image is 60 x 150 pt, so the group is under an inch wide.
+        self::assertSame([], (new SvgDrawingReader())->read($this->svg(
+            $this->imageUse('source-7', 100, 100, 0.5) . $this->box(110, 110, 6, 6) . $this->box(130, 160, 6, 6) . $this->box(140, 200, 6, 6),
+            $this->imageDefinition('source-7', 120, 300),
+        ), 0));
+    }
+
+    public function testAnImageWithMarksJoinedByAConnectorKeepsBothFacts(): void
+    {
+        // The second mark lies 50 pt beside the image; only the line from the image to the mark joins them.
+        $regions = $this->readImageWith($this->box(110, 110, 6, 6) . $this->strokedLine(300, 150, 350, 150) . $this->box(350, 147, 6, 6));
+
+        self::assertCount(1, $regions);
+        self::assertTrue($regions[0]->rasterOnly);
+        self::assertTrue($regions[0]->isJoinedByConnectors);
+        self::assertSame(3, $regions[0]->pathCount);
+    }
+
+    public function testAPanelUnderAnInchHighBesideImagesStaysABackground(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->fixture('ch-efk-whistleblowing-page-1.svg'), 0);
+
+        self::assertCount(1, $regions);
+        self::assertFalse($regions[0]->rasterOnly);
+        self::assertSame([4], $this->backgroundCounts($regions));
+    }
+
+    /**
+     * A made-up page: a plan as an image with three filled squares of 6 pt on it.
+     */
+    public function testAPlanWithThreeMarksIsReadLikeThePlanAlone(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->fixture('made-up-plan-with-marks.svg'), 0);
+
+        self::assertCount(1, $regions);
+        self::assertTrue($regions[0]->rasterOnly);
+        self::assertSame([], $regions[0]->backgroundBoxes);
+        self::assertSame(4, $regions[0]->pathCount);
+    }
+
     public function testABackgroundCutByAClipPathHandsOnWhatCanBeSeen(): void
     {
         $regions = (new SvgDrawingReader())->read($this->svg(
@@ -765,6 +933,35 @@ final class SvgDrawingReaderTest extends TestCase
     {
         return $this->box($left, $top, 40, 40) . $this->box($left + 44, $top, 40, 40)
             . $this->box($left, $top + 44, 40, 40) . $this->box($left + 44, $top + 44, 40, 40);
+    }
+
+    /**
+     * A table of twelve rows of four tinted cells of 60 x 18 pt, 2 pt apart, its upper left corner at 100, 100.
+     */
+    private function tintedCells(): string
+    {
+        $cells = '';
+
+        foreach (range(0, 11) as $row) {
+            foreach (range(0, 3) as $column) {
+                $cells .= $this->box(100 + 62 * $column, 100 + 20 * $row, 60, 18);
+            }
+        }
+
+        return $cells;
+    }
+
+    /**
+     * The regions of a page with an image of 200 x 150 pt, its upper left corner at 100, 100, and the given shapes.
+     *
+     * @return list<VectorRegion>
+     */
+    private function readImageWith(string $shapes): array
+    {
+        return (new SvgDrawingReader())->read($this->svg(
+            $this->imageUse('source-7', 100, 100, 0.5) . $shapes,
+            $this->imageDefinition('source-7', 400, 300),
+        ), 0);
     }
 
     /**

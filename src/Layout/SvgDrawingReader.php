@@ -36,12 +36,22 @@ use PdfReader\Exception\TextExtractionFailedException;
  * matrix is none: the upright box around it is larger than the shape, and text beside it would seem to stand on it. An
  * image placed with <use> under such a matrix still counts, with its upright box. A graphic of nothing but background
  * shapes carries their boxes, as far as they can be seen; a connector between them does not end this. A graphic of
- * nothing but images is told by its own mark and carries none.
+ * nothing but images is raster-only and carries none.
+ *
+ * A mark is a background shape that is no image and is under an inch in both directions, measured by what can be seen
+ * of it: the swatches of a legend, the spots on a plan. It is taken to be too small to carry a line of text of its own,
+ * as a rule. So a graphic of nothing but images and marks is read like the image alone, when at least one of its images
+ * is an inch wide and high and would be a graphic by itself: it is raster-only, carries no background boxes and needs no
+ * four shapes. Else a few swatches would turn a plan into the background of its text, and its labels would stay in the
+ * text. The count of its shapes includes the marks. A filled shape of an inch or more in one direction (a panel with a
+ * title) is no mark, and a small image among small filled shapes (a pictogram in a table of tinted cells, a portrait in
+ * an organigram) does not make an image of them.
  *
  * A connector bridges when the shapes it touches did not all belong to one group before the connectors were applied. A
  * graphic with at least one bridging connector is marked as joined by connectors (the filled boxes of an organigram) and
  * keeps its background boxes. The mark is for the reading of the text only: a rule of a table with tinted bands may
- * bridge too, so the ruled grids do not ask it.
+ * bridge too, so the ruled grids do not ask it. An image with marks that is joined by connectors as well is read as an
+ * image: it holds no background boxes, so the mark of the connectors has no effect on it.
  *
  * The work stays bounded on pathological input: no network and no external DTD (LIBXML_NONET, no LIBXML_DTDLOAD); an
  * SVG with a DOCTYPE or entity references is refused, because pdftocairo writes none and own entity definitions would
@@ -112,9 +122,8 @@ final class SvgDrawingReader
     {
         $graphics = array_filter(
             $this->groups(...$this->shapesAndConnectors($boxes, $pageWidth, $pageHeight)),
-            static fn(DrawingBox $group): bool => $group->pathCount >= ($group->isImage ? 1 : self::MIN_GRAPHIC_PATHS)
-                && $group->width() >= self::MIN_GRAPHIC_SIDE_POINTS
-                && $group->height() >= self::MIN_GRAPHIC_SIDE_POINTS,
+            static fn(DrawingBox $group): bool => $group->pathCount >= ($group->isReadAsAnImage() ? 1 : self::MIN_GRAPHIC_PATHS)
+                && self::isAtLeastAnInchInBothDirections($group),
         );
         usort($graphics, static fn(DrawingBox $a, DrawingBox $b): int => [$a->top, $a->left] <=> [$b->top, $b->left]);
 
@@ -126,7 +135,7 @@ final class SvgDrawingReader
             $group->right * self::PIXELS_PER_POINT,
             $group->pathCount,
             $pageHeight * self::PIXELS_PER_POINT,
-            $group->isImage,
+            $group->isReadAsAnImage(),
             $this->backgroundBoxesOf($group),
             $group->isJoinedByConnector,
         ), $graphics);
@@ -134,11 +143,11 @@ final class SvgDrawingReader
 
     /**
      * @return list<array{top: float, left: float, bottom: float, right: float}> in pdftohtml pixels; empty for a group
-     *         with a shape that is no background, and for one of nothing but images, which has a rule of its own
+     *         with a shape that is no background, and for one that is read as an image, which has a rule of its own
      */
     private function backgroundBoxesOf(DrawingBox $group): array
     {
-        if ($group->isImage) {
+        if ($group->isReadAsAnImage()) {
             return [];
         }
 
@@ -945,18 +954,54 @@ final class SvgDrawingReader
     private function buildFinishedGroups(array $shapes, array $groupOf, array $bridgedShapes): array
     {
         $groups = [];
+        $partsOf = [];
 
         foreach ($shapes as $index => $shape) {
             $group = $groupOf[$index];
             $groups[$group] = isset($groups[$group]) ? $groups[$group]->joinedWith($shape) : $shape;
+            $partsOf[$group][] = $shape;
         }
 
-        // Last, because joining two boxes gives one without the mark.
+        // The facts about a whole group come last, because joining two boxes gives one without them.
+        foreach ($partsOf as $group => $parts) {
+            if ($this->isImageWithMarksOnly($groups[$group], $parts)) {
+                $groups[$group] = $groups[$group]->asImageWithMarksOnly();
+            }
+        }
+
         foreach ($bridgedShapes as $index) {
             $groups[$groupOf[$index]] = $groups[$groupOf[$index]]->asJoinedByConnector();
         }
 
         return array_values($groups);
+    }
+
+    /**
+     * Whether the group holds an image that would be a graphic alone, and nothing beside its images but marks. Each image
+     * is measured by itself, because a box around two small logos may span a whole table. A large image without any mark
+     * fits too; this changes nothing, because a group of nothing but images is read as an image anyway.
+     *
+     * @param list<DrawingBox> $parts the shapes of the group
+     */
+    private function isImageWithMarksOnly(DrawingBox $group, array $parts): bool
+    {
+        $images = array_filter($parts, static fn(DrawingBox $part): bool => $part->isImage);
+        $otherShapes = array_filter($parts, static fn(DrawingBox $part): bool => !$part->isImage);
+        $consistsOfBackgrounds = $group->backgrounds !== null;
+        $hasLargeImage = array_any($images, self::isAtLeastAnInchInBothDirections(...));
+        $hasOnlyMarksBesideImages = array_all($otherShapes, self::isUnderAnInchInBothDirections(...));
+
+        return $consistsOfBackgrounds && $hasLargeImage && $hasOnlyMarksBesideImages;
+    }
+
+    private static function isAtLeastAnInchInBothDirections(DrawingBox $shape): bool
+    {
+        return $shape->width() >= self::MIN_GRAPHIC_SIDE_POINTS && $shape->height() >= self::MIN_GRAPHIC_SIDE_POINTS;
+    }
+
+    private static function isUnderAnInchInBothDirections(DrawingBox $shape): bool
+    {
+        return $shape->width() < self::MIN_GRAPHIC_SIDE_POINTS && $shape->height() < self::MIN_GRAPHIC_SIDE_POINTS;
     }
 
     /**

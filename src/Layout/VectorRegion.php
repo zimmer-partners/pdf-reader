@@ -11,7 +11,8 @@ namespace PdfReader\Layout;
  *
  * A region may be no graphic but what a text stands on: a photograph with a panel, the tinted cells of a table. When
  * every shape of the region is such a background shape (a placed image, or a filled shape as good as a rectangle), the
- * region carries their boxes. One other shape among them, or a region of images only, and it carries none.
+ * region carries their boxes. One other shape among them, or a raster-only region, and it carries none. A region is
+ * raster-only when it holds nothing but images, or a large image with small filled marks (SvgDrawingReader).
  *
  * The shapes of a region may hang together only through connectors, thin lines that bridge the gaps between them: the
  * filled boxes of an organigram. The region is then marked and keeps its background boxes. The mark keeps the region from

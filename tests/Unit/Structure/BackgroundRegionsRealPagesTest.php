@@ -163,6 +163,32 @@ final class BackgroundRegionsRealPagesTest extends TestCase
         self::assertStringContainsString('Die Fachbereiche werden jährlich überprüft.', $text);
     }
 
+    /**
+     * A made-up page: a plan as an image with six labels and three filled squares of 6 pt, between paragraphs. The body
+     * text names three of the labels too, so only the other three are looked for.
+     */
+    public function testTheLabelsOnAnImageWithSmallMarksLeaveTheText(): void
+    {
+        $document = $this->read('made-up-plan-with-marks', ['made-up-plan-with-marks.svg']);
+        $text = $this->readText($document);
+
+        self::assertStringNotContainsString('Schulhaus A', $text);
+        self::assertStringNotContainsString('Turnhalle', $text);
+        self::assertStringNotContainsString('Velounterstand', $text);
+        self::assertStringContainsString('Der Pausenplatz bleibt während der Bauzeit offen.', $text);
+        self::assertSame(0, $this->countGraphicHints($document));
+    }
+
+    public function testATitleOnPanelsOverAPhotographStaysRead(): void
+    {
+        $document = $this->read('ch-efk-whistleblowing-p1', ['ch-efk-whistleblowing-page-1.svg']);
+        $text = $this->readText($document);
+
+        self::assertStringContainsString('Korruptionsprävention und Whistleblowing', $text);
+        self::assertStringContainsString('Hinschauen, handeln, informieren und reagieren', $text);
+        self::assertSame(0, $this->countGraphicHints($document));
+    }
+
     public function testTextOnATintedPageWithRuledTablesStaysRead(): void
     {
         $document = $this->read('gr-26.0720.01-bvb-gb-p18', ['gr-26.0720.01-bvb-gb-page-18.svg']);

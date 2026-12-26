@@ -17,6 +17,9 @@ namespace PdfReader\Layout;
  * and only a connector that bridges the gap makes them one group. This is said of the group as a whole, so a copy or a
  * part of a box does not carry it. The mark is for the reading of the text only; the ruled grids do not ask it.
  *
+ * A finished group may also be a large image with nothing but small marks (SvgDrawingReader says what both are). This too is
+ * said of the group as a whole, and a group can carry both facts.
+ *
  * @internal Helper of the vector graphics reader, not part of the public API.
  */
 final readonly class DrawingBox
@@ -34,6 +37,7 @@ final readonly class DrawingBox
         public bool $isImage = false,
         public ?array $backgrounds = null,
         public bool $isJoinedByConnector = false,
+        public bool $isImageWithMarksOnly = false,
     ) {}
 
     /**
@@ -55,11 +59,29 @@ final readonly class DrawingBox
     }
 
     /**
-     * The same box as a finished group that only a connector holds together. Asked last: every other copy drops the mark.
+     * The same box as a finished group that only a connector holds together. Asked last, like asImageWithMarksOnly(): the
+     * two keep the fact of each other, every other copy drops both.
      */
     public function asJoinedByConnector(): self
     {
-        return new self($this->left, $this->top, $this->right, $this->bottom, $this->pathCount, $this->isStrokedOnly, $this->isImage, $this->backgrounds, true);
+        return new self($this->left, $this->top, $this->right, $this->bottom, $this->pathCount, $this->isStrokedOnly, $this->isImage, $this->backgrounds, isJoinedByConnector: true, isImageWithMarksOnly: $this->isImageWithMarksOnly);
+    }
+
+    /**
+     * The same box as a finished group of a large image and nothing but other images and small marks.
+     */
+    public function asImageWithMarksOnly(): self
+    {
+        return new self($this->left, $this->top, $this->right, $this->bottom, $this->pathCount, $this->isStrokedOnly, $this->isImage, $this->backgrounds, isJoinedByConnector: $this->isJoinedByConnector, isImageWithMarksOnly: true);
+    }
+
+    /**
+     * Whether a finished group is read as an image: it is made of nothing but images, or is a large
+     * image with small marks.
+     */
+    public function isReadAsAnImage(): bool
+    {
+        return $this->isImage || $this->isImageWithMarksOnly;
     }
 
     public function width(): float
