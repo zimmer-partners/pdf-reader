@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="595.2pt" height="841.92pt" viewBox="0 0 595.2 841.92">
+<defs>
+<clipPath id="clip-0">
+<path clip-rule="nonzero" d="M 62 109.339844 L 538 109.339844 L 538 204 L 62 204 Z M 62 109.339844 "/>
+</clipPath>
+<image id="source-5" x="0" y="0" width="1104" height="186" xlink:href="data:image/png;base64,AAAA"/>
+</defs>
+<path fill-rule="evenodd" fill="rgb(100%, 100%, 100%)" fill-opacity="1" d="M 28.28125 808.957031 L 41.25 808.957031 L 41.25 644.25 L 28.28125 644.25 Z M 28.28125 808.957031 "/>
+<path fill-rule="evenodd" fill="rgb(100%, 100%, 100%)" fill-opacity="1" d="M 41.25 808.957031 L 50.597656 808.957031 L 50.597656 644.25 L 41.25 644.25 Z M 41.25 808.957031 "/>
+<path fill-rule="evenodd" fill="rgb(0%, 0%, 0%)" fill-opacity="1" d="M 62.339844 756.925781 L 206.195312 756.925781 L 206.195312 756.445312 L 62.339844 756.445312 Z M 62.339844 756.925781 "/>
+<g clip-path="url(#clip-0)">
+<use xlink:href="#source-5" transform="matrix(0.430725, 0, 0, 0.510282, 62.316242, 109.338846)"/>
+</g>
+</svg>

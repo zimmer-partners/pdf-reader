@@ -185,6 +185,7 @@ The fixtures named `gr-…` are extracts of these public PDFs (the same addresse
 | 23.5237.03 (synopsis) | https://grosserrat.bs.ch/dokumente/100409/000000409075.pdf |
 | 24.1391.01 | https://grosserrat.bs.ch/dokumente/100412/000000412317.pdf |
 | 24.1692.01 | https://grosserrat.bs.ch/dokumente/100413/000000413031.pdf |
+| 25.1220.01 | https://grosserrat.bs.ch/dokumente/100410/000000410425.pdf |
 | 26.0508.01 | https://grosserrat.bs.ch/dokumente/100412/000000412308.pdf |
 | 26.0720.01 (bvb-gb) | https://grosserrat.bs.ch/dokumente/100412/000000412721.pdf |
 | 26.1326.01 | https://grosserrat.bs.ch/dokumente/100413/000000413733.pdf |
@@ -287,3 +288,12 @@ Drawings of these pages (`pdftocairo -svg`, poppler 26.10; the glyphs are remove
 | `svg/arxiv-attention-page-1.svg` | `arxiv-attention`, page 1 |
 | `svg/gr-25.0711.01-page-17.svg` | 25.0711.01, page 17; the data of the images is removed and the path data rounded to one decimal, to stay under 1 MB |
 | `svg/bl-afp-2027-2030-page-18.svg`, `svg/bl-afp-2027-2030-page-137.svg` | `bl-afp-2027-2030`, pages 18 and 137 |
+
+Drawings and image lists for the place of the images (step 9Fa; `pdftocairo -svg` and `pdfimages -list`, poppler 26.10, the recorded output of the corpus). In the drawings the glyphs, the groups they leave empty and the data of the images are removed; the regions that the library reads from them are those of the recorded drawings. The lists are whole.
+
+| File | Source |
+|---|---|
+| `svg/gr-24.1391.01-page-9.svg`, `images/gr-24.1391.01-list.txt` | 24.1391.01 of the Grosser Rat, page 9: the flow diagram "Abbildung 1", an image almost five times as long as wide that stands alone, with a soft mask of its own size |
+| `svg/gr-25.1220.01-page-4.svg`, `images/gr-25.1220.01-list.txt` | 25.1220.01 of the Grosser Rat, page 4: a table set as a picture, about six times as long as wide in pixels and five times in print, that stands alone |
+| `svg/newsletter-nhcf-page-7.svg`, `images/newsletter-nhcf-list.txt` | `newsletter-nhcf` (`tests/Corpus/general/manifest.tsv`), page 7: photographs that the PDF holds cut into strips, ten images that touch each other in groups |
+| `images/ch-efk-whistleblowing-list.txt` | `ch-efk-whistleblowing` (`tests/Corpus/general/manifest.tsv`): two soft shadows of a title panel on page 1, which its drawing (`svg/ch-efk-whistleblowing-page-1.svg`, above) does not place |

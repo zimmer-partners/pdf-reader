@@ -1,0 +1,8 @@
+page   num  type   width height color comp bpc  enc interp  object ID x-ppi y-ppi size ratio
+--------------------------------------------------------------------------------------------
+   9     0 image     941   189  rgb     3   8  image  no        25  0   150   150 10.6K 2.0%
+   9     1 smask     941   189  gray    1   8  image  no        25  0   150   150 6442B 3.6%
+  10     2 image     951   345  rgb     3   8  image  no        30  0   150   150 17.3K 1.8%
+  10     3 smask     951   345  gray    1   8  image  no        30  0   150   150 7755B 2.4%
+  17     4 image     269   109  rgb     3   8  image  no        52  0   181   181 2108B 2.4%
+  17     5 image     392   168  gray    1   8  jpeg   yes       53  0   220   218 5145B 7.8%
