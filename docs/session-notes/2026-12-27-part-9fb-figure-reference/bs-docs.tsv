@@ -1,0 +1,484 @@
+document	page	group	kind	pictures	box (left top right bottom, pt)	note
+19.5579.04	7	PAGE		0		two signatures at the end of a letter
+19.5579.04	7	g1	signature	0	62 441 155 483	handwritten signature above the name of the president
+19.5579.04	7	g2	signature	0	289 441 488 483	handwritten signature above the name of the state secretary
+21.1729.02	4	PAGE		1		one flow chart as a pixel image
+21.1729.02	4	g1	chart	1	62 442 404 681	flow chart 'Abb. 1: Ablauf Klimawirkungsabschätzung', three boxes with arrows and bullet text, with caption below
+21.1729.02	11	PAGE		0		two signatures only
+21.1729.02	11	g1	signature	0	62 193 155 235	handwritten signature above a printed name, end of a government letter
+21.1729.02	11	g2	signature	0	289 193 487 235	handwritten signature above a printed name
+22.0834.02	2	PAGE		1		one infographic with caption below
+22.0834.02	2	g1	chart	1	62 219 477 486	infographic 'Abb. 1' average wages and wage gap 2020 (two bars and a donut)
+22.0834.02	12	PAGE		1		one chart with caption below
+22.0834.02	12	g1	chart	1	63 417 428 723	bar chart 'Abb. 2' wage gap between women and men 2006-2022, pixel image with its own title and source line
+22.1133.01	6	PAGE		0		two signatures only
+22.1133.01	6	g1	signature	0	62 537 155 579	handwritten signature above a printed name
+22.1133.01	6	g2	signature	0	296 537 494 579	handwritten signature above a printed name
+22.5123.02	5	PAGE		0		two signatures at the end of a letter
+22.5123.02	5	g1	signature	0	62 295 182 341	handwritten signature above printed name
+22.5123.02	5	g2	signature	0	303 292 461 341	handwritten signature above printed name
+22.5123.03	5	PAGE		0		two signatures only
+22.5123.03	5	g1	signature	0	62 457 179 504	handwritten signature above a name line at the end of a letter
+22.5123.03	5	g2	signature	0	296 463 494 505	handwritten signature above a name line at the end of a letter
+22.5324.02	4	PAGE		0		two signatures at the end of a letter
+22.5324.02	4	g1	signature	0	62 109 155 151	handwritten signature above the name of the president
+22.5324.02	4	g2	signature	0	289 109 487 151	handwritten signature above the name of the state secretary
+23.0719.02	3	PAGE		1		one table as a pixel image
+23.0719.02	3	g1	text-picture	1	62 71 538 301	table set as a picture, 'Abb. 1: Innovationsförderprogramme 2023/24-2030' (programme titles, numbers, short descriptions), caption below as text
+23.0940.02	6	PAGE		1		one chart with caption below
+23.0940.02	6	g1	chart	1	62 128 538 376	bar chart 'Abb. 1' development of reserves 2002-2027, with title and legend in the image
+23.1354.02	8	PAGE		0		two signatures only
+23.1354.02	8	g1	signature	0	62 311 211 367	handwritten signature above a name line at the end of a letter
+23.1354.02	8	g2	signature	0	289 324 487 367	handwritten signature above a name line at the end of a letter
+23.5123.02	7	PAGE		0		two signatures at the end of a letter
+23.5123.02	7	g1	signature	0	62 330 155 372	handwritten signature above the name of the president
+23.5123.02	7	g2	signature	0	296 330 494 372	handwritten signature above the name of the state secretary
+23.5123.03	3	PAGE		0		two signatures only
+23.5123.03	3	g1	signature	0	62 180 179 227	handwritten signature above a printed name
+23.5123.03	3	g2	signature	0	289 186 487 228	handwritten signature above a printed name
+23.5237.03	3	PAGE		1		one picture of text boxes with caption below
+23.5237.03	3	g1	text-picture	1	63 470 454 655	'Abb. 1' three tinted boxes with short text lists under a title 'Standortpaket: Massnahmen'; unsure: could also be called a screenshot of a slide, it is text only
+23.5344.03	3	PAGE		1		one captioned picture of text boxes in running text
+23.5344.03	3	g1	text-picture	1	63 470 454 655	panel 'Standortpaket: Massnahmen' with three tinted boxes of list text, captioned 'Abb. 1'; text set as a picture, reads like a cut-out of a slide; unsure: could as well be called screenshot or chart, it is one picture either way
+23.5345.03	3	PAGE		1		one captioned figure (slide picture)
+23.5345.03	3	g1	screenshot	1	63 470 454 655	picture of a slide 'Standortpaket: Massnahmen' with three tinted text boxes, captioned 'Abb. 1'; could also be read as text-picture, it holds only text
+23.5392.02	3	PAGE		2		two charts as pixel images
+23.5392.02	3	g1	chart	1	62 108 362 292	bar and line chart 'Abb. 1' (employees per year 2015-2022 and their share), caption below as text
+23.5392.02	3	g2	chart	1	62 483 539 707	treemap chart 'Abb. 2' with legend (shares of the sub-markets of the creative industries), caption below as text
+23.5392.02	4	PAGE		1		one chart as a pixel image
+23.5392.02	4	g1	chart	1	62 378 538 603	treemap chart 'Abb. 3' with legend (shares of gross value added), caption below as text
+23.5392.02	5	PAGE		1		one chart as a pixel image
+23.5392.02	5	g1	chart	1	62 71 538 341	two stacked bars with legend 'Abb. 4' (value added and employees by sub-market), caption below as text
+23.5392.02	8	PAGE		1		one table as a pixel image
+23.5392.02	8	g1	text-picture	1	62 71 542 342	table set as a picture, 'Abb. 5: Innovationsförderprogramme 2023/24-2030' (nine programmes with descriptions, coloured rows), caption below as text
+23.5392.02	11	PAGE		0		two signatures only
+23.5392.02	11	g1	signature	0	62 589 179 636	handwritten signature above a printed name
+23.5392.02	11	g2	signature	0	296 594 494 636	handwritten signature above a printed name
+24.0790.02	3	PAGE		1		one text panel as a pixel image
+24.0790.02	3	g1	text-picture	1	63 470 454 655	tinted list with a heading 'Standortpaket: Massnahmen' set as a picture (three funding areas with their points), 'Abb. 1'; unsure: could as well be called a screenshot of a slide, it is text either way
+24.0805.01	14	PAGE		0		two signatures at the end of a letter
+24.0805.01	14	g1	signature	0	62 237 179 284	handwritten signature above printed name
+24.0805.01	14	g2	signature	0	294 243 493 285	handwritten signature above printed name
+24.1109.01	7	PAGE		1		one picture of a text box with caption below
+24.1109.01	7	g1	text-picture	1	62 103 508 324	'Abbildung 1' grey box with a red title and bullet lists of goals; unsure: could also be called a screenshot of a slide, it is text only
+24.1109.01	14	PAGE		1		one chart with caption below
+24.1109.01	14	g1	chart	1	62 298 440 500	3D pie chart 'Abbildung 3' yearly costs, with title and legend
+24.1109.01	16	PAGE		0		two signatures at the end of a letter
+24.1109.01	16	g1	signature	0	62 267 179 314	handwritten signature above printed name
+24.1109.01	16	g2	signature	0	289 273 487 315	handwritten signature above printed name
+24.1391.01	9	PAGE		1		one flow chart; the table on the page is text
+24.1391.01	9	g1	chart	1	62 666 513 757	flow chart of four arrow boxes 'Abbildung 1: Ablauf Genehmigung bauliche Grossinvestition ohne Bebauungsplan'
+24.1391.01	10	PAGE		1		one flow chart; the tables on the page are text
+24.1391.01	10	g1	chart	1	62 97 518 262	flow chart of arrow boxes 'Abbildung 2: Ablauf Genehmigung bauliche Grossinvestition mit Bebauungsplan'
+24.1391.01	17	PAGE		0		two signatures only
+24.1391.01	17	g1	signature	0	317 546 445 601	handwritten signature above a name line at the end of a letter
+24.1391.01	17	g2	signature	0	62 558 169 601	handwritten signature above a name line at the end of a letter
+24.1692.01	32	PAGE		0		two signatures only
+24.1692.01	32	g1	signature	0	62 640 179 687	handwritten signature above a name line at the end of a letter
+24.1692.01	32	g2	signature	0	289 646 487 688	handwritten signature above a name line at the end of a letter
+24.5111.02	3	PAGE		0		two signatures at the end of a letter
+24.5111.02	3	g1	signature	0	62 274 179 321	handwritten signature above the name of the president
+24.5111.02	3	g2	signature	0	296 280 494 321	handwritten signature above the name of the state secretary
+24.5311.02	4	PAGE		0		two signatures only
+24.5311.02	4	g1	signature	0	62 577 179 624	handwritten signature above a printed name
+24.5311.02	4	g2	signature	0	289 582 487 624	handwritten signature above a printed name
+25.0711.01	15	PAGE		0		two signatures only
+25.0711.01	15	g1	signature	0	62 237 179 285	handwritten signature above a printed name
+25.0711.01	15	g2	signature	0	289 243 487 285	handwritten signature above a printed name
+25.0711.01	17	PAGE		3		scenario sheet with three separate maps; the scales, pictograms and the rest of the sheet are vectors
+25.0711.01	17	g1	logo	0	335 6 548 44	logos of the Swiss Seismological Service and ETH Zürich in the header of an earthquake scenario sheet (letterhead-like, repeated)
+25.0711.01	17	g2	map	1	51 278 302 445	map of Switzerland coloured by earthquake intensity, with place names and epicentre star
+25.0711.01	17	g3	map	1	51 583 302 708	map of the canton with its municipalities coloured by number of injured
+25.0711.01	17	g4	map	1	314 582 565 708	map of the canton with its municipalities coloured by extent of building damage
+25.0711.01	19	PAGE		3		scenario sheet with three separate maps; the scales, pictograms and the rest of the sheet are vectors
+25.0711.01	19	g1	logo	0	335 6 548 44	logos of the Swiss Seismological Service and ETH Zürich in the header of an earthquake scenario sheet (letterhead-like, repeated)
+25.0711.01	19	g2	map	1	51 278 302 445	map of Switzerland coloured by earthquake intensity, with place names and epicentre star
+25.0711.01	19	g3	map	1	51 583 302 708	map of the canton with its municipalities coloured by number of injured
+25.0711.01	19	g4	map	1	314 582 565 708	map of the canton with its municipalities coloured by extent of building damage
+25.0711.01	26	PAGE		2		slide with a rendering and a floor plan side by side
+25.0711.01	26	g1	photo	1	17 126 636 498	3D rendering of an exhibition room with visitors, caption below as text
+25.0711.01	26	g2	map	1	647 123 947 498	coloured floor plan of the exhibition, caption below as text
+25.0711.01	27	PAGE		1		one annotated floor plan filling the slide
+25.0711.01	27	g1	map	1	77 8 853 533	floor plan of the exhibition with numbered labels in coloured text on both sides and a legend, all inside the picture; full page (fills the slide almost entirely, no text outside the picture)
+25.0711.01	28	PAGE		4		slide with four renderings side by side, each its own group, each with its own heading
+25.0711.01	28	g1	photo	1	23 219 254 507	3D rendering of an exhibition station (stepped display with a portrait), heading above as text
+25.0711.01	28	g2	photo	1	262 219 495 509	3D rendering of an exhibition station (round table with a figure), heading above as text
+25.0711.01	28	g3	photo	1	503 219 713 509	3D rendering of an exhibition station (model city with round pictures), heading above as text
+25.0711.01	28	g4	photo	1	721 219 931 509	3D rendering of an exhibition station (simulator room with a city panorama), heading above as text
+25.0711.01	29	PAGE		2		slide with two renderings in one group
+25.0711.01	29	g1	photo	2	58 126 935 518	two 3D renderings that overlap at a corner (simulator room with seated people; exhibition view with the simulator entrance), 2 pieces = 2 pictures; the frame also spans a text block at the lower left that is real text, not picture
+25.0711.01	31	PAGE		1		slide whose whole content below the title is one diagram set as a picture
+25.0711.01	31	g1	chart	1	46 169 914 503	tree diagram '3 Betriebsmodi' with three boxes and explaining text, all of it pixels (2 pieces, one cut out of the other); the page text holds none of it
+25.0711.01	32	PAGE		1		slide with text on the left and one section drawing on the right
+25.0711.01	32	g1	map	1	442 155 944 508	architectural section drawing 'Schnitt A-A' of the simulator room with labels; unsure: plan (map) or technical drawing (chart), one picture either way
+25.0711.01	36	PAGE		1		closing slide with contact details and one photograph
+25.0711.01	36	g1	photo	1	510 123 960 461	photograph of a workshop (people around a table in an attic room with notes on the walls); a red contact panel drawn with vectors overlaps its left edge
+25.1220.01	4	PAGE		1		one table as a pixel image
+25.1220.01	4	g1	text-picture	1	62 109 538 204	small table set as a picture (contributions per financing party for the years 2024 to 2029), no caption
+25.1220.01	8	PAGE		1		one table as a pixel image
+25.1220.01	8	g1	text-picture	1	62 71 534 349	financial table set as a picture (income, expenses and result for the years 2024 to 2029, with footnotes inside the picture), no caption
+25.1220.01	12	PAGE		0		two signatures only
+25.1220.01	12	g1	signature	0	289 167 417 222	handwritten signature above a printed name
+25.1220.01	12	g2	signature	0	62 179 170 223	handwritten signature above a printed name
+25.1428.01	11	PAGE		0		two signatures at the end of a letter
+25.1428.01	11	g1	signature	0	62 657 179 704	handwritten signature above printed name
+25.1428.01	11	g2	signature	0	289 663 487 705	handwritten signature above printed name
+25.1737.01	10	PAGE		0		two signatures only
+25.1737.01	10	g1	signature	0	62 320 179 367	handwritten signature above a name line at the end of a letter
+25.1737.01	10	g2	signature	0	296 326 494 368	handwritten signature above a name line at the end of a letter
+25.1737.02	3	PAGE		0		two signatures at the end of a letter
+25.1737.02	3	g1	signature	0	62 507 179 554	handwritten signature above the name of the president
+25.1737.02	3	g2	signature	0	310 513 508 555	handwritten signature above the name of the state secretary
+25.2044.01	6	PAGE		1		one map with its legend, one group
+25.2044.01	6	g1	map	1	64 143 502 466	city map of today's speed limits 'Abb. 1', in 2 pieces: the map and its legend panel at the lower right; caption below as text
+25.2044.01	9	PAGE		1		one map with its legend, one group
+25.2044.01	9	g1	map	1	64 80 536 429	city map of the 30 km/h target network 'Abb. 2', in 2 pieces: the map and its legend panel at the lower right; caption below as text
+25.2044.01	10	PAGE		1		one map with its legend as a second pixel image
+25.2044.01	10	g1	map	1	64 390 318 621	city map with the proposed 30 km/h road network 'Abb. 3', caption below as text
+25.2044.01	10	g2	map	0	339 565 509 621	same picture as g1: the legend of the map (two line styles with their labels), set beside it
+25.2044.01	11	PAGE		1		one map as a pixel image
+25.2044.01	11	g1	map	1	64 334 282 526	map detail with numbered cases 1 to 5 'Abb. 4', caption below as text; the text box at its right explaining the cases is real text
+25.2044.01	12	PAGE		1		one map with its legend, one group
+25.2044.01	12	g1	map	1	62 78 550 474	city map with the overlaid 30 km/h target networks 'Abb. 5', in 2 pieces: the map and its legend panel at the upper right; caption below as text
+25.2044.01	13	PAGE		1		one map as a pixel image
+25.2044.01	13	g1	map	1	62 78 416 333	map detail of two municipalities with the overlaid 30 km/h networks 'Abb. 6', caption below as text
+25.2044.01	20	PAGE		1		one map in 10 strips
+25.2044.01	20	g1	map	1	64 80 533 401	city map with road segments marked green and orange and a legend 'Abb. 7', held in 10 horizontal strips; caption below as text
+25.2044.01	21	PAGE		1		one map; the table below it is real text
+25.2044.01	21	g1	map	1	64 80 539 401	city map with measures marked green and orange 'Abb. 8', in 3 pieces: the map and two small legend swatches; the legend labels are text on the picture; caption below as text
+25.2044.01	25	PAGE		1		one schedule chart as a pixel image
+25.2044.01	25	g1	chart	1	62 403 534 627	rough schedule as a Gantt-like table with coloured bars and arrows over 2 to 10 years, set as a picture, no caption
+25.2044.01	34	PAGE		0		two signatures only
+25.2044.01	34	g1	signature	0	62 116 169 159	handwritten signature above a printed name
+25.2044.01	34	g2	signature	0	289 104 416 159	handwritten signature above a printed name
+25.2052.01	9	PAGE		0		two signatures only
+25.2052.01	9	g1	signature	0	62 270 170 313	handwritten signature above a printed name
+25.2052.01	9	g2	signature	0	289 258 417 313	handwritten signature above a printed name
+25.2052.02	9	PAGE		0		two signatures at the end of a letter
+25.2052.02	9	g1	signature	0	62 343 179 390	handwritten signature above printed name
+25.2052.02	9	g2	signature	0	296 349 494 391	handwritten signature above printed name
+25.2064.01	1	PAGE		0		two signatures only; the small coat of arms in the letterhead is not marked
+25.2064.01	1	g1	signature	0	62 615 179 662	handwritten signature above a name line at the end of a letter
+25.2064.01	1	g2	signature	0	317 621 516 663	handwritten signature above a name line at the end of a letter
+25.5207.02	4	PAGE		0		two signatures at the end of a letter
+25.5207.02	4	g1	signature	0	62 160 179 207	handwritten signature above the name of the president
+25.5207.02	4	g2	signature	0	289 166 487 208	handwritten signature above the name of the state secretary
+25.5225.02	3	PAGE		0		two signatures only
+25.5225.02	3	g1	signature	0	62 577 179 624	handwritten signature above a printed name
+25.5225.02	3	g2	signature	0	289 583 487 625	handwritten signature above a printed name
+25.5242.02	3	PAGE		0		two signatures at the end of a letter
+25.5242.02	3	g1	signature	0	62 601 179 648	handwritten signature above printed name
+25.5242.02	3	g2	signature	0	289 607 487 649	handwritten signature above printed name
+25.5282.02	7	PAGE		0		two signatures only
+25.5282.02	7	g1	signature	0	62 242 210 297	handwritten signature above a name line at the end of a letter
+25.5282.02	7	g2	signature	0	294 255 492 297	handwritten signature above a name line at the end of a letter
+25.5501.02	4	PAGE		0		two signatures at the end of a letter
+25.5501.02	4	g1	signature	0	62 349 179 396	handwritten signature above the name of the president
+25.5501.02	4	g2	signature	0	296 355 494 397	handwritten signature above the name of the state secretary
+25.5519.02	6	PAGE		0		two signatures only
+25.5519.02	6	g1	signature	0	62 430 170 474	handwritten signature above a printed name
+25.5519.02	6	g2	signature	0	310 418 438 473	handwritten signature above a printed name
+25.5544.02	5	PAGE		0		two signatures at the end of a letter
+25.5544.02	5	g1	signature	0	289 621 417 676	handwritten signature above printed name
+25.5544.02	5	g2	signature	0	62 632 170 676	handwritten signature above printed name
+25.5545.02	5	PAGE		0		two signatures only
+25.5545.02	5	g1	signature	0	289 545 417 600	handwritten signature above a name line at the end of a letter
+25.5545.02	5	g2	signature	0	62 557 170 600	handwritten signature above a name line at the end of a letter
+25.5546.02	6	PAGE		0		two signatures at the end of a letter
+25.5546.02	6	g1	signature	0	289 193 416 247	handwritten signature above the name of the vice state secretary (right)
+25.5546.02	6	g2	signature	0	62 204 169 248	handwritten signature above the name of the president (left)
+25.5571.02	1	PAGE		0		first page of a letter with two signatures; the coat of arms in the letterhead is not marked
+25.5571.02	1	g1	signature	0	62 615 179 662	handwritten signature above a printed name
+25.5571.02	1	g2	signature	0	317 621 516 663	handwritten signature above a printed name
+25.5579.02	1	PAGE		0		two signatures at the end of a one-page letter; the small coat of arms in the letterhead top left is not marked
+25.5579.02	1	g1	signature	0	62 615 179 662	handwritten signature above printed name
+25.5579.02	1	g2	signature	0	317 621 516 663	handwritten signature above printed name
+25.5594.02	4	PAGE		0		two signatures only
+25.5594.02	4	g1	signature	0	62 501 179 548	handwritten signature above a name line at the end of a letter
+25.5594.02	4	g2	signature	0	289 507 487 548	handwritten signature above a name line at the end of a letter
+26.0092.01	7	PAGE		1		one map
+26.0092.01	7	g1	map	1	64 217 488 726	town map with the supply area tinted red and a legend, 'Abbildung 1: Ausbau WVR – Perimeter'
+26.0092.01	11	PAGE		0		two signatures only
+26.0092.01	11	g1	signature	0	62 167 179 214	handwritten signature above a name line at the end of a letter
+26.0092.01	11	g2	signature	0	289 173 487 215	handwritten signature above a name line at the end of a letter
+26.0224.02	3	PAGE		2		two captioned figures: a plan and a rendering
+26.0224.02	3	g1	map	1	63 132 534 329	site plan 'Abbildung 1: Bauperimeter' with a label printed on it
+26.0224.02	3	g2	photo	1	63 361 535 568	rendering 'Abbildung 2: Visualisierung Margarethenstich' (tram, hill, trees)
+26.0224.02	5	PAGE		2		two captioned plans
+26.0224.02	5	g1	map	1	63 95 532 263	traffic plan 'Abbildung 3', two panels 'aktuell' and 'neu' side by side in one image with an inset circle; one captioned figure
+26.0224.02	5	g2	map	1	63 433 533 714	enlarged traffic plan 'Abbildung 4: Trottoirnase Gundeldingerstrasse'
+26.0224.02	6	PAGE		1		one captioned photograph
+26.0224.02	6	g1	photo	1	63 273 531 602	photograph 'Abbildung 5: IWB-Unterwerk' (building beside road and tracks)
+26.0321.01	7	PAGE		0		two signatures at the end of a letter
+26.0321.01	7	g1	signature	0	62 159 169 202	handwritten signature above the name of the president (left)
+26.0321.01	7	g2	signature	0	289 147 416 202	handwritten signature above the name of the vice state secretary (right)
+26.0331.01	7	PAGE		0		two signatures only
+26.0331.01	7	g1	signature	0	62 159 169 202	handwritten signature above a printed name
+26.0331.01	7	g2	signature	0	289 147 416 202	handwritten signature above a printed name
+26.0401.01	5	PAGE		0		two signatures at the end of a letter; the table above is text, not a pixel image
+26.0401.01	5	g1	signature	0	289 384 417 439	handwritten signature above printed name
+26.0401.01	5	g2	signature	0	62 396 170 439	handwritten signature above printed name
+26.0444.01	6	PAGE		0		two signatures only
+26.0444.01	6	g1	signature	0	62 509 179 556	handwritten signature above a name line at the end of a letter
+26.0444.01	6	g2	signature	0	296 515 494 557	handwritten signature above a name line at the end of a letter
+26.0508.01	7	PAGE		0		two signatures at the end of a letter
+26.0508.01	7	g1	signature	0	289 653 417 708	handwritten signature above the name of the vice state secretary (right)
+26.0508.01	7	g2	signature	0	62 665 170 708	handwritten signature above the name of the president (left)
+26.0541.01	4	PAGE		1		one diagram with caption below
+26.0541.01	4	g1	chart	1	62 367 537 581	diagram 'Abbildung 1' roles of three hospital sites: framed boxes with text, set as one pixel image; unsure: mostly text in boxes, could be called text-picture
+26.0541.01	5	PAGE		1		one figure (two map panels compared under one caption)
+26.0541.01	5	g1	map	1	62 210 534 427	'Abbildung 2' one pixel image with two schematic city maps side by side (plan left, plan right), each with its own title bar, labels, arrows and a text box; one caption for both; unsure: could be counted as 2 map panels
+26.0541.01	6	PAGE		1		one chart with caption below
+26.0541.01	6	g1	chart	1	62 377 537 577	bar chart 'Abbildung 3' long-term borrowed capital, two series, with title and legend
+26.0541.01	9	PAGE		0		two signatures at the end of a letter
+26.0541.01	9	g1	signature	0	289 167 416 222	handwritten signature above printed name
+26.0541.01	9	g2	signature	0	62 179 169 223	handwritten signature above printed name
+26.0541.02	4	PAGE		1		one comparison figure of two panels
+26.0541.02	4	g1	chart	1	62 239 538 457	one image with two slide-like panels side by side ('Arealplanung Campus USB' with NBK3 / with Claraspital): labelled boxes and arrows over a city map; counted as one comparison figure; unsure: a reader could count the two panels as 2, and screenshot (of slides) would also fit
+26.0541.02	5	PAGE		1		one bar chart
+26.0541.02	5	g1	chart	1	62 71 538 281	bar chart 'verzinsliches Fremdkapital' set as a pixel image, no caption
+26.0555.01	4	PAGE		1		one captioned plan
+26.0555.01	4	g1	map	1	62 146 537 504	overview plan 'Abb. 1: Übersicht Areal Walkeweg' with coloured building fields and legend
+26.0555.01	5	PAGE		1		one captioned aerial view
+26.0555.01	5	g1	map	1	62 70 537 348	satellite image 'Abb. 2' with perimeters drawn in green and red
+26.0555.01	6	PAGE		2		two captioned plan extracts
+26.0555.01	6	g1	map	1	64 71 536 233	map extract 'Abb. 3: Richtplankarte' in 4 pieces, with three legend labels on it
+26.0555.01	6	g2	map	1	64 279 536 572	plan extract 'Abb. 4: Ausschnitt Teilrichtplan Gundeldingen' with pictogram boxes and labels
+26.0555.01	8	PAGE		2		two captioned plans
+26.0555.01	8	g1	map	1	62 86 537 363	zoning plan 'Abb. 5: Zonenplan 2020' with legend
+26.0555.01	8	g2	map	1	64 388 535 689	development plan 'Abb. 6: Bebauungsplan zweiter Stufe 2020' in 2 pieces, with legend
+26.0555.01	12	PAGE		1		one captioned plan in two pieces
+26.0555.01	12	g1	map	1	62 88 529 408	landscape plan 'Abb. 7: Katja Wulff-Anlage' in 2 pieces (upper and lower half)
+26.0555.01	13	PAGE		2		a rendering and a plan, both captioned
+26.0555.01	13	g1	photo	1	62 70 537 386	rendering 'Abb. 8: Visualisierung Katja Wulff-Anlage' (park with trees and people)
+26.0555.01	13	g2	map	1	62 434 535 707	landscape plan 'Abb. 9: Naturschutzzone Wibrandis Rosenblatt-Weg'
+26.0555.01	14	PAGE		1		one captioned plan, about two thirds of the page
+26.0555.01	14	g1	map	1	62 133 537 659	large landscape plan 'Abb. 10: Gretel Bolliger Promenade'
+26.0555.01	16	PAGE		1		one captioned plan with legend photographs
+26.0555.01	16	g1	map	1	62 310 537 583	plan 'Abb. 11: Naturvorrangflächen' with a legend column at the right that holds two small photographs of the habitat types; one image, one captioned figure
+26.0555.01	20	PAGE		0		two signatures at the end of a letter
+26.0555.01	20	g1	signature	0	289 166 416 221	handwritten signature above the name of the vice state secretary (right)
+26.0555.01	20	g2	signature	0	62 178 169 221	handwritten signature above the name of the president (left)
+26.0555.01	22	PAGE		1		full-page plan, no running text
+26.0555.01	22	g1	map	1	0 0 594 841	full page: landscape plan of the whole area (appendix 'Übersichtsplan Grünanlagen'), looks like a pale scanned or exported sheet; text on it: none besides tiny plan labels and a small legend
+26.0645.01	9	PAGE		0		two signatures only
+26.0645.01	9	g1	signature	0	289 249 417 304	handwritten signature above a name line at the end of a letter
+26.0645.01	9	g2	signature	0	62 261 170 304	handwritten signature above a name line at the end of a letter
+26.0645.01	19	PAGE		0		a vector organisation chart with a pixel colour panel under it; no picture among the pixel images
+26.0645.01	19	g1	part	0	157 182 645 532	only the two-tone blue panel behind the vector organisation chart 'Organisationsstruktur REGIO BASILIENSIS/IKRB' (checked: the extracted image is the plain tinted area, boxes and labels are vectors and text); the chart itself is a drawing a reader would miss, but it is not a pixel image
+26.0645.01	37	PAGE		0		logo only
+26.0645.01	37	g1	logo	0	81 43 209 128	logo 'Regio Basiliensis' in the letterhead of an annexed income statement
+26.0645.01	41	PAGE		0		emblem only
+26.0645.01	41	g1	logo	0	260 71 334 189	emblem of three flags (France, Switzerland, Germany) centred above the title of an annexed agreement; title page
+26.0659.02	1	PAGE		0		title page of a report; four coats of arms in the letterhead only
+26.0659.02	1	g1	logo	0	75 20 121 66	coat of arms of a canton, first of a row of four in the letterhead of the title page
+26.0659.02	1	g2	logo	0	128 20 174 66	coat of arms of a canton, part of the letterhead row
+26.0659.02	1	g3	logo	0	181 20 227 66	coat of arms of a canton, part of the letterhead row
+26.0659.02	1	g4	logo	0	234 20 280 66	coat of arms of a canton, part of the letterhead row
+26.0720.01	2	PAGE		1		one table as a pixel image
+26.0720.01	2	g1	text-picture	1	62 473 537 684	table 'Energieverbrauch' for the years 2022 to 2025 set as a picture, no caption
+26.0720.01	3	PAGE		0		two signatures only
+26.0720.01	3	g1	signature	0	62 311 179 358	handwritten signature above a printed name
+26.0720.01	3	g2	signature	0	289 317 487 359	handwritten signature above a printed name
+26.0720.01	4	PAGE		1		cover page of an annual report, one full-page photograph with a title
+26.0720.01	4	g1	photo	1	0 0 595 841	cover photograph of a bus and a tram before a building; full page, a title (two lines) and a logo with slogan on it
+26.0720.01	6	PAGE		1		double page of an interview with one portrait photograph
+26.0720.01	6	g1	photo	1	595 223 904 481	portrait photograph of a man at a table, with a caption line below as text, inside an interview
+26.0720.01	7	PAGE		1		double page of an interview with one portrait photograph
+26.0720.01	7	g1	photo	1	115 223 447 449	portrait photograph of a man at a table, with a caption line below as text, inside an interview
+26.0720.01	8	PAGE		7		double page 'Jahresrückblick' with seven separate small photographs, each with its own item of text
+26.0720.01	8	g1	photo	1	329 158 533 284	photograph (two people in green hoodies) above a short news item of the year's review
+26.0720.01	8	g2	photo	1	657 158 861 284	photograph (tram at a stop) above a short news item
+26.0720.01	8	g3	photo	1	915 158 1119 284	photograph (crowd on a square) above a short news item
+26.0720.01	8	g4	photo	1	71 466 275 592	photograph (track construction site) above a short news item
+26.0720.01	8	g5	photo	1	329 466 533 592	photograph (group of workers in orange) above a short news item
+26.0720.01	8	g6	photo	1	657 466 861 592	photograph (people in safety vests at a foundation stone) above a short news item
+26.0720.01	8	g7	photo	1	915 466 1119 592	photograph (hand holding a lanyard) above a short news item
+26.0720.01	9	PAGE		2		double page with one group photograph on each half
+26.0720.01	9	g1	photo	1	114 119 533 328	group photograph of the board in a tram, names listed beside it as text
+26.0720.01	9	g2	photo	1	743 119 1161 328	group photograph of the management in a tram, names listed beside it as text
+26.0720.01	10	PAGE		2		double page of an annual report with one photograph on each half
+26.0720.01	10	g1	photo	1	28 443 533 779	photograph of two workers at a workbench, below a table of staff figures (text)
+26.0720.01	10	g2	photo	1	657 443 1162 779	photograph of buses and a tram on a city square, below a table of rolling stock (text)
+26.0720.01	12	PAGE		4		double page that is nothing but four photographs
+26.0720.01	12	g1	photo	4	0 0 1190 842	four separate photographs (trams and crowds in the city) in a 2 x 2 grid that touch and together fill the double page; full page, no text on it
+26.0720.01	18	PAGE		1		double page, left half one photograph, right half text
+26.0720.01	18	g1	photo	1	0 0 595 842	photograph of a bus at a stop, fills the left half of the double-page sheet (one whole printed page), no text on it but the lettering on the bus; the right half is text on a tinted vector background
+26.0720.01	28	PAGE		0		double page with the auditor's report as text on white panels; two signatures only (the company logo and the tinted background are not marked)
+26.0720.01	28	g1	signature	0	879 621 952 666	handwritten signature of an auditor above a printed name
+26.0720.01	28	g2	signature	0	689 629 790 666	handwritten signature of an auditor above a printed name
+26.0720.01	37	PAGE		0		one signature only
+26.0720.01	37	g1	signature	0	58 542 151 583	handwritten signature in blue above a printed name
+26.0939.01	8	PAGE		0		the page shows one framed figure 'Abb. 7' with two pie charts and a legend, drawn with vectors; the pixel images are only the pattern fills of some slices, so by the counting rule 0, but a reader sees 1 figure here
+26.0939.01	8	g1	part	0	94 134 147 224	pattern fills (hatched slices, 15 pixel tiles) of the left pie chart 'Tram und Kombi' of 'Abb. 7'; the pie itself, labels and legend are vectors and text
+26.0939.01	8	g2	part	0	255 137 359 244	pattern fills (hatched slices, 24 pixel tiles) of the right pie chart 'Bus' of 'Abb. 7'; same vector figure as g1
+26.0939.01	14	PAGE		2		two separate drawings side by side in a framed two-cell table, each with its own caption
+26.0939.01	14	g1	chart	1	65 350 254 463	technical drawing, cross section of a rail on its fastening (standard rail), caption below in a table cell
+26.0939.01	14	g2	chart	1	303 350 482 463	technical drawing, cross section of a rail with rubber profile, caption below in a table cell
+26.0939.01	15	PAGE		0		two signatures at the end of a letter
+26.0939.01	15	g1	signature	0	62 290 179 337	handwritten signature above printed name
+26.0939.01	15	g2	signature	0	289 295 487 337	handwritten signature above printed name
+26.1253.01	19	PAGE		0		two signatures at the end of a letter
+26.1253.01	19	g1	signature	0	62 155 179 202	handwritten signature above printed name
+26.1253.01	19	g2	signature	0	289 161 487 202	handwritten signature above printed name
+26.1326.01	4	PAGE		0		two signatures at the end of a letter
+26.1326.01	4	g1	signature	0	62 311 179 358	handwritten signature above the name of the president
+26.1326.01	4	g2	signature	0	289 317 487 359	handwritten signature above the name of the state secretary
+26.1326.01	6	PAGE		0		title page with table of contents, only a logo
+26.1326.01	6	g1	logo	0	468 28 562 84	logo 'Klima Basel 2037' at the top right of the title page of the attached report, beside the letterhead
+26.1326.01	7	PAGE		1		one captioned area chart
+26.1326.01	7	g1	chart	1	62 334 538 571	stacked area chart 'Abbildung 1' with legend
+26.1326.01	10	PAGE		1		one captioned line chart
+26.1326.01	10	g1	chart	1	139 308 479 492	line chart 'Treibhausgas-Emissionen im HF Mobilität (Scope 1)' set as a pixel image, 'Abbildung 2'
+26.1326.01	13	PAGE		2		two captioned line charts, one below the other
+26.1326.01	13	g1	chart	1	136 245 464 428	line chart 'Abbildung 3' (emissions buildings and plants)
+26.1326.01	13	g2	chart	1	136 457 464 640	line chart 'Abbildung 4' (gas heating plants)
+26.1326.01	14	PAGE		2		two captioned line charts, one below the other
+26.1326.01	14	g1	chart	1	138 99 468 281	line chart 'Abbildung 5' (refrigerants)
+26.1326.01	14	g2	chart	1	138 318 466 500	line chart 'Abbildung 6' (devices)
+26.1326.01	25	PAGE		1		one captioned area chart
+26.1326.01	25	g1	chart	1	62 466 538 702	stacked area chart 'Abbildung 7' with legend
+26.1326.01	26	PAGE		1		one captioned pie chart
+26.1326.01	26	g1	chart	1	142 150 458 377	pie chart 'Abbildung 8' with legend and a total box
+26.1336.01	4	PAGE		1		one diagram as a pixel image
+26.1336.01	4	g1	chart	1	62 71 537 241	process diagram with three arrow boxes (filing, retention, archiving) and responsibility bars, 'Abbildung 1', caption below as small text
+26.1336.01	10	PAGE		0		two signatures only
+26.1336.01	10	g1	signature	0	62 506 179 554	handwritten signature above a printed name
+26.1336.01	10	g2	signature	0	289 513 487 554	handwritten signature above a printed name
+26.1365.01	6	PAGE		0		two signatures only
+26.1365.01	6	g1	signature	0	62 296 179 343	handwritten signature above a name line at the end of a letter
+26.1365.01	6	g2	signature	0	296 302 494 344	handwritten signature above a name line at the end of a letter
+26.1574.01	8	PAGE		1		one captioned bar chart
+26.1574.01	8	g1	chart	1	64 464 528 683	stacked bar chart of electricity tariffs by town in two panels with a column of totals, one image, 'Abbildung 1'
+26.1574.01	9	PAGE		1		one captioned bar chart
+26.1574.01	9	g1	chart	1	64 73 528 292	stacked bar chart of electricity tariffs by town in two panels with a column of totals, one image, 'Abbildung 2'
+26.1574.01	12	PAGE		1		one captioned diagram
+26.1574.01	12	g1	chart	1	141 441 459 603	diagram of a green circle with the vision statement and three hexagons with the strategic thrusts, 'Abbildung 3: IWB-Strategie 2026+'
+26.1574.01	28	PAGE		0		two signatures only
+26.1574.01	28	g1	signature	0	62 155 179 202	handwritten signature above a name line at the end of a letter
+26.1574.01	28	g2	signature	0	289 161 487 202	handwritten signature above a name line at the end of a letter
+26.1574.01	42	PAGE		0		two signatures only
+26.1574.01	42	g1	signature	0	85 398 202 445	handwritten signature above a name line at the end of a letter
+26.1574.01	42	g2	signature	0	319 404 517 445	handwritten signature above a name line at the end of a letter
+26.5003.02	1	PAGE		0		two signatures at the end of a letter
+26.5003.02	1	g1	signature	0	62 615 179 662	handwritten signature above the name of the president
+26.5003.02	1	g2	signature	0	317 621 516 663	handwritten signature above the name of the state secretary
+26.5013.02	9	PAGE		0		two signatures only
+26.5013.02	9	g1	signature	0	62 451 179 498	handwritten signature above a printed name
+26.5013.02	9	g2	signature	0	317 457 515 499	handwritten signature above a printed name
+26.5051.02	7	PAGE		0		two signatures at the end of a letter
+26.5051.02	7	g1	signature	0	62 663 179 710	handwritten signature above printed name
+26.5051.02	7	g2	signature	0	289 669 487 711	handwritten signature above printed name
+26.5083.02	4	PAGE		0		two signatures only
+26.5083.02	4	g1	signature	0	62 223 179 270	handwritten signature above a name line at the end of a letter
+26.5083.02	4	g2	signature	0	289 229 487 271	handwritten signature above a name line at the end of a letter
+26.5100.02	6	PAGE		0		two signatures at the end of a letter
+26.5100.02	6	g1	signature	0	62 583 179 630	handwritten signature above the name of the president
+26.5100.02	6	g2	signature	0	296 588 494 630	handwritten signature above the name of the state secretary
+26.5138.02	5	PAGE		0		two signatures only
+26.5138.02	5	g1	signature	0	289 538 416 594	handwritten signature above a printed name
+26.5138.02	5	g2	signature	0	62 551 169 594	handwritten signature above a printed name
+26.5145.02	3	PAGE		1		one table as a picture in running text
+26.5145.02	3	g1	text-picture	1	90 386 504 628	table 'Anzahl Veranlagungen im Steuerjahr 2022 mit Abzügen nach Dezilen' set as a picture (spreadsheet cut-out with title, 3 columns, 9 rows of numbers)
+26.5145.02	4	PAGE		1		one bar chart; the frame g1 is smaller than the chart a reader sees
+26.5145.02	4	g1	chart	1	208 190 424 274	3-D bar chart 'Maximale Einkäufe Säule 3a' (five bars 2018 to 2022); the pixel image is only the plot area with the bars and grid lines (checked by extracting it), the title, the axis numbers and the values above the bars are text in a larger light frame; unsure: could be called part, but the bars are the chart, so counted as one picture
+26.5145.02	8	PAGE		0		two signatures only
+26.5145.02	8	g1	signature	0	62 585 179 632	handwritten signature above a name line at the end of a letter
+26.5145.02	8	g2	signature	0	289 591 487 633	handwritten signature above a name line at the end of a letter
+26.5151.02	8	PAGE		0		two signatures at the end of a letter
+26.5151.02	8	g1	signature	0	62 261 179 308	handwritten signature above printed name
+26.5151.02	8	g2	signature	0	317 267 515 309	handwritten signature above printed name
+26.5190.01	37	PAGE		1		one captioned figure of two organisation charts
+26.5190.01	37	g1	chart	1	64 280 437 626	one image with two organisation charts (before and after the reorganisation), one above the other, each with its title, one caption 'Abb. 12: Organigramme'; counted as one captioned figure; unsure: a reader could count 2
+26.5190.01	49	PAGE		1		the page holds nothing but its header, page number and the picture of a text page
+26.5190.01	49	g1	screenshot	1	64 73 511 775	picture of a whole page of running text of another document (statement of a department, its page 1/5) set into the report page between the report's own header and page number; clean screen picture, not a paper scan; unsure: scan-page or text-picture fits as well, all its content is text
+26.5190.01	50	PAGE		1		the page holds nothing but its header, page number and the picture of a text page
+26.5190.01	50	g1	screenshot	1	64 73 510 773	picture of a whole page of running text of another document (its page 2/5), as on page 49; unsure: scan-page or text-picture fits as well
+26.5190.01	51	PAGE		1		the page holds nothing but its header, page number and the picture of a text page
+26.5190.01	51	g1	screenshot	1	64 73 515 766	picture of a whole page of running text of another document (its page 3/5), as on page 49; unsure: scan-page or text-picture fits as well
+26.5190.01	52	PAGE		1		the page holds nothing but its header, page number and the picture of a text page
+26.5190.01	52	g1	screenshot	1	64 73 523 771	picture of a whole page of running text of another document (its page 4/5), as on page 49; unsure: scan-page or text-picture fits as well
+26.5190.01	53	PAGE		1		the page holds nothing but its header, page number and the picture of a text page
+26.5190.01	53	g1	screenshot	1	64 73 524 780	picture of a whole page of another document (its page 5/5, a third filled with text, a text cursor is visible), as on page 49; unsure: scan-page or text-picture fits as well
+26.5190.02	3	PAGE		0		two signatures only
+26.5190.02	3	g1	signature	0	62 683 179 731	handwritten signature above a name line at the end of a letter
+26.5190.02	3	g2	signature	0	289 689 487 731	handwritten signature above a name line at the end of a letter
+26.5197.02	5	PAGE		0		two signatures at the end of a letter
+26.5197.02	5	g1	signature	0	62 324 179 371	handwritten signature above the name of the president
+26.5197.02	5	g2	signature	0	296 330 494 372	handwritten signature above the name of the state secretary
+26.5225.02	6	PAGE		0		two signatures only
+26.5225.02	6	g1	signature	0	62 590 179 637	handwritten signature above a printed name
+26.5225.02	6	g2	signature	0	289 596 487 638	handwritten signature above a printed name
+26.5256.02	4	PAGE		0		two signatures at the end of a letter
+26.5256.02	4	g1	signature	0	62 579 179 626	handwritten signature above printed name
+26.5256.02	4	g2	signature	0	310 585 509 627	handwritten signature above printed name
+26.5271.02	3	PAGE		0		two signatures only
+26.5271.02	3	g1	signature	0	62 387 179 434	handwritten signature above a name line at the end of a letter
+26.5271.02	3	g2	signature	0	289 393 487 435	handwritten signature above a name line at the end of a letter
+26.5272.02	2	PAGE		0		one signature at the end of a report
+26.5272.02	2	g1	signature	0	62 343 167 395	handwritten signature (blue ink) above the name of the commission president
+26.5274.02	1	PAGE		0		one-page letter with two signatures; the coat of arms in the letterhead is not marked
+26.5274.02	1	g1	signature	0	62 640 179 687	handwritten signature above a printed name
+26.5274.02	1	g2	signature	0	289 646 487 688	handwritten signature above a printed name
+26.5287.02	3	PAGE		1		one table as a picture in an ordinary text page
+26.5287.02	3	g1	text-picture	1	64 401 539 536	table set as a picture (land balance: 3 data rows, columns purchases, sales, balance) with its own caption line 'Tabelle: ...' inside the image
+26.5287.02	6	PAGE		0		two signatures at the end of a letter
+26.5287.02	6	g1	signature	0	62 589 179 637	handwritten signature above printed name
+26.5287.02	6	g2	signature	0	296 595 494 637	handwritten signature above printed name
+26.5291.02	3	PAGE		0		two signatures at the end of a letter
+26.5291.02	3	g1	signature	0	62 198 179 245	handwritten signature above printed name
+26.5291.02	3	g2	signature	0	296 204 494 245	handwritten signature above printed name
+26.5293.01	1	PAGE		0		scanned page of text; the group of 3 pieces is the page image and two handwritten or stamped numbers
+26.5293.01	1	g1	scan-page	0	0 0 594 841	scanned letter (a petition): a full-page image of the nearly white paper with specks, the letter text set as real text over it, plus two small pieces that are a handwritten file number 'P516' and a stamped number at the top; no picture in it
+26.5305.02	2	PAGE		0		two signatures at the end of a letter
+26.5305.02	2	g1	signature	0	62 211 179 257	handwritten signature above the name of the president
+26.5305.02	2	g2	signature	0	296 216 494 258	handwritten signature above the name of the state secretary
+26.5307.02	4	PAGE		0		two signatures only
+26.5307.02	4	g1	signature	0	62 627 179 674	handwritten signature above a printed name
+26.5307.02	4	g2	signature	0	296 633 494 675	handwritten signature above a printed name
+26.5315.02	6	PAGE		0		two signatures at the end of a letter
+26.5315.02	6	g1	signature	0	62 450 179 497	handwritten signature above printed name
+26.5315.02	6	g2	signature	0	296 456 494 498	handwritten signature above printed name
+26.5324.01	1	PAGE		0		one signature only
+26.5324.01	1	g1	signature	0	71 593 163 632	handwritten signature above the typed name at the end of a one-page letter
+26.5326.02	6	PAGE		0		two signatures at the end of a letter
+26.5326.02	6	g1	signature	0	62 375 179 422	handwritten signature above the name of the president
+26.5326.02	6	g2	signature	0	289 381 487 422	handwritten signature above the name of the state secretary
+26.5331.01	1	PAGE		0		one-page letter; one signature held as two groups
+26.5331.01	1	g1	signature	0	282 2014 423 2191	left part of one handwritten signature in blue under a letter (the sheet is oversized, 34 x 48 in, so the pieces are large in inches)
+26.5331.01	1	g2	signature	0	450 2019 1146 2162	right part of the same signature as g1
+26.5337.01	3	PAGE		0		one signature at the end of a report
+26.5337.01	3	g1	signature	0	62 616 192 674	handwritten signature above printed name
+26.5340.02	5	PAGE		0		two signatures only
+26.5340.02	5	g1	signature	0	62 248 179 295	handwritten signature above a name line at the end of a letter
+26.5340.02	5	g2	signature	0	317 254 516 296	handwritten signature above a name line at the end of a letter
+26.5345.02	3	PAGE		0		two signatures at the end of a letter
+26.5345.02	3	g1	signature	0	62 576 179 623	handwritten signature above the name of the president
+26.5345.02	3	g2	signature	0	296 582 494 624	handwritten signature above the name of the state secretary
+26.5360.02	4	PAGE		0		two signatures only
+26.5360.02	4	g1	signature	0	62 400 179 447	handwritten signature above a printed name
+26.5360.02	4	g2	signature	0	310 406 508 448	handwritten signature above a printed name
+26.5363.02	3	PAGE		0		two signatures at the end of a letter
+26.5363.02	3	g1	signature	0	62 513 179 560	handwritten signature above printed name
+26.5363.02	3	g2	signature	0	296 519 494 561	handwritten signature above printed name
+26.5364.02	6	PAGE		0		two signatures only
+26.5364.02	6	g1	signature	0	62 286 179 333	handwritten signature above a name line at the end of a letter
+26.5364.02	6	g2	signature	0	296 292 494 334	handwritten signature above a name line at the end of a letter
+26.5365.02	4	PAGE		2		two photographs side by side, each with its caption
+26.5365.02	4	g1	photo	1	62 72 299 212	photograph of a paddling pool with parasols in a park, 'Abb. 1', caption below as text
+26.5365.02	4	g2	photo	1	317 71 528 212	photograph of trees and lawn in a park, 'Abb. 2', caption below as text
+26.5365.02	6	PAGE		2		two separate photographs side by side that share one caption (one numbered figure for the document)
+26.5365.02	6	g1	photo	1	251 413 484 598	photograph of a street with parked cars and a blue-edged strip, right one of two photographs under one caption 'Abb. 3'
+26.5365.02	6	g2	photo	1	63 418 239 604	photograph of an open trench with pipes, left one of two photographs under one caption 'Abb. 3'
+26.5365.02	8	PAGE		4		four photographs in two pairs, each pair with one caption (two numbered figures for the document), and two signatures
+26.5365.02	8	g1	photo	1	62 135 257 270	photograph of a paved square before a building, left one of two photographs under one caption 'Abb. 4' (before and after)
+26.5365.02	8	g2	photo	1	273 134 453 270	photograph of the same square with trees, right one of two photographs under one caption 'Abb. 4'
+26.5365.02	8	g3	photo	2	62 291 490 420	two photographs of a square that touch (2 pieces = 2 pictures), under one caption 'Abb. 5' (before and after)
+26.5365.02	8	g4	signature	0	62 491 179 538	handwritten signature above a printed name
+26.5365.02	8	g5	signature	0	296 497 494 539	handwritten signature above a printed name
+26.5366.02	4	PAGE		0		two signatures at the end of a letter
+26.5366.02	4	g1	signature	0	62 484 179 531	handwritten signature above the name of the president
+26.5366.02	4	g2	signature	0	296 490 494 532	handwritten signature above the name of the state secretary
+26.5367.02	6	PAGE		0		two signatures only
+26.5367.02	6	g1	signature	0	62 211 179 257	handwritten signature above a printed name
+26.5367.02	6	g2	signature	0	296 216 494 258	handwritten signature above a printed name

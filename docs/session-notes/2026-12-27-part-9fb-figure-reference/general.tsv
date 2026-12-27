@@ -1,0 +1,364 @@
+document	page	group	kind	pictures	box (left top right bottom, pt)	note
+ag-zofingen-er	33	PAGE		0		letterhead logo and two signatures at the end of the minutes
+ag-zofingen-er	33	g1	logo	0	39 44 165 82	town logo with wordmark, letterhead at the top left of every page (grey frame)
+ag-zofingen-er	33	g2	signature	0	79 684 315 770	two handwritten signatures side by side (two pixel pieces), lying over the printed names and titles; the frame also covers that printed text
+altacv	1	PAGE		1		the portrait slot of the CV; the ring chart 'A day of my life' is vector and has no pixel image; unsure: 0 if the placeholder globe is taken as decoration
+altacv	1	g1	photo	1	480 43 559 122	round picture in the portrait slot of a CV template, top right; it shows a drawn globe on a stand, not a person; unsure: judged as the CV portrait (the template's placeholder for it), as an image by itself it is a small illustration that could be called icon or decoration with 0
+arxiv-attention	3	PAGE		1		one captioned diagram
+arxiv-attention	3	g1	chart	1	197 72 415 394	block diagram 'Figure 1: The Transformer - model architecture', whole diagram is one pixel image
+arxiv-attention	4	PAGE		2		two separate diagrams side by side with a gap and a heading each, under one caption 'Figure 2'; unsure: a reader who counts captions says 1
+arxiv-attention	4	g1	chart	1	347 83 467 267	block diagram 'Multi-Head Attention' (right half of 'Figure 2'), its heading is page text above the frame
+arxiv-attention	4	g2	chart	1	175 94 239 221	block diagram 'Scaled Dot-Product Attention' (left half of 'Figure 2'), its heading is page text above the frame
+awesome-coverletter	1	PAGE		1		one portrait picture in the header of a cover letter
+awesome-coverletter	1	g1	photo	1	40 23 144 127	portrait of the sender in the letter header, a drawn cartoon avatar and not a photograph; unsure: taken as the portrait of a CV (photo), could be seen as illustration or decoration
+bt-drs	10	PAGE		2		two captioned diagrams, each one pixel image
+bt-drs	10	g1	chart	1	64 139 530 355	diagram 'Problemfelder': three blue circles with boxes of bullet text beside them, 'Abbildung 1'
+bt-drs	10	g2	chart	1	64 503 530 646	tree diagram 'Handlungsempfehlungen' with four boxes below, 'Abbildung 2'
+bt-drs	11	PAGE		1		one picture of a document page
+bt-drs	11	g1	screenshot	1	156 361 439 758	picture of the front page of a fact sheet 'Steckbrief Risikoanalyse Erdbeben' (with its own photograph, map and text), 'Abbildung 3'
+bt-drs	12	PAGE		1		one picture of a document cover
+bt-drs	12	g1	screenshot	1	184 242 410 562	picture of the title page of the publication '10 Jahre Risikoanalyse im Bevölkerungsschutz Bund' (cover with four photographs), 'Abbildung 4'
+bt-drs	14	PAGE		1		one picture of a document cover
+bt-drs	14	g1	screenshot	1	184 151 411 472	picture of the cover of a guide 'Risikoanalyse im Bevölkerungsschutz' (cover with a bar chart on it), 'Abbildung 5'
+bt-drs	15	PAGE		1		one captioned diagram
+bt-drs	15	g1	chart	1	61 352 534 581	cycle diagram of risk and crisis management (ring with four phases, lists of points left and right), 'Abbildung 6'
+bt-drs	21	PAGE		1		one captioned diagram
+bt-drs	21	g1	chart	1	64 607 530 728	flow diagram of boxes and arrows 'Risikoanalysen als ressortübergreifende Grundlagen', 'Abbildung 7'
+ch-efk-whistleblowing	1	PAGE		1		full page cover photograph with a title on it
+ch-efk-whistleblowing	1	g1	photo	1	0 0 419 595	full page; cover photograph of two people whispering, with a pale circle laid over it; a title and a subtitle stand on it in two panels, plus the logo line of the publisher at the bottom
+ch-efk-whistleblowing	1	u1	background	0		4.8 x 1.1 in: soft-edged rounded box shape, the panel behind the title text on the cover photograph or its shadow; unsure: panel (background) or only its shadow (decoration), not a picture either way
+ch-efk-whistleblowing	1	u2	background	0		4.5 x 0.8 in: dark soft-edged band, the panel behind the subtitle (red band) or its shadow; unsure: panel (background) or only its shadow (decoration), not a picture either way
+ch-efk-whistleblowing	1	u3	background	0		4.8 x 1.1 in: soft-edged box shape, a second layer of the title panel block or its shadow; unsure: panel (background) or only its shadow (decoration), not a picture either way
+ch-efk-whistleblowing	5	PAGE		1		full page photograph without any text (a divider page of the brochure)
+ch-efk-whistleblowing	5	g1	photo	1	0 0 419 595	full page; photograph of a person holding a phone to the ear, with a pale circle laid over it; no text on it
+ch-hochdorf-hy23	1	PAGE		1		full page cover photograph with a title on it; the company logo above it is not marked
+ch-hochdorf-hy23	1	g1	photo	1	0 112 595 841	cover photograph of a filling line in a factory, full page below the logo strip (full width, about 85 % of the height), title 'Halbjahresbericht 2023' on a white wave over its lower part; the second piece is the nearly white strip at the bottom of the same cover picture
+ch-hochdorf-hy23	3	PAGE		1		one captioned photograph
+ch-hochdorf-hy23	3	g1	photo	1	180 554 538 741	photograph of two men at a table (double portrait), with a caption line below
+ch-hochdorf-hy23	5	PAGE		0		two signatures only
+ch-hochdorf-hy23	5	g1	signature	0	180 314 330 373	handwritten signature above a name line at the end of the letter to the shareholders
+ch-hochdorf-hy23	5	g2	signature	0	371 314 521 373	handwritten signature above a name line at the end of the letter to the shareholders
+ch-hochdorf-hy23	6	PAGE		1		one small info graphic made of two vector bars and a product photograph; unsure: 0 if the photograph is taken as dressing of the vector graphic
+ch-hochdorf-hy23	6	g1	photo	1	199 493 302 562	small cut-out photograph of three tins of baby food (1.4 x 1.0 in), set in front of a small vector graphic of two bars (27.4 for 2022, 50.7 for 2023); unsure: the photograph only dresses the little bar graphic, whose numbers are text; could be called part of that vector graphic or decoration with 0
+ch-hochdorf-hy23	7	PAGE		1		one captioned product picture
+ch-hochdorf-hy23	7	g1	photo	1	180 237 538 505	product picture: a pack of baby food with drawn ducks and badges around it, one image, with a caption line below
+ch-hochdorf-hy23	8	PAGE		1		one small info graphic made of two vector bars and a photograph; unsure: 0 if the photograph is taken as dressing of the vector graphic
+ch-hochdorf-hy23	8	g1	photo	1	180 577 324 655	small cut-out photograph of a heap of milk powder (2.0 x 1.1 in), set in front of a small vector graphic of two bars (118.3 for 2022, 103.5 for 2023); unsure: as on page 6 the photograph only dresses the little bar graphic; could be called part of that vector graphic or decoration with 0
+ch-hochdorf-hy23	9	PAGE		1		one captioned product picture
+ch-hochdorf-hy23	9	g1	photo	1	180 537 538 736	product picture of four drink packs side by side, one image, with a caption line below
+ch-hochdorf-hy23	11	PAGE		2		two captioned photographs
+ch-hochdorf-hy23	11	g1	photo	1	180 247 538 368	product picture: four packagings and two bars on white, one image, with a caption line below
+ch-hochdorf-hy23	11	g2	photo	1	180 523 538 791	photograph of a trade fair stand, with a caption line below
+ch-hochdorf-hy23	12	PAGE		1		one captioned photograph
+ch-hochdorf-hy23	12	g1	photo	1	180 220 538 488	photograph of a roof with solar panels, with a caption line below
+ch-sz-stipendium-form	1	PAGE		0		first page of a form; letterhead logo only
+ch-sz-stipendium-form	1	g1	logo	0	413 17 561 82	logo of the canton in the letterhead of a form
+de-jena-leitfaden	1	PAGE		0		only the seal in the letterhead; nothing marked by the tool
+de-jena-leitfaden	1	u1	logo	0		0.8 x 0.9 in: round university seal at the top left, part of the letterhead of the first page
+de-karlsruhe-ns	1	PAGE		0		letterhead paper as a full page image under running text; the logos in it belong to the letterhead
+de-karlsruhe-ns	1	g1	background	0	0 0 594 841	full page image of the empty letterhead paper (coat of arms and city logo top right, fold marks, a line of small print at the edge) lying under the real text of the minutes; checked by extracting it: it holds no text of the page and no picture
+de-kindergeld-form	1	PAGE		0		form page; its fields and boxes are vector drawings, the two pixel images are a bar code and a logo
+de-kindergeld-form	1	g1	stamp	0	232 25 385 63	bar code with the form number, in the head of the form
+de-kindergeld-form	1	g2	logo	0	409 25 569 60	word mark 'Familienkasse' with a small red sign, part of the head of the form
+de-skript-ulm	1	PAGE		0		title page; logo only
+de-skript-ulm	1	g1	logo	0	352 162 545 200	university logo on the title page of lecture notes
+de-skript-ulm	42	PAGE		2		two hand-drawn sketches between typeset text
+de-skript-ulm	42	g1	chart	1	63 384 585 522	scanned hand-drawn sketch of the area under a curve between a and b, with a handwritten formula beside it
+de-skript-ulm	42	g2	chart	1	63 561 476 699	scanned hand-drawn sketch of upper and lower sums with a handwritten legend
+de-skript-ulm	43	PAGE		1		one hand-drawn sketch at the foot of a page of formulas
+de-skript-ulm	43	g1	chart	1	63 639 246 768	scanned hand-drawn sketch of a line through the origin with a hatched triangle
+de-skript-ulm	44	PAGE		2		two hand-drawn sketches between typeset text
+de-skript-ulm	44	g1	chart	1	91 192 284 266	scanned hand-drawn sketch of a hatched area under a curve with points a, c, b
+de-skript-ulm	44	g2	chart	1	91 315 348 396	scanned hand-drawn sketch of a step function with hatched area between a and b
+jorf-20230930-p000	1	PAGE		0		first page of a gazette: masthead and page background as full-page images, the table of contents is real text
+jorf-20230930-p000	1	g1	background	0	0 0 595 841	two full-page images one on the other, both under the running text: the page background of every page of the document (white with a blue strip at the left), and the masthead of the gazette as a page-sized image (title lettering in the picture, with a faint engraved head; logo-like, title page; this lettering is not in the page text); unsure: background or logo for the group, no picture with content either way
+newsletter-nhcf	1	PAGE		1		magazine cover: one full-page photograph in pieces with title text on it
+newsletter-nhcf	1	g1	photo	1	0 0 612 792	cover photograph of a woman serving a meal, held in 14 pieces; full page, on it a title (masthead 'PURPOSE' with a line above) and a tinted 'Inside' panel with a few teaser lines
+newsletter-nhcf	2	PAGE		5		double page: four teaser photographs stacked beside the contents list (close to each other but separate groups) and one portrait
+newsletter-nhcf	2	g1	photo	1	0 0 292 216	photograph of women in a food pantry, teaser picture of the contents list; the second piece is a small dark tag at its corner under the page number
+newsletter-nhcf	2	g2	photo	1	657 164 823 356	portrait photograph of the author of the editorial
+newsletter-nhcf	2	g3	photo	1	0 223 149 328	photograph of a woman before a painted van, teaser picture; second piece is the small page-number tag
+newsletter-nhcf	2	g4	photo	1	157 223 292 328	photograph of children cooking, teaser picture; second piece is the small page-number tag
+newsletter-nhcf	2	g5	photo	1	0 336 292 532	photograph of two women in a room, teaser picture; second piece is the small page-number tag
+newsletter-nhcf	3	PAGE		5		double page with five separate photographs
+newsletter-nhcf	3	g1	photo	1	0 0 612 359	group photograph of five people before a brick wall, in 5 pieces (one of them the pale tab behind the rubric 'UP FRONT' at the corner); a caption line with the names is printed on it; bleeds to the page edge
+newsletter-nhcf	3	g2	photo	1	657 45 964 218	photograph of historic houses on a lawn, above its article; photo credit beside it as text
+newsletter-nhcf	3	g3	photo	1	1022 74 1179 173	portrait photograph of a woman, in a side column of short notes, its note below as text
+newsletter-nhcf	3	g4	photo	1	1022 265 1179 364	photograph of three people, in the side column, its note below as text
+newsletter-nhcf	3	g5	photo	1	1022 474 1179 573	photograph of three people with a framed certificate, in the side column, its note below as text
+newsletter-nhcf	4	PAGE		1		double page of an article with one large opening photograph in pieces
+newsletter-nhcf	4	g1	photo	1	0 0 612 396	photograph of a man in an armchair with a dog, in 9 pieces (one of them the pale tab behind the rubric 'FOCUS ON'); the article's headline, a subline and a caption are printed on it; bleeds to the page edge, upper half of the left page
+newsletter-nhcf	5	PAGE		1		double page with one large opening photograph in pieces; the pictograms of the numbers panel on the left are vectors and not marked
+newsletter-nhcf	5	g1	photo	1	612 0 1224 328	photograph of a woman before a painted van, in 11 pieces (one of them the tab behind the rubric 'Q&A'); headline and an introducing paragraph of three lines are printed on it; bleeds to the page edge, upper part of the right page
+newsletter-nhcf	6	PAGE		7		double page with seven separate photographs; the tool marked none, the 12 unplaced images were matched by size and by looking at the extracted images: 7 pictures and 5 overlay copies of parts of two of them
+newsletter-nhcf	6	u1	photo	1		3.7 x 3.1 in: photograph of two women holding a cardboard frame with a slogan, top of the right page; its text panel below is vector and text
+newsletter-nhcf	6	u2	photo	1		3.5 x 4.2 in: photograph of four men before a tent, lower left; its sky fades to white and a short article is printed on that upper part
+newsletter-nhcf	6	u3	photo	1		4.2 x 4.8 in: photograph of a storm-damaged yard with a man, lower right; a heading and a paragraph are printed on its darkened lower part
+newsletter-nhcf	6	u4	photo	1		7.3 x 4.4 in: photograph of an artist in a studio, top of the left page; a heading and a paragraph are printed on its darkened lower part
+newsletter-nhcf	6	u5	photo	0		3.4 x 2.6 in: same picture as u4 (a darkened copy of its lower left part, laid over it)
+newsletter-nhcf	6	u6	photo	0		3.4 x 2.6 in: same picture as u4 (a darkened copy of its lower middle part)
+newsletter-nhcf	6	u7	photo	0		3.3 x 2.8 in: same picture as u3 (a copy of its upper left part)
+newsletter-nhcf	6	u8	photo	0		0.9 x 4.7 in: same picture as u3 (a copy of its right strip)
+newsletter-nhcf	6	u9	photo	0		3.3 x 1.9 in: same picture as u3 (a darkened copy of its lower left part)
+newsletter-nhcf	6	u10	photo	1		3.3 x 4.7 in: photograph of three children reading, top right; its wall fades to white and a short article is printed on that upper part
+newsletter-nhcf	6	u11	photo	1		3.4 x 1.6 in: photograph of a person in a forest, lower left page; its text panel below is vector and text
+newsletter-nhcf	6	u12	photo	1		2.8 x 2.3 in: photograph of two drummers, lower right page; its text panel above is vector and text
+newsletter-nhcf	7	PAGE		1		double page of an article with one large opening photograph in pieces
+newsletter-nhcf	7	g1	photo	1	0 0 816 454	photograph of children in chef's hats preparing vegetables, in 10 pieces (one of them the tab behind the rubric 'ON A MISSION'); headline, subline, byline and a caption are printed on it; spans the left page and part of the right one across the fold
+newsletter-nhcf	8	PAGE		1		double page of an article with one large opening photograph in pieces
+newsletter-nhcf	8	g1	photo	1	0 0 816 454	photograph of two women before a house, in 9 pieces (one of them the tab behind the rubric 'GIVING WITH PURPOSE'); headline, subline and a caption are printed on it; spans the left page and part of the right one across the fold
+newsletter-nhcf	9	PAGE		1		back cover: address block as text at the top (the logo there is not marked), below it one large photograph in pieces that carries running text
+newsletter-nhcf	9	g1	photo	1	0 250 612 792	portrait photograph of a woman in an armchair, in 10 pieces, fills the lower two thirds of the back cover edge to edge; a headline and a whole short article (running text, about 25 lines) stand on its dark left half
+ocr-pricelist-1919	2	PAGE		0		blank scanned page
+ocr-pricelist-1919	2	g1	scan-page	0	0 0 366 556	scan of an empty yellowed paper page (two pieces that cover the page), no text and no picture on it
+plos-one	3	PAGE		2		one figure 'Fig 1' of two photographs A and B, not marked by the tool; unsure: 1 if panels of one figure count as one picture
+plos-one	3	u1	photo	2		the unplaced image of 6.6 x 8.0 in is the figure of the page: two photographs one above the other, touching, labelled A and B (landscapes with insect traps), one image, one caption 'Fig 1'; unsure: counted 2 by the rule for photographs that touch; it is 1 if a figure with one caption counts once
+rpi4-brief	2	PAGE		1		one product photograph, no caption
+rpi4-brief	2	u1	photo	1		product photograph of a circuit board under the heading 'Overview', the only image of the page (not marked by the tool, shown about 2.5 in wide)
+rpi4-brief	4	PAGE		1		one technical drawing, the page holds nothing else but its heading
+rpi4-brief	4	g1	chart	1	71 122 524 379	dimensioned mechanical drawing of the board with a note in red at its right, one pixel image
+rpi4-brief	6	PAGE		1		full-page photograph, no text at all
+rpi4-brief	6	u1	photo	1		full page: close-up photograph of the circuit board that fills the last page edge to edge (not marked by the tool, listed as 27.1 x 19.3 in); text on it: none; unsure: it is closing cover art, a reader of the text misses nothing, decoration would fit as well
+rsm-ifrs-sme-ar	1	PAGE		0		cover page: full page image of colour blocks and logo, title as text
+rsm-ifrs-sme-ar	1	g1	decoration	0	0 1 595 841	full page cover art: three colour blocks (grey, green, blue), the company logo and its slogan at the bottom; the title 'IFRS Illustrative Financial Statements' is real text on it; no content a reader would miss
+rsm-ifrs-sme-ar	2	PAGE		0		page of text on a white page image with a logo
+rsm-ifrs-sme-ar	2	g1	background	0	22 0 595 817	full page image of a white page with the company logo top right, lying under a block of real text (a disclaimer); checked by extracting it: nothing else in it
+slides-cs231n	1	PAGE		0		title slide: only the seal as an emblem and the footer shadow; nothing marked by the tool
+slides-cs231n	1	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the dark red footer band of the slide (the band itself is a vector area, its text is text); on every slide
+slides-cs231n	1	u2	logo	0		7.1 x 6.5 in: university seal, shown large, pale and cut off at the top left corner of the title slide, the title text runs over it; title page emblem
+slides-cs231n	2	PAGE		12		slide with a title and a collage of 12 touching photographs, credit lines below
+slides-cs231n	2	g1	photo	12	14 51 704 451	collage of 12 photographs in three rows of four that touch (photographers, a camera advertisement, a drone, a phone selfie; a phone filming, a couple with a selfie stick, a Mars rover, a camera on a tripod; surveillance cameras, a diver, dash cams, smart glasses); 12 pixel pieces, 12 separate pictures; the collage as a whole illustrates one point
+slides-cs231n	2	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	3	PAGE		0		one vector diagram (a circle of related fields around 'Computer Vision'); all pixel images are only drop shadows of its shapes, a reader sees 1 diagram; nothing marked by the tool
+slides-cs231n	3	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	3	u2	decoration	0		7.0 x 5.7 in: soft drop shadow of the large pale ellipse of the vector diagram
+slides-cs231n	3	u3	decoration	0		2.4 x 2.3 in: soft drop shadow of the blue circle 'Computer Vision' in the middle of the vector diagram
+slides-cs231n	3	u4	decoration	0		about 2.1 x 0.9 in: soft drop shadow of one of the ten yellow ellipses of the vector diagram
+slides-cs231n	3	u5	decoration	0		about 2.1 x 0.9 in: soft drop shadow of one of the ten yellow ellipses of the vector diagram
+slides-cs231n	3	u6	decoration	0		about 2.1 x 0.9 in: soft drop shadow of one of the ten yellow ellipses of the vector diagram
+slides-cs231n	3	u7	decoration	0		about 2.1 x 0.9 in: soft drop shadow of one of the ten yellow ellipses of the vector diagram
+slides-cs231n	3	u8	decoration	0		about 2.1 x 0.9 in: soft drop shadow of one of the ten yellow ellipses of the vector diagram
+slides-cs231n	3	u9	decoration	0		about 2.1 x 0.9 in: soft drop shadow of one of the ten yellow ellipses of the vector diagram
+slides-cs231n	3	u10	decoration	0		about 2.1 x 0.9 in: soft drop shadow of one of the ten yellow ellipses of the vector diagram
+slides-cs231n	3	u11	decoration	0		about 2.1 x 0.9 in: soft drop shadow of one of the ten yellow ellipses of the vector diagram
+slides-cs231n	3	u12	decoration	0		about 2.1 x 0.9 in: soft drop shadow of one of the ten yellow ellipses of the vector diagram
+slides-cs231n	3	u13	decoration	0		about 2.1 x 0.9 in: soft drop shadow of one of the ten yellow ellipses of the vector diagram
+slides-cs231n	4	PAGE		0		the vector diagram of slide 3 again, with five small eye pictures as markers; a reader sees 1 diagram, no pixel picture with content
+slides-cs231n	4	g1	icon	0	311 285 370 324	small picture of an eye (0.8 x 0.5 in) set as a marker on the blue circle of the vector diagram; four more, smaller eyes on other ellipses are not marked; could also be called part of the vector diagram
+slides-cs231n	4	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	4	u2	decoration	0		7.0 x 5.7 in: soft drop shadow of the large pale ellipse of the vector diagram
+slides-cs231n	4	u3	decoration	0		2.4 x 2.3 in: soft drop shadow of the blue circle in the middle of the vector diagram
+slides-cs231n	4	u4	decoration	0		about 2.1 x 0.9 in: soft drop shadow of one of the ten yellow ellipses of the vector diagram
+slides-cs231n	4	u5	decoration	0		about 2.1 x 0.9 in: soft drop shadow of one of the ten yellow ellipses of the vector diagram
+slides-cs231n	4	u6	decoration	0		about 2.1 x 0.9 in: soft drop shadow of one of the ten yellow ellipses of the vector diagram
+slides-cs231n	4	u7	decoration	0		about 2.1 x 0.9 in: soft drop shadow of one of the ten yellow ellipses of the vector diagram
+slides-cs231n	4	u8	decoration	0		about 2.1 x 0.9 in: soft drop shadow of one of the ten yellow ellipses of the vector diagram
+slides-cs231n	4	u9	decoration	0		about 2.1 x 0.9 in: soft drop shadow of one of the ten yellow ellipses of the vector diagram
+slides-cs231n	4	u10	decoration	0		about 2.1 x 0.9 in: soft drop shadow of one of the ten yellow ellipses of the vector diagram
+slides-cs231n	4	u11	decoration	0		about 2.1 x 0.9 in: soft drop shadow of one of the ten yellow ellipses of the vector diagram
+slides-cs231n	4	u12	decoration	0		about 2.1 x 0.9 in: soft drop shadow of one of the ten yellow ellipses of the vector diagram
+slides-cs231n	4	u13	decoration	0		about 2.1 x 0.9 in: soft drop shadow of one of the ten yellow ellipses of the vector diagram
+slides-cs231n	5	PAGE		0		text slide; nothing marked, only the footer shadow
+slides-cs231n	5	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	6	PAGE		0		text slide (agenda); nothing marked, only the footer shadow
+slides-cs231n	6	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	7	PAGE		3		three separate pictures, a title above and a line of text below
+slides-cs231n	7	g1	photo	1	35 66 385 427	large photograph of a fossil (trilobite) in stone
+slides-cs231n	7	g2	photo	1	440 41 690 229	photograph of a leaf-shaped fossil
+slides-cs231n	7	g3	photo	1	438 246 677 425	rendering of an ancient sea animal on a sea floor (a reconstruction, not a camera photograph)
+slides-cs231n	7	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	8	PAGE		3		three separate historical drawings, each with a caption line of text
+slides-cs231n	8	g1	chart	1	29 108 423 313	old drawing of a camera obscura with handwriting (scan of an engraving)
+slides-cs231n	8	g2	chart	1	467 105 686 454	old engraved plate with several devices (scan of a book page that is a drawing)
+slides-cs231n	8	g3	chart	1	32 342 197 495	old geometric sketch of rays through a point with letters
+slides-cs231n	8	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	9	PAGE		1		one pixel drawing (the cat) inside a larger diagram that is otherwise vector and text; a reader sees one diagram
+slides-cs231n	9	g1	chart	1	423 109 573 264	coloured drawing of a cat with its brain region marked; it is one element of a slide-wide vector diagram (stimulus bars, arrows, response curves in grey boxes); unsure: could be called part of that vector diagram
+slides-cs231n	9	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	10	PAGE		1		slide 'Block world': one pixel picture (panel a); a reader sees three panels, two of them vector
+slides-cs231n	10	g1	chart	1	34 210 228 386	illustration of a blue wedge-shaped block, panel '(a) Original picture' of a row of three panels; panels (b) and (c) are vector line drawings without pixel images; unsure: could be seen as part of one three-panel figure
+slides-cs231n	10	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	11	PAGE		1		slide that is one big picture of a document, nearly full page (8.3 x 6.8 of 10 x 7.5 in), no title
+slides-cs231n	11	g1	screenshot	1	60 6 661 497	picture of a typewritten memo from 1966 (title page of a report), fills most of the slide; no other text on the slide but the footer
+slides-cs231n	11	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	12	PAGE		1		one picture of a book cover with a short caption line
+slides-cs231n	12	g1	screenshot	1	197 30 528 454	picture of a book cover ('VISION', author name, a small triangle illusion on it); one line of slide text beside it; unsure: a book cover could also be called photo
+slides-cs231n	12	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	13	PAGE		4		four separate pictures in a row, each with a heading above it; the flow chart of four boxes below is vector and text, no pixel image
+slides-cs231n	13	g1	chart	1	387 30 546 168	'2 1/2-D sketch': grey sketch of the scene with the ball cut out and the ball drawn again at the lower right; two pixel pieces that overlap, one picture
+slides-cs231n	13	g2	photo	1	21 42 181 162	'Input image': photograph of a basketball on a wooden floor
+slides-cs231n	13	g3	chart	1	201 42 360 162	'Edge image': edge drawing computed from the photograph; unsure: could be called photo (a filtered photograph)
+slides-cs231n	13	g4	chart	1	603 65 687 149	'3-D model': rendered grey faceted sphere
+slides-cs231n	13	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	14	PAGE		0		two vector drawings (a figure of cylinders, a stick figure of circles and lines); all pixel images are only drop shadows of their shapes, a reader sees 2 drawings; nothing marked by the tool
+slides-cs231n	14	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	14	u2	decoration	0		0.5 x 0.6 in: soft drop shadow of one of the 11 circles of the vector stick figure 'Pictorial Structure'
+slides-cs231n	14	u3	decoration	0		0.5 x 0.6 in: soft drop shadow of one of the 11 circles of the vector stick figure 'Pictorial Structure'
+slides-cs231n	14	u4	decoration	0		0.5 x 0.6 in: soft drop shadow of one of the 11 circles of the vector stick figure 'Pictorial Structure'
+slides-cs231n	14	u5	decoration	0		0.5 x 0.6 in: soft drop shadow of one of the 11 circles of the vector stick figure 'Pictorial Structure'
+slides-cs231n	14	u6	decoration	0		0.5 x 0.6 in: soft drop shadow of one of the 11 circles of the vector stick figure 'Pictorial Structure'
+slides-cs231n	14	u7	decoration	0		0.5 x 0.6 in: soft drop shadow of one of the 11 circles of the vector stick figure 'Pictorial Structure'
+slides-cs231n	14	u8	decoration	0		0.5 x 0.6 in: soft drop shadow of one of the 11 circles of the vector stick figure 'Pictorial Structure'
+slides-cs231n	14	u9	decoration	0		0.5 x 0.6 in: soft drop shadow of one of the 11 circles of the vector stick figure 'Pictorial Structure'
+slides-cs231n	14	u10	decoration	0		0.5 x 0.6 in: soft drop shadow of one of the 11 circles of the vector stick figure 'Pictorial Structure'
+slides-cs231n	14	u11	decoration	0		0.5 x 0.6 in: soft drop shadow of one of the 11 circles of the vector stick figure 'Pictorial Structure'
+slides-cs231n	14	u12	decoration	0		0.5 x 0.6 in: soft drop shadow of one of the 11 circles of the vector stick figure 'Pictorial Structure'
+slides-cs231n	14	u13	decoration	0		0.5 x 0.7 in: soft drop shadow of a line of the vector stick figure 'Pictorial Structure'
+slides-cs231n	14	u14	decoration	0		1.2 x 1.8 in: soft drop shadow of the torso cylinder of the vector figure 'Generalized Cylinder'
+slides-cs231n	14	u15	decoration	0		0.8 x 1.2 in: soft drop shadow of the head cylinder of the vector figure 'Generalized Cylinder'
+slides-cs231n	15	PAGE		1		one picture with two panels (photograph and edge image), a short credit line on the slide
+slides-cs231n	15	g1	photo	1	58 121 666 368	one pixel image on a grey ground holding two panels side by side: a photograph of coins and its edge image; unsure: could be counted as 2
+slides-cs231n	15	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	16	PAGE		6		3 photographs and 3 segmentation pictures in one touching grid under a slide title
+slides-cs231n	16	g1	photo	6	11 87 706 490	grid of 6 pixel pieces that touch: three photographs in the top row (monk, square with umbrellas, tower) and under each its segmented version (flat colour regions); 6 separate pictures, could be read as 3 pairs
+slides-cs231n	16	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	17	PAGE		2		full page photograph with a title on it, plus a small inset illustration at the bottom left
+slides-cs231n	17	g1	photo	2	0 0 720 505	full page; group photograph of seven people with green face boxes, slide title printed on it (a title only); the group also holds three small face pictures at the bottom left that belong to a small inset illustration (two vector black-and-white feature boxes above, the face with the features laid over it below) on a pale panel; counted as photograph 1 + inset illustration 1; unsure: 1 if the inset is taken as part of the slide picture
+slides-cs231n	17	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	17	u2	decoration	0		3.8 x 2.0 in: soft drop shadow of the pale panel under the inset at the bottom left
+slides-cs231n	17	u3	decoration	0		0.9 x 0.9 in: soft drop shadow of one of the two vector feature boxes of the inset
+slides-cs231n	17	u4	decoration	0		0.9 x 0.9 in: soft drop shadow of one of the two vector feature boxes of the inset
+slides-cs231n	18	PAGE		2		two photographs side by side joined by vector matching lines into one illustration; a reader may take it as one figure
+slides-cs231n	18	g1	photo	1	30 126 318 342	photograph of a stop sign at a street; yellow vector lines link it to g2
+slides-cs231n	18	g2	photo	1	368 126 692 342	photograph of a tilted stop sign against the sky
+slides-cs231n	18	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	18	u2	decoration	0		5.7 x 0.7 in: soft drop shadow of one of the yellow vector lines between the two photographs
+slides-cs231n	19	PAGE		1		one photograph; the two boxes of curves below it are vector drawings whose pixel images are only shadows
+slides-cs231n	19	g1	photo	1	207 10 513 214	landscape photograph of a rock, with a white cross drawn over it that divides it into four fields; one pixel piece
+slides-cs231n	19	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	19	u2	decoration	0		3.4 x 2.4 in: soft drop shadow of the frame of a vector curve box ('Level 0' or 'Level 1')
+slides-cs231n	19	u3	decoration	0		3.4 x 2.1 in: soft drop shadow of the vector curve in the box 'Level 0'
+slides-cs231n	19	u4	decoration	0		3.4 x 2.4 in: soft drop shadow of the frame of the other vector curve box
+slides-cs231n	19	u5	decoration	0		soft drop shadow of one of the four small vector curves in the box 'Level 1'
+slides-cs231n	19	u6	decoration	0		soft drop shadow of one of the four small vector curves in the box 'Level 1'
+slides-cs231n	19	u7	decoration	0		soft drop shadow of one of the four small vector curves in the box 'Level 1'
+slides-cs231n	19	u8	decoration	0		soft drop shadow of one of the four small vector curves in the box 'Level 1'
+slides-cs231n	19	u9	decoration	0		0.5 x 0.5 in: soft drop shadow of one of the two blue vector arrows
+slides-cs231n	19	u10	decoration	0		0.5 x 0.5 in: soft drop shadow of one of the two blue vector arrows
+slides-cs231n	20	PAGE		3		three separate pictures (one for the first model, two side by side for the second); unsure: kind could be chart, each is a photograph with a drawn overlay
+slides-cs231n	20	g1	photo	1	48 41 197 264	picture of a standing person overlaid with green gradient strokes (HoG illustration); below it a vector arrow and a vector histogram curve
+slides-cs231n	20	g2	photo	1	344 50 493 273	the same kind of picture, person with green gradient strokes, second copy for the next model
+slides-cs231n	20	g3	photo	1	516 50 665 273	the same picture again with yellow vector part boxes drawn over it
+slides-cs231n	20	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	20	u2	decoration	0		1.9 x 1.3 in: soft drop shadow of the vector histogram curve under g1
+slides-cs231n	20	u3	decoration	0		soft drop shadow of one of the six yellow vector boxes drawn over g3
+slides-cs231n	20	u4	decoration	0		soft drop shadow of one of the six yellow vector boxes drawn over g3
+slides-cs231n	20	u5	decoration	0		soft drop shadow of one of the six yellow vector boxes drawn over g3
+slides-cs231n	20	u6	decoration	0		soft drop shadow of one of the six yellow vector boxes drawn over g3
+slides-cs231n	20	u7	decoration	0		soft drop shadow of one of the six yellow vector boxes drawn over g3
+slides-cs231n	20	u8	decoration	0		soft drop shadow of one of the six yellow vector boxes drawn over g3
+slides-cs231n	21	PAGE		4		three photographs that stand close together (g2 and g4 stacked left of g1) and one chart
+slides-cs231n	21	g1	photo	1	204 169 390 413	photograph of a child, with a green vector box and the label 'Person' over it
+slides-cs231n	21	g2	photo	1	12 174 197 291	photograph of a train, with a yellow vector box and the label 'Train' over it
+slides-cs231n	21	g3	chart	1	402 184 709 408	scatter chart 'Pascal VOC 2007', mean average precision by year, one pixel image with axes and title
+slides-cs231n	21	g4	photo	1	12 300 197 413	photograph of an airplane, with a yellow vector box and the label 'Airplane' over it
+slides-cs231n	21	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	21	u2	decoration	0		2.5 x 1.1 in: soft drop shadow of the vector box over a photograph (train or airplane)
+slides-cs231n	21	u3	decoration	0		2.3 x 1.4 in: soft drop shadow of the vector box over a photograph (train or airplane)
+slides-cs231n	21	u4	decoration	0		2.5 x 3.0 in: soft drop shadow of the green vector box over the photograph of the child
+slides-cs231n	22	PAGE		0		text slide on a full page backdrop mosaic, with a logo; no separate picture with content
+slides-cs231n	22	g1	background	0	0 2 720 503	grey frame, same image on slides 22 to 24: a mosaic of thousands of tiny photographs that fills the slide and lies under a pale panel with the running text of the slide; the group also holds the project logo (wordmark, top left of the panel, not a letterhead) and the pixel shadow of the URL text; unsure: the mosaic could be counted as a full page photo with running text on it
+slides-cs231n	22	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	22	u2	decoration	0		10.4 x 4.6 in: soft drop shadow of the pale panel behind the text
+slides-cs231n	23	PAGE		1		one photograph on a slide with text boxes over a backdrop mosaic; the tool's group joins backdrop, banner and photograph
+slides-cs231n	23	g1	photo	1	0 2 720 503	grey frame, covers the page: the backdrop mosaic of slides 22 to 24 (background, under text boxes), a banner picture at the top with the project logo and the words of the challenge name (slide heading set as a picture), and one photograph of a child at a steel drum at the bottom left; counted: the photograph; unsure: +1 if the heading banner is taken as text-picture instead of logo
+slides-cs231n	23	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	24	PAGE		1		one bar chart on a slide with a text box over a backdrop mosaic
+slides-cs231n	24	g1	chart	1	0 2 720 503	grey frame, covers the page: the backdrop mosaic of slides 22 to 24 (background), the same heading banner with logo as on slide 23, and one bar chart on a dark brown ground (error rates 2010 to 2015 and human) as a pixel image; counted: the chart; unsure: +1 if the heading banner is taken as text-picture
+slides-cs231n	24	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	25	PAGE		0		text slide (agenda); nothing marked, only the footer shadow
+slides-cs231n	25	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	26	PAGE		0		text slide; nothing marked, only the footer shadow
+slides-cs231n	26	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	27	PAGE		4		four photographs in two rows, credit lines under each
+slides-cs231n	27	g1	photo	2	18 24 685 246	two photographs side by side that touch (a soldier with an eye scanner; a phone photographing food with labels on its screen), two pixel pieces
+slides-cs231n	27	g2	photo	1	18 267 302 479	photograph of a tablet held up in front of a painting
+slides-cs231n	27	g3	photo	1	324 264 685 478	photograph of a tablet showing a room model
+slides-cs231n	27	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	28	PAGE		0		text slide; nothing marked, only the footer shadow
+slides-cs231n	28	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	29	PAGE		3		three separate photographs with drawn boxes, beside a short bullet list
+slides-cs231n	29	g1	photo	1	18 16 343 206	photograph of a road with cars, three coloured vector boxes drawn over it
+slides-cs231n	29	g2	photo	1	24 236 206 479	photograph of a child with a hammer, red and green vector boxes over it, labels 'Person' and 'Hammer' as text beside it
+slides-cs231n	29	g3	photo	1	372 235 690 474	photograph of a cyclist, vector boxes, lines and text labels drawn over it
+slides-cs231n	29	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	30	PAGE		0		text slide; nothing marked, only the footer shadow
+slides-cs231n	30	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	31	PAGE		2		slide with five small architecture drawings in four columns; only the one of 2012 is a pixel image, the others are vector; the first has a small lion photograph on top (counted, see g2)
+slides-cs231n	31	g1	logo	0	30 24 690 68	grey frame, same image on 3 slides: banner picture with the project logo and the words of the challenge name, used as the heading of the slide (not a letterhead); unsure: could be text-picture, the heading words exist only in this picture
+slides-cs231n	31	g2	photo	1	38 148 115 199	small photograph of a lion (1.1 x 0.7 in), a complete picture that stands as the input at the top of the vector flow chart 'Year 2010'; unsure: could be called part of that flow chart (then 0)
+slides-cs231n	31	g3	chart	1	173 163 258 428	network architecture diagram (boxes and lines, turned by 90 degrees) as one pixel image, column 'Year 2012'
+slides-cs231n	31	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	32	PAGE		0		text slide; nothing marked, only the footer shadow
+slides-cs231n	32	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	33	PAGE		1		one pixel diagram (2012); the diagram of 1998 above is vector; three small chip pictures and two logos (one of them, a black wordmark under 0.4 in high, is not marked) act as pictograms
+slides-cs231n	33	g1	icon	0	170 198 217 246	two small pixel pieces stacked (a cropped photograph of a circuit board and a cropped processor brand badge), 0.6 x 0.7 in, used like a pictogram beside the number of transistors; unsure: could be photo or logo
+slides-cs231n	33	g2	chart	1	153 270 660 432	network architecture diagram of 2012 (boxes, dotted lines, numbers) as one pixel image
+slides-cs231n	33	g3	icon	0	158 452 208 493	small photograph of a processor chip (0.7 x 0.6 in), used like a pictogram beside the number of transistors; unsure: could be photo 1
+slides-cs231n	33	g4	icon	0	282 449 341 498	small photograph of a graphics chip (0.8 x 0.7 in), used like a pictogram under the word 'GPUs'; unsure: could be photo 1
+slides-cs231n	33	g5	logo	0	494 457 700 489	project logo (wordmark) beside the number of pixels, not a letterhead; the frame shows it cut at the top
+slides-cs231n	33	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	34	PAGE		0		text slide; nothing marked, only the footer shadow
+slides-cs231n	34	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	35	PAGE		4		four separate pictures in two rows, no slide title
+slides-cs231n	35	g1	chart	1	16 9 347 257	illustration of a scene in flat colours (black laptop, blue glass, yellow desk) with text labels 'Wall', 'Laptop', 'Glass', 'Desk', 'Wire' over it
+slides-cs231n	35	g2	photo	1	393 18 696 244	rendering of a 3D model of a building
+slides-cs231n	35	g3	photo	2	12 283 704 491	two pixel pieces that touch: a photograph of a waving hand with yellow arrows and the label 'Waving', and a picture of red human figures in a dark room in seven views (one piece)
+slides-cs231n	35	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	36	PAGE		1		slide that is one big figure (10.0 x 6.2 in) with a citation line, no title
+slides-cs231n	36	g1	chart	1	0 17 720 464	figure from a paper in two pixel pieces that touch and overlap: left a photograph of two children with coloured boxes and word labels linked by lines, right the scene graph of it (words in coloured nodes with arrows); one figure, nearly full slide, a citation line under it; unsure: could be counted as 2 (annotated photograph and graph)
+slides-cs231n	36	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	37	PAGE		1		one photograph with text beside it
+slides-cs231n	37	g1	photo	1	42 176 354 336	photograph of people playing on grass, beside a paragraph of text
+slides-cs231n	37	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	38	PAGE		1		slide with one large photograph (7.3 x 4.9 in), no title
+slides-cs231n	38	g1	photo	1	97 78 623 429	large photograph of men in a corridor (one stands on a scale), a credit line below
+slides-cs231n	38	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	39	PAGE		10		full page collage of 10 photographs with a title on it; the collage as a whole illustrates one point
+slides-cs231n	39	g1	photo	10	0 0 720 501	full page; collage of 10 photographs that touch and overlap (six around the border, four inside: game screen, a man with a device, a walking robot, a phone, face detection, a small car; headset, brain scan with colour grid, phones over objects, surgery robot), 10 pixel pieces; the slide title stands on it on a pale band (a title only), credit lines at the bottom
+slides-cs231n	39	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	40	PAGE		22		22 portraits in three groups under headings; the names exist only inside the pictures
+slides-cs231n	40	g1	photo	3	73 102 354 206	three round portraits side by side that touch (three pixel pieces), each with the name of the person written in the image under it
+slides-cs231n	40	g2	photo	1	516 101 605 209	one round portrait with the name written in the image under it
+slides-cs231n	40	g3	photo	18	166 231 629 498	one pixel image: grid of 18 round portraits in three rows of six, each with the name written in the image under it (looks like a screenshot of a staff page); unsure: 1 if taken as one screenshot
+slides-cs231n	40	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	41	PAGE		1		text slide with one photograph of a book
+slides-cs231n	41	g1	photo	1	483 253 671 482	photograph of a book lying on a floor (the textbook named in the text), overlaps the end of a text line
+slides-cs231n	41	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	42	PAGE		0		text slide; nothing marked, only the footer shadow
+slides-cs231n	42	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	43	PAGE		5		one large picture and a block of four smaller ones (separate frames, close together) under a bullet list
+slides-cs231n	43	g1	photo	1	18 203 311 474	computer-generated picture (dream-like pattern of animal shapes); unsure: kind could be chart (an illustration), it is not a camera photograph
+slides-cs231n	43	g2	photo	1	348 203 524 335	computer-generated picture of a town in the style of a painting (blue and yellow swirls)
+slides-cs231n	43	g3	photo	1	532 203 708 335	computer-generated picture of a town in the style of a painting (orange)
+slides-cs231n	43	g4	photo	1	348 343 524 475	computer-generated picture of a town in the style of an abstract painting
+slides-cs231n	43	g5	photo	1	532 342 708 474	computer-generated picture of a town in the style of a painting (dark blue)
+slides-cs231n	43	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	44	PAGE		0		text slide; nothing marked, only the footer shadow
+slides-cs231n	44	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	45	PAGE		0		text slide; nothing marked, only the footer shadow
+slides-cs231n	45	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	46	PAGE		0		text slide; nothing marked, only the footer shadow
+slides-cs231n	46	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	47	PAGE		0		text slide (references); nothing marked, only the footer shadow
+slides-cs231n	47	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+slides-cs231n	48	PAGE		0		text slide (references); nothing marked, only the footer shadow
+slides-cs231n	48	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
+un-ar	1	PAGE		0		title page of a resolution; the emblem at the top and the bar code at the bottom right are not marked
+un-ar	1	g1	stamp	0	62 671 138 727	QR code in 2 pieces at the bottom left of the title page (a second tiny piece beside it)
+un-hrc	1	PAGE		0		first page of a report; QR code only (the emblem in the header and the recycle sign are not marked)
+un-hrc	1	g1	stamp	0	498 771 543 815	QR code at the foot of the first page of a UN document
+un-ru	1	PAGE		0		text page; the emblem in the letterhead and the bar code at the bottom left are not marked (no pixel image of 0.4 in or more)
+un-ru	1	g1	stamp	0	498 688 555 744	QR code at the bottom right of the first page of a resolution
+vd-payerne-pv	18	PAGE		0		the whole page is one scan of text
+vd-payerne-pv	18	g1	scan-page	0	0 1 594 841	scanned page of typed running text (minutes, page 498), black-and-white scan; no picture in it
+vd-payerne-pv	19	PAGE		0		the whole page is one scan of text
+vd-payerne-pv	19	g1	scan-page	0	0 1 594 841	scanned page of typed running text (minutes, page 499), black-and-white scan; no picture in it
+vd-payerne-pv	27	PAGE		0		the whole page is one scan of a letter
+vd-payerne-pv	27	g1	scan-page	0	0 1 594 841	colour scan of a letter ('Annexe 2'); it holds a coat of arms in the letterhead and a handwritten signature, no picture with content
+vd-payerne-pv	31	PAGE		0		the whole page is one scan of a handwritten form, rotated
+vd-payerne-pv	31	g1	scan-page	0	0 1 594 841	colour scan of a form filled in by hand, turned by 90 degrees (a table of names with signatures, a small party logo in its head); no picture with content
+vd-vucherens-pv	1	PAGE		0		only a coat of arms in the head
+vd-vucherens-pv	1	g1	logo	0	502 66 553 131	coat of arms of the commune at the top right of the first page of the minutes, part of the page head
+vd-vucherens-pv	8	PAGE		0		two signatures at the end of the minutes, only one is a marked pixel image
+vd-vucherens-pv	8	g1	signature	0	76 534 221 580	handwritten signature of the president (left); the signature of the secretary at the right is not marked: the PDF holds only one pixel image on this page, so the second signature is a vector drawing
