@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Layout;
 
 use PdfReader\Exception\TextExtractionFailedException;
+use PdfReader\Layout\PlacedImage;
 use PdfReader\Layout\RuledLine;
 use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Layout\VectorRegion;
@@ -1214,6 +1215,142 @@ final class SvgDrawingReaderTest extends TestCase
         (new SvgDrawingReader(maxDrawnPathsPerPage: 3))->readRuledLines($this->svg(
             '<path fill="none" stroke="black" d="M 10 10 L 200 10 L 200 100 L 10 100 Z"/>',
         ));
+    }
+
+    public function testReadsThePlaceOfAnImage(): void
+    {
+        $drawing = (new SvgDrawingReader())->readDrawing($this->svg($this->imageUse('source-7', 62.0, 666.0, 0.5), $this->imageDefinition('source-7', 940, 180)), 8);
+
+        self::assertEquals([new PlacedImage(8, 940, 180, 999.0, 93.0, 1134.0, 798.0)], $drawing->placedImages);
+    }
+
+    public function testReadsThePlacedImagesOfRecordedPages(): void
+    {
+        $reader = new SvgDrawingReader();
+
+        // The flow diagram has a soft mask of its own size in the definitions; only the image itself is placed.
+        $diagram = $reader->readDrawing($this->fixture('gr-24.1391.01-page-9.svg'), 8)->placedImages;
+        self::assertSame([[941, 189]], $this->pixelSizes($diagram));
+        self::assertSame(8, $diagram[0]->pageIndex);
+        self::assertEqualsWithDelta(93.5, $diagram[0]->left, 0.1);
+        self::assertEqualsWithDelta(999.2, $diagram[0]->top, 0.1);
+        self::assertEqualsWithDelta(769.5, $diagram[0]->right, 0.1);
+        self::assertEqualsWithDelta(1135.1, $diagram[0]->bottom, 0.1);
+
+        $tableAsPicture = $reader->readDrawing($this->fixture('gr-25.1220.01-page-4.svg'), 3)->placedImages;
+        self::assertSame([[1104, 186]], $this->pixelSizes($tableAsPicture));
+
+        $strips = $reader->readDrawing($this->fixture('newsletter-nhcf-page-7.svg'), 6)->placedImages;
+        self::assertCount(10, $strips);
+        self::assertSame([2268, 490], $this->pixelSizes($strips)[0]);
+
+        // The soft shadows of the title panel are in the list of pdfimages, but the drawing holds no image of their size.
+        $titlePage = $this->pixelSizes($reader->readDrawing($this->fixture('ch-efk-whistleblowing-page-1.svg'), 0)->placedImages);
+        self::assertNotContains([956, 228], $titlePage);
+        self::assertNotContains([956, 224], $titlePage);
+    }
+
+    public function testAPlacedImageIsItsVisiblePart(): void
+    {
+        $definition = $this->imageDefinition('source-7', 400, 200);
+        $clipPath = '<clipPath id="clip-1"><rect x="100" y="0" width="100" height="800"/></clipPath>';
+        $reader = new SvgDrawingReader();
+
+        $clipped = $reader->readDrawing($this->svg('<g clip-path="url(#clip-1)">' . $this->imageUse('source-7', 100.0, 300.0, 0.5) . '</g>', $clipPath . $definition), 0);
+        $acrossTheEdge = $reader->readDrawing($this->svg($this->imageUse('source-7', -50.0, 300.0, 0.5), $definition), 0);
+
+        self::assertEquals([new PlacedImage(0, 400, 200, 450.0, 150.0, 600.0, 300.0)], $clipped->placedImages);
+        self::assertEquals([new PlacedImage(0, 400, 200, 450.0, 0.0, 600.0, 225.0)], $acrossTheEdge->placedImages);
+    }
+
+    public function testAnImageOutsideThePageOrItsClipPathIsNotPlaced(): void
+    {
+        $definitions = '<clipPath id="clip-1"><rect x="0" y="0" width="50" height="50"/></clipPath>' . $this->imageDefinition('source-7', 400, 200);
+
+        $drawing = (new SvgDrawingReader())->readDrawing($this->svg(
+            $this->imageUse('source-7', 700.0, 300.0, 0.5)
+            . '<g clip-path="url(#clip-1)">' . $this->imageUse('source-7', 100.0, 300.0, 0.5) . '</g>',
+            $definitions,
+        ), 0);
+
+        self::assertSame([], $drawing->placedImages);
+    }
+
+    public function testTheSoftMaskOfAnImageIsNotPlaced(): void
+    {
+        $drawing = (new SvgDrawingReader())->readDrawing($this->svg(
+            '',
+            $this->imageDefinition('source-7', 400, 200) . '<mask id="mask-0"><g>' . $this->imageUse('source-7', 100.0, 300.0, 0.5) . '</g></mask>',
+        ), 0);
+
+        self::assertSame([], $drawing->placedImages);
+    }
+
+    public function testAnImageUnderATransformTheReaderDoesNotFollowIsNotPlaced(): void
+    {
+        $drawing = (new SvgDrawingReader())->readDrawing($this->svg(
+            '<g transform="matrix(1, 0, 0, 1, 10, 10)">' . $this->imageUse('source-7', 100.0, 300.0, 0.5) . '</g>'
+            . '<use xlink:href="#source-7" transform="translate(100, 300)"/>',
+            $this->imageDefinition('source-7', 400, 200),
+        ), 0);
+
+        self::assertSame([], $drawing->placedImages);
+    }
+
+    public function testAClippedGroupIsNoPlacedImage(): void
+    {
+        $definitions = '<clipPath id="clip-2"><rect x="0" y="0" width="257" height="292"/></clipPath>'
+            . '<g id="source-25" clip-path="url(#clip-2)">' . $this->box(0, 0, 100, 100) . '</g>';
+
+        $drawing = (new SvgDrawingReader())->readDrawing($this->svg('<g mask="url(#mask-1)"><use xlink:href="#source-25" transform="matrix(1, 0, 0, 1, 35, 462)"/></g>', $definitions), 27);
+
+        self::assertCount(1, $drawing->regions);
+        self::assertSame([], $drawing->placedImages);
+    }
+
+    public function testEveryPlaceOfAnImageIsListed(): void
+    {
+        $drawing = (new SvgDrawingReader())->readDrawing($this->svg(
+            $this->imageUse('source-7', 100.0, 500.0, 0.5) . $this->imageUse('source-7', 100.0, 200.0, 0.5),
+            $this->imageDefinition('source-7', 400, 200),
+        ), 0);
+
+        self::assertEquals(
+            [new PlacedImage(0, 400, 200, 750.0, 150.0, 900.0, 450.0), new PlacedImage(0, 400, 200, 300.0, 150.0, 450.0, 450.0)],
+            $drawing->placedImages,
+            'in the order of the drawing, not from top to bottom',
+        );
+    }
+
+    public function testASmallImageIsPlacedToo(): void
+    {
+        $drawing = (new SvgDrawingReader())->readDrawing($this->svg($this->imageUse('source-7', 100.0, 100.0, 0.5), $this->imageDefinition('source-7', 20, 20)), 0);
+
+        self::assertSame([], $drawing->regions);
+        self::assertEquals([new PlacedImage(0, 20, 20, 150.0, 150.0, 165.0, 165.0)], $drawing->placedImages);
+    }
+
+    public function testTheRegionsOfADrawingAreThoseOfRead(): void
+    {
+        $reader = new SvgDrawingReader();
+
+        foreach (['gr-24.1391.01-page-9.svg', 'gr-25.1220.01-page-4.svg', 'newsletter-nhcf-page-7.svg', 'ch-efk-whistleblowing-page-1.svg'] as $name) {
+            $svg = $this->fixture($name);
+            $regions = $reader->read($svg, 5);
+
+            self::assertNotSame([], $regions, $name);
+            self::assertEquals($regions, $reader->readDrawing($svg, 5)->regions, $name);
+        }
+    }
+
+    /**
+     * @param list<PlacedImage> $images
+     *
+     * @return list<array{int, int}> width and height of every image in pixels
+     */
+    private function pixelSizes(array $images): array
+    {
+        return array_map(static fn(PlacedImage $image): array => [$image->widthPixels, $image->heightPixels], $images);
     }
 
     /**

@@ -62,6 +62,11 @@ use PdfReader\Exception\TextExtractionFailedException;
  * Besides the graphics, readRuledLines() gives the ruled lines of the page (table borders, separators), which the
  * graphics leave out, together with the graphics of the page.
  *
+ * readDrawing() gives the images the page places together with its graphics: every <use> of an <image> of the <defs>,
+ * whatever its size, with the part of it that can be seen. Not given are a clipped group (it counts as an image for the
+ * graphics, but has no size in pixels), an image that stands inside such a group, an image in a group with a transform or
+ * under a transform that is no matrix, and a soft mask, which is only used inside a <mask>.
+ *
  * SVG units are points; the regions are given in pdftohtml pixels (zoom 1.5) like the lines of the layout, with the
  * height of the page, so that PdfLayout can check that both share one scale.
  *
@@ -74,7 +79,8 @@ final class SvgDrawingReader
     private const MAX_PAGE_COVER = 0.9;
     private const MIN_OPACITY = 0.25;
     private const MIN_BACKGROUND_CHANNEL = 0.9;
-    private const JOIN_DISTANCE_POINTS = 6.0;
+    /** Drawn things at most this far apart belong together: the shapes of a graphic, the pieces of an image. */
+    public const JOIN_DISTANCE_POINTS = 6.0;
     private const MAX_CONNECTOR_LENGTH_POINTS = 150.0;
     private const MAX_CONNECTOR_PAGE_SHARE = 0.25;
     private const MIN_GRAPHIC_SIDE_POINTS = 72.0;
@@ -108,9 +114,19 @@ final class SvgDrawingReader
      */
     public function read(string $svg, int $pageIndex): array
     {
-        [$pageWidth, $pageHeight, $boxes] = $this->drawnShapes($svg);
+        return $this->readDrawing($svg, $pageIndex)->regions;
+    }
 
-        return $this->findGraphics($boxes, $pageWidth, $pageHeight, $pageIndex);
+    /**
+     * The graphics of the page and the images it places, from one pass over the SVG.
+     *
+     * @throws TextExtractionFailedException when the SVG cannot be read
+     */
+    public function readDrawing(string $svg, int $pageIndex): PageDrawing
+    {
+        [$pageWidth, $pageHeight, $boxes, , $placedImages] = $this->drawnShapes($svg, $pageIndex);
+
+        return new PageDrawing($this->findGraphics($boxes, $pageWidth, $pageHeight, $pageIndex), $placedImages);
     }
 
     /**
@@ -169,16 +185,16 @@ final class SvgDrawingReader
      */
     public function readRuledLines(string $svg): PageRules
     {
-        [$pageWidth, $pageHeight, $boxes, $lines] = $this->drawnShapes($svg, withRuledLines: true);
+        [$pageWidth, $pageHeight, $boxes, $lines] = $this->drawnShapes($svg, 0, withRuledLines: true);
 
         return new PageRules($pageHeight * self::PIXELS_PER_POINT, $lines, $this->findGraphics($boxes, $pageWidth, $pageHeight, 0));
     }
 
     /**
-     * @return array{float, float, list<DrawingBox>, list<RuledLine>} page width and height in points, the boxes of the
-     *                                                             painted paths and, when asked for, the ruled lines
+     * @return array{float, float, list<DrawingBox>, list<RuledLine>, list<PlacedImage>} page width and height in points,
+     *         the boxes of the painted paths and placed areas, the ruled lines when asked for, and the placed images
      */
-    private function drawnShapes(string $svg, bool $withRuledLines = false): array
+    private function drawnShapes(string $svg, int $pageIndex, bool $withRuledLines = false): array
     {
         if (trim($svg) === '') {
             throw new TextExtractionFailedException('The SVG of the page is empty');
@@ -196,10 +212,13 @@ final class SvgDrawingReader
             $pageHeight = 0.0;
             $boxes = [];
             $lines = [];
+            $placedImages = [];
             /** @var array<string, DrawingBox> $clipBoxes the box of every clip path, by its id */
             $clipBoxes = [];
             /** @var array<string, DrawingBox> $paintedAreas the box of every image and of every clipped group of the <defs>, by its id */
             $paintedAreas = [];
+            /** @var array<string, array{int, int}> $imageSizes width and height in pixels of every image of the <defs>, by its id; a clipped group has none */
+            $imageSizes = [];
             /** @var list<array{transformed: bool, clip: ?DrawingBox}> $openGroups for every open <g> of the page */
             $openGroups = [];
             $insideDefs = false;
@@ -228,6 +247,7 @@ final class SvgDrawingReader
                     }
                     if ($name === 'image' && $reader->getAttribute('id') !== null) {
                         $paintedAreas[(string) $reader->getAttribute('id')] = new DrawingBox(0.0, 0.0, (float) $reader->getAttribute('width'), (float) $reader->getAttribute('height'), isImage: true);
+                        $imageSizes[(string) $reader->getAttribute('id')] = [(int) $reader->getAttribute('width'), (int) $reader->getAttribute('height')];
                     }
                     if ($name === 'g' && $reader->getAttribute('id') !== null && isset($clipBoxes[$this->clipIdOf($reader->getAttribute('clip-path'))])) {
                         // A transparency group (a plan cut to its frame, drawn with 40 % opacity) that the page places with <use>.
@@ -265,6 +285,10 @@ final class SvgDrawingReader
                             $box = $this->visibleBoxOfPlacedArea($reader, $paintedAreas, $openGroups)?->clippedTo($pageWidth, $pageHeight);
                             if ($box !== null) {
                                 $boxes[] = $box;
+                                $imageSize = $imageSizes[$this->placedIdOf($reader)] ?? null;
+                                if ($imageSize !== null) {
+                                    $placedImages[] = $this->placedImageOf($box, $imageSize, $pageIndex);
+                                }
                             }
                             break;
                         case 'path':
@@ -296,7 +320,7 @@ final class SvgDrawingReader
                 throw new TextExtractionFailedException('The SVG of the page has no size');
             }
 
-            return [$pageWidth, $pageHeight, $boxes, $lines];
+            return [$pageWidth, $pageHeight, $boxes, $lines, $placedImages];
         } finally {
             libxml_clear_errors();
             libxml_use_internal_errors($previousErrorMode);
@@ -329,8 +353,7 @@ final class SvgDrawingReader
      */
     private function visibleBoxOfPlacedArea(\XMLReader $reader, array $paintedAreas, array $openGroups): ?DrawingBox
     {
-        $reference = (string) ($reader->getAttribute('xlink:href') ?? $reader->getAttribute('href'));
-        $area = $paintedAreas[ltrim($reference, '#')] ?? null;
+        $area = $paintedAreas[$this->placedIdOf($reader)] ?? null;
         $matrix = $this->matrixOf($reader->getAttribute('transform'));
 
         if ($area === null || $matrix === null || $area->width() <= 0.0 || $area->height() <= 0.0) {
@@ -342,6 +365,32 @@ final class SvgDrawingReader
         $image = new DrawingBox($box->left, $box->top, $box->right, $box->bottom, isImage: true);
 
         return $this->visibleThrough($image->asBackground(), $openGroups);
+    }
+
+    /**
+     * The id in the `xlink:href="#source-7"` of a <use>; an empty string without a reference.
+     */
+    private function placedIdOf(\XMLReader $reader): string
+    {
+        return ltrim((string) ($reader->getAttribute('xlink:href') ?? $reader->getAttribute('href')), '#');
+    }
+
+    /**
+     * @param array{int, int} $sizeInPixels width and height of the image itself
+     */
+    private function placedImageOf(DrawingBox $visibleBox, array $sizeInPixels, int $pageIndex): PlacedImage
+    {
+        [$widthPixels, $heightPixels] = $sizeInPixels;
+
+        return new PlacedImage(
+            $pageIndex,
+            $widthPixels,
+            $heightPixels,
+            $visibleBox->top * self::PIXELS_PER_POINT,
+            $visibleBox->left * self::PIXELS_PER_POINT,
+            $visibleBox->bottom * self::PIXELS_PER_POINT,
+            $visibleBox->right * self::PIXELS_PER_POINT,
+        );
     }
 
     /**
