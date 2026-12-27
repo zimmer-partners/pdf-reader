@@ -38,7 +38,7 @@ interface PdfTextExtractor
 
     /**
      * @return list<PdfImage> the images of every page with size, resolution and object id (no image data); empty only
-     *                        when the PDF has none
+     *                        when the list was read and names no image
      *
      * @throws TextExtractionFailedException when the images cannot be listed; the document then gets no figure hints
      */

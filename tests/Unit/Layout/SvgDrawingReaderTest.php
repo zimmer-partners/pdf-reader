@@ -1586,11 +1586,12 @@ final class SvgDrawingReaderTest extends TestCase
 
     public function testPlacesOfAGroupUnderAFilterOrATransformThatIsNoMatrixDoNotCountForTheLimit(): void
     {
-        $body = str_repeat('<use xlink:href="#source-9" filter="url(#filter-0)"/><use xlink:href="#source-9" transform="rotate(10)"/>', 5);
+        $body = str_repeat('<use xlink:href="#source-9" filter="url(#filter-0)"/><use xlink:href="#source-9" transform="rotate(10)"/>', 5)
+            . '<use xlink:href="#source-9"/>';
 
         $drawing = $this->readGroupedImage('<g id="source-9"><use xlink:href="#source-7"/></g>', $body, new SvgDrawingReader(maxDrawnPathsPerPage: 4));
 
-        self::assertSame([], $drawing->placedImages);
+        self::assertCount(1, $drawing->placedImages, 'the one place that can be followed');
     }
 
     public function testImagesPlacedDirectlyDoNotCountForTheLimitOfThoseInGroups(): void

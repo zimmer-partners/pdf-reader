@@ -130,7 +130,8 @@ final class SvgDrawingReader
     }
 
     /**
-     * The graphics of the page and the images it places, from one pass over the SVG.
+     * The graphics of the page and the images it places. A second, short pass over the SVG looks up the ids of the images
+     * when the definitions hold a `<use>`.
      *
      * @throws TextExtractionFailedException when the SVG cannot be read
      */
