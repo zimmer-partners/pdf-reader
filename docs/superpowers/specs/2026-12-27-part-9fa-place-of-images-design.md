@@ -1,6 +1,6 @@
 # pdf-reader: step 9Fa, the place of the images
 
-Date: 2026-12-27. Status: draft for the owner; a builder check on 2026-12-27 found nothing that changes the plan and three things to say, all taken in ("The way to the stages"). The owner decided on 2026-12-27, after the measure at the start of `9F`, that `9F` is built whole and before part 21, in two sub-steps: `9Fa` (this spec) and `9Fb` (every figure is judged by what the page drawing shows; a spec and a measure of its own). Part: `docs/superpowers/specs/2026-12-22-part-9-nothing-is-lost-design.md`. Where `9F` comes from: `docs/superpowers/specs/2026-12-26-part-9e-limits-of-the-background-rule-design.md`, "Step `9F` is not built here". The points: `9F` of part 9 in `docs/open-points.md`.
+Date: 2026-12-27. Status: approved by the owner on 2026-12-27. Plan: `docs/superpowers/plans/2026-12-27-part-9fa-place-of-images.md`; a builder check on 2026-12-27 found nothing that changes the plan and three things to say, all taken in ("The way to the stages"). The owner decided on 2026-12-27, after the measure at the start of `9F`, that `9F` is built whole and before part 21, in two sub-steps: `9Fa` (this spec) and `9Fb` (every figure is judged by what the page drawing shows; a spec and a measure of its own). Part: `docs/superpowers/specs/2026-12-22-part-9-nothing-is-lost-design.md`. Where `9F` comes from: `docs/superpowers/specs/2026-12-26-part-9e-limits-of-the-background-rule-design.md`, "Step `9F` is not built here". The points: `9F` of part 9 in `docs/open-points.md`.
 
 ## Intent
 
