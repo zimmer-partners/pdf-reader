@@ -4,13 +4,13 @@ A PHP library that reads a PDF with poppler and turns it into structured blocks 
 
 The library was extracted from the web view of the app bs-docs (https://github.com/zimmer-partners/bs-docs), which parses the PDFs of https://grosserrat.bs.ch and is its first user.
 
-## State (2026-12-27)
+## State (2026-12-28)
 
 - **Released:** 4.6.0 (2026-12-27). Public API and raw data follow semantic versioning; `tests/Unit/PublicApiTest.php` pins the public set, everything else is `@internal`.
 - **In 4.6.0:** part 9 "Nothing is lost" (`9A`, `9Ba` to `9Bc`, `9Cb`), step `9D` (a ruled grid with narrow columns is a table of text), step `9E` (the limits of the rule of `9Cb` are guarded) and step `9Ga` (`bin/corpus run` works with four processes, `--jobs N`; no reading changes). Standard profile version 40, `CacheKey::FORMAT_VERSION` 47, schema 2. Results: `docs/session-notes/2026-12-25-part-9cb-backgrounds.md`, `docs/session-notes/2026-12-26-part-9d-grids-with-narrow-columns.md`, `docs/session-notes/2026-12-26-part-9e-limits-of-the-background-rule.md`, `docs/session-notes/2026-12-26-part-9ga-parallel-corpus-run.md`; checks of the release: `docs/session-notes/2026-12-25-release-4.6.0-handover.md`.
-- **On `develop` since, not released:** `9Gc` (`composer check` runs its parts at the same time; tools only): `docs/session-notes/2026-12-27-part-9gc-parallel-check.md`. `9Fa` (the stages know the place of each image; a wide image that no other image touches gets its figure hint; three pages change): `docs/session-notes/2026-12-27-part-9fa-place-of-images.md`. Standard profile version 41, `CacheKey::FORMAT_VERSION` 48. Released together with `9Fb`.
-- **Next:** `9Fb` (every figure is judged by what the page drawing shows; measured on 2026-12-27, `docs/session-notes/2026-12-27-part-9fb-measure.md`; spec `docs/superpowers/specs/2026-12-27-part-9fb-figures-from-the-drawing-design.md`, approved by the owner; plan `docs/superpowers/plans/2026-12-27-part-9fb-figures-from-the-drawing.md`, not started: begin with `9Fb.alpha`; handover `docs/session-notes/2026-12-27-part-9fb-handover.md`): points `9Fb` of part 9 in `docs/open-points.md`. Then the release with the comparison on the host, then part 21 (drawn tables and their header rows; `21A` starts with a measure), then part 10.
-- **Figures to hold:** tables 39/39 found, 36/39 shapes, exact rows 627/648, 0 missing numbers (private 2/2, 14/14); columns 35/35; cells 9/9 (235/235); ruled tables of bs-docs 9/9 (448/448); pages 53/53; frames 27/40; `bin/corpus losses`: first point of part 9 in `docs/open-points.md`.
+- **On `develop` since, not released:** `9Gc` (`composer check` runs its parts at the same time; tools only): `docs/session-notes/2026-12-27-part-9gc-parallel-check.md`. Step `9F`, complete: `9Fa` (the stages know the place of each image): `docs/session-notes/2026-12-27-part-9fa-place-of-images.md`; `9Fb` (images that touch are one figure, a picture that fills its page has a hint up to 12 lines of text, a picture and a graphic that touch are one figure; 74 pages change their hints, no text changes; `bin/corpus figures`): `docs/session-notes/2026-12-28-part-9fb-figures-from-the-drawing.md`. Standard profile version 42, `CacheKey::FORMAT_VERSION` 49, schema 2.
+- **Next:** the release of `9F` and `9Gc`, a step of its own, with the comparison on the host with poppler 20.11 (the figure hints depend on the drawing of `pdftocairo` now); then part 21 (drawn tables and their header rows; `21A` starts with a measure), then part 10.
+- **Figures to hold:** tables 39/39 found, 36/39 shapes, exact rows 627/648, 0 missing numbers (private 2/2, 14/14); columns 35/35; cells 9/9 (235/235); ruled tables of bs-docs 9/9 (448/448); pages 53/53; frames 27/40; `bin/corpus figures` (presence / count right): library 55 / 54 of 58, general 99 / 94 of 104, bs-docs 178 / 178 of 181, private 0 / 0 of 1; `bin/corpus losses`: first point of part 9 in `docs/open-points.md`.
 
 ## Where things are
 
@@ -53,12 +53,12 @@ Read them when the task needs them; before a stage or a reader is changed, searc
 - Four corpora: library (`var/corpus`, 8 documents), general (`--corpus general`, 65), bs-docs (`--store ../bs-docs/var/corpus`, 166), private samples (`var/corpus-private`, 8; numbers and shapes only in public files)
 - `composer check` (style, PHPStan, unit and integration tests, file sizes) is green before code is committed
 - Every guard of a heuristic has a test that fails without the guard (take it out once to see it)
-- `bin/corpus run develop HEAD` first (it compares committed states only); `tables`, `cells`, `columns`, `pages`, `frames`, `words` and `losses` read the last run. The exact calls per corpus: `docs/session-notes/2026-12-22-part-9a-reference-pages.md`, "How to run it"
+- `bin/corpus run develop HEAD` first (it compares committed states only); `tables`, `cells`, `columns`, `pages`, `frames`, `words`, `losses` and `figures` read the last run. The exact calls per corpus: `docs/session-notes/2026-12-22-part-9a-reference-pages.md`, "How to run it"
 - `bin/corpus diff` does not see list levels, header flags, the count of a figure hint or a label that moved to another column: compare the snapshot files with `cmp`, or two states with `tools/render-corpus.php` and `diff -rq`
 - Every changed document is read beside its page, and a few pages are looked at in a browser: several faults showed only there
 - A changed reading raises `Profile::STANDARD_VERSION` and `CacheKey::FORMAT_VERSION`
 - Before a release the corpora are compared on the host with poppler 20.11 (there with `--jobs 1`, it is shared)
-- The corpus worker of a project must pass the drawn rules and the word boxes to `PopplerXmlLayoutReader::read()` and the placed images to `PdfLayout::withPlacedImages()`, else it does not test ruled tables, rotated text and the hints of wide images
+- The corpus worker of a project must pass the drawn rules and the word boxes to `PopplerXmlLayoutReader::read()` and the placed images to `PdfLayout::withPlacedImages()`, else it does not test ruled tables, rotated text and the figure hints
 
 ## Tried or measured and dropped (do not build again without new evidence)
 

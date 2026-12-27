@@ -184,3 +184,14 @@ Each of `9Fb.beta` to `9Fb.epsilon` ends with a corpus run and `bin/corpus figur
 - The oversized sheet, signatures and logos of an inch and pictures under an inch stay open.
 - Six tasks, each change of the rule with a commit and a comparison of its own.
 - After the builder check: the reference values of `figures.tsv` are set by eye with the criterion named there; the draft carries the page turns and `PlacedImage` the size of its sheet; the point of `9E` on strips stays; the second reading chooses its pages without the scripts of the measure.
+
+## Changed during the build
+
+Rulings and figures: `docs/session-notes/2026-12-28-part-9fb-figures-from-the-drawing.md`.
+
+- "Covers", section on the rule, condition 3: a picture is not compared either way round, because picture and sheet come from the same drawing. Only an entry of the image list is, as before.
+- "Through a chain of them", section on graphics: a graphic must touch a picture itself. One that touches a figure only through another graphic keeps its graphic hint.
+- The graphic hint of a graphic in a figure stays in the flow as a marked placeholder until `FigureHintInserter` takes it out, so that no stage between joins the text around it.
+- When the image list could not be read, no placed images are handed on and the document has no figure hints. An empty list that was read is something else: then a placed image without an entry is a picture.
+- Past the limit of 5000, the images inside groups (or those placed directly, together with the paths) are given up, not the drawing of the page.
+- An entry of the image list with a resolution under one pixel per inch is read with resolution 0 instead of being skipped.
