@@ -346,6 +346,7 @@ final class StructureDraftTest extends TestCase
             ->withGraphicsWithoutText([$graphic(400.0)])
             ->withAddedRemovedTexts([new RemovedText(1, 'gedreht', RemovalReason::Rotated)])
             ->withRotatedWords([0 => [new RotatedWord('Kapitel', 40.0, 270.0, 52.0, 310.0, TextDirection::QuarterTurnLeft, 0, null)]])
-            ->withAcceptedGraphics([$graphic(600.0)]);
+            ->withAcceptedGraphics([$graphic(600.0)])
+            ->withGraphicsInFigures([$graphic(650.0)]);
     }
 }

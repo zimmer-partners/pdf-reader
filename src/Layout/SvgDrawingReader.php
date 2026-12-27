@@ -66,8 +66,10 @@ use PdfReader\Exception\TextExtractionFailedException;
  *
  * readDrawing() gives the images the page places together with its graphics: every <use> of an <image> of the <defs>,
  * whatever its size, with the part of it that can be seen. An image that a group of the <defs> uses is given as well,
- * wherever the page places that group: the soft shadows of a slide are drawn like this. It is cut to the clip paths of its
- * groups there and of the page. It changes nothing about the graphics, for which a clipped group stays one image. Not given
+ * wherever the page places that group: the soft shadows of a slide are drawn like this. The images of a group are looked up
+ * once, at its first place on the page; an image defined after that place is not given at any of them. Such an image is cut
+ * to the clip paths of its groups there and of the page. It changes nothing about the graphics, for which a clipped group
+ * stays one image. Not given
  * are the clipped group itself (it has no size in pixels), an image in a group with a transform or under a transform that is
  * no matrix, an image of a group whose <use> carries a filter (its own or the one that places the group), a soft mask, which
  * is only used inside a <mask>, and the images of a group that only another group of the <defs> places.
@@ -405,8 +407,8 @@ final class SvgDrawingReader
 
     /**
      * A <use> in the groups of the <defs>, for every open group with an id: what it places, its matrix and the clip paths
-     * from it up to that group. Whether it places an image is asked when the page places the group, so the order of the
-     * definitions does not matter. Empty for a <use> through a filter or under a transform that is no matrix; a group with
+     * from it up to that group. Whether it places an image is asked at the first place of the group on the page (see
+     * imagesAmong()), so the order of the definitions before that place does not matter. Empty for a <use> through a filter or under a transform that is no matrix; a group with
      * a transform ends the way outwards.
      *
      * @param list<array{id: ?string, transformed: bool, clip: ?DrawingBox}> $openDefinitionGroups

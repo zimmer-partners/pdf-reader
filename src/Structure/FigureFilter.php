@@ -16,9 +16,10 @@ use PdfReader\Layout\VectorRegion;
  * and a figure cut out of a scan counts by its cut.
  *
  * A picture and a drawn graphic that touch are one figure (FigureParts), so a map with a drawn legend counts once and has
- * one hint: "Abbildung" is everything that a pixel image is part of, "Grafik" only what is drawn throughout. A picture of
- * any size does that, also one under an inch (the pattern in a chart), because the graphic is large enough. A repeated
- * image and the background of the page do not, else one background would turn every chart on it into a figure.
+ * one hint: a figure hint stands for everything that a pixel image is part of, a graphic hint only for what is drawn
+ * throughout. A picture of any size does that, also one under an inch (the pattern in a chart), because the graphic is
+ * large enough. A repeated image and the background of the page do not, else one background would turn every chart on it
+ * into a figure.
  * VectorFigureStage asks graphicsInFigures() which graphics lose their graphic hint and hands them on in the draft;
  * figureCountsByPage() counts them. Both take the pictures from the same place, so no graphic loses its hint uncounted.
  *
@@ -70,7 +71,7 @@ final class FigureFilter
 
         foreach ($this->picturesByPageIndex($draft, $pagePictures) as $pageIndex => $pictures) {
             // The list counts the pages from 1, a drawing from 0.
-            $countsByPage[$pageIndex + 1] = ($countsByPage[$pageIndex + 1] ?? 0) + $this->countFiguresWithPictures($pictures, $draft->graphicsInFigures);
+            $countsByPage[$pageIndex + 1] = ($countsByPage[$pageIndex + 1] ?? 0) + $this->countFiguresWithPictures($pageIndex, $pictures, $draft->graphicsInFigures);
         }
 
         $countsByPage = array_filter($countsByPage);
@@ -99,11 +100,16 @@ final class FigureFilter
 
         return array_values(array_filter(
             $graphics,
-            static fn(VectorRegion $graphic): bool => array_any(
-                $picturesByPageIndex[$graphic->pageIndex] ?? [],
-                static fn(Picture $picture): bool => FigureParts::touch($picture, $graphic),
-            ),
+            fn(VectorRegion $graphic): bool => $this->isTouchedByAPicture($graphic, $picturesByPageIndex[$graphic->pageIndex] ?? []),
         ));
+    }
+
+    /**
+     * @param list<Picture> $picturesOfItsPage
+     */
+    private function isTouchedByAPicture(VectorRegion $graphic, array $picturesOfItsPage): bool
+    {
+        return array_any($picturesOfItsPage, static fn(Picture $picture): bool => FigureParts::touch($picture, $graphic));
     }
 
     /**
@@ -135,7 +141,7 @@ final class FigureFilter
      * The pictures that may be a figure or a part of one, in the positions of the page as it is read: turned with it, like
      * the graphics. The background of a page is none, and an emptied page has none.
      *
-     * @return array<int, non-empty-list<Picture>> by page index, only pages that have one
+     * @return array<int, list<Picture>> by page index
      */
     private function picturesByPageIndex(StructureDraft $draft, PagePictures $pagePictures): array
     {
@@ -159,23 +165,26 @@ final class FigureFilter
      * Counts the figures of a page that hold a picture: every picture of an inch that touches no graphic, and every group
      * of pictures and graphics that touch.
      *
-     * @param non-empty-list<Picture> $pictures          of one page
-     * @param list<VectorRegion>      $graphicsInFigures of all pages
+     * @param list<Picture>      $pictures          of the page
+     * @param list<VectorRegion> $graphicsInFigures of all pages
      */
-    private function countFiguresWithPictures(array $pictures, array $graphicsInFigures): int
+    private function countFiguresWithPictures(int $pageIndex, array $pictures, array $graphicsInFigures): int
     {
         $graphics = array_values(array_filter(
             $graphicsInFigures,
-            static fn(VectorRegion $graphic): bool => $graphic->pageIndex === $pictures[0]->pageIndex
-                && array_any($pictures, static fn(Picture $picture): bool => FigureParts::touch($picture, $graphic)),
+            fn(VectorRegion $graphic): bool => $graphic->pageIndex === $pageIndex && $this->isTouchedByAPicture($graphic, $pictures),
         ));
-        $picturesAlone = array_filter(
-            $pictures,
-            fn(Picture $picture): bool => $this->hasTheSizeOfAFigure($picture)
-                && !array_any($graphics, static fn(VectorRegion $graphic): bool => FigureParts::touch($picture, $graphic)),
-        );
+        $count = FigureParts::countFigures($graphics, $pictures);
 
-        return count($picturesAlone) + FigureParts::countFigures($graphics, $pictures);
+        foreach ($pictures as $picture) {
+            $touchesAGraphic = array_any($graphics, static fn(VectorRegion $graphic): bool => FigureParts::touch($picture, $graphic));
+
+            if (!$touchesAGraphic && $this->hasTheSizeOfAFigure($picture)) {
+                ++$count;
+            }
+        }
+
+        return $count;
     }
 
     private function hasTheSizeOfAFigure(Picture $picture): bool

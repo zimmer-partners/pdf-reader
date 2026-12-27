@@ -48,12 +48,19 @@ final readonly class FlowItem
     }
 
     /**
-     * The same graphic hint as a placeholder that FigureHintInserter takes out.
+     * The same graphic hint as a placeholder that FigureHintInserter takes out. Nothing else can be one: it would leave the
+     * document without an entry in the list of removed text.
      *
      * @internal not covered by semantic versioning
+     *
+     * @throws \LogicException when the item is no graphic hint
      */
     public function asPartOfAFigure(): self
     {
+        if ($this->block?->kind !== BlockKind::GraphicHint) {
+            throw new \LogicException('Only a graphic hint can be a part of a figure.');
+        }
+
         return new self($this->line, $this->block, $this->pageIndex, $this->pageHeight, $this->blockBounds, $this->quoted, $this->printedPage, $this->beginsWithRaisedNumber, isPartOfAFigure: true);
     }
 
@@ -64,7 +71,7 @@ final readonly class FlowItem
      */
     public function withRewrittenLine(LayoutLine $line): self
     {
-        return new self($line, null, $this->pageIndex, $this->pageHeight, $this->blockBounds, $this->quoted, $this->printedPage, $this->beginsWithRaisedNumber, $this->isPartOfAFigure);
+        return new self($line, null, $this->pageIndex, $this->pageHeight, $this->blockBounds, $this->quoted, $this->printedPage, $this->beginsWithRaisedNumber);
     }
 
     /**

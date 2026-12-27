@@ -31,7 +31,7 @@ final class FlowItemTest extends TestCase
         self::assertSame(1262.0, $quoted->pageHeight);
     }
 
-    public function testTheMarkOfAPartOfAFigureSurvivesEveryCopy(): void
+    public function testAGraphicHintCanBeMarkedAsAPartOfAFigure(): void
     {
         $line = LayoutBuilder::line('Text', 100.0);
         $hint = FlowItem::ofBlock(TextBlock::graphicHint(4, 1), 3, 1262.0, new FlowBounds(100.0, 100.0, 200.0, 200.0));
@@ -42,8 +42,26 @@ final class FlowItemTest extends TestCase
         self::assertSame($hint->bounds(), $marked->bounds());
         self::assertTrue($marked->isPartOfAFigure);
         self::assertTrue($marked->asQuoted()->isPartOfAFigure);
-        self::assertTrue($marked->withRewrittenLine($line)->isPartOfAFigure);
         self::assertFalse(FlowItem::ofLine($line, 3, 1262.0)->isPartOfAFigure);
+        self::assertFalse($marked->withRewrittenLine($line)->isPartOfAFigure, 'a line is no hint, FigureHintInserter would drop its text');
+    }
+
+    public function testOnlyAGraphicHintCanBeAPartOfAFigure(): void
+    {
+        $others = [
+            'a line' => FlowItem::ofLine(LayoutBuilder::line('Text', 100.0), 3, 1262.0),
+            'a paragraph' => FlowItem::ofBlock(TextBlock::paragraph('Text'), 3),
+            'a figure hint' => FlowItem::ofBlock(TextBlock::figureHint(4, 1), 3),
+        ];
+
+        foreach ($others as $name => $item) {
+            try {
+                $item->asPartOfAFigure();
+                self::fail($name . ' was marked');
+            } catch (\LogicException $error) {
+                self::assertSame('Only a graphic hint can be a part of a figure.', $error->getMessage(), $name);
+            }
+        }
     }
 
     public function testABlockHasTheBoxItWasGiven(): void

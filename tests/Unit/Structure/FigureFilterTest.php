@@ -518,6 +518,16 @@ final class FigureFilterTest extends TestCase
         self::assertSame([1 => 2], $this->countWithGraphics($draft, [$this->graphic(), $graphicEndingAt900(609.1)]));
     }
 
+    public function testAGraphicThatTouchesAFigureOnlyThroughAnotherGraphicIsNotPartOfIt(): void
+    {
+        $draft = $this->draftWith([$this->placeOfThePhotograph()]);
+        $withThePicture = $this->graphic();
+        $behindIt = $this->graphicAt(609.0, 100.0, 900.0, 400.0);
+
+        self::assertSame([$withThePicture], $this->graphicsInFigures($draft, [$withThePicture, $behindIt]));
+        self::assertSame([1 => 1], $this->countWithGraphics($draft, [$withThePicture]));
+    }
+
     public function testAPictureApartFromTheFigureCountsBesideIt(): void
     {
         $draft = $this->draftWith([$this->placeOfThePhotograph(), $this->placeOfThePhotograph(top: 700.0)]);

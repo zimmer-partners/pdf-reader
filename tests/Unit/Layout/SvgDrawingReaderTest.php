@@ -1522,7 +1522,7 @@ final class SvgDrawingReaderTest extends TestCase
         self::assertSame([[100, 50], [100, 50]], $this->pixelSizes($drawing->placedImages), 'an image defined after the first place stays out');
     }
 
-    public function testPlacesOfAGroupThatGiveNoImagesDoNotCountForTheLimit(): void
+    public function testPlacesOfAGroupUnderAFilterOrATransformThatIsNoMatrixDoNotCountForTheLimit(): void
     {
         $body = str_repeat('<use xlink:href="#source-9" filter="url(#filter-0)"/><use xlink:href="#source-9" transform="rotate(10)"/>', 5);
 

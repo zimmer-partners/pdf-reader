@@ -38,8 +38,8 @@ use PdfReader\Profile\Conventions;
  * lines: PdfLayout::withVectorRegions keeps only regions that share the scale of the text.
  *
  * A graphic that a picture touches (a map with a drawn legend, a photograph with drawn arrows) has no graphic hint in the
- * document, with or without text: it is one figure with the picture, and a graphic hint stands only for what is drawn
- * throughout. FigureFilter says which graphics these are, and the stage hands them on in StructureDraft::$graphicsInFigures,
+ * document, with or without text, as long as FigureHintInserter runs after this stage: it is one figure with the picture,
+ * and a graphic hint stands only for what is drawn throughout. FigureFilter says which graphics these are, and the stage hands them on in StructureDraft::$graphicsInFigures,
  * so that FigureHintInserter counts them in the figure hint of their page. Their labels leave the flow like those of any
  * graphic, and the hint in their place is a placeholder that FigureHintInserter takes out (FlowItem::$isPartOfAFigure):
  * without it the lines before and after the graphic would be read as neighbours.
@@ -96,7 +96,7 @@ final class VectorFigureStage implements OrderedStage
         $bodyFontSize = GraphicRegionFilter::bodyFontSize($items);
         /** @var array<int, true> $removed positions of the items that leave the flow */
         $removed = [];
-        /** @var list<VectorRegion> $graphics the regions that get a hint, a placeholder when they are part of a figure */
+        /** @var list<VectorRegion> $graphics the regions that are a graphic of their own (hintsOf() says which hint each gets) */
         $graphics = [];
         /** @var list<?int> $firstLabelPositions position of the first item inside each of them, null for one without text */
         $firstLabelPositions = [];
@@ -143,23 +143,7 @@ final class VectorFigureStage implements OrderedStage
             $firstLabelPositions[] = $inside[0] ?? null;
         }
 
-        $graphicsInFigures = $this->figureFilter->graphicsInFigures($draft, $graphics);
-        /** @var array<int, FlowItem> $hintsBefore position => the hint that comes before the item there */
-        $hintsBefore = [];
-        /** @var list<VectorRegion> $withoutText */
-        $withoutText = [];
-
-        foreach ($graphics as $key => $graphic) {
-            $isPartOfAFigure = in_array($graphic, $graphicsInFigures, true);
-
-            if ($firstLabelPositions[$key] !== null) {
-                $hint = $this->graphicHintOf($graphic);
-                $hintsBefore[$firstLabelPositions[$key]] = $isPartOfAFigure ? $hint->asPartOfAFigure() : $hint;
-            } elseif (!$isPartOfAFigure) {
-                $withoutText[] = $graphic;
-            }
-        }
-
+        [$graphicsInFigures, $hintsBefore, $withoutText] = $this->hintsOf($draft, $graphics, $firstLabelPositions);
         $draft = $draft->withAcceptedGraphics($acceptedGraphics)->withGraphicsInFigures($graphicsInFigures);
 
         if ($hintsBefore === [] && $removed === []) {
@@ -177,6 +161,37 @@ final class VectorFigureStage implements OrderedStage
         }
 
         return $draft->withItems(GraphicHintJoiner::join($kept))->withGraphicsWithoutText($withoutText)->withAddedRemovedTexts($this->listRemovedTexts($items, $removed));
+    }
+
+    /**
+     * Asks once which of the graphics are part of a figure. A graphic with text gets a hint before its first label, only a
+     * placeholder when it is part of a figure. One without text waits for its hint, or gets nothing at all when it is part of
+     * a figure.
+     *
+     * @param list<VectorRegion> $graphics
+     * @param list<?int>         $firstLabelPositions position of the first item inside each of them, null for one without text
+     *
+     * @return array{list<VectorRegion>, array<int, FlowItem>, list<VectorRegion>} the graphics in figures, the hints by the
+     *         position of the item they come before, and the graphics that wait for their hint
+     */
+    private function hintsOf(StructureDraft $draft, array $graphics, array $firstLabelPositions): array
+    {
+        $graphicsInFigures = $this->figureFilter->graphicsInFigures($draft, $graphics);
+        $hintsBefore = [];
+        $withoutText = [];
+
+        foreach ($graphics as $key => $graphic) {
+            $isPartOfAFigure = in_array($graphic, $graphicsInFigures, true);
+
+            if ($firstLabelPositions[$key] !== null) {
+                $hint = $this->graphicHintOf($graphic);
+                $hintsBefore[$firstLabelPositions[$key]] = $isPartOfAFigure ? $hint->asPartOfAFigure() : $hint;
+            } elseif (!$isPartOfAFigure) {
+                $withoutText[] = $graphic;
+            }
+        }
+
+        return [$graphicsInFigures, $hintsBefore, $withoutText];
     }
 
     private function graphicHintOf(VectorRegion $graphic): FlowItem

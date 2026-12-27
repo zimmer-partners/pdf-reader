@@ -15,6 +15,8 @@ use PdfReader\Layout\VectorRegion;
  * Two pictures are never compared here: PagePictures has compared their images, and the boxes around two groups of images
  * may overlap although no image touches another.
  *
+ * The boxes are compared as DrawingBox does it for the shapes of a drawing, here in pixels instead of points.
+ *
  * @internal Helper of the structure stages, not part of the public API.
  */
 final class FigureParts
@@ -25,7 +27,8 @@ final class FigureParts
     }
 
     /**
-     * How many figures the graphics are, together with the pictures that touch them.
+     * How many figures the graphics are, together with the pictures that touch them. It is enough to keep the graphics of
+     * each figure: a picture touches a figure here only through a graphic, so it joins figures but never starts one.
      *
      * @param list<VectorRegion> $graphics of one page
      * @param list<Picture>      $pictures of the same page; one that touches no graphic changes nothing
