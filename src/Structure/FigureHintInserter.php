@@ -17,6 +17,10 @@ use PdfReader\Document\TextBlock;
  * without a block of its own gets its hint after the last block of the pages before, a figure before the first block
  * comes first. The footnotes at the end of the flow do not count. Runs after ParagraphBuilder, when every line has
  * become a block.
+ *
+ * A graphic that a picture touches has no graphic hint: FigureFilter counts it together with its picture in the figure hint
+ * of the page. Where it had labels, VectorFigureStage has left a placeholder for the stages between the two
+ * (FlowItem::$isPartOfAFigure). It is taken out first, so the places of the hints are found as if it had never been there.
  */
 final class FigureHintInserter implements OrderedStage
 {
@@ -37,6 +41,7 @@ final class FigureHintInserter implements OrderedStage
 
     public function apply(StructureDraft $draft): StructureDraft
     {
+        $draft = $this->withoutPlaceholders($draft);
         $figureCounts = $this->figureFilter->figureCountsByPage($draft);
 
         if ($figureCounts === [] && $draft->graphicsWithoutText === []) {
@@ -60,6 +65,16 @@ final class FigureHintInserter implements OrderedStage
         }
 
         return $draft->withItems(GraphicHintJoiner::join($items));
+    }
+
+    /**
+     * The same draft when it has no placeholder.
+     */
+    private function withoutPlaceholders(StructureDraft $draft): StructureDraft
+    {
+        $items = array_filter($draft->items, static fn(FlowItem $item): bool => !$item->isPartOfAFigure);
+
+        return count($items) === count($draft->items) ? $draft : $draft->withItems($items);
     }
 
     /**

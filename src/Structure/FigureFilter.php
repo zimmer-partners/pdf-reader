@@ -6,6 +6,7 @@ namespace PdfReader\Structure;
 
 use PdfReader\Layout\PageSize;
 use PdfReader\Layout\PdfImage;
+use PdfReader\Layout\VectorRegion;
 
 /**
  * Tells the figures of a PDF from the other images. Where the drawing of a page places the images, a figure is a picture
@@ -13,6 +14,13 @@ use PdfReader\Layout\PdfImage;
  * stands on more than two pages). It is at least an inch wide and high, measured on what can be seen. So logos of the
  * letterhead (repeated), signatures (less than an inch high) and icons do not count, the pieces of a photograph count once,
  * and a figure cut out of a scan counts by its cut.
+ *
+ * A picture and a drawn graphic that touch are one figure (FigureParts), so a map with a drawn legend counts once and has
+ * one hint: "Abbildung" is everything that a pixel image is part of, "Grafik" only what is drawn throughout. A picture of
+ * any size does that, also one under an inch (the pattern in a chart), because the graphic is large enough. A repeated
+ * image and the background of the page do not, else one background would turn every chart on it into a figure.
+ * VectorFigureStage asks graphicsInFigures() which graphics lose their graphic hint and hands them on in the draft;
+ * figureCountsByPage() counts them. Both take the pictures from the same place, so no graphic loses its hint uncounted.
  *
  * An image that the drawing does not place, or whose page has no drawing, is judged from the list of images, which knows
  * no place: it is printed at least an inch wide and high, is no soft mask (the transparency of another image), its object
@@ -51,32 +59,51 @@ final class FigureFilter
     public function figureCountsByPage(StructureDraft $draft): array
     {
         $images = $this->imagesWithoutSoftMasks($draft->images);
-
-        $pagesByObject = [];
-        foreach ($images as $image) {
-            $pagesByObject[$image->objectId][$image->page] = true;
-        }
+        $pagesByObject = $this->pagesByObject($images);
 
         if ($this->isScan($images, $pagesByObject, $draft->pageSizes)) {
             return [];
         }
 
-        $pagePictures = $this->pagePicturesOf($draft);
+        $pagePictures = PagePictures::of($draft->placedImages, $images);
         $countsByPage = $this->countFiguresOfTheList($draft, $images, $pagesByObject, $pagePictures);
 
-        foreach ($this->countPicturesThatAreFigures($draft, $pagePictures) as $pageIndex => $count) {
+        foreach ($this->picturesByPageIndex($draft, $pagePictures) as $pageIndex => $pictures) {
             // The list counts the pages from 1, a drawing from 0.
-            $countsByPage[$pageIndex + 1] = ($countsByPage[$pageIndex + 1] ?? 0) + $count;
+            $countsByPage[$pageIndex + 1] = ($countsByPage[$pageIndex + 1] ?? 0) + $this->countFiguresWithPictures($pictures, $draft->graphicsInFigures);
         }
 
+        $countsByPage = array_filter($countsByPage);
         ksort($countsByPage);
 
         return $countsByPage;
     }
 
-    private function pagePicturesOf(StructureDraft $draft): PagePictures
+    /**
+     * The graphics that are one figure with a picture of their page, because it touches them. They get no graphic hint;
+     * figureCountsByPage() counts them once the draft holds them.
+     *
+     * @param list<VectorRegion> $graphics graphics that would get a graphic hint, in the positions of the page
+     *
+     * @return list<VectorRegion> in the order given
+     */
+    public function graphicsInFigures(StructureDraft $draft, array $graphics): array
     {
-        return PagePictures::of($draft->placedImages, $this->imagesWithoutSoftMasks($draft->images));
+        $images = $this->imagesWithoutSoftMasks($draft->images);
+
+        if ($this->isScan($images, $this->pagesByObject($images), $draft->pageSizes)) {
+            return [];
+        }
+
+        $picturesByPageIndex = $this->picturesByPageIndex($draft, PagePictures::of($draft->placedImages, $images));
+
+        return array_values(array_filter(
+            $graphics,
+            static fn(VectorRegion $graphic): bool => array_any(
+                $picturesByPageIndex[$graphic->pageIndex] ?? [],
+                static fn(Picture $picture): bool => FigureParts::touch($picture, $graphic),
+            ),
+        ));
     }
 
     /**
@@ -90,28 +117,70 @@ final class FigureFilter
     }
 
     /**
-     * @return array<int, int> page index (from 0) => number of figures among the pictures of the page
+     * @param list<PdfImage> $images
+     *
+     * @return array<int, array<int, true>> object id => pages it appears on
      */
-    private function countPicturesThatAreFigures(StructureDraft $draft, PagePictures $pagePictures): array
+    private function pagesByObject(array $images): array
     {
-        $pageIndexes = array_unique(array_column($draft->placedImages, 'pageIndex'));
-        $counts = [];
-
-        foreach (array_diff($pageIndexes, $draft->emptiedPageIndexes) as $pageIndex) {
-            $counts[$pageIndex] = count(array_filter(
-                $pagePictures->onPage($pageIndex),
-                fn(Picture $picture): bool => $this->isFigure($draft, $picture),
-            ));
+        $pagesByObject = [];
+        foreach ($images as $image) {
+            $pagesByObject[$image->objectId][$image->page] = true;
         }
 
-        return array_filter($counts);
+        return $pagesByObject;
     }
 
-    private function isFigure(StructureDraft $draft, Picture $picture): bool
+    /**
+     * The pictures that may be a figure or a part of one, in the positions of the page as it is read: turned with it, like
+     * the graphics. The background of a page is none, and an emptied page has none.
+     *
+     * @return array<int, non-empty-list<Picture>> by page index, only pages that have one
+     */
+    private function picturesByPageIndex(StructureDraft $draft, PagePictures $pagePictures): array
     {
-        return $picture->widthInches() >= self::MIN_PRINTED_INCHES
-            && $picture->heightInches() >= self::MIN_PRINTED_INCHES
-            && !$this->isBackgroundOfItsPage($draft, $picture);
+        $pageIndexes = array_unique(array_column($draft->placedImages, 'pageIndex'));
+        $picturesByPageIndex = [];
+
+        foreach (array_diff($pageIndexes, $draft->emptiedPageIndexes) as $pageIndex) {
+            $turn = $draft->pageTurns[$pageIndex] ?? null;
+
+            foreach ($pagePictures->onPage($pageIndex) as $picture) {
+                if (!$this->isBackgroundOfItsPage($draft, $picture)) {
+                    $picturesByPageIndex[$pageIndex][] = $turn === null ? $picture : $picture->turnedWith($turn);
+                }
+            }
+        }
+
+        return $picturesByPageIndex;
+    }
+
+    /**
+     * Counts the figures of a page that hold a picture: every picture of an inch that touches no graphic, and every group
+     * of pictures and graphics that touch.
+     *
+     * @param non-empty-list<Picture> $pictures          of one page
+     * @param list<VectorRegion>      $graphicsInFigures of all pages
+     */
+    private function countFiguresWithPictures(array $pictures, array $graphicsInFigures): int
+    {
+        $graphics = array_values(array_filter(
+            $graphicsInFigures,
+            static fn(VectorRegion $graphic): bool => $graphic->pageIndex === $pictures[0]->pageIndex
+                && array_any($pictures, static fn(Picture $picture): bool => FigureParts::touch($picture, $graphic)),
+        ));
+        $picturesAlone = array_filter(
+            $pictures,
+            fn(Picture $picture): bool => $this->hasTheSizeOfAFigure($picture)
+                && !array_any($graphics, static fn(VectorRegion $graphic): bool => FigureParts::touch($picture, $graphic)),
+        );
+
+        return count($picturesAlone) + FigureParts::countFigures($graphics, $pictures);
+    }
+
+    private function hasTheSizeOfAFigure(Picture $picture): bool
+    {
+        return $picture->widthInches() >= self::MIN_PRINTED_INCHES && $picture->heightInches() >= self::MIN_PRINTED_INCHES;
     }
 
     private function isBackgroundOfItsPage(StructureDraft $draft, Picture $picture): bool

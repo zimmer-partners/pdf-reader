@@ -14,7 +14,11 @@ use PdfReader\Structure\FigureFilter;
 use PdfReader\Structure\FigureHintInserter;
 use PdfReader\Structure\FlowBounds;
 use PdfReader\Structure\FlowItem;
+use PdfReader\Structure\LineJoiner;
+use PdfReader\Structure\ParagraphBuilder;
 use PdfReader\Structure\StructureDraft;
+use PdfReader\Structure\VectorFigureStage;
+use PdfReader\Tests\Support\LayoutBuilder;
 use PdfReader\Document\TextBlock;
 use PHPUnit\Framework\TestCase;
 
@@ -178,10 +182,68 @@ final class FigureHintInserterTest extends TestCase
 
     public function testAGraphicHintNextToTheHintOfALabelledGraphicOfThePageBecomesOne(): void
     {
-        $labelled = FlowItem::ofBlock(TextBlock::graphicHint(1, 1), 0, 1262.0, new FlowBounds(100.0, 100.0, 200.0, 200.0));
-        $result = $this->insertGraphics([$this->paragraph('Seite 1', 0), $labelled], [$this->graphic(0)]);
+        $result = $this->insertGraphics([$this->paragraph('Seite 1', 0), $this->labelledGraphicHint()], [$this->graphic(0)]);
 
         self::assertSame(['Seite 1', 'graphic 1 ×2'], $this->describe($result));
+    }
+
+    public function testAFigureOfAGraphicAndAPictureIsCountedInTheFigureHint(): void
+    {
+        $paragraph = $this->paragraph('Seite 1', 0);
+        $label = FlowItem::ofLine(LayoutBuilder::line('Legende', 500.0, 8.0, left: 200.0, right: 242.0, height: 7.0), 0, 1262.0);
+        $photographAt = static fn(float $top): PlacedImage => new PlacedImage(0, 600, 400, $top, 165.0, $top + 200.0, 465.0, 892.0, 1262.0);
+
+        foreach (['with a label' => [$paragraph, $label], 'without text' => [$paragraph]] as $name => $items) {
+            $draft = new StructureDraft($items, [], vectorRegions: [$this->graphic(0)], placedImages: [$photographAt(450.0), $photographAt(900.0)]);
+            $result = (new FigureHintInserter(new FigureFilter()))->apply((new VectorFigureStage())->apply($draft));
+
+            self::assertSame(['Seite 1', 'figures on page 1: 2'], $this->describe($result), $name);
+        }
+    }
+
+    public function testTheParagraphsBeforeAndAfterAGraphicWithAPictureStayTwo(): void
+    {
+        // Two lines at the positions of 26.0645.01, page 19: the end of the title above an organigram on a panel that is an
+        // image, and a label that stays in the text. The page has no other lines of their size, so nothing but the graphic
+        // between them says that they are far apart.
+        $lineItem = static fn(string $text, float $top, float $left, float $right): FlowItem => FlowItem::ofLine(LayoutBuilder::line($text, $top, left: $left, right: $right), 0, 892.0);
+        $draft = new StructureDraft(
+            [
+                $lineItem('Vertrag der Jahre 2027 bis 2030', 189.0, 1011.0, 1217.0),
+                $lineItem('Verein', 346.0, 489.0, 540.0),
+                $lineItem('Konferenz der Kantone', 367.0, 722.0, 1147.0),
+            ],
+            [],
+            vectorRegions: [new VectorRegion(0, 272.0, 235.0, 798.0, 700.0, 20, 892.0)],
+            placedImages: [new PlacedImage(0, 600, 400, 300.0, 235.0, 700.0, 700.0, 1262.0, 892.0)],
+        );
+
+        $stages = [new VectorFigureStage(), new ParagraphBuilder(new LineJoiner()), new FigureHintInserter(new FigureFilter())];
+        foreach ($stages as $stage) {
+            $draft = $stage->apply($draft);
+        }
+
+        self::assertSame(
+            ['Vertrag der Jahre 2027 bis 2030', 'Konferenz der Kantone', 'figures on page 1: 1'],
+            $this->describe($draft),
+        );
+    }
+
+    public function testThePlaceholderOfAGraphicInAFigureGoesWhereverItStands(): void
+    {
+        $placeholder = $this->labelledGraphicHint()->asPartOfAFigure();
+        $listItems = [$this->listItem('Punkt A', 0), $this->listItem('Punkt B', 0)];
+
+        self::assertSame(['Seite 1', 'figures on page 1: 1', 'Seite 2'], $this->describe($this->insert([$this->paragraph('Seite 1', 0), $placeholder, $this->paragraph('Seite 2', 1)], [$this->figure(1)])), 'the last item of its page');
+        self::assertSame(['Punkt A', 'Punkt B', 'figures on page 1: 1'], $this->describe($this->insert([$listItems[0], $placeholder, $listItems[1]], [$this->figure(1)])), 'between two list items');
+        self::assertSame(['Seite 1'], $this->describe($this->insert([$this->paragraph('Seite 1', 0), $placeholder], [])), 'no hint to add');
+    }
+
+    public function testTheHintsBesideAPlaceholderBecomeOne(): void
+    {
+        $hint = $this->labelledGraphicHint();
+
+        self::assertSame(['graphic 1 ×2', 'figures on page 1: 1'], $this->describe($this->insert([$hint, $hint->asPartOfAFigure(), $hint], [$this->figure(1)])));
     }
 
     /**
@@ -191,6 +253,14 @@ final class FigureHintInserterTest extends TestCase
     private function insertGraphics(array $items, array $graphics): StructureDraft
     {
         return (new FigureHintInserter(new FigureFilter()))->apply(new StructureDraft($items, [], graphicsWithoutText: $graphics));
+    }
+
+    /**
+     * The hint that VectorFigureStage puts in the place of the labels of a graphic of page 1.
+     */
+    private function labelledGraphicHint(): FlowItem
+    {
+        return FlowItem::ofBlock(TextBlock::graphicHint(1, 1), 0, 1262.0, new FlowBounds(100.0, 100.0, 200.0, 200.0));
     }
 
     private function graphic(int $pageIndex): VectorRegion

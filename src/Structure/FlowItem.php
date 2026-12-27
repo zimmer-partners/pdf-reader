@@ -16,6 +16,10 @@ use PdfReader\Document\TextBlock;
  * The item knows the page of the PDF it came from (pageIndex) and, from the page numbering scheme of the document, the
  * page number that page prints (printedPage; null when the page numbering scheme has none for it). Both are kept for the stages
  * only: neither is written to the blocks or to the raw data before schema 2.0.
+ *
+ * The graphic hint of a graphic that is one figure with a picture is only a placeholder (isPartOfAFigure): the figure hint of
+ * the page counts the graphic. VectorFigureStage still puts it where the labels were, because every stage reads the lines
+ * before and after a graphic by the block between them; FigureHintInserter takes it out once all blocks are built.
  */
 final readonly class FlowItem
 {
@@ -24,7 +28,7 @@ final readonly class FlowItem
 
     /**
      * @internal the property $printedPage comes from an @internal type (PageNumberingScheme): not covered by semantic
-     *           versioning; neither is $beginsWithRaisedNumber
+     *           versioning; neither are $beginsWithRaisedNumber and $isPartOfAFigure
      */
     private function __construct(
         public ?LayoutLine $line,
@@ -35,11 +39,22 @@ final readonly class FlowItem
         public bool $quoted = false,
         public ?int $printedPage = null,
         public bool $beginsWithRaisedNumber = false,
+        public bool $isPartOfAFigure = false,
     ) {}
 
     public function asQuoted(): self
     {
-        return new self($this->line, $this->block, $this->pageIndex, $this->pageHeight, $this->blockBounds, true, $this->printedPage, $this->beginsWithRaisedNumber);
+        return new self($this->line, $this->block, $this->pageIndex, $this->pageHeight, $this->blockBounds, true, $this->printedPage, $this->beginsWithRaisedNumber, $this->isPartOfAFigure);
+    }
+
+    /**
+     * The same graphic hint as a placeholder that FigureHintInserter takes out.
+     *
+     * @internal not covered by semantic versioning
+     */
+    public function asPartOfAFigure(): self
+    {
+        return new self($this->line, $this->block, $this->pageIndex, $this->pageHeight, $this->blockBounds, $this->quoted, $this->printedPage, $this->beginsWithRaisedNumber, isPartOfAFigure: true);
     }
 
     /**
@@ -49,7 +64,7 @@ final readonly class FlowItem
      */
     public function withRewrittenLine(LayoutLine $line): self
     {
-        return new self($line, null, $this->pageIndex, $this->pageHeight, $this->blockBounds, $this->quoted, $this->printedPage, $this->beginsWithRaisedNumber);
+        return new self($line, null, $this->pageIndex, $this->pageHeight, $this->blockBounds, $this->quoted, $this->printedPage, $this->beginsWithRaisedNumber, $this->isPartOfAFigure);
     }
 
     /**

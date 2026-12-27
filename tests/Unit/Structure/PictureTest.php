@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Structure;
 
+use PdfReader\Layout\PageTurn;
+use PdfReader\Layout\TextDirection;
 use PdfReader\Structure\Picture;
 use PHPUnit\Framework\TestCase;
 
@@ -28,6 +30,14 @@ final class PictureTest extends TestCase
     {
         self::assertFalse((new Picture(0, 0.0, 0.0, 100.0, 100.0, 0.0, 100.0))->coversItsSheet(0.5), 'no width');
         self::assertFalse((new Picture(0, 0.0, 0.0, 100.0, 100.0, 100.0, 0.0))->coversItsSheet(0.5), 'no height');
+    }
+
+    public function testTurnsWithItsPage(): void
+    {
+        // The sheet and the turned box of PageTurnTest.
+        $picture = new Picture(4, 200.0, 100.0, 500.0, 130.0, 600.0, 900.0);
+
+        self::assertEquals(new Picture(4, 100.0, 400.0, 130.0, 700.0, 900.0, 600.0), $picture->turnedWith(new PageTurn(TextDirection::QuarterTurnLeft, 600.0, 900.0)));
     }
 
     /**

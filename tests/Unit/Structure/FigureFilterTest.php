@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Structure;
 
 use PdfReader\Layout\PageSize;
+use PdfReader\Layout\PageTurn;
 use PdfReader\Layout\PdfImage;
 use PdfReader\Layout\PdfImageListReader;
 use PdfReader\Layout\PlacedImage;
 use PdfReader\Layout\SvgDrawingReader;
+use PdfReader\Layout\TextDirection;
+use PdfReader\Layout\VectorRegion;
 use PdfReader\Structure\FigureFilter;
 use PdfReader\Structure\StructureDraft;
 use PHPUnit\Framework\TestCase;
@@ -436,6 +439,216 @@ final class FigureFilterTest extends TestCase
         self::assertArrayNotHasKey(1, $counts);
     }
 
+    public function testAPictureAndAGraphicSixPointsApartAreOneFigure(): void
+    {
+        $draft = $this->draftWith([$this->placeOfThePhotograph()], [$this->photograph()]);
+        $touching = $this->graphic();
+        $apart = $this->graphic(top: 309.1);
+
+        self::assertSame([$touching], $this->graphicsInFigures($draft, [$touching]));
+        self::assertSame([1 => 1], $this->countWithGraphics($draft, [$touching]));
+        self::assertSame([], $this->graphicsInFigures($draft, [$apart]));
+        self::assertSame([1 => 1], $this->countWithGraphics($draft, []), 'the photograph alone');
+    }
+
+    public function testAPictureThatOverlapsAGraphicByAnyShareIsOneFigureWithIt(): void
+    {
+        $draft = $this->draftWith([$this->placeOfThePhotograph()], [$this->photograph()]);
+        $graphic = $this->graphic(top: 290.0);
+
+        self::assertSame([$graphic], $this->graphicsInFigures($draft, [$graphic]));
+        self::assertSame([1 => 1], $this->countWithGraphics($draft, [$graphic]));
+    }
+
+    public function testAPictureUnderAnInchMakesAGraphicAFigure(): void
+    {
+        $draft = $this->draftWith([new PlacedImage(0, 50, 50, 400.0, 200.0, 450.0, 250.0, 918.0, 1188.0)]);
+        $graphic = $this->graphic();
+
+        self::assertSame([$graphic], $this->graphicsInFigures($draft, [$graphic]));
+        self::assertSame([1 => 1], $this->countWithGraphics($draft, [$graphic]));
+        self::assertSame([], $this->countWithGraphics($draft, []), 'without the graphic');
+    }
+
+    public function testARepeatedImageMakesNoGraphicAFigure(): void
+    {
+        $onThreePages = array_map(static fn(int $page): PdfImage => new PdfImage($page, 600, 400, 150, 150, 1), [1, 2, 3]);
+        $draft = $this->draftWith([$this->placeOfThePhotograph()], $onThreePages);
+
+        self::assertSame([], $this->graphicsInFigures($draft, [$this->graphic()]));
+        self::assertSame([], $this->countWithGraphics($draft, [$this->graphic()]));
+    }
+
+    public function testTheBackgroundOfThePageMakesNoGraphicAFigure(): void
+    {
+        $graphic = $this->graphic();
+        $underThirteenLines = $this->draftWith([$this->placeFromTheTopEdgeTo(1188.0)], lineCountsByPage: [13]);
+        $underTwelveLines = $this->draftWith([$this->placeFromTheTopEdgeTo(1188.0)], lineCountsByPage: [12]);
+
+        self::assertSame([], $this->graphicsInFigures($underThirteenLines, [$graphic]));
+        self::assertSame([], $this->countWithGraphics($underThirteenLines, [$graphic]));
+        self::assertSame([$graphic], $this->graphicsInFigures($underTwelveLines, [$graphic]));
+        self::assertSame([1 => 1], $this->countWithGraphics($underTwelveLines, [$graphic]));
+    }
+
+    public function testAPictureThatTouchesTwoGraphicsIsOneFigureWithBoth(): void
+    {
+        $draft = $this->draftWith([$this->placeOfThePhotograph()]);
+        $below = $this->graphic();
+        $beside = $this->graphicAt(100.0, 409.0, 290.0, 700.0);
+
+        self::assertSame([$beside, $below], $this->graphicsInFigures($draft, [$beside, $below]), 'in the order given');
+        self::assertSame([1 => 1], $this->countWithGraphics($draft, [$beside, $below]));
+    }
+
+    public function testTwoPicturesOnOneGraphicAreOneFigure(): void
+    {
+        $draft = $this->draftWith([$this->placeOfThePhotograph(), $this->placeOfThePhotograph(top: 609.0)]);
+
+        self::assertSame([1 => 1], $this->countWithGraphics($draft, [$this->graphic()]));
+        self::assertSame([1 => 2], $this->countWithGraphics($draft, []), 'without the graphic');
+    }
+
+    public function testTwoGraphicsThatTouchAreOneFigureWithTheirPictures(): void
+    {
+        $draft = $this->draftWith([$this->placeOfThePhotograph(), $this->placeOfThePhotograph(top: 909.0)]);
+        $graphicEndingAt900 = fn(float $top): VectorRegion => $this->graphicAt($top, 100.0, 900.0, 400.0);
+
+        self::assertSame([1 => 1], $this->countWithGraphics($draft, [$this->graphic(), $graphicEndingAt900(609.0)]));
+        self::assertSame([1 => 2], $this->countWithGraphics($draft, [$this->graphic(), $graphicEndingAt900(609.1)]));
+    }
+
+    public function testAPictureApartFromTheFigureCountsBesideIt(): void
+    {
+        $draft = $this->draftWith([$this->placeOfThePhotograph(), $this->placeOfThePhotograph(top: 700.0)]);
+
+        self::assertSame([1 => 2], $this->countWithGraphics($draft, [$this->graphic()]));
+    }
+
+    public function testAGraphicThatNoPictureTouchesAddsNothingToTheCount(): void
+    {
+        $graphic = $this->graphic(top: 400.0);
+
+        self::assertSame([1 => 1], $this->countWithGraphics($this->draftWith([$this->placeOfThePhotograph()]), [$graphic]));
+        self::assertSame([], $this->countWithGraphics($this->draftWith([]), [$graphic]), 'a page without a picture');
+    }
+
+    public function testAnEntryOfTheListWithoutAPlaceCountsBesideTheFigure(): void
+    {
+        $draft = $this->draftWith([$this->placeOfThePhotograph()], [$this->photograph(), new PdfImage(1, 800, 800, 150, 150, 2)]);
+
+        self::assertSame([1 => 2], $this->countWithGraphics($draft, [$this->graphic()]));
+    }
+
+    public function testInAScanAndOnAnEmptiedPageNoGraphicIsPartOfAFigure(): void
+    {
+        [$images, $places] = $this->scanWithAMargin();
+        $scan = $this->draftWith($places, $images, $this->a4Pages(10));
+        $emptied = $this->draftWith([$this->placeOfThePhotograph()], emptiedPageIndexes: [0]);
+        $graphic = $this->graphic();
+
+        foreach (['a scan' => $scan, 'an emptied page' => $emptied] as $name => $draft) {
+            self::assertSame([], $this->graphicsInFigures($draft, [$graphic]), $name);
+            self::assertSame([], $this->countWithGraphics($draft, [$graphic]), $name);
+        }
+    }
+
+    public function testOnAPageSetSidewaysThePictureIsTurnedBeforeItIsCompared(): void
+    {
+        // The sheet and the turned boxes of PageTurnTest. The graphics stand in the positions of the turned page.
+        $place = new PlacedImage(0, 60, 600, 200.0, 100.0, 500.0, 130.0, 600.0, 900.0);
+        $directionsAndGraphics = [
+            'text read from the bottom up' => [TextDirection::QuarterTurnLeft, $this->graphicAt(139.0, 400.0, 300.0, 700.0)],
+            'text read from the top down' => [TextDirection::QuarterTurnRight, $this->graphicAt(300.0, 200.0, 461.0, 500.0)],
+        ];
+
+        foreach ($directionsAndGraphics as $name => [$direction, $graphic]) {
+            $turned = $this->draftWith([$place], pageTurns: [new PageTurn($direction, 600.0, 900.0)]);
+
+            self::assertSame([$graphic], $this->graphicsInFigures($turned, [$graphic]), $name);
+            self::assertSame([1 => 1], $this->countWithGraphics($turned, [$graphic]), $name);
+            self::assertSame([], $this->graphicsInFigures($this->draftWith([$place]), [$graphic]), $name . ', without the turn');
+        }
+    }
+
+    public function testAGraphicOfAnotherPageIsNotTouched(): void
+    {
+        $draft = $this->draftWith([$this->placeOfThePhotograph()]);
+        $onPageTwo = new VectorRegion(1, 309.0, 100.0, 600.0, 400.0, 6, 1188.0);
+
+        self::assertSame([], $this->graphicsInFigures($draft, [$onPageTwo]));
+        self::assertSame([1 => 1], $this->countWithGraphics($draft, [$onPageTwo]));
+
+        $smallPicture = $this->draftWith([new PlacedImage(0, 50, 50, 400.0, 200.0, 450.0, 250.0, 918.0, 1188.0)]);
+        self::assertSame([], $this->countWithGraphics($smallPicture, [$onPageTwo]), 'a picture under an inch stays none');
+    }
+
+    public function testTheMapOfARecordedPageIsOneFigure(): void
+    {
+        $drawing = (new SvgDrawingReader())->readDrawing((string) file_get_contents(__DIR__ . '/../../fixtures/svg/gr-25.2044.01-page-6.svg'), 5);
+        $graphics = array_values(array_filter($drawing->regions, static fn(VectorRegion $region): bool => !$region->rasterOnly));
+        $draft = $this->draftWith($drawing->placedImages, $this->recordedImages('gr-25.2044.01-list.txt'));
+
+        self::assertNotSame([], $graphics);
+        self::assertSame($graphics, $this->graphicsInFigures($draft, $graphics));
+        self::assertSame(1, $this->countWithGraphics($draft, $graphics)[6] ?? 0);
+    }
+
+    /**
+     * @param list<PlacedImage>    $placedImages
+     * @param list<PdfImage>       $images
+     * @param list<PageSize>       $pageSizes
+     * @param list<int>            $emptiedPageIndexes
+     * @param list<int>            $lineCountsByPage
+     * @param array<int, PageTurn> $pageTurns
+     */
+    private function draftWith(array $placedImages, array $images = [], array $pageSizes = [], array $emptiedPageIndexes = [], array $lineCountsByPage = [], array $pageTurns = []): StructureDraft
+    {
+        return new StructureDraft(
+            [],
+            [],
+            images: $images,
+            pageSizes: $pageSizes,
+            emptiedPageIndexes: $emptiedPageIndexes,
+            placedImages: $placedImages,
+            lineCountsByPage: $lineCountsByPage,
+            pageTurns: $pageTurns,
+        );
+    }
+
+    /**
+     * @param list<VectorRegion> $graphics
+     *
+     * @return list<VectorRegion>
+     */
+    private function graphicsInFigures(StructureDraft $draft, array $graphics): array
+    {
+        return (new FigureFilter())->graphicsInFigures($draft, $graphics);
+    }
+
+    /**
+     * @param list<VectorRegion> $graphics
+     *
+     * @return array<int, int> page (from 1) => number of figures on it
+     */
+    private function countWithGraphics(StructureDraft $draft, array $graphics): array
+    {
+        return (new FigureFilter())->figureCountsByPage($draft->withGraphicsInFigures($graphics));
+    }
+
+    /**
+     * A drawn graphic of page 1 below the photograph, 9 pixels from it.
+     */
+    private function graphic(float $top = 309.0): VectorRegion
+    {
+        return $this->graphicAt($top, 100.0, 600.0, 400.0);
+    }
+
+    private function graphicAt(float $top, float $left, float $bottom, float $right): VectorRegion
+    {
+        return new VectorRegion(0, $top, $left, $bottom, $right, 6, 1188.0);
+    }
+
     /**
      * @param list<PdfImage>    $images
      * @param list<PageSize>    $pageSizes
@@ -447,17 +660,7 @@ final class FigureFilterTest extends TestCase
      */
     private function countFigures(array $images, array $pageSizes = [], array $placedImages = [], array $emptiedPageIndexes = [], array $lineCountsByPage = []): array
     {
-        $draft = new StructureDraft(
-            [],
-            [],
-            images: $images,
-            pageSizes: $pageSizes,
-            emptiedPageIndexes: $emptiedPageIndexes,
-            placedImages: $placedImages,
-            lineCountsByPage: $lineCountsByPage,
-        );
-
-        return (new FigureFilter())->figureCountsByPage($draft);
+        return (new FigureFilter())->figureCountsByPage($this->draftWith($placedImages, $images, $pageSizes, $emptiedPageIndexes, $lineCountsByPage));
     }
 
     /**

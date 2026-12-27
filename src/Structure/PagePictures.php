@@ -22,7 +22,7 @@ use PdfReader\Layout\SvgDrawingReader;
  */
 final readonly class PagePictures
 {
-    private const TOUCH_DISTANCE_IN_PIXELS = SvgDrawingReader::JOIN_DISTANCE_POINTS * SvgDrawingReader::PIXELS_PER_POINT;
+    public const TOUCH_DISTANCE_IN_PIXELS = SvgDrawingReader::JOIN_DISTANCE_POINTS * SvgDrawingReader::PIXELS_PER_POINT;
 
     /**
      * @param array<int, list<Picture>>        $picturesByPageIndex

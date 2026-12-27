@@ -31,6 +31,21 @@ final class FlowItemTest extends TestCase
         self::assertSame(1262.0, $quoted->pageHeight);
     }
 
+    public function testTheMarkOfAPartOfAFigureSurvivesEveryCopy(): void
+    {
+        $line = LayoutBuilder::line('Text', 100.0);
+        $hint = FlowItem::ofBlock(TextBlock::graphicHint(4, 1), 3, 1262.0, new FlowBounds(100.0, 100.0, 200.0, 200.0));
+        $marked = $hint->asPartOfAFigure();
+
+        self::assertFalse($hint->isPartOfAFigure);
+        self::assertSame(['isPartOfAFigure' => true] + get_object_vars($hint), ['isPartOfAFigure' => true] + get_object_vars($marked), 'nothing else changes');
+        self::assertSame($hint->bounds(), $marked->bounds());
+        self::assertTrue($marked->isPartOfAFigure);
+        self::assertTrue($marked->asQuoted()->isPartOfAFigure);
+        self::assertTrue($marked->withRewrittenLine($line)->isPartOfAFigure);
+        self::assertFalse(FlowItem::ofLine($line, 3, 1262.0)->isPartOfAFigure);
+    }
+
     public function testABlockHasTheBoxItWasGiven(): void
     {
         $bounds = new FlowBounds(991.0, 102.0, 1134.0, 769.0);

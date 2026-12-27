@@ -9,6 +9,7 @@ use PdfReader\Layout\OutlineEntry;
 use PdfReader\Layout\LayoutPage;
 use PdfReader\Layout\PageNumberingScheme;
 use PdfReader\Layout\PageSize;
+use PdfReader\Layout\PageTurn;
 use PdfReader\Layout\PdfImage;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\PlacedImage;
@@ -64,13 +65,19 @@ final readonly class StructureDraft
      * @param list<int>          $lineCountsByPage the number of lines of each layout page, by page index; empty for a draft
      *                                             built by hand, which counts as no lines. The lines have become blocks when
      *                                             FigureFilter asks whether text stands on a picture that fills its page
+     * @param array<int, PageTurn> $pageTurns how the pages whose text is set sideways were turned upright, by page index
+     *                                        (PdfLayout::$pageTurns). The regions stand in the positions of the turned
+     *                                        page, the placed images in those of the sheet; FigureFilter compares them
+     * @param list<VectorRegion> $graphicsInFigures the graphics that a picture touches (FigureFilter::graphicsInFigures()):
+     *                                              they end up without a graphic hint, counted in the figure hint of their
+     *                                              page; empty before VectorFigureStage
      *
      * @internal the parameters and the properties $pageNumberingScheme, $textFrames and $columnRegions expose an @internal
      *           type, and $linesOfTextCellTables, $linesOfExplainingLists and $linesOfFootnotes serve one stage, and $removedTexts
      *           and $rotatedWords expose an @internal type, $emptiedPageIndexes serves the stages named above,
      *           $acceptedGraphics serves RotatedLabelReader and $regionsJudgedAsGraphics serves the stages that ask
-     *           GraphicRegionFilter, $placedImages exposes an @internal type and $lineCountsByPage serves FigureFilter:
-     *           they are not covered by semantic versioning
+     *           GraphicRegionFilter, $placedImages and $pageTurns expose an @internal type and $lineCountsByPage and
+     *           $graphicsInFigures serve FigureFilter: they are not covered by semantic versioning
      */
     public function __construct(
         public array $items,
@@ -94,6 +101,8 @@ final readonly class StructureDraft
         public ?array $regionsJudgedAsGraphics = null,
         public array $placedImages = [],
         public array $lineCountsByPage = [],
+        public array $pageTurns = [],
+        public array $graphicsInFigures = [],
     ) {}
 
     public static function fromLayout(PdfLayout $layout): self
@@ -125,6 +134,7 @@ final readonly class StructureDraft
             rotatedWords: $layout->rotatedWordsOfUprightPages(),
             placedImages: $layout->placedImages,
             lineCountsByPage: array_map(static fn(LayoutPage $page): int => count($page->lines), $layout->pages),
+            pageTurns: $layout->pageTurns,
         );
     }
 
@@ -225,6 +235,16 @@ final readonly class StructureDraft
     public function withRegionsJudgedAsGraphics(array $regionsJudgedAsGraphics): self
     {
         return $this->copyWithChangedValues(['regionsJudgedAsGraphics' => $regionsJudgedAsGraphics]);
+    }
+
+    /**
+     * @internal not covered by semantic versioning
+     *
+     * @param list<VectorRegion> $graphics those that are one figure with a picture
+     */
+    public function withGraphicsInFigures(array $graphics): self
+    {
+        return $this->copyWithChangedValues(['graphicsInFigures' => $graphics]);
     }
 
     /**

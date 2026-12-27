@@ -210,6 +210,20 @@ final class StructureDraftTest extends TestCase
         self::assertSame([3, 0, 14], StructureDraft::fromLayout(LayoutBuilder::layout([$pageOf(3), $pageOf(0), $pageOf(14)]))->lineCountsByPage);
     }
 
+    public function testTakesTheTurnsOfThePagesOfTheLayout(): void
+    {
+        $turns = [1 => new PageTurn(TextDirection::QuarterTurnLeft, 800.0, 600.0)];
+
+        self::assertSame($turns, StructureDraft::fromLayout(new PdfLayout([LayoutBuilder::page([]), LayoutBuilder::page([])], pageTurns: $turns))->pageTurns);
+    }
+
+    public function testNoGraphicOfAFreshDraftIsPartOfAFigure(): void
+    {
+        $region = new VectorRegion(0, 100.0, 100.0, 300.0, 400.0, 12, 800.0);
+
+        self::assertSame([], StructureDraft::fromLayout(new PdfLayout([LayoutBuilder::page([])], vectorRegions: [$region]))->graphicsInFigures);
+    }
+
     public function testTakesTheRemovedTextsOfTheLayout(): void
     {
         $removed = [new RemovedText(1, 'gedreht', RemovalReason::Rotated)];
@@ -249,6 +263,7 @@ final class StructureDraftTest extends TestCase
         yield 'withGraphicsWithoutText' => ['graphicsWithoutText', [], static fn(StructureDraft $draft): StructureDraft => $draft->withGraphicsWithoutText([])];
         yield 'withRotatedWords' => ['rotatedWords', [], static fn(StructureDraft $draft): StructureDraft => $draft->withRotatedWords([])];
         yield 'withAcceptedGraphics' => ['acceptedGraphics', [], static fn(StructureDraft $draft): StructureDraft => $draft->withAcceptedGraphics([])];
+        yield 'withGraphicsInFigures' => ['graphicsInFigures', [], static fn(StructureDraft $draft): StructureDraft => $draft->withGraphicsInFigures([])];
         yield 'withRegionsJudgedAsGraphics' => ['regionsJudgedAsGraphics', [$region], static fn(StructureDraft $draft): StructureDraft => $draft->withRegionsJudgedAsGraphics([$region])];
     }
 
@@ -310,6 +325,8 @@ final class StructureDraftTest extends TestCase
             regionsJudgedAsGraphics: [],
             placedImages: [new PlacedImage(0, 941, 189, 200.0, 100.0, 390.0, 780.0, 893.0, 1263.0)],
             lineCountsByPage: [1],
+            pageTurns: [2 => new PageTurn(TextDirection::QuarterTurnLeft, 800.0, 600.0)],
+            graphicsInFigures: [$region(650.0)],
         );
     }
 

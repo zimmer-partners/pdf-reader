@@ -37,6 +37,13 @@ use PdfReader\Profile\Conventions;
  * FigureHintInserter puts their hint after ParagraphBuilder. The page height of a region needs no check against the
  * lines: PdfLayout::withVectorRegions keeps only regions that share the scale of the text.
  *
+ * A graphic that a picture touches (a map with a drawn legend, a photograph with drawn arrows) has no graphic hint in the
+ * document, with or without text: it is one figure with the picture, and a graphic hint stands only for what is drawn
+ * throughout. FigureFilter says which graphics these are, and the stage hands them on in StructureDraft::$graphicsInFigures,
+ * so that FigureHintInserter counts them in the figure hint of their page. Their labels leave the flow like those of any
+ * graphic, and the hint in their place is a placeholder that FigureHintInserter takes out (FlowItem::$isPartOfAFigure):
+ * without it the lines before and after the graphic would be read as neighbours.
+ *
  * A raster-only region (a plan that is an image, SvgDrawingReader) only takes its labels out of the flow (GraphicRegionFilter
  * decides which lines are labels) and gets no hint: the figure filter counts the image already.
  *
@@ -55,8 +62,10 @@ final class VectorFigureStage implements OrderedStage
 
     private readonly AmountText $amountText;
 
-    public function __construct(Conventions $conventions = new Conventions())
-    {
+    public function __construct(
+        Conventions $conventions = new Conventions(),
+        private readonly FigureFilter $figureFilter = new FigureFilter(),
+    ) {
         $this->amountText = new AmountText($conventions);
     }
 
@@ -87,12 +96,12 @@ final class VectorFigureStage implements OrderedStage
         $bodyFontSize = GraphicRegionFilter::bodyFontSize($items);
         /** @var array<int, true> $removed positions of the items that leave the flow */
         $removed = [];
-        /** @var array<int, list<FlowItem>> $hintsBefore position => hints that come before the item there */
-        $hintsBefore = [];
-        /** @var list<VectorRegion> $withoutText */
-        $withoutText = [];
+        /** @var list<VectorRegion> $graphics the regions that get a hint, a placeholder when they are part of a figure */
+        $graphics = [];
+        /** @var list<?int> $firstLabelPositions position of the first item inside each of them, null for one without text */
+        $firstLabelPositions = [];
 
-        /** @var array<int, list<VectorRegion>> $acceptedByPage page index => the regions that got a hint */
+        /** @var array<int, list<VectorRegion>> $acceptedByPage page index => the same regions */
         $acceptedByPage = [];
         /** @var list<VectorRegion> $acceptedGraphics every region that is a graphic, the parts of another one too */
         $acceptedGraphics = [];
@@ -130,20 +139,28 @@ final class VectorFigureStage implements OrderedStage
                 $removed[$position] = true;
             }
 
-            if ($inside === []) {
-                $withoutText[] = $region;
-                continue;
-            }
-
-            $hintsBefore[$inside[0]][] = FlowItem::ofBlock(
-                TextBlock::graphicHint($region->pageIndex + 1, 1),
-                $region->pageIndex,
-                $region->pageHeight,
-                new FlowBounds($region->top, $region->left, $region->bottom, $region->right),
-            );
+            $graphics[] = $region;
+            $firstLabelPositions[] = $inside[0] ?? null;
         }
 
-        $draft = $draft->withAcceptedGraphics($acceptedGraphics);
+        $graphicsInFigures = $this->figureFilter->graphicsInFigures($draft, $graphics);
+        /** @var array<int, FlowItem> $hintsBefore position => the hint that comes before the item there */
+        $hintsBefore = [];
+        /** @var list<VectorRegion> $withoutText */
+        $withoutText = [];
+
+        foreach ($graphics as $key => $graphic) {
+            $isPartOfAFigure = in_array($graphic, $graphicsInFigures, true);
+
+            if ($firstLabelPositions[$key] !== null) {
+                $hint = $this->graphicHintOf($graphic);
+                $hintsBefore[$firstLabelPositions[$key]] = $isPartOfAFigure ? $hint->asPartOfAFigure() : $hint;
+            } elseif (!$isPartOfAFigure) {
+                $withoutText[] = $graphic;
+            }
+        }
+
+        $draft = $draft->withAcceptedGraphics($acceptedGraphics)->withGraphicsInFigures($graphicsInFigures);
 
         if ($hintsBefore === [] && $removed === []) {
             return $withoutText === [] ? $draft : $draft->withGraphicsWithoutText($withoutText);
@@ -151,13 +168,25 @@ final class VectorFigureStage implements OrderedStage
 
         $kept = [];
         foreach ($items as $position => $item) {
-            array_push($kept, ...$hintsBefore[$position] ?? []);
+            if (isset($hintsBefore[$position])) {
+                $kept[] = $hintsBefore[$position];
+            }
             if (!isset($removed[$position])) {
                 $kept[] = $item;
             }
         }
 
         return $draft->withItems(GraphicHintJoiner::join($kept))->withGraphicsWithoutText($withoutText)->withAddedRemovedTexts($this->listRemovedTexts($items, $removed));
+    }
+
+    private function graphicHintOf(VectorRegion $graphic): FlowItem
+    {
+        return FlowItem::ofBlock(
+            TextBlock::graphicHint($graphic->pageIndex + 1, 1),
+            $graphic->pageIndex,
+            $graphic->pageHeight,
+            new FlowBounds($graphic->top, $graphic->left, $graphic->bottom, $graphic->right),
+        );
     }
 
     /**

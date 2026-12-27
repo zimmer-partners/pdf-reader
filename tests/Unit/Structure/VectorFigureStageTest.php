@@ -9,7 +9,10 @@ use PdfReader\Tests\Support\LayoutBuilder;
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\CellAlignment;
 use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\PlacedImage;
 use PdfReader\Layout\VectorRegion;
+use PdfReader\Structure\FigureFilter;
+use PdfReader\Structure\FigureHintInserter;
 use PdfReader\Structure\FlowBounds;
 use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\StructureDraft;
@@ -482,14 +485,94 @@ final class VectorFigureStageTest extends TestCase
         self::assertSame([$region], $result->regionsJudgedAsGraphics);
     }
 
+    public function testTheHintOfAGraphicWithAPictureOnItIsOnlyAPlaceholder(): void
+    {
+        $region = $this->region(445.0, 165.0, 804.0, 682.0);
+        $items = [$this->lineItem(LayoutBuilder::line('Das Projekt wird so organisiert:', 200.0)), ...$this->threeLabels()];
+        $removedLabels = ['1 text-of-a-graphic Lenkungsausschuss', '1 text-of-a-graphic Co-Projektleitung', '1 text-of-a-graphic Szenografie'];
+
+        $touched = $this->apply($items, [$region], placedImages: [$this->photographEndingAt(500.0)]);
+        $apart = $this->apply($items, [$region], placedImages: [$this->photographEndingAt(435.9)]);
+
+        self::assertSame(['Das Projekt wird so organisiert:', 'graphic 1 ×1 in a figure'], $this->describe($touched), 'it stands where the labels were');
+        self::assertSame($removedLabels, $this->removedTexts($touched));
+        self::assertSame([$region], $touched->graphicsInFigures);
+        self::assertSame([$region], $touched->acceptedGraphics, 'it is a graphic for the other stages');
+        self::assertSame(['Das Projekt wird so organisiert:', 'figures 1 ×1'], $this->describe((new FigureHintInserter(new FigureFilter()))->apply($touched)));
+
+        self::assertSame(['Das Projekt wird so organisiert:', 'graphic 1 ×1'], $this->describe($apart));
+        self::assertSame($removedLabels, $this->removedTexts($apart));
+        self::assertSame([], $apart->graphicsInFigures);
+    }
+
+    public function testAGraphicWithoutTextAndWithAPictureIsNotHandedOnForAHint(): void
+    {
+        $region = $this->region(445.0, 165.0, 804.0, 682.0);
+        $items = [$this->lineItem(LayoutBuilder::line('Text über dem Bild', 200.0))];
+
+        $touched = $this->apply($items, [$region], placedImages: [$this->photographEndingAt(500.0)]);
+        $apart = $this->apply($items, [$region], placedImages: [$this->photographEndingAt(435.9)]);
+
+        self::assertSame([[], [$region]], [$touched->graphicsWithoutText, $touched->graphicsInFigures]);
+        self::assertSame([[$region], []], [$apart->graphicsWithoutText, $apart->graphicsInFigures]);
+    }
+
+    public function testThePlaceholderIsNotJoinedWithTheHintBesideIt(): void
+    {
+        $withPicture = $this->region(445.0, 165.0, 600.0, 682.0);
+        $drawnThroughout = $this->region(700.0, 165.0, 804.0, 682.0);
+
+        $result = $this->apply($this->threeLabels(), [$withPicture, $drawnThroughout], placedImages: [$this->photographEndingAt(500.0)]);
+
+        self::assertSame(['graphic 1 ×1 in a figure', 'graphic 1 ×1'], $this->describe($result));
+        self::assertSame([$withPicture], $result->graphicsInFigures);
+        self::assertSame([445.0, 700.0], array_map(static fn(FlowItem $item): ?float => $item->bounds()?->top, $result->items));
+    }
+
+    public function testTwoPlaceholdersSideBySideBecomeOne(): void
+    {
+        $regions = [$this->region(445.0, 165.0, 600.0, 682.0), $this->region(700.0, 165.0, 804.0, 682.0)];
+
+        $result = $this->apply($this->threeLabels(), $regions, placedImages: [$this->photographEndingAt(500.0), $this->photographEndingAt(950.0)]);
+
+        self::assertSame(['graphic 1 ×2 in a figure'], $this->describe($result));
+    }
+
+    public function testAPictureOnARasterOnlyRegionChangesNothing(): void
+    {
+        $region = $this->region(445.0, 165.0, 804.0, 682.0, rasterOnly: true);
+
+        $bodyLines = [$this->lineItem(LayoutBuilder::line('Im Zuge der Entwicklung des Quartiers von', 400.0)), $this->lineItem(LayoutBuilder::line('Analyse der markanten Quartierstrukturen', 820.0))];
+        $result = $this->apply([...$bodyLines, ...$this->threeLabels()], [$region], placedImages: [$this->photographEndingAt(500.0)]);
+
+        self::assertSame(['Im Zuge der Entwicklung des Quartiers von', 'Analyse der markanten Quartierstrukturen'], $this->describe($result));
+        self::assertCount(3, $result->removedTexts);
+        self::assertSame([$region], $result->acceptedGraphics);
+        self::assertSame([[], []], [$result->graphicsWithoutText, $result->graphicsInFigures]);
+    }
+
+    public function testAPartOfAGraphicIsNotAskedAbout(): void
+    {
+        // The photograph touches only the end of the part that stands out of the graphic.
+        $graphic = $this->region(450.0, 150.0, 600.0, 500.0);
+        $part = $this->region(480.0, 400.0, 560.0, 525.0);
+        $photograph = new PlacedImage(0, 600, 400, 480.0, 534.0, 680.0, 834.0, 892.0, LayoutBuilder::PAGE_HEIGHT);
+
+        $result = $this->apply([$this->lineItem($this->label('Box', 500.0, 200.0))], [$graphic, $part], placedImages: [$photograph]);
+
+        self::assertSame(['graphic 1 ×1'], $this->describe($result));
+        self::assertSame([[], []], [$result->graphicsWithoutText, $result->graphicsInFigures]);
+    }
+
     /**
      * @param list<FlowItem>      $items
      * @param list<VectorRegion>  $regions
      * @param ?list<VectorRegion> $regionsJudgedAsGraphics the answer of an earlier stage; null when none has asked
+     * @param list<PlacedImage>   $placedImages
      */
-    private function apply(array $items, array $regions, ?array $regionsJudgedAsGraphics = null): StructureDraft
+    private function apply(array $items, array $regions, ?array $regionsJudgedAsGraphics = null, array $placedImages = []): StructureDraft
     {
-        $draft = new StructureDraft($items, [], vectorRegions: $regions);
+        $draft = new StructureDraft($items, [], vectorRegions: $regions, placedImages: $placedImages);
 
         return (new VectorFigureStage())->apply($regionsJudgedAsGraphics === null ? $draft : $draft->withRegionsJudgedAsGraphics($regionsJudgedAsGraphics));
     }
@@ -517,6 +600,14 @@ final class VectorFigureStageTest extends TestCase
     private function label(string $text, float $top, float $left): LayoutLine
     {
         return LayoutBuilder::line($text, $top, 8.0, left: $left, right: $left + 6.0 * mb_strlen($text), height: 7.0);
+    }
+
+    /**
+     * A photograph over the left side of the organigram, 200 pixels high.
+     */
+    private function photographEndingAt(float $bottom): PlacedImage
+    {
+        return new PlacedImage(0, 600, 400, $bottom - 200.0, 165.0, $bottom, 465.0, 892.0, LayoutBuilder::PAGE_HEIGHT);
     }
 
     private function tableItem(FlowBounds $bounds): FlowItem
@@ -551,13 +642,15 @@ final class VectorFigureStageTest extends TestCase
     }
 
     /**
-     * @return list<string> the text of each line, "graphic <page> ×<count>" for each hint and the kind of other blocks
+     * @return list<string> the text of each line, "graphic <page> ×<count>" for each hint ("in a figure" behind a
+     *                      placeholder), "figures <page> ×<count>" for a figure hint and the kind of other blocks
      */
     private function describe(StructureDraft $draft): array
     {
         return array_map(static fn(FlowItem $item): string => match (true) {
             $item->line !== null => $item->line->text,
-            $item->block?->kind === BlockKind::GraphicHint => sprintf('graphic %d ×%d', $item->block->pdfPage, $item->block->count),
+            $item->block?->kind === BlockKind::GraphicHint => sprintf('graphic %d ×%d', $item->block->pdfPage, $item->block->count) . ($item->isPartOfAFigure ? ' in a figure' : ''),
+            $item->block?->kind === BlockKind::FigureHint => sprintf('figures %d ×%d', $item->block->pdfPage, $item->block->count),
             default => $item->block?->kind->value ?? '',
         }, $draft->items);
     }
