@@ -479,6 +479,15 @@ final class FigureFilterTest extends TestCase
         self::assertSame([], $this->countWithGraphics($draft, [$this->graphic()]));
     }
 
+    public function testTheSoftMaskOfARepeatedImageDoesNotMakeAGraphicAFigure(): void
+    {
+        $logoOnThreePages = array_map(static fn(int $page): PdfImage => new PdfImage($page, 600, 400, 150, 150, 1), [1, 2, 3]);
+        $itsSoftMask = new PdfImage(1, 600, 400, 150, 150, 2, isSoftMask: true);
+        $draft = $this->draftWith([$this->placeOfThePhotograph()], [...$logoOnThreePages, $itsSoftMask]);
+
+        self::assertSame([], $this->graphicsInFigures($draft, [$this->graphic()]));
+    }
+
     public function testTheBackgroundOfThePageMakesNoGraphicAFigure(): void
     {
         $graphic = $this->graphic();

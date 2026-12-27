@@ -57,7 +57,8 @@ use PdfReader\Poppler\ProcessRunner;
  *   figures [A] [--figures FILE]                 measure the figure hints of a snapshot against the reference of figures
  *                                                (default: figures.tsv beside the manifest; head of the last run): per
  *                                                page what the figure hint counts, listed when it differs from the
- *                                                reference, and the totals per case
+ *                                                reference, the totals per case, and the pages of the reference that
+ *                                                could not be measured
  *   words [A [B]] [--document ID]                the word measure of a snapshot (default: head of the last run): per document
  *                                                the words of pdftotext, how many the document lost, removed on purpose, split
  *                                                and holds in surplus, the step that loses most and five suspicious forms, with

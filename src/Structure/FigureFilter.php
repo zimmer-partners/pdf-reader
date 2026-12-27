@@ -59,14 +59,13 @@ final class FigureFilter
      */
     public function figureCountsByPage(StructureDraft $draft): array
     {
-        $images = $this->imagesWithoutSoftMasks($draft->images);
-        $pagesByObject = $this->pagesByObject($images);
+        $imagesAndPictures = $this->imagesAndPicturesUnlessScan($draft);
 
-        if ($this->isScan($images, $pagesByObject, $draft->pageSizes)) {
+        if ($imagesAndPictures === null) {
             return [];
         }
 
-        $pagePictures = PagePictures::of($draft->placedImages, $images);
+        [$images, $pagesByObject, $pagePictures] = $imagesAndPictures;
         $countsByPage = $this->countFiguresOfTheList($draft, $images, $pagesByObject, $pagePictures);
 
         foreach ($this->picturesByPageIndex($draft, $pagePictures) as $pageIndex => $pictures) {
@@ -90,13 +89,14 @@ final class FigureFilter
      */
     public function graphicsInFigures(StructureDraft $draft, array $graphics): array
     {
-        $images = $this->imagesWithoutSoftMasks($draft->images);
+        $imagesAndPictures = $this->imagesAndPicturesUnlessScan($draft);
 
-        if ($this->isScan($images, $this->pagesByObject($images), $draft->pageSizes)) {
+        if ($imagesAndPictures === null) {
             return [];
         }
 
-        $picturesByPageIndex = $this->picturesByPageIndex($draft, PagePictures::of($draft->placedImages, $images));
+        [, , $pagePictures] = $imagesAndPictures;
+        $picturesByPageIndex = $this->picturesByPageIndex($draft, $pagePictures);
 
         return array_values(array_filter(
             $graphics,
@@ -105,21 +105,29 @@ final class FigureFilter
     }
 
     /**
+     * What both questions start from, so that they cannot see different pictures.
+     *
+     * @return array{list<PdfImage>, array<int, array<int, true>>, PagePictures}|null the images without soft masks, the
+     *         pages each object appears on (by its id) and the pictures of the pages; null in a document that is a scan
+     */
+    private function imagesAndPicturesUnlessScan(StructureDraft $draft): ?array
+    {
+        $images = array_values(array_filter($draft->images, static fn(PdfImage $image): bool => !$image->isSoftMask));
+        $pagesByObject = $this->pagesByObject($images);
+
+        if ($this->isScan($images, $pagesByObject, $draft->pageSizes)) {
+            return null;
+        }
+
+        return [$images, $pagesByObject, PagePictures::of($draft->placedImages, $images)];
+    }
+
+    /**
      * @param list<Picture> $picturesOfItsPage
      */
     private function isTouchedByAPicture(VectorRegion $graphic, array $picturesOfItsPage): bool
     {
         return array_any($picturesOfItsPage, static fn(Picture $picture): bool => FigureParts::touch($picture, $graphic));
-    }
-
-    /**
-     * @param list<PdfImage> $images
-     *
-     * @return list<PdfImage>
-     */
-    private function imagesWithoutSoftMasks(array $images): array
-    {
-        return array_values(array_filter($images, static fn(PdfImage $image): bool => !$image->isSoftMask));
     }
 
     /**
