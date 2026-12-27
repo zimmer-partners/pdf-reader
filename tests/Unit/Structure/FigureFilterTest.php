@@ -153,8 +153,8 @@ final class FigureFilterTest extends TestCase
     public function testAWideImageWithoutAKnownPlaceIsNoFigure(): void
     {
         $filter = new FigureFilter();
-        $ofAnotherWidth = new PlacedImage(8, 941, 180, 999.0, 93.0, 1134.0, 798.0);
-        $ofAnotherHeight = new PlacedImage(8, 940, 181, 999.0, 93.0, 1134.0, 798.0);
+        $ofAnotherWidth = new PlacedImage(8, 941, 180, 999.0, 93.0, 1134.0, 798.0, 893.0, 1263.0);
+        $ofAnotherHeight = new PlacedImage(8, 940, 181, 999.0, 93.0, 1134.0, 798.0, 893.0, 1263.0);
 
         self::assertSame([], $filter->figureCountsByPage([$this->wideImage()]), 'no placed images');
         self::assertSame([], $filter->figureCountsByPage([$this->wideImage()], [], [$ofAnotherWidth]), 'one of another width only');
@@ -185,7 +185,7 @@ final class FigureFilterTest extends TestCase
     {
         $filter = new FigureFilter();
         $place = $this->placeOfTheWideImage();
-        $farAbove = new PlacedImage(8, 940, 180, 99.0, 93.0, 234.0, 798.0);
+        $farAbove = new PlacedImage(8, 940, 180, 99.0, 93.0, 234.0, 798.0, 893.0, 1263.0);
         $touchesTheLowerOne = $this->placeOfASmallImage(top: 1143.0);
 
         self::assertSame([9 => 1], $filter->figureCountsByPage([$this->wideImage()], [], [$place, $farAbove]));
@@ -201,14 +201,14 @@ final class FigureFilterTest extends TestCase
         $onThreePages = [$this->wideImage(), new PdfImage(10, 940, 180, 150, 150, 25), new PdfImage(11, 940, 180, 150, 150, 25)];
         $softMask = new PdfImage(9, 940, 180, 150, 150, 25, isSoftMask: true);
 
-        self::assertSame([], $filter->figureCountsByPage([$flat], [], [new PlacedImage(8, 940, 149, 999.0, 93.0, 1110.0, 798.0)]), 'just under an inch high');
+        self::assertSame([], $filter->figureCountsByPage([$flat], [], [new PlacedImage(8, 940, 149, 999.0, 93.0, 1110.0, 798.0, 893.0, 1263.0)]), 'just under an inch high');
         self::assertSame([], $filter->figureCountsByPage($onThreePages, [], [$this->placeOfTheWideImage()]), 'on three pages');
         self::assertSame([], $filter->figureCountsByPage([$softMask], [], [$this->placeOfTheWideImage()]), 'a soft mask');
     }
 
     public function testAnImageThatIsNotWideIsAFigureWhateverTouchesIt(): void
     {
-        $places = [new PlacedImage(8, 600, 400, 834.0, 93.0, 1134.0, 543.0), $this->placeOfASmallImage(top: 1134.0)];
+        $places = [new PlacedImage(8, 600, 400, 834.0, 93.0, 1134.0, 543.0, 893.0, 1263.0), $this->placeOfASmallImage(top: 1134.0)];
 
         self::assertSame([9 => 1], (new FigureFilter())->figureCountsByPage([new PdfImage(9, 600, 400, 150, 150, 25)], [], $places));
     }
@@ -246,7 +246,7 @@ final class FigureFilterTest extends TestCase
 
     private function placeOfTheWideImage(int $pageIndex = 8): PlacedImage
     {
-        return new PlacedImage($pageIndex, 940, 180, 999.0, 93.0, 1134.0, 798.0);
+        return new PlacedImage($pageIndex, 940, 180, 999.0, 93.0, 1134.0, 798.0, 893.0, 1263.0);
     }
 
     /**
@@ -254,7 +254,7 @@ final class FigureFilterTest extends TestCase
      */
     private function placeOfASmallImage(float $top, int $pageIndex = 8): PlacedImage
     {
-        return new PlacedImage($pageIndex, 100, 100, $top, 200.0, $top + 75.0, 275.0);
+        return new PlacedImage($pageIndex, 100, 100, $top, 200.0, $top + 75.0, 275.0, 893.0, 1263.0);
     }
 
     /**

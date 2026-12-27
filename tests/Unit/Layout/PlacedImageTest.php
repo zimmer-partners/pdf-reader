@@ -60,6 +60,6 @@ final class PlacedImageTest extends TestCase
      */
     private function squareAt(float $left, float $top): PlacedImage
     {
-        return new PlacedImage(0, 300, 300, $top, $left, $top + 100.0, $left + 100.0);
+        return new PlacedImage(0, 300, 300, $top, $left, $top + 100.0, $left + 100.0, 893.0, 1263.0);
     }
 }

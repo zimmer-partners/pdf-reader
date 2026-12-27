@@ -281,7 +281,7 @@ final class SvgDrawingReader
                                 $boxes[] = $box;
                                 $imageSize = $imageSizes[$this->placedIdOf($reader)] ?? null;
                                 if ($imageSize !== null) {
-                                    $placedImages[] = $this->placedImageOf($box, $imageSize, $pageIndex);
+                                    $placedImages[] = $this->placedImageOf($box, $imageSize, $pageIndex, $pageWidth, $pageHeight);
                                 }
                             }
                             break;
@@ -372,7 +372,7 @@ final class SvgDrawingReader
     /**
      * @param array{int, int} $sizeInPixels width and height of the image itself
      */
-    private function placedImageOf(DrawingBox $visibleBox, array $sizeInPixels, int $pageIndex): PlacedImage
+    private function placedImageOf(DrawingBox $visibleBox, array $sizeInPixels, int $pageIndex, float $pageWidth, float $pageHeight): PlacedImage
     {
         [$widthPixels, $heightPixels] = $sizeInPixels;
 
@@ -384,6 +384,8 @@ final class SvgDrawingReader
             $visibleBox->left * self::PIXELS_PER_POINT,
             $visibleBox->bottom * self::PIXELS_PER_POINT,
             $visibleBox->right * self::PIXELS_PER_POINT,
+            $pageWidth * self::PIXELS_PER_POINT,
+            $pageHeight * self::PIXELS_PER_POINT,
         );
     }
 

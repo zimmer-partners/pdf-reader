@@ -18,6 +18,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class SvgDrawingReaderTest extends TestCase
 {
+    private const PAGE_WIDTH_PIXELS = 595.2 * 1.5;
     private const PAGE_HEIGHT_PIXELS = 841.92 * 1.5;
 
     public function testFindsTheOrganigramOfTheRatschlagAsOneGraphic(): void
@@ -1221,7 +1222,17 @@ final class SvgDrawingReaderTest extends TestCase
     {
         $drawing = (new SvgDrawingReader())->readDrawing($this->svg($this->imageUse('source-7', 62.0, 666.0, 0.5), $this->imageDefinition('source-7', 940, 180)), 8);
 
-        self::assertEquals([new PlacedImage(8, 940, 180, 999.0, 93.0, 1134.0, 798.0)], $drawing->placedImages);
+        self::assertEquals([new PlacedImage(8, 940, 180, 999.0, 93.0, 1134.0, 798.0, self::PAGE_WIDTH_PIXELS, self::PAGE_HEIGHT_PIXELS)], $drawing->placedImages);
+    }
+
+    public function testAPlacedImageKnowsTheSizeOfItsSheet(): void
+    {
+        $drawing = (new SvgDrawingReader())->readDrawing(
+            $this->svg($this->imageUse('source-7', 100.0, 200.0, 1.0), $this->imageDefinition('source-7', 100, 50), '0 0 612 792'),
+            0,
+        );
+
+        self::assertSame([918.0, 1188.0], [$drawing->placedImages[0]->sheetWidth, $drawing->placedImages[0]->sheetHeight]);
     }
 
     public function testReadsThePlacedImagesOfRecordedPages(): void
@@ -1259,8 +1270,8 @@ final class SvgDrawingReaderTest extends TestCase
         $clipped = $reader->readDrawing($this->svg('<g clip-path="url(#clip-1)">' . $this->imageUse('source-7', 100.0, 300.0, 0.5) . '</g>', $clipPath . $definition), 0);
         $acrossTheEdge = $reader->readDrawing($this->svg($this->imageUse('source-7', -50.0, 300.0, 0.5), $definition), 0);
 
-        self::assertEquals([new PlacedImage(0, 400, 200, 450.0, 150.0, 600.0, 300.0)], $clipped->placedImages);
-        self::assertEquals([new PlacedImage(0, 400, 200, 450.0, 0.0, 600.0, 225.0)], $acrossTheEdge->placedImages);
+        self::assertEquals([new PlacedImage(0, 400, 200, 450.0, 150.0, 600.0, 300.0, self::PAGE_WIDTH_PIXELS, self::PAGE_HEIGHT_PIXELS)], $clipped->placedImages);
+        self::assertEquals([new PlacedImage(0, 400, 200, 450.0, 0.0, 600.0, 225.0, self::PAGE_WIDTH_PIXELS, self::PAGE_HEIGHT_PIXELS)], $acrossTheEdge->placedImages);
     }
 
     public function testAnImageOutsideThePageOrItsClipPathIsNotPlaced(): void
@@ -1316,7 +1327,7 @@ final class SvgDrawingReaderTest extends TestCase
         ), 0);
 
         self::assertEquals(
-            [new PlacedImage(0, 400, 200, 750.0, 150.0, 900.0, 450.0), new PlacedImage(0, 400, 200, 300.0, 150.0, 450.0, 450.0)],
+            [new PlacedImage(0, 400, 200, 750.0, 150.0, 900.0, 450.0, self::PAGE_WIDTH_PIXELS, self::PAGE_HEIGHT_PIXELS), new PlacedImage(0, 400, 200, 300.0, 150.0, 450.0, 450.0, self::PAGE_WIDTH_PIXELS, self::PAGE_HEIGHT_PIXELS)],
             $drawing->placedImages,
             'in the order of the drawing, not from top to bottom',
         );
@@ -1327,7 +1338,7 @@ final class SvgDrawingReaderTest extends TestCase
         $drawing = (new SvgDrawingReader())->readDrawing($this->svg($this->imageUse('source-7', 100.0, 100.0, 0.5), $this->imageDefinition('source-7', 20, 20)), 0);
 
         self::assertSame([], $drawing->regions);
-        self::assertEquals([new PlacedImage(0, 20, 20, 150.0, 150.0, 165.0, 165.0)], $drawing->placedImages);
+        self::assertEquals([new PlacedImage(0, 20, 20, 150.0, 150.0, 165.0, 165.0, self::PAGE_WIDTH_PIXELS, self::PAGE_HEIGHT_PIXELS)], $drawing->placedImages);
     }
 
     public function testTheRegionsOfADrawingAreThoseOfRead(): void

@@ -197,7 +197,7 @@ final class StructureDraftTest extends TestCase
 
     public function testTakesThePlacedImagesOfTheLayout(): void
     {
-        $image = new PlacedImage(0, 941, 189, 200.0, 100.0, 390.0, 780.0);
+        $image = new PlacedImage(0, 941, 189, 200.0, 100.0, 390.0, 780.0, 893.0, 1263.0);
         $layout = (new PdfLayout([LayoutBuilder::page([])]))->withPlacedImages([$image]);
 
         self::assertSame([$image], StructureDraft::fromLayout($layout)->placedImages);
@@ -301,7 +301,7 @@ final class StructureDraftTest extends TestCase
             rotatedWords: [0 => [new RotatedWord('Kapitel', 40.0, 270.0, 52.0, 310.0, TextDirection::QuarterTurnLeft, 0, null)]],
             acceptedGraphics: [$region(600.0)],
             regionsJudgedAsGraphics: [],
-            placedImages: [new PlacedImage(0, 941, 189, 200.0, 100.0, 390.0, 780.0)],
+            placedImages: [new PlacedImage(0, 941, 189, 200.0, 100.0, 390.0, 780.0, 893.0, 1263.0)],
         );
     }
 

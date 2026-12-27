@@ -280,7 +280,7 @@ final class PdfLayoutTest extends TestCase
 
     public function testKeepsThePlacedImagesThroughTheOtherChanges(): void
     {
-        $image = new PlacedImage(0, 941, 189, 200.0, 100.0, 390.0, 780.0);
+        $image = new PlacedImage(0, 941, 189, 200.0, 100.0, 390.0, 780.0, 893.0, 1263.0);
         $layout = self::layoutOfTwoPages()->withPlacedImages([$image]);
 
         self::assertSame([$image], $layout->placedImages);
@@ -292,14 +292,14 @@ final class PdfLayoutTest extends TestCase
     public function testAddingThePlacedImagesChangesNothingElse(): void
     {
         $layout = self::layoutOfTwoPages();
-        $changed = $layout->withPlacedImages([new PlacedImage(0, 941, 189, 200.0, 100.0, 390.0, 780.0)]);
+        $changed = $layout->withPlacedImages([new PlacedImage(0, 941, 189, 200.0, 100.0, 390.0, 780.0, 893.0, 1263.0)]);
 
         self::assertSame(['placedImages' => []] + get_object_vars($layout), ['placedImages' => []] + get_object_vars($changed));
     }
 
     public function testDoesNotTurnThePlacedImagesOfATurnedPage(): void
     {
-        $imageOnTheSheet = new PlacedImage(0, 300, 100, 200.0, 50.0, 500.0, 150.0);
+        $imageOnTheSheet = new PlacedImage(0, 300, 100, 200.0, 50.0, 500.0, 150.0, 893.0, 1263.0);
 
         self::assertSame([$imageOnTheSheet], self::layoutOfATurnedAndAnUprightPage()->withPlacedImages([$imageOnTheSheet])->placedImages);
     }

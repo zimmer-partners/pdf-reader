@@ -292,7 +292,7 @@ final class PopplerPdfTextExtractorTest extends TestCase
         self::assertCount(1, $images);
         self::assertCount(1, $scan->placedImages);
         self::assertSame([$images[0]->widthPixels, $images[0]->heightPixels], [$scan->placedImages[0]->widthPixels, $scan->placedImages[0]->heightPixels]);
-        self::assertEqualsWithDelta(new PlacedImage(0, 8, 2, top: 150.0, left: 75.0, bottom: 225.0, right: 375.0), $scan->placedImages[0], 1.0);
+        self::assertEqualsWithDelta(new PlacedImage(0, 8, 2, top: 150.0, left: 75.0, bottom: 225.0, right: 375.0, sheetWidth: 450.0, sheetHeight: 450.0), $scan->placedImages[0], 1.0);
     }
 
     public function testAPageThatFailsCostsOnlyItsOwnPlacedImages(): void

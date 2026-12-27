@@ -24,7 +24,7 @@ final class VectorRegionScanTest extends TestCase
 
     public function testKeepsThePlacedImagesOfTheScannedPages(): void
     {
-        $image = new PlacedImage(8, 941, 189, 200.0, 100.0, 390.0, 780.0);
+        $image = new PlacedImage(8, 941, 189, 200.0, 100.0, 390.0, 780.0, 893.0, 1263.0);
 
         self::assertSame([$image], (new VectorRegionScan([], 36, 30, placedImages: [$image]))->placedImages);
         self::assertSame([$image], VectorRegionScan::complete([], 36, [$image])->placedImages);

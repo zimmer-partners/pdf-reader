@@ -91,7 +91,7 @@ final class FigureHintInserterTest extends TestCase
         $inserter = new FigureHintInserter(new FigureFilter());
         $items = [$this->paragraph('Seite 9', 8)];
         $wideImage = new PdfImage(9, 940, 180, 150, 150, 25);
-        $withPlace = new StructureDraft($items, [], images: [$wideImage], placedImages: [new PlacedImage(8, 940, 180, 999.0, 93.0, 1134.0, 798.0)]);
+        $withPlace = new StructureDraft($items, [], images: [$wideImage], placedImages: [new PlacedImage(8, 940, 180, 999.0, 93.0, 1134.0, 798.0, 893.0, 1263.0)]);
         $withoutPlace = new StructureDraft($items, [], images: [$wideImage]);
 
         self::assertSame(['Seite 9', 'figures on page 9: 1'], $this->describe($inserter->apply($withPlace)));

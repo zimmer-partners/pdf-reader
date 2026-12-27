@@ -8,7 +8,7 @@ namespace PdfReader\Layout;
  * One raster image as the drawing of a page places it, found by SvgDrawingReader. The page index counts from 0. The size
  * in pixels is the one of the image itself, as `pdfimages -list` gives it; it is not the size on the page. The box is the
  * part that can be seen, inside the clip paths and the page, in pdftohtml pixels (zoom 1.5) of the sheet like a
- * VectorRegion.
+ * VectorRegion. The size of that sheet, the page of the drawing, is given in the same pixels.
  *
  * @internal Given by the vector graphics reader, not part of the public API.
  */
@@ -22,6 +22,8 @@ final readonly class PlacedImage
         public float $left,
         public float $bottom,
         public float $right,
+        public float $sheetWidth,
+        public float $sheetHeight,
     ) {}
 
     /**

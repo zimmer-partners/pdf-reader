@@ -274,7 +274,7 @@ final class PdfConverterTest extends TestCase
 
     public function testHandsThePlacedImagesOfAnIncompleteScanToTheStages(): void
     {
-        $image = new PlacedImage(0, 941, 189, 200.0, 100.0, 390.0, 780.0);
+        $image = new PlacedImage(0, 941, 189, 200.0, 100.0, 390.0, 780.0, 893.0, 1263.0);
         $extractor = new FakePdfTextExtractor(
             layout: $this->motionLayout(),
             vectorRegionScan: new VectorRegionScan([], 2, 1, placedImages: [$image]),
