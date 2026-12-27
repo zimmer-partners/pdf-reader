@@ -18,7 +18,7 @@ Arbeitseinheiten ab Teil 9 heissen `<Teil><Schritt><Unterschritt>.<weitere Zergl
 | 6 | Schema 2.0 | – | 5 | 4.0.0 | fertig |
 | 7 | Kleine und dünn besetzte Tabellen | – | 6 | 4.4.1 | fertig |
 | 8 | Allgemeiner Korpus und Verlustprüfung | F1, 3 | – | 4.5.0 | fertig |
-| 9 | Nichts geht verloren | 1, 2 | 8 | 4.6.0 (steht aus) | auf `develop` bis `9E`, dazu `9Ga` (Korpuswerkzeug parallel); nach dem Release `9Gc`, dann `9F`, vor Teil 21; über `9Gb` entscheidet der Eigentümer |
+| 9 | Nichts geht verloren | 1, 2 | 8 | 4.6.0 | veröffentlicht bis `9E`, dazu `9Ga` (Korpuswerkzeug parallel); als Nächstes `9Gc`, dann `9F`, vor Teil 21; über `9Gb` entscheidet der Eigentümer |
 | 21 | Gezeichnete Tabellen und ihre Kopfzeilen | 22 | 9 | – | offen |
 | 10 | Zeichen | 5 | 8 | – | offen |
 | 11 | Messwerte pro Seite, Abschnitt und Dokument | F2, 14 | 8 | – | offen |
@@ -59,8 +59,8 @@ F1 bis F3 sind das Fundament (Bericht §6.1), 1 bis 21 die Einzelverbesserungen 
 | F1 | Zweiter Korpus «Allgemein» mit eigener Messlatte (verlorene Wörter, verdächtige Formen; die Referenzseiten tragen die Teile 9 bis 16) | 8 | 4.5.0 | fertig |
 | F2 | Messwerte pro Seite, Abschnitt und Dokument | 11 | – | offen |
 | F3 | Sicherheitsnetz: Verlust melden (Teil 8), zeilentreue Ausgabe, wo eine Struktur unsicher ist (Teil 12) | 8, 12 | 4.5.0 | läuft |
-| 1 | Gedrehten Text lesen statt wegwerfen, Wasserzeichen ausgenommen | 9 | 4.6.0 (steht aus) | fertig |
-| 2 | Eine erkannte Grafik verschluckt keinen Fliesstext (Text auf Fotos, Tafeln und getönten Zellen seit `9Cb`; Seitenleisten als Randnotizen: Teil 18) | 9 | 4.6.0 (steht aus) | fertig |
+| 1 | Gedrehten Text lesen statt wegwerfen, Wasserzeichen ausgenommen | 9 | 4.6.0 | fertig |
+| 2 | Eine erkannte Grafik verschluckt keinen Fliesstext (Text auf Fotos, Tafeln und getönten Zellen seit `9Cb`; Seitenleisten als Randnotizen: Teil 18) | 9 | 4.6.0 | fertig |
 | 3 | Rückfall und Verluste melden | 8 | 4.5.0 | fertig |
 | 4 | Scans mit Texterkennung lesen: unsichtbarer Text, Höhen aus der Zeilengeometrie, Wörter zu Zeilen, «enthält Text» pro Seite, ein zeilentreuer einfacher Textweg (Scan-Seiten bekommen seit Teil 8 den einfachen Text) | 17 | 4.5.0 | läuft |
 | 5 | Zeichen reparieren: Akzente, Ligaturen, überlappender fetter Text, hochgestellte Zahlen, gesperrte Schrift, weiche Trennstriche, Symbolschriften | 10 | – | offen |
@@ -84,7 +84,7 @@ F1 bis F3 sind das Fundament (Bericht §6.1), 1 bis 21 die Einzelverbesserungen 
 
 ## Zählung
 
-- Teile: 9 von 21 fertig (1 bis 9; Teil 9 auf `develop`, Release 4.6.0 steht aus), 12 offen (10 bis 21). Als Nächstes Teil 21.
+- Teile: 9 von 21 fertig (1 bis 9; Teil 9 in Release 4.6.0, offen darin `9F`), 12 offen (10 bis 21). Als Nächstes Teil 21.
 - Verbesserungen: 25 (F1 bis F3 und 1 bis 22). Fertig: 4 (F1, 1, 2, 3). Laufend: 4 (F3, 4, 18, 21). Offen: 17, davon ist 17 nicht geplant.
 
 ## Regeln für jeden Teil
