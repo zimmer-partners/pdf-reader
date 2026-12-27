@@ -11,8 +11,9 @@ use PdfReader\Layout\SvgDrawingReader;
 /**
  * Adds what the recorded drawings of one document (`page-<page>.svg`) show to its layout: the vector regions and, when
  * the loaded git state knows them, the places of the images. The worker of the corpus comparison and the tools load this
- * file against old git states, so it names no class that an old state lacks and asks for the newer methods before it
- * calls them.
+ * file against old git states, so it names no class that an old state lacks and asks the layout whether it knows the
+ * placed images. That is enough: the drawing reader got readDrawing() before the layout got withPlacedImages(), so no
+ * state has the second without the first.
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
@@ -32,7 +33,7 @@ final readonly class RecordedDrawings
     public function addTo(object $layout): object
     {
         $reader = new SvgDrawingReader();
-        $knowsPlacedImages = self::hasMethodInTheLoadedState($reader, 'readDrawing') && self::hasMethodInTheLoadedState($layout, 'withPlacedImages');
+        $knowsPlacedImages = self::hasMethodInTheLoadedState($layout, 'withPlacedImages');
         $regions = [];
         $placedImages = [];
 
@@ -56,7 +57,8 @@ final readonly class RecordedDrawings
     }
 
     /**
-     * Whether the class has the method in the loaded git state, which may be older than this checkout.
+     * Whether the class has the method in the loaded git state, which may be older than this checkout. A method of its
+     * own because PHPStan knows only the classes of this checkout and calls the question on a PdfLayout always true.
      */
     private static function hasMethodInTheLoadedState(object $objectOfTheState, string $method): bool
     {
