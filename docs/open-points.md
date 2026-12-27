@@ -237,10 +237,13 @@ Content: decided by the owner on 2026-12-23, no part of the quality review. The 
 
 ## Not assigned
 
-Amount tables and earlier faults:
+Figures and images:
 
 - Wish of the owner for later (2026-12-27), no step planned: the library converts the images of a PDF and takes them into its results, instead of only a hint. Needs the place and the visible part of each image (known since `9Fa`) and touches the raw data schema. (source: answers of the owner after `9Fa`)
 - A hint per page is enough for now (decided by the owner on 2026-12-27): the hint of a figure stays after the last block that starts on its page (`FigureHintInserter`), although the place of the figure is known since `9Fa`. Seen: 25.1220.01 p4, 20 blocks below the figure, between a lead-in and its list; 24.1391.01 p10, nine blocks after its caption. To take up again with the wish above. (source: `2026-12-27-part-9fa-place-of-images.md`)
+
+Amount tables and earlier faults:
+
 - Messages to the problem reporter are built from class and message of an unexpected fault (`PdfConverter`, `ReportSentences`), and the message of a TypeError can hold a file path, which the README rules out; the word boxes name only the class since `9Ba`. (source: `2026-12-23-part-9ba-rotated-text-geometry.md`)
 - About 75 explaining lists of bl-afp stay paragraphs (p165, p315; bs-budget p319). Counting their numbers would turn footnotes with markers in the margin into tables (bs-budget p340, p358). The report names "steps of their own on amount tables" as the target. (source: report §7.4, `2026-12-18-open-faults.md`)
 - In each of these reference tables one row differs (fusion or wrap): bl p141 transfer, bs p80 exhibitions, bl p431, bl p168, zh p3, zh p9. The target is as above. (source: report §7.4, `2026-12-18-open-faults.md`)
