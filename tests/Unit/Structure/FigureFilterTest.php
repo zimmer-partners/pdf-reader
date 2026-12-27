@@ -236,7 +236,8 @@ final class FigureFilterTest extends TestCase
     }
 
     /**
-     * The flow diagram of 24.1391.01, page 9: 6.3 by 1.2 inches, a little more than five times as long as wide.
+     * A made-up image like the flow diagram of 24.1391.01, page 9 (941 x 189 pixels): 6.3 by 1.2 inches, 5.2 times as
+     * long as wide.
      */
     private function wideImage(): PdfImage
     {

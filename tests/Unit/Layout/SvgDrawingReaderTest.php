@@ -1244,10 +1244,10 @@ final class SvgDrawingReaderTest extends TestCase
         self::assertCount(10, $strips);
         self::assertSame([2268, 490], $this->pixelSizes($strips)[0]);
 
-        // The soft shadows of the title panel are in the list of pdfimages, but the drawing holds no image of their size.
-        $titlePage = $this->pixelSizes($reader->readDrawing($this->fixture('ch-efk-whistleblowing-page-1.svg'), 0)->placedImages);
-        self::assertNotContains([956, 228], $titlePage);
-        self::assertNotContains([956, 224], $titlePage);
+        // Only the picture of the title page is placed. The soft shadows of its panel (956 x 228 and 956 x 224) are in the
+        // list of pdfimages, but the drawing holds no image of their size.
+        $titlePage = $reader->readDrawing($this->fixture('ch-efk-whistleblowing-page-1.svg'), 0)->placedImages;
+        self::assertSame([[879, 1246]], $this->pixelSizes($titlePage));
     }
 
     public function testAPlacedImageIsItsVisiblePart(): void
