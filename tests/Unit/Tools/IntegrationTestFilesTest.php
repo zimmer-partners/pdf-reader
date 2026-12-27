@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PdfReader\Tests\Integration\Tools;
+namespace PdfReader\Tests\Unit\Tools;
 
 use PdfReader\Tools\IntegrationTestFiles;
 use PHPUnit\Framework\TestCase;
@@ -11,7 +11,7 @@ final class IntegrationTestFilesTest extends TestCase
 {
     /**
      * `composer check` runs the integration tests file by file. A file that PHPUnit takes into the suite and this list
-     * does not would never run there, and nothing would say so.
+     * does not would never run there, and nothing would say so. This test is a unit test, because it must run whatever the list holds.
      */
     public function testListsEveryFileOfTheIntegrationSuite(): void
     {
@@ -32,7 +32,7 @@ final class IntegrationTestFilesTest extends TestCase
         sort($filesOfTheSuite);
 
         self::assertSame(0, $exitCode);
-        self::assertContains('tests/Integration/Tools/IntegrationTestFilesTest.php', $filesOfTheSuite);
+        self::assertContains('tests/Integration/Tools/ParallelCheckRunnerTest.php', $filesOfTheSuite);
         self::assertSame($filesOfTheSuite, (new IntegrationTestFiles($projectDirectory))->listRelativePaths());
     }
 }

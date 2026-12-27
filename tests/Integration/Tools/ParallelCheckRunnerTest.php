@@ -96,7 +96,7 @@ final class ParallelCheckRunnerTest extends TestCase
         ]);
 
         self::assertSame(['broken', 'broken too'], $failedLabels);
-        self::assertMatchesRegularExpression('/first fault.*good text.*second fault/s', $this->printedText());
+        self::assertMatchesRegularExpression('/first fault.*FAILED: broken exited with 1.*good text.*second fault.*FAILED: broken too exited with 255/s', $this->printedText());
     }
 
     public function testCountsAPartEndedByASignalAsFailed(): void
@@ -104,20 +104,22 @@ final class ParallelCheckRunnerTest extends TestCase
         self::assertSame(['killed'], $this->runner(maxProcesses: 1)->runAllParts([
             $this->part('killed', 'exec("kill -9 " . getmypid()); sleep(30);'),
         ]));
+        self::assertStringContainsString('FAILED: killed ended by signal 9', $this->printedText());
     }
 
     public function testEndsAPartThatRunsOutOfTimeAndCountsItAsFailed(): void
     {
         $startedAtNanoseconds = hrtime(true);
 
-        $failedLabels = $this->runner(maxProcesses: 1, timeoutInSeconds: 1)->runAllParts([
-            $this->part('hanging', 'echo "last sign\n"; sleep(20);'),
+        $failedLabels = $this->runner(maxProcesses: 1, timeoutInSeconds: 2)->runAllParts([
+            $this->part('hanging', 'echo "last sign\n"; file_put_contents(__FILE__ . ".told", sys_get_temp_dir()); sleep(20);'),
             $this->part('good', 'echo "good text\n";'),
         ]);
 
         self::assertSame(['hanging'], $failedLabels);
         self::assertLessThan(10, (hrtime(true) - $startedAtNanoseconds) / 1_000_000_000);
         self::assertMatchesRegularExpression('/last sign.*good text/s', $this->printedText());
+        self::assertDirectoryDoesNotExist((string) file_get_contents($this->directory . '/hanging.php.told'));
     }
 
     public function testCountsAProgramThatDoesNotExistAsFailed(): void
@@ -149,6 +151,48 @@ final class ParallelCheckRunnerTest extends TestCase
         self::assertNotContains(sys_get_temp_dir(), [$firstDirectory, $secondDirectory]);
         self::assertDirectoryDoesNotExist($firstDirectory);
         self::assertDirectoryDoesNotExist($secondDirectory);
+    }
+
+    public function testNamesAPartWhoseTemporaryDirectoryCannotBeRemovedAndRunsTheOthers(): void
+    {
+        $failedLabels = $this->runner(maxProcesses: 1)->runAllParts([
+            $this->part('locking', 'file_put_contents(__FILE__ . ".told", sys_get_temp_dir()); mkdir(sys_get_temp_dir() . "/locked", 0000); echo "first text\n";'),
+            $this->part('good', 'echo "good text\n";'),
+        ]);
+        $leftDirectory = (string) file_get_contents($this->directory . '/locking.php.told');
+        rmdir($leftDirectory . '/locked');
+        rmdir($leftDirectory);
+
+        self::assertSame(['locking'], $failedLabels);
+        self::assertMatchesRegularExpression('/first text.*FAILED: locking .*good text/s', $this->printedText());
+    }
+
+    public function testEndsTheRunningPartsWhenTheRunBreaksOff(): void
+    {
+        $closedOutput = fopen('php://memory', 'w+');
+        self::assertIsResource($closedOutput);
+        fclose($closedOutput);
+        $hasBrokenOff = false;
+
+        try {
+            (new ParallelCheckRunner(2, self::GENEROUS_TIMEOUT_IN_SECONDS, $closedOutput))->runAllParts([
+                $this->part('first', 'haveFilesAppeared(__DIR__ . "/sleeping.php.told", 1);'),
+                $this->part('sleeping', <<<'PHP'
+                    file_put_contents(__FILE__ . '.part', getmypid() . ' ' . sys_get_temp_dir());
+                    rename(__FILE__ . '.part', __FILE__ . '.told');
+                    sleep(20);
+                    PHP),
+            ]);
+        } catch (\TypeError) {
+            // PHP refuses to write to the closed output.
+            $hasBrokenOff = true;
+        }
+
+        [$processId, $temporaryDirectory] = explode(' ', (string) file_get_contents($this->directory . '/sleeping.php.told'), 2);
+        exec('kill -0 ' . (int) $processId . ' 2>&1', $answer, $exitCode);
+        self::assertTrue($hasBrokenOff);
+        self::assertNotSame(0, $exitCode, 'the sleeping process has ended');
+        self::assertDirectoryDoesNotExist($temporaryDirectory);
     }
 
     public function testRefusesToRunNothing(): void

@@ -36,6 +36,7 @@ final class TemporaryDirectory
      * no error.
      *
      * @throws \LogicException for a folder that create() did not make
+     * @throws \UnexpectedValueException when a folder in it cannot be read
      */
     public static function remove(string $directory): void
     {

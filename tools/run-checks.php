@@ -2,8 +2,7 @@
 
 declare(strict_types=1);
 
-use PdfReader\Tools\CheckPart;
-use PdfReader\Tools\IntegrationTestFiles;
+use PdfReader\Tools\CheckPartList;
 use PdfReader\Tools\ParallelCheckRunner;
 
 require __DIR__ . '/../vendor/autoload.php';
@@ -13,6 +12,12 @@ const TIMEOUT_PER_PART_IN_SECONDS = 240;
 // Shorter than the limit above, so that Composer ends its program itself: the runner would end only Composer.
 const COMPOSER_TIMEOUT_IN_SECONDS = 200;
 
+// This setting goes before TMPDIR, so the parts would share one temporary directory and could disturb each other.
+if (ini_get('sys_temp_dir') !== '') {
+    fwrite(STDERR, "The check needs an empty sys_temp_dir in php.ini, so that each part can have its own temporary directory.\n");
+    exit(2);
+}
+
 $projectDirectory = dirname(__DIR__);
 chdir($projectDirectory);
 putenv('COMPOSER_PROCESS_TIMEOUT=' . COMPOSER_TIMEOUT_IN_SECONDS);
@@ -20,17 +25,7 @@ putenv('COMPOSER_PROCESS_TIMEOUT=' . COMPOSER_TIMEOUT_IN_SECONDS);
 // Composer names its own program to its scripts; without it the one of the PATH is taken.
 $composerBinary = getenv('COMPOSER_BINARY');
 $composerCommand = is_string($composerBinary) && $composerBinary !== '' ? [PHP_BINARY, $composerBinary] : ['composer'];
-$parts = [];
-
-// The unit tests take longest, so they start with the first ones.
-foreach (['check:style', 'check:analyse', 'test', 'check:file-sizes'] as $script) {
-    $parts[] = new CheckPart('composer ' . $script, [...$composerCommand, $script]);
-}
-
-foreach ((new IntegrationTestFiles($projectDirectory))->listRelativePaths() as $testFile) {
-    // Without the history of the test runs, which all of them would write at the same time.
-    $parts[] = new CheckPart($testFile, [PHP_BINARY, 'vendor/bin/phpunit', '--fail-on-skipped', '--do-not-record-test-run-history', '--no-progress', $testFile]);
-}
+$parts = (new CheckPartList($projectDirectory, $composerCommand))->buildParts();
 
 $startedAtNanoseconds = hrtime(true);
 $failedLabels = (new ParallelCheckRunner(MAX_PROCESSES, TIMEOUT_PER_PART_IN_SECONDS, STDOUT))->runAllParts($parts);

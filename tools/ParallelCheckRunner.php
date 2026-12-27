@@ -65,6 +65,22 @@ final class ParallelCheckRunner
         }
 
         $this->faults = [];
+
+        try {
+            $this->runQueue($parts);
+        } finally {
+            // Nothing is left here unless the run broke off.
+            $this->endRunningParts();
+        }
+
+        return $this->labelsOfFailedParts($parts);
+    }
+
+    /**
+     * @param list<CheckPart> $parts
+     */
+    private function runQueue(array $parts): void
+    {
         $nextToStart = 0;
         $nextToPrint = 0;
 
@@ -85,8 +101,6 @@ final class ParallelCheckRunner
                 usleep(self::PAUSE_BETWEEN_LOOKS_IN_MICROSECONDS);
             }
         }
-
-        return $this->labelsOfFailedParts($parts);
     }
 
     private function startPart(int $position, CheckPart $part): void
@@ -102,11 +116,12 @@ final class ParallelCheckRunner
         // A file and not a pipe: nobody has to read it while the part runs, and both outputs keep their order.
         $descriptors = [['file', '/dev/null', 'r'], $outputFile, $outputFile];
         $temporaryDirectory = TemporaryDirectory::create();
+        error_clear_last();
         $process = @proc_open($part->command, $descriptors, $pipes, null, ['TMPDIR' => $temporaryDirectory] + getenv());
 
         if (!is_resource($process)) {
+            $this->faults[$position] = 'could not be started: ' . (error_get_last()['message'] ?? $part->command[0]);
             TemporaryDirectory::remove($temporaryDirectory);
-            $this->faults[$position] = 'could not be started: ' . $part->command[0];
             $this->durationsInSeconds[$position] = 0.0;
 
             return;
@@ -137,9 +152,33 @@ final class ParallelCheckRunner
             }
 
             proc_close($runningPart['process']);
-            TemporaryDirectory::remove($runningPart['temporaryDirectory']);
             $this->durationsInSeconds[$position] = $seconds;
             unset($this->runningParts[$position]);
+            $this->removeTemporaryDirectory($position, $runningPart['temporaryDirectory']);
+        }
+    }
+
+    /**
+     * A directory that cannot be removed is a fault of its part and must not end the run.
+     */
+    private function removeTemporaryDirectory(int $position, string $temporaryDirectory): void
+    {
+        try {
+            TemporaryDirectory::remove($temporaryDirectory);
+        } catch (\UnexpectedValueException $exception) {
+            $cause = 'left a temporary directory that cannot be removed: ' . $exception->getMessage();
+            $this->faults[$position] = ltrim($this->faults[$position] . ', ' . $cause, ', ');
+        }
+    }
+
+    private function endRunningParts(): void
+    {
+        foreach ($this->runningParts as $position => $runningPart) {
+            proc_terminate($runningPart['process'], self::KILL_SIGNAL);
+            proc_close($runningPart['process']);
+            unset($this->runningParts[$position]);
+            $this->faults[$position] = 'ended, because the run broke off';
+            $this->removeTemporaryDirectory($position, $runningPart['temporaryDirectory']);
         }
     }
 
