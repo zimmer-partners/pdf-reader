@@ -53,6 +53,25 @@ final class PdfImageListReaderTest extends TestCase
         self::assertEquals([new PdfImage(17, 600, 400, 172, 173, 65)], (new PdfImageListReader())->read($list));
     }
 
+    public function testAResolutionUnderOnePixelPerInchIsUnknown(): void
+    {
+        $list = "   1     0 image    2239     1  rgb     3   8  image  no         6  0   300 0.385   12B 0.2%\n"
+            . "   1     1 image       1  2239  rgb     3   8  image  no         7  0 0.385   300   12B 0.2%\n";
+
+        self::assertEquals([new PdfImage(1, 2239, 1, 300, 0, 6), new PdfImage(1, 1, 2239, 0, 300, 7)], (new PdfImageListReader())->read($list));
+    }
+
+    public function testOnlyAResolutionMayBeAFraction(): void
+    {
+        $list = " 1.5     0 image    2239     1  rgb     3   8  image  no         6  0   300   300   12B 0.2%\n"
+            . "   1     1 image  2239.5     1  rgb     3   8  image  no         6  0   300   300   12B 0.2%\n"
+            . "   1     2 image    2239   1.5  rgb     3   8  image  no         6  0   300   300   12B 0.2%\n"
+            . "   1     3 image    2239     1  rgb     3   8  image  no       6.5  0   300   300   12B 0.2%\n"
+            . "   1     4 image    2239     1  rgb     3   8  image  no         6  0   300   .38   12B 0.2%\n";
+
+        self::assertSame([], (new PdfImageListReader())->read($list));
+    }
+
     private function fixture(string $name): string
     {
         return (string) file_get_contents(__DIR__ . '/../../fixtures/images/' . $name);

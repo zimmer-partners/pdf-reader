@@ -12,6 +12,11 @@ namespace PdfReader\Layout;
  * and ID, so its line has 15 columns and is skipped, too: without an object it could not be told from a repeated logo,
  * and inline images are small by the PDF rules of thumb anyway.
  *
+ * Poppler writes a resolution under one pixel per inch as a fraction ("0.385"): a strip one pixel high that the page
+ * stretches over inches. It is read as 0, which PdfImage takes for unknown. The entry must not be skipped, because it
+ * tells that the image is repeated when its object stands on many pages (a watermark in strips); without it the strips
+ * that the drawing places would be a figure on every page.
+ *
  * @internal Used by PopplerPdfTextExtractor, not part of the public API.
  */
 final class PdfImageListReader
@@ -58,8 +63,14 @@ final class PdfImageListReader
      */
     private function hasNumbersIn(array $columns): bool
     {
-        foreach ([self::PAGE, self::WIDTH, self::HEIGHT, self::OBJECT, self::HORIZONTAL_PPI, self::VERTICAL_PPI] as $index) {
+        foreach ([self::PAGE, self::WIDTH, self::HEIGHT, self::OBJECT] as $index) {
             if (preg_match('/^\d{1,9}$/', $columns[$index]) !== 1) {
+                return false;
+            }
+        }
+
+        foreach ([self::HORIZONTAL_PPI, self::VERTICAL_PPI] as $index) {
+            if (preg_match('/^\d{1,9}(\.\d{1,9})?$/', $columns[$index]) !== 1) {
                 return false;
             }
         }

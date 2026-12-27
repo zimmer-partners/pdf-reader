@@ -213,6 +213,21 @@ final class FigureFilterTest extends TestCase
         self::assertSame([1 => 1], $this->countFigures([...$photographs, ...$bandOnThreePages, $this->band(1, objectId: 8)], [], $places), 'one object of its size stands on one page');
     }
 
+    public function testStripsOnePixelHighThatRepeatOnEveryPageAreNoFigure(): void
+    {
+        // A watermark in strips: one object, stretched so far that pdfimages gives its resolution as a fraction.
+        $list = '';
+        $strips = [];
+        foreach ([1, 2, 3] as $page) {
+            $list .= sprintf("%4d     0 image    2239     1  rgb     3   8  image  no         6  0   300 0.385   12B 0.2%%\n", $page);
+            foreach ([300.0, 580.0] as $top) {
+                $strips[] = new PlacedImage($page - 1, 2239, 1, $top, 50.0, $top + 280.0, 850.0, 918.0, 1188.0);
+            }
+        }
+
+        self::assertSame([], $this->countFigures((new PdfImageListReader())->read($list), [], $strips));
+    }
+
     public function testTheSoftMaskOfARepeatedImageDoesNotMakeItAFigure(): void
     {
         $logoOnThreePages = [$this->photograph(), new PdfImage(2, 600, 400, 150, 150, 1), new PdfImage(3, 600, 400, 150, 150, 1)];
