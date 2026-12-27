@@ -1,0 +1,30 @@
+page   num  type   width height color comp bpc  enc interp  object ID x-ppi y-ppi size ratio
+--------------------------------------------------------------------------------------------
+   6     0 image    1238   912  rgb     3   8  jpx    no        12  0   203   203  106K 3.2%
+   6     1 image     593   200  rgb     3   8  jpx    no        13  0   200   200 11.5K 3.3%
+   9     2 image    1238   914  rgb     3   8  jpx    no        23  0   188   188  114K 3.5%
+   9     3 image     585   255  rgb     3   8  jpx    no        24  0   200   200 14.4K 3.3%
+  10     4 image     985   891  rgb     3   8  jpx    no        28  0   279   278 60.0K 2.3%
+  10     5 image     354   117  rgb     3   8  jpx    no        29  0   150   150 11.5K 9.5%
+  11     6 image     798   699  rgb     3   8  jpx    no        33  0   263   262 40.9K 2.5%
+  12     7 image     798   896  rgb     3   8  jpx    no        37  0   163   163 84.7K 4.0%
+  12     8 image     568   270  rgb     3   8  jpx    no        38  0   200   200 14.9K 3.3%
+  13     9 image     984   709  rgb     3   8  jpx    no        41  0   200   200 67.3K 3.3%
+  20    10 image    1251    86  rgb     3   8  jpx    no        61  0   192   193 35.8K  11%
+  20    11 image    1251    86  rgb     3   8  jpx    no        62  0   192   193 41.6K  13%
+  20    12 image    1251    86  rgb     3   8  jpx    no        63  0   192   193 64.2K  20%
+  20    13 image    1251    86  rgb     3   8  jpx    no        64  0   192   193 69.4K  22%
+  20    14 image    1251    86  rgb     3   8  jpx    no        65  0   192   193 62.0K  20%
+  20    15 image    1251    86  rgb     3   8  jpx    no        66  0   192   193 55.3K  18%
+  20    16 image    1251    86  rgb     3   8  jpx    no        67  0   192   193 63.1K  20%
+  20    17 image    1251    86  rgb     3   8  jpx    no        68  0   192   193 76.8K  24%
+  20    18 image    1251    86  rgb     3   8  jpx    no        69  0   192   193 70.8K  22%
+  20    19 image    1251    86  rgb     3   8  jpx    no        70  0   192   193 69.0K  22%
+  21    20 image    1322   900  rgb     3   8  jpx    no        73  0   200   200  115K 3.3%
+  21    21 image      59    21  gray    1   8  image  no        75  0   152   155   18B 1.5%
+  21    22 smask      59    21  gray    1   8  image  no        75  0   152   155  292B  24%
+  21    23 image      59    21  gray    1   8  image  no        75  0   152   156   18B 1.5%
+  21    24 smask      59    21  gray    1   8  image  no        75  0   152   156  292B  24%
+  25    25 image    1423   677  rgb     3   8  jpx    no        87  0   217   217 84.7K 3.0%
+  34    26 image     299   122  rgb     3   8  image  no       110  0   200   200 6504B 5.9%
+  34    27 image     356   154  rgb     3   8  image  no       111  0   200   200 12.8K 8.0%

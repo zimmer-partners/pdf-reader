@@ -1,0 +1,385 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="720pt" height="540pt" viewBox="0 0 720 540">
+<defs>
+<filter id="filter-remove-color" x="0%" y="0%" width="100%" height="100%">
+<feColorMatrix color-interpolation-filters="sRGB" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0" />
+</filter>
+<filter id="filter-color-to-alpha" x="0%" y="0%" width="100%" height="100%">
+<feColorMatrix color-interpolation-filters="sRGB" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.2126 0.7152 0.0722 0 0"/>
+</filter>
+<mask id="mask-0">
+<g filter="url(#filter-remove-color)">
+<rect x="-72" y="-54" width="864" height="648" fill="rgb(0%, 0%, 0%)" fill-opacity="0.35"/>
+</g>
+</mask>
+<clipPath id="clip-0">
+<path clip-rule="nonzero" d="M 0 498 L 720 498 L 720 540 L 0 540 Z M 0 498 "/>
+</clipPath>
+<image id="source-8" x="0" y="0" width="727" height="46" xlink:href="data:image/png;base64,AAAA"/>
+<mask id="mask-1">
+<g filter="url(#filter-remove-color)">
+<use xlink:href="#source-8" filter="url(#filter-color-to-alpha)" transform="matrix(0.999656, 0, 0, 1.005431, -3.375, 498.936027)"/>
+</g>
+</mask>
+<image id="source-7" x="0" y="0" width="727" height="46" xlink:href="data:image/png;base64,AAAA"/>
+<clipPath id="clip-1">
+<rect x="0" y="0" width="720" height="540"/>
+</clipPath>
+<g id="source-9" clip-path="url(#clip-1)">
+<g clip-path="url(#clip-0)">
+<g mask="url(#mask-1)">
+<use xlink:href="#source-7" transform="matrix(0.999656, 0, 0, 1.005431, -3.375, 498.936027)"/>
+</g>
+</g>
+</g>
+<mask id="mask-2">
+<g filter="url(#filter-remove-color)">
+<rect x="-72" y="-54" width="864" height="648" fill="rgb(0%, 0%, 0%)" fill-opacity="0.4"/>
+</g>
+</mask>
+<image id="source-17" x="0" y="0" width="506" height="410" xlink:href="data:image/png;base64,AAAA"/>
+<mask id="mask-3">
+<g filter="url(#filter-remove-color)">
+<use xlink:href="#source-17" filter="url(#filter-color-to-alpha)" transform="matrix(1, 0, 0, 1, 94.12132, 52.87132)"/>
+</g>
+</mask>
+<image id="source-16" x="0" y="0" width="506" height="410" xlink:href="data:image/png;base64,AAAA"/>
+<clipPath id="clip-2">
+<rect x="0" y="0" width="720" height="540"/>
+</clipPath>
+<g id="source-18" clip-path="url(#clip-2)">
+<g mask="url(#mask-3)">
+<use xlink:href="#source-16" transform="matrix(1, 0, 0, 1, 94.12132, 52.87132)"/>
+</g>
+</g>
+<clipPath id="clip-3">
+<path clip-rule="nonzero" d="M 255.121094 168.621094 L 432.667969 168.621094 L 432.667969 337.121094 L 255.121094 337.121094 Z M 255.121094 168.621094 "/>
+</clipPath>
+<mask id="mask-4">
+<g filter="url(#filter-remove-color)">
+<rect x="-72" y="-54" width="864" height="648" fill="rgb(0%, 0%, 0%)" fill-opacity="0.4"/>
+</g>
+</mask>
+<image id="source-26" x="0" y="0" width="176" height="167" xlink:href="data:image/png;base64,AAAA"/>
+<mask id="mask-5">
+<g filter="url(#filter-remove-color)">
+<use xlink:href="#source-26" filter="url(#filter-color-to-alpha)" transform="matrix(0.997414, 0, 0, 0.997006, 1.1213, 1.6213)"/>
+</g>
+</mask>
+<image id="source-25" x="0" y="0" width="176" height="167" xlink:href="data:image/png;base64,AAAA"/>
+<clipPath id="clip-4">
+<rect x="0" y="0" width="178" height="170"/>
+</clipPath>
+<g id="source-27" clip-path="url(#clip-4)">
+<g mask="url(#mask-5)">
+<use xlink:href="#source-25" transform="matrix(0.997414, 0, 0, 0.997006, 1.1213, 1.6213)"/>
+</g>
+</g>
+<clipPath id="clip-5">
+<path clip-rule="nonzero" d="M 275.871094 75.746094 L 431.746094 75.746094 L 431.746094 144.496094 L 275.871094 144.496094 Z M 275.871094 75.746094 "/>
+</clipPath>
+<mask id="mask-6">
+<g filter="url(#filter-remove-color)">
+<rect x="-72" y="-54" width="864" height="648" fill="rgb(0%, 0%, 0%)" fill-opacity="0.4"/>
+</g>
+</mask>
+<image id="source-35" x="0" y="0" width="154" height="67" xlink:href="data:image/png;base64,AAAA"/>
+<mask id="mask-7">
+<g filter="url(#filter-remove-color)">
+<use xlink:href="#source-35" filter="url(#filter-color-to-alpha)" transform="matrix(0.999189, 0, 0, 0.99627, 1.8713, 1.74632)"/>
+</g>
+</mask>
+<image id="source-34" x="0" y="0" width="154" height="67" xlink:href="data:image/png;base64,AAAA"/>
+<clipPath id="clip-6">
+<rect x="0" y="0" width="157" height="70"/>
+</clipPath>
+<g id="source-36" clip-path="url(#clip-6)">
+<g mask="url(#mask-7)">
+<use xlink:href="#source-34" transform="matrix(0.999189, 0, 0, 0.99627, 1.8713, 1.74632)"/>
+</g>
+</g>
+<clipPath id="clip-7">
+<path clip-rule="nonzero" d="M 256.996094 368.234375 L 419.871094 368.234375 L 419.871094 439.800781 L 256.996094 439.800781 Z M 256.996094 368.234375 "/>
+</clipPath>
+<mask id="mask-8">
+<g filter="url(#filter-remove-color)">
+<rect x="-72" y="-54" width="864" height="648" fill="rgb(0%, 0%, 0%)" fill-opacity="0.4"/>
+</g>
+</mask>
+<image id="source-44" x="0" y="0" width="161" height="70" xlink:href="data:image/png;base64,AAAA"/>
+<mask id="mask-9">
+<g filter="url(#filter-remove-color)">
+<use xlink:href="#source-44" filter="url(#filter-color-to-alpha)" transform="matrix(0.999222, 0, 0, 0.993845, 1.9964, 1.23287)"/>
+</g>
+</mask>
+<image id="source-43" x="0" y="0" width="161" height="70" xlink:href="data:image/png;base64,AAAA"/>
+<clipPath id="clip-8">
+<rect x="0" y="0" width="164" height="72"/>
+</clipPath>
+<g id="source-45" clip-path="url(#clip-8)">
+<g mask="url(#mask-9)">
+<use xlink:href="#source-43" transform="matrix(0.999222, 0, 0, 0.993845, 1.9964, 1.23287)"/>
+</g>
+</g>
+<clipPath id="clip-9">
+<path clip-rule="nonzero" d="M 102.996094 255.121094 L 258.871094 255.121094 L 258.871094 323.871094 L 102.996094 323.871094 Z M 102.996094 255.121094 "/>
+</clipPath>
+<mask id="mask-10">
+<g filter="url(#filter-remove-color)">
+<rect x="-72" y="-54" width="864" height="648" fill="rgb(0%, 0%, 0%)" fill-opacity="0.4"/>
+</g>
+</mask>
+<image id="source-53" x="0" y="0" width="154" height="67" xlink:href="data:image/png;base64,AAAA"/>
+<mask id="mask-11">
+<g filter="url(#filter-remove-color)">
+<use xlink:href="#source-53" filter="url(#filter-color-to-alpha)" transform="matrix(0.999188, 0, 0, 0.99627, 1.9964, 1.12132)"/>
+</g>
+</mask>
+<image id="source-52" x="0" y="0" width="154" height="67" xlink:href="data:image/png;base64,AAAA"/>
+<clipPath id="clip-10">
+<rect x="0" y="0" width="157" height="69"/>
+</clipPath>
+<g id="source-54" clip-path="url(#clip-10)">
+<g mask="url(#mask-11)">
+<use xlink:href="#source-52" transform="matrix(0.999188, 0, 0, 0.99627, 1.9964, 1.12132)"/>
+</g>
+</g>
+<clipPath id="clip-11">
+<path clip-rule="nonzero" d="M 393.433594 327.121094 L 549.308594 327.121094 L 549.308594 395.871094 L 393.433594 395.871094 Z M 393.433594 327.121094 "/>
+</clipPath>
+<mask id="mask-12">
+<g filter="url(#filter-remove-color)">
+<rect x="-72" y="-54" width="864" height="648" fill="rgb(0%, 0%, 0%)" fill-opacity="0.4"/>
+</g>
+</mask>
+<image id="source-62" x="0" y="0" width="154" height="67" xlink:href="data:image/png;base64,AAAA"/>
+<mask id="mask-13">
+<g filter="url(#filter-remove-color)">
+<use xlink:href="#source-62" filter="url(#filter-color-to-alpha)" transform="matrix(0.999188, 0, 0, 0.99627, 1.4338, 1.12132)"/>
+</g>
+</mask>
+<image id="source-61" x="0" y="0" width="154" height="67" xlink:href="data:image/png;base64,AAAA"/>
+<clipPath id="clip-12">
+<rect x="0" y="0" width="157" height="69"/>
+</clipPath>
+<g id="source-63" clip-path="url(#clip-12)">
+<g mask="url(#mask-13)">
+<use xlink:href="#source-61" transform="matrix(0.999188, 0, 0, 0.99627, 1.4338, 1.12132)"/>
+</g>
+</g>
+<clipPath id="clip-13">
+<path clip-rule="nonzero" d="M 147.121094 320.996094 L 302.996094 320.996094 L 302.996094 389.746094 L 147.121094 389.746094 Z M 147.121094 320.996094 "/>
+</clipPath>
+<mask id="mask-14">
+<g filter="url(#filter-remove-color)">
+<rect x="-72" y="-54" width="864" height="648" fill="rgb(0%, 0%, 0%)" fill-opacity="0.4"/>
+</g>
+</mask>
+<image id="source-71" x="0" y="0" width="154" height="67" xlink:href="data:image/png;base64,AAAA"/>
+<mask id="mask-15">
+<g filter="url(#filter-remove-color)">
+<use xlink:href="#source-71" filter="url(#filter-color-to-alpha)" transform="matrix(0.999189, 0, 0, 0.99627, 1.1213, 1.99622)"/>
+</g>
+</mask>
+<image id="source-70" x="0" y="0" width="154" height="67" xlink:href="data:image/png;base64,AAAA"/>
+<clipPath id="clip-14">
+<rect x="0" y="0" width="156" height="70"/>
+</clipPath>
+<g id="source-72" clip-path="url(#clip-14)">
+<g mask="url(#mask-15)">
+<use xlink:href="#source-70" transform="matrix(0.999189, 0, 0, 0.99627, 1.1213, 1.99622)"/>
+</g>
+</g>
+<clipPath id="clip-15">
+<path clip-rule="nonzero" d="M 393.433594 118.996094 L 549.308594 118.996094 L 549.308594 187.746094 L 393.433594 187.746094 Z M 393.433594 118.996094 "/>
+</clipPath>
+<mask id="mask-16">
+<g filter="url(#filter-remove-color)">
+<rect x="-72" y="-54" width="864" height="648" fill="rgb(0%, 0%, 0%)" fill-opacity="0.4"/>
+</g>
+</mask>
+<image id="source-80" x="0" y="0" width="154" height="67" xlink:href="data:image/png;base64,AAAA"/>
+<mask id="mask-17">
+<g filter="url(#filter-remove-color)">
+<use xlink:href="#source-80" filter="url(#filter-color-to-alpha)" transform="matrix(0.999188, 0, 0, 0.99627, 1.4338, 1.99632)"/>
+</g>
+</mask>
+<image id="source-79" x="0" y="0" width="154" height="67" xlink:href="data:image/png;base64,AAAA"/>
+<clipPath id="clip-16">
+<rect x="0" y="0" width="157" height="70"/>
+</clipPath>
+<g id="source-81" clip-path="url(#clip-16)">
+<g mask="url(#mask-17)">
+<use xlink:href="#source-79" transform="matrix(0.999188, 0, 0, 0.99627, 1.4338, 1.99632)"/>
+</g>
+</g>
+<clipPath id="clip-17">
+<path clip-rule="nonzero" d="M 420.621094 185.621094 L 586.621094 185.621094 L 586.621094 254.371094 L 420.621094 254.371094 Z M 420.621094 185.621094 "/>
+</clipPath>
+<mask id="mask-18">
+<g filter="url(#filter-remove-color)">
+<rect x="-72" y="-54" width="864" height="648" fill="rgb(0%, 0%, 0%)" fill-opacity="0.4"/>
+</g>
+</mask>
+<image id="source-89" x="0" y="0" width="164" height="67" xlink:href="data:image/png;base64,AAAA"/>
+<mask id="mask-19">
+<g filter="url(#filter-remove-color)">
+<use xlink:href="#source-89" filter="url(#filter-color-to-alpha)" transform="matrix(1, 0, 0, 0.99627, 1.6213, 1.62132)"/>
+</g>
+</mask>
+<image id="source-88" x="0" y="0" width="164" height="67" xlink:href="data:image/png;base64,AAAA"/>
+<clipPath id="clip-18">
+<rect x="0" y="0" width="167" height="70"/>
+</clipPath>
+<g id="source-90" clip-path="url(#clip-18)">
+<g mask="url(#mask-19)">
+<use xlink:href="#source-88" transform="matrix(1, 0, 0, 0.99627, 1.6213, 1.62132)"/>
+</g>
+</g>
+<clipPath id="clip-19">
+<path clip-rule="nonzero" d="M 111.121094 183.121094 L 266.996094 183.121094 L 266.996094 251.871094 L 111.121094 251.871094 Z M 111.121094 183.121094 "/>
+</clipPath>
+<mask id="mask-20">
+<g filter="url(#filter-remove-color)">
+<rect x="-72" y="-54" width="864" height="648" fill="rgb(0%, 0%, 0%)" fill-opacity="0.4"/>
+</g>
+</mask>
+<image id="source-98" x="0" y="0" width="154" height="67" xlink:href="data:image/png;base64,AAAA"/>
+<mask id="mask-21">
+<g filter="url(#filter-remove-color)">
+<use xlink:href="#source-98" filter="url(#filter-color-to-alpha)" transform="matrix(0.999189, 0, 0, 0.99627, 1.1213, 1.12132)"/>
+</g>
+</mask>
+<image id="source-97" x="0" y="0" width="154" height="67" xlink:href="data:image/png;base64,AAAA"/>
+<clipPath id="clip-20">
+<rect x="0" y="0" width="156" height="69"/>
+</clipPath>
+<g id="source-99" clip-path="url(#clip-20)">
+<g mask="url(#mask-21)">
+<use xlink:href="#source-97" transform="matrix(0.999189, 0, 0, 0.99627, 1.1213, 1.12132)"/>
+</g>
+</g>
+<clipPath id="clip-21">
+<path clip-rule="nonzero" d="M 427.871094 255.121094 L 593.871094 255.121094 L 593.871094 323.871094 L 427.871094 323.871094 Z M 427.871094 255.121094 "/>
+</clipPath>
+<mask id="mask-22">
+<g filter="url(#filter-remove-color)">
+<rect x="-72" y="-54" width="864" height="648" fill="rgb(0%, 0%, 0%)" fill-opacity="0.4"/>
+</g>
+</mask>
+<image id="source-107" x="0" y="0" width="164" height="67" xlink:href="data:image/png;base64,AAAA"/>
+<mask id="mask-23">
+<g filter="url(#filter-remove-color)">
+<use xlink:href="#source-107" filter="url(#filter-color-to-alpha)" transform="matrix(1, 0, 0, 0.99627, 1.8713, 1.12132)"/>
+</g>
+</mask>
+<image id="source-106" x="0" y="0" width="164" height="67" xlink:href="data:image/png;base64,AAAA"/>
+<clipPath id="clip-22">
+<rect x="0" y="0" width="167" height="69"/>
+</clipPath>
+<g id="source-108" clip-path="url(#clip-22)">
+<g mask="url(#mask-23)">
+<use xlink:href="#source-106" transform="matrix(1, 0, 0, 0.99627, 1.8713, 1.12132)"/>
+</g>
+</g>
+<clipPath id="clip-23">
+<path clip-rule="nonzero" d="M 147.121094 112.996094 L 302.996094 112.996094 L 302.996094 181.746094 L 147.121094 181.746094 Z M 147.121094 112.996094 "/>
+</clipPath>
+<mask id="mask-24">
+<g filter="url(#filter-remove-color)">
+<rect x="-72" y="-54" width="864" height="648" fill="rgb(0%, 0%, 0%)" fill-opacity="0.4"/>
+</g>
+</mask>
+<image id="source-116" x="0" y="0" width="154" height="67" xlink:href="data:image/png;base64,AAAA"/>
+<mask id="mask-25">
+<g filter="url(#filter-remove-color)">
+<use xlink:href="#source-116" filter="url(#filter-color-to-alpha)" transform="matrix(0.999189, 0, 0, 0.99627, 1.1213, 1.99632)"/>
+</g>
+</mask>
+<image id="source-115" x="0" y="0" width="154" height="67" xlink:href="data:image/png;base64,AAAA"/>
+<clipPath id="clip-24">
+<rect x="0" y="0" width="156" height="70"/>
+</clipPath>
+<g id="source-117" clip-path="url(#clip-24)">
+<g mask="url(#mask-25)">
+<use xlink:href="#source-115" transform="matrix(0.999189, 0, 0, 0.99627, 1.1213, 1.99632)"/>
+</g>
+</g>
+</defs>
+<rect x="-72" y="-54" width="864" height="648" fill="rgb(100%, 100%, 100%)" fill-opacity="1"/>
+<rect x="-72" y="-54" width="864" height="648" fill="rgb(100%, 100%, 100%)" fill-opacity="1"/>
+<g mask="url(#mask-0)">
+<use xlink:href="#source-9" transform="matrix(1, 0, 0, 1, 0.000000000000000444, 0)"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(52.157593%, 0%, 0%)" fill-opacity="1" stroke-width="0.75" stroke-linecap="butt" stroke-linejoin="round" stroke="rgb(29.019165%, 49.411011%, 73.33374%)" stroke-opacity="1" stroke-miterlimit="4" d="M 0 0 L 720 0 L 720 39.5 L 0 39.5 Z M 0 0 " transform="matrix(1, 0, 0, 1, 0, 500.5)"/>
+<g mask="url(#mask-2)">
+<use xlink:href="#source-18" transform="matrix(1, 0, 0, 1, 0, 0.000000000000056843)"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(93.333435%, 92.549133%, 88.235474%)" fill-opacity="1" d="M 521.070312 113.621094 C 618.308594 192.117188 618.308594 319.382812 521.070312 397.878906 C 423.828125 476.375 266.171875 476.375 168.929688 397.878906 C 71.691406 319.382812 71.691406 192.117188 168.929688 113.621094 C 266.171875 35.125 423.828125 35.125 521.070312 113.621094 Z M 521.070312 113.621094 "/>
+<g clip-path="url(#clip-3)">
+<g mask="url(#mask-4)">
+<use xlink:href="#source-27" transform="matrix(1, 0, 0, 1, 255, 168)"/>
+</g>
+</g>
+<path fill-rule="nonzero" fill="rgb(30.979919%, 50.588989%, 74.118042%)" fill-opacity="1" d="M 401.007812 194.710938 C 433.722656 225.660156 433.722656 275.839844 401.007812 306.789062 C 368.292969 337.738281 315.25 337.738281 282.535156 306.789062 C 249.820312 275.839844 249.820312 225.660156 282.535156 194.710938 C 315.25 163.761719 368.292969 163.761719 401.007812 194.710938 Z M 401.007812 194.710938 "/>
+<g clip-path="url(#clip-5)">
+<g mask="url(#mask-6)">
+<use xlink:href="#source-36" transform="matrix(1, 0, 0, 1, 275, 75)"/>
+</g>
+</g>
+<path fill-rule="nonzero" fill="rgb(100%, 80.000305%, 32.156372%)" fill-opacity="1" d="M 403.261719 87.230469 C 431.746094 98.699219 431.746094 117.300781 403.261719 128.769531 C 374.777344 140.242188 328.597656 140.242188 300.113281 128.769531 C 271.628906 117.300781 271.628906 98.699219 300.113281 87.230469 C 328.597656 75.757812 374.777344 75.757812 403.261719 87.230469 Z M 403.261719 87.230469 "/>
+<g clip-path="url(#clip-7)">
+<g mask="url(#mask-8)">
+<use xlink:href="#source-45" transform="matrix(1, 0, 0, 1, 256, 368)"/>
+</g>
+</g>
+<path fill-rule="nonzero" fill="rgb(100%, 80.000305%, 32.156372%)" fill-opacity="1" d="M 390.363281 380.128906 C 420.210938 392.148438 420.210938 411.640625 390.363281 423.664062 C 360.511719 435.6875 312.113281 435.6875 282.261719 423.664062 C 252.414062 411.640625 252.414062 392.148438 282.261719 380.128906 C 312.113281 368.105469 360.511719 368.105469 390.363281 380.128906 Z M 390.363281 380.128906 "/>
+<g clip-path="url(#clip-9)">
+<g mask="url(#mask-10)">
+<use xlink:href="#source-54" transform="matrix(1, 0, 0, 1, 102, 255)"/>
+</g>
+</g>
+<path fill-rule="nonzero" fill="rgb(100%, 80.000305%, 32.156372%)" fill-opacity="1" d="M 230.386719 266.605469 C 258.871094 278.074219 258.871094 296.675781 230.386719 308.144531 C 201.902344 319.617188 155.722656 319.617188 127.238281 308.144531 C 98.753906 296.675781 98.753906 278.074219 127.238281 266.605469 C 155.722656 255.132812 201.902344 255.132812 230.386719 266.605469 Z M 230.386719 266.605469 "/>
+<g clip-path="url(#clip-11)">
+<g mask="url(#mask-12)">
+<use xlink:href="#source-63" transform="matrix(1, 0, 0, 1, 393, 327)"/>
+</g>
+</g>
+<path fill-rule="nonzero" fill="rgb(100%, 80.000305%, 32.156372%)" fill-opacity="1" d="M 520.824219 338.605469 C 549.308594 350.074219 549.308594 368.675781 520.824219 380.144531 C 492.339844 391.617188 446.160156 391.617188 417.675781 380.144531 C 389.191406 368.675781 389.191406 350.074219 417.675781 338.605469 C 446.160156 327.132812 492.339844 327.132812 520.824219 338.605469 Z M 520.824219 338.605469 "/>
+<g clip-path="url(#clip-13)">
+<g mask="url(#mask-14)">
+<use xlink:href="#source-72" transform="matrix(1, 0, 0, 1, 147, 320)"/>
+</g>
+</g>
+<path fill-rule="nonzero" fill="rgb(100%, 80.000305%, 32.156372%)" fill-opacity="1" d="M 274.511719 332.480469 C 302.996094 343.949219 302.996094 362.550781 274.511719 374.019531 C 246.027344 385.492188 199.847656 385.492188 171.363281 374.019531 C 142.878906 362.550781 142.878906 343.949219 171.363281 332.480469 C 199.847656 321.007812 246.027344 321.007812 274.511719 332.480469 Z M 274.511719 332.480469 "/>
+<g clip-path="url(#clip-15)">
+<g mask="url(#mask-16)">
+<use xlink:href="#source-81" transform="matrix(1, 0, 0, 1, 393, 118)"/>
+</g>
+</g>
+<path fill-rule="nonzero" fill="rgb(100%, 80.000305%, 32.156372%)" fill-opacity="1" d="M 520.824219 130.480469 C 549.308594 141.949219 549.308594 160.550781 520.824219 172.019531 C 492.339844 183.492188 446.160156 183.492188 417.675781 172.019531 C 389.191406 160.550781 389.191406 141.949219 417.675781 130.480469 C 446.160156 119.007812 492.339844 119.007812 520.824219 130.480469 Z M 520.824219 130.480469 "/>
+<g clip-path="url(#clip-17)">
+<g mask="url(#mask-18)">
+<use xlink:href="#source-90" transform="matrix(1, 0, 0, 1, 420, 185)"/>
+</g>
+</g>
+<path fill-rule="nonzero" fill="rgb(100%, 80.000305%, 32.156372%)" fill-opacity="1" d="M 556.65625 197.105469 C 587.113281 208.574219 587.113281 227.175781 556.65625 238.644531 C 526.195312 250.117188 476.804688 250.117188 446.34375 238.644531 C 415.886719 227.175781 415.886719 208.574219 446.34375 197.105469 C 476.804688 185.632812 526.195312 185.632812 556.65625 197.105469 Z M 556.65625 197.105469 "/>
+<g clip-path="url(#clip-19)">
+<g mask="url(#mask-20)">
+<use xlink:href="#source-99" transform="matrix(1, 0, 0, 1, 111, 183)"/>
+</g>
+</g>
+<path fill-rule="nonzero" fill="rgb(100%, 80.000305%, 32.156372%)" fill-opacity="1" d="M 238.511719 194.605469 C 266.996094 206.074219 266.996094 224.675781 238.511719 236.144531 C 210.027344 247.617188 163.847656 247.617188 135.363281 236.144531 C 106.878906 224.675781 106.878906 206.074219 135.363281 194.605469 C 163.847656 183.132812 210.027344 183.132812 238.511719 194.605469 Z M 238.511719 194.605469 "/>
+<g clip-path="url(#clip-21)">
+<g mask="url(#mask-22)">
+<use xlink:href="#source-108" transform="matrix(1, 0, 0, 1, 427, 255)"/>
+</g>
+</g>
+<path fill-rule="nonzero" fill="rgb(100%, 80.000305%, 32.156372%)" fill-opacity="1" d="M 563.90625 266.605469 C 594.363281 278.074219 594.363281 296.675781 563.90625 308.144531 C 533.445312 319.617188 484.054688 319.617188 453.59375 308.144531 C 423.136719 296.675781 423.136719 278.074219 453.59375 266.605469 C 484.054688 255.132812 533.445312 255.132812 563.90625 266.605469 Z M 563.90625 266.605469 "/>
+<g clip-path="url(#clip-23)">
+<g mask="url(#mask-24)">
+<use xlink:href="#source-117" transform="matrix(1, 0, 0, 1, 147, 112)"/>
+</g>
+</g>
+<path fill-rule="nonzero" fill="rgb(100%, 80.000305%, 32.156372%)" fill-opacity="1" d="M 274.511719 124.480469 C 302.996094 135.949219 302.996094 154.550781 274.511719 166.019531 C 246.027344 177.492188 199.847656 177.492188 171.363281 166.019531 C 142.878906 154.550781 142.878906 135.949219 171.363281 124.480469 C 199.847656 113.007812 246.027344 113.007812 274.511719 124.480469 Z M 274.511719 124.480469 "/>
+</svg>
