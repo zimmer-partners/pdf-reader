@@ -306,7 +306,9 @@ function readRecordedRules(CorpusStore $store, string $id, array $pageIndexes): 
 /**
  * The layout with the vector regions and placed images of the recorded drawings of its pages, unless it holds too
  * little text to have any worth a hint: then, as in PdfConverter, the drawings are not read at all. As in PdfConverter, a
- * drawing that cannot be read costs only the graphic hints (reported), never the layout.
+ * drawing that cannot be read costs only the graphic hints (reported), never the layout. The catch covers more than the
+ * one of PdfConverter: also the calls that hand the regions and the placed images to the layout of the loaded state,
+ * which PdfConverter makes outside any catch. A fault in them is reported here, but ends the reading in PdfConverter.
  */
 function withVectorRegions(CorpusStore $store, string $id, object $layout): object
 {

@@ -15,11 +15,12 @@ use PdfReader\Layout\SvgDrawingReader;
  * it is wide or stands alone on its page. So logos of the letterhead (repeated, flat), signatures (less than an inch
  * high), icons and thin strips do not count.
  *
- * The bound of four to one keeps strips out: a banner, the shadow under a title panel, one piece of a photograph that
- * the PDF holds cut into pieces. A diagram may be as wide as they are (24.1391.01, page 9), and no ratio tells them
- * apart, but their place does: a strip touches the other images it belongs to, a diagram stands alone. So a wider image
- * counts when the drawing of its page places it and no other image there touches it. Without a known place the bound
- * holds.
+ * The bound of four to one keeps strips out: one piece of a photograph that the PDF holds cut into pieces, the shadow
+ * under a title panel. A diagram may be as wide as they are (24.1391.01, page 9), and no ratio tells them apart, but the
+ * drawing of the page does: a piece touches the other pieces, and a soft shadow is not placed there as an image of its
+ * size. So a wider image counts when the drawing places it and no other image there touches it. That lets in every wide
+ * image that stands alone, also a banner, if it is an inch high and on at most two pages. Without a known place the
+ * bound holds.
  *
  * A scanned PDF with a text layer shows its pages as images; they are no figures. When the page sizes are known, an
  * image that covers at least 90 % of its page in both directions, turned by a quarter or not, is a scanned page (a
