@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 use PdfReader\Completeness\ScanPages;
 use PdfReader\Corpus\CorpusStore;
+use PdfReader\Corpus\RecordedDrawings;
 use PdfReader\Corpus\RecordedWordBoxes;
 use PdfReader\Document\Document;
 use PdfReader\Document\TextBlock;
@@ -61,6 +62,7 @@ spl_autoload_register(static function (string $class) use ($sourceRoot): void {
 
 require __DIR__ . '/../src/Corpus/CorpusStore.php';
 require __DIR__ . '/../src/Corpus/RecordedWordBoxes.php';
+require __DIR__ . '/../src/Corpus/RecordedDrawings.php';
 
 const DOCUMENT_NUMBER_PATTERN = '(?<![\w.\/-])\d{2}\.\d{4}\.\d{2}(?![\w\/-]|\.\d)';
 
@@ -143,13 +145,7 @@ function structure(CorpusStore $store, string $id, Profile $profile): Document
     $layout = (new PopplerXmlLayoutReader())->read($layoutXml, static fn(array $pageIndexes): array|RulesShortfall => readRecordedRules($store, $id, $pageIndexes), ...$recordedWordBoxes);
     fwrite(STDERR, RecordedWordBoxes::noticeOfMissingPages($id, $layout));
     $images = is_file($store->imagesPath($id)) ? (new PdfImageListReader())->read((string) file_get_contents($store->imagesPath($id))) : [];
-    $regions = [];
-
-    foreach ($store->svgPages($id) as $page => $file) {
-        array_push($regions, ...(new SvgDrawingReader())->read((string) file_get_contents($file), $page - 1));
-    }
-
-    $layout = $layout->withImages($images)->withVectorRegions($regions);
+    $layout = (new RecordedDrawings($store, $id))->addTo($layout->withImages($images));
 
     if (!class_exists(ScanPageInsertion::class)) {
         return DocumentStructurer::forProfile($profile)->structure($layout);

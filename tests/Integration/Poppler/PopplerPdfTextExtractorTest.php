@@ -7,6 +7,7 @@ namespace PdfReader\Tests\Integration\Poppler;
 use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Layout\RotatedWord;
 use PdfReader\Layout\SvgDrawingReader;
+use PdfReader\Layout\PlacedImage;
 use PdfReader\Layout\VectorRegion;
 use PdfReader\Layout\WordBoxShortfall;
 use PdfReader\Profile\Conventions;
@@ -26,6 +27,8 @@ final class PopplerPdfTextExtractorTest extends TestCase
     private const SIDE_LABEL_PDF = __DIR__ . '/../../fixtures/pdf/w9-page-1.pdf';
     /** Two pages without text: four boxes joined by lines on page 1, three thin rules on page 2. */
     private const VECTOR_BOXES_PDF = __DIR__ . '/../../fixtures/pdf/vector-boxes.pdf';
+    /** Page content that places the image of pdfOfPages() 200 by 50 pt large, 50 pt from the left and 100 pt from the top. */
+    private const DRAW_THE_IMAGE = "q 200 0 0 50 50 150 cm /Image Do Q\n";
 
     protected function setUp(): void
     {
@@ -278,6 +281,31 @@ final class PopplerPdfTextExtractorTest extends TestCase
         self::assertSame([], $scan->regions);
     }
 
+    public function testFindsThePlaceOfAnImageOfThePage(): void
+    {
+        $pdf = self::pdfOfPages([self::DRAW_THE_IMAGE]);
+
+        $images = (new PopplerPdfTextExtractor())->extractImages($pdf);
+        $scan = (new PopplerPdfTextExtractor())->extractVectorRegions($pdf, 1, TimeBudget::startingNow(30));
+
+        self::assertTrue($scan->isComplete());
+        self::assertCount(1, $images);
+        self::assertCount(1, $scan->placedImages);
+        self::assertSame([$images[0]->widthPixels, $images[0]->heightPixels], [$scan->placedImages[0]->widthPixels, $scan->placedImages[0]->heightPixels]);
+        self::assertEqualsWithDelta(new PlacedImage(0, 8, 2, top: 150.0, left: 75.0, bottom: 225.0, right: 375.0), $scan->placedImages[0], 1.0);
+    }
+
+    public function testAPageThatFailsCostsOnlyItsOwnPlacedImages(): void
+    {
+        $manyRules = str_repeat("10 10 m 90 90 l S\n", 200);
+        $pdf = self::pdfOfPages([self::DRAW_THE_IMAGE, self::DRAW_THE_IMAGE . $manyRules, self::DRAW_THE_IMAGE]);
+
+        $scan = (new PopplerPdfTextExtractor(maxPageSvgBytes: 5_000))->extractVectorRegions($pdf, 3, TimeBudget::startingNow(30));
+
+        self::assertSame([2], $scan->failedPages);
+        self::assertSame([0, 2], array_map(static fn(PlacedImage $image): int => $image->pageIndex, $scan->placedImages));
+    }
+
     public function testScansNoPageWhenTheBudgetIsUsedUp(): void
     {
         $scan = (new PopplerPdfTextExtractor())->extractVectorRegions($this->vectorBoxesPdf(), 2, TimeBudget::startingNow(30, $this->clockThatJumps(30.0)));
@@ -390,6 +418,39 @@ final class PopplerPdfTextExtractorTest extends TestCase
     private function motionPdf(): string
     {
         return (string) file_get_contents(self::MOTION_PDF);
+    }
+
+    /**
+     * A PDF with one page of 300 by 300 pt for each content; every page can place the same image of 8 by 2 pixels.
+     *
+     * @param non-empty-list<string> $contents
+     */
+    private static function pdfOfPages(array $contents): string
+    {
+        $firstPageObject = 4;
+        $pageObjects = array_map(static fn(int $index): int => $firstPageObject + 2 * $index, array_keys($contents));
+        $objects = [
+            '<< /Type /Catalog /Pages 2 0 R >>',
+            sprintf('<< /Type /Pages /Count %d /Kids [%s] >>', count($contents), implode(' ', array_map(static fn(int $number): string => $number . ' 0 R', $pageObjects))),
+            "<< /Type /XObject /Subtype /Image /Width 8 /Height 2 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length 16 >>\nstream\n" . str_repeat('@', 16) . "\nendstream",
+        ];
+
+        foreach ($contents as $index => $content) {
+            $objects[] = sprintf('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << /XObject << /Image 3 0 R >> >> /Contents %d 0 R >>', $pageObjects[$index] + 1);
+            $objects[] = sprintf("<< /Length %d >>\nstream\n%s\nendstream", strlen($content), $content);
+        }
+
+        $pdf = "%PDF-1.4\n";
+        $crossReferences = "0000000000 65535 f \n";
+
+        foreach ($objects as $index => $object) {
+            $crossReferences .= sprintf("%010d 00000 n \n", strlen($pdf));
+            $pdf .= sprintf("%d 0 obj\n%s\nendobj\n", $index + 1, $object);
+        }
+
+        $size = count($objects) + 1;
+
+        return $pdf . sprintf("xref\n0 %d\n%strailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", $size, $crossReferences, $size, strlen($pdf));
     }
 
     private function vectorBoxesPdf(): string

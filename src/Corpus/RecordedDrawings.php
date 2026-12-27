@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Corpus;
+
+use PdfReader\Exception\TextExtractionFailedException;
+use PdfReader\Layout\PdfLayout;
+use PdfReader\Layout\SvgDrawingReader;
+
+/**
+ * Adds what the recorded drawings of one document (`page-<page>.svg`) show to its layout: the vector regions and, when
+ * the loaded git state knows them, the places of the images. The worker of the corpus comparison and the tools load this
+ * file against old git states, so it names no class that an old state lacks and asks for the newer methods before it
+ * calls them.
+ *
+ * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
+ */
+final readonly class RecordedDrawings
+{
+    public function __construct(private CorpusStore $store, private string $id) {}
+
+    /**
+     * All or nothing: a drawing that cannot be read costs the findings of the whole document.
+     *
+     * @param PdfLayout $layout of the loaded git state
+     *
+     * @return PdfLayout the layout with the findings
+     *
+     * @throws TextExtractionFailedException when a drawing cannot be read
+     */
+    public function addTo(object $layout): object
+    {
+        $reader = new SvgDrawingReader();
+        $knowsPlacedImages = self::hasMethodInTheLoadedState($reader, 'readDrawing') && self::hasMethodInTheLoadedState($layout, 'withPlacedImages');
+        $regions = [];
+        $placedImages = [];
+
+        foreach ($this->store->svgPages($this->id) as $page => $file) {
+            $svg = (string) file_get_contents($file);
+
+            if (!$knowsPlacedImages) {
+                array_push($regions, ...$reader->read($svg, $page - 1));
+
+                continue;
+            }
+
+            $drawing = $reader->readDrawing($svg, $page - 1);
+            array_push($regions, ...$drawing->regions);
+            array_push($placedImages, ...$drawing->placedImages);
+        }
+
+        $layoutWithRegions = $layout->withVectorRegions($regions);
+
+        return $knowsPlacedImages ? $layoutWithRegions->withPlacedImages($placedImages) : $layoutWithRegions;
+    }
+
+    /**
+     * Whether the class has the method in the loaded git state, which may be older than this checkout.
+     */
+    private static function hasMethodInTheLoadedState(object $objectOfTheState, string $method): bool
+    {
+        return method_exists($objectOfTheState, $method);
+    }
+}

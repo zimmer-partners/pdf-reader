@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Layout;
 
+use PdfReader\Layout\PlacedImage;
 use PdfReader\Layout\VectorRegion;
 use PdfReader\Layout\VectorRegionScan;
 use PHPUnit\Framework\TestCase;
@@ -19,6 +20,20 @@ final class VectorRegionScanTest extends TestCase
         self::assertSame([$region], $scan->regions);
         self::assertSame(36, $scan->scannedPageCount);
         self::assertSame('', $scan->shortfall());
+    }
+
+    public function testKeepsThePlacedImagesOfTheScannedPages(): void
+    {
+        $image = new PlacedImage(8, 941, 189, 200.0, 100.0, 390.0, 780.0);
+
+        self::assertSame([$image], (new VectorRegionScan([], 36, 30, placedImages: [$image]))->placedImages);
+        self::assertSame([$image], VectorRegionScan::complete([], 36, [$image])->placedImages);
+    }
+
+    public function testHasNoPlacedImagesUnlessTheyAreGiven(): void
+    {
+        self::assertSame([], (new VectorRegionScan([], 36, 30))->placedImages);
+        self::assertSame([], VectorRegionScan::complete([], 36)->placedImages);
     }
 
     public function testTellsWhichPagesWereNotScanned(): void

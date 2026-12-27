@@ -13,6 +13,7 @@ use PdfReader\Layout\PageNumberingScheme;
 use PdfReader\Layout\PageTurn;
 use PdfReader\Layout\PdfImage;
 use PdfReader\Layout\PdfLayout;
+use PdfReader\Layout\PlacedImage;
 use PdfReader\Layout\Region;
 use PdfReader\Layout\RegionKind;
 use PdfReader\Layout\RotatedWord;
@@ -270,6 +271,37 @@ final class PdfLayoutTest extends TestCase
         $region = new VectorRegion(1, top: 200.0, left: 50.0, bottom: 500.0, right: 150.0, pathCount: 20, pageHeight: 900.0);
 
         self::assertSame([$region], self::layoutOfATurnedAndAnUprightPage()->withVectorRegions([$region])->vectorRegions);
+    }
+
+    public function testHasNoPlacedImagesUnlessTheyAreAdded(): void
+    {
+        self::assertSame([], (new PdfLayout([new LayoutPage(1262.0, [])]))->placedImages);
+    }
+
+    public function testKeepsThePlacedImagesThroughTheOtherChanges(): void
+    {
+        $image = new PlacedImage(0, 941, 189, 200.0, 100.0, 390.0, 780.0);
+        $layout = self::layoutOfTwoPages()->withPlacedImages([$image]);
+
+        self::assertSame([$image], $layout->placedImages);
+        self::assertSame([$image], $layout->withImages([])->placedImages);
+        self::assertSame([$image], $layout->withVectorRegions([])->placedImages);
+        self::assertSame([$image], $layout->withoutTheContentOfPages([1])->placedImages);
+    }
+
+    public function testAddingThePlacedImagesChangesNothingElse(): void
+    {
+        $layout = self::layoutOfTwoPages();
+        $changed = $layout->withPlacedImages([new PlacedImage(0, 941, 189, 200.0, 100.0, 390.0, 780.0)]);
+
+        self::assertSame(['placedImages' => []] + get_object_vars($layout), ['placedImages' => []] + get_object_vars($changed));
+    }
+
+    public function testDoesNotTurnThePlacedImagesOfATurnedPage(): void
+    {
+        $imageOnTheSheet = new PlacedImage(0, 300, 100, 200.0, 50.0, 500.0, 150.0);
+
+        self::assertSame([$imageOnTheSheet], self::layoutOfATurnedAndAnUprightPage()->withPlacedImages([$imageOnTheSheet])->placedImages);
     }
 
     public function testGivesTheSameLayoutForNoPages(): void

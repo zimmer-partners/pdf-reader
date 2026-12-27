@@ -14,6 +14,7 @@ declare(strict_types=1);
  */
 
 use PdfReader\Corpus\CorpusStore;
+use PdfReader\Corpus\RecordedDrawings;
 use PdfReader\Corpus\RecordedWordBoxes;
 use PdfReader\Document\BlockKind;
 use PdfReader\Document\ColumnKind;
@@ -48,6 +49,7 @@ spl_autoload_register(static function (string $class) use ($sourceRoot): void {
 
 require __DIR__ . '/../src/Corpus/CorpusStore.php';
 require __DIR__ . '/../src/Corpus/RecordedWordBoxes.php';
+require __DIR__ . '/../src/Corpus/RecordedDrawings.php';
 
 $store = new CorpusStore($corpusRoot);
 
@@ -98,13 +100,7 @@ function structure(CorpusStore $store, string $id, Profile $profile): Document
     $layout = (new PopplerXmlLayoutReader())->read($layoutXml, static fn(array $pageIndexes): array|RulesShortfall => readRecordedRules($store, $id, $pageIndexes), ...$recordedWordBoxes);
     fwrite(STDERR, RecordedWordBoxes::noticeOfMissingPages($id, $layout));
     $images = is_file($store->imagesPath($id)) ? (new PdfImageListReader())->read((string) file_get_contents($store->imagesPath($id))) : [];
-    $regions = [];
-
-    foreach ($store->svgPages($id) as $page => $file) {
-        array_push($regions, ...(new SvgDrawingReader())->read((string) file_get_contents($file), $page - 1));
-    }
-
-    return DocumentStructurer::forProfile($profile)->structure($layout->withImages($images)->withVectorRegions($regions));
+    return DocumentStructurer::forProfile($profile)->structure((new RecordedDrawings($store, $id))->addTo($layout->withImages($images)));
 }
 
 /**

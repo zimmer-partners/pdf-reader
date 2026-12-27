@@ -191,6 +191,7 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
         try {
             return $this->runOnTemporaryFile($pdf, function (string $file) use ($pageCount, $budget): VectorRegionScan {
                 $regions = [];
+                $placedImages = [];
                 $failedPages = [];
                 $firstFailure = null;
                 $scannedPageCount = 0;
@@ -200,14 +201,16 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
 
                     try {
                         $svg = $this->drawPage($file, $page, $budget->limitFor($this->pdftocairoPageTimeoutSeconds));
-                        array_push($regions, ...$this->drawingReader->read($svg, $page - 1));
+                        $drawing = $this->drawingReader->readDrawing($svg, $page - 1);
+                        array_push($regions, ...$drawing->regions);
+                        array_push($placedImages, ...$drawing->placedImages);
                     } catch (TextExtractionFailedException $error) {
                         $failedPages[] = $page;
                         $firstFailure ??= $error->getMessage();
                     }
                 }
 
-                return new VectorRegionScan($regions, $pageCount, $scannedPageCount, $failedPages, $firstFailure);
+                return new VectorRegionScan($regions, $pageCount, $scannedPageCount, $failedPages, $firstFailure, $placedImages);
             });
         } catch (TextExtractionFailedException $error) {
             return new VectorRegionScan([], $pageCount, 0, $pageCount >= 1 ? range(1, $pageCount) : [], $error->getMessage());

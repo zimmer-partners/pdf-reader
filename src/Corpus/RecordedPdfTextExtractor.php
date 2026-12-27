@@ -20,8 +20,8 @@ use PdfReader\Profile\Conventions;
  * Serves the recorded poppler output of one document of a corpus store as an extractor, so that the real conversion
  * (PdfConverter) runs on a corpus without poppler: the page count of `meta.json`, the layout of `layout.xml` with the
  * drawn rules of the recorded `page-N.svg` and the word boxes of the recorded `words-N.xhtml`, the plain text of `text.txt`, the images of `images.txt` and the vector
- * regions of the recorded drawings. The PDF argument is ignored. It reads as bin/corpus-structure does, so both read the
- * same layout.
+ * regions and placed images of the recorded drawings. The PDF argument is ignored. It reads as bin/corpus-structure does,
+ * so both read the same layout.
  *
  * @internal Part of the corpus tool (tools/check-reading-report.php), not part of the public API.
  */
@@ -79,12 +79,15 @@ final readonly class RecordedPdfTextExtractor implements PdfTextExtractor
     public function extractVectorRegions(string $pdf, int $pageCount, TimeBudget $budget): VectorRegionScan
     {
         $regions = [];
+        $placedImages = [];
 
         foreach ($this->store->svgPages($this->id) as $page => $file) {
-            array_push($regions, ...(new SvgDrawingReader())->read((string) file_get_contents($file), $page - 1));
+            $drawing = (new SvgDrawingReader())->readDrawing((string) file_get_contents($file), $page - 1);
+            array_push($regions, ...$drawing->regions);
+            array_push($placedImages, ...$drawing->placedImages);
         }
 
-        return VectorRegionScan::complete($regions, $pageCount);
+        return VectorRegionScan::complete($regions, $pageCount, $placedImages);
     }
 
     /**

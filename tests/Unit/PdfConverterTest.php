@@ -13,6 +13,7 @@ use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Layout\LayoutPage;
 use PdfReader\Layout\PdfImage;
 use PdfReader\Layout\PdfLayout;
+use PdfReader\Layout\PlacedImage;
 use PdfReader\Layout\RulesShortfall;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\VectorRegionScan;
@@ -269,6 +270,29 @@ final class PdfConverterTest extends TestCase
         $this->convert($extractor);
 
         self::assertSame(['Vector graphics partly detected: 1 of 2 pages not scanned within the time budget'], $this->problems);
+    }
+
+    public function testHandsThePlacedImagesOfAnIncompleteScanToTheStages(): void
+    {
+        $image = new PlacedImage(0, 941, 189, 200.0, 100.0, 390.0, 780.0);
+        $extractor = new FakePdfTextExtractor(
+            layout: $this->motionLayout(),
+            vectorRegionScan: new VectorRegionScan([], 2, 1, placedImages: [$image]),
+        );
+
+        self::assertSame([[$image]], $this->placedImagesSeenByAStage($extractor));
+        self::assertSame(['Vector graphics partly detected: 1 of 2 pages not scanned within the time budget'], $this->problems);
+    }
+
+    public function testTheStagesSeeNoPlacedImagesWhenTheVectorScanThrows(): void
+    {
+        $extractor = new FakePdfTextExtractor(
+            layout: $this->motionLayout(),
+            failures: ['extractVectorRegions' => new \RuntimeException('svg broke')],
+        );
+
+        self::assertSame([[]], $this->placedImagesSeenByAStage($extractor));
+        self::assertSame(['Vector graphics could not be detected: RuntimeException: svg broke'], $this->problems);
     }
 
     public function testReportsThatTheDrawnRulesCouldNotBeRead(): void
@@ -1014,6 +1038,28 @@ final class PdfConverterTest extends TestCase
         $converter->convert('pdf bytes', 2, TimeBudget::startingNow(45, fn(): float => $this->now));
 
         self::assertSame(1, $intlQuestions);
+    }
+
+    /**
+     * @return list<list<PlacedImage>> the placed images of the draft, one entry for each call of the stage
+     */
+    private function placedImagesSeenByAStage(FakePdfTextExtractor $extractor): array
+    {
+        $recordingStage = new class implements StructureStage {
+            /** @var list<list<PlacedImage>> */
+            public array $placedImagesOfTheCalls = [];
+
+            public function apply(StructureDraft $draft): StructureDraft
+            {
+                $this->placedImagesOfTheCalls[] = $draft->placedImages;
+
+                return $draft;
+            }
+        };
+
+        $this->convert($extractor, new Profile('recording', '1', [$recordingStage, ...Profile::standard()->stages]));
+
+        return $recordingStage->placedImagesOfTheCalls;
     }
 
     private function onlyReport(): ReadingReport

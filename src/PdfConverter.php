@@ -11,7 +11,7 @@ use PdfReader\Exception\NoTextException;
 use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Layout\PdfImage;
 use PdfReader\Layout\PdfLayout;
-use PdfReader\Layout\VectorRegion;
+use PdfReader\Layout\VectorRegionScan;
 use PdfReader\Layout\WordBoxShortfall;
 use PdfReader\Poppler\PdfTextExtractor;
 use PdfReader\Poppler\ProcessRunner;
@@ -313,7 +313,8 @@ final class PdfConverter
     }
 
     /**
-     * The layout with its vector graphics, unless it holds too little text to have any worth a hint.
+     * The layout with its vector graphics and the places of its images, unless it holds too little text to have any worth
+     * a hint.
      */
     private function withVectorRegions(PdfLayout $layout, string $pdf, int $pageCount): PdfLayout
     {
@@ -322,7 +323,9 @@ final class PdfConverter
         }
 
         // If the structuring after this throws, the time of this scan is wasted: the plain text has no graphic hints.
-        return $layout->withVectorRegions($this->vectorRegionsOf($pdf, $pageCount));
+        $scan = $this->scanVectorRegions($pdf, $pageCount);
+
+        return $layout->withVectorRegions($scan->regions)->withPlacedImages($scan->placedImages);
     }
 
     /**
@@ -416,26 +419,25 @@ final class PdfConverter
     }
 
     /**
-     * The vector graphics of the PDF for the graphic hints, found within a budget of their own. Pages that were not
-     * scanned or failed are reported once; any failure only costs the graphic hints.
-     *
-     * @return list<VectorRegion>
+     * The vector graphics of the PDF for the graphic hints and the places of its images, found within a budget of their
+     * own. Pages that were not scanned or failed are reported once; any failure only costs these findings (an empty scan
+     * when the whole scan fails).
      */
-    private function vectorRegionsOf(string $pdf, int $pageCount): array
+    private function scanVectorRegions(string $pdf, int $pageCount): VectorRegionScan
     {
         try {
             $scan = $this->extractor->extractVectorRegions($pdf, $pageCount, TimeBudget::startingNow($this->settings->vectorBudgetSeconds, $this->settings->clock));
         } catch (\Throwable $error) {
             $this->report(sprintf('Vector graphics could not be detected: %s: %s', $error::class, $error->getMessage()));
 
-            return [];
+            return new VectorRegionScan([], $pageCount, 0);
         }
 
         if (!$scan->isComplete()) {
             $this->report(sprintf('Vector graphics partly detected: %s', $scan->shortfall()));
         }
 
-        return $scan->regions;
+        return $scan;
     }
 
     /**

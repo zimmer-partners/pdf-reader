@@ -16,6 +16,7 @@ use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\Region;
 use PdfReader\Layout\RegionKind;
 use PdfReader\Layout\PageTurn;
+use PdfReader\Layout\PlacedImage;
 use PdfReader\Layout\RotatedWord;
 use PdfReader\Layout\TextDirection;
 use PdfReader\Layout\TextFrames;
@@ -194,6 +195,14 @@ final class StructureDraftTest extends TestCase
         self::assertSame($judged, $draft->withRegionsJudgedAsGraphics($judged)->regionsJudgedAsGraphics);
     }
 
+    public function testTakesThePlacedImagesOfTheLayout(): void
+    {
+        $image = new PlacedImage(0, 941, 189, 200.0, 100.0, 390.0, 780.0);
+        $layout = (new PdfLayout([LayoutBuilder::page([])]))->withPlacedImages([$image]);
+
+        self::assertSame([$image], StructureDraft::fromLayout($layout)->placedImages);
+    }
+
     public function testTakesTheRemovedTextsOfTheLayout(): void
     {
         $removed = [new RemovedText(1, 'gedreht', RemovalReason::Rotated)];
@@ -292,6 +301,7 @@ final class StructureDraftTest extends TestCase
             rotatedWords: [0 => [new RotatedWord('Kapitel', 40.0, 270.0, 52.0, 310.0, TextDirection::QuarterTurnLeft, 0, null)]],
             acceptedGraphics: [$region(600.0)],
             regionsJudgedAsGraphics: [],
+            placedImages: [new PlacedImage(0, 941, 189, 200.0, 100.0, 390.0, 780.0)],
         );
     }
 

@@ -22,6 +22,9 @@ final class RecordedPdfTextExtractorTest extends TestCase
 
     private const DRAWING_FIXTURE = __DIR__ . '/../../fixtures/svg/anfrage-24.5111.02-page-2.svg';
 
+    /** A page that places one image of 941 by 189 pixels. */
+    private const DRAWING_WITH_AN_IMAGE_FIXTURE = __DIR__ . '/../../fixtures/svg/gr-24.1391.01-page-9.svg';
+
     /** A page with a side label that runs from the bottom up. */
     private const WORD_BOX_FIXTURE = __DIR__ . '/../../fixtures/word-boxes/w9-page-1';
 
@@ -134,6 +137,16 @@ final class RecordedPdfTextExtractorTest extends TestCase
 
         self::assertTrue($scan->isComplete());
         self::assertEquals((new SvgDrawingReader())->read((string) file_get_contents(self::DRAWING_FIXTURE), 1), $scan->regions);
+    }
+
+    public function testFindsThePlacedImagesOfTheRecordedDrawings(): void
+    {
+        $this->store->writeFile($this->store->svgPath(self::ID, 2), (string) file_get_contents(self::DRAWING_WITH_AN_IMAGE_FIXTURE));
+
+        $scan = $this->extractor()->extractVectorRegions('ignored', 2, TimeBudget::startingNow(5));
+
+        self::assertCount(1, $scan->placedImages);
+        self::assertSame([1, 941, 189], [$scan->placedImages[0]->pageIndex, $scan->placedImages[0]->widthPixels, $scan->placedImages[0]->heightPixels]);
     }
 
     private function recordLayoutOfW9(): void

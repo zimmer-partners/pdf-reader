@@ -11,6 +11,7 @@ use PdfReader\Layout\PageNumberingScheme;
 use PdfReader\Layout\PageSize;
 use PdfReader\Layout\PdfImage;
 use PdfReader\Layout\PdfLayout;
+use PdfReader\Layout\PlacedImage;
 use PdfReader\Layout\Region;
 use PdfReader\Layout\RotatedWord;
 use PdfReader\Layout\TextFrames;
@@ -57,12 +58,14 @@ final readonly class StructureDraft
      * @param ?list<VectorRegion> $regionsJudgedAsGraphics the regions that the first asking stage judged as graphics by their
      *                                                     text (GraphicRegionFilter::judgeRegionsUnlessAlreadyJudged()); null
      *                                                     as long as no stage has asked, an empty list when it found none
+     * @param list<PlacedImage>  $placedImages the images as the drawings of the pages place them, in positions of the
+     *                                         sheet (PdfLayout::$placedImages)
      *
      * @internal the parameters and the properties $pageNumberingScheme, $textFrames and $columnRegions expose an @internal
      *           type, and $linesOfTextCellTables, $linesOfExplainingLists and $linesOfFootnotes serve one stage, and $removedTexts
      *           and $rotatedWords expose an @internal type, $emptiedPageIndexes serves the stages named above,
      *           $acceptedGraphics serves RotatedLabelReader and $regionsJudgedAsGraphics serves the stages that ask
-     *           GraphicRegionFilter: they are not covered by semantic versioning
+     *           GraphicRegionFilter, and $placedImages exposes an @internal type: they are not covered by semantic versioning
      */
     public function __construct(
         public array $items,
@@ -84,6 +87,7 @@ final readonly class StructureDraft
         public array $rotatedWords = [],
         public array $acceptedGraphics = [],
         public ?array $regionsJudgedAsGraphics = null,
+        public array $placedImages = [],
     ) {}
 
     public static function fromLayout(PdfLayout $layout): self
@@ -113,6 +117,7 @@ final readonly class StructureDraft
             removedTexts: $layout->removedTexts,
             emptiedPageIndexes: $layout->emptiedPageIndexes,
             rotatedWords: $layout->rotatedWordsOfUprightPages(),
+            placedImages: $layout->placedImages,
         );
     }
 

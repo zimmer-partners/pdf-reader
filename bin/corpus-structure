@@ -39,7 +39,8 @@ declare(strict_types=1);
  * pdftotext is recorded): their content is taken out of the layout before structuring and the reflowed text of
  * pdftotext is put into the document after it; the words file counts the text that reflow removed in the step 'end'.
  * As in PdfConverter, the vector regions of the recorded drawings are added after the scan pages are taken out, and only
- * when the layout left holds enough text; otherwise the drawings are not read.
+ * when the layout left holds enough text; otherwise the drawings are not read. A state that knows the places of the images
+ * gets them from the same drawings.
  *
  * The word boxes of the pages with rotated text are the recorded ones (`words-<page>.xhtml`, see `fetch`), for a state
  * whose layout reader asks for them; a page without a recording is read without them and named in a message, and so is a
@@ -68,6 +69,7 @@ use PdfReader\Corpus\ColumnJsonFormatter;
 use PdfReader\Corpus\CorpusStore;
 use PdfReader\Corpus\FramesJsonFormatter;
 use PdfReader\Corpus\PagesJsonFormatter;
+use PdfReader\Corpus\RecordedDrawings;
 use PdfReader\Corpus\RecordedWordBoxes;
 use PdfReader\Corpus\StateWords;
 use PdfReader\Corpus\TableJsonFormatter;
@@ -122,6 +124,7 @@ spl_autoload_register(static function (string $class) use ($libraryRoot): void {
 
 require __DIR__ . '/../src/Corpus/CorpusStore.php';
 require __DIR__ . '/../src/Corpus/RecordedWordBoxes.php';
+require __DIR__ . '/../src/Corpus/RecordedDrawings.php';
 require __DIR__ . '/../src/Corpus/BlockLineFormatter.php';
 require __DIR__ . '/../src/Corpus/TableJsonFormatter.php';
 require __DIR__ . '/../src/Corpus/ColumnJsonFormatter.php';
@@ -301,9 +304,9 @@ function readRecordedRules(CorpusStore $store, string $id, array $pageIndexes): 
 }
 
 /**
- * The layout with the vector regions of the recorded drawings of its pages, unless it holds too little text to have any
- * worth a hint: then, as in PdfConverter, the drawings are not read at all. As in PdfConverter, a drawing that cannot be
- * read costs only the graphic hints (reported), never the layout.
+ * The layout with the vector regions and placed images of the recorded drawings of its pages, unless it holds too
+ * little text to have any worth a hint: then, as in PdfConverter, the drawings are not read at all. As in PdfConverter, a
+ * drawing that cannot be read costs only the graphic hints (reported), never the layout.
  */
 function withVectorRegions(CorpusStore $store, string $id, object $layout): object
 {
@@ -311,19 +314,13 @@ function withVectorRegions(CorpusStore $store, string $id, object $layout): obje
         return $layout;
     }
 
-    $regions = [];
-
     try {
-        foreach ($store->svgPages($id) as $page => $file) {
-            array_push($regions, ...(new SvgDrawingReader())->read((string) file_get_contents($file), $page - 1));
-        }
+        return (new RecordedDrawings($store, $id))->addTo($layout);
     } catch (\Throwable $error) {
         fwrite(STDOUT, $id . ': the vector graphics could not be detected, no graphic hints: ' . errorText($error) . "\n");
 
         return $layout;
     }
-
-    return $layout->withVectorRegions($regions);
 }
 
 /**
