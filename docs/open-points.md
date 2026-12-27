@@ -278,7 +278,6 @@ Corpus tool (care of the corpus tool):
   - Measured on the old snapshots: with the same `src/` only 195 of 371 pairs are equal, with the same worker and an unchanged recording as well 50 of 50 (2920 documents). So the old snapshots cannot be used: they do not say which worker made them.
   - Guards: a test that fails when the worker loads a file the key does not cover; every run makes a few documents anew and stops at a difference; the comparisons before a release run without it.
   - With it a command that removes old snapshots and first shows which: 1254 on 2026-12-26, 7.7 GB (about 30 MB per state over the four stores).
-- `9Gc`, after release 4.6.0, before `9F` (decided by the owner on 2026-12-26): `composer check` runs its parts at the same time (measured once: 23 s, all green; the parts add up to about 40 s).
 - The frame and column measures of the corpus worker read without word boxes and turns (`readFragments()`), so they describe the sheet, not the turned page; `.frames.json` and `.columns.json` of a turned page mix two pages (no reference holds a sideways page). (source: `2026-12-23-part-9bb-sideways-pages.md`)
 - The corpus worker answers missing drawn rules with a string where `PdfConverter` answers a `RulesShortfall`; an answer that is no array to the second call leaves refined regions without rules (as before `9Bb`). (source: `2026-12-23-part-9bb-sideways-pages.md`)
 - `bin/corpus diff` does not count a change of list levels only, of header flags or of the column of a label. (source: part 4 and step 5c-5 in `docs/history.md`)
