@@ -69,8 +69,8 @@ use PdfReader\Exception\TextExtractionFailedException;
  * wherever the page places that group: the soft shadows of a slide are drawn like this. It is cut to the clip paths of its
  * groups there and of the page. It changes nothing about the graphics, for which a clipped group stays one image. Not given
  * are the clipped group itself (it has no size in pixels), an image in a group with a transform or under a transform that is
- * no matrix, an image of a group that is drawn through a filter or placed through one, a soft mask, which is only used
- * inside a <mask>, and the images of a group that only another group of the <defs> places.
+ * no matrix, an image of a group whose <use> carries a filter (its own or the one that places the group), a soft mask, which
+ * is only used inside a <mask>, and the images of a group that only another group of the <defs> places.
  *
  * SVG units are points; the regions are given in pdftohtml pixels (zoom 1.5) like the lines of the layout, with the
  * height of the page, so that PdfLayout can check that both share one scale.
@@ -224,6 +224,8 @@ final class SvgDrawingReader
             $openDefinitionGroups = [];
             /** @var array<string, list<array{placedId: string, matrix: array{float, float, float, float, float, float}, clips: list<DrawingBox>}>> $usesInGroups what every group of the <defs> draws with <use>, by the id of the group */
             $usesInGroups = [];
+            /** @var array<string, list<array{box: DrawingBox, sizeInPixels: array{int, int}}>> $imagesInGroups the images among these uses, for every group the page has placed */
+            $imagesInGroups = [];
             $placedGroupedImageCount = 0;
             $insideDefs = false;
             $moved = $reader->read();
@@ -291,25 +293,24 @@ final class SvgDrawingReader
                             }
                             break;
                         case 'use':
-                            $box = $this->visibleBoxOfPlacedArea($reader, $paintedAreas, $openGroups)?->clippedTo($pageWidth, $pageHeight);
+                            $placedId = $this->placedIdOf($reader);
+                            $box = $this->visibleBoxOfPlacedArea($reader, $paintedAreas[$placedId] ?? null, $openGroups)?->clippedTo($pageWidth, $pageHeight);
                             if ($box !== null) {
                                 $boxes[] = $box;
-                                $imageSize = $imageSizes[$this->placedIdOf($reader)] ?? null;
+                                $imageSize = $imageSizes[$placedId] ?? null;
                                 if ($imageSize !== null) {
                                     $placedImages[] = $this->placedImageOf($box, $imageSize, $pageIndex, $pageWidth, $pageHeight);
                                 }
                             }
-                            foreach ($usesInGroups[$this->placedIdOf($reader)] ?? [] as $use) {
-                                $imageSize = $imageSizes[$use['placedId']] ?? null;
-                                if ($imageSize === null) {
-                                    continue;
-                                }
-                                if (++$placedGroupedImageCount > $this->maxDrawnPathsPerPage) {
-                                    throw new TextExtractionFailedException('The SVG of the page places groups with more than ' . $this->maxDrawnPathsPerPage . ' images');
-                                }
-                                $box = $this->visibleBoxOfGroupedImage($reader, $paintedAreas[$use['placedId']], $use, $openGroups)?->clippedTo($pageWidth, $pageHeight);
+                            if (isset($usesInGroups[$placedId])) {
+                                // Once per group: every later place walks its images only, not the glyphs of its text.
+                                $imagesInGroups[$placedId] = $this->imagesAmong($usesInGroups[$placedId], $paintedAreas, $imageSizes);
+                                unset($usesInGroups[$placedId]);
+                            }
+                            foreach ($this->visibleImagesOfPlacedGroup($reader, $imagesInGroups[$placedId] ?? [], $openGroups, $placedGroupedImageCount) as $image) {
+                                $box = $image['box']->clippedTo($pageWidth, $pageHeight);
                                 if ($box !== null) {
-                                    $placedImages[] = $this->placedImageOf($box, $imageSize, $pageIndex, $pageWidth, $pageHeight);
+                                    $placedImages[] = $this->placedImageOf($box, $image['sizeInPixels'], $pageIndex, $pageWidth, $pageHeight);
                                 }
                             }
                             break;
@@ -370,13 +371,13 @@ final class SvgDrawingReader
      * The content is not read: a clipped group may hold the vector shapes of a plan, drawn with transparency, and is as
      * little a part of the text as an image.
      *
-     * @param array<string, DrawingBox>                         $paintedAreas
+     * @param ?DrawingBox                                       $area       the painted area with the id that is placed
      * @param list<array{transformed: bool, clip: ?DrawingBox}> $openGroups
      */
-    private function visibleBoxOfPlacedArea(\XMLReader $reader, array $paintedAreas, array $openGroups): ?DrawingBox
+    private function visibleBoxOfPlacedArea(\XMLReader $reader, ?DrawingBox $area, array $openGroups): ?DrawingBox
     {
-        $area = $paintedAreas[$this->placedIdOf($reader)] ?? null;
-        $matrix = $this->matrixOf($reader->getAttribute('transform'));
+        // Most uses place a glyph; their transform is not even parsed.
+        $matrix = $area === null ? null : $this->matrixOf($reader->getAttribute('transform'));
 
         if ($area === null || $matrix === null || $area->width() <= 0.0 || $area->height() <= 0.0) {
             return null;
@@ -441,29 +442,81 @@ final class SvgDrawingReader
     }
 
     /**
-     * The visible part of an image of a group that the page places with this <use>: the image through its own matrix, cut
-     * to the clip paths of the group, then through the matrix that places the group, cut to the clip paths of the page.
-     * Null when nothing is left, and when the group is placed through a filter, under a transform that is no matrix or in a
-     * group with a transform.
+     * The images among the uses of a group, each through its own matrix and cut to the clip paths of the group. An image
+     * that is defined after the first place of its group is not among them.
      *
-     * @param array{placedId: string, matrix: array{float, float, float, float, float, float}, clips: list<DrawingBox>} $useInGroup
-     * @param list<array{transformed: bool, clip: ?DrawingBox}>                                                        $openGroups
+     * @param list<array{placedId: string, matrix: array{float, float, float, float, float, float}, clips: list<DrawingBox>}> $usesOfTheGroup
+     * @param array<string, DrawingBox>                                                                                       $paintedAreas
+     * @param array<string, array{int, int}>                                                                                  $imageSizes
+     *
+     * @return list<array{box: DrawingBox, sizeInPixels: array{int, int}}> the boxes in the units of the group
      */
-    private function visibleBoxOfGroupedImage(\XMLReader $reader, DrawingBox $image, array $useInGroup, array $openGroups): ?DrawingBox
+    private function imagesAmong(array $usesOfTheGroup, array $paintedAreas, array $imageSizes): array
     {
+        $images = [];
+
+        foreach ($usesOfTheGroup as $use) {
+            $sizeInPixels = $imageSizes[$use['placedId']] ?? null;
+
+            if ($sizeInPixels === null) {
+                continue;
+            }
+
+            $box = $this->transformed($paintedAreas[$use['placedId']], $use['matrix']);
+
+            foreach ($use['clips'] as $clip) {
+                $box = $box?->intersectedWith($clip);
+            }
+
+            if ($box !== null) {
+                $images[] = ['box' => $box, 'sizeInPixels' => $sizeInPixels];
+            }
+        }
+
+        return $images;
+    }
+
+    /**
+     * The images of a group where the page places it with this <use>, cut to the clip paths of the page. Empty when the
+     * <use> carries a filter, has a transform that is no matrix or stands in a group with a transform. Raises the count of
+     * the images placed through groups.
+     *
+     * @param list<array{box: DrawingBox, sizeInPixels: array{int, int}}> $imagesOfTheGroup
+     * @param list<array{transformed: bool, clip: ?DrawingBox}>           $openGroups
+     *
+     * @return list<array{box: DrawingBox, sizeInPixels: array{int, int}}> the boxes on the page, in points
+     *
+     * @throws TextExtractionFailedException when the count passes the limit
+     */
+    private function visibleImagesOfPlacedGroup(\XMLReader $reader, array $imagesOfTheGroup, array $openGroups, int &$placedImageCount): array
+    {
+        if ($imagesOfTheGroup === []) {
+            return [];
+        }
+
         $placingMatrix = $this->matrixOf($reader->getAttribute('transform'));
 
         if ($placingMatrix === null || $reader->getAttribute('filter') !== null) {
-            return null;
+            return [];
         }
 
-        $box = $this->transformed($image, $useInGroup['matrix']);
+        $placedImageCount += count($imagesOfTheGroup);
 
-        foreach ($useInGroup['clips'] as $clip) {
-            $box = $box?->intersectedWith($clip);
+        if ($placedImageCount > $this->maxDrawnPathsPerPage) {
+            throw new TextExtractionFailedException('The SVG of the page places groups with more than ' . $this->maxDrawnPathsPerPage . ' images');
         }
 
-        return $box === null ? null : $this->visibleThrough($this->transformed($box, $placingMatrix), $openGroups);
+        $visibleImages = [];
+
+        foreach ($imagesOfTheGroup as $image) {
+            $box = $this->visibleThrough($this->transformed($image['box'], $placingMatrix), $openGroups);
+
+            if ($box !== null) {
+                $visibleImages[] = ['box' => $box, 'sizeInPixels' => $image['sizeInPixels']];
+            }
+        }
+
+        return $visibleImages;
     }
 
     /**

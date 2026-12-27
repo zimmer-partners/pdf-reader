@@ -1511,6 +1511,26 @@ final class SvgDrawingReaderTest extends TestCase
         self::assertSame([], $drawing->placedImages, 'a group placed inside another group of the definitions is not followed');
     }
 
+    public function testAGroupIsSearchedForImagesOnlyAtItsFirstPlace(): void
+    {
+        // Else a group of very many glyphs that is placed very often would be walked every time.
+        $group = '<g id="source-9"><use xlink:href="#source-8"/><use xlink:href="#source-7"/></g>';
+        $place = '<use xlink:href="#source-9"/>';
+
+        $drawing = $this->readGroupedImage($group, $place . '<defs>' . $this->imageDefinition('source-8', 30, 30) . '</defs>' . $place);
+
+        self::assertSame([[100, 50], [100, 50]], $this->pixelSizes($drawing->placedImages), 'an image defined after the first place stays out');
+    }
+
+    public function testPlacesOfAGroupThatGiveNoImagesDoNotCountForTheLimit(): void
+    {
+        $body = str_repeat('<use xlink:href="#source-9" filter="url(#filter-0)"/><use xlink:href="#source-9" transform="rotate(10)"/>', 5);
+
+        $drawing = $this->readGroupedImage('<g id="source-9"><use xlink:href="#source-7"/></g>', $body, new SvgDrawingReader(maxDrawnPathsPerPage: 4));
+
+        self::assertSame([], $drawing->placedImages);
+    }
+
     public function testImagesPlacedDirectlyDoNotCountForTheLimit(): void
     {
         $body = str_repeat($this->imageUse('source-7', 10.0, 20.0, 1.0), 5) . '<use xlink:href="#source-9"/>';
