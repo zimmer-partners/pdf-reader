@@ -110,7 +110,7 @@ document	page	group	kind	pictures	box (left top right bottom, pt)	note
 25.0711.01	31	PAGE		1		slide whose whole content below the title is one diagram set as a picture
 25.0711.01	31	g1	chart	1	46 169 914 503	tree diagram '3 Betriebsmodi' with three boxes and explaining text, all of it pixels (2 pieces, one cut out of the other); the page text holds none of it
 25.0711.01	32	PAGE		1		slide with text on the left and one section drawing on the right
-25.0711.01	32	g1	map	1	442 155 944 508	architectural section drawing 'Schnitt A-A' of the simulator room with labels; unsure: plan (map) or technical drawing (chart), one picture either way
+25.0711.01	32	g1	chart	1	442 155 944 508	architectural section drawing 'Schnitt A-A' of the simulator room with labels; a technical drawing, no plan (second reader)
 25.0711.01	36	PAGE		1		closing slide with contact details and one photograph
 25.0711.01	36	g1	photo	1	510 123 960 461	photograph of a workshop (people around a table in an attic room with notes on the walls); a red contact panel drawn with vectors overlaps its left edge
 25.1220.01	4	PAGE		1		one table as a pixel image
@@ -226,15 +226,15 @@ document	page	group	kind	pictures	box (left top right bottom, pt)	note
 26.0508.01	7	g2	signature	0	62 665 170 708	handwritten signature above the name of the president (left)
 26.0541.01	4	PAGE		1		one diagram with caption below
 26.0541.01	4	g1	chart	1	62 367 537 581	diagram 'Abbildung 1' roles of three hospital sites: framed boxes with text, set as one pixel image; unsure: mostly text in boxes, could be called text-picture
-26.0541.01	5	PAGE		1		one figure (two map panels compared under one caption)
-26.0541.01	5	g1	map	1	62 210 534 427	'Abbildung 2' one pixel image with two schematic city maps side by side (plan left, plan right), each with its own title bar, labels, arrows and a text box; one caption for both; unsure: could be counted as 2 map panels
+26.0541.01	5	PAGE		2		one figure (two map panels compared under one caption)
+26.0541.01	5	g1	map	2	62 210 534 427	'Abbildung 2' one pixel image with two schematic city maps side by side (plan left, plan right), each with its own title bar, labels, arrows and a text box; one caption for both; counted as 2 map panels by the second reader
 26.0541.01	6	PAGE		1		one chart with caption below
 26.0541.01	6	g1	chart	1	62 377 537 577	bar chart 'Abbildung 3' long-term borrowed capital, two series, with title and legend
 26.0541.01	9	PAGE		0		two signatures at the end of a letter
 26.0541.01	9	g1	signature	0	289 167 416 222	handwritten signature above printed name
 26.0541.01	9	g2	signature	0	62 179 169 223	handwritten signature above printed name
-26.0541.02	4	PAGE		1		one comparison figure of two panels
-26.0541.02	4	g1	chart	1	62 239 538 457	one image with two slide-like panels side by side ('Arealplanung Campus USB' with NBK3 / with Claraspital): labelled boxes and arrows over a city map; counted as one comparison figure; unsure: a reader could count the two panels as 2, and screenshot (of slides) would also fit
+26.0541.02	4	PAGE		2		one comparison figure of two panels
+26.0541.02	4	g1	map	2	62 239 538 457	one image with two slide-like panels side by side ('Arealplanung Campus USB' with NBK3 / with Claraspital): labelled boxes and arrows over a city map; one comparison figure of two panels, counted as 2 pictures by the second reader
 26.0541.02	5	PAGE		1		one bar chart
 26.0541.02	5	g1	chart	1	62 71 538 281	bar chart 'verzinsliches Fremdkapital' set as a pixel image, no caption
 26.0555.01	4	PAGE		1		one captioned plan
@@ -473,7 +473,7 @@ document	page	group	kind	pictures	box (left top right bottom, pt)	note
 26.5365.02	8	PAGE		4		four photographs in two pairs, each pair with one caption (two numbered figures for the document), and two signatures
 26.5365.02	8	g1	photo	1	62 135 257 270	photograph of a paved square before a building, left one of two photographs under one caption 'Abb. 4' (before and after)
 26.5365.02	8	g2	photo	1	273 134 453 270	photograph of the same square with trees, right one of two photographs under one caption 'Abb. 4'
-26.5365.02	8	g3	photo	2	62 291 490 420	two photographs of a square that touch (2 pieces = 2 pictures), under one caption 'Abb. 5' (before and after)
+26.5365.02	8	g3	photo	2	62 291 490 420	two photographs of a square side by side, parted by a white strip of about 3 pt (2 pieces = 2 pictures), under one caption 'Abb. 5' (before and after)
 26.5365.02	8	g4	signature	0	62 491 179 538	handwritten signature above a printed name
 26.5365.02	8	g5	signature	0	296 497 494 539	handwritten signature above a printed name
 26.5366.02	4	PAGE		0		two signatures at the end of a letter

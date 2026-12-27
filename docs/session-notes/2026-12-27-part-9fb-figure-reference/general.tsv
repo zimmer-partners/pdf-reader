@@ -126,8 +126,8 @@ rsm-ifrs-sme-ar	2	g1	background	0	22 0 595 817	full page image of a white page w
 slides-cs231n	1	PAGE		0		title slide: only the seal as an emblem and the footer shadow; nothing marked by the tool
 slides-cs231n	1	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the dark red footer band of the slide (the band itself is a vector area, its text is text); on every slide
 slides-cs231n	1	u2	logo	0		7.1 x 6.5 in: university seal, shown large, pale and cut off at the top left corner of the title slide, the title text runs over it; title page emblem
-slides-cs231n	2	PAGE		12		slide with a title and a collage of 12 touching photographs, credit lines below
-slides-cs231n	2	g1	photo	12	14 51 704 451	collage of 12 photographs in three rows of four that touch (photographers, a camera advertisement, a drone, a phone selfie; a phone filming, a couple with a selfie stick, a Mars rover, a camera on a tripod; surveillance cameras, a diver, dash cams, smart glasses); 12 pixel pieces, 12 separate pictures; the collage as a whole illustrates one point
+slides-cs231n	2	PAGE		12		slide with a title and a collage of 12 photographs parted by hairline gutters of about 3 pt, credit lines below
+slides-cs231n	2	g1	photo	12	14 51 704 451	collage of 12 photographs in three rows of four, parted by hairline gutters of about 3 pt (photographers, a camera advertisement, a drone, a phone selfie; a phone filming, a couple with a selfie stick, a Mars rover, a camera on a tripod; surveillance cameras, a diver, dash cams, smart glasses); 12 pixel pieces, 12 separate pictures; the collage as a whole illustrates one point
 slides-cs231n	2	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
 slides-cs231n	3	PAGE		0		one vector diagram (a circle of related fields around 'Computer Vision'); all pixel images are only drop shadows of its shapes, a reader sees 1 diagram; nothing marked by the tool
 slides-cs231n	3	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
@@ -206,8 +206,8 @@ slides-cs231n	14	u12	decoration	0		0.5 x 0.6 in: soft drop shadow of one of the 
 slides-cs231n	14	u13	decoration	0		0.5 x 0.7 in: soft drop shadow of a line of the vector stick figure 'Pictorial Structure'
 slides-cs231n	14	u14	decoration	0		1.2 x 1.8 in: soft drop shadow of the torso cylinder of the vector figure 'Generalized Cylinder'
 slides-cs231n	14	u15	decoration	0		0.8 x 1.2 in: soft drop shadow of the head cylinder of the vector figure 'Generalized Cylinder'
-slides-cs231n	15	PAGE		1		one picture with two panels (photograph and edge image), a short credit line on the slide
-slides-cs231n	15	g1	photo	1	58 121 666 368	one pixel image on a grey ground holding two panels side by side: a photograph of coins and its edge image; unsure: could be counted as 2
+slides-cs231n	15	PAGE		2		one picture with two panels (photograph and edge image), a short credit line on the slide
+slides-cs231n	15	g1	photo	2	58 121 666 368	one pixel image on a grey ground holding two panels side by side: a photograph of coins and its edge image; counted as 2 by the second reader
 slides-cs231n	15	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
 slides-cs231n	16	PAGE		6		3 photographs and 3 segmentation pictures in one touching grid under a slide title
 slides-cs231n	16	g1	photo	6	11 87 706 490	grid of 6 pixel pieces that touch: three photographs in the top row (monk, square with umbrellas, tower) and under each its segmented version (flat colour regions); 6 separate pictures, could be read as 3 pairs
@@ -271,7 +271,7 @@ slides-cs231n	25	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer 
 slides-cs231n	26	PAGE		0		text slide; nothing marked, only the footer shadow
 slides-cs231n	26	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
 slides-cs231n	27	PAGE		4		four photographs in two rows, credit lines under each
-slides-cs231n	27	g1	photo	2	18 24 685 246	two photographs side by side that touch (a soldier with an eye scanner; a phone photographing food with labels on its screen), two pixel pieces
+slides-cs231n	27	g1	photo	2	18 24 685 246	two photographs side by side with a white gap of about 3 pt (a soldier with an eye scanner; a phone photographing food with labels on its screen), two pixel pieces
 slides-cs231n	27	g2	photo	1	18 267 302 479	photograph of a tablet held up in front of a painting
 slides-cs231n	27	g3	photo	1	324 264 685 478	photograph of a tablet showing a room model
 slides-cs231n	27	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
@@ -303,10 +303,10 @@ slides-cs231n	34	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer 
 slides-cs231n	35	PAGE		4		four separate pictures in two rows, no slide title
 slides-cs231n	35	g1	chart	1	16 9 347 257	illustration of a scene in flat colours (black laptop, blue glass, yellow desk) with text labels 'Wall', 'Laptop', 'Glass', 'Desk', 'Wire' over it
 slides-cs231n	35	g2	photo	1	393 18 696 244	rendering of a 3D model of a building
-slides-cs231n	35	g3	photo	2	12 283 704 491	two pixel pieces that touch: a photograph of a waving hand with yellow arrows and the label 'Waving', and a picture of red human figures in a dark room in seven views (one piece)
+slides-cs231n	35	g3	photo	2	12 283 704 491	two pixel pieces side by side with a white gap of about 5 pt: a photograph of a waving hand with yellow arrows and the label 'Waving', and a picture of red human figures in a dark room in seven views (one piece)
 slides-cs231n	35	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
-slides-cs231n	36	PAGE		1		slide that is one big figure (10.0 x 6.2 in) with a citation line, no title
-slides-cs231n	36	g1	chart	1	0 17 720 464	figure from a paper in two pixel pieces that touch and overlap: left a photograph of two children with coloured boxes and word labels linked by lines, right the scene graph of it (words in coloured nodes with arrows); one figure, nearly full slide, a citation line under it; unsure: could be counted as 2 (annotated photograph and graph)
+slides-cs231n	36	PAGE		2		slide that is one big figure (10.0 x 6.2 in) with a citation line, no title
+slides-cs231n	36	g1	chart	2	0 17 720 464	figure from a paper in two pixel pieces that touch and overlap: left a photograph of two children with coloured boxes and word labels linked by lines, right the scene graph of it (words in coloured nodes with arrows); one figure, nearly full slide, a citation line under it; counted as 2 by the second reader (annotated photograph and graph)
 slides-cs231n	36	u1	decoration	0		10.1 x 0.6 in: soft drop shadow of the footer band
 slides-cs231n	37	PAGE		1		one photograph with text beside it
 slides-cs231n	37	g1	photo	1	42 176 354 336	photograph of people playing on grass, beside a paragraph of text
