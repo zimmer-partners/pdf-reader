@@ -44,13 +44,7 @@
         "check:style": "php-cs-fixer fix --dry-run --diff",
         "check:analyse": "phpstan analyse --memory-limit=512M",
         "check:file-sizes": "@php tools/check-file-sizes.php",
-        "check": [
-            "@check:style",
-            "@check:analyse",
-            "@test",
-            "@test:integration",
-            "@check:file-sizes"
-        ],
+        "check": "@php tools/run-checks.php",
         "corpus": "@php bin/corpus",
         "fix:style": "php-cs-fixer fix"
     }
