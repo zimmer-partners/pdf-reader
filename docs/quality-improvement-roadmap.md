@@ -18,7 +18,7 @@ Arbeitseinheiten ab Teil 9 heissen `<Teil><Schritt><Unterschritt>.<weitere Zergl
 | 6 | Schema 2.0 | – | 5 | 4.0.0 | fertig |
 | 7 | Kleine und dünn besetzte Tabellen | – | 6 | 4.4.1 | fertig |
 | 8 | Allgemeiner Korpus und Verlustprüfung | F1, 3 | – | 4.5.0 | fertig |
-| 9 | Nichts geht verloren | 1, 2 | 8 | 4.6.0 | veröffentlicht bis `9E`, dazu `9Ga` (Korpuswerkzeug parallel) und `9Gc` (`composer check` parallel, noch ohne Release); als Nächstes `9F` in zwei Unterschritten `9Fa` und `9Fb`, beide vor Teil 21 (entschieden 2026-12-27); `9Gb` ist zurückgestellt (2026-12-27) |
+| 9 | Nichts geht verloren | 1, 2 | 8 | 4.6.0 | veröffentlicht bis `9E`, dazu `9Ga` (Korpuswerkzeug parallel) und `9Gc` (`composer check` parallel, noch ohne Release); `9F` in zwei Unterschritten vor Teil 21 (entschieden 2026-12-27): `9Fa` gebaut (2026-12-27, noch ohne Release), als Nächstes `9Fb`; `9Gb` ist zurückgestellt (2026-12-27) |
 | 21 | Gezeichnete Tabellen und ihre Kopfzeilen | 22 | 9 | – | offen |
 | 10 | Zeichen | 5 | 8 | – | offen |
 | 11 | Messwerte pro Seite, Abschnitt und Dokument | F2, 14 | 8 | – | offen |
@@ -32,7 +32,7 @@ Arbeitseinheiten ab Teil 9 heissen `<Teil><Schritt><Unterschritt>.<weitere Zergl
 | 19 | Hervorhebungen und Programmcode | 21, 15 | 15 | – | offen |
 | 20 | Seitenarten, Folien, Sprachen | 18 | 11, 12 | – | offen |
 
-Die Nummer eines Teils sagt nichts über die Reihenfolge; die gibt die Spalte «Setzt voraus». Schritt `9F` (breite Abbildungen bekommen ihren Hinweis) kommt direkt nach dem Release 4.6.0 und vor Teil 21 (entschieden 2026-12-26): Er schliesst Teil 9 ab, ist vermessen und hängt nicht von Teil 21 ab; zeigt die Messung zu seinem Beginn, dass er grösser ist als ein Schritt, entscheidet der Eigentümer, ob er hinter Teil 21 rückt. Die Messung vom 2026-12-27 zeigte das; der Eigentümer entschied am selben Tag, ihn ganz vor Teil 21 zu bauen, in den Unterschritten `9Fa` (der Platz der Bilder, die zwei breiten Diagramme) und `9Fb` (jede Abbildung nach dem, was die Seitenzeichnung zeigt). Teil 21 steht in der Tabelle unter Teil 9, weil er direkt nach ihm an der Reihe ist, vor Teil 10; seine Nummer behält er, damit kein bestehender Verweis auf die Teile 10 bis 20 falsch wird (entschieden 2026-12-23): Er braucht die getönten Flächen der Seitenzeichnung, und die Tabellen der Rechtstexte haben Vorrang. Von Schritt `9Cb` bekommt er den Begriff der Hintergrundform und ihre Rechtecke an der Region (`VectorRegion::$backgroundBoxes`); gelinierte Tabellen mit getönten Zellen werden seither als Tabellen gelesen. Weisse und sehr helle Tönungen liest die Seitenzeichnung weiterhin nicht, die muss Teil 21 selbst lesen.
+Die Nummer eines Teils sagt nichts über die Reihenfolge; die gibt die Spalte «Setzt voraus». Schritt `9F` (breite Abbildungen bekommen ihren Hinweis) kommt direkt nach dem Release 4.6.0 und vor Teil 21 (entschieden 2026-12-26): Er schliesst Teil 9 ab, ist vermessen und hängt nicht von Teil 21 ab; zeigt die Messung zu seinem Beginn, dass er grösser ist als ein Schritt, entscheidet der Eigentümer, ob er hinter Teil 21 rückt. Die Messung vom 2026-12-27 zeigte das; der Eigentümer entschied am selben Tag, ihn ganz vor Teil 21 zu bauen, in den Unterschritten `9Fa` (der Platz der Bilder, die zwei breiten Diagramme) und `9Fb` (jede Abbildung nach dem, was die Seitenzeichnung zeigt). `9Fa` ist seit dem 2026-12-27 gebaut, das Release folgt nach `9Fb`. Teil 21 steht in der Tabelle unter Teil 9, weil er direkt nach ihm an der Reihe ist, vor Teil 10; seine Nummer behält er, damit kein bestehender Verweis auf die Teile 10 bis 20 falsch wird (entschieden 2026-12-23): Er braucht die getönten Flächen der Seitenzeichnung, und die Tabellen der Rechtstexte haben Vorrang. Von Schritt `9Cb` bekommt er den Begriff der Hintergrundform und ihre Rechtecke an der Region (`VectorRegion::$backgroundBoxes`); gelinierte Tabellen mit getönten Zellen werden seither als Tabellen gelesen. Weisse und sehr helle Tönungen liest die Seitenzeichnung weiterhin nicht, die muss Teil 21 selbst lesen.
 
 ## Verworfen
 
@@ -84,7 +84,7 @@ F1 bis F3 sind das Fundament (Bericht §6.1), 1 bis 21 die Einzelverbesserungen 
 
 ## Zählung
 
-- Teile: 9 von 21 fertig (1 bis 9; Teil 9 in Release 4.6.0, offen darin `9F`), 12 offen (10 bis 21). Als Nächstes Teil 21.
+- Teile: 9 von 21 fertig (1 bis 9; Teil 9 in Release 4.6.0, offen darin `9Fb`), 12 offen (10 bis 21). Als Nächstes `9Fb`, dann Teil 21.
 - Verbesserungen: 25 (F1 bis F3 und 1 bis 22). Fertig: 4 (F1, 1, 2, 3). Laufend: 4 (F3, 4, 18, 21). Offen: 17, davon ist 17 nicht geplant.
 
 ## Regeln für jeden Teil

@@ -1,6 +1,6 @@
 # pdf-reader: step 9Fa, the place of the images
 
-Date: 2026-12-27. Status: approved by the owner on 2026-12-27. Plan: `docs/superpowers/plans/2026-12-27-part-9fa-place-of-images.md`; a builder check on 2026-12-27 found nothing that changes the plan and three things to say, all taken in ("The way to the stages"). The owner decided on 2026-12-27, after the measure at the start of `9F`, that `9F` is built whole and before part 21, in two sub-steps: `9Fa` (this spec) and `9Fb` (every figure is judged by what the page drawing shows; a spec and a measure of its own). Part: `docs/superpowers/specs/2026-12-22-part-9-nothing-is-lost-design.md`. Where `9F` comes from: `docs/superpowers/specs/2026-12-26-part-9e-limits-of-the-background-rule-design.md`, "Step `9F` is not built here". The points: `9F` of part 9 in `docs/open-points.md`.
+Date: 2026-12-27. Status: approved by the owner on 2026-12-27, built on the same day ("Changed during the build" at the end). Plan: `docs/superpowers/plans/2026-12-27-part-9fa-place-of-images.md`; a builder check on 2026-12-27 found nothing that changes the plan and three things to say, all taken in ("The way to the stages"). The owner decided on 2026-12-27, after the measure at the start of `9F`, that `9F` is built whole and before part 21, in two sub-steps: `9Fa` (this spec) and `9Fb` (every figure is judged by what the page drawing shows; a spec and a measure of its own). Part: `docs/superpowers/specs/2026-12-22-part-9-nothing-is-lost-design.md`. Where `9F` comes from: `docs/superpowers/specs/2026-12-26-part-9e-limits-of-the-background-rule-design.md`, "Step `9F` is not built here". The points: `9F` of part 9 in `docs/open-points.md`.
 
 ## Intent
 
@@ -185,3 +185,15 @@ No upper bound on the ratio of an image that stands alone: the corpora hold none
 - Images inside a group that the page places as a whole are not looked for in `9Fa`.
 - The open point on `StructureDraft` is taken in as a task of its own.
 - No release between `9Fa` and `9Fb`.
+
+## Changed during the build
+
+- `StructureDraft` has ten copying methods, not eleven.
+- The worker and the two tools do not each ask for the newer methods: `RecordedDrawings` does it once for all three. It asks only the layout for `withPlacedImages()`. No git state has that method without `readDrawing()`, so a second question could not be pinned by a test.
+- In the worker the hand-over of the regions and the placed images to the layout now stands inside the catch, because `RecordedDrawings::addTo()` is one step; `PdfConverter` makes it outside any catch. The comment there says so.
+- The placed images of emptied pages are kept; nothing reads them.
+- The placed images are grouped by page once: asked per wide image over the whole document, the rule took 17 s for a made-up scan of 2,000 pages held in strips.
+- "Every bound between them gives the same answer" ("Measured", point 2) rests on one oversized sheet: the 26.6 pt of `26.5331.01` are 6.5 pt on a sheet of ordinary size. The two diagrams have no neighbour at all.
+- "Found" is asked only of the image that is judged. A stencil, an image inside a placed group or one under a transform beside a wide image is not seen, so the wide image counts as standing alone. No page of the corpora.
+- The sentence of "Open points gone through" that no point on `FigureHintInserter` exists was true; the look at the pages made one (the hint stands at the end of its page).
+- The point for the corpus worker of bs-docs is not extended but closed: since its switch to the library that worker hands every newer state to `bin/corpus-structure` of the library.
