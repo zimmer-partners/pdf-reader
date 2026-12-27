@@ -147,20 +147,26 @@ final class FigureFilterTest extends TestCase
 
     public function testAWideImageWithoutAKnownPlaceIsNoFigure(): void
     {
-        // The placed images are too small for a figure of their own, so only the entry of the list could count.
-        $ofAnotherWidth = new PlacedImage(8, 941, 180, 999.0, 93.0, 1050.0, 298.0, 893.0, 1263.0);
-        $ofAnotherHeight = new PlacedImage(8, 940, 181, 999.0, 93.0, 1050.0, 298.0, 893.0, 1263.0);
+        self::assertSame([], $this->countFigures([$this->wideImage()]));
+    }
 
-        self::assertSame([], $this->countFigures([$this->wideImage()]), 'no placed images');
-        self::assertSame([], $this->countFigures([$this->wideImage()], [], [$ofAnotherWidth]), 'one of another width only');
-        self::assertSame([], $this->countFigures([$this->wideImage()], [], [$ofAnotherHeight]), 'one of another height only');
+    public function testAnEntryIsPlacedOnlyByAnImageOfItsSizeInPixels(): void
+    {
+        // The placed images are under an inch, so a count can only come from the entry of the list.
+        $smallPlaceOf = static fn(int $widthPixels, int $heightPixels): PlacedImage => new PlacedImage(0, $widthPixels, $heightPixels, 100.0, 100.0, 150.0, 175.0, 918.0, 1188.0);
+
+        self::assertSame([], $this->countFigures([$this->photograph()], [], [$smallPlaceOf(600, 400)]));
+        self::assertSame([1 => 1], $this->countFigures([$this->photograph()], [], [$smallPlaceOf(601, 400)]), 'another width');
+        self::assertSame([1 => 1], $this->countFigures([$this->photograph()], [], [$smallPlaceOf(600, 401)]), 'another height');
     }
 
     public function testAWideImageThatAnotherImageTouchesIsOneFigureWithIt(): void
     {
         // The wide image ends at 1134. The other image is in the drawing only, not in the list.
-        self::assertSame([9 => 1], $this->countFigures([$this->wideImage()], [], [$this->placeOfTheWideImage(), $this->placeOfTheWideImage(top: 1143.0)]));
-        self::assertSame([9 => 2], $this->countFigures([$this->wideImage()], [], [$this->placeOfTheWideImage(), $this->placeOfTheWideImage(top: 1143.1)]));
+        $otherImageAt = static fn(float $top): PlacedImage => new PlacedImage(8, 300, 200, $top, 200.0, $top + 110.0, 365.0, 893.0, 1263.0);
+
+        self::assertSame([9 => 1], $this->countFigures([$this->wideImage()], [], [$this->placeOfTheWideImage(), $otherImageAt(1143.0)]));
+        self::assertSame([9 => 2], $this->countFigures([$this->wideImage()], [], [$this->placeOfTheWideImage(), $otherImageAt(1143.1)]));
     }
 
     public function testTwoImagesSixPointsApartAreOnePicture(): void
@@ -354,9 +360,12 @@ final class FigureFilterTest extends TestCase
 
     public function testTheSketchesCutOutOfARecordedScanAreFigures(): void
     {
-        $counts = $this->countFigures($this->recordedImages('de-skript-ulm-list.txt'), [], $this->recordedPlaces('de-skript-ulm-page-42.svg', 41));
+        // The list gives the size of the whole scan, which covers the page; only the drawing knows the cut.
+        $images = $this->recordedImages('de-skript-ulm-list.txt');
+        $pages = $this->a4Pages(44);
 
-        self::assertSame(2, $counts[42] ?? 0);
+        self::assertArrayNotHasKey(42, $this->countFigures($images, $pages), 'without the drawing');
+        self::assertSame(2, $this->countFigures($images, $pages, $this->recordedPlaces('de-skript-ulm-page-42.svg', 41))[42] ?? 0);
     }
 
     public function testARecordedBackgroundIsNoFigure(): void
@@ -416,9 +425,9 @@ final class FigureFilterTest extends TestCase
         return new PdfImage(9, 940, 180, 150, 150, 25);
     }
 
-    private function placeOfTheWideImage(float $top = 999.0): PlacedImage
+    private function placeOfTheWideImage(): PlacedImage
     {
-        return new PlacedImage(8, 940, 180, $top, 93.0, $top + 135.0, 798.0, 893.0, 1263.0);
+        return new PlacedImage(8, 940, 180, 999.0, 93.0, 1134.0, 798.0, 893.0, 1263.0);
     }
 
     /**

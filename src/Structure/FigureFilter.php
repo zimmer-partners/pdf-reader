@@ -45,7 +45,7 @@ final class FigureFilter
      */
     public function figureCountsByPage(StructureDraft $draft): array
     {
-        $images = array_values(array_filter($draft->images, static fn(PdfImage $image): bool => !$image->isSoftMask));
+        $images = $this->imagesWithoutSoftMasks($draft->images);
 
         $pagesByObject = [];
         foreach ($images as $image) {
@@ -56,7 +56,7 @@ final class FigureFilter
             return [];
         }
 
-        $pagePictures = PagePictures::of($draft->placedImages, $images);
+        $pagePictures = $this->pagePicturesOf($draft);
         $countsByPage = $this->countFiguresOfTheList($images, $pagesByObject, $draft->pageSizes, $pagePictures);
 
         foreach ($this->countPicturesThatAreFigures($draft, $pagePictures) as $pageIndex => $count) {
@@ -67,6 +67,21 @@ final class FigureFilter
         ksort($countsByPage);
 
         return $countsByPage;
+    }
+
+    private function pagePicturesOf(StructureDraft $draft): PagePictures
+    {
+        return PagePictures::of($draft->placedImages, $this->imagesWithoutSoftMasks($draft->images));
+    }
+
+    /**
+     * @param list<PdfImage> $images
+     *
+     * @return list<PdfImage>
+     */
+    private function imagesWithoutSoftMasks(array $images): array
+    {
+        return array_values(array_filter($images, static fn(PdfImage $image): bool => !$image->isSoftMask));
     }
 
     /**
