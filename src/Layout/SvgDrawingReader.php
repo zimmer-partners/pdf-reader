@@ -124,20 +124,18 @@ final class SvgDrawingReader
      */
     public function readDrawing(string $svg, int $pageIndex): PageDrawing
     {
-        [$pageWidth, $pageHeight, $boxes, , $placedImages] = $this->drawnShapes($svg, $pageIndex);
+        $shapes = $this->drawnShapes($svg, $pageIndex);
 
-        return new PageDrawing($this->findGraphics($boxes, $pageWidth, $pageHeight, $pageIndex), $placedImages);
+        return new PageDrawing($this->findGraphics($shapes, $pageIndex), $shapes->placedImages);
     }
 
     /**
-     * @param list<DrawingBox> $boxes the painted paths and placed images of the page
-     *
      * @return list<VectorRegion> from top to bottom
      */
-    private function findGraphics(array $boxes, float $pageWidth, float $pageHeight, int $pageIndex): array
+    private function findGraphics(DrawnShapes $shapes, int $pageIndex): array
     {
         $graphics = array_filter(
-            $this->groups(...$this->shapesAndConnectors($boxes, $pageWidth, $pageHeight)),
+            $this->groups(...$this->shapesAndConnectors($shapes->boxes, $shapes->pageWidth, $shapes->pageHeight)),
             static fn(DrawingBox $group): bool => $group->pathCount >= ($group->isReadAsAnImage() ? 1 : self::MIN_GRAPHIC_PATHS)
                 && self::isAtLeastAnInchInBothDirections($group),
         );
@@ -150,7 +148,7 @@ final class SvgDrawingReader
             $group->bottom * self::PIXELS_PER_POINT,
             $group->right * self::PIXELS_PER_POINT,
             $group->pathCount,
-            $pageHeight * self::PIXELS_PER_POINT,
+            $shapes->pageHeight * self::PIXELS_PER_POINT,
             $group->isReadAsAnImage(),
             $this->backgroundBoxesOf($group),
             $group->isJoinedByConnector,
@@ -185,16 +183,12 @@ final class SvgDrawingReader
      */
     public function readRuledLines(string $svg): PageRules
     {
-        [$pageWidth, $pageHeight, $boxes, $lines] = $this->drawnShapes($svg, 0, withRuledLines: true);
+        $shapes = $this->drawnShapes($svg, 0, withRuledLines: true);
 
-        return new PageRules($pageHeight * self::PIXELS_PER_POINT, $lines, $this->findGraphics($boxes, $pageWidth, $pageHeight, 0));
+        return new PageRules($shapes->pageHeight * self::PIXELS_PER_POINT, $shapes->ruledLines, $this->findGraphics($shapes, 0));
     }
 
-    /**
-     * @return array{float, float, list<DrawingBox>, list<RuledLine>, list<PlacedImage>} page width and height in points,
-     *         the boxes of the painted paths and placed areas, the ruled lines when asked for, and the placed images
-     */
-    private function drawnShapes(string $svg, int $pageIndex, bool $withRuledLines = false): array
+    private function drawnShapes(string $svg, int $pageIndex, bool $withRuledLines = false): DrawnShapes
     {
         if (trim($svg) === '') {
             throw new TextExtractionFailedException('The SVG of the page is empty');
@@ -320,7 +314,7 @@ final class SvgDrawingReader
                 throw new TextExtractionFailedException('The SVG of the page has no size');
             }
 
-            return [$pageWidth, $pageHeight, $boxes, $lines, $placedImages];
+            return new DrawnShapes($pageWidth, $pageHeight, $boxes, $lines, $placedImages);
         } finally {
             libxml_clear_errors();
             libxml_use_internal_errors($previousErrorMode);
