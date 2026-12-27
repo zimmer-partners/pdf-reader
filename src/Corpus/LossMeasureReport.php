@@ -13,7 +13,6 @@ namespace PdfReader\Corpus;
  */
 final class LossMeasureReport
 {
-    private const string COLUMN_SEPARATOR = '  ';
     private const array HEADER = ['document', 'page', 'case', 'expected', 'measured'];
     private const string WRONG_MARK = ' *';
     private const string NOT_MEASURED = 'not measured';
@@ -36,7 +35,7 @@ final class LossMeasureReport
             ];
         }
 
-        return $this->alignedLines($rows) . $this->summaryOf($scores);
+        return AlignedLines::of($rows) . $this->summaryOf($scores);
     }
 
     private function describeMeasured(LossScore $score): string
@@ -107,32 +106,5 @@ final class LossMeasureReport
     private function rightOf(array $scores): string
     {
         return sprintf('%d/%d', count(array_filter($scores, static fn(LossScore $score): bool => $score->isRight)), count($scores));
-    }
-
-    /**
-     * @param non-empty-list<list<string>> $rows
-     */
-    private function alignedLines(array $rows): string
-    {
-        $last = count($rows[0]) - 1;
-        $widths = [];
-
-        foreach (array_keys($rows[0]) as $column) {
-            $widths[$column] = max(array_map(static fn(array $row): int => strlen($row[$column]), $rows));
-        }
-
-        $text = '';
-
-        foreach ($rows as $row) {
-            $cells = [];
-
-            foreach ($row as $column => $cell) {
-                $cells[] = $column === $last ? $cell : str_pad($cell, $widths[$column]);
-            }
-
-            $text .= implode(self::COLUMN_SEPARATOR, $cells) . "\n";
-        }
-
-        return $text;
     }
 }

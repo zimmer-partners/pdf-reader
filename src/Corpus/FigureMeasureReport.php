@@ -13,7 +13,6 @@ namespace PdfReader\Corpus;
  */
 final class FigureMeasureReport
 {
-    private const string COLUMN_SEPARATOR = '  ';
     private const array HEADER = ['document', 'page', 'case', 'expected', 'measured'];
     private const string NOT_MEASURED = 'not measured';
     private const string ALL = 'all';
@@ -39,7 +38,7 @@ final class FigureMeasureReport
             ];
         }
 
-        return $this->alignedLines($rows) . $this->summaryOf($scores);
+        return AlignedLines::of($rows) . $this->summaryOf($scores);
     }
 
     private function describeMeasured(FigureScore $score): string
@@ -90,32 +89,5 @@ final class FigureMeasureReport
             $count(static fn(FigureScore $score): bool => $isMissed($score) && $score->graphicsHinted > 0),
             $count(static fn(FigureScore $score): bool => $score->reference->figures === 0 && $score->figuresHinted > 0),
         );
-    }
-
-    /**
-     * @param non-empty-list<list<string>> $rows
-     */
-    private function alignedLines(array $rows): string
-    {
-        $last = count($rows[0]) - 1;
-        $widths = [];
-
-        foreach (array_keys($rows[0]) as $column) {
-            $widths[$column] = max(array_map(static fn(array $row): int => strlen($row[$column]), $rows));
-        }
-
-        $text = '';
-
-        foreach ($rows as $row) {
-            $cells = [];
-
-            foreach ($row as $column => $cell) {
-                $cells[] = $column === $last ? $cell : str_pad($cell, $widths[$column]);
-            }
-
-            $text .= implode(self::COLUMN_SEPARATOR, $cells) . "\n";
-        }
-
-        return $text;
     }
 }
