@@ -98,6 +98,14 @@ final class FigureHintInserterTest extends TestCase
         self::assertSame($withoutPlace, $inserter->apply($withoutPlace));
     }
 
+    public function testThreeStripsThatTouchGetOneFigureHint(): void
+    {
+        $strips = array_map(static fn(float $top): PlacedImage => new PlacedImage(0, 600, 100, $top, 100.0, $top + 50.0, 400.0, 918.0, 1188.0), [100.0, 150.0, 200.0]);
+        $draft = new StructureDraft([$this->paragraph('Seite 1', 0)], [], placedImages: $strips);
+
+        self::assertSame(['Seite 1', 'figures on page 1: 1'], $this->describe((new FigureHintInserter(new FigureFilter()))->apply($draft)));
+    }
+
     public function testAListThatGoesOnOnTheNextPageIsNotSplit(): void
     {
         $result = $this->insert([

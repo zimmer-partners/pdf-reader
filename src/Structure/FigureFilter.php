@@ -6,78 +6,112 @@ namespace PdfReader\Structure;
 
 use PdfReader\Layout\PageSize;
 use PdfReader\Layout\PdfImage;
-use PdfReader\Layout\PlacedImage;
-use PdfReader\Layout\SvgDrawingReader;
 
 /**
- * Tells the figures of a PDF from the other images. A figure is printed at least one inch wide and high, is no soft mask
- * (the transparency of another image), its object appears on at most two pages, and it is at most four times as long as
- * it is wide or stands alone on its page. So logos of the letterhead (repeated, flat), signatures (less than an inch
- * high), icons and thin strips do not count.
+ * Tells the figures of a PDF from the other images. Where the drawing of a page places the images, a figure is a picture
+ * as a reader sees it (PagePictures): the images that touch count once together, and a repeated image is none (its object
+ * stands on more than two pages). It is at least an inch wide and high, measured on what can be seen, and does not cover
+ * its sheet. So logos of the letterhead (repeated), signatures (less than an inch high) and icons do not count, the pieces
+ * of a photograph count once, and a figure cut out of a scan counts by its cut.
  *
- * The bound of four to one keeps strips out: one piece of a photograph that the PDF holds cut into pieces, the shadow
- * under a title panel. A diagram may be as wide as they are (24.1391.01, page 9), and no ratio tells them apart, but the
- * drawing of the page does: a piece touches the other pieces, and a soft shadow is not placed there as an image of its
- * size. So a wider image counts when the drawing places it and no other image there touches it. That lets in every wide
- * image that stands alone, also a banner, if it is an inch high and on at most two pages. Without a known place the
- * bound holds.
+ * An image that the drawing does not place, or whose page has no drawing, is judged from the list of images, which knows
+ * no place: it is printed at least an inch wide and high, is no soft mask (the transparency of another image), its object
+ * stands on at most two pages, it does not cover its page and it is at most four times as long as wide. The bound of four
+ * to one holds only there. It keeps strips out, such as one piece of a photograph, and with them a wide diagram; no ratio
+ * tells the two apart, only the place does (24.1391.01, page 9).
  *
- * A scanned PDF with a text layer shows its pages as images; they are no figures. When the page sizes are known, an
- * image that covers at least 90 % of its page in both directions, turned by a quarter or not, is a scanned page (a
- * figure that fills a page with a margin covers less in one direction at least). And when almost every page of a
- * document of three or more pages carries exactly one image of its own that fills at least half of the page, the whole
- * document is a scan (scanned with a margin) and shows no figures at all.
+ * A scanned PDF with a text layer shows its pages as images; they are no figures. An image that covers at least 90 % of
+ * its page in both directions is a scanned page (a figure that fills a page with a margin covers less in one direction at
+ * least), and a page that was emptied as a scan page shows no pictures. And when almost every page of a document of three
+ * or more pages carries exactly one image of its own that fills at least half of the page, the whole document is a scan
+ * (scanned with a margin) and shows no figures at all.
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
 final class FigureFilter
 {
     private const MIN_PRINTED_INCHES = 1.0;
-    /** A longer image is a figure only when it stands alone. */
+    /** Only for an image without a known place. */
     private const MAX_ASPECT_RATIO = 4.0;
-    private const MAX_PAGES_PER_OBJECT = 2;
+    /** The image of an object on more pages is repeated (a logo, a band at the foot of every page). */
+    public const MAX_PAGES_PER_OBJECT = 2;
     private const MIN_SCANNED_PAGE_COVER = 0.9;
     private const MIN_SCAN_IMAGE_COVER = 0.5;
     private const MIN_SCAN_PAGE_SHARE = 0.9;
     private const MIN_SCAN_PAGES = 3;
-    /** Images at most this far apart touch each other. */
-    private const TOUCH_DISTANCE_IN_PIXELS = SvgDrawingReader::JOIN_DISTANCE_POINTS * SvgDrawingReader::PIXELS_PER_POINT;
 
     /**
-     * @param list<PdfImage>    $images
-     * @param list<PageSize>    $pageSizes    by page index (page 1 at 0); empty when unknown
-     * @param list<PlacedImage> $placedImages the images as the drawings of the pages place them; empty when unknown
-     *
      * @return array<int, int> page (from 1) => number of figures on it, by page
      */
-    public function figureCountsByPage(array $images, array $pageSizes = [], array $placedImages = []): array
+    public function figureCountsByPage(StructureDraft $draft): array
     {
-        $images = array_values(array_filter($images, static fn(PdfImage $image): bool => !$image->isSoftMask));
+        $images = array_values(array_filter($draft->images, static fn(PdfImage $image): bool => !$image->isSoftMask));
 
         $pagesByObject = [];
         foreach ($images as $image) {
             $pagesByObject[$image->objectId][$image->page] = true;
         }
 
-        if ($this->isScan($images, $pagesByObject, $pageSizes)) {
+        if ($this->isScan($images, $pagesByObject, $draft->pageSizes)) {
             return [];
         }
 
-        $placedImagesByPageIndex = [];
-        foreach ($placedImages as $placedImage) {
-            $placedImagesByPageIndex[$placedImage->pageIndex][] = $placedImage;
+        $pagePictures = PagePictures::of($draft->placedImages, $images);
+        $countsByPage = $this->countFiguresOfTheList($images, $pagesByObject, $draft->pageSizes, $pagePictures);
+
+        foreach ($this->countPicturesThatAreFigures($draft, $pagePictures) as $pageIndex => $count) {
+            // The list counts the pages from 1, a drawing from 0.
+            $countsByPage[$pageIndex + 1] = ($countsByPage[$pageIndex + 1] ?? 0) + $count;
         }
 
+        ksort($countsByPage);
+
+        return $countsByPage;
+    }
+
+    /**
+     * @return array<int, int> page index (from 0) => number of figures among the pictures of the page
+     */
+    private function countPicturesThatAreFigures(StructureDraft $draft, PagePictures $pagePictures): array
+    {
+        $pageIndexes = array_unique(array_column($draft->placedImages, 'pageIndex'));
+        $counts = [];
+
+        foreach (array_diff($pageIndexes, $draft->emptiedPageIndexes) as $pageIndex) {
+            $counts[$pageIndex] = count(array_filter($pagePictures->onPage($pageIndex), $this->isFigure(...)));
+        }
+
+        return array_filter($counts);
+    }
+
+    private function isFigure(Picture $picture): bool
+    {
+        return $picture->widthInches() >= self::MIN_PRINTED_INCHES
+            && $picture->heightInches() >= self::MIN_PRINTED_INCHES
+            && !$picture->coversItsSheet(self::MIN_SCANNED_PAGE_COVER);
+    }
+
+    /**
+     * Counts the figures among the images that no drawing places, every object once per page.
+     *
+     * @param list<PdfImage>               $images        without soft masks
+     * @param array<int, array<int, true>> $pagesByObject object id => pages it appears on
+     * @param list<PageSize>               $pageSizes
+     *
+     * @return array<int, int> page (from 1) => number of figures
+     */
+    private function countFiguresOfTheList(array $images, array $pagesByObject, array $pageSizes, PagePictures $pagePictures): array
+    {
         $objectsByPage = [];
+
         foreach ($images as $image) {
-            if ($this->hasTheSizeOfAFigure($image, $pageSizes[$image->page - 1] ?? null)
+            if (!$pagePictures->placesTheSize($image->page - 1, $image->widthPixels, $image->heightPixels)
+                && $this->hasTheSizeOfAFigure($image, $pageSizes[$image->page - 1] ?? null)
                 && count($pagesByObject[$image->objectId]) <= self::MAX_PAGES_PER_OBJECT
-                && ($image->aspectRatio() <= self::MAX_ASPECT_RATIO || $this->standsAlone($image, $placedImagesByPageIndex[$image->page - 1] ?? []))) {
+                && $image->aspectRatio() <= self::MAX_ASPECT_RATIO) {
                 $objectsByPage[$image->page][$image->objectId] = true;
             }
         }
-
-        ksort($objectsByPage);
 
         return array_map('count', $objectsByPage);
     }
@@ -87,31 +121,6 @@ final class FigureFilter
         return $image->printedWidthInches() >= self::MIN_PRINTED_INCHES
             && $image->printedHeightInches() >= self::MIN_PRINTED_INCHES
             && !$this->covers($image, $pageSize, self::MIN_SCANNED_PAGE_COVER);
-    }
-
-    /**
-     * Whether the drawing of the page places the image and no other image touches it. The size in pixels tells which
-     * placed image it is; when several have that size, each of them must stand alone. An image drawn over itself is
-     * placed twice with equal values, so the positions in the list tell the others from the one asked.
-     *
-     * @param list<PlacedImage> $placedImagesOfThePage
-     */
-    private function standsAlone(PdfImage $image, array $placedImagesOfThePage): bool
-    {
-        $ofTheSameSize = array_filter(
-            $placedImagesOfThePage,
-            static fn(PlacedImage $placed): bool => $placed->widthPixels === $image->widthPixels && $placed->heightPixels === $image->heightPixels,
-        );
-
-        foreach ($ofTheSameSize as $position => $place) {
-            foreach ($placedImagesOfThePage as $otherPosition => $other) {
-                if ($otherPosition !== $position && $place->isNear($other, self::TOUCH_DISTANCE_IN_PIXELS)) {
-                    return false;
-                }
-            }
-        }
-
-        return $ofTheSameSize !== [];
     }
 
     /**

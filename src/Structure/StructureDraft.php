@@ -48,7 +48,8 @@ final readonly class StructureDraft
      *                                               MarginGlossExtractor), list item (ListDetector), quote (QuoteDetector),
      *                                               table of contents (PrintedTableOfContents, from TableOfContentsDetector
      *                                               and HeadingDetector) or two-column table in the margin
-     *                                               (MarginGlossFinder) goes on over them
+     *                                               (MarginGlossFinder) goes on over them; their images are no
+     *                                               figures (FigureFilter)
      * @param array<int, non-empty-list<RotatedWord>> $rotatedWords the words that run up or down on the upright pages
      *                                                              (PdfLayout::rotatedWordsOfUprightPages()) and that no
      *                                                              stage took yet, by page index; no item holds them, and
