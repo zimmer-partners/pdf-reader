@@ -424,8 +424,8 @@ final class FigureFilterTest extends TestCase
 
     public function testATitlePhotographOfARecordedPageIsAFigure(): void
     {
-        // Two lines stand on the photograph of page 11.
-        $lineCountsByPage = [...array_fill(0, 10, 0), 2];
+        // Page 11 has four lines.
+        $lineCountsByPage = [...array_fill(0, 10, 0), 4];
         $counts = $this->countFigures($this->recordedImages('bl-afp-2027-2030-list.txt'), [], $this->recordedPlaces('bl-afp-2027-2030-page-11.svg', 10), lineCountsByPage: $lineCountsByPage);
 
         self::assertSame(1, $counts[11] ?? 0);
@@ -433,8 +433,8 @@ final class FigureFilterTest extends TestCase
 
     public function testARecordedBackgroundIsNoFigure(): void
     {
-        // Letterhead paper under 43 lines of text.
-        $counts = $this->countFigures($this->recordedImages('de-karlsruhe-ns-list.txt'), [], $this->recordedPlaces('de-karlsruhe-ns-page-1.svg', 0), lineCountsByPage: [43]);
+        // Letterhead paper under 18 lines of text.
+        $counts = $this->countFigures($this->recordedImages('de-karlsruhe-ns-list.txt'), [], $this->recordedPlaces('de-karlsruhe-ns-page-1.svg', 0), lineCountsByPage: [18]);
 
         self::assertArrayNotHasKey(1, $counts);
     }
