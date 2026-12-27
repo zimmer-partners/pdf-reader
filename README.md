@@ -355,7 +355,7 @@ It looks only at regular files named like entries (64 hex characters and `.json`
 
 ## Upgrading from 4.6.0
 
-Not released yet; these notes describe the state of `develop`. The public API only grows, `Document::SCHEMA_VERSION` stays 2. The standard profile version is `41` (4.6.0: `40`) and `CacheKey::FORMAT_VERSION` is 48 (4.6.0: 47), so every cache entry of 4.6.0 is a miss and its document is parsed again once.
+Not released yet; these notes describe the state of `develop`. The public API only grows, `Document::SCHEMA_VERSION` stays 2. The standard profile version is `42` (4.6.0: `40`) and `CacheKey::FORMAT_VERSION` is 49 (4.6.0: 47), so every cache entry of 4.6.0 is a miss and its document is parsed again once.
 
 **What readers of the output see:** a figure hint for a wide image, such as a flow diagram or a table set as a picture. An image more than four times as long as wide had no hint before; now it has one when the drawing of its page shows that no other image touches it. Strips of a photograph and the shadow of a title panel still get none.
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Layout;
 
 use PdfReader\Exception\TextExtractionFailedException;
+use PdfReader\Layout\PageDrawing;
 use PdfReader\Layout\PlacedImage;
 use PdfReader\Layout\RuledLine;
 use PdfReader\Layout\SvgDrawingReader;
@@ -1317,6 +1318,221 @@ final class SvgDrawingReaderTest extends TestCase
 
         self::assertCount(1, $drawing->regions);
         self::assertSame([], $drawing->placedImages);
+    }
+
+    public function testAnImageInsideAPlacedGroupOfTheDefinitionsIsPlaced(): void
+    {
+        $drawing = $this->readGroupedImage('<g id="source-9">' . $this->imageUse('source-7', 10.0, 20.0, 1.0) . '</g>');
+
+        self::assertEquals([$this->placedImageOnALetterPage(330.0, 165.0, 405.0, 315.0)], $drawing->placedImages);
+        self::assertSame([], $drawing->regions, 'an image in a group without a clip path adds no graphic');
+    }
+
+    public function testTheMatrixThatPlacesTheGroupScalesTheImage(): void
+    {
+        $drawing = $this->readGroupedImage(
+            '<g id="source-9">' . $this->imageUse('source-7', 10.0, 20.0, 1.0) . '</g>',
+            $this->imageUse('source-9', 0.0, 0.0, 2.0),
+        );
+
+        self::assertEquals([$this->placedImageOnALetterPage(60.0, 30.0, 210.0, 330.0)], $drawing->placedImages);
+    }
+
+    public function testAnImageInAPlacedGroupIsCutToTheClipsOfItsGroups(): void
+    {
+        // The rectangle of the placed group reaches from 10, 20 to 60, 70 in the units of the group.
+        $clipPaths = '<clipPath id="clip-1"><rect x="10" y="20" width="50" height="50"/></clipPath>'
+            . '<clipPath id="clip-2"><rect x="0" y="0" width="612" height="45"/></clipPath>'
+            . '<clipPath id="clip-3"><rect x="300" y="300" width="50" height="50"/></clipPath>';
+        $image = $this->imageUse('source-7', 10.0, 20.0, 1.0);
+
+        $clipped = $this->readGroupedImage($clipPaths . '<g id="source-9" clip-path="url(#clip-1)">' . $image . '</g>');
+        $clippedTwice = $this->readGroupedImage($clipPaths . '<g id="source-9" clip-path="url(#clip-1)"><g clip-path="url(#clip-2)">' . $image . '</g></g>');
+        $clippedAway = $this->readGroupedImage($clipPaths . '<g id="source-9" clip-path="url(#clip-1)"><g clip-path="url(#clip-3)">' . $image . '</g></g>');
+
+        self::assertEquals([$this->placedImageOnALetterPage(330.0, 165.0, 405.0, 240.0)], $clipped->placedImages);
+        self::assertEquals([$this->placedImageOnALetterPage(330.0, 165.0, 367.5, 240.0)], $clippedTwice->placedImages);
+        self::assertSame([], $clippedAway->placedImages);
+    }
+
+    public function testAnImageDefinedAfterTheGroupThatUsesItIsPlaced(): void
+    {
+        $definitions = '<g id="source-9">' . $this->imageUse('source-7', 10.0, 20.0, 1.0) . '</g>' . $this->imageDefinition('source-7', 100, 50);
+
+        $drawing = (new SvgDrawingReader())->readDrawing($this->svg($this->imageUse('source-9', 100.0, 200.0, 1.0), $definitions, '0 0 612 792'), 0);
+
+        self::assertEquals([$this->placedImageOnALetterPage(330.0, 165.0, 405.0, 315.0)], $drawing->placedImages);
+    }
+
+    public function testAnImageInAPlacedGroupIsCutToTheClipPathsOfThePage(): void
+    {
+        $drawing = $this->readGroupedImage(
+            '<clipPath id="clip-1"><rect x="0" y="0" width="150" height="792"/></clipPath>'
+            . '<g id="source-9">' . $this->imageUse('source-7', 10.0, 20.0, 1.0) . '</g>',
+            '<g clip-path="url(#clip-1)">' . $this->imageUse('source-9', 100.0, 200.0, 1.0) . '</g>'
+            . $this->imageUse('source-9', 552.0, 200.0, 1.0),
+        );
+
+        self::assertEquals([
+            $this->placedImageOnALetterPage(330.0, 165.0, 405.0, 225.0),
+            $this->placedImageOnALetterPage(330.0, 843.0, 405.0, 918.0),
+        ], $drawing->placedImages, 'the clip path of a group of the page, then the edge of the page');
+    }
+
+    public function testAGroupPlacedTwiceGivesItsImagesTwice(): void
+    {
+        $drawing = $this->readGroupedImage(
+            '<g id="source-9">' . $this->imageUse('source-7', 10.0, 20.0, 1.0) . '</g>',
+            $this->imageUse('source-9', 100.0, 200.0, 1.0) . $this->imageUse('source-9', 0.0, 0.0, 2.0),
+        );
+
+        self::assertEquals([
+            $this->placedImageOnALetterPage(330.0, 165.0, 405.0, 315.0),
+            $this->placedImageOnALetterPage(60.0, 30.0, 210.0, 330.0),
+        ], $drawing->placedImages);
+    }
+
+    public function testAGroupThatThePageDoesNotPlaceGivesNone(): void
+    {
+        $groups = '<g id="source-8">' . $this->imageUse('source-7', 10.0, 20.0, 1.0) . '</g>'
+            . '<g id="source-9">' . $this->box(0, 0, 10, 10) . '</g>';
+
+        self::assertSame([], $this->readGroupedImage($groups)->placedImages);
+    }
+
+    public function testAReferenceToNothingPlacesNoGroupWithoutAnId(): void
+    {
+        $groups = '<g>' . $this->imageUse('source-7', 10.0, 20.0, 1.0) . '</g>';
+
+        self::assertSame([], $this->readGroupedImage($groups, '<use transform="matrix(1, 0, 0, 1, 100, 200)"/>')->placedImages);
+    }
+
+    /**
+     * @return iterable<string, array{0: string, 1?: string}> the definitions and what the page draws, when it is not the plain use of the group
+     */
+    public static function provideImagesDrawnThroughAFilter(): iterable
+    {
+        yield 'the use of the image' => ['<g id="source-9"><use xlink:href="#source-7" filter="url(#filter-0)"/></g>'];
+        yield 'the use of the group' => ['<g id="source-9"><use xlink:href="#source-7"/></g>', '<use xlink:href="#source-9" filter="url(#filter-0)"/>'];
+        yield 'an image in a mask' => ['<g id="source-9"><mask id="mask-0"><g><use xlink:href="#source-7"/></g></mask></g>'];
+    }
+
+    #[DataProvider('provideImagesDrawnThroughAFilter')]
+    public function testAnImageDrawnThroughAFilterIsNotPlaced(string $groups, string $body = '<use xlink:href="#source-9"/>'): void
+    {
+        self::assertSame([], $this->readGroupedImage($groups, $body)->placedImages);
+    }
+
+    /**
+     * @return iterable<string, array{0: string, 1?: string}> the definitions and what the page draws, when it is not the plain use of the group
+     */
+    public static function provideGroupedImagesUnderATransformTheReaderDoesNotFollow(): iterable
+    {
+        yield 'the use of the image' => ['<g id="source-9"><use xlink:href="#source-7" transform="rotate(10)"/></g>'];
+        yield 'the use of the group' => ['<g id="source-9"><use xlink:href="#source-7"/></g>', '<use xlink:href="#source-9" transform="rotate(10)"/>'];
+        yield 'a group between them' => ['<g id="source-9"><g transform="matrix(1, 0, 0, 1, 10, 10)"><use xlink:href="#source-7"/></g></g>'];
+        yield 'the placed group itself' => ['<g id="source-9" transform="matrix(1, 0, 0, 1, 10, 10)"><use xlink:href="#source-7"/></g>'];
+        yield 'a group of the page' => ['<g id="source-9"><use xlink:href="#source-7"/></g>', '<g transform="matrix(1, 0, 0, 1, 10, 10)"><use xlink:href="#source-9"/></g>'];
+    }
+
+    #[DataProvider('provideGroupedImagesUnderATransformTheReaderDoesNotFollow')]
+    public function testAnImageInAGroupUnderATransformTheReaderDoesNotFollowIsNotPlaced(string $groups, string $body = '<use xlink:href="#source-9"/>'): void
+    {
+        self::assertSame([], $this->readGroupedImage($groups, $body)->placedImages);
+    }
+
+    public function testAnImageOfAGroupInsideAnotherOneBelongsToBoth(): void
+    {
+        $groups = '<g id="source-9"><g id="source-8">' . $this->imageUse('source-7', 10.0, 20.0, 1.0) . '</g></g>';
+        $expected = [$this->placedImageOnALetterPage(330.0, 165.0, 405.0, 315.0)];
+
+        self::assertEquals($expected, $this->readGroupedImage($groups)->placedImages);
+        self::assertEquals($expected, $this->readGroupedImage($groups, $this->imageUse('source-8', 100.0, 200.0, 1.0))->placedImages);
+    }
+
+    public function testAnImageBehindAGroupIsNoPartOfIt(): void
+    {
+        $groups = '<g id="source-9"><g id="source-8">' . $this->box(0, 0, 10, 10) . '</g>' . $this->imageUse('source-7', 10.0, 20.0, 1.0) . '</g>';
+
+        self::assertSame([], $this->readGroupedImage($groups, '<use xlink:href="#source-8"/>')->placedImages);
+    }
+
+    public function testAnImageInAClippedGroupIsPlacedAndTheGroupStaysOneRegion(): void
+    {
+        $clipPath = '<clipPath id="clip-2"><rect x="0" y="0" width="257" height="292"/></clipPath>';
+        $image = $this->imageDefinition('source-7', 100, 50);
+        $page = '<g mask="url(#mask-1)"><use xlink:href="#source-25" transform="matrix(1, 0, 0, 1, 35, 462)"/></g>';
+        $read = fn(string $groupContent): PageDrawing => (new SvgDrawingReader())->readDrawing(
+            $this->svg($page, $clipPath . $image . '<g id="source-25" clip-path="url(#clip-2)">' . $groupContent . '</g>'),
+            27,
+        );
+
+        $withImage = $read($this->box(0, 0, 100, 100) . $this->imageUse('source-7', 10.0, 20.0, 1.0));
+
+        self::assertCount(1, $withImage->regions);
+        self::assertEquals($read($this->box(0, 0, 100, 100))->regions, $withImage->regions);
+        self::assertEquals([new PlacedImage(27, 100, 50, 723.0, 67.5, 798.0, 217.5, self::PAGE_WIDTH_PIXELS, self::PAGE_HEIGHT_PIXELS)], $withImage->placedImages);
+    }
+
+    public function testReadsTheShadowsOfARecordedSlide(): void
+    {
+        $drawing = (new SvgDrawingReader())->readDrawing($this->fixture('slides-cs231n-page-3.svg'), 2);
+        $sizes = $this->pixelSizes($drawing->placedImages);
+
+        self::assertCount(13, $sizes, 'every one stands in a placed group');
+        self::assertContains([727, 46], $sizes);
+        $shadow = array_values(array_filter($drawing->placedImages, static fn(PlacedImage $image): bool => $image->widthPixels === 506));
+        self::assertCount(1, $shadow);
+        self::assertEqualsWithDelta(new PlacedImage(2, 506, 410, 79.3, 141.2, 694.3, 900.2, 1080.0, 810.0), $shadow[0], 1.0);
+        self::assertEqualsWithDelta([new VectorRegion(2, 52.7, 107.5, 714.6, 927.5, 23, 810.0)], $drawing->regions, 0.1);
+    }
+
+    public function testRefusesAPageThatPlacesTheImagesOfItsGroupsMoreOftenThanTheLimit(): void
+    {
+        $twoImages = '<g id="source-9">' . str_repeat($this->imageUse('source-7', 10.0, 20.0, 1.0), 2) . '</g>';
+        $placement = '<use xlink:href="#source-9"/>';
+        $reader = new SvgDrawingReader(maxDrawnPathsPerPage: 4);
+
+        self::assertCount(4, $this->readGroupedImage($twoImages, str_repeat($placement, 2), $reader)->placedImages);
+
+        $this->expectException(TextExtractionFailedException::class);
+        $this->readGroupedImage($twoImages, str_repeat($placement, 3), $reader);
+    }
+
+    public function testGlyphsAndGroupsInAPlacedGroupAreNoPlacedImagesAndDoNotCountForTheLimit(): void
+    {
+        $groups = '<clipPath id="clip-1"><rect x="0" y="0" width="200" height="200"/></clipPath>'
+            . '<g id="glyph-0-0">' . $this->box(0, 0, 5, 5) . '</g>'
+            . '<g id="source-8" clip-path="url(#clip-1)">' . $this->imageUse('source-7', 10.0, 20.0, 1.0) . '</g>'
+            . '<g id="source-9">' . str_repeat('<use xlink:href="#glyph-0-0" x="35.9" y="80.8"/>', 5) . '<use xlink:href="#source-8"/></g>';
+
+        $drawing = $this->readGroupedImage($groups, reader: new SvgDrawingReader(maxDrawnPathsPerPage: 4));
+
+        self::assertSame([], $drawing->placedImages, 'a group placed inside another group of the definitions is not followed');
+    }
+
+    public function testImagesPlacedDirectlyDoNotCountForTheLimit(): void
+    {
+        $body = str_repeat($this->imageUse('source-7', 10.0, 20.0, 1.0), 5) . '<use xlink:href="#source-9"/>';
+
+        $drawing = $this->readGroupedImage('<g id="source-9"><use xlink:href="#source-7"/></g>', $body, new SvgDrawingReader(maxDrawnPathsPerPage: 4));
+
+        self::assertCount(6, $drawing->placedImages);
+    }
+
+    /**
+     * A letter page (612 x 792 pt) whose definitions hold an image of 100 x 50 pixels and the given groups.
+     */
+    private function readGroupedImage(string $groups, ?string $body = null, SvgDrawingReader $reader = new SvgDrawingReader()): PageDrawing
+    {
+        $body ??= $this->imageUse('source-9', 100.0, 200.0, 1.0);
+
+        return $reader->readDrawing($this->svg($body, $this->imageDefinition('source-7', 100, 50) . $groups, '0 0 612 792'), 0);
+    }
+
+    private function placedImageOnALetterPage(float $top, float $left, float $bottom, float $right): PlacedImage
+    {
+        return new PlacedImage(0, 100, 50, $top, $left, $bottom, $right, 918.0, 1188.0);
     }
 
     public function testEveryPlaceOfAnImageIsListed(): void
