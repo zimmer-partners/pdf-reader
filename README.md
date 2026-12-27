@@ -353,6 +353,19 @@ $report = (new CachePurger('/var/cache/pdf-reader'))->purgeOutdated(CacheKey::FO
 
 It looks only at regular files named like entries (64 hex characters and `.json`), never at links, temporary files of a write that is going on or other files. A file that vanishes meanwhile is ignored, and an entry that was rewritten or replaced between the check and the delete (inode, size and age are compared again) is kept.
 
+## Upgrading from 4.6.0
+
+Not released yet; these notes describe the state of `develop`. The public API only grows, `Document::SCHEMA_VERSION` stays 2. The standard profile version is `41` (4.6.0: `40`) and `CacheKey::FORMAT_VERSION` is 48 (4.6.0: 47), so every cache entry of 4.6.0 is a miss and its document is parsed again once.
+
+**What readers of the output see:** a figure hint for a wide image, such as a flow diagram or a table set as a picture. An image more than four times as long as wide had no hint before; now it has one when the drawing of its page shows that no other image touches it. Strips of a photograph and the shadow of a title panel still get none.
+
+**What a project may have to change:**
+
+- An extractor of a project that builds its own `VectorRegionScan` may fill the new optional member `$placedImages` with the images that the drawings place (`SvgDrawingReader::readDrawing()` gives them together with the regions). Without it everything stays as in 4.6.0: wide images have no hint.
+- A project with its own corpus worker passes the placed images to the layout with `PdfLayout::withPlacedImages()`, beside the regions, else the worker does not test the hints of wide images. `src/Corpus/RecordedDrawings.php` shows how, also for a git state that does not know them yet.
+
+The placed images (`PlacedImage`, and the members that hold them) are `@internal`: they are not covered by semantic versioning.
+
 ## Upgrading from 4.5.0
 
 Release 4.6.0 is a minor release: the public API only grows (checked by `tests/Unit/PublicApiTest.php` and by comparing the signatures of all non-`@internal` classes of 4.5.0 and 4.6.0 with reflection). `Document::SCHEMA_VERSION` stays 2. The standard profile version is `40` (4.5.0: `34`) and `CacheKey::FORMAT_VERSION` is 47 (4.5.0: 41), so every cache entry of 4.5.0 is a miss and its document is parsed again once.
