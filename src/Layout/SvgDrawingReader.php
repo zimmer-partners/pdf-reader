@@ -57,12 +57,17 @@ use PdfReader\Exception\TextExtractionFailedException;
  * SVG with a DOCTYPE or entity references is refused, because pdftocairo writes none and own entity definitions would
  * allow expansion attacks; libxml refuses nesting deeper than 256 elements; path data over 1 MB (by default) is
  * refused; and a page with more than 5000 painted paths (by default) is refused instead of grouped (the grouping
- * compares overlapping boxes pairwise; the busiest page of the corpus had 2348 shapes). A page whose
- * <use> elements place groups of the <defs> with more than that many images in all is refused too: a large group placed
- * many times gives its images times its places, out of a small SVG. Images placed directly have no such bound.
+ * compares overlapping boxes pairwise; the busiest page of the corpus had 2348 shapes). Too many images never cost the
+ * page its drawing, only the images, and always all of a kind, so that no part of a picture is taken for the whole:
+ * - When the painted paths and the images and clipped groups placed directly are more than that together, the page is read
+ *   without the latter: its graphics hold the paths alone, and no image placed directly is given.
+ * - When the groups of the <defs> hold more uses of images than that (a use counts for every group around it), or the page
+ *   places more images than that through them (a large group placed many times gives its images times its places, out of a
+ *   small SVG), no image inside a group is given. The images placed directly and the graphics stay.
+ * FigureFilter judges an image that is not given from the list of images, as on a page without a drawing.
  *
  * Besides the graphics, readRuledLines() gives the ruled lines of the page (table borders, separators), which the
- * graphics leave out, together with the graphics of the page.
+ * graphics leave out, together with the graphics of the page. It gives no images and does not look for those in groups.
  *
  * readDrawing() gives the images the page places together with its graphics: every <use> of an <image> of the <defs>,
  * whatever its size, with the part of it that can be seen. An image that a group of the <defs> uses is given as well,
@@ -131,7 +136,7 @@ final class SvgDrawingReader
      */
     public function readDrawing(string $svg, int $pageIndex): PageDrawing
     {
-        $shapes = $this->drawnShapes($svg, $pageIndex);
+        $shapes = $this->drawnShapes($svg, $pageIndex, withPlacedImages: true);
 
         return new PageDrawing($this->findGraphics($shapes, $pageIndex), $shapes->placedImages);
     }
@@ -195,7 +200,7 @@ final class SvgDrawingReader
         return new PageRules($shapes->pageHeight * self::PIXELS_PER_POINT, $shapes->ruledLines, $this->findGraphics($shapes, 0));
     }
 
-    private function drawnShapes(string $svg, int $pageIndex, bool $withRuledLines = false): DrawnShapes
+    private function drawnShapes(string $svg, int $pageIndex, bool $withRuledLines = false, bool $withPlacedImages = false): DrawnShapes
     {
         if (trim($svg) === '') {
             throw new TextExtractionFailedException('The SVG of the page is empty');
@@ -214,6 +219,12 @@ final class SvgDrawingReader
             $boxes = [];
             $lines = [];
             $placedImages = [];
+            /** @var array<int, true> $placesThroughGroups the keys of the placed images that stand in a group of the <defs> */
+            $placesThroughGroups = [];
+            $readsImagesPlacedDirectly = true;
+            $readsImagesInGroups = $withPlacedImages;
+            /** @var ?array<string, true> $imageIds the ids of all images of the SVG, read when a group of the <defs> uses something */
+            $imageIds = null;
             /** @var array<string, DrawingBox> $clipBoxes the box of every clip path, by its id */
             $clipBoxes = [];
             /** @var array<string, DrawingBox> $paintedAreas the box of every image and of every clipped group of the <defs>, by its id */
@@ -224,8 +235,9 @@ final class SvgDrawingReader
             $openGroups = [];
             /** @var list<array{id: ?string, transformed: bool, clip: ?DrawingBox}> $openDefinitionGroups for every open <g> of the <defs> */
             $openDefinitionGroups = [];
-            /** @var array<string, list<array{placedId: string, matrix: array{float, float, float, float, float, float}, clips: list<DrawingBox>}>> $usesInGroups what every group of the <defs> draws with <use>, by the id of the group */
+            /** @var array<string, list<array{placedId: string, matrix: array{float, float, float, float, float, float}, clips: list<DrawingBox>}>> $usesInGroups the images that every group of the <defs> draws with <use>, by the id of the group */
             $usesInGroups = [];
+            $useInGroupCount = 0;
             /** @var array<string, list<array{box: DrawingBox, sizeInPixels: array{int, int}}>> $imagesInGroups the images among these uses, for every group the page has placed */
             $imagesInGroups = [];
             $placedGroupedImageCount = 0;
@@ -264,10 +276,15 @@ final class SvgDrawingReader
                         $clipBox = $clipBoxes[$this->clipIdOf($reader->getAttribute('clip-path'))];
                         $paintedAreas[(string) $reader->getAttribute('id')] = new DrawingBox($clipBox->left, $clipBox->top, $clipBox->right, $clipBox->bottom, isImage: true);
                     }
-                    if ($name === 'use') {
-                        foreach ($this->useByGroupOf($reader, $openDefinitionGroups) as $groupId => $use) {
+                    if ($name === 'use' && $readsImagesInGroups) {
+                        $imageIds ??= $this->imageIdsOf($svg);
+                        // Only images are kept: the glyphs of a page would fill the memory, once for every group around them.
+                        $useByGroup = isset($imageIds[$this->placedIdOf($reader)]) ? $this->useByGroupOf($reader, $openDefinitionGroups) : [];
+                        foreach ($useByGroup as $groupId => $use) {
                             $usesInGroups[$groupId][] = $use;
                         }
+                        $useInGroupCount += count($useByGroup);
+                        $readsImagesInGroups = $useInGroupCount <= $this->maxDrawnPathsPerPage;
                     }
                     if ($name === 'g' && !$reader->isEmptyElement) {
                         // Clip paths and images may sit in groups of the definitions, so these are entered.
@@ -296,23 +313,38 @@ final class SvgDrawingReader
                             break;
                         case 'use':
                             $placedId = $this->placedIdOf($reader);
-                            $box = $this->visibleBoxOfPlacedArea($reader, $paintedAreas[$placedId] ?? null, $openGroups)?->clippedTo($pageWidth, $pageHeight);
+                            $area = $readsImagesPlacedDirectly ? $paintedAreas[$placedId] ?? null : null;
+                            $box = $this->visibleBoxOfPlacedArea($reader, $area, $openGroups)?->clippedTo($pageWidth, $pageHeight);
                             if ($box !== null) {
                                 $boxes[] = $box;
                                 $imageSize = $imageSizes[$placedId] ?? null;
-                                if ($imageSize !== null) {
+                                if ($imageSize !== null && $withPlacedImages) {
                                     $placedImages[] = $this->placedImageOf($box, $imageSize, $pageIndex, $pageWidth, $pageHeight);
                                 }
                             }
+                            if (!$readsImagesInGroups) {
+                                break;
+                            }
                             if (isset($usesInGroups[$placedId])) {
-                                // Once per group: every later place walks its images only, not the glyphs of its text.
+                                // Once per group: every later place takes the boxes that were found at the first.
                                 $imagesInGroups[$placedId] = $this->imagesAmong($usesInGroups[$placedId], $paintedAreas, $imageSizes);
                                 unset($usesInGroups[$placedId]);
                             }
-                            foreach ($this->visibleImagesOfPlacedGroup($reader, $imagesInGroups[$placedId] ?? [], $openGroups, $placedGroupedImageCount) as $image) {
+                            $imagesOfTheGroup = $imagesInGroups[$placedId] ?? [];
+                            $placingMatrix = $imagesOfTheGroup === [] ? null : $this->matrixOfUseWithoutFilter($reader);
+                            if ($placingMatrix === null) {
+                                break;
+                            }
+                            $placedGroupedImageCount += count($imagesOfTheGroup);
+                            $readsImagesInGroups = $placedGroupedImageCount <= $this->maxDrawnPathsPerPage;
+                            if (!$readsImagesInGroups) {
+                                break;
+                            }
+                            foreach ($this->visibleImagesOfPlacedGroup($imagesOfTheGroup, $placingMatrix, $openGroups) as $image) {
                                 $box = $image['box']->clippedTo($pageWidth, $pageHeight);
                                 if ($box !== null) {
                                     $placedImages[] = $this->placedImageOf($box, $image['sizeInPixels'], $pageIndex, $pageWidth, $pageHeight);
+                                    $placesThroughGroups[array_key_last($placedImages)] = true;
                                 }
                             }
                             break;
@@ -321,9 +353,6 @@ final class SvgDrawingReader
                             if ($box !== null) {
                                 $boxes[] = $box;
                             }
-                            if (count($boxes) > $this->maxDrawnPathsPerPage) {
-                                throw new TextExtractionFailedException('The SVG of the page has more than ' . $this->maxDrawnPathsPerPage . ' painted paths');
-                            }
                             if ($withRuledLines) {
                                 array_push($lines, ...$this->ruledLinesOfPath($reader, $openGroups));
                                 if (count($lines) > $this->maxDrawnPathsPerPage) {
@@ -331,6 +360,16 @@ final class SvgDrawingReader
                                 }
                             }
                             break;
+                    }
+
+                    if (count($boxes) > $this->maxDrawnPathsPerPage) {
+                        $readsImagesPlacedDirectly = false;
+                        $boxes = array_values(array_filter($boxes, static fn(DrawingBox $box): bool => !$box->isImage));
+                        $placedImages = array_intersect_key($placedImages, $placesThroughGroups);
+
+                        if (count($boxes) > $this->maxDrawnPathsPerPage) {
+                            throw new TextExtractionFailedException('The SVG of the page has more than ' . $this->maxDrawnPathsPerPage . ' painted paths');
+                        }
                     }
                 }
 
@@ -345,7 +384,11 @@ final class SvgDrawingReader
                 throw new TextExtractionFailedException('The SVG of the page has no size');
             }
 
-            return new DrawnShapes($pageWidth, $pageHeight, $boxes, $lines, $placedImages);
+            if (!$readsImagesInGroups) {
+                $placedImages = array_diff_key($placedImages, $placesThroughGroups);
+            }
+
+            return new DrawnShapes($pageWidth, $pageHeight, $boxes, $lines, array_values($placedImages));
         } finally {
             libxml_clear_errors();
             libxml_use_internal_errors($previousErrorMode);
@@ -406,10 +449,10 @@ final class SvgDrawingReader
     }
 
     /**
-     * A <use> in the groups of the <defs>, for every open group with an id: what it places, its matrix and the clip paths
-     * from it up to that group. Whether it places an image is asked at the first place of the group on the page (see
-     * imagesAmong()), so the order of the definitions before that place does not matter. Empty for a <use> through a filter or under a transform that is no matrix; a group with
-     * a transform ends the way outwards.
+     * A <use> of an image in the groups of the <defs>, for every open group with an id: the image, its matrix and the clip
+     * paths from it up to that group. The box and the size of the image are looked up at the first place of the group on
+     * the page (see imagesAmong()), so the order of the definitions before that place does not matter. Empty for a <use>
+     * through a filter or under a transform that is no matrix; a group with a transform ends the way outwards.
      *
      * @param list<array{id: ?string, transformed: bool, clip: ?DrawingBox}> $openDefinitionGroups
      *
@@ -417,9 +460,9 @@ final class SvgDrawingReader
      */
     private function useByGroupOf(\XMLReader $reader, array $openDefinitionGroups): array
     {
-        $matrix = $this->matrixOf($reader->getAttribute('transform'));
+        $matrix = $this->matrixOfUseWithoutFilter($reader);
 
-        if ($matrix === null || $reader->getAttribute('filter') !== null) {
+        if ($matrix === null) {
             return [];
         }
 
@@ -479,35 +522,53 @@ final class SvgDrawingReader
     }
 
     /**
-     * The images of a group where the page places it with this <use>, cut to the clip paths of the page. Empty when the
-     * <use> carries a filter, has a transform that is no matrix or stands in a group with a transform. Raises the count of
-     * the images placed through groups.
+     * The ids of all images of the SVG, from a pass of its own: a group of the <defs> may use an image that is defined
+     * after it, and only the images among its uses are worth keeping.
+     *
+     * @return array<string, true>
+     */
+    private function imageIdsOf(string $svg): array
+    {
+        $reader = \XMLReader::XML($svg, null, LIBXML_NONET);
+        $imageIds = [];
+
+        if (!$reader instanceof \XMLReader) {
+            return [];
+        }
+
+        while ($reader->read()) {
+            if ($reader->nodeType === \XMLReader::ELEMENT && $reader->localName === 'image') {
+                $imageIds[(string) $reader->getAttribute('id')] = true;
+            }
+        }
+
+        $reader->close();
+
+        return $imageIds;
+    }
+
+    /**
+     * The matrix of a <use>; null for one that carries a filter or has a transform that is no matrix.
+     *
+     * @return ?array{float, float, float, float, float, float}
+     */
+    private function matrixOfUseWithoutFilter(\XMLReader $reader): ?array
+    {
+        return $reader->getAttribute('filter') === null ? $this->matrixOf($reader->getAttribute('transform')) : null;
+    }
+
+    /**
+     * The images of a group where the page places it with this matrix, cut to the clip paths of the page. Empty in a group
+     * with a transform.
      *
      * @param list<array{box: DrawingBox, sizeInPixels: array{int, int}}> $imagesOfTheGroup
+     * @param array{float, float, float, float, float, float}             $placingMatrix
      * @param list<array{transformed: bool, clip: ?DrawingBox}>           $openGroups
      *
      * @return list<array{box: DrawingBox, sizeInPixels: array{int, int}}> the boxes on the page, in points
-     *
-     * @throws TextExtractionFailedException when the count passes the limit
      */
-    private function visibleImagesOfPlacedGroup(\XMLReader $reader, array $imagesOfTheGroup, array $openGroups, int &$placedImageCount): array
+    private function visibleImagesOfPlacedGroup(array $imagesOfTheGroup, array $placingMatrix, array $openGroups): array
     {
-        if ($imagesOfTheGroup === []) {
-            return [];
-        }
-
-        $placingMatrix = $this->matrixOf($reader->getAttribute('transform'));
-
-        if ($placingMatrix === null || $reader->getAttribute('filter') !== null) {
-            return [];
-        }
-
-        $placedImageCount += count($imagesOfTheGroup);
-
-        if ($placedImageCount > $this->maxDrawnPathsPerPage) {
-            throw new TextExtractionFailedException('The SVG of the page places groups with more than ' . $this->maxDrawnPathsPerPage . ' images');
-        }
-
         $visibleImages = [];
 
         foreach ($imagesOfTheGroup as $image) {

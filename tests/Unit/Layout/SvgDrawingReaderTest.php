@@ -1487,16 +1487,79 @@ final class SvgDrawingReaderTest extends TestCase
         self::assertEqualsWithDelta([new VectorRegion(2, 52.7, 107.5, 714.6, 927.5, 23, 810.0)], $drawing->regions, 0.1);
     }
 
-    public function testRefusesAPageThatPlacesTheImagesOfItsGroupsMoreOftenThanTheLimit(): void
+    public function testAPageThatPlacesMoreImagesThroughGroupsThanTheLimitGivesNoneOfThem(): void
     {
         $twoImages = '<g id="source-9">' . str_repeat($this->imageUse('source-7', 10.0, 20.0, 1.0), 2) . '</g>';
-        $placement = '<use xlink:href="#source-9"/>';
+        $direct = $this->imageUse('source-7', 300.0, 300.0, 1.0);
+        $body = static fn(int $places): string => str_repeat('<use xlink:href="#source-9"/>', $places) . $direct;
         $reader = new SvgDrawingReader(maxDrawnPathsPerPage: 4);
 
-        self::assertCount(4, $this->readGroupedImage($twoImages, str_repeat($placement, 2), $reader)->placedImages);
+        self::assertCount(5, $this->readGroupedImage($twoImages, $body(2), $reader)->placedImages);
+        self::assertEquals([$this->placedImageOnALetterPage(450.0, 450.0, 525.0, 600.0)], $this->readGroupedImage($twoImages, $body(3), $reader)->placedImages, 'the image placed directly stays');
+        self::assertCount(1, $this->readGroupedImage($twoImages, $body(6), $reader)->placedImages, 'no later place gives one again');
+    }
 
-        $this->expectException(TextExtractionFailedException::class);
-        $this->readGroupedImage($twoImages, str_repeat($placement, 3), $reader);
+    public function testAPageWhoseGroupsUseMoreImagesThanTheLimitGivesNoneOfThem(): void
+    {
+        $nestedGroups = fn(int $uses): string => '<g id="source-8"><g id="source-9">' . str_repeat($this->imageUse('source-7', 10.0, 20.0, 1.0), $uses) . '</g></g>';
+        $reader = new SvgDrawingReader(maxDrawnPathsPerPage: 4);
+
+        self::assertCount(2, $this->readGroupedImage($nestedGroups(2), reader: $reader)->placedImages, 'two uses in two groups');
+        self::assertSame([], $this->readGroupedImage($nestedGroups(3), reader: $reader)->placedImages);
+    }
+
+    public function testTheGlyphsInAPlacedGroupDoNotCostItsImages(): void
+    {
+        $group = '<g id="source-9">' . str_repeat('<use xlink:href="#glyph-0-0" x="35.9" y="80.8"/>', 5) . '<use xlink:href="#source-7"/></g>';
+
+        $drawing = $this->readGroupedImage($group, reader: new SvgDrawingReader(maxDrawnPathsPerPage: 4));
+
+        self::assertCount(1, $drawing->placedImages);
+    }
+
+    public function testTooManyImagesInGroupsCostThePageNeitherItsGraphicsNorItsRules(): void
+    {
+        $svg = $this->svg(
+            str_repeat('<use xlink:href="#source-9"/>', 6) . $this->fourBoxes(100, 100) . $this->box(100, 400, 200, 0.5),
+            $this->imageDefinition('source-7', 100, 50) . '<g id="source-9"><use xlink:href="#source-7"/></g>',
+        );
+        $reader = new SvgDrawingReader(maxDrawnPathsPerPage: 5);
+
+        self::assertCount(1, $reader->read($svg, 0));
+        self::assertEquals($reader->read($svg, 0), $reader->readRuledLines($svg)->graphics);
+        self::assertCount(1, $reader->readRuledLines($svg)->lines);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideAreasPlacedDirectly(): iterable
+    {
+        yield 'an image' => ['source-7'];
+        yield 'a clipped group' => ['source-8'];
+    }
+
+    #[DataProvider('provideAreasPlacedDirectly')]
+    public function testAPageWithMorePathsAndImagesThanTheLimitIsReadWithoutItsImages(string $placedId): void
+    {
+        $definitions = $this->imageDefinition('source-7', 100, 50)
+            . '<clipPath id="clip-1"><rect x="0" y="0" width="100" height="50"/></clipPath>'
+            . '<g id="source-8" clip-path="url(#clip-1)">' . $this->box(0, 0, 100, 50) . '</g>'
+            . '<g id="source-9"><use xlink:href="#source-7"/></g>';
+        $paths = $this->fourBoxes(100, 100);
+        $areaBelow = $this->imageUse($placedId, 100.0, 188.0, 1.0);
+        $placedGroup = '<use xlink:href="#source-9"/>';
+        $graphicsOfThePaths = (new SvgDrawingReader())->read($this->svg($paths), 0);
+        $drawingOf = fn(string $body, int $limit): PageDrawing => (new SvgDrawingReader(maxDrawnPathsPerPage: $limit))->readDrawing($this->svg($body, $definitions), 0);
+
+        self::assertNotEquals($graphicsOfThePaths, $drawingOf($paths . $areaBelow, 5)->regions, 'as many as the limit');
+
+        foreach (['paths first' => $paths . $placedGroup . str_repeat($areaBelow, 2), 'images first' => str_repeat($areaBelow, 7) . $placedGroup . $paths] as $order => $body) {
+            $drawing = $drawingOf($body, 5);
+
+            self::assertEquals($graphicsOfThePaths, $drawing->regions, $order);
+            self::assertCount(1, $drawing->placedImages, $order . ': the image in a group stays');
+        }
     }
 
     public function testGlyphsAndGroupsInAPlacedGroupAreNoPlacedImagesAndDoNotCountForTheLimit(): void
@@ -1513,7 +1576,6 @@ final class SvgDrawingReaderTest extends TestCase
 
     public function testAGroupIsSearchedForImagesOnlyAtItsFirstPlace(): void
     {
-        // Else a group of very many glyphs that is placed very often would be walked every time.
         $group = '<g id="source-9"><use xlink:href="#source-8"/><use xlink:href="#source-7"/></g>';
         $place = '<use xlink:href="#source-9"/>';
 
@@ -1531,11 +1593,11 @@ final class SvgDrawingReaderTest extends TestCase
         self::assertSame([], $drawing->placedImages);
     }
 
-    public function testImagesPlacedDirectlyDoNotCountForTheLimit(): void
+    public function testImagesPlacedDirectlyDoNotCountForTheLimitOfThoseInGroups(): void
     {
         $body = str_repeat($this->imageUse('source-7', 10.0, 20.0, 1.0), 5) . '<use xlink:href="#source-9"/>';
 
-        $drawing = $this->readGroupedImage('<g id="source-9"><use xlink:href="#source-7"/></g>', $body, new SvgDrawingReader(maxDrawnPathsPerPage: 4));
+        $drawing = $this->readGroupedImage('<g id="source-9"><use xlink:href="#source-7"/></g>', $body, new SvgDrawingReader(maxDrawnPathsPerPage: 5));
 
         self::assertCount(6, $drawing->placedImages);
     }
