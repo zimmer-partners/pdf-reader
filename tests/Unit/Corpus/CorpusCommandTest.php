@@ -617,6 +617,68 @@ final class CorpusCommandTest extends TestCase
         self::assertStringContainsString('Unknown option --losses', $errors);
     }
 
+    public function testFiguresMeasuresANamedSnapshotAgainstTheReference(): void
+    {
+        $this->makeSnapshot('one', ['doc' => ['[FIGURE-HINT p3 n2]']]);
+        file_put_contents($this->directory . '/reference.tsv', "# header\ndoc\t3\tpicture\t2\t2\t\ndoc\t4\tscan\t0\t0\t\nother\t1\tpicture\t1\t1\tno file\n");
+
+        [$status, $output] = $this->runCommand(['figures', 'one', '--figures', $this->directory . '/reference.tsv']);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('all: pages 2, presence right 2, count right 2', $output);
+        self::assertStringContainsString('not measured', $output);
+    }
+
+    public function testFiguresTakesTheReferenceBesideTheManifestByDefault(): void
+    {
+        $this->makeSnapshot('one', ['doc' => ['x']]);
+        file_put_contents($this->directory . '/figures.tsv', "doc\t1\tpicture\t1\t1\t\n");
+
+        [$status, $output] = $this->runCommand(['figures', 'one']);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('all: pages 1, presence right 0', $output);
+    }
+
+    public function testFiguresWithoutANameTakesTheHeadOfTheLastRun(): void
+    {
+        $this->makeSnapshot('base', ['doc' => ['x']]);
+        $this->makeSnapshot('head', ['doc' => ['[FIGURE-HINT p1 n1]']]);
+        file_put_contents($this->directory . '/store/last-run.txt', "base\nhead\n");
+        file_put_contents($this->directory . '/figures.tsv', "doc\t1\tpicture\t1\t1\t\n");
+
+        [$status, $output] = $this->runCommand(['figures']);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('all: pages 1, presence right 1, count right 1', $output);
+    }
+
+    public function testFiguresWithoutAReferenceFileIsABadCall(): void
+    {
+        $this->makeSnapshot('one', ['doc' => ['x']]);
+
+        [$status, , $errors] = $this->runCommand(['figures', 'one']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('the reference of figures cannot be read at', $errors);
+    }
+
+    public function testFiguresTakesAtMostOneSnapshot(): void
+    {
+        [$status, , $errors] = $this->runCommand(['figures', 'one', 'two']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('Name at most one snapshot: "figures [A]".', $errors);
+    }
+
+    public function testOnlyFiguresKnowsTheFiguresOption(): void
+    {
+        [$status, , $errors] = $this->runCommand(['diff', 'a', 'a', '--figures', 'tests/Corpus/figures.tsv']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('Unknown option --figures', $errors);
+    }
+
     public function testPagesWithoutPageFilesIsABadCall(): void
     {
         $this->makeSnapshot('one', ['doc' => ['x']]);

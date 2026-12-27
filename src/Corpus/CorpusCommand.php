@@ -54,6 +54,10 @@ use PdfReader\Poppler\ProcessRunner;
  *                                                page the words out as rotated text or text of a graphic
  *                                                and the words lost without a reason, against the reference (default:
  *                                                losses.tsv beside the manifest; head of the last run)
+ *   figures [A] [--figures FILE]                 measure the figure hints of a snapshot against the reference of figures
+ *                                                (default: figures.tsv beside the manifest; head of the last run): per
+ *                                                page what the figure hint counts, listed when it differs from the
+ *                                                reference, and the totals per case
  *   words [A [B]] [--document ID]                the word measure of a snapshot (default: head of the last run): per document
  *                                                the words of pdftotext, how many the document lost, removed on purpose, split
  *                                                and holds in surplus, the step that loses most and five suspicious forms, with
@@ -101,6 +105,7 @@ final class CorpusCommand
         'frames' => ['frames'],
         'cells' => ['cells'],
         'losses' => ['losses'],
+        'figures' => ['figures'],
         'diff' => ['accept'],
         'show' => [],
         'tables' => ['tables'],
@@ -108,6 +113,7 @@ final class CorpusCommand
     ];
     private const CATALOGUE_FILE = 'documents.tsv';
     private const LOSSES_FILE = 'losses.tsv';
+    private const FIGURES_FILE = 'figures.tsv';
 
     /**
      * The recorder factory is a test seam (PdfRecorder is @internal) and not covered by semantic versioning.
@@ -152,6 +158,7 @@ final class CorpusCommand
                 'frames' => $this->measureFrames($parsed, $store),
                 'cells' => $this->measureTextCells($parsed, $store),
                 'losses' => $this->measureLosses($parsed, $store),
+                'figures' => $this->measureFigures($parsed, $store),
                 'words' => $this->measureWords($parsed, $store),
                 default => $this->usage(),
             };
@@ -164,7 +171,7 @@ final class CorpusCommand
 
     private function usage(): int
     {
-        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--accept KIND:ID ...] [--profile CLASS] [--bootstrap FILE] [--jobs N], diff A B, show ID [A B], tables [A [B]] [--tables DIR], columns [A] [--columns FILE], pages [A] [--pages FILE], frames [A] [--frames FILE], cells [A] [--cells FILE], losses [A] [--losses FILE], words [A [B]] [--document ID]. Options: --manifest, --store, --sources, --worker, --project, --corpus NAME.');
+        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--accept KIND:ID ...] [--profile CLASS] [--bootstrap FILE] [--jobs N], diff A B, show ID [A B], tables [A [B]] [--tables DIR], columns [A] [--columns FILE], pages [A] [--pages FILE], frames [A] [--frames FILE], cells [A] [--cells FILE], losses [A] [--losses FILE], figures [A] [--figures FILE], words [A [B]] [--document ID]. Options: --manifest, --store, --sources, --worker, --project, --corpus NAME.');
 
         return 2;
     }
@@ -577,6 +584,21 @@ final class CorpusCommand
         $directory = $this->snapshotDirectory($store, $names[0]);
 
         $this->say((new LossMeasureReport())->render((new SnapshotLossScorer())->scores($directory, $references)));
+
+        return 0;
+    }
+
+    private function measureFigures(ArgumentList $arguments, CorpusStore $store): int
+    {
+        if (count($arguments->words) > 1) {
+            throw new \InvalidArgumentException('Name at most one snapshot: "figures [A]".');
+        }
+
+        $names = $arguments->words === [] ? $this->snapshotNamesOrHeadOfTheLastRun($arguments, $store, $arguments->command) : $arguments->words;
+        $references = FigureReferenceSet::fromFile($arguments->option('figures') ?? dirname($this->manifestPath($arguments)) . '/' . self::FIGURES_FILE);
+        $directory = $this->snapshotDirectory($store, $names[0]);
+
+        $this->say((new FigureMeasureReport())->render((new SnapshotFigureScorer())->scores($directory, $references)));
 
         return 0;
     }
