@@ -7,6 +7,8 @@ namespace PdfReader\Tests\Unit\Structure;
 use PdfReader\Layout\PageSize;
 use PdfReader\Layout\PdfImage;
 use PdfReader\Layout\PdfImageListReader;
+use PdfReader\Layout\PlacedImage;
+use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Structure\FigureFilter;
 use PHPUnit\Framework\TestCase;
 
@@ -141,6 +143,133 @@ final class FigureFilterTest extends TestCase
         $images[] = new PdfImage(7, 600, 400, 150, 150, 2);
 
         self::assertSame([3 => 1, 7 => 1], (new FigureFilter())->figureCountsByPage($images, $this->a4Pages(10)));
+    }
+
+    public function testAWideImageThatStandsAloneIsAFigure(): void
+    {
+        self::assertSame([9 => 1], (new FigureFilter())->figureCountsByPage([$this->wideImage()], [], [$this->placeOfTheWideImage()]));
+    }
+
+    public function testAWideImageWithoutAKnownPlaceIsNoFigure(): void
+    {
+        $filter = new FigureFilter();
+        $ofAnotherWidth = new PlacedImage(8, 941, 180, 999.0, 93.0, 1134.0, 798.0);
+        $ofAnotherHeight = new PlacedImage(8, 940, 181, 999.0, 93.0, 1134.0, 798.0);
+
+        self::assertSame([], $filter->figureCountsByPage([$this->wideImage()]), 'no placed images');
+        self::assertSame([], $filter->figureCountsByPage([$this->wideImage()], [], [$ofAnotherWidth]), 'one of another width only');
+        self::assertSame([], $filter->figureCountsByPage([$this->wideImage()], [], [$ofAnotherHeight]), 'one of another height only');
+    }
+
+    public function testAWideImageThatAnotherImageTouchesIsNoFigure(): void
+    {
+        // 6 pt are 9 pixels; the wide image ends at 1134. The other image is in the drawing only, not in the list.
+        $filter = new FigureFilter();
+        $touching = [$this->placeOfTheWideImage(), $this->placeOfASmallImage(top: 1143.0)];
+        $apart = [$this->placeOfTheWideImage(), $this->placeOfASmallImage(top: 1143.1)];
+
+        self::assertSame([], $filter->figureCountsByPage([$this->wideImage()], [], $touching));
+        self::assertSame([9 => 1], $filter->figureCountsByPage([$this->wideImage()], [], $apart));
+    }
+
+    public function testLooksOnlyAtTheImagesOfItsOwnPage(): void
+    {
+        $filter = new FigureFilter();
+        $touchingOnOtherPages = [$this->placeOfASmallImage(1143.0, pageIndex: 7), $this->placeOfTheWideImage(), $this->placeOfASmallImage(1143.0, pageIndex: 9)];
+
+        self::assertSame([9 => 1], $filter->figureCountsByPage([$this->wideImage()], [], $touchingOnOtherPages));
+        self::assertSame([], $filter->figureCountsByPage([$this->wideImage()], [], [$this->placeOfTheWideImage(pageIndex: 9)]), 'placed on the next page only');
+    }
+
+    public function testAWideImagePlacedTwiceIsOneFigureWhenBothStandAlone(): void
+    {
+        $filter = new FigureFilter();
+        $place = $this->placeOfTheWideImage();
+        $farAbove = new PlacedImage(8, 940, 180, 99.0, 93.0, 234.0, 798.0);
+        $touchesTheLowerOne = $this->placeOfASmallImage(top: 1143.0);
+
+        self::assertSame([9 => 1], $filter->figureCountsByPage([$this->wideImage()], [], [$place, $farAbove]));
+        self::assertSame([], $filter->figureCountsByPage([$this->wideImage()], [], [$place, $this->placeOfTheWideImage()]), 'drawn over itself');
+        self::assertSame([], $filter->figureCountsByPage([$this->wideImage()], [], [$place, $farAbove, $touchesTheLowerOne]), 'the first one is touched');
+        self::assertSame([], $filter->figureCountsByPage([$this->wideImage()], [], [$farAbove, $place, $touchesTheLowerOne]), 'the second one is touched');
+    }
+
+    public function testAWideImageMeetsTheOtherConditionsOfAFigureToo(): void
+    {
+        $filter = new FigureFilter();
+        $flat = new PdfImage(9, 940, 149, 150, 150, 25);
+        $onThreePages = [$this->wideImage(), new PdfImage(10, 940, 180, 150, 150, 25), new PdfImage(11, 940, 180, 150, 150, 25)];
+        $softMask = new PdfImage(9, 940, 180, 150, 150, 25, isSoftMask: true);
+
+        self::assertSame([], $filter->figureCountsByPage([$flat], [], [new PlacedImage(8, 940, 149, 999.0, 93.0, 1110.0, 798.0)]), 'just under an inch high');
+        self::assertSame([], $filter->figureCountsByPage($onThreePages, [], [$this->placeOfTheWideImage()]), 'on three pages');
+        self::assertSame([], $filter->figureCountsByPage([$softMask], [], [$this->placeOfTheWideImage()]), 'a soft mask');
+    }
+
+    public function testAnImageThatIsNotWideIsAFigureWhateverTouchesIt(): void
+    {
+        $places = [new PlacedImage(8, 600, 400, 834.0, 93.0, 1134.0, 543.0), $this->placeOfASmallImage(top: 1134.0)];
+
+        self::assertSame([9 => 1], (new FigureFilter())->figureCountsByPage([new PdfImage(9, 600, 400, 150, 150, 25)], [], $places));
+    }
+
+    public function testTheWideDiagramsOfRecordedPagesAreFigures(): void
+    {
+        $filter = new FigureFilter();
+        $flowDiagram = $this->recordedImages('gr-24.1391.01-list.txt');
+        $tableAsPicture = $this->recordedImages('gr-25.1220.01-list.txt');
+
+        self::assertSame([10 => 1], $filter->figureCountsByPage($flowDiagram), 'without the drawing');
+        self::assertSame([9 => 1, 10 => 1], $filter->figureCountsByPage($flowDiagram, [], $this->recordedPlaces('gr-24.1391.01-page-9.svg', 8)));
+        self::assertSame([8 => 1], $filter->figureCountsByPage($tableAsPicture), 'without the drawing');
+        self::assertSame([4 => 1, 8 => 1], $filter->figureCountsByPage($tableAsPicture, [], $this->recordedPlaces('gr-25.1220.01-page-4.svg', 3)));
+    }
+
+    public function testTheStripsAndShadowsOfRecordedPagesAreNoFigures(): void
+    {
+        $filter = new FigureFilter();
+        $photographInStrips = $filter->figureCountsByPage($this->recordedImages('newsletter-nhcf-list.txt'), [], $this->recordedPlaces('newsletter-nhcf-page-7.svg', 6));
+        $shadowsOfATitlePanel = $filter->figureCountsByPage($this->recordedImages('ch-efk-whistleblowing-list.txt'), [], $this->recordedPlaces('ch-efk-whistleblowing-page-1.svg', 0));
+
+        self::assertSame(8, $photographInStrips[7] ?? 0);
+        self::assertSame([1 => 1, 5 => 1], $shadowsOfATitlePanel);
+    }
+
+    /**
+     * The flow diagram of 24.1391.01, page 9: 6.3 by 1.2 inches, a little more than five times as long as wide.
+     */
+    private function wideImage(): PdfImage
+    {
+        return new PdfImage(9, 940, 180, 150, 150, 25);
+    }
+
+    private function placeOfTheWideImage(int $pageIndex = 8): PlacedImage
+    {
+        return new PlacedImage($pageIndex, 940, 180, 999.0, 93.0, 1134.0, 798.0);
+    }
+
+    /**
+     * An image of 100 by 100 pixels under the wide one, between its left and its right edge.
+     */
+    private function placeOfASmallImage(float $top, int $pageIndex = 8): PlacedImage
+    {
+        return new PlacedImage($pageIndex, 100, 100, $top, 200.0, $top + 75.0, 275.0);
+    }
+
+    /**
+     * @return list<PdfImage>
+     */
+    private function recordedImages(string $name): array
+    {
+        return (new PdfImageListReader())->read($this->fixture($name));
+    }
+
+    /**
+     * @return list<PlacedImage>
+     */
+    private function recordedPlaces(string $name, int $pageIndex): array
+    {
+        return (new SvgDrawingReader())->readDrawing((string) file_get_contents(__DIR__ . '/../../fixtures/svg/' . $name), $pageIndex)->placedImages;
     }
 
     /**

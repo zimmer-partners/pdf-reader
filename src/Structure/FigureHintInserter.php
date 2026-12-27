@@ -37,7 +37,7 @@ final class FigureHintInserter implements OrderedStage
 
     public function apply(StructureDraft $draft): StructureDraft
     {
-        $figureCounts = $this->figureFilter->figureCountsByPage($draft->images, $draft->pageSizes);
+        $figureCounts = $this->figureFilter->figureCountsByPage($draft->images, $draft->pageSizes, $draft->placedImages);
 
         if ($figureCounts === [] && $draft->graphicsWithoutText === []) {
             return $draft;
