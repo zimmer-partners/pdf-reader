@@ -88,23 +88,24 @@ final class FigureFilterTest extends TestCase
         $reportedAlongTheShownPage = [new PdfImage(1, 3507, 2480, 425, 213, 23), new PdfImage(2, 3507, 2480, 425, 213, 6)];
         $reportedAlongTheStoredPage = [new PdfImage(1, 3507, 2480, 300, 300, 23), new PdfImage(2, 3507, 2480, 300, 300, 6)];
 
-        self::assertSame([], $this->countFigures($reportedAlongTheShownPage, $pages));
-        self::assertSame([], $this->countFigures($reportedAlongTheStoredPage, $pages));
+        self::assertSame([], $this->countFigures($reportedAlongTheShownPage, $pages, lineCountsByPage: [13, 13]));
+        self::assertSame([], $this->countFigures($reportedAlongTheStoredPage, $pages, lineCountsByPage: [13, 13]));
     }
 
     public function testALandscapeFigureOnAPortraitPageThatDoesNotFillItStaysAFigure(): void
     {
         // A photo of 5.8 by 3.9 inches: turned or not, it fills no page.
-        self::assertSame([3 => 1], $this->countFigures([new PdfImage(3, 1750, 1170, 300, 300, 1)], $this->a4Pages(20)));
+        self::assertSame([3 => 1], $this->countFigures([new PdfImage(3, 1750, 1170, 300, 300, 1)], $this->a4Pages(20), lineCountsByPage: array_fill(0, 20, 13)));
     }
 
     public function testAnImageThatCoversThePageInOneDirectionOnlyIsAFigure(): void
     {
         $pages = $this->a4Pages(20);
+        $lineCountsByPage = array_fill(0, 20, 13);
 
-        self::assertSame([3 => 1], $this->countFigures([new PdfImage(3, 2480, 1500, 300, 300, 1)], $pages), 'full width, half the height');
-        self::assertSame([3 => 1], $this->countFigures([new PdfImage(3, 1500, 3508, 300, 300, 1)], $pages), 'full height, half the width');
-        self::assertSame([], $this->countFigures([new PdfImage(3, 2240, 3160, 300, 300, 1)], $pages), 'at least 90 % in both directions');
+        self::assertSame([3 => 1], $this->countFigures([new PdfImage(3, 2480, 1500, 300, 300, 1)], $pages, lineCountsByPage: $lineCountsByPage), 'full width, half the height');
+        self::assertSame([3 => 1], $this->countFigures([new PdfImage(3, 1500, 3508, 300, 300, 1)], $pages, lineCountsByPage: $lineCountsByPage), 'full height, half the width');
+        self::assertSame([], $this->countFigures([new PdfImage(3, 2240, 3160, 300, 300, 1)], $pages, lineCountsByPage: $lineCountsByPage), 'at least 90 % in both directions');
     }
 
     public function testAFigureThatAlmostFillsALandscapePageStaysAFigure(): void
@@ -112,7 +113,7 @@ final class FigureFilterTest extends TestCase
         // Ratschlag 25.0711.01, page 27: a slide page of 13.3 by 7.5 inches, the figure covers 81 % by 97 % of it.
         $slidePages = array_fill(0, 30, new PageSize(13.33, 7.5));
 
-        self::assertSame([27 => 1], $this->countFigures([new PdfImage(27, 1402, 948, 130, 130, 107)], $slidePages));
+        self::assertSame([27 => 1], $this->countFigures([new PdfImage(27, 1402, 948, 130, 130, 107)], $slidePages, lineCountsByPage: array_fill(0, 30, 13)));
     }
 
     public function testADocumentWithOneImageOfItsOwnOnAlmostEveryPageIsAScan(): void
@@ -272,23 +273,46 @@ final class FigureFilterTest extends TestCase
         self::assertSame([1 => 1], $this->countFigures([], [], [$this->placeOfThePhotograph()], emptiedPageIndexes: [1]), 'another page is emptied');
     }
 
-    public function testAPictureThatCoversItsSheetIsNoFigure(): void
+    public function testAPictureThatCoversItsSheetIsAFigureUnlessTextStandsOnIt(): void
     {
-        $fromTheTopEdgeTo = static fn(float $bottom): PlacedImage => new PlacedImage(0, 600, 400, 0.0, 0.0, $bottom, 918.0, 918.0, 1188.0);
+        $countWithLines = fn(PlacedImage $place, array $lineCountsByPage): array => $this->countFigures([$this->photograph()], [], [$place], lineCountsByPage: $lineCountsByPage);
 
-        self::assertSame([], $this->countFigures([$this->photograph()], [], [$fromTheTopEdgeTo(1188.0)]));
-        self::assertSame([1 => 1], $this->countFigures([$this->photograph()], [], [$fromTheTopEdgeTo(1069.1)]), 'just under 90 % of the height');
+        self::assertSame([1 => 1], $countWithLines($this->placeFromTheTopEdgeTo(1188.0), [12]));
+        self::assertSame([], $countWithLines($this->placeFromTheTopEdgeTo(1188.0), [13]));
+        self::assertSame([1 => 1], $countWithLines($this->placeFromTheTopEdgeTo(1188.0), []), 'a draft built by hand has no line counts');
+        self::assertSame([1 => 1], $countWithLines($this->placeFromTheTopEdgeTo(1069.1), [13]), 'just under 90 % of the height');
+    }
+
+    public function testAnEntryOfTheListThatCoversItsPageFollowsTheLinesToo(): void
+    {
+        $upright = new PdfImage(1, 2480, 3508, 300, 300, 11);
+        $turnedByAQuarter = new PdfImage(1, 3508, 2480, 300, 300, 11);
+
+        foreach (['upright' => $upright, 'turned by a quarter' => $turnedByAQuarter] as $name => $image) {
+            self::assertSame([1 => 1], $this->countFigures([$image], $this->a4Pages(1), lineCountsByPage: [12]), $name);
+            self::assertSame([], $this->countFigures([$image], $this->a4Pages(1), lineCountsByPage: [13]), $name);
+        }
+    }
+
+    public function testTheLinesOfAnotherPageDoNotCount(): void
+    {
+        $entry = new PdfImage(1, 2480, 3508, 300, 300, 11);
+
+        self::assertSame([1 => 1], $this->countFigures([$this->photograph()], [], [$this->placeFromTheTopEdgeTo(1188.0)], lineCountsByPage: [0, 13]));
+        self::assertSame([1 => 1], $this->countFigures([$entry], $this->a4Pages(2), lineCountsByPage: [0, 13]), 'an entry of the list');
+    }
+
+    public function testAScanAndAnEmptiedPageShowNoFigureWhateverTheirLines(): void
+    {
+        [$images, $places] = $this->scanWithAMargin();
+
+        self::assertSame([], $this->countFigures($images, $this->a4Pages(10), $places, lineCountsByPage: array_fill(0, 10, 0)));
+        self::assertSame([], $this->countFigures([], [], [$this->placeFromTheTopEdgeTo(1188.0)], emptiedPageIndexes: [0], lineCountsByPage: [0]));
     }
 
     public function testAScanShowsNoPictures(): void
     {
-        // The scan of testADocumentWithOneImageOfItsOwnOnAlmostEveryPageIsAScan: 5.8 by 8.2 inches on A4.
-        $images = [];
-        $places = [];
-        foreach (range(1, 10) as $page) {
-            $images[] = new PdfImage($page, 1750, 2450, 300, 300, 100 + $page);
-            $places[] = new PlacedImage($page - 1, 1750, 2450, 100.0, 100.0, 982.0, 730.0, 893.0, 1263.0);
-        }
+        [$images, $places] = $this->scanWithAMargin();
 
         self::assertSame([], $this->countFigures($images, $this->a4Pages(10), $places));
         self::assertSame(array_fill(1, 10, 1), $this->countFigures([], $this->a4Pages(10), $places), 'the places alone');
@@ -351,11 +375,11 @@ final class FigureFilterTest extends TestCase
 
     public function testTheShadowsOfARecordedTitlePanelAreNoFigures(): void
     {
-        // The drawing of page 1 places the photograph, which covers the sheet, but not the three shadows. The photograph
-        // of page 5 counts because this test gives neither the drawing nor the size of its page.
+        // The drawing of page 1 places the photograph, which covers the sheet, but not the three shadows. Both title
+        // photographs count, because this test gives no lines.
         $counts = $this->countFigures($this->recordedImages('ch-efk-whistleblowing-list.txt'), [], $this->recordedPlaces('ch-efk-whistleblowing-page-1.svg', 0));
 
-        self::assertSame([5 => 1], $counts);
+        self::assertSame([1 => 1, 5 => 1], $counts);
     }
 
     public function testTheSketchesCutOutOfARecordedScanAreFigures(): void
@@ -363,14 +387,25 @@ final class FigureFilterTest extends TestCase
         // The list gives the size of the whole scan, which covers the page; only the drawing knows the cut.
         $images = $this->recordedImages('de-skript-ulm-list.txt');
         $pages = $this->a4Pages(44);
+        $lineCountsByPage = array_fill(0, 44, 13);
 
-        self::assertArrayNotHasKey(42, $this->countFigures($images, $pages), 'without the drawing');
-        self::assertSame(2, $this->countFigures($images, $pages, $this->recordedPlaces('de-skript-ulm-page-42.svg', 41))[42] ?? 0);
+        self::assertArrayNotHasKey(42, $this->countFigures($images, $pages, lineCountsByPage: $lineCountsByPage), 'without the drawing');
+        self::assertSame(2, $this->countFigures($images, $pages, $this->recordedPlaces('de-skript-ulm-page-42.svg', 41), lineCountsByPage: $lineCountsByPage)[42] ?? 0);
+    }
+
+    public function testATitlePhotographOfARecordedPageIsAFigure(): void
+    {
+        // Two lines stand on the photograph of page 11.
+        $lineCountsByPage = [...array_fill(0, 10, 0), 2];
+        $counts = $this->countFigures($this->recordedImages('bl-afp-2027-2030-list.txt'), [], $this->recordedPlaces('bl-afp-2027-2030-page-11.svg', 10), lineCountsByPage: $lineCountsByPage);
+
+        self::assertSame(1, $counts[11] ?? 0);
     }
 
     public function testARecordedBackgroundIsNoFigure(): void
     {
-        $counts = $this->countFigures($this->recordedImages('de-karlsruhe-ns-list.txt'), [], $this->recordedPlaces('de-karlsruhe-ns-page-1.svg', 0));
+        // Letterhead paper under 43 lines of text.
+        $counts = $this->countFigures($this->recordedImages('de-karlsruhe-ns-list.txt'), [], $this->recordedPlaces('de-karlsruhe-ns-page-1.svg', 0), lineCountsByPage: [43]);
 
         self::assertArrayNotHasKey(1, $counts);
     }
@@ -380,12 +415,21 @@ final class FigureFilterTest extends TestCase
      * @param list<PageSize>    $pageSizes
      * @param list<PlacedImage> $placedImages
      * @param list<int>         $emptiedPageIndexes
+     * @param list<int>         $lineCountsByPage
      *
      * @return array<int, int> page (from 1) => number of figures on it
      */
-    private function countFigures(array $images, array $pageSizes = [], array $placedImages = [], array $emptiedPageIndexes = []): array
+    private function countFigures(array $images, array $pageSizes = [], array $placedImages = [], array $emptiedPageIndexes = [], array $lineCountsByPage = []): array
     {
-        $draft = new StructureDraft([], [], images: $images, pageSizes: $pageSizes, emptiedPageIndexes: $emptiedPageIndexes, placedImages: $placedImages);
+        $draft = new StructureDraft(
+            [],
+            [],
+            images: $images,
+            pageSizes: $pageSizes,
+            emptiedPageIndexes: $emptiedPageIndexes,
+            placedImages: $placedImages,
+            lineCountsByPage: $lineCountsByPage,
+        );
 
         return (new FigureFilter())->figureCountsByPage($draft);
     }
@@ -401,6 +445,32 @@ final class FigureFilterTest extends TestCase
     private function placeOfThePhotograph(float $top = 100.0, int $pageIndex = 0): PlacedImage
     {
         return new PlacedImage($pageIndex, 600, 400, $top, 100.0, $top + 200.0, 400.0, 918.0, 1188.0);
+    }
+
+    /**
+     * The photograph over the whole width of the first sheet, which is 1188 pixels high.
+     */
+    private function placeFromTheTopEdgeTo(float $bottom): PlacedImage
+    {
+        return new PlacedImage(0, 600, 400, 0.0, 0.0, $bottom, 918.0, 918.0, 1188.0);
+    }
+
+    /**
+     * The scan of testADocumentWithOneImageOfItsOwnOnAlmostEveryPageIsAScan, 5.8 by 8.2 inches on ten pages of A4, with
+     * the places of its images.
+     *
+     * @return array{list<PdfImage>, list<PlacedImage>}
+     */
+    private function scanWithAMargin(): array
+    {
+        $images = [];
+        $places = [];
+        foreach (range(1, 10) as $page) {
+            $images[] = new PdfImage($page, 1750, 2450, 300, 300, 100 + $page);
+            $places[] = new PlacedImage($page - 1, 1750, 2450, 100.0, 100.0, 982.0, 730.0, 893.0, 1263.0);
+        }
+
+        return [$images, $places];
     }
 
     /**

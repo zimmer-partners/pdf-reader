@@ -203,6 +203,13 @@ final class StructureDraftTest extends TestCase
         self::assertSame([$image], StructureDraft::fromLayout($layout)->placedImages);
     }
 
+    public function testCarriesTheNumberOfLinesOfEachPage(): void
+    {
+        $pageOf = static fn(int $lineCount): LayoutPage => LayoutBuilder::page(array_fill(0, $lineCount, LayoutBuilder::line('Text', 300.0)));
+
+        self::assertSame([3, 0, 14], StructureDraft::fromLayout(LayoutBuilder::layout([$pageOf(3), $pageOf(0), $pageOf(14)]))->lineCountsByPage);
+    }
+
     public function testTakesTheRemovedTextsOfTheLayout(): void
     {
         $removed = [new RemovedText(1, 'gedreht', RemovalReason::Rotated)];
@@ -302,6 +309,7 @@ final class StructureDraftTest extends TestCase
             acceptedGraphics: [$region(600.0)],
             regionsJudgedAsGraphics: [],
             placedImages: [new PlacedImage(0, 941, 189, 200.0, 100.0, 390.0, 780.0, 893.0, 1263.0)],
+            lineCountsByPage: [1],
         );
     }
 

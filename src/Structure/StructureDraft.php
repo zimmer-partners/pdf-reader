@@ -61,12 +61,16 @@ final readonly class StructureDraft
      *                                                     as long as no stage has asked, an empty list when it found none
      * @param list<PlacedImage>  $placedImages the images as the drawings of the pages place them, in positions of the
      *                                         sheet (PdfLayout::$placedImages)
+     * @param list<int>          $lineCountsByPage the number of lines of each layout page, by page index; empty for a draft
+     *                                             built by hand, which counts as no lines. The lines have become blocks when
+     *                                             FigureFilter asks whether text stands on a picture that fills its page
      *
      * @internal the parameters and the properties $pageNumberingScheme, $textFrames and $columnRegions expose an @internal
      *           type, and $linesOfTextCellTables, $linesOfExplainingLists and $linesOfFootnotes serve one stage, and $removedTexts
      *           and $rotatedWords expose an @internal type, $emptiedPageIndexes serves the stages named above,
      *           $acceptedGraphics serves RotatedLabelReader and $regionsJudgedAsGraphics serves the stages that ask
-     *           GraphicRegionFilter, and $placedImages exposes an @internal type: they are not covered by semantic versioning
+     *           GraphicRegionFilter, $placedImages exposes an @internal type and $lineCountsByPage serves FigureFilter:
+     *           they are not covered by semantic versioning
      */
     public function __construct(
         public array $items,
@@ -89,6 +93,7 @@ final readonly class StructureDraft
         public array $acceptedGraphics = [],
         public ?array $regionsJudgedAsGraphics = null,
         public array $placedImages = [],
+        public array $lineCountsByPage = [],
     ) {}
 
     public static function fromLayout(PdfLayout $layout): self
@@ -119,6 +124,7 @@ final readonly class StructureDraft
             emptiedPageIndexes: $layout->emptiedPageIndexes,
             rotatedWords: $layout->rotatedWordsOfUprightPages(),
             placedImages: $layout->placedImages,
+            lineCountsByPage: array_map(static fn(LayoutPage $page): int => count($page->lines), $layout->pages),
         );
     }
 

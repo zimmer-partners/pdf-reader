@@ -10,21 +10,25 @@ use PdfReader\Layout\PdfImage;
 /**
  * Tells the figures of a PDF from the other images. Where the drawing of a page places the images, a figure is a picture
  * as a reader sees it (PagePictures): the images that touch count once together, and a repeated image is none (its object
- * stands on more than two pages). It is at least an inch wide and high, measured on what can be seen, and does not cover
- * its sheet. So logos of the letterhead (repeated), signatures (less than an inch high) and icons do not count, the pieces
- * of a photograph count once, and a figure cut out of a scan counts by its cut.
+ * stands on more than two pages). It is at least an inch wide and high, measured on what can be seen. So logos of the
+ * letterhead (repeated), signatures (less than an inch high) and icons do not count, the pieces of a photograph count once,
+ * and a figure cut out of a scan counts by its cut.
  *
  * An image that the drawing does not place, or whose page has no drawing, is judged from the list of images, which knows
  * no place: it is printed at least an inch wide and high, is no soft mask (the transparency of another image), its object
- * stands on at most two pages, it does not cover its page and it is at most four times as long as wide. The bound of four
- * to one holds only there. It keeps strips out, such as one piece of a photograph, and with them a wide diagram; no ratio
- * tells the two apart, only the place does (24.1391.01, page 9).
+ * stands on at most two pages and it is at most four times as long as wide. The bound of four to one holds only there. It
+ * keeps strips out, such as one piece of a photograph, and with them a wide diagram; no ratio tells the two apart, only the
+ * place does (24.1391.01, page 9).
  *
- * A scanned PDF with a text layer shows its pages as images; they are no figures. An image that covers at least 90 % of
- * its page in both directions is a scanned page (a figure that fills a page with a margin covers less in one direction at
- * least), and a page that was emptied as a scan page shows no pictures. And when almost every page of a document of three
- * or more pages carries exactly one image of its own that fills at least half of the page, the whole document is a scan
- * (scanned with a margin) and shows no figures at all.
+ * An image that covers at least 90 % of its page in both directions is a figure as long as no running text stands on the
+ * page: a title photograph or a scanned plan with at most twelve lines, the bound that also tells the labels of a drawn
+ * shape from text (GraphicRegionFilter). Under more lines it is the background of the page or the scan behind its text
+ * layer. All lines of the page count, because an image of that size lies under nearly all of them.
+ *
+ * A scanned PDF with a text layer shows its pages as images; they are no figures, however few lines they have. A page that
+ * was emptied as a scan page shows no pictures. And when almost every page of a document of three or more pages carries
+ * exactly one image of its own that fills at least half of the page, the whole document is a scan (scanned with a margin)
+ * and shows no figures at all.
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
@@ -35,7 +39,7 @@ final class FigureFilter
     private const MAX_ASPECT_RATIO = 4.0;
     /** The image of an object on more pages is repeated (a logo, a band at the foot of every page). */
     public const MAX_PAGES_PER_OBJECT = 2;
-    private const MIN_SCANNED_PAGE_COVER = 0.9;
+    private const MIN_FULL_PAGE_COVER = 0.9;
     private const MIN_SCAN_IMAGE_COVER = 0.5;
     private const MIN_SCAN_PAGE_SHARE = 0.9;
     private const MIN_SCAN_PAGES = 3;
@@ -57,7 +61,7 @@ final class FigureFilter
         }
 
         $pagePictures = $this->pagePicturesOf($draft);
-        $countsByPage = $this->countFiguresOfTheList($images, $pagesByObject, $draft->pageSizes, $pagePictures);
+        $countsByPage = $this->countFiguresOfTheList($draft, $images, $pagesByObject, $pagePictures);
 
         foreach ($this->countPicturesThatAreFigures($draft, $pagePictures) as $pageIndex => $count) {
             // The list counts the pages from 1, a drawing from 0.
@@ -93,17 +97,33 @@ final class FigureFilter
         $counts = [];
 
         foreach (array_diff($pageIndexes, $draft->emptiedPageIndexes) as $pageIndex) {
-            $counts[$pageIndex] = count(array_filter($pagePictures->onPage($pageIndex), $this->isFigure(...)));
+            $counts[$pageIndex] = count(array_filter(
+                $pagePictures->onPage($pageIndex),
+                fn(Picture $picture): bool => $this->isFigure($draft, $picture),
+            ));
         }
 
         return array_filter($counts);
     }
 
-    private function isFigure(Picture $picture): bool
+    private function isFigure(StructureDraft $draft, Picture $picture): bool
     {
         return $picture->widthInches() >= self::MIN_PRINTED_INCHES
             && $picture->heightInches() >= self::MIN_PRINTED_INCHES
-            && !$picture->coversItsSheet(self::MIN_SCANNED_PAGE_COVER);
+            && !$this->isBackgroundOfItsPage($draft, $picture);
+    }
+
+    private function isBackgroundOfItsPage(StructureDraft $draft, Picture $picture): bool
+    {
+        return $picture->coversItsSheet(self::MIN_FULL_PAGE_COVER) && $this->hasRunningText($draft, $picture->pageIndex);
+    }
+
+    /**
+     * Whether more lines stand on the page than the labels of a drawn shape may have.
+     */
+    private function hasRunningText(StructureDraft $draft, int $pageIndex): bool
+    {
+        return ($draft->lineCountsByPage[$pageIndex] ?? 0) > GraphicRegionFilter::MAX_LINES_PER_SHAPE;
     }
 
     /**
@@ -111,17 +131,18 @@ final class FigureFilter
      *
      * @param list<PdfImage>               $images        without soft masks
      * @param array<int, array<int, true>> $pagesByObject object id => pages it appears on
-     * @param list<PageSize>               $pageSizes
      *
      * @return array<int, int> page (from 1) => number of figures
      */
-    private function countFiguresOfTheList(array $images, array $pagesByObject, array $pageSizes, PagePictures $pagePictures): array
+    private function countFiguresOfTheList(StructureDraft $draft, array $images, array $pagesByObject, PagePictures $pagePictures): array
     {
         $objectsByPage = [];
 
         foreach ($images as $image) {
             if (!$pagePictures->placesTheSize($image->page - 1, $image->widthPixels, $image->heightPixels)
-                && $this->hasTheSizeOfAFigure($image, $pageSizes[$image->page - 1] ?? null)
+                && $image->printedWidthInches() >= self::MIN_PRINTED_INCHES
+                && $image->printedHeightInches() >= self::MIN_PRINTED_INCHES
+                && !$this->isEntryTheBackgroundOfItsPage($draft, $image)
                 && count($pagesByObject[$image->objectId]) <= self::MAX_PAGES_PER_OBJECT
                 && $image->aspectRatio() <= self::MAX_ASPECT_RATIO) {
                 $objectsByPage[$image->page][$image->objectId] = true;
@@ -131,11 +152,12 @@ final class FigureFilter
         return array_map('count', $objectsByPage);
     }
 
-    private function hasTheSizeOfAFigure(PdfImage $image, ?PageSize $pageSize): bool
+    private function isEntryTheBackgroundOfItsPage(StructureDraft $draft, PdfImage $image): bool
     {
-        return $image->printedWidthInches() >= self::MIN_PRINTED_INCHES
-            && $image->printedHeightInches() >= self::MIN_PRINTED_INCHES
-            && !$this->covers($image, $pageSize, self::MIN_SCANNED_PAGE_COVER);
+        $pageIndex = $image->page - 1;
+
+        return $this->covers($image, $draft->pageSizes[$pageIndex] ?? null, self::MIN_FULL_PAGE_COVER)
+            && $this->hasRunningText($draft, $pageIndex);
     }
 
     /**
