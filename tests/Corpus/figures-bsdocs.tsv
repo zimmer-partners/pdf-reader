@@ -1,0 +1,185 @@
+# Reference of figures: document id	PDF page	case	figures	pictures	note
+# figures = what the figure hint of the page must count: pictures a reader sees touching count once (a hairline gutter of 3 to 5 pt inside a collage counts as touching, a gap of 6.5 pt and more does not), a picture and the drawn shapes on or around it that form one figure with it count once (a map with a drawn legend, a photograph with boxes drawn on it, a drawn diagram with a pixel panel or shadows), a drawing without any pixel part and decoration count 0, a picture under an inch counts. pictures = how many separate pictures a reader sees.
+# cases: picture (pictures that stand apart), pieces (one picture the PDF holds in pieces), collage (pictures that touch or stand inside one image), full-page (a picture that fills its page), mixed (a picture with drawn shapes, or a drawn graphic with pixel parts), background (an image under the running text), decoration (logos, signatures, stamps, icons, cover art and nothing else), scan (a scanned page).
+# Set by eye on the rendered pages (pdftocairo), never from the measure. 35 pages were read twice (every page that was unsure, held a graphic hint, or whose hint of 2026-12-27 differed from the first reading): they have the values of the second reader. The others have the count of the first reading (docs/session-notes/2026-12-27-part-9fb-figure-reference/) as figures and pictures, and a case that follows from its kinds. When the reading of a page changes, look at the page again, never copy the new measure.
+19.5579.04	7	decoration	0	0	two signatures at the end of a letter
+21.1729.02	4	picture	1	1	one flow chart as a pixel image
+21.1729.02	11	decoration	0	0	two signatures only
+22.0834.02	2	picture	1	1	one infographic with caption below
+22.0834.02	12	picture	1	1	one chart with caption below
+22.1133.01	6	decoration	0	0	two signatures only
+22.5123.02	5	decoration	0	0	two signatures at the end of a letter
+22.5123.03	5	decoration	0	0	two signatures only
+22.5324.02	4	decoration	0	0	two signatures at the end of a letter
+23.0719.02	3	picture	1	1	one table as a pixel image
+23.0940.02	6	picture	1	1	one chart with caption below
+23.1354.02	8	decoration	0	0	two signatures only
+23.5123.02	7	decoration	0	0	two signatures at the end of a letter
+23.5123.03	3	decoration	0	0	two signatures only
+23.5237.03	3	picture	1	1	one pixel picture in the running text: a slide cut-out with a title and three tinted boxes of short lists, caption below as text
+23.5344.03	3	picture	1	1	one pixel picture in the running text: a slide cut-out with a title and three tinted boxes of short lists, caption below as text (same picture as in 23.5237.03)
+23.5345.03	3	picture	1	1	one captioned figure (slide picture)
+23.5392.02	3	picture	2	2	two charts as pixel images
+23.5392.02	4	picture	1	1	one chart as a pixel image
+23.5392.02	5	picture	1	1	one chart as a pixel image
+23.5392.02	8	picture	1	1	one table as a pixel image
+23.5392.02	11	decoration	0	0	two signatures only
+24.0790.02	3	picture	1	1	one pixel picture in the running text: a slide cut-out with a title and three tinted boxes of short lists, caption below as text (same picture as in 23.5237.03)
+24.0805.01	14	decoration	0	0	two signatures at the end of a letter
+24.1109.01	7	picture	1	1	one pixel picture: a grey box with a red title and bullet lists of goals, caption below as text
+24.1109.01	14	picture	1	1	one chart with caption below
+24.1109.01	16	decoration	0	0	two signatures at the end of a letter
+24.1391.01	9	picture	1	1	one flow chart; the table on the page is text
+24.1391.01	10	picture	1	1	one flow chart; the tables on the page are text
+24.1391.01	17	decoration	0	0	two signatures only
+24.1692.01	32	decoration	0	0	two signatures only
+24.5111.02	3	decoration	0	0	two signatures at the end of a letter
+24.5311.02	4	decoration	0	0	two signatures only
+25.0711.01	15	decoration	0	0	two signatures only
+25.0711.01	17	picture	3	3	scenario sheet: three pixel maps that stand apart (one of Switzerland, two of the canton side by side with a gap of about 12 pt), each with a drawn legend a little below it; the logos in the header are decoration; all pictogram scales are drawn and count 0; unsure: mixed, because each map forms a figure with its drawn legend
+25.0711.01	19	picture	3	3	scenario sheet as on page 17: three pixel maps that stand apart, each with a drawn legend a little below it; logos are decoration; pictogram scales are drawn; unsure: mixed
+25.0711.01	26	picture	2	2	slide with a rendering and a floor plan side by side
+25.0711.01	27	picture	1	1	one annotated floor plan filling the slide
+25.0711.01	28	picture	4	4	slide with four renderings side by side, each its own group, each with its own heading
+25.0711.01	29	collage	1	2	slide with two 3D renderings; checked enlarged: the white frame of the upper left one lies over the corner of the larger one, so they touch and count once; the text at the lower left is real text beside them
+25.0711.01	31	picture	1	1	slide whose whole content below the title is one diagram set as a picture
+25.0711.01	32	picture	1	1	slide with a list on the left and one section drawing of a room on the right; its labels and leader lines look like pixels too, so one picture
+25.0711.01	36	picture	1	1	closing slide with contact details and one photograph
+25.1220.01	4	picture	1	1	one table as a pixel image
+25.1220.01	8	picture	1	1	one table as a pixel image
+25.1220.01	12	decoration	0	0	two signatures only
+25.1428.01	11	decoration	0	0	two signatures at the end of a letter
+25.1737.01	10	decoration	0	0	two signatures only
+25.1737.02	3	decoration	0	0	two signatures at the end of a letter
+25.2044.01	6	pieces	1	1	one city map with a legend panel set into its lower right corner; map and legend are one figure; caption below as text
+25.2044.01	9	pieces	1	1	one city map with a legend panel set into its lower right corner; one figure; caption below as text
+25.2044.01	10	picture	1	1	one map with its legend as a second pixel image
+25.2044.01	11	picture	1	1	one map as a pixel image
+25.2044.01	12	pieces	1	1	one city map with a legend panel that overlaps its upper right corner and reaches out to the right; one figure; caption below as text
+25.2044.01	13	picture	1	1	one map as a pixel image
+25.2044.01	20	pieces	1	1	one city map with its legend, seamless to the eye though held in strips; caption below as text
+25.2044.01	21	pieces	1	1	one city map with small pixel legend swatches and legend labels as text on it; one figure; the table below is real text; unsure: mixed if the text labels on the map are taken as drawn parts
+25.2044.01	25	picture	1	1	one schedule chart as a pixel image
+25.2044.01	34	decoration	0	0	two signatures only
+25.2052.01	9	decoration	0	0	two signatures only
+25.2052.02	9	decoration	0	0	two signatures at the end of a letter
+25.2064.01	1	decoration	0	0	two signatures only; the small coat of arms in the letterhead is not marked
+25.5207.02	4	decoration	0	0	two signatures at the end of a letter
+25.5225.02	3	decoration	0	0	two signatures only
+25.5242.02	3	decoration	0	0	two signatures at the end of a letter
+25.5282.02	7	decoration	0	0	two signatures only
+25.5501.02	4	decoration	0	0	two signatures at the end of a letter
+25.5519.02	6	decoration	0	0	two signatures only
+25.5544.02	5	decoration	0	0	two signatures at the end of a letter
+25.5545.02	5	decoration	0	0	two signatures only
+25.5546.02	6	decoration	0	0	two signatures at the end of a letter
+25.5571.02	1	decoration	0	0	first page of a letter with two signatures; the coat of arms in the letterhead is not marked
+25.5579.02	1	decoration	0	0	two signatures at the end of a one-page letter; the small coat of arms in the letterhead top left is not marked
+25.5594.02	4	decoration	0	0	two signatures only
+26.0092.01	7	picture	1	1	one map
+26.0092.01	11	decoration	0	0	two signatures only
+26.0224.02	3	picture	2	2	two captioned figures: a plan and a rendering
+26.0224.02	5	picture	2	2	two captioned plans
+26.0224.02	6	picture	1	1	one captioned photograph
+26.0321.01	7	decoration	0	0	two signatures at the end of a letter
+26.0331.01	7	decoration	0	0	two signatures only
+26.0401.01	5	decoration	0	0	two signatures at the end of a letter; the table above is text, not a pixel image
+26.0444.01	6	decoration	0	0	two signatures only
+26.0508.01	7	decoration	0	0	two signatures at the end of a letter
+26.0541.01	4	picture	1	1	one pixel picture of a diagram: framed boxes with text on the roles of three hospital sites, caption below as text
+26.0541.01	5	collage	1	2	one pixel image that holds two slide-like map panels side by side, each with its own title bar and bounds and with white space between them, under one caption that names left and right; one figure, two pictures by eye; unsure: 1 picture if what lies in one image is one picture
+26.0541.01	6	picture	1	1	one chart with caption below
+26.0541.01	9	decoration	0	0	two signatures at the end of a letter
+26.0541.02	4	collage	1	2	the same image as 26.0541.01 page 5: two slide-like map panels side by side with white space between them inside one pixel image, no caption; one figure, two pictures by eye; unsure: 1 picture if what lies in one image is one picture
+26.0541.02	5	picture	1	1	one bar chart
+26.0555.01	4	picture	1	1	one captioned plan
+26.0555.01	5	picture	1	1	one captioned aerial view
+26.0555.01	6	picture	2	2	two plan extracts that stand apart one above the other, each with its own caption; the upper one is seamless to the eye though held in pieces
+26.0555.01	8	picture	2	2	two plans that stand apart one above the other, each with its legend inside and its own caption
+26.0555.01	12	pieces	1	1	one landscape plan, seamless to the eye though held in two pieces; caption below as text
+26.0555.01	13	picture	2	2	a rendering and a plan, both captioned
+26.0555.01	14	picture	1	1	one captioned plan, about two thirds of the page
+26.0555.01	16	picture	1	1	one captioned plan with legend photographs
+26.0555.01	20	decoration	0	0	two signatures at the end of a letter
+26.0555.01	22	full-page	1	1	a landscape plan fills the page edge to edge, turned by 90 degrees, no running text; it looks like the scan of a printed plan; unsure: scan, but what it shows is a plan and not a page of text
+26.0645.01	9	decoration	0	0	two signatures only
+26.0645.01	19	mixed	1	0	a drawn organisation chart (boxes, lines, text) lies on a two-tone blue pixel panel and reaches out of it to the right; by eye one figure; the panel alone is no picture, so pictures stay 0
+26.0645.01	37	decoration	0	0	only a logo in the letterhead above a table of real text
+26.0645.01	41	decoration	0	0	only a small emblem of three flags centred above the title of an agreement
+26.0659.02	1	decoration	0	0	title page of a report; four coats of arms in the letterhead only
+26.0720.01	2	picture	1	1	one table as a pixel image
+26.0720.01	3	decoration	0	0	two signatures only
+26.0720.01	4	full-page	1	1	cover photograph of a bus and a tram before a building fills the page; a title and the company logo stand on it (same page as library gr-26.0720.01-bvb-gb page 4); unsure: 0 if every cover picture is decoration
+26.0720.01	6	picture	1	1	double page of an interview with one portrait photograph
+26.0720.01	7	picture	1	1	double page of an interview with one portrait photograph
+26.0720.01	8	picture	7	7	double page 'Jahresrückblick' with seven separate small photographs, each with its own item of text
+26.0720.01	9	picture	2	2	double page with one group photograph on each half
+26.0720.01	10	picture	2	2	double page of an annual report with one photograph on each half
+26.0720.01	12	collage	1	4	four photographs in a 2 x 2 grid fill the double-page sheet and abut without any gap (same page as library gr-26.0720.01-bvb-gb page 12); one figure of four pictures
+26.0720.01	18	picture	1	1	double page, left half one photograph, right half text
+26.0720.01	28	decoration	0	0	double page with the auditor's report as text on white panels; two signatures only (the company logo and the tinted background are not marked)
+26.0720.01	37	decoration	0	0	one signature only
+26.0939.01	8	mixed	1	0	one framed figure with two drawn pie charts and a shared legend under one caption; only the hatched fills of some slices are pixel tiles; by eye one figure, no picture among the pixel parts; unsure: 2 if each pie is counted
+26.0939.01	14	picture	2	2	two separate drawings side by side in a framed two-cell table, each with its own caption
+26.0939.01	15	decoration	0	0	two signatures at the end of a letter
+26.1253.01	19	decoration	0	0	two signatures at the end of a letter
+26.1326.01	4	decoration	0	0	two signatures at the end of a letter
+26.1326.01	6	decoration	0	0	title page with table of contents, only a logo
+26.1326.01	7	picture	1	1	one captioned area chart
+26.1326.01	10	picture	1	1	one captioned line chart
+26.1326.01	13	picture	2	2	two captioned line charts, one below the other
+26.1326.01	14	picture	2	2	two captioned line charts, one below the other
+26.1326.01	25	picture	1	1	one captioned area chart
+26.1326.01	26	picture	1	1	one captioned pie chart
+26.1336.01	4	picture	1	1	one diagram as a pixel image
+26.1336.01	10	decoration	0	0	two signatures only
+26.1365.01	6	decoration	0	0	two signatures only
+26.1574.01	8	picture	1	1	one captioned bar chart
+26.1574.01	9	picture	1	1	one captioned bar chart
+26.1574.01	12	picture	1	1	one captioned diagram
+26.1574.01	28	decoration	0	0	two signatures only
+26.1574.01	42	decoration	0	0	two signatures only
+26.5003.02	1	decoration	0	0	two signatures at the end of a letter
+26.5013.02	9	decoration	0	0	two signatures only
+26.5051.02	7	decoration	0	0	two signatures at the end of a letter
+26.5083.02	4	decoration	0	0	two signatures only
+26.5100.02	6	decoration	0	0	two signatures at the end of a letter
+26.5138.02	5	decoration	0	0	two signatures only
+26.5145.02	3	picture	1	1	one table as a picture in running text
+26.5145.02	4	mixed	1	1	one bar chart: the plot area with five 3-D bars is a pixel image, the title, axis numbers, values and the light frame around it are text and drawn; the box is smaller than the chart a reader sees
+26.5145.02	8	decoration	0	0	two signatures only
+26.5151.02	8	decoration	0	0	two signatures at the end of a letter
+26.5190.01	37	picture	1	1	one framed pixel picture that holds two organisation charts one above the other, divided by a rule, under one caption; one frame, so one picture; unsure: collage with 2 pictures if each chart is counted
+26.5190.01	49	picture	1	1	between the header and the page number of the report stands one framed picture of a whole text page of another document (a clean screen capture, all its text is pixels); unsure: picture or full-page, because the page of the report itself is not scanned and keeps its own header and page number as text
+26.5190.01	50	picture	1	1	between the header and the page number of the report stands one framed picture of a whole text page of another document (a clean screen capture, all its text is pixels); unsure: picture or full-page, because the page of the report itself is not scanned and keeps its own header and page number as text
+26.5190.01	51	picture	1	1	between the header and the page number of the report stands one framed picture of a whole text page of another document (a clean screen capture, all its text is pixels); unsure: picture or full-page, because the page of the report itself is not scanned and keeps its own header and page number as text
+26.5190.01	52	picture	1	1	between the header and the page number of the report stands one framed picture of a whole text page of another document (a clean screen capture, all its text is pixels); unsure: picture or full-page, because the page of the report itself is not scanned and keeps its own header and page number as text
+26.5190.01	53	picture	1	1	between the header and the page number of the report stands one framed picture of a whole text page of another document (a clean screen capture, all its text is pixels); only a third of it is filled; unsure: picture or full-page, because the page of the report itself is not scanned and keeps its own header and page number as text
+26.5190.02	3	decoration	0	0	two signatures only
+26.5197.02	5	decoration	0	0	two signatures at the end of a letter
+26.5225.02	6	decoration	0	0	two signatures only
+26.5256.02	4	decoration	0	0	two signatures at the end of a letter
+26.5271.02	3	decoration	0	0	two signatures only
+26.5272.02	2	decoration	0	0	one signature at the end of a report
+26.5274.02	1	decoration	0	0	one-page letter with two signatures; the coat of arms in the letterhead is not marked
+26.5287.02	3	picture	1	1	one table as a picture in an ordinary text page
+26.5287.02	6	decoration	0	0	two signatures at the end of a letter
+26.5291.02	3	decoration	0	0	two signatures at the end of a letter
+26.5293.01	1	scan	0	0	scanned page of text; the group of 3 pieces is the page image and two handwritten or stamped numbers
+26.5305.02	2	decoration	0	0	two signatures at the end of a letter
+26.5307.02	4	decoration	0	0	two signatures only
+26.5315.02	6	decoration	0	0	two signatures at the end of a letter
+26.5324.01	1	decoration	0	0	one signature only
+26.5326.02	6	decoration	0	0	two signatures at the end of a letter
+26.5331.01	1	decoration	0	0	one-page letter with one handwritten signature in blue above the printed name and nothing else
+26.5337.01	3	decoration	0	0	one signature at the end of a report
+26.5340.02	5	decoration	0	0	two signatures only
+26.5345.02	3	decoration	0	0	two signatures at the end of a letter
+26.5360.02	4	decoration	0	0	two signatures only
+26.5363.02	3	decoration	0	0	two signatures at the end of a letter
+26.5364.02	6	decoration	0	0	two signatures only
+26.5365.02	4	picture	2	2	two photographs side by side, each with its caption
+26.5365.02	6	picture	2	2	two separate photographs side by side that share one caption (one numbered figure for the document)
+26.5365.02	8	collage	3	4	four photographs in two rows: the upper two stand apart (about 16 pt), the lower two form one strip with a hairline gutter of about 3 pt and count once, as on slides-cs231n pages 2 and 27; one caption per row; two signatures; unsure: 4 if the gutter separates them
+26.5366.02	4	decoration	0	0	two signatures at the end of a letter
+26.5367.02	6	decoration	0	0	two signatures only

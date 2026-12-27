@@ -1,0 +1,108 @@
+# Reference of figures: document id	PDF page	case	figures	pictures	note
+# figures = what the figure hint of the page must count: pictures a reader sees touching count once (a hairline gutter of 3 to 5 pt inside a collage counts as touching, a gap of 6.5 pt and more does not), a picture and the drawn shapes on or around it that form one figure with it count once (a map with a drawn legend, a photograph with boxes drawn on it, a drawn diagram with a pixel panel or shadows), a drawing without any pixel part and decoration count 0, a picture under an inch counts. pictures = how many separate pictures a reader sees.
+# cases: picture (pictures that stand apart), pieces (one picture the PDF holds in pieces), collage (pictures that touch or stand inside one image), full-page (a picture that fills its page), mixed (a picture with drawn shapes, or a drawn graphic with pixel parts), background (an image under the running text), decoration (logos, signatures, stamps, icons, cover art and nothing else), scan (a scanned page).
+# Set by eye on the rendered pages (pdftocairo), never from the measure. 55 pages were read twice (every page that was unsure, held a graphic hint, or whose hint of 2026-12-27 differed from the first reading): they have the values of the second reader. The others have the count of the first reading (docs/session-notes/2026-12-27-part-9fb-figure-reference/) as figures and pictures, and a case that follows from its kinds. When the reading of a page changes, look at the page again, never copy the new measure.
+ag-zofingen-er	33	decoration	0	0	letterhead logo at the top left and two handwritten signatures over the printed names at the end of the minutes; nothing else
+altacv	1	picture	1	1	one round picture in the portrait slot of a CV, a drawn globe on a stand; the ring chart below is drawn and has no pixel part; unsure: the globe is a placeholder illustration and could be decoration with 0
+arxiv-attention	3	picture	1	1	one captioned diagram
+arxiv-attention	4	picture	2	2	two block diagrams side by side with a wide gap and a heading each, both pixel images, under one caption 'Figure 2'; they stand apart, so 2; unsure: 1 if one caption makes one figure
+awesome-coverletter	1	picture	1	1	one round portrait in the letter header, a cartoon avatar; counted as the portrait of the sender; unsure: a drawn avatar could be decoration with 0
+bt-drs	10	picture	2	2	two captioned diagrams, each one pixel image
+bt-drs	11	picture	1	1	one picture of a document page
+bt-drs	12	picture	1	1	one picture of a document cover
+bt-drs	14	picture	1	1	one picture of a document cover
+bt-drs	15	picture	1	1	one captioned diagram
+bt-drs	21	picture	1	1	one captioned diagram
+ch-efk-whistleblowing	1	full-page	1	1	cover photograph of two people whispering fills the page, a pale circle laid over it, title and subtitle on two drawn panels with soft shadows, logo line at the bottom; unsure: cover art, 0 if a stock photograph on a cover shows nothing
+ch-efk-whistleblowing	5	full-page	1	1	one photograph of a person on the phone fills the page, a pale circle laid over it, no text
+ch-hochdorf-hy23	1	full-page	1	1	cover photograph of a filling line fills the page edge to edge below the logo strip (about 85 % of the height), the title stands on a white wave over its lower part; unsure: case picture if a strip above it means it does not fill the page
+ch-hochdorf-hy23	3	picture	1	1	one captioned photograph
+ch-hochdorf-hy23	5	decoration	0	0	two signatures only
+ch-hochdorf-hy23	6	mixed	1	1	small info graphic: a cut-out photograph of three tins in front of two drawn bars with their numbers; photograph and bars touch and form one figure
+ch-hochdorf-hy23	7	picture	1	1	one captioned product picture
+ch-hochdorf-hy23	8	mixed	1	1	small info graphic: a cut-out photograph of a heap of milk powder in front of two drawn bars with their numbers; photograph and bars touch and form one figure
+ch-hochdorf-hy23	9	picture	1	1	one captioned product picture
+ch-hochdorf-hy23	11	picture	2	2	two captioned photographs
+ch-hochdorf-hy23	12	picture	1	1	one captioned photograph
+ch-sz-stipendium-form	1	decoration	0	0	first page of a form; the only pixel image is the canton logo in the letterhead
+de-jena-leitfaden	1	decoration	0	0	only the seal in the letterhead; nothing marked by the tool
+de-karlsruhe-ns	1	background	0	0	letterhead paper as a full page image under running text; the logos in it belong to the letterhead
+de-kindergeld-form	1	decoration	0	0	form page; its fields and boxes are vector drawings, the two pixel images are a bar code and a logo
+de-skript-ulm	1	decoration	0	0	title page; logo only
+de-skript-ulm	42	picture	2	2	two scanned hand-drawn sketches (area under a curve with a formula; upper and lower sums with a legend), one above the other with a line of text between
+de-skript-ulm	43	picture	1	1	one scanned hand-drawn sketch (line through the origin with a hatched triangle) at the foot of a page of formulas
+de-skript-ulm	44	picture	2	2	two scanned hand-drawn sketches (hatched area under a curve; step function), separated by two lines of text
+jorf-20230930-p000	1	background	0	0	first page of a gazette: a page-sized image with the blue strip at the left under the text, and the masthead lettering with a faint engraved head as an image at the top; no picture with content; unsure: case decoration if the masthead is taken as the main thing
+newsletter-nhcf	1	full-page	1	1	magazine cover: one photograph of a woman serving a meal fills the page (held in pieces), masthead and a small teaser panel on it
+newsletter-nhcf	2	picture	5	5	double page: four teaser photographs in a tight block beside the contents list, with white gutters of about 6.5 pt between them, and one portrait of the author on the right page; unsure: 2 if the block of four reads as one figure
+newsletter-nhcf	3	picture	5	5	double page with five photographs that stand apart: a large group photograph with a caption line on it, a photograph of houses, three small photographs in the side column
+newsletter-nhcf	4	pieces	1	1	double page of an article with one large opening photograph (man in an armchair with a dog) held in pieces, headline, subline and caption on it
+newsletter-nhcf	5	pieces	1	1	double page: one large opening photograph (woman before a painted van) held in pieces on the right page, headline and three lines on it; the pictograms of the numbers panel on the left are drawn and count 0
+newsletter-nhcf	6	picture	7	7	double page of seven cards, each one photograph with a text panel beside it or text on its faded or darkened part; the cards stand apart with wide gaps; no boxes drawn, counted from the page; unsure: case mixed if the drawn text panels count as shapes
+newsletter-nhcf	7	pieces	1	1	double page of an article with one large opening photograph (children in chef's hats) held in pieces, headline, byline and caption on it
+newsletter-nhcf	8	pieces	1	1	double page of an article with one large opening photograph (two women before a house) held in pieces, headline and caption on it
+newsletter-nhcf	9	pieces	1	1	back cover: one large portrait photograph held in pieces over the lower two thirds, a headline and a short article of about 25 lines stand on its dark left half; counted because the portrait shows the person of the article; unsure: case background with 0 because running text lies on it
+ocr-pricelist-1919	2	scan	0	0	scan of an empty yellowed page, no text and no picture
+plos-one	3	collage	1	2	one figure 'Fig 1': two landscape photographs A and B one above the other, touching, one caption; no box drawn (the image has no known place)
+rpi4-brief	2	picture	1	1	one product photograph, no caption
+rpi4-brief	4	picture	1	1	one technical drawing, the page holds nothing else but its heading
+rpi4-brief	6	full-page	1	1	close-up photograph of the circuit board fills the last page edge to edge, no text; unsure: closing cover art, could be decoration with 0
+rsm-ifrs-sme-ar	1	decoration	0	0	cover: page-sized image of three colour blocks with the company logo and slogan, the title is text; cover art that shows nothing
+rsm-ifrs-sme-ar	2	background	0	0	page of text on a white page image with a logo
+slides-cs231n	1	decoration	0	0	title slide: large pale university seal cut off at the top left, title text over it, footer band with its soft shadow
+slides-cs231n	2	collage	1	12	slide title and a mosaic of 12 photographs in three rows of four, set tight with white gutters of about 3 pt, credit lines below; reads as one collage; unsure: 12 if a hairline gutter means the photographs do not touch
+slides-cs231n	3	mixed	1	0	one drawn diagram (ellipses of related fields around a blue circle); its only pixel parts are the soft shadows of the shapes; one figure by the rule for drawn diagrams with pixel shadows
+slides-cs231n	4	mixed	1	0	the drawn diagram of slide 3 again with five small eye pictures set on it as markers and the pixel shadows of its shapes; one figure
+slides-cs231n	5	decoration	0	0	text slide; nothing marked, only the footer shadow
+slides-cs231n	6	decoration	0	0	text slide (agenda); nothing marked, only the footer shadow
+slides-cs231n	7	picture	3	3	three separate pictures, a title above and a line of text below
+slides-cs231n	8	picture	3	3	three separate historical drawings, each with a caption line of text
+slides-cs231n	9	mixed	1	1	one slide-wide drawn diagram (stimulus bars, red arrows, response curves in a grey box) with one pixel drawing of a cat in it, an arrow starts at the cat; the two grey boxes at the bottom left are drawn and count 0; unsure: 0 or 2 if those boxes are taken otherwise
+slides-cs231n	10	mixed	1	1	row of three panels (a) to (c): the blue block of (a) is a pixel picture, (b) and (c) are drawn line figures; one three-panel figure; the panels do not touch (gaps of about 50 pt); unsure: case picture, the count stays 1
+slides-cs231n	11	picture	1	1	slide that is one big picture of a document, nearly full page (8.3 x 6.8 of 10 x 7.5 in), no title
+slides-cs231n	12	picture	1	1	one picture of a book cover, a line of slide text beside it
+slides-cs231n	13	picture	4	4	four pictures in a row that stand apart, each under its heading (photograph of a ball, edge image, sketch, grey sphere); the flow chart of four boxes below is drawn and counts 0; unsure: 1 if the row and the flow chart read as one figure
+slides-cs231n	14	mixed	2	0	two drawn figures that stand apart (a body of cylinders, a stick figure of circles and lines); the only pixel parts are faint soft shadows of their shapes; one figure each by the rule for drawn diagrams with pixel shadows; unsure: the shadows are barely visible, 0 by eye alone
+slides-cs231n	15	collage	1	2	one image on a grey ground that holds two panels side by side, a photograph of coins and its edge image; one figure, two pictures
+slides-cs231n	16	collage	1	6	slide title and a grid of six pictures that touch without a gap: three photographs and under each its segmented version
+slides-cs231n	17	full-page	1	2	group photograph with green face boxes fills the slide, the title is printed on it; a small inset on a pale panel at the bottom left (two drawn feature boxes, three small face pictures) lies inside the photograph, so one figure; unsure: pictures could be 1 or 4
+slides-cs231n	18	mixed	1	2	two photographs of stop signs side by side with a gap, joined by yellow drawn matching lines that cross from one into the other; one figure
+slides-cs231n	19	mixed	1	1	one photograph with a white cross on it, two drawn arrows lead down to two drawn boxes of curves with pixel shadows; read as one illustration from top to bottom; unsure: 3 if the two curve boxes count as figures of their own, they do not touch the photograph
+slides-cs231n	20	mixed	3	3	three pictures of a person with green strokes: the left one with a drawn arrow and a drawn curve below it (one figure), two more side by side with a gap of about 23 pt, the right one with yellow drawn boxes on it; unsure: 2 if the pair of the second model reads as one
+slides-cs231n	21	mixed	4	4	three photographs with drawn boxes and labels on them, set close (gaps of about 6.5 to 8.5 pt), and one scatter chart as a pixel image further right; unsure: 2 if the block of three photographs reads as one figure
+slides-cs231n	22	background	0	0	text slide: a mosaic of tiny photographs fills the slide under a pale panel with the text; a project logo on the panel; no picture with content
+slides-cs231n	23	background	1	1	the backdrop mosaic of slide 22 under text boxes, a heading banner with logo set as a picture, and one photograph of a child at a steel drum that stands on the backdrop; the photograph is the one figure; unsure: 2 if the banner counts as a picture of text
+slides-cs231n	24	background	1	1	the backdrop mosaic and heading banner again, and one bar chart on a dark ground as a pixel image on the backdrop; the chart is the one figure
+slides-cs231n	25	decoration	0	0	text slide (agenda); nothing marked, only the footer shadow
+slides-cs231n	26	decoration	0	0	text slide; nothing marked, only the footer shadow
+slides-cs231n	27	collage	3	4	four photographs in two rows: the top two form one strip with a white gap of about 3 pt and read as touching, the bottom two stand apart (gap of about 20 pt); unsure: 4 if the hairline gap separates the top two
+slides-cs231n	28	decoration	0	0	text slide; nothing marked, only the footer shadow
+slides-cs231n	29	mixed	3	3	three photographs that stand apart, each with coloured drawn boxes on it, the third also with drawn lines and labels; a short bullet list beside them
+slides-cs231n	30	decoration	0	0	text slide; nothing marked, only the footer shadow
+slides-cs231n	31	mixed	2	2	five architecture drawings in four columns under a heading banner set as a picture: a small lion photograph on top of the drawn flow chart of 2010 (one figure), the diagram of 2012 as a pixel image (one figure), the other three are drawn and count 0; unsure: 1 if the lion only dresses the flow chart
+slides-cs231n	32	decoration	0	0	text slide; nothing marked, only the footer shadow
+slides-cs231n	33	picture	1	1	the network diagram of 2012 is one pixel image; the diagram of 1998 is drawn; three small chip pictures (0.6 to 0.8 in) and two wordmarks stand beside numbers like pictograms and count 0; unsure: up to 4 if the small chip photographs count as pictures, size is no reason to drop them
+slides-cs231n	34	decoration	0	0	text slide; nothing marked, only the footer shadow
+slides-cs231n	35	collage	3	4	four pictures in two rows: a flat-colour scene with labels and a rendered building stand apart; the bottom two (waving hand; red figures in seven views) form one strip with a white gap of about 5 pt and read as touching; unsure: 4 if that gap separates them
+slides-cs231n	36	collage	1	2	one figure from a paper that nearly fills the slide: an annotated photograph of two children at the left and its scene graph at the right, two pixel pieces on a common white ground, one citation line; unsure: pictures 1 if the figure counts as one picture
+slides-cs231n	37	picture	1	1	one photograph with text beside it
+slides-cs231n	38	picture	1	1	slide with one large photograph (7.3 x 4.9 in), no title
+slides-cs231n	39	collage	1	10	collage of ten photographs that touch and overlap and fills the slide, the title on a pale band over it, credit lines at the bottom
+slides-cs231n	40	collage	3	22	22 round portraits with names inside the images, in three groups under headings: three in a row (pieces on a common white ground), one alone, and a grid of 18 that is one image; one figure per group; unsure: 22 if every portrait counts, the circles do not touch by eye
+slides-cs231n	41	picture	1	1	text slide with one photograph of a book
+slides-cs231n	42	decoration	0	0	text slide; nothing marked, only the footer shadow
+slides-cs231n	43	picture	5	5	one large computer-generated picture and a block of four smaller ones with white gutters of about 7 pt, under a bullet list; unsure: 2 if the block of four reads as one figure
+slides-cs231n	44	decoration	0	0	text slide; nothing marked, only the footer shadow
+slides-cs231n	45	decoration	0	0	text slide; nothing marked, only the footer shadow
+slides-cs231n	46	decoration	0	0	text slide; nothing marked, only the footer shadow
+slides-cs231n	47	decoration	0	0	text slide (references); nothing marked, only the footer shadow
+slides-cs231n	48	decoration	0	0	text slide (references); nothing marked, only the footer shadow
+un-ar	1	decoration	0	0	title page of a resolution; the emblem at the top and the bar code at the bottom right are not marked
+un-hrc	1	decoration	0	0	first page of a report; QR code only (the emblem in the header and the recycle sign are not marked)
+un-ru	1	decoration	0	0	text page; the emblem in the letterhead and the bar code at the bottom left are not marked (no pixel image of 0.4 in or more)
+vd-payerne-pv	18	scan	0	0	the whole page is one scan of text
+vd-payerne-pv	19	scan	0	0	the whole page is one scan of text
+vd-payerne-pv	27	scan	0	0	the whole page is one scan of a letter
+vd-payerne-pv	31	scan	0	0	the whole page is one scan of a handwritten form, rotated
+vd-vucherens-pv	1	decoration	0	0	only a coat of arms in the head
+vd-vucherens-pv	8	decoration	0	0	two signatures at the end of the minutes, only one is a marked pixel image

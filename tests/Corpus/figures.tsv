@@ -1,0 +1,62 @@
+# Reference of figures: document id	PDF page	case	figures	pictures	note
+# figures = what the figure hint of the page must count: pictures a reader sees touching count once (a hairline gutter of 3 to 5 pt inside a collage counts as touching, a gap of 6.5 pt and more does not), a picture and the drawn shapes on or around it that form one figure with it count once (a map with a drawn legend, a photograph with boxes drawn on it, a drawn diagram with a pixel panel or shadows), a drawing without any pixel part and decoration count 0, a picture under an inch counts. pictures = how many separate pictures a reader sees.
+# cases: picture (pictures that stand apart), pieces (one picture the PDF holds in pieces), collage (pictures that touch or stand inside one image), full-page (a picture that fills its page), mixed (a picture with drawn shapes, or a drawn graphic with pixel parts), background (an image under the running text), decoration (logos, signatures, stamps, icons, cover art and nothing else), scan (a scanned page).
+# Set by eye on the rendered pages (pdftocairo), never from the measure. 19 pages were read twice (every page that was unsure, held a graphic hint, or whose hint of 2026-12-27 differed from the first reading): they have the values of the second reader. The others have the count of the first reading (docs/session-notes/2026-12-27-part-9fb-figure-reference/) as figures and pictures, and a case that follows from its kinds. When the reading of a page changes, look at the page again, never copy the new measure.
+bl-afp-2027-2030	1	pieces	1	1	title page: red draft stamp (decoration) and one square cover picture across the lower 70 % of the page, a photograph of a view through a rock slit seen through a dense pattern of place names; the red badge on it is drawn; counted once because the photograph shows a view and belongs to the picture series of the document; unsure: 0 and decoration if cover art never counts
+bl-afp-2027-2030	3	picture	7	7	contents page with a row of seven small photographs (under an inch wide) that stand apart with clear gaps, each above a page number and a section name; small pictures count like any other; unsure: 0 if navigation thumbnails are taken as icons
+bl-afp-2027-2030	4	picture	1	1	one captioned photograph under the heading of the foreword
+bl-afp-2027-2030	11	full-page	1	1	photograph of roofs and a church tower fills the page edge to edge; a title and one caption line stand on it
+bl-afp-2027-2030	14	picture	1	1	one captioned picture below running text
+bl-afp-2027-2030	15	picture	1	1	one captioned photograph below running text
+bl-afp-2027-2030	16	picture	1	1	one captioned photograph below running text
+bl-afp-2027-2030	17	picture	1	1	one captioned picture below running text
+bl-afp-2027-2030	19	picture	3	3	three separate photographs in a column, small gaps between them, the grouping is right
+bl-afp-2027-2030	21	picture	3	3	three separate photographs in a column, small gaps between them, the grouping is right
+bl-afp-2027-2030	23	picture	3	3	three separate photographs in a column, small gaps between them, the grouping is right
+bl-afp-2027-2030	25	picture	2	2	two separate photographs in a column, small gap between them, the grouping is right
+bl-afp-2027-2030	27	picture	2	2	two separate photographs in a column, small gap between them, the grouping is right
+bl-afp-2027-2030	29	picture	2	2	two separate photographs in a column, small gap between them, the grouping is right
+bl-afp-2027-2030	31	picture	2	2	two separate photographs in a column, small gap between them, the grouping is right
+bl-afp-2027-2030	33	picture	3	3	three separate photographs in a column, small gaps between them, the grouping is right
+bl-afp-2027-2030	35	picture	2	2	two separate photographs in a column, small gap between them, the grouping is right
+bl-afp-2027-2030	37	picture	2	2	two separate photographs in a column, small gap between them, the grouping is right
+bl-afp-2027-2030	39	picture	3	3	three separate photographs in a column, small gaps between them, the grouping is right
+bl-afp-2027-2030	129	full-page	1	1	photograph of an old town street with flags fills the page edge to edge; a section title and one caption line stand on it
+bl-afp-2027-2030	131	full-page	1	1	photograph through a stained glass window fills the page but for the drawn grey tab strip at the right edge; a section title and a caption stand on it
+bl-afp-2027-2030	149	full-page	1	1	photograph of an office building behind trees fills the page but for the drawn grey tab strip at the right edge; a section title and a caption stand on it; the picture has no box (u1)
+bl-afp-2027-2030	193	full-page	1	1	photograph of meadows and hills through a window fills the page but for the drawn grey tab strip at the right edge; a section title and a caption line stand on it
+bl-afp-2027-2030	241	full-page	1	1	photograph of a train before industrial buildings fills the page but for the drawn grey tab strip at the right edge; a section title and a caption line stand on it
+bl-afp-2027-2030	291	full-page	1	1	photograph from a dark room through a wide opening onto a valley fills the page but for the drawn grey tab strip at the right edge; a section title and a caption stand on it
+bl-afp-2027-2030	331	full-page	1	1	photograph of a dark high-rise building fills the page but for the drawn grey tab strip at the right edge; a section title and a caption line stand on it; the picture has no box (u1)
+bl-afp-2027-2030	389	full-page	1	1	photograph through an open window onto gardens and hills fills the page but for the drawn grey tab strip at the right edge; a section title and a caption line stand on it
+bl-afp-2027-2030	397	full-page	1	1	photograph of a church tower and roofs under an orange sky fills the page edge to edge; a section title and a caption stand on it; the picture has no box (u1)
+bl-afp-2027-2030	446	pieces	1	1	back cover without text: one square picture across the lower 70 % of the page, a photograph of a window with trees under a pale pattern of place names, held in layers; counted like the front cover; unsure: 0 and decoration if cover art never counts
+bs-budget-2027	1	decoration	0	0	cover: a two-colour line-screen pattern in the shape of a building corner fills the page under the letterhead and an orange title box; it reads as a pattern and shows nothing the text refers to; unsure: 1 and full-page if the pattern is taken as a photograph
+bs-budget-2027	8	picture	1	1	one large group photograph with a name list, no running text
+bs-budget-2027	45	picture	1	1	one portrait photograph
+bs-budget-2027	97	picture	1	1	one portrait photograph
+bs-budget-2027	128	picture	1	1	one portrait photograph
+bs-budget-2027	160	picture	1	1	one portrait photograph
+bs-budget-2027	184	picture	1	1	one portrait photograph
+bs-budget-2027	213	picture	1	1	one portrait photograph
+bs-budget-2027	237	picture	1	1	one portrait photograph
+bs-budget-2027	265	picture	1	1	one portrait photograph
+bs-budget-2027	368	decoration	0	0	back cover: the same two-colour line-screen pattern fills the page, no text; unsure: 1 and full-page if the pattern is taken as a photograph
+bs-fkom-budget-2027	70	pieces	1	1	an investment list set as pixel images under a text heading: two sections that abut one below the other, each with its own heading and column header, the lower one a little wider; read as one list; unsure: 2 pictures (still 1 figure, they touch) if each section is taken as a table of its own
+bs-fkom-budget-2027	71	pieces	1	1	the list continues as one table picture in two pieces that abut; the second has no header of its own; all its text is pixels
+bs-fkom-budget-2027	72	picture	1	1	annex page whose whole content is one table picture
+efd-oecd-qa-2023-04	1	decoration	0	0	letterhead logo only
+gr-23.5237.03-synopse	3	picture	1	1	one captioned figure (slide picture)
+gr-26.0720.01-bvb-gb	2	picture	1	1	one table set as a picture
+gr-26.0720.01-bvb-gb	3	decoration	0	0	two signatures at the end of a letter
+gr-26.0720.01-bvb-gb	4	full-page	1	1	cover photograph of a bus and a tram before a building fills the page; a title and the company logo stand on it; counted because it is a photograph that shows something; unsure: 0 if every cover picture is decoration
+gr-26.0720.01-bvb-gb	6	picture	1	1	double-page sheet of an interview with one portrait photograph
+gr-26.0720.01-bvb-gb	7	picture	1	1	double-page sheet of an interview with one portrait photograph
+gr-26.0720.01-bvb-gb	8	picture	7	7	double-page sheet 'Jahresrückblick': seven separate photographs, each the head of a short text block
+gr-26.0720.01-bvb-gb	9	picture	2	2	double-page sheet with one group photograph on each half
+gr-26.0720.01-bvb-gb	10	picture	2	2	double-page sheet with one photograph on each half
+gr-26.0720.01-bvb-gb	12	collage	1	4	four photographs in a 2 x 2 grid fill the double-page sheet; checked enlarged: they abut without any gap, so one figure of four pictures; no text
+gr-26.0720.01-bvb-gb	18	picture	1	1	one photograph on the left half, running text on the right half
+gr-26.0720.01-bvb-gb	28	decoration	0	0	double-page sheet with the audit report on a green ground; two signatures, the two logos of the audit firm are not marked
+gr-26.0720.01-bvb-gb	37	decoration	0	0	one signature at the end of a document
+zp-lebenslauf	1	picture	1	1	first page of a CV with one portrait photograph
