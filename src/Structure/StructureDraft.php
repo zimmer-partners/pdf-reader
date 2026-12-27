@@ -100,7 +100,20 @@ final readonly class StructureDraft
 
         $pageSizes = array_map(static fn(LayoutPage $page): PageSize => $page->size(), $layout->pages);
 
-        return new self($items, $layout->outline, null, count($layout->pages), $layout->images, $pageSizes, $layout->vectorRegions, [], $layout->pageNumberingScheme, $layout->textFrames, $layout->columnRegions, [], [], [], $layout->removedTexts, $layout->emptiedPageIndexes, $layout->rotatedWordsOfUprightPages(), regionsJudgedAsGraphics: null);
+        return new self(
+            items: $items,
+            outline: $layout->outline,
+            pageCount: count($layout->pages),
+            images: $layout->images,
+            pageSizes: $pageSizes,
+            vectorRegions: $layout->vectorRegions,
+            pageNumberingScheme: $layout->pageNumberingScheme,
+            textFrames: $layout->textFrames,
+            columnRegions: $layout->columnRegions,
+            removedTexts: $layout->removedTexts,
+            emptiedPageIndexes: $layout->emptiedPageIndexes,
+            rotatedWords: $layout->rotatedWordsOfUprightPages(),
+        );
     }
 
     /**
@@ -116,12 +129,12 @@ final readonly class StructureDraft
      */
     public function withItems(array $items): self
     {
-        return new self(array_values($items), $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->linesOfTextCellTables, $this->linesOfExplainingLists, $this->linesOfFootnotes, $this->removedTexts, $this->emptiedPageIndexes, $this->rotatedWords, $this->acceptedGraphics, $this->regionsJudgedAsGraphics);
+        return $this->copyWithChangedValues(['items' => array_values($items)]);
     }
 
     public function withTitle(?string $title): self
     {
-        return new self($this->items, $this->outline, $title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->linesOfTextCellTables, $this->linesOfExplainingLists, $this->linesOfFootnotes, $this->removedTexts, $this->emptiedPageIndexes, $this->rotatedWords, $this->acceptedGraphics, $this->regionsJudgedAsGraphics);
+        return $this->copyWithChangedValues(['title' => $title]);
     }
 
     /**
@@ -131,7 +144,7 @@ final readonly class StructureDraft
      */
     public function withLinesOfTextCellTables(array $linesOfTextCellTables): self
     {
-        return new self($this->items, $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $linesOfTextCellTables, $this->linesOfExplainingLists, $this->linesOfFootnotes, $this->removedTexts, $this->emptiedPageIndexes, $this->rotatedWords, $this->acceptedGraphics, $this->regionsJudgedAsGraphics);
+        return $this->copyWithChangedValues(['linesOfTextCellTables' => $linesOfTextCellTables]);
     }
 
     /**
@@ -141,7 +154,7 @@ final readonly class StructureDraft
      */
     public function withLinesOfExplainingLists(array $linesOfExplainingLists): self
     {
-        return new self($this->items, $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->linesOfTextCellTables, $linesOfExplainingLists, $this->linesOfFootnotes, $this->removedTexts, $this->emptiedPageIndexes, $this->rotatedWords, $this->acceptedGraphics, $this->regionsJudgedAsGraphics);
+        return $this->copyWithChangedValues(['linesOfExplainingLists' => $linesOfExplainingLists]);
     }
 
     /**
@@ -151,7 +164,7 @@ final readonly class StructureDraft
      */
     public function withLinesOfFootnotes(array $linesOfFootnotes): self
     {
-        return new self($this->items, $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->linesOfTextCellTables, $this->linesOfExplainingLists, $linesOfFootnotes, $this->removedTexts, $this->emptiedPageIndexes, $this->rotatedWords, $this->acceptedGraphics, $this->regionsJudgedAsGraphics);
+        return $this->copyWithChangedValues(['linesOfFootnotes' => $linesOfFootnotes]);
     }
 
     /**
@@ -159,7 +172,7 @@ final readonly class StructureDraft
      */
     public function withGraphicsWithoutText(array $graphicsWithoutText): self
     {
-        return new self($this->items, $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->linesOfTextCellTables, $this->linesOfExplainingLists, $this->linesOfFootnotes, $this->removedTexts, $this->emptiedPageIndexes, $this->rotatedWords, $this->acceptedGraphics, $this->regionsJudgedAsGraphics);
+        return $this->copyWithChangedValues(['graphicsWithoutText' => $graphicsWithoutText]);
     }
 
     /**
@@ -169,7 +182,7 @@ final readonly class StructureDraft
      */
     public function withAddedRemovedTexts(array $removedTexts): self
     {
-        return new self($this->items, $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->linesOfTextCellTables, $this->linesOfExplainingLists, $this->linesOfFootnotes, [...$this->removedTexts, ...$removedTexts], $this->emptiedPageIndexes, $this->rotatedWords, $this->acceptedGraphics, $this->regionsJudgedAsGraphics);
+        return $this->copyWithChangedValues(['removedTexts' => [...$this->removedTexts, ...$removedTexts]]);
     }
 
     /**
@@ -179,7 +192,7 @@ final readonly class StructureDraft
      */
     public function withRotatedWords(array $rotatedWords): self
     {
-        return new self($this->items, $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->linesOfTextCellTables, $this->linesOfExplainingLists, $this->linesOfFootnotes, $this->removedTexts, $this->emptiedPageIndexes, $rotatedWords, $this->acceptedGraphics, $this->regionsJudgedAsGraphics);
+        return $this->copyWithChangedValues(['rotatedWords' => $rotatedWords]);
     }
 
     /**
@@ -189,7 +202,7 @@ final readonly class StructureDraft
      */
     public function withAcceptedGraphics(array $acceptedGraphics): self
     {
-        return new self($this->items, $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->linesOfTextCellTables, $this->linesOfExplainingLists, $this->linesOfFootnotes, $this->removedTexts, $this->emptiedPageIndexes, $this->rotatedWords, $acceptedGraphics, $this->regionsJudgedAsGraphics);
+        return $this->copyWithChangedValues(['acceptedGraphics' => $acceptedGraphics]);
     }
 
     /**
@@ -199,6 +212,16 @@ final readonly class StructureDraft
      */
     public function withRegionsJudgedAsGraphics(array $regionsJudgedAsGraphics): self
     {
-        return new self($this->items, $this->outline, $this->title, $this->pageCount, $this->images, $this->pageSizes, $this->vectorRegions, $this->graphicsWithoutText, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->linesOfTextCellTables, $this->linesOfExplainingLists, $this->linesOfFootnotes, $this->removedTexts, $this->emptiedPageIndexes, $this->rotatedWords, $this->acceptedGraphics, $regionsJudgedAsGraphics);
+        return $this->copyWithChangedValues(['regionsJudgedAsGraphics' => $regionsJudgedAsGraphics]);
+    }
+
+    /**
+     * Every property is a promoted constructor parameter, so the names of both agree.
+     *
+     * @param array<string, mixed> $changedValues the new values by property name; the other properties are copied
+     */
+    private function copyWithChangedValues(array $changedValues): self
+    {
+        return new self(...[...get_object_vars($this), ...$changedValues]);
     }
 }

@@ -23,6 +23,7 @@ use PdfReader\Layout\VectorRegion;
 use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Tests\Support\LayoutBuilder;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class StructureDraftTest extends TestCase
@@ -215,6 +216,55 @@ final class StructureDraftTest extends TestCase
             ->withGraphicsWithoutText([]);
 
         self::assertSame([$first, $second], $draft->removedTexts);
+    }
+
+    /**
+     * @return iterable<string, array{string, mixed, \Closure(StructureDraft): StructureDraft}>
+     */
+    public static function changesOfOneValue(): iterable
+    {
+        $region = new VectorRegion(0, 700.0, 100.0, 780.0, 400.0, 12, 800.0);
+
+        yield 'withItems' => ['items', [], static fn(StructureDraft $draft): StructureDraft => $draft->withItems([])];
+        yield 'withTitle' => ['title', 'Neu', static fn(StructureDraft $draft): StructureDraft => $draft->withTitle('Neu')];
+        yield 'withLinesOfTextCellTables' => ['linesOfTextCellTables', [], static fn(StructureDraft $draft): StructureDraft => $draft->withLinesOfTextCellTables([])];
+        yield 'withLinesOfExplainingLists' => ['linesOfExplainingLists', [], static fn(StructureDraft $draft): StructureDraft => $draft->withLinesOfExplainingLists([])];
+        yield 'withLinesOfFootnotes' => ['linesOfFootnotes', [], static fn(StructureDraft $draft): StructureDraft => $draft->withLinesOfFootnotes([])];
+        yield 'withGraphicsWithoutText' => ['graphicsWithoutText', [], static fn(StructureDraft $draft): StructureDraft => $draft->withGraphicsWithoutText([])];
+        yield 'withRotatedWords' => ['rotatedWords', [], static fn(StructureDraft $draft): StructureDraft => $draft->withRotatedWords([])];
+        yield 'withAcceptedGraphics' => ['acceptedGraphics', [], static fn(StructureDraft $draft): StructureDraft => $draft->withAcceptedGraphics([])];
+        yield 'withRegionsJudgedAsGraphics' => ['regionsJudgedAsGraphics', [$region], static fn(StructureDraft $draft): StructureDraft => $draft->withRegionsJudgedAsGraphics([$region])];
+    }
+
+    /**
+     * @param \Closure(StructureDraft): StructureDraft $change
+     */
+    #[DataProvider('changesOfOneValue')]
+    public function testEveryChangeTouchesItsOwnValueAlone(string $property, mixed $expected, \Closure $change): void
+    {
+        $draft = $this->draftWithEveryValueSet();
+
+        self::assertSame([$property => $expected] + get_object_vars($draft), [$property => $expected] + get_object_vars($change($draft)));
+        self::assertSame($expected, $change($draft)->{$property});
+    }
+
+    public function testAddingRemovedTextsAppendsThemAndChangesNothingElse(): void
+    {
+        $draft = $this->draftWithEveryValueSet();
+        $added = new RemovedText(2, '- 2 -', RemovalReason::PageNumber);
+        $expected = [...$draft->removedTexts, $added];
+        $changed = $draft->withAddedRemovedTexts([$added]);
+
+        self::assertSame(['removedTexts' => $expected] + get_object_vars($draft), ['removedTexts' => $expected] + get_object_vars($changed));
+        self::assertSame($expected, $changed->removedTexts);
+    }
+
+    public function testKeepsItemsAsAListWhenAStageLeftHoles(): void
+    {
+        $first = FlowItem::ofLine(LayoutBuilder::line('Erste', 300.0), 0, 800.0);
+        $second = FlowItem::ofLine(LayoutBuilder::line('Zweite', 320.0), 0, 800.0);
+
+        self::assertSame([$first, $second], (new StructureDraft([], []))->withItems([3 => $first, 7 => $second])->items);
     }
 
     private function draftWithEveryValueSet(): StructureDraft
