@@ -62,11 +62,16 @@ final class FigureFilter
             return [];
         }
 
+        $placedImagesByPageIndex = [];
+        foreach ($placedImages as $placedImage) {
+            $placedImagesByPageIndex[$placedImage->pageIndex][] = $placedImage;
+        }
+
         $objectsByPage = [];
         foreach ($images as $image) {
             if ($this->hasTheSizeOfAFigure($image, $pageSizes[$image->page - 1] ?? null)
                 && count($pagesByObject[$image->objectId]) <= self::MAX_PAGES_PER_OBJECT
-                && ($image->aspectRatio() <= self::MAX_ASPECT_RATIO || $this->standsAlone($image, $placedImages))) {
+                && ($image->aspectRatio() <= self::MAX_ASPECT_RATIO || $this->standsAlone($image, $placedImagesByPageIndex[$image->page - 1] ?? []))) {
                 $objectsByPage[$image->page][$image->objectId] = true;
             }
         }
@@ -88,18 +93,17 @@ final class FigureFilter
      * placed image it is; when several have that size, each of them must stand alone. An image drawn over itself is
      * placed twice with equal values, so the positions in the list tell the others from the one asked.
      *
-     * @param list<PlacedImage> $placedImages of all pages
+     * @param list<PlacedImage> $placedImagesOfThePage
      */
-    private function standsAlone(PdfImage $image, array $placedImages): bool
+    private function standsAlone(PdfImage $image, array $placedImagesOfThePage): bool
     {
-        $onThePage = array_filter($placedImages, static fn(PlacedImage $placed): bool => $placed->pageIndex === $image->page - 1);
         $ofTheSameSize = array_filter(
-            $onThePage,
+            $placedImagesOfThePage,
             static fn(PlacedImage $placed): bool => $placed->widthPixels === $image->widthPixels && $placed->heightPixels === $image->heightPixels,
         );
 
         foreach ($ofTheSameSize as $position => $place) {
-            foreach ($onThePage as $otherPosition => $other) {
+            foreach ($placedImagesOfThePage as $otherPosition => $other) {
                 if ($otherPosition !== $position && $place->isNear($other, self::TOUCH_DISTANCE_IN_PIXELS)) {
                     return false;
                 }
