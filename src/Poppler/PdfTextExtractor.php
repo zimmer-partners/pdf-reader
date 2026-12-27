@@ -37,9 +37,10 @@ interface PdfTextExtractor
     public function extractLayout(string $pdf, ?TimeBudget $budget = null): PdfLayout;
 
     /**
-     * @return list<PdfImage> the images of every page with size, resolution and object id (no image data)
+     * @return list<PdfImage> the images of every page with size, resolution and object id (no image data); empty only
+     *                        when the PDF has none
      *
-     * @throws TextExtractionFailedException
+     * @throws TextExtractionFailedException when the images cannot be listed; the document then gets no figure hints
      */
     public function extractImages(string $pdf, ?TimeBudget $budget = null): array;
 

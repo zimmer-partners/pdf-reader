@@ -16,6 +16,7 @@ use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\PlacedImage;
 use PdfReader\Layout\RulesShortfall;
 use PdfReader\Layout\PopplerXmlLayoutReader;
+use PdfReader\Layout\VectorRegion;
 use PdfReader\Layout\VectorRegionScan;
 use PdfReader\Layout\WordBoxShortfall;
 use PdfReader\PdfConverter;
@@ -38,6 +39,7 @@ use PdfReader\Structure\StructureDraft;
 use PdfReader\Structure\StructureStage;
 use PdfReader\Tests\Support\FakePdfTextExtractor;
 use PdfReader\Tests\Support\LayoutBuilder;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class PdfConverterTest extends TestCase
@@ -245,6 +247,55 @@ final class PdfConverterTest extends TestCase
         $this->convert($extractor);
 
         self::assertSame(['Images could not be listed, no figure hints: RuntimeException: odd'], $this->problems);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, \Throwable>, bool}> the failures of the extractor, and whether the layout
+     *                                                                  step uses up the budget
+     */
+    public static function provideWaysToEndWithoutAListOfImages(): iterable
+    {
+        yield 'pdfimages fails' => [['extractImages' => new TextExtractionFailedException('pdfimages failed')], false];
+        yield 'an extractor throws something else' => [['extractImages' => new \RuntimeException('odd')], false];
+        yield 'no time is left' => [[], true];
+    }
+
+    /**
+     * @param array<string, \Throwable> $failures
+     */
+    #[DataProvider('provideWaysToEndWithoutAListOfImages')]
+    public function testAPlacedImageGivesNoFigureHintWhenTheImageListCannotBeRead(array $failures, bool $layoutUsesUpTheBudget): void
+    {
+        $graphic = new VectorRegion(0, 409.0, 100.0, 700.0, 500.0, 20, 1263.0);
+        $logoOnTheGraphic = new PlacedImage(0, 300, 240, 200.0, 100.0, 400.0, 400.0, 892.5, 1263.0);
+        $extractorFor = fn(PlacedImage ...$placedImages): FakePdfTextExtractor => new FakePdfTextExtractor(
+            layout: $this->motionLayout(),
+            vectorRegionScan: VectorRegionScan::complete([$graphic], 2, array_values($placedImages)),
+            failures: $failures,
+            afterCall: function () use ($layoutUsesUpTheBudget): void {
+                $this->now = $layoutUsesUpTheBudget ? 46.0 : 0.0;
+            },
+        );
+
+        $withoutPlaces = $this->convert($extractorFor());
+        $this->now = 0.0;
+        $withPlaces = $this->convert($extractorFor($logoOnTheGraphic));
+
+        self::assertStringContainsString('Images could not be listed, no figure hints', $this->problems[0]);
+        self::assertContains(BlockKind::GraphicHint, array_column($withPlaces->blocks, 'kind'), 'the graphic keeps its own hint');
+        self::assertEquals($withoutPlaces, $withPlaces);
+    }
+
+    public function testAPlacedImageGivesAFigureHintWhenTheImageListIsReadAndEmpty(): void
+    {
+        $photograph = new PlacedImage(0, 300, 240, 200.0, 100.0, 400.0, 400.0, 892.5, 1263.0);
+        $extractor = new FakePdfTextExtractor(
+            layout: $this->motionLayout(),
+            images: [],
+            vectorRegionScan: VectorRegionScan::complete([], 2, [$photograph]),
+        );
+
+        self::assertContains(BlockKind::FigureHint, array_column($this->convert($extractor)->blocks, 'kind'));
     }
 
     public function testGoesOnWithoutGraphicHintsWhenTheVectorScanThrows(): void

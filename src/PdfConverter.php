@@ -33,8 +33,9 @@ use PdfReader\Structure\TextReflower;
 /**
  * Converts the bytes of a PDF into a Document: the layout is read and structured (headings, tables, graphic hints,
  * lists, paragraphs, figure hints); when the layout cannot be read or structured, or holds too little text, the plain
- * text is extracted and reflowed instead. Without the list of images the document has no figure hints, without the
- * vector graphics no graphic hints.
+ * text is extracted and reflowed instead. Without the list of images the document has no figure hints, even where the
+ * drawings place images: only the list tells a repeated image and a scan from a figure. Without the vector graphics it has
+ * no graphic hints.
  *
  * pdftotext runs in every conversion. A page whose text pdftotext reads and the layout does not (a scan with an
  * invisible text layer, see ScanPages) is taken out of the layout and gets its reflowed plain text at its place
@@ -132,13 +133,14 @@ final class PdfConverter
 
         // The images are listed before pdftotext, so that a slow pdftotext cannot cost the figure hints. The images of
         // scan pages are dropped with their content, so the emptying comes after both.
-        $layout = $layout->withImages($this->imagesOf($pdf, $budget));
+        $images = $this->imagesOf($pdf, $budget);
+        $layout = $layout->withImages($images ?? []);
         $plainText = $this->plainTextBesideTheLayout($pdf, $budget, $onIncompleteReading);
         [$layout, $scanPages] = $this->withoutTheScanPages($layout, $plainText);
         // After the emptying: the text of a scan page comes from pdftotext, so its word boxes do not matter.
         $this->reportMissingWordBoxes($layout->wordBoxShortfalls, $onIncompleteReading);
         $this->reportPagesNotTurned($layout);
-        $document = $this->structure($this->withVectorRegions($layout, $pdf, $pageCount));
+        $document = $this->structure($this->withVectorRegions($layout, $pdf, $pageCount, isImageListRead: $images !== null));
 
         if ($document instanceof FallbackCause) {
             return $this->reflowThePlainText($pdf, $budget, $plainText, $document);
@@ -314,9 +316,10 @@ final class PdfConverter
 
     /**
      * The layout with its vector graphics and the places of its images, unless it holds too little text to have any worth
-     * a hint.
+     * a hint. The places are left out when the list of images could not be read: without it a logo on every page and the
+     * scan behind a text would get a figure hint, and a graphic beside them would lose its own.
      */
-    private function withVectorRegions(PdfLayout $layout, string $pdf, int $pageCount): PdfLayout
+    private function withVectorRegions(PdfLayout $layout, string $pdf, int $pageCount, bool $isImageListRead): PdfLayout
     {
         if (!$this->layoutHasEnoughText($layout)) {
             return $layout;
@@ -325,7 +328,7 @@ final class PdfConverter
         // If the structuring after this throws, the time of this scan is wasted: the plain text has no graphic hints.
         $scan = $this->scanVectorRegions($pdf, $pageCount);
 
-        return $layout->withVectorRegions($scan->regions)->withPlacedImages($scan->placedImages);
+        return $layout->withVectorRegions($scan->regions)->withPlacedImages($isImageListRead ? $scan->placedImages : []);
     }
 
     /**
@@ -398,9 +401,9 @@ final class PdfConverter
      * The images of the PDF for the figure hints. When no time is left for pdfimages or listing fails in any way, the
      * document goes on without hints; the reason is reported.
      *
-     * @return list<PdfImage>
+     * @return list<PdfImage>|null null when the list could not be read; an empty list says that the PDF has no images
      */
-    private function imagesOf(string $pdf, TimeBudget $budget): array
+    private function imagesOf(string $pdf, TimeBudget $budget): ?array
     {
         try {
             $budget->ensureTimeLeftFor('listing the images');
@@ -409,12 +412,12 @@ final class PdfConverter
         } catch (TextExtractionFailedException $error) {
             $this->report(sprintf('Images could not be listed, no figure hints: %s', $error->getMessage()));
 
-            return [];
+            return null;
         } catch (\Throwable $error) {
             // An unexpected fault while listing the images must only cost the hints, never the structured layout.
             $this->report(sprintf('Images could not be listed, no figure hints: %s: %s', $error::class, $error->getMessage()));
 
-            return [];
+            return null;
         }
     }
 
