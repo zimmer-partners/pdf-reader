@@ -25,10 +25,11 @@ use PdfReader\Layout\PdfImage;
  * shape from text (GraphicRegionFilter). Under more lines it is the background of the page or the scan behind its text
  * layer. All lines of the page count, because an image of that size lies under nearly all of them.
  *
- * A scanned PDF with a text layer shows its pages as images; they are no figures, however few lines they have. A page that
- * was emptied as a scan page shows no pictures. And when almost every page of a document of three or more pages carries
- * exactly one image of its own that fills at least half of the page, the whole document is a scan (scanned with a margin)
- * and shows no figures at all.
+ * A scanned PDF with a text layer shows its pages as images. In two cases they are no figures, however few lines they have:
+ * on a page that was emptied as a scan page, and in a document that is a scan as a whole, that is one of three or more
+ * pages of which almost every one carries exactly one image of its own that fills at least half of the page (so a scan with
+ * a margin counts too). Such a page or document shows no figures at all. Any other scanned page, such as that of a document
+ * of two pages, follows its lines like every image that covers its page.
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
@@ -139,7 +140,8 @@ final class FigureFilter
         $objectsByPage = [];
 
         foreach ($images as $image) {
-            if (!$pagePictures->placesTheSize($image->page - 1, $image->widthPixels, $image->heightPixels)
+            if (!in_array($image->page - 1, $draft->emptiedPageIndexes, true)
+                && !$pagePictures->placesTheSize($image->page - 1, $image->widthPixels, $image->heightPixels)
                 && $image->printedWidthInches() >= self::MIN_PRINTED_INCHES
                 && $image->printedHeightInches() >= self::MIN_PRINTED_INCHES
                 && !$this->isEntryTheBackgroundOfItsPage($draft, $image)
@@ -162,7 +164,9 @@ final class FigureFilter
 
     /**
      * Whether almost every page carries exactly one image of its own (an object on no other page) that fills at least
-     * half of the page.
+     * half of the page. An image whose resolution is unknown, such as one pixel stretched over the page, has no size to
+     * compare with a known page and is left out. On a page of unknown size nothing can be compared; there every image
+     * counts as large.
      *
      * @param list<PdfImage>                $images        without soft masks
      * @param array<int, array<int, true>>  $pagesByObject object id => pages it appears on
@@ -179,10 +183,12 @@ final class FigureFilter
         $ownObjectsByPage = [];
         $largeOwnObjectsByPage = [];
         foreach ($images as $image) {
-            if (count($pagesByObject[$image->objectId]) === 1) {
+            $pageSize = $pageSizes[$image->page - 1] ?? null;
+            $isPageSizeKnown = $pageSize !== null && $pageSize->isKnown();
+
+            if (count($pagesByObject[$image->objectId]) === 1 && (!$isPageSizeKnown || $this->hasKnownPrintedSize($image))) {
                 $ownObjectsByPage[$image->page][$image->objectId] = true;
-                $pageSize = $pageSizes[$image->page - 1] ?? null;
-                if ($pageSize === null || !$pageSize->isKnown() || $this->covers($image, $pageSize, self::MIN_SCAN_IMAGE_COVER)) {
+                if (!$isPageSizeKnown || $this->covers($image, $pageSize, self::MIN_SCAN_IMAGE_COVER)) {
                     $largeOwnObjectsByPage[$image->page][$image->objectId] = true;
                 }
             }
@@ -196,6 +202,11 @@ final class FigureFilter
         }
 
         return $scannedPages >= self::MIN_SCAN_PAGE_SHARE * $pageCount;
+    }
+
+    private function hasKnownPrintedSize(PdfImage $image): bool
+    {
+        return $image->printedWidthInches() > 0.0 && $image->printedHeightInches() > 0.0;
     }
 
     /**

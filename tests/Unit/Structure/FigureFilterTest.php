@@ -129,6 +129,25 @@ final class FigureFilterTest extends TestCase
         self::assertSame([], $this->countFigures($nineOfTen, $this->a4Pages(10)), 'almost every page');
     }
 
+    public function testAnImageWithoutAKnownPrintedSizeDoesNotKeepADocumentFromBeingAScan(): void
+    {
+        // Every page holds its scan and a background of its own: one pixel stretched over the page, its resolution read as 0.
+        [$scan] = $this->scanWithAMargin();
+
+        foreach (['in both directions' => [0, 0], 'in width' => [0, 300], 'in height' => [300, 0]] as $unknown => [$horizontal, $vertical]) {
+            $backgrounds = array_map(static fn(int $page): PdfImage => new PdfImage($page, 1, 1, $horizontal, $vertical, 200 + $page), range(1, 10));
+
+            self::assertSame([], $this->countFigures([...$scan, ...$backgrounds], $this->a4Pages(10)), $unknown);
+        }
+    }
+
+    public function testWithoutPageSizesAnImageWithoutAKnownPrintedSizeCountsAsTheScanOfItsPage(): void
+    {
+        $images = [new PdfImage(1, 600, 400, 0, 0, 1), new PdfImage(2, 600, 400, 0, 0, 2), new PdfImage(3, 600, 400, 150, 150, 3)];
+
+        self::assertSame([], $this->countFigures($images));
+    }
+
     public function testFiguresOnAFewPagesAndALogoOnEveryPageAreNoScan(): void
     {
         $images = [];
@@ -304,10 +323,17 @@ final class FigureFilterTest extends TestCase
 
     public function testAScanAndAnEmptiedPageShowNoFigureWhateverTheirLines(): void
     {
-        [$images, $places] = $this->scanWithAMargin();
+        $scan = [];
+        $places = [];
+        foreach ([1, 2, 3, 4] as $page) {
+            $scan[] = new PdfImage($page, 2480, 3508, 300, 300, 10 + $page);
+            $places[] = new PlacedImage($page - 1, 2480, 3508, 0.0, 0.0, 1263.0, 893.0, 893.0, 1263.0);
+        }
 
-        self::assertSame([], $this->countFigures($images, $this->a4Pages(10), $places, lineCountsByPage: array_fill(0, 10, 0)));
-        self::assertSame([], $this->countFigures([], [], [$this->placeFromTheTopEdgeTo(1188.0)], emptiedPageIndexes: [0], lineCountsByPage: [0]));
+        self::assertSame([], $this->countFigures($scan, $this->a4Pages(4), $places, lineCountsByPage: [0, 0, 0, 0]), 'a scan');
+        self::assertSame([], $this->countFigures([], [], [$places[0]], emptiedPageIndexes: [0], lineCountsByPage: [0]), 'a picture on an emptied page');
+        self::assertSame([], $this->countFigures([$scan[0]], $this->a4Pages(1), emptiedPageIndexes: [0], lineCountsByPage: [0]), 'an entry of the list on an emptied page');
+        self::assertSame([1 => 1], $this->countFigures([$scan[0]], $this->a4Pages(2), emptiedPageIndexes: [1], lineCountsByPage: [0, 0]), 'another page is emptied');
     }
 
     public function testAScanShowsNoPictures(): void
