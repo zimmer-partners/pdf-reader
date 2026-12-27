@@ -7,7 +7,7 @@ namespace PdfReader\Corpus;
 /**
  * The printed result of the measure of figures: a line per reference page that is wrong (its figure hint does not count
  * what the reference says) or was not measured, and a summary per case and in all. The summary counts measured pages
- * only.
+ * only; the pages not measured are named in a line at its end.
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
@@ -68,7 +68,23 @@ final class FigureMeasureReport
             }
         }
 
-        return $text . $this->totalsOf(self::ALL, $measured);
+        return $text . $this->totalsOf(self::ALL, $measured) . $this->pagesNotMeasured($scores);
+    }
+
+    /**
+     * @param list<FigureScore> $scores
+     */
+    private function pagesNotMeasured(array $scores): string
+    {
+        $notMeasured = array_values(array_filter($scores, static fn(FigureScore $score): bool => !$score->isMeasured));
+
+        if ($notMeasured === []) {
+            return '';
+        }
+
+        $pages = array_map(static fn(FigureScore $score): string => sprintf('%s %d', $score->reference->documentId, $score->reference->pdfPage), $notMeasured);
+
+        return sprintf("%s: %d (%s)\n", self::NOT_MEASURED, count($notMeasured), implode(', ', $pages));
     }
 
     /**

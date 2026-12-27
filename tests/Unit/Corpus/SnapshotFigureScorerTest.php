@@ -90,6 +90,24 @@ final class SnapshotFigureScorerTest extends TestCase
         self::assertFalse($score->hasRightCount());
     }
 
+    public function testADocumentThatCouldNotBeStructuredIsNotMeasured(): void
+    {
+        $this->writeSnapshot('doc', ['FAILED: RuntimeException: no']);
+
+        [$score] = $this->scores([$this->reference('doc', 4, 0)]);
+
+        self::assertFalse($score->isMeasured);
+    }
+
+    public function testALineOfTextThatStartsLikeAFailureFurtherDownDoesNotHideTheDocument(): void
+    {
+        $this->writeSnapshot('doc', ['[FIGURE-HINT p4 n1]', 'FAILED: is only text here']);
+
+        [$score] = $this->scores([$this->reference('doc', 4, 1)]);
+
+        self::assertSame(1, $score->figuresHinted);
+    }
+
     private function reference(string $id, int $page, int $figures): FigureReference
     {
         return new FigureReference($id, $page, 'picture', $figures, $figures, '');
