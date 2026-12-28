@@ -19,7 +19,7 @@ Arbeitseinheiten ab Teil 9 heissen `<Teil><Schritt><Unterschritt>.<weitere Zergl
 | 7 | Kleine und dünn besetzte Tabellen | – | 6 | 4.4.1 | fertig |
 | 8 | Allgemeiner Korpus und Verlustprüfung | F1, 3 | – | 4.5.0 | fertig |
 | 9 | Nichts geht verloren | 1, 2 | 8 | 4.6.0, 4.7.0 | fertig: bis `9E` und `9Ga` (Korpuswerkzeug parallel) in 4.6.0, `9F` (`9Fa`, `9Fb`) und `9Gc` (`composer check` parallel) in 4.7.0; `9Gb` ist zurückgestellt (2026-12-27) |
-| 21 | Gezeichnete Tabellen und ihre Kopfzeilen | 22 | 9 | – | läuft (`21A` vermessen am 2026-12-28, Entwurf offen) |
+| 21 | Gezeichnete Tabellen und ihre Kopfzeilen | 22 | 9 | – | läuft (`21A` vermessen, entworfen, freigegeben und geplant am 2026-12-28) |
 | 10 | Zeichen | 5 | 8 | – | offen |
 | 11 | Messwerte pro Seite, Abschnitt und Dokument | F2, 14 | 8 | – | offen |
 | 12 | Zeilentreuer Rückfall und Tabellen ohne Linien | F3, 13 | 11 | – | offen |
