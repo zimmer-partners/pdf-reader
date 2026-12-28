@@ -81,10 +81,13 @@ What a rule on the drawing would take, on the 555 judged grids (286 tables, 269 
 | a row holds text in two cells | 221 | 61 | |
 | half of the cells hold text | 252 | 95 | box 23, form 21, boxes 18, diagram 17, furniture 16 |
 | half of the cells hold text, nothing curved or slanted and no image inside | 241 | 70 | box 23, furniture 13, boxes 13, diagram 12, form 9 |
+| a cell holds text and the grid draws two columns or more | 205 | 105 | form 30, chart 23, diagram 19, furniture 19, boxes 6, picture 6, box 2 |
+| a cell holds text and the grid draws one column | 75 | 51 | box 21, boxes 12, diagram 10, form 8 |
 
 - **Charts fall out by their empty cells** (86 of 109 hold no text; their labels stand outside the plot).
 - **A form is drawn like a table.** No sign of the drawing sets the 44 judged forms apart; their cells hold labels and are otherwise empty. Today reads 16 of them as tables already.
 - **A framed text with a title band is a grid of two cells** (23 judged as `box`, 18 as `boxes`: the fact sheets of `25.0711.01`, the title cell over a value cell in `jorf-20230930-p000`, the sections of `manual-midea`).
+- **A grid of one drawn column is open either way:** 75 judged ones belong to a table, 51 do not (framed texts, panels). The drawing does not tell them apart; the text inside does (decision 2).
 - The 65 tables without a row with text in two cells are mostly one column of a table (the white value cells on the tinted spreads of `gr-26.0720.01-bvb-gb`), rows drawn without columns (`rfc9110`), a synopsis whose left column is empty (`24.1692.01`) and true lists of one column in a ruled grid (`bgbl-2020-jstg` pp. 88 to 91).
 
 ## The lines give the table, not always its rows and columns
