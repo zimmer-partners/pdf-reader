@@ -4,7 +4,7 @@ Reads a PDF with poppler and turns it into structured blocks (headings, paragrap
 
 Licence: [MIT](LICENSE).
 
-Version: 4.6.0. The design and the rules of development are in [CLAUDE.md](CLAUDE.md), the planned developments in [docs/quality-improvement-roadmap.md](docs/quality-improvement-roadmap.md) (German).
+Version: 4.7.0. The design and the rules of development are in [CLAUDE.md](CLAUDE.md), the planned developments in [docs/quality-improvement-roadmap.md](docs/quality-improvement-roadmap.md) (German).
 
 ## Usage
 
@@ -355,7 +355,7 @@ It looks only at regular files named like entries (64 hex characters and `.json`
 
 ## Upgrading from 4.6.0
 
-Not released yet; these notes describe the state of `develop`. The public API only grows, `Document::SCHEMA_VERSION` stays 2. The standard profile version is `42` (4.6.0: `40`) and `CacheKey::FORMAT_VERSION` is 49 (4.6.0: 47), so every cache entry of 4.6.0 is a miss and its document is parsed again once.
+The public API only grows, `Document::SCHEMA_VERSION` stays 2. The standard profile version is `42` (4.6.0: `40`) and `CacheKey::FORMAT_VERSION` is 49 (4.6.0: 47), so every cache entry of 4.6.0 is a miss and its document is parsed again once.
 
 **What readers of the output see:** other hints at figures and graphics; the text of a document does not change. A hint says what the page shows, not how the PDF stores it:
 
@@ -376,6 +376,8 @@ An inch in both directions stays the smallest figure, so a logo or a signature o
 - `PopplerLimits::$maxDrawnPathsPerPage` now bounds the images that a drawing places as well. Past it a page keeps its graphics, and its images are judged by the image list.
 
 **What handing on the placed images costs:** `SvgDrawingReader`, its result `PageDrawing`, `PlacedImage` and the members that hold the placed images are `@internal`. They are not covered by semantic versioning and may change in any release. A project that fills `$placedImages` checks that code at every update of the library; one that leaves it empty has its images judged by the list.
+
+Compared on the host of bs-docs with poppler 20.11 (166 documents of its corpus): the same ten documents change against 4.6.0 as with poppler 26.10, in their hints only, and the hints of all documents are the same with both versions. Between the two poppler versions the reading of 4.7.0 differs in the same seven documents as that of 4.6.0.
 
 ## Upgrading from 4.5.0
 
