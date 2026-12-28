@@ -1,6 +1,6 @@
 # pdf-reader: step 21A, a drawn grid with text is a table
 
-Date: 2026-12-28. Status: draft, waits for the approval of the owner. The owner decided the six questions of the measure on 2026-12-28 and three points of the first draft on the same day ("Decided by the owner"). A builder check on 2026-12-28 asked five questions; all five are answered in the text and listed under "Calls of the session" (10 to 14). Measure: `docs/session-notes/2026-12-28-part-21a-measure.md` with the reference by eye in `docs/session-notes/2026-12-28-part-21a-reference/`; the figures below that the note does not hold were measured for this design on the same day and stand under "Measured for the design".
+Date: 2026-12-28. Status: approved by the owner on 2026-12-28. The owner decided the six questions of the measure, three points of the first draft and, after seeing the pages, the rows and columns from the text, all on 2026-12-28 ("Decided by the owner"). A builder check on 2026-12-28 asked five questions; all five are answered in the text and listed under "Calls of the session" (10 to 14). Measure: `docs/session-notes/2026-12-28-part-21a-measure.md` with the reference by eye in `docs/session-notes/2026-12-28-part-21a-reference/`; the figures below that the note does not hold were measured for this design on the same day and stand under "Measured for the design".
 
 ## Intent
 
@@ -20,7 +20,8 @@ They are lost in five different places, all of them conditions on the text or on
 6. **A table with graphics in its cells** (bars, traffic lights) stays a table, as today.
 7. A cell that the lines draw over several rows or columns is read as one cell (side note of the owner, measured for this design). On the same day, after the first draft: both kinds of span are built now, in every row, so that the lines need no second analysis later.
 8. **Every page is drawn once** (after the first draft): today the graphics and the rules of the tables each draw a page of their own; one component draws a page and both read its result.
-9. **The grids that are wrongly taken** (14 in the first draft) are to be cut down, not at the price of tables.
+9. **The grids that are wrongly taken** (14 in the first draft) are to be cut down, not at the price of tables. The owner agreed to the result (3 left, one table stays text).
+10. **Rows that the lines do not draw are taken from the text** (agreed after the pages of `thinkpython` p225 and `arxiv-resnet` p12: "perfekt", "besser"), and **columns that the lines do not draw are a task of their own in `21A`.** After the implementation the owner is shown five prominent examples, and decides from them how to go on.
 
 ## Goals
 
@@ -33,8 +34,8 @@ They are lost in five different places, all of them conditions on the text or on
 
 ## Non-goals
 
-- **The readers of today are not changed and keep their grids** (`AmountGridTableDetector`, `TextCellTableDetector`, `TableDetector` and the finders of the layout behind them). Their conditions that measure a cell (list in `docs/open-points.md`, part 21) stay in the code; after this step none of them keeps a grid of the rule from being a table, because the new stage takes what they refuse. Whether the new reading takes their grids over, and the conditions go, is a decision of the owner after the comparison of task `21Ah`.
-- **A grid that a table of today touches stays as it is,** also when that table holds only a part of its text (79 grids of the corpora are half a table by the measure). The comparison of `21Ah` covers them, and they go with the same decision.
+- **The readers of today are not changed and keep their grids** (`AmountGridTableDetector`, `TextCellTableDetector`, `TableDetector` and the finders of the layout behind them). Their conditions that measure a cell (list in `docs/open-points.md`, part 21) stay in the code; after this step none of them keeps a grid of the rule from being a table, because the new stage takes what they refuse. Whether the new reading takes their grids over, and the conditions go, is a decision of the owner after the comparison of task `21Ai`.
+- **A grid that a table of today touches stays as it is,** also when that table holds only a part of its text (79 grids of the corpora are half a table by the measure). The comparison of `21Ai` covers them, and they go with the same decision.
 - **Grids of one drawn column** (rows drawn, columns not: `rfc9110`; one value column of white cells: `gr-26.0720.01-bvb-gb`). 75 judged ones belong to a table, 51 do not, and the drawing does not tell them apart.
 - **Lines across as row borders of a table found by content** (decision 3, second half; `21.1729.02` p12). It changes the reader by content, which refuses that table today before any row is cut: a step of its own after `21A`.
 - **Header rows:** `21B`. A table of the new stage gets its header row by the rule that `TextCellTableDetector` uses today.
@@ -75,7 +76,7 @@ They are lost in five different places, all of them conditions on the text or on
 
 ## Approaches
 
-1. **A stage after the readers of today that takes the grids they leave** (the proposal of the owner). The grids come from a new finder that reads the drawing alone. Nothing that is read well today changes; each of the five places of loss is caught without being repaired one by one. The price: two ways to a table stay side by side, and the old conditions stay in the code until the comparison of `21Ah`.
+1. **A stage after the readers of today that takes the grids they leave** (the proposal of the owner). The grids come from a new finder that reads the drawing alone. Nothing that is read well today changes; each of the five places of loss is caught without being repaired one by one. The price: two ways to a table stay side by side, and the old conditions stay in the code until the comparison of `21Ai`.
 2. **The new reading first, for every drawn grid.** It follows the rule of 2026-12-26 to the letter and would remove the old conditions at once. It changes 1,430 tables that are right today in one step, and nothing shows yet that the new reading is as good on them.
 3. **Repair the readers of today:** take the measuring conditions out one by one. The causes lie in five places, and the search of today starts from the regions of the text, so that a grid depends on how the column analysis cut the page (`ag-zofingen-er` p15). Every repair touches what works.
 
@@ -96,7 +97,7 @@ Read from the drawing that `pdftocairo` writes, for every page that the extracto
 - **A cell** is a rectangle that the edges enclose, found from where they meet.
 - **A grid** is a structure of two cells or more. Its rows and columns are the places of its lines; a cell that spans several of them is one cell.
 - **The open rim:** many tables draw no outer frame, so their first column (the labels) or their last columns are enclosed on three sides only (`bl-afp-2027-2030` p211, `bs-budget-2027` p313). A grid reaches as far as its lines: where two neighbouring lines run on past the enclosed cells, the area between them, up to where they end, is a cell of the grid, open on one side. The measure took the box around all edges of the grid as its frame. Open cells belong to the table; they do not count for condition 1 of the rule (with them 7 of the 10 wrong grids that are text today fulfil it instead of 3: the diagrams of `thinkpython`).
-- **Cells drawn apart** (task `21Ag`): single cells that are not joined by edges, whose tops and bottoms line up in rows and whose sides line up in columns, in two rows and two columns or more, are one grid. Nothing is drawn between its cells; boxes joined by lines or arrows are a diagram.
+- **Cells drawn apart** (task `21Ah`): single cells that are not joined by edges, whose tops and bottoms line up in rows and whose sides line up in columns, in two rows and two columns or more, are one grid. Nothing is drawn between its cells; boxes joined by lines or arrows are a diagram.
 
 The layout carries the grids of a page beside the placed images, turned with a page that is set sideways.
 
@@ -133,7 +134,14 @@ Inside a drawn row the text may show several rows. Two cases of the reference:
 
 The trap: in a fully ruled table two wrapped cells of one row can hold the same number of lines (`26.1326.01` p28). The builder finds, on the reference, the condition that keeps those rows whole (candidates: the grid draws no line between any two of its body rows; no drawn row of the grid has cells of different line counts) and proves it with a test per case.
 
-**Columns from the text inside a drawn column: the decision of the owner is open** (pages shown on 2026-12-28). Recounted with the open rim, over the 195 judged tables of the rule whose columns the reference counts: the drawn columns are the columns a reader counts for 173, fewer for 22. Of the 22, 12 lack a line between columns: two values under one header label (`bs-budget-2027` pp. 83, 92, 313, 317, 319: seven tables), a label and its number in one cell (`ag-zofingen-er` p7, two tables), four years in one cell (`26.1574.01` p10), twenty narrow columns (`arxiv-resnet` p11, two tables). The other 10 are no case of missing lines (a column with bars or without text, a column counted apart by the reader). A trial rule (in half or more of the text lines of a drawn column several pieces stand side by side with a gap, at the same places) reads 10 of the 12 as the reference does, not the two of `arxiv-resnet`, and splits one table wrongly (`arxiv-resnet` p5: a bracket of three lines beside "×2" in one cell; 12 columns for 7). Without such a task the tables are built with their drawn columns, two values in one cell.
+### Columns from the text (task `21Ag`)
+
+A drawn column may hold several columns that no line parts (decided by the owner on 2026-12-28). Recounted with the open rim, over the 195 judged tables of the rule whose columns the reference counts: the drawn columns are the columns a reader counts for 173, fewer for 22. Of the 22, 12 lack a line between columns: two values under one header label (`bs-budget-2027` pp. 83, 92, 313, 317, 319: seven tables), a label and its number in one cell (`ag-zofingen-er` p7, two tables), four years in one cell (`26.1574.01` p10), twenty narrow columns (`arxiv-resnet` p11, two tables). The other 10 are no case of missing lines (a column with bars or without text, a column counted apart by the reader).
+
+- **The sign:** in the text lines of a drawn column several pieces stand side by side with a gap, at the same places from line to line. A header label above them that reaches over the places is one cell over the new columns (a `colspan`).
+- **Measured with a trial rule** (pieces parted by a gap of 0.6 of the text height or more, in half or more of the text lines of the drawn column, two lines or more): it reads 10 of the 12 as the reference does, not the two of `arxiv-resnet` p11, and splits one of the 173 wrongly (`arxiv-resnet` p5: a bracket of three lines beside "×2" in one cell; 12 columns for 7). The figures 0.6 and one half are those of the trial, not of the design: the builder finds the condition on the reference.
+- **The guard:** none of the tables whose drawn columns are the columns of the reference is changed; `arxiv-resnet` p5 is its test. A table that the rule does not reach keeps its drawn columns, two values in one cell (`arxiv-resnet` p11, which stays an open point).
+- It reads only grids that the new stage makes tables, as `21Af` does.
 
 ### Spans in the document (task `21Ad`)
 
@@ -159,9 +167,10 @@ Each task is a commit of its own with its corpus comparison.
 - `21Ad` `rowspan`, and `colspan` in body rows: model, raw data, the three renderers, README. No change of the reading.
 - `21Ae` The stage, for grids none of whose text is in a table. The stages before leave their lines alone.
 - `21Af` Rows from the text.
-- `21Ag` Cells drawn apart.
-- `21Ah` The comparison for the next decision: `bin/corpus grids` reports, for every grid that a table of today touches, wholly or in part, what the new stage would make of it (rows, columns, the same words). No change of the output.
-- `21Ai` Records: session note, open points, `CLAUDE.md`, README; `Profile::STANDARD_VERSION` and `CacheKey::FORMAT_VERSION` raised with `21Ae`.
+- `21Ag` Columns from the text.
+- `21Ah` Cells drawn apart.
+- `21Ai` The comparison for the next decision: `bin/corpus grids` reports, for every grid that a table of today touches, wholly or in part, what the new stage would make of it (rows, columns, the same words). No change of the output.
+- `21Aj` Records: session note, open points, `CLAUDE.md`, README; `Profile::STANDARD_VERSION` and `CacheKey::FORMAT_VERSION` raised with `21Ae`.
 
 ## Open points gone through (`docs/open-points.md`, 2026-12-28)
 
@@ -170,17 +179,17 @@ Taken in:
 - Part 21, scope (1) the grid between two readers (`jorf-20230930-p000` p201) and (3) what counts as a grid: the new finder and the stage.
 - Part 21, scope (2) the conditions of a grid of amounts: a grid they refuse is taken by the stage; the conditions stay.
 - Part 21, scope (4) which pages are drawn: every page, for the new finder.
-- Part 21, scope (7) tables by tints alone, and part 12, `26.1326.01` p28: `21Ab` and `21Ag`.
+- Part 21, scope (7) tables by tints alone, and part 12, `26.1326.01` p28: `21Ab` and `21Ah`.
 - Part 21, the vote table of `ag-zofingen-er`: the cause is found (above), the stage reads p15.
 - Part 21, `jorf-20230930-p000` pp. 117, 121, 127, 130, 141: read by the stage; the boxes of column titles with an empty row become tables of one row.
-- Part 21, `thinkpython` p225: `21Af` gives the rule; the table itself is read by the reader of text cells today and changes only if the owner decides so after `21Ah`.
+- Part 21, `thinkpython` p225: `21Af` gives the rule; the table itself is read by the reader of text cells today and changes only if the owner decides so after `21Ai`.
 - Part 21, the fills of the drawing and white and light tints: `21Ab` reads them itself.
-- Part 21, `rowspan` (the wish of the owner of 2026-12-26): `21Ad` builds the field. `24.1391.01` pp. 8 and 9 are read by a reader of today and get their spans only with the decision after `21Ah`.
+- Part 21, `rowspan` (the wish of the owner of 2026-12-26): `21Ad` builds the field. `24.1391.01` pp. 8 and 9 are read by a reader of today and get their spans only with the decision after `21Ai`.
 - Part 9, `SvgDrawingReader::drawnShapes()`: `21Aa`.
 
 Put off, each stays in the list:
 
-- Part 21, the measuring conditions of today's readers and the widths that still decide a kind: after `21Ah`.
+- Part 21, the measuring conditions of today's readers and the widths that still decide a kind: after `21Ai`.
 - Part 21, scope (5) cells cut by a page break; (6) `FootnoteRowFinder` (no judged table shows the weakness).
 - Part 21, `21.1729.02` p12 and tables with lines between their rows only: the step after `21A`.
 - Part 21, every point of the header rows and the turned column heads: `21B`.
@@ -191,15 +200,17 @@ Put off, each stays in the list:
 
 ## Proof
 
-- `composer check` is green before every commit. Every condition of the rule and of `21Af` and `21Ag` has a test that fails without it, on a real page.
+- `composer check` is green before every commit. Every condition of the rule and of `21Af`, `21Ag` and `21Ah` has a test that fails without it, on a real page.
 - `bin/corpus run develop HEAD` on the four corpora per task; every changed document is read beside its page by a review subagent; a few pages are looked at in a browser. `bin/corpus diff` does not see spans: the snapshot files are compared with `cmp`.
 - Targets on the reference (public stores; the builder states the private ones as numbers):
   - `21Ab`: the library finds the judged grids at the same boxes as the measure; every miss is named.
   - `21Ae`: every judged grid with a table verdict that fulfils the rule becomes a table; the measure expects 71 (text today; 16 more are half a table and wait). By name: `ag-zofingen-er` p15, `bt-drs-19-25160` p8 (both tables), `jorf-20230930-p000` pp. 117, 121 and 201. Of the judged grids with another verdict, those that become tables are listed in the session note for the owner, forms and panels apart; the measure expects 3 (`thinkpython` p95, `arxiv-resnet` p4 in two parts). The builder looks for a sign of the drawing that takes these out without leaving a table; "a curved or slanted shape that reaches across cells" does not do (it meets the timetables).
   - `21Af`: of the countable whole tables that the stage takes, rows and columns agree with the reader for three quarters or more (the measure expects 38 of 73 by the lines alone and 26 more that lack rows only); none that agrees by the lines alone loses its agreement.
-  - `21Ag`: `26.1326.01` pp. 28 and 29, `24.5111.02` p2 and `26.1574.01` p26 are tables; `arxiv-resnet` p4 and `thinkpython` p131 are not.
+  - `21Ag`: the seven tables of `bs-budget-2027`, the two of `ag-zofingen-er` p7 and `26.1574.01` p10 have the columns of the reference where the stage takes them or the comparison of `21Ai` shows them (most are tables of today's readers); none of the tables whose drawn columns fit is changed.
+  - `21Ah`: `26.1326.01` pp. 28 and 29, `24.5111.02` p2 and `26.1574.01` p26 are tables; `arxiv-resnet` p4 and `thinkpython` p131 are not.
 - The figures to hold of `CLAUDE.md` stay or get better (tables 39/39, exact rows 627/648, cells 9/9, ruled tables of bs-docs 9/9, the figures of `bin/corpus figures`). A loss there is shown to the owner before the task is closed.
 - The form pages and `bin/corpus losses` are run and shown.
+- After the implementation the owner is shown five prominent examples, each with its page beside the table as it is read before and after (wish of the owner of 2026-12-28): a full grid that was text (`ag-zofingen-er` p15), one with spans (`jorf-20230930-p000` p121), one with rows from the text, one with columns from the text (`bs-budget-2027` p313) and one of cells drawn apart (`26.1326.01` p28). The owner decides from them how to go on.
 - Before the release the corpora are compared on the host with poppler 20.11.
 
 ## Left to the builder
@@ -207,7 +218,7 @@ Put off, each stays in the list:
 - Names and places of the new classes; how the grids travel from the drawing reader to the stages (the way of the placed images is the model).
 - The exact tolerances of the finder, proven on the reference.
 - How a run is cut at an edge when the grids reach the layout after its lines are built.
-- The condition of `21Af` that keeps wrapped cells whole.
+- The condition of `21Af` that keeps wrapped cells whole, and the condition of `21Ag` that parts no cell of a table whose drawn columns fit.
 - How the snapshot records the grids.
 - The throwaway finder of the measure (`var/measure-21a/drawing.py`, `structures.py`, on the developer machine only) may be read as a sketch; this document is the specification.
 
@@ -219,11 +230,11 @@ Put off, each stays in the list:
 4. "Tints alone" is built as "cells drawn apart", framed or tinted: three documents instead of one.
 5. Rows and columns without text are left out of a table.
 6. `rowspan` is a new optional key of the raw data in a minor release, schema 2 unchanged.
-7. Columns from the text inside a drawn column: first proposed as not built now; after the recount the decision of the owner is open ("Rows from the text").
+7. Columns from the text inside a drawn column: first proposed as not built now; after the recount the owner decided to build them as a task of their own (`21Ag`).
 8. Lines across as row borders of tables found by content are a step of their own after `21A`.
-9. Whether the new reading takes over the grids of today's readers is put to the owner after `21Ah`, with the comparison.
+9. Whether the new reading takes over the grids of today's readers is put to the owner after `21Ai`, with the comparison.
 10. (builder check) The graphic of condition 2 is that of `GridGeometry::holdsAGraphic()`; text that today's reading removes as the text of a graphic is no text of a grid.
-11. (builder check) A grid that a table of today touches is not taken in this step, half a table or not: `TableDetector` keeps no lines of its tables, and no share of text draws a safe border between "half" and "whole". It goes with the decision after `21Ah`.
+11. (builder check) A grid that a table of today touches is not taken in this step, half a table or not: `TableDetector` keeps no lines of its tables, and no share of text draws a safe border between "half" and "whole". It goes with the decision after `21Ai`.
 12. (builder check) All or nothing for a graphics pass that does not finish; its real time is measured in `21Ac`.
 13. (builder check) A `colspan` in a body row cannot be read by the releases up to 4.7.0. First put off to 5.0.0 for that reason; the owner decided on 2026-12-28 to build it now.
 14. (builder check) The sets behind the targets are counted anew with the library in `21Ab`; the figures of this document are what the measure expects.
