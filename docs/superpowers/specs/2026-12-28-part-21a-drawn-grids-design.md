@@ -1,6 +1,6 @@
 # pdf-reader: step 21A, a drawn grid with text is a table
 
-Date: 2026-12-28. Status: draft, waits for the approval of the owner. The owner decided the six questions of the measure on 2026-12-28 ("Decided by the owner"). A builder check on 2026-12-28 asked five questions; all five are answered in the text and listed under "Calls of the session" (10 to 14). Measure: `docs/session-notes/2026-12-28-part-21a-measure.md` with the reference by eye in `docs/session-notes/2026-12-28-part-21a-reference/`; the figures below that the note does not hold were measured for this design on the same day and stand under "Measured for the design".
+Date: 2026-12-28. Status: draft, waits for the approval of the owner. The owner decided the six questions of the measure on 2026-12-28 and three points of the first draft on the same day ("Decided by the owner"). A builder check on 2026-12-28 asked five questions; all five are answered in the text and listed under "Calls of the session" (10 to 14). Measure: `docs/session-notes/2026-12-28-part-21a-measure.md` with the reference by eye in `docs/session-notes/2026-12-28-part-21a-reference/`; the figures below that the note does not hold were measured for this design on the same day and stand under "Measured for the design".
 
 ## Intent
 
@@ -18,15 +18,17 @@ They are lost in five different places, all of them conditions on the text or on
 4. **Tints stay in:** a border between two tints counts like a line, white lines and light tints are read, and a table shown by tints alone is read too.
 5. **Which pages are looked at** is decided in this design after a measure of time.
 6. **A table with graphics in its cells** (bars, traffic lights) stays a table, as today.
-7. Side note of the owner: a cell that reaches over several rows or columns shows in the lines; measure whether it can be used.
+7. A cell that the lines draw over several rows or columns is read as one cell (side note of the owner, measured for this design). On the same day, after the first draft: both kinds of span are built now, in every row, so that the lines need no second analysis later.
+8. **Every page is drawn once** (after the first draft): today the graphics and the rules of the tables each draw a page of their own; one component draws a page and both read its result.
+9. **The grids that are wrongly taken** (14 in the first draft) are to be cut down, not at the price of tables.
 
 ## Goals
 
 - A drawn grid that fulfils the rule below and whose text no reader of today has put into a table is a table, with the rows and columns of its lines.
-- A cell that the lines draw over several rows is one cell with a `rowspan`; a header cell over several columns has a `colspan`, as today.
+- A cell that the lines draw over several rows or columns is one cell, with a `rowspan` or a `colspan`, in header and body rows.
 - Where a grid draws no lines between its rows, the text gives them.
 - Cells drawn apart (each with a frame or a tint of its own, gaps between them) that line up in rows and columns are a grid like cells that share their borders.
-- Every page counts, at no further drawing, for a document whose pages are all drawn within the time the extractor has for the graphics.
+- Every page counts, and every page is drawn once: the extractor keeps what it read from the drawing of a page for the graphics, the rules of today's readers and the new grids. A document whose pages are not all drawn within the time of the extractor is read as today.
 - A command of `bin/corpus` measures all of this against the reference of the measure, before and after every task.
 
 ## Non-goals
@@ -60,9 +62,10 @@ They are lost in five different places, all of them conditions on the text or on
   | decision 1 alone | 93 | 16 | 46 (diagram 17, furniture 17, chart 10, picture 2) |
   | and a fill that covers the page is no cell | 93 | 16 | 32 |
   | and one row holds text in two cells | 89 | 12 | 14 (diagram 9, chart 4, furniture 1) |
+  | and two cells with text share a border, and no fill lies on a line of the grid | 87 | 4 | 3 (the letter boxes of `thinkpython` p95, the network figure of `arxiv-resnet` p4 in two parts) |
   | and nothing curved or slanted inside | 72 | 10 | 5 |
 
-  The last line loses the 16 timetables of `ch-sbb-timetable` (pictograms in the cells) and is not taken. The 14 wrong ones of the third line: the object and state diagrams of `thinkpython` (5), four bar charts of `26.5190.01`, the network figure of `arxiv-resnet` (2), the organigram of `bs-budget-2027` pp. 127 and 212, one slide. The 4 tables it leaves: a synopsis whose left column is empty (`24.1692.01`, 3) and a last row cut off by a page break (`25.2044.01` p38). The 22 judged grids whose text today's reading takes for a graphic and reports as lost hold no table.
+  "Nothing curved or slanted inside" loses the 16 timetables of `ch-sbb-timetable` (pictograms and the lines of the trains in the cells) and is not taken. The line above it is the rule of this design. *Two cells with text share a border* takes out the diagrams whose boxes stand apart and are joined by lines (four object and state diagrams of `thinkpython`, the organigram of `bs-budget-2027` pp. 127 and 212, a slide). *A fill lies on a line of the grid* (a filled rectangle painted after a line, across it and shorter than it: a bar on the grid lines of its chart) takes out the four bar charts of `26.5190.01`, and 10 of the 12 grids of the rule that are lost today; of the 195 judged tables of the rule it meets one, `bs-budget-2027` p23 (values beside bars on dotted grid lines, text today), which stays as it is. The other table left is a plan of `bl-afp-2027-2030` p211 that is half a table today. Among the grids that are text today: 71 of 72 tables, 4 forms and panels, 3 wrong. The 4 tables that "one row holds text in two cells" leaves: a synopsis whose left column is empty (`24.1692.01`, 3) and a last row cut off by a page break (`25.2044.01` p38). Among the tables of today's readers 105 of 106 fulfil the rule.
 - **In the corpora** 327 grids fulfil decision 1 and are no table today (text 219, half a table 79, lost 29).
 - **Rows and columns of the 73 countable whole tables among them:** the lines give both for 38; for 26 the lines give the columns and not every row; for 9 columns are missing too (the project plans of `bl-afp-2027-2030`, two wide tables of `arxiv-resnet` p11, four of `bs-budget-2027` with a tinted title band). Of the 59 judged whole tables with fewer drawn rows than the reader counts, 41 draw one or two rows with text: a frame, the column lines and a line under the header.
 - **Cells over several rows or columns:** 49 of the 286 judged table grids have a cell with text that reaches over several columns (36 grids) or rows (27); without the timetable 20 and 14. They are header cells over a group of columns (`bt-drs-19-25160` p8), title rows across the table (33 cells) and row labels beside several sub-rows (`jorf-20230930-p000` p121, the wish of the owner for `24.1391.01` pp. 8 and 9).
@@ -100,19 +103,20 @@ The layout carries the grids of a page beside the placed images, turned with a p
 
 All of:
 
-1. One row of the grid holds text in two cells side by side (so the grid has two columns, and text).
-2. The grid holds no graphic, judged as the readers of today judge it (`GridGeometry::holdsAGraphic()`: geometry alone; bars, traffic lights and tints in cells are no graphic by it, decision 6).
-3. The page is no double-page spread.
-4. No table of today touches the grid: no table that a stage before made has a box that overlaps a cell of the grid.
+1. Two cells of the grid that share a border side by side both hold text (so the grid has two columns, and text). For cells drawn apart: two cells that are neighbours in a row.
+2. No fill lies on a line of the grid: no filled rectangle that is painted after a line reaches across it and is shorter than it (the bars of a chart on its grid lines).
+3. The grid holds no graphic, judged as the readers of today judge it (`GridGeometry::holdsAGraphic()`: geometry alone; bars, traffic lights and tints in cells are no graphic by it, decision 6).
+4. The page is no double-page spread.
+5. No table of today touches the grid: no table that a stage before made has a box that overlaps a cell of the grid.
 
-Text that today's reading takes for the text of a graphic and reports as lost (the lines that `VectorFigureStage` removes) is no text of a grid: such a grid stays as it is today. This and condition 2 are two different judgements in the code (`GraphicRegionFilter` judges by the text too and also takes regions of filled rectangles: the bars of `bl-afp-2027-2030` p173 are a graphic by it and none by `holdsAGraphic()`).
+Text that today's reading takes for the text of a graphic and reports as lost (the lines that `VectorFigureStage` removes) is no text of a grid: such a grid stays as it is today. This and condition 3 are two different judgements in the code (`GraphicRegionFilter` judges by the text too and also takes regions of filled rectangles: the bars of `bl-afp-2027-2030` p173 are a graphic by it and none by `holdsAGraphic()`; they lie in their cells and on no line, so condition 2 does not meet them either).
 
 ### The stage
 
 A new stage of the standard profile, after `TableDetector`. Whether it stands before `ExplainingListDetector` and `VectorFigureStage` or after them is left to the builder, under two conditions: text that today's reading removes as the text of a graphic is not taken (above), and a table of the new stage is treated by `VectorFigureStage` as the tables of today are (its lines and tints are the decoration of a table: no hint for them, and no hint in its place).
 
 - For every grid of the rule it takes the lines that stand in its cells and puts one table in their place.
-- **Cells:** a piece of text belongs to the cell that holds its centre. The lines of a cell are joined as `TextCellRows` joins them. A cell over several rows gets a `rowspan`, a header cell over several columns a `colspan`; the cells they cover stay in their rows, empty. A body cell over several columns stands in the first of them, the others are empty (below).
+- **Cells:** a piece of text belongs to the cell that holds its centre. The lines of a cell are joined as `TextCellRows` joins them. A cell over several rows gets a `rowspan`, one over several columns a `colspan`; the cells they cover stay in their rows, empty.
 - **Rows and columns without any text** are left out (the drawing of a bar makes such columns; the empty rows of a form to fill in).
 - **Text across a vertical edge** (two cells that pdftohtml wrote as one piece) is cut at the edge, as `GridCellFragments` does for the grids of today.
 - **Text of the grid outside every cell** (a title on the frame) stays a line outside the table.
@@ -132,11 +136,10 @@ Columns from the text inside a drawn column are not built: 9 of 73 tables, in th
 
 ### Spans in the document (task `21Ad`)
 
-- `TableCell` gets `rowspan` (1 by default) beside `colspan`. The cells that a span covers stay in their rows, empty, as with `colspan` today.
-- A `colspan` stays a matter of header cells until 5.0.0: `Document::fromArray()` of every release up to 4.7.0 refuses a document with a `colspan` in a body row (`TextBlock::colspansFit()`), so it would break the raw data. The spec notes it for 5.0.0 (report §7.3); until then the text of such a cell stands in its first column.
-- Raw data: the optional key `rowspan`, written when above 1. The schema stays 2: a reader that ignores the key sees the label in the first of its rows and empty cells below.
-- HTML writes `rowspan` as it writes `colspan`, and leaves the covered cells out. Markdown and plain text have no spans: the text stands in the first cell, the covered cells are empty.
-- No reader of today sets a `rowspan`.
+- `TableCell` gets `rowspan` (1 by default) beside `colspan`, and a `colspan` may stand in a body row (today in a header row only). The cells that a span covers stay in their rows, empty, as with `colspan` today. A span stays inside the table and covers only empty cells.
+- Raw data: the optional key `rowspan`, written when above 1; `colspan` as today, now in any row. The schema stays 2 and every document written before stays valid. The other direction does not hold: `Document::fromArray()` of the releases up to 4.7.0 ignores `rowspan` (the label then stands in the first of its rows, with empty cells below) and refuses a document with a `colspan` in a body row (`TextBlock::colspansFit()`). The owner decided on 2026-12-28 to build both spans now; the README says so in its upgrade notes.
+- HTML writes `rowspan` as it writes `colspan`, and leaves the covered cells out; a body cell with a span is a `<td>`. Markdown and plain text have no spans: the text stands in the first cell, the covered cells are empty.
+- No reader of today sets a `rowspan` or a `colspan` in a body row; only the new stage does.
 
 ### The measure (`bin/corpus grids`, task `21Ab`)
 
@@ -151,8 +154,8 @@ Each task is a commit of its own with its corpus comparison.
 
 - `21Aa` `Refactor:` `SvgDrawingReader::drawnShapes()` cut into parts (open point of part 9), no change of any reading.
 - `21Ab` The drawn grid of a page (lines, white lines, tint borders, the ground of the page), carried by the layout; `bin/corpus grids` with the reference. No change of the output.
-- `21Ac` The extractor, the corpus worker and the recorded extractor pass the grids, as they pass the placed images. All or nothing: when the graphics pass does not draw every page (its time is used up, 30 seconds by default), no grid of the document is used, so that a document is never read half with and half without them (the rule of `PageRulesCollector`). The task measures with the real extractor how long the pass takes for the long documents of the corpora (`bl-afp-2027-2030` has 446 pages) and states it in the README and the session note; the recorded extractor of the corpus always answers a full pass and cannot show it. No change of the output.
-- `21Ad` `rowspan`: model, raw data, the three renderers, README. No change of the reading.
+- `21Ac` Every page is drawn once. Today `extractLayout()` draws the pages whose rules the layout asks for (4,276 of 5,504 in the corpora) and `extractVectorRegions()` draws every page again. The extractor keeps, for the document it reads, what it took from the drawing of a page (rules, graphics, placed images, the grid), and the second pass draws only the pages that are not drawn yet. The public interface `PdfTextExtractor` and the two limits of time stay; the rules of today's readers stay all or nothing. The corpus worker and the recorded extractor pass the grids as they pass the placed images. For the grids, all or nothing too: when not every page is drawn within the time, no grid of the document is used, so that a document is never read half with and half without them. The task measures with the real extractor, before and after, how long the long documents of the corpora take (`bl-afp-2027-2030` has 446 pages) and states it in the README and the session note; the recorded extractor always answers a full pass and cannot show it. No change of the output.
+- `21Ad` `rowspan`, and `colspan` in body rows: model, raw data, the three renderers, README. No change of the reading.
 - `21Ae` The stage, for grids none of whose text is in a table. The stages before leave their lines alone.
 - `21Af` Rows from the text.
 - `21Ag` Cells drawn apart.
@@ -191,7 +194,7 @@ Put off, each stays in the list:
 - `bin/corpus run develop HEAD` on the four corpora per task; every changed document is read beside its page by a review subagent; a few pages are looked at in a browser. `bin/corpus diff` does not see spans: the snapshot files are compared with `cmp`.
 - Targets on the reference (public stores; the builder states the private ones as numbers):
   - `21Ab`: the library finds the judged grids at the same boxes as the measure; every miss is named.
-  - `21Ae`: every judged grid with a table verdict that fulfils the rule becomes a table; the measure expects 72 (text today; 17 more are half a table and wait). By name: `ag-zofingen-er` p15, `bt-drs-19-25160` p8 (both tables), `jorf-20230930-p000` pp. 117, 121 and 201. Of the judged grids with another verdict, those that become tables are listed in the session note for the owner, forms and panels apart; the measure expects 10 (diagrams of `thinkpython`, charts of `26.5190.01`, the figure of `arxiv-resnet`).
+  - `21Ae`: every judged grid with a table verdict that fulfils the rule becomes a table; the measure expects 71 (text today; 16 more are half a table and wait). By name: `ag-zofingen-er` p15, `bt-drs-19-25160` p8 (both tables), `jorf-20230930-p000` pp. 117, 121 and 201. Of the judged grids with another verdict, those that become tables are listed in the session note for the owner, forms and panels apart; the measure expects 3 (`thinkpython` p95, `arxiv-resnet` p4 in two parts). The builder looks for a sign of the drawing that takes these out without leaving a table; "a curved or slanted shape that reaches across cells" does not do (it meets the timetables).
   - `21Af`: of the countable whole tables that the stage takes, rows and columns agree with the reader for three quarters or more (the measure expects 38 of 73 by the lines alone and 26 more that lack rows only); none that agrees by the lines alone loses its agreement.
   - `21Ag`: `26.1326.01` pp. 28 and 29, `24.5111.02` p2 and `26.1574.01` p26 are tables; `arxiv-resnet` p4 and `thinkpython` p131 are not.
 - The figures to hold of `CLAUDE.md` stay or get better (tables 39/39, exact rows 627/648, cells 9/9, ruled tables of bs-docs 9/9, the figures of `bin/corpus figures`). A loss there is shown to the owner before the task is closed.
@@ -210,16 +213,16 @@ Put off, each stays in the list:
 ## Calls of the session, not decided by the owner
 
 1. The stage runs after the reader by content too, because that reader makes a third of today's tables in grids.
-2. Two additions to decision 1: a fill that covers the page is no cell, and one row must hold text in two cells. Without them 46 of 155 taken grids of the sample are diagrams, page grounds and charts; with them 14 of 115.
-3. Decision 5: every page, with no further drawing, because the graphics pass draws every page already. The pages whose rules the readers of today get stay as they are. A document whose graphics pass does not finish in its time is read as today, without any grid of the new finder (all or nothing).
+2. Three additions to decision 1: a fill that covers the page is no cell; two cells with text share a border; no fill lies on a line of the grid. Without them 46 of 155 taken grids of the sample are diagrams, page grounds and charts; with them 3 of 94, at the price of one table that stays text (`bs-budget-2027` p23).
+3. Decision 5: every page counts for the new finder. The pages whose rules the readers of today get stay as they are. A document whose graphics pass does not finish in its time is read as today, without any grid of the new finder (all or nothing).
 4. "Tints alone" is built as "cells drawn apart", framed or tinted: three documents instead of one.
 5. Rows and columns without text are left out of a table.
-6. `rowspan` is a new optional key of the raw data in a minor release, schema 2 unchanged. A `colspan` in a body row waits for 5.0.0.
+6. `rowspan` is a new optional key of the raw data in a minor release, schema 2 unchanged.
 7. Columns from the text inside a drawn column are not built now.
 8. Lines across as row borders of tables found by content are a step of their own after `21A`.
 9. Whether the new reading takes over the grids of today's readers is put to the owner after `21Ah`, with the comparison.
 10. (builder check) The graphic of condition 2 is that of `GridGeometry::holdsAGraphic()`; text that today's reading removes as the text of a graphic is no text of a grid.
 11. (builder check) A grid that a table of today touches is not taken in this step, half a table or not: `TableDetector` keeps no lines of its tables, and no share of text draws a safe border between "half" and "whole". It goes with the decision after `21Ah`.
 12. (builder check) All or nothing for a graphics pass that does not finish; its real time is measured in `21Ac`.
-13. (builder check) No `colspan` in body rows before 5.0.0.
+13. (builder check) A `colspan` in a body row cannot be read by the releases up to 4.7.0. First put off to 5.0.0 for that reason; the owner decided on 2026-12-28 to build it now.
 14. (builder check) The sets behind the targets are counted anew with the library in `21Ab`; the figures of this document are what the measure expects.
