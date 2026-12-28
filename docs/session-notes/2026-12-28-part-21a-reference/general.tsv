@@ -1,0 +1,663 @@
+id	page	mark	drawn	evidence	box_pt	verdict	rows	columns	header_rows	header_signs	notes
+ag-obersiggenthal-er	1	1	grid	both	269 99 326 136	picture	-	-	-	-	coat of arms (logo) on top of a title page
+ag-obersiggenthal-er	1	page	-	-	-	2	-	-	-	-	unsure: two blocks set as columns without any lines: bold labels with their values (8 rows x 2 columns, values of several lines), and the list of the agenda with a bold heading line (7 rows x 4 columns: number, file number, title, page; titles wrap); a reader may also call them a list of details and a contents list
+ag-zofingen-er	1	page	-	-	-	1	-	-	-	-	unsure: no mark on the page; one block of bold labels with their values without any lines (6 rows x 2 columns, the last value is a long list of names that runs to the end of the page); a reader may call it a list of details rather than a table
+ag-zofingen-er	5	1	stack	lines	85 233 88 449	other	-	-	-	-	narrow frame at the left margin over the dashes of two dash lists (short drawn lines), cutting through the first letters of the paragraphs between; no table
+ag-zofingen-er	5	page	-	-	-	0	-	-	-	-	no table; the rule under the letterhead is furniture and carries no mark
+ag-zofingen-er	7	1	grid	lines	85 175 459 330	table	11	3	0	-	result of a vote: label, number, and a third column that is framed and filled only in the last two rows; rules between all rows, columns without rules in the upper part; one empty row and below it a bold sub-heading row that spans the columns (both counted); spans columns
+ag-zofingen-er	7	2	grid	lines	85 390 459 544	table	11	3	0	-	second table of the same build as mark 1
+ag-zofingen-er	7	page	-	-	-	0	-	-	-	-	no unmarked table
+ag-zofingen-er	15	1	grid	both	85 102 556 766	table	28	6	1	bt	full grid; list of names with crosses in three vote columns; header row bold on a grey tint and lower than the body rows; first column bold in the body as well; continues from the page before
+ag-zofingen-er	15	page	-	-	-	0	-	-	-	-	no unmarked table
+altacv	1	1	stack	lines	35 158 329 549	furniture	-	-	-	-	left column of a two-column CV: coloured rules under the section headings and dashed divider lines between the entries, with the text of the entries between; no table
+altacv	1	2	stack	lines	363 158 559 601	furniture	-	-	-	-	right column of the CV: coloured rules under section headings and dashed dividers between short entries (icons with text, tags in small rounded frames, languages with rating dots); no table
+altacv	1	page	-	-	-	0	-	-	-	-	no table; a pie chart below the left column is unmarked; the three languages with rating dots are label and dots, not read as a table
+altacv	2	page	-	-	-	0	-	-	-	-	no mark; no table; section headings with coloured rules, lists with dashed dividers
+arxiv-attention	1	1	stack	both	108 128 504 178	box	-	-	-	-	title of the paper between a heavy rule above and a thin rule below (title block, no side lines)
+arxiv-attention	1	page	-	-	-	0	-	-	-	-	no table; the authors are set as a centred grid of names without lines, not a table; a short rule above the footnotes is furniture
+arxiv-attention	6	1	stack	lines	119 113 493 187	table	5	4	1	r	rules only on top, below the header row and at the bottom; rows without rules, columns without rules; one header cell wraps to two lines; cells hold formulas
+arxiv-attention	6	page	-	-	-	0	-	-	-	-	no unmarked table; two centred formulas
+arxiv-attention	8	1	stack	lines	131 94 481 244	table	12	5	2	r	two header rows: group titles over two columns each (with a short rule below each group) and the column names; spans columns (group titles, one value over two columns in the last rows), first header cell spans rows; rules only between three groups of rows (the last one heavier), the same thin rule is below the header; rows without rules inside a group, columns without rules; some cells empty
+arxiv-attention	8	page	-	-	-	0	-	-	-	-	no unmarked table
+arxiv-attention	9	1	grid	lines	108 130 509 384	table	21	13	1	r	header row of symbols, three cells wrap to two lines; body in seven groups divided by rules, the same rule is below the header; rows without rules inside a group; group labels in the first column span rows; one text spans columns; two vertical rules (after the first column, before the last three); most cells empty
+arxiv-attention	9	page	-	-	-	0	-	-	-	-	no unmarked table
+arxiv-attention	10	1	grid	lines	145 94 467 237	table	13	3	1	br	header row bold; vertical rules between the columns, horizontal rules only on top, below the header and between groups of rows; rows without rules inside a group; all cells centred
+arxiv-attention	10	page	-	-	-	0	-	-	-	-	no unmarked table; a list of references
+arxiv-resnet	1	1	open-lines	lines	320 226 422 291	chart	-	-	-	-	left one of two small plots side by side (axes, two curves with labels)
+arxiv-resnet	1	2	open-lines	lines	442 226 544 291	chart	-	-	-	-	right one of the two plots
+arxiv-resnet	1	page	-	-	-	0	-	-	-	-	no table; text in two columns
+arxiv-resnet	2	1	stack	lines	129 93 182 130	diagram	-	-	-	-	two boxes of a small block diagram (boxes joined by arrows, a curved shortcut around them); the frame holds only the two boxes
+arxiv-resnet	2	page	-	-	-	0	-	-	-	-	no table
+arxiv-resnet	4	1	stack	tints	98 40 146 139	diagram	-	-	-	-	part of one large figure: three network architectures side by side, each a chain of small boxes joined by arrows; this frame: a vertical line and top of the first two chains
+arxiv-resnet	4	2	grid	both	74 103 146 113	diagram	-	-	-	-	part of the same figure as mark 1 (one box of the first chain)
+arxiv-resnet	4	3	grid	both	74 116 146 126	diagram	-	-	-	-	part of the same figure as mark 1 (one box of the first chain)
+arxiv-resnet	4	4	grid	both	74 141 146 152	diagram	-	-	-	-	part of the same figure as mark 1 (one box of the first chain)
+arxiv-resnet	4	5	grid	both	74 154 193 165	diagram	-	-	-	-	part of the same figure as mark 1 (one box each of the first and second chain)
+arxiv-resnet	4	6	stack	both	215 154 263 604	diagram	-	-	-	-	part of the same figure as mark 1: the whole third chain (boxes, arrows, curved shortcuts)
+arxiv-resnet	4	7	grid	both	24 170 193 389	diagram	-	-	-	-	part of the same figure as mark 1 (upper half of the first and second chain)
+arxiv-resnet	4	8	stack	tints	24 236 74 528	diagram	-	-	-	-	part of the same figure as mark 1 (labels at the left and boxes of the first chain)
+arxiv-resnet	4	9	grid	both	74 391 193 402	diagram	-	-	-	-	part of the same figure as mark 1 (one row of boxes of the first and second chain)
+arxiv-resnet	4	10	grid	both	24 404 193 506	diagram	-	-	-	-	part of the same figure as mark 1 (lower part of the first and second chain)
+arxiv-resnet	4	11	stack	lines	146 458 193 604	diagram	-	-	-	-	part of the same figure as mark 1 (lower boxes of the second chain)
+arxiv-resnet	4	12	stack	lines	74 585 122 617	diagram	-	-	-	-	part of the same figure as mark 1 (the last three boxes of the first chain)
+arxiv-resnet	4	page	-	-	-	0	-	-	-	-	no table; the boxes of the three chains stand in rows side by side but are a diagram
+arxiv-resnet	5	1	grid	lines	126 72 469 219	table	9	7	1	n	small type; grid of rules; header row set like the body; spans columns (three rows hold one text over five columns) and spans rows (two cells at the left over two rows); cells of four rows hold bracketed blocks of two or three lines with a factor; unsure about the row count (9 with the row that spans inside the second stage)
+arxiv-resnet	5	2	box	lines	102 253 285 373	chart	-	-	-	-	left one of two plots side by side (axes, dashed grid lines, curves, legend box)
+arxiv-resnet	5	3	box	lines	326 253 509 373	chart	-	-	-	-	right one of the two plots
+arxiv-resnet	5	4	grid	lines	94 443 243 480	table	3	3	1	r	first header cell empty; rules on top, below the header and at the bottom, vertical rules between columns; the two body rows without a rule between them
+arxiv-resnet	5	page	-	-	-	0	-	-	-	-	no unmarked table
+arxiv-resnet	6	1	open-lines	lines	88 72 248 121	table-part	11	3	1	r	header row and first group of three rows of one table; the rest is mark 4; rules only on top, below the header, between three groups of rows and at the bottom, one vertical rule after the first column
+arxiv-resnet	6	2	grid	lines	335 87 383 125	diagram	-	-	-	-	two boxes of a small block diagram (left one of two building blocks, boxes joined by arrows with a curved shortcut)
+arxiv-resnet	6	3	stack	lines	455 87 503 121	diagram	-	-	-	-	three boxes of the right building block of the same figure
+arxiv-resnet	6	4	open-lines	lines	88 124 248 209	table-part	11	3	1	r	second and third group of rows (seven rows) of the same table as mark 1
+arxiv-resnet	6	5	open-lines	lines	59 255 277 389	table	11	3	1	r	rules on top, below the header, between three groups of rows and at the bottom, one vertical rule after the first column; rows without rules inside a group
+arxiv-resnet	6	6	open-lines	lines	61 426 276 512	table	7	2	1	r	rules on top, below the header, between two groups of rows and at the bottom, one vertical rule between the two columns; rows without rules inside a group; last row bold
+arxiv-resnet	6	page	-	-	-	0	-	-	-	-	no unmarked table
+arxiv-resnet	7	1	grid	lines	311 73 543 243	table	14	4	1	r	header row with two titles, the first spans three columns; after three rows a second header row inside the table names the two middle columns; spans columns (method cells of the first three rows); rules between groups of rows and vertical rules, rows without rules inside a group
+arxiv-resnet	7	2	grid	lines	74 633 262 670	table	3	4	1	r	small table with the row labels in the first column; the first row gives the sizes and has a rule below it, vertical rules between columns; the two rows below without a rule between them; unsure whether the first row counts as a header row
+arxiv-resnet	7	page	-	-	-	0	-	-	-	-	no unmarked table
+arxiv-resnet	8	1	box	lines	111 74 245 162	chart	-	-	-	-	line plot with axes and a legend box
+arxiv-resnet	8	2	box	lines	275 74 408 162	chart	-	-	-	-	line plot with axes and a legend box
+arxiv-resnet	8	3	box	lines	428 74 494 162	chart	-	-	-	-	line plot with axes and a legend box
+arxiv-resnet	8	4	grid	lines	336 212 518 260	table	4	3	2	r	rows without rules in the body; columns with rules; first column holds the row labels
+arxiv-resnet	8	5	open-lines	lines	72 213 274 258	chart	-	-	-	-	upper line plot of a figure; overlaps the legend box of mark 6
+arxiv-resnet	8	6	stack	lines	230 214 261 302	chart	-	-	-	-	legend boxes of the two plots (marks 5 and 7); the frame spans both plots
+arxiv-resnet	8	7	open-lines	lines	72 271 274 317	chart	-	-	-	-	lower line plot of the same figure
+arxiv-resnet	8	8	grid	lines	339 300 515 335	table	3	3	1	r	rows without rules in the body; bold values in the last row are body
+arxiv-resnet	8	page	-	-	-	0	-	-	-	-	both tables are marked; rest is charts and two columns of running text
+arxiv-resnet	11	1	grid	lines	140 72 455 178	table	9	5	3	r	spans columns (two header cells over two columns each); body rows without rules, one rule above the last row; some empty cells
+arxiv-resnet	11	2	grid	lines	52 208 543 250	table	4	24	1	rs	very small type in the 20 class columns of the header; rows without rules in the body; most columns without rules
+arxiv-resnet	11	3	grid	lines	52 294 543 336	table	4	24	1	rs	same layout as mark 2; rows without rules in the body; most columns without rules
+arxiv-resnet	11	4	grid	lines	325 392 529 446	table	4	3	1	r	unsure: the rule below the header is the same as the rule below the first body row; first header cell empty; last two rows without a rule between them; columns without rules except one
+arxiv-resnet	11	page	-	-	-	0	-	-	-	-	all four tables are marked
+arxiv-resnet	12	1	grid	lines	314 72 540 142	table	6	3	2	r	spans columns (header over val and test), spans rows (method over two header rows); body rows without rules except above the last row
+arxiv-resnet	12	2	grid	lines	52 73 285 148	table	7	6	1	r	header cells wrap to two lines; rows without rules, one rule between two groups of rows; some empty cells
+arxiv-resnet	12	page	-	-	-	0	-	-	-	-	both tables are marked
+at-stanton-prot	2	1	stack	lines	279 98 316 580	other	-	-	-	-	no table: the frame is a narrow strip down the middle of running text that catches the underlines of three centred headings one below the other
+at-stanton-prot	2	page	-	-	-	0	-	-	-	-	minutes in running text with underlined headings, no table
+at-wien-gr	2	page	-	-	-	1	-	-	-	-	unsure: a numbered list of 7 recipients with an amount each in a right-aligned column, 7 rows x 2 columns, no lines at all, labels wrap to two lines; could also be read as a list
+berkshire-2023	10	1	stack	lines	404 469 443 489	table-part	7	3	1	r	the frame covers only the last cell of the total row (double rule below it); the table has no cell lines: dot leaders, years underlined as header, a unit line above the years not counted as a row; rows without rules, columns without rules
+berkshire-2023	10	page	-	-	-	0	-	-	-	-	the only table is the one that mark 1 touches
+bgbl-2020-jstg	1	1	stack	both	64 130 535 375	table	5	3	1	s	unsure: table of contents of the issue with columns day, content, page; the frame also holds the title band of the issue between two rules above it and a heavy rule below; rows without rules, columns without rules; each entry has small lines of references below its title; dot leaders
+bgbl-2020-jstg	1	page	-	-	-	0	-	-	-	-	below the mark an imprint in two columns of small text (labels with addresses), not read as a table
+bgbl-2020-jstg	84	1	open-lines	lines	85 136 530 781	table	26	2	0	-	legal text set in a full grid: narrow column of section numbers (many cells empty), wide column of text; bold and letter-spaced heading rows inside; continues on the next page
+bgbl-2020-jstg	84	page	-	-	-	0	-	-	-	-	the only table is marked
+bgbl-2020-jstg	85	1	grid	lines	85 76 531 781	table	24	2	0	-	continuation of the grid of the page before: section numbers and text, many empty number cells, bold heading rows inside
+bgbl-2020-jstg	85	page	-	-	-	0	-	-	-	-	the only table is marked
+bgbl-2020-jstg	87	1	stack	lines	85 164 530 781	table-part	37	1	1	b	unsure: a list of districts in a ruled grid of one column; the frame leaves out the header row (letter-spaced bold) just above it; a bold row with the name of the state follows the header; continues on the next pages
+bgbl-2020-jstg	87	page	-	-	-	0	-	-	-	-	the only table is the one of mark 1
+bgbl-2020-jstg	88	1	grid	lines	85 76 531 781	table	~40	1	1	b	unsure: one column only, a list in a ruled grid; header row letter-spaced bold, repeated on each page; one bold row with the name of a state inside
+bgbl-2020-jstg	88	page	-	-	-	0	-	-	-	-	the only table is marked
+bgbl-2020-jstg	89	1	grid	lines	85 76 531 781	table	~39	1	1	b	unsure: one column only, a list in a ruled grid; header row letter-spaced bold, repeated from the page before
+bgbl-2020-jstg	89	page	-	-	-	0	-	-	-	-	the only table is marked
+bgbl-2020-jstg	90	1	grid	lines	85 76 531 781	table	~40	1	1	b	unsure: one column only, a list in a ruled grid; header row letter-spaced bold; two bold rows with names of states inside
+bgbl-2020-jstg	90	page	-	-	-	0	-	-	-	-	the only table is marked
+bgbl-2020-jstg	91	1	grid	lines	85 76 531 450	table	23	1	1	b	unsure: one column only, a list in a ruled grid; header row letter-spaced bold; one bold row with the name of a state inside; the table ends here
+bgbl-2020-jstg	91	page	-	-	-	0	-	-	-	-	the only table is marked
+bgbl-2020-jstg	93	1	open-lines	lines	88 105 530 161	table	1	7	0	-	a single row quoted from a larger table, three cells empty; unsure about the count of the narrow empty columns; last cell holds five lines
+bgbl-2020-jstg	93	2	open-lines	lines	88 189 530 216	table	1	8	0	-	a single row quoted from a larger table, five cells empty; unsure about the count of the narrow empty columns
+bgbl-2020-jstg	93	page	-	-	-	0	-	-	-	-	rest of the page is a list and two columns of running text
+bgbl-2020-jstg	95	1	grid	lines	64 76 531 761	table	20	3	1	sc	continued from the page before; first header cell empty; bold heading rows inside with an empty last cell; cells of the last column hold several lines
+bgbl-2020-jstg	95	page	-	-	-	0	-	-	-	-	the only table is marked
+bt-drs	5	1	stack	lines	59 73 535 287	box	-	-	-	-	a framed text with a bold title and three dashed points; the frame is larger: it starts at the rule under the running header and takes in the chapter heading above the box
+bt-drs	5	page	-	-	-	0	-	-	-	-	running text and footnotes below a short rule, no table
+bt-drs	9	1	stack	lines	59 73 535 249	box	-	-	-	-	a framed text with a bold title and three dashed points; the frame is larger: it starts at the rule under the running header and takes in the chapter heading
+bt-drs	9	page	-	-	-	0	-	-	-	-	running text and a footnote, no table
+bt-drs	13	1	stack	lines	59 73 535 274	box	-	-	-	-	a framed text with a bold title and three dashed points; the frame is larger: it starts at the rule under the running header and takes in the chapter heading
+bt-drs	13	page	-	-	-	0	-	-	-	-	running text and a footnote, no table
+bt-drs	17	1	stack	lines	59 73 535 339	box	-	-	-	-	a framed text with a bold title and four dashed points; the frame is larger: it starts at the rule under the running header and takes in the chapter heading
+bt-drs	17	page	-	-	-	0	-	-	-	-	running text, no table
+bt-drs	20	1	stack	lines	59 73 535 262	box	-	-	-	-	a framed text with a bold title and three dashed points; the frame is larger: it starts at the rule under the running header and takes in the chapter heading
+bt-drs	20	page	-	-	-	0	-	-	-	-	running text and footnotes, no table
+bt-drs	23	1	stack	lines	59 73 535 290	box	-	-	-	-	a framed text with a bold title and four dashed points; the frame is larger: it starts at the rule under the running header and takes in the chapter heading
+bt-drs	23	page	-	-	-	0	-	-	-	-	running text, no table
+bt-drs-19-25160	8	1	grid	lines	61 205 415 326	table	6	7	2	b	full grid; spans columns (one header cell over the five year columns), spans rows (the first two header cells over both header rows); a line with the unit above the table and a footnote below it are outside the frame
+bt-drs-19-25160	8	2	grid	lines	61 422 415 576	table	6	5	1	c	full grid; header cells wrap to up to five lines; two empty cells in the first body row; last row is a sum with an empty first cell
+bt-drs-19-25160	8	page	-	-	-	0	-	-	-	-	both tables are marked
+bt-drs-19-25160	10	1	grid	lines	61 125 415 261	table	6	5	1	c	full grid; header cells wrap to several lines; two empty cells in the first body row
+bt-drs-19-25160	10	2	grid	lines	61 310 415 464	table	6	7	1	cs	full grid; header cells wrap to up to six lines and are set larger than the body; two empty cells in the first body row
+bt-drs-19-25160	10	page	-	-	-	0	-	-	-	-	both tables are marked
+bt-drs-19-25160	24	1	grid	lines	61 106 534 758	table	12	2	1	bc	synopsis: two columns of legal text side by side in a full grid, header in bold sans serif; many cells of the right column empty; the last row is cut at the foot of the page and continues
+bt-drs-19-25160	24	page	-	-	-	0	-	-	-	-	the only table is marked
+bt-drs-19-25160	31	1	grid	lines	61 106 534 765	table	13	2	1	bc	synopsis in a full grid, header in bold sans serif; most cells of the right column empty; the last row is cut at the foot of the page and continues
+bt-drs-19-25160	31	page	-	-	-	0	-	-	-	-	the only table is marked
+bt-drs-19-25160	36	1	grid	lines	61 106 534 594	table	12	2	1	bc	synopsis in a full grid, header in bold sans serif; most cells of the left column empty; the first row continues a row of the page before; two rows hold centred headings
+bt-drs-19-25160	36	page	-	-	-	0	-	-	-	-	the only table is marked
+bt-drs-19-25160	50	1	grid	lines	61 106 534 760	table	16	2	1	bc	synopsis in a full grid, header in bold sans serif; most cells of the right column empty; deeply indented list levels inside the left cells; the last row is cut at the foot of the page
+bt-drs-19-25160	50	page	-	-	-	0	-	-	-	-	the only table is marked
+bt-drs-19-25160	99	1	grid	lines	61 106 534 709	table	13	2	1	bc	synopsis in a full grid, header in bold sans serif; several empty cells on both sides; two rows hold centred headings; the first row continues a row of the page before
+bt-drs-19-25160	99	page	-	-	-	0	-	-	-	-	the only table is marked
+bt-drs-19-25160	115	1	grid	lines	61 106 534 756	table	11	2	1	bc	synopsis in a full grid, header in bold sans serif; two rows hold centred headings; some cells of the right column empty; the last row is cut at the foot of the page
+bt-drs-19-25160	115	page	-	-	-	0	-	-	-	-	the only table is marked
+bt-drs-19-25160	131	1	grid	lines	61 106 534 506	table	13	2	1	bc	synopsis in a full grid, header in bold sans serif; two rows hold centred headings; two cells of the left column empty
+bt-drs-19-25160	131	page	-	-	-	0	-	-	-	-	the only table is marked
+bt-drs-19-25160	145	1	stack	lines	61 80 534 638	other	-	-	-	-	no table: the frame runs from the rule under the running header to the last of several underlined headings; the lines are the underlines of headings, one below the other, with short label and value lines between them
+bt-drs-19-25160	145	page	-	-	-	0	-	-	-	-	unsure: after each underlined heading three lines of label and value (vote, parties) aligned in two columns without lines, six groups; read as lists, not counted as tables
+bt-drs-19-25160	146	1	stack	lines	61 80 534 325	other	-	-	-	-	no table: the frame runs from the rule under the running header to the third underlined heading; the lines are underlines of headings; three more such headings below are outside the frame
+bt-drs-19-25160	146	page	-	-	-	0	-	-	-	-	unsure: after each underlined heading three lines of label and value aligned in two columns without lines, six groups; read as lists, not counted as tables
+bt-drs-19-25160	147	1	stack	lines	61 80 534 602	other	-	-	-	-	no table: the frame runs from the rule under the running header to the last underlined heading; the lines are underlines of headings one below the other
+bt-drs-19-25160	147	page	-	-	-	0	-	-	-	-	unsure: after each underlined heading three lines of label and value aligned in two columns without lines, five groups; read as lists, not counted as tables
+bt-drs-19-25160	148	1	stack	lines	61 80 534 650	other	-	-	-	-	no table: the frame runs from the rule under the running header to the last underlined heading; the lines are underlines of headings one below the other
+bt-drs-19-25160	148	page	-	-	-	0	-	-	-	-	unsure: after each underlined heading three lines of label and value aligned in two columns without lines, six groups; read as lists, not counted as tables
+bt-drs-19-25160	149	1	stack	lines	61 80 534 656	other	-	-	-	-	no table: the frame runs from the rule under the running header to the last underlined heading; the lines are underlines of headings one below the other
+bt-drs-19-25160	149	page	-	-	-	0	-	-	-	-	unsure: after each underlined heading three lines of label and value aligned in two columns without lines, six groups; read as lists, not counted as tables
+bt-drs-19-25160	150	1	stack	lines	61 80 534 361	other	-	-	-	-	no table: the frame runs from the rule under the running header to the third underlined heading; the lines are underlines of headings; three more such headings below are outside the frame
+bt-drs-19-25160	150	page	-	-	-	0	-	-	-	-	unsure: after each underlined heading three lines of label and value aligned in two columns without lines, six groups; read as lists, not counted as tables
+bt-drs-19-25160	157	page	-	-	-	0	-	-	-	-	unsure: no lines at all; three lines of label and value at the top and three quoted entries of a list of contents (article, title) aligned in two columns; read as lists inside italic running text, not counted as tables
+bverfg	8	page	-	-	-	0	-	-	-	-	unsure: at the foot the start of an outline with a column of margin numbers under a bold column title, 3 lines x 2 columns, no lines; read as a list of contents, not counted as a table; rest is a list of names and a numbered list in bold
+c-eesc-gdpr-deu	2	1	box	lines	110 43 136 53	furniture	-	-	-	-	small framed language code in the running header
+c-eesc-gdpr-deu	2	page	-	-	-	0	-	-	-	-	two columns of running text with footnotes, no table
+c-eesc-gdpr-deu	8	1	box	lines	110 43 136 53	furniture	-	-	-	-	small framed language code in the running header
+c-eesc-gdpr-deu	8	2	stack	lines	134 206 500 273	other	-	-	-	-	no table: the lines are the strike-through of a deleted paragraph in italics, one line through each text line; the frame leaves out the paragraph number at the left and the last text line
+c-eesc-gdpr-deu	8	page	-	-	-	0	-	-	-	-	unsure: a vote result of three lines of label and number aligned in two columns without lines, read as a list, not counted as a table
+c-eesc-gdpr-eng	8	1	box	lines	110 43 136 53	furniture	-	-	-	-	small framed language code in the running header
+c-eesc-gdpr-eng	8	2	stack	lines	134 206 500 273	other	-	-	-	-	no table: the lines are the strike-through of a deleted paragraph in italics, one line through each text line; the frame leaves out the paragraph number at the left and the last text line
+c-eesc-gdpr-eng	8	page	-	-	-	0	-	-	-	-	unsure: a vote result of three lines of label and number aligned in two columns without lines, read as a list, not counted as a table
+c-horiz-eng	25	1	grid	lines	113 206 500 409	box	-	-	-	-	a framed example text (double frame) with a title line and two paragraphs
+c-horiz-eng	25	2	grid	lines	113 473 500 772	box	-	-	-	-	a framed example text (double frame) with a title line and two paragraphs
+c-horiz-eng	25	page	-	-	-	0	-	-	-	-	no table; a third framed text at the top of the page (end of a box from the page before) has no mark
+c-horiz-eng	33	1	stack	lines	114 57 500 636	boxes	-	-	-	-	the frame spans the two framed texts of marks 2 and 3 and the empty space between and below them; no table
+c-horiz-eng	33	2	grid	lines	113 77 500 206	box	-	-	-	-	a framed text, the end of an example box from the page before
+c-horiz-eng	33	3	grid	lines	113 283 500 602	box	-	-	-	-	a framed example text with a title line and two paragraphs
+c-horiz-eng	33	4	grid	lines	40 705 552 785	box	-	-	-	-	the start of a framed example text that continues on the next page; the frame is wider than the box, it spans the whole page width
+c-horiz-eng	33	page	-	-	-	0	-	-	-	-	no table, only framed example texts and numbered headings
+c-horiz-eng	41	1	grid	lines	113 324 500 496	box	-	-	-	-	a framed example text (double frame) with a title line and two paragraphs
+c-horiz-eng	41	2	grid	lines	113 544 500 780	box	-	-	-	-	a framed example text (double frame) with a title line and two paragraphs
+c-horiz-eng	41	page	-	-	-	0	-	-	-	-	no table; a third framed text at the top of the page has no mark
+c-horiz-eng	43	1	stack	lines	114 57 500 326	boxes	-	-	-	-	the frame spans two framed texts (the end of a box at the top and an example box) and the numbered heading between them
+c-horiz-eng	43	2	grid	lines	40 392 552 785	box	-	-	-	-	a framed example text that continues on the next page; the frame is wider than the box, it spans the whole page width
+c-horiz-eng	43	page	-	-	-	0	-	-	-	-	no table, only framed example texts and numbered headings
+c-horiz-eng	47	1	stack	lines	114 57 500 783	boxes	-	-	-	-	unsure: the frame is much larger than anything drawn: most of it is numbered running text with headings; inside it are one full framed example text and the start of a second; no table
+c-horiz-eng	47	page	-	-	-	0	-	-	-	-	no table; numbered paragraphs and two framed example texts
+c-horiz-eng	48	1	grid	lines	119 77 506 291	box	-	-	-	-	a framed text (double frame), the end of an example box from the page before
+c-horiz-eng	48	2	grid	lines	119 354 506 586	box	-	-	-	-	a framed example text (double frame) with a title line and two paragraphs
+c-horiz-eng	48	3	grid	lines	45 649 557 785	box	-	-	-	-	the start of a framed example text; the frame is wider than the box, it spans the whole page width
+c-horiz-eng	48	page	-	-	-	0	-	-	-	-	no table, only framed example texts and numbered headings
+c-horiz-eng	53	1	grid	lines	113 77 500 285	box	-	-	-	-	a framed text (double frame), the end of an example box from the page before
+c-horiz-eng	53	2	grid	lines	113 345 500 645	box	-	-	-	-	a framed example text (double frame) with a title line and two paragraphs
+c-horiz-eng	53	3	grid	lines	40 705 552 785	box	-	-	-	-	the start of a framed example text; the frame is wider than the box, it spans the whole page width
+c-horiz-eng	53	page	-	-	-	0	-	-	-	-	no table, only framed example texts and numbered headings
+c-horiz-eng	67	1	stack	lines	114 57 500 438	boxes	-	-	-	-	the frame spans two framed texts (the end of a box at the top and the example box of mark 2), the numbered heading between them and empty space below
+c-horiz-eng	67	2	grid	lines	113 257 500 404	box	-	-	-	-	a framed example text with a title line and two paragraphs
+c-horiz-eng	67	3	grid	lines	40 487 552 785	box	-	-	-	-	a framed example text that continues on the next page; the frame is wider than the box, it spans the whole page width
+c-horiz-eng	67	page	-	-	-	0	-	-	-	-	no table, only framed example texts and numbered headings
+c-horiz-eng	68	1	stack	lines	119 57 506 174	box	-	-	-	-	a framed text, the end of an example box from the page before; the frame starts a little above the box
+c-horiz-eng	68	2	grid	lines	119 231 506 543	box	-	-	-	-	a framed example text (double frame) with a title line and two paragraphs
+c-horiz-eng	68	3	grid	lines	45 600 557 785	box	-	-	-	-	a framed example text that continues on the next page; the frame is wider than the box, it spans the whole page width
+c-horiz-eng	68	page	-	-	-	0	-	-	-	-	no table, only framed example texts and numbered headings
+c-horiz-eng	69	1	stack	lines	114 57 500 535	boxes	-	-	-	-	the frame spans two framed texts (the end of a box at the top and an example box) and the numbered heading between them
+c-horiz-eng	69	2	grid	lines	40 608 552 785	box	-	-	-	-	the start of a framed example text; the frame is wider than the box, it spans the whole page width
+c-horiz-eng	69	page	-	-	-	0	-	-	-	-	no table, only framed example texts and numbered headings
+c-horiz-eng	70	1	grid	lines	119 77 506 419	box	-	-	-	-	a framed text (double frame) of three paragraphs, the end of an example box from the page before
+c-horiz-eng	70	2	grid	lines	45 503 557 785	box	-	-	-	-	a framed example text that continues on the next page; the frame is wider than the box, it spans the whole page width
+c-horiz-eng	70	page	-	-	-	0	-	-	-	-	no table, only framed example texts and a numbered heading
+ch-efk-whistleblowing	2	1	box	tints	48 324 371 454	box	-	-	-	-	a tinted callout with a bold title, three bullet points and a reference in brackets
+ch-efk-whistleblowing	2	page	-	-	-	0	-	-	-	-	running text with bold headings, no table
+ch-hochdorf-hy23	4	page	-	-	-	0	-	-	-	-	no table; four short side headings in the left margin, each beside its paragraphs of running text, no lines
+ch-hochdorf-hy23	13	1	grid	both	200 377 345 472	chart	-	-	-	-	bar chart with five bars and horizontal grid lines; the frame leaves out the top grid line, the axis labels and the title
+ch-hochdorf-hy23	13	2	grid	both	383 386 524 458	chart	-	-	-	-	bar chart with bars below a zero line; the frame covers only the middle of it, not the top and bottom grid lines and the labels
+ch-hochdorf-hy23	13	page	-	-	-	0	-	-	-	-	two bar charts side by side, running text, no table
+ch-hochdorf-hy23	19	1	stack	both	57 237 538 549	table-part	11	10	2	r	the frame holds the 9 body rows; the two header rows above it (column titles wrapped to up to four lines, then a row of units) are left out; thin rules between rows, heavier rules around the balance rows, two balance rows tinted; columns without rules; gaps between groups of rows; first header cell empty
+ch-hochdorf-hy23	19	page	-	-	-	0	-	-	-	-	the only table is the one of mark 1; footnotes below it
+ch-hochdorf-hy23	22	1	grid	both	180 127 538 197	table-part	6	3	1	br	the frame holds the 5 body rows, the header row just above it (unit and two dates) is left out; thin rules between rows, heavier rule above and below the total row in bold; first value column tinted; columns without rules
+ch-hochdorf-hy23	22	2	grid	both	180 248 538 304	table-part	5	3	1	br	the frame holds the 4 body rows, the header row just above it is left out; thin rules between rows, total row in bold; first value column tinted; columns without rules
+ch-hochdorf-hy23	22	3	grid	both	180 483 538 526	table-part	4	3	1	br	the frame holds the 3 body rows, the header row just above it is left out; thin rules between rows, total row in bold; first value column tinted; columns without rules
+ch-hochdorf-hy23	22	4	grid	both	180 596 538 707	table-part	9	3	1	br	the frame holds the 8 body rows, the header row just above it is left out; thin rules between rows, total row in bold; first value column tinted; columns without rules
+ch-hochdorf-hy23	22	page	-	-	-	0	-	-	-	-	all four tables carry a mark on their body
+ch-sbb-timetable	3	1	stack	both	42 60 552 794	table	~48	12	1	b	unsure whether one table or two: the frame spans the whole page with two blocks of one timetable one below the other, each 24 rows x 12 columns with a train header of its own, and empty ruled space at the foot
+ch-sbb-timetable	3	2	grid	both	42 135 552 397	table-part	24	12	1	b	station rows of the upper block (21 rows); the train header above (category, number, operator, services stacked in one cell, counted as one row), the row of origins and the row of destinations are outside or cut by the frame; counts are those of the block; vertical train lines with stop symbols run through the cells; rows mostly without rules, connection rows tinted; many empty cells
+ch-sbb-timetable	3	3	grid	both	42 504 552 744	table-part	24	12	1	b	station rows of the lower block (21 rows); train header and row of origins above and row of destinations below are outside the frame; counts are those of the block; vertical train lines with stop symbols; rows mostly without rules, connection rows tinted
+ch-sbb-timetable	3	page	-	-	-	0	-	-	-	-	both blocks of the timetable are marked
+ch-sbb-timetable	4	1	stack	lines	42 60 552 794	table	~48	12	1	b	unsure whether one table or two: the frame spans the whole page with two blocks of one timetable one below the other, each 24 rows x 12 columns with a train header of its own, and empty ruled space at the foot
+ch-sbb-timetable	4	2	grid	both	42 125 552 356	table-part	24	12	1	b	station rows of the upper block (21 rows); train header and row of origins above and row of destinations below are outside the frame; counts are those of the block; vertical train lines with stop symbols; rows mostly without rules, connection rows tinted
+ch-sbb-timetable	4	3	grid	both	42 462 552 693	table-part	24	12	1	b	station rows of the lower block (21 rows); train header and row of origins above and row of destinations below are outside the frame; counts are those of the block; vertical train lines with stop symbols; rows mostly without rules, connection rows tinted
+ch-sbb-timetable	4	page	-	-	-	0	-	-	-	-	both blocks of the timetable are marked
+ch-sbb-timetable	6	1	stack	both	42 60 552 794	table	~48	12	1	b	unsure whether one table or two: the frame spans the whole page with two blocks of one timetable one below the other, each 24 rows x 12 columns with a train header of its own, and empty ruled space at the foot
+ch-sbb-timetable	6	2	grid	both	42 125 552 397	table-part	24	12	1	b	station rows of the upper block (21 rows); train header and row of origins above and row of destinations below are outside or cut by the frame; counts are those of the block; vertical train lines with stop symbols; rows mostly without rules, connection rows tinted
+ch-sbb-timetable	6	3	grid	both	42 483 552 734	table-part	24	12	1	b	station rows of the lower block (21 rows, two of them with two lines of times in a cell); train header and row of origins above and row of destinations below are outside the frame; counts are those of the block; rows mostly without rules, connection rows tinted
+ch-sbb-timetable	6	page	-	-	-	0	-	-	-	-	both blocks of the timetable are marked
+ch-sbb-timetable	10	1	stack	both	42 60 552 794	table	~48	12	1	b	unsure whether one table or two: the frame spans the whole page with two blocks of one timetable one below the other, each 24 rows x 12 columns with a train header of its own, and empty ruled space at the foot
+ch-sbb-timetable	10	2	grid	both	42 128 552 386	table-part	24	12	1	b	station rows of the upper block (21 rows: 8 tinted connection rows first, then the stations; some cells hold two lines of times); train header and row of origins above and row of destinations below are outside the frame; counts are those of the block; vertical train lines with stop symbols; rows mostly without rules
+ch-sbb-timetable	10	3	grid	both	42 475 552 734	table-part	24	12	1	b	station rows of the lower block (21 rows); train header and row of origins above and row of destinations below are outside the frame; counts are those of the block; vertical train lines with stop symbols; rows mostly without rules, connection rows tinted
+ch-sbb-timetable	10	page	-	-	-	0	-	-	-	-	both blocks of the timetable are marked
+ch-sbb-timetable	11	1	stack	both	42 60 552 794	table	~48	12	1	b	unsure whether one table or two: the frame spans the whole page with two blocks of one timetable one below the other, each 24 rows x 12 columns with a train header of its own, and empty ruled space at the foot
+ch-sbb-timetable	11	2	grid	both	42 138 552 407	table-part	24	12	1	b	station rows of the upper block (21 rows); train header and row of origins above and row of destinations below are outside or cut by the frame; counts are those of the block; vertical train lines with stop symbols; rows mostly without rules, connection rows tinted
+ch-sbb-timetable	11	3	grid	both	42 496 552 754	table-part	24	12	1	b	station rows of the lower block (21 rows); train header and row of origins above and row of destinations below are outside the frame; counts are those of the block; vertical train lines with stop symbols; rows mostly without rules, connection rows tinted
+ch-sbb-timetable	11	page	-	-	-	0	-	-	-	-	both blocks of the timetable are marked
+ch-sbb-timetable	12	1	stack	both	42 60 552 794	table	~48	12	1	b	unsure whether one table or two: the frame spans the whole page with two blocks of one timetable one below the other, each 24 rows x 12 columns with a train header of its own, and empty ruled space at the foot
+ch-sbb-timetable	12	2	grid	both	42 128 552 386	table-part	24	12	1	b	station rows of the upper block (21 rows); train header and row of origins above and row of destinations below are outside the frame; counts are those of the block; vertical train lines with stop symbols; rows mostly without rules, connection rows tinted
+ch-sbb-timetable	12	3	grid	both	42 486 552 754	table-part	24	12	1	b	station rows of the lower block (21 rows); train header and row of origins above and row of destinations below are outside or cut by the frame; counts are those of the block; vertical train lines with stop symbols; rows mostly without rules, connection rows tinted
+ch-sbb-timetable	12	page	-	-	-	0	-	-	-	-	both blocks of the timetable are marked
+ch-sbb-timetable	14	1	stack	both	42 60 552 794	table	~48	12	1	b	unsure whether one table or two: the frame spans the whole page with two blocks of one timetable one below the other, each 24 rows x 12 columns with a train header of its own, and empty ruled space at the foot
+ch-sbb-timetable	14	2	grid	both	42 128 552 397	table-part	24	12	1	b	station rows of the upper block (21 rows); train header and row of origins above and row of destinations below are outside or cut by the frame; counts are those of the block; vertical train lines with stop symbols; rows mostly without rules, connection rows tinted
+ch-sbb-timetable	14	3	grid	both	42 486 552 744	table-part	24	12	1	b	station rows of the lower block (21 rows); train header and row of origins above and row of destinations below are outside the frame; counts are those of the block; vertical train lines with stop symbols; rows mostly without rules, connection rows tinted
+ch-sbb-timetable	14	page	-	-	-	0	-	-	-	-	both blocks of the timetable are marked
+ch-sbb-timetable	15	1	stack	both	42 60 552 794	table	~48	12	1	b	unsure whether one table or two: the frame spans the whole page with two blocks of one timetable one below the other, each 24 rows x 12 columns with a train header of its own, and empty ruled space at the foot
+ch-sbb-timetable	15	2	grid	both	42 128 552 397	table-part	24	12	1	b	station rows of the upper block (21 rows); train header and row of origins above and row of destinations below are outside or cut by the frame; counts are those of the block; vertical train lines with stop symbols; rows mostly without rules, connection rows tinted
+ch-sbb-timetable	15	3	grid	both	42 486 552 754	table-part	24	12	1	b	station rows of the lower block (21 rows); train header and row of origins above and row of destinations below are outside or cut by the frame; counts are those of the block; vertical train lines with stop symbols; rows mostly without rules, connection rows tinted
+ch-sbb-timetable	15	page	-	-	-	0	-	-	-	-	both blocks of the timetable are marked
+ch-sz-stipendium-form	1	1	box	lines	368 194 419 213	form	-	-	-	-	one empty field for a reference number beside its label
+ch-sz-stipendium-form	1	2	stack	lines	299 194 304 203	form	-	-	-	-	a very small empty box inside the label of the field of mark 1; unsure what it is, probably a second field or a stray box
+ch-sz-stipendium-form	1	3	stack	lines	24 278 570 355	boxes	-	-	-	-	two grey notice boxes one below the other in a common frame (deadlines; a warning in one line)
+ch-sz-stipendium-form	1	4	grid	both	23 363 572 770	form	-	-	-	-	framed form section with a tinted title bar: labels with empty fields and check boxes in two columns
+ch-sz-stipendium-form	1	page	-	-	-	0	-	-	-	-	no table; above the marks a letterhead and three unmarked lines with check boxes
+ch-sz-stipendium-form	2	1	grid	both	23 17 572 456	form	-	-	-	-	framed form section with a tinted title bar: labels at the left, two columns of empty fields under two column titles, check boxes, then a second group of fields
+ch-sz-stipendium-form	2	2	grid	lines	24 462 570 575	form	-	-	-	-	framed form section with a tinted title bar that holds two small fields; four labels with empty fields
+ch-sz-stipendium-form	2	3	grid	both	24 581 570 742	form	-	-	-	-	framed form section with a tinted title bar: check boxes with labels and small date fields
+ch-sz-stipendium-form	2	4	box	tints	23 803 572 825	furniture	-	-	-	-	frame around the page number and the version at the foot of the page
+ch-sz-stipendium-form	2	page	-	-	-	0	-	-	-	-	a form page, no table
+ch-sz-stipendium-form	3	1	grid	both	24 17 570 119	form	-	-	-	-	framed form section with a tinted title bar; below a question with check boxes two rows of five empty fields under five column labels (an empty grid to fill in)
+ch-sz-stipendium-form	3	2	grid	both	24 125 570 295	form	-	-	-	-	framed form section with a tinted title bar: amounts to fill in, two rows of four empty fields under column labels, check boxes
+ch-sz-stipendium-form	3	3	grid	both	24 301 570 429	form	-	-	-	-	framed form section with a tinted title bar: four labels each with an empty field and a unit
+ch-sz-stipendium-form	3	4	grid	both	24 433 571 604	form	-	-	-	-	unsure: framed form section whose fields form an empty grid to fill in, one row of four column labels and 5 rows x 4 columns of empty fields; read as a form
+ch-sz-stipendium-form	3	5	grid	both	24 610 571 759	form	-	-	-	-	framed form section with a tinted title bar: questions with check boxes and four labelled fields
+ch-sz-stipendium-form	3	page	-	-	-	0	-	-	-	-	a form page, no table with content
+ch-sz-stipendium-form	4	1	grid	both	24 18 570 100	form	-	-	-	-	framed form section with a tinted title bar: two rows of four empty fields under four column labels (an empty grid to fill in)
+ch-sz-stipendium-form	4	2	grid	lines	43 25 49 33	form	-	-	-	-	unsure: a tiny frame on the section number in the tinted title bar of the section of mark 1, nothing of its own
+ch-sz-stipendium-form	4	3	grid	both	24 106 570 193	form	-	-	-	-	framed form section with a tinted title bar: two labelled amount fields
+ch-sz-stipendium-form	4	4	grid	both	24 199 570 354	form	-	-	-	-	framed form section with a tinted title bar: two check boxes, a declaration and two signature lines
+ch-sz-stipendium-form	4	5	stack	lines	28 349 284 668	form	-	-	-	-	unsure: the frame overlaps the left half of the sections of marks 4, 6 and 7; the lines in it are signature lines and edges of fields, nothing of its own
+ch-sz-stipendium-form	4	6	grid	both	23 360 572 456	form	-	-	-	-	framed form section with a tinted title bar: three labelled fields
+ch-sz-stipendium-form	4	7	grid	both	23 462 572 674	form	-	-	-	-	framed form section with a tinted title bar: a declaration text and three signature lines with labels
+ch-sz-stipendium-form	4	8	grid	lines	24 680 570 793	form	-	-	-	-	framed section with a tinted title bar and one large empty area to write in
+ch-sz-stipendium-form	4	page	-	-	-	0	-	-	-	-	a form page, no table
+ch-sz-stipendium-form	5	1	grid	lines	24 18 570 116	form	-	-	-	-	framed checklist with a tinted title bar: an underlined sub-heading (mark 2) and three check boxes with texts
+ch-sz-stipendium-form	5	2	open-lines	lines	27 46 88 53	other	-	-	-	-	underlined bold sub-heading of a checklist group inside the frame of mark 1; the line is the underline
+ch-sz-stipendium-form	5	3	box	lines	27 136 161 144	other	-	-	-	-	underlined bold sub-heading of a checklist group with a check box line below it; the line is the underline
+ch-sz-stipendium-form	5	4	box	lines	27 170 123 178	other	-	-	-	-	underlined bold sub-heading of a checklist group; the line is the underline
+ch-sz-stipendium-form	5	5	open-lines	lines	27 223 147 229	other	-	-	-	-	underlined bold sub-heading of a checklist group; the line is the underline
+ch-sz-stipendium-form	5	6	open-lines	lines	27 255 170 263	other	-	-	-	-	underlined bold sub-heading of a checklist group; the line is the underline
+ch-sz-stipendium-form	5	7	open-lines	lines	27 306 198 314	other	-	-	-	-	underlined bold sub-heading of a checklist group; the line is the underline
+ch-sz-stipendium-form	5	8	open-lines	lines	27 340 133 348	other	-	-	-	-	underlined bold sub-heading of a checklist group; the line is the underline
+ch-sz-stipendium-form	5	9	open-lines	lines	27 374 265 382	other	-	-	-	-	underlined bold sub-heading of a checklist group; the line is the underline
+ch-sz-stipendium-form	5	10	open-lines	lines	27 408 208 416	other	-	-	-	-	underlined bold sub-heading of a checklist group; the line is the underline
+ch-sz-stipendium-form	5	11	stack	both	24 451 572 825	form	-	-	-	-	the frame is much larger than what is drawn: two framed checklist groups with check boxes (those of marks 12 and 13), then empty space down to the page number at the foot; its tag is hidden behind the tag of mark 12
+ch-sz-stipendium-form	5	12	open-lines	lines	27 453 125 461	other	-	-	-	-	underlined bold sub-heading of a framed checklist group; the line is the underline
+ch-sz-stipendium-form	5	13	open-lines	lines	27 524 268 532	other	-	-	-	-	underlined bold sub-heading of a framed checklist group; the line is the underline
+ch-sz-stipendium-form	5	page	-	-	-	0	-	-	-	-	a checklist of documents with check boxes in groups, no table
+de-kindergeld-form	1	1	open-lines	lines	127 86 284 100	form	-	-	-	-	a row of small boxes for the digits of a number, beside its label in a heavy frame
+de-kindergeld-form	1	2	open-lines	lines	54 138 426 160	form	-	-	-	-	one empty field with a small label inside
+de-kindergeld-form	1	3	open-lines	lines	438 138 571 160	form	-	-	-	-	one empty field with a small label inside
+de-kindergeld-form	1	4	open-lines	lines	54 164 320 186	form	-	-	-	-	one empty field with a small label inside
+de-kindergeld-form	1	5	open-lines	lines	334 164 571 186	form	-	-	-	-	one empty field with a small label inside
+de-kindergeld-form	1	6	open-lines	lines	54 203 134 226	form	-	-	-	-	date field of three small boxes labelled day, month, year
+de-kindergeld-form	1	7	open-lines	lines	148 203 219 226	form	-	-	-	-	a small box to fill in a letter, with the two possible letters explained beside it
+de-kindergeld-form	1	8	open-lines	lines	176 233 255 250	form	-	-	-	-	one small empty field with a label inside, between check boxes
+de-kindergeld-form	1	9	open-lines	lines	54 281 426 304	form	-	-	-	-	one empty field with a small label inside
+de-kindergeld-form	1	10	open-lines	lines	54 308 320 331	form	-	-	-	-	one empty field with a small label inside
+de-kindergeld-form	1	11	open-lines	lines	334 308 571 331	form	-	-	-	-	one empty field with a small label inside
+de-kindergeld-form	1	12	open-lines	lines	54 347 134 370	form	-	-	-	-	date field of three small boxes labelled day, month, year
+de-kindergeld-form	1	13	grid	lines	54 545 571 700	form	-	-	-	-	unsure: an empty table to fill in, part of the form: about 3 header rows (titles, some over several columns, one set upright) and 6 empty rows x 8 columns in a full grid; read as a form because every body cell is empty
+de-kindergeld-form	1	14	grid	lines	54 737 571 781	form	-	-	-	-	unsure: an empty table to fill in, part of the form: one header row and 2 empty rows x 2 columns in a full grid
+de-kindergeld-form	1	page	-	-	-	0	-	-	-	-	a form page; more fields without a mark (address, bank account, check boxes); no table with content
+de-kindergeld-form	2	1	open-lines	lines	18 26 32 40	box	-	-	-	-	a small framed section number in front of a question of the form
+de-kindergeld-form	2	2	grid	lines	32 51 479 98	form	-	-	-	-	unsure: an empty table to fill in: one header row and 2 empty rows x 3 columns in a full grid
+de-kindergeld-form	2	3	open-lines	lines	18 106 32 119	box	-	-	-	-	a small framed section number in front of a question of the form
+de-kindergeld-form	2	4	stack	lines	299 108 311 206	boxes	-	-	-	-	a narrow strip that catches two small framed reference numbers inside the text of two questions and crosses the grid of mark 5; nothing of its own
+de-kindergeld-form	2	5	grid	lines	32 144 479 184	form	-	-	-	-	unsure: an empty table to fill in: one header row and 1 empty row x 4 columns in a full grid
+de-kindergeld-form	2	6	open-lines	lines	18 192 32 206	box	-	-	-	-	a small framed section number in front of a question of the form
+de-kindergeld-form	2	7	open-lines	lines	32 243 384 266	form	-	-	-	-	one empty field with a small label inside
+de-kindergeld-form	2	8	open-lines	lines	398 243 479 266	form	-	-	-	-	date field of three small boxes labelled day, month, year
+de-kindergeld-form	2	9	grid	lines	32 271 479 329	form	-	-	-	-	unsure: an empty table to fill in: one header row and 2 empty rows x 6 columns in a full grid
+de-kindergeld-form	2	10	open-lines	lines	18 338 32 351	box	-	-	-	-	a small framed section number in front of a question of the form
+de-kindergeld-form	2	11	grid	lines	32 445 479 489	form	-	-	-	-	unsure: an empty table to fill in: one header row and 1 empty row x 4 columns in a full grid
+de-kindergeld-form	2	12	open-lines	lines	18 538 175 557	form	-	-	-	-	one empty field with a small label inside
+de-kindergeld-form	2	13	open-lines	lines	219 538 318 557	form	-	-	-	-	one empty field with a small label inside
+de-kindergeld-form	2	14	grid	lines	18 634 540 789	form	-	-	-	-	framed part for the office with a title row over four columns: labels, check boxes, dotted lines for signatures and two empty boxes
+de-kindergeld-form	2	page	-	-	-	0	-	-	-	-	a form page with questions and yes/no check boxes, signature lines and a button at the foot; no table with content
+de-kindergeld-form	3	1	stack	lines	87 91 101 511	boxes	-	-	-	-	a narrow strip down the left margin with seven small framed section numbers one below the other, each the label of a note beside it
+de-kindergeld-form	3	page	-	-	-	0	-	-	-	-	no table; notes as a list, each with a framed number at the left and paragraphs at the right
+de-skript-ulm	11	1	stack	lines	63 164 110 573	other	-	-	-	-	no table: a narrow strip that catches the underlines of several headings one below the other, across bullet points and formulas
+de-skript-ulm	11	page	-	-	-	0	-	-	-	-	lecture notes with formulas and lists, no table
+de-skript-ulm	18	1	stack	lines	63 138 136 544	other	-	-	-	-	no table: a narrow strip that catches the underlines of headings and of underlined terms one below the other
+de-skript-ulm	18	page	-	-	-	0	-	-	-	-	lecture notes with formulas and a list, no table
+de-skript-ulm	25	1	stack	lines	347 541 355 602	other	-	-	-	-	no table: a small frame on parts of two formulas one below the other; the lines are root and fraction bars
+de-skript-ulm	25	page	-	-	-	0	-	-	-	-	lecture notes with centred formulas and numbered lists, no table
+de-skript-ulm	27	1	stack	lines	299 504 305 662	other	-	-	-	-	no table: a narrow strip that catches the fraction bars of four formulas one below the other
+de-skript-ulm	27	page	-	-	-	0	-	-	-	-	lecture notes with centred formulas, no table
+de-skript-ulm	36	1	stack	lines	91 417 153 551	other	-	-	-	-	no table: a strip that catches the underlines of three equal words one below the other in a numbered list
+de-skript-ulm	36	page	-	-	-	0	-	-	-	-	lecture notes with formulas and lists, no table
+de-skript-ulm	46	1	stack	lines	91 566 112 716	other	-	-	-	-	no table: a narrow strip that catches the underlines of three short words and fraction bars of formulas one below the other
+de-skript-ulm	46	page	-	-	-	0	-	-	-	-	lecture notes with aligned equations, no table
+ff-de	5	page	-	-	-	0	-	-	-	-	unsure: a list of contents with numbered headings in up to four levels and a column of page numbers at the right, thin rules between its groups; read as a list of contents, not counted as a table
+ff-de	237	1	grid	lines	57 65 363 281	table	10	7	1	sr	full grid; header in smaller type with a double rule below it, first header cell empty; labels in the first column wrap to up to four lines; last row bold (total); some empty cells in the last column
+ff-de	237	page	-	-	-	0	-	-	-	-	the only table is marked
+ff-de	238	1	grid	lines	57 93 363 364	table	7	4	2	sr	full grid; header in smaller type with a double rule below it; spans rows (the first header cell over both header rows); body cells of the first column hold a bold title and a paragraph, or bold text; several empty cells
+ff-de	238	page	-	-	-	0	-	-	-	-	the only table is marked
+ff-fr	10	page	-	-	-	0	-	-	-	-	unsure: a list of contents with numbered headings in several levels and a column of page numbers at the right, thin rules between its groups; read as a list of contents, not counted as a table
+ff-fr	225	1	grid	lines	57 113 363 321	table	10	7	1	sr	full grid; header in smaller type with a double rule below it, first header cell empty; labels in the first column wrap to up to three lines; last row bold (total); some empty cells in the last column
+ff-fr	225	page	-	-	-	0	-	-	-	-	the only table is marked
+ff-fr	226	1	grid	lines	57 137 363 438	table	7	4	2	sr	full grid; header in smaller type with a double rule below it; spans rows (the first header cell over both header rows); body cells of the first column hold a bold title and a paragraph, or bold text; several empty cells
+ff-fr	226	page	-	-	-	0	-	-	-	-	the only table is marked
+ff-it	9	page	-	-	-	0	-	-	-	-	unsure: a list of contents with numbered headings and a column of page numbers at the right, no lines but the rule under the running header; read as a list of contents, not counted as a table
+ff-it	220	1	grid	lines	57 255 363 486	table	10	7	1	s	full grid; header row in smaller type, first header cell empty; last row bold (total); two last rows have an empty last cell
+ff-it	220	page	-	-	-	0	-	-	-	-	only the rule under the running header besides the table
+ff-it	221	1	grid	lines	57 309 363 502	table	4	4	2	s	full grid; two header rows (titles, then the year each column applies to) in smaller type, first title bold, second header row partly italic; body cells of column 1 hold a bold title and a paragraph; several empty cells
+ff-it	221	page	-	-	-	0	-	-	-	-	-
+invoice	1	1	grid	both	340 115 552 194	table	5	2	0	-	label and value; full grid; last row bold and tinted (total due)
+invoice	1	2	grid	both	43 325 552 373	table	2	5	1	bt	full grid; header row bold on a grey tint; a watermark word runs behind it
+invoice	1	3	grid	both	340 389 552 436	table	3	2	0	-	label and value (totals); full grid; last row bold and tinted
+invoice	1	page	-	-	-	0	-	-	-	-	address blocks are plain text, no table
+irs-f1040	1	1	grid	both	29 24 583 774	form	-	-	-	-	whole page is a tax form with fields, check boxes and numbered lines; frame is the page
+irs-f1040	1	2	stack	both	96 206 104 560	form	-	-	-	-	part of the form: tall narrow strip down the left with check boxes of the filing status and line numbers; no unit of its own
+irs-f1040	1	3	stack	both	139 206 148 586	form	-	-	-	-	part of the form: tall narrow strip over one check box and the lines below it; no unit of its own
+irs-f1040	1	4	stack	both	187 254 195 538	form	-	-	-	-	part of the form: one check box with a strip below it
+irs-f1040	1	5	stack	both	166 296 174 498	form	-	-	-	-	part of the form: yes check box and a strip through the dependents grid
+irs-f1040	1	6	stack	both	198 296 206 498	form	-	-	-	-	part of the form: no check box and a strip through the dependents grid
+irs-f1040	1	7	stack	both	274 296 282 498	form	-	-	-	-	part of the form: yes check box of the spouse and a strip below
+irs-f1040	1	8	stack	both	306 296 314 498	form	-	-	-	-	part of the form: no check box of the spouse and a strip below
+irs-f1040	1	9	stack	both	170 368 178 424	form	-	-	-	-	part of the form: check boxes in the dependent 1 column
+irs-f1040	1	10	stack	both	278 368 286 424	form	-	-	-	-	part of the form: check boxes in the dependent 2 column
+irs-f1040	1	11	grid	both	230 570 324 594	form	-	-	-	-	part of the form: entry fields 2a and 3a
+irs-f1040	1	12	grid	both	230 596 324 618	form	-	-	-	-	part of the form: entry field 4a and the check box line above it
+irs-f1040	1	13	grid	both	230 620 324 642	form	-	-	-	-	part of the form: entry field 5a and the check box line above it
+irs-f1040	1	14	grid	both	230 644 324 666	form	-	-	-	-	part of the form: entry field 6a and the check box line above it
+irs-f1040	1	page	-	-	-	0	-	-	-	-	the dependents grid (7 rows x 4 dependents) is part of the form, fields to fill in, not a table of content
+irs-f1040	2	1	grid	both	29 24 583 774	form	-	-	-	-	whole page is a tax form with numbered lines, amount fields, check boxes, signature block; frame is the page
+irs-f1040	2	2	stack	lines	304 50 312 94	form	-	-	-	-	part of the form: three check boxes one below the other
+irs-f1040	2	3	grid	both	425 168 475 184	form	-	-	-	-	part of the form: one entry field on line 16
+irs-f1040	2	4	stack	both	312 170 321 622	form	-	-	-	-	part of the form: one check box and a tall narrow strip down the page; no unit of its own
+irs-f1040	2	5	grid	tints	180 223 425 246	form	-	-	-	-	part of the form: wide strip over lines 20 to 22; no unit of its own
+irs-f1040	2	6	stack	both	435 234 443 558	form	-	-	-	-	part of the form: tall narrow strip ending at a check box (savings); no unit of its own
+irs-f1040	2	7	stack	both	467 248 475 544	form	-	-	-	-	part of the form: tall narrow strip ending at a check box on line 35a; no unit of its own
+irs-f1040	2	8	grid	both	295 368 382 390	form	-	-	-	-	part of the form: entry field for a number in three parts
+irs-f1040	2	9	stack	lines	34 378 81 516	boxes	-	-	-	-	two rounded note boxes in the left margin, each with a hint of its own; they belong to the form
+irs-f1040	2	page	-	-	-	0	-	-	-	-	-
+jorf-20230930-p000	7	page	-	-	-	0	-	-	-	-	contents list (number and title per entry) under headings, no table
+jorf-20230930-p000	59	1	grid	lines	50 244 545 393	form	-	-	-	-	grid of 6 rows x 2 columns whose cells hold labels with space to fill in (identity and address); top row bold centred titles
+jorf-20230930-p000	59	2	grid	lines	50 400 545 472	boxes	-	-	-	-	unsure: one frame split by a rule into two centred notices, one below the other (2 rows x 1 column); could also be read as one box
+jorf-20230930-p000	59	3	stack	lines	50 485 545 536	form	-	-	-	-	place for date and signature: dotted lines to fill in and the word for the signature; frame is mostly empty space and cuts the dotted line at its top
+jorf-20230930-p000	59	page	-	-	-	0	-	-	-	-	-
+jorf-20230930-p000	62	1	grid	lines	50 175 545 325	form	-	-	-	-	grid of 6 rows x 2 columns whose cells hold labels with space to fill in (identity and address); top row bold centred titles
+jorf-20230930-p000	62	2	grid	lines	50 332 545 404	boxes	-	-	-	-	unsure: one frame split by a rule into two centred notices, one below the other (2 rows x 1 column); could also be read as one box
+jorf-20230930-p000	62	3	stack	lines	50 417 545 467	form	-	-	-	-	place for date and signature: dotted lines to fill in and the word for the signature; frame is mostly empty space and cuts the dotted line at its top
+jorf-20230930-p000	62	page	-	-	-	0	-	-	-	-	-
+jorf-20230930-p000	65	1	grid	lines	50 336 545 486	form	-	-	-	-	grid of 6 rows x 2 columns whose cells hold labels with space to fill in (identity and address); top row bold centred titles
+jorf-20230930-p000	65	2	grid	lines	50 493 545 565	boxes	-	-	-	-	unsure: one frame split by a rule into two centred notices, one below the other (2 rows x 1 column); could also be read as one box
+jorf-20230930-p000	65	3	stack	lines	50 578 545 628	form	-	-	-	-	place for date and signature: dotted lines to fill in and the word for the signature; frame is mostly empty space and cuts the dotted line at its top
+jorf-20230930-p000	65	page	-	-	-	0	-	-	-	-	-
+jorf-20230930-p000	68	1	grid	lines	50 154 545 303	form	-	-	-	-	grid of 6 rows x 2 columns whose cells hold labels with space to fill in (identity and address); top row bold centred titles
+jorf-20230930-p000	68	2	grid	lines	50 310 545 383	boxes	-	-	-	-	unsure: one frame split by a rule into two centred notices, one below the other (2 rows x 1 column); could also be read as one box
+jorf-20230930-p000	68	3	stack	lines	50 395 545 446	form	-	-	-	-	place for date and signature: dotted lines to fill in and the word for the signature; frame is mostly empty space and cuts the dotted line at its top
+jorf-20230930-p000	68	page	-	-	-	0	-	-	-	-	-
+jorf-20230930-p000	70	1	grid	lines	50 460 545 610	form	-	-	-	-	grid of 6 rows x 2 columns whose cells hold labels with space to fill in (identity and address); top row bold centred titles
+jorf-20230930-p000	70	2	grid	lines	50 617 545 690	boxes	-	-	-	-	unsure: one frame split by a rule into two centred notices, one below the other (2 rows x 1 column); could also be read as one box
+jorf-20230930-p000	70	3	stack	lines	50 703 545 748	form	-	-	-	-	place for date and signature: dotted lines to fill in and the word for the signature; frame is mostly empty space and cuts the dotted line at its top
+jorf-20230930-p000	70	page	-	-	-	0	-	-	-	-	-
+jorf-20230930-p000	73	1	grid	lines	50 164 545 314	form	-	-	-	-	grid of 6 rows x 2 columns whose cells hold labels with space to fill in (identity and address); top row bold centred titles
+jorf-20230930-p000	73	2	grid	lines	50 321 545 393	boxes	-	-	-	-	unsure: one frame split by a rule into two centred notices, one below the other (2 rows x 1 column); could also be read as one box
+jorf-20230930-p000	73	3	stack	lines	50 409 545 465	form	-	-	-	-	place for date and signature: dotted lines to fill in and the word for the signature; frame is mostly empty space and cuts the dotted line at its top
+jorf-20230930-p000	73	page	-	-	-	0	-	-	-	-	-
+jorf-20230930-p000	104	1	grid	lines	50 369 347 408	boxes	-	-	-	-	unsure: one frame split by a rule into a title cell and a cell with a formula (2 rows x 1 column); could be read as a one-column table with a header; formulas below it are pictures of formulas without frames
+jorf-20230930-p000	104	page	-	-	-	0	-	-	-	-	-
+jorf-20230930-p000	112	1	grid	lines	325 351 404 490	boxes	-	-	-	-	unsure: a title cell above one tall cell with a single symbol (2 rows x 1 column); a factor of a formula set as grids joined by a multiplication sign; could be read as a one-column table with a header
+jorf-20230930-p000	112	2	grid	lines	50 352 286 490	table	7	2	1	sc	full grid of light rules; header row in another, smaller type and centred, values of column 2 bold; first factor of a formula set as grids joined by a multiplication sign
+jorf-20230930-p000	112	3	grid	lines	432 375 545 471	table	4	2	1	s	full grid; the header cell spans columns (one title over both columns); values bold; third factor of the formula
+jorf-20230930-p000	112	page	-	-	-	0	-	-	-	-	below it a form of dotted lines and check boxes in running text, no table
+jorf-20230930-p000	121	1	grid	lines	340 490 398 712	boxes	-	-	-	-	unsure: a title cell above one tall cell with a single symbol (2 rows x 1 column); a factor of a formula set as grids joined by a multiplication sign; could be read as a one-column table with a header
+jorf-20230930-p000	121	2	grid	lines	415 490 545 712	table	6	2	1	sc	full grid; header row in another, smaller type and centred; third factor of the formula
+jorf-20230930-p000	121	3	grid	lines	50 490 322 712	table	10	4	1	s	full grid; spans rows: each cell of column 1 spans three rows; header in another, smaller type, values bold; first factor of the formula
+jorf-20230930-p000	121	4	grid	lines	316 736 393 799	boxes	-	-	-	-	unsure: a title cell above one cell with a single symbol (2 rows x 1 column), cut by the end of the page; a factor of a formula; could be read as a one-column table with a header
+jorf-20230930-p000	121	5	grid	lines	417 736 545 799	table	2	2	1	sc	full grid; only the header row and one body row are on this page, the table seems to go on on the next page (counts are of what is visible)
+jorf-20230930-p000	121	6	grid	lines	50 736 293 799	table	2	3	1	s	full grid; only the header row and one body row are on this page, the table seems to go on on the next page (counts are of what is visible); values bold
+jorf-20230930-p000	121	page	-	-	-	0	-	-	-	-	-
+jorf-20230930-p000	126	1	grid	lines	50 87 545 124	boxes	-	-	-	-	unsure: one frame split by a rule into a title cell and a cell with one number (2 rows x 1 column); could be read as a one-column table with a header
+jorf-20230930-p000	126	2	grid	lines	50 148 545 186	boxes	-	-	-	-	unsure: one frame split by a rule into a title cell and a cell with one number (2 rows x 1 column); could be read as a one-column table with a header
+jorf-20230930-p000	126	3	grid	lines	50 568 545 626	table	2	9	1	n	header row of column titles and one empty row to fill in (a model of a summary table); unsure: could count as form; piece 1 of 3 of one wide table set in pieces one below the other (marks 3, 4, 5), each with a caption that it goes on
+jorf-20230930-p000	126	4	grid	lines	50 645 545 709	table	2	8	1	n	header row of column titles and one empty row to fill in (a model of a summary table); unsure: could count as form; piece 2 of 3 of the wide table (marks 3, 4, 5)
+jorf-20230930-p000	126	5	grid	lines	50 728 545 786	table	2	8	1	n	header row of column titles and one empty row to fill in (a model of a summary table); unsure: could count as form; piece 3 of 3 of the wide table (marks 3, 4, 5)
+jorf-20230930-p000	126	page	-	-	-	0	-	-	-	-	a form of dotted lines and check boxes in running text, no table
+jorf-20230930-p000	130	1	grid	lines	50 164 545 226	table	2	9	1	n	header row of column titles and one empty row to fill in (a model of a summary table); unsure: could count as form; piece 1 of 4 of one wide table set in pieces one below the other (marks 1 to 4)
+jorf-20230930-p000	130	2	grid	lines	50 257 545 326	table	2	9	1	n	header row of column titles and one empty row to fill in (a model of a summary table); unsure: could count as form; piece 2 of 4 of the wide table (marks 1 to 4)
+jorf-20230930-p000	130	3	grid	lines	50 356 545 413	table	2	9	1	n	header row of column titles and one empty row to fill in (a model of a summary table); unsure: could count as form; piece 3 of 4 of the wide table (marks 1 to 4)
+jorf-20230930-p000	130	4	grid	lines	50 443 545 493	table	2	7	1	n	header row of column titles and one empty row to fill in (a model of a summary table); unsure: could count as form; piece 4 of 4 of the wide table (marks 1 to 4)
+jorf-20230930-p000	130	5	box	both	50 561 545 579	box	-	-	-	-	framed band with a light blue tint around one bold centred title line
+jorf-20230930-p000	130	page	-	-	-	0	-	-	-	-	-
+jorf-20230930-p000	141	1	grid	lines	50 115 545 171	table	2	8	1	n	header row of column titles and one empty row to fill in (a model of a summary table); unsure: could count as form; piece 1 of 4 of the first wide table (marks 1 to 4)
+jorf-20230930-p000	141	2	grid	lines	50 191 545 247	table	2	8	1	n	header row of column titles and one empty row to fill in (a model of a summary table); unsure: could count as form; piece 2 of 4 of the first wide table (marks 1 to 4)
+jorf-20230930-p000	141	3	grid	lines	50 266 545 309	table	2	7	1	n	header row of column titles and one empty row to fill in (a model of a summary table); unsure: could count as form; piece 3 of 4 of the first wide table (marks 1 to 4)
+jorf-20230930-p000	141	4	grid	lines	50 328 545 378	table	2	7	1	n	header row of column titles and one empty row to fill in (a model of a summary table); unsure: could count as form; piece 4 of 4 of the first wide table (marks 1 to 4)
+jorf-20230930-p000	141	5	grid	lines	50 408 545 471	table	2	9	1	n	header row of column titles and one empty row to fill in (a model of a summary table); unsure: could count as form; piece 1 of 4 of the second wide table (marks 5 to 8)
+jorf-20230930-p000	141	6	grid	lines	50 490 545 552	table	2	9	1	n	header row of column titles and one empty row to fill in (a model of a summary table); unsure: could count as form; piece 2 of 4 of the second wide table (marks 5 to 8)
+jorf-20230930-p000	141	7	grid	lines	50 572 545 621	table	2	8	1	n	header row of column titles and one empty row to fill in (a model of a summary table); unsure: could count as form; piece 3 of 4 of the second wide table (marks 5 to 8)
+jorf-20230930-p000	141	8	grid	lines	50 640 545 690	table	2	7	1	n	header row of column titles and one empty row to fill in (a model of a summary table); unsure: could count as form; piece 4 of 4 of the second wide table (marks 5 to 8)
+jorf-20230930-p000	141	page	-	-	-	0	-	-	-	-	-
+manual-midea	1	1	grid	lines	0 0 410 594	furniture	-	-	-	-	thin frame around the whole cover page; inside it a grey panel with a line drawing of the appliance, a logo and the title
+manual-midea	1	page	-	-	-	0	-	-	-	-	-
+manual-midea	2	1	box	tints	28 29 382 108	box	-	-	-	-	grey tinted area around one paragraph
+manual-midea	2	page	-	-	-	0	-	-	-	-	contents list with dotted leaders and page numbers, no table
+manual-midea	3	1	stack	both	29 68 382 380	table-graphic	3	2	0	-	unsure: the frame is much larger than the table: it runs from one grey heading band to the next and takes in two paragraphs and a heading; the table in it is the legend of three warning symbols (symbol, then name in bold with its meaning); rules between rows only, columns without rules
+manual-midea	3	page	-	-	-	0	-	-	-	-	-
+manual-midea	5	1	grid	both	28 68 382 269	table	15	2	1	bt	label and value; header row white bold on black; body rows tinted in turn, one rule between the two columns; frame is smaller: it leaves out the last row
+manual-midea	5	page	-	-	-	0	-	-	-	-	-
+manual-midea	6	1	box	tints	28 71 382 88	box	-	-	-	-	grey heading band around one bold heading
+manual-midea	6	2	grid	lines	78 306 332 416	picture	-	-	-	-	part of a line drawing of the open appliance with labels on leader lines
+manual-midea	6	3	grid	lines	266 389 272 404	picture	-	-	-	-	small detail of the same line drawing
+manual-midea	6	page	-	-	-	0	-	-	-	-	-
+manual-midea	7	1	stack	both	28 30 382 333	table	5	2	1	bc	the frame is much larger than the table: it runs from one grey heading band to the next and takes in two drawings with measures and a note; the table has a bold centred title row that spans columns (the model) and four rows of letter and value; rows tinted in turn, no rules, columns without rules
+manual-midea	7	2	open-lines	lines	130 62 180 168	picture	-	-	-	-	part of a line drawing with measure arrows
+manual-midea	7	3	grid	lines	225 121 377 162	picture	-	-	-	-	line drawing of the appliance from above with measure arrows
+manual-midea	7	4	box	lines	38 344 372 550	diagram	-	-	-	-	frame around a wiring diagram, its legend of numbered parts and a title line
+manual-midea	7	5	grid	lines	68 352 342 480	diagram	-	-	-	-	the wiring diagram itself; same diagram as mark 4
+manual-midea	7	page	-	-	-	0	-	-	-	-	-
+manual-midea	8	1	stack	both	28 30 382 231	boxes	-	-	-	-	unsure: a section of the page, not a table: two grey heading bands, two small pictures with labels, a large heading and a note of two numbered lines between rules
+manual-midea	8	2	grid	both	48 257 111 300	picture	-	-	-	-	drawing of a terminal block with three letters
+manual-midea	8	page	-	-	-	0	-	-	-	-	numbered steps with drawings in two columns, no table
+manual-midea	9	1	stack	tints	28 70 382 284	boxes	-	-	-	-	unsure: a section of the page, not a table: three grey heading bands with numbered lists between them
+manual-midea	9	2	grid	lines	125 460 141 515	picture	-	-	-	-	detail of a line drawing (wall mounting)
+manual-midea	9	page	-	-	-	0	-	-	-	-	-
+manual-midea	10	1	stack	both	28 29 382 416	boxes	-	-	-	-	unsure: a section of the page, not a table: a grey heading band, a numbered list, two drawings and a note between rules
+manual-midea	10	2	grid	lines	53 174 358 357	picture	-	-	-	-	labelled line drawing of the installation (labels on leader lines); frame cuts some labels
+manual-midea	10	page	-	-	-	0	-	-	-	-	-
+manual-midea	17	1	stack	tints	29 68 382 360	boxes	-	-	-	-	unsure: a section of the page, not a table: three grey heading bands with paragraphs and a symbol between them
+manual-midea	17	page	-	-	-	0	-	-	-	-	-
+newsletter-nhcf	2	1	box	tints	1082 -9 1233 45	box	-	-	-	-	tab with a section word at the top right corner of the spread; the tag of the mark is hardly visible
+newsletter-nhcf	2	2	box	tints	157 223 292 328	picture	-	-	-	-	photograph with a page number on it
+newsletter-nhcf	2	3	box	tints	0 551 612 747	box	-	-	-	-	tinted panel with the imprint: a paragraph, staff lines and a list of names in two columns; no table
+newsletter-nhcf	2	page	-	-	-	0	-	-	-	-	contents list with large page numbers beside titles, no table
+newsletter-nhcf	3	1	box	tints	992 0 1224 792	box	-	-	-	-	tall tinted side panel with a heading, three photographs and their texts; only its left edge and tag are clearly seen
+newsletter-nhcf	3	2	stack	tints	1022 74 1179 573	picture	-	-	-	-	frame over three photographs of the side panel and the short texts between them
+newsletter-nhcf	3	page	-	-	-	0	-	-	-	-	-
+newsletter-nhcf	5	1	box	tints	0 0 232 792	box	-	-	-	-	tall tinted side panel with a heading and five key figures, each with an icon and a short text; only its right edge and tag are clearly seen
+newsletter-nhcf	5	2	stack	both	45 220 197 662	boxes	-	-	-	-	four of the key figures of the side panel, one below the other, with rules between them (number, icon, short text each); not rows and columns
+newsletter-nhcf	5	3	box	tints	612 328 1224 792	box	-	-	-	-	dark tinted panel holding an article in three text columns
+newsletter-nhcf	5	page	-	-	-	0	-	-	-	-	-
+oj-1995-dir46-eng	5	page	-	-	-	0	-	-	-	-	numbered recitals in one column, rule under the running header; no table
+oj-gdpr-deu	1	1	box	lines	112 51 137 60	furniture	-	-	-	-	small frame around the language code in the running header; could also be called a box
+oj-gdpr-deu	1	page	-	-	-	0	-	-	-	-	-
+oj-gdpr-eng	1	1	box	lines	112 51 137 60	furniture	-	-	-	-	small frame around the language code in the running header; could also be called a box
+oj-gdpr-eng	1	page	-	-	-	0	-	-	-	-	-
+oj-gdpr-eng	52	1	box	lines	112 51 137 60	furniture	-	-	-	-	small frame around the language code in the running header; could also be called a box
+oj-gdpr-eng	52	page	-	-	-	0	-	-	-	-	-
+plos-one	1	1	stack	both	36 54 576 744	furniture	-	-	-	-	frame from the rule under the page head to the rule above the footer; first page of an article with a side column of article data, no table
+plos-one	1	page	-	-	-	0	-	-	-	-	-
+plos-one	10	1	grid	lines	36 98 576 423	table	26	8	1	b	full grid of light rules; header bold with a heavier rule above the table; column 1 (class) is filled only in the first row of each group and has rules only between groups (in effect spans rows); last column (stars) has no title
+plos-one	10	page	-	-	-	0	-	-	-	-	-
+plos-one	11	1	grid	both	279 124 491 296	chart	-	-	-	-	box plot per year with a trend line (upper panel of a figure); frame cuts the axis labels
+plos-one	11	2	grid	both	340 132 377 264	chart	-	-	-	-	part of the same box plot as mark 1
+plos-one	11	3	grid	both	386 133 416 276	chart	-	-	-	-	part of the same box plot as mark 1
+plos-one	11	4	grid	both	416 172 446 240	chart	-	-	-	-	part of the same box plot as mark 1
+plos-one	11	page	-	-	-	0	-	-	-	-	second panel (scatter plot) has no mark; no table
+plos-one	12	1	stack	both	36 55 576 744	furniture	-	-	-	-	frame from the rule under the page head to the rule above the footer; holds a figure of two charts and running text
+plos-one	12	2	grid	lines	378 100 576 264	chart	-	-	-	-	line chart (right panel of the figure)
+plos-one	12	3	grid	both	191 147 244 228	chart	-	-	-	-	part of the bar chart (left panel): some bars with error bars
+plos-one	12	4	grid	both	296 147 318 205	chart	-	-	-	-	part of the bar chart (left panel): one bar with its error bar
+plos-one	12	page	-	-	-	0	-	-	-	-	-
+plos-one	13	1	grid	both	438 101 533 180	chart	-	-	-	-	small histogram set into a larger chart
+plos-one	13	2	grid	both	505 155 522 172	chart	-	-	-	-	part of the same histogram as mark 1 (two bars)
+plos-one	13	page	-	-	-	0	-	-	-	-	-
+plos-one	14	1	grid	both	236 88 426 248	chart	-	-	-	-	bar chart with error bars and turned bar labels; frame cuts the lower end of the axis
+plos-one	14	page	-	-	-	0	-	-	-	-	-
+press-sika-de	5	1	grid	both	71 586 545 732	table	6	4	1	b	rules between rows, columns without rules; header row of two lines, bold; column 3 has a grey tint from top to bottom; an empty ruled row between header and body is not counted; last two rows bold
+press-sika-de	5	page	-	-	-	0	-	-	-	-	two labels with values in the letter head (date, page) not counted as a table
+press-sika-de	6	1	grid	both	81 235 554 522	table	14	6	1	b	full grid; header row of two lines, bold; columns 4 to 6 have a grey tint from top to bottom; one body row wraps to two lines; several empty cells
+press-sika-de	6	page	-	-	-	0	-	-	-	-	two labels with values in the letter head (date, page) not counted as a table
+press-sika-de	7	page	-	-	-	1	-	-	-	-	1 table without any lines, 7 rows x 2 columns (event and date, last event wraps to two lines), shown only by the two aligned columns; two labels with values in the letter head not counted
+rfc9110	24	1	stack	both	56 57 539 714	furniture	-	-	-	-	frame from the rule under the running header to the rule above the footer; body text, a tinted code listing and the table of mark 2 inside
+rfc9110	24	2	grid	both	66 539 379 613	table	3	3	1	bt	header row bold on a grey tint, body rows tinted in turn in a lighter grey; light rules between rows, columns without rules
+rfc9110	24	page	-	-	-	0	-	-	-	-	-
+rfc9110	70	1	stack	both	56 57 539 714	furniture	-	-	-	-	frame from the rule under the running header to the rule above the footer; body text, tinted code listings and the table of mark 2 inside
+rfc9110	70	2	grid	both	66 70 380 193	table	5	4	1	bt	header row bold on a grey tint, body rows tinted in turn in a lighter grey; light rules between rows, columns without rules
+rfc9110	70	page	-	-	-	0	-	-	-	-	-
+rfc9110	101	1	stack	both	56 57 539 714	furniture	-	-	-	-	frame from the rule under the running header to the rule above the footer; body text, tinted code listings and the table of mark 2 inside
+rfc9110	101	2	grid	both	66 573 287 696	table	5	2	1	bt	header row bold on a grey tint, body rows tinted in turn in a lighter grey; light rules between rows, columns without rules; the table goes on on the next page
+rfc9110	101	page	-	-	-	0	-	-	-	-	-
+rfc9110	102	1	stack	both	56 57 539 714	furniture	-	-	-	-	frame from the rule under the running header to the rule above the footer; body text, tinted code listings, notes with a bar at the left and the table of mark 2 inside
+rfc9110	102	2	grid	both	66 70 287 144	table	3	2	1	bt	header row bold on a grey tint, body rows tinted in turn in a lighter grey; light rules between rows, columns without rules; rest of a table from the page before, the header row is repeated
+rfc9110	102	page	-	-	-	0	-	-	-	-	-
+rfc9110	120	1	stack	both	56 57 539 714	furniture	-	-	-	-	frame from the rule under the running header to the rule above the footer; body text and two tinted code listings, no table
+rfc9110	120	page	-	-	-	0	-	-	-	-	-
+rfc9110	160	1	grid	both	184 582 411 680	table	4	4	1	bt	header row bold on a grey tint, body rows tinted in turn in a lighter grey; light rules between rows, columns without rules; the table goes on on the next page
+rfc9110	160	page	-	-	-	0	-	-	-	-	-
+rfc9110	161	1	grid	both	184 70 411 242	table	7	4	1	bt	header row bold on a grey tint, body rows tinted in turn in a lighter grey; light rules between rows, columns without rules; rest of a table from the page before, the header row is repeated
+rfc9110	161	2	grid	both	166 379 429 672	table	12	3	1	bt	header row bold on a grey tint, body rows tinted in turn in a lighter grey; light rules between rows, columns without rules; the table goes on on the next page
+rfc9110	161	page	-	-	-	0	-	-	-	-	-
+rfc9110	165	1	grid	both	66 70 400 680	table	25	4	1	bt	header row bold on a grey tint, body rows tinted in turn in a lighter grey; light rules between rows, columns without rules; last column is empty in every body row; seems to be part of a table over several pages
+rfc9110	165	page	-	-	-	0	-	-	-	-	-
+rfc9110	167	1	grid	both	66 70 529 172	table	3	3	1	bt	header row bold on a grey tint, body rows tinted in turn in a lighter grey; light rules between rows, columns without rules; header cell and one body cell wrap to two lines
+rfc9110	167	2	grid	both	66 489 458 538	table	2	4	1	bt	header row bold on a grey tint, body rows tinted in turn in a lighter grey; light rules between rows, columns without rules
+rfc9110	167	page	-	-	-	0	-	-	-	-	list of references (label and entry) below, no table
+rsm-ifrs-sme-ar	5	1	stack	lines	383 249 438 479	table-part	25	4	1	b	lower part of the first amount column of a statement; the table has no grid: rows without rules, columns without rules, only short rules under the amount columns above and below totals; header (year over currency unit, two lines) bold and blue; group headings in blue; small references in the right margin not counted as columns
+rsm-ifrs-sme-ar	5	2	stack	lines	440 249 495 479	table-part	25	4	1	b	lower part of the second amount column; same table as mark 1
+rsm-ifrs-sme-ar	5	page	-	-	-	0	-	-	-	-	one table without grid fills the page, marked only in part of its two amount columns
+rsm-ifrs-sme-ar	6	1	stack	lines	383 190 438 607	table-part	~42	4	1	b	most of the first amount column of a statement; the table has no grid: rows without rules, columns without rules, only short rules under the amount columns above and below totals; header (year over currency unit, two lines) bold and blue; group headings in blue; small references in the right margin not counted as columns
+rsm-ifrs-sme-ar	6	2	stack	lines	440 190 495 607	table-part	~42	4	1	b	most of the second amount column; same table as mark 1
+rsm-ifrs-sme-ar	6	page	-	-	-	0	-	-	-	-	one table without grid fills the page, marked only in part of its two amount columns
+rsm-ifrs-sme-ar	15	1	stack	lines	383 497 438 560	table-part	10	3	1	b	lower part of the first amount column of the first table of the page; the table has no grid: rows without rules, columns without rules, only short rules under the amount columns above and below totals; header (year over currency unit, two lines) bold and blue; group headings in blue; small references in the right margin not counted as columns; two subtotal rows have no label
+rsm-ifrs-sme-ar	15	2	stack	lines	440 497 495 560	table-part	10	3	1	b	lower part of the second amount column; same table as mark 1
+rsm-ifrs-sme-ar	15	3	stack	lines	382 581 495 776	table-part	6	3	1	b	unsure: the frame takes in the two amount columns of two tables one below the other (2 rows x 3 columns and 6 rows x 3 columns, counts given are of the larger) and the heading between them; tables without grid as in mark 1
+rsm-ifrs-sme-ar	15	page	-	-	-	0	-	-	-	-	three tables without grid, each marked only in part of its amount columns
+rsm-ifrs-sme-ar	16	1	stack	lines	383 172 438 418	table-part	21	3	1	b	most of the first amount column of the upper table; the table has no grid: rows without rules, columns without rules, only short rules under the amount columns above and below totals; header (year over currency unit, two lines) bold and blue; group headings in blue; small references in the right margin not counted as columns; a line of running text stands between header and body
+rsm-ifrs-sme-ar	16	2	stack	lines	440 172 495 418	table-part	21	3	1	b	most of the second amount column; same table as mark 1
+rsm-ifrs-sme-ar	16	page	-	-	-	1	-	-	-	-	1 table without grid in the lower half, about 20 rows x 3 columns: blue bold header of years, labels left, two amount columns, short rules under the amounts above totals
+rsm-ifrs-sme-ar	17	1	stack	lines	382 184 495 758	table-part	7	3	1	b	unsure: the frame takes in the two amount columns of four tables one below the other (about 8, 7, 6 and 4 rows, each 3 columns; counts given are of one of them) and their headings; tables without grid: rows without rules, columns without rules, short rules under the amounts above totals; header bold and blue
+rsm-ifrs-sme-ar	17	page	-	-	-	1	-	-	-	-	unsure: 1 table without grid at the top, 5 rows x 3 columns (rest of a note from the page before); only the rule under its total touches the frame of mark 1
+rsm-ifrs-sme-ar	22	1	stack	lines	382 345 495 568	table-part	5	3	1	b	unsure: the frame takes in the two amount columns of two tables one below the other (4 rows x 3 columns and 5 rows x 3 columns, counts given are of the larger) and the text between them; tables without grid: rows without rules, columns without rules, short rules under the amounts above totals; header bold and blue
+rsm-ifrs-sme-ar	22	page	-	-	-	2	-	-	-	-	2 tables without grid above the mark: one of 7 rows x 4 columns (header of three lines, not bold, blue) and one of 4 rows x 3 columns; shown by aligned columns, blue headers and short rules under the amounts above totals; the rule under the total of the second touches the frame of mark 1
+rsm-ifrs-sme-ar	24	1	stack	lines	440 250 495 604	table-part	5	5	1	b	unsure: the frame runs down the last amount column of four tables one below the other (6 rows x 2 columns, 2 rows x 5 columns, 5 rows x 5 columns, 4 rows x 3 columns; counts given are of the third) and through the text between them; tables without grid: rows without rules, columns without rules, short rules under the amounts above totals; headers bold and blue, one of them not bold
+rsm-ifrs-sme-ar	24	page	-	-	-	0	-	-	-	-	four tables without grid, each touched by mark 1 only in its last column
+rsm-ifrs-sme-ar	27	page	-	-	-	2	-	-	-	-	2 tables without grid, each 4 rows x 3 columns (blue bold header of years over currency unit, labels left, two amount columns); the upper one has no lines at all, the lower one short rules under the amounts above the total
+slides-cs231n	2	1	stack	both	0 0 720 540	furniture	-	-	-	-	unsure: only the tag at the top left corner of the slide is seen and no frame, so the mark seems to be the whole slide (its background); on it a title, twelve photographs in three rows, credit lines and the footer band; no table
+slides-cs231n	2	page	-	-	-	0	-	-	-	-	-
+slides-cs231n	9	1	grid	both	0 0 720 195	furniture	-	-	-	-	unsure: only the tag at the top left corner and a thin line across the whole slide about a third down are seen; the mark seems to be the upper third of the slide (a background area): symbols with arrows, the title and part of a drawing; no table
+slides-cs231n	9	2	box	lines	0 500 720 540	furniture	-	-	-	-	dark red band at the foot of every slide with the names, the lecture number and the date
+slides-cs231n	9	page	-	-	-	0	-	-	-	-	a schema with arrows, small plots and pictures; no table
+slides-cs231n	13	1	stack	both	0 0 720 540	furniture	-	-	-	-	unsure: only the tag at the top left corner of the slide is seen and no frame, so the mark seems to be the whole slide (its background); on it four pictures with titles in a row and a flow chart of four boxes; no table
+slides-cs231n	13	2	grid	lines	566 204 702 456	diagram	-	-	-	-	fourth of four boxes of a flow chart joined by arrows; each box is split by a rule into a title and a text (marks 3, 4, 5, 2 from left to right); side by side they could be read as 2 rows x 4 columns, but arrows join them
+slides-cs231n	13	3	grid	lines	25 204 198 456	diagram	-	-	-	-	first of the four boxes of the flow chart (see mark 2)
+slides-cs231n	13	4	grid	lines	206 204 379 456	diagram	-	-	-	-	second of the four boxes of the flow chart (see mark 2)
+slides-cs231n	13	5	grid	lines	386 204 559 456	diagram	-	-	-	-	third of the four boxes of the flow chart (see mark 2)
+slides-cs231n	13	page	-	-	-	0	-	-	-	-	-
+slides-cs231n	17	1	grid	lines	187 378 219 400	picture	-	-	-	-	small black and white stripe pattern (three stripes) in a square, laid over a photograph
+slides-cs231n	17	2	grid	lines	116 381 152 400	picture	-	-	-	-	small black and white stripe pattern (two stripes) in a square, laid over a photograph
+slides-cs231n	17	3	grid	lines	187 442 219 465	picture	-	-	-	-	small black and white stripe pattern laid over a small photograph of a face
+slides-cs231n	17	4	grid	lines	115 443 152 464	picture	-	-	-	-	small black and white stripe pattern laid over a small photograph of a face
+slides-cs231n	17	5	box	lines	0 500 720 540	furniture	-	-	-	-	dark red band at the foot of every slide with the names, the lecture number and the date
+slides-cs231n	17	page	-	-	-	0	-	-	-	-	-
+slides-cs231n	19	1	stack	both	0 0 720 540	furniture	-	-	-	-	unsure: only the tag at the top left corner of the slide is seen and no frame, so the mark seems to be the whole slide (its background); on it a photograph cut in four, two framed curves and a caption; no table
+slides-cs231n	19	2	grid	lines	417 256 657 424	chart	-	-	-	-	a frame divided by a cross into four panels, each with a curve and no text; frame of 2 x 2 cells but nothing to read in them
+slides-cs231n	19	page	-	-	-	0	-	-	-	-	-
+slides-cs231n	20	1	stack	both	0 0 720 540	furniture	-	-	-	-	unsure: only the tag at the top left corner of the slide is seen and no frame, so the mark seems to be the whole slide (its background); on it three photographs with drawn strokes, a curve with an axis and captions; no table
+slides-cs231n	20	2	grid	lines	546 54 633 213	picture	-	-	-	-	yellow rectangles drawn over a photograph of a person (parts of the body); frame covers most of them
+slides-cs231n	20	page	-	-	-	0	-	-	-	-	-
+slides-cs231n	23	1	box	lines	280 306 413 476	box	-	-	-	-	white box on a picture background around one centred list of six lines (a title and five words)
+slides-cs231n	23	2	open-lines	lines	496 306 630 476	box	-	-	-	-	white box on a picture background around one centred list of six lines (a title and five words)
+slides-cs231n	23	3	box	lines	0 500 720 540	furniture	-	-	-	-	dark red band at the foot of every slide with the names, the lecture number and the date
+slides-cs231n	23	page	-	-	-	0	-	-	-	-	-
+slides-cs231n	29	1	grid	tints	0 0 720 186	furniture	-	-	-	-	unsure: only the tag at the top left corner and a thin line across the whole slide about a third down are seen; the mark seems to be the upper third of the slide (a background area): a photograph and a list of bullet points; no table
+slides-cs231n	29	2	grid	tints	44 80 172 184	picture	-	-	-	-	rectangle drawn around a car on a photograph
+slides-cs231n	29	3	grid	tints	436 242 689 434	picture	-	-	-	-	rectangle drawn on a photograph around a rider and a bicycle, with labels inside
+slides-cs231n	29	4	grid	tints	440 338 622 430	picture	-	-	-	-	rectangle drawn on a photograph around a bicycle
+slides-cs231n	29	5	box	tints	633 352 675 380	box	-	-	-	-	small coloured label with one word on a photograph; part of the picture
+slides-cs231n	29	6	box	tints	503 354 564 382	box	-	-	-	-	small coloured label with one word on a photograph; part of the picture
+slides-cs231n	29	7	box	lines	0 500 720 540	furniture	-	-	-	-	dark red band at the foot of every slide with the names, the lecture number and the date
+slides-cs231n	29	page	-	-	-	0	-	-	-	-	-
+slides-cs231n	31	1	box	lines	485 158 532 169	diagram	-	-	-	-	one small labelled box on top of a column of boxes that shows the layers of a network
+slides-cs231n	31	2	grid	lines	484 177 532 213	diagram	-	-	-	-	three small labelled boxes one below the other in a column of boxes that shows the layers of a network; one column, no rows and columns to read
+slides-cs231n	31	3	grid	lines	485 219 532 256	diagram	-	-	-	-	three small labelled boxes of the same column of layers (see mark 2)
+slides-cs231n	31	4	stack	lines	20 223 134 391	diagram	-	-	-	-	flow chart of four boxes one below the other joined by arrows
+slides-cs231n	31	5	grid	lines	485 261 532 298	diagram	-	-	-	-	three small labelled boxes of the same column of layers (see mark 2)
+slides-cs231n	31	6	grid	lines	485 302 533 339	diagram	-	-	-	-	three small labelled boxes of the same column of layers (see mark 2)
+slides-cs231n	31	7	grid	lines	485 344 533 381	diagram	-	-	-	-	three small labelled boxes of the same column of layers (see mark 2)
+slides-cs231n	31	8	grid	lines	484 390 532 439	diagram	-	-	-	-	four small labelled boxes of the same column of layers (see mark 2)
+slides-cs231n	31	9	box	lines	0 500 720 540	furniture	-	-	-	-	dark red band at the foot of every slide with the names, the lecture number and the date
+slides-cs231n	31	page	-	-	-	0	-	-	-	-	four parts side by side under year headings with rules between them, each with a drawing; a page layout, no table
+slides-cs231n	33	1	grid	tints	0 0 720 154	furniture	-	-	-	-	unsure: only the tag at the top left corner and a thin line across the whole slide are seen; the mark seems to be the upper band of the slide (a background area) with part of a drawing of a network; no table
+slides-cs231n	33	2	box	tints	146 44 240 139	diagram	-	-	-	-	framed square with a hand-written letter, the input of a drawing of a network; could also be called a picture
+slides-cs231n	33	3	stack	lines	0 258 720 540	furniture	-	-	-	-	unsure: only the tag and a line across the slide are seen; a rule that parts the upper from the lower half of the slide, or the lower half as an area
+slides-cs231n	33	page	-	-	-	0	-	-	-	-	-
+slides-cs231n	38	1	stack	both	0 0 720 540	furniture	-	-	-	-	unsure: only the tag at the top left corner of the slide is seen and no frame, so the mark seems to be the whole slide (its background); on it one photograph, a credit line and the footer band; no table
+slides-cs231n	38	page	-	-	-	0	-	-	-	-	-
+thinkpython	13	page	-	-	-	0	-	-	-	-	contents list with numbers, dotted leaders and page numbers, no table; the thin red frames around the entries belong to the page (link frames), they are not marks
+thinkpython	45	1	stack	both	271 87 440 198	diagram	-	-	-	-	stack diagram: three grey framed boxes one below the other, in each lines of a name, an arrow and a value; the names of the boxes stand outside at the left
+thinkpython	45	page	-	-	-	0	-	-	-	-	-
+thinkpython	66	1	stack	both	281 87 339 206	diagram	-	-	-	-	stack diagram: five grey framed boxes one below the other, the first empty, the others with a name, an arrow and a value; names of the boxes outside at the left
+thinkpython	66	page	-	-	-	0	-	-	-	-	-
+thinkpython	79	1	stack	lines	248 87 435 206	diagram	-	-	-	-	stack diagram: five grey framed boxes one below the other with names, arrows and values, joined by arcs at the right; names of the boxes outside at the left
+thinkpython	79	page	-	-	-	0	-	-	-	-	-
+thinkpython	95	1	grid	both	250 87 405 120	diagram	-	-	-	-	one grey framed box with a name, an arrow and a word whose letters are parted by dashed lines, index numbers below; the dashed lines make cells of one row, but it is a figure
+thinkpython	95	page	-	-	-	0	-	-	-	-	code and its output in lines, no table
+thinkpython	118	1	stack	both	246 86 322 190	diagram	-	-	-	-	frame over two small state diagrams (grey boxes with names, arrows and values) and the caption between them
+thinkpython	118	page	-	-	-	0	-	-	-	-	-
+thinkpython	119	1	stack	both	285 87 332 138	diagram	-	-	-	-	left part of a stack diagram: two grey boxes with a name each, arrows lead to mark 2
+thinkpython	119	2	box	both	354 97 422 145	diagram	-	-	-	-	right part of the same stack diagram: one grey box with three lines of index, arrow and value
+thinkpython	119	page	-	-	-	0	-	-	-	-	-
+thinkpython	130	1	box	lines	173 97 252 173	diagram	-	-	-	-	left part of a state diagram: one grey box with five lines of key, arrow and value
+thinkpython	130	2	grid	both	281 97 410 194	diagram	-	-	-	-	right part of the same state diagram: three grey boxes joined by arrows
+thinkpython	130	page	-	-	-	0	-	-	-	-	-
+thinkpython	131	1	box	both	321 87 359 115	diagram	-	-	-	-	one box of a call graph (a tree of nine small grey boxes joined by lines, each with a name and a value); marks 1 to 8 are parts of the same graph
+thinkpython	131	2	stack	lines	271 128 308 238	diagram	-	-	-	-	tall frame over two boxes of the same call graph and what lies between them
+thinkpython	131	3	box	lines	372 128 409 156	diagram	-	-	-	-	one box of the same call graph
+thinkpython	131	4	box	lines	246 169 283 197	diagram	-	-	-	-	one box of the same call graph
+thinkpython	131	5	box	lines	296 169 334 197	diagram	-	-	-	-	one box of the same call graph
+thinkpython	131	6	box	lines	346 169 384 197	diagram	-	-	-	-	one box of the same call graph
+thinkpython	131	7	box	lines	397 169 434 197	diagram	-	-	-	-	one box of the same call graph
+thinkpython	131	8	box	both	220 209 259 239	diagram	-	-	-	-	one box of the same call graph
+thinkpython	131	page	-	-	-	0	-	-	-	-	-
+thinkpython	172	1	box	both	86 7 1454 592	furniture	-	-	-	-	unsure: large frame over most of the page, from above the running header down into a code listing, running off the right edge; it holds the header rule, a diagram, running text and code; nothing a reader sees as one thing, no table
+thinkpython	172	2	grid	lines	215 98 371 145	diagram	-	-	-	-	object diagram: two grey boxes with names, arrows and values, joined by an arrow
+thinkpython	172	page	-	-	-	0	-	-	-	-	-
+thinkpython	174	1	grid	lines	153 87 410 134	diagram	-	-	-	-	object diagram: three grey boxes with names, arrows and values, joined by arrows
+thinkpython	174	page	-	-	-	0	-	-	-	-	-
+thinkpython	195	1	grid	lines	274 98 404 152	diagram	-	-	-	-	upper part of an object diagram: one large and two small grey boxes joined by arrows
+thinkpython	195	2	box	lines	278 177 361 210	diagram	-	-	-	-	lower part of the same object diagram: one grey box with two lines of name, arrow and value
+thinkpython	195	page	-	-	-	0	-	-	-	-	-
+thinkpython	200	1	grid	both	224 87 344 156	diagram	-	-	-	-	class diagram: three grey boxes with one word each, joined by arrows
+thinkpython	200	page	-	-	-	0	-	-	-	-	-
+thinkpython	224	1	grid	lines	86 401 261 475	table	5	3	1	r	frame, rules between the columns and one rule under the header row; rows without rules in the body; header row of two lines, same type as the body; all cells right-aligned
+thinkpython	224	page	-	-	-	0	-	-	-	-	-
+thinkpython	231	1	grid	lines	130 87 299 181	diagram	-	-	-	-	drawing of a row of empty squares with three towers of empty squares and small arrows; no text; left half of a figure
+thinkpython	231	2	grid	lines	356 159 525 181	diagram	-	-	-	-	drawing of two rows of empty squares; no text; right half of the same figure
+thinkpython	231	page	-	-	-	0	-	-	-	-	glossary of terms with their meaning in running text, no table; thin red or cyan frames in the running text belong to the page (link frames)
+un-ar	18	1	box	lines	123 87 489 690	box	-	-	-	-	one frame around a heading, a list of 17 numbered goals (label and text, no lines inside) and a footnote with its short rule; Arabic, right to left; a reader could see label and text as two columns but reads it as a list
+un-ar	18	page	-	-	-	0	-	-	-	-	no table; rule under the running header is not marked
+un-hrc	1	1	open-lines	lines	57 426 538 739	box	-	-	-	-	double-line frame around the summary text (heading and two paragraphs); the box goes on on the next page
+un-hrc	1	page	-	-	-	0	-	-	-	-	no table
+un-hrc	2	1	open-lines	lines	57 71 538 269	box	-	-	-	-	rest of the framed summary from the page before, one paragraph
+un-hrc	2	page	-	-	-	0	-	-	-	-	no table
+us-bedfordhts-min	1	page	-	-	-	0	-	-	-	-	unsure: no table drawn; the roll-call blocks (label, then names in two aligned columns; yeas/nays with the result at the right) are set with tab stops and read as lists, not as tables
+us-bedfordhts-min	5	1	stack	lines	72 159 540 361	furniture	-	-	-	-	double rule under the page heading plus the underlines of two underlined headings in the running text; body text in between, no table
+us-bedfordhts-min	5	page	-	-	-	0	-	-	-	-	no table
+us-bedfordhts-min	6	1	stack	lines	72 159 540 220	furniture	-	-	-	-	double rule under the page heading plus underlines of two underlined headings; running text, no table
+us-bedfordhts-min	6	page	-	-	-	0	-	-	-	-	no table; roll-call lines at the bottom are aligned text
+w9	1	1	open-lines	lines	36 36 576 84	box	-	-	-	-	title block of the form in three compartments side by side (form number, title, instruction) between heavy rules; part of the form head
+w9	1	2	grid	lines	36 96 576 370	form	-	-	-	-	numbered fields 1 to 7 with entry lines and check boxes, a rotated label at the left; frame also takes the Part I heading band
+w9	1	3	grid	lines	418 372 461 396	form	-	-	-	-	first group of digit boxes (3) of the social security number field
+w9	1	4	grid	lines	475 372 504 396	form	-	-	-	-	second group of digit boxes (2) of the same field
+w9	1	5	grid	lines	518 372 576 396	form	-	-	-	-	third group of digit boxes (4) of the same field
+w9	1	6	box	lines	418 408 562 418	form	-	-	-	-	label cell of the employer identification number field, only the framed label
+w9	1	7	grid	both	36 420 576 456	form	-	-	-	-	digit boxes of the employer identification number, a note beside them and the Part II heading band; frame mixes form field, text and heading
+w9	1	8	open-lines	lines	36 576 576 600	form	-	-	-	-	signature line: label cell, signature and date, between two rules
+w9	1	page	-	-	-	0	-	-	-	-	no table; whole upper half is a form, below it running text in two columns
+w9	4	1	open-lines	lines	36 302 295 496	table	6	2	1	b	rules between all rows and one vertical rule between the columns; left cells start with a bullet; cells wrap over several lines; two footnotes follow below the frame
+w9	4	page	-	-	-	0	-	-	-	-	no further table; rule under the running header not marked
+w9	5	1	open-lines	lines	316 58 576 261	table	9	2	1	bcr	rows without rules (body rows parted only by space), one vertical rule between the columns, rule under the header and at the bottom; numbered items 8 to 15
+w9	5	2	open-lines	lines	36 447 295 627	table	9	2	1	bcr	rows without rules, one vertical rule between the columns; items 1 to 7, item 5 has two rows (a and b) each with a value of its own
+w9	5	page	-	-	-	0	-	-	-	-	no further table
+zh-altikon-gv	2	1	stack	lines	382 196 467 411	table-part	3	2	0	-	unsure: three small calculations without any lines (label at the left, currency and amount at the right, the last amount of each a sum with a double underline); the frame takes only the amount column and the underlines of all three (the first only partly); each calculation has 3 rows x 2 columns (3 columns if the currency sign counts); rows without rules, columns without rules
+zh-altikon-gv	2	page	-	-	-	0	-	-	-	-	the three calculations are touched by mark 1; nothing else
+zh-altikon-gv	4	page	-	-	-	0	-	-	-	-	no table, running text and numbered resolutions
+zh-altikon-gv	6	1	grid	both	144 110 488 228	table	5	6	1	t	full grid; header row and first column tinted grey, top left cell empty; row labels wrap to two lines; a footnote line follows below
+zh-altikon-gv	6	2	grid	both	146 330 482 356	table	2	5	1	t	full grid; top left cell empty and without frame, header cells tinted; one body row
+zh-altikon-gv	6	3	grid	both	138 566 493 673	table	8	2	1	n	full grid; two total rows tinted grey; first row names the columns (label and currency) without any emphasis
+zh-altikon-gv	6	page	-	-	-	0	-	-	-	-	all three tables are marked

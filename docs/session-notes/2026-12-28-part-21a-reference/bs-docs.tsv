@@ -1,0 +1,503 @@
+id	page	mark	drawn	evidence	box_pt	verdict	rows	columns	header_rows	header_signs	notes
+21.1729.02	5	1	grid	lines	63 223 538 365	table	6	2	1	n	fully ruled grid; header row only by its place and words (slightly letter-spaced type); two body cells hold several lines
+21.1729.02	5	2	grid	lines	63 483 538 600	table	2	2	1	n	fully ruled grid; one header row and one body row of two long text cells
+21.1729.02	5	page	-	-	-	0	-	-	-	-	both tables are marked
+21.1729.02	12	1	stack	lines	62 143 538 736	table	5	2	1	b	unsure: the frame holds two things one below the other with a heading between: on top a questionnaire of 7 question rows x 2 columns with check boxes (a form; its header row lies above the frame), below it a table of 5 rows x 2 columns incl. header (the counts given are for this lower table); rules between rows only, columns without rules; right cells hold bullet lists
+21.1729.02	12	page	-	-	-	0	-	-	-	-	both tables of the page lie inside the one mark
+21.1729.02	13	1	stack	both	62 111 538 752	form	-	-	-	-	questionnaire laid out as a table of 2 columns (question at left, answer options with check boxes at right), about 17 rows, grey tinted section rows, rules between rows, columns without rules; the header row with the two column titles lies above the frame
+21.1729.02	13	page	-	-	-	0	-	-	-	-	no table besides the marked questionnaire
+21.1729.02	14	1	stack	both	62 87 538 739	form	-	-	-	-	questionnaire laid out as a table of 2 columns (question at left, check boxes at right), about 17 rows, grey tinted section rows, rules between rows, columns without rules; header row with the column titles lies above the frame and the last question row below it
+21.1729.02	14	page	-	-	-	0	-	-	-	-	no table besides the marked questionnaire
+22.0834.02	1	1	box	lines	430 165 538 192	box	-	-	-	-	framed document number on the title page (double frame); a second number stands below, outside the frame
+22.0834.02	1	page	-	-	-	0	-	-	-	-	title page, no table
+22.1133.01	6	1	grid	lines	62 142 540 222	table	4	4	1	n	fully ruled grid; header row of years with an empty first cell; first column holds row labels, numbers right-aligned; first body row is taller (label on two lines)
+22.1133.01	6	page	-	-	-	0	-	-	-	-	the only table is marked
+22.5123.01	1	1	grid	lines	67 50 528 82	box	-	-	-	-	title block: framed heading of the document with the document number in a small frame of its own at the right
+22.5123.01	1	page	-	-	-	0	-	-	-	-	running text and a dash list, no table
+23.0719.02	6	1	stack	lines	119 297 538 322	other	-	-	-	-	underlines of an underlined paragraph (a numbered item of running text); no table, no frame on the page; the frame covers only the middle lines of the underlined paragraph
+23.0719.02	6	page	-	-	-	0	-	-	-	-	running text only
+23.0940.02	1	1	box	lines	430 165 538 192	box	-	-	-	-	framed document number on the title page (double frame)
+23.0940.02	1	page	-	-	-	0	-	-	-	-	title page, no table
+23.0940.02	8	1	grid	both	63 250 538 416	table	5	2	1	t	spans rows: each of the two cells of the right column spans two rows of the left column; header row grey tinted, not bold; fully ruled
+23.0940.02	8	page	-	-	-	0	-	-	-	-	the only table is marked
+23.1354.02	1	1	box	lines	431 142 538 155	box	-	-	-	-	framed document number on the title page (double frame)
+23.1354.02	1	page	-	-	-	0	-	-	-	-	title page, no table
+23.1354.02	5	1	grid	lines	63 72 538 602	table	6	3	1	n	fully ruled grid; header row only by place and words; cells of the third column hold lists with a marker; middle column right-aligned
+23.1354.02	5	page	-	-	-	0	-	-	-	-	the only table is marked
+23.5123.01	1	1	grid	lines	67 50 528 82	box	-	-	-	-	title block: framed heading of the document with the document number in a small frame of its own at the right
+23.5123.01	1	page	-	-	-	0	-	-	-	-	running text only
+23.5123.02	1	1	box	lines	430 142 538 155	box	-	-	-	-	framed document number on the title page (double frame)
+23.5123.02	1	page	-	-	-	0	-	-	-	-	title page with running text, no table
+23.5237.03	13	1	grid	lines	63 72 538 169	table	2	2	0	-	end of a synopsis table of two text columns continued from the page before; no header row on this page; rows without rules: the drawn grid is one cell per column, the reader sees 2 pairs of paragraphs side by side
+23.5237.03	13	2	stack	lines	303 81 535 627	other	-	-	-	-	underlines of underlined (changed) text in the right column of the two synopsis tables; the frame runs from the table on top over the running text down to the end of the lower table and is no object of its own
+23.5237.03	13	3	grid	both	63 391 538 634	table	7	2	1	bts	synopsis of two text columns; header row grey tinted, bold and larger; rows without rules: below the header the drawn grid is one cell per column, the reader sees 6 pairs of paragraphs side by side (the last only at the right); unsure about the row count for that reason
+23.5237.03	13	page	-	-	-	0	-	-	-	-	both tables are marked
+23.5237.03	17	1	grid	lines	63 72 538 355	table	6	2	0	-	synopsis table of two text columns continued from the page before; no header row on this page; rows without rules: drawn grid is one cell per column, the reader sees 6 pairs of paragraphs side by side (the last only at the right)
+23.5237.03	17	2	stack	lines	303 252 535 604	other	-	-	-	-	underlines of underlined (changed) text in the right column of both tables; the frame runs from the lower part of the upper table over the running text into the lower table and is no object of its own
+23.5237.03	17	3	grid	both	63 558 538 625	table	2	2	1	ts	start of a synopsis table that goes on on the next page: header row (grey tinted, larger type) and one body row of two lines per cell; the body row is bold too
+23.5237.03	17	page	-	-	-	0	-	-	-	-	both tables are marked
+23.5237.03	18	1	grid	lines	63 72 538 457	table	6	2	0	-	synopsis table of two text columns continued from the page before; no header row on this page; rows without rules: drawn grid is one cell per column, the reader sees 6 pairs of numbered paragraphs side by side (the second at the right holds two lettered items)
+23.5237.03	18	2	stack	lines	303 92 535 445	other	-	-	-	-	underlines of underlined (changed) text in the right column of the table; lies inside mark 1 and is no object of its own
+23.5237.03	18	page	-	-	-	0	-	-	-	-	the only table is marked
+23.5344.03	13	1	grid	lines	63 72 538 169	table	2	2	0	-	end of a synopsis table of two text columns continued from the page before; no header row on this page; rows without rules: the drawn grid is one cell per column, the reader sees 2 pairs of paragraphs side by side
+23.5344.03	13	2	stack	lines	303 81 535 627	other	-	-	-	-	underlines of underlined (changed) text in the right column of the two synopsis tables; the frame runs from the table on top over the running text down to the end of the lower table and is no object of its own
+23.5344.03	13	3	grid	both	63 391 538 634	table	7	2	1	bts	synopsis of two text columns; header row grey tinted, bold and larger; rows without rules: below the header the drawn grid is one cell per column, the reader sees 6 pairs of paragraphs side by side (the last only at the right); unsure about the row count for that reason
+23.5344.03	13	page	-	-	-	0	-	-	-	-	both tables are marked
+23.5344.03	17	1	grid	lines	63 72 538 355	table	6	2	0	-	synopsis table of two text columns continued from the page before; no header row on this page; rows without rules: drawn grid is one cell per column, the reader sees 6 pairs of paragraphs side by side (the last only at the right)
+23.5344.03	17	2	stack	lines	303 252 535 604	other	-	-	-	-	underlines of underlined (changed) text in the right column of both tables; the frame runs from the lower part of the upper table over the running text into the lower table and is no object of its own
+23.5344.03	17	3	grid	both	63 558 538 625	table	2	2	1	ts	start of a synopsis table that goes on on the next page: header row (grey tinted, larger type) and one body row of two lines per cell; the body row is bold too
+23.5344.03	17	page	-	-	-	0	-	-	-	-	both tables are marked
+23.5344.03	18	1	grid	lines	63 72 538 457	table	6	2	0	-	synopsis table of two text columns continued from the page before; no header row on this page; rows without rules: drawn grid is one cell per column, the reader sees 6 pairs of numbered paragraphs side by side (the second at the right holds two lettered items)
+23.5344.03	18	2	stack	lines	303 92 535 445	other	-	-	-	-	underlines of underlined (changed) text in the right column of the table; lies inside mark 1 and is no object of its own
+23.5344.03	18	page	-	-	-	0	-	-	-	-	the only table is marked
+23.5345.03	13	1	grid	lines	63 72 538 169	table	2	2	0	-	end of a synopsis table of two text columns continued from the page before; no header row on this page; rows without rules: the drawn grid is one cell per column, the reader sees 2 pairs of paragraphs side by side
+23.5345.03	13	2	stack	lines	303 81 535 627	other	-	-	-	-	underlines of underlined (changed) text in the right column of the two synopsis tables; the frame runs from the table on top over the running text down to the end of the lower table and is no object of its own
+23.5345.03	13	3	grid	both	63 391 538 634	table	7	2	1	bts	synopsis of two text columns; header row grey tinted, bold and larger; rows without rules: below the header the drawn grid is one cell per column, the reader sees 6 pairs of paragraphs side by side (the last only at the right); unsure about the row count for that reason
+23.5345.03	13	page	-	-	-	0	-	-	-	-	both tables are marked
+23.5345.03	17	1	grid	lines	63 72 538 355	table	6	2	0	-	synopsis table of two text columns continued from the page before; no header row on this page; rows without rules: drawn grid is one cell per column, the reader sees 6 pairs of paragraphs side by side (the last only at the right)
+23.5345.03	17	2	stack	lines	303 252 535 604	other	-	-	-	-	underlines of underlined (changed) text in the right column of both tables; the frame runs from the lower part of the upper table over the running text into the lower table and is no object of its own
+23.5345.03	17	3	grid	both	63 558 538 625	table	2	2	1	ts	start of a synopsis table that goes on on the next page: header row (grey tinted, larger type) and one body row of two lines per cell; the body row is bold too
+23.5345.03	17	page	-	-	-	0	-	-	-	-	both tables are marked
+23.5345.03	41	1	grid	both	57 84 799 488	table	6	3	1	bt	landscape synopsis of three text columns, the first column empty below its title; header row grey tinted and bold; rows without rules: below the header the drawn grid is one cell per column, the reader sees 5 pairs of numbered paragraphs side by side; unsure about the row count for that reason; table open at the bottom (goes on on the next page)
+23.5345.03	41	2	stack	lines	557 138 793 297	other	-	-	-	-	underlines of underlined (changed) text in the third column; lies inside mark 1 and is no object of its own
+23.5345.03	41	page	-	-	-	0	-	-	-	-	the only table is marked
+23.5392.02	1	1	box	lines	431 141 538 154	box	-	-	-	-	framed document number on the title page (double frame)
+23.5392.02	1	page	-	-	-	0	-	-	-	-	title page with running text, no table
+24.0790.02	13	1	grid	lines	63 72 538 169	table	2	2	0	-	end of a synopsis table of two text columns continued from the page before; no header row on this page; rows without rules: the drawn grid is one cell per column, the reader sees 2 pairs of paragraphs side by side
+24.0790.02	13	2	stack	lines	303 81 535 627	other	-	-	-	-	underlines of underlined (changed) text in the right column of the two synopsis tables; the frame runs from the table on top over the running text down to the end of the lower table and is no object of its own
+24.0790.02	13	3	grid	both	63 391 538 634	table	7	2	1	bts	synopsis of two text columns; header row grey tinted, bold and larger; rows without rules: below the header the drawn grid is one cell per column, the reader sees 6 pairs of paragraphs side by side (the last only at the right); unsure about the row count for that reason
+24.0790.02	13	page	-	-	-	0	-	-	-	-	both tables are marked
+24.0790.02	17	1	grid	lines	63 72 538 355	table	6	2	0	-	synopsis table of two text columns continued from the page before; no header row on this page; rows without rules: drawn grid is one cell per column, the reader sees 6 pairs of paragraphs side by side (the last only at the right)
+24.0790.02	17	2	stack	lines	303 252 535 604	other	-	-	-	-	underlines of underlined (changed) text in the right column of both tables; the frame runs from the lower part of the upper table over the running text into the lower table and is no object of its own
+24.0790.02	17	3	grid	both	63 558 538 625	table	2	2	1	ts	start of a synopsis table that goes on on the next page: header row (grey tinted, larger type) and one body row of two lines per cell; the body row is bold too
+24.0790.02	17	page	-	-	-	0	-	-	-	-	both tables are marked
+24.0790.02	37	1	grid	both	57 84 799 530	table	9	3	1	bt	landscape synopsis of three text columns, the first column empty below its title; header row grey tinted and bold; unsure about the row count: the drawn grid has 3 rows (header and 2 body rows with a rule between), inside them the reader sees 8 pairs of paragraphs side by side without rules (2 in the first drawn row, 6 in the second, some only at the right); table open at the bottom
+24.0790.02	37	2	stack	lines	557 138 793 512	other	-	-	-	-	underlines and strike-through lines of changed text in the third column; lies inside mark 1 and is no object of its own
+24.0790.02	37	page	-	-	-	0	-	-	-	-	the only table is marked
+24.0805.01	1	1	box	lines	431 154 538 167	box	-	-	-	-	framed document number on the title page (double frame)
+24.0805.01	1	page	-	-	-	0	-	-	-	-	title page, no table
+24.0805.01	10	1	grid	both	66 332 540 768	table	4	2	1	t	fully ruled; header row grey tinted (taller, letter-spaced type); each cell of the first column holds a title line and a bullet list, the second column one right-aligned amount; table goes on on the next page
+24.0805.01	10	page	-	-	-	0	-	-	-	-	the only table is marked
+24.0805.01	11	1	grid	lines	66 72 540 760	table	7	2	0	-	continuation of the table of the page before, no header row on this page; fully ruled; each cell of the first column holds a title line and a bullet list, the second column one right-aligned amount; goes on on the next page
+24.0805.01	11	page	-	-	-	0	-	-	-	-	the only table is marked
+24.0805.01	12	1	grid	lines	66 72 540 267	table	5	2	0	-	end of the table of the pages before, no header row on this page; fully ruled; first cell holds a title line and a bullet list; two total rows with partly bold amounts
+24.0805.01	12	2	grid	lines	63 506 431 636	table	9	2	1	n	fully ruled grid, narrower than the text width; header row only by place and words (letter-spaced); last row is a total with a bold amount in a heavier frame
+24.0805.01	12	page	-	-	-	0	-	-	-	-	both tables are marked
+24.1109.01	8	1	stack	both	63 83 537 765	boxes	-	-	-	-	the frame covers two separate framed, grey tinted boxes, each with a title line and a numbered list with dash sub-items, and also the paragraph and the heading of running text between them; no table; the lower box goes on on the next page
+24.1109.01	8	page	-	-	-	0	-	-	-	-	no table
+24.1109.01	9	1	box	both	63 72 537 216	box	-	-	-	-	end of the framed, grey tinted box of the page before: a numbered list with dash sub-items
+24.1109.01	9	page	-	-	-	0	-	-	-	-	no table
+24.1109.01	12	1	grid	both	63 286 544 438	table	5	5	1	t	fully ruled; header row grey tinted, its first cell empty; three cells of the third column are tinted green, yellow and red behind their word (a colour scale, still text cells); cells with wrapped text; captioned as a figure below
+24.1109.01	12	page	-	-	-	0	-	-	-	-	the only table is marked; the lettered list above is running text
+24.1109.02	6	1	box	lines	60 617 536 791	box	-	-	-	-	one framed text (wording of a paragraph of a law with a title, a subtitle and one numbered paragraph); partly struck through and underlined
+24.1109.02	6	2	stack	lines	68 737 529 764	other	-	-	-	-	underlines of underlined (added) text inside the framed text of mark 1; no object of its own
+24.1109.02	6	page	-	-	-	0	-	-	-	-	no table
+24.1109.02	9	1	grid	lines	69 260 501 411	table	5	2	0	-	fully ruled; label at left and right-aligned amount at right, no header row; last row (the result) is bold; two labels wrap to two lines
+24.1109.02	9	page	-	-	-	0	-	-	-	-	the only table is marked
+24.1110.02	6	1	box	lines	60 617 536 791	box	-	-	-	-	one framed text (wording of a paragraph of a law with a title, a subtitle and one numbered paragraph); partly struck through and underlined
+24.1110.02	6	2	stack	lines	68 737 529 764	other	-	-	-	-	underlines of underlined (added) text inside the framed text of mark 1; no object of its own
+24.1110.02	6	page	-	-	-	0	-	-	-	-	no table
+24.1110.02	9	1	grid	lines	69 260 501 411	table	5	2	0	-	fully ruled; label at left and right-aligned amount at right, no header row; last row (the result) is bold; two labels wrap to two lines
+24.1110.02	9	page	-	-	-	0	-	-	-	-	the only table is marked
+24.1391.01	7	1	grid	both	63 122 538 219	table	4	4	1	t	fully ruled with blue rules; header row dark blue with white letter-spaced type on two to three lines; number columns centred in header and body; caption below
+24.1391.01	7	page	-	-	-	0	-	-	-	-	the only table is marked
+24.1391.01	12	1	stack	lines	62 83 131 713	other	-	-	-	-	underlines of three short underlined sub-headings of running text that stand one far below the other at the left margin; the tall narrow frame joins them and cuts through the two tables; no object of its own
+24.1391.01	12	2	grid	lines	63 155 538 355	table	2	2	1	n	synopsis of two text columns, fully framed: header row (set apart by a rule and its words only) and one body row; each body cell holds 3 numbered paragraphs one below the other without space, at about the same height left and right; unsure whether a reader counts these as 3 rows without rules (then 4 rows)
+24.1391.01	12	3	grid	lines	63 464 538 689	table	2	2	1	n	synopsis of two text columns, fully framed: header row (set apart by a rule and its words only) and one body row; the left cell holds 1 paragraph with 3 lettered items, the right cell 3 numbered paragraphs, not aligned in rows
+24.1391.01	12	4	stack	lines	303 548 535 675	other	-	-	-	-	underlines of underlined (new) text in the right body cell of the table of mark 3; no object of its own
+24.1391.01	12	page	-	-	-	0	-	-	-	-	both tables are marked
+24.1692.01	9	1	grid	lines	62 416 538 506	table	3	2	0	-	synopsis of two columns, fully ruled; the left column is empty in all three rows (new provision without an old one); right column: a section title, a paragraph sign, one paragraph, all underlined; no header row
+24.1692.01	9	page	-	-	-	0	-	-	-	-	the only table is marked
+24.1692.01	11	1	grid	lines	62 264 538 519	table	4	2	0	-	synopsis of two columns, fully ruled; the left column is empty in all four rows; right column: a section title, a paragraph sign, a paragraph with three lettered items, a second paragraph, all underlined; no header row
+24.1692.01	11	2	stack	lines	302 303 535 505	other	-	-	-	-	underlines of the underlined (new) text in the right column of the table of mark 1; no object of its own
+24.1692.01	11	page	-	-	-	0	-	-	-	-	the only table is marked
+24.1692.01	15	1	grid	lines	62 454 538 543	table	2	2	1	n	synopsis of two text columns, fully ruled; header row (name of the law at left, one word at right) set apart only by its place, words and the rule; one body row with a title line and one paragraph per cell; some text underlined and struck through
+24.1692.01	15	page	-	-	-	0	-	-	-	-	the only table is marked
+24.1692.01	25	1	grid	lines	62 72 538 160	table	1	2	0	-	end of a synopsis table continued from the page before: one row, the left cell empty, the right cell the last lines of an underlined paragraph; no header row on this page
+24.1692.01	25	2	stack	lines	303 96 532 657	other	-	-	-	-	underlines of underlined (new) text in the right column of both tables; the frame runs from the table on top over the running text down into the lower table and is no object of its own
+24.1692.01	25	3	grid	lines	62 327 538 695	table	4	2	1	n	synopsis of two text columns, fully ruled; header row (name of the law at left, one word at right) set apart only by its place, words and the rule; 3 body rows, the left cell empty in the last two; cells hold a title line, paragraphs and lettered items
+24.1692.01	25	page	-	-	-	0	-	-	-	-	both tables are marked
+24.1692.01	31	1	grid	lines	62 72 538 110	table	1	2	0	-	end of a synopsis table continued from the page before: one row, the left cell empty, the right cell the last three lines of an underlined paragraph; no header row on this page
+24.1692.01	31	page	-	-	-	0	-	-	-	-	the only table is marked
+24.5111.02	2	1	box	lines	62 122 545 292	table	8	2	0	-	chronology: date at left, event at right; fully ruled (double lines); no header row; three events wrap to two lines; the frame is the whole table, its tag is almost hidden behind the tag of mark 2
+24.5111.02	2	2	stack	lines	65 125 153 289	table-part	8	2	0	-	left column (the dates) only; same table as mark 1
+24.5111.02	2	3	stack	lines	156 125 543 289	table-part	8	2	0	-	right column (the events) only; same table as mark 1
+24.5111.02	2	page	-	-	-	0	-	-	-	-	the only table is marked
+24.5311.02	1	1	box	lines	431 142 538 155	box	-	-	-	-	framed document number on the title page (double frame)
+24.5311.02	1	page	-	-	-	0	-	-	-	-	title page with running text, no table
+25.0711.01	11	1	grid	lines	110 297 454 536	diagram	-	-	-	-	organigram: framed boxes with small text joined by blue lines
+25.0711.01	11	2	open-lines	lines	375 437 455 464	diagram	-	-	-	-	one single box of the organigram of mark 1 (with a blue frame instead of a black one); no object of its own
+25.0711.01	11	3	stack	lines	62 656 537 761	table	6	3	1	r	rows without rules and columns without rules; a heavy rule above and below the header row and a heavy rule at the foot; last cell of the last row empty
+25.0711.01	11	page	-	-	-	0	-	-	-	-	the only table is marked
+25.0711.01	17	1	stack	tints	25 50 570 818	boxes	-	-	-	-	whole fact sheet (an inserted one-page infographic): grey title band, title, the grid of panels of mark 2, a line of logos and a grey footer band; page layout, not a table
+25.0711.01	17	2	grid	lines	26 100 570 752	boxes	-	-	-	-	grid of panels of the fact sheet: three bands with a rotated label at the left, in each band panels side by side with a heading, text, maps, pictograms and colour scales; unsure: has the build of a table with row labels, but a reader takes it as panels of a page layout; one panel holds a small table of label and value (see page line)
+25.0711.01	17	3	grid	both	84 469 302 498	table	3	9	0	-	unsure: legend of the map (colour scale of intensities) laid out as a small table: a row of colour swatches (above the frame), a row of roman numerals and a row of short words, each with a row label at the left and 8 value columns; grey tinted cells with white gaps; could as well be called the legend of a chart
+25.0711.01	17	page	-	-	-	1	-	-	-	-	1 table of label and value in the panel at the top right (7 rows x 2 columns, rules between the rows, no header row, columns without rules); it lies inside marks 1 and 2 but has no mark of its own
+25.0711.01	18	1	stack	both	25 50 570 768	boxes	-	-	-	-	whole explanation sheet: grey title band, two paragraphs of text, the grid of text panels of mark 2 and a grey footer band; page layout, not a table
+25.0711.01	18	2	grid	lines	26 169 570 707	boxes	-	-	-	-	unsure: grid of text panels with three rotated labels at the left; the panels are of unequal build (2 x 2 in the first band, 1 tall and 3 stacked in the second, 2 in the third) and each explains one panel of the sheet before; could be read as a table of text cells with row labels, but not as regular rows and columns
+25.0711.01	18	page	-	-	-	0	-	-	-	-	no table besides the marked grid of panels
+25.0711.01	19	1	stack	tints	25 50 570 818	boxes	-	-	-	-	whole fact sheet (an inserted one-page infographic): grey title band, title, the grid of panels of mark 2, a line of logos and a grey footer band; page layout, not a table
+25.0711.01	19	2	grid	lines	26 100 570 752	boxes	-	-	-	-	grid of panels of the fact sheet: three bands with a rotated label at the left, in each band panels side by side with a heading, text, maps, pictograms and colour scales; unsure: has the build of a table with row labels, but a reader takes it as panels of a page layout; one panel holds a small table of label and value (see page line)
+25.0711.01	19	3	grid	both	84 469 302 498	table	3	9	0	-	unsure: legend of the map (colour scale of intensities) laid out as a small table: a row of colour swatches (above the frame), a row of roman numerals and a row of short words, each with a row label at the left and 8 value columns; grey tinted cells with white gaps; could as well be called the legend of a chart
+25.0711.01	19	page	-	-	-	1	-	-	-	-	1 table of label and value in the panel at the top right (7 rows x 2 columns, rules between the rows, no header row, columns without rules); it lies inside marks 1 and 2 but has no mark of its own
+25.0711.01	20	1	stack	both	25 50 570 768	boxes	-	-	-	-	whole explanation sheet: grey title band, two paragraphs of text, the grid of text panels of mark 2 and a grey footer band; page layout, not a table
+25.0711.01	20	2	grid	lines	26 169 570 707	boxes	-	-	-	-	unsure: grid of text panels with three rotated labels at the left; the panels are of unequal build (2 x 2 in the first band, 1 tall and 3 stacked in the second, 2 in the third) and each explains one panel of the sheet before; could be read as a table of text cells with row labels, but not as regular rows and columns
+25.0711.01	20	page	-	-	-	0	-	-	-	-	no table besides the marked grid of panels
+25.0711.01	34	1	box	tints	487 403 929 515	box	-	-	-	-	red tinted callout box with one text on a slide (landscape page)
+25.0711.01	34	page	-	-	-	0	-	-	-	-	slide with a heading and a dash list, no table
+25.2044.01	6	1	grid	lines	63 143 502 466	picture	-	-	-	-	framed map of the city with coloured street lines and a legend box in its lower right corner
+25.2044.01	6	page	-	-	-	0	-	-	-	-	no table
+25.2044.01	9	1	grid	lines	63 80 536 429	picture	-	-	-	-	framed map of the city with coloured street lines and a legend box in its lower right corner
+25.2044.01	9	page	-	-	-	0	-	-	-	-	no table
+25.2044.01	21	1	box	lines	63 80 539 401	picture	-	-	-	-	framed grey map of the city with coloured line pieces, a north arrow and a legend in its lower right corner
+25.2044.01	21	2	grid	both	69 573 537 765	table	13	5	1	t	fully ruled; header row grey tinted with wrapped titles; unsure about the row count: the drawn grid has 10 rows (header and 9), but in 3 body rows every cell holds two lines that read as two rows (two directions of one line number, the number cell spans rows), so a reader sees 12 body rows; spans rows
+25.2044.01	21	page	-	-	-	0	-	-	-	-	the only table is marked
+25.2044.01	37	1	grid	lines	62 79 538 752	table	2	2	0	-	table of two columns (a narrow label column and a wide column of running text) continued from the page before and going on on the next; no header row on this page; fully ruled; on this page 2 rows, the label cell of the first is empty (its label stands on the page before); the text cell of the first row holds several paragraphs and the small table of mark 2
+25.2044.01	37	2	grid	both	150 230 534 335	table	5	5	1	t	small table set inside a text cell of the table of mark 1; fully ruled; header row grey tinted; body cells hold a label at the left and single cross marks
+25.2044.01	37	page	-	-	-	0	-	-	-	-	both tables are marked
+25.2044.01	38	1	grid	lines	62 79 538 664	table	1	2	0	-	end of the two-column table of the pages before: one row with an empty label cell and a wide text cell of paragraphs and a dash list; no header row on this page; reads almost like framed running text
+25.2044.01	38	page	-	-	-	0	-	-	-	-	the only table is marked
+25.5282.02	1	1	box	lines	430 142 538 155	box	-	-	-	-	framed document number on the title page (double frame)
+25.5282.02	1	page	-	-	-	0	-	-	-	-	title page with running text, no table
+25.5454.01	1	1	box	lines	448 88 517 105	box	-	-	-	-	framed document number at the right of the title (double frame); the title itself has no frame here
+25.5454.01	1	page	-	-	-	0	-	-	-	-	running text and a numbered list, no table
+25.5546.02	1	1	box	lines	430 142 538 155	box	-	-	-	-	framed document number on the title page (double frame)
+25.5546.02	1	page	-	-	-	0	-	-	-	-	title page with running text, no table
+25.5548.01	1	1	box	lines	448 88 517 105	box	-	-	-	-	framed document number at the right of the title (double frame); the title itself has no frame here
+25.5548.01	1	page	-	-	-	0	-	-	-	-	running text and a dash list, no table
+25.5571.02	1	1	box	lines	431 154 538 167	box	-	-	-	-	framed document number on the title page (double frame); three more numbers stand below it outside the frame, the first touches the frame
+25.5571.02	1	page	-	-	-	0	-	-	-	-	letter with a bullet list, no table
+25.5579.02	1	1	box	lines	431 154 538 167	box	-	-	-	-	framed document number on the title page (double frame); three more numbers stand below it outside the frame, the first touches the frame
+25.5579.02	1	page	-	-	-	0	-	-	-	-	letter with a bullet list, no table
+26.0092.01	8	1	grid	both	62 97 537 169	table	8	6	1	n	fully ruled grid in very small type; spans columns: the first row is one cell with a single title word over all 6 columns; below it 7 rows x 6 columns of street names, one alphabetical list that runs down the columns (a list set in a grid, not records); three cells at the end empty; light tint in every second row
+26.0092.01	8	page	-	-	-	1	-	-	-	-	unsure: 1 table without any lines, 5 rows x 2 columns: four dash items with an amount each at the right and a total row; could also be read as a list with aligned amounts
+26.0224.02	1	1	box	lines	430 153 538 180	box	-	-	-	-	framed document number on the title page (double frame), bold
+26.0224.02	1	page	-	-	-	0	-	-	-	-	title page, no table
+26.0224.02	3	1	stack	lines	63 132 535 568	picture	-	-	-	-	one drawn frame around two pictures one below the other (a site plan and a rendered view) with a bold caption line between them inside the frame
+26.0224.02	3	page	-	-	-	0	-	-	-	-	no table
+26.0224.02	5	1	stack	both	63 95 533 715	picture	-	-	-	-	one drawn frame of stacked parts: a picture of two plans side by side, then a paragraph of running text and a bold caption line, then a large plan picture; the side lines of the frame run through the text part
+26.0224.02	5	page	-	-	-	0	-	-	-	-	no table
+26.0224.02	8	page	-	-	-	0	-	-	-	-	no mark; running text and a bullet list with underlined parts, no table
+26.0321.01	4	1	grid	both	63 484 538 766	table	2	2	1	t	synopsis of two text columns, fully ruled; header row grey tinted (letter-spaced type); one body row on this page: left cell empty, right cell a title line and 6 numbered paragraphs one below the other without space; table goes on on the next page
+26.0321.01	4	page	-	-	-	0	-	-	-	-	the only table is marked
+26.0331.01	1	1	box	lines	430 142 538 155	box	-	-	-	-	framed document number on the title page (double frame); two more numbers stand below it outside the frame, the first touches the frame
+26.0331.01	1	page	-	-	-	0	-	-	-	-	title page, no table
+26.0331.01	4	1	grid	both	63 484 538 766	table	2	2	1	t	synopsis of two text columns, fully ruled; header row grey tinted (letter-spaced type); one body row on this page: left cell empty, right cell a title line and 6 numbered paragraphs one below the other without space; table goes on on the next page
+26.0331.01	4	page	-	-	-	0	-	-	-	-	the only table is marked
+26.0401.01	5	1	grid	both	62 71 537 182	table	5	2	1	t	light grey rules; header row light grey tinted (letter-spaced type); the last row (total) is tinted too and its amount partly bold; amounts right-aligned; two labels wrap to two lines
+26.0401.01	5	page	-	-	-	0	-	-	-	-	the only table is marked
+26.0508.01	1	1	box	lines	431 142 538 155	box	-	-	-	-	framed document number on the title page (double frame)
+26.0508.01	1	page	-	-	-	0	-	-	-	-	title page, no table
+26.0508.02	10	1	grid	both	63 125 538 656	table	13	2	1	bt	synopsis of two text columns, fully ruled; header row grey tinted and bold; 12 body rows, of which 4 are green tinted section rows (roman numerals) and 1 is yellow tinted; left cell empty in most rows; cells of the two paragraph rows hold a title and a paragraph; the table has no closing rule at the bottom
+26.0508.02	10	page	-	-	-	0	-	-	-	-	the only table is marked
+26.0541.01	8	1	grid	both	63 140 538 328	table	8	2	1	t	fully ruled; label at left, description at right; header row blue tinted (letter-spaced type); one description wraps to two lines
+26.0541.01	8	page	-	-	-	0	-	-	-	-	the only table is marked
+26.0555.01	3	page	-	-	-	1	-	-	-	-	no mark; unsure: 1 table without any lines, 3 rows x 3 columns (currency sign, right-aligned amount, a describing paragraph of 3 to 4 lines); could also be read as a list with hanging amounts
+26.0555.01	6	1	stack	lines	64 71 536 572	picture	-	-	-	-	one drawn frame around two map pictures one below the other, with a caption line and a heading line of text between them and a caption below; the side lines of the frame run through the text part
+26.0555.01	6	page	-	-	-	0	-	-	-	-	no table; dash list of running text below
+26.0555.01	19	1	stack	lines	62 70 414 127	table-part	2	2	0	-	left column (labels) only of the end of a table continued from the page before; same table as mark 2; on this page 2 rows (the last is the total), rules between rows only, a white gap between the two columns, no header row on this page
+26.0555.01	19	2	stack	lines	428 70 537 127	table-part	2	2	0	-	right column (amounts) only; same table as mark 1
+26.0555.01	19	3	stack	lines	67 376 414 519	table-part	6	2	1	n	left column (labels) only; same table as mark 4; rows as read: header, a group line without amount, a bullet line with amount, a second group line, a bullet line with amount, the total; rules only between these groups (4 drawn bands), so rows without rules inside a group; a white gap between the two columns
+26.0555.01	19	4	stack	lines	428 376 521 519	table-part	6	2	1	n	right column (currency in the header, amounts) only; same table as mark 3; a heavy rule under the total; a bracketed remark stands above the frame and is not part of the table
+26.0555.01	19	page	-	-	-	0	-	-	-	-	both tables are marked (each by two marks, one per column)
+26.0600.02	1	1	box	lines	430 141 538 167	box	-	-	-	-	framed document number on the title page (double frame), bold
+26.0600.02	1	page	-	-	-	0	-	-	-	-	title page, no table
+26.0645.01	19	1	box	tints	157 89 520 146	box	-	-	-	-	framed, light grey tinted title of the organigram (landscape page)
+26.0645.01	19	2	box	lines	157 181 670 531	diagram	-	-	-	-	organigram: large blue tinted panel in two shades with headings and boxes joined by lines, arrows lead out to the boxes of mark 4; the frame is a little wider than the panel
+26.0645.01	19	3	grid	lines	185 262 576 500	diagram	-	-	-	-	part of the organigram of mark 2: its boxes and joining lines inside the tinted panel; no object of its own
+26.0645.01	19	4	grid	lines	677 360 819 438	diagram	-	-	-	-	part of the organigram: two white boxes joined by a line, right of the tinted panel, joined to it by arrows
+26.0645.01	19	5	box	lines	332 415 576 443	diagram	-	-	-	-	one single box of the organigram of mark 2; no object of its own
+26.0645.01	19	6	stack	lines	446 449 576 513	diagram	-	-	-	-	two stacked boxes of the organigram of mark 2; no object of its own
+26.0645.01	19	page	-	-	-	0	-	-	-	-	no table
+26.0645.01	33	1	grid	lines	55 142 520 236	table	5	3	1	n	label, amount, a second number; header row with an empty first cell, set apart only by place and words; rules between the rows, one vertical rule before the third column only; the total row follows after an empty band
+26.0645.01	33	2	grid	lines	55 296 520 374	table	4	3	1	n	same build as mark 1: header row with an empty first cell, 2 body rows, a total row after an empty band; rules between the rows, one vertical rule before the third column only
+26.0645.01	33	3	grid	lines	57 435 520 559	table	5	3	1	n	same build as mark 1: header row with an empty first cell, 3 body rows, a total row; between the last body row and the total there is one empty ruled row, not counted; one vertical rule before the third column only (it stops above the total)
+26.0645.01	33	page	-	-	-	1	-	-	-	-	1 small table without a frame below the three marked ones: 3 rows x 2 columns (label, amount with currency), a heavy rule under its first row and no other line
+26.0645.01	37	1	grid	both	71 206 565 639	table	25	4	2	brc	income statement: label, a narrow column of note references, two year columns; two header rows (year, currency) bold and centred with a heavy rule below; the first year column is yellow-green tinted over its whole height (header and body); light rules between the rows, heavy rules under the bold subtotal rows; columns without rules; small gaps before and after the subtotal rows
+26.0645.01	37	page	-	-	-	0	-	-	-	-	the only table is marked
+26.0645.01	38	1	grid	both	71 335 565 468	table	8	3	2	bc	label and two date columns; two header rows (date, currency) bold and centred, no rule below them; the first date column yellow-green tinted over its whole height; body: a group title line without amounts, 4 indented rows, a total row; light rules between the rows, a heavy rule at the foot; columns without rules
+26.0645.01	38	2	grid	both	71 487 565 574	table	5	3	2	bc	same build as mark 1: two header rows, a group title line, 1 indented row, a total row; first date column tinted over its whole height; columns without rules
+26.0645.01	38	3	grid	both	71 594 565 696	table	6	3	2	bc	same build as mark 1: two header rows, a group title line, 2 indented rows, a total row; first date column tinted over its whole height; columns without rules
+26.0645.01	38	page	-	-	-	0	-	-	-	-	all three tables are marked
+26.0645.01	39	1	grid	both	71 188 565 305	table	7	3	2	bc	label and two date columns; two header rows (date, currency) bold and centred, no rule below them; first date column yellow-green tinted over its whole height; body: a group title line, 3 indented rows, a total row; light rules between the rows, a heavy rule at the foot; columns without rules
+26.0645.01	39	2	grid	both	71 325 565 443	table	8	3	2	bc	same build as mark 1: two header rows, a group title line, 3 indented rows, a total row, and below the closing rule one more italic row with values in both columns that the frame leaves out (frame smaller than the table; without it 7 rows); first date column tinted
+26.0645.01	39	page	-	-	-	0	-	-	-	-	both tables are marked
+26.0645.01	40	1	stack	both	359 377 428 550	table-part	5	3	2	bc	unsure: the frame is the yellow-green tinted first value column of two separate small tables that stand one below the other with an italic heading between them; upper table 3 rows x 3 columns (two header rows and one row), lower table 5 rows x 3 columns (two header rows, a group title line, one row, a total row; the counts given are for this one); only the tinted column is marked, rows have no rules but one under the total
+26.0645.01	40	page	-	-	-	1	-	-	-	-	unsure: 1 listing without a mark at the top (two groups of 4 label lines, an amount at the right of the last line of each with a rule under it, one column title at the right; about 8 rows x 2 columns); could also be read as running lines with amounts; the two small tables below are touched by mark 1 only in one column
+26.0645.01	44	page	-	-	-	0	-	-	-	-	no mark; unsure: the whole page is a text in two languages set in two parallel columns with a vertical rule between them, the paragraphs side by side at the same height; taken as parallel running text, not as a table
+26.0655.02	5	1	grid	lines	85 141 538 233	table	6	3	1	b	full grid; first column bold in every row, the header differs by its bold year cells; one label wraps to two lines
+26.0655.02	5	page	-	-	-	0	-	-	-	-	no unmarked table
+26.0720.01	5	1	box	tints	0 0 595 842	furniture	-	-	-	-	green tint that fills the whole left page of a spread (page background)
+26.0720.01	5	2	stack	lines	1001 231 1162 444	table-part	12	2	0	-	unsure: table of contents (title and page number) with a rule under every row; the frame misses the first row (Editorial); a reader may call it a list of contents rather than a table
+26.0720.01	5	3	open-lines	lines	52 397 165 452	box	-	-	-	-	one of eight key-figure tiles: lines around icon foot, title and unit; the two values lie below the frame
+26.0720.01	5	4	open-lines	lines	180 397 294 452	box	-	-	-	-	key-figure tile as mark 3
+26.0720.01	5	5	open-lines	lines	309 397 423 452	box	-	-	-	-	key-figure tile as mark 3
+26.0720.01	5	6	open-lines	lines	438 397 552 452	box	-	-	-	-	key-figure tile as mark 3
+26.0720.01	5	7	open-lines	lines	52 617 165 682	box	-	-	-	-	key-figure tile as mark 3
+26.0720.01	5	8	open-lines	lines	180 617 294 672	box	-	-	-	-	key-figure tile as mark 3
+26.0720.01	5	9	open-lines	lines	309 617 423 682	box	-	-	-	-	key-figure tile as mark 3
+26.0720.01	5	10	open-lines	lines	438 617 552 672	box	-	-	-	-	key-figure tile as mark 3
+26.0720.01	5	page	-	-	-	0	-	-	-	-	no unmarked table; the eight key figures are tiles, not a table
+26.0720.01	10	1	stack	both	921 156 972 396	table-part	17	3	0	-	value column (tinted cells) of the table Tram und Bus on the right page, all rows; same table as mark 3; middle column (Diesel/Elektro/Total) only filled for buses; vehicle labels span rows
+26.0720.01	10	2	stack	both	329 160 380 406	table-part	16	2	0	-	value column (tinted cells) of the table Personalbestand on the left page, all rows; same table as mark 4
+26.0720.01	10	3	stack	lines	657 168 917 380	table-part	17	3	0	-	label columns of the table Tram und Bus, rows 2 to 16 (first and last row outside); same table as mark 1; rules under each cell, no vertical rules
+26.0720.01	10	4	stack	lines	28 172 324 406	table-part	16	2	0	-	label column of the table Personalbestand, rows 2 to 16 (first row outside); same table as mark 2; some labels indented; columns without rules
+26.0720.01	10	page	-	-	-	0	-	-	-	-	no unmarked table; two photos
+26.0720.01	11	1	stack	tints	28 113 60 627	table-part	28	8	2	bs	column Linie of the left table (line numbers in coloured tags), from the title to bus line 50; whole table: Linie, Fahrweg, two value columns and a bar column each for Linienlaenge and Kurskilometer; rows counted: title row, year row (with group label TRAM), 9 tram lines, total, group label BUS, 13 bus lines, total, grand total; unsure about the count of rows and whether the bars are a column
+26.0720.01	11	2	stack	tints	657 113 689 627	table-part	28	7	2	bs	column Linie of the right table (second page of the spread, Linie repeated), title to bus line 50; whole table: Linie, two value columns and a bar column each for Einsteiger and Personenkilometer; a reader may also see both pages as one table
+26.0720.01	11	3	stack	lines	72 223 242 627	table-part	28	8	2	bs	column Fahrweg of the left table, tram line 2 to bus line 50 (title, first tram row and totals outside); same table as mark 1
+26.0720.01	11	4	stack	lines	259 223 293 677	table-part	28	8	2	bs	column Linienlaenge 2025 of the left table, from tram line 2 down to the grand total; same table as mark 1
+26.0720.01	11	5	stack	lines	297 223 331 677	table-part	28	8	2	bs	column Linienlaenge 2024 of the left table; same table as mark 1
+26.0720.01	11	6	stack	lines	430 223 464 677	table-part	28	8	2	bs	column Kurskilometer 2025 of the left table; same table as mark 1
+26.0720.01	11	7	stack	lines	468 223 502 677	table-part	28	8	2	bs	column Kurskilometer 2024 of the left table; same table as mark 1
+26.0720.01	11	8	stack	lines	742 223 776 677	table-part	28	7	2	bs	column Einsteiger 2025 of the right table; same table as mark 2
+26.0720.01	11	9	stack	lines	781 223 815 677	table-part	28	7	2	bs	column Einsteiger 2024 of the right table; same table as mark 2
+26.0720.01	11	10	stack	lines	945 223 979 677	table-part	28	7	2	bs	column Personenkilometer 2025 of the right table; same table as mark 2
+26.0720.01	11	11	stack	lines	984 223 1018 677	table-part	28	7	2	bs	column Personenkilometer 2024 of the right table; same table as mark 2
+26.0720.01	11	page	-	-	-	0	-	-	-	-	no unmarked table; both tables are tables with bars (table-graphic as a whole), the bars themselves carry no mark; rules only under single cells, columns without rules
+26.0720.01	13	1	grid	both	0 0 1190 842	furniture	-	-	-	-	tint that fills the whole spread (page background); running text in columns
+26.0720.01	13	page	-	-	-	0	-	-	-	-	no table
+26.0720.01	14	1	grid	both	0 0 1190 842	furniture	-	-	-	-	tint that fills the whole spread (page background); running text in columns
+26.0720.01	14	page	-	-	-	0	-	-	-	-	no table
+26.0720.01	18	1	box	both	595 0 1190 842	furniture	-	-	-	-	tint that fills the whole right page (page background); left page is a photo
+26.0720.01	18	2	stack	lines	657 412 706 436	table-part	3	5	2	b	label column (empty cell and 1 EUR) of the small table of exchange rates, rows 2 and 3; same table as marks 3 and 4; the first header row (two group titles) lies above all marks; spans columns
+26.0720.01	18	3	grid	both	710 412 805 436	table-part	3	5	2	b	the two columns 2025 and 2024 under the first group title (white cells), rows 2 and 3; same table as mark 2
+26.0720.01	18	4	grid	both	809 412 903 436	table-part	3	5	2	b	the two columns 2025 and 2024 under the second group title (white cells), rows 2 and 3; same table as mark 2
+26.0720.01	18	5	stack	lines	915 528 1091 727	table-part	15	2	1	bsr	label column of the table Wirtschaftliche Nutzungsdauer, the 14 body rows; header row above the frame; same table as mark 6; dotted rules between rows, some labels indented and wrapped
+26.0720.01	18	6	stack	lines	1095 528 1162 727	table-part	15	2	1	bsr	value column (in Jahren) of the same table as mark 5, the 14 body rows
+26.0720.01	18	page	-	-	-	0	-	-	-	-	no unmarked table
+26.0720.01	19	1	grid	both	0 0 1190 842	furniture	-	-	-	-	tint that fills the whole spread (page background)
+26.0720.01	19	2	grid	both	798 300 849 425	table-part	5	3	1	bsr	column 2025 (white cells) with its header cell; same table as marks 3 and 4; rows: header, group title without values, two item rows, a bold row
+26.0720.01	19	3	stack	lines	657 315 793 425	table-part	5	3	1	bsr	label column, body rows; same table as mark 2
+26.0720.01	19	4	stack	lines	853 315 904 425	table-part	5	3	1	bsr	column 2024, body rows; same table as mark 2
+26.0720.01	19	page	-	-	-	0	-	-	-	-	no unmarked table
+26.0720.01	20	1	grid	both	0 0 1190 842	furniture	-	-	-	-	tint that fills the whole spread (page background)
+26.0720.01	20	2	grid	both	371 154 428 246	table-part	6	4	1	bsr	column 2025 (white cells) of the first table of the left page (note 1); eight tables on the spread, each with its own header row Note / Details zu / 2025 / 2024, a title row, item rows with dotted rules and a bold total row
+26.0720.01	20	3	grid	both	1001 154 1058 297	table-part	10	4	1	bsr	column 2025 of the first table of the right page (note 5)
+26.0720.01	20	4	stack	lines	71 168 367 641	table-part	6	4	1	bsr	unsure: label columns (Note, Details zu) of the first three tables of the left page in one frame, with the paragraph below the third and the header of the fourth; counts are of the first table (the others 7 and 10 rows)
+26.0720.01	20	5	stack	lines	432 168 490 718	table-part	6	4	1	bsr	unsure: column 2024 of all four tables of the left page in one frame; counts are of the first table (the others 7, 10 and 6 rows)
+26.0720.01	20	6	stack	lines	700 168 997 672	table-part	10	4	1	bsr	unsure: label columns of the first three tables of the right page in one frame, with their footnotes and the header of the fourth; counts are of the first table (the others 7 and 12 rows)
+26.0720.01	20	7	stack	lines	1062 168 1119 738	table-part	10	4	1	bsr	unsure: column 2024 of all four tables of the right page in one frame; counts are of the first table (the others 7, 12 and 5 rows)
+26.0720.01	20	8	grid	both	371 263 428 368	table-part	7	4	1	bsr	column 2025 of the second table of the left page (note 2)
+26.0720.01	20	9	grid	both	1001 328 1058 433	table-part	7	4	1	bsr	column 2025 of the second table of the right page (note 6)
+26.0720.01	20	10	grid	both	371 399 428 557	table-part	10	4	1	bsr	column 2025 of the third table of the left page (note 3); two blocks, each with title row and total row
+26.0720.01	20	11	grid	both	1001 473 1058 641	table-part	12	4	1	bsr	column 2025 of the third table of the right page (note 7)
+26.0720.01	20	12	grid	both	371 627 428 718	table-part	6	4	1	bsr	column 2025 of the fourth table of the left page (note 4)
+26.0720.01	20	13	grid	both	1001 658 1058 738	table-part	5	4	1	bsr	column 2025 of the fourth table of the right page (note 8)
+26.0720.01	20	14	stack	lines	96 660 367 718	table-part	6	4	1	bsr	column Details zu of the fourth table of the left page, item rows and total row
+26.0720.01	20	page	-	-	-	0	-	-	-	-	no unmarked table; every one of the eight tables is touched by marks
+26.0720.01	26	1	grid	both	0 0 1190 842	furniture	-	-	-	-	tint that fills the whole spread (page background)
+26.0720.01	26	2	grid	both	1002 136 1058 528	table-part	22	4	1	bsr	third column (white cells, with its header cell) of the table on the right page (note 24); same table as marks 5 and 6; rows: header, title, two blocks each with a sub-title, 3 items, a bold total, 4 items, a bold total
+26.0720.01	26	3	grid	both	171 168 228 280	table-part	4	8	1	bsr	first value column (white cells, with its header cell) of the upper table of the left page (note 22: header, title row, one item row, total row; Note, Details zu and six value columns); header cells wrap to several lines
+26.0720.01	26	4	grid	both	415 168 472 280	table-part	4	8	1	bsr	fifth value column (white cells, with its header cell) of the upper left table; same table as mark 3
+26.0720.01	26	5	stack	lines	1062 168 1119 528	table-part	22	4	1	bsr	fourth column of the right table, body rows; same table as mark 2
+26.0720.01	26	6	stack	lines	726 190 997 528	table-part	22	4	1	bsr	column Details zu of the right table, from below the title row to the last row; same table as mark 2
+26.0720.01	26	7	stack	lines	232 215 289 280	table-part	4	8	1	bsr	second value column of the upper left table, body rows; same table as mark 3
+26.0720.01	26	8	stack	lines	293 215 350 280	table-part	4	8	1	bsr	third value column of the upper left table, body rows; same table as mark 3
+26.0720.01	26	9	stack	lines	354 215 411 280	table-part	4	8	1	bsr	fourth value column of the upper left table, body rows; same table as mark 3
+26.0720.01	26	10	stack	lines	476 215 533 515	table-part	4	8	1	bsr	unsure: one frame over the last value column of the upper left table, the paragraphs below it and the column 2024 of the lower left table (note 23, 5 rows x 4 columns); counts are of the upper table
+26.0720.01	26	11	stack	lines	30 237 53 468	table-part	4	8	1	bsr	unsure: narrow frame over the column Note of the upper left table, running down beside the paragraphs to the title row of the lower table; counts are of the upper table
+26.0720.01	26	12	stack	lines	54 237 167 280	table-part	4	8	1	bsr	column Details zu of the upper left table, item row and total row; same table as mark 3
+26.0720.01	26	13	grid	both	415 435 472 515	table-part	5	4	1	bsr	column 2025 (white cells, with its header cell) of the lower left table (note 23: header, title, two items, total)
+26.0720.01	26	14	stack	lines	54 468 411 515	table-part	5	4	1	bsr	label column of the lower left table, two item rows and total row; same table as mark 13
+26.0720.01	26	page	-	-	-	0	-	-	-	-	no unmarked table; three tables on the spread, all touched by marks
+26.0720.01	27	1	grid	both	0 0 1190 842	furniture	-	-	-	-	tint that fills the whole spread (page background); right page empty
+26.0720.01	27	2	grid	both	370 156 427 243	table-part	6	4	1	bsr	first date column (white cells, with its header cell) of the table of note 25; rows: header, title, three items, total; same table as marks 3 and 4
+26.0720.01	27	3	stack	lines	431 168 488 243	table-part	6	4	1	bsr	second date column, body rows; same table as mark 2
+26.0720.01	27	4	stack	lines	97 189 366 243	table-part	6	4	1	bsr	column Details zu, three item rows and total row; same table as mark 2
+26.0720.01	27	5	stack	lines	71 308 488 491	other	-	-	-	-	unsure: two notes that hold text only (header line Note / Details zu with a heavy rule, a numbered bold title with a dotted rule, paragraphs); set like the tables of the report but without value columns, a reader sees headed paragraphs; the frame ends at the header line of a third such note
+26.0720.01	27	page	-	-	-	0	-	-	-	-	no unmarked table; a third text note below mark 5 is the same kind of headed paragraphs
+26.0720.01	28	1	grid	both	0 0 1190 842	furniture	-	-	-	-	tint that fills the whole spread (page background)
+26.0720.01	28	2	box	tints	28 66 533 779	box	-	-	-	-	white sheet set on the tinted page: a whole page of an audit report (logo, headings, paragraphs, footer)
+26.0720.01	28	3	box	tints	658 66 1162 779	box	-	-	-	-	white sheet set on the tinted page: second page of the audit report (logo, paragraphs, two signatures)
+26.0720.01	28	page	-	-	-	0	-	-	-	-	no table
+26.0939.01	4	1	stack	both	62 71 537 546	chart	-	-	-	-	frame around two stacked bar charts one below the other, each with title and legend
+26.0939.01	4	2	grid	both	103 105 526 235	chart	-	-	-	-	plot area of the upper chart (grid lines, stacked bars)
+26.0939.01	4	3	grid	both	97 354 526 482	chart	-	-	-	-	plot area of the lower chart
+26.0939.01	4	page	-	-	-	0	-	-	-	-	no table
+26.0939.01	5	1	stack	lines	62 71 537 546	chart	-	-	-	-	frame around two stacked bar charts one below the other, each with title and legend
+26.0939.01	5	2	grid	both	103 105 526 251	chart	-	-	-	-	plot area of the upper chart
+26.0939.01	5	3	grid	both	97 354 526 499	chart	-	-	-	-	plot area of the lower chart
+26.0939.01	5	page	-	-	-	0	-	-	-	-	no table
+26.0939.01	6	1	box	lines	62 564 537 733	chart	-	-	-	-	frame of a stacked bar chart with title and legend
+26.0939.01	6	2	grid	both	97 601 526 687	chart	-	-	-	-	plot area of the chart
+26.0939.01	6	page	-	-	-	0	-	-	-	-	no table
+26.0939.01	7	1	box	lines	62 212 537 410	chart	-	-	-	-	frame of a grouped bar chart with title and legend
+26.0939.01	7	2	grid	both	97 249 526 364	chart	-	-	-	-	plot area of the chart
+26.0939.01	7	page	-	-	-	0	-	-	-	-	no table
+26.0939.01	10	1	box	lines	62 415 537 641	chart	-	-	-	-	frame of a grouped bar chart with title and legend
+26.0939.01	10	2	grid	both	97 476 526 585	chart	-	-	-	-	plot area of the chart
+26.0939.01	10	page	-	-	-	0	-	-	-	-	no table; a bullet list on top
+26.0939.01	17	1	open-lines	lines	135 41 346 174	picture	-	-	-	-	part of a schematic network map (vector drawing of tram lines and stops): here the dotted border line around a country label; unsure whether picture (map) or diagram (schema) fits better, I took map for all marks of the plan
+26.0939.01	17	2	open-lines	tints	373 170 398 318	picture	-	-	-	-	part of the network map (a line with stops); the tag is hidden under tag 3
+26.0939.01	17	3	box	tints	375 174 395 213	picture	-	-	-	-	part of the network map (a small loop of a line with stops)
+26.0939.01	17	4	box	tints	85 244 89 288	picture	-	-	-	-	part of the network map (end of a line)
+26.0939.01	17	5	box	tints	366 406 370 452	picture	-	-	-	-	part of the network map (stop tags on a line)
+26.0939.01	17	6	open-lines	lines	78 436 151 621	picture	-	-	-	-	part of the network map (dotted border and a line with stops)
+26.0939.01	17	7	box	tints	481 461 616 464	picture	-	-	-	-	part of the network map (a horizontal line with stops)
+26.0939.01	17	8	open-lines	lines	176 600 472 770	picture	-	-	-	-	part of the network map (dotted border, lines and stops in the south)
+26.0939.01	17	9	box	lines	22 794 816 986	box	-	-	-	-	framed legend of the map: title, six colour keys with their meaning, a date line; not a table
+26.0939.01	17	page	-	-	-	0	-	-	-	-	no table; the page is one network map with its legend
+26.0939.01	18	1	grid	both	312 11 935 166	picture	-	-	-	-	part of a schematic network map of bus lines (vector drawing): dotted border lines and country labels; picture (map) taken for all marks, as on the page before
+26.0939.01	18	2	box	tints	954 70 994 74	picture	-	-	-	-	part of the network map (a line with stops)
+26.0939.01	18	3	open-lines	tints	941 96 1002 129	picture	-	-	-	-	part of the network map (lines with stops)
+26.0939.01	18	4	open-lines	tints	888 99 941 129	picture	-	-	-	-	part of the network map (lines with stops)
+26.0939.01	18	5	open-lines	tints	779 239 922 367	picture	-	-	-	-	part of the network map (several lines and stops)
+26.0939.01	18	6	box	tints	826 280 863 286	picture	-	-	-	-	part of the network map (a short line between two stops)
+26.0939.01	18	7	box	tints	999 285 1004 389	picture	-	-	-	-	part of the network map (a vertical line with stops)
+26.0939.01	18	8	box	tints	388 292 488 297	picture	-	-	-	-	part of the network map (a horizontal line with stops)
+26.0939.01	18	9	box	tints	510 344 515 389	picture	-	-	-	-	part of the network map (a short vertical line with stops)
+26.0939.01	18	10	box	tints	688 384 739 389	picture	-	-	-	-	part of the network map (a horizontal line with stops)
+26.0939.01	18	11	open-lines	tints	789 489 835 566	picture	-	-	-	-	part of the network map (a loop with stops)
+26.0939.01	18	12	open-lines	tints	746 566 789 610	picture	-	-	-	-	part of the network map (a small loop with a stop)
+26.0939.01	18	13	open-lines	tints	792 568 832 607	picture	-	-	-	-	part of the network map (a small loop)
+26.0939.01	18	14	grid	both	506 692 644 804	picture	-	-	-	-	part of the network map (dotted border and a line with stops)
+26.0939.01	18	page	-	-	-	0	-	-	-	-	no table; the framed legend at the bottom right (title, two columns of symbols with their meaning) is unmarked and is a legend, not a table
+26.0939.01	25	1	grid	lines	51 57 784 541	table	32	11	0	-	full grid; continuation page of a long list, no header row on this page; some cells wrap to two lines, many cells empty
+26.0939.01	25	page	-	-	-	0	-	-	-	-	no unmarked table
+26.1078.02	1	1	box	lines	430 153 538 180	box	-	-	-	-	document number in a double frame on a title page
+26.1078.02	1	page	-	-	-	0	-	-	-	-	no table
+26.1253.01	8	1	grid	both	63 292 538 523	table	2	2	1	t	synopsis of two text columns (old law, new law); header row tinted grey, not bold; the left body cell is empty, the right holds several paragraphs
+26.1253.01	8	page	-	-	-	0	-	-	-	-	no unmarked table
+26.1253.01	28	1	grid	both	57 78 799 536	table	6	3	1	bt	synopsis of text cells in a full grid, landscape page; third column empty throughout (also its header cell); one row is a green tinted band with a section number; cells hold several paragraphs, struck-through and underlined text
+26.1253.01	28	2	stack	lines	310 183 547 298	table-part	6	3	1	bt	unsure: frame around lines of struck-through text inside one cell of the table of mark 1 (the strike lines), no structure of its own
+26.1253.01	28	page	-	-	-	0	-	-	-	-	no unmarked table
+26.1253.01	29	1	grid	both	57 78 799 242	table	5	3	1	bt	synopsis in a full grid; third column empty; two rows are green tinted bands with a section number
+26.1253.01	29	page	-	-	-	0	-	-	-	-	no unmarked table
+26.1253.01	34	1	grid	both	57 78 799 125	table	2	3	1	bt	end of a synopsis: header row and one row with a single word in the middle cell; full grid
+26.1253.01	34	page	-	-	-	0	-	-	-	-	no unmarked table
+26.1326.01	15	1	grid	both	62 268 538 588	table-graphic	13	4	1	bc	full grid; last column holds a traffic light of three colour fields with one field highlighted (one cell holds text instead); two header cells are set upright (rotated); title cells wrap to several lines; body rows lightly tinted
+26.1326.01	15	2	stack	lines	489 327 508 552	table-part	13	4	1	bc	frame around the middle field of the traffic lights in the last column over the first ten body rows; same table as mark 1
+26.1326.01	15	3	grid	lines	62 639 538 742	table	2	2	1	b	two text columns with bold titles and bullet lists; no rule between the title and the text of a column (one drawn cell each); the table is cut at the end of the page and goes on
+26.1326.01	15	page	-	-	-	0	-	-	-	-	no unmarked table
+26.1326.01	24	1	grid	lines	62 335 538 414	table-graphic	2	4	1	bc	full grid; header row and one body row; last cell holds a traffic light of three colour fields; two header cells set upright
+26.1326.01	24	page	-	-	-	0	-	-	-	-	no unmarked table
+26.1326.01	28	1	stack	tints	70 128 103 535	table-part	11	8	1	b	column 1 (ID) of one table shown by tinted cells: rows alternate light and darker grey, white gaps between the columns, no rules; the header row has the darker grey of every second row; every mark of the page is one column of it
+26.1326.01	28	2	stack	tints	105 128 167 535	table-part	11	8	1	b	column 2 of the same table as mark 1
+26.1326.01	28	3	stack	tints	169 128 386 535	table-part	11	8	1	b	column 3 of the same table as mark 1 (text cells of several lines)
+26.1326.01	28	4	stack	tints	389 128 584 535	table-part	11	8	1	b	column 4 of the same table as mark 1 (text cells of several lines)
+26.1326.01	28	5	stack	tints	586 128 626 535	table-part	11	8	1	b	column 5 of the same table as mark 1; header cell wraps to four lines
+26.1326.01	28	6	stack	tints	628 128 668 535	table-part	11	8	1	b	column 6 of the same table as mark 1
+26.1326.01	28	7	stack	tints	670 128 710 535	table-part	11	8	1	b	column 7 of the same table as mark 1
+26.1326.01	28	8	stack	tints	712 128 754 535	table-part	11	8	1	b	column 8 of the same table as mark 1
+26.1326.01	28	page	-	-	-	0	-	-	-	-	no unmarked table
+26.1326.01	29	1	stack	tints	70 62 103 403	table-part	10	8	0	-	column 1 of the table continued from the page before, no header row on this page; rows shown by alternating grey tints, white gaps between columns, no rules; every mark of the page is one column of it
+26.1326.01	29	2	stack	tints	105 62 167 403	table-part	10	8	0	-	column 2 of the same table as mark 1
+26.1326.01	29	3	stack	tints	169 62 386 403	table-part	10	8	0	-	column 3 of the same table as mark 1
+26.1326.01	29	4	stack	tints	389 62 584 403	table-part	10	8	0	-	column 4 of the same table as mark 1
+26.1326.01	29	5	stack	tints	586 62 626 403	table-part	10	8	0	-	column 5 of the same table as mark 1
+26.1326.01	29	6	stack	tints	628 62 668 403	table-part	10	8	0	-	column 6 of the same table as mark 1
+26.1326.01	29	7	stack	tints	670 62 710 403	table-part	10	8	0	-	column 7 of the same table as mark 1
+26.1326.01	29	8	stack	tints	712 62 754 403	table-part	10	8	0	-	column 8 of the same table as mark 1
+26.1326.01	29	page	-	-	-	0	-	-	-	-	no unmarked table
+26.1336.01	7	1	grid	both	65 618 453 757	table	9	11	1	t	full grid; header row dark blue with white type, its first cell yellow and wrapped to two lines; one empty row below the header, one row with a label only, last row (total) tinted grey
+26.1336.01	7	page	-	-	-	0	-	-	-	-	no unmarked table; a bullet list on top
+26.1336.01	8	1	grid	both	65 166 260 256	table	6	2	1	t	full grid; header row dark blue with white type, first cell wraps to two lines; one empty row below the header; last row is a total
+26.1336.01	8	2	grid	both	63 342 544 465	table	6	3	1	t	full grid; header row tinted light grey, its first cell empty; first column holds the row labels
+26.1336.01	8	page	-	-	-	0	-	-	-	-	no unmarked table
+26.1365.01	6	1	grid	lines	62 72 544 176	table	5	4	1	n	full grid; header cells are higher and wrap to two lines but are set like the body; third column in grey type; last row is a total
+26.1365.01	6	page	-	-	-	0	-	-	-	-	no unmarked table; two signatures below
+26.1574.01	10	1	grid	both	63 274 540 482	table	22	8	1	bt	small type; header row blue with white bold type, cells wrap to two lines; rules between rows, group rows and totals bold, some rows italic; two value columns tinted light blue; an empty gap row between the two blocks (not counted); rows counted at 100 dpi, unsure by one
+26.1574.01	10	page	-	-	-	0	-	-	-	-	no unmarked table
+26.1574.01	26	1	grid	both	63 72 540 359	table	9	7	2	bt	table set as separate framed cells with gaps between them, inside one frame; first row is a title that spans all columns, second row names the columns (light grey cells); spans columns (one value over five columns, total bands over six, empty merged cells); three rows are tinted bands with a bold total at the right; unsure: header rows counted as 2 (title and column names)
+26.1574.01	26	2	grid	both	156 105 216 166	table-part	9	7	2	bt	second column: its header cell and the cell of the first value row; same table as mark 1
+26.1574.01	26	3	grid	both	219 105 279 166	table-part	9	7	2	bt	third column: header cell and first value row; same table as mark 1
+26.1574.01	26	4	grid	both	282 105 342 166	table-part	9	7	2	bt	fourth column: header cell and first value row; same table as mark 1
+26.1574.01	26	5	grid	both	345 105 405 166	table-part	9	7	2	bt	fifth column: header cell and first value row; same table as mark 1
+26.1574.01	26	6	grid	both	408 105 476 166	table-part	9	7	2	bt	sixth column: header cell and first value row; same table as mark 1
+26.1574.01	26	7	box	lines	408 232 476 262	table-part	9	7	2	bt	one single value cell in the sixth column; same table as mark 1
+26.1574.01	26	8	stack	lines	156 232 216 325	table-part	9	7	2	bt	second column over three lower rows (two value cells and the band between); same table as mark 1
+26.1574.01	26	9	stack	lines	219 232 279 325	table-part	9	7	2	bt	third column over three lower rows; same table as mark 1
+26.1574.01	26	page	-	-	-	0	-	-	-	-	no unmarked table
+26.1574.01	30	1	box	both	63 102 523 143	box	-	-	-	-	unsure: top of one framed text that fills the page: a grey tinted title band and the first sub-heading line (bold title at the left, italic paragraph reference at the right); the frame holds five sections, each a sub-heading line between rules and a bullet list; I read it as a framed text with headings, it could also be called a table of one column (11 rows) or of two columns in the heading lines
+26.1574.01	30	2	open-lines	lines	63 146 523 332	box	-	-	-	-	bullet list of the first section and the sub-heading line of the next; part of the same framed text as mark 1
+26.1574.01	30	3	open-lines	lines	63 335 523 410	box	-	-	-	-	bullet list of the second section and the next sub-heading line; part of the same framed text as mark 1
+26.1574.01	30	4	open-lines	lines	63 413 523 525	box	-	-	-	-	bullet text of the third section and the next sub-heading line; part of the same framed text as mark 1
+26.1574.01	30	5	open-lines	lines	63 528 523 587	box	-	-	-	-	bullet text of the fourth section and the next sub-heading line; part of the same framed text as mark 1
+26.1574.01	30	6	open-lines	lines	62 590 523 749	box	-	-	-	-	bullet list of the fifth section; part of the same framed text as mark 1
+26.1574.01	30	page	-	-	-	0	-	-	-	-	no unmarked table
+26.1574.01	31	1	box	both	63 71 523 94	box	-	-	-	-	grey tinted title band on top of a framed text (continued from the page before); same framed text as mark 2
+26.1574.01	31	2	open-lines	lines	62 97 523 253	box	-	-	-	-	framed bullet list below the title band; unsure as on the page before: could be called a one-column table of two rows
+26.1574.01	31	page	-	-	-	0	-	-	-	-	no unmarked table
+26.5013.02	5	1	stack	lines	62 557 538 610	table-part	6	4	1	n	table of numbers with thin rules between the rows only, columns without rules; header row (three names, first cell empty) lies above the frame and the last row below it, the frame holds the first four body rows
+26.5013.02	5	page	-	-	-	0	-	-	-	-	no unmarked table
+26.5114.01	1	1	box	lines	448 88 517 105	box	-	-	-	-	document number in a double frame beside the title
+26.5114.01	1	page	-	-	-	0	-	-	-	-	no table; numbered and lettered list
+26.5145.02	7	1	grid	both	62 286 487 337	table	3	6	1	t	full grid with double outer frame; header row tinted grey, not bold; first column labels, five year columns
+26.5145.02	7	2	grid	both	62 404 487 445	table	3	6	1	t	full grid; header row tinted grey, not bold
+26.5145.02	7	3	grid	both	62 501 487 549	table	3	6	1	t	full grid; header row tinted grey, not bold; label of the last row wraps to two lines
+26.5145.02	7	page	-	-	-	0	-	-	-	-	no unmarked table
+26.5190.01	8	1	stack	lines	62 83 142 309	other	-	-	-	-	underlines of five short headings one below the other, with running text between them; the frame cuts through the paragraphs; no table
+26.5190.01	8	2	stack	lines	57 414 445 768	boxes	-	-	-	-	five framed recommendations one below the other, each with an underlined heading and a paragraph (first and last in a single frame, the three in the middle in a double frame)
+26.5190.01	8	3	stack	lines	52 469 449 701	boxes	-	-	-	-	the three double-framed recommendations in the middle of mark 2
+26.5190.01	8	page	-	-	-	0	-	-	-	-	no table
+26.5190.01	18	1	grid	lines	63 560 438 698	table	9	3	1	n	full grid; header cells (first one empty) wrap to two lines and are set like the body; first column holds years
+26.5190.01	18	page	-	-	-	0	-	-	-	-	no unmarked table; notes in the margin
+26.5190.01	22	1	stack	lines	62 71 440 574	chart	-	-	-	-	one frame over two framed bar charts (each with title and legend) and the paragraph of running text between them; the frame is larger than a single chart
+26.5190.01	22	2	grid	both	84 115 423 259	chart	-	-	-	-	plot area of the upper chart
+26.5190.01	22	3	grid	both	98 418 427 533	chart	-	-	-	-	plot area of the lower chart
+26.5190.01	22	page	-	-	-	0	-	-	-	-	no table
+26.5190.01	23	1	box	lines	62 476 440 706	chart	-	-	-	-	framed bar chart with title and legend
+26.5190.01	23	2	grid	both	119 526 404 667	chart	-	-	-	-	plot area of the chart
+26.5190.01	23	page	-	-	-	0	-	-	-	-	no table
+26.5190.01	24	1	stack	lines	62 71 438 653	chart	-	-	-	-	one frame over two framed charts and the running text between them (paragraph, an underlined heading, a sentence); larger than a single chart
+26.5190.01	24	2	grid	both	110 126 410 262	chart	-	-	-	-	plot area of the upper chart
+26.5190.01	24	3	grid	both	125 492 388 629	chart	-	-	-	-	plot area of the lower chart (bars and a line)
+26.5190.01	24	page	-	-	-	0	-	-	-	-	no table
+26.5190.01	25	1	box	lines	62 340 440 599	chart	-	-	-	-	framed bar chart with title and legend
+26.5190.01	25	2	grid	both	96 376 429 553	chart	-	-	-	-	plot area of the chart
+26.5190.01	25	page	-	-	-	0	-	-	-	-	no table
+26.5190.01	26	1	stack	lines	62 71 438 673	chart	-	-	-	-	one frame over two framed charts (stacked bars above, a line chart below) and two paragraphs of running text between them
+26.5190.01	26	2	grid	both	88 114 426 274	chart	-	-	-	-	plot area of the upper chart
+26.5190.01	26	page	-	-	-	0	-	-	-	-	no table
+26.5190.01	30	1	stack	lines	62 71 438 565	chart	-	-	-	-	one frame over two framed bar charts and the caption between them
+26.5190.01	30	2	grid	both	82 119 424 232	chart	-	-	-	-	plot area of the upper chart
+26.5190.01	30	3	grid	both	94 353 425 514	chart	-	-	-	-	plot area of the lower chart
+26.5190.01	30	page	-	-	-	0	-	-	-	-	no table
+26.5190.01	39	1	stack	lines	52 275 449 438	boxes	-	-	-	-	two double-framed recommendations one below the other, each with an underlined heading and a paragraph
+26.5190.01	39	page	-	-	-	0	-	-	-	-	no table
+26.5190.02	7	1	stack	lines	62 83 133 632	other	-	-	-	-	underlines of four short headings one below the other at the left margin, with paragraphs of running text between them; the frame cuts through the paragraphs; no table
+26.5190.02	7	page	-	-	-	0	-	-	-	-	no table
+26.5190.02	8	1	stack	lines	62 210 133 360	other	-	-	-	-	underlines of three short headings one below the other, with paragraphs between them; the frame cuts through the paragraphs; no table
+26.5190.02	8	page	-	-	-	0	-	-	-	-	no table
+26.5197.02	1	1	box	lines	430 142 538 155	box	-	-	-	-	document number in a double frame on a title page
+26.5197.02	1	page	-	-	-	0	-	-	-	-	no table
+26.5197.02	3	1	grid	both	62 243 466 346	table	7	4	1	t	full grid; header row with three years tinted grey, its first cell empty and without frame; the label column is tinted grey as well
+26.5197.02	3	2	grid	both	62 384 466 531	table	10	4	1	t	full grid; header row tinted grey (group name and three years); a second tinted row with a group name and empty cells in the middle of the table; some labels indented
+26.5197.02	3	page	-	-	-	0	-	-	-	-	no unmarked table
+26.5218.01	1	1	box	lines	446 88 524 106	box	-	-	-	-	document number in a double frame beside the title
+26.5218.01	1	page	-	-	-	0	-	-	-	-	no table; numbered and lettered list
+26.5225.02	1	1	box	lines	430 142 538 155	box	-	-	-	-	document number in a double frame on a title page
+26.5225.02	1	page	-	-	-	0	-	-	-	-	no table
+26.5225.02	3	1	grid	lines	63 229 522 318	table	4	2	1	n	full grid with double outer frame; header row set like the body; first body row is higher than its text
+26.5225.02	3	2	grid	lines	63 506 537 723	table	7	3	1	n	full grid with double outer frame; text cells of several lines; header row set like the body; the table is cut at the end of the page (last row unfinished) and goes on
+26.5225.02	3	page	-	-	-	0	-	-	-	-	no unmarked table
+26.5225.02	6	1	open-lines	lines	63 71 532 135	table	1	3	0	-	last row of a table that comes from the pages before: one row of three text cells in a full grid, no header row on this page
+26.5225.02	6	page	-	-	-	0	-	-	-	-	no unmarked table; two signatures
+26.5251.01	1	1	box	lines	446 88 524 105	box	-	-	-	-	document number in a double frame beside the title
+26.5251.01	1	page	-	-	-	0	-	-	-	-	no table; numbered list with dashes
+26.5271.02	2	1	grid	lines	62 501 538 596	table	7	3	1	c	full grid with double outer frame; header cells centred and letter-spaced, not bold
+26.5271.02	2	page	-	-	-	0	-	-	-	-	no unmarked table
+26.5274.02	1	1	box	lines	431 142 538 155	box	-	-	-	-	document number in a double frame on a title page
+26.5274.02	1	page	-	-	-	0	-	-	-	-	no table; two signatures
+26.5279.01	1	1	box	lines	448 88 517 105	box	-	-	-	-	document number in a double frame beside the title
+26.5279.01	1	page	-	-	-	0	-	-	-	-	no table
+26.5305.02	1	1	box	lines	430 142 538 155	box	-	-	-	-	document number in a double frame on a title page
+26.5305.02	1	2	grid	lines	91 487 537 551	table	4	5	1	n	full grid; header row with five column titles that wrap to three lines, below it three empty rows (a blank table inside a quoted question); unsure: could be called a form
+26.5305.02	1	page	-	-	-	0	-	-	-	-	no unmarked table
+26.5340.02	3	1	grid	both	62 236 538 363	table	6	4	1	bt	thin light rules between rows and columns; header row bold on a light grey tint; a heavier rule above the last row (total); numbers centred
+26.5340.02	3	page	-	-	-	0	-	-	-	-	no unmarked table
+26.5363.02	1	1	box	lines	430 142 538 155	box	-	-	-	-	document number in a double frame on a title page
+26.5363.02	1	page	-	-	-	0	-	-	-	-	no table; numbered list
+26.5364.02	4	1	grid	lines	62 564 485 638	table	4	3	1	n	full grid with double outer frame; header row higher than the body rows and letter-spaced, else set like the body
+26.5364.02	4	page	-	-	-	0	-	-	-	-	no unmarked table
+26.5365.02	1	1	box	lines	430 142 538 155	box	-	-	-	-	document number in a double frame on a title page
+26.5365.02	1	page	-	-	-	0	-	-	-	-	no table
+26.5367.02	1	1	box	lines	430 142 538 155	box	-	-	-	-	document number in a double frame on a title page
+26.5367.02	1	page	-	-	-	0	-	-	-	-	no table
+26.5377.01	1	1	box	lines	448 71 517 88	box	-	-	-	-	document number in a double frame beside the title
+26.5377.01	1	page	-	-	-	0	-	-	-	-	no table; numbered list
+26.5393.01	1	1	box	lines	447 88 525 106	box	-	-	-	-	document number in a double frame beside the title
+26.5393.01	1	page	-	-	-	0	-	-	-	-	no table; numbered list
+26.5435.01	1	1	box	lines	446 88 524 106	box	-	-	-	-	document number in a double frame beside the title
+26.5435.01	1	page	-	-	-	0	-	-	-	-	no table; numbered list

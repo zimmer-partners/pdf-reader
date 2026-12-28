@@ -1,0 +1,302 @@
+id	page	mark	drawn	evidence	box_pt	verdict	rows	columns	header_rows	header_signs	notes
+bl-afp-2027-2030	13	1	stack	lines	113 270 483 628	other	-	-	-	-	table of contents of a chapter: two groups with a red heading each, entries with leader lines and page numbers, parted by double rules; not a table
+bl-afp-2027-2030	13	page	-	-	-	0	-	-	-	-	no table
+bl-afp-2027-2030	24	1	stack	lines	57 135 283 620	chart	-	-	-	-	frame runs from the first to the third bar chart and takes parts of all three with their titles; much larger than one chart
+bl-afp-2027-2030	24	2	grid	both	57 166 283 277	chart	-	-	-	-	first bar chart (grid lines and bars), top grid lines outside the frame
+bl-afp-2027-2030	24	3	grid	both	57 368 283 509	chart	-	-	-	-	second bar chart
+bl-afp-2027-2030	24	4	grid	both	57 625 283 742	chart	-	-	-	-	third bar chart, top grid lines outside the frame
+bl-afp-2027-2030	24	page	-	-	-	0	-	-	-	-	no table
+bl-afp-2027-2030	30	1	grid	both	57 134 283 277	chart	-	-	-	-	first bar chart
+bl-afp-2027-2030	30	2	stack	lines	57 368 283 600	chart	-	-	-	-	frame runs from the top of the second chart to the top of the third and takes the title in between
+bl-afp-2027-2030	30	3	grid	both	57 391 283 509	chart	-	-	-	-	second bar chart, top grid lines outside
+bl-afp-2027-2030	30	4	grid	both	57 606 283 742	chart	-	-	-	-	third bar chart, top grid line outside
+bl-afp-2027-2030	30	page	-	-	-	0	-	-	-	-	no table
+bl-afp-2027-2030	36	1	stack	both	57 135 283 600	chart	-	-	-	-	frame runs from the first chart to the top of the third and takes two chart titles and a legend; its tag is hidden under tag 2
+bl-afp-2027-2030	36	2	grid	both	57 139 283 277	chart	-	-	-	-	first bar chart with error marks
+bl-afp-2027-2030	36	3	grid	both	57 388 283 509	chart	-	-	-	-	second bar chart, top grid line outside
+bl-afp-2027-2030	36	4	grid	both	57 615 283 742	chart	-	-	-	-	third (stacked) bar chart, top grid line outside
+bl-afp-2027-2030	36	page	-	-	-	0	-	-	-	-	no table
+bl-afp-2027-2030	55	1	stack	lines	57 85 150 587	furniture	-	-	-	-	rules above and dotted rules below the bold side notes in the margin beside the running text; frame takes two of the three side notes and the empty margin between them
+bl-afp-2027-2030	55	page	-	-	-	0	-	-	-	-	no table
+bl-afp-2027-2030	69	1	stack	tints	127 613 467 720	diagram	-	-	-	-	figure in the shape of a house: four tinted bars with one bold text each under a grey roof with a text; the frame takes only the four bars; could also pass as boxes, not a table
+bl-afp-2027-2030	69	page	-	-	-	0	-	-	-	-	no table
+bl-afp-2027-2030	87	1	grid	both	57 55 538 90	table	2	7	1	b	full grid of thin rules, heavier rule on top; header texts in two lines, right aligned like the numbers; one column (the budget year) tinted in header and body; one body row
+bl-afp-2027-2030	87	2	grid	both	57 225 538 260	table	2	7	1	b	full grid of thin rules, heavier rule on top; header texts in two lines, right aligned like the numbers; one column (the budget year) tinted in header and body; one body row
+bl-afp-2027-2030	87	3	grid	both	57 358 538 393	table	2	7	1	b	full grid of thin rules, heavier rule on top; header texts in two lines, right aligned like the numbers; one column (the budget year) tinted in header and body; one body row
+bl-afp-2027-2030	87	4	grid	both	57 552 538 587	table	2	7	1	b	full grid of thin rules, heavier rule on top; header texts in two lines, right aligned like the numbers; one column (the budget year) tinted in header and body; one body row
+bl-afp-2027-2030	87	5	grid	both	57 676 538 696	boxes	-	-	-	-	unsure: one framed strip of three cells side by side, each a class with its threshold (a scale for the figure above), first cell tinted; as a table it would be 1 row x 3 columns without header
+bl-afp-2027-2030	87	page	-	-	-	0	-	-	-	-	all tables marked
+bl-afp-2027-2030	89	1	grid	both	57 55 538 90	table	2	7	1	b	full grid of thin rules, heavier rule on top; header texts in two lines, right aligned like the numbers; one column (the budget year) tinted in header and body; one body row
+bl-afp-2027-2030	89	2	grid	both	57 179 538 199	boxes	-	-	-	-	unsure: one framed strip of four cells side by side, each a class with its range (a scale), last cell tinted; as a table 1 row x 4 columns without header
+bl-afp-2027-2030	89	page	-	-	-	0	-	-	-	-	no further table; a radar chart without mark
+bl-afp-2027-2030	106	1	open-lines	lines	57 160 222 197	chart	-	-	-	-	leader lines from the labels (value, share, name) to the slices of a pie chart; frame takes the upper two labels and part of the pie
+bl-afp-2027-2030	106	2	open-lines	lines	312 160 476 197	chart	-	-	-	-	same for the second pie chart
+bl-afp-2027-2030	106	3	grid	both	57 462 538 702	table	17	8	1	b	full grid of thin rules; first column holds a bold group label only in the first row of its group, heavier rule between groups (label stands for several rows, spans rows in effect); header texts in two lines; one column tinted; first body row wraps to two lines; some cells empty or a dash
+bl-afp-2027-2030	106	page	-	-	-	0	-	-	-	-	the label lists of the pie charts (value, share, name) belong to the charts
+bl-afp-2027-2030	112	1	stack	both	57 440 538 787	table	7	2	1	bt	frame holds three separate tables one below the other, each with its own dark header band (white bold text): 7 x 2, 7 x 2 and 4 x 2; counts given are those of the first; body rows tinted in turn (zebra), rows without rules, columns without rules except a white gap in the header; a rule closes each table; third table has a symbol in front of the text of its second column
+bl-afp-2027-2030	112	page	-	-	-	0	-	-	-	-	all three tables lie inside mark 1
+bl-afp-2027-2030	125	1	grid	both	184 599 467 718	chart	-	-	-	-	horizontal bar chart with vertical grid lines; labels at the left and the scale below are outside the frame
+bl-afp-2027-2030	125	page	-	-	-	0	-	-	-	-	no table
+bl-afp-2027-2030	158	1	grid	both	57 247 538 270	table	2	9	1	b	full grid of thin rules; first column holds a short code and a name without a rule between them (counted as one column); last narrow column holds footnote numbers; one year column tinted dark grey, the three plan years light; header bold, numbers right aligned; one body row; footnote text below
+bl-afp-2027-2030	158	2	grid	both	57 354 538 460	table	7	10	1	b	rules between rows, vertical rules between the number columns; header in two lines for two columns; sum rows bold with heavier rules; one year column tinted dark grey, the plan years light; last narrow column holds footnote numbers; first column is account number and name together; some cells empty
+bl-afp-2027-2030	158	3	grid	both	57 512 538 592	table	5	11	1	b	like the table above but with a column of its own for the account number; sum rows bold; one sum row has no values at all
+bl-afp-2027-2030	158	4	grid	both	58 646 413 698	table	4	5	1	bt	first header cell empty; year columns tinted (first dark, the others light); last row bold, its last cell empty
+bl-afp-2027-2030	158	page	-	-	-	0	-	-	-	-	all four tables marked
+bl-afp-2027-2030	173	1	grid	tints	0 -10 101 0	furniture	-	-	-	-	unsure: frame at the very top left corner of the page, cut by the page edge; nothing of a table there, at most page decoration above the three-bar icon
+bl-afp-2027-2030	173	2	grid	lines	58 56 538 182	table-graphic	7	26	2	bs	project plan: one column per quarter of five years with bars drawn in the grid, then three columns of check symbols with rotated titles and a footnote column; header of two rows, the years span four quarter columns each (spans columns), the other header cells span both rows (spans rows); a legend of the bars and symbols follows below the frame; the section title above touches the frame; body rows are tall, two labels wrap
+bl-afp-2027-2030	173	3	grid	lines	57 582 538 696	table-graphic	6	26	2	bs	plan of laws: name, type, one column per quarter of five years with bars, then a text column with a rotated title, quarter, year and a footnote column; header of two rows (years span four quarter columns, spans columns; other header cells span rows); names wrap to two lines
+bl-afp-2027-2030	173	page	-	-	-	0	-	-	-	-	the legend under the project plan and the numbered notes are not tables
+bl-afp-2027-2030	197	1	grid	tints	0 -10 101 0	furniture	-	-	-	-	unsure: frame at the very top left corner of the page, cut by the page edge; nothing of a table there, at most page decoration above the three-bar icon
+bl-afp-2027-2030	197	2	grid	both	57 67 538 186	table	11	9	1	b	full grid of thin rules; first column holds a short code and a name without a rule between them (counted as one column); last narrow column holds footnote numbers; one year column tinted dark grey, the three plan years light; header bold, numbers right aligned
+bl-afp-2027-2030	197	3	grid	lines	58 318 538 404	table-graphic	5	26	2	bs	project plan: one column per quarter of five years with bars drawn in the grid, then three columns of check symbols with rotated titles and a footnote column; header of two rows, the years span four quarter columns each (spans columns), the other header cells span both rows (spans rows); a legend of the bars and symbols follows below the frame; the section title above touches the frame
+bl-afp-2027-2030	197	4	grid	both	57 579 538 750	table	12	10	1	b	rules between rows, vertical rules between the number columns; header in two lines for two columns; sum rows bold with heavier rules; one year column tinted dark grey, the plan years light; last narrow column holds footnote numbers; first column is account number and name together
+bl-afp-2027-2030	197	page	-	-	-	0	-	-	-	-	all tables marked; legend and numbered notes are not tables
+bl-afp-2027-2030	211	1	grid	tints	0 -10 101 0	furniture	-	-	-	-	unsure: frame at the very top left corner of the page, cut by the page edge; nothing of a table there, at most page decoration above the three-bar icon
+bl-afp-2027-2030	211	2	grid	both	57 67 538 165	table	9	9	1	b	full grid of thin rules; first column holds a short code and a name without a rule between them (counted as one column); last narrow column holds footnote numbers; one year column tinted dark grey, the three plan years light; header bold, numbers right aligned
+bl-afp-2027-2030	211	3	grid	lines	58 347 538 434	table-graphic	5	26	2	bs	project plan: one column per quarter of five years with bars drawn in the grid, then three columns of check symbols with rotated titles and a footnote column; header of two rows, the years span four quarter columns each (spans columns), the other header cells span both rows (spans rows); a legend of the bars and symbols follows below the frame; the section title above touches the frame
+bl-afp-2027-2030	211	4	grid	lines	57 636 538 751	table-graphic	4	26	2	bs	plan of laws as on the other pages of this document (name, type, 20 quarter columns with bars, text column with rotated title, quarter, year, footnote column); two body rows parted by a rule, each holding two lines with a bar, a text and a date of their own (as lines it would be 4 body rows, 6 rows in all); header of two rows, spans columns and spans rows
+bl-afp-2027-2030	211	page	-	-	-	0	-	-	-	-	all tables marked
+bl-afp-2027-2030	299	1	grid	both	57 260 538 284	table	2	9	1	b	full grid of thin rules; first column holds a short code and a name without a rule between them (counted as one column); last narrow column holds footnote numbers; one year column tinted dark grey, the three plan years light; header bold, numbers right aligned; one body row
+bl-afp-2027-2030	299	2	grid	both	57 337 538 469	table	9	10	1	b	rules between rows, vertical rules between the number columns; header in two lines for two columns; sum rows bold with heavier rules; one year column tinted dark grey, the plan years light; last narrow column holds footnote numbers; first column is account number and name together; several cells empty
+bl-afp-2027-2030	299	3	grid	both	57 554 538 634	table	5	11	1	b	like the table above but with a column of its own for the account number; sum rows bold; one sum row has no values at all
+bl-afp-2027-2030	299	4	grid	both	58 710 413 762	table	4	5	1	bt	first header cell empty; year columns tinted (first dark, the others light); last row bold, its last cell empty
+bl-afp-2027-2030	299	page	-	-	-	0	-	-	-	-	all four tables marked
+bl-afp-2027-2030	323	1	grid	tints	0 -10 135 0	furniture	-	-	-	-	unsure: frame at the very top left corner of the page, cut by the page edge; nothing of a table there, at most page decoration above the three-bar icon
+bl-afp-2027-2030	323	2	grid	both	57 146 538 191	table	4	9	1	b	full grid of thin rules; first column holds a short code and a name without a rule between them (counted as one column); last narrow column holds footnote numbers; one year column tinted dark grey, the three plan years light; header bold, numbers right aligned
+bl-afp-2027-2030	323	3	grid	lines	58 265 538 312	table-graphic	3	26	2	bs	project plan: one column per quarter of five years with bars drawn in the grid, then three columns of check symbols with rotated titles and a footnote column; header of two rows, the years span four quarter columns each (spans columns), the other header cells span both rows (spans rows); a legend of the bars and symbols follows below the frame; the section title above touches the frame; one body row only, its label wraps
+bl-afp-2027-2030	323	4	grid	both	57 416 538 587	table	12	10	1	b	rules between rows, vertical rules between the number columns; header in two lines for two columns; sum rows bold with heavier rules; one year column tinted dark grey, the plan years light; last narrow column holds footnote numbers; first column is account number and name together
+bl-afp-2027-2030	323	page	-	-	-	0	-	-	-	-	all tables marked
+bl-afp-2027-2030	342	1	grid	both	57 67 538 269	table	11	9	1	b	full grid of thin rules; first column holds a short code and a name without a rule between them (counted as one column); last narrow column holds footnote numbers; one year column tinted dark grey, the three plan years light; header bold, numbers right aligned; most names wrap to two lines; one footnote cell wraps
+bl-afp-2027-2030	342	2	grid	both	57 464 538 571	table	7	10	1	b	rules between rows, vertical rules between the number columns; header in two lines for two columns; sum rows bold with heavier rules; one year column tinted dark grey, the plan years light; last narrow column holds footnote numbers; first column is account number and name together
+bl-afp-2027-2030	342	3	grid	both	57 645 538 786	table	10	11	1	b	account number in a column of its own; a name stands only in the first of the one or two rows that belong to it (name stands for two rows, spans rows in effect); several cells empty; table runs to the foot of the page and seems to go on
+bl-afp-2027-2030	342	page	-	-	-	0	-	-	-	-	all three tables marked
+bl-afp-2027-2030	412	1	grid	both	54 42 796 549	table	31	13	1	b	landscape page, full grid; first column filled only in the first row (wrapped over four lines), second column empty; year columns empty and tinted (one dark, three light); one row holds two numbers each in two cells (two lines); fills the page and seems to go on
+bl-afp-2027-2030	412	page	-	-	-	0	-	-	-	-	the one table is marked
+bs-budget-2027	13	1	box	tints	0 0 595 841	furniture	-	-	-	-	tinted background of the whole page (tag at the top left corner); no table of its own
+bs-budget-2027	13	2	grid	both	57 150 541 547	table	26	5	2	s	white rules between rows on the tinted page, columns without rules; two header rows in small type (year, then kind), one column emphasised (bold header, lighter tint); four group title rows in white bold that span the columns (counted as rows), blank space between the groups not counted; sum rows bold; some cells empty
+bs-budget-2027	13	page	-	-	-	0	-	-	-	-	the one table is marked
+bs-budget-2027	14	1	stack	lines	181 254 190 412	chart	-	-	-	-	one bar of the bar chart with its negative part, tall narrow frame; all marks lie in one bar chart with dotted grid lines
+bs-budget-2027	14	2	stack	lines	280 254 289 412	chart	-	-	-	-	one stacked bar and the space below it down to the axis; tag half hidden; all marks lie in one bar chart with dotted grid lines
+bs-budget-2027	14	3	grid	both	276 261 289 353	chart	-	-	-	-	upper part of the same stacked bar; all marks lie in one bar chart with dotted grid lines
+bs-budget-2027	14	4	grid	tints	180 298 191 398	chart	-	-	-	-	the bar of mark 1 again, slightly smaller frame; all marks lie in one bar chart with dotted grid lines
+bs-budget-2027	14	5	grid	both	100 333 152 353	chart	-	-	-	-	two or three low bars at the left; all marks lie in one bar chart with dotted grid lines
+bs-budget-2027	14	6	grid	both	483 353 532 363	chart	-	-	-	-	three small negative bars at the right; all marks lie in one bar chart with dotted grid lines
+bs-budget-2027	14	page	-	-	-	0	-	-	-	-	no table; rule of the running header not marked
+bs-budget-2027	16	1	grid	both	78 180 93 288	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	16	2	grid	both	414 185 466 288	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	16	3	grid	both	155 194 165 288	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	16	4	grid	both	469 196 484 288	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	16	5	grid	lines	171 196 190 288	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	16	6	grid	both	493 202 504 288	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	16	7	grid	both	194 208 223 288	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	16	8	grid	both	313 208 342 288	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	16	9	grid	both	348 208 365 288	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	16	10	grid	both	394 208 407 288	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	16	11	grid	both	371 216 385 288	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	16	12	grid	both	131 229 145 297	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	16	13	grid	both	227 229 246 288	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	16	14	grid	both	251 236 262 288	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	16	page	-	-	-	0	-	-	-	-	no table
+bs-budget-2027	23	1	stack	both	57 48 546 288	furniture	-	-	-	-	unsure: frame runs from the rule of the running header down to the tinted title band of the table of mark 2 and takes the running text in between; the band is the title of that table (table-part would fit the band alone)
+bs-budget-2027	23	2	grid	both	57 299 546 375	table-graphic	6	3	1	s	label, value, and a wide cell with a horizontal bar per row over dotted vertical grid lines; the header line in small type (unit, two words over the bar area) and the tinted title band lie just above the frame; rules between rows; last row bold with a dark bar, set off by space
+bs-budget-2027	23	page	-	-	-	0	-	-	-	-	the one table is marked
+bs-budget-2027	26	1	grid	both	110 295 156 382	chart	-	-	-	-	group of bars (one to three pairs) of the one bar chart on the page; 11 frames in the same chart
+bs-budget-2027	26	2	grid	both	244 315 273 382	chart	-	-	-	-	group of bars (one to three pairs) of the one bar chart on the page; 11 frames in the same chart
+bs-budget-2027	26	3	grid	both	328 330 357 382	chart	-	-	-	-	group of bars (one to three pairs) of the one bar chart on the page; 11 frames in the same chart
+bs-budget-2027	26	4	grid	both	448 338 494 382	chart	-	-	-	-	group of bars (one to three pairs) of the one bar chart on the page; 11 frames in the same chart
+bs-budget-2027	26	5	grid	both	363 338 409 382	chart	-	-	-	-	group of bars (one to three pairs) of the one bar chart on the page; 11 frames in the same chart
+bs-budget-2027	26	6	grid	both	499 341 522 382	chart	-	-	-	-	group of bars (one to three pairs) of the one bar chart on the page; 11 frames in the same chart
+bs-budget-2027	26	7	grid	both	415 342 441 382	chart	-	-	-	-	group of bars (one to three pairs) of the one bar chart on the page; 11 frames in the same chart
+bs-budget-2027	26	8	grid	both	79 342 102 382	chart	-	-	-	-	group of bars (one to three pairs) of the one bar chart on the page; 11 frames in the same chart
+bs-budget-2027	26	9	grid	both	160 351 186 382	chart	-	-	-	-	group of bars (one to three pairs) of the one bar chart on the page; 11 frames in the same chart
+bs-budget-2027	26	10	grid	both	279 351 325 382	chart	-	-	-	-	group of bars (one to three pairs) of the one bar chart on the page; 11 frames in the same chart
+bs-budget-2027	26	11	grid	both	194 353 240 404	chart	-	-	-	-	group of bars (one to three pairs) of the one bar chart on the page; 11 frames in the same chart
+bs-budget-2027	26	page	-	-	-	0	-	-	-	-	no table; chart legend below is not marked
+bs-budget-2027	30	1	grid	tints	518 176 529 299	chart	-	-	-	-	one or a few stacked bars of the upper of two bar charts; frames overlap
+bs-budget-2027	30	2	grid	both	470 178 511 299	chart	-	-	-	-	one or a few stacked bars of the upper of two bar charts; frames overlap
+bs-budget-2027	30	3	grid	both	447 183 465 299	chart	-	-	-	-	one or a few stacked bars of the upper of two bar charts; frames overlap
+bs-budget-2027	30	4	grid	both	304 198 363 299	chart	-	-	-	-	one or a few stacked bars of the upper of two bar charts; frames overlap
+bs-budget-2027	30	5	grid	both	230 198 290 299	chart	-	-	-	-	one or a few stacked bars of the upper of two bar charts; frames overlap
+bs-budget-2027	30	6	grid	both	389 201 433 299	chart	-	-	-	-	one or a few stacked bars of the upper of two bar charts; frames overlap
+bs-budget-2027	30	7	grid	tints	375 207 386 299	chart	-	-	-	-	one or a few stacked bars of the upper of two bar charts; frames overlap
+bs-budget-2027	30	8	grid	both	161 210 204 299	chart	-	-	-	-	one or a few stacked bars of the upper of two bar charts; frames overlap
+bs-budget-2027	30	9	grid	tints	208 212 219 299	chart	-	-	-	-	one or a few stacked bars of the upper of two bar charts; frames overlap
+bs-budget-2027	30	10	grid	both	85 219 147 299	chart	-	-	-	-	one or a few stacked bars of the upper of two bar charts; frames overlap
+bs-budget-2027	30	11	grid	both	78 458 93 567	chart	-	-	-	-	one or a few stacked bars of the lower of two bar charts; frames overlap
+bs-budget-2027	30	12	grid	both	414 464 466 567	chart	-	-	-	-	one or a few stacked bars of the lower of two bar charts; frames overlap
+bs-budget-2027	30	13	grid	both	155 472 165 567	chart	-	-	-	-	one or a few stacked bars of the lower of two bar charts; frames overlap
+bs-budget-2027	30	14	grid	both	469 474 484 567	chart	-	-	-	-	one or a few stacked bars of the lower of two bar charts; frames overlap
+bs-budget-2027	30	page	-	-	-	0	-	-	-	-	no table
+bs-budget-2027	31	1	stack	both	90 192 100 628	chart	-	-	-	-	tall narrow frame that runs from the upper bar chart through the running text into the lower bar chart (a bar of each); much larger than what it means
+bs-budget-2027	31	2	stack	both	214 192 224 579	chart	-	-	-	-	tall narrow frame that runs from the upper bar chart through the running text into the lower bar chart (a bar of each); much larger than what it means
+bs-budget-2027	31	3	grid	both	236 213 296 286	chart	-	-	-	-	a few bars of the upper bar chart
+bs-budget-2027	31	4	grid	both	331 266 372 286	chart	-	-	-	-	a few bars of the upper bar chart
+bs-budget-2027	31	5	grid	both	166 277 210 296	chart	-	-	-	-	a few bars of the upper bar chart
+bs-budget-2027	31	6	grid	both	91 279 153 302	chart	-	-	-	-	a few bars of the upper bar chart
+bs-budget-2027	31	7	grid	both	398 286 439 308	chart	-	-	-	-	a few bars of the upper bar chart
+bs-budget-2027	31	8	stack	both	452 286 463 628	chart	-	-	-	-	tall narrow frame that runs from the upper bar chart through the running text into the lower bar chart (a bar of each); much larger than what it means
+bs-budget-2027	31	9	grid	both	476 286 517 308	chart	-	-	-	-	tall narrow frame that runs from the upper bar chart through the running text into the lower bar chart (a bar of each); much larger than what it means
+bs-budget-2027	31	10	stack	both	521 286 532 628	chart	-	-	-	-	tall narrow frame that runs from the upper bar chart through the running text into the lower bar chart (a bar of each); much larger than what it means
+bs-budget-2027	31	11	grid	both	86 490 526 628	chart	-	-	-	-	nearly the whole lower bar chart with its reference line
+bs-budget-2027	31	page	-	-	-	0	-	-	-	-	no table
+bs-budget-2027	32	1	grid	both	138 253 199 334	chart	-	-	-	-	a few bars of the upper bar chart
+bs-budget-2027	32	2	grid	both	228 264 269 334	chart	-	-	-	-	a few bars of the upper bar chart
+bs-budget-2027	32	3	grid	both	460 303 504 334	chart	-	-	-	-	a few bars of the upper bar chart
+bs-budget-2027	32	4	stack	both	447 324 456 655	chart	-	-	-	-	tall narrow frame from one bar of the upper chart through the running text down into the line chart below
+bs-budget-2027	32	5	grid	both	295 334 361 354	chart	-	-	-	-	a few bars of the upper bar chart
+bs-budget-2027	32	6	grid	both	376 334 434 350	chart	-	-	-	-	a few bars of the upper bar chart
+bs-budget-2027	32	page	-	-	-	0	-	-	-	-	no table; the line chart below has no mark of its own
+bs-budget-2027	83	1	stack	both	57 48 544 469	table	7	2	1	sbr	frame much larger than the table: it starts at the rule of the running header and takes the running text above; the table is the lower part: tinted title band (not counted), a header line in small type (unit at the left, period bold at the right) with a heavy rule below, six body rows with rules, two of them bold sums with heavy rules, space before the last two; columns without rules
+bs-budget-2027	83	2	grid	both	57 516 544 572	table	3	9	2	sr	tinted title band with a sentence (not counted as a row); two header rows in small type (years, then unit and kind) with a heavy rule below; vertical rules between the number columns, none between name and unit; last column tinted and bold in the header; one body row, rows without rules
+bs-budget-2027	83	3	grid	both	57 586 544 680	table	6	9	2	sr	tinted title band with a sentence (not counted as a row); two header rows in small type (years, then unit and kind) with a heavy rule below; vertical rules between the number columns, none between name and unit; last column tinted and bold in the header; thin rules between body rows
+bs-budget-2027	83	page	-	-	-	0	-	-	-	-	all three tables marked
+bs-budget-2027	92	1	stack	both	51 48 538 498	table	5	2	1	sbr	unsure: frame runs from the rule of the running header to the end of the second table and takes the running text and the whole table of mark 2 as well; counts are for the lower table, which has no mark of its own: tinted title band (not counted), header line in small type with a heavy rule, four body rows, two of them bold; columns without rules
+bs-budget-2027	92	2	grid	both	51 211 538 379	table	11	6	2	sr	tinted title band (not counted); two header rows in small type (years, then kind; one header cell wraps to two lines) with a heavy rule below; vertical rules between the number columns; sum rows bold with heavier rules, space before the last three rows; last column tinted
+bs-budget-2027	92	3	grid	both	51 544 538 601	table	3	9	2	sr	tinted title band with a sentence (not counted as a row); two header rows in small type (years, then unit and kind) with a heavy rule below; vertical rules between the number columns, none between name and unit; last column tinted and bold in the header; one body row
+bs-budget-2027	92	4	grid	both	51 615 538 709	table	6	9	2	sr	tinted title band with a sentence (not counted as a row); two header rows in small type (years, then unit and kind) with a heavy rule below; vertical rules between the number columns, none between name and unit; last column tinted and bold in the header; thin rules between body rows
+bs-budget-2027	92	page	-	-	-	0	-	-	-	-	the second table (two columns, under its own title band) lies only inside the large frame of mark 1
+bs-budget-2027	96	1	stack	lines	190 289 538 430	table	8	3	0	-	unsure: contents list of the chapter set as a table: code in small type, name, page number at the right, a rule under each row; columns without rules; no header; a reader may as well call it a list
+bs-budget-2027	96	2	grid	both	63 495 519 605	diagram	-	-	-	-	organigram: one tinted box on top, white boxes below joined by lines
+bs-budget-2027	96	page	-	-	-	0	-	-	-	-	no further table
+bs-budget-2027	127	1	stack	lines	195 276 544 399	table	7	3	0	-	unsure: contents list of the chapter set as a table: code in small type, name, page number at the right, a rule under each row; columns without rules; no header; a reader may as well call it a list
+bs-budget-2027	127	2	grid	both	68 448 525 558	diagram	-	-	-	-	organigram: one tinted box on top, white boxes below joined by lines
+bs-budget-2027	127	page	-	-	-	0	-	-	-	-	no further table
+bs-budget-2027	212	1	stack	lines	190 302 538 408	table	6	3	0	-	unsure: contents list of the chapter set as a table: code in small type, name, page number at the right, a rule under each row; columns without rules; no header; a reader may as well call it a list
+bs-budget-2027	212	2	grid	lines	119 439 483 574	diagram	-	-	-	-	organigram: one tinted box on top, white boxes below joined by lines
+bs-budget-2027	212	page	-	-	-	0	-	-	-	-	no further table
+bs-budget-2027	313	1	grid	both	57 380 545 481	table	6	8	2	sr	tinted title band (not counted); two header rows in small type: years with one emphasised (bold, tinted) and a title that spans the four difference columns (spans columns), then kind and two sub-titles that span two columns each; heavy rule below the header; vertical rules only at some column borders, thin rules between rows; account number and name in one column; bold sum row at the end set off by space; footnote numbers stand outside the grid at the right (not counted as a column)
+bs-budget-2027	313	2	grid	both	57 596 545 772	table	12	8	2	sr	tinted title band (not counted); two header rows in small type: years with one emphasised (bold, tinted) and a title that spans the four difference columns (spans columns), then kind and two sub-titles that span two columns each; heavy rule below the header; vertical rules only at some column borders, thin rules between rows; account number and name in one column; bold sum row at the end set off by space; footnote numbers stand outside the grid at the right (not counted as a column); three rows without account number are sub-items
+bs-budget-2027	313	page	-	-	-	0	-	-	-	-	unsure: the two lists of explanations (note number, amount, text) are aligned in columns but read as numbered notes, not counted
+bs-budget-2027	317	1	grid	both	57 204 545 466	table	19	8	2	sr	tinted title band (not counted); two header rows in small type: years with one emphasised (bold, tinted) and a title that spans the four difference columns (spans columns), then kind and two sub-titles that span two columns each; heavy rule below the header; vertical rules only at some column borders, thin rules between rows; account number and name in one column; bold sum row at the end set off by space; footnote numbers stand outside the grid at the right (not counted as a column); indented sub-items under four numbered groups
+bs-budget-2027	317	2	grid	both	57 641 545 730	table	5	8	2	sr	tinted title band (not counted); two header rows in small type: years with one emphasised (bold, tinted) and a title that spans the four difference columns (spans columns), then kind and two sub-titles that span two columns each; heavy rule below the header; vertical rules only at some column borders, thin rules between rows; account number and name in one column; bold sum row at the end set off by space; footnote numbers stand outside the grid at the right (not counted as a column)
+bs-budget-2027	317	page	-	-	-	0	-	-	-	-	the list of explanations (note number, amount, text) between the tables reads as notes, not counted
+bs-budget-2027	319	1	grid	both	57 237 545 537	table	22	8	2	sr	tinted title band (not counted); two header rows in small type: years with one emphasised (bold, tinted) and a title that spans the four difference columns (spans columns), then kind and two sub-titles that span two columns each; heavy rule below the header; vertical rules only at some column borders, thin rules between rows; account number and name in one column; bold sum row at the end set off by space; footnote numbers stand outside the grid at the right (not counted as a column); indented sub-items under numbered groups
+bs-budget-2027	319	page	-	-	-	0	-	-	-	-	the two lists of explanations (note number, amount, text) read as notes, not counted
+bs-budget-2027	326	1	grid	both	78 228 93 336	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	326	2	grid	both	414 233 466 336	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	326	3	grid	both	155 242 165 336	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	326	4	grid	both	469 244 484 336	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	326	5	grid	lines	171 244 190 336	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	326	6	grid	both	493 250 504 336	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	326	7	grid	both	194 256 223 336	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	326	8	grid	both	313 256 342 336	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	326	9	grid	both	348 256 365 336	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	326	10	grid	both	394 256 407 336	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	326	11	grid	both	371 264 385 336	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	326	12	grid	both	131 277 145 345	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	326	13	grid	both	227 277 246 336	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	326	14	grid	both	251 284 262 336	chart	-	-	-	-	one or a few stacked bars of the one bar chart on the page (14 frames in the same chart, some overlap)
+bs-budget-2027	326	page	-	-	-	0	-	-	-	-	no table
+bs-budget-2027	348	page	-	-	-	0	-	-	-	-	no table; running text with side headings and a short bullet list
+bs-fkom-budget-2027	7	1	grid	both	85 116 510 527	table	24	5	1	bt	full grid; header row tinted darker grey, bold, last header cell wraps to two lines; four group title rows tinted light grey that span all columns (counted as rows, spans columns); sum rows bold; three labels wrap to two lines; some cells empty or a dash
+bs-fkom-budget-2027	7	page	-	-	-	0	-	-	-	-	the one table is marked
+bs-fkom-budget-2027	45	1	grid	both	85 265 489 378	table	7	6	1	bt	full grid; header row tinted grey, bold, one header cell wraps to two lines; last row is a sum without a label, heavier rule above its numbers; one label wraps to two lines; some cells empty
+bs-fkom-budget-2027	45	page	-	-	-	0	-	-	-	-	the one table is marked; side notes in the margin are no table
+bs-fkom-budget-2027	68	page	-	-	-	2	-	-	-	-	unsure: 2 small calculations without any lines inside a numbered point, each 3 rows x 2 columns (label at the left, currency and amount at the right) under a bold title, last row bold; set with tab stops
+efd-oecd-qa-2023-04	3	1	box	lines	71 57 538 244	chart	-	-	-	-	frame of the whole bar chart with its title and slanted labels
+efd-oecd-qa-2023-04	3	2	grid	both	116 117 527 182	chart	-	-	-	-	plot area of the same chart (grid lines and bars)
+efd-oecd-qa-2023-04	3	page	-	-	-	0	-	-	-	-	no table
+gr-23.5237.03-synopse	13	1	grid	lines	63 72 538 169	table	2	2	0	-	unsure: end of a synopsis that comes from the page before (its header row is there): one drawn cell per column, the rows are paragraphs set side by side without rules, 2 pairs (as drawn 1 row x 2 columns); rows without rules; changed words underlined
+gr-23.5237.03-synopse	13	2	stack	lines	303 81 535 627	other	-	-	-	-	underlines of the changed wording in the right column; the frame runs from the table of mark 1 through the running text into the table of mark 3 (right column only); no thing of its own
+gr-23.5237.03-synopse	13	3	grid	both	63 391 538 634	table	6	2	1	bts	unsure: synopsis, two columns under a tinted header row in larger bold type; below it one drawn cell per column, the rows are paragraphs set side by side without rules: 5 pairs, the last only in the right column (as drawn 2 rows x 2 columns); rows without rules; changed words underlined
+gr-23.5237.03-synopse	13	page	-	-	-	0	-	-	-	-	both tables marked
+gr-23.5237.03-synopse	17	1	grid	lines	63 72 538 355	table	6	2	0	-	unsure: end of a synopsis from the page before (no header on this page): one drawn cell per column, paragraphs side by side without rules, 6 pairs, the last only in the right column (as drawn 1 row x 2 columns); rows without rules
+gr-23.5237.03-synopse	17	2	stack	lines	303 252 535 604	other	-	-	-	-	underlines of the changed wording in the right column; frame runs from the table of mark 1 through the running text and a heading into the table of mark 3; no thing of its own
+gr-23.5237.03-synopse	17	3	grid	both	63 558 538 625	table	2	2	1	bts	synopsis of two columns: tinted header row in larger bold type and one body row (a bold heading of two lines in each column)
+gr-23.5237.03-synopse	17	page	-	-	-	0	-	-	-	-	both tables marked
+gr-23.5237.03-synopse	38	1	grid	both	57 84 799 512	table	4	3	1	bt	landscape page; synopsis of three columns, tinted bold header row and three body rows parted by rules, vertical rules between the columns; first column empty in all rows on this page, first row filled only in the third column; inside a row the paragraphs pair up across the columns without rules (2, 2 and 4 paragraphs: 8 pairs); table goes on from the page before and to the next
+gr-23.5237.03-synopse	38	2	stack	lines	557 126 793 195	other	-	-	-	-	underlines of the changed wording (two underlined paragraphs) in the third column of the table of mark 1; no thing of its own
+gr-23.5237.03-synopse	38	page	-	-	-	0	-	-	-	-	the one table is marked
+gr-26.0720.01-bvb-gb	5	1	box	tints	0 0 595 842	furniture	-	-	-	-	green background of the whole left page of a double page (tag at the top left corner); holds a heading, a text and eight key-figure tiles; no table
+gr-26.0720.01-bvb-gb	5	2	stack	lines	1001 231 1162 444	table	12	2	0	-	unsure: contents list at the right margin: title and bold page number, a rule under each row, columns without rules; the frame misses the first row; one title wraps to two lines; a reader may as well call it a list
+gr-26.0720.01-bvb-gb	5	3	open-lines	lines	52 397 165 452	boxes	-	-	-	-	head of one of eight key-figure tiles on the green page (icon, a rule, bold title and unit); the two values below it lie outside the frame; tiles in two rows of four, not read as a table
+gr-26.0720.01-bvb-gb	5	4	open-lines	lines	180 397 294 452	boxes	-	-	-	-	head of one of eight key-figure tiles on the green page (icon, a rule, bold title and unit); the two values below it lie outside the frame; tiles in two rows of four, not read as a table
+gr-26.0720.01-bvb-gb	5	5	open-lines	lines	309 397 423 452	boxes	-	-	-	-	head of one of eight key-figure tiles on the green page (icon, a rule, bold title and unit); the two values below it lie outside the frame; tiles in two rows of four, not read as a table
+gr-26.0720.01-bvb-gb	5	6	open-lines	lines	438 397 552 452	boxes	-	-	-	-	head of one of eight key-figure tiles on the green page (icon, a rule, bold title and unit); the two values below it lie outside the frame; tiles in two rows of four, not read as a table
+gr-26.0720.01-bvb-gb	5	7	open-lines	lines	52 617 165 682	boxes	-	-	-	-	head of one of eight key-figure tiles on the green page (icon, a rule, bold title and unit); the two values below it lie outside the frame; tiles in two rows of four, not read as a table
+gr-26.0720.01-bvb-gb	5	8	open-lines	lines	180 617 294 672	boxes	-	-	-	-	head of one of eight key-figure tiles on the green page (icon, a rule, bold title and unit); the two values below it lie outside the frame; tiles in two rows of four, not read as a table
+gr-26.0720.01-bvb-gb	5	9	open-lines	lines	309 617 423 682	boxes	-	-	-	-	head of one of eight key-figure tiles on the green page (icon, a rule, bold title and unit); the two values below it lie outside the frame; tiles in two rows of four, not read as a table
+gr-26.0720.01-bvb-gb	5	10	open-lines	lines	438 617 552 672	boxes	-	-	-	-	head of one of eight key-figure tiles on the green page (icon, a rule, bold title and unit); the two values below it lie outside the frame; tiles in two rows of four, not read as a table
+gr-26.0720.01-bvb-gb	5	page	-	-	-	0	-	-	-	-	double page; no further table
+gr-26.0720.01-bvb-gb	10	1	stack	both	921 156 972 396	table-part	17	3	0	-	value column (tinted cells) of the table on the right page: vehicle kind, drive or total, number; same table as mark 3; a vehicle kind stands for two or three rows (spans rows); rules under the cells, columns parted by gaps, columns without rules
+gr-26.0720.01-bvb-gb	10	2	stack	both	329 160 380 406	table-part	16	2	0	-	value column (tinted cells) of the table on the left page (label and value); same table as mark 4
+gr-26.0720.01-bvb-gb	10	3	stack	lines	657 168 917 380	table-part	17	3	0	-	the two label columns of the table on the right page, without its first and last row; same table as mark 1
+gr-26.0720.01-bvb-gb	10	4	stack	lines	28 172 324 406	table-part	16	2	0	-	label column of the table on the left page, first row cut by the frame; same table as mark 2; some labels indented; rule under each row
+gr-26.0720.01-bvb-gb	10	page	-	-	-	0	-	-	-	-	double page with one table per page, both marked in two parts; two photos below without mark
+gr-26.0720.01-bvb-gb	11	1	stack	tints	28 113 60 627	table-part	~28	8	2	sb	column of the line numbers (tinted tags) with its title; left page of a double page: line (coloured number tag), route, then twice a pair of year columns with a coloured bar per row; whole table about 28 rows x 8 columns as a table with bars (table-graphic): two header rows (titles in large type, years in bold), group labels, 9 and 13 lines with a total row each and a grand total; rules under the cells, columns parted by gaps
+gr-26.0720.01-bvb-gb	11	2	stack	tints	657 113 689 627	table-part	~28	7	2	sb	column of the line numbers with its title; right page of the double page: line (coloured number tag), then twice a pair of year columns with a coloured bar per row; whole table about 28 rows x 7 columns as a table with bars (table-graphic), same rows as on the left page; rules under the cells, columns parted by gaps
+gr-26.0720.01-bvb-gb	11	3	stack	lines	72 223 242 627	table-part	~28	8	2	sb	route column, first row cut; same table as mark 1
+gr-26.0720.01-bvb-gb	11	4	stack	lines	259 223 293 677	table-part	~28	8	2	sb	first year column of the first pair, with its totals; same table as mark 1
+gr-26.0720.01-bvb-gb	11	5	stack	lines	297 223 331 677	table-part	~28	8	2	sb	second year column of the first pair; same table as mark 1
+gr-26.0720.01-bvb-gb	11	6	stack	lines	430 223 464 677	table-part	~28	8	2	sb	first year column of the second pair; same table as mark 1
+gr-26.0720.01-bvb-gb	11	7	stack	lines	468 223 502 677	table-part	~28	8	2	sb	second year column of the second pair; same table as mark 1
+gr-26.0720.01-bvb-gb	11	8	stack	lines	742 223 776 677	table-part	~28	7	2	sb	first year column of the first pair on the right page; same table as mark 2
+gr-26.0720.01-bvb-gb	11	9	stack	lines	781 223 815 677	table-part	~28	7	2	sb	second year column of the first pair on the right page; same table as mark 2
+gr-26.0720.01-bvb-gb	11	10	stack	lines	945 223 979 677	table-part	~28	7	2	sb	first year column of the second pair on the right page; same table as mark 2
+gr-26.0720.01-bvb-gb	11	11	stack	lines	984 223 1018 677	table-part	~28	7	2	sb	second year column of the second pair on the right page; same table as mark 2
+gr-26.0720.01-bvb-gb	11	page	-	-	-	0	-	-	-	-	unsure: one table per page of the double page (or one table across both); the bar columns carry no mark
+gr-26.0720.01-bvb-gb	13	1	grid	both	0 0 1190 842	furniture	-	-	-	-	tinted background of the whole double page (tag at the top left corner); no table of its own; the page holds running text in columns and a thin line in the fold
+gr-26.0720.01-bvb-gb	13	page	-	-	-	0	-	-	-	-	double page of running text, no table
+gr-26.0720.01-bvb-gb	14	1	grid	both	0 0 1190 842	furniture	-	-	-	-	tinted background of the whole double page (tag at the top left corner); no table of its own; running text in columns
+gr-26.0720.01-bvb-gb	14	page	-	-	-	0	-	-	-	-	double page of running text, no table
+gr-26.0720.01-bvb-gb	15	1	grid	both	0 0 1190 842	furniture	-	-	-	-	tinted background of the whole double page (tag at the top left corner); no table of its own
+gr-26.0720.01-bvb-gb	15	2	grid	both	952 344 989 403	table-part	2	2	0	-	value column (white cells) of a small table set into the running text: two rows of label (bold title with a name or a remark below) and amount; the label column has no mark; dotted rules under rows; columns without rules
+gr-26.0720.01-bvb-gb	15	3	grid	both	781 582 818 693	table-part	8	2	0	-	value column (white cells) of a small table in the running text: seven names and a bold total, each with an amount; same table as mark 4; dotted rules under rows
+gr-26.0720.01-bvb-gb	15	4	stack	lines	657 595 776 693	table-part	8	2	0	-	label column of the same table as mark 3, first row cut by the frame; total label wraps to two lines
+gr-26.0720.01-bvb-gb	15	page	-	-	-	0	-	-	-	-	double page; both small tables carry marks (the first only on its value column)
+gr-26.0720.01-bvb-gb	18	1	box	both	595 0 1190 842	furniture	-	-	-	-	tinted background of the right page of a double page (tag at the top of the fold); the left page is a photo without mark
+gr-26.0720.01-bvb-gb	18	2	stack	lines	657 412 706 436	table-part	3	5	2	bs	label column; small table of exchange rates: currency label, then two pairs of year columns under two group titles (spans columns); two header rows in small bold type, one body row; value cells white; header partly above the frames
+gr-26.0720.01-bvb-gb	18	3	grid	both	710 412 805 436	table-part	3	5	2	bs	first pair of year columns; same table as mark 2
+gr-26.0720.01-bvb-gb	18	4	grid	both	809 412 903 436	table-part	3	5	2	bs	second pair of year columns; same table as mark 2
+gr-26.0720.01-bvb-gb	18	5	stack	lines	915 528 1091 727	table-part	15	2	1	bs	label column of a table of two columns (asset class and years); the header line in small bold type lies just above the frame; dotted rules under rows; four labels indented, two wrap to two lines; same table as mark 6
+gr-26.0720.01-bvb-gb	18	6	stack	lines	1095 528 1162 727	table-part	15	2	1	bs	value column of the same table as mark 5
+gr-26.0720.01-bvb-gb	18	page	-	-	-	0	-	-	-	-	both tables marked in parts
+gr-26.0720.01-bvb-gb	19	1	grid	both	0 0 1190 842	furniture	-	-	-	-	tinted background of the whole double page (tag at the top left corner); no table of its own
+gr-26.0720.01-bvb-gb	19	2	grid	both	798 300 849 425	table-part	5	3	1	bsr	first year column (white cells) with its header; table of label and two years: header line in small bold type with a heavy rule, a bold title row without values, two rows with dotted rules, a bold last row with values; same table as marks 3 and 4
+gr-26.0720.01-bvb-gb	19	3	stack	lines	657 315 793 425	table-part	5	3	1	bsr	label column without the header line; same table as mark 2
+gr-26.0720.01-bvb-gb	19	4	stack	lines	853 315 904 425	table-part	5	3	1	bsr	second year column without the header line; same table as mark 2
+gr-26.0720.01-bvb-gb	19	page	-	-	-	0	-	-	-	-	the one table is marked in three parts; the rest is running text
+gr-26.0720.01-bvb-gb	20	1	grid	both	0 0 1190 842	furniture	-	-	-	-	tinted background of the whole double page (tag at the top left corner); no table of its own
+gr-26.0720.01-bvb-gb	20	2	grid	both	371 154 428 246	table-part	6	4	1	bsr	first year column of the first table on the left page; tables of the notes to the accounts: each note has its own header line (note, details, two years) in small bold type with a heavy rule below, a bold title row, item rows with dotted rules and a bold sum row; four columns (note number, label, two years); first year column on white cells
+gr-26.0720.01-bvb-gb	20	3	grid	both	1001 154 1058 297	table-part	10	4	1	bsr	first year column of the first table on the right page; tables of the notes to the accounts: each note has its own header line (note, details, two years) in small bold type with a heavy rule below, a bold title row, item rows with dotted rules and a bold sum row; four columns (note number, label, two years); first year column on white cells
+gr-26.0720.01-bvb-gb	20	4	stack	lines	71 168 367 641	table-part	6	4	1	bsr	note and label columns of the first three tables on the left page in one frame (6, 7 and 10 rows; the third has two blocks with a sum each and a paragraph of text below) down to the header line of the fourth; counts are those of the first
+gr-26.0720.01-bvb-gb	20	5	stack	lines	432 168 490 718	table-part	6	4	1	bsr	second year column of all four tables on the left page in one frame (6, 7, 10 and 6 rows); counts are those of the first
+gr-26.0720.01-bvb-gb	20	6	stack	lines	700 168 997 672	table-part	10	4	1	bsr	note and label columns of the first three tables on the right page in one frame (10, 7 and 12 rows, footnotes in between) down to the header line of the fourth; counts are those of the first
+gr-26.0720.01-bvb-gb	20	7	stack	lines	1062 168 1119 738	table-part	10	4	1	bsr	second year column of all four tables on the right page in one frame (10, 7, 12 and 5 rows); counts are those of the first
+gr-26.0720.01-bvb-gb	20	8	grid	both	371 263 428 368	table-part	7	4	1	bsr	first year column of the second table on the left page
+gr-26.0720.01-bvb-gb	20	9	grid	both	1001 328 1058 433	table-part	7	4	1	bsr	first year column of the second table on the right page
+gr-26.0720.01-bvb-gb	20	10	grid	both	371 399 428 557	table-part	10	4	1	bsr	first year column of the third table on the left page (two blocks, each with a title row and a sum row)
+gr-26.0720.01-bvb-gb	20	11	grid	both	1001 473 1058 641	table-part	12	4	1	bsr	first year column of the third table on the right page
+gr-26.0720.01-bvb-gb	20	12	grid	both	371 627 428 718	table-part	6	4	1	bsr	first year column of the fourth table on the left page
+gr-26.0720.01-bvb-gb	20	13	grid	both	1001 658 1058 738	table-part	5	4	1	bsr	first year column of the fourth table on the right page
+gr-26.0720.01-bvb-gb	20	14	stack	lines	96 660 367 718	table-part	6	4	1	bsr	label column of the fourth table on the left page, without its header line
+gr-26.0720.01-bvb-gb	20	page	-	-	-	0	-	-	-	-	double page with eight tables (four per page), all touched by marks; a reader might also see one long table per page with repeated header lines
+gr-26.0720.01-bvb-gb	26	1	grid	both	0 0 1190 842	furniture	-	-	-	-	tinted background of the whole double page (tag at the top left corner); no table of its own
+gr-26.0720.01-bvb-gb	26	2	grid	both	1002 136 1058 528	table-part	22	4	1	sr	first value column with its header; table on the right page: note number, label and two value columns with header texts of several lines; a bold title row, then two blocks (one per year) each with a sub-title, three items, a bold sum, four items and a bold sum; 22 rows x 4 columns; several cells hold a dash
+gr-26.0720.01-bvb-gb	26	3	grid	both	171 168 228 280	table-part	4	8	1	sr	first value column with its header; first table on the left page: note number, label and six value columns with long header texts (up to six lines, small type), a bold title row, one item row (label wraps) and a bold total; 4 rows x 8 columns; dotted rules, heavy rule under the header
+gr-26.0720.01-bvb-gb	26	4	grid	both	415 168 472 280	table-part	4	8	1	sr	fifth value column with its header; same table as mark 3
+gr-26.0720.01-bvb-gb	26	5	stack	lines	1062 168 1119 528	table-part	22	4	1	sr	second value column; same table as mark 2
+gr-26.0720.01-bvb-gb	26	6	stack	lines	726 190 997 528	table-part	22	4	1	sr	label column without the header line and the title row; same table as mark 2
+gr-26.0720.01-bvb-gb	26	7	stack	lines	232 215 289 280	table-part	4	8	1	sr	unsure which one exactly: body of the second value column (frames 7 to 9 overlap with their tags); same table as mark 3
+gr-26.0720.01-bvb-gb	26	8	stack	lines	293 215 350 280	table-part	4	8	1	sr	unsure which one exactly: body of the third value column; same table as mark 3
+gr-26.0720.01-bvb-gb	26	9	stack	lines	354 215 411 280	table-part	4	8	1	sr	unsure which one exactly: body of the fourth value column; same table as mark 3
+gr-26.0720.01-bvb-gb	26	10	stack	lines	476 215 533 515	table-part	4	8	1	sr	sixth value column of the first table, and in the same tall frame the second year column of the second table below (5 rows x 4 columns) with the running text in between; counts are those of the first table
+gr-26.0720.01-bvb-gb	26	11	stack	lines	30 237 53 468	table-part	4	8	1	sr	narrow column of the note numbers, from the first table down to the title row of the second, running text in between; counts are those of the first table
+gr-26.0720.01-bvb-gb	26	12	stack	lines	54 237 167 280	table-part	4	8	1	sr	label column of the first table (item and total)
+gr-26.0720.01-bvb-gb	26	13	grid	both	415 435 472 515	table-part	5	4	1	bsr	first year column with its header; second table on the left page: note number, label, two years; header line, bold title row, two items, bold total; 5 rows x 4 columns
+gr-26.0720.01-bvb-gb	26	14	stack	lines	54 468 411 515	table-part	5	4	1	bsr	label column of the second table on the left page (items and total)
+gr-26.0720.01-bvb-gb	26	page	-	-	-	0	-	-	-	-	three tables, all touched by marks
+gr-26.0720.01-bvb-gb	27	1	grid	both	0 0 1190 842	furniture	-	-	-	-	tinted background of the whole double page (tag at the top left corner); no table of its own; the right page is empty
+gr-26.0720.01-bvb-gb	27	2	grid	both	370 156 427 243	table-part	6	4	1	bsr	first date column (white cells) with its header; table of a note: note number, label, two dates; header line in small bold type with a heavy rule, bold title row, three items with dotted rules, bold total; 6 rows x 4 columns
+gr-26.0720.01-bvb-gb	27	3	stack	lines	431 168 488 243	table-part	6	4	1	bsr	second date column; same table as mark 2
+gr-26.0720.01-bvb-gb	27	4	stack	lines	97 189 366 243	table-part	6	4	1	bsr	label column (items and total); same table as mark 2
+gr-26.0720.01-bvb-gb	27	5	stack	lines	71 308 488 491	other	-	-	-	-	unsure: three notes that hold only text: each starts with the same small header line (note, details) over a heavy rule and a bold numbered title over a dotted rule, then paragraphs; no value columns, a reader sees headed text, not a table; the frame takes two of them and the header line of the third
+gr-26.0720.01-bvb-gb	27	page	-	-	-	0	-	-	-	-	the one table is marked in three parts
+gr-26.0720.01-bvb-gb	28	1	grid	both	0 0 1190 842	furniture	-	-	-	-	tinted background of the whole double page (tag at the top left corner); no table of its own
+gr-26.0720.01-bvb-gb	28	2	box	tints	28 66 533 779	box	-	-	-	-	white panel on the left page that shows a page of the auditor's report: logo, headings, paragraphs, an address line; no table
+gr-26.0720.01-bvb-gb	28	3	box	tints	658 66 1162 779	box	-	-	-	-	white panel on the right page with the second page of the auditor's report: logo, headings, paragraphs, two signatures with names side by side
+gr-26.0720.01-bvb-gb	28	page	-	-	-	0	-	-	-	-	no table; the two signatures with names and titles stand side by side but are no table
+zh-budgetentwurf-2027	5	page	-	-	-	1	-	-	-	-	1 table without any lines that fills the page: label at the left, amount at the right, about 52 rows x 2 columns; a header in small type over the amount column (three lines), two bold group titles and bold sub-titles as rows without amounts; a few rows have no amount; a footnote legend below
+zp-lebenslauf	3	1	stack	lines	112 126 307 566	chart	-	-	-	-	frame runs over two bar charts one below the other (grid lines and bars of each) and takes the rotated bar labels and the legend of the upper one in between
+zp-lebenslauf	3	2	stack	lines	438 126 529 566	chart	-	-	-	-	same for the two bar charts in the right column
+zp-lebenslauf	3	page	-	-	-	0	-	-	-	-	the four small legends (stars and a word per line) under the charts are legends, not counted as tables
