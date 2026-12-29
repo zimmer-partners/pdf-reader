@@ -1726,6 +1726,25 @@ final class SvgDrawingReaderTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{string}> a path of four pieces that are no rules, then one that is a rule
+     */
+    public static function providePathsWithARuleBehindFourOtherPieces(): iterable
+    {
+        yield 'filled' => ['<path fill="black" d="' . str_repeat('M 10 10 L 50 10 L 50 50 L 10 50 Z ', 4) . 'M 100 400 L 300 400 L 300 401 L 100 401 Z"/>'];
+        yield 'stroked' => ['<path fill="none" stroke="black" stroke-width="1" d="' . str_repeat('M 10 10 L 11 10 ', 4) . 'M 100 400 L 300 400"/>'];
+    }
+
+    #[DataProvider('providePathsWithARuleBehindFourOtherPieces')]
+    public function testThePiecesOfAPathAreReadUpToTheLimit(string $path): void
+    {
+        $svg = $this->recordedPageWith('', $path);
+        $linesOfTheRecordedPage = (new SvgDrawingReader())->readRuledLines($this->fixture('gr-25.1220.01-page-4.svg'))->lines;
+
+        self::assertCount(count($linesOfTheRecordedPage) + 1, (new SvgDrawingReader(maxDrawnPathsPerPage: 4))->readRuledLines($svg)->lines);
+        self::assertEquals($linesOfTheRecordedPage, (new SvgDrawingReader(maxDrawnPathsPerPage: 3))->readRuledLines($svg)->lines);
+    }
+
+    /**
      * @return iterable<string, array{string, string}> the SVG and what the reader says of it
      */
     public static function provideUnreadableSvgs(): iterable
