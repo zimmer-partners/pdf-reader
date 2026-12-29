@@ -134,6 +134,16 @@ final class DrawnGridRowsTest extends TestCase
         self::assertSame(['(4) Die Artikel 10 und 15 treten am 1. April 2021 in Kraft.', '(5) Die Artikel 13 und 19 treten am 1. April 2021 in Kraft.'], $this->textsOf($rows[7]));
     }
 
+    public function testTheTextBesideFramedCellsInAFrameIsInTheTable(): void
+    {
+        // The frames of the row "Darlehen" begin below its first line, so its amounts stand in the area around the cells.
+        $rows = $this->rowsOf('gr-26.1574.01', 26);
+
+        self::assertSame([9, 7], [count($rows), count($rows[0]->cells)]);
+        self::assertSame(['Reserve für operative und strategische Flexibilität', '90', '', '', '', '', '90'], $this->textsOf($rows[3]));
+        self::assertSame(['Darlehen', '-3', '-42', '', '', '', '-45'], $this->textsOf($rows[7]));
+    }
+
     public function testLinesOfACellBesideEachOtherAreOneLine(): void
     {
         // The page has "5 ≤ h < 7"; the layout has the "≤" of the row on a line of its own, a little lower.

@@ -327,7 +327,7 @@ Pages for the stage of the drawn grids (step 21A; poppler 26.10, the recorded ou
 | `bl-afp-2027-2030` p173 | (`tests/Corpus/manifest.tsv`) two plans with bars across the lines of the quarters |
 | `bt-drs-19-25160` p8 | printed paper 19/25160 of the German Bundestag (`tests/Corpus/general/manifest.tsv`): two full grids, a header cell over five columns and two over two rows |
 | `jorf-20230930-p000` p116, p117, p121, p201 | Journal officiel de la République française of 2023-09-30 (`tests/Corpus/general/manifest.tsv`): grids side by side, a label beside three rows (p121), one full grid (p201); on p116 the "≤" of a row stands on a line of its own in the layout |
-| `thinkpython` p95, p174 | Think Python (`tests/Corpus/general/manifest.tsv`): a word whose letters are parted by dashed lines, an object diagram of boxes joined by arrows, where the names beside the boxes stand in cells that are open on one side |
+| `thinkpython` p95, p200 | Think Python (`tests/Corpus/general/manifest.tsv`): a word whose letters are parted by dashed lines, a state diagram of boxes joined by arrows, where the names beside the boxes stand in cells that are open on one side |
 | `ag-zofingen-er` p14 and p15 | (above) the vote table on two pages: the layout of both in one file, with the drawing of p14; for p15 beside it the layout of the page alone |
 | `gr-26.5190.01` p30 | (above) a chart whose labelled bars stand side by side on its grid lines |
 | `gr-25.0711.01` p17 | 25.0711.01 of the Grosser Rat (`svg/gr-25.0711.01-page-17.svg` above): maps in the cells of a grid with text |
@@ -340,6 +340,8 @@ Pages for the stage of the drawn grids (step 21A; poppler 26.10, the recorded ou
 | `gr-26.0645.01` p6 | 26.0645.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100412/000000412600.pdf): amounts with the former amount in brackets on a second line of the cell |
 | `ch-sbb-timetable` p11 | timetable 500 Olten - Basel (https://www.oev-info.ch/sites/default/files/fap/2024/pdf/500.pdf; `tests/Corpus/general/manifest.tsv`): two hours under each other in the grey rows, cells over two of them |
 | `ch-sbb-timetable` p1 | (above) black boxes with a number that touch a line of the cell in which they stand beside a time |
+| `ch-sbb-timetable` p7 | (above) the lines between the trains end inside the row "Olten", in which such boxes stand side by side |
+| `gr-26.1574.01` p26 | (above) a table whose cells have a frame each, with gaps between them, inside a common frame |
 | `gr-25.2044.01` p37 | 25.2044.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100412/000000412290.pdf): a grid of five rows and columns inside a cell of a grid of two |
 | `arxiv-resnet` p7, p8 | (above) small tables without lines between the rows of their body; on p7 the longest line of a column stands in the header, on p8 the columns are centred |
 | `thinkpython` p224 | (above) three columns of numbers that end at the same place |

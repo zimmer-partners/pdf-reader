@@ -104,14 +104,10 @@ final class DrawnGridFinderTest extends TestCase
 
     public function testTheBarsOfAChartLieOnItsLines(): void
     {
-        $chart = $this->gridsOf('gr-26.5190.01-page-30.svg')[0];
+        $charts = [...$this->gridsOf('gr-26.5190.01-page-24.svg'), ...$this->gridsOf('gr-26.5190.01-page-30.svg')];
 
-        self::assertSame([true, false], self::fillsOnLinesOf($chart));
-    }
-
-    public function testTheBarsBesideTheLinesOfAChartLeaveNoTwoCells(): void
-    {
-        self::assertSame([], $this->gridsOf('gr-26.5190.01-page-24.svg'));
+        self::assertGreaterThan(1, count($charts));
+        self::assertSame([[true, false]], array_values(array_unique(array_map(self::fillsOnLinesOf(...), $charts), SORT_REGULAR)));
     }
 
     public function testNoFillLiesOnALineOfATable(): void
@@ -247,9 +243,17 @@ final class DrawnGridFinderTest extends TestCase
             [$down(150.0, 100.0, 150.0), $across(150.0, 250.0, 150.0), $down(250.0, 150.0, 200.0), $down(300.0, 100.0, 200.0)],
             [new DrawnGridCell(0, 0, 2, 3, true), new DrawnGridCell(0, 3, 2, 1, true)],
         ];
-        yield 'an area whose rectangle reaches into a second one, and that one into a third' => [
-            [$down(130.0, 100.0, 120.0), $across(130.0, 160.0, 120.0), $down(160.0, 120.0, 140.0), $across(160.0, 190.0, 140.0), $down(190.0, 140.0, 160.0), $across(100.0, 190.0, 160.0), $down(300.0, 100.0, 200.0)],
-            [new DrawnGridCell(0, 0, 4, 4, true), new DrawnGridCell(0, 4, 4, 1, true)],
+        yield 'the rectangle around an area and the box that sticks out of it reaches a third one' => [
+            [$down(150.0, 100.0, 150.0), $across(150.0, 300.0, 150.0), $down(200.0, 150.0, 200.0), $down(300.0, 100.0, 200.0)],
+            [new DrawnGridCell(0, 0, 2, 3, true), new DrawnGridCell(0, 3, 2, 1, true)],
+        ];
+        yield 'a box alone in an area as wide as the grid' => [
+            [self::fill(380.0, 110.0, 400.0, 130.0), $across(100.0, 400.0, 160.0)],
+            [new DrawnGridCell(0, 0, 3, 2, true), new DrawnGridCell(3, 0, 1, 2, true)],
+        ];
+        yield 'boxes under each other on the side of a cell' => [
+            [$down(300.0, 100.0, 200.0), self::fill(280.0, 110.0, 300.0, 130.0), self::fill(280.0, 160.0, 300.0, 180.0)],
+            [new DrawnGridCell(0, 0, 5, 2, true), new DrawnGridCell(0, 2, 5, 1, true)],
         ];
     }
 
@@ -261,6 +265,48 @@ final class DrawnGridFinderTest extends TestCase
     public function testTheRectangleAroundAnAreaIsTheCell(array $inside, array $expected): void
     {
         self::assertEquals($expected, $this->gridsAmong([...self::frame(100.0, 100.0, 400.0, 200.0), ...$inside])[0]->cells);
+    }
+
+    /**
+     * @return iterable<string, array{list<PaintedShape>, list<array{int, int}>, list<DrawnGridCell>}> what is drawn in a frame
+     *         of 300 by 100 points, the places around the boxes by row and column, and the boxes and the cells beside them
+     */
+    public static function provideBoxesThatAreCells(): iterable
+    {
+        yield 'side by side in a cell' => [
+            [self::fill(140.0, 100.0, 180.0, 150.0), self::fill(220.0, 100.0, 260.0, 150.0), self::line(300.0, 100.0, 300.5, 200.0)],
+            [[0, 0], [0, 2], [0, 4], [1, 0], [1, 1], [1, 2], [1, 3], [1, 4]],
+            [new DrawnGridCell(0, 1, 1, 1, true), new DrawnGridCell(0, 3, 1, 1, true), new DrawnGridCell(0, 5, 2, 1, true)],
+        ];
+        yield 'under each other in an area as wide as the grid' => [
+            [self::fill(380.0, 110.0, 400.0, 130.0), self::fill(380.0, 160.0, 400.0, 180.0)],
+            [[0, 0], [0, 1], [1, 0], [2, 0], [2, 1], [3, 0], [4, 0], [4, 1]],
+            [new DrawnGridCell(1, 1, 1, 1, true), new DrawnGridCell(3, 1, 1, 1, true)],
+        ];
+    }
+
+    /**
+     * @param list<PaintedShape>     $inside
+     * @param list<array{int, int}>  $placesAround
+     * @param list<DrawnGridCell>    $expected
+     */
+    #[DataProvider('provideBoxesThatAreCells')]
+    public function testBoxesThatLineUpInAnAreaAreCellsAndEveryPlaceAroundThemIsOne(array $inside, array $placesAround, array $expected): void
+    {
+        $grid = $this->gridsAmong([...self::frame(100.0, 100.0, 400.0, 200.0), ...$inside])[0];
+
+        self::assertEquals($expected, array_values(array_filter($grid->cells, static fn(DrawnGridCell $cell): bool => $cell->isEnclosed)));
+        self::assertEquals(array_map(static fn(array $place): DrawnGridCell => new DrawnGridCell($place[0], $place[1], 1, 1, false), $placesAround), array_values($this->openCellsOf($grid)));
+    }
+
+    public function testFramedCellsInOneFrameAreCells(): void
+    {
+        // A table whose cells have a frame each, with gaps between them (39 closed places); a form where
+        // two sections have their fields under each other, four and six cells with the title and the last strip.
+        $countClosedCells = fn(DrawnGrid $grid): int => count($grid->cells) - count($this->openCellsOf($grid));
+
+        self::assertSame([39], array_map($countClosedCells, $this->gridsOf('gr-26.1574.01-page-26.svg')));
+        self::assertSame([2, 4, 2, 2, 6, 2], array_map($countClosedCells, $this->gridsOf('ch-sz-stipendium-form-page-3.svg')));
     }
 
     /**

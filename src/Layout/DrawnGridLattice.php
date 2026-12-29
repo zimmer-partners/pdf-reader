@@ -66,12 +66,12 @@ final readonly class DrawnGridLattice
     }
 
     /**
-     * @return list<DrawnGridCell> by their first row and column; they cover the grid. What is drawn inside a cell and touches
-     *                             its side parts no cell from it (GridAreaBoxes): its text is the text of that cell.
+     * @return list<DrawnGridCell> by their first row and column; they cover the grid. GridAreaBoxes says how an area is read
+     *                             that has other areas in it.
      */
     public function cells(): array
     {
-        $areaBoxes = new GridAreaBoxes();
+        $areaBoxes = new GridAreaBoxes(count($this->columnEdges) - 1);
 
         for ($row = 0; $row < count($this->rowEdges) - 1; ++$row) {
             for ($column = 0; $column < count($this->columnEdges) - 1; ++$column) {
@@ -81,7 +81,7 @@ final readonly class DrawnGridLattice
             }
         }
 
-        return array_map($this->cellOf(...), $areaBoxes->joinOverlapping());
+        return array_map($this->cellOf(...), $areaBoxes->findCellBoxes());
     }
 
     /**
