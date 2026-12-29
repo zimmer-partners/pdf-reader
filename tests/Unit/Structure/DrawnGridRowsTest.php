@@ -121,6 +121,14 @@ final class DrawnGridRowsTest extends TestCase
         self::assertSame(['(4) Die Artikel 10 und 15 treten am 1. April 2021 in Kraft.', '(5) Die Artikel 13 und 19 treten am 1. April 2021 in Kraft.'], $this->textsOf($rows[7]));
     }
 
+    public function testLinesOfACellBesideEachOtherAreOneLine(): void
+    {
+        // The page has "5 ≤ h < 7"; the layout has the "≤" of the row on a line of its own, a little lower.
+        $rows = $this->rowsOf('jorf-20230930-p000', 116, 0);
+
+        self::assertSame(['', '5 ≤ h < 7', '7 ≤ h < 10', '10 ≤ h < 15', '15 ≤ h < 20', 'h ≥ 20'], $this->textsOf($rows[1]));
+    }
+
     public function testWrappedCellsStayWholeWhereTheGridDrawsNoOtherRow(): void
     {
         $rows = $this->rowsOf('de-kindergeld-form', 1, $this->numberOfTheGridWith('de-kindergeld-form', 1, 'Familien-'));

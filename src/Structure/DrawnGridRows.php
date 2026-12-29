@@ -14,7 +14,7 @@ use PdfReader\Layout\LayoutRun;
 /**
  * Cuts the lines in a drawn grid into the rows and cells that the drawing shows, and into the rows that the text shows
  * where the drawing leaves them out (RowsOfTheText). The lines of a cell are joined as in every table of text cells
- * (TextCellRows). A cell over several rows or columns is one cell with a rowspan or a colspan; the cells it covers stay in
+ * (TextCellRows); those that stand beside each other are one line, written from left to right. A cell over several rows or columns is one cell with a rowspan or a colspan; the cells it covers stay in
  * their rows, empty.
  *
  * Rows and columns without text of their own are left out, and the spans across them get shorter: the bars of a project
@@ -90,11 +90,52 @@ final class DrawnGridRows
 
         foreach ($partedLines as $line) {
             foreach ($line['columns'] as $position => $runs) {
-                $linesByCell[$position][] = ['top' => $line['top'], 'height' => $line['height'], 'runs' => $runs];
+                $cellLine = ['top' => $line['top'], 'height' => $line['height'], 'runs' => $runs];
+                $linesBefore = $linesByCell[$position] ?? [];
+                $lineBefore = array_pop($linesBefore);
+                $linesByCell[$position] = $lineBefore === null ? [$cellLine] : [...$linesBefore, ...self::joinIfSideBySide($lineBefore, $cellLine)];
             }
         }
 
         return array_map(static fn(array $cellLines): TableCell => $textCells->buildCell($cellLines, $pitch), $linesByCell);
+    }
+
+    /**
+     * pdftohtml gives a sign of another font a place of its own, a pixel lower than the text around it, and the layout then
+     * has two lines: "5  h < 7" and "≤". Their heights overlap like those of two lines set close to each other, but these
+     * stand one under the other.
+     *
+     * @param array{top: float, height: float, runs: non-empty-list<LayoutRun>} $line
+     * @param array{top: float, height: float, runs: non-empty-list<LayoutRun>} $next
+     *
+     * @return non-empty-list<array{top: float, height: float, runs: non-empty-list<LayoutRun>}>
+     */
+    private static function joinIfSideBySide(array $line, array $next): array
+    {
+        $isAtTheSameHeight = $next['top'] < $line['top'] + $line['height'] && $line['top'] < $next['top'] + $next['height'];
+
+        if (!$isAtTheSameHeight || self::isOneOverTheOther($line['runs'], $next['runs'])) {
+            return [$line, $next];
+        }
+
+        $runs = [...$line['runs'], ...$next['runs']];
+        usort($runs, static fn(LayoutRun $a, LayoutRun $b): int => $a->left <=> $b->left);
+
+        return [['top' => $line['top'], 'height' => $line['height'], 'runs' => $runs]];
+    }
+
+    /**
+     * @param non-empty-list<LayoutRun> $runs
+     * @param non-empty-list<LayoutRun> $others
+     */
+    private static function isOneOverTheOther(array $runs, array $others): bool
+    {
+        $holdsTheMiddleOf = static fn(LayoutRun $run, LayoutRun $other): bool => $run->left < ($other->left + $other->right) / 2 && $run->right > ($other->left + $other->right) / 2;
+
+        return array_any($runs, static fn(LayoutRun $run): bool => array_any(
+            $others,
+            static fn(LayoutRun $other): bool => $holdsTheMiddleOf($run, $other) || $holdsTheMiddleOf($other, $run),
+        ));
     }
 
     /**
