@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="117" position="absolute" top="0" left="0" height="1262" width="892">
+	<fontspec id="10" size="12" family="SSFXAD+UniversLTStd" color="#000000"/>
+	<fontspec id="11" size="14" family="SSFXAD+UniversLTStd" color="#005faf"/>
+	<fontspec id="21" size="16" family="ZLJEGA+TimesLTStd" color="#000000"/>
+	<fontspec id="29" size="14" family="ZLJEGA+TimesLTStd" color="#000000"/>
+	<fontspec id="30" size="12" family="BSMPQS+UniversLTStd" color="#000000"/>
+	<fontspec id="32" size="16" family="DHLKOI+TimesLTStd" color="#000000"/>
+	<fontspec id="34" size="10" family="SSFXAD+UniversLTStd" color="#000000"/>
+	<fontspec id="39" size="16" family="VHXTDL+TimesNewRomanPSMT" color="#000000"/>
+	<fontspec id="40" size="14" family="JBWHXX+TimesLTStd" color="#000000"/>
+	<fontspec id="46" size="10" family="QFIVLK+SymbolMT" color="#000000"/>
+<text top="123" left="106" width="26" height="10" font="34">Zone </text>
+<text top="133" left="94" width="51" height="10" font="34">climatique </text>
+<text top="114" left="359" width="133" height="10" font="34">Hauteur du local en mètres  </text>
+<text top="114" left="727" width="77" height="10" font="34">Puissance nomi-</text>
+<text top="123" left="721" width="91" height="10" font="34">nale du système de </text>
+<text top="133" left="723" width="85" height="10" font="34">chauffage convec-</text>
+<text top="143" left="721" width="91" height="10" font="34">tif du local (en kW) </text>
+<text top="141" left="192" width="8" height="10" font="34">5 </text>
+<text top="141" left="201" width="8" height="9" font="46">≤ </text>
+<text top="141" left="209" width="26" height="10" font="34">h &lt; 7 </text>
+<text top="141" left="295" width="8" height="10" font="34">7 </text>
+<text top="141" left="304" width="8" height="9" font="46">≤ </text>
+<text top="141" left="312" width="32" height="10" font="34">h &lt; 10 </text>
+<text top="141" left="398" width="14" height="10" font="34">10 </text>
+<text top="141" left="413" width="8" height="9" font="46">≤ </text>
+<text top="141" left="421" width="32" height="10" font="34">h &lt; 15 </text>
+<text top="141" left="505" width="14" height="10" font="34">15 </text>
+<text top="141" left="519" width="8" height="9" font="46">≤ </text>
+<text top="141" left="527" width="32" height="10" font="34">h &lt; 20 </text>
+<text top="141" left="620" width="32" height="10" font="34">h ≥ 20 </text>
+<text top="169" left="112" width="15" height="12" font="10">H2 </text>
+<text top="169" left="205" width="18" height="12" font="30"><b>700 </b></text>
+<text top="169" left="306" width="27" height="12" font="30"><b>2 200 </b></text>
+<text top="169" left="412" width="27" height="12" font="30"><b>4 400 </b></text>
+<text top="169" left="519" width="26" height="12" font="30"><b>6 300 </b></text>
+<text top="169" left="622" width="27" height="12" font="30"><b>7 100 </b></text>
+<text top="198" left="112" width="15" height="12" font="10">H3 </text>
+<text top="198" left="205" width="18" height="12" font="30"><b>900 </b></text>
+<text top="198" left="306" width="27" height="12" font="30"><b>2 800 </b></text>
+<text top="198" left="412" width="27" height="12" font="30"><b>5 200 </b></text>
+<text top="198" left="519" width="26" height="12" font="30"><b>7 200 </b></text>
+<text top="198" left="622" width="29" height="12" font="30"><b>8 000  </b></text>
+<text top="229" left="91" width="271" height="16" font="21">–  local chauffé par un système radiatif : </text>
+<text top="272" left="106" width="26" height="10" font="34">Zone </text>
+<text top="282" left="94" width="51" height="10" font="34">climatique </text>
+<text top="263" left="359" width="133" height="10" font="34">Hauteur du local en mètres  </text>
+<text top="263" left="727" width="77" height="10" font="34">Puissance nomi-</text>
+<text top="272" left="721" width="91" height="10" font="34">nale du système de </text>
+<text top="282" left="725" width="84" height="10" font="34">chauffage radiatif </text>
+<text top="292" left="727" width="79" height="10" font="34">du local (en kW) </text>
+<text top="290" left="192" width="8" height="10" font="34">5 </text>
+<text top="290" left="201" width="8" height="9" font="46">≤ </text>
+<text top="290" left="209" width="26" height="10" font="34">h &lt; 7 </text>
+<text top="290" left="295" width="8" height="10" font="34">7 </text>
+<text top="290" left="304" width="8" height="9" font="46">≤ </text>
+<text top="290" left="312" width="32" height="10" font="34">h &lt; 10 </text>
+<text top="290" left="398" width="14" height="10" font="34">10 </text>
+<text top="290" left="413" width="8" height="9" font="46">≤ </text>
+<text top="290" left="421" width="32" height="10" font="34">h &lt; 15 </text>
+<text top="290" left="505" width="14" height="10" font="34">15 </text>
+<text top="290" left="519" width="8" height="9" font="46">≤ </text>
+<text top="290" left="527" width="32" height="10" font="34">h &lt; 20 </text>
+<text top="290" left="620" width="32" height="10" font="34">h ≥ 20 </text>
+<text top="318" left="112" width="15" height="12" font="10">H1 </text>
+<text top="318" left="205" width="18" height="12" font="30"><b>210 </b></text>
+<text top="318" left="310" width="18" height="12" font="30"><b>700 </b></text>
+<text top="318" left="412" width="27" height="12" font="30"><b>1 400 </b></text>
+<text top="318" left="519" width="26" height="12" font="30"><b>2 000 </b></text>
+<text top="318" left="622" width="27" height="12" font="30"><b>2 300 </b></text>
+<text top="348" left="697" width="8" height="12" font="10">x </text>
+<text top="347" left="763" width="8" height="12" font="30"><b>P </b></text>
+<text top="347" left="112" width="15" height="12" font="10">H2 </text>
+<text top="347" left="205" width="18" height="12" font="30"><b>250 </b></text>
+<text top="347" left="310" width="18" height="12" font="30"><b>770 </b></text>
+<text top="347" left="412" width="27" height="12" font="30"><b>1 500 </b></text>
+<text top="347" left="519" width="26" height="12" font="30"><b>2 200 </b></text>
+<text top="347" left="622" width="27" height="12" font="30"><b>2 500 </b></text>
+<text top="376" left="112" width="15" height="12" font="10">H3 </text>
+<text top="376" left="205" width="18" height="12" font="30"><b>320 </b></text>
+<text top="376" left="310" width="18" height="12" font="30"><b>980 </b></text>
+<text top="376" left="412" width="27" height="12" font="30"><b>1 800 </b></text>
+<text top="376" left="519" width="26" height="12" font="30"><b>2 500 </b></text>
+<text top="376" left="622" width="29" height="12" font="30"><b>2 800  </b></text>
+<text top="402" left="91" width="732" height="16" font="21">Lorsqu’un local est chauffé par un système convectif et un système radiatif, les montants en certificats peuvent </text>
+<text top="418" left="74" width="92" height="16" font="21">être cumulés. </text>
+<text top="437" left="91" width="732" height="16" font="21">La puissance nominale du système de chauffage est la somme des puissances nominales des équipements qui </text>
+<text top="453" left="74" width="245" height="16" font="21">composent ce système de chauffage. </text>
+<text top="488" left="239" width="422" height="16" font="32"><b>Annexe 1 à la fiche d’opération standardisée BAT-TH-142,  </b></text>
+<text top="504" left="214" width="469" height="16" font="32"><b>définissant le contenu de la partie A de l’attestation sur l’honneur </b></text>
+<text top="529" left="91" width="732" height="16" font="32"><b>A/ BAT-TH-142 (v. A54.3) : Mise en place d’un système de déstratification d’air pour l’homogénéisation </b></text>
+<text top="545" left="74" width="734" height="16" font="32"><b>de la température de l’air d’un local de grande hauteur chauffé par un système convectif et/ou radiatif. </b></text>
+<text top="564" left="91" width="731" height="16" font="21">*Date d’engagement de l'opération (ex : date d’acceptation du devis) :  ............................................................... </text>
+<text top="583" left="91" width="731" height="16" font="21">Date de preuve de réalisation de l’opération (ex : date de la facture) :  ................................................................ </text>
+<text top="602" left="91" width="731" height="16" font="21">Référence de la facture :  .......................................................................................................................................... </text>
+<text top="620" left="91" width="731" height="16" font="21">*Nom du site des travaux : ...................................................................................................................................... </text>
+<text top="639" left="91" width="731" height="16" font="21">*Adresse des travaux :  ............................................................................................................................................. </text>
+<text top="658" left="91" width="731" height="16" font="21">Complément d’adresse :  ........................................................................................................................................... </text>
+<text top="676" left="91" width="731" height="16" font="21">*Code postal :  .......................................................................................................................................................... </text>
+<text top="695" left="91" width="731" height="16" font="21">*Ville :  ...................................................................................................................................................................... </text>
+<text top="719" left="91" width="272" height="16" font="21">*Type de local (cocher une seule case) : </text>
+<text top="740" left="91" width="14" height="15" font="39">□ </text>
+<text top="740" left="106" width="351" height="16" font="21">local dédié aux activités sportives ou aux transports. </text>
+<text top="759" left="91" width="14" height="15" font="39">□ </text>
+<text top="759" left="106" width="604" height="16" font="21">local dédié au commerce, aux spectacles ou conférences, aux loisirs ou aux lieux de culte. </text>
+<text top="778" left="91" width="735" height="16" font="21">*Hauteur sous plafond ou sous faîtage du local : h (en m) :..................................................................................  </text>
+<text top="804" left="89" width="47" height="14" font="40"><i>Nota. – </i></text>
+<text top="804" left="137" width="194" height="14" font="29">h est supérieure ou égale à 5 m. </text>
+<text top="827" left="91" width="527" height="16" font="21">*Le système de déstratification d’air est à écoulement (cocher une seule case) : </text>
+<text top="848" left="91" width="14" height="15" font="39">□ </text>
+<text top="848" left="106" width="595" height="16" font="21">vertical : l’écoulement a une vitesse minimale de 0,1 m/s et maximale de 0,3 m/s au sol : </text>
+<text top="848" left="702" width="14" height="15" font="39">□ </text>
+<text top="848" left="717" width="28" height="16" font="21">Oui </text>
+<text top="848" left="746" width="14" height="15" font="39">□ </text>
+<text top="848" left="762" width="32" height="16" font="21">Non </text>
+<text top="872" left="91" width="14" height="15" font="39">□ </text>
+<text top="872" left="105" width="717" height="16" font="21">horizontal : l’écoulement a une vitesse minimale de 0,01 m/s et maximale de 0,3 m/s en tout point du local : </text>
+<text top="893" left="91" width="14" height="15" font="39">□ </text>
+<text top="893" left="106" width="28" height="16" font="21">Oui </text>
+<text top="893" left="135" width="14" height="15" font="39">□ </text>
+<text top="893" left="150" width="32" height="16" font="21">Non </text>
+<text top="917" left="91" width="632" height="16" font="21">A remplir uniquement dans le cas d’un système de destratification d’air à écoulement vertical : </text>
+<text top="938" left="91" width="429" height="16" font="21">*L’aspiration de l’air s’effectue à au plus un mètre du plafond : </text>
+<text top="938" left="520" width="14" height="15" font="39">□ </text>
+<text top="938" left="536" width="28" height="16" font="21">Oui </text>
+<text top="938" left="565" width="14" height="15" font="39">□ </text>
+<text top="938" left="580" width="32" height="16" font="21">Non </text>
+<text top="962" left="91" width="649" height="16" font="21">A remplir uniquement dans le cas d’un système de destratification d’air à écoulement horizontal : </text>
+<text top="983" left="91" width="520" height="16" font="21">*Le point le plus haut de l’aspiration se situe à au plus un mètre du plafond : </text>
+<text top="983" left="612" width="14" height="15" font="39">□ </text>
+<text top="983" left="627" width="28" height="16" font="21">Oui </text>
+<text top="983" left="657" width="14" height="15" font="39">□ </text>
+<text top="983" left="672" width="32" height="16" font="21">Non </text>
+<text top="1002" left="91" width="483" height="16" font="21">*Le point le plus bas de l’aspiration se situe à au plus un mètre du sol : </text>
+<text top="1002" left="575" width="14" height="15" font="39">□ </text>
+<text top="1002" left="590" width="28" height="16" font="21">Oui </text>
+<text top="1002" left="620" width="14" height="15" font="39">□ </text>
+<text top="1002" left="635" width="32" height="16" font="21">Non </text>
+<text top="1021" left="91" width="732" height="16" font="21">*Le système de déstratification d’air est asservi à une mesure de température de l’air dans la zone située entre le </text>
+<text top="1037" left="74" width="199" height="16" font="21">déstratificateur et le plafond : </text>
+<text top="1037" left="275" width="14" height="15" font="39">□ </text>
+<text top="1037" left="290" width="28" height="16" font="21">Oui </text>
+<text top="1037" left="319" width="14" height="15" font="39">□ </text>
+<text top="1037" left="334" width="32" height="16" font="21">Non </text>
+<text top="1056" left="91" width="644" height="16" font="21">*Le niveau du bruit au sol du fait du fonctionnement du système est strictement inférieur à 45 dB : </text>
+<text top="1056" left="734" width="14" height="15" font="39">□ </text>
+<text top="1056" left="748" width="28" height="16" font="21">Oui </text>
+<text top="1056" left="777" width="14" height="15" font="39">□ </text>
+<text top="1056" left="791" width="32" height="16" font="21">Non </text>
+<text top="1074" left="91" width="516" height="16" font="21">*Le système de déstratification d’air installé ne permet pas de chauffer l’air : </text>
+<text top="1074" left="608" width="14" height="15" font="39">□ </text>
+<text top="1074" left="624" width="28" height="16" font="21">Oui </text>
+<text top="1074" left="653" width="14" height="15" font="39">□ </text>
+<text top="1074" left="668" width="32" height="16" font="21">Non </text>
+<text top="1098" left="91" width="486" height="16" font="21">A remplir si le local est chauffé par un système convectif de chauffage : </text>
+<text top="1120" left="91" width="735" height="16" font="21">*Puissance nominale du système de chauffage convectif du local : P (en kW) :..................................................  </text>
+<text top="1146" left="89" width="47" height="14" font="40"><i>Nota. – </i></text>
+<text top="1146" left="136" width="686" height="14" font="29">Par exemple sont considérés comme faisant partie d’un système convectif de chauffage : centrale de traitement d’air, </text>
+<text top="1160" left="74" width="748" height="14" font="29">unité  de  toiture  ou  «  rooftop  »,  aérotherme  électrique  ou  à  combustible  ou  à  fluide  caloporteur,  générateur  de  ventilation </text>
+<text top="1175" left="74" width="748" height="14" font="29">tempérée ou « make-up », générateur d’air chaud. La puissance nominale du système de chauffage est la somme des puissances </text>
+<text top="1189" left="74" width="506" height="14" font="29">nominales des équipements qui le composent en vue d’assurer le chauffage du local. </text>
+<text top="57" left="74" width="113" height="12" font="10">30  septembre 2023 </text>
+<text top="56" left="235" width="406" height="14" font="11">JOURNAL  OFFICIEL  DE  LA  RÉPUBLIQUE  FRANÇAISE </text>
+<text top="57" left="721" width="101" height="12" font="10">Texte 39 sur 133 </text>
+</page>
+</pdf2xml>

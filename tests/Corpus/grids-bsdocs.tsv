@@ -92,6 +92,13 @@
 26.0720.01	20	1001 473 1058 641	table-part	12	4	column 2025 of the third table of the right page (note 7)
 26.0720.01	20	371 627 428 718	table-part	6	4	column 2025 of the fourth table of the left page (note 4)
 26.0720.01	20	1001 658 1058 738	table-part	5	4	column 2025 of the fourth table of the right page (note 8)
+26.0720.01	22	478 154 532 426	table-part	16	8	white total column of the table on the left page: note number, label, five kinds of assets, total; title rows over blocks counted, blank space not
+26.0720.01	22	1067 154 1119 440	table-part	17	8	white total column of the table on the right page, built as the one on the left
+26.0720.01	23	432 150 488 411	table-part	16	5	white total column of the table on the left page: note number, label, two kinds, total
+26.0720.01	23	1062 150 1118 410	table-part	16	5	white total column of the table on the right page, built as the one on the left
+26.0720.01	24	373 148 429 351	table-part	14	4	white first year column of the first table on the left page
+26.0720.01	24	1061 148 1109 406	table-part	15	8	white column (end of the year) of the table on the right page, the last but one
+26.0720.01	24	373 404 429 488	table-part	5	4	white first year column of the second table on the left page
 26.0720.01	26	0 0 1190 842	furniture	-	-	tint that fills the whole spread (page background)
 26.0720.01	26	1002 136 1058 528	table-part	22	4	third column (white cells, with its header cell) of the table on the right page (note 24); same table as marks 5 and 6; rows: header, title, two blocks each with a sub-title, 3 items, a bold total, 4 items, a bold total
 26.0720.01	26	171 168 228 280	table-part	4	8	first value column (white cells, with its header cell) of the upper table of the left page (note 22: header, title row, one item row, total row; Note, Details zu and six value columns); header cells wrap to several lines

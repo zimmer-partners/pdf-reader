@@ -318,3 +318,13 @@ Drawings for the drawn grids (step 21A; `pdftocairo -svg`, poppler 26.10, the re
 | `svg/bs-budget-2027-page-13.svg` | `bs-budget-2027` (above), page 13: a table on a page whose tinted ground is a clipped `<rect>`, white rules between its rows and one lighter column |
 | `svg/de-kindergeld-form-page-2.svg` | `de-kindergeld-form`, application for child benefit (`tests/Corpus/general/manifest.tsv`), page 2: five grids whose lines are drawn cell by cell, with a gap at every corner |
 | `svg/gr-26.0401.01-page-5.svg` | 26.0401.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100412/000000412266.pdf), page 5: a table of five rows and two columns whose lines overlap at the corners |
+
+Pages for the stage of the drawn grids (step 21A; poppler 26.10, the recorded output of the corpus). `layout/columns/<document>-p<page>.xml` is the page of the recorded layout with the fonts it uses, `svg/<document>-page-<page>.svg` its drawing, without glyphs as above.
+
+| Page | Source |
+|---|---|
+| `ag-zofingen-er` p15, `bl-afp-2027-2030` p211, `bs-budget-2027` p313, `thinkpython` p225, `gr-26.5190.01` p24, `gr-26.1574.01` p10 | layouts of the pages whose drawings stand in the table above |
+| `bl-afp-2027-2030` p173 | (`tests/Corpus/manifest.tsv`) two plans with bars across the lines of the quarters |
+| `bt-drs-19-25160` p8 | printed paper 19/25160 of the German Bundestag (`tests/Corpus/general/manifest.tsv`): two full grids, a header cell over five columns and two over two rows |
+| `jorf-20230930-p000` p117, p121, p201 | Journal officiel de la République française of 2023-09-30 (`tests/Corpus/general/manifest.tsv`): grids side by side, a label beside three rows (p121), one full grid (p201) |
+| `thinkpython` p95, p130 | Think Python (`tests/Corpus/general/manifest.tsv`): a word whose letters are parted by dashed lines, state diagrams of boxes joined by arrows |

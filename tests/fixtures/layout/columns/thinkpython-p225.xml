@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="225" position="absolute" top="0" left="0" height="1188" width="918">
+	<fontspec id="2" size="15" family="KKBZFP+URWPalladioL-Roma" color="#000000"/>
+	<fontspec id="11" size="15" family="HKOCKE+URWPalladioL-Ital" color="#000000"/>
+	<fontspec id="12" size="15" family="LENTYM+URWPalladioL" color="#000000"/>
+	<fontspec id="16" size="16" family="GIGFZE+CMR10" color="#000000"/>
+	<fontspec id="17" size="11" family="KKBZFP+URWPalladioL-Roma" color="#000000"/>
+	<fontspec id="21" size="15" family="GJVDTY+SFIT1000" color="#000000"/>
+	<fontspec id="23" size="16" family="OIWQLE+CMSY10" color="#000000"/>
+	<fontspec id="25" size="11" family="HKOCKE+URWPalladioL-Ital" color="#000000"/>
+<text top="92" left="194" width="140" height="15" font="12"><b>B.1. Order of growth</b></text>
+<text top="92" left="766" width="22" height="15" font="12"><b>203</b></text>
+<text top="133" left="194" width="594" height="15" font="2">If two algorithms have the same leading order term, it is hard to say which is better; again,</text>
+<text top="152" left="194" width="594" height="15" font="2">the answer depends on the details. So for algorithmic analysis, functions with the same</text>
+<text top="170" left="194" width="520" height="15" font="2">leading term are considered equivalent, even if they have different coefficients.</text>
+<text top="197" left="194" width="20" height="15" font="2">An</text>
+<text top="197" left="219" width="108" height="15" font="12"><b>order of growth</b></text>
+<text top="197" left="331" width="458" height="15" font="2">is a set of functions whose growth behavior is considered equivalent.</text>
+<text top="215" left="194" width="97" height="15" font="2">For example, 2</text>
+<text top="215" left="291" width="8" height="15" font="11">n</text>
+<text top="215" left="300" width="30" height="15" font="2">, 100</text>
+<text top="215" left="329" width="8" height="15" font="11">n</text>
+<text top="215" left="341" width="25" height="15" font="2">and</text>
+<text top="215" left="370" width="8" height="15" font="11">n</text>
+<text top="215" left="382" width="12" height="14" font="16">+</text>
+<text top="215" left="396" width="355" height="15" font="2">1 belong to the same order of growth, which is written</text>
+<text top="215" left="755" width="12" height="15" font="11">O</text>
+<text top="215" left="767" width="6" height="14" font="16">(</text>
+<text top="215" left="773" width="8" height="15" font="11">n</text>
+<text top="215" left="782" width="6" height="14" font="16">)</text>
+<text top="233" left="194" width="13" height="15" font="2">in</text>
+<text top="233" left="211" width="110" height="15" font="12"><b>Big-Oh notation</b></text>
+<text top="233" left="325" width="105" height="15" font="2">and often called</text>
+<text top="233" left="433" width="40" height="15" font="12"><b>linear</b></text>
+<text top="233" left="476" width="312" height="15" font="2">because every function in the set grows linearly</text>
+<text top="252" left="194" width="30" height="15" font="2">with</text>
+<text top="251" left="229" width="8" height="15" font="11">n</text>
+<text top="252" left="237" width="4" height="15" font="2">.</text>
+<text top="278" left="194" width="232" height="15" font="2">All functions with the leading term</text>
+<text top="278" left="431" width="8" height="15" font="11">n</text>
+<text top="276" left="439" width="6" height="11" font="17">2</text>
+<text top="278" left="449" width="62" height="15" font="2">belong to</text>
+<text top="278" left="515" width="12" height="15" font="11">O</text>
+<text top="278" left="527" width="6" height="14" font="16">(</text>
+<text top="278" left="533" width="8" height="15" font="11">n</text>
+<text top="276" left="542" width="6" height="11" font="17">2</text>
+<text top="278" left="548" width="6" height="14" font="16">)</text>
+<text top="278" left="554" width="103" height="15" font="2">; they are called</text>
+<text top="279" left="661" width="65" height="15" font="12"><b>quadratic</b></text>
+<text top="278" left="726" width="4" height="15" font="2">.</text>
+<text top="305" left="194" width="594" height="15" font="2">The following table shows some of the orders of growth that appear most commonly in</text>
+<text top="324" left="194" width="343" height="15" font="2">algorithmic analysis, in increasing order of badness.</text>
+<text top="351" left="221" width="56" height="15" font="2">Order of</text>
+<text top="351" left="404" width="40" height="15" font="2">Name</text>
+<text top="369" left="229" width="48" height="15" font="2">growth</text>
+<text top="388" left="245" width="12" height="15" font="11">O</text>
+<text top="388" left="257" width="6" height="14" font="16">(</text>
+<text top="388" left="263" width="7" height="15" font="2">1</text>
+<text top="388" left="271" width="6" height="14" font="16">)</text>
+<text top="388" left="388" width="56" height="15" font="2">constant</text>
+<text top="407" left="214" width="12" height="15" font="11">O</text>
+<text top="407" left="226" width="6" height="14" font="16">(</text>
+<text top="407" left="233" width="21" height="15" font="2">log</text>
+<text top="414" left="254" width="5" height="11" font="25">b</text>
+<text top="407" left="262" width="8" height="15" font="11">n</text>
+<text top="407" left="271" width="6" height="14" font="16">)</text>
+<text top="407" left="296" width="132" height="15" font="2">logarithmic (for any</text>
+<text top="407" left="432" width="7" height="15" font="11">b</text>
+<text top="407" left="439" width="5" height="15" font="2">)</text>
+<text top="425" left="244" width="12" height="15" font="11">O</text>
+<text top="425" left="256" width="6" height="14" font="16">(</text>
+<text top="425" left="262" width="8" height="15" font="11">n</text>
+<text top="425" left="271" width="6" height="14" font="16">)</text>
+<text top="425" left="406" width="38" height="15" font="2">linear</text>
+<text top="443" left="203" width="12" height="15" font="11">O</text>
+<text top="443" left="215" width="6" height="14" font="16">(</text>
+<text top="443" left="222" width="8" height="15" font="11">n</text>
+<text top="443" left="233" width="21" height="15" font="2">log</text>
+<text top="451" left="254" width="5" height="11" font="25">b</text>
+<text top="443" left="262" width="8" height="15" font="11">n</text>
+<text top="443" left="271" width="6" height="14" font="16">)</text>
+<text top="443" left="364" width="80" height="15" font="2">linearithmic</text>
+<text top="462" left="238" width="12" height="15" font="11">O</text>
+<text top="462" left="250" width="6" height="14" font="16">(</text>
+<text top="462" left="256" width="8" height="15" font="11">n</text>
+<text top="459" left="264" width="6" height="11" font="17">2</text>
+<text top="462" left="271" width="6" height="14" font="16">)</text>
+<text top="462" left="381" width="63" height="15" font="2">quadratic</text>
+<text top="480" left="238" width="12" height="15" font="11">O</text>
+<text top="480" left="250" width="6" height="14" font="16">(</text>
+<text top="480" left="256" width="8" height="15" font="11">n</text>
+<text top="478" left="264" width="6" height="11" font="17">3</text>
+<text top="480" left="271" width="6" height="14" font="16">)</text>
+<text top="481" left="409" width="35" height="15" font="2">cubic</text>
+<text top="499" left="239" width="12" height="15" font="11">O</text>
+<text top="499" left="251" width="6" height="14" font="16">(</text>
+<text top="499" left="257" width="6" height="15" font="11">c</text>
+<text top="496" left="264" width="6" height="11" font="25">n</text>
+<text top="499" left="271" width="6" height="14" font="16">)</text>
+<text top="499" left="295" width="134" height="15" font="2">exponential (for any</text>
+<text top="499" left="433" width="6" height="15" font="11">c</text>
+<text top="499" left="439" width="5" height="15" font="2">)</text>
+<text top="526" left="194" width="594" height="15" font="2">For the logarithmic terms, the base of the logarithm doesn’t matter; changing bases is the</text>
+<text top="544" left="194" width="594" height="15" font="2">equivalent of multiplying by a constant, which doesn’t change the order of growth. Sim-</text>
+<text top="562" left="194" width="594" height="15" font="2">ilarly, all exponential functions belong to the same order of growth regardless of the base</text>
+<text top="581" left="194" width="594" height="15" font="2">of the exponent. Exponential functions grow very quickly, so exponential algorithms are</text>
+<text top="599" left="194" width="206" height="15" font="2">only useful for small problems.</text>
+<text top="617" left="194" width="86" height="15" font="12"><b>Exercise B.1.</b></text>
+<text top="617" left="288" width="294" height="15" font="11">Read the Wikipedia page on Big-Oh notation at</text>
+<text top="619" left="587" width="199" height="12" font="21"><a href="http://en.wikipedia.org/wiki/Big_O_notation">http: // en. wikipedia. org/</a></text>
+<text top="637" left="194" width="157" height="12" font="21"><a href="http://en.wikipedia.org/wiki/Big_O_notation">wiki/ Big_ O_ notation</a></text>
+<text top="635" left="358" width="216" height="15" font="11">and answer the following questions:</text>
+<text top="663" left="213" width="218" height="15" font="11">1. What is the order of growth of n</text>
+<text top="660" left="432" width="6" height="11" font="17">3</text>
+<text top="663" left="442" width="12" height="14" font="16">+</text>
+<text top="663" left="457" width="8" height="15" font="11">n</text>
+<text top="660" left="466" width="6" height="11" font="17">2</text>
+<text top="663" left="472" width="87" height="15" font="11">? What about</text>
+<text top="663" left="564" width="52" height="15" font="2">1000000</text>
+<text top="663" left="617" width="8" height="15" font="11">n</text>
+<text top="660" left="625" width="6" height="11" font="17">3</text>
+<text top="663" left="635" width="12" height="14" font="16">+</text>
+<text top="663" left="651" width="8" height="15" font="11">n</text>
+<text top="660" left="659" width="6" height="11" font="17">2</text>
+<text top="663" left="666" width="100" height="15" font="11">? What about n</text>
+<text top="660" left="766" width="6" height="11" font="17">3</text>
+<text top="663" left="776" width="12" height="14" font="16">+</text>
+<text top="681" left="232" width="52" height="15" font="2">1000000</text>
+<text top="681" left="284" width="8" height="15" font="11">n</text>
+<text top="678" left="293" width="6" height="11" font="17">2</text>
+<text top="681" left="299" width="7" height="15" font="11">?</text>
+<text top="708" left="213" width="202" height="15" font="11">2. What is the order of growth of</text>
+<text top="708" left="420" width="6" height="14" font="16">(</text>
+<text top="708" left="426" width="8" height="15" font="11">n</text>
+<text top="705" left="435" width="6" height="11" font="17">2</text>
+<text top="708" left="445" width="12" height="14" font="16">+</text>
+<text top="708" left="460" width="8" height="15" font="11">n</text>
+<text top="708" left="469" width="6" height="14" font="16">)</text>
+<text top="707" left="479" width="4" height="15" font="23">·</text>
+<text top="708" left="486" width="6" height="14" font="16">(</text>
+<text top="708" left="493" width="8" height="15" font="11">n</text>
+<text top="708" left="505" width="12" height="14" font="16">+</text>
+<text top="708" left="520" width="7" height="15" font="2">1</text>
+<text top="708" left="528" width="6" height="14" font="16">)</text>
+<text top="708" left="534" width="254" height="15" font="11">? Before you start multiplying, remember</text>
+<text top="726" left="232" width="217" height="15" font="11">that you only need the leading term.</text>
+<text top="754" left="213" width="86" height="15" font="11">3. If f is in O</text>
+<text top="754" left="300" width="6" height="14" font="16">(</text>
+<text top="754" left="306" width="7" height="15" font="11">g</text>
+<text top="754" left="314" width="6" height="14" font="16">)</text>
+<text top="754" left="321" width="359" height="15" font="11">, for some unspecified function g, what can we say about a f</text>
+<text top="754" left="685" width="12" height="14" font="16">+</text>
+<text top="754" left="700" width="88" height="15" font="11">b, where a and</text>
+<text top="772" left="232" width="98" height="15" font="11">b are constants?</text>
+<text top="800" left="213" width="38" height="15" font="11">4. If f</text>
+<text top="805" left="251" width="6" height="11" font="17">1</text>
+<text top="800" left="262" width="32" height="15" font="11">and f</text>
+<text top="805" left="295" width="6" height="11" font="17">2</text>
+<text top="800" left="305" width="49" height="15" font="11">are in O</text>
+<text top="800" left="355" width="6" height="14" font="16">(</text>
+<text top="800" left="361" width="7" height="15" font="11">g</text>
+<text top="800" left="369" width="6" height="14" font="16">)</text>
+<text top="800" left="375" width="153" height="15" font="11">, what can we say about f</text>
+<text top="805" left="529" width="6" height="11" font="17">1</text>
+<text top="800" left="539" width="12" height="14" font="16">+</text>
+<text top="800" left="556" width="4" height="15" font="11">f</text>
+<text top="805" left="561" width="6" height="11" font="17">2</text>
+<text top="800" left="567" width="7" height="15" font="11">?</text>
+<text top="827" left="213" width="38" height="15" font="11">5. If f</text>
+<text top="832" left="251" width="6" height="11" font="17">1</text>
+<text top="827" left="262" width="41" height="15" font="11">is in O</text>
+<text top="827" left="303" width="6" height="14" font="16">(</text>
+<text top="827" left="310" width="7" height="15" font="11">g</text>
+<text top="827" left="318" width="6" height="14" font="16">)</text>
+<text top="827" left="328" width="32" height="15" font="11">and f</text>
+<text top="832" left="361" width="6" height="11" font="17">2</text>
+<text top="827" left="371" width="41" height="15" font="11">is in O</text>
+<text top="827" left="413" width="6" height="14" font="16">(</text>
+<text top="827" left="419" width="7" height="15" font="11">h</text>
+<text top="827" left="427" width="6" height="14" font="16">)</text>
+<text top="827" left="433" width="153" height="15" font="11">, what can we say about f</text>
+<text top="832" left="587" width="6" height="11" font="17">1</text>
+<text top="827" left="597" width="12" height="14" font="16">+</text>
+<text top="827" left="614" width="4" height="15" font="11">f</text>
+<text top="832" left="619" width="6" height="11" font="17">2</text>
+<text top="827" left="625" width="7" height="15" font="11">?</text>
+<text top="854" left="213" width="38" height="15" font="11">6. If f</text>
+<text top="860" left="251" width="6" height="11" font="17">1</text>
+<text top="854" left="262" width="41" height="15" font="11">is in O</text>
+<text top="854" left="303" width="6" height="14" font="16">(</text>
+<text top="854" left="310" width="7" height="15" font="11">g</text>
+<text top="854" left="318" width="6" height="14" font="16">)</text>
+<text top="854" left="328" width="32" height="15" font="11">and f</text>
+<text top="860" left="361" width="6" height="11" font="17">2</text>
+<text top="854" left="371" width="25" height="15" font="11">is O</text>
+<text top="854" left="397" width="6" height="14" font="16">(</text>
+<text top="854" left="403" width="7" height="15" font="11">h</text>
+<text top="854" left="411" width="6" height="14" font="16">)</text>
+<text top="854" left="417" width="153" height="15" font="11">, what can we say about f</text>
+<text top="860" left="571" width="6" height="11" font="17">1</text>
+<text top="853" left="581" width="4" height="15" font="23">·</text>
+<text top="854" left="590" width="4" height="15" font="11">f</text>
+<text top="860" left="595" width="6" height="11" font="17">2</text>
+<text top="854" left="601" width="7" height="15" font="11">?</text>
+<text top="881" left="194" width="594" height="15" font="2">Programmers who care about performance often find this kind of analysis hard to swal-</text>
+<text top="900" left="194" width="594" height="15" font="2">low. They have a point: sometimes the coefficients and the non-leading terms make a real</text>
+<text top="918" left="194" width="594" height="15" font="2">difference. Sometimes the details of the hardware, the programming language, and the</text>
+<text top="936" left="194" width="594" height="15" font="2">characteristics of the input make a big difference. And for small problems, order of growth</text>
+<text top="955" left="194" width="82" height="15" font="2">is irrelevant.</text>
+<text top="981" left="194" width="594" height="15" font="2">But if you keep those caveats in mind, algorithmic analysis is a useful tool. At least for</text>
+<text top="1000" left="194" width="510" height="15" font="2">large problems, the “better” algorithm is usually better, and sometimes it is</text>
+<text top="1000" left="709" width="33" height="15" font="11">much</text>
+<text top="1000" left="748" width="41" height="15" font="2">better.</text>
+<text top="1018" left="194" width="594" height="15" font="2">The difference between two algorithms with the same order of growth is usually a constant</text>
+<text top="1036" left="194" width="575" height="15" font="2">factor, but the difference between a good algorithm and a bad algorithm is unbounded!</text>
+</page>
+</pdf2xml>

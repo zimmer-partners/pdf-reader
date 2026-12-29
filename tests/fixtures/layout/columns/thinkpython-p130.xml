@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="130" position="absolute" top="0" left="0" height="1188" width="918">
+	<fontspec id="2" size="15" family="KKBZFP+URWPalladioL-Roma" color="#000000"/>
+	<fontspec id="12" size="15" family="LENTYM+URWPalladioL" color="#000000"/>
+	<fontspec id="13" size="15" family="YOELHZ+SFTT1000" color="#000000"/>
+	<fontspec id="42" size="13" family="NBKYPT+Helvetica" color="#000000"/>
+<text top="92" left="130" width="22" height="15" font="12"><b>108</b></text>
+<text top="92" left="559" width="165" height="15" font="12"><b>Chapter 11. Dictionaries</b></text>
+<text top="152" left="300" width="13" height="13" font="42">’a’</text>
+<text top="152" left="351" width="7" height="13" font="42">1</text>
+<text top="174" left="351" width="7" height="13" font="42">1</text>
+<text top="131" left="286" width="21" height="13" font="42">dict</text>
+<text top="152" left="237" width="21" height="13" font="42">hist</text>
+<text top="174" left="300" width="13" height="13" font="42">’p’</text>
+<text top="217" left="351" width="7" height="13" font="42">1</text>
+<text top="239" left="300" width="13" height="13" font="42">’o’</text>
+<text top="239" left="351" width="7" height="13" font="42">1</text>
+<text top="195" left="303" width="10" height="13" font="42">’r’</text>
+<text top="195" left="351" width="7" height="13" font="42">2</text>
+<text top="217" left="304" width="10" height="13" font="42">’t’</text>
+<text top="152" left="538" width="7" height="13" font="42">0</text>
+<text top="174" left="538" width="7" height="13" font="42">1</text>
+<text top="152" left="583" width="13" height="13" font="42">’a’</text>
+<text top="174" left="583" width="13" height="13" font="42">’p’</text>
+<text top="131" left="518" width="16" height="13" font="42">list</text>
+<text top="195" left="538" width="7" height="13" font="42">2</text>
+<text top="195" left="583" width="10" height="13" font="42">’t’</text>
+<text top="217" left="583" width="13" height="13" font="42">’o’</text>
+<text top="217" left="538" width="7" height="13" font="42">3</text>
+<text top="152" left="468" width="7" height="13" font="42">1</text>
+<text top="131" left="448" width="21" height="13" font="42">dict</text>
+<text top="152" left="399" width="17" height="13" font="42">inv</text>
+<text top="271" left="468" width="7" height="13" font="42">2</text>
+<text top="271" left="538" width="7" height="13" font="42">0</text>
+<text top="249" left="518" width="16" height="13" font="42">list</text>
+<text top="271" left="583" width="10" height="13" font="42">’r’</text>
+<text top="314" left="338" width="177" height="15" font="2">Figure 11.1: State diagram.</text>
+<text top="361" left="130" width="187" height="15" font="2">Each time through the loop,</text>
+<text top="358" left="321" width="24" height="19" font="13">key</text>
+<text top="361" left="349" width="103" height="15" font="2">gets a key from</text>
+<text top="358" left="457" width="8" height="19" font="13">d</text>
+<text top="361" left="469" width="25" height="15" font="2">and</text>
+<text top="358" left="499" width="24" height="19" font="13">val</text>
+<text top="361" left="527" width="197" height="15" font="2">gets the corresponding value.</text>
+<text top="380" left="130" width="10" height="15" font="2">If</text>
+<text top="376" left="143" width="24" height="19" font="13">val</text>
+<text top="380" left="171" width="53" height="15" font="2">is not in</text>
+<text top="376" left="227" width="55" height="19" font="13">inverse</text>
+<text top="380" left="282" width="441" height="15" font="2">, that means we haven’t seen it before, so we create a new item and</text>
+<text top="398" left="130" width="115" height="15" font="2">initialize it with a</text>
+<text top="398" left="248" width="64" height="15" font="12"><b>singleton</b></text>
+<text top="398" left="316" width="408" height="15" font="2">(a list that contains a single element). Otherwise we have seen</text>
+<text top="416" left="130" width="429" height="15" font="2">this value before, so we append the corresponding key to the list.</text>
+<text top="445" left="130" width="130" height="15" font="2">Here is an example:</text>
+<text top="464" left="130" width="235" height="19" font="13">&gt;&gt;&gt; hist = histogram('parrot')</text>
+<text top="483" left="130" width="63" height="19" font="13">&gt;&gt;&gt; hist</text>
+<text top="501" left="130" width="314" height="19" font="13">{'a': 1, 'p': 1, 'r': 2, 't': 1, 'o': 1}</text>
+<text top="519" left="130" width="243" height="19" font="13">&gt;&gt;&gt; inverse = invert_dict(hist)</text>
+<text top="538" left="130" width="86" height="19" font="13">&gt;&gt;&gt; inverse</text>
+<text top="556" left="130" width="275" height="19" font="13">{1: ['a', 'p', 't', 'o'], 2: ['r']}</text>
+<text top="582" left="130" width="254" height="15" font="2">Figure <a href="thinkpython.html#130">11.1 </a>is a state diagram showing</text>
+<text top="579" left="387" width="31" height="19" font="13">hist</text>
+<text top="582" left="422" width="25" height="15" font="2">and</text>
+<text top="579" left="451" width="55" height="19" font="13">inverse</text>
+<text top="582" left="506" width="217" height="15" font="2">. A dictionary is represented as a</text>
+<text top="601" left="130" width="118" height="15" font="2">box with the type</text>
+<text top="597" left="251" width="31" height="19" font="13">dict</text>
+<text top="601" left="287" width="436" height="15" font="2">above it and the key-value pairs inside. If the values are integers,</text>
+<text top="619" left="130" width="594" height="15" font="2">floats or strings, I draw them inside the box, but I usually draw lists outside the box, just</text>
+<text top="637" left="130" width="184" height="15" font="2">to keep the diagram simple.</text>
+<text top="666" left="130" width="594" height="15" font="2">Lists can be values in a dictionary, as this example shows, but they cannot be keys. Here’s</text>
+<text top="684" left="130" width="162" height="15" font="2">what happens if you try:</text>
+<text top="704" left="130" width="133" height="19" font="13">&gt;&gt;&gt; t = [1, 2, 3]</text>
+<text top="722" left="130" width="110" height="19" font="13">&gt;&gt;&gt; d = dict()</text>
+<text top="740" left="130" width="133" height="19" font="13">&gt;&gt;&gt; d[t] = 'oops'</text>
+<text top="759" left="130" width="267" height="19" font="13">Traceback (most recent call last):</text>
+<text top="777" left="145" width="220" height="19" font="13">File &#34;&lt;stdin&gt;&#34;, line 1, in ?</text>
+<text top="795" left="130" width="298" height="19" font="13">TypeError: list objects are unhashable</text>
+<text top="822" left="130" width="594" height="15" font="2">I mentioned earlier that a dictionary is implemented using a hashtable and that means that</text>
+<text top="840" left="130" width="126" height="15" font="2">the keys have to be</text>
+<text top="840" left="259" width="61" height="15" font="12"><b>hashable</b></text>
+<text top="840" left="321" width="4" height="15" font="2">.</text>
+<text top="869" left="130" width="12" height="15" font="2">A</text>
+<text top="869" left="146" width="32" height="15" font="12"><b>hash</b></text>
+<text top="869" left="183" width="541" height="15" font="2">is a function that takes a value (of any kind) and returns an integer. Dictionaries</text>
+<text top="887" left="130" width="494" height="15" font="2">use these integers, called hash values, to store and look up key-value pairs.</text>
+<text top="916" left="130" width="594" height="15" font="2">This system works fine if the keys are immutable. But if the keys are mutable, like lists,</text>
+<text top="934" left="130" width="594" height="15" font="2">bad things happen. For example, when you create a key-value pair, Python hashes the key</text>
+<text top="953" left="130" width="594" height="15" font="2">and stores it in the corresponding location. If you modify the key and then hash it again, it</text>
+<text top="971" left="130" width="594" height="15" font="2">would go to a different location. In that case you might have two entries for the same key,</text>
+<text top="989" left="130" width="592" height="15" font="2">or you might not be able to find a key. Either way, the dictionary wouldn’t work correctly.</text>
+<text top="1018" left="130" width="594" height="15" font="2">That’s why keys have to be hashable, and why mutable types like lists aren’t. The simplest</text>
+<text top="1036" left="130" width="574" height="15" font="2">way to get around this limitation is to use tuples, which we will see in the next chapter.</text>
+</page>
+</pdf2xml>

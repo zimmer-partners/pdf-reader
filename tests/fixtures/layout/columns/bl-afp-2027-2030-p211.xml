@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="211" position="absolute" top="0" left="0" height="1262" width="892">
+	<fontspec id="7" size="12" family="KMIQVY+OCRFOT" color="#ed1b24"/>
+	<fontspec id="60" size="11" family="KMIQVY+OCRFOffcPro" color="#ed1b24"/>
+	<fontspec id="61" size="14" family="KMIQVY+OCRFOffcPro" color="#ed1b24"/>
+	<fontspec id="62" size="11" family="KMIQVY+UniversLTPro45Light,Bold" color="#231f20"/>
+	<fontspec id="63" size="11" family="KMIQVY+UniversLTPro45Light" color="#231f20"/>
+	<fontspec id="65" size="30" family="KMIQVY+OCRFOffcPro" color="#ed1b24"/>
+	<fontspec id="66" size="29" family="KMIQVY+OCRFOT" color="#ed1b24"/>
+	<fontspec id="68" size="8" family="KMIQVY+UniversLTPro45Light" color="#231f20"/>
+	<fontspec id="69" size="9" family="KMIQVY+UniversLTPro45Light,Bold" color="#231f20"/>
+	<fontspec id="70" size="12" family="KMIQVY+Wingdings2" color="#231f20"/>
+	<fontspec id="71" size="9" family="KMIQVY+UniversLTPro45Light" color="#231f20"/>
+	<fontspec id="72" size="9" family="KMIQVY+UniversLTPro45Light" color="#ffffff"/>
+	<fontspec id="73" size="2" family="KMIQVY+UniversLTPro45Light" color="#ffffff"/>
+	<fontspec id="74" size="9" family="KMIQVY+Wingdings2" color="#231f20"/>
+	<fontspec id="75" size="9" family="KMIQVY+UniversLTPro45Light" color="#231f20"/>
+<text top="513" left="869" width="0" height="38" font="65">VGD</text>
+<text top="17" left="85" width="50" height="13" font="60"><a href="bl-afp-2027-2030.html#2">SEITE 19</a></text>
+<text top="64" left="86" width="91" height="17" font="61">INDIKATOREN</text>
+<text top="101" left="792" width="8" height="15" font="62"><b>B</b></text>
+<text top="101" left="366" width="38" height="15" font="62"><b>Einheit</b></text>
+<text top="101" left="432" width="36" height="15" font="62"><b>R 2025</b></text>
+<text top="101" left="497" width="36" height="15" font="62"><b>B 2026</b></text>
+<text top="101" left="562" width="36" height="15" font="62"><b>B 2027</b></text>
+<text top="101" left="625" width="38" height="15" font="62"><b>F 2028 </b></text>
+<text top="101" left="689" width="38" height="15" font="62"><b>F 2029 </b></text>
+<text top="101" left="753" width="38" height="15" font="62"><b>F 2030 </b></text>
+<text top="120" left="448" width="19" height="14" font="63">577</text>
+<text top="120" left="512" width="19" height="14" font="63">660</text>
+<text top="120" left="577" width="19" height="14" font="63">670</text>
+<text top="120" left="640" width="19" height="14" font="63">675</text>
+<text top="120" left="767" width="19" height="14" font="63">675</text>
+<text top="120" left="703" width="19" height="14" font="63">675</text>
+<text top="120" left="791" width="6" height="14" font="63">1</text>
+<text top="120" left="392" width="12" height="14" font="63">ha</text>
+<text top="120" left="85" width="153" height="14" font="63">A1 Gepfegte Jungwaldfäche</text>
+<text top="136" left="432" width="34" height="14" font="63">74'000</text>
+<text top="136" left="496" width="35" height="14" font="63">50'000</text>
+<text top="136" left="561" width="35" height="14" font="63">40'000</text>
+<text top="136" left="623" width="35" height="14" font="63">40'000</text>
+<text top="136" left="751" width="35" height="14" font="63">40'000</text>
+<text top="136" left="687" width="35" height="14" font="63">40'000</text>
+<text top="136" left="791" width="6" height="14" font="63">2</text>
+<text top="136" left="371" width="33" height="14" font="63">Anzahl</text>
+<text top="136" left="85" width="187" height="14" font="63">A2 Fischbesatz in Brütlingseinheiten</text>
+<text top="152" left="448" width="18" height="14" font="63">199</text>
+<text top="152" left="513" width="18" height="14" font="63">130</text>
+<text top="152" left="578" width="18" height="14" font="63">130</text>
+<text top="152" left="640" width="18" height="14" font="63">130</text>
+<text top="152" left="767" width="18" height="14" font="63">130</text>
+<text top="152" left="703" width="18" height="14" font="63">130</text>
+<text top="152" left="392" width="12" height="14" font="63">ha</text>
+<text top="152" left="85" width="162" height="14" font="63">B1 Gepfegte Schutzwaldfäche</text>
+<text top="168" left="448" width="19" height="14" font="63">848</text>
+<text top="168" left="512" width="19" height="14" font="63">900</text>
+<text top="168" left="577" width="19" height="14" font="63">900</text>
+<text top="168" left="639" width="19" height="14" font="63">900</text>
+<text top="168" left="766" width="19" height="14" font="63">300</text>
+<text top="168" left="703" width="19" height="14" font="63">900</text>
+<text top="168" left="371" width="33" height="14" font="63">Anzahl</text>
+<text top="168" left="85" width="159" height="14" font="63">B2 Ausgestellte Bewilligungen</text>
+<text top="184" left="454" width="13" height="14" font="63">66</text>
+<text top="184" left="518" width="13" height="14" font="63">50</text>
+<text top="184" left="583" width="13" height="14" font="63">60</text>
+<text top="184" left="646" width="13" height="14" font="63">60</text>
+<text top="184" left="773" width="13" height="14" font="63">60</text>
+<text top="184" left="709" width="13" height="14" font="63">60</text>
+<text top="184" left="791" width="6" height="14" font="63">3</text>
+<text top="184" left="371" width="33" height="14" font="63">Anzahl</text>
+<text top="184" left="85" width="118" height="14" font="63">C1 Bildungsaktivitäten</text>
+<text top="200" left="454" width="13" height="14" font="63">49</text>
+<text top="200" left="518" width="13" height="14" font="63">40</text>
+<text top="200" left="583" width="13" height="14" font="63">50</text>
+<text top="200" left="646" width="13" height="14" font="63">50</text>
+<text top="200" left="773" width="13" height="14" font="63">50</text>
+<text top="200" left="709" width="13" height="14" font="63">50</text>
+<text top="200" left="791" width="6" height="14" font="63">3</text>
+<text top="200" left="371" width="33" height="14" font="63">Anzahl</text>
+<text top="200" left="85" width="79" height="14" font="63">C2 Materialien</text>
+<text top="216" left="426" width="40" height="14" font="63">132'061</text>
+<text top="216" left="490" width="41" height="14" font="63">145'000</text>
+<text top="216" left="555" width="41" height="14" font="63">145'000</text>
+<text top="216" left="618" width="41" height="14" font="63">145'000</text>
+<text top="216" left="745" width="41" height="14" font="63">145'000</text>
+<text top="216" left="681" width="41" height="14" font="63">145'000</text>
+<text top="216" left="388" width="16" height="14" font="63">m3</text>
+<text top="216" left="85" width="129" height="14" font="63">D1 Genutzte Holzmenge</text>
+<text top="232" left="448" width="18" height="14" font="63">160</text>
+<text top="232" left="512" width="18" height="14" font="63">180</text>
+<text top="232" left="578" width="18" height="14" font="63">180</text>
+<text top="232" left="640" width="18" height="14" font="63">180</text>
+<text top="232" left="767" width="18" height="14" font="63">180</text>
+<text top="232" left="703" width="18" height="14" font="63">180</text>
+<text top="232" left="791" width="6" height="14" font="63">4</text>
+<text top="232" left="371" width="33" height="14" font="63">Anzahl</text>
+<text top="232" left="85" width="140" height="14" font="63">D2 Interessenvertretungen</text>
+<text top="264" left="111" width="643" height="14" font="63">Die Jungwald(pfege)fäche wird wegen der notwendigen vorgezogenen Verjüngungsmassnahmen (Folgen Trockenheit) und einer </text>
+<text top="279" left="111" width="344" height="14" font="63">klimawandelbedingten Reduktion der Umtriebszeit weiter zunehmen.</text>
+<text top="263" left="85" width="9" height="14" font="63"> 1</text>
+<text top="294" left="111" width="647" height="14" font="63">Besatzmassnahmen erfolgen nur noch zur Wiederansiedlung nach Gewässerverunreinigung sofern erforderlich oder zusätzlich für </text>
+<text top="309" left="111" width="684" height="14" font="63">Arterhaltungs- und Wiederansiedlungsprojekte (z. B. Äsche und Lachs). Verstösse gegen die Vorgaben (insb. illegaler Besatz aus Gründen </text>
+<text top="324" left="111" width="619" height="14" font="63">der Bewirtschaftung) werden verstärkt geahndet. Mit der Revision des Fischereigesetzes wird die Besatzpficht aufgehoben.</text>
+<text top="293" left="85" width="9" height="14" font="63"> 2</text>
+<text top="339" left="111" width="619" height="14" font="63">Die Entwicklung der Werte ist die Folge von Gesetzesänderungen und Informationstätigkeit zu konkreten Auswirkungen der </text>
+<text top="354" left="111" width="685" height="14" font="63">Klimaveränderung bei Wald (z. B. Waldtage 2027), Wild und Fischen. Die Aufklärung und Wissensvermittlung sind Teil der Walderhaltungs- </text>
+<text top="369" left="111" width="674" height="14" font="63">und der Wildschutzaufgaben des Amtes. Der Indikator widerspiegelt eigene und «eingekaufte» Aktivitäten (Medienarbeit, Exkursionen, </text>
+<text top="384" left="111" width="187" height="14" font="63">Referate, Ausstellungen, Ausbildung).</text>
+<text top="338" left="85" width="9" height="14" font="63"> 3</text>
+<text top="399" left="111" width="686" height="14" font="63">Mit den anstehenden Gesetzesrevisionen im Wild- und gegebenenfalls Waldbereich werden weiterhin umfassende Aktivitäten notwendig </text>
+<text top="414" left="111" width="666" height="14" font="63">sein. Die divergierenden Interessen im Bereich Landwirtschaft, Wildtiere, Wald und Gewässer erfordern anhaltend den umfassenden </text>
+<text top="429" left="111" width="668" height="14" font="63">Austausch mit den Anspruchsgruppen. Im Bereich Wildtiere und Fische erfolgt ein Teil der Koordination mit den Anspruchsgruppen im </text>
+<text top="444" left="111" width="606" height="14" font="63">Rahmen von je 3 Sitzungen der regierungsrätlichen Kommissionen (Wildtier- und Jagdkommission, Fischereikommission).</text>
+<text top="398" left="85" width="9" height="14" font="63"> 4</text>
+<text top="501" left="86" width="67" height="17" font="61">PROJEKTE</text>
+<text top="541" left="628" width="10" height="9" font="68">Q4</text>
+<text top="541" left="615" width="10" height="9" font="68">Q3</text>
+<text top="541" left="602" width="10" height="9" font="68">Q2</text>
+<text top="541" left="589" width="10" height="9" font="68">Q1</text>
+<text top="541" left="577" width="10" height="9" font="68">Q4</text>
+<text top="541" left="564" width="10" height="9" font="68">Q3</text>
+<text top="541" left="551" width="10" height="9" font="68">Q2</text>
+<text top="541" left="538" width="10" height="9" font="68">Q1</text>
+<text top="541" left="525" width="10" height="9" font="68">Q4</text>
+<text top="541" left="513" width="10" height="9" font="68">Q3</text>
+<text top="541" left="500" width="10" height="9" font="68">Q2</text>
+<text top="541" left="487" width="10" height="9" font="68">Q1</text>
+<text top="541" left="474" width="10" height="9" font="68">Q4</text>
+<text top="541" left="461" width="10" height="9" font="68">Q3</text>
+<text top="541" left="449" width="10" height="9" font="68">Q2</text>
+<text top="541" left="436" width="10" height="9" font="68">Q1</text>
+<text top="541" left="423" width="10" height="9" font="68">Q4</text>
+<text top="541" left="410" width="10" height="9" font="68">Q3</text>
+<text top="541" left="398" width="10" height="9" font="68">Q2</text>
+<text top="541" left="385" width="10" height="9" font="68">Q1</text>
+<text top="531" left="351" width="27" height="15" font="62"><b>Start</b></text>
+<text top="529" left="786" width="8" height="15" font="62"><b>B</b></text>
+<text top="521" left="600" width="28" height="15" font="62"><b> 2030</b></text>
+<text top="521" left="395" width="28" height="15" font="62"><b> 2026</b></text>
+<text top="521" left="447" width="28" height="15" font="62"><b> 2027</b></text>
+<text top="521" left="498" width="28" height="15" font="62"><b> 2028</b></text>
+<text top="521" left="549" width="28" height="15" font="62"><b> 2029</b></text>
+<text top="545" left="667" width="0" height="12" font="69"><b>Ter</b></text>
+<text top="533" left="667" width="0" height="12" font="69"><b>mine</b></text>
+<text top="545" left="714" width="0" height="12" font="69"><b>K</b></text>
+<text top="539" left="714" width="0" height="12" font="69"><b>ost</b></text>
+<text top="526" left="714" width="0" height="12" font="69"><b>en</b></text>
+<text top="545" left="766" width="0" height="12" font="69"><b>Qualität</b></text>
+<text top="531" left="86" width="68" height="15" font="62"><b>Bezeichnung</b></text>
+<text top="561" left="86" width="159" height="14" font="63">Revision Naturgefahrenkarte BL</text>
+<text top="559" left="352" width="25" height="14" font="63">2021</text>
+<text top="559" left="787" width="6" height="14" font="63">1</text>
+<text top="559" left="658" width="11" height="13" font="70">å</text>
+<text top="559" left="705" width="9" height="13" font="70">P</text>
+<text top="559" left="758" width="11" height="13" font="70">å</text>
+<text top="590" left="86" width="226" height="14" font="63">Aufgabenüberprüfung Amt für Wald und Wild </text>
+<text top="605" left="86" width="138" height="14" font="63">(Zusammenarbeit Ebenrain)</text>
+<text top="588" left="352" width="25" height="14" font="63">2023</text>
+<text top="588" left="787" width="6" height="14" font="63">2</text>
+<text top="588" left="658" width="11" height="13" font="70">å</text>
+<text top="588" left="705" width="9" height="13" font="70">P</text>
+<text top="588" left="758" width="9" height="13" font="70">P</text>
+<text top="622" left="86" width="234" height="14" font="63">Wildportal - Medienbruchfreie Datenerfassung </text>
+<text top="637" left="86" width="83" height="14" font="63">Jagd &amp; Fischerei</text>
+<text top="620" left="352" width="25" height="14" font="63">2023</text>
+<text top="620" left="787" width="6" height="14" font="63">3</text>
+<text top="620" left="658" width="9" height="13" font="70">P</text>
+<text top="620" left="705" width="9" height="13" font="70">P</text>
+<text top="620" left="758" width="9" height="13" font="70">P</text>
+<text top="676" left="102" width="80" height="11" font="71">Projektverlängerung</text>
+<text top="664" left="102" width="87" height="11" font="71">geplante Projektdauer</text>
+<text top="689" left="102" width="99" height="11" font="71">Projekt vorzeitig beendet</text>
+<text top="652" left="251" width="3" height="11" font="72">t</text>
+<text top="663" left="251" width="33" height="11" font="71">auf Kurs</text>
+<text top="675" left="251" width="0" height="2" font="73">t</text>
+<text top="677" left="251" width="83" height="11" font="71">Zusatzaufwand nötig</text>
+<text top="688" left="251" width="0" height="2" font="73">t</text>
+<text top="690" left="251" width="46" height="11" font="71">Ziel verfehlt</text>
+<text top="665" left="229" width="9" height="13" font="70">P</text>
+<text top="666" left="239" width="3" height="11" font="71"> </text>
+<text top="678" left="230" width="8" height="9" font="74">å</text>
+<text top="677" left="238" width="3" height="11" font="71"> </text>
+<text top="689" left="231" width="6" height="9" font="74">O</text>
+<text top="744" left="111" width="320" height="14" font="63">Die Projektleitung geht neu per 1. Januar 2027 an die BUD über.</text>
+<text top="745" left="85" width="9" height="14" font="63"> 1</text>
+<text top="760" left="111" width="626" height="14" font="63">Ihm Rahmen der Aufgabenüberprüfung wurden Herausforderungen festgestellt und Massnahmen festgelegt, die auch in den </text>
+<text top="775" left="111" width="688" height="14" font="63">Analysebericht LaWandel (Zusammenarbeit AfWW mit Ebenrain Zentrum für Landwirtschaft, Natur und Ernährung) eingefossen sind. Die </text>
+<text top="790" left="111" width="660" height="14" font="63">Zusammenarbeit der beiden eigenständigen, am Standort Ebenrain ansässigen, Dienststellen soll strukturiert ausgebaut und vertieft </text>
+<text top="805" left="111" width="41" height="14" font="63">werden.</text>
+<text top="762" left="85" width="9" height="14" font="63"> 2</text>
+<text top="820" left="111" width="676" height="14" font="63">Wesentliche Aspekte der Datenerfassung wurden umgesetzt und das Wildportal konnte fristgerecht 2025 eingeführt werden. Aufgrund </text>
+<text top="835" left="111" width="687" height="14" font="63">der komplexen technischen und datenschutzrechtlichen Aspekte wurde die medienbruchfreie Datenerfassung in der Fischerei entkoppelt </text>
+<text top="850" left="111" width="668" height="14" font="63">und ist noch umzusetzen. Der Start erfolgt nach der Einführung des revidierten Gesetzes. Im Rahmen der Erarbeitung des Wildportals </text>
+<text top="865" left="111" width="670" height="14" font="63">wurde ein Bedürfnis im Umgang mit Wildschäden ofensichtlich. Diese sollen zukünftig durch die Geschädigten vereinfacht und digital </text>
+<text top="880" left="111" width="303" height="14" font="63">erfasst und durch die Verwaltung verarbeitet werden können.</text>
+<text top="822" left="85" width="9" height="14" font="63"> 3</text>
+<text top="938" left="85" width="58" height="17" font="61">GESETZE</text>
+<text top="981" left="543" width="10" height="9" font="68">Q4</text>
+<text top="981" left="530" width="10" height="9" font="68">Q3</text>
+<text top="981" left="517" width="10" height="9" font="68">Q2</text>
+<text top="981" left="504" width="10" height="9" font="68">Q1</text>
+<text top="981" left="492" width="10" height="9" font="68">Q4</text>
+<text top="981" left="479" width="10" height="9" font="68">Q3</text>
+<text top="981" left="466" width="10" height="9" font="68">Q2</text>
+<text top="981" left="454" width="10" height="9" font="68">Q1</text>
+<text top="981" left="440" width="10" height="9" font="68">Q4</text>
+<text top="981" left="428" width="10" height="9" font="68">Q3</text>
+<text top="981" left="415" width="10" height="9" font="68">Q2</text>
+<text top="981" left="402" width="10" height="9" font="68">Q1</text>
+<text top="981" left="390" width="10" height="9" font="68">Q4</text>
+<text top="981" left="377" width="10" height="9" font="68">Q3</text>
+<text top="981" left="364" width="10" height="9" font="68">Q2</text>
+<text top="981" left="351" width="10" height="9" font="68">Q1</text>
+<text top="981" left="338" width="10" height="9" font="68">Q4</text>
+<text top="981" left="325" width="10" height="9" font="68">Q3</text>
+<text top="981" left="313" width="10" height="9" font="68">Q2</text>
+<text top="981" left="300" width="10" height="9" font="68">Q1</text>
+<text top="969" left="789" width="8" height="15" font="62"><b>B</b></text>
+<text top="985" left="778" width="0" height="11" font="75">Jahr</text>
+<text top="985" left="749" width="0" height="11" font="75">in Quartal</text>
+<text top="985" left="623" width="0" height="11" font="75">Termin </text>
+<text top="985" left="634" width="0" height="11" font="75">Landrat/</text>
+<text top="985" left="646" width="0" height="11" font="75">Vollzug</text>
+<text top="957" left="646" width="0" height="11" font="75">/</text>
+<text top="985" left="657" width="0" height="11" font="75">Abstim-</text>
+<text top="985" left="669" width="0" height="11" font="75">mung</text>
+<text top="969" left="257" width="18" height="15" font="62"><b>Typ</b></text>
+<text top="954" left="311" width="28" height="15" font="62"><b> 2026</b></text>
+<text top="954" left="515" width="28" height="15" font="62"><b> 2030</b></text>
+<text top="954" left="464" width="28" height="15" font="62"><b> 2029</b></text>
+<text top="954" left="413" width="28" height="15" font="62"><b> 2028</b></text>
+<text top="954" left="362" width="28" height="15" font="62"><b> 2027</b></text>
+<text top="969" left="85" width="68" height="15" font="62"><b>Bezeichnung</b></text>
+<text top="1002" left="235" width="62" height="14" font="63">Totalrevision</text>
+<text top="1002" left="556" width="92" height="14" font="63">Beschluss Landrat</text>
+<text top="1003" left="738" width="49" height="14" font="63">Q4 2026</text>
+<text top="1002" left="87" width="143" height="14" font="63">Fischereigesetz (SGS 530) – </text>
+<text top="1016" left="87" width="139" height="14" font="63">Regelung Fischhegefonds / </text>
+<text top="1031" left="87" width="120" height="14" font="63">zweckgebundene Mittel</text>
+<text top="1003" left="789" width="6" height="14" font="63">1</text>
+<text top="1046" left="556" width="84" height="14" font="63">geplanter Vollzug</text>
+<text top="1046" left="738" width="49" height="14" font="63">Q2 2027</text>
+<text top="1065" left="235" width="55" height="14" font="63">Teilrevision</text>
+<text top="1065" left="556" width="92" height="14" font="63">Beschluss Landrat</text>
+<text top="1066" left="738" width="49" height="14" font="63">Q4 2028</text>
+<text top="1065" left="87" width="127" height="14" font="63">Wildtier- und Jagdgesetz </text>
+<text top="1079" left="87" width="137" height="14" font="63">(SGS 520) inkl. Verordnung </text>
+<text top="1094" left="87" width="59" height="14" font="63">(SGS 520.1)</text>
+<text top="1066" left="789" width="6" height="14" font="63">2</text>
+<text top="1109" left="556" width="84" height="14" font="63">geplanter Vollzug</text>
+<text top="1109" left="738" width="49" height="14" font="63">Q1 2029</text>
+<text top="514" left="879" width="0" height="33" font="66">VG</text>
+<text top="480" left="879" width="0" height="33" font="66">D</text>
+<text top="1217" left="785" width="23" height="14" font="7">209</text>
+</page>
+</pdf2xml>

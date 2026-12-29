@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="95" position="absolute" top="0" left="0" height="1188" width="918">
+	<fontspec id="2" size="15" family="KKBZFP+URWPalladioL-Roma" color="#000000"/>
+	<fontspec id="10" size="22" family="LENTYM+URWPalladioL" color="#000000"/>
+	<fontspec id="11" size="15" family="HKOCKE+URWPalladioL-Ital" color="#000000"/>
+	<fontspec id="12" size="15" family="LENTYM+URWPalladioL" color="#000000"/>
+	<fontspec id="13" size="15" family="YOELHZ+SFTT1000" color="#000000"/>
+	<fontspec id="35" size="13" family="TZSTAC+Helvetica" color="#000000"/>
+	<fontspec id="36" size="26" family="TZSTAC+Helvetica" color="#000000"/>
+<text top="92" left="194" width="110" height="15" font="12"><b>8.4. String slices</b></text>
+<text top="92" left="773" width="15" height="15" font="12"><b>73</b></text>
+<text top="143" left="386" width="22" height="10" font="35">fruit</text>
+<text top="139" left="462" width="58" height="20" font="36">b a n</text>
+<text top="139" left="548" width="15" height="20" font="36">n</text>
+<text top="139" left="526" width="15" height="20" font="36">a</text>
+<text top="139" left="570" width="27" height="20" font="36">a ’</text>
+<text top="181" left="451" width="7" height="10" font="35">0</text>
+<text top="181" left="472" width="7" height="10" font="35">1</text>
+<text top="181" left="494" width="7" height="10" font="35">2</text>
+<text top="181" left="516" width="7" height="10" font="35">3</text>
+<text top="181" left="537" width="7" height="10" font="35">4</text>
+<text top="181" left="559" width="7" height="10" font="35">5</text>
+<text top="181" left="580" width="7" height="10" font="35">6</text>
+<text top="181" left="408" width="32" height="10" font="35">index</text>
+<text top="139" left="445" width="6" height="20" font="36">’</text>
+<text top="214" left="412" width="158" height="15" font="2">Figure 8.1: Slice indices.</text>
+<text top="263" left="194" width="594" height="15" font="2">Each time through the loop, the next character in the string is assigned to the variable</text>
+<text top="278" left="194" width="47" height="19" font="13">letter</text>
+<text top="281" left="241" width="314" height="15" font="2">. The loop continues until no characters are left.</text>
+<text top="312" left="194" width="532" height="15" font="2">The following example shows how to use concatenation (string addition) and a</text>
+<text top="308" left="731" width="24" height="19" font="13">for</text>
+<text top="312" left="759" width="30" height="15" font="2">loop</text>
+<text top="330" left="194" width="594" height="15" font="2">to generate an abecedarian series (that is, in alphabetical order). In Robert McCloskey’s</text>
+<text top="348" left="194" width="33" height="15" font="2">book</text>
+<text top="348" left="231" width="151" height="15" font="11">Make Way for Ducklings</text>
+<text top="348" left="381" width="407" height="15" font="2">, the names of the ducklings are Jack, Kack, Lack, Mack, Nack,</text>
+<text top="367" left="194" width="432" height="15" font="2">Ouack, Pack, and Quack. This loop outputs these names in order:</text>
+<text top="388" left="194" width="165" height="19" font="13">prefixes = 'JKLMNOPQ'</text>
+<text top="406" left="194" width="110" height="19" font="13">suffix = 'ack'</text>
+<text top="443" left="194" width="180" height="19" font="13">for letter in prefixes:</text>
+<text top="461" left="226" width="173" height="19" font="13">print(letter + suffix)</text>
+<text top="489" left="194" width="92" height="15" font="2">The output is:</text>
+<text top="510" left="194" width="31" height="19" font="13">Jack</text>
+<text top="529" left="194" width="31" height="19" font="13">Kack</text>
+<text top="547" left="194" width="31" height="19" font="13">Lack</text>
+<text top="565" left="194" width="31" height="19" font="13">Mack</text>
+<text top="583" left="194" width="31" height="19" font="13">Nack</text>
+<text top="602" left="194" width="31" height="19" font="13">Oack</text>
+<text top="620" left="194" width="31" height="19" font="13">Pack</text>
+<text top="638" left="194" width="31" height="19" font="13">Qack</text>
+<text top="667" left="194" width="594" height="15" font="2">Of course, that’s not quite right because “Ouack” and “Quack” are misspelled. As an</text>
+<text top="685" left="194" width="298" height="15" font="2">exercise, modify the program to fix this error.</text>
+<text top="745" left="194" width="27" height="21" font="10"><b>8.4</b></text>
+<text top="745" left="243" width="120" height="21" font="10"><b>String slices</b></text>
+<text top="786" left="194" width="210" height="15" font="2">A segment of a string is called a</text>
+<text top="786" left="408" width="31" height="15" font="12"><b>slice</b></text>
+<text top="786" left="439" width="333" height="15" font="2">. Selecting a slice is similar to selecting a character:</text>
+<text top="807" left="194" width="173" height="19" font="13">&gt;&gt;&gt; s = 'Monty Python'</text>
+<text top="825" left="194" width="78" height="19" font="13">&gt;&gt;&gt; s[0:5]</text>
+<text top="843" left="194" width="55" height="19" font="13">'Monty'</text>
+<text top="862" left="194" width="86" height="19" font="13">&gt;&gt;&gt; s[6:12]</text>
+<text top="880" left="194" width="63" height="19" font="13">'Python'</text>
+<text top="908" left="194" width="85" height="15" font="2">The operator</text>
+<text top="904" left="283" width="39" height="19" font="13">[n:m]</text>
+<text top="908" left="326" width="462" height="15" font="2">returns the part of the string from the “n-eth” character to the “m-eth”</text>
+<text top="926" left="194" width="594" height="15" font="2">character, including the first but excluding the last. This behavior is counterintuitive, but</text>
+<text top="945" left="194" width="294" height="15" font="2">it might help to imagine the indices pointing</text>
+<text top="944" left="492" width="48" height="15" font="11">between</text>
+<text top="945" left="545" width="202" height="15" font="2">the characters, as in Figure <a href="thinkpython.html#95">8.1.</a></text>
+<text top="975" left="194" width="594" height="15" font="2">If you omit the first index (before the colon), the slice starts at the beginning of the string.</text>
+<text top="993" left="194" width="440" height="15" font="2">If you omit the second index, the slice goes to the end of the string:</text>
+<text top="1015" left="194" width="157" height="19" font="13">&gt;&gt;&gt; fruit = 'banana'</text>
+<text top="1033" left="194" width="102" height="19" font="13">&gt;&gt;&gt; fruit[:3]</text>
+</page>
+</pdf2xml>
