@@ -52,6 +52,8 @@ final class PdfConverterTest extends TestCase
 
     private const SCAN_PAGE_TEXT = "Die zweite Seite ist ein Scan, ihr Text steht nur in der\nunsichtbaren Schicht der Texterkennung.\n";
 
+    private const SCAN_WITHOUT_ITS_LAST_PAGE = 'Vector graphics partly detected: 1 of 2 pages not scanned within the time budget; no table is read from a drawn grid';
+
     /** @var list<string> */
     private array $problems = [];
 
@@ -322,7 +324,7 @@ final class PdfConverterTest extends TestCase
 
         $this->convert($extractor);
 
-        self::assertSame(['Vector graphics partly detected: 1 of 2 pages not scanned within the time budget'], $this->problems);
+        self::assertSame([self::SCAN_WITHOUT_ITS_LAST_PAGE], $this->problems);
     }
 
     public function testHandsThePlacedImagesOfAnIncompleteScanToTheStages(): void
@@ -334,7 +336,7 @@ final class PdfConverterTest extends TestCase
         );
 
         self::assertSame([[$image]], $this->placedImagesSeenByAStage($extractor));
-        self::assertSame(['Vector graphics partly detected: 1 of 2 pages not scanned within the time budget'], $this->problems);
+        self::assertSame([self::SCAN_WITHOUT_ITS_LAST_PAGE], $this->problems);
     }
 
     public function testTheStagesSeeNoPlacedImagesWhenTheVectorScanThrows(): void
@@ -1111,6 +1113,7 @@ final class PdfConverterTest extends TestCase
         );
 
         self::assertSame([$grids], $this->drawnGridsSeenByAStage($extractor));
+        self::assertSame(['Vector graphics partly detected: page 2 failed (too large)'], $this->problems);
     }
 
     /**

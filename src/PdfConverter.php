@@ -333,7 +333,7 @@ final class PdfConverter
         return $layout
             ->withVectorRegions($scan->regions)
             ->withPlacedImages($isImageListRead ? $scan->placedImages : [])
-            ->withDrawnGrids($scan->scannedPageCount >= $scan->pageCount ? $scan->drawnGrids : []);
+            ->withDrawnGrids(self::hasTriedEveryPage($scan) ? $scan->drawnGrids : []);
     }
 
     /**
@@ -442,10 +442,17 @@ final class PdfConverter
         }
 
         if (!$scan->isComplete()) {
-            $this->report(sprintf('Vector graphics partly detected: %s', $scan->shortfall()));
+            // The start of the sentence stays as it is: projects may look for it.
+            $consequence = self::hasTriedEveryPage($scan) ? '' : '; no table is read from a drawn grid';
+            $this->report(sprintf('Vector graphics partly detected: %s%s', $scan->shortfall(), $consequence));
         }
 
         return $scan;
+    }
+
+    private static function hasTriedEveryPage(VectorRegionScan $scan): bool
+    {
+        return $scan->scannedPageCount >= $scan->pageCount;
     }
 
     /**
