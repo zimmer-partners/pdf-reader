@@ -61,7 +61,7 @@ final class PopplerPdfTextExtractorTest extends TestCase
         self::assertTrue($scan->isComplete());
         self::assertSame([0, 1, 2, 4, 5], self::pageIndexesOf($scan->regions));
         self::assertSame([1, 2, 3, 4, 5], self::pageIndexesOf($scan->placedImages));
-        self::assertSame([0, 1, 3, 4], self::pageIndexesOf($scan->drawnGrids));
+        self::assertSame([1, 3, 4], self::pageIndexesOf($scan->drawnGrids));
     }
 
     public function testADifferentPdfNeverGetsTheDrawingsOfTheOneBefore(): void

@@ -10,7 +10,7 @@ namespace PdfReader\Layout;
  *
  * The positions are pdftohtml pixels (zoom 1.5) of the sheet, like those of a PlacedImage; the size of the sheet is given
  * in the same pixels. An edge is the place of a line; the outermost edges may be the ends of the lines instead, where the
- * grid draws no frame (the open rim). A place in the grid that no cell holds is possible: an area that is no rectangle.
+ * grid draws no frame (the open rim). The cells cover the grid.
  *
  * @internal Given by the vector graphics reader, not part of the public API.
  */
@@ -21,7 +21,7 @@ final readonly class DrawnGrid
      * @param non-empty-list<float>         $columnEdges ascending; one more than the columns
      * @param non-empty-list<float>         $rowEdges    ascending; one more than the rows
      * @param non-empty-list<DrawnGridCell> $cells       from top to bottom and from left to right by their first row and
-     *                                                   column; no two overlap
+     *                                                   column; no two overlap, and every place is in one
      * @param bool                          $hasAFillOnALineAcross whether a filled rectangle that was painted after a horizontal
      *                                                   line of the grid reaches over it and is shorter than it: a standing
      *                                                   bar of a chart on its grid lines

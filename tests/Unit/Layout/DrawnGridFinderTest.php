@@ -104,10 +104,14 @@ final class DrawnGridFinderTest extends TestCase
 
     public function testTheBarsOfAChartLieOnItsLines(): void
     {
-        $charts = $this->gridsOf('gr-26.5190.01-page-24.svg');
+        $chart = $this->gridsOf('gr-26.5190.01-page-30.svg')[0];
 
-        self::assertNotSame([], $charts);
-        self::assertSame([[true, false]], array_values(array_unique(array_map(self::fillsOnLinesOf(...), $charts), SORT_REGULAR)));
+        self::assertSame([true, false], self::fillsOnLinesOf($chart));
+    }
+
+    public function testTheBarsBesideTheLinesOfAChartLeaveNoTwoCells(): void
+    {
+        self::assertSame([], $this->gridsOf('gr-26.5190.01-page-24.svg'));
     }
 
     public function testNoFillLiesOnALineOfATable(): void
@@ -223,14 +227,40 @@ final class DrawnGridFinderTest extends TestCase
         self::assertSame([], $this->openCellsOf($this->gridsAmong([...$top, ...$others])[0]));
     }
 
-    public function testAnAreaThatIsNoRectangleIsNoCell(): void
+    /**
+     * @return iterable<string, array{list<PaintedShape>, list<DrawnGridCell>}> what is drawn in a frame of 300 by 100 points
+     */
+    public static function provideAreasThatAreNoRectangles(): iterable
     {
-        $inside = [self::line(200.0, 100.0, 200.5, 200.0), self::line(300.0, 150.0, 300.5, 200.0), self::line(300.0, 150.0, 400.0, 150.5)];
+        $down = static fn(float $left, float $top, float $bottom): PaintedShape => self::line($left, $top, $left + 0.5, $bottom);
+        $across = static fn(float $left, float $right, float $top): PaintedShape => self::line($left, $top, $right, $top + 0.5);
 
-        self::assertEquals(
-            [new DrawnGridCell(0, 0, 2, 1, true), new DrawnGridCell(1, 2, 1, 1, true)],
-            $this->gridsAmong([...self::frame(100.0, 100.0, 400.0, 200.0), ...$inside])[0]->cells,
-        );
+        yield 'a box in the corner of a cell' => [
+            [$down(200.0, 100.0, 200.0), $down(300.0, 150.0, 200.0), $across(300.0, 400.0, 150.0)],
+            [new DrawnGridCell(0, 0, 2, 1, true), new DrawnGridCell(0, 1, 2, 2, true)],
+        ];
+        yield 'a box on the line between two cells' => [
+            [$down(200.0, 100.0, 200.0), self::fill(180.0, 140.0, 200.0, 160.0)],
+            [new DrawnGridCell(0, 0, 3, 2, true), new DrawnGridCell(0, 2, 3, 1, true)],
+        ];
+        yield 'two areas that reach into each other' => [
+            [$down(150.0, 100.0, 150.0), $across(150.0, 250.0, 150.0), $down(250.0, 150.0, 200.0), $down(300.0, 100.0, 200.0)],
+            [new DrawnGridCell(0, 0, 2, 3, true), new DrawnGridCell(0, 3, 2, 1, true)],
+        ];
+        yield 'an area whose rectangle reaches into a second one, and that one into a third' => [
+            [$down(130.0, 100.0, 120.0), $across(130.0, 160.0, 120.0), $down(160.0, 120.0, 140.0), $across(160.0, 190.0, 140.0), $down(190.0, 140.0, 160.0), $across(100.0, 190.0, 160.0), $down(300.0, 100.0, 200.0)],
+            [new DrawnGridCell(0, 0, 4, 4, true), new DrawnGridCell(0, 4, 4, 1, true)],
+        ];
+    }
+
+    /**
+     * @param list<PaintedShape>  $inside
+     * @param list<DrawnGridCell> $expected
+     */
+    #[DataProvider('provideAreasThatAreNoRectangles')]
+    public function testTheRectangleAroundAnAreaIsTheCell(array $inside, array $expected): void
+    {
+        self::assertEquals($expected, $this->gridsAmong([...self::frame(100.0, 100.0, 400.0, 200.0), ...$inside])[0]->cells);
     }
 
     /**

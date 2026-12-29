@@ -1,0 +1,312 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="2" position="absolute" top="0" left="0" height="1263" width="892">
+	<fontspec id="2" size="14" family="Arial" color="#000000"/>
+	<fontspec id="6" size="10" family="Arial" color="#000000"/>
+	<fontspec id="7" size="14" family="Arial,Bold" color="#000000"/>
+	<fontspec id="8" size="14" family="MetaNormalLF" color="#000000"/>
+	<fontspec id="10" size="9" family="Arial" color="#000000"/>
+	<fontspec id="11" size="12" family="Arial" color="#000000"/>
+	<fontspec id="12" size="17" family="Arial" color="#000000"/>
+	<fontspec id="17" size="12" family="MetaNormalLF" color="#000000"/>
+	<fontspec id="18" size="15" family="Arial,Bold" color="#000000"/>
+	<fontspec id="19" size="1" family="MetaNormalLF" color="#000000"/>
+	<fontspec id="20" size="13" family="Helvetica" color="#000000"/>
+<text top="29" left="27" width="3" height="8" font="10"> </text>
+<text top="44" left="34" width="11" height="12" font="7"><b>5 </b></text>
+<text top="44" left="58" width="489" height="12" font="2">Leben Kinder, die Sie unter   4   eingetragen haben, außerhalb Ihres Haushalts? </text>
+<text top="47" left="743" width="3" height="11" font="11"> </text>
+<text top="46" left="746" width="14" height="12" font="2">ja </text>
+<text top="46" left="785" width="29" height="12" font="2"> nein</text>
+<text top="47" left="815" width="3" height="11" font="11"> </text>
+<text top="62" left="38" width="3" height="11" font="11"> </text>
+<text top="64" left="58" width="52" height="11" font="11">Wenn ja: </text>
+<text top="82" left="38" width="3" height="10" font="6"> </text>
+<text top="82" left="72" width="105" height="10" font="6">Vorname des Kindes? </text>
+<text top="82" left="231" width="254" height="10" font="6">Name und Anschrift der Person, bei der das Kind lebt? </text>
+<text top="82" left="600" width="38" height="10" font="6">Grund? </text>
+<text top="98" left="37" width="3" height="10" font="6"> </text>
+<text top="101" left="58" width="35" height="14" font="8">         </text>
+<text top="102" left="98" width="4" height="12" font="2"> </text>
+<text top="101" left="207" width="35" height="14" font="8">         </text>
+<text top="102" left="247" width="4" height="12" font="2"> </text>
+<text top="101" left="526" width="35" height="14" font="8">         </text>
+<text top="102" left="566" width="4" height="12" font="2"> </text>
+<text top="124" left="37" width="3" height="10" font="6"> </text>
+<text top="127" left="58" width="35" height="14" font="8">         </text>
+<text top="128" left="98" width="4" height="12" font="2"> </text>
+<text top="127" left="207" width="35" height="14" font="8">         </text>
+<text top="128" left="247" width="4" height="12" font="2"> </text>
+<text top="127" left="526" width="35" height="14" font="8">         </text>
+<text top="128" left="566" width="4" height="12" font="2"> </text>
+<text top="149" left="27" width="3" height="8" font="10"> </text>
+<text top="164" left="34" width="11" height="12" font="7"><b>6 </b></text>
+<text top="166" left="743" width="18" height="12" font="2"> ja </text>
+<text top="166" left="785" width="29" height="12" font="2"> nein</text>
+<text top="167" left="815" width="3" height="11" font="11"> </text>
+<text top="182" left="38" width="3" height="11" font="11"> </text>
+<text top="166" left="58" width="655" height="12" font="2">Haben Sie, Ihr Ehegatte oder eine andere  Person für die unter   4   eingetragenen Kinder Kindergeld bean-</text>
+<text top="182" left="58" width="122" height="12" font="2">tragt oder erhalten? </text>
+<text top="202" left="38" width="73" height="11" font="11"> Wenn </text>
+<text top="202" left="93" width="33" height="11" font="11">ja: </text>
+<text top="203" left="417" width="3" height="10" font="6"> </text>
+<text top="220" left="38" width="3" height="11" font="11"> </text>
+<text top="237" left="38" width="3" height="11" font="11"> </text>
+<text top="229" left="110" width="28" height="10" font="6">Wer? </text>
+<text top="229" left="248" width="33" height="10" font="6">wann? </text>
+<text top="229" left="409" width="90" height="10" font="6">bei welcher Stelle? </text>
+<text top="223" left="616" width="65" height="10" font="6">unter welcher </text>
+<text top="235" left="598" width="102" height="10" font="6">Kindergeld-Nummer? </text>
+<text top="253" left="38" width="3" height="11" font="11"> </text>
+<text top="256" left="103" width="35" height="14" font="8">         </text>
+<text top="257" left="143" width="4" height="12" font="2"> </text>
+<text top="256" left="243" width="35" height="14" font="8">         </text>
+<text top="257" left="283" width="4" height="12" font="2"> </text>
+<text top="256" left="433" width="35" height="14" font="8">         </text>
+<text top="257" left="472" width="4" height="12" font="2"> </text>
+<text top="256" left="627" width="35" height="14" font="8">         </text>
+<text top="257" left="667" width="4" height="12" font="2"> </text>
+<text top="278" left="27" width="3" height="8" font="10"> </text>
+<text top="294" left="34" width="11" height="12" font="7"><b>7 </b></text>
+<text top="312" left="38" width="3" height="11" font="11"> </text>
+<text top="295" left="58" width="660" height="12" font="2">Haben Sie, Ihr Ehegatte oder eine andere Person für die unter  4  eingetragenen Kinder in den letzten fünf </text>
+<text top="312" left="58" width="660" height="12" font="2">Jahren vor dieser Antragstellung eine Geldleistung bei einer Stelle außerhalb Deutschlands oder von einer </text>
+<text top="327" left="58" width="381" height="12" font="2">zwischen- oder überstaatlichen Stelle beantragt oder erhalten? </text>
+<text top="298" left="743" width="18" height="12" font="2"> ja </text>
+<text top="298" left="785" width="29" height="12" font="2"> nein</text>
+<text top="299" left="815" width="3" height="11" font="11"> </text>
+<text top="348" left="32" width="3" height="10" font="6"> </text>
+<text top="348" left="58" width="335" height="11" font="11">Wenn ja: Wer hat diese Geldleistung beantragt oder erhalten? </text>
+<text top="348" left="582" width="140" height="10" font="6"> Geburtsdatum </text>
+<text top="348" left="688" width="43" height="10" font="6">? </text>
+<text top="351" left="720" width="3" height="10" font="6"> </text>
+<text top="366" left="37" width="72" height="10" font="6"> Name, </text>
+<text top="366" left="92" width="69" height="10" font="6">Vorname? </text>
+<text top="366" left="582" width="68" height="10" font="6"> Tag </text>
+<text top="366" left="642" width="54" height="10" font="6">Monat </text>
+<text top="366" left="686" width="45" height="10" font="6">Jahr </text>
+<text top="366" left="719" width="25" height="10" font="6"> </text>
+<text top="384" left="38" width="3" height="10" font="6"> </text>
+<text top="381" left="58" width="35" height="14" font="8">         </text>
+<text top="382" left="98" width="4" height="12" font="2"> </text>
+<text top="384" left="582" width="3" height="10" font="6"> </text>
+<text top="381" left="608" width="11" height="14" font="8">   </text>
+<text top="384" left="624" width="3" height="10" font="6"> </text>
+<text top="381" left="648" width="11" height="14" font="8">   </text>
+<text top="384" left="664" width="3" height="10" font="6"> </text>
+<text top="381" left="682" width="27" height="14" font="8">       </text>
+<text top="384" left="714" width="8" height="10" font="6">   </text>
+<text top="411" left="38" width="3" height="11" font="11"> </text>
+<text top="429" left="38" width="3" height="11" font="11"> </text>
+<text top="414" left="82" width="85" height="10" font="6">für welches Kind? </text>
+<text top="427" left="98" width="52" height="10" font="6">(Vorname) </text>
+<text top="421" left="214" width="102" height="10" font="6">welche Geldleistung? </text>
+<text top="421" left="355" width="28" height="10" font="6">von ? </text>
+<text top="421" left="433" width="25" height="10" font="6">bis ? </text>
+<text top="414" left="502" width="57" height="10" font="6">monatlicher </text>
+<text top="427" left="511" width="39" height="10" font="6">Betrag? </text>
+<text top="421" left="603" width="90" height="10" font="6">bei welcher Stelle? </text>
+<text top="450" left="38" width="3" height="11" font="11"> </text>
+<text top="448" left="58" width="35" height="14" font="8">         </text>
+<text top="449" left="98" width="4" height="12" font="2"> </text>
+<text top="448" left="207" width="35" height="14" font="8">         </text>
+<text top="449" left="247" width="4" height="12" font="2"> </text>
+<text top="448" left="334" width="35" height="14" font="8">         </text>
+<text top="449" left="374" width="4" height="12" font="2"> </text>
+<text top="448" left="411" width="35" height="14" font="8">         </text>
+<text top="449" left="450" width="4" height="12" font="2"> </text>
+<text top="448" left="492" width="35" height="14" font="8">         </text>
+<text top="449" left="531" width="4" height="12" font="2"> </text>
+<text top="448" left="585" width="35" height="14" font="8">         </text>
+<text top="449" left="625" width="4" height="12" font="2"> </text>
+<text top="476" left="38" width="3" height="11" font="11"> </text>
+<text top="474" left="58" width="35" height="14" font="8">         </text>
+<text top="475" left="98" width="4" height="12" font="2"> </text>
+<text top="474" left="207" width="35" height="14" font="8">         </text>
+<text top="475" left="247" width="4" height="12" font="2"> </text>
+<text top="474" left="334" width="35" height="14" font="8">         </text>
+<text top="475" left="374" width="4" height="12" font="2"> </text>
+<text top="474" left="411" width="35" height="14" font="8">         </text>
+<text top="475" left="450" width="4" height="12" font="2"> </text>
+<text top="474" left="492" width="35" height="14" font="8">         </text>
+<text top="475" left="531" width="4" height="12" font="2"> </text>
+<text top="474" left="585" width="35" height="14" font="8">         </text>
+<text top="475" left="625" width="4" height="12" font="2"> </text>
+<text top="496" left="27" width="3" height="8" font="10"> </text>
+<text top="511" left="34" width="11" height="12" font="7"><b>8 </b></text>
+<text top="529" left="38" width="3" height="11" font="11"> </text>
+<text top="511" left="58" width="660" height="12" font="2">Sind oder waren Sie, Ihr Ehegatte oder eine andere Person, zu der die unter  4  eingetragenen Kinder in </text>
+<text top="527" left="58" width="532" height="12" font="2">einem Kindschaftsverhältnis stehen, in den letzten fünf Jahren vor dieser Antragstellung </text>
+<text top="511" left="724" width="3" height="11" font="11"> </text>
+<text top="549" left="38" width="3" height="11" font="11"> </text>
+<text top="549" left="58" width="175" height="11" font="11">a)  im öffentlichen Dienst tätig? </text>
+<text top="552" left="743" width="18" height="12" font="2"> ja </text>
+<text top="553" left="785" width="3" height="11" font="11"> </text>
+<text top="552" left="789" width="26" height="12" font="2">nein</text>
+<text top="553" left="814" width="3" height="11" font="11"> </text>
+<text top="571" left="37" width="3" height="11" font="11"> </text>
+<text top="571" left="58" width="606" height="11" font="11">b)  außerhalb Deutschlands als Arbeitnehmer(in), Selbständige(r), Entwicklungshelfer(in) oder anderweitig tätig? </text>
+<text top="574" left="743" width="18" height="12" font="2"> ja </text>
+<text top="574" left="785" width="29" height="12" font="2"> nein</text>
+<text top="572" left="815" width="5" height="15" font="12"> </text>
+<text top="593" left="38" width="4" height="11" font="11"> </text>
+<text top="593" left="58" width="629" height="11" font="11">c)  in Deutschland bei einer Dienststelle oder Einrichtung eines anderen Staates oder als Angehörige(r) der NATO- </text>
+<text top="607" left="81" width="95" height="11" font="11">Streitkräfte tätig? </text>
+<text top="596" left="743" width="18" height="12" font="2"> ja </text>
+<text top="597" left="785" width="3" height="11" font="11"> </text>
+<text top="596" left="789" width="26" height="12" font="2">nein</text>
+<text top="597" left="814" width="3" height="11" font="11"> </text>
+<text top="624" left="37" width="3" height="11" font="11"> </text>
+<text top="624" left="58" width="616" height="11" font="11">d)  in Deutschland auf Veranlassung eines Arbeitgebers beschäftigt, der seinen Sitz außerhalb Deutschlands hat? </text>
+<text top="627" left="743" width="18" height="12" font="2"> ja </text>
+<text top="627" left="785" width="29" height="12" font="2"> nein</text>
+<text top="628" left="815" width="3" height="11" font="11"> </text>
+<text top="652" left="37" width="3" height="11" font="11"> </text>
+<text top="650" left="58" width="52" height="11" font="11">Wenn ja: </text>
+<text top="671" left="37" width="3" height="11" font="11"> </text>
+<text top="683" left="110" width="28" height="10" font="6">Wer? </text>
+<text top="683" left="218" width="28" height="10" font="6">von ? </text>
+<text top="683" left="284" width="25" height="10" font="6">bis ? </text>
+<text top="671" left="357" width="335" height="10" font="6">bei welchem Dienstherrn (unter welcher Personalnummer), bei welchem </text>
+<text top="683" left="392" width="266" height="10" font="6">Arbeitgeber/Unternehmen, Dienststelle oder Einrichtung? </text>
+<text top="696" left="428" width="193" height="10" font="6">(bitte genaue Bezeichnung und Anschrift) </text>
+<text top="671" left="772" width="3" height="10" font="6"> </text>
+<text top="710" left="38" width="3" height="11" font="11"> </text>
+<text top="714" left="103" width="35" height="14" font="8">         </text>
+<text top="714" left="143" width="4" height="12" font="2"> </text>
+<text top="714" left="213" width="31" height="12" font="17">         </text>
+<text top="715" left="248" width="3" height="11" font="11"> </text>
+<text top="714" left="278" width="31" height="12" font="17">         </text>
+<text top="715" left="313" width="3" height="11" font="11"> </text>
+<text top="714" left="504" width="35" height="14" font="8">         </text>
+<text top="714" left="543" width="4" height="12" font="2"> </text>
+<text top="736" left="27" width="3" height="8" font="10"> </text>
+<text top="746" left="27" width="3" height="8" font="10"> </text>
+<text top="756" left="28" width="787" height="12" font="7"><b>Ich versichere, dass ich alle Angaben richtig und vollständig gemacht habe. Mir ist bekannt, dass ich jede Änderung, die </b></text>
+<text top="769" left="28" width="789" height="12" font="7"><b>für den Anspruch auf Kindergeld von Bedeutung ist, unverzüglich der Familienkasse mitzuteilen habe. Das Merkblatt </b></text>
+<text top="783" left="28" width="560" height="12" font="7"><b>über Kindergeld habe ich bereits erhalten und von seinem Inhalt Kenntnis genommen. </b></text>
+<text top="809" left="32" width="20" height="11" font="11">Ort </text>
+<text top="814" left="141" width="35" height="14" font="8">         </text>
+<text top="815" left="181" width="4" height="12" font="2"> </text>
+<text top="823" left="268" width="3" height="11" font="11"> </text>
+<text top="809" left="334" width="39" height="11" font="11">Datum </text>
+<text top="814" left="408" width="35" height="14" font="8">         </text>
+<text top="815" left="447" width="4" height="12" font="2"> </text>
+<text top="809" left="482" width="3" height="11" font="11"> </text>
+<text top="808" left="496" width="315" height="12" font="2">Ich bin damit einverstanden, dass an den Antrag-</text>
+<text top="822" left="496" width="313" height="12" font="2">steller/die Antragstellerin das Kindergeld gezahlt wird.</text>
+<text top="871" left="32" width="3" height="11" font="11"> </text>
+<text top="871" left="422" width="3" height="11" font="11"> </text>
+<text top="871" left="500" width="3" height="11" font="11"> </text>
+<text top="887" left="79" width="288" height="9" font="6">(Eigenhändige Unterschrift des Antragstellers / der Antragstellerin) </text>
+<text top="884" left="422" width="3" height="11" font="11"> </text>
+<text top="887" left="510" width="289" height="9" font="6">(Eigenhändige Unterschrift des gemeinsam mit dem Antragsteller / </text>
+<text top="898" left="552" width="204" height="9" font="6">der Antragstellerin in einem Haushalt lebenden </text>
+<text top="910" left="577" width="156" height="9" font="6">Ehegatten oder anderen Elternteils) </text>
+<text top="957" left="280" width="281" height="14" font="18"><b>Nur von der Familienkasse auszufüllen </b></text>
+<text top="979" left="28" width="61" height="11" font="11"> Antrag </text>
+<text top="992" left="41" width="77" height="11" font="11">angenommen </text>
+<text top="979" left="147" width="197" height="11" font="11">    Ich bestätige die Richtigkeit der </text>
+<text top="992" left="173" width="156" height="11" font="11">Änderung/Ergänzung zu den </text>
+<text top="979" left="356" width="81" height="11" font="11">  Statistik </text>
+<text top="979" left="547" width="71" height="11" font="11"> Vorgang </text>
+<text top="979" left="609" width="22" height="11" font="11">in </text>
+<text top="979" left="621" width="42" height="11" font="11">coLei </text>
+<text top="979" left="654" width="30" height="11" font="11">KG </text>
+<text top="1008" left="32" width="11" height="10" font="6">   </text>
+<text top="1008" left="152" width="3" height="10" font="6"> </text>
+<text top="1008" left="164" width="11" height="10" font="6">   </text>
+<text top="1008" left="360" width="3" height="10" font="6"> </text>
+<text top="1008" left="373" width="11" height="10" font="6">   </text>
+<text top="1008" left="470" width="56" height="10" font="6">Datum / NZ </text>
+<text top="1008" left="551" width="11" height="10" font="6">   </text>
+<text top="1008" left="734" width="56" height="10" font="6">Datum / NZ </text>
+<text top="1024" left="32" width="11" height="10" font="6">   </text>
+<text top="1024" left="152" width="3" height="10" font="6"> </text>
+<text top="1024" left="164" width="3" height="10" font="6"> </text>
+<text top="1031" left="173" width="36" height="10" font="6">Fragen </text>
+<text top="1024" left="220" width="3" height="10" font="6"> </text>
+<text top="1024" left="360" width="3" height="10" font="6"> </text>
+<text top="1024" left="373" width="11" height="10" font="6">   </text>
+<text top="1024" left="453" width="3" height="10" font="6"> </text>
+<text top="1024" left="551" width="3" height="10" font="6"> </text>
+<text top="1031" left="560" width="25" height="10" font="6">Zu 1: </text>
+<text top="1031" left="599" width="25" height="10" font="6"> nein </text>
+<text top="1024" left="645" width="3" height="10" font="6"> </text>
+<text top="1024" left="717" width="3" height="10" font="6"> </text>
+<text top="1045" left="32" width="11" height="10" font="6">   </text>
+<text top="1045" left="152" width="3" height="10" font="6"> </text>
+<text top="1045" left="164" width="11" height="10" font="6">   </text>
+<text top="1045" left="360" width="3" height="10" font="6"> </text>
+<text top="1045" left="373" width="3" height="10" font="6"> </text>
+<text top="1052" left="381" width="33" height="10" font="6">Antrag </text>
+<text top="1045" left="453" width="3" height="10" font="6"> </text>
+<text top="1045" left="551" width="3" height="10" font="6"> </text>
+<text top="1052" left="560" width="3" height="10" font="6"> </text>
+<text top="1052" left="599" width="35" height="10" font="6"> KG-Nr. </text>
+<text top="1045" left="645" width="3" height="10" font="6"> </text>
+<text top="1045" left="717" width="3" height="10" font="6"> </text>
+<text top="1066" left="32" width="11" height="10" font="6">   </text>
+<text top="1066" left="152" width="3" height="10" font="6"> </text>
+<text top="1066" left="164" width="11" height="10" font="6">   </text>
+<text top="1066" left="360" width="3" height="10" font="6"> </text>
+<text top="1066" left="373" width="3" height="10" font="6"> </text>
+<text top="1066" left="454" width="3" height="10" font="6"> </text>
+<text top="1066" left="551" width="3" height="10" font="6"> </text>
+<text top="1073" left="560" width="25" height="10" font="6">Zu 2: </text>
+<text top="1073" left="599" width="25" height="10" font="6"> nein </text>
+<text top="1066" left="645" width="3" height="10" font="6"> </text>
+<text top="1066" left="717" width="3" height="10" font="6"> </text>
+<text top="1086" left="32" width="11" height="10" font="6">   </text>
+<text top="1086" left="152" width="3" height="10" font="6"> </text>
+<text top="1086" left="164" width="11" height="10" font="6">   </text>
+<text top="1086" left="360" width="3" height="10" font="6"> </text>
+<text top="1086" left="373" width="3" height="10" font="6"> </text>
+<text top="1094" left="381" width="40" height="10" font="6">- erfasst </text>
+<text top="1086" left="453" width="3" height="10" font="6"> </text>
+<text top="1086" left="551" width="3" height="10" font="6"> </text>
+<text top="1094" left="560" width="3" height="10" font="6"> </text>
+<text top="1094" left="599" width="39" height="10" font="6"> KG-Nr. </text>
+<text top="1086" left="645" width="3" height="10" font="6"> </text>
+<text top="1086" left="717" width="3" height="10" font="6"> </text>
+<text top="1108" left="32" width="11" height="10" font="6">   </text>
+<text top="1108" left="152" width="3" height="10" font="6"> </text>
+<text top="1108" left="164" width="11" height="10" font="6">   </text>
+<text top="1108" left="360" width="3" height="10" font="6"> </text>
+<text top="1108" left="373" width="11" height="10" font="6">   </text>
+<text top="1108" left="454" width="3" height="10" font="6"> </text>
+<text top="1108" left="551" width="3" height="10" font="6"> </text>
+<text top="1115" left="560" width="25" height="10" font="6">Zu 4: </text>
+<text top="1115" left="599" width="25" height="10" font="6"> nein </text>
+<text top="1108" left="645" width="3" height="10" font="6"> </text>
+<text top="1108" left="717" width="3" height="10" font="6"> </text>
+<text top="1128" left="32" width="11" height="10" font="6">   </text>
+<text top="1128" left="152" width="3" height="10" font="6"> </text>
+<text top="1128" left="164" width="11" height="10" font="6">   </text>
+<text top="1128" left="360" width="3" height="10" font="6"> </text>
+<text top="1128" left="373" width="3" height="10" font="6"> </text>
+<text top="1137" left="381" width="43" height="10" font="6">- erledigt </text>
+<text top="1128" left="453" width="3" height="10" font="6"> </text>
+<text top="1128" left="551" width="3" height="10" font="6"> </text>
+<text top="1136" left="560" width="3" height="10" font="6"> </text>
+<text top="1136" left="599" width="39" height="10" font="6"> KG-Nr. </text>
+<text top="1128" left="645" width="3" height="10" font="6"> </text>
+<text top="1128" left="717" width="3" height="10" font="6"> </text>
+<text top="1150" left="32" width="3" height="9" font="6"> </text>
+<text top="1150" left="77" width="36" height="9" font="6">(Datum/ </text>
+<text top="1161" left="51" width="87" height="9" font="6">Namenszeichen des </text>
+<text top="1171" left="52" width="84" height="9" font="6">Antragsannehmers) </text>
+<text top="1150" left="152" width="3" height="9" font="6"> </text>
+<text top="1150" left="164" width="3" height="9" font="6"> </text>
+<text top="1150" left="197" width="135" height="9" font="6">(Unterschrift des Antragstellers / </text>
+<text top="1161" left="224" width="81" height="9" font="6">der Antragstellerin) </text>
+<text top="1150" left="360" width="3" height="9" font="6"> </text>
+<text top="1150" left="373" width="3" height="9" font="6"> </text>
+<text top="1150" left="453" width="3" height="9" font="6"> </text>
+<text top="1150" left="551" width="3" height="9" font="6"> </text>
+<text top="1161" left="560" width="96" height="10" font="6">Stammdaten erfasst </text>
+<text top="1150" left="717" width="3" height="9" font="6"> </text>
+<text top="1183" left="27" width="0" height="1" font="19"> </text>
+<text top="1219" left="356" width="133" height="12" font="20">Alle Eingaben löschen</text>
+</page>
+</pdf2xml>

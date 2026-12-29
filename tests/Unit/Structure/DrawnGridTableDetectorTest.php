@@ -55,6 +55,34 @@ final class DrawnGridTableDetectorTest extends TestCase
         self::assertSame($this->lettersOf($draft), $this->lettersOf($result), 'nothing is lost and nothing stands twice');
     }
 
+    /**
+     * @return iterable<string, array{string, int, list<string>}> a page and a row of one of its tables
+     */
+    public static function provideCellsWithABoxInThem(): iterable
+    {
+        yield 'a marker on a line of its cell' => ['ch-sbb-timetable', 1, ['Sissach', '04 57', '05 04', '', '', '05 40', '05 56', '06 01', '', '06 26', '', '06 33']];
+        yield 'a field in the corner of a column' => ['de-kindergeld-form', 2, [
+            "Antrag Ich angenommen\n(Datum/ Namenszeichen des Antragsannehmers)",
+            "bestätige die Richtigkeit der Änderung/Ergänzung zu den\nFragen\n(Unterschrift des Antragstellers / der Antragstellerin)",
+            "Statistik\nDatum / NZ\nAntrag\n• erfasst\n• erledigt",
+            "Vorgang in coLei KG\nDatum / NZ\nZu 1: nein\nKG-Nr.\nZu 2: nein\nKG-Nr.\nZu 4: nein\nKG-Nr.\nStammdaten erfasst",
+        ]];
+    }
+
+    /**
+     * @param list<string> $expected
+     */
+    #[DataProvider('provideCellsWithABoxInThem')]
+    public function testTheTextOfACellWithABoxInItIsInTheTable(string $document, int $page, array $expected): void
+    {
+        $draft = DrawnPageFixture::draft($document, $page);
+        $result = $this->detect($draft);
+        $rows = array_map(static fn(TableRow $row): array => array_map(static fn(TableCell $cell): string => $cell->text, $row->cells), array_merge(...array_column($this->tablesOfDraft($result), 'rows')));
+
+        self::assertContains($expected, $rows);
+        self::assertSame($this->lettersOf($draft), $this->lettersOf($result));
+    }
+
     public function testTheTableStandsAtThePlaceOfItsFirstLineWithTheBoxOfTheGrid(): void
     {
         $draft = DrawnPageFixture::draft('bt-drs-19-25160', 8);

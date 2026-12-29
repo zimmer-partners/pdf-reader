@@ -58,9 +58,7 @@ final class DrawnGridRuleTest extends TestCase
 
     public function testBoxesJoinedByArrowsHoldTextSideBySideInOpenCellsOnly(): void
     {
-        self::assertSame(DrawnGridRefusal::NoTextSideBySide, $this->refusalOf('thinkpython', 130));
-
-        $draft = DrawnPageFixture::draft('thinkpython', 200);
+        $draft = DrawnPageFixture::draft('thinkpython', 174);
         $grid = $draft->drawnGrids[0];
 
         self::assertSame(DrawnGridRefusal::NoTextSideBySide, new DrawnGridRule()->refusalBeforeTheTables($grid, $draft));

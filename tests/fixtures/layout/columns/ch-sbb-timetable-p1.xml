@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="1" position="absolute" top="0" left="0" height="1263" width="896">
+	<fontspec id="0" size="11" family="BWIDKE+IBM Plex Sans Condensed,Bold" color="#231f20"/>
+	<fontspec id="1" size="15" family="NELXSM+IBM Plex Sans Condensed" color="#231f20"/>
+	<fontspec id="2" size="15" family="BWIDKE+IBM Plex Sans Condensed,Bold" color="#231f20"/>
+	<fontspec id="3" size="11" family="NELXSM+IBM Plex Sans Condensed" color="#231f20"/>
+	<fontspec id="4" size="9" family="NELXSM+IBM Plex Sans Condensed" color="#231f20"/>
+	<fontspec id="5" size="11" family="EIAHOD+IBM Plex Sans Condensed,Italic" color="#231f20"/>
+	<fontspec id="6" size="12" family="NELXSM+IBM Plex Sans Condensed" color="#231f20"/>
+<text top="21" left="729" width="100" height="14" font="0"><b>FAHRPLANJAHR 2024</b></text>
+<text top="63" left="64" width="24" height="20" font="1">500</text>
+<text top="63" left="99" width="85" height="20" font="2"><b>Basel - Olten </b></text>
+<text top="67" left="709" width="32" height="14" font="0"><b>Stand: </b></text>
+<text top="67" left="741" width="88" height="14" font="3">27. September 2023</text>
+<text top="197" left="57" width="7" height="12" font="4">5’</text>
+<text top="212" left="57" width="7" height="12" font="4">3’</text>
+<text top="228" left="57" width="7" height="12" font="4">3’</text>
+<text top="258" left="57" width="7" height="12" font="4">3’</text>
+<text top="304" left="57" width="7" height="12" font="4">3’</text>
+<text top="389" left="57" width="7" height="12" font="4">5’</text>
+<text top="98" left="206" width="6" height="14" font="0"><b>3</b></text>
+<text top="98" left="200" width="6" height="14" font="0"><b>S</b></text>
+<text top="98" left="264" width="6" height="14" font="0"><b>3</b></text>
+<text top="98" left="258" width="6" height="14" font="0"><b>S</b></text>
+<text top="98" left="330" width="11" height="14" font="0"><b>21</b></text>
+<text top="98" left="388" width="11" height="14" font="0"><b>21</b></text>
+<text top="98" left="446" width="11" height="14" font="0"><b>61</b></text>
+<text top="98" left="496" width="6" height="14" font="0"><b>3</b></text>
+<text top="98" left="490" width="6" height="14" font="0"><b>S</b></text>
+<text top="98" left="562" width="11" height="14" font="0"><b>37</b></text>
+<text top="98" left="620" width="6" height="14" font="0"><b>6</b></text>
+<text top="98" left="670" width="6" height="14" font="0"><b>3</b></text>
+<text top="98" left="664" width="6" height="14" font="0"><b>S</b></text>
+<text top="98" left="735" width="11" height="14" font="0"><b>26</b></text>
+<text top="98" left="793" width="11" height="14" font="0"><b>27</b></text>
+<text top="108" left="200" width="28" height="14" font="3">17313</text>
+<text top="108" left="258" width="28" height="14" font="3">17313</text>
+<text top="108" left="316" width="17" height="14" font="3">659</text>
+<text top="108" left="374" width="17" height="14" font="3">659</text>
+<text top="108" left="432" width="23" height="14" font="3">1057</text>
+<text top="108" left="490" width="28" height="14" font="3">17315</text>
+<text top="108" left="548" width="23" height="14" font="3">2257</text>
+<text top="108" left="606" width="17" height="14" font="3">957</text>
+<text top="108" left="664" width="28" height="14" font="3">17317</text>
+<text top="108" left="722" width="23" height="14" font="3">2311</text>
+<text top="108" left="780" width="23" height="14" font="3">2459</text>
+<text top="120" left="200" width="18" height="14" font="0"><b>SBB</b></text>
+<text top="120" left="258" width="18" height="14" font="0"><b>SBB</b></text>
+<text top="120" left="316" width="18" height="14" font="0"><b>SBB</b></text>
+<text top="120" left="374" width="18" height="14" font="0"><b>SBB</b></text>
+<text top="120" left="432" width="18" height="14" font="0"><b>SBB</b></text>
+<text top="120" left="490" width="18" height="14" font="0"><b>SBB</b></text>
+<text top="120" left="548" width="18" height="14" font="0"><b>SBB</b></text>
+<text top="120" left="606" width="18" height="14" font="0"><b>SBB</b></text>
+<text top="120" left="664" width="18" height="14" font="0"><b>SBB</b></text>
+<text top="120" left="722" width="19" height="14" font="0"><b>SOB</b></text>
+<text top="120" left="780" width="18" height="14" font="0"><b>SBB</b></text>
+<text top="163" left="490" width="42" height="14" font="3">Delémont</text>
+<text top="163" left="664" width="42" height="14" font="3">Delémont</text>
+<text top="195" left="64" width="45" height="14" font="0"><b>Basel SBB</b></text>
+<text top="195" left="212" width="25" height="14" font="3">04 33</text>
+<text top="195" left="270" width="25" height="14" font="3">04 40</text>
+<text top="195" left="328" width="25" height="14" font="3">05 01</text>
+<text top="195" left="386" width="25" height="14" font="3">05 03</text>
+<text top="195" left="444" width="25" height="14" font="3">05 22</text>
+<text top="195" left="502" width="25" height="14" font="3">05 31</text>
+<text top="195" left="560" width="25" height="14" font="3">05 43</text>
+<text top="195" left="618" width="25" height="14" font="3">05 56</text>
+<text top="195" left="676" width="25" height="14" font="3">06 01</text>
+<text top="195" left="734" width="25" height="14" font="3">06 03</text>
+<text top="195" left="792" width="25" height="14" font="3">06 16</text>
+<text top="211" left="70" width="35" height="14" font="3">Muttenz</text>
+<text top="211" left="212" width="25" height="14" font="3">04 38</text>
+<text top="211" left="270" width="25" height="14" font="3">04 45</text>
+<text top="211" left="502" width="25" height="14" font="3">05 37</text>
+<text top="211" left="676" width="25" height="14" font="3">06 07</text>
+<text top="226" left="70" width="34" height="14" font="3">Pratteln</text>
+<text top="226" left="212" width="25" height="14" font="3">04 42</text>
+<text top="226" left="270" width="25" height="14" font="3">04 49</text>
+<text top="226" left="502" width="25" height="14" font="3">05 41</text>
+<text top="226" left="676" width="25" height="14" font="3">06 11</text>
+<text top="241" left="70" width="102" height="14" font="3">Frenkendorf-Füllinsdorf</text>
+<text top="241" left="212" width="25" height="14" font="3">04 45</text>
+<text top="241" left="270" width="25" height="14" font="3">04 52</text>
+<text top="241" left="502" width="25" height="14" font="3">05 44</text>
+<text top="241" left="676" width="25" height="14" font="3">06 14</text>
+<text top="257" left="70" width="30" height="14" font="0"><b>Liestal</b></text>
+<text top="257" left="212" width="25" height="14" font="3">04 49</text>
+<text top="257" left="270" width="25" height="14" font="3">04 56</text>
+<text top="257" left="444" width="25" height="14" font="3">05 33</text>
+<text top="257" left="502" width="25" height="14" font="3">05 48</text>
+<text top="257" left="560" width="25" height="14" font="3">05 54</text>
+<text top="257" left="618" width="25" height="14" font="3">06 07</text>
+<text top="257" left="676" width="25" height="14" font="3">06 18</text>
+<text top="257" left="792" width="25" height="14" font="3">06 27</text>
+<text top="272" left="70" width="30" height="14" font="3">Lausen</text>
+<text top="272" left="212" width="25" height="14" font="3">04 52</text>
+<text top="272" left="270" width="25" height="14" font="3">04 59</text>
+<text top="272" left="502" width="25" height="14" font="3">05 51</text>
+<text top="272" left="676" width="25" height="14" font="3">06 21</text>
+<text top="287" left="70" width="31" height="14" font="3">Itingen</text>
+<text top="287" left="212" width="25" height="14" font="3">04 54</text>
+<text top="287" left="270" width="25" height="14" font="3">05 01</text>
+<text top="287" left="502" width="25" height="14" font="3">05 53</text>
+<text top="287" left="676" width="25" height="14" font="3">06 23</text>
+<text top="303" left="70" width="34" height="14" font="0"><b>Sissach</b></text>
+<text top="303" left="212" width="25" height="14" font="3">04 57</text>
+<text top="303" left="270" width="25" height="14" font="3">05 04</text>
+<text top="303" left="444" width="25" height="14" font="3">05 40</text>
+<text top="303" left="502" width="25" height="14" font="3">05 56</text>
+<text top="303" left="560" width="25" height="14" font="3">06 01</text>
+<text top="303" left="676" width="25" height="14" font="3">06 26</text>
+<text top="303" left="792" width="25" height="14" font="3">06 33</text>
+<text top="322" left="70" width="45" height="14" font="3">Sissach ab</text>
+<text top="322" left="560" width="25" height="14" font="3">06 01</text>
+<text top="337" left="70" width="55" height="14" font="3">Zürich HB an</text>
+<text top="337" left="560" width="25" height="14" font="3">06 52</text>
+<text top="357" left="70" width="55" height="14" font="3">Gelterkinden</text>
+<text top="357" left="212" width="25" height="14" font="3">05 00</text>
+<text top="357" left="270" width="25" height="14" font="3">05 07</text>
+<text top="357" left="502" width="25" height="14" font="3">05 59</text>
+<text top="357" left="676" width="25" height="14" font="3">06 29</text>
+<text top="357" left="792" width="25" height="14" font="3">06 37</text>
+<text top="372" left="70" width="36" height="14" font="3">Tecknau</text>
+<text top="372" left="212" width="25" height="14" font="3">05 03</text>
+<text top="372" left="270" width="25" height="14" font="3">05 10</text>
+<text top="372" left="502" width="25" height="14" font="3">06 02</text>
+<text top="372" left="676" width="25" height="14" font="3">06 32</text>
+<text top="387" left="64" width="24" height="14" font="0"><b>Olten</b></text>
+<text top="387" left="212" width="25" height="14" font="3">05 14</text>
+<text top="387" left="270" width="25" height="14" font="3">05 20</text>
+<text top="387" left="328" width="25" height="14" font="3">05 28</text>
+<text top="387" left="386" width="25" height="14" font="3">05 28</text>
+<text top="387" left="444" width="25" height="14" font="3">05 54</text>
+<text top="387" left="502" width="25" height="14" font="3">06 10</text>
+<text top="387" left="618" width="25" height="14" font="3">06 25</text>
+<text top="387" left="676" width="25" height="14" font="3">06 40</text>
+<text top="387" left="734" width="25" height="14" font="3">06 28</text>
+<text top="387" left="792" width="25" height="14" font="3">06 48</text>
+<text top="406" left="70" width="36" height="14" font="3">Olten ab</text>
+<text top="406" left="328" width="25" height="14" font="5"><i>05 36</i></text>
+<text top="406" left="386" width="25" height="14" font="5"><i>05 36</i></text>
+<text top="406" left="444" width="25" height="14" font="3">05 58</text>
+<text top="406" left="618" width="25" height="14" font="3">06 29</text>
+<text top="406" left="734" width="25" height="14" font="5"><i>06 36</i></text>
+<text top="406" left="792" width="25" height="14" font="5"><i>06 56</i></text>
+<text top="422" left="70" width="33" height="14" font="3">Bern an</text>
+<text top="422" left="328" width="25" height="14" font="5"><i>06 21</i></text>
+<text top="422" left="386" width="25" height="14" font="5"><i>06 21</i></text>
+<text top="422" left="444" width="25" height="14" font="3">06 26</text>
+<text top="422" left="618" width="25" height="14" font="3">06 56</text>
+<text top="422" left="734" width="25" height="14" font="5"><i>07 21</i></text>
+<text top="422" left="792" width="25" height="14" font="5"><i>07 24</i></text>
+<text top="437" left="70" width="36" height="14" font="3">Olten ab</text>
+<text top="437" left="270" width="25" height="14" font="5"><i>05 30</i></text>
+<text top="437" left="328" width="25" height="14" font="3">05 30</text>
+<text top="437" left="386" width="25" height="14" font="3">05 30</text>
+<text top="437" left="444" width="25" height="14" font="5"><i>06 06</i></text>
+<text top="437" left="618" width="25" height="14" font="5"><i>06 30</i></text>
+<text top="437" left="676" width="25" height="14" font="5"><i>06 49</i></text>
+<text top="437" left="734" width="25" height="14" font="3">06 30</text>
+<text top="437" left="792" width="25" height="14" font="3">06 49</text>
+<text top="452" left="70" width="41" height="14" font="3">Luzern an</text>
+<text top="452" left="270" width="25" height="14" font="5"><i>06 05</i></text>
+<text top="452" left="328" width="25" height="14" font="3">06 05</text>
+<text top="452" left="386" width="25" height="14" font="3">06 05</text>
+<text top="452" left="444" width="25" height="14" font="5"><i>06 55</i></text>
+<text top="452" left="618" width="25" height="14" font="5"><i>07 05</i></text>
+<text top="452" left="676" width="25" height="14" font="5"><i>07 30</i></text>
+<text top="452" left="734" width="25" height="14" font="3">07 05</text>
+<text top="452" left="792" width="25" height="14" font="3">07 30</text>
+<text top="468" left="70" width="36" height="14" font="3">Olten ab</text>
+<text top="468" left="212" width="25" height="14" font="5"><i>05 26</i></text>
+<text top="468" left="270" width="25" height="14" font="5"><i>05 26</i></text>
+<text top="468" left="444" width="25" height="14" font="5"><i>05 59</i></text>
+<text top="468" left="502" width="25" height="14" font="5"><i>06 20</i></text>
+<text top="468" left="618" width="25" height="14" font="5"><i>06 31</i></text>
+<text top="468" left="734" width="25" height="14" font="5"><i>06 35</i></text>
+<text top="468" left="792" width="25" height="14" font="5"><i>06 59</i></text>
+<text top="483" left="70" width="55" height="14" font="3">Zürich HB an</text>
+<text top="483" left="212" width="25" height="14" font="5"><i>06 06</i></text>
+<text top="483" left="270" width="25" height="14" font="5"><i>06 06</i></text>
+<text top="483" left="444" width="25" height="14" font="5"><i>06 30</i></text>
+<text top="483" left="502" width="25" height="14" font="5"><i>06 56</i></text>
+<text top="483" left="618" width="25" height="14" font="5"><i>07 02</i></text>
+<text top="483" left="734" width="25" height="14" font="5"><i>07 37</i></text>
+<text top="483" left="792" width="25" height="14" font="5"><i>07 30</i></text>
+<text top="498" left="70" width="36" height="14" font="3">Olten ab</text>
+<text top="498" left="270" width="25" height="14" font="5"><i>05 35</i></text>
+<text top="498" left="328" width="25" height="14" font="5"><i>05 35</i></text>
+<text top="498" left="386" width="25" height="14" font="5"><i>05 35</i></text>
+<text top="498" left="444" width="25" height="14" font="5"><i>06 02</i></text>
+<text top="498" left="618" width="25" height="14" font="5"><i>06 40</i></text>
+<text top="498" left="734" width="25" height="14" font="5"><i>06 40</i></text>
+<text top="498" left="792" width="25" height="14" font="5"><i>07 02</i></text>
+<text top="514" left="70" width="62" height="14" font="3">Biel/Bienne an</text>
+<text top="514" left="270" width="25" height="14" font="5"><i>06 38</i></text>
+<text top="514" left="328" width="25" height="14" font="5"><i>06 38</i></text>
+<text top="514" left="386" width="25" height="14" font="5"><i>06 38</i></text>
+<text top="514" left="444" width="25" height="14" font="5"><i>06 43</i></text>
+<text top="514" left="618" width="25" height="14" font="5"><i>07 13</i></text>
+<text top="514" left="734" width="25" height="14" font="5"><i>07 13</i></text>
+<text top="514" left="792" width="25" height="14" font="5"><i>07 43</i></text>
+<text top="533" left="316" width="31" height="14" font="3">Lugano</text>
+<text top="533" left="374" width="31" height="14" font="3">Lugano</text>
+<text top="533" left="432" width="44" height="14" font="3">Interlaken</text>
+<text top="543" left="432" width="15" height="14" font="3">Ost</text>
+<text top="533" left="548" width="42" height="14" font="3">Zürich HB</text>
+<text top="533" left="606" width="17" height="14" font="3">Brig</text>
+<text top="533" left="722" width="34" height="14" font="3">Locarno</text>
+<text top="533" left="780" width="29" height="14" font="3">Luzern</text>
+<text top="689" left="57" width="7" height="12" font="4">5’</text>
+<text top="704" left="57" width="7" height="12" font="4">3’</text>
+<text top="719" left="57" width="7" height="12" font="4">3’</text>
+<text top="750" left="57" width="7" height="12" font="4">3’</text>
+<text top="796" left="57" width="7" height="12" font="4">3’</text>
+<text top="880" left="57" width="7" height="12" font="4">5’</text>
+<text top="589" left="264" width="6" height="14" font="0"><b>3</b></text>
+<text top="589" left="258" width="6" height="14" font="0"><b>S</b></text>
+<text top="589" left="330" width="11" height="14" font="0"><b>37</b></text>
+<text top="589" left="388" width="11" height="14" font="0"><b>61</b></text>
+<text top="589" left="438" width="6" height="14" font="0"><b>3</b></text>
+<text top="589" left="432" width="6" height="14" font="0"><b>S</b></text>
+<text top="589" left="504" width="11" height="14" font="0"><b>21</b></text>
+<text top="589" left="562" width="11" height="14" font="0"><b>27</b></text>
+<text top="589" left="620" width="11" height="14" font="0"><b>61</b></text>
+<text top="589" left="670" width="6" height="14" font="0"><b>3</b></text>
+<text top="589" left="664" width="6" height="14" font="0"><b>S</b></text>
+<text top="589" left="735" width="11" height="14" font="0"><b>37</b></text>
+<text top="589" left="793" width="6" height="14" font="0"><b>6</b></text>
+<text top="600" left="200" width="11" height="14" font="3">51</text>
+<text top="600" left="258" width="28" height="14" font="3">17319</text>
+<text top="600" left="316" width="23" height="14" font="3">2259</text>
+<text top="600" left="374" width="17" height="14" font="3">959</text>
+<text top="600" left="432" width="28" height="14" font="3">17321</text>
+<text top="600" left="490" width="17" height="14" font="3">663</text>
+<text top="600" left="548" width="23" height="14" font="3">2461</text>
+<text top="600" left="606" width="17" height="14" font="3">333</text>
+<text top="600" left="664" width="28" height="14" font="3">17323</text>
+<text top="600" left="722" width="23" height="14" font="3">2261</text>
+<text top="600" left="780" width="17" height="14" font="3">961</text>
+<text top="611" left="200" width="18" height="14" font="0"><b>SBB</b></text>
+<text top="611" left="258" width="18" height="14" font="0"><b>SBB</b></text>
+<text top="611" left="316" width="18" height="14" font="0"><b>SBB</b></text>
+<text top="611" left="374" width="18" height="14" font="0"><b>SBB</b></text>
+<text top="611" left="432" width="18" height="14" font="0"><b>SBB</b></text>
+<text top="611" left="490" width="18" height="14" font="0"><b>SBB</b></text>
+<text top="611" left="548" width="18" height="14" font="0"><b>SBB</b></text>
+<text top="611" left="606" width="18" height="14" font="0"><b>SBB</b></text>
+<text top="611" left="664" width="18" height="14" font="0"><b>SBB</b></text>
+<text top="611" left="722" width="18" height="14" font="0"><b>SBB</b></text>
+<text top="611" left="780" width="18" height="14" font="0"><b>SBB</b></text>
+<text top="655" left="258" width="46" height="14" font="3">Porrentruy</text>
+<text top="655" left="432" width="42" height="14" font="3">Delémont</text>
+<text top="655" left="664" width="46" height="14" font="3">Porrentruy</text>
+<text top="687" left="64" width="45" height="14" font="0"><b>Basel SBB</b></text>
+<text top="687" left="212" width="25" height="14" font="3">06 28</text>
+<text top="687" left="270" width="25" height="14" font="3">06 31</text>
+<text top="687" left="328" width="25" height="14" font="3">06 43</text>
+<text top="687" left="386" width="25" height="14" font="3">06 56</text>
+<text top="687" left="444" width="25" height="14" font="3">07 01</text>
+<text top="687" left="502" width="25" height="14" font="3">07 03</text>
+<text top="687" left="560" width="25" height="14" font="3">07 16</text>
+<text top="687" left="618" width="25" height="14" font="3">07 28</text>
+<text top="687" left="676" width="25" height="14" font="3">07 31</text>
+<text top="687" left="734" width="25" height="14" font="3">07 43</text>
+<text top="687" left="792" width="25" height="14" font="3">07 56</text>
+<text top="702" left="70" width="35" height="14" font="3">Muttenz</text>
+<text top="702" left="270" width="25" height="14" font="3">06 37</text>
+<text top="702" left="444" width="25" height="14" font="3">07 07</text>
+<text top="702" left="676" width="25" height="14" font="3">07 37</text>
+<text top="718" left="70" width="34" height="14" font="3">Pratteln</text>
+<text top="718" left="270" width="25" height="14" font="3">06 41</text>
+<text top="718" left="444" width="25" height="14" font="3">07 11</text>
+<text top="718" left="676" width="25" height="14" font="3">07 41</text>
+<text top="733" left="70" width="102" height="14" font="3">Frenkendorf-Füllinsdorf</text>
+<text top="733" left="270" width="25" height="14" font="3">06 44</text>
+<text top="733" left="444" width="25" height="14" font="3">07 14</text>
+<text top="733" left="676" width="25" height="14" font="3">07 44</text>
+<text top="748" left="70" width="30" height="14" font="0"><b>Liestal</b></text>
+<text top="748" left="270" width="25" height="14" font="3">06 48</text>
+<text top="748" left="328" width="25" height="14" font="3">06 54</text>
+<text top="748" left="386" width="25" height="14" font="3">07 07</text>
+<text top="748" left="444" width="25" height="14" font="3">07 18</text>
+<text top="748" left="560" width="25" height="14" font="3">07 27</text>
+<text top="748" left="676" width="25" height="14" font="3">07 48</text>
+<text top="748" left="734" width="25" height="14" font="3">07 54</text>
+<text top="748" left="792" width="25" height="14" font="3">08 07</text>
+<text top="764" left="70" width="30" height="14" font="3">Lausen</text>
+<text top="764" left="270" width="25" height="14" font="3">06 51</text>
+<text top="764" left="444" width="25" height="14" font="3">07 21</text>
+<text top="764" left="676" width="25" height="14" font="3">07 51</text>
+<text top="779" left="70" width="31" height="14" font="3">Itingen</text>
+<text top="779" left="270" width="25" height="14" font="3">06 53</text>
+<text top="779" left="444" width="25" height="14" font="3">07 23</text>
+<text top="779" left="676" width="25" height="14" font="3">07 53</text>
+<text top="794" left="70" width="34" height="14" font="0"><b>Sissach</b></text>
+<text top="794" left="270" width="25" height="14" font="3">06 56</text>
+<text top="794" left="328" width="25" height="14" font="3">07 01</text>
+<text top="794" left="444" width="25" height="14" font="3">07 26</text>
+<text top="794" left="560" width="25" height="14" font="3">07 33</text>
+<text top="794" left="676" width="25" height="14" font="3">07 56</text>
+<text top="794" left="734" width="25" height="14" font="3">08 01</text>
+<text top="814" left="70" width="45" height="14" font="3">Sissach ab</text>
+<text top="814" left="328" width="25" height="14" font="3">07 01</text>
+<text top="814" left="734" width="25" height="14" font="3">08 01</text>
+<text top="829" left="70" width="55" height="14" font="3">Zürich HB an</text>
+<text top="829" left="328" width="25" height="14" font="3">07 52</text>
+<text top="829" left="734" width="25" height="14" font="3">08 52</text>
+<text top="848" left="70" width="55" height="14" font="3">Gelterkinden</text>
+<text top="848" left="270" width="25" height="14" font="3">06 59</text>
+<text top="848" left="444" width="25" height="14" font="3">07 29</text>
+<text top="848" left="560" width="25" height="14" font="3">07 37</text>
+<text top="848" left="676" width="25" height="14" font="3">07 59</text>
+<text top="863" left="70" width="36" height="14" font="3">Tecknau</text>
+<text top="863" left="270" width="25" height="14" font="3">07 02</text>
+<text top="863" left="444" width="25" height="14" font="3">07 32</text>
+<text top="863" left="676" width="25" height="14" font="3">08 02</text>
+<text top="879" left="64" width="24" height="14" font="0"><b>Olten</b></text>
+<text top="879" left="212" width="25" height="14" font="3">06 55</text>
+<text top="879" left="270" width="25" height="14" font="3">07 10</text>
+<text top="879" left="386" width="25" height="14" font="3">07 25</text>
+<text top="879" left="444" width="25" height="14" font="3">07 40</text>
+<text top="879" left="502" width="25" height="14" font="3">07 28</text>
+<text top="879" left="560" width="25" height="14" font="3">07 48</text>
+<text top="879" left="618" width="25" height="14" font="3">07 55</text>
+<text top="879" left="676" width="25" height="14" font="3">08 10</text>
+<text top="879" left="792" width="25" height="14" font="3">08 25</text>
+<text top="898" left="70" width="36" height="14" font="3">Olten ab</text>
+<text top="898" left="212" width="25" height="14" font="3">06 58</text>
+<text top="898" left="386" width="25" height="14" font="3">07 29</text>
+<text top="898" left="502" width="25" height="14" font="5"><i>07 36</i></text>
+<text top="898" left="560" width="25" height="14" font="5"><i>07 56</i></text>
+<text top="898" left="618" width="25" height="14" font="3">07 58</text>
+<text top="898" left="792" width="25" height="14" font="3">08 29</text>
+<text top="913" left="70" width="33" height="14" font="3">Bern an</text>
+<text top="913" left="212" width="25" height="14" font="3">07 26</text>
+<text top="913" left="386" width="25" height="14" font="3">07 56</text>
+<text top="913" left="502" width="25" height="14" font="5"><i>08 21</i></text>
+<text top="913" left="560" width="25" height="14" font="5"><i>08 24</i></text>
+<text top="913" left="618" width="25" height="14" font="3">08 26</text>
+<text top="913" left="792" width="25" height="14" font="3">08 56</text>
+<text top="929" left="70" width="36" height="14" font="3">Olten ab</text>
+<text top="929" left="212" width="25" height="14" font="5"><i>07 06</i></text>
+<text top="929" left="386" width="25" height="14" font="5"><i>07 30</i></text>
+<text top="929" left="444" width="25" height="14" font="5"><i>07 49</i></text>
+<text top="929" left="502" width="25" height="14" font="3">07 30</text>
+<text top="929" left="560" width="25" height="14" font="3">07 49</text>
+<text top="929" left="618" width="25" height="14" font="5"><i>08 06</i></text>
+<text top="929" left="792" width="25" height="14" font="5"><i>08 30</i></text>
+<text top="944" left="70" width="41" height="14" font="3">Luzern an</text>
+<text top="944" left="212" width="25" height="14" font="5"><i>07 55</i></text>
+<text top="944" left="386" width="25" height="14" font="5"><i>08 05</i></text>
+<text top="944" left="444" width="25" height="14" font="5"><i>08 30</i></text>
+<text top="944" left="502" width="25" height="14" font="3">08 05</text>
+<text top="944" left="560" width="25" height="14" font="3">08 30</text>
+<text top="944" left="618" width="25" height="14" font="5"><i>08 55</i></text>
+<text top="944" left="792" width="25" height="14" font="5"><i>09 05</i></text>
+<text top="959" left="70" width="36" height="14" font="3">Olten ab</text>
+<text top="959" left="212" width="25" height="14" font="5"><i>07 02</i></text>
+<text top="959" left="270" width="25" height="14" font="5"><i>07 20</i></text>
+<text top="959" left="386" width="25" height="14" font="5"><i>07 30</i></text>
+<text top="959" left="560" width="25" height="14" font="5"><i>07 59</i></text>
+<text top="959" left="618" width="25" height="14" font="5"><i>08 02</i></text>
+<text top="959" left="676" width="25" height="14" font="5"><i>08 20</i></text>
+<text top="959" left="792" width="25" height="14" font="5"><i>08 30</i></text>
+<text top="975" left="70" width="55" height="14" font="3">Zürich HB an</text>
+<text top="975" left="212" width="25" height="14" font="5"><i>07 54</i></text>
+<text top="975" left="270" width="25" height="14" font="5"><i>07 56</i></text>
+<text top="975" left="386" width="25" height="14" font="5"><i>08 06</i></text>
+<text top="975" left="560" width="25" height="14" font="5"><i>08 30</i></text>
+<text top="975" left="618" width="25" height="14" font="5"><i>08 54</i></text>
+<text top="975" left="676" width="25" height="14" font="5"><i>08 56</i></text>
+<text top="975" left="792" width="25" height="14" font="5"><i>09 06</i></text>
+<text top="990" left="70" width="36" height="14" font="3">Olten ab</text>
+<text top="990" left="212" width="25" height="14" font="5"><i>07 02</i></text>
+<text top="990" left="386" width="25" height="14" font="5"><i>07 40</i></text>
+<text top="990" left="502" width="25" height="14" font="5"><i>07 40</i></text>
+<text top="990" left="560" width="25" height="14" font="5"><i>08 02</i></text>
+<text top="990" left="618" width="25" height="14" font="5"><i>08 02</i></text>
+<text top="990" left="792" width="25" height="14" font="5"><i>08 40</i></text>
+<text top="1005" left="70" width="62" height="14" font="3">Biel/Bienne an</text>
+<text top="1005" left="212" width="25" height="14" font="5"><i>07 43</i></text>
+<text top="1005" left="386" width="25" height="14" font="5"><i>08 13</i></text>
+<text top="1005" left="502" width="25" height="14" font="5"><i>08 13</i></text>
+<text top="1005" left="560" width="25" height="14" font="5"><i>08 43</i></text>
+<text top="1005" left="618" width="25" height="14" font="5"><i>08 43</i></text>
+<text top="1005" left="792" width="25" height="14" font="5"><i>09 13</i></text>
+<text top="1024" left="200" width="54" height="14" font="3">[Domodosso</text>
+<text top="1035" left="200" width="57" height="14" font="3">la (I)] [Milano</text>
+<text top="1045" left="200" width="39" height="14" font="3">Centrale]</text>
+<text top="1024" left="316" width="42" height="14" font="3">Zürich HB</text>
+<text top="1024" left="374" width="44" height="14" font="3">Interlaken</text>
+<text top="1035" left="374" width="15" height="14" font="3">Ost</text>
+<text top="1024" left="490" width="31" height="14" font="3">Lugano</text>
+<text top="1024" left="548" width="29" height="14" font="3">Luzern</text>
+<text top="1024" left="606" width="44" height="14" font="3">Interlaken</text>
+<text top="1035" left="606" width="15" height="14" font="3">Ost</text>
+<text top="1024" left="722" width="42" height="14" font="3">Zürich HB</text>
+<text top="1024" left="780" width="17" height="14" font="3">Brig</text>
+<text top="1202" left="800" width="29" height="16" font="6">1 / 18</text>
+</page>
+</pdf2xml>

@@ -56,7 +56,7 @@ final readonly class DrawnGridText
 
     /**
      * @return array{cells: array<int, non-empty-list<LayoutRun>>, outside: list<LayoutRun>} the pieces of the line by the
-     *         position of their cell in the grid, and those outside every cell; from left to right
+     *         position of their cell in the grid, and those outside the frame; from left to right
      */
     public function partByCell(LayoutLine $line): array
     {

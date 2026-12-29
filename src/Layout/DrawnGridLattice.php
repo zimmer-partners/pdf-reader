@@ -66,34 +66,22 @@ final readonly class DrawnGridLattice
     }
 
     /**
-     * @return list<DrawnGridCell> by their first row and column; an area that is no rectangle is no cell
+     * @return list<DrawnGridCell> by their first row and column; they cover the grid. What is drawn inside a cell and touches
+     *                             its side parts no cell from it (GridAreaBoxes): its text is the text of that cell.
      */
     public function cells(): array
     {
-        $cells = [];
-        $isSeen = [];
+        $areaBoxes = new GridAreaBoxes();
 
         for ($row = 0; $row < count($this->rowEdges) - 1; ++$row) {
             for ($column = 0; $column < count($this->columnEdges) - 1; ++$column) {
-                if (isset($isSeen[$row][$column])) {
-                    continue;
-                }
-
-                $places = $this->areaAround($row, $column);
-
-                foreach ($places as [$placeRow, $placeColumn]) {
-                    $isSeen[$placeRow][$placeColumn] = true;
-                }
-
-                $cell = $this->cellOf($places);
-
-                if ($cell !== null) {
-                    $cells[] = $cell;
+                if (!$areaBoxes->isInAnArea($row, $column)) {
+                    $areaBoxes->addAreaOf($this->areaAround($row, $column));
                 }
             }
         }
 
-        return $cells;
+        return array_map($this->cellOf(...), $areaBoxes->joinOverlapping());
     }
 
     /**
@@ -193,21 +181,14 @@ final readonly class DrawnGridLattice
     }
 
     /**
-     * @param non-empty-list<array{int, int}> $places
+     * @param array{top: int, left: int, bottom: int, right: int} $box the first and last row and column
      */
-    private function cellOf(array $places): ?DrawnGridCell
+    private function cellOf(array $box): DrawnGridCell
     {
-        $rows = array_column($places, 0);
-        $columns = array_column($places, 1);
-        [$firstRow, $firstColumn] = [min($rows), min($columns)];
-        $rowCount = max($rows) - $firstRow + 1;
-        $columnCount = max($columns) - $firstColumn + 1;
+        $rowCount = $box['bottom'] - $box['top'] + 1;
+        $columnCount = $box['right'] - $box['left'] + 1;
 
-        if (count($places) !== $rowCount * $columnCount) {
-            return null;
-        }
-
-        return new DrawnGridCell($firstRow, $firstColumn, $rowCount, $columnCount, $this->isEnclosed($firstRow, $firstColumn, $rowCount, $columnCount));
+        return new DrawnGridCell($box['top'], $box['left'], $rowCount, $columnCount, $this->isEnclosed($box['top'], $box['left'], $rowCount, $columnCount));
     }
 
     private function isEnclosed(int $firstRow, int $firstColumn, int $rowCount, int $columnCount): bool
