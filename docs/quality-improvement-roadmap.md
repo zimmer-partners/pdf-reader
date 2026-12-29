@@ -19,7 +19,7 @@ Arbeitseinheiten ab Teil 9 heissen `<Teil><Schritt><Unterschritt>.<weitere Zergl
 | 7 | Kleine und dünn besetzte Tabellen | – | 6 | 4.4.1 | fertig |
 | 8 | Allgemeiner Korpus und Verlustprüfung | F1, 3 | – | 4.5.0 | fertig |
 | 9 | Nichts geht verloren | 1, 2 | 8 | 4.6.0, 4.7.0 | fertig: bis `9E` und `9Ga` (Korpuswerkzeug parallel) in 4.6.0, `9F` (`9Fa`, `9Fb`) und `9Gc` (`composer check` parallel) in 4.7.0; `9Gb` ist zurückgestellt (2026-12-27) |
-| 21 | Gezeichnete Tabellen und ihre Kopfzeilen | 22 | 9 | – | läuft (`21A` vermessen, entworfen, freigegeben und geplant am 2026-12-28) |
+| 21 | Gezeichnete Tabellen und ihre Kopfzeilen | 22 | 9 | – | läuft (`21A` gebaut am 2026-12-29, noch nicht veröffentlicht: Der Eigentümer entscheidet an Beispielen; danach `21B`) |
 | 10 | Zeichen | 5 | 8 | – | offen |
 | 11 | Messwerte pro Seite, Abschnitt und Dokument | F2, 14 | 8 | – | offen |
 | 12 | Zeilentreuer Rückfall und Tabellen ohne Linien | F3, 13 | 11 | – | offen |
@@ -80,12 +80,12 @@ F1 bis F3 sind das Fundament (Bericht §6.1), 1 bis 21 die Einzelverbesserungen 
 | 19 | Zwei Spalten mit Einzügen an der weissen Gasse trennen; Fussnoten pro Spalte | 13 | – | offen |
 | 20 | Fussnotenzeichen «(¹)» und «1)», erkannt über die Entsprechung von Zeichen und Note | 15 | – | offen |
 | 21 | Fett und kursiv im Fliesstext (in Tabellenzellen seit 4.0.0) | 19 | 4.0.0 | läuft |
-| 22 | Kopfzeilen von Tabellen an getönter Fläche und fetter erster Zeile erkennen statt an der Schriftgrösse (nicht aus der Prüfung; vom Eigentümer am 2026-12-23 eingeplant). Am 2026-12-26 erweitert: Linien oder rechteckige Flächen verschiedener Hintergrundfarbe entscheiden, dass etwas eine Tabelle ist; der Inhalt nur, wie eine Zelle gelesen wird; keine Bedingung misst Höhe oder Breite einer Tabellenzelle. Teil 21 heisst seither «Gezeichnete Tabellen und ihre Kopfzeilen» (vorher «Kopfzeilen von Tabellen») und hat zwei Schritte: `21A` Erkennung (zuerst messen, der Eigentümer entscheidet an Beispielen), `21B` Kopfzeilen | 21 | – | offen |
+| 22 | Kopfzeilen von Tabellen an getönter Fläche und fetter erster Zeile erkennen statt an der Schriftgrösse (nicht aus der Prüfung; vom Eigentümer am 2026-12-23 eingeplant). Am 2026-12-26 erweitert: Linien oder rechteckige Flächen verschiedener Hintergrundfarbe entscheiden, dass etwas eine Tabelle ist; der Inhalt nur, wie eine Zelle gelesen wird; keine Bedingung misst Höhe oder Breite einer Tabellenzelle. Teil 21 heisst seither «Gezeichnete Tabellen und ihre Kopfzeilen» (vorher «Kopfzeilen von Tabellen») und hat zwei Schritte: `21A` Erkennung (zuerst messen, der Eigentümer entscheidet an Beispielen), `21B` Kopfzeilen | 21 | – | läuft |
 
 ## Zählung
 
-- Teile: 9 von 21 fertig (1 bis 9; Teil 9 in den Releases 4.6.0 und 4.7.0), 12 offen (10 bis 21). Als Nächstes Teil 21.
-- Verbesserungen: 25 (F1 bis F3 und 1 bis 22). Fertig: 4 (F1, 1, 2, 3). Laufend: 4 (F3, 4, 18, 21). Offen: 17, davon ist 17 nicht geplant.
+- Teile: 9 von 21 fertig (1 bis 9; Teil 9 in den Releases 4.6.0 und 4.7.0), 12 offen (10 bis 21). Teil 21 läuft.
+- Verbesserungen: 25 (F1 bis F3 und 1 bis 22). Fertig: 4 (F1, 1, 2, 3). Laufend: 5 (F3, 4, 18, 21, 22). Offen: 16, davon ist 17 nicht geplant.
 
 ## Regeln für jeden Teil
 

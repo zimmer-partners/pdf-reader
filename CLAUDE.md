@@ -4,12 +4,13 @@ A PHP library that reads a PDF with poppler and turns it into structured blocks 
 
 The library was extracted from the web view of the app bs-docs (https://github.com/zimmer-partners/bs-docs), which parses the PDFs of https://grosserrat.bs.ch and is its first user.
 
-## State (2026-12-28)
+## State (2026-12-29)
 
 - **Released:** 4.7.0 (2026-12-28). Public API and raw data follow semantic versioning; `tests/Unit/PublicApiTest.php` pins the public set, everything else is `@internal`.
 - **In 4.7.0:** step `9F`: `9Fa` (the stages know the place of each image): `docs/session-notes/2026-12-27-part-9fa-place-of-images.md`; `9Fb` (images that touch are one figure, a picture that fills its page has a hint up to 12 lines of text, a picture and a graphic that touch are one figure; only hints change, no text; `bin/corpus figures`): `docs/session-notes/2026-12-28-part-9fb-figures-from-the-drawing.md`; and `9Gc` (`composer check` runs its parts at the same time; tools only): `docs/session-notes/2026-12-27-part-9gc-parallel-check.md`. Standard profile version 42, `CacheKey::FORMAT_VERSION` 49, schema 2. Checks of the release: `docs/session-notes/2026-12-28-release-4.7.0-handover.md`.
-- **Next:** part 21 (drawn tables and their header rows). `21A` is measured (`docs/session-notes/2026-12-28-part-21a-measure.md`), designed and approved (`docs/superpowers/specs/2026-12-28-part-21a-drawn-grids-design.md`) and planned (`docs/superpowers/plans/2026-12-28-part-21a-drawn-grids.md`, tasks `21Aa` to `21Aj`); the handover is `docs/session-notes/2026-12-28-part-21a-handover.md`. Then `21B`, then part 10.
-- **Figures to hold:** tables 39/39 found, 36/39 shapes, exact rows 627/648, 0 missing numbers (private 2/2, 14/14); columns 35/35; cells 9/9 (235/235); ruled tables of bs-docs 9/9 (448/448); pages 53/53; frames 27/40; `bin/corpus figures` (presence / count right): library 55 / 54 of 58, general 99 / 94 of 104, bs-docs 178 / 178 of 181, private 0 / 0 of 1; `bin/corpus losses`: first point of part 9 in `docs/open-points.md`.
+- **Built, not released:** `21A` on `feature/drawn-grids` (a drawn grid that no stage of before made a table is one): `docs/session-notes/2026-12-29-part-21a-drawn-grids.md`. Profile version 43, `CacheKey::FORMAT_VERSION` 50, schema 2. The owner decides on the examples whether the feature is finished and 4.8.0 prepared; no `git flow feature finish` and no release before that.
+- **Next:** `21B` (header rows, first the points of `21A` in `docs/open-points.md`, part 21), then the decision whether the new reading takes over the tables of before, then part 10.
+- **Figures to hold:** tables 39/39 found, 36/39 shapes, exact rows 627/648, 0 missing numbers (private 2/2, 14/14); columns 35/35; cells 9/9 (235/235); ruled tables of bs-docs 9/9 (448/448); pages 53/53; frames 27/40; `bin/corpus figures` (presence / count right): library 55 / 54 of 58, general 99 / 94 of 104, bs-docs 178 / 178 of 181, private 0 / 0 of 1; `bin/corpus grids` (found): library 106 of 170, general 183 of 239, bs-docs 138 of 156, private 8 of 8; `bin/corpus losses`: first point of part 9 in `docs/open-points.md`.
 
 ## Where things are
 
@@ -57,7 +58,7 @@ Read them when the task needs them; before a stage or a reader is changed, searc
 - Every changed document is read beside its page, and a few pages are looked at in a browser: several faults showed only there
 - A changed reading raises `Profile::STANDARD_VERSION` and `CacheKey::FORMAT_VERSION`
 - Before a release the corpora are compared on the host with poppler 20.11 (there with `--jobs 1`, it is shared)
-- The corpus worker of a project must pass the drawn rules and the word boxes to `PopplerXmlLayoutReader::read()` and the placed images to `PdfLayout::withPlacedImages()`, else it does not test ruled tables, rotated text and the figure hints
+- The corpus worker of a project must pass the drawn rules and the word boxes to `PopplerXmlLayoutReader::read()` the placed images to `PdfLayout::withPlacedImages()` and the drawn grids to `PdfLayout::withDrawnGrids()`, else it does not test ruled tables, rotated text, the figure hints and the drawn tables
 
 ## Tried or measured and dropped (do not build again without new evidence)
 
