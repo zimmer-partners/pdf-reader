@@ -75,6 +75,31 @@ final readonly class DrawnGrid
     }
 
     /**
+     * The grid with further row edges inside some of its rows. A cell of such a row alone is cut there into one cell per
+     * new row; a cell over several rows reaches over the new ones too.
+     *
+     * @param array<int, non-empty-list<float>> $edgesInRows the new edges by the row they lie in, ascending
+     */
+    public function withEdgesInRows(array $edgesInRows): self
+    {
+        $newIndexes = [];
+        $rowEdges = [];
+
+        foreach ($this->rowEdges as $row => $edge) {
+            $newIndexes[$row] = count($rowEdges);
+            array_push($rowEdges, $edge, ...$edgesInRows[$row] ?? []);
+        }
+
+        $cells = array_merge(...array_map(
+            static fn(DrawnGridCell $cell): array => self::placeInNewRows($cell, $newIndexes[$cell->firstRow], $newIndexes[$cell->firstRow + $cell->rowCount]),
+            $this->cells,
+        ));
+        usort($cells, self::compareByPlace(...));
+
+        return new self($this->pageIndex, $this->columnEdges, $rowEdges, $cells, $this->hasAFillOnALineAcross, $this->hasAFillOnALineDown, $this->sheetWidth, $this->sheetHeight, $this->isOfCellsDrawnApart);
+    }
+
+    /**
      * The grid on the page that is turned upright: its rows become columns and its columns rows. A line across
      * becomes a line down and the reverse.
      */
@@ -93,8 +118,28 @@ final readonly class DrawnGrid
         ), $this->cells);
         sort($columnEdges);
         sort($rowEdges);
-        usort($cells, static fn(DrawnGridCell $a, DrawnGridCell $b): int => [$a->firstRow, $a->firstColumn] <=> [$b->firstRow, $b->firstColumn]);
+        usort($cells, self::compareByPlace(...));
 
         return new self($this->pageIndex, $columnEdges, $rowEdges, $cells, $this->hasAFillOnALineDown, $this->hasAFillOnALineAcross, $this->sheetHeight, $this->sheetWidth, $this->isOfCellsDrawnApart);
+    }
+
+    /**
+     * @return non-empty-list<DrawnGridCell> one cell per new row for a cell of a single row, else the cell with its new rows
+     */
+    private static function placeInNewRows(DrawnGridCell $cell, int $firstRow, int $endRow): array
+    {
+        if ($cell->rowCount > 1) {
+            return [new DrawnGridCell($firstRow, $cell->firstColumn, $endRow - $firstRow, $cell->columnCount, $cell->isEnclosed)];
+        }
+
+        return array_map(
+            static fn(int $row): DrawnGridCell => new DrawnGridCell($row, $cell->firstColumn, 1, $cell->columnCount, $cell->isEnclosed),
+            range($firstRow, $endRow - 1),
+        );
+    }
+
+    private static function compareByPlace(DrawnGridCell $a, DrawnGridCell $b): int
+    {
+        return [$a->firstRow, $a->firstColumn] <=> [$b->firstRow, $b->firstColumn];
     }
 }

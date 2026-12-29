@@ -92,6 +92,93 @@ final class DrawnGridRowsTest extends TestCase
         }
     }
 
+    public function testTheLinesOfAnUnruledBodyAreRowsAndTheHeaderStaysWhole(): void
+    {
+        $rows = $this->rowsOf('thinkpython', 225);
+
+        self::assertSame([8, 2], [count($rows), count($rows[0]->cells)]);
+        self::assertSame(['Order of growth', 'Name'], $this->textsOf($rows[0]));
+        self::assertSame(['O(1)', 'constant'], $this->textsOf($rows[1]));
+        self::assertSame(['O(cn)', 'exponential (for any c)'], $this->textsOf($rows[7]));
+    }
+
+    public function testALineBetweenGroupsOfRowsPartsNoRowOfTheGroups(): void
+    {
+        $rows = $this->rowsOf('arxiv-resnet', 12, 1);
+
+        self::assertSame([7, 6], [count($rows), count($rows[0]->cells)]);
+        self::assertSame(['LOC method', 'LOC network', 'testing', 'LOC error on GT CLS', 'classification network', 'top-5 LOC error on predicted CLS'], $this->textsOf($rows[0]));
+        self::assertSame(['RPN', 'ResNet-101', 'dense', '11.7', '', ''], $this->textsOf($rows[3]));
+        self::assertSame(['RPN', 'ResNet-101', 'dense', '', 'ResNet-101', '14.4'], $this->textsOf($rows[4]));
+        self::assertSame(['RPN+RCNN', 'ensemble', 'dense', '', 'ensemble', '8.9'], $this->textsOf($rows[6]));
+    }
+
+    public function testWrappedCellsWithAsManyLinesStayWholeInARuledTable(): void
+    {
+        $rows = $this->rowsOf('bt-drs-19-25160', 131);
+
+        self::assertSame([13, 2], [count($rows), count($rows[0]->cells)]);
+        self::assertSame(['(4) Die Artikel 10 und 15 treten am 1. April 2021 in Kraft.', '(5) Die Artikel 13 und 19 treten am 1. April 2021 in Kraft.'], $this->textsOf($rows[7]));
+    }
+
+    public function testWrappedCellsStayWholeWhereTheGridDrawsNoOtherRow(): void
+    {
+        $rows = $this->rowsOf('de-kindergeld-form', 1, $this->numberOfTheGridWith('de-kindergeld-form', 1, 'Familien-'));
+
+        self::assertContains('Familienstand', $this->textsOf($rows[1]));
+        self::assertContains('In Schul- oder Berufsausbildung von ... bis ...', $this->textsOf($rows[1]));
+    }
+
+    /**
+     * The end of a paragraph leaves room in one of the two cells; the other breaks stand inside wrapped text.
+     */
+    public function testParagraphsOfAsManyLinesInBothCellsOfTheOnlyRowStayWhole(): void
+    {
+        $rows = $this->rowsOf('gr-24.1391.01', 12);
+
+        self::assertSame([2, 2], [count($rows), count($rows[0]->cells)]);
+    }
+
+    /**
+     * The reference counts four rows: a paragraph under another one in both cells of a drawn row is no row where the grid
+     * draws its rows.
+     */
+    public function testParagraphsStayInTheirCellWhereTheGridDrawsItsRows(): void
+    {
+        $rows = $this->rowsOf('gr-23.5237.03-synopse', 38);
+
+        self::assertSame([4, 3], [count($rows), count($rows[0]->cells)]);
+    }
+
+    public function testGapsInAllCellsPartTheOnlyRowUnderTheHeader(): void
+    {
+        $rows = $this->rowsOf('gr-23.5237.03', 13, 1);
+
+        self::assertSame([4, 2], [count($rows), count($rows[0]->cells)]);
+        self::assertStringStartsWith('a) an Personalaufwendungen', $rows[2]->cells[0]->text);
+    }
+
+    public function testTwoLinesInEveryCellAreNoRowsWhereEachIsASingleWord(): void
+    {
+        $rows = $this->rowsOf('gr-26.0645.01', 6, 2);
+
+        self::assertCount(3, $rows);
+        self::assertStringEndsWith('(bisher)', $rows[2]->cells[0]->text);
+    }
+
+    /**
+     * The hour under the hour in the grey rows; the cells for the times from Bern stand over two drawn rows and say nothing
+     * about the others.
+     */
+    public function testACellOverSeveralDrawnRowsIsNotCutAndHidesNoRowBesideIt(): void
+    {
+        $rows = $this->rowsOf('ch-sbb-timetable', 11, 0);
+
+        self::assertCount(21, $rows);
+        self::assertSame(['Zürich HB ab', '09 30', '09 30'], array_slice($this->textsOf($rows[3]), 0, 3));
+        self::assertSame(['Olten an', '10 00', '10 00'], array_slice($this->textsOf($rows[4]), 0, 3));
+    }
+
     /**
      * @return iterable<string, array{string, int, int}>
      */
@@ -113,6 +200,9 @@ final class DrawnGridRowsTest extends TestCase
         yield 'jorf-20230930-p000 p117' => ['jorf-20230930-p000', 117, 2];
         yield 'jorf-20230930-p000 p121' => ['jorf-20230930-p000', 121, 0];
         yield 'jorf-20230930-p000 p201' => ['jorf-20230930-p000', 201, 0];
+        yield 'arxiv-resnet p12, left table' => ['arxiv-resnet', 12, 1];
+        yield 'bt-drs-19-25160 p131' => ['bt-drs-19-25160', 131, 0];
+        yield 'gr-23.5237.03 p13, lower table' => ['gr-23.5237.03', 13, 1];
     }
 
     #[DataProvider('provideGrids')]
@@ -147,6 +237,20 @@ final class DrawnGridRowsTest extends TestCase
         self::assertNotNull($rows);
 
         return $rows;
+    }
+
+    private function numberOfTheGridWith(string $document, int $page, string $text): int
+    {
+        $line = array_find($this->linesOf($document, $page), static fn(LayoutLine $line): bool => str_contains($line->text, $text));
+        self::assertNotNull($line);
+
+        foreach (DrawnPageFixture::layout($document, $page)->drawnGrids as $number => $grid) {
+            if (new DrawnGridText($grid)->partByCell($line)['cells'] !== []) {
+                return $number;
+            }
+        }
+
+        self::fail('No grid holds "' . $text . '"');
     }
 
     /**

@@ -333,3 +333,10 @@ Pages for the stage of the drawn grids (step 21A; poppler 26.10, the recorded ou
 | `gr-25.0711.01` p17 | 25.0711.01 of the Grosser Rat (`svg/gr-25.0711.01-page-17.svg` above): maps in the cells of a grid with text |
 | `arxiv-resnet` p12 | "Deep Residual Learning for Image Recognition" (https://arxiv.org/abs/1512.03385; `tests/Corpus/general/manifest.tsv`): two tables whose body rows no line parts |
 | `gr-23.5237.03` p13 | 23.5237.03 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100409/000000409075.pdf): a synopsis with one drawn cell per column and pairs of paragraphs in it |
+| `bt-drs-19-25160` p88, p131 | (above) two full grids of two columns whose cells wrap to as many lines side by side; on p88 the same paragraph stands in both |
+| `de-kindergeld-form` p1 | application form for child benefit (https://www.mettmann.de/web/formulare/kindergeld_antrag.pdf; `tests/Corpus/general/manifest.tsv`): titles wrapped to two lines each in the only row below the first |
+| `gr-24.1391.01` p12 | 24.1391.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100412/000000412317.pdf): a synopsis with one drawn row whose two cells hold as many lines side by side |
+| `gr-23.5237.03-synopse` p38 | (`tests/Corpus/manifest.tsv`) three columns, several paragraphs in the cells of a drawn row |
+| `gr-26.0645.01` p6 | 26.0645.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100412/000000412600.pdf): amounts with the former amount in brackets on a second line of the cell |
+| `ch-sbb-timetable` p11 | timetable 500 Olten - Basel (https://www.oev-info.ch/sites/default/files/fap/2024/pdf/500.pdf; `tests/Corpus/general/manifest.tsv`): two hours under each other in the grey rows, cells over two of them |
+| `jorf-20230930-p000` p141 | (above) titles of narrow columns wrapped to four lines each |

@@ -87,6 +87,28 @@ final class DrawnGridTest extends TestCase
         self::assertFalse($turned->hasAFillOnALineAcross);
     }
 
+    public function testAnEdgeInARowCutsItsCellsAndStretchesThoseOverSeveralRows(): void
+    {
+        $grid = self::grid()->withEdgesInRows([1 => [300.0, 400.0]]);
+
+        self::assertSame([200.0, 230.0, 300.0, 400.0, 500.0], $grid->rowEdges);
+        self::assertEquals([
+            new DrawnGridCell(0, 0, 1, 2, true),
+            new DrawnGridCell(0, 2, 4, 1, false),
+            new DrawnGridCell(1, 0, 1, 1, true),
+            new DrawnGridCell(1, 1, 1, 1, true),
+            new DrawnGridCell(2, 0, 1, 1, true),
+            new DrawnGridCell(2, 1, 1, 1, true),
+            new DrawnGridCell(3, 0, 1, 1, true),
+            new DrawnGridCell(3, 1, 1, 1, true),
+        ], $grid->cells);
+    }
+
+    public function testNoFurtherEdgesLeaveTheGridAsItIs(): void
+    {
+        self::assertEquals(self::grid(), self::grid()->withEdgesInRows([]));
+    }
+
     private static function grid(): DrawnGrid
     {
         return new DrawnGrid(

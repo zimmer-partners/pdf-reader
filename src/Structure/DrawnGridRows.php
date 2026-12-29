@@ -12,9 +12,10 @@ use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutRun;
 
 /**
- * Cuts the lines in a drawn grid into the rows and cells that the drawing shows. The lines of a cell are joined as in every
- * table of text cells (TextCellRows). A cell over several rows or columns is one cell with a rowspan or a colspan; the
- * cells it covers stay in their rows, empty.
+ * Cuts the lines in a drawn grid into the rows and cells that the drawing shows, and into the rows that the text shows
+ * where the drawing leaves them out (RowsOfTheText). The lines of a cell are joined as in every table of text cells
+ * (TextCellRows). A cell over several rows or columns is one cell with a rowspan or a colspan; the cells it covers stay in
+ * their rows, empty.
  *
  * Rows and columns without text of their own are left out, and the spans across them get shorter: the bars of a project
  * plan and the empty rows of a form draw such ones. Where only cells over several of them have text, one stays for them.
@@ -34,6 +35,7 @@ final class DrawnGridRows
      */
     public static function of(DrawnGrid $grid, array $lines): ?array
     {
+        $grid = RowsOfTheText::addTo($grid, $lines);
         $partedLines = self::partLinesByCell($grid, $lines);
 
         if ($partedLines === []) {

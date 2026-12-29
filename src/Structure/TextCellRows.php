@@ -318,12 +318,13 @@ final class TextCellRows
     }
 
     /**
-     * @param list<array{top: float, height: float, columns: array<int, list<LayoutRun>>}> $cellLines
-     * @param list<float>                                                                  $rowBoundaries
+     * @param list<array{top: float, height: float, columns: array<int, list<LayoutRun>>}> $cellLines     the lines from top to bottom, their runs by column
+     * @param float                                                                        $pitch         the usual distance between two lines, see findLinePitch()
+     * @param list<float>                                                                  $rowBoundaries the heights of drawn rules that end a row
      *
      * @return list<array<int, list<array{top: float, height: float, runs: list<LayoutRun>}>>> the rows: the lines of every column
      */
-    private function groupIntoRows(array $cellLines, float $pitch, array $rowBoundaries, bool $isRuledGrid): array
+    public function groupIntoRows(array $cellLines, float $pitch, array $rowBoundaries, bool $isRuledGrid): array
     {
         $rows = [];
         /** @var array<int, list<array{top: float, height: float, runs: list<LayoutRun>}>> $current the row that is built */
