@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="12" position="absolute" top="0" left="0" height="1188" width="918">
+	<fontspec id="2" size="15" family="MJNQMS+CMSY10" color="#000000"/>
+	<fontspec id="3" size="15" family="CCHXUK+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="4" size="18" family="XORMUP+NimbusRomNo9L-Medi" color="#000000"/>
+	<fontspec id="5" size="15" family="RRPAQA+NimbusRomNo9L-ReguItal" color="#000000"/>
+	<fontspec id="9" size="11" family="CCHXUK+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="15" size="13" family="CCHXUK+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="25" size="15" family="XORMUP+NimbusRomNo9L-Medi" color="#000000"/>
+	<fontspec id="33" size="13" family="XORMUP+NimbusRomNo9L-Medi" color="#000000"/>
+	<fontspec id="47" size="13" family="MJKLIV+CMSY9" color="#000000"/>
+	<fontspec id="60" size="11" family="XORMUP+NimbusRomNo9L-Medi" color="#000000"/>
+<text top="112" left="98" width="21" height="10" font="9">LOC</text>
+<text top="126" left="92" width="32" height="10" font="9">method</text>
+<text top="112" left="157" width="21" height="10" font="9">LOC</text>
+<text top="126" left="150" width="35" height="10" font="9">network</text>
+<text top="119" left="199" width="29" height="10" font="9">testing</text>
+<text top="112" left="235" width="45" height="10" font="9">LOC error</text>
+<text top="126" left="232" width="50" height="10" font="9">on GT CLS</text>
+<text top="112" left="288" width="56" height="10" font="9">classification</text>
+<text top="126" left="298" width="35" height="10" font="9">network</text>
+<text top="112" left="352" width="70" height="10" font="9">top-5 LOC error</text>
+<text top="126" left="349" width="76" height="10" font="9">on predicted CLS</text>
+<text top="140" left="83" width="51" height="10" font="9">VGG’s <a href="arxiv-resnet.html#9">[41]</a></text>
+<text top="140" left="149" width="37" height="10" font="9">VGG-16</text>
+<text top="140" left="199" width="28" height="10" font="9">1-crop</text>
+<text top="140" left="238" width="39" height="10" font="9">33.1 <a href="arxiv-resnet.html#9">[41]</a></text>
+<text top="154" left="98" width="21" height="10" font="9">RPN</text>
+<text top="154" left="142" width="85" height="10" font="9">ResNet-101 1-crop</text>
+<text top="154" left="248" width="19" height="10" font="9">13.3</text>
+<text top="168" left="98" width="21" height="10" font="9">RPN</text>
+<text top="168" left="142" width="83" height="10" font="9">ResNet-101 dense</text>
+<text top="168" left="248" width="19" height="10" font="9">11.7</text>
+<text top="182" left="98" width="21" height="10" font="9">RPN</text>
+<text top="182" left="142" width="83" height="10" font="9">ResNet-101 dense</text>
+<text top="182" left="290" width="51" height="10" font="9">ResNet-101</text>
+<text top="182" left="377" width="19" height="10" font="9">14.4</text>
+<text top="196" left="80" width="145" height="10" font="9">RPN+RCNN ResNet-101 dense</text>
+<text top="196" left="290" width="51" height="10" font="9">ResNet-101</text>
+<text top="196" left="377" width="19" height="10" font="60">10.6</text>
+<text top="210" left="80" width="57" height="10" font="9">RPN+RCNN</text>
+<text top="210" left="147" width="40" height="10" font="9">ensemble</text>
+<text top="210" left="201" width="24" height="10" font="9">dense</text>
+<text top="210" left="295" width="40" height="10" font="9">ensemble</text>
+<text top="209" left="380" width="13" height="10" font="60">8.9</text>
+<text top="230" left="75" width="354" height="12" font="15">Table 13. Localization error (%) on the ImageNet validation. In</text>
+<text top="247" left="75" width="354" height="12" font="15">the column of “LOC error on GT class” <a href="arxiv-resnet.html#9">([41]), </a>the ground truth</text>
+<text top="263" left="75" width="354" height="12" font="15">class is used. In the “testing” column, “1-crop” denotes testing</text>
+<text top="280" left="75" width="126" height="12" font="15">on a center crop of 224</text>
+<text top="279" left="201" width="11" height="13" font="47">×</text>
+<text top="280" left="212" width="218" height="12" font="15">224 pixels, “dense” denotes dense (fully</text>
+<text top="296" left="75" width="206" height="12" font="15">convolutional) and multi-scale testing.</text>
+<text top="338" left="75" width="354" height="13" font="3">58.8% mAP and our ensemble of 3 models has 62.1% mAP</text>
+<text top="356" left="75" width="181" height="13" font="3">on the DET test set (Table <a href="arxiv-resnet.html#11">12).</a></text>
+<text top="356" left="261" width="169" height="13" font="5">This result won the 1st place</text>
+<text top="374" left="75" width="284" height="13" font="5">in the ImageNet detection task in ILSVRC 2015</text>
+<text top="374" left="359" width="71" height="13" font="3">, surpassing</text>
+<text top="392" left="75" width="117" height="13" font="3">the second place by</text>
+<text top="392" left="196" width="61" height="13" font="25">8.5 points</text>
+<text top="392" left="262" width="63" height="13" font="3">(absolute).</text>
+<text top="429" left="75" width="196" height="16" font="4">C. ImageNet Localization</text>
+<text top="461" left="93" width="336" height="13" font="3">The ImageNet Localization (LOC) task <a href="arxiv-resnet.html#9">[36] </a>requires to</text>
+<text top="479" left="75" width="354" height="13" font="3">classify and localize the objects. Following <a href="arxiv-resnet.html#9">[40, 41], </a>we</text>
+<text top="497" left="75" width="354" height="13" font="3">assume that the image-level classifiers are first adopted for</text>
+<text top="515" left="75" width="354" height="13" font="3">predicting the class labels of an image, and the localiza-</text>
+<text top="533" left="75" width="354" height="13" font="3">tion algorithm only accounts for predicting bounding boxes</text>
+<text top="551" left="75" width="354" height="13" font="3">based on the predicted classes. We adopt the “per-class re-</text>
+<text top="568" left="75" width="354" height="13" font="3">gression” (PCR) strategy <a href="arxiv-resnet.html#9">[40, 41], </a>learning a bounding box</text>
+<text top="586" left="75" width="354" height="13" font="3">regressor for each class. We pre-train the networks for Im-</text>
+<text top="604" left="75" width="354" height="13" font="3">ageNet classification and then fine-tune them for localiza-</text>
+<text top="622" left="75" width="354" height="13" font="3">tion. We train networks on the provided 1000-class Ima-</text>
+<text top="640" left="75" width="110" height="13" font="3">geNet training set.</text>
+<text top="659" left="93" width="336" height="13" font="3">Our localization algorithm is based on the RPN frame-</text>
+<text top="677" left="75" width="354" height="13" font="3">work of <a href="arxiv-resnet.html#9">[32] </a>with a few modifications. Unlike the way in</text>
+<text top="695" left="75" width="354" height="13" font="3"><a href="arxiv-resnet.html#9">[32] </a>that is category-agnostic, our RPN for localization is</text>
+<text top="713" left="75" width="79" height="13" font="3">designed in a</text>
+<text top="713" left="159" width="54" height="13" font="5">per-class</text>
+<text top="713" left="217" width="213" height="13" font="3">form. This RPN ends with two sib-</text>
+<text top="731" left="75" width="35" height="13" font="3">ling 1</text>
+<text top="730" left="110" width="12" height="18" font="2">×</text>
+<text top="731" left="121" width="287" height="13" font="3">1 convolutional layers for binary classification (</text>
+<text top="731" left="408" width="17" height="13" font="5">cls</text>
+<text top="731" left="425" width="5" height="13" font="3">)</text>
+<text top="749" left="75" width="123" height="13" font="3">and box regression (</text>
+<text top="749" left="198" width="19" height="13" font="5">reg</text>
+<text top="749" left="217" width="103" height="13" font="3">), as in <a href="arxiv-resnet.html#9">[32]. </a>The</text>
+<text top="749" left="324" width="17" height="13" font="5">cls</text>
+<text top="749" left="345" width="22" height="13" font="3">and</text>
+<text top="749" left="371" width="19" height="13" font="5">reg</text>
+<text top="749" left="394" width="36" height="13" font="3">layers</text>
+<text top="767" left="75" width="79" height="13" font="3">are both in a</text>
+<text top="767" left="160" width="54" height="13" font="5">per-class</text>
+<text top="767" left="220" width="210" height="13" font="3">from, in contrast to <a href="arxiv-resnet.html#9">[32]. </a>Specifi-</text>
+<text top="785" left="75" width="54" height="13" font="3">cally, the</text>
+<text top="785" left="132" width="17" height="13" font="5">cls</text>
+<text top="785" left="153" width="277" height="13" font="3">layer has a 1000-d output, and each dimension</text>
+<text top="803" left="75" width="10" height="13" font="3">is</text>
+<text top="803" left="89" width="153" height="13" font="5">binary logistic regression</text>
+<text top="803" left="246" width="183" height="13" font="3">for predicting being or not be-</text>
+<text top="821" left="75" width="145" height="13" font="3">ing an object class; the</text>
+<text top="821" left="226" width="19" height="13" font="5">reg</text>
+<text top="821" left="251" width="104" height="13" font="3">layer has a 1000</text>
+<text top="819" left="354" width="12" height="18" font="2">×</text>
+<text top="821" left="366" width="64" height="13" font="3">4-d output</text>
+<text top="839" left="75" width="354" height="13" font="3">consisting of box regressors for 1000 classes. As in <a href="arxiv-resnet.html#9">[32],</a></text>
+<text top="857" left="75" width="354" height="13" font="3">our bounding box regression is with reference to multiple</text>
+<text top="875" left="75" width="318" height="13" font="3">translation-invariant “anchor” boxes at each position.</text>
+<text top="894" left="93" width="336" height="13" font="3">As in our ImageNet classification training (Sec. <a href="arxiv-resnet.html#4">3.4), </a>we</text>
+<text top="912" left="75" width="135" height="13" font="3">randomly sample 224</text>
+<text top="910" left="210" width="12" height="18" font="2">×</text>
+<text top="912" left="222" width="208" height="13" font="3">224 crops for data augmentation.</text>
+<text top="930" left="75" width="354" height="13" font="3">We use a mini-batch size of 256 images for fine-tuning. To</text>
+<text top="948" left="75" width="354" height="13" font="3">avoid negative samples being dominate, 8 anchors are ran-</text>
+<text top="965" left="75" width="354" height="13" font="3">domly sampled for each image, where the sampled positive</text>
+<text top="983" left="75" width="354" height="13" font="3">and negative anchors have a ratio of 1:1 <a href="arxiv-resnet.html#9">[32]. </a>For testing,</text>
+<text top="1001" left="75" width="346" height="13" font="3">the network is applied on the image fully-convolutionally.</text>
+<text top="1021" left="93" width="336" height="13" font="3">Table <a href="arxiv-resnet.html#12">13 </a>compares the localization results. Following</text>
+<text top="1038" left="75" width="354" height="13" font="3"><a href="arxiv-resnet.html#9">[41], </a>we first perform “oracle” testing using the ground truth</text>
+<text top="1056" left="75" width="354" height="13" font="3">class as the classification prediction. VGG’s paper <a href="arxiv-resnet.html#9">[41] </a>re-</text>
+<text top="120" left="549" width="40" height="12" font="15">method</text>
+<text top="112" left="683" width="113" height="12" font="15">top-5 localization err</text>
+<text top="129" left="687" width="16" height="12" font="15">val</text>
+<text top="129" left="757" width="19" height="12" font="15">test</text>
+<text top="147" left="485" width="154" height="12" font="15">OverFeat <a href="arxiv-resnet.html#9">[40] </a>(ILSVRC’13)</text>
+<text top="147" left="683" width="24" height="12" font="15">30.0</text>
+<text top="147" left="755" width="24" height="12" font="15">29.9</text>
+<text top="164" left="485" width="167" height="12" font="15">GoogLeNet <a href="arxiv-resnet.html#9">[44] </a>(ILSVRC’14)</text>
+<text top="164" left="693" width="4" height="12" font="15">-</text>
+<text top="164" left="755" width="24" height="12" font="15">26.7</text>
+<text top="181" left="485" width="133" height="12" font="15">VGG <a href="arxiv-resnet.html#9">[41] </a>(ILSVRC’14)</text>
+<text top="181" left="683" width="24" height="12" font="15">26.9</text>
+<text top="181" left="755" width="24" height="12" font="15">25.3</text>
+<text top="199" left="485" width="101" height="12" font="15">ours (ILSVRC’15)</text>
+<text top="199" left="686" width="17" height="12" font="33">8.9</text>
+<text top="199" left="758" width="17" height="12" font="33">9.0</text>
+<text top="223" left="463" width="354" height="12" font="15">Table 14. Comparisons of localization error (%) on the ImageNet</text>
+<text top="239" left="463" width="200" height="12" font="15">dataset with state-of-the-art methods.</text>
+<text top="276" left="463" width="354" height="13" font="3">ports a center-crop error of 33.1% (Table <a href="arxiv-resnet.html#12">13) </a>using ground</text>
+<text top="294" left="463" width="354" height="13" font="3">truth classes. Under the same setting, our RPN method us-</text>
+<text top="312" left="463" width="354" height="13" font="3">ing ResNet-101 net significantly reduces the center-crop er-</text>
+<text top="330" left="463" width="354" height="13" font="3">ror to 13.3%. This comparison demonstrates the excellent</text>
+<text top="348" left="463" width="354" height="13" font="3">performance of our framework. With dense (fully convolu-</text>
+<text top="366" left="463" width="354" height="13" font="3">tional) and multi-scale testing, our ResNet-101 has an error</text>
+<text top="384" left="463" width="354" height="13" font="3">of 11.7% using ground truth classes. Using ResNet-101 for</text>
+<text top="401" left="463" width="354" height="13" font="3">predicting classes (4.6% top-5 classification error, Table <a href="arxiv-resnet.html#6">4),</a></text>
+<text top="419" left="463" width="220" height="13" font="3">the top-5 localization error is 14.4%.</text>
+<text top="437" left="481" width="230" height="13" font="3">The above results are only based on the</text>
+<text top="437" left="714" width="104" height="13" font="5">proposal network</text>
+<text top="455" left="463" width="295" height="13" font="3">(RPN) in Faster R-CNN <a href="arxiv-resnet.html#9">[32]. </a>One may use the</text>
+<text top="455" left="763" width="55" height="13" font="5">detection</text>
+<text top="473" left="463" width="48" height="13" font="5">network</text>
+<text top="473" left="515" width="302" height="13" font="3">(Fast R-CNN <a href="arxiv-resnet.html#9">[7]) </a>in Faster R-CNN to improve the</text>
+<text top="491" left="463" width="354" height="13" font="3">results. But we notice that on this dataset, one image usually</text>
+<text top="509" left="463" width="354" height="13" font="3">contains a single dominate object, and the proposal regions</text>
+<text top="527" left="463" width="354" height="13" font="3">highly overlap with each other and thus have very similar</text>
+<text top="545" left="463" width="354" height="13" font="3">RoI-pooled features. As a result, the image-centric training</text>
+<text top="563" left="463" width="354" height="13" font="3">of Fast R-CNN <a href="arxiv-resnet.html#9">[7] </a>generates samples of small variations,</text>
+<text top="581" left="463" width="354" height="13" font="3">which may not be desired for stochastic training. Motivated</text>
+<text top="599" left="463" width="354" height="13" font="3">by this, in our current experiment we use the original R-</text>
+<text top="617" left="463" width="317" height="13" font="3">CNN <a href="arxiv-resnet.html#9">[8] </a>that is RoI-centric, in place of Fast R-CNN.</text>
+<text top="635" left="481" width="336" height="13" font="3">Our R-CNN implementation is as follows. We apply the</text>
+<text top="653" left="463" width="354" height="13" font="3">per-class RPN trained as above on the training images to</text>
+<text top="670" left="463" width="354" height="13" font="3">predict bounding boxes for the ground truth class. These</text>
+<text top="688" left="463" width="354" height="13" font="3">predicted boxes play a role of class-dependent proposals.</text>
+<text top="706" left="463" width="354" height="13" font="3">For each training image, the highest scored 200 proposals</text>
+<text top="724" left="463" width="354" height="13" font="3">are extracted as training samples to train an R-CNN classi-</text>
+<text top="742" left="463" width="354" height="13" font="3">fier. The image region is cropped from a proposal, warped</text>
+<text top="760" left="463" width="39" height="13" font="3">to 224</text>
+<text top="759" left="502" width="12" height="18" font="2">×</text>
+<text top="760" left="514" width="304" height="13" font="3">224 pixels, and fed into the classification network</text>
+<text top="778" left="463" width="354" height="13" font="3">as in R-CNN <a href="arxiv-resnet.html#9">[8]. </a>The outputs of this network consist of two</text>
+<text top="796" left="463" width="122" height="13" font="3">sibling fc layers for</text>
+<text top="796" left="590" width="17" height="13" font="5">cls</text>
+<text top="796" left="613" width="22" height="13" font="3">and</text>
+<text top="796" left="640" width="19" height="13" font="5">reg</text>
+<text top="796" left="658" width="159" height="13" font="3">, also in a per-class form.</text>
+<text top="814" left="463" width="354" height="13" font="3">This R-CNN network is fine-tuned on the training set us-</text>
+<text top="832" left="463" width="354" height="13" font="3">ing a mini-batch size of 256 in the RoI-centric fashion. For</text>
+<text top="850" left="463" width="354" height="13" font="3">testing, the RPN generates the highest scored 200 proposals</text>
+<text top="868" left="463" width="354" height="13" font="3">for each predicted class, and the R-CNN network is used to</text>
+<text top="886" left="463" width="294" height="13" font="3">update these proposals’ scores and box positions.</text>
+<text top="904" left="481" width="336" height="13" font="3">This method reduces the top-5 localization error to</text>
+<text top="922" left="463" width="354" height="13" font="3">10.6% (Table <a href="arxiv-resnet.html#12">13). </a>This is our single-model result on the</text>
+<text top="939" left="463" width="354" height="13" font="3">validation set. Using an ensemble of networks for both clas-</text>
+<text top="957" left="463" width="354" height="13" font="3">sification and localization, we achieve a top-5 localization</text>
+<text top="975" left="463" width="354" height="13" font="3">error of 9.0% on the test set. This number significantly out-</text>
+<text top="993" left="463" width="354" height="13" font="3">performs the ILSVRC 14 results (Table <a href="arxiv-resnet.html#12">14), </a>showing a 64%</text>
+<text top="1011" left="463" width="158" height="13" font="3">relative reduction of error.</text>
+<text top="1011" left="628" width="190" height="13" font="5">This result won the 1st place in</text>
+<text top="1029" left="463" width="287" height="13" font="5">the ImageNet localization task in ILSVRC 2015.</text>
+<text top="1101" left="439" width="15" height="13" font="3">12</text>
+</page>
+</pdf2xml>

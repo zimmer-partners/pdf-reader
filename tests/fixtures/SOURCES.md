@@ -331,3 +331,5 @@ Pages for the stage of the drawn grids (step 21A; poppler 26.10, the recorded ou
 | `ag-zofingen-er` p14 and p15 | (above) the vote table on two pages: the layout of both in one file, with the drawing of p14; for p15 beside it the layout of the page alone |
 | `gr-26.5190.01` p30 | (above) a chart whose labelled bars stand side by side on its grid lines |
 | `gr-25.0711.01` p17 | 25.0711.01 of the Grosser Rat (`svg/gr-25.0711.01-page-17.svg` above): maps in the cells of a grid with text |
+| `arxiv-resnet` p12 | "Deep Residual Learning for Image Recognition" (https://arxiv.org/abs/1512.03385; `tests/Corpus/general/manifest.tsv`): two tables whose body rows no line parts |
+| `gr-23.5237.03` p13 | 23.5237.03 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100409/000000409075.pdf): a synopsis with one drawn cell per column and pairs of paragraphs in it |
