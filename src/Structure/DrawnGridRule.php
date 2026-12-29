@@ -73,18 +73,6 @@ final class DrawnGridRule
         return $this->isTouchedByATable($grid) ? DrawnGridRefusal::TouchedByATable : $this->refusalBeforeTheTables($grid, $draft);
     }
 
-    /**
-     * Whether the box lies over a part of a cell; one that only touches the side of a cell does not.
-     */
-    public static function overlapsACell(DrawnGrid $grid, FlowBounds $bounds): bool
-    {
-        return array_any($grid->cells, static function (DrawnGridCell $cell) use ($grid, $bounds): bool {
-            $box = $grid->boxOf($cell);
-
-            return $bounds->left < $box['right'] && $bounds->right > $box['left'] && $bounds->top < $box['bottom'] && $bounds->bottom > $box['top'];
-        });
-    }
-
     private function measureUnlessAlreadyMeasured(StructureDraft $draft): void
     {
         if ($this->measuredDraft === $draft) {
@@ -152,5 +140,17 @@ final class DrawnGridRule
     private function isTouchedByATable(DrawnGrid $grid): bool
     {
         return array_any($this->tableBoxesByPage[$grid->pageIndex] ?? [], static fn(FlowBounds $box): bool => self::overlapsACell($grid, $box));
+    }
+
+    /**
+     * Whether the box lies over a part of a cell; one that only touches the side of a cell does not.
+     */
+    private static function overlapsACell(DrawnGrid $grid, FlowBounds $bounds): bool
+    {
+        return array_any($grid->cells, static function (DrawnGridCell $cell) use ($grid, $bounds): bool {
+            $box = $grid->boxOf($cell);
+
+            return $bounds->left < $box['right'] && $bounds->right > $box['left'] && $bounds->top < $box['bottom'] && $bounds->bottom > $box['top'];
+        });
     }
 }
