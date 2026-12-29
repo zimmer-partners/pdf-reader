@@ -114,11 +114,14 @@ final class GridReferenceSet
      */
     private static function parseBox(string $box, int $number): array
     {
-        $isFourNumbers = preg_match(self::BOX_PATTERN, $box, $matches) === 1;
-        [$left, $top, $right, $bottom] = $isFourNumbers ? array_map(floatval(...), array_slice($matches, 1)) : [0.0, 0.0, 0.0, 0.0];
+        if (preg_match(self::BOX_PATTERN, $box, $matches) !== 1) {
+            self::refuseLine($number, 'the box needs four numbers: left top right bottom');
+        }
+
+        [$left, $top, $right, $bottom] = array_map(floatval(...), array_slice($matches, 1));
 
         if ($left >= $right || $top >= $bottom) {
-            self::refuseLine($number, 'the box needs four numbers: left top right bottom');
+            self::refuseLine($number, 'the box is turned over: left must be below right and top below bottom');
         }
 
         return [$left, $top, $right, $bottom];

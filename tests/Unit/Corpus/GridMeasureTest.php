@@ -86,13 +86,78 @@ final class GridMeasureTest extends TestCase
     public function testOnAPageSetSidewaysTheGridIsTurnedForTheTablesAndKeptAsDrawnInTheBox(): void
     {
         $turn = new PageTurn(TextDirection::QuarterTurnRight, 600.0, 900.0);
-        $layout = $this->layout([$this->grid(1)], [1 => $turn]);
+        // The turned page is as high as the sheet is wide.
+        $layout = $this->layout([$this->grid(1)], [1 => $turn], 600.0);
         [$left, $top, $right, $bottom] = $turn->turnBox(40.0, 70.0, 100.0, 80.0);
 
         $measured = $this->measure($layout, [new AddsATable(1, new FlowBounds($top, $left, $bottom, $right), 2, 2)]);
 
         self::assertNotNull($measured[0]['tableOfToday']);
         self::assertSame([20.0, 40.0, 200.0, 100.0], $measured[0]['box']);
+    }
+
+    public function testOnlyTheTablesOfAStageAreAskedForTheirBounds(): void
+    {
+        $stage = new class implements StructureStage {
+            public function apply(StructureDraft $draft): StructureDraft
+            {
+                $paragraph = FlowItem::ofBlock(TextBlock::paragraph('x'), 1, 900.0, new FlowBounds(70.0, 40.0, 80.0, 100.0));
+                $table = FlowItem::ofBlock(TextBlock::table([new TableRow([new TableCell('x')])]), 1, 900.0, new FlowBounds(70.0, 40.0, 80.0, 100.0));
+
+                return $draft->withItems([$paragraph, FlowItem::ofBlock(TextBlock::paragraph('y'), 1, 900.0), $table]);
+            }
+        };
+
+        $measured = $this->measure($this->layout([$this->grid(1)]), [$stage]);
+
+        self::assertSame(1, $measured[0]['tableOfToday']['rows'] ?? null);
+    }
+
+    public function testAGridWhoseSheetHasAnotherSizeThanThePageIsNotCompared(): void
+    {
+        // 2 % of the page height of 900 pixels are 18.
+        $layout = $this->layout([$this->grid(1, 918.0), $this->grid(1, 919.0)]);
+
+        $measured = $this->measure($layout, [new AddsATable(1, new FlowBounds(70.0, 40.0, 80.0, 100.0), 2, 2)]);
+
+        self::assertNotNull($measured[0]['tableOfToday']);
+        self::assertArrayNotHasKey('isNotComparable', $measured[0]);
+        self::assertNull($measured[1]['tableOfToday']);
+        self::assertTrue($measured[1]['isNotComparable'] ?? false);
+    }
+
+    public function testATableOfTheStageForDrawnGridsIsNoTableOfTodayAndSettlesTheGrid(): void
+    {
+        require_once __DIR__ . '/DrawnGridTableDetectorStandIn.php';
+
+        $measured = $this->measure($this->layout([$this->grid(1), $this->grid(0)]), [
+            new \PdfReader\Tests\Unit\Corpus\StandIn\DrawnGridTableDetector(new AddsATable(1, new FlowBounds(70.0, 40.0, 80.0, 100.0), 2, 2)),
+            new AddsATable(1, new FlowBounds(70.0, 40.0, 80.0, 100.0), 9, 9),
+        ]);
+
+        self::assertNull($measured[0]['tableOfToday']);
+    }
+
+    public function testMeasuresOnlyALayoutThatHasDrawnGrids(): void
+    {
+        $layoutOfAnOlderState = new class {
+            public function withVectorRegions(): self
+            {
+                return $this;
+            }
+        };
+
+        self::assertTrue(GridMeasure::canMeasure($this->layout([])));
+        self::assertFalse(GridMeasure::canMeasure($layoutOfAnOlderState));
+    }
+
+    public function testWritesOneGridPerLine(): void
+    {
+        self::assertSame(
+            "[\n{\"page\":1,\"box\":[1.5,2]},\n{\"page\":2,\"box\":[]}\n]\n",
+            GridMeasure::json([['page' => 1, 'box' => [1.5, 2.0]], ['page' => 2, 'box' => []]]),
+        );
+        self::assertSame("[]\n", GridMeasure::json([]));
     }
 
     public function testRunsNoStageForALayoutWithoutGrids(): void
@@ -121,19 +186,19 @@ final class GridMeasureTest extends TestCase
      * @param list<DrawnGrid>      $grids
      * @param array<int, PageTurn> $pageTurns
      */
-    private function layout(array $grids, array $pageTurns = []): PdfLayout
+    private function layout(array $grids, array $pageTurns = [], float $secondPageHeight = 900.0): PdfLayout
     {
-        return (new PdfLayout([new LayoutPage(900.0, []), new LayoutPage(900.0, [])], pageTurns: $pageTurns))->withDrawnGrids($grids);
+        return (new PdfLayout([new LayoutPage(900.0, []), new LayoutPage($secondPageHeight, [])], pageTurns: $pageTurns))->withDrawnGrids($grids);
     }
 
     /** Two columns and two rows on the sheet from (30, 60) to (300, 150) pixels; no cell at the lower right. */
-    private function grid(int $pageIndex): DrawnGrid
+    private function grid(int $pageIndex, float $sheetHeight = 900.0): DrawnGrid
     {
         return new DrawnGrid($pageIndex, [30.0, 150.0, 300.0], [60.0, 90.0, 150.0], [
             new DrawnGridCell(0, 0, 1, 1, true),
             new DrawnGridCell(0, 1, 1, 1, true),
             new DrawnGridCell(1, 0, 1, 1, false),
-        ], false, 600.0, 900.0);
+        ], false, 600.0, $sheetHeight);
     }
 }
 

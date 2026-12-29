@@ -6,7 +6,8 @@ namespace PdfReader\Corpus;
 
 /**
  * The result of the measure of drawn grids for one reference grid: the grid the library found at its box, null when it
- * found none or the document of the page was not measured (then nothing is found).
+ * found none or the document of the page was not measured (then nothing is found). A found grid may not be comparable with
+ * the text of its page; then nothing is known about its table.
  *
  * @phpstan-type TableOfToday array{stage: string, rows: int, columns: int}
  *
@@ -20,6 +21,7 @@ final readonly class GridScore
     private function __construct(
         public GridReference $reference,
         public bool $isMeasured,
+        public bool $isComparable,
         private bool $isAGridFound,
         private ?array $table,
     ) {}
@@ -29,17 +31,22 @@ final readonly class GridScore
      */
     public static function found(GridReference $reference, ?array $table): self
     {
-        return new self($reference, true, true, $table);
+        return new self($reference, true, true, true, $table);
+    }
+
+    public static function notComparable(GridReference $reference): self
+    {
+        return new self($reference, true, false, true, null);
     }
 
     public static function notFound(GridReference $reference): self
     {
-        return new self($reference, true, false, null);
+        return new self($reference, true, true, false, null);
     }
 
     public static function notMeasured(GridReference $reference): self
     {
-        return new self($reference, false, false, null);
+        return new self($reference, false, true, false, null);
     }
 
     public function isFound(): bool

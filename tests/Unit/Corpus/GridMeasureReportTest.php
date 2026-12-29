@@ -22,6 +22,7 @@ final class GridMeasureReportTest extends TestCase
             GridScore::found($this->reference('doc-b', 2, 'table-part', null, 4), $this->table('AmountGridTableDetector', 9, 4)),
             GridScore::found($this->reference('doc-b', 3, 'chart', null, null), $this->table('TableDetector', 2, 2)),
             GridScore::notFound($this->reference('doc-b', 4, 'form', null, null)),
+            GridScore::notComparable($this->reference('doc-b', 5, 'table-part', 2, 2)),
             GridScore::notMeasured($this->reference('doc-c', 9, 'table', 2, 2)),
         ];
 
@@ -31,15 +32,15 @@ final class GridMeasureReportTest extends TestCase
             . "doc-a     4     table    10 20.5 110 220\n"
             . "doc-b     4     form     10 20.5 110 220\n"
             . "tables today that are none or of another size:\n"
-            . "document  page  verdict  reference  today\n"
-            . "doc-a     2     table    28x6       TableDetector 20x6\n"
-            . "doc-a     3     table    11x3       text\n"
+            . "document  page  verdict  box              reference  today\n"
+            . "doc-a     2     table    10 20.5 110 220  28x6       TableDetector 20x6\n"
+            . "doc-a     3     table    10 20.5 110 220  11x3       text\n"
             . "summary:\n"
             . "table: grids 5, found 4; a table today 3 (TableDetector 2, AmountGridTableDetector 1), text today 1; rows and columns as the reference 1, other 1, not counted 1\n"
-            . "table-part: grids 1, found 1; a table today 1 (AmountGridTableDetector 1), text today 0; rows and columns as the reference 1, other 0, not counted 0\n"
+            . "table-part: grids 2, found 2, not compared 1; a table today 1 (AmountGridTableDetector 1), text today 0; rows and columns as the reference 1, other 0, not counted 0\n"
             . "form: grids 1, found 0\n"
             . "chart: grids 1, found 1\n"
-            . "all: grids 8, found 6\n"
+            . "all: grids 9, found 7, not compared 1\n"
             . "not measured: 1 (doc-c 9)\n",
             (new GridMeasureReport())->render($scores),
         );

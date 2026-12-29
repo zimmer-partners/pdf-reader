@@ -6,12 +6,12 @@ namespace PdfReader\Corpus;
 
 /**
  * Reads the `<id>.grids.json` files of a snapshot (GridMeasure) and scores the reference grids against them: the grid of
- * a reference is the first one of its page whose box differs from that of the reference by no more than the tolerance on
- * every side. A reference whose document has no readable grid file is not measured, never wrong.
+ * a reference is the nearest one of its page among those whose box differs from that of the reference by no more than the
+ * tolerance on every side; a measured grid answers one reference only, in the order of the references. A reference whose document has no readable grid file is not measured, never wrong.
  *
  * @phpstan-import-type TableOfToday from GridScore
  *
- * @phpstan-type MeasuredGrid array{page: int, box: array{float, float, float, float}, tableOfToday: TableOfToday|null}
+ * @phpstan-type MeasuredGrid array{page: int, box: array{float, float, float, float}, tableOfToday: TableOfToday|null, isNotComparable?: bool}
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
@@ -35,24 +35,51 @@ final class SnapshotGridScorer
                 $documents[$reference->documentId] = $this->readGrids($snapshotDirectory . '/' . $reference->documentId . self::GRIDS_SUFFIX);
             }
 
-            $scores[] = $this->score($reference, $documents[$reference->documentId]);
+            $grids = $documents[$reference->documentId];
+
+            if ($grids === null) {
+                $scores[] = GridScore::notMeasured($reference);
+                continue;
+            }
+
+            $position = $this->findNearestGrid($reference, $grids);
+            $scores[] = $position === null ? GridScore::notFound($reference) : $this->scoreGrid($reference, $grids[$position]);
+
+            if ($position !== null) {
+                unset($documents[$reference->documentId][$position]);
+            }
         }
 
         return $scores;
     }
 
     /**
-     * @param list<MeasuredGrid>|null $grids of the document, null when they were not measured
+     * @param array<int, MeasuredGrid> $grids of the document that no reference has taken yet
+     *
+     * @return int|null the position of the nearest one, null when none is at the box of the reference
      */
-    private function score(GridReference $reference, ?array $grids): GridScore
+    private function findNearestGrid(GridReference $reference, array $grids): ?int
     {
-        if ($grids === null) {
-            return GridScore::notMeasured($reference);
+        $distances = [];
+
+        foreach ($grids as $position => $grid) {
+            if ($grid['page'] === $reference->pdfPage && $this->isSameBox($reference->boxInPoints, $grid['box'])) {
+                $distances[$position] = array_sum(array_map(static fn(float $side, int|float $measured): float => abs($side - $measured), $reference->boxInPoints, $grid['box']));
+            }
         }
 
-        $grid = array_find($grids, fn(array $grid): bool => $grid['page'] === $reference->pdfPage && $this->isSameBox($reference->boxInPoints, $grid['box']));
+        // The sort keeps the order of the grids that are equally near.
+        asort($distances);
 
-        return $grid === null ? GridScore::notFound($reference) : GridScore::found($reference, $grid['tableOfToday']);
+        return array_key_first($distances);
+    }
+
+    /**
+     * @param MeasuredGrid $grid
+     */
+    private function scoreGrid(GridReference $reference, array $grid): GridScore
+    {
+        return ($grid['isNotComparable'] ?? false) ? GridScore::notComparable($reference) : GridScore::found($reference, $grid['tableOfToday']);
     }
 
     /**

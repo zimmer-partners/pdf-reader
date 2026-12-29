@@ -75,6 +75,48 @@ final class SnapshotGridScorerTest extends TestCase
         self::assertNull($score->tableOfToday());
     }
 
+    public function testTakesTheNearestGridWithinTheTolerance(): void
+    {
+        $further = ['stage' => 'TableDetector', 'rows' => 9, 'columns' => 9];
+        $this->writeGrids('doc', [$this->grid(4, [12, 20, 110, 220], $further), $this->grid(4, [11, 20, 110, 220], self::TABLE_OF_TODAY)]);
+
+        [$score] = $this->scores([$this->reference('doc', 4)]);
+
+        self::assertSame(self::TABLE_OF_TODAY, $score->tableOfToday());
+    }
+
+    public function testAMeasuredGridIsTakenByOneReferenceOnly(): void
+    {
+        $this->writeGrids('doc', [$this->grid(4, [10, 20, 110, 220])]);
+
+        [$first, $second] = $this->scores([$this->reference('doc', 4), $this->reference('doc', 4)]);
+
+        self::assertTrue($first->isFound());
+        self::assertFalse($second->isFound());
+    }
+
+    public function testEachOfTwoGridsOfAPageGoesToItsReference(): void
+    {
+        $other = ['stage' => 'TableDetector', 'rows' => 9, 'columns' => 9];
+        $this->writeGrids('doc', [$this->grid(4, [10, 300, 110, 400], $other), $this->grid(4, [10, 20, 110, 220], self::TABLE_OF_TODAY)]);
+
+        [$upper, $lower] = $this->scores([$this->reference('doc', 4), $this->reference('doc', 4, [10.0, 300.0, 110.0, 400.0])]);
+
+        self::assertSame(self::TABLE_OF_TODAY, $upper->tableOfToday());
+        self::assertSame($other, $lower->tableOfToday());
+    }
+
+    public function testAGridThatCouldNotBeComparedIsFoundAndCountedApart(): void
+    {
+        $this->writeGrids('doc', [[...$this->grid(4, [10, 20, 110, 220]), 'isNotComparable' => true]]);
+
+        [$score] = $this->scores([$this->reference('doc', 4)]);
+
+        self::assertTrue($score->isFound());
+        self::assertFalse($score->isComparable);
+        self::assertNull($score->tableOfToday());
+    }
+
     public function testADocumentWithoutAGridFileIsNotMeasured(): void
     {
         [$score] = $this->scores([$this->reference('doc', 4)]);
@@ -92,9 +134,12 @@ final class SnapshotGridScorerTest extends TestCase
         self::assertFalse($score->isMeasured);
     }
 
-    private function reference(string $id, int $page): GridReference
+    /**
+     * @param array{float, float, float, float} $box
+     */
+    private function reference(string $id, int $page, array $box = [10.0, 20.0, 110.0, 220.0]): GridReference
     {
-        return new GridReference($id, $page, [10.0, 20.0, 110.0, 220.0], 'table', 3, 2, '');
+        return new GridReference($id, $page, $box, 'table', 3, 2, '');
     }
 
     /**

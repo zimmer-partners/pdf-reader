@@ -535,14 +535,14 @@ function writeFramesOf(object $layout, string $layoutXml): ?string
  */
 function measureGrids(string $id, object $layout, object $profile): ?string
 {
-    if (!method_exists($layout, 'withDrawnGrids')) {
+    if (!GridMeasure::canMeasure($layout)) {
         return null;
     }
 
     try {
         $grids = (new GridMeasure())->ofLayout($layout, StructureDraft::fromLayout($layout), $profile->stages);
 
-        return json_encode($grids, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) . "\n";
+        return GridMeasure::json($grids);
     } catch (\Throwable $error) {
         fwrite(STDOUT, $id . ': the drawn grids could not be measured: ' . errorText($error) . "\n");
 

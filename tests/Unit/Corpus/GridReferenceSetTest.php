@@ -59,10 +59,11 @@ final class GridReferenceSetTest extends TestCase
         yield 'a tab in the note' => ["doc\t3\t1 2 3 4\ttable\t1\t1\tnote\tmore\n", 'needs 7 fields'];
         yield 'no document id' => ["do c\t3\t1 2 3 4\ttable\t1\t1\tnote\n", 'is no document id'];
         yield 'page zero' => ["doc\t0\t1 2 3 4\ttable\t1\t1\tnote\n", 'the page must be a whole number above 0'];
+        yield 'a page with a letter behind its number' => ["doc\t3a\t1 2 3 4\ttable\t1\t1\tnote\n", 'the page must be a whole number above 0'];
         yield 'a box of three' => ["doc\t3\t1 2 3\ttable\t1\t1\tnote\n", 'the box needs four numbers'];
         yield 'a box with a letter' => ["doc\t3\t1 2 3 x\ttable\t1\t1\tnote\n", 'the box needs four numbers'];
-        yield 'a box turned over sideways' => ["doc\t3\t3 2 1 4\ttable\t1\t1\tnote\n", 'the box needs four numbers'];
-        yield 'a box turned over upwards' => ["doc\t3\t1 4 3 2\ttable\t1\t1\tnote\n", 'the box needs four numbers'];
+        yield 'a box turned over sideways' => ["doc\t3\t3 2 1 4\ttable\t1\t1\tnote\n", 'the box is turned over'];
+        yield 'a box turned over upwards' => ["doc\t3\t1 4 3 2\ttable\t1\t1\tnote\n", 'the box is turned over'];
         yield 'unknown verdict' => ["doc\t3\t1 2 3 4\tgrid\t1\t1\tnote\n", '"grid" is no verdict'];
         yield 'rows no number' => ["doc\t3\t1 2 3 4\ttable\tone\t1\tnote\n", 'the rows must be a whole number'];
         yield 'columns negative' => ["doc\t3\t1 2 3 4\ttable\t1\t-1\tnote\n", 'the columns must be a whole number'];

@@ -6,7 +6,8 @@ namespace PdfReader\Corpus;
 
 /**
  * The printed result of the measure of drawn grids: the reference grids that the library did not find, the found tables
- * that are no table today or one of another size, and a summary per verdict and in all. The summary counts measured
+ * that are no table today or one of another size, and a summary per verdict and in all. A found grid that could not be
+ * compared with the text of its page is counted apart, as neither table nor text. The summary counts measured
  * grids only; those not measured are named in a line at its end.
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
@@ -17,7 +18,7 @@ final class GridMeasureReport
     private const array TABLE_VERDICTS = ['table', 'table-part', 'table-graphic'];
 
     private const array NOT_FOUND_HEADER = ['document', 'page', 'verdict', 'box'];
-    private const array TABLES_HEADER = ['document', 'page', 'verdict', 'reference', 'today'];
+    private const array TABLES_HEADER = ['document', 'page', 'verdict', 'box', 'reference', 'today'];
     private const string NOT_FOUND_TITLE = 'not found';
     private const string TABLES_TITLE = 'tables today that are none or of another size';
     private const string AS_TEXT = 'text';
@@ -47,7 +48,7 @@ final class GridMeasureReport
 
         foreach ($scores as $score) {
             if (!$score->isFound()) {
-                $rows[] = [...$this->placeOf($score), implode(' ', $score->reference->boxInPoints)];
+                $rows[] = $this->placeOf($score);
             }
         }
 
@@ -63,7 +64,7 @@ final class GridMeasureReport
 
         foreach ($scores as $score) {
             $table = $score->tableOfToday();
-            $isTableExpected = $score->isFound() && in_array($score->reference->verdict, self::TABLE_VERDICTS, true);
+            $isTableExpected = $score->isFound() && $score->isComparable && in_array($score->reference->verdict, self::TABLE_VERDICTS, true);
 
             if ($isTableExpected && ($table === null || $score->hasRightShapeToday() === false)) {
                 $rows[] = [
@@ -78,11 +79,13 @@ final class GridMeasureReport
     }
 
     /**
-     * @return list<string> document, page and verdict
+     * @return list<string> document, page, verdict and box
      */
     private function placeOf(GridScore $score): array
     {
-        return [$score->reference->documentId, (string) $score->reference->pdfPage, $score->reference->verdict];
+        $reference = $score->reference;
+
+        return [$reference->documentId, (string) $reference->pdfPage, $reference->verdict, implode(' ', $reference->boxInPoints)];
     }
 
     private function describeSize(?int $rows, ?int $columns): string
@@ -127,7 +130,10 @@ final class GridMeasureReport
     {
         $found = count(array_filter($scores, static fn(GridScore $score): bool => $score->isFound()));
 
-        return sprintf('%s: grids %d, found %d', $name, count($scores), $found);
+        $notCompared = count(array_filter($scores, static fn(GridScore $score): bool => !$score->isComparable));
+        $apart = $notCompared === 0 ? '' : sprintf(', not compared %d', $notCompared);
+
+        return sprintf('%s: grids %d, found %d%s', $name, count($scores), $found, $apart);
     }
 
     /**
@@ -135,7 +141,7 @@ final class GridMeasureReport
      */
     private function describeTablesOfToday(array $scores): string
     {
-        $found = array_values(array_filter($scores, static fn(GridScore $score): bool => $score->isFound()));
+        $found = array_values(array_filter($scores, static fn(GridScore $score): bool => $score->isFound() && $score->isComparable));
 
         if ($found === []) {
             return '';
