@@ -1894,6 +1894,28 @@ final class SvgDrawingReaderTest extends TestCase
         yield 'a filled spot too small for a line' => ['<path fill="black" d="M 100 400 L 102 400 L 102 402 L 100 402 Z"/>', []];
         yield 'every rectangle of a path' => ['<path fill="red" style="fill:#ff0000" d="M 100 400 L 200 400 L 200 500 L 100 500 Z M 300 400 L 400 400 L 400 500 L 300 500 Z"/>', ['Fill #ff0000 100 400 200 500', 'Fill #ff0000 300 400 400 500']];
         yield 'a rectangle of curves that run straight' => ['<path fill="white" d="M 100 400 C 100 400 150 400 300 400 C 300 400 300 450 300 500 C 300 500 100 500 100 500 C 100 450 100 400 100 400 Z"/>', ['Fill #ffffff 100 400 300 500']];
+        yield 'a frame as one path with a hole' => ['<path fill="black" fill-rule="evenodd" d="M 100 400 L 300 400 L 300 500 L 100 500 Z M 101 401 L 299 401 L 299 499 L 101 499 Z"/>', ['Line #000000 100 400 300 401', 'Line #000000 100 499 300 500', 'Line #000000 100 401 101 499', 'Line #000000 299 401 300 499']];
+        yield 'a frame as one path with a hole, the rule in the style attribute' => ['<path style="fill:black;fill-rule:evenodd" d="M 100 400 L 300 400 L 300 500 L 100 500 Z M 101 401 L 299 401 L 299 499 L 101 499 Z"/>', ['Line #000000 100 400 300 401', 'Line #000000 100 499 300 500', 'Line #000000 100 401 101 499', 'Line #000000 299 401 300 499']];
+        yield 'a frame whose inner rectangle runs the other way round' => ['<path fill="black" d="M 100 400 L 300 400 L 300 500 L 100 500 Z M 101 401 L 101 499 L 299 499 L 299 401 Z"/>', ['Line #000000 100 400 300 401', 'Line #000000 100 499 300 500', 'Line #000000 100 401 101 499', 'Line #000000 299 401 300 499']];
+        yield 'a rectangle in another that runs the same way round' => ['<path fill="black" d="M 100 400 L 300 400 L 300 500 L 100 500 Z M 110 410 L 290 410 L 290 490 L 110 490 Z"/>', ['Fill #000000 100 400 300 500', 'Fill #000000 110 410 290 490']];
+        yield 'a rectangle in the hole of another' => ['<path fill="black" fill-rule="evenodd" d="M 150 430 L 200 430 L 200 450 L 150 450 Z M 100 400 L 300 400 L 300 500 L 100 500 Z M 101 401 L 299 401 L 299 499 L 101 499 Z"/>', ['Line #000000 100 400 300 401', 'Line #000000 100 499 300 500', 'Line #000000 100 401 101 499', 'Line #000000 299 401 300 499', 'Fill #000000 150 430 200 450']];
+        yield 'a hole beside a rectangle of the same path' => ['<path fill="black" fill-rule="evenodd" d="M 100 400 L 200 400 L 200 500 L 100 500 Z M 200 400 L 300 400 L 300 500 L 200 500 Z M 200 400 L 300 400 L 300 500 L 200 500 Z"/>', ['Fill #000000 100 400 200 500']];
+        yield 'a rectangle element' => ['<rect x="100" y="400" width="200" height="100" fill="black"/>', ['Fill #000000 100 400 300 500']];
+        yield 'a rectangle element, moved' => ['<rect x="100" y="400" width="200" height="100" fill="black" transform="matrix(1, 0, 0, 1, 10, 20)"/>', ['Fill #000000 110 420 310 520']];
+        yield 'a rectangle element, slanted' => ['<rect x="100" y="400" width="200" height="100" fill="black" transform="matrix(1, 0.5, 0, 1, 0, 0)"/>', []];
+        yield 'a rectangle element under a transform that is no matrix' => ['<rect x="100" y="400" width="200" height="100" fill="black" transform="scale(2)"/>', []];
+        yield 'a rectangle element without a height' => ['<rect x="100" y="400" width="200" height="0" fill="black"/>', []];
+        yield 'a rectangle element of a pattern' => ['<rect x="100" y="400" width="200" height="100" fill="url(#pattern-1)"/>', []];
+        yield 'a rectangle element cut to a rectangle and to the page' => [self::clipped('<path d="M 100 400 L 900 400 L 900 500 L 100 500 Z M 100 400 "/>', '<rect x="-50" y="-50" width="900" height="1000" fill="black"/>'), ['Fill #000000 100 400 595 500']];
+        yield 'a rectangle element cut to a rectangle element' => [self::clipped('<rect x="100" y="400" width="200" height="100"/>', '<rect x="-50" y="-50" width="900" height="1000" fill="black"/>'), ['Fill #000000 100 400 300 500']];
+        yield 'a rectangle element cut to a triangle' => [self::clipped('<path d="M 100 400 L 300 400 L 300 500 Z"/>', '<rect x="-50" y="-50" width="900" height="1000" fill="black"/>'), []];
+        yield 'a rectangle element cut to two rectangles' => [self::clipped('<path d="M 100 400 L 200 400 L 200 500 L 100 500 Z M 250 400 L 300 400 L 300 500 L 250 500 Z"/>', '<rect x="-50" y="-50" width="900" height="1000" fill="black"/>'), []];
+        yield 'a rectangle element cut to two rectangles in two paths' => [self::clipped('<path d="M 100 400 L 200 400 L 200 500 L 100 500 Z"/><path d="M 250 400 L 300 400 L 300 500 L 250 500 Z"/>', '<rect x="-50" y="-50" width="900" height="1000" fill="black"/>'), []];
+        yield 'a rectangle element cut to a circle' => [self::clipped('<path d="M 100 400 C 100 300 200 300 200 400 C 200 500 100 500 100 400 Z"/>', '<rect x="-50" y="-50" width="900" height="1000" fill="black"/>'), []];
+        yield 'a rectangle element cut to a rectangle and a circle' => [self::clipped('<path d="M 100 400 L 200 400 L 200 500 L 100 500 Z M 300 400 C 300 300 400 300 400 400 C 400 500 300 500 300 400 Z"/>', '<rect x="-50" y="-50" width="900" height="1000" fill="black"/>'), []];
+        yield 'a rectangle element cut to a slanted rectangle' => [self::clipped('<path transform="matrix(1, 0.5, 0, 1, 0, 0)" d="M 100 400 L 200 400 L 200 500 L 100 500 Z"/>', '<rect x="-50" y="-50" width="900" height="1000" fill="black"/>'), []];
+        yield 'a rectangle element cut to a clip path that is not there' => ['<g clip-path="url(#nowhere)"><rect x="100" y="400" width="200" height="100" fill="black"/></g>', []];
+        yield 'a rectangle element seen through a mask' => ['<g mask="url(#mask-0)"><rect x="100" y="400" width="200" height="100" fill="black"/></g>', []];
         yield 'a stroke of curves that run straight' => ['<path fill="none" stroke="black" stroke-width="2" d="M 100 400 C 100 400 150 400 300 400"/>', ['Line #000000 99 399 301 401']];
         yield 'a rectangle with round corners' => ['<path fill="white" d="M 105 400 L 295 400 C 298 400 300 402 300 405 L 300 495 C 300 498 298 500 295 500 L 105 500 C 102 500 100 498 100 495 L 100 405 C 100 402 102 400 105 400 Z"/>', []];
         yield 'a triangle' => ['<path fill="black" d="M 100 400 L 300 400 L 300 500 Z"/>', []];
@@ -1921,6 +1943,40 @@ final class SvgDrawingReaderTest extends TestCase
         ));
     }
 
+    public function testAPathWithMorePiecesThanTheLimitLeavesThePageWithoutPaintedShapes(): void
+    {
+        // The pieces above the page paint nothing, but whether one behind the limit does is not known.
+        $pieces = 'd="M 100 400 L 300 400' . str_repeat(' M 100 -400 L 300 -400', 4) . '"/>';
+
+        foreach (['<path stroke="black" stroke-width="1" fill="none" ', '<path fill="black" '] as $path) {
+            $svg = $this->svg($path . $pieces . '<rect x="100" y="500" width="200" height="100" fill="black"/>');
+
+            self::assertCount(str_contains($path, 'stroke') ? 2 : 1, (new SvgDrawingReader(maxDrawnPathsPerPage: 5))->readDrawnShapes($svg, 0)->paintedShapes, $path);
+            self::assertSame([], (new SvgDrawingReader(maxDrawnPathsPerPage: 4))->readDrawnShapes($svg, 0)->paintedShapes, $path);
+        }
+    }
+
+    public function testAPathWithMoreHolesThanTheLimitLeavesThePageWithoutPaintedShapes(): void
+    {
+        $rectangle = 'M 100 -300 L 300 -300 L 300 -200 L 100 -200 Z';
+        $holes = implode('', array_map(static fn(int $left): string => sprintf(' M %1$d -290 L %2$d -290 L %2$d -210 L %1$d -210 Z', $left, $left + 5), [110, 130, 150]));
+        $onThePage = '<rect x="100" y="500" width="200" height="100" fill="black"/>';
+        $shapeCountOf = fn(string $path, int $limit): int => count((new SvgDrawingReader(maxDrawnPathsPerPage: $limit))
+            ->readDrawnShapes($this->svg('<path fill="black" fill-rule="evenodd" d="' . $path . '"/>' . $onThePage), 0)->paintedShapes);
+
+        // Three holes leave six pieces; three times the same rectangle leaves one.
+        self::assertSame([1, 0], [$shapeCountOf($rectangle . $holes, 6), $shapeCountOf($rectangle . $holes, 5)]);
+        self::assertSame([1, 0], [$shapeCountOf(str_repeat($rectangle, 3), 3), $shapeCountOf(str_repeat($rectangle, 3), 2)]);
+    }
+
+    public function testTheTintedGroundOfAPageIsAPaintedShape(): void
+    {
+        $shapes = (new SvgDrawingReader())->readDrawnShapes((string) file_get_contents(__DIR__ . '/../../fixtures/svg/bs-budget-2027-page-13.svg'), 0)->paintedShapes;
+
+        self::assertSame(['Fill', '#9cb3c3'], [$shapes[0]->kind->name, $shapes[0]->colour]);
+        self::assertEqualsWithDelta([0.0, 0.46, 594.55, 841.32], [$shapes[0]->box->left, $shapes[0]->box->top, $shapes[0]->box->right, $shapes[0]->box->bottom], 0.01);
+    }
+
     public function testAPageWithMorePaintedShapesThanTheLimitHasNone(): void
     {
         // Thin white lines count for no other limit.
@@ -1942,8 +1998,9 @@ final class SvgDrawingReaderTest extends TestCase
 
         self::assertCount(1, $grids);
         self::assertSame(14, $grids[0]->pageIndex);
-        self::assertEqualsWithDelta([127.5, 153.0, 834.0, 1149.0], [$grids[0]->left(), $grids[0]->top(), $grids[0]->right(), $grids[0]->bottom()], 1.5);
-        self::assertEqualsWithDelta([595.0 * 1.5, 842.0 * 1.5], [$grids[0]->sheetWidth, $grids[0]->sheetHeight], 1.5);
+        $pixels = SvgDrawingReader::PIXELS_PER_POINT;
+        self::assertEqualsWithDelta([85.0 * $pixels, 102.0 * $pixels, 556.0 * $pixels, 766.0 * $pixels], [$grids[0]->left(), $grids[0]->top(), $grids[0]->right(), $grids[0]->bottom()], $pixels);
+        self::assertEqualsWithDelta([595.0 * $pixels, 842.0 * $pixels], [$grids[0]->sheetWidth, $grids[0]->sheetHeight], $pixels);
     }
 
     public function testPlacedImagesAreShapesWithoutAColour(): void
@@ -2097,6 +2154,11 @@ final class SvgDrawingReaderTest extends TestCase
         sort($positions);
 
         return $positions;
+    }
+
+    private static function clipped(string $clipPath, string $body): string
+    {
+        return '<defs><clipPath id="clip-8">' . $clipPath . '</clipPath></defs><g clip-path="url(#clip-8)">' . $body . '</g>';
     }
 
     private function svg(string $body, string $defs = '', string $viewBox = '0 0 595.2 841.92'): string

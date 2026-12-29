@@ -6,7 +6,7 @@ namespace PdfReader\Layout;
 
 /**
  * Splits the data of an SVG path into its subpaths of straight segments. A subpath with a curve (a rounded box) is left
- * out (but see $takesStraightCurvesAsLines), and so is one of more than 1000 points (the outline of a map or a chart, no
+ * out (but see $shouldTakeStraightCurvesAsLines), and so is one of more than 1000 points (the outline of a map or a chart, no
  * border); path data with another command than M, L, C, Q or Z gives nothing, because only these commands carry nothing
  * but absolute coordinate pairs. How many subpaths were left out is the return value, for a caller that must know whether
  * it saw the whole path.
@@ -28,13 +28,13 @@ final class PathSegments
     private const MAX_BEND = 0.05;
 
     /**
-     * @param bool $takesStraightCurvesAsLines whether a curve (C) that runs straight is a segment, so that its subpath is not
+     * @param bool $shouldTakeStraightCurvesAsLines whether a curve (C) that runs straight is a segment, so that its subpath is not
      *                                         left out: some programs draw the rectangles of a table with nothing but curves
      *
      * @return \Generator<int, array{points: list<array{float, float}>, isClosed: bool}, mixed, int> returns the number
      *         of subpaths left out; a lone move-to is no subpath and does not count
      */
-    public static function of(string $pathData, bool $takesStraightCurvesAsLines = false): \Generator
+    public static function of(string $pathData, bool $shouldTakeStraightCurvesAsLines = false): \Generator
     {
         if (preg_match(self::OTHER_COMMAND_PATTERN, $pathData) === 1) {
             return 0;
@@ -64,7 +64,8 @@ final class PathSegments
                 }
 
                 $isClosed = $isClosed || $token === 'Z';
-                $isInCurve = $token === 'C' && $takesStraightCurvesAsLines;
+                $isInCurve = $token === 'C' && $shouldTakeStraightCurvesAsLines;
+                $curve = [];
                 $isLeftOut = $isLeftOut || ($token === 'C' && !$isInCurve) || $token === 'Q';
                 continue;
             }

@@ -21,10 +21,10 @@ final class DrawingWalk
 
     public private(set) bool $isInsideDefinitions = false;
 
-    /** @var list<array{transformed: bool, clip: ?DrawingBox}> for every open <g> of the page */
+    /** @var list<array{transformed: bool, clip: ?DrawingBox, isCutToARectangle: bool}> for every open <g> of the page */
     public private(set) array $openGroups = [];
 
-    /** @var list<array{id: ?string, transformed: bool, clip: ?DrawingBox}> for every open <g> of the <defs> */
+    /** @var list<array{id: ?string, transformed: bool, clip: ?DrawingBox, isCutToARectangle: bool}> for every open <g> of the <defs> */
     public private(set) array $openDefinitionGroups = [];
 
     /** False when the page draws too much to read the images and clipped groups placed directly. */
@@ -41,6 +41,9 @@ final class DrawingWalk
 
     /** @var array<string, DrawingBox> the box of every clip path, by its id */
     private array $clipBoxes = [];
+
+    /** @var array<string, true> the ids of the clip paths that are one upright rectangle */
+    private array $rectangularClipPaths = [];
 
     /** @var array<string, DrawingBox> the box of every image and of every clipped group of the <defs>, by its id */
     private array $paintedAreas = [];
@@ -105,7 +108,7 @@ final class DrawingWalk
     }
 
     /**
-     * @param array{transformed: bool, clip: ?DrawingBox} $group
+     * @param array{transformed: bool, clip: ?DrawingBox, isCutToARectangle: bool} $group
      */
     public function openGroupOfThePage(array $group): void
     {
@@ -113,7 +116,7 @@ final class DrawingWalk
     }
 
     /**
-     * @param array{id: ?string, transformed: bool, clip: ?DrawingBox} $group
+     * @param array{id: ?string, transformed: bool, clip: ?DrawingBox, isCutToARectangle: bool} $group
      */
     public function openGroupOfTheDefinitions(array $group): void
     {
@@ -129,9 +132,18 @@ final class DrawingWalk
         }
     }
 
-    public function defineClipPath(string $id, DrawingBox $box): void
+    public function defineClipPath(string $id, DrawingBox $box, bool $isRectangle): void
     {
         $this->clipBoxes[$id] = $box;
+
+        if ($isRectangle) {
+            $this->rectangularClipPaths[$id] = true;
+        }
+    }
+
+    public function isClipPathARectangle(string $clipId): bool
+    {
+        return isset($this->rectangularClipPaths[$clipId]);
     }
 
     public function clipBoxFor(string $clipId): ?DrawingBox
@@ -282,9 +294,14 @@ final class DrawingWalk
         array_push($this->paintedShapes, ...$shapes);
 
         if (count($this->paintedShapes) > $this->maxDrawnPathsPerPage) {
-            $this->shouldReadPaintedShapes = false;
-            $this->paintedShapes = [];
+            $this->refusePaintedShapes();
         }
+    }
+
+    public function refusePaintedShapes(): void
+    {
+        $this->shouldReadPaintedShapes = false;
+        $this->paintedShapes = [];
     }
 
     public function dropImagesPlacedDirectlyIfTooMuchIsDrawn(): void

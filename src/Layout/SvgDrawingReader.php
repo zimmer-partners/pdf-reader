@@ -65,7 +65,7 @@ use PdfReader\Exception\TextExtractionFailedException;
  *   places more images than that through them (a large group placed many times gives its images times its places, out of a
  *   small SVG), no image inside a group is given. The images placed directly and the graphics stay.
  * FigureFilter judges an image that is not given from the list of images, as on a page without a drawing.
- * A page with more painted shapes than that (see readDrawnShapes()) is taken to have none.
+ * A page with more painted shapes than that (see readDrawnShapes()), or with a path of more pieces, is taken to have none.
  *
  * Besides the graphics, readRuledLines() gives the ruled lines of the page (table borders, separators), which the
  * graphics leave out, together with the graphics of the page. It gives no images and does not look for those in groups.
@@ -114,7 +114,7 @@ final class SvgDrawingReader
     private const MIN_RULE_LENGTH_POINTS = 3.0;
     /** A segment of a stroked path is horizontal or vertical when its ends differ by less than this across it. */
     private const MAX_SLANT_OF_A_RULE_POINTS = 1.0;
-    private const PAINT_PROPERTIES = ['fill', 'stroke', 'fill-opacity', 'stroke-opacity', 'stroke-width'];
+    private const PAINT_PROPERTIES = ['fill', 'stroke', 'fill-opacity', 'stroke-opacity', 'stroke-width', 'fill-rule'];
     private const MATRIX_PATTERN = '/^\s*matrix\(\s*([^,\s]+)[,\s]+([^,\s]+)[,\s]+([^,\s]+)[,\s]+([^,\s]+)[,\s]+([^,\s]+)[,\s]+([^,\s)]+)\s*\)\s*$/';
 
     public function __construct(
@@ -148,8 +148,10 @@ final class SvgDrawingReader
     /**
      * What readDrawing() looks at, before anything is found in it. Its painted shapes are the lines, the filled rectangles
      * and the images of the page in the order of painting, those in white and light colours too: a line is thin as a ruled
-     * line and may be a stroke or a fill; a fill that is no line counts when it is as good as an upright rectangle. A paint
-     * that is nearly transparent and one that is no plain colour (a pattern) paint nothing here.
+     * line and may be a stroke or a fill; a fill that is no line counts when it is as good as an upright rectangle. What a
+     * rectangle inside another one of the same path leaves out is no fill (FilledRectangles). A <rect> counts here too (see
+     * paintRectangle()), though the graphics and the ruled lines do not know it. A paint that is nearly transparent and one
+     * that is no plain colour (a pattern) paint nothing here.
      *
      * @throws TextExtractionFailedException when the SVG cannot be read
      */
@@ -324,10 +326,10 @@ final class SvgDrawingReader
     {
         // Read first, because the reader stands on the end of the clip path afterwards.
         $id = (string) $reader->getAttribute('id');
-        $clipBox = $this->clipBoxOf($reader);
+        $clip = $this->clipOf($reader);
 
-        if ($clipBox !== null) {
-            $walk->defineClipPath($id, $clipBox);
+        if ($clip !== null) {
+            $walk->defineClipPath($id, $clip['box'], $clip['isRectangle']);
         }
     }
 
@@ -391,6 +393,9 @@ final class SvgDrawingReader
                 break;
             case 'path':
                 $this->drawPath($reader, $walk);
+                break;
+            case 'rect':
+                $this->paintRectangle($reader, $walk);
                 break;
         }
 
@@ -477,7 +482,7 @@ final class SvgDrawingReader
      * The box of the path as far as it can be seen: inside the clip paths of its groups. Null for a path that is not
      * painted, cannot be read or lies in a group with a transform.
      *
-     * @param list<array{transformed: bool, clip: ?DrawingBox}> $openGroups
+     * @param list<array{transformed: bool, clip: ?DrawingBox, isCutToARectangle: bool}> $openGroups
      */
     private function visibleBoxOfPath(\XMLReader $reader, array $openGroups): ?DrawingBox
     {
@@ -492,7 +497,7 @@ final class SvgDrawingReader
      * little a part of the text as an image.
      *
      * @param ?DrawingBox                                       $area       the painted area with the id that is placed
-     * @param list<array{transformed: bool, clip: ?DrawingBox}> $openGroups
+     * @param list<array{transformed: bool, clip: ?DrawingBox, isCutToARectangle: bool}> $openGroups
      */
     private function visibleBoxOfPlacedArea(\XMLReader $reader, ?DrawingBox $area, array $openGroups): ?DrawingBox
     {
@@ -511,13 +516,18 @@ final class SvgDrawingReader
     }
 
     /**
-     * @return array{transformed: bool, clip: ?DrawingBox} what the reader has to know of a <g> for the things inside it
+     * @return array{transformed: bool, clip: ?DrawingBox, isCutToARectangle: bool} what the reader has to know of a <g> for the
+     *         things inside it; it is not cut to a rectangle by a clip path of another shape and by a mask
      */
     private function openGroupOf(\XMLReader $reader, DrawingWalk $walk): array
     {
+        $clipId = $this->clipIdOf($reader->getAttribute('clip-path'));
+
         return [
             'transformed' => $reader->getAttribute('transform') !== null,
-            'clip' => $walk->clipBoxFor($this->clipIdOf($reader->getAttribute('clip-path'))),
+            'clip' => $walk->clipBoxFor($clipId),
+            'isCutToARectangle' => $reader->getAttribute('mask') === null
+                && ($reader->getAttribute('clip-path') === null || $walk->isClipPathARectangle($clipId)),
         ];
     }
 
@@ -527,7 +537,7 @@ final class SvgDrawingReader
      * the page (see imagesAmong()), so the order of the definitions before that place does not matter. Empty for a <use>
      * through a filter or under a transform that is no matrix; a group with a transform ends the way outwards.
      *
-     * @param list<array{id: ?string, transformed: bool, clip: ?DrawingBox}> $openDefinitionGroups
+     * @param list<array{id: ?string, transformed: bool, clip: ?DrawingBox, isCutToARectangle: bool}> $openDefinitionGroups
      *
      * @return array<string, array{placedId: string, matrix: array{float, float, float, float, float, float}, clips: list<DrawingBox>}> by the id of the group
      */
@@ -609,7 +619,7 @@ final class SvgDrawingReader
      *
      * @param list<array{box: DrawingBox, sizeInPixels: array{int, int}}> $imagesOfTheGroup
      * @param array{float, float, float, float, float, float}             $placingMatrix
-     * @param list<array{transformed: bool, clip: ?DrawingBox}>           $openGroups
+     * @param list<array{transformed: bool, clip: ?DrawingBox, isCutToARectangle: bool}>           $openGroups
      *
      * @return list<array{box: DrawingBox, sizeInPixels: array{int, int}}> the boxes on the page, in points
      */
@@ -639,7 +649,7 @@ final class SvgDrawingReader
     /**
      * The part of the box that lies inside the clip paths of the open groups; null in a group with a transform.
      *
-     * @param list<array{transformed: bool, clip: ?DrawingBox}> $openGroups
+     * @param list<array{transformed: bool, clip: ?DrawingBox, isCutToARectangle: bool}> $openGroups
      */
     private function visibleThrough(?DrawingBox $box, array $openGroups): ?DrawingBox
     {
@@ -659,14 +669,18 @@ final class SvgDrawingReader
     /**
      * The box of a <clipPath> of the <defs>: pdftocairo writes the clip region as rectangle paths or <rect> elements.
      * Leaves the reader on the end of the clip path.
+     *
+     * @return ?array{box: DrawingBox, isRectangle: bool} whether the region is one upright rectangle and not several or
+     *                                                    another shape
      */
-    private function clipBoxOf(\XMLReader $reader): ?DrawingBox
+    private function clipOf(\XMLReader $reader): ?array
     {
         if ($reader->isEmptyElement) {
             return null;
         }
 
         $clipBox = null;
+        $isRectangle = false;
         $depth = $reader->depth;
 
         while ($reader->read() && $reader->depth > $depth) {
@@ -679,11 +693,35 @@ final class SvgDrawingReader
 
             if ($box !== null && $matrix !== null) {
                 $box = $this->transformed($box, $matrix);
+                $isRectangle = $clipBox === null && $this->keepsRectanglesUpright($matrix) && $this->isRectangle($reader);
                 $clipBox = $clipBox === null ? $box : $clipBox->joinedWith($box);
             }
         }
 
-        return $clipBox;
+        return $clipBox === null ? null : ['box' => $clipBox, 'isRectangle' => $isRectangle];
+    }
+
+    /**
+     * Whether a <rect> or a <path> draws one rectangle and nothing else.
+     */
+    private function isRectangle(\XMLReader $reader): bool
+    {
+        if ($reader->localName === 'rect') {
+            return true;
+        }
+
+        $subpaths = PathSegments::of((string) $reader->getAttribute('d'), shouldTakeStraightCurvesAsLines: true);
+        $rectangleCount = 0;
+
+        foreach ($subpaths as $subpath) {
+            if (!$this->isAsGoodAsARectangle($subpath['points'], $this->boxAround($subpath['points']))) {
+                return false;
+            }
+
+            ++$rectangleCount;
+        }
+
+        return $rectangleCount === 1 && $subpaths->getReturn() === 0;
     }
 
     private function boxOfRectangle(\XMLReader $reader): ?DrawingBox
@@ -832,7 +870,7 @@ final class SvgDrawingReader
      * The ruled lines a path draws: the segments of a stroked path, or the thin subpaths of a path that is only filled
      * (poppler draws cell borders as filled rectangles less than a point thick).
      *
-     * @param list<array{transformed: bool, clip: ?DrawingBox}> $openGroups
+     * @param list<array{transformed: bool, clip: ?DrawingBox, isCutToARectangle: bool}> $openGroups
      *
      * @return list<RuledLine>
      */
@@ -868,6 +906,27 @@ final class SvgDrawingReader
     }
 
     /**
+     * A <rect> on the page is a painted shape only: pdftocairo writes one as large as the page for a fill of everything
+     * that the clip path of its group leaves (the tinted ground of a page). Where that is no rectangle, or a mask cuts the
+     * fill (the letters of a scanned chart), nothing is known of what is seen, and the fill is left out.
+     */
+    private function paintRectangle(\XMLReader $reader, DrawingWalk $walk): void
+    {
+        if (!$walk->shouldReadPaintedShapes || !array_all($walk->openGroups, static fn(array $group): bool => $group['isCutToARectangle'])) {
+            return;
+        }
+
+        $box = $this->boxOfRectangle($reader);
+        $matrix = $this->matrixOf($reader->getAttribute('transform'));
+        $paint = $this->paintOf($reader);
+        $colour = $this->colourOnPaper($paint['fill'] ?? 'black', $paint['fill-opacity'] ?? null);
+
+        if ($box !== null && $matrix !== null && $colour !== null && $this->keepsRectanglesUpright($matrix)) {
+            $walk->addPaintedShapes($this->visibleShapes([$this->transformed($box, $matrix)], $colour, $walk));
+        }
+    }
+
+    /**
      * The lines and the filled rectangles a path paints, in every colour: first those of its fill, then those of its
      * stroke, which lies on it.
      *
@@ -885,18 +944,26 @@ final class SvgDrawingReader
         $pathData = (string) $reader->getAttribute('d');
         $fillColour = $this->colourOnPaper($paint['fill'] ?? 'black', $paint['fill-opacity'] ?? null);
         $strokeColour = $this->colourOnPaper($paint['stroke'] ?? 'none', $paint['stroke-opacity'] ?? null);
-        $shapes = [];
+        $filled = [];
+        $stroked = [];
 
         if ($fillColour !== null) {
-            $shapes = $this->visibleShapes($this->boxesOfLinesAndRectangles($pathData, $matrix), $fillColour, $walk);
+            $rectangles = $this->linesAndRectanglesOf($pathData, $matrix);
+            $filled = FilledRectangles::withoutHoles($rectangles, ($paint['fill-rule'] ?? '') === 'evenodd', $this->maxDrawnPathsPerPage);
         }
 
         if ($strokeColour !== null) {
             $thickness = max(0.0, (float) ($paint['stroke-width'] ?? '1')) * $this->scaleOf($matrix);
-            array_push($shapes, ...$this->visibleShapes($this->boxesOfStraightSegments($pathData, $matrix, $thickness, takesStraightCurvesAsLines: true), $strokeColour, $walk));
+            $stroked = $this->boxesOfStraightSegments($pathData, $matrix, $thickness, shouldTakeStraightCurvesAsLines: true);
         }
 
-        return $shapes;
+        if ($filled === null || count($stroked) > $this->maxDrawnPathsPerPage) {
+            $walk->refusePaintedShapes();
+
+            return [];
+        }
+
+        return [...$this->visibleShapes($filled, (string) $fillColour, $walk), ...$this->visibleShapes($stroked, (string) $strokeColour, $walk)];
     }
 
     /**
@@ -927,33 +994,43 @@ final class SvgDrawingReader
     }
 
     /**
-     * The boxes of the subpaths of a fill that are as thin as a line or as good as a rectangle.
+     * The subpaths of a fill that are as thin as a line or as good as a rectangle.
      *
      * @param array{float, float, float, float, float, float} $matrix
      *
-     * @return list<DrawingBox>
+     * @return list<array{box: DrawingBox, direction: int}> as in FilledRectangles
      */
-    private function boxesOfLinesAndRectangles(string $pathData, array $matrix): array
+    private function linesAndRectanglesOf(string $pathData, array $matrix): array
     {
-        $boxes = [];
+        $rectangles = [];
 
-        foreach (PathSegments::of($pathData, takesStraightCurvesAsLines: true) as $subpath) {
+        foreach (PathSegments::of($pathData, shouldTakeStraightCurvesAsLines: true) as $subpath) {
             $outline = $this->boxAround($subpath['points']);
             $box = $this->transformed($outline, $matrix);
             $isThin = min($box->width(), $box->height()) <= self::MAX_RULE_THICKNESS_POINTS;
 
             if ($isThin || ($this->keepsRectanglesUpright($matrix) && $this->isAsGoodAsARectangle($subpath['points'], $outline))) {
-                $boxes[] = $box;
+                $rectangles[] = ['box' => $box, 'direction' => $this->signedAreaOf($subpath['points']) < 0.0 ? -1 : 1];
             }
         }
 
-        return $boxes;
+        return $rectangles;
     }
 
     /**
      * @param list<array{float, float}> $points of a subpath
      */
     private function isAsGoodAsARectangle(array $points, DrawingBox $boxOfThePoints): bool
+    {
+        return abs($this->signedAreaOf($points)) >= self::MIN_SHARE_OF_ITS_BOX_A_BACKGROUND_FILLS * $boxOfThePoints->width() * $boxOfThePoints->height();
+    }
+
+    /**
+     * @param list<array{float, float}> $points of a subpath
+     *
+     * @return float below 0 when the subpath runs the other way round
+     */
+    private function signedAreaOf(array $points): float
     {
         [$previousX, $previousY] = $points[count($points) - 1];
         $doubledArea = 0.0;
@@ -963,7 +1040,7 @@ final class SvgDrawingReader
             [$previousX, $previousY] = [$x, $y];
         }
 
-        return abs($doubledArea) / 2 >= self::MIN_SHARE_OF_ITS_BOX_A_BACKGROUND_FILLS * $boxOfThePoints->width() * $boxOfThePoints->height();
+        return $doubledArea / 2;
     }
 
     /**
@@ -993,7 +1070,7 @@ final class SvgDrawingReader
      *
      * @return list<DrawingBox> no subpath is read any more when they are more than the limit of painted paths
      */
-    private function boxesOfStraightSegments(string $pathData, array $matrix, float $thickness, bool $takesStraightCurvesAsLines = false): array
+    private function boxesOfStraightSegments(string $pathData, array $matrix, float $thickness, bool $shouldTakeStraightCurvesAsLines = false): array
     {
         // Not ">": a thickness that is no number (NaN, from infinite values in the drawing) is no rule either.
         if (!($thickness <= self::MAX_RULE_THICKNESS_POINTS)) {
@@ -1002,7 +1079,7 @@ final class SvgDrawingReader
 
         $boxes = [];
 
-        foreach (PathSegments::of($pathData, $takesStraightCurvesAsLines) as $subpath) {
+        foreach (PathSegments::of($pathData, $shouldTakeStraightCurvesAsLines) as $subpath) {
             if (count($boxes) > $this->maxDrawnPathsPerPage) {
                 break;
             }

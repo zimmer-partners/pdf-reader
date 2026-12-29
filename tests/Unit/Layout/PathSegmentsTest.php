@@ -53,28 +53,35 @@ final class PathSegmentsTest extends TestCase
         $straight = 'M 0 0 C 0 0 5 0 10 0 C 10 0 10 5 10 10 L 0 10 Z ';
 
         self::assertSame(['subpaths' => 0, 'leftOut' => 1], $this->countSubpaths($straight));
-        self::assertSame(['subpaths' => 1, 'leftOut' => 0], $this->countSubpaths($straight, takesStraightCurvesAsLines: true));
+        self::assertSame(['subpaths' => 1, 'leftOut' => 0], $this->countSubpaths($straight, shouldTakeStraightCurvesAsLines: true));
         self::assertSame([[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]], PathSegments::of($straight, true)->current()['points']);
     }
 
     public function testABentCurveLeavesItsSubpathOutAlsoThen(): void
     {
         foreach (['C 0 3 10 0 10 0', 'C 0 0 10 3 10 0', 'C 0 3 0 3 0 0', 'Q 5 0 10 0'] as $curve) {
-            self::assertSame(['subpaths' => 1, 'leftOut' => 1], $this->countSubpaths('M 0 0 ' . $curve . ' L 0 10 Z M 0 0 L 10 0 ', takesStraightCurvesAsLines: true), $curve);
+            self::assertSame(['subpaths' => 1, 'leftOut' => 1], $this->countSubpaths('M 0 0 ' . $curve . ' L 0 10 Z M 0 0 L 10 0 ', shouldTakeStraightCurvesAsLines: true), $curve);
         }
+    }
+
+    public function testACurveThatAnotherCommandCutsOffIsForgotten(): void
+    {
+        $subpaths = iterator_to_array(PathSegments::of('M 0 0 C 5 0 L 10 0 C 20 0 30 0 40 0', shouldTakeStraightCurvesAsLines: true));
+
+        self::assertSame([[0.0, 0.0], [10.0, 0.0], [40.0, 0.0]], $subpaths[0]['points']);
     }
 
     public function testACurveWithoutAStartIsLeftOut(): void
     {
-        self::assertSame(['subpaths' => 0, 'leftOut' => 1], $this->countSubpaths('C 0 0 5 0 10 0 L 10 10', takesStraightCurvesAsLines: true));
+        self::assertSame(['subpaths' => 0, 'leftOut' => 1], $this->countSubpaths('C 0 0 5 0 10 0 L 10 10', shouldTakeStraightCurvesAsLines: true));
     }
 
     /**
      * @return array{subpaths: int, leftOut: int}
      */
-    private function countSubpaths(string $pathData, bool $takesStraightCurvesAsLines = false): array
+    private function countSubpaths(string $pathData, bool $shouldTakeStraightCurvesAsLines = false): array
     {
-        $subpaths = PathSegments::of($pathData, $takesStraightCurvesAsLines);
+        $subpaths = PathSegments::of($pathData, $shouldTakeStraightCurvesAsLines);
         $subpathCount = iterator_count($subpaths);
 
         return ['subpaths' => $subpathCount, 'leftOut' => $subpaths->getReturn()];
