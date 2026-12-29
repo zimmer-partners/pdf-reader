@@ -309,6 +309,14 @@ final class DrawnGridFinderTest extends TestCase
         self::assertSame([2, 4, 2, 2, 6, 2], array_map($countClosedCells, $this->gridsOf('ch-sz-stipendium-form-page-3.svg')));
     }
 
+    public function testARowOfMarkersWhereTheLinesBetweenTheColumnsEndIsNotOneCell(): void
+    {
+        // "5'Olten" in the lower timetable: once the times of eight trains, over 30 columns of the grid, were one cell.
+        $cellsOfTheRow = array_filter($this->gridsOf('ch-sbb-timetable-page-7.svg')[1]->cells, static fn(DrawnGridCell $cell): bool => $cell->firstRow === 13);
+
+        self::assertSame(3, max(array_map(static fn(DrawnGridCell $cell): int => $cell->columnCount, $cellsOfTheRow)));
+    }
+
     /**
      * @return iterable<string, array{PaintedShape, bool}>
      */

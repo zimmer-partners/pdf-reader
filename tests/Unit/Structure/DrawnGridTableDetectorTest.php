@@ -64,7 +64,7 @@ final class DrawnGridTableDetectorTest extends TestCase
     {
         yield 'a marker on a line of its cell' => ['ch-sbb-timetable', 1, ['Sissach', '04 57', '05 04', '', '', '05 40', '05 56', '06 01', '', '06 26', '', '06 33']];
         yield 'markers side by side in a row where the lines between the trains end' => ['ch-sbb-timetable', 7, ['5’Olten', '', '23 25', '23 25', '23 40', '23 42', '23 48', '00 10', '00 12', '00 40', '00 42', '00 30']];
-        yield 'markers under each other in the cell of a column' => ['ch-sbb-timetable', 11, ["Bern ab\nOlten an", "09 38\n10 05", '09 36 09 36 09 38 09 38 10 03 10 03 10 05 10 05', '', '09 36 09 38 10 24 10 24', "10 04\n10 30", '', '', "10 36\n11 03", "10 38\n11 05", '10 36 10 36 10 38 10 38 11 03 11 03 11 05 11 05', '']];
+        yield 'markers under each other in the cell of a column' => ['ch-sbb-timetable', 11, ["Bern ab\nOlten an", "09 38\n10 05", '09 36 09 38 10 03 10 05', '09 36 09 38 10 03 10 05', '09 36 09 38 10 24 10 24', "10 04\n10 30", '', '', "10 36\n11 03", "10 38\n11 05", '10 36 10 38 11 03 11 05', '10 36 10 38 11 03 11 05']];
         yield 'a field in the corner of a column' => ['de-kindergeld-form', 2, [
             "Antrag Ich angenommen\n(Datum/ Namenszeichen des Antragsannehmers)",
             "bestätige die Richtigkeit der Änderung/Ergänzung zu den\nFragen\n(Unterschrift des Antragstellers / der Antragstellerin)",
