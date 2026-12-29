@@ -11,7 +11,8 @@ use PdfReader\Layout\LayoutLine;
  * would still have found its place there would have stood there.
  *
  * The room is all that is free, on the left as on the right: columns are set from the left, centred, or so that they end at
- * one place. An indent counts as room too: where it stands in every cell, it tells nothing about rows (WrappedText).
+ * one place. An indent counts as room too: where the next word fits into it in every cell, it tells nothing about rows
+ * (WrappedText).
  *
  * @internal Helper of WrappedText, not part of the public API.
  */
