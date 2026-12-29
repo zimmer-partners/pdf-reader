@@ -85,6 +85,18 @@ final readonly class DrawnGridLattice
     }
 
     /**
+     * @return ?DrawingBox in points; null for edges that enclose no cell or draw more than one
+     */
+    public function findItsOnlyCell(): ?DrawingBox
+    {
+        if (count($this->columnEdges) !== 2 || count($this->rowEdges) !== 2 || !$this->isEnclosed(0, 0, 1, 1)) {
+            return null;
+        }
+
+        return new DrawingBox($this->columnEdges[0], $this->rowEdges[0], $this->columnEdges[1], $this->rowEdges[1]);
+    }
+
+    /**
      * The places of the edges of one direction, with the ends of the crossing edges where these reach further.
      *
      * @param non-empty-list<DrawnEdge> $edges

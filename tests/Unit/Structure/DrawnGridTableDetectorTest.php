@@ -44,6 +44,17 @@ final class DrawnGridTableDetectorTest extends TestCase
         self::assertSame([], $this->tablesOf($this->structure($layout->withDrawnGrids([])), 2));
     }
 
+    public function testCellsDrawnApartAreOneTable(): void
+    {
+        $draft = DrawnPageFixture::draft('gr-26.1326.01', 29);
+        $result = $this->detect($draft);
+        $table = $this->tablesOfDraft($result)[0];
+
+        self::assertSame([10, 8], [count($table->rows), count($table->rows[0]->cells)]);
+        self::assertSame(['VB3', '15', '12-14', '14.1', '14.1'], array_map(static fn(int $column): string => $table->rows[3]->cells[$column]->text, [0, 4, 5, 6, 7]));
+        self::assertSame($this->lettersOf($draft), $this->lettersOf($result), 'nothing is lost and nothing stands twice');
+    }
+
     public function testGridsSideBySideAreTablesOfTheirOwnFromLeftToRightAndTheTextBetweenThemStays(): void
     {
         $draft = DrawnPageFixture::draft('jorf-20230930-p000', 121);
@@ -253,6 +264,8 @@ final class DrawnGridTableDetectorTest extends TestCase
     public static function providePagesWithoutATableOfTheStage(): iterable
     {
         yield 'a chart' => ['gr-26.5190.01', 30];
+        yield 'the legend of a chart' => ['gr-26.5190.01', 26];
+        yield 'boxes joined by lines' => ['thinkpython', 131];
         yield 'a page with a map in a grid' => ['gr-25.0711.01', 17];
     }
 

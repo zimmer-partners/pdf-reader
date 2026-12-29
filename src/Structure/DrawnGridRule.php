@@ -9,6 +9,7 @@ use PdfReader\Layout\DrawnGrid;
 use PdfReader\Layout\DrawnGridCell;
 use PdfReader\Layout\GridGeometry;
 use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\LayoutRun;
 use PdfReader\Layout\Region;
 use PdfReader\Layout\VectorRegion;
 
@@ -20,6 +21,9 @@ use PdfReader\Layout\VectorRegion;
  *
  * No condition measures a cell or asks what a text says. The bars of a project plan lie on the lines down between its
  * quarters, inside the rows of their projects; they do not part it from a table.
+ *
+ * Cells drawn apart are side by side when they are neighbours in a row. A text in the gap between them is in none of them:
+ * the labels beside the squares of a legend or the fields of a form.
  *
  * The cells of the open rim (DrawnGridCell::$isEnclosed) belong to a table but do not make one: with them, boxes joined by
  * the lines of a diagram would hold text side by side.
@@ -142,7 +146,9 @@ final class DrawnGridRule
         $cellsWithText = [];
 
         foreach ($this->linesByPage[$grid->pageIndex] ?? [] as $line) {
-            $cellsWithText += $text->partByCell($line)['cells'];
+            $height = $line->top + $line->height / 2;
+            $isInItsCell = static fn(LayoutRun $run): bool => !$grid->isBetweenTheCells(($run->left + $run->right) / 2, $height);
+            $cellsWithText += array_filter($text->partByCell($line)['cells'], static fn(array $runs): bool => array_any($runs, $isInItsCell));
         }
 
         $isEnclosedWithText = static fn(int $position): bool => isset($cellsWithText[$position]) && $grid->cells[$position]->isEnclosed;

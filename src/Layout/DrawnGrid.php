@@ -16,6 +16,9 @@ namespace PdfReader\Layout;
  */
 final readonly class DrawnGrid
 {
+    /** Whether the cells do not touch, each with a frame or a tint of its own. */
+    public bool $isOfCellsDrawnApart;
+
     /**
      * @param int                           $pageIndex   from 0
      * @param non-empty-list<float>         $columnEdges ascending; one more than the columns
@@ -27,7 +30,9 @@ final readonly class DrawnGrid
      *                                                   bar of a chart on its grid lines
      * @param bool                          $hasAFillOnALineDown the same for a vertical line: a lying bar of a chart, but
      *                                                   also the bars of a project plan inside its rows
-     * @param bool                          $isOfCellsDrawnApart whether the cells do not touch, each with a frame or tint of its own
+     * @param list<array{float, float}>     $gapsBetweenColumns left and right side of each gap between cells drawn apart,
+     *                                                   each with a frame or a tint of its own; an edge runs through every gap
+     * @param list<array{float, float}>     $gapsBetweenRows top and bottom of each
      */
     public function __construct(
         public int $pageIndex,
@@ -38,8 +43,11 @@ final readonly class DrawnGrid
         public bool $hasAFillOnALineDown,
         public float $sheetWidth,
         public float $sheetHeight,
-        public bool $isOfCellsDrawnApart = false,
-    ) {}
+        private array $gapsBetweenColumns = [],
+        private array $gapsBetweenRows = [],
+    ) {
+        $this->isOfCellsDrawnApart = $gapsBetweenColumns !== [] || $gapsBetweenRows !== [];
+    }
 
     public function top(): float
     {
@@ -75,6 +83,15 @@ final readonly class DrawnGrid
     }
 
     /**
+     * Whether the place is in a gap between cells that are drawn apart.
+     */
+    public function isBetweenTheCells(float $x, float $y): bool
+    {
+        return array_any($this->gapsBetweenColumns, static fn(array $gap): bool => $x > $gap[0] && $x < $gap[1])
+            || array_any($this->gapsBetweenRows, static fn(array $gap): bool => $y > $gap[0] && $y < $gap[1]);
+    }
+
+    /**
      * The grid with further row edges inside some of its rows. A cell of such a row alone is cut there into one cell per
      * new row; a cell over several rows reaches over the new ones too.
      *
@@ -89,7 +106,7 @@ final readonly class DrawnGrid
         ));
         usort($cells, self::compareByPlace(...));
 
-        return new self($this->pageIndex, $this->columnEdges, $rowEdges, $cells, $this->hasAFillOnALineAcross, $this->hasAFillOnALineDown, $this->sheetWidth, $this->sheetHeight, $this->isOfCellsDrawnApart);
+        return $this->withPlaces($this->columnEdges, $rowEdges, $cells);
     }
 
     /**
@@ -106,7 +123,7 @@ final readonly class DrawnGrid
             return new DrawnGridCell($cell->firstRow, $firstColumn, $cell->rowCount, $newIndexes[$cell->firstColumn + $cell->columnCount] - $firstColumn, $cell->isEnclosed);
         }, $this->cells);
 
-        return new self($this->pageIndex, $columnEdges, $this->rowEdges, $cells, $this->hasAFillOnALineAcross, $this->hasAFillOnALineDown, $this->sheetWidth, $this->sheetHeight, $this->isOfCellsDrawnApart);
+        return $this->withPlaces($columnEdges, $this->rowEdges, $cells);
     }
 
     /**
@@ -124,7 +141,7 @@ final readonly class DrawnGrid
         ));
         usort($cells, self::compareByPlace(...));
 
-        return new self($this->pageIndex, $this->columnEdges, $this->rowEdges, $cells, $this->hasAFillOnALineAcross, $this->hasAFillOnALineDown, $this->sheetWidth, $this->sheetHeight, $this->isOfCellsDrawnApart);
+        return $this->withPlaces($this->columnEdges, $this->rowEdges, $cells);
     }
 
     /**
@@ -148,7 +165,28 @@ final readonly class DrawnGrid
         sort($rowEdges);
         usort($cells, self::compareByPlace(...));
 
-        return new self($this->pageIndex, $columnEdges, $rowEdges, $cells, $this->hasAFillOnALineDown, $this->hasAFillOnALineAcross, $this->sheetHeight, $this->sheetWidth, $this->isOfCellsDrawnApart);
+        $gapsBetweenColumns = array_map(static fn(array $gap): array => self::inOrder($turn->turnBox(0.0, $gap[0], 0.0, $gap[0])[0], $turn->turnBox(0.0, $gap[1], 0.0, $gap[1])[0]), $this->gapsBetweenRows);
+        $gapsBetweenRows = array_map(static fn(array $gap): array => self::inOrder($turn->turnBox($gap[0], 0.0, $gap[0], 0.0)[1], $turn->turnBox($gap[1], 0.0, $gap[1], 0.0)[1]), $this->gapsBetweenColumns);
+
+        return new self($this->pageIndex, $columnEdges, $rowEdges, $cells, $this->hasAFillOnALineDown, $this->hasAFillOnALineAcross, $this->sheetHeight, $this->sheetWidth, $gapsBetweenColumns, $gapsBetweenRows);
+    }
+
+    /**
+     * @param non-empty-list<float>         $columnEdges
+     * @param non-empty-list<float>         $rowEdges
+     * @param non-empty-list<DrawnGridCell> $cells
+     */
+    private function withPlaces(array $columnEdges, array $rowEdges, array $cells): self
+    {
+        return new self($this->pageIndex, $columnEdges, $rowEdges, $cells, $this->hasAFillOnALineAcross, $this->hasAFillOnALineDown, $this->sheetWidth, $this->sheetHeight, $this->gapsBetweenColumns, $this->gapsBetweenRows);
+    }
+
+    /**
+     * @return array{float, float}
+     */
+    private static function inOrder(float $one, float $other): array
+    {
+        return [min($one, $other), max($one, $other)];
     }
 
     /**

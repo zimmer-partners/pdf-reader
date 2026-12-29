@@ -7,7 +7,8 @@ namespace PdfReader\Layout;
 /**
  * Finds the grids that a page draws, from its painted shapes alone: the edges that can be seen (DrawnEdgeFinder), those of
  * them that meet as one structure, and the cells they enclose (DrawnGridLattice). A structure of two enclosed cells or more
- * is a grid. It is not asked what stands in a cell, nor how high or wide one is.
+ * is a grid; those of a single cell are one together where they line up (CellsDrawnApartFinder). It is not asked what
+ * stands in a cell, nor how high or wide one is.
  *
  * @internal Helper of the vector graphics reader, not part of the public API.
  */
@@ -19,7 +20,7 @@ final class DrawnGridFinder
     /** Edges side by side at most this far apart are the two lines of a double line, with no cell between them. */
     private const DOUBLE_LINE_DISTANCE_POINTS = 3.0;
 
-    /** One enclosed cell alone is a box around something, no grid. */
+    /** One enclosed cell alone is a box around something, or one of the cells drawn apart. */
     private const MIN_ENCLOSED_CELLS = 2;
 
     /**
@@ -28,7 +29,10 @@ final class DrawnGridFinder
      */
     private const MAX_PLACES_PER_GRID = 100_000;
 
-    public function __construct(private readonly DrawnEdgeFinder $edgeFinder = new DrawnEdgeFinder()) {}
+    public function __construct(
+        private readonly DrawnEdgeFinder $edgeFinder = new DrawnEdgeFinder(),
+        private readonly CellsDrawnApartFinder $cellsDrawnApartFinder = new CellsDrawnApartFinder(),
+    ) {}
 
     /**
      * @return list<DrawnGrid> from top to bottom, those with the same top from left to right
@@ -36,15 +40,15 @@ final class DrawnGridFinder
     public function find(DrawnShapes $shapes, int $pageIndex): array
     {
         $grids = [];
+        $cellsDrawnApart = [];
 
         foreach ($this->structuresOf($this->edgeFinder->find($shapes)) as $structure) {
-            $grid = $this->gridOf($structure['horizontal'], $structure['vertical'], $shapes, $pageIndex);
-
-            if ($grid !== null) {
-                $grids[] = $grid;
-            }
+            $lattice = DrawnGridLattice::of($structure['horizontal'], $structure['vertical'], self::DOUBLE_LINE_DISTANCE_POINTS, self::MEETING_DISTANCE_POINTS, self::MAX_PLACES_PER_GRID);
+            $grids[] = $lattice === null ? null : $this->gridOf($lattice, $structure, $shapes, $pageIndex);
+            $cellsDrawnApart[] = $lattice?->findItsOnlyCell();
         }
 
+        $grids = [...array_filter($grids), ...$this->cellsDrawnApartFinder->find(array_values(array_filter($cellsDrawnApart)), $shapes, $pageIndex, self::MAX_PLACES_PER_GRID)];
         usort($grids, static fn(DrawnGrid $a, DrawnGrid $b): int => [$a->top(), $a->left()] <=> [$b->top(), $b->left()]);
 
         return $grids;
@@ -128,16 +132,14 @@ final class DrawnGridFinder
     }
 
     /**
-     * @param non-empty-list<DrawnEdge> $horizontal
-     * @param non-empty-list<DrawnEdge> $vertical
+     * @param array{horizontal: non-empty-list<DrawnEdge>, vertical: non-empty-list<DrawnEdge>} $structure the edges of the lattice
      */
-    private function gridOf(array $horizontal, array $vertical, DrawnShapes $shapes, int $pageIndex): ?DrawnGrid
+    private function gridOf(DrawnGridLattice $lattice, array $structure, DrawnShapes $shapes, int $pageIndex): ?DrawnGrid
     {
-        $lattice = DrawnGridLattice::of($horizontal, $vertical, self::DOUBLE_LINE_DISTANCE_POINTS, self::MEETING_DISTANCE_POINTS, self::MAX_PLACES_PER_GRID);
-        $cells = $lattice?->cells() ?? [];
+        $cells = $lattice->cells();
         $enclosedCells = array_filter($cells, static fn(DrawnGridCell $cell): bool => $cell->isEnclosed);
 
-        if ($lattice === null || $cells === [] || count($enclosedCells) < self::MIN_ENCLOSED_CELLS) {
+        if ($cells === [] || count($enclosedCells) < self::MIN_ENCLOSED_CELLS) {
             return null;
         }
 
@@ -148,8 +150,8 @@ final class DrawnGridFinder
             array_map($toPixels, $lattice->columnEdges),
             array_map($toPixels, $lattice->rowEdges),
             $cells,
-            array_any($horizontal, static fn(DrawnEdge $edge): bool => $edge->hasAFillOnIt),
-            array_any($vertical, static fn(DrawnEdge $edge): bool => $edge->hasAFillOnIt),
+            array_any($structure['horizontal'], static fn(DrawnEdge $edge): bool => $edge->hasAFillOnIt),
+            array_any($structure['vertical'], static fn(DrawnEdge $edge): bool => $edge->hasAFillOnIt),
             $toPixels($shapes->pageWidth),
             $toPixels($shapes->pageHeight),
         );

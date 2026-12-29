@@ -350,4 +350,5 @@ Pages for the stage of the drawn grids (step 21A; poppler 26.10, the recorded ou
 | `bs-budget-2027` p13 | layout of the page whose drawing stands in the table above: a label and two amounts in one drawn column, with titles of groups between the rows |
 | `gr-26.1326.01` p28, p29 | 26.1326.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100413/000000413733.pdf), pages 28 and 29: a table of tinted cells with white gaps, no line, over two pages |
 | `gr-24.5111.02` p2 | Anfrage 24.5111.02 (`svg/anfrage-24.5111.02-page-2.svg` above; here with the layout of the page alone): 16 cells with a frame each inside a common frame |
+| `gr-26.5190.01` p26 | (above) a chart with a legend of five coloured squares in rows and columns, their labels beside them |
 | `arxiv-resnet` p4, `thinkpython` p131 | (above) boxes joined by arrows and lines: a network figure and a call graph, no tables |

@@ -78,6 +78,26 @@ final class DrawnGridTest extends TestCase
         self::assertSame([900.0, 600.0], [$turned->sheetWidth, $turned->sheetHeight]);
     }
 
+    public function testTellsWhatLiesInTheGapsBetweenItsCells(): void
+    {
+        $grid = self::grid();
+
+        self::assertSame([true, true, false], [$grid->isBetweenTheCells(141.0, 210.0), $grid->isBetweenTheCells(120.0, 239.0), $grid->isBetweenTheCells(139.0, 241.0)]);
+        self::assertTrue($grid->withEdgesInRows([1 => [300.0]])->withEdgesInColumns([1 => [200.0]])->withCellsCutAtTheColumns([0])->isBetweenTheCells(250.0, 210.0));
+    }
+
+    #[DataProvider('provideDirections')]
+    public function testTheGapsAreTurnedWithTheGrid(TextDirection $direction): void
+    {
+        $turn = new PageTurn($direction, 600.0, 900.0);
+        $turned = self::grid()->turnedWith($turn);
+
+        foreach ([[141.0, 210.0, true], [120.0, 239.0, true], [139.0, 241.0, false]] as [$x, $y, $isBetween]) {
+            [$turnedX, $turnedY] = $turn->turnBox($x, $y, $x, $y);
+            self::assertSame($isBetween, $turned->isBetweenTheCells($turnedX, $turnedY));
+        }
+    }
+
     #[DataProvider('provideDirections')]
     public function testALineAcrossTheSheetRunsDownTheTurnedPage(TextDirection $direction): void
     {
@@ -147,7 +167,8 @@ final class DrawnGridTest extends TestCase
             hasAFillOnALineDown: false,
             sheetWidth: 600.0,
             sheetHeight: 900.0,
-            isOfCellsDrawnApart: true,
+            gapsBetweenColumns: [[140.0, 160.0], [245.0, 255.0]],
+            gapsBetweenRows: [[220.0, 240.0]],
         );
     }
 }

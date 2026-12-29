@@ -134,6 +134,16 @@ final class DrawnGridRowsTest extends TestCase
         self::assertSame(['(4) Die Artikel 10 und 15 treten am 1. April 2021 in Kraft.', '(5) Die Artikel 13 und 19 treten am 1. April 2021 in Kraft.'], $this->textsOf($rows[7]));
     }
 
+    public function testCellsDrawnApartKeepTheirRowsAndTheirWrappedText(): void
+    {
+        $rows = $this->rowsOf('gr-26.1326.01', 28);
+
+        self::assertSame([11, 8], [count($rows), count($rows[0]->cells)]);
+        self::assertSame(['ID', 'Handlungsfeld', 'Ziel', 'Indikator', 'Ausgangswert 2022', 'Zielwert 2030', 'Soll-Wert 2025', 'Ist-Wert 2025'], $this->textsOf($rows[0]));
+        // Three of its cells hold two lines at the same heights.
+        self::assertSame(['VG4', 'Gebäude und Anlagen', 'Der Wärme- und Stromverbrauch der Verwaltung sinkt weiter.', 'Energiekennzahl Elektrizität (durchschnittl. kWh/m2*a)', '47', '< 47', 'n.v.', 'n.v.'], $this->textsOf($rows[10]));
+    }
+
     public function testTheTextBesideFramedCellsInAFrameIsInTheTable(): void
     {
         // The frames of the row "Darlehen" begin below its first line, so its amounts stand in the area around the cells.
@@ -298,7 +308,7 @@ final class DrawnGridRowsTest extends TestCase
      */
     public function testACellWithATitleOverItsColumnsStaysWhole(): void
     {
-        self::assertContains("Geburtsdatum und Geschlecht\nTag Monat Jahr", $this->textsOf($this->rowsOf('de-kindergeld-form', 1)[0]));
+        self::assertContains("Geburtsdatum und Geschlecht\nTag Monat Jahr", $this->textsOf($this->rowsOf('de-kindergeld-form', 1, 1)[0]));
     }
 
     public function testAGroupTitleWithoutNumbersHidesNoColumn(): void
@@ -344,6 +354,9 @@ final class DrawnGridRowsTest extends TestCase
         yield 'ag-zofingen-er p7, upper table' => ['ag-zofingen-er', 7, 1];
         yield 'ch-sbb-timetable p11, upper table' => ['ch-sbb-timetable', 11, 0];
         yield 'arxiv-resnet p5, upper table' => ['arxiv-resnet', 5, 0];
+        yield 'gr-26.1326.01 p28' => ['gr-26.1326.01', 28, 0];
+        yield 'gr-26.1326.01 p29' => ['gr-26.1326.01', 29, 0];
+        yield 'gr-24.5111.02 p2' => ['gr-24.5111.02', 2, 0];
     }
 
     #[DataProvider('provideGrids')]

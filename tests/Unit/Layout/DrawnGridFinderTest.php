@@ -102,6 +102,101 @@ final class DrawnGridFinderTest extends TestCase
         self::assertSame([], $this->gridsOf('gr-26.0720.01-bvb-gb-page-14.svg'));
     }
 
+    /**
+     * @return iterable<string, array{string, int, int}> the drawing, and the rows and columns of its one grid
+     */
+    public static function providePagesOfCellsDrawnApart(): iterable
+    {
+        yield 'tinted cells with white gaps' => ['gr-26.1326.01-page-28.svg', 11, 8];
+        yield 'the same table on its next page' => ['gr-26.1326.01-page-29.svg', 10, 8];
+        yield 'framed cells inside a frame that touches none' => ['gr-24.5111.02-page-2.svg', 8, 2];
+    }
+
+    #[DataProvider('providePagesOfCellsDrawnApart')]
+    public function testCellsDrawnApartThatLineUpAreOneGrid(string $fixture, int $rows, int $columns): void
+    {
+        $grids = $this->gridsOf($fixture);
+
+        self::assertCount(1, $grids);
+        self::assertTrue($grids[0]->isOfCellsDrawnApart);
+        self::assertSame([$rows, $columns], $this->rowsAndColumnsOf($grids[0]));
+        self::assertCount($rows * $columns, $grids[0]->cells);
+        self::assertSame([], $this->openCellsOf($grids[0]));
+    }
+
+    public function testAPlaceWithoutACellIsOpen(): void
+    {
+        $legend = $this->gridsOf('gr-26.5190.01-page-26.svg')[1];
+
+        self::assertTrue($legend->isOfCellsDrawnApart);
+        self::assertSame([3, 2], $this->rowsAndColumnsOf($legend), 'five coloured squares, two in a row');
+        self::assertEquals([new DrawnGridCell(2, 1, 1, 1, false)], array_values($this->openCellsOf($legend)));
+    }
+
+    public function testCellsThatTheirFrameJoinsAreNoGridOfCellsDrawnApart(): void
+    {
+        self::assertSame([false], array_map(static fn(DrawnGrid $grid): bool => $grid->isOfCellsDrawnApart, $this->gridsOf('gr-26.1574.01-page-26.svg')));
+    }
+
+    public function testBoxesJoinedByArrowsAreNoGrid(): void
+    {
+        self::assertSame([], $this->gridsOf('arxiv-resnet-page-4.svg'));
+        self::assertSame([], $this->gridsOf('thinkpython-page-131.svg'), 'the lines between the boxes are slanted');
+    }
+
+    /**
+     * @return iterable<string, array{list<DrawingBox>, list<DrawingBox>, list<array{int, int}>}> the tinted cells, what else
+     *         is drawn, and the rows and columns of every grid
+     */
+    public static function provideCellsDrawnApart(): iterable
+    {
+        $cell = static fn(float $left, float $top, float $right, float $bottom): DrawingBox => new DrawingBox($left, $top, $right, $bottom);
+        $row = static fn(float $top): array => [$cell(100.0, $top, 200.0, $top + 20.0), $cell(210.0, $top, 300.0, $top + 20.0)];
+        $twoRows = [...$row(100.0), ...$row(130.0)];
+
+        yield 'one cell' => [[$cell(100.0, 100.0, 200.0, 120.0)], [], []];
+        yield 'two side by side' => [$row(100.0), [], []];
+        yield 'two one below the other' => [[$row(100.0)[0], $row(130.0)[0]], [], []];
+        yield 'two rows of two' => [$twoRows, [], [[2, 2]]];
+        yield 'sides that differ by a point' => [[...$row(100.0), ...$row(131.0), $cell(101.0, 160.0, 201.0, 181.0), $cell(210.0, 161.0, 299.0, 180.0)], [], [[3, 2]]];
+        yield 'sides that differ by two points' => [[...$row(100.0), $cell(102.0, 130.0, 202.0, 150.0), $cell(212.0, 130.0, 302.0, 150.0)], [], []];
+        yield 'two tables with columns of their own' => [[...$twoRows, ...array_map(static fn(DrawingBox $box): DrawingBox => $cell($box->left + 5.0, $box->top + 100.0, $box->right + 5.0, $box->bottom + 100.0), $twoRows)], [], [[2, 2], [2, 2]]];
+        yield 'a column that reaches into the next one' => [[...$twoRows, $cell(100.0, 160.0, 200.0, 180.0), $cell(205.0, 160.0, 250.0, 180.0)], [], []];
+        yield 'a row that reaches into the next one' => [[...$twoRows, $cell(310.0, 100.0, 350.0, 120.0), $cell(310.0, 125.0, 350.0, 145.0)], [], []];
+
+        yield 'a frame around them' => [$twoRows, [$cell(95.0, 95.0, 305.0, 155.0)], [[2, 2]]];
+        yield 'shapes beside them' => [$twoRows, [$cell(50.0, 110.0, 100.5, 111.0), $cell(299.5, 110.0, 350.0, 111.0), $cell(150.0, 50.0, 151.0, 100.5), $cell(150.0, 149.5, 151.0, 200.0)], [[2, 2]]];
+        yield 'a mark in a cell' => [$twoRows, [$cell(110.0, 105.0, 120.0, 115.0)], [[2, 2]]];
+        yield 'a fill in the gap under a cell' => [$twoRows, [$cell(100.0, 120.0, 200.0, 130.0)], [[2, 2]]];
+        yield 'a line between two cells of a row' => [$twoRows, [$cell(200.0, 110.0, 210.0, 111.0)], []];
+        yield 'a line between two cells of a column' => [$twoRows, [$cell(150.0, 120.0, 151.0, 130.0)], []];
+        yield 'a line between the rows' => [$twoRows, [$cell(100.0, 125.0, 300.0, 126.0)], []];
+    }
+
+    /**
+     * @param list<DrawingBox>      $cells
+     * @param list<DrawingBox>      $drawn
+     * @param list<array{int, int}> $expected
+     */
+    #[DataProvider('provideCellsDrawnApart')]
+    public function testCellsDrawnApartAreAGridWhereTheyLineUpAndNothingIsBetweenThem(array $cells, array $drawn, array $expected): void
+    {
+        $tints = array_map(static fn(DrawingBox $cell): PaintedShape => self::fill($cell->left, $cell->top, $cell->right, $cell->bottom), $cells);
+        $grids = (new DrawnGridFinder())->find(new DrawnShapes(595.0, 842.0, [...$cells, ...$drawn], [], [], $tints), 0);
+
+        self::assertSame($expected, array_map($this->rowsAndColumnsOf(...), $grids));
+    }
+
+    public function testTheEdgesBetweenCellsDrawnApartLieInTheMiddleOfTheGaps(): void
+    {
+        $tints = array_map(static fn(array $box): PaintedShape => self::fill(...$box), [[100.0, 100.0, 200.0, 120.0], [210.0, 100.0, 300.0, 120.0], [100.0, 130.0, 200.0, 150.0], [210.0, 130.0, 300.0, 150.0]]);
+        $grid = $this->gridsAmong($tints)[0];
+        $toPoints = static fn(float $pixels): float => $pixels / SvgDrawingReader::PIXELS_PER_POINT;
+
+        self::assertSame([[100.0, 205.0, 300.0], [100.0, 125.0, 150.0]], [array_map($toPoints, $grid->columnEdges), array_map($toPoints, $grid->rowEdges)]);
+        self::assertSame([true, true, false], [$grid->isBetweenTheCells(303.0, 165.0), $grid->isBetweenTheCells(225.0, 185.0), $grid->isBetweenTheCells(225.0, 165.0)]);
+    }
+
     public function testTheBarsOfAChartLieOnItsLines(): void
     {
         $charts = [...$this->gridsOf('gr-26.5190.01-page-24.svg'), ...$this->gridsOf('gr-26.5190.01-page-30.svg')];
@@ -306,7 +401,10 @@ final class DrawnGridFinderTest extends TestCase
         $countClosedCells = fn(DrawnGrid $grid): int => count($grid->cells) - count($this->openCellsOf($grid));
 
         self::assertSame([39], array_map($countClosedCells, $this->gridsOf('gr-26.1574.01-page-26.svg')));
-        self::assertSame([2, 4, 2, 2, 6, 2], array_map($countClosedCells, $this->gridsOf('ch-sz-stipendium-form-page-3.svg')));
+        self::assertSame([2, 4, 2, 2, 6, 2], array_map($countClosedCells, array_values(array_filter(
+            $this->gridsOf('ch-sz-stipendium-form-page-3.svg'),
+            static fn(DrawnGrid $grid): bool => !$grid->isOfCellsDrawnApart,
+        ))));
     }
 
     public function testARowOfMarkersWhereTheLinesBetweenTheColumnsEndIsNotOneCell(): void
@@ -404,6 +502,22 @@ final class DrawnGridFinderTest extends TestCase
         $startedAt = hrtime(true);
 
         self::assertSame([], (new DrawnGridFinder())->find(new DrawnShapes(10020.0, 10020.0, [], [], [], $lines), 0));
+        self::assertLessThan(5.0, (hrtime(true) - $startedAt) / 1e9);
+    }
+
+    public function testEndsOnThousandsOfCellsDrawnApart(): void
+    {
+        $cellAt = static fn(int $row, int $column): DrawingBox => new DrawingBox(10.0 + 12 * $column, 10.0 + 12 * $row, 18.0 + 12 * $column, 18.0 + 12 * $row);
+        $staircase = array_merge(...array_map(static fn(int $step): array => [$cellAt($step, $step), $cellAt($step, $step + 1)], range(0, 2399)));
+        $field = array_map(static fn(int $index): DrawingBox => $cellAt(intdiv($index, 70), $index % 70), range(0, 4899));
+        $countGrids = static function (array $cells, float $pageSide): int {
+            $tints = array_map(static fn(DrawingBox $cell): PaintedShape => self::fill($cell->left, $cell->top, $cell->right, $cell->bottom), $cells);
+
+            return count((new DrawnGridFinder())->find(new DrawnShapes($pageSide, $pageSide, $cells, [], [], $tints), 0));
+        };
+        $startedAt = hrtime(true);
+
+        self::assertSame([0, 1], [$countGrids($staircase, 29000.0), $countGrids($field, 870.0)]);
         self::assertLessThan(5.0, (hrtime(true) - $startedAt) / 1e9);
     }
 

@@ -37,6 +37,8 @@ final class DrawnGridRuleTest extends TestCase
         yield 'columns closer than the text cells of today' => ['jorf-20230930-p000', 121, 0];
         yield 'double lines' => ['thinkpython', 225, 0];
         yield 'the bars of a project plan inside its rows' => ['bl-afp-2027-2030', 173, 0];
+        yield 'tinted cells with gaps between them' => ['gr-26.1326.01', 28, 0];
+        yield 'cells with a frame each' => ['gr-24.5111.02', 2, 0];
     }
 
     #[DataProvider('provideTables')]
@@ -66,6 +68,18 @@ final class DrawnGridRuleTest extends TestCase
         $enclosedCells = array_map(static fn(DrawnGridCell $cell): DrawnGridCell => new DrawnGridCell($cell->firstRow, $cell->firstColumn, $cell->rowCount, $cell->columnCount, true), $grid->cells);
         $ifEveryCellWereEnclosed = new DrawnGrid($grid->pageIndex, $grid->columnEdges, $grid->rowEdges, $enclosedCells, false, false, $grid->sheetWidth, $grid->sheetHeight);
         self::assertNull(new DrawnGridRule()->refusalBeforeTheTables($ifEveryCellWereEnclosed, $draft));
+    }
+
+    public function testTheLabelsBesideTheSquaresOfALegendAreNoTextInThem(): void
+    {
+        $draft = DrawnPageFixture::draft('gr-26.5190.01', 26);
+        $legend = $draft->drawnGrids[1];
+
+        self::assertTrue($legend->isOfCellsDrawnApart);
+        self::assertSame(DrawnGridRefusal::NoTextSideBySide, new DrawnGridRule()->refusalBeforeTheTables($legend, $draft));
+
+        $ifItHadNoGaps = new DrawnGrid(0, $legend->columnEdges, $legend->rowEdges, $legend->cells, false, false, $legend->sheetWidth, $legend->sheetHeight);
+        self::assertSame(DrawnGridRefusal::TextOfAGraphic, new DrawnGridRule()->refusalBeforeTheTables($ifItHadNoGaps, $draft));
     }
 
     public function testAGridWithTextInOneColumnOnlyIsNoTable(): void
