@@ -70,6 +70,7 @@ final class DrawingWalk
 
     /** Why the page has no ruled lines; no exception, because its trace would hold this walk and the SVG with it. */
     private ?string $refusalOfTheRuledLines = null;
+    private readonly bool $isForTheRuledLinesAlone;
 
     /** @var array<int, PlacedImage> */
     private array $placedImages = [];
@@ -91,6 +92,7 @@ final class DrawingWalk
         private readonly bool $shouldReadPlacedImages,
         bool $shouldReadPaintedShapes,
     ) {
+        $this->isForTheRuledLinesAlone = !$shouldReadPlacedImages && !$shouldReadPaintedShapes;
         $this->shouldReadRuledLines = $shouldReadRuledLines;
         $this->shouldReadImagesInGroups = $shouldReadPlacedImages;
         $this->shouldReadPaintedShapes = $shouldReadPaintedShapes;
@@ -298,7 +300,7 @@ final class DrawingWalk
 
         $refusal = 'The SVG of the page has more than ' . $this->maxDrawnPathsPerPage . ' ruled lines';
 
-        if (!$this->shouldReadPlacedImages) {
+        if ($this->isForTheRuledLinesAlone) {
             throw new TextExtractionFailedException($refusal);
         }
 

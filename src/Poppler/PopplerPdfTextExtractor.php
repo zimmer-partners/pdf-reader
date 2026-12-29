@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Poppler;
 
 use PdfReader\Exception\TextExtractionFailedException;
+use PdfReader\Layout\PageDrawing;
 use PdfReader\Layout\PdfImageListReader;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\PopplerXmlLayoutReader;
@@ -120,7 +121,7 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
 
     public function extractLayout(string $pdf, ?TimeBudget $budget = null): PdfLayout
     {
-        $drawnPages = $this->drawnPagesOf($pdf);
+        $drawnPages = $this->findOrStartDrawnPagesOf($pdf);
 
         return $this->runOnTemporaryFile($pdf, function (string $file) use ($drawnPages, $budget): PdfLayout {
             $xml = $this->processRunner->run(
@@ -144,7 +145,7 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
     /**
      * The drawn pages of this PDF: those kept from the last call, or new ones when that was for another PDF.
      */
-    private function drawnPagesOf(string $pdf): DrawnPagesOfAPdf
+    private function findOrStartDrawnPagesOf(string $pdf): DrawnPagesOfAPdf
     {
         if ($this->drawnPages === null || !$this->drawnPages->isOf($pdf)) {
             $this->drawnPages = DrawnPagesOfAPdf::of($pdf);
@@ -210,13 +211,24 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
      */
     public function extractVectorRegions(string $pdf, int $pageCount, TimeBudget $budget): VectorRegionScan
     {
-        $drawnPages = $this->drawnPagesOf($pdf);
+        $drawnPages = $this->findOrStartDrawnPagesOf($pdf);
 
         try {
             return $this->runOnTemporaryFile($pdf, fn(string $file): VectorRegionScan => $this->scanPages($file, $drawnPages, $pageCount, $budget));
         } catch (TextExtractionFailedException $error) {
             return new VectorRegionScan([], $pageCount, 0, $pageCount >= 1 ? range(1, $pageCount) : [], $error->getMessage());
         }
+    }
+
+    /**
+     * @throws TextExtractionFailedException when the page cannot be drawn or its drawing cannot be read
+     */
+    private function drawAndReadPage(string $file, int $page, TimeBudget $budget): PageDrawing
+    {
+        $timeLimit = $budget->limitFor($this->pdftocairoPageTimeoutSeconds);
+        $svg = $this->drawPage($file, $page, $timeLimit);
+
+        return $this->drawingReader->readDrawing($svg, $page - 1);
     }
 
     private function scanPages(string $file, DrawnPagesOfAPdf $drawnPages, int $pageCount, TimeBudget $budget): VectorRegionScan
@@ -238,7 +250,7 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
             ++$scannedPageCount;
 
             try {
-                $drawing ??= $this->drawingReader->readDrawing($this->drawPage($file, $page, $budget->limitFor($this->pdftocairoPageTimeoutSeconds)), $page - 1);
+                $drawing ??= $this->drawAndReadPage($file, $page, $budget);
                 array_push($regions, ...$drawing->regions);
                 array_push($placedImages, ...$drawing->placedImages);
                 array_push($drawnGrids, ...$drawing->grids);

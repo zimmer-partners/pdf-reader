@@ -63,7 +63,7 @@ final class PageRulesCollector
     }
 
     /**
-     * Draws the page and remembers everything read from the drawing.
+     * Draws the page and reads its rules, with everything else that the drawing holds.
      *
      * @return PageRules|TextExtractionFailedException|RulesShortfall the exception when the drawing gives no rules, the
      *                                                                shortfall when there is no drawing
@@ -86,15 +86,35 @@ final class PageRulesCollector
                 : RulesShortfall::ofThisReading($reason);
         }
 
+        return $this->readRulesAndRememberThePage($svg, $pageIndex);
+    }
+
+    /**
+     * An unexpected fault beside the rules (in the search for grids or images) costs not the layout: the rules
+     * are read alone, and nothing is remembered. So the pass for the graphics draws the page again and meets the fault
+     * itself, where the converter reports it.
+     */
+    private function readRulesAndRememberThePage(string $svg, int $pageIndex): PageRules|TextExtractionFailedException
+    {
         try {
             $read = $this->drawingReader->readPage($svg, $pageIndex);
+            $this->drawnPages->remember($pageIndex, $read);
+
+            return $read['rules'];
+        } catch (TextExtractionFailedException $error) {
+            return $error;
+        } catch (\Throwable) {
+            return $this->readRulesAlone($svg);
+        }
+    }
+
+    private function readRulesAlone(string $svg): PageRules|TextExtractionFailedException
+    {
+        try {
+            return $this->drawingReader->readRuledLines($svg);
         } catch (TextExtractionFailedException $error) {
             return $error;
         }
-
-        $this->drawnPages->remember($pageIndex, $read);
-
-        return $read['rules'];
     }
 
     private function describeFailedPage(int $pageIndex, TextExtractionFailedException $error): string

@@ -32,6 +32,9 @@ final class DrawnPagesOfAPdf
         return new self(hash(self::HASH_ALGORITHM, $pdf), strlen($pdf));
     }
 
+    /**
+     * The hash alone decides; the length only saves the hashing of a PDF that is another one anyway.
+     */
     public function isOf(string $pdf): bool
     {
         return strlen($pdf) === $this->lengthInBytes && hash(self::HASH_ALGORITHM, $pdf) === $this->hash;

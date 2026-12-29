@@ -123,6 +123,7 @@ final class SvgDrawingReader
     public function __construct(
         private readonly int $maxDrawnPathsPerPage = self::DEFAULT_MAX_DRAWN_PATHS_PER_PAGE,
         private readonly int $maxPathDataBytes = self::DEFAULT_MAX_PATH_DATA_BYTES,
+        private readonly DrawnGridFinder $gridFinder = new DrawnGridFinder(),
     ) {}
 
     /**
@@ -174,7 +175,7 @@ final class SvgDrawingReader
      */
     private function buildPageDrawing(DrawnShapes $shapes, array $graphics, int $pageIndex): PageDrawing
     {
-        return new PageDrawing($this->buildRegions($graphics, $pageIndex, $shapes->pageHeight), $shapes->placedImages, (new DrawnGridFinder())->find($shapes, $pageIndex));
+        return new PageDrawing($this->buildRegions($graphics, $pageIndex, $shapes->pageHeight), $shapes->placedImages, $this->gridFinder->find($shapes, $pageIndex));
     }
 
     /**

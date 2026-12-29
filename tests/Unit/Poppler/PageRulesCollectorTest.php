@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Poppler;
 
 use PdfReader\Exception\TextExtractionFailedException;
+use PdfReader\Layout\DrawnGridFinder;
 use PdfReader\Layout\RulesShortfall;
 use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Poppler\DrawnPagesOfAPdf;
@@ -20,6 +21,8 @@ final class PageRulesCollectorTest extends TestCase
     private array $drawn = [];
 
     private DrawnPagesOfAPdf $drawnPages;
+
+    private string $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 595 842"><path d="M 10 10 L 200 10 L 200 10.5 L 10 10.5 Z"/></svg>';
 
     protected function setUp(): void
     {
@@ -80,8 +83,47 @@ final class PageRulesCollectorTest extends TestCase
         self::assertSame([], $this->drawn);
     }
 
-    private function collector(int $failingPage = 0, float $secondsPerPage = 0.0, int $rulesBudgetSeconds = 30, ?int $conversionBudgetSeconds = null): PageRulesCollector
+    public function testAFaultBesideTheRulesCostsNotTheRulesAndLeavesThePageToTheSecondPass(): void
     {
+        $rules = $this->collector(drawingReader: self::readerWhoseGridFinderIsBroken())->collect([2]);
+
+        self::assertEquals($this->collector()->collect([2]), $rules);
+        self::assertNotSame([], $rules);
+    }
+
+    public function testRemembersNothingOfAPageWithAFaultBesideTheRules(): void
+    {
+        $this->collector(drawingReader: self::readerWhoseGridFinderIsBroken())->collect([2]);
+
+        self::assertNull($this->drawnPages->rulesOf(2));
+        self::assertNull($this->drawnPages->drawingOf(2));
+    }
+
+    public function testTooManyRuledLinesBesideAFaultAreAShortfallOnEveryReading(): void
+    {
+        // One path of two ruled lines, which is no painted path for the graphics.
+        $this->svg = str_replace(' Z"', ' Z M 10 50 L 200 50 L 200 50.5 L 10 50.5 Z"', $this->svg);
+
+        $result = $this->collector(drawingReader: self::readerWhoseGridFinderIsBroken(maxDrawnPathsPerPage: 1))->collect([2]);
+
+        self::assertEquals(RulesShortfall::onEveryReading('page 3: The SVG of the page has more than 1 ruled lines'), $result);
+    }
+
+    /**
+     * Without its constructor the finder has no edge finder, so it throws an \Error, as a fault of our own code would.
+     */
+    private static function readerWhoseGridFinderIsBroken(int $maxDrawnPathsPerPage = 5000): SvgDrawingReader
+    {
+        return new SvgDrawingReader($maxDrawnPathsPerPage, gridFinder: (new \ReflectionClass(DrawnGridFinder::class))->newInstanceWithoutConstructor());
+    }
+
+    private function collector(
+        int $failingPage = 0,
+        float $secondsPerPage = 0.0,
+        int $rulesBudgetSeconds = 30,
+        ?int $conversionBudgetSeconds = null,
+        SvgDrawingReader $drawingReader = new SvgDrawingReader(),
+    ): PageRulesCollector {
         $clock = fn(): float => $this->now;
         $draw = function (int $page, int $limit) use ($failingPage, $secondsPerPage): string {
             $this->drawn[] = [$page, $limit];
@@ -91,11 +133,11 @@ final class PageRulesCollectorTest extends TestCase
                 throw new TextExtractionFailedException('pdftocairo failed');
             }
 
-            return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 595 842"><path d="M 10 10 L 200 10 L 200 10.5 L 10 10.5 Z"/></svg>';
+            return $this->svg;
         };
 
         return new PageRulesCollector(
-            new SvgDrawingReader(),
+            $drawingReader,
             $draw,
             $this->drawnPages,
             5,

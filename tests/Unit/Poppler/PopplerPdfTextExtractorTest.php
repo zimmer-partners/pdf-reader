@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Poppler;
 
 use PdfReader\Layout\DrawnGrid;
+use PdfReader\Layout\DrawnGridFinder;
 use PdfReader\Layout\PlacedImage;
 use PdfReader\Layout\RulesShortfall;
 use PdfReader\Layout\SvgDrawingReader;
@@ -96,6 +97,18 @@ final class PopplerPdfTextExtractorTest extends TestCase
         self::assertSame([2, 1], $runner->drawnPages);
         self::assertSame([], $scan->failedPages);
         self::assertContains(1, self::pageIndexesOf($scan->regions));
+    }
+
+    public function testAFaultInTheSearchForGridsAppearsInTheSecondPassAndNotInTheLayout(): void
+    {
+        $brokenGridFinder = (new \ReflectionClass(DrawnGridFinder::class))->newInstanceWithoutConstructor();
+        $extractor = $this->extractor($this->runner(), new SvgDrawingReader(gridFinder: $brokenGridFinder));
+
+        self::assertEquals($this->extractor($this->runner())->extractLayout(self::PDF), $extractor->extractLayout(self::PDF));
+
+        $this->expectException(\Error::class);
+
+        $extractor->extractVectorRegions(self::PDF, self::PAGE_COUNT, TimeBudget::startingNow(30));
     }
 
     public function testDrawsAPageAgainThatFailedOnlyInTheReadingOfTheRules(): void
