@@ -215,187 +215,243 @@ final class SvgDrawingReader
                 throw new TextExtractionFailedException('The SVG of the page is empty');
             }
 
-            $pageWidth = 0.0;
-            $pageHeight = 0.0;
-            $boxes = [];
-            $lines = [];
-            $placedImages = [];
-            /** @var array<int, true> $placesThroughGroups the keys of the placed images that stand in a group of the <defs> */
-            $placesThroughGroups = [];
-            $readsImagesPlacedDirectly = true;
-            $readsImagesInGroups = $withPlacedImages;
-            /** @var ?array<string, true> $imageIds the ids of all images of the SVG, read when a group of the <defs> uses something */
-            $imageIds = null;
-            /** @var array<string, DrawingBox> $clipBoxes the box of every clip path, by its id */
-            $clipBoxes = [];
-            /** @var array<string, DrawingBox> $paintedAreas the box of every image and of every clipped group of the <defs>, by its id */
-            $paintedAreas = [];
-            /** @var array<string, array{int, int}> $imageSizes width and height in pixels of every image of the <defs>, by its id; a clipped group has none */
-            $imageSizes = [];
-            /** @var list<array{transformed: bool, clip: ?DrawingBox}> $openGroups for every open <g> of the page */
-            $openGroups = [];
-            /** @var list<array{id: ?string, transformed: bool, clip: ?DrawingBox}> $openDefinitionGroups for every open <g> of the <defs> */
-            $openDefinitionGroups = [];
-            /** @var array<string, list<array{placedId: string, matrix: array{float, float, float, float, float, float}, clips: list<DrawingBox>}>> $usesInGroups the images that every group of the <defs> draws with <use>, by the id of the group */
-            $usesInGroups = [];
-            $useInGroupCount = 0;
-            /** @var array<string, list<array{box: DrawingBox, sizeInPixels: array{int, int}}>> $imagesInGroups the images among these uses, for every group the page has placed */
-            $imagesInGroups = [];
-            $placedGroupedImageCount = 0;
-            $insideDefs = false;
-            $moved = $reader->read();
-
-            while ($moved) {
-                $name = $reader->localName;
-
-                if ($reader->nodeType === \XMLReader::DOC_TYPE || $reader->nodeType === \XMLReader::ENTITY_REF) {
-                    // Own entity definitions would allow expansion attacks; pdftocairo writes none.
-                    throw new TextExtractionFailedException('The SVG of the page has a DOCTYPE or entities of its own');
-                }
-
-                if ($reader->nodeType === \XMLReader::END_ELEMENT) {
-                    if ($name === 'defs') {
-                        $insideDefs = false;
-                    } elseif ($name === 'g' && $insideDefs) {
-                        array_pop($openDefinitionGroups);
-                    } elseif ($name === 'g') {
-                        array_pop($openGroups);
-                    }
-                } elseif ($reader->nodeType === \XMLReader::ELEMENT && $insideDefs) {
-                    if ($name === 'clipPath') {
-                        $clipBox = $this->clipBoxOf($reader);
-                        if ($clipBox !== null) {
-                            $clipBoxes[(string) $reader->getAttribute('id')] = $clipBox;
-                        }
-                    }
-                    if ($name === 'image' && $reader->getAttribute('id') !== null) {
-                        $paintedAreas[(string) $reader->getAttribute('id')] = new DrawingBox(0.0, 0.0, (float) $reader->getAttribute('width'), (float) $reader->getAttribute('height'), isImage: true);
-                        $imageSizes[(string) $reader->getAttribute('id')] = [(int) $reader->getAttribute('width'), (int) $reader->getAttribute('height')];
-                    }
-                    if ($name === 'g' && $reader->getAttribute('id') !== null && isset($clipBoxes[$this->clipIdOf($reader->getAttribute('clip-path'))])) {
-                        // A transparency group (a plan cut to its frame, drawn with 40 % opacity) that the page places with <use>.
-                        $clipBox = $clipBoxes[$this->clipIdOf($reader->getAttribute('clip-path'))];
-                        $paintedAreas[(string) $reader->getAttribute('id')] = new DrawingBox($clipBox->left, $clipBox->top, $clipBox->right, $clipBox->bottom, isImage: true);
-                    }
-                    if ($name === 'use' && $readsImagesInGroups) {
-                        $imageIds ??= $this->imageIdsOf($svg);
-                        // Only images are kept: the glyphs of a page would fill the memory, once for every group around them.
-                        $useByGroup = isset($imageIds[$this->placedIdOf($reader)]) ? $this->useByGroupOf($reader, $openDefinitionGroups) : [];
-                        foreach ($useByGroup as $groupId => $use) {
-                            $usesInGroups[$groupId][] = $use;
-                        }
-                        $useInGroupCount += count($useByGroup);
-                        $readsImagesInGroups = $useInGroupCount <= $this->maxDrawnPathsPerPage;
-                    }
-                    if ($name === 'g' && !$reader->isEmptyElement) {
-                        // Clip paths and images may sit in groups of the definitions, so these are entered.
-                        $openDefinitionGroups[] = ['id' => $reader->getAttribute('id')] + $this->openGroupOf($reader, $clipBoxes);
-                        $moved = $reader->read();
-                        continue;
-                    }
-                    // Glyphs, images, patterns and masks are only painted where the page references them.
-                    $moved = $reader->next();
-                    continue;
-                } elseif ($reader->nodeType === \XMLReader::ELEMENT) {
-                    switch ($name) {
-                        case 'svg':
-                            if ($pageWidth === 0.0) {
-                                // Only the outermost <svg> is the page; a nested one must not change its size.
-                                [$pageWidth, $pageHeight] = $this->pageSize($reader);
-                            }
-                            break;
-                        case 'defs':
-                            $insideDefs = !$reader->isEmptyElement;
-                            break;
-                        case 'g':
-                            if (!$reader->isEmptyElement) {
-                                $openGroups[] = $this->openGroupOf($reader, $clipBoxes);
-                            }
-                            break;
-                        case 'use':
-                            $placedId = $this->placedIdOf($reader);
-                            $area = $readsImagesPlacedDirectly ? $paintedAreas[$placedId] ?? null : null;
-                            $box = $this->visibleBoxOfPlacedArea($reader, $area, $openGroups)?->clippedTo($pageWidth, $pageHeight);
-                            if ($box !== null) {
-                                $boxes[] = $box;
-                                $imageSize = $imageSizes[$placedId] ?? null;
-                                if ($imageSize !== null && $withPlacedImages) {
-                                    $placedImages[] = $this->placedImageOf($box, $imageSize, $pageIndex, $pageWidth, $pageHeight);
-                                }
-                            }
-                            if (!$readsImagesInGroups) {
-                                break;
-                            }
-                            if (isset($usesInGroups[$placedId])) {
-                                // Once per group: every later place takes the boxes that were found at the first.
-                                $imagesInGroups[$placedId] = $this->imagesAmong($usesInGroups[$placedId], $paintedAreas, $imageSizes);
-                                unset($usesInGroups[$placedId]);
-                            }
-                            $imagesOfTheGroup = $imagesInGroups[$placedId] ?? [];
-                            $placingMatrix = $imagesOfTheGroup === [] ? null : $this->matrixOfUseWithoutFilter($reader);
-                            if ($placingMatrix === null) {
-                                break;
-                            }
-                            $placedGroupedImageCount += count($imagesOfTheGroup);
-                            $readsImagesInGroups = $placedGroupedImageCount <= $this->maxDrawnPathsPerPage;
-                            if (!$readsImagesInGroups) {
-                                break;
-                            }
-                            foreach ($this->visibleImagesOfPlacedGroup($imagesOfTheGroup, $placingMatrix, $openGroups) as $image) {
-                                $box = $image['box']->clippedTo($pageWidth, $pageHeight);
-                                if ($box !== null) {
-                                    $placedImages[] = $this->placedImageOf($box, $image['sizeInPixels'], $pageIndex, $pageWidth, $pageHeight);
-                                    $placesThroughGroups[array_key_last($placedImages)] = true;
-                                }
-                            }
-                            break;
-                        case 'path':
-                            $box = $this->visibleBoxOfPath($reader, $openGroups)?->clippedTo($pageWidth, $pageHeight);
-                            if ($box !== null) {
-                                $boxes[] = $box;
-                            }
-                            if ($withRuledLines) {
-                                array_push($lines, ...$this->ruledLinesOfPath($reader, $openGroups));
-                                if (count($lines) > $this->maxDrawnPathsPerPage) {
-                                    throw new TextExtractionFailedException('The SVG of the page has more than ' . $this->maxDrawnPathsPerPage . ' ruled lines');
-                                }
-                            }
-                            break;
-                    }
-
-                    if (count($boxes) > $this->maxDrawnPathsPerPage) {
-                        $readsImagesPlacedDirectly = false;
-                        $boxes = array_values(array_filter($boxes, static fn(DrawingBox $box): bool => !$box->isImage));
-                        $placedImages = array_intersect_key($placedImages, $placesThroughGroups);
-
-                        if (count($boxes) > $this->maxDrawnPathsPerPage) {
-                            throw new TextExtractionFailedException('The SVG of the page has more than ' . $this->maxDrawnPathsPerPage . ' painted paths');
-                        }
-                    }
-                }
-
-                $moved = $reader->read();
-            }
+            $walk = new DrawingWalk($svg, $pageIndex, $this->maxDrawnPathsPerPage, $withRuledLines, $withPlacedImages);
+            $this->walkOverPage($reader, $walk);
 
             if (libxml_get_errors() !== []) {
                 throw new TextExtractionFailedException('The SVG of the page is damaged');
             }
 
-            if ($pageWidth <= 0.0 || $pageHeight <= 0.0) {
+            if ($walk->pageWidth <= 0.0 || $walk->pageHeight <= 0.0) {
                 throw new TextExtractionFailedException('The SVG of the page has no size');
             }
 
-            if (!$readsImagesInGroups) {
-                $placedImages = array_diff_key($placedImages, $placesThroughGroups);
-            }
-
-            return new DrawnShapes($pageWidth, $pageHeight, $boxes, $lines, array_values($placedImages));
+            return $walk->buildDrawnShapes();
         } finally {
             libxml_clear_errors();
             libxml_use_internal_errors($previousErrorMode);
             if ($reader instanceof \XMLReader) {
                 $reader->close();
             }
+        }
+    }
+
+    /**
+     * The one pass over the SVG: hands every element to the definitions or to the drawing of the page.
+     */
+    private function walkOverPage(\XMLReader $reader, DrawingWalk $walk): void
+    {
+        $moved = $reader->read();
+
+        while ($moved) {
+            $nodeType = $reader->nodeType;
+
+            if ($nodeType === \XMLReader::DOC_TYPE || $nodeType === \XMLReader::ENTITY_REF) {
+                // Own entity definitions would allow expansion attacks; pdftocairo writes none.
+                throw new TextExtractionFailedException('The SVG of the page has a DOCTYPE or entities of its own');
+            }
+
+            if ($nodeType === \XMLReader::ELEMENT && $walk->isInsideDefinitions) {
+                $moved = $this->readDefinitionAndMoveOn($reader, $walk);
+                continue;
+            }
+
+            if ($nodeType === \XMLReader::ELEMENT) {
+                $this->readElementOfThePage($reader, $walk);
+            } elseif ($nodeType === \XMLReader::END_ELEMENT) {
+                $this->leaveElement($reader->localName, $walk);
+            }
+
+            $moved = $reader->read();
+        }
+    }
+
+    private function leaveElement(string $name, DrawingWalk $walk): void
+    {
+        if ($name === 'defs') {
+            $walk->leaveDefinitions();
+        } elseif ($name === 'g') {
+            $walk->closeInnermostGroup();
+        }
+    }
+
+    /**
+     * Reads an element of the <defs> and moves the reader into a group, or behind everything else.
+     *
+     * @return bool whether there was something to move to
+     */
+    private function readDefinitionAndMoveOn(\XMLReader $reader, DrawingWalk $walk): bool
+    {
+        switch ($reader->localName) {
+            case 'clipPath':
+                $this->defineClipPath($reader, $walk);
+                break;
+            case 'image':
+                $this->defineImage($reader, $walk);
+                break;
+            case 'use':
+                $this->keepUseInGroups($reader, $walk);
+                break;
+            case 'g':
+                $this->defineClippedGroup($reader, $walk);
+                if (!$reader->isEmptyElement) {
+                    // Clip paths and images may sit in groups of the definitions, so these are entered.
+                    $walk->openGroupOfTheDefinitions(['id' => $reader->getAttribute('id')] + $this->openGroupOf($reader, $walk));
+
+                    return $reader->read();
+                }
+                break;
+        }
+
+        // Glyphs, images, patterns and masks are only painted where the page references them.
+        return $reader->next();
+    }
+
+    private function defineClipPath(\XMLReader $reader, DrawingWalk $walk): void
+    {
+        // Read first, because the reader stands on the end of the clip path afterwards.
+        $id = (string) $reader->getAttribute('id');
+        $clipBox = $this->clipBoxOf($reader);
+
+        if ($clipBox !== null) {
+            $walk->defineClipPath($id, $clipBox);
+        }
+    }
+
+    private function defineImage(\XMLReader $reader, DrawingWalk $walk): void
+    {
+        $id = $reader->getAttribute('id');
+
+        if ($id === null) {
+            return;
+        }
+
+        $width = $reader->getAttribute('width');
+        $height = $reader->getAttribute('height');
+
+        $walk->defineImage($id, new DrawingBox(0.0, 0.0, (float) $width, (float) $height, isImage: true), [(int) $width, (int) $height]);
+    }
+
+    /**
+     * A transparency group (a plan cut to its frame, drawn with 40 % opacity) that the page places with <use>.
+     */
+    private function defineClippedGroup(\XMLReader $reader, DrawingWalk $walk): void
+    {
+        $id = $reader->getAttribute('id');
+        $clipBox = $walk->clipBoxFor($this->clipIdOf($reader->getAttribute('clip-path')));
+
+        if ($id !== null && $clipBox !== null) {
+            $walk->defineClippedGroup($id, new DrawingBox($clipBox->left, $clipBox->top, $clipBox->right, $clipBox->bottom, isImage: true));
+        }
+    }
+
+    /**
+     * Only images are kept: the glyphs of a page would fill the memory, once for every group around them.
+     */
+    private function keepUseInGroups(\XMLReader $reader, DrawingWalk $walk): void
+    {
+        if ($walk->readsImagesInGroups && $walk->isIdOfAnImage($this->placedIdOf($reader))) {
+            $walk->addUseInGroups($this->useByGroupOf($reader, $walk->openDefinitionGroups));
+        }
+    }
+
+    private function readElementOfThePage(\XMLReader $reader, DrawingWalk $walk): void
+    {
+        switch ($reader->localName) {
+            case 'svg':
+                $walk->setPageSizeUnlessKnown(...$this->pageSize($reader));
+                break;
+            case 'defs':
+                if (!$reader->isEmptyElement) {
+                    $walk->enterDefinitions();
+                }
+                break;
+            case 'g':
+                if (!$reader->isEmptyElement) {
+                    $walk->openGroupOfThePage($this->openGroupOf($reader, $walk));
+                }
+                break;
+            case 'use':
+                $placedId = $this->placedIdOf($reader);
+                $this->placeArea($reader, $placedId, $walk);
+                $this->placeImagesOfGroup($reader, $placedId, $walk);
+                break;
+            case 'path':
+                $this->drawPath($reader, $walk);
+                break;
+        }
+
+        $walk->dropImagesPlacedDirectlyIfTooMuchIsDrawn();
+    }
+
+    /**
+     * Places an image or a clipped group of the <defs>, which is one image for the graphics.
+     */
+    private function placeArea(\XMLReader $reader, string $placedId, DrawingWalk $walk): void
+    {
+        $area = $walk->readsImagesPlacedDirectly ? $walk->paintedAreaFor($placedId) : null;
+        $box = $this->visibleBoxOfPlacedArea($reader, $area, $walk->openGroups)?->clippedTo($walk->pageWidth, $walk->pageHeight);
+
+        if ($box === null) {
+            return;
+        }
+
+        $walk->addBox($box);
+        $sizeInPixels = $walk->imageSizeInPixelsFor($placedId);
+
+        if ($sizeInPixels !== null) {
+            $walk->addImagePlacedDirectly($box, $sizeInPixels);
+        }
+    }
+
+    /**
+     * Places the images inside a group of the <defs>; they change nothing about the graphics.
+     */
+    private function placeImagesOfGroup(\XMLReader $reader, string $groupId, DrawingWalk $walk): void
+    {
+        if (!$walk->readsImagesInGroups) {
+            return;
+        }
+
+        $unsearchedUses = $walk->unsearchedUsesOfGroup($groupId);
+
+        if ($unsearchedUses !== null) {
+            $walk->keepImagesOfGroup($groupId, $this->imagesAmong($unsearchedUses, $walk));
+        }
+
+        $images = $walk->imagesOfGroup($groupId);
+        // Most uses place a glyph; their transform is not even parsed.
+        $placingMatrix = $images === [] ? null : $this->matrixOfUseWithoutFilter($reader);
+
+        if ($placingMatrix === null) {
+            return;
+        }
+
+        $walk->countImagesPlacedThroughGroup(count($images));
+
+        if (!$walk->readsImagesInGroups) {
+            return;
+        }
+
+        foreach ($this->visibleImagesOfPlacedGroup($images, $placingMatrix, $walk->openGroups) as $image) {
+            $box = $image['box']->clippedTo($walk->pageWidth, $walk->pageHeight);
+
+            if ($box !== null) {
+                $walk->addImagePlacedThroughGroup($box, $image['sizeInPixels']);
+            }
+        }
+    }
+
+    private function drawPath(\XMLReader $reader, DrawingWalk $walk): void
+    {
+        $box = $this->visibleBoxOfPath($reader, $walk->openGroups)?->clippedTo($walk->pageWidth, $walk->pageHeight);
+
+        if ($box !== null) {
+            $walk->addBox($box);
+        }
+
+        if ($walk->withRuledLines) {
+            $walk->addRuledLines($this->ruledLinesOfPath($reader, $walk->openGroups));
         }
     }
 
@@ -437,15 +493,13 @@ final class SvgDrawingReader
     }
 
     /**
-     * @param array<string, DrawingBox> $clipBoxes
-     *
      * @return array{transformed: bool, clip: ?DrawingBox} what the reader has to know of a <g> for the things inside it
      */
-    private function openGroupOf(\XMLReader $reader, array $clipBoxes): array
+    private function openGroupOf(\XMLReader $reader, DrawingWalk $walk): array
     {
         return [
             'transformed' => $reader->getAttribute('transform') !== null,
-            'clip' => $clipBoxes[$this->clipIdOf($reader->getAttribute('clip-path'))] ?? null,
+            'clip' => $walk->clipBoxFor($this->clipIdOf($reader->getAttribute('clip-path'))),
         ];
     }
 
@@ -492,23 +546,22 @@ final class SvgDrawingReader
      * that is defined after the first place of its group is not among them.
      *
      * @param list<array{placedId: string, matrix: array{float, float, float, float, float, float}, clips: list<DrawingBox>}> $usesOfTheGroup
-     * @param array<string, DrawingBox>                                                                                       $paintedAreas
-     * @param array<string, array{int, int}>                                                                                  $imageSizes
      *
      * @return list<array{box: DrawingBox, sizeInPixels: array{int, int}}> the boxes in the units of the group
      */
-    private function imagesAmong(array $usesOfTheGroup, array $paintedAreas, array $imageSizes): array
+    private function imagesAmong(array $usesOfTheGroup, DrawingWalk $walk): array
     {
         $images = [];
 
         foreach ($usesOfTheGroup as $use) {
-            $sizeInPixels = $imageSizes[$use['placedId']] ?? null;
+            $area = $walk->paintedAreaFor($use['placedId']);
+            $sizeInPixels = $walk->imageSizeInPixelsFor($use['placedId']);
 
-            if ($sizeInPixels === null) {
+            if ($area === null || $sizeInPixels === null) {
                 continue;
             }
 
-            $box = $this->transformed($paintedAreas[$use['placedId']], $use['matrix']);
+            $box = $this->transformed($area, $use['matrix']);
 
             foreach ($use['clips'] as $clip) {
                 $box = $box?->intersectedWith($clip);
@@ -520,32 +573,6 @@ final class SvgDrawingReader
         }
 
         return $images;
-    }
-
-    /**
-     * The ids of all images of the SVG, from a pass of its own: a group of the <defs> may use an image that is defined
-     * after it, and only the images among its uses are worth keeping.
-     *
-     * @return array<string, true>
-     */
-    private function imageIdsOf(string $svg): array
-    {
-        $reader = \XMLReader::XML($svg, null, LIBXML_NONET);
-        $imageIds = [];
-
-        if (!$reader instanceof \XMLReader) {
-            return [];
-        }
-
-        while ($reader->read()) {
-            if ($reader->nodeType === \XMLReader::ELEMENT && $reader->localName === 'image') {
-                $imageIds[(string) $reader->getAttribute('id')] = true;
-            }
-        }
-
-        $reader->close();
-
-        return $imageIds;
     }
 
     /**
@@ -589,26 +616,6 @@ final class SvgDrawingReader
     private function placedIdOf(\XMLReader $reader): string
     {
         return ltrim((string) ($reader->getAttribute('xlink:href') ?? $reader->getAttribute('href')), '#');
-    }
-
-    /**
-     * @param array{int, int} $sizeInPixels width and height of the image itself
-     */
-    private function placedImageOf(DrawingBox $visibleBox, array $sizeInPixels, int $pageIndex, float $pageWidth, float $pageHeight): PlacedImage
-    {
-        [$widthPixels, $heightPixels] = $sizeInPixels;
-
-        return new PlacedImage(
-            $pageIndex,
-            $widthPixels,
-            $heightPixels,
-            $visibleBox->top * self::PIXELS_PER_POINT,
-            $visibleBox->left * self::PIXELS_PER_POINT,
-            $visibleBox->bottom * self::PIXELS_PER_POINT,
-            $visibleBox->right * self::PIXELS_PER_POINT,
-            $pageWidth * self::PIXELS_PER_POINT,
-            $pageHeight * self::PIXELS_PER_POINT,
-        );
     }
 
     /**
@@ -824,29 +831,10 @@ final class SvgDrawingReader
 
         // A white or tinted stroke around a visible fill (the gap between two cells) draws nothing of its own.
         $strokeWidth = $paint['showsStroke'] ? $paint['strokeWidth'] : null;
-        $boxes = [];
-        $thickness = ($strokeWidth ?? 0.0) * $this->scaleOf($matrix);
-
-        foreach (PathSegments::of((string) $reader->getAttribute('d')) as $subpath) {
-            if (count($boxes) > $this->maxDrawnPathsPerPage) {
-                break;
-            }
-
-            if ($strokeWidth === null) {
-                $boxes[] = $this->transformed($this->boxAround($subpath['points']), $matrix);
-                continue;
-            }
-
-            foreach ($this->segmentsOf($subpath) as [$from, $to]) {
-                $segment = $this->transformed($this->boxAround([$from, $to]), $matrix);
-                $isAcross = $segment->width() < self::MAX_SLANT_OF_A_RULE_POINTS || $segment->height() < self::MAX_SLANT_OF_A_RULE_POINTS;
-
-                if ($isAcross && $thickness <= self::MAX_RULE_THICKNESS_POINTS) {
-                    $boxes[] = $segment->widenedBy(max($thickness, 0.1) / 2);
-                }
-            }
-        }
-
+        $pathData = (string) $reader->getAttribute('d');
+        $boxes = $strokeWidth === null
+            ? $this->boxesOfSubpaths($pathData, $matrix)
+            : $this->boxesOfStraightSegments($pathData, $matrix, $strokeWidth * $this->scaleOf($matrix));
         $lines = [];
 
         foreach ($boxes as $box) {
@@ -859,6 +847,60 @@ final class SvgDrawingReader
         }
 
         return $lines;
+    }
+
+    /**
+     * @param array{float, float, float, float, float, float} $matrix
+     *
+     * @return list<DrawingBox> at most one more than the limit of painted paths
+     */
+    private function boxesOfSubpaths(string $pathData, array $matrix): array
+    {
+        $boxes = [];
+
+        foreach (PathSegments::of($pathData) as $subpath) {
+            if (count($boxes) > $this->maxDrawnPathsPerPage) {
+                break;
+            }
+
+            $boxes[] = $this->transformed($this->boxAround($subpath['points']), $matrix);
+        }
+
+        return $boxes;
+    }
+
+    /**
+     * The horizontal and vertical segments of a stroked path, as thick as the stroke; none when that is too thick for a rule.
+     *
+     * @param array{float, float, float, float, float, float} $matrix
+     *
+     * @return list<DrawingBox> no subpath is read any more when they are more than the limit of painted paths
+     */
+    private function boxesOfStraightSegments(string $pathData, array $matrix, float $thickness): array
+    {
+        $isThinEnough = $thickness <= self::MAX_RULE_THICKNESS_POINTS;
+
+        if (!$isThinEnough) {
+            return [];
+        }
+
+        $boxes = [];
+
+        foreach (PathSegments::of($pathData) as $subpath) {
+            if (count($boxes) > $this->maxDrawnPathsPerPage) {
+                break;
+            }
+
+            foreach ($this->segmentsOf($subpath) as [$from, $to]) {
+                $segment = $this->transformed($this->boxAround([$from, $to]), $matrix);
+
+                if ($segment->width() < self::MAX_SLANT_OF_A_RULE_POINTS || $segment->height() < self::MAX_SLANT_OF_A_RULE_POINTS) {
+                    $boxes[] = $segment->widenedBy(max($thickness, 0.1) / 2);
+                }
+            }
+        }
+
+        return $boxes;
     }
 
     /**
