@@ -41,10 +41,10 @@ final class WrappedTextTest extends TestCase
     }
 
     /**
-     * The first line is indented: shorter than the others, but it ends where they end.
+     * The next word would find room beside the first line, but in both cells.
      */
     #[DataProvider('provideParagraphsWithAnIndentedFirstLine')]
-    public function testAnIndentIsNoRoomForTheNextWord(int $page, int $drawnRow): void
+    public function testAnIndentInBothCellsMakesNoRows(int $page, int $drawnRow): void
     {
         self::assertTrue($this->isWrapped('bt-drs-19-25160', $page, 0, $drawnRow));
     }
@@ -60,6 +60,19 @@ final class WrappedTextTest extends TestCase
     public function testCentredLinesHaveRoomOnBothSides(): void
     {
         self::assertFalse($this->isWrapped('arxiv-resnet', 8, 0, 2));
+    }
+
+    /**
+     * The last two rows of the group: "-" and "0.5%" beside a label with two amounts. The column of the last amounts holds
+     * lines of other widths too, so its lines neither end together nor are they centred.
+     */
+    public function testTheRoomOnTheLeftCountsInEveryColumn(): void
+    {
+        $linesByRow = DrawnPageFixture::linesByDrawnRow('bs-budget-2027', 13, 0);
+        $lastRows = array_map(static fn(array $lines): array => array_slice($lines, -2), $linesByRow[8]);
+
+        self::assertSame(['-', '0.5%'], array_column(array_last($lastRows), 'text'));
+        self::assertFalse(WrappedText::isWrapped($lastRows, WrappedText::measureColumns($linesByRow)));
     }
 
     /**

@@ -13,8 +13,8 @@ use PdfReader\Layout\LayoutLine;
  * - Breaks that no wrapping makes: wrapped text goes to the next line only where the next word finds no room beside the
  *   line. A break with room in some of the cells and not in the others stands between two rows, one without room in any
  *   cell inside wrapped text; the former have to be more. With room in every cell a break tells nothing: two versions of a
- *   paragraph under the same titles stand side by side in a synopsis, and each title ends early in both cells. The room is
- *   that up to the other lines of the column (TextColumn); no cell is measured.
+ *   paragraph under the same titles stand side by side in a synopsis, and each title ends early, or each first line is
+ *   indented, in both cells. The room is what the lines of the column leave free beside it (TextColumn); no cell is measured.
  * - A column with a single word in each of three lines or more (numbers, names), where the line lengths tell nothing. Two
  *   such lines are not enough: an amount with the former one in brackets below it looks so.
  *
