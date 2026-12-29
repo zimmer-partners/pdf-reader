@@ -73,6 +73,19 @@ final class GridCellFragments
     }
 
     /**
+     * Cuts a fragment at the sides of the cells it runs through, as a fragment of a grid of amounts is cut. The words of
+     * the fragments write the text; a fragment without a gap between two words near a side stays whole there.
+     *
+     * @param non-empty-list<float> $positions from left to right
+     *
+     * @return non-empty-list<TextFragment>
+     */
+    public static function cutAtPositions(TextFragment $fragment, array $positions): array
+    {
+        return self::cutAtBordersOfAmounts($fragment, array_map(static fn(float $position): array => ['position' => $position, 'stretches' => [[-INF, INF]]], $positions));
+    }
+
+    /**
      * @return list<array{position: float, stretches: list<array{float, float}>}> from left to right
      */
     private static function bordersOf(AmountGrid $grid): array

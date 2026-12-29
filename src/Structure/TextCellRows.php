@@ -289,7 +289,7 @@ final class TextCellRows
      *
      * @param non-empty-list<array{top: float, height: float, columns: array<int, list<LayoutRun>>}> $cellLines
      */
-    private function findLinePitch(array $cellLines): float
+    public function findLinePitch(array $cellLines): float
     {
         $distances = [];
         /** @var array<int, float> $previousTops by column index */
@@ -558,9 +558,10 @@ final class TextCellRows
     }
 
     /**
-     * @param list<array{top: float, height: float, runs: list<LayoutRun>}> $cellLines
+     * @param list<array{top: float, height: float, runs: list<LayoutRun>}> $cellLines the lines of the cell from top to bottom
+     * @param float                                                         $pitch     the usual distance between two lines, see findLinePitch()
      */
-    private function buildCell(array $cellLines, float $pitch): TableCell
+    public function buildCell(array $cellLines, float $pitch): TableCell
     {
         $text = '';
         $allBold = $cellLines !== [];

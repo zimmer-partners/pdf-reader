@@ -49,6 +49,15 @@ final class EmphasisPartTest extends TestCase
         self::assertNull(EmphasisPart::joined([new EmphasisPart('a', true)], [new EmphasisPart('b')], 'a / b'));
     }
 
+    public function testThePartsOfAPieceOfTheText(): void
+    {
+        $parts = [new EmphasisPart('Das ', true), new EmphasisPart('neue'), new EmphasisPart(' Haus', false, true)];
+
+        self::assertEquals([new EmphasisPart('as ', true), new EmphasisPart('ne')], EmphasisPart::cutOut($parts, 1, 5));
+        self::assertEquals([new EmphasisPart('Haus', false, true)], EmphasisPart::cutOut($parts, 9, 4));
+        self::assertSame([], EmphasisPart::cutOut([], 0, 4));
+    }
+
     public function testWithTextKeepsThePartsOnlyWhileTheyWriteTheText(): void
     {
         $run = new LayoutRun('IntranetBL', 0.0, 10.0, parts: [new EmphasisPart('Intranet', true), new EmphasisPart('BL')]);

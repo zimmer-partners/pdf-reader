@@ -91,4 +91,31 @@ final readonly class EmphasisPart
 
         return null;
     }
+
+    /**
+     * The parts of a piece of the text that the parts write.
+     *
+     * @param list<self> $parts
+     * @param int        $start  in characters, from 0
+     *
+     * @return list<self>
+     */
+    public static function cutOut(array $parts, int $start, int $length): array
+    {
+        $cut = [];
+        $position = 0;
+
+        foreach ($parts as $part) {
+            $from = max(0, $start - $position);
+            $until = $start + $length - $position;
+            $text = $until > $from ? mb_substr($part->text, $from, $until - $from) : '';
+            $position += mb_strlen($part->text);
+
+            if ($text !== '') {
+                $cut[] = new self($text, $part->bold, $part->italic);
+            }
+        }
+
+        return $cut;
+    }
 }
