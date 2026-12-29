@@ -1654,6 +1654,144 @@ final class SvgDrawingReaderTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{0: string, 1: string}> more definitions and what the page draws with them
+     */
+    public static function provideAdditionsThatDrawNothing(): iterable
+    {
+        $unusedClipPath = '<clipPath id="clip-9"><rect x="0" y="0" width="20" height="20"/></clipPath>';
+        $slanted = '<use xlink:href="#source-9" transform="matrix(0.7, 0.7, -0.7, 0.7, 300, 400)"/>';
+
+        yield 'an image without an id and a use without a reference' => ['<image width="200" height="200"/>', '<use transform="matrix(1, 0, 0, 1, 100, 400)"/>'];
+        yield 'a clipped group without an id and a use without a reference' => ['<g clip-path="url(#clip-0)"/>', '<use transform="matrix(1, 0, 0, 1, 0, 300)"/>'];
+        yield 'a clipped path of the definitions' => ['<path id="source-9" clip-path="url(#clip-0)" d="M 0 0 L 100 0 L 100 100 Z"/>', '<use xlink:href="#source-9" transform="matrix(1, 0, 0, 1, 0, 300)"/>'];
+        yield 'an empty clipped group of the page' => [$unusedClipPath, '<g clip-path="url(#clip-9)"/>'];
+        yield 'an empty group of the definitions before another one with an image' => ['<g id="source-9"/><g><use xlink:href="#source-5"/></g>', '<use xlink:href="#source-9"/>'];
+        yield 'an image in a placed group outside the page' => ['<g id="source-9"><use xlink:href="#source-5"/></g>', '<use xlink:href="#source-9" transform="matrix(1, 0, 0, 1, 700, 300)"/>'];
+        yield 'an image without a width' => ['<image id="source-9" height="200"/>', $slanted];
+        yield 'an image without a height' => ['<image id="source-9" width="200"/>', $slanted];
+    }
+
+    #[DataProvider('provideAdditionsThatDrawNothing')]
+    public function testWhatDrawsNothingLeavesTheDrawingOfARecordedPageAsItIs(string $definitions, string $body): void
+    {
+        $reader = new SvgDrawingReader();
+        $recorded = $reader->readDrawing($this->fixture('gr-25.1220.01-page-4.svg'), 3);
+
+        self::assertCount(1, $recorded->regions);
+        self::assertCount(1, $recorded->placedImages);
+        self::assertEquals($recorded, $reader->readDrawing($this->recordedPageWith($definitions, $body), 3));
+    }
+
+    public function testAnEmptyClipPathDoesNotHideTheDefinitionBehindIt(): void
+    {
+        $svg = $this->recordedPageWith('<clipPath id="clip-9"/>' . $this->imageDefinition('source-9', 100, 50), $this->imageUse('source-9', 100.0, 400.0, 1.0));
+
+        self::assertSame([[100, 50], [1104, 186]], $this->pixelSizes((new SvgDrawingReader())->readDrawing($svg, 3)->placedImages));
+    }
+
+    public function testAGraphicEndsAtTheEdgeOfThePage(): void
+    {
+        $regions = (new SvgDrawingReader())->read($this->recordedPageWith('', $this->fourBoxes(-10, 400)), 3);
+
+        self::assertCount(2, $regions);
+        self::assertSame(0.0, $regions[1]->left);
+        self::assertSame(600.0, $regions[1]->top);
+    }
+
+    public function testDefinitionsBehindTooManyPlacedImagesDoNotBringThemBack(): void
+    {
+        $group = '<g id="source-9">' . str_repeat('<use xlink:href="#source-5"/>', 2) . '</g>';
+        $laterDefinitions = '<defs><g id="source-10"><use xlink:href="#source-5"/></g></defs>';
+        $reader = new SvgDrawingReader(maxDrawnPathsPerPage: 4);
+
+        $drawing = $reader->readDrawing($this->recordedPageWith($group, str_repeat('<use xlink:href="#source-9"/>', 3) . $laterDefinitions), 3);
+
+        self::assertEquals($reader->readDrawing($this->fixture('gr-25.1220.01-page-4.svg'), 3), $drawing);
+    }
+
+    public function testTooManyRuledLinesCostOnlyTheRules(): void
+    {
+        $svg = $this->fixture('ratschlag-25.0711.01-page-11.svg');
+        $rules = (new SvgDrawingReader())->readRuledLines($svg);
+        $lineCount = count($rules->lines);
+        $readerOfOneLineLess = new SvgDrawingReader(maxDrawnPathsPerPage: $lineCount - 1);
+
+        self::assertEquals($rules, (new SvgDrawingReader(maxDrawnPathsPerPage: $lineCount))->readRuledLines($svg), 'as many as the limit');
+        self::assertCount(1, $readerOfOneLineLess->read($svg, 0), 'the graphics do not ask for the lines');
+
+        $this->expectException(TextExtractionFailedException::class);
+        $this->expectExceptionMessage('more than ' . ($lineCount - 1) . ' ruled lines');
+
+        $readerOfOneLineLess->readRuledLines($svg);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}> the SVG and what the reader says of it
+     */
+    public static function provideUnreadableSvgs(): iterable
+    {
+        $recorded = (string) file_get_contents(__DIR__ . '/../../fixtures/svg/gr-25.1220.01-page-4.svg');
+        $withViewBox = static fn(string $viewBox): string => str_replace('viewBox="0 0 595.2 841.92"', $viewBox, $recorded);
+
+        yield 'nothing' => ['', 'The SVG of the page is empty'];
+        yield 'white space' => [" \n", 'The SVG of the page is empty'];
+        yield 'a DOCTYPE without entities' => [str_replace('<svg ', '<!DOCTYPE svg><svg ', $recorded), 'The SVG of the page has a DOCTYPE or entities of its own'];
+        yield 'an entity nobody defined' => [str_replace('</svg>', '&box;</svg>', $recorded), 'The SVG of the page is damaged'];
+        yield 'a cut end' => [substr($recorded, 0, -20), 'The SVG of the page is damaged'];
+        yield 'no size' => [$withViewBox(''), 'The SVG of the page has no size'];
+        yield 'no width' => [$withViewBox('viewBox="0 0 0 841.92"'), 'The SVG of the page has no size'];
+        yield 'no height' => [$withViewBox('viewBox="0 0 595.2 0"'), 'The SVG of the page has no size'];
+    }
+
+    #[DataProvider('provideUnreadableSvgs')]
+    public function testSaysWhyItRefusesAnSvg(string $svg, string $message): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+        $this->expectExceptionMessage($message);
+
+        (new SvgDrawingReader())->readDrawing($svg, 3);
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function provideErrorModesOfLibxml(): iterable
+    {
+        yield 'errors as warnings' => [false];
+        yield 'errors collected' => [true];
+    }
+
+    #[DataProvider('provideErrorModesOfLibxml')]
+    public function testADamagedSvgLeavesNoTraceInLibxml(bool $collectsErrors): void
+    {
+        $modeOfTheTestRun = libxml_use_internal_errors($collectsErrors);
+
+        try {
+            try {
+                (new SvgDrawingReader())->read(substr($this->fixture('gr-25.1220.01-page-4.svg'), 0, -20), 3);
+                self::fail('The damaged SVG was read.');
+            } catch (TextExtractionFailedException) {
+                // Expected: the state it leaves behind is what counts here.
+            }
+
+            self::assertSame([], libxml_get_errors());
+            self::assertSame($collectsErrors, libxml_use_internal_errors());
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($modeOfTheTestRun);
+        }
+    }
+
+    /**
+     * Page 4 of 25.1220.01 (a table as a picture, cut to clip-0 and placed as source-5) with more definitions and with
+     * something drawn before everything else.
+     */
+    private function recordedPageWith(string $definitions, string $body): string
+    {
+        return str_replace('</defs>', $definitions . '</defs>' . $body, $this->fixture('gr-25.1220.01-page-4.svg'));
+    }
+
+    /**
      * @param list<PlacedImage> $images
      *
      * @return list<array{int, int}> width and height of every image in pixels
