@@ -71,8 +71,9 @@ final class GridMeasure
      *                                    bottom in points of the sheet), rows, columns, enclosedCells, tableOfToday;
      *                                    where the profile reads drawn grids, refusal (a case of DrawnGridRefusal or
      *                                    "TextOfAnotherTable", null for a grid that is a table) and table (rows, columns, spannedCells) for a
-     *                                    grid the stage made a table; and isNotComparable (true) for a grid whose drawing
-     *                                    has another size than the page
+     *                                    grid the stage made a table; isOfCellsDrawnApart (true) for a grid whose cells
+     *                                    do not touch; and isNotComparable (true) for a grid whose drawing has another
+     *                                    size than the page
      */
     public function ofLayout(object $layout, object $draft, iterable $stages): array
     {
@@ -84,6 +85,8 @@ final class GridMeasure
             $description = $this->describeGrid($grid, $findings['tablesOfToday'][$index] ?? null);
             $description += array_key_exists($index, $findings['refusals']) ? ['refusal' => $findings['refusals'][$index]] : [];
             $description += isset($findings['tables'][$index]) ? ['table' => $findings['tables'][$index]] : [];
+            // Git states before the cells drawn apart have no such property.
+            $description += ($grid->isOfCellsDrawnApart ?? false) ? ['isOfCellsDrawnApart' => true] : [];
             $grids[] = isset($comparableGrids[$index]) ? $description : [...$description, 'isNotComparable' => true];
         }
 

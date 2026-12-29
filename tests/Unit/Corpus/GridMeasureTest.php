@@ -130,6 +130,14 @@ final class GridMeasureTest extends TestCase
         self::assertTrue($measured[1]['isNotComparable'] ?? false);
     }
 
+    public function testMarksAGridOfCellsDrawnApart(): void
+    {
+        $measured = $this->measure(DrawnPageFixture::layout('de-kindergeld-form', 1), []);
+
+        self::assertSame([true, false, false], array_map(static fn(array $grid): bool => $grid['isOfCellsDrawnApart'] ?? false, $measured));
+        self::assertArrayNotHasKey('isOfCellsDrawnApart', $measured[1]);
+    }
+
     public function testATableOfTheStageForDrawnGridsIsNoTableOfTodayAndSettlesTheGrid(): void
     {
         require_once __DIR__ . '/DrawnGridTableDetectorStandIn.php';
