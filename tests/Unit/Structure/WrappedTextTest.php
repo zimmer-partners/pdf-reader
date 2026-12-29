@@ -76,6 +76,15 @@ final class WrappedTextTest extends TestCase
     }
 
     /**
+     * "Inform professionals to repair" is wrapped before "repair", and stands on one line in the next row, the longest of
+     * its column: the room beside "Inform professionals to" holds the word, but not the space before it.
+     */
+    public function testTheNextWordNeedsRoomForItsSpaceToo(): void
+    {
+        self::assertTrue($this->isWrapped('manual-midea', 15, 0, 2));
+    }
+
+    /**
      * Two short titles above a paragraph, the same in both cells. Where the paragraph is a line shorter, the breaks below the
      * titles are more than those inside it; the titles alone show nothing.
      */

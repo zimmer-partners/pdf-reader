@@ -337,6 +337,7 @@ Pages for the stage of the drawn grids (step 21A; poppler 26.10, the recorded ou
 | `bt-drs-19-25160` p46, p131 | (above) two full grids of two columns whose cells wrap to as many lines side by side, the first one indented |
 | `de-kindergeld-form` p1 | application form for child benefit (https://www.mettmann.de/web/formulare/kindergeld_antrag.pdf; `tests/Corpus/general/manifest.tsv`): titles wrapped to two lines each in the only row below the first |
 | `gr-24.1391.01` p12 | 24.1391.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100412/000000412317.pdf): a synopsis with one drawn row whose two cells hold as many lines side by side |
+| `manual-midea` p15 | manual of a Midea water heater (https://cdn.shopify.com/s/files/1/1097/6538/files/52992_-_Midea_DSF55EA1_W_User_Manual.pdf; `tests/Corpus/general/manifest.tsv`): a ruled table whose cells wrap, in one row to as many lines side by side |
 | `gr-23.5237.03-synopse` p14, p38 | (`tests/Corpus/manifest.tsv`) p14: the same titles and paragraph in both cells of a drawn row; p38: three columns, several paragraphs in the cells of a drawn row |
 | `gr-26.0645.01` p6 | 26.0645.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100412/000000412600.pdf): amounts with the former amount in brackets on a second line of the cell |
 | `ch-sbb-timetable` p11 | timetable 500 Olten - Basel (https://www.oev-info.ch/sites/default/files/fap/2024/pdf/500.pdf; `tests/Corpus/general/manifest.tsv`): two hours under each other in the grey rows, cells over two of them |

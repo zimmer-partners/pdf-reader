@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="15" position="absolute" top="0" left="0" height="892" width="616">
+	<fontspec id="6" size="12" family="FFRTVT+Gotham-Book" color="#241f1f"/>
+	<fontspec id="7" size="30" family="FFRTVT+Gotham-Book" color="#241f1f"/>
+	<fontspec id="14" size="5" family="SJDTVT+AdobeSongStd-Light" color="#241f1f"/>
+	<fontspec id="15" size="12" family="SJDTVT+AdobeSongStd-Light" color="#241f1f"/>
+	<fontspec id="16" size="12" family="CIHGFZ+Gotham-Medium" color="#ffffff"/>
+	<fontspec id="20" size="5" family="FFRTVT+Gotham-Book" color="#241f1f"/>
+<text top="837" left="302" width="12" height="15" font="6">14</text>
+<text top="36" left="41" width="308" height="37" font="7">TROUBLESHOOTING</text>
+<text top="105" left="209" width="61" height="15" font="16">REASONS</text>
+<text top="105" left="400" width="90" height="15" font="16">SUGGESTIONS</text>
+<text top="105" left="57" width="71" height="15" font="16">SYMPTOMS</text>
+<text top="409" left="55" width="107" height="15" font="6">Low temperature </text>
+<text top="423" left="55" width="79" height="15" font="6">or low water </text>
+<text top="437" left="55" width="40" height="15" font="6">output</text>
+<text top="571" left="55" width="106" height="15" font="6">The security icon </text>
+<text top="586" left="55" width="41" height="15" font="6">flashes</text>
+<text top="128" left="400" width="141" height="15" font="6">Check whether there is </text>
+<text top="142" left="400" width="79" height="15" font="6">power failure</text>
+<text top="201" left="400" width="176" height="15" font="6">Inform professionals to repair</text>
+<text top="233" left="400" width="151" height="15" font="6">Replace the outlet water </text>
+<text top="247" left="400" width="117" height="15" font="6">temperature sensor</text>
+<text top="406" left="400" width="162" height="15" font="6">Set the temperature higher</text>
+<text top="435" left="400" width="173" height="15" font="6">Press the start button to start </text>
+<text top="449" left="400" width="71" height="15" font="6">the machine</text>
+<text top="280" left="400" width="141" height="15" font="6">Replace the water inlet </text>
+<text top="294" left="400" width="117" height="15" font="6">temperature sensor</text>
+<text top="471" left="400" width="154" height="15" font="6">Waiting for normal water </text>
+<text top="485" left="400" width="40" height="15" font="6">supply</text>
+<text top="130" left="209" width="79" height="15" font="6">Power failure</text>
+<text top="201" left="209" width="118" height="15" font="6">Power board failure</text>
+<text top="227" left="209" width="157" height="15" font="6">Water outlet temperature </text>
+<text top="241" left="209" width="168" height="15" font="6">sensor short circuit or open </text>
+<text top="256" left="209" width="67" height="15" font="6">circuit fault</text>
+<text top="334" left="209" width="111" height="15" font="6">If the outlet water </text>
+<text top="348" left="209" width="149" height="15" font="6">temperature exceeds 85 </text>
+<text top="350" left="359" width="12" height="14" font="15">℃</text>
+<text top="348" left="371" width="18" height="15" font="6">, it </text>
+<text top="363" left="209" width="151" height="15" font="6">is defined as dry burning </text>
+<text top="377" left="209" width="29" height="15" font="6">error</text>
+<text top="571" left="209" width="169" height="15" font="6">Poor contact of ground wire</text>
+<text top="635" left="393" width="4" height="15" font="6"> </text>
+<text top="672" left="209" width="144" height="15" font="6">Main control board fault</text>
+<text top="701" left="209" width="165" height="15" font="6">Inlet water flow is less than </text>
+<text top="715" left="209" width="135" height="15" font="6">starting flow (1.5l/min)</text>
+<text top="140" left="55" width="109" height="15" font="6">Plug in the power </text>
+<text top="154" left="55" width="115" height="15" font="6">supply but there is </text>
+<text top="168" left="55" width="106" height="15" font="6">no display on the </text>
+<text top="183" left="55" width="39" height="15" font="6">screen</text>
+<text top="239" left="55" width="60" height="15" font="6">Display E1</text>
+<text top="293" left="55" width="63" height="15" font="6">Display E2</text>
+<text top="353" left="55" width="63" height="15" font="6">Display E3</text>
+<text top="508" left="55" width="114" height="15" font="6">No hot water from </text>
+<text top="523" left="55" width="96" height="15" font="6">hot water outlet</text>
+<text top="743" left="55" width="115" height="15" font="6">Water heater does </text>
+<text top="758" left="55" width="99" height="15" font="6">not start heating</text>
+<text top="399" left="209" width="172" height="15" font="6">The current set temperature </text>
+<text top="413" left="209" width="34" height="15" font="6">is low</text>
+<text top="435" left="209" width="98" height="15" font="6">Not powered on</text>
+<text top="632" left="51" width="98" height="15" font="6">The outlet water </text>
+<text top="646" left="51" width="142" height="15" font="6">temperature is unstable, </text>
+<text top="660" left="51" width="119" height="15" font="6">sometimes cold and </text>
+<text top="675" left="51" width="85" height="15" font="6">sometimes hot</text>
+<text top="688" left="209" width="4" height="15" font="6"> </text>
+<text top="701" left="400" width="119" height="15" font="6">Increase inflow flow</text>
+<text top="736" left="400" width="156" height="15" font="6">Backwash from the water </text>
+<text top="751" left="400" width="156" height="15" font="6">outlet for several minutes </text>
+<text top="765" left="400" width="132" height="15" font="6">before use;Inform the </text>
+<text top="779" left="400" width="156" height="15" font="6">professional maintenance </text>
+<text top="794" left="400" width="136" height="15" font="6">personnel to clean the </text>
+<text top="808" left="400" width="168" height="15" font="6">impurities in the flow sensor</text>
+<text top="662" left="400" width="162" height="15" font="6">Notify professional mainte-</text>
+<text top="677" left="400" width="153" height="15" font="6">nance personnel to repair</text>
+<text top="571" left="400" width="156" height="15" font="6">Stop using it immediately </text>
+<text top="585" left="400" width="167" height="15" font="6">and inform the professional </text>
+<text top="600" left="400" width="139" height="15" font="6">maintenance personnel</text>
+<text top="472" left="209" width="80" height="15" font="6">Water cut off</text>
+<text top="593" left="209" width="164" height="15" font="6">Electric water heater is not </text>
+<text top="607" left="209" width="105" height="15" font="6">reliably grounded</text>
+<text top="506" left="400" width="122" height="15" font="6">Use when the water </text>
+<text top="521" left="400" width="82" height="15" font="6">pressure rises</text>
+<text top="545" left="400" width="157" height="15" font="6">Open the water inlet valve</text>
+<text top="512" left="209" width="141" height="15" font="6">Water pressure too low</text>
+<text top="334" left="400" width="141" height="15" font="6">Inform professionals to </text>
+<text top="348" left="400" width="35" height="15" font="6">repair</text>
+<text top="280" left="209" width="148" height="15" font="6">Water inlet temperature </text>
+<text top="294" left="209" width="168" height="15" font="6">sensor short circuit or open </text>
+<text top="309" left="209" width="67" height="15" font="6">circuit fault</text>
+<text top="286" left="200" width="5" height="5" font="14">●</text>
+<text top="286" left="204" width="3" height="6" font="20">  </text>
+<text top="232" left="200" width="5" height="5" font="14">●</text>
+<text top="231" left="204" width="3" height="6" font="20">  </text>
+<text top="206" left="200" width="5" height="5" font="14">●</text>
+<text top="206" left="204" width="3" height="6" font="20">  </text>
+<text top="135" left="200" width="5" height="5" font="14">●</text>
+<text top="135" left="204" width="3" height="6" font="20">  </text>
+<text top="163" left="209" width="166" height="15" font="6">Action of high temperature </text>
+<text top="177" left="209" width="63" height="15" font="6">protection</text>
+<text top="163" left="400" width="141" height="15" font="6">Inform professionals to </text>
+<text top="178" left="400" width="35" height="15" font="6">repair</text>
+<text top="167" left="200" width="5" height="5" font="14">●</text>
+<text top="167" left="204" width="3" height="6" font="20">  </text>
+<text top="340" left="200" width="5" height="5" font="14">●</text>
+<text top="339" left="204" width="3" height="6" font="20">  </text>
+<text top="405" left="200" width="5" height="5" font="14">●</text>
+<text top="404" left="204" width="3" height="6" font="20">  </text>
+<text top="441" left="200" width="5" height="5" font="14">●</text>
+<text top="441" left="204" width="3" height="6" font="20">  </text>
+<text top="478" left="200" width="5" height="5" font="14">●</text>
+<text top="478" left="204" width="3" height="6" font="20">  </text>
+<text top="519" left="200" width="5" height="5" font="14">●</text>
+<text top="518" left="204" width="3" height="6" font="20">  </text>
+<text top="545" left="209" width="133" height="15" font="6">Inlet valve not opened</text>
+<text top="552" left="200" width="5" height="5" font="14">●</text>
+<text top="551" left="204" width="3" height="6" font="20">  </text>
+<text top="576" left="200" width="5" height="5" font="14">●</text>
+<text top="576" left="204" width="3" height="6" font="20">  </text>
+<text top="599" left="200" width="5" height="5" font="14">●</text>
+<text top="598" left="204" width="3" height="6" font="20">  </text>
+<text top="677" left="200" width="5" height="5" font="14">●</text>
+<text top="677" left="204" width="3" height="6" font="20">  </text>
+<text top="652" left="209" width="4" height="15" font="6"> </text>
+<text top="632" left="209" width="181" height="15" font="6">The water pressure is unstable, </text>
+<text top="646" left="209" width="167" height="15" font="6">and the water flow is varying</text>
+<text top="632" left="400" width="160" height="15" font="6">Use after the water flow is </text>
+<text top="646" left="400" width="36" height="15" font="6">stable</text>
+<text top="637" left="200" width="5" height="5" font="14">●</text>
+<text top="637" left="204" width="3" height="6" font="20">  </text>
+<text top="707" left="200" width="5" height="5" font="14">●</text>
+<text top="707" left="204" width="3" height="6" font="20">  </text>
+<text top="743" left="200" width="5" height="5" font="14">●</text>
+<text top="743" left="204" width="3" height="6" font="20">  </text>
+<text top="737" left="209" width="120" height="15" font="6">Blocked flow sensor</text>
+</page>
+</pdf2xml>
