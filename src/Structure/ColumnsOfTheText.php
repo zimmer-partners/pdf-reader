@@ -12,9 +12,10 @@ use PdfReader\Layout\LayoutLine;
  * Adds to a drawn grid the columns that its text shows and its lines leave out (TextColumnsOfADrawnColumn), and parts the
  * cells over several columns whose text stands in these columns: many tables draw a line down only where it helps the eye.
  *
- * A cell over several columns, drawn so or with new columns in it, is cut at all of them when its text has a gap at one and
- * reaches over none ("5'Basel SBB", "10 32", "10 45" of a timetable; an amount and its percentage). Else it stays one cell: a
- * label over a group of columns.
+ * A cell over several columns, drawn so or with new columns in it, is cut at all of them when its text reaches over none and
+ * - the cell stands in the body of a column that the text parts, also when it fills one of the new columns only or none; or
+ * - its text has a gap at one of them ("5'Basel SBB", "10 32", "10 45" of a timetable).
+ * Else it stays one cell: a label over a group of columns.
  *
  * Runs after RowsOfTheText: a column shows in several cells, and where the drawing has one row for the whole body, only the
  * rows of the text give it several. The rows need no columns, because lines stand side by side whatever pieces they have; and
@@ -30,15 +31,36 @@ final class ColumnsOfTheText
      */
     public static function addTo(DrawnGrid $grid, array $lines): DrawnGrid
     {
-        $edges = array_map(TextColumnsOfADrawnColumn::edges(...), self::collectLinesOfDrawnColumns($grid, $lines));
-        $grid = $grid->withEdgesInColumns(array_filter($edges));
-        $partedCells = array_filter(
-            self::collectLinesByCell($grid, $lines),
-            static fn(array $linesOfACell, int $position): bool => self::isParted($linesOfACell, self::findEdgesInside($grid, $grid->cells[$position])),
-            ARRAY_FILTER_USE_BOTH,
+        $linesOfColumns = self::collectLinesOfDrawnColumns($grid, $lines);
+        $edges = array_filter(array_map(TextColumnsOfADrawnColumn::edges(...), $linesOfColumns));
+        $isInABody = array_fill_keys(self::findBodyCells($grid, array_intersect_key($linesOfColumns, $edges), $edges), true);
+        $grid = $grid->withEdgesInColumns($edges);
+        $linesByCell = self::collectLinesByCell($grid, $lines);
+        $cutCells = array_filter(
+            array_keys($grid->cells),
+            static fn(int $position): bool => self::isCut($linesByCell[$position] ?? [], self::findEdgesInside($grid, $grid->cells[$position]), isset($isInABody[$position])),
         );
 
-        return $grid->withCellsCutAtTheColumns(array_keys($partedCells));
+        return $grid->withCellsCutAtTheColumns(array_values($cutCells));
+    }
+
+    /**
+     * @param array<int, non-empty-array<int, non-empty-list<LayoutLine>>> $linesOfColumns of the parted columns
+     * @param array<int, non-empty-list<float>>                            $edges          inside these columns
+     *
+     * @return list<int> the positions of the cells that stand in one of these columns alone, from the first parted one on
+     */
+    private static function findBodyCells(DrawnGrid $grid, array $linesOfColumns, array $edges): array
+    {
+        $positions = [];
+
+        foreach ($linesOfColumns as $column => $linesOfCells) {
+            $firstRow = TextColumnsOfADrawnColumn::findFirstCellOfTheBody($linesOfCells, $edges[$column]);
+            $isInTheBody = static fn(DrawnGridCell $cell): bool => $cell->columnCount === 1 && $cell->firstColumn === $column && $cell->firstRow >= $firstRow;
+            array_push($positions, ...array_keys(array_filter($grid->cells, $isInTheBody)));
+        }
+
+        return $positions;
     }
 
     /**
@@ -93,15 +115,15 @@ final class ColumnsOfTheText
     }
 
     /**
-     * @param non-empty-list<LayoutLine> $lines
-     * @param list<float>                $edges
+     * @param list<LayoutLine> $lines       of the cell
+     * @param list<float>      $edgesInside the column edges that it reaches over
      */
-    private static function isParted(array $lines, array $edges): bool
+    private static function isCut(array $lines, array $edgesInside, bool $isInABody): bool
     {
         $piecesOfLines = array_map(PiecesOfALine::of(...), $lines);
         $hasAGapAt = static fn(float $edge): bool => array_any($piecesOfLines, static fn(PiecesOfALine $pieces): bool => $pieces->hasAGapAt($edge));
-        $isUnderText = static fn(float $edge): bool => array_any($piecesOfLines, static fn(PiecesOfALine $pieces): bool => $pieces->reachesOver($edge));
+        $isUnderText = static fn(float $edge): bool => array_any($piecesOfLines, static fn(PiecesOfALine $pieces): bool => $pieces->hasTextOver($edge));
 
-        return array_any($edges, $hasAGapAt) && !array_any($edges, $isUnderText);
+        return ($isInABody || array_any($edgesInside, $hasAGapAt)) && !array_any($edgesInside, $isUnderText);
     }
 }

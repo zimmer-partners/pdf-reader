@@ -49,6 +49,22 @@ final class TextColumnsOfADrawnColumnTest extends TestCase
     }
 
     /**
+     * The longest label ends a line height before its unit.
+     */
+    public function testALabelThatAlmostReachesItsUnitIsAColumn(): void
+    {
+        self::assertCount(1, $this->edgesOf('bs-budget-2027', 287, 0, 0));
+    }
+
+    /**
+     * The last row has a name and no code, so its cell stands on the right side only.
+     */
+    public function testACodeAndANameAreTwoColumnsWhereTheTotalHasNoCode(): void
+    {
+        self::assertCount(1, $this->edgesOf('bs-budget-2027', 338, 0, 0));
+    }
+
+    /**
      * @return iterable<string, array{string, int, int, int}>
      */
     public static function provideColumnsThatAreOneColumn(): iterable

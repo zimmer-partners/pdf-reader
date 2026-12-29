@@ -12,10 +12,11 @@ use PdfReader\Layout\LayoutLine;
  * The sign is a gap at the same place from cell to cell. It parts the column when
  * - every line of a cell stands on both sides of it, in two cells or more. One line of several is no column: the factor
  *   beside a bracket of three lines (arxiv-resnet p5), the first line of an item in a list; and
- * - from the first of these cells on, no line reaches over the place and none stands on its right side only: such lines
- *   are running text, or the wrapped text of a numbered list. A label without a number stands on the left side.
+ * - from the first of these cells on, no line reaches over the place, and none stands on its right side beside a line on
+ *   its left: such lines are running text, or the wrapped text of a numbered list. A cell may stand on one side as a whole:
+ *   a label without a number, a total without a code.
  *
- * What stands above the first of these cells is the header; a label there may stand over several columns.
+ * The first of these cells begins the body. What stands above it is the header; a label there may stand over several columns.
  *
  * @internal Helper of ColumnsOfTheText, not part of the public API.
  */
@@ -36,6 +37,19 @@ final class TextColumnsOfADrawnColumn
             self::findPlacesOfGaps(array_merge(...$piecesOfCells)),
             static fn(float $place): bool => self::isBetweenColumns($place, $piecesOfCells),
         ));
+    }
+
+    /**
+     * @param array<int, non-empty-list<LayoutLine>> $linesOfCells the lines of each cell with text, from top to bottom
+     * @param non-empty-list<float>                  $edges        those that edges() finds in these cells
+     *
+     * @return int the key of the first cell of the body: the first one that the text parts at one of the edges
+     */
+    public static function findFirstCellOfTheBody(array $linesOfCells, array $edges): int
+    {
+        $piecesOfCells = array_map(static fn(array $lines): array => array_map(PiecesOfALine::of(...), $lines), $linesOfCells);
+
+        return min(array_map(static fn(float $edge): int => array_key_first(self::findCellsWithAGapInEveryLine($edge, $piecesOfCells)) ?? 0, $edges));
     }
 
     /**
@@ -75,16 +89,26 @@ final class TextColumnsOfADrawnColumn
      */
     private static function isBetweenColumns(float $place, array $piecesOfCells): bool
     {
-        $isParted = static fn(array $lines): bool => array_all($lines, static fn(PiecesOfALine $pieces): bool => $pieces->hasAGapAt($place));
-        $partedCells = array_filter($piecesOfCells, $isParted);
+        $partedCells = self::findCellsWithAGapInEveryLine($place, $piecesOfCells);
 
         if (count($partedCells) < self::MIN_PARTED_CELLS) {
             return false;
         }
 
         return array_all(
-            array_merge(...array_slice($piecesOfCells, array_key_first($partedCells))),
-            static fn(PiecesOfALine $pieces): bool => $pieces->hasAGapAt($place) || $pieces->endsBefore($place),
+            array_slice($piecesOfCells, array_key_first($partedCells)),
+            static fn(array $lines): bool => array_all($lines, static fn(PiecesOfALine $pieces): bool => $pieces->hasAGapAt($place) || $pieces->isLeftOf($place))
+                || array_all($lines, static fn(PiecesOfALine $pieces): bool => $pieces->isRightOf($place)),
         );
+    }
+
+    /**
+     * @param array<int, non-empty-list<PiecesOfALine>> $piecesOfCells
+     *
+     * @return array<int, non-empty-list<PiecesOfALine>> by the same keys
+     */
+    private static function findCellsWithAGapInEveryLine(float $place, array $piecesOfCells): array
+    {
+        return array_filter($piecesOfCells, static fn(array $lines): bool => array_all($lines, static fn(PiecesOfALine $pieces): bool => $pieces->hasAGapAt($place)));
     }
 }

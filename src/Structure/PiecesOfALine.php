@@ -15,13 +15,13 @@ use PdfReader\Layout\LayoutLine;
 final readonly class PiecesOfALine
 {
     /**
-     * In heights of the line. On the pages of the corpora every value from 0.35 to 0.8 parts the same columns: below it a
+     * In heights of the line. On the pages of the corpora every value from 0.4 to 0.8 parts the same columns: below it a
      * value and its spread ("7.54 (7.72±0.16)", arxiv-resnet p7) stand apart, above it the first real columns stay joined.
      */
     private const float MIN_GAP_IN_LINE_HEIGHTS = 0.6;
 
     /**
-     * @param non-empty-list<array{left: float, right: float}> $pieces from left to right
+     * @param list<array{left: float, right: float}> $pieces from left to right
      */
     private function __construct(private array $pieces) {}
 
@@ -41,7 +41,7 @@ final readonly class PiecesOfALine
             }
         }
 
-        return new self($pieces === [] ? [['left' => $line->left, 'right' => $line->right]] : $pieces);
+        return new self($pieces);
     }
 
     /**
@@ -63,12 +63,17 @@ final readonly class PiecesOfALine
         return array_any($this->gaps(), static fn(array $gap): bool => $gap['left'] <= $place && $gap['right'] >= $place);
     }
 
-    public function endsBefore(float $place): bool
+    public function isLeftOf(float $place): bool
     {
-        return $this->pieces[count($this->pieces) - 1]['right'] <= $place;
+        return array_all($this->pieces, static fn(array $piece): bool => $piece['right'] <= $place);
     }
 
-    public function reachesOver(float $place): bool
+    public function isRightOf(float $place): bool
+    {
+        return array_all($this->pieces, static fn(array $piece): bool => $piece['left'] >= $place);
+    }
+
+    public function hasTextOver(float $place): bool
     {
         return array_any($this->pieces, static fn(array $piece): bool => $piece['left'] < $place && $piece['right'] > $place);
     }

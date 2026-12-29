@@ -348,6 +348,8 @@ Pages for the stage of the drawn grids (step 21A; poppler 26.10, the recorded ou
 | `arxiv-resnet` p5, p11; `ag-zofingen-er` p7 | (above) for the columns from the text: a table with brackets of three lines beside a factor (p5), tables with twenty narrow columns (p11), two vote results whose label and number no line parts (p7) |
 | `bt-drs-19-25160` p16 | (above) a numbered list of titles in each column of a full grid, one row per item: a gap at one place, and wrapped titles below it |
 | `bs-budget-2027` p13 | layout of the page whose drawing stands in the table above: a label and two amounts in one drawn column, with titles of groups between the rows |
+| `bs-budget-2027` p287 | (above) labels and their units in one drawn column; the longest label almost reaches its unit |
+| `bs-budget-2027` p338 | (above) investments: code and name, status and date in one drawn column each; rows without a date, without a status, a total without a code |
 | `gr-26.1326.01` p28, p29 | 26.1326.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100413/000000413733.pdf), pages 28 and 29: a table of tinted cells with white gaps, no line, over two pages |
 | `gr-24.5111.02` p2 | Anfrage 24.5111.02 (`svg/anfrage-24.5111.02-page-2.svg` above; here with the layout of the page alone): 16 cells with a frame each inside a common frame |
 | `gr-26.5190.01` p26 | (above) a chart with a legend of five coloured squares in rows and columns, their labels beside them |

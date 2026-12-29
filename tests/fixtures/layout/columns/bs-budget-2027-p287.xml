@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="287" position="absolute" top="0" left="0" height="1262" width="892">
+	<fontspec id="10" size="15" family="HLYIQL+LCIRCLE10" color="#000000"/>
+	<fontspec id="13" size="10" family="BQMDWK+NimbusSanL" color="#000000"/>
+	<fontspec id="21" size="10" family="BQMDWK+NimbusSanL" color="#ffffff"/>
+	<fontspec id="27" size="8" family="ZTHITU+NimbusSanL-Regu" color="#000000"/>
+	<fontspec id="28" size="8" family="BQMDWK+NimbusSanL" color="#000000"/>
+	<fontspec id="39" size="10" family="NRQDFX+NimbusSanL" color="#ffffff"/>
+	<fontspec id="44" size="10" family="SZJAJK+Utopia" color="#000000"/>
+	<fontspec id="84" size="8" family="SZJAJK+Utopia" color="#000000"/>
+	<fontspec id="86" size="11" family="SZJAJK+Utopia" color="#000000"/>
+	<fontspec id="89" size="10" family="XCYUMM+NimbusSanL-Regu" color="#000000"/>
+<text top="817" left="883" width="6" height="10" font="21"><b>3</b></text>
+<text top="817" left="883" width="6" height="10" font="21"><b>3</b></text>
+<text top="-13" left="-44" width="15" height="19" font="10">i</text>
+<text top="-58" left="0" width="15" height="19" font="10">i</text>
+<text top="-13" left="938" width="15" height="19" font="10">i</text>
+<text top="-58" left="893" width="15" height="19" font="10">i</text>
+<text top="1249" left="-44" width="15" height="19" font="10">i</text>
+<text top="1293" left="0" width="15" height="19" font="10">i</text>
+<text top="1249" left="938" width="15" height="19" font="10">i</text>
+<text top="1293" left="893" width="15" height="19" font="10">i</text>
+<text top="76" left="799" width="17" height="10" font="13"><b>285</b></text>
+<text top="175" left="91" width="58" height="10" font="21"><b>Kennzahlen</b></text>
+<text top="195" left="513" width="18" height="8" font="27">2023</text>
+<text top="195" left="584" width="18" height="8" font="27">2024</text>
+<text top="195" left="655" width="18" height="8" font="27">2025</text>
+<text top="195" left="727" width="18" height="8" font="27">2026</text>
+<text top="195" left="798" width="18" height="8" font="28"><b>2027</b></text>
+<text top="213" left="399" width="25" height="8" font="27">Einheit</text>
+<text top="213" left="523" width="9" height="8" font="27">Ist</text>
+<text top="213" left="594" width="9" height="8" font="27">Ist</text>
+<text top="213" left="665" width="9" height="8" font="27">Ist</text>
+<text top="213" left="710" width="35" height="8" font="27">Prognose</text>
+<text top="213" left="778" width="38" height="8" font="28"><b>Prognose</b></text>
+<text top="242" left="85" width="185" height="10" font="44">Anzahl Beratungen (§44 Abs. 1 lit. c &amp; d)</text>
+<text top="240" left="270" width="4" height="8" font="84">1</text>
+<text top="242" left="399" width="21" height="10" font="44">Anz.</text>
+<text top="242" left="527" width="4" height="10" font="44">-</text>
+<text top="242" left="598" width="4" height="10" font="44">-</text>
+<text top="242" left="657" width="16" height="10" font="44">382</text>
+<text top="242" left="729" width="16" height="10" font="44">300</text>
+<text top="242" left="800" width="16" height="10" font="44">530</text>
+<text top="260" left="85" width="135" height="10" font="44">davon Komplexe Beratungen</text>
+<text top="260" left="399" width="9" height="10" font="44">%</text>
+<text top="260" left="520" width="11" height="10" font="44">17</text>
+<text top="260" left="583" width="19" height="10" font="44">18.6</text>
+<text top="260" left="663" width="11" height="10" font="44">61</text>
+<text top="260" left="734" width="11" height="10" font="44">60</text>
+<text top="260" left="805" width="11" height="10" font="44">65</text>
+<text top="279" left="85" width="281" height="10" font="44">Innert 14 Tagen abgeschlossene nicht-komplexe Beratungen</text>
+<text top="279" left="399" width="9" height="10" font="44">%</text>
+<text top="279" left="520" width="11" height="10" font="44">35</text>
+<text top="279" left="592" width="11" height="10" font="44">23</text>
+<text top="279" left="663" width="11" height="10" font="44">82</text>
+<text top="279" left="734" width="11" height="10" font="44">40</text>
+<text top="279" left="805" width="11" height="10" font="44">85</text>
+<text top="298" left="85" width="244" height="10" font="44">Vorabkonsultationen von Vorhaben (§13 Abs. 1 lit. b)</text>
+<text top="296" left="329" width="4" height="8" font="84">2</text>
+<text top="298" left="399" width="21" height="10" font="44">Anz.</text>
+<text top="298" left="527" width="4" height="10" font="44">-</text>
+<text top="298" left="598" width="4" height="10" font="44">-</text>
+<text top="298" left="670" width="4" height="10" font="44">-</text>
+<text top="298" left="729" width="16" height="10" font="44">150</text>
+<text top="298" left="800" width="16" height="10" font="44">240</text>
+<text top="317" left="85" width="304" height="10" font="44">Vorabkonsultationen von Rechtssetzungsprojekten (§13 Abs. 1 lit.</text>
+<text top="330" left="85" width="9" height="10" font="44">a)</text>
+<text top="328" left="94" width="4" height="8" font="84">2</text>
+<text top="317" left="399" width="21" height="10" font="44">Anz.</text>
+<text top="317" left="527" width="4" height="10" font="44">-</text>
+<text top="317" left="598" width="4" height="10" font="44">-</text>
+<text top="317" left="670" width="4" height="10" font="44">-</text>
+<text top="317" left="734" width="11" height="10" font="44">20</text>
+<text top="317" left="805" width="11" height="10" font="44">25</text>
+<text top="349" left="85" width="267" height="10" font="44">Abgeschlossene Datenschutz-Kontrollen (§44 Abs. 1 lit. a)</text>
+<text top="349" left="399" width="21" height="10" font="44">Anz.</text>
+<text top="349" left="526" width="5" height="10" font="44">8</text>
+<text top="349" left="597" width="5" height="10" font="44">7</text>
+<text top="349" left="663" width="11" height="10" font="44">13</text>
+<text top="349" left="734" width="11" height="10" font="44">30</text>
+<text top="349" left="805" width="11" height="10" font="44">40</text>
+<text top="367" left="85" width="134" height="10" font="44">Schulungen (§44 Abs. 1 lit. g)</text>
+<text top="367" left="399" width="21" height="10" font="44">Anz.</text>
+<text top="367" left="520" width="11" height="10" font="44">12</text>
+<text top="367" left="592" width="11" height="10" font="44">12</text>
+<text top="367" left="663" width="11" height="10" font="44">14</text>
+<text top="367" left="734" width="11" height="10" font="44">10</text>
+<text top="367" left="805" width="11" height="10" font="44">15</text>
+<text top="389" left="85" width="272" height="11" font="86">1 Kennzahlen werden seit 2025 systematisch erhoben.</text>
+<text top="404" left="85" width="250" height="11" font="86">2 Neu ab 2026 erhobene/ausgewiesene Kennzahl.</text>
+<text top="442" left="91" width="43" height="10" font="21"><b>Personal</b></text>
+<text top="462" left="513" width="18" height="8" font="27">2023</text>
+<text top="462" left="584" width="18" height="8" font="27">2024</text>
+<text top="462" left="655" width="18" height="8" font="27">2025</text>
+<text top="462" left="726" width="18" height="8" font="27">2026</text>
+<text top="462" left="797" width="18" height="8" font="28"><b>2027</b></text>
+<text top="481" left="522" width="9" height="8" font="27">Ist</text>
+<text top="481" left="593" width="9" height="8" font="27">Ist</text>
+<text top="481" left="665" width="9" height="8" font="27">Ist</text>
+<text top="481" left="709" width="35" height="8" font="27">Prognose</text>
+<text top="480" left="778" width="38" height="8" font="28"><b>Prognose</b></text>
+<text top="509" left="85" width="154" height="10" font="44">Vollzeitstellen (Headcount 100%)</text>
+<text top="509" left="517" width="14" height="10" font="44">5.9</text>
+<text top="509" left="588" width="14" height="10" font="44">5.9</text>
+<text top="509" left="660" width="14" height="10" font="44">7.5</text>
+<text top="509" left="731" width="14" height="10" font="44">7.5</text>
+<text top="509" left="802" width="14" height="10" font="44">8.3</text>
+<text top="75" left="292" width="140" height="10" font="89">3.10 Behörden und Parlament</text>
+<text top="-58" left="0" width="15" height="19" font="10">i</text>
+<text top="-58" left="893" width="15" height="19" font="10">i</text>
+<text top="1293" left="0" width="15" height="19" font="10">i</text>
+<text top="1293" left="893" width="15" height="19" font="10">i</text>
+<text top="810" left="884" width="0" height="10" font="39"><b>3</b></text>
+</page>
+</pdf2xml>

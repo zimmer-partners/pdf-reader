@@ -7,6 +7,7 @@ namespace PdfReader\Tests\Unit\Structure;
 use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
 use PdfReader\Layout\DrawnGrid;
+use PdfReader\Layout\DrawnGridCell;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutRun;
 use PdfReader\Structure\DrawnGridRows;
@@ -318,6 +319,43 @@ final class DrawnGridRowsTest extends TestCase
         self::assertSame([25, 5], [count($rows), count($rows[0]->cells)]);
         self::assertSame(['Finanzaufwand', '-212.9', '-130.2', '-132.7', '-1.9%'], $this->textsOf($rows[6]));
         self::assertSame(['Investitionsrechnung', '', '', '', ''], $this->textsOf($rows[10]));
+        self::assertSame(['Erfolgsrechnung', '', '', '', ''], $this->textsOf($rows[1]));
+        self::assertSame([[1, 1], [1, 1]], [$this->spansOf($rows[1]->cells[0]), $this->spansOf($rows[10]->cells[0])]);
+    }
+
+    /**
+     * "neu" without a date, no status at all, a total without a code; only the labels of the header stand over both columns.
+     */
+    public function testACellOfTheBodyThatFillsOneOfItsColumnsOrNoneIsPartedToo(): void
+    {
+        $rows = $this->rowsOf('bs-budget-2027', 338, 0);
+
+        self::assertSame([11, 8], [count($rows), count($rows[0]->cells)]);
+        self::assertSame(['in 1’000 Franken', '', 'Finanzrechtlicher Status', ''], array_slice($this->textsOf($rows[1]), 0, 4));
+        self::assertSame([[1, 2], [2, 2]], [$this->spansOf($rows[1]->cells[0]), $this->spansOf($rows[1]->cells[2])]);
+        self::assertSame(['420', 'Liegenschaften VV', '', '', '', '510’452', '222’855', '249’047'], $this->textsOf($rows[7]));
+        self::assertSame(['807421020030', 'Gebäudeoptimierung Grenzacherstr. 62', 'neu', '', '1’300', '0', '650', '650'], $this->textsOf($rows[8]));
+        self::assertSame(['', 'Hochbauten im Verwaltungsvermögen', '', '', '', '510’452', '223’505', '249’697'], $this->textsOf($rows[10]));
+
+        foreach (array_slice($rows, 3) as $row) {
+            self::assertSame([[1, 1]], array_values(array_unique(array_map($this->spansOf(...), $row->cells), SORT_REGULAR)));
+        }
+    }
+
+    /**
+     * The last row as if no line were drawn between its name and its empty status: a title over both drawn columns.
+     */
+    public function testACellDrawnOverAPartedColumnAndTheNextOneStaysWhole(): void
+    {
+        $drawn = DrawnPageFixture::grid('bs-budget-2027', 338, 0);
+        $isOverBoth = static fn(DrawnGridCell $cell): bool => $cell->firstRow === 10 && $cell->firstColumn < 2;
+        $cells = [...array_filter($drawn->cells, static fn(DrawnGridCell $cell): bool => !$isOverBoth($cell)), new DrawnGridCell(10, 0, 1, 2, true)];
+        $grid = new DrawnGrid($drawn->pageIndex, $drawn->columnEdges, $drawn->rowEdges, $cells, false, false, $drawn->sheetWidth, $drawn->sheetHeight);
+        $rows = DrawnGridRows::of($grid, $this->linesOf('bs-budget-2027', 338));
+
+        self::assertNotNull($rows);
+        self::assertSame('Hochbauten im Verwaltungsvermögen', $rows[10]->cells[0]->text);
+        self::assertSame([1, 4], $this->spansOf($rows[10]->cells[0]));
     }
 
     public function testAFactorBesideABracketIsNoColumn(): void
