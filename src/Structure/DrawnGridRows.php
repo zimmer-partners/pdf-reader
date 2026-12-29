@@ -27,6 +27,9 @@ use PdfReader\Layout\LayoutRun;
  */
 final class DrawnGridRows
 {
+    /** Pieces of one line of a cell share their whole height, lines that stand under each other up to 0.3 of it (0.6 on p. 136 of jorf). */
+    private const MIN_COMMON_SHARE_OF_HEIGHT = 0.5;
+
     /**
      * @param DrawnGrid        $grid  in the positions of the lines
      * @param list<LayoutLine> $lines those with a piece of text in a cell of the grid
@@ -102,8 +105,9 @@ final class DrawnGridRows
 
     /**
      * pdftohtml gives a sign of another font a place of its own, a pixel lower than the text around it, and the layout then
-     * has two lines: "5  h < 7" and "≤". Their heights overlap like those of two lines set close to each other, but these
-     * stand one under the other.
+     * has two lines: "5  h < 7" and "≤". The heights of lines that are set close to each other overlap a little too, but
+     * those stand one under the other. A piece beside the text and not in a gap of it is the next line, unless both have
+     * most of their height in common.
      *
      * @param array{top: float, height: float, runs: non-empty-list<LayoutRun>} $line
      * @param array{top: float, height: float, runs: non-empty-list<LayoutRun>} $next
@@ -112,7 +116,9 @@ final class DrawnGridRows
      */
     private static function joinIfSideBySide(array $line, array $next): array
     {
-        $isAtTheSameHeight = $next['top'] < $line['top'] + $line['height'] && $line['top'] < $next['top'] + $next['height'];
+        $commonHeight = min($line['top'] + $line['height'], $next['top'] + $next['height']) - max($line['top'], $next['top']);
+        $isAtTheSameHeight = $commonHeight >= self::MIN_COMMON_SHARE_OF_HEIGHT * min($line['height'], $next['height'])
+            || ($commonHeight > 0.0 && self::standsBetweenRunsOf($line['runs'], $next['runs']));
 
         if (!$isAtTheSameHeight || self::isOneOverTheOther($line['runs'], $next['runs'])) {
             return [$line, $next];
@@ -122,6 +128,15 @@ final class DrawnGridRows
         usort($runs, static fn(LayoutRun $a, LayoutRun $b): int => $a->left <=> $b->left);
 
         return [['top' => $line['top'], 'height' => $line['height'], 'runs' => $runs]];
+    }
+
+    /**
+     * @param non-empty-list<LayoutRun> $runs   from left to right
+     * @param non-empty-list<LayoutRun> $pieces from left to right
+     */
+    private static function standsBetweenRunsOf(array $runs, array $pieces): bool
+    {
+        return $runs[0]->left < $pieces[0]->left && $runs[array_key_last($runs)]->right > $pieces[array_key_last($pieces)]->right;
     }
 
     /**

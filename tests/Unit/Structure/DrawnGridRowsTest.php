@@ -12,6 +12,8 @@ use PdfReader\Layout\LayoutRun;
 use PdfReader\Structure\DrawnGridRows;
 use PdfReader\Structure\DrawnGridText;
 use PdfReader\Tests\Support\DrawnPageFixture;
+use PdfReader\Tests\Support\LayoutBuilder;
+use PdfReader\Tests\Support\MadeUpGrid;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -138,6 +140,32 @@ final class DrawnGridRowsTest extends TestCase
         $rows = $this->rowsOf('jorf-20230930-p000', 116, 0);
 
         self::assertSame(['', '5 ≤ h < 7', '7 ≤ h < 10', '10 ≤ h < 15', '15 ≤ h < 20', 'h ≥ 20'], $this->textsOf($rows[1]));
+    }
+
+    /**
+     * @return iterable<string, array{non-empty-list<array{string, float, float}>, array{string, float, float}, float, string}>
+     *         the pieces of a line at 110 px, the piece after them with its top, and the text of the cell
+     */
+    public static function providePiecesBesideALine(): iterable
+    {
+        yield 'a pixel lower at the left: the start of the line' => [[['c', 200.0, 290.0]], ['a', 105.0, 180.0], 111.0, 'a c'];
+        yield 'with a pixel of height in common at the left: the next line' => [[['c', 200.0, 290.0]], ['a', 105.0, 180.0], 124.0, 'c a'];
+        yield 'with a pixel of height in common at the right: the next line, which ends the cut word' => [[['Haus-', 105.0, 180.0]], ['halt', 220.0, 290.0], 124.0, 'Haushalt'];
+        yield 'with a pixel of height in common in a gap: of the line' => [[['a', 105.0, 180.0], ['c', 220.0, 290.0]], ['b', 190.0, 210.0], 124.0, 'a b c'];
+        yield 'below a gap: the next line' => [[['a', 105.0, 180.0], ['c', 220.0, 290.0]], ['b', 190.0, 210.0], 126.0, 'a c b'];
+        yield 'with a pixel of height in common under the text: the next line' => [[['a', 105.0, 180.0], ['c', 220.0, 290.0]], ['b', 120.0, 150.0], 124.0, 'a c b'];
+    }
+
+    /**
+     * @param non-empty-list<array{string, float, float}> $line
+     * @param array{string, float, float}                 $piece
+     */
+    #[DataProvider('providePiecesBesideALine')]
+    public function testAPieceIsOfTheLineThatItStandsBesideOrInAGapOf(array $line, array $piece, float $top, string $expected): void
+    {
+        $lines = [LayoutBuilder::lineWithRuns($line, 110.0), LayoutBuilder::lineWithRuns([$piece], $top)];
+
+        self::assertSame($expected, DrawnGridRows::of(MadeUpGrid::of([100.0, 300.0], [100.0, 150.0]), $lines)[0]->cells[0]->text ?? null);
     }
 
     public function testWrappedCellsStayWholeWhereTheGridDrawsNoOtherRow(): void
