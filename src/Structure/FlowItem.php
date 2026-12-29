@@ -28,7 +28,7 @@ final readonly class FlowItem
 
     /**
      * @internal the property $printedPage comes from an @internal type (PageNumberingScheme): not covered by semantic
-     *           versioning; neither are $beginsWithRaisedNumber and $isPartOfAFigure
+     *           versioning; neither are $beginsWithRaisedNumber, $isPartOfAFigure and $isRestOfATableLine
      */
     private function __construct(
         public ?LayoutLine $line,
@@ -40,11 +40,12 @@ final readonly class FlowItem
         public ?int $printedPage = null,
         public bool $beginsWithRaisedNumber = false,
         public bool $isPartOfAFigure = false,
+        public bool $isRestOfATableLine = false,
     ) {}
 
     public function asQuoted(): self
     {
-        return new self($this->line, $this->block, $this->pageIndex, $this->pageHeight, $this->blockBounds, true, $this->printedPage, $this->beginsWithRaisedNumber, $this->isPartOfAFigure);
+        return new self($this->line, $this->block, $this->pageIndex, $this->pageHeight, $this->blockBounds, true, $this->printedPage, $this->beginsWithRaisedNumber, $this->isPartOfAFigure, $this->isRestOfATableLine);
     }
 
     /**
@@ -71,7 +72,18 @@ final readonly class FlowItem
      */
     public function withRewrittenLine(LayoutLine $line): self
     {
-        return new self($line, null, $this->pageIndex, $this->pageHeight, $this->blockBounds, $this->quoted, $this->printedPage, $this->beginsWithRaisedNumber);
+        return new self($line, null, $this->pageIndex, $this->pageHeight, $this->blockBounds, $this->quoted, $this->printedPage, $this->beginsWithRaisedNumber, isRestOfATableLine: $this->isRestOfATableLine);
+    }
+
+    /**
+     * The same line item with what a table left of its line. It keeps the top of the whole line, of which it may be a cell
+     * set a little higher or lower than the others: the distance to the next line is no line pitch (LinePitches).
+     *
+     * @internal not covered by semantic versioning
+     */
+    public function asRestOfATableLine(LayoutLine $rest): self
+    {
+        return new self($rest, null, $this->pageIndex, $this->pageHeight, $this->blockBounds, $this->quoted, $this->printedPage, self::startsWithARaisedNumber($rest), isRestOfATableLine: true);
     }
 
     /**
@@ -79,7 +91,7 @@ final readonly class FlowItem
      */
     public static function ofLine(LayoutLine $line, int $pageIndex, float $pageHeight, ?int $printedPage = null): self
     {
-        return new self($line, null, $pageIndex, $pageHeight, null, false, $printedPage, preg_match(self::RAISED_CLAUSE_NUMBER_PATTERN, $line->text) === 1);
+        return new self($line, null, $pageIndex, $pageHeight, null, false, $printedPage, self::startsWithARaisedNumber($line));
     }
 
     /**
@@ -101,5 +113,10 @@ final readonly class FlowItem
     public function bounds(): ?FlowBounds
     {
         return $this->line !== null ? FlowBounds::ofLine($this->line) : $this->blockBounds;
+    }
+
+    private static function startsWithARaisedNumber(LayoutLine $line): bool
+    {
+        return preg_match(self::RAISED_CLAUSE_NUMBER_PATTERN, $line->text) === 1;
     }
 }

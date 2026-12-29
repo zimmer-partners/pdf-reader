@@ -10,6 +10,7 @@ use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
 use PdfReader\Layout\DrawnGrid;
+use PdfReader\Layout\LayoutRun;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\VectorRegion;
 use PdfReader\Profile\Conventions;
@@ -42,12 +43,12 @@ final class DrawnGridTableDetectorTest extends TestCase
         self::assertSame([], $this->tablesOf($this->structure($layout->withDrawnGrids([])), 2));
     }
 
-    public function testGridsSideBySideAreTablesOfTheirOwnAndTheTextBetweenThemStays(): void
+    public function testGridsSideBySideAreTablesOfTheirOwnFromLeftToRightAndTheTextBetweenThemStays(): void
     {
         $draft = DrawnPageFixture::draft('jorf-20230930-p000', 121);
         $result = $this->detect($draft);
 
-        self::assertSame([[10, 4], [6, 2], [2, 2], [2, 3]], array_map(
+        self::assertSame([[10, 4], [6, 2], [2, 3], [2, 2]], array_map(
             static fn(TextBlock $table): array => [count($table->rows), count($table->rows[0]->cells)],
             array_values(array_filter(array_column($result->items, 'block'))),
         ));
@@ -83,6 +84,21 @@ final class DrawnGridTableDetectorTest extends TestCase
         self::assertSame($this->lettersOf($draft), $this->lettersOf($result));
     }
 
+    public function testTheOrderOfTheGridsInTheDrawingDoesNotMatter(): void
+    {
+        $draft = DrawnPageFixture::draft('jorf-20230930-p000', 121);
+        $inReverse = $this->detect($this->withGrids($draft, array_reverse($draft->drawnGrids)));
+
+        self::assertEquals($this->detect($draft)->items, $inReverse->items);
+
+        foreach ($inReverse->linesOfTextCellTables as $item) {
+            $lefts = array_map(static fn(LayoutRun $run): float => $run->left, $item->line->runs ?? []);
+            $ascending = $lefts;
+            sort($ascending);
+            self::assertSame($ascending, $lefts);
+        }
+    }
+
     public function testTheTableStandsAtThePlaceOfItsFirstLineWithTheBoxOfTheGrid(): void
     {
         $draft = DrawnPageFixture::draft('bt-drs-19-25160', 8);
@@ -100,12 +116,16 @@ final class DrawnGridTableDetectorTest extends TestCase
     {
         $draft = DrawnPageFixture::draft('ag-zofingen-er', 15);
         $grid = $draft->drawnGrids[0];
-        $title = FlowItem::ofLine(LayoutBuilder::line('Schlussabstimmung', $grid->top() - 10.0, left: $grid->left() + 20.0, right: $grid->left() + 150.0), 0, $draft->items[0]->pageHeight);
+        $titleWithItsMiddleAt = static fn(float $middle): FlowItem => FlowItem::ofLine(LayoutBuilder::lineWithRuns([['Schlussabstimmung', $grid->left() + 20.0, $grid->left() + 150.0]], $middle - 9.0, height: 18.0), 0, $draft->items[0]->pageHeight);
+        $title = $titleWithItsMiddleAt($grid->top() - 1.0);
 
         $result = $this->detect($draft->withItems([$title, ...$draft->items]));
 
         self::assertSame($title, $result->items[0]);
         self::assertCount(28, $this->tablesOfDraft($result)[0]->rows);
+
+        $resultWithTheTitleInTheFrame = $this->detect($draft->withItems([$titleWithItsMiddleAt($grid->top() + 1.0), ...$draft->items]));
+        self::assertNotContains('Schlussabstimmung', $this->textsOfLines($resultWithTheTitleInTheFrame));
     }
 
     public function testAGridWhoseTextAStageBeforeTookInPartBecomesATableOfTheRest(): void
@@ -123,17 +143,42 @@ final class DrawnGridTableDetectorTest extends TestCase
 
     public function testAGridInACellOfAnotherOneIsTheTextOfTheCell(): void
     {
-        $draft = DrawnPageFixture::draft('ag-zofingen-er', 15);
-        $grid = $draft->drawnGrids[0];
-        $firstRows = array_slice($grid->rowEdges, 0, 4);
-        $inner = new DrawnGrid(0, $grid->columnEdges, $firstRows, array_slice($grid->cells, 0, 18), false, false, $grid->sheetWidth, $grid->sheetHeight);
+        $draft = DrawnPageFixture::draft('gr-25.2044.01', 37);
+        [$outer, $inner] = $draft->drawnGrids;
+        self::assertSame([[3, 3], [6, 6]], [[count($outer->rowEdges), count($outer->columnEdges)], [count($inner->rowEdges), count($inner->columnEdges)]]);
 
-        self::assertCount(1, $this->tablesOfDraft($this->detect($this->withGrids($draft, [$grid, $inner]))));
+        foreach ([[$outer, $inner], [$inner, $outer]] as $grids) {
+            $tables = $this->tablesOfDraft($this->detect($this->withGrids($draft, $grids)));
+
+            self::assertCount(1, $tables);
+            self::assertCount(2, $tables[0]->rows[0]->cells);
+        }
+
+        self::assertCount(5, $this->tablesOfDraft($this->detect($this->withGrids($draft, [$inner])))[0]->rows, 'alone the inner grid is a table');
     }
 
     public function testTheLinesOfTheTableAreKeptForTheMeasuresOfThePage(): void
     {
         self::assertCount(28, $this->detect(DrawnPageFixture::draft('ag-zofingen-er', 15))->linesOfTextCellTables);
+    }
+
+    public function testOnlyThePartOfALineThatTheTableTookIsKeptForTheMeasures(): void
+    {
+        $result = $this->detect(DrawnPageFixture::draft('arxiv-resnet', 12));
+
+        self::assertContains('RPN ResNet-101 1-crop 13.3', array_map(static fn(FlowItem $item): string => $item->line->text ?? '', $result->linesOfTextCellTables));
+        self::assertContains('OverFeat [40] (ILSVRC’13) 30.0 29.9', $this->textsOfLines($result));
+        self::assertNotNull($result->items[0]->block);
+        self::assertSame('top-5 localization err', $result->items[1]->line?->text, 'the rest of a line comes after the table that begins in it');
+    }
+
+    public function testTheCaptionsBelowATableStayWhole(): void
+    {
+        // The header cells of the table in the other column, which stays text, stand 8 and 9 px below each other.
+        $texts = array_map(static fn(TextBlock $block): string => $block->text, $this->structure(DrawnPageFixture::layout('arxiv-resnet', 12))->blocks);
+
+        self::assertNotEmpty(preg_grep('/^Table 13\. Localization error .* multi-scale testing\.$/u', $texts));
+        self::assertNotEmpty(preg_grep('/^Table 14\. Comparisons of .* state-of-the-art methods\.$/u', $texts));
     }
 
     /**

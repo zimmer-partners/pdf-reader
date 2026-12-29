@@ -51,7 +51,7 @@ final class LinePitches
         foreach ([...self::withFootnoteLines($draft->items, $footnoteLines), null, ...$furtherLines] as $item) {
             $isFurther = $isFurther || $item === null;
 
-            if ($item?->line === null) {
+            if ($item?->line === null || $item->isRestOfATableLine) {
                 $previous = null;
                 continue;
             }

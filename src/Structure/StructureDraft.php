@@ -41,7 +41,7 @@ final readonly class StructureDraft
      * @param list<VectorRegion> $graphicsWithoutText
      * @param list<list<Region>> $columnRegions by page index; empty for a draft without column analysis (built by hand)
      * @param list<FlowItem>     $linesOfTextCellTables the line items that the tables of text cells replaced, in flow order, and
-     *                                                  after them those that the tables of the drawn grids replaced
+     *                                                  after them what the tables of the drawn grids took of their lines
      * @param list<FlowItem>     $linesOfExplainingLists the line items that explaining lists replaced, in flow order
      * @param list<FlowItem>     $linesOfFootnotes the line items of the notes that FootnoteExtractor took (the first line and the continuation lines), in flow order
      * @param list<RemovedText>  $removedTexts the texts the reader and the stages left out, in the order they were left out

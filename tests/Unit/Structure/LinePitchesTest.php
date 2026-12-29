@@ -26,6 +26,21 @@ final class LinePitchesTest extends TestCase
         self::assertSame(19.0, LinePitches::of($draft)->pitchFor($draft->items[4]));
     }
 
+    public function testTheRestOfATableLineTellsNoPitch(): void
+    {
+        $draft = StructureDraft::fromLayout(LayoutBuilder::layout([LayoutBuilder::page([
+            LayoutBuilder::line('a cell', 200.0),
+            LayoutBuilder::line('the cell beside it', 212.0),
+            LayoutBuilder::line('its second line', 224.0),
+            LayoutBuilder::line('c', 243.0),
+            LayoutBuilder::line('d', 262.0),
+        ])]));
+        $rests = array_map(static fn(FlowItem $item): FlowItem => $item->asRestOfATableLine($item->line ?? throw new \LogicException()), array_slice($draft->items, 0, 3));
+
+        self::assertSame(12.0, LinePitches::of($draft)->pitchFor($draft->items[4]));
+        self::assertSame(19.0, LinePitches::of($draft->withItems([...$rests, ...array_slice($draft->items, 3)]))->pitchFor($draft->items[4]));
+    }
+
     public function testFootnoteLinesCountLikeTheLinesOfTheDraftAtTheirPlaceInTheFlow(): void
     {
         $draft = StructureDraft::fromLayout(LayoutBuilder::layout([LayoutBuilder::page([

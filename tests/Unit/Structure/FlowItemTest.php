@@ -106,4 +106,15 @@ final class FlowItemTest extends TestCase
         self::assertSame(5, $line->asQuoted()->printedPage);
         self::assertSame(7, FlowItem::ofBlock(TextBlock::paragraph('Text'), 3, 0.0, null, 7)->printedPage);
     }
+
+    public function testTheRestOfATableLineStaysOneAndHasTheRaisedNumberOfItsOwnText(): void
+    {
+        $line = FlowItem::ofLine(LayoutBuilder::line("\u{E000}1\u{E001} Text", 100.0), 0, 1262.0);
+        $rest = $line->asRestOfATableLine(LayoutBuilder::line('Text', 100.0));
+
+        self::assertTrue($line->beginsWithRaisedNumber);
+        self::assertFalse($line->isRestOfATableLine);
+        self::assertFalse($rest->beginsWithRaisedNumber);
+        self::assertSame([true, true, true], [$rest->isRestOfATableLine, $rest->asQuoted()->isRestOfATableLine, $rest->withRewrittenLine(LayoutBuilder::line('Neu', 100.0))->isRestOfATableLine]);
+    }
 }
