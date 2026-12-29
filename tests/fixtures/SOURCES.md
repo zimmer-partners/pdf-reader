@@ -303,3 +303,15 @@ Drawings and image lists for the place of the images (step 9Fa; `pdftocairo -svg
 | `svg/de-karlsruhe-ns-page-1.svg`, `images/de-karlsruhe-ns-list.txt` | `de-karlsruhe-ns`, minutes of the city of Karlsruhe (`tests/Corpus/general/manifest.tsv`), page 1: letterhead paper as an image under the running text |
 | `svg/gr-25.2044.01-page-6.svg`, `images/gr-25.2044.01-list.txt` | 25.2044.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100412/000000412290.pdf), page 6: a map in two pieces with a drawn legend |
 | `svg/slides-cs231n-page-3.svg`, `images/slides-cs231n-list.txt` | `slides-cs231n`, lecture 1 of CS231n, Stanford 2017 (`tests/Corpus/general/manifest.tsv`), page 3: a drawn diagram whose soft shadows are images inside placed groups |
+
+Drawings for the drawn grids (step 21A; `pdftocairo -svg`, poppler 26.10, the recorded output of the corpus). The glyphs, the groups they leave empty and the data of the images are removed; the regions, images and rules that the library reads from them are those of the recorded drawings.
+
+| File | Source |
+|---|---|
+| `svg/ag-zofingen-er-page-15.svg` | `ag-zofingen-er`, minutes of the town council of Zofingen (`tests/Corpus/general/manifest.tsv`), page 15: a full grid of 28 rows and 6 columns, the vote table |
+| `svg/bl-afp-2027-2030-page-211.svg` | `bl-afp-2027-2030` (`tests/Corpus/manifest.tsv`), page 211: a table of indicators without an outer frame and with a tinted year column, two plans with bars in their cells |
+| `svg/bs-budget-2027-page-313.svg` | `bs-budget-2027` (`tests/Corpus/manifest.tsv`), page 313: two tables without an outer frame, a tinted title band, two values without a line between them in the last column |
+| `svg/thinkpython-page-225.svg` | `thinkpython`, Think Python, 2nd edition (`tests/Corpus/general/manifest.tsv`), page 225: two rows and two columns drawn with double lines |
+| `svg/gr-26.5190.01-page-24.svg` | 26.5190.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100412/000000412873.pdf), page 24: two charts whose bars lie on their grid lines |
+| `svg/gr-26.1574.01-page-10.svg` | 26.1574.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100413/000000413735.pdf), page 10: a table with white lines in its header and tinted columns |
+| `svg/gr-26.0720.01-bvb-gb-page-14.svg` | `gr-26.0720.01-bvb-gb` (`tests/Corpus/manifest.tsv`), page 14: a double page whose whole ground is one tint, with the line of the fold |
