@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Layout;
 
 use PdfReader\Exception\TextExtractionFailedException;
+use PdfReader\Layout\DrawingBox;
 use PdfReader\Layout\PageDrawing;
 use PdfReader\Layout\PageRules;
 use PdfReader\Layout\PaintedShape;
@@ -2149,6 +2150,43 @@ final class SvgDrawingReaderTest extends TestCase
         self::assertCount($graphicCount, $graphics);
         self::assertCount($ruleCount, $rules);
         self::assertSame($checksum, hash('crc32b', (string) json_encode($this->withRoundedNumbers([$graphics, $rules]))));
+    }
+
+    /**
+     * @return iterable<string, array{string, list<array{float, float, float, float}>}> the path and the boxes of its light slanted lines
+     */
+    public static function provideLightSlantedLines(): iterable
+    {
+        $stroke = static fn(string $colour, string $path, string $more = ''): string => sprintf('<path fill="none" stroke-width="1" stroke="%s" %s d="%s"/>', $colour, $more, $path);
+        $light = 'rgb(91%, 91%, 91%)';
+
+        yield 'one line' => [$stroke($light, 'M 10 20 L 50 60'), [[10.0, 20.0, 50.0, 60.0]]];
+        yield 'two lines in one path' => [$stroke($light, 'M 10 20 L 50 60 M 100 20 L 80 60'), [[10.0, 20.0, 50.0, 60.0], [80.0, 20.0, 100.0, 60.0]]];
+        yield 'a line that turns' => [$stroke($light, 'M 10 20 L 50 20 L 60 60'), [[10.0, 20.0, 60.0, 60.0]]];
+        yield 'placed by a matrix' => [$stroke($light, 'M 10 20 L 50 60', 'transform="matrix(1, 0, 0, 1, 5, 7)"'), [[15.0, 27.0, 55.0, 67.0]]];
+        yield 'a frame' => [$stroke($light, 'M 10 20 L 50 20 L 50 60 L 10 60 Z'), []];
+        yield 'white' => [$stroke('rgb(100%, 100%, 100%)', 'M 10 20 L 50 60'), []];
+        yield 'nearly transparent' => [$stroke($light, 'M 10 20 L 50 60', 'stroke-opacity="0.1"'), []];
+        yield 'dark, one of the boxes' => [$stroke('rgb(50%, 50%, 50%)', 'M 10 20 L 50 60'), []];
+    }
+
+    /**
+     * @param list<array{float, float, float, float}> $expected
+     */
+    #[DataProvider('provideLightSlantedLines')]
+    public function testReadsTheLightSlantedLinesThatAreNoPartOfAGraphic(string $path, array $expected): void
+    {
+        $shapes = (new SvgDrawingReader())->readDrawnShapes($this->svg($path), 0);
+
+        self::assertSame($expected, array_map(static fn(DrawingBox $box): array => [$box->left, $box->top, $box->right, $box->bottom], $shapes->lightSlantedLines));
+        self::assertCount(str_contains($path, '50%') ? 1 : 0, $shapes->boxes);
+    }
+
+    public function testKeepsNoMoreLightSlantedLinesThanTheLimit(): void
+    {
+        $lines = str_repeat('<path fill="none" stroke="rgb(91%, 91%, 91%)" d="M 10 20 L 50 60 M 100 20 L 80 60"/>', 3);
+
+        self::assertCount(5, (new SvgDrawingReader(maxDrawnPathsPerPage: 5))->readDrawnShapes($this->svg($lines), 0)->lightSlantedLines);
     }
 
     /**

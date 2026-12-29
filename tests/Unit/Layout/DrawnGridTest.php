@@ -82,8 +82,8 @@ final class DrawnGridTest extends TestCase
     {
         $grid = self::grid();
 
-        self::assertSame([true, true, false], [$grid->isBetweenTheCells(141.0, 210.0), $grid->isBetweenTheCells(120.0, 239.0), $grid->isBetweenTheCells(139.0, 241.0)]);
-        self::assertTrue($grid->withEdgesInRows([1 => [300.0]])->withEdgesInColumns([1 => [200.0]])->withCellsCutAtTheColumns([0])->isBetweenTheCells(250.0, 210.0));
+        self::assertSame([true, true, false], [$grid->isInAGap(141.0, 210.0), $grid->isInAGap(120.0, 239.0), $grid->isInAGap(139.0, 241.0)]);
+        self::assertTrue($grid->withEdgesInRows([1 => [300.0]])->withEdgesInColumns([1 => [200.0]])->withCellsCutAtTheColumns([0])->isInAGap(250.0, 210.0));
     }
 
     #[DataProvider('provideDirections')]
@@ -94,7 +94,7 @@ final class DrawnGridTest extends TestCase
 
         foreach ([[141.0, 210.0, true], [120.0, 239.0, true], [139.0, 241.0, false]] as [$x, $y, $isBetween]) {
             [$turnedX, $turnedY] = $turn->turnBox($x, $y, $x, $y);
-            self::assertSame($isBetween, $turned->isBetweenTheCells($turnedX, $turnedY));
+            self::assertSame($isBetween, $turned->isInAGap($turnedX, $turnedY));
         }
     }
 

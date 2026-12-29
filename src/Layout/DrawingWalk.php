@@ -78,6 +78,9 @@ final class DrawingWalk
     /** @var list<PaintedShape> */
     private array $paintedShapes = [];
 
+    /** @var list<DrawingBox> */
+    private array $lightSlantedLines = [];
+
     /** Of all paths, before their holes are cut out: that work grows with the square of it. */
     private int $filledRectangleCount = 0;
 
@@ -324,6 +327,16 @@ final class DrawingWalk
     }
 
     /**
+     * Those over the limit are left out: so many are a map or a pattern, and nothing asks for each of them.
+     *
+     * @param list<DrawingBox> $lines
+     */
+    public function addLightSlantedLines(array $lines): void
+    {
+        array_push($this->lightSlantedLines, ...array_slice($lines, 0, max(0, $this->maxDrawnPathsPerPage - count($this->lightSlantedLines))));
+    }
+
+    /**
      * Counts the rectangles that a path fills, its holes included; too many of them, and the page has no painted shapes.
      */
     public function countFilledRectangles(int $rectangleCount): void
@@ -371,7 +384,7 @@ final class DrawingWalk
     {
         $placedImages = $this->shouldReadImagesInGroups ? $this->placedImages : array_diff_key($this->placedImages, $this->placesThroughGroups);
 
-        return new DrawnShapes($this->pageWidth, $this->pageHeight, $this->boxes, $this->ruledLines, array_values($placedImages), $this->paintedShapes, $this->refusalOfTheRuledLines);
+        return new DrawnShapes($this->pageWidth, $this->pageHeight, $this->boxes, $this->ruledLines, array_values($placedImages), $this->paintedShapes, $this->refusalOfTheRuledLines, $this->lightSlantedLines);
     }
 
     /**

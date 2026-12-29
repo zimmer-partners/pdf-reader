@@ -23,6 +23,13 @@ final readonly class DrawnEdge
         public bool $hasAFillOnIt = false,
     ) {}
 
+    public function box(): DrawingBox
+    {
+        return $this->isHorizontal
+            ? new DrawingBox($this->start, $this->position, $this->end, $this->position)
+            : new DrawingBox($this->position, $this->start, $this->position, $this->end);
+    }
+
     /**
      * Whether an edge of the other direction crosses this one or ends at it, to within the distance.
      */

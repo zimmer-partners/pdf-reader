@@ -526,6 +526,7 @@ final class SvgDrawingReader
 
         if ($walk->shouldReadPaintedShapes) {
             $walk->addPaintedShapes($this->paintedShapesOfPath($reader, $walk));
+            $walk->addLightSlantedLines($this->lightSlantedLinesOfPath($reader, $walk));
         }
     }
 
@@ -1026,6 +1027,35 @@ final class SvgDrawingReader
     }
 
     /**
+     * The lines of a stroke in a very light tint, but not in white, that run slanted at least in a part.
+     *
+     * @return list<DrawingBox> one per subpath, as far as it can be seen
+     */
+    private function lightSlantedLinesOfPath(\XMLReader $reader, DrawingWalk $walk): array
+    {
+        $paint = $this->paintOf($reader);
+        $stroke = $paint['stroke'] ?? 'none';
+        $colour = $this->colourOnPaper($stroke, $paint['stroke-opacity'] ?? null);
+        $matrix = $this->matrixOf($reader->getAttribute('transform'));
+
+        if ($colour === null || $colour === PaintedSurface::PAPER || $matrix === null || !$this->isBackgroundTint($stroke)) {
+            return [];
+        }
+
+        $lines = [];
+
+        foreach (PathSegments::of((string) $reader->getAttribute('d')) as $subpath) {
+            $segments = array_map(fn(array $ends): DrawingBox => $this->transformed($this->boxAround([$ends[0], $ends[1]]), $matrix), $this->segmentsOf($subpath));
+
+            if (!array_all($segments, $this->isUprightOrLevel(...))) {
+                $lines[] = $this->visibleThrough($this->transformed($this->boxAround($subpath['points']), $matrix), $walk->openGroups)?->clippedTo($walk->pageWidth, $walk->pageHeight);
+            }
+        }
+
+        return array_values(array_filter($lines));
+    }
+
+    /**
      * @param list<DrawingBox> $boxes
      *
      * @return list<PaintedShape> without the boxes that lie outside the clip paths and the page, and those too small to be
@@ -1146,13 +1176,18 @@ final class SvgDrawingReader
             foreach ($this->segmentsOf($subpath) as [$from, $to]) {
                 $segment = $this->transformed($this->boxAround([$from, $to]), $matrix);
 
-                if ($segment->width() < self::MAX_SLANT_OF_A_RULE_POINTS || $segment->height() < self::MAX_SLANT_OF_A_RULE_POINTS) {
+                if ($this->isUprightOrLevel($segment)) {
                     $boxes[] = $segment->widenedBy(max($thickness, 0.1) / 2);
                 }
             }
         }
 
         return $boxes;
+    }
+
+    private function isUprightOrLevel(DrawingBox $segment): bool
+    {
+        return $segment->width() < self::MAX_SLANT_OF_A_RULE_POINTS || $segment->height() < self::MAX_SLANT_OF_A_RULE_POINTS;
     }
 
     /**

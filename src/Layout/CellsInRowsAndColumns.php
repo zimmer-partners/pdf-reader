@@ -59,6 +59,16 @@ final readonly class CellsInRowsAndColumns
             && self::isOneAfterTheOther($this->rows) && self::isOneAfterTheOther($this->columns);
     }
 
+    public function top(): float
+    {
+        return $this->rows[0][0];
+    }
+
+    public function bottom(): float
+    {
+        return $this->rows[count($this->rows) - 1][1];
+    }
+
     /**
      * Whether the shape, or a part of it, is drawn between the cells: not in one of them, beside them all or around them
      * all. One from side to side of a column is no line or arrow either: Word fills the gap under a cell like that, in a
@@ -68,7 +78,7 @@ final readonly class CellsInRowsAndColumns
     {
         return !$this->isBesideOrAroundAll($shape, $tolerance)
             && !$this->isInARowAndAColumn($shape, $tolerance)
-            && !$this->isAsWideAsAColumn($shape, $tolerance);
+            && !$this->hasTheSidesOfAColumn($shape, $tolerance);
     }
 
     public function buildGrid(int $pageIndex, float $pageWidth, float $pageHeight): DrawnGrid
@@ -106,7 +116,7 @@ final readonly class CellsInRowsAndColumns
     private function isBesideOrAroundAll(DrawingBox $shape, float $tolerance): bool
     {
         [$left, $right] = [$this->columns[0][0], $this->columns[count($this->columns) - 1][1]];
-        [$top, $bottom] = [$this->rows[0][0], $this->rows[count($this->rows) - 1][1]];
+        [$top, $bottom] = [$this->top(), $this->bottom()];
         $isBeside = $shape->right <= $left + $tolerance || $shape->left >= $right - $tolerance || $shape->bottom <= $top + $tolerance || $shape->top >= $bottom - $tolerance;
         $isAround = $shape->left <= $left + $tolerance && $shape->right >= $right - $tolerance && $shape->top <= $top + $tolerance && $shape->bottom >= $bottom - $tolerance;
 
@@ -119,7 +129,7 @@ final readonly class CellsInRowsAndColumns
             && array_any($this->columns, static fn(array $column): bool => $shape->left >= $column[0] - $tolerance && $shape->right <= $column[1] + $tolerance);
     }
 
-    private function isAsWideAsAColumn(DrawingBox $shape, float $tolerance): bool
+    private function hasTheSidesOfAColumn(DrawingBox $shape, float $tolerance): bool
     {
         return array_any($this->columns, static fn(array $column): bool => abs($shape->left - $column[0]) <= $tolerance && abs($shape->right - $column[1]) <= $tolerance);
     }

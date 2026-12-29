@@ -85,7 +85,7 @@ final readonly class DrawnGrid
     /**
      * Whether the place is in a gap between cells that are drawn apart.
      */
-    public function isBetweenTheCells(float $x, float $y): bool
+    public function isInAGap(float $x, float $y): bool
     {
         return array_any($this->gapsBetweenColumns, static fn(array $gap): bool => $x > $gap[0] && $x < $gap[1])
             || array_any($this->gapsBetweenRows, static fn(array $gap): bool => $y > $gap[0] && $y < $gap[1]);

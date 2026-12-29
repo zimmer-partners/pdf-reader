@@ -39,16 +39,17 @@ final class DrawnGridFinder
      */
     public function find(DrawnShapes $shapes, int $pageIndex): array
     {
+        $edges = $this->edgeFinder->find($shapes);
         $grids = [];
         $cellsDrawnApart = [];
 
-        foreach ($this->structuresOf($this->edgeFinder->find($shapes)) as $structure) {
+        foreach ($this->structuresOf($edges) as $structure) {
             $lattice = DrawnGridLattice::of($structure['horizontal'], $structure['vertical'], self::DOUBLE_LINE_DISTANCE_POINTS, self::MEETING_DISTANCE_POINTS, self::MAX_PLACES_PER_GRID);
             $grids[] = $lattice === null ? null : $this->gridOf($lattice, $structure, $shapes, $pageIndex);
             $cellsDrawnApart[] = $lattice?->findItsOnlyCell();
         }
 
-        $grids = [...array_filter($grids), ...$this->cellsDrawnApartFinder->find(array_values(array_filter($cellsDrawnApart)), $shapes, $pageIndex, self::MAX_PLACES_PER_GRID)];
+        $grids = [...array_filter($grids), ...$this->cellsDrawnApartFinder->find(array_values(array_filter($cellsDrawnApart)), $edges, $shapes, $pageIndex, self::MAX_PLACES_PER_GRID)];
         usort($grids, static fn(DrawnGrid $a, DrawnGrid $b): int => [$a->top(), $a->left()] <=> [$b->top(), $b->left()]);
 
         return $grids;

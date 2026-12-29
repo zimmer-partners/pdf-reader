@@ -20,6 +20,8 @@ final readonly class DrawnShapes
      * @param list<PaintedShape> $paintedShapes in the order of the drawing, a later one covers an earlier one; empty unless
      *                                          they were asked for
      * @param ?string            $refusalOfTheRuledLines why there are no ruled lines, though they were asked for
+     * @param list<DrawingBox>   $lightSlantedLines the strokes in a very light tint that are neither horizontal nor vertical,
+     *                                          so that neither the boxes nor the painted shapes have them; read with these
      */
     public function __construct(
         public float $pageWidth,
@@ -29,5 +31,6 @@ final readonly class DrawnShapes
         public array $placedImages,
         public array $paintedShapes = [],
         public ?string $refusalOfTheRuledLines = null,
+        public array $lightSlantedLines = [],
     ) {}
 }

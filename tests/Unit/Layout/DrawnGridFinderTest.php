@@ -187,6 +187,59 @@ final class DrawnGridFinderTest extends TestCase
         self::assertSame($expected, array_map($this->rowsAndColumnsOf(...), $grids));
     }
 
+    /**
+     * Made-up drawings: no page of the corpora has light cells with something light between them.
+     *
+     * @return iterable<string, array{string, list<PaintedShape>, list<array{int, int}>}> the colour of two rows of two cells,
+     *         what is painted with them, and the rows and columns of every grid
+     */
+    public static function provideWhatIsPaintedAmongTheCells(): iterable
+    {
+        $light = '#f2f2f2';
+        $shaftOfAnArrow = [self::line(204.0, 110.0, 212.0, 111.0), self::line(212.0, 110.0, 220.0, 111.0)];
+
+        yield 'nothing' => [$light, [], [[2, 2]]];
+        yield 'a light row across the columns' => [$light, [self::fill(100.0, 124.0, 324.0, 146.0, $light)], []];
+        yield 'a light row across the columns of darker cells' => ['#cccccc', [self::fill(100.0, 124.0, 324.0, 146.0, $light)], []];
+        yield 'a light line between two cells of a row that ends before them' => [$light, [self::line(204.0, 110.0, 220.0, 111.0, '#e8e8e8')], []];
+        yield 'the shaft of an arrow in two pieces' => [$light, $shaftOfAnArrow, []];
+        yield 'a white line between the rows' => [$light, [self::line(100.0, 135.0, 324.0, 136.0, '#ffffff')], [[2, 2]]];
+        yield 'a white box between the rows' => [$light, [self::fill(100.0, 124.0, 324.0, 146.0, '#ffffff')], [[2, 2]]];
+        yield 'a light row above them all' => [$light, [self::fill(100.0, 70.0, 324.0, 95.0, $light)], [[2, 2]]];
+        yield 'a line in a cell' => [$light, [self::line(110.0, 110.0, 190.0, 110.5)], [[2, 2]]];
+    }
+
+    /**
+     * @param list<PaintedShape>    $painted
+     * @param list<array{int, int}> $expected
+     */
+    #[DataProvider('provideWhatIsPaintedAmongTheCells')]
+    public function testWhatIsPaintedBetweenTheCellsCountsInEveryColourThatCanBeSeen(string $colour, array $painted, array $expected): void
+    {
+        self::assertSame($expected, array_map($this->rowsAndColumnsOf(...), $this->gridsAmong([...self::sheet(), ...self::twoRowsOfTwoCells($colour), ...$painted])));
+    }
+
+    public function testCellsJoinedByALightSlantedLineAreNoGrid(): void
+    {
+        $gridsWith = static fn(DrawingBox $slantedLine): array => (new DrawnGridFinder())->find(new DrawnShapes(595.0, 842.0, [], [], [], self::twoRowsOfTwoCells('#cccccc'), lightSlantedLines: [$slantedLine]), 0);
+
+        self::assertSame([], $gridsWith(new DrawingBox(200.0, 120.0, 224.0, 150.0)));
+        self::assertCount(1, $gridsWith(new DrawingBox(110.0, 102.0, 190.0, 118.0)), 'it crosses a cell out');
+    }
+
+    public function testBracketsThatAreOpenOnOneSideAreNoCells(): void
+    {
+        $brackets = array_map(static fn(array $place): array => [
+            self::line($place[0], $place[1], $place[0] + 0.5, $place[1] + 30.0),
+            self::line($place[0], $place[1] + 29.5, $place[0] + 100.0, $place[1] + 30.0),
+            self::line($place[0] + 99.5, $place[1], $place[0] + 100.0, $place[1] + 30.0),
+        ], [[100.0, 100.0], [220.0, 100.0], [100.0, 150.0], [220.0, 150.0]]);
+        $lids = array_map(static fn(array $bracket): PaintedShape => self::line($bracket[0]->box->left, $bracket[0]->box->top, $bracket[2]->box->right, $bracket[0]->box->top + 0.5), $brackets);
+
+        self::assertSame([], $this->gridsAmong(array_merge(...$brackets)));
+        self::assertSame([[2, 2]], array_map($this->rowsAndColumnsOf(...), $this->gridsAmong([...array_merge(...$brackets), ...$lids])));
+    }
+
     public function testTheEdgesBetweenCellsDrawnApartLieInTheMiddleOfTheGaps(): void
     {
         $tints = array_map(static fn(array $box): PaintedShape => self::fill(...$box), [[100.0, 100.0, 200.0, 120.0], [210.0, 100.0, 300.0, 120.0], [100.0, 130.0, 200.0, 150.0], [210.0, 130.0, 300.0, 150.0]]);
@@ -194,7 +247,7 @@ final class DrawnGridFinderTest extends TestCase
         $toPoints = static fn(float $pixels): float => $pixels / SvgDrawingReader::PIXELS_PER_POINT;
 
         self::assertSame([[100.0, 205.0, 300.0], [100.0, 125.0, 150.0]], [array_map($toPoints, $grid->columnEdges), array_map($toPoints, $grid->rowEdges)]);
-        self::assertSame([true, true, false], [$grid->isBetweenTheCells(303.0, 165.0), $grid->isBetweenTheCells(225.0, 185.0), $grid->isBetweenTheCells(225.0, 165.0)]);
+        self::assertSame([true, true, false], [$grid->isInAGap(303.0, 165.0), $grid->isInAGap(225.0, 185.0), $grid->isInAGap(225.0, 165.0)]);
     }
 
     public function testTheBarsOfAChartLieOnItsLines(): void
@@ -533,15 +586,22 @@ final class DrawnGridFinderTest extends TestCase
         $cellAt = static fn(int $row, int $column): DrawingBox => new DrawingBox(10.0 + 12 * $column, 10.0 + 12 * $row, 18.0 + 12 * $column, 18.0 + 12 * $row);
         $staircase = array_merge(...array_map(static fn(int $step): array => [$cellAt($step, $step), $cellAt($step, $step + 1)], range(0, 2399)));
         $field = array_map(static fn(int $index): DrawingBox => $cellAt(intdiv($index, 70), $index % 70), range(0, 4899));
+        // Every three cells are a grid of their own, so each grid asks what is drawn between its cells.
+        $corners = array_merge(...array_map(static fn(int $step): array => [$cellAt(3 * $step, 3 * $step), $cellAt(3 * $step, 3 * $step + 1), $cellAt(3 * $step + 1, 3 * $step + 1)], range(0, 1665)));
         $countGrids = static function (array $cells, float $pageSide): int {
             $tints = array_map(static fn(DrawingBox $cell): PaintedShape => self::fill($cell->left, $cell->top, $cell->right, $cell->bottom), $cells);
 
             return count((new DrawnGridFinder())->find(new DrawnShapes($pageSide, $pageSide, $cells, [], [], $tints), 0));
         };
-        $startedAt = hrtime(true);
+        $secondsFor = static function (array $cells, float $pageSide, int $expectedGridCount) use ($countGrids): float {
+            $startedAt = hrtime(true);
+            self::assertSame($expectedGridCount, $countGrids($cells, $pageSide));
 
-        self::assertSame([0, 1], [$countGrids($staircase, 29000.0), $countGrids($field, 870.0)]);
-        self::assertLessThan(5.0, (hrtime(true) - $startedAt) / 1e9);
+            return (hrtime(true) - $startedAt) / 1e9;
+        };
+
+        self::assertLessThan(5.0, $secondsFor($staircase, 29000.0, 0) + $secondsFor($field, 870.0, 1));
+        self::assertLessThan(1.5, $secondsFor($corners, 60000.0, 1666));
     }
 
     public function testEndsOnAPageOfThousandsOfFillsThatCrossEachOther(): void
@@ -653,6 +713,24 @@ final class DrawnGridFinderTest extends TestCase
     private static function image(float $left, float $top, float $right, float $bottom): PaintedShape
     {
         return new PaintedShape(PaintedShapeKind::Image, new DrawingBox($left, $top, $right, $bottom), null);
+    }
+
+    /**
+     * @return list<PaintedShape> the white fill that some programs paint first
+     */
+    private static function sheet(): array
+    {
+        return [self::fill(0.0, 0.0, 595.0, 842.0, '#ffffff')];
+    }
+
+    /**
+     * @return list<PaintedShape>
+     */
+    private static function twoRowsOfTwoCells(string $colour): array
+    {
+        return array_map(static fn(array $box): PaintedShape => self::fill($box[0], $box[1], $box[2], $box[3], $colour), [
+            [100.0, 100.0, 200.0, 120.0], [224.0, 100.0, 324.0, 120.0], [100.0, 150.0, 200.0, 170.0], [224.0, 150.0, 324.0, 170.0],
+        ]);
     }
 
     /**

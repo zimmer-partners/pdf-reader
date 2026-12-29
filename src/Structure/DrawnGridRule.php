@@ -146,8 +146,8 @@ final class DrawnGridRule
         $cellsWithText = [];
 
         foreach ($this->linesByPage[$grid->pageIndex] ?? [] as $line) {
-            $height = $line->top + $line->height / 2;
-            $isInItsCell = static fn(LayoutRun $run): bool => !$grid->isBetweenTheCells(($run->left + $run->right) / 2, $height);
+            $middle = $line->top + $line->height / 2;
+            $isInItsCell = static fn(LayoutRun $run): bool => !$grid->isInAGap(($run->left + $run->right) / 2, $middle);
             $cellsWithText += array_filter($text->partByCell($line)['cells'], static fn(array $runs): bool => array_any($runs, $isInItsCell));
         }
 

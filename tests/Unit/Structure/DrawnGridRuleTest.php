@@ -78,8 +78,17 @@ final class DrawnGridRuleTest extends TestCase
         self::assertTrue($legend->isOfCellsDrawnApart);
         self::assertSame(DrawnGridRefusal::NoTextSideBySide, new DrawnGridRule()->refusalBeforeTheTables($legend, $draft));
 
-        $ifItHadNoGaps = new DrawnGrid(0, $legend->columnEdges, $legend->rowEdges, $legend->cells, false, false, $legend->sheetWidth, $legend->sheetHeight);
-        self::assertSame(DrawnGridRefusal::TextOfAGraphic, new DrawnGridRule()->refusalBeforeTheTables($ifItHadNoGaps, $draft));
+        self::assertSame(DrawnGridRefusal::TextOfAGraphic, new DrawnGridRule()->refusalBeforeTheTables(self::withoutGaps($legend), $draft));
+    }
+
+    public function testTheLabelsBesideTheBoxesOfAFormAreNoTextInThem(): void
+    {
+        $draft = DrawnPageFixture::draft('de-kindergeld-form', 1);
+        $boxes = $draft->drawnGrids[0];
+
+        self::assertTrue($boxes->isOfCellsDrawnApart);
+        self::assertSame(DrawnGridRefusal::NoTextSideBySide, new DrawnGridRule()->refusalBeforeTheTables($boxes, $draft));
+        self::assertNull(new DrawnGridRule()->refusalBeforeTheTables(self::withoutGaps($boxes), $draft), 'nothing else keeps them from being a table');
     }
 
     public function testAGridWithTextInOneColumnOnlyIsNoTable(): void
@@ -207,5 +216,10 @@ final class DrawnGridRuleTest extends TestCase
         $table = FlowItem::ofBlock(TextBlock::table([new TableRow([new TableCell('A'), new TableCell('B')])]), 0, $draft->items[0]->pageHeight, $bounds);
 
         return $draft->withItems([...$draft->items, $table]);
+    }
+
+    private static function withoutGaps(DrawnGrid $grid): DrawnGrid
+    {
+        return new DrawnGrid($grid->pageIndex, $grid->columnEdges, $grid->rowEdges, $grid->cells, false, false, $grid->sheetWidth, $grid->sheetHeight);
     }
 }
