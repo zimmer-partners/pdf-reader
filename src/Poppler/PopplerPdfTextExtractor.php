@@ -25,8 +25,8 @@ use PdfReader\Profile\Conventions;
  * and removed again in every case. `pdfimages -list` only lists the images and `pdftocairo -svg … -` writes the drawing
  * to its standard output: no image file is written.
  *
- * What extractLayout() reads from the drawings of its pages is kept for extractVectorRegions() until another PDF comes, so
- * that no page is drawn twice.
+ * What extractLayout() reads from the drawings of its pages is kept for extractVectorRegions(), so that no page is drawn
+ * twice. That call lets go of it (16 MB for the 446 pages of bl-afp-2027-2030); without the call it stays until another PDF comes.
  */
 final class PopplerPdfTextExtractor implements PdfTextExtractor
 {
@@ -35,7 +35,7 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
 
     private readonly PopplerXmlLayoutReader $layoutReader;
 
-    /** Of the PDF read last; null before the first one. */
+    /** Of the PDF whose layout was read last; null when its graphics are read too. */
     private ?DrawnPagesOfAPdf $drawnPages = null;
 
     /**
@@ -206,8 +206,8 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
      * One pdftocairo call per page (a range would only give the first page), none for a page that extractLayout() has
      * drawn: each gets at most the page limit (5 seconds and 8 MB by default). The scan ends before the first page that is
      * not drawn yet when less than a second of the budget is left. A page whose call fails or whose drawing cannot be read
-     * is skipped. Never throws: when the PDF cannot be written to a temporary file, the scan finds nothing and lists every
-     * page as failed.
+     * is skipped. When the PDF cannot be written to a temporary file, the scan finds nothing and lists every page as
+     * failed. So no failure of poppler is thrown, but a fault in our own code is, for example in the search for grids.
      */
     public function extractVectorRegions(string $pdf, int $pageCount, TimeBudget $budget): VectorRegionScan
     {
@@ -217,6 +217,8 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
             return $this->runOnTemporaryFile($pdf, fn(string $file): VectorRegionScan => $this->scanPages($file, $drawnPages, $pageCount, $budget));
         } catch (TextExtractionFailedException $error) {
             return new VectorRegionScan([], $pageCount, 0, $pageCount >= 1 ? range(1, $pageCount) : [], $error->getMessage());
+        } finally {
+            $this->drawnPages = null;
         }
     }
 

@@ -156,6 +156,39 @@ final class PopplerPdfTextExtractorTest extends TestCase
         self::assertContains(4, self::pageIndexesOf($scan->drawnGrids));
     }
 
+    public function testLetsGoOfTheDrawingsAfterTheSecondPass(): void
+    {
+        $runner = $this->runner();
+        $extractor = $this->extractor($runner);
+        $extractor->extractLayout(self::PDF);
+        $extractor->extractVectorRegions(self::PDF, self::PAGE_COUNT, TimeBudget::startingNow(30));
+        $runner->drawnPages = [];
+
+        $extractor->extractLayout(self::PDF);
+
+        self::assertSame([2, 5], $runner->drawnPages, 'nothing is kept once both passes are through');
+    }
+
+    public function testLetsGoOfTheDrawingsWhenTheSecondPassMeetsAFault(): void
+    {
+        $runner = $this->runner();
+        $extractor = $this->extractor($runner);
+        $extractor->extractLayout(self::PDF);
+        $runner->afterDrawing = static fn() => throw new \LogicException('a fault');
+
+        try {
+            $extractor->extractVectorRegions(self::PDF, self::PAGE_COUNT, TimeBudget::startingNow(30));
+            self::fail('The fault is not passed on');
+        } catch (\LogicException) {
+            $runner->afterDrawing = null;
+            $runner->drawnPages = [];
+        }
+
+        $extractor->extractLayout(self::PDF);
+
+        self::assertSame([2, 5], $runner->drawnPages);
+    }
+
     public function testReadingTheLayoutOfTheSamePdfAgainDrawsNothing(): void
     {
         $runner = $this->runner();
