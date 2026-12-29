@@ -6,6 +6,7 @@ namespace PdfReader\Tests\Unit\Profile;
 
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\AmountGridTableDetector;
+use PdfReader\Structure\DrawnGridTableDetector;
 use PdfReader\Structure\ExplainingListDetector;
 use PdfReader\Structure\FigureHintInserter;
 use PdfReader\Structure\FootnoteExtractor;
@@ -35,7 +36,9 @@ final class StandardProfileOrderTest extends TestCase
      * proved by a corpus run (bin/corpus-structure) with the two swapped, on the 8 documents of the library corpus and
      * the 166 of bs-docs: the text, tables and pages of every document were identical. The Quote detector was also moved
      * past all six table and graphic stages at once, with the same result; the table of contents detector was moved to
-     * right in front of TableDetector, past the five stages between, with the same result. Where an order matters, a stage declares it.
+     * right in front of TableDetector, past the five stages between, with the same result. The quote detector and the one of
+     * the drawn grids were swapped on the documents of all corpora (2026-12-29), with the same result. Where an order
+     * matters, a stage declares it.
      *
      * @var list<array{class-string<StructureStage>, class-string<StructureStage>}>
      */
@@ -45,9 +48,9 @@ final class StandardProfileOrderTest extends TestCase
         [QuoteDetector::class, GroupedAmountListDetector::class],
         [QuoteDetector::class, TableDetector::class],
         [QuoteDetector::class, ExplainingListDetector::class],
+        [QuoteDetector::class, DrawnGridTableDetector::class],
         [QuoteDetector::class, VectorFigureStage::class],
         [TextCellTableDetector::class, GroupedAmountListDetector::class],
-        [ExplainingListDetector::class, VectorFigureStage::class],
         [FigureHintInserter::class, TitleExtractor::class],
         [FootnoteExtractor::class, TableOfContentsDetector::class],
         [TableOfContentsDetector::class, QuoteDetector::class],

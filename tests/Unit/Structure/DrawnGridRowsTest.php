@@ -1,0 +1,199 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Structure;
+
+use PdfReader\Document\TableCell;
+use PdfReader\Document\TableRow;
+use PdfReader\Layout\DrawnGrid;
+use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\LayoutRun;
+use PdfReader\Structure\DrawnGridRows;
+use PdfReader\Structure\DrawnGridText;
+use PdfReader\Tests\Support\DrawnPageFixture;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The rows of real pages (tests/fixtures/SOURCES.md), compared with the pages by eye.
+ */
+final class DrawnGridRowsTest extends TestCase
+{
+    public function testAFullGridGivesItsRowsAndCells(): void
+    {
+        $rows = $this->rowsOf('ag-zofingen-er', 15);
+
+        self::assertCount(28, $rows);
+        self::assertSame([6], array_values(array_unique(array_map(static fn(TableRow $row): int => count($row->cells), $rows))));
+        self::assertSame(['Name', 'Vorname', 'Partei', 'Ja', 'Nein', 'Enthaltung'], $this->textsOf($rows[0]));
+        self::assertSame(['Koechlin', 'Ronni', 'Zofige macht\'s', 'X', '', ''], $this->textsOf($rows[9]));
+        self::assertSame(['Szedlák', 'Stéphanie', 'Die Mitte', '', 'X', ''], $this->textsOf($rows[27]));
+    }
+
+    public function testATextOverALineDownIsCutThere(): void
+    {
+        $line = array_find($this->linesOf('ag-zofingen-er', 15), static fn(LayoutLine $line): bool => str_contains($line->text, 'Hans Rudolf'));
+
+        self::assertContains('Hans Rudolf SP', array_map(static fn(LayoutRun $run): string => $run->text, $line->runs ?? []));
+        self::assertSame(['Sommer', 'Hans Rudolf', 'SP', '', 'X', ''], $this->textsOf($this->rowsOf('ag-zofingen-er', 15)[26]));
+    }
+
+    public function testALabelBesideThreeRowsIsOneCell(): void
+    {
+        $rows = $this->rowsOf('jorf-20230930-p000', 121);
+
+        self::assertSame([10, 4], [count($rows), count($rows[0]->cells)]);
+        self::assertSame(['20 ≤ DN ≤ 65', 'H1', '11 700', '12 900'], $this->textsOf($rows[1]));
+        self::assertSame([3, 1], $this->spansOf($rows[1]->cells[0]));
+        self::assertSame(['', 'H2', '10 500', '11 600'], $this->textsOf($rows[2]));
+        self::assertSame(['', 'H3', '8 800', '9 700'], $this->textsOf($rows[3]));
+        self::assertSame([[1, 1], [1, 1]], [$this->spansOf($rows[2]->cells[0]), $this->spansOf($rows[3]->cells[0])]);
+        self::assertSame(['65 < DN ≤ 100', 'H1', '25 100', '27 800'], $this->textsOf($rows[4]));
+    }
+
+    public function testAHeaderCellOverAGroupOfColumnsAndTwoRowsOfHeaders(): void
+    {
+        $rows = $this->rowsOf('bt-drs-19-25160', 8);
+
+        self::assertSame([6, 7], [count($rows), count($rows[0]->cells)]);
+        self::assertSame(['Gebietskörperschaft', 'volle Jahreswirkung 1)', 'Kassenjahr', '', '', '', ''], $this->textsOf($rows[0]));
+        self::assertSame(['', '', '2021', '2022', '2023', '2024', '2025'], $this->textsOf($rows[1]));
+        self::assertSame([[2, 1], [2, 1], [1, 5]], array_map($this->spansOf(...), array_slice($rows[0]->cells, 0, 3)));
+        self::assertSame([true, true, false, false, false, false], array_map(static fn(TableRow $row): bool => $row->header, $rows));
+        self::assertSame(['Insgesamt', '- 1.850', '- 930', '- 1.785', '- 1.100', '- 775', '- 800'], $this->textsOf($rows[2]));
+    }
+
+    public function testASpanOfAHeaderCellEndsWithTheHeaderRow(): void
+    {
+        $page = DrawnPageFixture::draft('bt-drs-19-25160', 8);
+
+        // The years in plain type: the second row is no header row any more.
+        $lines = array_map(self::withYearsInPlainType(...), $this->linesOf('bt-drs-19-25160', 8));
+        $rows = DrawnGridRows::of($page->drawnGrids[0], $lines) ?? [];
+
+        self::assertSame([true, false], [$rows[0]->header, $rows[1]->header]);
+        self::assertSame([[1, 1], [1, 1], [1, 5]], array_map($this->spansOf(...), array_slice($rows[0]->cells, 0, 3)));
+    }
+
+    public function testRowsAndColumnsThatOnlyBarsDrawAreLeftOut(): void
+    {
+        $plan = DrawnPageFixture::grid('bl-afp-2027-2030', 211, 2);
+        $rows = $this->rowsOf('bl-afp-2027-2030', 211, 2);
+
+        self::assertSame([7, 26], [count($plan->rowEdges) - 1, count($plan->columnEdges) - 1]);
+        self::assertSame([3, 11], [count($rows), count($rows[0]->cells)]);
+        self::assertSame(['Bezeichnung', 'Typ', '2026 Q1 Q2 Q3 Q4', '2027 Q1 Q2 Q3 Q4'], array_slice($this->textsOf($rows[0]), 0, 4));
+        self::assertSame('Totalrevision', $rows[1]->cells[1]->text);
+        self::assertSame('Teilrevision', $rows[2]->cells[1]->text);
+
+        foreach ($rows as $row) {
+            self::assertSame([[1, 1]], array_values(array_unique(array_map($this->spansOf(...), $row->cells), SORT_REGULAR)), 'the cells over the rows and columns of the bars have no span left');
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, int, int}>
+     */
+    public static function provideGrids(): iterable
+    {
+        yield 'ag-zofingen-er p15' => ['ag-zofingen-er', 15, 0];
+        yield 'bl-afp-2027-2030 p173, upper plan' => ['bl-afp-2027-2030', 173, 0];
+        yield 'bl-afp-2027-2030 p173, lower plan' => ['bl-afp-2027-2030', 173, 1];
+        yield 'bl-afp-2027-2030 p211, indicators' => ['bl-afp-2027-2030', 211, 0];
+        yield 'bl-afp-2027-2030 p211, upper plan' => ['bl-afp-2027-2030', 211, 1];
+        yield 'bl-afp-2027-2030 p211, lower plan' => ['bl-afp-2027-2030', 211, 2];
+        yield 'bs-budget-2027 p313, upper table' => ['bs-budget-2027', 313, 0];
+        yield 'bs-budget-2027 p313, lower table' => ['bs-budget-2027', 313, 1];
+        yield 'thinkpython p95' => ['thinkpython', 95, 0];
+        yield 'thinkpython p225' => ['thinkpython', 225, 0];
+        yield 'gr-26.1574.01 p10' => ['gr-26.1574.01', 10, 0];
+        yield 'bt-drs-19-25160 p8, upper table' => ['bt-drs-19-25160', 8, 0];
+        yield 'bt-drs-19-25160 p8, lower table' => ['bt-drs-19-25160', 8, 1];
+        yield 'jorf-20230930-p000 p117' => ['jorf-20230930-p000', 117, 2];
+        yield 'jorf-20230930-p000 p121' => ['jorf-20230930-p000', 121, 0];
+        yield 'jorf-20230930-p000 p201' => ['jorf-20230930-p000', 201, 0];
+    }
+
+    #[DataProvider('provideGrids')]
+    public function testEveryLetterInACellOfTheGridStandsInTheTable(string $document, int $page, int $number): void
+    {
+        $text = new DrawnGridText(DrawnPageFixture::grid($document, $page, $number));
+        $written = '';
+
+        foreach ($this->linesOf($document, $page) as $line) {
+            foreach (array_merge(...$text->partByCell($line)['cells']) as $run) {
+                $written .= $run->text;
+            }
+        }
+
+        $read = implode('', array_merge(...array_map($this->textsOf(...), $this->rowsOf($document, $page, $number))));
+
+        self::assertNotSame('', $written);
+        self::assertSame($this->lettersOf($written), $this->lettersOf($read));
+    }
+
+    public function testAGridWithoutTextHasNoRows(): void
+    {
+        self::assertNull(DrawnGridRows::of(DrawnPageFixture::grid('ag-zofingen-er', 15), []));
+    }
+
+    /**
+     * @return non-empty-list<TableRow>
+     */
+    private function rowsOf(string $document, int $page, int $number = 0): array
+    {
+        $rows = DrawnGridRows::of(DrawnPageFixture::grid($document, $page, $number), $this->linesOf($document, $page));
+        self::assertNotNull($rows);
+
+        return $rows;
+    }
+
+    /**
+     * @return list<LayoutLine>
+     */
+    private function linesOf(string $document, int $page): array
+    {
+        return DrawnPageFixture::layout($document, $page)->pages[0]->lines;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function textsOf(TableRow $row): array
+    {
+        return array_map(static fn(TableCell $cell): string => $cell->text, $row->cells);
+    }
+
+    /**
+     * @return array{int, int} rowspan and colspan
+     */
+    private function spansOf(TableCell $cell): array
+    {
+        return [$cell->rowspan, $cell->colspan];
+    }
+
+    /**
+     * @return array<string, int> how often each letter, digit or sign stands in the text; without the hyphens, which a
+     *                            joined word loses, and the signs of symbol fonts, which a cell writes in Unicode
+     */
+    private function lettersOf(string $text): array
+    {
+        $letters = array_count_values(mb_str_split((string) preg_replace('/[\s\p{Co}•\x{00AD}-]+/u', '', $text)));
+        ksort($letters);
+
+        return $letters;
+    }
+
+    private static function withYearsInPlainType(LayoutLine $line): LayoutLine
+    {
+        $runs = array_map(
+            static fn(LayoutRun $run): LayoutRun => preg_match('/^(?:20\d\d ?)+$/', $run->text) === 1
+                ? new LayoutRun($run->text, $run->left, $run->right, false, $run->italic, $run->isMarginReference, [], $run->fontSize)
+                : $run,
+            $line->runs,
+        );
+
+        return new LayoutLine($line->text, $line->fontSize, $line->bold, $line->top, $line->left, $line->right, $line->height, $runs);
+    }
+}

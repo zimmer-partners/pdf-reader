@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Structure;
+
+use PdfReader\Layout\DrawnGrid;
+use PdfReader\Layout\DrawnGridCell;
+use PdfReader\Layout\EmphasisPart;
+use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\LayoutRun;
+use PdfReader\Structure\DrawnGridText;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * A made-up grid of two rows: three cells above (100 to 200, 200 to 300, 300 to 400) and one below over the first two
+ * columns; the place under the third cell is no cell.
+ */
+final class DrawnGridTextTest extends TestCase
+{
+    public function testAPieceBelongsToTheCellThatHoldsItsCentre(): void
+    {
+        $line = $this->line(110.0, new LayoutRun('beside', 10.0, 60.0, false), new LayoutRun('left', 90.0, 150.0, false), new LayoutRun('right', 310.0, 360.0, false));
+
+        self::assertSame([['left'], ['right'], ['beside']], $this->textsOf($line, [0, 2]));
+    }
+
+    public function testATextOverTheSideOfACellIsCutThere(): void
+    {
+        $line = $this->line(110.0, new LayoutRun('first second', 140.0, 260.0, false));
+
+        self::assertSame([['first'], ['second'], []], $this->textsOf($line, [0, 1]));
+    }
+
+    public function testATextOverASideOfAnotherRowIsNotCut(): void
+    {
+        $line = $this->line(160.0, new LayoutRun('first second', 140.0, 260.0, false));
+
+        self::assertSame([['first second'], []], $this->textsOf($line, [3]));
+    }
+
+    public function testALabelThatBeginsOnTheFrameIsNotCut(): void
+    {
+        $line = $this->line(110.0, new LayoutRun('5 min Basel', 80.0, 190.0, false));
+
+        self::assertSame([['5 min Basel'], []], $this->textsOf($line, [0]));
+    }
+
+    public function testTextAboveTheGridAndInAPlaceWithoutACellStandsOutside(): void
+    {
+        self::assertSame([['above']], $this->textsOf($this->line(80.0, new LayoutRun('above', 110.0, 160.0, false)), []));
+        self::assertSame([['no cell']], $this->textsOf($this->line(160.0, new LayoutRun('no cell', 310.0, 360.0, false)), []));
+    }
+
+    public function testThePiecesOfACutTextKeepTheirEmphasis(): void
+    {
+        $parts = [new EmphasisPart('first', true, false), new EmphasisPart(' second', false, true)];
+        $pieces = new DrawnGridText($this->grid())->partByCell($this->line(110.0, new LayoutRun('first second', 140.0, 260.0, false, parts: $parts)))['cells'];
+
+        self::assertSame([true, false], [$pieces[0][0]->bold, $pieces[0][0]->italic]);
+        self::assertSame([false, true], [$pieces[1][0]->bold, $pieces[1][0]->italic]);
+    }
+
+    public function testTheCellsRightOfACellShareItsSide(): void
+    {
+        $grid = $this->grid();
+        $text = new DrawnGridText($grid);
+
+        self::assertSame([1], $text->findCellsRightOf($grid->cells[0]));
+        self::assertSame([], $text->findCellsRightOf($grid->cells[2]));
+        self::assertSame([], $text->findCellsRightOf($grid->cells[3]));
+    }
+
+    /**
+     * @param list<int> $positions of the cells that hold text
+     *
+     * @return list<list<string>> the texts of these cells and last the texts outside
+     */
+    private function textsOf(LayoutLine $line, array $positions): array
+    {
+        $parted = new DrawnGridText($this->grid())->partByCell($line);
+        $textOf = static fn(LayoutRun $run): string => $run->text;
+        self::assertSame($positions, array_keys($parted['cells']));
+
+        return [...array_values(array_map(static fn(array $runs): array => array_map($textOf, $runs), $parted['cells'])), array_map($textOf, $parted['outside'])];
+    }
+
+    private function line(float $top, LayoutRun ...$runs): LayoutLine
+    {
+        $runs = array_values($runs);
+
+        return new LayoutLine(implode(' ', array_column($runs, 'text')), 12.0, false, $top, $runs[0]->left, $runs[count($runs) - 1]->right, 15.0, $runs);
+    }
+
+    private function grid(): DrawnGrid
+    {
+        $cells = [new DrawnGridCell(0, 0, 1, 1, true), new DrawnGridCell(0, 1, 1, 1, true), new DrawnGridCell(0, 2, 1, 1, true), new DrawnGridCell(1, 0, 1, 2, true)];
+
+        return new DrawnGrid(0, [100.0, 200.0, 300.0, 400.0], [100.0, 150.0, 200.0], $cells, false, false, 600.0, 900.0);
+    }
+}

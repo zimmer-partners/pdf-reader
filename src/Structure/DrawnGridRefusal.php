@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Structure;
+
+/**
+ * Why a drawn grid is no table of DrawnGridTableDetector.
+ *
+ * @internal Helper of the structure stages, not part of the public API.
+ */
+enum DrawnGridRefusal
+{
+    /** No two enclosed cells side by side that share a border both hold text: boxes, a column of lines, an empty grid. */
+    case NoTextSideBySide;
+
+    /** The standing bars of a chart lie on the grid lines across. */
+    case FillOnALine;
+
+    /** A picture or a chart stands in the grid (GridGeometry::holdsAGraphic()). */
+    case HoldsAGraphic;
+
+    /** The page is a double page; no reader of tables looks at one. */
+    case Spread;
+
+    /** Today's reading takes text of the grid for the text of a graphic. */
+    case TextOfAGraphic;
+
+    /** A stage before has made a table that stands over a cell of the grid. */
+    case TouchedByATable;
+}

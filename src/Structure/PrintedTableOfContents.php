@@ -26,24 +26,26 @@ final class PrintedTableOfContents
     }
 
     /**
-     * @param list<FlowItem> $items
+     * @param list<FlowItem>   $items
+     * @param array<int, true> $drawnGridLines the lines in the cells of drawn grids, which are no entries (DrawnGridLines)
      *
      * @return array<int, int> position of the first line of a table of contents => position after its last line
      */
-    public function findRuns(array $items, EmptiedPages $emptiedPages = new EmptiedPages()): array
+    public function findRuns(array $items, EmptiedPages $emptiedPages = new EmptiedPages(), array $drawnGridLines = []): array
     {
+        $isInACell = static fn(int $position): bool => $items[$position]->line !== null && isset($drawnGridLines[spl_object_id($items[$position]->line)]);
         $runs = [];
         $count = count($items);
         $position = 0;
 
         while ($position < $count) {
-            if (!$this->isEntry($items[$position])) {
+            if ($isInACell($position) || !$this->isEntry($items[$position])) {
                 ++$position;
                 continue;
             }
 
             $end = $position;
-            while ($end < $count && !($end > $position && $emptiedPages->standsBetween($items[$end - 1], $items[$end]))
+            while ($end < $count && !$isInACell($end) && !($end > $position && $emptiedPages->standsBetween($items[$end - 1], $items[$end]))
                 && ($this->isEntry($items[$end]) || ($end > $position && $this->startsAWrappedEntry($items, $end)))) {
                 ++$end;
             }

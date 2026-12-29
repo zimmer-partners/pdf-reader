@@ -327,4 +327,7 @@ Pages for the stage of the drawn grids (step 21A; poppler 26.10, the recorded ou
 | `bl-afp-2027-2030` p173 | (`tests/Corpus/manifest.tsv`) two plans with bars across the lines of the quarters |
 | `bt-drs-19-25160` p8 | printed paper 19/25160 of the German Bundestag (`tests/Corpus/general/manifest.tsv`): two full grids, a header cell over five columns and two over two rows |
 | `jorf-20230930-p000` p117, p121, p201 | Journal officiel de la République française of 2023-09-30 (`tests/Corpus/general/manifest.tsv`): grids side by side, a label beside three rows (p121), one full grid (p201) |
-| `thinkpython` p95, p130 | Think Python (`tests/Corpus/general/manifest.tsv`): a word whose letters are parted by dashed lines, state diagrams of boxes joined by arrows |
+| `thinkpython` p95, p130, p200 | Think Python (`tests/Corpus/general/manifest.tsv`): a word whose letters are parted by dashed lines, state diagrams of boxes joined by arrows; on p200 the names beside the boxes stand in cells that are open on one side |
+| `ag-zofingen-er` p14 and p15 | (above) the vote table on two pages: the layout of both in one file, with the drawing of p14; for p15 beside it the layout of the page alone |
+| `gr-26.5190.01` p30 | (above) a chart whose labelled bars stand side by side on its grid lines |
+| `gr-25.0711.01` p17 | 25.0711.01 of the Grosser Rat (`svg/gr-25.0711.01-page-17.svg` above): maps in the cells of a grid with text |

@@ -15,6 +15,7 @@ use PdfReader\Structure\StructureDraft;
 use PdfReader\Structure\TableOfContentsDetector;
 use PdfReader\Document\TextBlock;
 use PHPUnit\Framework\TestCase;
+use PdfReader\Tests\Support\MadeUpGrid;
 
 final class TableOfContentsDetectorTest extends TestCase
 {
@@ -289,6 +290,39 @@ final class TableOfContentsDetectorTest extends TestCase
         ], []);
 
         self::assertSame([], (new TableOfContentsDetector())->apply($draft)->removedTexts);
+    }
+
+    public function testTheLinesInTheCellsOfADrawnGridAreNoEntries(): void
+    {
+        $row = static fn(string $title, int $page, float $top): FlowItem => FlowItem::ofLine(
+            LayoutBuilder::lineWithRuns([[$title . self::DOTS, 100.0, 500.0], [(string) $page, 620.0, 640.0]], $top),
+            0,
+            LayoutBuilder::PAGE_HEIGHT,
+        );
+        $rows = [$row('Einleitung', 1, 100.0), $row('Hintergrund', 2, 130.0), $row('Auftrag', 3, 160.0)];
+        $detect = static fn(bool $isEnclosed): StructureDraft => new TableOfContentsDetector()->apply(
+            new StructureDraft($rows, [], drawnGrids: [MadeUpGrid::of([94.0, 600.0, 700.0], [95.0, 125.0, 155.0, 185.0], $isEnclosed)]),
+        );
+
+        self::assertSame($rows, $detect(true)->items);
+        self::assertCount(1, $detect(false)->items, 'the lines of a grid that is no table are judged as before');
+    }
+
+    public function testATableOfContentsEndsAtTheFirstLineInACellOfADrawnGrid(): void
+    {
+        $row = static fn(string $title, int $page, float $top): FlowItem => FlowItem::ofLine(
+            LayoutBuilder::lineWithRuns([[$title . self::DOTS, 100.0, 500.0], [(string) $page, 620.0, 640.0]], $top),
+            0,
+            LayoutBuilder::PAGE_HEIGHT,
+        );
+        $rows = [$row('Einleitung', 1, 100.0), $row('Hintergrund', 2, 130.0), $row('Auftrag', 3, 160.0), $row('Kosten', 4, 190.0)];
+
+        $items = new TableOfContentsDetector()->apply(
+            new StructureDraft($rows, [], drawnGrids: [MadeUpGrid::of([94.0, 600.0, 700.0], [185.0, 215.0])]),
+        )->items;
+
+        self::assertSame([$rows[3]], array_slice($items, -1));
+        self::assertCount(2, $items);
     }
 
     /**

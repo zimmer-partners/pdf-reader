@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Structure;
 
 use PdfReader\Tests\Support\LayoutBuilder;
+use PdfReader\Tests\Support\MadeUpGrid;
 use PdfReader\Document\BlockKind;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutPage;
@@ -14,6 +15,7 @@ use PdfReader\Layout\RegionKind;
 use PdfReader\Layout\VectorRegion;
 use PdfReader\Profile\Conventions;
 use PdfReader\Structure\FlowBounds;
+use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\HeadingDetector;
 use PdfReader\Structure\StructureDraft;
 use PHPUnit\Framework\TestCase;
@@ -742,6 +744,27 @@ final class HeadingDetectorTest extends TestCase
         ]);
 
         self::assertSame([['1.2 Ziele', 2, 'section-1-2']], $this->headings($draft));
+    }
+
+    public function testALineInACellOfADrawnGridListsNoHeading(): void
+    {
+        $row = static fn(string $title, int $page, float $top): FlowItem => FlowItem::ofLine(
+            LayoutBuilder::lineWithRuns([[$title . ' ..........', 100.0, 500.0], [(string) $page, 620.0, 640.0]], $top),
+            0,
+            LayoutBuilder::PAGE_HEIGHT,
+        );
+        $items = [
+            $row('1.1 Ausgangslage', 1, 100.0),
+            $row('1.2 Ziele', 2, 130.0),
+            $row('1.3 Antrag', 3, 160.0),
+            FlowItem::ofLine(LayoutBuilder::line('1.2 Ziele', 300.0), 0, LayoutBuilder::PAGE_HEIGHT),
+        ];
+        $headingsWith = fn(bool $isEnclosed): array => $this->headings(new HeadingDetector()->apply(
+            new StructureDraft($items, [], drawnGrids: [MadeUpGrid::of([94.0, 600.0, 700.0], [95.0, 125.0, 155.0, 185.0], $isEnclosed)]),
+        ));
+
+        self::assertSame([['1.2 Ziele', 2, 'section-1-2']], $headingsWith(false), 'a grid that is no table changes nothing');
+        self::assertSame([], $headingsWith(true));
     }
 
     public function testAListedLineThatCouldBeAListItemIsLeftToTheLists(): void

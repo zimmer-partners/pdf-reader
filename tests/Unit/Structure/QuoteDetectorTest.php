@@ -12,6 +12,7 @@ use PdfReader\Structure\QuoteDetector;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Document\TextBlock;
 use PHPUnit\Framework\TestCase;
+use PdfReader\Tests\Support\MadeUpGrid;
 
 final class QuoteDetectorTest extends TestCase
 {
@@ -102,6 +103,22 @@ final class QuoteDetectorTest extends TestCase
         ]);
 
         self::assertSame([false, false, true, true, false, false], $this->quoted($result));
+    }
+
+    public function testAnItalicTextInACellOfADrawnGridIsNoQuote(): void
+    {
+        $lines = [
+            LayoutBuilder::lineWithRuns([['1.', 100.0, 112.0, false, true], ['Ob auf folgenden Velorouten', 236.0, 508.0, false, true]], 159.0),
+            LayoutBuilder::lineWithRuns([['2.', 100.0, 112.0, false, true], ['Ob die Sicherheit', 236.0, 408.0, false, true]], 199.0),
+            ...LayoutBuilder::bodyLines(self::BODY, 256.0),
+        ];
+        $layout = LayoutBuilder::layout([LayoutBuilder::page($lines)]);
+        $detect = static fn(bool $isEnclosed): StructureDraft => new QuoteDetector()->apply(StructureDraft::fromLayout(
+            $layout->withDrawnGrids([MadeUpGrid::of([94.0, 200.0, 800.0], [150.0, 190.0, 230.0], $isEnclosed)]),
+        ));
+
+        self::assertSame([false, false, false, false], $this->quoted($detect(true)));
+        self::assertSame([true, true, false, false], $this->quoted($detect(false)), 'the lines of a grid that is no table are judged as before');
     }
 
     public function testAWordInItalicsInsideALineMakesNoQuote(): void

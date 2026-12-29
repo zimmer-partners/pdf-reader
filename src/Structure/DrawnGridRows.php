@@ -1,0 +1,202 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Structure;
+
+use PdfReader\Document\TableCell;
+use PdfReader\Document\TableRow;
+use PdfReader\Layout\DrawnGrid;
+use PdfReader\Layout\DrawnGridCell;
+use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\LayoutRun;
+
+/**
+ * Cuts the lines in a drawn grid into the rows and cells that the drawing shows. The lines of a cell are joined as in every
+ * table of text cells (TextCellRows). A cell over several rows or columns is one cell with a rowspan or a colspan; the
+ * cells it covers stay in their rows, empty.
+ *
+ * Rows and columns without text of their own are left out, and the spans across them get shorter: the bars of a project
+ * plan and the empty rows of a form draw such ones. Where only cells over several of them have text, one stays for them.
+ *
+ * The first row is the header row by the rule of the text cells (TextCellHeaderRow). A header cell over several rows
+ * makes them header rows too when each of them fulfils that rule; else its span ends with the header row.
+ *
+ * @internal Helper of DrawnGridTableDetector, not part of the public API.
+ */
+final class DrawnGridRows
+{
+    /**
+     * @param DrawnGrid        $grid  in the positions of the lines
+     * @param list<LayoutLine> $lines those with a piece of text in a cell of the grid
+     *
+     * @return non-empty-list<TableRow>|null null when no line has text in a cell
+     */
+    public static function of(DrawnGrid $grid, array $lines): ?array
+    {
+        $partedLines = self::partLinesByCell($grid, $lines);
+
+        if ($partedLines === []) {
+            return null;
+        }
+
+        $cells = self::buildCells($partedLines);
+        $rowStretches = [];
+        $columnStretches = [];
+
+        foreach (array_keys($cells) as $position) {
+            $gridCell = $grid->cells[$position];
+            $rowStretches[] = [$gridCell->firstRow, $gridCell->rowCount];
+            $columnStretches[] = [$gridCell->firstColumn, $gridCell->columnCount];
+        }
+
+        return self::markHeaderRows(self::placeCells($grid, $cells, self::findPlacesWithText($rowStretches), self::findPlacesWithText($columnStretches)));
+    }
+
+    /**
+     * @param list<LayoutLine> $lines
+     *
+     * @return list<array{top: float, height: float, columns: non-empty-array<int, non-empty-list<LayoutRun>>}> the pieces
+     *         of each line by the position of their cell; without the lines outside every cell
+     */
+    private static function partLinesByCell(DrawnGrid $grid, array $lines): array
+    {
+        $text = new DrawnGridText($grid);
+        $partedLines = [];
+
+        foreach ($lines as $line) {
+            $pieces = $text->partByCell($line)['cells'];
+
+            if ($pieces !== []) {
+                $partedLines[] = ['top' => $line->top, 'height' => $line->height, 'columns' => $pieces];
+            }
+        }
+
+        return $partedLines;
+    }
+
+    /**
+     * @param non-empty-list<array{top: float, height: float, columns: non-empty-array<int, non-empty-list<LayoutRun>>}> $partedLines
+     *
+     * @return non-empty-array<int, TableCell> by the position of the cell in the grid
+     */
+    private static function buildCells(array $partedLines): array
+    {
+        $textCells = new TextCellRows(new LineJoiner());
+        $pitch = $textCells->findLinePitch($partedLines);
+        $linesByCell = [];
+
+        foreach ($partedLines as $line) {
+            foreach ($line['columns'] as $position => $runs) {
+                $linesByCell[$position][] = ['top' => $line['top'], 'height' => $line['height'], 'runs' => $runs];
+            }
+        }
+
+        return array_map(static fn(array $cellLines): TableCell => $textCells->buildCell($cellLines, $pitch), $linesByCell);
+    }
+
+    /**
+     * The rows (or the columns) that the table keeps: those with text in a cell of their own, and the last one of a cell
+     * with text over several of them that no kept one lies under. In the order of their ends a cell comes after all those
+     * that lie within its rows.
+     *
+     * @param non-empty-list<array{int, int}> $stretches first row and number of rows (or columns) of each cell with text
+     *
+     * @return non-empty-list<int> ascending
+     */
+    private static function findPlacesWithText(array $stretches): array
+    {
+        usort($stretches, static fn(array $a, array $b): int => $a[0] + $a[1] <=> $b[0] + $b[1]);
+        $kept = [$stretches[0][0] + $stretches[0][1] - 1];
+
+        foreach ($stretches as [$first, $count]) {
+            if (!array_any($kept, static fn(int $place): bool => $place >= $first && $place < $first + $count)) {
+                $kept[] = $first + $count - 1;
+            }
+        }
+
+        return $kept;
+    }
+
+    /**
+     * @param non-empty-array<int, TableCell> $cells   those with text, by their position in the grid
+     * @param non-empty-list<int>             $rows    of the grid that the table keeps
+     * @param non-empty-list<int>             $columns of the grid that the table keeps
+     *
+     * @return non-empty-list<non-empty-list<TableCell>>
+     */
+    private static function placeCells(DrawnGrid $grid, array $cells, array $rows, array $columns): array
+    {
+        $placed = [];
+
+        foreach ($grid->cells as $position => $gridCell) {
+            $ownRows = self::findKeptWithin($rows, $gridCell->firstRow, $gridCell->rowCount);
+            $ownColumns = self::findKeptWithin($columns, $gridCell->firstColumn, $gridCell->columnCount);
+
+            if ($ownRows !== [] && $ownColumns !== []) {
+                $placed[$ownRows[0]][$ownColumns[0]] = self::withSpans($cells[$position] ?? new TableCell(''), count($ownRows), count($ownColumns));
+            }
+        }
+
+        return array_map(
+            static fn(int $row): array => array_map(static fn(int $column): TableCell => $placed[$row][$column] ?? new TableCell(''), $columns),
+            $rows,
+        );
+    }
+
+    /**
+     * @param non-empty-list<int> $kept
+     *
+     * @return list<int> the kept rows (or columns) of a cell
+     */
+    private static function findKeptWithin(array $kept, int $first, int $count): array
+    {
+        return array_values(array_filter($kept, static fn(int $place): bool => $place >= $first && $place < $first + $count));
+    }
+
+    private static function withSpans(TableCell $cell, int $rowspan, int $colspan): TableCell
+    {
+        return new TableCell($cell->text, bold: $cell->bold, italic: $cell->italic, colspan: $colspan, rowspan: $rowspan);
+    }
+
+    /**
+     * @param non-empty-list<non-empty-list<TableCell>> $rows
+     *
+     * @return non-empty-list<TableRow>
+     */
+    private static function markHeaderRows(array $rows): array
+    {
+        $headerRows = self::countHeaderRows($rows);
+        $tableRows = [];
+
+        foreach ($rows as $index => $cells) {
+            if ($index < $headerRows) {
+                $cells = array_map(static fn(TableCell $cell): TableCell => self::withSpans($cell, min($cell->rowspan, $headerRows - $index), $cell->colspan), $cells);
+            }
+
+            $tableRows[] = new TableRow($cells, $index < $headerRows);
+        }
+
+        return $tableRows;
+    }
+
+    /**
+     * @param non-empty-list<non-empty-list<TableCell>> $rows
+     */
+    private static function countHeaderRows(array $rows): int
+    {
+        if (!TextCellHeaderRow::isHeaderRow($rows[0], $rows[1] ?? [])) {
+            return 0;
+        }
+
+        $spanned = max(array_map(static fn(TableCell $cell): int => $cell->rowspan, $rows[0]));
+
+        for ($index = 1; $index < $spanned; ++$index) {
+            if (!TextCellHeaderRow::isHeaderRow($rows[$index], $rows[$index + 1] ?? [])) {
+                return 1;
+            }
+        }
+
+        return $spanned;
+    }
+}

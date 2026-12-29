@@ -1,0 +1,206 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Structure;
+
+use PdfReader\Document\BlockKind;
+use PdfReader\Document\Document;
+use PdfReader\Document\TableCell;
+use PdfReader\Document\TableRow;
+use PdfReader\Document\TextBlock;
+use PdfReader\Layout\DrawnGrid;
+use PdfReader\Layout\PdfLayout;
+use PdfReader\Layout\VectorRegion;
+use PdfReader\Profile\Conventions;
+use PdfReader\Profile\Profile;
+use PdfReader\Structure\AmountText;
+use PdfReader\Structure\DocumentStructurer;
+use PdfReader\Structure\DrawnGridTableDetector;
+use PdfReader\Structure\FlowItem;
+use PdfReader\Structure\StructureDraft;
+use PdfReader\Structure\VectorFigureStage;
+use PdfReader\Tests\Support\DrawnPageFixture;
+use PdfReader\Tests\Support\LayoutBuilder;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Real pages (tests/fixtures/SOURCES.md) through the stage alone and through the standard profile.
+ */
+final class DrawnGridTableDetectorTest extends TestCase
+{
+    public function testTheVoteTableIsOneTableInTheStandardProfile(): void
+    {
+        // The layout finds the table on page 14, but takes the one of page 15 for a part of it that does not fit.
+        $layout = DrawnPageFixture::layout('ag-zofingen-er', 14, 15);
+        $tables = $this->tablesOf($this->structure($layout), 2);
+
+        self::assertCount(1, $tables);
+        self::assertCount(28, $tables[0]->rows);
+        self::assertSame(['Hottiger', 'Tobias', 'FDP', 'X', '', ''], array_map(static fn(TableCell $cell): string => $cell->text, $tables[0]->rows[5]->cells));
+        self::assertSame([], $this->tablesOf($this->structure($layout->withDrawnGrids([])), 2));
+    }
+
+    public function testGridsSideBySideAreTablesOfTheirOwnAndTheTextBetweenThemStays(): void
+    {
+        $draft = DrawnPageFixture::draft('jorf-20230930-p000', 121);
+        $result = $this->detect($draft);
+
+        self::assertSame([[10, 4], [6, 2], [2, 2], [2, 3]], array_map(
+            static fn(TextBlock $table): array => [count($table->rows), count($table->rows[0]->cells)],
+            array_values(array_filter(array_column($result->items, 'block'))),
+        ));
+        self::assertContains('X N X', $this->textsOfLines($result));
+        self::assertSame($this->lettersOf($draft), $this->lettersOf($result), 'nothing is lost and nothing stands twice');
+    }
+
+    public function testTheTableStandsAtThePlaceOfItsFirstLineWithTheBoxOfTheGrid(): void
+    {
+        $draft = DrawnPageFixture::draft('bt-drs-19-25160', 8);
+        $items = $this->detect($draft)->items;
+        $position = array_find_key($items, static fn(FlowItem $item): bool => $item->block !== null);
+        $grid = $draft->drawnGrids[0];
+
+        self::assertIsInt($position);
+        self::assertStringStartsWith('(Steuermehr-/-mindereinnahmen', $items[$position - 1]->line->text ?? '');
+        self::assertStringStartsWith('1) Wirkung für einen vollen', $items[$position + 1]->line->text ?? '');
+        self::assertSame([$grid->top(), $grid->left(), $grid->bottom(), $grid->right()], [$items[$position]->bounds()?->top, $items[$position]->bounds()?->left, $items[$position]->bounds()?->bottom, $items[$position]->bounds()?->right]);
+    }
+
+    public function testALineOnTheFrameStaysALine(): void
+    {
+        $draft = DrawnPageFixture::draft('ag-zofingen-er', 15);
+        $grid = $draft->drawnGrids[0];
+        $title = FlowItem::ofLine(LayoutBuilder::line('Schlussabstimmung', $grid->top() - 10.0, left: $grid->left() + 20.0, right: $grid->left() + 150.0), 0, $draft->items[0]->pageHeight);
+
+        $result = $this->detect($draft->withItems([$title, ...$draft->items]));
+
+        self::assertSame($title, $result->items[0]);
+        self::assertCount(28, $this->tablesOfDraft($result)[0]->rows);
+    }
+
+    public function testAGridWhoseTextAStageBeforeTookInPartBecomesATableOfTheRest(): void
+    {
+        $draft = DrawnPageFixture::draft('ag-zofingen-er', 15);
+        $isTaken = static fn(FlowItem $item): bool => str_starts_with($item->line->text ?? '', 'Grossenbacher');
+        self::assertCount(1, array_filter($draft->items, $isTaken));
+
+        $withoutOneRow = $draft->withItems(array_filter($draft->items, static fn(FlowItem $item): bool => !$isTaken($item)));
+        $result = $this->detect($withoutOneRow);
+
+        self::assertCount(27, $this->tablesOfDraft($result)[0]->rows);
+        self::assertSame($this->lettersOf($withoutOneRow), $this->lettersOf($result));
+    }
+
+    public function testAGridInACellOfAnotherOneIsTheTextOfTheCell(): void
+    {
+        $draft = DrawnPageFixture::draft('ag-zofingen-er', 15);
+        $grid = $draft->drawnGrids[0];
+        $firstRows = array_slice($grid->rowEdges, 0, 4);
+        $inner = new DrawnGrid(0, $grid->columnEdges, $firstRows, array_slice($grid->cells, 0, 18), false, false, $grid->sheetWidth, $grid->sheetHeight);
+
+        self::assertCount(1, $this->tablesOfDraft($this->detect($this->withGrids($draft, [$grid, $inner]))));
+    }
+
+    public function testTheLinesOfTheTableAreKeptForTheMeasuresOfThePage(): void
+    {
+        self::assertCount(28, $this->detect(DrawnPageFixture::draft('ag-zofingen-er', 15))->linesOfTextCellTables);
+    }
+
+    /**
+     * @return iterable<string, array{string, int}>
+     */
+    public static function providePagesWithoutATableOfTheStage(): iterable
+    {
+        yield 'a chart' => ['gr-26.5190.01', 30];
+        yield 'a page with a map in a grid' => ['gr-25.0711.01', 17];
+    }
+
+    #[DataProvider('providePagesWithoutATableOfTheStage')]
+    public function testAPageWithoutAGridOfTheRuleStaysAsItIs(string $document, int $page): void
+    {
+        $draft = DrawnPageFixture::draft($document, $page);
+
+        self::assertSame($draft, $this->detect($draft));
+    }
+
+    public function testADraftWithoutDrawnGridsStaysAsItIs(): void
+    {
+        $draft = $this->withGrids(DrawnPageFixture::draft('ag-zofingen-er', 15), []);
+
+        self::assertSame($draft, $this->detect($draft));
+    }
+
+    public function testTheDrawingOfTheGridIsTheDecorationOfItsTable(): void
+    {
+        $draft = DrawnPageFixture::draft('bs-budget-2027', 313);
+        $grid = $draft->drawnGrids[0];
+        $drawing = new VectorRegion(0, $grid->top(), $grid->left(), $grid->bottom(), $grid->right(), 40, $grid->sheetHeight);
+        $detected = $this->detect($draft);
+
+        $withTable = new VectorFigureStage()->apply($detected->withRegionsJudgedAsGraphics([$drawing]));
+        $withoutTable = new VectorFigureStage()->apply($draft->withRegionsJudgedAsGraphics([$drawing]));
+
+        self::assertSame($detected->items, $withTable->items, 'the table stays and there is no hint');
+        self::assertSame([], $withTable->graphicsWithoutText);
+        self::assertContains(BlockKind::GraphicHint, array_map(static fn(FlowItem $item): ?BlockKind => $item->block?->kind, $withoutTable->items));
+    }
+
+    private function detect(StructureDraft $draft): StructureDraft
+    {
+        return new DrawnGridTableDetector(new AmountText(new Conventions()))->apply($draft);
+    }
+
+    private function structure(PdfLayout $layout): Document
+    {
+        return DocumentStructurer::forProfile(Profile::standard())->structure($layout);
+    }
+
+    /**
+     * @param list<DrawnGrid> $grids
+     */
+    private function withGrids(StructureDraft $draft, array $grids): StructureDraft
+    {
+        return new StructureDraft($draft->items, [], regionsJudgedAsGraphics: [], drawnGrids: $grids);
+    }
+
+    /**
+     * @return list<TextBlock>
+     */
+    private function tablesOf(Document $document, int $page): array
+    {
+        return array_values(array_filter($document->blocks, static fn(TextBlock $block): bool => $block->kind === BlockKind::Table && $block->pdfPage === $page));
+    }
+
+    /**
+     * @return non-empty-list<TextBlock>
+     */
+    private function tablesOfDraft(StructureDraft $draft): array
+    {
+        $tables = array_values(array_filter(array_column($draft->items, 'block')));
+
+        return $tables === [] ? throw new \LogicException('no table found') : $tables;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function textsOfLines(StructureDraft $draft): array
+    {
+        return array_values(array_map(static fn(FlowItem $item): string => $item->line->text ?? '', $draft->items));
+    }
+
+    /**
+     * @return array<string, int> how often each letter, digit or sign stands in the lines and tables, without the hyphens
+     */
+    private function lettersOf(StructureDraft $draft): array
+    {
+        $textOfTable = static fn(TextBlock $table): string => implode('', array_merge(...array_map(static fn(TableRow $row): array => array_map(static fn(TableCell $cell): string => $cell->text, $row->cells), $table->rows)));
+        $texts = array_map(static fn(FlowItem $item): string => $item->line->text ?? ($item->block === null ? '' : $textOfTable($item->block)), $draft->items);
+        $letters = array_count_values(mb_str_split((string) preg_replace('/[\s\p{Co}•\x{00AD}-]+/u', '', implode('', $texts))));
+        ksort($letters);
+
+        return $letters;
+    }
+}

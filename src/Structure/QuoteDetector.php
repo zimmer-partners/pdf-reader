@@ -60,9 +60,13 @@ final class QuoteDetector implements OrderedStage
             return $draft;
         }
 
+        // A line in a cell of a drawn grid is the text of the cell, however it is set.
+        $drawnGridLines = DrawnGridLines::of($draft);
         $items = [];
+
         foreach ($draft->items as $position => $item) {
-            $items[] = isset($quotedPositions[$position]) ? $item->asQuoted() : $item;
+            $isInACell = $item->line !== null && isset($drawnGridLines[spl_object_id($item->line)]);
+            $items[] = isset($quotedPositions[$position]) && !$isInACell ? $item->asQuoted() : $item;
         }
 
         return $draft->withItems($items);

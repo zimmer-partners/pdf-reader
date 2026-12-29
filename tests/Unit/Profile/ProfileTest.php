@@ -10,6 +10,7 @@ use PdfReader\Profile\Conventions;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\AmountGridTableDetector;
 use PdfReader\Structure\DocumentStructurer;
+use PdfReader\Structure\DrawnGridTableDetector;
 use PdfReader\Structure\ExplainingListDetector;
 use PdfReader\Structure\FigureHintInserter;
 use PdfReader\Structure\FootnoteExtractor;
@@ -48,6 +49,7 @@ final class ProfileTest extends TestCase
             GroupedAmountListDetector::class,
             TableDetector::class,
             ExplainingListDetector::class,
+            DrawnGridTableDetector::class,
             VectorFigureStage::class,
             RotatedLabelReader::class,
             ListDetector::class,
@@ -104,16 +106,16 @@ final class ProfileTest extends TestCase
         $profile = Profile::standard();
 
         self::assertSame('standard', $profile->name);
-        self::assertSame('42', $profile->version);
+        self::assertSame('43', $profile->version);
     }
 
     public function testTheStandardProfileCarriesTheDefaultConventionsAndKeepsItsVersion(): void
     {
         $profile = Profile::standard();
 
-        self::assertSame('42', $profile->version);
+        self::assertSame('43', $profile->version);
         self::assertEquals(new Conventions(), $profile->conventions);
-        self::assertSame('42', Profile::standard(new Conventions())->version);
+        self::assertSame('43', Profile::standard(new Conventions())->version);
     }
 
     public function testOtherConventionsGiveTheStandardProfileAVersionOfTheirOwn(): void
@@ -121,7 +123,7 @@ final class ProfileTest extends TestCase
         $english = Profile::standard(new Conventions(pageWord: 'Page'));
         $swedish = Profile::standard(new Conventions(pageWord: 'Sida'));
 
-        self::assertStringStartsWith('42+', $english->version);
+        self::assertStringStartsWith('43+', $english->version);
         self::assertNotSame($english->version, $swedish->version);
         self::assertNotSame(Profile::standard()->version, $english->version);
     }

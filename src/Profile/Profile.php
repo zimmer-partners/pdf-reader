@@ -6,6 +6,7 @@ namespace PdfReader\Profile;
 
 use InvalidArgumentException;
 use PdfReader\Structure\AmountText;
+use PdfReader\Structure\DrawnGridTableDetector;
 use PdfReader\Structure\ExplainingListDetector;
 use PdfReader\Structure\ExplainingListFinder;
 use PdfReader\Structure\FigureFilter;
@@ -46,7 +47,7 @@ use PdfReader\Structure\AmountGridTableDetector;
 final readonly class Profile
 {
     public const STANDARD_NAME = 'standard';
-    public const STANDARD_VERSION = '42';
+    public const STANDARD_VERSION = '43';
 
     /**
      * @param list<StructureStage> $stages      in the order they run
@@ -99,8 +100,9 @@ final readonly class Profile
      * regions of text cells that the column analysis found (a synopsis) as tables before TableDetector sees
      * their lines, and so does GroupedAmountListDetector with the grouped lists of amounts; TableDetector runs before
      * ListDetector, so that the lines of a table never become list items or paragraphs. ExplainingListDetector runs
-     * after TableDetector, because it reads the margin numbers of the finished tables. VectorFigureStage runs after
-     * TableDetector, whose tables carry their box (a table decides over the drawing around it), and before ListDetector
+     * after TableDetector, because it reads the margin numbers of the finished tables. DrawnGridTableDetector runs after
+     * all of these: it makes tables of the drawn grids with text that they left. VectorFigureStage runs after
+     * the stages that make tables, which carry their box (a table decides over the drawing around it), and before ListDetector
      * and ParagraphBuilder, so that the labels of a graphic never become list items or paragraphs. RotatedLabelReader runs
      * right after it: it needs the finished tables and the graphics to tell a turned label that is read from one that stays
      * out, and it places its notes between the lines before lists and paragraphs are built. FigureHintInserter
@@ -131,6 +133,7 @@ final readonly class Profile
             new GroupedAmountListDetector(new GroupedAmountListFinder(new AmountText($conventions))),
             new TableDetector(new TableBuilder($lineJoiner, $conventions)),
             new ExplainingListDetector(new ExplainingListFinder(new AmountText($conventions))),
+            new DrawnGridTableDetector(new AmountText($conventions)),
             new VectorFigureStage($conventions),
             new RotatedLabelReader($lineJoiner),
             new ListDetector($lineJoiner),

@@ -103,7 +103,8 @@ final class HeadingDetector implements OrderedStage
             $regionsByPage[$region->pageIndex][] = $region;
         }
 
-        $contentsRuns = $this->printedContents->findRuns($draft->items, $draft->emptiedPages());
+        $drawnGridLines = DrawnGridLines::of($draft);
+        $contentsRuns = $this->printedContents->findRuns($draft->items, $draft->emptiedPages(), $drawnGridLines);
         $positionsInContents = [];
         foreach ($contentsRuns as $start => $end) {
             $positionsInContents += array_fill($start, $end - $start, true);
@@ -134,10 +135,11 @@ final class HeadingDetector implements OrderedStage
             }
         }
 
-        $amountListLines = [];
+        // The lines in the cells of a drawn grid and those of a list of amounts are no headings, not even with a bookmark.
+        $tableLines = $drawnGridLines;
         foreach ([...$this->amountLists->find($draft), ...$this->amountGrids->find($draft)] as $list) {
             foreach ($list['lines'] as $listLine) {
-                $amountListLines[spl_object_id($listLine)] = true;
+                $tableLines[spl_object_id($listLine)] = true;
             }
         }
 
@@ -152,7 +154,7 @@ final class HeadingDetector implements OrderedStage
             \assert($line !== null);
 
             // Its line stays in $textLineIndexes: the body style of the document counts it, too.
-            if (isset($amountListLines[spl_object_id($line)])) {
+            if (isset($tableLines[spl_object_id($line)])) {
                 continue;
             }
 
@@ -185,13 +187,13 @@ final class HeadingDetector implements OrderedStage
         ksort($levels);
 
         // A lettered heading stands alone: like a numbered one it never continues the heading above it.
-        // The rows of a list of amounts are no headings here either, but stay in $textLineIndexes for the body style.
-        $lineIndexesOutsideOfAmountLists = array_values(array_filter($textLineIndexes, static function (int $index) use ($draft, $amountListLines): bool {
+        // The lines of tables are no headings here either, but stay in $textLineIndexes for the body style.
+        $lineIndexesOutsideOfTables = array_values(array_filter($textLineIndexes, static function (int $index) use ($draft, $tableLines): bool {
             $line = $draft->items[$index]->line;
 
-            return $line !== null && !isset($amountListLines[spl_object_id($line)]);
+            return $line !== null && !isset($tableLines[spl_object_id($line)]);
         }));
-        $letteredLevels = $this->letteredHeadingFinder->find($draft, $lineIndexesOutsideOfAmountLists, $levels);
+        $letteredLevels = $this->letteredHeadingFinder->find($draft, $lineIndexesOutsideOfTables, $levels);
         $levels += $letteredLevels;
         ksort($levels);
 
