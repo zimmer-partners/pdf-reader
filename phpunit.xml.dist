@@ -6,6 +6,10 @@
          cacheDirectory=".phpunit.cache"
          failOnWarning="true"
          failOnRisky="true">
+    <php>
+        <!-- About 5,000 unit tests in one process fill 75 MB, and the test of a very long text needs 50 MB more. -->
+        <ini name="memory_limit" value="256M"/>
+    </php>
     <testsuites>
         <testsuite name="unit"><directory>tests/Unit</directory></testsuite>
         <testsuite name="integration"><directory>tests/Integration</directory></testsuite>
