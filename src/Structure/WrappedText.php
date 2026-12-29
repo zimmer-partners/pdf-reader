@@ -11,91 +11,84 @@ use PdfReader\Layout\LayoutLine;
  * (TextRowsOfADrawnRow). The lines are rows when they show one of two signs, else they are taken for wrapped text:
  *
  * - Breaks that no wrapping makes: wrapped text goes to the next line only where the next word finds no room beside the
- *   line. A break with room in some of the cells and not in the others is one between two rows, a break without room in any
- *   cell one inside wrapped text; the former have to be more. With room in every cell a break tells nothing, a paragraph
- *   may end there in all of them. The room is that of the longest line of the column; no cell is measured.
- * - Two columns or more with a single word in each of three lines or more (numbers, names), where the line lengths tell
- *   nothing. Two such lines are not enough: titles of narrow columns look so ("Stellenplan / 2027").
+ *   line. A break with room in one of the cells stands between two rows, one without room in any cell inside wrapped text;
+ *   the former have to be more, because a paragraph can end in the middle of a cell. The room is that up to the other
+ *   lines of the column (TextColumn); no cell is measured.
+ * - A column with a single word in each of three lines or more (numbers, names), where the line lengths tell nothing. Two
+ *   such lines are not enough: an amount with the former one in brackets below it looks so.
  *
  * @internal Helper of RowsOfTheText, not part of the public API.
  */
 final class WrappedText
 {
-    private const int MIN_COLUMNS_OF_SINGLE_WORDS = 2;
     private const int MIN_LINES_OF_SINGLE_WORDS = 3;
 
     /**
      * @param array<int, non-empty-array<int, non-empty-list<LayoutLine>>> $linesByRow the lines of the cells of each drawn
-     *                                                                                 row, by the columns of the cell
+     *                                                                                 row, by the columns of the cell; with
+     *                                                                                 the header, often the longest line
      *
-     * @return array<int, float> the width of the longest line by the columns of the cells
+     * @return array<int, TextColumn> by the columns of the cells
      */
-    public static function measureLongestLines(array $linesByRow): array
+    public static function measureColumns(array $linesByRow): array
     {
-        $longest = [];
+        $linesByColumn = [];
 
         foreach ($linesByRow as $linesOfCells) {
             foreach ($linesOfCells as $column => $lines) {
-                $widths = array_map(static fn(LayoutLine $line): float => $line->width(), $lines);
-                $longest[$column] = max($longest[$column] ?? 0.0, ...$widths);
+                $linesByColumn[$column] = [...$linesByColumn[$column] ?? [], ...$lines];
             }
         }
 
-        return $longest;
+        return array_map(TextColumn::of(...), $linesByColumn);
     }
 
     /**
      * @param non-empty-array<int, non-empty-list<LayoutLine>> $linesOfCells with as many lines in every cell, by the columns of the cell
-     * @param array<int, float>                                $longestLines see measureLongestLines()
+     * @param array<int, TextColumn>                           $columns      see measureColumns()
      */
-    public static function fills(array $linesOfCells, array $longestLines): bool
+    public static function isWrapped(array $linesOfCells, array $columns): bool
     {
-        return !self::holdsColumnsOfSingleWords($linesOfCells) && !self::hasMoreBreaksBetweenRowsThanInsideText($linesOfCells, $longestLines);
+        return !self::hasAColumnOfSingleWords($linesOfCells) && !self::hasMoreBreaksBetweenRowsThanInsideText($linesOfCells, $columns);
     }
 
     /**
      * @param non-empty-array<int, non-empty-list<LayoutLine>> $linesOfCells
      */
-    private static function holdsColumnsOfSingleWords(array $linesOfCells): bool
+    private static function hasAColumnOfSingleWords(array $linesOfCells): bool
     {
         $isASingleWord = static fn(LayoutLine $line): bool => !str_contains($line->text, ' ');
-        $columns = array_filter($linesOfCells, static fn(array $lines): bool => count($lines) >= self::MIN_LINES_OF_SINGLE_WORDS && array_all($lines, $isASingleWord));
 
-        return count($columns) >= self::MIN_COLUMNS_OF_SINGLE_WORDS;
+        return array_any($linesOfCells, static fn(array $lines): bool => count($lines) >= self::MIN_LINES_OF_SINGLE_WORDS && array_all($lines, $isASingleWord));
     }
 
     /**
      * @param non-empty-array<int, non-empty-list<LayoutLine>> $linesOfCells
-     * @param array<int, float>                                $longestLines
+     * @param array<int, TextColumn>                           $columns
      */
-    private static function hasMoreBreaksBetweenRowsThanInsideText(array $linesOfCells, array $longestLines): bool
+    private static function hasMoreBreaksBetweenRowsThanInsideText(array $linesOfCells, array $columns): bool
     {
+        $breaks = count($linesOfCells[array_key_first($linesOfCells)]) - 1;
         $breaksBetweenRows = 0;
-        $breaksInsideText = 0;
-        $lineCount = count($linesOfCells[array_key_first($linesOfCells)]);
 
-        for ($index = 1; $index < $lineCount; ++$index) {
-            $cellsWithRoom = array_filter(
+        for ($index = 1; $index <= $breaks; ++$index) {
+            $hasRoom = array_any(
                 $linesOfCells,
-                static fn(array $lines, int $column): bool => self::hasRoomForTheFirstWord($lines[$index - 1], $lines[$index], $longestLines[$column]),
-                ARRAY_FILTER_USE_BOTH,
+                static fn(array $lines, int $column): bool => $columns[$column]->hasRoomBeside($lines[$index - 1], self::measureFirstWord($lines[$index])),
             );
-            $breaksInsideText += $cellsWithRoom === [] ? 1 : 0;
-            $breaksBetweenRows += $cellsWithRoom !== [] && count($cellsWithRoom) < count($linesOfCells) ? 1 : 0;
+            $breaksBetweenRows += $hasRoom ? 1 : 0;
         }
 
-        return $breaksBetweenRows > $breaksInsideText;
+        return $breaksBetweenRows > $breaks - $breaksBetweenRows;
     }
 
     /**
-     * Whether the first word of the lower line, with a space, would have stood beside the upper one. The width of the word is
-     * its share of the characters of its line.
+     * The width of the word with a space: its share of the characters of its line.
      */
-    private static function hasRoomForTheFirstWord(LayoutLine $upper, LayoutLine $lower, float $longestLine): bool
+    private static function measureFirstWord(LayoutLine $line): float
     {
-        $word = explode(' ', $lower->text)[0];
-        $characterWidth = $lower->width() / max(1, mb_strlen($lower->text));
+        $word = explode(' ', $line->text)[0];
 
-        return $upper->width() + (mb_strlen($word) + 1) * $characterWidth <= $longestLine;
+        return (mb_strlen($word) + 1) * $line->width() / max(1, mb_strlen($line->text));
     }
 }

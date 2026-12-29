@@ -102,6 +102,17 @@ final class DrawnGridRowsTest extends TestCase
         self::assertSame(['O(cn)', 'exponential (for any c)'], $this->textsOf($rows[7]));
     }
 
+    /**
+     * "output map size" in the header is the longest line of its column: only it shows the room beside "# layers".
+     */
+    public function testTheHeaderShowsTheRoomBesideTheLinesBelowIt(): void
+    {
+        $rows = $this->rowsOf('arxiv-resnet', 7, 1);
+
+        self::assertSame([3, 4], [count($rows), count($rows[0]->cells)]);
+        self::assertSame(['# filters', '16', '32', '64'], $this->textsOf($rows[2]));
+    }
+
     public function testALineBetweenGroupsOfRowsPartsNoRowOfTheGroups(): void
     {
         $rows = $this->rowsOf('arxiv-resnet', 12, 1);

@@ -54,7 +54,7 @@ final class TextRowsOfADrawnRowTest extends TestCase
      */
     public function testAGapInAllCellsAtOncePartsTheParagraphsOfASynopsis(): void
     {
-        $rows = TextRowsOfADrawnRow::split(DrawnPageFixture::linesByDrawnRow('gr-23.5237.03', 13, 1)[1]);
+        $rows = TextRowsOfADrawnRow::split(array_values(DrawnPageFixture::linesByDrawnRow('gr-23.5237.03', 13, 1)[1]));
 
         self::assertSame([[4, 4], [2, 4], [4, 7]], array_map(static fn(array $row): array => array_map(count(...), array_values($row)), $rows));
         self::assertStringStartsWith('§ 5e (neu)', $rows[0][0][0]->text);
@@ -66,7 +66,7 @@ final class TextRowsOfADrawnRowTest extends TestCase
 
     public function testACellWithFewerLinesThanItsNeighbourAndNoGapInBothIsOneRow(): void
     {
-        $linesOfCells = DrawnPageFixture::linesByDrawnRow('bt-drs-19-25160', 131, 0)[3];
+        $linesOfCells = array_values(DrawnPageFixture::linesByDrawnRow('bt-drs-19-25160', 131, 0)[3]);
 
         self::assertSame([2, 3], array_map(count(...), $linesOfCells));
         self::assertSame([$linesOfCells], TextRowsOfADrawnRow::split($linesOfCells));
@@ -74,15 +74,15 @@ final class TextRowsOfADrawnRowTest extends TestCase
 
     public function testTheParagraphsOfASingleCellAreNoRows(): void
     {
-        $linesOfCells = [1 => DrawnPageFixture::linesByDrawnRow('gr-23.5237.03', 13, 1)[1][1]];
+        $linesOfCells = [1 => array_values(DrawnPageFixture::linesByDrawnRow('gr-23.5237.03', 13, 1)[1])[1]];
 
-        self::assertFalse(TextRowsOfADrawnRow::haveLinesSideBySide($linesOfCells));
+        self::assertFalse(TextRowsOfADrawnRow::hasLinesSideBySide($linesOfCells));
         self::assertSame([$linesOfCells], TextRowsOfADrawnRow::split($linesOfCells));
     }
 
     public function testAsManyLinesAtOtherHeightsAreNoRows(): void
     {
-        $linesOfCells = DrawnPageFixture::linesByDrawnRow('bt-drs-19-25160', 131, 0)[5];
+        $linesOfCells = array_values(DrawnPageFixture::linesByDrawnRow('bt-drs-19-25160', 131, 0)[5]);
         $lowerLines = array_map(static fn(LayoutLine $line): LayoutLine => new LayoutLine($line->text, $line->fontSize, $line->bold, $line->top + 5.0, $line->left, $line->right, $line->height, $line->runs), $linesOfCells[1]);
 
         self::assertCount(2, TextRowsOfADrawnRow::split($linesOfCells));
@@ -96,7 +96,7 @@ final class TextRowsOfADrawnRowTest extends TestCase
     {
         return array_map(
             static fn(array $row): string => implode(' | ', array_map(static fn(array $lines): string => implode(' / ', array_column($lines, 'text')), $row)),
-            TextRowsOfADrawnRow::split(DrawnPageFixture::linesByDrawnRow($document, $page, $grid)[$drawnRow]),
+            TextRowsOfADrawnRow::split(array_values(DrawnPageFixture::linesByDrawnRow($document, $page, $grid)[$drawnRow])),
         );
     }
 }

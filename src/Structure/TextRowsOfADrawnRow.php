@@ -29,16 +29,17 @@ final class TextRowsOfADrawnRow
             return [$linesOfCells];
         }
 
-        return self::haveLinesSideBySide($linesOfCells) ? self::splitAtEveryLine($linesOfCells) : self::splitAtGapsInAllCells($linesOfCells);
+        return self::hasLinesSideBySide($linesOfCells) ? self::splitAtEveryLine($linesOfCells) : self::splitAtGapsInAllCells($linesOfCells);
     }
 
     /**
      * Whether two cells or more hold as many lines at the same heights. The layout writes what stands at one height as one
-     * line, so the heights are equal and need no tolerance.
+     * line, so the heights need no tolerance. A value in another font can be a line of its own a few pixels higher
+     * (arxiv-resnet p8, the bold results); such a drawn row stays whole.
      *
      * @param array<int, non-empty-list<LayoutLine>> $linesOfCells
      */
-    public static function haveLinesSideBySide(array $linesOfCells): bool
+    public static function hasLinesSideBySide(array $linesOfCells): bool
     {
         $heights = array_map(static fn(array $lines): array => array_column($lines, 'top'), array_values($linesOfCells));
 
@@ -76,7 +77,7 @@ final class TextRowsOfADrawnRow
 
         usort($linesByHeight, static fn(array $a, array $b): int => $a['top'] <=> $b['top']);
         $textCells = new TextCellRows(new LineJoiner());
-        $rows = $textCells->groupIntoRows($linesByHeight, $textCells->findLinePitch($linesByHeight), [], true);
+        $rows = $textCells->groupIntoRows($linesByHeight, $textCells->findLinePitch($linesByHeight), [], false);
 
         return self::sortIntoRows($linesOfCells, $rows);
     }

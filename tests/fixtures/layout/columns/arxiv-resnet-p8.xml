@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="8" position="absolute" top="0" left="0" height="1188" width="918">
+	<fontspec id="2" size="15" family="MJNQMS+CMSY10" color="#000000"/>
+	<fontspec id="3" size="15" family="CCHXUK+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="5" size="15" family="RRPAQA+NimbusRomNo9L-ReguItal" color="#000000"/>
+	<fontspec id="13" size="3" family="Helvetica" color="#000000"/>
+	<fontspec id="15" size="13" family="CCHXUK+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="23" size="15" family="LJXNUA+CMR10" color="#000000"/>
+	<fontspec id="25" size="15" family="XORMUP+NimbusRomNo9L-Medi" color="#000000"/>
+	<fontspec id="26" size="16" family="XORMUP+NimbusRomNo9L-Medi" color="#000000"/>
+	<fontspec id="27" size="15" family="YYBXCM+CMMI10" color="#000000"/>
+	<fontspec id="29" size="10" family="JGKPJP+CMR7" color="#000000"/>
+	<fontspec id="33" size="13" family="XORMUP+NimbusRomNo9L-Medi" color="#000000"/>
+	<fontspec id="47" size="13" family="MJKLIV+CMSY9" color="#000000"/>
+	<fontspec id="53" size="7" family="Times" color="#000000"/>
+	<fontspec id="54" size="8" family="Times" color="#000000"/>
+	<fontspec id="55" size="8" family="Times" color="#000000"/>
+	<fontspec id="56" size="7" family="MHMEKG+TT4Co00" color="#000000"/>
+	<fontspec id="57" size="9" family="Times" color="#000000"/>
+	<fontspec id="58" size="9" family="Times" color="#000000"/>
+<text top="245" left="166" width="3" height="6" font="53">0</text>
+<text top="245" left="197" width="3" height="6" font="53">1</text>
+<text top="245" left="228" width="3" height="6" font="53">2</text>
+<text top="245" left="259" width="3" height="6" font="53">3</text>
+<text top="245" left="291" width="3" height="6" font="53">4</text>
+<text top="245" left="322" width="3" height="6" font="53">5</text>
+<text top="245" left="353" width="3" height="6" font="53">6</text>
+<text top="241" left="163" width="3" height="6" font="53">0</text>
+<text top="208" left="163" width="3" height="6" font="53">5</text>
+<text top="175" left="160" width="7" height="6" font="53">10</text>
+<text top="109" left="160" width="7" height="6" font="53">20</text>
+<text top="252" left="252" width="30" height="7" font="54">iter. (1e4)</text>
+<text top="186" left="156" width="0" height="7" font="55">er</text>
+<text top="181" left="156" width="0" height="7" font="55">ro</text>
+<text top="174" left="156" width="0" height="7" font="55">r (%</text>
+<text top="161" left="156" width="0" height="7" font="55">)</text>
+<text top="242" left="167" width="1" height="3" font="13"> </text>
+<text top="110" left="367" width="1" height="3" font="13"> </text>
+<text top="211" left="182" width="21" height="6" font="53">plain-20</text>
+<text top="219" left="182" width="21" height="6" font="53">plain-32</text>
+<text top="227" left="182" width="21" height="6" font="53">plain-44</text>
+<text top="235" left="182" width="21" height="6" font="53">plain-56</text>
+<text top="245" left="411" width="3" height="6" font="53">0</text>
+<text top="245" left="442" width="3" height="6" font="53">1</text>
+<text top="245" left="474" width="3" height="6" font="53">2</text>
+<text top="245" left="505" width="3" height="6" font="53">3</text>
+<text top="245" left="536" width="3" height="6" font="53">4</text>
+<text top="245" left="567" width="3" height="6" font="53">5</text>
+<text top="245" left="599" width="3" height="6" font="53">6</text>
+<text top="241" left="408" width="3" height="6" font="53">0</text>
+<text top="208" left="408" width="3" height="6" font="53">5</text>
+<text top="175" left="405" width="7" height="6" font="53">10</text>
+<text top="110" left="405" width="7" height="6" font="53">20</text>
+<text top="252" left="497" width="30" height="7" font="54">iter. (1e4)</text>
+<text top="187" left="402" width="0" height="7" font="55">er</text>
+<text top="181" left="402" width="0" height="7" font="55">ro</text>
+<text top="174" left="402" width="0" height="7" font="55">r (%</text>
+<text top="161" left="402" width="0" height="7" font="55">)</text>
+<text top="242" left="412" width="1" height="3" font="13"> </text>
+<text top="110" left="612" width="1" height="3" font="13"> </text>
+<text top="116" left="578" width="28" height="6" font="53">ResNet-20</text>
+<text top="124" left="578" width="28" height="6" font="53">ResNet-32</text>
+<text top="132" left="578" width="28" height="6" font="53">ResNet-44</text>
+<text top="140" left="578" width="28" height="6" font="53">ResNet-56</text>
+<text top="148" left="578" width="32" height="6" font="53">ResNet-110</text>
+<text top="146" left="335" width="24" height="9" font="56">56-layer</text>
+<text top="179" left="335" width="24" height="9" font="56">20-layer</text>
+<text top="202" left="577" width="28" height="9" font="56">110-layer</text>
+<text top="176" left="579" width="24" height="9" font="56">20-layer</text>
+<text top="245" left="659" width="3" height="6" font="53">4</text>
+<text top="245" left="694" width="3" height="6" font="53">5</text>
+<text top="245" left="729" width="3" height="6" font="53">6</text>
+<text top="241" left="639" width="3" height="6" font="53">0</text>
+<text top="234" left="639" width="3" height="6" font="53">1</text>
+<text top="208" left="639" width="3" height="6" font="53">5</text>
+<text top="175" left="635" width="7" height="6" font="53">10</text>
+<text top="110" left="635" width="7" height="6" font="53">20</text>
+<text top="252" left="677" width="30" height="7" font="54">iter. (1e4)</text>
+<text top="187" left="632" width="0" height="7" font="55">er</text>
+<text top="181" left="632" width="0" height="7" font="55">ro</text>
+<text top="174" left="632" width="0" height="7" font="55">r (%</text>
+<text top="161" left="632" width="0" height="7" font="55">)</text>
+<text top="242" left="642" width="1" height="3" font="13"> </text>
+<text top="110" left="741" width="1" height="3" font="13"> </text>
+<text top="116" left="703" width="32" height="6" font="53">residual-110</text>
+<text top="124" left="703" width="36" height="6" font="53">residual-1202</text>
+<text top="260" left="75" width="116" height="12" font="15">Figure 6. Training on</text>
+<text top="260" left="194" width="59" height="12" font="33">CIFAR-10</text>
+<text top="260" left="254" width="387" height="12" font="15">. Dashed lines denote training error, and bold lines denote testing error.</text>
+<text top="260" left="646" width="24" height="12" font="33">Left</text>
+<text top="260" left="670" width="148" height="12" font="15">: plain networks. The error</text>
+<text top="276" left="75" width="272" height="12" font="15">of plain-110 is higher than 60% and not displayed.</text>
+<text top="276" left="352" width="41" height="12" font="33">Middle</text>
+<text top="276" left="393" width="56" height="12" font="15">: ResNets.</text>
+<text top="276" left="453" width="32" height="12" font="33">Right</text>
+<text top="276" left="485" width="195" height="12" font="15">: ResNets with 110 and 1202 layers.</text>
+<text top="477" left="106" width="3" height="6" font="53">0</text>
+<text top="477" left="159" width="7" height="6" font="53">20</text>
+<text top="477" left="214" width="7" height="6" font="53">40</text>
+<text top="477" left="269" width="7" height="6" font="53">60</text>
+<text top="477" left="324" width="7" height="6" font="53">80</text>
+<text top="477" left="378" width="10" height="6" font="53">100</text>
+<text top="461" left="103" width="3" height="6" font="53">1</text>
+<text top="439" left="103" width="3" height="6" font="53">2</text>
+<text top="416" left="103" width="3" height="6" font="53">3</text>
+<text top="485" left="197" width="123" height="8" font="57">layer index (sorted by magnitude)</text>
+<text top="440" left="100" width="0" height="8" font="58">st</text>
+<text top="434" left="100" width="0" height="8" font="58">d</text>
+<text top="474" left="107" width="1" height="3" font="13"> </text>
+<text top="406" left="411" width="1" height="3" font="13"> </text>
+<text top="412" left="358" width="23" height="6" font="53">plain-20</text>
+<text top="420" left="358" width="23" height="6" font="53">plain-56</text>
+<text top="429" left="358" width="30" height="6" font="53">ResNet-20</text>
+<text top="437" left="358" width="30" height="6" font="53">ResNet-56</text>
+<text top="446" left="358" width="33" height="6" font="53">ResNet-110</text>
+<text top="389" left="106" width="3" height="6" font="53">0</text>
+<text top="389" left="159" width="7" height="6" font="53">20</text>
+<text top="389" left="214" width="7" height="6" font="53">40</text>
+<text top="389" left="269" width="7" height="6" font="53">60</text>
+<text top="389" left="324" width="7" height="6" font="53">80</text>
+<text top="389" left="378" width="10" height="6" font="53">100</text>
+<text top="373" left="103" width="3" height="6" font="53">1</text>
+<text top="351" left="103" width="3" height="6" font="53">2</text>
+<text top="328" left="103" width="3" height="6" font="53">3</text>
+<text top="397" left="220" width="77" height="8" font="57">layer index (original)</text>
+<text top="352" left="100" width="0" height="8" font="58">st</text>
+<text top="346" left="100" width="0" height="8" font="58">d</text>
+<text top="386" left="107" width="1" height="3" font="13"> </text>
+<text top="318" left="411" width="1" height="3" font="13"> </text>
+<text top="324" left="358" width="23" height="6" font="53">plain-20</text>
+<text top="332" left="358" width="23" height="6" font="53">plain-56</text>
+<text top="341" left="358" width="30" height="6" font="53">ResNet-20</text>
+<text top="349" left="358" width="30" height="6" font="53">ResNet-56</text>
+<text top="358" left="358" width="33" height="6" font="53">ResNet-110</text>
+<text top="494" left="75" width="354" height="12" font="15">Figure 7. Standard deviations (std) of layer responses on CIFAR-</text>
+<text top="510" left="75" width="232" height="12" font="15">10. The responses are the outputs of each 3</text>
+<text top="509" left="307" width="11" height="13" font="47">×</text>
+<text top="510" left="318" width="112" height="12" font="15">3 layer, after BN and</text>
+<text top="526" left="75" width="107" height="12" font="15">before nonlinearity.</text>
+<text top="526" left="191" width="22" height="12" font="33">Top</text>
+<text top="526" left="213" width="217" height="12" font="15">: the layers are shown in their original</text>
+<text top="543" left="75" width="31" height="12" font="15">order.</text>
+<text top="543" left="110" width="43" height="12" font="33">Bottom</text>
+<text top="543" left="153" width="252" height="12" font="15">: the responses are ranked in descending order.</text>
+<text top="590" left="75" width="354" height="13" font="3">networks such as FitNet <a href="arxiv-resnet.html#9">[35] </a>and Highway <a href="arxiv-resnet.html#9">[42] </a>(Table <a href="arxiv-resnet.html#7">6),</a></text>
+<text top="608" left="75" width="341" height="13" font="3">yet is among the state-of-the-art results (6.43%, Table <a href="arxiv-resnet.html#7">6).</a></text>
+<text top="635" left="75" width="189" height="13" font="25">Analysis of Layer Responses.</text>
+<text top="635" left="272" width="157" height="13" font="3">Fig. <a href="arxiv-resnet.html#8">7 </a>shows the standard</text>
+<text top="653" left="75" width="354" height="13" font="3">deviations (std) of the layer responses. The responses are</text>
+<text top="671" left="75" width="131" height="13" font="3">the outputs of each 3</text>
+<text top="669" left="206" width="12" height="18" font="2">×</text>
+<text top="671" left="218" width="212" height="13" font="3">3 layer, after BN and before other</text>
+<text top="689" left="75" width="183" height="13" font="3">nonlinearity (ReLU/addition).</text>
+<text top="689" left="274" width="156" height="13" font="3">For ResNets, this analy-</text>
+<text top="706" left="75" width="354" height="13" font="3">sis reveals the response strength of the residual functions.</text>
+<text top="724" left="75" width="354" height="13" font="3">Fig. <a href="arxiv-resnet.html#8">7 </a>shows that ResNets have generally smaller responses</text>
+<text top="742" left="75" width="354" height="13" font="3">than their plain counterparts. These results support our ba-</text>
+<text top="760" left="75" width="354" height="13" font="3">sic motivation <a href="arxiv-resnet.html#3">(Sec.3.1) </a>that the residual functions might</text>
+<text top="778" left="75" width="354" height="13" font="3">be generally closer to zero than the non-residual functions.</text>
+<text top="796" left="75" width="354" height="13" font="3">We also notice that the deeper ResNet has smaller magni-</text>
+<text top="814" left="75" width="354" height="13" font="3">tudes of responses, as evidenced by the comparisons among</text>
+<text top="832" left="75" width="354" height="13" font="3">ResNet-20, 56, and 110 in Fig. <a href="arxiv-resnet.html#8">7. </a>When there are more</text>
+<text top="850" left="75" width="354" height="13" font="3">layers, an individual layer of ResNets tends to modify the</text>
+<text top="868" left="75" width="66" height="13" font="3">signal less.</text>
+<text top="895" left="75" width="181" height="13" font="25">Exploring Over 1000 layers.</text>
+<text top="895" left="264" width="166" height="13" font="3">We explore an aggressively</text>
+<text top="913" left="75" width="259" height="13" font="3">deep model of over 1000 layers. We set</text>
+<text top="913" left="340" width="9" height="13" font="27">n</text>
+<text top="912" left="358" width="43" height="15" font="23">= 200</text>
+<text top="913" left="407" width="22" height="13" font="3">that</text>
+<text top="931" left="75" width="354" height="13" font="3">leads to a 1202-layer network, which is trained as described</text>
+<text top="949" left="75" width="165" height="13" font="3">above. Our method shows</text>
+<text top="949" left="246" width="153" height="13" font="5">no optimization difficulty</text>
+<text top="949" left="398" width="31" height="13" font="3">, and</text>
+<text top="967" left="75" width="22" height="13" font="3">this</text>
+<text top="966" left="104" width="15" height="15" font="23">10</text>
+<text top="964" left="119" width="6" height="9" font="29">3</text>
+<text top="967" left="126" width="211" height="13" font="3">-layer network is able to achieve</text>
+<text top="967" left="344" width="86" height="13" font="5">training error</text>
+<text top="984" left="75" width="12" height="13" font="27">&lt;</text>
+<text top="985" left="87" width="129" height="13" font="3">0.1% (Fig. <a href="arxiv-resnet.html#8">6, </a>right).</text>
+<text top="985" left="230" width="200" height="13" font="3">Its test error is still fairly good</text>
+<text top="1002" left="75" width="104" height="13" font="3">(7.93%, Table <a href="arxiv-resnet.html#7">6).</a></text>
+<text top="1021" left="93" width="336" height="13" font="3">But there are still open problems on such aggressively</text>
+<text top="1038" left="75" width="354" height="13" font="3">deep models. The testing result of this 1202-layer network</text>
+<text top="1056" left="75" width="354" height="13" font="3">is worse than that of our 110-layer network, although both</text>
+<text top="322" left="515" width="68" height="12" font="15">training data</text>
+<text top="322" left="624" width="34" height="12" font="15">07+12</text>
+<text top="322" left="711" width="42" height="12" font="15">07++12</text>
+<text top="340" left="527" width="44" height="12" font="15">test data</text>
+<text top="340" left="608" width="67" height="12" font="15">VOC 07 test</text>
+<text top="340" left="699" width="67" height="12" font="15">VOC 12 test</text>
+<text top="358" left="526" width="47" height="12" font="15">VGG-16</text>
+<text top="358" left="629" width="24" height="12" font="15">73.2</text>
+<text top="358" left="720" width="24" height="12" font="15">70.4</text>
+<text top="375" left="517" width="64" height="12" font="15">ResNet-101</text>
+<text top="375" left="629" width="24" height="12" font="33">76.4</text>
+<text top="375" left="720" width="24" height="12" font="33">73.8</text>
+<text top="399" left="463" width="354" height="12" font="15">Table 7. Object detection mAP (%) on the PASCAL VOC</text>
+<text top="415" left="463" width="141" height="12" font="15">2007/2012 test sets using</text>
+<text top="415" left="609" width="46" height="12" font="33">baseline</text>
+<text top="415" left="661" width="157" height="12" font="15">Faster R-CNN. See also Ta-</text>
+<text top="432" left="463" width="168" height="12" font="15">ble <a href="arxiv-resnet.html#11">10 </a>and <a href="arxiv-resnet.html#11">11 </a>for better results.</text>
+<text top="453" left="531" width="34" height="12" font="15">metric</text>
+<text top="453" left="606" width="50" height="12" font="15">mAP@.5</text>
+<text top="453" left="682" width="83" height="12" font="15">mAP@[.5, .95]</text>
+<text top="471" left="525" width="47" height="12" font="15">VGG-16</text>
+<text top="471" left="620" width="24" height="12" font="15">41.5</text>
+<text top="471" left="712" width="24" height="12" font="15">21.2</text>
+<text top="489" left="516" width="64" height="12" font="15">ResNet-101</text>
+<text top="488" left="620" width="24" height="12" font="33">48.4</text>
+<text top="488" left="712" width="24" height="12" font="33">27.2</text>
+<text top="512" left="463" width="354" height="12" font="15">Table 8. Object detection mAP (%) on the COCO validation set</text>
+<text top="529" left="463" width="29" height="12" font="15">using</text>
+<text top="529" left="496" width="46" height="12" font="33">baseline</text>
+<text top="529" left="545" width="267" height="12" font="15">Faster R-CNN. See also Table <a href="arxiv-resnet.html#11">9 </a>for better results.</text>
+<text top="568" left="463" width="354" height="13" font="3">have similar training error. We argue that this is because of</text>
+<text top="586" left="463" width="354" height="13" font="3">overfitting. The 1202-layer network may be unnecessarily</text>
+<text top="604" left="463" width="354" height="13" font="3">large (19.4M) for this small dataset. Strong regularization</text>
+<text top="622" left="463" width="354" height="13" font="3">such as maxout <a href="arxiv-resnet.html#9">[10] </a>or dropout <a href="arxiv-resnet.html#9">[14] </a>is applied to obtain the</text>
+<text top="640" left="463" width="354" height="13" font="3">best results <a href="arxiv-resnet.html#9">([10, 25, 24, 35]) </a>on this dataset. In this paper,</text>
+<text top="658" left="463" width="354" height="13" font="3">we use no maxout/dropout and just simply impose regular-</text>
+<text top="676" left="463" width="354" height="13" font="3">ization via deep and thin architectures by design, without</text>
+<text top="694" left="463" width="354" height="13" font="3">distracting from the focus on the difficulties of optimiza-</text>
+<text top="712" left="463" width="354" height="13" font="3">tion. But combining with stronger regularization may im-</text>
+<text top="730" left="463" width="285" height="13" font="3">prove results, which we will study in the future.</text>
+<text top="759" left="463" width="350" height="15" font="26">4.3. Object Detection on PASCAL and MS COCO</text>
+<text top="787" left="481" width="336" height="13" font="3">Our method has good generalization performance on</text>
+<text top="805" left="463" width="354" height="13" font="3">other recognition tasks. Table <a href="arxiv-resnet.html#8">7 </a>and <a href="arxiv-resnet.html#8">8 </a>show the object de-</text>
+<text top="823" left="463" width="354" height="13" font="3">tection baseline results on PASCAL VOC 2007 and 2012</text>
+<text top="841" left="463" width="179" height="13" font="3"><a href="arxiv-resnet.html#9">[5] </a>and COCO <a href="arxiv-resnet.html#9">[26]. </a>We adopt</text>
+<text top="841" left="645" width="85" height="13" font="5">Faster R-CNN</text>
+<text top="841" left="734" width="84" height="13" font="3"><a href="arxiv-resnet.html#9">[32] </a>as the de-</text>
+<text top="859" left="463" width="354" height="13" font="3">tection method. Here we are interested in the improvements</text>
+<text top="877" left="463" width="354" height="13" font="3">of replacing VGG-16 <a href="arxiv-resnet.html#9">[41] </a>with ResNet-101. The detection</text>
+<text top="895" left="463" width="354" height="13" font="3">implementation (see appendix) of using both models is the</text>
+<text top="913" left="463" width="354" height="13" font="3">same, so the gains can only be attributed to better networks.</text>
+<text top="931" left="463" width="354" height="13" font="3">Most remarkably, on the challenging COCO dataset we ob-</text>
+<text top="949" left="463" width="354" height="13" font="3">tain a 6.0% increase in COCO’s standard metric (mAP@[.5,</text>
+<text top="967" left="463" width="354" height="13" font="3">.95]), which is a 28% relative improvement. This gain is</text>
+<text top="984" left="463" width="244" height="13" font="3">solely due to the learned representations.</text>
+<text top="1003" left="481" width="336" height="13" font="3">Based on deep residual nets, we won the 1st places in</text>
+<text top="1021" left="463" width="354" height="13" font="3">several tracks in ILSVRC &amp; COCO 2015 competitions: Im-</text>
+<text top="1038" left="463" width="354" height="13" font="3">ageNet detection, ImageNet localization, COCO detection,</text>
+<text top="1056" left="463" width="346" height="13" font="3">and COCO segmentation. The details are in the appendix.</text>
+<text top="1101" left="443" width="7" height="13" font="3">8</text>
+</page>
+</pdf2xml>

@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="7" position="absolute" top="0" left="0" height="1188" width="918">
+	<fontspec id="2" size="15" family="MJNQMS+CMSY10" color="#000000"/>
+	<fontspec id="3" size="15" family="CCHXUK+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="5" size="15" family="RRPAQA+NimbusRomNo9L-ReguItal" color="#000000"/>
+	<fontspec id="6" size="10" family="CCHXUK+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="7" size="9" family="CCHXUK+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="15" size="13" family="CCHXUK+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="23" size="15" family="LJXNUA+CMR10" color="#000000"/>
+	<fontspec id="25" size="15" family="XORMUP+NimbusRomNo9L-Medi" color="#000000"/>
+	<fontspec id="26" size="16" family="XORMUP+NimbusRomNo9L-Medi" color="#000000"/>
+	<fontspec id="27" size="15" family="YYBXCM+CMMI10" color="#000000"/>
+	<fontspec id="30" size="12" family="CCHXUK+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="33" size="13" family="XORMUP+NimbusRomNo9L-Medi" color="#000000"/>
+	<fontspec id="42" size="12" family="KIXWID+CMSY8" color="#000000"/>
+	<fontspec id="47" size="13" family="MJKLIV+CMSY9" color="#000000"/>
+	<fontspec id="49" size="13" family="DAYBWG+CMMI9" color="#000000"/>
+	<fontspec id="50" size="14" family="CCHXUK+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="51" size="14" family="XORMUP+NimbusRomNo9L-Medi" color="#000000"/>
+	<fontspec id="52" size="12" family="HMPWZX+CMMI8" color="#000000"/>
+<text top="113" left="75" width="354" height="13" font="3">34-layer net with this 3-layer bottleneck block, resulting in</text>
+<text top="131" left="75" width="354" height="13" font="3">a 50-layer ResNet (Table <a href="arxiv-resnet.html#5">1). </a>We use option B for increasing</text>
+<text top="149" left="75" width="283" height="13" font="3">dimensions. This model has 3.8 billion FLOPs.</text>
+<text top="167" left="93" width="216" height="13" font="25">101-layer and 152-layer ResNets:</text>
+<text top="167" left="317" width="113" height="13" font="3">We construct 101-</text>
+<text top="185" left="75" width="354" height="13" font="3">layer and 152-layer ResNets by using more 3-layer blocks</text>
+<text top="203" left="75" width="354" height="13" font="3">(Table <a href="arxiv-resnet.html#5">1). </a>Remarkably, although the depth is significantly</text>
+<text top="221" left="75" width="354" height="13" font="3">increased, the 152-layer ResNet (11.3 billion FLOPs) still</text>
+<text top="239" left="75" width="20" height="13" font="3">has</text>
+<text top="239" left="100" width="103" height="13" font="5">lower complexity</text>
+<text top="239" left="208" width="222" height="13" font="3">than VGG-16/19 nets (15.3/19.6 bil-</text>
+<text top="257" left="75" width="78" height="13" font="3">lion FLOPs).</text>
+<text top="276" left="93" width="336" height="13" font="3">The 50/101/152-layer ResNets are more accurate than</text>
+<text top="294" left="75" width="354" height="13" font="3">the 34-layer ones by considerable margins (Table <a href="arxiv-resnet.html#6">3 </a>and <a href="arxiv-resnet.html#6">4).</a></text>
+<text top="311" left="75" width="354" height="13" font="3">We do not observe the degradation problem and thus en-</text>
+<text top="329" left="75" width="354" height="13" font="3">joy significant accuracy gains from considerably increased</text>
+<text top="347" left="75" width="354" height="13" font="3">depth. The benefits of depth are witnessed for all evaluation</text>
+<text top="365" left="75" width="142" height="13" font="3">metrics (Table <a href="arxiv-resnet.html#6">3 </a>and <a href="arxiv-resnet.html#6">4).</a></text>
+<text top="393" left="75" width="285" height="13" font="25">Comparisons with State-of-the-art Methods.</text>
+<text top="393" left="367" width="62" height="13" font="3">In Table <a href="arxiv-resnet.html#6">4</a></text>
+<text top="411" left="75" width="354" height="13" font="3">we compare with the previous best single-model results.</text>
+<text top="429" left="75" width="354" height="13" font="3">Our baseline 34-layer ResNets have achieved very compet-</text>
+<text top="447" left="75" width="354" height="13" font="3">itive accuracy. Our 152-layer ResNet has a single-model</text>
+<text top="465" left="75" width="354" height="13" font="3">top-5 validation error of 4.49%. This single-model result</text>
+<text top="482" left="75" width="354" height="13" font="3">outperforms all previous ensemble results (Table <a href="arxiv-resnet.html#6">5). </a>We</text>
+<text top="500" left="75" width="354" height="13" font="3">combine six models of different depth to form an ensemble</text>
+<text top="518" left="75" width="354" height="13" font="3">(only with two 152-layer ones at the time of submitting).</text>
+<text top="536" left="75" width="80" height="13" font="3">This leads to</text>
+<text top="536" left="160" width="41" height="13" font="25">3.57%</text>
+<text top="536" left="207" width="223" height="13" font="3">top-5 error on the test set (Table <a href="arxiv-resnet.html#6">5).</a></text>
+<text top="554" left="75" width="274" height="13" font="5">This entry won the 1st place in ILSVRC 2015.</text>
+<text top="585" left="75" width="195" height="15" font="26">4.2. CIFAR-10 and Analysis</text>
+<text top="614" left="93" width="336" height="13" font="3">We conducted more studies on the CIFAR-10 dataset</text>
+<text top="632" left="75" width="354" height="13" font="3"><a href="arxiv-resnet.html#9">[20], </a>which consists of 50k training images and 10k test-</text>
+<text top="650" left="75" width="354" height="13" font="3">ing images in 10 classes. We present experiments trained</text>
+<text top="668" left="75" width="354" height="13" font="3">on the training set and evaluated on the test set. Our focus</text>
+<text top="686" left="75" width="354" height="13" font="3">is on the behaviors of extremely deep networks, but not on</text>
+<text top="703" left="75" width="354" height="13" font="3">pushing the state-of-the-art results, so we intentionally use</text>
+<text top="721" left="75" width="188" height="13" font="3">simple architectures as follows.</text>
+<text top="740" left="93" width="336" height="13" font="3">The plain/residual architectures follow the form in Fig. <a href="arxiv-resnet.html#4">3</a></text>
+<text top="758" left="75" width="248" height="13" font="3">(middle/right). The network inputs are 32</text>
+<text top="756" left="323" width="12" height="18" font="2">×</text>
+<text top="758" left="335" width="95" height="13" font="3">32 images, with</text>
+<text top="776" left="75" width="291" height="13" font="3">the per-pixel mean subtracted. The first layer is 3</text>
+<text top="774" left="366" width="12" height="18" font="2">×</text>
+<text top="776" left="378" width="51" height="13" font="3">3 convo-</text>
+<text top="794" left="75" width="188" height="13" font="3">lutions. Then we use a stack of</text>
+<text top="793" left="267" width="7" height="15" font="23">6</text>
+<text top="794" left="275" width="9" height="13" font="27">n</text>
+<text top="794" left="288" width="78" height="13" font="3">layers with 3</text>
+<text top="792" left="366" width="12" height="18" font="2">×</text>
+<text top="794" left="377" width="52" height="13" font="3">3 convo-</text>
+<text top="812" left="75" width="208" height="13" font="3">lutions on the feature maps of sizes</text>
+<text top="810" left="286" width="7" height="18" font="2">{</text>
+<text top="811" left="294" width="15" height="15" font="23">32</text>
+<text top="811" left="309" width="4" height="13" font="27">,</text>
+<text top="811" left="315" width="15" height="15" font="23">16</text>
+<text top="811" left="330" width="4" height="13" font="27">,</text>
+<text top="811" left="337" width="7" height="15" font="23">8</text>
+<text top="810" left="344" width="7" height="18" font="2">}</text>
+<text top="812" left="355" width="74" height="13" font="3">respectively,</text>
+<text top="830" left="75" width="39" height="13" font="3">with 2</text>
+<text top="829" left="114" width="9" height="13" font="27">n</text>
+<text top="830" left="128" width="302" height="13" font="3">layers for each feature map size. The numbers of</text>
+<text top="848" left="75" width="55" height="13" font="3">filters are</text>
+<text top="846" left="133" width="7" height="18" font="2">{</text>
+<text top="847" left="141" width="15" height="15" font="23">16</text>
+<text top="847" left="156" width="4" height="13" font="27">,</text>
+<text top="847" left="162" width="15" height="15" font="23">32</text>
+<text top="847" left="177" width="4" height="13" font="27">,</text>
+<text top="847" left="184" width="15" height="15" font="23">64</text>
+<text top="846" left="199" width="7" height="18" font="2">}</text>
+<text top="848" left="209" width="220" height="13" font="3">respectively. The subsampling is per-</text>
+<text top="866" left="75" width="354" height="13" font="3">formed by convolutions with a stride of 2. The network ends</text>
+<text top="883" left="75" width="354" height="13" font="3">with a global average pooling, a 10-way fully-connected</text>
+<text top="901" left="75" width="224" height="13" font="3">layer, and softmax. There are totally 6</text>
+<text top="901" left="299" width="9" height="13" font="27">n</text>
+<text top="901" left="308" width="121" height="13" font="3">+2 stacked weighted</text>
+<text top="919" left="75" width="337" height="13" font="3">layers. The following table summarizes the architecture:</text>
+<text top="953" left="123" width="85" height="12" font="15">output map size</text>
+<text top="953" left="233" width="13" height="12" font="15">32</text>
+<text top="952" left="246" width="11" height="13" font="47">×</text>
+<text top="953" left="257" width="13" height="12" font="15">32</text>
+<text top="953" left="295" width="13" height="12" font="15">16</text>
+<text top="952" left="309" width="11" height="13" font="47">×</text>
+<text top="953" left="319" width="13" height="12" font="15">16</text>
+<text top="953" left="357" width="7" height="12" font="15">8</text>
+<text top="952" left="364" width="11" height="13" font="47">×</text>
+<text top="953" left="375" width="7" height="12" font="15">8</text>
+<text top="972" left="145" width="42" height="12" font="15"># layers</text>
+<text top="972" left="237" width="21" height="12" font="15">1+2</text>
+<text top="971" left="258" width="8" height="12" font="49">n</text>
+<text top="972" left="306" width="7" height="12" font="15">2</text>
+<text top="971" left="313" width="8" height="12" font="49">n</text>
+<text top="972" left="362" width="7" height="12" font="15">2</text>
+<text top="971" left="369" width="8" height="12" font="49">n</text>
+<text top="990" left="145" width="41" height="12" font="15"># filters</text>
+<text top="990" left="245" width="13" height="12" font="15">16</text>
+<text top="990" left="307" width="13" height="12" font="15">32</text>
+<text top="990" left="363" width="13" height="12" font="15">64</text>
+<text top="1021" left="75" width="354" height="13" font="3">When shortcut connections are used, they are connected</text>
+<text top="1038" left="75" width="101" height="13" font="3">to the pairs of 3</text>
+<text top="1037" left="176" width="12" height="18" font="2">×</text>
+<text top="1038" left="187" width="97" height="13" font="3">3 layers (totally</text>
+<text top="1037" left="290" width="7" height="15" font="23">3</text>
+<text top="1038" left="297" width="9" height="13" font="27">n</text>
+<text top="1038" left="312" width="118" height="13" font="3">shortcuts). On this</text>
+<text top="1056" left="75" width="268" height="13" font="3">dataset we use identity shortcuts in all cases (</text>
+<text top="1057" left="343" width="15" height="13" font="5">i.e</text>
+<text top="1056" left="358" width="72" height="13" font="3">., option A),</text>
+<text top="113" left="566" width="42" height="12" font="50">method</text>
+<text top="113" left="716" width="52" height="12" font="50">error (%)</text>
+<text top="132" left="552" width="70" height="12" font="50">Maxout <a href="arxiv-resnet.html#9">[10]</a></text>
+<text top="132" left="716" width="24" height="12" font="50">9.38</text>
+<text top="150" left="562" width="52" height="12" font="50">NIN <a href="arxiv-resnet.html#9">[25]</a></text>
+<text top="150" left="716" width="24" height="12" font="50">8.81</text>
+<text top="168" left="560" width="55" height="12" font="50">DSN <a href="arxiv-resnet.html#9">[24]</a></text>
+<text top="168" left="716" width="24" height="12" font="50">8.22</text>
+<text top="186" left="590" width="44" height="12" font="50"># layers</text>
+<text top="186" left="649" width="51" height="12" font="50"># params</text>
+<text top="205" left="493" width="62" height="12" font="50">FitNet <a href="arxiv-resnet.html#9">[35]</a></text>
+<text top="205" left="604" width="14" height="12" font="50">19</text>
+<text top="205" left="660" width="30" height="12" font="50">2.5M</text>
+<text top="205" left="716" width="24" height="12" font="50">8.39</text>
+<text top="223" left="475" width="99" height="12" font="50">Highway <a href="arxiv-resnet.html#9">[42, 43]</a></text>
+<text top="223" left="604" width="14" height="12" font="50">19</text>
+<text top="223" left="660" width="30" height="12" font="50">2.3M</text>
+<text top="223" left="716" width="24" height="12" font="50">7.54</text>
+<text top="224" left="744" width="26" height="11" font="30">(7.72</text>
+<text top="223" left="770" width="10" height="12" font="42">±</text>
+<text top="224" left="781" width="26" height="11" font="30">0.16)</text>
+<text top="241" left="475" width="99" height="12" font="50">Highway <a href="arxiv-resnet.html#9">[42, 43]</a></text>
+<text top="241" left="604" width="14" height="12" font="50">32</text>
+<text top="241" left="656" width="37" height="12" font="50">1.25M</text>
+<text top="241" left="716" width="24" height="12" font="50">8.80</text>
+<text top="259" left="503" width="41" height="12" font="50">ResNet</text>
+<text top="259" left="604" width="14" height="12" font="50">20</text>
+<text top="259" left="656" width="37" height="12" font="50">0.27M</text>
+<text top="259" left="716" width="24" height="12" font="50">8.75</text>
+<text top="277" left="503" width="41" height="12" font="50">ResNet</text>
+<text top="277" left="604" width="14" height="12" font="50">32</text>
+<text top="277" left="656" width="37" height="12" font="50">0.46M</text>
+<text top="277" left="716" width="24" height="12" font="50">7.51</text>
+<text top="295" left="503" width="41" height="12" font="50">ResNet</text>
+<text top="295" left="604" width="14" height="12" font="50">44</text>
+<text top="295" left="656" width="37" height="12" font="50">0.66M</text>
+<text top="295" left="716" width="24" height="12" font="50">7.17</text>
+<text top="313" left="503" width="41" height="12" font="50">ResNet</text>
+<text top="313" left="604" width="14" height="12" font="50">56</text>
+<text top="313" left="656" width="37" height="12" font="50">0.85M</text>
+<text top="313" left="716" width="24" height="12" font="50">6.97</text>
+<text top="331" left="503" width="41" height="12" font="50">ResNet</text>
+<text top="331" left="601" width="21" height="12" font="50">110</text>
+<text top="331" left="660" width="30" height="12" font="50">1.7M</text>
+<text top="331" left="716" width="24" height="13" font="51">6.43</text>
+<text top="332" left="744" width="26" height="11" font="30">(6.61</text>
+<text top="331" left="770" width="10" height="12" font="42">±</text>
+<text top="332" left="781" width="26" height="11" font="30">0.16)</text>
+<text top="349" left="503" width="41" height="12" font="50">ResNet</text>
+<text top="349" left="597" width="28" height="12" font="50">1202</text>
+<text top="349" left="656" width="37" height="12" font="50">19.4M</text>
+<text top="349" left="716" width="24" height="12" font="50">7.93</text>
+<text top="381" left="463" width="188" height="12" font="15">Table 6. Classification error on the</text>
+<text top="381" left="655" width="59" height="12" font="33">CIFAR-10</text>
+<text top="381" left="719" width="99" height="12" font="15">test set. All meth-</text>
+<text top="397" left="463" width="354" height="12" font="15">ods are with data augmentation. For ResNet-110, we run it 5 times</text>
+<text top="414" left="463" width="119" height="12" font="15">and show “best (mean</text>
+<text top="413" left="582" width="11" height="13" font="47">±</text>
+<text top="414" left="593" width="84" height="12" font="15">std)” as in <a href="arxiv-resnet.html#9">[43].</a></text>
+<text top="459" left="463" width="354" height="13" font="3">so our residual models have exactly the same depth, width,</text>
+<text top="477" left="463" width="310" height="13" font="3">and number of parameters as the plain counterparts.</text>
+<text top="495" left="481" width="336" height="13" font="3">We use a weight decay of 0.0001 and momentum of 0.9,</text>
+<text top="513" left="463" width="354" height="13" font="3">and adopt the weight initialization in <a href="arxiv-resnet.html#9">[13] </a>and BN <a href="arxiv-resnet.html#9">[16] </a>but</text>
+<text top="531" left="463" width="354" height="13" font="3">with no dropout. These models are trained with a mini-</text>
+<text top="549" left="463" width="354" height="13" font="3">batch size of 128 on two GPUs. We start with a learning</text>
+<text top="567" left="463" width="354" height="13" font="3">rate of 0.1, divide it by 10 at 32k and 48k iterations, and</text>
+<text top="585" left="463" width="354" height="13" font="3">terminate training at 64k iterations, which is determined on</text>
+<text top="603" left="463" width="354" height="13" font="3">a 45k/5k train/val split. We follow the simple data augmen-</text>
+<text top="621" left="463" width="354" height="13" font="3">tation in <a href="arxiv-resnet.html#9">[24] </a>for training: 4 pixels are padded on each side,</text>
+<text top="639" left="463" width="54" height="13" font="3">and a 32</text>
+<text top="637" left="518" width="12" height="18" font="2">×</text>
+<text top="639" left="529" width="288" height="13" font="3">32 crop is randomly sampled from the padded</text>
+<text top="657" left="463" width="354" height="13" font="3">image or its horizontal flip. For testing, we only evaluate</text>
+<text top="675" left="463" width="197" height="13" font="3">the single view of the original 32</text>
+<text top="673" left="660" width="12" height="18" font="2">×</text>
+<text top="675" left="672" width="59" height="13" font="3">32 image.</text>
+<text top="693" left="481" width="75" height="13" font="3">We compare</text>
+<text top="692" left="560" width="9" height="13" font="27">n</text>
+<text top="692" left="574" width="12" height="15" font="23">=</text>
+<text top="691" left="591" width="7" height="18" font="2">{</text>
+<text top="692" left="598" width="7" height="15" font="23">3</text>
+<text top="692" left="606" width="4" height="13" font="27">,</text>
+<text top="692" left="612" width="7" height="15" font="23">5</text>
+<text top="692" left="620" width="4" height="13" font="27">,</text>
+<text top="692" left="627" width="7" height="15" font="23">7</text>
+<text top="692" left="634" width="4" height="13" font="27">,</text>
+<text top="692" left="641" width="7" height="15" font="23">9</text>
+<text top="691" left="648" width="7" height="18" font="2">}</text>
+<text top="693" left="656" width="162" height="13" font="3">, leading to 20, 32, 44, and</text>
+<text top="711" left="463" width="354" height="13" font="3">56-layer networks. Fig. <a href="arxiv-resnet.html#8">6 </a>(left) shows the behaviors of the</text>
+<text top="728" left="463" width="354" height="13" font="3">plain nets. The deep plain nets suffer from increased depth,</text>
+<text top="746" left="463" width="354" height="13" font="3">and exhibit higher training error when going deeper. This</text>
+<text top="764" left="463" width="354" height="13" font="3">phenomenon is similar to that on ImageNet (Fig. <a href="arxiv-resnet.html#5">4, </a>left) and</text>
+<text top="782" left="463" width="354" height="13" font="3">on MNIST (see <a href="arxiv-resnet.html#9">[42]), </a>suggesting that such an optimization</text>
+<text top="800" left="463" width="214" height="13" font="3">difficulty is a fundamental problem.</text>
+<text top="818" left="481" width="336" height="13" font="3">Fig. <a href="arxiv-resnet.html#8">6 </a>(middle) shows the behaviors of ResNets. Also</text>
+<text top="836" left="463" width="354" height="13" font="3">similar to the ImageNet cases (Fig. <a href="arxiv-resnet.html#5">4, </a>right), our ResNets</text>
+<text top="854" left="463" width="354" height="13" font="3">manage to overcome the optimization difficulty and demon-</text>
+<text top="872" left="463" width="281" height="13" font="3">strate accuracy gains when the depth increases.</text>
+<text top="890" left="481" width="117" height="13" font="3">We further explore</text>
+<text top="890" left="605" width="9" height="13" font="27">n</text>
+<text top="889" left="622" width="35" height="15" font="23">= 18</text>
+<text top="890" left="664" width="154" height="13" font="3">that leads to a 110-layer</text>
+<text top="908" left="463" width="354" height="13" font="3">ResNet. In this case, we find that the initial learning rate</text>
+<text top="926" left="463" width="275" height="13" font="3">of 0.1 is slightly too large to start conver<a href="arxiv-resnet.html#7">ging</a></text>
+<text top="923" left="738" width="5" height="9" font="6"><a href="arxiv-resnet.html#7">5</a></text>
+<text top="926" left="744" width="73" height="13" font="3"><a href="arxiv-resnet.html#7">. </a>So we use</text>
+<text top="944" left="463" width="354" height="13" font="3">0.01 to warm up the training until the training error is below</text>
+<text top="962" left="463" width="354" height="13" font="3">80% (about 400 iterations), and then go back to 0.1 and con-</text>
+<text top="980" left="463" width="354" height="13" font="3">tinue training. The rest of the learning schedule is as done</text>
+<text top="997" left="463" width="354" height="13" font="3">previously. This 110-layer network converges well (Fig. <a href="arxiv-resnet.html#8">6,</a></text>
+<text top="1015" left="463" width="92" height="13" font="3">middle). It has</text>
+<text top="1016" left="560" width="33" height="13" font="5">fewer</text>
+<text top="1015" left="598" width="219" height="13" font="3">parameters than other deep and thin</text>
+<text top="1042" left="480" width="4" height="8" font="7">5</text>
+<text top="1044" left="485" width="270" height="11" font="30">With an initial learning rate of 0.1, it starts converging (</text>
+<text top="1044" left="755" width="10" height="11" font="52">&lt;</text>
+<text top="1044" left="765" width="53" height="11" font="30">90% error)</text>
+<text top="1058" left="463" width="259" height="11" font="30">after several epochs, but still reaches similar accuracy.</text>
+<text top="1101" left="443" width="7" height="13" font="3">7</text>
+</page>
+</pdf2xml>

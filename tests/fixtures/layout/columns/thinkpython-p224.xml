@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="224" position="absolute" top="0" left="0" height="1188" width="918">
+	<fontspec id="2" size="15" family="KKBZFP+URWPalladioL-Roma" color="#000000"/>
+	<fontspec id="10" size="22" family="LENTYM+URWPalladioL" color="#000000"/>
+	<fontspec id="11" size="15" family="HKOCKE+URWPalladioL-Ital" color="#000000"/>
+	<fontspec id="12" size="15" family="LENTYM+URWPalladioL" color="#000000"/>
+	<fontspec id="16" size="16" family="GIGFZE+CMR10" color="#000000"/>
+	<fontspec id="17" size="11" family="KKBZFP+URWPalladioL-Roma" color="#000000"/>
+	<fontspec id="28" size="16" family="QIELJB+CMMI10" color="#000000"/>
+<text top="92" left="130" width="22" height="15" font="12"><b>202</b></text>
+<text top="92" left="475" width="249" height="15" font="12"><b>Appendix B. Analysis of Algorithms</b></text>
+<text top="133" left="167" width="515" height="15" font="2">run slower in this case. A common way to avoid this problem is to analyze the</text>
+<text top="133" left="685" width="38" height="15" font="12"><b>worst</b></text>
+<text top="152" left="167" width="28" height="15" font="12"><b>case</b></text>
+<text top="152" left="199" width="525" height="15" font="2">scenario. It is sometimes useful to analyze average case performance, but that’s</text>
+<text top="170" left="167" width="508" height="15" font="2">usually harder, and it might not be obvious what set of cases to average over.</text>
+<text top="202" left="150" width="573" height="15" font="2">• Relative performance also depends on the size of the problem. A sorting algorithm</text>
+<text top="220" left="167" width="557" height="15" font="2">that is fast for small lists might be slow for long lists. The usual solution to this</text>
+<text top="239" left="167" width="557" height="15" font="2">problem is to express run time (or number of operations) as a function of problem</text>
+<text top="257" left="167" width="557" height="15" font="2">size, and group functions into categories depending on how quickly they grow as</text>
+<text top="275" left="167" width="152" height="15" font="2">problem size increases.</text>
+<text top="314" left="130" width="594" height="15" font="2">The good thing about this kind of comparison is that it lends itself to simple classification</text>
+<text top="332" left="130" width="594" height="15" font="2">of algorithms. For example, if I know that the run time of Algorithm A tends to be pro-</text>
+<text top="350" left="130" width="217" height="15" font="2">portional to the size of the input,</text>
+<text top="350" left="350" width="8" height="15" font="11">n</text>
+<text top="350" left="359" width="300" height="15" font="2">, and Algorithm B tends to be proportional to</text>
+<text top="350" left="663" width="8" height="15" font="11">n</text>
+<text top="347" left="671" width="6" height="11" font="17">2</text>
+<text top="350" left="678" width="46" height="15" font="2">, then I</text>
+<text top="369" left="130" width="357" height="15" font="2">expect A to be faster than B, at least for large values of</text>
+<text top="368" left="491" width="8" height="15" font="11">n</text>
+<text top="369" left="499" width="4" height="15" font="2">.</text>
+<text top="400" left="130" width="479" height="15" font="2">This kind of analysis comes with some caveats, but we’ll get to that later.</text>
+<text top="463" left="130" width="30" height="21" font="10"><b>B.1</b></text>
+<text top="463" left="182" width="160" height="21" font="10"><b>Order of growth</b></text>
+<text top="504" left="130" width="594" height="15" font="2">Suppose you have analyzed two algorithms and expressed their run times in terms of the</text>
+<text top="522" left="130" width="269" height="15" font="2">size of the input: Algorithm A takes 100</text>
+<text top="522" left="399" width="8" height="15" font="11">n</text>
+<text top="522" left="411" width="12" height="14" font="16">+</text>
+<text top="522" left="426" width="238" height="15" font="2">1 steps to solve a problem with size</text>
+<text top="522" left="669" width="8" height="15" font="11">n</text>
+<text top="522" left="678" width="46" height="15" font="2">; Algo-</text>
+<text top="541" left="130" width="88" height="15" font="2">rithm B takes</text>
+<text top="541" left="221" width="8" height="15" font="11">n</text>
+<text top="538" left="230" width="6" height="11" font="17">2</text>
+<text top="541" left="239" width="12" height="14" font="16">+</text>
+<text top="541" left="255" width="8" height="15" font="11">n</text>
+<text top="541" left="266" width="12" height="14" font="16">+</text>
+<text top="541" left="281" width="49" height="15" font="2">1 steps.</text>
+<text top="572" left="130" width="571" height="15" font="2">The following table shows the run time of these algorithms for different problem sizes:</text>
+<text top="604" left="143" width="37" height="15" font="2">Input</text>
+<text top="604" left="205" width="78" height="15" font="2">Run time of</text>
+<text top="604" left="305" width="78" height="15" font="2">Run time of</text>
+<text top="623" left="154" width="25" height="15" font="2">size</text>
+<text top="623" left="198" width="85" height="15" font="2">Algorithm A</text>
+<text top="623" left="300" width="82" height="15" font="2">Algorithm B</text>
+<text top="642" left="165" width="15" height="15" font="2">10</text>
+<text top="642" left="249" width="34" height="15" font="2">1 001</text>
+<text top="642" left="360" width="22" height="15" font="2">111</text>
+<text top="660" left="157" width="22" height="15" font="2">100</text>
+<text top="660" left="241" width="41" height="15" font="2">10 001</text>
+<text top="660" left="342" width="41" height="15" font="2">10 101</text>
+<text top="678" left="146" width="34" height="15" font="2">1 000</text>
+<text top="678" left="234" width="49" height="15" font="2">100 001</text>
+<text top="678" left="323" width="60" height="15" font="2">1 001 001</text>
+<text top="696" left="139" width="41" height="15" font="2">10 000</text>
+<text top="696" left="223" width="60" height="15" font="2">1 000 001</text>
+<text top="696" left="308" width="75" height="15" font="2">100 010 001</text>
+<text top="728" left="130" width="16" height="15" font="2">At</text>
+<text top="728" left="151" width="8" height="15" font="11">n</text>
+<text top="728" left="165" width="12" height="14" font="16">=</text>
+<text top="728" left="182" width="541" height="15" font="2">10, Algorithm A looks pretty bad; it takes almost 10 times longer than Algorithm</text>
+<text top="746" left="130" width="62" height="15" font="2">B. But for</text>
+<text top="746" left="196" width="8" height="15" font="11">n</text>
+<text top="746" left="209" width="12" height="14" font="16">=</text>
+<text top="746" left="225" width="443" height="15" font="2">100 they are about the same, and for larger values A is much better.</text>
+<text top="778" left="130" width="328" height="15" font="2">The fundamental reason is that for large values of</text>
+<text top="777" left="462" width="8" height="15" font="11">n</text>
+<text top="778" left="470" width="200" height="15" font="2">, any function that contains an</text>
+<text top="777" left="674" width="8" height="15" font="11">n</text>
+<text top="775" left="682" width="6" height="11" font="17">2</text>
+<text top="778" left="692" width="31" height="15" font="2">term</text>
+<text top="796" left="130" width="353" height="15" font="2">will grow faster than a function whose leading term is</text>
+<text top="796" left="486" width="8" height="15" font="11">n</text>
+<text top="796" left="495" width="33" height="15" font="2">. The</text>
+<text top="796" left="531" width="86" height="15" font="12"><b>leading term</b></text>
+<text top="796" left="621" width="103" height="15" font="2">is the term with</text>
+<text top="814" left="130" width="142" height="15" font="2">the highest exponent.</text>
+<text top="846" left="130" width="594" height="15" font="2">For Algorithm A, the leading term has a large coefficient, 100, which is why B does better</text>
+<text top="864" left="130" width="108" height="15" font="2">than A for small</text>
+<text top="864" left="242" width="8" height="15" font="11">n</text>
+<text top="864" left="250" width="460" height="15" font="2">. But regardless of the coefficients, there will always be some value of</text>
+<text top="864" left="715" width="8" height="15" font="11">n</text>
+<text top="882" left="130" width="41" height="15" font="2">where</text>
+<text top="882" left="175" width="15" height="15" font="11">an</text>
+<text top="879" left="190" width="6" height="11" font="17">2</text>
+<text top="882" left="201" width="12" height="14" font="28">&gt;</text>
+<text top="882" left="218" width="16" height="15" font="11">bn</text>
+<text top="882" left="234" width="118" height="15" font="2">, for any values of</text>
+<text top="882" left="356" width="7" height="15" font="11">a</text>
+<text top="882" left="366" width="25" height="15" font="2">and</text>
+<text top="882" left="396" width="7" height="15" font="11">b</text>
+<text top="882" left="403" width="4" height="15" font="2">.</text>
+<text top="913" left="130" width="594" height="15" font="2">The same argument applies to the non-leading terms. Even if the run time of Algorithm A</text>
+<text top="932" left="130" width="32" height="15" font="2">were</text>
+<text top="932" left="166" width="8" height="15" font="11">n</text>
+<text top="932" left="178" width="12" height="14" font="16">+</text>
+<text top="932" left="193" width="461" height="15" font="2">1000000, it would still be better than Algorithm B for sufficiently large</text>
+<text top="932" left="658" width="8" height="15" font="11">n</text>
+<text top="932" left="666" width="4" height="15" font="2">.</text>
+<text top="963" left="130" width="594" height="15" font="2">In general, we expect an algorithm with a smaller leading term to be a better algorithm for</text>
+<text top="981" left="130" width="383" height="15" font="2">large problems, but for smaller problems, there may be a</text>
+<text top="982" left="517" width="105" height="15" font="12"><b>crossover point</b></text>
+<text top="981" left="627" width="97" height="15" font="2">where another</text>
+<text top="1000" left="130" width="594" height="15" font="2">algorithm is better. The location of the crossover point depends on the details of the algo-</text>
+<text top="1018" left="130" width="594" height="15" font="2">rithms, the inputs, and the hardware, so it is usually ignored for purposes of algorithmic</text>
+<text top="1036" left="130" width="364" height="15" font="2">analysis. But that doesn’t mean you can forget about it.</text>
+</page>
+</pdf2xml>

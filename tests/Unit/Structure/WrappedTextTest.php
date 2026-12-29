@@ -6,6 +6,7 @@ namespace PdfReader\Tests\Unit\Structure;
 
 use PdfReader\Structure\WrappedText;
 use PdfReader\Tests\Support\DrawnPageFixture;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -18,7 +19,7 @@ final class WrappedTextTest extends TestCase
         self::assertFalse($this->isWrapped('thinkpython', 225, 0, 1));
     }
 
-    public function testSingleWordsUnderEachOtherInSeveralColumnsAreRows(): void
+    public function testSingleWordsUnderEachOtherInAColumnAreRows(): void
     {
         self::assertFalse($this->isWrapped('arxiv-resnet', 12, 1, 1));
     }
@@ -29,29 +30,50 @@ final class WrappedTextTest extends TestCase
     }
 
     /**
-     * The same paragraph in both cells, indented under a number: every line has room up to the longest line of its column.
+     * @return iterable<string, array{int, int}>
      */
-    public function testBreaksWithRoomInEveryCellTellNothing(): void
+    public static function provideParagraphsWithAnIndentedFirstLine(): iterable
     {
-        self::assertTrue($this->isWrapped('bt-drs-19-25160', 88, 0, 1));
+        yield 'p46, "(2) Ab dem 1. ..."' => [46, 14];
+        yield 'p131, "nuar 2021 in Kraft." beside "ten am 1. Januar ..."' => [131, 6];
+        yield 'p131, 1 July 2021' => [131, 8];
+        yield 'p131, January 2024' => [131, 12];
     }
 
     /**
-     * "Code / postal / (sans / Cedex)" beside titles of several words in as many lines.
+     * The first line is indented: shorter than the others, but it ends where they end.
      */
-    public function testSingleWordsInOneColumnAreNoRows(): void
+    #[DataProvider('provideParagraphsWithAnIndentedFirstLine')]
+    public function testAnIndentIsNoRoomForTheNextWord(int $page, int $drawnRow): void
     {
-        $linesByRow = DrawnPageFixture::linesByDrawnRow('jorf-20230930-p000', 141, 5);
-        $titles = array_filter($linesByRow[0], static fn(array $lines): bool => count($lines) === 4);
+        self::assertTrue($this->isWrapped('bt-drs-19-25160', $page, 0, $drawnRow));
+    }
 
-        self::assertContains('postal', array_merge(...array_map(static fn(array $lines): array => array_column($lines, 'text'), $titles)));
-        self::assertTrue(WrappedText::fills($titles, WrappedText::measureLongestLines($linesByRow)));
+    /**
+     * Numbers that end at the same place, the longest one under the others.
+     */
+    public function testLinesThatEndTogetherHaveTheirRoomOnTheLeft(): void
+    {
+        self::assertFalse($this->isWrapped('thinkpython', 224, 0, 1));
+    }
+
+    public function testCentredLinesHaveRoomOnBothSides(): void
+    {
+        self::assertFalse($this->isWrapped('arxiv-resnet', 8, 0, 2));
+    }
+
+    /**
+     * Two short titles, then a paragraph: as many breaks with room as without are not enough.
+     */
+    public function testTitlesAboveAParagraphAreNoRows(): void
+    {
+        self::assertTrue($this->isWrapped('gr-23.5237.03-synopse', 14, 1, 1));
     }
 
     private function isWrapped(string $document, int $page, int $grid, int $drawnRow): bool
     {
         $linesByRow = DrawnPageFixture::linesByDrawnRow($document, $page, $grid);
 
-        return WrappedText::fills($linesByRow[$drawnRow], WrappedText::measureLongestLines($linesByRow));
+        return WrappedText::isWrapped($linesByRow[$drawnRow], WrappedText::measureColumns($linesByRow));
     }
 }

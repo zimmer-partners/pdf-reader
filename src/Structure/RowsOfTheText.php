@@ -33,7 +33,7 @@ final class RowsOfTheText
         $body = array_slice($linesByRow, 1, preserve_keys: true);
         $rowsOfSeveralLines = array_filter($body, static fn(array $linesOfCells): bool => max(array_map(count(...), $linesOfCells)) > 1);
 
-        if (!self::showsRowsByItsText($rowsOfSeveralLines, count($body) === 1, WrappedText::measureLongestLines($linesByRow))) {
+        if (!self::hasRowsInItsText($rowsOfSeveralLines, count($body) === 1, WrappedText::measureColumns($linesByRow))) {
             return $grid;
         }
 
@@ -45,10 +45,11 @@ final class RowsOfTheText
     /**
      * @param list<LayoutLine> $lines
      *
-     * @return array<int, non-empty-array<int, non-empty-list<LayoutLine>>> by drawn row, ascending, and by the columns
-     *                                                                      of the cell; without the cells over several rows
+     * @return array<int, non-empty-array<int, non-empty-list<LayoutLine>>> the lines of the cells with text by drawn row,
+     *                                                                      ascending, and by the columns of the cell;
+     *                                                                      without the cells over several rows
      */
-    private static function collectLinesByDrawnRow(DrawnGrid $grid, array $lines): array
+    public static function collectLinesByDrawnRow(DrawnGrid $grid, array $lines): array
     {
         $text = new DrawnGridText($grid);
         $linesByRow = [];
@@ -71,12 +72,12 @@ final class RowsOfTheText
 
     /**
      * @param array<int, non-empty-array<int, non-empty-list<LayoutLine>>> $rowsOfSeveralLines
-     * @param array<int, float>                                            $longestLines by the columns of the cell
+     * @param array<int, TextColumn>                                       $columns by the columns of the cell
      */
-    private static function showsRowsByItsText(array $rowsOfSeveralLines, bool $isOneDrawnRow, array $longestLines): bool
+    private static function hasRowsInItsText(array $rowsOfSeveralLines, bool $isOneDrawnRow, array $columns): bool
     {
-        return array_all($rowsOfSeveralLines, static fn(array $linesOfCells): bool => TextRowsOfADrawnRow::haveLinesSideBySide($linesOfCells)
-            ? !WrappedText::fills($linesOfCells, $longestLines)
+        return array_all($rowsOfSeveralLines, static fn(array $linesOfCells): bool => TextRowsOfADrawnRow::hasLinesSideBySide($linesOfCells)
+            ? !WrappedText::isWrapped($linesOfCells, $columns)
             : $isOneDrawnRow);
     }
 

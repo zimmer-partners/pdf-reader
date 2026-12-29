@@ -10,9 +10,8 @@ use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Structure\AmountText;
-use PdfReader\Structure\DrawnGridText;
 use PdfReader\Structure\GraphicRegionFilter;
-use PdfReader\Structure\RestOfALine;
+use PdfReader\Structure\RowsOfTheText;
 use PdfReader\Structure\StructureDraft;
 
 /**
@@ -65,27 +64,11 @@ final class DrawnPageFixture
     /**
      * @param int $number the place of the grid on the page, from 0
      *
-     * @return array<int, non-empty-array<int, non-empty-list<LayoutLine>>> the lines of the cells with text by drawn row and by
-     *                                                                      the first column of the cell
+     * @return array<int, non-empty-array<int, non-empty-list<LayoutLine>>> see RowsOfTheText::collectLinesByDrawnRow()
      */
     public static function linesByDrawnRow(string $document, int $page, int $number): array
     {
-        $grid = self::grid($document, $page, $number);
-        $text = new DrawnGridText($grid);
-        $linesByRow = [];
-
-        foreach (self::layout($document, $page)->pages[0]->lines as $line) {
-            foreach ($text->partByCell($line)['cells'] as $position => $runs) {
-                $cell = $grid->cells[$position];
-                $linesByRow[$cell->firstRow][$cell->firstColumn][] = RestOfALine::of($line, $runs);
-            }
-        }
-
-        foreach ($linesByRow as &$linesOfCells) {
-            ksort($linesOfCells);
-        }
-
-        return $linesByRow;
+        return RowsOfTheText::collectLinesByDrawnRow(self::grid($document, $page, $number), self::layout($document, $page)->pages[0]->lines);
     }
 
     private static function read(string $path): string
