@@ -198,7 +198,7 @@ final class GridMeasureTest extends TestCase
             new DrawnGridCell(0, 0, 1, 1, true),
             new DrawnGridCell(0, 1, 1, 1, true),
             new DrawnGridCell(1, 0, 1, 1, false),
-        ], false, 600.0, $sheetHeight);
+        ], false, false, 600.0, $sheetHeight);
     }
 }
 

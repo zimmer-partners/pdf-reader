@@ -107,24 +107,24 @@ final class DrawnGridFinderTest extends TestCase
         $charts = $this->gridsOf('gr-26.5190.01-page-24.svg');
 
         self::assertNotSame([], $charts);
-        self::assertSame([true], array_values(array_unique(array_map(static fn(DrawnGrid $grid): bool => $grid->hasAFillOnALine, $charts))));
+        self::assertSame([[true, false]], array_values(array_unique(array_map(self::fillsOnLinesOf(...), $charts), SORT_REGULAR)));
     }
 
     public function testNoFillLiesOnALineOfATable(): void
     {
         foreach (['ag-zofingen-er-page-15', 'bs-budget-2027-page-313', 'thinkpython-page-225', 'gr-26.1574.01-page-10'] as $page) {
             foreach ($this->gridsOf($page . '.svg') as $grid) {
-                self::assertFalse($grid->hasAFillOnALine, $page);
+                self::assertSame([false, false], self::fillsOnLinesOf($grid), $page);
             }
         }
     }
 
-    public function testTheBarsOfAProjectPlanLieOnTheLinesBetweenItsQuarters(): void
+    public function testTheBarsOfAProjectPlanLieOnTheLinesDownBetweenItsQuartersOnly(): void
     {
         [$table, $projectPlan] = $this->gridsOf('bl-afp-2027-2030-page-211.svg');
 
-        self::assertFalse($table->hasAFillOnALine);
-        self::assertTrue($projectPlan->hasAFillOnALine);
+        self::assertSame([false, false], self::fillsOnLinesOf($table));
+        self::assertSame([false, true], self::fillsOnLinesOf($projectPlan));
     }
 
     public function testWhiteLinesOnATintPartCellsAsFarAsTheTintReaches(): void
@@ -253,8 +253,8 @@ final class DrawnGridFinderTest extends TestCase
         $line = [self::line(100.0, 150.0, 200.0, 150.5), self::line(200.0, 150.0, 300.0, 150.5)];
         $lines = [...self::frame(100.0, 100.0, 300.0, 300.0), ...$line, self::line(100.0, 200.0, 300.0, 200.5), self::line(100.0, 250.0, 300.0, 250.5)];
 
-        self::assertSame($expected, $this->gridsAmong([...$lines, $shape])[0]->hasAFillOnALine);
-        self::assertFalse($this->gridsAmong([$shape, ...$lines])[0]->hasAFillOnALine, 'the line lies on it');
+        self::assertSame([$expected, false], self::fillsOnLinesOf($this->gridsAmong([...$lines, $shape])[0]));
+        self::assertSame([false, false], self::fillsOnLinesOf($this->gridsAmong([$shape, ...$lines])[0]), 'the line lies on it');
     }
 
     public function testManyStripesUnderALineAndABandAreNoLimit(): void
@@ -445,5 +445,13 @@ final class DrawnGridFinderTest extends TestCase
             self::line($left, $top, $left + 0.5, $bottom),
             self::line($right - 0.5, $top, $right, $bottom),
         ];
+    }
+
+    /**
+     * @return array{bool, bool} whether a fill lies on a line across the grid and on a line down
+     */
+    private static function fillsOnLinesOf(DrawnGrid $grid): array
+    {
+        return [$grid->hasAFillOnALineAcross, $grid->hasAFillOnALineDown];
     }
 }

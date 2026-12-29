@@ -207,7 +207,7 @@ final class StructureDraftTest extends TestCase
 
     public function testTakesTheDrawnGridsOfTheLayout(): void
     {
-        $grid = new DrawnGrid(0, [100.0, 200.0, 300.0], [100.0, 150.0], [new DrawnGridCell(0, 0, 1, 1, true), new DrawnGridCell(0, 1, 1, 1, true)], false, 893.0, 1263.0);
+        $grid = new DrawnGrid(0, [100.0, 200.0, 300.0], [100.0, 150.0], [new DrawnGridCell(0, 0, 1, 1, true), new DrawnGridCell(0, 1, 1, 1, true)], false, false, 893.0, 1263.0);
         $layout = (new PdfLayout([LayoutBuilder::page([])]))->withDrawnGrids([$grid]);
 
         self::assertSame([$grid], StructureDraft::fromLayout($layout)->drawnGrids);
@@ -337,7 +337,7 @@ final class StructureDraftTest extends TestCase
             lineCountsByPage: [1],
             pageTurns: [2 => new PageTurn(TextDirection::QuarterTurnLeft, 800.0, 600.0)],
             graphicsInFigures: [$region(650.0)],
-            drawnGrids: [new DrawnGrid(0, [100.0, 200.0, 300.0], [100.0, 150.0], [new DrawnGridCell(0, 0, 1, 1, true), new DrawnGridCell(0, 1, 1, 1, true)], false, 893.0, 1263.0)],
+            drawnGrids: [new DrawnGrid(0, [100.0, 200.0, 300.0], [100.0, 150.0], [new DrawnGridCell(0, 0, 1, 1, true), new DrawnGridCell(0, 1, 1, 1, true)], false, false, 893.0, 1263.0)],
         );
     }
 

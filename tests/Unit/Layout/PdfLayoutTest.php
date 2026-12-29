@@ -346,7 +346,7 @@ final class PdfLayoutTest extends TestCase
 
     private static function drawnGrid(): DrawnGrid
     {
-        return new DrawnGrid(0, [100.0, 200.0, 300.0], [100.0, 150.0], [new DrawnGridCell(0, 0, 1, 1, true), new DrawnGridCell(0, 1, 1, 1, true)], false, 893.0, 1263.0);
+        return new DrawnGrid(0, [100.0, 200.0, 300.0], [100.0, 150.0], [new DrawnGridCell(0, 0, 1, 1, true), new DrawnGridCell(0, 1, 1, 1, true)], false, false, 893.0, 1263.0);
     }
 
     private static function layoutOfATurnedAndAnUprightPage(): PdfLayout

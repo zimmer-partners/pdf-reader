@@ -22,8 +22,11 @@ final readonly class DrawnGrid
      * @param non-empty-list<float>         $rowEdges    ascending; one more than the rows
      * @param non-empty-list<DrawnGridCell> $cells       from top to bottom and from left to right by their first row and
      *                                                   column; no two overlap
-     * @param bool                          $hasAFillOnALine whether a filled rectangle lies on a line of the grid, across it and
-     *                                                   shorter than it: a bar of a chart on its grid lines
+     * @param bool                          $hasAFillOnALineAcross whether a filled rectangle that was painted after a horizontal
+     *                                                   line of the grid reaches over it and is shorter than it: a standing
+     *                                                   bar of a chart on its grid lines
+     * @param bool                          $hasAFillOnALineDown the same for a vertical line: a lying bar of a chart, but
+     *                                                   also the bars of a project plan inside its rows
      * @param bool                          $isOfCellsDrawnApart whether the cells do not touch, each with a frame or tint of its own
      */
     public function __construct(
@@ -31,7 +34,8 @@ final readonly class DrawnGrid
         public array $columnEdges,
         public array $rowEdges,
         public array $cells,
-        public bool $hasAFillOnALine,
+        public bool $hasAFillOnALineAcross,
+        public bool $hasAFillOnALineDown,
         public float $sheetWidth,
         public float $sheetHeight,
         public bool $isOfCellsDrawnApart = false,
@@ -71,7 +75,8 @@ final readonly class DrawnGrid
     }
 
     /**
-     * The grid on the page that is turned upright: its rows become columns and its columns rows.
+     * The grid on the page that is turned upright: its rows become columns and its columns rows. A line across
+     * becomes a line down and the reverse.
      */
     public function turnedWith(PageTurn $turn): self
     {
@@ -90,6 +95,6 @@ final readonly class DrawnGrid
         sort($rowEdges);
         usort($cells, static fn(DrawnGridCell $a, DrawnGridCell $b): int => [$a->firstRow, $a->firstColumn] <=> [$b->firstRow, $b->firstColumn]);
 
-        return new self($this->pageIndex, $columnEdges, $rowEdges, $cells, $this->hasAFillOnALine, $this->sheetHeight, $this->sheetWidth, $this->isOfCellsDrawnApart);
+        return new self($this->pageIndex, $columnEdges, $rowEdges, $cells, $this->hasAFillOnALineDown, $this->hasAFillOnALineAcross, $this->sheetHeight, $this->sheetWidth, $this->isOfCellsDrawnApart);
     }
 }

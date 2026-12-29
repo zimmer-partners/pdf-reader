@@ -40,7 +40,7 @@ final class VectorRegionScanTest extends TestCase
 
     public function testKeepsTheDrawnGridsOfTheScannedPages(): void
     {
-        $grid = new DrawnGrid(0, [100.0, 200.0, 300.0], [100.0, 150.0], [new DrawnGridCell(0, 0, 1, 1, true), new DrawnGridCell(0, 1, 1, 1, true)], false, 893.0, 1263.0);
+        $grid = new DrawnGrid(0, [100.0, 200.0, 300.0], [100.0, 150.0], [new DrawnGridCell(0, 0, 1, 1, true), new DrawnGridCell(0, 1, 1, 1, true)], false, false, 893.0, 1263.0);
 
         self::assertSame([$grid], (new VectorRegionScan([], 36, 30, drawnGrids: [$grid]))->drawnGrids);
         self::assertSame([$grid], VectorRegionScan::complete([], 36, drawnGrids: [$grid])->drawnGrids);

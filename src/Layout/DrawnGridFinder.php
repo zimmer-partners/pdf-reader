@@ -148,7 +148,8 @@ final class DrawnGridFinder
             array_map($toPixels, $lattice->columnEdges),
             array_map($toPixels, $lattice->rowEdges),
             $cells,
-            array_any([...$horizontal, ...$vertical], static fn(DrawnEdge $edge): bool => $edge->hasAFillOnIt),
+            array_any($horizontal, static fn(DrawnEdge $edge): bool => $edge->hasAFillOnIt),
+            array_any($vertical, static fn(DrawnEdge $edge): bool => $edge->hasAFillOnIt),
             $toPixels($shapes->pageWidth),
             $toPixels($shapes->pageHeight),
         );

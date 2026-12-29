@@ -74,8 +74,17 @@ final class DrawnGridTest extends TestCase
     {
         $turned = self::grid()->turnedWith(new PageTurn($direction, 600.0, 900.0));
 
-        self::assertSame([3, true, true], [$turned->pageIndex, $turned->hasAFillOnALine, $turned->isOfCellsDrawnApart]);
+        self::assertSame([3, true], [$turned->pageIndex, $turned->isOfCellsDrawnApart]);
         self::assertSame([900.0, 600.0], [$turned->sheetWidth, $turned->sheetHeight]);
+    }
+
+    #[DataProvider('provideDirections')]
+    public function testALineAcrossTheSheetRunsDownTheTurnedPage(TextDirection $direction): void
+    {
+        $turned = self::grid()->turnedWith(new PageTurn($direction, 600.0, 900.0));
+
+        self::assertTrue($turned->hasAFillOnALineDown);
+        self::assertFalse($turned->hasAFillOnALineAcross);
     }
 
     private static function grid(): DrawnGrid
@@ -85,7 +94,8 @@ final class DrawnGridTest extends TestCase
             [100.0, 150.0, 250.0, 400.0],
             [200.0, 230.0, 500.0],
             [new DrawnGridCell(0, 0, 1, 2, true), new DrawnGridCell(0, 2, 2, 1, false), new DrawnGridCell(1, 0, 1, 1, true), new DrawnGridCell(1, 1, 1, 1, true)],
-            hasAFillOnALine: true,
+            hasAFillOnALineAcross: true,
+            hasAFillOnALineDown: false,
             sheetWidth: 600.0,
             sheetHeight: 900.0,
             isOfCellsDrawnApart: true,
