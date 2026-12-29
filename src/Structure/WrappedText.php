@@ -11,9 +11,10 @@ use PdfReader\Layout\LayoutLine;
  * (TextRowsOfADrawnRow). The lines are rows when they show one of two signs, else they are taken for wrapped text:
  *
  * - Breaks that no wrapping makes: wrapped text goes to the next line only where the next word finds no room beside the
- *   line. A break with room in one of the cells stands between two rows, one without room in any cell inside wrapped text;
- *   the former have to be more, because a paragraph can end in the middle of a cell. The room is that up to the other
- *   lines of the column (TextColumn); no cell is measured.
+ *   line. A break with room in some of the cells and not in the others stands between two rows, one without room in any
+ *   cell inside wrapped text; the former have to be more. With room in every cell a break tells nothing: two versions of a
+ *   paragraph under the same titles stand side by side in a synopsis, and each title ends early in both cells. The room is
+ *   that up to the other lines of the column (TextColumn); no cell is measured.
  * - A column with a single word in each of three lines or more (numbers, names), where the line lengths tell nothing. Two
  *   such lines are not enough: an amount with the former one in brackets below it looks so.
  *
@@ -68,18 +69,21 @@ final class WrappedText
      */
     private static function hasMoreBreaksBetweenRowsThanInsideText(array $linesOfCells, array $columns): bool
     {
-        $breaks = count($linesOfCells[array_key_first($linesOfCells)]) - 1;
         $breaksBetweenRows = 0;
+        $breaksInsideText = 0;
+        $lineCount = count($linesOfCells[array_key_first($linesOfCells)]);
 
-        for ($index = 1; $index <= $breaks; ++$index) {
-            $hasRoom = array_any(
+        for ($index = 1; $index < $lineCount; ++$index) {
+            $cellsWithRoom = array_filter(
                 $linesOfCells,
                 static fn(array $lines, int $column): bool => $columns[$column]->hasRoomBeside($lines[$index - 1], self::measureFirstWord($lines[$index])),
+                ARRAY_FILTER_USE_BOTH,
             );
-            $breaksBetweenRows += $hasRoom ? 1 : 0;
+            $breaksInsideText += $cellsWithRoom === [] ? 1 : 0;
+            $breaksBetweenRows += $cellsWithRoom !== [] && count($cellsWithRoom) < count($linesOfCells) ? 1 : 0;
         }
 
-        return $breaksBetweenRows > $breaks - $breaksBetweenRows;
+        return $breaksBetweenRows > $breaksInsideText;
     }
 
     /**

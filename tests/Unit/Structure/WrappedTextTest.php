@@ -63,11 +63,19 @@ final class WrappedTextTest extends TestCase
     }
 
     /**
-     * Two short titles, then a paragraph: as many breaks with room as without are not enough.
+     * Two short titles above a paragraph, the same in both cells. Where the paragraph is a line shorter, the breaks below the
+     * titles are more than those inside it; the titles alone show nothing.
      */
-    public function testTitlesAboveAParagraphAreNoRows(): void
+    public function testTitlesThatEndInEveryCellAreNoRows(): void
     {
-        self::assertTrue($this->isWrapped('gr-23.5237.03-synopse', 14, 1, 1));
+        $linesByRow = DrawnPageFixture::linesByDrawnRow('gr-23.5237.03-synopse', 14, 1);
+        $columns = WrappedText::measureColumns($linesByRow);
+        self::assertSame([5, 5], array_values(array_map(count(...), $linesByRow[1])));
+
+        foreach ([5, 4, 2] as $lineCount) {
+            $firstLines = array_map(static fn(array $lines): array => array_slice($lines, 0, $lineCount), $linesByRow[1]);
+            self::assertTrue(WrappedText::isWrapped($firstLines, $columns), $lineCount . ' lines');
+        }
     }
 
     private function isWrapped(string $document, int $page, int $grid, int $drawnRow): bool
