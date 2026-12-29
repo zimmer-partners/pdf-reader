@@ -7,14 +7,15 @@ namespace PdfReader\Structure;
 use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
 use PdfReader\Layout\DrawnGrid;
+use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutRun;
 
 /**
  * The lines of one page while DrawnGridTableDetector makes tables of its grids: each table takes its pieces out of them,
  * and what is left of a line is there for the grid beside it.
  *
- * A table stands at the place of the first line with text in one of its cells. Of two grids that stand beside each other
- * the left one comes first, also when the first text of the right one stands higher. The grids are read from top to bottom.
+ * A table stands at the place of the first line with text in one of its cells. Only one that stands beside another one, at
+ * its right, does not come before it: the first line of the right one is often a little higher.
  *
  * @internal Helper of DrawnGridTableDetector, not part of the public API.
  */
@@ -26,7 +27,7 @@ final class DrawnGridPage
     /** @var array<int, non-empty-list<LayoutRun>> by position: the pieces of the line that the tables took */
     private array $takenRuns = [];
 
-    /** @var list<array{grid: DrawnGrid, rows: non-empty-list<TableRow>, position: int}> in reading order */
+    /** @var list<array{grid: DrawnGrid, rows: non-empty-list<TableRow>, lines: non-empty-array<int, LayoutLine>}> the lines by position */
     private array $tables = [];
 
     /**
@@ -61,8 +62,8 @@ final class DrawnGridPage
 
         $rows = DrawnGridRows::of($grid, array_values($lines));
 
-        if ($rows !== null) {
-            $this->insertInReadingOrder($grid, $rows, (int) array_key_first($lines));
+        if ($rows !== null && $lines !== []) {
+            $this->tables[] = ['grid' => $grid, 'rows' => $rows, 'lines' => $lines];
         }
     }
 
@@ -104,31 +105,61 @@ final class DrawnGridPage
     }
 
     /**
-     * @param non-empty-list<TableRow> $rows
-     * @param int                      $position of the first line with text in a cell
-     */
-    private function insertInReadingOrder(DrawnGrid $grid, array $rows, int $position): void
-    {
-        $isBesideAndRight = static fn(array $table): bool => $table['grid']->left() >= $grid->right() && $table['grid']->bottom() > $grid->top();
-        $place = array_find_key($this->tables, $isBesideAndRight) ?? count($this->tables);
-        array_splice($this->tables, $place, 0, [['grid' => $grid, 'rows' => $rows, 'position' => $position]]);
-    }
-
-    /**
-     * @return array<int, non-empty-list<FlowItem>> by position; a table that another one goes before stands no higher than it
+     * @return array<int, non-empty-list<FlowItem>> by position, those of one position from left to right
      */
     private function collectTablesByPlace(): array
     {
-        $place = 0;
+        $tables = $this->tables;
+        usort($tables, static fn(array $a, array $b): int => $a['grid']->left() <=> $b['grid']->left());
+        $placesOfTables = [];
         $tablesByPlace = [];
 
-        foreach ($this->tables as ['grid' => $grid, 'rows' => $rows, 'position' => $position]) {
-            $place = max($place, $position);
+        foreach ($tables as $index => ['grid' => $grid, 'rows' => $rows, 'lines' => $lines]) {
+            $neighbour = self::findLeftNeighbour(array_slice($tables, 0, $index), $lines);
+            $place = max(array_key_first($lines), $neighbour === null ? 0 : $placesOfTables[$neighbour]);
+            $placesOfTables[$index] = $place;
+
             $item = $this->items[$place];
             $box = new FlowBounds($grid->top(), $grid->left(), $grid->bottom(), $grid->right());
             $tablesByPlace[$place][] = FlowItem::ofBlock(TextBlock::table($rows), $item->pageIndex, $item->pageHeight, $box, $item->printedPage);
         }
 
         return $tablesByPlace;
+    }
+
+    /**
+     * @param list<array{grid: DrawnGrid, rows: non-empty-list<TableRow>, lines: non-empty-array<int, LayoutLine>}> $tablesAtTheLeft
+     * @param non-empty-array<int, LayoutLine>                                                                      $lines
+     *
+     * @return int|null the index of the nearest table with a line at the height of one of these, null for none
+     */
+    private static function findLeftNeighbour(array $tablesAtTheLeft, array $lines): ?int
+    {
+        $neighbour = null;
+
+        foreach ($tablesAtTheLeft as $index => $table) {
+            $isNearest = $neighbour === null || $table['grid']->right() > $tablesAtTheLeft[$neighbour]['grid']->right();
+
+            if ($isNearest && self::haveLinesAtOneHeight($table['lines'], $lines)) {
+                $neighbour = $index;
+            }
+        }
+
+        return $neighbour;
+    }
+
+    /**
+     * Whether the middle of a line lies within the height of one of the others. The frames say less: those of tables that
+     * stand one under the other may share a few pixels.
+     *
+     * @param array<int, LayoutLine> $lines
+     * @param array<int, LayoutLine> $others
+     */
+    private static function haveLinesAtOneHeight(array $lines, array $others): bool
+    {
+        return array_any($lines, static fn(LayoutLine $line): bool => array_any(
+            $others,
+            static fn(LayoutLine $other): bool => $other->top < $line->top + $line->height / 2 && $other->top + $other->height > $line->top + $line->height / 2,
+        ));
     }
 }

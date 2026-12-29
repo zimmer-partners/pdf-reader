@@ -23,6 +23,7 @@ use PdfReader\Structure\StructureDraft;
 use PdfReader\Structure\VectorFigureStage;
 use PdfReader\Tests\Support\DrawnPageFixture;
 use PdfReader\Tests\Support\LayoutBuilder;
+use PdfReader\Tests\Support\MadeUpGrid;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -97,6 +98,69 @@ final class DrawnGridTableDetectorTest extends TestCase
             sort($ascending);
             self::assertSame($ascending, $lefts);
         }
+    }
+
+    /**
+     * @return iterable<string, array{list<array{string, float, float}>, list<string>}> the grids and lines of a page in flow
+     *         order (a grid by the sign it starts with, left and top), and the order after the stage
+     */
+    public static function provideGridsAndTheTextAroundThem(): iterable
+    {
+        yield 'the grid of the right text column stands higher' => [
+            [['left text', 100.0, 100.0], ['#L', 100.0, 500.0], ['#R', 500.0, 100.0], ['right text', 500.0, 200.0]],
+            ['left text', '#L', '#R', 'right text'],
+        ];
+        yield 'three grids in two text columns' => [
+            [['#L1', 100.0, 100.0], ['left text', 100.0, 300.0], ['#L2', 100.0, 500.0], ['right text', 500.0, 100.0], ['#R1', 500.0, 300.0], ['more right text', 500.0, 400.0]],
+            ['#L1', 'left text', '#L2', 'right text', '#R1', 'more right text'],
+        ];
+        yield 'grids at the same height in two text columns' => [
+            [['left text', 100.0, 100.0], ['#L', 100.0, 300.0], ['more left text', 100.0, 400.0], ['right text', 500.0, 100.0], ['#R', 500.0, 300.0]],
+            ['left text', '#L', 'more left text', 'right text', '#R'],
+        ];
+        yield 'frames with a few pixels of height in common, the left one lower' => [
+            [['#R', 500.0, 100.0], ['text', 100.0, 130.0], ['#L', 100.0, 155.0]],
+            ['#R', 'text', '#L'],
+        ];
+        yield 'three beside each other, the first line of the middle one is the lowest' => [
+            [['#R', 700.0, 99.0], ['#L', 100.0, 100.0], ['#M', 400.0, 101.0], ['text', 100.0, 200.0]],
+            ['#L', '#M', '#R', 'text'],
+        ];
+        yield 'one beside two others that stand one under the other' => [
+            [['#L1', 100.0, 100.0], ['#R', 500.0, 130.0], ['#L2', 100.0, 160.0]],
+            ['#L1', '#R', '#L2'],
+        ];
+        yield 'the first line of the right one is higher by a pixel' => [
+            [['#R', 500.0, 99.0], ['#L', 100.0, 100.0], ['text', 100.0, 200.0]],
+            ['#L', '#R', 'text'],
+        ];
+    }
+
+    /**
+     * @param list<array{string, float, float}> $page
+     * @param list<string>                      $expected
+     */
+    #[DataProvider('provideGridsAndTheTextAroundThem')]
+    public function testATableStaysWhereItsGridStandsInTheFlowOfTheText(array $page, array $expected): void
+    {
+        $items = [];
+        $grids = [];
+
+        foreach ($page as [$name, $left, $top]) {
+            if (!str_starts_with($name, '#')) {
+                $items[] = $this->lineOf([[$name, $left, $left + 180.0]], $top);
+
+                continue;
+            }
+
+            $grids[] = MadeUpGrid::of([$left, $left + 100.0, $left + 200.0], [$top, $top + 30.0, $top + 60.0]);
+            $items[] = $this->lineOf([[$name, $left + 5.0, $left + 60.0], ['b', $left + 105.0, $left + 160.0]], $top + 8.0);
+            $items[] = $this->lineOf([['c', $left + 5.0, $left + 60.0], ['d', $left + 105.0, $left + 160.0]], $top + 38.0);
+        }
+
+        $result = $this->detect(new StructureDraft($items, [], regionsJudgedAsGraphics: [], drawnGrids: $grids));
+
+        self::assertSame($expected, array_map(static fn(FlowItem $item): string => $item->line->text ?? $item->block->rows[0]->cells[0]->text ?? '', $result->items));
     }
 
     public function testTheTableStandsAtThePlaceOfItsFirstLineWithTheBoxOfTheGrid(): void
@@ -228,6 +292,14 @@ final class DrawnGridTableDetectorTest extends TestCase
     private function structure(PdfLayout $layout): Document
     {
         return DocumentStructurer::forProfile(Profile::standard())->structure($layout);
+    }
+
+    /**
+     * @param non-empty-list<array{string, float, float}> $runs
+     */
+    private function lineOf(array $runs, float $top): FlowItem
+    {
+        return FlowItem::ofLine(LayoutBuilder::lineWithRuns($runs, $top), 0, LayoutBuilder::PAGE_HEIGHT);
     }
 
     /**
