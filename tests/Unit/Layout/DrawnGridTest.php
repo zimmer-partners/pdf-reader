@@ -107,6 +107,33 @@ final class DrawnGridTest extends TestCase
     public function testNoFurtherEdgesLeaveTheGridAsItIs(): void
     {
         self::assertEquals(self::grid(), self::grid()->withEdgesInRows([]));
+        self::assertEquals(self::grid(), self::grid()->withEdgesInColumns([]));
+    }
+
+    public function testAnEdgeInAColumnStretchesItsCells(): void
+    {
+        $grid = self::grid()->withEdgesInColumns([1 => [180.0, 200.0]]);
+
+        self::assertSame([100.0, 150.0, 180.0, 200.0, 250.0, 400.0], $grid->columnEdges);
+        self::assertSame([200.0, 230.0, 500.0], $grid->rowEdges);
+        self::assertEquals([
+            new DrawnGridCell(0, 0, 1, 4, true),
+            new DrawnGridCell(0, 4, 2, 1, false),
+            new DrawnGridCell(1, 0, 1, 1, true),
+            new DrawnGridCell(1, 1, 1, 3, true),
+        ], $grid->cells);
+        self::assertTrue($grid->hasAFillOnALineAcross && $grid->isOfCellsDrawnApart);
+    }
+
+    public function testACellIsCutIntoOneCellPerColumn(): void
+    {
+        self::assertEquals([
+            new DrawnGridCell(0, 0, 1, 1, true),
+            new DrawnGridCell(0, 1, 1, 1, true),
+            new DrawnGridCell(0, 2, 2, 1, false),
+            new DrawnGridCell(1, 0, 1, 1, true),
+            new DrawnGridCell(1, 1, 1, 1, true),
+        ], self::grid()->withCellsCutAtTheColumns([0])->cells);
     }
 
     private static function grid(): DrawnGrid

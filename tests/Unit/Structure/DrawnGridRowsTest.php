@@ -236,6 +236,87 @@ final class DrawnGridRowsTest extends TestCase
         self::assertSame(['Olten an', '10 00', '10 00'], array_slice($this->textsOf($rows[4]), 0, 3));
     }
 
+    public function testTwoValuesInACellAreTwoColumnsUnderTheirLabel(): void
+    {
+        $upper = $this->rowsOf('bs-budget-2027', 313, 0);
+        $lower = $this->rowsOf('bs-budget-2027', 313, 1);
+
+        self::assertSame([[7, 8], [13, 8]], [[count($upper), count($upper[0]->cells)], [count($lower), count($lower[0]->cells)]]);
+        self::assertSame(['', 'Rechnung', 'Budget', 'Budget', 'B27/B26', '', 'B27/R25', ''], $this->textsOf($upper[2]));
+        self::assertSame([[1, 2], [1, 2]], [$this->spansOf($upper[2]->cells[4]), $this->spansOf($upper[2]->cells[6])]);
+        self::assertSame(['330 Sachanlagen Grossinvestitionen', '-215.2', '-211.5', '-215.3', '-3.8', '-1.8%', '-0.1', '0.0%'], $this->textsOf($upper[3]));
+        self::assertSame(['33 Abschreibungen Verwaltungsvermögen', '-239.9', '-237.9', '-239.3', '-1.5', '-0.6%', '0.6', '0.2%'], $this->textsOf($upper[6]));
+    }
+
+    /**
+     * The cells above the last two rows reach over both drawn columns; the label without a number stays over all of them.
+     */
+    public function testALabelAndItsNumberArePartedInACellOverSeveralColumnsToo(): void
+    {
+        $rows = $this->rowsOf('ag-zofingen-er', 7, 1);
+
+        self::assertSame([10, 3], [count($rows), count($rows[0]->cells)]);
+        self::assertSame(['Zahl der Mitglieder des Einwohnerrats:', '40', ''], $this->textsOf($rows[0]));
+        self::assertSame(['Stimmen haben erhalten:', '', ''], $this->textsOf($rows[7]));
+        self::assertSame([1, 3], $this->spansOf($rows[7]->cells[0]));
+        self::assertSame(['Flavio Wyss (FDP/ZM), neu:', '39', 'Gewählt'], $this->textsOf($rows[8]));
+    }
+
+    public function testACellOfFourYearsIsPartedAtTheLinesOfTheHeader(): void
+    {
+        $rows = $this->rowsOf('gr-26.1574.01', 10);
+
+        self::assertSame([22, 8], [count($rows), count($rows[0]->cells)]);
+        self::assertSame(['Strom', '264.9', '69.9', '59.2', '68.1', '59.0', '256.2', '-8.7'], $this->textsOf($rows[1]));
+        self::assertSame([[1, 1]], array_values(array_unique(array_map($this->spansOf(...), $rows[1]->cells), SORT_REGULAR)));
+    }
+
+    public function testTheLabelAndTheTimesOfATimetableStandInTheirColumns(): void
+    {
+        $rows = $this->rowsOf('ch-sbb-timetable', 11, 0);
+
+        self::assertSame(['Zürich HB ab', '09 30', '09 30'], array_slice($this->textsOf($rows[3]), 0, 3));
+        self::assertSame(['5’Basel SBB', '10 32', '10 45', '10 58', '10 56', '11 01', '11 13', '11 27', '11 32', '11 32', '11 45', '11 58'], $this->textsOf($rows[20]));
+    }
+
+    /**
+     * A time in a cell over several columns stands in none of the label column, and the rows are found before the cells are
+     * cut: "Bern an" shows its room beside the longer labels in cells over the same columns.
+     */
+    public function testTheTimesOfOtherColumnsPartNoLabelAndTheRowsComeFirst(): void
+    {
+        $rows = $this->rowsOf('ch-sbb-timetable', 1, 0);
+
+        self::assertSame([21, 12], [count($rows), count($rows[0]->cells)]);
+        self::assertSame(['Sissach ab', '', '', '', '', '', '', '06 01', '', '', '', ''], $this->textsOf($rows[8]));
+        self::assertSame([1, 1], $this->spansOf($rows[8]->cells[0]));
+        self::assertSame(['Bern an', '', '', '06 21', '06 21', '06 26', '', '', '06 56', '', '07 21', '07 24'], $this->textsOf($rows[14]));
+    }
+
+    /**
+     * "Geburtsdatum und Geschlecht" reaches over the lines between "Tag", "Monat" and "Jahr".
+     */
+    public function testACellWithATitleOverItsColumnsStaysWhole(): void
+    {
+        self::assertContains("Geburtsdatum und Geschlecht\nTag Monat Jahr", $this->textsOf($this->rowsOf('de-kindergeld-form', 1)[0]));
+    }
+
+    public function testAGroupTitleWithoutNumbersHidesNoColumn(): void
+    {
+        $rows = $this->rowsOf('bs-budget-2027', 13);
+
+        self::assertSame([25, 5], [count($rows), count($rows[0]->cells)]);
+        self::assertSame(['Finanzaufwand', '-212.9', '-130.2', '-132.7', '-1.9%'], $this->textsOf($rows[6]));
+        self::assertSame(['Investitionsrechnung', '', '', '', ''], $this->textsOf($rows[10]));
+    }
+
+    public function testAFactorBesideABracketIsNoColumn(): void
+    {
+        $rows = $this->rowsOf('arxiv-resnet', 5, 0);
+
+        self::assertSame([9, 7], [count($rows), count($rows[0]->cells)]);
+    }
+
     /**
      * @return iterable<string, array{string, int, int}>
      */
@@ -260,6 +341,9 @@ final class DrawnGridRowsTest extends TestCase
         yield 'arxiv-resnet p12, left table' => ['arxiv-resnet', 12, 1];
         yield 'bt-drs-19-25160 p131' => ['bt-drs-19-25160', 131, 0];
         yield 'gr-23.5237.03 p13, lower table' => ['gr-23.5237.03', 13, 1];
+        yield 'ag-zofingen-er p7, upper table' => ['ag-zofingen-er', 7, 1];
+        yield 'ch-sbb-timetable p11, upper table' => ['ch-sbb-timetable', 11, 0];
+        yield 'arxiv-resnet p5, upper table' => ['arxiv-resnet', 5, 0];
     }
 
     #[DataProvider('provideGrids')]

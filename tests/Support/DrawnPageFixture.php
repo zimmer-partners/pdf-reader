@@ -10,6 +10,7 @@ use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Structure\AmountText;
+use PdfReader\Structure\ColumnsOfTheText;
 use PdfReader\Structure\GraphicRegionFilter;
 use PdfReader\Structure\RowsOfTheText;
 use PdfReader\Structure\StructureDraft;
@@ -69,6 +70,18 @@ final class DrawnPageFixture
     public static function linesByDrawnRow(string $document, int $page, int $number): array
     {
         return RowsOfTheText::collectLinesByDrawnRow(self::grid($document, $page, $number), self::layout($document, $page)->pages[0]->lines);
+    }
+
+    /**
+     * @param int $number the place of the grid on the page, from 0
+     *
+     * @return array<int, non-empty-list<LayoutLine>> see ColumnsOfTheText::collectLinesOfDrawnColumns(); with the rows of the text
+     */
+    public static function linesOfDrawnColumn(string $document, int $page, int $number, int $column): array
+    {
+        $lines = self::layout($document, $page)->pages[0]->lines;
+
+        return ColumnsOfTheText::collectLinesOfDrawnColumns(RowsOfTheText::addTo(self::grid($document, $page, $number), $lines), $lines)[$column] ?? [];
     }
 
     private static function read(string $path): string

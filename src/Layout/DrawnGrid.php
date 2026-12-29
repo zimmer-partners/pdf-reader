@@ -82,14 +82,7 @@ final readonly class DrawnGrid
      */
     public function withEdgesInRows(array $edgesInRows): self
     {
-        $newIndexes = [];
-        $rowEdges = [];
-
-        foreach ($this->rowEdges as $row => $edge) {
-            $newIndexes[$row] = count($rowEdges);
-            array_push($rowEdges, $edge, ...$edgesInRows[$row] ?? []);
-        }
-
+        [$rowEdges, $newIndexes] = self::insertEdges($this->rowEdges, $edgesInRows);
         $cells = array_merge(...array_map(
             static fn(DrawnGridCell $cell): array => self::placeInNewRows($cell, $newIndexes[$cell->firstRow], $newIndexes[$cell->firstRow + $cell->rowCount]),
             $this->cells,
@@ -97,6 +90,41 @@ final readonly class DrawnGrid
         usort($cells, self::compareByPlace(...));
 
         return new self($this->pageIndex, $this->columnEdges, $rowEdges, $cells, $this->hasAFillOnALineAcross, $this->hasAFillOnALineDown, $this->sheetWidth, $this->sheetHeight, $this->isOfCellsDrawnApart);
+    }
+
+    /**
+     * The grid with further column edges inside some of its columns. A cell of such a column reaches over the new ones.
+     *
+     * @param array<int, non-empty-list<float>> $edgesInColumns the new edges by the column they lie in, ascending
+     */
+    public function withEdgesInColumns(array $edgesInColumns): self
+    {
+        [$columnEdges, $newIndexes] = self::insertEdges($this->columnEdges, $edgesInColumns);
+        $cells = array_map(static function (DrawnGridCell $cell) use ($newIndexes): DrawnGridCell {
+            $firstColumn = $newIndexes[$cell->firstColumn];
+
+            return new DrawnGridCell($cell->firstRow, $firstColumn, $cell->rowCount, $newIndexes[$cell->firstColumn + $cell->columnCount] - $firstColumn, $cell->isEnclosed);
+        }, $this->cells);
+
+        return new self($this->pageIndex, $columnEdges, $this->rowEdges, $cells, $this->hasAFillOnALineAcross, $this->hasAFillOnALineDown, $this->sheetWidth, $this->sheetHeight, $this->isOfCellsDrawnApart);
+    }
+
+    /**
+     * The grid with one cell per column in the place of some of its cells.
+     *
+     * @param list<int> $positions of the cells to cut
+     */
+    public function withCellsCutAtTheColumns(array $positions): self
+    {
+        $isCut = array_fill_keys($positions, true);
+        $cells = array_merge(...array_map(
+            static fn(DrawnGridCell $cell, int $position): array => isset($isCut[$position]) ? self::cutIntoColumns($cell) : [$cell],
+            $this->cells,
+            array_keys($this->cells),
+        ));
+        usort($cells, self::compareByPlace(...));
+
+        return new self($this->pageIndex, $this->columnEdges, $this->rowEdges, $cells, $this->hasAFillOnALineAcross, $this->hasAFillOnALineDown, $this->sheetWidth, $this->sheetHeight, $this->isOfCellsDrawnApart);
     }
 
     /**
@@ -124,6 +152,25 @@ final readonly class DrawnGrid
     }
 
     /**
+     * @param non-empty-list<float>             $edges
+     * @param array<int, non-empty-list<float>> $newEdges by the row or column they lie in
+     *
+     * @return array{non-empty-list<float>, non-empty-array<int, int>} all edges, and the new index of each old one
+     */
+    private static function insertEdges(array $edges, array $newEdges): array
+    {
+        $allEdges = [];
+        $newIndexes = [];
+
+        foreach ($edges as $index => $edge) {
+            $newIndexes[$index] = count($allEdges);
+            array_push($allEdges, $edge, ...$newEdges[$index] ?? []);
+        }
+
+        return [$allEdges, $newIndexes];
+    }
+
+    /**
      * @return non-empty-list<DrawnGridCell> one cell per new row for a cell of a single row, else the cell with its new rows
      */
     private static function placeInNewRows(DrawnGridCell $cell, int $firstRow, int $endRow): array
@@ -135,6 +182,17 @@ final readonly class DrawnGrid
         return array_map(
             static fn(int $row): DrawnGridCell => new DrawnGridCell($row, $cell->firstColumn, 1, $cell->columnCount, $cell->isEnclosed),
             range($firstRow, $endRow - 1),
+        );
+    }
+
+    /**
+     * @return non-empty-list<DrawnGridCell>
+     */
+    private static function cutIntoColumns(DrawnGridCell $cell): array
+    {
+        return array_map(
+            static fn(int $column): DrawnGridCell => new DrawnGridCell($cell->firstRow, $column, $cell->rowCount, 1, $cell->isEnclosed),
+            range($cell->firstColumn, $cell->firstColumn + $cell->columnCount - 1),
         );
     }
 

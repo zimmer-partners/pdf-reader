@@ -346,3 +346,5 @@ Pages for the stage of the drawn grids (step 21A; poppler 26.10, the recorded ou
 | `arxiv-resnet` p7, p8 | (above) small tables without lines between the rows of their body; on p7 the longest line of a column stands in the header, on p8 the columns are centred |
 | `thinkpython` p224 | (above) three columns of numbers that end at the same place |
 | `arxiv-resnet` p5, p11; `ag-zofingen-er` p7 | (above) for the columns from the text: a table with brackets of three lines beside a factor (p5), tables with twenty narrow columns (p11), two vote results whose label and number no line parts (p7) |
+| `bt-drs-19-25160` p16 | (above) a numbered list of titles in each column of a full grid, one row per item: a gap at one place, and wrapped titles below it |
+| `bs-budget-2027` p13 | layout of the page whose drawing stands in the table above: a label and two amounts in one drawn column, with titles of groups between the rows |
