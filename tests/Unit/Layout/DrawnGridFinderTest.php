@@ -1,0 +1,359 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Layout;
+
+use PdfReader\Layout\DrawingBox;
+use PdfReader\Layout\DrawnGrid;
+use PdfReader\Layout\DrawnGridCell;
+use PdfReader\Layout\DrawnGridFinder;
+use PdfReader\Layout\DrawnShapes;
+use PdfReader\Layout\PaintedShape;
+use PdfReader\Layout\PaintedShapeKind;
+use PdfReader\Layout\SvgDrawingReader;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The drawings are recorded pages (tests/fixtures/SOURCES.md), but for the made-up shapes of the last tests, each of which
+ * shows one condition by itself.
+ */
+final class DrawnGridFinderTest extends TestCase
+{
+    public function testAFullGridHasACellForEveryRowAndColumn(): void
+    {
+        $grids = $this->gridsOf('ag-zofingen-er-page-15.svg');
+
+        self::assertCount(1, $grids);
+        self::assertSame([28, 6], $this->rowsAndColumnsOf($grids[0]));
+        self::assertCount(28 * 6, $grids[0]->cells);
+        self::assertSame([], $this->openCellsOf($grids[0]));
+        self::assertEqualsWithDelta([85.0, 102.0, 556.0, 766.0], $this->boxInPointsOf($grids[0]), 1.0);
+    }
+
+    public function testATableWithoutAFrameReachesAsFarAsItsLines(): void
+    {
+        $table = $this->gridsOf('bl-afp-2027-2030-page-211.svg')[0];
+
+        self::assertSame([9, 9], $this->rowsAndColumnsOf($table));
+        self::assertCount(9 * 9, $table->cells);
+        self::assertEqualsWithDelta([57.0, 67.0, 538.0, 165.0], $this->boxInPointsOf($table), 1.0);
+
+        foreach ($table->cells as $cell) {
+            $hasNoLineAtItsSide = in_array($cell->firstColumn, [0, 8], true);
+            $hasNoLineAbove = $cell->firstRow === 0 && $cell->firstColumn < 4;
+
+            self::assertSame($hasNoLineAtItsSide || $hasNoLineAbove, !$cell->isEnclosed, sprintf('row %d, column %d', $cell->firstRow, $cell->firstColumn));
+        }
+    }
+
+    public function testTheTablesOfABudgetAreOpenOnTheLeftAndOnTheRight(): void
+    {
+        $grids = $this->gridsOf('bs-budget-2027-page-313.svg');
+
+        self::assertSame([[7, 6], [13, 6]], array_map($this->rowsAndColumnsOf(...), $grids));
+
+        foreach ($grids as $grid) {
+            foreach (array_slice($grid->cells, 1) as $cell) {
+                $isAtTheSide = $cell->firstColumn === 0 || $cell->firstColumn + $cell->columnCount === 6;
+
+                self::assertSame($isAtTheSide, !$cell->isEnclosed, sprintf('row %d, column %d', $cell->firstRow, $cell->firstColumn));
+            }
+
+            self::assertEquals(new DrawnGridCell(0, 0, 1, 6, true), $grid->cells[0], 'the title is a band over all columns');
+        }
+    }
+
+    public function testDoubleLinesAreNoCells(): void
+    {
+        $grids = $this->gridsOf('thinkpython-page-225.svg');
+
+        self::assertCount(1, $grids);
+        self::assertSame([2, 2], $this->rowsAndColumnsOf($grids[0]));
+        self::assertCount(4, $grids[0]->cells);
+    }
+
+    public function testTheGroundOfThePageIsNoGrid(): void
+    {
+        self::assertSame([], $this->gridsOf('gr-26.0720.01-bvb-gb-page-14.svg'));
+    }
+
+    public function testTheBarsOfAChartLieOnItsLines(): void
+    {
+        $charts = $this->gridsOf('gr-26.5190.01-page-24.svg');
+
+        self::assertNotSame([], $charts);
+        self::assertSame([true], array_values(array_unique(array_map(static fn(DrawnGrid $grid): bool => $grid->hasAFillOnALine, $charts))));
+    }
+
+    public function testNoFillLiesOnALineOfATable(): void
+    {
+        foreach (['ag-zofingen-er-page-15', 'bs-budget-2027-page-313', 'thinkpython-page-225', 'gr-26.1574.01-page-10'] as $page) {
+            foreach ($this->gridsOf($page . '.svg') as $grid) {
+                self::assertFalse($grid->hasAFillOnALine, $page);
+            }
+        }
+    }
+
+    public function testTheBarsOfAProjectPlanLieOnTheLinesBetweenItsQuarters(): void
+    {
+        [$table, $projectPlan] = $this->gridsOf('bl-afp-2027-2030-page-211.svg');
+
+        self::assertFalse($table->hasAFillOnALine);
+        self::assertTrue($projectPlan->hasAFillOnALine);
+    }
+
+    public function testWhiteLinesOnATintPartCellsAsFarAsTheTintReaches(): void
+    {
+        $table = $this->gridsOf('gr-26.1574.01-page-10.svg')[0];
+
+        self::assertSame(8, $this->rowsAndColumnsOf($table)[1]);
+        self::assertCount(8, array_filter($table->cells, static fn(DrawnGridCell $cell): bool => $cell->firstRow === 0));
+        self::assertNotEmpty(
+            array_filter($table->cells, static fn(DrawnGridCell $cell): bool => $cell->firstColumn === 2 && $cell->columnCount === 4),
+            'below the header the lines are white on white, and four years stand in one cell',
+        );
+    }
+
+    public function testALineThatALaterFillCoversIsNoEdge(): void
+    {
+        $lines = [...self::frame(100.0, 100.0, 300.0, 200.0), self::line(200.0, 100.0, 200.5, 200.0), self::line(100.0, 150.0, 300.0, 150.5)];
+        $cover = new PaintedShape(PaintedShapeKind::Fill, new DrawingBox(101.0, 101.0, 299.0, 199.0), '#ffffff');
+
+        self::assertSame([2, 2], $this->rowsAndColumnsOf($this->gridsAmong([$cover, ...$lines])[0]));
+        self::assertSame([], $this->gridsAmong([...$lines, $cover]));
+    }
+
+    public function testALineInTheColourOfWhatLiesUnderItIsNoEdge(): void
+    {
+        $tint = new PaintedShape(PaintedShapeKind::Fill, new DrawingBox(100.0, 100.0, 300.0, 200.0), '#d0d8e0');
+
+        self::assertCount(1, $this->gridsAmong([$tint, self::line(200.0, 100.0, 200.5, 200.0, '#ffffff')]));
+        self::assertSame([], $this->gridsAmong([$tint, self::line(200.0, 100.0, 200.5, 200.0, '#d0d8e0')]));
+    }
+
+    /**
+     * @return iterable<string, array{list<PaintedShape>, list<array{int, int}>}> the shapes; rows and columns of every grid
+     */
+    public static function provideMadeUpPages(): iterable
+    {
+        $frame = self::frame(100.0, 100.0, 300.0, 200.0);
+        $middle = self::line(200.0, 100.0, 201.0, 200.0);
+        $level = static fn(float $left, float $right, float $top = 150.0): PaintedShape => self::line($left, $top, $right, $top + 0.5);
+
+        yield 'a frame alone' => [$frame, []];
+        yield 'a frame with a line in it' => [[...$frame, $middle], [[1, 2]]];
+        yield 'a line whose right half a later white fill covers' => [[...$frame, $middle, self::fill(200.5, 101.0, 299.0, 199.0, '#ffffff')], [[1, 2]]];
+        yield 'a line whose left half a later white fill covers' => [[...$frame, $middle, self::fill(101.0, 101.0, 200.5, 199.0, '#ffffff')], [[1, 2]]];
+
+        yield 'a tint as wide as the page' => [[self::fill(0.0, 100.0, 595.0, 300.0), self::line(300.0, 100.0, 300.5, 300.0)], [[1, 2]]];
+        yield 'a tint as high as the page' => [[self::fill(100.0, 0.0, 250.0, 842.0), $level(100.0, 250.0)], [[2, 1]]];
+        yield 'the ground of the page' => [[self::fill(1.0, 1.0, 594.0, 841.0), $level(1.0, 594.0)], []];
+        yield 'the ground of a left page' => [[self::fill(0.0, 0.0, 297.5, 842.0), $level(0.0, 297.5)], []];
+        yield 'the ground of a right page' => [[self::fill(297.5, 0.0, 595.0, 842.0), $level(297.5, 595.0)], []];
+        yield 'a tint that ends in the middle of the page' => [[self::fill(100.0, 0.0, 297.5, 842.0), $level(100.0, 297.5)], [[2, 1]]];
+        yield 'a tint that starts in the middle of the page' => [[self::fill(297.5, 0.0, 500.0, 842.0), $level(297.5, 500.0)], [[2, 1]]];
+
+        $image = self::image(100.0, 100.0, 300.0, 200.0);
+
+        yield 'an image on the bare page' => [[$image, $level(100.0, 300.0)], []];
+        yield 'an image on a tint' => [[self::fill(50.0, 50.0, 350.0, 250.0), $image, $level(100.0, 300.0)], [[2, 1]]];
+
+        $dashes = static fn(float $gap, float $jump): array => array_map(
+            static fn(int $index): PaintedShape => $level(100.0 + $index * (2.0 + $gap), 102.0 + $index * (2.0 + $gap), 150.0 + $index % 2 * $jump),
+            range(0, (int) ceil(200.0 / (2.0 + $gap)) - 1),
+        );
+
+        yield 'a line of dashes' => [[...$frame, ...$dashes(1.5, 0.0)], [[2, 1]]];
+        yield 'a line of dashes that lie a little higher and lower' => [[...$frame, ...$dashes(1.0, 1.0)], [[2, 1]]];
+        yield 'dots' => [[...$frame, ...$dashes(2.5, 0.0)], []];
+        yield 'a tick on the frame' => [[...$frame, $middle, self::line(150.0, 100.0, 150.5, 102.0)], [[1, 2]]];
+    }
+
+    /**
+     * @param list<PaintedShape>    $shapes
+     * @param list<array{int, int}> $expected
+     */
+    #[DataProvider('provideMadeUpPages')]
+    public function testFindsTheRowsAndColumnsOf(array $shapes, array $expected): void
+    {
+        self::assertSame($expected, array_map($this->rowsAndColumnsOf(...), $this->gridsAmong($shapes)));
+    }
+
+    public function testALineLiesWhereMostOfItsPiecesLie(): void
+    {
+        $pieces = [self::line(100.0, 150.75, 150.0, 151.25), self::line(150.0, 149.75, 300.0, 150.25)];
+        $grid = $this->gridsAmong([...self::frame(100.0, 100.0, 300.0, 200.0), ...$pieces])[0];
+
+        self::assertEqualsWithDelta(150.25, $grid->rowEdges[1] / 1.5, 0.001);
+    }
+
+    public function testAShortPieceOnALongOneDoesNotEndTheLine(): void
+    {
+        $top = [self::line(100.0, 100.0, 300.0, 100.5), self::line(110.0, 100.0, 120.0, 100.5), self::line(290.0, 100.0, 400.0, 100.5)];
+        $others = [self::line(100.0, 199.5, 400.0, 200.0), ...array_map(static fn(float $left): PaintedShape => self::line($left, 100.0, $left + 0.5, 200.0), [100.0, 250.0, 350.0, 399.5])];
+
+        self::assertSame([], $this->openCellsOf($this->gridsAmong([...$top, ...$others])[0]));
+    }
+
+    public function testAnAreaThatIsNoRectangleIsNoCell(): void
+    {
+        $inside = [self::line(200.0, 100.0, 200.5, 200.0), self::line(300.0, 150.0, 300.5, 200.0), self::line(300.0, 150.0, 400.0, 150.5)];
+
+        self::assertEquals(
+            [new DrawnGridCell(0, 0, 2, 1, true), new DrawnGridCell(1, 2, 1, 1, true)],
+            $this->gridsAmong([...self::frame(100.0, 100.0, 400.0, 200.0), ...$inside])[0]->cells,
+        );
+    }
+
+    /**
+     * @return iterable<string, array{PaintedShape, bool}>
+     */
+    public static function provideShapesOnALine(): iterable
+    {
+        yield 'a bar across the line' => [self::fill(220.0, 140.0, 280.0, 160.0), true];
+        yield 'a bar across the end of a line drawn in pieces' => [self::fill(220.0, 140.0, 300.0, 160.0), true];
+        yield 'a bar that stands on the line' => [self::fill(220.0, 120.0, 280.0, 150.5), false];
+        yield 'a bar that hangs on the line' => [self::fill(220.0, 150.0, 280.0, 180.0), false];
+        yield 'an image across the line' => [self::image(220.0, 140.0, 280.0, 160.0), false];
+        yield 'a tint of the cell that leaves a trace of the line' => [self::fill(200.3, 110.0, 300.0, 190.0), false];
+    }
+
+    #[DataProvider('provideShapesOnALine')]
+    public function testTellsWhetherAFillLiesOnALine(PaintedShape $shape, bool $expected): void
+    {
+        $line = [self::line(100.0, 150.0, 200.0, 150.5), self::line(200.0, 150.0, 300.0, 150.5)];
+        $lines = [...self::frame(100.0, 100.0, 300.0, 300.0), ...$line, self::line(100.0, 200.0, 300.0, 200.5), self::line(100.0, 250.0, 300.0, 250.5)];
+
+        self::assertSame($expected, $this->gridsAmong([...$lines, $shape])[0]->hasAFillOnALine);
+        self::assertFalse($this->gridsAmong([$shape, ...$lines])[0]->hasAFillOnALine, 'the line lies on it');
+    }
+
+    public function testAPageWithoutAnEndHasNoGrid(): void
+    {
+        $fills = [self::fill(100.0, 100.0, 200.0, 200.0), self::fill(200.0, 100.0, INF, 200.0, '#ff0000')];
+
+        self::assertSame([], (new DrawnGridFinder())->find(new DrawnShapes(INF, 842.0, [], [], [], $fills), 0));
+    }
+
+    public function testEndsOnAStaircaseOfThousandsOfLines(): void
+    {
+        $lines = [];
+
+        for ($place = 10.0; $place < 10010.0; $place += 4.0) {
+            $lines[] = self::line($place, $place, $place + 4.0, $place + 0.5);
+            $lines[] = self::line($place + 4.0, $place, $place + 4.5, $place + 4.0);
+        }
+
+        $startedAt = hrtime(true);
+
+        self::assertSame([], (new DrawnGridFinder())->find(new DrawnShapes(10020.0, 10020.0, [], [], [], $lines), 0));
+        self::assertLessThan(5.0, (hrtime(true) - $startedAt) / 1e9);
+    }
+
+    public function testEndsOnAPageOfFiveThousandLines(): void
+    {
+        $lines = [];
+
+        for ($index = 0; $index < 2500; ++$index) {
+            $lines[] = self::line(10.0 + 4 * $index, 10.0, 10.5 + 4 * $index, 10010.0);
+            $lines[] = self::line(10.0, 10.0 + 4 * $index, 10010.0, 10.5 + 4 * $index);
+        }
+
+        $startedAt = hrtime(true);
+
+        self::assertSame([], (new DrawnGridFinder())->find(new DrawnShapes(10020.0, 10020.0, [], [], [], $lines), 0));
+        self::assertLessThan(5.0, (hrtime(true) - $startedAt) / 1e9);
+    }
+
+    public function testEndsOnAPageOfThousandsOfFillsThatCrossEachOther(): void
+    {
+        $fills = [];
+
+        for ($index = 0; $index < 2000; ++$index) {
+            $fills[] = new PaintedShape(PaintedShapeKind::Fill, new DrawingBox(5.0 + 4 * $index, 5.0, 8.0 + 4 * $index, 8005.0), '#ff0000');
+        }
+
+        for ($index = 0; $index < 2000; ++$index) {
+            $fills[] = new PaintedShape(PaintedShapeKind::Fill, new DrawingBox(5.0, 5.0 + 4 * $index, 8005.0, 8.0 + 4 * $index), '#00ff00');
+        }
+
+        $startedAt = hrtime(true);
+
+        self::assertSame([], (new DrawnGridFinder())->find(new DrawnShapes(8010.0, 8010.0, [], [], [], $fills), 0));
+        self::assertLessThan(5.0, (hrtime(true) - $startedAt) / 1e9);
+    }
+
+    /**
+     * @return list<DrawnGrid>
+     */
+    private function gridsOf(string $fixture): array
+    {
+        $svg = (string) file_get_contents(__DIR__ . '/../../fixtures/svg/' . $fixture);
+
+        return (new DrawnGridFinder())->find((new SvgDrawingReader())->readDrawnShapes($svg, 0), 0);
+    }
+
+    /**
+     * @param list<PaintedShape> $shapes on a page of A4
+     *
+     * @return list<DrawnGrid>
+     */
+    private function gridsAmong(array $shapes): array
+    {
+        return (new DrawnGridFinder())->find(new DrawnShapes(595.0, 842.0, [], [], [], $shapes), 0);
+    }
+
+    /**
+     * @return array{int, int}
+     */
+    private function rowsAndColumnsOf(DrawnGrid $grid): array
+    {
+        return [count($grid->rowEdges) - 1, count($grid->columnEdges) - 1];
+    }
+
+    /**
+     * @return array<int, DrawnGridCell>
+     */
+    private function openCellsOf(DrawnGrid $grid): array
+    {
+        return array_filter($grid->cells, static fn(DrawnGridCell $cell): bool => !$cell->isEnclosed);
+    }
+
+    /**
+     * @return array{float, float, float, float} left, top, right and bottom
+     */
+    private function boxInPointsOf(DrawnGrid $grid): array
+    {
+        return [$grid->left() / 1.5, $grid->top() / 1.5, $grid->right() / 1.5, $grid->bottom() / 1.5];
+    }
+
+    private static function line(float $left, float $top, float $right, float $bottom, string $colour = '#000000'): PaintedShape
+    {
+        return new PaintedShape(PaintedShapeKind::Line, new DrawingBox($left, $top, $right, $bottom), $colour);
+    }
+
+    private static function fill(float $left, float $top, float $right, float $bottom, string $colour = '#d0d8e0'): PaintedShape
+    {
+        return new PaintedShape(PaintedShapeKind::Fill, new DrawingBox($left, $top, $right, $bottom), $colour);
+    }
+
+    private static function image(float $left, float $top, float $right, float $bottom): PaintedShape
+    {
+        return new PaintedShape(PaintedShapeKind::Image, new DrawingBox($left, $top, $right, $bottom), null);
+    }
+
+    /**
+     * @return list<PaintedShape>
+     */
+    private static function frame(float $left, float $top, float $right, float $bottom): array
+    {
+        return [
+            self::line($left, $top, $right, $top + 0.5),
+            self::line($left, $bottom - 0.5, $right, $bottom),
+            self::line($left, $top, $left + 0.5, $bottom),
+            self::line($right - 0.5, $top, $right, $bottom),
+        ];
+    }
+}
