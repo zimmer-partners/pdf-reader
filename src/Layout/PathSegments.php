@@ -6,9 +6,10 @@ namespace PdfReader\Layout;
 
 /**
  * Splits the data of an SVG path into its subpaths of straight segments. A subpath with a curve (a rounded box) is left
- * out (but see $takesStraightCurvesAsLines), and so is one of more than 1000 points (the outline of a map or a chart, no border); path data with another command
- * than M, L, C, Q or Z gives nothing, because only these commands carry nothing but absolute coordinate pairs. How many
- * subpaths were left out is the return value, for a caller that must know whether it saw the whole path.
+ * out (but see $takesStraightCurvesAsLines), and so is one of more than 1000 points (the outline of a map or a chart, no
+ * border); path data with another command than M, L, C, Q or Z gives nothing, because only these commands carry nothing
+ * but absolute coordinate pairs. How many subpaths were left out is the return value, for a caller that must know whether
+ * it saw the whole path.
  *
  * The data is read token by token and the subpaths are given one at a time, so that a path of 1 MB never stands in memory
  * as hundred thousands of tokens and points.
