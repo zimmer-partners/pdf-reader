@@ -71,7 +71,7 @@ final readonly class DrawnGridLattice
      */
     public function cells(): array
     {
-        $areaBoxes = new GridAreaBoxes(count($this->columnEdges) - 1);
+        $areaBoxes = new GridAreaBoxes();
 
         for ($row = 0; $row < count($this->rowEdges) - 1; ++$row) {
             for ($column = 0; $column < count($this->columnEdges) - 1; ++$column) {

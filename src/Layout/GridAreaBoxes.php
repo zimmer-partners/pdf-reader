@@ -9,9 +9,10 @@ namespace PdfReader\Layout;
  * the rectangle around it, and what these are decides how it is read:
  *
  * - A box in a cell (a marker that touches a line of its cell, a field in the corner of a column) is a part of the cell:
- *   the rectangle holds both. So are several of them under each other, one for each line of the cell.
- * - Cells inside a common frame stand side by side, or under each other in an area as wide as the grid. They stay cells,
- *   and the area around them is cut at every line of the grid, so that a text in it still has a cell.
+ *   the rectangle holds both. So are several of them under each other, one for each line of the cell. Two such rectangles
+ *   that overlap are one.
+ * - Cells inside a common frame stand side by side. They stay cells, and the area around them is cut at every line of the
+ *   grid, so that a text in it still has a cell.
  *
  * @internal Helper of the drawn grid lattice, not part of the public API.
  */
@@ -25,11 +26,6 @@ final class GridAreaBoxes
 
     /** @var array<int, array<int, int>> by row and column: the number of the area that the place belongs to */
     private array $numberAt = [];
-
-    /**
-     * @param int $columnCount of the grid
-     */
-    public function __construct(private readonly int $columnCount) {}
 
     /**
      * @param non-empty-list<array{int, int}> $places the places of one area, by row and column
@@ -60,19 +56,23 @@ final class GridAreaBoxes
      */
     public function findCellBoxes(): array
     {
-        $boxes = [];
-        $isInAJoinedBox = [];
+        $joinedBoxes = [];
+        $joinedBoxOf = []; // by the number of an area: the index of the joined box that holds it
 
         foreach (array_keys($this->areas) as $number) {
-            $joined = isset($isInAJoinedBox[$number]) || $this->isARectangle($number) ? null : $this->joinWithTheBoxesInIt($number);
+            $box = isset($joinedBoxOf[$number]) || $this->isARectangle($number) ? null : $this->joinWithTheBoxesInIt($number);
 
-            if ($joined !== null) {
-                $boxes[] = $joined['box'];
-                $isInAJoinedBox += $joined['numbers'];
+            if ($box !== null) {
+                [$box, $numbers] = $this->joinWithEarlierBoxes($box, $joinedBoxes, $joinedBoxOf);
+                $joinedBoxes = array_diff_key($joinedBoxes, array_flip(array_intersect_key($joinedBoxOf, $numbers)));
+                $joinedBoxes[$number] = $box;
+                $joinedBoxOf = array_fill_keys(array_keys($numbers), $number) + $joinedBoxOf;
             }
         }
 
-        foreach (array_diff_key($this->areas, $isInAJoinedBox) as $number => $places) {
+        $boxes = array_values($joinedBoxes);
+
+        foreach (array_diff_key($this->areas, $joinedBoxOf) as $number => $places) {
             array_push($boxes, ...$this->isARectangle($number) ? [$this->boxes[$number]] : array_map(self::boxOfThePlace(...), $places));
         }
 
@@ -101,8 +101,7 @@ final class GridAreaBoxes
     /**
      * The rectangle around the area and all areas that it reaches, until it reaches no other one.
      *
-     * @return array{box: array{top: int, left: int, bottom: int, right: int}, numbers: array<int, true>}|null null when the
-     *         areas in it are cells
+     * @return array{top: int, left: int, bottom: int, right: int}|null null when the areas in it are cells
      */
     private function joinWithTheBoxesInIt(int $number): ?array
     {
@@ -110,17 +109,41 @@ final class GridAreaBoxes
 
         do {
             $before = $box;
-            $numbers = $this->findNumbersIn($box);
-            $others = array_diff_key(array_intersect_key($this->boxes, $numbers), [$number => true]);
+            $others = array_diff_key(array_intersect_key($this->boxes, $this->findNumbersIn($box)), [$number => true]);
 
-            if ($this->areCells($others, $box)) {
+            if (self::standSideBySide($others)) {
                 return null;
             }
 
             $box = self::boxAround([$box, ...$others]);
         } while ($box !== $before);
 
-        return ['box' => $box, 'numbers' => $numbers];
+        return $box;
+    }
+
+    /**
+     * Two joined rectangles overlap when both hold the same area. The rectangle around them holds all areas that it reaches.
+     *
+     * @param array{top: int, left: int, bottom: int, right: int}             $box
+     * @param array<int, array{top: int, left: int, bottom: int, right: int}> $earlierBoxes
+     * @param array<int, int>                                                 $earlierBoxOf by the number of an area: the
+     *                                                                                      index of the box that holds it
+     *
+     * @return array{array{top: int, left: int, bottom: int, right: int}, array<int, true>} the box and the areas in it
+     */
+    private function joinWithEarlierBoxes(array $box, array $earlierBoxes, array $earlierBoxOf): array
+    {
+        do {
+            $before = $box;
+            $numbers = $this->findNumbersIn($box);
+            $reachedBoxes = array_intersect_key($earlierBoxes, array_flip(array_intersect_key($earlierBoxOf, $numbers)));
+
+            if ($reachedBoxes !== []) {
+                $box = self::boxAround([$box, ...$reachedBoxes, ...array_intersect_key($this->boxes, $numbers)]);
+            }
+        } while ($box !== $before);
+
+        return [$box, $numbers];
     }
 
     /**
@@ -142,15 +165,12 @@ final class GridAreaBoxes
     }
 
     /**
+     * Whether two of the boxes share a row.
+     *
      * @param array<int, array{top: int, left: int, bottom: int, right: int}> $boxes
-     * @param array{top: int, left: int, bottom: int, right: int}             $boxAround
      */
-    private function areCells(array $boxes, array $boxAround): bool
+    private static function standSideBySide(array $boxes): bool
     {
-        if (count($boxes) > 1 && $boxAround['left'] === 0 && $boxAround['right'] === $this->columnCount - 1) {
-            return true;
-        }
-
         $isTaken = [];
 
         foreach ($boxes as $box) {

@@ -342,9 +342,9 @@ final class DrawnGridFinderTest extends TestCase
             [$down(150.0, 100.0, 150.0), $across(150.0, 300.0, 150.0), $down(200.0, 150.0, 200.0), $down(300.0, 100.0, 200.0)],
             [new DrawnGridCell(0, 0, 2, 3, true), new DrawnGridCell(0, 3, 2, 1, true)],
         ];
-        yield 'a box alone in an area as wide as the grid' => [
-            [self::fill(380.0, 110.0, 400.0, 130.0), $across(100.0, 400.0, 160.0)],
-            [new DrawnGridCell(0, 0, 3, 2, true), new DrawnGridCell(3, 0, 1, 2, true)],
+        yield 'boxes under each other in an area as wide as the grid' => [
+            [self::fill(380.0, 110.0, 400.0, 130.0), self::fill(380.0, 140.0, 400.0, 160.0), $across(100.0, 400.0, 180.0)],
+            [new DrawnGridCell(0, 0, 5, 2, true), new DrawnGridCell(5, 0, 1, 2, true)],
         ];
         yield 'boxes under each other on the side of a cell' => [
             [$down(300.0, 100.0, 200.0), self::fill(280.0, 110.0, 300.0, 130.0), self::fill(280.0, 160.0, 300.0, 180.0)],
@@ -363,6 +363,38 @@ final class DrawnGridFinderTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{float, list<PaintedShape>, int}> the right side of a frame that is 300 points high, the
+     *         lines in it, and the number of its columns
+     */
+    public static function provideAreasAroundTheSameBox(): iterable
+    {
+        yield 'two at the corners of a middle box' => [400.0, [
+            self::line(200.0, 200.0, 400.0, 200.5),
+            self::line(100.0, 300.0, 300.0, 300.5),
+            self::line(200.0, 200.0, 200.5, 400.0),
+            self::line(300.0, 100.0, 300.5, 300.0),
+        ], 3];
+        yield 'two whose common rectangle reaches a third one that sticks out of it' => [500.0, [
+            self::line(200.0, 200.0, 400.0, 200.5),
+            self::line(100.0, 300.0, 300.0, 300.5),
+            self::line(200.0, 200.0, 200.5, 400.0),
+            self::line(300.0, 100.0, 300.5, 300.0),
+            self::line(400.0, 200.0, 400.5, 400.0),
+        ], 4];
+    }
+
+    /**
+     * @param list<PaintedShape> $lines
+     */
+    #[DataProvider('provideAreasAroundTheSameBox')]
+    public function testAreasAroundTheSameBoxAreOneCell(float $right, array $lines, int $columnCount): void
+    {
+        $grids = $this->gridsAmong([...self::frame(100.0, 100.0, $right, 400.0), ...$lines, ...self::frame($right, 100.0, 550.0, 400.0)]);
+
+        self::assertEquals([new DrawnGridCell(0, 0, 3, $columnCount, true), new DrawnGridCell(0, $columnCount, 3, 1, true)], $grids[0]->cells);
+    }
+
+    /**
      * @return iterable<string, array{list<PaintedShape>, list<array{int, int}>, list<DrawnGridCell>}> what is drawn in a frame
      *         of 300 by 100 points, the places around the boxes by row and column, and the boxes and the cells beside them
      */
@@ -373,11 +405,6 @@ final class DrawnGridFinderTest extends TestCase
             [[0, 0], [0, 2], [0, 4], [1, 0], [1, 1], [1, 2], [1, 3], [1, 4]],
             [new DrawnGridCell(0, 1, 1, 1, true), new DrawnGridCell(0, 3, 1, 1, true), new DrawnGridCell(0, 5, 2, 1, true)],
         ];
-        yield 'under each other in an area as wide as the grid' => [
-            [self::fill(380.0, 110.0, 400.0, 130.0), self::fill(380.0, 160.0, 400.0, 180.0)],
-            [[0, 0], [0, 1], [1, 0], [2, 0], [2, 1], [3, 0], [4, 0], [4, 1]],
-            [new DrawnGridCell(1, 1, 1, 1, true), new DrawnGridCell(3, 1, 1, 1, true)],
-        ];
     }
 
     /**
@@ -386,7 +413,7 @@ final class DrawnGridFinderTest extends TestCase
      * @param list<DrawnGridCell>    $expected
      */
     #[DataProvider('provideBoxesThatAreCells')]
-    public function testBoxesThatLineUpInAnAreaAreCellsAndEveryPlaceAroundThemIsOne(array $inside, array $placesAround, array $expected): void
+    public function testBoxesSideBySideInAnAreaAreCellsAndEveryPlaceAroundThemIsOne(array $inside, array $placesAround, array $expected): void
     {
         $grid = $this->gridsAmong([...self::frame(100.0, 100.0, 400.0, 200.0), ...$inside])[0];
 
@@ -396,15 +423,11 @@ final class DrawnGridFinderTest extends TestCase
 
     public function testFramedCellsInOneFrameAreCells(): void
     {
-        // A table whose cells have a frame each, with gaps between them (39 closed places); a form where
-        // two sections have their fields under each other, four and six cells with the title and the last strip.
+        // Tables whose cells have a frame each, with gaps between them.
         $countClosedCells = fn(DrawnGrid $grid): int => count($grid->cells) - count($this->openCellsOf($grid));
 
         self::assertSame([39], array_map($countClosedCells, $this->gridsOf('gr-26.1574.01-page-26.svg')));
-        self::assertSame([2, 4, 2, 2, 6, 2], array_map($countClosedCells, array_values(array_filter(
-            $this->gridsOf('ch-sz-stipendium-form-page-3.svg'),
-            static fn(DrawnGrid $grid): bool => !$grid->isOfCellsDrawnApart,
-        ))));
+        self::assertSame([16], array_map($countClosedCells, $this->gridsOf('gr-24.5111.02-page-2.svg')));
     }
 
     public function testARowOfMarkersWhereTheLinesBetweenTheColumnsEndIsNotOneCell(): void
