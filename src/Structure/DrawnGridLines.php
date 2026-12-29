@@ -14,6 +14,8 @@ namespace PdfReader\Structure;
 final class DrawnGridLines
 {
     /**
+     * @param StructureDraft $draft with the regions that are judged as graphics (GraphicRegionFilter::judgeRegionsUnlessAlreadyJudged())
+     *
      * @return array<int, true> by spl_object_id() of the LayoutLine
      */
     public static function of(StructureDraft $draft): array
@@ -24,7 +26,6 @@ final class DrawnGridLines
             return [];
         }
 
-        $draft = GraphicRegionFilter::judgeRegionsUnlessAlreadyJudged($draft, new AmountText());
         $positionsByPage = RegionLines::collectPositionsByPage($draft->items);
         $rule = new DrawnGridRule();
         $lines = [];

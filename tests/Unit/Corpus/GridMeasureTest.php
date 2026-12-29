@@ -15,6 +15,7 @@ use PdfReader\Layout\PageTurn;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\TextDirection;
 use PdfReader\Profile\Profile;
+use PdfReader\Structure\AmountText;
 use PdfReader\Structure\DrawnGridTableDetector;
 use PdfReader\Structure\FlowBounds;
 use PdfReader\Structure\FlowItem;
@@ -152,6 +153,19 @@ final class GridMeasureTest extends TestCase
         self::assertSame(['rows' => 10, 'columns' => 4, 'spannedCells' => 3], $measured[0]['table'] ?? null);
         self::assertArrayNotHasKey('table', $measured[1]);
         self::assertSame([null], array_unique(array_column($measured, 'tableOfToday')));
+    }
+
+    public function testNamesAGridWhoseTextStandsInTheTableOfAnotherOne(): void
+    {
+        $stages = [new DrawnGridTableDetector(new AmountText())];
+        $inACell = $this->measure(DrawnPageFixture::layout('gr-25.2044.01', 37), $stages);
+        self::assertSame([null, 'InACellOfATable'], array_column($inACell, 'refusal'));
+
+        $layout = DrawnPageFixture::layout('ag-zofingen-er', 15);
+        $grid = $layout->drawnGrids[0];
+        $firstRows = new DrawnGrid(0, $grid->columnEdges, array_slice($grid->rowEdges, 0, 4), array_slice($grid->cells, 0, 18), false, false, $grid->sheetWidth, $grid->sheetHeight);
+        $underAnotherOne = $this->measure($layout->withDrawnGrids([$grid, $firstRows]), $stages);
+        self::assertSame([null, 'TextOfAnotherTable'], array_column($underAnotherOne, 'refusal'));
     }
 
     public function testAProfileWithoutTheStageForDrawnGridsHasNoRefusals(): void

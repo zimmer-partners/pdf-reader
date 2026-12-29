@@ -17,12 +17,14 @@ use PdfReader\Profile\Conventions;
  */
 final class TableOfContentsDetector implements OrderedStage
 {
+    private readonly AmountText $amountText;
     private readonly PrintedTableOfContents $printedContents;
     private readonly string $titlePattern;
     private readonly string $defaultTitle;
 
     public function __construct(Conventions $conventions = new Conventions())
     {
+        $this->amountText = new AmountText($conventions);
         $this->printedContents = new PrintedTableOfContents();
         $this->titlePattern = $conventions->contentsTitlePattern();
         $this->defaultTitle = $conventions->defaultContentsTitle;
@@ -49,6 +51,7 @@ final class TableOfContentsDetector implements OrderedStage
 
     public function apply(StructureDraft $draft): StructureDraft
     {
+        $draft = GraphicRegionFilter::judgeRegionsUnlessAlreadyJudged($draft, $this->amountText);
         $anchorsByKey = [];
         $anchorListsByNumber = [];
         foreach ($draft->items as $item) {

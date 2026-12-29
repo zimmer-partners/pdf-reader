@@ -121,6 +121,57 @@ final class DrawnGridRuleTest extends TestCase
         self::assertNull(new DrawnGridRule()->refusal($plan, $besideTheGrid), 'a table that ends where the grid begins does not touch it');
     }
 
+    public function testAGridInACellOfATableIsTheTextOfTheCell(): void
+    {
+        $draft = DrawnPageFixture::draft('gr-25.2044.01', 37);
+        [$outer, $inner] = $draft->drawnGrids;
+        $rule = new DrawnGridRule();
+
+        self::assertNull($rule->refusal($outer, $draft));
+        self::assertNull($rule->refusalBeforeTheTables($inner, $draft));
+        self::assertSame(DrawnGridRefusal::InACellOfATable, $rule->refusal($inner, $draft));
+
+        $outerWithAnotherReason = new DrawnGrid(0, $outer->columnEdges, $outer->rowEdges, $outer->cells, true, false, $outer->sheetWidth, $outer->sheetHeight);
+        $draftWithoutTheOuterTable = new StructureDraft($draft->items, [], regionsJudgedAsGraphics: [], drawnGrids: [$outerWithAnotherReason, $inner]);
+        self::assertNull($rule->refusal($inner, $draftWithoutTheOuterTable));
+    }
+
+    /**
+     * @return iterable<string, array{'columnEdges'|'rowEdges', bool}>
+     */
+    public static function provideSides(): iterable
+    {
+        yield 'left' => ['columnEdges', true];
+        yield 'right' => ['columnEdges', false];
+        yield 'top' => ['rowEdges', true];
+        yield 'bottom' => ['rowEdges', false];
+    }
+
+    /**
+     * @param 'columnEdges'|'rowEdges' $edges
+     */
+    #[DataProvider('provideSides')]
+    public function testAGridThatReachesOutOfTheCellIsNotInIt(string $edges, bool $isFirst): void
+    {
+        $draft = DrawnPageFixture::draft('gr-25.2044.01', 37);
+        [$outer, $inner] = $draft->drawnGrids;
+        $moved = ['columnEdges' => $inner->columnEdges, 'rowEdges' => $inner->rowEdges];
+        $moved[$edges][$isFirst ? 0 : count($moved[$edges]) - 1] = $isFirst ? $outer->{$edges}[0] - 1.0 : $outer->{$edges}[count($outer->{$edges}) - 1] + 1.0;
+        $reachingOut = new DrawnGrid(0, $moved['columnEdges'], $moved['rowEdges'], $inner->cells, false, false, $inner->sheetWidth, $inner->sheetHeight);
+
+        self::assertNull(new DrawnGridRule()->refusal($reachingOut, $draft));
+    }
+
+    public function testTheRuleNeedsTheRegionsThatAreGraphics(): void
+    {
+        $draft = StructureDraft::fromLayout(DrawnPageFixture::layout('ag-zofingen-er', 15));
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('judgeRegionsUnlessAlreadyJudged');
+
+        new DrawnGridRule()->refusalBeforeTheTables($draft->drawnGrids[0], $draft);
+    }
+
     public function testOneRuleAnswersForEveryDraftItIsAskedWith(): void
     {
         $draft = DrawnPageFixture::draft('ag-zofingen-er', 15);

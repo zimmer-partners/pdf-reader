@@ -28,4 +28,7 @@ enum DrawnGridRefusal
 
     /** A stage before has made a table that stands over a cell of the grid. */
     case TouchedByATable;
+
+    /** The grid stands in a cell of another one that becomes a table: it is the text of that cell. */
+    case InACellOfATable;
 }

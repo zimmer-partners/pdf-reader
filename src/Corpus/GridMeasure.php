@@ -38,6 +38,9 @@ final class GridMeasure
 {
     private const int DECIMALS_OF_POINTS = 2;
 
+    /** What the measure says of a grid that is a table by the rule and got none: grids before it took the text of its cells. */
+    private const string TAKEN_BY_ANOTHER_TABLE = 'TextOfAnotherTable';
+
     /** The short name of the stage whose tables are not those of today. */
     private const string STAGE_OF_DRAWN_GRIDS = 'DrawnGridTableDetector';
 
@@ -66,8 +69,8 @@ final class GridMeasure
      *
      * @return list<array<string, mixed>> per grid of the layout, in its order: page (from 1), box (left, top, right and
      *                                    bottom in points of the sheet), rows, columns, enclosedCells, tableOfToday;
-     *                                    where the profile reads drawn grids, refusal (a case of DrawnGridRefusal, null for
-     *                                    a grid that is a table by the rule) and table (rows, columns, spannedCells) for a
+     *                                    where the profile reads drawn grids, refusal (a case of DrawnGridRefusal or
+     *                                    "TextOfAnotherTable", null for a grid that is a table) and table (rows, columns, spannedCells) for a
      *                                    grid the stage made a table; and isNotComparable (true) for a grid whose drawing
      *                                    has another size than the page
      */
@@ -141,6 +144,8 @@ final class GridMeasure
 
             if ($name === self::STAGE_OF_DRAWN_GRIDS) {
                 $findings['tables'] = $this->findTablesOfTheGrids($grids, $tableItems);
+                $withoutATable = array_diff_key(array_filter($findings['refusals'], is_null(...)), $findings['tables']);
+                $findings['refusals'] = array_replace($findings['refusals'], array_fill_keys(array_keys($withoutATable), self::TAKEN_BY_ANOTHER_TABLE));
             }
 
             foreach (array_diff_key($grids, $findings['tablesOfToday']) as $index => $grid) {

@@ -15,13 +15,18 @@ use PdfReader\Layout\VectorRegion;
 /**
  * The rule which drawn grids become a table of DrawnGridTableDetector: two enclosed cells side by side that share a border
  * both hold text, no standing bar of a chart lies on a line across the grid, no picture or chart stands in it, the page is
- * no double page, none of its text is the text of a graphic, and no stage before has made a table over one of its cells.
+ * no double page, none of its text is the text of a graphic, no stage before has made a table over one of its cells, and
+ * it does not stand in a cell of a grid that becomes a table itself.
  *
  * No condition measures a cell or asks what a text says. The bars of a project plan lie on the lines down between its
  * quarters, inside the rows of their projects; they do not part it from a table.
  *
  * The cells of the open rim (DrawnGridCell::$isEnclosed) belong to a table but do not make one: with them, boxes joined by
  * the lines of a diagram would hold text side by side.
+ *
+ * On the pages of the corpora the condition on the bars of a chart decides for no table alone: the one chart with text side
+ * by side (26.5190.01, page 30) is also known by its text, which is the text of a graphic. It is the answer from the drawing
+ * for a chart whose labels do not tell what it is.
  *
  * The rule collects the lines and tables of a draft once, for all grids that are asked with the same draft.
  *
@@ -37,6 +42,15 @@ final class DrawnGridRule
     /** @var array<int, non-empty-list<FlowBounds>> the boxes of the tables of the measured draft, by page index */
     private array $tableBoxesByPage = [];
 
+    /** @var array<int, non-empty-list<VectorRegion>> of the measured draft, by page index */
+    private array $regionsByPage = [];
+
+    /** @var array<int, non-empty-list<VectorRegion>> those that are judged as graphics */
+    private array $graphicsByPage = [];
+
+    /** @var array<int, non-empty-list<DrawnGrid>> of the measured draft in the positions of its lines, by page index */
+    private array $gridsByPage = [];
+
     private float $bodyFontSize = 0.0;
 
     /**
@@ -49,14 +63,14 @@ final class DrawnGridRule
     public function refusalBeforeTheTables(DrawnGrid $grid, StructureDraft $draft): ?DrawnGridRefusal
     {
         $this->measureUnlessAlreadyMeasured($draft);
-        $regions = array_filter($draft->vectorRegions, static fn(VectorRegion $region): bool => $region->pageIndex === $grid->pageIndex);
+        $regions = $this->regionsByPage[$grid->pageIndex] ?? [];
 
         return match (true) {
             !$this->hasTextSideBySide($grid) => DrawnGridRefusal::NoTextSideBySide,
             $grid->hasAFillOnALineAcross => DrawnGridRefusal::FillOnALine,
-            GridGeometry::holdsAGraphic(array_values($regions), $grid->columnEdges, $grid->top(), $grid->bottom()) => DrawnGridRefusal::HoldsAGraphic,
+            GridGeometry::holdsAGraphic($regions, $grid->columnEdges, $grid->top(), $grid->bottom()) => DrawnGridRefusal::HoldsAGraphic,
             $this->isDoublePage($draft, $grid->pageIndex) => DrawnGridRefusal::Spread,
-            $this->holdsTextOfAGraphic($grid, $draft) => DrawnGridRefusal::TextOfAGraphic,
+            $this->holdsTextOfAGraphic($grid) => DrawnGridRefusal::TextOfAGraphic,
             default => null,
         };
     }
@@ -70,7 +84,11 @@ final class DrawnGridRule
         $this->measureUnlessAlreadyMeasured($draft);
 
         // Asked first: such a table has taken lines of the grid, so the other answers would be about what is left.
-        return $this->isTouchedByATable($grid) ? DrawnGridRefusal::TouchedByATable : $this->refusalBeforeTheTables($grid, $draft);
+        if ($this->isTouchedByATable($grid)) {
+            return DrawnGridRefusal::TouchedByATable;
+        }
+
+        return $this->refusalBeforeTheTables($grid, $draft) ?? ($this->isInACellOfATable($grid, $draft) ? DrawnGridRefusal::InACellOfATable : null);
     }
 
     private function measureUnlessAlreadyMeasured(StructureDraft $draft): void
@@ -82,6 +100,9 @@ final class DrawnGridRule
         $this->measuredDraft = $draft;
         $this->linesByPage = [];
         $this->tableBoxesByPage = [];
+        $this->regionsByPage = self::groupByPage($draft->vectorRegions);
+        $this->graphicsByPage = self::groupByPage($draft->regionsJudgedAsGraphics ?? throw new \LogicException('The rule needs a draft whose regions are judged (GraphicRegionFilter::judgeRegionsUnlessAlreadyJudged()).'));
+        $this->gridsByPage = self::groupByPage(UprightDrawnGrids::of($draft));
         $this->bodyFontSize = GraphicRegionFilter::bodyFontSize($draft->items);
 
         foreach ($draft->items as $item) {
@@ -95,6 +116,24 @@ final class DrawnGridRule
                 $this->tableBoxesByPage[$item->pageIndex][] = $bounds;
             }
         }
+    }
+
+    /**
+     * @template T of VectorRegion|DrawnGrid
+     *
+     * @param list<T> $drawn
+     *
+     * @return array<int, non-empty-list<T>> by page index
+     */
+    private static function groupByPage(array $drawn): array
+    {
+        $byPage = [];
+
+        foreach ($drawn as $regionOrGrid) {
+            $byPage[$regionOrGrid->pageIndex][] = $regionOrGrid;
+        }
+
+        return $byPage;
     }
 
     private function hasTextSideBySide(DrawnGrid $grid): bool
@@ -119,10 +158,9 @@ final class DrawnGridRule
         return array_any($draft->columnRegions[$pageIndex] ?? [], static fn(Region $region): bool => $region->half !== null);
     }
 
-    private function holdsTextOfAGraphic(DrawnGrid $grid, StructureDraft $draft): bool
+    private function holdsTextOfAGraphic(DrawnGrid $grid): bool
     {
-        \assert($draft->regionsJudgedAsGraphics !== null);
-        $graphics = array_filter($draft->regionsJudgedAsGraphics, static fn(VectorRegion $region): bool => $region->pageIndex === $grid->pageIndex);
+        $graphics = $this->graphicsByPage[$grid->pageIndex] ?? [];
 
         if ($graphics === []) {
             return false;
@@ -140,6 +178,23 @@ final class DrawnGridRule
     private function isTouchedByATable(DrawnGrid $grid): bool
     {
         return array_any($this->tableBoxesByPage[$grid->pageIndex] ?? [], static fn(FlowBounds $box): bool => self::overlapsACell($grid, $box));
+    }
+
+    private function isInACellOfATable(DrawnGrid $grid, StructureDraft $draft): bool
+    {
+        return array_any(
+            $this->gridsByPage[$grid->pageIndex] ?? [],
+            fn(DrawnGrid $other): bool => self::holdsInACell($other, $grid) && $this->refusal($other, $draft) === null,
+        );
+    }
+
+    private static function holdsInACell(DrawnGrid $grid, DrawnGrid $inner): bool
+    {
+        return array_any($grid->cells, static function (DrawnGridCell $cell) use ($grid, $inner): bool {
+            $box = $grid->boxOf($cell);
+
+            return $inner->left() >= $box['left'] && $inner->right() <= $box['right'] && $inner->top() >= $box['top'] && $inner->bottom() <= $box['bottom'];
+        });
     }
 
     /**

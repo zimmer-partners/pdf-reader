@@ -308,6 +308,13 @@ final class TableOfContentsDetectorTest extends TestCase
         self::assertCount(1, $detect(false)->items, 'the lines of a grid that is no table are judged as before');
     }
 
+    public function testTheRegionsAreJudgedOnceAndTheAnswerIsKept(): void
+    {
+        $draft = new StructureDraft([FlowItem::ofLine(LayoutBuilder::line('Text', 100.0), 0, LayoutBuilder::PAGE_HEIGHT)], []);
+
+        self::assertSame([], new TableOfContentsDetector()->apply($draft)->regionsJudgedAsGraphics);
+    }
+
     public function testATableOfContentsEndsAtTheFirstLineInACellOfADrawnGrid(): void
     {
         $row = static fn(string $title, int $page, float $top): FlowItem => FlowItem::ofLine(

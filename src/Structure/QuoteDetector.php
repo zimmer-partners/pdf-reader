@@ -61,7 +61,9 @@ final class QuoteDetector implements OrderedStage
         }
 
         // A line in a cell of a drawn grid is the text of the cell, however it is set.
-        $drawnGridLines = DrawnGridLines::of($draft);
+        // A stage with the conventions of the profile has judged the regions; without one before it they are judged here
+        // for this question alone.
+        $drawnGridLines = DrawnGridLines::of(GraphicRegionFilter::judgeRegionsUnlessAlreadyJudged($draft, new AmountText()));
         $items = [];
 
         foreach ($draft->items as $position => $item) {

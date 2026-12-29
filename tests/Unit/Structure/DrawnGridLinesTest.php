@@ -30,23 +30,14 @@ final class DrawnGridLinesTest extends TestCase
         self::assertSame([], DrawnGridLines::of(DrawnPageFixture::draft('gr-25.0711.01', 17)));
     }
 
-    public function testTheTextOfAGraphicIsNotAmongThemAlsoWhenNoStageHasJudgedTheRegions(): void
+    public function testTheTextOfAGraphicIsNotAmongThem(): void
     {
-        $layout = DrawnPageFixture::layout('ag-zofingen-er', 15);
-        $grid = $layout->drawnGrids[0];
+        $draft = DrawnPageFixture::draft('ag-zofingen-er', 15);
+        $grid = $draft->drawnGrids[0];
         $graphic = new VectorRegion(0, $grid->top() - 1.0, $grid->left() - 1.0, $grid->bottom() + 1.0, $grid->right() + 1.0, 400, $grid->sheetHeight);
-        $draft = StructureDraft::fromLayout($layout->withVectorRegions([$graphic]));
 
-        self::assertNull($draft->regionsJudgedAsGraphics);
-        self::assertCount(0, DrawnGridLines::of($draft));
-    }
-
-    public function testTheRegionsAreJudgedWhenNoStageHasAskedYet(): void
-    {
-        $draft = StructureDraft::fromLayout(DrawnPageFixture::layout('ag-zofingen-er', 15));
-
-        self::assertNull($draft->regionsJudgedAsGraphics);
         self::assertCount(28, DrawnGridLines::of($draft));
+        self::assertCount(0, DrawnGridLines::of($draft->withRegionsJudgedAsGraphics([$graphic])));
     }
 
     public function testADraftWithoutDrawnGridsHasNone(): void
