@@ -11,7 +11,8 @@ use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
 
 /**
- * Writes a table block as a GFM table.
+ * Writes a table block as a GFM table. GFM has no spans: the text of a spanning cell stands in its first cell, the cells
+ * it covers are empty.
  *
  * @internal Helper of the Markdown renderer, not part of the public API.
  */

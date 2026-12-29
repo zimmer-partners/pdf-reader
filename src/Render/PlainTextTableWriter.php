@@ -12,7 +12,8 @@ use PdfReader\Document\TextBlock;
  * Writes a table as rows of aligned columns, two spaces between the columns: a cell is padded to the width of its
  * column, on the left where the cell is right-aligned. The line breaks of a cell become " / ". A line of hyphens
  * separates the header rows at the top from the rows below them. A cell with a colspan stands in its first column and
- * covers the columns after it; where its text is wider than the columns it covers, the last of them grows.
+ * covers the columns after it; where its text is wider than the columns it covers, the last of them grows. A cell with a
+ * rowspan stands in its first row, the cells below it are empty.
  *
  * @internal Helper of the plain text renderer, not part of the public API.
  */

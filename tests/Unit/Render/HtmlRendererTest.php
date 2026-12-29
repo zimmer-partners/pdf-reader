@@ -942,6 +942,62 @@ final class HtmlRendererTest extends TestCase
         self::assertStringContainsString('<tbody><tr><th scope="row">Ertrag</th>', $html);
     }
 
+    public function testARowspanInTheBodyIsWrittenAndTheCellsItCoversAreLeftOut(): void
+    {
+        $rows = [
+            new TableRow([new TableCell('Phase', rowspan: 2), new TableCell('Januar')]),
+            new TableRow([new TableCell(''), new TableCell('Februar')]),
+            new TableRow([new TableCell('Ende'), new TableCell('März')]),
+        ];
+        $withRowHeaders = $this->renderDocumentOf(TextBlock::table($rows)->withTableSemantics(0, [], $rows));
+        $withoutRowHeaders = $this->renderDocumentOf(TextBlock::table($rows));
+
+        self::assertStringContainsString('<tbody><tr><th scope="row" rowspan="2">Phase</th><td>Januar</td></tr><tr><td>Februar</td></tr><tr><th scope="row">Ende</th><td>März</td></tr></tbody>', $withRowHeaders);
+        self::assertStringContainsString('<tbody><tr><td rowspan="2">Phase</td><td>Januar</td></tr><tr><td>Februar</td></tr><tr><td>Ende</td><td>März</td></tr></tbody>', $withoutRowHeaders);
+    }
+
+    public function testABodyCellThatSpansRowsAndColumnsLeavesOutItsWholeRectangle(): void
+    {
+        $html = $this->renderDocumentOf(TextBlock::table([
+            new TableRow([new TableCell('A'), new TableCell('Block', colspan: 2, rowspan: 2), new TableCell('')]),
+            new TableRow([new TableCell('B'), new TableCell(''), new TableCell('')]),
+        ]));
+
+        self::assertStringContainsString('<tbody><tr><td>A</td><td colspan="2" rowspan="2">Block</td></tr><tr><td>B</td></tr></tbody>', $html);
+    }
+
+    public function testARowHeaderOverSeveralColumnsKeepsItsColspan(): void
+    {
+        $rows = [new TableRow([new TableCell('Abschnitt', colspan: 2), new TableCell('')])];
+        $html = $this->renderDocumentOf(TextBlock::table($rows)->withTableSemantics(0, [], $rows));
+
+        self::assertStringContainsString('<tr><th scope="row" colspan="2">Abschnitt</th></tr>', $html);
+    }
+
+    public function testHeaderCellsAreWrittenWithTheirRowspans(): void
+    {
+        $html = $this->renderDocumentOf(TextBlock::table([
+            new TableRow([new TableCell('Ansatz', rowspan: 2), new TableCell('Ausblick', colspan: 2), new TableCell('')], header: true),
+            new TableRow([new TableCell(''), new TableCell('2028'), new TableCell('2029')], header: true),
+            new TableRow([new TableCell('Miete'), new TableCell('1'), new TableCell('2')]),
+        ]));
+
+        self::assertStringContainsString(
+            '<thead><tr><th scope="col" rowspan="2">Ansatz</th><th scope="colgroup" colspan="2">Ausblick</th></tr><tr><th scope="col">2028</th><th scope="col">2029</th></tr></thead>',
+            $html,
+        );
+    }
+
+    public function testARowspanEndsWithTheHeaderBecauseHtmlCutsItThere(): void
+    {
+        $html = $this->renderDocumentOf(TextBlock::table([
+            new TableRow([new TableCell('Ansatz', rowspan: 2), new TableCell('2028')], header: true),
+            new TableRow([new TableCell(''), new TableCell('1')]),
+        ]));
+
+        self::assertStringContainsString('<thead><tr><th scope="col">Ansatz</th><th scope="col">2028</th></tr></thead><tbody><tr><td></td><td>1</td></tr></tbody>', $html);
+    }
+
     private function renderDocumentOf(TextBlock $block): string
     {
         return $this->buildRenderer()->renderDocument(new Document('Titel', [$block]));

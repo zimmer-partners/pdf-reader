@@ -441,6 +441,21 @@ final class MarkdownRendererTest extends TestCase
         );
     }
 
+    public function testTheTextOfASpanningCellStandsInItsFirstCellAndTheCoveredCellsAreEmpty(): void
+    {
+        $markdown = (new MarkdownRenderer())->renderDocument(new Document(null, [TextBlock::table([
+            new TableRow([new TableCell('Ansatz', rowspan: 2), new TableCell('Ausblick', colspan: 2), new TableCell('')], true),
+            new TableRow([new TableCell(''), new TableCell('2028'), new TableCell('2029')], true),
+            new TableRow([new TableCell('Block', colspan: 2, rowspan: 2), new TableCell(''), new TableCell('a')]),
+            new TableRow([new TableCell(''), new TableCell(''), new TableCell('b')]),
+        ])]));
+
+        self::assertSame(
+            "| Ansatz | Ausblick |  |\n| --- | --- | --- |\n|  | 2028 | 2029 |\n| Block |  | a |\n|  |  | b |\n",
+            $markdown,
+        );
+    }
+
     public function testATableIsSeparatedFromTheBlocksAroundItByBlankLines(): void
     {
         $document = new Document(null, [

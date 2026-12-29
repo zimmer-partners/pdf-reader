@@ -210,6 +210,14 @@ final class InlineSpanBuilderTest extends TestCase
         self::assertEquals([new InlineSpan(0, 9, InlineSpanKind::Url, 'https://www.bs.ch'), new InlineSpan(9, 9, InlineSpanKind::Footnote, '1')], $cell->spans);
     }
 
+    public function testACellKeepsItsColspanAndItsRowspan(): void
+    {
+        $cell = (new InlineSpanBuilder())->cell(new TableCell('www.bs.ch', colspan: 2, rowspan: 3));
+
+        self::assertSame(2, $cell->colspan);
+        self::assertSame(3, $cell->rowspan);
+    }
+
     public function testADocumentKeepsItsTitleAndTheStructureOfItsTables(): void
     {
         $table = TextBlock::table([

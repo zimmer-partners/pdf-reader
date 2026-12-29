@@ -132,7 +132,7 @@ final readonly class InlineSpanBuilder
         [$text, $spans] = $this->split($cell->text);
         $spans = $this->withEmphasis($spans, $this->emphasisSpansOf($cell), $text);
 
-        return new TableCell($text, $cell->alignment, $cell->bold, $cell->italic, $cell->indent, $spans, $cell->colspan, $cell->value);
+        return new TableCell($text, $cell->alignment, $cell->bold, $cell->italic, $cell->indent, $spans, $cell->colspan, $cell->value, $cell->rowspan);
     }
 
     /**

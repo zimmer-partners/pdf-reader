@@ -73,7 +73,7 @@ final readonly class PageReferenceLinker
     {
         $spans = $this->spansWithPages($cell->text, $cell->spans, $pages);
 
-        return $spans === $cell->spans ? $cell : new TableCell($cell->text, $cell->alignment, $cell->bold, $cell->italic, $cell->indent, $spans, $cell->colspan, $cell->value);
+        return $spans === $cell->spans ? $cell : new TableCell($cell->text, $cell->alignment, $cell->bold, $cell->italic, $cell->indent, $spans, $cell->colspan, $cell->value, $cell->rowspan);
     }
 
     /**

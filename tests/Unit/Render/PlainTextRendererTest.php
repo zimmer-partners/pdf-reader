@@ -94,6 +94,28 @@ final class PlainTextRendererTest extends TestCase
         self::assertSame("   Ausblick\n-----------\nA  1      2\n", $this->render($document));
     }
 
+    public function testASpanningBodyCellWidensTheLastColumnItCovers(): void
+    {
+        $document = new Document(null, [TextBlock::table([
+            new TableRow([new TableCell('A'), new TableCell('1'), new TableCell('x')]),
+            new TableRow([new TableCell('Abschnitt', colspan: 2), new TableCell(''), new TableCell('y')]),
+        ])]);
+
+        self::assertSame("A  1       x\nAbschnitt  y\n", $this->render($document));
+    }
+
+    public function testACellOverSeveralRowsStandsInItsFirstRow(): void
+    {
+        $document = new Document(null, [TextBlock::table([
+            new TableRow([new TableCell('Ansatz', rowspan: 2), new TableCell('Jahr')], true),
+            new TableRow([new TableCell(''), new TableCell('2028')], true),
+            new TableRow([new TableCell('Phase', rowspan: 2), new TableCell('a')]),
+            new TableRow([new TableCell(''), new TableCell('b')]),
+        ])]);
+
+        self::assertSame("Ansatz  Jahr\n        2028\n------------\nPhase   a\n        b\n", $this->render($document));
+    }
+
     public function testTheTableOfContentsIsItsTitleAndOneIndentedLinePerEntry(): void
     {
         $document = new Document(null, [TextBlock::tableOfContents('Inhalt', [new TocEntry('1. Begehren', 1, 'a'), new TocEntry('1.1 Grund', 2, null), new TocEntry('2. Bericht', 1, null)])]);

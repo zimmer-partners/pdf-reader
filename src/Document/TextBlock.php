@@ -44,7 +44,7 @@ final readonly class TextBlock
      * The constructor has more than six parameters on purpose (A6): the static factories are the interface, the constructor
      * serves them and the copies of a block.
      *
-     * @throws InvalidArgumentException when the spans do not fit the text or the kind has none, or the custom kind or the meta is not valid
+     * @throws InvalidArgumentException when the spans do not fit the text or the kind has none, a cell of a table spans what it may not cover, or the custom kind or the meta is not valid
      */
     public function __construct(
         public BlockKind $kind,
@@ -78,8 +78,8 @@ final readonly class TextBlock
             throw new InvalidArgumentException('The row header column and the column kinds must fit the columns of the table.');
         }
 
-        if (!self::colspansFit($rows)) {
-            throw new InvalidArgumentException('A colspan must stay inside the row, belong to a header cell and cover only empty cells.');
+        if (!TableSpans::areValidFor($rows)) {
+            throw new InvalidArgumentException('A span must stay inside the table and cover only empty cells.');
         }
 
         if (($kind === BlockKind::Custom) !== ($customKind !== null) || ($customKind !== null && preg_match(self::CUSTOM_KIND_PATTERN, $customKind) !== 1)) {
@@ -114,7 +114,7 @@ final readonly class TextBlock
     }
 
     /**
-     * The same table with the row header column, the column kinds and the rows (with colspan and values) a reading found.
+     * The same table with the row header column, the column kinds and the rows (with their spans and values) a reading found.
      *
      * @param list<ColumnKind> $columnKinds
      * @param list<TableRow>   $rows
@@ -424,34 +424,6 @@ final readonly class TextBlock
     }
 
     /**
-     * Whether every colspan stays inside its row, sits on a header cell and covers only empty cells.
-     *
-     * @param list<TableRow> $rows
-     */
-    private static function colspansFit(array $rows): bool
-    {
-        foreach ($rows as $row) {
-            foreach ($row->cells as $index => $cell) {
-                if ($cell->colspan === 1) {
-                    continue;
-                }
-
-                if (!$row->header || $index + $cell->colspan > count($row->cells)) {
-                    return false;
-                }
-
-                for ($covered = $index + 1; $covered < $index + $cell->colspan; $covered++) {
-                    if (!$row->cells[$covered]->isEmpty() || $row->cells[$covered]->colspan !== 1) {
-                        return false;
-                    }
-                }
-            }
-        }
-
-        return true;
-    }
-
-    /**
      * A hint needs its page and its count, both whole numbers from 1.
      *
      * @param array<mixed> $data
@@ -486,7 +458,7 @@ final readonly class TextBlock
             $rows[] = $row;
         }
 
-        if (!self::colspansFit($rows)) {
+        if (!TableSpans::areValidFor($rows)) {
             return null;
         }
 

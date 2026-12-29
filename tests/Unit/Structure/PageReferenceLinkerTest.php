@@ -63,6 +63,20 @@ final class PageReferenceLinkerTest extends TestCase
         self::assertSame([], $result->blocks[1]->spans);
     }
 
+    public function testACellThatGetsASpanKeepsItsColspanAndItsRowspan(): void
+    {
+        $table = TextBlock::table([
+            new TableRow([new TableCell('Seite 2', colspan: 2, rowspan: 2), new TableCell('')]),
+            new TableRow([new TableCell(''), new TableCell('')]),
+        ])->onPage(1, '1');
+        $result = ($this->linker())->document($this->document($table, TextBlock::paragraph('x')->onPage(1, '2')));
+
+        $cell = $result->blocks[0]->rows[0]->cells[0];
+        self::assertCount(1, $cell->spans);
+        self::assertSame(2, $cell->colspan);
+        self::assertSame(2, $cell->rowspan);
+    }
+
     public function testADocumentWithoutPrintedPagesIsNotChanged(): void
     {
         $document = new Document(null, [TextBlock::paragraph('Siehe Seite 1.')]);

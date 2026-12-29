@@ -22,8 +22,9 @@ final readonly class TableCell
      * @param list<InlineSpan> $spans the footnotes and links of the text, valid for the text after the symbol font characters are removed
      * @param int              $colspan how many columns the cell spans (the cells it covers stay in the row, empty)
      * @param ?CellValue       $value   the number of an amount cell
+     * @param int              $rowspan how many rows the cell spans (the cells it covers stay in their rows, empty)
      *
-     * @throws InvalidArgumentException when the spans do not fit the text
+     * @throws InvalidArgumentException when the spans do not fit the text, or the colspan or the rowspan is under 1
      */
     public function __construct(
         string $text,
@@ -34,9 +35,14 @@ final readonly class TableCell
         public array $spans = [],
         public int $colspan = 1,
         public ?CellValue $value = null,
+        public int $rowspan = 1,
     ) {
         if ($colspan < 1) {
             throw new InvalidArgumentException('The colspan of a cell must be 1 or more.');
+        }
+
+        if ($rowspan < 1) {
+            throw new InvalidArgumentException('The rowspan of a cell must be 1 or more.');
         }
 
         $this->text = SymbolFontCharacters::removeFromText($text);
@@ -53,11 +59,11 @@ final readonly class TableCell
     }
 
     /**
-     * The same cell with its colspan and value.
+     * The same cell with another colspan and value; the rowspan stays.
      */
     public function withSemantics(int $colspan, ?CellValue $value): self
     {
-        return new self($this->text, $this->alignment, $this->bold, $this->italic, $this->indent, $this->spans, $colspan, $value);
+        return new self($this->text, $this->alignment, $this->bold, $this->italic, $this->indent, $this->spans, $colspan, $value, $this->rowspan);
     }
 
     /**
@@ -76,6 +82,10 @@ final readonly class TableCell
 
         if ($this->colspan > 1) {
             $data['colspan'] = $this->colspan;
+        }
+
+        if ($this->rowspan > 1) {
+            $data['rowspan'] = $this->rowspan;
         }
 
         if ($this->value !== null) {
@@ -105,12 +115,13 @@ final readonly class TableCell
         }
 
         $colspan = $data['colspan'] ?? 1;
+        $rowspan = $data['rowspan'] ?? 1;
         $value = isset($data['value']) ? (is_array($data['value']) ? CellValue::fromArray($data['value']) : null) : null;
 
-        if (!is_int($colspan) || $colspan < 1 || (isset($data['value']) && $value === null)) {
+        if (!is_int($colspan) || $colspan < 1 || !is_int($rowspan) || $rowspan < 1 || (isset($data['value']) && $value === null)) {
             return null;
         }
 
-        return new self($data['text'], $alignment, $data['bold'], $data['italic'], $data['indent'], $spans, $colspan, $value);
+        return new self($data['text'], $alignment, $data['bold'], $data['italic'], $data['indent'], $spans, $colspan, $value, $rowspan);
     }
 }

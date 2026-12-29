@@ -9,6 +9,7 @@ use PdfReader\Document\ColumnKind;
 use PdfReader\Document\Document;
 use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
+use PdfReader\Document\TableSpans;
 use PdfReader\Document\TextBlock;
 use PdfReader\Profile\Conventions;
 
@@ -19,7 +20,8 @@ use PdfReader\Profile\Conventions;
  *
  * A label of a header row that is followed by empty cells gets a colspan over the longest run of them for which the next
  * header row has a label in every one of those columns (and in its own). The covered cells stay in the row, empty, so no cell moves and the table stays
- * rectangular. A header cell that comes with a colspan (a drawn grid) keeps it.
+ * rectangular. A cell that comes with a colspan or a rowspan (a drawn grid) keeps it, and no label is spread over a cell
+ * that has a span of its own or lies under one.
  *
  * @internal Helper of the structuring, not part of the public API.
  */
@@ -51,14 +53,15 @@ final readonly class TableSemantics
 
         $kinds = ColumnKinds::of($block->rows, $this->conventions);
         $pointIsDecimal ??= $this->hasDecimalPoint($block->rows, $kinds);
+        $coveredCells = TableSpans::findCoveredCells($block->rows);
         $rows = [];
 
         foreach ($block->rows as $index => $row) {
             $rows[] = new TableRow(
                 array_map(
                     fn(TableCell $cell, int $column): TableCell => $row->header
-                        ? $cell->withSemantics($this->colspanOf($block->rows, $index, $column), null)
-                        : $cell->withSemantics(1, $kinds[$column]->holdsValues() ? $this->values->read($cell->text, $pointIsDecimal) : null),
+                        ? $cell->withSemantics($this->colspanOf($block->rows, $index, $column, $coveredCells[$index] ?? []), null)
+                        : $cell->withSemantics($cell->colspan, $kinds[$column]->holdsValues() ? $this->values->read($cell->text, $pointIsDecimal) : null),
                     $row->cells,
                     array_keys($row->cells),
                 ),
@@ -90,9 +93,10 @@ final readonly class TableSemantics
     }
 
     /**
-     * @param list<TableRow> $rows
+     * @param list<TableRow>   $rows
+     * @param array<int, true> $coveredColumns the columns of the row whose cells lie under a span that is already there
      */
-    private function colspanOf(array $rows, int $rowIndex, int $column): int
+    private function colspanOf(array $rows, int $rowIndex, int $column, array $coveredColumns): int
     {
         $cells = $rows[$rowIndex]->cells;
         $below = $rows[$rowIndex + 1] ?? null;
@@ -107,7 +111,7 @@ final readonly class TableSemantics
         }
 
         $empty = 0;
-        while (isset($cells[$column + $empty + 1]) && $cells[$column + $empty + 1]->isEmpty()) {
+        while ($this->isFreeToCover($cells[$column + $empty + 1] ?? null) && !isset($coveredColumns[$column + $empty + 1])) {
             $empty++;
         }
 
@@ -119,6 +123,11 @@ final readonly class TableSemantics
         }
 
         return 1;
+    }
+
+    private function isFreeToCover(?TableCell $cell): bool
+    {
+        return $cell !== null && $cell->isEmpty() && !TableSpans::hasSpan($cell);
     }
 
     private function isLabelledOver(TableRow $row, int $column, int $covered): bool

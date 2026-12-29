@@ -342,26 +342,59 @@ final class TextBlockTest extends TestCase
         self::assertNull(TextBlock::fromArray(['kind' => 'paragraph', 'text' => 'x', 'spans' => [], 'printedPage' => '']));
     }
 
-    public function testRefusesAColspanThatDoesNotFit(): void
+    /** @param non-empty-list<TableRow> $rows */
+    #[DataProvider('provideTablesWithSpansThatFit')]
+    public function testKeepsSpansThatFitInTheRoundTrip(array $rows): void
     {
-        $span = static fn(int $colspan, string $second = ''): TableCell => new TableCell('x', colspan: $colspan);
-        $cases = [
-            'past the row end' => new TableRow([new TableCell(''), $span(2)], true),
-            'covers a filled cell' => new TableRow([$span(2), new TableCell('y')], true),
-            'in a body row' => new TableRow([$span(2), new TableCell('')]),
-        ];
+        $block = TextBlock::table($rows);
 
-        foreach ($cases as $name => $row) {
-            try {
-                TextBlock::table([$row]);
-                self::fail('Expected an exception: ' . $name);
-            } catch (InvalidArgumentException) {
-                self::addToAssertionCount(1);
-            }
+        self::assertEquals($block, TextBlock::fromArray($block->toArray()));
+    }
 
-            $data = ['kind' => 'table', 'rows' => [$row->toArray()]];
-            self::assertNull(TextBlock::fromArray($data), $name);
-        }
+    /** @return iterable<string, array{non-empty-list<TableRow>}> */
+    public static function provideTablesWithSpansThatFit(): iterable
+    {
+        $empty = new TableCell('');
+        $text = new TableCell('x');
+
+        yield 'a colspan in a body row' => [[new TableRow([$text, $text]), new TableRow([new TableCell('a', colspan: 2), $empty])]];
+        yield 'a rowspan in the header' => [[new TableRow([new TableCell('a', rowspan: 2), $text], true), new TableRow([$empty, $text], true)]];
+        yield 'a rowspan in the body, down to the last row' => [[new TableRow([$text, new TableCell('a', rowspan: 2)]), new TableRow([$text, $empty])]];
+        yield 'both on one cell' => [[new TableRow([new TableCell('a', colspan: 2, rowspan: 2), $empty, $text]), new TableRow([$empty, $empty, $text])]];
+        yield 'two spans side by side' => [[new TableRow([new TableCell('a', rowspan: 2), new TableCell('b', rowspan: 2)]), new TableRow([$empty, $empty])]];
+    }
+
+    /** @param non-empty-list<TableRow> $rows */
+    #[DataProvider('provideTablesWithSpansThatDoNotFit')]
+    public function testRefusesSpansThatDoNotFit(array $rows): void
+    {
+        self::assertNull(TextBlock::fromArray([
+            'kind' => 'table',
+            'text' => '',
+            'rows' => array_map(static fn(TableRow $row): array => $row->toArray(), $rows),
+        ]));
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('A span must stay inside the table and cover only empty cells.');
+
+        TextBlock::table($rows);
+    }
+
+    /** @return iterable<string, array{non-empty-list<TableRow>}> */
+    public static function provideTablesWithSpansThatDoNotFit(): iterable
+    {
+        $empty = new TableCell('');
+        $text = new TableCell('x');
+        $both = new TableCell('a', colspan: 2, rowspan: 2);
+
+        yield 'past the last column' => [[new TableRow([$text, new TableCell('a', colspan: 2)], true)]];
+        yield 'past the last row' => [[new TableRow([$text, $text]), new TableRow([$text, new TableCell('a', rowspan: 2)])]];
+        yield 'over a text to the right' => [[new TableRow([new TableCell('a', colspan: 2), $text], true)]];
+        yield 'over a text below' => [[new TableRow([new TableCell('a', rowspan: 2), $text]), new TableRow([$text, $text])]];
+        yield 'over a text in the rectangle of both' => [[new TableRow([$both, $empty]), new TableRow([$empty, $text])]];
+        yield 'over an empty cell with a colspan' => [[new TableRow([new TableCell('a', colspan: 2), new TableCell('', colspan: 2), $empty])]];
+        yield 'over an empty cell with a rowspan' => [[new TableRow([new TableCell('a', colspan: 2), new TableCell('', rowspan: 2)]), new TableRow([$text, $empty])]];
+        yield 'over a cell that another span covers' => [[new TableRow([$text, new TableCell('a', rowspan: 2)]), new TableRow([new TableCell('b', colspan: 2), $empty])]];
     }
 
     public function testACustomBlockRoundTripsWithItsKindMetaSpansAndPages(): void

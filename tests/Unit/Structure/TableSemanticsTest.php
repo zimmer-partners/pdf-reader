@@ -14,6 +14,7 @@ use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
 use PdfReader\Structure\TableSemantics;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class TableSemanticsTest extends TestCase
@@ -163,5 +164,52 @@ final class TableSemanticsTest extends TestCase
 
         self::assertSame(3, $block->rows[0]->cells[0]->colspan);
         self::assertSame(1, $block->rows[0]->cells[3]->colspan);
+    }
+
+    public function testSpansOfBodyRowsAreKept(): void
+    {
+        $block = (new TableSemantics())->block(TextBlock::table([
+            self::row(['Phase', '2028', '2029'], true),
+            new TableRow([new TableCell('Abschnitt', colspan: 3), new TableCell(''), new TableCell('')]),
+            new TableRow([new TableCell('Bau', rowspan: 2), new TableCell('1'), new TableCell('2')]),
+            self::row(['', '3', '4']),
+        ]));
+
+        self::assertSame(3, $block->rows[1]->cells[0]->colspan);
+        self::assertSame(2, $block->rows[2]->cells[0]->rowspan);
+        self::assertSame(1, $block->rows[2]->cells[1]->value?->number);
+    }
+
+    public function testAHeaderLabelIsNotSpreadOverACellThatARowspanCovers(): void
+    {
+        $block = (new TableSemantics())->block(TextBlock::table([
+            new TableRow([new TableCell('Ansatz'), new TableCell('Total', rowspan: 2)], true),
+            self::row(['Ausblick', ''], true),
+            self::row(['2028', '2029'], true),
+            self::row(['1', '2']),
+        ]));
+
+        self::assertSame(1, $block->rows[1]->cells[0]->colspan);
+        self::assertSame(2, $block->rows[0]->cells[1]->rowspan);
+    }
+
+    #[DataProvider('provideEmptyCellsWithASpan')]
+    public function testAHeaderLabelIsNotSpreadOverAnEmptyCellWithASpan(TableCell $emptyCell, string $below): void
+    {
+        $block = (new TableSemantics())->block(TextBlock::table([
+            new TableRow([new TableCell('Ausblick'), $emptyCell, new TableCell('')], true),
+            self::row(['2028', $below, '2030'], true),
+            self::row(['2', '3', '4'], true),
+        ]));
+
+        self::assertSame(1, $block->rows[0]->cells[0]->colspan);
+        self::assertSame($emptyCell->colspan, $block->rows[0]->cells[1]->colspan);
+    }
+
+    /** @return iterable<string, array{TableCell, string}> */
+    public static function provideEmptyCellsWithASpan(): iterable
+    {
+        yield 'a colspan' => [new TableCell('', colspan: 2), '2029'];
+        yield 'a rowspan' => [new TableCell('', rowspan: 2), ''];
     }
 }
