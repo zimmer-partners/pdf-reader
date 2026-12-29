@@ -14,10 +14,13 @@ use PdfReader\Layout\LayoutPage;
 use PdfReader\Layout\PageTurn;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\TextDirection;
+use PdfReader\Profile\Profile;
+use PdfReader\Structure\DrawnGridTableDetector;
 use PdfReader\Structure\FlowBounds;
 use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Structure\StructureStage;
+use PdfReader\Tests\Support\DrawnPageFixture;
 use PHPUnit\Framework\TestCase;
 
 final class GridMeasureTest extends TestCase
@@ -136,6 +139,27 @@ final class GridMeasureTest extends TestCase
         ]);
 
         self::assertNull($measured[0]['tableOfToday']);
+    }
+
+    public function testNamesTheTableOrTheRefusalOfTheStageForDrawnGrids(): void
+    {
+        // Page 121 of jorf-20230930-p000: the third grid has one column, the first a label beside three rows (three times).
+        $layout = DrawnPageFixture::layout('jorf-20230930-p000', 121);
+
+        $measured = $this->measure($layout, Profile::standard()->stages);
+
+        self::assertSame([null, 'NoTextSideBySide', null, null, 'NoTextSideBySide', null], array_column($measured, 'refusal'));
+        self::assertSame(['rows' => 10, 'columns' => 4, 'spannedCells' => 3], $measured[0]['table'] ?? null);
+        self::assertArrayNotHasKey('table', $measured[1]);
+        self::assertSame([null], array_unique(array_column($measured, 'tableOfToday')));
+    }
+
+    public function testAProfileWithoutTheStageForDrawnGridsHasNoRefusals(): void
+    {
+        $layout = DrawnPageFixture::layout('jorf-20230930-p000', 121);
+        $stages = array_filter(Profile::standard()->stages, static fn(StructureStage $stage): bool => !$stage instanceof DrawnGridTableDetector);
+
+        self::assertArrayNotHasKey('refusal', $this->measure($layout, array_values($stages))[0]);
     }
 
     public function testMeasuresOnlyALayoutThatHasDrawnGrids(): void

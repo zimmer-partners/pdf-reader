@@ -5,24 +5,32 @@ declare(strict_types=1);
 namespace PdfReader\Corpus;
 
 use PdfReader\Document\BlockKind;
+use PdfReader\Document\TableRow;
 use PdfReader\Layout\DrawnGrid;
 use PdfReader\Layout\PageRules;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\SvgDrawingReader;
+use PdfReader\Structure\AmountText;
+use PdfReader\Structure\DrawnGridRule;
 use PdfReader\Structure\FlowBounds;
 use PdfReader\Structure\FlowItem;
+use PdfReader\Structure\GraphicRegionFilter;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Structure\StructureStage;
 
 /**
  * The measure of the drawn grids of a document: where each one stands, how many rows and columns are drawn and whether
  * the stages make a table of it, found by running them one by one. A table of today is one of a stage other than the one
- * that reads the drawn grids.
+ * that reads the drawn grids; for this one the measure asks its rule why it leaves a grid, and names the table it makes of
+ * one.
  *
  * The worker of the corpus comparison loads this file against git states, for those whose layout has drawn grids only: it
  * takes the layout, the draft and the stages as plain objects. The types named in its comments are those of this checkout.
  *
  * @phpstan-import-type TableOfToday from GridScore
+ * @phpstan-import-type TableOfTheGrid from GridScore
+ *
+ * @phpstan-type Findings array{tablesOfToday: array<int, TableOfToday|null>, refusals: array<int, string|null>, tables: array<int, TableOfTheGrid>}
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
@@ -57,17 +65,22 @@ final class GridMeasure
      * @param iterable<StructureStage> $stages of the profile, in their order
      *
      * @return list<array<string, mixed>> per grid of the layout, in its order: page (from 1), box (left, top, right and
-     *                                    bottom in points of the sheet), rows, columns, enclosedCells, tableOfToday, and
-     *                                    isNotComparable (true) for a grid whose drawing has another size than the page
+     *                                    bottom in points of the sheet), rows, columns, enclosedCells, tableOfToday;
+     *                                    where the profile reads drawn grids, refusal (a case of DrawnGridRefusal, null for
+     *                                    a grid that is a table by the rule) and table (rows, columns, spannedCells) for a
+     *                                    grid the stage made a table; and isNotComparable (true) for a grid whose drawing
+     *                                    has another size than the page
      */
     public function ofLayout(object $layout, object $draft, iterable $stages): array
     {
         $comparableGrids = array_filter($this->turnGridsWithTheirPages($layout), fn(object $grid): bool => $this->hasTheSizeOfItsPage($grid, $layout));
-        $tables = $this->findFirstTables($comparableGrids, $draft, $stages);
+        $findings = $comparableGrids === [] ? ['tablesOfToday' => [], 'refusals' => [], 'tables' => []] : $this->runStages($comparableGrids, $draft, $stages);
         $grids = [];
 
         foreach ($layout->drawnGrids as $index => $grid) {
-            $description = $this->describeGrid($grid, $tables[$index] ?? null);
+            $description = $this->describeGrid($grid, $findings['tablesOfToday'][$index] ?? null);
+            $description += array_key_exists($index, $findings['refusals']) ? ['refusal' => $findings['refusals'][$index]] : [];
+            $description += isset($findings['tables'][$index]) ? ['table' => $findings['tables'][$index]] : [];
             $grids[] = isset($comparableGrids[$index]) ? $description : [...$description, 'isNotComparable' => true];
         }
 
@@ -109,33 +122,92 @@ final class GridMeasure
      * @param StructureDraft           $draft
      * @param iterable<StructureStage> $stages
      *
-     * @return array<int, TableOfToday|null> by the position of the grid; none for a grid that no stage made a table over,
-     *                                       null for one that the stage of the drawn grids took first
+     * @return Findings by the position of the grid: the first table over it (none for a grid that no stage made a table over,
+     *                  null for one that the stage of the drawn grids took first), and the refusal and the table of that stage
      */
-    private function findFirstTables(array $grids, object $draft, iterable $stages): array
+    private function runStages(array $grids, object $draft, iterable $stages): array
     {
-        $tables = [];
+        $findings = ['tablesOfToday' => [], 'refusals' => [], 'tables' => []];
 
         foreach ($stages as $stage) {
-            if (count($tables) === count($grids)) {
-                break;
+            $name = StageTrace::shortNameOf($stage);
+
+            if ($name === self::STAGE_OF_DRAWN_GRIDS) {
+                $findings['refusals'] = $this->askForRefusals($grids, $draft);
             }
 
             $draft = $stage->apply($draft);
-
-            $name = StageTrace::shortNameOf($stage);
             $tableItems = array_filter($draft->items, static fn(object $item): bool => $item->block?->kind === BlockKind::Table);
 
-            foreach (array_diff_key($grids, $tables) as $index => $grid) {
+            if ($name === self::STAGE_OF_DRAWN_GRIDS) {
+                $findings['tables'] = $this->findTablesOfTheGrids($grids, $tableItems);
+            }
+
+            foreach (array_diff_key($grids, $findings['tablesOfToday']) as $index => $grid) {
                 $block = $this->findTableOver($grid, $tableItems);
 
                 if ($block !== null) {
-                    $tables[$index] = $name === self::STAGE_OF_DRAWN_GRIDS ? null : ['stage' => $name, 'rows' => count($block->rows), 'columns' => count($block->rows[0]->cells)];
+                    $findings['tablesOfToday'][$index] = $name === self::STAGE_OF_DRAWN_GRIDS ? null : ['stage' => $name, 'rows' => count($block->rows), 'columns' => count($block->rows[0]->cells)];
+                }
+            }
+        }
+
+        return $findings;
+    }
+
+    /**
+     * @param array<int, DrawnGrid> $grids
+     * @param StructureDraft        $draft as the stage of the drawn grids gets it
+     *
+     * @return array<int, string|null>
+     */
+    private function askForRefusals(array $grids, object $draft): array
+    {
+        $draft = GraphicRegionFilter::judgeRegionsUnlessAlreadyJudged($draft, new AmountText());
+        $rule = new DrawnGridRule();
+
+        return array_map(static fn(object $grid): ?string => $rule->refusal($grid, $draft)?->name, $grids);
+    }
+
+    /**
+     * @param array<int, DrawnGrid> $grids
+     * @param array<int, FlowItem>  $tableItems right after the stage of the drawn grids, whose tables have the box of their grid
+     *
+     * @return array<int, TableOfTheGrid>
+     */
+    private function findTablesOfTheGrids(array $grids, array $tableItems): array
+    {
+        $tables = [];
+
+        foreach ($grids as $index => $grid) {
+            $boxOfTheGrid = [$grid->pageIndex, $grid->top(), $grid->left(), $grid->bottom(), $grid->right()];
+
+            foreach ($tableItems as $item) {
+                $bounds = $item->bounds();
+
+                if ($bounds !== null && [$item->pageIndex, $bounds->top, $bounds->left, $bounds->bottom, $bounds->right] === $boxOfTheGrid) {
+                    $tables[$index] = $this->describeTable($item->block->rows ?? []);
                 }
             }
         }
 
         return $tables;
+    }
+
+    /**
+     * @param list<TableRow> $rows
+     *
+     * @return TableOfTheGrid
+     */
+    private function describeTable(array $rows): array
+    {
+        $cells = array_merge(...array_map(static fn(object $row): array => $row->cells, $rows));
+
+        return [
+            'rows' => count($rows),
+            'columns' => count($rows[0]->cells ?? []),
+            'spannedCells' => count(array_filter($cells, static fn(object $cell): bool => $cell->rowspan > 1 || $cell->colspan > 1)),
+        ];
     }
 
     /**

@@ -10,8 +10,9 @@ namespace PdfReader\Corpus;
  * tolerance on every side; a measured grid answers one reference only, in the order of the references. A reference whose document has no readable grid file is not measured, never wrong.
  *
  * @phpstan-import-type TableOfToday from GridScore
+ * @phpstan-import-type TableOfTheGrid from GridScore
  *
- * @phpstan-type MeasuredGrid array{page: int, box: array{float, float, float, float}, tableOfToday: TableOfToday|null, isNotComparable?: bool}
+ * @phpstan-type MeasuredGrid array{page: int, box: array{float, float, float, float}, tableOfToday: TableOfToday|null, refusal?: string|null, table?: TableOfTheGrid, isNotComparable?: bool}
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
@@ -79,7 +80,9 @@ final class SnapshotGridScorer
      */
     private function scoreGrid(GridReference $reference, array $grid): GridScore
     {
-        return ($grid['isNotComparable'] ?? false) ? GridScore::notComparable($reference) : GridScore::found($reference, $grid['tableOfToday']);
+        return ($grid['isNotComparable'] ?? false)
+            ? GridScore::notComparable($reference)
+            : GridScore::found($reference, $grid['tableOfToday'], $grid['table'] ?? null, $grid['refusal'] ?? null);
     }
 
     /**

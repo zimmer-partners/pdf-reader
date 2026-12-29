@@ -10,28 +10,34 @@ namespace PdfReader\Corpus;
  * the text of its page; then nothing is known about its table.
  *
  * @phpstan-type TableOfToday array{stage: string, rows: int, columns: int}
+ * @phpstan-type TableOfTheGrid array{rows: int, columns: int, spannedCells: int}
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 final readonly class GridScore
 {
     /**
-     * @param TableOfToday|null $table the table that the stages make over the grid, null when they make none
+     * @param TableOfToday|null   $tableOfToday   the table that the other stages make over the grid, null when they make none
+     * @param TableOfTheGrid|null $tableOfTheGrid the table that the stage of the drawn grids makes of it, null when it leaves it
+     * @param string|null         $refusal        why that stage leaves the grid (a case of DrawnGridRefusal)
      */
     private function __construct(
         public GridReference $reference,
         public bool $isMeasured,
         public bool $isComparable,
         private bool $isAGridFound,
-        private ?array $table,
+        public ?array $tableOfToday,
+        public ?array $tableOfTheGrid = null,
+        public ?string $refusal = null,
     ) {}
 
     /**
-     * @param TableOfToday|null $table
+     * @param TableOfToday|null   $tableOfToday
+     * @param TableOfTheGrid|null $tableOfTheGrid
      */
-    public static function found(GridReference $reference, ?array $table): self
+    public static function found(GridReference $reference, ?array $tableOfToday, ?array $tableOfTheGrid = null, ?string $refusal = null): self
     {
-        return new self($reference, true, true, true, $table);
+        return new self($reference, true, true, true, $tableOfToday, $tableOfTheGrid, $refusal);
     }
 
     public static function notComparable(GridReference $reference): self
@@ -55,26 +61,19 @@ final readonly class GridScore
     }
 
     /**
-     * @return TableOfToday|null
+     * Whether the table, of today or of the grid, has the rows and columns that the reference counts; null without a table
+     * or when the reference counts neither.
      */
-    public function tableOfToday(): ?array
+    public function hasRightShape(): ?bool
     {
-        return $this->table;
-    }
-
-    /**
-     * Whether the table of today has the rows and columns that the reference counts; null without a table or when the
-     * reference counts neither.
-     */
-    public function hasRightShapeToday(): ?bool
-    {
+        $table = $this->tableOfToday ?? $this->tableOfTheGrid;
         $rows = $this->reference->rows;
         $columns = $this->reference->columns;
 
-        if ($this->table === null || ($rows === null && $columns === null)) {
+        if ($table === null || ($rows === null && $columns === null)) {
             return null;
         }
 
-        return ($rows === null || $rows === $this->table['rows']) && ($columns === null || $columns === $this->table['columns']);
+        return ($rows === null || $rows === $table['rows']) && ($columns === null || $columns === $table['columns']);
     }
 }

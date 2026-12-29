@@ -36,7 +36,7 @@ final class SnapshotGridScorerTest extends TestCase
 
         self::assertTrue($score->isMeasured);
         self::assertTrue($score->isFound());
-        self::assertSame(self::TABLE_OF_TODAY, $score->tableOfToday());
+        self::assertSame(self::TABLE_OF_TODAY, $score->tableOfToday);
     }
 
     /**
@@ -72,7 +72,7 @@ final class SnapshotGridScorerTest extends TestCase
 
         self::assertTrue($score->isMeasured);
         self::assertFalse($score->isFound());
-        self::assertNull($score->tableOfToday());
+        self::assertNull($score->tableOfToday);
     }
 
     public function testTakesTheNearestGridWithinTheTolerance(): void
@@ -82,7 +82,7 @@ final class SnapshotGridScorerTest extends TestCase
 
         [$score] = $this->scores([$this->reference('doc', 4)]);
 
-        self::assertSame(self::TABLE_OF_TODAY, $score->tableOfToday());
+        self::assertSame(self::TABLE_OF_TODAY, $score->tableOfToday);
     }
 
     public function testAMeasuredGridIsTakenByOneReferenceOnly(): void
@@ -102,8 +102,8 @@ final class SnapshotGridScorerTest extends TestCase
 
         [$upper, $lower] = $this->scores([$this->reference('doc', 4), $this->reference('doc', 4, [10.0, 300.0, 110.0, 400.0])]);
 
-        self::assertSame(self::TABLE_OF_TODAY, $upper->tableOfToday());
-        self::assertSame($other, $lower->tableOfToday());
+        self::assertSame(self::TABLE_OF_TODAY, $upper->tableOfToday);
+        self::assertSame($other, $lower->tableOfToday);
     }
 
     public function testAGridThatCouldNotBeComparedIsFoundAndCountedApart(): void
@@ -114,7 +114,21 @@ final class SnapshotGridScorerTest extends TestCase
 
         self::assertTrue($score->isFound());
         self::assertFalse($score->isComparable);
-        self::assertNull($score->tableOfToday());
+        self::assertNull($score->tableOfToday);
+    }
+
+    public function testReadsTheTableAndTheRefusalOfTheStageForDrawnGrids(): void
+    {
+        $table = ['rows' => 10, 'columns' => 4, 'spannedCells' => 3];
+        $this->writeGrids('doc', [
+            [...$this->grid(4, [10, 20, 110, 220]), 'refusal' => null, 'table' => $table],
+            [...$this->grid(5, [10, 20, 110, 220]), 'refusal' => 'Spread'],
+        ]);
+
+        [$taken, $left] = $this->scores([$this->reference('doc', 4), $this->reference('doc', 5)]);
+
+        self::assertSame([$table, null], [$taken->tableOfTheGrid, $taken->refusal]);
+        self::assertSame([null, 'Spread'], [$left->tableOfTheGrid, $left->refusal]);
     }
 
     public function testADocumentWithoutAGridFileIsNotMeasured(): void
