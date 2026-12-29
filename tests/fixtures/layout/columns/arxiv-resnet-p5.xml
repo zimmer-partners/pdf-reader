@@ -1,0 +1,457 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="5" position="absolute" top="0" left="0" height="1188" width="918">
+	<fontspec id="2" size="15" family="MJNQMS+CMSY10" color="#000000"/>
+	<fontspec id="3" size="15" family="CCHXUK+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="5" size="15" family="RRPAQA+NimbusRomNo9L-ReguItal" color="#000000"/>
+	<fontspec id="6" size="10" family="CCHXUK+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="7" size="9" family="CCHXUK+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="11" size="10" family="Times" color="#000000"/>
+	<fontspec id="12" size="10" family="Times" color="#000000"/>
+	<fontspec id="15" size="13" family="CCHXUK+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="25" size="15" family="XORMUP+NimbusRomNo9L-Medi" color="#000000"/>
+	<fontspec id="30" size="12" family="CCHXUK+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="33" size="13" family="XORMUP+NimbusRomNo9L-Medi" color="#000000"/>
+	<fontspec id="34" size="10" family="MJNQMS+CMSY10" color="#000000"/>
+	<fontspec id="35" size="10" family="JWRQMS+CMEX10" color="#000000"/>
+	<fontspec id="36" size="10" family="LJXNUA+CMR10" color="#000000"/>
+	<fontspec id="37" size="7" family="JGKPJP+CMR7" color="#000000"/>
+	<fontspec id="38" size="4" family="Helvetica" color="#000000"/>
+	<fontspec id="39" size="12" family="Times" color="#000000"/>
+	<fontspec id="40" size="12" family="MKDMEG+TT55o00" color="#00ffff"/>
+	<fontspec id="41" size="12" family="MKDMEG+TT55o00" color="#ff0000"/>
+	<fontspec id="42" size="12" family="KIXWID+CMSY8" color="#000000"/>
+<text top="111" left="192" width="91" height="9" font="6">layer name output size</text>
+<text top="111" left="309" width="32" height="9" font="6">18-layer</text>
+<text top="111" left="386" width="32" height="9" font="6">34-layer</text>
+<text top="111" left="468" width="32" height="9" font="6">50-layer</text>
+<text top="111" left="553" width="37" height="9" font="6">101-layer</text>
+<text top="111" left="642" width="37" height="9" font="6">152-layer</text>
+<text top="124" left="202" width="23" height="9" font="6">conv1</text>
+<text top="124" left="244" width="15" height="9" font="6">112</text>
+<text top="123" left="258" width="8" height="11" font="34">×</text>
+<text top="124" left="266" width="15" height="9" font="6">112</text>
+<text top="124" left="462" width="5" height="9" font="6">7</text>
+<text top="123" left="467" width="8" height="11" font="34">×</text>
+<text top="124" left="475" width="53" height="9" font="6">7, 64, stride 2</text>
+<text top="156" left="197" width="32" height="9" font="6">conv2 x</text>
+<text top="156" left="249" width="10" height="9" font="6">56</text>
+<text top="155" left="258" width="8" height="11" font="34">×</text>
+<text top="156" left="266" width="10" height="9" font="6">56</text>
+<text top="137" left="450" width="5" height="9" font="6">3</text>
+<text top="136" left="455" width="8" height="11" font="34">×</text>
+<text top="137" left="463" width="77" height="9" font="6">3 max pool, stride 2</text>
+<text top="155" left="292" width="5" height="4" font="35"></text>
+<text top="157" left="302" width="5" height="9" font="6">3</text>
+<text top="156" left="307" width="8" height="11" font="34">×</text>
+<text top="157" left="314" width="19" height="9" font="6">3, 64</text>
+<text top="169" left="302" width="5" height="9" font="6">3</text>
+<text top="168" left="307" width="8" height="11" font="34">×</text>
+<text top="169" left="314" width="19" height="9" font="6">3, 64</text>
+<text top="155" left="338" width="5" height="4" font="35"></text>
+<text top="162" left="344" width="8" height="11" font="34">×</text>
+<text top="163" left="351" width="5" height="9" font="6">2</text>
+<text top="155" left="369" width="5" height="4" font="35"></text>
+<text top="157" left="379" width="5" height="9" font="6">3</text>
+<text top="156" left="384" width="8" height="11" font="34">×</text>
+<text top="157" left="392" width="19" height="9" font="6">3, 64</text>
+<text top="169" left="379" width="5" height="9" font="6">3</text>
+<text top="168" left="384" width="8" height="11" font="34">×</text>
+<text top="169" left="392" width="19" height="9" font="6">3, 64</text>
+<text top="155" left="416" width="5" height="4" font="35"></text>
+<text top="162" left="421" width="8" height="11" font="34">×</text>
+<text top="163" left="429" width="5" height="9" font="6">3</text>
+<text top="149" left="447" width="6" height="4" font="35"></text>
+<text top="167" left="447" width="6" height="4" font="35"></text>
+<text top="151" left="461" width="5" height="9" font="6">1</text>
+<text top="150" left="466" width="8" height="11" font="34">×</text>
+<text top="151" left="473" width="19" height="9" font="6">1, 64</text>
+<text top="163" left="461" width="5" height="9" font="6">3</text>
+<text top="162" left="466" width="8" height="11" font="34">×</text>
+<text top="163" left="473" width="19" height="9" font="6">3, 64</text>
+<text top="175" left="458" width="5" height="9" font="6">1</text>
+<text top="174" left="463" width="8" height="11" font="34">×</text>
+<text top="175" left="471" width="24" height="9" font="6">1, 256</text>
+<text top="149" left="500" width="6" height="4" font="35"></text>
+<text top="167" left="500" width="6" height="4" font="35"></text>
+<text top="162" left="506" width="8" height="11" font="34">×</text>
+<text top="163" left="514" width="5" height="9" font="6">3</text>
+<text top="149" left="535" width="6" height="4" font="35"></text>
+<text top="167" left="535" width="6" height="4" font="35"></text>
+<text top="151" left="548" width="5" height="9" font="6">1</text>
+<text top="150" left="553" width="8" height="11" font="34">×</text>
+<text top="151" left="561" width="19" height="9" font="6">1, 64</text>
+<text top="163" left="548" width="5" height="9" font="6">3</text>
+<text top="162" left="553" width="8" height="11" font="34">×</text>
+<text top="163" left="561" width="19" height="9" font="6">3, 64</text>
+<text top="175" left="546" width="5" height="9" font="6">1</text>
+<text top="174" left="551" width="8" height="11" font="34">×</text>
+<text top="175" left="558" width="24" height="9" font="6">1, 256</text>
+<text top="149" left="587" width="6" height="4" font="35"></text>
+<text top="167" left="587" width="6" height="4" font="35"></text>
+<text top="162" left="594" width="8" height="11" font="34">×</text>
+<text top="163" left="601" width="5" height="9" font="6">3</text>
+<text top="149" left="624" width="6" height="4" font="35"></text>
+<text top="167" left="624" width="6" height="4" font="35"></text>
+<text top="151" left="638" width="5" height="9" font="6">1</text>
+<text top="150" left="643" width="8" height="11" font="34">×</text>
+<text top="151" left="651" width="19" height="9" font="6">1, 64</text>
+<text top="163" left="638" width="5" height="9" font="6">3</text>
+<text top="162" left="643" width="8" height="11" font="34">×</text>
+<text top="163" left="651" width="19" height="9" font="6">3, 64</text>
+<text top="175" left="636" width="5" height="9" font="6">1</text>
+<text top="174" left="641" width="8" height="11" font="34">×</text>
+<text top="175" left="648" width="24" height="9" font="6">1, 256</text>
+<text top="149" left="677" width="6" height="4" font="35"></text>
+<text top="167" left="677" width="6" height="4" font="35"></text>
+<text top="162" left="684" width="8" height="11" font="34">×</text>
+<text top="163" left="691" width="5" height="9" font="6">3</text>
+<text top="201" left="197" width="32" height="9" font="6">conv3 x</text>
+<text top="201" left="249" width="10" height="9" font="6">28</text>
+<text top="200" left="258" width="8" height="11" font="34">×</text>
+<text top="201" left="266" width="10" height="9" font="6">28</text>
+<text top="194" left="289" width="5" height="4" font="35"></text>
+<text top="196" left="299" width="5" height="9" font="6">3</text>
+<text top="195" left="304" width="8" height="11" font="34">×</text>
+<text top="196" left="312" width="24" height="9" font="6">3, 128</text>
+<text top="207" left="299" width="5" height="9" font="6">3</text>
+<text top="207" left="304" width="8" height="11" font="34">×</text>
+<text top="207" left="312" width="24" height="9" font="6">3, 128</text>
+<text top="194" left="341" width="5" height="4" font="35"></text>
+<text top="200" left="346" width="8" height="11" font="34">×</text>
+<text top="201" left="353" width="5" height="9" font="6">2</text>
+<text top="194" left="367" width="5" height="4" font="35"></text>
+<text top="196" left="377" width="5" height="9" font="6">3</text>
+<text top="195" left="382" width="8" height="11" font="34">×</text>
+<text top="196" left="389" width="24" height="9" font="6">3, 128</text>
+<text top="207" left="377" width="5" height="9" font="6">3</text>
+<text top="207" left="382" width="8" height="11" font="34">×</text>
+<text top="207" left="389" width="24" height="9" font="6">3, 128</text>
+<text top="194" left="418" width="5" height="4" font="35"></text>
+<text top="200" left="424" width="8" height="11" font="34">×</text>
+<text top="201" left="431" width="5" height="9" font="6">4</text>
+<text top="188" left="447" width="6" height="4" font="35"></text>
+<text top="206" left="447" width="6" height="4" font="35"></text>
+<text top="190" left="458" width="5" height="9" font="6">1</text>
+<text top="189" left="463" width="8" height="11" font="34">×</text>
+<text top="190" left="471" width="24" height="9" font="6">1, 128</text>
+<text top="202" left="458" width="5" height="9" font="6">3</text>
+<text top="201" left="463" width="8" height="11" font="34">×</text>
+<text top="202" left="471" width="24" height="9" font="6">3, 128</text>
+<text top="213" left="458" width="5" height="9" font="6">1</text>
+<text top="212" left="463" width="8" height="11" font="34">×</text>
+<text top="213" left="471" width="24" height="9" font="6">1, 512</text>
+<text top="188" left="500" width="6" height="4" font="35"></text>
+<text top="206" left="500" width="6" height="4" font="35"></text>
+<text top="200" left="506" width="8" height="11" font="34">×</text>
+<text top="201" left="514" width="5" height="9" font="6">4</text>
+<text top="188" left="535" width="6" height="4" font="35"></text>
+<text top="206" left="535" width="6" height="4" font="35"></text>
+<text top="190" left="546" width="5" height="9" font="6">1</text>
+<text top="189" left="551" width="8" height="11" font="34">×</text>
+<text top="190" left="558" width="24" height="9" font="6">1, 128</text>
+<text top="202" left="546" width="5" height="9" font="6">3</text>
+<text top="201" left="551" width="8" height="11" font="34">×</text>
+<text top="202" left="558" width="24" height="9" font="6">3, 128</text>
+<text top="213" left="546" width="5" height="9" font="6">1</text>
+<text top="212" left="551" width="8" height="11" font="34">×</text>
+<text top="213" left="558" width="24" height="9" font="6">1, 512</text>
+<text top="188" left="587" width="6" height="4" font="35"></text>
+<text top="206" left="587" width="6" height="4" font="35"></text>
+<text top="200" left="594" width="8" height="11" font="34">×</text>
+<text top="201" left="601" width="5" height="9" font="6">4</text>
+<text top="188" left="624" width="6" height="4" font="35"></text>
+<text top="206" left="624" width="6" height="4" font="35"></text>
+<text top="190" left="636" width="5" height="9" font="6">1</text>
+<text top="189" left="641" width="8" height="11" font="34">×</text>
+<text top="190" left="648" width="24" height="9" font="6">1, 128</text>
+<text top="202" left="636" width="5" height="9" font="6">3</text>
+<text top="201" left="641" width="8" height="11" font="34">×</text>
+<text top="202" left="648" width="24" height="9" font="6">3, 128</text>
+<text top="213" left="636" width="5" height="9" font="6">1</text>
+<text top="212" left="641" width="8" height="11" font="34">×</text>
+<text top="213" left="648" width="24" height="9" font="6">1, 512</text>
+<text top="188" left="677" width="6" height="4" font="35"></text>
+<text top="206" left="677" width="6" height="4" font="35"></text>
+<text top="200" left="684" width="8" height="11" font="34">×</text>
+<text top="201" left="691" width="5" height="9" font="6">8</text>
+<text top="240" left="197" width="32" height="9" font="6">conv4 x</text>
+<text top="240" left="249" width="10" height="9" font="6">14</text>
+<text top="239" left="258" width="8" height="11" font="34">×</text>
+<text top="240" left="266" width="10" height="9" font="6">14</text>
+<text top="233" left="289" width="5" height="4" font="35"></text>
+<text top="234" left="299" width="5" height="9" font="6">3</text>
+<text top="233" left="304" width="8" height="11" font="34">×</text>
+<text top="234" left="312" width="24" height="9" font="6">3, 256</text>
+<text top="246" left="299" width="5" height="9" font="6">3</text>
+<text top="245" left="304" width="8" height="11" font="34">×</text>
+<text top="246" left="312" width="24" height="9" font="6">3, 256</text>
+<text top="233" left="341" width="5" height="4" font="35"></text>
+<text top="239" left="346" width="8" height="11" font="34">×</text>
+<text top="240" left="353" width="5" height="9" font="6">2</text>
+<text top="233" left="367" width="5" height="4" font="35"></text>
+<text top="234" left="377" width="5" height="9" font="6">3</text>
+<text top="233" left="382" width="8" height="11" font="34">×</text>
+<text top="234" left="389" width="24" height="9" font="6">3, 256</text>
+<text top="246" left="377" width="5" height="9" font="6">3</text>
+<text top="245" left="382" width="8" height="11" font="34">×</text>
+<text top="246" left="389" width="24" height="9" font="6">3, 256</text>
+<text top="233" left="418" width="5" height="4" font="35"></text>
+<text top="239" left="424" width="8" height="11" font="34">×</text>
+<text top="240" left="431" width="5" height="9" font="6">6</text>
+<text top="227" left="445" width="6" height="4" font="35"></text>
+<text top="244" left="445" width="6" height="4" font="35"></text>
+<text top="228" left="458" width="5" height="9" font="6">1</text>
+<text top="228" left="463" width="8" height="11" font="34">×</text>
+<text top="228" left="471" width="24" height="9" font="6">1, 256</text>
+<text top="240" left="458" width="5" height="9" font="6">3</text>
+<text top="239" left="463" width="8" height="11" font="34">×</text>
+<text top="240" left="471" width="24" height="9" font="6">3, 256</text>
+<text top="252" left="456" width="5" height="9" font="6">1</text>
+<text top="251" left="461" width="8" height="11" font="34">×</text>
+<text top="252" left="468" width="29" height="9" font="6">1, 1024</text>
+<text top="227" left="502" width="6" height="4" font="35"></text>
+<text top="244" left="502" width="6" height="4" font="35"></text>
+<text top="239" left="509" width="8" height="11" font="34">×</text>
+<text top="240" left="516" width="5" height="9" font="6">6</text>
+<text top="227" left="530" width="6" height="4" font="35"></text>
+<text top="244" left="530" width="6" height="4" font="35"></text>
+<text top="228" left="543" width="5" height="9" font="6">1</text>
+<text top="228" left="548" width="8" height="11" font="34">×</text>
+<text top="228" left="556" width="24" height="9" font="6">1, 256</text>
+<text top="240" left="543" width="5" height="9" font="6">3</text>
+<text top="239" left="548" width="8" height="11" font="34">×</text>
+<text top="240" left="556" width="24" height="9" font="6">3, 256</text>
+<text top="252" left="541" width="5" height="9" font="6">1</text>
+<text top="251" left="546" width="8" height="11" font="34">×</text>
+<text top="252" left="553" width="29" height="9" font="6">1, 1024</text>
+<text top="227" left="587" width="6" height="4" font="35"></text>
+<text top="244" left="587" width="6" height="4" font="35"></text>
+<text top="239" left="594" width="8" height="11" font="34">×</text>
+<text top="240" left="601" width="10" height="9" font="6">23</text>
+<text top="227" left="620" width="6" height="4" font="35"></text>
+<text top="244" left="620" width="6" height="4" font="35"></text>
+<text top="228" left="633" width="5" height="9" font="6">1</text>
+<text top="228" left="638" width="8" height="11" font="34">×</text>
+<text top="228" left="646" width="24" height="9" font="6">1, 256</text>
+<text top="240" left="633" width="5" height="9" font="6">3</text>
+<text top="239" left="638" width="8" height="11" font="34">×</text>
+<text top="240" left="646" width="24" height="9" font="6">3, 256</text>
+<text top="252" left="631" width="5" height="9" font="6">1</text>
+<text top="251" left="636" width="8" height="11" font="34">×</text>
+<text top="252" left="643" width="29" height="9" font="6">1, 1024</text>
+<text top="227" left="677" width="6" height="4" font="35"></text>
+<text top="244" left="677" width="6" height="4" font="35"></text>
+<text top="239" left="684" width="8" height="11" font="34">×</text>
+<text top="240" left="691" width="10" height="9" font="6">36</text>
+<text top="279" left="197" width="32" height="9" font="6">conv5 x</text>
+<text top="279" left="253" width="5" height="9" font="6">7</text>
+<text top="278" left="258" width="8" height="11" font="34">×</text>
+<text top="279" left="266" width="5" height="9" font="6">7</text>
+<text top="271" left="289" width="5" height="4" font="35"></text>
+<text top="273" left="299" width="5" height="9" font="6">3</text>
+<text top="272" left="304" width="8" height="11" font="34">×</text>
+<text top="273" left="312" width="24" height="9" font="6">3, 512</text>
+<text top="285" left="299" width="5" height="9" font="6">3</text>
+<text top="284" left="304" width="8" height="11" font="34">×</text>
+<text top="285" left="312" width="24" height="9" font="6">3, 512</text>
+<text top="271" left="341" width="5" height="4" font="35"></text>
+<text top="278" left="346" width="8" height="11" font="34">×</text>
+<text top="279" left="353" width="5" height="9" font="6">2</text>
+<text top="271" left="367" width="5" height="4" font="35"></text>
+<text top="273" left="377" width="5" height="9" font="6">3</text>
+<text top="272" left="382" width="8" height="11" font="34">×</text>
+<text top="273" left="389" width="24" height="9" font="6">3, 512</text>
+<text top="285" left="377" width="5" height="9" font="6">3</text>
+<text top="284" left="382" width="8" height="11" font="34">×</text>
+<text top="285" left="389" width="24" height="9" font="6">3, 512</text>
+<text top="271" left="418" width="5" height="4" font="35"></text>
+<text top="278" left="424" width="8" height="11" font="34">×</text>
+<text top="279" left="431" width="5" height="9" font="6">3</text>
+<text top="266" left="445" width="6" height="4" font="35"></text>
+<text top="283" left="445" width="6" height="4" font="35"></text>
+<text top="267" left="458" width="5" height="9" font="6">1</text>
+<text top="266" left="463" width="8" height="11" font="34">×</text>
+<text top="267" left="471" width="24" height="9" font="6">1, 512</text>
+<text top="279" left="458" width="5" height="9" font="6">3</text>
+<text top="278" left="463" width="8" height="11" font="34">×</text>
+<text top="279" left="471" width="24" height="9" font="6">3, 512</text>
+<text top="291" left="456" width="5" height="9" font="6">1</text>
+<text top="290" left="461" width="8" height="11" font="34">×</text>
+<text top="291" left="468" width="29" height="9" font="6">1, 2048</text>
+<text top="266" left="502" width="6" height="4" font="35"></text>
+<text top="283" left="502" width="6" height="4" font="35"></text>
+<text top="278" left="509" width="8" height="11" font="34">×</text>
+<text top="279" left="516" width="5" height="9" font="6">3</text>
+<text top="266" left="532" width="6" height="4" font="35"></text>
+<text top="283" left="532" width="6" height="4" font="35"></text>
+<text top="267" left="546" width="5" height="9" font="6">1</text>
+<text top="266" left="551" width="8" height="11" font="34">×</text>
+<text top="267" left="558" width="24" height="9" font="6">1, 512</text>
+<text top="279" left="546" width="5" height="9" font="6">3</text>
+<text top="278" left="551" width="8" height="11" font="34">×</text>
+<text top="279" left="558" width="24" height="9" font="6">3, 512</text>
+<text top="291" left="543" width="5" height="9" font="6">1</text>
+<text top="290" left="548" width="8" height="11" font="34">×</text>
+<text top="291" left="556" width="29" height="9" font="6">1, 2048</text>
+<text top="266" left="590" width="6" height="4" font="35"></text>
+<text top="283" left="590" width="6" height="4" font="35"></text>
+<text top="278" left="596" width="8" height="11" font="34">×</text>
+<text top="279" left="604" width="5" height="9" font="6">3</text>
+<text top="266" left="622" width="6" height="4" font="35"></text>
+<text top="283" left="622" width="6" height="4" font="35"></text>
+<text top="267" left="636" width="5" height="9" font="6">1</text>
+<text top="266" left="641" width="8" height="11" font="34">×</text>
+<text top="267" left="648" width="24" height="9" font="6">1, 512</text>
+<text top="279" left="636" width="5" height="9" font="6">3</text>
+<text top="278" left="641" width="8" height="11" font="34">×</text>
+<text top="279" left="648" width="24" height="9" font="6">3, 512</text>
+<text top="291" left="633" width="5" height="9" font="6">1</text>
+<text top="290" left="638" width="8" height="11" font="34">×</text>
+<text top="291" left="646" width="29" height="9" font="6">1, 2048</text>
+<text top="266" left="680" width="6" height="4" font="35"></text>
+<text top="283" left="680" width="6" height="4" font="35"></text>
+<text top="278" left="686" width="8" height="11" font="34">×</text>
+<text top="279" left="694" width="5" height="9" font="6">3</text>
+<text top="305" left="253" width="5" height="9" font="6">1</text>
+<text top="304" left="258" width="8" height="11" font="34">×</text>
+<text top="305" left="266" width="5" height="9" font="6">1</text>
+<text top="305" left="431" width="128" height="9" font="6">average pool, 1000-d fc, softmax</text>
+<text top="318" left="224" width="27" height="9" font="6">FLOPs</text>
+<text top="318" left="308" width="12" height="9" font="6">1.8</text>
+<text top="317" left="320" width="8" height="11" font="34">×</text>
+<text top="318" left="328" width="10" height="10" font="36">10</text>
+<text top="317" left="338" width="4" height="6" font="37">9</text>
+<text top="318" left="386" width="12" height="9" font="6">3.6</text>
+<text top="317" left="398" width="8" height="11" font="34">×</text>
+<text top="318" left="405" width="10" height="10" font="36">10</text>
+<text top="317" left="415" width="4" height="6" font="37">9</text>
+<text top="318" left="467" width="12" height="9" font="6">3.8</text>
+<text top="317" left="479" width="8" height="11" font="34">×</text>
+<text top="318" left="487" width="10" height="10" font="36">10</text>
+<text top="317" left="496" width="4" height="6" font="37">9</text>
+<text top="318" left="555" width="12" height="9" font="6">7.6</text>
+<text top="317" left="567" width="8" height="11" font="34">×</text>
+<text top="318" left="574" width="10" height="10" font="36">10</text>
+<text top="317" left="584" width="4" height="6" font="37">9</text>
+<text top="318" left="641" width="17" height="9" font="6">11.3</text>
+<text top="317" left="658" width="8" height="11" font="34">×</text>
+<text top="318" left="666" width="10" height="10" font="36">10</text>
+<text top="317" left="675" width="4" height="6" font="37">9</text>
+<text top="338" left="75" width="742" height="12" font="15">Table 1. Architectures for ImageNet. Building blocks are shown in brackets (see also Fig. <a href="arxiv-resnet.html#6">5), </a>with the numbers of blocks stacked. Down-</text>
+<text top="355" left="75" width="407" height="12" font="15">sampling is performed by conv3 1, conv4 1, and conv5 1 with a stride of 2.</text>
+<text top="563" left="151" width="5" height="9" font="11">0</text>
+<text top="563" left="198" width="10" height="9" font="11">10</text>
+<text top="563" left="248" width="10" height="9" font="11">20</text>
+<text top="563" left="298" width="10" height="9" font="11">30</text>
+<text top="563" left="347" width="10" height="9" font="11">40</text>
+<text top="563" left="397" width="10" height="9" font="11">50</text>
+<text top="557" left="142" width="10" height="9" font="11">20</text>
+<text top="514" left="142" width="10" height="9" font="11">30</text>
+<text top="473" left="142" width="10" height="9" font="11">40</text>
+<text top="430" left="142" width="10" height="9" font="11">50</text>
+<text top="389" left="142" width="10" height="9" font="11">60</text>
+<text top="574" left="270" width="40" height="9" font="11">iter. (1e4)</text>
+<text top="483" left="137" width="0" height="9" font="12">er</text>
+<text top="475" left="137" width="0" height="9" font="12">ro</text>
+<text top="466" left="137" width="0" height="9" font="12">r (%</text>
+<text top="448" left="137" width="0" height="9" font="12">)</text>
+<text top="559" left="153" width="1" height="4" font="38"> </text>
+<text top="378" left="427" width="1" height="4" font="38"> </text>
+<text top="531" left="174" width="40" height="11" font="39">plain-18</text>
+<text top="546" left="174" width="40" height="11" font="39">plain-34</text>
+<text top="563" left="487" width="5" height="9" font="11">0</text>
+<text top="563" left="534" width="10" height="9" font="11">10</text>
+<text top="563" left="584" width="10" height="9" font="11">20</text>
+<text top="563" left="634" width="10" height="9" font="11">30</text>
+<text top="563" left="683" width="10" height="9" font="11">40</text>
+<text top="563" left="733" width="10" height="9" font="11">50</text>
+<text top="557" left="478" width="10" height="9" font="11">20</text>
+<text top="514" left="478" width="10" height="9" font="11">30</text>
+<text top="473" left="478" width="10" height="9" font="11">40</text>
+<text top="430" left="478" width="10" height="9" font="11">50</text>
+<text top="389" left="478" width="10" height="9" font="11">60</text>
+<text top="574" left="606" width="40" height="9" font="11">iter. (1e4)</text>
+<text top="483" left="473" width="0" height="9" font="12">er</text>
+<text top="475" left="473" width="0" height="9" font="12">ro</text>
+<text top="466" left="473" width="0" height="9" font="12">r (%</text>
+<text top="448" left="473" width="0" height="9" font="12">)</text>
+<text top="559" left="489" width="1" height="4" font="38"> </text>
+<text top="378" left="763" width="1" height="4" font="38"> </text>
+<text top="531" left="510" width="51" height="11" font="39">ResNet-18</text>
+<text top="546" left="510" width="51" height="11" font="39">ResNet-34</text>
+<text top="520" left="380" width="39" height="15" font="40">18-layer</text>
+<text top="483" left="380" width="39" height="15" font="41">34-layer</text>
+<text top="494" left="713" width="39" height="15" font="40">18-layer</text>
+<text top="542" left="713" width="39" height="15" font="41">34-layer</text>
+<text top="590" left="75" width="114" height="12" font="15">Figure 4. Training on</text>
+<text top="589" left="193" width="56" height="12" font="33">ImageNet</text>
+<text top="590" left="249" width="569" height="12" font="15">. Thin curves denote training error, and bold curves denote validation error of the center crops. Left: plain</text>
+<text top="606" left="75" width="742" height="12" font="15">networks of 18 and 34 layers. Right: ResNets of 18 and 34 layers. In this plot, the residual networks have no extra parameter compared to</text>
+<text top="623" left="75" width="128" height="12" font="15">their plain counterparts.</text>
+<text top="669" left="244" width="27" height="12" font="15">plain</text>
+<text top="669" left="313" width="40" height="12" font="15">ResNet</text>
+<text top="687" left="152" width="49" height="12" font="15">18 layers</text>
+<text top="687" left="242" width="30" height="12" font="15">27.94</text>
+<text top="687" left="318" width="30" height="12" font="15">27.88</text>
+<text top="705" left="152" width="49" height="12" font="15">34 layers</text>
+<text top="705" left="242" width="30" height="12" font="15">28.54</text>
+<text top="705" left="318" width="30" height="12" font="33">25.03</text>
+<text top="729" left="75" width="354" height="12" font="15">Table 2. Top-1 error (%, 10-crop testing) on ImageNet validation.</text>
+<text top="746" left="75" width="354" height="12" font="15">Here the ResNets have no extra parameter compared to their plain</text>
+<text top="762" left="75" width="273" height="12" font="15">counterparts. Fig. <a href="arxiv-resnet.html#5">4 </a>shows the training procedures.</text>
+<text top="819" left="75" width="175" height="13" font="3">34-layer plain net has higher</text>
+<text top="819" left="255" width="48" height="13" font="5">training</text>
+<text top="819" left="307" width="122" height="13" font="3">error throughout the</text>
+<text top="836" left="75" width="354" height="13" font="3">whole training procedure, even though the solution space</text>
+<text top="854" left="75" width="354" height="13" font="3">of the 18-layer plain network is a subspace of that of the</text>
+<text top="872" left="75" width="79" height="13" font="3">34-layer one.</text>
+<text top="895" left="93" width="267" height="13" font="3">We argue that this optimization difficulty is</text>
+<text top="895" left="366" width="47" height="13" font="5">unlikely</text>
+<text top="895" left="418" width="12" height="13" font="3">to</text>
+<text top="913" left="75" width="354" height="13" font="3">be caused by vanishing gradients. These plain networks are</text>
+<text top="931" left="75" width="354" height="13" font="3">trained with BN <a href="arxiv-resnet.html#9">[16], </a>which ensures forward propagated</text>
+<text top="949" left="75" width="354" height="13" font="3">signals to have non-zero variances. We also verify that the</text>
+<text top="967" left="75" width="354" height="13" font="3">backward propagated gradients exhibit healthy norms with</text>
+<text top="985" left="75" width="354" height="13" font="3">BN. So neither forward nor backward signals vanish. In</text>
+<text top="1003" left="75" width="354" height="13" font="3">fact, the 34-layer plain net is still able to achieve compet-</text>
+<text top="1021" left="75" width="354" height="13" font="3">itive accuracy (Table <a href="arxiv-resnet.html#6">3), </a>suggesting that the solver works</text>
+<text top="1038" left="75" width="354" height="13" font="3">to some extent. We conjecture that the deep plain nets may</text>
+<text top="1056" left="75" width="354" height="13" font="3">have exponentially low convergence rates, which impact the</text>
+<text top="669" left="463" width="179" height="13" font="3">reducing of the training <a href="arxiv-resnet.html#5">error</a></text>
+<text top="667" left="643" width="5" height="9" font="6"><a href="arxiv-resnet.html#5">3</a></text>
+<text top="669" left="649" width="169" height="13" font="3"><a href="arxiv-resnet.html#5">. </a>The reason for such opti-</text>
+<text top="687" left="463" width="292" height="13" font="3">mization difficulties will be studied in the future.</text>
+<text top="714" left="463" width="127" height="13" font="25">Residual Networks.</text>
+<text top="714" left="601" width="216" height="13" font="3">Next we evaluate 18-layer and 34-</text>
+<text top="732" left="463" width="125" height="13" font="3">layer residual nets (</text>
+<text top="732" left="588" width="48" height="13" font="5">ResNets</text>
+<text top="732" left="636" width="182" height="13" font="3">). The baseline architectures</text>
+<text top="750" left="463" width="354" height="13" font="3">are the same as the above plain nets, expect that a shortcut</text>
+<text top="768" left="463" width="224" height="13" font="3">connection is added to each pair of 3</text>
+<text top="766" left="687" width="12" height="18" font="2">×</text>
+<text top="768" left="699" width="119" height="13" font="3">3 filters as in Fig. <a href="arxiv-resnet.html#4">3</a></text>
+<text top="786" left="463" width="354" height="13" font="3">(right). In the first comparison (Table <a href="arxiv-resnet.html#5">2 </a>and Fig. <a href="arxiv-resnet.html#5">4 </a>right),</text>
+<text top="804" left="463" width="354" height="13" font="3">we use identity mapping for all shortcuts and zero-padding</text>
+<text top="822" left="463" width="302" height="13" font="3">for increasing dimensions (option A). So they have</text>
+<text top="822" left="769" width="49" height="13" font="5">no extra</text>
+<text top="840" left="463" width="62" height="13" font="5">parameter</text>
+<text top="840" left="529" width="211" height="13" font="3">compared to the plain counterparts.</text>
+<text top="858" left="481" width="336" height="13" font="3">We have three major observations from Table <a href="arxiv-resnet.html#5">2 </a>and</text>
+<text top="875" left="463" width="354" height="13" font="3">Fig. <a href="arxiv-resnet.html#5">4. </a>First, the situation is reversed with residual learn-</text>
+<text top="893" left="463" width="354" height="13" font="3">ing – the 34-layer ResNet is better than the 18-layer ResNet</text>
+<text top="911" left="463" width="354" height="13" font="3">(by 2.8%). More importantly, the 34-layer ResNet exhibits</text>
+<text top="929" left="463" width="354" height="13" font="3">considerably lower training error and is generalizable to the</text>
+<text top="947" left="463" width="354" height="13" font="3">validation data. This indicates that the degradation problem</text>
+<text top="965" left="463" width="354" height="13" font="3">is well addressed in this setting and we manage to obtain</text>
+<text top="983" left="463" width="222" height="13" font="3">accuracy gains from increased depth.</text>
+<text top="1001" left="481" width="336" height="13" font="3">Second, compared to its plain counterpart, the 34-layer</text>
+<text top="1028" left="480" width="4" height="8" font="7">3</text>
+<text top="1030" left="485" width="260" height="11" font="30">We have experimented with more training iterations (3</text>
+<text top="1029" left="744" width="10" height="11" font="42">×</text>
+<text top="1030" left="754" width="63" height="11" font="30">) and still ob-</text>
+<text top="1044" left="463" width="354" height="11" font="30">served the degradation problem, suggesting that this problem cannot be</text>
+<text top="1058" left="463" width="245" height="11" font="30">feasibly addressed by simply using more iterations.</text>
+<text top="1101" left="443" width="7" height="13" font="3">5</text>
+</page>
+</pdf2xml>

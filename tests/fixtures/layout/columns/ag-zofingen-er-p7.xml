@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="7" position="absolute" top="0" left="0" height="1262" width="892">
+	<fontspec id="1" size="24" family="ABCDEF+CorporateS-Ligh" color="#000000"/>
+	<fontspec id="2" size="14" family="ABCDEF+CorporateS-Ligh" color="#000000"/>
+	<fontspec id="5" size="18" family="ABCDEF+CorporateS-Ligh" color="#000000"/>
+	<fontspec id="7" size="15" family="ABCDEF+CorporateS-Ligh" color="#000000"/>
+	<fontspec id="11" size="19" family="ABCDEF+CorporateS-Ligh" color="#000000"/>
+<text top="63" left="128" width="5" height="20" font="5"> </text>
+<text top="57" left="671" width="164" height="27" font="1">EINWOHNERRAT </text>
+<text top="84" left="128" width="6" height="27" font="1"> </text>
+<text top="111" left="128" width="5" height="20" font="5"> </text>
+<text top="132" left="128" width="5" height="20" font="5"> </text>
+<text top="1188" left="128" width="149" height="15" font="2">Sitzung vom 17. März 2025 </text>
+<text top="1188" left="468" width="3" height="15" font="2"> </text>
+<text top="1186" left="822" width="11" height="17" font="7">7 </text>
+<text top="151" left="128" width="206" height="21" font="11">Hinweis zur Protokollführung </text>
+<text top="171" left="128" width="695" height="21" font="11">Während der Auszählung geht die Sitzung weiter. Aus Gründen der Übersichtlichkeit folgt im Proto-</text>
+<text top="192" left="128" width="259" height="21" font="11">koll das Resultat gleich bei der Wahl.</text>
+<text top="193" left="386" width="5" height="20" font="5"> </text>
+<text top="213" left="128" width="5" height="20" font="5"> </text>
+<text top="233" left="128" width="599" height="20" font="5">Ergebnis der Ersatzwahl des Vizepräsidenten/der Vizepräsidentin des Einwohnerrats </text>
+<text top="263" left="133" width="275" height="20" font="5">Zahl der Mitglieder des Einwohnerrats: </text>
+<text top="263" left="503" width="23" height="20" font="5">40 </text>
+<text top="284" left="133" width="161" height="20" font="5">Zahl der Anwesenden: </text>
+<text top="284" left="503" width="23" height="20" font="5">40 </text>
+<text top="305" left="133" width="185" height="20" font="5">Eingegangene Wahlzettel: </text>
+<text top="305" left="503" width="23" height="20" font="5">40 </text>
+<text top="326" left="133" width="199" height="20" font="5">Abzüglich leerer Wahlzettel: </text>
+<text top="326" left="512" width="14" height="20" font="5">1 </text>
+<text top="347" left="133" width="228" height="20" font="5">Abzüglich ungültiger Wahlzettel: </text>
+<text top="347" left="512" width="14" height="20" font="5">0 </text>
+<text top="368" left="133" width="224" height="20" font="5">In Betracht fallende Wahlzettel: </text>
+<text top="368" left="503" width="23" height="20" font="5">39 </text>
+<text top="389" left="133" width="120" height="20" font="5">Absolutes Mehr: </text>
+<text top="389" left="503" width="23" height="20" font="5">20 </text>
+<text top="410" left="133" width="5" height="20" font="5"> </text>
+<text top="431" left="133" width="182" height="20" font="5">Stimmen haben erhalten: </text>
+<text top="452" left="133" width="201" height="20" font="5">Flavio Wyss (FDP/ZM), neu: </text>
+<text top="452" left="503" width="23" height="20" font="5">39 </text>
+<text top="452" left="584" width="62" height="20" font="5">Gewählt </text>
+<text top="473" left="133" width="87" height="20" font="5">Vereinzelte: </text>
+<text top="473" left="512" width="14" height="20" font="5">0 </text>
+<text top="473" left="584" width="5" height="20" font="5"> </text>
+<text top="494" left="128" width="5" height="20" font="5"> </text>
+<text top="515" left="128" width="361" height="20" font="5">Der Gewählte erklärt mündlich Annahme der Wahl. </text>
+<text top="535" left="128" width="5" height="20" font="5"> </text>
+<text top="555" left="128" width="609" height="20" font="5">Ergebnis der Ersatzwahl des Stimmenzählers/der Stimmenzählerin des Einwohnerrats </text>
+<text top="585" left="133" width="275" height="20" font="5">Zahl der Mitglieder des Einwohnerrats: </text>
+<text top="585" left="503" width="23" height="20" font="5">40 </text>
+<text top="606" left="133" width="161" height="20" font="5">Zahl der Anwesenden: </text>
+<text top="606" left="503" width="23" height="20" font="5">40 </text>
+<text top="627" left="133" width="185" height="20" font="5">Eingegangene Wahlzettel: </text>
+<text top="627" left="503" width="23" height="20" font="5">40 </text>
+<text top="648" left="133" width="199" height="20" font="5">Abzüglich leerer Wahlzettel: </text>
+<text top="648" left="512" width="14" height="20" font="5">2 </text>
+<text top="670" left="133" width="228" height="20" font="5">Abzüglich ungültiger Wahlzettel: </text>
+<text top="670" left="512" width="14" height="20" font="5">0 </text>
+<text top="691" left="133" width="224" height="20" font="5">In Betracht fallende Wahlzettel: </text>
+<text top="691" left="503" width="23" height="20" font="5">38 </text>
+<text top="712" left="133" width="120" height="20" font="5">Absolutes Mehr: </text>
+<text top="712" left="503" width="23" height="20" font="5">20 </text>
+<text top="733" left="133" width="5" height="20" font="5"> </text>
+<text top="754" left="133" width="182" height="20" font="5">Stimmen haben erhalten: </text>
+<text top="775" left="133" width="245" height="20" font="5">Fabian Grossenbacher (SVP), neu: </text>
+<text top="775" left="503" width="23" height="20" font="5">37 </text>
+<text top="775" left="584" width="62" height="20" font="5">Gewählt </text>
+<text top="796" left="133" width="87" height="20" font="5">Vereinzelte: </text>
+<text top="796" left="512" width="14" height="20" font="5">1 </text>
+<text top="796" left="584" width="5" height="20" font="5"> </text>
+<text top="817" left="128" width="5" height="20" font="5"> </text>
+<text top="837" left="128" width="361" height="20" font="5">Der Gewählte erklärt mündlich Annahme der Wahl. </text>
+<text top="857" left="128" width="5" height="20" font="5"> </text>
+<text top="878" left="128" width="5" height="20" font="5"> </text>
+<text top="898" left="128" width="5" height="20" font="5"> </text>
+<text top="898" left="344" width="5" height="20" font="5"> </text>
+</page>
+</pdf2xml>

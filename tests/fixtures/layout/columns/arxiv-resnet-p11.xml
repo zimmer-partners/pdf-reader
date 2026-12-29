@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="11" position="absolute" top="0" left="0" height="1188" width="918">
+	<fontspec id="3" size="15" family="CCHXUK+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="5" size="15" family="RRPAQA+NimbusRomNo9L-ReguItal" color="#000000"/>
+	<fontspec id="6" size="10" family="CCHXUK+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="7" size="9" family="CCHXUK+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="9" size="11" family="CCHXUK+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="15" size="13" family="CCHXUK+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="25" size="15" family="XORMUP+NimbusRomNo9L-Medi" color="#000000"/>
+	<fontspec id="33" size="13" family="XORMUP+NimbusRomNo9L-Medi" color="#000000"/>
+	<fontspec id="59" size="8" family="CCHXUK+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="60" size="11" family="XORMUP+NimbusRomNo9L-Medi" color="#000000"/>
+	<fontspec id="61" size="13" family="JQUDPS+NimbusMonL-Regu" color="#000000"/>
+	<fontspec id="62" size="10" family="JQUDPS+NimbusMonL-Regu" color="#000000"/>
+<text top="112" left="216" width="68" height="12" font="15">training data</text>
+<text top="112" left="456" width="65" height="12" font="15">COCO train</text>
+<text top="112" left="578" width="81" height="12" font="15">COCO trainval</text>
+<text top="129" left="216" width="44" height="12" font="15">test data</text>
+<text top="129" left="460" width="57" height="12" font="15">COCO val</text>
+<text top="129" left="577" width="83" height="12" font="15">COCO test-dev</text>
+<text top="147" left="216" width="28" height="12" font="15">mAP</text>
+<text top="147" left="444" width="22" height="12" font="15">@.5</text>
+<text top="147" left="492" width="55" height="12" font="15">@[.5, .95]</text>
+<text top="147" left="573" width="22" height="12" font="15">@.5</text>
+<text top="147" left="622" width="55" height="12" font="15">@[.5, .95]</text>
+<text top="165" left="216" width="184" height="12" font="15">baseline Faster R-CNN (VGG-16)</text>
+<text top="165" left="443" width="24" height="12" font="15">41.5</text>
+<text top="165" left="508" width="24" height="12" font="15">21.2</text>
+<text top="182" left="216" width="202" height="12" font="15">baseline Faster R-CNN (ResNet-101)</text>
+<text top="182" left="443" width="24" height="12" font="15">48.4</text>
+<text top="182" left="508" width="24" height="12" font="15">27.2</text>
+<text top="200" left="219" width="89" height="12" font="15">+box refinement</text>
+<text top="200" left="443" width="24" height="12" font="15">49.9</text>
+<text top="200" left="508" width="24" height="12" font="15">29.9</text>
+<text top="217" left="219" width="47" height="12" font="15">+context</text>
+<text top="217" left="443" width="24" height="12" font="15">51.1</text>
+<text top="217" left="508" width="24" height="12" font="15">30.0</text>
+<text top="217" left="573" width="24" height="12" font="15">53.3</text>
+<text top="217" left="638" width="24" height="12" font="15">32.2</text>
+<text top="234" left="219" width="107" height="12" font="15">+multi-scale testing</text>
+<text top="234" left="443" width="24" height="12" font="15">53.8</text>
+<text top="234" left="508" width="24" height="12" font="15">32.5</text>
+<text top="234" left="573" width="24" height="12" font="33">55.7</text>
+<text top="234" left="638" width="24" height="12" font="33">34.9</text>
+<text top="252" left="216" width="51" height="12" font="15">ensemble</text>
+<text top="252" left="573" width="24" height="12" font="33">59.0</text>
+<text top="252" left="638" width="24" height="12" font="33">37.4</text>
+<text top="276" left="195" width="503" height="12" font="15">Table 9. Object detection improvements on MS COCO using Faster R-CNN and ResNet-101.</text>
+<text top="318" left="80" width="23" height="7" font="59">system</text>
+<text top="316" left="159" width="13" height="10" font="9">net</text>
+<text top="316" left="224" width="18" height="10" font="9">data</text>
+<text top="316" left="277" width="22" height="10" font="9">mAP</text>
+<text top="318" left="310" width="14" height="7" font="59">areo</text>
+<text top="318" left="336" width="14" height="7" font="59">bike</text>
+<text top="318" left="362" width="13" height="7" font="59">bird</text>
+<text top="318" left="387" width="14" height="7" font="59">boat</text>
+<text top="318" left="410" width="18" height="7" font="59">bottle</text>
+<text top="318" left="440" width="11" height="7" font="59">bus</text>
+<text top="318" left="466" width="10" height="7" font="59">car</text>
+<text top="318" left="492" width="9" height="7" font="59">cat</text>
+<text top="318" left="514" width="16" height="7" font="59">chair</text>
+<text top="318" left="541" width="13" height="7" font="59">cow</text>
+<text top="318" left="566" width="16" height="7" font="59">table</text>
+<text top="318" left="593" width="12" height="7" font="59">dog</text>
+<text top="318" left="616" width="94" height="7" font="59">horse mbike person plant</text>
+<text top="318" left="719" width="18" height="7" font="59">sheep</text>
+<text top="318" left="747" width="13" height="7" font="59">sofa</text>
+<text top="318" left="772" width="15" height="7" font="59">train</text>
+<text top="318" left="800" width="6" height="7" font="59">tv</text>
+<text top="332" left="80" width="35" height="10" font="9">baseline</text>
+<text top="332" left="146" width="38" height="10" font="9">VGG-16</text>
+<text top="332" left="220" width="28" height="10" font="9">07+12</text>
+<text top="332" left="279" width="19" height="10" font="9">73.2</text>
+<text top="332" left="307" width="506" height="10" font="9">76.5 79.0 70.9 65.5 52.1 83.1 84.7 86.4 52.0 81.9 65.7 84.8 84.6 77.5 76.7 38.8 73.6 73.9 83.0 72.6</text>
+<text top="347" left="80" width="35" height="10" font="9">baseline</text>
+<text top="347" left="139" width="52" height="10" font="9">ResNet-101</text>
+<text top="347" left="220" width="28" height="10" font="9">07+12</text>
+<text top="347" left="279" width="19" height="10" font="9">76.4</text>
+<text top="347" left="307" width="173" height="10" font="9">79.8 80.7 76.2 68.3 55.9 85.1 85.3</text>
+<text top="347" left="487" width="19" height="10" font="60">89.8</text>
+<text top="347" left="513" width="300" height="10" font="9">56.7 87.8 69.4 88.3 88.9 80.9 78.4 41.7 78.6 79.8 85.3 72.0</text>
+<text top="363" left="80" width="111" height="10" font="9">baseline+++ ResNet-101</text>
+<text top="363" left="201" width="64" height="10" font="9">COCO+07+12</text>
+<text top="363" left="279" width="19" height="10" font="60">85.6</text>
+<text top="363" left="307" width="173" height="10" font="60">90.0 89.6 87.8 80.8 76.1 89.9 89.9</text>
+<text top="363" left="487" width="19" height="10" font="9">89.6</text>
+<text top="363" left="513" width="300" height="10" font="60">75.5 90.0 80.7 89.6 90.3 89.1 88.7 65.4 88.1 85.6 89.0 86.8</text>
+<text top="384" left="75" width="742" height="12" font="15">Table 10. Detection results on the PASCAL VOC 2007 test set. The baseline is the Faster R-CNN system. The system “baseline+++”</text>
+<text top="401" left="75" width="359" height="12" font="15">include box refinement, context, and multi-scale testing in Table <a href="arxiv-resnet.html#11">9.</a></text>
+<text top="446" left="80" width="23" height="7" font="59">system</text>
+<text top="444" left="159" width="13" height="10" font="9">net</text>
+<text top="444" left="224" width="18" height="10" font="9">data</text>
+<text top="444" left="277" width="22" height="10" font="9">mAP</text>
+<text top="446" left="310" width="14" height="7" font="59">areo</text>
+<text top="446" left="336" width="14" height="7" font="59">bike</text>
+<text top="446" left="362" width="13" height="7" font="59">bird</text>
+<text top="446" left="387" width="14" height="7" font="59">boat</text>
+<text top="446" left="410" width="18" height="7" font="59">bottle</text>
+<text top="446" left="440" width="11" height="7" font="59">bus</text>
+<text top="446" left="466" width="10" height="7" font="59">car</text>
+<text top="446" left="492" width="9" height="7" font="59">cat</text>
+<text top="446" left="514" width="16" height="7" font="59">chair</text>
+<text top="446" left="541" width="13" height="7" font="59">cow</text>
+<text top="446" left="566" width="16" height="7" font="59">table</text>
+<text top="446" left="593" width="12" height="7" font="59">dog</text>
+<text top="446" left="616" width="94" height="7" font="59">horse mbike person plant</text>
+<text top="446" left="719" width="18" height="7" font="59">sheep</text>
+<text top="446" left="747" width="13" height="7" font="59">sofa</text>
+<text top="446" left="772" width="15" height="7" font="59">train</text>
+<text top="446" left="800" width="6" height="7" font="59">tv</text>
+<text top="460" left="80" width="35" height="10" font="9">baseline</text>
+<text top="460" left="146" width="38" height="10" font="9">VGG-16</text>
+<text top="460" left="216" width="34" height="10" font="9">07++12</text>
+<text top="460" left="279" width="19" height="10" font="9">70.4</text>
+<text top="460" left="307" width="506" height="10" font="9">84.9 79.8 74.3 53.9 49.8 77.5 75.9 88.5 45.6 77.1 55.3 86.9 81.7 80.9 79.6 40.1 72.6 60.9 81.2 61.5</text>
+<text top="476" left="80" width="35" height="10" font="9">baseline</text>
+<text top="476" left="139" width="52" height="10" font="9">ResNet-101</text>
+<text top="476" left="216" width="34" height="10" font="9">07++12</text>
+<text top="476" left="279" width="19" height="10" font="9">73.8</text>
+<text top="476" left="307" width="506" height="10" font="9">86.5 81.6 77.2 58.0 51.0 78.6 76.6 93.2 48.6 80.4 59.0 92.1 85.3 84.8 80.7 48.1 77.3 66.5 84.7 65.6</text>
+<text top="491" left="80" width="188" height="10" font="9">baseline+++ ResNet-101 COCO+07++12</text>
+<text top="491" left="279" width="19" height="10" font="60">83.8</text>
+<text top="491" left="307" width="506" height="10" font="60">92.1 88.4 84.8 75.9 71.4 86.3 87.8 94.2 66.8 89.4 69.2 93.9 91.9 90.9 89.6 67.9 88.2 76.8 90.3 80.0</text>
+<text top="513" left="75" width="379" height="12" font="15">Table 11. Detection results on the PASCAL VOC 2012 test set <a href="http://host.robots.ox.ac.uk:8080/leaderboard/displaylb.php?challengeid=11&amp;compid=4">(</a></text>
+<text top="513" left="455" width="363" height="10" font="61"><a href="http://host.robots.ox.ac.uk:8080/leaderboard/displaylb.php?challengeid=11&amp;compid=4">http://host.robots.ox.ac.uk:8080/leaderboard/</a></text>
+<text top="530" left="75" width="299" height="10" font="61"><a href="http://host.robots.ox.ac.uk:8080/leaderboard/displaylb.php?challengeid=11&amp;compid=4">displaylb.php?challengeid=11&amp;compid=4</a></text>
+<text top="529" left="374" width="444" height="12" font="15"><a href="http://host.robots.ox.ac.uk:8080/leaderboard/displaylb.php?challengeid=11&amp;compid=4">). </a>The baseline is the Faster R-CNN system. The system “baseline+++” include</text>
+<text top="546" left="75" width="316" height="12" font="15">box refinement, context, and multi-scale testing in Table <a href="arxiv-resnet.html#11">9.</a></text>
+<text top="592" left="75" width="354" height="13" font="3">We select two adjacent scales from the pyramid following</text>
+<text top="610" left="75" width="354" height="13" font="3"><a href="arxiv-resnet.html#9">[33]. </a>RoI pooling and subsequent layers are performed on</text>
+<text top="628" left="75" width="354" height="13" font="3">the feature maps of these two scales <a href="arxiv-resnet.html#9">[33], </a>which are merged</text>
+<text top="646" left="75" width="354" height="13" font="3">by maxout as in <a href="arxiv-resnet.html#9">[33]. </a>Multi-scale testing improves the mAP</text>
+<text top="664" left="75" width="158" height="13" font="3">by over 2 points (Table <a href="arxiv-resnet.html#11">9).</a></text>
+<text top="690" left="75" width="133" height="13" font="5">Using validation data.</text>
+<text top="690" left="212" width="217" height="13" font="3">Next we use the 80k+40k trainval set</text>
+<text top="708" left="75" width="354" height="13" font="3">for training and the 20k test-dev set for evaluation. The test-</text>
+<text top="726" left="75" width="354" height="13" font="3">dev set has no publicly available ground truth and the result</text>
+<text top="744" left="75" width="354" height="13" font="3">is reported by the evaluation server. Under this setting, the</text>
+<text top="762" left="75" width="354" height="13" font="3">results are an mAP@.5 of 55.7% and an mAP@[.5, .95] of</text>
+<text top="780" left="75" width="291" height="13" font="3">34.9% (Table <a href="arxiv-resnet.html#11">9). </a>This is our single-model result.</text>
+<text top="807" left="75" width="62" height="13" font="5">Ensemble.</text>
+<text top="806" left="141" width="288" height="13" font="3">In Faster R-CNN, the system is designed to learn</text>
+<text top="824" left="75" width="354" height="13" font="3">region proposals and also object classifiers, so an ensemble</text>
+<text top="842" left="75" width="354" height="13" font="3">can be used to boost both tasks. We use an ensemble for</text>
+<text top="860" left="75" width="354" height="13" font="3">proposing regions, and the union set of proposals are pro-</text>
+<text top="878" left="75" width="354" height="13" font="3">cessed by an ensemble of per-region classifiers. Table <a href="arxiv-resnet.html#11">9</a></text>
+<text top="896" left="75" width="354" height="13" font="3">shows our result based on an ensemble of 3 networks. The</text>
+<text top="914" left="75" width="281" height="13" font="3">mAP is 59.0% and 37.4% on the test-dev set.</text>
+<text top="914" left="365" width="64" height="13" font="5">This result</text>
+<text top="932" left="75" width="326" height="13" font="5">won the 1st place in the detection task in COCO 2015.</text>
+<text top="966" left="75" width="95" height="13" font="25">PASCAL VOC</text>
+<text top="985" left="93" width="336" height="13" font="3">We revisit the PASCAL VOC dataset based on the above</text>
+<text top="1003" left="75" width="354" height="13" font="3">model. With the single model on the COCO dataset (55.7%</text>
+<text top="1021" left="75" width="354" height="13" font="3">mAP@.5 in Table <a href="arxiv-resnet.html#11">9), </a>we fine-tune this model on the PAS-</text>
+<text top="1038" left="75" width="354" height="13" font="3">CAL VOC sets. The improvements of box refinement, con-</text>
+<text top="1056" left="75" width="354" height="13" font="3">text, and multi-scale testing are also adopted. By doing so</text>
+<text top="593" left="702" width="23" height="12" font="15">val2</text>
+<text top="593" left="758" width="19" height="12" font="15">test</text>
+<text top="613" left="502" width="167" height="12" font="15">GoogLeNet <a href="arxiv-resnet.html#9">[44] </a>(ILSVRC’14)</text>
+<text top="613" left="711" width="4" height="12" font="15">-</text>
+<text top="613" left="755" width="24" height="12" font="15">43.9</text>
+<text top="633" left="502" width="168" height="12" font="15">our single model (ILSVRC’15)</text>
+<text top="633" left="701" width="24" height="12" font="15">60.5</text>
+<text top="633" left="755" width="24" height="12" font="15">58.8</text>
+<text top="653" left="502" width="150" height="12" font="15">our ensemble (ILSVRC’15)</text>
+<text top="653" left="701" width="24" height="12" font="33">63.6</text>
+<text top="653" left="755" width="24" height="12" font="33">62.1</text>
+<text top="678" left="463" width="354" height="12" font="15">Table 12. Our results (mAP, %) on the ImageNet detection dataset.</text>
+<text top="694" left="463" width="354" height="12" font="15">Our detection system is Faster R-CNN <a href="arxiv-resnet.html#9">[32] </a>with the improvements</text>
+<text top="711" left="463" width="160" height="12" font="15">in Table <a href="arxiv-resnet.html#11">9, </a>using ResNet-101.</text>
+<text top="750" left="463" width="354" height="13" font="3">we achieve 85.6% mAP on PASCAL VOC 2007 (Table <a href="arxiv-resnet.html#11">10)</a></text>
+<text top="768" left="463" width="278" height="13" font="3">and 83.8% on PASCAL VOC 2012 (Table <a href="arxiv-resnet.html#11">11)</a></text>
+<text top="766" left="742" width="5" height="9" font="6"><a href="arxiv-resnet.html#11">6</a></text>
+<text top="768" left="748" width="70" height="13" font="3"><a href="arxiv-resnet.html#11">. </a>The result</text>
+<text top="786" left="463" width="354" height="13" font="3">on PASCAL VOC 2012 is 10 points higher than the previ-</text>
+<text top="804" left="463" width="175" height="13" font="3">ous state-of-the-art result <a href="arxiv-resnet.html#9">[6].</a></text>
+<text top="837" left="463" width="127" height="13" font="25">ImageNet Detection</text>
+<text top="855" left="481" width="336" height="13" font="3">The ImageNet Detection (DET) task involves 200 object</text>
+<text top="873" left="463" width="354" height="13" font="3">categories. The accuracy is evaluated by mAP@.5. Our</text>
+<text top="891" left="463" width="354" height="13" font="3">object detection algorithm for ImageNet DET is the same</text>
+<text top="909" left="463" width="354" height="13" font="3">as that for MS COCO in Table <a href="arxiv-resnet.html#11">9. </a>The networks are pre-</text>
+<text top="927" left="463" width="354" height="13" font="3">trained on the 1000-class ImageNet classification set, and</text>
+<text top="945" left="463" width="354" height="13" font="3">are fine-tuned on the DET data. We split the validation set</text>
+<text top="963" left="463" width="354" height="13" font="3">into two parts (val1/val2) following <a href="arxiv-resnet.html#9">[8]. </a>We fine-tune the</text>
+<text top="981" left="463" width="354" height="13" font="3">detection models using the DET training set and the val1</text>
+<text top="999" left="463" width="354" height="13" font="3">set. The val2 set is used for validation. We do not use other</text>
+<text top="1017" left="463" width="354" height="13" font="3">ILSVRC 2015 data. Our single model with ResNet-101 has</text>
+<text top="1044" left="480" width="4" height="8" font="7"><a href="http://host.robots.ox.ac.uk:8080/anonymous/3OJ4OJ.html">6</a></text>
+<text top="1048" left="485" width="315" height="7" font="62"><a href="http://host.robots.ox.ac.uk:8080/anonymous/3OJ4OJ.html">http://host.robots.ox.ac.uk:8080/anonymous/3OJ4OJ.html</a></text>
+<text top="1048" left="800" width="2" height="9" font="6"><a href="http://host.robots.ox.ac.uk:8080/anonymous/3OJ4OJ.html">,</a></text>
+<text top="1060" left="463" width="101" height="9" font="6">submitted on 2015-11-26.</text>
+<text top="1101" left="439" width="15" height="13" font="3">11</text>
+</page>
+</pdf2xml>

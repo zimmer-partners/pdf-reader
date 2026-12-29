@@ -343,3 +343,4 @@ Pages for the stage of the drawn grids (step 21A; poppler 26.10, the recorded ou
 | `gr-25.2044.01` p37 | 25.2044.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100412/000000412290.pdf): a grid of five rows and columns inside a cell of a grid of two |
 | `arxiv-resnet` p7, p8 | (above) small tables without lines between the rows of their body; on p7 the longest line of a column stands in the header, on p8 the columns are centred |
 | `thinkpython` p224 | (above) three columns of numbers that end at the same place |
+| `arxiv-resnet` p5, p11; `ag-zofingen-er` p7 | (above) for the columns from the text: a table with brackets of three lines beside a factor (p5), tables with twenty narrow columns (p11), two vote results whose label and number no line parts (p7) |
