@@ -2164,6 +2164,10 @@ final class SvgDrawingReaderTest extends TestCase
         yield 'two lines in one path' => [$stroke($light, 'M 10 20 L 50 60 M 100 20 L 80 60'), [[10.0, 20.0, 50.0, 60.0], [80.0, 20.0, 100.0, 60.0]]];
         yield 'a line that turns' => [$stroke($light, 'M 10 20 L 50 20 L 60 60'), [[10.0, 20.0, 60.0, 60.0]]];
         yield 'placed by a matrix' => [$stroke($light, 'M 10 20 L 50 60', 'transform="matrix(1, 0, 0, 1, 5, 7)"'), [[15.0, 27.0, 55.0, 67.0]]];
+        yield 'cut to its clip path' => [self::clipped('<path d="M 0 0 L 30 0 L 30 100 L 0 100 Z"/>', $stroke($light, 'M 10 20 L 50 60')), [[10.0, 20.0, 30.0, 60.0]]];
+        yield 'outside its clip path' => [self::clipped('<path d="M 60 0 L 90 0 L 90 100 L 60 100 Z"/>', $stroke($light, 'M 10 20 L 50 60')), []];
+        yield 'cut to the page' => [$stroke($light, 'M 580 820 L 620 860'), [[580.0, 820.0, 595.2, 841.92]]];
+        yield 'outside the page' => [$stroke($light, 'M 600 20 L 620 60'), []];
         yield 'a frame' => [$stroke($light, 'M 10 20 L 50 20 L 50 60 L 10 60 Z'), []];
         yield 'white' => [$stroke('rgb(100%, 100%, 100%)', 'M 10 20 L 50 60'), []];
         yield 'nearly transparent' => [$stroke($light, 'M 10 20 L 50 60', 'stroke-opacity="0.1"'), []];
