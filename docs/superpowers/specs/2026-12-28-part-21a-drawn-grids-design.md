@@ -147,7 +147,7 @@ A drawn column may hold several columns that no line parts (decided by the owner
 
 - `TableCell` gets `rowspan` (1 by default) beside `colspan`, and a `colspan` may stand in a body row (today in a header row only). The cells that a span covers stay in their rows, empty, as with `colspan` today. A span stays inside the table and covers only empty cells.
 - Raw data: the optional key `rowspan`, written when above 1; `colspan` as today, now in any row. The schema stays 2 and every document written before stays valid. The other direction does not hold: `Document::fromArray()` of the releases up to 4.7.0 ignores `rowspan` (the label then stands in the first of its rows, with empty cells below) and refuses a document with a `colspan` in a body row (`TextBlock::colspansFit()`). The owner decided on 2026-12-28 to build both spans now; the README says so in its upgrade notes.
-- HTML writes `rowspan` as it writes `colspan`, and leaves the covered cells out; a body cell with a span is a `<td>`. Markdown and plain text have no spans: the text stands in the first cell, the covered cells are empty.
+- HTML writes `rowspan` as it writes `colspan`, and leaves the covered cells out; a body cell with a span is a `<td>`, a cell of the row header column stays `<th scope="row">` with its spans. HTML ends a `rowspan` with the `<thead>`: a stage sets no span from a header row into the body, and where a document has one, the writer cuts it there. Markdown and plain text have no spans: the text stands in the first cell, the covered cells are empty.
 - No reader of today sets a `rowspan` or a `colspan` in a body row; only the new stage does.
 
 ### The measure (`bin/corpus grids`, task `21Ab`)

@@ -315,3 +315,4 @@ Drawings for the drawn grids (step 21A; `pdftocairo -svg`, poppler 26.10, the re
 | `svg/gr-26.5190.01-page-24.svg` | 26.5190.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100412/000000412873.pdf), page 24: two charts whose bars lie on their grid lines |
 | `svg/gr-26.1574.01-page-10.svg` | 26.1574.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100413/000000413735.pdf), page 10: a table with white lines in its header and tinted columns |
 | `svg/gr-26.0720.01-bvb-gb-page-14.svg` | `gr-26.0720.01-bvb-gb` (`tests/Corpus/manifest.tsv`), page 14: a double page whose whole ground is one tint, with the line of the fold |
+| `svg/bs-budget-2027-page-13.svg` | `bs-budget-2027` (above), page 13: a table on a page whose tinted ground is a clipped `<rect>`, white rules between its rows and one lighter column |
