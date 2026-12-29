@@ -1744,6 +1744,33 @@ final class SvgDrawingReaderTest extends TestCase
         self::assertEquals($linesOfTheRecordedPage, (new SvgDrawingReader(maxDrawnPathsPerPage: 3))->readRuledLines($svg)->lines);
     }
 
+    public function testAThickStrokeBehindANarrowClipPathIsNoRule(): void
+    {
+        // What can be seen of the stroke of 6 pt is 2 pt thick, thin enough for a rule by itself.
+        $clipPath = '<clipPath id="clip-9"><rect x="100" y="399" width="200" height="2"/></clipPath>';
+        $stroke = static fn(int $width): string => '<g clip-path="url(#clip-9)"><path fill="none" stroke="black" stroke-width="' . $width . '" d="M 100 400 L 300 400"/></g>';
+
+        self::assertCount(2, $this->readRulesOfTheRecordedPageWith($clipPath, $stroke(2)));
+        self::assertCount(1, $this->readRulesOfTheRecordedPageWith($clipPath, $stroke(6)));
+    }
+
+    public function testASlantedStrokeIsNoRule(): void
+    {
+        // The box of the slanted line is 2 pt high, thin enough for a rule by itself.
+        $strokeTo = static fn(string $end): string => '<path fill="none" stroke="black" stroke-width="0.5" d="M 100 400 L ' . $end . '"/>';
+
+        self::assertCount(2, $this->readRulesOfTheRecordedPageWith('', $strokeTo('300 400.9')));
+        self::assertCount(1, $this->readRulesOfTheRecordedPageWith('', $strokeTo('300 401.5')));
+    }
+
+    /**
+     * @return list<RuledLine> with the one line of the recorded page itself
+     */
+    private function readRulesOfTheRecordedPageWith(string $definitions, string $body): array
+    {
+        return (new SvgDrawingReader())->readRuledLines($this->recordedPageWith($definitions, $body))->lines;
+    }
+
     /**
      * @return iterable<string, array{string, string}> the SVG and what the reader says of it
      */
