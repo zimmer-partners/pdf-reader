@@ -28,10 +28,10 @@ final class DrawingWalk
     public private(set) array $openDefinitionGroups = [];
 
     /** False when the page draws too much to read the images and clipped groups placed directly. */
-    public private(set) bool $readsImagesPlacedDirectly = true;
+    public private(set) bool $shouldReadImagesPlacedDirectly = true;
 
-    /** False when the images in groups of the <defs> are not asked for, or are too many. */
-    public private(set) bool $readsImagesInGroups;
+    /** False when the images in groups of the <defs> are not asked for, or are too many; once false, it stays so. */
+    public private(set) bool $shouldReadImagesInGroups;
 
     /** @var ?array<string, true> the ids of all images of the SVG; null until a group of the <defs> uses something */
     private ?array $imageIds = null;
@@ -69,10 +69,10 @@ final class DrawingWalk
         private readonly string $svg,
         private readonly int $pageIndex,
         private readonly int $maxDrawnPathsPerPage,
-        public readonly bool $withRuledLines,
-        private readonly bool $withPlacedImages,
+        public readonly bool $shouldReadRuledLines,
+        private readonly bool $shouldReadPlacedImages,
     ) {
-        $this->readsImagesInGroups = $withPlacedImages;
+        $this->shouldReadImagesInGroups = $shouldReadPlacedImages;
     }
 
     /**
@@ -183,7 +183,7 @@ final class DrawingWalk
         }
 
         $this->useInGroupCount += count($useByGroup);
-        $this->readsImagesInGroups = $this->useInGroupCount <= $this->maxDrawnPathsPerPage;
+        $this->shouldReadImagesInGroups = $this->shouldReadImagesInGroups && $this->useInGroupCount <= $this->maxDrawnPathsPerPage;
     }
 
     /**
@@ -220,7 +220,7 @@ final class DrawingWalk
     public function countImagesPlacedThroughGroup(int $imageCount): void
     {
         $this->placedGroupedImageCount += $imageCount;
-        $this->readsImagesInGroups = $this->placedGroupedImageCount <= $this->maxDrawnPathsPerPage;
+        $this->shouldReadImagesInGroups = $this->shouldReadImagesInGroups && $this->placedGroupedImageCount <= $this->maxDrawnPathsPerPage;
     }
 
     public function addBox(DrawingBox $box): void
@@ -233,7 +233,7 @@ final class DrawingWalk
      */
     public function addImagePlacedDirectly(DrawingBox $visibleBox, array $sizeInPixels): void
     {
-        if ($this->withPlacedImages) {
+        if ($this->shouldReadPlacedImages) {
             $this->placedImages[] = $this->buildPlacedImage($visibleBox, $sizeInPixels);
         }
     }
@@ -261,19 +261,24 @@ final class DrawingWalk
         }
     }
 
-    /**
-     * @throws TextExtractionFailedException when the painted paths alone are too many
-     */
     public function dropImagesPlacedDirectlyIfTooMuchIsDrawn(): void
     {
         if (count($this->boxes) <= $this->maxDrawnPathsPerPage) {
             return;
         }
 
-        $this->readsImagesPlacedDirectly = false;
+        $this->shouldReadImagesPlacedDirectly = false;
         $this->boxes = array_values(array_filter($this->boxes, static fn(DrawingBox $box): bool => !$box->isImage));
         $this->placedImages = array_intersect_key($this->placedImages, $this->placesThroughGroups);
+    }
 
+    /**
+     * Asked after the images were dropped, so that only the painted paths count.
+     *
+     * @throws TextExtractionFailedException when the painted paths alone are too many
+     */
+    public function refuseTooManyPaintedPaths(): void
+    {
         if (count($this->boxes) > $this->maxDrawnPathsPerPage) {
             throw new TextExtractionFailedException('The SVG of the page has more than ' . $this->maxDrawnPathsPerPage . ' painted paths');
         }
@@ -284,7 +289,7 @@ final class DrawingWalk
      */
     public function buildDrawnShapes(): DrawnShapes
     {
-        $placedImages = $this->readsImagesInGroups ? $this->placedImages : array_diff_key($this->placedImages, $this->placesThroughGroups);
+        $placedImages = $this->shouldReadImagesInGroups ? $this->placedImages : array_diff_key($this->placedImages, $this->placesThroughGroups);
 
         return new DrawnShapes($this->pageWidth, $this->pageHeight, $this->boxes, $this->ruledLines, array_values($placedImages));
     }

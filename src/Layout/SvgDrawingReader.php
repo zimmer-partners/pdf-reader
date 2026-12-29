@@ -252,7 +252,10 @@ final class SvgDrawingReader
             }
 
             if ($nodeType === \XMLReader::ELEMENT && $walk->isInsideDefinitions) {
-                $moved = $this->readDefinitionAndMoveOn($reader, $walk);
+                $this->readDefinition($reader, $walk);
+                // Glyphs, images, patterns and masks are only painted where the page references them. Clip paths and images
+                // may sit in groups of the definitions, so these are entered.
+                $moved = $this->isGroupWithContent($reader) ? $reader->read() : $reader->next();
                 continue;
             }
 
@@ -275,12 +278,12 @@ final class SvgDrawingReader
         }
     }
 
-    /**
-     * Reads an element of the <defs> and moves the reader into a group, or behind everything else.
-     *
-     * @return bool whether there was something to move to
-     */
-    private function readDefinitionAndMoveOn(\XMLReader $reader, DrawingWalk $walk): bool
+    private function isGroupWithContent(\XMLReader $reader): bool
+    {
+        return $reader->localName === 'g' && !$reader->isEmptyElement;
+    }
+
+    private function readDefinition(\XMLReader $reader, DrawingWalk $walk): void
     {
         switch ($reader->localName) {
             case 'clipPath':
@@ -294,17 +297,11 @@ final class SvgDrawingReader
                 break;
             case 'g':
                 $this->defineClippedGroup($reader, $walk);
-                if (!$reader->isEmptyElement) {
-                    // Clip paths and images may sit in groups of the definitions, so these are entered.
+                if ($this->isGroupWithContent($reader)) {
                     $walk->openGroupOfTheDefinitions(['id' => $reader->getAttribute('id')] + $this->openGroupOf($reader, $walk));
-
-                    return $reader->read();
                 }
                 break;
         }
-
-        // Glyphs, images, patterns and masks are only painted where the page references them.
-        return $reader->next();
     }
 
     private function defineClipPath(\XMLReader $reader, DrawingWalk $walk): void
@@ -350,7 +347,7 @@ final class SvgDrawingReader
      */
     private function keepUseInGroups(\XMLReader $reader, DrawingWalk $walk): void
     {
-        if ($walk->readsImagesInGroups && $walk->isIdOfAnImage($this->placedIdOf($reader))) {
+        if ($walk->shouldReadImagesInGroups && $walk->isIdOfAnImage($this->placedIdOf($reader))) {
             $walk->addUseInGroups($this->useByGroupOf($reader, $walk->openDefinitionGroups));
         }
     }
@@ -367,7 +364,7 @@ final class SvgDrawingReader
                 }
                 break;
             case 'g':
-                if (!$reader->isEmptyElement) {
+                if ($this->isGroupWithContent($reader)) {
                     $walk->openGroupOfThePage($this->openGroupOf($reader, $walk));
                 }
                 break;
@@ -382,6 +379,7 @@ final class SvgDrawingReader
         }
 
         $walk->dropImagesPlacedDirectlyIfTooMuchIsDrawn();
+        $walk->refuseTooManyPaintedPaths();
     }
 
     /**
@@ -389,7 +387,7 @@ final class SvgDrawingReader
      */
     private function placeArea(\XMLReader $reader, string $placedId, DrawingWalk $walk): void
     {
-        $area = $walk->readsImagesPlacedDirectly ? $walk->paintedAreaFor($placedId) : null;
+        $area = $walk->shouldReadImagesPlacedDirectly ? $walk->paintedAreaFor($placedId) : null;
         $box = $this->visibleBoxOfPlacedArea($reader, $area, $walk->openGroups)?->clippedTo($walk->pageWidth, $walk->pageHeight);
 
         if ($box === null) {
@@ -409,7 +407,7 @@ final class SvgDrawingReader
      */
     private function placeImagesOfGroup(\XMLReader $reader, string $groupId, DrawingWalk $walk): void
     {
-        if (!$walk->readsImagesInGroups) {
+        if (!$walk->shouldReadImagesInGroups) {
             return;
         }
 
@@ -429,7 +427,7 @@ final class SvgDrawingReader
 
         $walk->countImagesPlacedThroughGroup(count($images));
 
-        if (!$walk->readsImagesInGroups) {
+        if (!$walk->shouldReadImagesInGroups) {
             return;
         }
 
@@ -450,7 +448,7 @@ final class SvgDrawingReader
             $walk->addBox($box);
         }
 
-        if ($walk->withRuledLines) {
+        if ($walk->shouldReadRuledLines) {
             $walk->addRuledLines($this->ruledLinesOfPath($reader, $walk->openGroups));
         }
     }
@@ -878,9 +876,7 @@ final class SvgDrawingReader
      */
     private function boxesOfStraightSegments(string $pathData, array $matrix, float $thickness): array
     {
-        $isThinEnough = $thickness <= self::MAX_RULE_THICKNESS_POINTS;
-
-        if (!$isThinEnough) {
+        if ($thickness > self::MAX_RULE_THICKNESS_POINTS) {
             return [];
         }
 
