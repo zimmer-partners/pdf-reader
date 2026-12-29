@@ -59,6 +59,11 @@ use PdfReader\Poppler\ProcessRunner;
  *                                                page what the figure hint counts, listed when it differs from the
  *                                                reference, the totals per case, and the pages of the reference that
  *                                                could not be measured
+ *   grids [A] [--grids FILE]                     measure the drawn grids of a snapshot (its states must give the layout drawn
+ *                                                grids) against the reference of drawn grids (default: grids.tsv beside the
+ *                                                manifest; head of the last run): the grids of the reference not found, the
+ *                                                tables among them that are no table or one of another size, and the totals
+ *                                                per verdict
  *   words [A [B]] [--document ID]                the word measure of a snapshot (default: head of the last run): per document
  *                                                the words of pdftotext, how many the document lost, removed on purpose, split
  *                                                and holds in surplus, the step that loses most and five suspicious forms, with
@@ -107,6 +112,7 @@ final class CorpusCommand
         'cells' => ['cells'],
         'losses' => ['losses'],
         'figures' => ['figures'],
+        'grids' => ['grids'],
         'diff' => ['accept'],
         'show' => [],
         'tables' => ['tables'],
@@ -115,6 +121,7 @@ final class CorpusCommand
     private const CATALOGUE_FILE = 'documents.tsv';
     private const LOSSES_FILE = 'losses.tsv';
     private const FIGURES_FILE = 'figures.tsv';
+    private const GRIDS_FILE = 'grids.tsv';
 
     /**
      * The recorder factory is a test seam (PdfRecorder is @internal) and not covered by semantic versioning.
@@ -160,6 +167,7 @@ final class CorpusCommand
                 'cells' => $this->measureTextCells($parsed, $store),
                 'losses' => $this->measureLosses($parsed, $store),
                 'figures' => $this->measureFigures($parsed, $store),
+                'grids' => $this->measureGrids($parsed, $store),
                 'words' => $this->measureWords($parsed, $store),
                 default => $this->usage(),
             };
@@ -172,7 +180,7 @@ final class CorpusCommand
 
     private function usage(): int
     {
-        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--accept KIND:ID ...] [--profile CLASS] [--bootstrap FILE] [--jobs N], diff A B, show ID [A B], tables [A [B]] [--tables DIR], columns [A] [--columns FILE], pages [A] [--pages FILE], frames [A] [--frames FILE], cells [A] [--cells FILE], losses [A] [--losses FILE], figures [A] [--figures FILE], words [A [B]] [--document ID]. Options: --manifest, --store, --sources, --worker, --project, --corpus NAME.');
+        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--accept KIND:ID ...] [--profile CLASS] [--bootstrap FILE] [--jobs N], diff A B, show ID [A B], tables [A [B]] [--tables DIR], columns [A] [--columns FILE], pages [A] [--pages FILE], frames [A] [--frames FILE], cells [A] [--cells FILE], losses [A] [--losses FILE], figures [A] [--figures FILE], grids [A] [--grids FILE], words [A [B]] [--document ID]. Options: --manifest, --store, --sources, --worker, --project, --corpus NAME.');
 
         return 2;
     }
@@ -600,6 +608,21 @@ final class CorpusCommand
         $directory = $this->snapshotDirectory($store, $names[0]);
 
         $this->say((new FigureMeasureReport())->render((new SnapshotFigureScorer())->scores($directory, $references)));
+
+        return 0;
+    }
+
+    private function measureGrids(ArgumentList $arguments, CorpusStore $store): int
+    {
+        if (count($arguments->words) > 1) {
+            throw new \InvalidArgumentException('Name at most one snapshot: "grids [A]".');
+        }
+
+        $names = $arguments->words === [] ? $this->snapshotNamesOrHeadOfTheLastRun($arguments, $store, $arguments->command) : $arguments->words;
+        $references = GridReferenceSet::fromFile($arguments->option('grids') ?? dirname($this->manifestPath($arguments)) . '/' . self::GRIDS_FILE);
+        $directory = $this->snapshotDirectory($store, $names[0]);
+
+        $this->say((new GridMeasureReport())->render((new SnapshotGridScorer())->scores($directory, $references)));
 
         return 0;
     }

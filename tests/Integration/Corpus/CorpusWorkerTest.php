@@ -79,6 +79,18 @@ final class CorpusWorkerTest extends TestCase
         self::assertSame([1, 2], array_column($columns['pages'], 'page'));
     }
 
+    public function testWritesTheDrawnGridsOfADocument(): void
+    {
+        $store = new CorpusStore($this->root . '/store');
+        $store->writeFile($store->layoutPath('grid'), self::LAYOUT_WITH_AN_EMPTY_SECOND_PAGE);
+        $store->writeFile($store->svgPath('grid', 1), (string) file_get_contents(self::FIXTURES . '/svg/ag-zofingen-er-page-15.svg'));
+
+        $this->runWorker($this->root . '/store', $this->root . '/out');
+
+        $grids = json_decode((string) file_get_contents($this->root . '/out/grid.grids.json'), true);
+        self::assertSame([[1, 28, 6]], array_map(static fn(array $grid): array => [$grid['page'], $grid['rows'], $grid['columns']], $grids));
+    }
+
     public function testWritesThePageNumbersAndTheLinesLeft(): void
     {
         $store = new CorpusStore($this->root . '/store');

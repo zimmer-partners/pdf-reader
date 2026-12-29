@@ -114,7 +114,7 @@ final class StageTrace
     }
 
     /** The part of the class name after the last backslash; an anonymous class is 'anonymous'. */
-    private static function shortNameOf(object $stage): string
+    public static function shortNameOf(object $stage): string
     {
         if (str_contains($stage::class, self::MARK_OF_AN_ANONYMOUS_CLASS)) {
             return self::NAME_OF_AN_ANONYMOUS_STAGE;

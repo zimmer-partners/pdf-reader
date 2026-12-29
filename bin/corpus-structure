@@ -9,7 +9,8 @@ declare(strict_types=1);
  * and `<id>.tables.json` with its tables and `<id>.columns.json` with the column measure (only for git states that have
  * the column analysis) and, for git states that have the page number analysis and the text frames, `<id>.pages.json` with the
  * page numbers found and the header and footer lines that stay in the text, and `<id>.frames.json` with
- * the text frame of every page and whether header, footer and footnote text stands outside it.
+ * the text frame of every page and whether header, footer and footnote text stands outside it, and, for git states whose
+ * layout has drawn grids, `<id>.grids.json` with the drawn grids and the tables the stages make over them (GridMeasure).
  *
  * For every document whose plain text of pdftotext is recorded (`text.txt`, see `fetch`) it also writes
  * `<id>.words.json`, the word measure: the words of pdftotext compared with the state of the layout as it was read
@@ -68,6 +69,7 @@ use PdfReader\Corpus\BlockLineFormatter;
 use PdfReader\Corpus\ColumnJsonFormatter;
 use PdfReader\Corpus\CorpusStore;
 use PdfReader\Corpus\FramesJsonFormatter;
+use PdfReader\Corpus\GridMeasure;
 use PdfReader\Corpus\PagesJsonFormatter;
 use PdfReader\Corpus\RecordedDrawings;
 use PdfReader\Corpus\RecordedWordBoxes;
@@ -145,6 +147,7 @@ require __DIR__ . '/../src/Completeness/DocumentWords.php';
 require __DIR__ . '/../src/Completeness/WordAccount.php';
 require __DIR__ . '/../src/Corpus/StateWords.php';
 require __DIR__ . '/../src/Corpus/StageTrace.php';
+require __DIR__ . '/../src/Corpus/GridMeasure.php';
 require __DIR__ . '/../src/Corpus/SuspiciousForm.php';
 require __DIR__ . '/../src/Corpus/SingleWordParagraphs.php';
 require __DIR__ . '/../src/Corpus/RepeatedPageLines.php';
@@ -197,6 +200,7 @@ foreach ($store->recordedIds() as $id) {
     $columns = null;
     $pages = null;
     $frames = null;
+    $grids = null;
     $structuredLayout = null;
     $profile = null;
     $layoutReading = null;
@@ -229,6 +233,7 @@ foreach ($store->recordedIds() as $id) {
         // The page numbers are measured with the first stage of the standard profile, the one that removes them.
         $pages = measurePagesUnlessFailing($layout, $standardProfile);
         $frames = measureFrames($layout, $layoutXml);
+        $grids = measureGrids($id, $structuredLayout, $profile);
     }
 
     // The path PdfConverter takes: the layout, else the plain text, else none (it refuses the document).
@@ -269,6 +274,10 @@ foreach ($store->recordedIds() as $id) {
 
     if ($frames !== null) {
         file_put_contents($outputDirectory . '/' . $id . '.frames.json', $frames);
+    }
+
+    if ($grids !== null) {
+        file_put_contents($outputDirectory . '/' . $id . '.grids.json', $grids);
     }
 
     if ($words !== null) {
@@ -518,6 +527,27 @@ function writeFramesOf(object $layout, string $layoutXml): ?string
     }
 
     return FramesJsonFormatter::json($pages);
+}
+
+/**
+ * The measure of the drawn grids of a document, null for a git state whose layout has none, or when it failed (named in a
+ * message): then the document is compared without it.
+ */
+function measureGrids(string $id, object $layout, object $profile): ?string
+{
+    if (!method_exists($layout, 'withDrawnGrids')) {
+        return null;
+    }
+
+    try {
+        $grids = (new GridMeasure())->ofLayout($layout, StructureDraft::fromLayout($layout), $profile->stages);
+
+        return json_encode($grids, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) . "\n";
+    } catch (\Throwable $error) {
+        fwrite(STDOUT, $id . ': the drawn grids could not be measured: ' . errorText($error) . "\n");
+
+        return null;
+    }
 }
 
 /**

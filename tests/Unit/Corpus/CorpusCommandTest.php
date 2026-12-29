@@ -679,6 +679,60 @@ final class CorpusCommandTest extends TestCase
         self::assertStringContainsString('Unknown option --figures', $errors);
     }
 
+    public function testGridsMeasuresANamedSnapshotAgainstTheReference(): void
+    {
+        $this->makeSnapshot('one', ['doc' => ['x']]);
+        $this->writeSnapshotGrids('one', 'doc', [['page' => 3, 'box' => [1, 2, 3, 4], 'tableOfToday' => null]]);
+        file_put_contents($this->directory . '/reference.tsv', "# header\ndoc\t3\t1 2 3 4\tchart\t-\t-\t\ndoc\t4\t1 2 3 4\tchart\t-\t-\t\n");
+
+        [$status, $output] = $this->runCommand(['grids', 'one', '--grids', $this->directory . '/reference.tsv']);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('all: grids 2, found 1', $output);
+    }
+
+    public function testGridsTakesTheReferenceBesideTheManifestByDefault(): void
+    {
+        $this->makeSnapshot('one', ['doc' => ['x']]);
+        $this->writeSnapshotGrids('one', 'doc', []);
+        file_put_contents($this->directory . '/grids.tsv', "doc\t1\t1 2 3 4\tbox\t-\t-\t\n");
+
+        [$status, $output] = $this->runCommand(['grids', 'one']);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('all: grids 1, found 0', $output);
+    }
+
+    public function testGridsWithoutANameTakesTheHeadOfTheLastRun(): void
+    {
+        $this->makeSnapshot('base', ['doc' => ['x']]);
+        $this->makeSnapshot('head', ['doc' => ['x']]);
+        $this->writeSnapshotGrids('head', 'doc', [['page' => 1, 'box' => [1, 2, 3, 4], 'tableOfToday' => null]]);
+        file_put_contents($this->directory . '/store/last-run.txt', "base\nhead\n");
+        file_put_contents($this->directory . '/grids.tsv', "doc\t1\t1 2 3 4\tbox\t-\t-\t\n");
+
+        [$status, $output] = $this->runCommand(['grids']);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('all: grids 1, found 1', $output);
+    }
+
+    public function testGridsTakesAtMostOneSnapshot(): void
+    {
+        [$status, , $errors] = $this->runCommand(['grids', 'one', 'two']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('Name at most one snapshot: "grids [A]".', $errors);
+    }
+
+    public function testOnlyGridsKnowsTheGridsOption(): void
+    {
+        [$status, , $errors] = $this->runCommand(['diff', 'a', 'a', '--grids', 'tests/Corpus/grids.tsv']);
+
+        self::assertSame(2, $status);
+        self::assertStringContainsString('Unknown option --grids', $errors);
+    }
+
     public function testPagesWithoutPageFilesIsABadCall(): void
     {
         $this->makeSnapshot('one', ['doc' => ['x']]);
@@ -1370,6 +1424,16 @@ final class CorpusCommandTest extends TestCase
         }
 
         SnapshotSummary::fromSnapshotDirectory($directory)->withMeta(['label' => $name, 'poppler' => '1'])->save($directory);
+    }
+
+    /**
+     * @param list<array<string, mixed>> $grids
+     */
+    private function writeSnapshotGrids(string $name, string $id, array $grids): void
+    {
+        $store = new CorpusStore($this->directory . '/store');
+
+        file_put_contents($store->snapshotDirectory($name) . '/' . $id . '.grids.json', json_encode($grids, JSON_THROW_ON_ERROR));
     }
 
     /**

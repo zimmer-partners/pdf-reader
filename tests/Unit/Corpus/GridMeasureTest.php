@@ -1,0 +1,165 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Corpus;
+
+use PdfReader\Corpus\GridMeasure;
+use PdfReader\Document\TableCell;
+use PdfReader\Document\TableRow;
+use PdfReader\Document\TextBlock;
+use PdfReader\Layout\DrawnGrid;
+use PdfReader\Layout\DrawnGridCell;
+use PdfReader\Layout\LayoutPage;
+use PdfReader\Layout\PageTurn;
+use PdfReader\Layout\PdfLayout;
+use PdfReader\Layout\TextDirection;
+use PdfReader\Structure\FlowBounds;
+use PdfReader\Structure\FlowItem;
+use PdfReader\Structure\StructureDraft;
+use PdfReader\Structure\StructureStage;
+use PHPUnit\Framework\TestCase;
+
+final class GridMeasureTest extends TestCase
+{
+    public function testGivesPageBoxInPointsAndTheDrawnRowsColumnsAndEnclosedCells(): void
+    {
+        $measured = $this->measure($this->layout([$this->grid(1)]), []);
+
+        self::assertSame([[
+            'page' => 2,
+            'box' => [20.0, 40.0, 200.0, 100.0],
+            'rows' => 2,
+            'columns' => 2,
+            'enclosedCells' => 2,
+            'tableOfToday' => null,
+        ]], $measured);
+    }
+
+    public function testNamesTheFirstStageAfterWhichATableStandsOverACell(): void
+    {
+        // The grid of the first page stays without a table, so every stage runs.
+        $measured = $this->measure($this->layout([$this->grid(1), $this->grid(0)]), [
+            new AddsNothing(),
+            new AddsATable(1, new FlowBounds(70.0, 40.0, 80.0, 100.0), 2, 3),
+            new AddsATable(1, new FlowBounds(70.0, 40.0, 80.0, 100.0), 9, 9),
+        ]);
+
+        self::assertSame(['stage' => 'AddsATable', 'rows' => 2, 'columns' => 3], $measured[0]['tableOfToday']);
+        self::assertNull($measured[1]['tableOfToday']);
+    }
+
+    public function testATableThatOnlyOverlapsAPlaceWithoutACellIsNoneOfTheGrid(): void
+    {
+        // The grid has no cell at its lower right.
+        $measured = $this->measure($this->layout([$this->grid(1)]), [new AddsATable(1, new FlowBounds(120.0, 200.0, 140.0, 280.0), 2, 2)]);
+
+        self::assertNull($measured[0]['tableOfToday']);
+    }
+
+    public function testATableThatOnlyTouchesACellIsNoneOfTheGrid(): void
+    {
+        $measured = $this->measure($this->layout([$this->grid(1)]), [new AddsATable(1, new FlowBounds(10.0, 30.0, 60.0, 300.0), 2, 2)]);
+
+        self::assertNull($measured[0]['tableOfToday']);
+    }
+
+    public function testATableOfAnotherPageIsNoneOfTheGrid(): void
+    {
+        $measured = $this->measure($this->layout([$this->grid(1)]), [new AddsATable(0, new FlowBounds(70.0, 40.0, 80.0, 100.0), 2, 2)]);
+
+        self::assertNull($measured[0]['tableOfToday']);
+    }
+
+    public function testABlockThatIsNoTableIsNoneOfTheGrid(): void
+    {
+        $stage = new class implements StructureStage {
+            public function apply(StructureDraft $draft): StructureDraft
+            {
+                return $draft->withItems([FlowItem::ofBlock(TextBlock::paragraph('x'), 1, 900.0, new FlowBounds(70.0, 40.0, 80.0, 100.0))]);
+            }
+        };
+
+        self::assertNull($this->measure($this->layout([$this->grid(1)]), [$stage])[0]['tableOfToday']);
+    }
+
+    public function testOnAPageSetSidewaysTheGridIsTurnedForTheTablesAndKeptAsDrawnInTheBox(): void
+    {
+        $turn = new PageTurn(TextDirection::QuarterTurnRight, 600.0, 900.0);
+        $layout = $this->layout([$this->grid(1)], [1 => $turn]);
+        [$left, $top, $right, $bottom] = $turn->turnBox(40.0, 70.0, 100.0, 80.0);
+
+        $measured = $this->measure($layout, [new AddsATable(1, new FlowBounds($top, $left, $bottom, $right), 2, 2)]);
+
+        self::assertNotNull($measured[0]['tableOfToday']);
+        self::assertSame([20.0, 40.0, 200.0, 100.0], $measured[0]['box']);
+    }
+
+    public function testRunsNoStageForALayoutWithoutGrids(): void
+    {
+        $stage = new class implements StructureStage {
+            public function apply(StructureDraft $draft): StructureDraft
+            {
+                throw new \LogicException('must not run');
+            }
+        };
+
+        self::assertSame([], $this->measure($this->layout([]), [$stage]));
+    }
+
+    /**
+     * @param list<StructureStage> $stages
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function measure(PdfLayout $layout, array $stages): array
+    {
+        return (new GridMeasure())->ofLayout($layout, StructureDraft::fromLayout($layout), $stages);
+    }
+
+    /**
+     * @param list<DrawnGrid>      $grids
+     * @param array<int, PageTurn> $pageTurns
+     */
+    private function layout(array $grids, array $pageTurns = []): PdfLayout
+    {
+        return (new PdfLayout([new LayoutPage(900.0, []), new LayoutPage(900.0, [])], pageTurns: $pageTurns))->withDrawnGrids($grids);
+    }
+
+    /** Two columns and two rows on the sheet from (30, 60) to (300, 150) pixels; no cell at the lower right. */
+    private function grid(int $pageIndex): DrawnGrid
+    {
+        return new DrawnGrid($pageIndex, [30.0, 150.0, 300.0], [60.0, 90.0, 150.0], [
+            new DrawnGridCell(0, 0, 1, 1, true),
+            new DrawnGridCell(0, 1, 1, 1, true),
+            new DrawnGridCell(1, 0, 1, 1, false),
+        ], false, 600.0, 900.0);
+    }
+}
+
+final class AddsNothing implements StructureStage
+{
+    public function apply(StructureDraft $draft): StructureDraft
+    {
+        return $draft;
+    }
+}
+
+final class AddsATable implements StructureStage
+{
+    public function __construct(
+        private readonly int $pageIndex,
+        private readonly FlowBounds $bounds,
+        private readonly int $rows,
+        private readonly int $columns,
+    ) {}
+
+    public function apply(StructureDraft $draft): StructureDraft
+    {
+        $rows = array_fill(0, $this->rows, new TableRow(array_fill(0, $this->columns, new TableCell('x'))));
+        $table = FlowItem::ofBlock(TextBlock::table($rows), $this->pageIndex, 900.0, $this->bounds);
+
+        // In front, so that a later table is the first of the draft.
+        return $draft->withItems([$table, ...$draft->items]);
+    }
+}

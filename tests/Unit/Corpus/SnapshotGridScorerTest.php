@@ -1,0 +1,128 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Corpus;
+
+use PdfReader\Corpus\GridReference;
+use PdfReader\Corpus\GridScore;
+use PdfReader\Corpus\SnapshotGridScorer;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+final class SnapshotGridScorerTest extends TestCase
+{
+    private const array TABLE_OF_TODAY = ['stage' => 'TableDetector', 'rows' => 3, 'columns' => 2];
+
+    private string $directory;
+
+    protected function setUp(): void
+    {
+        $this->directory = sys_get_temp_dir() . '/grids-' . bin2hex(random_bytes(4));
+        mkdir($this->directory);
+    }
+
+    protected function tearDown(): void
+    {
+        array_map(unlink(...), glob($this->directory . '/*') ?: []);
+        rmdir($this->directory);
+    }
+
+    public function testFindsTheGridAtTheBoxOfTheReference(): void
+    {
+        $this->writeGrids('doc', [$this->grid(4, [10, 20, 110, 220], self::TABLE_OF_TODAY)]);
+
+        [$score] = $this->scores([$this->reference('doc', 4)]);
+
+        self::assertTrue($score->isMeasured);
+        self::assertTrue($score->isFound());
+        self::assertSame(self::TABLE_OF_TODAY, $score->tableOfToday());
+    }
+
+    /**
+     * @return iterable<string, array{list<float>, bool}>
+     */
+    public static function boxes(): iterable
+    {
+        yield 'every side 3 pt off' => [[13.0, 17.0, 113.0, 217.0], true];
+        yield 'left side further off' => [[13.1, 20.0, 110.0, 220.0], false];
+        yield 'top side further off' => [[10.0, 16.9, 110.0, 220.0], false];
+        yield 'right side further off' => [[10.0, 20.0, 113.1, 220.0], false];
+        yield 'bottom side further off' => [[10.0, 20.0, 110.0, 223.1], false];
+    }
+
+    /**
+     * @param list<float> $box
+     */
+    #[DataProvider('boxes')]
+    public function testAGridIsTheSameWhenEverySideDiffersByThreePointsAtMost(array $box, bool $isFound): void
+    {
+        $this->writeGrids('doc', [$this->grid(4, $box)]);
+
+        [$score] = $this->scores([$this->reference('doc', 4)]);
+
+        self::assertSame($isFound, $score->isFound());
+    }
+
+    public function testAGridOfAnotherPageIsNotTheOne(): void
+    {
+        $this->writeGrids('doc', [$this->grid(5, [10, 20, 110, 220])]);
+
+        [$score] = $this->scores([$this->reference('doc', 4)]);
+
+        self::assertTrue($score->isMeasured);
+        self::assertFalse($score->isFound());
+        self::assertNull($score->tableOfToday());
+    }
+
+    public function testADocumentWithoutAGridFileIsNotMeasured(): void
+    {
+        [$score] = $this->scores([$this->reference('doc', 4)]);
+
+        self::assertFalse($score->isMeasured);
+        self::assertFalse($score->isFound());
+    }
+
+    public function testAGridFileThatIsNoJsonIsNotMeasured(): void
+    {
+        file_put_contents($this->directory . '/doc.grids.json', 'no json');
+
+        [$score] = $this->scores([$this->reference('doc', 4)]);
+
+        self::assertFalse($score->isMeasured);
+    }
+
+    private function reference(string $id, int $page): GridReference
+    {
+        return new GridReference($id, $page, [10.0, 20.0, 110.0, 220.0], 'table', 3, 2, '');
+    }
+
+    /**
+     * @param list<int|float>                                       $box
+     * @param array{stage: string, rows: int, columns: int}|null $table
+     *
+     * @return array<string, mixed>
+     */
+    private function grid(int $page, array $box, ?array $table = null): array
+    {
+        return ['page' => $page, 'box' => $box, 'rows' => 3, 'columns' => 2, 'enclosedCells' => 6, 'tableOfToday' => $table];
+    }
+
+    /**
+     * @param list<GridReference> $references
+     *
+     * @return list<GridScore>
+     */
+    private function scores(array $references): array
+    {
+        return (new SnapshotGridScorer())->scores($this->directory, $references);
+    }
+
+    /**
+     * @param list<array<string, mixed>> $grids
+     */
+    private function writeGrids(string $id, array $grids): void
+    {
+        file_put_contents($this->directory . '/' . $id . '.grids.json', json_encode($grids, JSON_THROW_ON_ERROR));
+    }
+}

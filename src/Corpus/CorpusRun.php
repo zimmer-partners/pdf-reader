@@ -21,7 +21,7 @@ final class CorpusRun
     private const DOCUMENT_TIMEOUT_SECONDS = 120;
     private const MAX_OUTPUT_BYTES = 1_000_000;
     private const WORKER_MEMORY_LIMIT = '1G';
-    private const DOCUMENT_FILE_ENDINGS = ['.txt', '.tables.json', '.columns.json', '.pages.json', '.frames.json', '.words.json'];
+    private const DOCUMENT_FILE_ENDINGS = ['.txt', '.tables.json', '.columns.json', '.pages.json', '.frames.json', '.words.json', '.grids.json'];
     private const CLASS_NAME_PATTERN = '/^\\\\?[A-Za-z_][A-Za-z0-9_]*(\\\\[A-Za-z_][A-Za-z0-9_]*)*$/D';
     private const BOOTSTRAP_PATH_PATTERN = '#^(?!/)(?!-)(?!.*(^|/)\\.\\.(/|$))[A-Za-z0-9._/-]+$#D';
 
