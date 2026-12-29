@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Structure;
 
 use PdfReader\Completeness\RemovedText;
+use PdfReader\Layout\DrawnGrid;
 use PdfReader\Layout\OutlineEntry;
 use PdfReader\Layout\LayoutPage;
 use PdfReader\Layout\PageNumberingScheme;
@@ -71,12 +72,14 @@ final readonly class StructureDraft
      * @param list<VectorRegion> $graphicsInFigures the graphics that a picture touches (FigureFilter::graphicsInFigures()):
      *                                              they end up without a graphic hint, counted in the figure hint of their
      *                                              page; empty before VectorFigureStage
+     * @param list<DrawnGrid>    $drawnGrids the grids that the drawings of the pages show, in positions of the sheet
+     *                                       (PdfLayout::$drawnGrids)
      *
      * @internal the parameters and the properties $pageNumberingScheme, $textFrames and $columnRegions expose an @internal
      *           type, and $linesOfTextCellTables, $linesOfExplainingLists and $linesOfFootnotes serve one stage, and $removedTexts
      *           and $rotatedWords expose an @internal type, $emptiedPageIndexes serves the stages named above,
      *           $acceptedGraphics serves RotatedLabelReader and $regionsJudgedAsGraphics serves the stages that ask
-     *           GraphicRegionFilter, $placedImages and $pageTurns expose an @internal type and $lineCountsByPage and
+     *           GraphicRegionFilter, $placedImages, $pageTurns and $drawnGrids expose an @internal type and $lineCountsByPage and
      *           $graphicsInFigures serve FigureFilter: they are not covered by semantic versioning
      */
     public function __construct(
@@ -103,6 +106,7 @@ final readonly class StructureDraft
         public array $lineCountsByPage = [],
         public array $pageTurns = [],
         public array $graphicsInFigures = [],
+        public array $drawnGrids = [],
     ) {}
 
     public static function fromLayout(PdfLayout $layout): self
@@ -135,6 +139,7 @@ final readonly class StructureDraft
             placedImages: $layout->placedImages,
             lineCountsByPage: array_map(static fn(LayoutPage $page): int => count($page->lines), $layout->pages),
             pageTurns: $layout->pageTurns,
+            drawnGrids: $layout->drawnGrids,
         );
     }
 

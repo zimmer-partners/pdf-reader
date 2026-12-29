@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Layout;
 
+use PdfReader\Layout\DrawnGrid;
+use PdfReader\Layout\DrawnGridCell;
 use PdfReader\Layout\PlacedImage;
 use PdfReader\Layout\VectorRegion;
 use PdfReader\Layout\VectorRegionScan;
@@ -34,6 +36,20 @@ final class VectorRegionScanTest extends TestCase
     {
         self::assertSame([], (new VectorRegionScan([], 36, 30))->placedImages);
         self::assertSame([], VectorRegionScan::complete([], 36)->placedImages);
+    }
+
+    public function testKeepsTheDrawnGridsOfTheScannedPages(): void
+    {
+        $grid = new DrawnGrid(0, [100.0, 200.0, 300.0], [100.0, 150.0], [new DrawnGridCell(0, 0, 1, 1, true), new DrawnGridCell(0, 1, 1, 1, true)], false, 893.0, 1263.0);
+
+        self::assertSame([$grid], (new VectorRegionScan([], 36, 30, drawnGrids: [$grid]))->drawnGrids);
+        self::assertSame([$grid], VectorRegionScan::complete([], 36, drawnGrids: [$grid])->drawnGrids);
+    }
+
+    public function testHasNoDrawnGridsUnlessTheyAreGiven(): void
+    {
+        self::assertSame([], (new VectorRegionScan([], 36, 30))->drawnGrids);
+        self::assertSame([], VectorRegionScan::complete([], 36)->drawnGrids);
     }
 
     public function testTellsWhichPagesWereNotScanned(): void

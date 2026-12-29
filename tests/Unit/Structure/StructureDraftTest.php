@@ -6,6 +6,8 @@ namespace PdfReader\Tests\Unit\Structure;
 
 use PdfReader\Completeness\RemovalReason;
 use PdfReader\Completeness\RemovedText;
+use PdfReader\Layout\DrawnGrid;
+use PdfReader\Layout\DrawnGridCell;
 use PdfReader\Layout\LayoutPage;
 use PdfReader\Layout\OutlineEntry;
 use PdfReader\Layout\PageNumbers;
@@ -203,6 +205,14 @@ final class StructureDraftTest extends TestCase
         self::assertSame([$image], StructureDraft::fromLayout($layout)->placedImages);
     }
 
+    public function testTakesTheDrawnGridsOfTheLayout(): void
+    {
+        $grid = new DrawnGrid(0, [100.0, 200.0, 300.0], [100.0, 150.0], [new DrawnGridCell(0, 0, 1, 1, true), new DrawnGridCell(0, 1, 1, 1, true)], false, 893.0, 1263.0);
+        $layout = (new PdfLayout([LayoutBuilder::page([])]))->withDrawnGrids([$grid]);
+
+        self::assertSame([$grid], StructureDraft::fromLayout($layout)->drawnGrids);
+    }
+
     public function testCarriesTheNumberOfLinesOfEachPage(): void
     {
         $pageOf = static fn(int $lineCount): LayoutPage => LayoutBuilder::page(array_fill(0, $lineCount, LayoutBuilder::line('Text', 300.0)));
@@ -327,6 +337,7 @@ final class StructureDraftTest extends TestCase
             lineCountsByPage: [1],
             pageTurns: [2 => new PageTurn(TextDirection::QuarterTurnLeft, 800.0, 600.0)],
             graphicsInFigures: [$region(650.0)],
+            drawnGrids: [new DrawnGrid(0, [100.0, 200.0, 300.0], [100.0, 150.0], [new DrawnGridCell(0, 0, 1, 1, true), new DrawnGridCell(0, 1, 1, 1, true)], false, 893.0, 1263.0)],
         );
     }
 

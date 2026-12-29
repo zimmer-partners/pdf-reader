@@ -6,6 +6,8 @@ namespace PdfReader\Tests\Unit\Layout;
 
 use PdfReader\Completeness\RemovalReason;
 use PdfReader\Completeness\RemovedText;
+use PdfReader\Layout\DrawnGrid;
+use PdfReader\Layout\DrawnGridCell;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutPage;
 use PdfReader\Layout\OutlineEntry;
@@ -304,11 +306,47 @@ final class PdfLayoutTest extends TestCase
         self::assertSame([$imageOnTheSheet], self::layoutOfATurnedAndAnUprightPage()->withPlacedImages([$imageOnTheSheet])->placedImages);
     }
 
+    public function testHasNoDrawnGridsUnlessTheyAreAdded(): void
+    {
+        self::assertSame([], (new PdfLayout([new LayoutPage(1262.0, [])]))->drawnGrids);
+    }
+
+    public function testKeepsTheDrawnGridsThroughTheOtherChanges(): void
+    {
+        $layout = self::layoutOfTwoPages()->withDrawnGrids([self::drawnGrid()]);
+
+        self::assertEquals([self::drawnGrid()], $layout->drawnGrids);
+        self::assertSame($layout->drawnGrids, $layout->withImages([])->drawnGrids);
+        self::assertSame($layout->drawnGrids, $layout->withVectorRegions([])->drawnGrids);
+        self::assertSame($layout->drawnGrids, $layout->withPlacedImages([])->drawnGrids);
+        self::assertSame($layout->drawnGrids, $layout->withoutTheContentOfPages([1])->drawnGrids);
+    }
+
+    public function testAddingTheDrawnGridsChangesNothingElse(): void
+    {
+        $layout = self::layoutOfTwoPages()->withPlacedImages([new PlacedImage(0, 941, 189, 200.0, 100.0, 390.0, 780.0, 893.0, 1263.0)]);
+        $changed = $layout->withDrawnGrids([self::drawnGrid()]);
+
+        self::assertSame(['drawnGrids' => []] + get_object_vars($layout), ['drawnGrids' => []] + get_object_vars($changed));
+    }
+
+    public function testDoesNotTurnTheDrawnGridsOfATurnedPage(): void
+    {
+        $gridOnTheSheet = self::drawnGrid();
+
+        self::assertSame([$gridOnTheSheet], self::layoutOfATurnedAndAnUprightPage()->withDrawnGrids([$gridOnTheSheet])->drawnGrids);
+    }
+
     public function testGivesTheSameLayoutForNoPages(): void
     {
         $layout = self::layoutOfTwoPages();
 
         self::assertSame($layout, $layout->withoutTheContentOfPages([]));
+    }
+
+    private static function drawnGrid(): DrawnGrid
+    {
+        return new DrawnGrid(0, [100.0, 200.0, 300.0], [100.0, 150.0], [new DrawnGridCell(0, 0, 1, 1, true), new DrawnGridCell(0, 1, 1, 1, true)], false, 893.0, 1263.0);
     }
 
     private static function layoutOfATurnedAndAnUprightPage(): PdfLayout

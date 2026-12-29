@@ -25,6 +25,9 @@ final class RecordedPdfTextExtractorTest extends TestCase
     /** A page that places one image of 941 by 189 pixels. */
     private const DRAWING_WITH_AN_IMAGE_FIXTURE = __DIR__ . '/../../fixtures/svg/gr-24.1391.01-page-9.svg';
 
+    /** A page with a full grid of 28 rows and 6 columns. */
+    private const DRAWING_WITH_A_GRID_FIXTURE = __DIR__ . '/../../fixtures/svg/ag-zofingen-er-page-15.svg';
+
     /** A page with a side label that runs from the bottom up. */
     private const WORD_BOX_FIXTURE = __DIR__ . '/../../fixtures/word-boxes/w9-page-1';
 
@@ -147,6 +150,16 @@ final class RecordedPdfTextExtractorTest extends TestCase
 
         self::assertCount(1, $scan->placedImages);
         self::assertSame([1, 941, 189], [$scan->placedImages[0]->pageIndex, $scan->placedImages[0]->widthPixels, $scan->placedImages[0]->heightPixels]);
+    }
+
+    public function testFindsTheDrawnGridsOfTheRecordedDrawings(): void
+    {
+        $this->store->writeFile($this->store->svgPath(self::ID, 2), (string) file_get_contents(self::DRAWING_WITH_A_GRID_FIXTURE));
+
+        $scan = $this->extractor()->extractVectorRegions('ignored', 2, TimeBudget::startingNow(5));
+
+        self::assertCount(1, $scan->drawnGrids);
+        self::assertSame([1, 6 * 28], [$scan->drawnGrids[0]->pageIndex, count($scan->drawnGrids[0]->cells)]);
     }
 
     private function recordLayoutOfW9(): void

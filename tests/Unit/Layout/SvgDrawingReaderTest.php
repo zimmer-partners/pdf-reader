@@ -1936,6 +1936,16 @@ final class SvgDrawingReaderTest extends TestCase
         self::assertSame([], (new SvgDrawingReader(maxDrawnPathsPerPage: 4))->readDrawnShapes($withAnImage, 0)->paintedShapes);
     }
 
+    public function testReadDrawingGivesTheDrawnGridsInPixels(): void
+    {
+        $grids = (new SvgDrawingReader())->readDrawing((string) file_get_contents(__DIR__ . '/../../fixtures/svg/ag-zofingen-er-page-15.svg'), 14)->grids;
+
+        self::assertCount(1, $grids);
+        self::assertSame(14, $grids[0]->pageIndex);
+        self::assertEqualsWithDelta([127.5, 153.0, 834.0, 1149.0], [$grids[0]->left(), $grids[0]->top(), $grids[0]->right(), $grids[0]->bottom()], 1.5);
+        self::assertEqualsWithDelta([595.0 * 1.5, 842.0 * 1.5], [$grids[0]->sheetWidth, $grids[0]->sheetHeight], 1.5);
+    }
+
     public function testPlacedImagesAreShapesWithoutAColour(): void
     {
         $shapes = [

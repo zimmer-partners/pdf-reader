@@ -6,8 +6,8 @@ namespace PdfReader\Layout;
 
 /**
  * The vector graphics found in a PDF and how far the search got: pages are scanned in order until the time budget is
- * used up, and a page whose drawing cannot be read is skipped. An incomplete scan only means fewer regions and fewer
- * placed images: a page that was not scanned or failed has none.
+ * used up, and a page whose drawing cannot be read is skipped. An incomplete scan only means fewer regions,
+ * placed images and drawn grids: a page that was not scanned or failed has none.
  */
 final readonly class VectorRegionScan
 {
@@ -17,9 +17,10 @@ final readonly class VectorRegionScan
      * @param list<int>          $failedPages      pages (from 1) whose drawing could not be read
      * @param ?string            $firstFailure     why the first failed page failed
      * @param list<PlacedImage>  $placedImages     the images that the scanned pages place, in page order
+     * @param list<DrawnGrid>    $drawnGrids       the grids that the scanned pages draw, in page order
      *
-     * @internal the parameter and the property $placedImages expose an @internal type: they are not covered by semantic
-     *           versioning
+     * @internal the parameters and the properties $placedImages and $drawnGrids expose an @internal type: they are not
+     *           covered by semantic versioning
      */
     public function __construct(
         public array $regions,
@@ -28,15 +29,17 @@ final readonly class VectorRegionScan
         public array $failedPages = [],
         public ?string $firstFailure = null,
         public array $placedImages = [],
+        public array $drawnGrids = [],
     ) {}
 
     /**
      * @param list<VectorRegion> $regions
      * @param list<PlacedImage>  $placedImages @internal not covered by semantic versioning
+     * @param list<DrawnGrid>    $drawnGrids   @internal not covered by semantic versioning
      */
-    public static function complete(array $regions, int $pageCount, array $placedImages = []): self
+    public static function complete(array $regions, int $pageCount, array $placedImages = [], array $drawnGrids = []): self
     {
-        return new self($regions, $pageCount, $pageCount, placedImages: $placedImages);
+        return new self($regions, $pageCount, $pageCount, placedImages: $placedImages, drawnGrids: $drawnGrids);
     }
 
     public function isComplete(): bool

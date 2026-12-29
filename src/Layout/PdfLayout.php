@@ -8,8 +8,8 @@ use PdfReader\Completeness\RemovedText;
 
 /**
  * What poppler tells about a PDF: the lines of every page and the bookmarks (pdftohtml), the images (pdfimages) and the
- * areas of vector graphics with the places of the images (pdftocairo), added with withImages(), withVectorRegions() and
- * withPlacedImages() because they come from separate calls. The page numbering scheme and the text frames come from the
+ * areas of vector graphics with the places of the images and the drawn grids (pdftocairo), added with withImages(),
+ * withVectorRegions(), withPlacedImages() and withDrawnGrids() because they come from separate calls. The page numbering scheme and the text frames come from the
  * layout reader; it is null for a layout that was built by hand.
  * Why the drawn rules of the pages could not be read, null when they were not needed or were read.
  * The column regions (per page the regions of the column analysis, a page of a spread has those of both halves) come from the
@@ -17,7 +17,8 @@ use PdfReader\Completeness\RemovedText;
  * A page whose text is set sideways on its sheet stands here turned upright, with its turned size; $pageTurns says how.
  * The placed images are positions of the sheet as it is drawn, unlike the vector regions: neither turned with their page
  * nor checked against the scale of the text, because they are compared only with images of the same drawing. Whoever
- * compares them with text must do both first.
+ * compares them with text must do both first. The drawn grids are positions of the sheet too; a stage that compares them
+ * with text turns them (DrawnGrid::turnedWith()) and checks the size of their sheet first.
  */
 final readonly class PdfLayout
 {
@@ -46,10 +47,11 @@ final readonly class PdfLayout
      * @param array<int, string>   $pagesNotTurned the fault that kept a page with rotated text from being turned, by page
      *                                             index; the fault can come before it is known whether the text is set sideways
      * @param list<PlacedImage>    $placedImages the images that the drawings of the pages place, in positions of the sheet
+     * @param list<DrawnGrid>      $drawnGrids   the grids that the drawings of the pages show, in positions of the sheet
      *
      * @internal the parameters and the properties $pageNumberingScheme, $textFrames, $columnRegions,
      *           $ruledLinesShortfall, $removedTexts, $emptiedPageIndexes, $rotatedWords, $wordBoxShortfalls,
-     *           $pageTurns, $pagesNotTurned and $placedImages expose @internal types or meanings: they are not
+     *           $pageTurns, $pagesNotTurned, $placedImages and $drawnGrids expose @internal types or meanings: they are not
      *           covered by semantic versioning
      */
     public function __construct(
@@ -68,6 +70,7 @@ final readonly class PdfLayout
         public array $pageTurns = [],
         public array $pagesNotTurned = [],
         public array $placedImages = [],
+        public array $drawnGrids = [],
     ) {}
 
     /**
@@ -88,7 +91,7 @@ final readonly class PdfLayout
      */
     public function withImages(array $images): self
     {
-        return new self($this->pages, $this->outline, $images, $this->vectorRegions, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->ruledLinesShortfall, $this->removedTexts, $this->emptiedPageIndexes, $this->rotatedWords, $this->wordBoxShortfalls, $this->pageTurns, $this->pagesNotTurned, $this->placedImages);
+        return new self($this->pages, $this->outline, $images, $this->vectorRegions, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->ruledLinesShortfall, $this->removedTexts, $this->emptiedPageIndexes, $this->rotatedWords, $this->wordBoxShortfalls, $this->pageTurns, $this->pagesNotTurned, $this->placedImages, $this->drawnGrids);
     }
 
     /**
@@ -112,7 +115,7 @@ final readonly class PdfLayout
                 && abs($region->pageHeight - $page->height) <= PageRules::MAX_SHARE_OF_HEIGHT_DIFFERENCE_TO_THE_TEXT * $page->height;
         }));
 
-        return new self($this->pages, $this->outline, $this->images, $matching, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->ruledLinesShortfall, $this->removedTexts, $this->emptiedPageIndexes, $this->rotatedWords, $this->wordBoxShortfalls, $this->pageTurns, $this->pagesNotTurned, $this->placedImages);
+        return new self($this->pages, $this->outline, $this->images, $matching, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->ruledLinesShortfall, $this->removedTexts, $this->emptiedPageIndexes, $this->rotatedWords, $this->wordBoxShortfalls, $this->pageTurns, $this->pagesNotTurned, $this->placedImages, $this->drawnGrids);
     }
 
     /**
@@ -124,14 +127,26 @@ final readonly class PdfLayout
      */
     public function withPlacedImages(array $placedImages): self
     {
-        return new self($this->pages, $this->outline, $this->images, $this->vectorRegions, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->ruledLinesShortfall, $this->removedTexts, $this->emptiedPageIndexes, $this->rotatedWords, $this->wordBoxShortfalls, $this->pageTurns, $this->pagesNotTurned, $placedImages);
+        return new self($this->pages, $this->outline, $this->images, $this->vectorRegions, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->ruledLinesShortfall, $this->removedTexts, $this->emptiedPageIndexes, $this->rotatedWords, $this->wordBoxShortfalls, $this->pageTurns, $this->pagesNotTurned, $placedImages, $this->drawnGrids);
+    }
+
+    /**
+     * The grids that the drawings of the pages show; the layout keeps them as they are given, like the placed images.
+     *
+     * @param list<DrawnGrid> $drawnGrids in the positions of the sheet
+     *
+     * @internal not covered by semantic versioning
+     */
+    public function withDrawnGrids(array $drawnGrids): self
+    {
+        return new self($this->pages, $this->outline, $this->images, $this->vectorRegions, $this->pageNumberingScheme, $this->textFrames, $this->columnRegions, $this->ruledLinesShortfall, $this->removedTexts, $this->emptiedPageIndexes, $this->rotatedWords, $this->wordBoxShortfalls, $this->pageTurns, $this->pagesNotTurned, $this->placedImages, $drawnGrids);
     }
 
     /**
      * The same layout with nothing on the given pages: no lines, no images, no column regions, no rotated words, no word
      * box shortfall and no entries of the list of removed text there. The pages themselves stay (with their size), so page
      * indexes do not move. Used for scan pages, whose text comes from pdftotext instead; the image of a scan page is the
-     * page itself, so it gives no hint. Vector regions, placed images, outline, page numbering scheme, text
+     * page itself, so it gives no hint. Vector regions, placed images, drawn grids, outline, page numbering scheme, text
      * frames, the rules shortfall and the turns of the pages (done or failed) stay: an emptied page keeps its turned size, so regions added
      * later are still turned. The pages are named in $emptiedPageIndexes, so that the structure stages know that text
      * stood there (a paragraph does not go on over them).
@@ -169,6 +184,6 @@ final readonly class PdfLayout
         $emptiedPageIndexes = array_values(array_unique([...$this->emptiedPageIndexes, ...array_map(static fn(int $pdfPage): int => $pdfPage - 1, $pdfPages)]));
         sort($emptiedPageIndexes);
 
-        return new self($pages, $this->outline, $images, $this->vectorRegions, $this->pageNumberingScheme, $this->textFrames, $columnRegions, $this->ruledLinesShortfall, $removedTexts, $emptiedPageIndexes, $rotatedWords, $wordBoxShortfalls, $this->pageTurns, $this->pagesNotTurned, $this->placedImages);
+        return new self($pages, $this->outline, $images, $this->vectorRegions, $this->pageNumberingScheme, $this->textFrames, $columnRegions, $this->ruledLinesShortfall, $removedTexts, $emptiedPageIndexes, $rotatedWords, $wordBoxShortfalls, $this->pageTurns, $this->pagesNotTurned, $this->placedImages, $this->drawnGrids);
     }
 }

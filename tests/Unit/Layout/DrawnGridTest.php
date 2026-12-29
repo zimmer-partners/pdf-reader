@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Tests\Unit\Layout;
+
+use PdfReader\Layout\DrawnGrid;
+use PdfReader\Layout\DrawnGridCell;
+use PdfReader\Layout\PageTurn;
+use PdfReader\Layout\TextDirection;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The geometry of a grid. It is made up: two rows and three columns on a sheet 600 pixels wide and 900 high.
+ */
+final class DrawnGridTest extends TestCase
+{
+    public function testReachesFromItsFirstEdgesToItsLast(): void
+    {
+        $grid = self::grid();
+
+        self::assertSame([200.0, 100.0, 500.0, 400.0], [$grid->top(), $grid->left(), $grid->bottom(), $grid->right()]);
+    }
+
+    public function testTheBoxOfACellReachesOverItsRowsAndColumns(): void
+    {
+        $grid = self::grid();
+
+        self::assertSame(['top' => 200.0, 'left' => 100.0, 'bottom' => 230.0, 'right' => 250.0], $grid->boxOf($grid->cells[0]));
+        self::assertSame(['top' => 200.0, 'left' => 250.0, 'bottom' => 500.0, 'right' => 400.0], $grid->boxOf($grid->cells[1]));
+    }
+
+    /**
+     * @return iterable<string, array{TextDirection}>
+     */
+    public static function provideDirections(): iterable
+    {
+        yield 'text read from the bottom up' => [TextDirection::QuarterTurnLeft];
+        yield 'text read from the top down' => [TextDirection::QuarterTurnRight];
+    }
+
+    #[DataProvider('provideDirections')]
+    public function testTurnsItsEdgesAndCellsLikeBoxes(TextDirection $direction): void
+    {
+        $grid = self::grid();
+        $turn = new PageTurn($direction, 600.0, 900.0);
+        $turned = $grid->turnedWith($turn);
+        $sidesOf = static fn(array $box): array => [$box['left'], $box['top'], $box['right'], $box['bottom']];
+        $expected = array_map(static fn(DrawnGridCell $cell): array => [$turn->turnBox(...$sidesOf($grid->boxOf($cell))), $cell->isEnclosed], $grid->cells);
+        $actual = array_map(static fn(DrawnGridCell $cell): array => [$sidesOf($turned->boxOf($cell)), $cell->isEnclosed], $turned->cells);
+
+        self::assertEqualsCanonicalizing($expected, $actual);
+        self::assertSame($turn->turnBox(100.0, 200.0, 400.0, 500.0), [$turned->left(), $turned->top(), $turned->right(), $turned->bottom()]);
+        self::assertCount(4, $turned->rowEdges);
+        self::assertCount(3, $turned->columnEdges);
+    }
+
+    #[DataProvider('provideDirections')]
+    public function testTheCellsOfATurnedGridStandInReadingOrder(TextDirection $direction): void
+    {
+        $places = array_map(
+            static fn(DrawnGridCell $cell): array => [$cell->firstRow, $cell->firstColumn],
+            self::grid()->turnedWith(new PageTurn($direction, 600.0, 900.0))->cells,
+        );
+        $sorted = $places;
+        sort($sorted);
+
+        self::assertSame($sorted, $places);
+    }
+
+    #[DataProvider('provideDirections')]
+    public function testKeepsTheRestWhenItIsTurned(TextDirection $direction): void
+    {
+        $turned = self::grid()->turnedWith(new PageTurn($direction, 600.0, 900.0));
+
+        self::assertSame([3, true, true], [$turned->pageIndex, $turned->hasAFillOnALine, $turned->isOfCellsDrawnApart]);
+        self::assertSame([900.0, 600.0], [$turned->sheetWidth, $turned->sheetHeight]);
+    }
+
+    private static function grid(): DrawnGrid
+    {
+        return new DrawnGrid(
+            3,
+            [100.0, 150.0, 250.0, 400.0],
+            [200.0, 230.0, 500.0],
+            [new DrawnGridCell(0, 0, 1, 2, true), new DrawnGridCell(0, 2, 2, 1, false), new DrawnGridCell(1, 0, 1, 1, true), new DrawnGridCell(1, 1, 1, 1, true)],
+            hasAFillOnALine: true,
+            sheetWidth: 600.0,
+            sheetHeight: 900.0,
+            isOfCellsDrawnApart: true,
+        );
+    }
+}

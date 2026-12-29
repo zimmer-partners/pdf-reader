@@ -80,14 +80,16 @@ final readonly class RecordedPdfTextExtractor implements PdfTextExtractor
     {
         $regions = [];
         $placedImages = [];
+        $drawnGrids = [];
 
         foreach ($this->store->svgPages($this->id) as $page => $file) {
             $drawing = (new SvgDrawingReader())->readDrawing((string) file_get_contents($file), $page - 1);
             array_push($regions, ...$drawing->regions);
             array_push($placedImages, ...$drawing->placedImages);
+            array_push($drawnGrids, ...$drawing->grids);
         }
 
-        return VectorRegionScan::complete($regions, $pageCount, $placedImages);
+        return VectorRegionScan::complete($regions, $pageCount, $placedImages, $drawnGrids);
     }
 
     /**

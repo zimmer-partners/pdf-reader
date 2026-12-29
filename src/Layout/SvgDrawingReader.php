@@ -80,6 +80,8 @@ use PdfReader\Exception\TextExtractionFailedException;
  * no matrix, an image of a group whose <use> carries a filter (its own or the one that places the group), a soft mask, which
  * is only used inside a <mask>, and the images of a group that only another group of the <defs> places.
  *
+ * It gives the drawn grids of the page as well (DrawnGridFinder), out of its painted shapes (see readDrawnShapes()).
+ *
  * SVG units are points; the regions are given in pdftohtml pixels (zoom 1.5) like the lines of the layout, with the
  * height of the page, so that PdfLayout can check that both share one scale.
  *
@@ -140,7 +142,7 @@ final class SvgDrawingReader
     {
         $shapes = $this->readDrawnShapes($svg, $pageIndex);
 
-        return new PageDrawing($this->findGraphics($shapes, $pageIndex), $shapes->placedImages);
+        return new PageDrawing($this->findGraphics($shapes, $pageIndex), $shapes->placedImages, (new DrawnGridFinder())->find($shapes, $pageIndex));
     }
 
     /**

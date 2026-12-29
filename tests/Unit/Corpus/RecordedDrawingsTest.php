@@ -7,6 +7,7 @@ namespace PdfReader\Tests\Unit\Corpus;
 use PdfReader\Corpus\CorpusStore;
 use PdfReader\Corpus\RecordedDrawings;
 use PdfReader\Exception\TextExtractionFailedException;
+use PdfReader\Layout\DrawnGrid;
 use PdfReader\Layout\LayoutPage;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\PlacedImage;
@@ -23,6 +24,9 @@ final class RecordedDrawingsTest extends TestCase
 
     /** A page with a graphic. */
     private const DRAWING_WITH_A_GRAPHIC_FIXTURE = __DIR__ . '/../../fixtures/svg/anfrage-24.5111.02-page-2.svg';
+
+    /** A page with a full grid of 28 rows and 6 columns. */
+    private const DRAWING_WITH_A_GRID_FIXTURE = __DIR__ . '/../../fixtures/svg/ag-zofingen-er-page-15.svg';
 
     private string $root;
 
@@ -55,6 +59,51 @@ final class RecordedDrawingsTest extends TestCase
         self::assertInstanceOf(PdfLayout::class, $layout);
         self::assertSame([[0, 941, 189]], array_map(static fn(PlacedImage $image): array => [$image->pageIndex, $image->widthPixels, $image->heightPixels], $layout->placedImages));
         self::assertEquals($this->regionsOfBothPages(), $layout->vectorRegions);
+    }
+
+    public function testAddsTheDrawnGrids(): void
+    {
+        $this->store->writeFile($this->store->svgPath(self::ID, 2), (string) file_get_contents(self::DRAWING_WITH_A_GRID_FIXTURE));
+
+        $layout = $this->recordedDrawings()->addTo(new PdfLayout([new LayoutPage(1262.0, []), new LayoutPage(1262.0, [])]));
+
+        self::assertInstanceOf(PdfLayout::class, $layout);
+        self::assertSame([0, 1], array_map(static fn(DrawnGrid $grid): int => $grid->pageIndex, $layout->drawnGrids));
+        self::assertCount(28 * 6, $layout->drawnGrids[1]->cells);
+    }
+
+    public function testAddsTheRegionsAndThePlacedImagesToALayoutThatKnowsNoDrawnGrids(): void
+    {
+        $this->recordAGraphicAsPage2();
+        $layoutOfAnOlderState = new class {
+            /** @var list<VectorRegion> */
+            public array $vectorRegions = [];
+
+            /** @var list<PlacedImage> */
+            public array $placedImages = [];
+
+            /** @param list<VectorRegion> $vectorRegions */
+            public function withVectorRegions(array $vectorRegions): self
+            {
+                $this->vectorRegions = $vectorRegions;
+
+                return $this;
+            }
+
+            /** @param list<PlacedImage> $placedImages */
+            public function withPlacedImages(array $placedImages): self
+            {
+                $this->placedImages = $placedImages;
+
+                return $this;
+            }
+        };
+
+        $layout = $this->recordedDrawings()->addTo($layoutOfAnOlderState);
+
+        self::assertInstanceOf($layoutOfAnOlderState::class, $layout);
+        self::assertEquals($this->regionsOfBothPages(), $layout->vectorRegions);
+        self::assertCount(1, $layout->placedImages);
     }
 
     public function testAddsTheRegionsAloneToALayoutThatKnowsNoPlacedImages(): void
