@@ -35,7 +35,7 @@ final class DrawnEdgeFinder
     private const ACROSS_A_LINE_POINTS = 0.5;
 
     /**
-     * How much may be looked at on a page (PaintedSurface::$stepCount), about half a second: thousands of fills that cross
+     * How much may be looked at on a page (PaintedSurface::$stepCount), two to five seconds: thousands of fills that cross
      * each other would take minutes. The busiest page of the four corpora takes 0.7 million steps.
      */
     private const MAX_STEPS_PER_PAGE = 10_000_000;

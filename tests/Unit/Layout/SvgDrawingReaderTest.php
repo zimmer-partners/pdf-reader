@@ -1969,6 +1969,16 @@ final class SvgDrawingReaderTest extends TestCase
         self::assertSame([1, 0], [$shapeCountOf(str_repeat($rectangle, 3), 3), $shapeCountOf(str_repeat($rectangle, 3), 2)]);
     }
 
+    public function testTheRectanglesOfAllPathsCountForTheLimitEvenIfTheirHolesLeaveNothing(): void
+    {
+        // Twice the same rectangle in an even-odd path paints nothing.
+        $path = '<path fill="black" fill-rule="evenodd" d="' . str_repeat('M 100 400 L 300 400 L 300 500 L 100 500 Z ', 2) . '"/>';
+        $svg = $this->svg(str_repeat($path, 3) . '<rect x="100" y="500" width="200" height="100" fill="black"/>');
+
+        self::assertCount(1, (new SvgDrawingReader(maxDrawnPathsPerPage: 6))->readDrawnShapes($svg, 0)->paintedShapes);
+        self::assertSame([], (new SvgDrawingReader(maxDrawnPathsPerPage: 5))->readDrawnShapes($svg, 0)->paintedShapes);
+    }
+
     public function testTheTintedGroundOfAPageIsAPaintedShape(): void
     {
         $shapes = (new SvgDrawingReader())->readDrawnShapes((string) file_get_contents(__DIR__ . '/../../fixtures/svg/bs-budget-2027-page-13.svg'), 0)->paintedShapes;

@@ -71,6 +71,9 @@ final class DrawingWalk
     /** @var list<PaintedShape> */
     private array $paintedShapes = [];
 
+    /** Of all paths, before their holes are cut out: that work grows with the square of it. */
+    private int $filledRectangleCount = 0;
+
     /** @var array<int, true> the keys of the placed images that stand in a group of the <defs> */
     private array $placesThroughGroups = [];
 
@@ -294,6 +297,18 @@ final class DrawingWalk
         array_push($this->paintedShapes, ...$shapes);
 
         if (count($this->paintedShapes) > $this->maxDrawnPathsPerPage) {
+            $this->refusePaintedShapes();
+        }
+    }
+
+    /**
+     * Counts the rectangles that a path fills, its holes included; too many of them, and the page has no painted shapes.
+     */
+    public function countFilledRectangles(int $rectangleCount): void
+    {
+        $this->filledRectangleCount += $rectangleCount;
+
+        if ($this->filledRectangleCount > $this->maxDrawnPathsPerPage) {
             $this->refusePaintedShapes();
         }
     }

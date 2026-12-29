@@ -7,7 +7,8 @@ namespace PdfReader\Layout;
 /**
  * What the rectangles of one filled path paint together. A rectangle inside another one may be a hole in it: a hollow
  * frame is often one path of two rectangles. The fill rule of SVG decides it from the rectangles around it and their
- * direction. Rectangles that only overlap are both taken as painted.
+ * direction. Rectangles that only overlap are both taken as painted. Every rectangle is compared with all larger ones, so
+ * the caller limits their number.
  *
  * @internal Helper of the vector graphics reader, not part of the public API.
  */
@@ -15,17 +16,13 @@ final class FilledRectangles
 {
     /**
      * @param list<array{box: DrawingBox, direction: int}> $rectangles direction 1 or -1: which way round the path runs
-     * @param int                                          $maxCount   of the rectangles, and of their pieces
+     * @param int                                          $maxPieces
      *
      * @return ?list<DrawingBox> the painted rectangles, those with a hole in pieces around it, the larger ones first; null
-     *                           when they or their pieces are too many
+     *                           when the pieces are too many
      */
-    public static function withoutHoles(array $rectangles, bool $isEvenOdd, int $maxCount): ?array
+    public static function withoutHoles(array $rectangles, bool $isEvenOdd, int $maxPieces): ?array
     {
-        if (count($rectangles) > $maxCount) {
-            return null;
-        }
-
         $areaOf = static fn(array $rectangle): float => $rectangle['box']->width() * $rectangle['box']->height();
         usort($rectangles, static fn(array $a, array $b): int => $areaOf($b) <=> $areaOf($a));
         $pieces = [];
@@ -45,7 +42,7 @@ final class FilledRectangles
                 $pieces = array_merge(...array_map(static fn(DrawingBox $piece): array => self::piecesAround($box, $piece), $pieces));
             }
 
-            if (count($pieces) > $maxCount) {
+            if (count($pieces) > $maxPieces) {
                 return null;
             }
         }

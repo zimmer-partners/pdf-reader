@@ -277,17 +277,17 @@ final class DrawnGridFinderTest extends TestCase
         self::assertSame([], (new DrawnGridFinder())->find(new DrawnShapes(595.0, INF, [], [], [], $fills), 0));
     }
 
-    public function testTheGridsStandFromTopToBottom(): void
+    public function testTheGridsStandFromTopToBottomAndFromLeftToRight(): void
     {
         $gridAt = static fn(float $left, float $top): array => [...self::frame($left, $top, $left + 100.0, $top + 100.0), self::line($left + 50.0, $top, $left + 50.5, $top + 100.0)];
         // Its lines down stand out above its uppermost line across.
-        $gridWithLinesAboveIt = [
-            self::line(400.0, 120.0, 500.0, 120.5), self::line(400.0, 180.0, 500.0, 180.5),
-            ...array_map(static fn(float $left): PaintedShape => self::line($left, 90.0, $left + 0.5, 180.0), [400.0, 450.0, 499.5]),
+        $gridWithLinesAboveIt = static fn(float $left, float $uppermostLine): array => [
+            self::line($left, $uppermostLine, $left + 80.0, $uppermostLine + 0.5), self::line($left, 180.0, $left + 80.0, 180.5),
+            ...array_map(static fn(float $offset): PaintedShape => self::line($left + $offset, 90.0, $left + $offset + 0.5, 180.0), [0.0, 40.0, 79.5]),
         ];
-        $grids = $this->gridsAmong([...$gridAt(250.0, 100.0), ...$gridAt(100.0, 100.0), ...$gridAt(100.0, 300.0), ...$gridWithLinesAboveIt]);
+        $grids = $this->gridsAmong([...$gridAt(250.0, 100.0), ...$gridAt(100.0, 100.0), ...$gridAt(100.0, 300.0), ...$gridWithLinesAboveIt(400.0, 120.0), ...$gridWithLinesAboveIt(10.0, 130.0)]);
 
-        self::assertSame([[90, 400], [100, 100], [100, 250], [300, 100]], array_map(
+        self::assertSame([[90, 10], [90, 400], [100, 100], [100, 250], [300, 100]], array_map(
             static fn(DrawnGrid $grid): array => [(int) round($grid->top() / SvgDrawingReader::PIXELS_PER_POINT), (int) round($grid->left() / SvgDrawingReader::PIXELS_PER_POINT)],
             $grids,
         ));

@@ -31,7 +31,7 @@ final class DrawnGridFinder
     public function __construct(private readonly DrawnEdgeFinder $edgeFinder = new DrawnEdgeFinder()) {}
 
     /**
-     * @return list<DrawnGrid> from top to bottom
+     * @return list<DrawnGrid> from top to bottom, those with the same top from left to right
      */
     public function find(DrawnShapes $shapes, int $pageIndex): array
     {
@@ -45,7 +45,7 @@ final class DrawnGridFinder
             }
         }
 
-        usort($grids, static fn(DrawnGrid $a, DrawnGrid $b): int => $a->top() <=> $b->top());
+        usort($grids, static fn(DrawnGrid $a, DrawnGrid $b): int => [$a->top(), $a->left()] <=> [$b->top(), $b->left()]);
 
         return $grids;
     }

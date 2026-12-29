@@ -65,7 +65,8 @@ use PdfReader\Exception\TextExtractionFailedException;
  *   places more images than that through them (a large group placed many times gives its images times its places, out of a
  *   small SVG), no image inside a group is given. The images placed directly and the graphics stay.
  * FigureFilter judges an image that is not given from the list of images, as on a page without a drawing.
- * A page with more painted shapes than that (see readDrawnShapes()), or with a path of more pieces, is taken to have none.
+ * A page with more painted shapes than that (see readDrawnShapes()), more filled rectangles or a path of more pieces is
+ * taken to have none.
  *
  * Besides the graphics, readRuledLines() gives the ruled lines of the page (table borders, separators), which the
  * graphics leave out, together with the graphics of the page. It gives no images and does not look for those in groups.
@@ -326,7 +327,7 @@ final class SvgDrawingReader
     {
         // Read first, because the reader stands on the end of the clip path afterwards.
         $id = (string) $reader->getAttribute('id');
-        $clip = $this->clipOf($reader);
+        $clip = $this->clipOf($reader, $walk->shouldReadPaintedShapes);
 
         if ($clip !== null) {
             $walk->defineClipPath($id, $clip['box'], $clip['isRectangle']);
@@ -670,10 +671,12 @@ final class SvgDrawingReader
      * The box of a <clipPath> of the <defs>: pdftocairo writes the clip region as rectangle paths or <rect> elements.
      * Leaves the reader on the end of the clip path.
      *
+     * @param bool $shouldTellRectangles only the painted shapes ask it, and it reads the path data a second time
+     *
      * @return ?array{box: DrawingBox, isRectangle: bool} whether the region is one upright rectangle and not several or
-     *                                                    another shape
+     *                                                    another shape; false when that is not asked
      */
-    private function clipOf(\XMLReader $reader): ?array
+    private function clipOf(\XMLReader $reader, bool $shouldTellRectangles): ?array
     {
         if ($reader->isEmptyElement) {
             return null;
@@ -693,7 +696,7 @@ final class SvgDrawingReader
 
             if ($box !== null && $matrix !== null) {
                 $box = $this->transformed($box, $matrix);
-                $isRectangle = $clipBox === null && $this->keepsRectanglesUpright($matrix) && $this->isRectangle($reader);
+                $isRectangle = $shouldTellRectangles && $clipBox === null && $this->keepsRectanglesUpright($matrix) && $this->isRectangle($reader);
                 $clipBox = $clipBox === null ? $box : $clipBox->joinedWith($box);
             }
         }
@@ -949,6 +952,12 @@ final class SvgDrawingReader
 
         if ($fillColour !== null) {
             $rectangles = $this->linesAndRectanglesOf($pathData, $matrix);
+            $walk->countFilledRectangles(count($rectangles));
+
+            if (!$walk->shouldReadPaintedShapes) {
+                return [];
+            }
+
             $filled = FilledRectangles::withoutHoles($rectangles, ($paint['fill-rule'] ?? '') === 'evenodd', $this->maxDrawnPathsPerPage);
         }
 

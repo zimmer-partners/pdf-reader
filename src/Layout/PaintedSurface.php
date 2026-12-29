@@ -87,7 +87,6 @@ final class PaintedSurface
             $pieces[] = ['start' => $from, 'end' => $to, 'order' => -1, 'colour' => self::PAPER];
         }
 
-        $this->stepCount += count($pieces);
         usort($pieces, static fn(array $a, array $b): int => $a['start'] <=> $b['start']);
 
         return $pieces;
