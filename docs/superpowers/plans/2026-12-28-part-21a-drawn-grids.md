@@ -200,11 +200,12 @@ Today `extractLayout()` draws the pages whose rules the layout reader asks for, 
 No change of the output.
 
 **Files:**
-- Modify: `src/Corpus/GridMeasure.php`, `GridScore.php`, `GridMeasureReport.php`, `CorpusCommand.php`, their tests, `README.md`
+- Create: `src/Corpus/TouchedGridMeasure.php`, `TouchedGrid.php`, `TouchedGridReport.php`
+- Modify: `src/Corpus/GridMeasure.php`, `GridReference.php`, `GridScore.php`, `SnapshotGridScorer.php`, `ArgumentList.php`, `CorpusCommand.php`, `bin/corpus-structure`, their tests, `README.md`
 
 **Interfaces:**
-- Consumes: `DrawnGridRule::refusalBeforeTheTables()`, `DrawnGridRows::of()`.
-- Produces: `GridMeasure` adds, for every grid with a `tableOfToday` that `refusalBeforeTheTables()` lets pass, `wouldBe`: the `rows` and `columns` that `DrawnGridRows::of()` gives from the lines of the layout page in the grid (before any stage), `spannedCells`, and `sameWords` (whether the words of that table are the words of the tables of today that touch the grid; false also when the grid is half a table today). `php bin/corpus grids --touched` reports them: per stage of today, the grids with the same rows and columns, with other ones, and half tables; for judged tables which of the two readings has the rows and columns of the reference; each differing grid by document and page.
+- Consumes: `DrawnGridRule::refusal()` on the draft before any stage (no table stands there, so it says what `refusalBeforeTheTables()` says, and also `InACellOfATable`), `DrawnGridRows::of()`.
+- Produces: `GridMeasure` adds, for every grid with a `tableOfToday`, `isHalfATable` and `tableCount`, and either `wouldBeRefusal` or `wouldBe`: the `rows` and `columns` that `DrawnGridRows::of()` gives from the lines of the layout page in the grid (before any stage), `spannedCells`, and `sameWords` (whether the words of that table are the words of the tables of today that touch the grid; not forced to false for a half table, whose missing words say it), `wordsOnlyInTheGrid` and `wordsOnlyInTheTables`. `hasTextInTheTableOfThePageBefore` marks a grid, touched or not, with a cell that goes on from the page before and is read there today. `php bin/corpus grids --touched` reports them: per stage of today, the grids with the same rows and columns, with other ones, and half tables; for judged tables which of the two readings has the rows and columns of the reference, those with text in the table of the page before apart; each differing grid by document and page.
 
 - [ ] **21Ai.alpha:** Tests after those of `21Ab.delta`; then implement.
 - [ ] **21Ai.beta:** `composer check`; commit `Feat: compare the new reading of a drawn grid with the tables of today`; corpus run (byte-identical but for `*.grids.json`) and `php bin/corpus grids --touched` on the four stores. The session note holds the figures the owner needs to decide whether the new reading takes over: per stage of today how often the new reading agrees with the reference where today's does not, and the reverse; the twelve tables that lack column lines; `24.1391.01` pp. 8 and 9; `thinkpython` p225.
