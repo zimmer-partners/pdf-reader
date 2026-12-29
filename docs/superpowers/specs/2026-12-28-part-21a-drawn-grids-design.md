@@ -106,12 +106,14 @@ The layout carries the grids of a page beside the placed images, turned with a p
 All of:
 
 1. Two enclosed cells of the grid that share a border side by side both hold text (so the grid has two columns, and text). For cells drawn apart: two cells that are neighbours in a row.
-2. No fill lies on a line of the grid: no filled rectangle that is painted after a line reaches across it and is shorter than it (the bars of a chart on its grid lines).
+2. No fill lies on a line of the grid that runs across the page: no filled rectangle that is painted after such a line reaches across it and is shorter than it (the standing bars of a chart on its grid lines). A fill on a line that runs down the page counts for nothing: the bars of the project plans of `bl-afp-2027-2030` (pp. 173, 197, 211, 323) reach across the lines of the quarters inside one row, and decision 6 keeps such a plan a table (corrected 2026-12-29 while building `21Ae`; on the reference the condition meets 28 charts and no table).
 3. The grid holds no graphic, judged as the readers of today judge it (`GridGeometry::holdsAGraphic()`: geometry alone; bars, traffic lights and tints in cells are no graphic by it, decision 6).
 4. The page is no double-page spread.
 5. No table of today touches the grid: no table that a stage before made has a box that overlaps a cell of the grid.
 
-Text that today's reading takes for the text of a graphic and reports as lost (the lines that `VectorFigureStage` removes) is no text of a grid: such a grid stays as it is today. This and condition 3 are two different judgements in the code (`GraphicRegionFilter` judges by the text too and also takes regions of filled rectangles: the bars of `bl-afp-2027-2030` p173 are a graphic by it and none by `holdsAGraphic()`; they lie in their cells and on no line, so condition 2 does not meet them either).
+Text that today's reading takes for the text of a graphic and reports as lost (the lines that `VectorFigureStage` removes) is no text of a grid: such a grid stays as it is today. This and condition 3 are two different judgements in the code (`GraphicRegionFilter` judges by the text too and also takes regions of filled rectangles: the bars of `bl-afp-2027-2030` p173 are a graphic by it and none by `holdsAGraphic()`; they lie on lines that run down the page only, so condition 2 does not meet them either).
+
+A grid that lies in a cell of a taken grid is the text of that cell, because a block of the document holds no table inside a cell (`25.2044.01` p37; decided 2026-12-29 while building `21Ae`).
 
 ### The stage
 
