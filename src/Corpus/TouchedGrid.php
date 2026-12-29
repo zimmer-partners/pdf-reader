@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace PdfReader\Corpus;
 
 /**
- * A drawn grid of a snapshot that a table of today touches, with the reference grid at its box when a reader judged it:
+ * A drawn grid of a snapshot that a table of today touches or whose text stands in the table of the page before (a table
+ * that goes on over the page), with the reference grid at its box when a reader judged it:
  * the table of today and the one the stage of the drawn grids would make of it (TouchedGridMeasure).
  *
  * @phpstan-import-type TableOfToday from GridScore
@@ -21,7 +22,8 @@ final readonly class TouchedGrid
 
     /**
      * @param array{float, float, float, float} $boxInPoints  left, top, right and bottom on the sheet
-     * @param TableOfToday                      $tableOfToday
+     * @param TableOfToday|null                 $tableOfToday the first table over the grid, null when none of its page is
+     * @param int                               $tableCount   how many tables of today stand over it
      * @param bool                              $isHalfATable whether text of the grid stands in no table of today
      * @param WouldBe|null                      $wouldBe      null for a grid that the rule of the stage leaves
      * @param string|null                       $refusal      why it does (a case of DrawnGridRefusal)
@@ -31,8 +33,10 @@ final readonly class TouchedGrid
         public int $pdfPage,
         public array $boxInPoints,
         public ?GridReference $reference,
-        public array $tableOfToday,
+        public ?array $tableOfToday,
+        public int $tableCount,
         public bool $isHalfATable,
+        public bool $hasTextInTheTableOfThePageBefore,
         public ?array $wouldBe,
         public ?string $refusal,
     ) {}
@@ -48,7 +52,7 @@ final readonly class TouchedGrid
 
     public function isRightToday(): bool
     {
-        return $this->reference?->hasShape($this->tableOfToday) === true;
+        return $this->tableOfToday !== null && $this->reference?->hasShape($this->tableOfToday) === true;
     }
 
     public function wouldBeRight(): bool
@@ -58,6 +62,7 @@ final readonly class TouchedGrid
 
     public function wouldHaveSameShape(): bool
     {
-        return $this->wouldBe !== null && [$this->wouldBe['rows'], $this->wouldBe['columns']] === [$this->tableOfToday['rows'], $this->tableOfToday['columns']];
+        return $this->wouldBe !== null && $this->tableOfToday !== null
+            && [$this->wouldBe['rows'], $this->wouldBe['columns']] === [$this->tableOfToday['rows'], $this->tableOfToday['columns']];
     }
 }

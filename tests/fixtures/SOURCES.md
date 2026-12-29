@@ -173,6 +173,7 @@ Whole pages of the layouts with their drawings (glyphs and images removed), of p
 | `layout/columns/gr-26.1326.01-p11-p12.xml`, `svg/gr-26.1326.01-page-11.svg`, `-12.svg` | 26.1326.01, pages 11 and 12 (https://grosserrat.bs.ch/dokumente/100413/000000413733.pdf): a sentence of the left column that goes on over the page; on page 11 also a ruled grid of goals and measures with two narrow columns and turned column heads (`Structure/BackgroundRegionsRealPagesTest.php`); the rules and graphics read from the drawing of page 11 are those of the recorded drawing (poppler 26.10) |
 | `layout/columns/gr-26.5225.02-p3-p4.xml`, `svg/gr-26.5225.02-page-3.svg`, `-4.svg` | 26.5225.02, pages 3 and 4 (https://grosserrat.bs.ch/dokumente/100413/000000413102.pdf): a list after a comma that goes on in the middle column |
 | `layout/columns/gr-23.5237.03-p16-p17.xml`, `svg/gr-23.5237.03-page-16.svg`, `-17.svg` | 23.5237.03, pages 16 and 17 (https://grosserrat.bs.ch/dokumente/100409/000000409075.pdf): a box without row rules on the next page, its rows apart by white lines |
+| `layout/columns/gr-23.5237.03-synopse-p11-p12-p13.xml`, `svg/gr-23.5237.03-synopse-page-13.svg` | same document, pages 11 to 13 (the library reads 12 and 13 as in the whole document only with a third page): a synopsis whose cells all go on in a box at the top of page 13 |
 | `layout/columns/gr-24.1692.01-p38.xml`, `svg/gr-24.1692.01-page-38.svg` | 24.1692.01, page 38: the cover of a synopsis, a title block above a grid |
 
 ## Addresses of the documents of the Grosser Rat (grosserrat.bs.ch)

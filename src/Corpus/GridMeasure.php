@@ -30,7 +30,7 @@ use PdfReader\Structure\StructureStage;
  * @phpstan-import-type TableOfToday from GridScore
  * @phpstan-import-type TableOfTheGrid from GridScore
  *
- * @phpstan-type Comparison array{isHalfATable: bool, wouldBe?: array<string, mixed>, wouldBeRefusal?: string}
+ * @phpstan-type Comparison array{isHalfATable: bool, tableCount: int, hasTextInTheTableOfThePageBefore?: true, wouldBe?: array<string, mixed>, wouldBeRefusal?: string}
  * @phpstan-type Findings array{tablesOfToday: array<int, TableOfToday|null>, comparisons: array<int, Comparison>, refusals: array<int, string|null>, tables: array<int, TableOfTheGrid>}
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
@@ -74,7 +74,8 @@ final class GridMeasure
      *                                    bottom in points of the sheet), rows, columns, enclosedCells, tableOfToday;
      *                                    where the profile reads drawn grids, refusal (a case of DrawnGridRefusal or
      *                                    "TextOfAnotherTable", null for a grid that is a table) and table (rows, columns, spannedCells) for a
-     *                                    grid the stage made a table; for a grid with a tableOfToday what
+     *                                    grid the stage made a table; for a grid with a tableOfToday, and for one whose
+     *                                    text stands in the table of the page before, what
      *                                    TouchedGridMeasure::describeGrid() says; isOfCellsDrawnApart (true) for a grid
      *                                    whose cells do not touch; and isNotComparable (true) for a grid whose drawing
      *                                    has another size than the page
@@ -143,19 +144,13 @@ final class GridMeasure
 
         foreach ($stages as $stage) {
             $name = StageTrace::shortNameOf($stage);
-
-            if ($name === self::STAGE_OF_DRAWN_GRIDS) {
-                $findings['refusals'] = $this->askForRefusals($grids, $draft);
-                $findings['comparisons'] = $this->compareTouchedGrids(array_intersect_key($grids, $findings['tablesOfToday']), $draftOfTheLayout, $draft);
-            }
-
+            $draftBefore = $draft;
             $draft = $stage->apply($draft);
             $tableItems = self::findTableItems($draft);
 
             if ($name === self::STAGE_OF_DRAWN_GRIDS) {
-                $findings['tables'] = $this->findTablesOfTheGrids($grids, $tableItems);
-                $withoutATable = array_diff_key(array_filter($findings['refusals'], is_null(...)), $findings['tables']);
-                $findings['refusals'] = array_replace($findings['refusals'], array_fill_keys(array_keys($withoutATable), self::TAKEN_BY_ANOTHER_TABLE));
+                $findings = [...$findings, ...$this->judgeStageOfDrawnGrids($grids, $draftBefore, $tableItems)];
+                $findings['comparisons'] = $this->compareWithToday($grids, $findings, $draftOfTheLayout, $draftBefore);
             }
 
             foreach (array_diff_key($grids, $findings['tablesOfToday']) as $index => $grid) {
@@ -171,6 +166,22 @@ final class GridMeasure
     }
 
     /**
+     * @param array<int, DrawnGrid> $grids
+     * @param StructureDraft        $draft      as the stage gets it
+     * @param array<int, FlowItem>  $tableItems right after it
+     *
+     * @return array{refusals: array<int, string|null>, tables: array<int, TableOfTheGrid>}
+     */
+    private function judgeStageOfDrawnGrids(array $grids, object $draft, array $tableItems): array
+    {
+        $refusals = $this->askForRefusals($grids, $draft);
+        $tables = $this->findTablesOfTheGrids($grids, $tableItems);
+        $withoutATable = array_diff_key(array_filter($refusals, is_null(...)), $tables);
+
+        return ['refusals' => array_replace($refusals, array_fill_keys(array_keys($withoutATable), self::TAKEN_BY_ANOTHER_TABLE)), 'tables' => $tables];
+    }
+
+    /**
      * @param StructureDraft $draft
      *
      * @return array<int, FlowItem>
@@ -181,22 +192,27 @@ final class GridMeasure
     }
 
     /**
-     * @param array<int, DrawnGrid> $grids            with a table of today
+     * @param array<int, DrawnGrid> $grids
+     * @param Findings              $findings         up to the stage of the drawn grids, with its refusals
      * @param StructureDraft        $draftOfTheLayout before any stage
      * @param StructureDraft        $draft            as the stage of the drawn grids gets it
      *
-     * @return array<int, Comparison>
+     * @return array<int, Comparison> of the grids with a table of today, and of those that the stage leaves because their
+     *                                text stands in the table of the page before
      */
-    private function compareTouchedGrids(array $grids, object $draftOfTheLayout, object $draft): array
+    private function compareWithToday(array $grids, array $findings, object $draftOfTheLayout, object $draft): array
     {
-        if ($grids === []) {
+        $gridsToCompare = array_intersect_key($grids, $findings['tablesOfToday'] + array_filter($findings['refusals'], is_string(...)));
+
+        if ($gridsToCompare === []) {
             return [];
         }
 
         $measure = new TouchedGridMeasure($draftOfTheLayout, $draft);
         $tableItems = self::findTableItems($draft);
+        $comparisons = array_map(fn(object $grid): array => $measure->describeGrid($grid, $this->findTablesOver($grid, $tableItems)), $gridsToCompare);
 
-        return array_map(fn(object $grid): array => $measure->describeGrid($grid, $this->findTablesOver($grid, $tableItems)), $grids);
+        return array_filter($comparisons, static fn(array $comparison): bool => $comparison['tableCount'] > 0 || isset($comparison['hasTextInTheTableOfThePageBefore']));
     }
 
     /**

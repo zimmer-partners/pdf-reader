@@ -6,6 +6,7 @@ namespace PdfReader\Corpus;
 
 use PdfReader\Completeness\DocumentWords;
 use PdfReader\Completeness\WordSplitter;
+use PdfReader\Document\BlockKind;
 use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
 use PdfReader\Layout\DrawnGrid;
@@ -35,6 +36,9 @@ use PdfReader\Structure\StructureDraft;
  */
 final class TouchedGridMeasure
 {
+    /** Why a grid has no table although its rule lets it pass: no line has text in a cell. */
+    private const string NO_TEXT = 'NoText';
+
     /** @var StructureDraft with the regions that are judged as graphics */
     private object $draftOfTheLayout;
 
@@ -46,6 +50,9 @@ final class TouchedGridMeasure
 
     /** @var array<int, non-empty-list<LayoutLine>> by page index */
     private array $linesInNoTable;
+
+    /** @var array<int, string> the letters and digits of the tables of today, by page index */
+    private array $signsOfTheTables;
 
     /** @var array<int, string> the printed marker of a note by its number in the document */
     private array $markerByNumber;
@@ -61,27 +68,84 @@ final class TouchedGridMeasure
         $this->linesOfTheLayout = self::collectLinesByPage($draftOfTheLayout->items);
         $this->linesInNoTable = self::collectLinesByPage($draftWithTables->items);
         $this->markerByNumber = DocumentWords::collectPrintedMarkersByNumber(array_values(array_filter(array_map(static fn(object $item): ?object => $item->block, $draftWithTables->items))));
+        $this->signsOfTheTables = $this->collectSignsOfTheTables($draftWithTables->items);
     }
 
     /**
      * @param DrawnGrid       $grid   in the positions of the lines
      * @param list<TextBlock> $tables the tables of today that stand over a cell of the grid
      *
-     * @return array{isHalfATable: bool, wouldBe?: WouldBe, wouldBeRefusal?: string} whether text of the grid stands in no
-     *         table, and the table of the grid or why its rule leaves it (a case of DrawnGridRefusal)
+     * @return array{isHalfATable: bool, tableCount: int, hasTextInTheTableOfThePageBefore?: true, wouldBe?: WouldBe, wouldBeRefusal?: string}
+     *         whether text of the grid stands in no table, how many tables stand over it, whether the table of the page
+     *         before holds text of it (a cell that goes on over the page), and the table of the grid or why there is none
+     *         (a case of DrawnGridRefusal or "NoText")
      */
     public function describeGrid(object $grid, array $tables): array
     {
         $isHalfATable = $this->findLinesOfTheGrid($grid, $this->linesInNoTable) !== [];
+        $description = ['isHalfATable' => $isHalfATable, 'tableCount' => count($tables)];
         $refusal = $this->rule->refusal($grid, $this->draftOfTheLayout);
 
         if ($refusal !== null) {
-            return ['isHalfATable' => $isHalfATable, 'wouldBeRefusal' => $refusal->name];
+            return [...$description, 'wouldBeRefusal' => $refusal->name];
         }
 
-        $rows = DrawnGridRows::of($grid, $this->findLinesOfTheGrid($grid, $this->linesOfTheLayout)) ?? throw new \LogicException('A grid that the rule lets pass has text in its cells.');
+        $lines = $this->findLinesOfTheGrid($grid, $this->linesOfTheLayout);
+        $rows = DrawnGridRows::of($grid, $lines);
 
-        return ['isHalfATable' => $isHalfATable, 'wouldBe' => [...GridMeasure::describeTable($rows), ...$this->compareWords($rows, $tables)]];
+        if ($rows === null) {
+            return [...$description, 'wouldBeRefusal' => self::NO_TEXT];
+        }
+
+        if (!$isHalfATable && $this->hasTextInTheTableOfThePageBefore($grid, $lines)) {
+            $description['hasTextInTheTableOfThePageBefore'] = true;
+        }
+
+        return [...$description, 'wouldBe' => [...GridMeasure::describeTable($rows), ...$this->compareWords($rows, $tables)]];
+    }
+
+    /**
+     * Whether a piece of text in a cell stands in a table of the page before and in none of its own page. Spaces and
+     * hyphens do not count: a table of today writes a word parted at the end of a line, or set with gaps, as one.
+     *
+     * @param DrawnGrid        $grid
+     * @param list<LayoutLine> $lines with text in its cells
+     */
+    private function hasTextInTheTableOfThePageBefore(object $grid, array $lines): bool
+    {
+        $before = $this->signsOfTheTables[$grid->pageIndex - 1] ?? '';
+        $here = $this->signsOfTheTables[$grid->pageIndex] ?? '';
+        $text = new DrawnGridText($grid);
+
+        return array_any($lines, static fn(object $line): bool => array_any($text->partByCell($line)['cells'], static function (array $runs) use ($before, $here): bool {
+            $signs = self::keepLettersAndDigits(implode('', array_column($runs, 'text')));
+
+            return $signs !== '' && !str_contains($here, $signs) && str_contains($before, $signs);
+        }));
+    }
+
+    private static function keepLettersAndDigits(string $text): string
+    {
+        return preg_replace('/[^\p{L}\p{N}]+/u', '', $text) ?? $text;
+    }
+
+    /**
+     * @param list<FlowItem> $items
+     *
+     * @return array<int, string> by page index, the tables parted by line breaks
+     */
+    private function collectSignsOfTheTables(array $items): array
+    {
+        $signsByPage = [];
+
+        foreach ($items as $item) {
+            if ($item->block?->kind === BlockKind::Table) {
+                $signs = self::keepLettersAndDigits(DocumentWords::textOfBlock($item->block, $this->markerByNumber));
+                $signsByPage[$item->pageIndex] = ($signsByPage[$item->pageIndex] ?? '') . $signs . "\n";
+            }
+        }
+
+        return $signsByPage;
     }
 
     /**

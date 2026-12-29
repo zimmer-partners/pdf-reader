@@ -722,7 +722,7 @@ final class CorpusCommandTest extends TestCase
         $this->makeSnapshot('one', ['doc' => ['x']]);
         $this->writeSnapshotGrids('one', 'doc', [[
             'page' => 3, 'box' => [1, 2, 3, 4], 'tableOfToday' => ['stage' => 'TableDetector', 'rows' => 3, 'columns' => 2],
-            'isHalfATable' => true, 'wouldBeRefusal' => 'HoldsAGraphic',
+            'isHalfATable' => true, 'tableCount' => 1, 'wouldBeRefusal' => 'HoldsAGraphic',
         ]]);
         file_put_contents($this->directory . '/grids.tsv', "doc\t3\t1 2 3 4\ttable\t3\t2\t\n");
 
@@ -731,6 +731,19 @@ final class CorpusCommandTest extends TestCase
         self::assertSame(0, $status);
         self::assertStringContainsString('left, right today', $output);
         self::assertStringNotContainsString('summary:', $output);
+        self::assertStringNotContainsString('without the comparison', $output);
+    }
+
+    public function testGridsSaysOfHowManyDocumentsTheComparisonIsMissing(): void
+    {
+        $this->makeSnapshot('one', ['doc' => ['x']]);
+        $this->writeSnapshotGrids('one', 'doc', [['page' => 3, 'box' => [1, 2, 3, 4], 'tableOfToday' => ['stage' => 'TableDetector', 'rows' => 3, 'columns' => 2]]]);
+        file_put_contents($this->directory . '/grids.tsv', "doc\t3\t1 2 3 4\ttable\t3\t2\t\n");
+
+        [$status, $output] = $this->runCommand(['grids', '--touched', 'one']);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('1 document without the comparison (run the corpus from a checkout whose worker writes it): doc', $output);
     }
 
     public function testGridsTakesAtMostOneSnapshot(): void

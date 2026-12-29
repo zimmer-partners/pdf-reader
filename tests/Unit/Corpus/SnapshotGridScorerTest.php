@@ -135,8 +135,8 @@ final class SnapshotGridScorerTest extends TestCase
     {
         $wouldBe = ['rows' => 4, 'columns' => 2, 'spannedCells' => 0, 'sameWords' => true, 'wordsOnlyInTheGrid' => [], 'wordsOnlyInTheTables' => []];
         $this->writeGrids('doc', [
-            [...$this->grid(4, [10, 300, 110, 400], self::TABLE_OF_TODAY), 'isHalfATable' => true, 'wouldBeRefusal' => 'Spread'],
-            [...$this->grid(4, [10, 21, 110, 220], self::TABLE_OF_TODAY), 'isHalfATable' => false, 'wouldBe' => $wouldBe],
+            [...$this->grid(4, [10, 300, 110, 400], self::TABLE_OF_TODAY), 'isHalfATable' => true, 'tableCount' => 2, 'wouldBeRefusal' => 'Spread'],
+            [...$this->grid(4, [10, 21, 110, 220], self::TABLE_OF_TODAY), 'isHalfATable' => false, 'tableCount' => 1, 'wouldBe' => $wouldBe],
             $this->grid(5, [10, 20, 110, 220]),
         ]);
         $this->writeGrids('older', [$this->grid(1, [10, 20, 110, 220], self::TABLE_OF_TODAY)]);
@@ -148,13 +148,35 @@ final class SnapshotGridScorerTest extends TestCase
         self::assertSame([null, true, null, 'Spread'], [$left->reference, $left->isHalfATable, $left->wouldBe, $left->refusal]);
         self::assertSame([$reference, false, $wouldBe, null], [$taken->reference, $taken->isHalfATable, $taken->wouldBe, $taken->refusal]);
         self::assertSame(['doc', 4, self::TABLE_OF_TODAY], [$taken->documentId, $taken->pdfPage, $taken->tableOfToday]);
+        self::assertSame([[2, false], [1, false]], [[$left->tableCount, $left->hasTextInTheTableOfThePageBefore], [$taken->tableCount, $taken->hasTextInTheTableOfThePageBefore]]);
+    }
+
+    public function testCollectsAGridWithoutATableWhoseTextStandsInTheTableOfThePageBefore(): void
+    {
+        $wouldBe = ['rows' => 1, 'columns' => 2, 'spannedCells' => 0, 'sameWords' => false, 'wordsOnlyInTheGrid' => ['a'], 'wordsOnlyInTheTables' => []];
+        $this->writeGrids('doc', [
+            [...$this->grid(4, [10, 20, 110, 220]), 'isHalfATable' => false, 'tableCount' => 0, 'hasTextInTheTableOfThePageBefore' => true, 'wouldBe' => $wouldBe],
+        ]);
+
+        [$grid] = (new SnapshotGridScorer())->collectTouchedGrids($this->directory, []);
+
+        self::assertSame([null, 0, true], [$grid->tableOfToday, $grid->tableCount, $grid->hasTextInTheTableOfThePageBefore]);
+    }
+
+    public function testNamesTheDocumentsWithTouchedGridsButWithoutTheComparison(): void
+    {
+        $this->writeGrids('compared', [[...$this->grid(4, [10, 20, 110, 220], self::TABLE_OF_TODAY), 'isHalfATable' => true, 'tableCount' => 1]]);
+        $this->writeGrids('older', [$this->grid(1, [10, 20, 110, 220]), $this->grid(2, [10, 20, 110, 220], self::TABLE_OF_TODAY)]);
+        $this->writeGrids('untouched', [$this->grid(1, [10, 20, 110, 220])]);
+
+        self::assertSame(['older'], (new SnapshotGridScorer())->listDocumentsWithoutTheComparison($this->directory));
     }
 
     public function testOfTwoReferencesAtOneGridTheFirstTakesIt(): void
     {
         $this->writeGrids('doc', [
-            [...$this->grid(4, [10, 20, 110, 220], self::TABLE_OF_TODAY), 'isHalfATable' => true],
-            [...$this->grid(4, [12, 22, 112, 222], self::TABLE_OF_TODAY), 'isHalfATable' => true],
+            [...$this->grid(4, [10, 20, 110, 220], self::TABLE_OF_TODAY), 'isHalfATable' => true, 'tableCount' => 1],
+            [...$this->grid(4, [12, 22, 112, 222], self::TABLE_OF_TODAY), 'isHalfATable' => true, 'tableCount' => 1],
         ]);
         $references = [$this->reference('doc', 4), $this->reference('doc', 4, [10.5, 20.0, 110.0, 220.0])];
 

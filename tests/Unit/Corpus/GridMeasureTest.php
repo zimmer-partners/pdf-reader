@@ -24,6 +24,7 @@ use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Structure\StructureStage;
 use PdfReader\Tests\Support\DrawnPageFixture;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class GridMeasureTest extends TestCase
@@ -294,6 +295,96 @@ final class GridMeasureTest extends TestCase
         self::assertSame(['Marked1'], $measured[0]['wouldBe']['wordsOnlyInTheTables'] ?? null);
     }
 
+    /**
+     * @return iterable<string, array{int, \Closure(string): string, \Closure(string): string, bool}>
+     */
+    public static function placesOfTheFirstLine(): iterable
+    {
+        $same = static fn(string $text): string => $text;
+        $none = static fn(string $text): string => '';
+        $withoutSpacesAndHyphens = static fn(string $text): string => str_replace([' ', '-'], '', $text) . 'er';
+
+        yield 'in the table of the page before' => [0, $same, $none, true];
+        yield 'there without the gaps and the hyphen at the end of the line' => [0, $withoutSpacesAndHyphens, $none, true];
+        yield 'in the tables of both pages' => [0, $same, $same, false];
+        yield 'in no table of the pages' => [0, $none, $none, false];
+        yield 'in a table of its own page' => [1, $same, $none, false];
+    }
+
+    /**
+     * @param \Closure(string): string $textOfTheFirstLine  in the table that takes the line
+     * @param \Closure(string): string $repeatedInTheOther  what the table of the other lines holds of it
+     */
+    #[DataProvider('placesOfTheFirstLine')]
+    public function testNamesAGridWithTextInTheTableOfThePageBefore(int $pageIndex, \Closure $textOfTheFirstLine, \Closure $repeatedInTheOther, bool $isThere): void
+    {
+        // The upper grid of page 17: one box per column that goes on from page 16.
+        $layout = DrawnPageFixture::layout('gr-23.5237.03', 16, 17);
+        $lines = $this->findLinesInTheFirstGridOf($layout, 1);
+        $first = array_shift($lines);
+        self::assertNotNull($first);
+        $texts = implode(' ', array_map(static fn(LayoutLine $line): string => $line->text, $lines));
+
+        $grid = $this->measureTheFirstGridOf(1, $layout, [
+            new ReadsLinesAsATable([$first], $pageIndex, $textOfTheFirstLine($first->text)),
+            new ReadsLinesAsATable($lines, 1, $texts . ' ' . $repeatedInTheOther($first->text)),
+        ]);
+
+        self::assertFalse($grid['isHalfATable'] ?? null);
+        self::assertSame($isThere, $grid['hasTextInTheTableOfThePageBefore'] ?? false);
+    }
+
+    public function testAHalfTableIsNotAskedForTextOnThePageBefore(): void
+    {
+        $layout = DrawnPageFixture::layout('gr-23.5237.03', 16, 17);
+        $lines = $this->findLinesInTheFirstGridOf($layout, 1);
+
+        $grid = $this->measureTheFirstGridOf(1, $layout, [
+            new ReadsLinesAsATable([$lines[0]], 0, $lines[0]->text),
+            new ReadsLinesAsATable([$lines[1]], 1, $lines[1]->text),
+        ]);
+
+        self::assertTrue($grid['isHalfATable'] ?? null);
+        self::assertArrayNotHasKey('hasTextInTheTableOfThePageBefore', $grid);
+    }
+
+    public function testNamesAGridWithoutATableWhoseTextStandsInTheTableOfThePageBefore(): void
+    {
+        // Every cell of the upper grid of page 13 goes on from page 12, so no table stands over it.
+        $measured = $this->measure(DrawnPageFixture::layout('gr-23.5237.03-synopse', 11, 12, 13), Profile::standard()->stages);
+        [$upper, $lower] = array_values(array_filter($measured, static fn(array $grid): bool => $grid['page'] === 3));
+
+        self::assertNull($upper['tableOfToday']);
+        self::assertTrue($upper['hasTextInTheTableOfThePageBefore'] ?? null);
+        self::assertSame(2, $upper['wouldBe']['columns'] ?? null);
+        self::assertSame([0, 1], [$upper['tableCount'] ?? null, $lower['tableCount'] ?? null]);
+        self::assertArrayNotHasKey('hasTextInTheTableOfThePageBefore', $lower);
+    }
+
+    public function testAWordCountsAsOftenAsItIsMissing(): void
+    {
+        $layout = DrawnPageFixture::layout('thinkpython', 225);
+        $grid = $layout->drawnGrids[0];
+        $box = new FlowBounds($grid->top(), $grid->left(), $grid->bottom(), $grid->right());
+        // The grid holds "for" twice and "O" seven times.
+        $stages = [new AddsATable(0, $box, 1, 3, 'O for for'), new DrawnGridTableDetector(new AmountText())];
+
+        $words = $this->measure($layout, $stages)[0]['wouldBe'] ?? [];
+
+        self::assertSame(array_fill(0, 4, 'for'), $words['wordsOnlyInTheTables'] ?? null);
+        self::assertSame(4, array_count_values($words['wordsOnlyInTheGrid'] ?? [])['O'] ?? 0);
+    }
+
+    public function testCountsTheTablesOfTodayOverAGrid(): void
+    {
+        $layout = DrawnPageFixture::layout('thinkpython', 225);
+        $lines = array_values(array_filter($layout->pages[0]->lines, static fn(LayoutLine $line): bool => $line->top > $layout->drawnGrids[0]->top() && $line->top < $layout->drawnGrids[0]->bottom()));
+
+        $measured = $this->measure($layout, [new ReadsALineAsATable($lines[0]), new ReadsALineAsATable($lines[1]), new DrawnGridTableDetector(new AmountText())]);
+
+        self::assertSame(2, $measured[0]['tableCount'] ?? null);
+    }
+
     public function testAProfileWithoutTheStageForDrawnGridsHasNoRefusals(): void
     {
         $layout = DrawnPageFixture::layout('jorf-20230930-p000', 121);
@@ -334,6 +425,29 @@ final class GridMeasureTest extends TestCase
         };
 
         self::assertSame([], $this->measure($this->layout([]), [$stage]));
+    }
+
+    /**
+     * @return list<LayoutLine>
+     */
+    private function findLinesInTheFirstGridOf(PdfLayout $layout, int $pageIndex): array
+    {
+        $grid = array_find($layout->drawnGrids, static fn(DrawnGrid $grid): bool => $grid->pageIndex === $pageIndex) ?? throw new \LogicException('No grid on the page.');
+        $text = new DrawnGridText($grid);
+
+        return array_values(array_filter($layout->pages[$pageIndex]->lines, static fn(LayoutLine $line): bool => $text->partByCell($line)['cells'] !== []));
+    }
+
+    /**
+     * @param list<StructureStage> $stages before the one of the drawn grids
+     *
+     * @return array<string, mixed>
+     */
+    private function measureTheFirstGridOf(int $pageIndex, PdfLayout $layout, array $stages): array
+    {
+        $measured = $this->measure($layout, [...$stages, new DrawnGridTableDetector(new AmountText())]);
+
+        return array_find($measured, static fn(array $grid): bool => $grid['page'] === $pageIndex + 1) ?? [];
     }
 
     /**
@@ -381,11 +495,12 @@ final class AddsATable implements StructureStage
         private readonly FlowBounds $bounds,
         private readonly int $rows,
         private readonly int $columns,
+        private readonly string $text = 'x',
     ) {}
 
     public function apply(StructureDraft $draft): StructureDraft
     {
-        $rows = array_fill(0, $this->rows, new TableRow(array_fill(0, $this->columns, new TableCell('x'))));
+        $rows = array_fill(0, $this->rows, new TableRow(array_fill(0, $this->columns, new TableCell($this->text))));
         $table = FlowItem::ofBlock(TextBlock::table($rows), $this->pageIndex, 900.0, $this->bounds);
 
         // In front, so that a later table is the first of the draft.
@@ -406,5 +521,23 @@ final class ReadsALineAsATable implements StructureStage
             fn(FlowItem $item): FlowItem => $item->line === $this->line ? FlowItem::ofBlock($table, 0, $item->pageHeight, $this->bounds ?? $item->bounds()) : $item,
             $draft->items,
         ));
+    }
+}
+
+/** Takes lines out of the draft and puts a table of one cell on a page, in the place of the first line. */
+final class ReadsLinesAsATable implements StructureStage
+{
+    /**
+     * @param non-empty-list<LayoutLine> $lines
+     */
+    public function __construct(private readonly array $lines, private readonly int $pageIndex, private readonly string $text) {}
+
+    public function apply(StructureDraft $draft): StructureDraft
+    {
+        $line = $this->lines[0];
+        $bounds = new FlowBounds($line->top, $line->left, $line->top + $line->height, $line->right);
+        $table = FlowItem::ofBlock(TextBlock::table([new TableRow([new TableCell($this->text)])]), $this->pageIndex, 900.0, $bounds);
+
+        return $draft->withItems([...array_values(array_filter($draft->items, fn(FlowItem $item): bool => !in_array($item->line, $this->lines, true))), $table]);
     }
 }

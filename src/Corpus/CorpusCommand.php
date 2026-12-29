@@ -628,10 +628,23 @@ final class CorpusCommand
         $scorer = new SnapshotGridScorer();
 
         $this->say($arguments->hasFlag('touched')
-            ? (new TouchedGridReport())->render($scorer->collectTouchedGrids($directory, $references))
+            ? (new TouchedGridReport())->render($scorer->collectTouchedGrids($directory, $references)) . $this->describeMissingComparisons($scorer->listDocumentsWithoutTheComparison($directory))
             : (new GridMeasureReport())->render($scorer->scores($directory, $references)));
 
         return 0;
+    }
+
+    /**
+     * @param list<string> $documentIds
+     */
+    private function describeMissingComparisons(array $documentIds): string
+    {
+        return $documentIds === [] ? '' : sprintf(
+            "%d %s without the comparison (run the corpus from a checkout whose worker writes it): %s\n",
+            count($documentIds),
+            count($documentIds) === 1 ? 'document' : 'documents',
+            implode(', ', $documentIds),
+        );
     }
 
     private function measureTextCells(ArgumentList $arguments, CorpusStore $store): int

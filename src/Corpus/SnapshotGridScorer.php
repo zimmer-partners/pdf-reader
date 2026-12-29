@@ -13,7 +13,7 @@ namespace PdfReader\Corpus;
  * @phpstan-import-type TableOfTheGrid from GridScore
  * @phpstan-import-type WouldBe from TouchedGrid
  *
- * @phpstan-type MeasuredGrid array{page: int, box: array{float, float, float, float}, tableOfToday: TableOfToday|null, refusal?: string|null, table?: TableOfTheGrid, isHalfATable?: bool, wouldBe?: WouldBe, wouldBeRefusal?: string, isNotComparable?: bool}
+ * @phpstan-type MeasuredGrid array{page: int, box: array{float, float, float, float}, tableOfToday: TableOfToday|null, refusal?: string|null, table?: TableOfTheGrid, isHalfATable?: bool, tableCount?: int, hasTextInTheTableOfThePageBefore?: bool, wouldBe?: WouldBe, wouldBeRefusal?: string, isNotComparable?: bool}
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
@@ -58,8 +58,8 @@ final class SnapshotGridScorer
     /**
      * @param list<GridReference> $references
      *
-     * @return list<TouchedGrid> the grids of the snapshot that a table of today touches, by document in the order of the
-     *                           files, each with the reference at its box; none of a snapshot without the comparison
+     * @return list<TouchedGrid> the grids of the snapshot that the worker compared with today (GridMeasure), by document in
+     *                           the order of the files, each with the reference at its box
      */
     public function collectTouchedGrids(string $snapshotDirectory, array $references): array
     {
@@ -71,13 +71,37 @@ final class SnapshotGridScorer
             $referencesByPosition = $this->matchReferences(array_filter($references, static fn(GridReference $reference): bool => $reference->documentId === $documentId), $grids);
 
             foreach ($grids as $position => $grid) {
-                if ($grid['tableOfToday'] !== null && isset($grid['isHalfATable'])) {
-                    $touchedGrids[] = new TouchedGrid($documentId, $grid['page'], $grid['box'], $referencesByPosition[$position] ?? null, $grid['tableOfToday'], $grid['isHalfATable'], $grid['wouldBe'] ?? null, $grid['wouldBeRefusal'] ?? null);
+                if (isset($grid['isHalfATable'], $grid['tableCount'])) {
+                    $touchedGrids[] = new TouchedGrid(
+                        $documentId,
+                        $grid['page'],
+                        $grid['box'],
+                        $referencesByPosition[$position] ?? null,
+                        $grid['tableOfToday'],
+                        $grid['tableCount'],
+                        $grid['isHalfATable'],
+                        $grid['hasTextInTheTableOfThePageBefore'] ?? false,
+                        $grid['wouldBe'] ?? null,
+                        $grid['wouldBeRefusal'] ?? null,
+                    );
                 }
             }
         }
 
         return $touchedGrids;
+    }
+
+    /**
+     * @return list<string> the documents with a grid that a table of today touches and that the worker did not compare
+     */
+    public function listDocumentsWithoutTheComparison(string $snapshotDirectory): array
+    {
+        $files = array_filter(
+            glob($snapshotDirectory . '/*' . self::GRIDS_SUFFIX) ?: [],
+            fn(string $file): bool => array_any($this->readGrids($file) ?? [], static fn(array $grid): bool => $grid['tableOfToday'] !== null && !isset($grid['isHalfATable'], $grid['tableCount'])),
+        );
+
+        return array_map(static fn(string $file): string => basename($file, self::GRIDS_SUFFIX), array_values($files));
     }
 
     /**
