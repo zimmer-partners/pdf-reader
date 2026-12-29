@@ -19,16 +19,11 @@ final class HeadingOutline
     /** @var list<int> the levels of the latest heading and of its ancestors, ascending */
     private array $openLevels = [];
 
-    /**
-     * @param int $lowestLevel the level no heading goes below, the first one included (1 = the top level of the format)
-     */
-    public function __construct(private readonly int $lowestLevel) {}
-
     public function levelOf(TextBlock $heading): int
     {
         $ancestors = array_values(array_filter($this->openLevels, static fn(int $level): bool => $level < $heading->level));
         $this->openLevels = [...$ancestors, $heading->level];
 
-        return max($this->lowestLevel, count($this->openLevels));
+        return count($this->openLevels);
     }
 }

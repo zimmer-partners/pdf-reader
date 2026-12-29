@@ -75,7 +75,7 @@ final readonly class PlainTextRenderer implements Renderer
     private function writeBlocksAsChunks(array $blocks, PlainTextInline $inline): array
     {
         $chunks = [];
-        $outline = new HeadingOutline(self::FIRST_HEADING_LEVEL);
+        $outline = new HeadingOutline();
 
         foreach (BlockGroups::of($blocks) as $group) {
             if ($group->isList) {

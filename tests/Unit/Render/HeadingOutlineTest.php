@@ -16,15 +16,15 @@ final class HeadingOutlineTest extends TestCase
      * @param non-empty-list<int> $expectedDepths
      */
     #[DataProvider('provideOutlines')]
-    public function testAHeadingStandsOneLevelBelowItsAncestor(array $levels, array $expectedDepths, int $lowestLevel = 1): void
+    public function testAHeadingStandsOneLevelBelowItsAncestor(array $levels, array $expectedDepths): void
     {
-        $outline = new HeadingOutline($lowestLevel);
+        $outline = new HeadingOutline();
 
         self::assertSame($expectedDepths, array_map(static fn(int $level): int => $outline->levelOf(TextBlock::heading('A', $level, null)), $levels));
     }
 
     /**
-     * @return iterable<string, array{0: non-empty-list<int>, 1: non-empty-list<int>, 2?: int}>
+     * @return iterable<string, array{non-empty-list<int>, non-empty-list<int>}>
      */
     public static function provideOutlines(): iterable
     {
@@ -33,6 +33,5 @@ final class HeadingOutlineTest extends TestCase
         yield 'a level between two others gets its own depth' => [[1, 4, 2, 4, 4], [1, 2, 2, 3, 3]];
         yield 'the first heading stands at the top, also a deep one' => [[3, 4, 4, 1], [1, 2, 2, 1]];
         yield 'a heading above the first one stands at the top too' => [[3, 2, 3], [1, 1, 2]];
-        yield 'no level below the lowest one, and the first two levels share it' => [[1, 2, 3, 3], [2, 2, 3, 3], 2];
     }
 }

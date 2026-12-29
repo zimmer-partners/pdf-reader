@@ -64,7 +64,7 @@ final readonly class HtmlRenderer implements Renderer
     private function buildBlocks(array $blocks, InlineTextFormatter $formatter): string
     {
         $html = '';
-        $outline = new HeadingOutline(1);
+        $outline = new HeadingOutline();
         // The number of the latest table, so that every table region has a name of its own.
         $tableNumber = 0;
         // Consecutive quoted blocks (paragraphs and list items) stand in one <blockquote>.
