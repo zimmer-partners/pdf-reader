@@ -6,7 +6,8 @@ declare(strict_types=1);
 /**
  * The table proof of the corpus: structures the recorded poppler output with the classes of ONE source tree and
  * writes `<id>.tables.txt` per document: per table block `T <pdfPage> rowHeader=<n|-> kinds=<k,k,..>` and per row
- * `H` (header) or `B` (body) with its cells separated by ` | `; `{value}` and `[colspan]` follow a cell text where present.
+ * `H` (header) or `B` (body) with its cells separated by ` | `; `{value}`, `[colspan]` and `[rows rowspan]` follow a cell
+ * text where present.
  *
  *   php tools/table-semantics.php <source root> <corpus directory> <output directory>
  *
@@ -84,12 +85,23 @@ function dumpTables(Document $document): string
         foreach ($block->rows as $row) {
             $cells = array_map(static fn(TableCell $cell): string => str_replace("\n", '\\n', $cell->text)
                 . ($cell->value === null ? '' : '{' . $cell->value->number . ($cell->value->unit === null ? '' : ' ' . $cell->value->unit) . '}')
-                . ($cell->colspan > 1 ? '[' . $cell->colspan . ']' : ''), $row->cells);
+                . ($cell->colspan > 1 ? '[' . $cell->colspan . ']' : '')
+                . rowspanMark($cell), $row->cells);
             $text .= ($row->header ? 'H' : 'B') . ' ' . implode(' | ', $cells) . "\n";
         }
     }
 
     return $text;
+}
+
+/**
+ * Read from the raw data, because the source tree may be older than the rowspan.
+ */
+function rowspanMark(TableCell $cell): string
+{
+    $rowspan = $cell->toArray()['rowspan'] ?? 1;
+
+    return is_int($rowspan) && $rowspan > 1 ? '[rows ' . $rowspan . ']' : '';
 }
 
 function structure(CorpusStore $store, string $id, Profile $profile): Document

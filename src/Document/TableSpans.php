@@ -36,9 +36,9 @@ final class TableSpans
     }
 
     /**
-     * @param list<TableRow> $rows rows whose spans are valid
+     * @param list<TableRow> $rows the rows of a table whose spans are valid, or some consecutive ones of them: a span may run past the rows given
      *
-     * @return array<int, array<int, true>> the covered cells, by row and column
+     * @return array<int, array<int, true>> the covered positions, by row (from the first one given) and column; also those past the last row given
      */
     public static function findCoveredCells(array $rows): array
     {

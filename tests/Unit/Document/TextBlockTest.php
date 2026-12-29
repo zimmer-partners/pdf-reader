@@ -9,6 +9,7 @@ use InvalidArgumentException;
 use PdfReader\Document\CellAlignment;
 use PdfReader\Document\CellValue;
 use PdfReader\Document\ColumnKind;
+use PdfReader\Document\Document;
 use PdfReader\Document\InlineSpan;
 use PdfReader\Document\InlineSpanKind;
 use PdfReader\Document\TableCell;
@@ -395,6 +396,36 @@ final class TextBlockTest extends TestCase
         yield 'over an empty cell with a colspan' => [[new TableRow([new TableCell('a', colspan: 2), new TableCell('', colspan: 2), $empty])]];
         yield 'over an empty cell with a rowspan' => [[new TableRow([new TableCell('a', colspan: 2), new TableCell('', rowspan: 2)]), new TableRow([$text, $empty])]];
         yield 'over a cell that another span covers' => [[new TableRow([$text, new TableCell('a', rowspan: 2)]), new TableRow([new TableCell('b', colspan: 2), $empty])]];
+    }
+
+    /** @param list<array<string, mixed>> $rows */
+    #[DataProvider('provideRawRowsWithDamagedSpans')]
+    public function testRawDataWithDamagedSpansGivesNullAndThrowsNothing(array $rows): void
+    {
+        $table = ['kind' => 'table', 'text' => '', 'rows' => $rows];
+
+        self::assertNull(TextBlock::fromArray($table));
+        self::assertNull(Document::fromArray(['schemaVersion' => Document::SCHEMA_VERSION, 'title' => null, 'blocks' => [$table]]));
+    }
+
+    /** @return iterable<string, array{list<array<string, mixed>>}> */
+    public static function provideRawRowsWithDamagedSpans(): iterable
+    {
+        $text = (new TableCell('x'))->toArray();
+        $empty = (new TableCell(''))->toArray();
+        $row = static fn(array ...$cells): array => ['header' => false, 'cells' => $cells];
+
+        yield 'a rowspan of 0' => [[$row([...$text, 'rowspan' => 0]), $row($empty)]];
+        yield 'a rowspan that is a text' => [[$row([...$text, 'rowspan' => '2']), $row($empty)]];
+        yield 'a rowspan into a shorter row' => [[$row($text, [...$text, 'rowspan' => 2]), $row($text)]];
+        yield 'a colspan in a row longer than the first' => [[$row($text), $row([...$text, 'colspan' => 2], $empty)]];
+    }
+
+    public function testRawDataWithAValidRowspanIsRead(): void
+    {
+        $document = new Document(null, [TextBlock::table([new TableRow([new TableCell('x', rowspan: 2)]), new TableRow([new TableCell('')])])]);
+
+        self::assertEquals($document, Document::fromArray($document->toArray()));
     }
 
     public function testACustomBlockRoundTripsWithItsKindMetaSpansAndPages(): void
