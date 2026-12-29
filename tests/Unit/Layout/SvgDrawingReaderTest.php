@@ -1689,6 +1689,17 @@ final class SvgDrawingReaderTest extends TestCase
         self::assertSame([[100, 50], [1104, 186]], $this->pixelSizes((new SvgDrawingReader())->readDrawing($svg, 3)->placedImages));
     }
 
+    public function testAClipPathTheReaderCannotReadCutsNothing(): void
+    {
+        $reader = new SvgDrawingReader();
+        $clipped = '<g clip-path="url(#clip-9)">' . $this->fourBoxes(100, 400) . '</g>';
+
+        $regions = $reader->read($this->recordedPageWith('<clipPath id="clip-9"><path d="M 0 0 h 50 v 50 Z"/></clipPath>', $clipped), 3);
+
+        self::assertCount(2, $regions);
+        self::assertEquals($reader->read($this->recordedPageWith('', $this->fourBoxes(100, 400)), 3), $regions);
+    }
+
     public function testAGraphicEndsAtTheEdgeOfThePage(): void
     {
         $regions = (new SvgDrawingReader())->read($this->recordedPageWith('', $this->fourBoxes(-10, 400)), 3);
