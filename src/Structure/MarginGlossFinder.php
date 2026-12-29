@@ -594,9 +594,8 @@ final class MarginGlossFinder
     }
 
     /**
-     * The line without the gloss runs, with the style (size and weight) of the characters that are left: the gloss may be
-     * set in another style, and a style of the rest that the gloss decided would tear the paragraph at the style change.
-     * Position and height are those of the old line (the runs do not keep them).
+     * The line without the gloss runs. The gloss may be set in another style, and a style of the rest that the gloss
+     * decided would tear the paragraph at the style change (see RestOfALine).
      *
      * @param list<LayoutRun> $glossRuns the runs at the end of the line (right side) or at its start (left side)
      */
@@ -606,43 +605,6 @@ final class MarginGlossFinder
             ? array_slice($line->runs, 0, count($line->runs) - count($glossRuns))
             : array_slice($line->runs, count($glossRuns));
 
-        if ($kept === []) {
-            return null;
-        }
-
-        [$fontSize, $bold] = $this->findDominantStyle($kept, $line);
-
-        return new LayoutLine($this->textOf($kept), $fontSize, $bold, $line->top, $kept[0]->left, $kept[array_key_last($kept)]->right, $line->height, $kept);
-    }
-
-    /**
-     * The style that most characters of the runs have, like the layout reader measures it for a whole line; the style of the
-     * old line wins a tie (the line is not restyled where the gloss decides nothing). A run without a known size has the
-     * size of the old line.
-     *
-     * @param non-empty-list<LayoutRun> $runs
-     *
-     * @return array{0: float, 1: bool} font size and weight
-     */
-    private function findDominantStyle(array $runs, LayoutLine $line): array
-    {
-        $characters = [];
-        $styles = [];
-
-        foreach ($runs as $run) {
-            $fontSize = $run->fontSize > 0.0 ? $run->fontSize : $line->fontSize;
-            $key = $fontSize . '|' . ($run->bold ? 1 : 0);
-            $characters[$key] = ($characters[$key] ?? 0) + mb_strlen($run->text);
-            $styles[$key] = [$fontSize, $run->bold];
-        }
-
-        $ownKey = $line->fontSize . '|' . ($line->bold ? 1 : 0);
-        $most = max($characters);
-
-        if (($characters[$ownKey] ?? 0) === $most) {
-            return [$line->fontSize, $line->bold];
-        }
-
-        return $styles[(string) array_search($most, $characters, true)];
+        return $kept === [] ? null : RestOfALine::of($line, $kept);
     }
 }
