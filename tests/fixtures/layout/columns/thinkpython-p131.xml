@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="131" position="absolute" top="0" left="0" height="1188" width="918">
+	<fontspec id="2" size="15" family="KKBZFP+URWPalladioL-Roma" color="#000000"/>
+	<fontspec id="10" size="22" family="LENTYM+URWPalladioL" color="#000000"/>
+	<fontspec id="11" size="15" family="HKOCKE+URWPalladioL-Ital" color="#000000"/>
+	<fontspec id="12" size="15" family="LENTYM+URWPalladioL" color="#000000"/>
+	<fontspec id="13" size="15" family="YOELHZ+SFTT1000" color="#000000"/>
+	<fontspec id="43" size="12" family="ERLTCB+Helvetica" color="#000000"/>
+<text top="92" left="194" width="84" height="15" font="12"><b>11.6. Memos</b></text>
+<text top="92" left="766" width="22" height="15" font="12"><b>109</b></text>
+<text top="138" left="488" width="46" height="9" font="43">fibonacci</text>
+<text top="154" left="487" width="6" height="9" font="43">n</text>
+<text top="154" left="526" width="6" height="9" font="43">4</text>
+<text top="199" left="413" width="46" height="9" font="43">fibonacci</text>
+<text top="215" left="411" width="6" height="9" font="43">n</text>
+<text top="215" left="450" width="6" height="9" font="43">3</text>
+<text top="199" left="564" width="46" height="9" font="43">fibonacci</text>
+<text top="215" left="562" width="6" height="9" font="43">n</text>
+<text top="215" left="602" width="6" height="9" font="43">2</text>
+<text top="261" left="602" width="46" height="9" font="43">fibonacci</text>
+<text top="276" left="600" width="6" height="9" font="43">n</text>
+<text top="276" left="639" width="6" height="9" font="43">0</text>
+<text top="261" left="526" width="46" height="9" font="43">fibonacci</text>
+<text top="276" left="524" width="6" height="9" font="43">n</text>
+<text top="276" left="564" width="6" height="9" font="43">1</text>
+<text top="261" left="450" width="46" height="9" font="43">fibonacci</text>
+<text top="276" left="449" width="6" height="9" font="43">n</text>
+<text top="276" left="488" width="6" height="9" font="43">1</text>
+<text top="261" left="375" width="46" height="9" font="43">fibonacci</text>
+<text top="276" left="373" width="6" height="9" font="43">n</text>
+<text top="276" left="413" width="6" height="9" font="43">2</text>
+<text top="322" left="413" width="46" height="9" font="43">fibonacci</text>
+<text top="338" left="411" width="6" height="9" font="43">n</text>
+<text top="338" left="450" width="6" height="9" font="43">0</text>
+<text top="322" left="337" width="46" height="9" font="43">fibonacci</text>
+<text top="338" left="335" width="6" height="9" font="43">n</text>
+<text top="338" left="375" width="6" height="9" font="43">1</text>
+<text top="380" left="414" width="155" height="15" font="2">Figure 11.2: Call graph.</text>
+<text top="431" left="194" width="438" height="15" font="2">Since dictionaries are mutable, they can’t be used as keys, but they</text>
+<text top="431" left="636" width="21" height="15" font="11">can</text>
+<text top="431" left="661" width="119" height="15" font="2">be used as values.</text>
+<text top="498" left="194" width="38" height="21" font="10"><b>11.6</b></text>
+<text top="498" left="254" width="73" height="21" font="10"><b>Memos</b></text>
+<text top="541" left="194" width="150" height="15" font="2">If you played with the</text>
+<text top="538" left="349" width="71" height="19" font="13">fibonacci</text>
+<text top="541" left="424" width="365" height="15" font="2">function from Section <a href="thinkpython.html#79">6.7, </a>you might have noticed that</text>
+<text top="559" left="194" width="594" height="15" font="2">the bigger the argument you provide, the longer the function takes to run. Furthermore,</text>
+<text top="578" left="194" width="200" height="15" font="2">the run time increases quickly.</text>
+<text top="610" left="194" width="390" height="15" font="2">To understand why, consider Figure <a href="thinkpython.html#131">11.2, </a>which shows the</text>
+<text top="611" left="588" width="68" height="15" font="12"><b>call graph</b></text>
+<text top="610" left="660" width="19" height="15" font="2">for</text>
+<text top="607" left="683" width="71" height="19" font="13">fibonacci</text>
+<text top="610" left="758" width="30" height="15" font="2">with</text>
+<text top="625" left="194" width="24" height="19" font="13">n=4</text>
+<text top="629" left="218" width="4" height="15" font="2">:</text>
+<text top="661" left="194" width="594" height="15" font="2">A call graph shows a set of function frames, with lines connecting each frame to the frames</text>
+<text top="680" left="194" width="315" height="15" font="2">of the functions it calls. At the top of the graph,</text>
+<text top="676" left="514" width="71" height="19" font="13">fibonacci</text>
+<text top="680" left="588" width="30" height="15" font="2">with</text>
+<text top="676" left="623" width="24" height="19" font="13">n=4</text>
+<text top="680" left="650" width="29" height="15" font="2">calls</text>
+<text top="676" left="683" width="71" height="19" font="13">fibonacci</text>
+<text top="680" left="758" width="30" height="15" font="2">with</text>
+<text top="695" left="194" width="24" height="19" font="13">n=3</text>
+<text top="698" left="222" width="25" height="15" font="2">and</text>
+<text top="695" left="251" width="24" height="19" font="13">n=2</text>
+<text top="698" left="274" width="58" height="15" font="2">. In turn,</text>
+<text top="695" left="336" width="71" height="19" font="13">fibonacci</text>
+<text top="698" left="410" width="30" height="15" font="2">with</text>
+<text top="695" left="444" width="24" height="19" font="13">n=3</text>
+<text top="698" left="472" width="29" height="15" font="2">calls</text>
+<text top="695" left="505" width="71" height="19" font="13">fibonacci</text>
+<text top="698" left="579" width="30" height="15" font="2">with</text>
+<text top="695" left="613" width="24" height="19" font="13">n=2</text>
+<text top="698" left="640" width="25" height="15" font="2">and</text>
+<text top="695" left="669" width="24" height="19" font="13">n=1</text>
+<text top="698" left="693" width="80" height="15" font="2">. And so on.</text>
+<text top="731" left="194" width="157" height="15" font="2">Count how many times</text>
+<text top="727" left="355" width="94" height="19" font="13">fibonacci(0)</text>
+<text top="731" left="454" width="25" height="15" font="2">and</text>
+<text top="727" left="483" width="94" height="19" font="13">fibonacci(1)</text>
+<text top="731" left="582" width="207" height="15" font="2">are called. This is an inefficient</text>
+<text top="749" left="194" width="464" height="15" font="2">solution to the problem, and it gets worse as the argument gets bigger.</text>
+<text top="782" left="194" width="594" height="15" font="2">One solution is to keep track of values that have already been computed by storing them</text>
+<text top="800" left="194" width="544" height="15" font="2">in a dictionary. A previously computed value that is stored for later use is called a</text>
+<text top="800" left="742" width="42" height="15" font="12"><b>memo</b></text>
+<text top="800" left="785" width="4" height="15" font="2">.</text>
+<text top="818" left="194" width="216" height="15" font="2">Here is a “memoized” version of</text>
+<text top="815" left="414" width="71" height="19" font="13">fibonacci</text>
+<text top="818" left="485" width="4" height="15" font="2">:</text>
+<text top="841" left="194" width="141" height="19" font="13">known = {0:0, 1:1}</text>
+<text top="878" left="194" width="133" height="19" font="13">def fibonacci(n):</text>
+<text top="896" left="226" width="110" height="19" font="13">if n in known:</text>
+<text top="915" left="257" width="118" height="19" font="13">return known[n]</text>
+<text top="951" left="226" width="290" height="19" font="13">res = fibonacci(n-1) + fibonacci(n-2)</text>
+<text top="970" left="226" width="110" height="19" font="13">known[n] = res</text>
+<text top="988" left="226" width="78" height="19" font="13">return res</text>
+<text top="1015" left="194" width="39" height="19" font="13">known</text>
+<text top="1018" left="238" width="551" height="15" font="2">is a dictionary that keeps track of the Fibonacci numbers we already know. It starts</text>
+<text top="1036" left="194" width="294" height="15" font="2">with two items: 0 maps to 0 and 1 maps to 1.</text>
+</page>
+</pdf2xml>

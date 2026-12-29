@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="4" position="absolute" top="0" left="0" height="1188" width="918">
+	<fontspec id="2" size="15" family="MJNQMS+CMSY10" color="#000000"/>
+	<fontspec id="3" size="15" family="CCHXUK+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="4" size="18" family="XORMUP+NimbusRomNo9L-Medi" color="#000000"/>
+	<fontspec id="15" size="13" family="CCHXUK+NimbusRomNo9L-Regu" color="#000000"/>
+	<fontspec id="23" size="15" family="LJXNUA+CMR10" color="#000000"/>
+	<fontspec id="25" size="15" family="XORMUP+NimbusRomNo9L-Medi" color="#000000"/>
+	<fontspec id="26" size="16" family="XORMUP+NimbusRomNo9L-Medi" color="#000000"/>
+	<fontspec id="27" size="15" family="YYBXCM+CMMI10" color="#000000"/>
+	<fontspec id="29" size="10" family="JGKPJP+CMR7" color="#000000"/>
+	<fontspec id="31" size="7" family="OIBCLP+TT94o00" color="#000000"/>
+	<fontspec id="32" size="12" family="OIBCMA+TT95o00" color="#000000"/>
+	<fontspec id="33" size="13" family="XORMUP+NimbusRomNo9L-Medi" color="#000000"/>
+<text top="231" left="229" width="47" height="10" font="31">7x7 conv, 64, /2</text>
+<text top="250" left="241" width="23" height="10" font="31">pool, /2</text>
+<text top="269" left="234" width="37" height="10" font="31">3x3 conv, 64</text>
+<text top="288" left="234" width="37" height="10" font="31">3x3 conv, 64</text>
+<text top="307" left="234" width="37" height="10" font="31">3x3 conv, 64</text>
+<text top="326" left="234" width="37" height="10" font="31">3x3 conv, 64</text>
+<text top="345" left="235" width="37" height="10" font="31">3x3 conv, 64</text>
+<text top="364" left="235" width="37" height="10" font="31">3x3 conv, 64</text>
+<text top="383" left="228" width="51" height="10" font="31">3x3 conv, 128, /2</text>
+<text top="402" left="233" width="41" height="10" font="31">3x3 conv, 128</text>
+<text top="421" left="233" width="41" height="10" font="31">3x3 conv, 128</text>
+<text top="440" left="233" width="41" height="10" font="31">3x3 conv, 128</text>
+<text top="459" left="233" width="41" height="10" font="31">3x3 conv, 128</text>
+<text top="478" left="233" width="41" height="10" font="31">3x3 conv, 128</text>
+<text top="497" left="233" width="41" height="10" font="31">3x3 conv, 128</text>
+<text top="516" left="233" width="41" height="10" font="31">3x3 conv, 128</text>
+<text top="535" left="228" width="51" height="10" font="31">3x3 conv, 256, /2</text>
+<text top="554" left="233" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="573" left="233" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="592" left="233" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="611" left="233" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="630" left="233" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="649" left="233" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="669" left="233" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="688" left="233" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="707" left="233" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="725" left="233" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="744" left="233" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="764" left="228" width="51" height="10" font="31">3x3 conv, 512, /2</text>
+<text top="783" left="233" width="41" height="10" font="31">3x3 conv, 512</text>
+<text top="802" left="233" width="41" height="10" font="31">3x3 conv, 512</text>
+<text top="821" left="233" width="41" height="10" font="31">3x3 conv, 512</text>
+<text top="840" left="233" width="41" height="10" font="31">3x3 conv, 512</text>
+<text top="859" left="233" width="41" height="10" font="31">3x3 conv, 512</text>
+<text top="878" left="240" width="25" height="10" font="31">avg pool</text>
+<text top="897" left="241" width="22" height="10" font="31">fc 1000</text>
+<text top="136" left="243" width="18" height="10" font="31">image</text>
+<text top="440" left="127" width="41" height="10" font="31">3x3 conv, 512</text>
+<text top="155" left="128" width="37" height="10" font="31">3x3 conv, 64</text>
+<text top="174" left="128" width="37" height="10" font="31">3x3 conv, 64</text>
+<text top="193" left="135" width="23" height="10" font="31">pool, /2</text>
+<text top="212" left="126" width="41" height="10" font="31">3x3 conv, 128</text>
+<text top="231" left="126" width="41" height="10" font="31">3x3 conv, 128</text>
+<text top="250" left="135" width="23" height="10" font="31">pool, /2</text>
+<text top="269" left="127" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="288" left="127" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="307" left="126" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="326" left="126" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="383" left="135" width="23" height="10" font="31">pool, /2</text>
+<text top="402" left="127" width="41" height="10" font="31">3x3 conv, 512</text>
+<text top="421" left="127" width="41" height="10" font="31">3x3 conv, 512</text>
+<text top="459" left="127" width="41" height="10" font="31">3x3 conv, 512</text>
+<text top="535" left="135" width="23" height="10" font="31">pool, /2</text>
+<text top="554" left="126" width="41" height="10" font="31">3x3 conv, 512</text>
+<text top="573" left="127" width="41" height="10" font="31">3x3 conv, 512</text>
+<text top="592" left="127" width="41" height="10" font="31">3x3 conv, 512</text>
+<text top="611" left="126" width="41" height="10" font="31">3x3 conv, 512</text>
+<text top="764" left="135" width="23" height="10" font="31">pool, /2</text>
+<text top="878" left="136" width="22" height="10" font="31">fc 4096</text>
+<text top="897" left="136" width="22" height="10" font="31">fc 4096</text>
+<text top="916" left="136" width="22" height="10" font="31">fc 1000</text>
+<text top="136" left="138" width="18" height="10" font="31">image</text>
+<text top="199" left="79" width="22" height="10" font="31">output </text>
+<text top="208" left="76" width="26" height="10" font="31">size: 112</text>
+<text top="151" left="79" width="22" height="10" font="31">output </text>
+<text top="159" left="76" width="26" height="10" font="31">size: 224</text>
+<text top="256" left="79" width="22" height="10" font="31">output </text>
+<text top="265" left="78" width="22" height="10" font="31">size: 56</text>
+<text top="389" left="79" width="22" height="10" font="31">output </text>
+<text top="398" left="78" width="22" height="10" font="31">size: 28</text>
+<text top="531" left="79" width="22" height="10" font="31">output </text>
+<text top="540" left="78" width="22" height="10" font="31">size: 14</text>
+<text top="759" left="79" width="22" height="10" font="31">output </text>
+<text top="768" left="80" width="18" height="10" font="31">size: 7</text>
+<text top="873" left="79" width="22" height="10" font="31">output </text>
+<text top="882" left="80" width="18" height="10" font="31">size: 1</text>
+<text top="115" left="129" width="37" height="15" font="32">VGG-19</text>
+<text top="115" left="220" width="65" height="15" font="32">34-layer plain</text>
+<text top="231" left="335" width="47" height="10" font="31">7x7 conv, 64, /2</text>
+<text top="250" left="347" width="23" height="10" font="31">pool, /2</text>
+<text top="269" left="339" width="37" height="10" font="31">3x3 conv, 64</text>
+<text top="288" left="339" width="37" height="10" font="31">3x3 conv, 64</text>
+<text top="307" left="339" width="37" height="10" font="31">3x3 conv, 64</text>
+<text top="326" left="339" width="37" height="10" font="31">3x3 conv, 64</text>
+<text top="345" left="339" width="37" height="10" font="31">3x3 conv, 64</text>
+<text top="364" left="339" width="37" height="10" font="31">3x3 conv, 64</text>
+<text top="383" left="332" width="51" height="10" font="31">3x3 conv, 128, /2</text>
+<text top="402" left="338" width="41" height="10" font="31">3x3 conv, 128</text>
+<text top="421" left="337" width="41" height="10" font="31">3x3 conv, 128</text>
+<text top="440" left="337" width="41" height="10" font="31">3x3 conv, 128</text>
+<text top="459" left="337" width="41" height="10" font="31">3x3 conv, 128</text>
+<text top="478" left="337" width="41" height="10" font="31">3x3 conv, 128</text>
+<text top="497" left="337" width="41" height="10" font="31">3x3 conv, 128</text>
+<text top="516" left="337" width="41" height="10" font="31">3x3 conv, 128</text>
+<text top="535" left="332" width="51" height="10" font="31">3x3 conv, 256, /2</text>
+<text top="554" left="337" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="573" left="338" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="592" left="338" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="611" left="338" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="630" left="338" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="649" left="337" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="669" left="337" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="688" left="338" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="707" left="338" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="725" left="337" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="744" left="337" width="41" height="10" font="31">3x3 conv, 256</text>
+<text top="764" left="332" width="51" height="10" font="31">3x3 conv, 512, /2</text>
+<text top="783" left="337" width="41" height="10" font="31">3x3 conv, 512</text>
+<text top="802" left="337" width="41" height="10" font="31">3x3 conv, 512</text>
+<text top="821" left="337" width="41" height="10" font="31">3x3 conv, 512</text>
+<text top="840" left="337" width="41" height="10" font="31">3x3 conv, 512</text>
+<text top="859" left="337" width="41" height="10" font="31">3x3 conv, 512</text>
+<text top="878" left="345" width="25" height="10" font="31">avg pool</text>
+<text top="897" left="347" width="22" height="10" font="31">fc 1000</text>
+<text top="136" left="349" width="18" height="10" font="31">image</text>
+<text top="115" left="319" width="79" height="15" font="32">34-layer residual</text>
+<text top="950" left="75" width="300" height="12" font="15">Figure 3. Example network architectures for ImageNet.</text>
+<text top="950" left="381" width="24" height="12" font="33">Left</text>
+<text top="950" left="404" width="25" height="12" font="15">: the</text>
+<text top="967" left="75" width="318" height="12" font="15">VGG-19 model <a href="arxiv-resnet.html#9">[41] </a>(19.6 billion FLOPs) as a reference.</text>
+<text top="967" left="401" width="28" height="12" font="33">Mid-</text>
+<text top="983" left="75" width="17" height="12" font="33">dle</text>
+<text top="983" left="92" width="337" height="12" font="15">: a plain network with 34 parameter layers (3.6 billion FLOPs).</text>
+<text top="1000" left="75" width="32" height="12" font="33">Right</text>
+<text top="1000" left="107" width="322" height="12" font="15">: a residual network with 34 parameter layers (3.6 billion</text>
+<text top="1016" left="75" width="273" height="12" font="15">FLOPs). The dotted shortcuts increase dimensions.</text>
+<text top="1016" left="352" width="41" height="12" font="33">Table <a href="arxiv-resnet.html#5">1</a></text>
+<text top="1016" left="396" width="33" height="12" font="15">shows</text>
+<text top="1033" left="75" width="169" height="12" font="15">more details and other variants.</text>
+<text top="113" left="463" width="119" height="13" font="25">Residual Network.</text>
+<text top="113" left="588" width="230" height="13" font="3">Based on the above plain network, we</text>
+<text top="131" left="463" width="354" height="13" font="3">insert shortcut connections (Fig. <a href="arxiv-resnet.html#4">3, </a>right) which turn the</text>
+<text top="149" left="463" width="354" height="13" font="3">network into its counterpart residual version. The identity</text>
+<text top="167" left="463" width="354" height="13" font="3">shortcuts <a href="arxiv-resnet.html#3">(Eqn.(1)) </a>can be directly used when the input and</text>
+<text top="185" left="463" width="354" height="13" font="3">output are of the same dimensions (solid line shortcuts in</text>
+<text top="202" left="463" width="354" height="13" font="3">Fig. <a href="arxiv-resnet.html#4">3). </a>When the dimensions increase (dotted line shortcuts</text>
+<text top="220" left="463" width="354" height="13" font="3">in Fig. <a href="arxiv-resnet.html#4">3), </a>we consider two options: (A) The shortcut still</text>
+<text top="238" left="463" width="354" height="13" font="3">performs identity mapping, with extra zero entries padded</text>
+<text top="256" left="463" width="354" height="13" font="3">for increasing dimensions. This option introduces no extra</text>
+<text top="274" left="463" width="354" height="13" font="3">parameter; (B) The projection shortcut in <a href="arxiv-resnet.html#3">Eqn.(2) </a>is used to</text>
+<text top="292" left="463" width="183" height="13" font="3">match dimensions (done by 1</text>
+<text top="291" left="646" width="12" height="18" font="2">×</text>
+<text top="292" left="658" width="160" height="13" font="3">1 convolutions). For both</text>
+<text top="310" left="463" width="354" height="13" font="3">options, when the shortcuts go across feature maps of two</text>
+<text top="328" left="463" width="259" height="13" font="3">sizes, they are performed with a stride of 2.</text>
+<text top="355" left="463" width="141" height="15" font="26">3.4. Implementation</text>
+<text top="384" left="481" width="336" height="13" font="3">Our implementation for ImageNet follows the practice</text>
+<text top="402" left="463" width="354" height="13" font="3">in <a href="arxiv-resnet.html#9">[21, 41]. </a>The image is resized with its shorter side ran-</text>
+<text top="419" left="463" width="110" height="13" font="3">domly sampled in</text>
+<text top="418" left="579" width="27" height="15" font="23">[256</text>
+<text top="419" left="606" width="4" height="13" font="27">,</text>
+<text top="418" left="612" width="27" height="15" font="23">480]</text>
+<text top="419" left="644" width="173" height="13" font="3">for scale augmentation <a href="arxiv-resnet.html#9">[41].</a></text>
+<text top="437" left="463" width="37" height="13" font="3">A 224</text>
+<text top="436" left="500" width="12" height="18" font="2">×</text>
+<text top="437" left="512" width="306" height="13" font="3">224 crop is randomly sampled from an image or its</text>
+<text top="455" left="463" width="354" height="13" font="3">horizontal flip, with the per-pixel mean subtracted <a href="arxiv-resnet.html#9">[21]. </a>The</text>
+<text top="473" left="463" width="354" height="13" font="3">standard color augmentation in <a href="arxiv-resnet.html#9">[21] </a>is used. We adopt batch</text>
+<text top="491" left="463" width="354" height="13" font="3">normalization (BN) <a href="arxiv-resnet.html#9">[16] </a>right after each convolution and</text>
+<text top="509" left="463" width="354" height="13" font="3">before activation, following <a href="arxiv-resnet.html#9">[16]. </a>We initialize the weights</text>
+<text top="527" left="463" width="354" height="13" font="3">as in <a href="arxiv-resnet.html#9">[13] </a>and train all plain/residual nets from scratch. We</text>
+<text top="545" left="463" width="354" height="13" font="3">use SGD with a mini-batch size of 256. The learning rate</text>
+<text top="563" left="463" width="354" height="13" font="3">starts from 0.1 and is divided by 10 when the error plateaus,</text>
+<text top="581" left="463" width="211" height="13" font="3">and the models are trained for up to</text>
+<text top="580" left="678" width="15" height="15" font="23">60</text>
+<text top="579" left="695" width="12" height="18" font="2">×</text>
+<text top="580" left="709" width="15" height="15" font="23">10</text>
+<text top="578" left="724" width="6" height="9" font="29">4</text>
+<text top="581" left="734" width="83" height="13" font="3">iterations. We</text>
+<text top="599" left="463" width="354" height="13" font="3">use a weight decay of 0.0001 and a momentum of 0.9. We</text>
+<text top="617" left="463" width="326" height="13" font="3">do not use dropout <a href="arxiv-resnet.html#9">[14], </a>following the practice in <a href="arxiv-resnet.html#9">[16].</a></text>
+<text top="635" left="481" width="336" height="13" font="3">In testing, for comparison studies we adopt the standard</text>
+<text top="653" left="463" width="354" height="13" font="3">10-crop testing <a href="arxiv-resnet.html#9">[21]. </a>For best results, we adopt the fully-</text>
+<text top="671" left="463" width="354" height="13" font="3">convolutional form as in <a href="arxiv-resnet.html#9">[41, 13], </a>and average the scores</text>
+<text top="688" left="463" width="354" height="13" font="3">at multiple scales (images are resized such that the shorter</text>
+<text top="706" left="463" width="53" height="13" font="3">side is in</text>
+<text top="705" left="520" width="7" height="18" font="2">{</text>
+<text top="705" left="528" width="22" height="15" font="23">224</text>
+<text top="706" left="550" width="4" height="13" font="27">,</text>
+<text top="705" left="557" width="22" height="15" font="23">256</text>
+<text top="706" left="579" width="4" height="13" font="27">,</text>
+<text top="705" left="586" width="22" height="15" font="23">384</text>
+<text top="706" left="608" width="4" height="13" font="27">,</text>
+<text top="705" left="615" width="22" height="15" font="23">480</text>
+<text top="706" left="637" width="4" height="13" font="27">,</text>
+<text top="705" left="644" width="22" height="15" font="23">640</text>
+<text top="705" left="666" width="7" height="18" font="2">}</text>
+<text top="706" left="674" width="9" height="13" font="3">).</text>
+<text top="739" left="463" width="116" height="16" font="4">4. Experiments</text>
+<text top="768" left="463" width="195" height="15" font="26">4.1. ImageNet Classification</text>
+<text top="796" left="481" width="336" height="13" font="3">We evaluate our method on the ImageNet 2012 classifi-</text>
+<text top="814" left="463" width="354" height="13" font="3">cation dataset <a href="arxiv-resnet.html#9">[36] </a>that consists of 1000 classes. The models</text>
+<text top="832" left="463" width="354" height="13" font="3">are trained on the 1.28 million training images, and evalu-</text>
+<text top="850" left="463" width="354" height="13" font="3">ated on the 50k validation images. We also obtain a final</text>
+<text top="868" left="463" width="354" height="13" font="3">result on the 100k test images, reported by the test server.</text>
+<text top="886" left="463" width="267" height="13" font="3">We evaluate both top-1 and top-5 error rates.</text>
+<text top="913" left="463" width="104" height="13" font="25">Plain Networks.</text>
+<text top="913" left="577" width="241" height="13" font="3">We first evaluate 18-layer and 34-layer</text>
+<text top="931" left="463" width="354" height="13" font="3">plain nets. The 34-layer plain net is in Fig. <a href="arxiv-resnet.html#4">3 </a>(middle). The</text>
+<text top="949" left="463" width="354" height="13" font="3">18-layer plain net is of a similar form. See Table <a href="arxiv-resnet.html#5">1 </a>for de-</text>
+<text top="967" left="463" width="117" height="13" font="3">tailed architectures.</text>
+<text top="985" left="481" width="336" height="13" font="3">The results in Table <a href="arxiv-resnet.html#5">2 </a>show that the deeper 34-layer plain</text>
+<text top="1003" left="463" width="354" height="13" font="3">net has higher validation error than the shallower 18-layer</text>
+<text top="1021" left="463" width="354" height="13" font="3">plain net. To reveal the reasons, in Fig. <a href="arxiv-resnet.html#5">4 </a>(left) we com-</text>
+<text top="1038" left="463" width="354" height="13" font="3">pare their training/validation errors during the training pro-</text>
+<text top="1056" left="463" width="354" height="13" font="3">cedure. We have observed the degradation problem - the</text>
+<text top="1101" left="443" width="7" height="13" font="3">4</text>
+</page>
+</pdf2xml>
