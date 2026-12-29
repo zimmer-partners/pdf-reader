@@ -40,8 +40,11 @@ final class DrawnEdgeFinder
      */
     private const MAX_STEPS_PER_PAGE = 10_000_000;
 
+    /** So many visible pieces may wait to be joined, for the memory; the most on a page of the corpora are 3562. */
+    private const MAX_PIECES_PER_PAGE = 50_000;
+
     /**
-     * @return list<DrawnEdge> none when the page takes more steps than the limit or has no end (infinite numbers)
+     * @return list<DrawnEdge> none when the page goes over one of the limits or has no end (infinite numbers)
      */
     public function find(DrawnShapes $shapes): array
     {
@@ -50,60 +53,110 @@ final class DrawnEdgeFinder
         }
 
         $surface = new PaintedSurface($shapes->paintedShapes, $shapes->pageWidth, $shapes->pageHeight);
+        $lengthsOfWholeLines = $this->lengthsOfWholeLines($shapes->paintedShapes);
         $pieces = [];
 
         foreach ($shapes->paintedShapes as $order => $shape) {
             if ($shape->kind === PaintedShapeKind::Line) {
-                array_push($pieces, ...$this->visiblePiecesOfLine($shape, $order, $surface));
+                array_push($pieces, ...$this->visiblePiecesOfLine($shape, $order, $lengthsOfWholeLines[$order], $surface));
             } elseif (!$this->isGroundOfThePage($shape, $shapes)) {
                 array_push($pieces, ...$this->visibleBordersOf($shape->box, $surface));
             }
 
-            if ($surface->stepCount > self::MAX_STEPS_PER_PAGE) {
+            if ($surface->stepCount > self::MAX_STEPS_PER_PAGE || count($pieces) > self::MAX_PIECES_PER_PAGE) {
                 return [];
             }
         }
 
-        return [
-            ...$this->joinPiecesOfOneLine(array_filter($pieces, static fn(DrawnEdge $piece): bool => $piece->isHorizontal)),
-            ...$this->joinPiecesOfOneLine(array_filter($pieces, static fn(DrawnEdge $piece): bool => !$piece->isHorizontal)),
-        ];
+        $edges = array_map($this->joinToOneEdge(...), $this->groupByLine($pieces));
+
+        return array_values(array_filter($edges, static fn(DrawnEdge $edge): bool => $edge->end - $edge->start >= self::MIN_LENGTH_POINTS));
+    }
+
+    /**
+     * @param list<PaintedShape> $shapes
+     *
+     * @return array<int, float> for every painted line, by its place in the order: how long it is with the lines that go on
+     *                           from it, whatever covers them
+     */
+    private function lengthsOfWholeLines(array $shapes): array
+    {
+        $lines = array_filter($shapes, static fn(PaintedShape $shape): bool => $shape->kind === PaintedShapeKind::Line);
+        $lengths = [];
+
+        foreach ($this->groupByLine(array_map($this->edgeOfLine(...), $lines)) as $piecesOfALine) {
+            $wholeLine = $this->joinToOneEdge($piecesOfALine);
+            $lengths += array_fill_keys(array_keys($piecesOfALine), $wholeLine->end - $wholeLine->start);
+        }
+
+        return $lengths;
+    }
+
+    private function edgeOfLine(PaintedShape $line): DrawnEdge
+    {
+        $box = $line->box;
+
+        return $box->width() >= $box->height()
+            ? new DrawnEdge(true, ($box->top + $box->bottom) / 2, $box->left, $box->right)
+            : new DrawnEdge(false, ($box->left + $box->right) / 2, $box->top, $box->bottom);
     }
 
     private function isGroundOfThePage(PaintedShape $shape, DrawnShapes $shapes): bool
     {
         $tolerance = self::AT_THE_EDGE_OF_THE_PAGE_POINTS;
         $middle = $shapes->pageWidth / 2;
-        $startsAtTheLeft = $shape->box->left <= $tolerance;
-        $endsAtTheRight = $shape->box->right >= $shapes->pageWidth - $tolerance;
+        $isAtTheLeft = $shape->box->left <= $tolerance;
+        $isAtTheRight = $shape->box->right >= $shapes->pageWidth - $tolerance;
         $isAsHighAsThePage = $shape->box->top <= $tolerance && $shape->box->bottom >= $shapes->pageHeight - $tolerance;
-        $coversTheLeftHalf = $startsAtTheLeft && abs($shape->box->right - $middle) <= $tolerance;
-        $coversTheRightHalf = $endsAtTheRight && abs($shape->box->left - $middle) <= $tolerance;
+        $isTheLeftHalf = $isAtTheLeft && abs($shape->box->right - $middle) <= $tolerance;
+        $isTheRightHalf = $isAtTheRight && abs($shape->box->left - $middle) <= $tolerance;
 
-        return $isAsHighAsThePage && (($startsAtTheLeft && $endsAtTheRight) || $coversTheLeftHalf || $coversTheRightHalf);
+        return $isAsHighAsThePage && (($isAtTheLeft && $isAtTheRight) || $isTheLeftHalf || $isTheRightHalf);
     }
 
     /**
      * @return list<DrawnEdge>
      */
-    private function visiblePiecesOfLine(PaintedShape $line, int $order, PaintedSurface $surface): array
+    private function visiblePiecesOfLine(PaintedShape $line, int $order, float $lengthOfTheWholeLine, PaintedSurface $surface): array
     {
-        $box = $line->box;
-        $isHorizontal = $box->width() >= $box->height();
-        [$start, $end, $near, $far] = $isHorizontal ? [$box->left, $box->right, $box->top, $box->bottom] : [$box->top, $box->bottom, $box->left, $box->right];
-        $hasAFillOnIt = $surface->hasAFillAcross($line, $order, self::ACROSS_A_LINE_POINTS);
+        $edge = $this->edgeOfLine($line);
+        $quarterOfTheThickness = min($line->box->width(), $line->box->height()) / 4;
+        $hasAFillOnIt = $surface->hasAFillAcross($line, $order, $lengthOfTheWholeLine, self::ACROSS_A_LINE_POINTS);
         $pieces = [];
 
         // Two tints may meet under a line or, painted later, on it: each half of the line is looked at by itself.
-        foreach ([($near * 3 + $far) / 4, ($near + $far * 3) / 4] as $position) {
-            foreach ($surface->coversAlong($isHorizontal, $position, $start, $end) as $cover) {
-                if ($cover['order'] < $order && $cover['colour'] !== $line->colour) {
-                    $pieces[] = new DrawnEdge($isHorizontal, ($near + $far) / 2, $cover['start'], $cover['end'], $hasAFillOnIt);
-                }
+        foreach ([$edge->position - $quarterOfTheThickness, $edge->position + $quarterOfTheThickness] as $position) {
+            $covers = $surface->coversAlong($edge->isHorizontal, $position, $edge->start, $edge->end);
+            $visible = array_filter($covers, static fn(array $cover): bool => $cover['order'] < $order && $cover['colour'] !== $line->colour);
+
+            foreach ($this->joinTouching(array_map(static fn(array $cover): array => [$cover['start'], $cover['end']], $visible)) as [$start, $end]) {
+                $pieces[] = new DrawnEdge($edge->isHorizontal, $edge->position, $start, $end, $hasAFillOnIt);
             }
         }
 
         return $pieces;
+    }
+
+    /**
+     * @param array<int, array{float, float}> $stretches start and end, ascending
+     *
+     * @return list<array{float, float}> those that follow each other without a gap as one
+     */
+    private function joinTouching(array $stretches): array
+    {
+        $joined = [];
+        $current = null;
+
+        foreach ($stretches as [$start, $end]) {
+            if ($current !== null && $current[1] !== $start) {
+                $joined[] = $current;
+                $current = null;
+            }
+
+            $current = [$current[0] ?? $start, $end];
+        }
+
+        return $current === null ? $joined : [...$joined, $current];
     }
 
     /**
@@ -135,14 +188,14 @@ final class DrawnEdgeFinder
             $to = min($oneSide['end'], $otherSide['end']);
 
             if ($this->isBorderBetween($oneSide['colour'], $otherSide['colour'])) {
-                $borders[] = new DrawnEdge($isHorizontal, $position, $from, $to);
+                $borders[] = [$from, $to];
             }
 
             $indexBefore += $oneSide['end'] <= $to ? 1 : 0;
             $indexAfter += $otherSide['end'] <= $to ? 1 : 0;
         }
 
-        return $borders;
+        return array_map(static fn(array $border): DrawnEdge => new DrawnEdge($isHorizontal, $position, ...$border), $this->joinTouching($borders));
     }
 
     /**
@@ -156,70 +209,69 @@ final class DrawnEdgeFinder
     }
 
     /**
-     * @param array<int, DrawnEdge> $pieces of one direction
+     * @param array<int, DrawnEdge> $pieces
      *
-     * @return list<DrawnEdge>
+     * @return list<non-empty-array<int, DrawnEdge>> those that lie on one line and touch, by their start and with their keys
      */
-    private function joinPiecesOfOneLine(array $pieces): array
+    private function groupByLine(array $pieces): array
     {
-        usort($pieces, static fn(DrawnEdge $a, DrawnEdge $b): int => $a->position <=> $b->position);
-        $edges = [];
+        uasort($pieces, static fn(DrawnEdge $a, DrawnEdge $b): int => [$a->isHorizontal, $a->position] <=> [$b->isHorizontal, $b->position]);
+        $groups = [];
         $sideBySide = [];
+        $first = null;
 
-        foreach ($pieces as $piece) {
-            if ($sideBySide !== [] && $piece->position - $sideBySide[0]->position > self::SAME_LINE_POINTS) {
-                array_push($edges, ...$this->joinPiecesEndToEnd($sideBySide));
+        foreach ($pieces as $key => $piece) {
+            if ($first !== null && ($piece->isHorizontal !== $first->isHorizontal || $piece->position - $first->position > self::SAME_LINE_POINTS)) {
+                array_push($groups, ...$this->groupEndToEnd($sideBySide));
                 $sideBySide = [];
+                $first = null;
             }
 
-            $sideBySide[] = $piece;
+            $first ??= $piece;
+            $sideBySide[$key] = $piece;
         }
 
-        return [...$edges, ...$this->joinPiecesEndToEnd($sideBySide)];
+        return [...$groups, ...$this->groupEndToEnd($sideBySide)];
     }
 
     /**
-     * @param list<DrawnEdge> $pieces of one direction, at about the same position
+     * @param array<int, DrawnEdge> $pieces of one direction, at about the same position
      *
-     * @return list<DrawnEdge> without those too short for an edge
+     * @return list<non-empty-array<int, DrawnEdge>>
      */
-    private function joinPiecesEndToEnd(array $pieces): array
+    private function groupEndToEnd(array $pieces): array
     {
-        usort($pieces, static fn(DrawnEdge $a, DrawnEdge $b): int => $a->start <=> $b->start);
-        $edges = [];
-        $joined = [];
+        uasort($pieces, static fn(DrawnEdge $a, DrawnEdge $b): int => $a->start <=> $b->start);
+        $groups = [];
+        $group = [];
         $end = -INF;
 
-        foreach ($pieces as $piece) {
-            if ($joined !== [] && $piece->start > $end + self::GAP_IN_A_LINE_POINTS) {
-                $edges[] = $this->joinToOneEdge($joined);
-                $joined = [];
-                $end = -INF;
+        foreach ($pieces as $key => $piece) {
+            if ($group !== [] && $piece->start > $end + self::GAP_IN_A_LINE_POINTS) {
+                $groups[] = $group;
+                $group = [];
             }
 
-            $joined[] = $piece;
+            $group[$key] = $piece;
             $end = max($end, $piece->end);
         }
 
-        if ($joined !== []) {
-            $edges[] = $this->joinToOneEdge($joined);
-        }
-
-        return array_values(array_filter($edges, static fn(DrawnEdge $edge): bool => $edge->end - $edge->start >= self::MIN_LENGTH_POINTS));
+        return $group === [] ? $groups : [...$groups, $group];
     }
 
     /**
-     * @param non-empty-list<DrawnEdge> $pieces by their start; the edge lies where the most of their length lies
+     * @param non-empty-array<int, DrawnEdge> $pieces by their start; the edge lies where the most of their length lies
      */
     private function joinToOneEdge(array $pieces): DrawnEdge
     {
+        $first = $pieces[array_key_first($pieces)];
         $length = array_sum(array_map(static fn(DrawnEdge $piece): float => $piece->end - $piece->start, $pieces));
         $weightedPositions = array_sum(array_map(static fn(DrawnEdge $piece): float => $piece->position * ($piece->end - $piece->start), $pieces));
 
         return new DrawnEdge(
-            $pieces[0]->isHorizontal,
+            $first->isHorizontal,
             $weightedPositions / $length,
-            $pieces[0]->start,
+            $first->start,
             max(array_map(static fn(DrawnEdge $piece): float => $piece->end, $pieces)),
             array_any($pieces, static fn(DrawnEdge $piece): bool => $piece->hasAFillOnIt),
         );

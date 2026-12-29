@@ -77,11 +77,11 @@ final readonly class DrawnGrid
     {
         $columnEdges = array_map(static fn(float $y): float => $turn->turnBox(0.0, $y, 0.0, $y)[0], $this->rowEdges);
         $rowEdges = array_map(static fn(float $x): float => $turn->turnBox($x, 0.0, $x, 0.0)[1], $this->columnEdges);
-        $areColumnsReversed = $columnEdges[0] > $columnEdges[count($columnEdges) - 1];
-        $areRowsReversed = $rowEdges[0] > $rowEdges[count($rowEdges) - 1];
+        $isColumnOrderReversed = $columnEdges[0] > $columnEdges[count($columnEdges) - 1];
+        $isRowOrderReversed = $rowEdges[0] > $rowEdges[count($rowEdges) - 1];
         $cells = array_map(fn(DrawnGridCell $cell): DrawnGridCell => new DrawnGridCell(
-            $areRowsReversed ? count($this->columnEdges) - 1 - $cell->firstColumn - $cell->columnCount : $cell->firstColumn,
-            $areColumnsReversed ? count($this->rowEdges) - 1 - $cell->firstRow - $cell->rowCount : $cell->firstRow,
+            $isRowOrderReversed ? count($this->columnEdges) - 1 - $cell->firstColumn - $cell->columnCount : $cell->firstColumn,
+            $isColumnOrderReversed ? count($this->rowEdges) - 1 - $cell->firstRow - $cell->rowCount : $cell->firstRow,
             $cell->columnCount,
             $cell->rowCount,
             $cell->isEnclosed,

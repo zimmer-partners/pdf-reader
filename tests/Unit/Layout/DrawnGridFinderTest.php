@@ -74,6 +74,29 @@ final class DrawnGridFinderTest extends TestCase
         self::assertCount(4, $grids[0]->cells);
     }
 
+    public function testATableOnATintedGroundEndsWhereItsLinesEnd(): void
+    {
+        $grids = $this->gridsOf('bs-budget-2027-page-13.svg');
+
+        self::assertCount(1, $grids);
+        self::assertEqualsWithDelta([57.0, 150.0, 541.0, 547.0], $this->boxInPointsOf($grids[0]), 1.0);
+    }
+
+    public function testALineDrawnInPiecesIsOneLine(): void
+    {
+        // The form draws its lines cell by cell and leaves a gap of 0.7 points at every corner.
+        self::assertSame([[3, 3], [2, 4], [3, 6], [2, 4], [3, 6]], array_map($this->rowsAndColumnsOf(...), $this->gridsOf('de-kindergeld-form-page-2.svg')));
+    }
+
+    public function testAnEdgeShorterThanALineMakesNoRow(): void
+    {
+        $grid = $this->gridsOf('gr-26.0401.01-page-5.svg')[0];
+
+        self::assertSame([5, 2], $this->rowsAndColumnsOf($grid));
+        self::assertCount(5 * 2, $grid->cells);
+        self::assertSame([], $this->openCellsOf($grid));
+    }
+
     public function testTheGroundOfThePageIsNoGrid(): void
     {
         self::assertSame([], $this->gridsOf('gr-26.0720.01-bvb-gb-page-14.svg'));
@@ -144,8 +167,8 @@ final class DrawnGridFinderTest extends TestCase
 
         yield 'a frame alone' => [$frame, []];
         yield 'a frame with a line in it' => [[...$frame, $middle], [[1, 2]]];
-        yield 'a line whose right half a later white fill covers' => [[...$frame, $middle, self::fill(200.5, 101.0, 299.0, 199.0, '#ffffff')], [[1, 2]]];
-        yield 'a line whose left half a later white fill covers' => [[...$frame, $middle, self::fill(101.0, 101.0, 200.5, 199.0, '#ffffff')], [[1, 2]]];
+        yield 'a line that a later white fill covers from right beyond its middle' => [[...$frame, $middle, self::fill(200.4, 101.0, 299.0, 199.0, '#ffffff')], [[1, 2]]];
+        yield 'a line that a later white fill covers from left beyond its middle' => [[...$frame, $middle, self::fill(101.0, 101.0, 200.6, 199.0, '#ffffff')], [[1, 2]]];
 
         yield 'a tint as wide as the page' => [[self::fill(0.0, 100.0, 595.0, 300.0), self::line(300.0, 100.0, 300.5, 300.0)], [[1, 2]]];
         yield 'a tint as high as the page' => [[self::fill(100.0, 0.0, 250.0, 842.0), $level(100.0, 250.0)], [[2, 1]]];
@@ -154,6 +177,9 @@ final class DrawnGridFinderTest extends TestCase
         yield 'the ground of a right page' => [[self::fill(297.5, 0.0, 595.0, 842.0), $level(297.5, 595.0)], []];
         yield 'a tint that ends in the middle of the page' => [[self::fill(100.0, 0.0, 297.5, 842.0), $level(100.0, 297.5)], [[2, 1]]];
         yield 'a tint that starts in the middle of the page' => [[self::fill(297.5, 0.0, 500.0, 842.0), $level(297.5, 500.0)], [[2, 1]]];
+
+        yield 'two tints of one colour that part by less than a point' => [[self::fill(100.0, 100.0, 199.6, 200.0), self::fill(200.4, 100.0, 300.0, 200.0)], [[1, 2]]];
+        yield 'two tints of one colour that all but touch' => [[self::fill(100.0, 100.0, 199.9, 200.0), self::fill(200.1, 100.0, 300.0, 200.0)], []];
 
         $image = self::image(100.0, 100.0, 300.0, 200.0);
 
@@ -186,7 +212,7 @@ final class DrawnGridFinderTest extends TestCase
         $pieces = [self::line(100.0, 150.75, 150.0, 151.25), self::line(150.0, 149.75, 300.0, 150.25)];
         $grid = $this->gridsAmong([...self::frame(100.0, 100.0, 300.0, 200.0), ...$pieces])[0];
 
-        self::assertEqualsWithDelta(150.25, $grid->rowEdges[1] / 1.5, 0.001);
+        self::assertEqualsWithDelta(150.25, $grid->rowEdges[1] / SvgDrawingReader::PIXELS_PER_POINT, 0.001);
     }
 
     public function testAShortPieceOnALongOneDoesNotEndTheLine(): void
@@ -214,10 +240,11 @@ final class DrawnGridFinderTest extends TestCase
     {
         yield 'a bar across the line' => [self::fill(220.0, 140.0, 280.0, 160.0), true];
         yield 'a bar across the end of a line drawn in pieces' => [self::fill(220.0, 140.0, 300.0, 160.0), true];
+        yield 'a bar longer than the piece of the line it lies on' => [self::fill(120.0, 140.0, 280.0, 160.0), true];
+        yield 'a tint longer than the lines that covers a part of them' => [self::fill(250.0, 100.0, 480.0, 300.0), false];
         yield 'a bar that stands on the line' => [self::fill(220.0, 120.0, 280.0, 150.5), false];
         yield 'a bar that hangs on the line' => [self::fill(220.0, 150.0, 280.0, 180.0), false];
         yield 'an image across the line' => [self::image(220.0, 140.0, 280.0, 160.0), false];
-        yield 'a tint of the cell that leaves a trace of the line' => [self::fill(200.3, 110.0, 300.0, 190.0), false];
     }
 
     #[DataProvider('provideShapesOnALine')]
@@ -230,11 +257,40 @@ final class DrawnGridFinderTest extends TestCase
         self::assertFalse($this->gridsAmong([$shape, ...$lines])[0]->hasAFillOnALine, 'the line lies on it');
     }
 
+    public function testManyStripesUnderALineAndABandAreNoLimit(): void
+    {
+        $stripes = static fn(int $count): array => array_map(static fn(int $index): PaintedShape => self::fill(5.0 + 3 * $index, 5.0, 8.0 + 3 * $index, 505.0, $index % 2 === 0 ? '#ff0000' : '#0000ff'), range(0, $count - 1));
+        $lines = array_map(static fn(int $index): PaintedShape => self::line(5.0, 10.0 + 12 * $index, 3005.0, 10.5 + 12 * $index), range(0, 39));
+        $bands = array_map(static fn(int $index): PaintedShape => self::fill(5.0, 10.0 + 12 * $index, 1505.0, 16.0 + 12 * $index), range(0, 39));
+        $gridCountOf = static fn(array $shapes): int => count((new DrawnGridFinder())->find(new DrawnShapes(3010.0, 510.0, [], [], [], $shapes), 0));
+
+        self::assertSame(1, $gridCountOf([...$stripes(1000), ...$lines]));
+        self::assertSame(1, $gridCountOf([...$stripes(500), ...$bands]));
+    }
+
     public function testAPageWithoutAnEndHasNoGrid(): void
     {
-        $fills = [self::fill(100.0, 100.0, 200.0, 200.0), self::fill(200.0, 100.0, INF, 200.0, '#ff0000')];
+        $fills = [self::fill(100.0, 100.0, 200.0, 200.0), self::fill(200.0, 100.0, 300.0, 200.0, '#ff0000')];
 
+        self::assertCount(1, (new DrawnGridFinder())->find(new DrawnShapes(595.0, 842.0, [], [], [], $fills), 0));
         self::assertSame([], (new DrawnGridFinder())->find(new DrawnShapes(INF, 842.0, [], [], [], $fills), 0));
+        self::assertSame([], (new DrawnGridFinder())->find(new DrawnShapes(595.0, INF, [], [], [], $fills), 0));
+    }
+
+    public function testTheGridsStandFromTopToBottom(): void
+    {
+        $gridAt = static fn(float $left, float $top): array => [...self::frame($left, $top, $left + 100.0, $top + 100.0), self::line($left + 50.0, $top, $left + 50.5, $top + 100.0)];
+        // Its lines down stand out above its uppermost line across.
+        $gridWithLinesAboveIt = [
+            self::line(400.0, 120.0, 500.0, 120.5), self::line(400.0, 180.0, 500.0, 180.5),
+            ...array_map(static fn(float $left): PaintedShape => self::line($left, 90.0, $left + 0.5, 180.0), [400.0, 450.0, 499.5]),
+        ];
+        $grids = $this->gridsAmong([...$gridAt(250.0, 100.0), ...$gridAt(100.0, 100.0), ...$gridAt(100.0, 300.0), ...$gridWithLinesAboveIt]);
+
+        self::assertSame([[90, 400], [100, 100], [100, 250], [300, 100]], array_map(
+            static fn(DrawnGrid $grid): array => [(int) round($grid->top() / SvgDrawingReader::PIXELS_PER_POINT), (int) round($grid->left() / SvgDrawingReader::PIXELS_PER_POINT)],
+            $grids,
+        ));
     }
 
     public function testEndsOnAStaircaseOfThousandsOfLines(): void
@@ -285,6 +341,40 @@ final class DrawnGridFinderTest extends TestCase
         self::assertLessThan(5.0, (hrtime(true) - $startedAt) / 1e9);
     }
 
+    public function testEndsOnAPageOfAThousandLinesOverAThousandStripes(): void
+    {
+        self::assertSame([], $this->gridsOfLinesOverStripes(lineColour: '#00ff00'), 'a line in one colour, seen from end to end');
+        self::assertSame([], $this->gridsOfLinesOverStripes(lineColour: '#ff0000'), 'a line that is seen on every second stripe');
+    }
+
+    /**
+     * Within less than 100 MB: PHP often runs with a limit of 128.
+     *
+     * @return list<DrawnGrid>
+     */
+    private function gridsOfLinesOverStripes(string $lineColour): array
+    {
+        $shapes = [];
+
+        for ($index = 0; $index < 1000; ++$index) {
+            $shapes[] = self::fill(5.0 + 3 * $index, 5.0, 8.0 + 3 * $index, 5005.0, $index % 2 === 0 ? '#ff0000' : '#0000ff');
+        }
+
+        for ($index = 0; $index < 1000; ++$index) {
+            $shapes[] = self::line(5.0, 10.0 + 4 * $index, 3005.0, 10.5 + 4 * $index, $lineColour);
+        }
+
+        memory_reset_peak_usage();
+        $memoryBefore = memory_get_usage();
+        $startedAt = hrtime(true);
+        $grids = (new DrawnGridFinder())->find(new DrawnShapes(3010.0, 5010.0, [], [], [], $shapes), 0);
+
+        self::assertLessThan(5.0, (hrtime(true) - $startedAt) / 1e9);
+        self::assertLessThan(100e6, memory_get_peak_usage() - $memoryBefore);
+
+        return $grids;
+    }
+
     /**
      * @return list<DrawnGrid>
      */
@@ -326,7 +416,7 @@ final class DrawnGridFinderTest extends TestCase
      */
     private function boxInPointsOf(DrawnGrid $grid): array
     {
-        return [$grid->left() / 1.5, $grid->top() / 1.5, $grid->right() / 1.5, $grid->bottom() / 1.5];
+        return [$grid->left() / SvgDrawingReader::PIXELS_PER_POINT, $grid->top() / SvgDrawingReader::PIXELS_PER_POINT, $grid->right() / SvgDrawingReader::PIXELS_PER_POINT, $grid->bottom() / SvgDrawingReader::PIXELS_PER_POINT];
     }
 
     private static function line(float $left, float $top, float $right, float $bottom, string $colour = '#000000'): PaintedShape

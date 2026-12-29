@@ -26,7 +26,7 @@ final readonly class DrawnEdge
     /**
      * Whether an edge of the other direction crosses this one or ends at it, to within the distance.
      */
-    public function meets(self $crossing, float $distance): bool
+    public function isMeeting(self $crossing, float $distance): bool
     {
         return $this->start - $distance <= $crossing->position && $crossing->position <= $this->end + $distance
             && $crossing->start - $distance <= $this->position && $this->position <= $crossing->end + $distance;

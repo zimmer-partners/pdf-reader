@@ -45,7 +45,7 @@ final class DrawnGridFinder
             }
         }
 
-        usort($grids, static fn(DrawnGrid $a, DrawnGrid $b): int => [$a->top(), $a->left()] <=> [$b->top(), $b->left()]);
+        usort($grids, static fn(DrawnGrid $a, DrawnGrid $b): int => $a->top() <=> $b->top());
 
         return $grids;
     }
@@ -70,7 +70,7 @@ final class DrawnGridFinder
             $end = $vertical->end + self::MEETING_DISTANCE_POINTS;
 
             for ($other = $first; ($horizontalPositions[$other] ?? INF) <= $end; ++$other) {
-                if ($vertical->meets($edges[$other], self::MEETING_DISTANCE_POINTS)) {
+                if ($vertical->isMeeting($edges[$other], self::MEETING_DISTANCE_POINTS)) {
                     $structureOf[$this->findRoot($structureOf, $other)] = $this->findRoot($structureOf, $index);
                 }
             }

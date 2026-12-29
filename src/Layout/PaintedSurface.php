@@ -87,16 +87,17 @@ final class PaintedSurface
             $pieces[] = ['start' => $from, 'end' => $to, 'order' => -1, 'colour' => self::PAPER];
         }
 
+        $this->stepCount += count($pieces);
         usort($pieces, static fn(array $a, array $b): int => $a['start'] <=> $b['start']);
 
         return $pieces;
     }
 
     /**
-     * Whether a filled rectangle that was painted after the line lies across it and is shorter than it, by more than the
-     * tolerance.
+     * Whether a filled rectangle that was painted after the line lies across it and is shorter than the whole line that
+     * this one is a piece of, by more than the tolerance.
      */
-    public function hasAFillAcross(PaintedShape $line, int $orderOfTheLine, float $tolerance): bool
+    public function hasAFillAcross(PaintedShape $line, int $orderOfTheLine, float $lengthOfTheWholeLine, float $tolerance): bool
     {
         $isHorizontal = $line->box->width() >= $line->box->height();
         [$start, $end, $near, $far] = $isHorizontal
@@ -111,11 +112,11 @@ final class PaintedSurface
             ++$this->stepCount;
             $cover = $this->covers[$order];
             $reach = $this->reachAt($cover->box, $isHorizontal, $near - $tolerance);
-            $reachesAcross = $reach !== null && $this->reachAt($cover->box, $isHorizontal, $far + $tolerance) !== null;
+            $isAcross = $reach !== null && $this->reachAt($cover->box, $isHorizontal, $far + $tolerance) !== null;
 
-            if ($cover->kind === PaintedShapeKind::Fill && $reachesAcross
+            if ($cover->kind === PaintedShapeKind::Fill && $isAcross
                 && min($reach[1], $end) - max($reach[0], $start) > $tolerance
-                && $reach[1] - $reach[0] < $end - $start - $tolerance) {
+                && $reach[1] - $reach[0] < $lengthOfTheWholeLine - $tolerance) {
                 return true;
             }
         }
