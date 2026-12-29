@@ -6,6 +6,7 @@ namespace PdfReader\Tests\Unit\Layout;
 
 use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Layout\PageDrawing;
+use PdfReader\Layout\PageRules;
 use PdfReader\Layout\PaintedShape;
 use PdfReader\Layout\PaintedShapeKind;
 use PdfReader\Layout\PlacedImage;
@@ -1736,6 +1737,51 @@ final class SvgDrawingReaderTest extends TestCase
         $this->expectExceptionMessage('more than ' . ($lineCount - 1) . ' ruled lines');
 
         $readerOfOneLineLess->readRuledLines($svg);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideEveryFixture(): iterable
+    {
+        foreach (glob(__DIR__ . '/../../fixtures/svg/*.svg') ?: [] as $file) {
+            yield basename($file, '.svg') => [basename($file)];
+        }
+    }
+
+    #[DataProvider('provideEveryFixture')]
+    public function testOneReadingOfAPageGivesItsRulesAndItsDrawing(string $name): void
+    {
+        $reader = new SvgDrawingReader();
+        $svg = $this->fixture($name);
+
+        $page = $reader->readPage($svg, 6);
+
+        self::assertEquals($reader->readRuledLines($svg), $page['rules']);
+        self::assertEquals($reader->readDrawing($svg, 6), $page['drawing']);
+    }
+
+    public function testAPageWithTooManyRuledLinesStillGivesItsDrawing(): void
+    {
+        $svg = $this->fixture('ratschlag-25.0711.01-page-11.svg');
+        $lineCount = count((new SvgDrawingReader())->readRuledLines($svg)->lines);
+        $reader = new SvgDrawingReader(maxDrawnPathsPerPage: $lineCount - 1);
+
+        $page = $reader->readPage($svg, 10);
+
+        self::assertInstanceOf(TextExtractionFailedException::class, $page['rules']);
+        self::assertSame('The SVG of the page has more than ' . ($lineCount - 1) . ' ruled lines', $page['rules']->getMessage());
+        self::assertCount(1, $page['drawing']->regions);
+        self::assertEquals($reader->readDrawing($svg, 10), $page['drawing']);
+        self::assertInstanceOf(PageRules::class, (new SvgDrawingReader(maxDrawnPathsPerPage: $lineCount))->readPage($svg, 10)['rules'], 'as many as the limit');
+    }
+
+    public function testAPageThatCannotBeReadGivesNeitherRulesNorADrawing(): void
+    {
+        $this->expectException(TextExtractionFailedException::class);
+        $this->expectExceptionMessage('The SVG of the page is damaged');
+
+        (new SvgDrawingReader())->readPage(substr($this->fixture('gr-24.1692.01-page-17.svg'), 0, -20), 16);
     }
 
     /**

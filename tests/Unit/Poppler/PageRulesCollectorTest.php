@@ -7,6 +7,7 @@ namespace PdfReader\Tests\Unit\Poppler;
 use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Layout\RulesShortfall;
 use PdfReader\Layout\SvgDrawingReader;
+use PdfReader\Poppler\DrawnPagesOfAPdf;
 use PdfReader\Poppler\PageRulesCollector;
 use PdfReader\Poppler\TimeBudget;
 use PHPUnit\Framework\TestCase;
@@ -17,6 +18,13 @@ final class PageRulesCollectorTest extends TestCase
 
     /** @var list<array{int, int}> page number and time limit of every drawing */
     private array $drawn = [];
+
+    private DrawnPagesOfAPdf $drawnPages;
+
+    protected function setUp(): void
+    {
+        $this->drawnPages = DrawnPagesOfAPdf::of('%PDF-');
+    }
 
     public function testDrawsExactlyTheAskedPagesAndReturnsTheirRulesByIndex(): void
     {
@@ -51,6 +59,27 @@ final class PageRulesCollectorTest extends TestCase
         self::assertSame([[1, 3]], $this->drawn);
     }
 
+    public function testRemembersWhatItReadFromEveryDrawing(): void
+    {
+        $rules = $this->collector(failingPage: 5)->collect([2, 4]);
+
+        self::assertInstanceOf(RulesShortfall::class, $rules);
+        self::assertNotNull($this->drawnPages->rulesOf(2));
+        self::assertNotNull($this->drawnPages->drawingOf(2));
+        self::assertNull($this->drawnPages->drawingOf(4), 'the page that failed');
+    }
+
+    public function testAPageThatIsDrawnAlreadyNeedsNoTime(): void
+    {
+        $this->collector()->collect([2]);
+        $this->drawn = [];
+
+        $rules = $this->collector(rulesBudgetSeconds: 0)->collect([2]);
+
+        self::assertSame([2 => $this->drawnPages->rulesOf(2)], $rules);
+        self::assertSame([], $this->drawn);
+    }
+
     private function collector(int $failingPage = 0, float $secondsPerPage = 0.0, int $rulesBudgetSeconds = 30, ?int $conversionBudgetSeconds = null): PageRulesCollector
     {
         $clock = fn(): float => $this->now;
@@ -68,6 +97,7 @@ final class PageRulesCollectorTest extends TestCase
         return new PageRulesCollector(
             new SvgDrawingReader(),
             $draw,
+            $this->drawnPages,
             5,
             TimeBudget::startingNow($rulesBudgetSeconds, $clock),
             $conversionBudgetSeconds === null ? null : TimeBudget::startingNow($conversionBudgetSeconds, $clock),

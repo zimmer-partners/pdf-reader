@@ -315,9 +315,11 @@ final class PdfConverter
     }
 
     /**
-     * The layout with its vector graphics and the places of its images, unless it holds too little text to have any worth
-     * a hint. The places are left out when the list of images could not be read: without it a logo on every page and the
-     * scan behind a text would get a figure hint, and a graphic beside them would lose its own.
+     * The layout with its vector graphics, the places of its images and its drawn grids, unless it holds too little text to
+     * have any worth a hint. The places are left out when the list of images could not be read: without it a logo on every
+     * page and the scan behind a text would get a figure hint, and a graphic beside them would lose its own. The grids are
+     * left out when the time ended before the last page, so that a document is never read half with and half without them;
+     * a page that was tried and failed only has none itself.
      */
     private function withVectorRegions(PdfLayout $layout, string $pdf, int $pageCount, bool $isImageListRead): PdfLayout
     {
@@ -328,7 +330,10 @@ final class PdfConverter
         // If the structuring after this throws, the time of this scan is wasted: the plain text has no graphic hints.
         $scan = $this->scanVectorRegions($pdf, $pageCount);
 
-        return $layout->withVectorRegions($scan->regions)->withPlacedImages($isImageListRead ? $scan->placedImages : []);
+        return $layout
+            ->withVectorRegions($scan->regions)
+            ->withPlacedImages($isImageListRead ? $scan->placedImages : [])
+            ->withDrawnGrids($scan->scannedPageCount >= $scan->pageCount ? $scan->drawnGrids : []);
     }
 
     /**

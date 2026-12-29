@@ -83,6 +83,8 @@ use PdfReader\Exception\TextExtractionFailedException;
  *
  * It gives the drawn grids of the page as well (DrawnGridFinder), out of its painted shapes (see readDrawnShapes()).
  *
+ * readPage() gives what both give, out of one pass over the SVG.
+ *
  * SVG units are points; the regions are given in pdftohtml pixels (zoom 1.5) like the lines of the layout, with the
  * height of the page, so that PdfLayout can check that both share one scale.
  *
@@ -143,7 +145,44 @@ final class SvgDrawingReader
     {
         $shapes = $this->readDrawnShapes($svg, $pageIndex);
 
-        return new PageDrawing($this->findGraphics($shapes, $pageIndex), $shapes->placedImages, (new DrawnGridFinder())->find($shapes, $pageIndex));
+        return $this->buildPageDrawing($shapes, $this->findGraphics($shapes), $pageIndex);
+    }
+
+    /**
+     * What readRuledLines() and readDrawing() give, out of one pass over the SVG. Too many ruled lines cost only the rules:
+     * the exception that readRuledLines() would throw stands in their place.
+     *
+     * @return array{rules: PageRules|TextExtractionFailedException, drawing: PageDrawing}
+     *
+     * @throws TextExtractionFailedException when the SVG cannot be read
+     */
+    public function readPage(string $svg, int $pageIndex): array
+    {
+        $shapes = $this->drawnShapes($svg, $pageIndex, withRuledLines: true, withPlacedImages: true, withPaintedShapes: true);
+        $graphics = $this->findGraphics($shapes);
+
+        return [
+            'rules' => $shapes->refusalOfTheRuledLines === null
+                ? $this->buildPageRules($shapes, $graphics)
+                : new TextExtractionFailedException($shapes->refusalOfTheRuledLines),
+            'drawing' => $this->buildPageDrawing($shapes, $graphics, $pageIndex),
+        ];
+    }
+
+    /**
+     * @param list<DrawingBox> $graphics
+     */
+    private function buildPageDrawing(DrawnShapes $shapes, array $graphics, int $pageIndex): PageDrawing
+    {
+        return new PageDrawing($this->buildRegions($graphics, $pageIndex, $shapes->pageHeight), $shapes->placedImages, (new DrawnGridFinder())->find($shapes, $pageIndex));
+    }
+
+    /**
+     * @param list<DrawingBox> $graphics
+     */
+    private function buildPageRules(DrawnShapes $shapes, array $graphics): PageRules
+    {
+        return new PageRules($shapes->pageHeight * self::PIXELS_PER_POINT, $shapes->ruledLines, $this->buildRegions($graphics, 0, $shapes->pageHeight));
     }
 
     /**
@@ -162,9 +201,9 @@ final class SvgDrawingReader
     }
 
     /**
-     * @return list<VectorRegion> from top to bottom
+     * @return list<DrawingBox> from top to bottom, in points
      */
-    private function findGraphics(DrawnShapes $shapes, int $pageIndex): array
+    private function findGraphics(DrawnShapes $shapes): array
     {
         $graphics = array_filter(
             $this->groups(...$this->shapesAndConnectors($shapes->boxes, $shapes->pageWidth, $shapes->pageHeight)),
@@ -173,6 +212,16 @@ final class SvgDrawingReader
         );
         usort($graphics, static fn(DrawingBox $a, DrawingBox $b): int => [$a->top, $a->left] <=> [$b->top, $b->left]);
 
+        return $graphics;
+    }
+
+    /**
+     * @param list<DrawingBox> $graphics
+     *
+     * @return list<VectorRegion> in the same order
+     */
+    private function buildRegions(array $graphics, int $pageIndex, float $pageHeight): array
+    {
         return array_map(fn(DrawingBox $group): VectorRegion => new VectorRegion(
             $pageIndex,
             $group->top * self::PIXELS_PER_POINT,
@@ -180,7 +229,7 @@ final class SvgDrawingReader
             $group->bottom * self::PIXELS_PER_POINT,
             $group->right * self::PIXELS_PER_POINT,
             $group->pathCount,
-            $shapes->pageHeight * self::PIXELS_PER_POINT,
+            $pageHeight * self::PIXELS_PER_POINT,
             $group->isReadAsAnImage(),
             $this->backgroundBoxesOf($group),
             $group->isJoinedByConnector,
@@ -217,7 +266,7 @@ final class SvgDrawingReader
     {
         $shapes = $this->drawnShapes($svg, 0, withRuledLines: true);
 
-        return new PageRules($shapes->pageHeight * self::PIXELS_PER_POINT, $shapes->ruledLines, $this->findGraphics($shapes, 0));
+        return $this->buildPageRules($shapes, $this->findGraphics($shapes));
     }
 
     private function drawnShapes(string $svg, int $pageIndex, bool $withRuledLines = false, bool $withPlacedImages = false, bool $withPaintedShapes = false): DrawnShapes

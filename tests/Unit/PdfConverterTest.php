@@ -10,6 +10,8 @@ use PdfReader\Document\TextBlock;
 use PdfReader\Document\InlineSpanKind;
 use PdfReader\Exception\NoTextException;
 use PdfReader\Exception\TextExtractionFailedException;
+use PdfReader\Layout\DrawnGrid;
+use PdfReader\Layout\DrawnGridCell;
 use PdfReader\Layout\LayoutPage;
 use PdfReader\Layout\PdfImage;
 use PdfReader\Layout\PdfLayout;
@@ -1089,6 +1091,73 @@ final class PdfConverterTest extends TestCase
         $converter->convert('pdf bytes', 2, TimeBudget::startingNow(45, fn(): float => $this->now));
 
         self::assertSame(1, $intlQuestions);
+    }
+
+    public function testUsesNoGridWhenNotEveryPageWasTried(): void
+    {
+        $grids = [self::drawnGridOnPage(0)];
+        $scanOf = static fn(int $scannedPageCount): VectorRegionScan => new VectorRegionScan([], 2, $scannedPageCount, drawnGrids: $grids);
+
+        self::assertSame([[]], $this->drawnGridsSeenByAStage(new FakePdfTextExtractor(layout: $this->motionLayout(), vectorRegionScan: $scanOf(1))));
+        self::assertSame([$grids], $this->drawnGridsSeenByAStage(new FakePdfTextExtractor(layout: $this->motionLayout(), vectorRegionScan: $scanOf(2))));
+    }
+
+    public function testAPageThatFailedHasNoGridAndTheOthersKeepTheirs(): void
+    {
+        $grids = [self::drawnGridOnPage(0)];
+        $extractor = new FakePdfTextExtractor(
+            layout: $this->motionLayout(),
+            vectorRegionScan: new VectorRegionScan([], 2, 2, failedPages: [2], firstFailure: 'too large', drawnGrids: $grids),
+        );
+
+        self::assertSame([$grids], $this->drawnGridsSeenByAStage($extractor));
+    }
+
+    /**
+     * @param array<string, \Throwable> $failures
+     */
+    #[DataProvider('provideWaysToEndWithoutAListOfImages')]
+    public function testUsesTheGridsAlsoWhenTheImageListCannotBeRead(array $failures, bool $layoutUsesUpTheBudget): void
+    {
+        $grids = [self::drawnGridOnPage(0)];
+        $extractor = new FakePdfTextExtractor(
+            layout: $this->motionLayout(),
+            vectorRegionScan: VectorRegionScan::complete([], 2, drawnGrids: $grids),
+            failures: $failures,
+            afterCall: function () use ($layoutUsesUpTheBudget): void {
+                $this->now = $layoutUsesUpTheBudget ? 46.0 : 0.0;
+            },
+        );
+
+        self::assertSame([$grids], $this->drawnGridsSeenByAStage($extractor));
+        self::assertStringContainsString('Images could not be listed', $this->problems[0]);
+    }
+
+    private static function drawnGridOnPage(int $pageIndex): DrawnGrid
+    {
+        return new DrawnGrid($pageIndex, [100.0, 400.0], [200.0, 300.0], [new DrawnGridCell(0, 0, 1, 1, true)], false, 892.5, 1263.0);
+    }
+
+    /**
+     * @return list<list<DrawnGrid>> the drawn grids of the draft, one entry for each call of the stage
+     */
+    private function drawnGridsSeenByAStage(FakePdfTextExtractor $extractor): array
+    {
+        $recordingStage = new class implements StructureStage {
+            /** @var list<list<DrawnGrid>> */
+            public array $drawnGridsOfTheCalls = [];
+
+            public function apply(StructureDraft $draft): StructureDraft
+            {
+                $this->drawnGridsOfTheCalls[] = $draft->drawnGrids;
+
+                return $draft;
+            }
+        };
+
+        $this->convert($extractor, new Profile('recording', '1', [$recordingStage, ...Profile::standard()->stages]));
+
+        return $recordingStage->drawnGridsOfTheCalls;
     }
 
     /**

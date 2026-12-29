@@ -19,6 +19,7 @@ final readonly class DrawnShapes
      * @param list<PlacedImage>  $placedImages  in the order of the drawing
      * @param list<PaintedShape> $paintedShapes in the order of the drawing, a later one covers an earlier one; empty unless
      *                                          they were asked for
+     * @param ?string            $refusalOfTheRuledLines why there are no ruled lines, though they were asked for
      */
     public function __construct(
         public float $pageWidth,
@@ -27,5 +28,6 @@ final readonly class DrawnShapes
         public array $ruledLines,
         public array $placedImages,
         public array $paintedShapes = [],
+        public ?string $refusalOfTheRuledLines = null,
     ) {}
 }

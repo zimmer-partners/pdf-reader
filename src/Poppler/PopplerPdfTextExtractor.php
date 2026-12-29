@@ -23,6 +23,9 @@ use PdfReader\Profile\Conventions;
  * writes the word boxes for the layout, need a file, which is created with mode 0600 in the system's temporary directory
  * and removed again in every case. `pdfimages -list` only lists the images and `pdftocairo -svg … -` writes the drawing
  * to its standard output: no image file is written.
+ *
+ * What extractLayout() reads from the drawings of its pages is kept for extractVectorRegions() until another PDF comes, so
+ * that no page is drawn twice.
  */
 final class PopplerPdfTextExtractor implements PdfTextExtractor
 {
@@ -30,6 +33,9 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
     private const RULED_LINES_BUDGET_SECONDS = 45;
 
     private readonly PopplerXmlLayoutReader $layoutReader;
+
+    /** Of the PDF read last; null before the first one. */
+    private ?DrawnPagesOfAPdf $drawnPages = null;
 
     /**
      * The parameters of an @internal type (the process runner and the readers) are test seams and not covered by
@@ -114,7 +120,9 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
 
     public function extractLayout(string $pdf, ?TimeBudget $budget = null): PdfLayout
     {
-        return $this->runOnTemporaryFile($pdf, function (string $file) use ($budget): PdfLayout {
+        $drawnPages = $this->drawnPagesOf($pdf);
+
+        return $this->runOnTemporaryFile($pdf, function (string $file) use ($drawnPages, $budget): PdfLayout {
             $xml = $this->processRunner->run(
                 [$this->pdftohtmlProgram, '-xml', '-i', '-stdout', $file],
                 '',
@@ -125,19 +133,32 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
             // The pages that the layout reader asks for have their rules read; one collector, so that both requests share its time.
             $collector = null;
 
-            return $this->layoutReader->read($xml, function (array $pageIndexes) use (&$collector, $file, $budget): array|RulesShortfall {
-                $collector ??= $this->rulesCollector($file, $budget);
+            return $this->layoutReader->read($xml, function (array $pageIndexes) use (&$collector, $file, $drawnPages, $budget): array|RulesShortfall {
+                $collector ??= $this->rulesCollector($file, $drawnPages, $budget);
 
                 return $collector->collect($pageIndexes);
             }, fn(array $pageIndexes): WordBoxScan => $this->wordBoxCollector($file, $budget)->collect($pageIndexes));
         });
     }
 
-    private function rulesCollector(string $file, ?TimeBudget $budget): PageRulesCollector
+    /**
+     * The drawn pages of this PDF: those kept from the last call, or new ones when that was for another PDF.
+     */
+    private function drawnPagesOf(string $pdf): DrawnPagesOfAPdf
+    {
+        if ($this->drawnPages === null || !$this->drawnPages->isOf($pdf)) {
+            $this->drawnPages = DrawnPagesOfAPdf::of($pdf);
+        }
+
+        return $this->drawnPages;
+    }
+
+    private function rulesCollector(string $file, DrawnPagesOfAPdf $drawnPages, ?TimeBudget $budget): PageRulesCollector
     {
         return new PageRulesCollector(
             $this->drawingReader,
             fn(int $page, int $timeLimit): string => $this->drawPage($file, $page, $timeLimit),
+            $drawnPages,
             $this->pdftocairoPageTimeoutSeconds,
             TimeBudget::startingNow(self::RULED_LINES_BUDGET_SECONDS),
             $budget,
@@ -181,40 +202,53 @@ final class PopplerPdfTextExtractor implements PdfTextExtractor
     }
 
     /**
-     * One pdftocairo call per page (a range would only give the first page): each gets at most the page limit (5
-     * seconds and 8 MB by default), and no call starts when less than a second of the budget is left. A page whose call
-     * fails or whose drawing cannot be read is skipped. Never throws: when the PDF cannot be written to a temporary
-     * file, the scan finds nothing and lists every page as failed.
+     * One pdftocairo call per page (a range would only give the first page), none for a page that extractLayout() has
+     * drawn: each gets at most the page limit (5 seconds and 8 MB by default). The scan ends before the first page that is
+     * not drawn yet when less than a second of the budget is left. A page whose call fails or whose drawing cannot be read
+     * is skipped. Never throws: when the PDF cannot be written to a temporary file, the scan finds nothing and lists every
+     * page as failed.
      */
     public function extractVectorRegions(string $pdf, int $pageCount, TimeBudget $budget): VectorRegionScan
     {
+        $drawnPages = $this->drawnPagesOf($pdf);
+
         try {
-            return $this->runOnTemporaryFile($pdf, function (string $file) use ($pageCount, $budget): VectorRegionScan {
-                $regions = [];
-                $placedImages = [];
-                $failedPages = [];
-                $firstFailure = null;
-                $scannedPageCount = 0;
-
-                for ($page = 1; $page <= $pageCount && $budget->remainingSeconds() >= 1; ++$page) {
-                    ++$scannedPageCount;
-
-                    try {
-                        $svg = $this->drawPage($file, $page, $budget->limitFor($this->pdftocairoPageTimeoutSeconds));
-                        $drawing = $this->drawingReader->readDrawing($svg, $page - 1);
-                        array_push($regions, ...$drawing->regions);
-                        array_push($placedImages, ...$drawing->placedImages);
-                    } catch (TextExtractionFailedException $error) {
-                        $failedPages[] = $page;
-                        $firstFailure ??= $error->getMessage();
-                    }
-                }
-
-                return new VectorRegionScan($regions, $pageCount, $scannedPageCount, $failedPages, $firstFailure, $placedImages);
-            });
+            return $this->runOnTemporaryFile($pdf, fn(string $file): VectorRegionScan => $this->scanPages($file, $drawnPages, $pageCount, $budget));
         } catch (TextExtractionFailedException $error) {
             return new VectorRegionScan([], $pageCount, 0, $pageCount >= 1 ? range(1, $pageCount) : [], $error->getMessage());
         }
+    }
+
+    private function scanPages(string $file, DrawnPagesOfAPdf $drawnPages, int $pageCount, TimeBudget $budget): VectorRegionScan
+    {
+        $regions = [];
+        $placedImages = [];
+        $drawnGrids = [];
+        $failedPages = [];
+        $firstFailure = null;
+        $scannedPageCount = 0;
+
+        for ($page = 1; $page <= $pageCount; ++$page) {
+            $drawing = $drawnPages->drawingOf($page - 1);
+
+            if ($drawing === null && $budget->remainingSeconds() < 1) {
+                break;
+            }
+
+            ++$scannedPageCount;
+
+            try {
+                $drawing ??= $this->drawingReader->readDrawing($this->drawPage($file, $page, $budget->limitFor($this->pdftocairoPageTimeoutSeconds)), $page - 1);
+                array_push($regions, ...$drawing->regions);
+                array_push($placedImages, ...$drawing->placedImages);
+                array_push($drawnGrids, ...$drawing->grids);
+            } catch (TextExtractionFailedException $error) {
+                $failedPages[] = $page;
+                $firstFailure ??= $error->getMessage();
+            }
+        }
+
+        return new VectorRegionScan($regions, $pageCount, $scannedPageCount, $failedPages, $firstFailure, $placedImages, $drawnGrids);
     }
 
     /**

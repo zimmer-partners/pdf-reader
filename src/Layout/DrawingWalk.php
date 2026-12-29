@@ -33,6 +33,9 @@ final class DrawingWalk
     /** False when the images in groups of the <defs> are not asked for, or are too many; once false, it stays so. */
     public private(set) bool $shouldReadImagesInGroups;
 
+    /** False when the ruled lines are not asked for, or are too many; once false, it stays so. */
+    public private(set) bool $shouldReadRuledLines;
+
     /** False when the painted shapes are not asked for, or are too many; once false, it stays so. */
     public private(set) bool $shouldReadPaintedShapes;
 
@@ -65,6 +68,9 @@ final class DrawingWalk
     /** @var list<RuledLine> */
     private array $ruledLines = [];
 
+    /** Why the page has no ruled lines; no exception, because its trace would hold this walk and the SVG with it. */
+    private ?string $refusalOfTheRuledLines = null;
+
     /** @var array<int, PlacedImage> */
     private array $placedImages = [];
 
@@ -81,10 +87,11 @@ final class DrawingWalk
         private readonly string $svg,
         private readonly int $pageIndex,
         private readonly int $maxDrawnPathsPerPage,
-        public readonly bool $shouldReadRuledLines,
+        bool $shouldReadRuledLines,
         private readonly bool $shouldReadPlacedImages,
         bool $shouldReadPaintedShapes,
     ) {
+        $this->shouldReadRuledLines = $shouldReadRuledLines;
         $this->shouldReadImagesInGroups = $shouldReadPlacedImages;
         $this->shouldReadPaintedShapes = $shouldReadPaintedShapes;
     }
@@ -274,17 +281,30 @@ final class DrawingWalk
     }
 
     /**
+     * Too many lines, and the page has none at all. A walk that reads the images and the shapes as well goes on for them;
+     * one for the lines alone ends here.
+     *
      * @param list<RuledLine> $lines
      *
-     * @throws TextExtractionFailedException when the page has too many of them
+     * @throws TextExtractionFailedException when the page has too many of them and nothing else is asked for
      */
     public function addRuledLines(array $lines): void
     {
         array_push($this->ruledLines, ...$lines);
 
-        if (count($this->ruledLines) > $this->maxDrawnPathsPerPage) {
-            throw new TextExtractionFailedException('The SVG of the page has more than ' . $this->maxDrawnPathsPerPage . ' ruled lines');
+        if (count($this->ruledLines) <= $this->maxDrawnPathsPerPage) {
+            return;
         }
+
+        $refusal = 'The SVG of the page has more than ' . $this->maxDrawnPathsPerPage . ' ruled lines';
+
+        if (!$this->shouldReadPlacedImages) {
+            throw new TextExtractionFailedException($refusal);
+        }
+
+        $this->refusalOfTheRuledLines = $refusal;
+        $this->shouldReadRuledLines = false;
+        $this->ruledLines = [];
     }
 
     /**
@@ -349,7 +369,7 @@ final class DrawingWalk
     {
         $placedImages = $this->shouldReadImagesInGroups ? $this->placedImages : array_diff_key($this->placedImages, $this->placesThroughGroups);
 
-        return new DrawnShapes($this->pageWidth, $this->pageHeight, $this->boxes, $this->ruledLines, array_values($placedImages), $this->paintedShapes);
+        return new DrawnShapes($this->pageWidth, $this->pageHeight, $this->boxes, $this->ruledLines, array_values($placedImages), $this->paintedShapes, $this->refusalOfTheRuledLines);
     }
 
     /**

@@ -15,7 +15,8 @@ use PdfReader\Layout\SvgDrawingReader;
  * never read half with and half without them.
  *
  * The reading has a budget of its own (as long as the one of the vector graphics) and stays within what is left of the
- * budget of the conversion.
+ * budget of the conversion. Everything read from a drawing goes to the drawn pages of the PDF, also when the document gets
+ * no rules; a page that is among them already costs no time.
  *
  * @internal Helper of the poppler extractor, not part of the public API.
  */
@@ -28,6 +29,7 @@ final class PageRulesCollector
     public function __construct(
         private readonly SvgDrawingReader $drawingReader,
         private readonly \Closure $drawPage,
+        private readonly DrawnPagesOfAPdf $drawnPages,
         private readonly int $pageTimeoutSeconds,
         private readonly TimeBudget $rulesBudget,
         private readonly ?TimeBudget $conversionBudget = null,
@@ -43,31 +45,56 @@ final class PageRulesCollector
         $rulesOfPages = [];
 
         foreach ($pageIndexes as $pageIndex) {
-            $timeLimit = $this->findTimeLimit();
+            $rules = $this->drawnPages->rulesOf($pageIndex) ?? $this->drawAndReadRules($pageIndex);
 
-            if ($timeLimit < 1) {
-                return RulesShortfall::ofThisReading(sprintf('the time for the drawn rules is used up before page %d', $pageIndex + 1));
+            if ($rules instanceof RulesShortfall) {
+                return $rules;
             }
 
-            try {
-                $svg = ($this->drawPage)($pageIndex + 1, $timeLimit);
-            } catch (TextExtractionFailedException $error) {
-                $reason = $this->describeFailedPage($pageIndex, $error);
-
-                return $error->getCode() === ProcessRunner::TOO_MUCH_OUTPUT_CODE
-                    ? RulesShortfall::onEveryReading($reason)
-                    : RulesShortfall::ofThisReading($reason);
-            }
-
-            try {
-                $rulesOfPages[$pageIndex] = $this->drawingReader->readRuledLines($svg);
-            } catch (TextExtractionFailedException $error) {
+            if ($rules instanceof TextExtractionFailedException) {
                 // The reader only looks at the drawing and its limits: it refuses the same drawing every time.
-                return RulesShortfall::onEveryReading($this->describeFailedPage($pageIndex, $error));
+                return RulesShortfall::onEveryReading($this->describeFailedPage($pageIndex, $rules));
             }
+
+            $rulesOfPages[$pageIndex] = $rules;
         }
 
         return $rulesOfPages;
+    }
+
+    /**
+     * Draws the page and remembers everything read from the drawing.
+     *
+     * @return PageRules|TextExtractionFailedException|RulesShortfall the exception when the drawing gives no rules, the
+     *                                                                shortfall when there is no drawing
+     */
+    private function drawAndReadRules(int $pageIndex): PageRules|TextExtractionFailedException|RulesShortfall
+    {
+        $timeLimit = $this->findTimeLimit();
+
+        if ($timeLimit < 1) {
+            return RulesShortfall::ofThisReading(sprintf('the time for the drawn rules is used up before page %d', $pageIndex + 1));
+        }
+
+        try {
+            $svg = ($this->drawPage)($pageIndex + 1, $timeLimit);
+        } catch (TextExtractionFailedException $error) {
+            $reason = $this->describeFailedPage($pageIndex, $error);
+
+            return $error->getCode() === ProcessRunner::TOO_MUCH_OUTPUT_CODE
+                ? RulesShortfall::onEveryReading($reason)
+                : RulesShortfall::ofThisReading($reason);
+        }
+
+        try {
+            $read = $this->drawingReader->readPage($svg, $pageIndex);
+        } catch (TextExtractionFailedException $error) {
+            return $error;
+        }
+
+        $this->drawnPages->remember($pageIndex, $read);
+
+        return $read['rules'];
     }
 
     private function describeFailedPage(int $pageIndex, TextExtractionFailedException $error): string

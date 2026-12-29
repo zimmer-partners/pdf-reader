@@ -6,6 +6,7 @@ namespace PdfReader\Tests\Unit\Poppler;
 
 use PdfReader\Layout\RulesShortfall;
 use PdfReader\Layout\SvgDrawingReader;
+use PdfReader\Poppler\DrawnPagesOfAPdf;
 use PdfReader\Poppler\PageRulesCollector;
 use PdfReader\Poppler\PopplerPdfTextExtractor;
 use PdfReader\Poppler\TimeBudget;
@@ -88,7 +89,7 @@ final class PopplerPdfTextExtractorRulesTest extends TestCase
 
     public function testAUsedUpBudgetIsAShortfallOfThisReadingOnly(): void
     {
-        $collector = new PageRulesCollector(new SvgDrawingReader(), static fn(): string => self::fail('no page is drawn'), 5, TimeBudget::startingNow(0));
+        $collector = new PageRulesCollector(new SvgDrawingReader(), static fn(): string => self::fail('no page is drawn'), DrawnPagesOfAPdf::of('%PDF-'), 5, TimeBudget::startingNow(0));
 
         $shortfall = $collector->collect([0]);
 
