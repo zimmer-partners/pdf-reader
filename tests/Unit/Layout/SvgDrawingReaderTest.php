@@ -1765,6 +1765,14 @@ final class SvgDrawingReaderTest extends TestCase
         self::assertCount(1, $this->readRulesOfTheRecordedPageWith($clipPath, $stroke(6)));
     }
 
+    public function testAStrokeWhoseThicknessIsNoNumberIsNoRule(): void
+    {
+        // An infinite width times the scale 0 of the matrix.
+        $stroke = '<path fill="none" stroke="black" stroke-width="1e999" transform="matrix(1, 0, 0, 0, 0, 400)" d="M 100 400 L 300 400"/>';
+
+        self::assertCount(1, $this->readRulesOfTheRecordedPageWith('', $stroke));
+    }
+
     public function testASlantedStrokeIsNoRule(): void
     {
         // The box of the slanted line is 2 pt high, thin enough for a rule by itself.

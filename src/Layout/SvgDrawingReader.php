@@ -876,7 +876,8 @@ final class SvgDrawingReader
      */
     private function boxesOfStraightSegments(string $pathData, array $matrix, float $thickness): array
     {
-        if ($thickness > self::MAX_RULE_THICKNESS_POINTS) {
+        // Not ">": a thickness that is no number (NaN, from infinite values in the drawing) is no rule either.
+        if (!($thickness <= self::MAX_RULE_THICKNESS_POINTS)) {
             return [];
         }
 
