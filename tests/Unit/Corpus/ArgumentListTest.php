@@ -27,6 +27,15 @@ final class ArgumentListTest extends TestCase
         self::assertSame('b', ArgumentList::parse(['fetch', '--name', 'a', '--name=b'])->option('name'));
     }
 
+    public function testAFlagTakesNoValue(): void
+    {
+        $arguments = ArgumentList::parse(['grids', '--touched', 'snapshot']);
+
+        self::assertSame(['snapshot'], $arguments->words);
+        self::assertTrue($arguments->hasFlag('touched'));
+        self::assertFalse(ArgumentList::parse(['grids'])->hasFlag('touched'));
+    }
+
     public function testAnOptionValueThatLooksLikeAnOptionIsRefused(): void
     {
         $this->expectException(\InvalidArgumentException::class);

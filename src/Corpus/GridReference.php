@@ -25,4 +25,18 @@ final readonly class GridReference
         public ?int $columns,
         public string $note,
     ) {}
+
+    /**
+     * Whether the table has the rows and columns that the reader counts; null when the reader counts neither.
+     *
+     * @param array{rows: int, columns: int, ...} $table
+     */
+    public function hasShape(array $table): ?bool
+    {
+        if ($this->rows === null && $this->columns === null) {
+            return null;
+        }
+
+        return ($this->rows === null || $this->rows === $table['rows']) && ($this->columns === null || $this->columns === $table['columns']);
+    }
 }

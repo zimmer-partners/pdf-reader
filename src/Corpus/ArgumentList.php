@@ -6,12 +6,15 @@ namespace PdfReader\Corpus;
 
 /**
  * The command line of bin/corpus: the command, the words after it and the options (`--name value` or
- * `--name=value`, repeatable). Every option takes a value.
+ * `--name=value`, repeatable). Every option takes a value but the flags.
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
 final readonly class ArgumentList
 {
+    /** The options that take no value. */
+    private const array FLAGS = ['touched'];
+
     /**
      * @param list<string>                $words
      * @param array<string, list<string>> $options
@@ -63,6 +66,8 @@ final readonly class ArgumentList
 
             if (str_contains($name, '=')) {
                 [$name, $value] = explode('=', $name, 2);
+            } elseif (in_array($name, self::FLAGS, true)) {
+                $value = '';
             } elseif (isset($arguments[$index + 1]) && !str_starts_with($arguments[$index + 1], '--')) {
                 $value = $arguments[++$index];
             } else {
@@ -95,6 +100,11 @@ final readonly class ArgumentList
                 throw new \InvalidArgumentException(sprintf('Unknown option --%s', $name));
             }
         }
+    }
+
+    public function hasFlag(string $name): bool
+    {
+        return isset($this->options[$name]);
     }
 
     public function option(string $name): ?string

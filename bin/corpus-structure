@@ -148,6 +148,7 @@ require __DIR__ . '/../src/Completeness/WordAccount.php';
 require __DIR__ . '/../src/Corpus/StateWords.php';
 require __DIR__ . '/../src/Corpus/StageTrace.php';
 require __DIR__ . '/../src/Corpus/GridMeasure.php';
+require __DIR__ . '/../src/Corpus/TouchedGridMeasure.php';
 require __DIR__ . '/../src/Corpus/SuspiciousForm.php';
 require __DIR__ . '/../src/Corpus/SingleWordParagraphs.php';
 require __DIR__ . '/../src/Corpus/RepeatedPageLines.php';

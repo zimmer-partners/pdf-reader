@@ -11,8 +11,9 @@ namespace PdfReader\Corpus;
  *
  * @phpstan-import-type TableOfToday from GridScore
  * @phpstan-import-type TableOfTheGrid from GridScore
+ * @phpstan-import-type WouldBe from TouchedGrid
  *
- * @phpstan-type MeasuredGrid array{page: int, box: array{float, float, float, float}, tableOfToday: TableOfToday|null, refusal?: string|null, table?: TableOfTheGrid, isNotComparable?: bool}
+ * @phpstan-type MeasuredGrid array{page: int, box: array{float, float, float, float}, tableOfToday: TableOfToday|null, refusal?: string|null, table?: TableOfTheGrid, isHalfATable?: bool, wouldBe?: WouldBe, wouldBeRefusal?: string, isNotComparable?: bool}
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
@@ -52,6 +53,52 @@ final class SnapshotGridScorer
         }
 
         return $scores;
+    }
+
+    /**
+     * @param list<GridReference> $references
+     *
+     * @return list<TouchedGrid> the grids of the snapshot that a table of today touches, by document in the order of the
+     *                           files, each with the reference at its box; none of a snapshot without the comparison
+     */
+    public function collectTouchedGrids(string $snapshotDirectory, array $references): array
+    {
+        $touchedGrids = [];
+
+        foreach (glob($snapshotDirectory . '/*' . self::GRIDS_SUFFIX) ?: [] as $file) {
+            $documentId = basename($file, self::GRIDS_SUFFIX);
+            $grids = $this->readGrids($file) ?? [];
+            $referencesByPosition = $this->matchReferences(array_filter($references, static fn(GridReference $reference): bool => $reference->documentId === $documentId), $grids);
+
+            foreach ($grids as $position => $grid) {
+                if ($grid['tableOfToday'] !== null && isset($grid['isHalfATable'])) {
+                    $touchedGrids[] = new TouchedGrid($documentId, $grid['page'], $grid['box'], $referencesByPosition[$position] ?? null, $grid['tableOfToday'], $grid['isHalfATable'], $grid['wouldBe'] ?? null, $grid['wouldBeRefusal'] ?? null);
+                }
+            }
+        }
+
+        return $touchedGrids;
+    }
+
+    /**
+     * @param array<int, GridReference> $references of one document
+     * @param list<MeasuredGrid>        $grids      of that document
+     *
+     * @return array<int, GridReference> by the position of the grid at its box
+     */
+    private function matchReferences(array $references, array $grids): array
+    {
+        $referencesByPosition = [];
+
+        foreach ($references as $reference) {
+            $position = $this->findNearestGrid($reference, array_diff_key($grids, $referencesByPosition));
+
+            if ($position !== null) {
+                $referencesByPosition[$position] = $reference;
+            }
+        }
+
+        return $referencesByPosition;
     }
 
     /**

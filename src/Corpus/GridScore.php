@@ -67,13 +67,7 @@ final readonly class GridScore
     public function hasRightShape(): ?bool
     {
         $table = $this->tableOfToday ?? $this->tableOfTheGrid;
-        $rows = $this->reference->rows;
-        $columns = $this->reference->columns;
 
-        if ($table === null || ($rows === null && $columns === null)) {
-            return null;
-        }
-
-        return ($rows === null || $rows === $table['rows']) && ($columns === null || $columns === $table['columns']);
+        return $table === null ? null : $this->reference->hasShape($table);
     }
 }

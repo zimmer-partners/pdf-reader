@@ -59,11 +59,14 @@ use PdfReader\Poppler\ProcessRunner;
  *                                                page what the figure hint counts, listed when it differs from the
  *                                                reference, the totals per case, and the pages of the reference that
  *                                                could not be measured
- *   grids [A] [--grids FILE]                     measure the drawn grids of a snapshot (its states must give the layout drawn
+ *   grids [A] [--grids FILE] [--touched]         measure the drawn grids of a snapshot (its states must give the layout drawn
  *                                                grids) against the reference of drawn grids (default: grids.tsv beside the
  *                                                manifest; head of the last run): the grids of the reference not found, the
  *                                                tables among them that are no table or one of another size, and the totals
- *                                                per verdict
+ *                                                per verdict; with --touched instead what the stage of the drawn grids
+ *                                                would make of the grids that a table of today touches: per stage of today
+ *                                                the same shapes, the others and the half tables, which of the two readings
+ *                                                has the rows and columns of the reference, and the grids that differ
  *   words [A [B]] [--document ID]                the word measure of a snapshot (default: head of the last run): per document
  *                                                the words of pdftotext, how many the document lost, removed on purpose, split
  *                                                and holds in surplus, the step that loses most and five suspicious forms, with
@@ -112,7 +115,7 @@ final class CorpusCommand
         'cells' => ['cells'],
         'losses' => ['losses'],
         'figures' => ['figures'],
-        'grids' => ['grids'],
+        'grids' => ['grids', 'touched'],
         'diff' => ['accept'],
         'show' => [],
         'tables' => ['tables'],
@@ -180,7 +183,7 @@ final class CorpusCommand
 
     private function usage(): int
     {
-        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--accept KIND:ID ...] [--profile CLASS] [--bootstrap FILE] [--jobs N], diff A B, show ID [A B], tables [A [B]] [--tables DIR], columns [A] [--columns FILE], pages [A] [--pages FILE], frames [A] [--frames FILE], cells [A] [--cells FILE], losses [A] [--losses FILE], figures [A] [--figures FILE], grids [A] [--grids FILE], words [A [B]] [--document ID]. Options: --manifest, --store, --sources, --worker, --project, --corpus NAME.');
+        $this->error('Commands: fetch [ID...] [--limits FILE], add ID LOCATION [--limits FILE], run [BASE [HEAD]] [--accept KIND:ID ...] [--profile CLASS] [--bootstrap FILE] [--jobs N], diff A B, show ID [A B], tables [A [B]] [--tables DIR], columns [A] [--columns FILE], pages [A] [--pages FILE], frames [A] [--frames FILE], cells [A] [--cells FILE], losses [A] [--losses FILE], figures [A] [--figures FILE], grids [A] [--grids FILE] [--touched], words [A [B]] [--document ID]. Options: --manifest, --store, --sources, --worker, --project, --corpus NAME.');
 
         return 2;
     }
@@ -622,7 +625,11 @@ final class CorpusCommand
         $references = GridReferenceSet::fromFile($arguments->option('grids') ?? dirname($this->manifestPath($arguments)) . '/' . self::GRIDS_FILE);
         $directory = $this->snapshotDirectory($store, $names[0]);
 
-        $this->say((new GridMeasureReport())->render((new SnapshotGridScorer())->scores($directory, $references)));
+        $scorer = new SnapshotGridScorer();
+
+        $this->say($arguments->hasFlag('touched')
+            ? (new TouchedGridReport())->render($scorer->collectTouchedGrids($directory, $references))
+            : (new GridMeasureReport())->render($scorer->scores($directory, $references)));
 
         return 0;
     }

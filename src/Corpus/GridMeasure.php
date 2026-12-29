@@ -22,7 +22,7 @@ use PdfReader\Structure\StructureStage;
  * The measure of the drawn grids of a document: where each one stands, how many rows and columns are drawn and whether
  * the stages make a table of it, found by running them one by one. A table of today is one of a stage other than the one
  * that reads the drawn grids; for this one the measure asks its rule why it leaves a grid, and names the table it makes of
- * one.
+ * one. Of a grid that a table of today touches it says what that stage would make of it (TouchedGridMeasure).
  *
  * The worker of the corpus comparison loads this file against git states, for those whose layout has drawn grids only: it
  * takes the layout, the draft and the stages as plain objects. The types named in its comments are those of this checkout.
@@ -30,7 +30,8 @@ use PdfReader\Structure\StructureStage;
  * @phpstan-import-type TableOfToday from GridScore
  * @phpstan-import-type TableOfTheGrid from GridScore
  *
- * @phpstan-type Findings array{tablesOfToday: array<int, TableOfToday|null>, refusals: array<int, string|null>, tables: array<int, TableOfTheGrid>}
+ * @phpstan-type Comparison array{isHalfATable: bool, wouldBe?: array<string, mixed>, wouldBeRefusal?: string}
+ * @phpstan-type Findings array{tablesOfToday: array<int, TableOfToday|null>, comparisons: array<int, Comparison>, refusals: array<int, string|null>, tables: array<int, TableOfTheGrid>}
  *
  * @internal Part of the corpus tool, not part of the public API (use CorpusCommand, PdfSource and its loaders).
  */
@@ -40,6 +41,8 @@ final class GridMeasure
 
     /** What the measure says of a grid that is a table by the rule and got none: grids before it took the text of its cells. */
     private const string TAKEN_BY_ANOTHER_TABLE = 'TextOfAnotherTable';
+
+    private const array NO_FINDINGS = ['tablesOfToday' => [], 'comparisons' => [], 'refusals' => [], 'tables' => []];
 
     /** The short name of the stage whose tables are not those of today. */
     private const string STAGE_OF_DRAWN_GRIDS = 'DrawnGridTableDetector';
@@ -71,14 +74,15 @@ final class GridMeasure
      *                                    bottom in points of the sheet), rows, columns, enclosedCells, tableOfToday;
      *                                    where the profile reads drawn grids, refusal (a case of DrawnGridRefusal or
      *                                    "TextOfAnotherTable", null for a grid that is a table) and table (rows, columns, spannedCells) for a
-     *                                    grid the stage made a table; isOfCellsDrawnApart (true) for a grid whose cells
-     *                                    do not touch; and isNotComparable (true) for a grid whose drawing has another
-     *                                    size than the page
+     *                                    grid the stage made a table; for a grid with a tableOfToday what
+     *                                    TouchedGridMeasure::describeGrid() says; isOfCellsDrawnApart (true) for a grid
+     *                                    whose cells do not touch; and isNotComparable (true) for a grid whose drawing
+     *                                    has another size than the page
      */
     public function ofLayout(object $layout, object $draft, iterable $stages): array
     {
         $comparableGrids = array_filter($this->turnGridsWithTheirPages($layout), fn(object $grid): bool => $this->hasTheSizeOfItsPage($grid, $layout));
-        $findings = $comparableGrids === [] ? ['tablesOfToday' => [], 'refusals' => [], 'tables' => []] : $this->runStages($comparableGrids, $draft, $stages);
+        $findings = $comparableGrids === [] ? self::NO_FINDINGS : $this->runStages($comparableGrids, $draft, $stages);
         $grids = [];
 
         foreach ($layout->drawnGrids as $index => $grid) {
@@ -87,6 +91,7 @@ final class GridMeasure
             $description += isset($findings['tables'][$index]) ? ['table' => $findings['tables'][$index]] : [];
             // Git states before the cells drawn apart have no such property.
             $description += ($grid->isOfCellsDrawnApart ?? false) ? ['isOfCellsDrawnApart' => true] : [];
+            $description += $findings['comparisons'][$index] ?? [];
             $grids[] = isset($comparableGrids[$index]) ? $description : [...$description, 'isNotComparable' => true];
         }
 
@@ -133,17 +138,19 @@ final class GridMeasure
      */
     private function runStages(array $grids, object $draft, iterable $stages): array
     {
-        $findings = ['tablesOfToday' => [], 'refusals' => [], 'tables' => []];
+        $findings = self::NO_FINDINGS;
+        $draftOfTheLayout = $draft;
 
         foreach ($stages as $stage) {
             $name = StageTrace::shortNameOf($stage);
 
             if ($name === self::STAGE_OF_DRAWN_GRIDS) {
                 $findings['refusals'] = $this->askForRefusals($grids, $draft);
+                $findings['comparisons'] = $this->compareTouchedGrids(array_intersect_key($grids, $findings['tablesOfToday']), $draftOfTheLayout, $draft);
             }
 
             $draft = $stage->apply($draft);
-            $tableItems = array_filter($draft->items, static fn(object $item): bool => $item->block?->kind === BlockKind::Table);
+            $tableItems = self::findTableItems($draft);
 
             if ($name === self::STAGE_OF_DRAWN_GRIDS) {
                 $findings['tables'] = $this->findTablesOfTheGrids($grids, $tableItems);
@@ -152,7 +159,7 @@ final class GridMeasure
             }
 
             foreach (array_diff_key($grids, $findings['tablesOfToday']) as $index => $grid) {
-                $block = $this->findTableOver($grid, $tableItems);
+                $block = $this->findTablesOver($grid, $tableItems)[0] ?? null;
 
                 if ($block !== null) {
                     $findings['tablesOfToday'][$index] = $name === self::STAGE_OF_DRAWN_GRIDS ? null : ['stage' => $name, 'rows' => count($block->rows), 'columns' => count($block->rows[0]->cells)];
@@ -161,6 +168,35 @@ final class GridMeasure
         }
 
         return $findings;
+    }
+
+    /**
+     * @param StructureDraft $draft
+     *
+     * @return array<int, FlowItem>
+     */
+    private static function findTableItems(object $draft): array
+    {
+        return array_filter($draft->items, static fn(object $item): bool => $item->block?->kind === BlockKind::Table);
+    }
+
+    /**
+     * @param array<int, DrawnGrid> $grids            with a table of today
+     * @param StructureDraft        $draftOfTheLayout before any stage
+     * @param StructureDraft        $draft            as the stage of the drawn grids gets it
+     *
+     * @return array<int, Comparison>
+     */
+    private function compareTouchedGrids(array $grids, object $draftOfTheLayout, object $draft): array
+    {
+        if ($grids === []) {
+            return [];
+        }
+
+        $measure = new TouchedGridMeasure($draftOfTheLayout, $draft);
+        $tableItems = self::findTableItems($draft);
+
+        return array_map(fn(object $grid): array => $measure->describeGrid($grid, $this->findTablesOver($grid, $tableItems)), $grids);
     }
 
     /**
@@ -194,7 +230,7 @@ final class GridMeasure
                 $bounds = $item->bounds();
 
                 if ($bounds !== null && [$item->pageIndex, $bounds->top, $bounds->left, $bounds->bottom, $bounds->right] === $boxOfTheGrid) {
-                    $tables[$index] = $this->describeTable($item->block->rows ?? []);
+                    $tables[$index] = self::describeTable($item->block->rows ?? []);
                 }
             }
         }
@@ -207,7 +243,7 @@ final class GridMeasure
      *
      * @return TableOfTheGrid
      */
-    private function describeTable(array $rows): array
+    public static function describeTable(array $rows): array
     {
         $cells = array_merge(...array_map(static fn(object $row): array => $row->cells, $rows));
 
@@ -222,19 +258,21 @@ final class GridMeasure
      * @param DrawnGrid            $grid
      * @param array<int, FlowItem> $tableItems the table blocks of the draft, in its order
      *
-     * @return \PdfReader\Document\TextBlock|null the first of them that stands over a cell of the grid
+     * @return list<\PdfReader\Document\TextBlock> those that stand over a cell of the grid
      */
-    private function findTableOver(object $grid, array $tableItems): ?object
+    private function findTablesOver(object $grid, array $tableItems): array
     {
+        $tables = [];
+
         foreach ($tableItems as $item) {
             $bounds = $item->bounds();
 
-            if ($item->pageIndex === $grid->pageIndex && $bounds !== null && $this->overlapsACell($grid, $bounds)) {
-                return $item->block;
+            if ($item->block !== null && $item->pageIndex === $grid->pageIndex && $bounds !== null && $this->overlapsACell($grid, $bounds)) {
+                $tables[] = $item->block;
             }
         }
 
-        return null;
+        return $tables;
     }
 
     /**

@@ -10,6 +10,7 @@ use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
 use PdfReader\Layout\DrawnGrid;
 use PdfReader\Layout\DrawnGridCell;
+use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutPage;
 use PdfReader\Layout\PageTurn;
 use PdfReader\Layout\PdfLayout;
@@ -17,6 +18,7 @@ use PdfReader\Layout\TextDirection;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\AmountText;
 use PdfReader\Structure\DrawnGridTableDetector;
+use PdfReader\Structure\DrawnGridText;
 use PdfReader\Structure\FlowBounds;
 use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\StructureDraft;
@@ -176,6 +178,122 @@ final class GridMeasureTest extends TestCase
         self::assertSame([null, 'TextOfAnotherTable'], array_column($underAnotherOne, 'refusal'));
     }
 
+    public function testSaysWhatTheStageForDrawnGridsWouldMakeOfAGridThatATableOfTodayTouches(): void
+    {
+        // Two columns of lines under a header row without lines between them; today they are one row.
+        $measured = $this->measure(DrawnPageFixture::layout('thinkpython', 225), Profile::standard()->stages);
+
+        self::assertSame(['stage' => 'TextCellTableDetector', 'rows' => 2, 'columns' => 2], $measured[0]['tableOfToday']);
+        self::assertFalse($measured[0]['isHalfATable'] ?? null);
+        self::assertSame([
+            'rows' => 8, 'columns' => 2, 'spannedCells' => 0, 'sameWords' => true, 'wordsOnlyInTheGrid' => [], 'wordsOnlyInTheTables' => [],
+        ], $measured[0]['wouldBe'] ?? null);
+    }
+
+    public function testNamesAGridOfWhichATableOfTodayHoldsOnlyAPart(): void
+    {
+        // The table of today is made of a piece of the header blocks.
+        $measured = $this->measure(DrawnPageFixture::layout('gr-26.1326.01', 28), Profile::standard()->stages);
+
+        self::assertSame([3, 2], [$measured[0]['tableOfToday']['rows'] ?? null, $measured[0]['tableOfToday']['columns'] ?? null]);
+        self::assertTrue($measured[0]['isHalfATable'] ?? null);
+        self::assertSame([11, 8, false], [$measured[0]['wouldBe']['rows'] ?? null, $measured[0]['wouldBe']['columns'] ?? null, $measured[0]['wouldBe']['sameWords'] ?? null]);
+    }
+
+    public function testNamesWhyTheStageForDrawnGridsWouldLeaveAGridThatATableOfTodayTouches(): void
+    {
+        // Two boxes one above the other: one drawn column.
+        $grid = $this->measure(DrawnPageFixture::layout('ch-sz-stipendium-form', 3), Profile::standard()->stages)[5];
+
+        self::assertSame('TableDetector', $grid['tableOfToday']['stage'] ?? null);
+        self::assertSame('NoTextSideBySide', $grid['wouldBeRefusal'] ?? null);
+        self::assertArrayNotHasKey('wouldBe', $grid);
+    }
+
+    public function testAGridInACellOfAGridThatWouldBeATableStaysTheTextOfThatCell(): void
+    {
+        $layout = DrawnPageFixture::layout('gr-25.2044.01', 37);
+        $inner = new DrawnGridText($layout->drawnGrids[1]);
+        $line = array_find($layout->pages[0]->lines, static fn(LayoutLine $line): bool => $inner->partByCell($line)['cells'] !== []);
+        self::assertNotNull($line);
+
+        $measured = $this->measure($layout, [new ReadsALineAsATable($line), new DrawnGridTableDetector(new AmountText())]);
+
+        self::assertArrayHasKey('wouldBe', $measured[0]);
+        self::assertSame('InACellOfATable', $measured[1]['wouldBeRefusal'] ?? null);
+    }
+
+    public function testComparesOnlyTheGridsThatATableOfTodayTouches(): void
+    {
+        $measured = $this->measure(DrawnPageFixture::layout('jorf-20230930-p000', 121), Profile::standard()->stages);
+
+        self::assertSame([], array_column($measured, 'wouldBe'));
+        self::assertSame([], array_column($measured, 'isHalfATable'));
+    }
+
+    public function testTheWordsAreThoseOfAllTablesOfTodayOverTheGrid(): void
+    {
+        $layout = DrawnPageFixture::layout('thinkpython', 225);
+        $grid = $layout->drawnGrids[0];
+        $lines = array_values(array_filter($layout->pages[0]->lines, static fn(LayoutLine $line): bool => $line->top > $grid->top() && $line->top < $grid->bottom()));
+        $firstLine = new ReadsALineAsATable($lines[0]);
+        $otherLines = array_map(static fn(LayoutLine $line): StructureStage => new ReadsALineAsATable($line), array_slice($lines, 1));
+        $stage = new DrawnGridTableDetector(new AmountText());
+
+        $all = $this->measure($layout, [$firstLine, ...$otherLines, $stage])[0];
+        self::assertSame([false, true], [$all['isHalfATable'] ?? null, $all['wouldBe']['sameWords'] ?? null]);
+
+        $half = $this->measure($layout, [$firstLine, $stage])[0];
+        self::assertSame([true, false], [$half['isHalfATable'] ?? null, $half['wouldBe']['sameWords'] ?? null]);
+        self::assertNotSame([], $half['wouldBe']['wordsOnlyInTheGrid'] ?? null);
+        self::assertSame([], $half['wouldBe']['wordsOnlyInTheTables'] ?? null);
+    }
+
+    public function testNamesTheWordsOfTheTablesOfTodayThatStandOutsideTheGrid(): void
+    {
+        $layout = DrawnPageFixture::layout('thinkpython', 225);
+        $grid = $layout->drawnGrids[0];
+        $stages = [
+            new ReadsALineAsATable($layout->pages[0]->lines[0], new FlowBounds($grid->top(), $grid->left(), $grid->bottom(), $grid->right())),
+            new DrawnGridTableDetector(new AmountText()),
+        ];
+
+        $words = $this->measure($layout, $stages)[0]['wouldBe']['wordsOnlyInTheTables'] ?? [];
+
+        // The running header "B.1. Order of growth 203": the grid holds the other words too.
+        self::assertSame(['B', '203'], $words);
+    }
+
+    public function testATableOfTodayThatAlsoHoldsTheCaptionHasOtherWords(): void
+    {
+        $wouldBe = $this->measure(DrawnPageFixture::layout('arxiv-resnet', 7), Profile::standard()->stages)[0]['wouldBe'] ?? null;
+
+        self::assertSame([false, []], [$wouldBe['sameWords'] ?? null, $wouldBe['wordsOnlyInTheGrid'] ?? null]);
+        self::assertContains('bottleneck', $wouldBe['wordsOnlyInTheTables'] ?? []);
+    }
+
+    public function testTheMarkOfANoteIsReadAsItIsPrinted(): void
+    {
+        $layout = DrawnPageFixture::layout('thinkpython', 225);
+        $grid = $layout->drawnGrids[0];
+        $box = new FlowBounds($grid->top(), $grid->left(), $grid->bottom(), $grid->right());
+        $stage = new class ($box) implements StructureStage {
+            public function __construct(private readonly FlowBounds $box) {}
+
+            public function apply(StructureDraft $draft): StructureDraft
+            {
+                $table = TextBlock::table([new TableRow([new TableCell("Marked\u{E000}7\u{E001}")])]);
+                $note = TextBlock::footnote(7, '1', 'the seventh note of the document');
+
+                return $draft->withItems([...$draft->items, FlowItem::ofBlock($table, 0, 900.0, $this->box), FlowItem::ofBlock($note, 0)]);
+            }
+        };
+
+        $measured = $this->measure($layout, [$stage, new DrawnGridTableDetector(new AmountText())]);
+
+        self::assertSame(['Marked1'], $measured[0]['wouldBe']['wordsOnlyInTheTables'] ?? null);
+    }
+
     public function testAProfileWithoutTheStageForDrawnGridsHasNoRefusals(): void
     {
         $layout = DrawnPageFixture::layout('jorf-20230930-p000', 121);
@@ -272,5 +390,21 @@ final class AddsATable implements StructureStage
 
         // In front, so that a later table is the first of the draft.
         return $draft->withItems([$table, ...$draft->items]);
+    }
+}
+
+/** Makes a table of one cell of a line of the first page. */
+final class ReadsALineAsATable implements StructureStage
+{
+    public function __construct(private readonly LayoutLine $line, private readonly ?FlowBounds $bounds = null) {}
+
+    public function apply(StructureDraft $draft): StructureDraft
+    {
+        $table = TextBlock::table([new TableRow([new TableCell($this->line->text)])]);
+
+        return $draft->withItems(array_map(
+            fn(FlowItem $item): FlowItem => $item->line === $this->line ? FlowItem::ofBlock($table, 0, $item->pageHeight, $this->bounds ?? $item->bounds()) : $item,
+            $draft->items,
+        ));
     }
 }

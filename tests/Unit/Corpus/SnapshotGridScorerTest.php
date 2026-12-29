@@ -131,6 +131,38 @@ final class SnapshotGridScorerTest extends TestCase
         self::assertSame([null, 'Spread'], [$left->tableOfTheGrid, $left->refusal]);
     }
 
+    public function testCollectsTheGridsThatATableOfTodayTouchesWithTheirReference(): void
+    {
+        $wouldBe = ['rows' => 4, 'columns' => 2, 'spannedCells' => 0, 'sameWords' => true, 'wordsOnlyInTheGrid' => [], 'wordsOnlyInTheTables' => []];
+        $this->writeGrids('doc', [
+            [...$this->grid(4, [10, 300, 110, 400], self::TABLE_OF_TODAY), 'isHalfATable' => true, 'wouldBeRefusal' => 'Spread'],
+            [...$this->grid(4, [10, 21, 110, 220], self::TABLE_OF_TODAY), 'isHalfATable' => false, 'wouldBe' => $wouldBe],
+            $this->grid(5, [10, 20, 110, 220]),
+        ]);
+        $this->writeGrids('older', [$this->grid(1, [10, 20, 110, 220], self::TABLE_OF_TODAY)]);
+        $reference = $this->reference('doc', 4);
+
+        [$left, $taken] = $grids = (new SnapshotGridScorer())->collectTouchedGrids($this->directory, [$this->reference('other', 4), $reference]);
+
+        self::assertCount(2, $grids);
+        self::assertSame([null, true, null, 'Spread'], [$left->reference, $left->isHalfATable, $left->wouldBe, $left->refusal]);
+        self::assertSame([$reference, false, $wouldBe, null], [$taken->reference, $taken->isHalfATable, $taken->wouldBe, $taken->refusal]);
+        self::assertSame(['doc', 4, self::TABLE_OF_TODAY], [$taken->documentId, $taken->pdfPage, $taken->tableOfToday]);
+    }
+
+    public function testOfTwoReferencesAtOneGridTheFirstTakesIt(): void
+    {
+        $this->writeGrids('doc', [
+            [...$this->grid(4, [10, 20, 110, 220], self::TABLE_OF_TODAY), 'isHalfATable' => true],
+            [...$this->grid(4, [12, 22, 112, 222], self::TABLE_OF_TODAY), 'isHalfATable' => true],
+        ]);
+        $references = [$this->reference('doc', 4), $this->reference('doc', 4, [10.5, 20.0, 110.0, 220.0])];
+
+        $grids = (new SnapshotGridScorer())->collectTouchedGrids($this->directory, $references);
+
+        self::assertSame($references, array_column($grids, 'reference'));
+    }
+
     public function testADocumentWithoutAGridFileIsNotMeasured(): void
     {
         [$score] = $this->scores([$this->reference('doc', 4)]);
