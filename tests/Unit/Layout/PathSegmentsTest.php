@@ -48,12 +48,33 @@ final class PathSegmentsTest extends TestCase
         self::assertSame(['subpaths' => 0, 'leftOut' => 0], $this->countSubpaths('M 0 0 A 5 5 0 0 1 10 10 '));
     }
 
+    public function testACurveThatRunsStraightIsASegmentWhenAskedFor(): void
+    {
+        $straight = 'M 0 0 C 0 0 5 0 10 0 C 10 0 10 5 10 10 L 0 10 Z ';
+
+        self::assertSame(['subpaths' => 0, 'leftOut' => 1], $this->countSubpaths($straight));
+        self::assertSame(['subpaths' => 1, 'leftOut' => 0], $this->countSubpaths($straight, takesStraightCurvesAsLines: true));
+        self::assertSame([[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]], PathSegments::of($straight, true)->current()['points']);
+    }
+
+    public function testABentCurveLeavesItsSubpathOutAlsoThen(): void
+    {
+        foreach (['C 0 3 10 0 10 0', 'C 0 0 10 3 10 0', 'C 0 3 0 3 0 0', 'Q 5 0 10 0'] as $curve) {
+            self::assertSame(['subpaths' => 1, 'leftOut' => 1], $this->countSubpaths('M 0 0 ' . $curve . ' L 0 10 Z M 0 0 L 10 0 ', takesStraightCurvesAsLines: true), $curve);
+        }
+    }
+
+    public function testACurveWithoutAStartIsLeftOut(): void
+    {
+        self::assertSame(['subpaths' => 0, 'leftOut' => 1], $this->countSubpaths('C 0 0 5 0 10 0 L 10 10', takesStraightCurvesAsLines: true));
+    }
+
     /**
      * @return array{subpaths: int, leftOut: int}
      */
-    private function countSubpaths(string $pathData): array
+    private function countSubpaths(string $pathData, bool $takesStraightCurvesAsLines = false): array
     {
-        $subpaths = PathSegments::of($pathData);
+        $subpaths = PathSegments::of($pathData, $takesStraightCurvesAsLines);
         $subpathCount = iterator_count($subpaths);
 
         return ['subpaths' => $subpathCount, 'leftOut' => $subpaths->getReturn()];

@@ -33,6 +33,9 @@ final class DrawingWalk
     /** False when the images in groups of the <defs> are not asked for, or are too many; once false, it stays so. */
     public private(set) bool $shouldReadImagesInGroups;
 
+    /** False when the painted shapes are not asked for, or are too many; once false, it stays so. */
+    public private(set) bool $shouldReadPaintedShapes;
+
     /** @var ?array<string, true> the ids of all images of the SVG; null until a group of the <defs> uses something */
     private ?array $imageIds = null;
 
@@ -62,6 +65,9 @@ final class DrawingWalk
     /** @var array<int, PlacedImage> */
     private array $placedImages = [];
 
+    /** @var list<PaintedShape> */
+    private array $paintedShapes = [];
+
     /** @var array<int, true> the keys of the placed images that stand in a group of the <defs> */
     private array $placesThroughGroups = [];
 
@@ -71,8 +77,10 @@ final class DrawingWalk
         private readonly int $maxDrawnPathsPerPage,
         public readonly bool $shouldReadRuledLines,
         private readonly bool $shouldReadPlacedImages,
+        bool $shouldReadPaintedShapes,
     ) {
         $this->shouldReadImagesInGroups = $shouldReadPlacedImages;
+        $this->shouldReadPaintedShapes = $shouldReadPaintedShapes;
     }
 
     /**
@@ -236,6 +244,8 @@ final class DrawingWalk
         if ($this->shouldReadPlacedImages) {
             $this->placedImages[] = $this->buildPlacedImage($visibleBox, $sizeInPixels);
         }
+
+        $this->addPaintedImage($visibleBox);
     }
 
     /**
@@ -245,6 +255,7 @@ final class DrawingWalk
     {
         $this->placedImages[] = $this->buildPlacedImage($visibleBox, $sizeInPixels);
         $this->placesThroughGroups[array_key_last($this->placedImages)] = true;
+        $this->addPaintedImage($visibleBox);
     }
 
     /**
@@ -258,6 +269,21 @@ final class DrawingWalk
 
         if (count($this->ruledLines) > $this->maxDrawnPathsPerPage) {
             throw new TextExtractionFailedException('The SVG of the page has more than ' . $this->maxDrawnPathsPerPage . ' ruled lines');
+        }
+    }
+
+    /**
+     * Too many shapes, and the page has none at all: a part of them would show borders that a later one covers.
+     *
+     * @param list<PaintedShape> $shapes
+     */
+    public function addPaintedShapes(array $shapes): void
+    {
+        array_push($this->paintedShapes, ...$shapes);
+
+        if (count($this->paintedShapes) > $this->maxDrawnPathsPerPage) {
+            $this->shouldReadPaintedShapes = false;
+            $this->paintedShapes = [];
         }
     }
 
@@ -291,7 +317,7 @@ final class DrawingWalk
     {
         $placedImages = $this->shouldReadImagesInGroups ? $this->placedImages : array_diff_key($this->placedImages, $this->placesThroughGroups);
 
-        return new DrawnShapes($this->pageWidth, $this->pageHeight, $this->boxes, $this->ruledLines, array_values($placedImages));
+        return new DrawnShapes($this->pageWidth, $this->pageHeight, $this->boxes, $this->ruledLines, array_values($placedImages), $this->paintedShapes);
     }
 
     /**
@@ -318,6 +344,13 @@ final class DrawingWalk
         $reader->close();
 
         return $imageIds;
+    }
+
+    private function addPaintedImage(DrawingBox $visibleBox): void
+    {
+        if ($this->shouldReadPaintedShapes) {
+            $this->addPaintedShapes([new PaintedShape(PaintedShapeKind::Image, $visibleBox, null)]);
+        }
     }
 
     /**

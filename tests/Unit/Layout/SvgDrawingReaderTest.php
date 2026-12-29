@@ -6,6 +6,8 @@ namespace PdfReader\Tests\Unit\Layout;
 
 use PdfReader\Exception\TextExtractionFailedException;
 use PdfReader\Layout\PageDrawing;
+use PdfReader\Layout\PaintedShape;
+use PdfReader\Layout\PaintedShapeKind;
 use PdfReader\Layout\PlacedImage;
 use PdfReader\Layout\RuledLine;
 use PdfReader\Layout\SvgDrawingReader;
@@ -1845,6 +1847,214 @@ final class SvgDrawingReaderTest extends TestCase
             libxml_clear_errors();
             libxml_use_internal_errors($modeOfTheTestRun);
         }
+    }
+
+    public function testATintAndTheLinesPaintedOverItAreShapesInTheirOrder(): void
+    {
+        $shapes = $this->paintedShapesOf('bl-afp-2027-2030-page-211.svg');
+
+        $tint = array_find_key($shapes, static fn(PaintedShape $shape): bool => $shape->kind === PaintedShapeKind::Fill && $shape->colour === '#bec4c7');
+        self::assertNotNull($tint, 'the tint of the column "B 2027"');
+        self::assertEqualsWithDelta([356.4, 67.4, 399.4, 165.3], $this->sidesOf($shapes[$tint]), 0.1);
+
+        $borderOnTheTint = array_find_key($shapes, fn(PaintedShape $shape): bool => $shape->kind === PaintedShapeKind::Line
+            && abs($shape->box->left - 356.4) < 1.0 && $shape->box->width() < 2.5 && $shape->box->top < 165.0);
+        self::assertNotNull($borderOnTheTint, 'the left border of the column');
+        self::assertLessThan($borderOnTheTint, $tint);
+    }
+
+    public function testWhiteLinesAreShapesToo(): void
+    {
+        $linesFromTheTopOfTheHeader = array_filter(
+            $this->paintedShapesOf('gr-26.1574.01-page-10.svg'),
+            static fn(PaintedShape $shape): bool => $shape->kind === PaintedShapeKind::Line && $shape->colour === '#ffffff' && round($shape->box->top) === 274.0,
+        );
+
+        self::assertSame(
+            [283.0, 338.0, 367.0, 396.0, 426.0, 455.0, 511.0],
+            array_values(array_map(static fn(PaintedShape $line): float => round($line->box->left), $linesFromTheTopOfTheHeader)),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>}> what a page paints, and its shapes: kind, colour and sides
+     */
+    public static function providePaintedPaths(): iterable
+    {
+        $rectangle = 'd="M 100 400 L 300 400 L 300 500 L 100 500 Z M 100 400"';
+
+        yield 'a white rectangle' => ['<path fill="white" ' . $rectangle . '/>', ['Fill #ffffff 100 400 300 500']];
+        yield 'a rectangle without a fill of its own is black' => ['<path ' . $rectangle . '/>', ['Fill #000000 100 400 300 500']];
+        yield 'a transparent colour as it looks on paper' => ['<path fill="rgb(0%, 50%, 100%)" fill-opacity="0.5" ' . $rectangle . '/>', ['Fill #80bfff 100 400 300 500']];
+        yield 'nearly transparent' => ['<path fill="black" fill-opacity="0.2" ' . $rectangle . '/>', []];
+        yield 'a pattern' => ['<path fill="url(#pattern-0)" ' . $rectangle . '/>', []];
+        yield 'a fill and the stroke on it' => ['<path fill="white" stroke="black" stroke-width="2" d="M 100 400 L 300 400 L 300 500 L 100 500"/>', ['Fill #ffffff 100 400 300 500', 'Line #000000 99 399 301 401', 'Line #000000 299 399 301 501', 'Line #000000 99 499 301 501']];
+        yield 'a filled line' => ['<path fill="black" d="M 100 400 L 300 400 L 300 402 L 100 402 Z"/>', ['Line #000000 100 400 300 402']];
+        yield 'a filled shape as thin as a line' => ['<path fill="black" d="M 100 400 L 300 400 L 300 402 Z"/>', ['Line #000000 100 400 300 402']];
+        yield 'a filled spot too small for a line' => ['<path fill="black" d="M 100 400 L 102 400 L 102 402 L 100 402 Z"/>', []];
+        yield 'every rectangle of a path' => ['<path fill="red" style="fill:#ff0000" d="M 100 400 L 200 400 L 200 500 L 100 500 Z M 300 400 L 400 400 L 400 500 L 300 500 Z"/>', ['Fill #ff0000 100 400 200 500', 'Fill #ff0000 300 400 400 500']];
+        yield 'a rectangle of curves that run straight' => ['<path fill="white" d="M 100 400 C 100 400 150 400 300 400 C 300 400 300 450 300 500 C 300 500 100 500 100 500 C 100 450 100 400 100 400 Z"/>', ['Fill #ffffff 100 400 300 500']];
+        yield 'a stroke of curves that run straight' => ['<path fill="none" stroke="black" stroke-width="2" d="M 100 400 C 100 400 150 400 300 400"/>', ['Line #000000 99 399 301 401']];
+        yield 'a rectangle with round corners' => ['<path fill="white" d="M 105 400 L 295 400 C 298 400 300 402 300 405 L 300 495 C 300 498 298 500 295 500 L 105 500 C 102 500 100 498 100 495 L 100 405 C 100 402 102 400 105 400 Z"/>', []];
+        yield 'a triangle' => ['<path fill="black" d="M 100 400 L 300 400 L 300 500 Z"/>', []];
+        yield 'a rectangle under a slanted matrix' => ['<path fill="black" transform="matrix(0.9, 0.1, -0.1, 0.9, 0, 0)" ' . $rectangle . '/>', []];
+        yield 'a rectangle under a quarter turn' => ['<path fill="black" transform="matrix(0, 1, 1, 0, 0, 0)" ' . $rectangle . '/>', ['Fill #000000 400 100 500 300']];
+        yield 'a transform that is no matrix' => ['<path fill="black" transform="rotate(90)" ' . $rectangle . '/>', []];
+        yield 'in a group with a transform' => ['<g transform="matrix(1, 0, 0, 1, 0, 0)"><path fill="black" ' . $rectangle . '/></g>', []];
+        yield 'behind a clip path' => ['<g clip-path="url(#clip-9)"><path fill="black" ' . $rectangle . '/></g>', ['Fill #000000 100 450 150 500']];
+        yield 'partly outside the page' => ['<path fill="black" d="M 500 800 L 700 800 L 700 900 L 500 900 Z"/>', ['Fill #000000 500 800 595 842']];
+    }
+
+    /**
+     * @param list<string> $expectedShapes
+     */
+    #[DataProvider('providePaintedPaths')]
+    public function testReadsThePaintedShapesOfAPath(string $path, array $expectedShapes): void
+    {
+        $clipPath = '<clipPath id="clip-9"><rect x="0" y="450" width="150" height="100"/></clipPath>';
+
+        $shapes = (new SvgDrawingReader())->readDrawnShapes($this->svg($path, $clipPath), 0)->paintedShapes;
+
+        self::assertSame($expectedShapes, array_map(
+            fn(PaintedShape $shape): string => implode(' ', [$shape->kind->name, $shape->colour, ...array_map(round(...), $this->sidesOf($shape))]),
+            $shapes,
+        ));
+    }
+
+    public function testAPageWithMorePaintedShapesThanTheLimitHasNone(): void
+    {
+        // Thin white lines count for no other limit.
+        $svg = $this->svg('<path fill="white" d="' . str_repeat('M 100 400 L 300 400 L 300 401 L 100 401 Z ', 4) . '"/><path fill="white" d="M 100 500 L 300 500 L 300 501 L 100 501 Z"/>');
+
+        self::assertCount(5, (new SvgDrawingReader(maxDrawnPathsPerPage: 5))->readDrawnShapes($svg, 0)->paintedShapes);
+        self::assertSame([], (new SvgDrawingReader(maxDrawnPathsPerPage: 4))->readDrawnShapes($svg, 0)->paintedShapes);
+        self::assertSame([], (new SvgDrawingReader(maxDrawnPathsPerPage: 3))->readDrawnShapes($svg, 0)->paintedShapes);
+
+        $withAnImage = str_replace(['<defs>', '</svg>'], ['<defs>' . $this->imageDefinition('source-7', 400, 300), $this->imageUse('source-7', 100.0, 100.0, 0.5) . '</svg>'], $svg);
+
+        self::assertCount(6, (new SvgDrawingReader(maxDrawnPathsPerPage: 6))->readDrawnShapes($withAnImage, 0)->paintedShapes);
+        self::assertSame([], (new SvgDrawingReader(maxDrawnPathsPerPage: 4))->readDrawnShapes($withAnImage, 0)->paintedShapes);
+    }
+
+    public function testPlacedImagesAreShapesWithoutAColour(): void
+    {
+        $shapes = [
+            ...$this->paintedShapesOf('gr-24.1391.01-page-9.svg'),
+            ...$this->paintedShapesOf('slides-cs231n-page-3.svg'),
+        ];
+        $images = array_filter($shapes, static fn(PaintedShape $shape): bool => $shape->kind === PaintedShapeKind::Image);
+
+        self::assertCount(1 + count((new SvgDrawingReader())->readDrawing($this->fixture('slides-cs231n-page-3.svg'), 0)->placedImages), $images, 'the images inside placed groups too');
+        self::assertSame([null], array_values(array_unique(array_map(static fn(PaintedShape $image): ?string => $image->colour, $images))));
+    }
+
+    /**
+     * @return iterable<string, array{string, int, int, string}> the graphics, the rules and a checksum of both, of the
+     *                                                           commit d4527b5, before the reader saw painted shapes
+     */
+    public static function provideReadingsOfTheRecordedPages(): iterable
+    {
+        yield 'ag-zofingen-er-page-15' => ['ag-zofingen-er-page-15.svg', 0, 360, '12d0af16'];
+        yield 'anfrage-24.5111.02-page-2' => ['anfrage-24.5111.02-page-2.svg', 0, 43, '54b16a2e'];
+        yield 'arxiv-attention-page-1' => ['arxiv-attention-page-1.svg', 0, 2, '7193f1a6'];
+        yield 'bl-afp-2027-2030-page-11' => ['bl-afp-2027-2030-page-11.svg', 0, 0, '8ab64efa'];
+        yield 'bl-afp-2027-2030-page-137' => ['bl-afp-2027-2030-page-137.svg', 0, 117, 'b6655aff'];
+        yield 'bl-afp-2027-2030-page-18' => ['bl-afp-2027-2030-page-18.svg', 3, 22, 'fccccb05'];
+        yield 'bl-afp-2027-2030-page-211' => ['bl-afp-2027-2030-page-211.svg', 0, 118, '9edfb9cc'];
+        yield 'bl-afp-2027-2030-page-405' => ['bl-afp-2027-2030-page-405.svg', 0, 44, 'd45470d8'];
+        yield 'bl-afp-2027-2030-page-406' => ['bl-afp-2027-2030-page-406.svg', 0, 43, '86d72979'];
+        yield 'bl-afp-2027-2030-page-76' => ['bl-afp-2027-2030-page-76.svg', 1, 36, '3964c48d'];
+        yield 'bl-afp-2027-2030-page-8' => ['bl-afp-2027-2030-page-8.svg', 0, 467, '12a8c660'];
+        yield 'bs-budget-2027-page-17' => ['bs-budget-2027-page-17.svg', 1, 36, '009b0445'];
+        yield 'bs-budget-2027-page-313' => ['bs-budget-2027-page-313.svg', 2, 107, '442be9af'];
+        yield 'bs-fkom-budget-2027-page-43' => ['bs-fkom-budget-2027-page-43.svg', 0, 62, '0878c413'];
+        yield 'bs-fkom-budget-2027-page-9' => ['bs-fkom-budget-2027-page-9.svg', 0, 199, '9bab65e7'];
+        yield 'ch-efk-whistleblowing-page-1' => ['ch-efk-whistleblowing-page-1.svg', 1, 20, '40684748'];
+        yield 'ch-sz-stipendium-form-page-3' => ['ch-sz-stipendium-form-page-3.svg', 1, 371, 'e4f01d68'];
+        yield 'de-karlsruhe-ns-page-1' => ['de-karlsruhe-ns-page-1.svg', 0, 50, '62392454'];
+        yield 'de-skript-ulm-page-42' => ['de-skript-ulm-page-42.svg', 2, 12, '77ff1bc3'];
+        yield 'gr-23.5237.03-page-16' => ['gr-23.5237.03-page-16.svg', 0, 12, '2d4d3f94'];
+        yield 'gr-23.5237.03-page-17' => ['gr-23.5237.03-page-17.svg', 0, 27, '4957c802'];
+        yield 'gr-23.5237.03-synopse-page-11' => ['gr-23.5237.03-synopse-page-11.svg', 0, 37, '6485e790'];
+        yield 'gr-23.5237.03-synopse-page-12' => ['gr-23.5237.03-synopse-page-12.svg', 0, 26, 'b9359597'];
+        yield 'gr-23.5237.03-synopse-page-24' => ['gr-23.5237.03-synopse-page-24.svg', 1, 62, 'e10a5f6b'];
+        yield 'gr-24.1391.01-page-13' => ['gr-24.1391.01-page-13.svg', 0, 22, 'b0a18114'];
+        yield 'gr-24.1391.01-page-8' => ['gr-24.1391.01-page-8.svg', 2, 74, '392353f7'];
+        yield 'gr-24.1391.01-page-9' => ['gr-24.1391.01-page-9.svg', 2, 48, '8e69e8d3'];
+        yield 'gr-24.1692.01-page-17' => ['gr-24.1692.01-page-17.svg', 0, 19, 'e3c4c542'];
+        yield 'gr-24.1692.01-page-29' => ['gr-24.1692.01-page-29.svg', 0, 31, 'dba660e8'];
+        yield 'gr-24.1692.01-page-30' => ['gr-24.1692.01-page-30.svg', 0, 30, 'e777c77f'];
+        yield 'gr-24.1692.01-page-31' => ['gr-24.1692.01-page-31.svg', 0, 10, '3ff6660d'];
+        yield 'gr-24.1692.01-page-38' => ['gr-24.1692.01-page-38.svg', 0, 81, '582ba559'];
+        yield 'gr-25.0711.01-page-17' => ['gr-25.0711.01-page-17.svg', 3, 65, '46cd4bc4'];
+        yield 'gr-25.0711.01-page-18' => ['gr-25.0711.01-page-18.svg', 0, 18, '5aff8a8b'];
+        yield 'gr-25.1220.01-page-4' => ['gr-25.1220.01-page-4.svg', 1, 1, 'a09afba7'];
+        yield 'gr-25.2044.01-page-6' => ['gr-25.2044.01-page-6.svg', 1, 10, '041ac19a'];
+        yield 'gr-26.0645.01-page-42' => ['gr-26.0645.01-page-42.svg', 0, 5, '3ec749e2'];
+        yield 'gr-26.0645.01-page-47' => ['gr-26.0645.01-page-47.svg', 0, 1, '97274309'];
+        yield 'gr-26.0720.01-bvb-gb-page-14' => ['gr-26.0720.01-bvb-gb-page-14.svg', 0, 1, 'bf5c4c1d'];
+        yield 'gr-26.0720.01-bvb-gb-page-18' => ['gr-26.0720.01-bvb-gb-page-18.svg', 1, 49, '273185c1'];
+        yield 'gr-26.1326.01-page-11' => ['gr-26.1326.01-page-11.svg', 0, 54, 'ec4e61ec'];
+        yield 'gr-26.1326.01-page-12' => ['gr-26.1326.01-page-12.svg', 0, 19, 'fbdb8424'];
+        yield 'gr-26.1574.01-page-10' => ['gr-26.1574.01-page-10.svg', 1, 327, '0df822ea'];
+        yield 'gr-26.5190.01-page-24' => ['gr-26.5190.01-page-24.svg', 1, 14, 'c687d377'];
+        yield 'gr-26.5225.02-page-2' => ['gr-26.5225.02-page-2.svg', 0, 49, '10181baf'];
+        yield 'gr-26.5225.02-page-3' => ['gr-26.5225.02-page-3.svg', 0, 75, 'eeafc4fb'];
+        yield 'gr-26.5225.02-page-4' => ['gr-26.5225.02-page-4.svg', 0, 10, 'b6e4896a'];
+        yield 'gr-26.5225.02-page-5' => ['gr-26.5225.02-page-5.svg', 0, 38, '31a5fc71'];
+        yield 'made-up-organigram-rows' => ['made-up-organigram-rows.svg', 1, 9, 'ec1f4c1f'];
+        yield 'made-up-organigram-tree' => ['made-up-organigram-tree.svg', 1, 6, 'bbdf90d8'];
+        yield 'made-up-plan-with-marks' => ['made-up-plan-with-marks.svg', 1, 0, '72ed487f'];
+        yield 'newsletter-nhcf-page-4' => ['newsletter-nhcf-page-4.svg', 1, 1, '65c8c2c6'];
+        yield 'newsletter-nhcf-page-7' => ['newsletter-nhcf-page-7.svg', 1, 1, '93497019'];
+        yield 'newsletter-nhcf-page-8' => ['newsletter-nhcf-page-8.svg', 1, 0, 'd450e20a'];
+        yield 'planning-report-page-52-column-rule' => ['planning-report-page-52-column-rule.svg', 0, 7, 'eecd164c'];
+        yield 'ratschlag-25.0711.01-page-11' => ['ratschlag-25.0711.01-page-11.svg', 1, 91, '536b8237'];
+        yield 'ratschlag-25.0711.01-page-12' => ['ratschlag-25.0711.01-page-12.svg', 0, 33, 'cb911da9'];
+        yield 'slides-cs231n-page-3' => ['slides-cs231n-page-3.svg', 1, 4, 'afc4e1d1'];
+        yield 'thinkpython-page-225' => ['thinkpython-page-225.svg', 0, 31, 'f0593284'];
+        yield 'w9-page-1' => ['w9-page-1.svg', 0, 153, '49526ba6'];
+        yield 'zp-lebenslauf-page-4' => ['zp-lebenslauf-page-4.svg', 0, 14, '1275637d'];
+    }
+
+    #[DataProvider('provideReadingsOfTheRecordedPages')]
+    public function testTheGraphicsAndTheRulesOfTheRecordedPagesStayAsTheyAre(string $name, int $graphicCount, int $ruleCount, string $checksum): void
+    {
+        $graphics = (new SvgDrawingReader())->readDrawing($this->fixture($name), 0)->regions;
+        $rules = (new SvgDrawingReader())->readRuledLines($this->fixture($name))->lines;
+
+        self::assertCount($graphicCount, $graphics);
+        self::assertCount($ruleCount, $rules);
+        self::assertSame($checksum, hash('crc32b', (string) json_encode($this->withRoundedNumbers([$graphics, $rules]))));
+    }
+
+    /**
+     * @return list<PaintedShape>
+     */
+    private function paintedShapesOf(string $fixture): array
+    {
+        return (new SvgDrawingReader())->readDrawnShapes($this->fixture($fixture), 0)->paintedShapes;
+    }
+
+    /**
+     * @return array{float, float, float, float} left, top, right and bottom
+     */
+    private function sidesOf(PaintedShape $shape): array
+    {
+        return [$shape->box->left, $shape->box->top, $shape->box->right, $shape->box->bottom];
+    }
+
+    /**
+     * The value with every number to one decimal and every object as an array of its public properties.
+     */
+    private function withRoundedNumbers(mixed $value): mixed
+    {
+        return match (true) {
+            is_float($value) => round($value, 1) + 0.0,
+            is_array($value) => array_map($this->withRoundedNumbers(...), $value),
+            is_object($value) => array_map($this->withRoundedNumbers(...), get_object_vars($value)),
+            default => $value,
+        };
     }
 
     /**

@@ -65,6 +65,7 @@ use PdfReader\Exception\TextExtractionFailedException;
  *   places more images than that through them (a large group placed many times gives its images times its places, out of a
  *   small SVG), no image inside a group is given. The images placed directly and the graphics stay.
  * FigureFilter judges an image that is not given from the list of images, as on a page without a drawing.
+ * A page with more painted shapes than that (see readDrawnShapes()) is taken to have none.
  *
  * Besides the graphics, readRuledLines() gives the ruled lines of the page (table borders, separators), which the
  * graphics leave out, together with the graphics of the page. It gives no images and does not look for those in groups.
@@ -137,9 +138,22 @@ final class SvgDrawingReader
      */
     public function readDrawing(string $svg, int $pageIndex): PageDrawing
     {
-        $shapes = $this->drawnShapes($svg, $pageIndex, withPlacedImages: true);
+        $shapes = $this->readDrawnShapes($svg, $pageIndex);
 
         return new PageDrawing($this->findGraphics($shapes, $pageIndex), $shapes->placedImages);
+    }
+
+    /**
+     * What readDrawing() looks at, before anything is found in it. Its painted shapes are the lines, the filled rectangles
+     * and the images of the page in the order of painting, those in white and light colours too: a line is thin as a ruled
+     * line and may be a stroke or a fill; a fill that is no line counts when it is as good as an upright rectangle. A paint
+     * that is nearly transparent and one that is no plain colour (a pattern) paint nothing here.
+     *
+     * @throws TextExtractionFailedException when the SVG cannot be read
+     */
+    public function readDrawnShapes(string $svg, int $pageIndex): DrawnShapes
+    {
+        return $this->drawnShapes($svg, $pageIndex, withPlacedImages: true, withPaintedShapes: true);
     }
 
     /**
@@ -201,7 +215,7 @@ final class SvgDrawingReader
         return new PageRules($shapes->pageHeight * self::PIXELS_PER_POINT, $shapes->ruledLines, $this->findGraphics($shapes, 0));
     }
 
-    private function drawnShapes(string $svg, int $pageIndex, bool $withRuledLines = false, bool $withPlacedImages = false): DrawnShapes
+    private function drawnShapes(string $svg, int $pageIndex, bool $withRuledLines = false, bool $withPlacedImages = false, bool $withPaintedShapes = false): DrawnShapes
     {
         if (trim($svg) === '') {
             throw new TextExtractionFailedException('The SVG of the page is empty');
@@ -215,7 +229,7 @@ final class SvgDrawingReader
                 throw new TextExtractionFailedException('The SVG of the page is empty');
             }
 
-            $walk = new DrawingWalk($svg, $pageIndex, $this->maxDrawnPathsPerPage, $withRuledLines, $withPlacedImages);
+            $walk = new DrawingWalk($svg, $pageIndex, $this->maxDrawnPathsPerPage, $withRuledLines, $withPlacedImages, $withPaintedShapes);
             $this->walkOverPage($reader, $walk);
 
             if (libxml_get_errors() !== []) {
@@ -450,6 +464,10 @@ final class SvgDrawingReader
 
         if ($walk->shouldReadRuledLines) {
             $walk->addRuledLines($this->ruledLinesOfPath($reader, $walk->openGroups));
+        }
+
+        if ($walk->shouldReadPaintedShapes) {
+            $walk->addPaintedShapes($this->paintedShapesOfPath($reader, $walk));
         }
     }
 
@@ -848,6 +866,105 @@ final class SvgDrawingReader
     }
 
     /**
+     * The lines and the filled rectangles a path paints, in every colour: first those of its fill, then those of its
+     * stroke, which lies on it.
+     *
+     * @return list<PaintedShape>
+     */
+    private function paintedShapesOfPath(\XMLReader $reader, DrawingWalk $walk): array
+    {
+        $matrix = $this->matrixOf($reader->getAttribute('transform'));
+
+        if ($matrix === null) {
+            return [];
+        }
+
+        $paint = $this->paintOf($reader);
+        $pathData = (string) $reader->getAttribute('d');
+        $fillColour = $this->colourOnPaper($paint['fill'] ?? 'black', $paint['fill-opacity'] ?? null);
+        $strokeColour = $this->colourOnPaper($paint['stroke'] ?? 'none', $paint['stroke-opacity'] ?? null);
+        $shapes = [];
+
+        if ($fillColour !== null) {
+            $shapes = $this->visibleShapes($this->boxesOfLinesAndRectangles($pathData, $matrix), $fillColour, $walk);
+        }
+
+        if ($strokeColour !== null) {
+            $thickness = max(0.0, (float) ($paint['stroke-width'] ?? '1')) * $this->scaleOf($matrix);
+            array_push($shapes, ...$this->visibleShapes($this->boxesOfStraightSegments($pathData, $matrix, $thickness, takesStraightCurvesAsLines: true), $strokeColour, $walk));
+        }
+
+        return $shapes;
+    }
+
+    /**
+     * @param list<DrawingBox> $boxes
+     *
+     * @return list<PaintedShape> without the boxes that lie outside the clip paths and the page, and those too small to be
+     *                            a line
+     */
+    private function visibleShapes(array $boxes, string $colour, DrawingWalk $walk): array
+    {
+        $shapes = [];
+
+        foreach ($boxes as $box) {
+            $visible = $this->visibleThrough($box, $walk->openGroups)?->clippedTo($walk->pageWidth, $walk->pageHeight);
+
+            if ($visible === null) {
+                continue;
+            }
+
+            if ($this->isRule($visible)) {
+                $shapes[] = new PaintedShape(PaintedShapeKind::Line, $visible, $colour);
+            } elseif (min($visible->width(), $visible->height()) > self::MAX_RULE_THICKNESS_POINTS) {
+                $shapes[] = new PaintedShape(PaintedShapeKind::Fill, $visible, $colour);
+            }
+        }
+
+        return $shapes;
+    }
+
+    /**
+     * The boxes of the subpaths of a fill that are as thin as a line or as good as a rectangle.
+     *
+     * @param array{float, float, float, float, float, float} $matrix
+     *
+     * @return list<DrawingBox>
+     */
+    private function boxesOfLinesAndRectangles(string $pathData, array $matrix): array
+    {
+        $boxes = [];
+
+        foreach (PathSegments::of($pathData, takesStraightCurvesAsLines: true) as $subpath) {
+            $outline = $this->boxAround($subpath['points']);
+            $box = $this->transformed($outline, $matrix);
+            $isThin = min($box->width(), $box->height()) <= self::MAX_RULE_THICKNESS_POINTS;
+
+            if ($isThin || ($this->keepsRectanglesUpright($matrix) && $this->isAsGoodAsARectangle($subpath['points'], $outline))) {
+                $boxes[] = $box;
+            }
+        }
+
+        return $boxes;
+    }
+
+    /**
+     * @param list<array{float, float}> $points of a subpath
+     */
+    private function isAsGoodAsARectangle(array $points, DrawingBox $boxOfThePoints): bool
+    {
+        [$previousX, $previousY] = $points[count($points) - 1];
+        $doubledArea = 0.0;
+
+        foreach ($points as [$x, $y]) {
+            $doubledArea += $previousX * $y - $x * $previousY;
+            [$previousX, $previousY] = [$x, $y];
+        }
+
+        return abs($doubledArea) / 2 >= self::MIN_SHARE_OF_ITS_BOX_A_BACKGROUND_FILLS * $boxOfThePoints->width() * $boxOfThePoints->height();
+    }
+
+    /**
      * @param array{float, float, float, float, float, float} $matrix
      *
      * @return list<DrawingBox> at most one more than the limit of painted paths
@@ -874,7 +991,7 @@ final class SvgDrawingReader
      *
      * @return list<DrawingBox> no subpath is read any more when they are more than the limit of painted paths
      */
-    private function boxesOfStraightSegments(string $pathData, array $matrix, float $thickness): array
+    private function boxesOfStraightSegments(string $pathData, array $matrix, float $thickness, bool $takesStraightCurvesAsLines = false): array
     {
         // Not ">": a thickness that is no number (NaN, from infinite values in the drawing) is no rule either.
         if (!($thickness <= self::MAX_RULE_THICKNESS_POINTS)) {
@@ -883,7 +1000,7 @@ final class SvgDrawingReader
 
         $boxes = [];
 
-        foreach (PathSegments::of($pathData) as $subpath) {
+        foreach (PathSegments::of($pathData, $takesStraightCurvesAsLines) as $subpath) {
             if (count($boxes) > $this->maxDrawnPathsPerPage) {
                 break;
             }
@@ -938,19 +1055,25 @@ final class SvgDrawingReader
      */
     private function ruledLineOf(DrawingBox $box): ?RuledLine
     {
-        $isHorizontal = $box->width() >= $box->height();
-        $length = $isHorizontal ? $box->width() : $box->height();
-        $thickness = $isHorizontal ? $box->height() : $box->width();
-
-        if ($thickness > self::MAX_RULE_THICKNESS_POINTS || $length < self::MIN_RULE_LENGTH_POINTS) {
+        if (!$this->isRule($box)) {
             return null;
         }
 
+        $isHorizontal = $box->width() >= $box->height();
         $scale = self::PIXELS_PER_POINT;
 
         return $isHorizontal
             ? new RuledLine(true, ($box->top + $box->bottom) / 2 * $scale, $box->left * $scale, $box->right * $scale)
             : new RuledLine(false, ($box->left + $box->right) / 2 * $scale, $box->top * $scale, $box->bottom * $scale);
+    }
+
+    private function isRule(DrawingBox $box): bool
+    {
+        $isHorizontal = $box->width() >= $box->height();
+        $length = $isHorizontal ? $box->width() : $box->height();
+        $thickness = $isHorizontal ? $box->height() : $box->width();
+
+        return !($thickness > self::MAX_RULE_THICKNESS_POINTS || $length < self::MIN_RULE_LENGTH_POINTS);
     }
 
     /**
@@ -992,6 +1115,26 @@ final class SvgDrawingReader
     }
 
     /**
+     * How a paint looks on white paper, as #rrggbb; what a transparent one really lies on is not worked out. Null for no
+     * paint, one that is nearly transparent and one that is no plain colour (a pattern).
+     */
+    private function colourOnPaper(string $paint, ?string $opacity): ?string
+    {
+        $channels = $this->isVisible($opacity) ? $this->colourChannels($paint) : null;
+
+        if ($channels === null) {
+            return null;
+        }
+
+        $share = (float) ($opacity ?? '1');
+
+        return '#' . implode('', array_map(
+            static fn(float $channel): string => sprintf('%02x', (int) round((1.0 - (1.0 - $channel) * $share) * 255)),
+            $channels,
+        ));
+    }
+
+    /**
      * White or a very light tint (every colour channel at least 90 %): the shading of table cells and the background of
      * text boxes, no drawing. A colour that cannot be read counts as drawn.
      */
@@ -1011,6 +1154,10 @@ final class SvgDrawingReader
 
         if ($paint === 'white') {
             return [1.0, 1.0, 1.0];
+        }
+
+        if ($paint === 'black') {
+            return [0.0, 0.0, 0.0];
         }
 
         if (preg_match('/^#([0-9a-f]{6})$/', $paint, $match) === 1) {

@@ -12,11 +12,13 @@ namespace PdfReader\Layout;
 final readonly class DrawnShapes
 {
     /**
-     * @param float             $pageWidth    in points
-     * @param float             $pageHeight   in points
-     * @param list<DrawingBox>  $boxes        the painted paths and placed areas, in points
-     * @param list<RuledLine>   $ruledLines   empty unless they were asked for
-     * @param list<PlacedImage> $placedImages in the order of the drawing
+     * @param float              $pageWidth     in points
+     * @param float              $pageHeight    in points
+     * @param list<DrawingBox>   $boxes         the painted paths and placed areas, in points
+     * @param list<RuledLine>    $ruledLines    empty unless they were asked for
+     * @param list<PlacedImage>  $placedImages  in the order of the drawing
+     * @param list<PaintedShape> $paintedShapes in the order of the drawing, a later one covers an earlier one; empty unless
+     *                                          they were asked for
      */
     public function __construct(
         public float $pageWidth,
@@ -24,5 +26,6 @@ final readonly class DrawnShapes
         public array $boxes,
         public array $ruledLines,
         public array $placedImages,
+        public array $paintedShapes = [],
     ) {}
 }
