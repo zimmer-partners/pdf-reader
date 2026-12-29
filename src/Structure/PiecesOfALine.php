@@ -15,8 +15,9 @@ use PdfReader\Layout\LayoutLine;
 final readonly class PiecesOfALine
 {
     /**
-     * In heights of the line. On the pages of the corpora every value from 0.4 to 0.8 parts the same columns: below it a
-     * value and its spread ("7.54 (7.72±0.16)", arxiv-resnet p7) stand apart, above it the first real columns stay joined.
+     * In heights of the line. Every value from 0.4 to 0.85 reads the drawn grids of the four corpora the same. At 0.35 a
+     * grid of single numbers gets a second column (gr-26.0720.01-bvb-gb p29); at 1.0 labels and their units become one
+     * column (bs-budget-2027 p113, at 1.05 p287 too).
      */
     private const float MIN_GAP_IN_LINE_HEIGHTS = 0.6;
 
