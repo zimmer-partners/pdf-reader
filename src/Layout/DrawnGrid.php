@@ -97,6 +97,14 @@ final readonly class DrawnGrid
     }
 
     /**
+     * The grid with a higher last row: the rest of the row stood on the next page.
+     */
+    public function withBottomAt(float $bottom): self
+    {
+        return $this->withPlaces($this->columnEdges, [...array_slice($this->rowEdges, 0, -1), $bottom], $this->cells);
+    }
+
+    /**
      * The grid with further row edges inside some of its rows. A cell of such a row alone is cut there into one cell per
      * new row; a cell over several rows reaches over the new ones too.
      *

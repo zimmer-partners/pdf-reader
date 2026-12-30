@@ -35,7 +35,7 @@ final class TextCellContinuation
         $isTextInOneColumn = count(array_filter($restCells, static fn(TableCell $cell): bool => !$cell->isEmpty())) === 1;
 
         if (count($restCells) !== count($lastRow)
-            || !array_any($restCells, fn(TableCell $cell, int $column): bool => $this->goesOn($lastRow[$column]->text, $cell->text, $isTextInOneColumn))) {
+            || !array_any($restCells, static fn(TableCell $cell, int $column): bool => self::goesOn($lastRow[$column]->text, $cell->text, $isTextInOneColumn))) {
             return null;
         }
 
@@ -60,7 +60,12 @@ final class TextCellContinuation
         return $cells;
     }
 
-    private function goesOn(string $above, string $below, bool $isTextInOneColumn): bool
+    /**
+     * @param string $above             the text of a cell at the foot of a page, or its last line
+     * @param string $below             that of the cell of the same column at the top of the next page, or its first line
+     * @param bool   $isTextInOneColumn whether the rest has text in this column only
+     */
+    public static function goesOn(string $above, string $below, bool $isTextInOneColumn): bool
     {
         if ($above === '' || $below === '') {
             return false;

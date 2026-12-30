@@ -31,7 +31,7 @@ final class DrawnGridPage
     /** @var array<int, true> the positions of the lines that the tables took text of */
     private array $changedPositions = [];
 
-    /** @var list<array{grid: DrawnGrid, rows: non-empty-list<TableRow>, lines: non-empty-array<int, LayoutLine>}> the lines by position */
+    /** @var list<array{grid: DrawnGrid, rows: non-empty-list<TableRow>, lines: non-empty-array<int, LayoutLine>, rest: list<FlowItem>}> the lines by position, those of the next page */
     private array $tables = [];
 
     /**
@@ -45,8 +45,10 @@ final class DrawnGridPage
 
     /**
      * Makes a table of the grid; none when the grids before have taken the text of its cells.
+     *
+     * @param list<FlowItem> $rest the lines of the last row that stand on the next page (takeFirstRowOf())
      */
-    public function readTableOf(DrawnGrid $grid): void
+    public function readTableOf(DrawnGrid $grid, array $rest = []): void
     {
         $text = new DrawnGridText($grid);
         $lines = [];
@@ -62,17 +64,81 @@ final class DrawnGridPage
             if ($parted['cells'] !== []) {
                 $lines[$position] = $item->line;
                 $references[$position] = $this->findReferencesBeside($grid, $item->line, $parted);
-                $rest = array_values(array_filter($parted['outside'], static fn(LayoutRun $run): bool => !in_array($run, $references[$position], true)));
+                $runsLeft = array_values(array_filter($parted['outside'], static fn(LayoutRun $run): bool => !in_array($run, $references[$position], true)));
+                $this->rests[$position] = $runsLeft === [] ? null : $item->asRestOfATableLine(RestOfALine::of($item->line, $runsLeft));
+                $this->changedPositions[$position] = true;
+            }
+        }
+
+        if ($lines === []) {
+            return;
+        }
+
+        $linesBelow = self::moveBelow($lines, $rest);
+        $wholeGrid = $linesBelow === [] ? $grid : $grid->withBottomAt(self::findBottomOf($linesBelow));
+        $rows = DrawnGridRows::of($wholeGrid, [...array_values($lines), ...$linesBelow], array_values($references));
+
+        if ($rows !== null) {
+            $this->tables[] = ['grid' => $grid, 'rows' => $rows, 'lines' => $lines, 'rest' => $rest];
+        }
+    }
+
+    /**
+     * Takes the lines of the first row out of the page: they are the rest of a row on the page before.
+     *
+     * @return list<FlowItem> what stands in the cells of the row
+     */
+    public function takeFirstRowOf(DrawnGrid $grid): array
+    {
+        $text = new DrawnGridText($grid);
+        $taken = [];
+
+        foreach ($this->rests as $position => $item) {
+            if ($item?->line === null) {
+                continue;
+            }
+
+            $parted = $text->partByCell($item->line);
+            $runs = array_merge(...array_values(array_filter($parted['cells'], static fn(int $cell): bool => $grid->cells[$cell]->firstRow === 0, ARRAY_FILTER_USE_KEY)));
+            $rest = array_values(array_filter($item->line->runs, static fn(LayoutRun $run): bool => !in_array($run, $runs, true)));
+
+            if ($runs !== []) {
+                $taken[] = $item->withRewrittenLine(RestOfALine::of($item->line, $runs));
                 $this->rests[$position] = $rest === [] ? null : $item->asRestOfATableLine(RestOfALine::of($item->line, $rest));
                 $this->changedPositions[$position] = true;
             }
         }
 
-        $rows = DrawnGridRows::of($grid, array_values($lines), array_values($references));
+        return $taken;
+    }
 
-        if ($rows !== null && $lines !== []) {
-            $this->tables[] = ['grid' => $grid, 'rows' => $rows, 'lines' => $lines];
+    /**
+     * The lines of the next page as if they stood directly below the lines of this one.
+     *
+     * @param non-empty-array<int, LayoutLine> $lines
+     * @param list<FlowItem>                   $rest
+     *
+     * @return list<LayoutLine>
+     */
+    private static function moveBelow(array $lines, array $rest): array
+    {
+        $linesBelow = array_values(array_filter(array_map(static fn(FlowItem $item): ?LayoutLine => $item->line, $rest)));
+
+        if ($linesBelow === []) {
+            return [];
         }
+
+        $distance = self::findBottomOf($lines) - min(array_column($linesBelow, 'top'));
+
+        return array_map(static fn(LayoutLine $line): LayoutLine => new LayoutLine($line->text, $line->fontSize, $line->bold, $line->top + $distance, $line->left, $line->right, $line->height, $line->runs), $linesBelow);
+    }
+
+    /**
+     * @param non-empty-array<int, LayoutLine> $lines
+     */
+    private static function findBottomOf(array $lines): float
+    {
+        return max(array_map(static fn(LayoutLine $line): float => $line->top + $line->height, $lines));
     }
 
     /**
@@ -126,7 +192,7 @@ final class DrawnGridPage
         $tablesByPlace = [];
         $linesLeft = $this->items;
 
-        foreach ($tables as $index => ['grid' => $grid, 'rows' => $rows, 'lines' => $lines]) {
+        foreach ($tables as $index => ['grid' => $grid, 'rows' => $rows, 'lines' => $lines, 'rest' => $rest]) {
             $neighbour = self::findLeftNeighbour(array_slice($tables, 0, $index), $lines);
             $place = max(array_key_first($lines), $neighbour === null ? 0 : $placesOfTables[$neighbour]);
             $placesOfTables[$index] = $place;
@@ -134,7 +200,7 @@ final class DrawnGridPage
             $item = $this->items[$place];
             $box = new FlowBounds($grid->top(), $grid->left(), $grid->bottom(), $grid->right());
             $tablesByPlace[$place][] = FlowItem::ofBlock(TextBlock::table($rows), $item->pageIndex, $item->pageHeight, $box, $item->printedPage)
-                ->withLinesOfTheBlock(array_values(array_intersect_key($linesLeft, $lines)));
+                ->withLinesOfTheBlock([...array_values(array_intersect_key($linesLeft, $lines)), ...$rest]);
             $linesLeft = array_diff_key($linesLeft, $lines);
         }
 
@@ -142,7 +208,7 @@ final class DrawnGridPage
     }
 
     /**
-     * @param list<array{grid: DrawnGrid, rows: non-empty-list<TableRow>, lines: non-empty-array<int, LayoutLine>}> $tablesAtTheLeft
+     * @param list<array{grid: DrawnGrid, rows: non-empty-list<TableRow>, lines: non-empty-array<int, LayoutLine>, rest: list<FlowItem>}> $tablesAtTheLeft
      * @param non-empty-array<int, LayoutLine>                                                                      $lines
      *
      * @return int|null the index of the nearest table with a line at the height of one of these, null for none

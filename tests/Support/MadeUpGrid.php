@@ -17,7 +17,7 @@ final class MadeUpGrid
      * @param non-empty-list<float> $rowEdges
      * @param bool                  $isEnclosed whether every cell is closed on all sides; the grid is refused when none is
      */
-    public static function of(array $columnEdges, array $rowEdges, bool $isEnclosed = true): DrawnGrid
+    public static function of(array $columnEdges, array $rowEdges, bool $isEnclosed = true, int $pageIndex = 0): DrawnGrid
     {
         $cells = [];
 
@@ -29,6 +29,6 @@ final class MadeUpGrid
 
         return $cells === []
             ? throw new \InvalidArgumentException('A grid has two edges or more in each direction.')
-            : new DrawnGrid(0, $columnEdges, $rowEdges, $cells, false, false, 892.0, LayoutBuilder::PAGE_HEIGHT);
+            : new DrawnGrid($pageIndex, $columnEdges, $rowEdges, $cells, false, false, 892.0, LayoutBuilder::PAGE_HEIGHT);
     }
 }

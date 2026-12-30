@@ -349,7 +349,8 @@ Pages for the stage of the drawn grids (step 21A; poppler 26.10, the recorded ou
 | `ch-sbb-timetable` p1 | (above) black boxes with a number that touch a line of the cell in which they stand beside a time; the lines of the trains begin and end beside a time: no table |
 | `ch-sbb-timetable` p7 | (above) the lines between the trains end inside the row "Olten", in which such boxes stand side by side |
 | `gr-26.1574.01` p26 | (above) a table whose cells have a frame each, with gaps between them, inside a common frame |
-| `gr-25.2044.01` p37 | 25.2044.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100412/000000412290.pdf): a grid of five rows and columns inside a cell of a grid of two |
+| `gr-25.2044.01` p37 and p38 | 25.2044.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100412/000000412290.pdf): a grid of five rows and columns inside a cell of a grid of two, whose last cell goes on in a box at the top of p38 |
+| `gr-24.0805.01` p10 and p11 | 24.0805.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100407/000000407949.pdf): two tables of the same columns, one at the foot of a page and one at the top of the next one |
 | `arxiv-resnet` p7, p8 | (above) small tables without lines between the rows of their body; on p7 the longest line of a column stands in the header, on p8 the columns are centred |
 | `thinkpython` p224 | (above) three columns of numbers that end at the same place |
 | `arxiv-resnet` p5, p11; `ag-zofingen-er` p7 | (above) for the columns from the text: a table with brackets of three lines beside a factor (p5), tables with twenty narrow columns (p11), two vote results whose label and number no line parts (p7) |
