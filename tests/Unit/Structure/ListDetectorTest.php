@@ -9,6 +9,7 @@ use PdfReader\Tests\Support\LayoutBuilder;
 use PdfReader\Tests\Support\MadeUpGrid;
 use PdfReader\Completeness\RemovedText;
 use PdfReader\Document\BlockKind;
+use PdfReader\Layout\DrawnGrid;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Structure\FlowItem;
@@ -16,6 +17,7 @@ use PdfReader\Structure\LineJoiner;
 use PdfReader\Structure\ListDetector;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Document\TextBlock;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ListDetectorTest extends TestCase
@@ -269,9 +271,49 @@ final class ListDetectorTest extends TestCase
             LayoutBuilder::lineWithRuns([['– wie die persönliche Vorsorge – entspricht dem Anliegen.', 94.0, 390.0]], 219.0),
         ];
         $items = array_map(static fn(LayoutLine $line): FlowItem => FlowItem::ofLine($line, 0, LayoutBuilder::PAGE_HEIGHT), $lines);
-        $draft = new StructureDraft($items, [], drawnGrids: [MadeUpGrid::of([90.0, 400.0, 800.0], [190.0, 240.0, 300.0])]);
+        $rowOfTheGrid = FlowItem::ofLine(LayoutBuilder::lineWithRuns([['Thema', 94.0, 150.0], ['Kosten', 410.0, 460.0]], 250.0), 0, LayoutBuilder::PAGE_HEIGHT);
+        $draft = new StructureDraft([...$items, $rowOfTheGrid], [], regionsJudgedAsGraphics: [], drawnGrids: [MadeUpGrid::of([90.0, 400.0, 800.0], [190.0, 240.0, 300.0])]);
 
-        self::assertSame(array_column($lines, 'text'), $this->describe(new ListDetector(new LineJoiner())->apply($draft)));
+        self::assertSame([...array_column($lines, 'text'), 'Thema Kosten'], $this->describe(new ListDetector(new LineJoiner())->apply($draft)));
+    }
+
+    /**
+     * @return iterable<string, array{list<array{string, float, float}>, bool}> the pieces of the line with the marker, and
+     *                                                                         whether the bars of a chart stand on the lines of the grid
+     */
+    public static function provideDashesBelowALineOverTwoCells(): iterable
+    {
+        yield 'a second line of the texts of both cells' => [[['– wie die persönliche Vorsorge – entspricht', 94.0, 390.0], ['– soweit es das Gesetz vorsieht – mit Beiträgen.', 410.0, 790.0]], false];
+        yield 'a grid that is no table' => [[['– wie die persönliche Vorsorge – entspricht', 94.0, 390.0]], true];
+    }
+
+    /**
+     * @param list<array{string, float, float}> $runs
+     */
+    #[DataProvider('provideDashesBelowALineOverTwoCells')]
+    public function testADashBelowALineOverTwoCellsMayGoOnWithASentence(array $runs, bool $isAChart): void
+    {
+        $lines = [
+            LayoutBuilder::lineWithRuns([['Eine stärkere Vermittlung der Massnahmen', 94.0, 390.0], ['Der Kanton unterstützt die Gemeinden', 410.0, 790.0]], 200.0),
+            LayoutBuilder::lineWithRuns($runs, 219.0),
+        ];
+        $grid = MadeUpGrid::of([90.0, 400.0, 800.0], [190.0, 240.0, 300.0]);
+        $grid = new DrawnGrid(0, $grid->columnEdges, $grid->rowEdges, $grid->cells, $isAChart, false, $grid->sheetWidth, $grid->sheetHeight);
+        $items = array_map(static fn(LayoutLine $line): FlowItem => FlowItem::ofLine($line, 0, LayoutBuilder::PAGE_HEIGHT), $lines);
+
+        $result = new ListDetector(new LineJoiner())->apply(new StructureDraft($items, [], regionsJudgedAsGraphics: [], drawnGrids: [$grid]));
+
+        self::assertSame(array_column($lines, 'text'), $this->describe($result));
+    }
+
+    public function testAGridThatNoStageHasAskedForHasNoRows(): void
+    {
+        $items = [
+            FlowItem::ofLine(LayoutBuilder::lineWithRuns([['Kommunikation', 94.0, 390.0], ['800’000', 710.0, 770.0]], 200.0), 0, LayoutBuilder::PAGE_HEIGHT),
+            FlowItem::ofLine(LayoutBuilder::lineWithRuns([['– Personalkosten', 94.0, 390.0]], 219.0), 0, LayoutBuilder::PAGE_HEIGHT),
+        ];
+
+        self::assertSame(['Kommunikation 800’000', '– Personalkosten'], $this->describe(new ListDetector(new LineJoiner())->apply(new StructureDraft($items, [], drawnGrids: [MadeUpGrid::of([90.0, 400.0, 800.0], [190.0, 240.0, 300.0])]))));
     }
 
     public function testTheIndentationOfTheMarkersGivesUpToFourLevels(): void
