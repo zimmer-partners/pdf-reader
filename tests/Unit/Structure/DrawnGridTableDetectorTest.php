@@ -16,6 +16,7 @@ use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\VectorRegion;
 use PdfReader\Profile\Conventions;
 use PdfReader\Profile\Profile;
+use PdfReader\Render\JsonRenderer;
 use PdfReader\Structure\AmountText;
 use PdfReader\Structure\DocumentStructurer;
 use PdfReader\Structure\DrawnGridTableDetector;
@@ -51,6 +52,15 @@ final class DrawnGridTableDetectorTest extends TestCase
 
         self::assertSame([BlockKind::Paragraph, BlockKind::Table, BlockKind::Paragraph], array_column($blocks, 'kind'));
         self::assertSame([7, 8, 9], array_keys($blocks), 'nothing stands between them');
+    }
+
+    public function testATableInAQuoteStaysAPartOfItInTheRawData(): void
+    {
+        $document = $this->structure(DrawnPageFixture::layout('gr-26.5305.02', 1));
+        $restored = Document::fromArray(json_decode(new JsonRenderer()->renderDocument($document), true, 512, JSON_THROW_ON_ERROR));
+
+        self::assertTrue($this->tablesOf($document, 1)[0]->quoted);
+        self::assertEquals($document, $restored);
     }
 
     public function testATableWithOneQuotedLineIsNoPartOfAQuote(): void

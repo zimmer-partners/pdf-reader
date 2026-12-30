@@ -141,6 +141,20 @@ final class PlainTextRendererTest extends TestCase
         self::assertSame("    Ein Zitat.\n\nRandnotiz\n", $this->render($document));
     }
 
+    public function testEveryRowOfAQuotedTableIsIndentedWithTheQuoteAroundIt(): void
+    {
+        $document = new Document(null, [
+            TextBlock::paragraph('Angaben:')->asQuote(),
+            TextBlock::table([
+                new TableRow([new TableCell('Name'), new TableCell('Adresse')], true),
+                new TableRow([new TableCell('Amt'), new TableCell("Postfach\nBasel")]),
+            ])->asQuote(),
+            TextBlock::paragraph('Leoni Bolz»')->asQuote(),
+        ]);
+
+        self::assertSame("    Angaben:\n\n    Name  Adresse\n    ----------------------\n    Amt   Postfach / Basel\n\n    Leoni Bolz»\n", $this->render($document));
+    }
+
     public function testFootnotesComeAtTheEndAndTheirLinesStandUnderTheText(): void
     {
         $document = new Document(null, [TextBlock::footnote(1, '1', "Erste Zeile\nzweite Zeile"), TextBlock::paragraph('Text.')]);
