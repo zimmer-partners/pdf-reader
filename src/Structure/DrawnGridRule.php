@@ -21,8 +21,9 @@ use PdfReader\Layout\VectorRegion;
  * text is not a single line of which one piece lies over several sides, no picture or chart stands in it, the page is no
  * double page, none of its text is the text of a graphic, every text over a side can be cut between two words, no stage
  * before has taken text out of its cells, none of its rows holds several rows that a cell over the next one names
- * (JoinedGridRows), no cell goes on over a page break, no stage before has made a table over one of its cells, it is not the
- * head of a table whose rows are still text (DrawnGridHead), and it does not stand in a cell of a grid that is a table itself.
+ * (JoinedGridRows), no cell goes on over a page break, no stage before has made a table over one of its cells, it gives more
+ * than a single row or something around that row says that it is a table (SingleRowGrid), the document does not begin in it,
+ * and it does not stand in a cell of a grid that is a table itself.
  *
  * No condition measures a cell or asks what a text says. The bars of a project plan lie on the lines down between its
  * quarters, inside the rows of their projects; they do not part it from a table.
@@ -112,7 +113,8 @@ final class DrawnGridRule
         }
 
         return $this->refusalBeforeTheTables($grid, $draft) ?? match (true) {
-            $this->isTheHeadOfTextBelow($grid) => DrawnGridRefusal::HeadOfTextBelow,
+            SingleRowGrid::isNoTable($grid, $this->linesByPage[$grid->pageIndex] ?? [], $this->tableBoxesByPage[$grid->pageIndex] ?? []) => DrawnGridRefusal::SingleRow,
+            $this->holdsTheFirstLine($grid, $draft) => DrawnGridRefusal::BeginsTheDocument,
             $this->isInACellOfATable($grid, $draft) => DrawnGridRefusal::InACellOfATable,
             default => null,
         };
@@ -287,11 +289,14 @@ final class DrawnGridRule
         return array_any($this->linesTakenOutByPage[$grid->pageIndex] ?? [], static fn(LayoutLine $line): bool => $text->partByCell($line)['cells'] !== []);
     }
 
-    private function isTheHeadOfTextBelow(DrawnGrid $grid): bool
+    /**
+     * Headings and other blocks before the line do not matter, as they do not for the title.
+     */
+    private function holdsTheFirstLine(DrawnGrid $grid, StructureDraft $draft): bool
     {
-        $otherGrids = array_values(array_filter($this->gridsByPage[$grid->pageIndex] ?? [], static fn(DrawnGrid $other): bool => $other != $grid));
+        $first = array_find($draft->items, static fn(FlowItem $item): bool => $item->line !== null);
 
-        return DrawnGridHead::isAboveItsColumns($grid, $this->linesByPage[$grid->pageIndex] ?? [], $otherGrids);
+        return $first?->line !== null && $first->pageIndex === $grid->pageIndex && new DrawnGridText($grid)->partByCell($first->line)['cells'] !== [];
     }
 
     private function isTouchedByATable(DrawnGrid $grid): bool

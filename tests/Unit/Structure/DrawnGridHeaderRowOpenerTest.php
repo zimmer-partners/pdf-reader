@@ -33,6 +33,7 @@ final class DrawnGridHeaderRowOpenerTest extends TestCase
         // 21.0412.01, page 119, table 14, with the positions of the page.
         $total = $this->headingOf($this->rowOf(361.0, true, 'Total', 142.0, [[344.0, '+ 10’000'], [470.0, '+ 10’000'], [596.0, '-'], [606.0, '10’000'], [704.0, '-'], [714.0, '20’000']]));
         $draft = $this->draftOf([
+            $this->rowOf(50.0, false, 'Tabelle 14', 160.0),
             $this->rowOf(150.0, true, null, 0.0, [[384.0, '2023'], [510.0, '2024'], [627.0, '2025'], [735.0, '2026']]),
             $this->rowOf(171.0, false, 'Anpassung Leistungsverzeich-', 323.0, $this->signedAmounts('10’000')),
             $this->rowOf(190.0, false, 'nis Büros', 171.0),
@@ -51,7 +52,7 @@ final class DrawnGridHeaderRowOpenerTest extends TestCase
         $withoutGrids = $tableStage->apply($draft);
         $withGrids = $tableStage->apply(new DrawnGridHeaderRowOpener([$tableStage])->apply($draft));
 
-        self::assertCount(7, $withoutGrids->items[0]->block->rows ?? []);
+        self::assertCount(7, $withoutGrids->items[1]->block->rows ?? []);
         self::assertEquals($withoutGrids->items, $withGrids->items);
         self::assertNotEquals($withoutGrids->items, $tableStage->apply(new DrawnGridHeadingOpener()->apply($draft))->items, 'the lines of the total change the table');
     }

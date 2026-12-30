@@ -56,7 +56,7 @@ final class DrawnGridHeadingsTest extends TestCase
     public function testAHeadingWithoutATableIsTheVerySameAgain(): void
     {
         $heading = $this->headingOf([$this->lineOf('Kosten und', 200.0), $this->rowOf('Nutzen', 'Folgen', 220.0)], 'Kosten und Nutzen Folgen');
-        $draft = $this->draftOf([$heading, $this->lineOf('Text', 300.0)], MadeUpGrid::of([94.0, 600.0, 700.0], [218.0, 238.0]));
+        $draft = $this->draftOf([$heading, $this->rowOf('2027', '100', 240.0)], MadeUpGrid::of([94.0, 600.0, 700.0], [218.0, 238.0, 258.0]));
         $opened = new DrawnGridHeadingOpener()->apply($draft);
 
         self::assertCount(3, $opened->items);
@@ -84,7 +84,7 @@ final class DrawnGridHeadingsTest extends TestCase
         $other = $this->headingOf([$this->lineOf('Ausblick', 400.0)], 'Ausblick', 1, 'section-ausblick');
         $contents = $this->contentsOf(new TocEntry('Jahr Betrag', 1, 'section-jahr-betrag'), new TocEntry('Ausblick', 1, 'section-ausblick'), new TocEntry('Anhang', 1, 'section-elsewhere'));
 
-        $draft = $this->throughTheTables($this->draftOf([$contents, $heading, $this->rowOf('2027', '100', 240.0), $other], MadeUpGrid::of([94.0, 600.0, 700.0], [218.0, 238.0, 258.0])));
+        $draft = $this->throughTheTables($this->draftOf([$contents, $this->lineOf('Text', 200.0), $heading, $this->rowOf('2027', '100', 240.0), $other], MadeUpGrid::of([94.0, 600.0, 700.0], [218.0, 238.0, 258.0])));
 
         self::assertSame([null, 'section-ausblick', 'section-elsewhere'], array_column($draft->items[0]->block->entries ?? [], 'anchor'), 'only the link to the heading in the table ends');
         self::assertSame(['Ausblick'], $this->headingsOf($draft));
@@ -113,7 +113,7 @@ final class DrawnGridHeadingsTest extends TestCase
         $left = $this->headingOf([$this->lineOf('Jahr', 220.0)], 'Jahr');
         $right = $this->headingOf([FlowItem::ofLine(LayoutBuilder::lineWithRuns([['Betrag', 620.0, 680.0]], 221.0), 0, LayoutBuilder::PAGE_HEIGHT)], 'Betrag');
 
-        $draft = $this->throughTheTables($this->draftOf([$left, $right], MadeUpGrid::of([94.0, 600.0, 700.0], [218.0, 238.0])));
+        $draft = $this->throughTheTables($this->draftOf([$this->lineOf('Text', 200.0), $left, $right, $this->lineOf('2027', 240.0)], MadeUpGrid::of([94.0, 600.0, 700.0], [218.0, 238.0, 258.0])));
 
         self::assertSame(['Jahr', 'Betrag'], $this->firstRowOfTheTableOn($draft, 0));
         self::assertSame([], $this->headingsOf($draft));

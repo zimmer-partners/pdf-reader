@@ -13,6 +13,7 @@ use PdfReader\Layout\Region;
 use PdfReader\Layout\RegionKind;
 use PdfReader\Layout\VectorRegion;
 use PdfReader\Profile\Profile;
+use PdfReader\Structure\DocumentStructurer;
 use PdfReader\Structure\DrawnGridRefusal;
 use PdfReader\Structure\DrawnGridRule;
 use PdfReader\Structure\DrawnGridTableDetector;
@@ -316,56 +317,77 @@ final class DrawnGridRuleTest extends TestCase
         self::assertSame($isRefused ? DrawnGridRefusal::RowsJoinedInACell : null, new DrawnGridRule()->refusalBeforeTheTables($grid, self::draftOfLines($lines)));
     }
 
-    public function testTheTintedHeadOfATableNobodyReadIsNoTable(): void
+    public function testTheFrameAroundTheTitleOfAMotionIsNoTable(): void
     {
-        self::assertSame(DrawnGridRefusal::HeadOfTextBelow, $this->refusalAfterTheTables('gr-24.0790.01', 115, 1));
+        $layout = DrawnPageFixture::layout('gr-396709', 1);
+
+        self::assertSame(DrawnGridRefusal::SingleRow, $this->refusalAfterTheTables('gr-396709', 1));
+        self::assertSame('Anzug betreffend Basler Ratskeller als Restaurant', DocumentStructurer::forProfile(Profile::standard())->structure($layout)->title);
+    }
+
+    public function testTheTintedHeadOfATableIsATableOnlyWhereAStageReadItsRows(): void
+    {
+        self::assertSame(DrawnGridRefusal::SingleRow, $this->refusalAfterTheTables('gr-24.0790.01', 115, 1));
         self::assertNull($this->refusalAfterTheTables('gr-24.0790.01', 144), 'another stage has made a table of the rows below');
     }
 
     /**
-     * @return iterable<string, array{list<array{list<array{string, float, float}>, float}>, bool}> the lines (their pieces and
-     *         their upper edge) under a row of two cells that ends at 130, and whether they are the columns going on
+     * @return iterable<string, array{FlowBounds, bool}> the box of a table and whether it makes a row of titles of the row of
+     *         two cells from (100, 100) to (300, 130), whose line is 12 high
      */
-    public static function provideTextsBelowARow(): iterable
+    public static function provideTablesAroundARow(): iterable
     {
-        yield 'none' => [[], false];
-        yield 'text in both columns' => [[[[['Neun', 110.0, 190.0], ['Zehn', 210.0, 290.0]], 135.0]], true];
-        yield 'as two lines of nearly the same height' => [[[[['Neun', 110.0, 190.0]], 135.0], [[['Zehn', 210.0, 290.0]], 140.0]], true];
-        yield 'text in both columns in the second line below' => [[[[['Neun', 110.0, 190.0]], 135.0], [[['Zehn', 110.0, 190.0], ['Elf', 210.0, 290.0]], 150.0]], true];
-        yield 'text in one column' => [[[[['Neun', 110.0, 190.0]], 135.0], [[['Zehn', 110.0, 190.0]], 150.0]], false];
-        yield 'one column after the other' => [[[[['Neun', 110.0, 190.0]], 135.0], [[['Zehn', 210.0, 290.0]], 150.0]], false];
-        yield 'text over both columns' => [[[[['Neunhundert Neunhundert', 110.0, 290.0]], 135.0]], false];
-        yield 'text in both columns after a gap' => [[[[['Neun', 110.0, 190.0], ['Zehn', 210.0, 290.0]], 160.0]], false];
-        yield 'after a gap beside another text' => [[[[['Neun', 310.0, 390.0]], 135.0], [[['Zehn', 310.0, 390.0]], 149.0], [[['Elf', 110.0, 190.0], ['Zwölf', 210.0, 290.0]], 163.0]], false];
-        yield 'text beside the grid' => [[[[['Neun', 110.0, 190.0], ['Zehn', 310.0, 390.0]], 135.0]], false];
+        yield 'directly below' => [new FlowBounds(135.0, 100.0, 200.0, 300.0), true];
+        yield 'with nothing between them' => [new FlowBounds(130.0, 110.0, 200.0, 290.0), true];
+        yield 'below a gap as high as a line' => [new FlowBounds(142.0, 100.0, 200.0, 300.0), false];
+        yield 'wider at the left' => [new FlowBounds(135.0, 99.0, 200.0, 300.0), false];
+        yield 'wider at the right' => [new FlowBounds(135.0, 100.0, 200.0, 301.0), false];
+        yield 'above' => [new FlowBounds(50.0, 100.0, 95.0, 300.0), false];
+    }
+
+    #[DataProvider('provideTablesAroundARow')]
+    public function testARowIsTheHeadOfATableDirectlyBelowItOnly(FlowBounds $box, bool $isATable): void
+    {
+        $draft = $this->withTable(self::draftOfLines([self::lineBefore(), self::rowAt(107.0)]), $box);
+
+        self::assertSame($isATable ? null : DrawnGridRefusal::SingleRow, new DrawnGridRule()->refusal(MadeUpGrid::of([100.0, 200.0, 300.0], [100.0, 130.0]), $draft));
     }
 
     /**
-     * @param list<array{list<array{string, float, float}>, float}> $linesBelow
+     * @return iterable<string, array{list<DrawnGridCell>, bool}> the cells below a row of two cells with text, without text,
+     *         and whether they make a table of the row
      */
-    #[DataProvider('provideTextsBelowARow')]
-    public function testARowWhoseColumnsGoOnBelowItIsAHead(array $linesBelow, bool $isAHead): void
+    public static function provideRowsWithoutText(): iterable
     {
-        $row = [[['Eins', 110.0, 190.0], ['Zwei', 210.0, 290.0]], 107.0];
-        $draft = self::draftOfLines([$row, ...$linesBelow]);
-
-        self::assertSame($isAHead ? DrawnGridRefusal::HeadOfTextBelow : null, new DrawnGridRule()->refusal(MadeUpGrid::of([100.0, 200.0, 300.0], [100.0, 130.0]), $draft));
+        yield 'the same columns' => [[new DrawnGridCell(1, 0, 1, 1, true), new DrawnGridCell(1, 1, 1, 1, true)], true];
+        yield 'one cell over both columns' => [[new DrawnGridCell(1, 0, 1, 2, true)], false];
+        yield 'one cell alone' => [[new DrawnGridCell(1, 0, 1, 1, true)], false];
+        yield 'other columns' => [[new DrawnGridCell(1, 0, 1, 1, true), new DrawnGridCell(1, 1, 1, 2, true)], false];
+        yield 'open cells' => [[new DrawnGridCell(1, 0, 1, 1, false), new DrawnGridCell(1, 1, 1, 1, false)], false];
+        yield 'one cell of the same column in each of two rows' => [[new DrawnGridCell(1, 0, 1, 1, true), new DrawnGridCell(2, 0, 1, 1, true)], false];
+        yield 'none' => [[], false];
     }
 
-    public function testATableOfTwoRowsIsMoreThanAHead(): void
+    /**
+     * @param list<DrawnGridCell> $cells
+     */
+    #[DataProvider('provideRowsWithoutText')]
+    public function testAnEmptyRowOfTheSameColumnsMakesATableOfTheTitles(array $cells, bool $isATable): void
     {
-        $lines = array_map(static fn(float $top): array => [[['Eins', 110.0, 190.0], ['Zwei', 210.0, 290.0]], $top], [107.0, 137.0, 165.0]);
+        $grid = new DrawnGrid(0, [100.0, 200.0, 300.0, 400.0], [100.0, 130.0, 160.0, 190.0], [new DrawnGridCell(0, 0, 1, 1, true), new DrawnGridCell(0, 1, 1, 1, true), ...$cells], false, false, 892.0, LayoutBuilder::PAGE_HEIGHT);
 
-        self::assertNull(new DrawnGridRule()->refusal(MadeUpGrid::of([100.0, 200.0, 300.0], [100.0, 130.0, 160.0]), self::draftOfLines($lines)));
+        self::assertSame($isATable ? null : DrawnGridRefusal::SingleRow, new DrawnGridRule()->refusal($grid, self::draftOfLines([self::lineBefore(), self::rowAt(107.0)])));
     }
 
-    public function testTheRowsOfTheNextGridAreNoTextBelowAHead(): void
+    public function testAGridWithTheFirstLineOfTheDocumentIsNoTable(): void
     {
-        $lines = array_map(static fn(float $top): array => [[['Eins', 110.0, 190.0], ['Zwei', 210.0, 290.0]], $top], [107.0, 137.0]);
-        $upper = MadeUpGrid::of([100.0, 200.0, 300.0], [100.0, 130.0]);
-        $draft = self::draftOfLines($lines, [$upper, MadeUpGrid::of([100.0, 200.0, 300.0], [132.0, 162.0])]);
+        $grid = MadeUpGrid::of([100.0, 200.0, 300.0], [100.0, 130.0, 160.0]);
+        $draft = self::draftOfLines([self::rowAt(107.0), self::rowAt(137.0)]);
+        $heading = FlowItem::ofBlock(TextBlock::heading('Bericht', 1, null), 0, LayoutBuilder::PAGE_HEIGHT);
 
-        self::assertNull(new DrawnGridRule()->refusal($upper, $draft));
+        self::assertSame(DrawnGridRefusal::BeginsTheDocument, new DrawnGridRule()->refusal($grid, $draft));
+        self::assertSame(DrawnGridRefusal::BeginsTheDocument, new DrawnGridRule()->refusal($grid, $draft->withItems([$heading, ...$draft->items])), 'the title is the first paragraph, also below a heading');
+        self::assertNull(new DrawnGridRule()->refusal($grid, self::draftOfLines([self::lineBefore(), self::rowAt(107.0), self::rowAt(137.0)])));
     }
 
     public function testAGridInACellOfATableIsTheTextOfTheCell(): void
@@ -451,6 +473,22 @@ final class DrawnGridRuleTest extends TestCase
         }
 
         return new DrawnGridRule()->refusal($draft->drawnGrids[$number], $draft);
+    }
+
+    /**
+     * @return array{list<array{string, float, float}>, float} a line above the grid
+     */
+    private static function lineBefore(): array
+    {
+        return [[['Text', 100.0, 160.0]], 50.0];
+    }
+
+    /**
+     * @return array{list<array{string, float, float}>, float}
+     */
+    private static function rowAt(float $top): array
+    {
+        return [[['Eins', 110.0, 190.0], ['Zwei', 210.0, 290.0]], $top];
     }
 
     /**

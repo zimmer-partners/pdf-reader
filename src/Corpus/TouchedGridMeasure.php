@@ -84,21 +84,22 @@ final class TouchedGridMeasure
     {
         $isHalfATable = $this->findLinesOfTheGrid($grid, $this->linesInNoTable) !== [];
         $description = ['isHalfATable' => $isHalfATable, 'tableCount' => count($tables)];
+        $lines = $this->findLinesOfTheGrid($grid, $this->linesOfTheLayout);
+
+        if (!$isHalfATable && $this->hasTextInTheTableOfThePageBefore($grid, $lines)) {
+            $description['hasTextInTheTableOfThePageBefore'] = true;
+        }
+
         $refusal = $this->rule->refusal($grid, $this->draftOfTheLayout);
 
         if ($refusal !== null) {
             return [...$description, 'wouldBeRefusal' => $refusal->name];
         }
 
-        $lines = $this->findLinesOfTheGrid($grid, $this->linesOfTheLayout);
         $rows = DrawnGridRows::of($grid, $lines);
 
         if ($rows === null) {
             return [...$description, 'wouldBeRefusal' => self::NO_TEXT];
-        }
-
-        if (!$isHalfATable && $this->hasTextInTheTableOfThePageBefore($grid, $lines)) {
-            $description['hasTextInTheTableOfThePageBefore'] = true;
         }
 
         return [...$description, 'wouldBe' => [...GridMeasure::describeTable($rows), ...$this->compareWords($rows, $tables)]];

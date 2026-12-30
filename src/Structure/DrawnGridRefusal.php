@@ -47,8 +47,11 @@ enum DrawnGridRefusal
     /** A stage before has made a table, or a table of contents, that stands over a cell of the grid. */
     case TouchedByATable;
 
-    /** The grid is a single row, and its columns go on below it as text that no stage has read as a table (DrawnGridHead). */
-    case HeadOfTextBelow;
+    /** The grid gives a single row of text, and nothing says that this row is a table: a frame around a title (SingleRowGrid). */
+    case SingleRow;
+
+    /** The first line of the document stands in the grid: TitleExtractor looks for the title there, and it finds none in a table. */
+    case BeginsTheDocument;
 
     /** The grid stands in a cell of another one that is a table, also of one that goes on over a page break: it is the text of that cell. */
     case InACellOfATable;

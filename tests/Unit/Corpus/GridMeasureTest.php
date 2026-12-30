@@ -267,7 +267,7 @@ final class GridMeasureTest extends TestCase
 
     public function testATableOfTodayThatAlsoHoldsTheCaptionHasOtherWords(): void
     {
-        $wouldBe = $this->measure(DrawnPageFixture::layout('arxiv-resnet', 7), Profile::standard()->stages)[0]['wouldBe'] ?? null;
+        $wouldBe = $this->measure(DrawnPageFixture::layoutAfterALine('arxiv-resnet', 7), Profile::standard()->stages)[0]['wouldBe'] ?? null;
 
         self::assertSame([false, []], [$wouldBe['sameWords'] ?? null, $wouldBe['wordsOnlyInTheGrid'] ?? null]);
         self::assertContains('bottleneck', $wouldBe['wordsOnlyInTheTables'] ?? []);
@@ -356,7 +356,7 @@ final class GridMeasureTest extends TestCase
 
         self::assertNull($upper['tableOfToday']);
         self::assertTrue($upper['hasTextInTheTableOfThePageBefore'] ?? null);
-        self::assertSame(2, $upper['wouldBe']['columns'] ?? null);
+        self::assertSame('SingleRow', $upper['wouldBeRefusal'] ?? null, 'alone it is one row');
         self::assertSame(0, $upper['tableCount'] ?? null);
         self::assertArrayNotHasKey('hasTextInTheTableOfThePageBefore', $lower);
     }

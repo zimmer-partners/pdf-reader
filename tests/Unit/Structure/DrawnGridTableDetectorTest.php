@@ -397,7 +397,7 @@ final class DrawnGridTableDetectorTest extends TestCase
     public function testTheCaptionsBelowATableStayWhole(): void
     {
         // The header cells of the table in the other column, which stays text, stand 8 and 9 px below each other.
-        $texts = array_map(static fn(TextBlock $block): string => $block->text, $this->structure(DrawnPageFixture::layout('arxiv-resnet', 12))->blocks);
+        $texts = array_map(static fn(TextBlock $block): string => $block->text, $this->structure(DrawnPageFixture::layoutAfterALine('arxiv-resnet', 12))->blocks);
 
         self::assertNotEmpty(preg_grep('/^Table 13\. Localization error .* multi-scale testing\.$/u', $texts));
         self::assertNotEmpty(preg_grep('/^Table 14\. Comparisons of .* state-of-the-art methods\.$/u', $texts));
@@ -444,9 +444,16 @@ final class DrawnGridTableDetectorTest extends TestCase
         self::assertContains(BlockKind::GraphicHint, array_map(static fn(FlowItem $item): ?BlockKind => $item->block?->kind, $withoutTable->items));
     }
 
+    /**
+     * With a line before the text, which is taken out again: a grid with the first line of a document is no table.
+     */
     private function detect(StructureDraft $draft): StructureDraft
     {
-        return new DrawnGridTableDetector(new AmountText(new Conventions()))->apply($draft);
+        $before = FlowItem::ofLine(LayoutBuilder::lineWithRuns([['Vorwort', 100.0, 160.0]], 1.0), 0, $draft->items[0]->pageHeight ?? LayoutBuilder::PAGE_HEIGHT);
+        $draftAfterALine = $draft->withItems([$before, ...$draft->items]);
+        $result = new DrawnGridTableDetector(new AmountText(new Conventions()))->apply($draftAfterALine);
+
+        return $result === $draftAfterALine ? $draft : $result->withItems(array_slice($result->items, 1));
     }
 
     private function structure(PdfLayout $layout): Document

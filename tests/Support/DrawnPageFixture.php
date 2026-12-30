@@ -6,6 +6,7 @@ namespace PdfReader\Tests\Support;
 
 use PdfReader\Layout\DrawnGrid;
 use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\LayoutPage;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\SvgDrawingReader;
@@ -44,6 +45,19 @@ final class DrawnPageFixture
             ->withVectorRegions($regions)
             ->withPlacedImages($placedImages)
             ->withDrawnGrids($grids);
+    }
+
+    /**
+     * With a line above the text of the first page: a grid with the first line of a document is no table
+     * (DrawnGridRefusal::BeginsTheDocument), and a single page is a document that can begin with one.
+     */
+    public static function layoutAfterALine(string $document, int ...$pages): PdfLayout
+    {
+        $layout = self::layout($document, ...$pages);
+        $first = $layout->pages[0];
+        $lines = [LayoutBuilder::lineWithRuns([['Vorwort', 100.0, 160.0]], 10.0), ...$first->lines];
+
+        return new PdfLayout(...[...get_object_vars($layout), 'pages' => [new LayoutPage($first->height, $lines, $first->width), ...array_slice($layout->pages, 1)]]);
     }
 
     /**
