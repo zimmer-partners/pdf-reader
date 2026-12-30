@@ -373,3 +373,4 @@ Pages for the stage of the drawn grids (step 21A; poppler 26.10, the recorded ou
 | `gr-26.1097.01` p51 | 26.1097.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100413/000000413037.pdf): two rows of amounts in one drawn row, beside a cell with their names that reaches over the next drawn row |
 | `gr-396709` p1 | 22.5113.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100396/000000396709.pdf): a frame around the title and the number of a motion, the first text of the document |
 | `gr-410694` p75 | annual report of a foundation for the Grosser Rat (https://grosserrat.bs.ch/dokumente/100410/000000410694.pdf): a balance sheet with lines above and below its totals only, an amount and its share in one drawn cell |
+| `gr-405350` p9 | report of the Regierungsrat (https://grosserrat.bs.ch/dokumente/100405/000000405350.pdf): a table with borders whose amounts of two columns pdftohtml writes as one piece with blanks behind it |

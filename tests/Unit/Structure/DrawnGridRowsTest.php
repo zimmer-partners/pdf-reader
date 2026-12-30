@@ -141,6 +141,17 @@ final class DrawnGridRowsTest extends TestCase
         self::assertSame(["11'735", '0.0', "246'956", '0.9'], array_slice($this->textsOf($rows[8]), -4));
     }
 
+    /**
+     * pdftohtml wrote "35'883 19'150" as one piece with blanks behind it, so the place of the second amount is too far right.
+     */
+    public function testAnAmountStandsInItsOwnColumn(): void
+    {
+        $rows = $this->rowsOf('gr-405350', 9);
+
+        self::assertSame(['Beitrag Kirchen', "35'883", "19'150", '17’020', "12'500", "12'500"], $this->textsOf($rows[6]));
+        self::assertSame(['Eigene Erträge', "26'369", "19'910", '13’009', "10'000", "10'000"], $this->textsOf($rows[11]));
+    }
+
     public function testWrappedCellsWithAsManyLinesStayWholeInARuledTable(): void
     {
         $rows = $this->rowsOf('bt-drs-19-25160', 131);
