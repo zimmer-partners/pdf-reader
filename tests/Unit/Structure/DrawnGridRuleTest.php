@@ -443,6 +443,34 @@ final class DrawnGridRuleTest extends TestCase
         self::assertSame($isATable ? null : DrawnGridRefusal::SingleRow, new DrawnGridRule()->refusal($grid, self::draftOfLines([self::lineBefore(), self::rowAt(107.0)])));
     }
 
+    /**
+     * @return iterable<string, array{list<array{list<array{string, float, float}>, float}>, bool}> the lines below the first
+     *         one of a row of two cells that ends at 130, and whether they make a table of it
+     */
+    public static function provideSecondLinesOfARow(): iterable
+    {
+        $second = [[['drei', 110.0, 180.0], ['vier', 210.0, 280.0]], 116.0];
+
+        yield 'text in both cells' => [[$second], true];
+        yield 'a longer title beside a number' => [[[[['drei', 110.0, 180.0]], 116.0]], false];
+        yield 'none' => [[], false];
+        yield 'text directly below' => [[$second, [[['fünf', 110.0, 180.0]], 141.0]], false];
+        yield 'text below a gap as high as a line' => [[$second, [[['fünf', 110.0, 180.0]], 142.0]], true];
+        yield 'text below at the left of it' => [[$second, [[['fünf', 40.0, 100.0]], 135.0]], true];
+        yield 'text below at the right of it' => [[$second, [[['fünf', 300.0, 380.0]], 135.0]], true];
+    }
+
+    /**
+     * @param list<array{list<array{string, float, float}>, float}> $otherLines
+     */
+    #[DataProvider('provideSecondLinesOfARow')]
+    public function testARowWithSeveralLinesInItsCellsIsATable(array $otherLines, bool $isATable): void
+    {
+        $lines = [self::lineBefore(), self::rowAt(102.0), ...$otherLines];
+
+        self::assertSame($isATable ? null : DrawnGridRefusal::SingleRow, new DrawnGridRule()->refusal(MadeUpGrid::of([100.0, 200.0, 300.0], [100.0, 130.0]), self::draftOfLines($lines)));
+    }
+
     public function testAGridWithTheFirstLineOfTheDocumentIsNoTable(): void
     {
         $grid = MadeUpGrid::of([100.0, 200.0, 300.0], [100.0, 130.0, 160.0]);
