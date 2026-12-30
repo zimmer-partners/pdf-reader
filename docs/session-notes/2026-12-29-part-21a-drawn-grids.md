@@ -19,20 +19,34 @@ Branch `feature/drawn-grids`, not finished and not released: the owner decides o
 | `bin/corpus grids` | Library | General | bs-docs | Private |
 |---|---|---|---|---|
 | Grids of the reference found | 106 of 170 | 183 of 239 | 138 of 156 | 8 of 8 |
-| Tables of the new stage in the corpus | 47 | 125 | 10 | 0 |
+| Tables of the new stage in the corpus (2026-12-30) | 48 | 95 | 14 | 0 |
 
-The grids not found are nearly all bars of charts, frames and furniture; every judged table is found. Of 2,106 grids in the corpora 1,588 are touched by a table of before, 182 are new tables, 336 are left (334 have no text side by side).
+The grids not found are nearly all bars of charts, frames and furniture; every judged table is found. Of the 1,982 grids that the stage is asked about, 1,459 are touched by a table of before, 157 are new tables and 366 are left: 334 have no text side by side, 30 are the timetable (below), one has a fill across a line and one stands in a cell of a table.
 
 - Rows and columns as the reference among the 54 taken whole tables: 27 before `21Af`, 29 after. The target of three quarters is missed: 15 tables of `jorf-20230930-p000` lack only an empty second row, which is left out by design; 29 of the other 39 are right.
 - Columns as the reference after `21Ag`: 194 of 217 (171 before); of the taken whole tables 50 of 54 (46), of the parts of tables 16 of 16 (10). None was lost.
 - `21Ah`: 17 new grids on 13 pages and one new table (26.1326.01 p29, 10x8, every cell right).
-- All figures to hold are held. Words lost: general 1,601 to 1,591, bs-docs 551 to 543. bt-drs-19-25160 goes from 13 to 19, only because `pdftotext` glues words of two columns together.
+- All figures to hold are held. Words lost: general 1,601 to 1,591, bs-docs 551 to 543; since 2026-12-30 bs-docs 559 and library 243 (239), four words more in each of the five synopses 23.5237.03, 23.5344.03, 23.5345.03, 24.0790.02 and gr-23.5237.03-synopse, and all four are words that `pdftotext` mixes from two columns ("Entlung", "BeHochtechnologieproduktion"). bt-drs-19-25160 goes from 13 to 19, only because `pdftotext` glues words of two columns together.
 
-**Tables of before stay as they are:** in the HTML of all four stores 2,286 of 2,288 tables are identical (247 documents). The other two (26.0541.01, 24.0805.01) got their header row back, which stood above them as a heading. There are 192 tables more, 182 of them from the new stage.
+**Tables of before stay as they are:** in the HTML of all four stores 2,286 of 2,288 tables are identical (247 documents). The other two (26.0541.01, 24.0805.01) got their header row back, which stood above them as a heading. There are 162 tables more (2,288 before, 2,450 now), 157 grids of them from the new stage.
 
-204 pages in 28 documents read differently. Four reviewers read them beside the page (bt-drs-19-25160 32 of 40 better, jorf-20230930-p000 24 of 24, library 43 of 51); no word was lost or doubled. Two readings were worse and are repaired: the note numbers beside a grid (bs-budget-2027 pp. 313, 319) are its last column, as in the tables of the other stages; and the lines in the grids count for the styles of the headings again, so every heading outside a grid is the one of 4.7.0 ("Beilagen", 26.1253.01 p19). Every heading that stays has the level of 4.7.0, in the raw data and in the output.
+135 pages in 27 documents read differently (2026-12-30; 204 in 28 when the reviewers read them). Four reviewers read them beside the page (bt-drs-19-25160 32 of 40 better, jorf-20230930-p000 24 of 24, library 43 of 51); no word was lost or doubled. Two readings were worse and are repaired: the note numbers beside a grid (bs-budget-2027 pp. 313, 319) are its last column, as in the tables of the other stages; and the lines in the grids count for the styles of the headings again, so every heading outside a grid is the one of 4.7.0 ("Beilagen", 26.1253.01 p19). Every heading that stays has the level of 4.7.0, in the raw data and in the output.
 
 **Taken wrongly by the reference:** thinkpython p95 (letters in boxes); bl-afp-2027-2030 pp. 87 and 89 (boxes) and de-kindergeld-form pp. 1 and 2 (form sections) read well as tables.
+
+## Nothing worse than 4.7.0 (2026-12-30)
+
+The owner merges the step only when no place reads worse than in 4.7.0. Where the reading of a grid is not certain, the page stays as it was. Five readers found what was worse; what was done about it:
+
+- **Levels of headings** are counted as before. In the raw data every heading that stays has the level of 4.7.0. In the output one differs: "3.2.5.4 …" of 24.1391.01 p7 is an `h5` like its siblings and no longer an `h4`, because the false heading above it (a header row) is a table now.
+- **A line loses its role only to a table.** The headings, entries of a table of contents and quotes in a grid that becomes no table keep it (`DrawnGridHeadingRestorer`), and a page is measured with the lines that a table took (`StructureDraft::itemsBeforeTheDrawnTables()`), so labels and lists beside a table read as before (bl-afp p176, de-kindergeld-form p1).
+- **A line down that ends beside a text, on no other line, makes the grid no table** (`DrawnGridRefusal::LineEndsBesideText`). It refuses 30 grids, all of `ch-sbb-timetable`, whose pages read as in 4.7.0. No other document loses a table to it.
+- **A text over the side of a cell** is cut between the two words at the side, by the drawn places of the words (`RunAcrossCells`). 354 sides lie in a piece of text; all were read, every one is cut between the right words or left whole. So no grid had to be refused for it.
+- **Paragraphs in a cell** stand on lines of their own (`ParagraphsInCells`), by the signs of the paragraphs outside a table: a blank line, a list marker, a raised number, or a sentence end with room left for the next word.
+- **A cell over the end of a page** takes the first row of the next page when both grids have the same columns, nothing stands between them and the cell plainly goes on, by the signs of the tables of text cells (`DrawnGridContinuation`). In the corpora this is one place, 25.2044.01 pp. 37 and 38.
+- **A list below a row of a drawn grid** begins with its first marker (`RowsOfDrawnGrids`): "Personalkosten" on 24.0805.01 p12.
+
+How it was checked: a tool of the task compared the blocks of all 247 documents with those of 4.7.0. In 19 documents a block is no longer found as it was. All these places were read: they are texts of two columns that 4.7.0 mixed into one paragraph, header rows glued to a heading, and markers that stand in one cell with their text now. Every other difference is on a page with a new or a changed table. The list items and headings in the new tables are text of their cells, a list with its markers on lines of its own.
 
 ## Times and memory
 
