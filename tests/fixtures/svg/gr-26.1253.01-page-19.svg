@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="595.22pt" height="841pt" viewBox="0 0 595.22 841">
+<defs>
+<clipPath id="clip-0">
+<path clip-rule="nonzero" d="M 62.308594 204 L 70 204 L 70 213 L 62.308594 213 Z M 62.308594 204 "/>
+</clipPath>
+<clipPath id="clip-1">
+<path clip-rule="nonzero" d="M 76 217 L 84 217 L 84 227.773438 L 76 227.773438 Z M 76 217 "/>
+</clipPath>
+<clipPath id="clip-2">
+<path clip-rule="nonzero" d="M 101 219 L 113 219 L 113 227.773438 L 101 227.773438 Z M 101 219 "/>
+</clipPath>
+<clipPath id="clip-3">
+<path clip-rule="nonzero" d="M 113 219 L 124 219 L 124 227.773438 L 113 227.773438 Z M 113 219 "/>
+</clipPath>
+<clipPath id="clip-4">
+<path clip-rule="nonzero" d="M 160 218 L 163.457031 218 L 163.457031 226 L 160 226 Z M 160 218 "/>
+</clipPath>
+<clipPath id="clip-5">
+<path clip-rule="nonzero" d="M 163.457031 225 L 164 225 L 164 226 L 163.457031 226 Z M 163.457031 225 "/>
+</clipPath>
+<clipPath id="clip-6">
+<path clip-rule="nonzero" d="M 387.453125 225 L 388 225 L 388 226 L 387.453125 226 Z M 387.453125 225 "/>
+</clipPath>
+<clipPath id="clip-7">
+<path clip-rule="nonzero" d="M 62.316406 154.546875 L 178.925781 154.546875 L 178.925781 201.769531 L 62.316406 201.769531 Z M 62.316406 154.546875 "/>
+</clipPath>
+<image id="source-5" x="0" y="0" width="244" height="99" xlink:href="data:image/png;base64,"/>
+<clipPath id="clip-8">
+<path clip-rule="nonzero" d="M 289 161 L 486.800781 161 L 486.800781 202.363281 L 289 202.363281 Z M 289 161 "/>
+</clipPath>
+<image id="source-8" x="0" y="0" width="551" height="117" xlink:href="data:image/png;base64,"/>
+</defs>
+<path fill-rule="nonzero" fill="rgb(100%, 100%, 100%)" fill-opacity="1" d="M 28.28125 643.996094 L 40.136719 643.996094 L 40.136719 808.53125 L 28.28125 808.53125 Z M 28.28125 643.996094 "/>
+<path fill-rule="nonzero" fill="rgb(100%, 100%, 100%)" fill-opacity="1" d="M 40.136719 643.996094 L 50.683594 643.996094 L 50.683594 808.53125 L 40.136719 808.53125 Z M 40.136719 643.996094 "/>
+<g clip-path="url(#clip-7)">
+<use xlink:href="#source-5" transform="matrix(0.479376, 0, 0, 0.479361, 62.316238, 154.431766)"/>
+</g>
+<g clip-path="url(#clip-8)">
+<use xlink:href="#source-8" transform="matrix(0.359527, 0, 0, 0.359537, 288.699676, 160.540661)"/>
+</g>
+</svg>

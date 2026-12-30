@@ -34,6 +34,10 @@ use PdfReader\Profile\Conventions;
  * headings, not lettered ones either, not even with a bookmark of the same text. The same holds for the lines of a drawn
  * grid of amounts (AmountGridRows).
  *
+ * The lines in the cells of a drawn grid (DrawnGridLines) are no headings either, but they count as evidence for the
+ * others until the end: a document may set a title in a cell like the single heading on another page, and a number in a
+ * cell shows the level of its style.
+ *
  * Bookmarks and numbers count on every page. The style counts only on pages that carry running text in the body style:
  * attachments such as slide presentations or data sheets set almost everything large or bold and have no running text.
  *
@@ -135,11 +139,10 @@ final class HeadingDetector implements OrderedStage
             }
         }
 
-        // The lines in the cells of a drawn grid and those of a list of amounts are no headings, not even with a bookmark.
-        $tableLines = $drawnGridLines;
+        $amountListLines = [];
         foreach ([...$this->amountLists->find($draft), ...$this->amountGrids->find($draft)] as $list) {
             foreach ($list['lines'] as $listLine) {
-                $tableLines[spl_object_id($listLine)] = true;
+                $amountListLines[spl_object_id($listLine)] = true;
             }
         }
 
@@ -154,7 +157,7 @@ final class HeadingDetector implements OrderedStage
             \assert($line !== null);
 
             // Its line stays in $textLineIndexes: the body style of the document counts it, too.
-            if (isset($tableLines[spl_object_id($line)])) {
+            if (isset($amountListLines[spl_object_id($line)])) {
                 continue;
             }
 
@@ -187,14 +190,19 @@ final class HeadingDetector implements OrderedStage
         ksort($levels);
 
         // A lettered heading stands alone: like a numbered one it never continues the heading above it.
-        // The lines of tables are no headings here either, but stay in $textLineIndexes for the body style.
-        $lineIndexesOutsideOfTables = array_values(array_filter($textLineIndexes, static function (int $index) use ($draft, $tableLines): bool {
+        // The rows of a list of amounts are no headings here either, but stay in $textLineIndexes for the body style.
+        $lineIndexesOutsideOfAmountLists = array_values(array_filter($textLineIndexes, static function (int $index) use ($draft, $amountListLines): bool {
             $line = $draft->items[$index]->line;
 
-            return $line !== null && !isset($tableLines[spl_object_id($line)]);
+            return $line !== null && !isset($amountListLines[spl_object_id($line)]);
         }));
-        $letteredLevels = $this->letteredHeadingFinder->find($draft, $lineIndexesOutsideOfTables, $levels);
-        $levels += $letteredLevels;
+        $letteredLevels = $this->letteredHeadingFinder->find($draft, $lineIndexesOutsideOfAmountLists, $levels);
+        // The lines of the drawn grids go only here, also those with a bookmark: until now they told how headings are styled.
+        $levels = array_filter($levels + $letteredLevels, static function (int $index) use ($draft, $drawnGridLines): bool {
+            $line = $draft->items[$index]->line;
+
+            return $line !== null && !isset($drawnGridLines[spl_object_id($line)]);
+        }, ARRAY_FILTER_USE_KEY);
         ksort($levels);
 
         return $draft->withItems($this->replaceByHeadings($draft, $levels, $anchoredLevels + $listedLevels + $letteredLevels));

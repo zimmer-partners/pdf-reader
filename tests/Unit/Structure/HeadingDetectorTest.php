@@ -7,6 +7,7 @@ namespace PdfReader\Tests\Unit\Structure;
 use PdfReader\Tests\Support\LayoutBuilder;
 use PdfReader\Tests\Support\MadeUpGrid;
 use PdfReader\Document\BlockKind;
+use PdfReader\Layout\DrawnGrid;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutPage;
 use PdfReader\Layout\OutlineEntry;
@@ -212,6 +213,22 @@ final class HeadingDetectorTest extends TestCase
             ['A. Antrag auf Änderung der Ausführungsbestimmungen', 2, 'section-a-antrag-auf-aenderung-der-ausfuehrungsbestimmungen'],
             ['B. Begründung', 2, 'section-b-begruendung'],
         ], $this->headings($result));
+    }
+
+    public function testALetteredLineInACellOfADrawnGridIsNoHeadingButCounts(): void
+    {
+        $item = static fn(LayoutLine $line): FlowItem => FlowItem::ofLine($line, 0, LayoutBuilder::PAGE_HEIGHT);
+        $items = array_map($item, [
+            ...LayoutBuilder::bodyLines(self::BODY, 140.0),
+            LayoutBuilder::lineWithRuns([['A. Antrag', 100.0, 180.0]], 200.0),
+            LayoutBuilder::lineWithRuns([['Frist', 100.0, 140.0], ['Mai', 620.0, 640.0]], 240.0),
+            LayoutBuilder::line('B. Begründung', 300.0),
+            ...LayoutBuilder::bodyLines(self::BODY, 340.0),
+        ]);
+        $headingsWith = fn(DrawnGrid ...$grids): array => array_column($this->headings(new HeadingDetector()->apply(new StructureDraft($items, [], drawnGrids: array_values($grids)))), 0);
+
+        self::assertSame(['A. Antrag', 'B. Begründung'], $headingsWith());
+        self::assertSame(['B. Begründung'], $headingsWith(MadeUpGrid::of([94.0, 600.0, 700.0], [190.0, 230.0, 270.0])));
     }
 
     public function testLetteredHeadingsWithoutAHeadingAboveAreChapters(): void

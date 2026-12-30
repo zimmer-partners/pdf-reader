@@ -73,6 +73,15 @@ final class HeadingDetectorRealPagesTest extends TestCase
         self::assertSame([], $this->headingsOf($draftWith(...$page->drawnGrids)));
     }
 
+    public function testABoldLineInACellOfADrawnGridStillShowsTheStyleOfTheHeadings(): void
+    {
+        // gr-26.1253.01, pages 8 and 19: the only two lines of their style. "§ 57a Zugriff auf Daten der Kantonspolizei"
+        // stands in a cell on page 8 and "Beilagen" on page 19, where nothing is drawn.
+        $draft = StructureDraft::fromLayout(DrawnPageFixture::layout('gr-26.1253.01', 8, 19));
+
+        self::assertSame(['8. Antrag', 'Beilagen'], $this->headingsOf($draft));
+    }
+
     public function testAWrappedEntryInsideATableOfContentsIsNoHeading(): void
     {
         // gr-26.1326.01, page 6: the entry "3. Treibhausgasemissionen ... je / Handlungsfeld ..... 4" wraps in the middle
