@@ -16,8 +16,8 @@ use PdfReader\Layout\LayoutLine;
  * it is a piece of a line that goes on in a cell; only the numbers of notes in the margin beside the rows become a last
  * column, as in the tables of the other stages. A grid inside a cell of a table is the text of that cell.
  *
- * What the tables took of the lines is kept in the draft like the lines of the tables of text cells: it still tells how the
- * page is set (ParagraphStarts::ofDraft()).
+ * A table keeps the lines that it was made of (FlowItem::$linesOfTheBlock): the stages after it measure the page with them
+ * as if it were not there (StructureDraft::itemsBeforeTheDrawnTables()).
  *
  * Runs after every other stage that makes tables, because a table of theirs goes before, and before VectorFigureStage, for
  * which the lines and tints of the grid are the decoration of its table. The table has the box of the grid

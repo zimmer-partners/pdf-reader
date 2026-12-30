@@ -28,6 +28,7 @@ final class LinePitches
      * from 1.15 on nearly every pair of lines is the end of a paragraph and the start of the next one.
      */
     private const CLEARLY_MORE_IN_LINE_PITCHES = 1.15;
+    /** From this many pitches between the tops of two lines on, a line has room between them (isALeftOutLineApart()). */
     private const float LEFT_OUT_LINE_IN_LINE_PITCHES = 1.8;
 
     /**

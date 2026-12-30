@@ -338,6 +338,7 @@ Pages for the stage of the drawn grids (step 21A; poppler 26.10, the recorded ou
 | `de-kindergeld-form` p1 | application form for child benefit (https://www.mettmann.de/web/formulare/kindergeld_antrag.pdf; `tests/Corpus/general/manifest.tsv`): titles wrapped to two lines each in the only row below the first |
 | `bl-afp-2027-2030` p296, p343 | financial plan of Basel-Landschaft (`tests/Corpus/manifest.tsv`): on p296 two dates of a law under each other in one cell, close together or with lines left out between them; on p343 titles of columns wrapped to two lines |
 | `bgbl-2020-jstg` p93 | Bundesgesetzblatt 2020 I no. 65 (`tests/Corpus/general/manifest.tsv`): a cell whose sentences have a line of their own each |
+| `bt-drs-19-25160` p31 | (above) a cell with a sentence in small letters below the end of a numbered item |
 | `bt-drs-19-25160` p115 | (above) wrapped lines that end with an abbreviation, with room beside them |
 | `jorf-20230930-p000` p124, p136 | (above) wrapped lines of a cell that stand further apart than the others |
 | `ff-it` p221 | Foglio federale (`tests/Corpus/general/manifest.tsv`): a cell with a name and its explanation below it |

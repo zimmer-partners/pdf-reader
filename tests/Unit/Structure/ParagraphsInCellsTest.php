@@ -35,6 +35,7 @@ final class ParagraphsInCellsTest extends TestCase
         yield 'a paragraph after a blank line below a full line' => ['gr-25.2044.01', [37], "Geoportal ersichtlich.\nInfolge der"];
         yield 'an explanation below a name with room beside it' => ['ff-it', [221], "sistemi di test\nServono a verificare"];
         yield 'a small letter below a line left out' => ['bl-afp-2027-2030', [296], "Beschluss Landrat\ngeplanter Vollzug"];
+        yield 'a small letter below the end of a sentence' => ['bt-drs-19-25160', [31], "Soldatengesetzes erhalten;\nfür diese pauschal"];
         yield 'sentences on lines of their own that are nearly as long as the others' => ['bgbl-2020-jstg', [93], "BI: [I]: P.\nGS: [II]: P.\nSP: [I]: R“."];
     }
 
@@ -147,6 +148,13 @@ final class ParagraphsInCellsTest extends TestCase
         $line = static fn(string $text, float $top): LayoutLine => new LayoutLine($text, 13.0, false, $top, 100.0, 400.0, 15.0, [new LayoutRun($text, 100.0, 400.0, false)]);
 
         self::assertSame([[1 => true]], ParagraphsInCells::findStarts([[$line('a) 80% des Gesamtbetrages stehen dem Fonds zu;', 100.0), $line('b) 20% des Gesamtbetrages stehen dem Fonds zu,', 117.0), $line('wobei 15 Millionen für Kooperationen im Bereich', 134.0)]], ['0+1']));
+    }
+
+    public function testASubitemBelowAnotherOneThatEndsNoSentenceStartsAParagraph(): void
+    {
+        $line = static fn(string $text, float $top): LayoutLine => new LayoutLine($text, 13.0, false, $top, 100.0, 400.0, 15.0, [new LayoutRun($text, 100.0, 400.0, false)]);
+
+        self::assertSame([[1 => true]], ParagraphsInCells::findStarts([[$line('a) die Beiträge an die laufenden Kosten,', 100.0), $line('b) die Beiträge an den Bau und den', 117.0), $line('laufenden Unterhalt der Anlagen', 134.0)]], ['0+1']));
     }
 
     /**
