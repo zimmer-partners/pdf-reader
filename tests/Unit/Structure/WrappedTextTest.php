@@ -49,6 +49,7 @@ final class WrappedTextTest extends TestCase
         yield 'a sign that is a line of its own' => [[['Karte A', 'Karte B'], ['×', '32 32'], ['×', '16 16']], true];
         yield 'ranges that go on in the next line' => [[['Turnhalle', 'Schulhaus'], ['01.01.2026 –', '31.12.2026'], ['2027–', '2028']], true];
         yield 'a dash after a point' => [[['Fonds A', 'Fonds B'], ['100.–', '200.–'], ['300.–', '400.–']], false];
+        yield 'amounts with the minus behind' => [[['Steuern', 'Personal'], ['1\'234.50-', '567.00'], ['1\'200.00-', '550.00']], false];
         yield 'a dash after the last number' => [[['Fonds A', 'Fonds B'], ['100', '200 –'], ['300', '400 –']], false];
         yield 'dashes alone' => [[['Fonds A', 'Fonds B'], ['- -', '- -'], ['- -', '- -']], true];
     }

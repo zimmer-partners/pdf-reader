@@ -34,8 +34,8 @@ final class WrappedText
      */
     private const string LINE_OF_NUMBERS_PATTERN = '/^(?:[^\p{L}(]*\d[^\p{L}(]*|[-–—\s]+)$/u';
 
-    /** "01.01.2026 –", but not "100.–": the range goes on in the next line. */
-    private const string BEGUN_RANGE_PATTERN = '/\d\s*[-–—]$/u';
+    /** "01.01.2026 –" or "2027–": the range goes on in the next line. Neither "100.–" nor "1'234.50-", whose minus stands behind. */
+    private const string BEGUN_RANGE_PATTERN = '/\d(?:\s+[-–—]|[–—])$/u';
 
     /**
      * @param array<int, non-empty-array<int, non-empty-list<LayoutLine>>> $linesByRow the lines of the cells of each drawn

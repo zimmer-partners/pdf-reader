@@ -40,7 +40,7 @@ final readonly class SingleRowGrid
 
         return $linesInCells !== []
             && count(DrawnGridRows::of($grid, $linesInCells) ?? []) === 1
-            && (!self::hasSeveralLinesSideBySide($text, $linesInCells) || self::hasTextDirectlyBelow($grid, $lines))
+            && (!self::hasSeveralCellsOfSeveralLines($text, $linesInCells) || self::hasTextDirectlyBelow($grid, $lines))
             && !self::hasAnEmptyRowOfTheSameColumns($grid, $text, $linesInCells)
             && !array_any($tableBoxes, static fn(FlowBounds $box): bool => self::isDirectlyBelow($box, $grid, max(array_column($linesInCells, 'height'))));
     }
@@ -48,7 +48,7 @@ final readonly class SingleRowGrid
     /**
      * @param non-empty-list<LayoutLine> $linesInCells
      */
-    private static function hasSeveralLinesSideBySide(DrawnGridText $text, array $linesInCells): bool
+    private static function hasSeveralCellsOfSeveralLines(DrawnGridText $text, array $linesInCells): bool
     {
         $cellsOfLines = array_map(static fn(LayoutLine $line): array => array_keys($text->partByCell($line)['cells']), $linesInCells);
         $lineCounts = array_count_values(array_merge(...$cellsOfLines));
