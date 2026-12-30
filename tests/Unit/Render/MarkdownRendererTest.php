@@ -265,6 +265,17 @@ final class MarkdownRendererTest extends TestCase
         self::assertSame("> Frage:\n>\n> - eins\n> - zwei\n", $this->render($document));
     }
 
+    public function testAQuotedTableIsPartOfTheBlockQuote(): void
+    {
+        $document = new Document(null, [
+            TextBlock::paragraph('Angaben:')->asQuote(),
+            TextBlock::table([new TableRow([new TableCell('Name'), new TableCell('Adresse')], true), new TableRow([new TableCell('Amt'), new TableCell('Platz 1')])])->asQuote(),
+            TextBlock::paragraph('Leoni Bolz»')->asQuote(),
+        ]);
+
+        self::assertMatchesRegularExpression('~^> Angaben:\n>\n> \| Name +\| Adresse +\|\n> \| -+ +\| -+ +\|\n> \| Amt +\| Platz 1 +\|\n>\n> Leoni Bolz»\n$~D', $this->render($document));
+    }
+
     public function testAQuotedAndAnUnquotedListAreTwoLists(): void
     {
         $document = new Document(null, [TextBlock::listItem('•', 1, 'a')->asQuote(), TextBlock::listItem('•', 1, 'b')]);

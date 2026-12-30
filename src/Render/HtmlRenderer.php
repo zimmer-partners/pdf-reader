@@ -67,7 +67,7 @@ final readonly class HtmlRenderer implements Renderer
         $outline = new HeadingOutline(1);
         // The number of the latest table, so that every table region has a name of its own.
         $tableNumber = 0;
-        // Consecutive quoted blocks (paragraphs and list items) stand in one <blockquote>.
+        // Consecutive quoted blocks (paragraphs, list items and tables) stand in one <blockquote>.
         $isInsideAQuote = false;
 
         foreach (BlockGroups::of($blocks) as $group) {

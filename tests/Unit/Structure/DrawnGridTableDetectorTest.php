@@ -45,6 +45,24 @@ final class DrawnGridTableDetectorTest extends TestCase
         self::assertSame([], $this->tablesOf($this->structure($layout->withDrawnGrids([])), 2));
     }
 
+    public function testATableInAQuoteIsAPartOfIt(): void
+    {
+        $blocks = array_filter($this->structure(DrawnPageFixture::layout('gr-26.5305.02', 1))->blocks, static fn(TextBlock $block): bool => $block->quoted);
+
+        self::assertSame([BlockKind::Paragraph, BlockKind::Table, BlockKind::Paragraph], array_column($blocks, 'kind'));
+        self::assertSame([7, 8, 9], array_keys($blocks), 'nothing stands between them');
+    }
+
+    public function testATableWithOneQuotedLineIsNoPartOfAQuote(): void
+    {
+        $draft = DrawnPageFixture::draft('ag-zofingen-er', 15);
+        $rows = array_keys(array_filter($draft->items, static fn(FlowItem $item): bool => str_starts_with($item->line->text ?? '', 'Hottiger')));
+        $items = array_map(static fn(FlowItem $item, int $position): FlowItem => in_array($position, $rows, true) ? $item->asQuoted() : $item, $draft->items, array_keys($draft->items));
+
+        self::assertNotSame([], $rows);
+        self::assertFalse($this->tablesOfDraft($this->detect($draft->withItems($items)))[0]->quoted);
+    }
+
     public function testCellsDrawnApartAreOneTable(): void
     {
         $draft = DrawnPageFixture::draft('gr-26.1326.01', 29);

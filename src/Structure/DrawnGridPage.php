@@ -15,7 +15,8 @@ use PdfReader\Layout\LayoutRun;
  * and what is left of a line is there for the grid beside it.
  *
  * A table stands at the place of the first line with text in one of its cells. Only one that stands beside another one, at
- * its right, does not come before it: the first line of the right one is often a little higher.
+ * its right, does not come before it: the first line of the right one is often a little higher. A table whose lines are all
+ * quoted is a part of the quote (a table in the question that a letter answers).
  *
  * The numbers of notes that stand in the margin beside the rows (LayoutRun::$isMarginReference) go into the table, as in
  * those of the other stages (ReferenceColumn). Where it is not certain that a number belongs to a row of the grid, it stays
@@ -133,7 +134,9 @@ final class DrawnGridPage
 
             $item = $this->items[$place];
             $box = new FlowBounds($grid->top(), $grid->left(), $grid->bottom(), $grid->right());
-            $tablesByPlace[$place][] = FlowItem::ofBlock(TextBlock::table($rows), $item->pageIndex, $item->pageHeight, $box, $item->printedPage)
+            $table = TextBlock::table($rows);
+            $isPartOfAQuote = array_all(array_intersect_key($this->items, $lines), static fn(FlowItem $line): bool => $line->quoted);
+            $tablesByPlace[$place][] = FlowItem::ofBlock($isPartOfAQuote ? $table->asQuote() : $table, $item->pageIndex, $item->pageHeight, $box, $item->printedPage)
                 ->withLinesOfTheBlock(array_values(array_intersect_key($linesLeft, $lines)));
             $linesLeft = array_diff_key($linesLeft, $lines);
         }

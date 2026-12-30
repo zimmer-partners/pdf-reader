@@ -51,9 +51,10 @@ final class TextBlockTest extends TestCase
         self::assertSame(['kind' => 'paragraph', 'text' => 'Ein Satz.', 'spans' => []], TextBlock::paragraph('Ein Satz.')->toArray());
     }
 
-    public function testAQuotedParagraphAndAQuotedListItemKeepTheMarkInTheRoundTrip(): void
+    public function testAQuotedBlockKeepsTheMarkInTheRoundTrip(): void
     {
-        foreach ([TextBlock::paragraph('«Ein Zitat.»')->asQuote(), TextBlock::listItem('1.', 1, 'Eine zitierte Frage?')->asQuote()] as $block) {
+        foreach ([TextBlock::paragraph('«Ein Zitat.»'), TextBlock::listItem('1.', 1, 'Eine zitierte Frage?'), TextBlock::table([new TableRow([new TableCell('Departement')])])] as $unquoted) {
+            $block = $unquoted->asQuote();
             $restored = TextBlock::fromArray(json_decode(json_encode($block->toArray(), JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR));
 
             self::assertTrue($block->quoted);
@@ -62,7 +63,7 @@ final class TextBlockTest extends TestCase
         }
     }
 
-    public function testOnlyParagraphsAndListItemsCanBeQuoted(): void
+    public function testOnlyParagraphsListItemsAndTablesCanBeQuoted(): void
     {
         self::assertFalse(TextBlock::heading('Titel', 1, null)->asQuote()->quoted);
         self::assertFalse(TextBlock::fromArray(['kind' => 'heading', 'text' => 'Titel', 'level' => 1, 'anchor' => null, 'spans' => [], 'quoted' => true])?->quoted);

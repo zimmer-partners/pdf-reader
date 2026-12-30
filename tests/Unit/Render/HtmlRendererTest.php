@@ -218,6 +218,19 @@ final class HtmlRendererTest extends TestCase
         self::assertStringContainsString('</li></ol><p>Leoni Bolz»</p></blockquote><p>Wir beantworten die Anfrage wie folgt:</p>', $html);
     }
 
+    public function testAQuotedTableStandsInTheBlockQuoteAroundIt(): void
+    {
+        $html = $this->renderBlocks([
+            TextBlock::paragraph('«Ich bitte um diese Angaben:')->asQuote(),
+            TextBlock::table([new TableRow([new TableCell('Name'), new TableCell('Adresse')])])->asQuote(),
+            TextBlock::paragraph('Leoni Bolz»')->asQuote(),
+        ]);
+
+        self::assertStringStartsWith('<blockquote><p>«Ich bitte um diese Angaben:</p><div', $html);
+        self::assertStringEndsWith('</table></div><p>Leoni Bolz»</p></blockquote>', $html);
+        self::assertSame(1, substr_count($html, '<blockquote>'));
+    }
+
     public function testAListThatIsOnlyPartlyQuotedIsSplitAtTheQuote(): void
     {
         $html = $this->renderBlocks([

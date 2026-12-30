@@ -11,8 +11,8 @@ use InvalidArgumentException;
  * hint at figures (images) or graphics (vector drawings) of a PDF page, or a block of a kind of its own that a
  * project's stage defines (`custom`, with a name in `customKind`; it has a plain text and spans like a paragraph). Plain text, escaped when it is rendered; the
  * footnotes and links of a text are spans (InlineSpan), the text holds no marker placeholders. The factories remove symbol font characters
- * (SymbolFontCharacters), so the text of no block shows them. Tables and hints have no text of their own. A paragraph
- * or a list item can be part of a quote (asQuote): the page shows consecutive quoted blocks as one block quote.
+ * (SymbolFontCharacters), so the text of no block shows them. Tables and hints have no text of their own. A paragraph,
+ * a list item or a table can be part of a quote (asQuote): the page shows consecutive quoted blocks as one block quote.
  */
 final readonly class TextBlock
 {
@@ -32,7 +32,7 @@ final readonly class TextBlock
      * @param ?int           $number  for footnotes: the number of the footnote in the whole document (unique)
      * @param list<TableRow> $rows    only for tables
      * @param ?int           $count   only for figure and graphic hints: the number of figures or graphics
-     * @param bool           $quoted  only for paragraphs and list items: the block is part of a quoted text
+     * @param bool           $quoted  only for paragraphs, list items and tables: the block is part of a quoted text
      * @param ?int           $pdfPage     the PDF page where the block starts (from 1); null where the reading knows no pages
      * @param ?string        $printedPage the page number as the page prints it ("12"); null where the page prints none
      * @param list<InlineSpan> $spans the footnotes and links of the text (plain text without markers); only for paragraphs, list items and footnotes
@@ -162,11 +162,11 @@ final readonly class TextBlock
     }
 
     /**
-     * The same block as part of a quote. Only paragraphs and list items can be quoted; every other block stays as it is.
+     * The same block as part of a quote. Only paragraphs, list items and tables can be quoted; every other block stays as it is.
      */
     public function asQuote(): self
     {
-        if ($this->kind !== BlockKind::Paragraph && $this->kind !== BlockKind::ListItem) {
+        if (!in_array($this->kind, [BlockKind::Paragraph, BlockKind::ListItem, BlockKind::Table], true)) {
             return $this;
         }
 
