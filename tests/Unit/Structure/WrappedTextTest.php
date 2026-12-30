@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Structure;
 
+use PdfReader\Layout\LayoutLine;
 use PdfReader\Structure\WrappedText;
 use PdfReader\Tests\Support\DrawnPageFixture;
+use PdfReader\Tests\Support\LayoutBuilder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -22,6 +24,45 @@ final class WrappedTextTest extends TestCase
     public function testSingleWordsUnderEachOtherInAColumnAreRows(): void
     {
         self::assertFalse($this->isWrapped('arxiv-resnet', 12, 1, 1));
+    }
+
+    public function testAmountsUnderEachOtherInSeveralCellsAreRows(): void
+    {
+        // An amount and its share stand in one drawn cell: "11'992'568 50.6". The last two rows show it as well as all four.
+        $linesByRow = DrawnPageFixture::linesByDrawnRow('gr-410694', 75, 1);
+        $columns = WrappedText::measureColumns($linesByRow);
+        self::assertSame([4, 4, 4], array_values(array_map(count(...), $linesByRow[1])));
+
+        self::assertFalse(WrappedText::isWrapped($linesByRow[1], $columns));
+        self::assertFalse(WrappedText::isWrapped($linesByRow[3], $columns));
+    }
+
+    /**
+     * @return iterable<string, array{list<non-empty-list<string>>, bool}> the lines of cells side by side, all of one width
+     */
+    public static function provideCellsWithAsManyLines(): iterable
+    {
+        yield 'two cells of amounts' => [[['Fonds A', 'Fonds B'], ['190 0.8', '199 0.8'], ['783 2.9', '234 0.9']], false];
+        yield 'a dash for no amount' => [[['Fonds A', 'Fonds B'], ['190 0.8', '-'], ['783 2.9', '- -']], false];
+        yield 'one cell of amounts' => [[['Fonds A', 'Fonds B'], ['190 0.8', '199 0.8'], ['ein Text', 'mehr Text']], true];
+        yield 'the former amounts in brackets below' => [[['Fonds A', 'und Fonds B'], ['190 0.8', '(199 0.8)'], ['783 2.9', '(234 0.9)']], true];
+        yield 'a sign that is a line of its own' => [[['Karte A', 'Karte B'], ['×', '32 32'], ['×', '16 16']], true];
+        yield 'dashes alone' => [[['Fonds A', 'Fonds B'], ['- -', '- -'], ['- -', '- -']], true];
+    }
+
+    /**
+     * @param list<non-empty-list<string>> $cells
+     */
+    #[DataProvider('provideCellsWithAsManyLines')]
+    public function testOnlyAmountsInSeveralCellsMakeRowsWhereTheBreaksTellNothing(array $cells, bool $isWrapped): void
+    {
+        $linesOfCells = array_map(static fn(array $texts, int $column): array => array_map(
+            static fn(string $text, int $index): LayoutLine => LayoutBuilder::lineWithRuns([[$text, 100.0 * $column, 100.0 * $column + 80.0]], 100.0 + 20.0 * $index),
+            $texts,
+            array_keys($texts),
+        ), $cells, array_keys($cells));
+
+        self::assertSame($isWrapped, WrappedText::isWrapped($linesOfCells, WrappedText::measureColumns([$linesOfCells])));
     }
 
     public function testBreaksWithoutRoomInAnyCellStandInWrappedText(): void

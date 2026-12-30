@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="75" position="absolute" top="0" left="0" height="1262" width="892">
+	<fontspec id="58" size="15" family="IRPOYY+ArialMT" color="#000000"/>
+	<fontspec id="62" size="30" family="IRPOYY+ArialMT" color="#000000"/>
+	<fontspec id="74" size="18" family="YOZXRR+Calibri" color="#000000"/>
+	<fontspec id="75" size="17" family="IRPOYY+ArialMT" color="#000000"/>
+	<fontspec id="76" size="15" family="YOZXRR+Calibri" color="#000000"/>
+	<fontspec id="79" size="30" family="YOZXRR+Calibri" color="#000000"/>
+	<fontspec id="81" size="14" family="ZAMDFP+Calibri" color="#000000"/>
+	<fontspec id="83" size="14" family="YOZXRR+Calibri" color="#000000"/>
+<text top="57" left="94" width="160" height="24" font="74">Jahresrechnung 2024 </text>
+<text top="80" left="840" width="5" height="23" font="75"> </text>
+<text top="116" left="85" width="5" height="23" font="75"> </text>
+<text top="1201" left="85" width="69" height="20" font="76">Version 1.0</text>
+<text top="1201" left="154" width="8" height="20" font="58">  </text>
+<text top="1201" left="382" width="89" height="20" font="76">Seite 4 von 24 </text>
+<text top="1201" left="761" width="68" height="20" font="76">18.03.2025</text>
+<text top="1201" left="829" width="4" height="20" font="58"> </text>
+<text top="168" left="85" width="15" height="40" font="79">2</text>
+<text top="167" left="100" width="8" height="41" font="62"> </text>
+<text top="168" left="117" width="79" height="40" font="79">Bilanz </text>
+<text top="206" left="85" width="3" height="18" font="83"> </text>
+<text top="1022" left="830" width="3" height="18" font="83"> </text>
+<text top="1035" left="85" width="3" height="18" font="83"> </text>
+<text top="1035" left="301" width="3" height="18" font="83"> </text>
+<text top="225" left="405" width="46" height="20" font="81"><b>Anhang</b></text>
+<text top="225" left="484" width="65" height="20" font="81"><b>31.12.2024</b></text>
+<text top="225" left="671" width="65" height="20" font="81"><b>31.12.2023</b></text>
+<text top="245" left="505" width="23" height="20" font="81"><b>CHF</b></text>
+<text top="245" left="605" width="10" height="20" font="81"><b>%</b></text>
+<text top="245" left="692" width="23" height="20" font="81"><b>CHF</b></text>
+<text top="245" left="792" width="10" height="20" font="81"><b>%</b></text>
+<text top="267" left="100" width="82" height="19" font="83">Flüssige Mittel</text>
+<text top="267" left="413" width="29" height="19" font="83">6.2.1</text>
+<text top="267" left="502" width="63" height="19" font="83">11'992'568</text>
+<text top="267" left="601" width="25" height="19" font="83">50.6</text>
+<text top="267" left="689" width="63" height="19" font="83">14'291'518</text>
+<text top="267" left="788" width="25" height="19" font="83">52.2</text>
+<text top="293" left="100" width="159" height="19" font="83">Forderungen aus Leistungen</text>
+<text top="293" left="413" width="29" height="19" font="83">6.2.2</text>
+<text top="293" left="509" width="55" height="19" font="83">2'209'384</text>
+<text top="293" left="608" width="18" height="19" font="83">9.3</text>
+<text top="293" left="696" width="55" height="19" font="83">2'442'991</text>
+<text top="293" left="795" width="18" height="19" font="83">8.9</text>
+<text top="319" left="100" width="181" height="19" font="83">Übrige kurzfristige Forderungen</text>
+<text top="319" left="413" width="29" height="19" font="83">6.2.3</text>
+<text top="319" left="526" width="38" height="19" font="83">16'609</text>
+<text top="319" left="608" width="18" height="19" font="83">0.1</text>
+<text top="319" left="713" width="38" height="19" font="83">10'873</text>
+<text top="319" left="795" width="18" height="19" font="83">0.0</text>
+<text top="346" left="100" width="167" height="19" font="83">Aktive Rechnungsabgrenzung</text>
+<text top="346" left="413" width="29" height="19" font="83">6.2.4</text>
+<text top="346" left="509" width="55" height="19" font="83">1'184'840</text>
+<text top="346" left="608" width="18" height="19" font="83">5.0</text>
+<text top="346" left="706" width="45" height="19" font="83">994'723</text>
+<text top="346" left="795" width="18" height="19" font="83">3.6</text>
+<text top="372" left="100" width="135" height="20" font="81"><b>Total Umlaufvermögen</b></text>
+<text top="372" left="502" width="63" height="20" font="81"><b>15'403'401</b></text>
+<text top="372" left="601" width="25" height="20" font="81"><b>65.0</b></text>
+<text top="372" left="689" width="63" height="20" font="81"><b>17'740'105</b></text>
+<text top="372" left="788" width="25" height="20" font="81"><b>64.8</b></text>
+<text top="398" left="100" width="82" height="19" font="83">Finanzanlagen</text>
+<text top="398" left="413" width="29" height="19" font="83">6.2.5</text>
+<text top="398" left="519" width="45" height="19" font="83">914'527</text>
+<text top="398" left="608" width="18" height="19" font="83">3.9</text>
+<text top="398" left="706" width="45" height="19" font="83">883'789</text>
+<text top="398" left="795" width="18" height="19" font="83">3.2</text>
+<text top="424" left="100" width="88" height="19" font="83">Übrige Anlagen</text>
+<text top="424" left="413" width="29" height="19" font="83">6.2.6</text>
+<text top="424" left="509" width="55" height="19" font="83">7'355'337</text>
+<text top="424" left="601" width="25" height="19" font="83">31.1</text>
+<text top="424" left="696" width="55" height="19" font="83">8'492'043</text>
+<text top="424" left="788" width="25" height="19" font="83">31.0</text>
+<text top="450" left="100" width="163" height="19" font="83">Projekte und Anlagen im Bau</text>
+<text top="450" left="526" width="38" height="19" font="83">11'735</text>
+<text top="450" left="608" width="18" height="19" font="83">0.0</text>
+<text top="450" left="706" width="45" height="19" font="83">246'956</text>
+<text top="450" left="795" width="18" height="19" font="83">0.9</text>
+<text top="476" left="100" width="133" height="20" font="81"><b>Total Anlagevermögen</b></text>
+<text top="476" left="509" width="55" height="20" font="81"><b>8'281'599</b></text>
+<text top="476" left="601" width="25" height="20" font="81"><b>35.0</b></text>
+<text top="476" left="696" width="55" height="20" font="81"><b>9'622'789</b></text>
+<text top="476" left="788" width="25" height="20" font="81"><b>35.2</b></text>
+<text top="510" left="100" width="92" height="20" font="81"><b>TOTAL AKTIVEN</b></text>
+<text top="510" left="502" width="63" height="20" font="81"><b>23'685'000</b></text>
+<text top="510" left="593" width="32" height="20" font="81"><b>100.0</b></text>
+<text top="510" left="689" width="63" height="20" font="81"><b>27'362'893</b></text>
+<text top="510" left="781" width="32" height="20" font="81"><b>100.0</b></text>
+<text top="561" left="405" width="46" height="20" font="81"><b>Anhang</b></text>
+<text top="561" left="484" width="65" height="20" font="81"><b>31.12.2024</b></text>
+<text top="561" left="671" width="65" height="20" font="81"><b>31.12.2023</b></text>
+<text top="581" left="505" width="23" height="20" font="81"><b>CHF</b></text>
+<text top="581" left="616" width="10" height="20" font="81"><b>%</b></text>
+<text top="581" left="692" width="23" height="20" font="81"><b>CHF</b></text>
+<text top="581" left="803" width="10" height="20" font="81"><b>%</b></text>
+<text top="603" left="100" width="186" height="19" font="83">Verbindlichkeiten aus Leistungen</text>
+<text top="603" left="413" width="29" height="19" font="83">6.2.7</text>
+<text top="603" left="509" width="55" height="19" font="83">1'596'234</text>
+<text top="603" left="608" width="18" height="19" font="83">6.7</text>
+<text top="603" left="706" width="45" height="19" font="83">754'408</text>
+<text top="603" left="795" width="18" height="19" font="83">2.8</text>
+<text top="630" left="100" width="201" height="19" font="83">Kurzfristige Finanzverbindlichkeiten</text>
+<text top="630" left="410" width="36" height="19" font="83">6.2.10</text>
+<text top="630" left="557" width="7" height="19" font="83">0</text>
+<text top="630" left="608" width="18" height="19" font="83">0.0</text>
+<text top="630" left="706" width="45" height="19" font="83">500'000</text>
+<text top="630" left="795" width="18" height="19" font="83">1.8</text>
+<text top="656" left="100" width="207" height="19" font="83">Übrige kurzfristige Verbindlichkeiten</text>
+<text top="656" left="413" width="29" height="19" font="83">6.2.8</text>
+<text top="656" left="509" width="55" height="19" font="83">1'527'451</text>
+<text top="656" left="608" width="18" height="19" font="83">6.4</text>
+<text top="656" left="696" width="55" height="19" font="83">1'910'640</text>
+<text top="656" left="795" width="18" height="19" font="83">7.0</text>
+<text top="682" left="100" width="172" height="19" font="83">Passive Rechnungsabgrenzung</text>
+<text top="682" left="413" width="29" height="19" font="83">6.2.9</text>
+<text top="682" left="509" width="55" height="19" font="83">1'013'512</text>
+<text top="682" left="608" width="18" height="19" font="83">4.3</text>
+<text top="682" left="706" width="45" height="19" font="83">924'430</text>
+<text top="682" left="795" width="18" height="19" font="83">3.4</text>
+<text top="708" left="100" width="207" height="20" font="81"><b>Total kurzfristige Verbindlichkeiten</b></text>
+<text top="708" left="509" width="55" height="20" font="81"><b>4'137'197</b></text>
+<text top="708" left="601" width="25" height="20" font="81"><b>17.5</b></text>
+<text top="708" left="696" width="55" height="20" font="81"><b>4'089'478</b></text>
+<text top="708" left="788" width="25" height="20" font="81"><b>14.9</b></text>
+<text top="734" left="100" width="207" height="19" font="83">Übrige langfristige Verbindlichkeiten</text>
+<text top="734" left="410" width="36" height="19" font="83">6.2.11</text>
+<text top="734" left="509" width="55" height="19" font="83">1'682'823</text>
+<text top="734" left="608" width="18" height="19" font="83">7.1</text>
+<text top="734" left="696" width="55" height="19" font="83">1'793'355</text>
+<text top="734" left="795" width="18" height="19" font="83">6.6</text>
+<text top="761" left="100" width="86" height="19" font="83">Rückstellungen</text>
+<text top="761" left="410" width="36" height="19" font="83">6.2.11</text>
+<text top="761" left="519" width="45" height="19" font="83">180'000</text>
+<text top="761" left="608" width="18" height="19" font="83">0.8</text>
+<text top="761" left="706" width="45" height="19" font="83">144'000</text>
+<text top="761" left="795" width="18" height="19" font="83">0.5</text>
+<text top="787" left="100" width="206" height="20" font="81"><b>Total langfristige Verbindlichkeiten</b></text>
+<text top="787" left="509" width="55" height="20" font="81"><b>1'862'823</b></text>
+<text top="787" left="608" width="18" height="20" font="81"><b>7.9</b></text>
+<text top="787" left="696" width="55" height="20" font="81"><b>1'937'355</b></text>
+<text top="787" left="795" width="18" height="20" font="81"><b>7.1</b></text>
+<text top="813" left="100" width="137" height="20" font="81"><b>Total Verbindlichkeiten</b></text>
+<text top="813" left="509" width="55" height="20" font="81"><b>6'000'020</b></text>
+<text top="813" left="601" width="25" height="20" font="81"><b>25.3</b></text>
+<text top="813" left="696" width="55" height="20" font="81"><b>6'026'833</b></text>
+<text top="813" left="788" width="25" height="20" font="81"><b>22.0</b></text>
+<text top="839" left="100" width="132" height="19" font="83">Fondskapital Rücklagen</text>
+<text top="839" left="410" width="36" height="19" font="83">6.2.12</text>
+<text top="839" left="519" width="45" height="19" font="83">190'982</text>
+<text top="839" left="608" width="18" height="19" font="83">0.8</text>
+<text top="839" left="706" width="45" height="19" font="83">783'299</text>
+<text top="839" left="795" width="18" height="19" font="83">2.9</text>
+<text top="865" left="100" width="166" height="19" font="83">Fondskapital Zweckgebunden</text>
+<text top="865" left="519" width="45" height="19" font="83">199'309</text>
+<text top="865" left="608" width="18" height="19" font="83">0.8</text>
+<text top="865" left="706" width="45" height="19" font="83">234'000</text>
+<text top="865" left="795" width="18" height="19" font="83">0.9</text>
+<text top="891" left="100" width="110" height="20" font="81"><b>Total Fondskapital</b></text>
+<text top="891" left="519" width="45" height="20" font="81"><b>390'291</b></text>
+<text top="891" left="608" width="18" height="20" font="81"><b>1.6</b></text>
+<text top="891" left="696" width="55" height="20" font="81"><b>1'017'299</b></text>
+<text top="891" left="795" width="18" height="20" font="81"><b>3.7</b></text>
+<text top="918" left="100" width="258" height="19" font="83">Neubewertungsreserven, gebundenes Kapital</text>
+<text top="918" left="519" width="45" height="19" font="83">455'440</text>
+<text top="918" left="608" width="18" height="19" font="83">1.9</text>
+<text top="918" left="706" width="45" height="19" font="83">455'440</text>
+<text top="918" left="795" width="18" height="19" font="83">1.7</text>
+<text top="944" left="100" width="173" height="19" font="83">Gewinnreserven, freies Kapital</text>
+<text top="944" left="502" width="63" height="19" font="83">16'839'249</text>
+<text top="944" left="601" width="25" height="19" font="83">71.1</text>
+<text top="944" left="689" width="63" height="19" font="83">19'863'321</text>
+<text top="944" left="788" width="25" height="19" font="83">72.6</text>
+<text top="970" left="100" width="156" height="20" font="81"><b>Total Organisationskapital</b></text>
+<text top="970" left="502" width="63" height="20" font="81"><b>17'294'689</b></text>
+<text top="970" left="601" width="25" height="20" font="81"><b>73.0</b></text>
+<text top="970" left="689" width="63" height="20" font="81"><b>20'318'761</b></text>
+<text top="970" left="788" width="25" height="20" font="81"><b>74.3</b></text>
+<text top="1003" left="100" width="98" height="20" font="81"><b>TOTAL PASSIVEN</b></text>
+<text top="1003" left="502" width="63" height="20" font="81"><b>23'685'000</b></text>
+<text top="1003" left="593" width="32" height="20" font="81"><b>100.0</b></text>
+<text top="1003" left="689" width="63" height="20" font="81"><b>27'362'893</b></text>
+<text top="1003" left="781" width="32" height="20" font="81"><b>100.0</b></text>
+<text top="224" left="100" width="52" height="20" font="81"><b>AKTIVEN</b></text>
+<text top="560" left="100" width="58" height="20" font="81"><b>PASSIVEN</b></text>
+</page>
+</pdf2xml>

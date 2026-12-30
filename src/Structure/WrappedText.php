@@ -8,7 +8,7 @@ use PdfReader\Layout\LayoutLine;
 
 /**
  * Tells wrapped text from rows where the cells of a drawn row hold the same number of lines at the same heights
- * (TextRowsOfADrawnRow). The lines are rows when they show one of two signs, else they are taken for wrapped text:
+ * (TextRowsOfADrawnRow). The lines are rows when they show one of three signs, else they are taken for wrapped text:
  *
  * - Breaks that no wrapping makes: wrapped text goes to the next line only where the next word finds no room beside the
  *   line. A break with room in some of the cells and not in the others stands between two rows, one without room in any
@@ -17,12 +17,22 @@ use PdfReader\Layout\LayoutLine;
  *   indented, in both cells. The room is what the lines of the column leave free beside it (TextColumn); no cell is measured.
  * - A column with a single word in each of three lines or more (numbers, names), where the line lengths tell nothing. Two
  *   such lines are not enough: an amount with the former one in brackets below it looks so.
+ * - Two cells or more with nothing but numbers in every line, none in brackets: an amount and its share ("11'992'568 50.6")
+ *   are two words, and no amount is wrapped (410694, page 75).
  *
  * @internal Helper of RowsOfTheText, not part of the public API.
  */
 final class WrappedText
 {
     private const int MIN_LINES_OF_SINGLE_WORDS = 3;
+
+    private const int MIN_CELLS_OF_NUMBERS = 2;
+
+    /**
+     * Digits with their signs, or dashes for no amount. No letter, and no bracket, which marks a former amount. A sign alone is
+     * none: the "×" of "32 × 32" can be a line of its own (arxiv-resnet, page 7).
+     */
+    private const string LINE_OF_NUMBERS_PATTERN = '/^(?:[^\p{L}(]*\d[^\p{L}(]*|[-–—\s]+)$/u';
 
     /**
      * @param array<int, non-empty-array<int, non-empty-list<LayoutLine>>> $linesByRow the lines of the cells of each drawn
@@ -50,7 +60,7 @@ final class WrappedText
      */
     public static function isWrapped(array $linesOfCells, array $columns): bool
     {
-        return !self::hasAColumnOfSingleWords($linesOfCells) && !self::hasMoreBreaksBetweenRowsThanInsideText($linesOfCells, $columns);
+        return !self::hasAColumnOfSingleWords($linesOfCells) && !self::hasSeveralCellsOfNumbers($linesOfCells) && !self::hasMoreBreaksBetweenRowsThanInsideText($linesOfCells, $columns);
     }
 
     /**
@@ -61,6 +71,27 @@ final class WrappedText
         $isASingleWord = static fn(LayoutLine $line): bool => !str_contains($line->text, ' ');
 
         return array_any($linesOfCells, static fn(array $lines): bool => count($lines) >= self::MIN_LINES_OF_SINGLE_WORDS && array_all($lines, $isASingleWord));
+    }
+
+    /**
+     * Whether two cells or more hold numbers only, as many lines each, two or more.
+     *
+     * @param array<int, non-empty-list<LayoutLine>> $linesOfCells
+     */
+    public static function hasSeveralCellsOfNumbers(array $linesOfCells): bool
+    {
+        $lineCounts = array_map(count(...), array_filter($linesOfCells, self::holdsNumbersOnly(...)));
+
+        return array_any(array_count_values($lineCounts), static fn(int $cellCount, int $lineCount): bool => $lineCount > 1 && $cellCount >= self::MIN_CELLS_OF_NUMBERS);
+    }
+
+    /**
+     * @param non-empty-list<LayoutLine> $lines of a cell
+     */
+    private static function holdsNumbersOnly(array $lines): bool
+    {
+        return array_all($lines, static fn(LayoutLine $line): bool => preg_match(self::LINE_OF_NUMBERS_PATTERN, $line->text) === 1)
+            && array_any($lines, static fn(LayoutLine $line): bool => AmountText::isNumberWithoutLetters($line->text));
     }
 
     /**

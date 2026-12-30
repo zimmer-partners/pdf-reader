@@ -317,6 +317,42 @@ final class DrawnGridRuleTest extends TestCase
         self::assertSame($isRefused ? DrawnGridRefusal::RowsJoinedInACell : null, new DrawnGridRule()->refusalBeforeTheTables($grid, self::draftOfLines($lines)));
     }
 
+    /**
+     * @return iterable<string, array{list<string>, list<string>, list<string>, bool}> the lines of the three cells of a row
+     */
+    public static function provideCellsWithSeveralNumbers(): iterable
+    {
+        yield 'as many lines in every cell' => [['Miete', 'Strom'], ['120', '80'], ['130', '90'], false];
+        yield 'a label of three lines' => [['Miete der', 'Räume und', 'Strom'], ['120', '80'], ['130', '90'], true];
+        yield 'a label of one line' => [['Miete und Strom'], ['120', '80'], ['130', '90'], true];
+        yield 'a label of one line and the former amounts in brackets' => [['Miete und Strom'], ['120', '(80)'], ['130', '(90)'], false];
+        yield 'one amount in each cell' => [['Miete der', 'Räume'], ['120'], ['130'], false];
+        yield 'one cell with two amounts' => [['Miete der', 'Räume'], ['120', '80'], ['130'], false];
+    }
+
+    /**
+     * @param list<string> $label
+     * @param list<string> $second
+     * @param list<string> $third
+     */
+    #[DataProvider('provideCellsWithSeveralNumbers')]
+    public function testAmountsThatCannotBePartedIntoRowsMakeNoTable(array $label, array $second, array $third, bool $isRefused): void
+    {
+        $lines = [[[['Text', 110.0, 170.0], ['2023', 230.0, 270.0], ['2024', 330.0, 370.0]], 82.0]];
+
+        foreach ([0, 1, 2] as $index) {
+            $texts = array_filter([110 => $label[$index] ?? '', 250 => $second[$index] ?? '', 350 => $third[$index] ?? ''], static fn(string $text): bool => $text !== '');
+
+            if ($texts !== []) {
+                $lines[] = [array_map(static fn(int $left, string $text): array => [$text, (float) $left, $left + 5.0 * strlen($text)], array_keys($texts), $texts), 105.0 + 14.0 * $index];
+            }
+        }
+
+        $grid = MadeUpGrid::of([100.0, 200.0, 300.0, 400.0], [80.0, 100.0, 150.0]);
+
+        self::assertSame($isRefused ? DrawnGridRefusal::RowsJoinedInACell : null, new DrawnGridRule()->refusalBeforeTheTables($grid, self::draftOfLines($lines)));
+    }
+
     public function testTheFrameAroundTheTitleOfAMotionIsNoTable(): void
     {
         $layout = DrawnPageFixture::layout('gr-396709', 1);

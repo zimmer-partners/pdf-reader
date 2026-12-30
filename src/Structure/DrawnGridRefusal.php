@@ -38,7 +38,10 @@ enum DrawnGridRefusal
     /** A stage before has taken text of a cell out of the flow, as a note in the margin or a footnote: the cell would lack it. */
     case TextTakenOut;
 
-    /** A drawn row holds several rows of the text, and the cell that names them reaches over the next drawn row too (JoinedGridRows). */
+    /**
+     * A drawn row holds several rows of the text that cannot be parted: the cell that names them reaches over the next drawn
+     * row too, or its cells hold several amounts beside a label with more lines or fewer (JoinedGridRows).
+     */
     case RowsJoinedInACell;
 
     /** The text of a cell goes on in the grid of the next page, or comes from the one of the page before (DrawnGridContinuation). */

@@ -127,6 +127,20 @@ final class DrawnGridRowsTest extends TestCase
         self::assertSame(['RPN+RCNN', 'ensemble', 'dense', '', 'ensemble', '8.9'], $this->textsOf($rows[6]));
     }
 
+    /**
+     * The balance sheet draws a line above and below its totals only, and writes an amount and its share in one cell.
+     */
+    public function testEachLineOfABalanceSheetIsARow(): void
+    {
+        $rows = $this->rowsOf('gr-410694', 75, 1);
+
+        self::assertSame(11, count($rows));
+        self::assertSame(["11'992'568", '50.6', "14'291'518", '52.2'], array_slice($this->textsOf($rows[1]), -4));
+        self::assertStringStartsWith('Übrige kurzfristige Forderungen', $this->textsOf($rows[3])[0]);
+        self::assertSame(["16'609", '0.1', "10'873", '0.0'], array_slice($this->textsOf($rows[3]), -4));
+        self::assertSame(["11'735", '0.0', "246'956", '0.9'], array_slice($this->textsOf($rows[8]), -4));
+    }
+
     public function testWrappedCellsWithAsManyLinesStayWholeInARuledTable(): void
     {
         $rows = $this->rowsOf('bt-drs-19-25160', 131);
