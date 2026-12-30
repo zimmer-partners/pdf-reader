@@ -77,9 +77,10 @@ final readonly class StructureDraft
      *                                       (PdfLayout::$drawnGrids)
      * @param list<FlowItem>     $openedHeadings the headings whose lines the table stages see (HeadingsInDrawnGrids); empty
      *                                           before DrawnGridHeaderRowOpener and after DrawnGridHeadingRestorer
+     * @param list<FlowItem>     $linesOfMarginNotes the lines of the notes that MarginGlossExtractor took, each without the text beside it, note by note
      *
      * @internal the parameters and the properties $pageNumberingScheme, $textFrames and $columnRegions expose an @internal
-     *           type, and $linesOfTextCellTables, $linesOfExplainingLists and $linesOfFootnotes serve one stage, and $removedTexts
+     *           type, and $linesOfTextCellTables, $linesOfExplainingLists, $linesOfFootnotes and $linesOfMarginNotes serve single stages, and $removedTexts
      *           and $rotatedWords expose an @internal type, $emptiedPageIndexes serves the stages named above,
      *           $acceptedGraphics serves RotatedLabelReader and $regionsJudgedAsGraphics serves the stages that ask
      *           GraphicRegionFilter, $placedImages, $pageTurns and $drawnGrids expose an @internal type and $lineCountsByPage and
@@ -111,6 +112,7 @@ final readonly class StructureDraft
         public array $graphicsInFigures = [],
         public array $drawnGrids = [],
         public array $openedHeadings = [],
+        public array $linesOfMarginNotes = [],
     ) {}
 
     public static function fromLayout(PdfLayout $layout): self
@@ -225,6 +227,16 @@ final readonly class StructureDraft
     public function withLinesOfFootnotes(array $linesOfFootnotes): self
     {
         return $this->copyWithChangedValues(['linesOfFootnotes' => $linesOfFootnotes]);
+    }
+
+    /**
+     * @internal not covered by semantic versioning
+     *
+     * @param list<FlowItem> $linesOfMarginNotes
+     */
+    public function withLinesOfMarginNotes(array $linesOfMarginNotes): self
+    {
+        return $this->copyWithChangedValues(['linesOfMarginNotes' => $linesOfMarginNotes]);
     }
 
     /**

@@ -273,6 +273,7 @@ final class StructureDraftTest extends TestCase
         yield 'withLinesOfTextCellTables' => ['linesOfTextCellTables', [], static fn(StructureDraft $draft): StructureDraft => $draft->withLinesOfTextCellTables([])];
         yield 'withLinesOfExplainingLists' => ['linesOfExplainingLists', [], static fn(StructureDraft $draft): StructureDraft => $draft->withLinesOfExplainingLists([])];
         yield 'withLinesOfFootnotes' => ['linesOfFootnotes', [], static fn(StructureDraft $draft): StructureDraft => $draft->withLinesOfFootnotes([])];
+        yield 'withLinesOfMarginNotes' => ['linesOfMarginNotes', [], static fn(StructureDraft $draft): StructureDraft => $draft->withLinesOfMarginNotes([])];
         yield 'withGraphicsWithoutText' => ['graphicsWithoutText', [], static fn(StructureDraft $draft): StructureDraft => $draft->withGraphicsWithoutText([])];
         yield 'withRotatedWords' => ['rotatedWords', [], static fn(StructureDraft $draft): StructureDraft => $draft->withRotatedWords([])];
         yield 'withAcceptedGraphics' => ['acceptedGraphics', [], static fn(StructureDraft $draft): StructureDraft => $draft->withAcceptedGraphics([])];
@@ -363,6 +364,7 @@ final class StructureDraftTest extends TestCase
             graphicsInFigures: [$region(650.0)],
             drawnGrids: [new DrawnGrid(0, [100.0, 200.0, 300.0], [100.0, 150.0], [new DrawnGridCell(0, 0, 1, 1, true), new DrawnGridCell(0, 1, 1, 1, true)], false, false, 893.0, 1263.0)],
             openedHeadings: [FlowItem::ofBlock(TextBlock::heading('Titel', 1, null), 0, 800.0)],
+            linesOfMarginNotes: [$item('Randnotiz')],
         );
     }
 
@@ -379,6 +381,7 @@ final class StructureDraftTest extends TestCase
             ->withLinesOfTextCellTables([$item('Zelle')])
             ->withLinesOfExplainingLists([$item('Erklärung')])
             ->withLinesOfFootnotes([$item('Fussnote')])
+            ->withLinesOfMarginNotes([$item('Randnotiz')])
             ->withGraphicsWithoutText([$graphic(400.0)])
             ->withAddedRemovedTexts([new RemovedText(1, 'gedreht', RemovalReason::Rotated)])
             ->withRotatedWords([0 => [new RotatedWord('Kapitel', 40.0, 270.0, 52.0, 310.0, TextDirection::QuarterTurnLeft, 0, null)]])

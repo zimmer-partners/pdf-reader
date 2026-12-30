@@ -35,6 +35,9 @@ enum DrawnGridRefusal
     /** Today's reading takes text of the grid for the text of a graphic. */
     case TextOfAGraphic;
 
+    /** A stage before has taken text of a cell out of the flow, as a note in the margin or a footnote: the cell would lack it. */
+    case TextTakenOut;
+
     /** The text of a cell goes on in the grid of the next page, or comes from the one of the page before (DrawnGridContinuation). */
     case GoesOnOverAPageBreak;
 

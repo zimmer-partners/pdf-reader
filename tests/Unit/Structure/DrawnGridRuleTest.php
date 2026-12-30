@@ -231,6 +231,47 @@ final class DrawnGridRuleTest extends TestCase
         self::assertNull(new DrawnGridRule()->refusal($grid, $blockOver(TextBlock::heading('Titel', 1, null))), 'a heading takes no text of the cells: the table stages see its lines');
     }
 
+    public function testAGridWhoseCellWasTakenForAMarginNoteIsNoTable(): void
+    {
+        self::assertSame(DrawnGridRefusal::TextTakenOut, $this->refusalAfterTheTables('gr-23.1528.01', 45));
+    }
+
+    /**
+     * @return iterable<string, array{\Closure(StructureDraft, list<FlowItem>): StructureDraft, list<array{string, float, float}>, float, bool}>
+     *         where the line goes, its pieces and its upper edge, and whether a cell lacks it
+     */
+    public static function provideLinesTakenOut(): iterable
+    {
+        $asMarginNote = static fn(StructureDraft $draft, array $lines): StructureDraft => $draft->withLinesOfMarginNotes($lines);
+        $asFootnote = static fn(StructureDraft $draft, array $lines): StructureDraft => $draft->withLinesOfFootnotes($lines);
+
+        yield 'a margin note in a cell' => [$asMarginNote, [['Neun', 210.0, 290.0]], 137.0, true];
+        yield 'a footnote in a cell' => [$asFootnote, [['1 Neun', 110.0, 190.0]], 137.0, true];
+        yield 'a margin note beside the grid' => [$asMarginNote, [['Neun', 310.0, 390.0]], 137.0, false];
+        yield 'a footnote below the grid' => [$asFootnote, [['1 Neun', 110.0, 190.0]], 167.0, false];
+    }
+
+    /**
+     * @param \Closure(StructureDraft, list<FlowItem>): StructureDraft $takeOut
+     * @param list<array{string, float, float}>                         $runs
+     */
+    #[DataProvider('provideLinesTakenOut')]
+    public function testAGridWithoutATextOfItsCellsIsNoTable(\Closure $takeOut, array $runs, float $top, bool $isRefused): void
+    {
+        $draft = self::draftOfLines([[[['Eins', 110.0, 190.0], ['Zwei', 210.0, 290.0]], 107.0], [[['Drei', 110.0, 190.0]], 145.0]]);
+        $lines = self::draftOfLines([[$runs, $top]])->items;
+
+        self::assertSame($isRefused ? DrawnGridRefusal::TextTakenOut : null, new DrawnGridRule()->refusalBeforeTheTables(MadeUpGrid::of([100.0, 200.0, 300.0], [100.0, 130.0, 160.0]), $takeOut($draft, $lines)));
+    }
+
+    public function testTheLineOfAnotherPageIsNoTextOfTheGrid(): void
+    {
+        $draft = self::draftOfLines([[[['Eins', 110.0, 190.0], ['Zwei', 210.0, 290.0]], 107.0]]);
+        $lineOfTheNextPage = FlowItem::ofLine(LayoutBuilder::lineWithRuns([['Neun', 110.0, 190.0]], 107.0), 1, LayoutBuilder::PAGE_HEIGHT);
+
+        self::assertNull(new DrawnGridRule()->refusalBeforeTheTables(MadeUpGrid::of([100.0, 200.0, 300.0], [100.0, 130.0]), $draft->withLinesOfMarginNotes([$lineOfTheNextPage])));
+    }
+
     public function testTheTintedHeadOfATableNobodyReadIsNoTable(): void
     {
         self::assertSame(DrawnGridRefusal::HeadOfTextBelow, $this->refusalAfterTheTables('gr-24.0790.01', 115, 1));

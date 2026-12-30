@@ -37,6 +37,20 @@ final class MarginGlossExtractorTest extends TestCase
         ], array_slice($this->describe($result), 0, 4));
     }
 
+    public function testKeepsTheLinesOfTheGlossWithoutTheTextBesideThem(): void
+    {
+        $result = $this->extract($this->bodyPage([
+            0 => [['Zu den finanziell bedeutendsten Vorhaben des Jahres zählen', 128.0, 664.0], ['Grösste Investitions-', 692.0, 804.0]],
+            1 => [['2027 (87.9 Mio. Franken), die Rahmenausgaben und weitere', 128.0, 664.0], ['vorhaben im Jahr 2027', 678.0, 807.0]],
+            2 => [['(31.4 Mio. Franken), die Sanierung des Schulhauses am Rhein.', 128.0, 660.0]],
+        ], 12));
+
+        self::assertSame(
+            [['Grösste Investitions-', 692.0], ['vorhaben im Jahr 2027', 678.0]],
+            array_map(static fn(FlowItem $item): array => [$item->line?->text, $item->line?->left], $result->linesOfMarginNotes),
+        );
+    }
+
     public function testAGlossBesideTheMiddleOfAParagraphStandsBeforeTheParagraphSoNoneIsTorn(): void
     {
         $result = $this->extract($this->bodyPage([

@@ -19,9 +19,10 @@ use PdfReader\Layout\VectorRegion;
  * The rule which drawn grids become a table of DrawnGridTableDetector: two enclosed cells side by side that share a border
  * both hold text, no standing bar of a chart lies on a line across the grid, no line down ends beside a line of text, its
  * text is not a single line of which one piece lies over several sides, no picture or chart stands in it, the page is no
- * double page, none of its text is the text of a graphic, every text over a side can be cut between two words, no cell goes
- * on over a page break, no stage before has made a table over one of its cells, it is not the head of a table whose rows are
- * still text (DrawnGridHead), and it does not stand in a cell of a grid that is a table itself.
+ * double page, none of its text is the text of a graphic, every text over a side can be cut between two words, no stage
+ * before has taken text out of its cells, no cell goes on over a page break, no stage before has made a table over one of
+ * its cells, it is not the head of a table whose rows are still text (DrawnGridHead), and it does not stand in a cell of a
+ * grid that is a table itself.
  *
  * No condition measures a cell or asks what a text says. The bars of a project plan lie on the lines down between its
  * quarters, inside the rows of their projects; they do not part it from a table.
@@ -49,6 +50,9 @@ final class DrawnGridRule
 
     /** @var array<int, non-empty-list<LayoutLine>> of the measured draft, by page index */
     private array $linesByPage = [];
+
+    /** @var array<int, non-empty-list<LayoutLine>> the lines that became a note in the margin or a footnote, by page index */
+    private array $linesTakenOutByPage = [];
 
     /** @var array<int, non-empty-list<FlowBounds>> the boxes of the tables and the tables of contents of the measured draft, by page index */
     private array $tableBoxesByPage = [];
@@ -87,6 +91,7 @@ final class DrawnGridRule
             $this->isDoublePage($draft, $grid->pageIndex) => DrawnGridRefusal::Spread,
             $this->holdsTextOfAGraphic($grid) => DrawnGridRefusal::TextOfAGraphic,
             $this->hasATextWithAnUnclearSide($grid) => DrawnGridRefusal::UnclearSideInAText,
+            $this->lacksATextOfItsCells($grid) => DrawnGridRefusal::TextTakenOut,
             $this->continuation?->isCutByAPageBreak($grid) === true => DrawnGridRefusal::GoesOnOverAPageBreak,
             default => null,
         };
@@ -119,7 +124,8 @@ final class DrawnGridRule
         }
 
         $this->measuredDraft = $draft;
-        $this->linesByPage = [];
+        $this->linesByPage = self::groupLinesByPage($draft->items);
+        $this->linesTakenOutByPage = self::groupLinesByPage([...$draft->linesOfMarginNotes, ...$draft->linesOfFootnotes]);
         $this->tableBoxesByPage = [];
         $this->regionsByPage = self::groupByPage($draft->vectorRegions);
         $this->graphicsByPage = self::groupByPage($draft->regionsJudgedAsGraphics ?? throw new \LogicException('The rule needs a draft whose regions are judged (GraphicRegionFilter::judgeRegionsUnlessAlreadyJudged()).'));
@@ -128,16 +134,30 @@ final class DrawnGridRule
         $this->bodyFontSize = GraphicRegionFilter::bodyFontSize($draft->items);
 
         foreach ($draft->items as $item) {
-            if ($item->line !== null) {
-                $this->linesByPage[$item->pageIndex][] = $item->line;
-            }
-
             $bounds = in_array($item->block?->kind, [BlockKind::Table, BlockKind::TableOfContents], true) ? $item->bounds() : null;
 
             if ($bounds !== null) {
                 $this->tableBoxesByPage[$item->pageIndex][] = $bounds;
             }
         }
+    }
+
+    /**
+     * @param list<FlowItem> $items
+     *
+     * @return array<int, non-empty-list<LayoutLine>> by page index
+     */
+    private static function groupLinesByPage(array $items): array
+    {
+        $byPage = [];
+
+        foreach ($items as $item) {
+            if ($item->line !== null) {
+                $byPage[$item->pageIndex][] = $item->line;
+            }
+        }
+
+        return $byPage;
     }
 
     /**
@@ -253,6 +273,17 @@ final class DrawnGridRule
             fn(LayoutLine $line): bool => $text->partByCell($line)['cells'] !== []
                 && array_any($graphics, fn(VectorRegion $graphic): bool => GraphicRegionFilter::holdsLine($graphic, $line, $this->bodyFontSize)),
         );
+    }
+
+    /**
+     * Whether a stage before has taken a text of a cell for a note in the margin or a footnote (23.1528.01, page 45): the cell
+     * would stand empty in the table, and its text somewhere else.
+     */
+    private function lacksATextOfItsCells(DrawnGrid $grid): bool
+    {
+        $text = new DrawnGridText($grid);
+
+        return array_any($this->linesTakenOutByPage[$grid->pageIndex] ?? [], static fn(LayoutLine $line): bool => $text->partByCell($line)['cells'] !== []);
     }
 
     private function isTheHeadOfTextBelow(DrawnGrid $grid): bool

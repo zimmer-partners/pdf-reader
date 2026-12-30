@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PdfReader\Structure;
 
+use PdfReader\Layout\LayoutRun;
+
 /**
  * Takes the glosses out of the text: short notes in the margin beside the body text, on its right or, in bound reports, on
  * its left. MarginGlossFinder says what a gloss is; the stage cuts the gloss runs off their lines, joins the lines of one
@@ -49,7 +51,31 @@ final class MarginGlossExtractor implements OrderedStage
         [$kept, $starts] = $this->measureParagraphStarts($draft, $glosses);
         $notesBefore = $this->placeNotes($draft->items, $glosses, $starts);
 
-        return $draft->withItems(MarginNotePlacing::insert($kept, $notesBefore));
+        return $draft->withItems(MarginNotePlacing::insert($kept, $notesBefore))->withLinesOfMarginNotes($this->collectLinesOf($glosses, $draft->items));
+    }
+
+    /**
+     * @param list<MarginGloss> $glosses
+     * @param list<FlowItem>    $items
+     *
+     * @return list<FlowItem> the lines of the glosses, each without the text beside it
+     */
+    private function collectLinesOf(array $glosses, array $items): array
+    {
+        $lines = [];
+
+        foreach ($glosses as $gloss) {
+            foreach ($gloss->linesWithoutGloss as $position => $rest) {
+                $line = $items[$position]->line;
+                $glossRuns = array_values(array_filter($line->runs ?? [], static fn(LayoutRun $run): bool => !in_array($run, $rest->runs ?? [], true)));
+
+                if ($line !== null && $glossRuns !== []) {
+                    $lines[] = $items[$position]->withRewrittenLine(RestOfALine::of($line, $glossRuns));
+                }
+            }
+        }
+
+        return $lines;
     }
 
     /**
