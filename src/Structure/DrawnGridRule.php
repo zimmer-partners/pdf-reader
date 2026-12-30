@@ -20,11 +20,11 @@ use PdfReader\Layout\VectorRegion;
  * both hold text, no standing bar of a chart lies on a line across the grid, no line down ends beside a line of text, its
  * text is not a single line of which one piece lies over several sides, no picture or chart stands in it, the page is no
  * double page, none of its text is the text of a graphic, every text over a side can be cut between two words, no text of a
- * cell has words outside the frame, no stage before has taken text out of its cells, none of its rows holds several rows of
- * the text that cannot be parted (JoinedGridRows), no cell goes on over a page break, no stage before has made a table over
- * one of its cells, it gives more than a single row or something around that row says that it is a table (SingleRowGrid), no
- * cell holds a section of the outline (NumberedHeadings), the document does not begin in it, and it does not stand in a cell
- * of a grid that is a table itself.
+ * cell has words outside the frame, no heading that is not opened stands in its cells and no stage before has taken text out of
+ * them, none of its rows holds several rows of the text that cannot be parted (JoinedGridRows), no cell goes on over a page
+ * break, no stage before has made a table over one of its cells, it gives more than a single row or something around that row
+ * says that it is a table (SingleRowGrid), no cell holds a section of the outline (NumberedHeadings), the document does not
+ * begin in it, and it does not stand in a cell of a grid that is a table itself.
  *
  * No condition measures a cell. What a text says counts for the number of a heading alone, which must not leave the outline.
  *
@@ -54,6 +54,9 @@ final class DrawnGridRule
 
     /** @var array<int, non-empty-list<LayoutLine>> of the measured draft, by page index */
     private array $linesByPage = [];
+
+    /** @var array<int, non-empty-list<LayoutLine>> the lines of the headings that are not opened (HeadingsInDrawnGrids), by page index */
+    private array $linesOfHeadingsByPage = [];
 
     /** @var array<int, non-empty-list<LayoutLine>> the lines that became a note in the margin or a footnote, by page index */
     private array $linesTakenOutByPage = [];
@@ -98,7 +101,8 @@ final class DrawnGridRule
             $this->holdsTextOfAGraphic($grid) => DrawnGridRefusal::TextOfAGraphic,
             $this->hasATextWithAnUnclearSide($grid) => DrawnGridRefusal::UnclearSideInAText,
             $this->hasATextOverTheFrame($grid) => DrawnGridRefusal::TextOverTheFrame,
-            $this->lacksATextOfItsCells($grid) => DrawnGridRefusal::TextTakenOut,
+            self::holdsOneOf($this->linesOfHeadingsByPage[$grid->pageIndex] ?? [], $grid) => DrawnGridRefusal::HoldsAHeading,
+            self::holdsOneOf($this->linesTakenOutByPage[$grid->pageIndex] ?? [], $grid) => DrawnGridRefusal::TextTakenOut,
             JoinedGridRows::areIn($grid, $this->linesByPage[$grid->pageIndex] ?? []) => DrawnGridRefusal::RowsJoinedInACell,
             $this->continuation?->isCutByAPageBreak($grid) === true => DrawnGridRefusal::GoesOnOverAPageBreak,
             default => null,
@@ -119,12 +123,23 @@ final class DrawnGridRule
         }
 
         return $this->refusalBeforeTheTables($grid, $draft) ?? match (true) {
-            SingleRowGrid::isNoTable($grid, $this->linesByPage[$grid->pageIndex] ?? [], $this->tableBoxesByPage[$grid->pageIndex] ?? []) => DrawnGridRefusal::SingleRow,
+            $this->isASingleRow($grid) => DrawnGridRefusal::SingleRow,
             $this->numberedHeadings?->haveASectionIn($grid) === true => DrawnGridRefusal::HoldsASection,
             $this->holdsTheFirstLine($grid, $draft) => DrawnGridRefusal::BeginsTheDocument,
             $this->isInACellOfATable($grid, $draft) => DrawnGridRefusal::InACellOfATable,
             default => null,
         };
+    }
+
+    /**
+     * The line of a heading directly below the grid is text like any other, opened or not: the answer must be the same for
+     * HeadingsInDrawnGrids, which opens all of them, and for the stage of the tables.
+     */
+    private function isASingleRow(DrawnGrid $grid): bool
+    {
+        $lines = [...$this->linesByPage[$grid->pageIndex] ?? [], ...$this->linesOfHeadingsByPage[$grid->pageIndex] ?? []];
+
+        return SingleRowGrid::isNoTable($grid, $lines, $this->tableBoxesByPage[$grid->pageIndex] ?? []);
     }
 
     private function measureUnlessAlreadyMeasured(StructureDraft $draft): void
@@ -135,6 +150,7 @@ final class DrawnGridRule
 
         $this->measuredDraft = $draft;
         $this->linesByPage = self::groupLinesByPage($draft->items);
+        $this->linesOfHeadingsByPage = self::groupLinesByPage(array_merge(...array_map(static fn(FlowItem $item): array => $item->isHeading() ? $item->linesOfTheBlock : [], $draft->items)));
         $this->linesTakenOutByPage = self::groupLinesByPage([...$draft->linesOfMarginNotes, ...$draft->linesOfFootnotes]);
         $this->tableBoxesByPage = [];
         $this->regionsByPage = self::groupByPage($draft->vectorRegions);
@@ -294,14 +310,13 @@ final class DrawnGridRule
     }
 
     /**
-     * Whether a stage before has taken a text of a cell for a note in the margin or a footnote (23.1528.01, page 45): the cell
-     * would stand empty in the table, and its text somewhere else.
+     * @param list<LayoutLine> $lines of the page that are not in the flow
      */
-    private function lacksATextOfItsCells(DrawnGrid $grid): bool
+    private static function holdsOneOf(array $lines, DrawnGrid $grid): bool
     {
         $text = new DrawnGridText($grid);
 
-        return array_any($this->linesTakenOutByPage[$grid->pageIndex] ?? [], static fn(LayoutLine $line): bool => $text->partByCell($line)['cells'] !== []);
+        return array_any($lines, static fn(LayoutLine $line): bool => $text->partByCell($line)['cells'] !== []);
     }
 
     /**

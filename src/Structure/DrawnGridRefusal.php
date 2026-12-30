@@ -38,6 +38,12 @@ enum DrawnGridRefusal
     /** Today's reading takes text of the grid for the text of a graphic. */
     case TextOfAGraphic;
 
+    /**
+     * A heading stands in a cell that HeadingsInDrawnGrids has not opened, because the grid is no table with the text of its
+     * headings: the table would lack it, and the headings would stand behind the table.
+     */
+    case HoldsAHeading;
+
     /** A stage before has taken text of a cell out of the flow, as a note in the margin or a footnote: the cell would lack it. */
     case TextTakenOut;
 

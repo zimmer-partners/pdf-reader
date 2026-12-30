@@ -471,6 +471,31 @@ final class DrawnGridRuleTest extends TestCase
         self::assertSame($isATable ? null : DrawnGridRefusal::SingleRow, new DrawnGridRule()->refusal(MadeUpGrid::of([100.0, 200.0, 300.0], [100.0, 130.0]), self::draftOfLines($lines)));
     }
 
+    public function testAHeadingDirectlyBelowARowIsTextBelowIt(): void
+    {
+        // Opened or not (HeadingsInDrawnGrids): the headings in a grid are only opened where it becomes a table with all lines.
+        $grid = MadeUpGrid::of([100.0, 200.0, 300.0], [100.0, 130.0]);
+        $draft = self::draftOfLines([self::lineBefore(), self::rowAt(102.0), self::rowAt(116.0), [[['Ausblick', 110.0, 180.0]], 135.0]]);
+        $line = $draft->items[3];
+        $heading = FlowItem::ofBlock(TextBlock::heading('Ausblick', 1, null), 0, LayoutBuilder::PAGE_HEIGHT)->withLinesOfTheBlock([$line]);
+        $rows = array_slice($draft->items, 0, 3);
+
+        self::assertNull(new DrawnGridRule()->refusal($grid, $draft->withItems($rows)));
+        self::assertSame(DrawnGridRefusal::SingleRow, new DrawnGridRule()->refusal($grid, $draft->withItems([...$rows, $line->asLineOfTheHeading($heading)])));
+        self::assertSame(DrawnGridRefusal::SingleRow, new DrawnGridRule()->refusal($grid, $draft->withItems([...$rows, $heading])));
+    }
+
+    public function testTheLinesOfATableAreNoLinesOfAHeading(): void
+    {
+        $grid = MadeUpGrid::of([100.0, 200.0, 300.0], [100.0, 130.0, 160.0]);
+        $draft = self::draftOfLines([self::lineBefore(), self::rowAt(107.0), self::rowAt(137.0)]);
+        $table = FlowItem::ofBlock(TextBlock::table([new TableRow([new TableCell('Eins')])]), 0, LayoutBuilder::PAGE_HEIGHT)->withLinesOfTheBlock([$draft->items[1]]);
+        $heading = FlowItem::ofBlock(TextBlock::heading('Eins Zwei', 1, null), 0, LayoutBuilder::PAGE_HEIGHT)->withLinesOfTheBlock([$draft->items[1]]);
+
+        self::assertNull(new DrawnGridRule()->refusalBeforeTheTables($grid, $draft->withItems([...$draft->items, $table])));
+        self::assertSame(DrawnGridRefusal::HoldsAHeading, new DrawnGridRule()->refusalBeforeTheTables($grid, $draft->withItems([...$draft->items, $heading])));
+    }
+
     public function testAGridWithTheFirstLineOfTheDocumentIsNoTable(): void
     {
         $grid = MadeUpGrid::of([100.0, 200.0, 300.0], [100.0, 130.0, 160.0]);

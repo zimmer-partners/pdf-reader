@@ -30,7 +30,7 @@ final readonly class SingleRowGrid
 
     /**
      * @param DrawnGrid        $grid       in the positions of the lines
-     * @param list<LayoutLine> $lines      those of its page that no table has taken
+     * @param list<LayoutLine> $lines      those of its page that no table has taken, with those of the headings
      * @param list<FlowBounds> $tableBoxes of its page
      */
     public static function isNoTable(DrawnGrid $grid, array $lines, array $tableBoxes): bool

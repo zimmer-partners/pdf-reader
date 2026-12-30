@@ -204,6 +204,30 @@ final class DrawnGridHeadingsTest extends TestCase
         }
     }
 
+    public function testAGridThatIsRefusedForItsHeadingsIsNoTableWithoutThem(): void
+    {
+        // The title of a group of rows lies over a side in the middle of a word: with it the grid is no table. The headings
+        // stay, and the rows around them must not leave their places for a table without its titles.
+        $title = 'Departement für Wirtschaft, Soziales und Umwelt';
+        $heading = $this->headingOf([FlowItem::ofLine(LayoutBuilder::lineWithRuns([[$title, 104.0, 480.0]], 240.0), 0, LayoutBuilder::PAGE_HEIGHT)], $title);
+        $items = [$this->lineOf('Text', 200.0), $this->rowOf('Jahr', 'Betrag', 220.0), $heading, $this->rowOf('2027', '100', 260.0)];
+        $grid = MadeUpGrid::of([94.0, 285.0, 700.0], [218.0, 238.0, 258.0, 278.0]);
+
+        self::assertSame($items, $this->throughTheTables($this->draftOf($items, $grid))->items);
+        self::assertNotSame($items, $this->throughTheTables($this->draftOf([$items[0], $items[1], $items[3]], $grid))->items, 'the grid is a table without the heading');
+    }
+
+    public function testAHeadingOnAnotherPageKeepsNoGridFromBeingATable(): void
+    {
+        $line = FlowItem::ofLine(LayoutBuilder::lineWithRuns([['Ausblick', 100.0, 180.0]], 220.0), 1, LayoutBuilder::PAGE_HEIGHT);
+        $heading = FlowItem::ofBlock(TextBlock::heading('Ausblick', 1, null), 1, LayoutBuilder::PAGE_HEIGHT)->withLinesOfTheBlock([$line]);
+        $items = [$this->lineOf('Text', 200.0), $this->rowOf('Jahr', 'Betrag', 220.0), $this->rowOf('2027', '100', 240.0), $heading];
+
+        $draft = $this->throughTheTables($this->draftOf($items, MadeUpGrid::of([94.0, 600.0, 700.0], [218.0, 238.0, 258.0])));
+
+        self::assertSame(['Jahr', 'Betrag'], $this->firstRowOfTheTableOn($draft, 0));
+    }
+
     public function testTheTextOfAllHeadingsTellsWhetherAGridIsATable(): void
     {
         // The only text at the right stands in another heading than the text at its left.
