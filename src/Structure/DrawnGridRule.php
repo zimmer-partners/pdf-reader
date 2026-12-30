@@ -22,11 +22,14 @@ use PdfReader\Layout\VectorRegion;
  * double page, none of its text is the text of a graphic, every text over a side can be cut between two words, no text of a
  * cell has words outside the frame, no stage before has taken text out of its cells, none of its rows holds several rows of
  * the text that cannot be parted (JoinedGridRows), no cell goes on over a page break, no stage before has made a table over
- * one of its cells, it gives more than a single row or something around that row says that it is a table (SingleRowGrid), the
- * document does not begin in it, and it does not stand in a cell of a grid that is a table itself.
+ * one of its cells, it gives more than a single row or something around that row says that it is a table (SingleRowGrid), no
+ * cell holds a section of the outline (NumberedHeadings), the document does not begin in it, and it does not stand in a cell
+ * of a grid that is a table itself.
  *
- * No condition measures a cell or asks what a text says. The bars of a project plan lie on the lines down between its
- * quarters, inside the rows of their projects; they do not part it from a table.
+ * No condition measures a cell. What a text says counts for the number of a heading alone, which must not leave the outline.
+ *
+ * The bars of a project plan lie on the lines down between its quarters, inside the rows of their projects; they do not part
+ * it from a table.
  *
  * Cells drawn apart are side by side when they are neighbours in a row. A text in the gap between them is in none of them:
  * the labels beside the squares of a legend or the fields of a form.
@@ -68,6 +71,8 @@ final class DrawnGridRule
     private array $gridsByPage = [];
 
     private ?DrawnGridContinuation $continuation = null;
+
+    private ?NumberedHeadings $numberedHeadings = null;
 
     private float $bodyFontSize = 0.0;
 
@@ -115,6 +120,7 @@ final class DrawnGridRule
 
         return $this->refusalBeforeTheTables($grid, $draft) ?? match (true) {
             SingleRowGrid::isNoTable($grid, $this->linesByPage[$grid->pageIndex] ?? [], $this->tableBoxesByPage[$grid->pageIndex] ?? []) => DrawnGridRefusal::SingleRow,
+            $this->numberedHeadings?->haveASectionIn($grid) === true => DrawnGridRefusal::HoldsASection,
             $this->holdsTheFirstLine($grid, $draft) => DrawnGridRefusal::BeginsTheDocument,
             $this->isInACellOfATable($grid, $draft) => DrawnGridRefusal::InACellOfATable,
             default => null,
@@ -135,6 +141,7 @@ final class DrawnGridRule
         $this->graphicsByPage = self::groupByPage($draft->regionsJudgedAsGraphics ?? throw new \LogicException('The rule needs a draft whose regions are judged (GraphicRegionFilter::judgeRegionsUnlessAlreadyJudged()).'));
         $this->gridsByPage = self::groupByPage(UprightDrawnGrids::of($draft));
         $this->continuation = DrawnGridContinuation::in($draft, $this->gridsByPage);
+        $this->numberedHeadings = NumberedHeadings::in($draft);
         $this->bodyFontSize = GraphicRegionFilter::bodyFontSize($draft->items);
 
         foreach ($draft->items as $item) {

@@ -27,4 +27,22 @@ final readonly class HeadingNumber
 
         return new self($match[1], substr_count($match[1], '.') + 1, $match[2]);
     }
+
+    /**
+     * Whether the other number is the next one in an outline: after 2.1 comes 2.1.1, 2.2 or 3.
+     */
+    public function isFollowedBy(self $next): bool
+    {
+        $own = array_map(intval(...), explode('.', $this->number));
+        $others = array_map(intval(...), explode('.', $next->number));
+
+        if ($others === [...$own, 1]) {
+            return true;
+        }
+
+        $last = array_pop($others);
+        $depth = count($others);
+
+        return $others === array_slice($own, 0, $depth) && isset($own[$depth]) && $last === $own[$depth] + 1;
+    }
 }

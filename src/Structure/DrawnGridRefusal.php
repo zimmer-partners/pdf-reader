@@ -56,6 +56,9 @@ enum DrawnGridRefusal
     /** The grid gives a single row of text, and nothing says that this row is a table: a frame around a title (SingleRowGrid). */
     case SingleRow;
 
+    /** The number of a heading that fits the numbered headings around the grid stands in a cell: the outline would lack a section (NumberedHeadings). */
+    case HoldsASection;
+
     /** The first line of the document stands in the grid: TitleExtractor looks for the title there, and it finds none in a table. */
     case BeginsTheDocument;
 

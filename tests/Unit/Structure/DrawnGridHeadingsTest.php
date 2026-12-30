@@ -23,6 +23,7 @@ use PdfReader\Structure\StructureDraft;
 use PdfReader\Tests\Support\DrawnPageFixture;
 use PdfReader\Tests\Support\LayoutBuilder;
 use PdfReader\Tests\Support\MadeUpGrid;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -88,6 +89,102 @@ final class DrawnGridHeadingsTest extends TestCase
 
         self::assertSame([null, 'section-ausblick', 'section-elsewhere'], array_column($draft->items[0]->block->entries ?? [], 'anchor'), 'only the link to the heading in the table ends');
         self::assertSame(['Ausblick'], $this->headingsOf($draft));
+    }
+
+    public function testANumberedHeadingOfTheOutlineStaysAHeading(): void
+    {
+        // gr-380654, page 45: a drawn grid under each of the headings 2.1 to 2.4; the line of 2.1 stands in its first row.
+        $draft = $this->draftAfterTheTables(DrawnPageFixture::layout('gr-380654', 45));
+
+        self::assertContains('2.1 Flüssige Mittel CHF CHF', $this->headingsOf($draft));
+        self::assertSame(array_values(array_filter($this->headingsOf($draft), static fn(string $text): bool => str_starts_with($text, '2.'))), $this->headingsOf($draft));
+        self::assertCount(5, $this->headingsOf($draft));
+    }
+
+    /**
+     * @return iterable<string, array{0: list<string>, 1: bool, 2?: string}>
+     */
+    public static function provideNumbersAroundAGrid(): iterable
+    {
+        yield 'its chapter before it' => [['2. Bilanz', '4. Anhang'], true];
+        yield 'the section before it' => [['2.0 Grundsätze', '4. Anhang'], true];
+        yield 'the last sub-section of the section before it' => [['2.0.3 Bewertung', '4. Anhang'], true];
+        yield 'the section after it' => [['1. Vorwort', '2.2 Forderungen'], true];
+        yield 'its first sub-section after it' => [['1. Vorwort', '2.1.1 Kasse'], true];
+        yield 'a heading without a number between them' => [['2. Bilanz', 'Ausblick'], true];
+        yield 'numbers of other chapters' => [['1. Vorwort', '4. Anhang'], false];
+        yield 'numbers further away in the chapter' => [['1.9 Vorwort', '2.3 Vorräte'], false];
+        yield 'no other number' => [['Vorwort', 'Anhang'], false];
+        yield 'a heading without a number in the grid' => [['2. Bilanz', '2.2 Forderungen'], false, 'Flüssige Mittel'];
+        yield 'the number of a paragraph of a law' => [['§ 57 Zugriff', '§ 58 Daten'], false, '§ 57a Zugriff'];
+    }
+
+    /**
+     * @param list<string> $around the headings before and after the grid
+     */
+    #[DataProvider('provideNumbersAroundAGrid')]
+    public function testANumberFitsTheNumbersOfTheHeadingsAroundTheGrid(array $around, bool $isKept, string $title = '2.1 Flüssige Mittel'): void
+    {
+        [$before, $after] = $around;
+        $draft = $this->throughTheTables($this->draftOf([
+            $this->headingOf([$this->lineOf($before, 100.0)], $before),
+            $this->lineOf('Text', 200.0),
+            $this->headingOf([$this->rowOf($title, 'Betrag', 220.0)], $title . ' Betrag'),
+            $this->rowOf('Kasse', '100', 240.0),
+            $this->headingOf([$this->lineOf($after, 400.0)], $after),
+        ], MadeUpGrid::of([94.0, 600.0, 700.0], [218.0, 238.0, 258.0])));
+
+        self::assertSame($isKept ? [$before, $title . ' Betrag', $after] : [$before, $after], $this->headingsOf($draft));
+        self::assertSame($isKept ? [] : [$title, 'Betrag'], $this->firstRowOfTheTableOn($draft, 0));
+    }
+
+    public function testASectionOfAnotherPageIsNotInTheGrid(): void
+    {
+        $chapter = $this->headingOf([$this->lineOf('2. Bilanz', 100.0)], '2. Bilanz');
+        $sectionOfTheNextPage = FlowItem::ofBlock(TextBlock::heading('2.1 Mittel', 2, null), 1, LayoutBuilder::PAGE_HEIGHT)
+            ->withLinesOfTheBlock([FlowItem::ofLine(LayoutBuilder::lineWithRuns([['2.1 Mittel', 100.0, 180.0]], 220.0), 1, LayoutBuilder::PAGE_HEIGHT)]);
+
+        $draft = $this->throughTheTables($this->draftOf([$chapter, $this->lineOf('Text', 200.0), $this->rowOf('Jahr', 'Betrag', 220.0), $this->rowOf('2027', '100', 240.0), $sectionOfTheNextPage], MadeUpGrid::of([94.0, 600.0, 700.0], [218.0, 238.0, 258.0])));
+
+        self::assertSame(['Jahr', 'Betrag'], $this->firstRowOfTheTableOn($draft, 0));
+    }
+
+    public function testABlockThatIsNoHeadingMakesNoSection(): void
+    {
+        $paragraph = FlowItem::ofBlock(TextBlock::paragraph('2. Bilanz'), 0, LayoutBuilder::PAGE_HEIGHT);
+        $heading = $this->headingOf([$this->rowOf('2.1 Mittel', 'Betrag', 220.0)], '2.1 Mittel Betrag');
+
+        $draft = $this->throughTheTables($this->draftOf([$paragraph, $this->lineOf('Text', 200.0), $heading, $this->rowOf('Kasse', '100', 240.0)], MadeUpGrid::of([94.0, 600.0, 700.0], [218.0, 238.0, 258.0])));
+
+        self::assertSame(['2.1 Mittel', 'Betrag'], $this->firstRowOfTheTableOn($draft, 0));
+    }
+
+    public function testNumbersInsideOneGridAreItsRows(): void
+    {
+        // The rows of a budget set like headings: their numbers fit each other and a chapter further up, not the heading before.
+        $draft = $this->throughTheTables($this->draftOf([
+            $this->headingOf([$this->lineOf('1. Vorwort', 80.0)], '1. Vorwort'),
+            $this->headingOf([$this->lineOf('4. Budget', 100.0)], '4. Budget'),
+            $this->lineOf('Text', 200.0),
+            $this->headingOf([$this->rowOf('1.1 Personal', '100', 220.0)], '1.1 Personal 100'),
+            $this->headingOf([$this->rowOf('1.2 Sachaufwand', '200', 240.0)], '1.2 Sachaufwand 200'),
+        ], MadeUpGrid::of([94.0, 600.0, 700.0], [218.0, 238.0, 258.0])));
+
+        self::assertSame(['1. Vorwort', '4. Budget'], $this->headingsOf($draft));
+        self::assertSame(['1.1 Personal', '100'], $this->firstRowOfTheTableOn($draft, 0));
+    }
+
+    public function testANumberAboveTheGridKeepsNoTitlesOfColumnsOutOfTheTable(): void
+    {
+        // Only the last line of the heading stands in the grid; the line with the number stays a heading anyway.
+        $draft = $this->throughTheTables($this->draftOf([
+            $this->headingOf([$this->lineOf('2. Bilanz', 100.0)], '2. Bilanz'),
+            $this->headingOf([$this->lineOf('2.1 Mittel', 200.0), $this->rowOf('Jahr', 'Betrag', 220.0)], '2.1 Mittel Jahr Betrag'),
+            $this->rowOf('2027', '100', 240.0),
+        ], MadeUpGrid::of([94.0, 600.0, 700.0], [218.0, 238.0, 258.0])));
+
+        self::assertSame(['2. Bilanz', '2.1 Mittel'], $this->headingsOf($draft));
+        self::assertSame(['Jahr', 'Betrag'], $this->firstRowOfTheTableOn($draft, 0));
     }
 
     public function testAHeadingOutsideTheCellsOrInARefusedGridIsNotOpened(): void

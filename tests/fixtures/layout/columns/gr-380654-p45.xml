@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="45" position="absolute" top="0" left="0" height="1262" width="892">
+	<fontspec id="17" size="14" family="RNGJYN+HelveticaNeueLTStd-Lt" color="#444041"/>
+	<fontspec id="20" size="42" family="RNGJYN+HelveticaNeueLTStd-ThEx" color="#444041"/>
+	<fontspec id="21" size="11" family="RNGJYN+HelveticaNeueLTStd-Lt" color="#444041"/>
+	<fontspec id="22" size="11" family="RNGJYN+HelveticaNeueLTStd-Bd" color="#4f4b4c"/>
+	<fontspec id="24" size="14" family="RNGJYN+HelveticaNeueLTStd-Bd" color="#444041"/>
+	<fontspec id="26" size="11" family="RNGJYN+HelveticaNeueLTStd-Bd" color="#7b7879"/>
+	<fontspec id="34" size="17" family="RNGJYN+HelveticaNeueLTStd-Bd" color="#444041"/>
+<text top="1213" left="64" width="12" height="13" font="22"><b>42</b></text>
+<text top="1213" left="76" width="6" height="13" font="26"><b>  </b></text>
+<text top="1213" left="83" width="63" height="12" font="21">Finanzbericht</text>
+<text top="182" left="64" width="224" height="20" font="34"><b>2. Erläuterungen zur Bilanz</b></text>
+<text top="217" left="636" width="55" height="16" font="24"><b>31.12.14</b></text>
+<text top="217" left="742" width="55" height="16" font="24"><b>31.12.13</b></text>
+<text top="236" left="64" width="123" height="16" font="24"><b>2.1 Flüssige Mittel</b></text>
+<text top="236" left="662" width="29" height="16" font="24"><b>CHF</b></text>
+<text top="236" left="768" width="29" height="16" font="24"><b>CHF</b></text>
+<text top="256" left="64" width="233" height="16" font="17">Kasse, Postcheck und Bankguthaben</text>
+<text top="256" left="620" width="71" height="16" font="17">19'509'029</text>
+<text top="256" left="734" width="63" height="16" font="17">9'973'080</text>
+<text top="277" left="64" width="33" height="16" font="24"><b>Total</b></text>
+<text top="277" left="620" width="71" height="16" font="24"><b>19'509'029</b></text>
+<text top="277" left="734" width="63" height="16" font="24"><b>9'973'080</b></text>
+<text top="469" left="636" width="55" height="16" font="24"><b>31.12.14</b></text>
+<text top="469" left="742" width="55" height="16" font="24"><b>31.12.13</b></text>
+<text top="488" left="64" width="334" height="16" font="24"><b>2.2 Forderungen aus Lieferungen und Leistungen</b></text>
+<text top="488" left="662" width="29" height="16" font="24"><b>CHF</b></text>
+<text top="488" left="768" width="29" height="16" font="24"><b>CHF</b></text>
+<text top="508" left="64" width="111" height="16" font="17">gegenüber Dritten</text>
+<text top="508" left="620" width="71" height="16" font="17">22'392'403</text>
+<text top="508" left="726" width="71" height="16" font="17">24'309'119</text>
+<text top="527" left="64" width="167" height="16" font="17">gegenüber Nahestehenden</text>
+<text top="527" left="628" width="63" height="16" font="17">1'698'582</text>
+<text top="527" left="734" width="63" height="16" font="17">1'601'803</text>
+<text top="546" left="64" width="198" height="16" font="17">Wertberichtigungen (Delkredere)</text>
+<text top="546" left="633" width="58" height="16" font="17">–644'000</text>
+<text top="546" left="739" width="58" height="16" font="17">–467'000</text>
+<text top="567" left="64" width="33" height="16" font="24"><b>Total</b></text>
+<text top="567" left="620" width="71" height="16" font="24"><b>23'446'985</b></text>
+<text top="567" left="726" width="71" height="16" font="24"><b>25'443'922</b></text>
+<text top="919" left="636" width="55" height="16" font="24"><b>31.12.14</b></text>
+<text top="919" left="742" width="55" height="16" font="24"><b>31.12.13</b></text>
+<text top="938" left="64" width="73" height="16" font="24"><b>2.4 Vorräte</b></text>
+<text top="938" left="662" width="29" height="16" font="24"><b>CHF</b></text>
+<text top="938" left="768" width="29" height="16" font="24"><b>CHF</b></text>
+<text top="958" left="64" width="83" height="16" font="17">Medikamente</text>
+<text top="958" left="640" width="51" height="16" font="17">347'041</text>
+<text top="958" left="746" width="51" height="16" font="17">347'041</text>
+<text top="977" left="64" width="48" height="16" font="17">Material</text>
+<text top="977" left="640" width="51" height="16" font="17">539'063</text>
+<text top="977" left="746" width="51" height="16" font="17">539'063</text>
+<text top="996" left="64" width="64" height="16" font="17">Implantate</text>
+<text top="996" left="640" width="51" height="16" font="17">238'578</text>
+<text top="996" left="746" width="51" height="16" font="17">238'578</text>
+<text top="1015" left="64" width="47" height="16" font="17">Übriges</text>
+<text top="1015" left="648" width="43" height="16" font="17">18'025</text>
+<text top="1015" left="754" width="43" height="16" font="17">18'025</text>
+<text top="1036" left="64" width="33" height="16" font="24"><b>Total</b></text>
+<text top="1036" left="628" width="67" height="16" font="24"><b>1'142'707 </b></text>
+<text top="1036" left="734" width="63" height="16" font="24"><b>1'142'707</b></text>
+<text top="667" left="636" width="55" height="16" font="24"><b>31.12.14</b></text>
+<text top="667" left="742" width="55" height="16" font="24"><b>31.12.13</b></text>
+<text top="686" left="64" width="242" height="16" font="24"><b>2.3 Übrige kurzfristige Forderungen</b></text>
+<text top="686" left="662" width="29" height="16" font="24"><b>CHF</b></text>
+<text top="686" left="768" width="29" height="16" font="24"><b>CHF</b></text>
+<text top="706" left="64" width="111" height="16" font="17">gegenüber Dritten</text>
+<text top="706" left="648" width="43" height="16" font="17">40‘709</text>
+<text top="706" left="754" width="43" height="16" font="17">23'574</text>
+<text top="725" left="64" width="167" height="16" font="17">gegenüber Nahestehenden</text>
+<text top="725" left="628" width="63" height="16" font="17">1'305'961</text>
+<text top="725" left="734" width="63" height="16" font="17">4'408'332</text>
+<text top="746" left="64" width="33" height="16" font="24"><b>Total</b></text>
+<text top="746" left="628" width="63" height="16" font="24"><b>1‘346‘670</b></text>
+<text top="746" left="734" width="63" height="16" font="24"><b>4'431'905</b></text>
+<text top="329" left="64" width="742" height="16" font="17">Erhöhung der Flüssigen Mittel im Jahr 2014, da der feste Vorschuss bei der BLKB bis 30.6.2016 auf CHF 10 Mio. fixiert </text>
+<text top="347" left="64" width="722" height="16" font="17">ist. Die Drittmittelfonds in der Höhe von CHF 3.8 Mio. (2013: CHF 3.8 Mio.) werden in der Bilanz des UKBB geführt.  </text>
+<text top="365" left="64" width="746" height="16" font="17">Es handelt sich dabei um Bankkonti von Fonds mit einer Zweckbindung zugunsten von Forschung, Lehre oder zugunsten </text>
+<text top="383" left="64" width="583" height="16" font="17">von Patienten. Die entsprechenden Verbindlichkeiten werden auf der Passivseite ausgewiesen.</text>
+<text top="797" left="64" width="720" height="16" font="17">Nahestehende: Schlussrechnung Weiterbildung GWL BS 2014 CHF 0.3 Mio. und GWL für Kantonsanteile ambulant  </text>
+<text top="815" left="64" width="140" height="16" font="17">BS 2014 CHF 1.0 Mio.</text>
+<text top="833" left="64" width="312" height="16" font="17">2013: Schlussrechnung stationäre Versorgung BS.</text>
+<text top="1081" left="64" width="734" height="16" font="17">Aufgrund des beträchtlichen Aufwands zur Inventarisierung der Vielzahl von Stationslagern wie auch der Annahme von </text>
+<text top="1099" left="64" width="625" height="16" font="17">gleichbleibenden Beständen bei stabilem Geschäftsverlauf findet die Inventur nur alle drei Jahre statt.</text>
+<text top="41" left="64" width="283" height="49" font="20">Finanzbericht</text>
+</page>
+</pdf2xml>

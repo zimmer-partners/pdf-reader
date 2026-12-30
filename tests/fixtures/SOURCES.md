@@ -375,3 +375,4 @@ Pages for the stage of the drawn grids (step 21A; poppler 26.10, the recorded ou
 | `gr-410694` p75 | annual report of a foundation for the Grosser Rat (https://grosserrat.bs.ch/dokumente/100410/000000410694.pdf): a balance sheet with lines above and below its totals only, an amount and its share in one drawn cell |
 | `gr-405350` p9 | report of the Regierungsrat (https://grosserrat.bs.ch/dokumente/100405/000000405350.pdf): a table with borders whose amounts of two columns pdftohtml writes as one piece with blanks behind it |
 | `gr-387610` p128 | report of the Regierungsrat (https://grosserrat.bs.ch/dokumente/100387/000000387610.pdf): a formula of two fractions whose numerators and denominators are tinted, no table |
+| `gr-380654` p45 | annual report 2014 of a hospital for the Grosser Rat (https://grosserrat.bs.ch/dokumente/100380/000000380654.pdf): the notes to a balance sheet; the numbered heading of the first one stands in the first row of its drawn grid |
