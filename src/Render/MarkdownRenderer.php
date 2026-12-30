@@ -61,7 +61,7 @@ final readonly class MarkdownRenderer implements Renderer
         $chunks = [];
         $slugsByAnchor = $this->buildSlugsByAnchor($blocks);
         // A heading without text is not written and does not count for the levels.
-        $outline = new HeadingOutline();
+        $outline = new HeadingOutline(1);
 
         foreach (BlockGroups::of($blocks) as $group) {
             if ($group->pageAnchors !== []) {

@@ -8,7 +8,7 @@ Branch `feature/drawn-grids`, not finished and not released: the owner decides o
 - `21Ab`: `DrawnGridFinder` finds the closed grids of a page from its lines and fills; the reference by eye in `tests/Corpus/grids.tsv`, `tests/Corpus/general/grids.tsv`, `tests/Corpus/grids-bsdocs.tsv` and the private store, and the command `bin/corpus grids`. No reading changes.
 - `21Ac`: every page is drawn once for the rules and the graphics (`DrawnPagesOfAPdf`); the grids travel in `PdfLayout::$drawnGrids`. When not every page was drawn in time, the document has no grids at all, and the reported sentence says so.
 - `21Ad`: `TableCell::$rowspan`, in raw data, HTML, Markdown and plain text.
-- `21Ae`: the stage `DrawnGridTableDetector` after the other table stages. It takes a grid that no table touches when text stands side by side in it and no fill lies across a line that runs across. A grid inside a cell of a taken grid is the text of that cell. `HeadingOutline` gives siblings one depth, a commit of its own.
+- `21Ae`: the stage `DrawnGridTableDetector` after the other table stages. It takes a grid that no table touches when text stands side by side in it and no fill lies across a line that runs across. A grid inside a cell of a taken grid is the text of that cell.
 - `21Af`: rows from the text where no line is drawn between them. `21Ag`: columns from the text.
 - `21Ah`: cells drawn apart, tinted boxes with gaps and no lines.
 - `21Ai`: the comparison with the tables of before, `bin/corpus grids --touched`. No reading changes.
@@ -30,7 +30,7 @@ The grids not found are nearly all bars of charts, frames and furniture; every j
 
 **Tables of before stay as they are:** in the HTML of all four stores 2,286 of 2,288 tables are identical (247 documents). The other two (26.0541.01, 24.0805.01) got their header row back, which stood above them as a heading. There are 192 tables more, 182 of them from the new stage.
 
-204 pages in 28 documents read differently. Four reviewers read them beside the page (bt-drs-19-25160 32 of 40 better, jorf-20230930-p000 24 of 24, library 43 of 51); no word was lost or doubled. Two readings were worse and are repaired: the note numbers beside a grid (bs-budget-2027 pp. 313, 319) are its last column, as in the tables of the other stages; and the lines in the grids count for the styles of the headings again, so every heading outside a grid is the one of 4.7.0 ("Beilagen", 26.1253.01 p19). `HeadingOutline` changes the depth of 303 headings in 20 documents; those of bt-drs-19-25160 are again as in 4.7.0.
+204 pages in 28 documents read differently. Four reviewers read them beside the page (bt-drs-19-25160 32 of 40 better, jorf-20230930-p000 24 of 24, library 43 of 51); no word was lost or doubled. Two readings were worse and are repaired: the note numbers beside a grid (bs-budget-2027 pp. 313, 319) are its last column, as in the tables of the other stages; and the lines in the grids count for the styles of the headings again, so every heading outside a grid is the one of 4.7.0 ("Beilagen", 26.1253.01 p19). Every heading that stays has the level of 4.7.0, in the raw data and in the output.
 
 **Taken wrongly by the reference:** thinkpython p95 (letters in boxes); bl-afp-2027-2030 pp. 87 and 89 (boxes) and de-kindergeld-form pp. 1 and 2 (form sections) read well as tables.
 
