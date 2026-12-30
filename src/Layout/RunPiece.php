@@ -16,12 +16,14 @@ final readonly class RunPiece
     /**
      * @param string $text      as the run writes it (a footnote marker encoded)
      * @param string $drawnText with every blank that was drawn; empty when it is the text itself
+     * @param bool   $isRaisedNumber the number of a footnote or of a clause, small and raised
      */
     public function __construct(
         public string $text,
         public float $left,
         public float $right,
         public string $drawnText = '',
+        public bool $isRaisedNumber = false,
     ) {}
 
     /**
@@ -31,12 +33,12 @@ final readonly class RunPiece
      */
     public static function unlessTheyAreTheRun(array $pieces): array
     {
-        return count($pieces) === 1 && $pieces[0]->drawnText === '' ? [] : $pieces;
+        return count($pieces) === 1 && $pieces[0]->drawnText === '' && !$pieces[0]->isRaisedNumber ? [] : $pieces;
     }
 
     public function withText(string $text): self
     {
-        return new self($text, $this->left, $this->right, $this->drawnText);
+        return new self($text, $this->left, $this->right, $this->drawnText, $this->isRaisedNumber);
     }
 
     /**

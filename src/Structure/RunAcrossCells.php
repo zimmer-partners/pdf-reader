@@ -20,7 +20,7 @@ use PdfReader\Layout\RunPiece;
 final readonly class RunAcrossCells
 {
     /**
-     * @param non-empty-list<array{start: int, length: int, left: float, right: float}> $words of the run; start and length in characters
+     * @param non-empty-list<array{start: int, piece: RunPiece, length: int, left: float, right: float}> $words of the run; start and length in characters
      */
     private function __construct(private LayoutRun $run, private array $words) {}
 
@@ -31,7 +31,7 @@ final readonly class RunAcrossCells
 
         foreach ($run->pieces === [] ? [new RunPiece($run->text, $run->left, $run->right)] : $run->pieces as $piece) {
             foreach ($piece->findWords() as $word) {
-                $words[] = ['start' => $start + $word['start']] + $word;
+                $words[] = ['start' => $start + $word['start'], 'piece' => $piece] + $word;
             }
 
             $start += mb_strlen($piece->text);
@@ -102,6 +102,8 @@ final readonly class RunAcrossCells
             $this->run->isMarginReference,
             EmphasisPart::mergedIfStyled($parts),
             $this->run->fontSize,
+            // Of a cut run only the raised number at its start is still known: the start of a paragraph.
+            $first['piece']->isRaisedNumber ? [$first['piece']] : [],
         );
     }
 }

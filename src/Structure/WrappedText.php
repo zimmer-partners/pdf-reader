@@ -89,7 +89,7 @@ final class WrappedText
     /**
      * The width of the word with a space: its share of the characters of its line.
      */
-    private static function measureFirstWord(LayoutLine $line): float
+    public static function measureFirstWord(LayoutLine $line): float
     {
         $word = explode(' ', $line->text)[0];
 

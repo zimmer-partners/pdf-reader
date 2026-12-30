@@ -559,10 +559,11 @@ final class TextCellRows
     }
 
     /**
-     * @param list<array{top: float, height: float, runs: list<LayoutRun>}> $cellLines the lines of the cell from top to bottom
-     * @param float                                                         $pitch     the usual distance between two lines, see findLinePitch()
+     * @param list<array{top: float, height: float, runs: list<LayoutRun>}> $cellLines       the lines of the cell from top to bottom
+     * @param float                                                         $pitch           the usual distance between two lines, see findLinePitch()
+     * @param array<int, true>                                              $paragraphStarts by the index of the line, where the caller knows that a paragraph starts
      */
-    public function buildCell(array $cellLines, float $pitch): TableCell
+    public function buildCell(array $cellLines, float $pitch, array $paragraphStarts = []): TableCell
     {
         $text = '';
         $allBold = $cellLines !== [];
@@ -571,13 +572,13 @@ final class TextCellRows
         $previousHeight = 0.0;
         $previousLineText = '';
 
-        foreach ($cellLines as $cellLine) {
+        foreach ($cellLines as $index => $cellLine) {
             $lineText = $this->textOf($cellLine['runs']);
             $bullet = $this->findBulletOf($lineText);
             // A bullet of a symbol font is written as "•": the document model would drop it, and the line break with it.
             $lineText = $bullet !== null ? ListMarker::BULLET . ' ' . $bullet->text : $lineText;
             $isNewParagraph = $previousTop !== null
-                && (($this->isParagraphGap($this->distanceBelow($previousTop, $previousHeight, $cellLine['top'], $cellLine['height']), $pitch, $cellLine['height'])
+                && (isset($paragraphStarts[$index]) || ($this->isParagraphGap($this->distanceBelow($previousTop, $previousHeight, $cellLine['top'], $cellLine['height']), $pitch, $cellLine['height'])
                     && !$this->isSentenceGoingOn($previousLineText, $lineText)) || $bullet !== null);
             $text = match (true) {
                 $previousTop === null => $lineText,

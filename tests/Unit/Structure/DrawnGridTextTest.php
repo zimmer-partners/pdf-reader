@@ -81,9 +81,11 @@ final class DrawnGridTextTest extends TestCase
     public function testPiecesThatTouchArePartedAtTheSideBetweenThem(): void
     {
         // gr-23.5237.03, page 13: the raised number of the clause on the right touches the end of the line on the left.
-        $pieces = [new RunPiece('Beiträge gemäss § 5d ge-', 105.0, 198.0), new RunPiece('1', 201.0, 205.0)];
+        $pieces = [new RunPiece('Beiträge gemäss § 5d ge-', 105.0, 198.0), new RunPiece('1', 201.0, 205.0, isRaisedNumber: true)];
+        $line = $this->line(110.0, new LayoutRun('Beiträge gemäss § 5d ge-1', 105.0, 205.0, false, pieces: $pieces));
 
-        self::assertSame([['Beiträge gemäss § 5d ge-'], ['1'], []], $this->textsOf($this->line(110.0, new LayoutRun('Beiträge gemäss § 5d ge-1', 105.0, 205.0, false, pieces: $pieces)), [0, 1]));
+        self::assertSame([['Beiträge gemäss § 5d ge-'], ['1'], []], $this->textsOf($line, [0, 1]));
+        self::assertTrue(new DrawnGridText($this->grid())->partByCell($line)['cells'][1][0]->beginsWithARaisedNumber());
     }
 
     public function testAFootnoteMarkerIsCutOffWhole(): void

@@ -14,7 +14,8 @@ use PdfReader\Layout\LayoutRun;
 /**
  * Cuts the lines in a drawn grid into the rows and cells that the drawing shows, and into the rows and columns that the
  * text shows where the drawing leaves them out (RowsOfTheText, ColumnsOfTheText). The lines of a cell are joined as in
- * every table of text cells (TextCellRows); those that stand beside each other are one line, written from left to right.
+ * every table of text cells (TextCellRows), with a line break where a paragraph starts (ParagraphsInCells); those that stand
+ * beside each other are one line, written from left to right.
  * A cell over several rows or columns is one cell with a rowspan or a colspan; the cells it covers stay in their rows,
  * empty.
  *
@@ -51,7 +52,7 @@ final class DrawnGridRows
             return null;
         }
 
-        $cells = self::buildCells($partedLines);
+        $cells = self::buildCells($grid, $partedLines);
         $rowStretches = [];
         $columnStretches = [];
 
@@ -121,7 +122,7 @@ final class DrawnGridRows
      *
      * @return non-empty-array<int, TableCell> by the position of the cell in the grid
      */
-    private static function buildCells(array $partedLines): array
+    private static function buildCells(DrawnGrid $grid, array $partedLines): array
     {
         $textCells = new TextCellRows(new LineJoiner());
         $pitch = $textCells->findLinePitch($partedLines);
@@ -136,7 +137,27 @@ final class DrawnGridRows
             }
         }
 
-        return array_map(static fn(array $cellLines): TableCell => $textCells->buildCell($cellLines, $pitch), $linesByCell);
+        $starts = self::findParagraphStarts($grid, $linesByCell);
+        $cells = [];
+
+        foreach ($linesByCell as $position => $cellLines) {
+            $cells[$position] = $textCells->buildCell($cellLines, $pitch, $starts[$position]);
+        }
+
+        return $cells;
+    }
+
+    /**
+     * @param non-empty-array<int, non-empty-list<array{top: float, height: float, runs: non-empty-list<LayoutRun>}>> $linesByCell
+     *
+     * @return array<int, array<int, true>> see ParagraphsInCells::findStarts()
+     */
+    private static function findParagraphStarts(DrawnGrid $grid, array $linesByCell): array
+    {
+        $columnsOfCell = array_map(static fn(DrawnGridCell $cell): string => $cell->firstColumn . '+' . $cell->columnCount, array_intersect_key($grid->cells, $linesByCell));
+        $asLine = static fn(array $cellLine): LayoutLine => RestOfALine::of(new LayoutLine('', $cellLine['runs'][0]->fontSize, $cellLine['runs'][0]->bold, $cellLine['top'], 0.0, 0.0, $cellLine['height'], []), $cellLine['runs']);
+
+        return ParagraphsInCells::findStarts(array_map(static fn(array $cellLines): array => array_map($asLine, $cellLines), $linesByCell), $columnsOfCell);
     }
 
     /**

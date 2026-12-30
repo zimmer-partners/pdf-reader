@@ -336,6 +336,11 @@ Pages for the stage of the drawn grids (step 21A; poppler 26.10, the recorded ou
 | `gr-23.5237.03` p13 | 23.5237.03 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100409/000000409075.pdf): a synopsis with one drawn cell per column and pairs of paragraphs in it |
 | `bt-drs-19-25160` p46, p131 | (above) two full grids of two columns whose cells wrap to as many lines side by side, the first one indented |
 | `de-kindergeld-form` p1 | application form for child benefit (https://www.mettmann.de/web/formulare/kindergeld_antrag.pdf; `tests/Corpus/general/manifest.tsv`): titles wrapped to two lines each in the only row below the first |
+| `bl-afp-2027-2030` p296, p343 | financial plan of Basel-Landschaft (`tests/Corpus/manifest.tsv`): on p296 two dates of a law under each other in one cell, close together or with lines left out between them; on p343 titles of columns wrapped to two lines |
+| `bgbl-2020-jstg` p93 | Bundesgesetzblatt 2020 I no. 65 (`tests/Corpus/general/manifest.tsv`): a cell whose sentences have a line of their own each |
+| `bt-drs-19-25160` p115 | (above) wrapped lines that end with an abbreviation, with room beside them |
+| `jorf-20230930-p000` p124, p136 | (above) wrapped lines of a cell that stand further apart than the others |
+| `ff-it` p221 | Foglio federale (`tests/Corpus/general/manifest.tsv`): a cell with a name and its explanation below it |
 | `gr-24.1391.01` p12 | 24.1391.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100412/000000412317.pdf): a synopsis with one drawn row whose two cells hold as many lines side by side |
 | `manual-midea` p15 | manual of a Midea water heater (https://cdn.shopify.com/s/files/1/1097/6538/files/52992_-_Midea_DSF55EA1_W_User_Manual.pdf; `tests/Corpus/general/manifest.tsv`): a ruled table whose cells wrap, in one row to as many lines side by side |
 | `gr-23.5237.03-synopse` p14, p38 | (`tests/Corpus/manifest.tsv`) p14: the same titles and paragraph in both cells of a drawn row; p38: three columns, several paragraphs in the cells of a drawn row |

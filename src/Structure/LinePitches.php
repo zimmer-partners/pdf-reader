@@ -28,6 +28,7 @@ final class LinePitches
      * from 1.15 on nearly every pair of lines is the end of a paragraph and the start of the next one.
      */
     private const CLEARLY_MORE_IN_LINE_PITCHES = 1.15;
+    private const float LEFT_OUT_LINE_IN_LINE_PITCHES = 1.8;
 
     /**
      * @param array<int, array<string, float>> $pitches page index => font size key => line pitch
@@ -69,6 +70,41 @@ final class LinePitches
             $previous = $item;
         }
 
+        return self::ofDistances($distances);
+    }
+
+    /**
+     * The pitches of the lines in the cells of one table, measured within each cell only.
+     *
+     * @param list<non-empty-list<FlowItem>> $cells the line items of each cell from top to bottom
+     */
+    public static function ofCells(array $cells): self
+    {
+        $distances = [];
+
+        foreach ($cells as $items) {
+            foreach (array_slice($items, 1) as $index => $item) {
+                $previous = $items[$index]->line;
+                $line = $item->line;
+                \assert($previous !== null && $line !== null);
+                $distance = $line->top - $previous->top;
+
+                if (self::sizeKey($previous->fontSize) === self::sizeKey($line->fontSize) && $distance >= self::MIN_PITCH_IN_LINE_HEIGHTS * $line->height) {
+                    $distances[$item->pageIndex][self::sizeKey($line->fontSize)][] = $distance;
+                }
+            }
+        }
+
+        return self::ofDistances($distances);
+    }
+
+    /**
+     * The median of the smallest distances of each page and size, so that the gaps between paragraphs do not count.
+     *
+     * @param array<int, array<string, non-empty-list<float>>> $distances page index => font size key => distances
+     */
+    private static function ofDistances(array $distances): self
+    {
         $pitches = [];
         foreach ($distances as $pageIndex => $distancesBySize) {
             foreach ($distancesBySize as $sizeKey => $sizeDistances) {
@@ -150,6 +186,16 @@ final class LinePitches
 
         return $current->line->top - $previous->line->top
             > self::BLANK_LINE_IN_LINE_PITCHES * self::UNKNOWN_PITCH_IN_LINE_HEIGHTS * $previous->line->height;
+    }
+
+    /**
+     * At least one line could stand between the two lines of one page. 1.8 and not 2 pitches, because the positions are rounded.
+     */
+    public function isALeftOutLineApart(FlowItem $previous, FlowItem $current): bool
+    {
+        \assert($previous->line !== null && $current->line !== null);
+
+        return $current->line->top - $previous->line->top > self::LEFT_OUT_LINE_IN_LINE_PITCHES * $this->pitchFor($current);
     }
 
     /**

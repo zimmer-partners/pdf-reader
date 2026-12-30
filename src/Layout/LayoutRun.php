@@ -52,6 +52,14 @@ final readonly class LayoutRun
     }
 
     /**
+     * @internal not covered by semantic versioning
+     */
+    public function beginsWithARaisedNumber(): bool
+    {
+        return $this->pieces !== [] && $this->pieces[0]->isRaisedNumber;
+    }
+
+    /**
      * The same run with its text written anew, piece by piece where it knows them.
      *
      * @internal not covered by semantic versioning

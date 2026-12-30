@@ -954,6 +954,7 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         $firstRow = array_values(array_filter($lines, static fn($line): bool => abs($line->top - 172.0) < 1.0))[0];
 
         self::assertSame(['1', 'Der Kanton kann auf der Grundlage des massgebenden', '1', 'Der Kanton kann auf der Grundlage des massgebenden'], array_map(static fn($run): string => $run->text, $firstRow->runs));
+        self::assertSame([true, false, true, false], array_map(static fn(LayoutRun $run): bool => $run->beginsWithARaisedNumber(), $firstRow->runs));
     }
 
     /**

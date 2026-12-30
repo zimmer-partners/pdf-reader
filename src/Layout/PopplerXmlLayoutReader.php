@@ -717,7 +717,8 @@ final class PopplerXmlLayoutReader
 
         foreach ($row as $fragment) {
             $besideFragment = $this->findFragmentBeside($fragment, $row) ?? $mainFragment;
-            $isMarker = !$fragment->isMarginReference && $this->isFootnoteMarker($fragment, $besideFragment, $mainFragment) && !$this->isExponentOfAUnit($fragment, $previous) && !$this->startsAtAnEdge($fragment, $textCellEdges);
+            $isRaisedNumber = !$fragment->isMarginReference && $this->isFootnoteMarker($fragment, $besideFragment, $mainFragment) && !$this->isExponentOfAUnit($fragment, $previous);
+            $isMarker = $isRaisedNumber && !$this->startsAtAnEdge($fragment, $textCellEdges);
             $piece = $isMarker ? $this->encodedMarkers($fragment->text) : $fragment->text;
 
             // A marker belongs to the word before it, even when pdftohtml leaves a gap.
@@ -740,7 +741,7 @@ final class PopplerXmlLayoutReader
             }
 
             $last = array_key_last($runs);
-            $runs[$last]['pieces'][] = new RunPiece($piece, $fragment->left, $fragment->right, $fragment->drawnText);
+            $runs[$last]['pieces'][] = new RunPiece($piece, $fragment->left, $fragment->right, $fragment->drawnText, $isRaisedNumber);
 
             if (!$isMarker) {
                 $runs[$last]['charactersBySize'][(string) $fragment->fontSize] = ($runs[$last]['charactersBySize'][(string) $fragment->fontSize] ?? 0) + mb_strlen($fragment->text);

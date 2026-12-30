@@ -86,7 +86,7 @@ final class DrawnGridRowsTest extends TestCase
 
         self::assertSame([7, 26], [count($plan->rowEdges) - 1, count($plan->columnEdges) - 1]);
         self::assertSame([3, 11], [count($rows), count($rows[0]->cells)]);
-        self::assertSame(['Bezeichnung', 'Typ', '2026 Q1 Q2 Q3 Q4', '2027 Q1 Q2 Q3 Q4'], array_slice($this->textsOf($rows[0]), 0, 4));
+        self::assertSame(['Bezeichnung', 'Typ', "2026\nQ1 Q2 Q3 Q4", "2027\nQ1 Q2 Q3 Q4"], array_slice($this->textsOf($rows[0]), 0, 4));
         self::assertSame('Totalrevision', $rows[1]->cells[1]->text);
         self::assertSame('Teilrevision', $rows[2]->cells[1]->text);
 

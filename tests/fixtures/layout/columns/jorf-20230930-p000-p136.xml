@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="136" position="absolute" top="0" left="0" height="1262" width="892">
+	<fontspec id="10" size="12" family="SSFXAD+UniversLTStd" color="#000000"/>
+	<fontspec id="11" size="14" family="SSFXAD+UniversLTStd" color="#005faf"/>
+	<fontspec id="21" size="16" family="ZLJEGA+TimesLTStd" color="#000000"/>
+	<fontspec id="29" size="14" family="ZLJEGA+TimesLTStd" color="#000000"/>
+	<fontspec id="30" size="12" family="BSMPQS+UniversLTStd" color="#000000"/>
+	<fontspec id="32" size="16" family="DHLKOI+TimesLTStd" color="#000000"/>
+	<fontspec id="34" size="10" family="SSFXAD+UniversLTStd" color="#000000"/>
+	<fontspec id="39" size="16" family="VHXTDL+TimesNewRomanPSMT" color="#000000"/>
+	<fontspec id="40" size="14" family="JBWHXX+TimesLTStd" color="#000000"/>
+<text top="107" left="91" width="341" height="16" font="21">La preuve de réalisation de l’opération mentionne : </text>
+<text top="129" left="91" width="732" height="16" font="21">–  la mise en place de vannes de taux de fuite A selon la norme NF EN 12266-1 ou de classe VI selon la norme </text>
+<text top="145" left="107" width="456" height="16" font="21">NF EN IEC 60534-4, équipées d’un servomoteur électromécanique ; </text>
+<text top="164" left="91" width="732" height="16" font="21">–  le type d’unités terminales sur lesquelles est installé l’ensemble constitué des vannes et servomoteurs (2 tubes, </text>
+<text top="180" left="107" width="176" height="16" font="21">2 tubes/2 fils ou 4 tubes) ; </text>
+<text top="199" left="91" width="732" height="16" font="21">–  la classe du système de gestion technique du bâtiment selon la norme NF EN ISO 52120-1 et le fait que les </text>
+<text top="215" left="107" width="427" height="16" font="21">usages couvrent le chauffage et le refroidissement/climatisation. </text>
+<text top="239" left="91" width="732" height="16" font="21">En l’absence d’éléments justificatifs de la classe du système de gestion technique du bâtiment selon la norme </text>
+<text top="255" left="74" width="355" height="16" font="21">NF EN ISO 52120-1, celui-ci est réputé de classe D. </text>
+<text top="274" left="91" width="732" height="16" font="21">La  preuve  de  réalisation  de  l’opération  mentionne  la  mise  en  place  d’une  vanne  de  classe  A  selon  la  norme </text>
+<text top="290" left="74" width="748" height="16" font="21">NF EN 12266-1 ou de classe VI selon la norme NF EN IEC 60534-4, équipée d’un servomoteur électromécanique, </text>
+<text top="306" left="74" width="748" height="16" font="21">pilotée par un système de gestion technique du bâtiment et précise la classe du système de gestion technique du </text>
+<text top="322" left="74" width="65" height="16" font="21">bâtiment. </text>
+<text top="341" left="91" width="732" height="16" font="21">A défaut, la preuve de réalisation mentionne la mise en place d’un système avec ses marque et référence, le type </text>
+<text top="357" left="74" width="748" height="16" font="21">d’unités terminales sur lesquelles est installé l’ensemble constitué des vannes et servomoteurs (2 tubes, 2 tubes/2 </text>
+<text top="373" left="74" width="748" height="16" font="21">fils ou 4 tubes), la classe du système de gestion technique du bâtiment selon la norme NF EN ISO 52120-1, les </text>
+<text top="389" left="74" width="748" height="16" font="21">usages  qu’il  couvre  (chauffage  et  refroidissement/climatisation)  et  elle  est  accompagnée  d’un  document  issu  du </text>
+<text top="406" left="74" width="748" height="16" font="21">fabricant. Ce document indique que le système de marque et référence installé est une vanne de taux de fuite A </text>
+<text top="422" left="74" width="748" height="16" font="21">selon la norme NF EN 12266-1 ou de classe VI selon la norme NF EN IEC 60534-4, équipée d’un servomoteur </text>
+<text top="438" left="74" width="122" height="16" font="21">électromécanique. </text>
+<text top="457" left="91" width="224" height="16" font="32"><b>4. Durée de vie conventionnelle </b></text>
+<text top="476" left="91" width="51" height="16" font="21">20 ans. </text>
+<text top="494" left="91" width="287" height="16" font="32"><b>5. Montant de certificats en kWh cumac </b></text>
+<text top="535" left="83" width="70" height="10" font="34">Surface traitée </text>
+<text top="545" left="85" width="66" height="10" font="34">par les unités </text>
+<text top="555" left="92" width="54" height="10" font="34">terminales  </text>
+<text top="564" left="100" width="39" height="10" font="34">(en m²)  </text>
+<text top="545" left="216" width="64" height="10" font="34">Type d’unité  </text>
+<text top="555" left="206" width="82" height="10" font="34">terminale eau/air </text>
+<text top="525" left="310" width="56" height="10" font="34">Montant en </text>
+<text top="535" left="310" width="57" height="10" font="34">kWh cumac </text>
+<text top="545" left="304" width="67" height="10" font="34">par m² de sur-</text>
+<text top="555" left="311" width="54" height="10" font="34">face traitée </text>
+<text top="564" left="306" width="66" height="10" font="34">par les unités </text>
+<text top="574" left="313" width="54" height="10" font="34">terminales  </text>
+<text top="545" left="430" width="83" height="10" font="34">Secteur d’activité </text>
+<text top="555" left="445" width="53" height="10" font="34">des locaux </text>
+<text top="545" left="544" width="55" height="10" font="34">Coefficient  </text>
+<text top="555" left="549" width="45" height="10" font="34">sectoriel  </text>
+<text top="530" left="667" width="48" height="10" font="34">Classe du </text>
+<text top="540" left="663" width="56" height="10" font="34">système de </text>
+<text top="550" left="660" width="60" height="10" font="34">gestion tech-</text>
+<text top="560" left="669" width="44" height="10" font="34">nique du </text>
+<text top="569" left="669" width="44" height="10" font="34">bâtiment </text>
+<text top="530" left="742" width="66" height="10" font="34">Coefficient lié </text>
+<text top="540" left="739" width="71" height="10" font="34">au système de </text>
+<text top="550" left="743" width="60" height="10" font="34">gestion tech-</text>
+<text top="560" left="741" width="65" height="10" font="34">nique du bâti-</text>
+<text top="569" left="762" width="27" height="10" font="34">ment </text>
+<text top="637" left="114" width="9" height="12" font="30"><b>S </b></text>
+<text top="637" left="173" width="9" height="12" font="10">X </text>
+<text top="603" left="203" width="35" height="12" font="10">2 tubes </text>
+<text top="603" left="329" width="18" height="12" font="30"><b>300 </b></text>
+<text top="637" left="394" width="9" height="12" font="10">X </text>
+<text top="603" left="424" width="40" height="12" font="10">Bureaux </text>
+<text top="603" left="566" width="8" height="12" font="30"><b>1 </b></text>
+<text top="654" left="628" width="9" height="12" font="10">X </text>
+<text top="603" left="687" width="9" height="12" font="10">A </text>
+<text top="603" left="764" width="21" height="12" font="30"><b>1,42 </b></text>
+<text top="637" left="203" width="59" height="12" font="10">2 tubes/2 fils </text>
+<text top="637" left="329" width="18" height="12" font="30"><b>500 </b></text>
+<text top="637" left="424" width="59" height="12" font="10">Restauration </text>
+<text top="637" left="560" width="21" height="12" font="30"><b>1,35 </b></text>
+<text top="637" left="687" width="9" height="12" font="10">B </text>
+<text top="637" left="767" width="16" height="12" font="30"><b>1,2 </b></text>
+<text top="670" left="203" width="35" height="12" font="10">4 tubes </text>
+<text top="670" left="329" width="18" height="12" font="30"><b>630 </b></text>
+<text top="670" left="424" width="45" height="12" font="10">Hôtellerie </text>
+<text top="670" left="560" width="21" height="12" font="30"><b>0,94 </b></text>
+<text top="670" left="687" width="9" height="12" font="10">C </text>
+<text top="670" left="771" width="21" height="12" font="30"><b>1      </b></text>
+<text top="704" left="424" width="66" height="12" font="10">Enseignement </text>
+<text top="704" left="560" width="21" height="12" font="30"><b>1,09 </b></text>
+<text top="704" left="687" width="9" height="12" font="10">D </text>
+<text top="704" left="764" width="23" height="12" font="30"><b>0,73  </b></text>
+<text top="733" left="91" width="732" height="16" font="21">S  est  la  surface chauffée  ou  refroidie  par  les  unités  terminales  sur  lesquelles  l’ensemble  vannes/servomoteurs </text>
+<text top="749" left="74" width="204" height="16" font="21">électromécaniques est installé. </text>
+<text top="768" left="91" width="732" height="16" font="21">Dans  le  cas  d’un  bâtiment  d’hôtellerie-restauration,  le  coefficient  sectoriel  à  appliquer  est  celui  relatif  à </text>
+<text top="784" left="74" width="79" height="16" font="21">l’hôtellerie. </text>
+<text top="820" left="239" width="422" height="16" font="32"><b>Annexe 1 à la fiche d’opération standardisée BAT-TH-160,  </b></text>
+<text top="836" left="214" width="469" height="16" font="32"><b>définissant le contenu de la partie A de l’attestation sur l’honneur </b></text>
+<text top="861" left="91" width="732" height="16" font="32"><b>A/ BAT-TH-160 (v.A54.1) : Mise en place d’une vanne de régulation étanche associée à un servomoteur </b></text>
+<text top="877" left="74" width="748" height="16" font="32"><b>électromécanique sur une unité terminale eau/air de production de chaud et de froid de ventilo-convecteurs, </b></text>
+<text top="893" left="74" width="748" height="16" font="32"><b>cassettes plafonnières, poutres climatiques ou plafonds rayonnants, équipant un système de Climatisation, </b></text>
+<text top="909" left="74" width="357" height="16" font="32"><b>Ventilation, Chauffage (CVC) à base hydraulique. </b></text>
+<text top="928" left="91" width="731" height="16" font="21">*Date d’engagement de l'opération (ex : date d’acceptation du devis) :  ..................../ ................... /.................... </text>
+<text top="947" left="91" width="731" height="16" font="21">Date de preuve de réalisation de l’opération (ex : date de la facture) :  .................... / ..................../ .................... </text>
+<text top="966" left="91" width="731" height="16" font="21">Référence de la facture :  .......................................................................................................................................... </text>
+<text top="985" left="91" width="731" height="16" font="21">*Pour les personnes morales, nom du site des travaux ou nom de la copropriété :  .....................  ..................... </text>
+<text top="1003" left="91" width="731" height="16" font="21">*Adresse des travaux :  ............................................................................................................................................. </text>
+<text top="1022" left="91" width="731" height="16" font="21">Complément d’adresse :  ........................................................................................................................................... </text>
+<text top="1041" left="91" width="731" height="16" font="21">*Code postal :  .......................................................................................................................................................... </text>
+<text top="1060" left="91" width="731" height="16" font="21">*Ville :  ...................................................................................................................................................................... </text>
+<text top="1079" left="91" width="280" height="16" font="21">*Remplacement de vanne(s) existante(s) : </text>
+<text top="1078" left="372" width="14" height="15" font="39">□ </text>
+<text top="1079" left="388" width="33" height="16" font="21">OUI </text>
+<text top="1078" left="422" width="14" height="15" font="39">□ </text>
+<text top="1079" left="437" width="39" height="16" font="21">NON </text>
+<text top="1097" left="91" width="732" height="16" font="21">*Dans  le  cas  du  remplacement  de  vannes  existantes,  celles-ci  sont  soit  de  classe  II,  III,  IV  ou  V,  inclus  ou </text>
+<text top="1114" left="74" width="748" height="16" font="21">inférieures selon la norme NF EN IEC 60534-4, soit de taux de fuite G, F, E, D, C ou B, selon la norme NF EN </text>
+<text top="1130" left="74" width="68" height="16" font="21">12266-1 : </text>
+<text top="1130" left="144" width="14" height="15" font="39">□ </text>
+<text top="1130" left="159" width="33" height="16" font="21">OUI </text>
+<text top="1130" left="193" width="14" height="15" font="39">□ </text>
+<text top="1130" left="208" width="39" height="16" font="21">NON </text>
+<text top="1148" left="91" width="735" height="16" font="21">*Surface chauffée ou refroidie par les unités terminales concernées par l’opération (m²) :  ................................  </text>
+<text top="1175" left="89" width="47" height="14" font="40"><i>Nota. – </i></text>
+<text top="1175" left="137" width="685" height="14" font="29">Il s’agit de la surface chauffée ou refroidie par les unités terminales sur lesquelles l’ensemble vannes/servomoteurs </text>
+<text top="1189" left="74" width="182" height="14" font="29">électromécaniques est installé. </text>
+<text top="57" left="74" width="113" height="12" font="10">30  septembre 2023 </text>
+<text top="56" left="235" width="406" height="14" font="11">JOURNAL  OFFICIEL  DE  LA  RÉPUBLIQUE  FRANÇAISE </text>
+<text top="57" left="721" width="101" height="12" font="10">Texte 39 sur 133 </text>
+</page>
+</pdf2xml>
