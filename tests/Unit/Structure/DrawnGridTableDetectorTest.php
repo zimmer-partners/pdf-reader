@@ -223,6 +223,25 @@ final class DrawnGridTableDetectorTest extends TestCase
         self::assertNotContains('Schlussabstimmung', $this->textsOfLines($resultWithTheTitleInTheFrame));
     }
 
+    public function testATextThatSticksOutOverTheFrameIsNotReadTwice(): void
+    {
+        // The label and the number of each row stand side by side in the second drawn column, so the text parts it in two.
+        $grid = MadeUpGrid::of([100.0, 300.0, 500.0], [100.0, 130.0, 160.0, 190.0, 220.0]);
+        $draft = new StructureDraft([
+            $this->lineOf([['Miete', 110.0, 160.0], ['Büro', 310.0, 350.0], ['1 200', 430.0, 480.0]], 107.0),
+            $this->lineOf([['Strom', 110.0, 160.0], ['Werk', 310.0, 350.0], ['300', 450.0, 480.0]], 137.0),
+            $this->lineOf([['Wasser', 110.0, 170.0], ['Werk', 310.0, 350.0], ['120', 450.0, 480.0]], 167.0),
+            $this->lineOf([['Total', 110.0, 160.0], ['Summe 1 620 siehe Beilage 3 der Rechnung', 310.0, 760.0]], 197.0),
+        ], [], regionsJudgedAsGraphics: [], drawnGrids: [$grid]);
+
+        $result = $this->detect($draft);
+        $rows = $this->tablesOfDraft($result)[0]->rows;
+
+        self::assertSame(['Wasser', 'Werk', '120'], array_column($rows[2]->cells, 'text'));
+        self::assertSame(['Total', '', ''], array_column($rows[3]->cells, 'text'));
+        self::assertSame(['', 'Summe 1 620 siehe Beilage 3 der Rechnung'], $this->textsOfLines($result), 'the text stands once, below the table');
+    }
+
     public function testTheNoteNumbersBesideTheRowsAreTheLastColumn(): void
     {
         $draft = DrawnPageFixture::draft('bs-budget-2027', 313);

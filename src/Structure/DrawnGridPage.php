@@ -61,7 +61,8 @@ final class DrawnGridPage
             $parted = $text->partByCell($item->line);
 
             if ($parted['cells'] !== []) {
-                $lines[$position] = $item->line;
+                // Only what the table takes: the columns of the text could give it the first words of a text that stays outside.
+                $lines[$position] = RestOfALine::of($item->line, array_merge(...array_values($parted['cells'])));
                 $references[$position] = $this->findReferencesBeside($grid, $item->line, $parted);
                 $rest = array_values(array_filter($parted['outside'], static fn(LayoutRun $run): bool => !in_array($run, $references[$position], true)));
                 $this->rests[$position] = $rest === [] ? null : $item->asRestOfATableLine(RestOfALine::of($item->line, $rest));
