@@ -51,6 +51,17 @@ final class DrawnGridPageTest extends TestCase
         self::assertSame($this->lettersOf($draft->items), $this->lettersOf(array_values($itemsAfter)));
     }
 
+    public function testAnAmountStandsInTheColumnItBelongsTo(): void
+    {
+        $draft = DrawnPageFixture::draft('gr-405350', 9);
+        $grids = UprightDrawnGrids::of($draft);
+        $page = new DrawnGridPage($draft->items, $grids);
+        $page->readTableOf($grids[0]);
+        $tables = array_values(array_filter(array_merge(...array_values($page->changedItems())), static fn(FlowItem $item): bool => $item->block !== null));
+
+        self::assertSame(['Beitrag Kirchen', "35'883", "19'150", '17’020', "12'500", "12'500"], array_column($tables[0]->block->rows[6]->cells ?? [], 'text'));
+    }
+
     /**
      * @param list<FlowItem> $items
      *

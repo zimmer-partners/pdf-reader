@@ -22,7 +22,8 @@ use PdfReader\Layout\SvgDrawingReader;
  */
 final readonly class RunAcrossCells
 {
-    private const float MIN_TOLERANCE_IN_PIXELS = DrawnGridFinder::MEETING_DISTANCE_POINTS * SvgDrawingReader::PIXELS_PER_POINT;
+    /** A text that reaches over a side no further than this may still belong to the cell behind it. */
+    public const float MIN_TOLERANCE_IN_PIXELS = DrawnGridFinder::MEETING_DISTANCE_POINTS * SvgDrawingReader::PIXELS_PER_POINT;
 
     /**
      * @param non-empty-list<array{start: int, piece: RunPiece, length: int, left: float, right: float}> $words of the run; start and length in characters

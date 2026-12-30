@@ -14,9 +14,7 @@ use PdfReader\Layout\LayoutRun;
  * line (the runs do not keep their own). A run that reaches over the side of a cell is the text of two cells that pdftohtml
  * wrote as one piece; it is cut there first (RunAcrossCells).
  *
- * The place of a number that pdftohtml wrote as one piece with the number before it is estimated (FusedCells), and blanks
- * behind it move it to the right, up to the centre of the next cell (405350, page 9). So the first of two numbers in a cell
- * belongs to the cell at its left where it reaches over the side between them and that cell has no text on the line.
+ * A number whose place is estimated may stand in a wrong cell; NumbersInTheirCells puts it into its own one before.
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
@@ -82,33 +80,17 @@ final readonly class DrawnGridText
             }
         }
 
-        return ['cells' => $this->moveNumbersIntoTheirCells($parted['cells'], $row), 'outside' => $parted['outside']];
+        return $parted;
     }
 
     /**
-     * @param array<int, non-empty-list<LayoutRun>> $cells the pieces of a line by the position of their cell
-     *
-     * @return array<int, non-empty-list<LayoutRun>> the cells from left to right
+     * @return int|null the position of the cell that shares the left side of the cell at the height of the line
      */
-    private function moveNumbersIntoTheirCells(array $cells, int $row): array
+    public function findCellAtTheLeft(int $position, LayoutLine $line): ?int
     {
-        $moved = [];
+        $row = $this->findStretchAt($line->top + $line->height / 2, $this->grid->rowEdges);
 
-        foreach ($cells as $position => $pieces) {
-            $firstColumn = $this->grid->cells[$position]->firstColumn;
-            $atTheLeft = $this->cellPositions[$row][$firstColumn - 1] ?? null;
-            $isOfTheCellAtTheLeft = $atTheLeft !== null && !isset($cells[$atTheLeft]) && count($pieces) > 1
-                && $pieces[0]->left < $this->grid->columnEdges[$firstColumn]
-                && AmountText::isNumberWithoutLetters($pieces[0]->text) && AmountText::isNumberWithoutLetters($pieces[1]->text);
-
-            if ($isOfTheCellAtTheLeft) {
-                $moved[$atTheLeft] = [array_shift($pieces)];
-            }
-
-            $moved[$position] = $pieces;
-        }
-
-        return $moved;
+        return $this->cellPositions[$row ?? -1][$this->grid->cells[$position]->firstColumn - 1] ?? null;
     }
 
     /**

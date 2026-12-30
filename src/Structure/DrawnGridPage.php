@@ -50,22 +50,20 @@ final class DrawnGridPage
     public function readTableOf(DrawnGrid $grid): void
     {
         $text = new DrawnGridText($grid);
+        $linesLeft = array_filter(array_map(static fn(?FlowItem $item): ?LayoutLine => $item?->line, $this->rests));
         $lines = [];
         $references = [];
 
-        foreach ($this->rests as $position => $item) {
-            if ($item?->line === null) {
-                continue;
-            }
+        foreach (NumbersInTheirCells::place($grid, $linesLeft) as $position => $line) {
+            $parted = $text->partByCell($line);
+            $item = $this->rests[$position];
 
-            $parted = $text->partByCell($item->line);
-
-            if ($parted['cells'] !== []) {
+            if ($item !== null && $parted['cells'] !== []) {
                 // Only what the table takes: the columns of the text could give it the first words of a text that stays outside.
-                $lines[$position] = RestOfALine::of($item->line, array_merge(...array_values($parted['cells'])));
-                $references[$position] = $this->findReferencesBeside($grid, $item->line, $parted);
+                $lines[$position] = RestOfALine::of($line, array_merge(...array_values($parted['cells'])));
+                $references[$position] = $this->findReferencesBeside($grid, $line, $parted);
                 $rest = array_values(array_filter($parted['outside'], static fn(LayoutRun $run): bool => !in_array($run, $references[$position], true)));
-                $this->rests[$position] = $rest === [] ? null : $item->asRestOfATableLine(RestOfALine::of($item->line, $rest));
+                $this->rests[$position] = $rest === [] ? null : $item->asRestOfATableLine(RestOfALine::of($line, $rest));
                 $this->changedPositions[$position] = true;
             }
         }

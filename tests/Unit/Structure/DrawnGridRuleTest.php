@@ -636,6 +636,15 @@ final class DrawnGridRuleTest extends TestCase
         self::assertNull($rule->refusal($grid, self::draftAfterAParagraph([self::rowAt(107.0), self::rowAt(137.0)])));
     }
 
+    public function testANumberIsReadInTheCellThatTheTablePutsItInto(): void
+    {
+        $grid = MadeUpGrid::of([100.0, 200.0, 300.0], [100.0, 130.0, 160.0]);
+        $twoNumbers = static fn(float $left, float $top): array => [[["19'150", $left, 240.0], ["17’020", 245.0, 290.0]], $top];
+
+        self::assertNull(new DrawnGridRule()->refusalBeforeTheTables($grid, self::draftOfLines([$twoNumbers(195.0, 107.0), $twoNumbers(195.0, 137.0)])));
+        self::assertSame(DrawnGridRefusal::NoTextSideBySide, new DrawnGridRule()->refusalBeforeTheTables($grid, self::draftOfLines([$twoNumbers(200.0, 107.0), $twoNumbers(200.0, 137.0)])));
+    }
+
     private function refusalOf(string $document, int $page): ?DrawnGridRefusal
     {
         $draft = DrawnPageFixture::draft($document, $page);

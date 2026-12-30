@@ -55,6 +55,9 @@ final class DrawnGridRule
     /** @var array<int, non-empty-list<LayoutLine>> of the measured draft, by page index */
     private array $linesByPage = [];
 
+    /** @var \WeakMap<DrawnGrid, list<LayoutLine>> the lines of its page with the numbers in the cells they belong to (NumbersInTheirCells) */
+    private \WeakMap $linesByGrid;
+
     /** @var array<int, non-empty-list<LayoutLine>> the lines of the headings that are not opened (HeadingsInDrawnGrids), by page index */
     private array $linesOfHeadingsByPage = [];
 
@@ -106,7 +109,7 @@ final class DrawnGridRule
             $this->hasATextOverTheFrame($grid) => DrawnGridRefusal::TextOverTheFrame,
             self::holdsOneOf($this->linesOfHeadingsByPage[$grid->pageIndex] ?? [], $grid) => DrawnGridRefusal::HoldsAHeading,
             self::holdsOneOf($this->linesTakenOutByPage[$grid->pageIndex] ?? [], $grid) => DrawnGridRefusal::TextTakenOut,
-            JoinedGridRows::areIn($grid, $this->linesByPage[$grid->pageIndex] ?? []) => DrawnGridRefusal::RowsJoinedInACell,
+            JoinedGridRows::areIn($grid, $this->linesOf($grid)) => DrawnGridRefusal::RowsJoinedInACell,
             $this->continuation?->isCutByAPageBreak($grid) === true => DrawnGridRefusal::GoesOnOverAPageBreak,
             default => null,
         };
@@ -140,7 +143,7 @@ final class DrawnGridRule
      */
     private function isASingleRow(DrawnGrid $grid): bool
     {
-        $lines = [...$this->linesByPage[$grid->pageIndex] ?? [], ...$this->linesOfHeadingsByPage[$grid->pageIndex] ?? []];
+        $lines = [...$this->linesOf($grid), ...$this->linesOfHeadingsByPage[$grid->pageIndex] ?? []];
 
         return SingleRowGrid::isNoTable($grid, $lines, $this->tableBoxesByPage[$grid->pageIndex] ?? []);
     }
@@ -166,6 +169,7 @@ final class DrawnGridRule
 
         $this->measuredDraft = $draft;
         $this->linesByPage = self::groupLinesByPage($draft->items);
+        $this->linesByGrid = new \WeakMap();
         $this->linesOfHeadingsByPage = self::groupLinesByPage(array_merge(...array_map(static fn(FlowItem $item): array => $item->isHeading() ? $item->linesOfTheBlock : [], $draft->items)));
         $this->linesTakenOutByPage = self::groupLinesByPage([...$draft->linesOfMarginNotes, ...$draft->linesOfFootnotes]);
         $this->tableBoxesByPage = [];
@@ -222,12 +226,22 @@ final class DrawnGridRule
         return $byPage;
     }
 
+    /**
+     * The lines of the page of the grid as its table reads them.
+     *
+     * @return list<LayoutLine>
+     */
+    private function linesOf(DrawnGrid $grid): array
+    {
+        return $this->linesByGrid[$grid] ??= array_values(NumbersInTheirCells::place($grid, $this->linesByPage[$grid->pageIndex] ?? []));
+    }
+
     private function hasTextSideBySide(DrawnGrid $grid): bool
     {
         $text = new DrawnGridText($grid);
         $cellsWithText = [];
 
-        foreach ($this->linesByPage[$grid->pageIndex] ?? [] as $line) {
+        foreach ($this->linesOf($grid) as $line) {
             $middle = $line->top + $line->height / 2;
             $isInItsCell = static fn(LayoutRun $run): bool => !$grid->isInAGap(($run->left + $run->right) / 2, $middle);
             $cellsWithText += array_filter($text->partByCell($line)['cells'], static fn(array $runs): bool => array_any($runs, $isInItsCell));
@@ -255,7 +269,7 @@ final class DrawnGridRule
         $text = new DrawnGridText($grid);
 
         return array_any(
-            $this->linesByPage[$grid->pageIndex] ?? [],
+            $this->linesOf($grid),
             static fn(LayoutLine $line): bool => array_any(
                 array_intersect_key($grid->cells, $text->partByCell($line)['cells']),
                 static fn(DrawnGridCell $cell): bool => array_any($grid->freeEndsDown, static fn(array $end): bool => self::isBesideTheLineOf($end, $line, $grid->boxOf($cell))),
@@ -282,7 +296,7 @@ final class DrawnGridRule
     private function isASingleLineOverItsSides(DrawnGrid $grid): bool
     {
         $text = new DrawnGridText($grid);
-        $lines = array_values(array_filter($this->linesByPage[$grid->pageIndex] ?? [], static fn(LayoutLine $line): bool => $text->partByCell($line)['cells'] !== []));
+        $lines = array_values(array_filter($this->linesOf($grid), static fn(LayoutLine $line): bool => $text->partByCell($line)['cells'] !== []));
 
         return count($lines) === 1 && array_any(
             $lines[0]->runs,
@@ -294,14 +308,14 @@ final class DrawnGridRule
     {
         $text = new DrawnGridText($grid);
 
-        return array_any($this->linesByPage[$grid->pageIndex] ?? [], $text->hasAnUnclearSideInTheLine(...));
+        return array_any($this->linesOf($grid), $text->hasAnUnclearSideInTheLine(...));
     }
 
     private function hasATextOverTheFrame(DrawnGrid $grid): bool
     {
         $text = new DrawnGridText($grid);
 
-        return array_any($this->linesByPage[$grid->pageIndex] ?? [], $text->hasATextOverTheFrameInTheLine(...));
+        return array_any($this->linesOf($grid), $text->hasATextOverTheFrameInTheLine(...));
     }
 
     private function isDoublePage(StructureDraft $draft, int $pageIndex): bool
@@ -320,7 +334,7 @@ final class DrawnGridRule
         $text = new DrawnGridText($grid);
 
         return array_any(
-            $this->linesByPage[$grid->pageIndex] ?? [],
+            $this->linesOf($grid),
             fn(LayoutLine $line): bool => $text->partByCell($line)['cells'] !== []
                 && array_any($graphics, fn(VectorRegion $graphic): bool => GraphicRegionFilter::holdsLine($graphic, $line, $this->bodyFontSize)),
         );

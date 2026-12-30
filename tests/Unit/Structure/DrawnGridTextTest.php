@@ -35,35 +35,6 @@ final class DrawnGridTextTest extends TestCase
         self::assertSame([['first'], ['second'], []], $this->textsOf($line, [0, 1]));
     }
 
-    /**
-     * @return iterable<string, array{list<LayoutRun>, list<string>, list<string>}> the pieces of a line, and the texts of the
-     *         second and of the third cell
-     */
-    public static function provideTwoNumbersInACell(): iterable
-    {
-        $second = new LayoutRun("17’020", 340.0, 390.0, false);
-
-        yield 'the first reaches over the left side' => [[new LayoutRun("19'150", 295.0, 340.0, false), $second], ["19'150"], ["17’020"]];
-        yield 'the first begins at the side' => [[new LayoutRun("19'150", 300.0, 340.0, false), $second], [], ["19'150", "17’020"]];
-        yield 'the cell at the left has text' => [[new LayoutRun('5', 220.0, 230.0, false), new LayoutRun("19'150", 295.0, 340.0, false), $second], ['5'], ["19'150", "17’020"]];
-        yield 'one number alone' => [[new LayoutRun("19'150", 295.0, 340.0, false)], [], ["19'150"]];
-        yield 'the number of a clause' => [[new LayoutRun('1', 298.0, 304.0, false), new LayoutRun('Der Kanton', 304.0, 390.0, false)], [], ['1', 'Der Kanton']];
-        yield 'a text before a number' => [[new LayoutRun('rund', 295.0, 340.0, false), $second], [], ['rund', "17’020"]];
-    }
-
-    /**
-     * @param list<LayoutRun> $runs
-     * @param list<string>    $inTheSecond
-     * @param list<string>    $inTheThird
-     */
-    #[DataProvider('provideTwoNumbersInACell')]
-    public function testTheFirstOfTwoNumbersBelongsToTheEmptyCellThatItReachesInto(array $runs, array $inTheSecond, array $inTheThird): void
-    {
-        $cells = new DrawnGridText($this->grid())->partByCell($this->line(110.0, ...$runs))['cells'];
-
-        self::assertSame([$inTheSecond, $inTheThird], array_map(static fn(int $position): array => array_column($cells[$position] ?? [], 'text'), [1, 2]));
-    }
-
     public function testATextOverASideOfAnotherRowIsNotCut(): void
     {
         $line = $this->line(160.0, new LayoutRun('first second', 140.0, 260.0, false));

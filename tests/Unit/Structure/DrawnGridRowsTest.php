@@ -12,6 +12,7 @@ use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutRun;
 use PdfReader\Structure\DrawnGridRows;
 use PdfReader\Structure\DrawnGridText;
+use PdfReader\Structure\NumbersInTheirCells;
 use PdfReader\Tests\Support\DrawnPageFixture;
 use PdfReader\Tests\Support\LayoutBuilder;
 use PdfReader\Tests\Support\MadeUpGrid;
@@ -146,7 +147,8 @@ final class DrawnGridRowsTest extends TestCase
      */
     public function testAnAmountStandsInItsOwnColumn(): void
     {
-        $rows = $this->rowsOf('gr-405350', 9);
+        $grid = DrawnPageFixture::grid('gr-405350', 9);
+        $rows = DrawnGridRows::of($grid, NumbersInTheirCells::place($grid, $this->linesOf('gr-405350', 9))) ?? [];
 
         self::assertSame(['Beitrag Kirchen', "35'883", "19'150", '17’020', "12'500", "12'500"], $this->textsOf($rows[6]));
         self::assertSame(['Eigene Erträge', "26'369", "19'910", '13’009', "10'000", "10'000"], $this->textsOf($rows[11]));
