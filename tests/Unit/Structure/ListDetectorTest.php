@@ -268,22 +268,23 @@ final class ListDetectorTest extends TestCase
     {
         $lines = [
             LayoutBuilder::lineWithRuns([['Eine stärkere Vermittlung präventiver Massnahmen', 94.0, 390.0]], 200.0),
-            LayoutBuilder::lineWithRuns([['– wie die persönliche Vorsorge – entspricht dem Anliegen.', 94.0, 390.0]], 219.0),
+            LayoutBuilder::lineWithRuns([['– wie die persönliche Vorsorge – entspricht', 94.0, 390.0]], 219.0),
+            LayoutBuilder::lineWithRuns([['– nach Ansicht der Kommission – dem Anliegen.', 94.0, 390.0]], 238.0),
         ];
         $items = array_map(static fn(LayoutLine $line): FlowItem => FlowItem::ofLine($line, 0, LayoutBuilder::PAGE_HEIGHT), $lines);
-        $rowOfTheGrid = FlowItem::ofLine(LayoutBuilder::lineWithRuns([['Thema', 94.0, 150.0], ['Kosten', 410.0, 460.0]], 250.0), 0, LayoutBuilder::PAGE_HEIGHT);
-        $draft = new StructureDraft([...$items, $rowOfTheGrid], [], regionsJudgedAsGraphics: [], drawnGrids: [MadeUpGrid::of([90.0, 400.0, 800.0], [190.0, 240.0, 300.0])]);
+        $rowOfTheGrid = FlowItem::ofLine(LayoutBuilder::lineWithRuns([['Thema', 94.0, 150.0], ['Kosten', 410.0, 460.0]], 270.0), 0, LayoutBuilder::PAGE_HEIGHT);
+        $draft = new StructureDraft([...$items, $rowOfTheGrid], [], regionsJudgedAsGraphics: [], drawnGrids: [MadeUpGrid::of([90.0, 400.0, 800.0], [190.0, 260.0, 300.0])]);
 
         self::assertSame([...array_column($lines, 'text'), 'Thema Kosten'], $this->describe(new ListDetector(new LineJoiner())->apply($draft)));
     }
 
     /**
-     * @return iterable<string, array{list<array{string, float, float}>, bool}> the pieces of the line with the marker, and
+     * @return iterable<string, array{list<array{string, float, float}>, bool}> the pieces of the two lines with a marker, and
      *                                                                         whether the bars of a chart stand on the lines of the grid
      */
     public static function provideDashesBelowALineOverTwoCells(): iterable
     {
-        yield 'a second line of the texts of both cells' => [[['– wie die persönliche Vorsorge – entspricht', 94.0, 390.0], ['– soweit es das Gesetz vorsieht – mit Beiträgen.', 410.0, 790.0]], false];
+        yield 'a second line of the texts of both cells' => [[['– wie die persönliche Vorsorge – entspricht', 94.0, 390.0], ['– soweit es das Gesetz vorsieht – mit Beiträgen', 410.0, 790.0]], false];
         yield 'a grid that is no table' => [[['– wie die persönliche Vorsorge – entspricht', 94.0, 390.0]], true];
     }
 
@@ -296,8 +297,9 @@ final class ListDetectorTest extends TestCase
         $lines = [
             LayoutBuilder::lineWithRuns([['Eine stärkere Vermittlung der Massnahmen', 94.0, 390.0], ['Der Kanton unterstützt die Gemeinden', 410.0, 790.0]], 200.0),
             LayoutBuilder::lineWithRuns($runs, 219.0),
+            LayoutBuilder::lineWithRuns($runs, 238.0),
         ];
-        $grid = MadeUpGrid::of([90.0, 400.0, 800.0], [190.0, 240.0, 300.0]);
+        $grid = MadeUpGrid::of([90.0, 400.0, 800.0], [190.0, 260.0, 300.0]);
         $grid = new DrawnGrid(0, $grid->columnEdges, $grid->rowEdges, $grid->cells, $isAChart, false, $grid->sheetWidth, $grid->sheetHeight);
         $items = array_map(static fn(LayoutLine $line): FlowItem => FlowItem::ofLine($line, 0, LayoutBuilder::PAGE_HEIGHT), $lines);
 
@@ -306,14 +308,47 @@ final class ListDetectorTest extends TestCase
         self::assertSame(array_column($lines, 'text'), $this->describe($result));
     }
 
+    /**
+     * @return iterable<string, array{list<array{string, float, float}>, int, bool}> the last line, its page, and whether the
+     *                                                                               first line with a dash starts a list
+     */
+    public static function provideLastLinesBelowADashInACell(): iterable
+    {
+        yield 'a second dash in the cell' => [[['– mit einem Darlehen', 410.0, 690.0]], 0, true];
+        yield 'the end of the sentence' => [[['an die Kosten der Planung.', 410.0, 690.0]], 0, false];
+        yield 'a marker of another kind' => [[['1. mit einem Darlehen', 410.0, 690.0]], 0, false];
+        yield 'a dash in another cell' => [[['– mit einem Darlehen', 94.0, 390.0]], 0, false];
+        yield 'a line over two cells' => [[['– mit einem Darlehen', 94.0, 390.0], ['800’000', 710.0, 770.0]], 0, false];
+        yield 'a dash at the same place of the next page' => [[['– mit einem Darlehen', 410.0, 690.0]], 1, false];
+    }
+
+    /**
+     * @param list<array{string, float, float}> $runs
+     */
+    #[DataProvider('provideLastLinesBelowADashInACell')]
+    public function testADashBelowARowOfAGridStartsAListOnlyWithASecondOneInItsCell(array $runs, int $pageOfTheLastLine, bool $isAList): void
+    {
+        $lines = [
+            FlowItem::ofLine(LayoutBuilder::lineWithRuns([['Massnahme A', 94.0, 190.0], ['Der Kanton unterstützt die Gemeinden', 410.0, 790.0]], 200.0), 0, LayoutBuilder::PAGE_HEIGHT),
+            FlowItem::ofLine(LayoutBuilder::lineWithRuns([['– soweit es das Gesetz vorsieht – mit Beiträgen', 410.0, 790.0]], 219.0), 0, LayoutBuilder::PAGE_HEIGHT),
+            FlowItem::ofLine(LayoutBuilder::lineWithRuns($runs, 238.0), $pageOfTheLastLine, LayoutBuilder::PAGE_HEIGHT),
+        ];
+        $grid = MadeUpGrid::of([90.0, 400.0, 800.0], [190.0, 260.0, 290.0]);
+
+        $result = $this->describe(new ListDetector(new LineJoiner())->apply(new StructureDraft($lines, [], regionsJudgedAsGraphics: [], drawnGrids: [$grid])));
+
+        self::assertSame($isAList ? '1 • soweit es das Gesetz vorsieht – mit Beiträgen' : '– soweit es das Gesetz vorsieht – mit Beiträgen', $result[1]);
+    }
+
     public function testAGridThatNoStageHasAskedForHasNoRows(): void
     {
         $items = [
             FlowItem::ofLine(LayoutBuilder::lineWithRuns([['Kommunikation', 94.0, 390.0], ['800’000', 710.0, 770.0]], 200.0), 0, LayoutBuilder::PAGE_HEIGHT),
             FlowItem::ofLine(LayoutBuilder::lineWithRuns([['– Personalkosten', 94.0, 390.0]], 219.0), 0, LayoutBuilder::PAGE_HEIGHT),
+            FlowItem::ofLine(LayoutBuilder::lineWithRuns([['– Website', 94.0, 390.0]], 238.0), 0, LayoutBuilder::PAGE_HEIGHT),
         ];
 
-        self::assertSame(['Kommunikation 800’000', '– Personalkosten'], $this->describe(new ListDetector(new LineJoiner())->apply(new StructureDraft($items, [], drawnGrids: [MadeUpGrid::of([90.0, 400.0, 800.0], [190.0, 240.0, 300.0])]))));
+        self::assertSame(['Kommunikation 800’000', '– Personalkosten', '– Website'], $this->describe(new ListDetector(new LineJoiner())->apply(new StructureDraft($items, [], drawnGrids: [MadeUpGrid::of([90.0, 400.0, 800.0], [190.0, 260.0, 300.0])]))));
     }
 
     public function testTheIndentationOfTheMarkersGivesUpToFourLevels(): void

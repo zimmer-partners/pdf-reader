@@ -196,7 +196,7 @@ final class ListDetector implements OrderedStage
         $previous = $items[$position - 1] ?? null;
         \assert($line !== null);
 
-        if ($previous?->line === null || $this->endsASentence($previous->line->text) || $rows->mayAListBeginBelow($previous, $line)) {
+        if ($previous?->line === null || $this->endsASentence($previous->line->text) || $rows->mayAListBeginAt($position)) {
             return true;
         }
 
