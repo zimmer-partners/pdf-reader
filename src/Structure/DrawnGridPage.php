@@ -17,6 +17,10 @@ use PdfReader\Layout\LayoutRun;
  * A table stands at the place of the first line with text in one of its cells. Only one that stands beside another one, at
  * its right, does not come before it: the first line of the right one is often a little higher.
  *
+ * The numbers of notes that stand in the margin beside the rows (LayoutRun::$isMarginReference) go into the table, as in
+ * those of the other stages (ReferenceColumn). Where it is not certain that a number belongs to a row of the grid, it stays
+ * text (findReferencesBeside()).
+ *
  * @internal Helper of DrawnGridTableDetector, not part of the public API.
  */
 final class DrawnGridPage
@@ -32,8 +36,9 @@ final class DrawnGridPage
 
     /**
      * @param array<int, FlowItem> $items the lines of the page by their position in the draft
+     * @param list<DrawnGrid>      $grids all grids of the page, also those that become no table
      */
-    public function __construct(private readonly array $items)
+    public function __construct(private readonly array $items, private readonly array $grids)
     {
         $this->rests = $items;
     }
@@ -45,6 +50,7 @@ final class DrawnGridPage
     {
         $text = new DrawnGridText($grid);
         $lines = [];
+        $references = [];
 
         foreach ($this->rests as $position => $item) {
             if ($item?->line === null) {
@@ -55,16 +61,38 @@ final class DrawnGridPage
 
             if ($parted['cells'] !== []) {
                 $lines[$position] = $item->line;
-                $this->rests[$position] = $parted['outside'] === [] ? null : $item->asRestOfATableLine(RestOfALine::of($item->line, $parted['outside']));
-                $this->takenRuns[$position] = [...$this->takenRuns[$position] ?? [], ...array_merge(...$parted['cells'])];
+                $references[$position] = $this->findReferencesBeside($grid, $item->line, $parted);
+                $rest = array_values(array_filter($parted['outside'], static fn(LayoutRun $run): bool => !in_array($run, $references[$position], true)));
+                $this->rests[$position] = $rest === [] ? null : $item->asRestOfATableLine(RestOfALine::of($item->line, $rest));
+                $this->takenRuns[$position] = [...$this->takenRuns[$position] ?? [], ...array_merge(...$parted['cells']), ...$references[$position]];
             }
         }
 
-        $rows = DrawnGridRows::of($grid, array_values($lines));
+        $rows = DrawnGridRows::of($grid, array_values($lines), array_values($references));
 
         if ($rows !== null && $lines !== []) {
             $this->tables[] = ['grid' => $grid, 'rows' => $rows, 'lines' => $lines];
         }
+    }
+
+    /**
+     * The numbers of notes at the right of the grid that belong to the row of the line: the layout reader has marked them,
+     * nothing else stands at the right of the grid on the line, no other grid reaches further to the right at its height,
+     * and the line has text in a cell of one row alone.
+     *
+     * @param array{cells: array<int, non-empty-list<LayoutRun>>, outside: list<LayoutRun>} $parted the line by cells
+     *
+     * @return list<LayoutRun>
+     */
+    private function findReferencesBeside(DrawnGrid $grid, LayoutLine $line, array $parted): array
+    {
+        $runsAtTheRight = array_values(array_filter($parted['outside'], static fn(LayoutRun $run): bool => $run->right > $grid->right()));
+        $middle = $line->top + $line->height / 2;
+        $reachesFurther = static fn(DrawnGrid $other): bool => $other->right() > $grid->right() && $other->top() <= $middle && $other->bottom() >= $middle;
+        $isInOneRow = array_any(array_keys($parted['cells']), static fn(int $position): bool => $grid->cells[$position]->rowCount === 1);
+        $areReferences = array_all($runsAtTheRight, static fn(LayoutRun $run): bool => $run->isMarginReference);
+
+        return $areReferences && $isInOneRow && !array_any($this->grids, $reachesFurther) ? $runsAtTheRight : [];
     }
 
     /**

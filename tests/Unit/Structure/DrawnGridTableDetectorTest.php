@@ -10,6 +10,7 @@ use PdfReader\Document\TableCell;
 use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
 use PdfReader\Layout\DrawnGrid;
+use PdfReader\Layout\DrawnGridCell;
 use PdfReader\Layout\LayoutRun;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Layout\VectorRegion;
@@ -205,6 +206,86 @@ final class DrawnGridTableDetectorTest extends TestCase
         self::assertNotContains('Schlussabstimmung', $this->textsOfLines($resultWithTheTitleInTheFrame));
     }
 
+    public function testTheNoteNumbersBesideTheRowsAreTheLastColumn(): void
+    {
+        $draft = DrawnPageFixture::draft('bs-budget-2027', 313);
+        $result = $this->detect($draft);
+        [$upper, $lower] = $this->tablesOfDraft($result);
+
+        self::assertSame(['', '', '', '1', '2', '3', ''], $this->textsOfLastColumn($upper));
+        self::assertSame(['333 Sach-,immat. Anlagen Kleininvest.', '-14.6', '-15.6', '-16.5', '-0.9', '-5.6%', '-1.8', '-12.6%', '3'], array_map(static fn(TableCell $cell): string => $cell->text, $upper->rows[5]->cells));
+        self::assertSame(['', '', '', '1', '', '', '', '', '', '2', '', '', ''], $this->textsOfLastColumn($lower));
+        self::assertSame([8, true], [$upper->rows[0]->cells[0]->colspan, $upper->rows[0]->header], 'the title stays over the columns that it is drawn over');
+        self::assertSame([], array_values(array_intersect(['1', '2', '3', '1 2 3'], $this->textsOfLines($result))));
+        self::assertSame($this->lettersOf($draft), $this->lettersOf($result), 'nothing is lost and nothing stands twice');
+    }
+
+    /**
+     * A grid of two rows and two columns, its first row closed by the line of the number.
+     *
+     * @return iterable<string, array{list<array{0: string, 1: float, 2: float, 3?: bool, 4?: bool, 5?: bool}>, list<DrawnGrid>, string}>
+     */
+    public static function provideNumbersBesideAGridThatStayText(): iterable
+    {
+        $grid = MadeUpGrid::of([100.0, 200.0, 300.0], [100.0, 130.0, 160.0]);
+        $label = ['Label', 110.0, 150.0];
+        $note = ['1', 306.0, 312.0, false, false, true];
+
+        yield 'a number that the layout reader does not mark' => [[$label, ['1', 306.0, 312.0]], [$grid], '1'];
+        yield 'text behind the number' => [[$label, $note, ['Text', 330.0, 380.0]], [$grid], '1 Text'];
+        yield 'text before the number' => [[$label, ['Text', 310.0, 360.0], ['1', 366.0, 372.0, false, false, true]], [$grid], 'Text 1'];
+        yield 'another grid between them' => [[$label, ['1', 506.0, 512.0, false, false, true]], [$grid, MadeUpGrid::of([320.0, 400.0, 500.0], [100.0, 130.0, 160.0])], '1'];
+        yield 'a cell over two rows alone on the line' => [[$label, $note], [new DrawnGrid(
+            0,
+            [100.0, 200.0, 300.0],
+            [100.0, 115.0, 130.0, 160.0],
+            [new DrawnGridCell(0, 0, 2, 1, true), new DrawnGridCell(0, 1, 1, 1, true), new DrawnGridCell(1, 1, 1, 1, true), new DrawnGridCell(2, 0, 1, 1, true), new DrawnGridCell(2, 1, 1, 1, true)],
+            false,
+            false,
+            892.0,
+            LayoutBuilder::PAGE_HEIGHT,
+        )], '1'];
+    }
+
+    /**
+     * @param non-empty-list<array{0: string, 1: float, 2: float, 3?: bool, 4?: bool, 5?: bool}> $runs
+     * @param list<DrawnGrid>                                                                     $grids
+     */
+    #[DataProvider('provideNumbersBesideAGridThatStayText')]
+    public function testANumberBesideAGridWithoutACertainRowStaysText(array $runs, array $grids, string $rest): void
+    {
+        $lineBelow = $this->lineOf([['Below', 110.0, 150.0], ['5', 210.0, 220.0], ...count($grids) > 1 ? [['Left', 330.0, 380.0], ['Right', 410.0, 460.0]] : []], 137.0);
+        $line = FlowItem::ofLine(LayoutBuilder::lineWithRuns($runs, 107.0), 0, LayoutBuilder::PAGE_HEIGHT);
+        $result = $this->detect($this->withGrids(new StructureDraft([$line, $lineBelow], []), $grids));
+
+        self::assertContains($rest, $this->textsOfLines($result));
+        self::assertSame(['Below', '5'], array_map(static fn(TableCell $cell): string => $cell->text, $this->tablesOfDraft($result)[0]->rows[1]->cells));
+    }
+
+    public function testANumberBesideTheRightOneOfTwoGridsBelongsToIt(): void
+    {
+        $items = [
+            FlowItem::ofLine(LayoutBuilder::lineWithRuns([['before', 40.0, 80.0], ['a', 110.0, 120.0], ['b', 210.0, 220.0], ['c', 330.0, 340.0], ['d', 410.0, 420.0], ['1', 506.0, 512.0, false, false, true]], 107.0), 0, LayoutBuilder::PAGE_HEIGHT),
+            $this->lineOf([['e', 110.0, 120.0], ['f', 210.0, 220.0], ['g', 330.0, 340.0], ['h', 410.0, 420.0]], 137.0),
+        ];
+        $grids = [MadeUpGrid::of([100.0, 200.0, 300.0], [100.0, 130.0, 160.0]), MadeUpGrid::of([320.0, 400.0, 500.0], [100.0, 130.0, 160.0])];
+        $result = $this->detect($this->withGrids(new StructureDraft($items, []), $grids));
+        [$left, $right] = $this->tablesOfDraft($result);
+
+        self::assertSame(['b', 'f'], $this->textsOfLastColumn($left));
+        self::assertSame(['1', ''], $this->textsOfLastColumn($right));
+        self::assertSame(['before'], array_values(array_filter($this->textsOfLines($result))));
+    }
+
+    public function testWiderGridsAboveAndBelowTakeNoNumberFromAGrid(): void
+    {
+        $line = LayoutBuilder::lineWithRuns([['a', 110.0, 120.0], ['b', 210.0, 220.0], ['1', 306.0, 312.0, false, false, true]], 107.0);
+        $grids = array_map(static fn(float $right, float $top): DrawnGrid => MadeUpGrid::of([100.0, 200.0, $right], [$top, $top + 30.0, $top + 60.0]), [400.0, 300.0, 400.0], [20.0, 100.0, 180.0]);
+        $result = $this->detect($this->withGrids(new StructureDraft([FlowItem::ofLine($line, 0, LayoutBuilder::PAGE_HEIGHT)], []), $grids));
+
+        self::assertSame(['1'], $this->textsOfLastColumn($this->tablesOfDraft($result)[0]));
+    }
+
     public function testAGridWhoseTextAStageBeforeTookInPartBecomesATableOfTheRest(): void
     {
         $draft = DrawnPageFixture::draft('ag-zofingen-er', 15);
@@ -341,6 +422,14 @@ final class DrawnGridTableDetectorTest extends TestCase
         $tables = array_values(array_filter(array_column($draft->items, 'block')));
 
         return $tables === [] ? throw new \LogicException('no table found') : $tables;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function textsOfLastColumn(TextBlock $table): array
+    {
+        return array_map(static fn(TableRow $row): string => $row->cells[count($row->cells) - 1]->text, $table->rows);
     }
 
     /**

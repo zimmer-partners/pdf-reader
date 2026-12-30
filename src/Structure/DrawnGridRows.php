@@ -24,6 +24,9 @@ use PdfReader\Layout\LayoutRun;
  * The first row is the header row by the rule of the text cells (TextCellHeaderRow). A header cell over several rows
  * makes them header rows too when each of them fulfils that rule; else its span ends with the header row.
  *
+ * The numbers of notes beside the grid are a last column of their own (ReferenceColumn) and change nothing else: each stands
+ * in the row of the text on its line.
+ *
  * @internal Helper of DrawnGridTableDetector, not part of the public API.
  */
 final class DrawnGridRows
@@ -32,12 +35,14 @@ final class DrawnGridRows
     private const MIN_COMMON_SHARE_OF_HEIGHT = 0.5;
 
     /**
-     * @param DrawnGrid        $grid  in the positions of the lines
-     * @param list<LayoutLine> $lines those with a piece of text in a cell of the grid
+     * @param DrawnGrid             $grid       in the positions of the lines
+     * @param list<LayoutLine>      $lines      those with a piece of text in a cell of the grid
+     * @param list<list<LayoutRun>> $references the numbers of notes beside the grid by the index of their line, which has text
+     *                                          in a cell of one row
      *
      * @return non-empty-list<TableRow>|null null when no line has text in a cell
      */
-    public static function of(DrawnGrid $grid, array $lines): ?array
+    public static function of(DrawnGrid $grid, array $lines, array $references = []): ?array
     {
         $grid = ColumnsOfTheText::addTo(RowsOfTheText::addTo($grid, $lines), $lines);
         $partedLines = self::partLinesByCell($grid, $lines);
@@ -56,7 +61,37 @@ final class DrawnGridRows
             $columnStretches[] = [$gridCell->firstColumn, $gridCell->columnCount];
         }
 
-        return self::markHeaderRows(self::placeCells($grid, $cells, self::findPlacesWithText($rowStretches), self::findPlacesWithText($columnStretches)));
+        $gridRows = self::findPlacesWithText($rowStretches);
+        $rows = self::markHeaderRows(self::placeCells($grid, $cells, $gridRows, self::findPlacesWithText($columnStretches)));
+
+        return ReferenceColumn::appendReferenceColumn($rows, self::collectReferencesByRow($grid, $gridRows, $lines, $references), []);
+    }
+
+    /**
+     * @param non-empty-list<int>   $gridRows   the rows of the grid that the table keeps
+     * @param list<LayoutLine>      $lines
+     * @param list<list<LayoutRun>> $references by the index of their line
+     *
+     * @return array<int, non-empty-list<string>> by the row of the table
+     */
+    private static function collectReferencesByRow(DrawnGrid $grid, array $gridRows, array $lines, array $references): array
+    {
+        $text = new DrawnGridText($grid);
+        $referencesByRow = [];
+
+        foreach (array_filter($references) as $index => $runs) {
+            $cells = array_intersect_key($grid->cells, $text->partByCell($lines[$index])['cells']);
+            $cell = array_find($cells, static fn(DrawnGridCell $cell): bool => $cell->rowCount === 1);
+            $row = $cell === null ? false : array_search($cell->firstRow, $gridRows, true);
+
+            if ($row === false) {
+                throw new \LogicException('A number of a note stands beside no row of the grid.');
+            }
+
+            $referencesByRow[$row] = [...$referencesByRow[$row] ?? [], ...array_column($runs, 'text')];
+        }
+
+        return $referencesByRow;
     }
 
     /**

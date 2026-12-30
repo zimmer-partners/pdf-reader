@@ -30,7 +30,7 @@ The grids not found are nearly all bars of charts, frames and furniture; every j
 
 **Tables of before stay as they are:** in the HTML of all four stores 2,286 of 2,288 tables are identical (247 documents). The other two (26.0541.01, 24.0805.01) got their header row back, which stood above them as a heading. There are 192 tables more, 182 of them from the new stage.
 
-204 pages in 28 documents read differently. Four reviewers read them beside the page (bt-drs-19-25160 32 of 40 better, jorf-20230930-p000 24 of 24, library 43 of 51); no word was lost or doubled. Worse: note numbers beside a grid are paragraphs of one digit (bs-budget-2027 pp. 313, 319), and 26.1253.01 p19 loses a heading. `HeadingOutline` changes the depth of 373 headings in 20 documents, 11 of them without a grid; bt-drs-19-25160 would have stepped down in 112 headings without it.
+204 pages in 28 documents read differently. Four reviewers read them beside the page (bt-drs-19-25160 32 of 40 better, jorf-20230930-p000 24 of 24, library 43 of 51); no word was lost or doubled. Two readings were worse and are repaired: the note numbers beside a grid (bs-budget-2027 pp. 313, 319) are its last column, as in the tables of the other stages; and the lines in the grids count for the styles of the headings again, so every heading outside a grid is the one of 4.7.0 ("Beilagen", 26.1253.01 p19). `HeadingOutline` changes the depth of 303 headings in 20 documents; those of bt-drs-19-25160 are again as in 4.7.0.
 
 **Taken wrongly by the reference:** thinkpython p95 (letters in boxes); bl-afp-2027-2030 pp. 87 and 89 (boxes) and de-kindergeld-form pp. 1 and 2 (form sections) read well as tables.
 

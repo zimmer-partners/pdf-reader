@@ -39,9 +39,10 @@ final class DrawnGridPageTest extends TestCase
     public function testNoLetterOfThePageIsLostOrDoubled(string $document, int $pageNumber): void
     {
         $draft = DrawnPageFixture::draft($document, $pageNumber);
-        $page = new DrawnGridPage($draft->items);
+        $grids = UprightDrawnGrids::of($draft);
+        $page = new DrawnGridPage($draft->items, $grids);
 
-        foreach (UprightDrawnGrids::of($draft) as $grid) {
+        foreach ($grids as $grid) {
             $page->readTableOf($grid);
         }
 

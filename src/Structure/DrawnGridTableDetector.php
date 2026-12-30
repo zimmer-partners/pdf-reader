@@ -13,7 +13,8 @@ use PdfReader\Layout\LayoutLine;
  * Makes a table of every drawn grid with text that no table stage before has read (DrawnGridRule), with the rows and
  * columns that its lines and tints show (DrawnGridRows): one table per grid, so never over a page break. The table takes
  * the place of the first line with text in a cell (DrawnGridPage). Text beside or between the cells stays a line, also when
- * it is a piece of a line that goes on in a cell. A grid inside a cell of a table is the text of that cell.
+ * it is a piece of a line that goes on in a cell; only the numbers of notes in the margin beside the rows become a last
+ * column, as in the tables of the other stages. A grid inside a cell of a table is the text of that cell.
  *
  * What the tables took of the lines is kept in the draft like the lines of the tables of text cells: it still tells how the
  * page is set (ParagraphStarts::ofDraft()).
@@ -76,7 +77,10 @@ final class DrawnGridTableDetector implements OrderedStage
 
         foreach ($grids as $grid) {
             if ($rule->refusal($grid, $draft) === null) {
-                $pages[$grid->pageIndex] ??= new DrawnGridPage(array_intersect_key($draft->items, array_flip($positionsByPage[$grid->pageIndex] ?? [])));
+                $pages[$grid->pageIndex] ??= new DrawnGridPage(
+                    array_intersect_key($draft->items, array_flip($positionsByPage[$grid->pageIndex] ?? [])),
+                    array_values(array_filter($grids, static fn(DrawnGrid $other): bool => $other->pageIndex === $grid->pageIndex)),
+                );
                 $pages[$grid->pageIndex]->readTableOf($grid);
             }
         }
