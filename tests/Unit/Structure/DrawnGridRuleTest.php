@@ -412,7 +412,7 @@ final class DrawnGridRuleTest extends TestCase
     #[DataProvider('provideTablesAroundARow')]
     public function testARowIsTheHeadOfATableDirectlyBelowItOnly(FlowBounds $box, bool $isATable): void
     {
-        $draft = $this->withTable(self::draftOfLines([self::lineBefore(), self::rowAt(107.0)]), $box);
+        $draft = $this->withTable(self::draftAfterAParagraph([self::rowAt(107.0)]), $box);
 
         self::assertSame($isATable ? null : DrawnGridRefusal::SingleRow, new DrawnGridRule()->refusal(MadeUpGrid::of([100.0, 200.0, 300.0], [100.0, 130.0]), $draft));
     }
@@ -440,7 +440,7 @@ final class DrawnGridRuleTest extends TestCase
     {
         $grid = new DrawnGrid(0, [100.0, 200.0, 300.0, 400.0], [100.0, 130.0, 160.0, 190.0], [new DrawnGridCell(0, 0, 1, 1, true), new DrawnGridCell(0, 1, 1, 1, true), ...$cells], false, false, 892.0, LayoutBuilder::PAGE_HEIGHT);
 
-        self::assertSame($isATable ? null : DrawnGridRefusal::SingleRow, new DrawnGridRule()->refusal($grid, self::draftOfLines([self::lineBefore(), self::rowAt(107.0)])));
+        self::assertSame($isATable ? null : DrawnGridRefusal::SingleRow, new DrawnGridRule()->refusal($grid, self::draftAfterAParagraph([self::rowAt(107.0)])));
     }
 
     /**
@@ -507,6 +507,71 @@ final class DrawnGridRuleTest extends TestCase
         self::assertNull(new DrawnGridRule()->refusal($grid, self::draftOfLines([self::lineBefore(), self::rowAt(107.0), self::rowAt(137.0)])));
     }
 
+    /**
+     * @return iterable<string, array{list<array{list<array{string, float, float}>, float}>, bool}> the lines before the
+     *         three rows of the grid, and whether the first paragraph ends before it
+     */
+    public static function provideLinesBeforeTheGrid(): iterable
+    {
+        yield 'a paragraph' => [[self::lineBefore()], true];
+        yield 'a list only' => [[[[['– Beilage zum Protokoll', 100.0, 290.0]], 40.0]], false];
+        yield 'a list with an item of two lines' => [[[[['– Beilage zum', 100.0, 290.0]], 40.0], [[['Protokoll', 110.0, 180.0]], 54.0]], false];
+        yield 'a paragraph that goes on in the grid' => [[[[['Motion betreffend die Förderung', 100.0, 290.0]], 93.0]], false];
+        yield 'a paragraph below a list' => [[[[['– Beilage', 100.0, 180.0]], 20.0], [[['Text.', 100.0, 160.0]], 60.0]], true];
+        yield 'a number that begins no list' => [[[[['1. Beilage zum Protokoll', 100.0, 290.0]], 20.0]], true];
+    }
+
+    /**
+     * @param list<array{list<array{string, float, float}>, float}> $before
+     */
+    #[DataProvider('provideLinesBeforeTheGrid')]
+    public function testAGridWithTheFirstParagraphIsNoTable(array $before, bool $isATable): void
+    {
+        $grid = MadeUpGrid::of([100.0, 200.0, 300.0], [100.0, 114.0, 128.0, 142.0]);
+        $draft = self::draftOfLines([...$before, self::rowAt(101.0), self::rowAt(115.0), self::rowAt(129.0)]);
+
+        self::assertSame($isATable ? null : DrawnGridRefusal::BeginsTheDocument, new DrawnGridRule()->refusal($grid, $draft));
+    }
+
+    public function testTheFirstParagraphMayEndAboveAListInTheGrid(): void
+    {
+        $grid = MadeUpGrid::of([100.0, 200.0, 300.0], [100.0, 114.0, 128.0, 142.0]);
+        $draft = self::draftOfLines([
+            [[['Motion betreffend die Förderung', 100.0, 290.0]], 93.0],
+            [[['Eins', 110.0, 190.0], ['Zwei.', 210.0, 290.0]], 101.0],
+            [[['– Beilage', 110.0, 190.0]], 115.0],
+            self::rowAt(129.0),
+        ]);
+
+        self::assertSame(DrawnGridRefusal::BeginsTheDocument, new DrawnGridRule()->refusal($grid, $draft));
+    }
+
+    public function testTheTextOfAGraphicIsNoFirstParagraph(): void
+    {
+        $grid = MadeUpGrid::of([100.0, 200.0, 300.0], [100.0, 114.0, 128.0]);
+        $draft = self::draftOfLines([self::lineBefore(), self::rowAt(101.0), self::rowAt(115.0)]);
+        $graphic = new VectorRegion(0, 30.0, 50.0, 80.0, 400.0, 400, LayoutBuilder::PAGE_HEIGHT);
+        $onAnotherPage = new VectorRegion(1, 30.0, 50.0, 80.0, 400.0, 400, LayoutBuilder::PAGE_HEIGHT);
+
+        self::assertSame(DrawnGridRefusal::BeginsTheDocument, new DrawnGridRule()->refusal($grid, $draft->withRegionsJudgedAsGraphics([$graphic])));
+        self::assertNull(new DrawnGridRule()->refusal($grid, $draft->withRegionsJudgedAsGraphics([$onAnotherPage])));
+    }
+
+    public function testTheFirstParagraphMayStandOnALaterPageThanAList(): void
+    {
+        $grid = MadeUpGrid::of([100.0, 200.0, 300.0], [100.0, 114.0, 128.0], pageIndex: 3);
+        $onPage = static fn(int $pageIndex, array ...$lines): array => array_map(
+            static fn(array $line): FlowItem => FlowItem::ofLine(LayoutBuilder::lineWithRuns($line[0], $line[1], height: 12.0), $pageIndex, LayoutBuilder::PAGE_HEIGHT),
+            $lines,
+        );
+        $rows = [...$onPage(3, self::rowAt(101.0), self::rowAt(115.0)), ...$onPage(4, self::lineBefore())];
+        $list = [...$onPage(0, [[['– Hinweis.', 100.0, 180.0]], 20.0]), ...$onPage(1, [[['1. Beilage.', 100.0, 180.0]], 50.0]), ...$onPage(2, [[['2. Protokoll.', 100.0, 180.0]], 50.0])];
+        $draft = self::draftOfLines([]);
+
+        self::assertSame(DrawnGridRefusal::BeginsTheDocument, new DrawnGridRule()->refusal($grid, $draft->withItems([...$list, ...$rows])), 'the number on the third page makes an item of the one on the second');
+        self::assertNull(new DrawnGridRule()->refusal($grid, $draft->withItems([...$list, ...$onPage(2, [[['Text.', 100.0, 160.0]], 100.0]), ...$rows])));
+    }
+
     public function testAGridInACellOfATableIsTheTextOfTheCell(): void
     {
         $draft = DrawnPageFixture::draft('gr-25.2044.01', 37);
@@ -565,6 +630,10 @@ final class DrawnGridRuleTest extends TestCase
 
         self::assertNull($rule->refusalBeforeTheTables($draft->drawnGrids[0], $draft));
         self::assertSame(DrawnGridRefusal::NoTextSideBySide, $rule->refusalBeforeTheTables($draft->drawnGrids[0], $draft->withItems([])));
+
+        $grid = MadeUpGrid::of([100.0, 200.0, 300.0], [100.0, 130.0, 160.0]);
+        self::assertSame(DrawnGridRefusal::BeginsTheDocument, $rule->refusal($grid, self::draftOfLines([self::rowAt(107.0), self::rowAt(137.0)])));
+        self::assertNull($rule->refusal($grid, self::draftAfterAParagraph([self::rowAt(107.0), self::rowAt(137.0)])));
     }
 
     private function refusalOf(string $document, int $page): ?DrawnGridRefusal
@@ -597,7 +666,7 @@ final class DrawnGridRuleTest extends TestCase
      */
     private static function lineBefore(): array
     {
-        return [[['Text', 100.0, 160.0]], 50.0];
+        return [[['Text.', 100.0, 160.0]], 50.0];
     }
 
     /**
@@ -617,6 +686,18 @@ final class DrawnGridRuleTest extends TestCase
         $items = array_map(static fn(array $line): FlowItem => FlowItem::ofLine(LayoutBuilder::lineWithRuns($line[0], $line[1], height: 12.0), 0, LayoutBuilder::PAGE_HEIGHT), $lines);
 
         return new StructureDraft($items, [], regionsJudgedAsGraphics: [], drawnGrids: $grids);
+    }
+
+    /**
+     * For a grid that would hold the first paragraph of the document otherwise (DrawnGridRefusal::BeginsTheDocument).
+     *
+     * @param list<array{list<array{string, float, float}>, float}> $lines
+     */
+    private static function draftAfterAParagraph(array $lines): StructureDraft
+    {
+        $draft = self::draftOfLines($lines);
+
+        return $draft->withItems([FlowItem::ofBlock(TextBlock::paragraph('Text'), 0), ...$draft->items]);
     }
 
     private function withTable(StructureDraft $draft, FlowBounds $bounds): StructureDraft

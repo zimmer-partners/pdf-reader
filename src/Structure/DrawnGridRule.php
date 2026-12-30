@@ -23,8 +23,8 @@ use PdfReader\Layout\VectorRegion;
  * cell has words outside the frame, no heading that is not opened stands in its cells and no stage before has taken text out of
  * them, none of its rows holds several rows of the text that cannot be parted (JoinedGridRows), no cell goes on over a page
  * break, no stage before has made a table over one of its cells, it gives more than a single row or something around that row
- * says that it is a table (SingleRowGrid), no cell holds a section of the outline (NumberedHeadings), the document does not
- * begin in it, and it does not stand in a cell of a grid that is a table itself.
+ * says that it is a table (SingleRowGrid), no cell holds a section of the outline (NumberedHeadings) or a line down to the end
+ * of the first paragraph (BeginningOfADocument), and it does not stand in a cell of a grid that is a table itself.
  *
  * No condition measures a cell. What a text says counts for the number of a heading alone, which must not leave the outline.
  *
@@ -77,6 +77,9 @@ final class DrawnGridRule
 
     private ?NumberedHeadings $numberedHeadings = null;
 
+    /** @var array<int, non-empty-list<LayoutLine>>|null those down to the end of the first paragraph, by page index; null until asked for */
+    private ?array $linesOfTheBeginningByPage = null;
+
     private float $bodyFontSize = 0.0;
 
     /**
@@ -125,7 +128,7 @@ final class DrawnGridRule
         return $this->refusalBeforeTheTables($grid, $draft) ?? match (true) {
             $this->isASingleRow($grid) => DrawnGridRefusal::SingleRow,
             $this->numberedHeadings?->haveASectionIn($grid) === true => DrawnGridRefusal::HoldsASection,
-            $this->holdsTheFirstLine($grid, $draft) => DrawnGridRefusal::BeginsTheDocument,
+            self::holdsOneOf($this->findLinesOfTheBeginning($draft)[$grid->pageIndex] ?? [], $grid) => DrawnGridRefusal::BeginsTheDocument,
             $this->isInACellOfATable($grid, $draft) => DrawnGridRefusal::InACellOfATable,
             default => null,
         };
@@ -171,6 +174,7 @@ final class DrawnGridRule
         $this->gridsByPage = self::groupByPage(UprightDrawnGrids::of($draft));
         $this->continuation = DrawnGridContinuation::in($draft, $this->gridsByPage);
         $this->numberedHeadings = NumberedHeadings::in($draft);
+        $this->linesOfTheBeginningByPage = null;
         $this->bodyFontSize = GraphicRegionFilter::bodyFontSize($draft->items);
 
         foreach ($draft->items as $item) {
@@ -323,7 +327,7 @@ final class DrawnGridRule
     }
 
     /**
-     * @param list<LayoutLine> $lines of the page that are not in the flow
+     * @param list<LayoutLine> $lines of its page
      */
     private static function holdsOneOf(array $lines, DrawnGrid $grid): bool
     {
@@ -333,13 +337,13 @@ final class DrawnGridRule
     }
 
     /**
-     * Headings and other blocks before the line do not matter, as they do not for the title.
+     * Looked for only when a grid passes all other conditions.
+     *
+     * @return array<int, non-empty-list<LayoutLine>> by page index
      */
-    private function holdsTheFirstLine(DrawnGrid $grid, StructureDraft $draft): bool
+    private function findLinesOfTheBeginning(StructureDraft $draft): array
     {
-        $first = array_find($draft->items, static fn(FlowItem $item): bool => $item->line !== null);
-
-        return $first?->line !== null && $first->pageIndex === $grid->pageIndex && new DrawnGridText($grid)->partByCell($first->line)['cells'] !== [];
+        return $this->linesOfTheBeginningByPage ??= self::groupLinesByPage(BeginningOfADocument::findLines($draft));
     }
 
     private function isTouchedByATable(DrawnGrid $grid): bool

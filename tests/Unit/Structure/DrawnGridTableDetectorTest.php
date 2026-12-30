@@ -449,11 +449,10 @@ final class DrawnGridTableDetectorTest extends TestCase
      */
     private function detect(StructureDraft $draft): StructureDraft
     {
-        $before = FlowItem::ofLine(LayoutBuilder::lineWithRuns([['Vorwort', 100.0, 160.0]], 1.0), 0, $draft->items[0]->pageHeight ?? LayoutBuilder::PAGE_HEIGHT);
-        $draftAfterALine = $draft->withItems([$before, ...$draft->items]);
-        $result = new DrawnGridTableDetector(new AmountText(new Conventions()))->apply($draftAfterALine);
+        $draftAfterAParagraph = $draft->withItems([FlowItem::ofBlock(TextBlock::paragraph('Vorwort'), 0), ...$draft->items]);
+        $result = new DrawnGridTableDetector(new AmountText(new Conventions()))->apply($draftAfterAParagraph);
 
-        return $result === $draftAfterALine ? $draft : $result->withItems(array_slice($result->items, 1));
+        return $result === $draftAfterAParagraph ? $draft : $result->withItems(array_slice($result->items, 1));
     }
 
     private function structure(PdfLayout $layout): Document

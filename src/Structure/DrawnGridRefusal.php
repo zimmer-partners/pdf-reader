@@ -65,7 +65,10 @@ enum DrawnGridRefusal
     /** The number of a heading that fits the numbered headings around the grid stands in a cell: the outline would lack a section (NumberedHeadings). */
     case HoldsASection;
 
-    /** The first line of the document stands in the grid: TitleExtractor looks for the title there, and it finds none in a table. */
+    /**
+     * A line down to the end of the first paragraph of the document stands in the grid (BeginningOfADocument): TitleExtractor
+     * takes the title from that paragraph, and it finds none in a table.
+     */
     case BeginsTheDocument;
 
     /** The grid stands in a cell of another one that is a table, also of one that goes on over a page break: it is the text of that cell. */
