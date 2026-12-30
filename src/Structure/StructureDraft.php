@@ -75,13 +75,15 @@ final readonly class StructureDraft
      *                                              page; empty before VectorFigureStage
      * @param list<DrawnGrid>    $drawnGrids the grids that the drawings of the pages show, in positions of the sheet
      *                                       (PdfLayout::$drawnGrids)
+     * @param list<FlowItem>     $openedHeadings the headings whose lines the table stages see (DrawnGridHeadingOpener); empty
+     *                                           before and after them
      *
      * @internal the parameters and the properties $pageNumberingScheme, $textFrames and $columnRegions expose an @internal
      *           type, and $linesOfTextCellTables, $linesOfExplainingLists and $linesOfFootnotes serve one stage, and $removedTexts
      *           and $rotatedWords expose an @internal type, $emptiedPageIndexes serves the stages named above,
      *           $acceptedGraphics serves RotatedLabelReader and $regionsJudgedAsGraphics serves the stages that ask
      *           GraphicRegionFilter, $placedImages, $pageTurns and $drawnGrids expose an @internal type and $lineCountsByPage and
-     *           $graphicsInFigures serve FigureFilter: they are not covered by semantic versioning
+     *           $graphicsInFigures serve FigureFilter, and $openedHeadings serves DrawnGridHeadingRestorer: they are not covered by semantic versioning
      */
     public function __construct(
         public array $items,
@@ -108,6 +110,7 @@ final readonly class StructureDraft
         public array $pageTurns = [],
         public array $graphicsInFigures = [],
         public array $drawnGrids = [],
+        public array $openedHeadings = [],
     ) {}
 
     public static function fromLayout(PdfLayout $layout): self
@@ -280,6 +283,16 @@ final readonly class StructureDraft
     public function withGraphicsInFigures(array $graphics): self
     {
         return $this->copyWithChangedValues(['graphicsInFigures' => $graphics]);
+    }
+
+    /**
+     * @internal not covered by semantic versioning
+     *
+     * @param list<FlowItem> $headings
+     */
+    public function withOpenedHeadings(array $headings): self
+    {
+        return $this->copyWithChangedValues(['openedHeadings' => $headings]);
     }
 
     /**

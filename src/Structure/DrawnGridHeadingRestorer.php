@@ -60,7 +60,9 @@ final class DrawnGridHeadingRestorer implements OrderedStage
             }
         }
 
-        return $draft->withItems(self::unlinkMissingHeadings($items));
+        $headingsInTables = array_filter($draft->openedHeadings, static fn(FlowItem $heading): bool => !isset($linesByHeading[spl_object_id($heading)]));
+
+        return $draft->withItems($headingsInTables === [] ? $items : self::unlink($headingsInTables, $items))->withOpenedHeadings([]);
     }
 
     /**
@@ -88,27 +90,22 @@ final class DrawnGridHeadingRestorer implements OrderedStage
     }
 
     /**
-     * @param list<FlowItem> $items
+     * @param array<int, FlowItem> $headings
+     * @param list<FlowItem>       $items
      *
-     * @return list<FlowItem> with no entry of a table of contents that links to a heading that is not there
+     * @return list<FlowItem> with no entry of a table of contents that links to one of the headings
      */
-    private static function unlinkMissingHeadings(array $items): array
+    private static function unlink(array $headings, array $items): array
     {
-        $isAnchor = [];
+        $anchors = array_filter(array_map(static fn(FlowItem $heading): ?string => $heading->block?->anchor, $headings), is_string(...));
 
-        foreach ($items as $item) {
-            if ($item->isHeading() && $item->block?->anchor !== null) {
-                $isAnchor[$item->block->anchor] = true;
-            }
-        }
-
-        return array_map(static function (FlowItem $item) use ($isAnchor): FlowItem {
+        return array_map(static function (FlowItem $item) use ($anchors): FlowItem {
             if ($item->block?->kind !== BlockKind::TableOfContents) {
                 return $item;
             }
 
             $entries = array_map(
-                static fn(TocEntry $entry): TocEntry => $entry->anchor === null || isset($isAnchor[$entry->anchor]) ? $entry : new TocEntry($entry->title, $entry->level, null),
+                static fn(TocEntry $entry): TocEntry => in_array($entry->anchor, $anchors, true) ? new TocEntry($entry->title, $entry->level, null) : $entry,
                 $item->block->entries,
             );
 

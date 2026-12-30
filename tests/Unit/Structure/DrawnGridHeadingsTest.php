@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Structure;
 
 use PdfReader\Document\BlockKind;
+use PdfReader\Document\FootnoteMarker;
 use PdfReader\Document\TableCell;
 use PdfReader\Document\TextBlock;
 use PdfReader\Document\TocEntry;
@@ -58,12 +59,14 @@ final class DrawnGridHeadingsTest extends TestCase
         $opened = new DrawnGridHeadingOpener()->apply($draft);
 
         self::assertCount(3, $opened->items);
+        self::assertSame([$heading], $opened->openedHeadings);
+        self::assertEquals($draft, $this->restore($opened));
         self::assertSame($draft->items, $this->restore($opened)->items);
     }
 
     public function testTheLinesThatNoTableTookAreTheHeadingWithItsLevelAndItsAnchor(): void
     {
-        $lines = [$this->lineOf('1.2 Kosten der Bau-', 180.0), $this->lineOf('ten', 200.0), $this->rowOf('Jahr', 'Betrag', 220.0)];
+        $lines = [$this->lineOf('1.2 Kosten der Bau-', 180.0), $this->lineOf('ten' . FootnoteMarker::encode(3), 200.0), $this->rowOf('Jahr', 'Betrag', 220.0)];
         $heading = $this->headingOf($lines, '1.2 Kosten der Bauten Jahr Betrag', 2, 'section-1-2');
         $contents = $this->contentsOf(new TocEntry('1.2 Kosten der Bauten', 2, 'section-1-2'));
 
@@ -78,11 +81,11 @@ final class DrawnGridHeadingsTest extends TestCase
     {
         $heading = $this->headingOf([$this->rowOf('Jahr', 'Betrag', 220.0)], 'Jahr Betrag', 1, 'section-jahr-betrag');
         $other = $this->headingOf([$this->lineOf('Ausblick', 400.0)], 'Ausblick', 1, 'section-ausblick');
-        $contents = $this->contentsOf(new TocEntry('Jahr Betrag', 1, 'section-jahr-betrag'), new TocEntry('Ausblick', 1, 'section-ausblick'));
+        $contents = $this->contentsOf(new TocEntry('Jahr Betrag', 1, 'section-jahr-betrag'), new TocEntry('Ausblick', 1, 'section-ausblick'), new TocEntry('Anhang', 1, 'section-elsewhere'));
 
         $draft = $this->throughTheTables($this->draftOf([$contents, $heading, $this->rowOf('2027', '100', 240.0), $other], MadeUpGrid::of([94.0, 600.0, 700.0], [218.0, 238.0, 258.0])));
 
-        self::assertSame([null, 'section-ausblick'], array_column($draft->items[0]->block->entries ?? [], 'anchor'));
+        self::assertSame([null, 'section-ausblick', 'section-elsewhere'], array_column($draft->items[0]->block->entries ?? [], 'anchor'), 'only the link to the heading in the table ends');
         self::assertSame(['Ausblick'], $this->headingsOf($draft));
     }
 

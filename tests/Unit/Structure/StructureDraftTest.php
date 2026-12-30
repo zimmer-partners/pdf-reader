@@ -277,6 +277,7 @@ final class StructureDraftTest extends TestCase
         yield 'withRotatedWords' => ['rotatedWords', [], static fn(StructureDraft $draft): StructureDraft => $draft->withRotatedWords([])];
         yield 'withAcceptedGraphics' => ['acceptedGraphics', [], static fn(StructureDraft $draft): StructureDraft => $draft->withAcceptedGraphics([])];
         yield 'withGraphicsInFigures' => ['graphicsInFigures', [], static fn(StructureDraft $draft): StructureDraft => $draft->withGraphicsInFigures([])];
+        yield 'withOpenedHeadings' => ['openedHeadings', [], static fn(StructureDraft $draft): StructureDraft => $draft->withOpenedHeadings([])];
         yield 'withRegionsJudgedAsGraphics' => ['regionsJudgedAsGraphics', [$region], static fn(StructureDraft $draft): StructureDraft => $draft->withRegionsJudgedAsGraphics([$region])];
     }
 
@@ -361,6 +362,7 @@ final class StructureDraftTest extends TestCase
             pageTurns: [2 => new PageTurn(TextDirection::QuarterTurnLeft, 800.0, 600.0)],
             graphicsInFigures: [$region(650.0)],
             drawnGrids: [new DrawnGrid(0, [100.0, 200.0, 300.0], [100.0, 150.0], [new DrawnGridCell(0, 0, 1, 1, true), new DrawnGridCell(0, 1, 1, 1, true)], false, false, 893.0, 1263.0)],
+            openedHeadings: [FlowItem::ofBlock(TextBlock::heading('Titel', 1, null), 0, 800.0)],
         );
     }
 

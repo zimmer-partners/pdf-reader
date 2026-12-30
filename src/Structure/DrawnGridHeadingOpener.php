@@ -54,7 +54,12 @@ final class DrawnGridHeadingOpener implements OrderedStage
             && array_any($textByPage[$lineOfAHeading->pageIndex] ?? [], static fn(DrawnGridText $text): bool => $text->partByCell($lineOfAHeading->line)['cells'] !== []);
         $openedInCells = array_filter($openedItems, static fn(array $lines): bool => array_any($lines, $isInACell));
 
-        return $openedInCells === [] ? $draft : $draft->withItems(array_merge(...self::replaceItems($draft->items, $openedInCells)));
+        if ($openedInCells === []) {
+            return $draft;
+        }
+
+        return $draft->withItems(array_merge(...self::replaceItems($draft->items, $openedInCells)))
+            ->withOpenedHeadings(array_values(array_intersect_key($draft->items, $openedInCells)));
     }
 
     /**
