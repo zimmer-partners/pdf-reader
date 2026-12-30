@@ -17,9 +17,10 @@ use PdfReader\Layout\LayoutLine;
  * - A sentence that goes on is not torn by a gap, unless a whole line is left out: in the row of another cell a line may
  *   stand lower than its text.
  *
- * Two codes under each other ("Q2", "2027") are two entries, however close they stand. A cell beside them with as many lines at
- * the same heights has two entries as well ("Beschluss Landrat", "geplanter Vollzug"), but for the one that names the row: a
- * row has one name, and that one may be wrapped.
+ * Two codes under each other ("Q2", "2027") are two entries, however close they stand. A cell beside two cells of such codes
+ * ("Q2", "Q1" and "2026", "2027") with as many lines at the same heights has two entries as well ("Beschluss Landrat",
+ * "geplanter Vollzug"), but for the one that names the row: a row has one name, and that one may be wrapped. One cell of codes
+ * says nothing about the others: "Q2" above "2027" may be one date beside a wrapped sentence.
  *
  * @internal Helper of DrawnGridRows, not part of the public API.
  */
@@ -29,6 +30,7 @@ final readonly class ParagraphsInCells
     private const string SMALL_LETTER_PATTERN = '/^\p{Ll}/u';
     /** The lines of all cells are measured together, as if they stood on one page. */
     private const int PAGE = 0;
+    private const int MIN_CELLS_OF_CODES_BESIDE_ENTRIES = 2;
 
     private function __construct(private LinePitches $pitches) {}
 
@@ -55,7 +57,7 @@ final readonly class ParagraphsInCells
             $starts[$cell] = count($items) === 1 ? [] : $paragraphs->findStartsInACell($items, $linesByColumn[$columnsOfCell[$cell]]);
         }
 
-        return self::addEntriesBesideEntries($starts, $linesByCell, $namesOfRows);
+        return self::addEntriesBesideCodes($starts, $linesByCell, $namesOfRows);
     }
 
     /**
@@ -65,16 +67,15 @@ final readonly class ParagraphsInCells
      *
      * @return array<int, array<int, true>>
      */
-    private static function addEntriesBesideEntries(array $starts, array $linesByCell, array $namesOfRows): array
+    private static function addEntriesBesideCodes(array $starts, array $linesByCell, array $namesOfRows): array
     {
-        $hasOnlyEntries = static fn(array $lines, int $cell): bool => count($starts[$cell]) === count($lines) - 1;
-        $cellsOfEntries = array_filter($linesByCell, $hasOnlyEntries, ARRAY_FILTER_USE_BOTH);
+        $cellsOfCodes = array_filter($linesByCell, static fn(array $lines): bool => array_all($lines, self::isACode(...)));
 
         foreach (array_diff_key($linesByCell, array_flip($namesOfRows)) as $cell => $lines) {
-            foreach ($cellsOfEntries as $other => $entries) {
-                if (TextRowsOfADrawnRow::hasLinesSideBySide([$lines, $entries])) {
-                    $starts[$cell] = $starts[$other];
-                }
+            $cellsBeside = array_filter($cellsOfCodes, static fn(array $codes): bool => TextRowsOfADrawnRow::hasLinesSideBySide([$lines, $codes]));
+
+            if (count($cellsBeside) >= self::MIN_CELLS_OF_CODES_BESIDE_ENTRIES) {
+                $starts[$cell] = array_fill(1, count($lines) - 1, true);
             }
         }
 

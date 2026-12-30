@@ -90,42 +90,48 @@ final class ParagraphsInCellsTest extends TestCase
     public function testTheNameOfARowStaysWholeBesideCodes(): void
     {
         $lines = [
-            LayoutBuilder::lineWithRuns([['Zusammenlegung der', 110.0, 240.0], ['Q2', 310.0, 330.0], ['Beschluss des Landrats', 410.0, 560.0]], 105.0),
-            LayoutBuilder::lineWithRuns([['Staatsanwaltschaften', 110.0, 250.0], ['Q1', 310.0, 330.0], ['geplanter Vollzug', 410.0, 520.0]], 123.0),
-            LayoutBuilder::lineWithRuns([['Polizeigesetz', 110.0, 200.0], ['Q4', 310.0, 330.0], ['Beschluss des Landrats', 410.0, 560.0]], 155.0),
+            LayoutBuilder::lineWithRuns([['Zusammenlegung der', 110.0, 240.0], ['Q2', 310.0, 330.0], ['2026', 410.0, 440.0], ['Beschluss des Landrats', 510.0, 660.0]], 105.0),
+            LayoutBuilder::lineWithRuns([['Staatsanwaltschaften', 110.0, 250.0], ['Q1', 310.0, 330.0], ['2027', 410.0, 440.0], ['geplanter Vollzug', 510.0, 620.0]], 123.0),
+            LayoutBuilder::lineWithRuns([['Polizeigesetz', 110.0, 200.0], ['Q4', 310.0, 330.0], ['2027', 410.0, 440.0], ['Beschluss des Landrats', 510.0, 660.0]], 155.0),
         ];
-        $rows = DrawnGridRows::of(MadeUpGrid::of([100.0, 300.0, 400.0, 600.0], [100.0, 150.0, 180.0]), $lines) ?? [];
+        $rows = DrawnGridRows::of(MadeUpGrid::of([100.0, 300.0, 400.0, 500.0, 700.0], [100.0, 150.0, 180.0]), $lines) ?? [];
 
-        self::assertSame(['Zusammenlegung der Staatsanwaltschaften', "Q2\nQ1", "Beschluss des Landrats\ngeplanter Vollzug"], array_column($rows[0]->cells, 'text'));
+        self::assertSame(['Zusammenlegung der Staatsanwaltschaften', "Q2\nQ1", "2026\n2027", "Beschluss des Landrats\ngeplanter Vollzug"], array_column($rows[0]->cells, 'text'));
     }
 
     /**
-     * @return iterable<string, array{list<array{string, float}>, list<array{string, float}>, list<int>, bool}>
+     * @return iterable<string, array{list<array{string, float}>, non-empty-list<list<array{string, float}>>, list<int>, bool}>
      */
     public static function provideCellsBesideCodes(): iterable
     {
         $text = [['Beschluss des Landrats', 100.0], ['geplanter Vollzug', 117.0]];
-        $codes = [['Q2', 100.0], ['Q1', 117.0]];
+        $longerText = [...$text, ['im Kanton', 134.0]];
+        $quarters = [['Q2', 100.0], ['Q1', 117.0]];
+        $years = [['2026', 100.0], ['2027', 117.0]];
 
-        yield 'as many lines at the same heights' => [$text, $codes, [], true];
-        yield 'the name of the row' => [$text, $codes, [0], false];
-        yield 'another height of the second line' => [$text, [['Q2', 100.0], ['Q1', 134.0]], [], false];
-        yield 'one more line' => [[...$text, ['im Kanton', 134.0]], $codes, [], false];
-        yield 'a wrapped text beside it' => [$text, [['Teilrevision der', 100.0], ['Verordnung', 117.0]], [], false];
-        yield 'one code and a text' => [[...$text, ['im Kanton', 134.0]], [['Q2', 100.0], ['Q1', 117.0], ['oder', 134.0]], [], false];
+        yield 'as many lines at the same heights' => [$text, [$quarters, $years], [], true];
+        yield 'the name of the row' => [$text, [$quarters, $years], [0], false];
+        yield 'another height of the second line' => [$text, [[['Q2', 100.0], ['Q1', 134.0]], [['2026', 100.0], ['2027', 134.0]]], [], false];
+        yield 'one more line' => [$longerText, [$quarters, $years], [], false];
+        yield 'one cell of codes, which may be one date' => [$text, [[['Q2', 100.0], ['2027', 117.0]]], [], false];
+        yield 'one cell of codes and a wrapped text' => [$text, [$quarters, [['Teilrevision der', 100.0], ['Verordnung', 117.0]]], [], false];
+        yield 'answers that are sentences' => [$text, [[['Ja.', 100.0], ['Nein.', 117.0]], [['Nein.', 100.0], ['Ja.', 117.0]]], [], false];
+        yield 'codes and a text in each cell' => [$longerText, [[...$quarters, ['oder', 134.0]], [...$years, ['oder', 134.0]]], [], false];
     }
 
     /**
-     * @param list<array{string, float}> $text
-     * @param list<array{string, float}> $beside
-     * @param list<int>                  $namesOfRows
+     * @param list<array{string, float}>                 $text
+     * @param non-empty-list<list<array{string, float}>> $cellsBeside
+     * @param list<int>                                  $namesOfRows
      */
     #[DataProvider('provideCellsBesideCodes')]
-    public function testOnlyALineBesideEachCodeOfTheRowIsAnEntry(array $text, array $beside, array $namesOfRows, bool $isAnEntry): void
+    public function testOnlyALineBesideTwoCodesOfTheRowIsAnEntry(array $text, array $cellsBeside, array $namesOfRows, bool $isAnEntry): void
     {
         $lineOf = static fn(array $textAndTop): LayoutLine => new LayoutLine($textAndTop[0], 13.0, false, $textAndTop[1], 100.0, 100.0 + 7.0 * strlen($textAndTop[0]), 15.0, [new LayoutRun($textAndTop[0], 100.0, 100.0 + 7.0 * strlen($textAndTop[0]), false)]);
+        $linesByCell = array_map(static fn(array $lines): array => array_map($lineOf, $lines), [$text, ...$cellsBeside]);
+        $columnsOfCell = array_map(static fn(int $cell): string => $cell . '+1', array_keys($linesByCell));
 
-        self::assertSame($isAnEntry ? [1 => true] : [], ParagraphsInCells::findStarts([array_map($lineOf, $text), array_map($lineOf, $beside)], ['1+1', '2+1'], $namesOfRows)[0]);
+        self::assertSame($isAnEntry ? [1 => true] : [], ParagraphsInCells::findStarts($linesByCell, $columnsOfCell, $namesOfRows)[0]);
     }
 
     public function testTheRaisedNumberOfAClauseStartsAParagraph(): void
