@@ -69,6 +69,7 @@ final class MarginGlossExtractor implements OrderedStage
                 $line = $items[$position]->line;
                 $glossRuns = array_values(array_filter($line->runs ?? [], static fn(LayoutRun $run): bool => !in_array($run, $rest->runs ?? [], true)));
 
+                // Always so: MarginGlossFinder takes no line without a run of the gloss.
                 if ($line !== null && $glossRuns !== []) {
                     $lines[] = $items[$position]->withRewrittenLine(RestOfALine::of($line, $glossRuns));
                 }
