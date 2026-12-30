@@ -29,9 +29,12 @@ enum DrawnGridRefusal
     /** Today's reading takes text of the grid for the text of a graphic. */
     case TextOfAGraphic;
 
+    /** The text of a cell goes on in the grid of the next page, or comes from the one of the page before (DrawnGridContinuation). */
+    case GoesOnOverAPageBreak;
+
     /** A stage before has made a table, or a table of contents, that stands over a cell of the grid. */
     case TouchedByATable;
 
-    /** The grid stands in a cell of another one that becomes a table: it is the text of that cell. */
+    /** The grid stands in a cell of another one that is a table, also of one that goes on over a page break: it is the text of that cell. */
     case InACellOfATable;
 }

@@ -18,8 +18,8 @@ use PdfReader\Layout\VectorRegion;
 /**
  * The rule which drawn grids become a table of DrawnGridTableDetector: two enclosed cells side by side that share a border
  * both hold text, no standing bar of a chart lies on a line across the grid, no line down ends beside a line of text, no picture or chart stands in it, the page is
- * no double page, none of its text is the text of a graphic, no stage before has made a table over one of its cells, and
- * it does not stand in a cell of a grid that becomes a table itself.
+ * no double page, none of its text is the text of a graphic, no cell goes on over a page break, no stage before has made a
+ * table over one of its cells, and it does not stand in a cell of a grid that is a table itself.
  *
  * No condition measures a cell or asks what a text says. The bars of a project plan lie on the lines down between its
  * quarters, inside the rows of their projects; they do not part it from a table.
@@ -57,6 +57,8 @@ final class DrawnGridRule
     /** @var array<int, non-empty-list<DrawnGrid>> of the measured draft in the positions of its lines, by page index */
     private array $gridsByPage = [];
 
+    private ?DrawnGridContinuation $continuation = null;
+
     private float $bodyFontSize = 0.0;
 
     /**
@@ -78,6 +80,7 @@ final class DrawnGridRule
             GridGeometry::holdsAGraphic($regions, $grid->columnEdges, $grid->top(), $grid->bottom()) => DrawnGridRefusal::HoldsAGraphic,
             $this->isDoublePage($draft, $grid->pageIndex) => DrawnGridRefusal::Spread,
             $this->holdsTextOfAGraphic($grid) => DrawnGridRefusal::TextOfAGraphic,
+            $this->continuation?->isCutByAPageBreak($grid) === true => DrawnGridRefusal::GoesOnOverAPageBreak,
             default => null,
         };
     }
@@ -110,6 +113,7 @@ final class DrawnGridRule
         $this->regionsByPage = self::groupByPage($draft->vectorRegions);
         $this->graphicsByPage = self::groupByPage($draft->regionsJudgedAsGraphics ?? throw new \LogicException('The rule needs a draft whose regions are judged (GraphicRegionFilter::judgeRegionsUnlessAlreadyJudged()).'));
         $this->gridsByPage = self::groupByPage(UprightDrawnGrids::of($draft));
+        $this->continuation = DrawnGridContinuation::in($draft, $this->gridsByPage);
         $this->bodyFontSize = GraphicRegionFilter::bodyFontSize($draft->items);
 
         foreach ($draft->items as $item) {
@@ -227,7 +231,7 @@ final class DrawnGridRule
     {
         return array_any(
             $this->gridsByPage[$grid->pageIndex] ?? [],
-            fn(DrawnGrid $other): bool => self::holdsInACell($other, $grid) && $this->refusal($other, $draft) === null,
+            fn(DrawnGrid $other): bool => self::holdsInACell($other, $grid) && in_array($this->refusal($other, $draft), [null, DrawnGridRefusal::GoesOnOverAPageBreak], true),
         );
     }
 

@@ -5,16 +5,15 @@ declare(strict_types=1);
 namespace PdfReader\Tests\Unit\Structure;
 
 use PdfReader\Document\BlockKind;
-use PdfReader\Document\TableCell;
-use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
 use PdfReader\Layout\DrawnGrid;
 use PdfReader\Layout\PdfLayout;
 use PdfReader\Profile\Conventions;
 use PdfReader\Structure\AmountText;
 use PdfReader\Structure\DrawnGridContinuation;
+use PdfReader\Structure\DrawnGridRefusal;
+use PdfReader\Structure\DrawnGridRule;
 use PdfReader\Structure\DrawnGridTableDetector;
-use PdfReader\Structure\FlowBounds;
 use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\GraphicRegionFilter;
 use PdfReader\Structure\StructureDraft;
@@ -31,19 +30,15 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(DrawnGridContinuation::class)]
 final class DrawnGridContinuationTest extends TestCase
 {
-    public function testACellThatGoesOnAtTheTopOfTheNextPageIsWhole(): void
+    public function testAGridWithACellThatGoesOnAtTheTopOfTheNextPageStaysText(): void
     {
         $draft = $this->withoutTheRunningLines(DrawnPageFixture::layout('gr-25.2044.01', 37, 38));
-        $result = $this->detect($draft);
-        $tables = $this->tablesOf($result);
-        $lastCell = $tables[0]->rows[1]->cells[1]->text;
+        [$outer, $inner] = $draft->drawnGrids;
+        $rule = new DrawnGridRule();
 
-        self::assertCount(1, $tables);
-        self::assertStringContainsString('wie Schallschutzfenster sind keine Sanierungsmassnahmen nach Umweltschutzgesetz', $lastCell);
-        self::assertStringContainsString("Lärmschutzverordnung.\nSind die Massnahmen", $lastCell);
-        self::assertStringEndsWith('verstärkt die Rollgeräusche.', $lastCell);
-        self::assertCount(1, $result->items, 'the lines of the next page are in the table');
-        self::assertCount(count($draft->items), $result->items[0]->linesOfTheBlock);
+        self::assertSame(DrawnGridRefusal::GoesOnOverAPageBreak, $rule->refusalBeforeTheTables($outer, $draft));
+        self::assertSame(DrawnGridRefusal::InACellOfATable, $rule->refusal($inner, $draft), 'the text of the cell around it is not cut by a table');
+        self::assertSame($draft->items, $this->detect($draft)->items);
     }
 
     public function testATableAtTheTopOfTheNextPageWithTheSameColumnsStaysATable(): void
@@ -53,60 +48,48 @@ final class DrawnGridContinuationTest extends TestCase
         self::assertSame([4, 7], array_map(static fn(TextBlock $table): int => count($table->rows), $tables));
     }
 
-    public function testOnlyTheFirstRowOfTheNextTableIsTheRest(): void
+    public function testNoGridOfACellOverSeveralPagesIsATable(): void
     {
         $items = [
-            $this->line(0, 107.0, 'Kosten', 'zehn'), $this->line(0, 137.0, 'Ertrag', 'was der Kanton'),
-            $this->line(1, 57.0, null, 'und die Gemeinden zahlen', 'am Rand'), $this->line(1, 87.0, 'Total', 'elf'), $this->line(1, 117.0, 'Saldo', 'null'),
+            self::line(0, 107.0, 'Kosten', 'zehn'), self::line(0, 137.0, 'Ertrag', 'was der Kanton'),
+            self::line(1, 57.0, 'und', 'und die Gemeinden nach dem Gesetz'), self::line(1, 77.0, null, 'und der Verordnung jedes Jahr'),
+            self::line(2, 57.0, null, 'zahlen und was bleibt'), self::line(2, 87.0, 'Total', 'elf'),
         ];
-        $result = $this->detect($this->draftOf($items, [MadeUpGrid::of([100.0, 200.0, 400.0], [100.0, 130.0, 160.0]), MadeUpGrid::of([100.0, 200.0, 400.0], [50.0, 80.0, 110.0, 140.0], pageIndex: 1)]));
+        $columns = [100.0, 200.0, 400.0];
+        $grids = [MadeUpGrid::of($columns, [100.0, 130.0, 160.0]), MadeUpGrid::of($columns, [50.0, 100.0], pageIndex: 1), MadeUpGrid::of($columns, [50.0, 80.0, 110.0], pageIndex: 2)];
 
-        self::assertSame([
-            [['Kosten', 'zehn'], ['Ertrag', 'was der Kanton und die Gemeinden zahlen']],
-            [['Total', 'elf'], ['Saldo', 'null']],
-        ], array_map($this->textsOf(...), $this->tablesOf($result)));
-        self::assertSame(['am Rand'], array_values(array_filter(array_map(static fn(FlowItem $item): ?string => $item->line?->text, $result->items))));
+        self::assertSame($items, $this->detect($this->draftOf($items, $grids))->items);
     }
 
     /**
-     * @return iterable<string, array{list<FlowItem>, list<DrawnGrid>}>
+     * @return iterable<string, array{list<FlowItem>, list<DrawnGrid>, DrawnGridRefusal|null}>
      */
-    public static function provideRowsThatEndOnTheirPage(): iterable
+    public static function providePlacesOfTheText(): iterable
     {
         $grid = MadeUpGrid::of([100.0, 200.0, 400.0], [100.0, 130.0, 160.0]);
         $next = MadeUpGrid::of([100.0, 200.0, 400.0], [50.0, 80.0], pageIndex: 1);
         $above = [self::line(0, 107.0, 'Kosten', 'zehn'), self::line(0, 137.0, 'Ertrag', 'was der Kanton')];
         $below = self::line(1, 57.0, null, 'und die Gemeinden zahlen');
 
-        yield 'text below the grid' => [[...$above, self::line(0, 187.0, 'Quelle', null), $below], [$grid, $next]];
-        yield 'text above the next grid' => [[...$above, self::line(1, 27.0, 'Titel', null), $below], [$grid, $next]];
-        yield 'a sentence that has ended' => [[$above[0], self::line(0, 137.0, 'Ertrag', 'was der Kanton zahlt.'), $below], [$grid, $next]];
-        yield 'a sentence in the row before the last' => [[self::line(0, 107.0, 'Kosten', 'was der Kanton'), self::line(0, 137.0, 'Ertrag', null), $below], [$grid, $next]];
-        yield 'another column of the next grid' => [[...$above, $below], [$grid, MadeUpGrid::of([100.0, 210.0, 400.0], [50.0, 80.0], pageIndex: 1)]];
-        yield 'one more column of the next grid' => [[...$above, $below], [$grid, MadeUpGrid::of([100.0, 200.0, 400.0, 500.0], [50.0, 80.0], pageIndex: 1)]];
-        yield 'a page between them' => [[...$above, self::line(2, 57.0, null, 'und die Gemeinden zahlen')], [$grid, MadeUpGrid::of([100.0, 200.0, 400.0], [50.0, 80.0], pageIndex: 2)]];
-        yield 'a comma above a row with text in two columns' => [[$above[0], self::line(0, 137.0, 'Ertrag', 'der Kanton,'), self::line(1, 57.0, 'Titel', 'Betrag')], [$grid, $next]];
+        yield 'a sentence that goes on' => [[...$above, $below], [$grid, $next], DrawnGridRefusal::GoesOnOverAPageBreak];
+        yield 'text below the grid' => [[...$above, self::line(0, 187.0, 'Quelle', null), $below], [$grid, $next], null];
+        yield 'text above the next grid' => [[...$above, self::line(1, 27.0, 'Titel', null), $below], [$grid, $next], null];
+        yield 'a sentence that has ended' => [[$above[0], self::line(0, 137.0, 'Ertrag', 'was der Kanton zahlt.'), $below], [$grid, $next], null];
+        yield 'a sentence in the row before the last' => [[self::line(0, 107.0, 'Kosten', 'was der Kanton'), self::line(0, 137.0, 'Ertrag', null), $below], [$grid, $next], null];
+        yield 'another column of the next grid' => [[...$above, $below], [$grid, MadeUpGrid::of([100.0, 210.0, 400.0], [50.0, 80.0], pageIndex: 1)], null];
+        yield 'one more column of the next grid' => [[...$above, $below], [$grid, MadeUpGrid::of([100.0, 200.0, 400.0, 500.0], [50.0, 80.0], pageIndex: 1)], null];
+        yield 'a page between them' => [[...$above, self::line(2, 57.0, null, 'und die Gemeinden zahlen')], [$grid, MadeUpGrid::of([100.0, 200.0, 400.0], [50.0, 80.0], pageIndex: 2)], null];
+        yield 'a comma above a row with text in two columns' => [[$above[0], self::line(0, 137.0, 'Ertrag', 'der Kanton,'), self::line(1, 57.0, 'Titel', 'Betrag')], [$grid, $next], null];
     }
 
     /**
      * @param list<FlowItem>  $items
      * @param list<DrawnGrid> $grids
      */
-    #[DataProvider('provideRowsThatEndOnTheirPage')]
-    public function testARowWithoutACertainRestEndsOnItsPage(array $items, array $grids): void
+    #[DataProvider('providePlacesOfTheText')]
+    public function testACellGoesOnOnlyWhereNothingIsBetweenTheRowsAndItsTextIsNotComplete(array $items, array $grids, ?DrawnGridRefusal $expected): void
     {
-        $table = $this->tablesOf($this->detect($this->draftOf($items, $grids)))[0];
-
-        self::assertSame($items[1]->line->runs[1]->text ?? '', $table->rows[1]->cells[1]->text);
-    }
-
-    public function testTheRestIsNotTakenOutOfAGridThatATableOfAnotherStageTouches(): void
-    {
-        $table = FlowItem::ofBlock(TextBlock::table([new TableRow([new TableCell('Total')], false)]), 1, LayoutBuilder::PAGE_HEIGHT, new FlowBounds(80.0, 100.0, 110.0, 400.0));
-        $items = [self::line(0, 107.0, 'Kosten', 'zehn'), self::line(0, 137.0, 'Ertrag', 'was der Kanton'), self::line(1, 57.0, null, 'und die Gemeinden zahlen'), $table];
-        $grids = [MadeUpGrid::of([100.0, 200.0, 400.0], [100.0, 130.0, 160.0]), MadeUpGrid::of([100.0, 200.0, 400.0], [50.0, 80.0, 110.0], pageIndex: 1)];
-
-        self::assertSame('was der Kanton', $this->tablesOf($this->detect($this->draftOf($items, $grids)))[0]->rows[1]->cells[1]->text);
+        self::assertSame($expected, new DrawnGridRule()->refusalBeforeTheTables($grids[0], $this->draftOf($items, $grids)));
     }
 
     private function detect(StructureDraft $draft): StructureDraft
@@ -135,9 +118,9 @@ final class DrawnGridContinuationTest extends TestCase
         return new StructureDraft($items, [], regionsJudgedAsGraphics: [], drawnGrids: $grids);
     }
 
-    private static function line(int $pageIndex, float $top, ?string $left, ?string $right, ?string $beside = null): FlowItem
+    private static function line(int $pageIndex, float $top, ?string $left, ?string $right): FlowItem
     {
-        $runs = [...$left === null ? [] : [[$left, 110.0, 160.0]], ...$right === null ? [] : [[$right, 210.0, 380.0]], ...$beside === null ? [] : [[$beside, 410.0, 460.0]]];
+        $runs = [...$left === null ? [] : [[$left, 110.0, 160.0]], ...$right === null ? [] : [[$right, 210.0, 380.0]]];
 
         return FlowItem::ofLine(LayoutBuilder::lineWithRuns($runs, $top), $pageIndex, LayoutBuilder::PAGE_HEIGHT);
     }
@@ -148,13 +131,5 @@ final class DrawnGridContinuationTest extends TestCase
     private function tablesOf(StructureDraft $draft): array
     {
         return array_values(array_filter(array_column($draft->items, 'block'), static fn(?TextBlock $block): bool => $block?->kind === BlockKind::Table));
-    }
-
-    /**
-     * @return list<list<string>>
-     */
-    private function textsOf(TextBlock $table): array
-    {
-        return array_map(static fn(TableRow $row): array => array_map(static fn(TableCell $cell): string => $cell->text, $row->cells), $table->rows);
     }
 }

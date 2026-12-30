@@ -70,28 +70,16 @@ final class DrawnGridTableDetector implements OrderedStage
         usort($grids, static fn(DrawnGrid $a, DrawnGrid $b): int => [$a->pageIndex, $a->top(), $a->left()] <=> [$b->pageIndex, $b->top(), $b->left()]);
         $rule = new DrawnGridRule();
         $positionsByPage = RegionLines::collectPositionsByPage($draft->items);
-        $openPage = static fn(int $pageIndex): DrawnGridPage => new DrawnGridPage(
-            array_intersect_key($draft->items, array_flip($positionsByPage[$pageIndex] ?? [])),
-            array_values(array_filter($grids, static fn(DrawnGrid $other): bool => $other->pageIndex === $pageIndex)),
-        );
-        $continuation = DrawnGridContinuation::in($draft, $grids);
         $pages = [];
 
         foreach ($grids as $grid) {
-            if ($rule->refusal($grid, $draft) !== null) {
-                continue;
+            if ($rule->refusal($grid, $draft) === null) {
+                $pages[$grid->pageIndex] ??= new DrawnGridPage(
+                    array_intersect_key($draft->items, array_flip($positionsByPage[$grid->pageIndex] ?? [])),
+                    array_values(array_filter($grids, static fn(DrawnGrid $other): bool => $other->pageIndex === $grid->pageIndex)),
+                );
+                $pages[$grid->pageIndex]->readTableOf($grid);
             }
-
-            $next = $continuation->findBelow($grid);
-            $rest = [];
-
-            if ($next !== null && in_array($rule->refusal($next, $draft), [null, DrawnGridRefusal::NoTextSideBySide], true)) {
-                $pages[$next->pageIndex] ??= $openPage($next->pageIndex);
-                $rest = $pages[$next->pageIndex]->takeFirstRowOf($next);
-            }
-
-            $pages[$grid->pageIndex] ??= $openPage($grid->pageIndex);
-            $pages[$grid->pageIndex]->readTableOf($grid, $rest);
         }
 
         return array_values($pages);

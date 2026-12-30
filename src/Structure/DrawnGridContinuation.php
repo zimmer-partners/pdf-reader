@@ -11,24 +11,27 @@ use PdfReader\Layout\LayoutRun;
 use PdfReader\Layout\SvgDrawingReader;
 
 /**
- * Finds the grid at the top of the next page whose first row is the rest of the last row of a grid: a page break moved it
- * there. Both have the same columns, nothing stands between them in the flow, and a cell plainly goes on
- * (TextCellContinuation::goesOn(), as for the tables of text cells).
+ * Tells whether a cell of a grid goes on over the end of its page: in the grid at the top of the next page, or from the one at
+ * the foot of the page before. Both have the same columns, nothing stands between them in the flow, and the text of a cell
+ * plainly goes on (TextCellContinuation::goesOn(), as for the tables of text cells).
  *
- * @internal Helper of DrawnGridTableDetector, not part of the public API.
+ * Which rows such a page break cuts apart is not certain: "Total Aufwand" and "davon Personal" are two rows, though the
+ * second one begins with a small letter. So the grid becomes no table (DrawnGridRefusal::GoesOnOverAPageBreak).
+ *
+ * @internal Helper of DrawnGridRule, not part of the public API.
  */
 final readonly class DrawnGridContinuation
 {
     /**
-     * @param list<DrawnGrid>                      $grids
-     * @param array<int, non-empty-list<FlowItem>> $itemsByPage by page index, in the order of the flow
+     * @param array<int, non-empty-list<DrawnGrid>> $gridsByPage by page index
+     * @param array<int, non-empty-list<FlowItem>>  $itemsByPage by page index, in the order of the flow
      */
-    private function __construct(private array $grids, private array $itemsByPage) {}
+    private function __construct(private array $gridsByPage, private array $itemsByPage) {}
 
     /**
-     * @param list<DrawnGrid> $grids all grids of the document in the positions of the lines
+     * @param array<int, non-empty-list<DrawnGrid>> $gridsByPage all grids of the draft in the positions of the lines, by page index
      */
-    public static function in(StructureDraft $draft, array $grids): self
+    public static function in(StructureDraft $draft, array $gridsByPage): self
     {
         $itemsByPage = [];
 
@@ -36,35 +39,39 @@ final readonly class DrawnGridContinuation
             $itemsByPage[$item->pageIndex][] = $item;
         }
 
-        return new self($grids, $itemsByPage);
+        return new self($gridsByPage, $itemsByPage);
     }
 
-    public function findBelow(DrawnGrid $grid): ?DrawnGrid
+    public function isCutByAPageBreak(DrawnGrid $grid): bool
     {
-        $itemsAbove = $this->itemsByPage[$grid->pageIndex] ?? [];
-        $itemsBelow = $this->itemsByPage[$grid->pageIndex + 1] ?? [];
-        $lastItem = $itemsAbove === [] ? null : $itemsAbove[count($itemsAbove) - 1];
-        $firstItem = $itemsBelow[0] ?? null;
+        return array_any($this->gridsByPage[$grid->pageIndex + 1] ?? [], fn(DrawnGrid $next): bool => $this->goesOnIn($grid, $next))
+            || array_any($this->gridsByPage[$grid->pageIndex - 1] ?? [], fn(DrawnGrid $before): bool => $this->goesOnIn($before, $grid));
+    }
 
-        if ($lastItem?->line === null || $firstItem?->line === null) {
-            return null;
+    /**
+     * @param DrawnGrid $next on the page below that of the grid
+     */
+    private function goesOnIn(DrawnGrid $grid, DrawnGrid $next): bool
+    {
+        if (!self::haveTheSameColumns($grid, $next)) {
+            return false;
+        }
+
+        $itemsAbove = $this->itemsByPage[$grid->pageIndex] ?? [];
+        $itemsBelow = $this->itemsByPage[$next->pageIndex] ?? [];
+        $lastLine = $itemsAbove === [] ? null : $itemsAbove[count($itemsAbove) - 1]->line;
+        $firstLine = $itemsBelow === [] ? null : $itemsBelow[0]->line;
+
+        if ($lastLine === null || $firstLine === null) {
+            return false;
         }
 
         $lastRow = self::collectLinesOfARow($grid, $itemsAbove, count($grid->rowEdges) - 2);
+        $firstRow = self::collectLinesOfARow($next, $itemsBelow, 0);
 
-        if (!in_array($lastItem->line, $lastRow['lines'], true)) {
-            return null;
-        }
-
-        return array_find($this->grids, function (DrawnGrid $next) use ($grid, $itemsBelow, $firstItem, $lastRow): bool {
-            if ($next->pageIndex !== $grid->pageIndex + 1 || !self::haveTheSameColumns($grid, $next)) {
-                return false;
-            }
-
-            $firstRow = self::collectLinesOfARow($next, $itemsBelow, 0);
-
-            return in_array($firstItem->line, $firstRow['lines'], true) && self::hasACellThatGoesOn($lastRow['cells'], $firstRow['cells']);
-        });
+        return in_array($lastLine, $lastRow['lines'], true)
+            && in_array($firstLine, $firstRow['lines'], true)
+            && self::hasACellThatGoesOn($lastRow['cells'], $firstRow['cells']);
     }
 
     private static function haveTheSameColumns(DrawnGrid $grid, DrawnGrid $next): bool
