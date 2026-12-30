@@ -60,6 +60,7 @@ final class TextCellRows
     private const SAME_PITCH_TOLERANCE = 1.5;
     private const string SMALL_LETTER_PATTERN = '/^\p{Ll}/u';
     private const string LEADING_DASH_PATTERN = '/^[–-]/u';
+    private const string DASHES_PATTERN = '/^[-–—\s]+$/u';
     private const float MAX_SHARE_OF_VALUE_CELLS_IN_A_TABLE_OF_TEXT = 0.4; // tuned on the drawn grids of the corpus only
 
     public function __construct(private readonly LineJoiner $lineJoiner) {}
@@ -491,13 +492,13 @@ final class TextCellRows
 
     /**
      * The bullet that a line of a cell starts with. A dash before a number without letters is the sign of the number
-     * ("– 5.5", set with a space) and no bullet.
+     * ("– 5.5", set with a space) and no bullet. A line of nothing but dashes ("- - -") says that there is no value.
      */
     private function findBulletOf(string $lineText): ?ListMarker
     {
         $marker = ListMarker::parse($lineText);
 
-        if ($marker?->style !== 'bullet') {
+        if ($marker?->style !== 'bullet' || preg_match(self::DASHES_PATTERN, $lineText) === 1) {
             return null;
         }
 

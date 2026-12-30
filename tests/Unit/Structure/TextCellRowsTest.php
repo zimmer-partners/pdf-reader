@@ -255,6 +255,16 @@ final class TextCellRowsTest extends TestCase
         self::assertSame(["• Die Flotte\n• Die Ladestationen", "• 2030\n• 2035"], array_column($rows[0] ?? [], 'text'));
     }
 
+    public function testDashesAloneAreNoBulletInACell(): void
+    {
+        // 390615, page 8: no amount in the column "Bisheriger Betriebsbeitrag".
+        $lines = [$this->twoColumnLine(['Camerata Variabile', 100.0], ['- - -', 400.0], 100.0), $this->twoColumnLine(['– –', 100.0], ['- - Total', 400.0], 117.0)];
+
+        $rows = $this->rows->cutLinesIntoRowsOfCells($lines, [100.0, 400.0], [115.0], isRuledGrid: true);
+
+        self::assertSame([['Camerata Variabile', '- - -'], ['– –', '• - Total']], array_map(static fn(array $cells): array => array_column($cells, 'text'), $rows ?? []));
+    }
+
     public function testSignedNumbersAreNoBulletListThatRefusesARegionWithoutAGrid(): void
     {
         $linesWithCellsOnTheLeft = fn(string $first, string $second): array => [
