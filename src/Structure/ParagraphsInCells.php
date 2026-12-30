@@ -17,7 +17,9 @@ use PdfReader\Layout\LayoutLine;
  * - A sentence that goes on is not torn by a gap, unless a whole line is left out: in the row of another cell a line may
  *   stand lower than its text.
  *
- * Two codes under each other ("Q2", "2027") are two entries, however close they stand.
+ * Two codes under each other ("Q2", "2027") are two entries, however close they stand. A cell beside them with as many lines at
+ * the same heights has two entries as well ("Beschluss Landrat", "geplanter Vollzug"), but for the one that names the row: a
+ * row has one name, and that one may be wrapped.
  *
  * @internal Helper of DrawnGridRows, not part of the public API.
  */
@@ -33,10 +35,11 @@ final readonly class ParagraphsInCells
     /**
      * @param non-empty-array<int, non-empty-list<LayoutLine>> $linesByCell   from top to bottom
      * @param array<int, string>                               $columnsOfCell what cells of the same columns have in common, by cell
+     * @param list<int>                                        $namesOfRows   the cells that name their row
      *
      * @return array<int, array<int, true>> by cell, the index of each line that starts a paragraph below another one
      */
-    public static function findStarts(array $linesByCell, array $columnsOfCell): array
+    public static function findStarts(array $linesByCell, array $columnsOfCell, array $namesOfRows = []): array
     {
         $itemsByCell = array_map(static fn(array $lines): array => array_map(self::asItemFromTheLeftEdge(...), $lines), $linesByCell);
         $paragraphs = new self(LinePitches::ofCells(array_values($itemsByCell)));
@@ -50,6 +53,29 @@ final readonly class ParagraphsInCells
 
         foreach ($itemsByCell as $cell => $items) {
             $starts[$cell] = count($items) === 1 ? [] : $paragraphs->findStartsInACell($items, $linesByColumn[$columnsOfCell[$cell]]);
+        }
+
+        return self::addEntriesBesideEntries($starts, $linesByCell, $namesOfRows);
+    }
+
+    /**
+     * @param array<int, array<int, true>>                     $starts      by cell
+     * @param non-empty-array<int, non-empty-list<LayoutLine>> $linesByCell
+     * @param list<int>                                        $namesOfRows
+     *
+     * @return array<int, array<int, true>>
+     */
+    private static function addEntriesBesideEntries(array $starts, array $linesByCell, array $namesOfRows): array
+    {
+        $hasOnlyEntries = static fn(array $lines, int $cell): bool => count($starts[$cell]) === count($lines) - 1;
+        $cellsOfEntries = array_filter($linesByCell, $hasOnlyEntries, ARRAY_FILTER_USE_BOTH);
+
+        foreach (array_diff_key($linesByCell, array_flip($namesOfRows)) as $cell => $lines) {
+            foreach ($cellsOfEntries as $other => $entries) {
+                if (TextRowsOfADrawnRow::hasLinesSideBySide([$lines, $entries])) {
+                    $starts[$cell] = $starts[$other];
+                }
+            }
         }
 
         return $starts;

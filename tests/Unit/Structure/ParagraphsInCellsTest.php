@@ -12,6 +12,8 @@ use PdfReader\Layout\RunPiece;
 use PdfReader\Structure\DrawnGridRows;
 use PdfReader\Structure\ParagraphsInCells;
 use PdfReader\Tests\Support\DrawnPageFixture;
+use PdfReader\Tests\Support\LayoutBuilder;
+use PdfReader\Tests\Support\MadeUpGrid;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -74,6 +76,55 @@ final class ParagraphsInCellsTest extends TestCase
         $rows = DrawnGridRows::of(DrawnPageFixture::grid('bl-afp-2027-2030', 296), DrawnPageFixture::layout('bl-afp-2027-2030', 296)->pages[0]->lines) ?? [];
 
         self::assertSame(["Q2\nQ1", "Q3\nQ1", "Q3\nQ2", "Q2\nQ1"], array_map(static fn(TableRow $row): string => $row->cells[8]->text, array_slice($rows, 1)));
+    }
+
+    public function testTheTextsBesideCodesUnderEachOtherAreEntriesToo(): void
+    {
+        $rows = DrawnGridRows::of(DrawnPageFixture::grid('bl-afp-2027-2030', 296), DrawnPageFixture::layout('bl-afp-2027-2030', 296)->pages[0]->lines) ?? [];
+
+        self::assertSame(array_fill(0, 4, "Beschluss Landrat\ngeplanter Vollzug"), array_map(static fn(TableRow $row): string => $row->cells[7]->text, array_slice($rows, 1)));
+        self::assertSame('Wahlvorbereitungsgremium Richterwahlen', $rows[3]->cells[0]->text);
+    }
+
+    public function testTheNameOfARowStaysWholeBesideCodes(): void
+    {
+        $lines = [
+            LayoutBuilder::lineWithRuns([['Zusammenlegung der', 110.0, 240.0], ['Q2', 310.0, 330.0], ['Beschluss des Landrats', 410.0, 560.0]], 105.0),
+            LayoutBuilder::lineWithRuns([['Staatsanwaltschaften', 110.0, 250.0], ['Q1', 310.0, 330.0], ['geplanter Vollzug', 410.0, 520.0]], 123.0),
+            LayoutBuilder::lineWithRuns([['Polizeigesetz', 110.0, 200.0], ['Q4', 310.0, 330.0], ['Beschluss des Landrats', 410.0, 560.0]], 155.0),
+        ];
+        $rows = DrawnGridRows::of(MadeUpGrid::of([100.0, 300.0, 400.0, 600.0], [100.0, 150.0, 180.0]), $lines) ?? [];
+
+        self::assertSame(['Zusammenlegung der Staatsanwaltschaften', "Q2\nQ1", "Beschluss des Landrats\ngeplanter Vollzug"], array_column($rows[0]->cells, 'text'));
+    }
+
+    /**
+     * @return iterable<string, array{list<array{string, float}>, list<array{string, float}>, list<int>, bool}>
+     */
+    public static function provideCellsBesideCodes(): iterable
+    {
+        $text = [['Beschluss des Landrats', 100.0], ['geplanter Vollzug', 117.0]];
+        $codes = [['Q2', 100.0], ['Q1', 117.0]];
+
+        yield 'as many lines at the same heights' => [$text, $codes, [], true];
+        yield 'the name of the row' => [$text, $codes, [0], false];
+        yield 'another height of the second line' => [$text, [['Q2', 100.0], ['Q1', 134.0]], [], false];
+        yield 'one more line' => [[...$text, ['im Kanton', 134.0]], $codes, [], false];
+        yield 'a wrapped text beside it' => [$text, [['Teilrevision der', 100.0], ['Verordnung', 117.0]], [], false];
+        yield 'one code and a text' => [[...$text, ['im Kanton', 134.0]], [['Q2', 100.0], ['Q1', 117.0], ['oder', 134.0]], [], false];
+    }
+
+    /**
+     * @param list<array{string, float}> $text
+     * @param list<array{string, float}> $beside
+     * @param list<int>                  $namesOfRows
+     */
+    #[DataProvider('provideCellsBesideCodes')]
+    public function testOnlyALineBesideEachCodeOfTheRowIsAnEntry(array $text, array $beside, array $namesOfRows, bool $isAnEntry): void
+    {
+        $lineOf = static fn(array $textAndTop): LayoutLine => new LayoutLine($textAndTop[0], 13.0, false, $textAndTop[1], 100.0, 100.0 + 7.0 * strlen($textAndTop[0]), 15.0, [new LayoutRun($textAndTop[0], 100.0, 100.0 + 7.0 * strlen($textAndTop[0]), false)]);
+
+        self::assertSame($isAnEntry ? [1 => true] : [], ParagraphsInCells::findStarts([array_map($lineOf, $text), array_map($lineOf, $beside)], ['1+1', '2+1'], $namesOfRows)[0]);
     }
 
     public function testTheRaisedNumberOfAClauseStartsAParagraph(): void

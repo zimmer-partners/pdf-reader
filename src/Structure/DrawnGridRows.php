@@ -154,10 +154,13 @@ final class DrawnGridRows
      */
     private static function findParagraphStarts(DrawnGrid $grid, array $linesByCell): array
     {
-        $columnsOfCell = array_map(static fn(DrawnGridCell $cell): string => $cell->firstColumn . '+' . $cell->columnCount, array_intersect_key($grid->cells, $linesByCell));
+        $gridCells = array_intersect_key($grid->cells, $linesByCell);
+        $columnsOfCell = array_map(static fn(DrawnGridCell $cell): string => $cell->firstColumn . '+' . $cell->columnCount, $gridCells);
+        $firstColumns = array_column($gridCells, 'firstColumn');
+        $namesOfRows = array_keys(array_filter($gridCells, static fn(DrawnGridCell $cell): bool => array_all($firstColumns, static fn(int $column): bool => $column >= $cell->firstColumn)));
         $asLine = static fn(array $cellLine): LayoutLine => RestOfALine::of(new LayoutLine('', $cellLine['runs'][0]->fontSize, $cellLine['runs'][0]->bold, $cellLine['top'], 0.0, 0.0, $cellLine['height'], []), $cellLine['runs']);
 
-        return ParagraphsInCells::findStarts(array_map(static fn(array $cellLines): array => array_map($asLine, $cellLines), $linesByCell), $columnsOfCell);
+        return ParagraphsInCells::findStarts(array_map(static fn(array $cellLines): array => array_map($asLine, $cellLines), $linesByCell), $columnsOfCell, $namesOfRows);
     }
 
     /**
