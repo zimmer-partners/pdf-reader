@@ -17,8 +17,9 @@ use PdfReader\Layout\VectorRegion;
 
 /**
  * The rule which drawn grids become a table of DrawnGridTableDetector: two enclosed cells side by side that share a border
- * both hold text, no standing bar of a chart lies on a line across the grid, no line down ends beside a line of text, no picture or chart stands in it, the page is
- * no double page, none of its text is the text of a graphic, no cell goes on over a page break, no stage before has made a
+ * both hold text, no standing bar of a chart lies on a line across the grid, no line down ends beside a line of text, its
+ * text is not a single line of which one piece lies over several sides, no picture or chart stands in it, the page is no
+ * double page, none of its text is the text of a graphic, no cell goes on over a page break, no stage before has made a
  * table over one of its cells, and it does not stand in a cell of a grid that is a table itself.
  *
  * No condition measures a cell or asks what a text says. The bars of a project plan lie on the lines down between its
@@ -40,6 +41,9 @@ use PdfReader\Layout\VectorRegion;
  */
 final class DrawnGridRule
 {
+    /** A text over one side of a cell may be that of two cells written as one piece, also in a table of a single line. */
+    private const int MIN_CELLS_UNDER_ONE_TEXT_OF_A_DRAWING = 3;
+
     private ?StructureDraft $measuredDraft = null;
 
     /** @var array<int, non-empty-list<LayoutLine>> of the measured draft, by page index */
@@ -77,6 +81,7 @@ final class DrawnGridRule
             !$this->hasTextSideBySide($grid) => DrawnGridRefusal::NoTextSideBySide,
             $grid->hasAFillOnALineAcross => DrawnGridRefusal::FillOnALine,
             $this->hasALineThatEndsBesideText($grid) => DrawnGridRefusal::LineEndsBesideText,
+            $this->isASingleLineOverItsSides($grid) => DrawnGridRefusal::TextOverSeveralSides,
             GridGeometry::holdsAGraphic($regions, $grid->columnEdges, $grid->top(), $grid->bottom()) => DrawnGridRefusal::HoldsAGraphic,
             $this->isDoublePage($draft, $grid->pageIndex) => DrawnGridRefusal::Spread,
             $this->holdsTextOfAGraphic($grid) => DrawnGridRefusal::TextOfAGraphic,
@@ -198,6 +203,21 @@ final class DrawnGridRule
         $tolerance = DrawnGridFinder::MEETING_DISTANCE_POINTS * SvgDrawingReader::PIXELS_PER_POINT;
 
         return $x >= $box['left'] && $x <= $box['right'] && $y > $line->top + $tolerance && $y < $line->top + $line->height - $tolerance;
+    }
+
+    /**
+     * Whether the grid holds one line of text alone, of which a piece lies over several sides of cells. In a table of more
+     * lines the others show where the columns are; here nothing does, and pdftohtml has written the text as one.
+     */
+    private function isASingleLineOverItsSides(DrawnGrid $grid): bool
+    {
+        $text = new DrawnGridText($grid);
+        $lines = array_values(array_filter($this->linesByPage[$grid->pageIndex] ?? [], static fn(LayoutLine $line): bool => $text->partByCell($line)['cells'] !== []));
+
+        return count($lines) === 1 && array_any(
+            $lines[0]->runs,
+            static fn(LayoutRun $run): bool => count($text->partByCell(RestOfALine::of($lines[0], [$run]))['cells']) >= self::MIN_CELLS_UNDER_ONE_TEXT_OF_A_DRAWING,
+        );
     }
 
     private function isDoublePage(StructureDraft $draft, int $pageIndex): bool

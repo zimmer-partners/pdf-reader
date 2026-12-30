@@ -20,6 +20,9 @@ enum DrawnGridRefusal
     /** A line down ends beside a line of text, on no other line: a timetable, whose lines join the times of a train. */
     case LineEndsBesideText;
 
+    /** The grid holds a single line of text, and one piece of it lies over several sides of cells: lines between the letters of a word. */
+    case TextOverSeveralSides;
+
     /** A picture or a chart stands in the grid (GridGeometry::holdsAGraphic()). */
     case HoldsAGraphic;
 

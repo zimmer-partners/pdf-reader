@@ -19,6 +19,7 @@ use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Tests\Support\DrawnPageFixture;
 use PdfReader\Tests\Support\LayoutBuilder;
+use PdfReader\Tests\Support\MadeUpGrid;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -141,6 +142,31 @@ final class DrawnGridRuleTest extends TestCase
         $draft = new StructureDraft([$lineOf([['Eins', 110.0, 140.0], ['Zwei', 210.0, 240.0]], 70.0), $lineOf([['Drei', 110.0, 140.0], ['Vier', 210.0, 240.0]], 100.0)], [], regionsJudgedAsGraphics: []);
 
         self::assertSame($isRefused ? DrawnGridRefusal::LineEndsBesideText : null, new DrawnGridRule()->refusalBeforeTheTables($grid, $draft));
+    }
+
+    public function testLinesBetweenTheLettersOfAWordAreADrawing(): void
+    {
+        self::assertSame(DrawnGridRefusal::TextOverSeveralSides, $this->refusalOf('thinkpython', 95));
+    }
+
+    /**
+     * @return iterable<string, array{list<list<array{string, float, float}>>}> the pieces of each line
+     */
+    public static function provideTextsOverSides(): iterable
+    {
+        yield 'over one side of a single line' => [[[['Eins Zwei', 110.0, 290.0], ['Drei', 310.0, 390.0]]]];
+        yield 'over two sides of one line of a table' => [[[['Eins', 110.0, 190.0], ['Zwei', 210.0, 290.0], ['Drei', 310.0, 390.0]], [['Vier Fünf Sechs', 110.0, 390.0]]]];
+    }
+
+    /**
+     * @param list<list<array{string, float, float}>> $lines
+     */
+    #[DataProvider('provideTextsOverSides')]
+    public function testATextOverSidesMayBeThatOfSeveralCells(array $lines): void
+    {
+        $items = array_map(static fn(array $runs, int $row): FlowItem => FlowItem::ofLine(LayoutBuilder::lineWithRuns($runs, 107.0 + 30.0 * $row), 0, LayoutBuilder::PAGE_HEIGHT), $lines, array_keys($lines));
+
+        self::assertNull(new DrawnGridRule()->refusalBeforeTheTables(MadeUpGrid::of([100.0, 200.0, 300.0, 400.0], [100.0, 130.0, 160.0]), new StructureDraft($items, [], regionsJudgedAsGraphics: [])));
     }
 
     public function testAMapInACellIsAGraphic(): void
