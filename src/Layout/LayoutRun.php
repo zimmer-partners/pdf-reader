@@ -32,6 +32,13 @@ final readonly class LayoutRun
          *           a line can measure the style of the rest; 0.0 when unknown (runs built by the table stages)
          */
         public float $fontSize = 0.0,
+        /**
+         * @internal the pieces of pdftohtml that the run was written from, for cutting it at the side of a drawn cell; empty
+         *           when it is one piece without further blanks, and for runs that other classes build
+         *
+         * @var list<RunPiece>
+         */
+        public array $pieces = [],
     ) {}
 
     /**
@@ -42,5 +49,20 @@ final readonly class LayoutRun
         $keepsParts = $this->parts !== [] && implode('', array_map(static fn(EmphasisPart $part): string => $part->text, $this->parts)) === $text;
 
         return new self($text, $this->left, $this->right, $this->bold, $this->italic, $this->isMarginReference, $keepsParts ? $this->parts : [], $this->fontSize);
+    }
+
+    /**
+     * The same run with its text written anew, piece by piece where it knows them.
+     *
+     * @internal not covered by semantic versioning
+     *
+     * @param \Closure(string): string $rewrite
+     */
+    public function withRewrittenText(\Closure $rewrite): self
+    {
+        $run = $this->withText($rewrite($this->text));
+        $pieces = array_map(static fn(RunPiece $piece): RunPiece => $piece->withText($rewrite($piece->text)), $this->pieces);
+
+        return new self($run->text, $run->left, $run->right, $run->bold, $run->italic, $run->isMarginReference, $run->parts, $run->fontSize, $pieces);
     }
 }

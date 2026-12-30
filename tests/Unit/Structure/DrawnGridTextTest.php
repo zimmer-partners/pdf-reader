@@ -9,6 +9,8 @@ use PdfReader\Layout\DrawnGridCell;
 use PdfReader\Layout\EmphasisPart;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutRun;
+use PdfReader\Layout\RunPiece;
+use PdfReader\Document\FootnoteMarker;
 use PdfReader\Structure\DrawnGridText;
 use PHPUnit\Framework\TestCase;
 
@@ -59,6 +61,46 @@ final class DrawnGridTextTest extends TestCase
 
         self::assertSame([true, false], [$pieces[0][0]->bold, $pieces[0][0]->italic]);
         self::assertSame([false, true], [$pieces[1][0]->bold, $pieces[1][0]->italic]);
+    }
+
+    public function testABlankBeforeATextThatReachesOverTheSideCutsNoWordOff(): void
+    {
+        // de-kindergeld-form, page 2: the box of the text begins with four blanks, in the cell to the left.
+        $line = $this->line(110.0, new LayoutRun('Ich bestätige die', 185.0, 285.0, false, pieces: [new RunPiece('Ich bestätige die', 185.0, 285.0, '    Ich bestätige die ')]));
+
+        self::assertSame([['Ich bestätige die'], []], $this->textsOf($line, [1]));
+    }
+
+    public function testATextThatALetterOfReachesOverTheSideStaysWhole(): void
+    {
+        $line = $this->line(110.0, new LayoutRun('a) an Aufwendungen', 196.0, 290.0, false));
+
+        self::assertSame([['a) an Aufwendungen'], []], $this->textsOf($line, [1]));
+    }
+
+    public function testPiecesThatTouchArePartedAtTheSideBetweenThem(): void
+    {
+        // gr-23.5237.03, page 13: the raised number of the clause on the right touches the end of the line on the left.
+        $pieces = [new RunPiece('Beiträge gemäss § 5d ge-', 105.0, 198.0), new RunPiece('1', 201.0, 205.0)];
+
+        self::assertSame([['Beiträge gemäss § 5d ge-'], ['1'], []], $this->textsOf($this->line(110.0, new LayoutRun('Beiträge gemäss § 5d ge-1', 105.0, 205.0, false, pieces: $pieces)), [0, 1]));
+    }
+
+    public function testAFootnoteMarkerIsCutOffWhole(): void
+    {
+        $marker = FootnoteMarker::encode(3);
+        $pieces = [new RunPiece('zweiter Absatz', 110.0, 198.0), new RunPiece($marker, 202.0, 206.0, '3')];
+
+        self::assertSame([['zweiter Absatz'], [$marker], []], $this->textsOf($this->line(110.0, new LayoutRun('zweiter Absatz' . $marker, 110.0, 206.0, false, pieces: $pieces)), [0, 1]));
+    }
+
+    public function testARunWithARewrittenMarkerIsStillCutBetweenItsPieces(): void
+    {
+        $pieces = [new RunPiece('Absatz', 110.0, 198.0), new RunPiece(FootnoteMarker::encode(3), 202.0, 206.0, '3')];
+        $run = new LayoutRun('Absatz' . FootnoteMarker::encode(3), 110.0, 206.0, false, pieces: $pieces)
+            ->withRewrittenText(static fn(string $text): string => str_replace(FootnoteMarker::encode(3), FootnoteMarker::encode(12), $text));
+
+        self::assertSame([['Absatz'], [FootnoteMarker::encode(12)], []], $this->textsOf($this->line(110.0, $run), [0, 1]));
     }
 
     public function testTheCellsRightOfACellShareItsSide(): void

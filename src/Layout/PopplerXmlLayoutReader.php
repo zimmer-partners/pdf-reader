@@ -676,6 +676,7 @@ final class PopplerXmlLayoutReader
         }
 
         $left = (float) $element->getAttribute('left');
+        $drawnText = (string) preg_replace('/' . TextFragment::WHITE_SPACE_CHARACTER . '/u', ' ', $raw);
 
         return new TextFragment(
             $text,
@@ -689,6 +690,7 @@ final class PopplerXmlLayoutReader
             // One <b> or <i> anywhere in the fragment marks the whole fragment (pdftohtml wraps whole runs).
             $element->getElementsByTagName('b')->length > 0,
             $element->getElementsByTagName('i')->length > 0,
+            drawnText: $drawnText === $text ? '' : $drawnText,
         );
     }
 
@@ -708,7 +710,7 @@ final class PopplerXmlLayoutReader
 
         $textCellEdges = $cells === null ? [] : array_map(static fn(array $column): float => $column['left'], $cells->columns);
         $mainFragment = $this->fragmentOfTheMainHeight($row);
-        /** @var list<array{text: string, left: float, right: float, bold: bool, italic: bool, isMarginReference: bool, parts: non-empty-list<EmphasisPart>, charactersBySize: array<string, int>}> $runs */
+        /** @var list<array{text: string, left: float, right: float, bold: bool, italic: bool, isMarginReference: bool, parts: non-empty-list<EmphasisPart>, pieces: non-empty-list<RunPiece>, charactersBySize: array<string, int>}> $runs */
         $runs = [];
         $previous = null;
         $characterCountByStyle = [];
@@ -720,7 +722,7 @@ final class PopplerXmlLayoutReader
 
             // A marker belongs to the word before it, even when pdftohtml leaves a gap.
             if ($previous === null || (!$isMarker && ($fragment->isMarginReference || !$previous->isWrittenTogetherWith($fragment) || $this->liesBeyondABorder($previous, $fragment, $cells)))) {
-                $runs[] = ['text' => $piece, 'left' => $fragment->left, 'right' => $fragment->right, 'bold' => $fragment->bold, 'italic' => $fragment->italic, 'isMarginReference' => $fragment->isMarginReference, 'parts' => [new EmphasisPart($piece, $fragment->bold, $fragment->italic)], 'charactersBySize' => []];
+                $runs[] = ['text' => $piece, 'left' => $fragment->left, 'right' => $fragment->right, 'bold' => $fragment->bold, 'italic' => $fragment->italic, 'isMarginReference' => $fragment->isMarginReference, 'parts' => [new EmphasisPart($piece, $fragment->bold, $fragment->italic)], 'pieces' => [], 'charactersBySize' => []];
             } else {
                 $last = array_key_last($runs);
                 $runs[$last]['text'] .= $piece;
@@ -737,8 +739,10 @@ final class PopplerXmlLayoutReader
                 }
             }
 
+            $last = array_key_last($runs);
+            $runs[$last]['pieces'][] = new RunPiece($piece, $fragment->left, $fragment->right, $fragment->drawnText);
+
             if (!$isMarker) {
-                $last = array_key_last($runs);
                 $runs[$last]['charactersBySize'][(string) $fragment->fontSize] = ($runs[$last]['charactersBySize'][(string) $fragment->fontSize] ?? 0) + mb_strlen($fragment->text);
                 $style = $this->styleKeyOf($fragment);
                 $characterCountByStyle[$style] = ($characterCountByStyle[$style] ?? 0) + mb_strlen($fragment->text);
@@ -750,7 +754,7 @@ final class PopplerXmlLayoutReader
         $dominantStyle = $this->dominantStyleOf($characterCountByStyle, $mainFragment);
         [$fontSize, $bold] = explode('|', $dominantStyle);
         $layoutRuns = array_map(
-            fn(array $run): LayoutRun => new LayoutRun($run['text'], $run['left'], $run['right'], $run['bold'], $run['italic'], $run['isMarginReference'], EmphasisPart::mergedIfStyled($run['parts']), $this->mostFrequentSizeOf($run['charactersBySize'])),
+            fn(array $run): LayoutRun => new LayoutRun($run['text'], $run['left'], $run['right'], $run['bold'], $run['italic'], $run['isMarginReference'], EmphasisPart::mergedIfStyled($run['parts']), $this->mostFrequentSizeOf($run['charactersBySize']), RunPiece::unlessTheyAreTheRun($run['pieces'])),
             $runs,
         );
 

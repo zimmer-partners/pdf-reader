@@ -9,6 +9,7 @@ use PdfReader\Document\FootnoteMarker;
 use PdfReader\Layout\EmphasisPart;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutRun;
+use PdfReader\Layout\RunPiece;
 use PdfReader\Layout\ColumnAnalysis;
 use PdfReader\Layout\FragmentRows;
 use PdfReader\Layout\MeasuredRows;
@@ -536,9 +537,16 @@ final class PopplerXmlLayoutReaderTest extends TestCase
 
         self::assertSame('Übergeordnete Leistungen 302’000', $line->text);
         self::assertEquals([
-            new LayoutRun('Übergeordnete Leistungen', 207.0, 371.0, fontSize: 14.0),
-            new LayoutRun('302’000', 763.0, 815.0, fontSize: 14.0),
+            new LayoutRun('Übergeordnete Leistungen', 207.0, 371.0, fontSize: 14.0, pieces: [new RunPiece('Übergeordnete Leistungen', 207.0, 371.0, 'Übergeordnete Leistungen ')]),
+            new LayoutRun('302’000', 763.0, 815.0, fontSize: 14.0, pieces: [new RunPiece('302’000', 763.0, 815.0, '302’000 ')]),
         ], $line->runs);
+    }
+
+    public function testARunOfOnePieceWithoutFurtherBlanksKeepsNoPieces(): void
+    {
+        $layout = $this->reader->read($this->xml('<fontspec id="2" size="14" family="Arial"/><text top="417" left="99" width="60" height="13" font="2">Kosten im Jahr</text>'));
+
+        self::assertSame([], $layout->pages[0]->lines[0]->runs[0]->pieces);
     }
 
     public function testFragmentsThatTouchFormOneRun(): void
@@ -553,7 +561,8 @@ final class PopplerXmlLayoutReaderTest extends TestCase
         $line = $layout->pages[0]->lines[0];
 
         self::assertSame('Systementwicklung 113’000', $line->text);
-        self::assertEquals(new LayoutRun('113’000', 763.0, 815.0, fontSize: 14.0), $line->runs[1]);
+        $pieces = [new RunPiece('11', 763.0, 778.0), new RunPiece('3’000', 778.0, 815.0, '3’000 ')];
+        self::assertEquals(new LayoutRun('113’000', 763.0, 815.0, fontSize: 14.0, pieces: $pieces), $line->runs[1]);
     }
 
     public function testARunKnowsTheFontSizeOfMostOfItsCharacters(): void

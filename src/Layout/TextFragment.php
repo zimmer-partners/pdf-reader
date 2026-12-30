@@ -40,6 +40,8 @@ final readonly class TextFragment
         public bool $italic = false,
         public bool $isMarginReference = false,
         public bool $isDrawnTwice = false,
+        /** The text with every blank that was drawn, also before and behind it; empty when it is the text itself. */
+        public string $drawnText = '',
     ) {}
 
     /**
@@ -47,7 +49,7 @@ final readonly class TextFragment
      */
     public function asMarginReference(): self
     {
-        return new self($this->text, $this->spaceBefore, $this->spaceAfter, $this->top, $this->left, $this->right, $this->height, $this->fontSize, $this->bold, $this->italic, true, $this->isDrawnTwice);
+        return new self($this->text, $this->spaceBefore, $this->spaceAfter, $this->top, $this->left, $this->right, $this->height, $this->fontSize, $this->bold, $this->italic, true, $this->isDrawnTwice, $this->drawnText);
     }
 
     /**
@@ -55,7 +57,7 @@ final readonly class TextFragment
      */
     public function asDrawnTwice(): self
     {
-        return new self($this->text, $this->spaceBefore, $this->spaceAfter, $this->top, $this->left, $this->right, $this->height, $this->fontSize, $this->bold, $this->italic, $this->isMarginReference, true);
+        return new self($this->text, $this->spaceBefore, $this->spaceAfter, $this->top, $this->left, $this->right, $this->height, $this->fontSize, $this->bold, $this->italic, $this->isMarginReference, true, $this->drawnText);
     }
 
     /**
@@ -63,7 +65,7 @@ final readonly class TextFragment
      */
     public function withSpaces(bool $before, bool $after): self
     {
-        return new self($this->text, $before, $after, $this->top, $this->left, $this->right, $this->height, $this->fontSize, $this->bold, $this->italic, $this->isMarginReference, $this->isDrawnTwice);
+        return new self($this->text, $before, $after, $this->top, $this->left, $this->right, $this->height, $this->fontSize, $this->bold, $this->italic, $this->isMarginReference, $this->isDrawnTwice, $this->drawnText);
     }
 
     /**

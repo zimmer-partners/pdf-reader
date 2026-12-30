@@ -6,16 +6,13 @@ namespace PdfReader\Structure;
 
 use PdfReader\Layout\DrawnGrid;
 use PdfReader\Layout\DrawnGridCell;
-use PdfReader\Layout\EmphasisPart;
-use PdfReader\Layout\GridCellFragments;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutRun;
-use PdfReader\Layout\TextFragment;
 
 /**
  * Tells which cell of a drawn grid holds a piece of text: the one its centre lies in. The height of a piece is that of its
  * line (the runs do not keep their own). A run that reaches over the side of a cell is the text of two cells that pdftohtml
- * wrote as one piece; it is cut there first (GridCellFragments::cutAtPositions()).
+ * wrote as one piece; it is cut there first (RunAcrossCells).
  *
  * @internal Helper of the structure stages, not part of the public API.
  */
@@ -69,7 +66,7 @@ final readonly class DrawnGridText
         $parted = ['cells' => [], 'outside' => []];
 
         foreach ($line->runs as $run) {
-            foreach ($this->cutAtTheSidesOfCells($run, $row, $line) as $piece) {
+            foreach ($this->cutAtTheSidesOfCells($run, $row) as $piece) {
                 $column = $this->findStretchAt(($piece->left + $piece->right) / 2, $this->grid->columnEdges);
                 $position = $this->cellPositions[$row][$column ?? -1] ?? null;
 
@@ -121,38 +118,10 @@ final readonly class DrawnGridText
     /**
      * @return non-empty-list<LayoutRun>
      */
-    private function cutAtTheSidesOfCells(LayoutRun $run, int $row, LayoutLine $line): array
+    private function cutAtTheSidesOfCells(LayoutRun $run, int $row): array
     {
         $sides = array_values(array_filter($this->sides[$row] ?? [], static fn(float $side): bool => $side > $run->left && $side < $run->right));
 
-        if ($sides === []) {
-            return [$run];
-        }
-
-        $fragment = new TextFragment($run->text, false, false, $line->top, $run->left, $run->right, $line->height, $run->fontSize, $run->bold, $run->italic);
-
-        return $this->buildRunsOf(GridCellFragments::cutAtPositions($fragment, $sides), $run);
-    }
-
-    /**
-     * @param non-empty-list<TextFragment> $fragments that write the text of the run with a space between them
-     *
-     * @return non-empty-list<LayoutRun>
-     */
-    private function buildRunsOf(array $fragments, LayoutRun $run): array
-    {
-        $runs = [];
-        $start = 0;
-
-        foreach ($fragments as $fragment) {
-            $length = mb_strlen($fragment->text);
-            $parts = $run->parts === [] ? [] : EmphasisPart::cutOut($run->parts, $start, $length);
-            $isBold = $parts === [] ? $run->bold : array_all($parts, static fn(EmphasisPart $part): bool => $part->bold);
-            $isItalic = $parts === [] ? $run->italic : array_all($parts, static fn(EmphasisPart $part): bool => $part->italic);
-            $runs[] = new LayoutRun($fragment->text, $fragment->left, $fragment->right, $isBold, $isItalic, $run->isMarginReference, EmphasisPart::mergedIfStyled($parts), $run->fontSize);
-            $start += $length + 1;
-        }
-
-        return $runs;
+        return $sides === [] ? [$run] : RunAcrossCells::of($run)->cutAt($sides);
     }
 }

@@ -507,7 +507,7 @@ final class FootnoteExtractor implements OrderedStage
             }
 
             // The runs carry the same markers: TableDetector builds the cells of a table from them.
-            $runs = array_map(static fn(LayoutRun $run): LayoutRun => $run->withText($rewrite($run->text)), $line->runs);
+            $runs = array_map(static fn(LayoutRun $run): LayoutRun => $run->withRewrittenText($rewrite), $line->runs);
 
             return $item->withRewrittenLine(new LayoutLine($text, $line->fontSize, $line->bold, $line->top, $line->left, $line->right, $line->height, $runs));
         }

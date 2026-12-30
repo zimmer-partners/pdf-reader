@@ -75,12 +75,21 @@ final class DrawnGridTableDetectorTest extends TestCase
     public static function provideCellsWithABoxInThem(): iterable
     {
         yield 'a field in the corner of a column' => ['de-kindergeld-form', 2, [
-            "Antrag Ich angenommen\n(Datum/ Namenszeichen des Antragsannehmers)",
-            "bestätige die Richtigkeit der Änderung/Ergänzung zu den\nFragen\n(Unterschrift des Antragstellers / der Antragstellerin)",
+            "Antrag angenommen\n(Datum/ Namenszeichen des Antragsannehmers)",
+            "Ich bestätige die Richtigkeit der Änderung/Ergänzung zu den\nFragen\n(Unterschrift des Antragstellers / der Antragstellerin)",
             "Statistik\nDatum / NZ\nAntrag\n• erfasst\n• erledigt",
             "Vorgang in coLei KG\nDatum / NZ\nZu 1: nein\nKG-Nr.\nZu 2: nein\nKG-Nr.\nZu 4: nein\nKG-Nr.\nStammdaten erfasst",
         ]];
     }
+
+    public function testTheRaisedNumberOfAClauseThatTouchesTheCellBeforeIsInItsOwnCell(): void
+    {
+        $table = $this->tablesOf($this->structure(DrawnPageFixture::layout('gr-23.5237.03', 13)), 1)[1];
+        $clause = '§ 5e (neu) Bereich Innovation 1 Im Bereich Innovation können Beiträge gemäss § 5d geleistet werden:';
+
+        self::assertSame([$clause, $clause], array_map(static fn(TableCell $cell): string => $cell->text, $table->rows[1]->cells));
+    }
+
 
     /**
      * @param list<string> $expected
