@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace PdfReader\Tests\Unit\Structure;
 
+use PdfReader\Tests\Support\DrawnPageFixture;
 use PdfReader\Tests\Support\LayoutBuilder;
+use PdfReader\Tests\Support\MadeUpGrid;
 use PdfReader\Completeness\RemovedText;
 use PdfReader\Document\BlockKind;
 use PdfReader\Layout\LayoutLine;
@@ -247,6 +249,29 @@ final class ListDetectorTest extends TestCase
             '– wie die persönliche Vorsorge – entspricht dem Anliegen.',
             'Weiter im Text.',
         ], $this->describe($result));
+    }
+
+    public function testAMarkerBelowARowOfADrawnGridStartsAList(): void
+    {
+        $draft = DrawnPageFixture::draft('gr-24.0805.01', 12);
+
+        self::assertSame([
+            'Projektorganisation und Kommunikation 800’000',
+            '1 • Personalkosten',
+            '1 • Externe Mandate und Expertisen',
+        ], array_slice($this->describe(new ListDetector(new LineJoiner())->apply($draft)), 1, 3));
+    }
+
+    public function testADashInsideAWrappedSentenceInACellOfADrawnGridStartsNoItem(): void
+    {
+        $lines = [
+            LayoutBuilder::lineWithRuns([['Eine stärkere Vermittlung präventiver Massnahmen', 94.0, 390.0]], 200.0),
+            LayoutBuilder::lineWithRuns([['– wie die persönliche Vorsorge – entspricht dem Anliegen.', 94.0, 390.0]], 219.0),
+        ];
+        $items = array_map(static fn(LayoutLine $line): FlowItem => FlowItem::ofLine($line, 0, LayoutBuilder::PAGE_HEIGHT), $lines);
+        $draft = new StructureDraft($items, [], drawnGrids: [MadeUpGrid::of([90.0, 400.0, 800.0], [190.0, 240.0, 300.0])]);
+
+        self::assertSame(array_column($lines, 'text'), $this->describe(new ListDetector(new LineJoiner())->apply($draft)));
     }
 
     public function testTheIndentationOfTheMarkersGivesUpToFourLevels(): void

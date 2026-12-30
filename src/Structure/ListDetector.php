@@ -160,6 +160,7 @@ final class ListDetector implements OrderedStage
     private function candidates(StructureDraft $draft, LinePitches $pitches, array $rightEdges): array
     {
         $items = $draft->items;
+        $rows = RowsOfDrawnGrids::of($draft);
         $candidates = [];
         $isInList = false;
         $position = 0;
@@ -169,7 +170,7 @@ final class ListDetector implements OrderedStage
             $line = $items[$position]->line;
             $marker = $line === null ? null : ListMarker::ofLine($line);
 
-            if ($marker === null || !($isInList || $this->mayStartAList($items, $position, $pitches, $rightEdges))) {
+            if ($marker === null || !($isInList || $this->mayStartAList($items, $position, $pitches, $rightEdges, $rows))) {
                 $isInList = false;
                 ++$position;
                 continue;
@@ -188,14 +189,14 @@ final class ListDetector implements OrderedStage
      * @param list<FlowItem>    $items
      * @param array<int, float> $rightEdges
      */
-    private function mayStartAList(array $items, int $position, LinePitches $pitches, array $rightEdges): bool
+    private function mayStartAList(array $items, int $position, LinePitches $pitches, array $rightEdges, RowsOfDrawnGrids $rows): bool
     {
         $current = $items[$position];
         $line = $current->line;
         $previous = $items[$position - 1] ?? null;
         \assert($line !== null);
 
-        if ($previous?->line === null || $this->endsASentence($previous->line->text)) {
+        if ($previous?->line === null || $this->endsASentence($previous->line->text) || $rows->holdTheLine($previous)) {
             return true;
         }
 
