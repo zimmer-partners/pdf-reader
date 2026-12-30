@@ -61,9 +61,9 @@ final class DrawnGridHeaderRowOpener implements OrderedStage
 
             $countBefore = $headings->count();
             $headings = $headings->withoutThoseOnPages($changedPages);
-        } while ($headings->count() < $countBefore);
+        } while ($headings->count() < $countBefore && $headings->count() > 0);
 
-        // A page changes through the headings of another one, and nothing tells of which.
+        // No heading is left, or a page changes through the headings of another one, and nothing tells of which.
         return $draft;
     }
 

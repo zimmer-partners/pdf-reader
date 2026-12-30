@@ -92,6 +92,22 @@ final class DrawnGridHeadingsTest extends TestCase
         self::assertSame(['Ausblick'], $this->headingsOf($draft));
     }
 
+    public function testEntriesLoseTheLinksToTheHeadingsOfBothOpeners(): void
+    {
+        $first = $this->headingOf([$this->rowOf('Jahr', 'Betrag', 220.0)], 'Jahr Betrag', 1, 'section-jahr-betrag');
+        $second = $this->headingOf([$this->rowOf('Quartal', 'Summe', 260.0)], 'Quartal Summe', 1, 'section-quartal-summe');
+        $contents = $this->contentsOf(new TocEntry('Jahr Betrag', 1, 'section-jahr-betrag'), new TocEntry('Quartal Summe', 1, 'section-quartal-summe'));
+        $grid = MadeUpGrid::of([94.0, 600.0, 700.0], [218.0, 238.0, 258.0, 278.0]);
+        $draft = $this->draftOf([$contents, FlowItem::ofBlock(TextBlock::paragraph('Text'), 0), $first, $this->rowOf('2027', '100', 240.0)], $grid);
+
+        $opened = new DrawnGridHeadingOpener()->apply($draft);
+        $openedAgain = new DrawnGridHeadingOpener()->apply($opened->withItems([...$opened->items, $second]));
+        $result = $this->restore(new DrawnGridTableDetector(new AmountText())->apply($openedAgain));
+
+        self::assertSame([$first, $second], $openedAgain->openedHeadings);
+        self::assertSame([null, null], array_column($result->items[0]->block->entries ?? [], 'anchor'));
+    }
+
     public function testANumberedHeadingOfTheOutlineStaysAHeading(): void
     {
         // gr-380654, page 45: a drawn grid under each of the headings 2.1 to 2.4; the line of 2.1 stands in its first row.
@@ -192,18 +208,23 @@ final class DrawnGridHeadingsTest extends TestCase
     public function testAHeadingOutsideTheCellsOrInARefusedGridIsNotOpened(): void
     {
         $heading = $this->headingOf([$this->rowOf('Jahr', 'Betrag', 220.0)], 'Jahr Betrag');
-        $items = [$heading, $this->rowOf('2027', '100', 240.0)];
+        $items = [FlowItem::ofBlock(TextBlock::paragraph('Text'), 0), $heading, $this->rowOf('2027', '100', 240.0)];
         $edges = [94.0, 600.0, 700.0];
+        $onTheNextPage = static fn(float $top): FlowItem => FlowItem::ofLine(LayoutBuilder::lineWithRuns([['2028', 100.0, 140.0], ['200', 620.0, 680.0]], $top), 1, LayoutBuilder::PAGE_HEIGHT);
 
         foreach ([
             'below it' => $this->draftOf($items, MadeUpGrid::of($edges, [238.0, 258.0])),
             'open cells' => $this->draftOf($items, MadeUpGrid::of($edges, [218.0, 238.0, 258.0], false)),
             'a graphic' => $this->draftOf($items, MadeUpGrid::of($edges, [218.0, 238.0, 258.0]))
                 ->withRegionsJudgedAsGraphics([new VectorRegion(0, 210.0, 90.0, 270.0, 710.0, 400, LayoutBuilder::PAGE_HEIGHT)]),
+            'a single row' => $this->draftOf($items, MadeUpGrid::of($edges, [218.0, 238.0])),
+            'a grid on another page' => $this->draftOf([...$items, $onTheNextPage(220.0), $onTheNextPage(240.0)], MadeUpGrid::of($edges, [238.0, 258.0]), MadeUpGrid::of($edges, [218.0, 238.0, 258.0], pageIndex: 1)),
             'no grid' => $this->draftOf($items),
         ] as $case => $draft) {
             self::assertSame($draft->items, new DrawnGridHeadingOpener()->apply($draft)->items, $case);
         }
+
+        self::assertNotSame($items, new DrawnGridHeadingOpener()->apply($this->draftOf($items, MadeUpGrid::of($edges, [218.0, 238.0, 258.0])))->items);
     }
 
     public function testAGridThatIsRefusedForItsHeadingsIsNoTableWithoutThem(): void

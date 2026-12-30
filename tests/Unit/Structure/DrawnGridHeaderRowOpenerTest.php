@@ -66,6 +66,30 @@ final class DrawnGridHeaderRowOpenerTest extends TestCase
         self::assertSame($heading, $opened->items[1]->headingOfTheLine);
     }
 
+    public function testALineOfTheHeadingThatNoTableTakesIsNoOtherChange(): void
+    {
+        [$draft, $heading] = $this->draftWithATitleRow();
+        $headingOfTwoLines = $heading->withLinesOfTheBlock([$this->rowOf(200.0, true, 'Kosten', 140.0), ...$heading->linesOfTheBlock]);
+        $draft = $draft->withItems([$draft->items[0], $headingOfTwoLines, ...array_slice($draft->items, 2)]);
+        $opened = $this->openWith($draft, static fn(bool $isOpened): array => $isOpened ? ['Jahr', '2027', '2028'] : ['2027', '2028']);
+
+        self::assertSame([$headingOfTwoLines], $opened->openedHeadings);
+    }
+
+    public function testThePagesAreNotReadAgainWhenNoHeadingIsLeft(): void
+    {
+        [$draft] = $this->draftWithATitleRow();
+        $numberOfReadings = 0;
+        $stage = $this->stage(static function (StructureDraft $draft) use (&$numberOfReadings): StructureDraft {
+            ++$numberOfReadings;
+
+            return $draft->openedHeadings === [] ? $draft : $draft->withItems([]);
+        });
+
+        self::assertSame($draft, new DrawnGridHeaderRowOpener([$stage])->apply($draft));
+        self::assertSame(2, $numberOfReadings, 'without the headings and with them');
+    }
+
     public function testAHeadingIsLeftWhereAnythingElseChanges(): void
     {
         [$draft] = $this->draftWithATitleRow();
