@@ -12,10 +12,13 @@ use PdfReader\Document\BlockKind;
 use PdfReader\Layout\DrawnGrid;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\PdfLayout;
+use PdfReader\Structure\FlowBounds;
 use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\LineJoiner;
 use PdfReader\Structure\ListDetector;
 use PdfReader\Structure\StructureDraft;
+use PdfReader\Document\TableCell;
+use PdfReader\Document\TableRow;
 use PdfReader\Document\TextBlock;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -261,7 +264,7 @@ final class ListDetectorTest extends TestCase
             'Projektorganisation und Kommunikation 800’000',
             '1 • Personalkosten',
             '1 • Externe Mandate und Expertisen',
-        ], array_slice($this->describe(new ListDetector(new LineJoiner())->apply($draft)), 1, 3));
+        ], array_slice($this->describeInAGridReadInPart($draft), 1, 3));
     }
 
     public function testADashInsideAWrappedSentenceInACellOfADrawnGridStartsNoItem(): void
@@ -275,7 +278,7 @@ final class ListDetectorTest extends TestCase
         $rowOfTheGrid = FlowItem::ofLine(LayoutBuilder::lineWithRuns([['Thema', 94.0, 150.0], ['Kosten', 410.0, 460.0]], 270.0), 0, LayoutBuilder::PAGE_HEIGHT);
         $draft = new StructureDraft([...$items, $rowOfTheGrid], [], regionsJudgedAsGraphics: [], drawnGrids: [MadeUpGrid::of([90.0, 400.0, 800.0], [190.0, 260.0, 300.0])]);
 
-        self::assertSame([...array_column($lines, 'text'), 'Thema Kosten'], $this->describe(new ListDetector(new LineJoiner())->apply($draft)));
+        self::assertSame([...array_column($lines, 'text'), 'Thema Kosten'], $this->describeInAGridReadInPart($draft));
     }
 
     /**
@@ -303,9 +306,7 @@ final class ListDetectorTest extends TestCase
         $grid = new DrawnGrid(0, $grid->columnEdges, $grid->rowEdges, $grid->cells, $isAChart, false, $grid->sheetWidth, $grid->sheetHeight);
         $items = array_map(static fn(LayoutLine $line): FlowItem => FlowItem::ofLine($line, 0, LayoutBuilder::PAGE_HEIGHT), $lines);
 
-        $result = new ListDetector(new LineJoiner())->apply(new StructureDraft($items, [], regionsJudgedAsGraphics: [], drawnGrids: [$grid]));
-
-        self::assertSame(array_column($lines, 'text'), $this->describe($result));
+        self::assertSame(array_column($lines, 'text'), $this->describeInAGridReadInPart(new StructureDraft($items, [], regionsJudgedAsGraphics: [], drawnGrids: [$grid])));
     }
 
     /**
@@ -335,20 +336,24 @@ final class ListDetectorTest extends TestCase
         ];
         $grid = MadeUpGrid::of([90.0, 400.0, 800.0], [190.0, 260.0, 290.0]);
 
-        $result = $this->describe(new ListDetector(new LineJoiner())->apply(new StructureDraft($lines, [], regionsJudgedAsGraphics: [], drawnGrids: [$grid])));
+        $result = $this->describeInAGridReadInPart(new StructureDraft($lines, [], regionsJudgedAsGraphics: [], drawnGrids: [$grid]));
 
         self::assertSame($isAList ? '1 • soweit es das Gesetz vorsieht – mit Beiträgen' : '– soweit es das Gesetz vorsieht – mit Beiträgen', $result[1]);
     }
 
-    public function testAGridThatNoStageHasAskedForHasNoRows(): void
+    public function testAGridThatNoTableStageHasReadHasNoRows(): void
     {
         $items = [
             FlowItem::ofLine(LayoutBuilder::lineWithRuns([['Kommunikation', 94.0, 390.0], ['800’000', 710.0, 770.0]], 200.0), 0, LayoutBuilder::PAGE_HEIGHT),
             FlowItem::ofLine(LayoutBuilder::lineWithRuns([['– Personalkosten', 94.0, 390.0]], 219.0), 0, LayoutBuilder::PAGE_HEIGHT),
             FlowItem::ofLine(LayoutBuilder::lineWithRuns([['– Website', 94.0, 390.0]], 238.0), 0, LayoutBuilder::PAGE_HEIGHT),
         ];
+        $grid = MadeUpGrid::of([90.0, 400.0, 800.0], [190.0, 260.0, 300.0]);
+        $withoutAList = ['Kommunikation 800’000', '– Personalkosten', '– Website'];
 
-        self::assertSame(['Kommunikation 800’000', '– Personalkosten', '– Website'], $this->describe(new ListDetector(new LineJoiner())->apply(new StructureDraft($items, [], drawnGrids: [MadeUpGrid::of([90.0, 400.0, 800.0], [190.0, 260.0, 300.0])]))));
+        self::assertSame($withoutAList, $this->describe(new ListDetector(new LineJoiner())->apply(new StructureDraft($items, [], drawnGrids: [$grid]))), 'no stage has asked for the grids');
+        self::assertSame($withoutAList, $this->describe(new ListDetector(new LineJoiner())->apply(new StructureDraft($items, [], regionsJudgedAsGraphics: [], drawnGrids: [$grid]))), 'the grid became no table');
+        self::assertNotSame($withoutAList, $this->describeInAGridReadInPart(new StructureDraft($items, [], regionsJudgedAsGraphics: [], drawnGrids: [$grid])));
     }
 
     public function testTheIndentationOfTheMarkersGivesUpToFourLevels(): void
@@ -817,6 +822,20 @@ final class ListDetectorTest extends TestCase
     private function at(string $text, float $top, float $left): LayoutLine
     {
         return LayoutBuilder::line($text, $top, left: $left, right: 813.0);
+    }
+
+    /**
+     * The lists on the page of a drawn grid whose last row a table stage has made a table of.
+     *
+     * @return list<string> without the table
+     */
+    private function describeInAGridReadInPart(StructureDraft $draft): array
+    {
+        $grid = $draft->drawnGrids[0];
+        $bounds = new FlowBounds($grid->rowEdges[count($grid->rowEdges) - 2] + 1.0, $grid->left(), $grid->bottom(), $grid->right());
+        $table = FlowItem::ofBlock(TextBlock::table([new TableRow([new TableCell('Total'), new TableCell('1')])]), 0, $draft->items[0]->pageHeight, $bounds);
+
+        return array_slice($this->describe(new ListDetector(new LineJoiner())->apply($draft->withItems([...$draft->items, $table]))), 0, -1);
     }
 
     /**

@@ -142,6 +142,19 @@ final class DrawnGridRule
         return SingleRowGrid::isNoTable($grid, $lines, $this->tableBoxesByPage[$grid->pageIndex] ?? []);
     }
 
+    /**
+     * Whether a table stage has made a table of a part of a grid that is a table by its drawing and its text.
+     *
+     * @param DrawnGrid      $grid  in the positions of the lines (UprightDrawnGrids)
+     * @param StructureDraft $draft with the regions that are judged as graphics and the tables
+     */
+    public function isReadInPart(DrawnGrid $grid, StructureDraft $draft): bool
+    {
+        $this->measureUnlessAlreadyMeasured($draft);
+
+        return $this->isTouchedByATable($grid) && $this->refusalBeforeTheTables($grid, $draft) === null;
+    }
+
     private function measureUnlessAlreadyMeasured(StructureDraft $draft): void
     {
         if ($this->measuredDraft === $draft) {

@@ -10,8 +10,8 @@ namespace PdfReader\Structure;
  * both. The text of one of the cells may be wrapped too, and a dash inside its sentence stands at the start of a line like a
  * marker: only a second marker of the same kind further down in the cell makes a list of them.
  *
- * Only the grids that are tables by their drawing and their text count (DrawnGridRule::refusalBeforeTheTables()). The lines of
- * most of them stand in a table by now; what is left stands in a grid of which a stage before has read a part.
+ * Only the grids of which a table stage has read a part count (DrawnGridRule::isReadInPart()): the lines left in them are rows
+ * of a table. On the page of every other grid that became no table the lists are what they would be without it.
  *
  * @internal Helper of ListDetector, not part of the public API.
  */
@@ -36,7 +36,7 @@ final readonly class RowsOfDrawnGrids
         $gridsByPage = [];
 
         foreach (UprightDrawnGrids::of($draft) as $grid) {
-            if ($rule->refusalBeforeTheTables($grid, $draft) === null) {
+            if ($rule->isReadInPart($grid, $draft)) {
                 $gridsByPage[$grid->pageIndex][] = new DrawnGridText($grid);
             }
         }
