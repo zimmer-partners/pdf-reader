@@ -75,8 +75,8 @@ final readonly class StructureDraft
      *                                              page; empty before VectorFigureStage
      * @param list<DrawnGrid>    $drawnGrids the grids that the drawings of the pages show, in positions of the sheet
      *                                       (PdfLayout::$drawnGrids)
-     * @param list<FlowItem>     $openedHeadings the headings whose lines the table stages see (DrawnGridHeadingOpener); empty
-     *                                           before and after them
+     * @param list<FlowItem>     $openedHeadings the headings whose lines the table stages see (HeadingsInDrawnGrids); empty
+     *                                           before DrawnGridHeaderRowOpener and after DrawnGridHeadingRestorer
      *
      * @internal the parameters and the properties $pageNumberingScheme, $textFrames and $columnRegions expose an @internal
      *           type, and $linesOfTextCellTables, $linesOfExplainingLists and $linesOfFootnotes serve one stage, and $removedTexts

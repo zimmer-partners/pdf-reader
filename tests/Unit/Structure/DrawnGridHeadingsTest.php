@@ -26,8 +26,9 @@ use PdfReader\Tests\Support\MadeUpGrid;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The headings in the cells of drawn grids: DrawnGridHeadingOpener before the table stages and DrawnGridHeadingRestorer
- * after them, on real pages in the stages of the standard profile and on made-up lines around the stage of the grids.
+ * The headings in the cells of drawn grids: DrawnGridHeadingOpener before the stage of the grids and
+ * DrawnGridHeadingRestorer after it, on real pages in the stages of the standard profile and on made-up lines around that
+ * stage.
  */
 final class DrawnGridHeadingsTest extends TestCase
 {

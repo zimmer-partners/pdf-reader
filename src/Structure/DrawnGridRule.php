@@ -66,8 +66,8 @@ final class DrawnGridRule
     private float $bodyFontSize = 0.0;
 
     /**
-     * What keeps the grid from being a table whatever the table stages find: they get the lines of the headings in the cells
-     * of the other grids (DrawnGridHeadingOpener).
+     * What keeps the grid from being a table whatever the other table stages have made of it: whether its rows are those of
+     * a table (RowsOfDrawnGrids).
      *
      * @param DrawnGrid      $grid  in the positions of the lines (UprightDrawnGrids)
      * @param StructureDraft $draft with the regions that are judged as graphics

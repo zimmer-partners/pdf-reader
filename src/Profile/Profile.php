@@ -6,6 +6,7 @@ namespace PdfReader\Profile;
 
 use InvalidArgumentException;
 use PdfReader\Structure\AmountText;
+use PdfReader\Structure\DrawnGridHeaderRowOpener;
 use PdfReader\Structure\DrawnGridHeadingOpener;
 use PdfReader\Structure\DrawnGridHeadingRestorer;
 use PdfReader\Structure\DrawnGridTableDetector;
@@ -103,9 +104,10 @@ final readonly class Profile
      * their lines, and so does GroupedAmountListDetector with the grouped lists of amounts; TableDetector runs before
      * ListDetector, so that the lines of a table never become list items or paragraphs. ExplainingListDetector runs
      * after TableDetector, because it reads the margin numbers of the finished tables. DrawnGridTableDetector runs after
-     * all of these: it makes tables of the drawn grids with text that they left. Around the table stages
-     * DrawnGridHeadingOpener gives them the lines of the headings in the cells of drawn grids, and DrawnGridHeadingRestorer
-     * makes those that went into no table headings again. VectorFigureStage runs after
+     * all of these: it makes tables of the drawn grids with text that they left. Right before it DrawnGridHeadingOpener gives
+     * it the lines of the headings in the cells, and DrawnGridHeadingRestorer makes those that went into no table headings
+     * again. The other table stages see such lines only where a table of theirs gets its header row by them and stays the
+     * same otherwise: DrawnGridHeaderRowOpener tries that out with these stages before they run. VectorFigureStage runs after
      * the stages that make tables, which carry their box (a table decides over the drawing around it), and before ListDetector
      * and ParagraphBuilder, so that the labels of a graphic never become list items or paragraphs. RotatedLabelReader runs
      * right after it: it needs the finished tables and the graphics to tell a turned label that is read from one that stays
@@ -124,6 +126,13 @@ final readonly class Profile
     {
         $lineJoiner = new LineJoiner();
         $version = $conventions == new Conventions() ? self::STANDARD_VERSION : self::STANDARD_VERSION . '+' . $conventions->fingerprint();
+        $tableStages = [
+            new AmountGridTableDetector(new AmountGridRows(new AmountText($conventions), $lineJoiner)),
+            new TextCellTableDetector(new TextCellRegionFinder(new TextCellRows($lineJoiner))),
+            new GroupedAmountListDetector(new GroupedAmountListFinder(new AmountText($conventions))),
+            new TableDetector(new TableBuilder($lineJoiner, $conventions)),
+            new ExplainingListDetector(new ExplainingListFinder(new AmountText($conventions))),
+        ];
 
         return new self(self::STANDARD_NAME, $version, [
             new PageNumberRemover($conventions),
@@ -132,12 +141,9 @@ final readonly class Profile
             new TableOfContentsDetector($conventions),
             new FootnoteExtractor($lineJoiner),
             new QuoteDetector(),
+            new DrawnGridHeaderRowOpener($tableStages),
+            ...$tableStages,
             new DrawnGridHeadingOpener(),
-            new AmountGridTableDetector(new AmountGridRows(new AmountText($conventions), $lineJoiner)),
-            new TextCellTableDetector(new TextCellRegionFinder(new TextCellRows($lineJoiner))),
-            new GroupedAmountListDetector(new GroupedAmountListFinder(new AmountText($conventions))),
-            new TableDetector(new TableBuilder($lineJoiner, $conventions)),
-            new ExplainingListDetector(new ExplainingListFinder(new AmountText($conventions))),
             new DrawnGridTableDetector(new AmountText($conventions)),
             new DrawnGridHeadingRestorer($lineJoiner),
             new VectorFigureStage($conventions),

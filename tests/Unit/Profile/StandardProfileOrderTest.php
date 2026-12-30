@@ -35,7 +35,7 @@ final class StandardProfileOrderTest extends TestCase
      * Pairs of stages with no constraint between them, because the order does not change the result. Each pair was
      * proved by a corpus run (bin/corpus-structure) with the two swapped, on the 8 documents of the library corpus and
      * the 166 of bs-docs: the text, tables and pages of every document were identical. Quotes and tables of contents run
-     * before the table stages since DrawnGridHeadingOpener stands between them. Where an order matters, a stage declares it.
+     * before the table stages since DrawnGridHeaderRowOpener stands between them. Where an order matters, a stage declares it.
      *
      * @var list<array{class-string<StructureStage>, class-string<StructureStage>}>
      */

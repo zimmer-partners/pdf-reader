@@ -11,10 +11,10 @@ use PdfReader\Document\TocEntry;
 use PdfReader\Layout\LayoutLine;
 
 /**
- * Makes the lines that DrawnGridHeadingOpener gave to the table stages the headings again that they were, unless a table
- * took them. A heading of which a table took some of the lines is the rest of its lines: a section title right above a grid
- * is one heading with the titles of the columns until then. The entries of the table of contents lose the link to a heading
- * that stands in a table now.
+ * Makes the lines that DrawnGridHeaderRowOpener and DrawnGridHeadingOpener gave to the table stages the headings again that
+ * they were, unless a table took them. A heading of which a table took some of the lines is the rest of its lines: a section
+ * title right above a grid is one heading with the titles of the columns until then. The entries of the table of contents
+ * lose the link to a heading that stands in a table now.
  *
  * @internal Helper of the structure stages, not part of the public API.
  */

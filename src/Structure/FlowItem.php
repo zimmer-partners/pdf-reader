@@ -33,7 +33,7 @@ final readonly class FlowItem
      *
      * @param list<self> $linesOfTheBlock  the line items that a heading (HeadingDetector) or a table of a drawn grid
      *                                     (DrawnGridTableDetector) was made of; empty for every other item
-     * @param self|null  $headingOfTheLine the heading that the line was before the table stages (DrawnGridHeadingOpener)
+     * @param self|null  $headingOfTheLine the heading that the line was before the table stages (HeadingsInDrawnGrids)
      */
     private function __construct(
         public ?LayoutLine $line,

@@ -487,7 +487,7 @@ final class FootnoteExtractor implements OrderedStage
     /**
      * Markers in lines point to the document-wide number of their footnote, or become plain numbers when the page has no
      * such footnote. Headings and tables of contents show no markers; the lines that a heading keeps do, because a cell of a
-     * table may show them (DrawnGridHeadingOpener).
+     * table may show them (HeadingsInDrawnGrids).
      *
      * @param array<int, int> $numbersOfPage printed number => number in the document
      */
