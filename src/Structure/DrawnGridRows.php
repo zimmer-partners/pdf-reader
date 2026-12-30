@@ -38,8 +38,8 @@ final class DrawnGridRows
     /**
      * @param DrawnGrid             $grid       in the positions of the lines
      * @param list<LayoutLine>      $lines      those with a piece of text in a cell of the grid
-     * @param list<list<LayoutRun>> $references the numbers of notes beside the grid by the index of their line, which has text
-     *                                          in a cell of one row
+     * @param list<list<LayoutRun>> $references the numbers of notes beside the grid by the index of their line; the caller
+     *                                          leaves out those that may belong to several rows
      *
      * @return non-empty-list<TableRow>|null null when no line has text in a cell
      */
@@ -69,6 +69,9 @@ final class DrawnGridRows
     }
 
     /**
+     * A number stands in the last row that begins above the middle of its line: that of the text on the line, or the nearest
+     * one above when the text is that of a cell over several rows. So no number is lost.
+     *
      * @param non-empty-list<int>   $gridRows   the rows of the grid that the table keeps
      * @param list<LayoutLine>      $lines
      * @param list<list<LayoutRun>> $references by the index of their line
@@ -77,18 +80,11 @@ final class DrawnGridRows
      */
     private static function collectReferencesByRow(DrawnGrid $grid, array $gridRows, array $lines, array $references): array
     {
-        $text = new DrawnGridText($grid);
         $referencesByRow = [];
 
         foreach (array_filter($references) as $index => $runs) {
-            $cells = array_intersect_key($grid->cells, $text->partByCell($lines[$index])['cells']);
-            $cell = array_find($cells, static fn(DrawnGridCell $cell): bool => $cell->rowCount === 1);
-            $row = $cell === null ? false : array_search($cell->firstRow, $gridRows, true);
-
-            if ($row === false) {
-                throw new \LogicException('A number of a note stands beside no row of the grid.');
-            }
-
+            $middle = $lines[$index]->top + $lines[$index]->height / 2;
+            $row = array_find_key(array_reverse($gridRows, true), static fn(int $gridRow): bool => $grid->rowEdges[$gridRow] <= $middle) ?? 0;
             $referencesByRow[$row] = [...$referencesByRow[$row] ?? [], ...array_column($runs, 'text')];
         }
 

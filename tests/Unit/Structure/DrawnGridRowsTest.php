@@ -415,6 +415,16 @@ final class DrawnGridRowsTest extends TestCase
         self::assertSame($this->lettersOf($written), $this->lettersOf($read));
     }
 
+    public function testANumberBesideACellOverSeveralRowsIsNotLost(): void
+    {
+        $cells = [new DrawnGridCell(0, 0, 2, 1, true), new DrawnGridCell(0, 1, 1, 1, true), new DrawnGridCell(1, 1, 1, 1, true)];
+        $grid = new DrawnGrid(0, [100.0, 200.0, 300.0], [100.0, 130.0, 160.0], $cells, false, false, 892.0, LayoutBuilder::PAGE_HEIGHT);
+        $lines = [LayoutBuilder::lineWithRuns([['Eins', 210.0, 240.0]], 105.0), LayoutBuilder::lineWithRuns([['Label', 110.0, 150.0]], 124.0), LayoutBuilder::lineWithRuns([['Zwei', 210.0, 240.0]], 140.0)];
+        $rows = DrawnGridRows::of($grid, $lines, [[], [new LayoutRun('1', 306.0, 312.0, false, isMarginReference: true)], []]) ?? [];
+
+        self::assertSame([['Label', 'Eins', ''], ['', 'Zwei', '1']], array_map(static fn(TableRow $row): array => array_column($row->cells, 'text'), $rows));
+    }
+
     public function testAGridWithoutTextHasNoRows(): void
     {
         self::assertNull(DrawnGridRows::of(DrawnPageFixture::grid('ag-zofingen-er', 15), []));
