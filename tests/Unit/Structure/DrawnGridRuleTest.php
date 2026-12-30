@@ -18,6 +18,7 @@ use PdfReader\Structure\FlowBounds;
 use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Tests\Support\DrawnPageFixture;
+use PdfReader\Tests\Support\LayoutBuilder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -38,6 +39,7 @@ final class DrawnGridRuleTest extends TestCase
         yield 'double lines' => ['thinkpython', 225, 0];
         yield 'the bars of a project plan inside its rows' => ['bl-afp-2027-2030', 173, 0];
         yield 'tinted cells with gaps between them' => ['gr-26.1326.01', 28, 0];
+        yield 'lines between quarters that end under the names of the years' => ['bl-afp-2027-2030', 211, 1];
         yield 'cells with a frame each' => ['gr-24.5111.02', 2, 0];
     }
 
@@ -103,6 +105,42 @@ final class DrawnGridRuleTest extends TestCase
     {
         // The labels of its bars stand in enclosed cells side by side.
         self::assertSame(DrawnGridRefusal::FillOnALine, $this->refusalOf('gr-26.5190.01', 30));
+    }
+
+    public function testALineThatEndsBesideATextIsNoBorder(): void
+    {
+        // The line of a train begins beside the time of its first stop and ends beside that of its last one.
+        self::assertSame(DrawnGridRefusal::LineEndsBesideText, $this->refusalOf('ch-sbb-timetable', 1));
+        self::assertNotSame([], DrawnPageFixture::draft('bl-afp-2027-2030', 211)->drawnGrids[1]->freeEndsDown, 'ends between two lines of text');
+    }
+
+    /**
+     * @return iterable<string, array{list<array{float, float}>, bool}> the free ends (the text stands from 100 to 112 in the
+     *                                                                    second row and in both columns), and whether they refuse
+     */
+    public static function provideFreeEnds(): iterable
+    {
+        yield 'none' => [[], false];
+        yield 'beside the text' => [[[200.0, 106.0]], true];
+        yield 'nearly above it' => [[[200.0, 102.9]], false];
+        yield 'nearly below it' => [[[200.0, 109.1]], false];
+        yield 'under it' => [[[200.0, 120.0]], false];
+        yield 'beside the text of another cell' => [[[320.0, 106.0]], false];
+        yield 'in the row above' => [[[200.0, 80.0]], false];
+    }
+
+    /**
+     * @param list<array{float, float}> $freeEnds
+     */
+    #[DataProvider('provideFreeEnds')]
+    public function testAnEndIsBesideATextFurtherInThanLinesThatNearlyTouch(array $freeEnds, bool $isRefused): void
+    {
+        $cells = [new DrawnGridCell(0, 0, 1, 1, true), new DrawnGridCell(0, 1, 1, 1, true), new DrawnGridCell(0, 2, 2, 1, true), new DrawnGridCell(1, 0, 1, 2, true)];
+        $grid = new DrawnGrid(0, [100.0, 200.0, 300.0, 400.0], [60.0, 95.0, 130.0], $cells, false, false, 892.0, LayoutBuilder::PAGE_HEIGHT, freeEndsDown: $freeEnds);
+        $lineOf = static fn(array $runs, float $top): FlowItem => FlowItem::ofLine(LayoutBuilder::lineWithRuns($runs, $top, height: 12.0), 0, LayoutBuilder::PAGE_HEIGHT);
+        $draft = new StructureDraft([$lineOf([['Eins', 110.0, 140.0], ['Zwei', 210.0, 240.0]], 70.0), $lineOf([['Drei', 110.0, 140.0], ['Vier', 210.0, 240.0]], 100.0)], [], regionsJudgedAsGraphics: []);
+
+        self::assertSame($isRefused ? DrawnGridRefusal::LineEndsBesideText : null, new DrawnGridRule()->refusalBeforeTheTables($grid, $draft));
     }
 
     public function testAMapInACellIsAGraphic(): void

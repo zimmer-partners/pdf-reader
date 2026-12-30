@@ -33,6 +33,9 @@ final readonly class DrawnGrid
      * @param list<array{float, float}>     $gapsBetweenColumns left and right side of each gap between cells drawn apart,
      *                                                   each with a frame or a tint of its own; an edge runs through every gap
      * @param list<array{float, float}>     $gapsBetweenRows top and bottom of each
+     * @param list<array{float, float}>     $freeEndsDown x and y of each end of a line down that lies inside a row, on no
+     *                                                   other line; the line is no side of a cell in that row
+     * @param list<array{float, float}>     $freeEndsAcross the same for the lines across, inside a column
      */
     public function __construct(
         public int $pageIndex,
@@ -45,6 +48,8 @@ final readonly class DrawnGrid
         public float $sheetHeight,
         private array $gapsBetweenColumns = [],
         private array $gapsBetweenRows = [],
+        public array $freeEndsDown = [],
+        public array $freeEndsAcross = [],
     ) {
         $this->isOfCellsDrawnApart = $gapsBetweenColumns !== [] || $gapsBetweenRows !== [];
     }
@@ -168,7 +173,9 @@ final readonly class DrawnGrid
         $gapsBetweenColumns = array_map(static fn(array $gap): array => self::inOrder($turn->turnBox(0.0, $gap[0], 0.0, $gap[0])[0], $turn->turnBox(0.0, $gap[1], 0.0, $gap[1])[0]), $this->gapsBetweenRows);
         $gapsBetweenRows = array_map(static fn(array $gap): array => self::inOrder($turn->turnBox($gap[0], 0.0, $gap[0], 0.0)[1], $turn->turnBox($gap[1], 0.0, $gap[1], 0.0)[1]), $this->gapsBetweenColumns);
 
-        return new self($this->pageIndex, $columnEdges, $rowEdges, $cells, $this->hasAFillOnALineDown, $this->hasAFillOnALineAcross, $this->sheetHeight, $this->sheetWidth, $gapsBetweenColumns, $gapsBetweenRows);
+        $turnPlace = static fn(array $place): array => array_slice($turn->turnBox($place[0], $place[1], $place[0], $place[1]), 0, 2);
+
+        return new self($this->pageIndex, $columnEdges, $rowEdges, $cells, $this->hasAFillOnALineDown, $this->hasAFillOnALineAcross, $this->sheetHeight, $this->sheetWidth, $gapsBetweenColumns, $gapsBetweenRows, array_map($turnPlace, $this->freeEndsAcross), array_map($turnPlace, $this->freeEndsDown));
     }
 
     /**
@@ -178,7 +185,7 @@ final readonly class DrawnGrid
      */
     private function withPlaces(array $columnEdges, array $rowEdges, array $cells): self
     {
-        return new self($this->pageIndex, $columnEdges, $rowEdges, $cells, $this->hasAFillOnALineAcross, $this->hasAFillOnALineDown, $this->sheetWidth, $this->sheetHeight, $this->gapsBetweenColumns, $this->gapsBetweenRows);
+        return new self($this->pageIndex, $columnEdges, $rowEdges, $cells, $this->hasAFillOnALineAcross, $this->hasAFillOnALineDown, $this->sheetWidth, $this->sheetHeight, $this->gapsBetweenColumns, $this->gapsBetweenRows, $this->freeEndsDown, $this->freeEndsAcross);
     }
 
     /**

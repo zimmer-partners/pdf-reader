@@ -17,12 +17,16 @@ final readonly class DrawnGridLattice
      * @param non-empty-list<float>        $rowEdges          in points, ascending
      * @param array<int, array<int, true>> $edgesBesideAPlace by row and by column edge: whether an edge runs along the row there
      * @param array<int, array<int, true>> $edgesAboveAPlace  by row edge and by column: whether an edge runs along the column there
+     * @param list<array{float, float}>    $freeEndsDown      the ends of vertical edges inside a row, on no other edge: x and y
+     * @param list<array{float, float}>    $freeEndsAcross    those of horizontal edges inside a column: x and y
      */
     private function __construct(
         public array $columnEdges,
         public array $rowEdges,
         private array $edgesBesideAPlace,
         private array $edgesAboveAPlace,
+        public array $freeEndsDown,
+        public array $freeEndsAcross,
     ) {}
 
     /**
@@ -62,7 +66,14 @@ final readonly class DrawnGridLattice
             }
         }
 
-        return new self($columnEdges, $rowEdges, $edgesBesideAPlace, $edgesAboveAPlace);
+        return new self(
+            $columnEdges,
+            $rowEdges,
+            $edgesBesideAPlace,
+            $edgesAboveAPlace,
+            array_map(static fn(DrawnEdge $end): array => [$end->position, $end->start], self::findFreeEnds($vertical, $rowEdges, $horizontal, $meetingDistance)),
+            array_map(static fn(DrawnEdge $end): array => [$end->start, $end->position], self::findFreeEnds($horizontal, $columnEdges, $vertical, $meetingDistance)),
+        );
     }
 
     /**
@@ -162,6 +173,27 @@ final readonly class DrawnGridLattice
         }
 
         return $stretches;
+    }
+
+    /**
+     * The ends of the edges that lie inside a row (or a column) of the grid: neither at the place of a crossing edge nor on one.
+     *
+     * @param non-empty-list<DrawnEdge> $edges
+     * @param non-empty-list<float>     $places        of the crossing edges
+     * @param non-empty-list<DrawnEdge> $crossingEdges
+     *
+     * @return list<DrawnEdge> each as an edge without a length
+     */
+    private static function findFreeEnds(array $edges, array $places, array $crossingEdges, float $meetingDistance): array
+    {
+        $ends = array_merge(...array_map(static fn(DrawnEdge $edge): array => [
+            new DrawnEdge($edge->isHorizontal, $edge->position, $edge->start, $edge->start),
+            new DrawnEdge($edge->isHorizontal, $edge->position, $edge->end, $edge->end),
+        ], $edges));
+
+        return array_values(array_filter($ends, static fn(DrawnEdge $end): bool
+            => abs($places[self::nearestPlace($places, $end->start)] - $end->start) > $meetingDistance
+            && !array_any($crossingEdges, static fn(DrawnEdge $crossing): bool => $end->isMeeting($crossing, $meetingDistance))));
     }
 
     /**

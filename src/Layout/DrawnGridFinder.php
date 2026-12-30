@@ -15,7 +15,7 @@ namespace PdfReader\Layout;
 final class DrawnGridFinder
 {
     /** An edge that ends this close to another one meets it. */
-    private const MEETING_DISTANCE_POINTS = 2.0;
+    public const MEETING_DISTANCE_POINTS = 2.0;
 
     /** Edges side by side at most this far apart are the two lines of a double line, with no cell between them. */
     private const DOUBLE_LINE_DISTANCE_POINTS = 3.0;
@@ -155,6 +155,8 @@ final class DrawnGridFinder
             array_any($structure['vertical'], static fn(DrawnEdge $edge): bool => $edge->hasAFillOnIt),
             $toPixels($shapes->pageWidth),
             $toPixels($shapes->pageHeight),
+            freeEndsDown: array_map(static fn(array $end): array => [$toPixels($end[0]), $toPixels($end[1])], $lattice->freeEndsDown),
+            freeEndsAcross: array_map(static fn(array $end): array => [$toPixels($end[0]), $toPixels($end[1])], $lattice->freeEndsAcross),
         );
     }
 

@@ -17,6 +17,9 @@ enum DrawnGridRefusal
     /** The standing bars of a chart lie on the grid lines across. */
     case FillOnALine;
 
+    /** A line down ends beside a line of text, on no other line: a timetable, whose lines join the times of a train. */
+    case LineEndsBesideText;
+
     /** A picture or a chart stands in the grid (GridGeometry::holdsAGraphic()). */
     case HoldsAGraphic;
 

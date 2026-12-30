@@ -7,15 +7,17 @@ namespace PdfReader\Structure;
 use PdfReader\Document\BlockKind;
 use PdfReader\Layout\DrawnGrid;
 use PdfReader\Layout\DrawnGridCell;
+use PdfReader\Layout\DrawnGridFinder;
 use PdfReader\Layout\GridGeometry;
 use PdfReader\Layout\LayoutLine;
 use PdfReader\Layout\LayoutRun;
 use PdfReader\Layout\Region;
+use PdfReader\Layout\SvgDrawingReader;
 use PdfReader\Layout\VectorRegion;
 
 /**
  * The rule which drawn grids become a table of DrawnGridTableDetector: two enclosed cells side by side that share a border
- * both hold text, no standing bar of a chart lies on a line across the grid, no picture or chart stands in it, the page is
+ * both hold text, no standing bar of a chart lies on a line across the grid, no line down ends beside a line of text, no picture or chart stands in it, the page is
  * no double page, none of its text is the text of a graphic, no stage before has made a table over one of its cells, and
  * it does not stand in a cell of a grid that becomes a table itself.
  *
@@ -72,6 +74,7 @@ final class DrawnGridRule
         return match (true) {
             !$this->hasTextSideBySide($grid) => DrawnGridRefusal::NoTextSideBySide,
             $grid->hasAFillOnALineAcross => DrawnGridRefusal::FillOnALine,
+            $this->hasALineThatEndsBesideText($grid) => DrawnGridRefusal::LineEndsBesideText,
             GridGeometry::holdsAGraphic($regions, $grid->columnEdges, $grid->top(), $grid->bottom()) => DrawnGridRefusal::HoldsAGraphic,
             $this->isDoublePage($draft, $grid->pageIndex) => DrawnGridRefusal::Spread,
             $this->holdsTextOfAGraphic($grid) => DrawnGridRefusal::TextOfAGraphic,
@@ -157,6 +160,40 @@ final class DrawnGridRule
             array_filter(array_keys($cellsWithText), $isEnclosedWithText),
             static fn(int $position): bool => array_any($text->findCellsRightOf($grid->cells[$position]), $isEnclosedWithText),
         );
+    }
+
+    /**
+     * Whether a line down ends beside a line of text, further in it than lines that nearly touch: it parts one half of the
+     * text and not the other. Between two lines of text such an end leaves nothing in doubt, like that of the lines between
+     * quarters under the names of the years. A line across that ends inside a column parts no text of a row.
+     */
+    private function hasALineThatEndsBesideText(DrawnGrid $grid): bool
+    {
+        if ($grid->freeEndsDown === []) {
+            return false;
+        }
+
+        $text = new DrawnGridText($grid);
+
+        return array_any(
+            $this->linesByPage[$grid->pageIndex] ?? [],
+            static fn(LayoutLine $line): bool => array_any(
+                array_intersect_key($grid->cells, $text->partByCell($line)['cells']),
+                static fn(DrawnGridCell $cell): bool => array_any($grid->freeEndsDown, static fn(array $end): bool => self::isBesideTheLineOf($end, $line, $grid->boxOf($cell))),
+            ),
+        );
+    }
+
+    /**
+     * @param array{float, float}                                        $end of a line down
+     * @param array{top: float, left: float, bottom: float, right: float} $box of a cell that holds text of the line
+     */
+    private static function isBesideTheLineOf(array $end, LayoutLine $line, array $box): bool
+    {
+        [$x, $y] = $end;
+        $tolerance = DrawnGridFinder::MEETING_DISTANCE_POINTS * SvgDrawingReader::PIXELS_PER_POINT;
+
+        return $x >= $box['left'] && $x <= $box['right'] && $y > $line->top + $tolerance && $y < $line->top + $line->height - $tolerance;
     }
 
     private function isDoublePage(StructureDraft $draft, int $pageIndex): bool

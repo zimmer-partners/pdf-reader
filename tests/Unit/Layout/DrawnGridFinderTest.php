@@ -258,6 +258,29 @@ final class DrawnGridFinderTest extends TestCase
         self::assertSame([[true, false]], array_values(array_unique(array_map(self::fillsOnLinesOf(...), $charts), SORT_REGULAR)));
     }
 
+    public function testAnEndOnNoOtherLineIsFree(): void
+    {
+        // Two rows and two columns of 100 points; a line down and a line across end inside a row and inside a column.
+        $frame = [self::line(0.0, 0.0, 200.0, 0.0), self::line(0.0, 100.0, 200.0, 100.0), self::line(0.0, 200.0, 200.0, 200.0), self::line(0.0, 0.0, 0.0, 200.0), self::line(100.0, 0.0, 100.0, 200.0), self::line(200.0, 0.0, 200.0, 200.0)];
+        [$grid] = $this->gridsAmong([...$frame, self::line(50.0, 130.0, 50.0, 200.0), self::line(100.0, 150.0, 170.0, 150.0)]);
+        [$touching] = $this->gridsAmong([...$frame, self::line(50.0, 101.9, 50.0, 200.0), self::line(100.0, 150.0, 198.1, 150.0)]);
+
+        self::assertSame([[75.0, 195.0]], $grid->freeEndsDown);
+        self::assertSame([[255.0, 225.0]], $grid->freeEndsAcross);
+        self::assertSame([[], []], [$touching->freeEndsDown, $touching->freeEndsAcross]);
+    }
+
+    public function testAnEndAtTheHeightOfALineOrAtADoubleLineIsNotFree(): void
+    {
+        $frame = [self::line(0.0, 0.0, 200.0, 0.0), self::line(0.0, 200.0, 200.0, 200.0), self::line(0.0, 0.0, 0.0, 200.0), self::line(100.0, 0.0, 100.0, 200.0), self::line(200.0, 0.0, 200.0, 200.0)];
+        [$grid] = $this->gridsAmong([...$frame, self::line(0.0, 100.0, 100.0, 100.0), self::line(150.0, 100.0, 150.0, 200.0)]);
+
+        self::assertSame([], $grid->freeEndsDown, 'at the height of a border of the grid');
+
+        [$atADoubleLine] = $this->gridsAmong([...$frame, self::line(0.0, 100.0, 200.0, 100.0), self::line(0.0, 103.0, 200.0, 103.0), self::line(150.0, 104.5, 150.0, 200.0)]);
+        self::assertSame([], $atADoubleLine->freeEndsDown, 'at the second line of a double one, whose place is between the two');
+    }
+
     public function testNoFillLiesOnALineOfATable(): void
     {
         foreach (['ag-zofingen-er-page-15', 'bs-budget-2027-page-313', 'thinkpython-page-225', 'gr-26.1574.01-page-10'] as $page) {

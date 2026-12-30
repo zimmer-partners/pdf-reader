@@ -341,7 +341,7 @@ Pages for the stage of the drawn grids (step 21A; poppler 26.10, the recorded ou
 | `gr-23.5237.03-synopse` p14, p38 | (`tests/Corpus/manifest.tsv`) p14: the same titles and paragraph in both cells of a drawn row; p38: three columns, several paragraphs in the cells of a drawn row |
 | `gr-26.0645.01` p6 | 26.0645.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100412/000000412600.pdf): amounts with the former amount in brackets on a second line of the cell |
 | `ch-sbb-timetable` p11 | timetable 500 Olten - Basel (https://www.oev-info.ch/sites/default/files/fap/2024/pdf/500.pdf; `tests/Corpus/general/manifest.tsv`): two hours under each other in the grey rows, cells over two of them |
-| `ch-sbb-timetable` p1 | (above) black boxes with a number that touch a line of the cell in which they stand beside a time |
+| `ch-sbb-timetable` p1 | (above) black boxes with a number that touch a line of the cell in which they stand beside a time; the lines of the trains begin and end beside a time: no table |
 | `ch-sbb-timetable` p7 | (above) the lines between the trains end inside the row "Olten", in which such boxes stand side by side |
 | `gr-26.1574.01` p26 | (above) a table whose cells have a frame each, with gaps between them, inside a common frame |
 | `gr-25.2044.01` p37 | 25.2044.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100412/000000412290.pdf): a grid of five rows and columns inside a cell of a grid of two |

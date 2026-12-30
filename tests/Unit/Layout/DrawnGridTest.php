@@ -107,6 +107,23 @@ final class DrawnGridTest extends TestCase
         self::assertFalse($turned->hasAFillOnALineAcross);
     }
 
+    #[DataProvider('provideDirections')]
+    public function testTheFreeEndsAreTurnedWithTheGrid(TextDirection $direction): void
+    {
+        $turn = new PageTurn($direction, 600.0, 900.0);
+        $turned = self::grid()->turnedWith($turn);
+
+        self::assertSame([array_slice($turn->turnBox(180.0, 230.0, 180.0, 230.0), 0, 2)], $turned->freeEndsDown);
+        self::assertSame([array_slice($turn->turnBox(150.0, 215.0, 150.0, 215.0), 0, 2)], $turned->freeEndsAcross);
+    }
+
+    public function testTheFreeEndsStayWithFurtherRowsAndColumns(): void
+    {
+        $grid = self::grid()->withEdgesInRows([1 => [300.0]])->withEdgesInColumns([1 => [180.0]])->withCellsCutAtTheColumns([0]);
+
+        self::assertSame([[[150.0, 215.0]], [[180.0, 230.0]]], [$grid->freeEndsDown, $grid->freeEndsAcross]);
+    }
+
     public function testAnEdgeInARowCutsItsCellsAndStretchesThoseOverSeveralRows(): void
     {
         $grid = self::grid()->withEdgesInRows([1 => [300.0, 400.0]]);
@@ -169,6 +186,8 @@ final class DrawnGridTest extends TestCase
             sheetHeight: 900.0,
             gapsBetweenColumns: [[140.0, 160.0], [245.0, 255.0]],
             gapsBetweenRows: [[220.0, 240.0]],
+            freeEndsDown: [[150.0, 215.0]],
+            freeEndsAcross: [[180.0, 230.0]],
         );
     }
 }
