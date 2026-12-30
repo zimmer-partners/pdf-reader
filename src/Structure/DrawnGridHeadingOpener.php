@@ -69,8 +69,8 @@ final class DrawnGridHeadingOpener implements OrderedStage
         $openedItems = [];
 
         foreach ($items as $position => $item) {
-            if ($item->linesOfTheHeading !== [] && isset($isPageWithAGrid[$item->pageIndex])) {
-                $openedItems[$position] = array_map(static fn(FlowItem $line): FlowItem => $line->asLineOfTheHeading($item), $item->linesOfTheHeading);
+            if ($item->linesOfTheBlock !== [] && isset($isPageWithAGrid[$item->pageIndex])) {
+                $openedItems[$position] = array_map(static fn(FlowItem $line): FlowItem => $line->asLineOfTheHeading($item), $item->linesOfTheBlock);
             }
         }
 

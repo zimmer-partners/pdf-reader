@@ -163,7 +163,7 @@ final class DrawnGridHeadingsTest extends TestCase
      */
     private function headingOf(array $lines, string $text, int $level = 1, ?string $anchor = null): FlowItem
     {
-        return FlowItem::ofBlock(TextBlock::heading($text, $level, $anchor), 0, LayoutBuilder::PAGE_HEIGHT)->withLinesOfTheHeading($lines);
+        return FlowItem::ofBlock(TextBlock::heading($text, $level, $anchor), 0, LayoutBuilder::PAGE_HEIGHT)->withLinesOfTheBlock($lines);
     }
 
     private function contentsOf(TocEntry ...$entries): FlowItem

@@ -93,7 +93,7 @@ final class VectorFigureStage implements OrderedStage
 
         $items = $draft->items;
         $positionsByPage = PositionsByPage::of($items);
-        $bodyFontSize = GraphicRegionFilter::bodyFontSize($items);
+        $bodyFontSize = GraphicRegionFilter::bodyFontSize($draft->itemsBeforeTheDrawnTables());
         /** @var array<int, true> $removed positions of the items that leave the flow */
         $removed = [];
         /** @var list<VectorRegion> $graphics the regions that are a graphic of their own (hintsOf() says which hint each gets) */

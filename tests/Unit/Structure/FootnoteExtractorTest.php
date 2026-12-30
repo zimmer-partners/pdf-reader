@@ -767,7 +767,7 @@ final class FootnoteExtractorTest extends TestCase
     {
         $line = FlowItem::ofLine($this->body('Studien' . FootnoteMarker::encode(4), 80.0), 0, LayoutBuilder::PAGE_HEIGHT);
         $draft = new StructureDraft([
-            FlowItem::ofBlock(TextBlock::heading('Studien' . FootnoteMarker::encode(4), 2, 'section-studien'), 0)->withLinesOfTheHeading([$line]),
+            FlowItem::ofBlock(TextBlock::heading('Studien' . FootnoteMarker::encode(4), 2, 'section-studien'), 0)->withLinesOfTheBlock([$line]),
             FlowItem::ofLine($this->body(self::RUNNING_TEXT, 120.0), 0, LayoutBuilder::PAGE_HEIGHT),
             FlowItem::ofLine($this->small(FootnoteMarker::encode(4) . ' Eine Quelle.', 1137.0), 0, LayoutBuilder::PAGE_HEIGHT),
         ], [], textFrames: LayoutBuilder::withFrames(LayoutBuilder::layout([LayoutBuilder::page([])]), top: 100.0, bottom: 1180.0, footnoteAreaTop: 900.0)->textFrames);
@@ -775,7 +775,7 @@ final class FootnoteExtractorTest extends TestCase
         $heading = (new FootnoteExtractor(new LineJoiner()))->apply($draft)->items[0];
 
         self::assertSame('Studien', $heading->block?->text);
-        self::assertSame(['Studien' . FootnoteMarker::encode(1)], array_map(static fn(FlowItem $item): ?string => $item->line?->text, $heading->linesOfTheHeading));
+        self::assertSame(['Studien' . FootnoteMarker::encode(1)], array_map(static fn(FlowItem $item): ?string => $item->line?->text, $heading->linesOfTheBlock));
     }
 
     public function testTheLinesOfAllTakenNotesAreKeptInFlowOrder(): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfReader\Structure;
 
 use PdfReader\Completeness\RemovedText;
+use PdfReader\Document\BlockKind;
 use PdfReader\Layout\DrawnGrid;
 use PdfReader\Layout\OutlineEntry;
 use PdfReader\Layout\LayoutPage;
@@ -40,8 +41,7 @@ final readonly class StructureDraft
      * @param list<VectorRegion> $vectorRegions
      * @param list<VectorRegion> $graphicsWithoutText
      * @param list<list<Region>> $columnRegions by page index; empty for a draft without column analysis (built by hand)
-     * @param list<FlowItem>     $linesOfTextCellTables the line items that the tables of text cells replaced, in flow order, and
-     *                                                  after them what the tables of the drawn grids took of their lines
+     * @param list<FlowItem>     $linesOfTextCellTables the line items that the tables of text cells replaced, in flow order
      * @param list<FlowItem>     $linesOfExplainingLists the line items that explaining lists replaced, in flow order
      * @param list<FlowItem>     $linesOfFootnotes the line items of the notes that FootnoteExtractor took (the first line and the continuation lines), in flow order
      * @param list<RemovedText>  $removedTexts the texts the reader and the stages left out, in the order they were left out
@@ -158,6 +158,35 @@ final readonly class StructureDraft
     public function withItems(array $items): self
     {
         return $this->copyWithChangedValues(['items' => array_values($items)]);
+    }
+
+    /**
+     * The flow without the tables of the drawn grids: their lines stand in it as they were. The stages after them measure a
+     * page with it (line pitch, usual width, body size), so the text around such a table is read as without it.
+     *
+     * @internal not covered by semantic versioning
+     *
+     * @return list<FlowItem>
+     */
+    public function itemsBeforeTheDrawnTables(): array
+    {
+        $items = [];
+
+        foreach ($this->items as $item) {
+            if ($item->isRestOfATableLine) {
+                continue;
+            }
+
+            foreach ($item->block?->kind === BlockKind::Table && $item->linesOfTheBlock !== [] ? $item->linesOfTheBlock : [$item] as $before) {
+                $lineOrHeading = $before->headingOfTheLine ?? $before;
+
+                if ($lineOrHeading !== ($items[count($items) - 1] ?? null)) {
+                    $items[] = $lineOrHeading;
+                }
+            }
+        }
+
+        return $items;
     }
 
     public function withTitle(?string $title): self

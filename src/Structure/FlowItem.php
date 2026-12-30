@@ -28,11 +28,12 @@ final readonly class FlowItem
 
     /**
      * @internal the property $printedPage comes from an @internal type (PageNumberingScheme): not covered by semantic
-     *           versioning; neither are $beginsWithRaisedNumber, $isPartOfAFigure, $isRestOfATableLine, $linesOfTheHeading and
+     *           versioning; neither are $beginsWithRaisedNumber, $isPartOfAFigure, $isRestOfATableLine, $linesOfTheBlock and
      *           $headingOfTheLine
      *
-     * @param list<self> $linesOfTheHeading the line items that HeadingDetector made the heading of; empty for every other item
-     * @param self|null  $headingOfTheLine  the heading that the line was before the table stages (DrawnGridHeadingOpener)
+     * @param list<self> $linesOfTheBlock  the line items that a heading (HeadingDetector) or a table of a drawn grid
+     *                                     (DrawnGridTableDetector) was made of; empty for every other item
+     * @param self|null  $headingOfTheLine the heading that the line was before the table stages (DrawnGridHeadingOpener)
      */
     private function __construct(
         public ?LayoutLine $line,
@@ -45,7 +46,7 @@ final readonly class FlowItem
         public bool $beginsWithRaisedNumber = false,
         public bool $isPartOfAFigure = false,
         public bool $isRestOfATableLine = false,
-        public array $linesOfTheHeading = [],
+        public array $linesOfTheBlock = [],
         public ?self $headingOfTheLine = null,
     ) {}
 
@@ -82,15 +83,15 @@ final readonly class FlowItem
     }
 
     /**
-     * The same heading with the line items it was made of.
+     * The same block with the line items it was made of.
      *
      * @internal not covered by semantic versioning
      *
      * @param list<self> $lines
      */
-    public function withLinesOfTheHeading(array $lines): self
+    public function withLinesOfTheBlock(array $lines): self
     {
-        return new self(null, $this->block, $this->pageIndex, $this->pageHeight, $this->blockBounds, $this->quoted, $this->printedPage, linesOfTheHeading: $lines);
+        return new self(null, $this->block, $this->pageIndex, $this->pageHeight, $this->blockBounds, $this->quoted, $this->printedPage, linesOfTheBlock: $lines);
     }
 
     /**
@@ -105,8 +106,8 @@ final readonly class FlowItem
 
     /**
      * The same line item with what a table left of its line. It keeps the top of the whole line, of which it may be a cell
-     * set a little higher or lower than the others: the distance to the next line is no line pitch (LinePitches). It is no
-     * line of a heading any more.
+     * set a little higher or lower than the others: the distance to the next line is no line pitch, so the page is measured
+     * with the whole line (StructureDraft::itemsBeforeTheDrawnTables()). It is no line of a heading any more.
      *
      * @internal not covered by semantic versioning
      */

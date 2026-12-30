@@ -68,7 +68,7 @@ final class DrawnGridHeadingRestorer implements OrderedStage
      */
     private function restoreHeading(FlowItem $heading, array $linesLeft): FlowItem
     {
-        if ($heading->block === null || count($linesLeft) === count($heading->linesOfTheHeading)) {
+        if ($heading->block === null || count($linesLeft) === count($heading->linesOfTheBlock)) {
             return $heading;
         }
 

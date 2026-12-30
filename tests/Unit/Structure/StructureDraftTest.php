@@ -26,6 +26,9 @@ use PdfReader\Layout\VectorRegion;
 use PdfReader\Structure\FlowItem;
 use PdfReader\Structure\StructureDraft;
 use PdfReader\Tests\Support\LayoutBuilder;
+use PdfReader\Document\TableCell;
+use PdfReader\Document\TableRow;
+use PdfReader\Document\TextBlock;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -287,6 +290,26 @@ final class StructureDraftTest extends TestCase
 
         self::assertSame([$property => $expected] + get_object_vars($draft), [$property => $expected] + get_object_vars($change($draft)));
         self::assertSame($expected, $change($draft)->{$property});
+    }
+
+    public function testTheFlowBeforeTheDrawnTablesHasTheirLinesAndHeadings(): void
+    {
+        $lineOf = static fn(string $text, float $top): FlowItem => FlowItem::ofLine(LayoutBuilder::line($text, $top), 0, LayoutBuilder::PAGE_HEIGHT);
+        [$above, $first, $second, $below] = [$lineOf('Oben', 80.0), $lineOf('Jahr Betrag', 100.0), $lineOf('2027 100', 118.0), $lineOf('Unten', 200.0)];
+        $heading = FlowItem::ofBlock(TextBlock::heading('Kosten der Bauten', 1, null), 0, LayoutBuilder::PAGE_HEIGHT);
+        $table = FlowItem::ofBlock(TextBlock::table([new TableRow([new TableCell('Jahr'), new TableCell('Betrag')])]), 0, LayoutBuilder::PAGE_HEIGHT);
+        $headingOfLines = $heading->withLinesOfTheBlock([$lineOf('Kosten der', 40.0), $lineOf('Bauten', 58.0)]);
+
+        $draft = new StructureDraft([
+            $headingOfLines,
+            $above,
+            $table,
+            $table->withLinesOfTheBlock([$lineOf('Kosten der', 90.0)->asLineOfTheHeading($heading), $lineOf('Bauten', 95.0)->asLineOfTheHeading($heading), $first, $second]),
+            $first->asRestOfATableLine(LayoutBuilder::line('Betrag', 100.0)),
+            $below,
+        ], []);
+
+        self::assertSame([$headingOfLines, $above, $table, $heading, $first, $second, $below], $draft->itemsBeforeTheDrawnTables());
     }
 
     public function testAddingRemovedTextsAppendsThemAndChangesNothingElse(): void

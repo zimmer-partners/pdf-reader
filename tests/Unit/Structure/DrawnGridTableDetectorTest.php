@@ -102,13 +102,6 @@ final class DrawnGridTableDetectorTest extends TestCase
         $inReverse = $this->detect($this->withGrids($draft, array_reverse($draft->drawnGrids)));
 
         self::assertEquals($this->detect($draft)->items, $inReverse->items);
-
-        foreach ($inReverse->linesOfTextCellTables as $item) {
-            $lefts = array_map(static fn(LayoutRun $run): float => $run->left, $item->line->runs ?? []);
-            $ascending = $lefts;
-            sort($ascending);
-            self::assertSame($ascending, $lefts);
-        }
     }
 
     /**
@@ -312,19 +305,37 @@ final class DrawnGridTableDetectorTest extends TestCase
         self::assertCount(5, $this->tablesOfDraft($this->detect($this->withGrids($draft, [$inner])))[0]->rows, 'alone the inner grid is a table');
     }
 
-    public function testTheLinesOfTheTableAreKeptForTheMeasuresOfThePage(): void
+    /**
+     * @return iterable<string, array{string, int}>
+     */
+    public static function providePagesToMeasure(): iterable
     {
-        self::assertCount(28, $this->detect(DrawnPageFixture::draft('ag-zofingen-er', 15))->linesOfTextCellTables);
+        yield 'one table' => ['ag-zofingen-er', 15];
+        yield 'a table beside another one that is no grid' => ['arxiv-resnet', 12];
+        yield 'tables side by side with text between them' => ['jorf-20230930-p000', 121];
     }
 
-    public function testOnlyThePartOfALineThatTheTableTookIsKeptForTheMeasures(): void
+    #[DataProvider('providePagesToMeasure')]
+    public function testEveryLineOfThePageStaysWholeForItsMeasures(string $document, int $page): void
+    {
+        $draft = DrawnPageFixture::draft($document, $page);
+        $textsOf = static function (array $items): array {
+            $texts = array_map(static fn(FlowItem $item): string => $item->line->text ?? '', $items);
+            sort($texts);
+
+            return $texts;
+        };
+
+        self::assertSame($textsOf($draft->items), $textsOf($this->detect($draft)->itemsBeforeTheDrawnTables()));
+    }
+
+    public function testTheRestOfALineComesAfterTheTableThatBeginsInIt(): void
     {
         $result = $this->detect(DrawnPageFixture::draft('arxiv-resnet', 12));
 
-        self::assertContains('RPN ResNet-101 1-crop 13.3', array_map(static fn(FlowItem $item): string => $item->line->text ?? '', $result->linesOfTextCellTables));
         self::assertContains('OverFeat [40] (ILSVRC’13) 30.0 29.9', $this->textsOfLines($result));
         self::assertNotNull($result->items[0]->block);
-        self::assertSame('top-5 localization err', $result->items[1]->line?->text, 'the rest of a line comes after the table that begins in it');
+        self::assertSame('top-5 localization err', $result->items[1]->line?->text);
     }
 
     public function testTheCaptionsBelowATableStayWhole(): void

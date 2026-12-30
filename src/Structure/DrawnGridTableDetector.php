@@ -55,11 +55,8 @@ final class DrawnGridTableDetector implements OrderedStage
         }
 
         $changedItems = array_replace(...array_map(static fn(DrawnGridPage $page): array => $page->changedItems(), $pages));
-        $takenLines = array_merge(...array_map(static fn(DrawnGridPage $page): array => $page->takenLines(), $pages));
 
-        return $draft
-            ->withItems(array_merge(...array_replace(array_map(static fn(FlowItem $item): array => [$item], $draft->items), $changedItems)))
-            ->withLinesOfTextCellTables([...$draft->linesOfTextCellTables, ...$takenLines]);
+        return $draft->withItems(array_merge(...array_replace(array_map(static fn(FlowItem $item): array => [$item], $draft->items), $changedItems)));
     }
 
     /**

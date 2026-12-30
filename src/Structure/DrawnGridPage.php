@@ -28,8 +28,8 @@ final class DrawnGridPage
     /** @var array<int, FlowItem|null> by position: what the tables left of the line, null for nothing */
     private array $rests;
 
-    /** @var array<int, non-empty-list<LayoutRun>> by position: the pieces of the line that the tables took */
-    private array $takenRuns = [];
+    /** @var array<int, true> the positions of the lines that the tables took text of */
+    private array $changedPositions = [];
 
     /** @var list<array{grid: DrawnGrid, rows: non-empty-list<TableRow>, lines: non-empty-array<int, LayoutLine>}> the lines by position */
     private array $tables = [];
@@ -64,7 +64,7 @@ final class DrawnGridPage
                 $references[$position] = $this->findReferencesBeside($grid, $item->line, $parted);
                 $rest = array_values(array_filter($parted['outside'], static fn(LayoutRun $run): bool => !in_array($run, $references[$position], true)));
                 $this->rests[$position] = $rest === [] ? null : $item->asRestOfATableLine(RestOfALine::of($item->line, $rest));
-                $this->takenRuns[$position] = [...$this->takenRuns[$position] ?? [], ...array_merge(...$parted['cells']), ...$references[$position]];
+                $this->changedPositions[$position] = true;
             }
         }
 
@@ -103,7 +103,7 @@ final class DrawnGridPage
     {
         $changedItems = [];
 
-        foreach (array_keys($this->takenRuns) as $position) {
+        foreach (array_keys($this->changedPositions) as $position) {
             $rest = $this->rests[$position];
             $changedItems[$position] = $rest === null ? [] : [$rest];
         }
@@ -116,23 +116,6 @@ final class DrawnGridPage
     }
 
     /**
-     * @return list<FlowItem> every line that a table took text of, once and with that text alone, in flow order
-     */
-    public function takenLines(): array
-    {
-        ksort($this->takenRuns);
-        $takenLines = [];
-
-        foreach ($this->takenRuns as $position => $runs) {
-            $item = $this->items[$position];
-            usort($runs, static fn(LayoutRun $a, LayoutRun $b): int => $a->left <=> $b->left);
-            $takenLines[] = $item->line === null ? $item : $item->withRewrittenLine(RestOfALine::of($item->line, $runs));
-        }
-
-        return $takenLines;
-    }
-
-    /**
      * @return array<int, non-empty-list<FlowItem>> by position, those of one position from left to right
      */
     private function collectTablesByPlace(): array
@@ -141,6 +124,7 @@ final class DrawnGridPage
         usort($tables, static fn(array $a, array $b): int => $a['grid']->left() <=> $b['grid']->left());
         $placesOfTables = [];
         $tablesByPlace = [];
+        $linesLeft = $this->items;
 
         foreach ($tables as $index => ['grid' => $grid, 'rows' => $rows, 'lines' => $lines]) {
             $neighbour = self::findLeftNeighbour(array_slice($tables, 0, $index), $lines);
@@ -149,7 +133,9 @@ final class DrawnGridPage
 
             $item = $this->items[$place];
             $box = new FlowBounds($grid->top(), $grid->left(), $grid->bottom(), $grid->right());
-            $tablesByPlace[$place][] = FlowItem::ofBlock(TextBlock::table($rows), $item->pageIndex, $item->pageHeight, $box, $item->printedPage);
+            $tablesByPlace[$place][] = FlowItem::ofBlock(TextBlock::table($rows), $item->pageIndex, $item->pageHeight, $box, $item->printedPage)
+                ->withLinesOfTheBlock(array_values(array_intersect_key($linesLeft, $lines)));
+            $linesLeft = array_diff_key($linesLeft, $lines);
         }
 
         return $tablesByPlace;

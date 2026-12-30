@@ -83,7 +83,7 @@ final class ListDetector implements OrderedStage
     public function apply(StructureDraft $draft): StructureDraft
     {
         $pitches = LinePitches::of($draft);
-        $rightEdges = $this->usualRightEdgePerPage($draft->items);
+        $rightEdges = $this->usualRightEdgePerPage($draft->itemsBeforeTheDrawnTables());
 
         /** @var array<int, array{ListItemCandidate, int}> $itemsByFirstPosition */
         $itemsByFirstPosition = [];

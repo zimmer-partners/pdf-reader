@@ -667,7 +667,7 @@ final class HeadingDetector implements OrderedStage
             $lines = array_values(array_filter(array_map(static fn(int $index): ?LayoutLine => $draft->items[$index]->line, $group['indexes'])));
             $bounds = $lines === [] ? null : FlowBounds::around($lines);
             $headingAt[$first] = FlowItem::ofBlock(TextBlock::heading($text, $group['level'], $anchors->anchorFor($text)), $firstItem->pageIndex, $firstItem->pageHeight, $bounds, $firstItem->printedPage)
-                ->withLinesOfTheHeading(array_map(static fn(int $index): FlowItem => $draft->items[$index], $group['indexes']));
+                ->withLinesOfTheBlock(array_map(static fn(int $index): FlowItem => $draft->items[$index], $group['indexes']));
 
             foreach (array_slice($group['indexes'], 1) as $index) {
                 $swallowed[$index] = true;

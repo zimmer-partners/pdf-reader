@@ -121,10 +121,10 @@ final class FlowItemTest extends TestCase
     public function testALineOfAHeadingStaysOneUnlessATableTookAPartOfIt(): void
     {
         $line = FlowItem::ofLine(LayoutBuilder::line('Jahr Betrag', 100.0), 2, 1262.0, 5);
-        $heading = FlowItem::ofBlock(TextBlock::heading('Jahr Betrag', 1, null), 2, 1262.0, new FlowBounds(100.0, 90.0, 115.0, 300.0), 5)->withLinesOfTheHeading([$line]);
+        $heading = FlowItem::ofBlock(TextBlock::heading('Jahr Betrag', 1, null), 2, 1262.0, new FlowBounds(100.0, 90.0, 115.0, 300.0), 5)->withLinesOfTheBlock([$line]);
         $lineOfTheHeading = $line->asLineOfTheHeading($heading);
 
-        self::assertSame([$line], $heading->linesOfTheHeading);
+        self::assertSame([$line], $heading->linesOfTheBlock);
         self::assertEquals(new FlowBounds(100.0, 90.0, 115.0, 300.0), $heading->bounds());
         self::assertSame([5, 5], [$heading->printedPage, $lineOfTheHeading->printedPage]);
         self::assertSame($heading, $lineOfTheHeading->withRewrittenLine(LayoutBuilder::line('Jahr', 100.0))->headingOfTheLine);

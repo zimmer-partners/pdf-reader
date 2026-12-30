@@ -67,7 +67,7 @@ final class ParagraphStarts
     {
         $takenLines = [...self::findTakenLinesOfPagesThatAreMostlyTables($draft), ...$draft->linesOfExplainingLists];
         $pitches = LinePitches::of($draft, $takenLines, $draft->linesOfFootnotes);
-        $usualWidths = self::findUsualLineWidthPerPage([...$draft->items, ...$takenLines, ...$draft->linesOfFootnotes]);
+        $usualWidths = self::findUsualLineWidthPerPage([...$draft->itemsBeforeTheDrawnTables(), ...$takenLines, ...$draft->linesOfFootnotes]);
 
         return self::find($draft->items, $pitches, $usualWidths, emptiedPages: $draft->emptiedPages());
     }
@@ -77,7 +77,7 @@ final class ParagraphStarts
      */
     private static function findTakenLinesOfPagesThatAreMostlyTables(StructureDraft $draft): array
     {
-        $lines = array_filter($draft->items, static fn(FlowItem $item): bool => $item->line !== null);
+        $lines = array_filter($draft->itemsBeforeTheDrawnTables(), static fn(FlowItem $item): bool => $item->line !== null);
         $left = array_count_values(array_map(static fn(FlowItem $item): int => $item->pageIndex, $lines));
         $taken = array_count_values(array_map(static fn(FlowItem $item): int => $item->pageIndex, $draft->linesOfTextCellTables));
 

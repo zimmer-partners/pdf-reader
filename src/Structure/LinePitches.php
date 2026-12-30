@@ -48,10 +48,10 @@ final class LinePitches
         $isFurther = false;
 
         // A null item ends a sequence: no distance is measured from the last item of the draft to a further line.
-        foreach ([...self::withFootnoteLines($draft->items, $footnoteLines), null, ...$furtherLines] as $item) {
+        foreach ([...self::withFootnoteLines($draft->itemsBeforeTheDrawnTables(), $footnoteLines), null, ...$furtherLines] as $item) {
             $isFurther = $isFurther || $item === null;
 
-            if ($item?->line === null || $item->isRestOfATableLine) {
+            if ($item?->line === null) {
                 $previous = null;
                 continue;
             }

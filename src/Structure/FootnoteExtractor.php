@@ -515,9 +515,9 @@ final class FootnoteExtractor implements OrderedStage
         $block = $item->block;
 
         if ($block?->kind === BlockKind::Heading) {
-            $lines = array_map(fn(FlowItem $lineOfTheHeading): FlowItem => $this->withRewrittenMarkers($lineOfTheHeading, $numbersOfPage), $item->linesOfTheHeading);
+            $lines = array_map(fn(FlowItem $lineOfTheHeading): FlowItem => $this->withRewrittenMarkers($lineOfTheHeading, $numbersOfPage), $item->linesOfTheBlock);
 
-            return FlowItem::ofBlock(TextBlock::heading(FootnoteMarker::strip($block->text), $block->level, $block->anchor), $item->pageIndex, $item->pageHeight, $item->bounds(), $item->printedPage)->withLinesOfTheHeading($lines);
+            return FlowItem::ofBlock(TextBlock::heading(FootnoteMarker::strip($block->text), $block->level, $block->anchor), $item->pageIndex, $item->pageHeight, $item->bounds(), $item->printedPage)->withLinesOfTheBlock($lines);
         }
 
         if ($block?->kind === BlockKind::TableOfContents) {
