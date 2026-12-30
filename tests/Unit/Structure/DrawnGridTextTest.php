@@ -12,6 +12,7 @@ use PdfReader\Layout\LayoutRun;
 use PdfReader\Layout\RunPiece;
 use PdfReader\Document\FootnoteMarker;
 use PdfReader\Structure\DrawnGridText;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -103,6 +104,28 @@ final class DrawnGridTextTest extends TestCase
             ->withRewrittenText(static fn(string $text): string => str_replace(FootnoteMarker::encode(3), FootnoteMarker::encode(12), $text));
 
         self::assertSame([['Absatz'], [FootnoteMarker::encode(12)], []], $this->textsOf($this->line(110.0, $run), [0, 1]));
+    }
+
+    /**
+     * @return iterable<string, array{LayoutRun, float, bool}> a text, the height of its line, and whether a side is unclear
+     */
+    public static function provideTextsOverTheSide(): iterable
+    {
+        // The gap stands from 193 to 199 in the first text, from 189 to 195 in the second and from 217 to 222 in the third.
+        yield 'a side in the gap' => [new LayoutRun('Aufwand Personal', 110.0, 284.0, false), 110.0, false];
+        yield 'a side beside the gap' => [new LayoutRun('Aufwand Personal', 106.0, 280.0, false), 110.0, false];
+        yield 'a side in the middle of a word' => [new LayoutRun('Aufwand Personal', 150.0, 290.0, false), 110.0, true];
+        yield 'a single word' => [new LayoutRun('Personalaufwand', 150.0, 290.0, false), 110.0, false];
+        yield 'a side of another row' => [new LayoutRun('Aufwand Personal', 150.0, 290.0, false), 160.0, false];
+        yield 'a last word that ends right behind the side' => [new LayoutRun('der Aufwand', 110.0, 203.0, false), 110.0, false];
+        yield 'a last word that reaches far over the side' => [new LayoutRun('der Aufwand', 135.0, 225.0, false), 110.0, true];
+        yield 'pieces that touch beside the side' => [new LayoutRun('Beiträge1', 105.0, 205.0, false, pieces: [new RunPiece('Beiträge', 105.0, 202.0), new RunPiece('1', 202.0, 205.0, isRaisedNumber: true)]), 110.0, false];
+    }
+
+    #[DataProvider('provideTextsOverTheSide')]
+    public function testASideIsUnclearFurtherFromEveryGapThanTheGapIsWide(LayoutRun $run, float $top, bool $isUnclear): void
+    {
+        self::assertSame($isUnclear, new DrawnGridText($this->grid())->hasAnUnclearSideInTheLine($this->line($top, $run)));
     }
 
     public function testTheCellsRightOfACellShareItsSide(): void

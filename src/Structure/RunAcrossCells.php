@@ -4,21 +4,26 @@ declare(strict_types=1);
 
 namespace PdfReader\Structure;
 
+use PdfReader\Layout\DrawnGridFinder;
 use PdfReader\Layout\EmphasisPart;
 use PdfReader\Layout\LayoutRun;
 use PdfReader\Layout\RunPiece;
+use PdfReader\Layout\SvgDrawingReader;
 
 /**
  * Cuts a run at the sides of the cells it lies over: pdftohtml writes the texts of two cells as one piece when they stand
  * close to each other, and the layout reader writes touching pieces together (the raised number of a clause and the line
  * that ends in the cell before it). Where the words stand is estimated from the widths of their letters and the blanks
- * drawn between them (RunPiece::findWords()). In the four corpora 354 sides of cells lie in a run of a table; every run is
- * parted between the right words, or left whole where only a letter or a blank reaches over the side.
+ * drawn between them (RunPiece::findWords()), so a side may lie a little beside the gap that it stands for: up to 4.4 pixels
+ * in the corpora. One that lies further from every gap than the gap is wide says that the estimate is off or that the text
+ * goes on over the side (hasAnUnclearSide()); then nothing tells which words belong to which cell.
  *
  * @internal Helper of DrawnGridText, not part of the public API.
  */
 final readonly class RunAcrossCells
 {
+    private const float MIN_TOLERANCE_IN_PIXELS = DrawnGridFinder::MEETING_DISTANCE_POINTS * SvgDrawingReader::PIXELS_PER_POINT;
+
     /**
      * @param non-empty-list<array{start: int, piece: RunPiece, length: int, left: float, right: float}> $words of the run; start and length in characters
      */
@@ -64,6 +69,21 @@ final readonly class RunAcrossCells
     }
 
     /**
+     * Whether a side lies inside a word and not right beside a gap. A single word is never cut: it is the text of one cell
+     * wherever it reaches.
+     *
+     * @param list<float> $sides
+     */
+    public function hasAnUnclearSide(array $sides): bool
+    {
+        return count($this->words) > 1 && array_any($sides, function (float $side): bool {
+            $word = $this->findWordBehindTheGapAt($side);
+
+            return $this->measureDistanceToTheGapBefore($word, $side) > max(self::MIN_TOLERANCE_IN_PIXELS, $this->measureGapBefore($word));
+        });
+    }
+
+    /**
      * The gap between two words that lies nearest to the side, or the one before or behind the whole text: a side that the
      * text only sticks out over, or the blanks around it, parts nothing.
      *
@@ -75,9 +95,7 @@ final readonly class RunAcrossCells
         $smallestDistance = INF;
 
         for ($word = 0; $word <= count($this->words); ++$word) {
-            $endBefore = $this->words[$word - 1]['right'] ?? -INF;
-            $startBehind = $this->words[$word]['left'] ?? INF;
-            $distance = max(0.0, $endBefore - $side, $side - $startBehind);
+            $distance = $this->measureDistanceToTheGapBefore($word, $side);
 
             if ($distance < $smallestDistance) {
                 [$wordBehind, $smallestDistance] = [$word, $distance];
@@ -85,6 +103,24 @@ final readonly class RunAcrossCells
         }
 
         return $wordBehind;
+    }
+
+    private function measureDistanceToTheGapBefore(int $word, float $side): float
+    {
+        $endBefore = $this->words[$word - 1]['right'] ?? -INF;
+        $startBehind = $this->words[$word]['left'] ?? INF;
+
+        return max(0.0, $endBefore - $side, $side - $startBehind);
+    }
+
+    /**
+     * The width of the gap; before and behind the whole text that of the gap nearest to it.
+     */
+    private function measureGapBefore(int $word): float
+    {
+        $wordBehindAGap = max(1, min(count($this->words) - 1, $word));
+
+        return $this->words[$wordBehindAGap]['left'] - $this->words[$wordBehindAGap - 1]['right'];
     }
 
     private function buildRun(int $firstWord, int $lastWord): LayoutRun

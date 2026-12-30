@@ -91,7 +91,7 @@ final class DrawnGridRuleTest extends TestCase
 
         self::assertTrue($boxes->isOfCellsDrawnApart);
         self::assertSame(DrawnGridRefusal::NoTextSideBySide, new DrawnGridRule()->refusalBeforeTheTables($boxes, $draft));
-        self::assertNull(new DrawnGridRule()->refusalBeforeTheTables(self::withoutGaps($boxes), $draft), 'nothing else keeps them from being a table');
+        self::assertSame(DrawnGridRefusal::UnclearSideInAText, new DrawnGridRule()->refusalBeforeTheTables(self::withoutGaps($boxes), $draft), 'without the gaps the labels are text in the boxes');
     }
 
     public function testAGridWithTextInOneColumnOnlyIsNoTable(): void
@@ -155,7 +155,7 @@ final class DrawnGridRuleTest extends TestCase
     public static function provideTextsOverSides(): iterable
     {
         yield 'over one side of a single line' => [[[['Eins Zwei', 110.0, 290.0], ['Drei', 310.0, 390.0]]]];
-        yield 'over two sides of one line of a table' => [[[['Eins', 110.0, 190.0], ['Zwei', 210.0, 290.0], ['Drei', 310.0, 390.0]], [['Vier Fünf Sechs', 110.0, 390.0]]]];
+        yield 'over two sides of one line of a table' => [[[['Neunhundert Neunhundert Neunhundert', 110.0, 390.0]], [['Eins', 110.0, 190.0], ['Zwei', 210.0, 290.0], ['Drei', 310.0, 390.0]]]];
     }
 
     /**
@@ -167,6 +167,14 @@ final class DrawnGridRuleTest extends TestCase
         $items = array_map(static fn(array $runs, int $row): FlowItem => FlowItem::ofLine(LayoutBuilder::lineWithRuns($runs, 107.0 + 30.0 * $row), 0, LayoutBuilder::PAGE_HEIGHT), $lines, array_keys($lines));
 
         self::assertNull(new DrawnGridRule()->refusalBeforeTheTables(MadeUpGrid::of([100.0, 200.0, 300.0, 400.0], [100.0, 130.0, 160.0]), new StructureDraft($items, [], regionsJudgedAsGraphics: [])));
+    }
+
+    public function testATextWhoseWordsNoSideCanPartKeepsTheGridFromBeingATable(): void
+    {
+        $lines = [[['Eins', 110.0, 190.0], ['Zwei', 210.0, 390.0]], [['Aufwand Personal', 150.0, 290.0]]];
+        $items = array_map(static fn(array $runs, int $row): FlowItem => FlowItem::ofLine(LayoutBuilder::lineWithRuns($runs, 107.0 + 30.0 * $row), 0, LayoutBuilder::PAGE_HEIGHT), $lines, array_keys($lines));
+
+        self::assertSame(DrawnGridRefusal::UnclearSideInAText, new DrawnGridRule()->refusalBeforeTheTables(MadeUpGrid::of([100.0, 200.0, 400.0], [100.0, 130.0, 160.0]), new StructureDraft($items, [], regionsJudgedAsGraphics: [])));
     }
 
     public function testAMapInACellIsAGraphic(): void
@@ -259,7 +267,7 @@ final class DrawnGridRuleTest extends TestCase
         $moved[$edges][$isFirst ? 0 : count($moved[$edges]) - 1] = $isFirst ? $outer->{$edges}[0] - 1.0 : $outer->{$edges}[count($outer->{$edges}) - 1] + 1.0;
         $reachingOut = new DrawnGrid(0, $moved['columnEdges'], $moved['rowEdges'], $inner->cells, false, false, $inner->sheetWidth, $inner->sheetHeight);
 
-        self::assertNull(new DrawnGridRule()->refusal($reachingOut, $draft));
+        self::assertNotSame(DrawnGridRefusal::InACellOfATable, new DrawnGridRule()->refusal($reachingOut, $draft));
     }
 
     public function testTheRuleNeedsTheRegionsThatAreGraphics(): void

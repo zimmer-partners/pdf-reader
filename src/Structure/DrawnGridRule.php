@@ -19,7 +19,7 @@ use PdfReader\Layout\VectorRegion;
  * The rule which drawn grids become a table of DrawnGridTableDetector: two enclosed cells side by side that share a border
  * both hold text, no standing bar of a chart lies on a line across the grid, no line down ends beside a line of text, its
  * text is not a single line of which one piece lies over several sides, no picture or chart stands in it, the page is no
- * double page, none of its text is the text of a graphic, no cell goes on over a page break, no stage before has made a
+ * double page, none of its text is the text of a graphic, every text over a side can be cut between two words, no cell goes on over a page break, no stage before has made a
  * table over one of its cells, and it does not stand in a cell of a grid that is a table itself.
  *
  * No condition measures a cell or asks what a text says. The bars of a project plan lie on the lines down between its
@@ -85,6 +85,7 @@ final class DrawnGridRule
             GridGeometry::holdsAGraphic($regions, $grid->columnEdges, $grid->top(), $grid->bottom()) => DrawnGridRefusal::HoldsAGraphic,
             $this->isDoublePage($draft, $grid->pageIndex) => DrawnGridRefusal::Spread,
             $this->holdsTextOfAGraphic($grid) => DrawnGridRefusal::TextOfAGraphic,
+            $this->hasATextWithAnUnclearSide($grid) => DrawnGridRefusal::UnclearSideInAText,
             $this->continuation?->isCutByAPageBreak($grid) === true => DrawnGridRefusal::GoesOnOverAPageBreak,
             default => null,
         };
@@ -218,6 +219,13 @@ final class DrawnGridRule
             $lines[0]->runs,
             static fn(LayoutRun $run): bool => count($text->partByCell(RestOfALine::of($lines[0], [$run]))['cells']) >= self::MIN_CELLS_UNDER_ONE_TEXT_OF_A_DRAWING,
         );
+    }
+
+    private function hasATextWithAnUnclearSide(DrawnGrid $grid): bool
+    {
+        $text = new DrawnGridText($grid);
+
+        return array_any($this->linesByPage[$grid->pageIndex] ?? [], $text->hasAnUnclearSideInTheLine(...));
     }
 
     private function isDoublePage(StructureDraft $draft, int $pageIndex): bool

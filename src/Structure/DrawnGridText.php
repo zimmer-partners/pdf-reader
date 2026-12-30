@@ -82,6 +82,21 @@ final readonly class DrawnGridText
     }
 
     /**
+     * Whether a side of a cell lies in a text of the line where nothing tells which words stand on which side of it
+     * (RunAcrossCells::hasAnUnclearSide()).
+     */
+    public function hasAnUnclearSideInTheLine(LayoutLine $line): bool
+    {
+        $row = $this->findStretchAt($line->top + $line->height / 2, $this->grid->rowEdges);
+
+        return $row !== null && array_any($line->runs, function (LayoutRun $run) use ($row): bool {
+            $sides = $this->findSidesUnder($run, $row);
+
+            return $sides !== [] && RunAcrossCells::of($run)->hasAnUnclearSide($sides);
+        });
+    }
+
+    /**
      * @return list<int> the positions of the cells that share the right side of the cell
      */
     public function findCellsRightOf(DrawnGridCell $cell): array
@@ -120,8 +135,16 @@ final readonly class DrawnGridText
      */
     private function cutAtTheSidesOfCells(LayoutRun $run, int $row): array
     {
-        $sides = array_values(array_filter($this->sides[$row] ?? [], static fn(float $side): bool => $side > $run->left && $side < $run->right));
+        $sides = $this->findSidesUnder($run, $row);
 
         return $sides === [] ? [$run] : RunAcrossCells::of($run)->cutAt($sides);
+    }
+
+    /**
+     * @return list<float> the sides of cells that the run lies over, from left to right
+     */
+    private function findSidesUnder(LayoutRun $run, int $row): array
+    {
+        return array_values(array_filter($this->sides[$row] ?? [], static fn(float $side): bool => $side > $run->left && $side < $run->right));
     }
 }

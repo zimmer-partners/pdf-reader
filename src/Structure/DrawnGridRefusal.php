@@ -23,6 +23,9 @@ enum DrawnGridRefusal
     /** The grid holds a single line of text, and one piece of it lies over several sides of cells: lines between the letters of a word. */
     case TextOverSeveralSides;
 
+    /** A side of a cell lies in a text, and nothing tells which words stand on which side of it (RunAcrossCells::hasAnUnclearSide()). */
+    case UnclearSideInAText;
+
     /** A picture or a chart stands in the grid (GridGeometry::holdsAGraphic()). */
     case HoldsAGraphic;
 
