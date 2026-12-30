@@ -492,13 +492,13 @@ final class TextCellRows
 
     /**
      * The bullet that a line of a cell starts with. A dash before a number without letters is the sign of the number
-     * ("– 5.5", set with a space) and no bullet. A line of nothing but dashes ("- - -") says that there is no value.
+     * ("– 5.5", set with a space) and no bullet.
      */
     private function findBulletOf(string $lineText): ?ListMarker
     {
         $marker = ListMarker::parse($lineText);
 
-        if ($marker?->style !== 'bullet' || preg_match(self::DASHES_PATTERN, $lineText) === 1) {
+        if ($marker?->style !== 'bullet') {
             return null;
         }
 
@@ -563,8 +563,10 @@ final class TextCellRows
      * @param list<array{top: float, height: float, runs: list<LayoutRun>}> $cellLines       the lines of the cell from top to bottom
      * @param float                                                         $pitch           the usual distance between two lines, see findLinePitch()
      * @param array<int, true>                                              $paragraphStarts by the index of the line, where the caller knows that a paragraph starts
+     * @param bool                                                          $isInADrawnGrid  a cell of DrawnGridRows: a line of nothing but dashes ("- - -") says that
+     *                                                                                      there is no value; the other readers take its first dash for a bullet
      */
-    public function buildCell(array $cellLines, float $pitch, array $paragraphStarts = []): TableCell
+    public function buildCell(array $cellLines, float $pitch, array $paragraphStarts = [], bool $isInADrawnGrid = false): TableCell
     {
         $text = '';
         $allBold = $cellLines !== [];
@@ -575,7 +577,7 @@ final class TextCellRows
 
         foreach ($cellLines as $index => $cellLine) {
             $lineText = $this->textOf($cellLine['runs']);
-            $bullet = $this->findBulletOf($lineText);
+            $bullet = $isInADrawnGrid && preg_match(self::DASHES_PATTERN, $lineText) === 1 ? null : $this->findBulletOf($lineText);
             // A bullet of a symbol font is written as "•": the document model would drop it, and the line break with it.
             $lineText = $bullet !== null ? ListMarker::BULLET . ' ' . $bullet->text : $lineText;
             $isNewParagraph = $previousTop !== null

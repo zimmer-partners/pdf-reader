@@ -6,6 +6,7 @@ namespace PdfReader\Tests\Unit\Structure;
 
 use PdfReader\Document\TableCell;
 use PdfReader\Layout\LayoutLine;
+use PdfReader\Layout\LayoutRun;
 use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Layout\Region;
 use PdfReader\Layout\RegionKind;
@@ -255,14 +256,26 @@ final class TextCellRowsTest extends TestCase
         self::assertSame(["• Die Flotte\n• Die Ladestationen", "• 2030\n• 2035"], array_column($rows[0] ?? [], 'text'));
     }
 
-    public function testDashesAloneAreNoBulletInACell(): void
+    public function testDashesAloneAreNoBulletInACellOfADrawnGrid(): void
     {
         // 390615, page 8: no amount in the column "Bisheriger Betriebsbeitrag".
-        $lines = [$this->twoColumnLine(['Camerata Variabile', 100.0], ['- - -', 400.0], 100.0), $this->twoColumnLine(['– –', 100.0], ['- - Total', 400.0], 117.0)];
+        foreach (['- - -' => '- - -', '– –' => '– –', '- - Total' => '• - Total'] as $line => $text) {
+            $cellLine = ['top' => 100.0, 'height' => 12.0, 'runs' => [new LayoutRun($line, 400.0, 460.0)]];
 
-        $rows = $this->rows->cutLinesIntoRowsOfCells($lines, [100.0, 400.0], [115.0], isRuledGrid: true);
+            self::assertSame($text, $this->rows->buildCell([$cellLine], 17.0, isInADrawnGrid: true)->text);
+        }
+    }
 
-        self::assertSame([['Camerata Variabile', '- - -'], ['– –', '• - Total']], array_map(static fn(array $cells): array => array_column($cells, 'text'), $rows ?? []));
+    public function testTheOtherReadersOfCellsReadDashesAsBefore(): void
+    {
+        $lines = [
+            $this->twoColumnLine(['Sozialhilfe', 100.0], ['12.5', 400.0], 100.0),
+            $this->twoColumnLine(['Tagesstrukturen', 100.0], ['- -', 400.0], 150.0),
+            $this->twoColumnLine(['Betreuung', 100.0], ['7.1', 400.0], 200.0),
+        ];
+
+        self::assertNull($this->rows->cutLinesIntoRowsOfCells($lines, [100.0, 400.0], [130.0, 180.0]), 'a region without a grid may hold a list');
+        self::assertSame('• -', $this->rows->cutLinesIntoRowsOfCells($lines, [100.0, 400.0], [130.0, 180.0], isRuledGrid: true)[1][1]->text ?? null);
     }
 
     public function testSignedNumbersAreNoBulletListThatRefusesARegionWithoutAGrid(): void

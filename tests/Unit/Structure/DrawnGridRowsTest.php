@@ -152,6 +152,15 @@ final class DrawnGridRowsTest extends TestCase
         self::assertSame(['Eigene Erträge', "26'369", "19'910", '13’009', "10'000", "10'000"], $this->textsOf($rows[11]));
     }
 
+    public function testALineOfDashesInACellIsNoListItem(): void
+    {
+        // 390615, page 8, in the column "Bisheriger Betriebsbeitrag".
+        $lines = [LayoutBuilder::lineWithRuns([['Camerata Variabile', 110.0, 190.0], ['- - -', 210.0, 240.0]], 105.0), LayoutBuilder::lineWithRuns([['Total', 110.0, 150.0], ['100', 210.0, 240.0]], 135.0)];
+        $rows = DrawnGridRows::of(MadeUpGrid::of([100.0, 200.0, 300.0], [100.0, 130.0, 160.0]), $lines) ?? [];
+
+        self::assertSame(['Camerata Variabile', '- - -'], $this->textsOf($rows[0]));
+    }
+
     public function testWrappedCellsWithAsManyLinesStayWholeInARuledTable(): void
     {
         $rows = $this->rowsOf('bt-drs-19-25160', 131);

@@ -137,7 +137,7 @@ final class DrawnGridRows
         $cells = [];
 
         foreach ($linesByCell as $position => $cellLines) {
-            $cells[$position] = $textCells->buildCell($cellLines, $pitch, $starts[$position]);
+            $cells[$position] = $textCells->buildCell($cellLines, $pitch, $starts[$position], isInADrawnGrid: true);
         }
 
         return $cells;
