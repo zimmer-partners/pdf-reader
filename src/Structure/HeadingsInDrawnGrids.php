@@ -32,18 +32,18 @@ final readonly class HeadingsInDrawnGrids implements \Countable
         // The rule asks for the text in the cells, so it needs the lines of all headings.
         $draftWithAllLines = new self($draft, $openedItems)->open();
         $rule = new DrawnGridRule();
-        $textByPage = [];
+        $positions = [];
 
         foreach (UprightDrawnGrids::of($draftWithAllLines) as $grid) {
-            if ($rule->refusal($grid, $draftWithAllLines) === null) {
-                $textByPage[$grid->pageIndex][] = new DrawnGridText($grid);
+            $positionsInTheGrid = self::findHeadingsIn($grid, $openedItems);
+
+            // The rule reads the whole page for each grid, and few grids of a long document hold a heading.
+            if ($positionsInTheGrid !== [] && $rule->refusal($grid, $draftWithAllLines) === null) {
+                $positions += $positionsInTheGrid;
             }
         }
 
-        $isInACell = static fn(FlowItem $lineOfAHeading): bool => $lineOfAHeading->line !== null
-            && array_any($textByPage[$lineOfAHeading->pageIndex] ?? [], static fn(DrawnGridText $text): bool => $text->partByCell($lineOfAHeading->line)['cells'] !== []);
-
-        return new self($draft, array_filter($openedItems, static fn(array $lines): bool => array_any($lines, $isInACell)));
+        return new self($draft, array_intersect_key($openedItems, $positions));
     }
 
     public function count(): int
@@ -80,6 +80,19 @@ final readonly class HeadingsInDrawnGrids implements \Countable
 
         return $this->draft->withItems(array_merge(...$items))
             ->withOpenedHeadings([...$this->draft->openedHeadings, ...array_values(array_intersect_key($this->draft->items, $this->linesByPosition))]);
+    }
+
+    /**
+     * @param array<int, non-empty-list<FlowItem>> $linesByPosition the lines of each heading by its position in the draft
+     *
+     * @return array<int, true> the positions, as keys, of the headings with a line in a cell of the grid
+     */
+    private static function findHeadingsIn(DrawnGrid $grid, array $linesByPosition): array
+    {
+        $text = new DrawnGridText($grid);
+        $isInACell = static fn(FlowItem $item): bool => $item->line !== null && $item->pageIndex === $grid->pageIndex && $text->partByCell($item->line)['cells'] !== [];
+
+        return array_map(static fn(): bool => true, array_filter($linesByPosition, static fn(array $lines): bool => array_any($lines, $isInACell)));
     }
 
     /**
