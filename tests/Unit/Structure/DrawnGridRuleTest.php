@@ -317,6 +317,10 @@ final class DrawnGridRuleTest extends TestCase
         yield 'two rows and the line of the drawn row below' => [['Eins', 'Zwei', 'Neun'], ['Drei', 'Vier'], ['Fünf', 'Sechs'], true];
         yield 'one name for both lines' => [['Eins'], ['Drei', 'Vier'], ['Fünf', 'Sechs'], false];
         yield 'a second line in one cell alone' => [['Eins', 'Zwei'], ['Drei', 'Vier'], ['Fünf'], false];
+        yield 'two amounts in one cell alone' => [['Eins', 'Zwei'], ['120', '80'], ['Fünf'], true];
+        yield 'two amounts in the cell behind a text of two lines' => [['Eins', '', 'Zwei'], ['Drei', 'Vier'], ['120', '', '80'], true];
+        yield 'two amounts beside one name' => [['Eins'], ['120', '80'], ['Fünf'], false];
+        yield 'one amount beside two names' => [['Eins', 'Zwei'], ['120'], [], false];
         yield 'lines at other heights' => [['Eins', 'Zwei', 'Neun'], ['Drei', 'Vier'], ['Fünf', '', 'Sechs'], false];
         yield 'one row' => [['Eins', 'Zwei'], ['Drei'], ['Fünf'], false];
     }
@@ -355,6 +359,8 @@ final class DrawnGridRuleTest extends TestCase
         yield 'a label of one line' => [['Miete und Strom'], ['120', '80'], ['130', '90'], true];
         yield 'a label of one line and the former amounts in brackets' => [['Miete und Strom'], ['120', '(80)'], ['130', '(90)'], false];
         yield 'one amount in each cell' => [['Miete der', 'Räume'], ['120'], ['130'], false];
+        yield 'more amounts in one cell than in the other' => [['Miete und Strom'], ['120', '80', '40'], ['130', '90'], true];
+        yield 'ranges of two lines beside a label of one line' => [['Turnhalle'], ['2024 -', '2026'], ['2025 -', '2027'], false];
         yield 'one cell with two amounts' => [['Miete der', 'Räume'], ['120', '80'], ['130'], false];
     }
 

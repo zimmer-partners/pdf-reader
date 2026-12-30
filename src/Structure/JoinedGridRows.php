@@ -10,12 +10,12 @@ use PdfReader\Layout\LayoutLine;
 /**
  * Tells whether a drawn row holds several rows of the text that the grid cannot part:
  *
- * - Two of its cells or more hold as many lines at the same heights, and a cell beside them that reaches over the next drawn
- *   row too has a line at each of these heights. That cell names every row in a line of its own, but a cell over several
- *   drawn rows is never cut (RowsOfTheText): the table would have one row with two names and two amounts in each cell
- *   (26.1097.01, page 51). Nothing asks what these lines say: wrapped text at the same heights in all these cells is refused
+ * - Two of its cells or more hold as many lines at the same heights, or one holds several lines of numbers, and a cell
+ *   beside them that reaches over the next drawn row too has a line at each of these heights. That cell names every row in a
+ *   line of its own, but a cell over several drawn rows is never cut (RowsOfTheText): the table would have one row with two
+ *   names and two amounts in each cell (26.1097.01, page 51). Nothing asks what these lines say: wrapped text at the same heights in all these cells is refused
  *   too; the corpora have no such grid, and its page stays text.
- * - Two of its cells or more still hold as many lines of numbers (WrappedText::hasSeveralCellsOfNumbers()) when the text has
+ * - Two of its cells or more still hold several lines of numbers (WrappedText::hasSeveralCellsOfNumbers()) when the text has
  *   parted what it can: the label beside them has more lines or fewer, so nobody can tell which amount belongs to what.
  *
  * @internal Helper of DrawnGridRule, not part of the public API.
@@ -52,22 +52,31 @@ final readonly class JoinedGridRows
             return false;
         }
 
-        foreach (RowsOfTheText::collectLinesByDrawnRow($grid, $lines) as $linesOfCells) {
-            $cellsOfSeveralLines = array_filter($linesOfCells, static fn(array $linesOfACell): bool => count($linesOfACell) > 1);
+        // A cell with lines at the heights of the row reaches over it.
+        $areNamed = static fn(array $linesOfACell): bool => array_any(
+            $heightsOfCellsOverRows,
+            static fn(array $heightsOfTheCell): bool => array_diff(array_column($linesOfACell, 'top'), $heightsOfTheCell) === [],
+        );
 
-            if ($cellsOfSeveralLines === [] || !TextRowsOfADrawnRow::hasLinesSideBySide($cellsOfSeveralLines)) {
-                continue;
-            }
+        return array_any(
+            RowsOfTheText::collectLinesByDrawnRow($grid, $lines),
+            static fn(array $linesOfCells): bool => array_any(self::findCellsOfSeveralRows($linesOfCells), $areNamed),
+        );
+    }
 
-            $heights = array_column($cellsOfSeveralLines[array_key_first($cellsOfSeveralLines)], 'top');
+    /**
+     * @param non-empty-array<int, non-empty-list<LayoutLine>> $linesOfCells of a drawn row
+     *
+     * @return array<int, non-empty-list<LayoutLine>> the cells whose lines may be rows: all of several lines when these stand
+     *                                                side by side, else those of numbers
+     */
+    private static function findCellsOfSeveralRows(array $linesOfCells): array
+    {
+        $cellsOfSeveralLines = array_filter($linesOfCells, static fn(array $linesOfACell): bool => count($linesOfACell) > 1);
 
-            // A cell with lines at the heights of the row reaches over it.
-            if (array_any($heightsOfCellsOverRows, static fn(array $heightsOfTheCell): bool => array_diff($heights, $heightsOfTheCell) === [])) {
-                return true;
-            }
-        }
-
-        return false;
+        return $cellsOfSeveralLines !== [] && TextRowsOfADrawnRow::hasLinesSideBySide($cellsOfSeveralLines)
+            ? $cellsOfSeveralLines
+            : array_filter($cellsOfSeveralLines, WrappedText::holdsSeveralLinesOfNumbers(...));
     }
 
     /**
