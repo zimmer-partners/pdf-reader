@@ -368,3 +368,4 @@ Pages for the stage of the drawn grids (step 21A; poppler 26.10, the recorded ou
 | `gr-26.0541.01` p8 and p9 | 26.0541.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100412/000000412310.pdf): the layout of both in one file; the titles of the columns of a grid (p8) are set like a heading of p9 |
 | `bt-drs-19-25160` p15 and p16 | (above) the layout of both in one file: the same bold titles over the columns of a grid that becomes a table (p15) and of one that another stage reads in part (p16) |
 | `arxiv-resnet` p4, `thinkpython` p131 | (above) boxes joined by arrows and lines: a network figure and a call graph, no tables |
+| `gr-24.0790.01` p115, p144 | 24.0790.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100407/000000407746.pdf): a tinted row of titles whose rows below have only lines across, once text for every stage (p115), once a table of another stage (p144) |

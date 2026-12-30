@@ -41,6 +41,9 @@ enum DrawnGridRefusal
     /** A stage before has made a table, or a table of contents, that stands over a cell of the grid. */
     case TouchedByATable;
 
+    /** The grid is a single row, and its columns go on below it as text that no stage has read as a table (DrawnGridHead). */
+    case HeadOfTextBelow;
+
     /** The grid stands in a cell of another one that is a table, also of one that goes on over a page break: it is the text of that cell. */
     case InACellOfATable;
 }

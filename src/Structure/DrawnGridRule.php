@@ -19,8 +19,9 @@ use PdfReader\Layout\VectorRegion;
  * The rule which drawn grids become a table of DrawnGridTableDetector: two enclosed cells side by side that share a border
  * both hold text, no standing bar of a chart lies on a line across the grid, no line down ends beside a line of text, its
  * text is not a single line of which one piece lies over several sides, no picture or chart stands in it, the page is no
- * double page, none of its text is the text of a graphic, every text over a side can be cut between two words, no cell goes on over a page break, no stage before has made a
- * table over one of its cells, and it does not stand in a cell of a grid that is a table itself.
+ * double page, none of its text is the text of a graphic, every text over a side can be cut between two words, no cell goes
+ * on over a page break, no stage before has made a table over one of its cells, it is not the head of a table whose rows are
+ * still text (DrawnGridHead), and it does not stand in a cell of a grid that is a table itself.
  *
  * No condition measures a cell or asks what a text says. The bars of a project plan lie on the lines down between its
  * quarters, inside the rows of their projects; they do not part it from a table.
@@ -104,7 +105,11 @@ final class DrawnGridRule
             return DrawnGridRefusal::TouchedByATable;
         }
 
-        return $this->refusalBeforeTheTables($grid, $draft) ?? ($this->isInACellOfATable($grid, $draft) ? DrawnGridRefusal::InACellOfATable : null);
+        return $this->refusalBeforeTheTables($grid, $draft) ?? match (true) {
+            $this->isTheHeadOfTextBelow($grid) => DrawnGridRefusal::HeadOfTextBelow,
+            $this->isInACellOfATable($grid, $draft) => DrawnGridRefusal::InACellOfATable,
+            default => null,
+        };
     }
 
     private function measureUnlessAlreadyMeasured(StructureDraft $draft): void
@@ -248,6 +253,13 @@ final class DrawnGridRule
             fn(LayoutLine $line): bool => $text->partByCell($line)['cells'] !== []
                 && array_any($graphics, fn(VectorRegion $graphic): bool => GraphicRegionFilter::holdsLine($graphic, $line, $this->bodyFontSize)),
         );
+    }
+
+    private function isTheHeadOfTextBelow(DrawnGrid $grid): bool
+    {
+        $otherGrids = array_values(array_filter($this->gridsByPage[$grid->pageIndex] ?? [], static fn(DrawnGrid $other): bool => $other != $grid));
+
+        return DrawnGridHead::isAboveItsColumns($grid, $this->linesByPage[$grid->pageIndex] ?? [], $otherGrids);
     }
 
     private function isTouchedByATable(DrawnGrid $grid): bool
