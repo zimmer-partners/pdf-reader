@@ -10,12 +10,6 @@ use PdfReader\Layout\PopplerXmlLayoutReader;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\DocumentStructurer;
 use PHPUnit\Framework\TestCase;
-use PdfReader\Layout\DrawnGrid;
-use PdfReader\Layout\OutlineEntry;
-use PdfReader\Structure\FlowItem;
-use PdfReader\Structure\HeadingDetector;
-use PdfReader\Structure\StructureDraft;
-use PdfReader\Tests\Support\DrawnPageFixture;
 
 /**
  * Which lines are headings on real pages, from the layout through the standard profile.
@@ -51,37 +45,6 @@ final class HeadingDetectorRealPagesTest extends TestCase
         self::assertContains('[3] 3.3.3 Herausforderungen und Handlungsbedarf', array_map(static fn(TextBlock $block): string => '[' . $block->level . '] ' . $block->text, $headings));
     }
 
-    public function testABoldLineInACellOfADrawnGridIsNoHeading(): void
-    {
-        // bl-afp-2027-2030, page 211: the bold header rows of the two plans; their titles stand above the grids.
-        $headings = $this->headingsOf(DrawnPageFixture::draft('bl-afp-2027-2030', 211));
-
-        self::assertSame(['INDIKATOREN', 'PROJEKTE', 'GESETZE'], $headings);
-    }
-
-    public function testABookmarkMakesNoHeadingOfALineInACellOfADrawnGrid(): void
-    {
-        $page = DrawnPageFixture::draft('ag-zofingen-er', 15);
-        $draftWith = static fn(DrawnGrid ...$grids): StructureDraft => new StructureDraft(
-            $page->items,
-            [new OutlineEntry('Kremer Franziska SP X', 1, 0)],
-            regionsJudgedAsGraphics: [],
-            drawnGrids: array_values($grids),
-        );
-
-        self::assertSame(['Kremer Franziska SP X'], $this->headingsOf($draftWith()));
-        self::assertSame([], $this->headingsOf($draftWith(...$page->drawnGrids)));
-    }
-
-    public function testABoldLineInACellOfADrawnGridStillShowsTheStyleOfTheHeadings(): void
-    {
-        // gr-26.1253.01, pages 8 and 19: the only two lines of their style. "§ 57a Zugriff auf Daten der Kantonspolizei"
-        // stands in a cell on page 8 and "Beilagen" on page 19, where nothing is drawn.
-        $draft = StructureDraft::fromLayout(DrawnPageFixture::layout('gr-26.1253.01', 8, 19));
-
-        self::assertSame(['8. Antrag', 'Beilagen'], $this->headingsOf($draft));
-    }
-
     public function testAWrappedEntryInsideATableOfContentsIsNoHeading(): void
     {
         // gr-26.1326.01, page 6: the entry "3. Treibhausgasemissionen ... je / Handlungsfeld ..... 4" wraps in the middle
@@ -115,15 +78,5 @@ final class HeadingDetectorRealPagesTest extends TestCase
             static fn(TextBlock $block): string => $block->text,
             array_filter($blocks, static fn(TextBlock $block): bool => $block->kind === $kind),
         ));
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function headingsOf(StructureDraft $draft): array
-    {
-        $headings = array_filter(new HeadingDetector()->apply($draft)->items, static fn(FlowItem $item): bool => $item->isHeading());
-
-        return array_values(array_map(static fn(FlowItem $item): string => $item->block->text ?? '', $headings));
     }
 }

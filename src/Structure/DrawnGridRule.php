@@ -43,7 +43,7 @@ final class DrawnGridRule
     /** @var array<int, non-empty-list<LayoutLine>> of the measured draft, by page index */
     private array $linesByPage = [];
 
-    /** @var array<int, non-empty-list<FlowBounds>> the boxes of the tables of the measured draft, by page index */
+    /** @var array<int, non-empty-list<FlowBounds>> the boxes of the tables and the tables of contents of the measured draft, by page index */
     private array $tableBoxesByPage = [];
 
     /** @var array<int, non-empty-list<VectorRegion>> of the measured draft, by page index */
@@ -58,8 +58,8 @@ final class DrawnGridRule
     private float $bodyFontSize = 0.0;
 
     /**
-     * What keeps the grid from being a table whatever the table stages find: the stages before them leave the lines of the
-     * other grids alone (DrawnGridLines).
+     * What keeps the grid from being a table whatever the table stages find: they get the lines of the headings in the cells
+     * of the other grids (DrawnGridHeadingOpener).
      *
      * @param DrawnGrid      $grid  in the positions of the lines (UprightDrawnGrids)
      * @param StructureDraft $draft with the regions that are judged as graphics
@@ -114,7 +114,7 @@ final class DrawnGridRule
                 $this->linesByPage[$item->pageIndex][] = $item->line;
             }
 
-            $bounds = $item->block?->kind === BlockKind::Table ? $item->bounds() : null;
+            $bounds = in_array($item->block?->kind, [BlockKind::Table, BlockKind::TableOfContents], true) ? $item->bounds() : null;
 
             if ($bounds !== null) {
                 $this->tableBoxesByPage[$item->pageIndex][] = $bounds;

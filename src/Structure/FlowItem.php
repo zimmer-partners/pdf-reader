@@ -28,7 +28,11 @@ final readonly class FlowItem
 
     /**
      * @internal the property $printedPage comes from an @internal type (PageNumberingScheme): not covered by semantic
-     *           versioning; neither are $beginsWithRaisedNumber, $isPartOfAFigure and $isRestOfATableLine
+     *           versioning; neither are $beginsWithRaisedNumber, $isPartOfAFigure, $isRestOfATableLine, $linesOfTheHeading and
+     *           $headingOfTheLine
+     *
+     * @param list<self> $linesOfTheHeading the line items that HeadingDetector made the heading of; empty for every other item
+     * @param self|null  $headingOfTheLine  the heading that the line was before the table stages (DrawnGridHeadingOpener)
      */
     private function __construct(
         public ?LayoutLine $line,
@@ -41,6 +45,8 @@ final readonly class FlowItem
         public bool $beginsWithRaisedNumber = false,
         public bool $isPartOfAFigure = false,
         public bool $isRestOfATableLine = false,
+        public array $linesOfTheHeading = [],
+        public ?self $headingOfTheLine = null,
     ) {}
 
     public function asQuoted(): self
@@ -72,12 +78,35 @@ final readonly class FlowItem
      */
     public function withRewrittenLine(LayoutLine $line): self
     {
-        return new self($line, null, $this->pageIndex, $this->pageHeight, $this->blockBounds, $this->quoted, $this->printedPage, $this->beginsWithRaisedNumber, isRestOfATableLine: $this->isRestOfATableLine);
+        return new self($line, null, $this->pageIndex, $this->pageHeight, $this->blockBounds, $this->quoted, $this->printedPage, $this->beginsWithRaisedNumber, isRestOfATableLine: $this->isRestOfATableLine, headingOfTheLine: $this->headingOfTheLine);
+    }
+
+    /**
+     * The same heading with the line items it was made of.
+     *
+     * @internal not covered by semantic versioning
+     *
+     * @param list<self> $lines
+     */
+    public function withLinesOfTheHeading(array $lines): self
+    {
+        return new self(null, $this->block, $this->pageIndex, $this->pageHeight, $this->blockBounds, $this->quoted, $this->printedPage, linesOfTheHeading: $lines);
+    }
+
+    /**
+     * The same line item as a line of the heading: a table may take it, and a line that none takes is the heading again.
+     *
+     * @internal not covered by semantic versioning
+     */
+    public function asLineOfTheHeading(self $heading): self
+    {
+        return new self($this->line, null, $this->pageIndex, $this->pageHeight, $this->blockBounds, $this->quoted, $this->printedPage, $this->beginsWithRaisedNumber, headingOfTheLine: $heading);
     }
 
     /**
      * The same line item with what a table left of its line. It keeps the top of the whole line, of which it may be a cell
-     * set a little higher or lower than the others: the distance to the next line is no line pitch (LinePitches).
+     * set a little higher or lower than the others: the distance to the next line is no line pitch (LinePitches). It is no
+     * line of a heading any more.
      *
      * @internal not covered by semantic versioning
      */

@@ -10,6 +10,8 @@ use PdfReader\Profile\Conventions;
 use PdfReader\Profile\Profile;
 use PdfReader\Structure\AmountGridTableDetector;
 use PdfReader\Structure\DocumentStructurer;
+use PdfReader\Structure\DrawnGridHeadingOpener;
+use PdfReader\Structure\DrawnGridHeadingRestorer;
 use PdfReader\Structure\DrawnGridTableDetector;
 use PdfReader\Structure\ExplainingListDetector;
 use PdfReader\Structure\FigureHintInserter;
@@ -44,12 +46,14 @@ final class ProfileTest extends TestCase
             TableOfContentsDetector::class,
             FootnoteExtractor::class,
             QuoteDetector::class,
+            DrawnGridHeadingOpener::class,
             AmountGridTableDetector::class,
             TextCellTableDetector::class,
             GroupedAmountListDetector::class,
             TableDetector::class,
             ExplainingListDetector::class,
             DrawnGridTableDetector::class,
+            DrawnGridHeadingRestorer::class,
             VectorFigureStage::class,
             RotatedLabelReader::class,
             ListDetector::class,

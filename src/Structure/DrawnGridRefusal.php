@@ -26,7 +26,7 @@ enum DrawnGridRefusal
     /** Today's reading takes text of the grid for the text of a graphic. */
     case TextOfAGraphic;
 
-    /** A stage before has made a table that stands over a cell of the grid. */
+    /** A stage before has made a table, or a table of contents, that stands over a cell of the grid. */
     case TouchedByATable;
 
     /** The grid stands in a cell of another one that becomes a table: it is the text of that cell. */

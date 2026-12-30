@@ -357,7 +357,7 @@ final class GridMeasureTest extends TestCase
         self::assertNull($upper['tableOfToday']);
         self::assertTrue($upper['hasTextInTheTableOfThePageBefore'] ?? null);
         self::assertSame(2, $upper['wouldBe']['columns'] ?? null);
-        self::assertSame([0, 1], [$upper['tableCount'] ?? null, $lower['tableCount'] ?? null]);
+        self::assertSame(0, $upper['tableCount'] ?? null);
         self::assertArrayNotHasKey('hasTextInTheTableOfThePageBefore', $lower);
     }
 

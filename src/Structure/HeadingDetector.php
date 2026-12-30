@@ -34,10 +34,6 @@ use PdfReader\Profile\Conventions;
  * headings, not lettered ones either, not even with a bookmark of the same text. The same holds for the lines of a drawn
  * grid of amounts (AmountGridRows).
  *
- * The lines in the cells of a drawn grid (DrawnGridLines) are no headings either, but they count as evidence for the
- * others until the end: a document may set a title in a cell like the single heading on another page, and a number in a
- * cell shows the level of its style.
- *
  * Bookmarks and numbers count on every page. The style counts only on pages that carry running text in the body style:
  * attachments such as slide presentations or data sheets set almost everything large or bold and have no running text.
  *
@@ -107,8 +103,7 @@ final class HeadingDetector implements OrderedStage
             $regionsByPage[$region->pageIndex][] = $region;
         }
 
-        $drawnGridLines = DrawnGridLines::of($draft);
-        $contentsRuns = $this->printedContents->findRuns($draft->items, $draft->emptiedPages(), $drawnGridLines);
+        $contentsRuns = $this->printedContents->findRuns($draft->items, $draft->emptiedPages());
         $positionsInContents = [];
         foreach ($contentsRuns as $start => $end) {
             $positionsInContents += array_fill($start, $end - $start, true);
@@ -197,12 +192,7 @@ final class HeadingDetector implements OrderedStage
             return $line !== null && !isset($amountListLines[spl_object_id($line)]);
         }));
         $letteredLevels = $this->letteredHeadingFinder->find($draft, $lineIndexesOutsideOfAmountLists, $levels);
-        // The lines of the drawn grids go only here, also those with a bookmark: until now they told how headings are styled.
-        $levels = array_filter($levels + $letteredLevels, static function (int $index) use ($draft, $drawnGridLines): bool {
-            $line = $draft->items[$index]->line;
-
-            return $line !== null && !isset($drawnGridLines[spl_object_id($line)]);
-        }, ARRAY_FILTER_USE_KEY);
+        $levels += $letteredLevels;
         ksort($levels);
 
         return $draft->withItems($this->replaceByHeadings($draft, $levels, $anchoredLevels + $listedLevels + $letteredLevels));
@@ -676,7 +666,8 @@ final class HeadingDetector implements OrderedStage
             $firstItem = $draft->items[$first];
             $lines = array_values(array_filter(array_map(static fn(int $index): ?LayoutLine => $draft->items[$index]->line, $group['indexes'])));
             $bounds = $lines === [] ? null : FlowBounds::around($lines);
-            $headingAt[$first] = FlowItem::ofBlock(TextBlock::heading($text, $group['level'], $anchors->anchorFor($text)), $firstItem->pageIndex, $firstItem->pageHeight, $bounds, $firstItem->printedPage);
+            $headingAt[$first] = FlowItem::ofBlock(TextBlock::heading($text, $group['level'], $anchors->anchorFor($text)), $firstItem->pageIndex, $firstItem->pageHeight, $bounds, $firstItem->printedPage)
+                ->withLinesOfTheHeading(array_map(static fn(int $index): FlowItem => $draft->items[$index], $group['indexes']));
 
             foreach (array_slice($group['indexes'], 1) as $index) {
                 $swallowed[$index] = true;

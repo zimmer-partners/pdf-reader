@@ -356,4 +356,6 @@ Pages for the stage of the drawn grids (step 21A; poppler 26.10, the recorded ou
 | `gr-24.5111.02` p2 | Anfrage 24.5111.02 (`svg/anfrage-24.5111.02-page-2.svg` above; here with the layout of the page alone): 16 cells with a frame each inside a common frame |
 | `gr-26.5190.01` p26 | (above) a chart with a legend of five coloured squares in rows and columns, their labels beside them |
 | `gr-26.1253.01` p8 and p19 | 26.1253.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100413/000000413289.pdf): the layout of both in one file; a bold line in a cell of a grid (p8) in the style of the heading of a page without a grid (p19) |
+| `gr-26.0541.01` p8 and p9 | 26.0541.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100412/000000412310.pdf): the layout of both in one file; the titles of the columns of a grid (p8) are set like a heading of p9 |
+| `bt-drs-19-25160` p15 and p16 | (above) the layout of both in one file: the same bold titles over the columns of a grid that becomes a table (p15) and of one that another stage reads in part (p16) |
 | `arxiv-resnet` p4, `thinkpython` p131 | (above) boxes joined by arrows and lines: a network figure and a call graph, no tables |

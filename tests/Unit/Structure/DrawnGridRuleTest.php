@@ -144,6 +144,19 @@ final class DrawnGridRuleTest extends TestCase
         self::assertNull(new DrawnGridRule()->refusal($plan, $besideTheGrid), 'a table that ends where the grid begins does not touch it');
     }
 
+    public function testATableOfContentsOverACellKeepsTheGridToo(): void
+    {
+        $draft = DrawnPageFixture::draft('ag-zofingen-er', 15);
+        $grid = $draft->drawnGrids[0];
+        $blockOver = static fn(TextBlock $block): StructureDraft => $draft->withItems([
+            ...$draft->items,
+            FlowItem::ofBlock($block, 0, $draft->items[0]->pageHeight, new FlowBounds($grid->top(), $grid->left(), $grid->bottom(), $grid->right())),
+        ]);
+
+        self::assertSame(DrawnGridRefusal::TouchedByATable, new DrawnGridRule()->refusal($grid, $blockOver(TextBlock::tableOfContents('Inhalt', []))));
+        self::assertNull(new DrawnGridRule()->refusal($grid, $blockOver(TextBlock::heading('Titel', 1, null))), 'a heading takes no text of the cells: the table stages see its lines');
+    }
+
     public function testAGridInACellOfATableIsTheTextOfTheCell(): void
     {
         $draft = DrawnPageFixture::draft('gr-25.2044.01', 37);

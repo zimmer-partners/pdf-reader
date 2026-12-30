@@ -34,29 +34,16 @@ final class StandardProfileOrderTest extends TestCase
     /**
      * Pairs of stages with no constraint between them, because the order does not change the result. Each pair was
      * proved by a corpus run (bin/corpus-structure) with the two swapped, on the 8 documents of the library corpus and
-     * the 166 of bs-docs: the text, tables and pages of every document were identical. The Quote detector was also moved
-     * past all six table and graphic stages at once, with the same result; the table of contents detector was moved to
-     * right in front of TableDetector, past the five stages between, with the same result. The quote detector and the one of
-     * the drawn grids were swapped on the documents of all corpora (2026-12-29), with the same result. Where an order
-     * matters, a stage declares it.
+     * the 166 of bs-docs: the text, tables and pages of every document were identical. Quotes and tables of contents run
+     * before the table stages since DrawnGridHeadingOpener stands between them. Where an order matters, a stage declares it.
      *
      * @var list<array{class-string<StructureStage>, class-string<StructureStage>}>
      */
     private const PAIRS_OF_ANY_ORDER = [
-        [QuoteDetector::class, AmountGridTableDetector::class],
-        [QuoteDetector::class, TextCellTableDetector::class],
-        [QuoteDetector::class, GroupedAmountListDetector::class],
-        [QuoteDetector::class, TableDetector::class],
-        [QuoteDetector::class, ExplainingListDetector::class],
-        [QuoteDetector::class, DrawnGridTableDetector::class],
-        [QuoteDetector::class, VectorFigureStage::class],
         [TextCellTableDetector::class, GroupedAmountListDetector::class],
         [FigureHintInserter::class, TitleExtractor::class],
         [FootnoteExtractor::class, TableOfContentsDetector::class],
         [TableOfContentsDetector::class, QuoteDetector::class],
-        [TableOfContentsDetector::class, AmountGridTableDetector::class],
-        [TableOfContentsDetector::class, TextCellTableDetector::class],
-        [TableOfContentsDetector::class, GroupedAmountListDetector::class],
     ];
 
     public function testTheStandardStagesInTheirOwnOrderStayInThatOrder(): void
