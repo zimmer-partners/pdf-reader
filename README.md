@@ -371,6 +371,8 @@ Release 4.8.0 is a minor release: the public API only grows, `Document::SCHEMA_V
 
   These members are `@internal`: a project that uses them checks that code at every update of the library.
 
+Compared on the host of bs-docs with poppler 20.11 (205 documents, 180 of them of bs-docs): of the 2,574 tables of 4.7.0 all are as they were but three, which got their header row back; no text is lost, and the new tables are the same as with poppler 26.10 but for one sign that the older version does not read.
+
 ## Upgrading from 4.6.0
 
 The public API only grows, `Document::SCHEMA_VERSION` stays 2. The standard profile version is `42` (4.6.0: `40`) and `CacheKey::FORMAT_VERSION` is 49 (4.6.0: 47), so every cache entry of 4.6.0 is a miss and its document is parsed again once.

@@ -83,6 +83,15 @@ How it was checked: a tool of the task compared the blocks of all 247 documents 
 
 Of the small points, ranges over two lines are wrapped text now, and a cell over several drawn rows that names several amounts of one column makes the grid no table (`JoinedGridRows`). What stays open is in `docs/open-points.md`, part 21.
 
+## The comparison with poppler 20.11 (2026-12-30, 4.7.0 against 83704b4)
+
+On the host, 205 documents recorded there: the 166 of bs-docs, 14 longer ones of bs-docs (62 to 161 pages, never in the recorded corpus: the fetch skips more than 60 pages), the 8 of the library and 17 of the general corpus, among them those with the most new tables.
+
+- **Tables of 4.7.0:** 2,574, of which 3 changed, each because its header row came back into it (24.0805.01, 26.0541.01, 21.0412.01), as with poppler 26.10. Tables after: 2,779.
+- **Text:** no letter lost or doubled in any document.
+- **New tables:** byte for byte those of poppler 26.10, but for one cell of manual-midea ("25A" for "≥25A"; 4.7.0 loses the sign there too).
+- **Times of a whole conversion:** 21.0412.01 27.9 → 18.0 s, 24.0790.01 35.4 → 22.4 s, 26.0543.01 45.2 → 44.9 s, jorf 74.3 → 72.9 s. The last two reach the time limits in both versions; read that way they lose nothing against 4.7.0 either.
+
 ## Times and memory
 
 | | Before | After |
@@ -92,7 +101,7 @@ Of the small points, ranges over two lines are wrapped text now, and a cell over
 | Second pass, jorf-20230930-p000 | stopped at page 167 of 233 | 3.5 s, complete |
 | Whole conversion, bl-afp-2027-2030, both states at the same time | 47.3 s, 155 MB, 839 tables | 32.3 s, 164 MB, 882 tables |
 
-24.0790.01 does not finish its graphics pass in time (38 s) and is read without grids. All on the developer machine with poppler 26.10; the host with 20.11 is still to be measured.
+24.0790.01 does not finish its graphics pass in time (38 s) and is read without grids. All on the developer machine with poppler 26.10; for 20.11 see "The comparison with poppler 20.11".
 
 ## The comparison with the tables of before (`21Ai`)
 
