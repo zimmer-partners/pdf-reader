@@ -18,7 +18,7 @@ use PdfReader\Layout\LayoutLine;
  * - A column with a single word in each of three lines or more (numbers, names), where the line lengths tell nothing. Two
  *   such lines are not enough: an amount with the former one in brackets below it looks so.
  * - Two cells or more with nothing but numbers in every line, none in brackets: an amount and its share ("11'992'568 50.6")
- *   are two words, and no amount is wrapped (410694, page 75).
+ *   are two words, and no amount is wrapped (410694, page 75). A range is: "01.01.2026 –" with the last day below it.
  *
  * @internal Helper of RowsOfTheText, not part of the public API.
  */
@@ -33,6 +33,9 @@ final class WrappedText
      * none: the "×" of "32 × 32" can be a line of its own (arxiv-resnet, page 7).
      */
     private const string LINE_OF_NUMBERS_PATTERN = '/^(?:[^\p{L}(]*\d[^\p{L}(]*|[-–—\s]+)$/u';
+
+    /** "01.01.2026 –", but not "100.–": the range goes on in the next line. */
+    private const string BEGUN_RANGE_PATTERN = '/\d\s*[-–—]$/u';
 
     /**
      * @param array<int, non-empty-array<int, non-empty-list<LayoutLine>>> $linesByRow the lines of the cells of each drawn
@@ -74,23 +77,25 @@ final class WrappedText
     }
 
     /**
-     * Whether two cells or more hold numbers only, as many lines each, two or more.
+     * Whether two cells or more hold several lines of numbers only.
      *
      * @param array<int, non-empty-list<LayoutLine>> $linesOfCells
      */
     public static function hasSeveralCellsOfNumbers(array $linesOfCells): bool
     {
-        $lineCounts = array_map(count(...), array_filter($linesOfCells, self::holdsNumbersOnly(...)));
-
-        return array_any(array_count_values($lineCounts), static fn(int $cellCount, int $lineCount): bool => $lineCount > 1 && $cellCount >= self::MIN_CELLS_OF_NUMBERS);
+        return count(array_filter($linesOfCells, self::holdsSeveralLinesOfNumbers(...))) >= self::MIN_CELLS_OF_NUMBERS;
     }
 
     /**
      * @param non-empty-list<LayoutLine> $lines of a cell
      */
-    private static function holdsNumbersOnly(array $lines): bool
+    public static function holdsSeveralLinesOfNumbers(array $lines): bool
     {
-        return array_all($lines, static fn(LayoutLine $line): bool => preg_match(self::LINE_OF_NUMBERS_PATTERN, $line->text) === 1)
+        $isARangeOverTwoLines = array_any(array_slice($lines, 0, -1), static fn(LayoutLine $line): bool => preg_match(self::BEGUN_RANGE_PATTERN, $line->text) === 1);
+
+        return count($lines) > 1
+            && !$isARangeOverTwoLines
+            && array_all($lines, static fn(LayoutLine $line): bool => preg_match(self::LINE_OF_NUMBERS_PATTERN, $line->text) === 1)
             && array_any($lines, static fn(LayoutLine $line): bool => AmountText::isNumberWithoutLetters($line->text));
     }
 

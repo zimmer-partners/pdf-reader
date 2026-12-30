@@ -47,6 +47,9 @@ final class WrappedTextTest extends TestCase
         yield 'one cell of amounts' => [[['Fonds A', 'Fonds B'], ['190 0.8', '199 0.8'], ['ein Text', 'mehr Text']], true];
         yield 'the former amounts in brackets below' => [[['Fonds A', 'und Fonds B'], ['190 0.8', '(199 0.8)'], ['783 2.9', '(234 0.9)']], true];
         yield 'a sign that is a line of its own' => [[['Karte A', 'Karte B'], ['×', '32 32'], ['×', '16 16']], true];
+        yield 'ranges that go on in the next line' => [[['Turnhalle', 'Schulhaus'], ['01.01.2026 –', '31.12.2026'], ['2027–', '2028']], true];
+        yield 'a dash after a point' => [[['Fonds A', 'Fonds B'], ['100.–', '200.–'], ['300.–', '400.–']], false];
+        yield 'a dash after the last number' => [[['Fonds A', 'Fonds B'], ['100', '200 –'], ['300', '400 –']], false];
         yield 'dashes alone' => [[['Fonds A', 'Fonds B'], ['- -', '- -'], ['- -', '- -']], true];
     }
 
