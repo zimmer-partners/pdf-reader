@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PdfReader\Structure;
+
+use PdfReader\Layout\DrawnGrid;
+use PdfReader\Layout\LayoutLine;
+
+/**
+ * Tells whether a drawn row holds several rows of the text that the grid cannot part: two of its cells or more hold as many
+ * lines at the same heights, and a cell beside them that reaches over the next drawn row too has a line at each of these
+ * heights. That cell names every row in a line of its own, but a cell over several drawn rows is never cut
+ * (RowsOfTheText): the table would have one row with two names and two amounts in each cell (26.1097.01, page 51).
+ *
+ * No condition asks what the lines say. Wrapped text at the same heights in all these cells is refused too; the corpora have
+ * no such grid, and its page stays text.
+ *
+ * @internal Helper of DrawnGridRule, not part of the public API.
+ */
+final readonly class JoinedGridRows
+{
+    /**
+     * @param DrawnGrid        $grid  in the positions of the lines
+     * @param list<LayoutLine> $lines those of its page
+     */
+    public static function areIn(DrawnGrid $grid, array $lines): bool
+    {
+        $heightsOfCellsOverRows = self::collectHeightsOfCellsOverRows($grid, $lines);
+
+        if ($heightsOfCellsOverRows === []) {
+            return false;
+        }
+
+        foreach (RowsOfTheText::collectLinesByDrawnRow($grid, $lines) as $linesOfCells) {
+            $cellsOfSeveralLines = array_filter($linesOfCells, static fn(array $linesOfACell): bool => count($linesOfACell) > 1);
+
+            if ($cellsOfSeveralLines === [] || !TextRowsOfADrawnRow::hasLinesSideBySide($cellsOfSeveralLines)) {
+                continue;
+            }
+
+            $heights = array_column($cellsOfSeveralLines[array_key_first($cellsOfSeveralLines)], 'top');
+
+            // A cell with lines at the heights of the row reaches over it.
+            if (array_any($heightsOfCellsOverRows, static fn(array $heightsOfTheCell): bool => array_diff($heights, $heightsOfTheCell) === [])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param list<LayoutLine> $lines
+     *
+     * @return array<int, non-empty-list<float>> the upper edges of the lines of each cell over several rows, by its position
+     */
+    private static function collectHeightsOfCellsOverRows(DrawnGrid $grid, array $lines): array
+    {
+        $text = new DrawnGridText($grid);
+        $heights = [];
+
+        foreach ($lines as $line) {
+            foreach (array_keys($text->partByCell($line)['cells']) as $position) {
+                if ($grid->cells[$position]->rowCount > 1) {
+                    $heights[$position][] = $line->top;
+                }
+            }
+        }
+
+        return $heights;
+    }
+}

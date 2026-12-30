@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="51" position="absolute" top="0" left="0" height="1262" width="892">
+	<fontspec id="66" size="12" family="ArialMT2" color="#000000"/>
+	<fontspec id="67" size="12" family="BCDFEE+Arial" color="#000000"/>
+	<fontspec id="68" size="12" family="Arial" color="#000000"/>
+	<fontspec id="69" size="12" family="ArialMT3" color="#000000"/>
+	<fontspec id="71" size="14" family="BCDFEE+Arial" color="#000000"/>
+	<fontspec id="72" size="9" family="BCDHEE+Arial" color="#000000"/>
+	<fontspec id="73" size="12" family="Arial" color="#000000"/>
+	<fontspec id="74" size="12" family="BCDHEE+Arial" color="#000000"/>
+	<fontspec id="77" size="10" family="ArialMT2" color="#000000"/>
+<text top="128" left="161" width="257" height="13" font="67"><b>Veränderung Zweckgebundene Fonds gem. VJ</b></text>
+<text top="157" left="318" width="162" height="13" font="67"><b>Anfangsbestand Int. Transfer</b></text>
+<text top="157" left="533" width="42" height="13" font="67"><b>Zugang</b></text>
+<text top="157" left="616" width="49" height="13" font="67"><b>Abgänge</b></text>
+<text top="157" left="696" width="66" height="13" font="67"><b>Endbestand</b></text>
+<text top="171" left="334" width="58" height="13" font="67"><b>01.01.2024</b></text>
+<text top="171" left="700" width="58" height="13" font="67"><b>31.12.2024</b></text>
+<text top="192" left="161" width="127" height="13" font="66">Zweckgebundene Fonds</text>
+<text top="192" left="339" width="66" height="13" font="69">4’529’964.82</text>
+<text top="192" left="320" width="23" height="13" font="66">       </text>
+<text top="192" left="534" width="57" height="13" font="69">538’739.70</text>
+<text top="192" left="515" width="23" height="13" font="66">       </text>
+<text top="192" left="615" width="61" height="13" font="69">-153’244.87</text>
+<text top="192" left="603" width="13" height="13" font="66">    </text>
+<text top="192" left="702" width="68" height="13" font="68"><b>4’915’459.65</b></text>
+<text top="192" left="689" width="16" height="13" font="67"><b>     </b></text>
+<text top="206" left="161" width="138" height="13" font="66">Zweckgebundene Projekte</text>
+<text top="206" left="348" width="57" height="13" font="69">608’674.70</text>
+<text top="206" left="320" width="29" height="13" font="66">         </text>
+<text top="206" left="534" width="57" height="13" font="69">270’350.00</text>
+<text top="206" left="515" width="23" height="13" font="66">       </text>
+<text top="206" left="621" width="55" height="13" font="69">-38’717.00</text>
+<text top="206" left="603" width="19" height="13" font="66">      </text>
+<text top="206" left="712" width="58" height="13" font="68"><b>840’307.70</b></text>
+<text top="206" left="689" width="26" height="13" font="67"><b>        </b></text>
+<text top="220" left="339" width="66" height="13" font="69">5’138’639.52</text>
+<text top="220" left="320" width="23" height="13" font="66">       </text>
+<text top="220" left="487" width="4" height="13" font="66">-</text>
+<text top="220" left="419" width="71" height="13" font="66">                      </text>
+<text top="220" left="534" width="57" height="13" font="69">809’089.70</text>
+<text top="220" left="515" width="23" height="13" font="66">       </text>
+<text top="220" left="615" width="61" height="13" font="69">-191’961.87</text>
+<text top="220" left="603" width="13" height="13" font="66">    </text>
+<text top="220" left="702" width="68" height="13" font="68"><b>5’755’767.35</b></text>
+<text top="220" left="687" width="16" height="13" font="67"><b>     </b></text>
+<text top="263" left="161" width="259" height="13" font="66">Dieser Endbestand setzt sich wie folgt zusammen:</text>
+<text top="263" left="787" width="59" height="13" font="67"><b>Reglement</b></text>
+<text top="277" left="161" width="133" height="13" font="66">Bundesrat Tschudi-Fonds</text>
+<text top="277" left="339" width="66" height="13" font="69">1’392’964.64</text>
+<text top="277" left="320" width="23" height="13" font="66">       </text>
+<text top="277" left="487" width="4" height="13" font="66">-</text>
+<text top="277" left="417" width="71" height="13" font="66">                      </text>
+<text top="277" left="534" width="57" height="13" font="69">309’624.70</text>
+<text top="277" left="515" width="23" height="13" font="66">       </text>
+<text top="277" left="615" width="61" height="13" font="69">-129’487.95</text>
+<text top="277" left="605" width="13" height="13" font="66">    </text>
+<text top="277" left="702" width="68" height="13" font="68"><b>1’573’101.39</b></text>
+<text top="277" left="689" width="16" height="13" font="67"><b>     </b></text>
+<text top="277" left="788" width="58" height="13" font="66">09.06.2017</text>
+<text top="291" left="161" width="75" height="13" font="66">Fonds Club 65</text>
+<text top="291" left="339" width="66" height="13" font="69">2’712’180.78</text>
+<text top="291" left="320" width="23" height="13" font="66">       </text>
+<text top="291" left="487" width="4" height="13" font="66">-</text>
+<text top="291" left="417" width="71" height="13" font="66">                      </text>
+<text top="291" left="534" width="57" height="13" font="69">189’115.00</text>
+<text top="291" left="515" width="23" height="13" font="66">       </text>
+<text top="291" left="621" width="55" height="13" font="69">-11’914.42</text>
+<text top="291" left="605" width="19" height="13" font="66">      </text>
+<text top="291" left="702" width="68" height="13" font="68"><b>2’889’381.36</b></text>
+<text top="291" left="689" width="16" height="13" font="67"><b>     </b></text>
+<text top="291" left="788" width="58" height="13" font="66">09.06.2017</text>
+<text top="306" left="161" width="90" height="13" font="66">Fonds PS Laufen</text>
+<text top="306" left="355" width="51" height="13" font="69">26’762.20</text>
+<text top="306" left="320" width="36" height="13" font="66">           </text>
+<text top="306" left="575" width="4" height="13" font="66">-</text>
+<text top="306" left="515" width="62" height="13" font="66">                   </text>
+<text top="306" left="621" width="55" height="13" font="69">-11’842.50</text>
+<text top="306" left="605" width="19" height="13" font="66">      </text>
+<text top="306" left="718" width="52" height="13" font="68"><b>14’919.70</b></text>
+<text top="306" left="689" width="32" height="13" font="67"><b>          </b></text>
+<text top="306" left="788" width="58" height="13" font="66">09.06.2017</text>
+<text top="320" left="161" width="114" height="13" font="66">Jubiläumsfonds BLKB</text>
+<text top="320" left="355" width="51" height="13" font="69">88’729.49</text>
+<text top="320" left="320" width="36" height="13" font="66">           </text>
+<text top="320" left="575" width="4" height="13" font="66">-</text>
+<text top="320" left="515" width="62" height="13" font="66">                   </text>
+<text top="320" left="659" width="4" height="13" font="66">-</text>
+<text top="320" left="604" width="58" height="13" font="66">                  </text>
+<text top="320" left="718" width="52" height="13" font="68"><b>88’729.49</b></text>
+<text top="320" left="689" width="32" height="13" font="67"><b>          </b></text>
+<text top="320" left="788" width="58" height="13" font="66">09.06.2017</text>
+<text top="334" left="161" width="88" height="13" font="66">Fonds Sportpreis</text>
+<text top="334" left="389" width="4" height="13" font="66">-</text>
+<text top="334" left="320" width="71" height="13" font="66">                      </text>
+<text top="334" left="575" width="4" height="13" font="66">-</text>
+<text top="334" left="515" width="62" height="13" font="66">                   </text>
+<text top="334" left="659" width="4" height="13" font="66">-</text>
+<text top="334" left="604" width="58" height="13" font="66">                  </text>
+<text top="334" left="753" width="4" height="13" font="67"><b>-</b></text>
+<text top="334" left="688" width="68" height="13" font="67"><b>                     </b></text>
+<text top="334" left="788" width="58" height="13" font="66">09.06.2017</text>
+<text top="348" left="161" width="55" height="13" font="66">Legat Heiz</text>
+<text top="348" left="348" width="57" height="13" font="69">115’551.80</text>
+<text top="348" left="320" width="29" height="13" font="66">         </text>
+<text top="348" left="575" width="4" height="13" font="66">-</text>
+<text top="348" left="515" width="62" height="13" font="66">                   </text>
+<text top="348" left="659" width="4" height="13" font="66">-</text>
+<text top="348" left="604" width="58" height="13" font="66">                  </text>
+<text top="348" left="712" width="58" height="13" font="68"><b>115’551.80</b></text>
+<text top="348" left="689" width="26" height="13" font="67"><b>        </b></text>
+<text top="348" left="788" width="58" height="13" font="66">09.06.2017</text>
+<text top="362" left="161" width="76" height="13" font="74"><i>Gessler-Fonds</i></text>
+<text top="362" left="348" width="57" height="13" font="69">133’775.91</text>
+<text top="362" left="320" width="29" height="13" font="66">         </text>
+<text top="362" left="575" width="4" height="13" font="66">-</text>
+<text top="362" left="515" width="62" height="13" font="66">                   </text>
+<text top="362" left="659" width="4" height="13" font="66">-</text>
+<text top="362" left="604" width="58" height="13" font="66">                  </text>
+<text top="362" left="712" width="58" height="13" font="68"><b>133’775.91</b></text>
+<text top="362" left="689" width="26" height="13" font="67"><b>        </b></text>
+<text top="362" left="788" width="58" height="13" font="66">09.06.2017</text>
+<text top="377" left="161" width="104" height="13" font="66">Hans Amstuz Fonds</text>
+<text top="377" left="355" width="51" height="13" font="69">60’000.00</text>
+<text top="377" left="320" width="36" height="13" font="66">           </text>
+<text top="377" left="540" width="51" height="13" font="69">40’000.00</text>
+<text top="377" left="515" width="29" height="13" font="66">         </text>
+<text top="377" left="659" width="4" height="13" font="66">-</text>
+<text top="377" left="604" width="58" height="13" font="66">                  </text>
+<text top="377" left="712" width="58" height="13" font="68"><b>100’000.00</b></text>
+<text top="377" left="689" width="26" height="13" font="67"><b>        </b></text>
+<text top="377" left="788" width="58" height="13" font="66">22.03.2024</text>
+<text top="393" left="160" width="129" height="10" font="72"><i>Zwischentotal zweckgeb. Fonds</i></text>
+<text top="391" left="339" width="66" height="13" font="73"><i>4’529’964.82</i></text>
+<text top="391" left="320" width="19" height="13" font="74"><i>      </i></text>
+<text top="391" left="487" width="4" height="13" font="74"><i>-</i></text>
+<text top="391" left="417" width="68" height="13" font="74"><i>                     </i></text>
+<text top="391" left="534" width="57" height="13" font="73"><i>538’739.70</i></text>
+<text top="391" left="515" width="19" height="13" font="74"><i>      </i></text>
+<text top="391" left="615" width="61" height="13" font="73"><i>-153’244.87</i></text>
+<text top="391" left="603" width="13" height="13" font="74"><i>    </i></text>
+<text top="391" left="703" width="66" height="13" font="73"><i>4’915’459.65</i></text>
+<text top="391" left="687" width="16" height="13" font="74"><i>     </i></text>
+<text top="412" left="161" width="138" height="13" font="66">Zweckgebundene Projekte</text>
+<text top="427" left="161" width="149" height="12" font="77">Projekt Nona Schauenburgerstr.</text>
+<text top="426" left="348" width="57" height="13" font="69">575’361.10</text>
+<text top="426" left="320" width="29" height="13" font="66">         </text>
+<text top="426" left="534" width="57" height="13" font="69">270’000.00</text>
+<text top="426" left="515" width="23" height="13" font="66">       </text>
+<text top="426" left="621" width="55" height="13" font="69">-37’917.00</text>
+<text top="426" left="605" width="19" height="13" font="66">      </text>
+<text top="426" left="712" width="58" height="13" font="68"><b>807’444.10</b></text>
+<text top="426" left="689" width="26" height="13" font="67"><b>        </b></text>
+<text top="440" left="161" width="124" height="13" font="66">Projekt Taxi-Gutscheine</text>
+<text top="440" left="355" width="51" height="13" font="69">33’313.60</text>
+<text top="440" left="320" width="36" height="13" font="66">           </text>
+<text top="440" left="556" width="35" height="13" font="66">350.00</text>
+<text top="440" left="515" width="42" height="13" font="66">             </text>
+<text top="440" left="637" width="39" height="13" font="66">-800.00</text>
+<text top="440" left="604" width="36" height="13" font="66">           </text>
+<text top="440" left="718" width="52" height="13" font="68"><b>32’863.60</b></text>
+<text top="440" left="689" width="32" height="13" font="67"><b>          </b></text>
+<text top="454" left="161" width="53" height="13" font="66">AktivMobil</text>
+<text top="454" left="389" width="4" height="13" font="66">-</text>
+<text top="454" left="320" width="71" height="13" font="66">                      </text>
+<text top="454" left="575" width="4" height="13" font="66">-</text>
+<text top="454" left="515" width="62" height="13" font="66">                   </text>
+<text top="454" left="659" width="4" height="13" font="66">-</text>
+<text top="454" left="604" width="58" height="13" font="66">                  </text>
+<text top="454" left="753" width="4" height="13" font="67"><b>-</b></text>
+<text top="454" left="688" width="68" height="13" font="67"><b>                     </b></text>
+<text top="469" left="161" width="82" height="13" font="66">E-Bike-Ausleihe</text>
+<text top="469" left="389" width="4" height="13" font="66">-</text>
+<text top="469" left="320" width="71" height="13" font="66">                      </text>
+<text top="469" left="575" width="4" height="13" font="66">-</text>
+<text top="469" left="515" width="62" height="13" font="66">                   </text>
+<text top="469" left="659" width="4" height="13" font="66">-</text>
+<text top="469" left="604" width="58" height="13" font="66">                  </text>
+<text top="469" left="753" width="4" height="13" font="67"><b>-</b></text>
+<text top="469" left="688" width="68" height="13" font="67"><b>                     </b></text>
+<text top="483" left="161" width="151" height="13" font="66">Projekt SophiaCare/Metavers</text>
+<text top="483" left="389" width="4" height="13" font="66">-</text>
+<text top="483" left="320" width="71" height="13" font="66">                      </text>
+<text top="483" left="575" width="4" height="13" font="66">-</text>
+<text top="483" left="516" width="62" height="13" font="66">                   </text>
+<text top="483" left="659" width="4" height="13" font="66">-</text>
+<text top="483" left="603" width="58" height="13" font="66">                  </text>
+<text top="483" left="753" width="4" height="13" font="66">-</text>
+<text top="483" left="688" width="68" height="13" font="66">                     </text>
+<text top="499" left="160" width="137" height="10" font="72"><i>Zwischentotal zweckgeb. Projekte</i></text>
+<text top="497" left="348" width="57" height="13" font="73"><i>608’674.70</i></text>
+<text top="497" left="320" width="29" height="13" font="74"><i>         </i></text>
+<text top="497" left="487" width="4" height="13" font="74"><i>-</i></text>
+<text top="497" left="417" width="68" height="13" font="74"><i>                     </i></text>
+<text top="497" left="534" width="57" height="13" font="73"><i>270’350.00</i></text>
+<text top="497" left="515" width="19" height="13" font="74"><i>      </i></text>
+<text top="497" left="621" width="55" height="13" font="73"><i>-38’717.00</i></text>
+<text top="497" left="603" width="19" height="13" font="74"><i>      </i></text>
+<text top="497" left="712" width="57" height="13" font="73"><i>840’307.70</i></text>
+<text top="497" left="687" width="26" height="13" font="74"><i>        </i></text>
+<text top="526" left="161" width="28" height="13" font="67"><b>Total</b></text>
+<text top="526" left="338" width="68" height="13" font="68"><b>5’138’639.52</b></text>
+<text top="526" left="320" width="19" height="13" font="67"><b>      </b></text>
+<text top="526" left="487" width="4" height="13" font="67"><b>-</b></text>
+<text top="526" left="417" width="71" height="13" font="67"><b>                      </b></text>
+<text top="526" left="533" width="58" height="13" font="68"><b>809’089.70</b></text>
+<text top="526" left="515" width="19" height="13" font="67"><b>      </b></text>
+<text top="526" left="614" width="62" height="13" font="68"><b>-191’961.87</b></text>
+<text top="526" left="603" width="13" height="13" font="67"><b>    </b></text>
+<text top="526" left="702" width="68" height="13" font="68"><b>5’755’767.35</b></text>
+<text top="526" left="687" width="16" height="13" font="67"><b>     </b></text>
+<text top="554" left="161" width="440" height="13" font="66">Zuweisungen erfolgen gemäss Reglement durch zweckgebundene Mittel durch Dritte.</text>
+<text top="568" left="161" width="520" height="13" font="66">Entnahmen entscheidet der Stiftungsrat gemäss Stiftungszweck und erstellt dafür jährlich ein Budget.</text>
+<text top="597" left="161" width="91" height="13" font="66">Interne Transfers:</text>
+<text top="597" left="317" width="415" height="13" font="66">Gem. Revision vom BSV musste im Abschluss 2023 Zuweisungen zu den Fonds</text>
+<text top="611" left="317" width="302" height="13" font="66">Bundesrat Tschudi Fonds sowie Club 65 eliminiert werden.</text>
+<text top="625" left="317" width="442" height="13" font="66">Des weiteren mussten die Projekte Aktiv-Mobil/E-Bike-Ausleihe und Digitalcafe in das </text>
+<text top="639" left="317" width="460" height="13" font="66">gebundene Organisationskapital verschoben werden, da diese nach Auffassung des BSV</text>
+<text top="654" left="317" width="439" height="13" font="66">nicht einem zweckgebundenen Fonds entsprechen, da nicht nur Mittel von Dritten für </text>
+<text top="668" left="317" width="278" height="13" font="66">die Durchführung dieser Angebote verwendet werden.</text>
+<text top="83" left="183" width="453" height="15" font="71"><b>Pro Senectute beider Basel - Einzelabschluss nach Swiss GAAP FER</b></text>
+<text top="1213" left="774" width="74" height="13" font="66">Seite 6 von 17</text>
+</page>
+</pdf2xml>

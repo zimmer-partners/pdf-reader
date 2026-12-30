@@ -370,3 +370,4 @@ Pages for the stage of the drawn grids (step 21A; poppler 26.10, the recorded ou
 | `arxiv-resnet` p4, `thinkpython` p131 | (above) boxes joined by arrows and lines: a network figure and a call graph, no tables |
 | `gr-24.0790.01` p115, p144 | 24.0790.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100407/000000407746.pdf): a tinted row of titles whose rows below have only lines across, once text for every stage (p115), once a table of another stage (p144) |
 | `gr-23.1528.01` p45 | 23.1528.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100413/000000413030.pdf): two cells of the last column that `MarginGlossExtractor` takes for notes in the margin |
+| `gr-26.1097.01` p51 | 26.1097.01 of the Grosser Rat (https://grosserrat.bs.ch/dokumente/100413/000000413037.pdf): two rows of amounts in one drawn row, beside a cell with their names that reaches over the next drawn row |

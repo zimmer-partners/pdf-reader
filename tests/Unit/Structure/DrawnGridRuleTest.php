@@ -272,6 +272,50 @@ final class DrawnGridRuleTest extends TestCase
         self::assertNull(new DrawnGridRule()->refusalBeforeTheTables(MadeUpGrid::of([100.0, 200.0, 300.0], [100.0, 130.0]), $draft->withLinesOfMarginNotes([$lineOfTheNextPage])));
     }
 
+    public function testAGridWithSeveralRowsOfTheTextInOneCellIsNoTable(): void
+    {
+        self::assertSame(DrawnGridRefusal::RowsJoinedInACell, $this->refusalOf('gr-26.1097.01', 51));
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, list<string>, list<string>, bool}> the lines of the cell over two drawn
+     *         rows and of the two cells beside it in the first of them ('' for no line at that height), and whether these
+     *         are several rows joined
+     */
+    public static function provideLinesBesideACellOverTwoRows(): iterable
+    {
+        yield 'two rows in all cells' => [['Eins', 'Zwei'], ['Drei', 'Vier'], ['Fünf', 'Sechs'], true];
+        yield 'two rows and the line of the drawn row below' => [['Eins', 'Zwei', 'Neun'], ['Drei', 'Vier'], ['Fünf', 'Sechs'], true];
+        yield 'one name for both lines' => [['Eins'], ['Drei', 'Vier'], ['Fünf', 'Sechs'], false];
+        yield 'a second line in one cell alone' => [['Eins', 'Zwei'], ['Drei', 'Vier'], ['Fünf'], false];
+        yield 'lines at other heights' => [['Eins', 'Zwei', 'Neun'], ['Drei', 'Vier'], ['Fünf', '', 'Sechs'], false];
+        yield 'one row' => [['Eins', 'Zwei'], ['Drei'], ['Fünf'], false];
+    }
+
+    /**
+     * @param list<string> $over
+     * @param list<string> $second
+     * @param list<string> $third
+     */
+    #[DataProvider('provideLinesBesideACellOverTwoRows')]
+    public function testTheLinesOfACellOverTwoRowsMayNameSeveralRows(array $over, array $second, array $third, bool $isRefused): void
+    {
+        $cells = [new DrawnGridCell(0, 0, 2, 1, true), new DrawnGridCell(0, 1, 1, 1, true), new DrawnGridCell(0, 2, 1, 1, true), new DrawnGridCell(1, 1, 1, 2, true)];
+        $grid = new DrawnGrid(0, [100.0, 200.0, 300.0, 400.0], [100.0, 150.0, 180.0], $cells, false, false, 892.0, LayoutBuilder::PAGE_HEIGHT);
+        $lines = [];
+
+        foreach ([0, 1, 2] as $index) {
+            $texts = array_filter([110 => $over[$index] ?? '', 210 => $second[$index] ?? '', 310 => $third[$index] ?? ''], static fn(string $text): bool => $text !== '');
+            $runs = array_map(static fn(int $left, string $text): array => [$text, (float) $left, $left + 60.0], array_keys($texts), $texts);
+
+            if ($runs !== []) {
+                $lines[] = [$runs, 105.0 + 14.0 * $index];
+            }
+        }
+
+        self::assertSame($isRefused ? DrawnGridRefusal::RowsJoinedInACell : null, new DrawnGridRule()->refusalBeforeTheTables($grid, self::draftOfLines($lines)));
+    }
+
     public function testTheTintedHeadOfATableNobodyReadIsNoTable(): void
     {
         self::assertSame(DrawnGridRefusal::HeadOfTextBelow, $this->refusalAfterTheTables('gr-24.0790.01', 115, 1));
