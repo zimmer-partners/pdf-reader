@@ -19,11 +19,11 @@ use PdfReader\Layout\VectorRegion;
  * The rule which drawn grids become a table of DrawnGridTableDetector: two enclosed cells side by side that share a border
  * both hold text, no standing bar of a chart lies on a line across the grid, no line down ends beside a line of text, its
  * text is not a single line of which one piece lies over several sides, no picture or chart stands in it, the page is no
- * double page, none of its text is the text of a graphic, every text over a side can be cut between two words, no stage
- * before has taken text out of its cells, none of its rows holds several rows that a cell over the next one names
- * (JoinedGridRows), no cell goes on over a page break, no stage before has made a table over one of its cells, it gives more
- * than a single row or something around that row says that it is a table (SingleRowGrid), the document does not begin in it,
- * and it does not stand in a cell of a grid that is a table itself.
+ * double page, none of its text is the text of a graphic, every text over a side can be cut between two words, no text of a
+ * cell has words outside the frame, no stage before has taken text out of its cells, none of its rows holds several rows of
+ * the text that cannot be parted (JoinedGridRows), no cell goes on over a page break, no stage before has made a table over
+ * one of its cells, it gives more than a single row or something around that row says that it is a table (SingleRowGrid), the
+ * document does not begin in it, and it does not stand in a cell of a grid that is a table itself.
  *
  * No condition measures a cell or asks what a text says. The bars of a project plan lie on the lines down between its
  * quarters, inside the rows of their projects; they do not part it from a table.
@@ -92,6 +92,7 @@ final class DrawnGridRule
             $this->isDoublePage($draft, $grid->pageIndex) => DrawnGridRefusal::Spread,
             $this->holdsTextOfAGraphic($grid) => DrawnGridRefusal::TextOfAGraphic,
             $this->hasATextWithAnUnclearSide($grid) => DrawnGridRefusal::UnclearSideInAText,
+            $this->hasATextOverTheFrame($grid) => DrawnGridRefusal::TextOverTheFrame,
             $this->lacksATextOfItsCells($grid) => DrawnGridRefusal::TextTakenOut,
             JoinedGridRows::areIn($grid, $this->linesByPage[$grid->pageIndex] ?? []) => DrawnGridRefusal::RowsJoinedInACell,
             $this->continuation?->isCutByAPageBreak($grid) === true => DrawnGridRefusal::GoesOnOverAPageBreak,
@@ -254,6 +255,13 @@ final class DrawnGridRule
         $text = new DrawnGridText($grid);
 
         return array_any($this->linesByPage[$grid->pageIndex] ?? [], $text->hasAnUnclearSideInTheLine(...));
+    }
+
+    private function hasATextOverTheFrame(DrawnGrid $grid): bool
+    {
+        $text = new DrawnGridText($grid);
+
+        return array_any($this->linesByPage[$grid->pageIndex] ?? [], $text->hasATextOverTheFrameInTheLine(...));
     }
 
     private function isDoublePage(StructureDraft $draft, int $pageIndex): bool

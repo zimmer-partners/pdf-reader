@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdf2xml producer="poppler" version="26.10.0">
+<page number="128" position="absolute" top="0" left="0" height="1262" width="892">
+	<fontspec id="0" size="12" family="Arial" color="#000000"/>
+	<fontspec id="3" size="14" family="Arial" color="#000000"/>
+	<fontspec id="4" size="17" family="Arial,Bold" color="#000000"/>
+	<fontspec id="5" size="14" family="Arial" color="#000000"/>
+	<fontspec id="6" size="17" family="Arial" color="#000000"/>
+	<fontspec id="9" size="12" family="Arial,Bold" color="#000000"/>
+	<fontspec id="28" size="11" family="Arial" color="#000000"/>
+	<fontspec id="38" size="8" family="Arial" color="#000000"/>
+	<fontspec id="44" size="9" family="Arial,Italic" color="#000000"/>
+	<fontspec id="46" size="11" family="Arial,Bold" color="#000000"/>
+<text top="61" left="94" width="3" height="11" font="0"> </text>
+<text top="74" left="94" width="229" height="11" font="9"><b>Regierungsrat des Kantons Basel-Stadt </b></text>
+<text top="1201" left="725" width="87" height="12" font="3">Seite 128/141 </text>
+<text top="1199" left="58" width="0" height="15" font="4"><b> </b></text>
+<text top="1202" left="75" width="0" height="12" font="5"> </text>
+<text top="110" left="94" width="9" height="15" font="6">  </text>
+<text top="129" left="94" width="5" height="15" font="6"> </text>
+<text top="148" left="94" width="5" height="15" font="6"> </text>
+<text top="540" left="808" width="5" height="15" font="6"> </text>
+<text top="1079" left="808" width="5" height="15" font="6"> </text>
+<text top="1094" left="94" width="5" height="15" font="6"> </text>
+<text top="1094" left="310" width="5" height="15" font="6"> </text>
+<text top="197" left="96" width="215" height="11" font="46"><b>Schritt 1 - Ermittlung Patentboxenabzug</b></text>
+<text top="227" left="96" width="323" height="11" font="46"><b>i) Maximaler Patentboxenabzug vor Entlastungsbegrenzung</b></text>
+<text top="227" left="482" width="28" height="11" font="46"><b>5'272</b></text>
+<text top="227" left="470" width="12" height="11" font="46"><b>    </b></text>
+<text top="227" left="516" width="142" height="11" font="28">  gemäss Beispiel Tabelle 22</text>
+<text top="258" left="96" width="233" height="11" font="28">Steuerbarer Reingewinn vor Patentboxenabzug</text>
+<text top="258" left="477" width="33" height="11" font="28">10'000</text>
+<text top="258" left="470" width="9" height="11" font="28">   </text>
+<text top="272" left="96" width="209" height="11" font="28">Entlastungsbegrenzung nach § 70a E-StG</text>
+<text top="272" left="490" width="22" height="11" font="28">40%</text>
+<text top="288" left="96" width="275" height="11" font="46"><b>ii) Patentboxenabzug nach Entlastungsbegrenzung</b></text>
+<text top="288" left="482" width="28" height="11" font="46"><b>4'000</b></text>
+<text top="288" left="470" width="12" height="11" font="46"><b>    </b></text>
+<text top="318" left="96" width="265" height="11" font="46"><b>Schritt 2 - Ermittlung Steuerbarer Gewinn Kanton</b></text>
+<text top="348" left="96" width="212" height="11" font="28">Steuerbarer Gewinn vor Patentboxenabzug</text>
+<text top="348" left="477" width="33" height="11" font="28">10'000</text>
+<text top="348" left="470" width="9" height="11" font="28">   </text>
+<text top="363" left="96" width="115" height="11" font="28">./. Patentboxenabzug  *</text>
+<text top="363" left="479" width="31" height="11" font="28">-4'000</text>
+<text top="363" left="470" width="9" height="11" font="28">   </text>
+<text top="377" left="483" width="27" height="11" font="28">6'000</text>
+<text top="377" left="470" width="15" height="11" font="28">     </text>
+<text top="435" left="96" width="157" height="11" font="46"><b>Schritt 3 - Steuerberechnung</b></text>
+<text top="466" left="96" width="266" height="11" font="28">Steuerbarer Gewinn Kanton - Sondersatz (Anteil 75%)</text>
+<text top="466" left="493" width="4" height="11" font="28">-</text>
+<text top="466" left="470" width="24" height="11" font="28">        </text>
+<text top="466" left="537" width="25" height="11" font="28">3.0%</text>
+<text top="466" left="605" width="4" height="11" font="28">-</text>
+<text top="466" left="569" width="37" height="11" font="28">            </text>
+<text top="480" left="96" width="195" height="11" font="28">Steuerbarer Gewinn Kanton - ordentlich</text>
+<text top="480" left="483" width="27" height="11" font="28">6'000</text>
+<text top="480" left="470" width="15" height="11" font="28">     </text>
+<text top="480" left="537" width="25" height="11" font="28">6.5%</text>
+<text top="480" left="602" width="19" height="11" font="28">390</text>
+<text top="480" left="569" width="34" height="11" font="28">           </text>
+<text top="495" left="602" width="19" height="11" font="28">390</text>
+<text top="495" left="569" width="34" height="11" font="28">           </text>
+<text top="510" left="96" width="128" height="11" font="28">Steuerbarer Gewinn Bund</text>
+<text top="510" left="477" width="33" height="11" font="28">10'000</text>
+<text top="510" left="470" width="9" height="11" font="28">   </text>
+<text top="510" left="537" width="25" height="11" font="28">8.5%</text>
+<text top="510" left="602" width="19" height="11" font="28">850</text>
+<text top="510" left="569" width="34" height="11" font="28">           </text>
+<text top="524" left="96" width="120" height="11" font="46"><b>Total Steuerbelastung</b></text>
+<text top="524" left="593" width="28" height="11" font="46"><b>1'240</b></text>
+<text top="524" left="569" width="24" height="11" font="46"><b>        </b></text>
+<text top="524" left="630" width="152" height="11" font="28">11% Effektive Steuerbelastung</text>
+<text top="167" left="295" width="312" height="11" font="46"><b>Variante 3: Patentboxenabzug mit Entlastungsbegrenzung</b></text>
+<text top="377" left="96" width="222" height="11" font="28">Steuerbarer Gewinn nach Patentboxenabzug</text>
+<text top="408" left="96" width="278" height="8" font="44"><i>* Der tiefere Patentb oxenab zug i) oder ii) aus Schritt 1 wird gewährt</i></text>
+<text top="585" left="96" width="215" height="11" font="46"><b>Schritt 1 - Ermittlung Patentboxenabzug</b></text>
+<text top="616" left="96" width="323" height="11" font="46"><b>i) Maximaler Patentboxenabzug vor Entlastungsbegrenzung</b></text>
+<text top="616" left="482" width="28" height="11" font="46"><b>3'000</b></text>
+<text top="616" left="471" width="12" height="11" font="46"><b>    </b></text>
+<text top="616" left="516" width="61" height="11" font="28">  (Annahme)</text>
+<text top="646" left="96" width="233" height="11" font="28">Steuerbarer Reingewinn vor Patentboxenabzug</text>
+<text top="646" left="477" width="33" height="11" font="28">10'000</text>
+<text top="646" left="471" width="9" height="11" font="28">   </text>
+<text top="661" left="96" width="209" height="11" font="28">Entlastungsbegrenzung nach § 70a E-StG</text>
+<text top="661" left="490" width="22" height="11" font="28">40%</text>
+<text top="676" left="96" width="276" height="11" font="46"><b>ii) Patentboxenabzug nach Entlastungsbegrenzung</b></text>
+<text top="676" left="482" width="28" height="11" font="46"><b>4'000</b></text>
+<text top="676" left="471" width="12" height="11" font="46"><b>    </b></text>
+<text top="706" left="96" width="265" height="11" font="46"><b>Schritt 2 - Ermittlung Steuerbarer Gewinn Kanton</b></text>
+<text top="737" left="96" width="212" height="11" font="28">Steuerbarer Gewinn vor Patentboxenabzug</text>
+<text top="737" left="477" width="33" height="11" font="28">10'000</text>
+<text top="737" left="471" width="9" height="11" font="28">   </text>
+<text top="751" left="96" width="115" height="11" font="28">./. Patentboxenabzug  *</text>
+<text top="751" left="479" width="31" height="11" font="28">-3'000</text>
+<text top="751" left="471" width="9" height="11" font="28">   </text>
+<text top="766" left="483" width="27" height="11" font="28">7'000</text>
+<text top="766" left="471" width="15" height="11" font="28">     </text>
+<text top="824" left="96" width="157" height="11" font="46"><b>Schritt 3 - Steuerberechnung</b></text>
+<text top="856" left="96" width="311" height="11" font="28">Steuerbarer Gewinn Kanton - Sondersatz (Anteil gemäss § 242</text>
+<text top="854" left="407" width="11" height="7" font="38">bis</text>
+<text top="856" left="417" width="47" height="11" font="28"> Abs. 6)**</text>
+<text top="856" left="483" width="27" height="11" font="28">1'875</text>
+<text top="856" left="471" width="15" height="11" font="28">     </text>
+<text top="856" left="538" width="25" height="11" font="28">3.0%</text>
+<text top="856" left="608" width="12" height="11" font="28">56</text>
+<text top="856" left="570" width="40" height="11" font="28">             </text>
+<text top="871" left="96" width="229" height="11" font="28">Steuerbarer Gewinn Kanton - ordentlich (Rest)</text>
+<text top="871" left="483" width="27" height="11" font="28">5'125</text>
+<text top="871" left="471" width="15" height="11" font="28">     </text>
+<text top="871" left="538" width="25" height="11" font="28">6.5%</text>
+<text top="871" left="602" width="19" height="11" font="28">333</text>
+<text top="871" left="570" width="34" height="11" font="28">           </text>
+<text top="885" left="483" width="27" height="11" font="28">7'000</text>
+<text top="885" left="471" width="15" height="11" font="28">     </text>
+<text top="885" left="602" width="19" height="11" font="28">389</text>
+<text top="885" left="570" width="34" height="11" font="28">           </text>
+<text top="916" left="96" width="128" height="11" font="28">Steuerbarer Gewinn Bund</text>
+<text top="916" left="477" width="33" height="11" font="28">10'000</text>
+<text top="916" left="471" width="9" height="11" font="28">   </text>
+<text top="916" left="538" width="25" height="11" font="28">8.5%</text>
+<text top="916" left="602" width="19" height="11" font="28">850</text>
+<text top="916" left="570" width="34" height="11" font="28">           </text>
+<text top="930" left="96" width="120" height="11" font="46"><b>Total Steuerbelastung</b></text>
+<text top="930" left="593" width="28" height="11" font="46"><b>1'239</b></text>
+<text top="930" left="570" width="25" height="11" font="46"><b>        </b></text>
+<text top="930" left="630" width="152" height="11" font="28">11% Effektive Steuerbelastung</text>
+<text top="974" left="96" width="201" height="11" font="28">**  Anteil gemäss § 242bis Abs. 6 E-StG:</text>
+<text top="993" left="96" width="389" height="11" font="28">     75% x zusätzlicher Faktor bei Anwendung der Patentbox von 25% = 18.75%</text>
+<text top="796" left="96" width="278" height="8" font="44"><i>* Der tiefere Patentb oxenab zug i) oder ii) aus Schritt 1 wird gewährt</i></text>
+<text top="766" left="96" width="222" height="11" font="28">Steuerbarer Gewinn nach Patentboxenabzug</text>
+<text top="556" left="289" width="323" height="11" font="46"><b>Variante 4: Patentboxenabzug ohne Entlastungsbegrenzung</b></text>
+<text top="1034" left="111" width="217" height="11" font="28">                                       Patentboxenabzug </text>
+<text top="1032" left="521" width="30" height="13" font="28">3‘000 </text>
+<text top="1047" left="111" width="514" height="11" font="28">1 -     ---------------------------------------------------------------------------------     =     1 -     ---------------     =     0.25 </text>
+<text top="1060" left="111" width="334" height="11" font="28">         Maximale steuerliche Ermässigung nach § 70a Abs. 1 E-StG  </text>
+<text top="1058" left="521" width="30" height="13" font="28">4‘000 </text>
+</page>
+</pdf2xml>

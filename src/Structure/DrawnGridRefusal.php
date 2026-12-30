@@ -26,6 +26,9 @@ enum DrawnGridRefusal
     /** A side of a cell lies in a text, and nothing tells which words stand on which side of it (RunAcrossCells::hasAnUnclearSide()). */
     case UnclearSideInAText;
 
+    /** A text of a cell has words outside the frame: the tinted parts of a formula, whose signs stand beside them. */
+    case TextOverTheFrame;
+
     /** A picture or a chart stands in the grid (GridGeometry::holdsAGraphic()). */
     case HoldsAGraphic;
 

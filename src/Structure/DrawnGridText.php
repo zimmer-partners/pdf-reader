@@ -127,6 +127,17 @@ final readonly class DrawnGridText
     }
 
     /**
+     * Whether a text of a cell goes on outside the frame with a word or more. A letter or a mark over the frame is none: the
+     * places of the words are estimated.
+     */
+    public function hasATextOverTheFrameInTheLine(LayoutLine $line): bool
+    {
+        $frame = [$this->grid->left(), $this->grid->right()];
+
+        return array_any(array_merge(...array_values($this->partByCell($line)['cells'])), static fn(LayoutRun $run): bool => count(RunAcrossCells::of($run)->cutAt($frame)) > 1);
+    }
+
+    /**
      * @return list<int> the positions of the cells that share the right side of the cell
      */
     public function findCellsRightOf(DrawnGridCell $cell): array

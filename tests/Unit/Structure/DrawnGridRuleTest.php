@@ -180,6 +180,34 @@ final class DrawnGridRuleTest extends TestCase
         self::assertSame(DrawnGridRefusal::UnclearSideInAText, new DrawnGridRule()->refusalBeforeTheTables(MadeUpGrid::of([100.0, 200.0, 400.0], [100.0, 130.0, 160.0]), new StructureDraft($items, [], regionsJudgedAsGraphics: [])));
     }
 
+    public function testTheTintedPartsOfAFormulaAreNoTable(): void
+    {
+        // The "1 -" before the fraction and the "= 0.25" behind it stand outside the tint, on the line of the fraction bars.
+        $draft = DrawnPageFixture::draft('gr-387610', 128);
+
+        self::assertSame(DrawnGridRefusal::TextOverTheFrame, new DrawnGridRule()->refusalBeforeTheTables($draft->drawnGrids[1], $draft));
+    }
+
+    /**
+     * @return iterable<string, array{string, float, float, bool}> a text in one of the cells from 100 to 200 and to 300
+     */
+    public static function provideTextsAtTheFrame(): iterable
+    {
+        yield 'words left of it' => ['Total der Kosten', 60.0, 190.0, true];
+        yield 'words right of it' => ['Total der Kosten', 205.0, 370.0, true];
+        yield 'a part of the first word' => ['Total Kosten', 90.0, 190.0, false];
+        yield 'a part of the last word' => ['Total Kosten', 210.0, 315.0, false];
+        yield 'inside' => ['Total Kosten', 110.0, 190.0, false];
+    }
+
+    #[DataProvider('provideTextsAtTheFrame')]
+    public function testATextOfACellHasNoWordsOutsideTheFrame(string $text, float $left, float $right, bool $isRefused): void
+    {
+        $lines = [self::lineBefore(), self::rowAt(107.0), [[[$text, $left, $right]], 137.0]];
+
+        self::assertSame($isRefused ? DrawnGridRefusal::TextOverTheFrame : null, new DrawnGridRule()->refusalBeforeTheTables(MadeUpGrid::of([100.0, 200.0, 300.0], [100.0, 130.0, 160.0]), self::draftOfLines($lines)));
+    }
+
     public function testAMapInACellIsAGraphic(): void
     {
         self::assertSame(DrawnGridRefusal::HoldsAGraphic, $this->refusalOf('gr-25.0711.01', 17));
